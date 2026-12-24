@@ -1631,6 +1631,13 @@ drawings up (`python/drawing_hand.py`). The component polls E and the pad's X it
 - holding a sheet, aiming at the desk: it lies on the desk again and is saved as the shared paper
   (`HeldDrawing.putBack`). A drawing taken down is first thrown away for everyone (`DELETE /drawings/<id>`), or, when
   the desk already holds a drawing, goes back up where it was (`Rehang`, nothing sent).
+- the drawing fills the hand (#2340, `holdable.js`: `HeldDrawing` is not pocketable): `MarkHand` sets
+  `BPC_LundenHand.SheetHeld` when the sheet comes into the view and clears it when it is taped up, put back on the desk
+  or hung back. While it is set nothing else is taken or selected (`can_stow`: "Lägg ifrån dig det du håller först",
+  `SelectSlot` says "Lägg ned det du håller först", the wheel does nothing) and `UseCat` counts the hand as full. The
+  web's F (hide the furniture), which also puts the sheet back, has no counterpart: Unreal has no F toggle. Takes that
+  only look at `Held` (billiard cue and other fixed tools) do not ask `SheetHeld` yet. `tests/test_drawing_preview.py`
+  covers the hand (`LUNDEN_DRAWING_HAND_CAPTURE=<png>`).
 
 The spot check follows `Posters.spot()` and `flat()`: an upright surface (|normal z| ≤ 0.08) within `HOLD.reach`,
 not a door, window sash or switch interactable, whose nine probes over the sheet all meet the same component 3 cm in

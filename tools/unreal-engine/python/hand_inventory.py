@@ -32,6 +32,8 @@ FUNCTIONS = ("SetCarryHidden", "HideHeld", "ShowActive", "WriteInventory", "Reme
              "RestoreHome", "SelectSlot", "CycleSlot", "TryTake", "UpdateInventoryHud")
 
 
+SHEET_BUSY = "Lägg ned det du håller först"  # main.js pickSlot, a held thing that cannot be carried
+
 def store(g, array, index, item, grow=False):
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(array), Index=index, Item=item, bSizeToFit=grow)
 
@@ -135,10 +137,18 @@ def build(bp, me, camera):
     g.run(me + ":ShowActive")
     g.run(me + ":RememberHome", Placed=False, Index=-1, Returned=False)
     g.ret(Selected=True)
-    for pin in invalid, same, blocked:
+    for pin in invalid, same:
         g.fork(pin, 1000).ret(Selected=False)
+    b = g.fork(blocked, 1400)  # #2340: main.js pickSlot's badge for the drawing in the hand
+    other = b.branch(b.get("SheetHeld"))
+    b.run(me + ":Say", Text=SHEET_BUSY)
+    b.ret(Selected=False)
+    b.fork(other, 1600).ret(Selected=False)
 
     g, p = pp.function(bp, "CycleSlot", [("Direction", pp.INT)], [("Selected", pp.BOOL)])
+    # #2340: with the drawing in the hand the wheel does nothing (holdable.js cycleSlot, no badge)
+    drawn = g.branch(g.op("Not_PreBool", A=g.get("SheetHeld")))
+    g.fork(drawn, 1500).ret(Selected=False)
     offset, done = g.count(1, SLOTS - 1)
     delta = g.op("Multiply_IntInt", A=p["Direction"], B=offset)
     candidate = g.op("Add_IntInt", A=g.get("ActiveSlot"), B=g.op("Add_IntInt", A=delta, B=SLOTS))
@@ -173,7 +183,7 @@ def build(bp, me, camera):
     g.fork(full, 1800).ret(Targeted=True)
     # #3000: the web's blocked holdable while the cue is held ("Lägg ifrån dig det du håller först", on the badge line)
     b = g.fork(pocket_block, 2000)
-    cue = b.branch(b.get("CueHeld"))
+    cue = b.branch(b.op("BooleanOR", A=b.get("CueHeld"), B=b.get("SheetHeld")))
     b.run(me + ":Say", Text=cue_hand.REFUSAL)
     b.ret(Targeted=True)
     b.fork(cue, 2200).ret(Targeted=True)
@@ -185,7 +195,7 @@ def can_stow(g, me=None):
     item = g.op("Max", A=g.get("Held"), B=0)
     # #3000: a billiard cue in the hand (CueHeld, cue_hand.py) is not pocketable: nothing else is taken or selected
     ok = g.op("BooleanAND", A=g.op("BooleanOR", A=empty, B=g.item(g.get("Pocketable"), item)),
-              B=g.op("Not_PreBool", A=g.get("CueHeld")))
+              B=g.op("Not_PreBool", A=g.op("BooleanOR", A=g.get("CueHeld"), B=g.get("SheetHeld"))))  # #2340: nor the drawing
     if me and waste_hand.present():
         # #2898: a pending or held shared waste bag reserves the hand against slot switches and local takes
         ok = g.op("BooleanAND", A=ok, B=g.op("Not_PreBool", A=g.pure(me + ":IsSharedWasteBusy", result="Busy")))

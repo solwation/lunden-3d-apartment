@@ -72,7 +72,7 @@ FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Pr
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
              "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "SaveLocalPaper", "CountStat", "BeginDraw", "EndDraw",
              "TakeDrawing", "DrawTick", "ApplyPaper", "LoadLocalPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
-             "WhenText", "Preview", "HidePreview", "Say")
+             "WhenText", "Preview", "HidePreview", "Say", "MarkHand")
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec "  # main.js MONTHS, four characters apart
 FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
 
@@ -626,6 +626,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("ScratchWait", 0.12)
 
     def hold(h, figure):
+        h.run(me + "MarkHand", Held=True)
         h.run("Actor:K2_AttachToActor", target=figure, ParentActor=camera(h), LocationRule="SnapToTarget",
               RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
         h.run("Actor:K2_SetActorRelativeLocation", target=figure, NewRelativeLocation=vec(h, HELD), bSweep=False, bTeleport=True)
@@ -646,6 +647,16 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
         pp.feed(node, "CollisionHandlingOverride", "AlwaysSpawn")
         h.step(node)
         return pp.out(node, "ReturnValue")
+
+    # MarkHand(Held): the hand knows the drawing is in it, so nothing else is taken or selected (holdable.js handBusy)
+    g, p = pp.function(bp, "MarkHand", [("Held", pp.BOOL)])
+    if hand_class:
+        pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+        g.branch(g.pure(K + "IsValid", Object=pawn))
+        comp = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+        g.branch(g.pure(K + "IsValid", Object=comp))
+        hand = pp.cast_component(g, comp, HAND)
+        g.set("SheetHeld", p["Held"], pp.class_path(HAND), hand)
 
     # HidePreview(): the ghost is gone (posters.js showGhost(null)).
     g, _ = pp.function(bp, "HidePreview")
@@ -758,6 +769,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("PutCount", g.op("Add_IntInt", A=g.get("PutCount"), B=1))
     g.set("Holding", False)
     g.set("HeldFigure", None)
+    g.run(me + "MarkHand", Held=False)
     g.run(me + "HidePreview")
     g.run(me + "SavePaper")
     g.run(me + "CountStat", Key="posted", Amount=1)
@@ -794,6 +806,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.run(M + "Map_Add", TargetMap=g.get("Drawings"), Key=g.get("HeldId"), Value=figure)
     g.set("Holding", False)
     g.set("HeldFigure", None)
+    g.run(me + "MarkHand", Held=False)
 
     # PutBack(): at the desk (HeldDrawing.putBack). A drawing taken down goes back up where it was when the desk already
     # holds a drawing; otherwise it is thrown away for everyone (DELETE) and, like a fresh sheet, lies on the desk again
@@ -818,6 +831,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.run("Actor:K2_DestroyActor", target=g.get("HeldFigure"))
     g.set("Holding", False)
     g.set("HeldFigure", None)
+    g.run(me + "MarkHand", Held=False)
     g.set("DeskBlank", False)
     g.set("DeskDirty", True)
     g.run(me + "SavePaper")

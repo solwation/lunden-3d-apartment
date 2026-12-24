@@ -1,9 +1,10 @@
-"""PIE test of #2340: the preview of the sheet in the hand, without the launcher.
+"""PIE test of #2340: the preview of the sheet in the hand and the hand holding it, without the launcher.
 
 test_drawings.py needs the launcher's bridge and a loopback Worker. The spot rules and the preview do not: this runs
 its rules_phase and preview_phase on the game alone (no bridge argument, so nothing is sent). Run with -WithRhi (the
 drawing mode draws into a render target). LUNDEN_DRAWING_PREVIEW_CAPTURE=<path ending .png> writes the player's view
-with the preview.
+with the preview; LUNDEN_DRAWING_HAND_CAPTURE=<path> a viewport
+picture of the refusal with the sheet in the hand.
 """
 import json
 import os
@@ -22,6 +23,86 @@ del os.environ["LUNDEN_DRAWINGS_PHASES_ONLY"]
 import save_isolation  # noqa: E402
 
 PAPER = PROJECT / "Saved" / "LundenDeskPaper.png"  # the desk sheet of a game without the launcher
+
+
+def hand_phase(world, viewer, picture_file):
+    """#2340: the drawing fills the hand as the web's HeldDrawing: not pocketable, so nothing else is taken or selected
+    until it is put back on the desk (E) or taped up."""
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    controller = u.GameplayStatics.get_player_controller(world, 0)
+    hand = next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C")
+    tasks = controller.get_component_by_class(u.load_class(None, "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"))
+    yield from d.wait_for(lambda: hand.get_editor_property("HomeReady"), 30, "the hand")
+
+    def said(text):
+        return sum(1 for line in tasks.get_editor_property("Said") if str(line) == text)
+
+    def state():
+        return {"sheet": hand.get_editor_property("SheetHeld"), "held": hand.get_editor_property("Held"),
+                "slot": hand.get_editor_property("ActiveSlot")}
+
+    def answer(value):
+        return bool(value[0] if isinstance(value, tuple) else value)
+
+    def check(label, ok):
+        if not ok:
+            raise RuntimeError(f"{label}: {state()}")
+
+    fruits = [a for a in u.GameplayStatics.get_all_actors_of_class(world, u.Actor)
+              if any(str(tag).startswith("carry:furn_fruit_") for tag in a.tags)]
+
+    def at_fruit():
+        """Stand at the fruit bowl with a fruit under the crosshair (test_inventory.py's spots)."""
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        for x, y in ((365, 1000), (445, 1050), (365, 1135)):
+            pawn.set_actor_location(u.Vector(x, y, 1.4 + half + 4), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from d.seconds(.5)
+            for fruit in fruits:
+                camera = u.GameplayStatics.get_player_camera_manager(world, 0)  # (d.aim_at would stand at the desk)
+                controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(),
+                                                                                    fruit.get_actor_location()))
+                yield from d.frames()
+                hand.call_method("Look")
+                if hand.get_editor_property("HitActor") in fruits:
+                    return
+        raise RuntimeError("No fruit under the crosshair")
+
+    out = {}
+    d.aim_at(world, d.DESK)
+    yield from d.frames()
+    check("an empty hand at the start", not state()["sheet"] and state()["held"] < 0)
+    yield from d.take_sheet(viewer, "hand sheet")
+    check("the hand does not know the sheet is in it", state()["sheet"])
+    yield from at_fruit()
+    before = state()
+    check("a thing was taken with the drawing in the hand",
+          answer(hand.call_method("TryTake")) and state() == before and said("Lägg ifrån dig det du håller först") == 1)
+    check("another place was selected with the drawing in the hand",
+          not answer(hand.call_method("SelectSlot", (1,))) and state() == before and said("Lägg ned det du håller först") == 1)
+    check("the wheel changed place with the drawing in the hand",
+          not answer(hand.call_method("CycleSlot", (1,))) and state() == before)
+    yield from d.frames(20)
+    if picture_file:
+        shots = Path(u.Paths.convert_relative_path_to_full(u.Paths.screen_shot_dir()))
+        old = set(shots.rglob("*.png"))
+        u.SystemLibrary.execute_console_command(world, "shot showui", controller)
+        added = yield from d.wait_for(lambda: set(shots.rglob("*.png")) - old, 30, "the screenshot")
+        yield from d.seconds(1)
+        shutil.copyfile(max(added, key=lambda path: path.stat().st_mtime), picture_file)
+    out["refused"] = before
+    # back on the desk: the hand is free again and takes the thing
+    d.aim_at(world, d.DESK)  # (stands at the desk again; the look is computed from where the camera was)
+    yield from d.seconds(.5)
+    d.aim_at(world, d.DESK)
+    yield from d.frames()
+    d.use(viewer)
+    yield from d.frames()
+    check("the sheet did not leave the hand at the desk", not state()["sheet"] and not viewer.get_editor_property("Holding"))
+    yield from at_fruit()
+    check("a free hand did not take the thing", answer(hand.call_method("TryTake")) and state()["held"] >= 0)
+    out["taken"] = state()
+    return out
 
 
 u.AutomationScheduler.set_latent_command_timeout(600)
@@ -61,6 +142,8 @@ def run():
         evidence = {"rules": (yield from d.rules_phase(world, viewer))}
         # rules_phase leaves the sheet on the desk
         evidence["preview"] = yield from d.preview_phase(world, viewer, capture_file)
+        picture = os.environ.get("LUNDEN_DRAWING_HAND_CAPTURE")
+        evidence["hand"] = yield from hand_phase(world, viewer, picture)
         u.log("LUNDEN_DRAWING_PREVIEW_OK " + json.dumps(evidence, ensure_ascii=False))
     finally:
         levels.editor_request_end_play()

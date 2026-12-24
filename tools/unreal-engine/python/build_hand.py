@@ -89,6 +89,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "FlashlightIndex": pp.INT, "FlashlightOwned": pp.BOOL, "FlashlightOn": pp.BOOL,
              "FlashlightClickHeld": pp.BOOL, "FlashlightCooldown": pp.REAL, "LastFlashlightClick": pp.REAL,
              "HintPad": pp.BOOL, "PadTriggerHeld": pp.BOOL,  # #2827
+             "SheetHeld": pp.BOOL,  # #2340: the drawing in the hand (BPC_LundenDrawings sets it); not pocketable, as the web's HeldDrawing
              "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
@@ -117,7 +118,7 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, cont
             "Floors": [float(f["unreal"][2]) for f in c["floors"]], "PlanMax": u.Vector(100 * plan["size"]["x"], 100 * plan["size"]["z"], 0),
             "HoleMin": u.Vector(*c["hole"]["min"]["unreal"]), "HoleMax": u.Vector(*c["hole"]["max"]["unreal"]),
             "Reach": float(c["reach"]), "Grid": float(c["grid"]), "FloorGrid": float(c["floorGrid"]), "Margin": float(c["margin"]),
-            "Turn": float(c["turn"]), "Held": -1,
+            "Turn": float(c["turn"]), "Held": -1, "SheetHeld": False,
             "SlotItems": [-1] * inventory.SLOTS, "EmptySlots": [-1] * inventory.SLOTS,
             "Pocketable": [i["pocketable"] for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
             "FlashlightIndex": next((i for i, item in enumerate(items) if item["id"] == flashlight.get("id")), -1),

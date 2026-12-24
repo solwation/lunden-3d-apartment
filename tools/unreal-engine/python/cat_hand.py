@@ -79,7 +79,7 @@ def try_use(g, acted, me):
     _aim(g, me, cat, "PutDownAim")
     acted(g)
     n = g.fork(loose, g.y + 300)
-    used = pp.out(n.run(path + ":UseCat", target=cat, HasHeld=n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0), Eye=n.get("Eye"),
+    used = pp.out(n.run(path + ":UseCat", target=cat, HasHeld=n.op("BooleanOR", A=n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0), B=n.get("SheetHeld")), Eye=n.get("Eye"),
                         Ahead=n.get("Ahead"), HitDistance=n.get("HitDistance"), Reach=n.get("Reach")), "Used")
     other = n.branch(used)
     acted(n)
