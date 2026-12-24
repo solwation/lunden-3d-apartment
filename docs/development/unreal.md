@@ -5275,6 +5275,28 @@ Build: `build_avatar_looks.py --choices-only`, then `build_network_peers.py`. Te
 (`run-tests.ps1 -WithRhi`); web and Unreal pictures: `capture-avatar-gaze-weather.cjs` and
 `capture_avatar_gaze_weather.py` (shots `idle-*`). Results: [docs/verification/2348/idle/](../verification/2348/idle/README.md).
 
+## Avatars: what another player holds (#2348)
+
+Another player's `hi` (`src/heldcategory.js`) as `src/ghosts.js` draws it: the proxy in the right hand and the carry
+pose of `src/avatarcarry.js` (one hand out, both hands for a box or plate, a hanging arm for a bag, up to the eyes,
+along the gaze). `avatar-held.mjs` runs `ghostItem` and `carryPose` in Node and writes `avatar-held.json` (33
+categories: arm targets, offset from the wrist, GLB hash) and, with `--out`, the GLBs (linear colour in the UVs, turned
+so the import gives X ahead). `python/peer_held.py` (run by `build_network_peers.py`) imports them to
+`Network/Held/` and gives `BP_LundenPeer` `PickHeld` and `HeldStep`; `BPC_LundenLook.StepCarryHeld`
+(`avatar_social.py`) moves the arms. The flashlight keeps its own lamp and beam, now in the carried hand. The offset
+from the wrist to the grip is a *guess* (`POINT` in the script). Not ported: the lean under a load, the curled fingers,
+and the own figure in the mirror. The Windows player's own frame still sends only the flashlight, a nut and a cue.
+
+```text
+node tools/unreal-engine/avatar-held.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-held
+git lfs lock BPC_LundenLook, BP_LundenPeer, BPC_LundenNetworkPeers
+run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py --choices-only
+run-python.ps1 tools/unreal-engine/python/build_network_peers.py
+```
+
+Test: `tests/test_peer_held.py` (`run-tests.ps1 -WithRhi`); the web pictures: `capture-avatar-held.cjs`. Results:
+[docs/verification/2348/held/](../verification/2348/held/README.md).
+
 ## Avatars: greeting, talking to and hugging another player (#2672)
 
 The web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and

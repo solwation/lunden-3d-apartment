@@ -223,7 +223,7 @@ def run():
         yield from wait(game, 1.5)
         held = {"busy": bool(get(look, "IdleArmsBusy")), "act": int(get(look, "IdleAct")), "amt": float(get(look, "IdleAmt")),
                 "alpha": [float(get(look, "HandLAlpha")), float(get(look, "HandRAlpha"))]}
-        check("held_thing_keeps_the_arms", held["busy"] and held["act"] == 0 and held["amt"] < 0.01 and max(held["alpha"]) < 0.01,
+        check("held_thing_keeps_the_arms", held["busy"] and held["act"] == 0 and held["amt"] < 0.01 and held["alpha"][0] < 0.01 and held["alpha"][1] > 0.95,
               json.dumps(held))
         apply(pose=1)
         yield from wait(game, 1.5)

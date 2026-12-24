@@ -1,0 +1,942 @@
+{
+ "formatVersion": 1,
+ "writer": "tools/unreal-engine/avatar-held.mjs",
+ "pitchLimit": 1.1,
+ "items": [
+  {
+   "key": "cup",
+   "kind": "one",
+   "sha256": "bbc98f5373c8865ceba0936ffac497080f1c1709ad18f8b7134992cc043ca06d",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -1,
+    -3.9,
+    -2
+   ]
+  },
+  {
+   "key": "plate",
+   "kind": "tray",
+   "sha256": "c72808d8ca161b6a776d06f66e8ce5697b2732c7d4b413314229638a3bb5e9bb",
+   "R": {
+    "at": [
+     -0.13,
+     1.08,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.4
+    ]
+   },
+   "L": {
+    "at": [
+     0.13,
+     1.08,
+     0.34
+    ],
+    "pole": [
+     0.6,
+     -0.6,
+     -0.4
+    ]
+   },
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -18,
+    -16,
+    -0.5
+   ]
+  },
+  {
+   "key": "food",
+   "kind": "one",
+   "sha256": "3df81ac7367d819c22f355a1f468fd224023452134328b66ff46e3ae5774ec38",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -2,
+    -3,
+    -4.7234
+   ]
+  },
+  {
+   "key": "bottle",
+   "kind": "one",
+   "sha256": "37e7559bff92add0010a83a59648a5de81c3b564a0d9a85f03db0995c9dcb002",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "book",
+   "kind": "tray",
+   "sha256": "55ae1972fe16c3572af18151020f1c2860fcf6612319e4d9430e75ef9b14fd0f",
+   "R": {
+    "at": [
+     -0.13,
+     1.08,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.4
+    ]
+   },
+   "L": {
+    "at": [
+     0.13,
+     1.08,
+     0.34
+    ],
+    "pole": [
+     0.6,
+     -0.6,
+     -0.4
+    ]
+   },
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -17,
+    -16,
+    0
+   ]
+  },
+  {
+   "key": "paper",
+   "kind": "one",
+   "sha256": "9cadc38c5a16042592a849339bb3bd7c5c7772ee20903c94dca9c5536f1b30e5",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "tool",
+   "kind": "one",
+   "sha256": "ec1155ae282df51ad12efb7974e62953fe4cb3be8a26159c032c2a7aa88442b3",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "plant",
+   "kind": "heavy",
+   "sha256": "dd204a53bec8a6d939963915ab13d37e406743f639dfd9ee4f7519fde2242c26",
+   "R": {
+    "at": [
+     -0.1,
+     1.1,
+     0.33
+    ],
+    "pole": [
+     -0.55,
+     -0.6,
+     -0.4
+    ]
+   },
+   "L": {
+    "at": [
+     0.1,
+     1.1,
+     0.33
+    ],
+    "pole": [
+     0.55,
+     -0.6,
+     -0.4
+    ]
+   },
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -10,
+    -15,
+    -8.6153
+   ]
+  },
+  {
+   "key": "cue",
+   "kind": "aim",
+   "sha256": "a0949c68d05dd5c433776d010941af0a4aadd55b9f7d9dc733f54573fd2edad7",
+   "R": {
+    "at": [
+     -0.2,
+     1.38,
+     0.52
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0.46,
+   "reachM": 0.46,
+   "tilt": true,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "box",
+   "kind": "heavy",
+   "sha256": "c085ccfde1701c34735afb379335b1b9dd9d211f9a15f76a53b258cb399ab1c7",
+   "R": {
+    "at": [
+     -0.1,
+     1.1,
+     0.33
+    ],
+    "pole": [
+     -0.55,
+     -0.6,
+     -0.4
+    ]
+   },
+   "L": {
+    "at": [
+     0.1,
+     1.1,
+     0.33
+    ],
+    "pole": [
+     0.55,
+     -0.6,
+     -0.4
+    ]
+   },
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -10,
+    -15,
+    -2
+   ]
+  },
+  {
+   "key": "nut",
+   "kind": "one",
+   "sha256": "7a93652ed82abce5e59979f9fbfaa277f733d2e767a491dc4d5cbb7af25d9cc1",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -4,
+    -3,
+    -4.08
+   ]
+  },
+  {
+   "key": "binoculars",
+   "kind": "eyes",
+   "sha256": "a22cc6350bdd0e632ab7700af9392bd370d1acfa2eeaa009d8f157e8c2c12bcd",
+   "R": {
+    "at": [
+     -0.05,
+     1.62,
+     0.22
+    ],
+    "pole": [
+     -0.9,
+     -0.2,
+     -0.3
+    ]
+   },
+   "L": {
+    "at": [
+     0.1,
+     1.62,
+     0.22
+    ],
+    "pole": [
+     0.9,
+     -0.2,
+     -0.3
+    ]
+   },
+   "sinM": 0.1,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -6,
+    -8,
+    -3
+   ]
+  },
+  {
+   "key": "spray",
+   "kind": "aim",
+   "sha256": "5619aadb689c1906bcd6f724d34367d3e0c50ae74b06c3656f060f17e39714ca",
+   "R": {
+    "at": [
+     -0.2,
+     1.38,
+     0.52
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0.46,
+   "reachM": 0.46,
+   "tilt": true,
+   "offsetCm": [
+    -4,
+    -3,
+    -6.55
+   ]
+  },
+  {
+   "key": "gift",
+   "kind": "heavy",
+   "sha256": "773f3a7dbb72752574bc0dad054b1b165f7a2b30ee4ee879dc90aaf5b4c07804",
+   "R": {
+    "at": [
+     -0.1,
+     1.1,
+     0.33
+    ],
+    "pole": [
+     -0.55,
+     -0.6,
+     -0.4
+    ]
+   },
+   "L": {
+    "at": [
+     0.1,
+     1.1,
+     0.33
+    ],
+    "pole": [
+     0.55,
+     -0.6,
+     -0.4
+    ]
+   },
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -12,
+    -15,
+    -3
+   ]
+  },
+  {
+   "key": "bag",
+   "kind": "hang",
+   "sha256": "4cea8708a90b23b2ef62359ffd697234dc035af83a1f1c7063876076503bdd98",
+   "R": {
+    "at": [
+     -0.24,
+     0.76,
+     0.04
+    ],
+    "pole": [
+     -0.3,
+     -0.3,
+     -1
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -12,
+    -3,
+    -12.3424
+   ]
+  },
+  {
+   "key": "rod",
+   "kind": "aim",
+   "sha256": "1f47acde80474ee2689502a22a26b202c7b060cea0b35d22e08635b6005334b2",
+   "R": {
+    "at": [
+     -0.2,
+     1.38,
+     0.52
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0.46,
+   "reachM": 0.46,
+   "tilt": false,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "fish",
+   "kind": "hang",
+   "sha256": "7daafa1e0bfe2dff5b305f20f5be1a821b02b5c8c76d9b4347dddcf193ecf213",
+   "R": {
+    "at": [
+     -0.24,
+     0.76,
+     0.04
+    ],
+    "pole": [
+     -0.3,
+     -0.3,
+     -1
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    0,
+    -3,
+    -7
+   ]
+  },
+  {
+   "key": "sharkfin",
+   "kind": "one",
+   "sha256": "12ff64b828db81ae80b1d9d7e359ea301d565092db6310f9822f90fa8072932a",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "mussel",
+   "kind": "one",
+   "sha256": "02fb4b21d198044e7ceab9c18553c5e432d66b6ba4cceca4e2bdef84bb47c3e1",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -4,
+    -2.3227,
+    -3
+   ]
+  },
+  {
+   "key": "chicken",
+   "kind": "one",
+   "sha256": "61de88bb634eaaba371347c8edc6042bb36bfc2eec14d0ca6e8fba9e23af5e75",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -10.8562,
+    -3,
+    -5
+   ]
+  },
+  {
+   "key": "drumstick",
+   "kind": "one",
+   "sha256": "375ad3adfb411e3b2b165ee8f86e8acd7d9a4b9c01186eea5dbe80157818c196",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -2,
+    -3,
+    -5.05
+   ]
+  },
+  {
+   "key": "fries",
+   "kind": "one",
+   "sha256": "a0117dc03b7a2c80e0ca3a504a0f96c607448da9c10adcc22ab8c852000963ba",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -3,
+    -3,
+    -6.05
+   ]
+  },
+  {
+   "key": "popcorn",
+   "kind": "one",
+   "sha256": "7055b94ff4c460f6ed7ecc27b0f1545caeed18c0f4d4cee63c1d99ff4978d454",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -4,
+    -3,
+    -5.8568
+   ]
+  },
+  {
+   "key": "fishfinger",
+   "kind": "one",
+   "sha256": "c4a5e613940fa8a1e1ddc987e10ae77c9f7551745af9c8f04255956c3c88346c",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -3,
+    -3,
+    -3
+   ]
+  },
+  {
+   "key": "banana",
+   "kind": "one",
+   "sha256": "66a0385510a935065aa2e7e2d842b509312acd2ec753ad64a0885706ea1bf9f4",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -3,
+    -3,
+    -4.1856
+   ]
+  },
+  {
+   "key": "orange",
+   "kind": "one",
+   "sha256": "433f917001b440f906981f7718d66b90c0d852da5e6d262410ebe44f4641293c",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -2,
+    -3,
+    -3
+   ]
+  },
+  {
+   "key": "pear",
+   "kind": "one",
+   "sha256": "293aee62d32beb4077e1c710abe14daa73445c5119dcadab38e416cecd4cfc52",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -2,
+    -3,
+    -4.75
+   ]
+  },
+  {
+   "key": "pan",
+   "kind": "one",
+   "sha256": "54e9d4912b3db805a6faa09c416d7f8210527e7abf74ddb5c7f1c1fee9eea98c",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "flashlight",
+   "kind": "aim",
+   "sha256": "67a6c29077001feb34e6367aa4cb5e7f0cd2286b9e831c7b1f086feba40f12a8",
+   "R": {
+    "at": [
+     -0.2,
+     1.38,
+     0.52
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0.46,
+   "reachM": 0.46,
+   "tilt": true,
+   "offsetCm": [
+    -6.35,
+    -3,
+    -2
+   ]
+  },
+  {
+   "key": "remote",
+   "kind": "one",
+   "sha256": "c29d07677ce2aa62b5a9cb440011757810cbc14c87ebcbb1f03c4b9ad7127ff5",
+   "R": {
+    "at": [
+     -0.2,
+     1.12,
+     0.34
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    -4,
+    -3,
+    -2.2
+   ]
+  },
+  {
+   "key": "harpoon",
+   "kind": "aim",
+   "sha256": "1d73848d22af1d986437f97ab78a208df4aeb4430db85c9fc4e16ded96efbe56",
+   "R": {
+    "at": [
+     -0.2,
+     1.38,
+     0.52
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0.46,
+   "reachM": 0.46,
+   "tilt": true,
+   "offsetCm": [
+    6,
+    -3,
+    0
+   ]
+  },
+  {
+   "key": "plush",
+   "kind": "hug",
+   "sha256": "f7136f2831c59f7b355e7240e8723e518b5625f14ba3c86b8809474b17b19e8f",
+   "R": {
+    "at": [
+     -0.17,
+     1.12,
+     0.27
+    ],
+    "pole": [
+     -0.8,
+     -0.6,
+     -0.4
+    ]
+   },
+   "L": {
+    "at": [
+     0.17,
+     1.12,
+     0.27
+    ],
+    "pole": [
+     0.8,
+     -0.6,
+     -0.4
+    ]
+   },
+   "sinM": 0,
+   "reachM": 0,
+   "tilt": false,
+   "offsetCm": [
+    0,
+    -20,
+    0
+   ]
+  },
+  {
+   "key": "flashlightoff",
+   "kind": "aim",
+   "sha256": "990383bca8bf25e2150b194aba4fd1dba81121804d578927b884ec9c0d1cf7c2",
+   "R": {
+    "at": [
+     -0.2,
+     1.38,
+     0.52
+    ],
+    "pole": [
+     -0.6,
+     -0.6,
+     -0.5
+    ]
+   },
+   "L": null,
+   "sinM": 0.46,
+   "reachM": 0.46,
+   "tilt": true,
+   "offsetCm": [
+    -6.35,
+    -3,
+    -2
+   ]
+  }
+ ]
+}

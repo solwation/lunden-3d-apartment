@@ -26,8 +26,8 @@ blade 0x7fe3ff, the bow upright with its string, the AK-47's dark body, wooden s
 AIM_CM like the blaster. Simplified from the web's models. SwingProp() starts the ghost's saber cut (src/ghosts.js swing,
 SWING s): TorchStep sweeps the saber across the body (0.45 m and a turn, sin of the cut) as the web's hand target does.
 
-Left for later: the web's carry pose that lifts the forearm forward (src/ghosts.js carryPose); the Unreal figure's arm
-hangs and the lamp points ahead from the hand.
+#2348 (peer_held.py): the figure's arm now takes the web's carry pose and the lamp follows its wrist; weapons still
+hang from a hanging arm (the web's aimPose is not ported).
 """
 
 import json
@@ -199,6 +199,7 @@ def install(bp):
     g, p = pp.function(bp, "ShowHeld", [("Key", pp.STRING)])
     g.branch(g.op("Not_PreBool", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B=g.get("Holding"))))
     g.set("Holding", p["Key"])
+    g.run(pp.class_path(PEER) + ":PickHeld", Key=p["Key"])  # #2348: peer_held.py
     g.run(pp.class_path(PEER) + ":HoldArms", On=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="")))  # #2348
     shown = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="flashlight")
     for name, _, _, _, colour, glow in PARTS:

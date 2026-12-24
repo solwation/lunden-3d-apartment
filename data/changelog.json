@@ -1,4 +1,5 @@
 [
+  {"id": 2268, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns koppar, påsar, lådor och andra saker som andra spelare håller.", "issues": [2348], "group": "avatars"},
   {"id": 2267, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet går frukten i skålen att äta, med tuggor, skal och skrutt.", "issues": [2341], "group": "kitchen"},
   {"id": 2266, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet ställs biljardkön tillbaka när du tar en teckning.", "issues": [2340]},
   {"id": 2265, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet skrämmer utekatterna upp småfåglarna när de kommer för nära.", "issues": [2344], "group": "cats"},

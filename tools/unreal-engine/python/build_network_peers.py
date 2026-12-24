@@ -12,6 +12,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import peer_swim  # #2707
+import peer_held  # #2348
 import peer_ride  # #2704
 import peer_fishing  # #2698
 import peer_torch  # #2713
@@ -72,7 +73,8 @@ def local_value(g, name, kind, source):
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
-                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS))
+                                         *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
+                                         *peer_held.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -114,6 +116,7 @@ def visual_components(bp, rig):
     peer_fishing.components(component)  # #2698: rod, float and line
     peer_torch.components(component, lambda name: existing[name])  # #2713: the flashlight in the hand
     peer_swim.components(component)  # #3036: the diving mask
+    peer_held.components(component)  # #2348: what they hold
     pick = component("Pick", u.BoxComponent)  # #2672: query only, blocks only the hand's view ray (Visibility)
     pick.set_editor_property("box_extent", u.Vector(*PICK_EXTENT_CM))
     pick.set_editor_property("relative_location", u.Vector(0, 0, PICK_CENTRE_Z_CM))
@@ -248,6 +251,7 @@ def figure_graphs(bp, rig, look):
 
     peer_ride.install(bp, rig, RIG, child_actor)  # #2704: ShowRide, RideStep (after Motion, which ShowRide calls)
     peer_fishing.install(bp)  # #2698: ShowFishing, FishingStep (after LoadRideMesh)
+    peer_held.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: PickHeld, HeldStep
     peer_torch.install(bp)  # #2713: ShowHeld, TorchStep
     peer_suit.install(bp, PEER, rig, RIG, LOOK, child_actor)  # #3233: ShowSuit, SuitStep
 
@@ -362,6 +366,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "RideStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2704 (after SwimStep: a rider's height wins)
     g.run(own + "FishingStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2698 (after RideStep: the hand where the body is)
     g.run(own + "TorchStep")  # #2713 (the same hand)
+    g.run(own + "HeldStep")  # #2348 (after TorchStep: the lamp follows the wrist)
     g.run(own + "SuitStep")  # #3233
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
@@ -470,10 +475,15 @@ def receiver_graphs(bp):
     fields = p["Fields"]
     g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=6),
                   B=string_eq(g, g.item(fields, 0), "cq")))
-    g.branch(g.op("BooleanAND", A=string_eq(g, g.item(fields, 2), "1"),
-                  B=g.op("Not_PreBool", A=string_eq(g, g.item(fields, 1), g.get("SelfId")))))
+    stopped = g.branch(g.op("BooleanAND", A=string_eq(g, g.item(fields, 2), "1"),
+                            B=g.op("Not_PreBool", A=string_eq(g, g.item(fields, 1), g.get("SelfId")))))
     number = lambda n: g.pure(S + "Conv_StringToDouble", InString=g.item(fields, n))  # noqa: E731
     g.run(MAP + "Map_Add", TargetMap=g.get("Cues"), Key=g.item(fields, 1), Value=g.op("MakeVector", X=number(3), Y=number(4), Z=number(5)))
+    for chain, aiming in ((g, True), (g.fork(stopped, 600), False)):  # #2348: peer_held.py hides their held cue
+        found = chain.node_of(MAP + "Map_Find", TargetMap=chain.get("Peers"), Key=chain.item(fields, 1))
+        figure = pp.out(found, "Value")
+        chain.branch(chain.pure("KismetSystemLibrary:IsValid", Object=figure))
+        chain.set("CueAiming", aiming, pp.class_path(PEER), figure)
 
     # #3026: "dn", id, dance (0 none, 1 floss, 2 Gangnam Style): the figure dances; Dancers counts them (the booth's lamp)
     g, p = pp.function(bp, "ReadDance", [("Fields", STRINGS)])
@@ -661,6 +671,7 @@ def main(argv):
                             Path(peer_torch.__file__).read_bytes() + str(peer_torch.spec()).encode() +
                             str(peer_ride.spec()).encode() +
                             peer_suit.stamp_bytes() +  # #3233
+                            peer_held.stamp_bytes() +  # #2348
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
@@ -671,6 +682,7 @@ def main(argv):
         if not current:
             raise RuntimeError("Remote player assets missing or stale. Run build_network_peers.py.")
     elif "--force" in argv or not current:
+        meshes = peer_held.import_meshes()  # #2348
         figure = new_figure()
         visual_components(figure, rig)
         figure_graphs(figure, rig, look)
@@ -685,6 +697,7 @@ def main(argv):
         peer_fishing.defaults(defaults)  # #2698
         peer_gym.defaults(defaults)  # #3011
         peer_suit.defaults(defaults)  # #3233
+        peer_held.defaults(defaults, meshes)  # #2348
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadGym", "ReadPump", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)

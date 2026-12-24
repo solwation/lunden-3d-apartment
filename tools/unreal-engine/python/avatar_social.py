@@ -36,7 +36,7 @@ BP = u.BlueprintEditorLibrary
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
+SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
                     "StartDance", "StepDance", "StepIdle")
 
@@ -50,6 +50,10 @@ def social_vars():
             "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL,
             "HugT": REAL, "HugAmount": REAL, "HugToward": VECTOR, "HugMoves": BOOL, "HugBase": TRANSFORM,
             "GestureHeadPitch": REAL, "CarryCat": REAL, "CarryCatScale": REAL, "CatAlpha": REAL,
+            # #2348: the carry pose of what another player holds (peer_held.py sets them; component space, the poles from
+            # the shoulders), HeldArm 0/1 and its eased weight
+            "HeldArm": REAL, "HeldAlpha": REAL, "HeldTwo": BOOL, "HeldRAt": VECTOR, "HeldRPole": VECTOR,
+            "HeldLAt": VECTOR, "HeldLPole": VECTOR,
             # #2995: the embrace is a kiss (no arms), its reach 0 … 1, the torso's lean forward (deg), the arms' weight
             "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL,
             # #3207: how far (world cm, >= 0) the kiss lowers this figure's hips at full kiss (the web's kissLift x tall)
@@ -597,6 +601,24 @@ def build_social_functions(bp, social, helpers):
     fn.finish(fresh=True)
     BP.compile_blueprint(bp)
 
+    # StepCarryHeld(): #2348 src/ghosts.js animate's carry pose, under a hug; a wave or a sip after it takes the right hand
+    fn = Fn(bp, "StepCarryHeld", [])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("HeldAlpha"), B=0.0),
+                                 fn.f(M + "LessEqual_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+
+    def held_hand(key, socket):
+        joint = fn.f(M + "BreakTransform", pin="Location", InTransform=fn.f(
+            "SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName=socket, TransformSpace="RTS_Component"))
+        fn.set(f"Hand{key}Target", fn.get(f"Held{key}At"))
+        fn.set(f"Hand{key}Pole", fn.f(M + "Add_VectorVector", A=joint, B=fn.get(f"Held{key}Pole")))
+
+    held_hand("R", "shoulderR")
+    fn.cur, _ = fn.branch(fn.get("HeldTwo"))
+    held_hand("L", "shoulderL")
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
     fn = Fn(bp, "StartWave", [])
     fn.set("WaveT", float(W["seconds"]))
     fn.set("CueWave", 1.0)
@@ -618,14 +640,19 @@ def build_social_functions(bp, social, helpers):
         "n = select(w > 0, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
     fn.set("CatAlpha", FnExpr(fn, {"c": fn.get("CarryCat"), "a": fn.get("CatAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
+    fn.set("HeldAlpha", FnExpr(fn, {"c": fn.get("HeldArm"), "a": fn.get("HeldAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
+        "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
     # the arms' IK weights: the hug's envelope on both hands, else the wave on the right, else a carried cat's cradle (#2957)
     # (#2995: HugArms is the hug's envelope; a kiss leaves the arms to the rest)
     hugging = fn.f(M + "Greater_DoubleDouble", A=fn.get("HugArms"), B=0.0)
     waving = fn.f(M + "Greater_DoubleDouble", A=fn.get("WaveAlpha"), B=0.0)
-    right = fn.f(M + "SelectFloat", A=fn.get("WaveAlpha"), B=fn.get("CatAlpha"), bPickA=waving)
+    carried = lambda: fn.f(M + "FMax", A=fn.get("CatAlpha"), B=fn.get("HeldAlpha"))  # noqa: E731
+    right = fn.f(M + "SelectFloat", A=fn.get("WaveAlpha"), B=carried(), bPickA=waving)
     fn.set("HandRAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=right, bPickA=fn.f(M + "Greater_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
-    fn.set("HandLAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=fn.get("CatAlpha"), bPickA=hugging))
+    two = fn.f(M + "SelectFloat", A=fn.get("HeldAlpha"), B=0.0, bPickA=fn.get("HeldTwo"))
+    fn.set("HandLAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=fn.f(M + "FMax", A=fn.get("CatAlpha"), B=two), bPickA=hugging))
     fn.exec_call(mine("StepCarryCat"))
+    fn.exec_call(mine("StepCarryHeld"))
     done, rest = fn.branch(fn.lget("Ended"))
     fn.cur = done
     fn.set("CueWave", 0.0)
