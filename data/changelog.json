@@ -1,4 +1,5 @@
 [
+  {"id": 2254, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet ger en gyllene grillad eller ugnsstekt kyckling poäng, och statistiken visar hur ofta du frågat de smarta högtalarna.", "issues": [2876]},
   {"id": 2253, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet kan man på julafton trycka E på tv:n för att se tomtens Kalle Anka-klipp med bild och ljud i webbläsaren.", "issues": [3057]},
   {"id": 2252, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns fångade fiskar i djurboken med längsta fångsten, och stekt fisk och klarat fiskeuppdrag ger poäng som i webbspelet.", "issues": [2355]},
   {"id": 2251, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet svarar de smarta högtalarna och skärmen när man trycker E på dem.", "issues": [2354]},

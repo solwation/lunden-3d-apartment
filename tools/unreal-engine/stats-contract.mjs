@@ -132,6 +132,7 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['☕', 'Kannor kaffe bryggda', 'brews'],
   ['🖍', 'Teckningar ritade', 'drawn'],
   ['📺', 'Tv / dator på', 'tv', { addCounter: 'pc', literal: "['📺 Tv / dator på', `${stats.tv + stats.pc}`]" }],
+  ['🔊', 'Frågat de smarta högtalarna', 'nest', { literal: "['🔊 Frågat de smarta högtalarna', `${stats.nest ?? 0}`]" }], // #2354
   ['👣', 'Steg', 'steps', { sub: { counter: 'metres', unit: 'm', optional: false }, literal: "['👣 Steg', `${stats.steps}`, `${Math.round(stats.metres)} m`]" }],
   ['🔼', 'Trappturer', 'stairs'],
   ['⚔️', 'Dödade spelare', 'pvpKills'],
@@ -169,7 +170,7 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "else if (thing.kind === 'hob') { thing.toggle(); if (thing.on) bump('appliances', 1, 'hob'); }",
   "turbo.onStart = () => bump('turbo');", "mocca.onBrewed = () => { bump('brews'); bump('handBrew'); };",
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
-  "ducks.onFeed = () => bump('duckFeeds');", "onFeed: () => bump('squirrelFeeds') });", "cat.onPet = () => { bump('petted'); if (cat.kitten) bump('kittenPets');",
+  "ducks.onFeed = () => bump('duckFeeds');", "thing.toggle(); bump('nest', 1, idOf(thing)); } // a smart speaker answers", "onFeed: () => bump('squirrelFeeds') });", "cat.onPet = () => { bump('petted'); if (cat.kitten) bump('kittenPets');",
   "cat.onFound = (label, rare, breed, kitten) => { catFound(label, rare, breed); if (kitten) bump('kittens', 1, 'kattunge'); };",
   "bump('catPhotos');", "bump('catButts', 1, key);", "chicken.onCooked = () => bump('grilledChicken');",
   "if (buttCounted === `${key}#${cat.tailPeriod}` || !cat.buttFacing(camera.position)) return;", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",

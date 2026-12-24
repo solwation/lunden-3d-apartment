@@ -183,6 +183,7 @@ def variables(names):
         "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
         # #3129: whether the chicken and the fish finger were burnt before this tick's cooking (their onBurnt: a deduction)
         "ChickenBurntBefore": pp.BOOL, "FishBurntBefore": pp.BOOL, "FishFriedBefore": pp.BOOL,  # (#2876: fried)
+        "ChickenDoneBefore": pp.BOOL,  # (#2876: grilledChicken)
         **{text_var(t): pp.STRING for t in TEXTS},
         **oven_airfryer.variables(),
     }
@@ -362,6 +363,12 @@ def burn_check(g, me, cook, at, before, fish):
         g.set("FishFriedBefore", True)
         g.run(me + ":CountStat", Key="fried", Amount=1)
         join(g, g.exec, raw)
+    else:  # #2876: src/chicken.js update onCooked (main.js bump('grilledChicken')): golden on a grate or in the oven, once
+        done = g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds"))
+        raw = g.branch(both(g, done, g.op("Not_PreBool", A=g.get("ChickenDoneBefore"))))
+        g.set("ChickenDoneBefore", True)
+        g.run(me + ":CountStat", Key="grilledChicken", Amount=1)
+        join(g, g.exec, raw)
     now = g.op("GreaterEqual_DoubleDouble", A=g.get(cook), B=g.get(at))
     burnt = g.branch(both(g, now, g.op("Not_PreBool", A=g.get(before))))
     g.set(before, True)
@@ -406,6 +413,7 @@ def tick(bp, me, names):
     g.set("ChickenBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("BurnSeconds")))
     g.set("FishBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishBurnAt")))
     g.set("FishFriedBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishSeconds")))
+    g.set("ChickenDoneBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds")))  # (#2876)
     # the fish finger back in its pack or eaten (the hob's FishOut): nothing of it lies on the tray (FishFinger.hide)
     gone = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
     g.set("FishOnTray", False)

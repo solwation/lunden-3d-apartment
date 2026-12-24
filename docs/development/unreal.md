@@ -2614,7 +2614,13 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `football-credits` row from `BPC_LundenSharedRoom` every tick, remembers each profile's own connection ids
   (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
   only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
-  (`test_football_credits.py`). Not counted yet: squirrels, fed river fish, roofs and rooms visited.
+  (`test_football_credits.py`). Not counted yet: fed river fish, roofs and rooms visited, the secret
+  drawer, the book, Pingping's hugs, chicken pieces eaten and laptop clips.
+- **Grilled chicken and smart speakers (#2876).** `BP_LundenOven` counts `grilledChicken` (35 points through the score
+  contract) when a tick takes the whole chicken past golden, on either kettle's grate or in the oven, as `src/chicken.js`
+  `onCooked`: once per bird, never for a restored golden one (`ChickenDoneBefore`), again for a renewed one. The web shows no
+  row for it. "Frågat de smarta högtalarna" shows `nest`, which `build_nest.py` already counted (#2354).
+  `test_grill` checks the counter, `test_stats` the row across a PIE restart.
 - **Window coverings (#2876).** The window-covering controller counts the first change in position of each new
   accepted press, as `src/blinds.js` counts the first movement of an opened covering. A held key's repeated events,
   scripted placement and loading a pose leave the counters alone. The always-visible "Gardiner dragna" row adds

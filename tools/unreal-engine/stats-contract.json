@@ -5,7 +5,7 @@
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "7c70cb20a220e3d036aa52d30b9f36843b37479825788d8354417d4da491f7ae"
+    "tools/unreal-engine/stats-contract.mjs": "4297258df4d9296bebe3bd908cee8abb79c91dde2f19b959834aaa0bfcec2826"
   },
   "maxLevel": 10,
   "medals": [
@@ -1302,6 +1302,12 @@
       "format": "count",
       "optional": false,
       "addCounter": "pc"
+    },
+    {
+      "label": "Frågat de smarta högtalarna",
+      "counter": "nest",
+      "format": "count",
+      "optional": false
     },
     {
       "label": "Steg",

@@ -160,6 +160,10 @@ def run():
     def ov(name):
         return state["oven"].get_editor_property(name)
 
+    def stat(key):  # #2876: the local player's saved counter (BPC_LundenStats)
+        stats = next(c for c in state["pc"].get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenStats_C")
+        return int(stats.call_method("LoadStats").get_editor_property("Counters").get(key) or 0)
+
     def held():
         hand = state["hand"]
         return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
@@ -428,8 +432,11 @@ def run():
         smoke = ov("ChickenSmoke")
         check("raw, it neither smokes nor sizzles (#2873)", ov("SmokeT") == 0 and ov("ChickenSizzles") == hissed
               and smoke is not None and not smoke.is_visible(), smoke=ov("SmokeT"), sizzles=ov("ChickenSizzles") - hissed)
+        grilled = stat("grilledChicken")
         state["oven"].set_editor_property("ChickenCook", OVEN["chicken"]["cookSeconds"] - 0.3)
         yield from seconds(1.6)
+        check("the golden chicken counts once as grilledChicken (#2876)", stat("grilledChicken") == grilled + 1,
+              was=grilled, now=stat("grilledChicken"))
         golden = skin()
         check("and turns golden", ov("ChickenCook") >= OVEN["chicken"]["cookSeconds"] and sum(golden) < sum(raw), raw=raw, golden=golden)
         lift = smoke.get_world_location() - bird.get_actor_location()
@@ -514,6 +521,7 @@ def run():
         yield from seconds(1.0)
         left = gp("courtyard", "Burn")
         check("the patio kettle is not saved (as on the web)", gp("patio", "Saved") is False)
+        grilled = stat("grilledChicken")  # (before PIE ends: the controller goes with it)
         yield from stop()
         save = u.GameplayStatics.load_game_from_slot(save_isolation.SLOT, 0)
         saved = save.get_editor_property("KitchenValues").get("courtyard.grill.Burn")
@@ -525,6 +533,8 @@ def run():
         fish_cook = save.get_editor_property("KitchenValues").get(f"fishing.kept.{fi}.cook")  # (the patio kettle burnt on: it grilled)
         yield from play()
         yield from seconds(0.5)
+        check("after a restart grilledChicken is kept and the restored bird counts nothing (#2876)",
+              grilled >= 1 and stat("grilledChicken") == grilled, was=grilled, now=stat("grilledChicken"))
         check("after a restart the courtyard grill burns on with the time that was left",
               gp("courtyard", "On") and abs(gp("courtyard", "Burn") - saved) < 2 and not gp("patio", "On"), burn=gp("courtyard", "Burn"), saved=saved)
         yield from seconds(1.0)
