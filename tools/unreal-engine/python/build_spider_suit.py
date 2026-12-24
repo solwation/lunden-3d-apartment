@@ -63,6 +63,9 @@ MEL, TOOLS = u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools()
 TALL_CM = 220  # *guess*: the second probe's height over the feet (above fences and hedges; the web asks its roofs)
 CHEST_CM = 90  # the first probe's height over the feet
 GRIP_CM = 60  # *guess*: on the wall, the façade is also looked for this far above and below the body's middle
+# src/main.js cheats.spiderman's answers; "on" without the web's touch button (there is none on Windows)
+CHEAT = {"worn": "Spindelmannendräkten är redan på.",
+         "on": "Spindelmannendräkten på. Gå in i en yttervägg utomhus för att klättra; klick skjuter nät."}
 WEB_PATTERN = """float2 p = UV * 2 - 1; float r = length(p);
 if (r > 1) return Solid;
 float a = atan2(p.y, p.x), sp = 6.2831853 / 10;
@@ -661,6 +664,15 @@ def hand_path_of():
     return pp.class_path(pp.HAND)
 
 
+def cheat(bp):
+    """Cheat() -> Answer: the chat's code (src/main.js cheats.spiderman; shared_commands.py runs it, #2837): the suit on,
+    wherever it lies, also indoors."""
+    g, _ = pp.function(bp, "Cheat", [], [("Answer", pp.STRING)])
+    g.fork(g.branch(g.op("Not_PreBool", A=g.get("Worn"))), 300).ret(Answer=CHEAT["worn"])
+    g.run(ME + "Wear")
+    g.ret(Answer=CHEAT["on"])
+
+
 def events(bp):
     BP.compile_blueprint(bp)
     event = "OnInteractableChanged"
@@ -748,6 +760,7 @@ def build_class(C, hurt_cm, digest, check):
     webs(bp, C, digest)
     frame(bp, C, hurt_cm)
     spider_keep.build(bp, ME, STEP, MOVE)  # #3233
+    cheat(bp)  # #2837
     events(bp)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
@@ -846,6 +859,10 @@ def build(check=False):
     stamp = hashlib.sha256(json.dumps(row, sort_keys=True).encode() + str(hurt_cm).encode())
     spider_keep.check_web(REPO)
     spider_top.check_web(REPO)
+    web = (REPO / "src/main.js").read_text(encoding="utf-8")
+    for answer in (CHEAT["worn"], CHEAT["on"].replace("klick skjuter nät.", "")):
+        if answer not in web:
+            raise RuntimeError("src/main.js cheats.spiderman changed: update build_spider_suit.py CHEAT")
     for path in (CONTRACT, Path(__file__), Path(r.__file__), Path(spider_keep.__file__), Path(spider_top.__file__), spider_top.png(REPO)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     digest = stamp.hexdigest()
