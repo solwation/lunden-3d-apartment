@@ -2980,9 +2980,8 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
 - **Shared room view.** The Launcher reads the existing `lm` snapshot and updates from the browser room. Windows draws
   its crumb and dust positions using the same pool as solo dirt and keeps that view through short reconnects. A complete
   empty room still selects the shared view. Going offline or closing the Launcher bridge shows the local spots again.
-  Room spots stay out of the Windows save. While sharing is active, the vacuum still switches on and off and the cloth
-  can be rinsed, but the Windows tools do not remove room spots, fill the vacuum or advance cleaning tasks. Changes to
-  the shared spots still come from the web game.
+  Room spots stay out of the Windows save. While sharing is active, the cloth can be rinsed but does not remove room
+  spots; the vacuum removes floor spots as described under **Shared floor suction** below.
 
 The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`),
 sucks the floor's up with the stick vacuum from the Klk under the stair (`src/vacuum.js`) and wipes the tops with the
@@ -3054,8 +3053,13 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   be inside the web apartment's rectangle and within 2 cm of either floor height. A missed trace cannot publish the origin.
   The Windows solo bite still adds 1.0. The Launcher batches additions within a connection and discards
   queued work on reconnect. After a send it waits for the room's authoritative state and never replays an uncertain
-  addition. The web can add to or remove that same room spot. Windows worktop crumbs, automatic dust and wiping
-  have no outgoing shared delta yet.
+  addition. The web can add to or remove that same room spot.
+- **Shared worktop crumbs and dust from Windows (#2900).** A crumb on a top goes to the room too: a slice of bread
+  drops it beside the board (20–28 cm, on a kitchen worktop, else none) with `per.cut` and surface `worktop`; `Surf` 2
+  would send `table` with `per.bite` (no Windows event produces it yet). The automatic dust runs in a shared room only
+  while this connection is the room's first (`mess-first`: the smallest id among those not away, as `ghosts.first` and
+  `mess.quiet`): `SendSharedDust` sends an `ld` delta and the Launcher adds it or grows one of the room's spots as
+  `dust()` does. Wiping has no outgoing shared delta yet. Evidence: `docs/verification/2900/outgoing-mess/`.
 - **Shared floor suction (#2900).** The held, running Windows vacuum uses the same nozzle radius, height and walls
   as solo. The Launcher selects up to 24 confirmed floor spots within the Windows dust container's remaining capacity.
   The room advertises this operation in the `lm` snapshot. An optional request number on a negative batch yields a

@@ -1,0 +1,97 @@
+{
+ "windows": {
+  "crumb": {
+   "web_row": [
+    "crumb",
+    0,
+    5.479,
+    0.93,
+    2.446,
+    "worktop",
+    null,
+    0.2,
+    1.268
+   ],
+   "board_cm": [
+    525.0,
+    250.0,
+    94.23499999999997
+   ],
+   "shared_surfs": [
+    1
+   ]
+  },
+  "browser_first": {
+   "windows_first": false,
+   "dust_spots_after_8s_at_0.5s": 0
+  },
+  "draw": {
+   "pool": [
+    {
+     "z_cm": 327.0,
+     "scale": 0.18609225313691494,
+     "hidden": false
+    }
+   ],
+   "floor_hit_z_cm": 325.20001220703125,
+   "floor_actor": "mesh_l1_x288_z285_y325"
+  },
+  "windows_first": {
+   "windows_first": true,
+   "web_row": [
+    "dust",
+    1,
+    2.3,
+    3.25,
+    4.7,
+    "floor",
+    "Sovrum 3",
+    0.35,
+    1.634
+   ],
+   "camera_offset_cm": [
+    0,
+    -50,
+    80
+   ]
+  }
+ },
+ "web": {
+  "crumb": [
+   "crumb",
+   0,
+   5.479,
+   0.93,
+   2.446,
+   "worktop",
+   null,
+   0.2,
+   1.268
+  ],
+  "browserFirst": {
+   "browser": "8fc237a0",
+   "windows": "c56ddb93",
+   "first": true,
+   "tries": 2
+  },
+  "dustWhileBrowserFirst": 0,
+  "windowsFirst": {
+   "browser": "d7edccfb",
+   "windows": "c56ddb93",
+   "first": false,
+   "tries": 8
+  },
+  "dust": [
+   "dust",
+   1,
+   2.3,
+   3.25,
+   4.7,
+   "floor",
+   "Sovrum 3",
+   0.35,
+   1.634
+  ],
+  "dustRows": 1
+ }
+}
