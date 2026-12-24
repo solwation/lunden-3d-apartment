@@ -1,0 +1,192 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "screen": "pc-lime",
+  "shots": {
+    "lime-ready": [
+      1014,
+      550
+    ],
+    "lime-playing": [
+      1014,
+      550
+    ],
+    "lime-record": [
+      1014,
+      550
+    ],
+    "lime-restarted": [
+      1014,
+      550
+    ]
+  },
+  "use": [
+    {
+      "expected": true,
+      "startedAt": 1.75,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 7.9,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 8.9,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 9.95,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 10.4,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 10.7,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 0.9,
+      "frames": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 3.0,
+      "frames": [
+        true,
+        true,
+        false
+      ]
+    }
+  ],
+  "walkingBeforeCm": 21.12,
+  "movement": {
+    "spawnX": 3,
+    "startX": 3,
+    "dx": -1,
+    "targetX": 2,
+    "directX": 2,
+    "restoredX": 3,
+    "session": true,
+    "physicalLeft": [
+      3,
+      3,
+      2
+    ]
+  },
+  "firstDrop": {
+    "before": {
+      "Score": 1,
+      "Pieces": 0,
+      "Piece": 3,
+      "PieceY": 2,
+      "Running": true
+    },
+    "targetY": 17,
+    "frames": [
+      [
+        false,
+        1,
+        0,
+        2
+      ],
+      [
+        false,
+        1,
+        0,
+        2
+      ],
+      [
+        true,
+        31,
+        1,
+        0
+      ],
+      [
+        true,
+        31,
+        1,
+        0
+      ]
+    ],
+    "after": {
+      "Score": 31,
+      "Pieces": 1,
+      "Piece": 4,
+      "PieceY": 0,
+      "Running": true
+    }
+  },
+  "firstDropScore": 31,
+  "round": {
+    "Score": 181,
+    "Lines": 0,
+    "Level": 1,
+    "Pieces": 10,
+    "BestScore": 181
+  },
+  "listInkAfterRound": [
+    55,
+    0,
+    0
+  ],
+  "walkingAfterCm": 21.12,
+  "savedRecord": 181,
+  "preparedLineClear": {
+    "score": 136,
+    "lines": 1,
+    "pieces": 1,
+    "seededBottomHoles": [
+      3,
+      4
+    ]
+  },
+  "quickPair": {
+    "gap": 0.3,
+    "frame": 0.05
+  },
+  "quickUseSeconds": 0.3,
+  "roundsAfterRestart": [
+    181,
+    136
+  ],
+  "listInkAfterRestart": [
+    55,
+    59,
+    0
+  ]
+}

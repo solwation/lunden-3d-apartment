@@ -60,6 +60,26 @@ def lime_klossar():
     def drop_state():
         return {name: get(name) for name in ("Score", "Pieces", "Piece", "PieceY", "Running")}
 
+    def list_ink():
+        """#2353: bright pixels per row of the monitor's "Topplista" box (drawTopList's place and row height)."""
+        target = get("RenderTarget")
+        w, h = spec["canvas"]
+        line = h * .84 / 11.6
+        ink = []
+        for row in range(1, 4):
+            top = h * .08 + line * (.55 + row) + 2
+            count = 0
+            for y in range(int(top), int(top + line * .6), 2):
+                for x in range(int(w * .60), int(w * .80), 2):
+                    pixel = u.RenderingLibrary.read_render_target_pixel(game, target, x, y)
+                    count += max(pixel.r, pixel.g, pixel.b) > 110
+            ink.append(count)
+        return ink
+
+    def screen_export(name):
+        if RHI:
+            u.RenderingLibrary.export_render_target(game, get("RenderTarget"), str(RESULTS), name + "-screen")
+
     def aim(at):
         origin = player.player_camera_manager.get_camera_location()
         player.set_control_rotation(u.MathLibrary.find_look_at_rotation(origin, at))
@@ -214,6 +234,11 @@ def lime_klossar():
         results["round"] = {name: get(name) for name in ("Score", "Lines", "Level", "Pieces", "BestScore")}
         if len(list((PROJECT / "Saved/SaveGames").glob("LundenKlossar-*.sav"))) != 1:
             raise RuntimeError("The record should persist in the active player's normal local save")
+        if RHI:
+            results["listInkAfterRound"] = list_ink()
+            if not (results["listInkAfterRound"][0] and not results["listInkAfterRound"][1]):
+                raise RuntimeError(f"The game-over card should list exactly the one kept round: {results['listInkAfterRound']}")
+        screen_export("lime-record")
         yield from photo("lime-record")
         yield from aim(centre)
         check_screen_hit()
@@ -263,6 +288,45 @@ def lime_klossar():
         if not .18 <= gap <= max(.45, 10 * frame) or player.is_move_input_ignored():
             raise RuntimeError(f"The deliberate E pair must release standard control within its quick interval, got {gap}s")
         results["quickUseSeconds"] = gap
+
+        # #2353: a new play session: the same profile's rounds are read back and listed on Klossar's start card
+        first_score, second_score = results["round"]["Score"], line["score"]
+        levels.editor_request_end_play()
+        while editor.get_game_world():
+            yield from wait("ending the first play session")
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn and len(all_tagged("clubhouse-blocks:receiver")) == 1:
+                break
+            yield from wait("starting the second PIE")
+        player = pawn.get_controller()
+        receiver, = all_tagged("clubhouse-blocks:receiver")
+        pick, = all_tagged("clubhouse-blocks:pick")
+        if not pawn.set_actor_location(expected + u.Vector(45, 0, pawn.capsule_component.get_scaled_capsule_half_height() + 20),
+                                       False, True):
+            raise RuntimeError("Could not place the fixture in front of Lime again")
+        yield from frames(.7)
+        yield from aim(centre)
+        check_screen_hit()
+        yield from toggle_screen(True, "E did not open Lime after the restart")
+        rounds = [score for board, score in zip(get("RoundBoards"), get("RoundScores")) if board == "klossar"]
+        results["roundsAfterRestart"] = rounds
+        if rounds != sorted([first_score, second_score], reverse=True):
+            raise RuntimeError(f"The kept Klossar rounds should be read back after a restart: {rounds}")
+        yield from frames(.3, 4)
+        if RHI:
+            results["listInkAfterRestart"] = list_ink()
+            ink = results["listInkAfterRestart"]
+            if not (ink[0] and ink[1] and not ink[2]):
+                raise RuntimeError(f"Klossar's start card should list both kept rounds: {ink}")
+        screen_export("lime-restarted")
+        u.SystemLibrary.execute_console_command(game, "fov 34", player)
+        yield from frames(1.5, 8)
+        yield from photo("lime-restarted")
+        u.SystemLibrary.execute_console_command(game, "fov 0", player)
+        yield from toggle_screen(False, "E did not leave Lime after the restart")
         (RESULTS / "result.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_CLUBHOUSE_BLOCKS_PIE_OK " + json.dumps(results))
     finally:

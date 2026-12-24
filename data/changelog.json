@@ -1,4 +1,5 @@
 [
+  {"id": 2249, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet visar Klossar topplistan på datorskärmen före och efter en omgång.", "issues": [2353]},
   {"id": 2248, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet klickar boulekloten när de träffas och en ruta berättar hur kastet eller biljardstöten gick.", "issues": [2350]},
   {"id": 2247, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande Windows-version kan du dricka direkt ur drickfontänen vid fotbollsplanen.", "issues": [2351]},
   {"id": 2246, "date": "2026-12-24", "platform": "unreal", "group": "cats", "text": "I en kommande Windows-version finns katten som sitter eller sover hemma kvar där efter att du startat om spelet, med samma namn.", "issues": [2344]},

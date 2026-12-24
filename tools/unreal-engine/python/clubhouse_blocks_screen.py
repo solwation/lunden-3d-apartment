@@ -211,21 +211,33 @@ def install(bp, spec, method):
     notice(running, canvas, w, h)
     running.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
+    # #2353: the web's overlay on a stopped Klossar (drawBlocks / overlay): the board dimmed, the words on the left and
+    # "Topplista" (DrawRounds: the shared list, else the profile's own rounds) on the right
     paused = g.fork(stopped, 5000)
-    text(paused, canvas, "KLOSSAR", sidebar, oy + h * .04, 2.55, accent(paused))
-    text(paused, canvas, caption(paused, "Poäng  ", paused.get("Score")), sidebar, oy + h * .24, 1.95)
-    text(paused, canvas, paused.op("SelectString", A=paused.pure("KismetStringLibrary:Concat_StrStr", A=paused.get("RoomName"), B=" spelar"),
-                                   B=caption(paused, "Rekord  ", paused.get("BestScore")), bPickA=paused.get("Watching")),
-         sidebar, oy + h * .40, 1.95)
+    rectangle(paused, canvas, 0, max(4, h // 36), w, h - max(4, h // 36), color(0x050912).replace("A=1)", "A=0.94)"))  # (the web blends .72 in sRGB; this canvas blends linear)
+    left = round(w * .06)
+    text(paused, canvas, "KLOSSAR", left, h * .1, 4.2, accent(paused))
+    over = paused.get("GameOver")
+    ended = paused.pure("KismetStringLibrary:Concat_StrStr", A=caption(paused, "Slut! ", paused.get("Score")), B=" poäng")
+    fresh = pad_input.words(paused, method, "Starta med mellanslag", "Starta med A")
+    theirs = paused.pure("KismetStringLibrary:Concat_StrStr", A=paused.get("RoomName"), B=" spelar")
+    first = paused.op("SelectString", A=ended, B=paused.op("SelectString", A=theirs, B=fresh, bPickA=paused.get("Watching")),
+                      bPickA=over)
+    text(paused, canvas, first, left, h * .33, 1.9)
     # #2818: the pad's buttons while the pad was used last (build_clubhouse_blocks.py CONTROLS)
-    for row, keyboard, pad in ((.61, "Mellanslag · spela", "A · spela"), (.72, "Pilar · flytta och vrid", "Spaken · flytta och vrid"),
-                               (.83, "E · lämna", "X · lämna")):
-        text(paused, canvas, pad_input.words(paused, method, keyboard, pad), sidebar, oy + h * row, 1.65, SECONDARY_TEXT)
+    second = paused.op("SelectString", A=pad_input.words(paused, method, "Mellanslag: spela igen", "A: spela igen"),
+                       B=pad_input.words(paused, method, "Pilar: flytta och vrid", "Spaken: flytta och vrid"), bPickA=over)
+    text(paused, canvas, second, left, h * .44, 1.9)
+    text(paused, canvas, paused.op("SelectString", A="", B=caption(paused, "Rekord  ", paused.get("BestScore")),
+                                   bPickA=paused.get("Watching")), left, h * .58, 1.95)
+    text(paused, canvas, pad_input.words(paused, method, "E · lämna", "X · lämna"), left, h * .76, 1.65, SECONDARY_TEXT)
     # #2691: the shared computer's other keys while we control it
     shared_keys = paused.op("BooleanAND", A=paused.get("Shared"), B=paused.get("Session"))
     text(paused, canvas, paused.op("SelectString", A=pad_input.words(paused, method, "1 · startsida   3 · Meteoriter   0 · stäng av",
                                                                      "Styrkors · startsida / Meteoriter / av"),
                                    B=pad_input.words(paused, method, "3 · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
-                                   bPickA=shared_keys), sidebar, oy + h * .92, 1.45, SECONDARY_TEXT)
+                                   bPickA=shared_keys), left, h * .87, 1.45, SECONDARY_TEXT)
+    paused.run(method + "DrawRounds", Canvas=canvas, Board="klossar", X=round(w * .58, 2), Y=round(h * .08, 2), W=round(w * .38, 2),
+               H=round(h * .84, 2))
     notice(paused, canvas, w, h)
     paused.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))

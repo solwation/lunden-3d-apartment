@@ -6474,8 +6474,7 @@ of a game stay with the profile (`src/gameboards.js`: `lunden.gameBest.<board>`,
   - Switching or leaving ends a running round and keeps it (`arcadeEnd`).
   - The profile's rounds are in `SG_LundenArcade` (slot `LundenArcade-<profile>`): rounds above 0, highest first, ten
     per list. They are read when the computer is taken and listed on Meteoriter's card.
-- **Not ported.** Ormstriden, NES and the cartridges (as above); Meteoriter's picture for onlookers on a shared computer
-  (the launcher relays Klossar's picture only); the room's top lists.
+- **Not ported.** Ormstriden, NES and the cartridges (as above); onlookers and the shared lists came in #2695 (below).
 - **Verification.** `tests/test_lime_catalogue.py` (`-WithRhi`): the contract's seeded Meteoriter game replayed tick by
   tick; E, 3, Space and the held keys play a round; 2 switches to Klossar and keeps the round; a new play session for the
   same profile reads the rounds back. Results: [docs/verification/2694/](../verification/2694/README.md).
@@ -6495,8 +6494,9 @@ Klossar and Meteoriter:
   The lists are read when the computer is taken, at most every `GAME_BOARDS.cacheMs`. While a list has come, Meteoriter's
   card shows it under "Topplista" with our own row marked; otherwise the profile's own rounds (#2694).
 - **Budget.** The room loop never sends more than `PLAYERS.perSecond` (6) messages in any second (`PlayerRoom.cs`).
-- **Not ported.** Klossar's card has no room for the list in its sidebar (the round is still posted); Ormstriden's
-  server-written list (with Ormstriden, #3024).
+- **Klossar's list (#2353).** A stopped Klossar (start and "Slut!") has the web's overlay (`drawBlocks`): the board dimmed,
+  the words on the left and `DrawRounds` ("Topplista": the shared list, else the profile's own rounds) on the right.
+- **Not ported.** Ormstriden's server-written list (with Ormstriden, #3221).
 - **Verification.** `SharedScreensTests` (the web's frames both ways, the Worker's lists, and a live test against
   `cloudflare/dev.mjs` with a web player from the web's own code) and `tests/test_lime_screens.py` (`-WithRhi`).
   Results: [docs/verification/2695/](../verification/2695/README.md).
