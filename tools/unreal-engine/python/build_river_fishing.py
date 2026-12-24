@@ -210,6 +210,19 @@ def kept_catches(spawner, spec, home, mesh):
     return kept, boxes
 
 
+def appliance_properties(appliances):
+    """#2341: the catch's spot on the oven tray and in the air fryer's basket: midway between the two sausage spots, which
+    is src/fishing.js intoOven's tray.spot and intoFryer's (0, plateY, frontZ + 0.125)."""
+    oven, fryer = appliances["oven"], appliances["airFryer"]
+    middle = lambda rows: u.Vector(*[sum(row[i] for row in rows) / len(rows) + (keeping.SEAT_LIFT if i == 2 else 0) for i in range(3)])
+    axes = oven["spots"][0]["axes"]
+    turn = u.MathLibrary.compose_rotators(u.Rotator(yaw=keeping.TRAY_YAW), u.MathLibrary.make_rotation_from_axes(
+        u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"])))
+    return {"TraySeat": middle([row["location"] for row in oven["spots"]]), "TraySeatRot": turn,
+            "BasketSeat": middle(fryer["spots"]), "BasketYaw": float(fryer["yaw"]),  # (web yaw 0: the nose along the basket's web +Z, as the sausage's export turn)
+            "OvenRate": keeping.grill_rate("oven"), "FryerRate": keeping.grill_rate("airfryer")}
+
+
 def keep_properties(spec, catches, kept, boxes):
     """#2697: the catches, the web's cooking numbers and the material parameter the tint goes to."""
     names = [str(n) for n in u.MaterialEditingLibrary.get_vector_parameter_names(catches[0].get_material(0))]
@@ -231,7 +244,7 @@ def keep_properties(spec, catches, kept, boxes):
             "PanRate": float(c["panRate"]), "GrillRate": keeping.grill_rate(), "BiteCount": int(c["bites"]), "TintParam": u.Name(tint)}
 
 
-def build_level(spec):
+def build_level(spec, appliances):
     meshes, catches = imported_props(spec)
     controller = controller_class(spec)
     spawner = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -261,6 +274,7 @@ def build_level(spec):
         props[role] = prop
     kept, boxes = kept_catches(spawner, spec, home, catches[0])
     actor.set_editor_properties({**props, **species_properties(spec, catches), **keep_properties(spec, catches, kept, boxes),
+                                 **appliance_properties(appliances),
                                  **shark.properties(shark.contract())})
     if not world or not LEVELS.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated river fishing level")
@@ -298,10 +312,12 @@ def validate_level():
 def main(argv):
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
-    spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["riverFishing"]
+    interaction = json.loads(path.read_text(encoding="utf-8"))["interaction"]
+    spec = interaction["riverFishing"]
+    appliances = {name: interaction[name]["sausage"] for name in ("oven", "airFryer")}  # #2341
     if spec["version"] != 2 or "kept" not in spec:
         raise RuntimeError("Invalid fishing measurement version")
-    fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+    fingerprint = hashlib.sha256(json.dumps([spec, appliances], sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
     for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.CONTRACT_FILE, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
@@ -313,7 +329,7 @@ def main(argv):
             raise RuntimeError("River fishing assets are missing or stale")
         validate_level()
     elif "--force" in argv or not exact:
-        build_level(spec)
+        build_level(spec, appliances)
         STAMP.write_text(json.dumps({"signature": signature, "files": packages()}, indent=2) + "\n", encoding="utf-8")
     u.log(f"LUNDEN_RIVER_FISHING_OK {signature[:16]}")
 

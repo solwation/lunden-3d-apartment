@@ -136,6 +136,7 @@ def read_drop(bp):
     s.run("Actor:K2_DetachFromActor", item(s, "Kept", slot), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
     put(s, "KeptUsed", slot, False)
     put(s, "KeptPan", slot, False)
+    put(s, "KeptOven", slot, 0)
     put(s, "KeptForeign", slot, False)
     put(s, "KeptPending", slot, 0)
     s.run(ME + "SaveKeep")

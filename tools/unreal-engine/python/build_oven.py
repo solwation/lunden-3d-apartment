@@ -66,6 +66,7 @@ COLOR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
 IN_OVEN = 2.0  # cm: the tray this close to its rack spot is in the oven (*guess*)
 ON_TRAY = 3.0  # cm: food let go this close to its spot on the tray lies on it (*guess*)
+CATCH_AIM = 10.0  # cm: likewise a caught fish (#2341, *guess*)
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
 # ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
 STATE = {**fryer_fries.TRAY_STATE, "ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
@@ -84,7 +85,7 @@ SMOKE_LIFT = 12.0  # cm: the smoke starts this far over the bird's origin (src/c
 VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 AT_HOME = 3.0  # cm: the bird let go this close to its home spot in the fridge is back there (its smoke stops)
 FUNCTIONS = ("Say", "CountStat", "PenalizeScore", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
-             "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven", *oven_airfryer.FUNCTIONS)
+             "ClearCatch", "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven", *oven_airfryer.FUNCTIONS)
 
 
 def text_var(name):
@@ -178,6 +179,7 @@ def variables(names):
         "ChickenItem": pp.NAME, "TextChickenRetry": pp.STRING, "ChickenWasBurnt": pp.BOOL, "ChickenRenewals": pp.INT,
         "SausageInPan": pp.BOOL,  # #3156: a sausage lies in the frying pan (set by BP_LundenSausages, built after this)
         "SausageOnTray": pp.BOOL, "SausageInFryer": pp.BOOL,  # #2341: likewise on the tray, in the air fryer's basket
+        "CatchOnTray": ACTOR, "CatchInFryer": ACTOR,  # #2341: a caught fish's grab box there (set by the river fishing)
         # #2873: the chicken's smoke (its mesh, the clock, CHICKEN.smokeSeconds) and sizzle (the clock, how many played)
         "ChickenSmoke": pp.BP.get_object_reference_type(u.StaticMeshComponent), "SmokeT": pp.REAL, "SmokeSeconds": pp.REAL,
         "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
@@ -314,6 +316,13 @@ def helpers(bp, me):
     g.set("LastRefusal", p["Text"])
     g.run("KismetSystemLibrary:PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
     g.run(me + ":Say", Text=p["Text"])
+
+    # ClearCatch(Tray): no caught fish on the tray (in the basket) any more (#2341; the river fishing calls it)
+    g, p = pp.function(bp, "ClearCatch", [("Tray", pp.BOOL)])
+    basket = g.branch(p["Tray"])
+    g.step(g.g.add_set_member_variable_node("CatchOnTray"))
+    g.exec = basket
+    g.step(g.g.add_set_member_variable_node("CatchInFryer"))
 
     # Ride(Thing, Parent, Location, Rotation): lying on the tray (or the chicken on a kettle's grate, #2873): a child of it at
     # its spot, so it rides along (oventray.js `spot`; a rearranged patio kettle takes the bird along)
@@ -744,6 +753,25 @@ def use(bp, me, names):
         g.run(me + ":Refuse", Text=text)
         g.ret(Used=True)
         g = g.fork(refused, 150)
+    # #2341: a caught fish there (the river fishing tells) refuses the rest, and an empty hand aimed at it takes it
+    for var, foods, spots, ready, text in (
+            ("CatchOnTray", ("Chicken", "Fish", "FriesBag"), ("TrayBox", "CavityBox", "TrayFriesBox"), "TrayOpen",
+             "Det ligger redan en fisk på ugnsplåten"),
+            ("CatchInFryer", ("Fish", "FriesBag"), ("FryerTray", "FryerHandle"), "FryerOpen", "Korgen har en fisk")):
+        food = either(g, *[same(g, held, names.hob_get(g, "Fish") if name == "Fish" else g.get(name)) for name in foods])
+        there = g.pure("KismetSystemLibrary:IsValid", Object=g.get(var))
+        aimed_at = either(g, *[same(g, hit, g.get(name)) for name in spots])
+        refused = g.branch(both(g, has, there, food, aimed_at))
+        g.run(me + ":Refuse", Text=text)
+        g.ret(Used=True)
+        g = g.fork(refused, 150)
+        is_open = g.pure(me + ":TrayOpen", result="Yes") if ready == "TrayOpen" else g.get(ready)
+        other = g.branch(both(g, g.op("Not_PreBool", A=has), g.pure("KismetSystemLibrary:IsValid", Object=g.get(var)), is_open,
+                              either(g, *[same(g, hit, g.get(name)) for name in spots])))
+        near = g.branch(g.pure(me + ":Aimed", result="Yes", Target=g.pure("Actor:K2_GetActorLocation", target=g.get(var)),
+                               Radius=CATCH_AIM))
+        g.ret(Used=False, GrabOverride=g.get(var))
+        join(g, near, other)
     fryer = g.run(me + ":UseFryer", Hit=hit, Held=held, HasHeld=has)
     other_appliance = g.branch(pp.out(fryer, "Handled"))
     g.ret(**{name: pp.out(fryer, name) for name, _ in oven_airfryer.USE_RESULTS})

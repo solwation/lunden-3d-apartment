@@ -75,7 +75,8 @@ STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öp
                "TextTrayFull": "Det får inte plats mer i ugnsplåten", "TextBasketFull": "Det får inte plats mer i korgen i airfryern",
                "TextTrayFish": "Det ligger redan fiskpinnar på ugnsplåten", "TextTrayChicken": "Det ligger redan kycklingen på ugnsplåten",
                "TextTrayFries": "Det ligger redan pommes frites på ugnsplåten", "TextBasketFish": "Korgen har fiskpinnar",
-               "TextBasketFries": "Korgen har pommes frites"}
+               "TextBasketFries": "Korgen har pommes frites",
+               "TextTrayCatch": "Det ligger redan en fisk på ugnsplåten", "TextBasketCatch": "Korgen har en fisk"}
 PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
              "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
@@ -495,9 +496,11 @@ def use(bp, me, grill):
     no_fish = g.branch(g.op("Not_PreBool", A=oven(g, "FishOnTray")))
     no_bird = g.branch(g.op("Not_PreBool", A=oven(g, "ChickenOnTray")))
     no_fries = g.branch(g.op("LessEqual_IntInt", A=oven(g, "TrayFriesCount"), B=0))
+    no_catch = g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=oven(g, "CatchOnTray"))))
     lay(g, ON_TRAY, "TraySpots", lambda h: oven(h, "Tray"), lambda h: h.get("TraySpotRot"), "TextTrayFull")
     for n, (pin, name) in enumerate(((bare_oven, "TextNoTray"), (shut, "TextOvenShut"), (no_fish, "TextTrayFish"),
-                                     (no_bird, "TextTrayChicken"), (no_fries, "TextTrayFries"))):
+                                     (no_bird, "TextTrayChicken"), (no_fries, "TextTrayFries"),
+                                     (no_catch, "TextTrayCatch"))):
         say(g.fork(pin, y + 200 * (n + 1)), name)
     y += 1400
     g = g.fork(at_tray, y)
@@ -507,10 +510,12 @@ def use(bp, me, grill):
         g, same(g, hit, g.get("FishBox", hob_class().get_path_name(), g.get("Hob"))), oven(g, "FishInFryer")))))
     no_fish = g.branch(g.op("Not_PreBool", A=oven(g, "FishInFryer")))
     no_fries = g.branch(g.op("LessEqual_IntInt", A=oven(g, "FriesCount"), B=0))
+    no_catch = g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=oven(g, "CatchInFryer"))))
     lay(g, IN_BASKET, "BasketSpots", lambda h: oven(h, "FryerAnchor"),
         lambda h: h.op("MakeRotator", Roll=0, Pitch=0, Yaw=h.get("BasketYaw")), "TextBasketFull")
     say(g.fork(no_fish, y + 200), "TextBasketFish")
     say(g.fork(no_fries, y + 400), "TextBasketFries")
+    say(g.fork(no_catch, y + 500), "TextBasketCatch")
     y += 600
     g = g.fork(at_basket, y)
     join(g, g.exec, no_oven)

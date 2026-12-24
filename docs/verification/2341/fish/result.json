@@ -1,0 +1,238 @@
+{
+ "source": "d7c68f033d1705707058bedeb2fcb796d2a80024",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the oven door is open",
+   "ok": true
+  },
+  {
+   "check": "a landed m\u00f6rt is in the hand",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_3' (0x000001DA870F3700) Class 'StaticMeshActor'>"
+  },
+  {
+   "check": "E into the open oven lays the catch on the tray",
+   "ok": true,
+   "oven": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "notice": "St\u00e4ng ugnsluckan s\u00e5 bakas fisken",
+   "off": 0.0,
+   "told": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.TriggerBox_0' (0x000001DA870F5500) Class 'TriggerBox'>"
+  },
+  {
+   "check": "the web's words for the open oven",
+   "ok": true,
+   "notice": "St\u00e4ng ugnsluckan s\u00e5 bakas fisken"
+  },
+  {
+   "check": "the tray with a catch refuses the sausage",
+   "ok": true,
+   "refusal": "Det ligger redan en fisk p\u00e5 ugnspl\u00e5ten",
+   "oven": ""
+  },
+  {
+   "check": "E on the handle pulls the basket out",
+   "ok": true
+  },
+  {
+   "check": "the sausage goes into the basket",
+   "ok": true,
+   "state": [
+    7,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "check": "a landed abborre is in the hand",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_4' (0x000001DA870F3C00) Class 'StaticMeshActor'>"
+  },
+  {
+   "check": "the basket with a sausage refuses the catch",
+   "ok": true,
+   "notice": "Korgen har korven",
+   "refusal": ""
+  },
+  {
+   "check": "the second catch is put in a place",
+   "ok": true,
+   "held": "None"
+  },
+  {
+   "check": "the sausage is taken out again",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_0' (0x000001DC5CC18C00) Class 'TargetPoint'>"
+  },
+  {
+   "check": "and put down",
+   "ok": true,
+   "held": "None"
+  },
+  {
+   "check": "the second catch is in the hand again",
+   "ok": true
+  },
+  {
+   "check": "E on the basket lays the catch on its plate",
+   "ok": true,
+   "oven": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "notice": "Skjut in korgen och starta airfryern",
+   "off": 0.0
+  },
+  {
+   "check": "lying still, nothing cooks",
+   "ok": true,
+   "cook": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "check": "the fryer runs with the catch",
+   "ok": true,
+   "refusal": ""
+  },
+  {
+   "check": "the oven door is shut",
+   "ok": true
+  },
+  {
+   "check": "the shut oven cooks at 0.8 and the fryer at 1 cooking second a second",
+   "ok": true,
+   "oven": 1.6991817355155947,
+   "fryer": 2.123977169394493
+  },
+  {
+   "check": "both catches' places and cooking were written to the profile",
+   "ok": true,
+   "saved": [
+    [
+     1.0,
+     2.6661506414413454
+    ],
+    [
+     2.0,
+     5.7629939168691635
+    ]
+   ],
+   "before": [
+    2.520205843448639,
+    5.7629939168691635
+   ]
+  },
+  {
+   "check": "after a restart they lie on the tray and in the basket and go on cooking",
+   "ok": true,
+   "oven": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "cook": [
+    3.9525487184524537,
+    7.623571410775185
+   ],
+   "before": [
+    2.520205843448639,
+    5.7629939168691635
+   ]
+  },
+  {
+   "check": "they cook through and count as cooked",
+   "ok": true,
+   "cook": [
+    16.955174326896667,
+    17.318967908620834
+   ],
+   "counted": 2
+  },
+  {
+   "check": "the basket is pulled out",
+   "ok": true,
+   "refusal": ""
+  },
+  {
+   "check": "E with an empty hand takes the catch, not the basket",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_4' (0x000001DC462B4600) Class 'StaticMeshActor'>",
+   "oven": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "check": "the cooked catch is put down",
+   "ok": true,
+   "held": "None"
+  },
+  {
+   "check": "the oven door is open",
+   "ok": true
+  },
+  {
+   "check": "E with an empty hand takes the catch off the tray, the tray stays",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_3' (0x000001DC462B4100) Class 'StaticMeshActor'>",
+   "oven": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "lastAim": {
+  "target": [
+   522.9199886322021,
+   78.24000120162964,
+   115.60000257492065
+  ],
+  "handHit": "furn_oven_tray grab"
+ },
+ "pictures": {
+  "fish-raw-on-tray.png": [
+   1014,
+   550
+  ],
+  "fish-raw-in-basket.png": [
+   1014,
+   550
+  ],
+  "fish-cooked-in-basket.png": [
+   1014,
+   550
+  ],
+  "fish-cooked-on-tray.png": [
+   1014,
+   550
+  ]
+ },
+ "ok": true
+}

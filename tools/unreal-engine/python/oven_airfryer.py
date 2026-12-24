@@ -145,7 +145,8 @@ def tick(bp, me, names, oven):
     g.set("FryerDone", True)
     # #2876: main.js airFryer.onDone: a batch counts with food in it
     g.run(me + ":CountStat", Key="airfried", Amount=g.op("SelectInt", A=1, B=0, bPickA=g.op(
-        "BooleanOR", A=oven.either(g, g.get("FishInFryer"), g.get("SausageInFryer")),
+        "BooleanOR", A=oven.either(g, g.get("FishInFryer"), g.get("SausageInFryer"),
+                                   g.pure("KismetSystemLibrary:IsValid", Object=g.get("CatchInFryer"))),
         B=g.op("Greater_IntInt", A=g.get("FriesCount"), B=0))))
     g.run(me + ":FryerFan", Active=False)
     g.run(room_audio.PLAY, Sound=g.get("FryerDoneSound"), Location=g.get("FryerHome"))

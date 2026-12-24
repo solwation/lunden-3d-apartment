@@ -2211,7 +2211,17 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   sausages (`state` 6 tray, 7 basket). The spots come from the export (`interaction.oven.sausage`,
   `interaction.airFryer.sausage`). Not ported: the basket's sizzle and smoke from a burnt sausage.
   Check: `test_sausage_appliances.py`, results in [docs/verification/2341/sausages/](../verification/2341/sausages/README.md).
-- **Not ported:** the caught fish on the tray and in the basket,
+- **The caught fish on the tray and in the air fryer (#2341, #2355;** `src/fishing.js` intoOven / intoFryer; owned by the
+  river fishing, `river_fishing_keep.py` `UseCatchOven` / `TickKeep`, which is built after the oven has been). A catch not
+  bitten into: E on the tray (put down, or in the open oven) or on the pulled-out basket (its tray, handle or panel) lays it
+  there; into the open oven without the tray "Lägg maten på ugnsplåten". Other food there refuses it, and it refuses other
+  food (`CatchOnTray` / `CatchInFryer` on the oven; the web's texts "… en fisk …"), while more catches may share a spot, as
+  on the web. It rides the tray and the basket, cooks at `cookRate('caughtFish', 'oven')` in the shut, powered oven and at
+  the air fryer's rate in the running, shut basket (no sizzle in the oven), and E with an empty hand aimed within 10 cm
+  takes it. Saved as `fishing.kept.<n>.oven` (1 tray, 2 basket). The spot is midway between the exported sausage spots,
+  which is the web's. Check: `test_fish_appliances.py`, results in
+  [docs/verification/2341/fish/](../verification/2341/fish/README.md).
+- **Not ported:**
   breaking off and eating the chicken (needs new carry items in the hand) and the kitchen towel on the handle. The lamp cannot be seen
   through the shut door: the web's window is opaque near-black glass (`src/ovens.js` `glass`), so that is not a gap.
 
