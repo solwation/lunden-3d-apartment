@@ -124,6 +124,21 @@ def hand_phase(world, viewer, picture_file):
     out["toolsFree"] = tools_answer()
     check(f"a free hand got nothing from a fixed thing: {out['toolsFree']}",
           out["toolsFree"] == {"cue": True, "parcel": True, "catRefused": False})
+    # a cue in the hand, then a drawing taken at the desk: the cue goes back to the rack (holdable.js setHeld)
+    billiards.call_method("ToggleCue")
+    check("no cue to hold at the desk", billiards.get_editor_property("HasCue"))
+    d.aim_at(world, d.DESK)
+    yield from d.frames()
+    yield from d.take_sheet(viewer, "cue sheet")
+    yield from d.frames()
+    check("the cue did not go back when the drawing was taken",
+          state()["sheet"] and not billiards.get_editor_property("HasCue") and not hand.get_editor_property("CueHeld"))
+    out["cueBack"] = True
+    d.aim_at(world, d.DESK)
+    yield from d.frames()
+    d.use(viewer)
+    yield from d.frames()
+    check("the second sheet did not leave the hand", not state()["sheet"])
     yield from at_fruit()
     check("a free hand did not take the thing", answer(hand.call_method("TryTake")) and state()["held"] >= 0)
     out["taken"] = state()

@@ -197,6 +197,9 @@ def hud_graphs(bp, base, contract, door):
     g.branch(g.pure(K + "IsValid", Object=found))
     hand = pp.cast_component(g, found, HAND)
     g.set("CueHeld", g.get("HasCue"), owner=pp.class_path(HAND), target=hand)
+    # #2340: a drawing taken with the cue in hand sends the cue back to the rack (holdable.js setHeld: prev.putBack)
+    g.branch(g.op("BooleanAND", A=g.get("HasCue"), B=g.get("SheetHeld", pp.class_path(HAND), hand)))
+    g.run(base + "ToggleCue")
 
     # the table's E is blocked without a cue: its door is open and its blocker (CueState) is open while HasCue is false, so
     # the HUD shows BlockedText (build_ui.py UpdateUsePrompt) and Apply refuses the press, as the web's blocked target
