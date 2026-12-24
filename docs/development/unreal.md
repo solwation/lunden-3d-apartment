@@ -652,6 +652,19 @@ set it only on tracked lockable files (checked with ignored and untracked `*.uma
 also clears it on its own levels and classes, and removes a leftover package file the asset registry cannot read
 (a partial save of an aborted run), which otherwise makes `save_map` fail on that path.
 
+#3296: the order of the derived steps follows what each builder reads from another, because a clone may never have
+built the later one. `build_new_year.py` compiles the flute toast against `BP_LundenOlof`, which `build_car.py` creates
+(through `build_olof.py`), so it runs after `build_car`. Where the order cannot move, the earlier step makes the asset
+itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billiard_audio.build`) long before
+`build_billiards.py`, which keeps the current ones. Load such assets so that a missing one stops the builder; a
+`load_asset` of a path that does not exist only logs an error, and the step then fails after it has saved its stamp.
+
+A versioned Blueprint (the shared room, the hand) can also read a member that a later step's generated class does not
+have yet in a warm clone, such as the shared room's `Cheat` on an older spider suit. #2867's recheck cannot pass then.
+So the sync's build steps only note such callers (`LUNDEN_DEFER_CALLERS`, `Saved/Lunden/deferred-callers.txt`), and the
+step `deferred-blueprints` compiles them all after the last builder; an error left there fails the sync. The list
+survives a failed sync. `run-python.ps1` on its own behaves as before.
+
 #3188: the versioned `BPC_LundenHand` reads two generated classes, `BP_LundenRiverFishing` (`UseCatch`/`EatCatch`) and
 `BP_LundenTurbo` (`FovHeld`, #2897). In a clone whose generated copy predates a new member, the first step that loads the
 hand failed: the hand's compile error survived run-python.ps1's #2867 recheck while either class was still old. So

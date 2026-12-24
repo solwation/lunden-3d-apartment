@@ -6,6 +6,7 @@ from pathlib import Path
 
 import unreal as u
 
+import billiard_audio
 import boule_physics as physics
 import boule_rules as rules
 import boule_shared as shared
@@ -17,10 +18,10 @@ CONTRACT_FILE = Path(__file__).resolve().parents[1] / "boule-contract.json"
 CONTRACT = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
 CONF, COURT = CONTRACT["constants"], CONTRACT["court"]
 TEXTS_WEB, SOUND = CONTRACT["texts"], CONTRACT["sound"]
+BILLIARD_CONTRACT = Path(__file__).resolve().parents[1] / "billiard-contract.json"
 BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # the web's badge (stats.js), as the billiard table's
 BADGE_SECONDS = 2.6
 UMG = "/Script/UMG."
-SOUNDS = ["/Game/Lunden/Billiards/Audio/SW_LundenBilliard" + kind for kind in ("Ball", "Rail")]  # billiard_audio.py
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 TEXT = BP.get_object_reference_type(u.TextRenderComponent.static_class())
@@ -567,6 +568,15 @@ def check_board_material(folder):
     u.log("LUNDEN_BOULE_BOARD_MATERIAL_OK persisted Nanite usage")
 
 
+def impact_sounds():
+    """The billiard table's ball and rail impacts. The sync builds this court (build_site.py) long before
+    build_billiards.py, so they are baked here when missing or old (billiard_audio.build skips the current ones; #3296)."""
+    project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+    contract = json.loads(BILLIARD_CONTRACT.read_text(encoding="utf-8"))
+    sounds = billiard_audio.build(project, contract)
+    return [sounds[billiard_audio.KINDS.index(kind)] for kind in ("ball", "rail")]
+
+
 def build(folder, spawner, scoreboard):
     circle = u.Vector(*CONTRACT["circle"])
     cls = control_class(folder)
@@ -688,5 +698,5 @@ def build(folder, spawner, scoreboard):
         "Velocities": [u.Vector()] * count, "Active": [False] * count, "Radii": radii,
         "InverseMasses": [1 / mass for mass in masses], "Score": [0, 0], "Left": [CONF["balls"]] * 2, "Closest": [0, 0],
         "DeskCentre": centre, "DeskNormal": normal, "DeskUp": up, "DeskRight": right, "ButtonActors": buttons,
-        "Sounds": [ASSETS.load_asset(path) for path in SOUNDS],
+        "Sounds": impact_sounds(),
         **shared.defaults()})

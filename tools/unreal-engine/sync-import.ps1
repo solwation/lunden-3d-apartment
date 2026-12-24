@@ -12,7 +12,9 @@
   3. build_hand_classes.py (#3188) brings the generated classes the versioned hand reads up to date first
      (build_river_fishing.py and build_turbo.py --class-only), so no later step compiles the hand against an old copy.
      Then the derived levels, each skipping itself when its inputs are unchanged: build_l1007.py, build_exterior.py,
-     build_site.py, build_lighting.py, build_facade.py, build_vegetation.py, build_interaction.py, build_courtyard_cat.py, build_indoor_cats.py (before the outdoor cats, which become it), build_outdoor_cats.py, build_world_clock.py, build_real_weather.py, build_room_notices.py, build_graffiti.py, build_wall_writing.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_basketball.py, build_nerf.py, build_saber.py, build_harpoon.py, build_rifle.py, build_spray.py, build_cinema.py, build_curtains.py, build_window_mirror.py, build_cabinet_washes.py, build_rug_pool.py, build_indoor_halos.py, build_surface_ao.py, build_patio_glass.py, build_silvia.py, build_coffee.py, build_hob.py, build_waste.py, build_drinks.py, build_turbo.py, build_microwave.py, build_mess.py, build_sandwich.py, build_grill.py, build_oven.py, build_sausages.py, build_frozen_meals.py, build_laundry.py, build_dishwasher.py, build_lounge_tv.py, build_home_computers.py, build_new_year.py, build_santa.py, build_flashlight.py, build_spider_suit.py, build_outdoor_gym.py, build_nest.py, build_sonos.py, build_dj.py, build_yard_bicycle.py, build_scooters.py, build_car.py, build_jetpack.py, build_peer_rides.py, build_picnic.py, build_changelog_note.py, build_todo_notes.py, build_task_note.py.
+     build_site.py, build_lighting.py, build_facade.py, build_vegetation.py, build_interaction.py, build_courtyard_cat.py, build_indoor_cats.py (before the outdoor cats, which become it), build_outdoor_cats.py, build_world_clock.py, build_real_weather.py, build_room_notices.py, build_graffiti.py, build_wall_writing.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_basketball.py, build_nerf.py, build_saber.py, build_harpoon.py, build_rifle.py, build_spray.py, build_cinema.py, build_curtains.py, build_window_mirror.py, build_cabinet_washes.py, build_rug_pool.py, build_indoor_halos.py, build_surface_ao.py, build_patio_glass.py, build_silvia.py, build_coffee.py, build_hob.py, build_waste.py, build_drinks.py, build_turbo.py, build_microwave.py, build_mess.py, build_sandwich.py, build_grill.py, build_oven.py, build_sausages.py, build_frozen_meals.py, build_laundry.py, build_dishwasher.py, build_lounge_tv.py, build_home_computers.py, build_santa.py, build_flashlight.py, build_spider_suit.py, build_outdoor_gym.py, build_nest.py, build_sonos.py, build_dj.py, build_yard_bicycle.py, build_scooters.py, build_car.py, build_new_year.py (#3296: it compiles against the car's BP_LundenOlof), build_jetpack.py, build_peer_rides.py, build_picnic.py, build_changelog_note.py, build_todo_notes.py, build_task_note.py.
+  3b. #3296: while these builders run, a Blueprint that does not compile against a class a later step rebuilds is only
+     noted (LUNDEN_DEFER_CALLERS, run-python.ps1); check_blueprints.py compiles all of them after the last builder.
   4. build_rest_exit.py refreshes the authored rest component; compose_world.py --check checks L_Lunden and START.
   4b. The final checks (each builder's --check, compose_world.py --check) and 5. the quick tests: import_world.py --check
      (stamps, content fingerprints, ids, collision, fixture positions). #2981: a full sync runs these checks in one
@@ -268,6 +270,10 @@ if ($pointers) {
 try { $readOnly = @(Clear-GeneratedReadOnly $root -DryRun:$DryRun) } catch { Fail 'read-only' $_.Exception.Message }
 foreach ($f in $readOnly) { Write-Host "[read-only] $(if ($DryRun) { 'would clear' } else { 'cleared' }) the read-only attribute of $f" -ForegroundColor Yellow }
 $env:LUNDEN_SKIP_LFS_CHECK = '1' # (checked once here; each step's run-python.ps1 would otherwise list the files again)
+# #3296: the Blueprints whose compile errors the build steps put off (run-python.ps1); kept until they compile, so a
+# failed sync checks them in the next one
+$deferFile = Join-Path $project.Dir 'Saved\Lunden\deferred-callers.txt'
+$env:LUNDEN_DEFER_CALLERS = $null
 
 $build = {
     # 2. the season collection the imported materials read (#2380; skips itself when unchanged), then the zones
@@ -283,11 +289,22 @@ $build = {
         # #3188: BPC_LundenHand (versioned) calls UseCatch/EatCatch on the generated fishing Blueprint and reads the
         # generated turbo's FovHeld; build both before any step loads the hand (the turbo's level placement follows
         # build_interaction in the ordinary build_turbo step).
+        if (-not $ChecksOnly -and -not $DryRun) {
+            New-Item -ItemType Directory -Force -Path (Split-Path $deferFile) | Out-Null
+            $env:LUNDEN_DEFER_CALLERS = $deferFile
+        }
         if (-not $ChecksOnly) { Invoke-UnrealStep 'hand-classes' 'build_hand_classes.py' }
-        if (-not $ChecksOnly) { foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_indoor_cats', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_graffiti', 'build_wall_writing', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_saber', 'build_harpoon', 'build_rifle', 'build_spray', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_waste', 'build_drinks', 'build_turbo', 'build_microwave', 'build_mess', 'build_sandwich', 'build_grill', 'build_oven', 'build_sausages', 'build_frozen_meals', 'build_laundry', 'build_dishwasher', 'build_lounge_tv', 'build_home_computers', 'build_new_year', 'build_santa', 'build_flashlight', 'build_spider_suit', 'build_outdoor_gym', 'build_nest', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_car', 'build_jetpack', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_task_note') {
+        # #3296: a builder that reads another's generated class runs after it (build_new_year reads build_car's Olof)
+        if (-not $ChecksOnly) { foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_indoor_cats', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_graffiti', 'build_wall_writing', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_saber', 'build_harpoon', 'build_rifle', 'build_spray', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_waste', 'build_drinks', 'build_turbo', 'build_microwave', 'build_mess', 'build_sandwich', 'build_grill', 'build_oven', 'build_sausages', 'build_frozen_meals', 'build_laundry', 'build_dishwasher', 'build_lounge_tv', 'build_home_computers', 'build_santa', 'build_flashlight', 'build_spider_suit', 'build_outdoor_gym', 'build_nest', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_car', 'build_new_year', 'build_jetpack', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_task_note') {
             Invoke-UnrealStep $b "$b.py"
         } }
         if (-not $ChecksOnly) { Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py' }
+        # every class is current now: the put-off Blueprints must compile
+        $env:LUNDEN_DEFER_CALLERS = $null
+        if (-not $ChecksOnly -and -not $DryRun -and (Test-Path -LiteralPath $deferFile)) {
+            Invoke-UnrealStep 'deferred-blueprints' 'check_blueprints.py' @(Get-Content -LiteralPath $deferFile | Sort-Object -Unique)
+            Remove-Item -LiteralPath $deferFile -Force
+        }
         # 4b. the final checks (#2981: in one editor, in this order; -SeparateChecks starts one editor each)
         $checks = @(
             @('rest-exit-check', 'build_rest_exit.py'), @('indoor-halo-check', 'build_indoor_halos.py'), @('surface-ao-check', 'build_surface_ao.py'),

@@ -26,7 +26,7 @@ the right button toasts with the web's lines and the clink), the fireworks' laun
 web's near stand-in position after the sound's delay, and the TVs switch on for New Year only while the mains are on
 (MPC PowerAvailable, the web's `allowed`; the furniture-hidden half has no Unreal counterpart: there is no F toggle).
 Not ported: the room's toast (others hear it and toast back), a second real client joining late (#2349).
-    run-python.ps1 tools/unreal-engine/python/build_new_year.py [--check]     (after build_lounge_tv.py)
+    run-python.ps1 tools/unreal-engine/python/build_new_year.py [--check]     (after build_lounge_tv.py and build_car.py)
 Logs LUNDEN_NEW_YEAR_OK.
 """
 

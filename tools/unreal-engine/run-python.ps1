@@ -62,6 +62,13 @@ if ($code -eq 1 -and -not $pyErrors.Count -and [System.IO.Path]::GetFileName($sc
 	# #2867: the build finished, and only the callers of the Blueprint it rebuilt complained meanwhile. Compile those
 	# callers as saved, in a fresh editor; that run decides.
 	$callers = @(Find-TransientCompileAssets $log)
+	# #3296: during sync-import.ps1's build steps a caller may read a class that a later step still has to rebuild (the
+	# shared room calls the spider suit's new Cheat): note it, and the sync compiles all of them after the last builder.
+	if ($callers.Count -and $env:LUNDEN_DEFER_CALLERS) {
+		Add-Content -LiteralPath $env:LUNDEN_DEFER_CALLERS -Value $callers -Encoding UTF8
+		Write-Host "The build finished; these Blueprints are compiled again after the last builder: $($callers -join ', ')"
+		exit $UnrealExit.Ok
+	}
 	if ($callers.Count) {
 		Write-Host "The build finished; checking the Blueprints that failed to compile while it ran: $($callers -join ', ')"
 		$check = @{ Script = (Join-Path $PSScriptRoot 'python\check_blueprints.py'); ScriptArgs = $callers; Summary = $true }
