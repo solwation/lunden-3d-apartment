@@ -9567,7 +9567,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   (Blueprint cannot read another actor's hidden flag, so "shown" is `WasRecentlyRendered`); the web sits up with the head
   raised at the bird and the jaw and tail tip trembling, Unreal sits with the Look clip (no head, jaw or tail control);
   the baked clicks are the same each burst (the web draws 7–10 anew) and use the storage attenuation (1.2 m) where the web's
-  is 1.5 m. The small birds do not react to the chattering cat (only its leap at prey flushes them, below).
+  is 1.5 m. The small birds react to a cat as to the visitor (#2344, below in [Small birds](#small-birds-corvids-and-gulls-2945)).
 - **Hunting prey (#2928):** as the brain's `prey` and `leap` (`outdoorcatbrain.js`, `outdoorcatprey.js` pickPrey / leapTo /
   leapPose, main.js `prey()`): while its baked day is on a stalk (`Stalking`: the Creep and Pounce keys and the Look after
   them until the day walks again, the web's kind `stalk`; the export carries no outing kinds, so this is read from the
@@ -10153,7 +10153,10 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   weather; the eye within the home area's radius + `BIRD_LIFE.wake`. Its clock is `BP_LundenSky.Hour` × 3600 + its own
   `Offset`, wrapped onto the loop. While the flock sits on a group and the eye comes within that stay's reach and height
   window, `Offset` jumps the clock to the stay's departure (`Flushes` counts it; 1.5 s calm): the flock goes up and off,
-  locally, as on the web, where every visitor's flock is local. `BP_LundenSmallBird` (one per bird) plays its keys at its
+  locally, as on the web, where every visitor's flock is local. An outdoor cat that is out flushes it too (#2344, main.js
+  `birdThreats`; `BP_LundenOutdoorCat.BirdThreat` every 0.2 s calls the flock's `Threat`): walking or leaping at the whole
+  flush distance, sitting or lying at `restFlush` (0.6) of it, stalking a bird at `stalkFlush` (0.2). The gulls only land
+  on roofs, out of a cat's reach. `BP_LundenSmallBird` (one per bird) plays its keys at its
   flock's clock (fixed-step binary search, straight interpolation) and eases over 0.4 s from where it sat after a flush.
   Every Windows player, and one who joins later, sees the same flock at the same place at that hour until someone flushes it.
 - **Test:** `tests/test_small_birds.py` (PIE in L_Lunden): the courtyard flock flying in, gliding down and sitting on its

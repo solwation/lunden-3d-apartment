@@ -21,6 +21,8 @@ the far enlargement. Logs LUNDEN_SMALL_BIRDS_OK. The gulls (#2945, gulls.py) use
 import hashlib
 import json
 import math
+import re
+from pathlib import Path
 
 import unreal as u
 
@@ -51,6 +53,8 @@ FLOCK_VARS = {
     "Ups": pp.array(pp.REAL), "LoopLength": pp.REAL, "Offset": pp.REAL, "Flushes": pp.INT, "CalmUntil": pp.REAL, "Clock": pp.REAL,
     "Lo": pp.INT, "Hi": pp.INT, "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Home": pp.VEC, "Reach": pp.REAL, "Fair": pp.BOOL,
     "Shown": pp.BOOL, "MinDaylight": pp.REAL, "MaxRain": pp.REAL, "Updates": pp.INT,
+    # #2344: each stay's flush distance alone (Reaches is the spread of its spots plus it)
+    "FlushCms": pp.array(pp.REAL),
 }
 BIRD_VARS = {
     "Flock": ACTOR, "Bird": ACTOR, "Body": BODY, "Sky": ACTOR, "Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC),
@@ -184,9 +188,49 @@ def eye(g):
     return manager, g.pure("PlayerCameraManager:GetCameraLocation", target=manager)
 
 
+def flush_distances():
+    """src/config.js: (flock kind, perch kind) -> the flush distance (cm): BIRD_LIFE.flush for the sparrows, each corvid's own."""
+    text = (Path(__file__).resolve().parents[3] / "src/config.js").read_text(encoding="utf-8")
+    table = r"flush: \{ ground: ([\d.]+), rail: ([\d.]+), roof: ([\d.]+), tree: ([\d.]+) \}"
+    own = re.search(table + r", flushUp:", text)
+    rows = {"sparrow": own}
+    for kind in ("jackdaw", "crow", "magpie"):
+        rows[kind] = re.search(r"\n    " + kind + r": \{ name:[\s\S]*?" + table, text)
+    if not all(rows.values()):
+        raise RuntimeError("small_birds: the flush distances of BIRD_LIFE / CORVIDS not found in src/config.js")
+    return {(kind, perch): 100.0 * float(found.group(i + 1))
+            for kind, found in rows.items() for i, perch in enumerate(("ground", "rail", "roof", "tree"))}
+
+
+def threat_graph(bp):
+    """Threat(At, K), src/birdflock.js danger: the eye (K 1) or an outdoor cat (#2344: K x the flush distance, main.js
+    birdThreats) within reach of the group the flock sits on: its clock jumps to that stay's departure."""
+    g, p = pp.function(bp, "Threat", [("At", pp.VEC), ("K", pp.REAL)])
+    g.branch(g.get("Shown"))
+    now = g.pure("KismetSystemLibrary:GetGameTimeInSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("CalmUntil")))
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Times")), B=0))
+    key = g.get("Key")
+    clock = g.get("Clock")
+    g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=clock, B=g.item(g.get("Times"), key)),
+                  B=g.op("Less_DoubleDouble", A=clock, B=g.item(g.get("Untils"), key))))
+    centre = g.item(g.get("Centres"), key)
+    reach = g.op("Subtract_DoubleDouble", A=g.item(g.get("Reaches"), key),
+                 B=g.op("Multiply_DoubleDouble", A=g.item(g.get("FlushCms"), key),
+                        B=g.op("Subtract_DoubleDouble", A=1.0, B=p["K"])))
+    close = g.op("Less_DoubleDouble", A=g.op("Vector_Distance2D", V1=p["At"], V2=centre), B=reach)
+    height = lambda v: g.pure("KismetMathLibrary:BreakVector", result="Z", InVec=v)
+    level = g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=height(p["At"]), B=height(centre))), B=g.item(g.get("Ups"), key))
+    g.branch(g.op("BooleanAND", A=close, B=level))
+    g.set("Offset", g.op("Add_DoubleDouble", A=g.get("Offset"), B=g.op("Subtract_DoubleDouble", A=g.item(g.get("Untils"), key), B=clock)))
+    g.set("Flushes", g.op("Add_IntInt", A=g.get("Flushes"), B=1))
+    g.set("CalmUntil", g.op("Add_DoubleDouble", A=now, B=CALM_SECONDS))
+
+
 def flock_graph(bp, me, sky_class):
     """Advance: whether the flock shows (daylight; the small birds' fair weather; the eye in the home area), then the flush: the eye
     near the group the flock sits on moves the flock's clock on to that stay's departure."""
+    threat_graph(bp)  # (before Advance, which calls it)
     g, _ = pp.function(bp, "Advance")
     weather = river_material.WEATHER + "." + river_material.WEATHER.rsplit("/", 1)[1]
     daylight = g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=weather, ParameterName="Daylight")
@@ -204,19 +248,7 @@ def flock_graph(bp, me, sky_class):
     now = g.pure("KismetSystemLibrary:GetGameTimeInSeconds")
     g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("CalmUntil")))
     g.run(me + "FindKey")
-    key = g.get("Key")
-    clock = g.get("Clock")
-    sitting = g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=clock, B=g.item(g.get("Times"), key)),
-                   B=g.op("Less_DoubleDouble", A=clock, B=g.item(g.get("Untils"), key)))
-    g.branch(sitting)
-    centre = g.item(g.get("Centres"), key)
-    close = g.op("Less_DoubleDouble", A=g.op("Vector_Distance2D", V1=at, V2=centre), B=g.item(g.get("Reaches"), key))
-    height = lambda v: g.pure("KismetMathLibrary:BreakVector", result="Z", InVec=v)
-    level = g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=height(at), B=height(centre))), B=g.item(g.get("Ups"), key))
-    g.branch(g.op("BooleanAND", A=close, B=level))
-    g.set("Offset", g.op("Add_DoubleDouble", A=g.get("Offset"), B=g.op("Subtract_DoubleDouble", A=g.item(g.get("Untils"), key), B=clock)))
-    g.set("Flushes", g.op("Add_IntInt", A=g.get("Flushes"), B=1))
-    g.set("CalmUntil", g.op("Add_DoubleDouble", A=now, B=CALM_SECONDS))
+    g.run(me + "Threat", At=at, K=1.0)
 
 
 def bird_graph(flock_class):
@@ -276,7 +308,7 @@ def controller(folder, name, variables, graph, sky_class, start=None):
         bp = existing
         editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         editor.remove_nodes(list(editor.list_all_nodes()))
-        for fn in ("FindKey", "Advance"):
+        for fn in ("FindKey", "Threat", "Advance"):
             if BP.find_graph(bp, fn):
                 BP.remove_function_graph(bp, fn)
         BP.compile_blueprint(bp)
@@ -308,6 +340,7 @@ def controller(folder, name, variables, graph, sky_class, start=None):
 
 
 def build(spec, folder, spawner):
+    flush = flush_distances() if spec else None
     if not spec:
         return
     if spec.get("version") != 1:
@@ -330,7 +363,7 @@ def build(spec, folder, spawner):
         flock.set_editor_properties({
             "Times": [float(s["settled"]) for s in stays], "Untils": [float(s["until"]) for s in stays],
             "Centres": [u.Vector(*s["cm"]) for s in stays], "Reaches": [float(s["reachCm"]) for s in stays],
-            "Ups": [float(s["upCm"]) for s in stays], "LoopLength": float(f["length"]), "Home": u.Vector(*f["homeCm"]),
+            "Ups": [float(s["upCm"]) for s in stays], "FlushCms": [flush[(f["kind"], s["kind"])] for s in stays], "LoopLength": float(f["length"]), "Home": u.Vector(*f["homeCm"]),
             "Reach": float(f["reachCm"]), "Fair": f["show"] == "fair", "MinDaylight": DAYLIGHT, "MaxRain": RAIN})
         size = float(f["sizeCm"]) / 100.0
         for i, b in enumerate(f["birds"]):

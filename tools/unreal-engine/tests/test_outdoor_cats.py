@@ -51,6 +51,7 @@ RESULTS = PROJECT / "Saved/OutdoorCats2654"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 SOCIAL_ONLY = os.environ.get("LUNDEN_OUTDOOR_CATS_ONLY") == "social"  # (#2928: only the nuzzle and chatter steps, for iterating)
 PREY_ONLY = os.environ.get("LUNDEN_OUTDOOR_CATS_ONLY") == "prey"  # (#2928: only the hunt's steps)
+BIRDS_ONLY = os.environ.get("LUNDEN_OUTDOOR_CATS_ONLY") == "birds"  # (#2344: only the birds a cat scares)
 STATE_NAMES = {0: "route", 1: "notice", 2: "seek", 3: "flee", 4: "home", 5: "away", 6: "follow", 7: "bound", 8: "food", 9: "eat",
                10: "social", 11: "chatter", 12: "prey", 13: "leap"}  # BP_LundenOutdoorCat STATES
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -667,6 +668,93 @@ def outdoor_cats():
             leave(day, PreyCool=0.0)
             return row
 
+        def bird_threat_steps():
+            """#2344 (main.js birdThreats): a cat that is out scares the birds, not only the one it leaps at. A sparrow flock's loop
+            is set to sit beside a resting cat, the visitor out of its reach: 4.5 m off it stays (a resting cat comes 0.6 x the
+            flush distance near: 3.9 m), 3 m off it flies up."""
+            for name in cats:
+                try:
+                    second, _, _ = visit(name, 8, 200)
+                    break
+                except Exception:  # (no rest with a clear spot: the next cat)
+                    continue
+            cat, day = actors[name]
+            day.set_editor_properties({"React": False, "State": 0})
+            set_clock(7, second, 1.0)  # (the flocks' clock runs with the sky's)
+            yield from frames(1.3)
+            here = cat.get_actor_location()
+            place(here.x - 450, here.y, here.z)
+            flock = sorted(u.GameplayStatics.get_all_actors_with_tag(game, "small-birds:sparrow"), key=lambda a: a.get_actor_label())
+            flock = next(a for a in flock if a.actor_has_tag("small-birds:flock"))
+            loops = [a for a in u.GameplayStatics.get_all_actors_with_tag(game, "small-birds:loop") if a.get_editor_property("Flock") == flock]
+            loop_keys, flock_keys = ("Times", "Positions", "Rotations", "Flaps", "Folds", "BlendStart", "SeenFlushes"), \
+                ("Times", "Untils", "Centres", "Reaches", "FlushCms", "Ups", "LoopLength", "Offset", "Home", "Reach", "CalmUntil")
+            kept = [(a, {k: a.get_editor_property(k) for k in loop_keys}) for a in loops] + \
+                [(flock, {k: flock.get_editor_property(k) for k in flock_keys})]
+            until = sky.get_editor_property("Hour") * 3600.0 + 900.0
+            turn = u.Rotator(roll=0.0, pitch=0.0, yaw=90.0)
+
+            def sit(off_cm):
+                centre = here + u.Vector(off_cm, 0, 2)
+                flock.set_editor_properties({"Times": [0.0], "Untils": [until], "Centres": [centre], "Reaches": [610.0],
+                                             "FlushCms": [550.0], "Ups": [500.0], "LoopLength": 86400.0, "Offset": 0.0, "Home": centre,
+                                             "Reach": 5000.0, "CalmUntil": 0.0})
+                for i, loop in enumerate(loops):
+                    at = centre + u.Vector((i % 3 - 1) * 25, (i // 3 - 1) * 35, 0)
+                    loop.set_editor_properties({"Times": [0.0, until, until + 6.0], "Positions": [at, at, at + u.Vector(200, 0, 300)],
+                                                "Rotations": [turn] * 3, "Flaps": [0.0, 0.0, 1.0], "Folds": [1.0, 1.0, 0.0],
+                                                "BlendStart": -100.0, "SeenFlushes": flock.get_editor_property("Flushes")})
+                return centre
+
+            sit(450)
+            flushes = flock.get_editor_property("Flushes")
+            yield from frames(1.5)
+            need_ok = flock.get_editor_property("Shown") and len(loops) > 0
+            if not need_ok or flock.get_editor_property("Flushes") != flushes:
+                raise RuntimeError(f"A resting cat 4.5 m off must leave the birds sitting: shown {flock.get_editor_property('Shown')}, "
+                                   f"{len(loops)} birds, {flock.get_editor_property('Flushes') - flushes} flushes")
+            height = loops[0].get_editor_property("Bird").get_actor_location().z
+            sit(300)
+            end = game_time() + 2
+            while flock.get_editor_property("Flushes") == flushes and game_time() < end:
+                yield from frames(0.02)
+            yield from frames(1.3)
+            rose = loops[0].get_editor_property("Bird").get_actor_location().z - height
+            stood = flat(pawn.get_actor_location(), here)
+            # (the picture from beside the cat: the flock is up, so the visitor no longer scares it)
+            bird = loops[4].get_editor_property("Bird")
+            mid = here + u.Vector(150, 0, 0)
+
+            def seen_from(at):
+                eye = at + u.Vector(0, 0, 160)
+                return all(u.SystemLibrary.line_trace_single(game, eye, to, u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn, cat, bird],
+                                                             u.DrawDebugTrace.NONE, True) is None
+                           for to in (here + u.Vector(0, 0, 25), bird.get_actor_location(), here + u.Vector(300, 0, 60)))
+            spots = [mid + u.Vector(math.cos(k * math.pi / 8), math.sin(k * math.pi / 8), 0) * r  # (from the side first)
+                     for r in (320, 420) for k in (12, 4, 11, 13, 3, 5, 10, 14)]
+            at = next((p_ for p_ in spots if walk_cell(cats[name]["walk"], p_.x, p_.y) is not None and seen_from(p_)), spots[0])
+            place(at.x, at.y, here.z)
+            yield from frames(0.5)  # (the camera follows the player before the picture aims it)
+            aim = here + u.Vector(230, 0, 40)  # (between the cat and the birds in the air)
+            shot = yield from photograph("birds-scared", type("Aim", (), {"get_actor_location": lambda self: aim})(), None,
+                                         aim_cm=0, move=False)
+            if flock.get_editor_property("Flushes") != flushes + 1 or rose < 20 or stood < 400:
+                raise RuntimeError(f"{name} 3 m off must scare the birds up: {flock.get_editor_property('Flushes') - flushes} flushes, "
+                                   f"rose {rose:.0f} cm")
+            for actor, values in kept:
+                actor.set_editor_properties(values)
+            leave(day)
+            return {"cat": name, "second": second, "birds": len(loops), "roseCm": round(rose), "shot": shot}
+
+        if BIRDS_ONLY:
+            vis = spec["visitor"]
+            state_names = STATE_NAMES
+            result["birds"] = yield from bird_threat_steps()
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            (RESULTS / "result-birds.json").write_text(json.dumps(result["birds"], indent=2) + "\n", encoding="utf-8")
+            u.log("LUNDEN_OUTDOOR_CATS_BIRDS_OK " + json.dumps({k: v for k, v in result["birds"].items() if k != "shot"}))
+            return
+
         if PREY_ONLY:
             vis = spec["visitor"]
             state_names = STATE_NAMES
@@ -1075,6 +1163,7 @@ def outdoor_cats():
         result["visitor"] = visitors
         result["social"] = yield from social_steps()  # #2928
         result["prey"] = yield from prey_steps()  # #2928
+        result["birds"] = yield from bird_threat_steps()  # #2344
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_OUTDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}

@@ -114,7 +114,9 @@ CHATTER_VARS = {"ChatRangeCm": ("chatterRange", 100), "ChatUpCm": ("chatterUp", 
 PREY_VARS = {"PreyRangeCm": ("brain", "preyRange", 100), "CreepCm": ("brain", "creep", 100), "BirdBias": ("hunt", "birdBias", 1),
              "PreyStopCm": ("hunt", "stop", 100), "PreyWaitSecs": ("hunt", "wait", 1), "PreyCoolSecs": ("hunt", "huntCool", 1),
              "LeapLenCm": ("hunt", "leapLen", 100), "LeapSecs": ("hunt", "leapSecs", 1), "LeapAfter": ("hunt", "after", 1),
-             "PreyGiveUp": ("hunt", "giveUp", 1)}
+             "PreyGiveUp": ("hunt", "giveUp", 1),
+             # #2344 (main.js birdThreats): how near a cat must come to flush the birds, x their flush distance
+             "StalkFlush": ("hunt", "stalkFlush", 1), "RestFlush": ("hunt", "restFlush", 1)}
 SQUIRREL_STOP_CM, SQUIRREL_GIVE_UP = 180.0, 25.0  # outdoorcatbrain.js 'prey': a squirrel's stop (1.8 m) and time (25 s), literals there
 PREY_KEEP_CM = 150.0  # outdoorcatbrain.js 'prey': the prey is the one within 1.5 m of where it was
 PREY_LEAP_ANYWAY_CM = 160.0  # 'prey': a flock lifting this close beyond `stop`: it leaps at the empty spot anyway
@@ -137,6 +139,7 @@ BIRD_TAG = "small-birds:bird"  # small_birds.py: each small bird's and corvid's 
 BIRD_SCAN, BIRD_REFRESH, BIRD_STILL_CM, BIRD_KEEP_CM = 0.5, 5.0, 3.0, 150.0  # s, s, cm a perched bird moves at most between scans, the web's 1.5 m
 BIRD_SEEN = 1.0  # s: a bird counts as shown while drawn this recently (Blueprint cannot read another actor's hidden flag)
 CHATTER_SOUND = "/Game/Lunden/Generated/OutdoorCats/SW_LundenCatChatter"
+THREAT_EVERY = 0.2  # s between a cat's looks for birds to scare (*guess*)
 CHASE_CLIP, WALK_CLIP, LOOK_CLIP = 2, 0, 4  # export-outdoor-cats.js CAT_CLIPS (checked in build())
 FLEE_TURNS = (0.0, 0.6, -0.6, 1.2, -1.2)  # rad off straight away (outdoorcatbrain.js update 'flee')
 VARIABLES = {
@@ -188,6 +191,8 @@ VARIABLES = {
     "PreyActor": ACTOR, "PreyLoop": ACTOR, "PreyKind": pp.INT, "PreySpot": pp.VEC, "PreyAt": pp.VEC, "PreyOk": pp.BOOL,
     "PreyBest": pp.REAL, "PreyFound": pp.BOOL, "PreyWait": pp.REAL, "LeapAim": pp.VEC, "LeapFrom": pp.VEC, "LeapTo": pp.VEC,
     "LeapYaw": pp.REAL, "Hunts": pp.INT, "Leaps": pp.INT, "PreyFlushes": pp.INT,
+    # #2344: the bird flocks the cat scares while it is out
+    "Flocks": pp.array(ACTOR), "ThreatT": pp.REAL, "ThreatK": pp.REAL,
 }
 FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "AdvanceButterfly", "FindSnowKey", "SnowCheck",
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
@@ -195,7 +200,7 @@ FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "
              "Say", "CountStat", "CountCat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
              "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade",
              "NoseAt", "NzAvailable", "NzInfo", "NzJoin", "NzLeave", "NzStop", "NzScanPairs", "NzHeartsBurst", "NzBehave", "ChatScan", "ChatBehave",
-             "PreyConsider", "PreyScan", "PreyCheck", "FlushPrey", "StartLeap", "Crouch", "PreyBehave")
+             "PreyConsider", "PreyScan", "PreyCheck", "FlushPrey", "StartLeap", "Crouch", "PreyBehave", "BirdThreat")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
 SEARCH_STEPS = 18  # 2^18 keys: far above the densest baked day
 
@@ -1702,6 +1707,7 @@ def control_class():
     chatter_functions(bp)
     prey_functions(bp, bird_class, flock_class)  # #2928: the hunt
     behave(bp)
+    bird_threat(bp, flock_class)  # #2344
     try_take(bp, indoor_class)
     bound_graph(bp, indoor_class)
     visitor(bp)
@@ -1714,11 +1720,37 @@ def control_class():
     graph.run(ME + "Visitor", Delta=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "Fade", Delta=pp.out(tick, "DeltaSeconds"))  # #2928
     graph.run(ME + "AdvanceButterfly")
+    graph.run(ME + "BirdThreat", Delta=pp.out(tick, "DeltaSeconds"))  # #2344
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, "Lunden.OutdoorCatGraph", signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the outdoor cat controller")
     return bp.generated_class()
+
+
+def bird_threat(bp, flock_class):
+    """BirdThreat(Delta): every THREAT_EVERY s a cat that is out (not away, not the ordinary cat) is a threat to every bird
+    flock (small_birds.py Threat; main.js birdThreats): stalking a bird it comes `stalkFlush` x the flush distance near,
+    walking or leaping the whole of it, sitting or lying `restFlush` x. The gulls only land on roofs out of a cat's reach."""
+    owner = flock_class.get_path_name()
+    g, p = pp.function(bp, "BirdThreat", [("Delta", pp.REAL)])
+    g.set("ThreatT", op(g, "Subtract_DoubleDouble", A=g.get("ThreatT"), B=p["Delta"]))
+    g.branch(op(g, "LessEqual_DoubleDouble", A=g.get("ThreatT"), B=0.0))
+    g.set("ThreatT", THREAT_EVERY)
+    g.branch(every(g, g.get("Out"), op(g, "Not_PreBool", A=is_state(g, "away")), op(g, "Not_PreBool", A=is_state(g, "bound")),
+                   valid(g, g.get("Cat"))))
+    known = g.fork(g.branch(op(g, "Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Flocks")), B=0)), 300)
+    known.set("Flocks", known.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=owner))
+    moving = either(g, is_state(g, "leap"),
+                    every(g, is_state(g, "route"), either(g, op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=WALK_CLIP),
+                                                           op(g, "EqualEqual_IntInt", A=g.get("SchedClip"), B=CHASE_CLIP))),
+                    every(g, op(g, "Not_PreBool", A=is_state(g, "route")), g.get("Walking")))
+    stalking = every(g, is_state(g, "prey"), op(g, "EqualEqual_IntInt", A=g.get("PreyKind"), B=1))
+    g.set("ThreatK", op(g, "SelectFloat", A=g.get("StalkFlush"),
+                        B=op(g, "SelectFloat", A=1.0, B=g.get("RestFlush"), bPickA=moving), bPickA=stalking))
+    actor, _, done = g.loop(g.get("Flocks"))
+    flock = g.cast(actor, ["CastToActor"], u.Actor.static_class(), flock_class)
+    g.run(owner + ":Threat", target=flock, At=g.pure("Actor:K2_GetActorLocation", target=g.get("Cat")), K=g.get("ThreatK"))
 
 
 def day_values(day, flight):

@@ -109,6 +109,10 @@ def run():
                                         30, "The bird flocks did not stream")
         pawn = yield from await_value(lambda: u.GameplayStatics.get_player_character(world, 0), 25, "No normal player")
         sky = one(world, "lunden:sky")
+        # #2344: an outdoor cat that is out scares the flocks too (test_outdoor_cats.py): here only the player may
+        cat_class = u.load_class(None, "/Game/Lunden/Generated/OutdoorCats/BP_LundenOutdoorCat.BP_LundenOutdoorCat_C")
+        for cat in u.GameplayStatics.get_all_actors_of_class(world, cat_class) if cat_class else []:
+            cat.set_actor_tick_enabled(False)
 
         def set_clock(seconds_of_day):
             sky.set_editor_properties({"Hour": seconds_of_day / 3600})
