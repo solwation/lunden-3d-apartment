@@ -12,6 +12,9 @@ keyboard's own presses (Input.+key):
    head and puts the hands at the face, the scream's hands up beside the head); a picture of the three;
 4. after REACT.duration everything is back (ReactT < 0, the arms' weights, lean and head 0);
 5. outside the BIO, Y sends nothing.
+#3210 (gamepad): after 4, injected pad keys: left stick click cries (`rx 0`), Y laughs (`rx 1`), right stick click screams
+(`rx 2`), each on our figures; then, having left the BIO, coming back in with the pad last used names the pad's buttons
+in the HUD line.
 #3210: our own reaction moves the camera (BP_LundenMirror.ReactCam, the view target) out 1.3 m in front of us with our
 whole body shown, and back after the reaction; the hips shake (ReactDy into BP_LundenAvatar.KissDrop); the cry's head
 goes down against the torso and the laugh's back (#3207's sign of GestureHeadPitch, measured on the bones).
@@ -41,6 +44,7 @@ PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
 SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C"
 MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror.BP_LundenMirror_C"
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
 LOOK = "012340100177"
 OUT = PROJECT / "Saved/player-react-2996"
 BRIDGE = OUT / "bridge"
@@ -290,6 +294,21 @@ def run():
         check("react_ends", all(s["t"] < 0 and s["amt"] == 0 and s["alpha"] == [0.0, 0.0] and s["lean"] == 0 and s["head"] == 0
                                 and sum(s["cues"]) == 0 for s in back.values()), json.dumps(back))
 
+        # 4b. #3210: the gamepad's three buttons
+        pad = {}
+        for key, kind in (("Gamepad_LeftThumbstick", 0), ("Gamepad_FaceButton_Top", 1), ("Gamepad_RightThumbstick", 2)):
+            yield from seconds(max(R["every"] - R["duration"], 0.0) + 0.2)
+            clear_bridge()
+            yield from press(key)
+            went = sent(f"shared\trx\t{kind}")
+            yield from seconds(0.6)
+            pad[key] = {"sent": len(went), "mirror": state(own["mirror"]), "body": state(own["body"])}
+            yield from shot("unreal-react-pad-" + ("cry", "laugh", "scream")[kind])  # the reaction camera's view
+            yield from seconds(R["duration"])
+        result["pad"] = pad
+        check("pad_reactions", all(row["sent"] == 1 and posed(row["mirror"], k) and posed(row["body"], k)
+                                   for k, row in enumerate(pad.values())), json.dumps(pad))
+
         # 5. outside the BIO no reaction goes out
         pawn.set_actor_location(spot + u.Vector(0, 3000, half + 5000), False, True)
         yield from seconds(0.5)
@@ -297,6 +316,18 @@ def run():
         yield from press("Y")
         check("outside_bio", not shared.call_method("InBio") and not sent("shared\trx\t0") and not shared.get_editor_property("ReactInBio"),
               f"in={shared.call_method('InBio')} sent={len(list(BRIDGE.glob('game-*.csv')))}")
+
+        # 6. #3210: back in with the pad used last: the HUD line names its buttons
+        tasks = control.get_component_by_class(u.load_class(None, TASKS))
+        yield from press("Gamepad_FaceButton_Top")  # outside: no reaction, only the device
+        said_before = len(tasks.get_editor_property("Said"))
+        pawn.set_actor_location(spot + u.Vector(0, 0, half + 5), False, True)
+        yield from seconds(1.0)
+        said = [str(x) for x in tasks.get_editor_property("Said")][said_before:]
+        want_hint = str(shared.get_editor_property("ReactPadHint"))
+        check("pad_hint", shared.call_method("PadActive") and want_hint in said and "spakklick" in want_hint,
+              f"said={said} want={want_hint!r}")
+        yield from shot("unreal-react-pad-hint")
     except Exception as e:
         failures.append(f"exception: {e!r}")
         raise

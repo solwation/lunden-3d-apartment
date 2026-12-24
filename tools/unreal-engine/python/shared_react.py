@@ -5,17 +5,20 @@ cloudflare/players.js { t: 'rx', k }) on BPC_LundenSharedRoom, built by build_ne
   its posters' visit uses); the cinema actor is looked up at most every 2 s until found.
 - ReadReactKeys(): every frame from ReadMenuKeys (BPC_LundenHand's tick): in the BIO, REACT.kinds' keys (Y cry, U laugh,
   I scream) run SendReact; on entering the BIO the HUD says which key does what (the web's reaction buttons, #1639).
+  #3210: the gamepad sends them too (PAD_REACT: left stick click cry, Y laugh, right stick click scream; *guess*, the
+  web has no gamepad; the three were unused by every other feature), and the HUD line names those buttons instead while
+  the pad was used last (PadActive, pad_input.py).
 - SendReact(Kind) -> Sent: at most one every REACT.every s (src/ghosts.js react): the kind goes out as its index
   ("shared\\trx\\t<k>", unreal/Launcher/SharedRoom.cs; the room passes it on only from the BIO and to the players within
   PLAYERS.soundRange), our mirror image and first-person body play it (BP_LundenMirror.StartOwnReact) and our own line
   shows in the chat, as the web says it in our speech bubble (src/main.js onSelfReact).
 - ReadReact(Fields): the launcher's row "rx", sender, kind: the sender's figure plays the reaction
   (BPC_LundenNetworkPeers.ReactPeer) and says its line (chat and mouth, src/main.js ghosts.onReact).
-*Not ported (#2996 remaining work)*: the web's third-person reaction camera (src/main.js startReactionCam, #1869) and the
-lines' voice. Values: tools/unreal-engine/avatar-social.json `react`.
+*Not ported (#2996 remaining work)*: the lines' voice (the reaction camera is BP_LundenMirror's, #3210). Values: tools/unreal-engine/avatar-social.json `react`.
 """
 import unreal as u
 
+import pad_input
 import player_parts as pp
 import build_network as net
 import say_hud
@@ -23,8 +26,12 @@ from build_network_peers import local_value, S, A, STRINGS
 
 CINEMA = "/Game/Lunden/Generated/Cinema/BP_LundenCinema"  # build_cinema.py ACTOR
 MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror"
-FUNCTIONS = ("InBio", "SendReact", "ReadReactKeys", "ReadReact")
+FUNCTIONS = ("InBio", "SendReact", "ReadReactKeys", "ReadReact", pad_input.FUNCTION)
+# #3210: the gamepad's button per REACT.kinds id, and its name in the HUD line
+PAD_REACT = {"cry": ("Gamepad_LeftThumbstick", "vänster spakklick"), "laugh": ("Gamepad_FaceButton_Top", "Y"),
+             "scream": ("Gamepad_RightThumbstick", "höger spakklick")}
 VARIABLES = {"ReactLines": STRINGS, "ReactKeys": STRINGS, "ReactEvery": pp.REAL, "ReactLast": pp.REAL, "ReactHint": pp.STRING,
+             "ReactPadHint": pp.STRING,
              "ReactInBio": pp.BOOL, "ReactSearchAt": pp.REAL, "ReactsSent": pp.INT,
              "Cinema": pp.BP.get_object_reference_type(u.Actor.static_class())}
 
@@ -33,7 +40,8 @@ def defaults(social):
     r = social["react"]
     return {"ReactLines": [k["line"] for k in r["kinds"]], "ReactKeys": [k["key"] for k in r["kinds"]],
             "ReactEvery": float(r["every"]), "ReactLast": -1.0e6, "ReactSearchAt": -1.0e6,
-            "ReactHint": " · ".join(f"{k['label']} ({k['key']})" for k in r["kinds"])}
+            "ReactHint": " · ".join(f"{k['label']} ({k['key']})" for k in r["kinds"]),
+            "ReactPadHint": " · ".join(f"{k['label']} ({PAD_REACT[k['id']][1]})" for k in r["kinds"])}
 
 
 def _side(g, y):
@@ -51,6 +59,8 @@ def _peers(g):
 def build(bp, me, social):
     kinds = social["react"]["kinds"]
     cinema_class = u.load_class(None, pp.class_path(CINEMA))
+
+    pad_input.add_pad_active(bp)  # #3210: PadActive(), for the HUD line's words
 
     # InBio() -> In
     g, _ = pp.function(bp, "InBio", outputs=[("In", pp.BOOL)])
@@ -94,18 +104,20 @@ def build(bp, me, social):
     g.run(pp.class_path(MIRROR) + ":StartOwnReact", typed, Kind=p["Kind"])
     g.ret(Sent=True)
 
-    # ReadReactKeys(): the BIO's keys; the hint once on each entry
+    # ReadReactKeys(): the BIO's keys and pad buttons; the hint once on each entry
     g, _ = pp.function(bp, "ReadReactKeys")
     inside = local_value(g, "In", pp.BOOL, g.pure(me + "InBio", result="In"))
     out_ = g.branch(inside)
     g.fork(out_, g.y + 300).set("ReactInBio", False)
     entered = g.fork(g.branch(g.get("ReactInBio")), g.y + 500)
     entered.set("ReactInBio", True)
-    say_hud.notice(entered, entered.get("ReactHint"))
+    say_hud.notice(entered, pad_input.words(entered, me, entered.get("ReactHint"), entered.get("ReactPadHint")))
     for i, k in enumerate(kinds):
         r = _side(g, g.y + 700 + 200 * i)
         pc = r.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
-        r.branch(r.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=k["key"]))
+        pressed = r.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=k["key"])
+        button = r.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=PAD_REACT[k["id"]][0])  # #3210
+        r.branch(r.op("BooleanOR", A=pressed, B=button))
         r.pure(me + "SendReact", result="Sent", Kind=i)
 
     # ReadReact(Fields): seq, "rx", sender, kind (unreal/Launcher/SharedRoom.cs)

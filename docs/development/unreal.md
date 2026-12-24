@@ -5414,6 +5414,10 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   (`BP_LundenMirror.StartOwnReact`). Another player's reaction arrives as the launcher row `rx <id> <k>`: `ReadReact`
   shows the line in the chat, moves the figure's mouth (`TalkPeer`) and runs `BPC_LundenNetworkPeers.ReactPeer`
   (`BP_LundenPeer.StartReact`).
+- **The gamepad (#3210).** In the BIO a left stick click cries, Y laughs and a right stick click screams
+  (`shared_react.py` `PAD_REACT`; *guess*: the web has no gamepad, and no other feature uses the three). The HUD line on
+  entering names these buttons instead of the keys while the pad was used last (`PadActive`). The web's "Känslor" button
+  is its touch control; Unreal has no touch.
 - **The pose** (`src/reactpose.js` reactionPose, `avatar_social.py` `StartReact` / `StepReact` / `ReactMouthStep` on
   `BPC_LundenLook`): `REACT.duration` s blended in and out over `REACT.ease`; the face's cue (`CueCry` / `CueLaugh` /
   `CueScream` at the blend), the torso's lean and the head (`GestureLeanDeg` / `GestureHeadPitch`, with each kind's
@@ -5433,7 +5437,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   eye. The hips shake by the web's `dy` (`StepReact`'s `ReactDy`, through `PushKissDrop` into
   `BP_LundenAvatar.KissDrop`, the crouch's pelvis offset). *Deviation:* the web also ends the camera early when we
   leave the BIO, start drawing or rearrange; Unreal lets it run its 3.5 s. *Not ported (still #3210):* the lines' voice
-  and the touch/gamepad buttons, and our own hair in the camera's view (the figure shows bald there).
+  and our own hair in the camera's view (the figure shows bald there).
   The camera's 1.3 m and 0.25 m go through `MakeLiteralDouble`: a literal on `Multiply_VectorFloat`'s B is dropped
   (#3208), which first put the camera straight over our head (#3265).
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter Reaction` (the packet bounds, and a reaction both ways
