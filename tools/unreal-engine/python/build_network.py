@@ -21,6 +21,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp
+import held_kinds  # #2348
 import network_events
 
 DIR = "/Game/Lunden/Network"
@@ -188,9 +189,10 @@ def exchange(bp):
     g.set("LastPeersPacket", "")
 
 
-def player(bp):
+def player(bp, held_rules):
     # #2713: main.js `hi`: "flashlight" while the flashlight is in the hand (not pocketed: src/holdable.js detach leaves the
-    # hand empty), else empty. Other held things keep their local look until their own ports (the web's other categories).
+    # hand empty), else empty. #2348: the other held things by their carry ids (held_kinds.py, src/heldcategory.js),
+    # "flashlightoff" for the lamp switched off and "paper" for the drawing in the hand.
     g, _ = pp.function(bp, "HeldState", outputs=[("Held", pp.STRING)])
     if u.load_class(None, pp.class_path(HAND)):
         pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
@@ -202,8 +204,13 @@ def player(bp):
         blaster = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=held, B=0),
                        B=g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_nerf_blaster_"))
         # #3079: the other weapons by their carry ids (main.js weaponIs: the wands, the saber, the bow, the rifle, the ball)
-        weapon = g.op("SelectString", A="nerf", B="", bPickA=blaster)
         some = g.op("GreaterEqual_IntInt", A=held, B=0)
+        kind = "box"  # (src/heldcategory.js: anything else held)
+        for prefix, category in reversed(held_rules):
+            kind = g.op("SelectString", A=category, B=kind, bPickA=g.pure(S + "StartsWith", SourceString=tag, InPrefix=prefix))
+        paper = g.op("SelectString", A="paper", B="", bPickA=g.get("SheetHeld", pp.class_path(HAND), hand))
+        kind = g.op("SelectString", A=kind, B=paper, bPickA=some)
+        weapon = g.op("SelectString", A="nerf", B=kind, bPickA=blaster)
         for key, test in (("wand", g.pure(S + "StartsWith", SourceString=tag, InPrefix="furn_wand_")),
                           ("saber", g.pure(S + "EqualEqual_StrStr", A=tag, B="furn_saber")),
                           ("bow", g.pure(S + "EqualEqual_StrStr", A=tag, B="furn_bow")),
@@ -212,7 +219,8 @@ def player(bp):
             weapon = g.op("SelectString", A=key, B=weapon, bPickA=g.op("BooleanAND", A=some, B=test))
         # #3002: a billiard cue in the hand (BPC_LundenHand.CueHeld, cue_hand.py) is src/heldcategory.js 'cue'
         cue = g.op("SelectString", A="cue", B=weapon, bPickA=g.get("CueHeld", pp.class_path(HAND), hand))
-        base = g.op("SelectString", A="flashlight", B=cue,
+        lamp = g.op("SelectString", A="flashlight", B="flashlightoff", bPickA=g.get("FlashlightOn", pp.class_path(HAND), hand))
+        base = g.op("SelectString", A=lamp, B=cue,
                     bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active"))
         nuts = u.load_class(None, pp.class_path(NUTS))
         if nuts:
@@ -361,7 +369,7 @@ def player(bp):
     g.set("HasPublished", g.op("BooleanOR", A=g.get("HasPublished"), B=written))
 
 
-def build(rest, hz, listener):
+def build(rest, hz, listener, held_rules):
     bp = pp.fresh_component(COMPONENT, FUNCTIONS)
     # UStringTable cannot be a Blueprint member type in UE 5.8. Keep the assets loaded
     # through hard UObject references and use their registered IDs in the stock CSV nodes.
@@ -391,7 +399,7 @@ def build(rest, hz, listener):
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)
-    player(bp)
+    player(bp, held_rules)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "ConfigureBridge", CommandLine=g.pure(K + "GetCommandLine"))
@@ -431,7 +439,9 @@ def main(argv):
     hz = fixture["limits"]["clientHz"]
     anchors = [s.get("networkRoot") for s in rest["spots"]]
     long_sit = [i for i, v in enumerate(json.loads(measurements.read_text(encoding="utf-8"))["spawn"].get("restLegsUp", {}).get("legsUp", [])) if v]
+    held_rules = held_kinds.rules(json.loads(measurements.read_text(encoding="utf-8")))
     spec = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + network_events.graph_sources() +
+                          Path(held_kinds.__file__).read_bytes() + json.dumps(held_rules).encode() +
                           json.dumps([hz, anchors, long_sit, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT)),
                                       bool(u.EditorAssetLibrary.does_asset_exist(NUTS)),
                                       bool(u.EditorAssetLibrary.does_asset_exist(STATS))], sort_keys=True).encode()).hexdigest()
@@ -450,7 +460,7 @@ def main(argv):
                     default.get_editor_property(prop + "Id") != u.StringTableLibrary.get_table_id(table)):
                 raise RuntimeError(f"{COMPONENT}.{prop} must reference {path}")
     else:
-        bp = build(rest, hz, listener)
+        bp = build(rest, hz, listener, held_rules)
         pp.BP.compile_blueprint(bp)
         u.get_default_object(bp.generated_class()).set_editor_property("LongSitSpots", long_sit)
         ASSETS.set_metadata_tag(bp, TAG, spec)

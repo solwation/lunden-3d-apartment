@@ -5308,8 +5308,15 @@ categories: arm targets, offset from the wrist, GLB hash) and, with `--out`, the
 so the import gives X ahead). `python/peer_held.py` (run by `build_network_peers.py`) imports them to
 `Network/Held/` and gives `BP_LundenPeer` `PickHeld` and `HeldStep`; `BPC_LundenLook.StepCarryHeld`
 (`avatar_social.py`) moves the arms. The flashlight keeps its own lamp and beam, now in the carried hand. The offset
-from the wrist to the grip is a *guess* (`POINT` in the script). Not ported: the lean under a load, the curled fingers,
-and the own figure in the mirror. The Windows player's own frame still sends only the flashlight, a nut and a cue.
+from the wrist to the grip is a *guess* (`POINT` in the script). Not ported: the lean under a load and the curled
+fingers.
+
+Our own things: `BPC_LundenNetwork.HeldState` sends the category by the hand's carry id (`python/held_kinds.py`, a chain
+in the graph; fruit by the web's name), 'flashlightoff', and 'paper' for the drawing. `BP_LundenMirror.UpdateHeld`
+(`peer_held.install_mirror`) gives our mirror figure the same pose and thing, seen only by captures, and hides the real
+thing and the first-person arms from the mirror's capture. The first-person body shows nothing, as on the web. Rebuild
+with `build_network.py` and `build_avatar_looks.py --mirror-only` (also lock BPC_LundenNetwork, BP_LundenMirror,
+M_LundenMirror). Test: `tests/test_own_held.py`; pictures: [docs/verification/2348/own/](../verification/2348/own/README.md).
 
 ```text
 node tools/unreal-engine/avatar-held.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-held

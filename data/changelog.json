@@ -1,4 +1,5 @@
 [
+  {"id": 2271, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra vad du håller, och du ser det i spegeln.", "issues": [2348], "group": "avatars"},
   {"id": 2270, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går ölen i kylen att dricka och den tomma burken att slänga.", "issues": [2341], "group": "kitchen"},
   {"id": 2269, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går den tillagade kycklingen att bryta i bitar och äta.", "issues": [2341], "group": "kitchen"},
   {"id": 2268, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns koppar, påsar, lådor och andra saker som andra spelare håller.", "issues": [2348], "group": "avatars"},

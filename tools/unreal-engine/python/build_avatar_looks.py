@@ -45,6 +45,7 @@ import avatar_idle  # noqa: E402  #2348
 import avatar_social  # noqa: E402  #2672: the greeter's wave
 import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
+import peer_held  # noqa: E402  #2348: what our own mirror figure holds
 import gym_pump  # noqa: E402  #3011: GYM_PUMP (the arm pump's swelling)
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
@@ -1750,7 +1751,7 @@ def build_mirror(looks):
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
                       "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
-    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions)
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,))
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
@@ -1778,6 +1779,9 @@ def build_mirror(looks):
     build_first_person_rest(bp, avatar_cls)
     build_own_embrace(bp)
     build_mirror_pick(bp)
+    held_meshes = peer_held.import_meshes()  # #2348
+    peer_held.mirror_component(bp)
+    peer_held.install_mirror(bp, AVATAR_CLASS.rsplit(".", 1)[0], COMPONENT)
     me = MIRROR_CLASS + ":"
 
     # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
@@ -1924,6 +1928,7 @@ def build_mirror(looks):
     # #2671: forward player camera pitch to mirror avatar's head
     cam_pitch = fn.f(M + "NormalizeAxis", Angle=fn.f(M + "BreakRotator", pin="Pitch", InRot=rot))
     fn.exec_call(COMPONENT_CLASS + ":SetLookAngles", self_=other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), InYaw=0.0, InPitch=cam_pitch)
+    fn.exec_call(me + peer_held.MIRROR_FUNCTION, Pitch=cam_pitch)  # #2348: the figure holds what we hold
     # #2904: which glass is in use (the web's one active Reflector); the glasses stream in, so look for missing ones once a second
     fn.exec_call(me + "ResolveWhenDue", Delta=fn.params["Delta"], Eye=loc)
     fn.exec_call(me + "PickMirror", Eye=loc, Forward=fn.f(M + "GetForwardVector", InRot=rot))
@@ -1968,6 +1973,7 @@ def build_mirror(looks):
     tick.set_editor_property("tick_group", u.TickingGroup.TG_POST_UPDATE_WORK)  # after the camera has moved this frame
     d.set_editor_property("primary_actor_tick", tick)
     d.set_editor_property("LongSitSpots", [i for i, v in enumerate(rest_legs_up()) if v])
+    peer_held.defaults(d, held_meshes)
     d.set_editor_property("GlassWidth", float(m["width"]))
     d.set_editor_property("GlassHeight", float(m["height"]))
     glasses = mirror_rows(looks)
@@ -2276,6 +2282,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(mirror_glass.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_idle.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 peer_held.stamp_bytes(),  # #2348
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
                  json.dumps(rest_legs_up()).encode(), json.dumps(mirror_rows(json.loads(data_text))).encode(),
                  json.dumps(gym_pump.constants(), sort_keys=True).encode(),  # #3011

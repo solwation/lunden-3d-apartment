@@ -10,6 +10,11 @@ Network/Held/SM_LundenHeld_<key> and BP_LundenPeer gets:
     flashlight's lamp and beam instead, for 'flashlight'). Hidden while riding, and a cue while the billiard table draws
     their aiming cue (CueAiming, from the "cq" row).
 
+The player's own figure in the mirrors gets the same from BP_LundenMirror.UpdateHeld (build_avatar_looks.py), from the
+key the game sends (BPC_LundenNetwork.HeldState), as src/ghosts.js showSelf does. Its thing is seen only by captures, and
+the real one in front of the camera is hidden from the mirror's capture meanwhile. The first-person body shows no thing,
+as the web's (setSelfView: the camera owns what is held).
+
 Not carried: the web's lean under a heavy load and the curled fingers round the thing (avatar.js setGrip).
 """
 
@@ -31,7 +36,11 @@ FOLDER = "/Game/Lunden/Network/Held"
 MATERIAL = FOLDER + "/M_LundenPeerHeld"
 GLB_TAG = "Lunden.GlbSha256"
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+CAPTURE = "/Script/Engine.SceneCaptureComponent2D"
 FUNCTIONS = ("PickHeld", "HeldStep")
+MIRROR_FUNCTION = "UpdateHeld"
 VECTORS = ("HeldRAt", "HeldRPole", "HeldLAt", "HeldLPole", "HeldOffset")
 REALS = ("HeldSinCm", "HeldReachCm")
 BOOLS = ("HeldTwo", "HeldTilt")
@@ -145,6 +154,43 @@ def defaults(cdo, meshes):
         cdo.set_editor_property(name, value)
 
 
+def pose(g, look, figure, look_path, turn, pitch_deg, shown, lamp):
+    """The arms' targets for HeldIndex at the gaze pitch and the thing at the right wrist. `pitch_deg`, `shown` and `lamp`
+    make fresh pins, as `turn` (the figure's rotation, its forward
+    +X; the look's Figure mesh is turned from it); `lamp` (or None) says that the figure's own Torch stands in for the thing."""
+    index = lambda name: g.item(g.get(name), g.get("HeldIndex"))  # noqa: E731
+    visible = shown if lamp is None else (lambda: g.op("BooleanAND", A=shown(), B=g.op("Not_PreBool", A=lamp())))
+    g.set("HeldArm", g.op("SelectFloat", A=1.0, B=0.0, bPickA=shown()), pp.class_path(look_path), look)
+    g.run("SceneComponent:SetVisibility", g.get("HeldItem"), bNewVisibility=visible(), bPropagateToChildren=False)
+    g.branch(shown())
+    limit = spec()["pitchLimit"] * 180.0 / 3.141592653589793
+    pitch = lambda: g.op("FClamp", Value=pitch_deg(), Min=-limit, Max=limit)  # noqa: E731
+    # y + sinM sin p (component Z), z + reachM (cos p - 1) (component Y, ahead)
+    aim = lambda: g.op("MakeVector", X=0.0,  # noqa: E731
+                       Y=g.op("Multiply_DoubleDouble", A=index("HeldReachCm"),
+                              B=g.op("Subtract_DoubleDouble", A=g.op("DegCos", A=pitch()), B=1.0)),
+                       Z=g.op("Multiply_DoubleDouble", A=index("HeldSinCm"), B=g.op("DegSin", A=pitch())))
+    g.set("HeldRAt", g.op("Add_VectorVector", A=index("HeldRAt"), B=aim()), pp.class_path(look_path), look)
+    g.set("HeldRPole", index("HeldRPole"), pp.class_path(look_path), look)
+    g.set("HeldLAt", index("HeldLAt"), pp.class_path(look_path), look)
+    g.set("HeldLPole", index("HeldLPole"), pp.class_path(look_path), look)
+    g.set("HeldTwo", index("HeldTwo"), pp.class_path(look_path), look)
+    # the thing at the right wrist (last frame's pose), its offset turned with the body; a tilting one follows the gaze
+    yaw = lambda: pp.out(g.node_of(M + "BreakRotator", InRot=turn()), "Yaw")  # noqa: E731
+    wrist = g.pure("SceneComponent:GetSocketLocation", figure, InSocketName="handR")
+    at = lambda: g.op("Add_VectorVector", A=wrist,  # noqa: E731
+                      B=g.op("GreaterGreater_VectorRotator", A=index("HeldOffset"), B=g.op("MakeRotator", Yaw=yaw())))
+    turned = lambda: g.op("MakeRotator", Pitch=g.op("SelectFloat", A=pitch(), B=0.0, bPickA=index("HeldTilt")), Yaw=yaw())  # noqa: E731
+    if lamp is None:
+        chains = ((g, "HeldItem"),)
+    else:
+        rest = g.fork(g.branch(lamp()), 600)
+        chains = ((g, "Torch"), (rest, "HeldItem"))
+    for branch, name in chains:
+        branch.run("SceneComponent:K2_SetWorldLocationAndRotation", branch.get(name), NewLocation=at(), NewRotation=turned(),
+                   bSweep=False, bTeleport=True)
+
+
 def install(bp, rig, rig_path, look_path, child_actor):
     """PickHeld(Key) before peer_torch's ShowHeld calls it; HeldStep after its TorchStep."""
     variables(bp)
@@ -160,34 +206,70 @@ def install(bp, rig, rig_path, look_path, child_actor):
     look = g.get("Look", pp.class_path(rig_path), avatar)
     figure = g.get("Figure", pp.class_path(look_path), look)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
-    index = lambda name: g.item(g.get(name), g.get("HeldIndex"))  # noqa: E731
-    cue = g.op("BooleanAND", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Holding"), B="cue"), B=g.get("CueAiming"))
+    cue = lambda: g.op("BooleanAND", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Holding"), B="cue"), B=g.get("CueAiming"))  # noqa: E731
     shown = lambda: g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("HeldIndex"), B=0),  # noqa: E731
-                         B=g.op("Not_PreBool", A=g.op("BooleanOR", A=cue, B=peer_ride.riding(g))))
+                         B=g.op("Not_PreBool", A=g.op("BooleanOR", A=cue(), B=peer_ride.riding(g))))
     lamp = lambda: g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Holding"), B="flashlight")  # noqa: E731
-    g.set("HeldArm", g.op("SelectFloat", A=1.0, B=0.0, bPickA=shown()), pp.class_path(look_path), look)
-    g.run("SceneComponent:SetVisibility", g.get("HeldItem"), bNewVisibility=g.op("BooleanAND", A=shown(), B=g.op("Not_PreBool", A=lamp())),
-          bPropagateToChildren=False)
-    g.branch(shown())
-    limit = spec()["pitchLimit"] * 180.0 / 3.141592653589793
-    pitch = lambda: g.op("FClamp", Value=g.get("ViewPitch"), Min=-limit, Max=limit)  # noqa: E731
-    # y + sinM sin p (component Z), z + reachM (cos p - 1) (component Y, ahead)
-    aim = lambda: g.op("MakeVector", X=0.0,  # noqa: E731
-                       Y=g.op("Multiply_DoubleDouble", A=index("HeldReachCm"),
-                              B=g.op("Subtract_DoubleDouble", A=g.op("DegCos", A=pitch()), B=1.0)),
-                       Z=g.op("Multiply_DoubleDouble", A=index("HeldSinCm"), B=g.op("DegSin", A=pitch())))
-    g.set("HeldRAt", g.op("Add_VectorVector", A=index("HeldRAt"), B=aim()), pp.class_path(look_path), look)
-    g.set("HeldRPole", index("HeldRPole"), pp.class_path(look_path), look)
-    g.set("HeldLAt", index("HeldLAt"), pp.class_path(look_path), look)
-    g.set("HeldLPole", index("HeldLPole"), pp.class_path(look_path), look)
-    g.set("HeldTwo", index("HeldTwo"), pp.class_path(look_path), look)
-    # the thing at the right wrist (last frame's pose), its offset turned with the body; a tilting one follows the gaze
-    yaw = lambda: pp.out(g.node_of(M + "BreakRotator", InRot=g.pure("SceneComponent:K2_GetComponentRotation", g.get("Figure"))), "Yaw")  # noqa: E731
-    wrist = g.pure("SceneComponent:GetSocketLocation", figure, InSocketName="handR")
-    at = lambda: g.op("Add_VectorVector", A=wrist,  # noqa: E731
-                      B=g.op("GreaterGreater_VectorRotator", A=index("HeldOffset"), B=g.op("MakeRotator", Yaw=yaw())))
-    turned = lambda: g.op("MakeRotator", Pitch=g.op("SelectFloat", A=pitch(), B=0.0, bPickA=index("HeldTilt")), Yaw=yaw())  # noqa: E731
-    rest = g.fork(g.branch(lamp()), 600)
-    for branch, name in ((g, "Torch"), (rest, "HeldItem")):
-        branch.run("SceneComponent:K2_SetWorldLocationAndRotation", branch.get(name), NewLocation=at(), NewRotation=turned(),
-                   bSweep=False, bTeleport=True)
+    turn = lambda: g.pure("SceneComponent:K2_GetComponentRotation", g.get("Figure"))  # noqa: E731
+    pose(g, look, figure, look_path, turn, lambda: g.get("ViewPitch"), shown, lamp)
+
+
+def mirror_component(bp):
+    """BP_LundenMirror's HeldItem: seen only by scene captures, as the player's own figure."""
+    sub = u.get_engine_subsystem(u.SubobjectDataSubsystem)
+    lib = u.SubobjectDataBlueprintFunctionLibrary
+    handles = sub.k2_gather_subobject_data_for_blueprint(bp)
+    existing = {str(lib.get_variable_name(sub.k2_find_subobject_data_from_handle(h))): h for h in handles}
+    handle = existing.get("HeldItem")
+    if handle is None:
+        handle, reason = sub.add_new_subobject(u.AddNewSubobjectParams(
+            parent_handle=existing.get("DefaultSceneRoot", handles[0]), new_class=u.StaticMeshComponent, blueprint_context=bp))
+        if not lib.is_handle_valid(handle) or not sub.rename_subobject(handle, u.Text("HeldItem")):
+            raise RuntimeError(f"Could not add HeldItem to {bp.get_name()}: {reason}")
+    held = lib.get_object(sub.k2_find_subobject_data_from_handle(handle))
+    held.set_editor_property("visible", False)
+    held.set_editor_property("visible_in_scene_capture_only", True)
+    held.set_editor_property("cast_shadow", False)
+    held.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    held.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+
+
+def install_mirror(bp, rig_path, look_path):
+    """UpdateHeld(Pitch), called by the mirror's Update: our own figure holds what the others see us hold."""
+    variables(bp)
+    pp.variables(bp, {"HeldHidden": pp.array(pp.BP.get_object_reference_type(u.Actor.static_class()))})
+    g, p = pp.function(bp, MIRROR_FUNCTION, [("Pitch", pp.REAL)])
+    if not (u.load_class(None, pp.class_path(NETWORK)) and u.load_class(None, pp.class_path(HAND))):
+        return
+    valid = "KismetSystemLibrary:IsValid"
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure(valid, Object=pawn))
+    part = lambda path: pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(path)), path)  # noqa: E731
+    network, hand = part(NETWORK), part(HAND)
+    key = pp.out(g.node_of(pp.class_path(NETWORK) + ":HeldState", network), "Held")
+    g.set("HeldIndex", g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("HeldKeys"), ItemToFind=key))
+    look = g.get("Look", pp.class_path(rig_path), g.get("Avatar"))
+    figure = g.get("Figure", pp.class_path(look_path), look)
+    g.branch(g.pure(valid, Object=figure))
+    # (src/avatar.js: a held thing or weapon keeps the living rest from crossing the arms)
+    g.set("IdleArmsBusy", g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=key)), pp.class_path(look_path), look)
+    shown = lambda: g.op("GreaterEqual_IntInt", A=g.get("HeldIndex"), B=0)  # noqa: E731
+    # the first-person arms (hand_arm.py) are the eye's only: the mirror has the figure's own arms
+    for array in ("HandParts", "HandLeftParts", "HandExtraParts"):
+        part_pin, _, done = g.loop(g.get(array, pp.class_path(HAND), hand))
+        g.branch(g.pure(valid, Object=part_pin))
+        g.run("SceneCaptureComponent:HideComponent", g.get("Capture"), InComponent=part_pin)
+        g = g.fork(done, g.y + 500)
+    # the thing in front of the camera is ours in the eye only: the mirror shows the figure's instead
+    empty = g.fork(g.branch(shown()), 800)
+    empty.run("KismetArrayLibrary:Array_Clear", TargetArray=empty.get("HeldHidden"))
+    empty.set("HiddenActors", empty.get("HeldHidden"), CAPTURE, empty.get("Capture"))
+    empty.set("HeldArm", 0.0, pp.class_path(look_path), look)
+    empty.run("SceneComponent:SetVisibility", empty.get("HeldItem"), bNewVisibility=False, bPropagateToChildren=False)
+    actor = g.get("HeldActor", pp.class_path(HAND), hand)
+    g.run("StaticMeshComponent:SetStaticMesh", g.get("HeldItem"), NewMesh=g.item(g.get("HeldMeshes"), g.get("HeldIndex")))
+    g.set("HeldHidden", g.pure("Actor:GetAttachedActors", target=actor, result="OutActors", bRecursivelyIncludeAttachedActors=True))
+    g.run("KismetArrayLibrary:Array_AddUnique", TargetArray=g.get("HeldHidden"), NewItem=actor)
+    g.set("HiddenActors", g.get("HeldHidden"), CAPTURE, g.get("Capture"))
+    turn = lambda: g.pure("Actor:K2_GetActorRotation", g.get("Avatar"))  # noqa: E731
+    pose(g, look, figure, look_path, turn, lambda: p["Pitch"], shown, None)
