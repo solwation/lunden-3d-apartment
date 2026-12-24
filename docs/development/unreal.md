@@ -1291,8 +1291,11 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
 - **`BPC_LundenStepSurface`** (character, row `StepSurface`). `StepInfo(Location)` returns `Surface` (grass, hard,
   gravel, wood), `Where` (ground, exposed, core, indoor), `Road`, `Stairs` (in a stairwell and not within `floorTol` of
   a landing) and `Outdoor` (ground or exposed). The first box in the point's bucket that holds it decides; otherwise
-  the raster does. `FeetInfo()` does the same at the capsule bottom; #2287's footsteps read it. *Not covered:* the
-  playroom (not exported) and the roofs of the surrounding OSM buildings (`src/buildingroofs.js`). Those buildings
+  the raster does. `FeetInfo()` does the same at the capsule bottom; #2287's footsteps read it. The clubhouse (the web's
+  playroom, far outside the map, so the bucket index stretches out to it) has a box with the web's answer: wood, indoor
+  (#2352). So its steps, the
+  `soft` reverb, the indoor wind, river and city beds, no outdoor sprint and the statistics all follow. *Not covered:*
+  the roofs of the surrounding OSM buildings (`src/buildingroofs.js`). Those buildings
   are not in the Unreal world, so nobody can stand on their roofs there.
 - **Outdoor sprint.** Shift sets `Running`. Every frame `UpdateSprint` sets `MaxWalkSpeed` to `RunOutdoorSpeed`
   (`runOutdoor`, 480 cm/s) when `FeetInfo` says outdoors, else `RunSpeed` (320). That is `src/player.js` `runSpeed`:
@@ -3668,7 +3671,7 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
 - **Remaining audio work** includes the simulated temperature for the cold snow step without real weather (#2609 follow-up), landing sounds (#2293), music, radios,
-  animals, the playroom zone (with the playroom's port, #2352), occlusion for the Nerf sounds (they keep their own attenuation) and the lift hum's room send (dry on the web, #2790). The positioned window voices
+  animals, occlusion for the Nerf sounds (they keep their own attenuation) and the lift hum's room send (dry on the web, #2790). The positioned window voices
   use the wind model through each open sash.
 
 ```text

@@ -82,6 +82,18 @@ def clubhouse():
         yield from pie_input.press_counted(game, player, log=result.setdefault("retries", []))  # #3214: never a lost press
         yield from frames(.26)
 
+    def room_sound(label, indoors):
+        """#2352: the step sensor and the ambient sound under the feet answer as the web's stepInfo (wood, indoor, soft)."""
+        step = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C"))
+        audio = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Audio/BPC_LundenAudio.BPC_LundenAudio_C"))
+        surface, where, _, _, outdoor, _ = step.call_method("FeetInfo")
+        yield from frames(.6)  # the audio component's own tick
+        got = {"surface": str(surface), "where": str(where), "outdoor": outdoor,
+               "indoors": audio.get_editor_property("Indoors"), "zone": str(audio.get_editor_property("ReverbZone"))}
+        result.setdefault("roomSound", {})[label] = got
+        if got["indoors"] != indoors or outdoor == indoors or (indoors and (got["surface"], got["where"], got["zone"]) != ("wood", "indoor", "soft")):
+            raise RuntimeError(f"Room sound {label}: {got}")
+
     def verify_anchors():
         for key, proxy in (("entrance", entrance), ("exit", exit_box)):
             centre = u.Vector(*spec[key]["center"])
@@ -160,6 +172,7 @@ def clubhouse():
         centre = (u.Vector(*floor["min"]) + u.Vector(*floor["max"])) / 2
         centre.z = 0
         pt = lambda dx, dy, dz=0: centre + u.Vector(dx, dy, dz)
+        yield from room_sound("hall", True)
 
         # 1. Entry hall overview & signs
         yield from face(pt(0, 150, 175))
@@ -180,6 +193,7 @@ def clubhouse():
         yield from face(pt(-878, -183, 130))
         yield from frames(.2)
         yield from photo("bio-salon")
+        yield from room_sound("bio", True)
         for label, point in (
             ("BIO central aisle", pt(-600, -160)),
             ("BIO screen aisle", pt(-760, -160)),
@@ -211,6 +225,7 @@ def clubhouse():
         result["djPodiumFeetZCm"] = round(podium_feet.z, 3)
         for label, point in (
             ("DJ podium exit", pt(60, -488)),
+            ("BILJARD south of the DJ counter", pt(60, -340)),  # the straight line to the east side crosses the counter
             ("BILJARD east-north", pt(160, -340)),
             ("BILJARD east-south", pt(160, 80)),
             ("BILJARD return passage", pt(0, 80)),
@@ -243,6 +258,7 @@ def clubhouse():
         yield from use(exit_box)
         verify_anchors()
         check_landing(spec["outside"], "exited")
+        yield from room_sound("courtyard", False)
         if exitstate.get_editor_property("ChangeCount") != 1:
             raise RuntimeError("The real E press must call the interior interactable exactly once")
         yield from face(entrance.get_actor_location())

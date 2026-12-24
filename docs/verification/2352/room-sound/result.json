@@ -1,0 +1,41 @@
+{
+  "roomSound": {
+    "hall": {
+      "surface": "wood",
+      "where": "indoor",
+      "outdoor": false,
+      "indoors": true,
+      "zone": "soft"
+    },
+    "bio": {
+      "surface": "wood",
+      "where": "indoor",
+      "outdoor": false,
+      "indoors": true,
+      "zone": "soft"
+    },
+    "courtyard": {
+      "surface": "gravel",
+      "where": "ground",
+      "outdoor": true,
+      "indoors": false,
+      "zone": "courtyard"
+    }
+  },
+  "entered": {
+    "feetCm": [
+      -150000.0,
+      -149555.0,
+      2.15
+    ],
+    "horizontalErrorCm": 0.0
+  },
+  "exited": {
+    "feetCm": [
+      -2885.0,
+      2285.0,
+      1.15
+    ],
+    "horizontalErrorCm": 0.0
+  }
+}

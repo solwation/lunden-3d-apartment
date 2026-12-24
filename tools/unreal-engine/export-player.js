@@ -19,6 +19,12 @@ const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 const deg = (rad) => (rad * 180) / Math.PI;
 const P = (x, y, z) => ({ web: [r4(x), r4(y), r4(z)], unreal: webToUnrealRounded([x, y, z]) });
 
+/** The clubhouse ("playroom", #2352): a hidden interior far outside the map and the ground raster, with the same test as
+ *  src/playroom.js inPlayroom (a metre of margin). The bucket index stretches out to it. */
+const ROOM = C.PLAYROOM, ROOM_BOX = { x0: ROOM.x - ROOM.w / 2 - 1, x1: ROOM.x + ROOM.w / 2 + 1,
+  z0: ROOM.z - ROOM.d / 2 - 1, z1: ROOM.z + ROOM.d / 2 + 1, y0: -1, y1: ROOM.ceiling + 1 };
+const playroom = { inside: true, contains: (x, z) => x > ROOM_BOX.x0 && x < ROOM_BOX.x1 && z > ROOM_BOX.z0 && z < ROOM_BOX.z1 };
+
 /** Surface code: surface | where << 2 | road << 4 | core << 5, the same in the ground raster and the boxes. `core` is
  *  src/core.js `contains` (the stairwells and lifts), which stepInfo's `stairs` needs together with the level list. */
 export const SURFACES = ['grass', 'hard', 'gravel', 'wood'];
@@ -49,6 +55,7 @@ function volumes(world, core, garage) {
   const add = (what, b, pad = 0.3) => out.push({ what, x0: b.x0 - pad, x1: b.x1 + pad, y0: b.y0 - pad, y1: b.y1 + pad, z0: b.z0 - pad, z1: b.z1 + pad });
   const fromBox = (b) => ({ x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z });
   const { x: W, z: D } = world.size;
+  add('playroom', ROOM_BOX, 0);
   add('l1007', { x0: 0, x1: W, z0: 0, z1: D, y0: -0.6, y1: C.UNIT_TOP });
   // A stairwell's or the garage's object box can miss parts of what its contains / inside answers (the passage from
   // the portik, the förråd corridor): each box grows to every 0.5 m plan point within 8 m that the web's test takes in.
@@ -133,15 +140,14 @@ export function mergeCells(codes, nx, nz, ny) {
 /** The footstep surface data: a ground raster (open ground: grass, paving, gravel, road) and boxes for everything that
  *  depends on the height (stairwells, garage, flats, L1007's rooms, roofs, the patio, the river park's deck). */
 function surfaceData(world, core, garage, player) {
-  const full = { core, garage, unitAt: world.unitAt, size: world.size, roofs: world.roofs, openings: world.openings };
+  const full = { core, garage, playroom, unitAt: world.unitAt, size: world.size, roofs: world.roofs, openings: world.openings };
   const open = { size: { x: 0, z: 0 } }; // no building, roof or deck: only stepInfo's ground branches answer
   const groundCode = (x, z) => encode(stepInfo(open, { x, y: -1e4, z }), false);
   const fullCode = (x, y, z) => encode(stepInfo(full, { x, y, z }), !!core?.contains(x, z, y));
-  // stepInfo's conditions for every branch before the open-ground ones (src/stepsurface.js, in its order; the playroom is
-  // not exported). Where none holds stepInfo falls through to the ground branches, whose answer is the raster's: the
+  // stepInfo's conditions for every branch before the open-ground ones (src/stepsurface.js, in its order). Where none holds stepInfo falls through to the ground branches, whose answer is the raster's: the
   // sampling below skips those cells instead of walking every road again.
   const F = C.FOOTSTEPS, band = F.floorBand, opaque = (world.openings?.opaque ?? []).filter((o) => o.y0 === o.y1);
-  const special = (x, y, z) => !!core?.contains(x, z, y) || (!!garage?.inside(x, z) && y < C.GARAGE.floor + F.garageHeadroom)
+  const special = (x, y, z) => playroom.contains(x, z) || !!core?.contains(x, z, y) || (!!garage?.inside(x, z) && y < C.GARAGE.floor + F.garageHeadroom)
     || !!world.unitAt?.(x, z, y)
     || (x > 0 && z > 0 && x < world.size.x && z < world.size.z && y < C.UNIT_TOP - F.indoorTopMargin)
     || (() => { const d = parkDeckAt(x, z); return d !== null && Math.abs(y - d) < band; })()
@@ -203,7 +209,14 @@ function surfaceData(world, core, garage, player) {
   const levels = [...new Set([C.GARAGE.floor, C.storeyFloor(1), C.storeyFloor(2), C.storeyFloor(3), ...(core?.parts ?? []).flatMap((p) => p.Y ?? [])].map(r4))].sort((a, b) => a - b);
   const stairsOf = (code, y) => !!(code & 32) && !levels.some((f) => Math.abs(y - f) < C.FOOTSTEPS.floorTol);
   const outdoorOf = (code) => ((code >> 2) & 3) < 2; // ground or exposed: src/player.js runSpeed's outdoors && !below && !inCore
-  const webOutdoor = (x, y, z) => { player.pos.set(x, y, z); return player.runSpeed === C.PLAYER.runOutdoor; };
+  const webOutdoor = (x, y, z) => {
+    const had = player.world.playroom;
+    player.world.playroom = playroom; // main.js sets it in the game; the exported world has none
+    player.pos.set(x, y, z);
+    const out = player.runSpeed === C.PLAYER.runOutdoor;
+    player.world.playroom = had;
+    return out;
+  };
   // agreement with the web on random points: inside the volumes (any height) and on the open ground (at the ground)
   const zero = () => ({ n: 0, surface: 0, where: 0, road: 0, stairs: 0, outdoor: 0 });
   // volume: anywhere in the volumes (thin bands such as a roof's +-floorBand make their edges count a lot);
@@ -302,6 +315,7 @@ function controlPoints(world, core, garage, S) {
     const x = world.size.x / 2, y = groundY(x, z);
     if (stepInfo(S.full, { x, y, z }).surface === 'grass') { add('grass (south of the patio)', x, y, z); break; }
   }
+  add('clubhouse floor (hall)', C.PLAYROOM.x, 0, C.PLAYROOM.z + C.PLAYROOM.d / 2 - 1);
   add('road (START)', C.START.x, groundY(C.START.x, C.START.z), C.START.z);
   if (garage) { const b = new THREE.Box3().setFromObject(garage.object), c = b.getCenter(new THREE.Vector3()); add('garage floor', c.x, C.GARAGE.floor, c.z); }
   return pts;
