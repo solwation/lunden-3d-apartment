@@ -4952,8 +4952,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 ```
 
 The looks, height and mirror came in #2291. The ordinary lying pose came in #2348. Gestures, carrying, facial
-motion, the web's foot IK on stairs and slopes (`avatarfootik.js`; the stair lean came in #2669), turning steps and idle sway
-remain in the porting backlog. The template walk is a brisk 3 m/s stride, so at the web's 1.6 m/s the steps
+motion, the web's foot IK on stairs and slopes (`avatarfootik.js`; the stair lean came in #2669), turning steps
+remain in the porting backlog (the living rest of a standing figure came in #2348). The template walk is a brisk 3 m/s stride, so at the web's 1.6 m/s the steps
 are longer and slower than the web's (`AVATAR_GAIT.stepHz`); stride warping would need another Epic plugin.
 Results: [docs/verification/2290/](../verification/2290/README.md).
 
@@ -5183,6 +5183,23 @@ bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
   and replaces its components, so a later `call_method` runs on the discarded component and changes nothing. In a checkout
   without the imported world the test adds two floor slabs (hall mirror view, start spot) and a `BP_LundenSky`; the peer
   comes through the production receiver (`BPC_LundenNetworkPeers.ApplyPeers`) and talks through `TalkPeer`.
+
+## Avatars: the living rest (#2348)
+
+`src/avataridle.js` on `BPC_LundenLook` (`StepIdle`, `tools/unreal-engine/python/avatar_idle.py`), after the gestures and
+dances: a figure standing still on its feet shifts its weight from leg to leg (the hips into `BP_LundenAvatar.DanceSway`,
+the feet stay planted), another player's figure glances aside while its player leaves the view alone and it looks at
+nobody, and after `AVATAR_IDLE.gesture.after` s it crosses its arms, puts its hands in its pockets or stretches. Walking,
+crouching, sitting, lying, swimming, the gym, an embrace, a reaction or a dance ends it; a wave, a sip or bite, a carried
+cat or a held thing (`IdleArmsBusy`, set by `BP_LundenPeer.HoldArms` from the held row) keeps the arms out of it. Our
+mirror image keeps the head on the view. The values are `avatar-social.json` `idle` (`avatar-social.mjs`). The random
+stream is Unreal's own; the web seeds its stream per player but runs it on each viewer's own clock. *Not ported*: the
+hips' roll and the counter-rolled shoulders (the ABP's pelvis takes an offset only), and our own mirror image does not
+know what our own hand holds (the Unreal figure shows no held thing there).
+
+Build: `build_avatar_looks.py --choices-only`, then `build_network_peers.py`. Test: `test_avatar_idle.py`
+(`run-tests.ps1 -WithRhi`); web and Unreal pictures: `capture-avatar-gaze-weather.cjs` and
+`capture_avatar_gaze_weather.py` (shots `idle-*`). Results: [docs/verification/2348/idle/](../verification/2348/idle/README.md).
 
 ## Avatars: greeting, talking to and hugging another player (#2672)
 

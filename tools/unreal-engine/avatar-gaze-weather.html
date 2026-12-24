@@ -38,7 +38,7 @@ scene.add(sun);
 const baseLook = decodeAvatarLook(code, 'capture2671');
 const worn = mode === 'rain-jacket' || mode === 'snow-coat-breath';
 const avatar = new Avatar(worn ? wornLook(baseLook, true) : baseLook);
-avatar.noIdle = true;
+avatar.noIdle = !mode.startsWith('idle-'); // #2348: the living rest's gestures
 scene.add(avatar.object); // avatar faces -z in scene (object.rotation.y = Math.PI)
 // #2672: the hug, as src/ghosts.js poseHug draws two players 1.2 m apart (feet at x = -0.6 and 0.6) 1.0 s in: each
 // turns to the other, steps (distance - HUG.gap) / 2 in, the hands go to HUG.hands and the head bows HUG.head
@@ -82,6 +82,15 @@ window.__shot = () => {
     }
     u.uBlink.value = 1.0;
     u.uExert.value.set(1.0, 1.0);
+  } else if (mode.startsWith('idle-')) {
+    // #2348: one gesture of the living rest (src/avataridle.js), held 1.3 s in (past its blend and the stretch's rise)
+    const kind = mode.slice(5);
+    avatar.update(1 / 30, {});
+    for (let i = 0; i < 30; i++) {
+      Object.assign(avatar.idle, { act: { kind, t: 1.3, dur: 100 }, live: 1, still: 100, armsOn: 1, w: 0, wFrom: 0, wTo: 0, glance: null, glanceWait: 100 });
+      avatar.update(1 / 30, {});
+    }
+    u.uBlink.value = 0;
   } else if (mode === 'wave') {
     // #2672: a greeter's wave as src/ghosts.js animates it, sampled `t` s into GHOSTS.wave (default 1.0)
     const t = Number(q.get('t') ?? 1.0), steps = Math.round(t * 30);

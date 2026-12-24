@@ -41,6 +41,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
 import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
+import avatar_idle  # noqa: E402  #2348
 import avatar_social  # noqa: E402  #2672: the greeter's wave
 import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
@@ -635,8 +636,9 @@ def set_choice(bp):
 def build_component(data, parts, life, social):
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
-    variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars(), **avatar_social.social_vars()})
-    for name in {**avatar_life.life_vars(), **avatar_social.social_vars()}:  # #2671/#2672: set per figure (mirror, own body, peers, tests)
+    variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars(), **avatar_social.social_vars(),
+                   **avatar_idle.idle_vars()})
+    for name in {**avatar_life.life_vars(), **avatar_social.social_vars(), **avatar_idle.idle_vars()}:  # #2671/#2672: set per figure (mirror, own body, peers, tests)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     for name in ("Pump", "GymAlpha", "GymHandL", "GymHandR", "GymPoleL", "GymPoleR"):  # #3011: set per figure (mirror, peers, tests)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -672,7 +674,8 @@ def build_component(data, parts, life, social):
     tick.set_editor_property("start_with_tick_enabled", True)
     default.set_editor_property("primary_component_tick", tick)
     for name, v in {**data_defaults(data), **figure_defaults(data, parts),
-                    **avatar_life.life_defaults(life, parts, srgb_linear), **avatar_social.social_defaults()}.items():
+                    **avatar_life.life_defaults(life, parts, srgb_linear), **avatar_social.social_defaults(),
+                    **avatar_idle.idle_defaults()}.items():
         default.set_editor_property(name, v)
     return bp
 
@@ -2272,6 +2275,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(mirror_glass.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 Path(avatar_idle.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
                  json.dumps(rest_legs_up()).encode(), json.dumps(mirror_rows(json.loads(data_text))).encode(),
                  json.dumps(gym_pump.constants(), sort_keys=True).encode(),  # #3011

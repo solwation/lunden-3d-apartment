@@ -199,6 +199,7 @@ def install(bp):
     g, p = pp.function(bp, "ShowHeld", [("Key", pp.STRING)])
     g.branch(g.op("Not_PreBool", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B=g.get("Holding"))))
     g.set("Holding", p["Key"])
+    g.run(pp.class_path(PEER) + ":HoldArms", On=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="")))  # #2348
     shown = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="flashlight")
     for name, _, _, _, colour, glow in PARTS:
         part = g.get(name)

@@ -706,6 +706,8 @@ def build_life_functions(bp, life, helpers, social=None):
     if social:
         import avatar_social
         avatar_social.build_social_functions(bp, social, helpers)
+        import avatar_idle  # #2348: StepIdle (after the gestures and dances, which it gives way to)
+        avatar_idle.build_idle_functions(bp, social, helpers)
 
     # 9. StepLife(Delta) + public setters + SyncSelfState
     _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=bool(social))
@@ -1347,9 +1349,12 @@ def _build_push_material(bp, life, helpers):
         "tp": fn.get("TalkHeadPitch"), "tr": fn.get("TalkHeadRoll"),
         "bln": fn.get("BreathLeanDeg"), "rad2deg": 180.0 / math.pi,
         "gh": fn.get("GestureHeadPitch") if helpers.get("gestures") else 0.0,
+        # #2348: the living rest's glance and stretch
+        "it": fn.get("IdleTurn") if helpers.get("gestures") else 0.0,
+        "ih": fn.get("IdleHead") if helpers.get("gestures") else 0.0,
     }).run("""
-        yaw = by - gy * rad2deg
-        pitch = clamp(bp + gp * rad2deg + tp - bln + gh, -65, 65)
+        yaw = by - (gy + it) * rad2deg
+        pitch = clamp(bp + gp * rad2deg + tp - bln + gh + ih, -65, 65)
         roll = tr
     """)
     # In SK_LundenLook bone space (facing -Y, +Z up, +X left): FRotator(Pitch=about Y, Yaw=about Z, Roll=about X)
@@ -1360,6 +1365,7 @@ def _build_push_material(bp, life, helpers):
     roll = fn.f(M + "Multiply_DoubleDouble", A=fn.get("BreathLeanDeg"), B=-1.0)
     if helpers.get("gestures"):
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("GestureLeanDeg"))
+        roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("IdleLean"))  # #2348
     fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0))
     fn.finish()
     BP.compile_blueprint(bp)
@@ -1404,6 +1410,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
         fn.exec_call(mine("StepReact"), Delta=d)  # #2996: a BIO reaction over the gestures, before the face reads its cue
         fn.exec_call(mine("StepMouth"), Delta=d)  # #3224: another player's sip / bite, the arm to the mouth
         fn.exec_call(mine("StepDance"), Delta=d)  # #3026: the floss / Gangnam Style
+        fn.exec_call(mine("StepIdle"), Delta=d)  # #2348: the living rest of a standing figure
     fn.exec_call(mine("StepExpression"), Delta=d)
     fn.exec_call(mine("StepTalking"), Delta=d)
     if gestures:

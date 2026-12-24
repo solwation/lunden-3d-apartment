@@ -70,7 +70,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
@@ -183,6 +183,13 @@ def figure_graphs(bp, rig, look):
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.set("CarryCatScale", p["Scale"], pp.class_path(LOOK), clothing)
         g.set("CarryCat", g.op("SelectFloat", A=1.0, B=0.0, bPickA=p["On"]), pp.class_path(LOOK), clothing)
+
+    # #2348: a held thing or weapon (ShowHeld) keeps the figure's living rest from crossing its arms (src/avatar.js: only
+    # free hands, avatar_idle.py IdleArmsBusy)
+    g, p = pp.function(bp, "HoldArms", [("On", pp.BOOL)])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        g.set("IdleArmsBusy", p["On"], pp.class_path(LOOK), g.get("Look", pp.class_path(RIG), avatar))
 
     # #2656: the carried cat's look (src/ghostcat.js GhostCat.set): the web's breed and coat indices, -1 for none. A kitten
     # shows the grown cat of its breed and coat; a look without an Unreal model (Miele) shows none. #2957: its Held clip

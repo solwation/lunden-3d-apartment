@@ -21,6 +21,7 @@ const { SH, HIP } = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).h
 const W = await import(pathToFileURL(path.join(ROOT, 'src/conversationwire.js')).href);
 const { hugAmount } = await import(pathToFileURL(path.join(ROOT, 'src/hug.js')).href);
 const { kissAmount, kissRole } = await import(pathToFileURL(path.join(ROOT, 'src/kiss.js')).href);
+const { idleHands } = await import(pathToFileURL(path.join(ROOT, 'src/avataridle.js')).href);
 const { reactionPose, mixHand } = await import(pathToFileURL(path.join(ROOT, 'src/reactpose.js')).href);
 
 // src/ghosts.js animate(): `hands.R = armTarget.up(-1, (G.wave - this.waveT) * 11)` (the rate is a literal there)
@@ -187,6 +188,13 @@ const danceSample = (kind, t) => {
 out.dance = {
   ease: C.DANCE.ease, stepAway: C.DANCE.stepAway, floss: C.DANCE.floss, gangnam: C.DANCE.gangnam, shoulder: r3([SH[0], SH[1] * 0.98]), stanceX: 0.11,
   samples: { floss: [0.1, 0.23, 0.36, 0.5].map((t) => danceSample(1, t)), gangnam: [0.5, 0.7, 5.2, 12.6].map((t) => danceSample(2, t)) },
+};
+
+// #2348: a standing figure's living rest (src/avataridle.js, src/config.js AVATAR_IDLE; src/avatar.js: on below the walk
+// speed and AVATAR_MOTION.groundCrouch). Each gesture's wrist targets and elbow poles (L, R), the targets' y from the hips.
+out.idle = {
+  ...C.AVATAR_IDLE, walkSpeed: C.AVATAR.walkSpeed, groundCrouch: C.AVATAR_MOTION.groundCrouch,
+  hands: Object.fromEntries(['cross', 'pockets', 'stretch'].map((kind) => [kind, idleHands(kind, 0, SH[1]).map((h) => ({ at: r3(h.at), pole: r3(h.pole) }))])),
 };
 
 const text = JSON.stringify(out, null, 2) + '\n';

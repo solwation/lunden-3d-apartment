@@ -33,6 +33,9 @@ SHOTS = [
     ("snow-coat-breath", "012340100177m6", False),
     ("wave", "012340100177", False),  # #2672: a greeter's wave 1.0 s in (StartWave, StepGesture)
     ("hug", "012340100177", False),  # #2672: two players hugging 1.0 s in (StartHug, StepGesture)
+    ("idle-cross", "012340100177", False),  # #2348: the living rest's gestures (StepIdle)
+    ("idle-pockets", "012340100177", False),
+    ("idle-stretch", "012340100177", False),
 ]
 # #2672: the web harness's hug: feet 1.2 m apart, each stepped (1.2 m - HUG.gap) / 2 in at amount 1, facing each other
 HUG_GAP_CM = json.loads((REPO / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8"))["hug"]["gap"] * 100.0
@@ -44,7 +47,7 @@ actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 u.EditorLoadingAndSavingUtils.new_blank_map(False)
 ground = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(SPACING * 3.0, 0, -10))
 ground.static_mesh_component.set_static_mesh(u.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube"))
-ground.set_actor_scale3d(u.Vector(90, 40, 0.2))
+ground.set_actor_scale3d(u.Vector(130, 40, 0.2))
 sun = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 500), u.Rotator(roll=0, pitch=-35, yaw=120))
 sun.light_component.set_editor_property("atmosphere_sun_light", True)
 actors.spawn_actor_from_class(u.SkyAtmosphere, u.Vector(0, 0, 0))
@@ -148,6 +151,14 @@ def capture():
                         who.call_method("StepGesture", (0.05,))
                         who.call_method("StepExpression", (0.05,))
                         who.call_method("PushLifeMaterial", ())
+                elif name.startswith("idle-"):
+                    for var, val in (("IdleAct", ["idle-cross", "idle-pockets", "idle-stretch"].index(name) + 1), ("IdleActT", 1.3),
+                                     ("IdleActDur", 100.0), ("IdleLive", 1.0), ("IdleArmsOn", 1.0), ("IdleW", 0.0), ("IdleWTo", 0.0),
+                                     ("IdleGlanceWait", 100.0), ("IdleAfter", 1000.0)):
+                        look.set_editor_property(var, val, u.PropertyAccessChangeNotifyMode.NEVER)
+                    look.call_method("StepGesture", (0.05,))
+                    look.call_method("StepIdle", (0.001,))
+                    look.call_method("StepExpression", (0.05,))
                 elif name == "wave" and step >= 10:  # 20 steps of 0.05 s: 1.0 s into GHOSTS.wave, as the web reference
                     if step == 10:
                         look.call_method("StartWave", ())

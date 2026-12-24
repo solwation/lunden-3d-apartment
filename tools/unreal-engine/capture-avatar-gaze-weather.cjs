@@ -12,6 +12,9 @@ const SHOTS = [
   { name: 'snow-coat-breath', code: '012340100177m6' },
   { name: 'wave', code: '012340100177' }, // #2672: a greeter's wave 1.0 s in
   { name: 'hug', code: '012340100177' }, // #2672: two players hugging 1.0 s in
+  { name: 'idle-cross', code: '012340100177' }, // #2348: the living rest's gestures
+  { name: 'idle-pockets', code: '012340100177' },
+  { name: 'idle-stretch', code: '012340100177' },
 ];
 (async () => {
   fs.mkdirSync(out, { recursive: true });

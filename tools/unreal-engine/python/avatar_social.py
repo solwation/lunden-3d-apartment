@@ -38,7 +38,7 @@ BP = u.BlueprintEditorLibrary
 EASE_SECONDS = 0.15
 SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
-                    "StartDance", "StepDance")
+                    "StartDance", "StepDance", "StepIdle")
 
 
 def social_vars():
