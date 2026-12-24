@@ -27,6 +27,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
 import player_parts as pp
+from hand_place import join  # #3183
 from bestiary_photo import begin, encode_batch
 from bestiary_ui import WIDGET, build_widget
 from build_drawings import ensure_asset, save
@@ -55,6 +56,7 @@ PONY = pp.class_path("/Game/Lunden/Paddock/BP_LundenPaddockPony")  # paddock_pon
 DUCK = pp.class_path("/Game/Lunden/Outdoor/BP_LundenRiverDuck")  # river_ducks.py: Feeds, DiscoveryId (#2939)
 WANDS = pp.class_path("/Game/Lunden/Nerf/BP_LundenNerf")  # wand_magic.py: FlyActors and successful Magics
 INDOOR_CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")  # build_indoor_cats.py: Pets, Figure, FigureActors (#2656)
+SANTA_TAG, SANTA_PARTS, OLOF_TAG = "santa:l1007", "santa:part", "car:olof"  # #3183: build_santa.py, build_olof.py
 KEY_SEPARATOR = "|"  # ActionKeys rows are "<card id>|<action>" (the web keeps row.actions[action] per card)
 
 
@@ -357,6 +359,10 @@ def visible(bp, spec):
     ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignored")), "Ignored")
     g.run(ARRAY + "Array_Add", TargetArray=ignored, NewItem=pawn)
     g.run(ARRAY + "Array_Add", TargetArray=ignored, NewItem=target)
+    # #3183: Santa's own body is in front of his aim point: it does not hide him
+    others = g.branch(g.pure("Actor:ActorHasTag", target=target, Tag=SANTA_TAG))
+    g.run(ARRAY + "Array_Append", TargetArray=ignored, SourceArray=pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=SANTA_PARTS), "OutActors"))
+    join(g, others)
     # src/marks.js sightBlocked: only an opaque drawn mesh blocks. A hit on a part that draws nothing (the ponies' pick
     # box), on a translucent material or on Höje å's surface (the web looks at its fish under it, *guess*) is passed
     # through and traced again, at most SIGHT_PASSES times.
@@ -665,6 +671,9 @@ def watch_rows(measurements, spec):
         # in game while there is none), each aimed at the middle of the fin
         rows += [("river-shark:controller", "fish:shark", shark["finHeightCm"] / 2 - shark["finSinkCm"]),
                  ("river-shark:hunter-fin", "fish:shark", shark["finHeightCm"] / 2)]
+    # #3183: the figures (src/bestiaryworld.js figure:santa 0.6 m over him, figure:olof 0.8 m over his seat): tags of
+    # build_santa.py's controller (at his head, hidden while he is away) and build_olof.py's figure (hidden until he comes)
+    rows += [(SANTA_TAG, "figure:santa", 0), (OLOF_TAG, "figure:olof", 80)]
     known = {c["id"] for c in spec["cards"]}
     missing = sorted({row[1] for row in rows} - known)
     if missing:

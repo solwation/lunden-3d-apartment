@@ -283,10 +283,20 @@ def santa_test():
               toCentre=round((get("SitCentre") - eye).length(), 1), eye=str(eye), view=str(cam.get_camera_rotation()),
               aim=state["santa"].call_method("AimSanta"), box=state["santa"].call_method("AimBox", (get("SitCentre"), get("PickExtent"), get("PickYaw"))),
               sight=state["santa"].call_method("ClearSight", (eye, get("SitCentre"))), allowed=state["santa"].call_method("InputAllowed", (False,)))
+        # #3183: looked at, he is seen in the Djurbok (his own body does not hide him); the greeting finds him
+        book = state["pc"].get_component_by_class(u.load_class(None, "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"))
+
+        def booked(field):
+            return [str(i) for i in book.get_editor_property("Book").get_editor_property(field)]
+
+        yield from seconds(2.0)
+        check("book_sees_santa", "figure:santa" in booked("SeenIds") and "figure:santa" not in booked("FoundIds"), seen=booked("SeenIds"))
         yield from key("E")
         words = str(get("Speech").get_editor_property("text"))
         moved = (state["pc"].player_camera_manager.get_camera_location() - eye).length()
         check("greeting_words", get("Greeted") == 1 and words in ("HO HO HO", "God jul") and not get("Speech").get_editor_property("hidden_in_game"), words=words)
+        check("book_finds_santa", "figure:santa" in booked("FoundIds")
+              and "figure:santa|greet" in [str(k) for k in book.get_editor_property("Book").get_editor_property("ActionKeys")], found=booked("FoundIds"))
         check("greeting_not_a_seat", moved < 5 and get("SeatsMoved") > 0, moved=round(moved, 1), seatsTaken=get("SeatsMoved"))  # (E on him does not sit down on the sofa behind him)
         yield from photo("unreal-greeting")
         t0 = time.monotonic()

@@ -341,8 +341,65 @@ def indoor_cats():
                  clip=get("Clip"), t=get("PounceT"))
             out["pounce"] = {"ranCm": round(ran, 1), **({"shot": shot} if shot else {})}
             cat.set_editor_property("Pounce", spec["kitten"].get("pounce", 0.5))
+            out["cup"] = yield from cup_checks(room)
             reset()
             return out
+
+        def cup_checks(room):
+            """#3183: a kitten walks to a cup standing on its floor and bats it over (src/cat.js updateToy, main.js cat.onTip);
+            a grown cat leaves it, a lying cup is left alone, and stood up again it goes over again."""
+            coffee = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenCoffee.BP_LundenCoffee_C"))
+            cup = coffee.get_editor_property("Cups")[0]
+            home = cup.get_actor_location()
+            reset()
+            yield from open_from(room["door"], room["side"], roll=0.0, set=0, spot=room["spot"], figure=2, kitten=True)
+            cat.set_editor_property("PlayWait", 99.0)
+            at = figure().get_actor_location()
+            eye = door_side(room["door"], room["side"], scenes["eyeFromDoorCm"])
+            away = u.Vector(eye.x - at.x, eye.y - at.y, 0)
+            on_floor = u.Vector(at.x + away.x / away.length() * 60, at.y + away.y / away.length() * 60, at.z)
+            stand(eye, on_floor)
+
+            def put(where):
+                cup.set_actor_location_and_rotation(where, u.Rotator(), False, True)
+                amounts = list(coffee.get_editor_property("CupAmounts"))
+                amounts[0] = 0.5
+                coffee.set_editor_property("CupAmounts", amounts)
+                cat.set_editor_property("ToyScanT", 0.0)
+
+            def until_tipped(tips, secs=8.0):
+                end = game_time() + secs
+                while get("Tips") == tips and game_time() < end:
+                    yield from frames(0.05)
+
+            tips = get("Tips")
+            put(on_floor)
+            yield from frames(0.3)
+            need(get("ToyPhase") in (1, 2) and get("Tips") == tips, "the cup catches its eye", phase=get("ToyPhase"))
+            yield from until_tipped(tips)
+            turn, lies = cup.get_actor_rotation(), cup.get_actor_location()
+            gap = (figure().get_actor_location() - on_floor).length()
+            need(get("Tips") == tips + 1 and abs(turn.pitch + 90) < 1 and coffee.get_editor_property("CupAmounts")[0] == 0
+                 and 3 < lies.z - on_floor.z < 5 and gap < 30 and len(get("Spills")) == 1, "the kitten bats the cup over",
+                 tips=get("Tips") - tips, pitch=turn.pitch, lift=lies.z - on_floor.z, gap=gap, spills=len(get("Spills")),
+                 phase=get("ToyPhase"), clip=get("Clip"))
+            shot = yield from photograph("kitten-cup", on_floor + u.Vector(0, 0, 8))
+            yield from frames(0.8)
+            cat.set_editor_property("ToyScanT", 0.0)  # (no wait for KITTEN.look: a lying cup is not looked at again)
+            yield from frames(0.4)
+            need(get("ToyPhase") == 0 and get("Tips") == tips + 1, "a lying cup is left alone", phase=get("ToyPhase"))
+            put(figure().get_actor_location() + u.Vector(away.x / away.length() * 60, away.y / away.length() * 60, 0))
+            yield from until_tipped(tips + 1)
+            need(get("Tips") == tips + 2, "stood up again it goes over again", tips=get("Tips") - tips, phase=get("ToyPhase"))
+            reset()
+            yield from open_from(room["door"], room["side"], roll=0.0, set=0, spot=room["spot"], figure=2)
+            put(on_floor)
+            yield from frames(1.0)
+            need(get("ToyPhase") == 0 and get("Tips") == tips + 2 and abs(cup.get_actor_rotation().pitch) < 1, "a grown cat leaves cups alone",
+                 phase=get("ToyPhase"))
+            cup.set_actor_location_and_rotation(home, u.Rotator(), False, True)
+            coffee.set_editor_property("CupAmounts", [0.0] * len(coffee.get_editor_property("CupAmounts")))
+            return {"gapCm": round(gap, 1), "pitch": round(turn.pitch, 1), **({"shot": shot} if shot else {})}
 
         def life_checks(sc, sitting, way, clear_cm):
             """#2938: purring, the tail up with the stretch and the turn, the flank wash, the tail round the paws, walking off tail up

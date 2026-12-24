@@ -41,6 +41,7 @@ EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 VISIBLE = u.SlateVisibility.VISIBLE
 PONY = "pony:Zoey"
+FIGURES = (("santa:l1007", "figure:santa"), ("car:olof-driver", "figure:olof"))  # #3183
 
 u.AutomationScheduler.set_latent_command_timeout(900)
 
@@ -377,6 +378,16 @@ def run():
         check("cat-hug-counted", row["actions"].get(cat_id + "|hug") == 1 and row["actions"].get(cat_id + "|pet") == 1
               and row["found"].count(cat_id) == 1, {"row": row})
 
+        # #3183: the figures. A greeting of Santa or of Olof (their Blueprints' Greet, as E calls it; test_santa.py and
+        # test_olof.py press the real key) counts one 'greet' and finds the card.
+        for tag, figure_id in FIGURES:
+            figure = yield from wait_for(lambda: one(world, tag), 20, tag)
+            figure.call_method("Greet")
+            yield from wait_for(lambda: figure_id in live(book)["found"], 6, figure_id + " to be found")
+            row = live(book)
+            check(f"greet-{figure_id}", row["actions"].get(figure_id + "|greet") == 1 and figure_id in row["seen"]
+                  and figure_id in shown, {"row": row})
+
         # 3. The book and the save.
         saved_a = stored(profile_a)
         check("saved-at-once", saved_a == live(book), {"saved": saved_a})
@@ -385,13 +396,17 @@ def run():
         seen = sum(1 for r in state["cards"].values() if r["seen"])
         check("book-shows-found", state["cards"][PONY]["state"] == "Hittad · Klappningar: 2"
               and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1"
-              and state["count"] == f"Sedda djur: {seen} av {len(cards)} · Hittade: 2 av {len(cards)}"
-              and all(r["state"] == "Sedd" for i, r in state["cards"].items() if r["seen"] and i not in (PONY, cat_id)),
-              {"count": state["count"], "pony": state["cards"][PONY], "cat": state["cards"][cat_id]})
+              and all(state["cards"][i]["state"] == "Hittad · Hälsningar: 1" for _, i in FIGURES)
+              and state["count"] == f"Sedda djur: {seen} av {len(cards)} · Hittade: 4 av {len(cards)}"
+              and all(r["state"] == "Sedd" for i, r in state["cards"].items() if r["seen"] and i not in (PONY, cat_id, *dict((v, k) for k, v in FIGURES))),
+              {"count": state["count"], "pony": state["cards"][PONY], "cat": state["cards"][cat_id],
+               "figures": [state["cards"][i] for _, i in FIGURES]})
         show_card(panel, cards, PONY)
         result["viewBookA"] = yield from capture(world, pc, "profile-a-found")
         show_card(panel, cards, cat_id)
         result["viewBookACat"] = yield from capture(world, pc, "profile-a-found-cat")
+        show_card(panel, cards, FIGURES[1][1])
+        result["viewBookFigures"] = yield from capture(world, pc, "profile-a-found-figures")
         button(panel, "CloseButton")
         yield from stop()
 
@@ -403,7 +418,8 @@ def run():
         panel = yield from open_book(world, menu)
         state = book_state(panel, cards)
         check("restart-book", state["cards"][PONY]["state"] == "Hittad · Klappningar: 2"
-              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1", {"count": state["count"]})
+              and state["cards"][cat_id]["state"] == "Hittad · Klappningar: 1 · Kramar: 1"
+              and all(state["cards"][i]["state"] == "Hittad · Hälsningar: 1" for _, i in FIGURES), {"count": state["count"]})
         show_card(panel, cards, PONY)
         result["viewRestart"] = yield from capture(world, pc, "restart-found")
         button(panel, "CloseButton")

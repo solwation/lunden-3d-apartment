@@ -23,6 +23,7 @@ from pathlib import Path
 import unreal as u
 
 import asset_reuse  # #3161
+import bestiary_greet  # #3183
 import player_parts as pp
 import river_fishing_input as inputs
 import say_hud
@@ -61,7 +62,7 @@ def contract():
 
 def signature():
     stamp = hashlib.sha256()
-    for file in (HERE, TOOL / "olof-drive.json"):
+    for file in (HERE, TOOL / "olof-drive.json", Path(bestiary_greet.__file__)):
         stamp.update(file.read_bytes().replace(b"\r\n", b"\n"))
     return stamp.hexdigest()
 
@@ -230,6 +231,7 @@ def greet(bp, data, car_class):
     g.set("Told", False)
     g.set("T", 0.0)
     g.set("Greets", g.op("Add_IntInt", A=g.get("Greets"), B=1))
+    g.run(ME + "BookGreet")  # #3183: src/olof.js discoverCreature
     g.set("Hello", g.item(g.get("Hellos"), g.op("RandomIntegerInRange", Min=0, Max=len(R["hello"]) - 1)))
     g.run(ME + "Say", Text=g.get("Hello"))
     g.branch(g.op("Not_PreBool", A=g.get("Scored")))
@@ -404,7 +406,7 @@ def assets(car_bp_class):
         bp = ASSETS.load_asset(PATH)
         editor = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         editor.remove_nodes(list(editor.list_all_nodes()))
-        for name in ("Greeting", "Greet", "Dress", "Drive", "Say", "CountStat"):
+        for name in ("Greeting", "Greet", "BookGreet", "Dress", "Drive", "Say", "CountStat"):
             if BP.find_graph(bp, name):
                 BP.remove_function_graph(bp, name)
         BP.compile_blueprint(bp)
@@ -427,6 +429,7 @@ def assets(car_bp_class):
     say_hud.build(bp)
     count_function(bp)
     dress(bp, data)
+    bestiary_greet.function(bp, "figure:olof")  # #3183
     greet(bp, data, car_class)
     drive(bp, data, car_class)
     events(bp, car_class)

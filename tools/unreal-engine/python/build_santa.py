@@ -43,6 +43,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asset_reuse  # noqa: E402  #3161
+import bestiary_greet  # #3183
 import patio_glass_runtime as patio
 import player_parts as pp
 import sign_font
@@ -83,7 +84,7 @@ MAPS = "/Script/Engine.BlueprintMapLibrary:"
 SAVE_KEY = "l1007.santa.gift."  # + slot + "." + field, in KitchenValues (Återställ hemmet clears them, as the web's reset)
 SAVE_FIELDS = ("used", "opened", "placed", "kind", "held", "x", "y", "z", "yaw")
 FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
-             "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "AimTv", "WatchClip", "ShowLine", "Say", "TickSanta")
+             "BookGreet", "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "AimTv", "WatchClip", "ShowLine", "Say", "TickSanta")
 
 
 def contract():
@@ -104,7 +105,7 @@ def source(path):
 
 def signature(spec):
     digest = hashlib.sha256(source(__file__).encode())
-    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__):
+    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__, bestiary_greet.__file__):
         digest.update(source(path).encode())
     digest.update(json.dumps(spec, sort_keys=True).encode())
     stamp = PROJECT / "Content/Lunden/Generated/santa/import-stamp.json"
@@ -332,6 +333,7 @@ def apply_state(bp):
     g.set("T", 0.0)
     g.set("Delivering", False)
     g.set("Changes", g.op("Add_IntInt", A=g.get("Changes"), B=1))
+    g.run("Actor:SetActorHiddenInGame", bNewHidden=ieq(g, g.get("State"), 0))  # #3183: the Djurbok only sees him while here
     g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=True, bPropagateToChildren=False)
     actor, _, done = g.loop(g.get("SitActors"))
     g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=g.op("NotEqual_IntInt", A=g.get("State"), B=1))
@@ -564,6 +566,7 @@ def greet(bp, C, R):
     g.set("Delivery", float(C["greeting"]["seconds"]))
     g.set("Laughed", False)
     g.set("Greeted", g.op("Add_IntInt", A=g.get("Greeted"), B=1))
+    g.run(pp.class_path(PATH) + ":BookGreet")  # #3183: src/santa.js discoverCreature
 
 
 def give(bp, C, R, parts_per_slot):
@@ -886,6 +889,7 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     save_gifts(bp)
     restore_gifts(bp)
     say(bp)
+    bestiary_greet.function(bp, "figure:santa")  # #3183
     greet(bp, C, R)
     hold_tick(bp, R)
     give(bp, C, R, parts_per_slot)
@@ -1012,6 +1016,7 @@ def build_level(cls, C, R, meshes, text_mat, kinds):
         raise RuntimeError("Expected one living-room TV")
     actor = actors.spawn_actor_from_class(cls, u.Vector(*R["sitting"]["head"]))
     actor.set_actor_label("Santa")
+    actor.set_actor_hidden_in_game(True)  # (ApplyState shows him)
     actor.tags = [u.Name(TAG)]
     actor.set_editor_properties({"SitActors": sit, "SleepActors": sleep, "GiftAnchors": anchors, "GiftParts": parts, "Speech": speech, "Zzz": zzz,
                                  "Tv": lounge[0]})

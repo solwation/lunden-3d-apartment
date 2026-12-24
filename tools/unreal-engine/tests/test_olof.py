@@ -159,6 +159,14 @@ def olof_test():
             return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()}.get("olof", 0)
         yield from look((40, -190, 0), (5, -45, 112))
         require(driver.get_editor_property("Greetable"), "Parked, he can be greeted")
+        # #3183: looked at, he is seen in the Djurbok; the greeting finds him and counts it
+        book = controller.get_component_by_class(u.load_class(None, "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"))
+
+        def booked(field):
+            return [str(i) for i in book.get_editor_property("Book").get_editor_property(field)]
+
+        yield from seconds(2.0)
+        require("figure:olof" in booked("SeenIds"), f"The Djurbok must see Olof: {booked('SeenIds')}")
         yield from press_counted(game, controller)
         yield from seconds(1.5)
         here = bones()
@@ -181,6 +189,8 @@ def olof_test():
         result["again"] = {"greets": driver.get_editor_property("Greets"), "count": olofs(), "changes": button.get_editor_property("ChangeCount"),
                            "seen": driver.get_editor_property("Seen"), "open": button.get_editor_property("TargetOpen"),
                            "greetable": driver.get_editor_property("Greetable")}
+        require("figure:olof" in booked("FoundIds") and "figure:olof|greet" in booked("ActionKeys"),
+                f"The greetings must be on Olof's card: {booked('FoundIds')} {booked('ActionKeys')}")
         require(result["again"]["greets"] == 2 and result["greeting"]["count"] == 1 and result["again"]["count"] == 1, "A new joke, but points once per arrival")
         yield from until(lambda: not driver.get_editor_property("Joking"), "the second joke ending", 8)
         yield from seconds(.8)

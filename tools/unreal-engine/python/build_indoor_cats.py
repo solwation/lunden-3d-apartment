@@ -72,6 +72,7 @@ import cat_audio
 import cat_care
 import cat_fade  # #3192
 import cat_keep  # #2344
+import cat_toy  # #3183
 import say_hud
 from build_stats import count_function, cat_found_function, thing_function, penalize_function, CONTRACT as STATS_CONTRACT, local_stats, found, COMPONENT as STATS_COMPONENT, SAVE as STATS_SAVE  # #3129, #3183
 from build_interaction import LISTENER
@@ -172,13 +173,14 @@ STATE = {
     # #3192: the fade over the last CAT_LEAVE.fade s of the walk off (cat_fade.py)
     "FadeOn": B, "FadeNow": R, "Fades": I, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()), "FadeKept": pp.array(BP.get_object_reference_type(u.MaterialInterface.static_class())),
 }
-VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES}
+VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES,
+             **cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class()))}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
              "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "CountThing", "PhotoOnce", "PhotoDue", "CheckCatButt",
-             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_care.FUNCTIONS + cat_keep.FUNCTIONS
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -798,6 +800,8 @@ def step(bp):
     w.run(ME + "MeowEvery", Dt=p["Dt"], Least=w.get("MeowEvery0"), Spread=w.get("MeowEverySpread"))  # now and then
     tail = w.node_of(ME + "TailStep", Dt=p["Dt"])  # #2938: now and then the tail straight up (the washing waits)
     w.branch(op(w, "Not_PreBool", A=pp.out(tail, "Up")))
+    toy = w.node_of(ME + "ToyStep", Dt=p["Dt"])  # #3183: a kitten goes after a cup on the floor (the washing waits)
+    w.branch(op(w, "Not_PreBool", A=pp.out(toy, "Busy")))
     playing = w.node_of(ME + "PlayStep", Dt=p["Dt"])  # #2937: a kitten plays on the spot now and then (the washing waits)
     w.branch(op(w, "Not_PreBool", A=pp.out(playing, "Playing")))
     w.run(ME + "SitStep", Dt=p["Dt"])
@@ -1369,7 +1373,7 @@ def hurt_step(bp):
 
 def control_class():
     signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
-                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__))).hexdigest()  # #2956, #3192
+                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__, cat_toy.__file__))).hexdigest()  # #2956, #3192
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1449,6 +1453,8 @@ def control_class():
     fish_turn(bp)
     fish_chew(bp, hob_class)
     fish_step(bp, hob_class, oven_class)
+    cat_toy.functions(bp, ME, {"op": op, "both": both, "split": split, "figure_location": figure_location, "figure_actor": figure_actor,
+                                "face_yaw": face_yaw, "ACTOR": ACTOR, "BP": BP, "WALK": WALK, "LOOK": LOOK, "BAT": PLAY_FIRST + 2})
     step(bp)
     cat_keep.build(bp, ME, figure_actor, WASH)  # #2344: keep.js `cat`, the cat after a restart
     pp.compiled(bp)

@@ -9709,8 +9709,13 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `LoadDaily` once per game before the first draw), as the web keeps `stats.mieleDay`. A kitten whose pat ran out pounces
   at the player first in `KITTEN.pounce` of the times (`KittenPounce` / `PounceStep`: facing the player, the PlayPounce
   clip for `KITTEN.play` s, then it turns and runs; the export's `kitten.pounce`, 0.5 until re-exported). The bestiary
-  reads the `cat-age:` tag, so a kitten's pat, hug and sight count on its own `:kitten` card. Not yet ported: a kitten
-  knocking over a cup on the floor (`updateToy`, `onTip`; Unreal's cups cannot tip over). Tests: `tests/test_indoor_cats.py`
+  reads the `cat-age:` tag, so a kitten's pat, hug and sight count on its own `:kitten` card.
+- **A kitten and a cup on the floor (#3183, `cat_toy.py`):** every 0.5 s a kitten sitting on the floor looks for a coffee
+  cup standing upright on its floor within `CAT_FISH.reach` with nothing between (`ToyFind` / `ToyReady`); it turns to it,
+  walks there at `KITTEN.run` x the fish speed, swipes (PlayBat) and `KnockOver` lays the cup on its side, rim away, empties
+  it (the coffee's own `CupAmounts`, `ShowCup`, `SaveCoffee`), clicks and leaves a coffee mark (the darts' splash
+  material, at most 8). Then it leaves things alone for `KITTEN.look` s. A lying cup is left alone; the hand sets the
+  rotation again when it takes or puts a cup, so no state is kept and the hand is not changed. Not saved (web too). Tests: `tests/test_indoor_cats.py`
   (Miele found, the daily record read back, the pounce) and `tests/test_bestiary_found.py` (the pinned cat is a kitten).
 - **An outdoor cat becomes it (#2928):** `Adopt`, `OutdoorState` and `Release` (see [Outdoor cats](#outdoor-cats-2344-2654-2928));
   `OutdoorCat` names the outdoor cat it is (cleared by `HideCat` and a new cat), and `PlaceBehind` makes a moved cat indoor.
@@ -9797,11 +9802,9 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   *Differences:* an outdoor cat that became this one comes back as the ordinary cat (as on the web); the game looks once
   a second, so a change in the last second before quitting is lost. Test: `tests/test_cat_keep.py`
   ([#2344 verification](../verification/2344/keep/README.md)).
-- **Not ported (#2655, #2937, #2938):** a kitten batting a cup on the floor over (`updateToy`: Unreal's cups cannot tip yet) and
-  its pounce at the hand after a pat; Miele's heart fireworks, badge and score when she is found (`checkMiele`); the
-  bestiary's kitten cards (a kitten counts on its grown card) (#3183); the fade (a hide instead); the ears and tail life of
-  `src/catlife.js` beyond the clips (#2938's differences above). The coat's strands and sheen (`src/catfur.js`) are ported as
-  for the outdoor cats (#2921). Follow-up: #3183 (a kitten and a cup, Miele found, the kittens' bestiary cards).
+- **Not ported (#2655, #2938):** the fade (a hide instead); the ears and tail life of `src/catlife.js` beyond the clips
+  (#2938's differences above). The coat's strands and sheen (`src/catfur.js`) are ported as
+  for the outdoor cats (#2921).
 
 ### Squirrels (#2345, #2663)
 
@@ -11203,6 +11206,10 @@ fourth photo deletes the oldest one's slot. So "taking a photo again" is the web
 oldest slot; the card page, the large photo, browsing and back; PIE restarted with the same album; profile B's own
 empty album; removing profile A deletes its book and every photo slot); `tests/test_bestiary.py` (#2347, two editor
 processes) reads Kanel's photo from the album.
+- **Figures (#3183):** Santa (`santa:l1007`, hidden while he is away; his body parts do not block the sight line) and
+  Olof (`car:olof`) have their web cards (`figure:santa`, `figure:olof`), seen by sight as the animals; their greetings
+  count `greet` (`bestiary_greet.py`: `BookGreet` in their Blueprints calls the book's `Record`, so the versioned book
+  never refers to a generated class). Pingping is not a figure in Unreal and has no card.
 
 ### Backdrop houses (#2323)
 
