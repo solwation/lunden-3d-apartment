@@ -31,6 +31,7 @@ REASONS = {"away": "Ställ dig vid banan eller i kastringen", "turn": "Det andra
            "busy": "Vänta tills klotet ligger still", "stale": "Banan uppdaterades – försök igen",
            "fast": "Vänta ett ögonblick", "over": "Partiet är slut – välj Nytt parti på pulpeten"}
 PENDING = 5.0  # BOULE.sync.pendingMs: a command without an answer frees the court again
+WAITING = "Väntar på gemensamma banan…"  # src/bouleclient.js (boule-contract.json texts.waiting)
 
 
 def variables():
@@ -141,6 +142,7 @@ def install(bp, base, conf, circle_z):
     pp.link(none, pp.inp(h.run(base + "ApplyEnd"), "execute"))
     h.run(base + "UpdateBoard")
     h.run(base + "DrawBalls")
+    h.run(base + "Verdict")
 
     # Refused(Why): the room's answer to our own command
     g, p = pp.function(bp, "Refused", [("Why", pp.STRING)])
@@ -216,7 +218,10 @@ def install(bp, base, conf, circle_z):
     aim = g.op("SelectString", A="", B=g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A="\t", B=g.pure(S + "Conv_DoubleToString", InDouble=x)),
                                                B=g.pure(S + "Concat_StrStr", A="\t", B=g.pure(S + "Conv_DoubleToString", InDouble=y))),
                bPickA=g.op("EqualEqual_IntInt", A=g.get("Phase"), B=2))
-    g.run(base + "SendBoule", Command=g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=head, B=num(g, g.get("SharedQ"))), B=aim))
+    sending = g.run(base + "SendBoule", Command=g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=head, B=num(g, g.get("SharedQ"))), B=aim))
+    g.branch(pp.out(sending, "Sent"))
+    g.set("Participated", True)
+    g.run(base + "Notice", Text=WAITING)
     o = g.fork(over, 400)
     o.set("ChatNotice", REASONS["over"], RC, o.get("Room"))
     o.set("NoticeAt", o.pure("GameplayStatics:GetRealTimeSeconds"), RC, o.get("Room"))
@@ -224,4 +229,6 @@ def install(bp, base, conf, circle_z):
     # SendDesk(Round): the lectern's "Ny omgång" (m) or "Nytt parti" (r)
     g, p = pp.function(bp, "SendDesk", [("Round", pp.BOOL)])
     head = g.op("SelectString", A="shared\tbl\tm\t", B="shared\tbl\tr\t", bPickA=p["Round"])
-    g.run(base + "SendBoule", Command=g.pure(S + "Concat_StrStr", A=head, B=num(g, g.get("SharedQ"))))
+    sending = g.run(base + "SendBoule", Command=g.pure(S + "Concat_StrStr", A=head, B=num(g, g.get("SharedQ"))))
+    g.branch(pp.out(sending, "Sent"))
+    g.set("Participated", True)

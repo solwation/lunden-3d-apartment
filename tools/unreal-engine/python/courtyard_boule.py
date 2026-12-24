@@ -16,6 +16,11 @@ import sign_font
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "boule-contract.json"
 CONTRACT = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
 CONF, COURT = CONTRACT["constants"], CONTRACT["court"]
+TEXTS_WEB, SOUND = CONTRACT["texts"], CONTRACT["sound"]
+BADGE = "/Game/Lunden/Basketball/WBP_LundenBasketBadge"  # the web's badge (stats.js), as the billiard table's
+BADGE_SECONDS = 2.6
+UMG = "/Script/UMG."
+SOUNDS = ["/Game/Lunden/Billiards/Audio/SW_LundenBilliard" + kind for kind in ("Ball", "Rail")]  # billiard_audio.py
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 TEXT = BP.get_object_reference_type(u.TextRenderComponent.static_class())
@@ -35,6 +40,10 @@ VARS = {
     "FlightFrom": pp.VEC, "FlightTo": pp.VEC, "FlightVelocity": pp.VEC, "FlightPosition": pp.VEC,
     "FlightDuration": pp.REAL, "FlightArc": pp.REAL, "Elapsed": pp.REAL, "Accumulator": pp.REAL,
     # #2680: the lectern's board (centre on its face, normal, up the slope away from the reader, the reader's right)
+    # #2350: the web's verdict badge (world.boule.onEvent) and impact sounds (BoulePhysics.onHit -> sfx.billiard)
+    "Message": pp.STRING, "BadgeText": pp.STRING, "BadgeT": pp.REAL, "Participated": pp.BOOL,
+    "Sounds": pp.array(BP.get_object_reference_type(u.SoundBase.static_class())), "SoundsPlayed": pp.INT,
+    "LastSound": pp.INT, "LastVolume": pp.REAL,
     "DeskCentre": pp.VEC, "DeskNormal": pp.VEC, "DeskUp": pp.VEC, "DeskRight": pp.VEC, "ButtonActors": pp.array(ACTOR),
 }
 LECTERN = CONTRACT["lectern"]
@@ -138,7 +147,49 @@ def board_graph(bp, base):
                digits(g, g.item(score, g.op("Subtract_IntInt", A=1, B=winner))), "!")
     message = pick(g, jack_line, ball, jack)
     message = pick(g, scored, message, done)
-    show(g, 6, pick(g, won, message, over))
+    g.set("Message", pick(g, won, message, over))
+    show(g, 6, g.get("Message"))
+
+
+def feedback_graphs(bp, base):
+    """#2350: the web's badge (a throw's verdict and the refusals) and the boules' impact sounds."""
+    g, p = pp.function(bp, "Notice", [("Text", pp.STRING)])
+    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=p["Text"])))
+    g.set("BadgeText", p["Text"])
+    g.set("BadgeT", BADGE_SECONDS)
+
+    g, p = pp.function(bp, "HudBadge", [("Delta", pp.REAL)])
+    g.set("BadgeT", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("BadgeT"), B=p["Delta"])))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Badge")))
+    hide = g.branch(g.op("Greater_DoubleDouble", A=g.get("BadgeT"), B=0))
+    g.run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="HitTestInvisible")
+    g.run(pp.class_path(BADGE) + ":ShowLine", g.get("Badge"), Text=g.get("BadgeText"))
+    g.fork(hide, g.y + 300).run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="Collapsed")
+
+    # Verdict(): the rules' message as a badge: alone always, in a room only for a player who has played and stands by
+    # the court (src/bouleclient.js `interest`)
+    g, _ = pp.function(bp, "Verdict")
+    at = g.pure("Actor:K2_GetActorLocation", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
+    x, y = physics.axis(g, at)
+    margin = SOUND["interestMargin"]
+    near = all_of(g, physics.between(g, x, COURT["x0"] - margin, COURT["x1"] + margin, False),
+                  physics.between(g, y, COURT["y0"] - margin, COURT["y1"] + margin, False))
+    interested = g.op("BooleanOR", A=g.op("Not_PreBool", A=g.get("Shared")),
+                      B=g.op("BooleanAND", A=g.get("Participated"), B=near))
+    g.branch(interested)
+    g.run(base + "Notice", Text=g.get("Message"))
+
+    # Hit(Kind, Position, Speed): sfx.billiard 'ball' (0) or 'rail' (1) at the ball's height; Speed in cm/s
+    g, p = pp.function(bp, "Hit", [("Kind", pp.INT), ("Position", pp.VEC), ("Speed", pp.REAL)])
+    strength = g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=p["Speed"], B=SOUND["fullSpeed"]))
+    volume = g.op("Multiply_DoubleDouble", A=SOUND["impactGain"], B=g.op("FMax", A=SOUND["minGain"], B=strength))
+    g.set("LastSound", p["Kind"])
+    g.set("LastVolume", volume)
+    g.set("SoundsPlayed", g.op("Add_IntInt", A=g.get("SoundsPlayed"), B=1))
+    x, y = physics.axis(g, p["Position"])
+    where = g.op("MakeVector", X=x, Y=y, Z=CONTRACT["circle"][2] + CONF["ballRadius"])
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.item(g.get("Sounds"), p["Kind"]), Location=where,
+          VolumeMultiplier=g.get("LastVolume"))
 
 
 def follow_device(bp, base):
@@ -224,6 +275,7 @@ def flight_graph(bp, base):
     air = g.branch(g.op("GreaterEqual_DoubleDouble", A=elapsed, B=duration))
     g.set("Flying", False)
     g.run(base + "Land", Index=g.get("FlightIndex"), Position=g.get("FlightTo"), Velocity=g.get("FlightVelocity"))
+    g.run(base + "Hit", Kind=1, Position=g.get("FlightTo"), Speed=SOUND["landingSpeed"])  # (a soft landing knock)
     s = g.fork(air, 500)
     t = s.op("Divide_DoubleDouble", A=elapsed, B=duration)
     arch = s.op("Multiply_DoubleDouble", A=t, B=s.op("Subtract_DoubleDouble", A=1, B=t))
@@ -252,6 +304,7 @@ def simulate_graph(bp, base):
     at_rest.branch(at_rest.op("BooleanOR", A=settled, B=expiry))
     at_rest.run(base + "EndThrow")  # (FinishThrow, or the room's end state for a room throw: boule_shared.py)
     at_rest.run(base + "UpdateBoard")
+    at_rest.run(base + "Verdict")
 
 
 def advance_graph(bp, base):
@@ -317,7 +370,12 @@ def check_player_use(bp):
 
 def input_graph(bp, base):
     g, _ = pp.function(bp, "UseCourt")
-    g.branch(g.op("Not_PreBool", A=g.get("Busy")))
+
+    def refuse(condition, text):
+        stop = g.fork(g.branch(g.op("Not_PreBool", A=condition)), g.y + 350)
+        stop.run(base + "Notice", Text=text)
+        stop.ret()
+
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
     forward = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
@@ -329,15 +387,23 @@ def input_graph(bp, base):
     aim = physics.add(g, eye, physics.scale(g, forward, travel))
     x, y = physics.axis(g, aim)
     g.branch(all_of(g, physics.between(g, x, COURT["x0"], COURT["x1"]), physics.between(g, y, COURT["y0"], COURT["y1"])))
-    circle_gap = g.op("VSize", A=physics.sub(g, flat(g, eye), g.get("Circle")))
-    g.branch(g.op("LessEqual_DoubleDouble", A=circle_gap, B=CONF["circleReach"]))
     g.branch(pp.out(g.run(base + "CanPlay"), "Allowed"))
+    # src/boule.js throw / bouleclient.js command: a finished game waits for "Nytt parti", a throw needs the circle
+    # (collecting a scored round does not); in a room SendBoule answers a press while a throw is on its way
+    refuse(g.op("BooleanAND", A=g.get("Busy"), B=g.op("Not_PreBool", A=g.get("Shared"))), TEXTS_WEB["busy"])
+    refuse(is_phase(g, rules.OVER), TEXTS_WEB["over"])
+    circle_gap = g.op("VSize", A=physics.sub(g, flat(g, eye), g.get("Circle")))
+    refuse(g.op("BooleanAND", A=g.op("Less_IntInt", A=g.get("Phase"), B=rules.DONE),
+                B=g.op("Greater_DoubleDouble", A=circle_gap, B=CONF["circleReach"])), TEXTS_WEB["circle"])
     alone = g.branch(g.get("Shared"))  # #2681: in a room the room plays the throw
     g.run(base + "SendCourt", Aim=aim)
     g = g.fork(alone, 350)
     play = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Phase"), B=rules.DONE))
-    g.run(base + "ResetCourt", NewGame=is_phase(g, rules.OVER))
+    g.run(base + "ResetCourt", NewGame=False)
+    g.run(base + "Verdict")
     go = g.fork(play, 700)
+    name = join(go, "Lag ", digits(go, go.op("Add_IntInt", A=go.get("Turn"), B=1)))
+    go.run(base + "Notice", Text=join(go, name, pick(go, " kastar lillen", " kastar", is_phase(go, rules.JACK))))
     hand = physics.sub(go, physics.add(go, eye, physics.scale(go, forward, 30)), "0,0,45")
     go.run(base + "ThrowAt", Aim=aim, From=hand)
 
@@ -361,10 +427,12 @@ def lectern_graph(bp, base):
     g.set("MessagePrefix", join(g, "Omgång ", digits(g, g.get("EndNumber")), ": "))  # #3001: boulerules.js restartMene
     g.run(base + "UpdateBoard")
     g.run(base + "DrawBalls")
+    g.run(base + "Verdict")
 
     g, _ = pp.function(bp, "NewGame")
     g.run(base + "StopPlay")
     g.run(base + "ResetCourt", NewGame=True)
+    g.run(base + "Verdict")
 
     # UseDesk() -> Used: E on a button of the board within HOLD.reach (the view ray on the board's plane)
     g, _ = pp.function(bp, "UseDesk", outputs=[("Used", pp.BOOL)])
@@ -411,9 +479,11 @@ def control_class(folder):
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build the courtyard boule controller")
-    pp.variables(bp, {**VARS, **shared.variables()})
-    for prop in [*VARS, *shared.variables()]:
+    badge = {"Badge": BP.get_object_reference_type(u.load_class(None, pp.class_path(BADGE)))}
+    pp.variables(bp, {**VARS, **badge, **shared.variables()})
+    for prop in [*VARS, *badge, *shared.variables()]:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
+    feedback_graphs(bp, base)
     physics.install(bp, base, CONTRACT)
     rules.install(bp, base, CONF)
     pad_input.add_pad_active(bp)
@@ -437,11 +507,19 @@ def control_class(folder):
     # The exact imported face may stream in after the SiteWorld controller starts.
     g.run("KismetSystemLibrary:K2_SetTimer", FunctionName="ApplyBoardFace", Time=.25, bLooping=True)
     g.run(base + "ApplyBoardFace")
+    widget = g.named("UserInterface|CreateWidget")
+    pp.feed(widget, "Class", pp.class_path(BADGE))
+    pp.feed(widget, "OwningPlayer", g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0))
+    g.step(widget)
+    g.set("Badge", pp.out(widget, "ReturnValue"))
+    g.run(UMG + "UserWidget:AddToViewport", g.get("Badge"), ZOrder=2)
+    g.run(UMG + "Widget:SetVisibility", g.get("Badge"), InVisibility="Collapsed")
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
     controller = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     no_controller = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=controller))
     g.run(base + "FollowDevice")
     g.run(base + "SyncShared")  # #2681
+    g.run(base + "HudBadge", Delta=pp.out(tick, "DeltaSeconds"))
     pressing = pad_input.key(g, controller, "E")  # #2818: or the pad's X
     no_e = g.branch(pressing)
     desk = g.node_of(base + "UseDesk")  # #2680: a lectern button first, else the throwing circle
@@ -610,4 +688,5 @@ def build(folder, spawner, scoreboard):
         "Velocities": [u.Vector()] * count, "Active": [False] * count, "Radii": radii,
         "InverseMasses": [1 / mass for mass in masses], "Score": [0, 0], "Left": [CONF["balls"]] * 2, "Closest": [0, 0],
         "DeskCentre": centre, "DeskNormal": normal, "DeskUp": up, "DeskRight": right, "ButtonActors": buttons,
+        "Sounds": [ASSETS.load_asset(path) for path in SOUNDS],
         **shared.defaults()})

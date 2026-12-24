@@ -307,6 +307,8 @@ def billiards_shared():
         if abs(drift - SHARED["driftMm"]) > 1e-3 or list(prop("Seats")) != ["peer-1", ""] or prop("LastBy") != "peer-1":
             raise RuntimeError(f"The peer's stroke: drift {drift} mm, seats {list(prop('Seats'))}")
         result["peerStroke"] = {"driftMm": drift, "webDriftMm": SHARED["driftMm"], "worstM": worst, "message": prop("Message"), "turn": prop("Turn"), "board": board()}
+        if str(prop("BadgeText")) != prop("Message"):  # #2350: billiards.js finishNow -> onEvent
+            raise RuntimeError(f"No verdict badge after the room's stroke: {prop('BadgeText')!r} {prop('Message')!r}")
         yield from photo("peer-stroke-settled")
         adopted = prop("Adopted")
         room(rows["stroke"])  # the same row again (a rewritten peers table) changes nothing

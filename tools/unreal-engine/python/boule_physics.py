@@ -86,11 +86,30 @@ def pair_graph(bp, base):
     radii = g.get("Radii")
     touching = g.op("Add_DoubleDouble", A=g.item(radii, i), B=g.item(radii, j))
     g.branch(g.op("Less_DoubleDouble", A=distance, B=touching))
+    g.run(base + "PairHit", I=i, J=j, Delta=delta, Distance=distance)
     out = g.run(base + "CollisionResponse", I=i, J=j, Delta=delta, Distance=distance,
                 Overlap=g.op("Subtract_DoubleDouble", A=touching, B=distance))
     for key, a, b in (("Positions", "FirstPosition", "SecondPosition"), ("Velocities", "FirstVelocity", "SecondVelocity")):
         array_set(g, key, i, pp.out(out, a))
         array_set(g, key, j, pp.out(out, b))
+
+
+def hit_graphs(bp, base, settings):
+    """src/boulephysics.js onHit: two balls closing on each other, and a ball bouncing off the court's edge."""
+    g, p = pp.function(bp, "PairHit", [("I", pp.INT), ("J", pp.INT), ("Delta", pp.VEC), ("Distance", pp.REAL)])
+    unit = scale(g, p["Delta"], g.op("Divide_DoubleDouble", A=1, B=g.op("FMax", A=p["Distance"], B=1e-7)))
+    vel = g.get("Velocities")
+    closing = g.op("Dot_VectorVector", A=sub(g, g.item(vel, p["J"]), g.item(vel, p["I"])), B=unit)
+    g.branch(g.op("Less_DoubleDouble", A=closing, B=-1e-3))
+    pos = g.get("Positions")
+    middle = scale(g, add(g, g.item(pos, p["I"]), g.item(pos, p["J"])), .5)
+    g.run(base + "Hit", Kind=0, Position=middle, Speed=g.op("Multiply_DoubleDouble", A=closing, B=-1))
+
+    g, p = pp.function(bp, "EdgeHit", [("Position", pp.VEC), ("Before", pp.VEC), ("After", pp.VEC)])
+    change = g.op("VSize", A=sub(g, p["After"], p["Before"]))
+    g.branch(g.op("Greater_DoubleDouble", A=change, B=1e-3))
+    g.run(base + "Hit", Kind=1, Position=p["Position"],
+          Speed=g.op("Divide_DoubleDouble", A=change, B=1 + settings["edgeBounce"]))
 
 
 def response_graph(bp, settings):
@@ -127,6 +146,7 @@ def step_graph(bp, base, settings):
     new_v = scale(g, old_v, factor)
     out = g.run(base + "ReflectAtEdge", Position=add(g, g.item(pos, index), scale(g, new_v, settings["step"])),
                 Velocity=new_v, Index=index)
+    g.run(base + "EdgeHit", Position=pp.out(out, "Clamped"), Before=new_v, After=pp.out(out, "Reflected"))
     array_set(g, "Positions", index, pp.out(out, "Clamped"))
     array_set(g, "Velocities", index, pp.out(out, "Reflected"))
     collide = g.fork(moved, 600)
@@ -139,6 +159,7 @@ def step_graph(bp, base, settings):
     enabled, index, _ = stop.loop(active)
     stop.branch(enabled)
     out = stop.run(base + "ReflectAtEdge", Position=stop.item(pos, index), Velocity=stop.item(vel, index), Index=index)
+    stop.run(base + "EdgeHit", Position=pp.out(out, "Clamped"), Before=stop.item(vel, index), After=pp.out(out, "Reflected"))
     array_set(stop, "Positions", index, pp.out(out, "Clamped"))
     new_v = pp.out(out, "Reflected")
     still = stop.op("Less_DoubleDouble", A=stop.op("VSize", A=new_v), B=settings["stopSpeed"])
@@ -150,5 +171,6 @@ def install(bp, base, contract):
     edge_graph(bp, court, settings)
     land_graph(bp, court, settings)
     response_graph(bp, settings)
+    hit_graphs(bp, base, settings)
     pair_graph(bp, base)
     step_graph(bp, base, settings)

@@ -386,6 +386,8 @@ def billiards():
             raise RuntimeError("A pause must cancel the charge and hide the meter")
         sunk = sum(1 for i, on in enumerate(prop("Active")) if i and not on)
         ctrl.call_method("Score")
+        if str(prop("BadgeText")) != prop("Message"):  # #2350: main.js billiards.onEvent after a stroke
+            raise RuntimeError(f"No verdict badge after the break: {prop('BadgeText')} / {prop('Message')}")
         if prop("Message") != "Skjut fritt" or prop("Total") != sunk:
             raise RuntimeError(f"Free play after the break: {prop('Message')}, total {prop('Total')} for {sunk} sunk")
         result["break"] = {"power": power, "sunk": sunk, "firstHit": prop("FirstHit")}

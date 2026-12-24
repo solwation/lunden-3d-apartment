@@ -1,7 +1,7 @@
 // Constants and repeatable fixtures from the real courtyard game (#2350).
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { BOULE, COURTYARD, HOLD } from '../../src/config.js';
+import { BOULE, COURTYARD, HOLD, PLAYROOM } from '../../src/config.js';
 import { BouleRules } from '../../src/boulerules.js';
 import { BoulePhysics } from '../../src/boulephysics.js';
 import { circle, freshBoule, playBoule } from '../../src/boulesync.js';
@@ -13,7 +13,7 @@ const cm = value => value * 100;
 const position = (x, y) => planToUnreal(x, y, BOULE.surface);
 const hash = input => createHash('sha256').update(input).digest('hex');
 const sources = Object.fromEntries(['src/config.js', 'src/boule.js', 'src/boulerules.js', 'src/boulephysics.js', 'src/boulesync.js',
-  'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/boule-contract.mjs'].map(path => [path,
+  'src/bouleclient.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/boule-contract.mjs'].map(path => [path,
   hash(fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'))]));
 
 const { balls, target, friction, bounce, edgeBounce, stopSpeed, scatter, flight, flightPerM, arc, sync, desk } = BOULE;
@@ -71,7 +71,19 @@ const controls = (() => {
 const lectern = { labels: [labels[1], labels[2]], boardCm: desk.board.map(cm), buttonY: desk.buttonY, buttonH: desk.buttonH,
   faceCm: cm(0.022), reach: cm(HOLD.reach), cases: controls };
 
-const contract = { formatVersion: 1, sources, court: rectToUnreal(court), circle: position(circle.x, circle.z),
+// The web's words and impact sound (src/boule.js, src/bouleclient.js; sfx.billiard with strength speed / 2 m/s).
+const clientSource = fs.readFileSync(new URL('../../src/bouleclient.js', import.meta.url), 'utf8');
+const said = (source, text) => { if (!source.includes(`'${text}'`)) throw new Error(`The web no longer says "${text}"`); return text; };
+const texts = { busy: said(boardSource, 'Vänta tills klotet ligger still'),
+  over: said(boardSource, 'Partiet är slut – välj Nytt parti på pulpeten'),
+  circle: said(boardSource, 'Ställ dig i kastringen vid banans norra ände'),
+  waiting: said(clientSource, 'Väntar på gemensamma banan…') };
+if (!boardSource.includes("sfx.billiard?.(this.soundPoint.set(x, Y + B.ballR, z), kind === 'edge' ? 'rail' : 'ball', speed / 2)")
+  || !boardSource.includes("this.physics.onHit?.('edge', f.to.x, f.to.z, 1)")) throw new Error('src/boule.js impact sounds changed');
+const sound = { impactGain: PLAYROOM.sound.impactGain, minGain: PLAYROOM.sound.minGain, fullSpeed: cm(2), landingSpeed: cm(1),
+  interestMargin: cm(2) };
+
+const contract = { formatVersion: 1, texts, sound, sources, court: rectToUnreal(court), circle: position(circle.x, circle.z),
   desk: planToUnreal(desk.x, desk.z, desk.h), deskTiltDeg: desk.tilt * (180 / Math.PI), lectern, constants, physics, end };
 const output = new URL('./boule-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';

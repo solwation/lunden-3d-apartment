@@ -213,6 +213,7 @@ def run():
         asked = yield from wait_for(lambda: sent("shared\tbl\tt\t1\t"), "E sent no throw", 10)
         yield from wait(world, .3)
         check("circle_sends_throw", len(asked) == 1 and not prop(court, "Busy") and not prop(court, "Active")[1], asked[0][-160:])
+        check("waiting_badge", str(prop(court, "BadgeText")) == CONTRACT["texts"]["waiting"], str(prop(court, "BadgeText")))
         yield from press_e(world, controller)
         yield from wait(world, .4)
         check("one_command_at_a_time", len(sent("shared\tbl\tt\t1\t")) == 1, str(len(sent("shared\tbl\tt\t1\t"))))
@@ -240,6 +241,7 @@ def run():
         result["ownRollDriftCm"] = round(drift, 2)
         check("room_end_state", state(court) == room_state(throw[0]) and same_balls(court_balls(court), end) and not prop(court, "Busy"),
               json.dumps(state(court)))
+        check("verdict_badge", str(prop(court, "BadgeText")) == str(prop(court, "Message")) != "", str(prop(court, "BadgeText")))
         check("own_roll_near_room", 0 <= drift < 25, f"{drift:.2f} cm from the room's resting point before the snap")
         yield from aim(world, controller, u.Vector(cx, cy + 300, CONTRACT["circle"][2]))
         yield from wait(world, .6)

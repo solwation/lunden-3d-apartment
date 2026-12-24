@@ -5477,6 +5477,28 @@ real web rules (a new round with balls out, after a scored round and after a won
   game, E on the board off the buttons, and E from the circle afterwards. `capture-boule-lectern.cjs` takes the web's
   three board views. Results: [docs/verification/2680/](../verification/2680/README.md).
 
+## Billiards and boule: the verdict badge and the boules' sounds (#2350)
+
+The web answers a stroke and a throw with a badge (`world.boule.onEvent`, `playroom.billiards.onEvent` in `src/main.js`)
+and clicks when boules meet (`BoulePhysics.onHit` → `sfx.billiard`). `boule-contract.mjs` exports the web's words (`texts`)
+and sound levels (`sound`).
+
+- **Boule badge** (`courtyard_boule.py` `feedback_graphs`, the billiard table's badge widget): "Lag N kastar (lillen)",
+  the rules' message when a throw comes to rest or a round is collected or restarted, and the refusals "Vänta tills klotet
+  ligger still", "Partiet är slut – välj Nytt parti på pulpeten" and "Ställ dig i kastringen vid banans norra ände". In a
+  room a command shows "Väntar på gemensamma banan…", and verdicts reach only a player who has played and stands within
+  2 m of the court (`src/bouleclient.js` `interest`).
+- **Behaviour brought to the web's.** E on a finished game no longer starts a new one (only "Nytt parti" does), and a
+  scored round is collected from anywhere the court is in reach, not only from the circle.
+- **Sounds.** Ball on ball and ball on the timber edge play `SW_LundenBilliardBall` / `Rail` at
+  `impactGain × max(minGain, min(1, speed / 2 m/s))`; a landing is the web's soft knock (1 m/s). *Deviation (#2952):* the
+  web is silent in a shared room (its `net.managed` path skips the physics); Unreal rolls the room's throw on its own
+  physics, so it sounds there too. The web's voice budget is not modelled.
+- **Billiards.** The rules' message shows as the badge after a local stroke and when the room's stroke ends
+  (`billiards.js` `finishNow`).
+- **Verification.** `tests/test_courtyard_boule.py`, `test_boule_shared.py`, `test_billiards_shared.py`
+  (`run-tests.ps1 -WithRhi`). Results: [docs/verification/2350/feedback/](../verification/2350/feedback/README.md).
+
 ## Campus football: two balls, the air and headers (#2683)
 
 #2351's local ground football (`build_football.py`, `BPC_LundenFootball` on the player) now plays the web's whole local

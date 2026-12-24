@@ -95,6 +95,7 @@ def finish_graph(bp, base):
     h = g.fork(done, 400)
     h.set("Drift", h.op("SelectFloat", A=-1, B=h.get("Drift"), bPickA=h.pure(base + "IsMoving", result="Moving")))
     h.run(base + "Adopt", Row=h.get("PendingRow"))
+    h.run(base + "Notice", Text=h.get("Message"))  # billiards.js finishNow -> onEvent
 
 
 def play_graph(bp, base, c):

@@ -98,6 +98,15 @@ def capture(world, controller, name):
     viewport_capture.verify(target, size)
 
 
+def capture_ui(world, controller, name):
+    """A picture with the HUD (the badge): the shot command's showui."""
+    target = OUT / (name + ".png")
+    target.unlink(missing_ok=True)
+    u.SystemLibrary.execute_console_command(world, f'shot showui filename="{target.as_posix()}" -nosuffix', controller)
+    yield from wait_for(lambda: target.is_file() and target.stat().st_size > 32, "The viewport PNG was not written")
+    viewport_capture.verify(target, None)
+
+
 def compare_physics(court, fixture):
     court.call_method("ResetCourt", (True,))
     for row in fixture["start"]:
@@ -182,8 +191,16 @@ def run():
             sky[0].call_method("UpdateSky")
         balls = prop(court, "BallActors")
         require(len(balls) == 7 and all(ball.get_editor_property("hidden") for ball in balls), "Balls were not hidden before play")
+        # #2350: the web's impact sounds (ball 0, rail 1); the lone rolling ball is silent
+        heard = {"gravel": None, "boule-to-boule": 0, "boule-to-jack": 0, "edge": 1}
         for fixture in CONTRACT["physics"]:
+            before = prop(court, "SoundsPlayed")
             result["physics"].append((yield from compare_physics(court, fixture)))
+            count, kind = prop(court, "SoundsPlayed") - before, heard[fixture["name"]]
+            require((count == 0) if kind is None else (count >= 1 and prop(court, "LastSound") == kind),
+                    f"{fixture['name']}: {count} impact sounds, last {prop(court, 'LastSound')}")
+            result["physics"][-1]["sounds"] = count
+        badge = lambda: str(prop(court, "BadgeText"))  # noqa: E731
         court.call_method("ResetCourt", (True,))
         x, y, z = CONTRACT["circle"]
         far_target = u.Vector(*CONTRACT["end"][1]["aim"])
@@ -192,6 +209,7 @@ def run():
         yield from press_e(world, controller)
         yield from wait(world, .15)
         require(not prop(court, "Busy") and state(court)["phase"] == "jack", "E outside the circle threw a ball")
+        require(badge() == CONTRACT["texts"]["circle"] and prop(court, "Badge").is_visible(), f"No circle refusal: {badge()}")
         yield from put_player(world, pawn, x, y)
         yield from aim(world, controller, far_target)
         yield from guarded_use(world, pawn, controller, court)
@@ -201,6 +219,8 @@ def run():
             yield from press_e(world, controller)
             yield from wait_for(lambda: prop(court, "Busy"), f"E did not throw ball {index}")
             flying = prop(court, "FlightIndex")
+            require(badge().startswith("Lag ") and " kastar" in badge(), f"No throw badge: {badge()}")
+            sounds = prop(court, "SoundsPlayed")
             require(prop(court, "Flying") and not balls[flying].get_editor_property("hidden"), "No visible throwing arc")
             if index == 1 and RHI:
                 yield from wait(world, .25)
@@ -209,6 +229,10 @@ def run():
             actual = state(court)
             expected = {key: row[key] for key in actual}
             require(actual == expected, f"Throw {index} disagrees with web rules: {actual} vs {expected}")
+            require(badge() == str(prop(court, "Message")) and badge(), f"No verdict badge: {badge()}")
+            require(prop(court, "SoundsPlayed") > sounds, f"Throw {index} landed without a sound")
+            if index == len(CONTRACT["end"]) - 1 and RHI:
+                yield from capture_ui(world, controller, "verdict-badge")
             result["throws"].append({**actual, "object": flying, "positionCm": prop(court, "Positions")[flying].to_tuple()})
         require(prop(court, "RoundPoints") == 3 and prop(court, "JackTeam") == 0, "The winning team did not keep the jack")
         require(all(prop(court, "Active")), "All seven objects should remain visible at the scored end")
@@ -241,6 +265,14 @@ def run():
         require(final == {"phase": "jack", "turn": 0, "left": [3, 3], "scores": [3, 0]}, f"E collection failed: {final}")
         require(prop(court, "EndNumber") == 2 and all(ball.get_editor_property("hidden") for ball in balls),
                 "Collect did not clear the court for the next end")
+        require(badge() == str(prop(court, "Message")), f"Collect showed no verdict: {badge()}")
+        # a finished game takes no more throws: the web's refusal, not a silent new game
+        court.set_editor_property("Phase", 3, u.PropertyAccessChangeNotifyMode.NEVER)
+        yield from press_e(world, controller)
+        yield from wait(world, .15)
+        require(state(court)["phase"] == "over" and state(court)["scores"] == [3, 0] and badge() == CONTRACT["texts"]["over"],
+                f"E on a finished game: {state(court)} {badge()}")
+        result["soundsPlayed"] = prop(court, "SoundsPlayed")
         result.update({"nextEnd": final, "scoreboard": text, "boardFaceTag": str(face_tag), "boardFaceMaterial": surface.get_path_name()})
         u.log("LUNDEN_COURTYARD_BOULE_TEST_OK " + json.dumps(result))
     finally:

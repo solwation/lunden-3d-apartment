@@ -514,6 +514,7 @@ def advance_tail(bp, base):
     g.run(base + "FinishNow")  # #2682: the room's stroke ends in its own end snapshot
     ended = g.fork(local, g.y + 300)
     ended.run(base + "EndShot", FirstHit=ended.get("FirstHit"))
+    ended.run(base + "Notice", Text=ended.get("Message"))  # main.js billiards.onEvent: the verdict as a badge
     ended.set("Dirty", True)
     draw = g.run(base + "DrawBalls")
     pp.link(skip, pp.inp(draw, "execute"))
