@@ -13,8 +13,8 @@ ordinary Sky clock (#2349's shared world time) and follows the web:
   * the gift has its own life, apart from the tree's decorative parcels: held in front of the view, E (or the right button)
     "Öppna julklappen" opens it into the toy ("Du fick <name>!"), the left button puts it down on the surface looked at
     within HOLD.reach, E takes it up again; it stays where it was put after the visit;
-  * the programme (SantaTV): while he is there the living-room TV is on and his (E, the remote and the wheel cannot switch
-    it off; the web's toggle is refused, here it is switched straight back), showing the clip through the TV's own film
+  * the programme (SantaTV): while he is there the living-room TV is on and his (E, the remote and the wheel do nothing to
+    it, the set's `SantaHeld`; a set switched off some other way is switched straight back on), showing the clip through the TV's own film
     path (the launcher's CinemaBridge checks it and gives its picture, tv_shared.py FilmAsk) with the web's words under the
     screen: "Laddar Kalle Anka…", the clip's title, or why it cannot be shown; afterwards the TV gets its power and
     programme back.
@@ -657,6 +657,7 @@ def tv_tick(bp, C):
     stop.branch(stop.get("TvLocked"))
     stop.set("TvLocked", False)
     t = stop.get("Tv")
+    stop.set("SantaHeld", False, TVC, t)
     stop.run("TextRenderComponent:K2_SetText", stop.get("Caption", TVC, t), Value=stop.pure("KismetTextLibrary:Conv_StringToText", InString=""))
     back = stop.fork(stop.branch(both(stop, not_(stop, stop.get("TvWasOn")), stop.get("Powered", TVC, t))), stop.y + 300)
     stop.run(TVF + "Toggle", t)
@@ -666,6 +667,7 @@ def tv_tick(bp, C):
     # the start of the visit
     started = g.fork(g.branch(not_(g, g.get("TvLocked"))), g.y + 600)
     g.set("TvLocked", True)
+    g.set("SantaHeld", True, TVC, tv)
     g.set("TvWasOn", g.get("Powered", TVC, tv))
     g.set("TvChannel", g.get("Channel", TVC, tv))
     g.set("TvStarts", g.op("Add_IntInt", A=g.get("TvStarts"), B=1))

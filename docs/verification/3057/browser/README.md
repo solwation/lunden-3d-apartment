@@ -13,7 +13,8 @@ Check: `tests/test_santa.py` (PIE, `-WithRhi -WithSound -FixedFps 20`), all chec
 |---|---|
 | `watch_prompt` | the prompt is shown when aiming at the locked TV |
 | `watch_link` | `https://www.youtube.com/watch?v=I0SW0f0ww84&t=37s`, 0.25 s from the wall clock modulo 232 s |
-| `watch_tv_stays` | the game's TV stays on and locked |
+| `watch_tv_stays` | the game's TV stays on and locked, and E does not switch it |
+| `tv_e_again` | after 21:00 E switches the set as usual |
 
 Not tested: opening a real browser (the test sets `NoBrowser`, so no window opens), the sound in that browser, and a
 packaged game.

@@ -492,6 +492,7 @@ def use_graph(bp, contract):
     """UseScreen(Mode): 0 E, 1 / 2 the wheel's next / previous programme, 3 the remote's click, 4 its power button."""
     g, p = pp.function(bp, "UseScreen", [("Mode", pp.INT)])
     n = len(contract["programmes"])
+    g.branch(g.op("Not_PreBool", A=g.get("SantaHeld")))  # #3057: Santa's programme (tvMedia.mediaLocked): no toggle, channel or chooser
     remote = g.op("GreaterEqual_IntInt", A=p["Mode"], B=MODE["remote"])
     reach = g.op("SelectFloat", A=contract["remote"]["reachCm"], B=USE_REACH, bPickA=remote)
     g.branch(g.pure(ME + "Aimed", result="Hit", Reach=reach, Remote=remote))
@@ -587,7 +588,7 @@ def control_class(stamp, check, contract):
                 "RemoteLed": OBJECT(u.StaticMeshComponent.static_class()), "RemoteLedSlot": pp.INT, "OwnsRemote": pp.BOOL,
                 "ClickOnSound": OBJECT(u.SoundBase.static_class()), "ClickOffSound": OBJECT(u.SoundBase.static_class()),
                 "StaticSound": OBJECT(u.SoundBase.static_class()), "RemoteClickSound": OBJECT(u.SoundBase.static_class())}
-    pp.variables(bp, {**bindings, "Powered": pp.BOOL, "Channel": pp.INT, "Shift": pp.REAL, "SnowEnd": pp.REAL,
+    pp.variables(bp, {**bindings, "Powered": pp.BOOL, "Channel": pp.INT, "SantaHeld": pp.BOOL, "Shift": pp.REAL, "SnowEnd": pp.REAL,
                       "Acc": pp.REAL, "Glow": LINEAR(), "Dynamic": OBJECT(u.MaterialInstanceDynamic.static_class()),
                       "Ignore": pp.array(actor), "PowerHeld": pp.BOOL, "WheelPulse": pp.BOOL, "ClickHeld": pp.BOOL,
                       "AltHeld": pp.BOOL, "LedLit": pp.BOOL, "LedDynamic": OBJECT(u.MaterialInstanceDynamic.static_class()),
@@ -596,7 +597,7 @@ def control_class(stamp, check, contract):
                       "TvStatics": pp.INT, "LastClickOn": pp.BOOL,
                       "TableAsset": OBJECT(u.Object.static_class()),
                       **tv_shared.variables(OBJECT(u.Texture2D.static_class()), OBJECT(u.TextRenderComponent.static_class()))})
-    for name in (*bindings, "Powered", "Channel", "Shift", "SnowEnd", "TableAsset", *tv_shared.EDITABLE):
+    for name in (*bindings, "Powered", "Channel", "SantaHeld", "Shift", "SnowEnd", "TableAsset", *tv_shared.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     snow = contract["tune"]["snowGlow"]
     led_graph(bp)  # #3013 (before RefreshScreen, which calls ShowLed)

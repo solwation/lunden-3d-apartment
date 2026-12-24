@@ -10622,6 +10622,9 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   once and does not loop it, and the game's own TV stays locked on the still. `AimTv` and `WatchClip` are on
   `BP_LundenSanta`; its `NoBrowser` keeps `tests/test_santa.py` from opening a window while it reads `LastLink`.
   Results: [#3057 browser clip](../verification/3057/browser/README.md).
+  While he is there the set's `UseScreen` does nothing (`SantaHeld`, the web's `tvMedia.mediaLocked`): E, the wheel and
+  the remote neither switch it, change the programme nor open the chooser, so E on it no longer asks a shared room to
+  switch the TV off.
 - **Not ported:** Santa's breathing, head turns, waving, sipping and blush, and his speech bubble (the export bakes each
   pose into fixed world-frame meshes; they need the figure's parts and region weights exported, #3239),
   the hand's five places for a gift (the gift is held by `BP_LundenSanta`, not `BPC_LundenHand`), E through the hand's

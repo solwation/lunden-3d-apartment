@@ -207,14 +207,15 @@ def santa_test():
         yield from frames(10)
         line = get("LastLine")
         yield from photo("unreal-watch-prompt")
-        before = time.time()
+        before, refused = time.time(), get("Refusals")
         yield from key("E")
         link, prefix = get("LastLink"), f"{W['url']}{C['tv']['video']}&t="
         at = int(link[len(prefix):-1]) if link.startswith(prefix) and link.endswith("s") else None
         off = None if at is None else (at - before % W["seconds"] + W["seconds"] / 2) % W["seconds"] - W["seconds"] / 2
         check("watch_prompt", line == f"{W['prompt']} · E", line=line)
         check("watch_link", get("Watches") == 1 and off is not None and -2 <= off <= 10, link=link, off=off)
-        check("watch_tv_stays", tv().get_editor_property("Powered") and get("TvLocked"))
+        check("watch_tv_stays", tv().get_editor_property("Powered") and get("TvLocked") and get("Refusals") == refused,
+              refusals=get("Refusals") - refused)
 
     def photo(label, where=None):
         if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
@@ -339,6 +340,14 @@ def santa_test():
         check("after_visit", not row["tvOn"] and not row["sitShown"] and not row["sleepShown"] and get("SlotPlaced")[slot]
               and not anchor.get_editor_property("hidden") and get("SeatsMoved") == 0, seatsTaken=get("SeatsMoved"), **row)
         yield from photo("unreal-after", SOFA)
+        screen = tv().get_editor_property("Screen").get_world_location()  # (#3057: E is the set's own again)
+        view(((screen.x, screen.y + 200, 150), -90, 0))
+        yield from frames(3)
+        look_at(screen)
+        yield from frames(10)
+        yield from key("E")
+        check("tv_e_again", tv().get_editor_property("Powered") and get("Watches") == (0 if quick else 1), watches=get("Watches"))
+        yield from key("E")
 
         # the game restarted: asleep (late join), and on Christmas Day
         LEVELS.editor_request_end_play()
