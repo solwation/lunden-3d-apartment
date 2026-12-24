@@ -27,11 +27,13 @@ from pathlib import Path
 
 import unreal as u
 
+import asset_reuse
 import patio_glass_runtime as patio
 from build_interaction import KIND_BUTTON, interactable, qmul, visibility_pick, yaw
 
 REPO = Path(__file__).resolve().parents[3]
 TAG = "home-computers:3024"
+LIGHTS = "/Game/Lunden/Generated/HomeComputers"  # #3221: the lit materials of Olof's computer
 FRONT_GAP = 0.4  # cm in front of the glass (the curve's edges for the gaming monitor), so the picture never flickers
                  # through it (*guess*, like the clubhouse stations' 1 cm)
 
@@ -47,6 +49,9 @@ def web_sizes():
     colours = dict(re.findall(r"\{ id:'(pc-home|laptop-home|pc-olof)'.*?color:'#([0-9a-f]{6})'", config))
     desk = re.search(r"monitors: \[ \{ at: \[([-\d.]+),([-\d.]+),([-\d.]+)\], size: \[([\d.]+),([\d.]+),([\d.]+)\] \}", config)
     bezel = re.search(r"export const TILLY_DESK = \{.*?\n  bezel: ([\d.]+),", config, re.S)
+    lights = re.findall(r"\b(blue|pink): 0x([0-9a-f]{6})", config[config.index("export const TILLY_DESK"):])[:2]
+    if len(lights) != 2:
+        raise RuntimeError("Could not read TILLY_DESK's light colours from src/config.js")
     if not (monitor and laptop and desk and bezel and len(stations) == 3 and len(colours) == 3):
         raise RuntimeError("Could not read the home computers' screens from src/furniture.js and src/config.js")
     w, _, open_deg, px, py = (float(v) for v in laptop.groups())
@@ -63,6 +68,7 @@ def web_sizes():
         "pc-olof": {"furniture": "f-tillydesk-", "glass": "bas_000000_", "label": stations["pc-olof"],
                     "accent": int(colours["pc-olof"], 16), "lean": 0.0, "curved": False,
                     "screen": tuple(100 * (float(desk.group(i)) - 2 * float(bezel.group(1))) for i in (4, 5)),
+                    "unlit": "bas_24272e_", "lights": {k: int(v, 16) for k, v in lights},
                     "local": (float(desk.group(1)), float(desk.group(2)), float(desk.group(3)) + float(desk.group(6)) / 2)},
     }
 
@@ -113,6 +119,39 @@ def stock_screen(available, root, info):
     if depth > 1.5 or across + sw / 2 > extent.x * abs(front.y) + extent.y * abs(front.x) + 1 or abs(glass.z - centre.z) + sh / 2 > extent.z + 1:
         raise RuntimeError(f"{info['label']}: the monitor's glass from TILLY_DESK is not on the exported screen: {glass} vs {centre} {extent}")
     return glass, u.Vector(.1, .1, .1), front
+
+
+def light_parts(root, info):
+    """#3221: the secretary's device meshes that light up with the computer (src/tillydesk.js deskPower), from its attached
+    cabinet contents (furniture_layout.py): [(actor, "screens" | "blue" | "pink")]. The unlit (off) colour is shared, so
+    the strip is told by its length, the mouse mark by its size and the two ring sets by which fan is larger."""
+    def source(a):
+        found = patio.binding_source(a.static_mesh_component, 0)
+        return found.get_name() if found else ""
+    stock = [a for a in root.get_attached_actors() if str(a.get_actor_label()).startswith("mesh_cabinet-stock-")]
+    screens = [a for a in stock if source(a).startswith("bas_000000_") and "_tex_" in source(a)]
+    def size(a):
+        _, extent = a.get_actor_bounds(False)
+        return 2 * max(extent.x, extent.y, extent.z)
+    unlit = sorted((a for a in stock if source(a).startswith(info["unlit"])), key=size)
+    if len(screens) != 1 or len(unlit) != 4 or not (size(unlit[0]) < 4 and size(unlit[-1]) > 90):
+        raise RuntimeError(f"{info['label']}: expected the screens, the mouse mark, two fan ring sets and the LED strip, "
+                           f"found {len(screens)} and {[round(size(a), 1) for a in unlit]}")
+    mark, pink, blue, strip = unlit
+    return [(screens[0], "screens"), (strip, "blue"), (blue, "blue"), (pink, "pink"), (mark, "pink")]
+
+
+def lit_material(name, off, colour):
+    """An instance of the part's own (unlit) material with the web's lit colour; it keeps the screen texture."""
+    lit = asset_reuse.fresh_instance(f"{LIGHTS}/MI_LundenDeskLight_{name}", off)
+    u.MaterialEditingLibrary.set_material_instance_vector_parameter_value(lit, "BaseColorFactor", colour)
+    u.MaterialEditingLibrary.update_material_instance(lit)
+    got = u.MaterialEditingLibrary.get_material_instance_vector_parameter_value(lit, "BaseColorFactor")
+    if max(abs(got.r - colour.r), abs(got.g - colour.g), abs(got.b - colour.b)) > 1e-3:
+        raise RuntimeError(f"{off.get_path_name()}: the lit colour did not take: {got}")
+    if not u.EditorAssetLibrary.save_loaded_asset(lit, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + lit.get_path_name())
+    return lit
 
 
 def axis_angle(axis, degrees):
@@ -197,6 +236,17 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
         receiver.tags = [*tags, u.Name(role + "receiver")]
         receiver.set_editor_properties({"Surface": face, "Font": font, **defaults, "Station": ident, "Portal": portal,
                                         "Label": info["label"], "Accent": rgb(info["accent"])})
+        if "lights" in info:  # #3221: lit while on (lime_lights.py)
+            colours = {"screens": u.LinearColor(1, 1, 1, 1), **{k: rgb(v) for k, v in info["lights"].items()}}
+            parts, on, off, made_lit = [], [], [], {}
+            for part, kind in light_parts(root, info):
+                dark = part.static_mesh_component.get_material(0)
+                if kind not in made_lit:
+                    made_lit[kind] = lit_material(kind, dark, colours[kind])
+                parts.append(part)
+                on.append(made_lit[kind])
+                off.append(dark)
+            receiver.set_editor_properties({"LightParts": parts, "LightOn": on, "LightOff": off})
         for actor in (face, button, receiver):  # (the pick hangs on the button)
             actor.attach_to_actor(root, "", keep, keep, keep, False)
         # the button puts itself at its Open/Closed pose as its parent's relative pose: on the furniture, that is its
@@ -224,4 +274,7 @@ def check(actors):
         if button is None or (button.get_editor_property("ClosedLocation")
                               - button.root_component.get_editor_property("relative_location")).length() > .1:
             raise RuntimeError(f"{ident}: its button must stay where it is on its furniture")
+        lights = len(receiver.get_editor_property("LightParts"))
+        if lights != (5 if "lights" in web_sizes()[ident] else 0):
+            raise RuntimeError(f"{ident}: {lights} parts to light")
     return len(web_sizes())

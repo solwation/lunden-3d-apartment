@@ -325,6 +325,7 @@ tools/unreal-engine/python/lime_catalogue.py  the Lime's game choice and the pro
 tools/unreal-engine/tests/test_lime_catalogue.py  PIE (-WithRhi): Meteoriter's fixture, choose, play, switch and reopen (#2694)
 unreal/Launcher/SharedMeteors.cs              (#2695) Meteoriter's onlooker picture both ways: encodeMeteors / decodeMeteors
 unreal/Launcher/SharedGames.cs                (#2695) the games' shared top lists (/games): post a round, read the list, `gtop` rows
+tools/unreal-engine/python/lime_lights.py    the lights that follow a computer's power, Olofs dator's (#3221)
 tools/unreal-engine/python/lime_screens.py    Meteoriter for onlookers, rounds posted, the shared lists on the card (#2695)
 tools/unreal-engine/tests/meteors-wire.mjs    the web's own Meteoriter frames for SharedScreensTests (#2695)
 tools/unreal-engine/tests/test_lime_screens.py  PIE (-WithRhi): watch, switch, records and reconnect on Lime (#2695)
@@ -5747,8 +5748,14 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   `TILLY_DESK.monitors[0]` puts its glass in the secretary's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
   35.6 cm), checks that point against the exported screen mesh and faces the secretary's front. Shut, the flap stands in
   front of the screen, so E reaches the flap first and folds it down, as on the web. The cabinet contents are level
-  structure, not parts of the secretary: a rearranged secretary takes the computer's plane, button and pick along but
-  leaves the monitors behind (#3103's export).
+  structure in the export (#3103); `furniture_layout.attach_cabinet_contents` attaches the ones inside the secretary to
+  it (with its other parts, before the layout receivers are bound), so a rearranged secretary takes its monitors and
+  computer case along.
+  **Lights** (web `deskPower`): while the computer is on (the room's power; our own session without the room) and the flat
+  has power (`PowerAvailable`), the monitors show the web's desktop atlas and the LED strip, fan rings and mouse mark their
+  blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes,
+  `lime_lights.py` swaps their materials in `BP_LundenLime` (`ShowLights`; `LightParts` is empty on every other station).
+  The web's soft wash plane on the cavity's back panel is not ported.
 - **Not ported.** YouTube on a computer, Ormstriden with its server-written list, and NES (#3221).
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
   `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live

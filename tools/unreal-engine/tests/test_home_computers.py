@@ -12,6 +12,9 @@ For each home station (home_computers.web_sizes):
 4. Furniture: moving the desk / laptop root moves the station's picture, button and pick along.
 #3221: Olofs dator (`pc-olof`) stands behind the Berdi secretary's writing flap: shut, E aimed at its screen reaches the
 flap (not the computer) and folds the flap down (`flap-open-pc-olof`); then the steps above as for the others.
+Its lights (web deskPower: screens, LED strip, fan rings, mouse mark) are lit only while it is on: our own session
+without the room; the room's power with it; dark in a power cut (`lights-*-pc-olof`, `case-*-pc-olof` behind the door).
+The fixed devices behind its fronts move with the secretary.
 Writes Saved/HomeComputers3024/result.json and pictures; logs LUNDEN_HOME_COMPUTERS_OK.
 """
 
@@ -131,6 +134,40 @@ def run():
         normal = surface.get_actor_up_vector()  # (the engine plane's face looks along its local +Z)
         return u.Vector(normal.x, normal.y, 0).normal(), normal
 
+    def lights(lit, reason):
+        """#3221: every part of Olof's computer wears its lit (or dark) material."""
+        olof = parts["pc-olof"][0]
+        want = olof.get_editor_property("LightOn" if lit else "LightOff")
+        items = olof.get_editor_property("LightParts")
+        yield from until(lambda: all(p.static_mesh_component.get_material(0) == m for p, m in zip(items, want)),
+                         "lights not " + ("lit" if lit else "dark") + ": " + reason)
+        check(f"pc-olof: {reason}: the lights are {'lit' if lit else 'dark'}",
+              len(items) == 5 and len(want) == 5 and olof.get_editor_property("LightsLit") == lit, parts=len(items))
+
+    def case_door(name):
+        """The computer case behind the lower left door (its fan rings): E on the door, a picture, E again."""
+        row = next(r for r in measurements["interaction"]["storage"] if r["name"] == "datorluckan")
+        door, = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + row["id"])
+        root = parts["pc-olof"][1].get_attach_parent_actor()
+        at = u.MathLibrary.transform_location(root.get_actor_transform(), u.Vector(-33, 8, 35))
+        front = u.MathLibrary.transform_direction(root.get_actor_transform(), u.Vector(0, 1, 0))
+        # eyes 62 cm up, under the open writing flap (the pawn floats there while looking)
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_NONE)
+        z = FLOOR + 62 - pawn.get_editor_property("base_eye_height")
+        # off to the case's side: the desk chair stands right in front of it
+        aside = u.MathLibrary.transform_direction(root.get_actor_transform(), u.Vector(-52, 0, 0))
+        pawn.set_actor_location(u.Vector(at.x, at.y, z) + u.Vector(front.x, front.y, 0) * 110 + u.Vector(aside.x, aside.y, 0),
+                                False, True)
+        yield from seconds(.8)
+        yield from look(at)
+        if not door.get_editor_property("TargetOpen"):
+            yield from press("E", hold=1)
+            yield from until(lambda: door.get_editor_property("TargetOpen"), f"E did not open the case door: {ahead()}")
+            yield from seconds(1.2)
+            yield from look(at)
+        yield from capture(name)
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+
     def stand(ident, back=None):
         back = back or (135 if ident == "pc-olof" else 110)  # (out past the open writing flap)
         surface = parts[ident][1]
@@ -210,6 +247,11 @@ def run():
             result["openFlapAhead"] = ahead()
             yield from capture("flap-open-pc-olof")
 
+        yield from lights(False, "switched off, no room")
+        yield from case_door("case-off-pc-olof")
+        yield from stand("pc-olof")
+        yield from capture("lights-off-pc-olof")
+
         # 1. place and the first picture from where one stands
         aspect = w / h
         for ident, info in homes.items():
@@ -251,6 +293,8 @@ def run():
             yield from press("SpaceBar")
             yield from until(lambda: receiver.get_editor_property("Running"), f"Space did not play on {ident}")
             yield from capture("playing-" + ident)
+            if ident == "pc-olof":
+                yield from lights(True, "playing, no room")
             yield from aim(ident)
             yield from press("E")
             if receiver.get_editor_property("Session"):
@@ -258,6 +302,8 @@ def run():
                 yield from seconds(.4)
                 yield from press("E")
             yield from until(lambda: not receiver.get_editor_property("Session"), f"E did not leave {ident}")
+            if ident == "pc-olof":
+                yield from lights(False, "left, no room")
 
         # 3. power, access and app choice through the room, one station at a time; then another player's picture
         network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(BRIDGE).replace(" ", "%20"),))
@@ -299,6 +345,24 @@ def run():
             yield from capture("watching-" + ident)
             mine = [p for p in packets()[before:] if f"\t{ident}\t" not in p]
             check(f"{ident}: power, access and app choice name this station only", not mine, others=mine)
+        # 3b. #3221: the room's power lights Olof's computer whoever sits at it; a power cut darkens it
+        olof = parts["pc-olof"][0]
+        weather = u.load_asset("/Game/Lunden/Lighting/MPC_LundenWeather")
+        room(["pc\tpc-olof\t90\t0\t0\tmenu\t"])
+        yield from until(lambda: olof.get_editor_property("Shared") and not olof.get_editor_property("RoomPower"), "off row")
+        yield from lights(False, "switched off in the room")
+        room(["pc\tpc-olof\t91\t2\t1\tmenu\tSara"])
+        yield from lights(True, "on in the room, another player's")
+        yield from stand("pc-olof")
+        yield from capture("lights-on-pc-olof")
+        yield from case_door("case-on-pc-olof")
+        u.MaterialLibrary.set_scalar_parameter_value(game, weather, "PowerAvailable", 0)
+        yield from lights(False, "a power cut")
+        yield from capture("case-powercut-pc-olof")
+        u.MaterialLibrary.set_scalar_parameter_value(game, weather, "PowerAvailable", 1)
+        yield from lights(True, "the power back")
+        room(["pc\tpc-olof\t92\t0\t0\tmenu\t"])
+        yield from lights(False, "switched off again")
         room([])
 
         # 4. the station rides on its furniture
@@ -307,8 +371,14 @@ def run():
             root = surface.get_attach_parent_actor()
             button = next(a for a in u.GameplayStatics.get_all_actors_with_tag(game, "computer:" + ident) if a.actor_has_tag("interact:" + ident + "-blocks-local"))
             was = (root.get_actor_location(), surface.get_actor_location(), button.get_actor_location())
+            stock = [a for a in root.get_attached_actors() if a.get_class().get_name() == "StaticMeshActor"
+                     and a in parts[ident][0].get_editor_property("LightParts")]
+            was_stock = [a.get_actor_location() for a in stock]
+            if ident == "pc-olof":
+                check("pc-olof: its screens and lights ride on the secretary", len(stock) == 5, found=len(stock))
             root.set_actor_location(was[0] + u.Vector(40, -30, 0), False, True)
-            moved = [(surface.get_actor_location() - was[1]), (button.get_actor_location() - was[2])]
+            moved = [(surface.get_actor_location() - was[1]), (button.get_actor_location() - was[2]),
+                     *(a.get_actor_location() - b for a, b in zip(stock, was_stock))]
             root.set_actor_location(was[0], False, True)
             check(f"{ident}: moving the furniture moves its computer", all((d - u.Vector(40, -30, 0)).length() < .5 for d in moved),
                   moved=[[round(d.x, 1), round(d.y, 1), round(d.z, 1)] for d in moved])

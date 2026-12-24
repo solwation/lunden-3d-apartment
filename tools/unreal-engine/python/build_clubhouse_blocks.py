@@ -12,6 +12,7 @@ import bestiary_store
 import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
 import lime_catalogue
+import lime_lights
 import lime_meteors
 import lime_screens
 import lime_shared
@@ -259,6 +260,7 @@ def event_graphs(bp, method):
     events.run(method + "DrawMonitor")
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
     events.run(method + "ReadRoom") # #2691: the room's computer, every tick
+    events.run(method + "ShowLights") # #3221
     events.run(method + "UseReleased") # #2693
     events.run(method + "NoticeTick")
     events.branch(events.get("Session"))
@@ -281,7 +283,7 @@ def make_receiver(spec):
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__),
-                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), Path(lime_screens.__file__), CATALOGUE):
+                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), Path(lime_screens.__file__), Path(lime_lights.__file__), CATALOGUE):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -305,9 +307,10 @@ def make_receiver(spec):
         "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
         "Portal": pp.STRING, "Label": pp.STRING, "Accent": BP.get_struct_type(u.LinearColor.static_struct()),
         **lime_catalogue.variables(), **lime_meteors.variables(), **lime_screens.variables(),
+        **lime_lights.variables(),
     })
     for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent",
-                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE, *lime_screens.EDITABLE):
+                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE, *lime_screens.EDITABLE, *lime_lights.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
@@ -330,6 +333,7 @@ def make_receiver(spec):
                            lime_shared.notice_graph):
         install_shared(bp, method)
     follow_device(bp, method)
+    lime_lights.install(bp, method)  # #3221
     use_release(bp)
     event_graphs(bp, method)
     pp.compiled(bp)
