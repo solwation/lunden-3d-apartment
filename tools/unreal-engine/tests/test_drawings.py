@@ -192,6 +192,102 @@ def jpeg_size(data):
     return None
 
 
+def preview_phase(world, viewer, capture_file):
+    """#2340: with a sheet in the hand, a see-through copy lies where E would tape it up (posters.js showGhost)."""
+    out = {}
+    ghost_material = "M_LundenDrawingGhost"
+    controller = u.GameplayStatics.get_player_controller(world, 0)
+    tasks = controller.get_component_by_class(u.load_class(None, "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"))
+    full_text = "Det får inte plats fler teckningar – släng en först"
+
+    def ghost():
+        actor = viewer.get_editor_property("Ghost")
+        shown = bool(actor) and not actor.get_editor_property("hidden")
+        if shown != viewer.get_editor_property("PreviewShown"):
+            raise RuntimeError("PreviewShown and the ghost's visibility disagree")
+        return actor if shown else None
+
+    def said():
+        return sum(1 for line in tasks.get_editor_property("Said") if str(line) == full_text)
+
+    def paper(actor):
+        return actor.get_components_by_class(u.StaticMeshComponent)[0].get_material(0)
+
+    def picture(actor):
+        return paper(actor).get_texture_parameter_value("DrawingImage")
+
+    def check(label):
+        actor = ghost()
+        if not actor:
+            raise RuntimeError("No preview at a valid wall: " + label)
+        spot, normal = viewer.get_editor_property("Spot"), viewer.get_editor_property("Normal")
+        off = actor.get_actor_location() - spot
+        lift = off.x * normal.x + off.y * normal.y + off.z * normal.z
+        parent = paper(actor).get_editor_property("parent")
+        held = picture(viewer.get_editor_property("HeldFigure"))
+        if abs(lift - 0.9) > 0.05 or abs(off.length() - lift) > 0.05 or parent.get_name() != ghost_material \
+                or picture(actor) != held or actor.get_actor_up_vector().dot(normal) < 0.999:
+            raise RuntimeError(f"The {label} preview is wrong: lift {lift:.3f}, off {off.length():.3f}, {parent.get_name()}, "
+                               f"picture {picture(actor)} held {held}")
+        return {"lift": round(lift, 3), "location": web_vector(actor.get_actor_location(), .01)}
+
+    aim_at(world, DESK)
+    yield from frames()
+    if ghost():
+        raise RuntimeError("A preview with nothing in the hand")
+    yield from take_sheet(viewer, "preview sheet")
+    yield from frames()
+    if ghost():
+        raise RuntimeError("A preview at the desk")
+    wall = None
+    for yaw in range(0, 360, 15):
+        aim(world, yaw, -8)
+        yield from frames(3)
+        if ghost() and viewer.get_editor_property("Surface") == "wall":
+            wall = yaw
+            break
+    if wall is None:
+        raise RuntimeError("No wall round Sovrum 3 shows a preview")
+    out["wall"] = dict(check("new sheet"), yaw=wall)
+    if said():
+        raise RuntimeError("The full-wall text with room left")
+    if capture_file:
+        camera = u.GameplayStatics.get_player_camera_manager(world, 0)
+        capture(world, camera.get_camera_rotation(), camera.get_camera_location(),
+                Path(capture_file).with_name("native-preview.png"), keep=True)
+    # a full wall: no preview, the web's text on the badge line, and again while still aimed at
+    limit = viewer.get_editor_property("MaxPosted")
+    viewer.set_editor_property("MaxPosted", len(viewer.get_editor_property("Drawings")),
+                               u.PropertyAccessChangeNotifyMode.NEVER)
+    yield from frames(3)
+    if ghost() or said() != 1:
+        raise RuntimeError(f"A full wall shows a preview or says its text {said()} times")
+    yield from seconds(3)
+    out["fullSaid"] = said()
+    viewer.set_editor_property("MaxPosted", limit, u.PropertyAccessChangeNotifyMode.NEVER)
+    if out["fullSaid"] < 2:
+        raise RuntimeError("The full-wall text was not kept up while aimed")
+    yield from frames(3)
+    check("sheet with room again")
+    # E tapes it where the preview lay; taken down, the preview shows that picture; back at the desk it is gone
+    if not use(viewer) or viewer.get_editor_property("Holding"):
+        raise RuntimeError("E did not tape the previewed sheet up")
+    yield from frames(3)
+    if ghost():
+        raise RuntimeError("The preview stayed after taping")
+    if not use(viewer) or not viewer.get_editor_property("Holding"):
+        raise RuntimeError("E did not take the previewed drawing down")
+    yield from frames(3)
+    out["takenDown"] = check("taken-down drawing")
+    aim_at(world, DESK)
+    yield from frames(3)
+    use(viewer)
+    yield from frames(3)
+    if viewer.get_editor_property("Holding") or ghost():
+        raise RuntimeError("The sheet or its preview did not leave the hand at the desk")
+    return out
+
+
 def player_phase(world, viewer, capture_file):
     """Take the desk sheet, tape it up, take it down and move it, then throw a second one away (#2637)."""
     out = {}
@@ -674,10 +770,15 @@ def desk_phase(world, viewer, capture_file):
     return out
 
 
-u.AutomationScheduler.set_latent_command_timeout(720)
+def scheduled(command):
+    """test_drawing_preview.py imports the phases above without starting this run."""
+    if os.environ.get("LUNDEN_DRAWINGS_PHASES_ONLY"):
+        return command
+    u.AutomationScheduler.set_latent_command_timeout(720)
+    return u.AutomationScheduler.add_latent_command(command)
 
 
-@u.AutomationScheduler.add_latent_command
+@scheduled
 def run():
     editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
     levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -746,6 +847,7 @@ def run():
         evidence.update({"registeredByProductionPlayer": True, "workerRevision": accepted["revision"], "removed": True})
         evidence["player"] = yield from player_phase(world, controller_viewer(world, viewer_class), capture_file)
         evidence["rules"] = yield from rules_phase(world, controller_viewer(world, viewer_class))
+        evidence["preview"] = yield from preview_phase(world, controller_viewer(world, viewer_class), capture_file)
         evidence["doors"] = yield from door_phase(world, controller_viewer(world, viewer_class), capture_file)
         levels.editor_request_end_play()
         yield from wait_for(lambda: not editor.get_game_world(), 30, "the PIE exit after the doors")

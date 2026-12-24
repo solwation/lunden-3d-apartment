@@ -1,4 +1,5 @@
 [
+  {"id": 2261, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns en förhandsvisning av var teckningen i handen hamnar när du sätter upp den.", "issues": [2340]},
   {"id": 2260, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet fräser katten och flyr även för AK-geväret, ljussabeln och trollstavarna.", "issues": [2344], "group": "cats"},
   {"id": 2259, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet syns spindeldräkten även på andra spelare.", "issues": [3233], "group": "avatars"},
   {"id": 2258, "date": "2026-12-24", "platform": "unreal", "text": "I en kommande version av spelet krossar även AK-geväret och trollstavarna kaffekopparna.", "issues": [3240]},

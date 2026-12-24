@@ -16,11 +16,14 @@ import drawing_hand
 import drawing_panel
 import paper_ball
 import poster_panel
+import say_hud
 
 ROOT = "/Game/Lunden/Drawings"
 VIEWER = ROOT + "/BPC_LundenDrawings"
 DRAWING = ROOT + "/BP_LundenDrawing"
 MATERIAL = ROOT + "/M_LundenDrawing"
+GHOST_MATERIAL = ROOT + "/M_LundenDrawingGhost"
+GHOST_OPACITY = 0.55  # posters.js ghostMat
 DAB = ROOT + "/T_LundenCrayonDab"
 ASSETS = u.EditorAssetLibrary
 TOOLS = u.AssetToolsHelpers.get_asset_tools()
@@ -180,11 +183,13 @@ def dab_texture():
     return texture
 
 
-def material():
-    asset = ensure_asset(MATERIAL, u.Material, u.MaterialFactoryNew())
+def material(ghost=False):
+    """The poster canvas. `ghost` (#2340, posters.js ghostMat): the same picture unlit at 55 % for the preview."""
+    asset = ensure_asset(GHOST_MATERIAL if ghost else MATERIAL, u.Material, u.MaterialFactoryNew())
     edit = u.MaterialEditingLibrary
     edit.delete_all_material_expressions(asset)
-    asset.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
+    asset.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT if ghost else u.BlendMode.BLEND_MASKED)
+    asset.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT if ghost else u.MaterialShadingModel.MSM_DEFAULT_LIT)
     asset.set_editor_property("opacity_mask_clip_value", 0.5)
     uv = edit.create_material_expression(asset, u.MaterialExpressionTextureCoordinate, -1100, 0)
     taped = edit.create_material_expression(asset, u.MaterialExpressionScalarParameter, -1100, 120)
@@ -200,7 +205,10 @@ def material():
     image = edit.create_material_expression(asset, u.MaterialExpressionTextureSampleParameter2D, -550, 0)
     image.set_editor_property("parameter_name", u.Name("DrawingImage"))
     image.set_editor_property("texture", ASSETS.load_asset("/Engine/EngineResources/DefaultTexture"))
-    poster = custom(asset, -300, 0, POSTER, u.CustomMaterialOutputType.CMOT_FLOAT4, ("UV", "Image", "Taped", "SeedHi", "SeedLo"))
+    code = POSTER
+    if ghost:  # true alpha: a translucent material needs no dither
+        code = POSTER[:POSTER.index("// the strips' overhang")] + "return float4(pow(col, 2.2), a);\n"
+    poster = custom(asset, -300, 0, code, u.CustomMaterialOutputType.CMOT_FLOAT4, ("UV", "Image", "Taped", "SeedHi", "SeedLo"))
     rgb = edit.create_material_expression(asset, u.MaterialExpressionComponentMask, -100, 0)
     alpha = edit.create_material_expression(asset, u.MaterialExpressionComponentMask, -100, 120)
     for mask, channels in ((rgb, "rgb"), (alpha, "a")):
@@ -212,10 +220,17 @@ def material():
              edit.connect_material_expressions(paper_uv, "", image, "UVs"), edit.connect_material_expressions(uv, "", poster, "UV"),
              edit.connect_material_expressions(image, "RGBA", poster, "Image"), edit.connect_material_expressions(taped, "", poster, "Taped"),
              edit.connect_material_expressions(seeds[0], "", poster, "SeedHi"), edit.connect_material_expressions(seeds[1], "", poster, "SeedLo"),
-             edit.connect_material_expressions(poster, "", rgb, ""), edit.connect_material_expressions(poster, "", alpha, ""),
-             edit.connect_material_property(rgb, "", u.MaterialProperty.MP_BASE_COLOR),
-             edit.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY_MASK),
-             edit.connect_material_property(roughness, "", u.MaterialProperty.MP_ROUGHNESS)]
+             edit.connect_material_expressions(poster, "", rgb, ""), edit.connect_material_expressions(poster, "", alpha, "")]
+    if ghost:
+        faded = edit.create_material_expression(asset, u.MaterialExpressionMultiply, 80, 120)
+        faded.set_editor_property("const_b", GHOST_OPACITY)
+        links += [edit.connect_material_expressions(alpha, "", faded, "A"),
+                  edit.connect_material_property(rgb, "", u.MaterialProperty.MP_EMISSIVE_COLOR),
+                  edit.connect_material_property(faded, "", u.MaterialProperty.MP_OPACITY)]
+    else:
+        links += [edit.connect_material_property(rgb, "", u.MaterialProperty.MP_BASE_COLOR),
+                  edit.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY_MASK),
+                  edit.connect_material_property(roughness, "", u.MaterialProperty.MP_ROUGHNESS)]
     if not all(links):
         raise RuntimeError(f"Could not connect drawing material: {links}")
     edit.recompile_material(asset)
@@ -225,7 +240,7 @@ def material():
 
 def figure(drawing_material):
     if ASSETS.does_asset_exist(DRAWING):
-        bp = pp.fresh_component(DRAWING, ("SetDrawing", "ShowTexture", "SetTaped"))
+        bp = pp.fresh_component(DRAWING, ("SetDrawing", "ShowTexture", "SetTaped", "ShowGhost", "Picture"))
     else:
         factory = u.BlueprintFactory()
         factory.set_editor_property("parent_class", u.Actor)
@@ -299,6 +314,21 @@ def figure(drawing_material):
     g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=dynamic, ParameterName="DrawingImage", Value=p["Texture"])
     g.run("Actor:SetActorHiddenInGame", bNewHidden=False)
     g.set("SourceImage", "")
+    pp.compiled(bp)
+    # #2340: the picture this figure shows, and a preview of it: the taped canvas (tape seed 1, as paintPoster(img, 1))
+    g, _ = pp.function(bp, "Picture", [], [("Texture", pp.BP.get_object_reference_type(u.Texture.static_class()))])
+    dynamic = pp.out(g.run("PrimitiveComponent:CreateDynamicMaterialInstance", target=g.get("Paper"), ElementIndex=0),
+                     "ReturnValue")
+    g.ret(Texture=g.pure("MaterialInstanceDynamic:K2_GetTextureParameterValue", target=dynamic, ParameterName="DrawingImage"))
+    g, p = pp.function(bp, "ShowGhost", [("Ghost", pp.BP.get_object_reference_type(u.MaterialInterface.static_class())),
+                                          ("Texture", pp.BP.get_object_reference_type(u.Texture.static_class()))])
+    g.run("PrimitiveComponent:SetMaterial", target=g.get("Paper"), ElementIndex=0, Material=p["Ghost"])
+    g.run(me + "SetTaped", Taped=True, Seed=1.0)
+    dynamic = pp.out(g.run("PrimitiveComponent:CreateDynamicMaterialInstance", target=g.get("Paper"), ElementIndex=0),
+                     "ReturnValue")
+    g.branch(g.pure(K + "IsValid", Object=dynamic))
+    g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=dynamic, ParameterName="DrawingImage", Value=p["Texture"])
+    g.run("Actor:SetActorHiddenInGame", bNewHidden=False)
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -470,6 +500,7 @@ def main(args=()):
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     tags = door_tags(m)
     drawing_class = figure(material())
+    ghost_material = material(ghost=True)
     dab = dab_texture()
     panel_class = drawing_panel.build(drawing_hand.CRAYONS)
     poster_class = poster_panel.build()  # #3068: the reading panel
@@ -488,6 +519,7 @@ def main(args=()):
     install_viewer(bp, drawing_class)
     from build_stats import count_function  # build_stats reuses this module's asset helpers
     count_function(bp)
+    say_hud.build(bp)  # #2340: the full-wall text on the badge line
     drawing_hand.build(bp, VIEW, DRAWING, tags, drawing_panel.WIDGET, poster_panel.WIDGET, paper_ball.BALL)
     install_snapshot(bp)
     install_exchange(bp)
@@ -512,6 +544,7 @@ def main(args=()):
     reading = g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Viewing"))))
     g.run(VIEW + "PosterTick")
     g = g.fork(reading, 1900)
+    g.run(VIEW + "Preview")  # #2340: where the sheet in the hand would be taped
     pressed = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="E"),
                    B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Left"))
     g.branch(drawing_hand.both(g, pressed, g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
@@ -536,6 +569,7 @@ def main(args=()):
     defaults.set_editor_property("CeilingKeys", list(rules["ceilingKeys"]))
     defaults.set_editor_property("LevelFloors", [float(l["unreal"]["floorZ"]) for l in m["plan"]["levels"]])
     defaults.set_editor_property("Dab", dab)  # #2854
+    defaults.set_editor_property("GhostMaterial", ghost_material)
     defaults.set_editor_property("CrayonSounds", [waves[f"Crayon{i}"] for i in range(5)])
     defaults.set_editor_property("PaperSound", waves["Paper"])  # #3068: sfx.paper when the reading panel opens
     defaults.set_editor_property("PaperAttenuation", ASSETS.load_asset(paper_ball.ATTENUATION))

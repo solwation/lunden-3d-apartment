@@ -56,6 +56,8 @@ JPEG_PAPER, JPEG_TAKEN = 85, 90  # cloud.js PUT /paper toDataURL('image/jpeg', 0
 REACH = 220.0  # HOLD.reach
 LIFT, STEP = 0.3, 0.06  # DRAWING.lift, DRAWING.step
 TILT = 0.0698  # DRAWING.tilt: 4 degrees, in radians
+GHOST_LIFT = LIFT + STEP * 10  # posters.js showGhost: D.lift + D.step * 10
+SAY_FULL_EVERY = 2.4  # the web keeps the full-wall text while aimed; said again just inside the badge line's 2.6 s (our pick)
 HELD = (42.0, 5.0, -17.0)  # DRAWING.held (x right .05, y up -.17, z -.42 forward) in the camera's X forward frame
 HELD_SCALE = 0.62  # HeldDrawing's plane is 0.62 of the sheet
 CRAYONS = ["#d8312e", "#f08a24", "#f2cf2b", "#43a047", "#2f6fd6", "#7b4bc4", "#f27bb3", "#8a5a3c", "#222222"]  # D.colors
@@ -70,7 +72,7 @@ FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Pr
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
              "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "SaveLocalPaper", "CountStat", "BeginDraw", "EndDraw",
              "TakeDrawing", "DrawTick", "ApplyPaper", "LoadLocalPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
-             "WhenText")
+             "WhenText", "Preview", "HidePreview", "Say")
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec "  # main.js MONTHS, four characters apart
 FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
 
@@ -117,6 +119,8 @@ def variables(drawing_type, panel_class, poster_class=None, ball_class=None):
             # #2855 (build_drawings.py sets them from measurements.json interaction.drawings and plan.levels)
             "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC), "WallGap": pp.REAL, "MaxPosted": pp.INT,
             "CeilingKeys": pp.array(pp.STRING), "LevelFloors": pp.array(pp.REAL), "Ceiling": pp.BOOL, "Top": pp.VEC,
+            "Ghost": drawing_type, "PreviewShown": pp.BOOL, "FullSaidAt": pp.REAL,
+            "GhostMaterial": pp.BP.get_object_reference_type(u.MaterialInterface.static_class()),
             "SpotLevel": pp.INT, "Full": pp.BOOL, "Refusal": pp.STRING, "Near": pp.BOOL,
             # #3068: the reading panel and the thrown drawings' paper balls
             "Viewing": pp.STRING, "PosterAction": pp.INT, "Throws": pp.INT,
@@ -337,10 +341,6 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("Refusal", "")
     # src/posters.js full: at most DRAWING.maxPosted up at once (main.js shows the blocked text)
     g.set("Full", g.op("GreaterEqual_IntInt", A=g.pure(M + "Map_Length", TargetMap=g.get("Drawings")), B=g.get("MaxPosted")))
-    room = g.branch(g.op("Not_PreBool", A=g.get("Full")))
-    r = g.fork(room, 300)
-    r.set("Refusal", FULL_TEXT)
-    r.ret(Valid=False)
     missed = g.branch(g.pure(K + "IsValid", Object=g.get("HitComponent")))
     g.fork(missed, 350).ret(Valid=False)
     nx, ny, nz = xyz(g, g.get("Normal"))
@@ -418,7 +418,13 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
                           B=g.op("Multiply_VectorFloat", A=up, B=sv * SHEET[1] * 0.52))
             probe = pp.out(g.run(me + "Probe", Offset=offset), "Flat")
             flat = probe if flat is None else g.op("BooleanAND", A=flat, B=probe)
-    g.ret(Valid=flat)
+    crooked = g.branch(flat)
+    g.fork(crooked, 2300).ret(Valid=False)
+    room = g.branch(g.op("Not_PreBool", A=g.get("Full")))  # posters.js: `full` is a valid spot with no room left
+    r = g.fork(room, 2500)
+    r.set("Refusal", FULL_TEXT)
+    r.ret(Valid=False)
+    g.ret(Valid=True)
 
     # Send(Packet, Image, Quality): one request to the launcher's drawing bridge, its picture first: Image (a render
     # target, none for a request without one) as drawing-input-<n>.jpg, written before the request (bAsync off), as
@@ -641,6 +647,41 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
         h.step(node)
         return pp.out(node, "ReturnValue")
 
+    # HidePreview(): the ghost is gone (posters.js showGhost(null)).
+    g, _ = pp.function(bp, "HidePreview")
+    g.set("PreviewShown", False)
+    g.branch(g.pure(K + "IsValid", Object=g.get("Ghost")))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Ghost"), bNewHidden=True)
+
+    # Preview(), every tick (main.js posterSpot, posters.js showGhost): with a sheet in the hand, a see-through copy of
+    # it lies where E would tape it up, untilted. No banner names the use, as on the web (#3154: a single ordinary
+    # action); a full wall says so on the badge line while such a spot is aimed at.
+    g, _ = pp.function(bp, "Preview")
+    held = g.branch(g.get("Holding"))
+    h = g.fork(held, 300)
+    h.run(me + "HidePreview")
+    valid = g.branch(g.pure(me + "FindSpot", result="Valid"))
+    miss = g.fork(valid, 600)
+    miss.run(me + "HidePreview")
+    miss.branch(miss.op("BooleanAND", A=miss.pure(S + "NotEqual_StrStr", A=miss.get("Refusal"), B=""),
+                        B=miss.op("GreaterEqual_DoubleDouble", A=miss.op("Subtract_DoubleDouble",
+                                  A=miss.pure("GameplayStatics:GetTimeSeconds"), B=miss.get("FullSaidAt")), B=SAY_FULL_EVERY)))
+    miss.set("FullSaidAt", miss.pure("GameplayStatics:GetTimeSeconds"))
+    miss.run(me + "Say", Text=miss.get("Refusal"))
+    there = g.branch(g.pure(K + "IsValid", Object=g.get("Ghost")))
+    f = g.fork(there, 900)
+    f.set("Ghost", spawn(f))
+    f.set("PreviewShown", False)
+    merge(g, f.exec)
+    shown = g.branch(g.op("Not_PreBool", A=g.get("PreviewShown")))
+    g.run(image + "ShowGhost", target=g.get("Ghost"), Ghost=g.get("GhostMaterial"),
+          Texture=g.pure(image + "Picture", result="Texture", target=g.get("HeldFigure")))
+    g.set("PreviewShown", True)
+    merge(g, shown)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Ghost"),
+          NewLocation=g.op("Add_VectorVector", A=g.get("Spot"), B=g.op("Multiply_VectorFloat", A=g.get("Normal"), B=GHOST_LIFT)),
+          NewRotation=g.op("MakeRotFromXZ", X=g.get("Right"), Z=g.get("Normal")), bSweep=False, bTeleport=True)
+
     # TakeSheet(): the desk's drawing into the view with a new id (Drawing.take); a fresh sheet stays on the desk, sent
     # as the shared paper at the next save, as on the web.
     g, _ = pp.function(bp, "TakeSheet")
@@ -717,6 +758,7 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("PutCount", g.op("Add_IntInt", A=g.get("PutCount"), B=1))
     g.set("Holding", False)
     g.set("HeldFigure", None)
+    g.run(me + "HidePreview")
     g.run(me + "SavePaper")
     g.run(me + "CountStat", Key="posted", Amount=1)
     g.set("LastSnapshot", "")  # a shared paper skipped while the sheet was held is read again

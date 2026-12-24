@@ -1621,6 +1621,11 @@ drawings up (`python/drawing_hand.py`). The component polls E and the pad's X it
 - holding a sheet, aiming at a valid wall: it is up at once (local first, `LocalUpdated` keeps an older snapshot from
   moving it back) and the bridge sends `PUT /drawings/<id>`. A new sheet goes with its PNG (`drawing-input-<n>.png`,
   the web's 300 KiB limit is checked by the launcher), a moved one without an image;
+- holding a sheet and only aiming: the preview (#2340, `posters.js` `showGhost`). `Preview` runs `FindSpot` every tick and
+  shows a second figure there, untilted, `DRAWING.lift + 10 × step` (9 mm) off the surface, with the unlit 55 % material
+  `M_LundenDrawingGhost` (the taped canvas with tape seed 1 and the held sheet's picture). No banner names the use: the
+  web hides it for a single ordinary action (#3154). `FindSpot` answers `Full` only at a spot that would otherwise take
+  the sheet; then there is no preview and the web's text is said on the badge line (again every 2.4 s while aimed);
 - hand empty, aiming at a taped drawing: its reading panel (#3068, below); "Ta ner" brings it down into the view and it
   keeps its id;
 - holding a sheet, aiming at the desk: it lies on the desk again and is saved as the shared paper
