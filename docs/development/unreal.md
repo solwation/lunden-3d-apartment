@@ -615,7 +615,7 @@ default path. Logs go to `unreal/Lunden/Saved/Logs/<script>-<time>.log` and test
 
 Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong engine version, 4 toolchain
 (VS/MSVC/SDK/.NET targeting pack) missing, 5 project files invalid (also: Unreal assets still Git LFS pointers, #2795), 6 checkout on a WSL/UNC path, 7 disk full or too
-little free space (#2794).
+little free space (#2794), 8 too little free memory (#3301).
 When the environment is not usable the scripts run **nothing**: they print the problems and the exact command they
 would have run.
 
@@ -639,6 +639,16 @@ enough space on the disk`, `ERROR_DISK_FULL`, Zen's `Insufficient Storage`, `No 
 list the assets the log says the step saved (`LogSavePackage`, `Saving package`, the builders' `saved` lines), which may
 be truncated; `sync-import.ps1` then stops. `tests/editor-test.ps1` simulates both with a 1 000 000 GB limit and a fake
 editor that writes a disk-full line after saving an asset.
+
+#3301: an editor started while Windows had 1.1 GB free. `run-python.ps1` (also its Blueprint re-check), `run-tests.ps1`,
+`capture-streamed.ps1` and each editor start of `sync-import.ps1` now wait for free physical memory just before the start
+(`Wait-StepFreeMemory` in `common.ps1`, `Win32_OperatingSystem.FreePhysicalMemory`): at least `LUNDEN_MIN_FREE_MEM_GB`
+(default 6; 0 turns the check off), looked at every 15 s for at most `LUNDEN_MEM_WAIT_SECONDS` (default 600, a *guess*
+at one or two editor steps of another session). If it does not come free they start nothing and exit 8 naming the step,
+the free memory and the limit; `sync-import.ps1` stops (its step time limit does not count the wait). Memory that cannot
+be read only warns. The orchestra's editor slots and its 10 GB for a third editor are its own rules
+(`.orchestra/project.md`) and are not checked here; cooks and packaging (`release.ps1`, `package.ps1`) are not covered.
+`tests/editor-test.ps1` covers the wait, the refusal and the two wrappers with a faked reading.
 
 #2991: On Windows, `sync-import.ps1` temporarily makes versioned `.uasset` and `.umap` packages in
 `unreal/Lunden/Content` writable while the Unreal steps run. It restores the local file attributes even

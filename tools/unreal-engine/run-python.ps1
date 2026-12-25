@@ -41,6 +41,8 @@ $envr = Resolve-UnrealForRun $EngineDir 'run-python' -SkipToolchain { param($roo
 $step = "run-python $([System.IO.Path]::GetFileName($scriptPath))"
 $low = Test-StepFreeSpace $step $p.Dir
 if ($low) { Write-Host "ERROR: $low" -ForegroundColor Red; exit $UnrealExit.DiskFull }
+$busy = Wait-StepFreeMemory $step
+if ($busy) { Write-Host "ERROR: $busy" -ForegroundColor Red; exit $UnrealExit.LowMemory }
 $log = New-UnrealLogPath 'run-python'
 $code = Invoke-UnrealProcess $envr.Engine.EditorCmd (& $argsFor $log)
 $full = @(Find-DiskFullLines $log)

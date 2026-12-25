@@ -25,6 +25,8 @@ $argsFor = { param($logPath)
 	"$(ConvertTo-UnrealArg $p.UProject) `"-ExecCmds=$inner`" -RenderOffScreen -unattended -nosplash -nosound -nop4 -abslog=$(ConvertTo-UnrealArg $logPath)" }
 $envr = Resolve-UnrealForRun $EngineDir 'capture-streamed' -SkipToolchain { param($root) Format-UnrealCommand (Join-Path $root 'Engine\Binaries\Win64\UnrealEditor.exe') (& $argsFor '<log>') }
 $editor = Join-Path $envr.Engine.Root 'Engine\Binaries\Win64\UnrealEditor.exe'
+$busy = Wait-StepFreeMemory 'capture-streamed'
+if ($busy) { Write-Host "ERROR: $busy" -ForegroundColor Red; exit $UnrealExit.LowMemory }
 $log = New-UnrealLogPath 'capture-streamed'
 $line = & $argsFor $log
 Write-Host ('> ' + (Format-UnrealCommand $editor $line))

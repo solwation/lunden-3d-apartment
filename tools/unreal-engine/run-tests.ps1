@@ -52,6 +52,8 @@ $envr = Resolve-UnrealForRun $EngineDir 'run-tests' -SkipToolchain { param($root
 
 $low = Test-StepFreeSpace "run-tests $Filter" $p.Dir
 if ($low) { Write-Host "ERROR: $low" -ForegroundColor Red; exit $UnrealExit.DiskFull }
+$busy = Wait-StepFreeMemory "run-tests $Filter"
+if ($busy) { Write-Host "ERROR: $busy" -ForegroundColor Red; exit $UnrealExit.LowMemory }
 $log = New-UnrealLogPath 'run-tests'
 New-Item -ItemType Directory -Force -Path $report | Out-Null
 $code = Invoke-UnrealProcess $envr.Engine.EditorCmd (& $argsFor $log)

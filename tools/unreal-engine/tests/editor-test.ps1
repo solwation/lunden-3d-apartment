@@ -10,6 +10,8 @@ $previous = $env:LUNDEN_TEST_EDITOR
 $previousMin = $env:LUNDEN_MIN_FREE_GB
 $previousWarn = $env:LUNDEN_WARN_FREE_GB
 $previousSkip = $env:LUNDEN_SKIP_LFS_CHECK
+$previousMem = $env:LUNDEN_MIN_FREE_MEM_GB
+$previousMemWait = $env:LUNDEN_MEM_WAIT_SECONDS
 try {
     . "$tools\common.ps1"
     New-Item -ItemType Directory -Path $temp | Out-Null
@@ -115,6 +117,7 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
 }
 '@
     $env:LUNDEN_MIN_FREE_GB = '0' # (these cases are about the report, not this machine's free space)
+    $env:LUNDEN_MIN_FREE_MEM_GB = '0' # (nor its free memory, #3301)
     foreach ($case in 'success', 'no-report', 'test-failure', 'not-run', 'editor-failure') {
         $env:LUNDEN_TEST_EDITOR = $case
         & $runner -NoProfile -NonInteractive -File "$fixture\run-tests.ps1" -EngineDir $engine
@@ -155,6 +158,43 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
         }
     }
     Write-Host 'PASS: low free space stops run-python and run-tests before the editor; a disk-full log fails them and names the saved assets.'
+
+    # #3301: too little free memory waits, then stops a step before the editor starts
+    $env:LUNDEN_MIN_FREE_GB = '0'; $env:LUNDEN_MIN_FREE_MEM_GB = $null; $env:LUNDEN_MEM_WAIT_SECONDS = $null
+    $limits = Get-FreeMemoryLimits
+    if ($limits.Min -ne 6 -or $limits.WaitSeconds -ne 600) { throw "memory defaults: $($limits.Min) GB, $($limits.WaitSeconds) s" }
+    if ($env:OS -eq 'Windows_NT' -and -not ((Get-FreeMemoryGb) -gt 0)) { throw 'the free memory of Windows was not read' }
+    $realFreeMemory = ${function:Get-FreeMemoryGb}
+    try {
+        # free memory comes back on the third reading: the step waits and then starts
+        $script:readings = 0
+        function Get-FreeMemoryGb { $script:readings++; if ($script:readings -lt 3) { 1.1 } else { 8.0 } }
+        $env:LUNDEN_MIN_FREE_MEM_GB = '6'; $env:LUNDEN_MEM_WAIT_SECONDS = '30'
+        $busy = Wait-StepFreeMemory 'build_probe' 1
+        if ($busy -or $script:readings -ne 3) { throw "wait for memory: '$busy' after $script:readings readings" }
+        function Get-FreeMemoryGb { 1.1 }
+        $env:LUNDEN_MEM_WAIT_SECONDS = '2'
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $busy = Wait-StepFreeMemory 'build_probe' 1
+        if ($busy -notmatch "only 1.1 GB memory free, below the 6 GB needed before step 'build_probe'" -or $clock.Elapsed.TotalSeconds -lt 2) {
+            throw "low-memory message after $($clock.Elapsed.TotalSeconds) s: $busy"
+        }
+        $env:LUNDEN_MIN_FREE_MEM_GB = '0.5'
+        if (Wait-StepFreeMemory 'build_probe') { throw 'the limit from LUNDEN_MIN_FREE_MEM_GB was not used' }
+        function Get-FreeMemoryGb { $null }
+        $env:LUNDEN_MIN_FREE_MEM_GB = '6'
+        if (Wait-StepFreeMemory 'build_probe') { throw 'unreadable memory refused the step' }
+    } finally { ${function:Get-FreeMemoryGb} = $realFreeMemory }
+    Add-Content -LiteralPath "$fixture\common.ps1" -Value 'function Get-FreeMemoryGb { 1.1 }'
+    $env:LUNDEN_TEST_EDITOR = 'must-not-run'; $env:LUNDEN_MIN_FREE_MEM_GB = '6'; $env:LUNDEN_MEM_WAIT_SECONDS = '1'
+    foreach ($c in @(@('run-python.ps1', @($dummy), "before step 'run-python dummy_step.py'"), @('run-tests.ps1', @(), "before step 'run-tests "))) {
+        $scriptArgs = @($c[1])
+        $text = & $runner -NoProfile -NonInteractive -File "$fixture\$($c[0])" @scriptArgs -EngineDir $engine 2>&1 | Out-String
+        # (the console wraps the long message: compare without line breaks)
+        if ($LASTEXITCODE -ne 8 -or ($text -replace '\r?\n', '') -notlike "*$($c[2])*") { throw "$($c[0]) with 1.1 GB free: exit $LASTEXITCODE (expected 8), output:`n$text" }
+    }
+    $env:LUNDEN_MIN_FREE_MEM_GB = '0'
+    Write-Host 'PASS: too little free memory waits, then stops run-python and run-tests before the editor (exit 8).'
 
     # #2867: errors in the callers of a rebuilt Blueprint are settled by compiling those callers in a fresh editor; anything else fails
     New-Item -ItemType Directory -Force -Path "$fixture\python" | Out-Null
@@ -230,6 +270,8 @@ function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
     $env:LUNDEN_MIN_FREE_GB = $previousMin
     $env:LUNDEN_WARN_FREE_GB = $previousWarn
     $env:LUNDEN_SKIP_LFS_CHECK = $previousSkip
+    $env:LUNDEN_MIN_FREE_MEM_GB = $previousMem
+    $env:LUNDEN_MEM_WAIT_SECONDS = $previousMemWait
     if (Test-Path $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
 }
 # The last child may be an expected negative probe. Actions inherits its exit code otherwise.

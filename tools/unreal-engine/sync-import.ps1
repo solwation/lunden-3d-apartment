@@ -27,6 +27,8 @@
   and names it, prints each step's time and a summary, and runs Git and Git LFS without credential prompts. #2794: no
   step starts with less than LUNDEN_MIN_FREE_GB (default 6) free on the project's drive (a warning below
   LUNDEN_WARN_FREE_GB, default 15), and a step whose log reports a full disk stops the sync, listing the assets it saved.
+  #3301: each editor start waits for LUNDEN_MIN_FREE_MEM_GB (default 6) free memory, at most LUNDEN_MEM_WAIT_SECONDS
+  (default 600) outside the step's time limit, and stops the sync when it does not come free.
   #3187: clears the Windows read-only attribute of untracked files under Content/Lunden/Generated first (the builders
   delete their generated packages before building them again), naming each file.
   #2795: stops before the first Unreal step when tracked Unreal assets are still Git LFS pointers (a clone without
@@ -170,8 +172,11 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     # #2727: wait for the wrapper process itself, never for a pipe or console handle that the editor's services
     # (zenserver, UnrealTraceServer) inherit and keep open, and at most the step's time limit
     $limit = $StepTimeoutMinutes * $(if ($name -eq 'import') { 3 } else { 1 })
+    # #3301: wait here, outside the step's time limit; run-python.ps1 checks again (its wait is added to the limit)
+    $busy = Wait-StepFreeMemory $name
+    if ($busy) { Fail $name $busy }
     Push-Location $root
-    try { $run = Invoke-StepProcess $ps $runArgs ($limit * 60) } finally { Pop-Location }
+    try { $run = Invoke-StepProcess $ps $runArgs ($limit * 60 + (Get-FreeMemoryLimits).WaitSeconds) } finally { Pop-Location }
     $times.Add("$name $(Format-Duration $run.Seconds)")
     Write-Host "[$name] finished in $(Format-Duration $run.Seconds) (exit $($run.Code))"
     if ($run.TimedOut) {
@@ -180,6 +185,7 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     if ($run.Code -eq $UnrealExit.DiskFull) {
         Fail $name "the disk was full or nearly full (run-python.ps1 $script exited $($run.Code)); the assets listed above may be truncated: restore them with git before running again"
     }
+    if ($run.Code -eq $UnrealExit.LowMemory) { Fail $name "too little free memory to start the editor (run-python.ps1 $script exited $($run.Code))" }
     if ($run.Code -ne 0) { Fail $name "run-python.ps1 $script exited $($run.Code); see the log named above" }
 }
 
@@ -200,8 +206,10 @@ function Invoke-UnrealChecks([object[]]$checks) {
     $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), '-Summary', 'tools/unreal-engine/python/run_checks.py') +
         @($checks | ForEach-Object { "$($_[0])=$($_[1])" })
     if ($EngineDir) { $runArgs += @('-EngineDir', $EngineDir) }
+    $busy = Wait-StepFreeMemory 'checks'
+    if ($busy) { Fail $checks[0][0] $busy }
     Push-Location $root
-    try { $run = Invoke-StepProcess $ps $runArgs ($StepTimeoutMinutes * 60) } finally { Pop-Location }
+    try { $run = Invoke-StepProcess $ps $runArgs ($StepTimeoutMinutes * 60 + (Get-FreeMemoryLimits).WaitSeconds) } finally { Pop-Location }
     $rows = @()
     $done = $false
     if (Test-Path -LiteralPath $report) {
@@ -220,6 +228,7 @@ function Invoke-UnrealChecks([object[]]$checks) {
         Fail $current "the check editor (run_checks.py) did not finish within $StepTimeoutMinutes minutes; stopped it while '$current' ran$rest; see the log named above"
     }
     if ($run.Code -eq $UnrealExit.DiskFull) { Fail $current "the disk was full or nearly full during '$current' (run_checks.py exited $($run.Code))$rest" }
+    if ($run.Code -eq $UnrealExit.LowMemory) { Fail $current "too little free memory to start the check editor (run_checks.py exited $($run.Code))" }
     if ($bad) { Fail $bad.name "$($bad.script) --check failed in the check editor: $($bad.error)$rest; see the log named above" }
     if ($run.Code -ne 0 -and $running) { Fail $running.name "the check editor stopped during $($running.script) --check (run_checks.py exited $($run.Code))$rest; see the log named above" }
     if ($run.Code -ne 0) { Fail $current "run_checks.py exited $($run.Code) after $(@($rows | Where-Object { $_.ok -eq $true }).Count) passed checks$rest; see the log named above" }

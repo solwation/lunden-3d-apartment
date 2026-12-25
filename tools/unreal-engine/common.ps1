@@ -5,11 +5,12 @@
 # Exit codes used by all scripts (docs/development/unreal.md "Scripts"):
 #   0 ok | 1 command failed | 2 engine not found | 3 wrong engine version | 4 toolchain (VS/MSVC/SDK) missing
 #   5 project files invalid (also: Unreal assets still Git LFS pointers, #2795) | 6 project on an unsupported path (WSL/UNC) | 7 disk full or too little free space (#2794)
+#   8 too little free memory to start the editor (#3301)
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-$script:UnrealExit = @{ Ok = 0; Failed = 1; EngineMissing = 2; EngineVersion = 3; Toolchain = 4; Project = 5; Path = 6; DiskFull = 7 }
+$script:UnrealExit = @{ Ok = 0; Failed = 1; EngineMissing = 2; EngineVersion = 3; Toolchain = 4; Project = 5; Path = 6; DiskFull = 7; LowMemory = 8 }
 
 # #2727: unattended runs never wait for a credential dialog or prompt. Git, Git LFS and Git Credential Manager started by
 # these scripts or their children (node, the editor's source control) fail at once instead of waiting for a person.
@@ -339,6 +340,48 @@ function Test-StepFreeSpace([string]$Step, [string]$Path) {
 	}
 	if ($free -lt $limits.Warn) { Write-Host "WARNING: [$Step] $free GB free on $drive (below $($limits.Warn) GB, LUNDEN_WARN_FREE_GB)" -ForegroundColor Yellow }
 	$null
+}
+
+# #3301: an editor started while Windows had 1.1 GB free (a cook used 11.7 GB). Every editor start waits for free physical
+# memory first: LUNDEN_MIN_FREE_MEM_GB (default 6, the orchestra's rule for one editor; 0 turns it off), for at most
+# LUNDEN_MEM_WAIT_SECONDS (default 600, a *guess* at one other editor step or two), then it gives up with exit 8. The
+# editor slots and the higher figure for a third editor are the orchestra's own rules, not checked here.
+function Get-FreeMemoryGb {
+	<# Windows' free physical memory in GB (one decimal), or $null when it cannot be read. #>
+	try { [Math]::Round((Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).FreePhysicalMemory / 1MB, 1) } catch { $null }
+}
+
+function Get-FreeMemoryLimits {
+	$min = 6.0; $wait = 600.0
+	if ($env:LUNDEN_MIN_FREE_MEM_GB) { $min = [double]::Parse($env:LUNDEN_MIN_FREE_MEM_GB, [Globalization.CultureInfo]::InvariantCulture) }
+	if ($env:LUNDEN_MEM_WAIT_SECONDS) { $wait = [double]::Parse($env:LUNDEN_MEM_WAIT_SECONDS, [Globalization.CultureInfo]::InvariantCulture) }
+	[pscustomobject]@{ Min = $min; WaitSeconds = [Math]::Max(0.0, $wait) }
+}
+
+function Wait-StepFreeMemory([string]$Step, [int]$PollSeconds = 15) {
+	<# #3301: just before an editor start. Returns $null when the editor may start (after waiting, if need be), else the
+	   message to fail with: the step, the free memory, the limit and how long it waited. #>
+	$limits = Get-FreeMemoryLimits
+	if ($limits.Min -le 0) { return $null }
+	$clock = [System.Diagnostics.Stopwatch]::StartNew()
+	$said = $false
+	while ($true) {
+		$free = Get-FreeMemoryGb
+		if ($null -eq $free) { Write-Host "WARNING: [$Step] could not read the free memory; running anyway" -ForegroundColor Yellow; return $null }
+		if ($free -ge $limits.Min) {
+			if ($said) { Write-Host "[$Step] $free GB memory free after $(Format-Duration $clock.Elapsed.TotalSeconds); starting" }
+			return $null
+		}
+		$left = $limits.WaitSeconds - $clock.Elapsed.TotalSeconds
+		if ($left -le 0) {
+			return "only $free GB memory free, below the $($limits.Min) GB needed before step '$Step' (LUNDEN_MIN_FREE_MEM_GB) after waiting $(Format-Duration $clock.Elapsed.TotalSeconds) (LUNDEN_MEM_WAIT_SECONDS); the editor was not started. Close other editors, cooks or builds first."
+		}
+		if (-not $said) {
+			Write-Host "[$Step] $free GB memory free, below $($limits.Min) GB (LUNDEN_MIN_FREE_MEM_GB); waiting up to $(Format-Duration $limits.WaitSeconds)" -ForegroundColor Yellow
+			$said = $true
+		}
+		Start-Sleep -Milliseconds ([int][Math]::Ceiling([Math]::Min([double]$PollSeconds, $left) * 1000))
+	}
 }
 
 function Find-DiskFullLines([string]$LogPath) {
