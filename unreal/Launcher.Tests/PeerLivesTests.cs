@@ -40,6 +40,25 @@ public sealed class PeerLivesTests
         Assert.Equal("4\t\t", PeerLives.Row(peers["A"].Lives, PeerLives.Shooter("A", peers["A"].Position!, peers, null)));
     }
 
+    // #2348: a knockout in the room's order (cloudflare/players.js): the lethal hit publishes the reset lives at once with
+    // the old place, and the respawn's teleport is the target's own next state. A snapshot taken between the two carries
+    // the rise at the old place with the shooter near it; the next one the teleport with equal lives and nobody near.
+    // peer_knock.py ShowLives pairs the two (KNOCK_PAIR), since neither row alone is a rise together with a teleport.
+    [Fact]
+    public void AKnockoutsRiseComesBeforeItsTeleport()
+    {
+        var target = Peer("""{"p":[0,0,0],"r":0,"l":1,"h":"nerf"}""");
+        var shooter = Peer("""{"p":[5,0,0],"r":0,"h":"nerf"}""");
+        var peers = new Dictionary<string, RoomPeer> { ["T"] = target, ["S"] = shooter };
+        string Row() => PeerLives.Row(peers["T"].Lives, PeerLives.Shooter("T", peers["T"].Position!, peers, null));
+        Assert.Equal("1\t500\t0", Row());
+        using (var reset = JsonDocument.Parse("""{"p":[0,0,0],"r":0,"l":10,"h":"nerf"}""")) peers["T"] = peers["T"].Update(reset.RootElement);
+        Assert.Equal("10\t500\t0", Row());
+        Assert.Equal(new double[] { 0, 0, 0 }, peers["T"].Position);
+        using (var respawn = JsonDocument.Parse("""{"p":[0,0,90],"r":0,"l":10,"h":"nerf"}""")) peers["T"] = peers["T"].Update(respawn.RootElement);
+        Assert.Equal("10\t\t", Row());
+    }
+
     // #2348: when the room says our shot hit a figure, we are its shooter (not the nearest armed player, and even unarmed)
     // for SharedRoom.StruckMs; another figure keeps the nearest armed one
     [Fact]

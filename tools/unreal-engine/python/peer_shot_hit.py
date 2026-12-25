@@ -12,7 +12,8 @@ before. The web then drops the hit's flinch (AVATAR_KNOCK.dedupe); here the hit'
 instead when it came within `dedupe` s and was not this function's own, so the shooter sees one flinch, from where we
 stand and the head hit's when it was one. When the hit comes first, the lives it carries are written to the figure's
 `Lives`, so the `lv` drop that follows is no second flinch (a last life is left to the `lv` rows: the room resets it to
-the maximum and the knockout reads that rise). ShowShotHit grimaces (combat.js `hit` flinch) when it kicks anew.
+the maximum and the knockout reads that rise). ShowShotHit always grimaces (combat.js `hit`: avatarface.js flinch, even
+when flinchGhost drops the kick); the onlookers' lv drop does not.
 """
 import json
 from pathlib import Path
@@ -39,6 +40,8 @@ def install(bp, rig, rig_path, look_path, child_actor):
     m = peer_knock.Maths(g)
     # the hit's lives, so the lv drop that follows is no second flinch (not a last life: the knockout reads the reset)
     g.set("Lives", g.op("SelectInt", A=g.get("Lives"), B=p["Lives"], bPickA=p["Last"]))
+    if rig and look_path:  # the one hit grimaces (#2031), replaced kick or new
+        g.run(pp.class_path(look_path) + ":TriggerFlinch", g.get("Look", pp.class_path(rig_path), child_actor(g, rig)))
     # hitDir from us to where it stands now, in its frame (f > 0: from the front, s > 0: pushes it to its left)
     g.set("HitAt", g.pure("Actor:K2_GetActorLocation"))
     g.set("HitTurn", g.pure("Actor:K2_GetActorRotation"))
@@ -61,11 +64,9 @@ def install(bp, rig, rig_path, look_path, child_actor):
     g.run(A + "Array_Set", TargetArray=g.get("KickTorso"), Index=last, Item=torso, bSizeToFit=False)
     g.run(A + "Array_Set", TargetArray=g.get("KickHead"), Index=last, Item=head, bSizeToFit=False)
     g.run(A + "Array_Set", TargetArray=g.get("KickHeadHit"), Index=last, Item=p["Head"], bSizeToFit=False)
-    # otherwise a new kick of its own, and the face grimaces (#2031)
+    # otherwise a new kick of its own
     k = g.fork(fresh, g.y + 600)
     k.set("ShotKickAt", k.pure("GameplayStatics:GetTimeSeconds"))
-    if rig and look_path:
-        k.run(pp.class_path(look_path) + ":TriggerFlinch", k.get("Look", pp.class_path(rig_path), child_actor(k, rig)))
     km = peer_knock.Maths(k)
     torso, head = peer_knock.kick_amps(k, km, lambda: k.get("HitF"), lambda: k.get("HitS"), p["Head"], H)
     peer_knock.push_kick(k, "Kick", torso, head, p["Head"], H)

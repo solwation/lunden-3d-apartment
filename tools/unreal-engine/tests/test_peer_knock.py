@@ -2,13 +2,15 @@
 src/ghosts.js noteLives), on the ordinary L_Lunden (-WithRhi).
 
 The other player comes through the production receiver with the launcher's "lv" rows (lives, nearest armed player). A
-drop with a shooter in front folds the torso forwards while the head whips back, and the face grimaces; a hit from its
-left bends it to the right; both settle to nothing within a second. Two drops 0.1 s apart add up (HitFx sums the kicks). A drop with nobody armed near is no flinch, and a
+drop with a shooter in front folds the torso forwards while the head whips back, without a grimace (on the web only the
+shooter and the target see it); a hit from its left bends it to the right; both settle to nothing within a second. Two drops 0.1 s apart add up (HitFx sums the kicks). A drop with nobody armed near is no flinch, and a
 rise without a teleport (a heal) is no knockout. A rise together with a teleport sinks the figure and topples it away
-from the shooter where it stood, without its name tag, and then it stands at the new place.
+from the shooter where it stood, without its name tag, and then it stands at the new place. In the room's real order
+(cloudflare/players.js: the reset lives at once, still at the old place, the teleport a round trip later, in another
+snapshot) the rise alone is no knockout yet, and the teleport after it is, toppling it away from the shooter of the rise.
 
 Our own hit (BP_LundenNerf.OnHit, the room's `hit` row; peer_shot_hit.py ShowShotHit): a head hit from us turns the head
-back and barely moves the torso, and the lv drop that follows is no second flinch; when the lv drop (the body hit, from
+back and barely moves the torso and grimaces, and the lv drop that follows is no second flinch; when the lv drop (the body hit, from
 us) came a moment before, the head hit replaces it; a body hit followed by its lv drop is one flinch. Logs
 LUNDEN_PEER_KNOCK_OK.
 """
@@ -176,8 +178,10 @@ def run():
         yield from run_for(1.3, front)
         peak = max(front, key=lambda s: s["torso"][0])
         check("a_front_hit_folds_the_torso_and_whips_the_head_back",
-              peak["torso"][0] > 10 and min(s["headRot"][0] for s in front) < -6 and max(s["flinch"] for s in front) > 0.3
-              and peak["head"][0] > rest["head"][0] + 3, **peak, whip=min(s["headRot"][0] for s in front))
+              peak["torso"][0] > 10 and min(s["headRot"][0] for s in front) < -6 and peak["head"][0] > rest["head"][0] + 3,
+              **peak, whip=min(s["headRot"][0] for s in front))
+        check("an_onlookers_hit_does_not_grimace", max(s["flinch"] for s in front) < 0.05,
+              flinch=max(s["flinch"] for s in front))
         check("and_settles", front[-1]["torso"] == [0, 0, 0] and front[-1]["headRot"] == [0, 0, 0]
               and abs(front[-1]["head"][0] - rest["head"][0]) < 2, **front[-1])
 
@@ -223,6 +227,26 @@ def run():
         up = read()
         check("then_it_stands_at_the_new_place", not up["knock"] and not up["tagHidden"] and up["tilt"] == 0
               and abs(up["actor"][1] - (far.y - feet.y)) < 5 and up["head"][2] - (far.z - feet.z) > 140, **up)
+
+        # the room's real order: back at its place with one life (a drop, nobody near), then the lethal hit's reset lives
+        # arrive alone at the old place with the shooter behind it, and the respawn's teleport comes 0.8 s later, when
+        # nobody armed is near the start any more: the collapse comes with the teleport, forwards (+X), where it stood
+        state["at"], state["shooter"], state["lives"] = feet, None, "1"
+        yield from run_for(2.5)
+        state["shooter"], state["lives"] = (feet.x - 500, feet.y), "5"
+        risen = []
+        yield from run_for(0.8, risen)
+        state["shooter"], state["at"] = None, far
+        later = []
+        yield from run_for(1.25, later)
+        low2 = min(later, key=lambda s: s["head"][2])
+        check("in_the_rooms_order_the_rise_waits_for_the_teleport",
+              not any(s["knock"] for s in risen) and low2["knock"] and low2["tagHidden"] and abs(low2["actor"][0]) < 2
+              and abs(low2["actor"][1]) < 2 and low2["head"][2] < 60 and low2["head"][0] > rest["head"][0] + 60,
+              risen=any(s["knock"] for s in risen), **low2)
+        yield from run_for(1.0)
+        up2 = read()
+        check("and_it_then_stands_at_the_start", not up2["knock"] and abs(up2["actor"][1] - (far.y - feet.y)) < 5, **up2)
 
         # pictures from its right side (web: avatar-held.html?key=knock-hit / knock-fall)
         state["at"], state["shooter"], state["lives"] = feet, (feet.x + 500, feet.y), "5"
@@ -275,7 +299,8 @@ def run():
         nod2 = min(s["headRot"][0] for s in lv_first)
         after = lv_first[2:]  # (the first samples still hold the body kick's pose from before the replacement's tick)
         check("a_head_hit_after_its_lv_drop_replaces_the_body_flinch",
-              nod2 < -12 and nod2 > nod * 1.4 and max(s["torso"][0] for s in after) < 3, nod=nod2, single=nod,
+              nod2 < -12 and nod2 > nod * 1.4 and max(s["torso"][0] for s in after) < 3
+              and max(s["flinch"] for s in lv_first) > 0.3, nod=nod2, single=nod, flinch=max(s["flinch"] for s in lv_first),
               torso=max(s["torso"][0] for s in after), first=[s["torso"][0] for s in lv_first[:3]])
 
         our_hit("2", False)  # a body hit, then its lv drop: one flinch

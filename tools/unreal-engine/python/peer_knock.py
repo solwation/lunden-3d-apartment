@@ -6,9 +6,15 @@ armed player to the figure within AVATAR_KNOCK.range (Unreal x, y cm; empty for 
 a drop of the lives is a hit, a rise together with a teleport is a knockout (the room resets a knocked-out player to the
 maximum and sends them to the start). BPC_LundenNetworkPeers.ReadLives gives BP_LundenPeer.ShowLives the values.
 
+The room publishes the knocked-out player's reset lives at once, still at the old place (cloudflare/players.js publishState
+before `hurt`), and the teleport only comes once the target's own client has respawned and sent its state, a round trip
+later. So the rise and the teleport usually arrive in different launcher snapshots, in either order: ShowLives notes a
+rise (RiseAt, with the shooter of that moment) and MoveTo a teleport (FarAt, note_move), and whichever comes second within
+KNOCK_PAIR s makes the knockout. (The web's lifeEvent wants both in one state, so its onlookers miss that order.)
+
 A hit (with a shooter near) kicks the torso and the head away from the shooter: the web's damped spring (`hitResponse`),
-the body hit's amplitudes (`hitKick`, the head after the torso by `lag`), and the face grimaces (BPC_LundenLook
-TriggerFlinch). A knockout sinks the figure into a squat, bends it forwards with the head down, and topples it about its
+the body hit's amplitudes (`hitKick`, the head after the torso by `lag`). The face does not grimace here: on the web only
+the shooter (combat.js `hit`, peer_shot_hit.py) and the target (`hurt`, self_hit.py) see the grimace. A knockout sinks the figure into a squat, bends it forwards with the head down, and topples it about its
 feet along the shot's direction (backwards when no shooter is near), where it stood, for AVATAR_KNOCK.total s; its name
 tag is hidden meanwhile, then it appears at the new place. KnockStep, every tick after RideStep, writes the offsets to
 BP_LundenAvatar.HitTorso / HitHead (avatar_turn.py adds them to the spine's and the head's lean) and tilts the Figure.
@@ -16,9 +22,10 @@ BP_LundenAvatar.HitTorso / HitHead (avatar_turn.py adds them to the spine's and 
 Several kicks add up, as the web's HitFx: up to `kicks` at once, each its own spring from when it came, summed and then
 capped at `max` (kick_variables, push_kick, sum_kicks; self_hit.py uses them for our own figures too).
 
-Differences from the web: only the onlookers' path exists (the room's life drop), so the shooter's own client also sees
-a body flinch (the web there knows a head hit from its `hit` event) and every hit grimaces; the whole figure (pick box included) stays where it fell until the collapse ends, instead of only
-its drawing; the arms keep their pose rather than going slack. Our own flinch (`flinchSelf`) is self_hit.py.
+Differences from the web: the knockout is caught with the rise and the teleport in separate states (above); the whole
+figure (pick box included) stays where it fell until the collapse ends, instead of only its drawing; the arms keep their
+pose rather than going slack. The shooter's own client also kicks through the `hit` row (peer_shot_hit.py); our own
+flinch (`flinchSelf`) is self_hit.py.
 Numbers: avatar-contract.json `hit` and `knock` (src/config.js AVATAR_HIT, AVATAR_KNOCK).
 """
 import json
@@ -40,8 +47,11 @@ TELEPORT_CM = 45 * 0.2 * 100
 VARIABLES = {"Lives": pp.INT, "LivesWas": pp.INT, "KnockNow": pp.BOOL, "HitAt": pp.VEC, "HitTurn": pp.ROT,
              "HitDir": pp.VEC, "HitF": pp.REAL, "HitS": pp.REAL, "KnockOn": pp.BOOL, "KnockWas": pp.BOOL, "KnockAge": pp.REAL, "KnockAt": pp.VEC,
              "KnockTurn": pp.ROT, "KnockDirF": pp.REAL, "KnockDirR": pp.REAL, "KnockSink": pp.REAL, "KnockTilt": pp.REAL,
-             "FarAt": pp.REAL, "FarFrom": pp.VEC, "FarTurn": pp.ROT}
-FAR_FRESH = 0.6  # s: the lives that come with a teleport arrive in the same state (*guess*: three table polls of margin)
+             "FarAt": pp.REAL, "FarFrom": pp.VEC, "FarTurn": pp.ROT, "RiseAt": pp.REAL, "RiseFrom": pp.VEC,
+             "RiseHas": pp.BOOL, "ShotFrom": pp.VEC, "ShotHas": pp.BOOL}
+# s: a rise of the lives and a teleport this close together, in either order, are one knockout. *guess*: the target's
+# respawn round trip (room -> target `hurt` -> its next state -> room -> launcher -> game poll), as SharedRoom.StruckMs
+KNOCK_PAIR = 2.0
 
 
 def note_move(g):
@@ -98,6 +108,7 @@ class Maths:
     def both(self, a, b): return self.g.op("BooleanAND", A=a, B=b)
     def either(self, a, b): return self.g.op("BooleanOR", A=a, B=b)
     def no(self, a): return self.g.op("Not_PreBool", A=a)
+    def choose(self, c, a, b): return self.either(self.both(c, a), self.both(self.no(c), b))  # (a Boolean select)
     def clamp(self, v, lo, hi): return self.g.op("FClamp", Value=v, Min=lo, Max=hi)
     def smooth(self, x):
         x = self.clamp(x, 0.0, 1.0)
@@ -196,23 +207,33 @@ def install(bp, rig, rig_path, look_path, child_actor):
     m = Maths(g)
     g.set("LivesWas", g.get("Lives"))
     g.set("Lives", p["Lives"])
-    was, now = g.get("LivesWas"), g.get("Lives")
-    known = m.both(g.op("GreaterEqual_IntInt", A=g.get("LivesWas"), B=0), g.op("GreaterEqual_IntInt", A=g.get("Lives"), B=0))
-    g.branch(m.both(known, g.op("NotEqual_IntInt", A=was, B=now)))
-    hit = g.op("Less_IntInt", A=g.get("Lives"), B=g.get("LivesWas"))
-    since = m.sub(g.pure("KismetSystemLibrary:GetGameTimeInSeconds"), g.get("FarAt"))
-    g.set("KnockNow", m.both(m.no(hit), m.lt(since, FAR_FRESH)))  # (lifeEvent 'ko': up together with a teleport)
+    clock = lambda: g.pure("KismetSystemLibrary:GetGameTimeInSeconds")  # noqa: E731
+    known = lambda: m.both(g.op("GreaterEqual_IntInt", A=g.get("LivesWas"), B=0), g.op("GreaterEqual_IntInt", A=g.get("Lives"), B=0))  # noqa: E731
+    # a rise notes when, and who was the shooter then (the row of a later teleport measures from the new place)
+    rise = lambda: m.both(known(), g.op("Greater_IntInt", A=g.get("Lives"), B=g.get("LivesWas")))  # noqa: E731
+    shooter = g.op("MakeVector", X=p["ShooterX"], Y=p["ShooterY"], Z=0.0)
+    g.set("RiseFrom", g.op("SelectVector", A=shooter, B=g.get("RiseFrom"), bPickA=rise()))
+    g.set("RiseHas", m.choose(rise(), p["HasShooter"], g.get("RiseHas")))
+    g.set("RiseAt", m.pick(rise(), clock(), g.get("RiseAt")))
+    # lifeEvent 'ko': a rise and a teleport within KNOCK_PAIR s of each other, either first; both are used up by it
+    g.set("KnockNow", m.both(m.lt(m.sub(clock(), g.get("RiseAt")), KNOCK_PAIR), m.lt(m.sub(clock(), g.get("FarAt")), KNOCK_PAIR)))
+    g.set("RiseAt", m.pick(g.get("KnockNow"), -100.0, g.get("RiseAt")))
+    g.set("FarAt", m.pick(g.get("KnockNow"), -100.0, g.get("FarAt")))
+    g.set("ShotFrom", g.op("SelectVector", A=g.get("RiseFrom"), B=shooter, bPickA=g.get("KnockNow")))
+    g.set("ShotHas", m.choose(g.get("KnockNow"), g.get("RiseHas"), p["HasShooter"]))
+    hit = m.both(known(), g.op("Less_IntInt", A=g.get("Lives"), B=g.get("LivesWas")))
     g.branch(m.either(hit, g.get("KnockNow")))
     # where it stood: before the teleport for a knockout, else where it is drawn now
     g.set("HitAt", g.op("SelectVector", A=g.get("FarFrom"), B=g.pure("Actor:K2_GetActorLocation"), bPickA=g.get("KnockNow")))
     g.set("HitTurn", g.op("SelectRotator", A=g.get("FarTurn"), B=g.pure("Actor:K2_GetActorRotation"), bPickA=g.get("KnockNow")))
     at = g.get("HitAt")
-    away = g.op("MakeVector", X=m.sub(m.part(at, "X"), p["ShooterX"]), Y=m.sub(m.part(at, "Y"), p["ShooterY"]), Z=0.0)
+    away = g.op("MakeVector", X=m.sub(m.part(at, "X"), m.part(g.get("ShotFrom"), "X")),
+                Y=m.sub(m.part(at, "Y"), m.part(g.get("ShotFrom"), "Y")), Z=0.0)
     forward = lambda: g.op("GetForwardVector", InRot=g.get("HitTurn"))  # noqa: E731
     right = lambda: g.op("GetRightVector", InRot=g.get("HitTurn"))  # noqa: E731
     # the way the shot travelled (hitDir; no shooter near: from the front, so it falls over backwards)
     g.set("HitDir", g.op("SelectVector", A=g.op("Normal", A=away, Tolerance=0.0001), B=g.op("NegateVector", A=forward()),
-                         bPickA=p["HasShooter"]))
+                         bPickA=g.get("ShotHas")))
     g.set("HitF", m.mul(g.op("Dot_VectorVector", A=g.get("HitDir"), B=forward()), -1.0))  # f > 0: from the front
     g.set("HitS", m.mul(g.op("Dot_VectorVector", A=g.get("HitDir"), B=right()), -1.0))  # s > 0: pushes to its left
     knock = g.get("KnockNow")
@@ -224,9 +245,8 @@ def install(bp, rig, rig_path, look_path, child_actor):
     g.set("KnockDirR", m.pick(g.get("KnockNow"), m.mul(g.get("HitS"), -1.0), g.get("KnockDirR")))
     # the flinch only with a shooter near (noteLives: `if (from)`); hitKick's body hit, in Unreal degrees: the web's
     # pitch (+ forwards) is the component-space roll, its roll (+ to the figure's right) the pitch, its yaw minus the yaw
-    g.branch(p["HasShooter"])
-    if rig and look_path:
-        g.run(pp.class_path(look_path) + ":TriggerFlinch", g.get("Look", pp.class_path(rig_path), avatar_of(g)))  # (#2031)
+    # (noteLives' flinch is the body's only: no grimace, avatarface.js flinch is the shooter's and the target's)
+    g.branch(g.get("ShotHas"))
     torso, head = kick_amps(g, m, lambda: g.get("HitF"), lambda: g.get("HitS"), False, H)
     push_kick(g, "Kick", torso, head, False, H)  # (a body hit: the onlookers know no head hit)
 
@@ -288,3 +308,4 @@ def receiver_graph(bp, peer_path):
 def defaults(cdo):
     cdo.set_editor_property("Lives", -1)
     cdo.set_editor_property("FarAt", -100.0)
+    cdo.set_editor_property("RiseAt", -100.0)
