@@ -45,10 +45,10 @@ test('the standard export measures all clubhouse rooms, furniture, signs and sha
   assert.equal(model.entrance.center[1], Math.round((COURTYARD.playhouse.z0 - .12) * 100));
   assert.equal(model.arrived[0], PLAYROOM.x * 100);
   assert.equal(model.arrived[1], PLAYROOM.z * 100 + (PLAYROOM.d / 2 - PLAYROOM.standOff) * 100);
-  assert.deepEqual(model.signs.map(s => s.text), [
-    "LET'S PLAY!", 'BIO', 'BILJARD', 'SPEL',
-    'POPCORN', '8-BALL', 'GAME ON', 'SPEL PÅ',
-    'NÖDUTGÅNG', 'NÖDUTGÅNG', 'NÖDUTGÅNG', 'NÖDUTGÅNG',
+  assert.deepEqual(model.signs.map(s => s.text), ['POPCORN', 'NÖDUTGÅNG', 'NÖDUTGÅNG', 'NÖDUTGÅNG', 'NÖDUTGÅNG']);
+  // #2988: the hall's LET'S PLAY! / BIO / BILJARD / SPEL and the walls' GAME ON / SPEL PÅ / 8-BALL are baked neon panels now
+  assert.deepEqual(model.panels.filter(p => p.kind === 'neon').map(p => p.texture).sort(), [
+    'HallSign0', 'HallSign1', 'HallSign2', 'HallSign3', 'NeonSign_biljard', 'NeonSign_spel', 'NeonSign_spelpa',
   ]);
 });
 

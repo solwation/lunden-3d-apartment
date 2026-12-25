@@ -1,9 +1,9 @@
 {
  "issue": 2687,
  "sources": {
-  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
   "src/screens.js": "177c374688eeb93ded1745909f017b90c5a1e7f2b44cc99f64a72f0dca90abc2",
-  "src/furniture.js": "8b0ca16f72e183870cb3b8298ae79067356640e4e76ac1448011174ab91bab3c",
+  "src/furniture.js": "dbbecbaceaaec246af4d58e26d6da88f11546d5476a292ea7b597655e2a49226",
   "tools/unreal-engine/tv-contract.mjs": "2d5ea3325d0edda99dd4e07b3c60ae07a33bfd69e9bc24a15f20f5f9eb4634bf"
  },
  "programmes": [
