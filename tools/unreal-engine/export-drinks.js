@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { seeded } from '../../src/birdflock.js';
 import { DRINKS, ITEMS, LIFE, MILK } from '../../src/config.js';
+import { Contents, GlassLiquid } from '../../src/drinks.js';
 import { roundCm, webToUnrealRounded } from './coordinates.mjs';
 import { handPose } from './export-hand.js';
 
@@ -15,18 +16,18 @@ export const DRINK_STEPS = 10; // milk levels per glass (fill k/10); Unreal show
 
 /** fridge: the fridge lid (main.js `fridge`); fridgeDoor: its exported interaction id; glasses: [{ id, model }] the stored
  *  drinking glasses at their slots (export-stored-life.js things of type 'glass'). */
-export async function exportDrinks(world, { fridge, fridgeDoor, glasses }, formatVersion, copyGeometry, nameMaterial) {
+export async function exportDrinks(world, { fridge, fridgeDoor, glasses, living }, formatVersion, copyGeometry, nameMaterial) {
   const previous = Math.random;
   Math.random = seeded(2641);
   try {
     const [{ Milk }, { Life }] = await Promise.all([import('../../src/milk.js'), import('../../src/life.js')]);
-    return drinkModels({ fridge, fridgeDoor, glasses }, formatVersion, copyGeometry, nameMaterial, Milk, Life);
+    return drinkModels({ fridge, fridgeDoor, glasses, living }, formatVersion, copyGeometry, nameMaterial, Milk, Life);
   } finally {
     Math.random = previous;
   }
 }
 
-function drinkModels({ fridge, fridgeDoor, glasses }, formatVersion, copyGeometry, nameMaterial, Milk, Life) {
+function drinkModels({ fridge, fridgeDoor, glasses, living }, formatVersion, copyGeometry, nameMaterial, Milk, Life) {
   if (!fridge?.milkAt || !fridgeDoor) throw Error('Missing L1007 fridge or its milk place');
   if (!glasses.length) throw Error('Missing the drinking glasses of the glass cabinet');
   const scene = new THREE.Group(), camera = new THREE.PerspectiveCamera();
@@ -100,9 +101,30 @@ function drinkModels({ fridge, fridgeDoor, glasses }, formatVersion, copyGeometr
     return { id, ...pose(model), levels };
   });
 
+  // #2341: the same for the living room's stemmed glasses and tumblers (things.js Glass: their own inner profile), and
+  // the bottles that pour into them (they never run dry). A level is DRINK_STEPS'th of the fill, as a fraction.
+  const livingGlasses = living.filter((t) => t.kind === 'glass'), bottles = living.filter((t) => t.kind !== 'glass');
+  if (!livingGlasses.length || !bottles.length) throw Error('Missing the living room glasses or bottles');
+  const livingRows = livingGlasses.map(({ id, name, model, inner }) => {
+    model.updateWorldMatrix(true, false);
+    const holder = new THREE.Group(), liquid = new GlassLiquid(holder, inner), levels = [];
+    for (let k = 1; k <= DRINK_STEPS; k++) {
+      const contents = new Contents();
+      contents.set('wine', k / DRINK_STEPS);
+      liquid.show(contents);
+      liquid.mesh.castShadow = false;
+      levels.push(part(liquid.mesh, `${id}-drink-${k}`, model.matrixWorld.clone(), true));
+    }
+    return { id, name, ...pose(model), levels };
+  });
+  const drink = (kind) => ({ kind, name: DRINKS[kind].name, colour: DRINKS[kind].color, opacity: DRINKS[kind].opacity, ...DRINKS.pour.glass[kind] });
+
   return {
     root, triangles, rows: {
       zone: DRINKS_ZONE, carton, fridgeDoor, glasses: rows, steps: DRINK_STEPS,
+      living: livingRows, bottles: bottles.map(({ id, kind, name }) => ({ id, kind, name })),
+      drinks: ['wine', 'champagne', 'whisky', 'beer'].map(drink),
+      livingSip: DRINKS.sip, livingMl: DRINKS.ml.glass, livingSeconds: DRINKS.secs,
       milk: { ml: MILK.ml, colour: DRINKS.milk.color },
       glass: { ml: capacity, drinks: ITEMS.glass.drinks },
       pourMl: LIFE.drink.pourMl, pourSeconds: LIFE.drink.pour, sipMl: LIFE.drink.sip, sipSeconds: LIFE.drink.seconds,

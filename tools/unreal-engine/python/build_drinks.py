@@ -51,6 +51,7 @@ from build_coffee import visibility_pick  # noqa: E402
 import coffee_milk  # noqa: E402
 import drinks_motion as motion  # noqa: E402 (#2915)
 import drinks_beer as beers  # noqa: E402 (#2341)
+import drinks_wine as wine  # noqa: E402 (#2341)
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenDrinks"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_drinks"
@@ -102,24 +103,27 @@ def web_water():
 WATER_RECIPE = 1  # raise it when water_material makes something else of the same colour and opacity
 
 
-def water_material(colour, opacity):
+def water_material(colour, opacity, path=WATER_MATERIAL):
     """M_LundenGlassWater: DRINKS.water's light tint, translucent at its opacity (the web's GlassLiquid material:
     MeshStandardMaterial roughness 0.15), lit as a surface."""
     mel = u.MaterialEditingLibrary
     # (#2915: rebuilt in place: the drinks level loaded in this editor still references it, so it cannot be deleted)
-    m = pp.ASSETS.load_asset(WATER_MATERIAL) if pp.ASSETS.does_asset_exist(WATER_MATERIAL) else None
+    m = pp.ASSETS.load_asset(path) if pp.ASSETS.does_asset_exist(path) else None
     # #3198: saved only when it is made of something else: a full sync used to write the committed file every time
     signature = hashlib.sha256(json.dumps([WATER_RECIPE, colour, opacity]).encode()).hexdigest()
     have = pp.ASSETS.get_metadata_tag(m, STAMP) if m else None
-    if m and (have == signature or tracked_assets.keep_committed(WATER_MATERIAL, have, signature, "tap water")):
+    if m and (have == signature or tracked_assets.keep_committed(path, have, signature, "drink liquid")):
         return m
     if m:
         mel.delete_all_material_expressions(m)
     else:
-        folder, name = WATER_MATERIAL.rsplit("/", 1)
+        folder, name = path.rsplit("/", 1)
         m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
-    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    # #2341: the dense drinks (wine, beer ...) are opaque: a translucent liquid indoors got no bounce light and read dark
+    # (amber beer as brown); only clear tap water stays see-through (#2952: what reads right in Unreal)
+    if opacity < 0.5:
+        m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+        m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
     lin = [(c / 255) / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.055) ** 2.4
            for c in bytes.fromhex(colour)]
     base = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, 0)
@@ -129,12 +133,13 @@ def water_material(colour, opacity):
     rough = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 300)
     rough.set_editor_property("r", 0.15)
     mel.connect_material_property(base, "", u.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)
+    if opacity < 0.5:
+        mel.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)
     mel.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
     pp.ASSETS.set_metadata_tag(m, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(m, only_if_is_dirty=False):
-        raise RuntimeError("Could not save " + WATER_MATERIAL)
+        raise RuntimeError("Could not save " + path)
     return m
 VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTags": pp.array(pp.NAME),
              "GlassIds": pp.array(pp.STRING), "GlassBoxes": pp.array(ACTOR), "Glasses": pp.array(ACTOR),
@@ -152,7 +157,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "SipWater": pp.BOOL, "WaterText": pp.STRING, "MilkText": pp.STRING, "WaterMaterial": MATERIAL,
              "LevelMilk": pp.array(MATERIAL)}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
-             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS + beers.FUNCTIONS
+             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS + beers.FUNCTIONS + wine.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 NAMED = "name:den tomma mjölkkartongen"  # build_waste.py NameOf (#2898): src/milk.js name at ml <= 0.5, for its wrong-bin text
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
@@ -228,6 +233,10 @@ def build_functions(bp, me):
     index = g.op("Subtract_IntInt", A=g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=p["Index"], B=g.get("Steps")), B=level), B=1)
     mesh = g.pure("Actor:GetComponentByClass", target=g.item(g.get("Levels"), index), ComponentClass="/Script/Engine.StaticMeshComponent")
     typed = g.cast(mesh, ["CastToStaticMeshComponent", "CastToPrimitiveComponent"], None)
+    plain = g.branch(g.op("Greater_IntInt", A=g.item(g.get("GlassDrink"), p["Index"]), B=0))
+    g.run("PrimitiveComponent:SetMaterial", typed, ElementIndex=0,
+          Material=g.item(g.get("DrinkMaterials"), g.item(g.get("GlassDrink"), p["Index"])))
+    g = g.fork(plain, 150)
     milk = g.branch(g.item(g.get("GlassWater"), p["Index"]))
     g.run("PrimitiveComponent:SetMaterial", typed, ElementIndex=0, Material=g.get("WaterMaterial"))
     w = g.fork(milk, 300)
@@ -260,6 +269,7 @@ def build_functions(bp, me):
     g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("Profile"))))
     values = g.get("KitchenValues", SAVE, saved)
     beers.setup(g)
+    wine.setup(g)
     g.run(K + "K2_ClearTimer", FunctionName="Setup")
     beers.restore(g, me, values)
     milk = g.node_of(MAP + "Map_Find", TargetMap=values, Key=KEY + "milk")
@@ -277,6 +287,9 @@ def build_functions(bp, me):
     water = g.node_of(MAP + "Map_Find", TargetMap=values, Key=g.pure(
         S + "Concat_StrStr", A=key_of(g, g.item(g.get("GlassIds"), k)), B=WATER_KEY))
     put(g, "GlassWater", k, g.op("Greater_DoubleDouble", A=pp.out(water, "Value"), B=0.5))
+    drink = g.node_of(MAP + "Map_Find", TargetMap=values, Key=g.pure(
+        S + "Concat_StrStr", A=key_of(g, g.item(g.get("GlassIds"), k)), B=".drink"))
+    put(g, "GlassDrink", k, g.op("Clamp", Value=g.op("Round", A=pp.out(drink, "Value")), Min=0, Max=wine.BEER))
     g.run(me + "ShowKind", Index=k)
     g = g.fork(done, 1100)
     g.set("Loaded", True)  # (UpdateDrinks shows the levels on the next tick)
@@ -294,6 +307,8 @@ def build_functions(bp, me):
     g.run(MAP + "Map_Add", TargetMap=values, Key=key_of(g, ident), Value=g.item(g.get("GlassMl"), k))
     g.run(MAP + "Map_Add", TargetMap=values, Key=g.pure(S + "Concat_StrStr", A=key_of(g, ident), B=WATER_KEY),
           Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.item(g.get("GlassWater"), k)))
+    g.run(MAP + "Map_Add", TargetMap=values, Key=g.pure(S + "Concat_StrStr", A=key_of(g, ident), B=".drink"),
+          Value=g.op("Conv_IntToDouble", InInt=g.item(g.get("GlassDrink"), k)))
     g = g.fork(done, 500)
     beers.save(g, values)
     g.run(LIBRARY + ":WriteSave", Save=saved)
@@ -322,7 +337,8 @@ def build_functions(bp, me):
     hide = g.op("BooleanOR", A=hide_all, B=g.op("NotEqual_IntInt", A=level, B=g.get("Shown")))
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Levels"), index), bNewHidden=hide)
 
-    motion.build_functions(bp, me, HAND)  # #2915: StartTilt, TickPour, TickTilt, TickSip, UpdateHint
+    # (WineKind .. HintWine before the motion: UpdateHint calls HintWine; PourWine needs StartTilt, StopVoice)
+    motion.build_functions(bp, me, HAND, before_hint=lambda: wine.build_functions(bp, me, HAND))  # #2915, #2341
 
     # TickMilk(): the empty carton is package waste; thrown, it is away until the fridge is opened again (src/milk.js)
     g, _ = pp.function(bp, "TickMilk")
@@ -373,6 +389,7 @@ def build_functions(bp, me):
     g, p = pp.function(bp, "PourOut", [("Index", pp.INT)])
     put(g, "GlassMl", p["Index"], 0.0)
     put(g, "GlassWater", p["Index"], False)
+    put(g, "GlassDrink", p["Index"], 0)
     g.set("PourOuts", g.op("Add_IntInt", A=g.get("PourOuts"), B=1))
     g.run(me + "SaveDrinks")
     g.run(me + "UpdateDrinks")
@@ -396,6 +413,7 @@ def build_functions(bp, me):
     g.set("FillTap", p["Tap"])
     g.set("FillIndex", p["Index"])
     put(g, "GlassWater", p["Index"], True)
+    put(g, "GlassDrink", p["Index"], 0)
     g.run(me + "ShowKind", Index=p["Index"])
     g.ret(Used=True)
 
@@ -468,8 +486,9 @@ def build_functions(bp, me):
     busy = g.branch(g.op("Less_IntInt", A=g.get("PourIndex"), B=0))  # #2915: a pour going on takes the press
     empty = g.branch(g.op("Greater_DoubleDouble", A=g.get("MilkMl"), B=0.5))
     # #2914: water and milk are not mixed (pourIn: `Häll ut ${the(k)} först`, after the empty carton, before the brim)
-    mixed = g.branch(g.op("Not_PreBool", A=both(g, g.item(g.get("GlassWater"), g.get("Found")),
-                                                 g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))))
+    mixed = g.branch(g.op("Not_PreBool", A=both(g, g.op("BooleanOR", A=g.item(g.get("GlassWater"), g.get("Found")), B=g.op(
+        "Greater_IntInt", A=g.item(g.get("GlassDrink"), g.get("Found")), B=0)),
+        g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))))
     held = g.item(g.get("GlassMl"), g.get("Found"))
     full = g.branch(g.op("Less_DoubleDouble", A=held, B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.5)))
     # #2915: the carton tips and the level rises over LIFE.drink.pour s; the milk moves at the end (TickPour)
@@ -483,9 +502,12 @@ def build_functions(bp, me):
     r.run(me + "Refuse", Text=r.get("FullText"))
     r.ret(Used=True)
     r = g.fork(mixed, 1800)
-    r.run(me + "Refuse", Text=r.get("WaterText"))
+    r.run(me + "Refuse", Text=r.op("SelectString", A=r.pure(S + "Concat_StrStr", A=r.pure(
+        S + "Concat_StrStr", A="Häll ut ", B=r.item(r.get("TheWords"), r.item(r.get("GlassDrink"), r.get("Found")))), B=" först"),
+        B=r.get("WaterText"), bPickA=r.op("Greater_IntInt", A=r.item(r.get("GlassDrink"), r.get("Found")), B=0)))
     r.ret(Used=True)
-    g.fork(unready, 1900).ret(Used=False)
+    u_ = g.fork(unready, 1900)  # #2341: a bottle or a beer pours into a living room glass
+    u_.ret(Used=pp.out(u_.run(me + "PourWine", Hit=p["Hit"], Held=p["Held"]), "Used"))
     # #2913: not a drinking glass: a coffee cup that stands out takes milk (BP_LundenCoffee.PourMilk, cups.js pourFrom);
     # the carton loses what went in
     c = g.fork(other, 2100)
@@ -500,6 +522,8 @@ def build_functions(bp, me):
     refused = c.branch(c.op("Greater_DoubleDouble", A=pp.out(poured, "Poured"), B=0))
     c.set("MilkMl", c.op("FMax", A=0, B=c.op("Subtract_DoubleDouble", A=c.get("MilkMl"), B=pp.out(poured, "Poured"))))
     c.set("Pours", c.op("Add_IntInt", A=c.get("Pours"), B=1))
+    c.set("PourThing", c.get("Carton"))
+    c.set("PourTime", c.get("PourSeconds"))
     c.run(me + "StartTilt", At=c.pure("Actor:K2_GetActorLocation", target=p["Hit"]))  # #2915: the carton tips, sfx.pour
     c.run(me + "SaveDrinks")
     c.ret(Used=True)
@@ -525,7 +549,8 @@ def build_functions(bp, me):
     now = g.pure(G + "GetTimeSeconds")
     busy = g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextSip")))
     drained = g.branch(g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))
-    g.set("Got", g.op("FMin", A=g.get("SipMl"), B=g.item(g.get("GlassMl"), g.get("Found"))))
+    g.set("Got", g.op("FMin", A=g.op("SelectFloat", A=g.get("WineSipMl"), B=g.get("SipMl"), bPickA=g.op(
+        "GreaterEqual_IntInt", A=g.get("Found"), B=g.get("LivingStart"))), B=g.item(g.get("GlassMl"), g.get("Found"))))
     g.set("SipWater", g.item(g.get("GlassWater"), g.get("Found")))  # #2914: what was drunk (its dirt below)
     left = g.op("Subtract_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=g.get("Got"))
     put(g, "GlassMl", g.get("Found"), g.op("SelectFloat", A=0, B=left, bPickA=g.op("Less_DoubleDouble", A=left, B=0.5)))
@@ -535,6 +560,7 @@ def build_functions(bp, me):
     g = shared_mouth.send(g, "sip")  # #3224: src/dishes.js drink: sfx.mouth('sip'), others see the arm go to the mouth
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("SipSeconds")))
     motion.start_sip(g)  # #2915: up to the mouth and tipped, the gulp halfway
+    g.run(me + "AfterSip", Index=g.get("Found"))  # #2341
     g.run(me + "SaveDrinks")
     g.run(me + "UpdateDrinks")
     # the milky film (#383): BPC_LundenDishes on the player's pawn makes the glass dirty and saves it
@@ -548,7 +574,8 @@ def build_functions(bp, me):
     g.fork(none, 1300).ret(Used=True)
     g.fork(busy, 1500).ret(Used=True)  # (still drinking: the click is taken)
     r = g.fork(drained, 1700)
-    r.run(me + "Refuse", Text=r.get("DrainedText"))
+    r.run(me + "Refuse", Text=r.op("SelectString", A="Glaset är tomt", B=r.get("DrainedText"), bPickA=r.op(
+        "GreaterEqual_IntInt", A=r.get("Found"), B=r.get("LivingStart"))))
     r.ret(Used=True)
     # #2835: not a drinking glass -> delegate held coffee cups to BP_LundenCoffee.DrinkHeldCoffee
     fallback = merge(g, [unready, other], 1900)
@@ -574,6 +601,7 @@ def clean_up(bp, me):
     g.branch(g.op("Less_DoubleDouble", A=g.item(g.get("GlassMl"), k), B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.001)))
     put(g, "GlassMl", k, 0.0)
     put(g, "GlassWater", k, False)
+    put(g, "GlassDrink", k, 0)
     g.run(me + "ShowKind", Index=k)
     g = g.fork(done, 400)
     g.run(me + "SaveDrinks")
@@ -599,7 +627,8 @@ def clean_up(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__), Path(beers.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__), Path(beers.__file__),
+               Path(wine.__file__))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -624,7 +653,7 @@ def build_blueprint():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = {**VARIABLES, **motion.variables(motion.make_widget()), **beers.VARIABLES}  # #2915, #2341
+    variables = {**VARIABLES, **motion.variables(motion.make_widget()), **beers.VARIABLES, **wine.VARIABLES}  # #2915, #2341
     pp.variables(bp, variables)
     for name in variables:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -642,6 +671,7 @@ def build_blueprint():
     g.run(me + "TickMilk")
     g.run(me + "TickBeers")
     g.run(me + "TickFill")
+    g.run(me + "TickHome")
     g.run(me + "UpdateHint")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
@@ -692,7 +722,9 @@ def build_level(cls, spec):
         attach(by_id[id_], carton)
     visibility_pick(actors, carton, c["id"] + " grab", "carry:" + c["id"], c["pick"]["centre"], [max(2.0, a) for a in c["pick"]["halfCm"]])
     roots, levels = [], []
-    for glass in spec["glasses"]:
+    living = len(spec["glasses"])
+    glasses = spec["glasses"] + spec["living"]  # #2341: the living room's glasses after the kitchen's
+    for glass in glasses:
         liquid = root(glass["id"] + " milk", glass)
         for id_ in glass["levels"]:
             attach(by_id[id_], liquid)
@@ -700,22 +732,36 @@ def build_level(cls, spec):
             levels.append(by_id[id_])
         roots.append(liquid)
     values = {
-        "CartonTag": u.Name("carry:" + c["id"]), "GlassTags": [u.Name("carry:" + g["id"]) for g in spec["glasses"]],
-        "GlassIds": [g["id"] for g in spec["glasses"]], "LiquidRoots": roots, "Levels": levels,
-        "GlassMl": [0.0] * len(spec["glasses"]), "MilkFull": float(spec["milk"]["ml"]), "MilkMl": float(spec["milk"]["ml"]),
+        "CartonTag": u.Name("carry:" + c["id"]), "GlassTags": [u.Name("carry:" + g["id"]) for g in glasses],
+        "GlassIds": [g["id"] for g in glasses], "LiquidRoots": roots, "Levels": levels,
+        "GlassMl": [0.0] * len(glasses), "MilkFull": float(spec["milk"]["ml"]), "MilkMl": float(spec["milk"]["ml"]),
         "GlassCap": float(spec["glass"]["ml"]), "PourMl": float(spec["pourMl"]), "SipMl": float(spec["sipMl"]),
         "SipSeconds": float(spec["sipSeconds"]), "Steps": int(spec["steps"]), "EmptyText": spec["texts"]["empty"],
         "FullText": spec["texts"]["full"], "DrainedText": spec["texts"]["drained"],
         "CupFullText": coffee_milk.config()["fullText"], "FridgeTag": u.Name("interact:" + spec["fridgeDoor"]),
         # #2914: tap water
-        "GlassWater": [False] * len(spec["glasses"]), "TapIds": spec["taps"], "FillSeconds": spec["water"]["fillSeconds"],
+        "GlassWater": [False] * len(glasses), "TapIds": spec["taps"], "FillSeconds": spec["water"]["fillSeconds"],
         "WaterText": MIX_TEXTS["water"], "MilkText": MIX_TEXTS["milk"],
         "WaterMaterial": water_material(spec["water"]["colour"], spec["water"]["opacity"]),
-        "LevelMilk": [a.static_mesh_component.get_material(0) for a in levels],
+        # (the living glasses' levels are exported in wine's colour: milk in them looks as in the kitchen's)
+        "LevelMilk": [levels[i % spec["steps"] if i >= living * spec["steps"] else i].static_mesh_component.get_material(0)
+                      for i in range(len(levels))],
         # #2915: the pour's time and the carton's tilt (src/config.js), the pour and gulp sounds
         "PourSeconds": spec["motion"]["pourSeconds"], "TiltDegrees": spec["motion"]["tiltDegrees"], **motion.sounds(PROJECT),
     }
     values.update(beers.values(spec["beers"]))
+    names = ["dricksglaset"] * living + [g["name"] for g in spec["living"]]
+    values.update(wine.values(spec["wine"], names, living, lambda path, colour, opacity: water_material(colour, opacity, path)))
+    splash = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector())
+    splash.set_actor_label("L1007 drinks splash")
+    part = splash.static_mesh_component
+    part.set_mobility(u.ComponentMobility.MOVABLE)
+    part.set_static_mesh(u.load_asset("/Engine/BasicShapes/Cylinder"))
+    part.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    part.set_cast_shadow(False)
+    splash.set_actor_scale3d(u.Vector(wine.SPILL_CM / 100, wine.SPILL_CM / 100, 0.0005))
+    splash.set_actor_hidden_in_game(True)
+    values["Splash"] = splash
     for name, value in values.items():
         drinks.set_editor_property(name, value)
     if not maps.save_map(world, LEVEL):
@@ -726,7 +772,7 @@ def read_spec(path):
     spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["drinks"]
     if "milk" not in spec["glass"]["drinks"]:
         raise RuntimeError("The drinking glass no longer takes milk (ITEMS.glass.drinks)")
-    for glass in spec["glasses"]:
+    for glass in spec["glasses"] + spec["living"]:
         if len(glass["levels"]) != spec["steps"]:
             raise RuntimeError(f"{glass['id']}: expected {spec['steps']} milk levels")
     # #2914: the basin taps (dishes.js isBasinTap: every tap but the showers) fill and empty the glass
@@ -736,6 +782,7 @@ def read_spec(path):
         raise RuntimeError("The export has no basin taps")
     spec["water"] = web_water()
     spec["motion"] = motion.web_motion(REPO)  # #2915
+    spec["wine"] = wine.data(spec)  # #2341
     spec["beers"] = beers.data(REPO, json.loads(path.read_text(encoding="utf-8"))["interaction"]["carry"]["items"])  # #2341
     return spec
 

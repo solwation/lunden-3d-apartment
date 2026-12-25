@@ -13,7 +13,7 @@ import { AIRFRYER_BASKET_ID, FRIES_BAG_ID, airFryerRows, friesRows } from './exp
 const SEED = 2857;
 export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
 /** #2872: the OvenTray and the Chicken the last export built (export-oven.js reads the tray's spot and the bird's skins). */
-export const homeThings = { ovenTray: null, chicken: null, airFryer: null, ovenFries: null };
+export const homeThings = { ovenTray: null, chicken: null, airFryer: null, ovenFries: null, living: null };
 
 /** [{ object, id, type, name, source, seed, holdable? }]: one exported node (with its parts) per thing, in world space. */
 export async function exportHomeThings(world) {
@@ -108,6 +108,20 @@ export async function exportHomeThings(world) {
     homeThings.ovenTray = tray;
     hooks.forEach((hook, i) => add(`furn_wand_hook_${i}`, 'wand-hook', 'kroken', `src/toys.js#Wand parts; src/config.js#TOYS.wands (${i})`, hook, null, SEED + 300 + i));
     add(AIRFRYER_BASKET_ID, 'airfryer-basket', 'korgen i airfryern', 'src/airfryer.js; src/config.js#AIRFRYER.basket', basket, null, SEED + 310);
+    // #2341: the living room's glasses and bottles (src/things.js; main.js buildThings(world.things)): BESTÅ's wine, champagne
+    // and whisky glasses and whisky bottles, the wine rack's bottles. Holdables of their own; export-drinks.js pours them.
+    const { buildThings } = await import('../../src/things.js');
+    Math.random = wateringRandom(SEED + 400);
+    const loose = world.things.filter((t) => ['glass', 'wine', 'champagne', 'whisky'].includes(t.kind));
+    if (!loose.length) throw Error('Missing the living room glasses and bottles');
+    homeThings.living = buildThings(new THREE.Group(), camera, loose).map((thing, i) => {
+      thing.liquid?.mesh.removeFromParent(); // (empty at home: export-drinks.js bakes the levels)
+      thing.model.updateWorldMatrix(true, true);
+      const id = `furn_living_${thing.kind}_${i}`;
+      add(id, thing.kind === 'glass' ? 'glass' : 'bottle', thing.name, 'src/things.js; src/furniture.js#besta, #winerack', thing.model, thing, SEED + 400 + i);
+      things.at(-1).late = true; // (after the other carry things, so their carry indices stay)
+      return { id, kind: thing.kind, name: thing.name, model: thing.model, inner: loose[i].inner };
+    });
     return things;
   } finally {
     Math.random = sceneRandom;

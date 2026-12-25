@@ -197,7 +197,7 @@ def _percent(g, k):
     return g.pure(S + "Conv_IntToString", InInt=g.op("Round", A=g.op("Multiply_DoubleDouble", A=g.op("FClamp", Value=k, Min=0, Max=1), B=100)))
 
 
-def build_functions(bp, me, hand_path):
+def build_functions(bp, me, hand_path, before_hint=None):
     """The motion and hint functions; call before UseDrinks / DrinkHeld are built (they call StartTilt)."""
     HAND = hand_path
 
@@ -209,7 +209,8 @@ def build_functions(bp, me, hand_path):
     # StartTilt(At): the carton tips for PourSeconds (Milk.pour) and sfx.pour plays at the glass or cup
     g, p = pp.function(bp, "StartTilt", [("At", pp.VEC)])
     g.run(me + "StopVoice")
-    g.set("TiltUntil", g.op("Add_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("PourSeconds")))
+    g.set("TiltUntil", g.op("Add_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("PourTime")))
+    g.set("TiltThing", g.get("PourThing"))
     g.set("PourVoice", g.pure(G + "SpawnSoundAtLocation", Sound=g.get("PourSound"), Location=p["At"]))
     g.set("PourSounds", g.op("Add_IntInt", A=g.get("PourSounds"), B=1))
 
@@ -219,14 +220,14 @@ def build_functions(bp, me, hand_path):
     target = g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.op("Less_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("TiltUntil")))
     g.set("Tilt", g.op("Add_DoubleDouble", A=g.get("Tilt"), B=g.op("Multiply_DoubleDouble", A=g.op(
         "Subtract_DoubleDouble", A=target, B=g.get("Tilt")), B=g.op("FMin", A=1.0, B=g.op("Multiply_DoubleDouble", A=p["Delta"], B=EASE)))))
-    g.branch(_all(g, _valid(g, g.get("Hand")), _valid(g, g.get("Carton"))))
+    g.branch(_all(g, _valid(g, g.get("Hand")), _valid(g, g.get("TiltThing"))))
     hand = g.get("Hand")
     held = g.get("Held", HAND, hand)
     g.branch(_all(g, g.op("GreaterEqual_IntInt", A=held, B=0),
-                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, hand), B=g.get("Carton"))))
+                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, hand), B=g.get("TiltThing"))))
     base = g.item(g.get("HeldRotation", HAND, hand), g.op("Max", A=held, B=0))
     roll = g.op("Multiply_DoubleDouble", A=g.get("TiltDegrees"), B=g.op("Multiply_DoubleDouble", A=g.get("Tilt"), B=-1.0))
-    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("Carton"), bSweep=False, bTeleport=True,
+    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("TiltThing"), bSweep=False, bTeleport=True,
           NewRelativeRotation=g.op("ComposeRotators", A=base, B=g.op("MakeRotator", Roll=roll)))
 
     # TickPour(): the level rises over PourSeconds (pourIn animate); at the end the milk leaves the carton and the glass
@@ -235,18 +236,25 @@ def build_functions(bp, me, hand_path):
     g.branch(_all(g, g.op("GreaterEqual_IntInt", A=g.get("PourIndex"), B=0), _valid(g, g.get("Hand"))))
     hand = g.get("Hand")
     kept = _all(g, g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, hand), B=0),
-                g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, hand), B=g.get("Carton")))
+                g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", HAND, hand), B=g.get("PourThing")))
     cancel = g.branch(kept)
     t = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("PourStart")),
-             B=g.op("FMax", A=g.get("PourSeconds"), B=0.01))
+             B=g.op("FMax", A=g.get("PourTime"), B=0.01))
     finished = g.branch(g.op("Less_DoubleDouble", A=t, B=1.0))
     _put(g, "GlassMl", g.get("PourIndex"), g.op("Add_DoubleDouble", A=g.get("PourFrom"),
                                                  B=g.op("Multiply_DoubleDouble", A=g.get("PourGot"), B=t)))
     f = g.fork(finished, 300)
     _put(f, "GlassMl", f.get("PourIndex"), f.op("Add_DoubleDouble", A=f.get("PourFrom"), B=f.get("PourGot")))
+    f.set("PourIndex", -1)
+    # the source loses what went in: the carton, or a beer (#2341); the bottles never run dry
+    other = f.branch(f.op("EqualEqual_ObjectObject", A=f.get("PourThing"), B=f.get("Carton")))
     f.set("MilkMl", f.op("FMax", A=0, B=f.op("Subtract_DoubleDouble", A=f.get("MilkMl"), B=f.get("PourGot"))))
     f.set("Pours", f.op("Add_IntInt", A=f.get("Pours"), B=1))
-    f.set("PourIndex", -1)
+    b = f.fork(other, 450)
+    b.branch(b.op("GreaterEqual_IntInt", A=b.get("PourBeer"), B=0))
+    _put(b, "BeerMl", b.get("PourBeer"), b.op("FMax", A=0, B=b.op(
+        "Subtract_DoubleDouble", A=b.item(b.get("BeerMl"), b.get("PourBeer")), B=b.get("PourGot"))))
+    f = _merge(f, [f.exec, b.exec], 520)
     f.run(me + "StopVoice")
     f.run(me + "SaveDrinks")
     c = g.fork(cancel, 600)
@@ -286,6 +294,9 @@ def build_functions(bp, me, hand_path):
     g.set("SipIndex", -1)
     g.fork(gone, 700).set("SipIndex", -1)
 
+    if before_hint:
+        before_hint()  # #2341: drinks_wine's functions (HintWine, called below)
+
     # UpdateHint(): the web's prompt row for the drinks (src/main.js): a job's progress, a fresh refusal, the carton
     # aimed at a drinking glass (the pour or its reason), the glass in the hand (drink)
     g, _ = pp.function(bp, "UpdateHint")
@@ -313,10 +324,15 @@ def build_functions(bp, me, hand_path):
     reason = _select(g, g.op("LessEqual_DoubleDouble", A=g.get("MilkMl"), B=0.5), g.get("EmptyText"), _select(
         g, _all(g, g.item(g.get("GlassWater"), at), g.op("Greater_DoubleDouble", A=in_glass, B=0.5)), g.get("WaterText"), _select(
             g, g.op("GreaterEqual_DoubleDouble", A=in_glass, B=g.op("Subtract_DoubleDouble", A=g.get("GlassCap"), B=0.5)),
-            g.get("FullText"), _select(g, pad, "Tryck X för att " + POUR_WORDS, "Tryck E för att " + POUR_WORDS))))
+            g.get("FullText"), _cat(g, _select(g, pad, "Tryck X för att ", "Tryck E för att "), "hälla mjölk i ",
+                                    g.item(g.get("GlassNames"), at)))))
     pouring_at = _all(g, holding, g.op("EqualEqual_ObjectObject", A=held_actor, B=g.get("Carton")),
                       g.op("GreaterEqual_IntInt", A=aimed, B=0))
-    glass_held = _all(g, holding, g.op("GreaterEqual_IntInt", A=pp.out(g.run(me + "FindGlass", Thing=held_actor), "Index"), B=0))
+    g.run(me + "HintWine", Held=held_actor, Aimed=aimed, Pad=pad)  # #2341
+    own = pp.out(g.run(me + "FindGlass", Thing=held_actor), "Index")
+    glass_held = _all(g, holding, g.op("GreaterEqual_IntInt", A=own, B=0), g.op(
+        "BooleanOR", A=g.op("Less_IntInt", A=own, B=g.get("LivingStart")),
+        B=g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.op("Max", A=own, B=0)), B=0.5)))
     # #2341: a beer with something left in it (drinks_beer.py)
     beer = g.pure(A + "Array_Find", TargetArray=g.get("Beers"), ItemToFind=held_actor)
     beer_held = _all(g, holding, g.op("GreaterEqual_IntInt", A=beer, B=0), g.op(
@@ -325,13 +341,15 @@ def build_functions(bp, me, hand_path):
     drink = _select(g, pad, "Tryck RT för att " + DRINK_WORDS, "Klicka för att " + DRINK_WORDS)
     refused = _all(g, g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("RefusedAt")), B=REFUSAL_SECONDS),
                    g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("LastRefusal"))))
-    pour_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("PourStart")), B=g.op("FMax", A=g.get("PourSeconds"), B=0.01))
+    pour_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("PourStart")), B=g.op("FMax", A=g.get("PourTime"), B=0.01))
     sip_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("SipStart")), B=g.op("FMax", A=g.get("SipDuration"), B=0.01))
     words = _select(g, g.op("GreaterEqual_IntInt", A=g.get("PourIndex"), B=0),
-                    _cat(g, POUR_WORDS[0].upper() + POUR_WORDS[1:] + " … ", _percent(g, pour_k), " %"), _select(
+                    _cat(g, g.get("PourLabel"), " … ", _percent(g, pour_k), " %"), _select(
         g, g.op("GreaterEqual_IntInt", A=g.get("SipIndex"), B=0),
         _cat(g, DRINK_WORDS[0].upper() + DRINK_WORDS[1:] + " … ", _percent(g, sip_k), " %"), _select(
-            g, refused, g.get("LastRefusal"), _select(g, pouring_at, reason, _select(g, glass_held, drink, "")))))
+            g, refused, g.get("LastRefusal"), _select(g, pouring_at, reason, _select(
+                g, g.pure(S + "NotEqual_StrStr", A=g.get("WineHint"), B=""), g.get("WineHint"),
+                _select(g, glass_held, drink, ""))))))
     words = _select(g, g.pure(G + "IsGamePaused"), "", words)
     g.branch(g.pure(S + "NotEqual_StrStr", A=words, B=g.get("HintWords")))
     g.set("HintWords", words)
@@ -344,6 +362,11 @@ def start_pour(g, me):
     g.set("PourGot", g.op("FMin", A=g.get("PourMl"), B=g.op("FMin", A=room, B=g.get("MilkMl"))))
     g.set("PourFrom", g.item(g.get("GlassMl"), g.get("Found")))
     g.set("PourStart", g.pure(G + "GetTimeSeconds"))
+    g.set("PourThing", g.get("Carton"))
+    g.set("PourTime", g.get("PourSeconds"))
+    g.set("PourBeer", -1)
+    g.set("PourLabel", _cat(g, "Hälla mjölk i ", g.item(g.get("GlassNames"), g.get("Found"))))
+    _put(g, "GlassDrink", g.get("Found"), 0)
     g.set("PourIndex", g.get("Found"))
     g.run(me + "ShowKind", Index=g.get("Found"))  # #2914: milk's own material (the glass may have held water before)
     g.run(me + "StartTilt", At=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Glasses"), g.get("Found"))))

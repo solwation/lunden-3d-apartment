@@ -6,7 +6,7 @@ and tipped (BeerCan.tick), sfx.gulp, the room's sip and the statistic `beer`. Em
 name ("den tomma burken" / "den tomma flaskan"); thrown away it is gone, hidden and out of reach, until the fridge is next
 opened after being shut, when a full one stands on its shelf again (discard / idle).
 Saved in KitchenValues `l1007.drinks.beer<i>` (ml; missing = full) and `l1007.drinks.beer<i>.away`.
-Not ported: pouring a beer into a wine glass, the lighter beer riding higher in the hand, the beer's life portion, the
+Pouring it into a glass: drinks_wine.py. Not ported: the lighter beer riding higher in the hand, the beer's life portion, the
 cleaning codes throwing away the empties.
 """
 import json

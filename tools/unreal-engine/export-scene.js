@@ -1665,7 +1665,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const fridgeLid = world.lids.find((l) => l.kind === 'fridge' && !l.freezer), fridgeDoor = interactionNodes.get(fridgeLid?.door);
     const glasses = (loose.stored ?? []).filter((s) => s.type === 'glass').map((s) => ({ id: s.id, model: s.holdable.model }));
     const { DRINKS_ZONE, exportDrinks } = await import('./export-drinks.js');
-    const drinks = await exportDrinks(world, { fridge: fridgeLid, fridgeDoor, glasses }, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    const living = (await import('./export-home-things.js')).homeThings.living; // #2341
+    const drinks = await exportDrinks(world, { fridge: fridgeLid, fridgeDoor, glasses, living }, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root: drinks.root, zone: DRINKS_ZONE, triangles: drinks.triangles, what: 'L1007 milk carton and the milk in the drinking glasses' });
     measurements.interaction.drinks = drinks.rows;
     // #2640: the microwave's panel, time button, display and turntable (export-microwave.js; rows only, no zone: its door is

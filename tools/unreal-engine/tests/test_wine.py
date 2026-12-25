@@ -1,0 +1,242 @@
+"""PIE test of #2341: the living room's glasses and bottles (BP_LundenDrinks, drinks_wine.py): pour wine with E, spill on
+a full glass, drink with a click, pour a beer into a glass, keep it over a restart, wash it at the tap and empty it at
+its place in BESTÅ.
+
+Run with -WithRhi. LUNDEN_WINE_CAPTURE=<folder> writes viewport pictures.
+"""
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
+
+MAP = "/Game/Lunden/Maps/L_Lunden"
+FLOOR = 1.4
+TABLE = (398.0, 1052.0, FLOOR + 47.0)  # on the coffee table's top (src/config.js coffeetable), east of the book and the fruit bowl
+DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C"
+u.AutomationScheduler.set_latent_command_timeout(600)
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+    levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+    if not u.EditorLoadingAndSavingUtils.load_map(MAP):
+        raise RuntimeError("Compose L_Lunden first")
+    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["drinks"]
+    capture = os.environ.get("LUNDEN_WINE_CAPTURE")
+    isolated = save_isolation.isolate()
+    state, out = {}, {}
+    deadline = time.monotonic() + 500
+    living = len(spec["glasses"])
+    wine_glass = living + next(i for i, g in enumerate(spec["living"]) if g["name"] == "vinglaset")
+    other_glass = living + next(i for i, g in enumerate(spec["living"]) if g["name"] == "champagneglaset")
+    wine = next(b for b in spec["bottles"] if b["kind"] == "wine")
+
+    def wait():
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"Wine test timed out: {out}")
+        yield
+
+    def settle(seconds):
+        start = u.GameplayStatics.get_time_seconds(state["game"])
+        while u.GameplayStatics.get_time_seconds(state["game"]) - start < seconds:
+            yield from wait()
+
+    def value(name):
+        return state["drinks"].get_editor_property(name)
+
+    def at(name, i):
+        return list(value(name))[i]
+
+    def check(label, ok):
+        if not ok:
+            d = state["drinks"]
+            out.update(ml=list(value("GlassMl")), kind=list(value("GlassDrink")), refusal=value("LastRefusal"),
+                       held=state["hand"].get_editor_property("Held"), pours=d.get_editor_property("WinePours"),
+                       aim=str(state["hand"].get_editor_property("HitActor")))
+            raise RuntimeError(f"{label}: {out}")
+        u.log("LUNDEN_WINE_CHECK " + label)
+
+    def play():
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn:
+                hand = next((c for c in pawn.get_components_by_class(u.ActorComponent)
+                             if c.get_class().get_name() == "BPC_LundenHand_C"), None)
+                drinks = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:drinks")
+                if hand and hand.get_editor_property("HomeReady") and drinks and drinks[0].get_editor_property("Loaded"):
+                    break
+                if drinks and u.GameplayStatics.get_time_seconds(game) > 20:
+                    raise RuntimeError(f"The drinks never loaded: {len(drinks[0].get_editor_property('Bottles'))} bottles, "
+                                       f"{len(drinks[0].get_editor_property('Glasses'))} glasses")
+            yield from wait()
+        state.update(game=game, pawn=pawn, hand=hand, pc=pawn.get_controller(), drinks=drinks[0])
+        sky, = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky")
+        sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 21, "Hour": 14,
+                                   "TimeScale": 0.0, "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+        sky.call_method("UpdateSky")
+        yield from settle(1.0)
+
+    def stop():
+        levels.editor_request_end_play()
+        while editor.get_game_world():
+            yield from wait()
+
+    def press(key="E", after=0.4):
+        game, pc = state["game"], state["pc"]
+        u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
+        yield
+        yield from settle(after)
+
+    def stand(target, where):
+        pawn, pc = state["pawn"], state["pc"]
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(where[0], where[1], FLOOR + half + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from settle(0.4)
+        eye = pc.player_camera_manager.get_camera_location()
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, u.Vector(*target)))
+        yield from settle(0.4)
+
+    def picture(name, zoom=40.0):
+        if not capture:
+            return
+        if zoom:  # (closer, so the glass's drink shows)
+            u.SystemLibrary.execute_console_command(state["game"], f"fov {zoom}", state["pc"])
+        yield from settle(0.3)
+        Path(capture).mkdir(parents=True, exist_ok=True)
+        target = Path(capture) / (name + ".png")
+        target.unlink(missing_ok=True)
+        size = viewport_capture.request(state["game"], target, state["pc"])
+        while not target.is_file():
+            yield from wait()
+        viewport_capture.verify(target, size)
+        if zoom:
+            u.SystemLibrary.execute_console_command(state["game"], "fov 0", state["pc"])
+
+    def item(ident):
+        return [str(t) for t in state["hand"].get_editor_property("ItemTags")].index(ident)
+
+    def carry(ident):
+        tag = "carry:" + ident
+        box = u.GameplayStatics.get_all_actors_with_tag(state["game"], tag)[0]
+        return item(ident), box.get_attach_parent_actor(), box
+
+    def take(ident):
+        state["hand"].call_method("Take", carry(ident))
+        yield from settle(0.4)
+
+    def put(where):
+        hand = state["hand"]
+        i = hand.get_editor_property("Held")
+        hand.call_method("Release", (u.Vector(*where), list(hand.get_editor_property("HomeRotation"))[i], False))
+        yield from settle(0.4)
+
+    def home():
+        hand = state["hand"]
+        i = hand.get_editor_property("Held")
+        hand.call_method("Release", (list(hand.get_editor_property("HomeLocation"))[i],
+                                     list(hand.get_editor_property("HomeRotation"))[i], True))
+        yield from settle(0.6)
+
+    def poured():
+        while value("PourIndex") >= 0:
+            yield from wait()
+        yield from settle(0.4)
+
+    try:
+        yield from play()
+        check("the living glasses and the bottles", len(value("Glasses")) == living + len(spec["living"])
+              and len(value("Bottles")) == len(spec["bottles"]) >= 8)
+        glass_id = at("GlassIds", wine_glass)
+        yield from take(glass_id)
+        yield from put(TABLE)
+        check("the glass stands on the coffee table, empty", at("GlassMl", wine_glass) == 0)
+        yield from take(wine["id"])
+        aim = (TABLE[0], TABLE[1], TABLE[2] + 14)
+        yield from stand(aim, (TABLE[0] + 75, TABLE[1] - 30))
+        check("the hint offers the wine", value("HintWords") == "Tryck E för att hälla vin i vinglaset")
+        yield from press("E", 0.35)
+        yield from picture("pouring", 0)
+        yield from poured()
+        full = 250 * 0.45
+        check("E pours to the wine's level", abs(at("GlassMl", wine_glass) - full) < 0.1 and at("GlassDrink", wine_glass) == 1
+              and value("WinePours") == 1)
+        yield from press("E", 0.3)
+        splash = value("Splash")
+        check("E on a full glass runs it over", value("Spills") == 1 and not splash.get_editor_property("hidden")
+              and abs(at("GlassMl", wine_glass) - full) < 0.1)
+        yield from settle(1.2)
+        yield from stand(aim, (TABLE[0] + 75, TABLE[1] - 30))
+        yield from picture("filled-and-spilled")
+
+        yield from home()  # the bottle back in the rack
+        yield from take(glass_id)
+        yield from press("LeftMouseButton", 0.3)
+        yield from picture("sip", 0)
+        yield from settle(1.0)
+        check("a click drinks a sip", abs(at("GlassMl", wine_glass) - (full - 37.5)) < 0.1)
+        yield from put(TABLE)
+
+        # a beer into another glass: the beer loses what it pours
+        flute = at("GlassIds", other_glass)
+        yield from take(flute)
+        yield from put((TABLE[0], TABLE[1] - 20, TABLE[2]))
+        beer_ml = at("BeerMl", 0)
+        yield from take("furn_fridge_beer_0")
+        used = state["drinks"].call_method("UseDrinks", (carry(flute)[2], value("Beers")[0], True))
+        out["beer use"] = str(used)
+        yield from poured()
+        got = at("GlassMl", other_glass)
+        check("beer pours into a glass", abs(got - 250 * 0.85) < 0.1 and at("GlassDrink", other_glass) == 4
+              and abs(at("BeerMl", 0) - (beer_ml - got)) < 0.1)
+        yield from stand((TABLE[0], TABLE[1] - 10, TABLE[2] + 12), (TABLE[0] + 75, TABLE[1] - 30))
+        yield from picture("beer-in-glass")
+        yield from home()
+
+        kept = at("GlassMl", wine_glass)
+        yield from stop()
+        yield from play()
+        check("kept over a restart", abs(at("GlassMl", wine_glass) - kept) < 0.1 and at("GlassDrink", wine_glass) == 1
+              and at("GlassDrink", other_glass) == 4)
+
+        # washed by hand: the drink poured out at the tap first, then the scrub
+        dishes = state["pawn"].get_component_by_class(u.load_class(None, DISHES))
+        dirty = [str(t) for t in dishes.get_editor_property("ItemTags")].index(glass_id)
+        check("the drunk glass is dirty", list(dishes.get_editor_property("Levels"))[dirty] == 2)
+        yield from take(glass_id)
+        kitchen = [str(t) for t in dishes.get_editor_property("TapIds")]
+        tap = next(a for a in u.GameplayStatics.get_all_actors_of_class(state["game"], u.Actor)
+                   if a.get_class().get_name() == "BP_LundenSwingDoor_C" and str(a.get_editor_property("Id")) in kitchen)
+        hit = tap.get_attached_actors(True, True)[0]
+        held = state["hand"].get_editor_property("HeldActor")
+        state["drinks"].call_method("UseDrinks", (hit, held, True))
+        yield from settle(0.3)
+        check("poured out at the tap", at("GlassMl", wine_glass) == 0 and at("GlassDrink", wine_glass) == 0)
+        for _ in range(2):  # the tap on, then the scrub
+            dishes.call_method("TryUse", (held, hit))
+            yield from settle(1.0)
+        yield from settle(8.0)
+        check("washed", list(dishes.get_editor_property("Levels"))[dirty] == 0)
+
+        # back at its place in BESTÅ a glass is empty and clean
+        yield from home()
+        yield from take(flute)
+        yield from home()
+        check("put back in BESTÅ it is empty", at("GlassMl", other_glass) == 0 and at("GlassDrink", other_glass) == 0)
+        u.log("LUNDEN_WINE_OK " + json.dumps(out, ensure_ascii=False))
+    finally:
+        levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolated, editor)

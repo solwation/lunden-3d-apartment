@@ -177,6 +177,8 @@ def read_spec(path):
     # (a type that starts dirty is no dish: the laundry's garments, #2891, are washed in the machine)
     types = {w["type"]: w for w in contract["washable"] if w["start"] == "clean"}
     def kind(item):  # (the board's rack is no store in the export: no front, so no `store` row; its id names it)
+        if item["id"].startswith("furn_living_glass_"):
+            return "glass"  # #2341: the living room's glasses (no store: their home is in BESTÅ)
         return "board" if item["id"].startswith("furn_life_boardRack_") else item.get("store", {}).get("type")
 
     items = [{"id": i["id"], "name": i["name"], "type": kind(i)} for i in interaction["carry"]["items"] if kind(i) in types]
@@ -198,7 +200,9 @@ def read_spec(path):
     return {"items": items, "taps": taps, "seconds": contract["washSeconds"], "goals": contract["goals"],
             "slotCleanOnly": [store["id"] in clean_only for store, _ in flat], "cupIndices": cup_indices,
             "cupRingBelowFill": contract["cupRingBelowFill"],
-            "overlays": [[i, list(o[1]), list(o[2]), list(o[3]), o[4], o[0]] for i, item in enumerate(items) for o in dirt(item["type"])]}
+            "overlays": [[i, list(o[1]), list(o[2]), list(o[3]), o[4], o[0]] for i, item in enumerate(items)
+                         # (the web's things.js Glass shows no dirt: the life glass's film would not fit a stemmed one)
+                         if not item["id"].startswith("furn_living_glass_") for o in dirt(item["type"])]}
 
 
 def is_valid(g, obj):
