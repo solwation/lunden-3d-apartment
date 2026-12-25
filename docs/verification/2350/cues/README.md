@@ -19,4 +19,11 @@ The web picture is `web-capture.cjs <repo> <server> <out>` (the same state set d
 | `test_billiards_shared` (PIE, `-WithRhi -FixedFps 20`): the launcher's `th d<i>` rows, commands, a refused take, an empty rack and offline | all steps pass (`LUNDEN_BILLIARDS_SHARED_OK`); the run is marked failed by a Blueprint runtime error in `BP_LundenMirror` `UpdateHeld` (#2348) |
 | `test_billiards` (PIE): local game | all steps pass (`LUNDEN_BILLIARDS_PIE_OK`), marked failed by the same error |
 
-Not covered: a PIE game against a live web browser; laying a cue down or picking up a laid one (not ported).
+## Laying a cue down (added after `30922c744`)
+
+E on the floor stands the held cue there; E on it takes it up again (`test_billiards_shared`, `cue-laid`):
+
+![](unreal-cue-laid.png)
+
+`test_billiards` and `test_billiards_shared` pass, and the launcher test also covers the `put` reaching the web player.
+No placement ghost is drawn. The live game against a browser is in [../acceptance/](../acceptance/README.md).
