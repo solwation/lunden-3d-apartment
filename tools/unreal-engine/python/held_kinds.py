@@ -4,6 +4,8 @@ The web decides by the held object's class or its item type's tags; Unreal's han
 table says the same per id family. build_network.py writes it into BPC_LundenNetwork.HeldKinds (HeldState). Weapons and
 the ball travel as `h` and have no category; the flashlight is read from the hand itself (lit or not). Fruit goes by the
 web's name in the export's carry items. An id no rule knows is the web's fallback, 'box'.
+#2355: a caught fish (river_fishing_kept_<n>) is 'fish' and a shark fin (river_fishing_fin_<n>, river_fishing_fin.py) is
+'sharkfin' (src/heldcategory.js isCaughtFish / isSharkFin), so other players see them in the hand.
 """
 
 # (prefix, category); the first match wins. '' = nothing on `hi`.
@@ -20,7 +22,8 @@ RULES = (
     ("coffee-jug", "bottle"), ("coffee-scoop", "tool"), ("coffee-cup-", "cup"), ("kitchen-pan", "pan"),
     ("kitchen-fish-finger", "fishfinger"), ("kitchen-milk", "bottle"), ("kitchen-fries", "fries"),
     ("kitchen-raw-egg", "food"), ("kitchen-egg", "food"), ("kitchen-sausage-", "food"), ("kitchen-bun-", "food"),
-    ("kitchen-billys-", "food"), ("kitchen-pirog-", "food"), ("river_fishing_kept_", "fish"), ("waste-bag-", "bag"),
+    ("kitchen-billys-", "food"), ("kitchen-pirog-", "food"), ("river_fishing_kept_", "fish"),
+    ("river_fishing_fin_", "sharkfin"), ("waste-bag-", "bag"),
 )
 FRUIT = {"äpplet": "food", "apelsinen": "orange", "clementinen": "orange", "päronet": "pear", "bananen": "banana"}
 

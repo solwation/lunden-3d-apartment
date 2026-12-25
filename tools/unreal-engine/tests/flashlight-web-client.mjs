@@ -3,8 +3,9 @@
 // src/toys.js Flashlight, so the class name gives 'flashlight'), five states a second (GHOSTS.sendEvery); another player's
 // held thing is read exactly as src/ghosts.js Ghost.push does (`hi = cleanHeldCategory(hi)`, '' when the state has none).
 // #3052: a lamp held but switched off is the category 'flashlightoff' (toys.js Flashlight `on`).
+// #2355: a caught fish (src/fishing.js CaughtFish `isCaughtFish`) and a shark fin (src/sharkfin.js `isSharkFin`) in the hand.
 //   node tools/unreal-engine/tests/flashlight-web-client.mjs ws://127.0.0.1:PORT/players Name
-// stdin, one JSON per line: { "hold": "flashlight" | "flashlightoff" | "pocket" | null } (pocket: put away, the hand is empty), { "leave": 1 }
+// stdin, one JSON per line: { "hold": "flashlight" | "flashlightoff" | "fish" | "sharkfin" | "pocket" | null } (pocket: put away, the hand is empty), { "leave": 1 }
 // stdout: { "welcome": id }, { "sent": { hi } } per own state, { "seen": id, "hi": key } for each other player's state.
 import readline from 'node:readline';
 import { heldCategory, cleanHeldCategory } from '../../../src/heldcategory.js';
@@ -14,6 +15,9 @@ const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`, { headers: { Origin: 'https://solwation.github.io' } });
 class Flashlight { on = true; } // (src/toys.js Flashlight: heldCategory reads the class name and `on`)
 const lamp = new Flashlight();
+class CaughtFish { isCaughtFish = true; } // (#2355: heldCategory reads these flags)
+class SharkFin { isSharkFin = true; }
+const catches = { fish: new CaughtFish(), sharkfin: new SharkFin() };
 let id = '', hand = null; // what heldItem() returns: the lamp in the hand, or nothing (pocketed or put back)
 
 function sendState() {
@@ -46,6 +50,6 @@ ws.addEventListener('message', (e) => {
 ws.addEventListener('close', () => process.exit(0));
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   const cmd = JSON.parse(line);
-  if ('hold' in cmd) { lamp.on = cmd.hold === 'flashlight'; hand = cmd.hold?.startsWith('flashlight') ? lamp : null; send(); }
+  if ('hold' in cmd) { lamp.on = cmd.hold === 'flashlight'; hand = cmd.hold?.startsWith('flashlight') ? lamp : catches[cmd.hold] ?? null; send(); }
   if (cmd.leave) ws.close();
 });

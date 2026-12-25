@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const [base, out, only] = process.argv.slice(2); // only: a comma list of shot names (default all)
-const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'phone', 'reach-handle', 'reach-low',
+const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'fish', 'sharkfin', 'phone', 'reach-handle', 'reach-low',
   'aim-rifle', 'aim-nerf', 'aim-bow', 'aim-wand', 'aim-saber', 'aim-ball',
   'sleep-sit', 'sleep-legs', 'sleep-lie', 'sleep-side',
   'turn-step', 'lean-curve', 'sit-long', 'jump-up', 'jump-fall', 'stair-rail', 'knock-hit', 'knock-head', 'knock-fall', 'self-stand', 'self-hit-left', 'self-swing', 'self-head-left', 'self-twice-left', 'self-typing'].map((name) => ({ name }))

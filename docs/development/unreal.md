@@ -5686,6 +5686,11 @@ in the graph; fruit by the web's name), 'flashlightoff', and 'paper' for the dra
 thing and the first-person arms from the mirror's capture. The first-person body shows nothing, as on the web. Rebuild
 with `build_network.py` and `build_avatar_looks.py --mirror-only` (also lock BPC_LundenNetwork, BP_LundenMirror,
 M_LundenMirror). Test: `tests/test_own_held.py`; pictures: [docs/verification/2348/own/](../verification/2348/own/README.md).
+#2355: a caught fish (`river_fishing_kept_<n>`) is sent as 'fish' and a shark fin (`river_fishing_fin_<n>`) as
+'sharkfin', and another player's fish or fin shows in their hand (`SM_LundenHeld_fish` / `_sharkfin`). Tests:
+`tests/test_held_fish.py` (`-WithRhi`: our wire row and replayed "i" rows) and `dotnet test unreal/Launcher.Tests --filter
+FullyQualifiedName~FishAndFin` (the web field and a round trip with a web player through the local Worker); pictures:
+[docs/verification/2355/held/](../verification/2355/held/README.md).
 
 ```text
 node tools/unreal-engine/avatar-held.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-held
