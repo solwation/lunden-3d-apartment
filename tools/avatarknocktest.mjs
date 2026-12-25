@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { lifeEvent, nearestShooter, knockPose, KNOCK_TOTAL } from '../src/avatarknock.js';
+import { lifeEvent, knockPair, nearestShooter, knockPose, KNOCK_TOTAL } from '../src/avatarknock.js';
 import { hitDir } from '../src/avatarhit.js';
 import { AVATAR_KNOCK as K } from '../src/config.js';
 
@@ -16,6 +16,33 @@ test('#2167 lives drop = hit; rise together with a teleport = knockout; no react
   assert.equal(lifeEvent(null, 3, true), null, 'first state');
   assert.equal(lifeEvent(3, null, true), null, 'an older client without lives');
   assert.equal(lifeEvent(3, 3, false), null);
+});
+
+test('#3319 the room\'s real order: the rise and the teleport in separate states pair up within AVATAR_KNOCK.pair s, either order', () => {
+  const ms = K.pair * 1000;
+  let pend = {};
+  assert.equal(knockPair(pend, 1, 3, false, 1000, 'old'), null, 'the rise alone (at the old place) is no reaction yet');
+  assert.deepEqual(knockPair(pend, 3, 3, true, 1300, 'start'), { ev: 'ko', here: 'old' }, 'its teleport a round trip later: knockout where it stood');
+  assert.equal(knockPair(pend, 3, 3, true, 1400, 'x'), null, 'paired once: a later teleport is no second knockout');
+  pend = {};
+  assert.equal(knockPair(pend, 3, 3, true, 1000, 'old'), null, 'the teleport first');
+  assert.deepEqual(knockPair(pend, 1, 3, false, 1200, 'start'), { ev: 'ko', here: 'old' }, 'then the rise: knockout at the place before the teleport');
+  pend = {};
+  assert.deepEqual(knockPair(pend, 1, 3, true, 1000, 'old'), { ev: 'ko', here: 'old' }, 'both in one state still works');
+  pend = {};
+  assert.equal(knockPair(pend, 1, 3, false, 1000, 'a'), null);
+  assert.equal(knockPair(pend, 3, 3, true, 1000 + ms + 1, 'b'), null, 'too far apart: no knockout');
+  pend = {};
+  assert.equal(knockPair(pend, 3, 3, true, 1000, 'a'), null, 'a teleport without a rise (the children\'s room)');
+  assert.equal(knockPair(pend, 3, 3, false, 1100, 'a'), null);
+  assert.equal(knockPair(pend, 3, 3, true, 4000, 'a'), null);
+  pend = {};
+  assert.deepEqual(knockPair(pend, 3, 2, false, 1000, 'a'), { ev: 'hit' }, 'an ordinary drop is a hit');
+  assert.equal(knockPair(pend, 2, 2, true, 1100, 'a'), null, 'and its later teleport no knockout');
+  pend = {};
+  assert.equal(knockPair(pend, 1, 3, false, 1000, 'a'), null);
+  assert.deepEqual(knockPair(pend, 3, 2, false, 1100, 'b'), { ev: 'hit' }, 'a drop clears a pending rise');
+  assert.equal(knockPair(pend, 2, 2, true, 1200, 'c'), null);
 });
 
 test('#2167 the nearest armed player within range is the shooter, never the target itself', () => {

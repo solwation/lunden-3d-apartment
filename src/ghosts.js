@@ -48,7 +48,7 @@ import { cueArms, newCueArms, strokePull } from './avatarcue.js'; // #2162
 import { typeStep, typePose, typeAllowed } from './avatartype.js'; // #2174
 import { phoneShown } from './avatarphone.js'; // #2217
 import { reachPose, toFigureFrame, REACH_TOTAL } from './avatarreach.js'; // #2161
-import { lifeEvent, nearestShooter, knockPose, KNOCK_TOTAL } from './avatarknock.js'; // #2167
+import { knockPair, nearestShooter, knockPose, KNOCK_TOTAL } from './avatarknock.js'; // #2167, #3319
 import { flinch, hitDir } from './avatarhit.js';
 import { stepBikeRide, bikeGrip, bikeSeat } from './bikeride.js';
 import { acquireMirrorTyping, releaseMirrorTyping } from './mirrortyping.js'; // #743
@@ -204,18 +204,21 @@ export class Ghost { // (exported for tools/ghostprops.html)
   }
 
   /** #2167: onlookers see a flinch when the lives drop (away from the nearest armed player) and a collapse on the spot when the player is knocked out
-   * (the lives back up together with a teleport); `teleported`: the playback was reset by this state. The network place (head boxes, pick body) is the new one at once. */
+   * (the lives back up and a teleport, #3319: in one state or in two within AVATAR_KNOCK.pair s, either order); `teleported`: the playback was reset
+   * by this state. The collapse is drawn where the figure stood before the teleport; the network place (head boxes, pick body) is the new one at once. */
   noteLives(prev, teleported, t) {
-    const ev = lifeEvent(prev, this.lives, teleported);
-    if (!ev || !this.have || this.self) return;
-    const at = this.root.position, from = this.shooterAt?.(this, at) ?? null, yaw = this.root.rotation.y + this.avatar.object.rotation.y;
-    if (ev === 'hit') {
-      if (from) { flinch(this.avatar, from, at, yaw, false); this.obsKickAt = performance.now(); }
+    const p = this.root.position, here = { at: [p.x, p.y, p.z], yaw: this.root.rotation.y, objYaw: this.avatar.object.rotation.y };
+    const pair = knockPair(this.knockPend ??= {}, prev, this.lives, teleported, t, here);
+    if (!pair || !this.have || this.self) return;
+    if (pair.ev === 'hit') {
+      const from = this.shooterAt?.(this, p) ?? null;
+      if (from) { flinch(this.avatar, from, p, this.root.rotation.y + this.avatar.object.rotation.y, false); this.obsKickAt = performance.now(); }
       return;
     }
+    const k = pair.here, at = new THREE.Vector3(...k.at), from = this.shooterAt?.(this, at) ?? null, yaw = k.yaw + k.objYaw;
     const dir = from ? hitDir(from, at, yaw) : [0, -1]; // (no shooter near: it falls over backwards)
     if (from) { flinch(this.avatar, from, at, yaw, false); this.obsKickAt = performance.now(); }
-    this.knock = { start: t, at: [at.x, at.y, at.z], yaw: this.root.rotation.y, objYaw: this.avatar.object.rotation.y, dir };
+    this.knock = { start: t, at: k.at, yaw: k.yaw, objYaw: k.objYaw, dir };
   }
 
   /** One cached sprite: lives only during the existing armed-vs-armed encounter (#1025). */

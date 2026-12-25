@@ -11,12 +11,13 @@
 // #2167 component page: real remote Ghosts seen from the side. B (unarmed) stands facing west; A (armed, Nerf) is the nearest armed player, to its west.
 // The room's states are fed through Ghost.push like the network does: B's lives drop 3 -> 2 (the onlookers' flinch), then a knockout (lives back at 3 and
 // a teleport far away) which the onlookers see as a collapse on the spot. `?off=1` sends no lives (the state before the issue: no reaction, B just vanishes).
+// `?order=rise|far` (#3319): the lives and the teleport arrive in two states, as the room really sends them; the collapse is the same.
 // __strip() returns one PNG of frames along that timeline. Driven by tools/ghostknocktest.cjs.
 import * as THREE from 'three';
 import { Ghost } from '../src/ghosts.js';
 import { nearestShooter } from '../src/avatarknock.js';
 import { HitFx } from '../src/avatarhit.js';
-const q = new URLSearchParams(location.search), off = q.has('off');
+const q = new URLSearchParams(location.search), off = q.has('off'), order = q.get('order') ?? ''; // #3319: `order=rise` / `order=far`: the room's real order, the lives back up and the teleport in two states 0.3 s apart
 const FW = 440, FH = 360, FRAMES = 6;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(FW, FH); document.body.appendChild(renderer.domElement);
@@ -43,7 +44,9 @@ window.__strip = () => {
   shot(0, 'stands (lives 3)');
   state(B, [0, 0, 0], Math.PI / 2, 2, ''); run(0.1); shot(1, 'lives 3 to 2: +0.1 s'); info.push(B.avatar.hitFx?.active ?? false);
   run(1.0);
-  state(B, [150, 0, 0], Math.PI / 2, 3, ''); // knocked out: lives back at the maximum, teleported to the start
+  if (order === 'rise') { state(B, [0, 0, 0], Math.PI / 2, 3, ''); run(0.3); state(B, [150, 0, 0], Math.PI / 2, 3, ''); } // the reset lives at the old place, then the teleport
+  else if (order === 'far') { state(B, [150, 0, 0], Math.PI / 2, 2, ''); run(0.3); state(B, [150, 0, 0], Math.PI / 2, 3, ''); } // the teleport, then the lives
+  else state(B, [150, 0, 0], Math.PI / 2, 3, ''); // knocked out: lives back at the maximum, teleported to the start
   const k0 = T;
   run(0.4); shot(2, 'knocked out +0.4 s'); info.push(B.root.position.x, Math.hypot(B.avatar.object.position.x, B.avatar.object.position.z));
   run(0.3); shot(3, '+0.7 s');

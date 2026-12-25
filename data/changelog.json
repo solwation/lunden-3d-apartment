@@ -1,4 +1,5 @@
 [
+  {"id": 2328, "date": "2026-12-25", "text": "Du ser nu när en annan spelare slås omkull av ett Nerf-skott.", "issues": [3319], "group": "nerf"},
   {"id": 2327, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet syns dammtussarna tydligt på golvet, och smulorna från en macka hamnar på bordet eller bänken du äter över.", "issues": [2900], "group": "kitchen"},
   {"id": 2326, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan du välja kroppsbyggnad, hårlängd och ålder vid spegeln, och de syns som på webben.", "issues": [2348], "group": "avatars"},
   {"id": 2325, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare pommespåsen och pommesen du lagt fram, med hur mycket som är kvar.", "issues": [2341], "group": "kitchen"},

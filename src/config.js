@@ -9607,7 +9607,8 @@ export const REACH = { handle: 1.0, up: 0.35, hold: 0.3, down: 0.4, arm: 0.74, r
 // then topples away from the shooter over `fall` s (an accelerating fall, the body lying `lift` m up from the floor) and lies until `total` s, then the
 // respawn teleport shows. Derived locally from the `l` lives in the state (a knockout = the lives jump back up together with a teleport). All *guess*,
 // tuned by eye. `range` m: the nearest armed player further away than this is not taken for the shooter; `head` rad the head drops, `lean` rad extra forward bend.
-export const AVATAR_KNOCK = { sink: 0.4, fall: 0.5, total: 1.4, topple: 1.45, lift: 0.14, range: 60, head: 0.5, lean: 0.35, dedupe: 0.3 };
+export const AVATAR_KNOCK = { sink: 0.4, fall: 0.5, total: 1.4, topple: 1.45, lift: 0.14, range: 60, head: 0.5, lean: 0.35, dedupe: 0.3,
+  pair: 2 }; // #3319: s within which a knockout's lives rise and its teleport (separate room states, either order) still pair up (*guess*, as Unreal's KNOCK_PAIR)
 
 // #2153: room acoustics. One shared reverb send bus feeds two ConvolverNodes (crossfaded between zones) with procedural impulse
 // responses (decaying noise, no files). All values are *guess*: no acoustic measurements exist; chosen to be audible but modest.

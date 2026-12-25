@@ -18,6 +18,31 @@ export function lifeEvent(prev, now, teleported) {
   return now > prev && teleported ? 'ko' : null;
 }
 
+/**
+ * #3319: the room sends a knocked-out player's reset lives at once, still at the old place, while the teleport only comes with
+ * the target's own next state a round trip later, so the rise and the teleport usually arrive in different states, in either
+ * order (`lifeEvent` alone saw neither as a knockout). `pend` ({} per player, kept between calls) remembers an unpaired half
+ * with its time `t` (ms) and `here` (whatever the caller needs later: where the figure stood before the teleport). Returns
+ * { ev: 'hit' } on a drop, { ev: 'ko', here } once a rise and a teleport meet within AVATAR_KNOCK.pair s (in one state or
+ * two; `here` from the earlier half, i.e. the place where it was knocked out), else null. A drop clears both halves; a
+ * teleport without a rise (the children's room) or a rise without a teleport (a heal) alone stays no knockout.
+ */
+export function knockPair(pend, prev, now, teleported, t, here) {
+  const ev = lifeEvent(prev, now, teleported);
+  if (ev) { pend.rise = pend.far = null; return ev === 'ko' ? { ev, here } : { ev }; }
+  const fresh = (h) => h && t - h.t >= 0 && t - h.t <= K.pair * 1000;
+  const rose = Number.isSafeInteger(prev) && Number.isSafeInteger(now) && now > prev;
+  if (rose) { // (no teleport in this state)
+    if (fresh(pend.far)) { const h = pend.far.here; pend.rise = pend.far = null; return { ev: 'ko', here: h }; }
+    pend.rise = { t, here }; pend.far = null; return null;
+  }
+  if (teleported) {
+    if (fresh(pend.rise)) { const h = pend.rise.here; pend.rise = pend.far = null; return { ev: 'ko', here: h }; }
+    pend.far = { t, here }; pend.rise = null;
+  }
+  return null;
+}
+
 /** The nearest of `shooters` ([{ x, z }]) to the world point `at` ({ x, z }) within K.range m, else null. `except` is skipped (the target itself). */
 export function nearestShooter(at, shooters, except = null) {
   let best = null, bd = K.range;
