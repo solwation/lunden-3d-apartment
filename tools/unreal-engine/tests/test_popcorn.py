@@ -132,6 +132,28 @@ def run():
     def tags(t=0):
         return [str(x) for x in list(prop("Actors"))[t].root_component.get_editor_property("component_tags")]
 
+    def prompt(device="keyboard"):
+        """The HUD's use prompt as shown (None while hidden), with the keyboard or the pad as the last device."""
+        pad = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                   if c.get_class().get_name() == "BPC_LundenGamepad_C")
+        hud = next(c for c in state["pc"].get_components_by_class(u.ActorComponent)
+                   if c.get_class().get_name() == "BPC_LundenUI_C").get_editor_property("Hud")
+        tags = [t for t in pad.get_editor_property("component_tags") if str(t) != "Lunden.Pad"]
+        wear = lambda t: pad.set_editor_property("component_tags", t, u.PropertyAccessChangeNotifyMode.NEVER)
+        wear(tags + ([u.Name("Lunden.Pad")] if device == "pad" else []))
+        hud.call_method("UpdateUsePrompt", (0.1,))
+        words = str(hud.get_editor_property("UsePromptLabel").get_content().get_text())
+        wear(tags)
+        return words if hud.get_editor_property("UsePromptVisible") else None
+
+    def rest_of():
+        return next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                    if c.get_class().get_name() == "BPC_LundenRest_C")
+
+    def at_ceiling():
+        eye = state["pc"].player_camera_manager.get_camera_location()
+        yield from aim(eye + u.Vector(0, 0, 400))  # nothing for the hand, no door, no seat
+
     try:
         yield from play()
         control, hand = state["control"], state["hand"]
@@ -171,9 +193,27 @@ def run():
         yield from bite()
         check("six bites empty the tub and it is package waste", bites() == 0 and shown("Kernels") == 0
               and "waste:package" in tags())
+        # standing with an empty tub and nothing in focus, E does nothing (the web: no useLabel, not resting)
+        yield from at_ceiling()
+        yield from press("E")
+        check("standing with the tub empty, E does nothing", held() == index("furn_popcorn_0") and bites() == 0
+              and rest_of().get_editor_property("Spot") < 0 and not rest_of().get_editor_property("SnackBite"))
 
         yield from use_on("CasePick")
         check("filling again takes the waste mark off", bites() == 6 and "waste:package" not in tags() and prop("Portions") == 4)
+        # E on the case with a full tub is still the cart's (the web's "tubFull"), never a bite
+        yield from use_on("CasePick")
+        check("E aimed at the cart with a full tub is the cart's, not a bite", bites() == 6 and prop("Portions") == 4)
+        # standing with popcorn and nothing in focus, E eats (main.js keydown: the held useLabel "Ät" when nothing is focused;
+        # rest_use.py: the press nothing else took). The desktop prompt stays hidden, as the web's simple action (#3154)
+        yield from at_ceiling()
+        out["standingPrompt"] = [prompt(), prompt("pad")]
+        check("standing with popcorn, no prompt", out["standingPrompt"] == [None, None]
+              and state["pawn"].root_component.component_has_tag("lunden:popcorn-held"))
+        yield from press("E")
+        check("standing with popcorn, E eats", bites() == 5 and held() == index("furn_popcorn_0")
+              and rest_of().get_editor_property("Spot") < 0 and not rest_of().get_editor_property("SnackBite"))
+        yield from shot("standing-e-bite")
         floor = state["pawn"].get_actor_location() + u.Vector(-45, 90, 0)
         hand.call_method("Release", (u.Vector(floor.x, floor.y, 0.2), u.Rotator(), False))
         yield from settle(0.8)
@@ -226,8 +266,7 @@ def run():
         # empty or the hand empty, E elsewhere stands up
         yield from use_on("CasePick")
         tub_index = [index(f"furn_popcorn_{t}") for t in range(4)].index(held())
-        rest = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
-                    if c.get_class().get_name() == "BPC_LundenRest_C")
+        rest = rest_of()
         seat = [str(x) for x in rest.get_editor_property("SpotItem")].index("clubhouse:biostol 7")
         rest.call_method("BeginRest", (seat,))
         yield from settle(2.0)
@@ -247,6 +286,9 @@ def run():
         cursor = lambda: state["pc"].get_editor_property("show_mouse_cursor")
         check("seated with popcorn the screen is not reached",
               root.component_has_tag("lunden:snack") and not reached() and not cursor())
+        # the web's desktop prompt seated with popcorn is the way up only (main.js updateFocus: the seated line replaces it)
+        out["seatedPrompt"] = [prompt(), prompt("pad")]
+        check("seated with popcorn the prompt is the way up", out["seatedPrompt"] == ["Mellanslag – res dig", "A – res dig"])
         # E eats too and keeps the seat (main.js keydown: the held useLabel "Ät" before standUp; rest_use.py SnackBite)
         left = bites(tub_index)
         yield from press("E")

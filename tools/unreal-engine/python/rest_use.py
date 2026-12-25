@@ -15,6 +15,9 @@ shut tap with the dirty pan the tap opened and the pan was washed with one press
   instead of standing up, as the web's E uses the held thing's useLabel ("Ät") before standUp (src/main.js keydown).
   Use() sets SnackBite (a variable, not a tag: a getter of ComponentTags here is always Rest's own); the popcorn's Snack
   takes one bite for it on its next tick and clears it (build_popcorn.py).
+- #2352: standing with a tub that has popcorn left (`lunden:popcorn-held`, also from Snack) and no rest spot in view, E eats the
+  same way: the press only gets here when nothing else took it (the hand, a door), which is the web's "nothing focused"
+  before the held thing's useLabel (src/main.js keydown). With the tub empty it does nothing, as on the web.
 - Tick: Space and Ctrl stand up from a rest (WasInputKeyJustPressed), then the glide. E is not read here.
 
 A module of its own (not player_parts.py), since eleven builders hash player_parts.py into their specs.
@@ -27,6 +30,7 @@ BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
 DRAWINGS = "/Game/Lunden/Drawings/BPC_LundenDrawings"  # #3135: the controller's desk sheet (build_drawings.py)
 SCREEN_REACH_TAG = "lunden:screen-reach"  # #2352: build_cinema.py REACH_TAG
 SNACK_TAG = "lunden:snack"  # #2352: BP_LundenPopcorn.Snack, seated with popcorn in the hand (build_popcorn.py)
+POPCORN_TAG = "lunden:popcorn-held"  # #2352: BP_LundenPopcorn.Snack, popcorn in the hand, seated or not (build_popcorn.py)
 BITE = "SnackBite"  # #2352: E asked for a bite; BP_LundenPopcorn.Snack takes it and clears it (build_popcorn.py BITE)
 
 
@@ -70,6 +74,11 @@ def rewire(bp, path):
         u.log_warning("BPC_LundenRest built without the desk sheet's turn: build_drawings.py first (#3135)")
     pick = other.node_of(me + ":PickSpot")
     index = pp.out(pick, "Index")
+    # #2352: no spot in view and popcorn in the hand: the press is the tub's bite (Snack takes it), not a rest
+    root = other.pure("Actor:K2_GetRootComponent", target=other.pure("ActorComponent:GetOwner"))
+    snack = other.branch(other.op("Not_PreBool", A=other.op("BooleanAND", A=other.op("Less_IntInt", A=index, B=0),
+                                                             B=other.pure("ActorComponent:ComponentHasTag", target=root, Tag=POPCORN_TAG))))
+    other.fork(snack, other.y + 300).set(BITE, True)
     if u.load_class(None, pp.class_path(BED_CARE)):  # #2652: E on a rumpled bed's lie spot makes the bed instead
         care = other.pure("Actor:GetComponentByClass", target=other.pure("ActorComponent:GetOwner"),
                           ComponentClass=pp.class_path(BED_CARE))
