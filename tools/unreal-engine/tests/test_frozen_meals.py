@@ -267,6 +267,8 @@ def run():
               plates=[str(p.get_attach_parent_actor()) for p in mw("Plates") if p])
         for k in range(BILLYS["bites"]):
             yield from sky()
+        bitten = state["hand"].get_editor_property("BiteCount")  # (#2341: the last bite has nothing left to move)
+        check("the pizza goes to the mouth for each bite", bitten >= BILLYS["bites"] - 1, bitten=bitten)
         check("four bites eat it up", arr("PState") == 3 and arr("PBites") == BILLYS["bites"] and held() is None,
               state=arr("PState"), bites=arr("PBites"))
         u.log("LUNDEN_FROZEN_MEALS_PIE_OK")

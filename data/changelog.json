@@ -1,4 +1,5 @@
 [
+  {"id": 2287, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet förs maten till munnen när du tar en tugga.", "issues": [2341], "group": "kitchen"},
   {"id": 2286, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet delas biljardköerna: en kö som någon annan tar försvinner ur kökstället.", "issues": [2350]},
   {"id": 2285, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan flera portioner pommes frites ligga framme samtidigt.", "issues": [2341], "group": "kitchen"},
   {"id": 2284, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet håller andra i ledstången i trappan och lutar sig framåt uppför, inte bakåt.", "issues": [2348], "group": "avatars"},

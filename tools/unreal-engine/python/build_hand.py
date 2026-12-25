@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
 import hand_arm  # noqa: E402
+import hand_bite  # noqa: E402  #2341
 import hand_look  # noqa: E402
 import hand_motion  # noqa: E402
 import hand_place  # noqa: E402
@@ -97,7 +98,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -183,9 +184,10 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
           materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False, toaster=False):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES,
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES,
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
+    hand_bite.build(bp, me)  # #2341: our own bite
     say_hud.build(bp)  # #3000: Say(Text), the badge line (TryTake's refusal while the cue is held)
 
     def camera(g):
@@ -408,7 +410,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     if cat:
         n = cat_hand.click(n)  # #2956: the indoor cat in the arms is hugged
     if sandwich_hand.present():
-        n = sandwich_hand.click(n)  # #2916: the sandwich's tools and food, and the empty hand's take / bite
+        n = sandwich_hand.click(n, me)  # #2916: the sandwich's tools and food, and the empty hand's take / bite
     # #3118: HeldActor still names the last thing after it is put down, so an empty hand never reaches the things' clicks
     empty = n.branch(n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0))
     n.fork(empty, 1100).ret(Used=False)
@@ -713,10 +715,10 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         none = n.branch(pp.out(bite, "Used"))
         whole = n.branch(pp.out(bite, "Gone"))
         return_home(n)
-        acted(n.fork(whole, 2450))
+        acted(hand_bite.after(n.fork(whole, 2450), me, pp.out(bite, "Bit"), n.get("HeldActor"), hand_bite.MEAL))
         n = n.fork(none, 2550)
     if frozen:
-        n = frozen_hand.eat(n, acted, return_home)  # #2933: unwrap, the frozen refusal or a bite of the held piece
+        n = frozen_hand.eat(n, me, acted, return_home)  # #2933: unwrap, the frozen refusal or a bite of the held piece
     if oven:
         # #2872: a bite of the fish finger (build_oven.py EatOven; the last bite sends it home to its pack, hidden)
         found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN))
@@ -727,7 +729,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         none = n.branch(pp.out(bite, "Used"))
         whole = n.branch(pp.out(bite, "Gone"))
         return_home(n)
-        acted(n.fork(whole, 2500))
+        acted(hand_bite.after(n.fork(whole, 2500), me, pp.out(bite, "Bit"), n.get("HeldActor"), hand_bite.STICK))
         n = n.fork(none, 2600)
     answer(n, False)
     # #2823: empty hand falling through to UseDoor/UseClick on a BP_LundenSwingDoor (door, cabinet, tap, switch, button) -> reach
@@ -771,6 +773,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     tick_ev = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
     ev = binoculars_hand.paused(ev, me)  # #2897: paused, only the scope goes down; the rest of the tick waits
     ev.run(me + ":UpdateInventoryHud")
+    ev.run(me + ":TickBite")  # #2341: before the arm is posed
     ev.run(me + ":PoseHand", Delta=pp.out(tick_ev, "DeltaSeconds"))
     ev.run(me + ":UpdatePlacement")
     ev.run(me + ":PoseGhost")
@@ -931,7 +934,7 @@ def main(argv):
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
                Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
                Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__),
-               Path(say_hud.__file__))
+               Path(say_hud.__file__), Path(hand_bite.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     handwash = pp.ASSETS.does_asset_exist(handwash_hand.COMPONENT)

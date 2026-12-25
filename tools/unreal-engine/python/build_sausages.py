@@ -44,7 +44,8 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import player_parts as pp  # noqa: E402
+import player_parts as pp
+import shared_mouth  # noqa: E402
 import say_hud  # noqa: E402
 import tracked_assets  # noqa: E402
 import grill_food_effects  # noqa: E402  #2873: the sizzle on a burning grill
@@ -606,14 +607,15 @@ def use(bp, me, grill):
 
 def eat(bp, me):
     """EatSausages(Held) -> Used, Gone: a bite of the sausage or the bun in the hand (src/cooking.js eat); the last eats it."""
-    g, p = pp.function(bp, "EatSausages", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL)])
+    g, p = pp.function(bp, "EatSausages", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL), ("Bit", pp.BOOL)])
     i = pp.out(g.node_of(me + ":SausageOf", Thing=p["Held"]), "Index")
     other = g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
     cooked = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("SCook"), i), B=g.get("Seconds")))
     put(g, "SBites", i, g.op("Add_IntInt", A=g.item(g.get("SBites"), i), B=1))
+    g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("SBites"), i), B=g.get("SausageBites")))
     g.run(me + ":SaveSausages")
-    g.ret(Used=True)
+    g.ret(Used=True, Bit=True)
     e = g.fork(left, 500)
     put(e, "SState", i, 4)
     e.run(me + ":SaveSausages")
@@ -625,9 +627,10 @@ def eat(bp, me):
     j = pp.out(g.node_of(me + ":BunOf", Thing=p["Held"]), "Index")
     none = g.branch(g.op("GreaterEqual_IntInt", A=j, B=0))
     put(g, "BunBites", j, g.op("Add_IntInt", A=g.item(g.get("BunBites"), j), B=1))
+    g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("BunBites"), j), B=g.get("BunBitesMax")))
     g.run(me + ":SaveSausages")
-    g.ret(Used=True)
+    g.ret(Used=True, Bit=True)
     e = g.fork(left, 1300)
     put(e, "BunState", j, 2)
     inside = e.item(e.get("BunSausage"), j)

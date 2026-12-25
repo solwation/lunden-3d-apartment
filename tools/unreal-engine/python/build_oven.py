@@ -955,7 +955,7 @@ def use(bp, me, names):
 def eat(bp, me, names):
     """EatOven(Held) -> Used, Gone: a bite of the fish finger in the hand (FishFinger.use; the last bite eats it: back hidden
     in its pack, FishPack.eaten)."""
-    g, p = pp.function(bp, "EatOven", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL)])
+    g, p = pp.function(bp, "EatOven", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL), ("Bit", pp.BOOL)])
     other = g.branch(same(g, p["Held"], names.hob_get(g, "Fish")))
     g.set("FishBitten", g.op("Add_IntInt", A=g.get("FishBitten"), B=1))
     g = shared_mouth.send(g, "bite")  # #3224: src/fishfingers.js: sfx.mouth('bite')
@@ -973,13 +973,13 @@ def eat(bp, me, names):
     g.ret(Used=True, Gone=True)
     r = g.fork(left, 500)
     r.run(me + ":SaveOven")
-    r.ret(Used=True)
+    r.ret(Used=True, Bit=True)
     h = g.fork(other, 800)
     bunch = h.pure("KismetArrayLibrary:Array_Find", TargetArray=h.get("FriesBunches"), ItemToFind=p["Held"])
     unrelated = h.branch(h.op("GreaterEqual_IntInt", A=bunch, B=0))
     h = shared_mouth.send(h, "bite")  # #3224: src/fries.js: sfx.mouth('bite')
     eaten = h.run(me + ":EatFries", Slot=bunch)
-    h.ret(Used=True, Gone=pp.out(eaten, "Gone"))
+    h.ret(Used=True, Gone=pp.out(eaten, "Gone"), Bit=True)
     h.fork(unrelated, 1100).ret(Used=False)
 
 

@@ -35,7 +35,8 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import player_parts as pp  # noqa: E402
+import player_parts as pp
+import shared_mouth  # noqa: E402
 import say_hud  # noqa: E402  #2874
 from build_coffee import visibility_pick  # noqa: E402
 from build_clubhouse import material  # noqa: E402
@@ -327,7 +328,7 @@ def build_functions(bp, me):
     g.fork(held, 600).ret(Given=False)
 
     # Click(Held, HasHeld, Hit) -> Used
-    g, p = pp.function(bp, "Click", [("Held", ACTOR), ("HasHeld", pp.BOOL), ("Hit", ACTOR)], [("Used", pp.BOOL)])
+    g, p = pp.function(bp, "Click", [("Held", ACTOR), ("HasHeld", pp.BOOL), ("Hit", ACTOR)], [("Used", pp.BOOL), ("Bit", pp.BOOL)])
     is_ = lambda h, thing, var: h.pure(me + "Is", result="Yes", Thing=thing, Id=h.get(var))  # noqa: E731
     mine = lambda h: both(h, valid(h, p["Hit"]), h.op("EqualEqual_ObjectObject", A=p["Hit"], B=h.get("Pick")))  # noqa: E731
     unready = g.branch(g.get("Loaded"))
@@ -344,7 +345,8 @@ def build_functions(bp, me):
     g.ret(Used=True)
     g = g.fork(eating, 150)
     g.run(me + "Bite")
-    g.ret(Used=True)
+    g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
+    g.ret(Used=True, Bit=True)
     e = g.fork(other, 300)
     nothing = e.branch(both(e, e.get("Exists"), mine(e)))
     e.set("InToaster", False)

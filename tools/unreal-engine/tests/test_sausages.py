@@ -243,6 +243,8 @@ def run():
         check("E takes the hot dog", held() == buns[0], hit=result["lastAim"])
         for bite in range(SPEC["bites"]["bun"]):
             yield from sky("patio")
+        bitten = state["hand"].get_editor_property("BiteCount")  # (#2341: the last bite has nothing left to move)
+        check("the hot dog goes to the mouth for each bite", bitten >= SPEC["bites"]["bun"] - 1, bitten=bitten)
         check("four bites eat it up", held() is None and list(sv("BunState"))[0] == 2 and list(sv("SState"))[0] == 4 and sv("Hotdogs") == 1,
               bites=list(sv("BunBites")), state=list(sv("BunState")), held=str(held()))
         pc = u.GameplayStatics.get_player_controller(state["game"], 0)

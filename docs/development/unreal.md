@@ -2223,7 +2223,7 @@ in the top freezer drawer, unwrapped, laid on a plate, warmed in the microwave a
   then four bites eat it frozen: the export records what the web's `look` shows after each bite (`shapes`: visible, scale,
   position per part). The microwave leaves cones alone (no `heat`); a bite of one taken from a plate dirties the plate.
 - **Not ported:** the boxes opening and showing their pieces (the web's dispense opens the box first), the rustle and chew
-  sounds, the eating animation, the hint names ("den inplastade pizzan", "(het)"), the crumbs a bite drops on the surface
+  sounds, the hint names ("den inplastade pizzan", "(het)"), the crumbs a bite drops on the surface
   under it (#2900), and the microwave's "Lägg maten på en tallrik först" (the web's cavity pick box answers only a plate too).
 
 ```text
@@ -2396,7 +2396,7 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   The first E on a pack or bag put down outside its store opens it (#2341, `life.js` `open`, a badge line; saved
   `packOpen` / `bagOpen`), the pack and bag show what is left in them (`ShowCounts` hides the taken links and buns) and an
   eaten hot dog counts `hotdogs` ("Korv med bröd!" and its points).
-  *Not ported:* the rustle and chew sounds, closing the pack or bag again, the eating animation, putting a sausage back
+  *Not ported:* the rustle and chew sounds, closing the pack or bag again, putting a sausage back
   into its pack. (Oven tray and air fryer: see "Oven and oven tray".)
 - **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
   sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
@@ -5728,6 +5728,17 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   between the launcher and a web player through a local Worker room) and `test_player_react.py` (`run-tests.ps1
   -WithRhi`; #3210 adds the reaction camera there and back, our whole body, the heads' direction on the bones and the
   hips' shake). Results: [docs/verification/2996/](../verification/2996/README.md), [docs/verification/3210/](../verification/3210/README.md).
+
+## Eating: our own bite (#2341)
+
+`hand_bite.py` on `BPC_LundenHand`: a bite of a sausage, bun, frozen meal, sandwich (`src/cooking.js` `eat`, 0.5 s), fish
+finger or served fries (`src/fries.js`, `src/fishfingers.js`, 0.4 s) takes the food towards the mouth and back by
+sin(pi k), the hand and arm with it. The food's Blueprint says it bit (`Bit` out of `EatSausages`, `EatFrozenMeals`,
+`EatOven`, the sandwich's `Click`); `StartBite` / `TickBite` move anything attached to the camera. The egg, the fruit and
+the chicken pieces animate in their own Blueprints (the arm stays). Sausage, bun and sandwich bites also send the mouth
+event now, so others see the arm go up. The mirror figure does not move, as on the web (`src/ghosts.js` starts the move
+for other players only). Deviations (#3097): the count is taken at the click (the web's half-way), a last bite leaves at
+once, the stick foods do not turn towards the mouth.
 
 ## Avatars: another player's sip and bite (#3224)
 

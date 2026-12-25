@@ -352,7 +352,7 @@ def use(bp, me):
 
 def eat(bp, me):
     """EatFrozenMeals(Held) -> Used, Gone: the held piece's own action (src/life.js open, src/cooking.js eat)."""
-    g, p = pp.function(bp, "EatFrozenMeals", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL)])
+    g, p = pp.function(bp, "EatFrozenMeals", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL), ("Bit", pp.BOOL)])
     i = pp.out(g.node_of(me + ":PieceOf", Thing=p["Held"]), "Index")
     other = g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
     # wrapped: unwrap it ("packa upp pizzan"; the film does not go back on)
@@ -366,7 +366,7 @@ def eat(bp, me):
     g.run(me + ":SoilPlate", Index=g.item(g.get("PFrom"), i), Level=2)  # (the plate it was taken from: crumbs, dirty)
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("PBites"), i), B=g.item(g.get("KindBites"), kind)))
     g.run(me + ":SaveMeals")
-    g.ret(Used=True)
+    g.ret(Used=True, Bit=True)
     e = g.fork(left, 500)
     put(e, "PState", i, 3)
     e.run(me + ":SaveMeals")

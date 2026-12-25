@@ -483,6 +483,8 @@ def build(bp, me, camera, contract):
           NewTransform=g.item(g.get("HandPartTransforms"), g.op("Add_IntInt", A=_get(g, "Base3"), B=2)), bSweep=False, bTeleport=True)
     g.run("SceneComponent:SetVisibility", target=ra, bNewVisibility=True, bPropagateToChildren=False)
 
+    for part in (rh, rc, ra):  # #2341: the arm follows the food to the mouth (hand_bite.py)
+        g.run("SceneComponent:K2_AddRelativeLocation", target=part, DeltaLocation=g.get("BiteOffset"), bSweep=False, bTeleport=True)
     g.run(me + ":ShowSideAccessories", Mirrored=False, RingPoseIdx=g.item(g.get("ItemRingPose"), _get(g, "PoseItem")), Visible=True)
     g.ret()
 

@@ -7,6 +7,7 @@ sends it home, hidden). Present only when build_frozen_meals.py has built the Bl
 """
 import unreal as u
 
+import hand_bite
 import player_parts as pp
 import hand_inventory as inventory
 
@@ -56,14 +57,14 @@ def use(h, me, acted, acted_reach):
     return h
 
 
-def eat(n, acted, return_home):
+def eat(n, me, acted, return_home):
     """Chain on `n` (no place for the held thing): the held piece's own action; returns the graph that goes on."""
     typed, missing = _actor(n)
     bite = n.run(pp.class_path(MEALS) + ":EatFrozenMeals", target=typed, Held=n.get("HeldActor"))
     none = n.branch(pp.out(bite, "Used"))
     whole = n.branch(pp.out(bite, "Gone"))
     return_home(n)
-    acted(n.fork(whole, n.y + 100))
+    acted(hand_bite.after(n.fork(whole, n.y + 100), me, pp.out(bite, "Bit"), n.get("HeldActor"), hand_bite.MEAL))
     n = n.fork(none, n.y + 200)
     converge = n.named("Utilities|FlowControl|Sequence")
     n.step(converge, exec_out="then_0")

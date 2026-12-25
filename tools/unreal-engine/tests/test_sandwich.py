@@ -371,6 +371,8 @@ def run():
         for k in range(c["bites"]):
             yield from press("LeftMouseButton")
         report["goals"] = goals()
+        bitten = st["hand"].get_editor_property("BiteCount")
+        check("#2341: each bite takes the sandwich to the mouth", bitten == c["bites"], bitten=bitten)
         check("four clicks eat it up: crumbs and makeSandwich.eat", not sw("Exists") and sw("Eaten") == 1
               and sw("BitesTaken") == c["bites"] and sw("Crumbs") >= crumbs0 + c["bites"] and "makeSandwich.eat" in goals()
               and "makeSandwich" in [str(x) for x in st["tasks"].call_method("LoadTasks").get_editor_property("Done")],

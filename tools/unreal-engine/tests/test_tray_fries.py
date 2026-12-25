@@ -337,7 +337,30 @@ def run():
               and ov("FriesCount") == 0)
         yield from use(bunch_box(0).get_actor_location(), (370, floor.y))
         check("the first serving can be taken and eaten from after that", held() == bunch(0))
-        yield from use(u.Vector(490, 440, 320), fryer_stand)
+        hand, pc, game = state["hand"], state["pc"], state["game"]
+        yield from look(u.Vector(490, 440, 320), fryer_stand)
+        item = bunch(0).root_component
+        arm = list(hand.get_editor_property("HandParts"))[0]
+        at = lambda part: u.Vector(*part.get_editor_property("relative_location").to_tuple())  # noqa: E731  a copy
+        base, arm_base = at(item), at(arm)
+        bites = hand.get_editor_property("BiteCount")
+        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+        moved, followed, shot = 0.0, u.Vector(), False
+        for _ in range(12):  # (0.4 s of movement at 30 frames a second)
+            yield from wait()
+            step = at(item) - base
+            if step.length() > moved:
+                moved, followed = step.length(), at(arm) - arm_base - step
+            if moved > 8 and not shot and capture_enabled:
+                shot = True
+                viewport_capture.request(game, out / "bite.png", pc)
+        check("the bite takes the fries towards the mouth, the hand with them",
+              moved > 5 and followed.length() < 1, moved=moved, apart=followed.length(),
+              bites=hand.get_editor_property("BiteCount") - bites, left=servings())
+        yield from seconds(0.6)
+        check("and they come back to the hand", (at(item) - base).length() < 0.1 and (at(arm) - arm_base).length() < 0.1)
         check("one fry of the first serving is eaten", servings() == [portion - 1, 0, 0])
         yield from stop()
         yield from play()

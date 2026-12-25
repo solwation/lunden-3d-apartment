@@ -7,6 +7,7 @@ build_sandwich.py has built the actor.
 """
 import unreal as u
 
+import hand_bite
 import player_parts as pp
 
 CONTROL = "/Game/Lunden/Kitchen/BP_LundenSandwich"
@@ -16,7 +17,7 @@ def present():
     return pp.ASSETS.does_asset_exist(CONTROL)
 
 
-def click(n):
+def click(n, me):
     """Chain on `n` (a Graph in TryFlashlightClick): a sandwich click returns Used; otherwise `n` continues."""
     found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(CONTROL))
     missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
@@ -24,6 +25,8 @@ def click(n):
     used = n.run(pp.class_path(CONTROL) + ":Click", target=typed, Held=n.get("HeldActor"),
                  HasHeld=n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0), Hit=n.get("HitActor"))
     unused = n.branch(pp.out(used, "Used"))
+    # #2341: a bite: the sandwich (its own actor, held by its own Blueprint) goes to the mouth
+    hand_bite.after(n, me, pp.out(used, "Bit"), typed, hand_bite.MEAL)
     n.ret(Used=True)
     rest = n.fork(unused, n.y + 250)
     onward = rest.named("Utilities|FlowControl|Sequence")
