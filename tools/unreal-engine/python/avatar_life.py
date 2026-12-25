@@ -1536,6 +1536,8 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
         fn.exec_call(mine("StepMouth"), Delta=d)  # #3224: another player's sip / bite, the arm to the mouth
         fn.exec_call(mine("StepDance"), Delta=d)  # #3026: the floss / Gangnam Style
         fn.exec_call(mine("StepIdle"), Delta=d)  # #2348: the living rest of a standing figure
+        for side in "RL":  # #2348: knocked out, the arms hang slack (src/ghosts.js: hands = armTarget.rest)
+            fn.set(f"Hand{side}Alpha", fn.f(M + "SelectFloat", A=0.0, B=fn.get(f"Hand{side}Alpha"), bPickA=fn.get("ArmsSlack")))
     fn.exec_call(mine("StepExpression"), Delta=d)
     fn.exec_call(mine("StepTalking"), Delta=d)
     if gestures:

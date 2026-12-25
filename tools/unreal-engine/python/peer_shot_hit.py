@@ -10,7 +10,8 @@ The room publishes the target's lowered lives before it tells us of the hit (clo
 `hit`), so the onlookers' path (peer_knock.py ShowLives, the launcher's `lv` row) has usually kicked the figure a moment
 before. The web then drops the hit's flinch (AVATAR_KNOCK.dedupe); here the hit's own kick replaces that newest kick
 instead when it came within `dedupe` s and was not this function's own, so the shooter sees one flinch, from where we
-stand and the head hit's when it was one. When the hit comes first, the lives it carries are written to the figure's
+stand and the head hit's when it was one. A lethal hit (`Last`) notes ShotLastAt, so the knockout that follows (the
+teleport, a round trip later) gives no second kick (peer_knock.py ShowLives). When the hit comes first, the lives it carries are written to the figure's
 `Lives`, so the `lv` drop that follows is no second flinch (a last life is left to the `lv` rows: the room resets it to
 the maximum and the knockout reads that rise). ShowShotHit always grimaces (combat.js `hit`: avatarface.js flinch, even
 when flinchGhost drops the kick); the onlookers' lv drop does not.
@@ -38,6 +39,8 @@ def install(bp, rig, rig_path, look_path, child_actor):
     g, p = pp.function(bp, "ShowShotHit", [("Head", pp.BOOL), ("FromX", pp.REAL), ("FromY", pp.REAL), ("Lives", pp.INT),
                                            ("Last", pp.BOOL)])
     m = peer_knock.Maths(g)
+    # a lethal hit: the knockout after it kicks no more (peer_knock.py KnockShot)
+    g.set("ShotLastAt", m.pick(p["Last"], g.pure("KismetSystemLibrary:GetGameTimeInSeconds"), g.get("ShotLastAt")))
     # the hit's lives, so the lv drop that follows is no second flinch (not a last life: the knockout reads the reset)
     g.set("Lives", g.op("SelectInt", A=g.get("Lives"), B=p["Lives"], bPickA=p["Last"]))
     if rig and look_path:  # the one hit grimaces (#2031), replaced kick or new

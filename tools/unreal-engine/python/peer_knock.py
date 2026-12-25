@@ -15,17 +15,25 @@ KNOCK_PAIR s makes the knockout. (The web's lifeEvent wants both in one state, s
 A hit (with a shooter near) kicks the torso and the head away from the shooter: the web's damped spring (`hitResponse`),
 the body hit's amplitudes (`hitKick`, the head after the torso by `lag`). The face does not grimace here: on the web only
 the shooter (combat.js `hit`, peer_shot_hit.py) and the target (`hurt`, self_hit.py) see the grimace. A knockout sinks the figure into a squat, bends it forwards with the head down, and topples it about its
-feet along the shot's direction (backwards when no shooter is near), where it stood, for AVATAR_KNOCK.total s; its name
-tag is hidden meanwhile, then it appears at the new place. KnockStep, every tick after RideStep, writes the offsets to
-BP_LundenAvatar.HitTorso / HitHead (avatar_turn.py adds them to the spine's and the head's lean) and tilts the Figure.
+feet along the shot's direction (backwards when no shooter is near), where it stood, for AVATAR_KNOCK.total s, with its
+arms slack (BPC_LundenLook.ArmsSlack: no held thing, wave, reach or idle gesture lifts them; ghosts.js armTarget.rest);
+its name tag is hidden meanwhile, then it stands at the new place. Only the drawing (the Figure) stays where it fell: the
+actor, and with it the pick box and the body the darts aim at (nerf_shared.py PredictTarget), is at the network place at
+once, as on the web (Ghost.animate draws the collapse displaced). KnockStep, every tick after RideStep, writes the offsets
+to BP_LundenAvatar.HitTorso / HitHead (avatar_turn.py adds them to the spine's and the head's lean) and puts the Figure
+where it fell, toppled.
 
 Several kicks add up, as the web's HitFx: up to `kicks` at once, each its own spring from when it came, summed and then
 capped at `max` (kick_variables, push_kick, sum_kicks; self_hit.py uses them for our own figures too).
 
-Differences from the web: the knockout is caught with the rise and the teleport in separate states (above); the whole
-figure (pick box included) stays where it fell until the collapse ends, instead of only its drawing; the arms keep their
-pose rather than going slack. The shooter's own client also kicks through the `hit` row (peer_shot_hit.py); our own
-flinch (`flinchSelf`) is self_hit.py.
+In the shooter's own client a lethal hit's flinch is ShowShotHit's (the room's `hit` row, peer_shot_hit.py, which notes
+ShotLastAt): the knockout that follows within KNOCK_PAIR s then gives no second kick (the web drops the later of the two
+within AVATAR_KNOCK.dedupe s, but here the teleport comes a round trip after the hit). Our own flinch (`flinchSelf`) is
+self_hit.py.
+
+Differences from the web: the knockout is caught with the rise and the teleport in separate states (above); things
+attached to the actor rather than to a hand (a carried cat, a ride's vehicle) stay with the actor, not with the fallen
+drawing.
 Numbers: avatar-contract.json `hit` and `knock` (src/config.js AVATAR_HIT, AVATAR_KNOCK).
 """
 import json
@@ -48,7 +56,9 @@ VARIABLES = {"Lives": pp.INT, "LivesWas": pp.INT, "KnockNow": pp.BOOL, "HitAt": 
              "HitDir": pp.VEC, "HitF": pp.REAL, "HitS": pp.REAL, "KnockOn": pp.BOOL, "KnockWas": pp.BOOL, "KnockAge": pp.REAL, "KnockAt": pp.VEC,
              "KnockTurn": pp.ROT, "KnockDirF": pp.REAL, "KnockDirR": pp.REAL, "KnockSink": pp.REAL, "KnockTilt": pp.REAL,
              "FarAt": pp.REAL, "FarFrom": pp.VEC, "FarTurn": pp.ROT, "RiseAt": pp.REAL, "RiseFrom": pp.VEC,
-             "RiseHas": pp.BOOL, "ShotFrom": pp.VEC, "ShotHas": pp.BOOL}
+             "RiseHas": pp.BOOL, "ShotFrom": pp.VEC, "ShotHas": pp.BOOL,
+             # our own lethal hit's time (peer_shot_hit.py ShowShotHit, Last) and whether this knockout follows it
+             "ShotLastAt": pp.REAL, "KnockShot": pp.BOOL}
 # s: a rise of the lives and a teleport this close together, in either order, are one knockout. *guess*: the target's
 # respawn round trip (room -> target `hurt` -> its next state -> room -> launcher -> game poll), as SharedRoom.StruckMs
 KNOCK_PAIR = 2.0
@@ -217,6 +227,9 @@ def install(bp, rig, rig_path, look_path, child_actor):
     g.set("RiseAt", m.pick(rise(), clock(), g.get("RiseAt")))
     # lifeEvent 'ko': a rise and a teleport within KNOCK_PAIR s of each other, either first; both are used up by it
     g.set("KnockNow", m.both(m.lt(m.sub(clock(), g.get("RiseAt")), KNOCK_PAIR), m.lt(m.sub(clock(), g.get("FarAt")), KNOCK_PAIR)))
+    # our own lethal hit (ShowShotHit) already flinched it: this knockout kicks no more (the web's dedupe)
+    g.set("KnockShot", m.both(g.get("KnockNow"), m.lt(m.sub(clock(), g.get("ShotLastAt")), KNOCK_PAIR)))
+    g.set("ShotLastAt", m.pick(g.get("KnockNow"), -100.0, g.get("ShotLastAt")))
     g.set("RiseAt", m.pick(g.get("KnockNow"), -100.0, g.get("RiseAt")))
     g.set("FarAt", m.pick(g.get("KnockNow"), -100.0, g.get("FarAt")))
     g.set("ShotFrom", g.op("SelectVector", A=g.get("RiseFrom"), B=shooter, bPickA=g.get("KnockNow")))
@@ -246,7 +259,7 @@ def install(bp, rig, rig_path, look_path, child_actor):
     # the flinch only with a shooter near (noteLives: `if (from)`); hitKick's body hit, in Unreal degrees: the web's
     # pitch (+ forwards) is the component-space roll, its roll (+ to the figure's right) the pitch, its yaw minus the yaw
     # (noteLives' flinch is the body's only: no grimace, avatarface.js flinch is the shooter's and the target's)
-    g.branch(g.get("ShotHas"))
+    g.branch(m.both(g.get("ShotHas"), m.no(g.get("KnockShot"))))
     torso, head = kick_amps(g, m, lambda: g.get("HitF"), lambda: g.get("HitS"), False, H)
     push_kick(g, "Kick", torso, head, False, H)  # (a body hit: the onlookers know no head hit)
 
@@ -268,22 +281,24 @@ def install(bp, rig, rig_path, look_path, child_actor):
               pp.class_path(rig_path), avatar)
         g.set("HitHead", capped_rotator(g, m, lambda: g.get("KickSumHead"), H, m.mul(g.get("KnockSink"), K["head"] * DEG)),
               pp.class_path(rig_path), avatar)
+    if rig and look_path:  # the arms go slack (ghosts.js: hands.R / hands.L = armTarget.rest)
+        g.set("ArmsSlack", g.get("KnockOn"), pp.class_path(look_path), g.get("Look", pp.class_path(rig_path), avatar_of(g)))
     ended = g.branch(g.get("KnockOn"))
-    # where it fell, toppled about its feet towards the shot's direction (the axis: up x that direction, the actor's frame)
-    g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=g.get("KnockAt"), NewRotation=g.get("KnockTurn"), bSweep=False, bTeleport=True)
+    # where it fell, toppled about its feet towards the shot's direction (the axis: up x that direction, the frame it fell
+    # in): only the drawing; the actor (pick box, dart body) is at its network place already (Advance moves it on)
     axis = g.op("MakeVector", X=m.mul(g.get("KnockDirR"), -1.0), Y=g.get("KnockDirF"), Z=0.0)
-    g.run("SceneComponent:K2_SetRelativeRotation", g.get("Figure"),
-          NewRotation=g.op("RotatorFromAxisAndAngle", Axis=axis, Angle=m.mul(g.get("KnockTilt"), DEG)), bSweep=False, bTeleport=True)
+    tilted = g.op("ComposeRotators", A=g.op("RotatorFromAxisAndAngle", Axis=axis, Angle=m.mul(g.get("KnockTilt"), DEG)),
+                  B=g.get("KnockTurn"))
     lift = m.mul(g.op("Sin", A=g.op("FMin", A=g.get("KnockTilt"), B=math.pi / 2)), K["lift"] * 100)
-    g.run("SceneComponent:K2_SetRelativeLocation", g.get("Figure"), NewLocation=g.op("MakeVector", Z=lift), bSweep=False, bTeleport=True)
+    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Figure"),
+          NewLocation=g.op("Add_VectorVector", A=g.get("KnockAt"), B=g.op("MakeVector", Z=lift)), NewRotation=tilted,
+          bSweep=False, bTeleport=True)
     g.run("SceneComponent:SetHiddenInGame", g.get("NameTag"), NewHidden=True, bPropagateToChildren=True)
     g.set("KnockWas", True)
     g.run(own + "Motion")
     done = g.fork(ended, 1300)
     done.branch(done.get("KnockWas"))
     done.set("KnockWas", False)
-    done.run("Actor:K2_SetActorLocationAndRotation", NewLocation=done.get("TargetFeet"), NewRotation=done.get("TargetTurn"),
-             bSweep=False, bTeleport=True)
     done.run("SceneComponent:K2_SetRelativeRotation", done.get("Figure"), NewRotation=done.op("MakeRotator"), bSweep=False, bTeleport=True)
     done.run("SceneComponent:K2_SetRelativeLocation", done.get("Figure"), NewLocation=done.op("MakeVector"), bSweep=False, bTeleport=True)
     done.run("SceneComponent:SetHiddenInGame", done.get("NameTag"), NewHidden=False, bPropagateToChildren=True)
@@ -309,3 +324,4 @@ def defaults(cdo):
     cdo.set_editor_property("Lives", -1)
     cdo.set_editor_property("FarAt", -100.0)
     cdo.set_editor_property("RiseAt", -100.0)
+    cdo.set_editor_property("ShotLastAt", -100.0)

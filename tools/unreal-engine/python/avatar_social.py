@@ -90,7 +90,9 @@ def social_vars():
             "DanceKind": BP.get_basic_type_by_name("int"), "DanceClock": REAL, "DanceFloss": REAL, "DanceGang": REAL,
             "DanceAmt": REAL, "DanceDrop": REAL,
             # #3224: a sip / bite (kind 0 sip, 1 bite) since MouthT s (< 0: none) and its weight
-            "MouthT": REAL, "MouthKind": BP.get_basic_type_by_name("int"), "MouthW": REAL}
+            "MouthT": REAL, "MouthKind": BP.get_basic_type_by_name("int"), "MouthW": REAL,
+            # #2348: a knocked-out figure's arms hang slack (peer_knock.py KnockStep): no arm IK after the gestures
+            "ArmsSlack": BOOL}
 
 
 def social_defaults():

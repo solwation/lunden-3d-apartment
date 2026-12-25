@@ -5484,9 +5484,12 @@ either order, are a knockout. The room publishes the reset lives at once, still 
 follows only when the target's client has respawned and sent its state, so the two usually arrive in different
 launcher snapshots (`ShowLives` notes the rise in `RiseAt` with the shooter of that moment, `MoveTo` the teleport in
 `FarAt`). The web's `lifeEvent` wants both in one state and so misses that order. On a knockout the figure sinks, bends forwards with the head down and topples about its feet along the shot's direction
-(backwards with nobody armed near) where it stood, without its name tag, for `AVATAR_KNOCK.total` s. `KnockStep` writes
-`BP_LundenAvatar.HitTorso` / `HitHead`, which `avatar_turn.py` adds to the spine's and the head's lean, and tilts the
-`Figure` component. Numbers: `avatar-contract.json` `hit` and `knock`.
+(backwards with nobody armed near) where it stood, without its name tag, for `AVATAR_KNOCK.total` s, with its arms
+slack (`BPC_LundenLook.ArmsSlack` zeroes both hands' IK after the gestures, so no held thing, wave, reach or idle gesture
+lifts them, as the web's `armTarget.rest`). `KnockStep` writes `BP_LundenAvatar.HitTorso` / `HitHead`, which
+`avatar_turn.py` adds to the spine's and the head's lean, and puts only the `Figure` component (the drawing) where it fell,
+toppled: the actor, and with it the `Pick` box and the body the darts aim at, is at the network place at once, as the
+web's `Ghost.animate` draws the collapse displaced. Numbers: `avatar-contract.json` `hit` and `knock`.
 
 Several kicks add up as the web's `HitFx`: up to `kicks` (four) play at once, each its own spring from when it came,
 summed and then capped at `max` (`peer_knock.py` `kick_variables` / `push_kick` / `sum_kicks`, shared with our own flinch).
@@ -5496,22 +5499,27 @@ In the shooter's own client the room's `hit` row adds the web's `flinchGhost` (`
 and the lives the room left it. The kick goes away from us and is the head hit's (`hitKick` with `head`) when the row
 says so. The room publishes the lowered lives just before the `hit`, so the `lv` drop has usually kicked the figure
 already: a hit within `AVATAR_KNOCK.dedupe` s of that kick replaces it, and the hit always grimaces (the web drops the hit's flinch instead, so its
-shooter mostly sees a body flinch). When the hit comes first, its lives are written to the figure, so the `lv` drop that
+shooter mostly sees a body flinch). A lethal hit notes `ShotLastAt`, and the knockout that follows within `KNOCK_PAIR`
+(the teleport comes a round trip after the hit, beyond the web's 0.3 s dedupe) then kicks no more, so the shooter sees
+one flinch. When the hit comes first, its lives are written to the figure, so the `lv` drop that
 follows is no second flinch (not for a last life, whose reset the knockout reads). The launcher names the room's real
 shooter where it knows it: for `SharedRoom.StruckMs` (2 s, *guess*) after the room said our shot hit a figure
 (`SharedRoom.Struck`), that figure's `lv` row carries our own place rather than the nearest armed player, so its
 flinch and knockout go away from us even when someone else stands nearer or we no longer hold a weapon. Other
 onlookers get no shooter from the room (its forwarded shots carry no target) and keep the nearest armed player.
 
-Differences from the web: a knockout's rise and teleport may come in separate states; the whole figure, pick box included, stays where it fell until
-the collapse ends; the arms keep their pose instead of going slack. Our own figures' flinch is the next section.
+Differences from the web: a knockout's rise and teleport may come in separate states; things attached to the actor
+rather than to a hand (a carried cat, a ride's vehicle) stay with the actor, not with the fallen drawing. Our own
+figures' flinch is the next section.
 
 After a change: `avatar-contract.mjs`, `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`),
 `build_network_peers.py`, `build_avatar_looks.py` (lock `BP_LundenMirror`, `BPC_LundenLook`: the mirror's stamp hashes
-`peer_knock.py` through `self_hit.py`), and `build_nerf.py` (lock `BP_LundenNerf`) when `OnHit` changes. Tests:
+`peer_knock.py` through `self_hit.py`; `--choices-only` then `--mirror-only` when `ArmsSlack` or another component
+function changes, also locking `WBP_LundenLookMenu` and `M_LundenMirror`), and `build_nerf.py` (lock `BP_LundenNerf`) when `OnHit` changes. Tests:
 `tests/test_peer_knock.py` (`run-tests.ps1 -WithRhi -FixedFps 20`), `dotnet test unreal/Launcher.Tests --filter
 FullyQualifiedName~PeerLives`. Results: [docs/verification/2348/knock/](../verification/2348/knock/README.md),
-[docs/verification/2348/shot-hit/](../verification/2348/shot-hit/README.md).
+[docs/verification/2348/shot-hit/](../verification/2348/shot-hit/README.md),
+[docs/verification/2348/knock-slack/](../verification/2348/knock-slack/README.md).
 
 ## Avatars: our own flinch when hit and the mirror image's saber cut (#2348)
 

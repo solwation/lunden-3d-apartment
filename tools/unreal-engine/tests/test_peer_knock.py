@@ -5,13 +5,15 @@ The other player comes through the production receiver with the launcher's "lv" 
 drop with a shooter in front folds the torso forwards while the head whips back, without a grimace (on the web only the
 shooter and the target see it); a hit from its left bends it to the right; both settle to nothing within a second. Two drops 0.1 s apart add up (HitFx sums the kicks). A drop with nobody armed near is no flinch, and a
 rise without a teleport (a heal) is no knockout. A rise together with a teleport sinks the figure and topples it away
-from the shooter where it stood, without its name tag, and then it stands at the new place. In the room's real order
+from the shooter where it stood, without its name tag, while its actor (the pick box, the dart body) is at the new place
+already, and then it stands there. A figure holding a blaster lets its arms hang slack while it falls. In the room's real order
 (cloudflare/players.js: the reset lives at once, still at the old place, the teleport a round trip later, in another
 snapshot) the rise alone is no knockout yet, and the teleport after it is, toppling it away from the shooter of the rise.
 
 Our own hit (BP_LundenNerf.OnHit, the room's `hit` row; peer_shot_hit.py ShowShotHit): a head hit from us turns the head
 back and barely moves the torso and grimaces, and the lv drop that follows is no second flinch; when the lv drop (the body hit, from
-us) came a moment before, the head hit replaces it; a body hit followed by its lv drop is one flinch. Logs
+us) came a moment before, the head hit replaces it; a body hit followed by its lv drop is one flinch, and so is a lethal
+hit followed by its knockout (the reset lives, then the teleport a round trip later). Logs
 LUNDEN_PEER_KNOCK_OK.
 """
 import json
@@ -124,8 +126,15 @@ def run():
             head = body.get_socket_location("head")
             torso, top = avatar.get_editor_property("HitTorso"), avatar.get_editor_property("HitHead")
             tag = next(c for c in fig.get_components_by_class(u.TextRenderComponent) if c.get_name() == "NameTag")
+            pick = next(c for c in fig.get_components_by_class(u.BoxComponent) if c.get_name() == "Pick").get_world_location()
+            drawn = child.get_world_location()
             return {"head": [round(head.x - feet.x, 1), round(head.y - feet.y, 1), round(head.z - feet.z, 1)],
                     "actor": [round(at.x - feet.x, 1), round(at.y - feet.y, 1)],
+                    "pick": [round(pick.x - feet.x, 1), round(pick.y - feet.y, 1)],
+                    "drawn": [round(drawn.x - feet.x, 1), round(drawn.y - feet.y, 1)],
+                    "slack": bool(look.get_editor_property("ArmsSlack")),
+                    "arms": [round(float(look.get_editor_property("HandRAlpha")), 2), round(float(look.get_editor_property("HandLAlpha")), 2)],
+                    "kicks": [round(float(k), 2) for k in fig.get_editor_property("KickAt")],
                     "torso": [round(torso.roll, 2), round(torso.pitch, 2), round(torso.yaw, 2)],
                     "headRot": [round(top.roll, 2), round(top.pitch, 2), round(top.yaw, 2)],
                     "flinch": round(float(look.get_editor_property("FlinchT")), 2),
@@ -218,9 +227,12 @@ def run():
         fallen = []
         yield from run_for(1.25, fallen)
         low = min(fallen, key=lambda s: s["head"][2])
+        away = round(far.y - feet.y, 1)
         check("a_knockout_topples_it_away_from_the_shooter_where_it_stood",
-              low["knock"] and low["tagHidden"] and abs(low["actor"][0]) < 2 and abs(low["actor"][1]) < 2
+              low["knock"] and low["tagHidden"] and abs(low["drawn"][0]) < 2 and abs(low["drawn"][1]) < 2
               and low["head"][2] < 60 and low["head"][0] > rest["head"][0] + 60, **low)
+        check("only_its_drawing_stays_its_pick_box_is_at_the_new_place",
+              abs(low["actor"][1] - away) < 5 and abs(low["pick"][1] - away) < 5 and abs(low["pick"][0]) < 5, away=away, **low)
         sunk = next((s for s in reversed(fallen) if s["knock"] and s["tilt"] < 0.02), None)  # (the last frame before it topples)
         check("it_sinks_first", sunk is not None and sunk["head"][2] < rest["head"][2] - 5, **(sunk or {}))
         yield from run_for(1.0)
@@ -231,8 +243,9 @@ def run():
         # the room's real order: back at its place with one life (a drop, nobody near), then the lethal hit's reset lives
         # arrive alone at the old place with the shooter behind it, and the respawn's teleport comes 0.8 s later, when
         # nobody armed is near the start any more: the collapse comes with the teleport, forwards (+X), where it stood
-        state["at"], state["shooter"], state["lives"] = feet, None, "1"
+        state["at"], state["shooter"], state["lives"], state["holding"] = feet, None, "1", "nerf"
         yield from run_for(2.5)
+        armed = read()
         state["shooter"], state["lives"] = (feet.x - 500, feet.y), "5"
         risen = []
         yield from run_for(0.8, risen)
@@ -242,11 +255,17 @@ def run():
         low2 = min(later, key=lambda s: s["head"][2])
         check("in_the_rooms_order_the_rise_waits_for_the_teleport",
               not any(s["knock"] for s in risen) and low2["knock"] and low2["tagHidden"] and abs(low2["actor"][0]) < 2
-              and abs(low2["actor"][1]) < 2 and low2["head"][2] < 60 and low2["head"][0] > rest["head"][0] + 60,
+              and abs(low2["drawn"][1]) < 2 and low2["head"][2] < 60 and low2["head"][0] > rest["head"][0] + 60,
               risen=any(s["knock"] for s in risen), **low2)
+        fell = [s for s in later if s["knock"]]  # (the first: the look ticked before the peer's KnockStep set ArmsSlack)
+        check("holding_a_blaster_its_arms_hang_slack_while_it_falls",
+              armed["arms"][0] > 0.5 and not armed["slack"] and len(fell) > 10 and all(s["slack"] and s["arms"] == [0, 0] for s in fell[1:]),
+              armed=armed["arms"], falling=[s["arms"] for s in fell[::6]])
         yield from run_for(1.0)
         up2 = read()
-        check("and_it_then_stands_at_the_start", not up2["knock"] and abs(up2["actor"][1] - (far.y - feet.y)) < 5, **up2)
+        check("and_it_then_stands_at_the_start", not up2["knock"] and abs(up2["actor"][1] - (far.y - feet.y)) < 5
+              and abs(up2["drawn"][1] - (far.y - feet.y)) < 5 and not up2["slack"] and up2["arms"][0] > 0.5, **up2)
+        state["holding"] = None
 
         # pictures from its right side (web: avatar-held.html?key=knock-hit / knock-fall)
         state["at"], state["shooter"], state["lives"] = feet, (feet.x + 500, feet.y), "5"
@@ -262,6 +281,15 @@ def run():
         yield from until(lambda s: s["tilt"] > 1.0)
         yield from shot("unreal-knock-fall")
         yield from run_for(1.5)
+        # the same with a blaster (web: the knockout's arms are armTarget.rest whatever it holds)
+        state["at"], state["shooter"], state["lives"], state["holding"] = feet, None, "1", "nerf"
+        yield from run_for(2.5)
+        yield from shot("unreal-armed-standing")
+        state["shooter"], state["lives"], state["at"] = (feet.x - 500, feet.y), "5", far
+        yield from until(lambda s: s["tilt"] > 1.0)
+        yield from shot("unreal-armed-knock-fall")
+        yield from run_for(1.5)
+        state["holding"] = None
 
         # our own hit (the room's `hit` row through BP_LundenNerf.OnHit): the figure holds a blaster (a foe), we stand 5 m
         # in front of it; the lv row then names us as the shooter (the launcher's SharedRoom.Struck)
@@ -309,6 +337,29 @@ def run():
         yield from run_for(1.3, body)
         fold = max(s["torso"][0] for s in body)
         check("our_body_hit_and_its_lv_drop_are_one_flinch", 10 < fold < peak["torso"][0] * 1.3, fold=fold, single=peak["torso"][0])
+
+        # our lethal hit: the room's reset lives at once at the old place with us as the shooter, its `hit` row (dead), and
+        # the teleport 0.8 s later: the hit's flinch is the only one, the knockout that follows kicks no more
+        our_hit("1", False)
+        state["lives"] = "1"
+        yield from run_for(1.5)
+        state["lives"] = "5"
+        send()
+        yield
+        struck = now()
+        nerf.call_method("OnHit", (["91", "hit", "p-knock", "0", "1", "10", "0"],))
+        lethal = []
+        yield from run_for(0.8, lethal)
+        state["shooter"], state["at"] = None, far
+        yield from run_for(1.6, lethal)
+        fell3 = [s for s in lethal if s["knock"]]
+        new_kicks = sorted({k for s in lethal for k in s["kicks"] if k >= struck - 0.05})
+        check("our_lethal_hit_and_its_knockout_are_one_flinch",
+              fell3 and len(new_kicks) == 1 and max(s["torso"][0] for s in lethal[:20]) > 10,
+              kicks=new_kicks, struck=round(struck, 2),
+              fold=max(s["torso"][0] for s in lethal[:20]), knocked=bool(fell3))
+        state["at"], state["lives"] = feet, "5"
+        yield from run_for(2.5)
 
         # the picture from its right side (web: avatar-held.html?key=knock-head): a head hit from the front at its peak
         pawn.set_actor_location(side_at, False, True)
