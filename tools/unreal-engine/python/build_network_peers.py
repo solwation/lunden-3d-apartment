@@ -377,6 +377,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "FishingStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2698 (after RideStep: the hand where the body is)
     g.run(own + "TorchStep")  # #2713 (the same hand)
     g.run(own + "HeldStep")  # #2348 (after TorchStep: the lamp follows the wrist)
+    g.run(own + "WeaponStep")  # #2348: the weapon's prop in that hand
     g.run(own + "PhoneStep")  # #2348
     g.run(own + "ReachStep")  # #2348
     g.run(own + "SuitStep")  # #3233

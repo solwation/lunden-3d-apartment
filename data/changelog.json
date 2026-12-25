@@ -1,4 +1,5 @@
 [
+  {"id": 2279, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet siktar andra, och din spegelbild, med vapnet dit blicken går.", "issues": [2348], "group": "avatars"},
   {"id": 2278, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går vinglasen och flaskorna i vardagsrummet att ta, hälla upp ur, dricka ur och diska.", "issues": [2341], "group": "kitchen"},
   {"id": 2277, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet sträcker sig andra efter dörrhandtag och saker när de använder dem.", "issues": [2348], "group": "avatars"},
   {"id": 2276, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet jagar Kanel fjärilar och hälsar på Sotis nos mot nos.", "issues": [2344], "group": "cats"},

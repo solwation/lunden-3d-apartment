@@ -1751,7 +1751,7 @@ def build_mirror(looks):
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
                       "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
-    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,))
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
@@ -1782,6 +1782,8 @@ def build_mirror(looks):
     held_meshes = peer_held.import_meshes()  # #2348
     peer_held.mirror_component(bp)
     peer_held.install_mirror(bp, AVATAR_CLASS.rsplit(".", 1)[0], COMPONENT)
+    peer_held.paint_step(bp)  # (after install_mirror, which makes the held variables)
+    peer_held.weapon_step(bp)
     me = MIRROR_CLASS + ":"
 
     # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
@@ -1929,6 +1931,7 @@ def build_mirror(looks):
     cam_pitch = fn.f(M + "NormalizeAxis", Angle=fn.f(M + "BreakRotator", pin="Pitch", InRot=rot))
     fn.exec_call(COMPONENT_CLASS + ":SetLookAngles", self_=other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), InYaw=0.0, InPitch=cam_pitch)
     fn.exec_call(me + peer_held.MIRROR_FUNCTION, Pitch=cam_pitch)  # #2348: the figure holds what we hold
+    fn.exec_call(me + "WeaponStep")  # #2348: and its weapon's prop
     # #2904: which glass is in use (the web's one active Reflector); the glasses stream in, so look for missing ones once a second
     fn.exec_call(me + "ResolveWhenDue", Delta=fn.params["Delta"], Eye=loc)
     fn.exec_call(me + "PickMirror", Eye=loc, Forward=fn.f(M + "GetForwardVector", InRot=rot))

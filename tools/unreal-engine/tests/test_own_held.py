@@ -202,6 +202,31 @@ def run():
             ok = ok and (s["alphaL"] > 0.95 and s["offL"] < 6 if two else s["alphaL"] < 0.01)
             check("mirror_holds_" + expected(which), ok, **s)
             yield from shot("unreal-mirror-" + expected(which))
+        # armed: the weapon's prop in the figure's hand, both arms on a long one, the thing itself hidden from the mirror
+        take(next(t for t in tags if t.startswith("furn_nerf_blaster_")))
+        yield from wait(1.5)
+        props = {c.get_name(): c for c in mirror.get_components_by_class(u.StaticMeshComponent)}
+        offs = {key: round((look.get_editor_property("Figure").get_world_transform().transform_location(
+            look.get_editor_property(f"Hand{key}Target")) - look.get_editor_property("Figure").get_socket_location("hand" + key)).length(), 1)
+            for key in "RL"}
+        armed = {"body": props["BlasterBody"].is_visible(), "saber": props["SaberBlade"].is_visible(),
+                 "captureOnly": props["BlasterBody"].get_editor_property("visible_in_scene_capture_only"),
+                 "alphaR": float(look.get_editor_property("HandRAlpha")), "alphaL": float(look.get_editor_property("HandLAlpha")),
+                 "off": offs, "atHand": round((props["BlasterGrip"].get_world_location() - item.get_world_location()).length(), 1),
+                 "hidden": [a.get_name() for a in capture.get_editor_property("hidden_actors")]}
+        result["samples"]["nerf"] = armed
+        check("mirror_aims_the_blaster", armed["body"] and not armed["saber"] and armed["captureOnly"] and armed["alphaR"] > 0.95
+              and armed["alphaL"] > 0.95 and offs["R"] < 13 and offs["L"] < 18 and armed["atHand"] < 1 and thing.get_name() in armed["hidden"], **armed)
+        yield from shot("unreal-mirror-nerf")
+        # again from the side: end-on the barrel hides behind itself
+        aside = u.MathLibrary.get_forward_vector(u.Rotator(yaw=v["unrealYaw"] + 90))
+        ahead = u.MathLibrary.get_forward_vector(u.Rotator(yaw=v["unrealYaw"]))
+        depth = abs(u.MathLibrary.dot_vector_vector(item.get_owner().get_actor_location() - u.Vector(*v["unreal"]), ahead))
+        pawn.set_actor_location(u.Vector(*v["unreal"]) + aside * (depth * math.tan(math.radians(16))) + u.Vector(0, 0, half + 3), False, True)
+        pc.set_control_rotation(u.Rotator(yaw=v["unrealYaw"] - 16, pitch=-8))
+        yield from wait(1.5)
+        result["mirrorDepth"] = depth
+        yield from shot("unreal-mirror-nerf-side")
         release()
         yield from wait(1.5)
         s = sample("released")

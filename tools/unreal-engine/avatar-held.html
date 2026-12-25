@@ -20,6 +20,8 @@ import { ghostItem } from '../../src/ghostprops.js';
 import { typePose } from '../../src/avatartype.js';
 import { reachPose } from '../../src/avatarreach.js';
 import { REACH } from '../../src/config.js';
+import { aimPose } from '../../src/avataraim.js';
+import { ghostProp } from '../../src/ghostprops.js';
 
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const key = q.get('key') ?? 'cup', code = q.get('code') ?? '012340100177';
@@ -38,15 +40,21 @@ root.add(avatar.object);
 scene.add(root);
 const phone = key === 'phone' ? typePose(1, -1) : null;
 const target = { 'reach-handle': [-0.25, 1.0, 0.55], 'reach-low': [0.3, 0.2, 0.5] }[key], reach = target ? reachPose(target, REACH.up + REACH.hold / 2) : null;
-const item = ghostItem(phone || reach ? 'cup' : key), carry = carryPose(phone || reach ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
+// key=aim-<weapon>: the aim pose at ?pitch= (degrees), from its right side (test_peer_aim.py)
+const weapon = key.startsWith('aim-') ? key.slice(4) : null, pitch = Number(q.get('pitch') ?? 35) * Math.PI / 180;
+const aim = weapon ? aimPose(weapon, pitch) : null, prop = weapon ? ghostProp(weapon) : null;
+if (prop) root.add(prop);
+const item = ghostItem(phone || reach || aim ? 'cup' : key), carry = carryPose(phone || reach || aim ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
 item.geometry.boundingBox.getSize(tmp);
 if (Math.max(tmp.x, tmp.y, tmp.z) < AVATAR_GRIP.compact) item.geometry.boundingBox.getCenter(hold);
-if (!phone && !reach) root.add(item);
+if (!phone && !reach && !aim) root.add(item);
 const cam = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(20 * Math.PI / 180) * H / W) * 180 / Math.PI, W / H, 0.05, 50);
 cam.position.set(0, 1.55, -2.6);
 cam.lookAt(0, 1.05, 0);
 if (reach) { cam.position.set(2.6, 1.2, -0.3); cam.lookAt(0, 1.0, -0.3); } // from its right side, as test_peer_reach.py
+
+if (aim) { cam.position.set(2.7, 1.3, -0.4); cam.lookAt(0, 1.15, -0.4); }
 
 window.__shot = () => {
   const hands = { R: carry.R ?? armTarget.forward(-1, 0.04) };
@@ -66,6 +74,16 @@ window.__shot = () => {
       avatar.update(1 / 30, { hands: { [hand]: reach.hand }, pitch: reach.head, crouch: reach.crouch });
       if (avatar.pendingPose) avatar.pendingPose.lean += reach.lean;
     }
+  }
+  if (aim) {
+    for (let i = 0; i < 90; i++) {
+      avatar.setGrip('R', 'relaxed');
+      avatar.update(1 / 30, { hands: { R: aim.R ?? armTarget.forward(-1, 0.04), ...(aim.L && { L: aim.L }) }, pitch, lean: aim.lean });
+    }
+    root.updateWorldMatrix(true, true);
+    root.worldToLocal(avatar.hand('R', tmp));
+    prop.position.copy(tmp);
+    prop.rotation.set(aim.R ? aim.tilt : 0, 0, 0);
   }
   root.updateWorldMatrix(true, true);
   root.worldToLocal(avatar.gripAt('R', tmp));

@@ -65,6 +65,8 @@ def social_vars():
             # #2348: the phone while another player types or is away (peer_phone.py sets PhoneOn): its linear weight (the
             # phone shows from AVATAR_SMARTPHONE.show), the eased one, the head down and the torso's lean (degrees)
             "PhoneOn": BOOL, "PhoneW": REAL, "PhoneS": REAL, "PhoneHeadDeg": REAL, "PhoneLeanDeg": REAL,
+            # #2348: the torso's lean while aiming a weapon (peer_held.py)
+            "AimLeanDeg": REAL,
             # #2348: a reach for a door handle or a thing since ReachT s (< 0: none) towards ReachAt (world); ReachOk
             # from peer_reach.py; its weight, the used side (+1 left, -1 right, 0 none) with each arm's weight, the
             # squat (0 … 1 of a full one), the head down and the lean (degrees)

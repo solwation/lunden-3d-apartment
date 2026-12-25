@@ -1371,6 +1371,7 @@ def _build_push_material(bp, life, helpers):
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("IdleLean"))  # #2348
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("PhoneLeanDeg"))  # #2348
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("ReachLeanDeg"))  # #2348
+        roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("AimLeanDeg"))  # #2348
     fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0))
     fn.finish()
     BP.compile_blueprint(bp)

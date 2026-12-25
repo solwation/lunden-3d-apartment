@@ -5421,6 +5421,28 @@ run-python.ps1 tools/unreal-engine/python/build_network_peers.py
 
 Test: `tests/test_peer_reach.py` (`run-tests.ps1 -WithRhi`). Results: [docs/verification/2348/reach/](../verification/2348/reach/README.md).
 
+## Avatars: aiming a weapon (#2348)
+
+As `src/avataraim.js` through `src/ghosts.js` animate, for another player's figure and our own mirror figure (the web's
+`showSelf` aims too). `avatar-aim.mjs` writes `avatar-aim.json` from the web's `aimPose` (per weapon the arm targets at a
+level gaze, how they move with the pitch, the torso's lean, the saber's cut, reference samples) and checks its formula
+against it. `peer_held.py` adds the weapons to the held arrays after the carried categories: `HeldStep` / `UpdateHeld` move
+both wrists (rifle and Nerf blaster two-handed, bow drawn, wand one-handed), `AimLeanDeg` leans the torso, and the saber and
+the ball keep the forward hand. `WeaponStep` places `peer_torch.py`'s props at the right hand (they follow the gaze; the
+saber turns with its cut). The first-person body holds nothing, as on the web. *Not ported:* the curled fingers round a
+grip (`avatargrip`), and the saber's cut on our own mirror figure.
+
+```text
+node tools/unreal-engine/avatar-aim.mjs [--check]
+git lfs lock BPC_LundenLook, BP_LundenPeer, BPC_LundenNetworkPeers, BP_LundenMirror
+run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py --choices-only
+run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py --mirror-only
+run-python.ps1 tools/unreal-engine/python/build_network_peers.py
+```
+
+Tests: `tests/test_peer_aim.py`, `tests/test_own_held.py` (`run-tests.ps1 -WithRhi`); the web pictures:
+`capture-avatar-held.cjs` (`aim-*`). Results: [docs/verification/2348/aim/](../verification/2348/aim/README.md).
+
 ## Avatars: greeting, talking to and hugging another player (#2672)
 
 The web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and

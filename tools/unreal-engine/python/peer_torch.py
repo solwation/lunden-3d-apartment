@@ -24,10 +24,11 @@ Simplified from the web's extruded outline.
 in the ghost prop's colours (src/ghostprops.js: wandModel in TOYS.wands.colors[0] with its star, the saber's hilt and its lit
 blade 0x7fe3ff, the bow upright with its string, the AK-47's dark body, wooden stock and magazine, the orange ball), held out at
 AIM_CM like the blaster. Simplified from the web's models. SwingProp() starts the ghost's saber cut (src/ghosts.js swing,
-SWING s): TorchStep sweeps the saber across the body (0.45 m and a turn, sin of the cut) as the web's hand target does.
+SWING s): the right hand sweeps across the body (0.45 m, sin of the cut) and the saber turns with it, as on the web.
 
-#2348 (peer_held.py): the figure's arm now takes the web's carry pose and the lamp follows its wrist; weapons still
-hang from a hanging arm (the web's aimPose is not ported).
+#2348 (peer_held.py): the figure's arms take the web's carry pose or, armed, its aim pose (src/avataraim.js); the lamp
+follows the wrist, and every weapon's prop is placed in the right hand by WeaponStep (peer_held.weapon_step), here and on
+our own mirror figure.
 """
 
 import json
@@ -49,7 +50,6 @@ FUNCTIONS = ("ShowHeld", "TorchStep", "SwingProp")
 ARMED = ("nerf", "wand", "saber", "bow", "rifle", "ball")
 SPHERE = "/Engine/BasicShapes/Sphere"  # 100 cm across, centred
 SWING = 0.35  # s, src/ghosts.js SWING (the saber's cut)
-SWING_CM, SWING_YAW = 45.0, 50.0  # the hand's sweep across (ghosts.js hands.R.at[0] += 0.45 sw) and the blade's turn with it (*guess*)
 # #3079: the other weapons held out at AIM_CM (name, shape, ahead, up, (length, width, height) cm, colour, glow); src/ghostprops.js
 WEAPONS = {
     "wand": (("WandStick", "tube", 14.0, 0.0, (28.0, 1.2, 1.2), 0xff7ad0, 0.0), ("WandStar", "sphere", 29.0, 0.0, (4.5, 4.5, 4.5), 0xffe066, 0.6)),
@@ -73,12 +73,6 @@ CUBE = "/Engine/BasicShapes/Cube"  # 100 cm, centred
 BLASTER = (("BlasterBody", "box", 9.0, 9.2, (25.0, 4.2, 6.4), 0xff7a1a), ("BlasterSide", "box", 14.3, 9.3, (12.5, 4.6, 4.2), 0xf2f2f2),
            ("BlasterGrip", "box", 0.0, 0.0, (3.0, 4.8, 7.5), 0x2f3338), ("BlasterBarrel", "tube", 22.8, 9.2, (4.5, 2.6, 2.6), 0x2f3338),
            ("BlasterMuzzle", "tube", 25.6, 9.2, (1.8, 3.2, 3.2), 0xff7a1a))
-# where the web holds a long weapon (src/config.js AVATAR_AIM.kinds.long, byWeapon.nerf): the right hand y0 1.36 m up, reach
-# 0.34 m + 0.06 ahead, x 0.1 m to the right; the Unreal figure's arm still hangs (the aim pose is not ported), the blaster is
-# held out there all the same, as the web shows it
-AIM_CM = (40.0, 10.0, 136.0)
-
-
 def spec():
     """measurements interaction.flashlight (the local lamp's beam), or the web's TOYS.flashlight when the export lacks it."""
     try:
@@ -155,10 +149,15 @@ def components(component, parent_of):
                                 "light_color": u.Color(r=data["tint"] >> 16, g=(data["tint"] >> 8) & 255, b=data["tint"] & 255, a=255)})
     beam.set_editor_property("relative_location", u.Vector(21.5, 0, UP_CM))
     beam.set_visibility(False)
+    weapon_components(component, parent_of)
+
+
+def weapon_components(component, parent_of):
+    """One hidden scene per weapon (Blaster, Wand, ...) with its parts, unpainted (paint_weapons)."""
+    mat, mesh = material(), u.EditorAssetLibrary.load_asset(CYLINDER)
     blaster = component("Blaster", u.SceneComponent)
     blaster.set_editor_property("visible", False)
     blaster.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
-    blaster.set_editor_property("relative_location", u.Vector(*AIM_CM))
     cube = u.EditorAssetLibrary.load_asset(CUBE)
     for name, shape, ahead, up, (length, width, height), _ in BLASTER:
         part = component(name, u.StaticMeshComponent, parent_of("Blaster"))
@@ -174,11 +173,10 @@ def components(component, parent_of):
             part.set_editor_property("relative_rotation", u.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
             part.set_editor_property("relative_scale3d", u.Vector(width / 100, height / 100, length / 100))
     sphere = u.EditorAssetLibrary.load_asset(SPHERE)
-    for key, parts in WEAPONS.items():  # #3079: the other weapons, one scene each, held where the blaster is
+    for key, parts in WEAPONS.items():  # #3079: the other weapons, one scene each
         holder = component(key.capitalize(), u.SceneComponent)
         holder.set_editor_property("visible", False)
         holder.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
-        holder.set_editor_property("relative_location", u.Vector(*AIM_CM))
         for name, shape, ahead, up, (length, width, height), _, _ in parts:
             part = component(name, u.StaticMeshComponent, parent_of(key.capitalize()))
             part.set_editor_property("static_mesh", {"box": cube, "tube": mesh, "sphere": sphere}[shape])
@@ -192,6 +190,25 @@ def components(component, parent_of):
                 part.set_editor_property("relative_scale3d", u.Vector(width / 100, height / 100, length / 100))
             else:
                 part.set_editor_property("relative_scale3d", u.Vector(length / 100, width / 100, height / 100))
+
+
+def holder(key):
+    """The scene component of the weapon `key` (the web's `h`)."""
+    return "Blaster" if key == "nerf" else key.capitalize()
+
+
+def paint_weapons(g):
+    """Each weapon part's own colour and glow (the shared material's parameters)."""
+    for name, _, _, _, _, colour in BLASTER:
+        c = linear(colour)
+        g.run("MeshComponent:SetVectorParameterValueOnMaterials", g.get(name), ParameterName="Color",
+              ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
+    for parts in WEAPONS.values():
+        for name, _, _, _, _, colour, glow in parts:
+            c = linear(colour)
+            g.run("MeshComponent:SetVectorParameterValueOnMaterials", g.get(name), ParameterName="Color",
+                  ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
+            g.run("MeshComponent:SetScalarParameterValueOnMaterials", g.get(name), ParameterName="Glow", ParameterValue=glow)
 
 
 def install(bp):
@@ -209,19 +226,9 @@ def install(bp):
               ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
         g.run("MeshComponent:SetScalarParameterValueOnMaterials", part, ParameterName="Glow", ParameterValue=glow)
     g.run("SceneComponent:SetVisibility", g.get("Torch"), bNewVisibility=shown, bPropagateToChildren=True)
-    for name, _, _, _, _, colour in BLASTER:
-        c = linear(colour)
-        g.run("MeshComponent:SetVectorParameterValueOnMaterials", g.get(name), ParameterName="Color",
-              ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
-    g.run("SceneComponent:SetVisibility", g.get("Blaster"), bNewVisibility=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B="nerf"),
-          bPropagateToChildren=True)
-    for key, parts in WEAPONS.items():  # #3079
-        for name, _, _, _, _, colour, glow in parts:
-            c = linear(colour)
-            g.run("MeshComponent:SetVectorParameterValueOnMaterials", g.get(name), ParameterName="Color",
-                  ParameterValue=g.op("MakeVector", X=c.r, Y=c.g, Z=c.b))
-            g.run("MeshComponent:SetScalarParameterValueOnMaterials", g.get(name), ParameterName="Glow", ParameterValue=glow)
-        g.run("SceneComponent:SetVisibility", g.get(key.capitalize()), bNewVisibility=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B=key),
+    paint_weapons(g)
+    for key in ARMED:  # #2715, #3079
+        g.run("SceneComponent:SetVisibility", g.get(holder(key)), bNewVisibility=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Key"], B=key),
               bPropagateToChildren=True)
 
     # SwingProp(): src/ghosts.js swing (another player's saber cut, from BP_LundenNerf's remote 'saber' shot)
@@ -237,21 +244,10 @@ def install(bp):
     hand = g.op("TransformLocation", T=g.pure("SceneComponent:K2_GetComponentToWorld", figure),
                 Location=g.op("MakeVector", X=HAND_CM[0], Y=HAND_CM[1], Z=HAND_CM[2]))
     g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Torch"), NewLocation=hand, NewRotation=aim, bSweep=False, bTeleport=True)
-    held_out = g.op("TransformLocation", T=g.pure("SceneComponent:K2_GetComponentToWorld", figure),
-                    Location=g.op("MakeVector", X=AIM_CM[0], Y=AIM_CM[1], Z=AIM_CM[2]))
-    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Blaster"), NewLocation=held_out, NewRotation=aim, bSweep=False, bTeleport=True)
-    for key in WEAPONS:
-        if key == "saber":
-            continue
-        g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get(key.capitalize()), NewLocation=held_out, NewRotation=aim, bSweep=False, bTeleport=True)
     # #3079: the saber, swept across during a cut (sw = sin((1 - SwingT / SWING) pi), SwingT counting down from SwingProp)
     left = g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=SWING, B=g.op("Subtract_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("SwingStamp"))))
     left = g.op("SelectFloat", A=left, B=0.0, bPickA=g.op("Greater_DoubleDouble", A=g.get("SwingT"), B=0.0))
     sw = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=1.0, B=g.op("Divide_DoubleDouble", A=left, B=SWING)), B=3.141592653589793))
     sw = g.op("SelectFloat", A=sw, B=0.0, bPickA=g.op("Greater_DoubleDouble", A=left, B=0.0))
-    cut = g.op("TransformLocation", T=g.pure("SceneComponent:K2_GetComponentToWorld", figure),
-               Location=g.op("MakeVector", X=AIM_CM[0], Y=g.op("Subtract_DoubleDouble", A=AIM_CM[1], B=g.op("Multiply_DoubleDouble", A=sw, B=SWING_CM)),
-                             Z=g.op("Add_DoubleDouble", A=AIM_CM[2], B=g.op("Multiply_DoubleDouble", A=sw, B=10.0))))
-    turned = g.op("MakeRotator", Pitch=g.get("ViewPitch"), Yaw=g.op("Subtract_DoubleDouble", A=figure_yaw, B=g.op("Multiply_DoubleDouble", A=sw, B=SWING_YAW)))
-    g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("Saber"), NewLocation=cut, NewRotation=turned, bSweep=False, bTeleport=True)
+    g.set("SwingSw", sw)  # (peer_held.py: the arm and the saber follow the cut)
     g.set("SwingT", left)
