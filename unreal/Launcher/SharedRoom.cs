@@ -126,6 +126,9 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         (id == "j0" || id[0] == 'u' && int.TryParse(id.AsSpan(1), out int slot) && slot < 24) &&
         data.Length is > 0 and <= 200 && data.All(c => c is >= ' ' and <= '~');
 
+    // #2350: main.js register `d<i>`: a billiard cue put in another rack slot carries the slot's number.
+    static bool CueSlot(string id, string data) => id[0] == 'd' && data.Length == 1 && data[0] is >= '0' and <= '3';
+
     internal bool NeedsVacuumResync(string token, string id) => mess.NeedsVacuumResync(token, id);
 
     internal bool Offer(string packet)
@@ -706,7 +709,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
         if (things.Count >= 400 && !things.ContainsKey(id)) return;
         string? data = mode == "world" && contents.ValueKind == JsonValueKind.String ? contents.GetString() : null;
-        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && CoffeeData(id, data) ? data : null);
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data)) ? data : null);
     }
 
     static double[]? Numbers(JsonElement list, int length)

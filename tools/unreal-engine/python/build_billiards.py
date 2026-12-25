@@ -24,6 +24,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import billiard_audio
+import billiard_cues
 import billiard_look
 import billiard_peers
 import billiard_physics as physics
@@ -63,7 +64,7 @@ VARIABLES = {
     "RespotSpots": pp.array(pp.VEC), "Pockets": pp.array(pp.VEC), "FirstHit": pp.INT, "Knocks": pp.INT, "Counted": pp.INT,
     # the table in the world
     "Centre": pp.VEC, "AxisX": pp.VEC, "AxisZ": pp.VEC, "BallActors": pp.array(objects(u.Actor)), "Cue": objects(u.Actor),
-    "TablePick": objects(u.Actor), "RackCue": objects(u.Actor),
+    "TablePick": objects(u.Actor),
     "BoardText": objects(u.TextRenderComponent), "ModeText": objects(u.TextRenderComponent),
     # play
     "InShot": pp.BOOL, "Acc": pp.REAL, "StrokeT": pp.REAL, "StrokePull": pp.REAL, "StrokeOrigin": pp.VEC, "StrokeDir": pp.VEC,
@@ -480,9 +481,7 @@ def play_graphs(bp, base, c, texts):
     joined = g.named("Utilities|FlowControl|Sequence")
     g.step(joined, exec_out="then_0")
     pp.link(free, pp.inp(joined, "execute"))
-    g.set("HasCue", g.op("Not_PreBool", A=g.get("HasCue")))
-    g.branch(g.pure(K + "IsValid", Object=g.get("RackCue")))
-    g.run("Actor:SetActorHiddenInGame", g.get("RackCue"), bNewHidden=g.get("HasCue"))
+    billiard_cues.toggle_graph(g, base, texts["empty"])  # #2350: which of the four cues, and telling the room
 
     g, p = pp.function(bp, "Advance", [("Delta", pp.REAL)])
     dt = p["Delta"]
@@ -579,8 +578,6 @@ def use_graph(bp, base):
     found = events.node_of("GameplayStatics:GetAllActorsWithTag", Tag="clubhouse:billiardBall")
     statics = pp.out(found, "OutActors")
     events.run(base + "HideAll", Actors=statics)
-    cues = events.node_of("GameplayStatics:GetAllActorsWithTag", Tag="clubhouse:billiardCue")
-    events.set("RackCue", events.item(pp.out(cues, "OutActors"), 0))
     events.run(base + "NewRack", NewMode=0)
     events.run(base + "DrawBalls")
     events.run(base + "DrawCue", Aimed=False)
@@ -599,6 +596,7 @@ def use_graph(bp, base):
     # #3000: the actor ticks while the game is paused only to cancel a charge (the web's Esc) and keep the HUD right
     paused = events.branch(events.op("Not_PreBool", A=events.pure("GameplayStatics:IsGamePaused")))
     events.run(base + "ReadRoom")  # #2682
+    events.run(base + "ReadCues")  # #2350
     events.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))
     events.run(base + "WatchSeats")  # #3002: a seat's name that comes later redraws the board
     events.run(base + "FinishFrame", Aimed=events.pure(base + "Aimed", result="Aimed"))
@@ -621,7 +619,7 @@ def make_controller(contract):
         raise RuntimeError("The stock interaction listener is required")
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True).encode())
     for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__), Path(pp.__file__),
-                   Path(billiard_peers.__file__)):
+                   Path(billiard_peers.__file__), Path(billiard_cues.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -642,9 +640,9 @@ def make_controller(contract):
     base = pp.class_path(ACTOR) + ":"
     c, table, texts = contract["constants"], contract["table"], contract["texts"]
     door = u.load_class(None, pp.class_path(DOOR))
-    pp.variables(bp, {**VARIABLES, "Badge": objects(u.load_class(None, pp.class_path(BADGE))),
+    pp.variables(bp, {**VARIABLES, **billiard_cues.VARIABLES, "Badge": objects(u.load_class(None, pp.class_path(BADGE))),
                       "Meter": objects(u.load_class(None, pp.class_path(METER))), "TableDoor": objects(door), "CueState": objects(door)})
-    for name in (*VARIABLES, "Badge", "Meter", "TableDoor", "CueState"):  # (the PIE test lays the table and reads the state)
+    for name in (*VARIABLES, *billiard_cues.VARIABLES, "Badge", "Meter", "TableDoor", "CueState"):  # (the PIE test lays the table and reads the state)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     world_graph(bp)
     sound_graph(bp, base, contract)  # #3000 (the physics calls Sound)
@@ -652,6 +650,7 @@ def make_controller(contract):
     rules.install(bp, base)  # (Boundary calls NotePocket)
     physics.install(bp, base, contract)
     share.install(bp, base, contract)  # (before Strike, which asks the room)
+    billiard_cues.install(bp, base, contract)  # #2350 (before ToggleCue, which calls them)
     hide_graph(bp)
     draw_balls_graph(bp, base, c, table)
     charge_graph(bp, c)
@@ -776,6 +775,13 @@ def install(world, actors, contract, cls, door, sounds):
     state = interactable(actors, door, "billiard-cue-state", KIND_BUTTON, picks["table"][0], yaw(0), TargetOpen=True)
     state.tags = [*state.tags, u.Name(TAG)]
     doors["table"].set_editor_properties({"TargetOpen": True, "Blockers": [state], "BlockedText": contract["texts"]["noCue"]})
+    # #2350: the rack's cues in slot order (src/playroomcues.js slotPose: web z grows with the slot, Unreal y)
+    rack_cues = sorted((a for a in actors.get_all_level_actors() if a.actor_has_tag("clubhouse:billiardCue")),
+                       key=lambda a: a.get_actor_location().y)
+    if len(rack_cues) != billiard_cues.COUNT:
+        raise RuntimeError(f"Expected {billiard_cues.COUNT} rack cues, found {len(rack_cues)} (build_clubhouse.py)")
+    for actor in rack_cues:
+        actor.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     controller = actors.spawn_actor_from_class(cls, centre)
     controller.set_actor_label("Billiards controller")
     controller.tags = [u.Name(TAG), u.Name("billiards:controller")]
@@ -787,7 +793,7 @@ def install(world, actors, contract, cls, door, sounds):
         "RemoteCues": remote, "RemotePulls": [0.0] * billiard_peers.REMOTE,
         "NoGroups": [0, 0], "AllRemaining": [False] + [True] * 15, "NoScores": [0, 0], "Groups": [0, 0],
         "Remaining": [False] + [True] * 15, "PlayerScores": [0, 0], "Winner": -1, "Message": "Skjut fritt",
-        **share.DEFAULTS,
+        **share.DEFAULTS, **billiard_cues.defaults(rack_cues),
     })
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save the billiards in the Interaction level")

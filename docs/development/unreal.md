@@ -148,6 +148,8 @@ tools/unreal-engine/python/billiard_look.py (#3000) M_LundenBilliardBall: the we
                                    SM_LundenBilliardCue, the web's tapered cue with its light tip
 tools/unreal-engine/python/cue_hand.py (#3000) in build_hand.py: BPC_LundenHand.CueHeld (set by BP_LundenBilliards), the arm round the
                                    cue (CueHandIndex, the contract's held.hand) and the refusal of anything else while it is held
+tools/unreal-engine/python/billiard_cues.py (#2350) the four cues shared with the room in BP_LundenBilliards (see "Billiards: the
+                                   four cues shared with the room")
 tools/unreal-engine/python/billiard_audio.py (#3000) src/audio.js sfx.billiard baked into SW_LundenBilliard{Cue,Ball,Rail,Pocket}
 tools/unreal-engine/python/billiard_shared.py (#2682) the shared table in BP_LundenBilliards: ReadRoom reads the launcher's `pool` /
                                    `poolno` rows (unreal/Launcher/SharedRoom.cs, the room's T/S/no messages), adopts a table, plays
@@ -5810,6 +5812,21 @@ and sound levels (`sound`).
   (`billiards.js` `finishNow`).
 - **Verification.** `tests/test_courtyard_boule.py`, `test_boule_shared.py`, `test_billiards_shared.py`
   (`run-tests.ps1 -WithRhi`). Results: [docs/verification/2350/feedback/](../verification/2350/feedback/README.md).
+
+## Billiards: the four cues shared with the room (#2350)
+
+The web's cues are loose things of the room (`src/main.js` `thingShare.register('d<i>')`, #1982). `billiard_cues.py`
+builds that part into `BP_LundenBilliards`, beside `BPC_LundenSharedThings` (which only handles the hand's things):
+
+- **Rack.** Cue `i` hangs in slot `i`; E takes the first cue still there (`Kökstället är tomt` when none is) and puts
+  ours back. Taking and returning send `shared\tth\td<i>\ttake|home` through `BPC_LundenSharedRoom.SendShared`.
+- **The others.** The launcher's `th d<i>` rows (it keeps the slot number that a cue put in another slot carries) take a
+  held cue out of the rack, hang a cue in the slot the web chose, and show a cue laid elsewhere where it lies. A refused
+  take gives our cue up. A new room state (`things <n>`) hangs every cue back and takes ours again; offline the rack is
+  local.
+- **Not ported.** Laying a cue down anywhere, and picking up one the web laid (both need the hand, `BPC_LundenHand`).
+- **Verification.** `Launcher.Tests/SharedCuesTests.cs` (a web player and the launcher against a local Worker room) and
+  `tests/test_billiards_shared.py` (PIE). Results: [docs/verification/2350/cues/](../verification/2350/cues/README.md).
 
 ## Campus football: two balls, the air and headers (#2683)
 

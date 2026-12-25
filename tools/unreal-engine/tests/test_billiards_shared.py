@@ -10,6 +10,8 @@ receiver (BPC_LundenNetwork.ReadPeers -> BP_LundenBilliards.ReadRoom):
 3. another player's stroke ('S', q + 1) is played with the same fixed-step physics and ends on the room's snapshot
    (Drift in mm), the message and turn are the room's; the same row again changes nothing;
 4. a reconnect: rows without a table make the table local; the next connection's table (seated: "Du är Spelare 1") is adopted.
+#2350: the four cues through the room's thing rows (python/billiard_cues.py): held, hung in another slot, laid, returned,
+refused, an empty rack and offline.
 #3002: that later table shows its message on the badge; another player's figure with a "cq" row (PlayerRoom.cs PeerCue) gets
 a remote cue behind our cue ball along their aim, drawn back by their charge, and the board names the seat ("Kalle (Spelare
 2)"); our own charge goes out as BPC_LundenNetwork.CueWire "dx,dz,w" and the held cue as `hi` 'cue' (HeldState).
@@ -371,6 +373,63 @@ def billiards_shared():
         if prop("Mode") != 1:
             raise RuntimeError("A shared table keeps its mode until the room answers")
         result["modeRequest"] = want
+
+        # 5. #2350: the four cues are the room's things (main.js `d<i>`). We hold cue 0 from the rack.
+        def rack(k):
+            return prop("RackCues")[k]
+
+        def cue_hidden(k):
+            return bool(rack(k).get_editor_property("hidden"))
+
+        def sent_cues():
+            return list(prop("CueSent"))
+
+        def at(k, point):
+            return (rack(k).get_actor_location() - point).length() < 0.5
+
+        def things(*cue_rows):
+            room("\t".join(seated), "things\t1", *cue_rows)
+
+        home = list(prop("RackHome"))
+        things()
+        yield from until(lambda: "shared\tth\td0\ttake" in sent_cues(), "a new room state must hear of the cue we hold")
+        butt = home[3] + u.Vector(-70, 40, -home[3].z)
+        things("th\td1\t1\theld\t0\t0", "th\td2\t2\tworld\t0\t0\t%.1f\t%.1f\t%.1f\t0\t0\t0\t3" % (home[3].x, home[3].y, home[3].z),
+               "th\td3\t3\tworld\t0\t0\t%.1f\t%.1f\t%.1f\t0\t90\t0" % (butt.x, butt.y, butt.z))
+        half = CONTRACT["constants"]["cueLength"] * 50
+        yield from until(lambda: cue_hidden(1) and at(2, home[3]) and at(3, butt + u.Vector(0, 0, half)), "the others' cues")
+        if list(prop("CueTaken")) != [False, True, False, True] or cue_hidden(2) or cue_hidden(3):
+            raise RuntimeError(f"Held and laid cues are taken, one in another slot is not: {list(prop('CueTaken'))}")
+        half_height = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(pt(150, -240) + u.Vector(0, 0, half_height + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+        yield from face(picks["cues"].get_actor_location())
+        yield from use(picks["cues"])  # ours back into its slot
+        yield from until(lambda: not prop("HasCue") and "shared\tth\td0\thome" in sent_cues() and not cue_hidden(0), "returning the cue")
+        yield from use(picks["cues"])
+        if not prop("HasCue") or prop("CueIndex") != 0 or not cue_hidden(0):
+            raise RuntimeError(f"The first free cue is ours again: {prop('CueIndex')}")
+        # we both took cue 0 at once and the room gave it to the other: our take is refused
+        things("th\td0\t4\theld\t0\t1")
+        yield from until(lambda: not prop("HasCue"), "a refused take must give the cue up")
+        yield from face(pt(288, -262, 80))
+        yield from photo("cues-shared")  # two gone, one hung in another slot, one laid on the floor
+        yield from face(picks["cues"].get_actor_location())
+        yield from use(picks["cues"])  # cue 2, hung in slot 3, is the only one left
+        if prop("CueIndex") != 2 or sent_cues()[-1] != "shared\tth\td2\ttake":
+            raise RuntimeError(f"The hung cue is takeable: {prop('CueIndex')} {sent_cues()[-3:]}")
+        yield from use(picks["cues"])
+        things("th\td2\t5\theld\t0\t0")
+        yield from until(lambda: cue_hidden(2), "the other player took the last cue")
+        yield from use(picks["cues"])
+        if prop("HasCue") or str(prop("BadgeText")) != CONTRACT["texts"]["empty"]:
+            raise RuntimeError(f"An empty rack gives no cue: {prop('HasCue')} {prop('BadgeText')!r}")
+        room()  # the connection's state is gone: a local rack again, every cue at home
+        things_gone = lambda: all(not cue_hidden(k) and at(k, home[k]) for k in range(4))
+        network.call_method("ConfigureBridge", ("",))
+        yield from until(things_gone, "offline the rack is full again")
+        result["cues"] = {"sent": sent_cues(), "emptyRack": CONTRACT["texts"]["empty"]}
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_BILLIARDS_SHARED_OK " + json.dumps(result, ensure_ascii=False))
     finally:

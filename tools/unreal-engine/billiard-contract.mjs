@@ -192,7 +192,7 @@ export function contract() {
       buttonSize: [cm(D.width / 2 - D.rim), cm(D.height * D.buttonHeight)] },
     cueRack: { center: webToUnreal([R.x + CR.x - 0.045, CR.y, R.z + CR.z]), size: [cm(0.09), cm(CR.w), cm(CR.h)] },
     texts: { modes: MODE_NAMES, noCue: 'Hämta en kö i stället först', over: 'Spelet är slut – ställ upp en ny omgång på tavlan',
-      busy: 'Vänta tills bollarna ligger still', hand: 'Lägg ifrån dig det du håller först', rack: 'Nya bollar uppställda',
+      busy: 'Vänta tills bollarna ligger still', hand: 'Lägg ifrån dig det du håller först', empty: 'Kökstället är tomt', rack: 'Nya bollar uppställda',
       no: NO_TEXT, seat: 'Du är Spelare ' },
     physics: physicsFixtures,
     round: { placements: ROUND, nominalPower: 0.6, strokes: nominal },

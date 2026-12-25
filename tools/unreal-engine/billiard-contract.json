@@ -12,7 +12,7 @@
   "src/hand.js": "a4ab8914a060f7fb0f76184e18674fe1ad4f4876133830897722c359c271ab75",
   "tools/unreal-engine/export-hand.js": "71875c9e10ad6107841d9b1b49aa709099a9bd090274f67eb041d2dd7bc8d055",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/billiard-contract.mjs": "c1d7a65218e6e7637124f65b5537c9a517bcd8de5b9456d7b568b3e22a967d9a"
+  "tools/unreal-engine/billiard-contract.mjs": "959845f56727ecd8e0a31e693003057c787ac8418b04d7b619378fa47cc1dcc2"
  },
  "table": {
   "centre": [
@@ -1414,6 +1414,7 @@
   "over": "Spelet är slut – ställ upp en ny omgång på tavlan",
   "busy": "Vänta tills bollarna ligger still",
   "hand": "Lägg ifrån dig det du håller först",
+  "empty": "Kökstället är tomt",
   "rack": "Nya bollar uppställda",
   "no": {
    "stale": "Bordet hade ändrats – försök igen",
