@@ -1467,7 +1467,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   fruit bites, the in-game coffee tools and cups, the watering can (a life item on the web) and the other player's figure
   holding the thing. `xUnit SharedThingsTests` drives the launcher through a local Worker; `test_shared_things` drives
   the component in PIE with injected rows and E presses. Build after `build_hand.py` and `build_network_shared.py`,
-  then `build_player.py`.
+  then `build_player.py`. The builder refuses an export older than its sharing (`stale_export`): one with the clubhouse
+  but no `interaction.popcorn`, or living-room drinks rows without `thing`, once silently left the tubs out.
 - **`BPC_LundenWatering`** (character, row `Watering`, `build_watering.py`, #2342, #2650). The can fills under a running
   basin tap and E on a plant pours one dose (`src/watering.js`). The plants are `measurements.json`
   `interaction.watering.plants` (`export-watering.js`), with the web's ids: the living-room palm and zamioculcas

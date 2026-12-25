@@ -401,10 +401,26 @@ def defaults(bp, ids):
         d.set_editor_property(name, v)
 
 
+def stale_export(m):
+    """#2341: an export older than its things' sharing silently built this component without them (the popcorn tubs went
+    missing from 4282ebcd2 on): refuse an export whose zones are there but whose sharing rows are not."""
+    interaction = m["interaction"]
+    missing = []
+    if interaction.get("clubhouse") and not interaction.get("popcorn") and pp.ASSETS.does_asset_exist(popcorn_hand.PATH):
+        missing.append("interaction.popcorn (#2352: the popcorn tubs m<i>)")
+    drinks = interaction.get("drinks") or {}
+    if any("thing" not in row for row in drinks.get("living", []) + drinks.get("bottles", [])):
+        missing.append("interaction.drinks living/bottles `thing` (#2341: the glasses and bottles t<i>)")
+    if missing:
+        raise RuntimeError("measurements.json is older than its exporter, re-export (export-world.mjs) before building "
+                           f"{PATH}: missing " + "; ".join(missing))
+
+
 def main(argv):
     root = Path(__file__).resolve().parents[3]
     data = next((Path(a) for a in argv if not a.startswith("--")), root / "unreal/Lunden/Import/measurements.json")
     m = json.loads(data.read_text(encoding="utf-8"))
+    stale_export(m)
     if popcorn_hand.present(m):  # #2352: the tubs are carry items only through build_hand.py (popcorn_hand.items)
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + popcorn_hand.items(m)
     ids = thing_ids(m)
