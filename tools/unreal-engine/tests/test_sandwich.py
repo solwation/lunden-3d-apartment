@@ -429,8 +429,19 @@ def run():
         st["hand"].call_method("Look")  # (the hand's aim is refreshed by its own actions; the click below reads it)
         yield from picture("sandwich-in-hand")
         crumbs0 = sw("Crumbs")
+        mess = u.GameplayStatics.get_all_actors_with_tag(st["world"], "lunden:mess")[0]
+        held = st["sw"].get_actor_location()
+        spots0 = len(mess.get_editor_property("Locs"))
         for k in range(c["bites"]):
             yield from press("LeftMouseButton")
+        # #2900 (src/mess.js fromEvent 'bite'): each bite's crumb lies on the top under the held sandwich, else on the floor
+        tops = [(t["min"]["unreal"], t["max"]["unreal"]) for t in MEASURE["carry"]["surfaces"]]
+        new = [(s_, v) for s_, v in zip(list(mess.get_editor_property("Surfs"))[spots0:], list(mess.get_editor_property("Locs"))[spots0:])]
+        report["biteCrumbs"] = {"held": [held.x, held.y, held.z], "spots": [[s_, v.x, v.y, v.z] for s_, v in new]}
+        check("#2900: the bites' crumbs lie on a top under the sandwich or on the floor", new and all(
+            (s_ == 0 and abs(v.z - FLOOR) < 3) or (s_ in (2, 3) and any(lo[0] <= v.x <= hi[0] and lo[1] <= v.y <= hi[1]
+                                                                         and abs(v.z - lo[2]) < .2 for lo, hi in tops))
+            for s_, v in new), crumbs=report["biteCrumbs"])
         report["goals"] = goals()
         report["afterBites"] = {"laid": sw("Laid"), "bites": sw("Bites"), "exists": sw("Exists")}
         bitten = st["hand"].get_editor_property("BiteCount")

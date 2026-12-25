@@ -1,0 +1,126 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "no mess at the start",
+    "a dust spot is made",
+    "the dust plane is drawn, masked (lit)",
+    "the dust tuft is visible: a clear patch round the spot changes, darker; the corner does not",
+    "#2900: a bite over the table drops its crumb there (Surf 2, the top's height, under the food)",
+    "#2900: a bite over the worktop drops its crumb there (Surf 3, the top's height, under the food)",
+    "#2900: a bite too high drops its crumb at the feet (Surf 0)",
+    "#2900: a bite floor drops its crumb at the feet (Surf 0)",
+    "#2900: the crumbs are saved with their surface"
+  ],
+  "dust": {
+    "at": [
+      470,
+      90,
+      0
+    ],
+    "amount": 0.35,
+    "eye": [
+      475.0,
+      95.0,
+      120.0
+    ]
+  },
+  "dustPlane": {
+    "hidden": false,
+    "at": "<Struct 'Vector' (0x000001E152C8B120) {x: 470.000000, y: 90.000000, z: 2.000000}>",
+    "scale": "<Struct 'Vector' (0x000001E152C8B120) {x: 0.186092, y: 0.186092, z: 1.000000}>",
+    "material": "/Game/Lunden/Kitchen/Mess/M_LundenMessDust.M_LundenMessDust",
+    "blend": "<BlendMode.BLEND_MASKED: 1>"
+  },
+  "dustPixels": {
+    "changed": 930,
+    "of": 3600,
+    "meanLuminanceChange": -10.4,
+    "corner": 0
+  },
+  "bites": [
+    {
+      "case": "table",
+      "held": [
+        350.0,
+        141.0,
+        120.4
+      ],
+      "spot": {
+        "k": 0,
+        "a": 0.25,
+        "s": 2,
+        "at": [
+          350.0,
+          141.0,
+          75.4
+        ]
+      }
+    },
+    {
+      "case": "worktop",
+      "held": [
+        537.12,
+        224.645,
+        133.0
+      ],
+      "spot": {
+        "k": 0,
+        "a": 0.25,
+        "s": 3,
+        "at": [
+          537.1,
+          224.6,
+          93.0
+        ]
+      }
+    },
+    {
+      "case": "too high",
+      "held": [
+        350.0,
+        141.0,
+        155.4
+      ],
+      "spot": {
+        "k": 0,
+        "a": 0.25,
+        "s": 0,
+        "at": [
+          470.0,
+          90.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "case": "floor",
+      "held": [
+        470.0,
+        90.0,
+        120.0
+      ],
+      "spot": {
+        "k": 0,
+        "a": 0.5,
+        "s": 0,
+        "at": [
+          470.0,
+          90.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "tableView": {
+    "eye": [
+      295.0,
+      196.0,
+      135.4
+    ],
+    "at": [
+      350.0,
+      141.0,
+      75.4
+    ]
+  }
+}

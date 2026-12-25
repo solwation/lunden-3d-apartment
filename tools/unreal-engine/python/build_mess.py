@@ -10,7 +10,13 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
 (index 0 crumb, 1 dust; smears have no source in Unreal yet):
   AddMess(Kind, Location, Amount, Room, Surf) -> Spot
                  src/mess.js add: a spot of the kind within MergeCm on the same height (3 cm) grows, else a new one, else
-                 (the kind full) the nearest one grows. Surf 0 floor, 1 worktop, 2 table. The hook for the eating flows.
+                 (the kind full) the nearest one grows. Surf 0 floor, 1 worktop (a cut: shared beside the board), 2 table,
+                 3 worktop (a bite: shared where it is). The hook for the eating flows.
+  BiteCrumb(Held, Feet) -> Spot
+                 #2900, src/mess.js fromEvent 'bite': a bite's crumb (LIFE_MESS.per.bite) on the highest hard top
+                 (interaction.carry.surfaces, the web's !soft world.cupSurfaces) under the held food within 75 cm
+                 (surfaceUnder(d.pos, 0.75)), a worktop when it lies in a cloth worktop box (userData.worktop), else a
+                 table; with no top under it at the eater's feet (Feet, on the floor).
   TakeAt(Location, Radius, Tops, Limit, Walls) -> Amount
                  src/vacuum.js: every floor spot (Tops: every worktop or table spot) within Radius (horizontally, 30 cm in
                  height) is taken whole up to Limit (the vacuum's dust bin room: the last one only in part, #2900); with
@@ -86,6 +92,11 @@ K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.mess."
+# #2900: src/mess.js fromEvent 'bite': this.surfaceUnder(d.pos, 0.75), a ray from 5 cm over the held food down 75 cm more
+BITE_DOWN_CM, BITE_UP_CM = 75.0, 5.0
+# #2900: src/mess.js TEXTURES.dust colours (sRGB 0-255): the puffs rgba(128,124,118, ...) and the threads rgba(110,106,100, ...)
+DUST_PUFF, DUST_THREAD = (128, 124, 118), (110, 106, 100)
+DUST_REACH = 0.75  # the tuft fades out at this share of the plane's half width (the web's puffs reach about 0.72; our pick)
 FLOOR_LIFT_CM = 2.0  # a floor spot is drawn this far over the level's floor height: the imported floor finish is 1.7 cm (#2900 PIE trace)
 REPO = PROJECT.parents[1]
 # #2900: src/vacuum.js led.position.set(V.x, V.dock - 0.25, V.z - 0.101) with CLEANING.vacuum.dock 1.18, in the vacuum model's
@@ -138,9 +149,12 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              # segments, WallA / WallB with the level in Z; Level1Z the upper floor) and the take's room left (Left)
              "DustBin": pp.REAL, "DustCapacity": pp.REAL, "FullSaid": pp.BOOL, "FullText": pp.STRING, "FullSays": pp.INT,
              "MeterShown": pp.BOOL, "MeterPercent": pp.REAL, "WallA": pp.array(pp.VEC), "WallB": pp.array(pp.VEC),
-             "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT}
+             "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT,
+             # #2900: the hard tops a bite's crumb lands on (BiteCrumb): each top's box (its height in both Z) and Surf
+             "TopMin": pp.array(pp.VEC), "TopMax": pp.array(pp.VEC), "TopSurfs": pp.array(pp.INT), "TopZ": pp.REAL,
+             "TopSurf": pp.INT, "BiteAmount": pp.REAL, "Bites": pp.INT}
 FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "RoomNameAt", "BesideOnTop", "SendSharedCrumb",
-             "SendSharedDust", "SaveMess", "AddMess", "Crosses",
+             "SendSharedDust", "SaveMess", "AddMess", "BiteCrumb", "Crosses",
              "InReach", "TakeAt", "SendSharedVacuum", "ConfirmSharedVacuum", "SharedVacuumTick", "VacuumCredit",
              "SweepArea", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
@@ -246,6 +260,12 @@ def web_guard():
                  "!segs.some((sg) => crosses(headPos.x, headPos.z, cp.x, cp.z, sg))", "this.cat.scare(headPos)"):
         if rule not in text:
             raise RuntimeError(f"src/vacuum.js changed the cat reaction: {rule}")
+    mess = (REPO / "src/mess.js").read_text(encoding="utf-8")
+    for rule in ("const s = this.surfaceUnder(d.pos, 0.75); // a bite over a table / a worktop: there",
+                 "this.ray.set(new THREE.Vector3(p[0], p[1] + 0.05, p[2]), new THREE.Vector3(0, -1, 0));",
+                 "surf: hit.object.userData.worktop || hit.object.userData.counter ? 'worktop' : 'table'"):
+        if rule not in mess:
+            raise RuntimeError(f"src/mess.js changed where a bite's crumb lands: {rule}")
     cat = (REPO / "src/cat.js").read_text(encoding="utf-8")
     if "this.leaving.speed = CAT_LEAVE.speed * 1.5;" not in cat:
         raise RuntimeError("src/cat.js changed the scared cat's speed")
@@ -446,12 +466,13 @@ def shared_mess_functions(bp, me, shared_crumb):
     g, p = pp.function(bp, "SendSharedCrumb", [("Location", pp.VEC), ("Surf", pp.INT)])
     room = shared_room(g)
     floor_case = g.branch(g.op("Greater_IntInt", A=p["Surf"], B=0))
-    # On a top: a cut (Surf 1) falls beside the board, a bite over a table (Surf 2) where it is
+    # On a top: a cut (Surf 1) falls beside the board, a bite over a table (Surf 2) or a worktop (Surf 3) where it is
     table = g.branch(g.op("EqualEqual_IntInt", A=p["Surf"], B=1))
     g.branch(g.pure(me + "BesideOnTop", result="Found", Location=p["Location"]))
     send_crumb(g, me, room, g.get("Beside"), str(shared_crumb["cut"]), "worktop")
     t = g.fork(table, 900)
-    send_crumb(t, me, room, p["Location"], str(shared_crumb["bite"]), "table")
+    send_crumb(t, me, room, p["Location"], str(shared_crumb["bite"]),
+               t.op("SelectString", A="worktop", B="table", bPickA=t.op("EqualEqual_IntInt", A=p["Surf"], B=3)))
     g = g.fork(floor_case, 1300)
     x, y, z = split(g, p["Location"])
     upper = g.op("Greater_DoubleDouble", A=z, B=g.op("Subtract_DoubleDouble", A=g.get("Level1Z"), B=40.0))
@@ -471,6 +492,33 @@ def shared_mess_functions(bp, me, shared_crumb):
     send_delta(g, "ld", room, point, [g.pure(S + "Conv_DoubleToString", InDouble=g.get("DustAmount")),
                                       g.pure(S + "Conv_IntToString", InInt=g.get("DustPerRoom")),
                                       at(g, "RoomNames", at(g, "CandidateRooms", g.get("Pick")))])
+
+
+def bite_crumb(bp, me):
+    """#2900: BiteCrumb(Held, Feet) -> Spot, src/mess.js fromEvent 'bite' (see the module docstring)."""
+    g, p = pp.function(bp, "BiteCrumb", [("Held", pp.VEC), ("Feet", pp.VEC)], [("Spot", pp.INT)])
+    g.set("Bites", g.op("Add_IntInt", A=g.get("Bites"), B=1))
+    g.set("TopZ", -1e9)
+    g.set("TopSurf", 0)
+    low, k, scanned = g.loop(g.get("TopMin"))
+    hx, hy, hz = split(g, p["Held"])
+    lx, ly, lz = split(g, low)
+    ux, uy, _ = split(g, at(g, "TopMax", k))
+    within = lambda v, a, b: g.op("InRange_FloatFloat", Value=v, Min=a, Max=b, InclusiveMin=True, InclusiveMax=True)  # noqa: E731
+    g.branch(both(g, within(hx, lx, ux), within(hy, ly, uy),
+                  within(lz, g.op("Subtract_DoubleDouble", A=hz, B=BITE_DOWN_CM), g.op("Add_DoubleDouble", A=hz, B=BITE_UP_CM)),
+                  g.op("Greater_DoubleDouble", A=lz, B=g.get("TopZ"))))
+    g.set("TopZ", lz)
+    g.set("TopSurf", at(g, "TopSurfs", k))
+    g = g.fork(scanned, 600)
+    floor = g.branch(g.op("Greater_IntInt", A=g.get("TopSurf"), B=0))
+    hx, hy, _ = split(g, p["Held"])
+    top = g.run(me + "AddMess", Kind=0, Location=g.op("MakeVector", X=hx, Y=hy, Z=g.get("TopZ")), Amount=g.get("BiteAmount"),
+                Room=-1, Surf=g.get("TopSurf"))
+    g.ret(Spot=pp.out(top, "Spot"))
+    f = g.fork(floor, 900)
+    down = f.run(me + "AddMess", Kind=0, Location=p["Feet"], Amount=f.get("BiteAmount"), Room=-1, Surf=0)
+    f.ret(Spot=pp.out(down, "Spot"))
 
 
 def shared_room(g):
@@ -1126,6 +1174,7 @@ def build_blueprint(shared_crumb):
     me = pp.class_path(PATH) + ":"
     build_stats.count_function(bp)
     build_functions(bp, me, shared_crumb)
+    bite_crumb(bp, me)  # #2900 (after AddMess)
     clean_up(bp, me)  # #2837
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
@@ -1150,10 +1199,11 @@ def build_blueprint(shared_crumb):
 
 
 def spot_material(kind):
-    """A flat spot's look, made once: crumbs speckled crust-brown and pale bits (masked), dust a soft grey bunny
-    (translucent); both fade out to a round edge (src/mess.js TEXTURES, drawn here from engine nodes)."""
+    """A flat spot's look, made once: crumbs speckled crust-brown and pale bits, dust a soft grey bunny of clumps and
+    fibres (both masked); both fade out to a round edge (src/mess.js TEXTURES, drawn here from engine nodes)."""
     path = f"{FOLDER}/M_LundenMess{kind.title()}"
-    signature = hashlib.sha256((inspect.getsource(spot_material) + kind).replace("\r\n", "\n").encode()).hexdigest()
+    signature = hashlib.sha256((inspect.getsource(spot_material) + kind + repr((DUST_PUFF, DUST_THREAD, DUST_REACH)))
+                               .replace("\r\n", "\n").encode()).hexdigest()
     edit = u.MaterialEditingLibrary
     if pp.ASSETS.does_asset_exist(path):
         # reuse the committed asset (#3147): deleting it and creating it again fails on a second run (CanCreateAsset)
@@ -1166,7 +1216,8 @@ def spot_material(kind):
         material = u.AssetToolsHelpers.get_asset_tools().create_asset(asset, folder, u.Material, u.MaterialFactoryNew())
     if not material:
         raise RuntimeError("Could not make " + path)
-    material.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED if kind == "crumb" else u.BlendMode.BLEND_TRANSLUCENT)
+    # #2900: the dust is masked and lit as the crumbs (it was translucent: far too faint to find and vacuum on the floor)
+    material.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
     material.set_editor_property("two_sided", True)
 
     def node(cls, x, y, **props):
@@ -1211,13 +1262,48 @@ def spot_material(kind):
         edit.connect_material_expressions(noise, "", mix, "Alpha")
         edit.connect_material_property(mix, "", u.MaterialProperty.MP_BASE_COLOR)
     else:
-        soft = node(u.MaterialExpressionPower, -400, 60, const_exponent=1.2)
-        edit.connect_material_expressions(clamp, "", soft, "Base")
-        strength = node(u.MaterialExpressionMultiply, -250, 60, const_b=0.85)
-        edit.connect_material_expressions(soft, "", strength, "A")
-        edit.connect_material_property(strength, "", u.MaterialProperty.MP_OPACITY)
-        grey = node(u.MaterialExpressionConstant3Vector, -320, -200, constant=u.LinearColor(0.07, 0.066, 0.06, 1))
-        edit.connect_material_property(grey, "", u.MaterialProperty.MP_BASE_COLOR)
+        # #2900, src/mess.js TEXTURES.dust: a soft grey bunny (rgba(128,124,118) puffs round the middle, out to about 70 %
+        # of the plane's half width) with fluffy darker threads (rgba(110,106,100)). Here: a core fading out at DUST_REACH
+        # of the half width, broken up by coarse clumps and fine fibres, clipped (masked: lit, depth-tested like the crumbs).
+        core = node(u.MaterialExpressionMultiply, -700, 200, const_b=1.0 / DUST_REACH)
+        edit.connect_material_expressions(scaled, "", core, "A")
+        fade = node(u.MaterialExpressionOneMinus, -560, 200)
+        edit.connect_material_expressions(core, "", fade, "")
+        body = node(u.MaterialExpressionSaturate, -420, 200)
+        edit.connect_material_expressions(fade, "", body, "")
+        zero = node(u.MaterialExpressionConstant, -1150, -100, r=0.0)
+
+        def noise(scale, x, y):
+            many = node(u.MaterialExpressionMultiply, -1150, y, const_b=scale)
+            edit.connect_material_expressions(uv, "", many, "A")
+            uv3 = node(u.MaterialExpressionAppendVector, -1000, y)
+            edit.connect_material_expressions(many, "", uv3, "A")
+            edit.connect_material_expressions(zero, "", uv3, "B")
+            n = node(u.MaterialExpressionNoise, x, y, scale=1.0, quality=1, levels=2, output_min=0.0, output_max=1.0)
+            edit.connect_material_expressions(uv3, "", n, "Position")
+            return n
+        clumps, fibres = noise(9.0, -850, -300), noise(40.0, -850, -150)
+        tuft = node(u.MaterialExpressionMultiply, -560, -300, const_b=0.6)
+        edit.connect_material_expressions(clumps, "", tuft, "A")
+        hair = node(u.MaterialExpressionMultiply, -560, -150, const_b=0.5)
+        edit.connect_material_expressions(fibres, "", hair, "A")
+        fluff = node(u.MaterialExpressionAdd, -420, -250)
+        edit.connect_material_expressions(tuft, "", fluff, "A")
+        edit.connect_material_expressions(hair, "", fluff, "B")
+        base = node(u.MaterialExpressionAdd, -300, -250, const_b=0.4)
+        edit.connect_material_expressions(fluff, "", base, "A")
+        mask = node(u.MaterialExpressionMultiply, -200, 0)
+        edit.connect_material_expressions(base, "", mask, "A")
+        edit.connect_material_expressions(body, "", mask, "B")
+        edit.connect_material_property(mask, "", u.MaterialProperty.MP_OPACITY_MASK)
+        material.set_editor_property("opacity_mask_clip_value", 0.33)
+        threads = node(u.MaterialExpressionConstant3Vector, -420, -500, constant=u.LinearColor(*(srgb(c) for c in DUST_THREAD), 1))
+        puff = node(u.MaterialExpressionConstant3Vector, -420, -420, constant=u.LinearColor(*(srgb(c) for c in DUST_PUFF), 1))
+        mix = node(u.MaterialExpressionLinearInterpolate, -250, -450)
+        edit.connect_material_expressions(threads, "", mix, "A")
+        edit.connect_material_expressions(puff, "", mix, "B")
+        edit.connect_material_expressions(clumps, "", mix, "Alpha")
+        edit.connect_material_property(mix, "", u.MaterialProperty.MP_BASE_COLOR)
     edit.recompile_material(material)
     pp.ASSETS.set_metadata_tag(material, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False):
@@ -1330,12 +1416,28 @@ def build_level(cls, spec):
         "DustCapacity": float(v["capacity"]), "FullText": spec["texts"]["full"], "Level1Z": float(spec["level1Z"]),
         "WallA": [u.Vector(s[0], s[1], level) for level, segs in enumerate(spec["walls"]) for s in segs],
         "WallB": [u.Vector(s[2], s[3], level) for level, segs in enumerate(spec["walls"]) for s in segs],
+        # #2900: the hard tops under a bite (BiteCrumb)
+        "TopMin": [u.Vector(*t["min"]) for t in spec["tops"]], "TopMax": [u.Vector(*t["max"]) for t in spec["tops"]],
+        "TopSurfs": [int(t["surf"]) for t in spec["tops"]], "BiteAmount": float(spec["per"]["bite"]),
         **{e + "Sound": sound for e, sound in mess_audio.build(PROJECT).items()},  # #2900
     }
     for name, value in values.items():
         mess.set_editor_property(name, value)
     if not maps.save_map(world, LEVEL):
         raise RuntimeError("Could not save " + LEVEL)
+
+
+def tops(surfaces, worktops):
+    """#2900: the hard tops a bite's crumb can land on (interaction.carry.surfaces: world.cupSurfaces without the soft
+    ones, as src/mess.js surfaceUnder), Surf 3 for a top inside a cloth worktop box (export-mess.js: the cupSurfaces with
+    userData.worktop, which includes the counter), else 2 (a table)."""
+    def inside(lo, hi, box):
+        return all(box["min"][i] - 0.5 <= lo[i] and hi[i] <= box["max"][i] + 0.5 for i in range(3))
+    rows = [{"min": s["min"]["unreal"], "max": s["max"]["unreal"],
+             "surf": 3 if any(inside(s["min"]["unreal"], s["max"]["unreal"], w) for w in worktops) else 2} for s in surfaces]
+    if not any(r["surf"] == 3 for r in rows) or not any(r["surf"] == 2 for r in rows):
+        raise RuntimeError("interaction.carry.surfaces has no kitchen worktop or no table: export again")
+    return rows
 
 
 def read_spec(path):
@@ -1357,6 +1459,7 @@ def read_spec(path):
     spec["walls"] = interaction["drawings"]["walls"]
     spec["level1Z"] = whole["plan"]["levels"][1]["unreal"]["floorZ"]
     spec["washTapIds"] = [t["id"] for t in interaction["taps"] if t["name"] in cloth["taps"] and not t["shower"]]
+    spec["tops"] = tops(interaction["carry"]["surfaces"], cloth["worktops"])
     if not spec["washTapIds"]:
         raise RuntimeError(f"The export has no wash tap {cloth['taps']}")
     return spec

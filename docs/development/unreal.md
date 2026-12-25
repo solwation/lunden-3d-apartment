@@ -3226,8 +3226,9 @@ and `tests/test_sandwich.py`.
   RT, the web's use), before the empty-hand check. The bread bag at the board lays a slice of bread on the board; the butter
   knife at the butter takes a dab and at the slice spreads it; the cheese slicer at the cheese and the kitchen knife at the
   cucumber lay one slice each straight on the bread; the empty hand takes the sandwich (it rides in front of the camera) and
-  then bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`). Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb at the feet
-  through `BP_LundenMess.AddMess` (Room -1), the slice from the bag one beside the board. The first layer and every bite
+  then bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`). Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb on the
+  table or worktop under the held sandwich, else at the feet (#2900, `BP_LundenMess.BiteCrumb`), the slice from the bag one
+  beside the board (`AddMess`, Room -1). The first layer and every bite
   complete `makeSandwich.prep`, the last bite of a slice with something on it `makeSandwich.eat`.
 - **Several slices and the plate (#2341).** Up to nine slices at once, the board's nine spots (src/lifemodels.js `board`
   anchors, `sandwich-contract.json` `board.spots`). `BP_LundenSandwich` itself is the slice worked on (the toaster, the
@@ -3285,7 +3286,8 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
 The web keeps crumbs, dust and smears as flat spots on the worktops, tables and floors (`src/mess.js`, `LIFE_MESS`),
 sucks the floor's up with the stick vacuum from the Klk under the stair (`src/vacuum.js`) and wipes the tops with the
 dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suction and (#2901) the dishcloth. It owns `/Game/Lunden/Kitchen/BP_LundenMess`, `/Game/Lunden/Kitchen/Mess/`,
-`Generated/Kitchen/Level_l1007_mess`, `export-mess.js`, `python/mess_hand.py`, `tests/test_mess.py` and `tests/test_cloth.py`.
+`Generated/Kitchen/Level_l1007_mess`, `export-mess.js`, `python/mess_hand.py`, `tests/test_mess.py`, `tests/test_mess_look.py`
+(with `tests/mess-look-web.cjs`) and `tests/test_cloth.py`.
 
 - **Export.** The vacuum is a loose carry thing of the l1007 zone (`furn_vacuum_l1007`, the web's own `Vacuum` at its dock,
   `exportVacuum`), so its model, held pose and hand come with the other carry items. `measurements.json`
@@ -3293,12 +3295,17 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   rule), the vacuum's floor head in its model's frame (`headCm`) and working radius, and the dust candidates: the web's
   own dust rule (a reachable floor spot within `dust.wall` of a wall, `player.isFree` with `LIFE_MESS.margin`) sampled on
   a 20 cm grid, at most eight per room and level, each with its room.
-- **Spots.** `BP_LundenMess` keeps `Kinds`, `Locs`, `Amts`, `Rots`, `Rooms` and `Surfs` (0 floor, 1 worktop, 2 table) and
-  draws each spot as a plane of its kind's pool (48 crumbs, 32 dust; hidden while unused), a fuller one bigger (`redraw`;
-  a floor spot 2 cm over the floor height, `FLOOR_LIFT_CM`, the imported floor finish is 1.7 cm thick).
+- **Spots.** `BP_LundenMess` keeps `Kinds`, `Locs`, `Amts`, `Rots`, `Rooms` and `Surfs` (0 floor, 1 worktop, 2 table,
+  3 a bite's worktop crumb) and draws each spot as a plane of its kind's pool (48 crumbs, 32 dust; hidden while unused), a
+  fuller one bigger (`redraw`; a floor spot 2 cm over the floor height, `FLOOR_LIFT_CM`, the imported floor finish is 1.7 cm
+  thick). Both looks are masked and lit (#2900: the dust was translucent and could not be seen on the floor): the crumbs
+  speckled crust-brown and pale bits, the dust a grey tuft of clumps and fibres in the web texture's two greys
+  (`DUST_PUFF`, `DUST_THREAD`). `test_mess_look` checks that the tuft changes the floor's pixels from a fixed camera.
   `AddMess(Kind, Location, Amount, Room, Surf)` is `add`: a spot of the kind within `mergeCm` on the same height grows,
   else a new one, else (the kind full) the nearest one grows. It is the hook for the eating flows; since #2916 the sandwich's bites and the
-  bread bag drop crumbs through it. `Dust()` is `dust`: every `dust.every` s of play (`DustTick`) one bit at a random
+  bread bag drop crumbs through it. #2900: a bite goes through `BiteCrumb(Held, Feet)` (src/mess.js `fromEvent('bite')`):
+  the crumb (`LIFE_MESS.per.bite`) lies on the highest hard top (`interaction.carry.surfaces`) within 75 cm under the held
+  food, a worktop when the top lies in a cloth worktop box, else a table, and with no top under it at the feet. `Dust()` is `dust`: every `dust.every` s of play (`DustTick`) one bit at a random
   candidate; a room with `dust.perRoom` spots grows one of them instead.
 - **Vacuum.** E takes it from the dock and puts it down or back like any carry thing. A click or the pad's RT with it in
   the hand starts or stops the motor (`mess_hand.py` → `ToggleHeld`, in `TryFlashlightClick`, so the click never puts it

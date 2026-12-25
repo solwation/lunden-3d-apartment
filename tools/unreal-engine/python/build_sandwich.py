@@ -26,8 +26,8 @@ slice taking its place, unless the worked one is in the hand or the toaster.
                    plate's free spots (cooking.js pushSlices; "Det finns inga skivor på brädan", "Tallriken är full");
                  - the empty hand at a slice: taken into the hand (from a plate it remembers the plate); with a slice
                    held: at the board or a plate laid on its first free spot (life.js putOn; the web's E, here the click
-                   as the board before), the carrier used; anywhere else a bite (four; crumbs at the feet through
-                   BP_LundenMess.AddMess, a plate it was taken from dirty). The last bite eats it up.
+                   as the board before), the carrier used; anywhere else a bite (four; #2900: a crumb on the table or
+                   worktop under it, else at the feet, through BP_LundenMess.BiteCrumb; a plate it was taken from dirty). The last bite eats it up.
                  The first layer (and every bite) completes makeSandwich.prep, the last bite makeSandwich.eat
                  (BPC_LundenTasks.CompleteGoal; src/tasks.js: a breadSlice with parts).
 Save: the active player's KitchenValues keep l1007.sandwich.bag / .butter / .cheese / .cucumber (what is left; missing =
@@ -120,7 +120,7 @@ VARIABLES = {
 }
 FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "PlateActor", "Carrier", "SpotAt", "Occupied", "FreeSpot",
              "FreeSpare", "CanPark", "Place", "PlaceSpare", "ShowSpare", "Park", "Swap", "Aim", "SoilPlate", "SaveSandwich",
-             "Setup", "Soil", "Goal", "Crumb", "Lay", "Push", "Bite", "FeedBite", "Retarget", "Click")
+             "Setup", "Soil", "Goal", "Crumb", "BiteCrumb", "Lay", "Push", "Bite", "FeedBite", "Retarget", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
          "noBread", "boardFull", "plateFull", "noSlices", "eggRaw")
 
@@ -310,6 +310,16 @@ def build_functions(bp, me):
         g.branch(valid(g, found))
         typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), mess_cls)
         g.run(MESS + ":AddMess", target=typed, Kind=0, Location=p["Location"], Amount=1.0, Room=-1, Surf=p["Surf"])
+        inc(g, "Crumbs")
+
+    # BiteCrumb(Feet): a bite's crumb (#2900, src/mess.js fromEvent 'bite'): on the table or worktop under the held
+    # sandwich (its own place in front of the camera), else at the feet (BP_LundenMess.BiteCrumb)
+    g, p = pp.function(bp, "BiteCrumb", [("Feet", pp.VEC)])
+    if mess_cls:
+        found = g.pure(G + "GetActorOfClass", ActorClass=MESS)
+        g.branch(valid(g, found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), mess_cls)
+        g.run(MESS + ":BiteCrumb", target=typed, Held=g.pure("Actor:K2_GetActorLocation"), Feet=p["Feet"])
         inc(g, "Crumbs")
 
     # PlateActor(Index) -> Plate (#2341): the plate thing of that PlateIds row (the parent of its grab box), or None
@@ -597,7 +607,8 @@ def build_functions(bp, me):
     g.fork(none, 700).run(me + "Refuse", Text=text(g, "noSlices"))
     g.fork(full, 850).run(me + "Refuse", Text=text(g, "plateFull"))
 
-    # Bite(): a bite of the held sandwich (cooking.js eat): crumbs at the feet, the last bite eats it up; taken from a plate,
+    # Bite(): a bite of the held sandwich (cooking.js eat): crumbs on the top under it or at the feet (#2900), the last bite
+    # eats it up; taken from a plate,
     # that plate gets crumbs, dirty (#380, #383)
     g, _ = pp.function(bp, "Bite")
     g.run(me + "SoilPlate", Index=g.get("From"), Level=DIRTY)  # (#2341)
@@ -609,7 +620,7 @@ def build_functions(bp, me):
                       TraceChannel="TraceTypeQuery1", bTraceComplex=False, DrawDebugType="None", bIgnoreSelf=True)
     hit = g.call("GameplayStatics:BreakHitResult")
     pp.link(pp.out(trace, "OutHit"), pp.inp(hit, "Hit"))
-    g.run(me + "Crumb", Location=pp.out(hit, "Location"), Surf=0)
+    g.run(me + "BiteCrumb", Feet=pp.out(hit, "Location"))
     something = g.op("Greater_IntInt", A=g.pure(me + "LayerCount", result="N"), B=0)
     plain = g.branch(something)
     g.run(me + "Goal", Goal="prep")

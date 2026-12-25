@@ -1,0 +1,342 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "ids": {
+    "bag": "furn_life_pantry_0",
+    "butter": "furn_life_fridge_6",
+    "cheese": "furn_life_fridge_0",
+    "cucumber": "furn_life_fridge_1",
+    "knife": "furn_life_utensils_0",
+    "butterKnife": "furn_life_utensils_1",
+    "slicer": "furn_life_utensils_2",
+    "board": "furn_life_boardRack_0",
+    "plate": "furn_life_plates_2"
+  },
+  "checks": [
+    "a fresh profile: everything full, no sandwich",
+    "normal E takes board",
+    "holding board before putting it down",
+    "E puts board on the worktop",
+    "the board lies flat on the worktop",
+    "E opens the front of bag",
+    "normal E takes bag",
+    "a click at the board with the bag lays a slice of bread on it",
+    "#2341: the bread on the board leaves it used",
+    "#2341: a click at the slice with the bag lays a second slice on the next free spot, the first kept as a spare",
+    "E opens the front of butterKnife",
+    "normal E takes butterKnife",
+    "spreading without butter is refused",
+    "E opens the front of butter",
+    "a click at the butter takes a dab, the knife dirty",
+    "a click at the slice spreads the butter (makeSandwich.prep)",
+    "holding butterKnife before putting it down",
+    "E puts butterKnife on the worktop",
+    "normal E takes slicer",
+    "the slicer at the cheese lays a slice on the bread, the slicer dirty",
+    "#2341: slicing over the board leaves it dirty",
+    "holding slicer before putting it down",
+    "E puts slicer on the worktop",
+    "normal E takes knife",
+    "#2876: the statistics count two cucumber slices",
+    "the knife at the cucumber lays two slices on the bread, the knife dirty",
+    "the sandwich lies on the board's face",
+    "holding knife before putting it down",
+    "E puts knife on the worktop",
+    "the hob's egg is in the hand (#3156)",
+    "a raw egg is refused: 'Stek \u00e4gget f\u00f6rst' (#3156)",
+    "the fried egg goes onto the bread and leaves the hand (#3156)",
+    "the egg is saved with the sandwich (#3156)",
+    "E opens the front of plate",
+    "normal E takes plate",
+    "holding plate before putting it down",
+    "E puts plate on the worktop",
+    "normal E takes board",
+    "#2341: the slices ride the board in the hand, the absent layers still hidden",
+    "#2341: the board at the plate pushes the sandwich onto the plate's middle, spot 0 stays",
+    "#2341: the plate is used",
+    "holding board before putting it down",
+    "E puts board on the worktop",
+    "a click with the empty hand takes the sandwich (off the plate, remembered)",
+    "#2900: the bites' crumbs lie on a top under the sandwich or on the floor",
+    "#2341: each bite takes the sandwich to the mouth",
+    "four clicks eat it up: crumbs and makeSandwich.eat",
+    "#2876: the statistics count one sandwich",
+    "#2341: a bite off a plate leaves the plate dirty",
+    "#2341: the empty hand at the spare slice takes it (swapped in, plain)",
+    "#2341: a click at the plate lays the held slice on its free middle, the plate kept dirty",
+    "after a restart: the plain slice on the plate, the portions left kept",
+    "after a restart: the tools still dirty and both goals kept",
+    "the coffee value survives"
+  ],
+  "placements": [
+    {
+      "role": "board",
+      "target": [
+        525.12,
+        296.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "int_ladan_l0_x521_z299 top",
+      "home": true
+    },
+    {
+      "role": "board",
+      "target": [
+        525.12,
+        296.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "int_ladan_l0_x521_z299 top",
+      "home": true
+    },
+    {
+      "role": "board",
+      "target": [
+        525.12,
+        251.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "col_l0_x565_z635_y150",
+      "home": false,
+      "at": [
+        525.0,
+        250.0,
+        93.1
+      ]
+    },
+    {
+      "role": "butterKnife",
+      "target": [
+        535.92,
+        425.70500000000004,
+        93.0
+      ],
+      "top": 22,
+      "hit": "int_ladan_l0_x521_z446 top",
+      "home": false,
+      "at": [
+        535.0,
+        425.0,
+        93.1
+      ]
+    },
+    {
+      "role": "slicer",
+      "target": [
+        514.32,
+        445.61,
+        93.0
+      ],
+      "top": 22,
+      "hit": "int_ladan_l0_x521_z446 top",
+      "home": false,
+      "at": [
+        515.0,
+        445.0,
+        93.1
+      ]
+    },
+    {
+      "role": "knife",
+      "target": [
+        535.92,
+        465.515,
+        93.0
+      ],
+      "top": 22,
+      "hit": "int_ladan_l0_x521_z446 top",
+      "home": false,
+      "at": [
+        535.0,
+        465.0,
+        93.1
+      ]
+    },
+    {
+      "role": "plate",
+      "target": [
+        525.12,
+        236.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "furn_life_boardRack_0 grab",
+      "home": false
+    },
+    {
+      "role": "plate",
+      "target": [
+        525.12,
+        236.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "furn_life_boardRack_0 grab",
+      "home": false
+    },
+    {
+      "role": "plate",
+      "target": [
+        525.12,
+        191.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "col_l0_x565_z635_y150",
+      "home": false,
+      "at": [
+        525.0,
+        190.0,
+        93.1
+      ]
+    },
+    {
+      "role": "board",
+      "target": [
+        525.12,
+        296.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "int_ladan_l0_x521_z299 top",
+      "home": true
+    },
+    {
+      "role": "board",
+      "target": [
+        525.12,
+        296.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "int_ladan_l0_x521_z299 top",
+      "home": true
+    },
+    {
+      "role": "board",
+      "target": [
+        525.12,
+        251.3,
+        93.0
+      ],
+      "top": 21,
+      "hit": "col_l0_x565_z635_y150",
+      "home": false,
+      "at": [
+        525.0,
+        250.0,
+        93.1
+      ]
+    }
+  ],
+  "clicks": [
+    {
+      "the board with the bag": ""
+    },
+    {
+      "the slice with the bag": ""
+    },
+    {
+      "the slice with the empty butter knife": "Ta sm\u00f6r p\u00e5 sm\u00f6rkniven f\u00f6rst"
+    },
+    {
+      "the butter": ""
+    },
+    {
+      "the slice with butter": ""
+    },
+    {
+      "the cheese": ""
+    },
+    {
+      "the cucumber": ""
+    },
+    {
+      "the cucumber again": ""
+    },
+    {
+      "the slice with the raw egg": "Stek \u00e4gget f\u00f6rst"
+    },
+    {
+      "the slice with the fried egg": ""
+    },
+    {
+      "the plate with the board": ""
+    },
+    {
+      "the sandwich with the empty hand": ""
+    },
+    {
+      "the plate with the slice": ""
+    }
+  ],
+  "pictures": {
+    "sandwich-on-board.png": [
+      1014,
+      550
+    ],
+    "sandwich-on-plate.png": [
+      1014,
+      550
+    ],
+    "sandwich-in-hand.png": [
+      1014,
+      550
+    ]
+  },
+  "view": {
+    "eye": [
+      469.5,
+      226.5,
+      161.99999561309815
+    ]
+  },
+  "sandwichAt": [
+    524.5,
+    236.5,
+    96.36999999999999
+  ],
+  "plateView": {
+    "eye": [
+      470.0,
+      215.0,
+      161.99999561309815
+    ],
+    "at": [
+      525.0,
+      190.0,
+      94.8
+    ],
+    "plate": [
+      525.0,
+      190.0,
+      93.1
+    ]
+  },
+  "biteCrumbs": {
+    "held": [
+      534.0,
+      122.21105210458128,
+      127.14154974138971
+    ],
+    "spots": [
+      [
+        3,
+        534.0,
+        122.21105210458128,
+        93.0
+      ]
+    ]
+  },
+  "goals": [
+    "makeSandwich.prep",
+    "makeSandwich.eat"
+  ],
+  "afterBites": {
+    "laid": 0,
+    "bites": 0,
+    "exists": false
+  }
+}
