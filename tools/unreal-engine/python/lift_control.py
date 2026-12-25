@@ -683,6 +683,9 @@ def materials():
             mel.connect_material_expressions(mel.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -1050, 0), "", flip, "UV")
             mel.connect_material_expressions(flip, "", tex, "UVs")
             mel.connect_material_expressions(tex, "RGB", glow, "A")
+            # #3302: the indicator planes it is set on (spawn) are Nanite meshes; without the saved usage a packaged
+            # game may draw them with the default material. The translucent disc stays off Nanite (#2871).
+            mel.set_base_material_usage(m, u.MaterialUsage.MATUSAGE_NANITE, True)
         mel.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
         mel.recompile_material(m)
         assets.set_metadata_tag(m, "Lunden.SpecHash", SIGNATURE)

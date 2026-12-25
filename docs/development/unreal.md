@@ -4577,7 +4577,9 @@ the car's ride along with the car. The lift's `Lights` shows the ring of the pen
 `Press` shows the pressed look for `pressSeconds` when a player's press (not the lift's own relighting, `Echo`) raises the
 change event, and `Show` draws the nearest stop's name (Roboto, *assumption*: the web's bold monospace) and, while the car
 moves, a direction triangle into one render target per lift whenever that changes, black in a power cut; the indicators'
-exported meshes take `M_LundenLiftDisplay` with that target. The plates (`darkPlate` 0.3) and the car lamp (0x2a2a28 /
+exported meshes take `M_LundenLiftDisplay` with that target. Those meshes are Nanite, so the display material saves the
+Nanite usage (#3302; the translucent disc stays off Nanite, #2871; pure check:
+`python3 tools/unreal-engine/tests/lift_display_nanite_test.py`). The plates (`darkPlate` 0.3) and the car lamp (0x2a2a28 /
 0xfffcf0) dim through their exported power-cut share on the unlit label master; the import stamp records each zone's
 shares below 1 (`labelPower`), so a changed share alone re-imports the zone. `test_lift_panels` presses a call button
 and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cjs` there).
