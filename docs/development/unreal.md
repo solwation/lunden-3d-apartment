@@ -5474,14 +5474,26 @@ knockout: the figure sinks, bends forwards with the head down and topples about 
 Several kicks add up as the web's `HitFx`: up to `kicks` (four) play at once, each its own spring from when it came,
 summed and then capped at `max` (`peer_knock.py` `kick_variables` / `push_kick` / `sum_kicks`, shared with our own flinch).
 
-Differences from the web: only the onlookers' path exists, so the shooter's own client also sees a body flinch (no
-head hit) and every hit grimaces; the whole figure, pick box
-included, stays where it fell until the collapse ends; the arms keep their pose instead of going slack. Our own
-figures' flinch is the next section.
+In the shooter's own client the room's `hit` row adds the web's `flinchGhost` (`python/peer_shot_hit.py`):
+`BP_LundenNerf.OnHit` calls `BP_LundenPeer.ShowShotHit` on the hit figure with the row's head hit, our camera's place
+and the lives the room left it. The kick goes away from us and is the head hit's (`hitKick` with `head`) when the row
+says so. The room publishes the lowered lives just before the `hit`, so the `lv` drop has usually kicked the figure
+already: a hit within `AVATAR_KNOCK.dedupe` s of that kick replaces it (the web drops the hit's flinch instead, so its
+shooter mostly sees a body flinch). When the hit comes first, its lives are written to the figure, so the `lv` drop that
+follows is no second flinch (not for a last life, whose reset the knockout reads). The launcher names the room's real
+shooter where it knows it: for `SharedRoom.StruckMs` (2 s, *guess*) after the room said our shot hit a figure
+(`SharedRoom.Struck`), that figure's `lv` row carries our own place rather than the nearest armed player, so its
+flinch and knockout go away from us even when someone else stands nearer or we no longer hold a weapon. Other
+onlookers get no shooter from the room (its forwarded shots carry no target) and keep the nearest armed player.
+
+Differences from the web: every `lv` hit grimaces; the whole figure, pick box included, stays where it fell until
+the collapse ends; the arms keep their pose instead of going slack. Our own figures' flinch is the next section.
 
 After a change: `avatar-contract.mjs`, `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`),
-`build_network_peers.py`. Tests: `tests/test_peer_knock.py`, `dotnet test unreal/Launcher.Tests --filter
-FullyQualifiedName~PeerLives`.
+`build_network_peers.py`, and `build_nerf.py` (lock `BP_LundenNerf`) when `OnHit` changes. Tests:
+`tests/test_peer_knock.py` (`run-tests.ps1 -WithRhi -FixedFps 20`), `dotnet test unreal/Launcher.Tests --filter
+FullyQualifiedName~PeerLives`. Results: [docs/verification/2348/knock/](../verification/2348/knock/README.md),
+[docs/verification/2348/shot-hit/](../verification/2348/shot-hit/README.md).
 
 ## Avatars: our own flinch when hit and the mirror image's saber cut (#2348)
 

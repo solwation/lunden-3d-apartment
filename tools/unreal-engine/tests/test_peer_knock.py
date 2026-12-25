@@ -5,7 +5,12 @@ The other player comes through the production receiver with the launcher's "lv" 
 drop with a shooter in front folds the torso forwards while the head whips back, and the face grimaces; a hit from its
 left bends it to the right; both settle to nothing within a second. Two drops 0.1 s apart add up (HitFx sums the kicks). A drop with nobody armed near is no flinch, and a
 rise without a teleport (a heal) is no knockout. A rise together with a teleport sinks the figure and topples it away
-from the shooter where it stood, without its name tag, and then it stands at the new place. Logs LUNDEN_PEER_KNOCK_OK.
+from the shooter where it stood, without its name tag, and then it stands at the new place.
+
+Our own hit (BP_LundenNerf.OnHit, the room's `hit` row; peer_shot_hit.py ShowShotHit): a head hit from us turns the head
+back and barely moves the torso, and the lv drop that follows is no second flinch; when the lv drop (the body hit, from
+us) came a moment before, the head hit replaces it; a body hit followed by its lv drop is one flinch. Logs
+LUNDEN_PEER_KNOCK_OK.
 """
 import json
 from pathlib import Path
@@ -23,6 +28,7 @@ import viewport_capture  # noqa: E402
 MAP = "/Game/Lunden/Maps/L_Lunden"
 PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
+NERF = "/Game/Lunden/Nerf/BP_LundenNerf.BP_LundenNerf_C"
 SPEC = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["riverFishing"]
 LOOK = "012340100177"
 OUT = PROJECT / "Saved/PeerKnock2348"
@@ -88,7 +94,7 @@ def run():
         far = ground(stance + u.Vector(0, -2000, 0))  # the start a knocked-out player is sent to (20 m on)
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FLYING)
         pawn.set_actor_location(feet + u.Vector(30, 260, 60), False, True)  # on its right side
-        state = {"at": feet, "lives": "5", "shooter": None}
+        state = {"at": feet, "lives": "5", "shooter": None, "holding": None}
         peer_class = u.load_class(None, PEER)
 
         def send():
@@ -96,7 +102,8 @@ def run():
             row = ["p-knock", "Träffad", LOOK, *[f"{v:.2f}" for v in (at.x, at.y, at.z)], "0.00", "0.00", "0", "0", "0", "0.00"]
             s = state["shooter"]
             lv = f"lv\tp-knock\t{state['lives']}\t" + (f"{s[0]:.1f}\t{s[1]:.1f}" if s else "\t")
-            receiver.call_method("ApplyPeers", ("1\tself\n" + "\t".join(row) + "\n" + lv,))
+            held = f"\ni\tp-knock\t{state['holding']}" if state["holding"] is not None else ""
+            receiver.call_method("ApplyPeers", ("1\tself\n" + "\t".join(row) + "\n" + lv + held,))
 
         def peer():
             return next((a for a in u.GameplayStatics.get_all_actors_of_class(game, peer_class) if a.get_editor_property("PeerId") == "p-knock"), None)
@@ -231,6 +238,62 @@ def run():
         yield from until(lambda s: s["tilt"] > 1.0)
         yield from shot("unreal-knock-fall")
         yield from run_for(1.5)
+
+        # our own hit (the room's `hit` row through BP_LundenNerf.OnHit): the figure holds a blaster (a foe), we stand 5 m
+        # in front of it; the lv row then names us as the shooter (the launcher's SharedRoom.Struck)
+        nerf = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, NERF))
+        state["at"], state["shooter"], state["lives"], state["holding"] = feet, None, "5", "nerf"
+        yield from run_for(2.0)
+        side_at = pawn.get_actor_location()
+        pawn.set_actor_location(feet + u.Vector(500, 0, 60), False, True)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), feet + u.Vector(0, 0, 100)))
+        yield from run_for(0.5)
+        eye = pc.player_camera_manager.get_camera_location()
+        ours = (eye.x, eye.y)
+
+        def our_hit(lives, head):
+            nerf.call_method("OnHit", (["90", "hit", "p-knock", lives, "0", "10", "1" if head else "0"],))
+
+        hits = nerf.get_editor_property("HitsConfirmed")
+        our_hit("4", True)  # the hit first, then its lv drop
+        state["shooter"], state["lives"] = ours, "4"
+        head_first = []
+        yield from run_for(1.3, head_first)
+        nod = min(s["headRot"][0] for s in head_first)
+        check("our_head_hit_turns_the_head_back_and_barely_the_torso",
+              nerf.get_editor_property("HitsConfirmed") == hits + 1 and nod < -12 and max(s["torso"][0] for s in head_first) < 3
+              and max(abs(s["torso"][0]) for s in head_first) < 6 and max(s["flinch"] for s in head_first) > 0.3
+              and head_first[-1]["headRot"] == [0, 0, 0],
+              nod=nod, torso=max(s["torso"][0] for s in head_first), flinch=max(s["flinch"] for s in head_first))
+
+        state["lives"] = "3"  # the lv drop first (a body hit from us), then the room's head hit replaces it
+        send()
+        yield
+        our_hit("3", True)
+        lv_first = []
+        yield from run_for(1.3, lv_first)
+        nod2 = min(s["headRot"][0] for s in lv_first)
+        after = lv_first[2:]  # (the first samples still hold the body kick's pose from before the replacement's tick)
+        check("a_head_hit_after_its_lv_drop_replaces_the_body_flinch",
+              nod2 < -12 and nod2 > nod * 1.4 and max(s["torso"][0] for s in after) < 3, nod=nod2, single=nod,
+              torso=max(s["torso"][0] for s in after), first=[s["torso"][0] for s in lv_first[:3]])
+
+        our_hit("2", False)  # a body hit, then its lv drop: one flinch
+        state["lives"] = "2"
+        body = []
+        yield from run_for(1.3, body)
+        fold = max(s["torso"][0] for s in body)
+        check("our_body_hit_and_its_lv_drop_are_one_flinch", 10 < fold < peak["torso"][0] * 1.3, fold=fold, single=peak["torso"][0])
+
+        # the picture from its right side (web: avatar-held.html?key=knock-head): a head hit from the front at its peak
+        pawn.set_actor_location(side_at, False, True)
+        state["holding"] = ""  # (empty-handed, as the web's picture)
+        yield from run_for(1.0)
+        fig = peer()
+        fig.call_method("ShowShotHit", (True, feet.x + 500, feet.y, 2, False))
+        yield from until(lambda s: s["headRot"][0] < -18)
+        yield from shot("unreal-head-front")
+        yield from run_for(1.0)
     finally:
         LEVELS.editor_request_end_play()
         yield from save_isolation.restore_after_play(original, EDITOR)

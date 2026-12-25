@@ -332,7 +332,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
 
     internal void Reset()
     {
-        outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); reaches.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
+        outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); reaches.Clear(); struck.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
         partsLive = false;
         roomId = "";
@@ -354,6 +354,14 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     internal void Local(string name, string text) => Add("m", "", name, text);
 
     // #2348: src/chat.js "skriver…" still on for this player (their figure takes out a phone, peer_phone.py)
+    // #2348: the room's word that our shot hit `id` ({ t: 'hit', to }) names us as its shooter for a while, so the
+    // figure's "lv" flinch and knockout go away from us rather than from the nearest armed player (PeerLives.Shooter).
+    // The room publishes the lowered lives just before the hit, and a knockout's teleport comes once the target has
+    // respawned, a round trip later.
+    internal const long StruckMs = 2000; // *guess*: covers the target's respawn round trip with margin
+    readonly Dictionary<string, long> struck = new();
+    internal bool Struck(string id) => struck.TryGetValue(id, out long at) && Environment.TickCount64 - at < StruckMs;
+
     internal bool Typing(string id) => typing.TryGetValue(id, out var t) && t.Until > Environment.TickCount64;
 
     // #2348: src/ghosts.js startReach: another player opened or shut a door (doorsync.js onRemote) or took or put down
@@ -654,6 +662,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             case "a" when NerfShot.Remote(m) is { } dart && id.Length > 0:
                 Add("a", [id, .. dart]); break;
             case "hit" when NerfShot.Hit(m, maxLife) is { } hit:
+                struck[hit[0]] = Environment.TickCount64;
                 Add("hit", hit); break;
             case "life" when Number(m, "l") is int l && l >= 0 && l <= maxLife:
                 life = l; break;

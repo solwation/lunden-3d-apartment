@@ -11,7 +11,8 @@ cloudflare/players.js COMBAT; the launcher's unreal/Launcher/SharedRoom.cs NerfS
   ReadShared()               the launcher's Shared rows (BPC_LundenNetwork's table): `a` another armed player's dart, drawn
                              (FireRemote: the blasters' pool, remote, stops at a wall, gone after COMBAT.shotLife s, the shot
                              sound at its start); `hit` the room's word that our dart hit (the badge "Träff!" / "Huvudträff!"
-                             for COMBAT.hitMarker.lifeMs, the room's award points, sfx.playerHit and a splat at the figure);
+                             for COMBAT.hitMarker.lifeMs, the room's award points, sfx.playerHit, a splat at the figure and,
+                             #2348, its flinch away from us, a head hit's when the row says so: peer_shot_hit.py);
                              `hurt` we were hit (COMBAT.flash s of red, sfx.ouch; the lives are the room's, #2293).
   OnHurtBy(By, Head)         #2348: a hurt row's shooter (the room's `by`, "" from an older launcher's five-field row) and
                              head hit, kept in HurtBy / HurtHead for our own flinch (self_hit.py), then OnHurt.
@@ -219,6 +220,11 @@ def graphs(bp, base):
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SplatSound"),
           Location=v.add(g, g.pure("Actor:K2_GetActorLocation", target=figure), v.vec(g, 0, 0, 120)),
           VolumeMultiplier=g.get("Volume"), AttenuationSettings=g.get("Attenuation"))
+    # #2348: its body flinches away from us, a head hit's when the room says so (combat.js flinchGhost; peer_shot_hit.py)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
+    at = g.node_of("KismetMathLibrary:BreakVector", InVec=eye)
+    g.run(peer + ":ShowShotHit", typed, Head=head, FromX=pp.out(at, "X"), FromY=pp.out(at, "Y"),
+          Lives=g.pure(S + "Conv_StringToInt", InString=g.item(f, 3)), Last=string_eq(g, g.item(f, 4), "1"))
 
     # OnHurt(): the red flash and "aj" (the lives are the room's)
     g, _ = pp.function(bp, "OnHurt")

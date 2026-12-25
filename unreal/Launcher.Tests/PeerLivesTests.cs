@@ -40,6 +40,32 @@ public sealed class PeerLivesTests
         Assert.Equal("4\t\t", PeerLives.Row(peers["A"].Lives, PeerLives.Shooter("A", peers["A"].Position!, peers, null)));
     }
 
+    // #2348: when the room says our shot hit a figure, we are its shooter (not the nearest armed player, and even unarmed)
+    // for SharedRoom.StruckMs; another figure keeps the nearest armed one
+    [Fact]
+    public void OurHitMakesUsTheShooter()
+    {
+        var room = new SharedRoom();
+        void Receive(string kind, string json)
+        {
+            using var m = JsonDocument.Parse(json);
+            room.Receive(kind, m.RootElement, id => id);
+        }
+        Receive("w", """{"t":"w","i":"self","c":{"lives":10},"l":10}""");
+        Assert.False(room.Struck("T"));
+        Receive("hit", """{"t":"hit","to":"T","w":"nerf","l":9,"dead":false,"head":true}""");
+        Assert.True(room.Struck("T"));
+        Assert.False(room.Struck("N"));
+        var target = Peer("""{"p":[0,0,0],"r":0,"l":9,"h":"nerf"}""");
+        var near = Peer("""{"p":[5,0,0],"r":0,"h":"nerf"}""");
+        var peers = new Dictionary<string, RoomPeer> { ["T"] = target, ["N"] = near };
+        double[] ours = [0, 3000];
+        Assert.Equal(ours, PeerLives.Shooter("T", target.Position!, peers, null, room.Struck("T") ? ours : null));
+        Assert.Equal(new double[] { 500, 0, 0 }, PeerLives.Shooter("T", target.Position!, peers, null, room.Struck("N") ? ours : null));
+        room.Reset();
+        Assert.False(room.Struck("T"));
+    }
+
     // #2348: the room's hurt names the shooter and a head hit (cloudflare/players.js), for our own flinch (self_hit.py);
     // an older room's hurt without them still counts, with no shooter and a body hit; a fall carries neither
     [Fact]

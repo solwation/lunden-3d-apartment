@@ -327,8 +327,11 @@ internal static class PeerLives
 {
     internal const double RangeCm = 60 * 100; // src/config.js AVATAR_KNOCK.range (m)
 
-    internal static double[]? Shooter(string id, double[] at, IEnumerable<KeyValuePair<string, RoomPeer>> others, double[]? own)
+    // `ours`: our place when the room said our shot hit `id` a moment ago (SharedRoom.Struck), the room's real shooter
+    internal static double[]? Shooter(string id, double[] at, IEnumerable<KeyValuePair<string, RoomPeer>> others, double[]? own,
+        double[]? ours = null)
     {
+        if (ours != null) return ours;
         double[]? best = null;
         double nearest = RangeCm;
         void Offer(double[] p)
@@ -564,10 +567,13 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\nbp\t").Append(id).Append('\t').Append(PeerPump.Text(p.Pump));
             // #2348: the lives and the nearest armed player of every shown figure ("lv", id, lives or -1, x, y), so the game
-            // sees a hit (the lives drop) and a knockout (they rise with a teleport). Older games ignore this five-field row.
-            double[]? own = PeerHeld.Weapons.Contains(next.Held) ? [next.Position[0] * 100, next.Position[2] * 100] : null;
+            // sees a hit (the lives drop) and a knockout (they rise with a teleport); ourselves when the room just said our
+            // shot hit it. Older games ignore this five-field row.
+            double[] here = [next.Position[0] * 100, next.Position[2] * 100];
+            double[]? own = PeerHeld.Weapons.Contains(next.Held) ? here : null;
             foreach (var (id, p) in peers)
-                if (p.Position is { } at) result.Append("\nlv\t").Append(id).Append('\t').Append(PeerLives.Row(p.Lives, PeerLives.Shooter(id, at, peers, own)));
+                if (p.Position is { } at) result.Append("\nlv\t").Append(id).Append('\t')
+                    .Append(PeerLives.Row(p.Lives, PeerLives.Shooter(id, at, peers, own, shared.Struck(id) ? here : null)));
             return result.ToString();
         }
     }

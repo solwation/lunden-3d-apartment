@@ -22,6 +22,7 @@ import peer_torch  # #2713
 import peer_suit  # #3233
 import peer_gym  # #3011
 import peer_knock  # #2348
+import peer_shot_hit  # #2348
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -79,7 +80,7 @@ def new_figure():
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", *peer_air.FUNCTIONS, "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
                                          *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS,
-                                         *peer_reach.FUNCTIONS, *peer_knock.FUNCTIONS))
+                                         *peer_reach.FUNCTIONS, *peer_knock.FUNCTIONS, *peer_shot_hit.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -272,6 +273,7 @@ def figure_graphs(bp, rig, look):
     peer_reach.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: StartReach, ReachStep
     peer_air.install(bp, rig, RIG, child_actor)  # #2348: ShowJetpack, TakeOffStep
     peer_knock.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: ShowLives, KnockStep
+    peer_shot_hit.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: ShowShotHit (our hit, BP_LundenNerf.OnHit)
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -721,6 +723,7 @@ def main(argv):
                             peer_phone.stamp_bytes() +  # #2348
                             peer_reach.stamp_bytes() +  # #2348
                             peer_knock.stamp_bytes() +  # #2348
+                            peer_shot_hit.stamp_bytes() +  # #2348
                             Path(peer_air.__file__).read_bytes() +  # #2348
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
@@ -749,6 +752,7 @@ def main(argv):
         peer_suit.defaults(defaults)  # #3233
         peer_held.defaults(defaults, meshes)  # #2348
         peer_knock.defaults(defaults)  # #2348
+        peer_shot_hit.defaults(defaults)  # #2348
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", *peer_knock.RECEIVER_FUNCTIONS, "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)

@@ -60,7 +60,7 @@ if (prop) root.add(prop);
 const free = key === 'free';
 const windy = key === 'wind-gale' || key === 'wind-calm'; // long hair from behind, as test_peer_wind.py
 const jet = key === 'jet-fly', crouching = key === 'jump-crouch'; // (from its right side, as test_peer_jump.py)
-const knock = key === 'knock-hit' || key === 'knock-fall'; // #2348: a front hit at its peak, the knockout falling forwards (test_peer_knock.py)
+const knock = key === 'knock-hit' || key === 'knock-head' || key === 'knock-fall'; // #2348: a front (head) hit at its peak, the knockout falling forwards (test_peer_knock.py)
 const other = knock || free || windy || jet || phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-') || key === 'stair-rail'; // (not a held thing)
 const item = ghostItem(other ? 'cup' : key), carry = carryPose(other ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
@@ -197,10 +197,10 @@ window.__shot = () => {
   if (knock) {
     item.visible = false;
     const rest = { R: armTarget.rest(-1), L: armTarget.rest(1) };
-    if (key === 'knock-hit') { // a body hit from the front (the shot travels backwards), 0.1 s on: the torso's peak
+    if (key === 'knock-hit' || key === 'knock-head') { // a body (head) hit from the front (the shot travels backwards), 0.1 s on: the peak
       let ms = 0; avatar.hitFx = new HitFx(() => ms);
       for (let i = 0; i < 60; i++) posed({ hands: rest }, 0);
-      avatar.hitFx.kick([0, -1], false, 0);
+      avatar.hitFx.kick([0, -1], key === 'knock-head', 0);
       for (ms = 0; ms <= 100; ms += 1000 / 60) posed({ hands: rest }, 0);
     } else { // the shooter behind it: it falls forwards, 0.83 s into the collapse (tilt just over 1 rad)
       const kp = knockPose(0.83, [0, 1]);
