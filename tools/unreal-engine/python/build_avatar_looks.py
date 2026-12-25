@@ -48,6 +48,7 @@ import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
 import peer_held  # noqa: E402  #2348: what our own mirror figure holds
 import self_hit  # noqa: E402  #2348: our own figures' flinch when hit and the mirror image's saber cut
+import mirror_typing  # noqa: E402  #2348: the "Skriver…" bubble over our mirror image while we type
 import gym_pump  # noqa: E402  #3011: GYM_PUMP (the arm pump's swelling)
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
@@ -1753,7 +1754,7 @@ def build_mirror(looks):
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
                       "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
-    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS)
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
@@ -1787,6 +1788,7 @@ def build_mirror(looks):
     peer_held.paint_step(bp)  # (after install_mirror, which makes the held variables)
     peer_held.weapon_step(bp)
     self_hit.install(bp, MIRROR_CLASS, AVATAR_CLASS.rsplit(".", 1)[0], COMPONENT)  # #2348 (after install_mirror: SwingSw)
+    mirror_typing.install(bp, MIRROR_CLASS, AVATAR_CLASS.rsplit(".", 1)[0])  # #2348
     me = MIRROR_CLASS + ":"
 
     # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
@@ -1934,6 +1936,7 @@ def build_mirror(looks):
     cam_pitch = fn.f(M + "NormalizeAxis", Angle=fn.f(M + "BreakRotator", pin="Pitch", InRot=rot))
     fn.exec_call(COMPONENT_CLASS + ":SetLookAngles", self_=other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), InYaw=0.0, InPitch=cam_pitch)
     fn.exec_call(me + "SelfHitStep", Delta=fn.params["Delta"])  # #2348: our flinch when hit and the saber's cut
+    fn.exec_call(me + "TypingStep")  # #2348: "Skriver…" over the image while we type
     fn.exec_call(me + peer_held.MIRROR_FUNCTION, Pitch=cam_pitch)  # #2348: the figure holds what we hold
     fn.exec_call(me + "WeaponStep")  # #2348: and its weapon's prop
     # #2904: which glass is in use (the web's one active Reflector); the glasses stream in, so look for missing ones once a second
@@ -2293,6 +2296,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  avatar_sleep.stamp_bytes(),  # #2348
                  peer_held.stamp_bytes(),  # #2348
                  self_hit.stamp_bytes(),  # #2348
+                 mirror_typing.stamp_bytes(),  # #2348
                  avatar_social.PHONE_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348
                  avatar_social.REACH_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),

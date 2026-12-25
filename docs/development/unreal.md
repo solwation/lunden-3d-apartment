@@ -358,6 +358,8 @@ tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1
                                    tests/pie_walk.py (shared with test_clubhouse*.py), which brakes before low-fps waypoints
 tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's
                                    search rules and suggestions as `interaction.cinema`
+tools/unreal-engine/export-mirror-typing.mjs  bakes the web's own "Skriver…" atlas of the mirror image into tools/unreal-engine/mirror-typing/
+                                   with its layout, size, anchor and deadline (#2348, python/mirror_typing.py); --check compares the layout
 tools/unreal-engine/export-cinema-textures.mjs bakes the web's own BIO canvases into tools/unreal-engine/cinema-textures/ (screen at
                                    rest, generic posters, the film poster's frame and RGBA overlay); --check compares them
 tools/unreal-engine/python/build_cinema.py     BP_LundenCinema, the screen/poster materials and planes, their E targets (#2677), after
@@ -5553,6 +5555,30 @@ Test: `tests/test_self_hit.py` (`run-tests.ps1 -WithRhi -FixedFps 20`), `dotnet 
 FullyQualifiedName~PeerLives` (the `hurt` row). Results:
 [docs/verification/2348/self-hit/](../verification/2348/self-hit/README.md),
 [docs/verification/2348/hurt-by/](../verification/2348/hurt-by/README.md).
+
+## Avatars: "Skriver…" over our mirror image while we type (#2348)
+
+The web draws one shared sprite atlas over its own mirror image while the chat is open, a key came within
+`CHAT.typingMs` and the room is connected (`src/ghosts.js` `mirrorTyping`, `src/chat.js`, #743). The atlas now lives in
+`src/mirrortyping.js` (`mirrorTypingCanvas`), and `export-mirror-typing.mjs` bakes it to
+`tools/unreal-engine/mirror-typing/MirrorTyping.png`. Next to it, `mirror-typing.json` holds the layout, the sprite size
+(`GHOSTS.tagWidth` × `tagHeight`), the anchor (`GHOSTS.tagY + (tall − 1) × 1.8`) and the deadline. `--check` compares
+the layout. The PNG's text comes from the machine's `system-ui` font, so a rebake on another machine may differ slightly.
+
+`python/mirror_typing.py` imports `T_LundenMirrorTyping` without mipmaps and builds `M_LundenMirrorTyping`. That
+material is unlit and translucent, and it picks the atlas cell from `Time` as the web picks its UV offset. It also gives
+`BP_LundenMirror` `TypingStep`, which runs every `Update`. `TypingStep` owns a `MaterialBillboardComponent` that only
+scene captures see (the mirror). The component sits on the mirror figure's root at the web's anchor, uses its
+`HeightScale` as `tall` and follows a look change. The bubble shows while `WBP_LundenSharedChat.IsTyping` holds and its
+`LastKey` is at most `CHAT.typingMs` old. `IsTyping` is set by a key in the open chat. It goes off when the line is sent,
+when the chat closes or when the room is gone. The billboard faces the reflected capture camera, so the text reads
+mirrored, as in the web's mirror. The quad's `BaseSizeX` is half its height and `BaseSizeY` half its width
+(`MaterialBillboardComponent.cpp`).
+
+After a change: `export-mirror-typing.mjs` when the web atlas or its numbers change, then `build_avatar_looks.py
+--mirror-only` (lock `BP_LundenMirror`, `BPC_LundenLook` and `M_LundenMirror`; its stamp includes `mirror_typing.py` and
+the baked files). Test: `tests/test_mirror_typing.py` (`run-tests.ps1 -WithRhi -FixedFps 20`). Results:
+[docs/verification/2348/typing/](../verification/2348/typing/README.md).
 
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 

@@ -1,0 +1,16 @@
+{
+ "source": "src/mirrortyping.js, src/config.js CHAT.mirrorTyping / typingMs / GHOSTS.tag*, src/ghosts.js mirrorTyping, src/chat.js",
+ "frames": 12,
+ "columns": 4,
+ "rows": 3,
+ "period": 1.2,
+ "deadline": 4.5,
+ "width": 0.64,
+ "height": 0.16,
+ "y": 1.98,
+ "tallLift": 1.8,
+ "pixels": [
+  512,
+  96
+ ]
+}

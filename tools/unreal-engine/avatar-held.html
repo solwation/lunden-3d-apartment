@@ -31,6 +31,8 @@ import { registerRail } from '../../src/avatarstairs.js';
 import { siteWind } from '../../src/sitewind.js';
 import { HitFx } from '../../src/avatarhit.js';
 import { knockPose } from '../../src/avatarknock.js';
+import { acquireMirrorTyping } from '../../src/mirrortyping.js';
+import { CHAT, GHOSTS } from '../../src/config.js';
 
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const key = q.get('key') ?? 'cup', code = q.get('code') ?? '012340100177';
@@ -53,8 +55,10 @@ const target = { 'reach-handle': [-0.25, 1.0, 0.55], 'reach-low': [0.3, 0.2, 0.5
 // key=self-stand / self-hit-left / self-swing: our mirror image holding the saber, a body hit from its left at the torso's peak,
 // the saber's cut at its middle (test_self_hit.py; the canvas is flipped as a mirror shows it); self-head-left a head hit from its
 // left 0.1 s on, self-twice-left two body hits from its left 0.1 s apart, 0.2 s after the first (HitFx sums them)
-const self = key.startsWith('self-');
-const weapon = key.startsWith('aim-') ? key.slice(4) : self ? 'saber' : null, pitch = Number(q.get('pitch') ?? 35) * Math.PI / 180;
+// key=self-typing: our mirror image while we type in the chat, empty-handed, the "Skriver…" sprite over it (src/ghosts.js
+// mirrorTyping, ?frame= of CHAT.mirrorTyping's atlas; test_mirror_typing.py)
+const self = key.startsWith('self-'), typing = key === 'self-typing';
+const weapon = key.startsWith('aim-') ? key.slice(4) : self && !typing ? 'saber' : null, pitch = Number(q.get('pitch') ?? 35) * Math.PI / 180;
 const aim = weapon ? aimPose(weapon, pitch) : null, prop = weapon ? ghostProp(weapon) : null;
 if (prop) root.add(prop);
 const free = key === 'free';
@@ -62,7 +66,7 @@ const windy = key === 'wind-gale' || key === 'wind-calm'; // long hair from behi
 const swaying = key === 'sway-turn' || key === 'sway-rest'; // #2348: long hair from behind, just after a quick turn (test_peer_sway.py)
 const jet = key === 'jet-fly', crouching = key === 'jump-crouch'; // (from its right side, as test_peer_jump.py)
 const knock = key === 'knock-hit' || key === 'knock-head' || key === 'knock-fall'; // #2348: a front (head) hit at its peak, the knockout falling forwards (test_peer_knock.py)
-const other = knock || free || windy || swaying || jet || phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-') || key === 'stair-rail'; // (not a held thing)
+const other = typing || knock || free || windy || swaying || jet || phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-') || key === 'stair-rail'; // (not a held thing)
 const item = ghostItem(other ? 'cup' : key), carry = carryPose(other ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
 item.geometry.boundingBox.getSize(tmp);
@@ -188,7 +192,7 @@ window.__shot = () => {
   if (self) {
     item.visible = false;
     const sw = key === 'self-swing' ? 1 : 0; // src/ghosts.js animate: sin((1 - swingT / SWING) pi), 1 at the cut's middle
-    const held = () => { const R = armTarget.forward(-1, 0.04); R.at[0] += 0.45 * sw; R.at[1] += 0.1 * sw; return { R }; };
+    const held = () => { if (typing) return {}; const R = armTarget.forward(-1, 0.04); R.at[0] += 0.45 * sw; R.at[1] += 0.1 * sw; return { R }; };
     let ms = 0; avatar.hitFx = new HitFx(() => ms);
     for (let i = 0; i < 60; i++) { avatar.setGrip('R', 'relaxed'); posed({ hands: held() }, 0); }
     if (key === 'self-hit-left' || key === 'self-head-left') { // flinchSelf: the shot travels to its right ([x its left, z forward]), 0.1 s on
@@ -201,9 +205,19 @@ window.__shot = () => {
       for (ms = 0; ms <= 200; ms += 1000 / 60) posed({ hands: held() }, 0);
     }
     root.updateWorldMatrix(true, true);
-    root.worldToLocal(avatar.hand('R', tmp));
-    prop.position.copy(tmp);
-    prop.rotation.set(-0.6 * sw, 1.4 * sw, 0);
+    if (prop) {
+      root.worldToLocal(avatar.hand('R', tmp));
+      prop.position.copy(tmp);
+      prop.rotation.set(-0.6 * sw, 1.4 * sw, 0);
+    }
+    if (typing) { // as Ghost.mirrorTyping draws it
+      const atlas = acquireMirrorTyping(), C = CHAT.mirrorTyping, frame = Number(q.get('frame') ?? 5) % C.frames;
+      const sprite = new THREE.Sprite(atlas.material);
+      sprite.scale.set(GHOSTS.tagWidth, GHOSTS.tagHeight, 1);
+      sprite.position.y = GHOSTS.tagY + (avatar.look.tall - 1) * 1.8;
+      atlas.material.map.offset.set((frame % C.columns) / C.columns, 1 - (Math.floor(frame / C.columns) + 1) / atlas.rows);
+      root.add(sprite);
+    }
     avatar.material.userData.u.uBlink.value = 0;
     renderer.domElement.style.transform = 'scaleX(-1)';
     cam.position.set(0, 1.45, -2.6); cam.lookAt(0, 1.1, 0); // (from the front: `aim` moved it to the side)
