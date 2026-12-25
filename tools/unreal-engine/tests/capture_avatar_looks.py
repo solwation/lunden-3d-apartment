@@ -31,6 +31,8 @@ EVERYTHING = "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p1
 # (code, walking): the web's samples (avatar-parts.json), standing, and one at the player's walk (160 cm/s)
 SHOTS = [("310231011188", False), ("310231011177g34q53", False), (EVERYTHING, False), ("000000000100", False),
          ("444321113200", False), (EVERYTHING, True)]
+if (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").exists():  # #2348: other codes for one run (one per line, standing)
+    SHOTS = [(c.strip(), False) for c in (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").read_text().split() if c.strip()]
 SPACING = 1000.0
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
