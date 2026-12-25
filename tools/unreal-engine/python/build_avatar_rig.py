@@ -54,6 +54,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import avatar_turn  # noqa: E402
+import avatar_stair  # noqa: E402
 
 RIG = "/Game/Lunden/Avatar/Rig"
 ANIM = "/Game/Lunden/Avatar/Animation"
@@ -966,7 +967,8 @@ ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "J
             "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707
             "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL,  # #3036
             "LieOn": BOOL, "LieDir": INT, "LieT": REAL,  # #2348
-            **avatar_turn.variables(REAL, VECTOR, ROTATOR, BOOL, INT)}  # #2348: turn steps and leans
+            **avatar_turn.variables(REAL, VECTOR, ROTATOR, BOOL, INT),  # #2348: turn steps, leans and the jump
+            **avatar_stair.variables(REAL, VECTOR, BOOL, INT)}  # #2348: the rail hand and the soles
 # #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
 # height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
 STAIR_FILTER = 0.25
@@ -1005,7 +1007,15 @@ def anim_blueprint():
     return abp
 
 
-def abp_event_graph(abp, stairs=None, scale=1.0, feet=None, motion=None):
+def rail_blueprint(bp):
+    """#2348: BP_LundenAvatar.NearestRail and its rails (avatar_stair.py)."""
+    defaults = avatar_stair.build_rail_function(bp)
+    cdo = u.get_default_object(bp.generated_class())
+    for name, value_ in defaults.items():
+        cdo.set_editor_property(name, value_)
+
+
+def abp_event_graph(abp, stairs=None, scale=1.0, feet=None, motion=None, contract=None):
     ed = GRAPH.get_graph_editor_by_name(abp, "EventGraph")
     ed.remove_nodes([n for n in ed.list_all_nodes()])
     g = Graph(ed)
@@ -1043,6 +1053,10 @@ def abp_event_graph(abp, stairs=None, scale=1.0, feet=None, motion=None):
     turn = avatar_turn.sets(SimpleNamespace(out=out, inp=inp, link=link, value=value), g, typed, dt, out(owner, "ReturnValue"), motion, scale, x, class_path(BP_PATH))
     sets += turn
     x += 400 * len(turn)
+    rail = avatar_stair.sets(SimpleNamespace(out=out, inp=inp, link=link, value=value), g, typed, dt, out(owner, "ReturnValue"),
+                             contract, x, class_path(BP_PATH))
+    sets += rail
+    x += 400 * len(rail)
     for name, natural, length in (("WalkTime", "WalkNatural", "WalkLength"), ("JogTime", "JogNatural", "JogLength")):
         div = g.call(M + "Divide_DoubleDouble", x, 300)
         link(out(g.get("Speed", x=x, y=500), "Speed"), inp(div, "A"))
@@ -1135,7 +1149,7 @@ def stair_sets(g, typed, dt, owner, K, scale, x, F):
     up = r("Multiply_DoubleDouble", A=smooth(cc, *K["slope"]), B=sp)
     down = r("Multiply_DoubleDouble", A=smooth(r("Multiply_DoubleDouble", A=cc, B=-1.0), *K["slope"]), B=sp)
     lean = r("Subtract_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=K["upLean"]), B=r("Multiply_DoubleDouble", A=down, B=K["downLean"]))
-    sets.append(setter("StairRoll", r("Multiply_DoubleDouble", A=lean, B=-math.degrees(1.0))))  # roll < 0 leans forward (MeshLeanPerCrouch)
+    sets.append(setter("StairRoll", r("Multiply_DoubleDouble", A=lean, B=math.degrees(1.0))))  # roll > 0 leans forward (MeshLeanPerCrouch)
     sink = r("Add_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=K["upHip"]), B=r("Multiply_DoubleDouble", A=down, B=K["downHip"]))
     sets.append(setter("StairSink", r("Multiply_DoubleDouble", A=sink, B=100.0)))
     shrink = r("Subtract_DoubleDouble", A=r("Subtract_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=-(1 - K["upShrink"])), B=r("Multiply_DoubleDouble", A=down, B=1 - K["downShrink"])), B=-1.0)
@@ -1291,6 +1305,15 @@ def abp_anim_graph(abp):
         link(out(last, "Pose"), inp(turned, "ComponentPose"))
         link(var("FootRot" + side, -750 + i * 150, -300), inp(turned, "Rotation"))
         last = turned
+    for i, (side, x_) in enumerate((("L", 1.0), ("R", -1.0))):  # #2348: the hand on the handrail
+        hand = anim_node(g, "Animation|SkeletalControls|TwoBoneIK", -450 + i * 200, 250, ik_bone=bone("hand_" + side.lower()),
+                         effector_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                         joint_target_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE, allow_stretching=False)
+        link(out(last, "Pose"), inp(hand, "ComponentPose"))
+        link(var("RailAt", -700, 800 + i * 80), inp(hand, "EffectorLocation"))
+        link(var("RailAlpha" + side, -700, 960 + i * 80), inp(hand, "Alpha"))
+        value(hand, "JointTargetLocation", "%.1f,%.1f,%.1f" % (x_ * 108, -40, 90))  # the elbow out and back (avatar.js pole)
+        last = hand
     to_ls = g.named("Animation|ConvertSpaces|ComponentToLocal", -300, 100)
     link(out(last, "Pose"), inp(to_ls, "ComponentPose"))
     jump = anim_node(g, "Animation|Sequences|SequencePlayer", -300, 400, sequence=ASSETS.load_asset(JUMP), loop_animation=False)
@@ -1400,7 +1423,7 @@ def spec_hash(contract_text, rows_text, glb_hash):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
-                 Path(avatar_turn.__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
+                 Path(avatar_turn.__file__).read_bytes().replace(b"\r\n", b"\n"), avatar_stair.rail_bytes(), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
                  json.dumps(lying_inputs(), sort_keys=True).encode(),
                  json.dumps(lying_inputs(LONG_SIT_INPUTS), sort_keys=True).encode(),
                  json.dumps(lying_inputs(SLEEP_INPUTS), sort_keys=True).encode(),
@@ -1417,7 +1440,7 @@ def all_assets():
 def build_animation(gait, contract):
     abp = anim_blueprint()
     abp_event_graph(abp, contract["stairs"], contract["motion"]["standardHeight"] * 100 / mesh_height(), contract["footIK"],
-                    contract["steps"])
+                    contract["steps"], contract)
     abp_anim_graph(abp)
     compiled(abp, ["EventGraph", "AnimGraph"])
     default = u.get_default_object(abp.generated_class())
@@ -1451,6 +1474,7 @@ def main(argv):
             raise RuntimeError(f"Build the existing avatar rig before adding the long sit: {required}")
         if LONG_SIT in missing or "--retarget" in argv:  # (a committed clip stays as it is; a full build retargets anyway)
             retarget_long_sit()
+        rail_blueprint(ASSETS.load_asset(BP_PATH))
         build_animation(gait_speeds(contract), contract)
         ASSETS.set_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG, spec)
         save(ABP_PATH, BP_PATH)
@@ -1507,6 +1531,7 @@ def main(argv):
     scale = contract["motion"]["standardHeight"] * 100 / mesh_height()
     report["mesh"] = {"heightCm": round(mesh_height(), 2), "scale": round(scale, 5)}
     bp, templates = avatar_blueprint(contract, rows)
+    rail_blueprint(bp)
     build_animation(gait, contract)
     zones = configure_components(bp, templates, contract, scale)
     update_zones_graph(bp)

@@ -81,7 +81,16 @@
   "downLean": 0.13,
   "downHip": 0.035,
   "downLift": 0.015,
-  "downShrink": 0.74
+  "downShrink": 0.74,
+  "ahead": 0.3,
+  "front": 0.4,
+  "reach": 0.62,
+  "maxDist": 0.6,
+  "height": [
+   0.55,
+   1.25
+  ],
+  "rate": 10
  },
  "steps": {
   "turn": {
@@ -197,7 +206,14 @@
   "maxDrop": 0.55,
   "rate": 26,
   "rateStance": 70,
-  "hipFollow": 0.5
+  "hipFollow": 0.5,
+  "heel": 0.084,
+  "toe": 0.194,
+  "edgeSlope": 0.6,
+  "lineTol": 0.01,
+  "lineShare": 0.1,
+  "maxPitch": 0.45,
+  "edgeTol": 0.05
  },
  "seed": "lunden-6",
  "samples": [

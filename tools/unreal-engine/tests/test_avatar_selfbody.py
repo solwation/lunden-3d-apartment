@@ -360,7 +360,7 @@ def run():
         yield from walk_stair(game, pawn, controller, first, samples)
         climb = [x for x in samples if x["c"] > 0.2]
         result["realStair"] = {"samples": len(samples), "climbing": len(climb),
-                               "maxC": max((x["c"] for x in samples), default=0), "minRoll": min((x["roll"] for x in samples), default=0),
+                               "maxC": max((x["c"] for x in samples), default=0), "maxRoll": max((x["roll"] for x in samples), default=0),
                                "minShrink": min((x["shrink"] for x in samples), default=1), "maxLift": max((x["lift"] for x in samples), default=0),
                                "footRange": [min(min(x["footL"], x["footR"]) for x in samples), max(max(x["footL"], x["footR"]) for x in samples)],
                                "risesCm": round(samples[-1]["z"] - samples[0]["z"], 1) if samples else 0}
@@ -368,7 +368,7 @@ def run():
         (OUT / "stair-samples.json").write_text(json.dumps(samples) + "\n", encoding="utf-8")
         rs = result["realStair"]
         require(rs["risesCm"] > 150, f"The walk did not climb the stair ({rs})")
-        require(rs["maxC"] > 0.4 and rs["minRoll"] < -8 and rs["minShrink"] < 0.97 and rs["maxLift"] > 4, f"No stair gait on the real stair ({rs})")
+        require(rs["maxC"] > 0.4 and rs["maxRoll"] > 8 and rs["minShrink"] < 0.97 and rs["maxLift"] > 4, f"No stair gait on the real stair ({rs})")
         require(rs["footRange"][0] < -3 or rs["footRange"][1] > 3, f"The feet never followed the treads ({rs})")
         if RHI:
             # half way up flight A: look down at the own feet on the treads, then photograph the mirror figure there
@@ -395,8 +395,8 @@ def run():
                             "sinkCm": round(a.get_editor_property("StairSink"), 2), "speed": round(avatar.get_editor_property("Speed"), 1)}
         result["stairsPeer"] = stairs
         u.log("LUNDEN_SELFBODY_STAIRS " + json.dumps(stairs))
-        require(stairs["up"]["stairC"] > 0.4 and stairs["up"]["roll"] < -10, "Climbing does not lean forward")
-        require(stairs["down"]["stairC"] < -0.4 and stairs["down"]["roll"] > 5, "Descending does not lean back")
+        require(stairs["up"]["stairC"] > 0.4 and stairs["up"]["roll"] > 10, "Climbing does not lean forward")
+        require(stairs["down"]["stairC"] < -0.4 and stairs["down"]["roll"] < -5, "Descending does not lean back")
         require(stairs["down"]["sinkCm"] > stairs["up"]["sinkCm"] > 1, "The hips do not sink on the stair")
         u.log("LUNDEN_SELFBODY_PIE_OK " + json.dumps(result))
     finally:

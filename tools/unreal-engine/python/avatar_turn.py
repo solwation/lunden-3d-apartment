@@ -7,7 +7,7 @@ stop, with the arms thrown forward, and is steadied against the walking clip's h
 (src/avatarjump.js): legs tucked on the way up and stretched on the way down, arms out, flailing after a long fall and a
 springy landing. Everything comes from the figure's own frame-to-frame motion and the ground under it (nothing on the
 wire); numbers from avatar-contract.json `steps`. Component space: +X = the figure's left, +Y = forward; web yaw (+ to
-the left) = minus Unreal's.
+the left) = minus Unreal's. A positive Unreal roll tips the top forwards.
 
 A jump starts on a fast vertical speed, or `airHeight` over the ground while moving at `VY_OVER` (the web knows its
 riders; here a figure standing still on a scooter's deck must not count). The crouch before take-off is not ported: a
@@ -290,9 +290,9 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
     put("PelvisRot", r("MakeRotator", Roll=0.0, Pitch=mul(var("LeanRoll"), -H["hipRoll"] * DEG), Yaw=0.0))
     spine = f("BreakRotator", InRot=var("SpineLean"))
     counter = mul(var("StabCounter"), DEG)
-    put("SpineLean", r("MakeRotator", Roll=sub(add(tools.out(spine, "Roll"), mul(var("AccX"), -DEG)), mul(var("JumpLean"), DEG)),
+    put("SpineLean", r("MakeRotator", Roll=sub(add(tools.out(spine, "Roll"), mul(var("AccX"), DEG)), mul(var("JumpLean"), DEG)),
                        Pitch=add(mul(var("LeanRoll"), -DEG), counter), Yaw=mul(var("LeanTorso"), -DEG)))
-    put("HeadLean", r("MakeRotator", Roll=add(mul(var("AccX"), A["head"] * DEG), mul(var("StabPitch"), DEG)),
+    put("HeadLean", r("MakeRotator", Roll=mul(add(mul(var("AccX"), A["head"]), var("StabPitch")), -DEG),
                       Pitch=sub(mul(var("LeanRoll"), H["headRight"] * DEG), counter),
                       Yaw=mul(sub(var("LeanHead"), var("LeanTorso")), -DEG)))
     # the arms: out in the air (flailing after a long fall), forwards while braking (a held thing's arm IK comes after)

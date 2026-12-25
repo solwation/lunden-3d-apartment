@@ -98,8 +98,8 @@ const contract = {
     standardHeight: C.AVATAR_HEIGHT.base / 100, eye: C.PLAYER.eye, crouchEye: C.PLAYER.crouchEye,
   },
   // #2669: the stair gait's lean and hip sink (src/avatarstairs.js stairTerms); Unreal's template clips keep their own stride and lift
-  stairs: (({ slope, speed, tau, upLean, upHip, upLift, upShrink, downLean, downHip, downLift, downShrink }) =>
-    ({ slope, speed, tau, upLean, upHip, upLift, upShrink, downLean, downHip, downLift, downShrink }))(C.AVATAR_STAIRS),
+  stairs: (({ slope, speed, tau, upLean, upHip, upLift, upShrink, downLean, downHip, downLift, downShrink, ahead, front, reach, maxDist, height, rate }) =>
+    ({ slope, speed, tau, upLean, upHip, upLift, upShrink, downLean, downHip, downLift, downShrink, ahead, front, reach, maxDist, height, rate }))(C.AVATAR_STAIRS),
   // #2348: the turn steps (src/avatarmotion.js groundMotion) and the leans (src/avatarlean.js), used by avatar_turn.py
   steps: {
     turn: (({ settleDistance, stepTime, stepExtra, stepTravel, stepLift, turnStep, settleEase, groundCrouch, resetDistance, resetTurn, resetTime }) =>
@@ -109,7 +109,8 @@ const contract = {
     jump: (({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land }) => ({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land }))(C.AVATAR_JUMP),
   },
   // #2669: the feet on the real ground (src/avatarfootik.js footGround)
-  footIK: (({ reach, maxRise, maxDrop, rate, rateStance, hipFollow }) => ({ reach, maxRise, maxDrop, rate, rateStance, hipFollow }))(C.AVATAR_FOOT_IK),
+  footIK: (({ reach, maxRise, maxDrop, rate, rateStance, hipFollow, heel, toe, edgeSlope, lineTol, lineShare, maxPitch, edgeTol }) =>
+    ({ reach, maxRise, maxDrop, rate, rateStance, hipFollow, heel, toe, edgeSlope, lineTol, lineShare, maxPitch, edgeTol }))(C.AVATAR_FOOT_IK),
   seed,
   samples,
 };

@@ -27,6 +27,7 @@ import { copyPose, mixPose, lieKeyframes } from '../../src/avatarmotion.js';
 import { applySleepRoll } from '../../src/avatarsleep.js';
 import { poseOlof } from '../../src/olof.js';
 import { REST } from '../../src/config.js';
+import { registerRail } from '../../src/avatarstairs.js';
 
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const key = q.get('key') ?? 'cup', code = q.get('code') ?? '012340100177';
@@ -49,7 +50,7 @@ const target = { 'reach-handle': [-0.25, 1.0, 0.55], 'reach-low': [0.3, 0.2, 0.5
 const weapon = key.startsWith('aim-') ? key.slice(4) : null, pitch = Number(q.get('pitch') ?? 35) * Math.PI / 180;
 const aim = weapon ? aimPose(weapon, pitch) : null, prop = weapon ? ghostProp(weapon) : null;
 if (prop) root.add(prop);
-const other = phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-'); // (not a held thing)
+const other = phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-') || key === 'stair-rail'; // (not a held thing)
 const item = ghostItem(other ? 'cup' : key), carry = carryPose(other ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
 item.geometry.boundingBox.getSize(tmp);
@@ -68,10 +69,11 @@ if (sleep) { item.visible = false; root.remove(item); cam.position.set(2.9, 1.5,
 
 // key=turn-step / lean-curve: a turn step caught in the air, and a run in a curve to the right, seen from the front
 // (test_peer_turn.py)
+const stair = key === 'stair-rail'; // up a plain flight with a rail on the left (test_peer_stair.py)
 const sitLong = key === 'sit-long'; // the long sit (pose 3) from in front and to the side
 const moving = key === 'turn-step' || key === 'lean-curve';
 const jumping = key === 'jump-up' || key === 'jump-fall'; // on the way up, and late in a long fall (test_peer_jump.py)
-if (moving || sitLong || jumping) { item.visible = false; root.remove(item); }
+if (moving || sitLong || jumping || stair) { item.visible = false; root.remove(item); }
 function steps() {
   const dt = 1 / 60, v = key === 'lean-curve' ? 2.4 : 0;
   let x = 0, z = 0, yaw = 0;
@@ -94,6 +96,25 @@ function steps() {
 
 window.__shot = () => {
   if (moving) return steps();
+  if (stair) {
+    const rise = 0.176, tread = 0.25, height = (z) => rise * Math.max(0, Math.floor(z / tread));
+    const wood = new THREE.MeshStandardMaterial({ color: 0xc9b094 }), metal = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.4 });
+    for (let i = 1; i < 16; i++) { const step = new THREE.Mesh(new THREE.BoxGeometry(1.0, rise * i, tread), wood); step.position.set(0, rise * i / 2, tread * (i + 0.5)); scene.add(step); }
+    const y = (z) => rise * (z / tread) + 0.9, a = new THREE.Vector3(0.45, y(0), 0), b = new THREE.Vector3(0.45, y(4), 4);
+    registerRail([[a.x, a.y, a.z], [b.x, b.y, b.z]]);
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, a.distanceTo(b), 8), metal);
+    rail.position.lerpVectors(a, b, 0.5); rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(rail);
+    const dt = 1 / 60, v = 1.1;
+    let z = -0.2;
+    while (z < 1.9) {
+      z += v * dt;
+      root.position.set(0, height(z), z); root.rotation.y = -Math.PI; root.updateWorldMatrix(true, true);
+      avatar.update(dt, { speed: v, groundSpeed: v, motionFrame: [0, z, 0], floorY: height(z), ground: (x, zz) => height(zz) });
+    }
+    cam.position.set(-0.15, height(z) + 1.45, z - 2.6); cam.lookAt(0, height(z) + 0.95, z);
+    renderer.render(scene, cam);
+    return true;
+  }
   if (jumping) {
     const up = key === 'jump-up', dt = 1 / 60, end = up ? 0.28 : 0.92, floor = 0;
     let h = up ? 0 : 5, vy = up ? 4 : 0;

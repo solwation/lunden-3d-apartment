@@ -5300,7 +5300,14 @@ ordinary map with an isolated save and checks the real E input, the three bodies
   under a reached tread, #2208) from `footIK` (`AVATAR_FOOT_IK`, `src/avatarfootik.js`); a swinging foot also rises by
   the stair gait's `lift`. The offsets move the `ik_foot_*` bones before the leg IK; the hips follow by `hipFollow`.
   Whether a foot swings is read from its clip height (`FOOT_PLANTED` 13 cm, full at +`FOOT_SWING` 6 cm, *guesses*).
-  The sole's slope pitch and the handrail hand (the web's registered rail polylines, not exported) remain unported.
+  The soles' slope and the rail hand are `avatar_stair.py` (below).
+- **Handrail and soles (#2348).** `capture-avatar-rails.cjs` writes the web's registered rails to `avatar-rails.json`
+  (run it again when a stair or its handrail changes, then rebuild); they become `RailA`/`RailB` on `BP_LundenAvatar`
+  and its function `NearestRail`, called only while a figure climbs. The hand on the rail's side follows it with a
+  two-bone IK (`src/avatarstairs.js` `railTarget`); a held thing's arm IK runs later and wins. Each sole takes the
+  ground's slope from the heel, ankle and toe (`slopePitch`), with half the web's `lineTol`, so that the treads stay
+  level. The stair lean's sign was fixed here: a positive Unreal roll tips the top forwards. Visited flats that the
+  web builds only on a visit have no rail in the export. `test_peer_stair.py` checks the stair and a slope.
 - `test_avatar_selfbody.py` checks the standing root, walking speed against the mirror, the bed's long sit for the own
   body, mirror and presence frame, the visible stand-up blend, a walk up the flat's own winder stair (gradient, lean,
   stride, foot offsets), a pose-3 peer beside the player and a peer climbing and descending an 18/28 cm stair.

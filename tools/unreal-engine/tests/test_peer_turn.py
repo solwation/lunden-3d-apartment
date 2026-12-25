@@ -214,7 +214,12 @@ def run():
         mid = curve[-1]
         check("running_on_the_ground_is_no_jump", not any(x["JumpUp"] for x in start + curve), heights=[round(x["JumpHeight"], 2) for x in start[::2]])
         pitched = max(s["AccX"] for s in start)
-        check("setting_off_leans_forwards", pitched > 0.04, pitch=round(pitched, 3))
+        def nod(x):  # the head ahead of the hips, cm
+            return x["head_local"][0] - x["pelvis_local"][0]
+
+        leaned = max(start, key=lambda x: x["AccX"])
+        check("setting_off_leans_forwards", pitched > 0.04 and nod(leaned) > nod(rest) + 2, pitch=round(pitched, 3),
+              head=round(nod(leaned) - nod(rest), 1))
         check("in_a_curve_the_head_leads_and_the_body_leans_inwards", mid["LeanHead"] < -0.15 and -0.14 <= mid["LeanTorso"] < -0.05
               and mid["LeanRoll"] < -0.06 and abs(mid["LeanHead"]) > abs(mid["LeanTorso"]),
               head=round(mid["LeanHead"], 3), torso=round(mid["LeanTorso"], 3), roll=round(mid["LeanRoll"], 3),
@@ -233,7 +238,9 @@ def run():
         stopping = []
         yield from run_for(0.7, stopping)
         braked = min(s["AccX"] for s in stopping)
-        check("stopping_leans_back", braked < -0.04, pitch=round(braked, 3))
+        backwards = min(stopping, key=lambda x: x["AccX"])
+        check("stopping_leans_back", braked < -0.04 and nod(backwards) < nod(rest) - 2, pitch=round(braked, 3),
+              head=round(nod(backwards) - nod(rest), 1))
         brace = min(stopping, key=lambda s: s["AccX"])
         ahead = {n: round(brace[n + "_local"][0] - rest[n + "_local"][0], 1) for n in ("hand_l", "hand_r")}
         check("and_throws_the_arms_forward", min(ahead.values()) > 7, ahead=ahead)

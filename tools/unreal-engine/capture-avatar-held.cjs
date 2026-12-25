@@ -7,7 +7,7 @@ const [base, out, only] = process.argv.slice(2); // only: a comma list of shot n
 const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'phone', 'reach-handle', 'reach-low',
   'aim-rifle', 'aim-nerf', 'aim-bow', 'aim-wand', 'aim-saber', 'aim-ball',
   'sleep-sit', 'sleep-legs', 'sleep-lie', 'sleep-side',
-  'turn-step', 'lean-curve', 'sit-long', 'jump-up', 'jump-fall'].map((name) => ({ name }));
+  'turn-step', 'lean-curve', 'sit-long', 'jump-up', 'jump-fall', 'stair-rail'].map((name) => ({ name }));
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatar2348-'));
