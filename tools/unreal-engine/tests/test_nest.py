@@ -3,7 +3,7 @@
     run-tests.ps1 -WithRhi -FixedFps 20 -Filter Editor.Python.Lunden.test_nest
 Play In Editor on L_Lunden, the player's save slots moved aside (save_isolation):
 1. the words: TimeWords equals the web's timePhrase (nest-contract.json times); the date line, the Christmas countdown;
-2. real E on the smart display in the kitchen: the aim line, the chime, the answer as the display's caption, the dots; a
+2. real E on the smart display in the kitchen: the aim line (its menu's first row, Prata), the chime, the answer as the display's caption, the dots; a
    forced `time`, `weather` and `fanfare`; twelve answers never the same twice in a row;
 3. real E on the living room's round speaker: the words over it, the display falls silent; the SYMFONISK music ducks to
    0.45 while it talks and comes back after;
@@ -162,7 +162,7 @@ def run():
         look(pc, face)
         yield from at_time(world, .5)
         result["aimLine"] = line_of(hub)
-        check(result["aimLine"] == "Prata med den smarta skärmen · E", f"aim line: {result['aimLine']!r}")
+        check(result["aimLine"].startswith("1  Prata  ◀ E\n"), f"aim line: {result['aimLine']!r}")  # (the menu, test_nest_modes)
         yield from close(world, pc, "hub-idle")
         yield from press(world, pc, "E")
         check(get(hub, "Presses") == 1, f"E gave {get(hub, 'Presses')} presses")
@@ -205,7 +205,7 @@ def run():
         yield from stand(world, pawn, face.x + 70, face.y, 0)
         look(pc, face)
         yield from at_time(world, 1.0)
-        check(line_of(living) == "Prata med den smarta högtalaren · E", f"aim line: {line_of(living)!r}")
+        check(line_of(living).startswith("1  Prata  ◀ E\n"), f"aim line: {line_of(living)!r}")
         check(abs(sonos.get_editor_property("Duck") - 1) < 1e-6, f"ducked before: {sonos.get_editor_property('Duck')}")
         hub.call_method("Press")
         living.set_editor_property("Force", "cat-purr")

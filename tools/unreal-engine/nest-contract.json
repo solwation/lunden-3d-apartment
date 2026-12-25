@@ -11,7 +11,15 @@
   "nesthub": "72906fcb3099c3d647978f92f8cff2538625a96da9f80b6e73e85bbf08388328",
   "nestmini": "b145a5016248f0a483905eacb1ec04de2591c69c2cda0667f338e38d37d417e2",
   "speaker": "2c219c60fe69a360ebeae45a7d4f75e0ab28de1d1b71357d064daf9701f78c45",
-  "sfx": "0393e34babbbecb167da1f18069e90a30dbd8028a9460f94d2a4c30751b31297"
+  "sfx": "0393e34babbbecb167da1f18069e90a30dbd8028a9460f94d2a4c30751b31297",
+  "lightModes": "bfbb2fd8a3512faae3d191f13bf295f0088db891a4da86fc1ef15399287d040d",
+  "preset": "bca24bcf26cb147ca629744d575248ffc9d70f59471b51eb600f956b73bd9174",
+  "restore": "4fcd2ef2f12ec177a02fe218e4d4d8c7ead9c0981faf95700fe8c996a885e459",
+  "restoreColors": "f60b62efa2552e9edd3bfa5f3be5360091c1fcad6c3d33a0bfc519863dab3a11",
+  "onWindowBoard": "37cf66118321bc6932aa5126e2cd97d9647b4da83a6615be4103b7e2d27738e9",
+  "updateAuto": "bc4eb7d0ef83f582c96c1f0168f19a8a254a85d927c63ce17c3826deb2f8d939",
+  "tint": "8f2122aee75f6193bee6fb2c284ed3abe58999ff5f215c97162d3b968e36cc0f",
+  "menu": "25e854a78fabf642453060df3c911f6f479b09b4c96245d95cc4a230903daaed"
  },
  "texts": {
   "time": [
@@ -359,5 +367,128 @@
     ]
    }
   }
- ]
+ ],
+ "lightModes": {
+  "windowReach": 0.25,
+  "facade": [
+   0.465,
+   12.234
+  ],
+  "modes": [
+   {
+    "id": "all",
+    "label": "allt på",
+    "page": "light",
+    "rooms": true,
+    "lamps": true,
+    "skip": [],
+    "disco": false,
+    "say": "Okej, jag tänder alla lampor."
+   },
+   {
+    "id": "extra",
+    "label": "extrabelysning",
+    "page": "light",
+    "rooms": false,
+    "lamps": true,
+    "skip": [
+     "lampan i köksfläkten"
+    ],
+    "disco": false,
+    "say": "Okej, all extrabelysning på."
+   },
+   {
+    "id": "window",
+    "label": "fönsterlampor",
+    "page": "light",
+    "rooms": false,
+    "lamps": "window",
+    "skip": [],
+    "disco": false,
+    "say": "Okej, bara fönsterlamporna."
+   },
+   {
+    "id": "cozy",
+    "label": "mys",
+    "page": "cozy",
+    "rooms": false,
+    "lamps": [
+     "golvlampan",
+     "spotsen",
+     "långlampan",
+     "lampan",
+     "julgranen",
+     "rottinglampan",
+     "Hue Go-lampan",
+     "bänkbelysningen",
+     "enhörningslampan",
+     "dödsstjärnan",
+     "spegelns nattlampa"
+    ],
+    "skip": [],
+    "disco": false,
+    "say": "Mysläge på. Ta det lugnt nu!"
+   },
+   {
+    "id": "evening",
+    "label": "kvällsmys",
+    "page": "cozy",
+    "rooms": false,
+    "lamps": [
+     "golvlampan",
+     "långlampan",
+     "lampan",
+     "julgranen",
+     "nattlampan",
+     "spegelns nattlampa"
+    ],
+    "skip": [],
+    "disco": false,
+    "say": "Kvällsmys på. Mysigt!"
+   },
+   {
+    "id": "disco",
+    "label": "disco",
+    "page": "cozy",
+    "rooms": false,
+    "lamps": true,
+    "skip": [
+     "lampan i köksfläkten"
+    ],
+    "disco": true,
+    "say": "Disco! Nu dansar vi."
+   }
+  ],
+  "disco": {
+   "beat": 0.5,
+   "spread": 2,
+   "channel": "synth",
+   "colors": [
+    16722506,
+    16747034,
+    16769354,
+    4063082,
+    2808063,
+    3824895,
+    11549439,
+    16726736
+   ],
+   "channelIndex": 3
+  },
+  "menu": {
+   "light": "ljuslägen …",
+   "cozy": "myslägen …",
+   "end": "avsluta ljusläget",
+   "back": "tillbaka",
+   "talk": "prata",
+   "on": " (på nu)"
+  },
+  "ended": "Okej, ljusläget är avslutat.",
+  "defaultName": "golvlampan",
+  "hint": [
+   "eller 1–",
+   " väljer · hjulet flyttar"
+  ],
+  "mark": "  ◀ "
+ }
 }

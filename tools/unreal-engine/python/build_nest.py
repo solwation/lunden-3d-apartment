@@ -22,8 +22,12 @@ Nest, ignored by Git):
                         blacks the display. Each speaker counts once in the statistics (`nest`), and the SYMFONISK music
                         ducks while one talks within 6 m of it (build_sonos.py).
 
-Not the web: no speech (the engine has no Swedish voice), so the words are only shown; no light modes or disco yet
-(src/lightmodes.js), E answers directly.
+                        Aimed, its line is the web's choice menu (nest_modes.py): Prata, Ljuslägen …, Myslägen … and
+                        Avsluta ljusläget; E runs the marked row, 1-4 a row and the wheel moves the mark. The light modes
+                        switch the room switches and small lamps and hold them against the dusk; the disco recolours the
+                        small lamps on the beat and asks BP_LundenSonos for its music (src/lightmodes.js).
+
+Not the web: no speech (the engine has no Swedish voice), so the words are only shown.
 Ends with LUNDEN_NEST_OK.
 """
 
@@ -42,6 +46,7 @@ import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 import asset_reuse  # noqa: E402
 import lift_audio  # noqa: E402
+import nest_modes  # noqa: E402
 import storage_audio  # noqa: E402
 from build_drawings import ensure_asset, save  # noqa: E402
 from build_interaction import visibility_pick  # noqa: E402
@@ -352,7 +357,7 @@ def dots_widget():
     return bp.generated_class()
 
 
-def text_widget(path, name, bottom=None):
+def text_widget(path, name, bottom=None, justify=u.TextJustify.CENTER):
     """One centred line: the aim line `bottom` px over the screen's bottom edge, or (no `bottom`) a round speaker's words
     (.say.nest), whose root is the panel itself so the screen-space component takes its size."""
     bp, find, add = widget_base(path)
@@ -369,8 +374,9 @@ def text_widget(path, name, bottom=None):
             slot.set_auto_size(True)
         frame.set_padding(u.Margin(14, 8, 14, 8))
         flat(frame, u.LinearColor(srgb(20), srgb(35), srgb(45), .86), 10)
-        box, block = boxed(add, bp, "Words", "Panel")
-        letters(block, 17, u.LinearColor(1, 1, 1, 1), justify=u.TextJustify.CENTER, wrap=340)
+        boxed(add, bp, "Words", "Panel")
+    # #2354: the aim line is the choice menu (left-aligned rows); set on a kept widget too
+    letters(find(bp, "WordsText"), 17, u.LinearColor(1, 1, 1, 1), justify=justify, wrap=340)
     g, p = graph_for(bp, name, [("Words", pp.STRING)])
     set_text(g, "Words", p["Words"])
     pp.compiled(bp)
@@ -381,7 +387,8 @@ def text_widget(path, name, bottom=None):
 # the Blueprint ---------------------------------------------------------------------------------------------------------
 
 METHODS = ("Edge", "Str2", "Picture", "TimeWords", "DateLine", "DateWords", "WeatherText", "WeatherWord", "CoffeeText",
-           "Allowed", "InputAllowed", "PadActive", "AnswerText", "Choose", "Hush", "Press", "Setup", "Aim", "Draw", "TickNest")
+           "Allowed", "InputAllowed", "PadActive", "AnswerText", "Choose", "Hush", "Press", "Setup", "Aim", "Draw",
+           "TickNest") + nest_modes.FUNCTIONS
 
 
 def component(bp, name):
@@ -597,6 +604,13 @@ def setup_graphs(bp, c):
     g.run("Actor:K2_AttachToActor", proxy, ParentActor=home, LocationRule="KeepWorld", RotationRule="KeepWorld",
           ScaleRule="KeepWorld")
     g = g.fork(done, 700)
+    # #2354: the smart display keeps the light modes for all three (nest_modes.py)
+    nests = g.pure("GameplayStatics:GetAllActorsOfClass", ActorClass=pp.class_path(PATH), result="OutActors")
+    other, _, done = g.loop(nests)
+    typed = g.cast(other, ["CastToActor"], u.Actor.static_class(), bp.generated_class())
+    g.branch(pp.out(g.node_of(ME + "HubFlag", target=typed), "Hub"))
+    g.set("Keeper", typed)
+    g = g.fork(done, 1100)
     pc = inputs.controller(g)
     widget = g.named("UserInterface|CreateWidget")
     pp.feed(widget, "Class", pp.class_path(LINE))
@@ -707,6 +721,9 @@ def build_tick(bp, c):
     g.set("Idle", g.op("Add_DoubleDouble", A=g.get("Idle"), B=dt))
     power = g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC, ParameterName="PowerAvailable")
     g.set("Powered", g.op("Greater_DoubleDouble", A=power, B=0.5))
+    keeper = g.fork(g.branch(g.op("Not_PreBool", A=g.get("IsHub"))), g.y + 200)  # #2354: the light modes' frame
+    keeper.run(ME + "ModesTick", Dt=dt, Powered=keeper.get("Powered"))
+    merge(g, keeper.exec)
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_0")
     # then_0: a power cut hushes and blacks; the chime ends into the words or the sound; the talk runs out
@@ -755,26 +772,28 @@ def picture_graph(bp, c):
     g, _ = pp.function(bp, "Picture")
     g.branch(inputs.valid(g, g.get("AimLine")))
     pad = pad_input
-    off = g.fork(g.branch(g.get("Aimed")), g.y + 300)
-    g.run(UMG + "Widget:SetVisibility", g.get("AimLine"), InVisibility="HitTestInvisible")
-    line = g.cast(g.get("AimLine"), ["CastToUserWidget"], u.UserWidget.static_class(), u.load_class(None, pp.class_path(LINE)))
-    name = g.op("SelectString", A=t["names"]["hub"], B=t["names"]["mini"], bPickA=g.get("IsHub"))
-    g.run(pp.class_path(LINE) + ":ShowLine", line, Words=concat(g, t["verb"], name, pad.words(g, ME, " · E", " · X")))
-    off.run(UMG + "Widget:SetVisibility", off.get("AimLine"), InVisibility="Collapsed")
-    merge(g, off.exec)
     pc = inputs.controller(g)
     down = g.op("BooleanOR", A=g.pure("PlayerController:IsInputKeyDown", target=pc, Key="E"),
                 B=g.pure("PlayerController:IsInputKeyDown", target=pc, Key=pad.PAD["E"]))
     pulse = pp.out(g.node_of(ME + "Edge", Down=down), "Pulse")
     local(g, "Pressed", pp.BOOL)
     lset(g, "Pressed", pulse)
-    quiet = g.fork(g.branch(g.op("BooleanAND", A=lget(g, "Pressed"), B=g.get("Aimed"))), g.y + 300)
-    g.run(ME + "Press")
-    merge(g, quiet.exec)
+    # #2354: aimed, the line is the choice menu (main.js showChoices); E runs the marked row, 1-4 and the wheel
+    off = g.fork(g.branch(g.op("BooleanAND", A=g.get("Aimed"), B=inputs.valid(g, g.get("Keeper")))), g.y + 300)
+    g.run(ME + "MenuInput", Pressed=lget(g, "Pressed"))
+    g.run(UMG + "Widget:SetVisibility", g.get("AimLine"), InVisibility="HitTestInvisible")
+    line = g.cast(g.get("AimLine"), ["CastToUserWidget"], u.UserWidget.static_class(), u.load_class(None, pp.class_path(LINE)))
+    g.run(pp.class_path(LINE) + ":ShowLine", line, Words=pp.out(g.node_of(ME + "MenuLine", target=g.get("Keeper")), "Words"))
+    off.run(UMG + "Widget:SetVisibility", off.get("AimLine"), InVisibility="Collapsed")
+    # looking away: the menu starts at its first page again (main.js: focused?.kind !== 'nest')
+    away = off.branch(off.op("BooleanAND", A=off.get("WasAimed"), B=inputs.valid(off, off.get("Keeper"))))
+    off.set("WasAimed", False)
+    off.run(ME + "MenuReset", target=off.get("Keeper"))
+    merge(g, off.exec, away)
     g.run(ME + "Draw", Powered=g.get("Powered"))
 
 
-def build_blueprint(c, waves, material, hub_cls):
+def build_blueprint(c, waves, material, hub_cls, modes):
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
@@ -812,6 +831,7 @@ def build_blueprint(c, waves, material, hub_cls):
              "Dots": pp.BP.get_object_reference_type(u.UserWidget.static_class()),
              "Ordered": pp.BOOL}
     pp.variables(bp, types)
+    nest_modes.variables(bp, bp.generated_class())
     for name in ("SpeakerId", "BodyTag", "Room", "IsHub", "FaceAt", "BubbleAt", "FaceRot", "Ready", "Talking", "ChimeT",
                  "TalkT", "Wake", "Idle", "Answer", "Last", "Force", "Presses", "Aimed", "Dim", "Keys"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the level's rows and the PIE test)
@@ -827,6 +847,8 @@ def build_blueprint(c, waves, material, hub_cls):
     text_graphs(bp, c)
     choose_graphs(bp, c)
     press_graphs(bp, c)
+    nest_modes.build(bp, ME, c)
+    nest_modes.picture_menu(bp, ME)
     setup_graphs(bp, c)
     draw_graph(bp, c)
     picture_graph(bp, c)
@@ -851,6 +873,7 @@ def build_blueprint(c, waves, material, hub_cls):
                         "Hours": c["hours"], "Weekdays": c["weekdays"], "Months": c["months"], "Phrases": list(PHRASES),
                         "Waves": waves}.items():
         default.set_editor_property(name, value)
+    nest_modes.defaults(default, c, *modes, lambda rgb: u.Vector(*(srgb(rgb >> k & 255) for k in (16, 8, 0))))
     screen.set_material(0, material)
     pp.compiled(bp)
     save(bp)
@@ -915,9 +938,11 @@ def main(argv):
     for path in (SKY, COFFEE):
         if not u.load_class(None, pp.class_path(path)):
             raise RuntimeError(f"Missing {path}: build it before the smart speakers")
+    modes = nest_modes.resolve_modes(contract, measurements)  # #2354: the light modes' lamps and switches
     digest = hashlib.sha256(CONTRACT.read_text(encoding="utf-8").replace("\r\n", "\n").encode())
+    digest.update(json.dumps(modes).encode())
     digest.update(json.dumps([items[s["webId"]] for s in contract["speakers"]], sort_keys=True).encode())
-    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, lift_audio.__file__):
+    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, lift_audio.__file__, nest_modes.__file__):
         digest.update(Path(module).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     digest.update((REPO / contract["photo"]).read_bytes())
     digest.update(str(bool(u.load_class(None, pp.class_path(STATS)))).encode())
@@ -935,8 +960,8 @@ def main(argv):
         hub_cls = hub_widget(texture)
         dots_widget()
         text_widget(BUBBLE, "ShowBubble")
-        text_widget(LINE, "ShowLine", 90)
-        cls = build_blueprint(contract, waves, material, hub_cls)
+        text_widget(LINE, "ShowLine", 90, u.TextJustify.LEFT)
+        cls = build_blueprint(contract, waves, material, hub_cls, modes)
         build_level(cls, contract, items)
         STAMP.write_text(json.dumps({"signature": signature, "files": packages()}, indent=1) + "\n", encoding="utf-8")
     u.log(f"LUNDEN_NEST_OK {signature[:16]}")

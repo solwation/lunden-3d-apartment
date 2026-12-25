@@ -6769,10 +6769,30 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   the clock, date and weather word, Miele's photo 10 s of every 50 and the caption card while it talks; a round speaker
   lights its four dots and shows the words over it. The other speakers fall silent; a power cut hushes them and blacks the
   display; each speaker counts once in the statistics (`nest`); `BP_LundenSonos` ducks to 0.45 while one talks within 6 m.
-- **Not ported.** No speech (the web uses the browser's Swedish voice; the engine has none), no weather icon, and not the
-  speakers' light modes and disco (`src/lightmodes.js`): E answers directly instead of opening the web's menu.
-- **Verification.** `tests/test_nest.py` (`run-tests.ps1 -WithRhi -FixedFps 20`, copied to `Content/Python` for the run).
-  Results: [docs/verification/2354/nest/](../verification/2354/nest/README.md).
+- **Menu, light modes and disco** (`python/nest_modes.py`, `src/lightmodes.js`, #1176/#1177). The contract also carries
+  `LIGHT_MODES`, `LIGHTING.wash.facade`, the disco channel's index in `SONOS.channels` and the menu's words, and hashes
+  `lightmodes.js`, the `Lights` methods it calls and `renderChoices`. `build_nest.py` resolves each mode against the export:
+  the small lamps are the `lights` of kind lamp without `unit` or `patioDusk` (a nameless one is `golvlampan`), `window` is
+  a lamp whose exported position lies within `windowReach` of a façade face (the SYMFONISK lamp and the Hue Go), and the
+  rooms are L1007's 13 room switches. The smart display's actor is the `Keeper` of the mode and the menu for all three.
+  Aimed, a speaker's line is the web's desktop choice list ("1  Prata  ◀ E", "2  Ljuslägen …", "3  Myslägen …",
+  "4  Avsluta ljusläget" while a mode is on, then "E eller 1–n väljer · hjulet flyttar"); E runs the marked row, 1–4 run
+  a row and the wheel (the pad's D-pad down) moves the mark only while the inventory is empty, as the TV's wheel (the hand
+  keeps those keys otherwise; the web's menu always takes them). Looking away puts the menu back on its first page. A mode
+  snapshots the switches' `TargetOpen` and each small lamp's `IsOn`, `Dusk` and `Auto`, sets the rooms at once (the
+  switch, its lamps and rocker, as `BP_LundenHomeKeep.RestoreThing`, so the save keeps them) and the small lamps by `IsOn`
+  (they fade as at dusk), and holds them against the dusk by clearing `Auto`. Ending it (`Lights.restore`) puts back what
+  is still as the mode set it, a lamp that followed the dusk takes the dusk's state when dusk or dawn came in between, and
+  `Auto` comes back; a power cut releases it. The disco recolours every small lamp each `beat` (`LampColour` and the
+  point light) and asks `BP_LundenSonos.DiscoMusic` through the keeper's `MusicAsk` to play the disco channel if quiet;
+  ending puts the colours back (not on a lamp recoloured meanwhile) and pauses the music and its channel only while its
+  `Songs` count is unchanged (the web's `Sonos.rev`).
+- **Not ported.** No speech (the web uses the browser's Swedish voice; the engine has none) and no weather icon. The disco
+  tints the lamps' light, not their shades' glow (the web tints both). The web's F (furniture hidden) and Återställ hemmet
+  also release a mode; Unreal has no F.
+- **Verification.** `tests/test_nest.py` and `tests/test_nest_modes.py` (`run-tests.ps1 -WithRhi -FixedFps 20`, copied to
+  `Content/Python` for the run). Results: [docs/verification/2354/nest/](../verification/2354/nest/README.md) and
+  [docs/verification/2354/lightmodes/](../verification/2354/lightmodes/README.md).
 
 ## Clubhouse posters, neon signs and disco spots (#2988)
 

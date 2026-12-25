@@ -83,7 +83,8 @@ EYE = 162.0  # cm: the standing eye over the feet (src/config.js PLAYER), for th
 METHODS = ("Edge", "GuardRest", "InputAllowed", "ClearSight", "Gain", "ListenerLevel", "ThroughSlab", "BehindWall", "FindSpeakers",
            "AimSpeaker", "StopVoices", "StartTrack", "ApplyGains", "UpdateRooms", "Play", "Pause", "Toggle", "Next",
            "SetVolume", "OpenPanel", "ClosePanel", "Refresh", "SaveSonos", "RestoreSonos", "PanelKeys", "TickSonos",
-           "SetLed", "DuckNow", "CountSong", "UnitAt", "VacuumNear", "FindGround", "GroundUnder", "AwayAloft", pad_input.FUNCTION)
+           "SetLed", "DuckNow", "CountSong", "UnitAt", "VacuumNear", "FindGround", "GroundUnder", "AwayAloft", "DiscoMusic",
+           pad_input.FUNCTION)
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"  # (only its Bump: the Stats assets are not changed, #3017)
 TURBO = "/Game/Lunden/Generated/Turbo/BP_LundenTurbo"  # (its Active: the Kaffeturbo is running)
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"  # (its FeetInfo Where: core = a stairwell, src/core.js contains)
@@ -645,6 +646,36 @@ def led_duck_graphs(bp, c, turbo, mess, nest):
     g.run(ME + "ApplyGains")
     g.set("Fade", EASE)
 
+    # DiscoMusic(): the smart speakers' disco (#2354, src/lightmodes.js startDisco / stopDisco) asks through its keeper's
+    # MusicAsk: 1 plays its channel if the music is quiet (and remembers the channel before), 2 pauses and puts that channel
+    # back while the music is still the disco's (no play or channel change since: Songs unchanged, the web's Sonos.rev)
+    g, _ = pp.function(bp, "DiscoMusic")
+    if nest:
+        N = pp.class_path(NEST)
+        found = g.pure("GameplayStatics:GetAllActorsOfClass", ActorClass=nest.get_path_name(), result="OutActors")
+        speaker, _, _ = g.loop(found)
+        typed = g.cast(speaker, ["CastToActor"], u.Actor.static_class(), nest)
+        g.branch(g.get("IsHub", N, typed))
+        stop = g.fork(g.branch(g.op("EqualEqual_IntInt", A=g.get("MusicAsk", N, typed), B=1)), g.y + 500)
+        g.set("MusicAsk", 0, N, typed)
+        g.branch(g.op("Not_PreBool", A=g.get("Playing")))
+        g.set("MusicWas", g.get("Channel"), N, typed)
+        g.set("Channel", g.get("DiscoChannel", N, typed))
+        g.run(ME + "Play", Quiet=False)
+        g.set("MusicSongs", g.get("Songs"), N, typed)
+        g.set("MusicOurs", True, N, typed)
+        stop.branch(stop.op("EqualEqual_IntInt", A=stop.get("MusicAsk", N, typed), B=2))
+        stop.set("MusicAsk", 0, N, typed)
+        ours = stop.op("BooleanAND", A=stop.get("MusicOurs", N, typed), B=stop.get("Playing"))
+        same = stop.op("EqualEqual_IntInt", A=stop.get("Songs"), B=stop.get("MusicSongs", N, typed))
+        mine = stop.fork(stop.branch(stop.op("BooleanAND", A=ours, B=same)), stop.y + 300)
+        mine.set("MusicOurs", False, N, typed)
+        stop.set("MusicOurs", False, N, typed)
+        stop.run(ME + "Pause")
+        stop.set("Channel", stop.get("MusicWas", N, typed))
+        stop.set("TrackNo", 0)
+        stop.run(ME + "SaveSonos")
+
 
 # input, panel and frame ------------------------------------------------------------------------------------------------------
 
@@ -776,6 +807,7 @@ def tick_graph(bp):
     restore.run(ME + "RestoreSonos")
     merge(g, restore.exec)
     g.run(ME + "SetLed")
+    g.run(ME + "DiscoMusic")  # #2354
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_0")
     rooms = g.fork(pp.out(seq, "then_1"), 1200)
