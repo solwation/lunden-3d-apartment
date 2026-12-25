@@ -5286,6 +5286,8 @@ ordinary map with an isolated save and checks the real E input, the three bodies
   `spawn.rest.spots` index (the sofa's chaise, sitting up in bed, the sun loungers), beside `spawn.rest` so the player's
   and the rest exit's hashes stay. The mirror (`LongSitSpots`, own body and mirror figure) and `BPC_LundenNetwork`'s
   `LocalFrame` (`LongSitSpots`, what other players see) turn those spots into pose 3.
+  The clip is exported facing the retargeter's way (`facing` in `avatar-lie.mjs`), as the lying pose; without it the
+  left leg and arm come out on the right (#2348).
 - **Stairs and slopes.** `ABP_LundenAvatar` derives each figure's climb gradient from its own frame-to-frame motion
   (cm up per cm along the ground, filtered over `STAIR_FILTER` 0.25 s, a *guess* that spans one step) and applies
   `stairTerms` from `avatar-contract.json` `stairs` (`AVATAR_STAIRS`): the lean and hip sink on top of the crouch's
@@ -5299,6 +5301,21 @@ ordinary map with an isolated save and checks the real E input, the three bodies
 - `test_avatar_selfbody.py` checks the standing root, walking speed against the mirror, the bed's long sit for the own
   body, mirror and presence frame, the visible stand-up blend, a walk up the flat's own winder stair (gradient, lean,
   stride, foot offsets), a pose-3 peer beside the player and a peer climbing and descending an 18/28 cm stair.
+
+## Avatars: turn steps and leans (#2348)
+
+`python/avatar_turn.py` adds to `ABP_LundenAvatar`'s event graph (called by `build_avatar_rig.py`), so every figure has
+it: other players, the mirror figure and the own body. Numbers come from `avatar-contract.json` `steps`
+(`AVATAR_MOTION`, `AVATAR_LEAN`, `AVATAR_ACCEL_LEAN`); everything is read from the figure's own motion.
+
+- **Turn steps** (`src/avatarmotion.js` at rest): each foot's world position and heading stay planted (`ik_foot_*`
+  offset, foot yaw) until the hips' stand point is 2.5 cm or 14 degrees away; then one foot at a time lifts and lands.
+  Not while moving, crouching, sitting, lying, swimming, in the air or stepping in a dance.
+- **Leans** (`src/avatarlean.js`): the head leads into a turn, the torso follows, the body leans into a curve, forwards
+  into a start and back against a stop. Not ported: the gait's bounce and sway steadying, and the arms thrown forward
+  when braking. The web's jump pose (`src/avatarjump.js`) is not ported; the template's jump clip still plays.
+- Rebuild with `run-python.ps1 ... build_avatar_rig.py --long-sit-only` (the ABP). `test_peer_turn.py` checks the
+  planted feet, the steps, the leans and the long sit's sides.
 
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 

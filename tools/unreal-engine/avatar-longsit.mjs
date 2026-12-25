@@ -8,26 +8,23 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { buildAvatarModel } from '../buildavatarglb.mjs';
 import { applyRestPose } from '../../src/remote-pose.js';
+import { facing } from './avatar-lie.mjs';
 
 const LONG_SIT = 3;
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const inputs = ['tools/unreal-engine/avatar-longsit.mjs', 'tools/buildavatarglb.mjs', 'src/config.js', 'src/olof.js', 'src/remote-pose.js'];
+const inputs = ['tools/unreal-engine/avatar-longsit.mjs', 'tools/unreal-engine/avatar-lie.mjs', 'tools/buildavatarglb.mjs', 'src/config.js', 'src/olof.js', 'src/remote-pose.js'];
 const sha = data => createHash('sha256').update(data).digest('hex');
 
 export function longSitClip(scene, bones) {
   const bind = bones.map(bone => ({ position: bone.position.clone(), rotation: bone.quaternion.clone() }));
   applyRestPose({ object: scene, bones: Object.fromEntries(bones.map(bone => [bone.name, bone])), head: new THREE.Vector3() }, LONG_SIT);
-  const tracks = bones.flatMap((bone, index) => {
-    const rotation = bone.quaternion.toArray();
-    const keys = [new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`, [0, 1], [...rotation, ...rotation])];
-    if (bone.name === 'hips' || !bone.position.equals(bind[index].position)) {
-      const position = bone.position.toArray();
-      keys.push(new THREE.VectorKeyframeTrack(`${bone.name}.position`, [0, 1], [...position, ...position]));
-    }
-    bone.position.copy(bind[index].position);
-    bone.quaternion.copy(bind[index].rotation);
-    return keys;
+  // (exported facing the retargeter's way, as the lying pose: otherwise the left leg and arm come out on the right)
+  const tracks = bones.flatMap((bone) => {
+    const [turned, placed] = facing(bone), rotation = turned.toArray(), position = placed.toArray();
+    return [new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`, [0, 1], [...rotation, ...rotation]),
+      new THREE.VectorKeyframeTrack(`${bone.name}.position`, [0, 1], [...position, ...position])];
   });
+  bones.forEach((bone, i) => { bone.position.copy(bind[i].position); bone.quaternion.copy(bind[i].rotation); });
   scene.updateMatrixWorld(true);
   return new THREE.AnimationClip('longsit', 1, tracks);
 }

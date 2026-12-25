@@ -306,6 +306,7 @@ def run():
             for side in "LR":
                 f = legs["foot" + side]
                 require(f[0] > 65 and abs(f[2]) < 25, f"local long sit: foot{side} {f} is not stretched out on the bed")
+            require(legs["footL"][1] < -3 < 3 < legs["footR"][1], f"local long sit: the legs are swapped {legs}")
         require(sit["toMirrorCm"] < 1, "The seated own body and the mirror figure are not at the same anchor")
         if RHI:
             controller.set_control_rotation(u.Rotator(yaw=spot["yaw"], pitch=-55))
@@ -347,6 +348,7 @@ def run():
         result["longSitCm"] = long_sit
         u.log("LUNDEN_SELFBODY_LONGSIT " + json.dumps(long_sit))
         require(avatar.get_editor_property("Pose") == 3 and avatar.get_editor_property("LookCode") == LOOK, "The peer is not in the long sit")
+        require(long_sit["footL"][1] < -3 < 3 < long_sit["footR"][1], "The long sit has its left leg on the right side")
         for side in "LR":
             f = long_sit["foot" + side]
             require(f[0] > 65 and abs(f[2]) < 25, f"foot{side} {f} is not stretched out in front at seat height")

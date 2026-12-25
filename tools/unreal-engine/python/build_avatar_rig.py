@@ -49,7 +49,11 @@ from pathlib import Path
 import shutil
 import sys
 
+from types import SimpleNamespace
 import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import avatar_turn  # noqa: E402
 
 RIG = "/Game/Lunden/Avatar/Rig"
 ANIM = "/Game/Lunden/Avatar/Animation"
@@ -69,7 +73,7 @@ LIE_GLB = PROJECT / "Saved/avatar-lie/AvatarLie.glb"
 LIE_INPUTS = ("tools/unreal-engine/avatar-lie.mjs", "tools/buildavatarglb.mjs", "src/config.js",
               "src/olof.js", "src/remote-pose.js")
 LONG_SIT_GLB = PROJECT / "Saved/avatar-longsit/AvatarLongSit.glb"  # #2669: node tools/unreal-engine/avatar-longsit.mjs
-LONG_SIT_INPUTS = ("tools/unreal-engine/avatar-longsit.mjs", "tools/buildavatarglb.mjs", "src/config.js",
+LONG_SIT_INPUTS = ("tools/unreal-engine/avatar-longsit.mjs", "tools/unreal-engine/avatar-lie.mjs", "tools/buildavatarglb.mjs", "src/config.js",
                    "src/olof.js", "src/remote-pose.js")
 TEMPLATE = Path(u.Paths.convert_relative_path_to_full(u.Paths.engine_dir())).parent / \
     "Templates/TemplateResources/High/Characters/Content/Mannequins"
@@ -961,7 +965,8 @@ ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "J
             "FootOffL": REAL, "FootOffR": REAL, "MeshFootL": VECTOR, "MeshFootR": VECTOR,
             "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707
             "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL,  # #3036
-            "LieOn": BOOL, "LieDir": INT, "LieT": REAL}  # #2348
+            "LieOn": BOOL, "LieDir": INT, "LieT": REAL,  # #2348
+            **avatar_turn.variables(REAL, VECTOR, ROTATOR, BOOL, INT)}  # #2348: turn steps and leans
 # #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
 # height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
 STAIR_FILTER = 0.25
@@ -1000,7 +1005,7 @@ def anim_blueprint():
     return abp
 
 
-def abp_event_graph(abp, stairs=None, scale=1.0, feet=None):
+def abp_event_graph(abp, stairs=None, scale=1.0, feet=None, motion=None):
     ed = GRAPH.get_graph_editor_by_name(abp, "EventGraph")
     ed.remove_nodes([n for n in ed.list_all_nodes()])
     g = Graph(ed)
@@ -1035,6 +1040,9 @@ def abp_event_graph(abp, stairs=None, scale=1.0, feet=None):
     stair = stair_sets(g, typed, dt, owner, stairs, scale, x, feet)
     sets += stair
     x += 400 * len(stair)
+    turn = avatar_turn.sets(SimpleNamespace(out=out, inp=inp, link=link, value=value), g, typed, dt, out(owner, "ReturnValue"), motion, scale, x, class_path(BP_PATH))
+    sets += turn
+    x += 400 * len(turn)
     for name, natural, length in (("WalkTime", "WalkNatural", "WalkLength"), ("JogTime", "JogNatural", "JogLength")):
         div = g.call(M + "Divide_DoubleDouble", x, 300)
         link(out(g.get("Speed", x=x, y=500), "Speed"), inp(div, "A"))
@@ -1231,8 +1239,10 @@ def abp_anim_graph(abp):
     pelvis = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1500, 100, bone_to_modify=bone("pelvis"),
                        translation_mode=u.BoneModificationMode.BMM_ADDITIVE,
                        translation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
-                       rotation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+                       rotation_mode=u.BoneModificationMode.BMM_ADDITIVE, rotation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                      scale_mode=u.BoneModificationMode.BMM_IGNORE)
     link(out(to_cs, "ComponentPose"), inp(pelvis, "ComponentPose"))
+    link(var("PelvisRot", -1800, 600), inp(pelvis, "Rotation"))
     link(var("PelvisOffset", -1800, 400), inp(pelvis, "Translation"))
     spine = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1200, 100, bone_to_modify=bone("spine_01"),
                       rotation_mode=u.BoneModificationMode.BMM_ADDITIVE,
@@ -1240,7 +1250,13 @@ def abp_anim_graph(abp):
                       translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
     link(out(pelvis, "Pose"), inp(spine, "ComponentPose"))
     link(var("SpineLean", -1500, 400), inp(spine, "Rotation"))
-    last = spine
+    head = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1125, 250, bone_to_modify=bone("head"),
+                     rotation_mode=u.BoneModificationMode.BMM_ADDITIVE,
+                     rotation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                     translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+    link(out(spine, "Pose"), inp(head, "ComponentPose"))
+    link(var("HeadLean", -1350, 500), inp(head, "Rotation"))
+    last = head
     for i, side in enumerate("LR"):  # #2669: the feet onto the ground (FootOffL/R), before the leg IK reaches them
         lift = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1050 + i * 150, -150, bone_to_modify=bone("ik_foot_" + side.lower()),
                          translation_mode=u.BoneModificationMode.BMM_ADDITIVE,
@@ -1258,6 +1274,14 @@ def abp_anim_graph(abp):
         link(out(last, "Pose"), inp(ik, "ComponentPose"))
         value(ik, "JointTargetLocation", "%.1f,%.1f,%.1f" % pole)  # K2 pin default text: X,Y,Z
         last = ik
+    for i, side in enumerate("LR"):  # #2348: a planted foot keeps its heading while the body turns
+        turned = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -600 + i * 150, -150,
+                           bone_to_modify=bone("foot_" + side.lower()), rotation_mode=u.BoneModificationMode.BMM_ADDITIVE,
+                           rotation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                           translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+        link(out(last, "Pose"), inp(turned, "ComponentPose"))
+        link(var("FootRot" + side, -750 + i * 150, -300), inp(turned, "Rotation"))
+        last = turned
     to_ls = g.named("Animation|ConvertSpaces|ComponentToLocal", -300, 100)
     link(out(last, "Pose"), inp(to_ls, "ComponentPose"))
     jump = anim_node(g, "Animation|Sequences|SequencePlayer", -300, 400, sequence=ASSETS.load_asset(JUMP), loop_animation=False)
@@ -1366,7 +1390,8 @@ def abp_anim_graph(abp):
 def spec_hash(contract_text, rows_text, glb_hash):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
-    for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
+    for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 Path(avatar_turn.__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
                  json.dumps(lying_inputs(), sort_keys=True).encode(),
                  json.dumps(lying_inputs(LONG_SIT_INPUTS), sort_keys=True).encode(),
                  json.dumps(lying_inputs(SLEEP_INPUTS), sort_keys=True).encode(),
@@ -1382,7 +1407,8 @@ def all_assets():
 
 def build_animation(gait, contract):
     abp = anim_blueprint()
-    abp_event_graph(abp, contract["stairs"], contract["motion"]["standardHeight"] * 100 / mesh_height(), contract["footIK"])
+    abp_event_graph(abp, contract["stairs"], contract["motion"]["standardHeight"] * 100 / mesh_height(), contract["footIK"],
+                    contract["steps"])
     abp_anim_graph(abp)
     compiled(abp, ["EventGraph", "AnimGraph"])
     default = u.get_default_object(abp.generated_class())
