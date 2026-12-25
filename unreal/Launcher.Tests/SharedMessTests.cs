@@ -237,6 +237,67 @@ public sealed class SharedMessTests
     }
 
     [Fact]
+    public void TheClothWipesConfirmedTopSpotsInReachAndTheRoomHearsThemTaken()
+    {
+        var room = new SharedRoom();
+        long now = 1000;
+        room.Clock = () => now;
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+
+        string[] Spots() => room.Snapshot("windows").Split('\n').Where(row => row.StartsWith("mess\t")).ToArray();
+        string Token() => room.Snapshot("windows").Split('\n')
+            .Single(row => row.StartsWith("mess-ready\t", StringComparison.Ordinal)).Split('\t')[2];
+        string Wipe(string token, string x = "200", string y = "90", string radius = "20", string level = "0") =>
+            $"shared\tlw\t{token}\t{level}\t{x}\t300\t{y}\t{radius}";
+
+        Receive("""{"t":"w","i":"windows"}""");
+        Assert.False(room.Offer(Wipe("stale")));
+        Receive("""
+            {"t":"lm","k":"a","s":[["crumb",0,2,0.9,3,"worktop","kitchen",0.5,1],["crumb",0,2.1,0.9,3.1,"worktop","kitchen",0.25,2],
+                                   ["crumb",0,2.5,0.9,3,"worktop","kitchen",0.2,0],["dust",0,2,0,3,"floor","kitchen",0.35,0],
+                                   ["crumb",1,2,3.7,3,"table","living",0.4,0],["crumb",0,2,0.55,3,"table","kitchen",0.3,0]]}
+            """);
+        string token = Token();
+        Assert.False(room.Offer(Wipe(token, radius: "0")));
+        Assert.False(room.Offer(Wipe(token, radius: "NaN")));
+        Assert.False(room.Offer(Wipe(token, radius: "150")));
+        Assert.False(room.Offer(Wipe(token, level: "2")));
+        Assert.False(room.Offer(Wipe(token) + "\textra"));
+        // A bite grows the first worktop spot before the wipe: that unsent growth goes with the spot.
+        Assert.True(room.Offer($"shared\tlm\t{token}\t0\t205\t300\t90\t0.25\tworktop\tkitchen"));
+        Assert.True(room.Offer(Wipe(token)));
+        // Gone at once from the view: the two worktop spots within 20 cm. Left: the far worktop spot, the floor's dust under the
+        // worktop, the upper floor's table and the table 35 cm lower (each within reach horizontally).
+        Assert.Equal(4, Spots().Length);
+        Assert.DoesNotContain(Spots(), row => row.StartsWith("mess\t0\t200\t300\t90\t", StringComparison.Ordinal));
+        Assert.DoesNotContain(Spots(), row => row.StartsWith("mess\t0\t210\t310\t90\t", StringComparison.Ordinal));
+        Assert.True(room.Offer(Wipe(token))); // nothing more in reach: nothing to send
+        using var wire = JsonDocument.Parse(Assert.IsType<SharedRoom.Command>(room.Next()).Json);
+        Assert.False(wire.RootElement.TryGetProperty("n", out _)); // as the web's MessShare: no receipt asked
+        Assert.Equal(new[] { """["crumb",0,2,0.9,3,"worktop","kitchen",-0.5,1]""", """["crumb",0,2.1,0.9,3.1,"worktop","kitchen",-0.25,2]""" },
+            wire.RootElement.GetProperty("o").EnumerateArray().Select(row => row.GetRawText()).ToArray());
+        now += 500;
+        Assert.Null(room.Next()); // an uncertain send is never resent
+
+        // The room's word for the wiped spots (amount 0) and a web player's wipe of the table spot (src/cloth.js) both clear it.
+        Receive("""{"t":"lm","s":[["crumb",0,2,0.9,3,"floor",null,0,0],["crumb",0,2,0.55,3,"floor",null,0,0]]}""");
+        Assert.Equal(3, Spots().Length);
+        Assert.DoesNotContain(Spots(), row => row.EndsWith("\t0.3\t1", StringComparison.Ordinal));
+
+        // A new connection forgets an unsent wipe.
+        Assert.True(room.Offer(Wipe(token, x: "250")));
+        Receive("""{"t":"w","i":"windows"}""");
+        Receive("""{"t":"lm","k":"a","s":[]}""");
+        now += 500;
+        Assert.Null(room.Next());
+        Assert.False(room.Offer(Wipe(token)));
+    }
+
+    [Fact]
     public void OnlyTheSmallestPresentConnectionIsFirstAndTheGameIsTold()
     {
         static KeyValuePair<string, RoomPeer> Peer(string id, bool away = false) => new(id, new RoomPeer() with { Away = away });

@@ -6,7 +6,11 @@
 4. A click on the crumbs with the dirty cloth wipes nothing (src/cloth.js: rinse it first).
 5. At the kitchen tap, closed: a click turns it on; a click at the running tap rinses the cloth (Wipes 0, saved).
 6. A click on the crumbs wipes them off (Wiped > 0, Wipes 1) and registers resetKitchen.wipe.
-7. Restart: no crumbs, the cloth's wipes and the goal kept, the coffee value kept.
+7. #2900, a shared room (the Launcher's packet given to ApplySharedMess, its 0.2 s sync stopped): a click wipes the room's
+   worktop crumb in reach (Wiped grows by its amount, Wipes 2), sends `shared lw token level x y z radius` and leaves the
+   saved solo spots alone; the floor dust under the worktop stays. The Launcher's next packet without the crumb redraws it gone
+   (the Launcher's side and the round trip to the web: SharedMessTests, docs/verification/2900/rag-smear).
+8. Restart: no crumbs, the cloth's wipes and the goal kept, the coffee value kept.
 Writes Saved/Cloth2901/result.json (+ PNGs with a GPU); logs LUNDEN_CLOTH_TEST_OK.
 """
 import json
@@ -228,6 +232,33 @@ def run():
               boxes=[str(v) for v in mess.get_editor_property("WorktopMin")] + [str(v) for v in mess.get_editor_property("WorktopMax")],
               selected=[str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Selected")])
         check("the wipe is saved at once", saved_values().get(WIPES) == 1 and saved_values().get("l1007.mess.n", -1) == 0)
+        # 7. #2900: the same wipe in a shared room
+        u.SystemLibrary.clear_timer(mess, "SyncSharedMess")  # (the 0.2 s Launcher sync would clear the packet)
+        token, cm = "test2900", lambda v: f"{v:.3f}"
+        crumb = f"mess\t0\t{cm(point.x)}\t{cm(point.y + 4)}\t{cm(point.z)}\t30\t0.4\t1"
+        dust = f"mess\t1\t{cm(point.x)}\t{cm(point.y)}\t{cm(FLOOR)}\t0\t0.35\t0"
+        mess.call_method("ApplySharedMess", (f"\nmess-ready\t1\t{token}\n{crumb}\n{dust}",))
+        check("the room's crumb and dust are drawn", mess.get_editor_property("SharedMessActive")
+              and list(mess.get_editor_property("SharedKinds")) == [0, 1])
+        if RHI:
+            photo(world, point + u.Vector(-60, 50, 60), point, "shared-before")
+        before = mess.get_editor_property("Wiped")
+        yield from aim(world, pawn, pc, hand, point, lambda h: on_top(h, point))
+        yield from press(world, pc, "LeftMouseButton")
+        packet = mess.get_editor_property("SharedWipePacket")
+        report["sharedWipe"] = {"wiped": mess.get_editor_property("Wiped") - before, "packet": packet}
+        fields = packet.split("\t")
+        check("a click in the shared room wipes the room's crumb", abs(mess.get_editor_property("Wiped") - before - .4) < 1e-6
+              and mess.get_editor_property("Wipes") == 2, wiped=report["sharedWipe"])
+        check("the Launcher hears where and how far the cloth wiped", fields[:4] == ["shared", "lw", token, "0"] and len(fields) == 8
+              and abs(float(fields[7]) - CLOTH["radiusCm"]) < 1e-6 and abs(float(fields[6]) - point.z) < 2, packet=packet)
+        check("the shared wipe leaves the solo spots and saves the cloth", top_crumbs(mess) == [] and saved_values().get(WIPES) == 2
+              and saved_values().get("l1007.mess.n", -1) == 0)
+        mess.call_method("ApplySharedMess", (f"\nmess-ready\t1\t{token}\n{dust}",))  # the Launcher's next view
+        check("the room's next view redraws the crumb gone", list(mess.get_editor_property("SharedKinds")) == [1])
+        if RHI:
+            photo(world, point + u.Vector(-60, 50, 60), point, "shared-after")
+        mess.call_method("ApplySharedMess", ("",))
         if RHI:
             photo(world, point + u.Vector(-60, 50, 60), point, "crumbs-after")
         LEVELS.editor_request_end_play()
@@ -236,7 +267,7 @@ def run():
         yield from seconds(world, .5)
         goals = [str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Goals")]
         check("after a restart: no crumbs, the cloth's wipes and the goal kept", top_crumbs(mess) == []
-              and mess.get_editor_property("Wipes") == 1 and "resetKitchen.wipe" in goals)
+              and mess.get_editor_property("Wipes") == 2 and "resetKitchen.wipe" in goals)
         check("the coffee value survives", abs(saved_values().get(COFFEE_WATER, 0) - .25) < .001)
         (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_CLOTH_TEST " + json.dumps(report))

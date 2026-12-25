@@ -32,6 +32,9 @@ This builder makes Generated/Kitchen/Level_l1007_mess with one BP_LundenMess act
                  clean cloth wipes there (Cloth.wipe: Wipes + 1, TakeAt within the cloth's radius, Wiped, WipeCount) and a
                  wipe on a kitchen worktop (main.js life.worktopAt) completes resetKitchen.wipe; a dirty cloth (MaxWipes)
                  wipes nothing until rinsed.
+                 #2900: in a shared room the wipe takes the room's top spots instead (SharedWipe: `shared lw` to the
+                 Launcher, which takes them from the room view and sends the room their negative amounts, as the web's
+                 MessShare does after Mess.take).
   CleanUp(Everything)
                  #2837: the chat's cleaning codes (src/cheatclean.js): every spot gone, the dust clock and the cloth's
                  wipes back to 0, saved. shared_commands.py calls it.
@@ -119,6 +122,7 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "SharedVacuumHandles": pp.array(pp.INT), "SharedVacuumId": pp.STRING, "SharedVacuumSyncAt": pp.REAL,
              "SharedVacuumToken": pp.STRING, "SharedVacuumLimit": pp.INT, "SharedVacuumPoint": pp.VEC,
              "SharedVacuumArea": pp.REAL, "SharedTravel": pp.REAL, "HadSharedHead": pp.BOOL,
+             "SharedWipePacket": pp.STRING,
              "Kinds": pp.array(pp.INT), "Locs": pp.array(pp.VEC), "Amts": pp.array(pp.REAL), "Rots": pp.array(pp.REAL),
              "Rooms": pp.array(pp.INT), "Surfs": pp.array(pp.INT), "Pool": pp.array(ACTOR), "PoolStart": pp.array(pp.INT),
              "Max": pp.array(pp.INT), "SizeCm": pp.array(pp.REAL), "Used": pp.array(pp.INT), "Here": pp.array(pp.INT),
@@ -155,7 +159,7 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "TopSurf": pp.INT, "BiteAmount": pp.REAL, "Bites": pp.INT}
 FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "RoomNameAt", "BesideOnTop", "SendSharedCrumb",
              "SendSharedDust", "SaveMess", "AddMess", "BiteCrumb", "Crosses",
-             "InReach", "TakeAt", "SendSharedVacuum", "ConfirmSharedVacuum", "SharedVacuumTick", "VacuumCredit",
+             "InReach", "TakeAt", "SendSharedVacuum", "ConfirmSharedVacuum", "SendSharedWipe", "SharedWipe", "SharedVacuumTick", "VacuumCredit",
              "SweepArea", "Dust", "DustTick", "FullNote", "MeterTick", "CountStat", "Sweep", "VacuumCat", "VacuumTick", "ClothClick", "ToggleHeld", "Setup", "CleanUp")
 METER = "/Game/Lunden/Kitchen/Mess/WBP_LundenVacuumMeter"  # #2900: index.html #vacuum-hud
 UMG = "/Script/UMG."
@@ -556,6 +560,32 @@ def confirm_shared_vacuum(bp, me):
     g.run(build_stats.ME + "AddVacuumArea", build_stats.local_stats(g), Area=g.get("SharedVacuumArea"))
 
 
+def shared_wipe_function(bp, me):
+    """#2900: SharedWipe(Location) -> Amount, the dishcloth in a shared room: the room's top spots within the cloth's reach
+    (as TakeAt with Tops) are summed, and the Launcher hears `shared lw` with the point and the radius. It takes them from
+    the room view at once and tells the room (src/cloth.js wipe -> Mess.take, shared by the web's MessShare)."""
+    # SendSharedWipe(Location): `shared lw token level x z y radius`; SharedWipePacket keeps the last one (for the tests)
+    g, p = pp.function(bp, "SendSharedWipe", [("Location", pp.VEC)])
+    x, y, z = split(g, p["Location"])
+    upper = g.op("Greater_DoubleDouble", A=z, B=g.op("Subtract_DoubleDouble", A=g.get("Level1Z"), B=40.0))
+    cm = [g.pure(S + "Conv_DoubleToString", InDouble=n) for n in (x, y, z, g.get("ClothRadiusCm"))]
+    g.set("SharedWipePacket", join(g, ["shared", "lw", g.get("SharedMessToken"), g.op("SelectString", A="1", B="0", bPickA=upper), *cm], "\t"))
+    room = shared_room(g)
+    g.run(ROOM + ":SendShared", target=room, Command=g.get("SharedWipePacket"))
+
+    g, p = pp.function(bp, "SharedWipe", [("Location", pp.VEC)], [("Amount", pp.REAL)])
+    g.set("Got", 0.0)
+    loc, i, done = g.loop(g.get("SharedLocs"))
+    g.branch(both(g, g.op("Greater_IntInt", A=at(g, "SharedSurfs", i), B=0),
+                  g.pure(me + "InReach", result="Yes", Origin=p["Location"], Spot=loc, Radius=g.get("ClothRadiusCm"))))
+    g.set("Got", g.op("Add_DoubleDouble", A=g.get("Got"), B=at(g, "SharedAmts", i)))
+    g = g.fork(done, 400)
+    none = g.branch(g.op("Greater_DoubleDouble", A=g.get("Got"), B=0))
+    g.run(me + "SendSharedWipe", Location=p["Location"])
+    g.ret(Amount=g.get("Got"))
+    g.fork(none, 900).ret(Amount=0.0)
+
+
 def shared_vacuum_functions(bp, me):
     # A handle names a confirmed floor spot for this Launcher generation. A vanished handle is never reused.
     g, p = pp.function(bp, "SendSharedVacuum", [("Limit", pp.INT)])
@@ -882,6 +912,7 @@ def build_functions(bp, me, shared_crumb):
     g.branch(g.op("Greater_DoubleDouble", A=swept, B=0))
     g.run(build_stats.ME + "AddVacuumArea", build_stats.local_stats(g), Area=swept)
     shared_vacuum_functions(bp, me)
+    shared_wipe_function(bp, me)  # (after InReach)
 
     # VacuumCat: a loose, visible cat on the same side of the walls reacts to the running nozzle (src/vacuum.js).
     g, _ = pp.function(bp, "VacuumCat")
@@ -957,14 +988,19 @@ def build_functions(bp, me, shared_crumb):
     w = merge(g, [missed, pp.out(cast, "CastFailed"), elsewhere], 600)
     w.run(HAND + ":FindSpot", target=typed)
     nowhere = w.branch(w.op("GreaterEqual_IntInt", A=w.get("SpotTop", HAND, typed), B=0))
-    mirrored = w.branch(w.op("Not_PreBool", A=w.get("SharedMessActive")))
     dirty = w.branch(w.op("Less_IntInt", A=w.get("Wipes"), B=w.get("MaxWipes")))
     w.set("WipePoint", w.get("Spot", HAND, typed))
     w.set("Wipes", w.op("Add_IntInt", A=w.get("Wipes"), B=1))
     w.set("WipeCount", w.op("Add_IntInt", A=w.get("WipeCount"), B=1))
+    # #2900: in a shared room the cloth wipes the room's spots (SharedWipe), alone the saved ones
+    mirrored = w.branch(w.op("Not_PreBool", A=w.get("SharedMessActive")))
     got = pp.out(w.run(me + "TakeAt", Location=w.get("WipePoint"), Radius=w.get("ClothRadiusCm"), Tops=True, Limit=1e9,
                        Walls=False), "Amount")
     w.set("Wiped", w.op("Add_DoubleDouble", A=w.get("Wiped"), B=got))
+    sh = w.fork(mirrored, 700)
+    shared_got = pp.out(sh.run(me + "SharedWipe", Location=sh.get("WipePoint")), "Amount")
+    sh.set("Wiped", sh.op("Add_DoubleDouble", A=sh.get("Wiped"), B=shared_got))
+    w = merge(w, [w.exec, sh.exec], 800)
     w.run(me + "SaveMess")
     w.set("OnWorktop", False)
     lo, i, done = w.loop(w.get("WorktopMin"))
@@ -979,7 +1015,7 @@ def build_functions(bp, me, shared_crumb):
     notasks = w.branch(valid(w, tasks))
     task_typed = pp.cast_component(w, tasks, TASKS.rsplit(".", 1)[0])
     w.run(TASKS + ":CompleteGoal", target=task_typed, Task="resetKitchen", Goal="wipe")  # src/tasks.js 'wipe' on a worktop
-    merge(w, [w.exec, plain, notasks, nowhere, mirrored, dirty], 1200).ret(Used=True)
+    merge(w, [w.exec, plain, notasks, nowhere, dirty], 1200).ret(Used=True)
     g.fork(nohand, 1400).ret(Used=False)
 
     # ToggleHeld(Held, HasHeld) -> Used: the vacuum in the hand starts or stops (src/vacuum.js use); the cloth wipes (#2901)

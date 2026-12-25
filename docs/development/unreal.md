@@ -3365,7 +3365,14 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   would send `table` with `per.bite` (no Windows event produces it yet). The automatic dust runs in a shared room only
   while this connection is the room's first (`mess-first`: the smallest id among those not away, as `ghosts.first` and
   `mess.quiet`): `SendSharedDust` sends an `ld` delta and the Launcher adds it or grows one of the room's spots as
-  `dust()` does. Wiping has no outgoing shared delta yet. Evidence: `docs/verification/2900/outgoing-mess/`.
+  `dust()` does. Evidence: `docs/verification/2900/outgoing-mess/`.
+- **Shared dishcloth wipe (#2900).** In a shared room `ClothClick` counts the wipe as solo, but `SharedWipe` sums the
+  room's worktop and table spots within the cloth's radius (the same `InReach` as `TakeAt(…, Tops)`) and sends
+  `shared lw token level x y z radius` (`SharedWipePacket` keeps the last one). The Launcher (`SharedMess.OfferWipe`)
+  takes the confirmed top spots of that level within the radius and 30 cm in height from its view at once, drops an
+  unsent growth of them, and sends the room their whole amounts as negative `lm` rows without a request number, as the
+  web's `MessShare` does after `Mess.take`. Every player then hears amount 0 for them. Tests: `SharedMessTests`
+  (`TheClothWipes…`), `test_cloth` step 7; the web/Worker round trip: `docs/verification/2900/rag-smear/`.
 - **Shared floor suction (#2900).** The held, running Windows vacuum uses the same nozzle radius, height and walls
   as solo. The Launcher selects up to 24 confirmed floor spots within the Windows dust container's remaining capacity.
   The room advertises this operation in the `lm` snapshot. An optional request number on a negative batch yields a
@@ -3376,7 +3383,10 @@ dishcloth (`src/cloth.js`). `build_mess.py` ports the spots, the vacuum's suctio
   If a request stays unconfirmed for eight seconds, the game asks the Launcher for a fresh room connection.
   It can repeat that read-only request while waiting. The fresh snapshot clears the pending operation without
   crediting it locally. A new suction request uses that snapshot and the latest nozzle position and capacity.
-- **Not yet (deviations).** No smears (no butter smear flow yet). (The running vacuum ducks the SYMFONISK music, #3017.) The Klk door does
+- **Not yet (deviations).** No smears: the web draws and saves them, but nothing on the web makes one (`fromEvent`
+  handles `from: 'spread'`, and no code emits it; the butter knife's `spread` action only emits `prepared`), so the
+  room never holds one and the Launcher ignores the kind. As on Unreal solo, a shared wipe takes only top spots; the
+  web's cloth also takes floor spots within 35 cm horizontally. (The running vacuum ducks the SYMFONISK music, #3017.) The Klk door does
   not have to be open to take or dock it.
   The dust timer counts real play seconds. The dishcloth (#2901): E on a top puts it down rather than wiping (the web's E wipes: the click does, the web's `use`); at a closed tap the click turns it on
   instead of the web's "Sätt på kranen först"; no grimy colour, rinse animation, rustle or handwash sound, no badges

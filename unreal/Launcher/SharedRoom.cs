@@ -207,6 +207,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
             case "lm": return mess.Offer(f); // #2900
             case "ld": return mess.OfferDust(f); // #2900
+            case "lw": return mess.OfferWipe(f); // #2900: the dishcloth's wipe
             case "wm" when waste.Move(f, roomId) is { } move: command = new(move, Life: true); break;
             case "wt" when waste.Tie(f, roomId) is { } tie: command = new(tie, Life: true); break; // #2898
             case "ws" when waste.Sort(f, roomId) is { } sort: command = new(sort, Life: true); break; // #2898

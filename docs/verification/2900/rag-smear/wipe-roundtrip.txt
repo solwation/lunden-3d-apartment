@@ -1,0 +1,11 @@
+ok web sees the three spots
+ok the Worker accepts the Windows wipe (no receipt)
+ok the room keeps only the table crumb
+ok the web hears amount 0 for both: [["crumb",0,2,0.9,3,"floor",null,0,0],["crumb",0,2.1,0.9,3.1,"floor",null,0,0]]
+ok the web view drops the wiped crumbs
+ok Windows hears the same rows back
+ok the web sends {"t":"lm","o":[["crumb",0,2,0.75,4,"floor",null,-0.3,0]]}
+ok the room is clean
+to Windows: {"t":"lm","s":[["crumb",0,2,0.75,4,"floor",null,0,0]]}
+ok Windows hears the row SharedMessTests feeds it (amount 0)
+LUNDEN_2900_WIPE_ROUNDTRIP_OK

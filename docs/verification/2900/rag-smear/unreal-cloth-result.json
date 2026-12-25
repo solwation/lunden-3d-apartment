@@ -1,0 +1,37 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "the dishcloth is a carry thing and the mess knows it",
+    "the saved dirty cloth restores dirty",
+    "the crumbs' place is a kitchen worktop of the export",
+    "crumbs lie on the worktop",
+    "normal E takes the dishcloth",
+    "a click with the dirty cloth wipes nothing",
+    "a click with the cloth turns the closed tap on",
+    "a click at the running tap rinses the cloth",
+    "a click with the clean cloth wipes the crumbs off",
+    "the wipe on the worktop registers resetKitchen.wipe",
+    "the wipe is saved at once",
+    "the room's crumb and dust are drawn",
+    "a click in the shared room wipes the room's crumb",
+    "the Launcher hears where and how far the cloth wiped",
+    "the shared wipe leaves the solo spots and saves the cloth",
+    "the room's next view redraws the crumb gone",
+    "after a restart: no crumbs, the cloth's wipes and the goal kept",
+    "the coffee value survives"
+  ],
+  "worktop": [
+    525.12,
+    157.652,
+    93.0
+  ],
+  "wiped": 0.5,
+  "goals": [
+    "resetKitchen.wipe",
+    "resetKitchen.rubbish"
+  ],
+  "sharedWipe": {
+    "wiped": 0.4,
+    "packet": "shared\tlw\ttest2900\t0\t525.0\t160.0\t93.0\t35.0"
+  }
+}

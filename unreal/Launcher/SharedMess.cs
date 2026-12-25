@@ -12,6 +12,7 @@ internal sealed class SharedMess
     sealed record VacuumRequest(string LocalId, int Number, int Limit, object?[][] Rows);
     readonly Dictionary<Place, Spot> spots = new();
     readonly Dictionary<Place, Addition> additions = new();
+    readonly Dictionary<Place, Addition> removals = new(); // #2900: what the cloth wiped here, not yet sent (src/cloth.js wipe)
     const int MaxOps = 24;
     const int SendIntervalMs = 500;
     const double MergeDistance = 0.16;
@@ -29,6 +30,7 @@ internal sealed class SharedMess
         lastSent = null;
         spots.Clear();
         additions.Clear();
+        removals.Clear();
         vacuum = false;
         nextHandle = nextRequest = 0;
         queuedVacuum = sentVacuum = null;
@@ -177,6 +179,32 @@ internal sealed class SharedMess
         return true;
     }
 
+    // `shared lw token level x z y radius`: the dishcloth wiped a top here (#2900, src/cloth.js wipe -> Mess.take). As the
+    // game's solo TakeAt with Tops: every confirmed worktop or table spot of the level within `radius` cm horizontally and
+    // 30 cm in height goes from the view at once, and the room hears its whole amount taken (the web's MessShare: a
+    // negative delta, no receipt). A growth of a wiped spot that was not sent yet is dropped with it.
+    internal bool OfferWipe(string[] fields)
+    {
+        if (fields.Length != 8 || session.Length == 0 || fields[2] != session || fields[3] is not ("0" or "1") ||
+            !Meters(fields[4], -1600, 600, out var x) || !Meters(fields[5], -1600, 600, out var z) ||
+            !Meters(fields[6], -60, 120, out var y) ||
+            !double.TryParse(fields[7], NumberStyles.Float, CultureInfo.InvariantCulture, out double radius) ||
+            !double.IsFinite(radius) || radius is <= 0 or > 100) return false;
+        int level = fields[3] == "0" ? 0 : 1;
+        double reach = radius / 100;
+        var wiped = spots.Where(p => p.Key.Level == level && p.Value.Surface is "worktop" or "table" &&
+                Math.Abs(p.Key.Y - y) < 0.3 && (p.Key.X - x) * (p.Key.X - x) + (p.Key.Z - z) * (p.Key.Z - z) <= reach * reach)
+            .Take(MaxOps - removals.Count).ToArray();
+        foreach (var (place, spot) in wiped)
+        {
+            spots.Remove(place);
+            additions.Remove(place);
+            removals[place] = new(Math.Min(1, spot.Amount + (removals.TryGetValue(place, out var old) ? old.Amount : 0)),
+                spot.Rotation, spot.Surface!, spot.Room);
+        }
+        return true;
+    }
+
     // src/lifesync.js cleanMessRow: a room is at most 24 printable ASCII characters.
     static string? Name(string room) => room.Length is > 0 and <= 24 && room.All(c => c is >= ' ' and <= '~') ? room : null;
 
@@ -191,14 +219,16 @@ internal sealed class SharedMess
             lastSent = now;
             return JsonSerializer.Serialize(new { t = "lm", o = request.Rows, n = request.Number });
         }
-        if (additions.Count == 0) return null;
-        var rows = additions.Select(pair => new object?[]
+        if (additions.Count == 0 && removals.Count == 0) return null;
+        var batch = additions.Select(pair => (pair.Key, pair.Value, Sign: 1))
+            .Concat(removals.Select(pair => (pair.Key, pair.Value, Sign: -1))).Take(MaxOps).ToArray();
+        var rows = batch.Select(op => new object?[]
         {
-            pair.Key.Kind == 0 ? "crumb" : "dust", pair.Key.Level, pair.Key.X, pair.Key.Y, pair.Key.Z, pair.Value.Surface, pair.Value.Room,
-            Millimetres(pair.Value.Amount), Millimetres(pair.Value.Rotation)
+            op.Key.Kind == 0 ? "crumb" : "dust", op.Key.Level, op.Key.X, op.Key.Y, op.Key.Z, op.Value.Surface, op.Value.Room,
+            op.Sign * Millimetres(op.Value.Amount), Millimetres(op.Value.Rotation)
         }).ToArray();
-        // Completion is uncertain if the socket closes during send. Never resend a positive delta.
-        additions.Clear();
+        // Completion is uncertain if the socket closes during send. Never resend a delta.
+        foreach (var op in batch) (op.Sign > 0 ? additions : removals).Remove(op.Key);
         lastSent = now;
         return JsonSerializer.Serialize(new { t = "lm", o = rows });
     }
