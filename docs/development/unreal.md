@@ -5340,11 +5340,19 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
   long fall, a springy landing. Found from the figure's own vertical speed and a sphere trace to the ground (a peer's
   and the mirror's `Airborne` input is always false; the template's jump clip only plays when something sets it). It
   starts at the web's take-off speed, or over `airHeight` while moving vertically at 1.5 m/s (*guess*), so that a figure
-  standing on a scooter's deck does not count. Not ported: the crouch before take-off (no look-ahead) and the web's
-  other `off` cases (a jetpack flyer gets this pose instead of the web's air pose). A standing figure's idle gesture is
-  not cancelled by a jump on the spot.
-- Rebuild with `run-python.ps1 ... build_avatar_rig.py --long-sit-only` (the ABP). `test_peer_turn.py` checks the
-  planted feet, the steps, the leans and the long sit's sides, `test_peer_jump.py` the jump.
+  standing on a scooter's deck does not count.
+- **Before take-off** (`python/peer_air.py`): the web sees a jump coming in its delayed snapshots; here a figure whose
+  new position leaves level ground waits 0.12 s (`HOLD`) with `TakeOff` set while it sinks and leans forwards.
+- **Jetpack** (`jp`): the wearer's figure gets no jump pose; in the air it takes the flying pose of `src/avatar.js`
+  `airFeet` (legs hanging and trailing, leaning forwards), from the thrust until the feet are down. The web's other air
+  poses (spider swing and climbing) and its `am` flag are not carried.
+- A jump or a flight ends an idle arm gesture (`JumpOn`, `avatar_idle.py`).
+- **Lean sign** (deliberate difference): `poseOlof`'s `lean` tips the torso back, so the web renders the crouch and the
+  landing leaning back and a heavy load leaning forwards, against what `config.js` says of them. Unreal follows the
+  stated intent: forwards in the crouch, back under a load.
+
+After a change: `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`), `build_avatar_looks.py
+--choices-only` (`BPC_LundenLook`, `WBP_LundenLookMenu`), `build_network_peers.py`. Test: `tests/test_peer_jump.py`.
 
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 

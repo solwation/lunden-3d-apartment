@@ -16,6 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 const out = path.join(here, 'avatar-contract.json');
 globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 const C = await import(pathToFileURL(path.join(root, 'src/config.js')).href);
+const O = await import(pathToFileURL(path.join(root, 'src/olof.js')).href);
 const H = C.PVP_HEAD_BOXES, r4 = (v) => Math.round(v * 1e4) / 1e4;
 
 // A seed whose look is the unscaled standard figure (tall 1, no neck change): the contract's own frame.
@@ -106,7 +107,9 @@ const contract = {
       ({ settleDistance, stepTime, stepExtra, stepTravel, stepLift, turnStep, settleEase, crouch: groundCrouch, resetDistance, resetTurn, resetTime }))(C.AVATAR_MOTION),
     lean: (({ rateTau, maxRate, speed, head, torso, lean, stab }) => ({ rateTau, maxRate, speed, head, torso, lean, stab }))(C.AVATAR_LEAN),
     accel: C.AVATAR_ACCEL_LEAN,
-    jump: (({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land }) => ({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land }))(C.AVATAR_JUMP),
+    jump: (({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land, lead, anticipateVy, crouchEase, crouch }) => ({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land, lead, anticipateVy, crouchEase, crouch }))(C.AVATAR_JUMP),
+    // the jetpack flyer's pose (src/avatar.js airFeet; `leg` the web's THIGH + SHIN, `share` AVATAR_AIR.reach)
+    fly: { ...C.AVATAR_AIR.fly, ease: C.AVATAR_AIR.ease, share: C.AVATAR_AIR.reach, leg: O.THIGH + O.SHIN },
   },
   // #2669: the feet on the real ground (src/avatarfootik.js footGround)
   footIK: (({ reach, maxRise, maxDrop, rate, rateStance, hipFollow, heel, toe, edgeSlope, lineTol, lineShare, maxPitch, edgeTol }) =>

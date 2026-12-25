@@ -10,8 +10,10 @@ wire); numbers from avatar-contract.json `steps`. Component space: +X = the figu
 the left) = minus Unreal's. A positive Unreal roll tips the top forwards.
 
 A jump starts on a fast vertical speed, or `airHeight` over the ground while moving at `VY_OVER` (the web knows its
-riders; here a figure standing still on a scooter's deck must not count). The crouch before take-off is not ported: a
-figure has no look-ahead here.
+riders; here a figure standing still on a scooter's deck must not count). Before it, the figure sinks while TakeOff is
+set (peer_air.py holds it on the ground for the web's look-ahead `lead`). A jetpack wearer has no jump pose; in the air
+with the pack (thrusting, or falling after it) it takes the web's flying pose instead (src/avatar.js airFeet). JumpOn
+tells the look (no idle gesture in the air).
 
 Called by build_avatar_rig.py after the stair and foot sets, which rewrite PelvisOffset, SpineLean and MeshFootL/R every
 frame; these sets add to them."""
@@ -35,7 +37,8 @@ def variables(real, vec, rot, boolean, integer):
             "JumpVy": real, "JumpHeight": real, "JumpWas": boolean, "JumpUp": boolean, "JumpH": real, "JumpPeak": real,
             "JumpLandT": real, "JumpDepth": real, "JumpAir": real, "JumpTuck": real, "JumpExtend": real, "JumpArms": real,
             "JumpFlail": real, "JumpDip": real, "JumpLean": real, "JumpClock": real, "StabMean": real, "StabSwayMean": real,
-            "StabHas": boolean, "StabPitch": real, "StabCounter": real, "StabLast": vec, "FootRotL": rot, "FootRotR": rot, "TurnSteps": integer}
+            "StabHas": boolean, "StabPitch": real, "StabCounter": real, "StabLast": vec, "FootRotL": rot, "FootRotR": rot, "TurnSteps": integer,
+            "JumpAntic": real, "FlyUp": boolean, "FlyAmt": real}
     for side in "LR":
         made.update({"TurnComp" + side: vec, "TurnNeutral" + side: vec, "TurnPlant" + side: vec, "TurnPlantYaw" + side: real,
                      "TurnMesh" + side: vec, "TurnFootYaw" + side: real})
@@ -130,11 +133,17 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
     made.append(trace)
     impact = tools.out(f("BreakVector", InVec=tools.out(f("GameplayStatics:BreakHitResult", Hit=tools.out(trace, "OutHit")), "ImpactPoint")), "Z")
     put("JumpHeight", pick(tools.out(trace, "ReturnValue"), div(sub(tools.out(f("BreakVector", InVec=loc), "Z"), impact), 100.0), 0.0))
-    off = either(either(var("Sitting"), var("LieOn")), gt(var("SwimAmt"), 0.01))
+    packed = lambda: r("Greater_IntInt", A=theirs("Jetpack"), B=0)
+    off = either(either(either(var("Sitting"), var("LieOn")), gt(var("SwimAmt"), 0.01)), packed())
     put("JumpWas", var("JumpUp"))
     over = gt(var("JumpHeight"), J["airHeight"])
     starts = either(gt(var("JumpVy"), J["takeoffVy"]), both(over, gt(r("Abs", A=var("JumpVy")), VY_OVER)))
     put("JumpUp", both(both(seen, no(off)), either(starts, both(var("JumpWas"), over))))
+    # flying with the pack: from the thrust until the feet are down again (src/jetpack.js `flying`: thrust or fall)
+    seated = either(either(var("Sitting"), var("LieOn")), gt(var("SwimAmt"), 0.01))
+    put("FlyUp", both(both(packed(), no(seated)), both(over, either(ieq(theirs("Jetpack"), 2), var("FlyUp")))))
+    FLY = K["fly"]
+    put("FlyAmt", follow("FlyAmt", pick(var("FlyUp"), 1.0, 0.0), 1.0 / FLY["ease"]))
     landing = lambda: both(both(var("JumpWas"), no(var("JumpUp"))), both(no(off), gt(var("JumpPeak"), J["land"]["min"])))
     put("JumpH", pick(var("JumpUp"), r("FMax", A=var("JumpHeight"), B=0.0), 0.0))
     fallen = clamp(div(var("JumpPeak"), J["land"]["full"]), 0.0, 1.0)
@@ -156,15 +165,23 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
     put("JumpClock", add(var("JumpClock"), dt))
     D = J["land"]
     spring = mul(mul(var("JumpDepth"), sub(1.0, r("Exp", A=mul(var("JumpLandT"), -D["attack"])))), r("Exp", A=mul(var("JumpLandT"), -D["damp"])))
-    put("JumpDip", pick(landed(), spring, 0.0))
-    put("JumpLean", mul(var("JumpDip"), D["lean"] / D["max"]))
-    jumping = gt(var("JumpAir"), 0.3)
+    # the sink before a take-off (stepJump `antic`), then the landing's spring
+    crouching = both(both(theirs("TakeOff"), no(var("JumpUp"))), no(off))
+    put("JumpAntic", follow("JumpAntic", pick(crouching, 1.0, 0.0), 1.0 / J["crouchEase"]))
+    put("JumpDip", add(pick(landed(), spring, 0.0), mul(var("JumpAntic"), J["crouch"]["dip"])))
+    put("JumpLean", add(mul(pick(landed(), spring, 0.0), D["lean"] / D["max"]), mul(var("JumpAntic"), J["crouch"]["lean"])))
+    jumping = either(gt(var("JumpAir"), 0.3), gt(var("FlyAmt"), 0.3))
+    s = g.set("JumpOn", class_path, x=col[0], y=1300)
+    col[0] += 200
+    tools.link(typed, tools.inp(s, "self"))
+    tools.link(jumping, tools.inp(s, "JumpOn"))
+    made.append(s)
     put("GaitOn", both(var("Moving"), no(jumping)))
 
     # (DanceSway also carries the standing idle's weight shift, over planted feet: only the dance's own steps count)
     dancing = gt(add(r("VSize", A=theirs("DanceFootL")), r("VSize", A=theirs("DanceFootR"))), 0.01)
     lying = either(var("Sitting"), var("LieOn"))
-    ground = both(both(no(either(var("Airborne"), lying)), no(gt(var("JumpAir"), 0.3))), both(lt(var("SwimAmt"), 0.01), no(dancing)))
+    ground = both(both(no(either(var("Airborne"), lying)), no(jumping)), both(lt(var("SwimAmt"), 0.01), no(dancing)))
     crouch = theirs("Crouch")
     put("TurnRest", both(ground, both(no(var("Moving")), lt(crouch, T["crouch"]))))
 
@@ -256,6 +273,14 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
         k, ahead = (1.0, 1.0) if side == "L" else (0.85, -1.0)
         forward = add(mul(var("JumpTuck"), -T_["back"] * k * 100 / scale), mul(var("JumpExtend"), (X_["forward"] + ahead * X_["stagger"]) * 100 / scale))
         put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(0.0, forward, mul(var("JumpTuck"), T_["lift"] * k * 100 / scale))))
+        # the flyer: the legs hang from the hips, trailing with the forward speed and lifting with a fall
+        index = 0 if side == "L" else 1
+        sway = mul(r("Sin", A=add(mul(var("JumpClock"), 2 * math.pi * FLY["swayHz"]), 0.7 * index)), FLY["sway"])
+        behind = add(clamp(sub(add(FLY["back"], mul(var("LeanFwd"), FLY["perSpeed"])), mul(var("JumpVy"), FLY["vertical"])), -0.2, FLY["max"]), sway)
+        leg = FLY["leg"] * FLY["share"][index]
+        back = mul(mul(r("Sin", A=behind), -leg * 100 / scale), var("FlyAmt"))
+        up = mul(sub(FLY["leg"], mul(r("Cos", A=behind), leg)), mul(var("FlyAmt"), 100 / scale))
+        put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(0.0, back, up)))
     done = lambda: both(no(ieq(var("TurnStep"), -1)), r("GreaterEqual_DoubleDouble", A=var("TurnU"), B=1.0))
     put("TurnNext", ipick(done(), r("Subtract_IntInt", A=1, B=var("TurnStep")), var("TurnNext")))
     put("TurnStep", ipick(done(), -1, var("TurnStep")))
@@ -290,7 +315,10 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
     put("PelvisRot", r("MakeRotator", Roll=0.0, Pitch=mul(var("LeanRoll"), -H["hipRoll"] * DEG), Yaw=0.0))
     spine = f("BreakRotator", InRot=var("SpineLean"))
     counter = mul(var("StabCounter"), DEG)
-    put("SpineLean", r("MakeRotator", Roll=sub(add(tools.out(spine, "Roll"), mul(var("AccX"), DEG)), mul(var("JumpLean"), DEG)),
+    # (a positive roll tips the top forwards. The crouch and the landing lean forwards, as config.js AVATAR_JUMP says;
+    # the web adds them to poseOlof's `lean`, which tips back. The flyer's negative lean tips forwards, as on the web.)
+    upright = add(mul(var("JumpLean"), DEG), mul(var("FlyAmt"), -K["fly"]["lean"] * DEG))
+    put("SpineLean", r("MakeRotator", Roll=add(add(tools.out(spine, "Roll"), mul(var("AccX"), DEG)), upright),
                        Pitch=add(mul(var("LeanRoll"), -DEG), counter), Yaw=mul(var("LeanTorso"), -DEG)))
     put("HeadLean", r("MakeRotator", Roll=mul(add(mul(var("AccX"), A["head"]), var("StabPitch")), -DEG),
                       Pitch=sub(mul(var("LeanRoll"), H["headRight"] * DEG), counter),

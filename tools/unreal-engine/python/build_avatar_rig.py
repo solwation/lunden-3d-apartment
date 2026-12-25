@@ -762,6 +762,9 @@ BP_VARS = {
     "Speed": REAL, "Crouch": REAL, "Airborne": BOOL, "Pose": INT, "Sitting": BOOL, "Moving": BOOL,
     "MeshPelvisOffset": VECTOR, "MeshSpineLean": ROTATOR,
     "LookCode": STRING, "HeightScale": REAL, "WidthScale": REAL,
+    # #2348: set by the other player's figure (peer_air.py): held on the ground before a take-off, the jetpack worn
+    # (0 none, 1 worn, 2 thrusting); JumpOn is written by ABP_LundenAvatar while the figure jumps or flies
+    "TakeOff": BOOL, "Jetpack": INT, "JumpOn": BOOL,
     # From avatar-contract.json (written by the builder, never by hand):
     "MoveThreshold": REAL, "HipY": REAL, "HipDrop": REAL, "HipForward": REAL, "CrouchLeanDeg": REAL,
     "SitHip": VECTOR, "SitLeanDeg": REAL, "LieHip": VECTOR, "LieLeanDeg": REAL,
@@ -1479,6 +1482,17 @@ def main(argv):
         ASSETS.set_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG, spec)
         save(ABP_PATH, BP_PATH)
         u.log("LUNDEN_AVATAR_LONG_SIT_BUILD_OK")
+        return
+    if "--graphs-only" in argv:  # #2348: new BP_LundenAvatar variables and the ABP's graphs; no clip changes
+        if missing:
+            raise RuntimeError(f"Build the existing avatar rig before updating its graphs: {missing}")
+        bp = ASSETS.load_asset(BP_PATH)
+        variables(bp, BP_VARS)
+        BP.compile_blueprint(bp)
+        build_animation(gait_speeds(contract), contract)
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+        save(ABP_PATH, BP_PATH)
+        u.log("LUNDEN_AVATAR_GRAPHS_BUILD_OK")
         return
     if "--sleep-only" in argv:  # #2348: the lying down / getting up clips, their variables and the ABP
         required = [p for p in missing if p not in (LIE, *SLEEP_CLIPS.values())]

@@ -3,7 +3,9 @@
 The other player comes through the production receiver at five positions per second along a jump and along a long fall.
 Standing has no jump pose; on the way up the legs tuck and the arms go out; on the way down the feet reach forwards; the
 landing sinks the hips and springs back; the long fall flails the arms. A figure held a little over the ground without
-moving (a rider on a deck) does not jump. Logs LUNDEN_PEER_JUMP_OK.
+moving (a rider on a deck) does not jump. Before the feet leave the ground the figure sinks and leans forwards; a
+jetpack wearer takes the flying pose instead of the jump's; a jump on the spot ends an idle arm gesture. Logs
+LUNDEN_PEER_JUMP_OK.
 """
 import json
 import math
@@ -95,12 +97,13 @@ def run():
         half = pawn.capsule_component.get_scaled_capsule_half_height()
         pawn.set_actor_location(u.Vector(eye.x, eye.y, eye.z + half + 3), False, True)
         yield from wait(1.0)
-        state = {"height": 0.0}  # cm over the ground, sent five times a second as a client does
+        state = {"height": 0.0, "jp": 0, "yaw": 0.0}  # cm over the ground, sent five times a second as a client does
         peer_class = u.load_class(None, PEER)
 
         def send():
-            row = ["p-jump", "Hoppare", LOOK, *[f"{v:.2f}" for v in (feet.x, feet.y, feet.z + state["height"])], "0.00", "0.00", "0", "0", "0", "0.00"]
-            receiver.call_method("ApplyPeers", ("1\tself\n" + "\t".join(row),))
+            row = ["p-jump", "Hoppare", LOOK, *[f"{v:.2f}" for v in (feet.x, feet.y, feet.z + state["height"])], f"{state['yaw']:.2f}", "0.00", "0", "0", "0", "0.00"]
+            packet = "1\tself\n" + "\t".join(row) + (f"\njp\tp-jump\t{state['jp']}" if state["jp"] else "")
+            receiver.call_method("ApplyPeers", (packet,))
 
         def peer():
             return next((a for a in u.GameplayStatics.get_all_actors_of_class(game, peer_class) if a.get_editor_property("PeerId") == "p-jump"), None)
@@ -116,7 +119,9 @@ def run():
                 v = body.get_socket_location(n) - at
                 s[n] = [round(v.dot(forward), 1), round(v.dot(right), 1), round(v.z, 1)]
             s.update({k: a.get_editor_property(k) for k in ("JumpUp", "JumpAir", "JumpTuck", "JumpExtend", "JumpArms", "JumpFlail",
-                                                            "JumpDip", "JumpPeak", "JumpVy")})
+                                                            "JumpDip", "JumpPeak", "JumpVy", "JumpAntic", "FlyAmt")})
+            look = next(c for c in avatar.get_components_by_class(u.ActorComponent) if c.get_name() == "Look")
+            s.update({k: round(float(look.get_editor_property(k)), 2) for k in ("IdleAct", "IdleLive", "IdleArmsOn")})
             return s
 
         def run_for(seconds, path=None, samples=None):
@@ -179,6 +184,12 @@ def run():
 
         jumped = []
         yield from run_for(2.2, hop, jumped)
+        sunk = [s for s in jumped if s["over"] < 3 and s["JumpAntic"] > 0.3 and s["JumpVy"] <= 0.1]
+        low = max(sunk, key=lambda s: s["JumpAntic"], default=rest)
+        check("it_sinks_before_leaving_the_ground", bool(sunk) and jumped.index(low) < next(i for i, s in enumerate(jumped) if s["over"] > 30)
+              and low["pelvis"][2] < rest["pelvis"][2] - 4 and low["head"][0] > rest["head"][0] + 1,
+              frames=len(sunk), sunk=round(rest["pelvis"][2] - low["pelvis"][2], 1),
+              ahead=round(low["head"][0] - rest["head"][0], 1), **low)
         up = [s for s in jumped if s["JumpUp"] and s["JumpVy"] > 0]
         down = [s for s in jumped if s["JumpUp"] and s["JumpVy"] < -1]
         top_tuck = max(up, key=lambda s: s["JumpTuck"])
@@ -197,6 +208,48 @@ def run():
         after = read()
         check("and_springs_back", not after["JumpUp"] and after["JumpDip"] < 0.005 and abs(after["pelvis"][2] - rest["pelvis"][2]) < 2
               and abs(after["hand_l"][1] - rest["hand_l"][1]) < 4, **after)
+
+        # a jetpack wearer: up to three metres and hovering, without the jump's pose
+        state["jp"] = 2
+        flown = []
+        yield from run_for(3.0, lambda t: min(300.0, 150.0 * t), flown)
+        fly = flown[-1]
+        check("the_flyer_takes_the_flying_pose", fly["FlyAmt"] > 0.9 and fly["JumpAir"] < 0.05 and fly["JumpAntic"] < 0.05
+              and max(s["JumpUp"] for s in flown) == 0 and fly["foot_l"][0] < rest["foot_l"][0] - 8
+              and fly["foot_l"][2] > rest["foot_l"][2] and abs(fly["hand_l"][1] - rest["hand_l"][1]) < 8, **fly)
+        state["jp"] = 1
+        down_again = []
+        yield from run_for(3.5, lambda t: max(0.0, 300.0 - 200.0 * t), down_again)
+        landed = down_again[-1]
+        check("and_stands_again", landed["FlyAmt"] < 0.05 and abs(landed["foot_l"][0] - rest["foot_l"][0]) < 4, **landed)
+        state["jp"] = 0
+        yield from run_for(1.0)
+
+        # an idle gesture (crossed arms, hands in pockets or a stretch) ends with a jump on the spot
+        for name, value in (("IdleAfter", 0.01), ("IdleStill", 100.0), ("IdleActWait", 0.0)):
+            look = next(c for c in child.get_editor_property("child_actor").get_components_by_class(u.ActorComponent)
+                        if c.get_name() == "Look")
+            look.set_editor_property(name, value, u.PropertyAccessChangeNotifyMode.NEVER)
+        idle = []
+        yield from run_for(1.6, None, idle)
+        posing = idle[-1]
+        look.set_editor_property("IdleAfter", 1000.0, u.PropertyAccessChangeNotifyMode.NEVER)
+        check("a_gesture_runs", posing["IdleAct"] > 0 and posing["IdleLive"] > 0.8, **posing)
+        cut = []
+        yield from run_for(0.9, hop, cut)
+        least = min((s for s in cut if s["JumpUp"]), key=lambda s: s["IdleLive"], default=posing)
+        check("and_a_jump_on_the_spot_ends_it", least["IdleLive"] < 0.35, **least)
+
+        # pictures from its right side (the web side: avatar-held.html?key=jump-crouch / jet-fly)
+        state["yaw"], state["height"] = -90.0, 0.0
+        yield from run_for(2.0)
+        yield from until(hop, lambda s: s["JumpAntic"] > 0.6)
+        yield from shot("unreal-jump-crouch")
+        yield from run_for(2.0, lambda t: 0.0)
+        state["jp"] = 2
+        yield from run_for(1.5, lambda t: min(60.0, 100.0 * t))
+        yield from shot("unreal-jet-fly")
+        state["jp"], state["height"] = 0, 0.0
 
         yield from until(hop, lambda s: s["over"] > 45 and s["JumpTuck"] > 0.8)
         yield from shot("unreal-jump-up")

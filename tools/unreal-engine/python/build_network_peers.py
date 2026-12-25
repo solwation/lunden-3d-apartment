@@ -14,6 +14,7 @@ import player_parts as pp
 import peer_swim  # #2707
 import peer_held  # #2348
 import peer_phone  # #2348
+import peer_air
 import peer_reach  # #2348
 import peer_ride  # #2704
 import peer_fishing  # #2698
@@ -74,7 +75,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", *peer_air.FUNCTIONS, "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
                                          *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS,
                                          *peer_reach.FUNCTIONS))
@@ -264,6 +265,7 @@ def figure_graphs(bp, rig, look):
     peer_suit.install(bp, PEER, rig, RIG, LOOK, child_actor)  # #3233: ShowSuit, SuitStep
     peer_phone.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: PhoneStep (after ShowHeld, ShowSuit)
     peer_reach.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: StartReach, ReachStep
+    peer_air.install(bp, rig, RIG, child_actor)  # #2348: ShowJetpack, TakeOffStep
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -328,6 +330,7 @@ def figure_graphs(bp, rig, look):
     same = g.op("BooleanAND", A=g.op("EqualEqual_VectorVector", A=g.get("TargetFeet"), B=p["Feet"], ErrorTolerance=.001),
                 B=g.op("EqualEqual_RotatorRotator", A=g.get("TargetTurn"), B=p["Turn"], ErrorTolerance=.001))
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("HasTarget"), B=same)))
+    peer_air.take_off(g, p["Feet"], INTERVAL)  # #2348 (before the targets change)
     g.set("StartFeet", g.pure("Actor:K2_GetActorLocation"))
     g.set("StartTurn", g.pure("Actor:K2_GetActorRotation"))
     g.set("TargetFeet", p["Feet"])
@@ -335,7 +338,7 @@ def figure_graphs(bp, rig, look):
     new = g.branch(g.get("HasTarget"))
     distance = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=p["Feet"], B=g.get("StartFeet")))
     g.set("SpeedCm", g.op("Divide_DoubleDouble", A=distance, B=INTERVAL))
-    g.set("Progress", 0)
+    g.set("Progress", g.op("SelectFloat", A=-peer_air.HOLD, B=0.0, bPickA=g.get("TakeHeld")))
     first = g.fork(new, 500)
     first.set("HasTarget", True)
     first.set("Progress", 1)
@@ -344,12 +347,13 @@ def figure_graphs(bp, rig, look):
     g, p = pp.function(bp, "Advance", [("Seconds", pp.REAL)])
     g.branch(g.op("BooleanAND", A=g.get("HasTarget"), B=g.op("Less_DoubleDouble", A=g.get("Progress"), B=1)))
     elapsed = g.op("Add_DoubleDouble", A=g.get("Progress"), B=g.op("Divide_DoubleDouble", A=p["Seconds"], B=INTERVAL))
-    g.set("Progress", g.op("FClamp", Value=elapsed, Min=0, Max=1))
-    alpha = g.get("Progress")
-    feet = g.op("VLerp", A=g.get("StartFeet"), B=g.get("TargetFeet"), Alpha=alpha)
-    turn = g.op("RLerp", A=g.get("StartTurn"), B=g.get("TargetTurn"), Alpha=alpha, bShortestPath=True)
+    g.set("Progress", g.op("FClamp", Value=elapsed, Min=-peer_air.HOLD, Max=1))
+    g.run(own + "TakeOffStep")
+    alpha = lambda: g.op("FClamp", Value=g.get("Progress"), Min=0, Max=1)  # #2348: below 0 the take-off waits
+    feet = g.op("VLerp", A=g.get("StartFeet"), B=g.get("TargetFeet"), Alpha=alpha())
+    turn = g.op("RLerp", A=g.get("StartTurn"), B=g.get("TargetTurn"), Alpha=alpha(), bShortestPath=True)
     g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=feet, NewRotation=turn, bSweep=False, bTeleport=True)
-    g.branch(g.op("GreaterEqual_DoubleDouble", A=alpha, B=1))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=alpha(), B=1))
     g.set("SpeedCm", 0)
     g.run(own + "Motion")
 
@@ -366,6 +370,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "ShowName", Encoded=field(1))
     feet = g.op("MakeVector", X=number(3), Y=number(4), Z=number(5))
     g.run(own + "MoveTo", Feet=feet, Turn=g.op("MakeRotator", Yaw=number(6)))
+    g.run(own + "ShowJetpack", Mode=0)  # #2348 (after MoveTo, which reads the last one; ReadJetpack sets a wearer's)
     g.run(own + "Dress", Code=field(2))
     g.run(own + "Motion")
 
@@ -551,6 +556,10 @@ def receiver_graphs(bp):
     mode = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2))
     g.branch(g.op("Greater_IntInt", A=mode, B=0))
     g.run(MAP + "Map_Add", TargetMap=g.get("Packs"), Key=g.item(fields, 1), Value=mode)
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":ShowJetpack", figure, Mode=mode)  # #2348: the figure's own pose
 
     # #3233: "sp", id, 1 / 0: the Spider-Man suit on that player (src/ghosts.js setSuit)
     g, p = pp.function(bp, "ReadSuit", [("Fields", STRINGS)])
@@ -701,6 +710,7 @@ def main(argv):
                             peer_held.stamp_bytes() +  # #2348
                             peer_phone.stamp_bytes() +  # #2348
                             peer_reach.stamp_bytes() +  # #2348
+                            Path(peer_air.__file__).read_bytes() +  # #2348
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()

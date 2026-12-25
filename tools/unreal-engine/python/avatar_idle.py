@@ -77,6 +77,7 @@ def build_idle_functions(bp, social, helpers):
     # standing still on its feet (src/avatar.js: groundEnabled, no walk, crouch, dance, swim, react, kiss)
     fn.set("On", fn.all(le(mine("Speed"), float(I["walkSpeed"]) * 100.0), lt(mine("Crouch"), float(I["groundCrouch"])),
                         fn.f(M + "Not_PreBool", A=mine("Airborne")), fn.f(M + "EqualEqual_IntInt", A=mine("Pose"), B=0),
+                        fn.f(M + "Not_PreBool", A=mine("JumpOn")),  # #2348: a jump on the spot ends a gesture
                         le(mine("SwimAmt"), 0.0), le(fn.get("DanceAmt"), 0.0), lt(fn.get("HugT"), 0.0),
                         lt(fn.get("ReactT"), 0.0), le(fn.get("GymAlpha"), 0.0)), local=True)
     fn.set("Arms", fn.all(le(fn.get("WaveAlpha"), 0.0), le(fn.get("CatAlpha"), 0.0), lt(fn.get("MouthT"), 0.0),
