@@ -360,6 +360,9 @@ def build(bp, pp):
     s, p = spec()["steam"], PUFF
     g, args = pp.function(bp, "TickCoffeeEffects", [("Delta", pp.REAL)])
     dt = args["Delta"]
+    # (#2341: CupWhisky as long as CupAmounts: a level built before the whisky left it empty; coffee_save.fit_whisky)
+    g.run("KismetArrayLibrary:Array_Resize", TargetArray=g.get("CupWhisky"),
+          Size=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("CupAmounts")))
     steam, i, done = g.loop(g.get("CupSteams"))
     amount = local(g, "SteamAmount", pp.REAL, g.item(g.get("CupAmounts"), i))
     # #2913: the milk part of the fill (coffee_milk.py); the coffee is the rest. CupWas follows the coffee (coffeeWas).

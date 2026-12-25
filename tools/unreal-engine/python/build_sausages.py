@@ -105,7 +105,7 @@ STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öp
                "TextTrayCatch": "Det ligger redan en fisk på ugnsplåten", "TextBasketCatch": "Korgen har en fisk"}
 PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
-             "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
+             "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "FitPlates", "RestoreSausages", "UseSausages", "EatSausages",
              "TickSausages", "CountStat", "ShowCounts", "PlateActor", "SoilPlate", "Sound")
 # #2341: src/life.js open ("öppna korvpaketet"): the pack is opened before anything comes out of it (our notice; one E)
 OPEN_TEXTS = {"TextOpenPack": "Du öppnar korvpaketet", "TextOpenBag": "Du öppnar korvbrödspåsen"}
@@ -465,8 +465,22 @@ def save_functions(bp, me):
         g.run(MAP + "Map_Add", TargetMap=row, Key=KEY + flag, Value=g.op("SelectFloat", A=1, B=0, bPickA=g.get(flag)))
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
+    # FitPlates() (#2341): SPlate / SFrom / SHeat one per sausage (-1, -1, 0). A Level_l1007_sausages generated before the
+    # plates (f14447da6) leaves them empty, and each read or write logged an invalid index; the level is generated per
+    # checkout and can lag the Blueprint
+    g, _ = pp.function(bp, "FitPlates")
+    g.branch(g.op("NotEqual_IntInt", A=g.pure(AL + "Array_Length", TargetArray=g.get("SPlate")),
+                  B=g.pure(AL + "Array_Length", TargetArray=g.get("Sausages"))))
+    for var in ("SPlate", "SFrom", "SHeat"):
+        g.run(AL + "Array_Clear", TargetArray=g.get(var))
+    _, _, done = g.loop(g.get("Sausages"))
+    for var, value in (("SPlate", -1), ("SFrom", -1), ("SHeat", 0.0)):
+        g.run(AL + "Array_Add", TargetArray=g.get(var), NewItem=value)
+    g.exec = done
+
     # RestoreSausages(): what the profile kept (missing = in the pack / the bag, raw, whole)
     g, _ = pp.function(bp, "RestoreSausages")
+    g.run(me + ":FitPlates")  # (#2341)
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
     g.set("Profile", g.get("PlayerId", SAVE, saved))
     row = g.get("KitchenValues", SAVE, saved)
@@ -784,6 +798,7 @@ def counts(bp, me):
 def tick(bp, me, grill):
     gp = grill.get_path_name()
     g, p = pp.function(bp, "TickSausages", [("Delta", pp.REAL)])
+    g.run(me + ":FitPlates")  # (#2341: a level built before the plates)
     delta = p["Delta"]
     def ready():
         return both(g, valid(g, g.get("Pack")), valid(g, g.get("Bag")),

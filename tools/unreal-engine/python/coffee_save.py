@@ -47,6 +47,13 @@ def value_to_save(g, value, kind):
     return value
 
 
+def fit_whisky(g):
+    """#2341: CupWhisky as long as CupAmounts. A Level_l1007_coffee built before the whisky (826187080) leaves the array
+    empty, and every read logged "invalid index" each frame; the level is generated per checkout and can lag the Blueprint."""
+    g.run("KismetArrayLibrary:Array_Resize", TargetArray=g.get("CupWhisky"),
+          Size=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("CupAmounts")))
+
+
 def restore(bp):
     g, _ = pp.function(bp, "RestoreCoffee")
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
@@ -55,6 +62,7 @@ def restore(bp):
     for name, kind in coffee_brew.STATE.items():
         g.set(name, value_from_save(g, find(g, row, key(name)), kind))
     index_start = 0
+    fit_whisky(g)
     cups = g.get("CupAmounts")
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=cups)
     index, done = g.count(index_start, g.op("Subtract_IntInt", A=count, B=1))

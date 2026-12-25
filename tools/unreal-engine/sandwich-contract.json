@@ -2,7 +2,8 @@
   "formatVersion": 1,
   "sources": {
     "src/cooking.js": "d341d6c597313306e22223cce5a81491f80e7cb1be61be4b15df8e04fcaa456d",
-    "tools/unreal-engine/sandwich-contract.mjs": "199554aaac07b333a5118a4dd376ca3f95725b18d7480682829f367e605d6eae"
+    "src/lifemodels.js": "180996837bc3f0c19a5dcd943238ac36864a58b9a40dbac29702be6cfffbc513",
+    "tools/unreal-engine/sandwich-contract.mjs": "96eedee20e75bc923fa7ee1022cb3cf42b762ec2f164697c9f7db042c5807ccc"
   },
   "types": {
     "bag": "breadBag",
@@ -33,6 +34,92 @@
   "bites": 4,
   "maxLayers": 6,
   "dirty": 2,
+  "board": {
+    "slots": 9,
+    "spots": [
+      [
+        -3,
+        -6.8,
+        2.2
+      ],
+      [
+        -13.5,
+        0.5,
+        2.25
+      ],
+      [
+        -6,
+        0.5,
+        2.25
+      ],
+      [
+        1.5,
+        0.5,
+        2.25
+      ],
+      [
+        9,
+        0.5,
+        2.25
+      ],
+      [
+        -10,
+        6.5,
+        2.25
+      ],
+      [
+        -2.5,
+        6.5,
+        2.25
+      ],
+      [
+        5,
+        6.5,
+        2.25
+      ],
+      [
+        12.5,
+        6.5,
+        2.25
+      ]
+    ],
+    "pushFrom": 1
+  },
+  "plate": {
+    "slots": 6,
+    "spots": [
+      [
+        0,
+        0,
+        0.7
+      ],
+      [
+        6.5,
+        0,
+        0.8
+      ],
+      [
+        2.01,
+        6.18,
+        0.8
+      ],
+      [
+        -5.26,
+        3.82,
+        0.8
+      ],
+      [
+        -5.26,
+        -3.82,
+        0.8
+      ],
+      [
+        2.01,
+        -6.18,
+        0.8
+      ]
+    ]
+  },
   "egg": {
     "whiteCm": 5.1,
     "yolkCm": 1.7000000000000002,
@@ -51,7 +138,9 @@
     "under": "Smöret ska ligga under pålägget",
     "full": "Mackan rymmer inte mer",
     "noBread": "Ta en brödskiva först",
-    "one": "Det ligger redan en brödskiva på skärbrädan",
+    "boardFull": "Brädan är full",
+    "plateFull": "Tallriken är full",
+    "noSlices": "Det finns inga skivor på brädan",
     "eggRaw": "Stek ägget först"
   },
   "goals": {

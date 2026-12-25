@@ -227,6 +227,11 @@ def run():
     try:
         yield from play()
         check("a fresh profile: no whisky in the cups", all(v == 0 for v in kitchen("CupWhisky")))
+        # (#2341: a Level_l1007_coffee generated before the whisky has an empty CupWhisky: the tick sizes it again)
+        state["kitchen"].set_editor_property("CupWhisky", [])
+        yield from seconds(0.3)
+        check("an empty CupWhisky (a level from before the whisky) is sized to the cups again",
+              len(kitchen("CupWhisky")) == len(kitchen("CupAmounts")) > 0, whisky=len(kitchen("CupWhisky")))
         # 1. two cups out; coffee in the first
         yield from use(actor("coffee:cabinet").get_actor_location())
         check("the cup cupboard opens", kitchen("CabinetOpen"))

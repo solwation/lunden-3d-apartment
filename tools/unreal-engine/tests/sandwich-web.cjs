@@ -1,7 +1,9 @@
 // #2916: the web half of the sandwich comparison. Reads test_sandwich.py's result.json (where the Unreal sandwich lay, in
 // Unreal cm), lays the web's own butter, cheese and two-cucumber sandwich (src/cooking.js parts) on the web's cutting board
 // and renders it from test_sandwich.py's view (the eye 45 cm west and 35 cm south of the bread, standing height) as
-// web-sandwich-on-board.png.
+// web-sandwich-on-board.png. #2341: as the Unreal test, a plain slice lies on the board's first spot and the sandwich on the
+// next; then the sandwich is pushed onto a plate standing where the Unreal plate stood (result.json plateView) and drawn
+// from the Unreal eye as web-sandwich-on-plate.png.
 //   tools/browsertest.sh node tools/unreal-engine/tests/sandwich-web.cjs http://localhost:PORT OUT RESULT.json
 const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -22,7 +24,7 @@ const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
     await p.waitForFunction(() => !!window.__app?.renderer && !!window.__app.life?.items, null, { polling: 500, timeout: 600000 });
     await p.evaluate(() => window.__app.renderer.setAnimationLoop(null));
     await p.waitForLoadState('load', { timeout: 120000 });
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate((plateView) => {
       const A = __app, { camera, player, renderer, scene, step, frame } = A, I = A.life.items;
       const board = [...I.items.values()].find((it) => it.type === 'board');
       // the board stands in its rack: laid flat on the worktop in front of it first (cooking.js stationReason), as the Unreal test
@@ -35,6 +37,7 @@ const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
       if (!flat) throw new Error('No worktop by the board');
       I.move(board, { at: 'world', pos: flat, yaw: 0 }, { force: true });
       for (let i = 0; i < 3; i++) frame(1 / 60);
+      I.create('breadSlice', { at: 'on', parent: board.id, slot: I.freeSpot(board, { type: 'breadSlice' }) }); // (#2341: the plain first slice)
       const slot = I.freeSpot(board, { type: 'breadSlice' });
       const parts = [{ type: 'butter', amount: 8 }, { type: 'cheeseSlice', amount: 12 }, { type: 'cucumberSlice', amount: 10 }, { type: 'cucumberSlice', amount: 10 }];
       const bread = I.create('breadSlice', { at: 'on', parent: board.id, slot }, { parts, prep: 'assembled' });
@@ -46,10 +49,29 @@ const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
       const look = () => { camera.position.copy(eye); camera.lookAt(target); camera.updateProjectionMatrix(); };
       look(); frame(1 / 60); frame(1 / 60); look();
       renderer.render(scene, camera);
-      return { png: renderer.domElement.toDataURL('image/png').split(',')[1], board: flat, eye: eye.toArray(), target: target.toArray(), name: I.name(bread) };
-    });
+      const png = renderer.domElement.toDataURL('image/png').split(',')[1];
+      // #2341: the sandwich on a plate (cooking.js pushSlices puts it on the plate's middle), the Unreal view (cm -> m: x, z, y)
+      let platePng = null, plateEye = null;
+      if (plateView) {
+        const plate = [...I.items.values()].find((it) => it.type === 'plate');
+        const at = plateView.plate ?? [plateView.at[0], plateView.at[1], plateView.at[2] - 1];
+        I.move(plate, { at: 'world', pos: [at[0] / 100, at[2] / 100, at[1] / 100], yaw: 0 }, { force: true });
+        I.move(bread, { at: 'on', parent: plate.id, slot: 0 }, { force: true });
+        for (let i = 0; i < 3; i++) frame(1 / 60);
+        const pe = new V(plateView.eye[0] / 100, plateView.eye[2] / 100, plateView.eye[1] / 100), pt = A.life.view(bread).where().clone();
+        player.spawn(pe.x, pe.z, 0); step(0); step(0);
+        const look2 = () => { camera.position.copy(pe); camera.lookAt(pt); camera.updateProjectionMatrix(); };
+        look2(); frame(1 / 60); frame(1 / 60); look2();
+        renderer.render(scene, camera);
+        platePng = renderer.domElement.toDataURL('image/png').split(',')[1];
+        plateEye = pe.toArray();
+      }
+      return { png, platePng, plateEye, board: flat, eye: eye.toArray(), target: target.toArray(), name: I.name(bread) };
+    }, result.plateView ?? null);
     fs.writeFileSync(`${out}/web-sandwich-on-board.png`, Buffer.from(r.png, 'base64'));
+    if (r.platePng) fs.writeFileSync(`${out}/web-sandwich-on-plate.png`, Buffer.from(r.platePng, 'base64'));
     delete r.png;
+    delete r.platePng;
     fs.writeFileSync(`${out}/web-summary.json`, JSON.stringify({ unrealSandwichAt: result.sandwichAt, ...r }, null, 2) + '\n');
     console.log('SANDWICH_WEB_OK ' + JSON.stringify(r));
   } finally { await browser.close(); }

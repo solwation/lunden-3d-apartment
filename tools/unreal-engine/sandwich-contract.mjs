@@ -9,7 +9,7 @@ import { EGG, ITEMS, LIFE } from '../../src/config.js';
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
 const cooking = read('src/cooking.js');
-const sources = { 'src/cooking.js': hash(cooking), 'tools/unreal-engine/sandwich-contract.mjs': hash(read('tools/unreal-engine/sandwich-contract.mjs')) };
+const sources = { 'src/cooking.js': hash(cooking), 'src/lifemodels.js': hash(read('src/lifemodels.js')), 'tools/unreal-engine/sandwich-contract.mjs': hash(read('tools/unreal-engine/sandwich-contract.mjs')) };
 
 // The lines of src/cooking.js the port follows; a change there must be looked at again.
 const LINES = {
@@ -36,6 +36,21 @@ const eggs = read('src/eggmodels.js'), layers = read('src/lifemodels.js');
 for (const line of ["lerp(new THREE.Color(0xfff6d7), t)", "lerp(new THREE.Color(0xe9a827), t)", 'yolk.scale.y = .44;'])
   if (!eggs.includes(line)) throw new Error(`src/eggmodels.js changed the fried egg: ${line}`);
 if (!layers.includes("} else if (p.type === 'friedEgg') {")) throw new Error('src/lifemodels.js no longer lays a fried egg on the bread');
+// #2341: several slices on the board's and the plates' spots (src/lifemodels.js board / plate anchors, ITEMS carrier order),
+// the board's slices pushed onto a plate (cooking.js pushSlices: spot 0 is the workpiece and stays) and food on a carrier
+// leaving it used (life.js)
+for (const line of ['const anchors = [anchor(g, -0.03, t, -0.068)];', 'anchors.push(anchor(g, -0.135 + (k % 4) * 0.075 + Math.floor(k / 4) * 0.035, t + 0.0005, 0.005 + Math.floor(k / 4) * 0.06));',
+  'const anchors = [anchor(g, 0, 0.007, 0)];', 'for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; anchors.push(anchor(g, Math.cos(a) * 0.065, 0.008, Math.sin(a) * 0.065, -a)); }'])
+  if (!layers.includes(line)) throw new Error(`src/lifemodels.js changed a carrier's spots: ${line}`);
+for (const line of ['const slices = I.children(c.held).filter((k) => k.place.slot > 0);', "if (!slices.length) return 'Det finns inga skivor på brädan';"])
+  if (!cooking.includes(line)) throw new Error(`src/cooking.js changed pushSlices: ${line}`);
+const lifeJs = read('src/life.js');
+if (!lifeJs.includes("if (par?.clean === 'clean') this.items.set(par, { clean: 'used' }); } // food on a plate / the board: used (#383)"))
+  throw new Error('src/life.js changed the used carrier rule');
+const r2 = (v) => Math.round(v * 100) / 100;
+const ue = (x, y, z) => [r2(100 * x), r2(100 * z), r2(100 * y)]; // web (m) -> Unreal (cm): x, z, y (coordinates.mjs)
+const boardSpots = [ue(-0.03, 0.022, -0.068), ...Array.from({ length: 8 }, (_, k) => ue(-0.135 + (k % 4) * 0.075 + Math.floor(k / 4) * 0.035, 0.0225, 0.005 + Math.floor(k / 4) * 0.06))];
+const plateSpots = [ue(0, 0.007, 0), ...Array.from({ length: 5 }, (_, k) => { const a = (k / 5) * Math.PI * 2; return ue(Math.cos(a) * 0.065, 0.008, Math.sin(a) * 0.065); })];
 const I = ITEMS;
 const contract = {
   formatVersion: 1, sources,
@@ -43,12 +58,14 @@ const contract = {
   bag: { slices: I.breadBag.amount }, butter: { g: I.butter.amount, dab: LIFE.butter.g }, cheese: { g: I.cheese.amount, slice: I.cheese.slice.g },
   cucumber: { g: I.cucumber.amount, cut: I.cucumber.cut.g, end: I.cucumber.cut.end }, bites: I.breadSlice.bites, maxLayers: LIFE.sandwich.max,
   dirty: 2, // items.js clean 'dirty' (dishes-contract levels)
+  board: { slots: I.board.carrier.slots, spots: boardSpots, pushFrom: 1 }, plate: { slots: I.plate.carrier.slots, spots: plateSpots },
   egg: { whiteCm: 100 * EGG.whiteRadius, yolkCm: 100 * EGG.yolkRadius, white: 'fff6d7', yolk: 'e9a827', yolkFlat: 0.44 }, // #3156
   texts: {
     bagEmpty: 'Brödpåsen är tom', butterEmpty: 'Smöret är slut', cheeseEmpty: 'Osten är slut',
     cucumberEnd: 'Bara gurkänden är kvar – släng den', loaded: 'Det är redan smör på smörkniven', unloaded: 'Ta smör på smörkniven först',
     buttered: 'Det är redan smör på brödskivan', under: 'Smöret ska ligga under pålägget', full: 'Mackan rymmer inte mer',
-    noBread: 'Ta en brödskiva först', one: 'Det ligger redan en brödskiva på skärbrädan',
+    noBread: 'Ta en brödskiva först',
+    boardFull: I.board.carrier.fullText, plateFull: I.plate.carrier.fullText, noSlices: 'Det finns inga skivor på brädan', // #2341
     eggRaw: 'Stek ägget först', // #3156: friedEgg has no cookText
   },
   goals: { prep: { task: 'makeSandwich', goal: 'prep' }, eat: { task: 'makeSandwich', goal: 'eat' } },

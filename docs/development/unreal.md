@@ -2058,7 +2058,9 @@ reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.c
   `CupWhisky` and the fill; the bottle tips with the pour sound and the hint reads "Tryck E för att hälla whisky i
   koppen". The colour blends the whisky in by its amount x tint (gamma 2.2 instead of the sRGB curve, within 0.003 of
   `Contents.color`); steam and Kaffeturbo count only the coffee. A sip counts the statistic `kask` with coffee and
-  whisky in it, else the biggest part (`main.js` onSip). Saved as `l1007.coffee.whisky.<i>`.
+  whisky in it, else the biggest part (`main.js` onSip). Saved as `l1007.coffee.whisky.<i>`. `RestoreCoffee` and the
+  tick size `CupWhisky` to the cups, so a `Level_l1007_coffee` generated before the whisky (an empty array) no longer
+  logs an invalid index every frame.
 - **Overflow (#2341, #288, `Cup.overflow`).** E on a full cup with the whisky bottle, the carton or the jug (with at
   least 0.05 in it; it loses 0.05) refuses with "Koppen är full" and runs over: `SpillAt` tips what is held, puts the
   splash 7 cm towards the viewer in the drink's colour and takes `penalties.spill`. The cup keeps what it had.
@@ -2286,7 +2288,7 @@ The toaster of `src/toaster.js` in L1007, with the web's own model, sockets and 
   (`toaster_audio.py` bakes `src/audio.js`). Taking it unplugs it. Saved: `l1007.toaster.plug`.
 - **Bread.** A plain slice in the hand, E on the toaster: into the slot; popped up it is toasted (saved `l1007.sandwich.t` /
   `.tst`), a click takes it, a click at the board lays it there for butter and toppings.
-- **Deviations.** One slice (the Unreal sandwich is one), it stands 3 cm above the slots when up (the web's stays hidden
+- **Deviations.** One slice (the worked slice of `BP_LundenSandwich`, #2341), it stands 3 cm above the slots when up (the web's stays hidden
   inside), no dial, a straight-pieced cord. No crumbs from toasting.
 
 ```text
@@ -2435,7 +2437,8 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   eaten hot dog counts `hotdogs` ("Korv med bröd!" and its points).
   A sausage in the hand, E on a plate lays it on the plate's middle (#2341, `life.js` `putOn`; `SState` 8, saved `.plate`),
   riding the plate into the microwave ([warming food](#warming-the-egg-and-a-sausage-in-the-microwave-2341)); the plate is
-  used, and a bite of a sausage taken from it leaves it dirty (`.from`). Sounds (#2341): `sfx.click` when the pack or bag
+  used, and a bite of a sausage taken from it leaves it dirty (`.from`). `FitPlates` (at restore and each tick) refills
+  `SPlate`/`SFrom`/`SHeat` when a `Level_l1007_sausages` generated before the plates left them empty. Sounds (#2341): `sfx.click` when the pack or bag
   is opened, `sfx.rustle` when something is taken out (the waste's `SW_LundenWasteRustle`), `sfx.chew` (0.7) at each bite
   of a sausage, bun or hot dog (the hob's chew), `sfx.sizzle` at the air fryer's basket every 1.1 s while it cooks a
   sausage (`src/cookstores.js`); `Clicks`, `Rustles`, `Chews` and `FryerSizzles` for the tests.
@@ -3174,7 +3177,7 @@ run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_waste
 
 The web makes a sandwich on a plate or the cutting board (`src/cooking.js`: `dispense`, `dab`, `spread`, `slice`, `cut`,
 `addTopping`, `eat`; `ITEMS`/`LIFE` in `src/config.js`) and ticks `makeSandwich` (`src/tasks.js`). `build_sandwich.py`
-ports one slice of bread at a time for the active local player. It owns `/Game/Lunden/Kitchen/BP_LundenSandwich`,
+ports it for the active local player. It owns `/Game/Lunden/Kitchen/BP_LundenSandwich`,
 `Generated/Kitchen/Level_l1007_sandwich`, `tools/unreal-engine/sandwich-contract.mjs` and its JSON, `python/sandwich_hand.py`
 and `tests/test_sandwich.py`.
 
@@ -3189,6 +3192,17 @@ and `tests/test_sandwich.py`.
   then bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`). Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb at the feet
   through `BP_LundenMess.AddMess` (Room -1), the slice from the bag one beside the board. The first layer and every bite
   complete `makeSandwich.prep`, the last bite of a slice with something on it `makeSandwich.eat`.
+- **Several slices and the plate (#2341).** Up to nine slices at once, the board's nine spots (src/lifemodels.js `board`
+  anchors, `sandwich-contract.json` `board.spots`). `BP_LundenSandwich` itself is the slice worked on (the toaster, the
+  mallards and the hand's bite read it); the other eight are spares (`X*` arrays, `XWhere` -1 none, 0 board, 1 plate) with
+  their own shapes and pick boxes. Touching a spare (`Aim`) swaps it in (`Swap`), the worked slice taking its spot, unless
+  that one is in the hand or the toaster. The bag at the board or a slice on it lays a new slice on the board's first free
+  spot ("Brädan är full"). With a slice held, a click at the board or a plate lays it on the carrier's first free spot
+  (`life.js` `putOn`, the web's E; plates: `interaction.microwave.plates`, six spots, the middle first) and the carrier is
+  used. The board in the hand clicked at a plate pushes the slices on its result spots 1-8 onto the plate (`pushSlices`;
+  spot 0, the workpiece, stays; "Det finns inga skivor på brädan", "Tallriken är full"). A slice taken off a plate
+  remembers it (`From`); its bites leave the plate dirty. Slices ride their board or plate. The shapes are shown by their
+  mesh components' visibility, since the hand unhides a carried thing's attached actors.
 - **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
   colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
   bitten.
@@ -3196,7 +3210,9 @@ and `tests/test_sandwich.py`.
   hand's placement preview and each item's actual position after E. The board belongs between the sink and hob,
   the three dirty tools on the counter south of the hob.
 - **Save.** `KitchenValues` keep `l1007.sandwich.bag/.butter/.cheese/.cucumber` (what is left; missing = full),
-  `.exists/.bites/.b/.c/.u` and `.load`. After a restart the sandwich lies on the board.
+  `.exists/.bites/.b/.c/.u`, `.load`, #2341 `.w/.s/.p` (carrier, spot, plate row), `.f` (the plate it came from, + 1), `.h`
+  (held) and each spare's `.x<i>.<w s p b u c k e t>`. A slice saved in the hand lies on a free spot of the board after a
+  restart; the others where they lay.
 - **The fried egg on the bread (#3156).** A click with the hob's egg in the hand at the sandwich on the board is
   `addTopping`: not yet cooked (`Cook` under `EggSeconds`) "Stek ägget först", a full sandwich "Mackan rymmer inte mer";
   otherwise it is one more part (`EggN`, saved as `.e`; it counts as a layer, a topping and, eaten, a `sandwiches`
@@ -3205,8 +3221,10 @@ and `tests/test_sandwich.py`.
   cooked look (`sandwich-contract.json` `egg`: a white disc and a flattened yolk) on top of the layers under it.
   Deviations: one egg is drawn however many lie on the bread, always with the cooked look (a burnt egg too), and a bitten
   egg goes on whole.
-- **Not yet (deviations).** One slice at a time and only on the cutting board (no plate, no second slice); the slice is not
-  taken into the hand first; cheese and cucumber slices go straight onto the bread (no slices lying on the board, no
+- **Not yet (deviations).** The slice from the bag goes straight onto the board, not into the hand first; laying and
+  pushing use the click, not E; a slice on a plate's outer spot is not turned to face the middle; one slice in the toaster,
+  and while it is there (or in the hand) the other slices cannot be swapped in; a pocketed plate does not hide its slices;
+  cheese and cucumber slices go straight onto the worked slice (no slices lying on the board, no
   "Lägg osten på skärbrädan först", no three-slice cut); the food need not lie on the board or a worktop; no bite, chew
   or chop sounds or animations, no points or `sandwiches` statistic, no end-of-cucumber waste.
 - **The board gets dirty (#2341).** A slice of bread laid on it leaves it used, a cheese or cucumber slice dirty with three

@@ -176,6 +176,13 @@ def run():
         sausages, buns = list(sv("Sausages")), list(sv("Buns"))
         check("the sausages and buns wait hidden in their pack and bag", len(sausages) == len(SPEC["sausages"]) and len(buns) == len(SPEC["buns"])
               and all(p.get_editor_property("hidden") for p in sv("SParts")) and list(sv("SState")) == [0] * len(sausages))
+        # #2341: a Level_l1007_sausages generated before the plates has empty SPlate / SFrom / SHeat: the tick refills them
+        for name in ("SPlate", "SFrom", "SHeat"):
+            state["s"].set_editor_property(name, [])
+        yield from seconds(0.2)
+        check("#2341: empty plate arrays (a level from before the plates) are refilled, none on a plate",
+              list(sv("SPlate")) == [-1] * len(sausages) and list(sv("SFrom")) == [-1] * len(sausages)
+              and len(sv("SHeat")) == len(sausages), plate=list(sv("SPlate")))
         # set the pack and the bag down on the patio beside the kettle (out of the fridge and the pantry)
         b = base("patio")
         pack, bag = sv("Pack"), sv("Bag")

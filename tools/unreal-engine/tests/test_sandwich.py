@@ -1,14 +1,21 @@
 """#2916: make and eat a sandwich with the normal E and click, in PIE on L_Lunden.
 
 1. A profile with a coffee value; today's set includes makeSandwich.
-2. The bread bag taken with E from the open pantry; a click at the cutting board lays a slice of bread on it.
+2. The bread bag taken with E from the open pantry; a click at the cutting board lays a slice of bread on it, a click at
+   that slice a second one on the next free spot (#2341: several slices; the first is kept as a spare).
 3. The butter knife (E, the utensil drawer): a click at the butter in the fridge door takes a dab (the knife dirty), a
    click at the slice spreads it (makeSandwich.prep).
 4. The cheese slicer at the cheese and the kitchen knife at the cucumber (twice): slices onto the bread, the tools dirty.
 4b. #3156: the knife put down (E on the worktop); the hob's egg in the hand: raw, a click at the sandwich is refused
    ("Stek ägget först"); fried, it goes onto the bread and leaves the hand (the hob's egg eaten up, parked).
-5. The empty hand: a click on the sandwich takes it, four clicks eat it: crumbs at the feet, makeSandwich.eat.
-6. Restart: what is left of the bread, butter, cheese and cucumber, the dirty tools and both goals kept; no sandwich.
+4c. #2341: a plate from the cupboard onto the worktop; the board taken into the hand (its slices ride it) and clicked at the
+   plate: the slice on a result spot goes onto the plate's middle (cooking.js pushSlices), the first stays on spot 0.
+5. The empty hand: a click on the sandwich takes it off the plate, four clicks eat it: crumbs at the feet, makeSandwich.eat,
+   the plate dirty (#2341).
+5b. #2341: the plain first slice on the board clicked with the empty hand: swapped in and taken; a click at the plate lays it
+   on the plate's free middle.
+6. Restart: what is left of the bread, butter, cheese and cucumber, the dirty tools and both goals kept; the plain slice
+   still on the plate.
 Writes Saved/Sandwich2916/result.json (+ PNGs with a GPU); logs LUNDEN_SANDWICH_TEST_OK.
 """
 import json
@@ -49,14 +56,21 @@ def stat_counters(world):
     return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()} if stats else {}
 
 
+def shown(shape):
+    """#2341: a sandwich shape is shown by its mesh component's visibility (build_sandwich.py hide)."""
+    return shape.static_mesh_component.is_visible() and not shape.get_editor_property("hidden")
+
+
 def by_type(kind):
     if kind == "board":
         return next(i for i in ITEMS if i["id"].startswith("furn_life_boardRack_"))
     return next(i for i in ITEMS if (i.get("store") or {}).get("type") == kind)
 
 
-IDS = {role: by_type(kind)["id"] for role, kind in CONTRACT["types"].items()}
-FRONTS = {role: (by_type(kind).get("store") or {}).get("front") for role, kind in CONTRACT["types"].items()}
+ROLES = {**CONTRACT["types"], "plate": "plate"}  # (#2341: the first plate of the cupboard)
+IDS = {role: by_type(kind)["id"] for role, kind in ROLES.items()}
+PLATES = list(MEASURE["microwave"]["plates"])  # (#2341: BP_LundenSandwich's PlateIds rows)
+FRONTS = {role: (by_type(kind).get("store") or {}).get("front") for role, kind in ROLES.items()}
 
 
 def worktop(role):
@@ -67,9 +81,9 @@ def worktop(role):
         x1, y1, _ = surface["max"]["unreal"]
         if not (x0 < hx < x1 and abs(z - hz) < 2):
             continue
-        if role == "board" and y1 < hy:
-            # Free space between sink and hob (LIFE.dev). Leave 40 cm to the hob end.
-            return index, u.Vector((x0 + x1) / 2, y1 - 40, z)
+        if role in ("board", "plate") and y1 < hy:
+            # Free space between sink and hob (LIFE.dev). Leave 40 cm to the hob end; the plate 60 cm further (#2341).
+            return index, u.Vector((x0 + x1) / 2, y1 - (40 if role == "board" else 100), z)
         if role != "board" and y0 > hy:
             # Separate the three tools along and across the counter, clear of the board.
             fx, fy = {"butterKnife": (.7, .25), "slicer": (.3, .5), "knife": (.7, .75)}[role]
@@ -175,9 +189,9 @@ def run():
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), point))
         yield from seconds(world, .25)
 
-    def aim(target, accepts, label):
-        hand = st["hand"]
-        for out in (70, 55, 90, 110):
+    def aim(target, accepts, label, outs=(70, 55, 90, 110)):
+        hand, tried = st["hand"], set()
+        for out in outs:
             for front in (u.Vector(0, -1, 0), u.Vector(-1, 0, 0), u.Vector(1, 0, 0), u.Vector(0, 1, 0),
                           u.Vector(-.7, -.7, 0), u.Vector(.7, -.7, 0), u.Vector(-.7, .7, 0), u.Vector(.7, .7, 0)):
                 spot = target + front * out
@@ -186,8 +200,10 @@ def run():
                 if accepts(hand.get_editor_property("HitActor")):
                     st["last"] = ((spot.x, spot.y), target)
                     return
+                seen = hand.get_editor_property("HitActor")
+                tried.add(seen.get_actor_label() if seen else None)
         hit = hand.get_editor_property("HitActor")
-        raise RuntimeError(f"Could not aim at {label} {target} (last hit {hit.get_actor_label() if hit else None})")
+        raise RuntimeError(f"Could not aim at {label} {target} (last hit {hit.get_actor_label() if hit else None}; hits {sorted(map(str, tried))})")
 
     def held():
         hand = st["hand"]
@@ -217,7 +233,17 @@ def run():
     def take(role):
         yield from open_front(role)
         box = grab(role)
-        yield from aim(box.get_actor_location(), lambda h: h == box, role)
+        # (#2341: the plates stand in a wall cupboard: from the aisle about a metre away, as test_microwave_food)
+        # (the plates are stacked: the top one of the stack is taken, and is the test's plate from then on)
+        yield from aim(box.get_actor_location() + u.Vector(0, 0, 1 if role == "plate" else 0),
+                       lambda h: h == box or (role == "plate" and h is not None and any(str(t).startswith("carry:furn_life_plates_")
+                                                                                       for t in h.tags)), role,
+                       (100, 95, 105, 110) if role == "plate" else (70, 55, 90, 110))
+        if role == "plate":
+            box = st["hand"].get_editor_property("HitActor")
+            IDS["plate"] = next(str(t)[len("carry:"):] for t in box.tags if str(t).startswith("carry:"))
+            st["plateRow"] = PLATES.index(IDS["plate"])
+            st["plateRole"] = ("plate",)
         yield from press()
         check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
 
@@ -262,7 +288,10 @@ def run():
         target = grab(role) if role else st["sw"].get_editor_property("Pick")
         if role:
             yield from open_front(role)
-        yield from aim(target.get_actor_location(), lambda h: h == target or (role and is_(h, role)), label)
+        # (#2341: on a plate the hand's aim lands on the plate's grab box; BP_LundenSandwich.Retarget means the slice)
+        plated = not role and sw("Where") == 1 and not sw("InHand") and "plate" in st.get("plateRole", ())
+        yield from aim(target.get_actor_location(), lambda h: h == target or (role and is_(h, role))
+                       or (plated and h == grab("plate")), label)
         if not role:
             st["pickView"] = st["last"]  # (the view that hit the sandwich: reused for the picture)
         st["sw"].set_editor_property("LastRefusal", "")
@@ -301,8 +330,14 @@ def run():
         check("a click at the board with the bag lays a slice of bread on it", sw("Exists") and sw("BagLeft") == c["bag"]["slices"] - 1
               and held() is not None, refusal=sw("LastRefusal"))
         check("#2341: the bread on the board leaves it used", dirt("board") == 1, level=dirt("board"))
+        first_spot = sw("Spot")
         yield from click_at(None, "the slice with the bag")
-        check("a second slice is refused", sw("LastRefusal") == c["texts"]["one"] and sw("BagLeft") == c["bag"]["slices"] - 1)
+        check("#2341: a click at the slice with the bag lays a second slice on the next free spot, the first kept as a spare",
+              sw("Exists") and sw("BagLeft") == c["bag"]["slices"] - 2 and sw("Slices") == 2 and sw("Where") == 0
+              and sw("Spot") != first_spot and list(sw("XWhere"))[0] == 0 and list(sw("XSpot"))[0] == first_spot
+              and shown(list(sw("XBread"))[0]) and not shown(list(sw("XButterL"))[0])
+              and list(sw("XRoot"))[0].get_attach_parent_actor() == grab("board").get_attach_parent_actor(),
+              refusal=sw("LastRefusal"), spot=sw("Spot"), spares=list(sw("XWhere")))
         # 3. butter
         yield from take("butterKnife")
         yield from click_at(None, "the slice with the empty butter knife")
@@ -330,8 +365,8 @@ def run():
               and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and dirt("knife") == 2, refusal=sw("LastRefusal"))
         bread = sw("Bread").get_actor_location()
         flat = grab("board").get_attach_parent_actor().get_actor_location()
-        check("the sandwich lies on the board's face", abs(bread.z - flat.z) < 6 and abs(bread.x - flat.x) < 12
-              and abs(bread.y - flat.y) < 12, bread=[bread.x, bread.y, bread.z], board=[flat.x, flat.y, flat.z])
+        check("the sandwich lies on the board's face", abs(bread.z - flat.z) < 6 and abs(bread.x - flat.x) < 20
+              and abs(bread.y - flat.y) < 20, bread=[bread.x, bread.y, bread.z], board=[flat.x, flat.y, flat.z])
         # 4b. #3156: a fried egg onto the bread (src/cooking.js addTopping); the egg is put into the hand by script
         yield from put_down("knife")
         hob = one(st["world"], "lunden:hob")
@@ -349,7 +384,7 @@ def run():
         yield from click_at(None, "the slice with the fried egg")
         yield from seconds(st["world"], .3)
         check("the fried egg goes onto the bread and leaves the hand (#3156)", sw("EggN") == 1 and held() is None
-              and hob.get_editor_property("EggState") == 0 and not sw("EggWhite").get_editor_property("hidden") and not sw("EggYolk").get_editor_property("hidden")
+              and hob.get_editor_property("EggState") == 0 and shown(sw("EggWhite")) and shown(sw("EggYolk"))
               and sw("Toppings") == 4 and sw("EggYolk").get_actor_location().z > sw("Bread").get_actor_location().z + 1,
               refusal=sw("LastRefusal"), egg=hob.get_editor_property("EggState"), held=str(held()), toppings=sw("Toppings"))
         check("the egg is saved with the sandwich (#3156)", saved_values().get("l1007.sandwich.e") == 1,
@@ -360,17 +395,44 @@ def run():
         eye = st["pc"].player_camera_manager.get_camera_location()
         report["view"] = {"eye": [eye.x, eye.y, eye.z]}
         report["sandwichAt"] = [bread.x, bread.y, bread.z]
+        # 4c. #2341: the board's slices pushed onto a plate (src/cooking.js pushSlices)
+        yield from take("plate")
+        yield from put_down("plate")
+        plate = grab("plate").get_attach_parent_actor()
+        yield from take("board")
+        board = grab("board").get_attach_parent_actor()
+        check("#2341: the slices ride the board in the hand, the absent layers still hidden", st["sw"].get_attach_parent_actor() == board
+              and list(sw("XRoot"))[0].get_attach_parent_actor() == board
+              and not shown(list(sw("XButterL"))[0]) and not shown(list(sw("Cucumbers"))[-1]) and shown(sw("CheeseLayer")))
+        yield from click_at("plate", "the plate with the board")
+        check("#2341: the board at the plate pushes the sandwich onto the plate's middle, spot 0 stays",
+              sw("Pushed") == 1 and sw("Where") == 1 and sw("PlateI") == st["plateRow"] and sw("Spot") == 0
+              and st["sw"].get_attach_parent_actor() == plate and list(sw("XWhere"))[0] == 0 and list(sw("XSpot"))[0] == first_spot,
+              refusal=sw("LastRefusal"), where=sw("Where"), spot=sw("Spot"))
+        check("#2341: the plate is used", dirt("plate") == 1, level=dirt("plate"))
+        yield from put_down("board")
+        on_plate = sw("Bread").get_actor_location()
+        yield from look((on_plate.x - 55, on_plate.y + 25), on_plate)
+        yield from picture("sandwich-on-plate")
+        eye = st["pc"].player_camera_manager.get_camera_location()
+        pl = plate.get_actor_location()
+        report["plateView"] = {"eye": [eye.x, eye.y, eye.z], "at": [on_plate.x, on_plate.y, on_plate.z], "plate": [pl.x, pl.y, pl.z]}
         # 5. eat it: the empty hand takes the sandwich and bites
         yield from click_at(None, "the sandwich with the empty hand")
-        check("a click with the empty hand takes the sandwich", sw("InHand"), refusal=sw("LastRefusal"))
+        check("a click with the empty hand takes the sandwich (off the plate, remembered)", sw("InHand") and sw("From") == st["plateRow"],
+              refusal=sw("LastRefusal"), came=sw("From"))
         rot = st["pc"].get_control_rotation()
-        st["pc"].set_control_rotation(u.Rotator(roll=0, pitch=-20, yaw=rot.yaw))
+        # (#2341: down at the aisle's floor, off the board and the plates (also those in the open cupboard above): a click
+        # at either lays the held slice there)
+        st["pc"].set_control_rotation(u.Rotator(roll=0, pitch=-70, yaw=rot.yaw + 180))
         yield from seconds(st["world"], .3)
+        st["hand"].call_method("Look")  # (the hand's aim is refreshed by its own actions; the click below reads it)
         yield from picture("sandwich-in-hand")
         crumbs0 = sw("Crumbs")
         for k in range(c["bites"]):
             yield from press("LeftMouseButton")
         report["goals"] = goals()
+        report["afterBites"] = {"laid": sw("Laid"), "bites": sw("Bites"), "exists": sw("Exists")}
         bitten = st["hand"].get_editor_property("BiteCount")
         check("#2341: each bite takes the sandwich to the mouth", bitten == c["bites"], bitten=bitten)
         check("four clicks eat it up: crumbs and makeSandwich.eat", not sw("Exists") and sw("Eaten") == 1
@@ -379,11 +441,27 @@ def run():
               crumbs=sw("Crumbs"), bites=sw("BitesTaken"))
         check("#2876: the statistics count one sandwich", stat_counters(st["world"]).get("sandwiches") == 1,
               counters=stat_counters(st["world"]))
+        check("#2341: a bite off a plate leaves the plate dirty", dirt("plate") == 2, level=dirt("plate"))
+        # 5b. #2341: the first slice, a spare on the board, swapped in and taken; laid on the plate's free middle
+        spare = list(sw("XPick"))[0]
+        yield from aim(spare.get_actor_location(), lambda h: h == spare, "the spare slice")
+        yield from press("LeftMouseButton")
+        check("#2341: the empty hand at the spare slice takes it (swapped in, plain)", sw("InHand") and sw("Exists")
+              and sw("Swaps") == 1 and list(sw("XWhere"))[0] == -1 and not sw("HasButter") and sw("CucN") == 0
+              and sw("Bites") == c["bites"], swaps=sw("Swaps"), spares=list(sw("XWhere")))
+        yield from click_at("plate", "the plate with the slice")
+        check("#2341: a click at the plate lays the held slice on its free middle, the plate kept dirty",
+              sw("Laid") == 1 and not sw("InHand") and sw("Where") == 1 and sw("Spot") == 0
+              and st["sw"].get_attach_parent_actor() == grab("plate").get_attach_parent_actor() and dirt("plate") == 2,
+              refusal=sw("LastRefusal"))
         LEVELS.editor_request_end_play()
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
         yield from play()
         yield from seconds(st["world"], .5)
-        check("after a restart: no sandwich, the portions left kept", not sw("Exists") and sw("BagLeft") == c["bag"]["slices"] - 1
+        check("after a restart: the plain slice on the plate, the portions left kept", sw("Exists") and sw("Where") == 1
+              and sw("PlateI") == st["plateRow"] and sw("Spot") == 0 and not sw("InHand")
+              and st["sw"].get_attach_parent_actor() == grab("plate").get_attach_parent_actor()
+              and all(w < 0 for w in sw("XWhere")) and sw("BagLeft") == c["bag"]["slices"] - 2
               and sw("ButterG") == c["butter"]["g"] - c["butter"]["dab"] and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"]
               and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"])
         check("after a restart: the tools still dirty and both goals kept",

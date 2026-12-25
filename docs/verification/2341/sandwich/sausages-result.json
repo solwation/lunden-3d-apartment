@@ -1,0 +1,440 @@
+{
+ "source": "0ff1922bc258fd4177593fe4969eb031691ac8de",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the sausages and buns wait hidden in their pack and bag",
+   "ok": true
+  },
+  {
+   "check": "#2341: empty plate arrays (a level from before the plates) are refilled, none on a plate",
+   "ok": true,
+   "plate": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  {
+   "check": "#2341: the pack and the bag are full",
+   "ok": true
+  },
+  {
+   "check": "#2341: the first E opens the bag with a click",
+   "ok": true,
+   "clicks": 1
+  },
+  {
+   "check": "E on the bun bag takes a bun into the hand",
+   "ok": true,
+   "hit": {
+    "target": [
+     209.99999523162842,
+     1534.9999809265137,
+     3.5
+    ],
+    "handHit": "furn_life_pantry_1 grab"
+   }
+  },
+  {
+   "check": "#2341: and rustles (sfx.rustle)",
+   "ok": true,
+   "rustles": 1
+  },
+  {
+   "check": "E on the ground puts the bun down",
+   "ok": true,
+   "hit": {
+    "target": [
+     239.99999523162842,
+     1519.9999809265137,
+     0.0
+    ],
+    "handHit": "Site collision mesh_site-terrain-remainder_l0_xm2850_z3255_ym151"
+   },
+   "held": "None"
+  },
+  {
+   "check": "#2341: a bun fewer in the bag",
+   "ok": true,
+   "shown": 3
+  },
+  {
+   "check": "#2341: the first E opens the pack",
+   "ok": true
+  },
+  {
+   "check": "E on the sausage pack takes a sausage",
+   "ok": true,
+   "hit": {
+    "target": [
+     299.9999952316284,
+     1534.9999809265137,
+     2.7750000000000057
+    ],
+    "handHit": "furn_life_fridge_11 grab"
+   }
+  },
+  {
+   "check": "#2341: the pack opened with a click and gave it with a rustle",
+   "ok": true,
+   "clicks": 2,
+   "rustles": 2
+  },
+  {
+   "check": "E on the cold patio kettle lays it on its grate",
+   "ok": true,
+   "hit": {
+    "target": [
+     254.99999523162842,
+     1594.9999809265137,
+     34.0
+    ],
+    "handHit": "Grill patio E box"
+   },
+   "state": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "off": 0.0
+  },
+  {
+   "check": "the kettle knows its sausage and keeps its lid open",
+   "ok": true,
+   "food": 1
+  },
+  {
+   "check": "on a cold grate it does not cook",
+   "ok": true,
+   "cook": 0.0
+  },
+  {
+   "check": "the kettle lit, it grills",
+   "ok": true,
+   "cook": 2.0000000298023224
+  },
+  {
+   "check": "and sizzles at the grate about every 0.9 s (#2873)",
+   "ok": true,
+   "sizzles": 3
+  },
+  {
+   "check": "and browns",
+   "ok": true,
+   "raw": [
+    0.6939,
+    0.3613,
+    0.2961
+   ],
+   "grilled": [
+    0.3231,
+    0.0742,
+    0.016
+   ]
+  },
+  {
+   "check": "the kettle out, it stops",
+   "ok": true,
+   "cook": 13.450000026077031
+  },
+  {
+   "check": "and its sizzle stops (#2873)",
+   "ok": true,
+   "sizzles": 0
+  },
+  {
+   "check": "E with an empty hand takes it off the grate",
+   "ok": true,
+   "hit": {
+    "target": [
+     278.5099952316284,
+     1594.9999809265137,
+     69.4
+    ],
+    "handHit": "Grill patio E box"
+   }
+  },
+  {
+   "check": "E on the bun puts the grilled sausage in it",
+   "ok": true,
+   "hit": {
+    "target": [
+     240.0,
+     1520.0,
+     2.0999999999999943
+    ],
+    "handHit": "kitchen-bun-1 grab"
+   },
+   "held": "None",
+   "refusal": ""
+  },
+  {
+   "check": "E takes the hot dog",
+   "ok": true,
+   "hit": {
+    "target": [
+     240.0,
+     1520.0,
+     2.0999999999999943
+    ],
+    "handHit": "Site collision mesh_site-terrain-remainder_l0_xm2850_z3255_ym151"
+   }
+  },
+  {
+   "check": "#2341: each bite of the hot dog chews (sfx.chew)",
+   "ok": true,
+   "chews": 4
+  },
+  {
+   "check": "the hot dog goes to the mouth for each bite",
+   "ok": true,
+   "bitten": 3
+  },
+  {
+   "check": "four bites eat it up",
+   "ok": true,
+   "bites": [
+    4,
+    0,
+    0,
+    0
+   ],
+   "state": [
+    2,
+    0,
+    0,
+    0
+   ],
+   "held": "None"
+  },
+  {
+   "check": "#2341: the eaten hot dog counts 'hotdogs' (Korv med br\u00f6d)",
+   "ok": true,
+   "counters": 1
+  },
+  {
+   "check": "a second sausage out of the pack",
+   "ok": true,
+   "hit": {
+    "target": [
+     299.9999952316284,
+     1534.9999809265137,
+     2.7750000000000057
+    ],
+    "handHit": "furn_life_fridge_11 grab"
+   }
+  },
+  {
+   "check": "#2341: the pack shows the four left",
+   "ok": true,
+   "shown": 4
+  },
+  {
+   "check": "a raw sausage is not eaten: 'Grilla korven f\u00f6rst'",
+   "ok": true,
+   "refusal": "Grilla korven f\u00f6rst"
+  },
+  {
+   "check": "the chicken is off the courtyard grate again",
+   "ok": true
+  },
+  {
+   "check": "the courtyard grill takes it",
+   "ok": true,
+   "hit": {
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   },
+   "state": [
+    4,
+    2,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "check": "a kettle with the chicken on it refused it first: 'Kycklingen tar upp grillen'",
+   "ok": true,
+   "refusal": "Kycklingen tar upp grillen",
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_1' (0x0000027FBEDB4B00) Class 'TargetPoint'>",
+   "hit": {
+    "target": [
+     -2085.0,
+     2027.0,
+     32.5
+    ],
+    "handHit": "Grill courtyard E box"
+   }
+  },
+  {
+   "check": "a third sausage out of the pack in the kitchen (#3156)",
+   "ok": true,
+   "hit": {
+    "target": [
+     525.0,
+     200.0,
+     95.775
+    ],
+    "handHit": "furn_life_fridge_11 grab"
+   },
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_2' (0x0000027FBEDB5000) Class 'TargetPoint'>"
+  },
+  {
+   "check": "the pan still in its drawer: 'St\u00e4ll stekpannan p\u00e5 h\u00e4llen f\u00f6rst' (#3156)",
+   "ok": true,
+   "refusal": "St\u00e4ll stekpannan p\u00e5 h\u00e4llen f\u00f6rst",
+   "hit": {
+    "target": [
+     525.12,
+     371.05,
+     93.18
+    ],
+    "handHit": "Hob use"
+   }
+  },
+  {
+   "check": "the pan stands on the lit hob (set by script)",
+   "ok": true
+  },
+  {
+   "check": "E on the pan lays the sausage in it (#3156)",
+   "ok": true,
+   "hit": {
+    "target": [
+     507.21999999999997,
+     359.45,
+     97.01
+    ],
+    "handHit": "kitchen-pan grab"
+   },
+   "state": [
+    4,
+    2,
+    5,
+    0,
+    0,
+    0
+   ],
+   "off": 0.0,
+   "refusal": "St\u00e4ll stekpannan p\u00e5 h\u00e4llen f\u00f6rst",
+   "held": "None"
+  },
+  {
+   "check": "it fries on the lit hob and sizzles, the pan busy (#3156)",
+   "ok": true,
+   "cook": 1.5000000223517418,
+   "sizzles": 3,
+   "busy": true
+  },
+  {
+   "check": "E with an empty hand takes it out of the pan (#3156)",
+   "ok": true,
+   "hit": {
+    "target": [
+     507.21999999999997,
+     359.45,
+     97.01
+    ],
+    "handHit": "kitchen-pan grab"
+   },
+   "state": [
+    4,
+    2,
+    1,
+    0,
+    0,
+    0
+   ],
+   "busy": false
+  },
+  {
+   "check": "and E lays it back (#3156)",
+   "ok": true,
+   "hit": {
+    "target": [
+     507.21999999999997,
+     359.45,
+     97.01
+    ],
+    "handHit": "kitchen-pan grab"
+   }
+  },
+  {
+   "check": "the sausages were written to the profile",
+   "ok": true,
+   "s0": 4.0,
+   "s1": 2.0
+  },
+  {
+   "check": "#2341: the pack and the bag stay opened, with what is left in them",
+   "ok": true,
+   "pack": 3,
+   "bag": 3
+  },
+  {
+   "check": "after a restart the sausage lies on the courtyard grate again",
+   "ok": true,
+   "state": [
+    4,
+    2,
+    5,
+    0,
+    0,
+    0
+   ],
+   "off": 0.0
+  }
+ ],
+ "lastAim": {
+  "target": [
+   507.21999999999997,
+   359.45,
+   97.01
+  ],
+  "handHit": "kitchen-pan grab"
+ },
+ "pictures": {
+  "sausage-on-patio-kettle.png": [
+   1014,
+   550
+  ],
+  "hotdog-on-patio.png": [
+   1014,
+   550
+  ],
+  "pack-and-bag.png": [
+   1014,
+   550
+  ],
+  "sausage-on-courtyard-grill.png": [
+   1014,
+   550
+  ]
+ },
+ "chickenRefusal": {
+  "refusal": "Kycklingen tar upp grillen",
+  "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_1' (0x0000027FBEDB4B00) Class 'TargetPoint'>",
+  "hit": {
+   "target": [
+    -2085.0,
+    2027.0,
+    32.5
+   ],
+   "handHit": "Grill courtyard E box"
+  }
+ },
+ "ok": true
+}
