@@ -8,6 +8,8 @@ on:
       - 'src/config.js'
       - 'src/olof.js'
       - 'models/avatar-rigged.glb'
+      - 'tools/unreal-engine/avatar-life.json'
+      - 'tools/unreal-engine/avatar-life.mjs'
       - 'tools/unreal-engine/avatar-looks.json'
       - 'tools/unreal-engine/avatar-parts.json'
       - 'tools/unreal-engine/avatar-parts.mjs'
@@ -39,6 +41,7 @@ jobs:
           sparse-checkout: |
             /src/
             /models/avatar-rigged.glb
+            /tools/unreal-engine/avatar-life.json
             /tools/unreal-engine/avatar-looks.json
             /tools/unreal-engine/avatar-parts.json
             /tools/unreal-engine/avatar-parts.mjs
