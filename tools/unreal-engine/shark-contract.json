@@ -5,7 +5,7 @@
   "src/sharkhunt.js": "2811e7e4cf59ff8acbbb84dc08bc4ebe4b9a05810a576c8a6c6e7a137018abd3",
   "src/shark.js": "f0cfb76e46982990f6f65b142a3d579c8a80312ef39e735daa481f1c61b0a12c",
   "src/sharkattack.js": "1be806ad82905bd659292788ed640d04517de8f0bbfa659c31aa24a9095e2ca9",
-  "tools/unreal-engine/shark-contract.mjs": "f5b624220de92b486190fd704d524ba43d9ca50cb254343c4a49a7409f1d7036"
+  "tools/unreal-engine/shark-contract.mjs": "2455110cb5fe19eabab0572d10a505955663fa774ee95629555e758608a4a840"
  },
  "bite": {
   "sharedCm": 300,
@@ -45,13 +45,174 @@
   "key": "sharkFin",
   "first": 400
  },
+ "fin": {
+  "ids": [
+   "river_fishing_fin_0",
+   "river_fishing_fin_1",
+   "river_fishing_fin_2"
+  ],
+  "name": "hajfenan",
+  "pocketable": true,
+  "icon": "🦈",
+  "held": {
+   "location": [
+    72,
+    16,
+    -42
+   ],
+   "axes": {
+    "x": [
+     0.9838,
+     0.1494,
+     0.0987
+    ],
+    "y": [
+     -0.1487,
+     0.9888,
+     -0.0149
+    ],
+    "z": [
+     -0.0998,
+     0,
+     0.995
+    ]
+   }
+  },
+  "rest": {
+   "lift": 2.94,
+   "axes": {
+    "x": [
+     0,
+     0,
+     1
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     -1,
+     0,
+     0
+    ]
+   }
+  },
+  "grab": {
+   "centre": [
+    0,
+    0,
+    16.8
+   ],
+   "half": [
+    23.1,
+    23.1,
+    23.1
+   ]
+  },
+  "hand": {
+   "curl": 0.75,
+   "mode": "grip",
+   "parts": {
+    "hand": {
+     "location": [
+      65.6396,
+      22.451,
+      -35.3718
+     ],
+     "axes": {
+      "x": [
+       -0.1282,
+       -0.9918,
+       0
+      ],
+      "y": [
+       0.9755,
+       -0.1261,
+       0.1801
+      ],
+      "z": [
+       -0.1786,
+       0.0231,
+       0.9836
+      ]
+     },
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "cuff": {
+     "location": [
+      57.7622,
+      23.4691,
+      -36.8263
+     ],
+     "axes": {
+      "x": [
+       -0.1282,
+       -0.9918,
+       0
+      ],
+      "y": [
+       0.9755,
+       -0.1261,
+       0.1801
+      ],
+      "z": [
+       -0.1786,
+       0.0231,
+       0.9836
+      ]
+     },
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "arm": {
+     "location": [
+      -15,
+      30,
+      -50
+     ],
+     "axes": {
+      "x": [
+       -0.0894,
+       -0.996,
+       0
+      ],
+      "y": [
+       0.9802,
+       -0.088,
+       0.1775
+      ],
+      "z": [
+       -0.1768,
+       0.0159,
+       0.9841
+      ]
+     },
+     "scale": [
+      1,
+      0.7303,
+      1
+     ]
+    }
+   }
+  },
+  "meshScale": 0.8696
+ },
  "texts": {
   "wake": "Hajen tog dig – du lever igen",
   "bite": "Något stort nappar!",
   "slip": "Något stort slet sig loss!",
   "gone": "Fisken simmade iväg",
-  "landedWeb": "En haj! Bara fenan går att bära – resten blir kvar på stranden.",
-  "landed": "En haj! Den blir kvar på stranden.",
+  "landed": "En haj! Bara fenan går att bära – resten blir kvar på stranden.",
+  "speared": "Du harpunerade hajen! Fenan ligger vid dina fötter.",
+  "spearSlip": "Hajen slet sig från harpunen!",
   "warn": "En haj! Simma i land!",
   "given": "Hajen gav upp – du klarade dig"
  }

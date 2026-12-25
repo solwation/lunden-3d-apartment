@@ -10847,12 +10847,34 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   in the hand, "Fiske · Vevar in"). With the launcher's `rf-shark` row (the river room joined) it sends `shared rf sc x y
   z yaw` (`LastSharkCommand`) and `SharkFrame` reads the row's answer for the next request number: `ok` lands it, `no` or
   `timeout`, or no answer in `FISHING.wait.answer` (5 s), and it tore loose. Without the row it lands at once (the web's
-  solo catch). `LandShark`: the rod at your feet, `catches`, the statistics' `sharkFin` (`SCORE.first.sharkFin`, 400, in
-  the score total), "En haj! Den blir kvar på stranden." and the bestiary's `fish:shark` `catch`; the room's `rf-landed`
-  row then shows the carcass (above).
-  *Deviations:* no fin to carry (the web's "Bara fenan går att bära" line is shortened accordingly), no pling; a solo catch shows no carcass (there is no `rf-landed` row
+  solo catch). `LandShark`: the rod at your feet, the fin in the hand (#2355, below), `catches`, the statistics' `sharkFin`
+  (`SCORE.first.sharkFin`, 400, in the score total), "En haj! Bara fenan går att bära – resten blir kvar på stranden." and
+  the bestiary's `fish:shark` `catch` (`SharkRecord`); the room's `rf-landed` row then shows the carcass (above).
+  *Deviations:* no pling; a solo catch shows no carcass (there is no `rf-landed` row
   offline; the web keeps its own record); walking away while the room decides does not reel in (the 5 s limit ends it).
   Checks: `tests/test_river_shark.py` sections 4 (the bite) and 5 (the rod with injected rows).
+- **The shark fin (#2355, `river_fishing_fin.py` in `BP_LundenRiverFishing`).** The web's `SharkFin` (`src/shark.js`, a
+  Holdable in `POCKET`) and `Fishing.addFin`: `SHARK.keepFins` (3) fin actors on `Level_RiverFishing`, the swimming fin's
+  mesh (`river-fish-shark-fin`, `finGeometry` at `SHARK.fin` × 1.15) scaled back by `shark-contract.json` `fin.meshScale`,
+  each with a grab box `carry:river_fishing_fin_<n>` round the web's pick (a cube of 0.55 × the fin's height round 0.4 × it).
+  `fishing_hand.py` `fin_items` makes them ordinary carry items of `BPC_LundenHand` from the contract's `fin` row (the web's
+  held pose, rest on its side, hand pose, the 🦈 icon `inventory-icons/1f988.png`): taken, carried, stowed in the five places,
+  put down and saved with the hand. `AddFin(Take)` takes a free fin, else the oldest one neither in the hand nor in a place,
+  lays it by the feet and (Take) puts it into the hand; the landing press is swallowed (`FinSwallow`, called from
+  `UseCatch`). The active player's `KitchenValues` keep `fishing.fin.<n>.{used, id}` and `fishing.fin.next`.
+  *Deviations:* the carried fin's cut base keeps the swimming fin's darkened base colour (the web paints the model's own
+  colours there); with all three fins in the hand or its places a new fin is not added (the web keeps a fourth).
+  Checks: `tests/test_shark_fin.py` (land, stow, put down, a second fin, restart, take again, the limit).
+- **The harpoon's shark (#2355, `river_fishing_shark.py` `spear`, `build_harpoon.py`).** The web's `Harpoon.collect` /
+  `strike` / `landed` and `Fishing.spear` / `landSpearedShark`: `FishHit` also tests the weekly shark's controller (its fin
+  while up) at 0.3 m under it with `HARPOON.hit.shark` (1.3 m); struck (`BestFish` −2) the spear comes back empty and
+  `SpearShark` asks the room (`SharkAsk`: `shared rf sc` with `SharkSpot`'s pose) or, without a room, it is yours at once.
+  Back in the gun `SpearSharkBack`; `SpearSharkFrame` then lays a fin at the feet (`AddFin` without taking it: the gun stays
+  in the hand), counts it as `LandShark` does and says "Du harpunerade hajen! Fenan ligger vid dina fötter.", or says
+  "Hajen slet sig från harpunen!" after a `no` / `timeout` or no answer in `FISHING.wait.answer`.
+  *Deviations:* the room is asked with `SharkSpot`'s landing (1.6 m from the feet away from the river) where the web asks
+  with the spear spot at the feet, so the carcass lies a little further up the bank; the swimmer's bank spot is not ported.
+  Checks: `tests/test_harpoon.py` step 4b.
 - **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
   `rf` messages (`cloudflare/riverfish.js`): `on` / `off` as the game's `shared rf 1|0` says (the first fish's `TellNear`,
   every second: within `RIVER_FISH.sync.enter` 70 m of the nearest fish to join, beyond `leave` 90 m to leave; the web
@@ -11689,8 +11711,8 @@ not ported yet.
   it then counts as the rod's catch (`CountCatch` on the station, which `LandCatch` also calls: main.js onCatch, the
   statistics' `fishCaught` and species, the fishing quest's `rod` and `catch`, the species' Djurbok card with its catches and
   longest catch). Put down,
-  back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: the harpoon does not strike the shark (the weekly
-  shark swims and is caught on the rod since #2965; the attacking shark is not ported); the room's refusal ("Fisken slet sig från harpunen", the 3 s
+  back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: the harpoon strikes the weekly
+  shark's fin since #2355 (above), not the swimmer's attacking shark (not ported); the room's refusal ("Fisken slet sig från harpunen", the 3 s
   verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
   bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.

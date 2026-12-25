@@ -27,7 +27,10 @@ The hand (build_hand.py, harpoon_hand.py) takes, pockets and puts it back as a c
     a kept catch (BP_LundenRiverFishing.KeepLaid, Fishing.landSpeared) with the web's words, counted as the rod's catch
     (BP_LundenRiverFishing.CountCatch, main.js onCatch, #2355: the statistics, the fishing quest, its Djurbok card);
   - the line from the muzzle to the spear while it is out.
-Not ported: the shark and the attacking shark (not in Unreal yet, #2664), the room's refusal of a catch ("Fisken slet sig"
+#2355: the weekly shark's fin is a target too (Harpoon.collect: radius hit.shark round its controller, 0.3 m under the water
+line): struck, the spear comes back empty and BP_LundenRiverFishing.SpearShark asks the room; back in the gun SpearSharkBack
+lets the station lay the fin at the feet ("Du harpunerade hajen! …", onSharkCatch) or say it tore loose.
+Not ported: the swimmer's attacking shark (#1947, sharkHunt.target), the room's refusal of a catch ("Fisken slet sig"
 and HARPOON.verdict: the catch is believed as the rod's, river_fish_catch.py), the bank spot for a swimmer (Fishing.spearSpot:
 no swimming reach by the box in Unreal), the second fish target just over the surface (the web draws its fish there; Unreal
 draws them where they swim, #2952) and the box as a seat or a put-down surface.
@@ -73,6 +76,7 @@ LID = "furn_harpoon_lid"
 LINE_COLOUR = "#f2f0e2"  # the web's LineBasicMaterial
 LINE_RADIUS = 0.15  # cm: the line's thickness (the web draws a 1 px line; *guess*)
 BUBBLE_LEVEL = 0.5  # Harpoon.shoot: sfx.bubbles(3, 0.5)
+SHARK_HIT = -2  # #2355: BestFish / Catch for the weekly shark's fin (a fish is its index, none -1)
 SOLID_PASSES = 3  # traces past Höje å's surface per step (Unreal only: the web leaves the water mesh out of its ray test)
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
 K, A = "KismetSystemLibrary:", "KismetArrayLibrary:"
@@ -226,14 +230,14 @@ def variables(hand_class, fishing_class, door_class):
         "Lid": BP.get_object_reference_type(door_class), "HomeLocation": pp.VEC, "Muzzle": pp.VEC, "SpearHome": pp.VEC,
         "SpearHomeRot": pp.ROT, "CarriedLocation": pp.VEC, "CarriedRot": pp.ROT, "SpearLen": pp.REAL, "Speed": pp.REAL,
         "Drag": pp.REAL, "Sink": pp.REAL, "Gravity": pp.REAL, "LineLen": pp.REAL, "FlightMax": pp.REAL, "StuckTime": pp.REAL,
-        "Reel": pp.REAL, "HitFish": pp.REAL, "HitLen": pp.REAL, "Ahead": pp.REAL, "Down": pp.REAL, "UseGap": pp.REAL,
+        "Reel": pp.REAL, "HitFish": pp.REAL, "HitLen": pp.REAL, "HitShark": pp.REAL, "Ahead": pp.REAL, "Down": pp.REAL, "UseGap": pp.REAL,
         "Depth": pp.REAL, "LineRadius": pp.REAL, "SayFirst": pp.STRING, "SayLast": pp.STRING,
         "ClickSound": snd, "ThwipSound": snd, "BubblesSound": snd, "SplashSound": snd, "SplatSound": snd, "Volume": pp.REAL,
         "Attenuation": BP.get_object_reference_type(u.SoundAttenuation.static_class()),
         # state
         "Hand": BP.get_object_reference_type(hand_class), "Fishing": BP.get_object_reference_type(fishing_class),
         "Held": pp.BOOL, "Shown": pp.BOOL, "Phase": pp.INT, "P": pp.VEC, "Vel": pp.VEC, "PT": pp.REAL, "FiredAt": pp.REAL,
-        "Catch": pp.INT, "BestFish": pp.INT, "BestK": pp.REAL,
+        "Catch": pp.INT, "BestFish": pp.INT, "BestK": pp.REAL, "SharkHits": pp.INT,
         # test log
         "Shots": pp.INT, "Hits": pp.INT, "Sticks": pp.INT, "Landings": pp.INT, "Takes": pp.INT, "Puts": pp.INT, "Asks": pp.INT,
         "Wets": pp.INT, "LastStick": pp.VEC, "LastCatchCm": pp.INT,
@@ -372,7 +376,20 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     g.run(fishing_cp + ":FindFish", target=fishing)
     seg = local_value(g, "Seg", pp.VEC, v.sub(g, p["To"], p["From"]))
     l2 = local_value(g, "L2", pp.REAL, v.dot(g, seg, seg))
-    fish, i, _ = g.loop(g.get("FishActors", fishing_cp, g.get("Fishing")))
+    fish, i, looped = g.loop(g.get("FishActors", fishing_cp, g.get("Fishing")))
+    # #2355: then the weekly shark's fin (Harpoon.collect: its controller stands at the fin while it is up, river_shark.py;
+    # the target 0.3 m under the water line there, radius hit.shark): BestFish SHARK_HIT
+    s_ = g.fork(looped, g.y + 900)
+    s_.run(fishing_cp + ":SharkFind", target=s_.get("Fishing"))
+    shark = s_.get("Shark", fishing_cp, s_.get("Fishing"))
+    s_.branch(s_.pure(K + "IsValid", Object=shark))
+    ws = v.sub(s_, v.sub(s_, s_.pure("Actor:K2_GetActorLocation", target=shark), v.vec(s_, 0.0, 0.0, 30.0)), p["From"])
+    ks = local_value(s_, "Ks", pp.REAL, s_.op("SelectFloat", A=s_.op("FClamp", Value=v.f(s_, "Divide", A=v.dot(s_, ws, seg), B=s_.op("FMax", A=l2, B=1e-6)), Min=0.0, Max=1.0),
+                                             B=0.0, bPickA=s_.op("Greater_DoubleDouble", A=l2, B=0.0)))
+    s_.branch(s_.op("LessEqual_DoubleDouble", A=s_.op("VSize", A=v.sub(s_, ws, v.mul(s_, seg, ks))), B=s_.get("HitShark")))
+    s_.branch(s_.op("Less_DoubleDouble", A=ks, B=s_.get("BestK")))
+    s_.set("BestFish", SHARK_HIT)
+    s_.set("BestK", ks)
     g.branch(g.pure(K + "IsValid", Object=fish))
     mesh = g.pure("Actor:GetComponentByClass", target=fish, ComponentClass="/Script/Engine.StaticMeshComponent")
     g.branch(g.pure("SceneComponent:IsVisible", target=mesh))
@@ -414,6 +431,16 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
 
     # Strike(Index): Harpoon.strike: back with the fish on the spear; it leaves the river (the rod's LandCatch hides it the same way)
     g, p = pp.function(bp, "Strike", [("Index", pp.INT)])
+    # #2355: the shark's fin: back without a fish on the spear, the room asked (BP_LundenRiverFishing.SpearShark)
+    shark_hit = g.branch(g.op("NotEqual_IntInt", A=p["Index"], B=SHARK_HIT))
+    s_ = g.fork(shark_hit, g.y + 900)
+    s_.set("Hits", s_.op("Add_IntInt", A=s_.get("Hits"), B=1))
+    s_.set("SharkHits", s_.op("Add_IntInt", A=s_.get("SharkHits"), B=1))
+    s_.set("Phase", BACK)
+    s_.set("PT", 0.0)
+    s_.set("Catch", SHARK_HIT)
+    s_.run(fishing_cp + ":SpearShark", target=s_.get("Fishing"))
+    play(s_, "SplashSound", s_.get("P"))
     g.set("Hits", g.op("Add_IntInt", A=g.get("Hits"), B=1))
     g.set("Phase", BACK)
     g.set("PT", 0.0)
@@ -435,6 +462,13 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     # Landed(): Harpoon.landed and Fishing.landSpeared: the spear in the gun; a fish it brought lies at the player's feet
     g, _ = pp.function(bp, "Landed")
     g.run(base + "Dock")
+    # #2355: the shark: the fishing station lands it (or says it tore loose) once the room has answered
+    shark_back = g.branch(g.op("NotEqual_IntInt", A=g.get("Catch"), B=SHARK_HIT))
+    s_ = g.fork(shark_back, g.y + 900)
+    s_.set("Catch", -1)
+    s_.set("Landings", s_.op("Add_IntInt", A=s_.get("Landings"), B=1))
+    s_.branch(s_.pure(K + "IsValid", Object=s_.get("Fishing")))
+    s_.run(fishing_cp + ":SpearSharkBack", target=s_.get("Fishing"))
     g.branch(g.op("GreaterEqual_IntInt", A=g.get("Catch"), B=0))
     g.branch(g.pure(K + "IsValid", Object=g.get("Fishing")))
     fishing = g.get("Fishing")
@@ -484,7 +518,7 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     g.run(base + "FishHit", From=tip0, To=tip1)
     solid = g.node_of(base + "SolidHit", From=tip0, To=tip1)
     hit_solid, k_solid = pp.out(solid, "Hit"), pp.out(solid, "K")
-    struck = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("BestFish"), B=0),
+    struck = g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=g.get("BestFish"), B=-1),  # (#2355: or the shark, SHARK_HIT)
                   B=g.op("LessEqual_DoubleDouble", A=g.get("BestK"), B=k_solid))
     other = g.branch(struck)
     g.run(base + "Strike", Index=g.get("BestFish"))
@@ -693,7 +727,7 @@ def place(actors, cls, C, door_cls, mats, made, sounds_, digest):
         "SpearHomeRot": spear_rot, "CarriedLocation": fish_rel, "CarriedRot": fish_rot,
         "SpearLen": H["spear"], "Speed": H["speed"], "Drag": H["drag"], "Sink": H["sink"], "Gravity": H["gravity"],
         "LineLen": H["line"], "FlightMax": H["flight"], "StuckTime": H["stuck"], "Reel": H["reel"], "HitFish": H["hitFish"],
-        "HitLen": H["hitLen"], "Ahead": H["ahead"], "Down": H["down"], "UseGap": H["useGap"], "Depth": H["depth"],
+        "HitLen": H["hitLen"], "HitShark": H["hitShark"], "Ahead": H["ahead"], "Down": H["down"], "UseGap": H["useGap"], "Depth": H["depth"],
         "LineRadius": LINE_RADIUS, "SayFirst": "Du harpunerade en ", "SayLast": " cm! Den ligger vid dina fötter.",
         "ClickSound": sounds_["Click"], "ThwipSound": sounds_["Thwip"], "BubblesSound": sounds_["Bubbles"],
         "SplashSound": sounds_["Splash"], "SplatSound": sounds_["Splat"], "Volume": master,

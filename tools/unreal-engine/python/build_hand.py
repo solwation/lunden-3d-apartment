@@ -990,7 +990,7 @@ def main(argv):
     if peer:
         sources += (Path(peer_hand.__file__),)
     if fish:
-        sources += (Path(fishing_hand.__file__),)
+        sources += (Path(fishing_hand.__file__), fishing_hand.SHARK)  # (#2355: the fins' carry row)
     basket = basket_hand.present()  # #2685
     if basket:
         sources += (Path(basket_hand.__file__),)
@@ -1041,7 +1041,7 @@ def main(argv):
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
     reuse_art = "--reuse-art" in argv
-    icons = inventory.icon_textures(files, check or reuse_art)
+    icons = inventory.icon_textures(files, check)  # (#2355: --reuse-art imports a new item's icon texture too; the widget stays)
     curls = hand_arm.curls_of(cue_hand.with_cue(carry["items"]))
     if check:
         if stored != spec:

@@ -14,8 +14,8 @@ BP_LundenRiverFishing (build_river_fishing.py).
 - LandShark: the rod at your feet, `catches`, the stats' `sharkFin` (score's first reward), the landing line, the bestiary's
   `fish:shark` `catch` (BPC_LundenBestiary.Record, as main.js onSharkCatch). The carcass and
   the skeleton on the bank are the shark controller's, from the room's `rf-landed` row.
-Numbers and words from shark-contract.json. Not ported: the fin in the hand (no carry item; the line says the shark stays on the
-bank), the pling, the solo catch's carcass (no `rf-landed` row offline)
+- #2355: LandShark puts the fin into the hand (river_fishing_fin.py AddFin), as landShark's fin.take(), with the web's line.
+Numbers and words from shark-contract.json. Not ported: the pling, the solo catch's carcass (no `rf-landed` row offline)
 and the walk-away reel-in while the room decides (the 5 s answer limit ends it).
 """
 
@@ -37,10 +37,11 @@ TEXT = "KismetStringLibrary:"
 ARRAY = "KismetArrayLibrary:"
 LOOK_EVERY = 2.0  # s between looks for the shark's controller while it is not there
 EARLY = ("SharkFind", "SharkWeigh", "SharkAppetite", "SharkHooked", "SharkMissShy")  # (early() and hooked())
-LATE = ("SharkFindRoom", "SharkReadRow", "SharkSpot", "LandShark", "SharkMissed", "StrikeShark", "Strike", "SharkFrame")
+LATE = ("SharkFindRoom", "SharkReadRow", "SharkSpot", "SharkRecord", "LandShark", "SharkMissed", "SharkAsk", "StrikeShark", "Strike",
+        "SharkFrame", "LandSpearedShark", "SpearShark", "SpearSharkBack", "SpearSharkFrame")
 METHODS = EARLY + LATE
 EDITABLE = ("SharkSlip", "SharkStrikeS", "SharkShy", "SharkLanded", "SharkSlips", "SharkRefused", "SharkAsks", "LastSharkCommand",
-            "SharkAt", "SharkYaw", "SharkWeight")
+            "SharkAt", "SharkYaw", "SharkWeight", "SpearVerdict", "SpearPending", "SpearLanded", "SpearSlips", "LastSpearCommand")
 
 
 def contract():
@@ -52,7 +53,10 @@ def variables():
     return {"Shark": ACTOR, "SharkLookAt": pp.REAL, "SharkShy": pp.REAL, "SharkWeight": pp.REAL, "SharkSlip": pp.REAL,
             "SharkStrikeS": pp.REAL, "SharkRoom": room, "SharkRow": pp.array(pp.STRING), "SharkRowOk": pp.BOOL, "SharkSeq": pp.INT,
             "SharkAt": pp.VEC, "SharkYaw": pp.REAL, "SharkBest": pp.REAL, "SharkFoot": pp.VEC, "SharkAlong": pp.VEC,
-            "SharkLanded": pp.INT, "SharkSlips": pp.INT, "SharkRefused": pp.INT, "SharkAsks": pp.INT, "LastSharkCommand": pp.STRING}
+            "SharkLanded": pp.INT, "SharkSlips": pp.INT, "SharkRefused": pp.INT, "SharkAsks": pp.INT, "LastSharkCommand": pp.STRING,
+            # #2355: the harpoon's shark (SpearShark): asked, the room's verdict (0 none yet, 1 ok, 2 lost), the spear back
+            "SpearPending": pp.BOOL, "SpearAsking": pp.BOOL, "SpearSeq": pp.INT, "SpearVerdict": pp.INT, "SpearBack": pp.BOOL,
+            "SpearSince": pp.REAL, "SpearLanded": pp.INT, "SpearSlips": pp.INT, "LastSpearCommand": pp.STRING}
 
 
 def properties(C):
@@ -186,18 +190,24 @@ def late(bp, C, phases):
     g.set("SharkYaw", g.op("RadiansToDegrees", A=g.op("Atan2", Y=g.op("Multiply_DoubleDouble", A=pp.out(split, "X"), B=-1.0),
                                                        X=pp.out(split, "Y"))))
 
-    # LandShark: landShark: the rod at your feet, the catch counted (stats `sharkFin`: the score's first reward), the line
-    g, _ = pp.function(bp, "LandShark")
-    g.run(ME + "PutRod")
-    g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
-    g.set("SharkLanded", g.op("Add_IntInt", A=g.get("SharkLanded"), B=1))
+    # SharkRecord: main.js onSharkCatch: the stats' `sharkFin` (the score's first reward) and discoverCreature('fish:shark',
+    # 'catch') (the book lives on the player controller)
+    g, _ = pp.function(bp, "SharkRecord")
     g.run(ME + "CountStat", Key=C["score"]["key"], Amount=1)
-    g.run(ME + "Say", Words=t["landed"])
-    # main.js onSharkCatch: discoverCreature('fish:shark', 'catch') (the book lives on the player controller)
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
     book = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(BESTIARY)), BESTIARY)
     g.run(pp.class_path(BESTIARY) + ":Record", book, Id=SHARK_CARD, Action="catch", Times=1)
+
+    # LandShark: landShark: the rod at your feet, the fin in the hand, the catch counted (stats `sharkFin`: the score's first
+    # reward), the line
+    g, _ = pp.function(bp, "LandShark")
+    g.run(ME + "PutRod")
+    g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
+    g.set("SharkLanded", g.op("Add_IntInt", A=g.get("SharkLanded"), B=1))
+    g.run(ME + "AddFin", Take=True)  # #2355: its fin into the hand (river_fishing_fin.py)
+    g.run(ME + "Say", Words=t["landed"])
+    g.run(ME + "SharkRecord")
 
     # SharkMissed: caught(-1, false): it tore loose (the room said no, or no answer); the float stays for the next bite
     g, _ = pp.function(bp, "SharkMissed")
@@ -205,6 +215,20 @@ def late(bp, C, phases):
     g.set("SharkRefused", g.op("Add_IntInt", A=g.get("SharkRefused"), B=1))
     g.run(ME + "SetPhase", Phase=WAIT)
     g.run(ME + "Say", Words=t["slip"])
+
+    # SharkAsk: the room's catchShark: `shared rf sc x y z yaw` with the landing pose (SharkAt, SharkYaw); the command in
+    # LastSpearCommand (the rod copies it to LastSharkCommand)
+    g, _ = pp.function(bp, "SharkAsk")
+    at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("SharkAt"))
+    number = lambda v: g.pure(TEXT + "Conv_DoubleToString", InDouble=v)  # noqa: E731
+    parts = ["shared\trf\tsc\t", number(pp.out(at, "X")), "\t", number(pp.out(at, "Y")), "\t", number(pp.out(at, "Z")), "\t",
+             number(g.get("SharkYaw"))]
+    command = parts[0]
+    for part in parts[1:]:
+        command = g.pure(TEXT + "Concat_StrStr", A=command, B=part)
+    g.set("LastSpearCommand", command)
+    g.set("SharkAsks", g.op("Add_IntInt", A=g.get("SharkAsks"), B=1))
+    g.run(RC + ":SendShared", g.get("SharkRoom"), Command=g.get("LastSpearCommand"))
 
     # StrikeShark: strike() with the shark on the hook
     g, _ = pp.function(bp, "StrikeShark")
@@ -221,16 +245,8 @@ def late(bp, C, phases):
     solo = g.branch(g.get("SharkRowOk"))
     g.fork(solo, g.y + 300).run(ME + "LandShark")
     g.set("SharkSeq", g.pure(TEXT + "Conv_StringToInt", InString=field(g, 4)))
-    at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("SharkAt"))
-    number = lambda v: g.pure(TEXT + "Conv_DoubleToString", InDouble=v)  # noqa: E731
-    parts = ["shared\trf\tsc\t", number(pp.out(at, "X")), "\t", number(pp.out(at, "Y")), "\t", number(pp.out(at, "Z")), "\t",
-             number(g.get("SharkYaw"))]
-    command = parts[0]
-    for part in parts[1:]:
-        command = g.pure(TEXT + "Concat_StrStr", A=command, B=part)
-    g.set("LastSharkCommand", command)
-    g.set("SharkAsks", g.op("Add_IntInt", A=g.get("SharkAsks"), B=1))
-    g.run(RC + ":SendShared", g.get("SharkRoom"), Command=g.get("LastSharkCommand"))
+    g.run(ME + "SharkAsk")
+    g.set("LastSharkCommand", g.get("LastSpearCommand"))
 
     # Strike: E or the click on a bite: the shark's strike, else the fish's catch
     g, _ = pp.function(bp, "Strike")
@@ -253,3 +269,62 @@ def late(bp, C, phases):
     n.branch(n.op("BooleanOR", A=n.pure(TEXT + "EqualEqual_StrStr", A=field(n, 5), B="no"),
                   B=n.pure(TEXT + "EqualEqual_StrStr", A=field(n, 5), B="timeout")))
     n.run(ME + "SharkMissed")
+    spear(bp, C)
+
+
+def spear(bp, C):
+    """#2355: the harpoon's shark (src/harpoon.js strike / landed, src/fishing.js spear / landSpearedShark); BP_LundenHarpoon
+    calls SpearShark when the spear meets the shark's fin and SpearSharkBack once the spear is in the gun again.
+    - SpearShark: Fishing.spear({ shark }): the room is asked (SharkAsk, with SharkSpot's landing pose) or, without a room,
+      it is yours at once (SpearVerdict 1).
+    - SpearSharkFrame (every tick): the room's answer to the request (`ok` 1, `no` / `timeout` 2), or none within
+      FISHING.wait.answer s (2, giveUpSpear); once the spear is back: landSpearedShark (1) or the slip's words (2).
+    - LandSpearedShark: a fin laid at your feet (AddFin without taking it), the catch counted, the web's words, onSharkCatch."""
+    c, t = C["catch"], C["texts"]
+    g, _ = pp.function(bp, "LandSpearedShark")
+    g.run(ME + "AddFin", Take=False)
+    g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
+    g.set("SpearLanded", g.op("Add_IntInt", A=g.get("SpearLanded"), B=1))
+    g.run(ME + "Say", Words=t["speared"])
+    g.run(ME + "SharkRecord")
+
+    g, _ = pp.function(bp, "SpearShark")
+    g.set("SpearPending", True)
+    g.set("SpearBack", False)
+    g.set("SpearVerdict", 0)
+    g.set("SpearSince", now(g))
+    g.run(ME + "SharkSpot")
+    g.run(ME + "SharkReadRow")
+    solo = g.branch(g.get("SharkRowOk"))
+    g.fork(solo, g.y + 300).set("SpearVerdict", 1)
+    g.set("SpearSeq", g.pure(TEXT + "Conv_StringToInt", InString=field(g, 4)))
+    g.set("SpearAsking", True)
+    g.run(ME + "SharkAsk")
+
+    g, _ = pp.function(bp, "SpearSharkBack")
+    g.branch(g.get("SpearPending"))
+    g.set("SpearBack", True)
+
+    g, _ = pp.function(bp, "SpearSharkFrame")
+    g.branch(g.get("SpearPending"))
+    # the room's answer (or none in time)
+    a = g.fork(g.branch(g.get("SpearAsking")), g.y + 900)
+    late_ = g.branch(g.op("LessEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now(g), B=g.get("SpearSince")), B=c["answerS"]))
+    lost = g.fork(late_, g.y + 300)
+    lost.set("SpearAsking", False)
+    lost.set("SpearVerdict", 2)
+    g.run(ME + "SharkReadRow")
+    g.branch(g.get("SharkRowOk"))
+    g.branch(g.op("NotEqual_IntInt", A=g.pure(TEXT + "Conv_StringToInt", InString=field(g, 4)), B=g.get("SpearSeq")))
+    g.set("SpearAsking", False)
+    g.set("SpearVerdict", g.op("SelectInt", A=1, B=2, bPickA=g.pure(TEXT + "EqualEqual_StrStr", A=field(g, 5), B="ok")))
+    # the spear back in the gun: what it brought (Harpoon.landed)
+    a.branch(a.get("SpearBack"))
+    a.branch(a.op("Greater_IntInt", A=a.get("SpearVerdict"), B=0))
+    a.set("SpearPending", False)
+    a.set("SpearBack", False)
+    slip = a.branch(a.op("EqualEqual_IntInt", A=a.get("SpearVerdict"), B=1))
+    a.run(ME + "LandSpearedShark")
+    m = a.fork(slip, a.y + 300)
+    m.set("SpearSlips", m.op("Add_IntInt", A=m.get("SpearSlips"), B=1))
+    m.run(ME + "Say", Words=t["spearSlip"])

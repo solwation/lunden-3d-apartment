@@ -485,7 +485,9 @@ def use_catch(bp, words):
                        [("Used", pp.BOOL), ("Place", pp.BOOL), ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT)])
     g.fork(g.branch(p["HasHeld"]), 250).ret(Used=False, Place=False)
     g.set("KeepIndex", g.pure(ARRAY + "Array_Find", TargetArray=g.get("Kept"), ItemToFind=p["Held"]))
-    g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("KeepIndex"), B=0)), 450).ret(Used=False, Place=False)
+    # #2355: no catch: the shark fin's landing press (river_fishing_fin.py FinSwallow) is swallowed, anything else is the hand's
+    other = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("KeepIndex"), B=0)), 450)
+    other.ret(Used=other.pure(ME + "FinSwallow", result="Yes", Held=p["Held"]), Place=False)
     # the strike's own press (Keep) is not a use of the catch (at most 1.5 s: a press held on), nor is a use within SETTLE s
     # of its being taken into the hand (a press spread over slow frames would lay it down again just as it was taken)
     swallow = g.op("BooleanAND", A=g.get("KeepFresh"),

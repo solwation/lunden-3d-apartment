@@ -21,6 +21,7 @@ import river_fishing_ui as ui
 import river_fishing_wire as wire  # #2698
 import river_fishing_quest as quest  # #2699
 import river_fishing_shark as shark  # #2965
+import river_fishing_fin as fins  # #2355
 
 ASSETS = u.EditorAssetLibrary
 LEVELS = u.EditorLoadingAndSavingUtils
@@ -33,7 +34,7 @@ TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Line": "river-fishing:line"}
 KEPT_TAG = "river-fishing:kept"
 KEPT_DEPTH = 5000.0  # cm under the rod's home where the unused catches wait  # #2697: the kept catches (and `carry:<id>` on each one's grab box)
-METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + shark.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + shark.METHODS + fins.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
                                                  "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
@@ -72,6 +73,8 @@ def tick(bp, spec):
     g.branch(inputs.valid(g, who))
     g.branch(g.pure("Pawn:IsLocallyControlled", who))
     g.run(ME + "TickKeep")  # #2697: the kept catches (wherever the player is)
+    g.run(ME + "TickFin")  # #2355: the shark fins
+    g.run(ME + "SpearSharkFrame")  # #2355: the harpoon's shark
     g.run(ME + "ShareFloat")  # #2698: our rod and float on the presence wire
     # the web's rodWatch (#1781): the rod lying away from home, not in a hand, is back under the bridge after `respawn` s
     home = inputs.xyz(spec["homeCm"])
@@ -107,9 +110,9 @@ def controller_class(spec):
                       "Misses": pp.INT, "Catches": pp.INT,
                       "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
                       "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES, **keeping.VARIABLES,
-                      **shark.variables()})
+                      **shark.variables(), **fins.VARIABLES})
     # (#2699: Hooked too, so a test can land a chosen fish through LandCatch, the struck bite's own function)
-    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, *shark.EDITABLE, "Hooked", "Phase", "WaterPoint"):
+    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, *shark.EDITABLE, *fins.EDITABLE, "Hooked", "Phase", "WaterPoint"):
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
     pad_input.add_pad_active(bp)
     # (each function only calls ones made before it)
@@ -121,6 +124,7 @@ def controller_class(spec):
     count_function(bp)  # #2876: CountStat(Key, Amount), main.js bump (before quest, catch, keep and shark use it)
     quest.build(bp)  # #2699 (after Say; before UseFishing, LandCatch and the kept catches)
     play.land_near_player(bp)
+    fins.build(bp)  # #2355 (before UseCatch, which calls FinSwallow, and LandShark, which calls AddFin)
     keeping.build(bp, spec["kept"]["words"])
     play.build(bp, spec)
     ui.refresh(bp, spec)
@@ -251,7 +255,8 @@ def build_level(spec, appliances):
     if ASSETS.does_asset_exist(LEVEL):
         world = LEVELS.load_map(LEVEL)
         for old in spawner.get_all_level_actors():
-            stale = (TAG, *PROP_TAGS.values(), "river-fishing:catch", KEPT_TAG, *("carry:" + i for i in spec["kept"]["ids"]))
+            stale = (TAG, *PROP_TAGS.values(), "river-fishing:catch", KEPT_TAG, *("carry:" + i for i in spec["kept"]["ids"]),
+                     fins.TAG, *("carry:" + i for i in fins.contract()["ids"]))  # #2355
             if any(old.actor_has_tag(tag) for tag in stale) and not spawner.destroy_actor(old):
                 raise RuntimeError("Could not replace the previous generated fishing actors")
     else:
@@ -273,9 +278,13 @@ def build_level(spec, appliances):
         prop.set_actor_hidden_in_game(True)
         props[role] = prop
     kept, boxes = kept_catches(spawner, spec, home, catches[0])
+    fin_actors, fin_boxes, _ = fins.place(spawner, home, KEPT_DEPTH)  # #2355
+    n_fins = len(fin_actors)
     actor.set_editor_properties({**props, **species_properties(spec, catches), **keep_properties(spec, catches, kept, boxes),
                                  **appliance_properties(appliances),
-                                 **shark.properties(shark.contract())})
+                                 **shark.properties(shark.contract()),
+                                 "Fins": fin_actors, "FinBoxes": fin_boxes, "FinUsed": [False] * n_fins, "FinId": [0] * n_fins,
+                                 **fins.properties()})
     if not world or not LEVELS.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated river fishing level")
 
@@ -319,7 +328,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps([spec, appliances], sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.CONTRACT_FILE, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.CONTRACT_FILE, fins.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

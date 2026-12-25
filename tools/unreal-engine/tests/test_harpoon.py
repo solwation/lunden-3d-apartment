@@ -14,6 +14,8 @@ PIE on L_Lunden at 13:00 (the sky's clock stopped, so the river's fish stand sti
    a kept catch, with the web's words. #2355: it counts as the rod's catch (main.js onCatch): fishCaught and the species'
    counter +1, the fishing quest's rod and catch steps reached, its Djurbok card found with one more catch and its length as
    the longest catch.
+   #2355: the weekly shark's fin is a target: the spear's step through it picks it; struck, the spear comes back empty and
+   (without a room) the fin lies at the player's feet, counted as the shark's catch (sharkFin, its Djurbok card).
 5. E aimed at its home puts the gun back; E on the lid shuts it and the gun is hidden again.
 Pictures under Saved/Harpoon3066 when rendering.
 """
@@ -34,6 +36,7 @@ import viewport_capture
 WORLD = "/Game/Lunden/Maps/L_Lunden"
 RESULTS = PROJECT / "Saved/Harpoon3066"
 C = json.loads((REPO / "tools/unreal-engine/harpoon-contract.json").read_text(encoding="utf-8"))
+SHARK = json.loads((REPO / "tools/unreal-engine/shark-contract.json").read_text(encoding="utf-8"))  # #2355
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 FISHING = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing.BP_LundenRiverFishing_C"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
@@ -216,6 +219,9 @@ def harpoon():
         yield from frames(.4)
         yield from photo("held")
         asked = prop("Asks")
+        stuck_time = prop("StuckTime")
+        ctrl.set_editor_property("StuckTime", 2.0)  # (#2355: a stuck spear waits through the picture below, which can take longer
+        # than a short flight, its 0.35 s stick and the reel back; restored after it)
         yield from key("LeftMouseButton", .03)
         if prop("Asks") == asked:  # (an injected click is sometimes lost: as test_saber.py)
             result["injectedClickRetries"] = 1
@@ -240,6 +246,8 @@ def harpoon():
         yield from frames(.12)
         line_shown = not prop("Line").get_editor_property("hidden")
         yield from photo("shot")
+        sample()
+        ctrl.set_editor_property("StuckTime", stuck_time)
         yield from until_ready(6, sample)
         flown = {"step": "shot", "refusedSecond": not bool(refused), "lineShown": line_shown, "track": track,
                  "sticks": prop("Sticks"), "lastStick": xyz(prop("LastStick")), "wets": prop("Wets"),
@@ -318,6 +326,55 @@ def harpoon():
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
         look_at(pawn.get_actor_location() - u.Vector(0, 0, half))
         yield from frames(.4)
+
+        # 4b. #2355: the weekly shark's fin is a target too (Harpoon.collect): with its controller (river_shark.py; it stands at the
+        # fin while the shark is up) put on a step of the spear, FishHit picks it (hit.shark round 0.3 m under the controller).
+        # Struck, the spear comes back empty; without a room the catch is yours: back in the gun the fin lies at the feet (not in
+        # the hand: the gun stays there), the catch is counted (sharkFin, the shark's Djurbok card) with the web's words.
+        pawn.set_actor_location(u.Vector(stand.x, stand.y, box["location"][2] + half + 40), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(1.0)
+        sharks = u.GameplayStatics.get_all_actors_with_tag(game, "river-shark:controller")
+        if len(sharks) != 1:
+            raise RuntimeError(f"One shark controller expected, found {len(sharks)}")
+        fishing.call_method("SharkFind")
+        aim = stand + u.Vector(0, 0, 400)  # (in the air over the shore: no river fish on that step)
+        sharks[0].set_actor_location(aim + u.Vector(0, 0, 30), False, True)
+        ctrl.call_method("FishHit", (aim - u.Vector(150, 0, 0), aim + u.Vector(150, 0, 0)))
+        picked = {"step": "shark target", "best": prop("BestFish"), "k": round(prop("BestK"), 3)}
+        sharks[0].set_actor_location(aim + u.Vector(0, 0, 30 + C["harpoon"]["hitShark"] + 20), False, True)
+        ctrl.call_method("FishHit", (aim - u.Vector(150, 0, 0), aim + u.Vector(150, 0, 0)))
+        picked["missedAbove"] = prop("BestFish")
+        result["play"].append(picked)
+        if picked["best"] != -2 or abs(picked["k"] - .5) > .01 or picked["missedAbove"] != -1:
+            raise RuntimeError(f"The spear's step through the shark's fin must pick the shark, and miss it just out of reach: {picked}")
+        fins_before = sum(1 for k in fishing.get_editor_property("FinUsed") if k)
+        counted_before, card_before = counters(), card("fish:shark")
+        hits = prop("Hits")
+        ctrl.set_editor_property("P", player.player_camera_manager.get_camera_location() + u.Vector(0, 0, 300))
+        ctrl.call_method("Strike", (-2,))
+        speared = {"step": "shark struck", "hits": prop("Hits") - hits, "catch": prop("Catch"), "phase": prop("Phase"),
+                   "carriedHidden": prop("Carried").get_editor_property("hidden"), "pending": fishing.get_editor_property("SpearPending")}
+        yield from until_ready(4)
+        yield from frames(.3)
+        used = list(fishing.get_editor_property("FinUsed"))
+        fin = next((f for n, f in enumerate(fishing.get_editor_property("Fins")) if used[n]), None)
+        counted, after = counters(), card("fish:shark")
+        speared.update({"catchAfter": prop("Catch"), "landed": fishing.get_editor_property("SpearLanded"), "fins": sum(1 for k in used if k) - fins_before,
+                        "notice": str(fishing.get_editor_property("Notice")), "held": held(),
+                        "finUpZ": round(fin.get_actor_up_vector().z, 3) if fin else None,
+                        "finFromFeet": round(u.MathLibrary.vector_distance2d(fin.get_actor_location(), pawn.get_actor_location()), 1) if fin else None,
+                        "sharkFin": counted.get("sharkFin", 0) - counted_before.get("sharkFin", 0), "card": list(after), "cardBefore": list(card_before)})
+        result["play"].append(speared)
+        if speared["hits"] != 1 or speared["catch"] != -2 or speared["catchAfter"] != -1 or not speared["pending"] or not speared["carriedHidden"] or speared["landed"] != 1 or speared["fins"] != 1 \
+                or speared["notice"] != SHARK["texts"]["speared"] or speared["held"] != index or not fin or fin.get_editor_property("hidden") \
+                or speared["finFromFeet"] > 120 or abs(speared["finUpZ"]) > .3 or speared["sharkFin"] != 1 or not after[0] or after[1] != card_before[1] + 1:
+            raise RuntimeError(f"A harpooned shark must leave its fin at the feet and count as the shark's catch: {speared}")
+        away = fin.get_actor_location() - pawn.get_actor_location()
+        away.z = 0
+        look_at(fin.get_actor_location() + away.normal() * 90)  # (the gun's placing ghost stands where the view meets the ground)
+        yield from frames(.3)
+        yield from photo("shark-fin-at-feet")
 
         # 5. back to the box: E at its home puts it back, E on the lid shuts it
         pawn.set_actor_location(u.Vector(stand.x, stand.y, box["location"][2] + half + 40), False, True)

@@ -141,7 +141,7 @@ const contract = {
   // HARPOON in Unreal units: cm, cm/s, s (`drag` stays per second; hit radii in cm, `len` per cm of the fish)
   harpoon: { spear: HARPOON.spear * 100, speed: HARPOON.speed * 100, drag: HARPOON.drag, sink: HARPOON.sink * 100,
     gravity: HARPOON.gravity * 100, line: HARPOON.line * 100, flight: HARPOON.flight, stuck: HARPOON.stuck, reel: HARPOON.reel * 100,
-    hitFish: HARPOON.hit.fish * 100, hitLen: HARPOON.hit.len, verdict: HARPOON.verdict,
+    hitFish: HARPOON.hit.fish * 100, hitLen: HARPOON.hit.len, hitShark: HARPOON.hit.shark * 100, verdict: HARPOON.verdict,
     // Harpoon.shoot: from 0.35 m in front of the eye and 0.1 m lower; Harpoon.use: a click within 0.4 s of a shot is not another;
     // Harpoon.step: a stuck spear sits 0.05 m deep (its tail H.spear − 0.05 m back along the flight)
     ahead: 35, down: 10, useGap: 0.4, depth: 5,

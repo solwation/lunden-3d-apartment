@@ -7,8 +7,13 @@ places (CaughtFish is in the web's POCKET), put down and saved with the hand. Tw
   upptagen"), or back into the river where the eye meets the water (#2696); Place says where the hand lets it go.
 - EatCatch(Held) when no place is aimed at, before the hob's EatHeld: a bite of a cooked catch (CaughtFish.onUse, four
   bites), "Fisken är rå – grilla eller stek den först" while raw; the last bite eats it (the hand sends it home, hidden).
+#2355: the shark fins (river_fishing_fin.py, the web's SharkFin, also in POCKET) are carry items of the same level: taken,
+carried, stowed, put down and saved with the hand (shark-contract.json fin: the web's held pose, rest, pick and hand).
 Present only when build_river_fishing.py has built the controller.
 """
+import json
+from pathlib import Path
+
 import unreal as u
 
 import player_parts as pp
@@ -16,6 +21,7 @@ import player_parts as pp
 CONTROL = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing"
 LEVEL = "/Game/Lunden/Generated/RiverFishing/Level_RiverFishing"
 ICON = "\U0001F41F"  # inventoryhud.js isCaughtFish
+SHARK = Path(__file__).resolve().parents[1] / "shark-contract.json"
 
 
 def present():
@@ -29,9 +35,19 @@ def items(m):
         return []
     held = kept["held"]
     identity = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
-    return [{"id": id_, "held": {k: v for k, v in held.items() if k != "hand"}, "pocketable": True,
-             "grab": {"half": kept["grabHalfCm"]}, "icon": ICON, "hand": held.get("hand"),
-             "rest": {"lift": 0, "axes": identity}} for id_ in kept["ids"]]
+    catches = [{"id": id_, "held": {k: v for k, v in held.items() if k != "hand"}, "pocketable": True,
+                "grab": {"half": kept["grabHalfCm"]}, "icon": ICON, "hand": held.get("hand"),
+                "rest": {"lift": 0, "axes": identity}} for id_ in kept["ids"]]
+    return catches + fin_items()
+
+
+def fin_items():
+    """#2355: the shark fins (shark-contract.json fin, src/shark.js SharkFin)."""
+    c = json.loads(SHARK.read_text(encoding="utf-8")).get("fin")
+    if not c:
+        return []
+    return [{"id": id_, "held": c["held"], "pocketable": c["pocketable"], "grab": {"centre": c["grab"]["centre"], "half": c["grab"]["half"]},
+             "icon": c["icon"], "hand": c["hand"], "rest": c["rest"], "name": c["name"]} for id_ in c["ids"]]
 
 
 def _controller(h):
