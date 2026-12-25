@@ -1,4 +1,5 @@
 [
+  {"id": 2295, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går popcornvagnen i lekstugan att använda: poppa, fyll en bytta, ät och släng den.", "issues": [2352]},
   {"id": 2294, "date": "2026-12-25", "platform": "unreal", "text": "En trasig sparfil stoppar inte längre spelet vid start, utan läggs undan och den delen börjar om tom.", "issues": [2780]},
   {"id": 2293, "date": "2026-12-25", "text": "Figurerna lutar nu framåt när de tar sats och landar, och bakåt när de bär något tungt.", "issues": [3313], "group": "avatars"},
   {"id": 2292, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet sjunker andra ihop före ett hopp, hänger i luften med jetpack och släpper armgesten när de hoppar.", "issues": [2348], "group": "avatars"},
