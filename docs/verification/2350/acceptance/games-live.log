@@ -1,0 +1,31 @@
+room and bridge {"port":8797,"bridge":"C:\\LundenBuilds\\games-2350\\Multiplayer\\9cf05f8e1f1f46c49386c8fe552de28f"}
+web joined
+web throws "Väntar på gemensamma banan…"
+PASS boule throw 1 (web): the same court on both {"q":1,"turn":0,"next":"ball","scores":[0,0],"message":"Lag 1 kastar första klotet"}
+web throws "Väntar på gemensamma banan…"
+PASS boule throw 2 (web): the same court on both {"q":2,"turn":1,"next":"ball","scores":[0,0],"message":"Lag 1 ligger närmast – Lag 2 kastar"}
+PASS boule throw 3 (Windows): the same court on both {"q":3,"turn":1,"next":"ball","scores":[0,0],"message":"Lag 1 ligger närmast – Lag 2 kastar"}
+PASS boule throw 4 (Windows): the same court on both {"q":4,"turn":1,"next":"ball","scores":[0,0],"message":"Lag 1 ligger närmast – Lag 2 kastar"}
+PASS boule throw 5 (Windows): the same court on both {"q":5,"turn":0,"next":"ball","scores":[0,0],"message":"Lag 1 ligger närmast – Lag 1 kastar"}
+web throws "Väntar på gemensamma banan…"
+PASS boule throw 6 (web): the same court on both {"q":6,"turn":0,"next":"ball","scores":[0,0],"message":"Lag 1 ligger närmast – Lag 1 kastar"}
+web throws "Väntar på gemensamma banan…"
+PASS boule throw 7 (web): the same court on both {"q":7,"turn":0,"next":"collect","scores":[3,0],"message":"Omgång 1: Lag 1 får 3 poäng"}
+PASS boule: the end was played to a score {"scores":[3,0],"webThrows":4,"gameThrows":3}
+PASS boule: the same turn and result after both reconnected {"q":7,"turn":0,"next":"collect","scores":[3,0],"message":"Omgång 1: Lag 1 får 3 poäng"}
+PASS billiards: the Windows player takes a cue with E {"cue":0}
+PASS billiards: each sees the other's cue taken {"windows":0,"web":1}
+PASS billiards: the web chooses 8-ball and Windows follows {"q":2,"turn":0,"over":false,"winner":-1,"message":"Spelare 1 inleder"}
+Windows stroke {"d":[0.9983,-0.0581],"w":0.7,"goal":"any"}
+PASS billiards stroke 1 (Windows): the same table on both {"q":3,"turn":1,"over":false,"winner":-1,"message":"Spelare 2: din tur"}
+web stroke {"d":[1,0],"w":0.5,"goal":"nohit"}
+PASS billiards stroke 2 (web): the same table on both {"q":4,"turn":0,"over":false,"winner":-1,"message":"Foul: ingen boll träffades, Spelare 1 skjuter"}
+Windows stroke {"d":[0.929,-0.37],"w":0.7,"goal":"sink"}
+PASS billiards stroke 3 (Windows): the same table on both {"q":5,"turn":1,"over":false,"winner":-1,"message":"Spelare 2: din tur"}
+web stroke {"d":[0.6877,0.726],"w":0.7,"goal":"eight"}
+PASS billiards stroke 4 (web): the same table on both {"q":6,"turn":1,"over":true,"winner":0,"message":"Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner"}
+PASS billiards: the rack was played to a winner {"winner":0,"strokes":{"web":2,"game":2},"message":"Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner"}
+PASS billiards: the same turn and result after the web reconnected {"q":6,"turn":1,"over":true,"winner":0,"message":"Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner"}
+PASS billiards: the same turn and result after Windows reconnected {"q":6,"turn":1,"over":true,"winner":0,"message":"Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner"}
+PASS billiards: the winner survives the reconnect {"winner":0,"message":"Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner"}
+LUNDEN_GAMES_ACCEPTANCE_OK {"commit":"30922c744cf5736d06c7fcd79681c9bfea1c97e3"}

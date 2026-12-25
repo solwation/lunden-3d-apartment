@@ -5838,6 +5838,8 @@ builds that part into `BP_LundenBilliards`, beside `BPC_LundenSharedThings` (whi
 - **Not ported.** Laying a cue down anywhere, and picking up one the web laid (both need the hand, `BPC_LundenHand`).
 - **Verification.** `Launcher.Tests/SharedCuesTests.cs` (a web player and the launcher against a local Worker room) and
   `tests/test_billiards_shared.py` (PIE). Results: [docs/verification/2350/cues/](../verification/2350/cues/README.md).
+- **Live acceptance.** `tools/unreal-engine/tests/games-live.cjs` (from WSL) plays a boule end and an 8-ball rack between
+  a browser and PIE in a local room, with reconnects: [docs/verification/2350/acceptance/](../verification/2350/acceptance/README.md).
 
 ## Campus football: two balls, the air and headers (#2683)
 
