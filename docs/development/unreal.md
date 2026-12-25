@@ -391,6 +391,7 @@ tools/unreal-engine/tests/prepare_vegetation_profile.py  scratch map for the cou
 tools/unreal-engine/tests/check_fond.py      commandlet: every backdrop node of fond.glb in Level_fond at the web's place, 5 cm (#2323)
 unreal/Lunden/Content/Lunden/Vegetation/      M_LundenFoliage, MI_LundenLeaf, MI_LundenVine and MI_LundenPerennial (LFS)
 tools/unreal-engine/tests/test_exterior.py    PIE test: the export's 32 measurement rays through Hus L, A/B/C and the garage, 1 cm (#2279)
+tools/unreal-engine/tests/building-probes.test.mjs  node --test: the garage's measurement rays miss its parked cars' and racks' collision boxes (#3298)
 tools/unreal-engine/tests/capture_exterior.py GPU views of the composed L_Lunden exterior
 unreal/Lunden/Content/Lunden/Maps/L_Lunden.umap  the persistent world map (LFS); written only by compose_world.py
 tools/unreal-engine/python/build_player.py    the production player in /Game/Lunden/Player/ from the export (#2284;

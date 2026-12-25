@@ -315,11 +315,14 @@ export function buildingProbes(W, husL = husLLayout(W)) {
     const glass = gw.ax === 'z' ? [[ga, gy, b.z0 - 6], [ga, gy, gt + 1]] : [[b.x1 + 6, gy, ga], [gt - 1, gy, ga]];
     add(h, 'kvarteret', `hus${h.toLowerCase()}_entrance_glass`, 'the glazed entrance in its recess', ...glass, 'glass');
   }
-  // the garage under the courtyard (garage.js): floor, deck soffit and the park-side wall from inside
-  const g = [-30, C.GARAGE.floor + 1.5, 22];
+  // the garage under the courtyard (garage.js): floor, deck soffit and the park-side wall from inside. #3298: the wall
+  // ray runs at x −32, between the column and Trapphus B's door (x −33.88 … −33.45) and stall 23 (x −31.03 …): the
+  // parked cars are exported since #2374 with floor-to-ceiling collision boxes, and at x −30 stall 23's car stood on
+  // the line (tests/building-probes.test.mjs keeps every ray clear of the garage's parked cars and racks)
+  const g = [-30, C.GARAGE.floor + 1.5, 22], gw = -32;
   add('garage', 'kvarteret', 'garage_floor', 'garage floor', g, [g[0], C.GARAGE.floor - 1, g[2]]);
   add('garage', 'kvarteret', 'garage_soffit', 'underside of the courtyard deck', g, [g[0], 1, g[2]]);
-  add('garage', 'kvarteret', 'garage_wall', 'the box\'s park-side wall from inside', g, [g[0], g[1], 40]);
+  add('garage', 'kvarteret', 'garage_wall', 'the box\'s park-side wall from inside', [gw, g[1], g[2]], [gw, g[1], 40]);
   add('garage', 'kvarteret', 'garage_west_wall', 'west wall towards Karpvägen from inside', [-60, g[1], 30], [-75, g[1], 30]);
   return out;
 }
