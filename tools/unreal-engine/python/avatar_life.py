@@ -243,6 +243,74 @@ if (dot(wo[0], wo[0]) + dot(wo[1], wo[1]) + dot(wo[2], wo[2]) > 1e-10) {{
 }}"""
 
 
+FLY_SIGN = -1.0  # which way the ribbon's sides open (the triangles face the camera): checked by test_peer_flyaway.py
+
+
+def _fly_head(life):
+    """The hair centre's bind (src/avatar.js flyBind: bindAt('head') + AVATAR_HAIR.centre), web metres."""
+    HB, c = life["bind"]["head"], life["flyaway"]["centre"]
+    return [HB[0] + c[0], HB[1] + c[1], HB[2] + c[2]]
+
+
+def _fly_test(life):
+    FP = life["bind"]["faceParts"]
+    return f"""float flyCode = round(UV1.y / 8.0);
+bool isFly = flyCode > 0.5 && (abs(facePart - {FP['hair']}.0) < 0.5 || abs(facePart - {FP['cowlHide']}.0) < 0.5);"""
+
+
+def fly_code(life):
+    """#2348: the flyaway hairs (src/avatarflyaway.js flyBind / flyProject). avatar-parts.mjs packs UV1.y = 8 * (kind +
+    4 * axis) + side * (1 + width jitter) and UV2.x = t + 2 * strand, and stands each side `bake` m off the centre line
+    (UV3 / UV0.y keep it); here the sides go back onto it, the tips follow the hair's spring (SwayHair plus the wind)
+    outwards only, and the ribbon opens towards the camera to the strand's real half-width, which Unreal's temporal AA
+    resolves as the web's alpha-to-coverage does (the web's least drawn width of ~1 px is not carried). Head strands
+    (kind 1) close under a hat (WindHead.z 0), every strand beyond `fade` m; FlyOn 0 closes them all (tests).
+    Returns code that sets flyOpen (world cm, added to the WPO)."""
+    F = life["flyaway"]
+    w0, w1 = F["width"]
+    f0, f1 = F["fade"]
+    return f"""float3 flyOpen = float3(0.0, 0.0, 0.0);
+{_fly_test(life)}
+if (isFly) {{
+  float flyAxis = step(3.5, flyCode);
+  float flyK = flyCode - 4.0 * flyAxis;
+  float fa = UV1.y - 8.0 * flyCode;
+  float fSide = fa < 0.0 ? -1.0 : 1.0;
+  float fJit = abs(fa) - 1.0;
+  dHead -= flyAxis > 0.5 ? float3(0.0, fSide * {_f(F['bake'])}, 0.0) : float3(fSide * {_f(F['bake'])}, 0.0, 0.0);
+  float fk = floor(UV2.x * 0.5);
+  float ft = UV2.x - 2.0 * fk;
+  float3 rn = normalize(p0 + dHead - {_f3(_fly_head(life))} + float3(0.0, 0.0, 0.0001));
+  float3 fd = wo[0] * ft * ft * {_f(F['flutter'])} * (0.6 + 0.8 * frac(fk * 0.618034)) * (flyK > 2.5 ? 0.3 : 1.0);
+  dHead += fd - rn * min(0.0, dot(fd, rn));
+  float dist = length(CamRel);
+  float on = FlyOn * (flyK < 1.5 ? step(0.5, WindHead.z) : 1.0) * (1.0 - smoothstep({_f(f0 * 100)}, {_f(f1 * 100)}, dist));
+  float hw = lerp({_f(w0)}, {_f(w1)}, ft) * (0.7 + 0.6 * fJit);
+  float3 fT = normalize(TangentWS + float3(0.0, 0.0, 0.000001));
+  float3 fS = cross(fT, CamRel / max(dist, 0.001));
+  float sl = length(fS);
+  fS = sl > 0.0001 ? fS / sl : float3(0.0, 0.0, 1.0);
+  flyOpen = fS * (fSide * {_f(FLY_SIGN)} * hw * 100.0 * on);
+}}"""
+
+
+def fly_normal_code(life):
+    """#2348: a flyaway is lit like the hair it leaves (src/avatarflyaway.js flyProject's vNormal): out from the hair
+    centre, a quarter towards the viewer across the strand; the tangent-space normal for M_LundenLook's Normal (the
+    strand's own NORMAL is its tangent). Everything else keeps (0, 0, 1)."""
+    return f"""float m = floor(UV2.y + 0.001);
+m -= step(511.5, m) * 512.0;
+float facePart = m - step(255.5, m) * 256.0;
+{_fly_test(life)}
+if (!isFly) return float3(0.0, 0.0, 1.0);
+float3 o = float3(UV3.x, UV3.y, UV0.y) - {_f3(_fly_head(life))};
+float3 fR = normalize(HeadX.xyz * o.x + HeadY.xyz * o.y + HeadZ.xyz * o.z + float3(0.0, 0.0, 0.0001));
+float3 fT = normalize(TangentWS + float3(0.0, 0.0, 0.000001));
+float3 fV = normalize(CamVec);
+float3 n = normalize(fR + normalize(fV - fT * dot(fV, fT) + float3(0.0, 0.0, 0.00001)) * 0.25);
+return normalize(mul(Parameters.TangentToWorld, n));"""
+
+
 def build_look_material(mat_path, region_params, life, social_kiss):
     """M_LundenLook: region colours + wet/snow/exertion BaseColor & Roughness + blink/gaze/mouth/expr/chest WPO."""
     mat = ASSETS.load_asset(mat_path) if ASSETS.does_asset_exist(mat_path) else None
@@ -481,8 +549,9 @@ if (headRole < 0.5 && BreathChest + BreathBelly + BreathShoulder > 0.00001) {{
   dTorso.y = BreathChest * brCw * {_f(C['chestUp'])} + BreathShoulder * exp(-dot(brS, brS));
 }}
 {wind_code(life)}
+{fly_code(life)}
 return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
-     + TorsoX.xyz * dTorso.x + TorsoY.xyz * dTorso.y + TorsoZ.xyz * dTorso.z;"""
+     + TorsoX.xyz * dTorso.x + TorsoY.xyz * dTorso.y + TorsoZ.xyz * dTorso.z + flyOpen;"""
 
     w_node = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 900)
     w_node.set_editor_property("description", "LundenAvatarWPO")
@@ -491,8 +560,34 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     w_inputs = ["UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
                 "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout",
-                "Time", "WindState", "WindHead", "WindTorso", "Hem", "SwayHair", "SwayBun", "SwayHem"]
+                "Time", "WindState", "WindHead", "WindTorso", "Hem", "SwayHair", "SwayBun", "SwayHem",
+                "UV1", "FlyOn", "CamRel", "TangentWS"]  # #2348: the flyaway hairs
     _custom_inputs(w_node, w_inputs)
+    # #2348 the flyaways: the camera from the vertex (world cm, before any offset) and the strand's tangent (its normal)
+    fly_on = _scalar_param(mat, "FlyOn", 1.0, -1000, 2800)
+    cam = MATS.create_material_expression(mat, u.MaterialExpressionCameraPositionWS, -1400, 2900)
+    wpos = MATS.create_material_expression(mat, u.MaterialExpressionWorldPosition, -1400, 2980)
+    wpos.set_editor_property("world_position_shader_offset", u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    cam_rel = MATS.create_material_expression(mat, u.MaterialExpressionSubtract, -1200, 2940)
+    MATS.connect_material_expressions(cam, "", cam_rel, "A")
+    MATS.connect_material_expressions(wpos, "", cam_rel, "B")
+    MATS.connect_material_expressions(uvs[1], "", w_node, "UV1")
+    MATS.connect_material_expressions(fly_on, "", w_node, "FlyOn")
+    MATS.connect_material_expressions(cam_rel, "", w_node, "CamRel")
+    MATS.connect_material_expressions(world_n, "", w_node, "TangentWS")
+    n_node = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 1400)
+    n_node.set_editor_property("description", "LundenAvatarFlyawayNormal")
+    n_node.set_editor_property("code", fly_normal_code(life))
+    n_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    _custom_inputs(n_node, ["UV0", "UV1", "UV2", "UV3", "HeadX", "HeadY", "HeadZ", "TangentWS", "CamVec"])
+    for i in range(4):
+        MATS.connect_material_expressions(uvs[i], "", n_node, f"UV{i}")
+    for n in ("HeadX", "HeadY", "HeadZ"):
+        MATS.connect_material_expressions(b_nodes[n], "", n_node, n)
+    MATS.connect_material_expressions(world_n, "", n_node, "TangentWS")
+    cam_vec = MATS.create_material_expression(mat, u.MaterialExpressionCameraVectorWS, -1200, 3060)
+    MATS.connect_material_expressions(cam_vec, "", n_node, "CamVec")
+    MATS.connect_material_property(n_node, "", u.MaterialProperty.MP_NORMAL)
     vc = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 520)  # #3207: alpha = 1 - pucker
     MATS.connect_material_expressions(vc, "A", w_node, "Pout")
     MATS.connect_material_expressions(vc, "B", w_node, "Hem")  # #2348: the torso garment's hem (1) and the skirt (0.5)

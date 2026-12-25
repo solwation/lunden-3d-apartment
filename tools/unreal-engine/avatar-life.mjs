@@ -156,6 +156,12 @@ const out = {
   // #2348: the skirt / dress flaring out with the hem's spring (src/avatarskirt.js skirtGLSL: the thighs' share `ramp` /
   // the hips' bind height, the gain `sway`). The drape on a flexed thigh is not carried.
   skirt: { ramp: C.AVATAR_SKIRT.ramp, sway: C.AVATAR_SKIRT.sway },
+  // #2348: the flyaway hairs (src/avatarflyaway.js; AVATAR_FLYAWAY): the strands' half-width [root, tip] m, the fade
+  // [from, to] m, the flutter on the hair's spring, the hair centre (head frame, m; its bind is bind.head + centre).
+  // `bake` m: avatar-parts.mjs stands each side of a strand this far off its centre line (Unreal drops zero-area triangles).
+  // Not carried: the web's least drawn width (minPx; Unreal's temporal AA resolves a sub-pixel strand as the web's
+  // alpha-to-coverage does) and the backlit rim (Unreal's own sun lights the hair).
+  flyaway: { width: C.AVATAR_FLYAWAY.width, fade: C.AVATAR_FLYAWAY.fade, flutter: C.AVATAR_FLYAWAY.flutter, centre: C.AVATAR_HAIR.centre, bake: 0.00005 },
   wet: { ...C.AVATAR_WET, snowColorHex: hex(C.AVATAR_WET.snowColor), snowColorLinear: srgbLinear(C.AVATAR_WET.snowColor) },
   outer: {
     coldBelow: C.AVATAR_OUTERWEAR.coldBelow,

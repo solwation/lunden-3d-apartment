@@ -1,4 +1,5 @@
 [
+  {"id": 2324, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet har figurernas hår och skägg några lösa hårstrån som rör sig med håret.", "issues": [2348], "group": "avatars"},
   {"id": 2323, "date": "2026-12-25", "text": "Spelet använder mindre minne på datorn.", "issues": [3320]},
   {"id": 2322, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare fisken eller hajfenan i din hand, och du ser deras.", "issues": [2355]},
   {"id": 2321, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet svänger kjolen och klänningen ut när figurerna vänder sig, går och hoppar.", "issues": [2348], "group": "avatars"},

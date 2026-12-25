@@ -9,7 +9,8 @@ const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'fish', 'sharkfi
   'sleep-sit', 'sleep-legs', 'sleep-lie', 'sleep-side',
   'turn-step', 'lean-curve', 'sit-long', 'jump-up', 'jump-fall', 'stair-rail', 'knock-hit', 'knock-head', 'knock-fall', 'self-stand', 'self-hit-left', 'self-swing', 'self-head-left', 'self-twice-left', 'self-typing'].map((name) => ({ name }))
   .concat(['sway-rest', 'sway-turn'].map((name) => ({ name, code: '012341100177' }))) // #2348: long hair (test_peer_sway.py)
-  .concat(['skirt-rest', 'skirt-turn'].map((name) => ({ name, code: '310231011177v6p273' }))); // #2348: the skirt (test_peer_skirt.py)
+  .concat(['skirt-rest', 'skirt-turn'].map((name) => ({ name, code: '310231011177v6p273' }))) // #2348: the skirt (test_peer_skirt.py)
+  .concat(['fly-on', 'fly-off'].map((name) => ({ name, code: '012341101177' }))); // #2348: long hair and a beard (test_peer_flyaway.py)
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatar2348-'));

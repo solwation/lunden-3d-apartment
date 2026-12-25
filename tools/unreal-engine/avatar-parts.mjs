@@ -234,6 +234,27 @@ function bent(part, angles) {
   return { position, normal };
 }
 const isFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART;
+
+// --- flyaway hairs (#2348, src/avatarflyaway.js) -------------------------------------------------------------------------
+// The web's strands are ribbons whose two sides share the centre line (zero width) and open towards the camera in its
+// vertex shader. Unreal's mesh build drops such zero-area triangles, so the exported sides stand 2 · FLY_BAKE m apart along
+// the bind frame's x axis (its y where the strand runs along x; `axis` 1), M_LundenLook takes them back onto the centre
+// line (UV3 / UV0.y keep it exactly) and opens them towards the camera. NORMAL keeps the web's strand tangent.
+const FLY_PARTS = [7, 11]; // src/avatar.js FACE_PART hair, cowlHide (avatarflyaway.js isFly)
+const FLY_BAKE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-life.json'), 'utf8')).flyaway.bake; // (avatar-life.mjs)
+/** For a flyaway part: per vertex its bake offset and code (kind 1 head, 2 head below any hat, 3 beard; + 4 for the y axis); else null. */
+function flyawayOf(g) {
+  const at = g.attributes, anc = at.faceAnchor.array, n = at.position.count;
+  if (!FLY_PARTS.includes(Math.round(at.facePart.array[0])) || !(anc[2] > 0.5)) return null;
+  const offset = new Float32Array(n * 3), code = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (!FLY_PARTS.includes(Math.round(at.facePart.array[i])) || !(anc[i * 3 + 2] > 0.5)) throw new Error('avatar-parts: a part mixes flyaways with other hair');
+    const axis = Math.abs(at.normal.array[i * 3]) > 0.9 ? 1 : 0, side = Math.sign(anc[i * 3]);
+    offset[i * 3 + axis] = side * FLY_BAKE;
+    code[i] = Math.round(anc[i * 3 + 2]) + 4 * axis;
+  }
+  return { offset, code };
+}
 const isRightFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART + 10;
 
 // --- GLB writer on the rig's own skeleton -----------------------------------------------------------------------------
@@ -255,7 +276,9 @@ function glb(piece) {
   for (const g of geos) {
     const k = g.attributes.position.count, at = g.attributes;
     const free = isFinger(g) ? bent(g, freeAngles) : { position: at.position.array, normal: at.normal.array };
-    pos.set(free.position, o * 3); nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
+    pos.set(free.position, o * 3);
+    const fly = flyawayOf(g);
+    if (fly) for (let i = 0; i < k; i++) for (let c = 0; c < 3; c++) pos[(o + i) * 3 + c] += fly.offset[i * 3 + c]; nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
     if (isRightFinger(g)) for (const t of gripped) {
       const to = bent(g, t.angles);
       for (let i = 0; i < k * 3; i++) { t.pos[o * 3 + i] = to.position[i] - free.position[i]; t.nor[o * 3 + i] = to.normal[i] - free.normal[i]; }
@@ -283,6 +306,9 @@ function glb(piece) {
       uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where
       // UV2.y: #2671 packed facePart + bare + headRole (an integer) plus half the talking jaw weight (0..1)
       uv2.set([at.color.array[i * 3 + 2], fp + 256 * bare + 512 * headRole + 0.5 * Math.min(1, Math.max(0, at.mouth.array[i]))], (o + i) * 2);
+      // #2348 a flyaway (hair / beard region: the fixed colour's green and blue are free there): UV1.y = 8 · (kind + 4 · axis)
+      // + the web's faceAnchor.x (side ±(1 + width jitter)), UV2.x = faceAnchor.y (t + 2 · strand index)
+      if (fly) { uv1[(o + i) * 2 + 1] = 8 * fly.code[i] + anc[i * 3]; uv2[(o + i) * 2] = anc[i * 3 + 1]; }
       uv3.set([at.position.array[i * 3], at.position.array[i * 3 + 1]], (o + i) * 2); // UV3: #2671 bind pos (x, y) in web metres
     }
     o += k;

@@ -5500,6 +5500,29 @@ changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component
 `tests/test_peer_wind.py`, `tests/test_peer_sway.py` (web side: `avatar-held.html?key=sway-turn`),
 `tests/test_peer_skirt.py` (web side: `key=skirt-turn`).
 
+## Avatars: flyaway hairs (#2348)
+
+`src/avatarflyaway.js` (#2040): a few dozen loose strands per hairstyle, beard and moustache, rooted in the hair and
+leaving it along its flow. The web builds each strand as a ribbon whose two sides share the centre line and opens it
+towards the camera in its vertex shader. Unreal's mesh build drops zero-area triangles, so `avatar-parts.mjs` stands each
+side `avatar-life.json` `flyaway.bake` (0.05 mm) off the centre line along the bind frame's x axis (y where the strand
+runs along x) and packs the web's `faceAnchor` into the hair's free colour channels: `UV1.y` = 8 · (kind + 4 · axis) +
+side · (1 + width jitter), `UV2.x` = t + 2 · strand. `NORMAL` keeps the web's strand tangent. `M_LundenLook`'s WPO node
+puts the sides back on the centre line (`UV3` / `UV0.y`), lets the tips follow the hair's spring and the wind (`SwayHair`
+plus the wind's target, outwards only, as `flyBind`) and opens the ribbon towards the camera to the strand's real
+half-width (`flyaway.width`); head strands close under a hat (`WindHead.z`), every strand beyond `flyaway.fade`, and the
+`FlyOn` parameter (default 1) closes them all. A Normal node lights a strand like the hair it leaves (`flyProject`'s
+`vNormal`). `FLY_SIGN` in `python/avatar_life.py` is the side that makes the triangles face the camera.
+
+Deviations: no least drawn width (the web widens a sub-pixel strand to ~1 px and fades it by alpha-to-coverage; here a
+strand keeps its real width, so it shows up close and thins out with distance), and no backlit rim (the web's fake
+rim light on hair and beard edges; Unreal's sun lights them, #2952). Under the Spider-Man suit
+(`M_LundenPeerSuit`) the strands collapse with the rest of the hair.
+
+After a change: `avatar-life.mjs`, `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (pieces
+`_011` … `_013`, `_091` … `_093`, `_095`), `--material-only`. Test: `tests/test_peer_flyaway.py` (web side:
+`avatar-held.html?key=fly-on` / `fly-off`).
+
 ## Avatars: a flinch when hit and the knocked-out collapse (#2348)
 
 `python/peer_knock.py` ports what the web's onlookers see (`src/ghosts.js` `noteLives`, `src/avatarhit.js`,
