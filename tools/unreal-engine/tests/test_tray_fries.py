@@ -26,7 +26,7 @@ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 if not u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden"):
     raise RuntimeError("Compose L_Lunden with the kitchen before testing it")
 capture_enabled = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
-u.AutomationScheduler.set_latent_command_timeout(300)
+u.AutomationScheduler.set_latent_command_timeout(420)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -36,7 +36,7 @@ def run():
     out = project / "Saved/OvenFries2341"
     out.mkdir(parents=True, exist_ok=True)
     isolation = save_isolation.isolate()
-    deadline = time.monotonic() + 270
+    deadline = time.monotonic() + 390
     state = {}
     home = u.Vector(*spec["home"])
     cavity = u.Vector(*spec["cavity"]["centre"])
@@ -279,20 +279,69 @@ def run():
               fries["golden"] <= ov("TrayFriesCook") < fries["burnAt"] and ov("FriesCount") == 0
               and ov("FriesCook") == 0 and not ov("FryerRunning"), cook=ov("TrayFriesCook"))
         yield from picture("golden-fries-on-oven-tray", tray_fries(), (390, home.y + 6))
+        def bunch(slot):
+            return ov("FriesBunches")[slot]
+
+        def servings():
+            return list(ov("FriesServings"))[:3]
+
+        def bunch_box(slot):
+            return ov("FriesBunchBoxes")[slot]
+
+        def shown(slot):
+            return sum(c.is_visible() for actor_ in bunch(slot).get_attached_actors()
+                       for c in actor_.get_components_by_class(u.StaticMeshComponent) if "fry" in actor_.get_actor_label())
+
+        portion = fries["serving"]
+        spots = [u.Vector(floor.x, floor.y - 12, floor.z), u.Vector(floor.x, floor.y + 12, floor.z)]
         yield from use(tray_fries())
-        left = fries["pour"] - fries["serving"]
+        left = fries["pour"] - portion
         check("E takes four fries and leaves the rest on the oven tray",
-              held() == ov("FriesBunch") and ov("FriesServed") == fries["serving"] and ov("TrayFriesCount") == left,
-              serving=ov("FriesServed"), tray=ov("TrayFriesCount"))
+              held() == bunch(0) and servings() == [portion, 0, 0] and ov("TrayFriesCount") == left,
+              serving=servings(), tray=ov("TrayFriesCount"))
         yield from picture("served-fries-from-oven-tray", tray_fries(), (402, home.y + 4))
+        yield from use(spots[0], (370, floor.y))
+        check("the first serving is put down with its four fries", held() is None and shown(0) == portion, shown=shown(0))
+        first = bunch(0).get_actor_location()
+
+        yield from use(tray_fries())
+        left -= portion
+        check("a second serving is taken while the first still lies out",
+              held() == bunch(1) and servings() == [portion, portion, 0] and ov("TrayFriesCount") == left
+              and (bunch(0).get_actor_location() - first).length() < 1, serving=servings(), tray=ov("TrayFriesCount"))
+        yield from use(spots[1], (370, floor.y))
+        second = bunch(1).get_actor_location()
+        check("the second serving lies beside the first", held() is None and shown(0) == shown(1) == portion
+              and (second - first).length() > 8, apart=(second - first).length())
+        u.SystemLibrary.execute_console_command(state["game"], "fov 22", state["pc"])  # the fries are 7 cm: zoom the picture
+        yield from picture("two-servings", (spots[0] + spots[1]) * 0.5, (405, floor.y))
+        u.SystemLibrary.execute_console_command(state["game"], "fov 0", state["pc"])  # 0: the camera's own again
+
         yield from stop()
         yield from play()
-        check("the serving in hand and the oven tray count both survive restart",
-              held() == ov("FriesBunch") and ov("FriesServed") == fries["serving"] and ov("TrayFriesCount") == left)
-        for expected in range(fries["serving"] - 1, -1, -1):
+        check("both servings and the tray count survive restart where they lay",
+              servings() == [portion, portion, 0] and ov("TrayFriesCount") == left and shown(0) == shown(1) == portion
+              and (bunch(0).get_actor_location() - first).length() < 2
+              and (bunch(1).get_actor_location() - second).length() < 2
+              and all(bunch_box(i).get_actor_enable_collision() for i in (0, 1))
+              and not bunch_box(2).get_actor_enable_collision(), serving=servings())
+
+        yield from use(bunch_box(1).get_actor_location(), (370, floor.y))
+        check("E takes the second serving up again", held() == bunch(1))
+        for expected in range(portion - 1, -1, -1):
             yield from use(u.Vector(490, 440, 320), fryer_stand)
-            check(f"E eats one fry, {expected} left in the serving", ov("FriesServed") == expected and ov("TrayFriesCount") == left)
-        check("the empty serving releases the hand without changing either load", held() is None and ov("FriesCount") == 0)
+            check(f"E eats one fry of the second serving, {expected} left",
+                  servings() == [portion, expected, 0] and ov("TrayFriesCount") == left)
+        check("the eaten serving releases the hand and leaves the first one lying",
+              held() is None and shown(0) == portion and not bunch_box(1).get_actor_enable_collision()
+              and ov("FriesCount") == 0)
+        yield from use(bunch_box(0).get_actor_location(), (370, floor.y))
+        check("the first serving can be taken and eaten from after that", held() == bunch(0))
+        yield from use(u.Vector(490, 440, 320), fryer_stand)
+        check("one fry of the first serving is eaten", servings() == [portion - 1, 0, 0])
+        yield from stop()
+        yield from play()
+        check("the serving in hand survives restart", held() == bunch(0) and servings() == [portion - 1, 0, 0])
         u.log("LUNDEN_TRAY_FRIES_PIE_OK")
     finally:
         try:

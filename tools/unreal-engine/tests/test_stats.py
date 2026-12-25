@@ -523,8 +523,8 @@ def run():
             else:
                 fish.detach_from_actor()
             oven.call_method("EatOven", (fish,))
-        oven.set_editor_property("FriesServed", 3)
-        oven.call_method("EatOven", (oven.get_editor_property("FriesBunch"),))
+        oven.set_editor_property("FriesServings", [3] + [0] * 8)
+        oven.call_method("EatOven", (oven.get_editor_property("FriesBunches")[0],))
         for name, value in (("Figure", 0), ("Visible", True), ("Carried", False), ("Leaving", False), ("PetT", 0.0), ("IsMiele", False)):
             cat.set_editor_property(name, value)
         cat.call_method("Pet")

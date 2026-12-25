@@ -2307,6 +2307,11 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
 - **Air fryer (#2341).** `oven_airfryer.py` drives the glow on the rear vent while the basket heats.
   `fryer_vent.py` places both effects on the housing, so pulling the basket out leaves the vent in place.
   The vent emits smoke while a burnt fish finger or burnt fries are still heating. The oven tray also accepts fries.
+- **Served fries (#2341,** `fryer_fries.py`). Nine servings of four can lie out at once (`SLOTS`; the web's pool is
+  unbounded, nine hold a full double load). Each is its own carry item (`kitchen-fries-bunch`, `-2` … `-9`) with its own
+  sticks, shade and count; E on done fries takes the first empty slot, and all nine full refuses with "Ät upp pommesen du
+  tagit först". Saved as `l1007.airfryer.FriesServed<slot>` / `FriesServedCook<slot>`, slot 0 without the number, so an
+  earlier profile's single serving comes back. `test_tray_fries` covers two at once and restart.
 - **Sausages on the tray and in the air fryer (#2341,** `src/cookstores.js`; owned by `BP_LundenSausages`,
   `build_sausages.py`, which is built after the oven). A sausage in the hand: E on the tray (put down, or in the open
   oven) lays it on one of two spots, E on the pulled-out basket likewise. Full: "Det får inte plats mer i …". One

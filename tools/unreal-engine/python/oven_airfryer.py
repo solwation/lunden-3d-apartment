@@ -59,7 +59,7 @@ def find(bp, me):
     g.set("FryerBasket", basket)
     # A resumed profile starts with the basket already at its saved position.
     g.set("FryerTravel", g.op("SelectFloat", A=1, B=0, bPickA=g.get("FryerOpen")))
-    for function in ("ShowFries", "PaintFries", "ShowFriesServing", "PaintFriesServing"):
+    for function in ("ShowFries", "PaintFries", "ShowFriesServings"):
         g.run(me + ":" + function)
 
 

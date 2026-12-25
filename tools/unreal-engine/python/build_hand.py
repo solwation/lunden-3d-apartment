@@ -919,7 +919,7 @@ def main(argv):
             raise RuntimeError("Build the oven Blueprint before the hand (build_oven.py)")
     fries = m["interaction"].get("airFryer", {}).get("fries")
     if fries:
-        carry["items"].append(fryer_fries.carry_item(fries["bunch"], inventory.FALLBACK_ICON))
+        carry["items"].extend(fryer_fries.carry_items(fries["bunch"], inventory.FALLBACK_ICON))
         inventory.EXTRA_LEVELS.append(fryer_fries.LEVEL)
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")

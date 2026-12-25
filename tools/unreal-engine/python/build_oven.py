@@ -93,7 +93,8 @@ def text_var(name):
 
 
 def key(name):
-    prefix = "l1007.airfryer." if name in oven_airfryer.STATE else "l1007.oven."
+    fryer = name in oven_airfryer.STATE or name.startswith("FriesServed")  # (#2341: the servings' per-slot keys)
+    prefix = "l1007.airfryer." if fryer else "l1007.oven."
     return prefix + name
 
 
@@ -719,9 +720,11 @@ def refresh(bp, me, names):
     g.run(me + ":RefreshChickenGrill", Thing=thing)
     g.run(me + ":RefreshFishPan", Thing=thing)
     g.run(me + ":RefreshFryerFish", Thing=thing)
-    used = g.branch(both(g, same(g, thing, g.get("FriesBunch")), g.op("EqualEqual_IntInt", A=g.get("FriesServed"), B=0)))
-    g.run("Actor:SetActorEnableCollision", target=g.get("FriesBunchBox"), bNewActorEnableCollision=False)
-    join(g, g.exec, used)
+    bunch = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("FriesBunches"), ItemToFind=thing)
+    other = g.branch(g.op("GreaterEqual_IntInt", A=bunch, B=0))
+    kept = g.branch(g.op("EqualEqual_IntInt", A=g.item(g.get("FriesServings"), bunch), B=0))
+    g.run("Actor:SetActorEnableCollision", target=g.item(g.get("FriesBunchBoxes"), bunch), bNewActorEnableCollision=False)
+    join(g, g.exec, other, kept)
     for var, rel, flag, y in (("Chicken", "ChickenRel", "ChickenOnTray", 0), ("Fish", "FishRel", "FishOnTray", 900)):
         food = g.get(var) if var == "Chicken" else names.hob_get(g, var)
         other = g.branch(same(g, thing, food))
@@ -972,9 +975,10 @@ def eat(bp, me, names):
     r.run(me + ":SaveOven")
     r.ret(Used=True)
     h = g.fork(other, 800)
-    unrelated = h.branch(same(h, p["Held"], h.get("FriesBunch")))
+    bunch = h.pure("KismetArrayLibrary:Array_Find", TargetArray=h.get("FriesBunches"), ItemToFind=p["Held"])
+    unrelated = h.branch(h.op("GreaterEqual_IntInt", A=bunch, B=0))
     h = shared_mouth.send(h, "bite")  # #3224: src/fries.js: sfx.mouth('bite')
-    eaten = h.run(me + ":EatFries")
+    eaten = h.run(me + ":EatFries", Slot=bunch)
     h.ret(Used=True, Gone=pp.out(eaten, "Gone"))
     h.fork(unrelated, 1100).ret(Used=False)
 
@@ -1003,6 +1007,10 @@ def save_functions(bp, me):
     for name, kind in STATE.items():
         found = g.node_of(MAP + "Map_Find", TargetMap=row, Key=key(name))
         g.set(name, from_save(g, pp.out(found, "Value"), kind))
+    for name, (saved_as, kind) in fryer_fries.SERVINGS.items():  # #2341: a serving per slot
+        for slot in range(fryer_fries.SLOTS):
+            found = g.node_of(MAP + "Map_Find", TargetMap=row, Key=key(fryer_fries.saved_key(saved_as, slot)))
+            fryer_fries.array_set(g, name, slot, from_save(g, pp.out(found, "Value"), kind))
     g.set("OvenLoaded", True)
 
     g, _ = pp.function(bp, "SaveOven")
@@ -1012,6 +1020,10 @@ def save_functions(bp, me):
     row = g.get("KitchenValues", SAVE, saved)
     for name, kind in STATE.items():
         g.run(MAP + "Map_Add", TargetMap=row, Key=key(name), Value=to_save(g, g.get(name), kind))
+    for name, (saved_as, kind) in fryer_fries.SERVINGS.items():
+        for slot in range(fryer_fries.SLOTS):
+            g.run(MAP + "Map_Add", TargetMap=row, Key=key(fryer_fries.saved_key(saved_as, slot)),
+                  Value=to_save(g, g.item(g.get(name), slot), kind))
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
     g, _ = pp.function(bp, "CheckpointOven")
@@ -1050,6 +1062,10 @@ def build_blueprint():
         raise RuntimeError("Could not build " + PATH)
     wanted = variables(names)
     pp.variables(bp, wanted)
+    have = {str(n) for n in pp.BP.list_member_variable_names(bp)}
+    for name in fryer_fries.RETIRED:  # #2341: the single serving's variables
+        if name in have and hasattr(pp.BP, "remove_member_variable"):
+            pp.BP.remove_member_variable(bp, name)
     for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
@@ -1072,9 +1088,9 @@ def build_blueprint():
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":RestoreOven")
     # Set the serving's original pick state before the hand may restore it to the camera or a pocket.
-    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("FriesBunchBox")))
-    g.run("Actor:SetActorEnableCollision", target=g.get("FriesBunchBox"),
-          bNewActorEnableCollision=g.op("Greater_IntInt", A=g.get("FriesServed"), B=0))
+    box, slot, _ = g.loop(g.get("FriesBunchBoxes"))
+    g.run("Actor:SetActorEnableCollision", target=box,
+          bNewActorEnableCollision=g.op("Greater_IntInt", A=g.item(g.get("FriesServings"), slot), B=0))
     tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     g.run(me + ":TickOven", Delta=pp.out(tick_event, "DeltaSeconds"))
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)

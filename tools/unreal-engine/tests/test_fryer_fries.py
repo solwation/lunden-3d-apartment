@@ -228,19 +228,19 @@ def run():
         yield from fryer_use("tray")
         left = fries["pour"] - fries["serving"]
         check("E takes four fries and leaves the rest in the basket",
-              held() == ov("FriesBunch") and ov("FriesServed") == fries["serving"] and ov("FriesCount") == left,
-              serving=ov("FriesServed"), basket=ov("FriesCount"))
+              held() == ov("FriesBunches")[0] and ov("FriesServings")[0] == fries["serving"] and ov("FriesCount") == left,
+              serving=ov("FriesServings")[0], basket=ov("FriesCount"))
         yield from picture("served-fries-from-air-fryer", tray + u.Vector(10, 5, 2), (488, 449))
         yield from stop()
         yield from play()
         check("normal inventory restore returns the same serving and leaves the basket count alone",
-              held() == ov("FriesBunch") and ov("FriesServed") == fries["serving"] and ov("FriesCount") == left,
-              serving=ov("FriesServed"), basket=ov("FriesCount"))
+              held() == ov("FriesBunches")[0] and ov("FriesServings")[0] == fries["serving"] and ov("FriesCount") == left,
+              serving=ov("FriesServings")[0], basket=ov("FriesCount"))
         for expected in range(fries["serving"] - 1, -1, -1):
             yield from use(u.Vector(490, 440, 320), fryer_stand)
-            check(f"E eats one fry, {expected} left in the serving", ov("FriesServed") == expected and ov("FriesCount") == left)
+            check(f"E eats one fry, {expected} left in the serving", ov("FriesServings")[0] == expected and ov("FriesCount") == left)
         check("after the last bite, the hand is empty and the serving box is disabled",
-              held() is None and not ov("FriesBunchBox").get_actor_enable_collision())
+              held() is None and not ov("FriesBunchBoxes")[0].get_actor_enable_collision())
         u.log("LUNDEN_FRYER_FRIES_PIE_OK")
     finally:
         try:

@@ -183,7 +183,7 @@ def run():
         check("no_other_kind", not shared.call_method("SendMouth", ("bell",)))
         # a bite of the oven's fries (BP_LundenOven.EatOven, src/fries.js: sfx.mouth('bite'); the fish finger shares the path)
         oven = next(iter(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, OVEN))), None)
-        fries = oven.get_editor_property("FriesBunch") if oven else None
+        fries = oven.get_editor_property("FriesBunches")[0] if oven else None
         yield from seconds(SOCIAL["mouth"]["every"])
         clear_bridge()
         eaten = oven.call_method("EatOven", (fries,)) if fries else None
