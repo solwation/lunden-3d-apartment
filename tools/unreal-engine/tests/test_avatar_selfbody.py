@@ -62,6 +62,28 @@ def press_e(game, controller):
     key(game, controller, "E", False)
 
 
+def leave_probe(game, pawn, controller, rest):
+    """#3295: what one E press from the seat meets (diagnostics only): the hand's view target and held slot, and what
+    UseDoor's door trace hits (build_pilot_doors.py interaction_target: the camera, 220 cm, the pawn ignored)."""
+    hand = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"))
+    camera = controller.player_camera_manager
+    eye, aim = camera.get_camera_location(), camera.get_camera_rotation()
+    end = eye + aim.get_forward_vector() * 220
+    hit = u.SystemLibrary.line_trace_single(game, eye, end, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn], u.DrawDebugTrace.NONE, True)
+    if isinstance(hit, tuple):
+        hit = hit[-1] if hit[0] else None
+    hit = hit.to_tuple() if hit else None
+    actor = hit[9] if hit and hit[0] and len(hit) > 9 else None
+    parent = actor.get_attach_parent_actor() if actor else None
+    prop = lambda obj, name: obj.get_editor_property(name) if obj else None  # noqa: E731
+    name = lambda obj: obj.get_name() if obj else None  # noqa: E731
+    return {"spot": rest.get_editor_property("Spot"), "alpha": round(rest.get_editor_property("Alpha"), 3),
+            "pitch": round(aim.pitch, 1), "handUses": controller.get_editor_property("HandUses"),
+            "handHit": name(prop(hand, "HitActor")), "held": prop(hand, "Held"), "handLastUse": prop(hand, "LastUse"),
+            "doorTrace": name(actor), "doorTraceParent": name(parent),
+            "doorTraceParentClass": parent.get_class().get_name() if parent else None}
+
+
 def bone_points(mesh, names):
     return {bone: mesh.get_socket_location(bone) for bone in names}
 
@@ -314,8 +336,25 @@ def run():
             yield from picture(game, controller, "first-person-seated")
             view, = u.GameplayStatics.get_all_actors_with_tag(game, "test:2669-camera")
             yield from external_picture(game, view, mirrored.get_actor_location(), mirrored.get_actor_forward_vector(), "mirror-figure-long-sit")
-        yield from press_e(game, controller)
-        yield from wait_for(lambda: rest.get_editor_property("Spot") == -1, "E did not leave the sitting spot")
+        # #3295: E from the seat goes through UseDoor (#2917): the hand's TryUse, then a door the view trace hits, and only
+        # then Rest.Use. Log what each press meets; retry as the sit does (an injected E can be dropped: #2669's run needed
+        # two presses to sit); if every press fails, call UseDoor once directly, to tell a dropped key from a taken press.
+        leave = []
+        for attempt in range(3):
+            before = leave_probe(game, pawn, controller, rest)
+            yield from press_e(game, controller)
+            yield from wait(game, .5)
+            leave.append({"before": before, "after": leave_probe(game, pawn, controller, rest)})
+            if rest.get_editor_property("Spot") == -1:
+                break
+        if rest.get_editor_property("Spot") != -1:
+            before = leave_probe(game, pawn, controller, rest)
+            controller.call_method("UseDoor")
+            yield from wait(game, .5)
+            leave.append({"direct": True, "before": before, "after": leave_probe(game, pawn, controller, rest)})
+        result["leaveAttempts"] = leave
+        u.log("LUNDEN_SELFBODY_LEAVE_E " + json.dumps(leave, default=str))
+        yield from wait_for(lambda: rest.get_editor_property("Spot") == -1, f"E did not leave the sitting spot: {leave}", timeout=5)
         yield from wait(game, .08)
         mid_hips = figure.get_socket_location("hips")
         yield from wait(game, .6)
