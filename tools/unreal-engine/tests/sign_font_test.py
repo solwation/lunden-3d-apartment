@@ -12,6 +12,7 @@ ENGINE_FONT = {
     "build_microwave.py",  # digits, colon and "End" only
     "build_nerf.py",  # its score board waits for #3104, which is being changed elsewhere
     "build_network_peers.py",  # versioned Blueprints: rebuilt in 5.8.4 only
+    "oven_airfryer.py",  # digits, °C and "End" only, as the microwave (#3310)
 }
 
 

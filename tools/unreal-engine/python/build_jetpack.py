@@ -54,6 +54,7 @@ import jetpack_smoke  # noqa: E402
 from build_network_peers import local_value  # noqa: E402
 import river_material  # noqa: E402
 import say_hud  # noqa: E402
+import sign_font  # noqa: E402
 from build_drawings import ensure_asset  # noqa: E402
 from build_interaction import DOOR, KIND_BUTTON, attach, interactable, visibility_pick  # noqa: E402
 from river_fish import expr, linear, mask  # noqa: E402
@@ -979,7 +980,7 @@ def place(actors, cls, C, pack_mesh, flame_mesh, colour, digest, ink_mesh):
         up = (128 - row) / 256 * S["h"]
         at = u.Vector(S["centre"][0] + S["face"] * 0.6, S["centre"][1] + across, S["centre"][2] + up)
         text = actors.spawn_actor_from_class(u.TextRenderActor, at, facing)
-        comp = text.text_render
+        comp = sign_font.use(text.text_render)  # (#3310: "Låna", "fiskmåsar": the engine font cuts å's ring)
         comp.set_text(line)
         comp.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
         comp.set_editor_property("vertical_alignment", u.VerticalTextAligment.EVRTA_TEXT_CENTER)
