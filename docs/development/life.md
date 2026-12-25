@@ -203,6 +203,10 @@ src/mess.js            crumbs and dust (#388, LIFE-024, M3; LIFE_MESS): spots { 
                        the worktop), a slice out of the bread bag; dust now and then (`update`: one bit every dust.every s near a
                        wall, at most dust.perRoom spots a room). Dust candidates are rounded to the stored millimetre coordinates
                        before room/free-space/wall checks (#849), so admission validates the actual saved and drawn position.
+                       Floor spots keep the level's floor height in their data, but are drawn on the visible floor (#3322,
+                       `floorTop`): LIFE_MESS.floorLift (7 mm) above it, over the parquet plate 2 mm, tiles 4 mm, doorway
+                       strips 5 mm and the floor AO overlay 7 mm, or a shown rug's top there (rugs.js `rugLift`); never lower
+                       than the stored y. Test: `tools/messfloor3322test.mjs`.
                        A spot near another of its kind grows (merge); past `max` the
                        nearest grows instead: never unbounded, the draw calls fixed (perfcount's "mess cap" line). `take(x, z, r,
                        { level, y, rate, kinds, ok })` removes it (the vacuum, the cloth), events 'add' / 'take'. Saved by amount as

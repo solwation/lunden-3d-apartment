@@ -3483,6 +3483,7 @@ export const LIFE_MESS = {
   max: { crumb: 48, dust: 32, smear: 16 }, merge: 0.16, per: { bite: 0.25, cut: 0.2, bag: 0.15, spread: 0.5 },
   size: { crumb: 0.16, dust: 0.24, smear: 0.13 }, margin: -0.14,
   dust: { every: 150, perRoom: 3, amount: 0.35, wall: 0.45 },
+  floorLift: 0.007, // #3322: m above the level's floor a floor spot is drawn on (+1.5 mm): over the parquet 2 mm, tiles 4 mm, doorway strips 5 mm and the floor AO overlay at 7 mm (ao.js)
 };
 
 // The drop-off for full rubbish bags (#387/#520, src/waste.js `buildDropoff`).

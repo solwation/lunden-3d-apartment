@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LIFE, LIFE_MESS as M, LEVELS } from './config.js';
+import { rugLift } from './rugs.js';
 
 // Crumbs and dust (#388, LIFE-024, epic #364 M3): mess on the surfaces you can reach. A spot is plain data —
 // { kind: 'crumb' | 'dust' | 'smear', level, x, y, z, surf: 'worktop' | 'table' | 'floor', room, amt 0…1, rot } — and is
@@ -148,6 +149,18 @@ export class Mess {
 
   clear() { this.spots = []; this.dirty = true; this.redraw(); }
 
+  /**
+   * #3322: the height a floor spot is drawn at. Its data keep the level's floor height (saves, sharing and take()'s ±3 cm
+   * compare stay as they were), but the visible floor lies above that: the parquet plate 2 mm, tiles 4 mm, the doorway
+   * strips 5 mm and the floor's AO overlay 7 mm (ao.js), so a spot drawn 1.5 mm over the level's floor was hidden. Now it lies
+   * on top of all of them (LIFE_MESS.floorLift), or on a rug there (rugs.js rugLift: the shown rug, moved or not), and is
+   * never lowered below its stored y (a spot already on its surface, e.g. from Unreal).
+   */
+  floorTop(s) {
+    const L = LEVELS[s.level];
+    return L ? Math.max(s.y, L.floor + Math.max(M.floorLift, rugLift(s.level, s.x, s.z))) : s.y;
+  }
+
   /** Draw every spot: its kind's mesh, a fuller one bigger. */
   redraw() {
     const n = {};
@@ -156,7 +169,7 @@ export class Mess {
       const m = this.meshes[s.kind], i = n[s.kind]++;
       if (i >= M.max[s.kind]) continue;
       const w = M.size[s.kind] * (0.45 + 0.55 * Math.sqrt(s.amt));
-      DUMMY.position.set(s.x, s.y + 0.0015, s.z);
+      DUMMY.position.set(s.x, (s.surf === 'floor' ? this.floorTop(s) : s.y) + 0.0015, s.z);
       DUMMY.rotation.set(0, s.rot, 0);
       DUMMY.scale.set(w, 1, s.kind === 'smear' ? w * 0.6 : w);
       DUMMY.updateMatrix();
