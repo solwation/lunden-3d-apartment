@@ -1348,7 +1348,11 @@ console canary reports through `console.error` (so `src/crashlog.js` keeps it; `
 attribute) if a freed attribute is cloned or marked `needsUpdate`; the `needsUpdate` setter then does not raise `version`, so
 the GPU data goes stale instead of three throwing "Resizing buffer attributes" (#1691; regression test
 `tools/lowmemcanarytest.mjs`, needs a bare-`three` resolver hook). None fired in the runs below. A new maker that rewrites or clones a mesh's vertex arrays after the first draw must set `geometry.userData.keepCpu`.
-`&keepgeo` (with `&lowmem`/phone) turns all of it off for an A/B run. Not touched: desktop.
+`&keepgeo` turns all of it off for an A/B run.
+**Desktops (#3320):** the same freeing runs on desktops, without `packNormals` (float normals, the image is unchanged), and
+`reloadOnContextRestore` reloads a desktop too after a restored context (freed buffers would re-upload empty). Full desktop
+route (`phonememtest --profile desktop`): CPU geometry copies 261 → 155 MB, JS heap at idle 582 → 452 MB, the same draw calls
+and triangles; no canary report on the route, across all quality levels and in the avatar editor. `tools/desktopgeofree.test.mjs`.
 
 
 **Playhouse disco lamp re-upload (#1595).** `src/playroomposters.js` rewrites its vertex

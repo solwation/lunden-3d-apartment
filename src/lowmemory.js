@@ -44,10 +44,11 @@ const GL_RELOAD_KEY = 'lunden.glReloadAt', GL_RELOAD_GAP = 60 * 1000;
  * freed by `freeCanvasAfterUpload` are 1×1, so curtains, rugs, signs and posters would turn blank. Reload the page instead
  * (`reload()` saves the place and world like "Ladda om"; the page resumes where the visitor was). At most one automatic
  * reload per 60 s (sessionStorage), so a flapping context can never loop; then it logs and calls `onSkip` (the page offers
- * a tap-to-reload notice, #1128: the scene is broken until a reload). Desktop is untouched.
+ * a tap-to-reload notice, #1128: the scene is broken until a reload). Desktops too since #3320: their freed geometry copies
+ * (`freeSceneGeometryCopies`) would re-upload as empty buffers; only `&keepgeo` (nothing freed) leaves a desktop as it was.
  */
 export function reloadOnContextRestore(canvas, reload, onSkip) {
-  if (!lowMemory) return;
+  if (!lowMemory && KEEP_GEO) return; // #3320: desktops free their geometry copies too, so they need the reload as well
   let lost = false;
   canvas.addEventListener('webglcontextlost', (e) => { lost = true; e.preventDefault(); }); // lets the browser restore it
   canvas.addEventListener('webglcontextrestored', () => {
@@ -66,7 +67,7 @@ export function reloadOnContextRestore(canvas, reload, onSkip) {
   });
 }
 
-/** `&keepgeo` keeps the CPU copies on a phone (A/B comparison of #628 step 4). */
+/** `&keepgeo` keeps the CPU copies (A/B comparison of #628 step 4; desktops since #3320). */
 const KEEP_GEO = typeof location !== 'undefined' && /[?&]keepgeo\b/.test(location.search);
 const GEO_FREE = ['normal', 'uv', 'uv1', 'color', 'plantWind'];
 const noop = () => {};
@@ -100,7 +101,8 @@ function canary() {
 }
 /**
  * Free a geometry's CPU copies once they are on the GPU (#628 step 4). three keeps every vertex attribute array for as
- * long as the geometry lives (the phone profile held ~138 MB); phones only, desktop is untouched. Only the attributes the
+ * long as the geometry lives (the phone profile held ~138 MB; the desktop one ~150 MB of normals / colours / uv after a
+ * walk, #3320: freed on desktops too, without the phone's normal packing). Only the attributes the
  * shader reads and the CPU never does are released (`names`: normals, uv, vertex colours, plant-wind data); `position`
  * and `index` stay because raycasts, TriGrid, DetailCuller bounds and the architecture edges read them. After the upload
  * (three's `onUploadCallback`, fired once when the GL buffer is created) the array becomes an empty typed array of the
@@ -110,7 +112,7 @@ function canary() {
  * Returns `geo`.
  */
 export function freeGeometryAfterUpload(geo, names = GEO_FREE) {
-  if (!lowMemory || KEEP_GEO || !geo?.attributes || geo.attributes.bedCare || geo.userData.keepCpu) return geo;
+  if (KEEP_GEO || !geo?.attributes || geo.attributes.bedCare || geo.userData.keepCpu) return geo;
   if (Object.values(geo.attributes).some((a) => a.usage !== 35044)) return geo; // a dynamic attribute: the geometry is rewritten while playing
   canary();
   for (const n of names) {
@@ -126,7 +128,7 @@ export function freeGeometryAfterUpload(geo, names = GEO_FREE) {
 
 const handled = new WeakSet();
 /**
- * Phone only (#628 step 4): hook `freeGeometryAfterUpload` on every mesh geometry under `root`, so each one gives its
+ * Phones (#628 step 4) and desktops (#3320, without packing): hook `freeGeometryAfterUpload` on every mesh geometry under `root`, so each one gives its
  * normals / uv / vertex colours / plant-wind data back once it is on the GPU (also later, for things hidden until first
  * shown). Skipped: skinned meshes and morph targets (they are re-read), geometries with a dynamic attribute or a
  * `bedCare` attribute (rewritten while playing) and anything flagged `geometry.userData.keepCpu` (makers that rewrite or
@@ -134,8 +136,8 @@ const handled = new WeakSet();
  * the first draw (`renderer`: normals are only packed while it holds no geometry yet). Returns the number of geometries hooked.
  */
 export function freeSceneGeometryCopies(root, renderer) {
-  if (!lowMemory || KEEP_GEO) return 0;
-  const pack = !renderer || renderer.info.memory.geometries === 0; // nothing uploaded yet: replacing a normal attribute would leak its GL buffer otherwise
+  if (KEEP_GEO) return 0;
+  const pack = lowMemory && (!renderer || renderer.info.memory.geometries === 0); // (phones only: desktops keep float normals, #3320) // nothing uploaded yet: replacing a normal attribute would leak its GL buffer otherwise
   let n = 0;
   root.traverse((o) => {
     const g = o.geometry;

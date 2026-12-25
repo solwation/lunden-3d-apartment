@@ -2,7 +2,7 @@
 
 Headless Chromium/SwiftShader, desktop profile 1280×800, full `tools/phonememtest.cjs --profile desktop` route.
 
-| | before (`d26ac7be1`+#3314) | after |
+| | before (#3314) | after |
 |---|---|---|
 | CPU geometry copies (garage, end of route) | 261 MB | 155 MB |
 | normal / color / uv | 72.5 / 42.0 / 30.7 MB | 21.0 / 18.8 / 6.1 MB |

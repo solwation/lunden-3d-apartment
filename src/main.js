@@ -4299,7 +4299,7 @@ const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   skip: skipWarmUp, lazyHidden: true, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
-freeSceneGeometryCopies(scene, renderer); // phone: normals / uv / colours leave the CPU after the first upload (#628)
+freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
 detail.buildProxies(scene, things, blinds.curtains); // phone (#1540, #1545): whole furnishings, the bottles / glasses at home and each curtain seen from outside, merged; before the first upload
 // #2151: glossy surfaces indoors reflect the room — a small cube-map probe per room zone, drawn at load (after the warm-up),
 // on entering a zone without a fresh map and when the light changes; never every frame (src/roomprobe.js, ROOM_PROBE).
