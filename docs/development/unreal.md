@@ -2545,7 +2545,10 @@ The web keeps the player's name (`lunden.name`), opaque id (`lunden.playerId`, a
 `LundenSave`, written by the engine to `<user dir>\Saved\SaveGames\LundenSave.sav`. The launcher starts the game
 with `-UserDir=%LOCALAPPDATA%\Lunden` (`Lunden-Test` for the test channel), so the file lives outside the
 installation, is never part of a version tree and is kept by a default uninstall ([launcher](#windows-launcher-2249)).
-In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `/Game/Lunden/Save/`, `build_save.py`,
+In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. Before each start the launcher moves any
+`Lunden*.sav` that does not begin with the SaveGame tag `GVAS` to `<user dir>\Recovered\BrokenSaves\<time>\`
+(`SaveGuard.cs`, #2780): Unreal's `LoadGameFromSlot` asserts on such a file and Blueprint cannot read the bytes
+first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build_save.py`,
 `tests/test_save.py`, `tests/save-v0.sav` and the `Save` row of `player-extensions.json`.
 
 - **`SG_LundenSave`** (SaveGame): `SaveVersion`, `PlayerName`, `PlayerId`, `LookCode`, `PlaceMap`, `PlaceLocation`

@@ -309,6 +309,7 @@ internal static class Program
         try {
             string entry = await store.VerifyInstalled(state.Active, key, state.Channel, default);
             Directory.CreateDirectory(userData);
+            SetAsideBrokenSaves(userData);
             if (await startGame(GameProcess.StartInfo(store.GameFile(state.Active, ""), entry, userData), state.Active, state.Pending)) {
                 try { store.Confirm(state); }
                 catch (Exception ex) when (ExpectedFailure(ex)) {
@@ -327,7 +328,20 @@ internal static class Program
         store.Rollback(state);
         Console.WriteLine("Startar den föregående fungerande versionen.");
         Directory.CreateDirectory(userData);
+        SetAsideBrokenSaves(userData);
         return await startGame(GameProcess.StartInfo(store.GameFile(state.Previous, ""), previousEntry, userData), state.Previous, false) ? 0 : 1;
+    }
+
+    // #2780: a slot file that is not a SaveGame would stop the game at start (and roll back a good update), see SaveGuard.
+    static void SetAsideBrokenSaves(string userData)
+    {
+        try {
+            foreach (string name in SaveGuard.SetAsideBroken(userData, DateTime.UtcNow))
+                Console.Error.WriteLine($"Sparfilen {name} gick inte att läsa och flyttades till Recovered{Path.DirectorySeparatorChar}BrokenSaves.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+            Console.Error.WriteLine($"Sparfilerna kunde inte kontrolleras. {ex.Message}");
+        }
     }
 
     static bool ExpectedFailure(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException
