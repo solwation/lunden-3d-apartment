@@ -2084,6 +2084,479 @@
    ]
   },
   {
+   "key": "eyeSize",
+   "group": "Ansikte",
+   "title": "Ögonstorlek",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket små"
+    },
+    {
+     "value": 1,
+     "name": "Små"
+    },
+    {
+     "value": 2,
+     "name": "Mindre"
+    },
+    {
+     "value": 3,
+     "name": "Lite mindre"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite större"
+    },
+    {
+     "value": 6,
+     "name": "Större"
+    },
+    {
+     "value": 7,
+     "name": "Stora"
+    },
+    {
+     "value": 8,
+     "name": "Mycket stora"
+    }
+   ]
+  },
+  {
+   "key": "eyeShape",
+   "group": "Ansikte",
+   "title": "Ögonform",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket smala"
+    },
+    {
+     "value": 1,
+     "name": "Smala"
+    },
+    {
+     "value": 2,
+     "name": "Smalare"
+    },
+    {
+     "value": 3,
+     "name": "Lite smalare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite rundare"
+    },
+    {
+     "value": 6,
+     "name": "Rundare"
+    },
+    {
+     "value": 7,
+     "name": "Runda"
+    },
+    {
+     "value": 8,
+     "name": "Mycket runda"
+    }
+   ]
+  },
+  {
+   "key": "headWidth",
+   "group": "Ansikte",
+   "title": "Huvudets bredd",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket smalt"
+    },
+    {
+     "value": 1,
+     "name": "Smalt"
+    },
+    {
+     "value": 2,
+     "name": "Smalare"
+    },
+    {
+     "value": 3,
+     "name": "Lite smalare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite bredare"
+    },
+    {
+     "value": 6,
+     "name": "Bredare"
+    },
+    {
+     "value": 7,
+     "name": "Brett"
+    },
+    {
+     "value": 8,
+     "name": "Mycket brett"
+    }
+   ]
+  },
+  {
+   "key": "headLength",
+   "group": "Ansikte",
+   "title": "Huvudets längd",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket kort"
+    },
+    {
+     "value": 1,
+     "name": "Kort"
+    },
+    {
+     "value": 2,
+     "name": "Kortare"
+    },
+    {
+     "value": 3,
+     "name": "Lite kortare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite längre"
+    },
+    {
+     "value": 6,
+     "name": "Längre"
+    },
+    {
+     "value": 7,
+     "name": "Långt"
+    },
+    {
+     "value": 8,
+     "name": "Mycket långt"
+    }
+   ]
+  },
+  {
+   "key": "jaw",
+   "group": "Ansikte",
+   "title": "Käke",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket spetsig"
+    },
+    {
+     "value": 1,
+     "name": "Spetsig"
+    },
+    {
+     "value": 2,
+     "name": "Spetsigare"
+    },
+    {
+     "value": 3,
+     "name": "Lite spetsigare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite kantigare"
+    },
+    {
+     "value": 6,
+     "name": "Kantigare"
+    },
+    {
+     "value": 7,
+     "name": "Kantig"
+    },
+    {
+     "value": 8,
+     "name": "Mycket kantig"
+    }
+   ]
+  },
+  {
+   "key": "neck",
+   "group": "Ansikte",
+   "title": "Hals",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket kort"
+    },
+    {
+     "value": 1,
+     "name": "Kort"
+    },
+    {
+     "value": 2,
+     "name": "Kortare"
+    },
+    {
+     "value": 3,
+     "name": "Lite kortare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite längre"
+    },
+    {
+     "value": 6,
+     "name": "Längre"
+    },
+    {
+     "value": 7,
+     "name": "Lång"
+    },
+    {
+     "value": 8,
+     "name": "Mycket lång"
+    }
+   ]
+  },
+  {
+   "key": "noseSize",
+   "group": "Ansikte",
+   "title": "Näsans storlek",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket liten"
+    },
+    {
+     "value": 1,
+     "name": "Liten"
+    },
+    {
+     "value": 2,
+     "name": "Mindre"
+    },
+    {
+     "value": 3,
+     "name": "Lite mindre"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite större"
+    },
+    {
+     "value": 6,
+     "name": "Större"
+    },
+    {
+     "value": 7,
+     "name": "Stor"
+    },
+    {
+     "value": 8,
+     "name": "Mycket stor"
+    }
+   ]
+  },
+  {
+   "key": "noseWidth",
+   "group": "Ansikte",
+   "title": "Näsans bredd",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket smal"
+    },
+    {
+     "value": 1,
+     "name": "Smal"
+    },
+    {
+     "value": 2,
+     "name": "Smalare"
+    },
+    {
+     "value": 3,
+     "name": "Lite smalare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite bredare"
+    },
+    {
+     "value": 6,
+     "name": "Bredare"
+    },
+    {
+     "value": 7,
+     "name": "Bred"
+    },
+    {
+     "value": 8,
+     "name": "Mycket bred"
+    }
+   ]
+  },
+  {
+   "key": "ears",
+   "group": "Ansikte",
+   "title": "Öron",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket små"
+    },
+    {
+     "value": 1,
+     "name": "Små"
+    },
+    {
+     "value": 2,
+     "name": "Mindre"
+    },
+    {
+     "value": 3,
+     "name": "Lite mindre"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite större"
+    },
+    {
+     "value": 6,
+     "name": "Större"
+    },
+    {
+     "value": 7,
+     "name": "Stora"
+    },
+    {
+     "value": 8,
+     "name": "Mycket stora"
+    }
+   ]
+  },
+  {
+   "key": "browThick",
+   "group": "Ansikte",
+   "title": "Ögonbrynens tjocklek",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket tunna"
+    },
+    {
+     "value": 1,
+     "name": "Tunna"
+    },
+    {
+     "value": 2,
+     "name": "Tunnare"
+    },
+    {
+     "value": 3,
+     "name": "Lite tunnare"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite tjockare"
+    },
+    {
+     "value": 6,
+     "name": "Tjockare"
+    },
+    {
+     "value": 7,
+     "name": "Tjocka"
+    },
+    {
+     "value": 8,
+     "name": "Mycket tjocka"
+    }
+   ]
+  },
+  {
+   "key": "browY",
+   "group": "Ansikte",
+   "title": "Ögonbrynens höjd",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mycket låga"
+    },
+    {
+     "value": 1,
+     "name": "Låga"
+    },
+    {
+     "value": 2,
+     "name": "Lägre"
+    },
+    {
+     "value": 3,
+     "name": "Lite lägre"
+    },
+    {
+     "value": 4,
+     "name": "Normal"
+    },
+    {
+     "value": 5,
+     "name": "Lite högre"
+    },
+    {
+     "value": 6,
+     "name": "Högre"
+    },
+    {
+     "value": 7,
+     "name": "Höga"
+    },
+    {
+     "value": 8,
+     "name": "Mycket höga"
+    }
+   ]
+  },
+  {
    "key": "lipstick",
    "group": "Ansikte",
    "title": "Läppfärg",
@@ -2651,7 +3124,7 @@
   ],
   "buildMid": 4
  },
- "choiceEditsChecked": 114000,
+ "choiceEditsChecked": 173400,
  "choiceSamples": [
   {
    "code": "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
@@ -2721,105 +3194,171 @@
   },
   {
    "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
-   "choice": "lipstick",
-   "value": 0,
-   "result": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22"
+   "choice": "eyeSize",
+   "value": 8,
+   "result": "012343113150c265u10k8e8o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22",
+   "code": "012343113150c265u10k8e8o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "choice": "eyeShape",
+   "value": 6,
+   "result": "012343113150c265u10k8e8o6w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "choice": "headWidth",
+   "value": 4,
+   "result": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "choice": "headLength",
+   "value": 2,
+   "result": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "choice": "jaw",
+   "value": 0,
+   "result": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "choice": "neck",
+   "value": 7,
+   "result": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "noseSize",
+   "value": 5,
+   "result": "012343113150c265u10k8e8o6l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "noseWidth",
+   "value": 3,
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "ears",
+   "value": 1,
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t2y2h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "browThick",
+   "value": 8,
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y2h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "browY",
+   "value": 6,
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "lipstick",
+   "value": 2,
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
    "choice": "top",
    "value": 10,
-   "result": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22"
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
   },
   {
-   "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22",
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
    "choice": "cut",
-   "value": 1,
-   "result": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22"
+   "value": 0,
+   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21"
   },
   {
-   "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22",
+   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21",
    "choice": "sleeves",
-   "value": 1,
-   "result": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22"
+   "value": 0,
+   "result": "012343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21"
   },
   {
-   "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p1m22",
+   "code": "012343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21",
    "choice": "legs",
-   "value": 3,
-   "result": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p3m22"
+   "value": 0,
+   "result": "012343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p20m21"
   },
   {
-   "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p3m22",
+   "code": "012343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p20m21",
    "choice": "pants",
-   "value": 1,
-   "result": "011343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p3m22"
+   "value": 0,
+   "result": "010343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p20m21"
   },
   {
-   "code": "011343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p3m22",
+   "code": "010343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p20m21",
    "choice": "shoeModel",
-   "value": 2,
-   "result": "011343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f61x21i2z33v2p3m22"
-  },
-  {
-   "code": "011343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f61x21i2z33v2p3m22",
-   "choice": "shoes",
-   "value": 1,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f61x21i2z33v2p3m22"
-  },
-  {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f61x21i2z33v2p3m22",
-   "choice": "socks",
-   "value": 0,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f21x21i2z33v2p3m22"
-  },
-  {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f21x21i2z33v2p3m22",
-   "choice": "hat",
    "value": 3,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q23f21x21i2z33v2p3m22"
+   "result": "010343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f71x21i2z33v2p20m21"
   },
   {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q23f21x21i2z33v2p3m22",
-   "choice": "glasses",
-   "value": 0,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g10q23f21x21i2z33v2p3m22"
-  },
-  {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g10q23f21x21i2z33v2p3m22",
-   "choice": "earrings",
+   "code": "010343013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f71x21i2z33v2p20m21",
+   "choice": "shoes",
    "value": 2,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f21x21i2z33v2p3m22"
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f71x21i2z33v2p20m21"
   },
   {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f21x21i2z33v2p3m22",
-   "choice": "phones",
-   "value": 2,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z33v2p3m22"
-  },
-  {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z33v2p3m22",
-   "choice": "necklace",
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f71x21i2z33v2p20m21",
+   "choice": "socks",
    "value": 1,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z33v2p3m22"
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f71x21i2z33v2p20m21"
   },
   {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z33v2p3m22",
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f71x21i2z33v2p20m21",
+   "choice": "hat",
+   "value": 0,
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q20f71x21i2z33v2p20m21"
+  },
+  {
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q20f71x21i2z33v2p20m21",
+   "choice": "glasses",
+   "value": 2,
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q20f71x21i2z33v2p20m21"
+  },
+  {
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q20f71x21i2z33v2p20m21",
+   "choice": "earrings",
+   "value": 4,
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x21i2z33v2p20m21"
+  },
+  {
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x21i2z33v2p20m21",
+   "choice": "phones",
+   "value": 1,
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x21i2z33v2p20m21"
+  },
+  {
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x21i2z33v2p20m21",
+   "choice": "necklace",
+   "value": 3,
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z33v2p20m21"
+  },
+  {
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z33v2p20m21",
    "choice": "ring",
    "value": 2,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z33v2p3m22"
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z33v2p20m21"
   },
   {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z33v2p3m22",
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z33v2p20m21",
    "choice": "bracelet",
    "value": 3,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z41v2p3m22"
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z41v2p20m21"
   },
   {
-   "code": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z41v2p3m22",
+   "code": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z41v2p20m21",
    "choice": "watch",
    "value": 3,
-   "result": "011143113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g20q23f22x21i2z97v2p3m22"
+   "result": "010243013150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g42q20f71x23i2z97v2p20m21"
   }
  ]
 }

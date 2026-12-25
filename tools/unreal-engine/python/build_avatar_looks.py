@@ -28,6 +28,7 @@ Assets (one owner, #2291):
 Run (Windows checkout; lock every .uasset under Avatar/Looks first; the GLBs in Saved/avatar-parts must match
 avatar-parts.json):
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py [--force | --check | --pieces-only]
+(--material-only, --pieces-only and --choices-only combine in one run, #2348)
 A run whose inputs are unchanged (metadata Lunden.SpecHash on BPC_LundenLook) saves nothing; --check fails when an
 asset is missing or was built from other inputs. Logs LUNDEN_AVATAR_LOOKS_OK.
 """
@@ -312,6 +313,8 @@ def figure_vars():
         # #2348: body build, hair length and age (avatar-parts.json `shape`): morph weights per step, age's material
         # values per step (fold, grey, matte, bag, white, temple)
         "BuildSlim": REALS, "BuildHeavy": REALS, "HairLong": REALS, "HairShort": REALS, "HairMid": INT, "AgeTable": REALS,
+        # #2348: the face and head sliders' values per step (avatar-parts.json `shape.face`, field-major)
+        "FaceValues": REALS,
         # #3011: another player's gym pose (src/gymbodypose.js): both hands on the apparatus, set by BP_LundenPeer SetGym
         "GymAlpha": REAL, "GymHandL": VECTOR, "GymHandR": VECTOR, "GymPoleL": VECTOR, "GymPoleR": VECTOR,
     }
@@ -353,6 +356,7 @@ def figure_defaults(looks, parts):
         "BuildSlim": parts["shape"]["build"]["slim"], "BuildHeavy": parts["shape"]["build"]["heavy"],
         "HairLong": parts["shape"]["hair"]["long"], "HairShort": parts["shape"]["hair"]["short"], "HairMid": parts["shape"]["hair"]["mid"],
         "AgeTable": [v for row in parts["shape"]["age"] for v in row],
+        "FaceValues": [v for f in parts["shape"]["face"]["fields"] for v in f["values"]],
     }
 
 
@@ -1206,6 +1210,22 @@ def shape_look(bp):
     hs = fn.f(M + "SelectInt", A=h, B=fn.get("HairMid"), bPickA=h_ok)
     fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="hair_long", Value=get_at(fn, fn.get("HairLong"), hs), bRemoveZeroWeight=False)
     fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="hair_short", Value=get_at(fn, fn.get("HairShort"), hs), bRemoveZeroWeight=False)
+    # #2348 the face and head sliders: each morph's weight (a · (b or 1) − minus) / div of the fields' values
+    # (avatar-parts.json shape.face); an unknown step reads as the middle, as avatarShape
+    face = json.loads(PARTS_FILE.read_text(encoding="utf-8"))["shape"]["face"]
+    names, n = [f["field"] for f in face["fields"]], face["steps"]
+    value = {}
+    for i, name in enumerate(names):
+        k = field(name)
+        k_ok = fn.all(fn.f(M + "GreaterEqual_IntInt", A=k, B=0), fn.f(M + "Less_IntInt", A=k, B=n))
+        value[name] = get_at(fn, fn.get("FaceValues"), fn.f(M + "Add_IntInt", A=i * n, B=fn.f(M + "SelectInt", A=k, B=face["mid"], bPickA=k_ok)))
+    for m in face["morphs"]:
+        v = value[m["a"]] if not m["b"] else fn.f(M + "Multiply_DoubleDouble", A=value[m["a"]], B=value[m["b"]])
+        w = fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "Subtract_DoubleDouble", A=v, B=float(m["minus"])), B=float(m["div"]))
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=m["name"], Value=w, bRemoveZeroWeight=False)
+    # the eye's gaze and blink scale with it (M_LundenLook EyeScale = uEye)
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="EyeScale",
+                 Value=fn.f(M + "MakeColor", R=value["eyeSize"], G=fn.f(M + "Multiply_DoubleDouble", A=value["eyeSize"], B=value["eyeShape"]), B=1.0, A=0.0))
     a = field("age")
     steps = fn.f(M + "Divide_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("AgeTable")), B=6)
     a_s = fn.f(M + "SelectInt", A=a, B=0, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=a, B=0), fn.f(M + "Less_IntInt", A=a, B=steps)))
@@ -2411,37 +2431,32 @@ def main(argv):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_PUMP_BUILD_OK")
         return
-    if "--choices-only" in argv:  # #2670: the component's code functions and the look menu, from the existing pieces
-        if [p for p in missing if p != MENU]:  # (the menu itself is made when missing)
-            raise RuntimeError(f"Build the existing avatar looks before updating the choices: {missing}")
-        bp = build_component(data, parts, life, social)
-        build_menu(parts, data)
-        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
-        for package in (COMPONENT, MENU):
-            if not ASSETS.save_asset(package, only_if_is_dirty=False):
-                raise RuntimeError(f"Could not save {package}")
-        u.log("LUNDEN_AVATAR_CHOICES_BUILD_OK")
-        return
-    if "--material-only" in argv:  # #2348: M_LundenLook alone, filled anew in place
-        if missing:
-            raise RuntimeError(f"Build the existing avatar looks before updating the material: {missing}")
-        avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
+    # #2670 --choices-only, #2348 --material-only, #3233 --pieces-only: one part of the looks anew; #2348: they combine
+    # in one editor start (material, then the pieces on it, then the component's functions and the menu)
+    partial = [f for f in ("--material-only", "--pieces-only", "--choices-only") if f in argv]
+    if partial:
+        if [p for p in missing if p != MENU or "--choices-only" not in partial]:  # (the menu itself is made when missing)
+            raise RuntimeError(f"Build the existing avatar looks before updating {', '.join(partial)}: {missing}")
+        saves = []  # (package, only if dirty)
+        if "--material-only" in partial:  # M_LundenLook alone, filled anew in place
+            avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
+            saves.append((MATERIAL, False))
+        if "--pieces-only" in partial:  # only the pieces' GLBs changed (their data), the rest of the looks as it is
+            import_pieces(parts, ASSETS.load_asset(MATERIAL))
+            # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)
+            saves += [(PIECES + "/" + p["name"], True) for p in parts["pieces"]]
+        if "--choices-only" in partial:  # the component's code functions and the look menu, from the existing pieces
+            build_component(data, parts, life, social)
+            build_menu(parts, data)
+            saves.append((MENU, False))
         ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
-        for package in (MATERIAL, COMPONENT):
-            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+        for package, dirty_only in saves + [(COMPONENT, False)]:
+            if not ASSETS.save_asset(package, only_if_is_dirty=dirty_only):
                 raise RuntimeError(f"Could not save {package}")
-        u.log("LUNDEN_AVATAR_MATERIAL_BUILD_OK")
-        return
-    if "--pieces-only" in argv:  # #3233: only the pieces' GLBs changed (their data), the rest of the looks as it is
-        if missing:
-            raise RuntimeError(f"Build the existing avatar looks before importing the pieces anew: {missing}")
-        import_pieces(parts, ASSETS.load_asset(MATERIAL))
-        ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
-        # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)
-        for package in [PIECES + "/" + p["name"] for p in parts["pieces"]] + [COMPONENT]:
-            if not ASSETS.save_asset(package, only_if_is_dirty=package != COMPONENT):
-                raise RuntimeError(f"Could not save {package}")
-        u.log("LUNDEN_AVATAR_PIECES_BUILD_OK")
+        for flag, ok in (("--material-only", "LUNDEN_AVATAR_MATERIAL_BUILD_OK"), ("--pieces-only", "LUNDEN_AVATAR_PIECES_BUILD_OK"),
+                         ("--choices-only", "LUNDEN_AVATAR_CHOICES_BUILD_OK")):
+            if flag in partial:
+                u.log(ok)
         return
     if check:
         if missing or have != spec:

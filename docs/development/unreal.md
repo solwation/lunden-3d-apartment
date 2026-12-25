@@ -5370,7 +5370,21 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   temples), the faint bag tint and matter skin (`AgeA`, `AgeB`, `AgeSeed`). Not carried: the face's age folds
   (`avatarsculpt.js` `scAge`, normal bumps finer than the mesh), and the strands' phase per figure is not the web's hash
   (`ageSeed`), so the same age greys in other strands.
-- **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): face and head sliders, the
+- **Face and head sliders (#2348).** Eye size and shape, nose size and width, ears, brow thickness and height, head
+  width, length and jaw, and the neck are morph targets as well (`avatar-parts.mjs` `faceOffsets`): one per direction
+  (`face_eye_x`, `face_eye_y`, `face_nose_x`, `face_nose_yz`, `face_ears` (also on the earrings), `face_brow_size`,
+  `face_brow_up`, `head_width`, `head_jaw`, `head_length`, `neck`), each the web's `faceShape` offset for one unit of its
+  weight. The nose is the head's own skin, so its two morphs come from `src/avatarnose.js` `noseSlideOffset` and the
+  `noseBlend` projection; the brow's slide along the forehead is the module's own `browSlide(headFront)`, which the
+  export's loader exposes. `ShapeLook` weights them as `(a · (b or 1) − minus) / div` of the fields' values per step
+  (`avatar-parts.json` `shape.face`; `head_jaw` is headWidth · jaw, `face_eye_y` eyeSize · eyeShape − 1) and sets
+  `M_LundenLook`'s `EyeScale` (`uEye`), with which the WPO node scales the gaze and blink offsets of a scaled eye as the
+  web does. Exact for one slider at a time; with several the web applies them in turn (the head's width also widens a
+  scaled eye), which the sum of the morphs leaves out: the product of two slider deltas, well under a millimetre. The
+  look menu offers all eleven under Ansikte with its own words (*guess*; the web's sliders have none).
+  `capture-avatar-looks.cjs CODE:face` and a `CODE:face` line in `Saved/avatar-looks-shots.txt` (`capture_avatar_looks.py`)
+  take the head close up (0.55 m in front, 1.6 m up).
+- **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): the nose's form, the
   gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth, freckles, make-up other than
   lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.
   A legacy code without a height takes 1 where the web uses the player's seeded `tall`. 10–21 draw calls per figure.
@@ -5422,8 +5436,9 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   `ChoiceStart`, `ChoiceCount`, `ValueList`, `ValueNames`); `StepValue` sets the next or previous value through
   `SetChoice` and then `Apply`, so a choice dresses the figure and is saved exactly as a typed code. The widget tree
   carries the metadata `Lunden.MenuTree`; an older tree is made again by the builder. `--choices-only` rebuilds the
-  component's functions and the menu from the existing pieces.
-- **Not offered** (the figure keeps the bind shape, see the looks section): face and head sliders, nose form,
+  component's functions and the menu from the existing pieces; #2348: `--material-only`, `--pieces-only` and
+  `--choices-only` combine in one editor start. The face and head sliders are under Ansikte (#2348).
+- **Not offered** (the figure keeps the bind shape, see the looks section): nose form,
   freckles, birthmarks and uneven skin, eye make-up, blush, metal, pattern and outerwear. A code that carries them
   keeps them through every choice.
 - `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the

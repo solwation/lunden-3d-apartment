@@ -251,9 +251,10 @@ const mirror = {
 
 // #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
 // order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
-// bind shape (face and head sliders, skin variation, eye make-up, blush, metal, pattern, outerwear) is not offered:
+// bind shape (the nose's form, skin variation, eye make-up, blush, metal, pattern, outerwear) is not offered:
 // choosing it would change nothing on the figure (docs/development/unreal.md). #2348: body build, hair length (morph
-// targets, avatar-parts.mjs) and age (M_LundenLook) are, as the web's sliders, one value per step.
+// targets, avatar-parts.mjs), the face and head sliders (morph targets too) and age (M_LundenLook) are, as the web's
+// sliders, one value per step.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 function buttons(type) {
   const rows = [...html.matchAll(new RegExp(`<button data-type="${type}" data-index="(-?\\d+)"([^>]*)>([^<]*)</button>`, 'g'))];
@@ -268,6 +269,20 @@ const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Gan
 const AGE_WORDS = ['Ung', 'Ung', 'Ung vuxen', 'Ung vuxen', 'Medelålders', 'Medelålders', 'Medelålders', 'Äldre', 'Äldre', 'Gammal', 'Mycket gammal']; // src/customizer.js AGE_WORDS
 // the web's hair-length slider has no words (src/customizer.js FACE_SECTIONS): these are the menu's own (*guess*), the middle the plain length
 const HAIR_LENGTH_WORDS = ['Mycket kort', 'Kort', 'Kortare', 'Lite kortare', 'Normal', 'Lite längre', 'Längre', 'Lång', 'Mycket lång'];
+// #2348: the face and head sliders (src/customizer.js FACE_SECTIONS) have no words either: per field the menu's own (*guess*),
+// from the small end through the plain middle to the large end
+const sliderWords = (low, lower, higher, high) => [`Mycket ${low}`, low[0].toUpperCase() + low.slice(1), lower[0].toUpperCase() + lower.slice(1),
+  `Lite ${lower}`, 'Normal', `Lite ${higher}`, higher[0].toUpperCase() + higher.slice(1), high[0].toUpperCase() + high.slice(1), `Mycket ${high}`];
+const FACE_WORDS = {
+  eyeSize: sliderWords('små', 'mindre', 'större', 'stora'), eyeShape: sliderWords('smala', 'smalare', 'rundare', 'runda'),
+  headWidth: sliderWords('smalt', 'smalare', 'bredare', 'brett'), headLength: sliderWords('kort', 'kortare', 'längre', 'långt'),
+  jaw: sliderWords('spetsig', 'spetsigare', 'kantigare', 'kantig'), neck: sliderWords('kort', 'kortare', 'längre', 'lång'),
+  noseSize: sliderWords('liten', 'mindre', 'större', 'stor'), noseWidth: sliderWords('smal', 'smalare', 'bredare', 'bred'),
+  ears: sliderWords('små', 'mindre', 'större', 'stora'), browThick: sliderWords('tunna', 'tunnare', 'tjockare', 'tjocka'),
+  browY: sliderWords('låga', 'lägre', 'högre', 'höga'),
+};
+const faceChoice = (key) => ({ key, group: 'Ansikte', title: C.AVATAR_SHAPE.fields[key].label, values: listed(FACE_WORDS[key]) });
+if (Object.values(FACE_WORDS).some((w) => w.length !== C.AVATAR_SHAPE.steps)) throw new Error('avatar-looks: the face slider steps changed');
 if (BUILD_WORDS.length !== C.AVATAR_BUILD.steps || AGE_WORDS.length !== C.AVATAR_AGE.steps || HAIR_LENGTH_WORDS.length !== C.AVATAR_SHAPE.steps)
   throw new Error('avatar-looks: the build, age or hair-length steps changed');
 const H = C.AVATAR_HEIGHT, heights = [];
@@ -285,6 +300,7 @@ const choices = [
   { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
+  ...['eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth', 'ears', 'browThick', 'browY'].map(faceChoice), // #2348
   { key: 'lipstick', group: 'Ansikte', title: 'Läppfärg', values: listed(C.AVATAR_MAKEUP.lips.names, 'Ingen läppfärg') },
   { key: 'top', group: 'Kläder', title: 'Tröja', values: buttons('top') },
   { key: 'cut', group: 'Kläder', title: 'Modell', values: buttons('cut') },

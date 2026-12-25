@@ -14,8 +14,15 @@
 // avatar-looks.json samples) and, with --out, the pieces' GLBs (build inputs for build_avatar_looks.py, not committed;
 // the JSON records their SHA-256). --check fails when the JSON no longer matches the web.
 //
-// Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): face and head sliders, the
-// gender's face form, tucking the hair under a hat, cloth, freckles, make-up other than lipstick, patterns.
+// Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): the nose's form, the gender's
+// face form, tucking the hair under a hat, cloth, freckles, make-up other than lipstick, patterns.
+//
+// Face and head sliders (#2348): eye size and shape, nose size and width, ears, brow thickness and height, head width,
+// length and jaw, and the neck are morph targets too (`faceMorphs` below). Each is the web's faceShape offset for one
+// unit of its weight (a part scaled about its anchor, the head widened / lengthened from the chin, the neck raised), so
+// one morph per direction and BPC_LundenLook computes the weight from the sliders' values (`shape.face`). Exact at the
+// bind pose for one slider at a time; with several at once the web applies them one after the other (the head's
+// width also widens a scaled eye), which the sum leaves out: the product of two slider deltas, well under a millimetre.
 //
 // Body build and hair length (#2348): morph targets on every piece they move (`shapeMorphs` below), so BPC_LundenLook
 // sets them by weight from the `shape` table. Both are exact at the bind pose: the web's offsets are piecewise linear in
@@ -55,7 +62,8 @@ export async function load(url, ctx, next) {
   if (!url.endsWith('/src/avatar.js')) return r;
   const text = String(r.source), from = 'const bases = new Map();';
   if (!text.includes(from)) throw new Error('avatar-parts: src/avatar.js has no ' + from);
-  return { ...r, source: text.replace(from, 'const bases = globalThis.__avatarBases = new Map();') };
+  // #2348: the brow height's slide along the forehead (faceShape's browSlide(headFront)), from the module's own head
+  return { ...r, source: text.replace(from, 'const bases = globalThis.__avatarBases = new Map();') + '\\nexport const __browSlide = () => browSlide(headFront);' };
 }`;
 register('data:text/javascript,' + encodeURIComponent(hooks), import.meta.url);
 globalThis.self ??= globalThis;
@@ -66,6 +74,7 @@ const { PHONE_PART } = await import(pathToFileURL(path.join(ROOT, 'src/avatarpho
 const BUILD = await import(pathToFileURL(path.join(ROOT, 'src/avatarbuild.js')).href);
 const AGE = await import(pathToFileURL(path.join(ROOT, 'src/avatarage.js')).href);
 const OLOF = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
+const NOSE = await import(pathToFileURL(path.join(ROOT, 'src/avatarnose.js')).href);
 const LOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-looks.json'), 'utf8'));
 const RIG = fs.readFileSync(path.join(ROOT, 'models/avatar-rigged.glb'));
 
@@ -293,7 +302,43 @@ function hairOffset(pos, anc, h) {
   const k = (h > 1 ? 0.4 : 0.55) * (h - 1) * Math.min(1, Math.max(0, -hy / 0.3));
   return [(hp[0] - hb.x) * k, (h - 1) * hy * lowK, (hp[2] - hb.z) * k];
 }
-const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short'];
+// --- the face and head sliders as morph targets (#2348, src/avatar.js faceShape) ---------------------------------------
+const FP = { head: 1, neck: 2, eye: 3, nose: 4, ear: 5, brow: 6, phoneNeck: 20, studs: 21, pearlStuds: 24, iris: 26, chain: 30 }; // src/avatar.js FACE_PART
+const WARP = C.AVATAR_FACE.warp, RJ = C.PVP_RIFLE_HEAD.jaw;
+const CHIN_Y = RJ.centre[1] - RJ.radius * RJ.scale[1]; // (faceShape's CHIN_Y: the head lengthens from its chin)
+const BROW_SLIDE = A.__browSlide(), SF = C.AVATAR_SHAPE.fields, BROW_UNIT = SF.browY.max, NECK_UNIT = SF.neck.max;
+const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+/** One morph per direction: [name, field a, field b or '', minus, divisor]; the weight is (a · (b or 1) − minus) / divisor
+ * with the fields' values (config.js avatarShape), as faceShape uses them: uEye = (eyeSize, eyeSize · eyeShape, 1),
+ * uNose = (noseSize · noseWidth, noseSize, noseSize), uEar, uBrow = (browThick, browY), uHead = (headWidth, headLength,
+ * jaw) with the lower face widened by headWidth · jaw, uNeck. */
+const FACE_MORPHS = [['face_eye_x', 'eyeSize', '', 1, 1], ['face_eye_y', 'eyeSize', 'eyeShape', 1, 1], ['face_nose_x', 'noseSize', 'noseWidth', 1, 1],
+  ['face_nose_yz', 'noseSize', '', 1, 1], ['face_ears', 'ears', '', 1, 1], ['face_brow_size', 'browThick', '', 1, 1], ['face_brow_up', 'browY', '', 0, BROW_UNIT],
+  ['head_width', 'headWidth', '', 1, 1], ['head_jaw', 'headWidth', 'jaw', 0, 1], ['head_length', 'headLength', '', 1, 1], ['neck', 'neck', '', 0, NECK_UNIT]];
+/** The face morphs' deltas of one vertex (bind position `p`, anchor `anc`, rounded facePart `fp`, the nose's height
+ * `nose` 0 … 1) into `out` at `i`. */
+function faceOffsets(out, i, p, anc, fp, nose) {
+  const put = (name, x, y, z) => { const o = out[name]; o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z; };
+  const d = [p[0] - anc[0], p[1] - anc[1], p[2] - anc[2]];
+  if (fp === FP.head) { // the nose is the head's own skin: src/avatarnose.js noseVertexGLSL (its slide's JS twin, one unit of each)
+    const q = [p[0] - HEAD_BIND.x, p[1] - HEAD_BIND.y, p[2] - HEAD_BIND.z];
+    const x = q[2] > 0 ? NOSE.noseSlideOffset(q[0], q[1], 0, [2, 1, 1]) : [0, 0, 0], yz = q[2] > 0 ? NOSE.noseSlideOffset(q[0], q[1], 0, [1, 2, 2]) : [0, 0, 0];
+    put('face_nose_x', ...x); put('face_nose_yz', yz[0], yz[1], yz[2] + nose * C.AVATAR_NOSE.maxProjection);
+  }
+  else if (fp === FP.eye || fp === FP.iris) { put('face_eye_x', d[0], 0, 0); put('face_eye_y', 0, d[1], 0); }
+  else if (fp === FP.nose) { put('face_nose_x', d[0], 0, 0); put('face_nose_yz', 0, d[1], d[2]); }
+  else if (fp === FP.ear || (fp >= FP.studs && fp <= FP.pearlStuds)) put('face_ears', ...d); // (earrings follow the ear's size)
+  else if (fp === FP.brow) { put('face_brow_size', ...d); put('face_brow_up', 0, BROW_UNIT, BROW_UNIT * BROW_SLIDE); }
+  // the head's width, length and jaw and the neck: every head part but the neck and what sits on the torso
+  // (headphones round the neck, necklaces, rings, bracelets, watches; the fingers and the phone have their own branch)
+  if (fp < 1 || fp >= FP.chain - 0.5 || fp === FP.phoneNeck) return;
+  const hb = HEAD_BIND, q = [p[0] - hb.x, p[1] - hb.y, p[2] - hb.z];
+  if (fp === FP.neck) { put('neck', 0, NECK_UNIT * Math.min(1, Math.max(0, (q[1] + 0.04) / 0.12)), 0); return; }
+  const low = (1 - smooth(WARP.y[1], WARP.y[0], q[1])) * smooth(WARP.z[0], WARP.z[1], q[2]);
+  put('head_width', q[0], 0, 0); put('head_jaw', q[0] * low, 0, 0); put('head_length', 0, q[1] - CHIN_Y, 0); put('neck', 0, NECK_UNIT, 0);
+}
+const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short',
+  ...FACE_MORPHS.map((m) => m[0])];
 /** Per vertex of a part (bind positions `pos`): the delta of every shape morph (name -> Float32Array k · 3). */
 function shapeMorphs(g, pos) {
   const at = g.attributes, k = at.position.count, out = Object.fromEntries(SHAPE_MORPHS.map((n) => [n, new Float32Array(k * 3)]));
@@ -309,8 +354,9 @@ function shapeMorphs(g, pos) {
         out[`build_${s.key}_heavy`][i * 3 + c] = heavy[c] - mid[c];
       }
     }
-    if (Math.round(at.facePart.array[i]) === HAIR_PART) {
-      const anc = [at.faceAnchor.array[i * 3], at.faceAnchor.array[i * 3 + 1], at.faceAnchor.array[i * 3 + 2]];
+    const fp = Math.round(at.facePart.array[i]), anc = [at.faceAnchor.array[i * 3], at.faceAnchor.array[i * 3 + 1], at.faceAnchor.array[i * 3 + 2]];
+    faceOffsets(out, i, p, anc, fp, at.noseBlend ? at.noseBlend.getX(i) : 0); // #2348
+    if (fp === HAIR_PART) {
       const long = hairOffset(p, anc, HL.max), short = hairOffset(p, anc, HL.min);
       for (let c = 0; c < 3; c++) { out.hair_long[i * 3 + c] = long[c]; out.hair_short[i * 3 + c] = short[c]; }
     }
@@ -329,6 +375,10 @@ const shapeTable = {
   hair: { steps: C.AVATAR_SHAPE.steps, mid: C.AVATAR_SHAPE.mid,
     long: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => { const h = C.avatarShape('hairLength', k); return r6(h > 1 ? (h - 1) / (HL.max - 1) : 0); }),
     short: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => { const h = C.avatarShape('hairLength', k); return r6(h < 1 ? (1 - h) / (1 - HL.min) : 0); }) },
+  // #2348: the face and head sliders: every field's value per step (config.js avatarShape) and each morph's rule (FACE_MORPHS)
+  face: { steps: C.AVATAR_SHAPE.steps, mid: C.AVATAR_SHAPE.mid,
+    fields: [...new Set(FACE_MORPHS.flatMap((m) => [m[1], m[2]]).filter(Boolean))].map((f) => ({ field: f, values: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => r6(C.avatarShape(f, k))) })),
+    morphs: FACE_MORPHS.map(([name, a, b, minus, div]) => ({ name, a, b, minus, div })) },
   // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams); the shader's constants are config.js AVATAR_AGE
   age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
   ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
@@ -489,7 +539,9 @@ function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d th
   }
   if (!buildKnown) for (const name of Object.keys(morphs)) delete morphs[name];
   Object.assign(morphs, { hair_long: h > 1 ? r6((h - 1) / (HL.max - 1)) : 0, hair_short: h < 1 ? r6((1 - h) / (1 - HL.min)) : 0 });
-  return { morphs, age: [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6) };
+  for (const [name, a, b, minus, div] of FACE_MORPHS) morphs[name] = r6((C.avatarShape(a, lk[a]) * (b ? C.avatarShape(b, lk[b]) : 1) - minus) / div); // #2348
+  const es = C.avatarShape('eyeSize', lk.eyeSize); // #2348: M_LundenLook EyeScale, faceShape's uEye
+  return { morphs, age: [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6), eye: [es, es * C.avatarShape('eyeShape', lk.eyeShape), 1].map(r6) };
 }
 const samples = LOOKS.samples.map((s) => {
   const lk = C.decodeAvatarLook(s.code, 'avatar-parts'), { values, pieces: names } = piecesOf(lk), sc = scaleOf(lk);
@@ -540,7 +592,9 @@ const out = {
   suit,
   samples,
   // #2348: more body builds, hair lengths and ages with the web's answers (tests/test_avatar_looks.py)
-  shapeCases: ['310231011177k0h8q100', '012340100d0h0', '012340100k8q50', '310231011177k3h6', '410231011177d2h1q70'].map((code) => {
+  // (and the face and head sliders, #2348: each end of every slider, and several at once)
+  shapeCases: ['310231011177k0h8q100', '012340100d0h0', '012340100k8q50', '310231011177k3h6', '410231011177d2h1q70',
+    '012340100e8o0n8b8r0', '310231011177e0o8w8l0j8', '012341100177t8y0a8w0l8j0', '410231011177n0b0r8t0y8a0e8o8'].map((code) => {
     const lk = C.decodeAvatarLook(code, 'avatar-parts');
     return { code, ...shapeOf(lk, Number.isInteger(lk.bodyBuild) || /d[0-9]/.test(code.slice(9))) };
   }),

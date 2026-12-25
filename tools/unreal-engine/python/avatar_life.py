@@ -524,7 +524,7 @@ if (headRole > 0.5 || facePart > 0.5) {{
   float3 eyeAnc = float3(sx * {_f(L['eyeAt'][0])}, {_f(HB[1] + L['eyeAt'][1])}, {_f(HB[2] + L['eyeAt'][2])});
   if (isEye) {{
     if (facePart > {FP['iris']}.0 - 0.5) {{
-      float2 gd = p.xy - eyeAnc.xy + float2(GazeX, GazeY);
+      float2 gd = p.xy - eyeAnc.xy + float2(GazeX, GazeY) / EyeScale.xy; // (#2348: the web's gaze in the scaled eye)
       float er = {_f(er)};
       gd.x = clamp(gd.x, -er * 0.98, er * 0.98);
       float gh = max(1.0 - (gd.x / er) * (gd.x / er), 0.0);
@@ -553,6 +553,9 @@ if (headRole > 0.5 || facePart > 0.5) {{
       }}
       p = eyeAnc + lq;
     }}
+    // #2348 the eye sliders: the morph targets scale the eye about its centre; the web's gaze and blink work in the
+    // eye's own unscaled frame and scale back (src/avatarlids.js lidBlink), so their offset scales with it
+    p = p0 + (p - p0) * EyeScale.xyz;
   }}
   if (Mouth > 0.001) {{
     p.y -= Mouth * mouthW * {_f(life['mouth']['drop'])};
@@ -613,7 +616,8 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
                 "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout",
                 "Time", "WindState", "WindHead", "WindTorso", "Hem", "SwayHair", "SwayBun", "SwayHem",
-                "UV1", "FlyOn", "CamRel", "TangentWS"]  # #2348: the flyaway hairs
+                "UV1", "FlyOn", "CamRel", "TangentWS",  # #2348: the flyaway hairs
+                "EyeScale"]  # #2348: the eye sliders (BPC_LundenLook ShapeLook: eyeSize, eyeSize · eyeShape, 1)
     _custom_inputs(w_node, w_inputs)
     # #2348 the flyaways: the camera from the vertex (world cm, before any offset) and the strand's tangent (its normal)
     fly_on = _scalar_param(mat, "FlyOn", 1.0, -1000, 2800)
@@ -649,6 +653,8 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
         node = _vector_param(mat, n, (0.0, 0.0, 0.0, 0.0), -1000, 2250 + i * 70)
         MATS.connect_material_expressions(node, "", w_node, n)
     MATS.connect_material_expressions(s_nodes["Kiss"], "", w_node, "Kiss")
+    eye_scale = _vector_param(mat, "EyeScale", (1.0, 1.0, 1.0, 0.0), -1000, 2700)  # #2348
+    MATS.connect_material_expressions(eye_scale, "", w_node, "EyeScale")
     for i in (0, 2, 3):
         MATS.connect_material_expressions(uvs[i], "", w_node, f"UV{i}")
     for n in ("Blink", "GazeX", "GazeY", "Mouth", "ExprSmile", "ExprSurprise", "ExprGrimace",

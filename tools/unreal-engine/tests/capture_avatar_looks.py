@@ -9,7 +9,9 @@ editor with a GPU and no window instead of run-tests.ps1 (which adds -nullrhi), 
         -ExecCmds="Automation RunTests Editor.Python.Lunden.test_avatar_looks_capture; Quit" -TestExit="Automation Test Queue Empty"
         -RenderOffScreen -unattended -nosplash -nosound -nop4 -abslog=<log>
 On a temporary lit level (not L_Lunden) one avatar per shot gets Look.ApplyLook(code) and SetMotion; a SceneCapture2D
-in front of it writes Saved/AvatarLooksCapture/unreal-<code>[-walk].png. Logs LUNDEN_AVATAR_LOOKS_CAPTURE_OK.
+in front of it writes Saved/AvatarLooksCapture/unreal-<code>[-walk|-face].png. Logs LUNDEN_AVATAR_LOOKS_CAPTURE_OK.
+#2348: a line CODE:face in Saved/avatar-looks-shots.txt is a close-up of the head (0.55 m in front, 1.6 m up, level;
+avatar-looks.html?face=1).
 """
 import json
 from pathlib import Path
@@ -32,7 +34,15 @@ EVERYTHING = "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p1
 SHOTS = [("310231011188", False), ("310231011177g34q53", False), (EVERYTHING, False), ("000000000100", False),
          ("444321113200", False), (EVERYTHING, True)]
 if (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").exists():  # #2348: other codes for one run (one per line, standing)
-    SHOTS = [(c.strip(), False) for c in (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").read_text().split() if c.strip()]
+    SHOTS = [(c.split(":")[0], "face" if c.endswith(":face") else False)
+             for c in (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").read_text().split() if c.strip()]
+MIRROR_LOOK = SHOTS[min(2, len(SHOTS) - 1)][0]
+
+
+def shot_name(code, walk):
+    return code + ("-walk" if walk is True else "-face" if walk == "face" else "")
+
+
 SPACING = 1000.0
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -50,11 +60,13 @@ sky.light_component.set_editor_property("real_time_capture", True)
 cls = u.load_class(None, AVATAR)
 for i, (code, walk) in enumerate(SHOTS):
     x = SPACING * (i + 1)  # clear of the origin, where PIE puts the default pawn
-    name = code + ("-walk" if walk else "")
+    name = shot_name(code, walk)
     # the figure faces -Y, towards a camera on -Y looking +Y
     avatar = actors.spawn_actor_from_class(cls, u.Vector(x, 0, 0), u.Rotator(roll=0, pitch=0, yaw=-90))
     avatar.tags = [f"shot:{name}"]
-    cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -420, 95), u.Rotator(roll=0, pitch=-2, yaw=90))
+    face = walk == "face"  # #2348: the head close up
+    cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -55 if face else -420, 160 if face else 95),
+                                        u.Rotator(roll=0, pitch=0 if face else -2, yaw=90))
     cam.tags = [f"cam:{name}"]
 # The mirror: BP_LundenMirror (as Level_LundenMirror places it, facing -X) on a wall, the player 0.8 m in front of it
 # (avatar-looks.json mirror.view); a SceneCapture2D takes the player's own view, the player's figure hidden from it.
@@ -98,16 +110,18 @@ def capture():
         avatars, cams = tagged(game, cls, "shot:"), tagged(game, u.SceneCapture2D, "cam:")
         shots = []
         for code, walk in SHOTS:
-            name = code + ("-walk" if walk else "")
+            name = shot_name(code, walk)
             look = [c for c in avatars[name].get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
             if not look.call_method("ApplyLook", (code,)):
                 raise RuntimeError("ApplyLook refused " + code)
-            avatars[name].call_method("SetMotion", (160.0 if walk else 0.0, 0.0, False, 0))
+            avatars[name].call_method("SetMotion", (160.0 if walk is True else 0.0, 0.0, False, 0))
+            if walk == "face":  # the web's figure looks straight ahead: here the eyes and head turn to the close camera
+                look.call_method("SetGazeOverride", (True, cams[name].get_actor_location()))
         for _ in range(45):
             yield
         OUT.mkdir(parents=True, exist_ok=True)
         for code, walk in SHOTS:
-            name = code + ("-walk" if walk else "")
+            name = shot_name(code, walk)
             comp = cams[name].capture_component2d
             rt = u.RenderingLibrary.create_render_target2d(game, WIDTH, HEIGHT, u.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
             comp.set_editor_property("texture_target", rt)
@@ -140,7 +154,7 @@ def capture():
         game_mirror = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, MIRROR))[0]
         mine_ = game_mirror.get_editor_property("Avatar")
         look = [c for c in mine_.get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
-        look.call_method("ApplyLook", (SHOTS[2][0],))
+        look.call_method("ApplyLook", (MIRROR_LOOK,))
         pawn = u.GameplayStatics.get_player_pawn(game, 0)
         pc = u.GameplayStatics.get_player_controller(game, 0)
         pawn.teleport(u.Vector(GLASS.x - FRONT, 0, 100.0), u.Rotator(roll=0, pitch=0, yaw=0))
@@ -164,7 +178,7 @@ def capture():
             yield
         u.RenderingLibrary.export_render_target(game, rt, str(OUT), "unreal-mirror.png")
         feet = pawn.get_nav_agent_location()
-        shots.append({"mirror": SHOTS[2][0], "camera": [round(v, 1) for v in (cam.get_camera_location().x, cam.get_camera_location().y,
+        shots.append({"mirror": MIRROR_LOOK, "camera": [round(v, 1) for v in (cam.get_camera_location().x, cam.get_camera_location().y,
                       cam.get_camera_location().z)], "feetZ": round(feet.z, 1), "rt": [rt.size_x, rt.size_y]})
         u.log(f"LUNDEN_AVATAR_LOOKS_CAPTURE {json.dumps(shots[-1])}")
         (OUT / "capture.json").write_text(json.dumps({"engine": u.SystemLibrary.get_engine_version(), "width": WIDTH,

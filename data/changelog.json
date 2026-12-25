@@ -1,4 +1,5 @@
 [
+  {"id": 2332, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan du ändra ögon, näsa, öron, ögonbryn, huvudform och hals i spegeln, och andra spelares ansikten ser ut som på webben.", "issues": [2348], "group": "avatars"},
   {"id": 2331, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet hamnar kaffet framför koppen som kattungen välter, inte under den.", "issues": [3311], "group": "cats"},
   {"id": 2330, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet lyser telefonen hos andra spelare från skärmen och inte inifrån telefonen.", "issues": [3311], "group": "avatars"},
   {"id": 2329, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet försvinner smulorna du torkar bort med disktrasan även för de andra i samma rum.", "issues": [2900], "group": "kitchen"},

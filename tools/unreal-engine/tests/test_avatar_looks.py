@@ -12,7 +12,8 @@ src/config.js by avatar-looks.mjs, which checks the same table against the web's
    web's bind-pose figure (within 1 cm, where the web's head keeps its size); BP_LundenAvatar gets the code and scales.
    #2348: for every sample and avatar-parts.json shapeCases the body build's and hair length's morph weights on the
    figure and age's material values (AgeA, AgeB) are the web's (avatarBuildStep, avatarShape, ageParams), and every
-   piece carries the morph targets the export wrote.
+   piece carries the morph targets the export wrote. The face and head sliders' morph weights and the eye's EyeScale
+   (faceShape's uEye) too.
 3. Play (PIE on L_Lunden, the save slot set aside by save_isolation): the hall mirror (Level_LundenMirror) has the
    player's own figure in the plain look; the look menu applies a typed code (the child's head bone grows as the
    web's), refuses an invalid one, saves the chosen one; the figure stands at the player's feet and the capture is the
@@ -109,6 +110,9 @@ else:
         age = [a.r, a.g, a.b, b.r, b.g, b.b]
         wrong = [f"{n} {got[n]:.4f} vs web {w}" for n, w in case["morphs"].items() if abs(got[n] - w) > 1e-4]
         wrong += [f"age {[round(v, 4) for v in age]} vs web {case['age']}"] if max(abs(x - y) for x, y in zip(age, case["age"])) > 1e-4 else []
+        e = mat.get_vector_parameter_value("EyeScale")
+        if "eye" in case and max(abs(x - y) for x, y in zip((e.r, e.g, e.b), case["eye"])) > 1e-4:
+            wrong.append(f"EyeScale {[round(v, 4) for v in (e.r, e.g, e.b)]} vs web {case['eye']}")
         if not applied:
             wrong.append("not applied")
         result["shapes"].append({"code": case["code"], "morphs": got, "age": age, "wrong": wrong})
