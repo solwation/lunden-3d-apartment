@@ -24,7 +24,8 @@ The hand (build_hand.py, harpoon_hand.py) takes, pockets and puts it back as a c
     web's ray test and the terrain): a fish is struck (Harpoon.strike: it comes back on the spear, it leaves the river as the
     rod's catch does, the splash), a solid surface holds it `stuck` s (stickSpear, the splat), then it is reeled back at
     `reel` (reelSpear, its point away from the gun); back in the gun (Harpoon.landed) a fish is laid at the player's feet as
-    a kept catch (BP_LundenRiverFishing.KeepLaid, Fishing.landSpeared) with the web's words;
+    a kept catch (BP_LundenRiverFishing.KeepLaid, Fishing.landSpeared) with the web's words, counted as the rod's catch
+    (BP_LundenRiverFishing.CountCatch, main.js onCatch, #2355: the statistics, the fishing quest, its Djurbok card);
   - the line from the muzzle to the spear while it is out.
 Not ported: the shark and the attacking shark (not in Unreal yet, #2664), the room's refusal of a catch ("Fisken slet sig"
 and HARPOON.verdict: the catch is believed as the rod's, river_fish_catch.py), the bank spot for a swimmer (Fishing.spearSpot:
@@ -444,6 +445,9 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     words = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=g.get("SayFirst"), B=word),
                    B=g.pure("KismetStringLibrary:Concat_StrStr", A=", ", B=g.pure("KismetStringLibrary:Concat_StrStr", A=cm, B=g.get("SayLast"))))
     g.run(fishing_cp + ":Say", target=g.get("Fishing"), Words=words)
+    # #2355: Fishing.landSpeared -> main.js onCatch, as the rod's catch: counted (fishCaught, the species), the quest's rod and
+    # catch, its Djurbok card (catches and the longest catch)
+    g.run(fishing_cp + ":CountCatch", target=g.get("Fishing"), Index=g.get("Catch"))
     play(g, "SplashSound", g.pure("Actor:K2_GetActorLocation", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)))
     g.set("Landings", g.op("Add_IntInt", A=g.get("Landings"), B=1))
     g.set("Catch", -1)

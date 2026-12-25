@@ -10,7 +10,7 @@ from river_fishing_input import (ACTOR, ME, add, and_, controller, eye, forward,
                                  location, not_, pawn, scale, subtract, view, xyz, z)
 
 HOME, ROD, FLIGHT, WAIT, BITE, FISH = range(6)
-METHODS = ("SetPhase", "LandNearPlayer", "Reel", "PutRod", "TryCast", "PlanBite", "LandCatch",
+METHODS = ("SetPhase", "LandNearPlayer", "Reel", "PutRod", "TryCast", "PlanBite", "CountCatch", "LandCatch",
            "UseFishing", "DrawRod", "DrawLine", "FishingFrame")  # (PlanBite: #2355's fixed spot, removed by #2696; kept to delete it)
 
 
@@ -100,7 +100,7 @@ def cast(bp, spec):
     phase(g, FLIGHT)
 
 
-def record_catch(g):
+def record_catch(g, index):
     """Last in a chain of its own branch, so a missing book never stops the landing's other steps."""
     step = g.named("Utilities|FlowControl|Sequence")
     g.step(step, exec_out="then_0")
@@ -108,30 +108,38 @@ def record_catch(g):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
     book = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(shark.BESTIARY)), shark.BESTIARY)
     card = g.pure("KismetStringLibrary:Concat_StrStr", A="fish:",
-                  B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked"))))
-    g.run(pp.class_path(shark.BESTIARY) + ":RecordBest", book, Id=card, Cm=g.item(g.get("FishCm"), g.get("Hooked")))
+                  B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), index)))
+    g.run(pp.class_path(shark.BESTIARY) + ":RecordBest", book, Id=card, Cm=g.item(g.get("FishCm"), index))
     g.run(pp.class_path(shark.BESTIARY) + ":Record", book, Id=card, Action="catch", Times=1)
     g.exec = pp.out(step, "then_1")
+
+
+def count_catch(bp):
+    """CountCatch(Index): main.js onCatch for the river fish Index, whatever landed it (the rod's LandCatch, the harpoon's
+    Landed: src/fishing.js land and landSpeared both call onCatch, #1953 / #2355)."""
+    g, p = pp.function(bp, "CountCatch", [("Index", pp.INT)])
+    index = p["Index"]
+    # #2876: src/stats.js recordFishCaught: the medal's counter and the species
+    g.run(ME + "CountStat", Key="fishCaught", Amount=1)
+    g.run(ME + "CountStat", Key=g.pure("KismetStringLibrary:Concat_StrStr", A="fishBySpecies.",
+          B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), index))), Amount=1)
+    quest.step(g, "rod")  # #2699: main.js onCatch: the rod, then the catch
+    quest.step(g, "catch")
+    # #2355: main.js onCatch: discoverCreature(`fish:<species>`, 'catch', { cm }): the card found, the catch counted and
+    # its longest length kept (the book lives on the player controller)
+    record_catch(g, index)
 
 
 def catch_fish(bp):
     g, _ = pp.function(bp, "LandCatch")
     g.run(ME + "PutRod")
     g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
-    # #2876: src/stats.js recordFishCaught: the medal's counter and the species
-    g.run(ME + "CountStat", Key="fishCaught", Amount=1)
-    g.run(ME + "CountStat", Key=g.pure("KismetStringLibrary:Concat_StrStr", A="fishBySpecies.",
-          B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked")))), Amount=1)
     g.run(ME + "Keep", Hooked=g.get("Hooked"))  # #2697: a kept catch with the hooked fish's identity, into the hand
     g.run(ME + "Say", Words=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr",
           A=g.pure("KismetStringLibrary:Concat_StrStr", A="Du fick en ", B=g.item(g.get("SpeciesWord"), g.item(g.get("FishSpecies"), g.get("Hooked")))),
           B=", "), B=g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString",
           InInt=g.item(g.get("FishCm"), g.get("Hooked"))), B=" cm!")))
-    quest.step(g, "rod")  # #2699: main.js onCatch: the rod, then the catch
-    quest.step(g, "catch")
-    # #2355: main.js onCatch: discoverCreature(`fish:<species>`, 'catch', { cm }): the card found, the catch counted and
-    # its longest length kept (the book lives on the player controller)
-    record_catch(g)
+    g.run(ME + "CountCatch", Index=g.get("Hooked"))  # main.js onCatch (#2876, #2699, #2355)
     # #2965: the landed fish leaves the river (river_fish_catch.py takes a hidden mesh for a catch and brings it back later)
     g.run(ME + "FindFish")  # (the river's fish, as a bite found them; empty until the first look)
     g.branch(g.pure("KismetArrayLibrary:Array_IsValidIndex", TargetArray=g.get("FishActors"), IndexToTest=g.get("Hooked")))
@@ -246,6 +254,7 @@ def build(bp, spec):
     """After SetPhase, LandNearPlayer (land_near_player) and the #2696 / #2697 functions, which these call."""
     reel_and_place(bp)
     cast(bp, spec)
+    count_catch(bp)
     catch_fish(bp)
     shark.late(bp, shark.contract(), {"WAIT": WAIT, "BITE": BITE, "FISH": FISH})  # #2965
     use_fishing(bp)

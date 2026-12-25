@@ -11,7 +11,9 @@ PIE on L_Lunden at 13:00 (the sky's clock stopped, so the river's fish stand sti
    A second shot is refused while the spear is out.
 4. A shot put on a course through a fish (the controller's state set as Harpoon.shoot would from 2 m before it, the player
    hovering over the water) strikes it: the fish leaves the river, comes back on the spear and lies at the player's feet as
-   a kept catch, with the web's words.
+   a kept catch, with the web's words. #2355: it counts as the rod's catch (main.js onCatch): fishCaught and the species'
+   counter +1, the fishing quest's rod and catch steps reached, its Djurbok card found with one more catch and its length as
+   the longest catch.
 5. E aimed at its home puts the gun back; E on the lid shuts it and the gun is hidden again.
 Pictures under Saved/Harpoon3066 when rendering.
 """
@@ -34,6 +36,8 @@ RESULTS = PROJECT / "Saved/Harpoon3066"
 C = json.loads((REPO / "tools/unreal-engine/harpoon-contract.json").read_text(encoding="utf-8"))
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 FISHING = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing.BP_LundenRiverFishing_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+BESTIARY = "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -94,6 +98,55 @@ def harpoon():
 
     def held():
         return hand.get_editor_property("Held")
+
+    def counters():
+        """#2355: the statistics' counters (BPC_LundenStats.LoadStats, as test_fish_quest.py)."""
+        stats = player.get_component_by_class(u.load_class(None, STATS))
+        saved = stats.call_method("LoadStats")
+        return {str(k): int(v) for k, v in saved.get_editor_property("Counters").items()}
+
+    def card(card_id):
+        """#2355: the controller's Djurbok card: (found, catches, longest cm)."""
+        saved = player.get_component_by_class(u.load_class(None, BESTIARY)).get_editor_property("Book")
+        if not saved:
+            return (False, 0, 0)
+        keys = [str(k) for k in saved.get_editor_property("ActionKeys")]
+        ids = [str(k) for k in saved.get_editor_property("BestIds")]
+        return (card_id in [str(k) for k in saved.get_editor_property("FoundIds")],
+                int(saved.get_editor_property("ActionCounts")[keys.index(card_id + "|catch")]) if card_id + "|catch" in keys else 0,
+                int(saved.get_editor_property("BestCm")[ids.index(card_id)]) if card_id in ids else 0)
+
+    def book_page(name, card_id):
+        """#2355: Meny → Djurbok → the card's page (as test_fish_quest.py): its "Dina möten" text and a picture."""
+        menu = player.get_component_by_class(u.load_class(None, "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C")).get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        yield
+        menu.get_editor_property("ExtBestiary").get_editor_property("on_clicked").broadcast()
+        for _ in range(8):
+            yield
+        cls = u.load_class(None, "/Game/Lunden/Bestiary/WBP_LundenBestiary.WBP_LundenBestiary_C")
+        panel = next(w for w in u.ObjectIterator(cls) if w.get_world() == game and w.is_in_viewport())
+        panel.call_method("ShowDetail", ([str(k) for k in panel.get_editor_property("CardIds")].index(card_id),))
+        for _ in range(30):
+            yield
+        words = str(panel.get_editor_property("StatsBox").get_content().get_text())
+        for _ in range(3):
+            yield
+        next(b for b in u.ObjectIterator(u.ScrollBox) if b.get_name() == "DetailScroll" and b.get_world() == game).scroll_to_end()
+        for _ in range(10):
+            yield
+        path = RESULTS / (name + ".png")
+        path.unlink(missing_ok=True)
+        if RHI:
+            u.SystemLibrary.execute_console_command(game, f'shot showui filename="{path.as_posix()}" -nosuffix', player)
+            for _ in range(90):
+                yield
+        panel.remove_from_parent()
+        menu.call_method("Close")
+        for _ in range(3):
+            yield
+        yield from frames(.3)
+        return words
 
     def look_at(point):
         player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), point))
@@ -219,6 +272,9 @@ def harpoon():
         yield from frames(.3)
         kept_before = sum(1 for k in fishing.get_editor_property("KeptUsed") if k)
         catches = fishing.get_editor_property("Catches")
+        word = str(fishing.get_editor_property("SpeciesWord")[fishing.get_editor_property("FishSpecies")[i]])
+        fish_cm = int(fishing.get_editor_property("FishCm")[i])
+        counted_before, card_before = counters(), card("fish:" + word)
         down = (target - player.player_camera_manager.get_camera_location()).normal()
         ctrl.set_editor_property("P", target - down * (C["harpoon"]["spear"] + 200))
         ctrl.set_editor_property("Vel", down * C["harpoon"]["speed"])
@@ -246,6 +302,19 @@ def harpoon():
         if landed["landings"] != 1 or landed["kept"] != 1 or landed["catches"] != 1 or not landed["notice"].startswith("Du harpunerade en ") \
                 or not landed["carriedHidden"] or held() != index:
             raise RuntimeError(f"Back in the gun the fish must lie at the player's feet as a catch: {landed}")
+        # #2355: counted as the rod's catch (main.js onCatch)
+        counted, after = counters(), card("fish:" + word)
+        tally = {"step": "counted", "species": word, "cm": fish_cm, "card": list(after), "cardBefore": list(card_before),
+                 "fishCaught": counted.get("fishCaught", 0) - counted_before.get("fishCaught", 0),
+                 "bySpecies": counted.get("fishBySpecies." + word, 0) - counted_before.get("fishBySpecies." + word, 0),
+                 "quest": {k: v for k, v in counted.items() if k.startswith("fishQuest.")}}
+        result["play"].append(tally)
+        if tally["fishCaught"] != 1 or tally["bySpecies"] != 1 or not after[0] or after[1] != card_before[1] + 1 \
+                or after[2] != max(card_before[2], fish_cm) or tally["quest"].get("fishQuest.rod", 0) < 1 or tally["quest"].get("fishQuest.catch", 0) < 1:
+            raise RuntimeError(f"A harpooned fish must count as the rod's catch: statistics, Djurbok card and the quest: {tally}")
+        tally["page"] = yield from book_page("bestiary-card", "fish:" + word)
+        if f"{fish_cm} cm" not in tally["page"]:
+            raise RuntimeError(f"The card's page must show the harpooned length as its longest catch: {tally}")
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
         look_at(pawn.get_actor_location() - u.Vector(0, 0, half))
         yield from frames(.4)

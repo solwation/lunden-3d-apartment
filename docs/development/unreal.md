@@ -241,7 +241,8 @@ tools/unreal-engine/python/build_harpoon.py   (#3066) the harpoon gun in its cus
                                    TryFlashlightClick) shoots the spear on its line, a river fish struck lies at the feet; build after
                                    build_interaction.py and build_river_fishing.py, before build_hand.py. Content/Lunden/Harpoon is versioned
 tools/unreal-engine/tests/test_harpoon.py     PIE: shut box hides the gun, E opens and takes, a shot into Höje å sticks in the bed and is
-                                   reeled back, a fish struck comes back on the spear and is kept, E puts back, E shuts; Saved/Harpoon3066
+                                   reeled back, a fish struck comes back on the spear and is kept and counted (#2355: statistics,
+                                   quest, its Djurbok card and page), E puts back, E shuts; Saved/Harpoon3066
 tools/unreal-engine/rifle-contract.mjs      (#3069) writes/--checks rifle-contract.json from src/rifle.js and furniture.js nordli: the
                                    rifle's and magazine's triangles, the flash, home in the drawer, carry row, RIFLE, the hold, hashes
 tools/unreal-engine/python/build_rifle.py     (#3069) the AK-47 in the NORDLI chest's wide bottom drawer (Level_l1007_interaction) and
@@ -11664,7 +11665,10 @@ not ported yet.
   at its length rides on the spear; the splash), a surface first holds the spear 5 cm deep for 0.35 s (the splat), then it is
   reeled back at 14 m/s, its point away from the gun. Back in the gun (`Landed`) a struck fish becomes a kept catch at the
   player's feet (`KeepLaid`, `river_fishing_keep.py`: Keep without the hand's take, so the gun stays in the hand), `Catches`
-  counts it and the station says "Du harpunerade en <art>, <cm> cm! Den ligger vid dina fötter." with the splash. Put down,
+  counts it and the station says "Du harpunerade en <art>, <cm> cm! Den ligger vid dina fötter." with the splash; since #2355
+  it then counts as the rod's catch (`CountCatch` on the station, which `LandCatch` also calls: main.js onCatch, the
+  statistics' `fishCaught` and species, the fishing quest's `rod` and `catch`, the species' Djurbok card with its catches and
+  longest catch). Put down,
   back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: the harpoon does not strike the shark (the weekly
   shark swims and is caught on the rod since #2965; the attacking shark is not ported); the room's refusal ("Fisken slet sig från harpunen", the 3 s
   verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
