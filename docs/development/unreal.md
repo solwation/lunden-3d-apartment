@@ -5409,8 +5409,18 @@ categories: arm targets, offset from the wrist, GLB hash) and, with `--out`, the
 so the import gives X ahead). `python/peer_held.py` (run by `build_network_peers.py`) imports them to
 `Network/Held/` and gives `BP_LundenPeer` `PickHeld` and `HeldStep`; `BPC_LundenLook.StepCarryHeld`
 (`avatar_social.py`) moves the arms. The flashlight keeps its own lamp and beam, now in the carried hand. The offset
-from the wrist to the grip is a *guess* (`POINT` in the script). Not ported: the lean under a load and the curled
-fingers.
+from the wrist to the grip is a *guess* (`POINT` in the script).
+
+**Fingers and load.** `avatar-held.json` / `avatar-aim.json` carry each thing's web grip (`gripFor`) and torso lean
+(`AVATAR_CARRY.kinds.*.lean`). The core look piece's bind shape is the free hand (relaxed grip plus the mean rest curl;
+the left hand never does anything else), and `avatar-parts.mjs` adds the right hand's morph targets
+`grip_cylinder` / `grip_pistol` / `grip_pinch` / `grip_flat`, which `BPC_LundenLook.StepCarryGrip` eases by `HeldGrip`
+(flat under the phone). The same step eases `CarryLeanDeg` (back under a box, a gift or a plant; not while seated,
+lying, waving or dancing), added to the torso bone in `ABP_LundenLook`. Not ported: the running hand's extra curl, the
+fingers' spring behind the arm swing and the per-figure unevenness of the rest curl.
+After a change to these: `avatar-parts.mjs --out …/Saved/avatar-parts`, `build_avatar_looks.py --pieces-only` (lock the
+changed piece and `BPC_LundenLook`), then `--pump-only` (also `ABP_LundenLook`, `WBP_LundenLookMenu`,
+`BP_LundenMirror`) and `build_network_peers.py`.
 
 Our own things: `BPC_LundenNetwork.HeldState` sends the category by the hand's carry id (`python/held_kinds.py`, a chain
 in the graph; fruit by the web's name), 'flashlightoff', and 'paper' for the drawing. `BP_LundenMirror.UpdateHeld`
@@ -5440,7 +5450,7 @@ or weapon, riding, swimming, lying, gym, cue, carried cat); `BPC_LundenLook` eas
 (`StepCarryPhone`), bows the head and holds back during a wave, hug, sip or dance. The phone and a 0.08 cd rect light
 (*guess*, tuned in PIE) show from `AVATAR_SMARTPHONE.show`; the screen's chat and keyboard are drawn by `M_LundenPhoneScreen`. A real
 light on purpose: the web only fakes the glow on the figure. As on the web, the mirror and the first-person body hold no
-phone. Not ported: the fingers' flat grip, and the "…" bubble the web's mirror shows over the own figure while typing.
+phone. The hand under it is flat (above). Not ported: the "…" bubble the web's mirror shows over the own figure while typing.
 
 ```text
 node tools/unreal-engine/avatar-phone.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-phone

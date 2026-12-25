@@ -15,9 +15,13 @@
 // the JSON records their SHA-256). --check fails when the JSON no longer matches the web.
 //
 // Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): face and head sliders, the
-// gender's face form, body build, hair length and tucking under a hat, finger poses, cloth, age, freckles, make-up,
+// gender's face form, body build, hair length and tucking under a hat, cloth, age, freckles, make-up,
 // patterns. Rings, bracelets and watches keep their metal's default colour; the clear lenses (see-through on the web) and
 // the smartphone in the hand are left out.
+//
+// Fingers (#2348, src/avatargrip.js): the web bends the finger capsules in its vertex shader. Here the exported bind
+// shape is the free hand (the relaxed grip with the figure's mean rest curl), and the right hand has one morph target
+// per grip (`grip_cylinder`, `grip_pistol`, `grip_pinch`, `grip_flat`), which BPC_LundenLook eases by what is held.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -52,6 +56,7 @@ register('data:text/javascript,' + encodeURIComponent(hooks), import.meta.url);
 globalThis.self ??= globalThis;
 const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const A = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
+const G = await import(pathToFileURL(path.join(ROOT, 'src/avatargrip.js')).href);
 const { PHONE_PART } = await import(pathToFileURL(path.join(ROOT, 'src/avatarphone.js')).href);
 const LOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-looks.json'), 'utf8'));
 const RIG = fs.readFileSync(path.join(ROOT, 'models/avatar-rigged.glb'));
@@ -200,6 +205,37 @@ for (const [sig, when] of rules) {
 const pieces = [...groups.values()].sort((a, b) => JSON.stringify(a.when).localeCompare(JSON.stringify(b.when)) || a.sigs[0].localeCompare(b.sigs[0]))
   .map((g, i) => ({ name: `SKM_LundenLookPiece_${String(i).padStart(3, '0')}`, any: g.when, parts: g.sigs.sort() }));
 
+// --- fingers (#2348) ---------------------------------------------------------------------------------------------------
+const FINGER_PART = 100; // src/avatar.js FACE_PART.finger: + side * 10 + finger * 2 + segment (side 0 = left)
+const GRIP_MORPHS = ['cylinder', 'pistol', 'pinch', 'flat'];
+/** The free hand's bend: the relaxed grip plus the mean of the web's uneven rest curl (src/avatargrip.js newRest). */
+const freeAngles = (() => {
+  const a = G.gripAngles('relaxed'), R = C.AVATAR_GRIP.rest;
+  for (let f = 0; f < 4; f++) for (let j = 0; j < 2; j++) a[f * 2 + j] += R.extra[f][j];
+  for (let j = 0; j < 2; j++) a[8 + j] += R.thumb[j];
+  return a;
+})();
+/** The finger vertices of one part bent as src/avatargrip.js fingerGLSL bends them: {position, normal} (copies). */
+function bent(part, angles) {
+  const fp = part.attributes.facePart.array[0] - FINGER_PART, side = Math.floor(fp / 10), f = Math.floor((fp % 10) / 2), seg = fp % 2;
+  const j = G.fingerJoints(f, side === 0 ? 1 : -1), bind = olof.bindAt(side === 0 ? 'handL' : 'handR');
+  const m = j.m.clone().add(bind), p = j.p.clone().add(bind), position = part.attributes.position.array.slice(), normal = part.attributes.normal.array.slice();
+  const v = new m.constructor(), turn = (array, i, centre, angle) => {
+    v.fromArray(array, i);
+    if (centre) v.sub(centre);
+    v.applyAxisAngle(j.axis, angle);
+    if (centre) v.add(centre);
+    v.toArray(array, i);
+  };
+  for (let i = 0; i < position.length; i += 3) {
+    if (seg === 1) { turn(position, i, p, angles[f * 2 + 1]); turn(normal, i, null, angles[f * 2 + 1]); }
+    turn(position, i, m, angles[f * 2]); turn(normal, i, null, angles[f * 2]);
+  }
+  return { position, normal };
+}
+const isFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART;
+const isRightFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART + 10;
+
 // --- GLB writer on the rig's own skeleton -----------------------------------------------------------------------------
 const rigJson = JSON.parse(RIG.subarray(20, 20 + RIG.readUInt32LE(12)).toString('utf8'));
 const rigBin = RIG.subarray(28 + RIG.readUInt32LE(12));
@@ -214,10 +250,16 @@ function glb(piece) {
   // Keep the exported vertex order left-to-right regardless of how those signatures sort.
   const squareRims = geos[0].attributes.facePart.getX(0) === RIM_SQUARE;
   if (squareRims) geos.sort((a, b) => a.attributes.position.getX(0) - b.attributes.position.getX(0));
+  const gripped = geos.some(isRightFinger) ? GRIP_MORPHS.map((name) => ({ name: `grip_${name}`, angles: G.gripAngles(name), pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) })) : [];
   let o = 0;
   for (const g of geos) {
     const k = g.attributes.position.count, at = g.attributes;
-    pos.set(at.position.array, o * 3); nor.set(at.normal.array, o * 3); we.set(at.skinWeight.array, o * 4);
+    const free = isFinger(g) ? bent(g, freeAngles) : { position: at.position.array, normal: at.normal.array };
+    pos.set(free.position, o * 3); nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
+    if (isRightFinger(g)) for (const t of gripped) {
+      const to = bent(g, t.angles);
+      for (let i = 0; i < k * 3; i++) { t.pos[o * 3 + i] = to.position[i] - free.position[i]; t.nor[o * 3 + i] = to.normal[i] - free.normal[i]; }
+    }
     for (let i = 0; i < k; i++) {
       for (let c = 0; c < 4; c++) jo[(o + i) * 4 + c] = jointOf[NAMES[at.skinIndex.array[i * 4 + c]]];
       const r = at.region.array[i];
@@ -257,12 +299,14 @@ function glb(piece) {
   const attributes = { POSITION: add(pos, 'VEC3', 5126, { min, max }), NORMAL: add(nor, 'VEC3', 5126), COLOR_0: add(col, 'VEC4', 5126),
     TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126),
     TEXCOORD_3: add(uv3, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
+  const bounds = (a) => ({ min: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v < t ? v : t, 0)), max: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v > t ? v : t, 0)) });
+  const targets = gripped.map((t) => ({ POSITION: add(t.pos, 'VEC3', 5126, bounds(t.pos)), NORMAL: add(t.nor, 'VEC3', 5126) }));
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];
   nodes[rootIdx] = { ...nodes[rootIdx], name: piece.name, mesh: 0, skin: 0 };
   const json = { asset: { version: '2.0', generator: 'lunden avatar-parts.mjs (#2291)' }, scene: 0, scenes: [{ nodes: [rootIdx] }], nodes,
-    meshes: [{ name: piece.name, primitives: [{ attributes, material: 0 }] }], materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }],
+    meshes: [{ name: piece.name, primitives: [{ attributes, material: 0, ...(targets.length ? { targets } : {}) }], ...(targets.length ? { extras: { targetNames: gripped.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }], materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }],
     skins: [{ joints: skin.joints, inverseBindMatrices: inv, skeleton: skin.skeleton }], accessors, bufferViews: views, buffers: [{ byteLength: chunks.reduce((t, b) => t + b.length, 0) }] };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const bin = Buffer.concat(chunks), head = Buffer.alloc(12);

@@ -15,6 +15,7 @@ const OUT = path.join(ROOT, 'tools/unreal-engine/avatar-aim.json');
 const src = (name) => import(pathToFileURL(path.join(ROOT, 'src', name)).href);
 const { AVATAR_AIM: A } = await src('config.js');
 const { aimPose, aimKind } = await src('avataraim.js');
+const G = await src('avatargrip.js');
 const { armTarget } = await src('avatar.js');
 
 const round = (v) => Math.round(v * 1e4) / 1e4 + 0;
@@ -32,7 +33,7 @@ const items = Object.keys(A.byWeapon).filter((key) => key !== 'web').map((key) =
   const kind = aimKind(key), K = A.kinds[kind], aims = kind !== 'swing';
   const zero = aimPose(key, 0);
   const item = {
-    key, kind,
+    key, kind, grip: G.gripFor('', key), carryLean: 0,
     R: side(aims ? zero.R : armTarget.forward(-1, lift)), L: side(zero.L),
     sinM: aims ? K.R.reach : 0, reachM: aims ? K.R.reach : 0,
     lSinM: K.L?.reach ?? 0, lReachM: K.L?.reach ?? 0,

@@ -26,6 +26,7 @@ const { HELD_CATEGORIES } = await src('heldcategory.js');
 const { carryPose, carryKind } = await src('avatarcarry.js');
 const { armTarget } = await src('avatar.js');
 const { ghostItem } = await src('ghostprops.js');
+const { gripFor } = await src('avatargrip.js');
 
 const args = process.argv.slice(2), check = args.includes('--check');
 const outDir = args.includes('--out') ? path.resolve(args[args.indexOf('--out') + 1]) : null;
@@ -75,6 +76,8 @@ for (const key of HELD_CATEGORIES) {
     // the targets at gaze pitch p: y + sinM sin p, z + reachM (cos p - 1); tilt: the thing points along the gaze
     sinM: kind === 'aim' ? K.reach : kind === 'eyes' ? 0.1 : 0, reachM: kind === 'aim' ? K.reach : 0,
     tilt: kind === 'aim' && key !== 'rod',
+    // src/ghosts.js animate: the fingers' grip (src/avatargrip.js) and the torso's lean under the thing (rad, + forward)
+    grip: gripFor(key, ''), carryLean: K.lean,
     offsetCm: vec(point.map((v, i) => v - hold[i] + shift[i])),
   });
 }

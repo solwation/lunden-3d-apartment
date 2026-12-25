@@ -43,7 +43,8 @@ REACH_DATA = Path(__file__).resolve().parents[1] / "avatar-reach.json"  # #2348
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepCarryPhone", "StartReach", "StepReachPose", "StepCarryReach",
+GRIP_EASE, CARRY_EASE = 14.0, 7.0  # 1/s: config.js AVATAR_GRIP.ease and AVATAR_CARRY.ease
+SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepCarryGrip", "StepCarryPhone", "StartReach", "StepReachPose", "StepCarryReach",
                     "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
                     "StartDance", "StepDance", "StepIdle", "StepSleep")
@@ -62,6 +63,10 @@ def social_vars():
             # the shoulders), HeldArm 0/1 and its eased weight
             "HeldArm": REAL, "HeldAlpha": REAL, "HeldTwo": BOOL, "HeldRAt": VECTOR, "HeldRPole": VECTOR,
             "HeldLAt": VECTOR, "HeldLPole": VECTOR,
+            # #2348: the fingers round it (peer_held.py HeldGrip: 0 free, 1 cylinder, 2 pistol, 3 pinch, 4 flat), each grip
+            # morph's eased weight, and the torso's lean under a heavy thing: its aim and the eased angle (degrees)
+            "HeldGrip": BP.get_basic_type_by_name("int"), "GripCylinder": REAL, "GripPistol": REAL, "GripPinch": REAL,
+            "GripFlat": REAL, "CarryLeanTarget": REAL, "CarryLeanDeg": REAL,
             # #2348: the phone while another player types or is away (peer_phone.py sets PhoneOn): its linear weight (the
             # phone shows from AVATAR_SMARTPHONE.show), the eased one, the head down and the torso's lean (degrees)
             "PhoneOn": BOOL, "PhoneW": REAL, "PhoneS": REAL, "PhoneHeadDeg": REAL, "PhoneLeanDeg": REAL,
@@ -781,6 +786,27 @@ def build_social_functions(bp, social, helpers):
     fn.finish(fresh=True)
     BP.compile_blueprint(bp)
 
+    # StepCarryGrip(Delta): #2348 src/avatargrip.js easeGrip on the right hand's grip morphs (avatar-parts.mjs), and
+    # src/ghosts.js carryLean: eased back under a heavy thing, not while waving or dancing
+    fn = Fn(bp, "StepCarryGrip", [("Delta", REAL)])
+    carried = lambda: fn.f(M + "Greater_DoubleDouble", A=fn.get("HeldArm"), B=0.5)  # noqa: E731
+    grip = lambda: fn.f(M + "SelectInt", A=4, B=fn.f(M + "SelectInt", A=fn.get("HeldGrip"), B=0, bPickA=carried()),  # noqa: E731
+                        bPickA=fn.f(M + "Greater_DoubleDouble", A=fn.get("PhoneS"), B=0.5))  # the phone lies on the open hand
+    free = fn.all(carried(), fn.f(M + "LessEqual_DoubleDouble", A=fn.get("WaveT"), B=0.0),
+                  fn.f(M + "LessEqual_DoubleDouble", A=fn.get("DanceAmt"), B=0.0))
+    fn.set("CarryLeanDeg", FnExpr(fn, {"a": fn.get("CarryLeanDeg"), "dt": fn.params["Delta"], "rate": CARRY_EASE,
+                                       "to": fn.f(M + "SelectFloat", A=fn.get("CarryLeanTarget"), B=0.0, bPickA=free)}).run(
+        "n = a + (to - a) * min(1, dt * rate)")["n"])
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+    for index, name in enumerate(("Cylinder", "Pistol", "Pinch", "Flat"), 1):
+        to = fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=fn.f(M + "EqualEqual_IntInt", A=grip(), B=index))
+        fn.set("Grip" + name, FnExpr(fn, {"a": fn.get("Grip" + name), "to": to, "dt": fn.params["Delta"], "rate": GRIP_EASE}).run(
+            "n = a + (to - a) * min(1, dt * rate)")["n"])
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fn.get("Figure"), MorphTargetName="grip_" + name.lower(),
+                     Value=fn.get("Grip" + name), bRemoveZeroWeight=False)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
     build_reach_functions(bp, social, helpers)
 
     fn = Fn(bp, "StartWave", [])
@@ -806,6 +832,7 @@ def build_social_functions(bp, social, helpers):
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
     fn.set("HeldAlpha", FnExpr(fn, {"c": fn.get("HeldArm"), "a": fn.get("HeldAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
+    fn.exec_call(mine("StepCarryGrip"), Delta=fn.lget("Dt"))  # #2348
     fn.exec_call(mine("StepReachPose"), Delta=fn.lget("Dt"))  # #2348 (before the phone: a reach keeps it away)
     # #2348: the phone (src/avatartype.js typeStep), held back while a gesture owns the body
     free = fn.all(fn.get("PhoneOn"), fn.f(M + "Less_DoubleDouble", A=fn.get("ReachT"), B=0.0), fn.f(M + "LessEqual_DoubleDouble", A=fn.get("WaveT"), B=0.0),

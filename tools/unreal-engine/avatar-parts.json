@@ -225,7 +225,7 @@
   { "name": "SKM_LundenLookPiece_101", "any": [
     { "watch": [ 6]}], "parts": 4, "vertices": 234, "sha256": "bce7886cbfb326dd20064acb55087ee9b78aa1d174531b6e5e1f183ba3894128"},
   { "name": "SKM_LundenLookPiece_102", "any": [
-    {}], "parts": 47, "vertices": 17988, "sha256": "40a79399f43c4a5f2636d46a84d430c908981d2e3e4d3f4a95ce14a260625f07"}
+    {}], "parts": 47, "vertices": 17988, "sha256": "3208152cc24873a9730f430adaf2b4eb84aaa2442d08142e4828666b400ea97a"}
  ],
  "suit": { "torsoWidth": 0.391, "torsoY": 0.9, "torsoTop": 0.71, "mask": 0.291667, "headMin": [ -0.09572, 1.518, -0.098], "headSize": [ 0.191439, 0.243, 0.233952], "headFront": 0.018976, "red": "#c8202a", "blue": "#1d3f9a", "roughness": 0.92
  },

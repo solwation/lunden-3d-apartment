@@ -20,11 +20,13 @@ entry per weapon after the carried categories, without a mesh: both wrists follo
 blaster two-handed, the bow drawn, the wand one-handed), the torso leans with it (AimLeanDeg), the saber and the ball keep
 the forward hand with the saber's cut (SwingSw). peer_torch.py's props are placed at HeldItem, i.e. in the right hand.
 
-Not carried: the web's lean under a heavy load and the curled fingers round the thing (avatar.js setGrip).
+The fingers close round it (HeldGrip, the web's grip for it; avatar_social.py StepCarryGrip) and a heavy thing leans the
+torso back (CarryLeanTarget, src/avatarcarry.js `lean`, not while seated or lying).
 """
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import unreal as u
@@ -52,9 +54,10 @@ FUNCTIONS = ("PickHeld", "HeldStep", "WeaponStep")
 MIRROR_FUNCTION = "UpdateHeld"
 MIRROR_EXTRA = ("WeaponStep", "PaintWeapons")
 VECTORS = ("HeldRAt", "HeldRPole", "HeldLAt", "HeldLPole", "HeldOffset", "HeldSwingCm")
-REALS = ("HeldSinCm", "HeldReachCm", "HeldLSinCm", "HeldLReachCm", "HeldPoleSinCm", "HeldLean")
+REALS = ("HeldSinCm", "HeldReachCm", "HeldLSinCm", "HeldLReachCm", "HeldPoleSinCm", "HeldLean", "HeldCarryLeanDeg")
 BOOLS = ("HeldTwo", "HeldTilt")
 M = "KismetMathLibrary:"
+GRIPS = ("relaxed", "cylinder", "pistol", "pinch", "flat")  # HeldGrip's values (src/avatargrip.js)
 
 
 def spec():
@@ -155,7 +158,7 @@ def components(component):
 
 def variables(bp):
     mesh = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
-    pp.variables(bp, {"HeldKeys": pp.array(pp.STRING), "HeldMeshes": pp.array(mesh), "HeldIndex": pp.INT, "CueAiming": pp.BOOL,
+    pp.variables(bp, {"HeldKeys": pp.array(pp.STRING), "HeldMeshes": pp.array(mesh), "HeldIndex": pp.INT, "HeldGripIds": pp.array(pp.INT), "CueAiming": pp.BOOL,
                       **{n: pp.array(pp.VEC) for n in VECTORS}, **{n: pp.array(pp.REAL) for n in REALS},
                       **{n: pp.array(pp.BOOL) for n in BOOLS}, "SwingSw": pp.REAL, "HeldShownKey": pp.STRING})
 
@@ -176,18 +179,21 @@ def defaults(cdo, meshes):
             ("HeldLReachCm", [i.get("lReachM", 0.0) * 100.0 for i in items]),
             ("HeldPoleSinCm", [i.get("poleSinM", 0.0) * 100.0 for i in items]), ("HeldLean", [i.get("lean", 0.0) for i in items]),
             ("HeldSwingCm", vector(i.get("swingM", (0, 0, 0)) for i in items)),
+            ("HeldCarryLeanDeg", [math.degrees(i["carryLean"]) for i in items]),
+            ("HeldGripIds", [GRIPS.index(i["grip"]) for i in items]),
             ("HeldTwo", [i["L"] is not None for i in items]), ("HeldTilt", [i["tilt"] for i in items]), ("HeldIndex", -1)):
         cdo.set_editor_property(name, value)
 
 
-def pose(g, look, figure, look_path, turn, pitch_deg, shown, lamp):
+def pose(g, look, figure, look_path, turn, pitch_deg, shown, lamp, posed):
     """The arms' targets for HeldIndex at the gaze pitch and the thing at the right wrist. `pitch_deg`, `shown` and `lamp`
     make fresh pins, as `turn` (the figure's rotation, its forward
-    +X; the look's Figure mesh is turned from it); `lamp` (or None) says that the figure's own Torch stands in for the thing."""
+    +X; the look's Figure mesh is turned from it); `lamp` (or None) says that the figure's own Torch stands in for the thing; `posed` is the figure's Pose (not 0: seated or lying)."""
     index = lambda name: g.item(g.get(name), g.get("HeldIndex"))  # noqa: E731
     visible = shown if lamp is None else (lambda: g.op("BooleanAND", A=shown(), B=g.op("Not_PreBool", A=lamp())))
     g.set("HeldArm", g.op("SelectFloat", A=1.0, B=0.0, bPickA=shown()), pp.class_path(look_path), look)
     g.set("AimLeanDeg", 0.0, pp.class_path(look_path), look)
+    g.set("CarryLeanTarget", 0.0, pp.class_path(look_path), look)
     g.run("SceneComponent:SetVisibility", g.get("HeldItem"), bNewVisibility=visible(), bPropagateToChildren=False)
     g.branch(shown())
     limit = spec()["pitchLimit"] * 180.0 / 3.141592653589793
@@ -207,6 +213,9 @@ def pose(g, look, figure, look_path, turn, pitch_deg, shown, lamp):
     # src/avataraim.js `lean` per rad of pitch (negative = back when looking up), as degrees of torso roll (+ = forward)
     g.set("AimLeanDeg", g.op("Multiply_DoubleDouble", A=index("HeldLean"), B=pitch()), pp.class_path(look_path), look)
     g.set("HeldTwo", index("HeldTwo"), pp.class_path(look_path), look)
+    g.set("HeldGrip", index("HeldGripIds"), pp.class_path(look_path), look)
+    g.set("CarryLeanTarget", g.op("SelectFloat", A=index("HeldCarryLeanDeg"), B=0.0, bPickA=g.op("EqualEqual_IntInt", A=posed(), B=0)),
+          pp.class_path(look_path), look)
     # the thing at the right wrist (last frame's pose), its offset turned with the body; a tilting one follows the gaze
     yaw = lambda: pp.out(g.node_of(M + "BreakRotator", InRot=turn()), "Yaw")  # noqa: E731
     wrist = g.pure("SceneComponent:GetSocketLocation", figure, InSocketName="handR")
@@ -245,7 +254,7 @@ def install(bp, rig, rig_path, look_path, child_actor):
                          B=g.op("Not_PreBool", A=g.op("BooleanOR", A=cue(), B=ridden())))
     lamp = lambda: g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("Holding"), B="flashlight")  # noqa: E731
     turn = lambda: g.pure("SceneComponent:K2_GetComponentRotation", g.get("Figure"))  # noqa: E731
-    pose(g, look, figure, look_path, turn, lambda: g.get("ViewPitch"), shown, lamp)
+    pose(g, look, figure, look_path, turn, lambda: g.get("ViewPitch"), shown, lamp, lambda: g.get("Pose"))
 
     def seated(w):
         clothing = w.get("Look", pp.class_path(rig_path), child_actor(w, rig))
@@ -359,6 +368,7 @@ def install_mirror(bp, rig_path, look_path):
     empty.set("HiddenActors", empty.get("HeldHidden"), CAPTURE, empty.get("Capture"))
     empty.set("HeldArm", 0.0, pp.class_path(look_path), look)
     empty.set("AimLeanDeg", 0.0, pp.class_path(look_path), look)
+    empty.set("CarryLeanTarget", 0.0, pp.class_path(look_path), look)
     empty.run("SceneComponent:SetVisibility", empty.get("HeldItem"), bNewVisibility=False, bPropagateToChildren=False)
     g.run("StaticMeshComponent:SetStaticMesh", g.get("HeldItem"), NewMesh=g.item(g.get("HeldMeshes"), g.get("HeldIndex")))
     actor = g.get("HeldActor", pp.class_path(HAND), hand)
@@ -373,4 +383,5 @@ def install_mirror(bp, rig_path, look_path):
     pp.link(cue.exec, pp.inp(joined, "execute"))
     g.set("HiddenActors", g.get("HeldHidden"), CAPTURE, g.get("Capture"))
     turn = lambda: g.pure("Actor:K2_GetActorRotation", g.get("Avatar"))  # noqa: E731
-    pose(g, look, figure, look_path, turn, lambda: p["Pitch"], shown, None)
+    pose(g, look, figure, look_path, turn, lambda: p["Pitch"], shown, None,
+         lambda: g.get("Pose", pp.class_path(rig_path), g.get("Avatar")))

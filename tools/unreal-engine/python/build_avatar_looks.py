@@ -2354,8 +2354,9 @@ def main(argv):
             raise RuntimeError(f"Build the existing avatar looks before importing the pieces anew: {missing}")
         import_pieces(parts, ASSETS.load_asset(MATERIAL))
         ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
+        # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)
         for package in [PIECES + "/" + p["name"] for p in parts["pieces"]] + [COMPONENT]:
-            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+            if not ASSETS.save_asset(package, only_if_is_dirty=package != COMPONENT):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_PIECES_BUILD_OK")
         return

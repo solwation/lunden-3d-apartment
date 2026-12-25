@@ -11,6 +11,8 @@
   {
    "key": "rifle",
    "kind": "long",
+   "grip": "pistol",
+   "carryLean": 0,
    "R": {
     "at": [
      -0.1,
@@ -140,6 +142,8 @@
   {
    "key": "nerf",
    "kind": "long",
+   "grip": "pistol",
+   "carryLean": 0,
    "R": {
     "at": [
      -0.1,
@@ -269,6 +273,8 @@
   {
    "key": "bow",
    "kind": "bow",
+   "grip": "cylinder",
+   "carryLean": 0,
    "R": {
     "at": [
      -0.14,
@@ -398,6 +404,8 @@
   {
    "key": "wand",
    "kind": "one",
+   "grip": "cylinder",
+   "carryLean": 0,
    "R": {
     "at": [
      -0.2,
@@ -483,6 +491,8 @@
   {
    "key": "saber",
    "kind": "swing",
+   "grip": "cylinder",
+   "carryLean": 0,
    "R": {
     "at": [
      -0.2,
@@ -513,6 +523,8 @@
   {
    "key": "ball",
    "kind": "swing",
+   "grip": "flat",
+   "carryLean": 0,
    "R": {
     "at": [
      -0.2,

@@ -172,7 +172,9 @@ def run():
                  "atWrist": round((item.get_world_location() - figure.get_socket_location("handR")).length(), 1),
                  "fromWrist": [round(v, 1) for v in u.MathLibrary.inverse_transform_direction(
                      u.Transform(u.Vector(), avatar.get_actor_rotation()), item.get_world_location() - figure.get_socket_location("handR")).to_tuple()],
-                 "wantFromWrist": HELD[mesh.get_name()[len("SM_LundenHeld_"):]]["offsetCm"] if mesh else None}
+                 "wantFromWrist": HELD[mesh.get_name()[len("SM_LundenHeld_"):]]["offsetCm"] if mesh else None,
+                 "grip": {n: round(figure.get_morph_target("grip_" + n), 2) for n in ("cylinder", "pistol", "pinch", "flat")},
+                 "carryLean": round(look.get_editor_property("CarryLeanDeg"), 2)}
             result["samples"][name] = s
             return s
 
@@ -191,7 +193,8 @@ def run():
         yield from wait(1.5)
         s = sample("cup")
         check("mirror_holds_the_cup", s["visible"] and s["mesh"] == "SM_LundenHeld_" + expected(ident) and s["captureOnly"]
-              and s["alphaR"] > 0.95 and s["offR"] < 6 and math.dist(s["fromWrist"], s["wantFromWrist"]) < 2 and thing.get_name() in s["hidden"], thing=ident, **s)
+              and s["alphaR"] > 0.95 and s["offR"] < 6 and math.dist(s["fromWrist"], s["wantFromWrist"]) < 2 and thing.get_name() in s["hidden"]
+              and s["grip"]["cylinder"] > 0.95, thing=ident, **s)
         yield from shot("unreal-mirror-cup")
         for which, two in (("furn_life_fridge_2", True), ("waste-bag-rest", False)):  # (the same actor in hand, another kind)
             take(which)
