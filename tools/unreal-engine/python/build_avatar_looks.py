@@ -2349,6 +2349,16 @@ def main(argv):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_CHOICES_BUILD_OK")
         return
+    if "--material-only" in argv:  # #2348: M_LundenLook alone, filled anew in place
+        if missing:
+            raise RuntimeError(f"Build the existing avatar looks before updating the material: {missing}")
+        avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
+        ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
+        for package in (MATERIAL, COMPONENT):
+            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+                raise RuntimeError(f"Could not save {package}")
+        u.log("LUNDEN_AVATAR_MATERIAL_BUILD_OK")
+        return
     if "--pieces-only" in argv:  # #3233: only the pieces' GLBs changed (their data), the rest of the looks as it is
         if missing:
             raise RuntimeError(f"Build the existing avatar looks before importing the pieces anew: {missing}")

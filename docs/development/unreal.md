@@ -5384,6 +5384,19 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
 After a change: `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`), `build_avatar_looks.py
 --choices-only` (`BPC_LundenLook`, `WBP_LundenLookMenu`), `build_network_peers.py`. Test: `tests/test_peer_jump.py`.
 
+## Avatars: wind on the hair and the hem (#2348)
+
+`src/avatarwind.js` round `src/sitewind.js` `siteWindOffset`, for every figure whose look component sees it outdoors.
+`BPC_LundenLook.StepWind` reads the sky's `WindSpeed` / `WindFromDeg`, eases `windsim.js` `windPower` (4 s) and fades it
+indoors (0.8 s); `M_LundenLook` computes each group's offset (hair, bun, hem) in its WPO node and lays it on as
+`swayGLSL` does, only outwards. Numbers: `avatar-life.json` `wind`. The hem's vertices are marked in the pieces'
+`COLOR_0.b` (`avatar-parts.mjs`: region top, skinned wholly to the torso). Not ported: the sway springs from the body's
+own movement (#2014); the wind is far slower than they are, so the target is used as it is.
+
+After a change: `avatar-life.mjs`; `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (lock the
+changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu). Test:
+`tests/test_peer_wind.py`.
+
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 
 `avatar-life.mjs` writes `avatar-life.json` from `src/config.js` (`AVATAR_BLINK`, `AVATAR_GAZE`, `AVATAR_LIDS`,

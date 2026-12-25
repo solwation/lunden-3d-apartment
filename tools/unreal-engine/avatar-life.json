@@ -333,6 +333,77 @@
       0.09
     ]
   },
+  "wind": {
+    "groups": {
+      "ease": 0.8,
+      "hair": {
+        "weight": 0.012,
+        "flutter": 0.006,
+        "freq": 2.4,
+        "steady": 0.008,
+        "lift": 0.35,
+        "max": 0.032,
+        "seed": 0
+      },
+      "bun": {
+        "weight": 0.004,
+        "flutter": 0.002,
+        "freq": 2.9,
+        "steady": 0.002,
+        "lift": 0.3,
+        "max": 0.011,
+        "seed": 1.7
+      },
+      "hem": {
+        "weight": 0.009,
+        "flutter": 0.004,
+        "freq": 2,
+        "steady": 0.006,
+        "lift": 0,
+        "max": 0.022,
+        "seed": 3.1
+      }
+    },
+    "ease": 0.8,
+    "powerEase": 4,
+    "power": {
+      "full": 13,
+      "gamma": 0.9,
+      "knee": 0.6,
+      "top": 0.8
+    },
+    "site": {
+      "lean": 0.35,
+      "side": 0.3,
+      "harmonic": 0.35,
+      "gust": {
+        "freq": 0.31,
+        "wave": 0.06,
+        "depth": 0.45
+      },
+      "phase": [
+        0.23,
+        0.31
+      ],
+      "max": 0.35,
+      "flutterFreq": 5.3,
+      "flutterCap": 0.6
+    },
+    "hairY": 0.09,
+    "bun": [
+      0.212,
+      -0.078
+    ],
+    "hairDepth": 0.22,
+    "bunRadius": [
+      0.045,
+      0.07
+    ],
+    "hemFade": [
+      0,
+      0.14
+    ]
+  },
   "wet": {
     "wetRate": 0.0125,
     "dryIndoor": 0.0033333333333333335,

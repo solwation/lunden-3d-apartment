@@ -169,12 +169,72 @@ def _vector_param(mat, name, rgba, x, y):
     return p
 
 
+def wind_code(life):
+    """#2348: the wind on long hair, the bun and the hem, at the end of the WPO node. src/avatarwind.js stepWind's target
+    per group (src/sitewind.js siteWindOffset at the bone, plus the steady push and the lift), in the bone's bind frame,
+    laid on the vertices as src/avatarsway.js swayGLSL does: only outwards, so nothing goes into the body.
+    WindState = (downwind x, downwind z (Unreal Y), power), WindHead = (head x, z in m, 1 without a hat),
+    WindTorso = (torso x, z in m)."""
+    W, HB, TB = life["wind"], life["bind"]["head"], life["bind"]["torso"]
+    S, groups = W["site"], W["groups"]
+    rows = [groups[n] for n in ("hair", "bun", "hem")]
+    column = lambda key: "{" + ", ".join(_f(g[key]) for g in rows) + "}"  # noqa: E731
+    return f"""if (WindState.z > 0.0001) {{
+  float wW[3] = {column('weight')}; float wF[3] = {column('flutter')}; float wQ[3] = {column('freq')};
+  float wS[3] = {column('steady')}; float wL[3] = {column('lift')}; float wM[3] = {column('max')}; float wD[3] = {column('seed')};
+  float3 wo[3];
+  float2 dir = WindState.xy;
+  float power = WindState.z;
+  for (int i = 0; i < 3; i++) {{
+    float2 a2 = i == 2 ? WindTorso.xy : WindHead.xy;
+    float3 bx = i == 2 ? TorsoX.xyz : HeadX.xyz;
+    float3 bz = i == 2 ? TorsoZ.xyz : HeadZ.xyz;
+    float ph = a2.x * {_f(S['phase'][0])} + a2.y * {_f(S['phase'][1])};
+    float gust = {_f(1 - S['gust']['depth'])} + {_f(S['gust']['depth'])} * sin(Time * {_f(S['gust']['freq'])} - dot(a2, dir) * {_f(S['gust']['wave'])});
+    float s = sin(Time * wQ[i] + ph) + {_f(S['harmonic'])} * sin(Time * wQ[i] * 2.37 + ph * 1.7);
+    float c = sin(Time * wQ[i] * 0.71 + ph + 1.3);
+    float al = ({_f(S['lean'])} + s) * wW[i] * gust;
+    float sd = {_f(S['side'])} * c * wW[i] * gust;
+    float fp = min(power, {_f(S['flutterCap'])});
+    float seed = wD[i] + a2.x * 0.7;
+    float2 o = float2(dir.x * al - dir.y * sd, dir.y * al + dir.x * sd) * power
+      + wF[i] * fp * float2(sin(Time * {_f(S['flutterFreq'])} + seed), cos(Time * {_f(S['flutterFreq'])} * 1.13 + seed * 1.31));
+    float l = length(o);
+    if (l > {_f(S['max'])}) o *= {_f(S['max'])} / l;
+    o += dir * wS[i] * power;
+    l = length(o);
+    if (l > wM[i]) o *= wM[i] / l;
+    float3 w3 = float3(o, 0.0);
+    wo[i] = float3(dot(w3, normalize(bx)), min(wM[i], wL[i] * length(o)), dot(w3, normalize(bz)));
+  }}
+  if (abs(facePart - {life['bind']['faceParts']['hair']}.0) < 0.5) {{
+    float sy = p0.y - {_f(HB[1] + W['hairY'])};
+    float sw = pow(saturate(-sy / {_f(W['hairDepth'])}), 1.6) * WindHead.z;
+    float3 bc = float3({_f(HB[0])}, {_f(HB[1] + W['bun'][0])}, {_f(HB[2] + W['bun'][1])});
+    float bw = 1.0 - smoothstep({_f(W['bunRadius'][0])}, {_f(W['bunRadius'][1])}, distance(p0, bc));
+    float2 hn = normalize(p0.xz - float2({_f(HB[0])}, {_f(HB[2])}) + float2(0.0, -0.0001));
+    float2 bn = normalize(p0.xz - bc.xz + float2(0.0, -0.0001));
+    float3 hs = wo[0] * sw;
+    float3 bs = wo[1] * bw * WindHead.z;
+    dHead.xz += hn * max(0.0, dot(hn, hs.xz)) + bn * max(0.0, dot(bn, bs.xz));
+    dHead.y += max(0.0, hs.y) + max(0.0, bs.y);
+  }}
+  if (Hem > 0.5) {{
+    float2 en = normalize(p0.xz + float2(0.0, 0.0001));
+    float hw = 1.0 - smoothstep({_f(W['hemFade'][0])}, {_f(W['hemFade'][1])}, p0.y - {_f(TB[1])});
+    dTorso.xz += en * max(0.0, dot(en, wo[2].xz)) * hw;
+  }}
+}}"""
+
+
 def build_look_material(mat_path, region_params, life, social_kiss):
     """M_LundenLook: region colours + wet/snow/exertion BaseColor & Roughness + blink/gaze/mouth/expr/chest WPO."""
-    if ASSETS.does_asset_exist(mat_path):
-        ASSETS.delete_asset(mat_path)
-    folder, name = mat_path.rsplit("/", 1)
-    mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    mat = ASSETS.load_asset(mat_path) if ASSETS.does_asset_exist(mat_path) else None
+    if mat is None:  # (an existing one is filled anew: the pieces and the component keep their reference)
+        folder, name = mat_path.rsplit("/", 1)
+        mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    else:
+        MATS.delete_all_material_expressions(mat)
     mat.set_editor_property("used_with_skeletal_mesh", True)
 
     # #3100: four UV sets at most. A skeletal mesh keeps MAX_TEXCOORDS = 4 and the GPU-skin vertex factory refuses a
@@ -404,6 +464,7 @@ if (headRole < 0.5 && BreathChest + BreathBelly + BreathShoulder > 0.00001) {{
   dTorso.z = BreathChest * brCw + BreathBelly * brBw;
   dTorso.y = BreathChest * brCw * {_f(C['chestUp'])} + BreathShoulder * exp(-dot(brS, brS));
 }}
+{wind_code(life)}
 return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
      + TorsoX.xyz * dTorso.x + TorsoY.xyz * dTorso.y + TorsoZ.xyz * dTorso.z;"""
 
@@ -413,10 +474,17 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     w_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
     w_inputs = ["UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
-                "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout"]
+                "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout",
+                "Time", "WindState", "WindHead", "WindTorso", "Hem"]
     _custom_inputs(w_node, w_inputs)
     vc = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 520)  # #3207: alpha = 1 - pucker
     MATS.connect_material_expressions(vc, "A", w_node, "Pout")
+    MATS.connect_material_expressions(vc, "B", w_node, "Hem")  # #2348: the torso garment (the wind on its hem)
+    clock = MATS.create_material_expression(mat, u.MaterialExpressionTime, -1200, 620)
+    MATS.connect_material_expressions(clock, "", w_node, "Time")
+    for i, n in enumerate(("WindState", "WindHead", "WindTorso")):
+        node = _vector_param(mat, n, (0.0, 0.0, 0.0, 0.0), -1000, 2250 + i * 70)
+        MATS.connect_material_expressions(node, "", w_node, n)
     MATS.connect_material_expressions(s_nodes["Kiss"], "", w_node, "Kiss")
     for i in (0, 2, 3):
         MATS.connect_material_expressions(uvs[i], "", w_node, f"UV{i}")
@@ -476,7 +544,7 @@ return saturate(Alpha * exp(-r2 * 2.6) * mask * lump);""")
 LIFE_FUNCTIONS = (
     "GetSyncState",
     "SolveGaze", "StepBlink", "StepGaze", "StepExpression", "StepTalking",
-    "ReadWeather", "StepWeather", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
+    "ReadWeather", "StepWeather", "StepWind", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
     "SetWeatherOverride", "SetExpressionCues", "TriggerFlinch", "SetTalking",
     "SetGazeOverride", "SetLookAngles", "SyncSelfState",
 )
@@ -526,6 +594,10 @@ def life_vars():
         "Wet": REAL, "Snow": REAL, "Outdoors": BOOL, "Coldness": REAL,
         "WeatherRain": REAL, "WeatherSnow": REAL, "WeatherHail": BOOL, "WeatherTemp": REAL,
         "UseWeatherOverride": BOOL, "OverrideOutdoors": BOOL, "OverrideRain": REAL,
+        # #2348: the sky's wind (m/s and where it blows from, deg), its eased power and the indoor fade (src/sitewind.js,
+        # src/avatarwind.js), 1 without a hat, and the downwind direction with the power for the material
+        "WindSpeed": REAL, "WindFrom": REAL, "WindPow": REAL, "WindOn": REAL, "WindSeen": BOOL, "WindHat": REAL,
+        "WindState": VECTOR,
         "OverrideSnow": REAL, "OverrideHail": BOOL, "OverrideTemp": REAL,
         "OuterWorn": BOOL, "OuterIndoorT": REAL,
         "SkyRef": BP.get_object_reference_type(u.Actor),
@@ -1039,6 +1111,8 @@ def _build_weather(bp, life, helpers, sky_cls, step_cls):
     fn.set("WeatherSnow", other_get(fn, sky, "Snow", SKY_CLASS))
     fn.set("WeatherHail", other_get(fn, sky, "Hail", SKY_CLASS))
     fn.set("WeatherTemp", other_get(fn, sky, "Temperature", SKY_CLASS))
+    fn.set("WindSpeed", other_get(fn, sky, "WindSpeed", SKY_CLASS))
+    fn.set("WindFrom", other_get(fn, sky, "WindFromDeg", SKY_CLASS))
 
     # Then_1: check Outdoors via player's BPC_LundenStepSurface.StepInfo(OwnerLocation)
     fn.cur = out(seq, "Then_1")
@@ -1058,6 +1132,32 @@ def _build_weather(bp, life, helpers, sky_cls, step_cls):
     loc = fn.f("Actor:K2_GetActorLocation", self_=fn.f("ActorComponent:GetOwner"))
     info = fn.exec_call(STEP_CLASS + ":StepInfo", self_=st, Location=loc)
     fn.set("Outdoors", out(info, "Outdoor"))
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    # StepWind(Delta): #2348 src/windsim.js windPower eased (src/sitewind.js), faded indoors (src/avatarwind.js)
+    W = life["wind"]
+    fn = Fn(bp, "StepWind", [("Delta", REAL)])
+    e = FnExpr(fn, {"dt": fn.params["Delta"], "v": fn.get("WindSpeed"), "out": fn.get("Outdoors"),
+                    "seen": fn.get("WindSeen"), "pw": fn.get("WindPow"), "on": fn.get("WindOn"), "wf": fn.get("WindFrom"),
+                    "full": W["power"]["full"], "gamma": W["power"]["gamma"], "knee": W["power"]["knee"],
+                    "span": W["power"]["top"] - W["power"]["knee"], "tau": W["powerEase"], "fade": W["ease"],
+                    "rad": math.pi / 180.0}).run("""
+        lin = pow(clamp(v / full, 0, 1), gamma)
+        goal = select(lin <= knee, lin, knee + span * (1 - exp(0 - (lin - knee) / span)))
+        np = select(seen, pw + (goal - pw) * (1 - exp(0 - dt / tau)), goal)
+        target = select(out, 1, 0)
+        o = select(seen, on + (target - on) * (1 - exp(0 - dt / fade)), target)
+        no = select(o < 0.03 and not out, 0, o)
+        dx = 0 - sin(wf * rad)
+        dz = cos(wf * rad)
+    """)
+    fn.set("WindState", fn.f(M + "MakeVector", X=e["dx"], Y=e["dz"], Z=fn.f(M + "Multiply_DoubleDouble", A=e["np"], B=e["no"])))
+    fn.set("WindPow", e["np"])
+    fn.set("WindOn", e["no"])
+    fn.set("WindSeen", True)
+    fn.set("WindHat", fn.f(M + "SelectFloat", A=0.0, B=1.0, bPickA=fn.f(
+        M + "Greater_IntInt", A=fn.f(mine("LookField"), pin="Value", Name="hat"), B=0)))
     fn.finish(fresh=True)
     BP.compile_blueprint(bp)
 
@@ -1333,6 +1433,17 @@ def _build_push_material(bp, life, helpers):
     ):
         fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=mat, ParameterName=pname, Value=fn.get(vname))
 
+    # #2348: the wind (downwind and power), and where the head and the torso are in it (m)
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=mat, ParameterName="WindState",
+                 Value=fn.f(M + "Conv_VectorToLinearColor", InVec=fn.get("WindState")))
+    for bone_name, name, third in (("head", "WindHead", fn.get("WindHat")), ("torso", "WindTorso", 0.0)):
+        at = fn.f(M + "BreakTransform", pin="Location",
+                  InTransform=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=bone_name))
+        vec = fn.f(M + "Add_VectorVector", A=fn.f(M + "Multiply_VectorVector", A=at, B="0.01,0.01,0.0"),
+                   B=fn.f(M + "MakeVector", X=0.0, Y=0.0, Z=third))
+        fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=mat, ParameterName=name,
+                     Value=fn.f(M + "Conv_VectorToLinearColor", InVec=vec))
+
     # Push world-space bone basis vectors (cm per web metre) for head and torso
     for bone_name, prefix in (("head", "Head"), ("torso", "Torso")):
         bt = fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=bone_name)
@@ -1415,6 +1526,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     d = fn.params["Delta"]
     fn.exec_call(mine("ReadWeather"))
     fn.exec_call(mine("StepWeather"), Delta=d)
+    fn.exec_call(mine("StepWind"), Delta=d)
     fn.exec_call(mine("StepBlink"), Delta=d)
     fn.exec_call(mine("StepGaze"), Delta=d)
     if gestures:

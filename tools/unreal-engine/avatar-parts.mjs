@@ -272,7 +272,9 @@ function glb(piece) {
       // space can move them: r the torso (1, the printed atlas), g red all over (3 knees and feet, 4 hands). The head (2)
       // is UV2.y's headRole, everything else is blue. M_LundenLook reads only the alpha; the colour itself is in UV1 / UV2.
       const role = Math.round(at.suitRole.array[i]);
-      col.set([role === 1 ? 1 : 0, role === 3 || role === 4 ? 1 : 0, 0, 1 - (at.pucker ? at.pucker.array[i] / 255 : 0)], (o + i) * 4);
+      // b: #2348 the torso garment (skinned wholly to the torso, region top): its hem stirs in the wind (swayGLSL)
+      const hem = r === 1 && NAMES[at.skinIndex.array[i * 4]] === 'torso' && at.skinWeight.array[i * 4] > 0.99 ? 1 : 0;
+      col.set([role === 1 ? 1 : 0, role === 3 || role === 4 ? 1 : 0, hem, 1 - (at.pucker ? at.pucker.array[i] / 255 : 0)], (o + i) * 4);
       // #3100: four UV sets at most (a skeletal mesh keeps MAX_TEXCOORDS = 4); the shade is the colour's red (UV1.x).
       uv.set([r, at.position.array[i * 3 + 2]], (o + i) * 2); // UV0: the colour region (src/avatar.js REGION), #2671 bind pos z
       uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where

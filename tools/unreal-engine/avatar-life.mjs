@@ -142,6 +142,14 @@ const out = {
   talk: C.AVATAR_TALK,
   breath: C.AVATAR_BREATH,
   chest: C.AVATAR_CHEST,
+  // #2348: the wind on long hair, the bun and the hem (src/avatarwind.js round src/sitewind.js siteWindOffset; the
+  // weights of src/avatarsway.js swayGLSL). The springs between are not carried: the wind is far slower than they are.
+  wind: {
+    groups: C.AVATAR_WIND, ease: C.AVATAR_WIND.ease, powerEase: C.SITE_WIND.easeSeconds, power: C.WIND.power,
+    site: (({ lean, side, harmonic, gust, phase, maxDisplacement, crown }) => ({ lean, side, harmonic, gust, phase, max: maxDisplacement, flutterFreq: crown.flutterFreq, flutterCap: crown.flutterCap }))(C.SITE_WIND),
+    hairY: C.AVATAR_HAIR.centre[1], bun: [C.AVATAR_HAIR.bunAt[1], C.AVATAR_HAIR.bunAt[2]], hairDepth: C.AVATAR_SWAY.hairDepth,
+    bunRadius: C.AVATAR_SWAY.bunRadius, hemFade: C.AVATAR_SWAY.hemFade,
+  },
   wet: { ...C.AVATAR_WET, snowColorHex: hex(C.AVATAR_WET.snowColor), snowColorLinear: srgbLinear(C.AVATAR_WET.snowColor) },
   outer: {
     coldBelow: C.AVATAR_OUTERWEAR.coldBelow,
