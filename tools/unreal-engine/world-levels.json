@@ -84,6 +84,13 @@
       "what": "grill sausages from the fridge's pack and hot-dog buns from the pantry's bag: grilled on the kettle grills, put in a bun and eaten"
     },
     {
+      "package": "/Game/Lunden/Generated/Clubhouse/Level_klubbhus_popcorn",
+      "owner": "#2352",
+      "builder": "build_popcorn.py (after import_world.py --zones klubbhus-popcorn, build_clubhouse.py and build_hob.py)",
+      "streaming": "always",
+      "what": "the playhouse's popcorn cart: popping, the glass case, tubs off the stack, eating them and the bin"
+    },
+    {
       "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_chicken_pieces",
       "owner": "#2341",
       "builder": "build_chicken_pieces.py (after import_world.py --zones l1007-chicken-pieces and build_oven.py)",

@@ -12,7 +12,7 @@ RULES = (
     ("furn_rifle", ""), ("furn_flashlight", ""),
     ("furn_remote_", "remote"), ("furn_book_", "book"), ("furn_watering_can", "tool"), ("furn_vacuum_", "tool"),
     ("furn_dishcloth", "tool"), ("furn_binoculars", "binoculars"), ("furn_freezer_fries", "fries"),
-    ("furn_fridge_chicken", "chicken"), ("furn_chickenpiece_", "drumstick"), ("furn_fridge_beer_", "bottle"), ("furn_harpoon", "harpoon"),
+    ("furn_fridge_chicken", "chicken"), ("furn_chickenpiece_", "drumstick"), ("furn_popcorn_", "popcorn"), ("furn_fridge_beer_", "bottle"), ("furn_harpoon", "harpoon"),
     ("furn_spray_", "spray"),
     ("furn_life_plates_", "plate"), ("furn_life_glasses_", "cup"), ("furn_life_utensils_", "tool"),
     ("furn_life_fridge_0", "food"), ("furn_life_fridge_1", "food"), ("furn_life_laundryBasket_", "bag"),

@@ -1928,6 +1928,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root: chicken.root, zone: CHICKEN_PIECES_ZONE, triangles: chicken.triangles, what: 'the legs, wings and bits of the cooked chicken' });
     measurements.interaction.chickenPieces = chicken.rows;
   }
+  if (measurements.interaction.clubhouse) { // #2352: the popcorn cart's moving parts; last, so every earlier zone keeps its bytes
+    const { POPCORN_ZONE, exportPopcorn } = await import('./export-popcorn.js');
+    const popcorn = await exportPopcorn(FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root: popcorn.root, zone: POPCORN_ZONE, triangles: popcorn.triangles, what: "the popcorn cart's kernels, glass and tubs" });
+    measurements.interaction.popcorn = popcorn.rows;
+  }
+
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

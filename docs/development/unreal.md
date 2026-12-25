@@ -137,6 +137,11 @@ tools/unreal-engine/tests/test_clubhouse_use.py  PIE: disco off at the switch an
 tools/unreal-engine/billiard-contract.mjs     (#2679) writes/--checks billiard-contract.json from src/billiardphysics.js,
                                    billiardrules.js and billiards.js: table frame, constants, rack, respot grid, pockets, board/cue
                                    rack placement, texts, physics fixtures and a scripted 8-ball round with the web's messages
+tools/unreal-engine/export-popcorn.js         export (#2352): the zone `klubbhus-popcorn` and `interaction.popcorn` (the cart's kernels,
+                                   nested tubs, glass and four loose tubs, pick boxes, held pose, texts) from src/popcorn.js
+tools/unreal-engine/python/build_popcorn.py   after import_world.py --zones klubbhus-popcorn, build_clubhouse.py and build_hob.py, before
+                                   build_hand.py (popcorn_hand.py, popcorn_audio.py): BP_LundenPopcorn (versioned, Content/Lunden/Popcorn)
+tools/unreal-engine/tests/test_popcorn.py     PIE -WithRhi (LUNDEN_POPCORN_CAPTURE): pop, take, fill, eat, bin, put down, restart
 tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
                                    billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
                                    16 balls, a table cue, the board with mode/rack buttons and four picks; --check. #3000: the
@@ -2455,6 +2460,28 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sausages
 Results: [docs/verification/2873/](../verification/2873/README.md).
 
 Results: [docs/verification/2641/](../verification/2641/README.md).
+
+### The popcorn cart (#2352)
+
+The cart of `src/popcorn.js` (#1567) in the playhouse entry. The static cart and bin are clubhouse boxes;
+`BP_LundenPopcorn` owns what moves: E on the yellow button pops the case full (4 s, crackle and pling), E on the stack
+gives a new tub to the hand, E on the glass case fills it (six tubs a batch), the right mouse button, the pad's RT or an
+otherwise unused left click takes a bite (six to a tub, the kernels sink), E on the cart's bin throws it away. An empty
+tub is package waste in the flats' bins. The stack refills below two; a fifth tub reuses the one put down longest ago.
+Saved as KitchenValues `l1007.popcorn.p` / `.s` / `.b<t>`; the hand keeps where a tub stands. Another player sees a
+carried tub and hears the bite. Not ported: the shared room's tubs (the web's things `m0`..`m3`), the tub's tilt at the
+mouth, the "Ät" prompt, and the web's rule that a seated player with food does not pick a film from across the salon
+(here the left click at the screen opens the dialog; the right button still eats).
+
+```text
+run-python.ps1 tools/unreal-engine/python/import_world.py --zones klubbhus-popcorn
+run-python.ps1 tools/unreal-engine/python/build_popcorn.py
+run-python.ps1 tools/unreal-engine/python/build_hand.py       (lock BPC_LundenHand)
+run-python.ps1 tools/unreal-engine/python/build_network.py    (lock BPC_LundenNetwork: the tubs' held category)
+run-python.ps1 tools/unreal-engine/python/compose_world.py    (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_popcorn.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_popcorn
+```
 
 ## Seasons (#2295)
 
