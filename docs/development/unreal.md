@@ -2333,8 +2333,11 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   brödet"). With no place in view E takes a bite: three for a sausage (a raw one says "Grilla korven först"), four for a
   bun or hot dog, each shorter; the last eats it. The save keeps every sausage's and bun's state, cooking, bites, kettle
   and spot (`KitchenValues` `l1007.sausages.s<i>.*`, `b<j>.*`, `hotdogs`); the hand's save keeps their places.
-  *Not ported:* the rustle and chew sounds, the pack's and bag's opening and counts, the eating animation,
-  the hot-dog score, putting a sausage back into its pack. (Oven tray and air fryer: see "Oven and oven tray".)
+  The first E on a pack or bag put down outside its store opens it (#2341, `life.js` `open`, a badge line; saved
+  `packOpen` / `bagOpen`), the pack and bag show what is left in them (`ShowCounts` hides the taken links and buns) and an
+  eaten hot dog counts `hotdogs` ("Korv med bröd!" and its points).
+  *Not ported:* the rustle and chew sounds, closing the pack or bag again, the eating animation, putting a sausage back
+  into its pack. (Oven tray and air fryer: see "Oven and oven tray".)
 - **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
   sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
   `GRILL.sparks` sparks (a 1.2–2.7 s life, 1.6 m over the rim, spreading ±0.2 m) are one mesh of tiny quads per effect

@@ -170,6 +170,8 @@ def run():
 
     def take_from_pack():
         box = sv("PackBox").get_actor_location()
+        if not sv("PackOpen"):  # (#2341: the first E opens the pack)
+            yield from use(box, (370, box.y))
         yield from use(box, (370, box.y))
 
     try:

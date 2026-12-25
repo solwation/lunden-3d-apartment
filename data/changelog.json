@@ -1,4 +1,5 @@
 [
+  {"id": 2273, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet öppnas korvpaketet och brödpåsen, töms synligt och en uppäten korv med bröd ger poäng.", "issues": [2341], "group": "kitchen"},
   {"id": 2272, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går glasstrutarna i frysen att packa upp och äta, och skärbrädan blir smutsig och går att diska.", "issues": [2341], "group": "kitchen"},
   {"id": 2271, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra vad du håller, och du ser det i spegeln.", "issues": [2348], "group": "avatars"},
   {"id": 2270, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går ölen i kylen att dricka och den tomma burken att slänga.", "issues": [2341], "group": "kitchen"},

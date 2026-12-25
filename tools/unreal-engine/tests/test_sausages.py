@@ -182,13 +182,23 @@ def run():
         pack.set_actor_location(b + u.Vector(45, -60, 1), False, True)
         bag.set_actor_location(b + u.Vector(-45, -60, 1), False, True)
         yield from seconds(0.2)
+        def shown(links):
+            return sum(1 for a in sv(links) if a.static_mesh_component.is_visible())
+
+        check("#2341: the pack and the bag are full", len(sv("PackLinks")) == len(sausages) and len(sv("BagLinks")) == len(buns)
+              and shown("PackLinks") == len(sausages) and shown("BagLinks") == len(buns) and not sv("PackOpen"))
         # 1. a bun out of the bag, put down on the ground
+        yield from use("patio", sv("BagBox").get_actor_location(), back=0.9)
+        check("#2341: the first E opens the bag", sv("BagOpen") and held() is None and list(sv("BunState"))[0] == 0)
         yield from use("patio", sv("BagBox").get_actor_location(), back=0.9)
         check("E on the bun bag takes a bun into the hand", held() == buns[0] and list(sv("BunState"))[0] == 1, hit=result["lastAim"])
         yield from use("patio", b + u.Vector(-15, -75, 0), back=0.9)
         check("E on the ground puts the bun down", held() is None and list(sv("BunState"))[0] == 1
               and not buns[0].get_attach_parent_actor(), hit=result["lastAim"], held=str(held()))
+        check("#2341: a bun fewer in the bag", shown("BagLinks") == len(buns) - 1, shown=shown("BagLinks"))
         # 2. a sausage out of the pack onto the cold patio kettle
+        yield from use("patio", sv("PackBox").get_actor_location(), back=0.9)
+        check("#2341: the first E opens the pack", sv("PackOpen") and held() is None and list(sv("SState"))[0] == 0)
         yield from use("patio", sv("PackBox").get_actor_location(), back=0.9)
         check("E on the sausage pack takes a sausage", held() == sausages[0] and list(sv("SState"))[0] == 1
               and not sv("SParts")[0].get_editor_property("hidden"), hit=result["lastAim"])
@@ -235,9 +245,15 @@ def run():
             yield from sky("patio")
         check("four bites eat it up", held() is None and list(sv("BunState"))[0] == 2 and list(sv("SState"))[0] == 4 and sv("Hotdogs") == 1,
               bites=list(sv("BunBites")), state=list(sv("BunState")), held=str(held()))
+        pc = u.GameplayStatics.get_player_controller(state["game"], 0)
+        stats = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenStats_C")
+        counters = {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()}
+        check("#2341: the eaten hot dog counts 'hotdogs' (Korv med bröd)", counters.get("hotdogs") == 1, counters=counters.get("hotdogs"))
         # 5. a raw sausage: no bite; onto the courtyard grill; the chicken's kettle refuses it
         yield from use("patio", sv("PackBox").get_actor_location(), back=0.9)
         check("a second sausage out of the pack", held() == sausages[1], hit=result["lastAim"])
+        check("#2341: the pack shows the four left", shown("PackLinks") == len(sausages) - 2, shown=shown("PackLinks"))
+        yield from picture("pack-and-bag", "patio", sv("PackBox").get_actor_location())
         state["s"].set_editor_property("LastRefusal", "")
         yield from sky("patio")
         check("a raw sausage is not eaten: 'Grilla korven först'", held() == sausages[1] and refused(SPEC["texts"]["cook"])
@@ -327,6 +343,9 @@ def run():
         yield from play()
         yield from seconds(1.0)
         sausages = list(sv("Sausages"))
+        check("#2341: the pack and the bag stay opened, with what is left in them", sv("PackOpen") and sv("BagOpen")
+              and shown("PackLinks") == len(sausages) - 3 and shown("BagLinks") == len(buns) - 1,
+              pack=shown("PackLinks"), bag=shown("BagLinks"))
         spot = u.MathLibrary.transform_location(state["courtyard"].get_actor_transform(), u.Vector(*SPEC["grills"]["courtyard"][0]))
         check("after a restart the sausage lies on the courtyard grate again", list(sv("SState"))[:3] == [4, 2, 5]
               and (sausages[1].get_actor_location() - spot).length() < 1.0 and not sv("SParts")[1].get_editor_property("hidden")

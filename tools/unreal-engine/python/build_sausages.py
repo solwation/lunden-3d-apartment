@@ -27,8 +27,10 @@ Save (KitchenValues, the web saves the life items with their place and cooking):
 1 out, 2 on a grate, 3 in a bun, 4 eaten), .cook, .bites, .grill (1 the courtyard's, 2 the patio's), .spot; b<j>.state (0 in
 the bag, 1 out, 2 eaten), .sausage (the sausage in it + 1), .bites; .hotdogs. The hand's own save keeps the places.
 Build after build_grill.py and build_oven.py, before build_hand.py. #2873: a sausage grilling on a burning kettle sizzles at its
-grate every 0.9 s (grill_food_effects.py). Not ported: the rustle and chew sounds, the pack's
-and the bag's opening and their counts shown, the oven and air fryer for sausages (src/cookstores.js), the hot-dog score.
+grate every 0.9 s (grill_food_effects.py).
+#2341: the pack and the bag are opened by the first E on them ("öppna korvpaketet", saved .PackOpen / .BagOpen), show as many
+sausages / buns as are left in them (ShowCounts, the meshes' visibility), and an eaten hot dog counts `hotdogs` (BPC_LundenStats:
+"Korv med bröd!" and its points). Not ported: the rustle and chew sounds, closing the pack again.
 #3156: a sausage in the hand, E on the frying pan (or the hob) with the pan on the hob and nothing in it, goes into the pan
 (src/eggs.js fryingPan store; "Ställ stekpannan på hällen först" / "Stekpannan är upptagen"), rides it and fries while the
 hob is on (cookRate('sausage', 'pan'), sizzling every 0.8 s); E with an empty hand on the pan takes it out. SState 5, saved.
@@ -48,6 +50,7 @@ import tracked_assets  # noqa: E402
 import grill_food_effects  # noqa: E402  #2873: the sizzle on a burning grill
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+from build_stats import count_function  # noqa: E402  #2876
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenSausages"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_sausages"
@@ -80,7 +83,9 @@ STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öp
 PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
              "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
-             "TickSausages")
+             "TickSausages", "CountStat", "ShowCounts")
+# #2341: src/life.js open ("öppna korvpaketet"): the pack is opened before anything comes out of it (our notice; one E)
+OPEN_TEXTS = {"TextOpenPack": "Du öppnar korvpaketet", "TextOpenBag": "Du öppnar korvbrödspåsen"}
 TEXTS = ("packEmpty", "bagEmpty", "cook", "full", "chicken", "oneSausage")
 
 
@@ -120,6 +125,9 @@ def variables(grill):
         "Seconds": pp.REAL, "BurnAt": pp.REAL, "Rate": pp.REAL, "Raw": COLOR, "Grilled": COLOR, "Burnt": COLOR,
         "SausageBites": pp.INT, "BunBitesMax": pp.INT, "Texts": pp.array(pp.STRING),
         "Food1": pp.INT, "Food2": pp.INT, "Busy": pp.BOOL, "Hotdogs": pp.INT, "LastRefusal": pp.STRING,
+        # #2341: the pack and the bag opened, their links / buns still in them (actors of the stored things' meshes)
+        "PackOpen": pp.BOOL, "BagOpen": pp.BOOL, "PackLinkTags": pp.array(pp.NAME), "BagLinkTags": pp.array(pp.NAME),
+        "PackLinks": pp.array(ACTOR), "BagLinks": pp.array(ACTOR), **{name: pp.STRING for name in OPEN_TEXTS},
         "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSave": pp.REAL, "Cooking": pp.BOOL,
         # #3156: the hob (its pan) and the oven, a sausage lying / frying in the pan, the sizzle's clock and count
         "Hob": pp.BP.get_object_reference_type(hob_class()), "Oven": pp.BP.get_object_reference_type(oven_class()),
@@ -204,6 +212,13 @@ def helpers(bp, me, grill):
         g.set(var, g.item(found, 0))
         g.set(thing, parent(g, g.get(var)))
         join(g, g.exec, skip)
+    for links, tags in (("PackLinks", "PackLinkTags"), ("BagLinks", "BagLinkTags")):  # #2341 (ShowCounts)
+        g.run(AL + "Array_Clear", TargetArray=g.get(links))
+        tag, _, done = g.loop(g.get(tags))
+        found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+        g.branch(g.op("Greater_IntInt", A=g.pure(AL + "Array_Length", TargetArray=found), B=0))
+        g.run(AL + "Array_Add", TargetArray=g.get(links), NewItem=g.item(found, 0))
+        g.exec = done
     g.run(AL + "Array_Clear", TargetArray=g.get("Grills"))
     found, _, done = g.loop(g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=pp.class_path(GRILL)))
     kettle = g.cast(found, ["CastToActor"], u.Actor.static_class(), grill)
@@ -367,6 +382,8 @@ def save_functions(bp, me):
             g.run(MAP + "Map_Add", TargetMap=row, Key=key(g, prefix, i, field), Value=number)
         g.exec = done
     g.run(MAP + "Map_Add", TargetMap=row, Key=KEY + "hotdogs", Value=g.op("Conv_IntToDouble", InInt=g.get("Hotdogs")))
+    for flag in ("PackOpen", "BagOpen"):
+        g.run(MAP + "Map_Add", TargetMap=row, Key=KEY + flag, Value=g.op("SelectFloat", A=1, B=0, bPickA=g.get(flag)))
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
     # RestoreSausages(): what the profile kept (missing = in the pack / the bag, raw, whole)
@@ -386,6 +403,8 @@ def save_functions(bp, me):
             put(g, var, i, value)
         g.exec = done
     g.set("Hotdogs", g.op("Round", A=pp.out(g.node_of(MAP + "Map_Find", TargetMap=row, Key=KEY + "hotdogs"), "Value")))
+    for flag in ("PackOpen", "BagOpen"):
+        g.set(flag, g.op("Greater_DoubleDouble", A=pp.out(g.node_of(MAP + "Map_Find", TargetMap=row, Key=KEY + flag), "Value"), B=0.5))
     g.set("Loaded", True)
 
 
@@ -411,6 +430,14 @@ def use(bp, me, grill):
         a = g.branch(both(g, g.op("Not_PreBool", A=has), same(g, hit, g.get(box)), valid(g, g.get(thing)),
                           g.op("Not_PreBool", A=g.pure(me + ":Inside", result="Yes", Location=g.pure(
                               "Actor:K2_GetActorLocation", target=g.get(thing)), Min=g.get(lo), Max=g.get(hi)))))
+        # src/cooking.js dispense: "Öppna korvpaketet först"; here the first E opens it (src/life.js open)
+        opened, note = ("BagOpen", "TextOpenBag") if buns else ("PackOpen", "TextOpenPack")
+        shut = g.branch(g.get(opened))
+        f = g.fork(shut, y + 250)
+        f.set(opened, True)
+        f.run(me + ":SaveSausages")
+        say_hud.notice(f, f.get(note))
+        f.ret(Used=True)
         first = g.node_of(me + ":FirstIn", Buns=buns)
         index = pp.out(first, "Index")
         left = g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
@@ -607,10 +634,30 @@ def eat(bp, me):
     plain = e.branch(e.op("GreaterEqual_IntInt", A=inside, B=0))
     put(e, "SState", inside, 4)
     e.set("Hotdogs", e.op("Add_IntInt", A=e.get("Hotdogs"), B=1))  # (src/cooking.js eat: life.bump('hotdogs'))
+    e.run(me + ":CountStat", Key="hotdogs", Amount=1)  # #2341: "Korv med bröd!" and its points (SCORE hotdogs)
     join(e, e.exec, plain)
     e.run(me + ":SaveSausages")
     e.ret(Used=True, Gone=True)
     g.fork(none, 1600).ret(Used=False)
+
+
+def counts(bp, me):
+    """ShowCounts(): the pack shows as many sausages as are left in it, the bag its buns (src/sausagemodels.js sausagePack /
+    bunBag show). The meshes' own visibility, which the hand's showing and hiding of the actors leaves alone."""
+    g, _ = pp.function(bp, "ShowCounts")
+    for links, states in (("PackLinks", "SState"), ("BagLinks", "BunState")):
+        # what is in it: the things in state 0; link k shows while k < that
+        link, k, done = g.loop(g.get(links))
+        g.branch(valid(g, link))
+        actor = g.cast(link, ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
+        component = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", actor)
+        # (states are taken from the front: the first one in it is the count taken)
+        first = pp.out(g.node_of(me + ":FirstIn", Buns=states == "BunState"), "Index")
+        total = g.pure(AL + "Array_Length", TargetArray=g.get(states))
+        taken = g.op("SelectInt", A=total, B=first, bPickA=g.op("Less_IntInt", A=first, B=0))
+        g.run("SceneComponent:SetVisibility", target=component, bNewVisibility=g.op(
+            "Less_IntInt", A=k, B=g.op("Subtract_IntInt", A=total, B=taken)), bPropagateToChildren=False)
+        g.exec = done
 
 
 def tick(bp, me, grill):
@@ -626,6 +673,7 @@ def tick(bp, me, grill):
     f.run(me + ":FindFixtures")
     join(g, g.exec, f.exec)
     g.branch(ready())  # (the levels stream in their own order: nothing until all are there)
+    g.run(me + ":ShowCounts")
     g.set("Food1", 0)
     g.set("Food2", 0)
     g.set("Cooking", False)
@@ -826,6 +874,8 @@ def build_blueprint():
     me = pp.class_path(PATH)
     helpers(bp, me, grill)
     save_functions(bp, me)
+    count_function(bp)
+    counts(bp, me)
     use(bp, me, grill)
     eat(bp, me)
     tick(bp, me, grill)
@@ -922,6 +972,8 @@ def build_level(cls, spec, appliances):
         "Burnt": u.LinearColor(*spec["colours"]["burnt"], 1.0),
         "SausageBites": int(spec["bites"]["sausage"]), "BunBitesMax": int(spec["bites"]["bun"]),
         "Texts": [spec["texts"][t] for t in TEXTS],
+        "PackLinkTags": [u.Name(f"{spec['pack']}__{i + 1}") for i in range(n)],  # (src/sausagemodels.js: the links first)
+        "BagLinkTags": [u.Name(f"{spec['bag']}__{i + 1}") for i in range(len(buns))], **OPEN_TEXTS,
         "TextPanOff": PAN_TEXTS["panOff"], "TextPanBusy": PAN_TEXTS["panBusy"],  # #3156
         "TraySpots": [u.Vector(*s["location"]) for s in appliances["oven"]["spots"]],  # #2341
         "TraySpotRot": rotator(appliances["oven"]["spots"][0]["axes"]),
