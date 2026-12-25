@@ -33,6 +33,7 @@ POUR_WAVE = "/Game/Lunden/Generated/Kitchen/CoffeeAudio/SW_LundenCoffeePour"  # 
 GULP_FOLDER = "/Game/Lunden/Generated/Kitchen/DrinksAudio"
 GULP_WAVE = GULP_FOLDER + "/SW_LundenDrinksGulp"  # turbo_audio.bake_gulp: sfx.gulp, baked here (turbo builds after drinks)
 GULP_TAG = "Lunden.DrinksGulpSpec"
+FILL_WAVE = GULP_FOLDER + "/SW_LundenDrinksFill"  # #2341: the glass filling at the tap
 REFUSAL_SECONDS = 2.0  # how long a refused E / click stays on the line (our pick; the web shows it while aimed)
 EASE = 8.0  # src/milk.js tick: tilt += (target - tilt) * min(1, dt * 8)
 # src/dishes.js drink animate: up to the mouth (m, three.js camera frame) and tipped (rad)
@@ -91,6 +92,44 @@ def gulp_wave(project):
     wave.set_editor_property("looping", False)
     if not assets.save_loaded_asset(wave, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + GULP_WAVE)
+    return wave
+
+
+def fill_wave(project, seconds):
+    """#2341: SW_LundenDrinksFill, src/audio.js sfx.pour(pos, LIFE.drink.fill) (coffee_audio.py's "Pour" for the tap's
+    time, its out gain included), with the storage attenuation and the Effects class."""
+    import hashlib
+    from pathlib import Path
+    import storage_audio
+    from tap_audio import EFFECTS
+    from lift_audio import Mix, write
+    assets = u.EditorAssetLibrary
+    spec = hashlib.sha256(f"drinks-fill|{seconds}|1".encode()).hexdigest()
+    wave = assets.load_asset(FILL_WAVE) if assets.does_asset_exist(FILL_WAVE) else None
+    if wave and assets.get_metadata_tag(wave, GULP_TAG) == spec:
+        return wave
+    mix = Mix(seconds + 0.05, 2341)
+    mix.noise(0, seconds, "bandpass", 1300, 1.5, 0.12, 0.08)
+    mix.tone(0, seconds, 420, 900, 0.03)
+    staging = project / "Saved" / "LundenDrinksAudio"
+    staging.mkdir(parents=True, exist_ok=True)
+    wav = staging / "SW_LundenDrinksFill.wav"
+    write(wav, [v * 0.7 for v in mix.out])
+    task = u.AssetImportTask()
+    for k, v in {"filename": str(wav), "destination_path": GULP_FOLDER, "destination_name": FILL_WAVE.rsplit("/", 1)[1],
+                 "automated": True, "replace_existing": True, "save": False}.items():
+        task.set_editor_property(k, v)
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    wave = assets.load_asset(FILL_WAVE)
+    if not isinstance(wave, u.SoundWave):
+        raise RuntimeError(f"Could not import {wav}")
+    storage_audio.build(project)
+    wave.set_editor_property("attenuation_settings", assets.load_asset(storage_audio.FOLDER + "/ATT_LundenStorage"))
+    wave.set_editor_property("sound_class_object", assets.load_asset(EFFECTS))
+    wave.set_editor_property("looping", False)
+    assets.set_metadata_tag(wave, GULP_TAG, spec)
+    if not assets.save_loaded_asset(wave, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + FILL_WAVE)
     return wave
 
 

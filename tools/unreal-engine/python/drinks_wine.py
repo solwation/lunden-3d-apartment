@@ -8,6 +8,8 @@ has enough runs it over (#288): a splash on the surface beside it and penalties.
 glass (the statistic of the drink), a glass back at its place in BESTÅ is empty and clean again (Glass.goHome), and it is
 washed at the tap like the other glasses (the drinks actor pours out what is left first, BPC_LundenDishes washes).
 Saved in KitchenValues `l1007.drinks.<glass id>.drink` (0 milk or water, else the index in DRINKS below).
+Coffee cups (#2341): PourCup(Hit, Held) runs before PourWine: the jug on a full cup and the whisky bottle go to
+BP_LundenCoffee.HeldIntoCup; a splash of whisky tips the bottle, a full cup runs over (#288, SpillAt, penalties.spill).
 Deviations: a glass holds one kind for its colour (the web mixes), milk and water are not mixed with the alcoholic drinks
 ("Häll ut ... först"), no toast (Skåla), no dishwasher rack, the splash is one disc that the next spill moves.
 """
@@ -17,6 +19,7 @@ import re
 
 import unreal as u
 
+import coffee_milk
 import player_parts as pp
 from build_stats import penalize_function
 
@@ -28,6 +31,9 @@ WORDS = ["", "vin", "champagne", "whisky", "öl"]
 THE = ["", "vinet", "champagnen", "whiskyn", "ölen"]  # src/dishes.js `the`
 STATS = ["", "wine", "champagne", "whisky", "beer"]
 BEER = 4
+WHISKY = 3
+COFFEE_LOOK, MILK_LOOK = 5, 6  # DrinkMaterials after the glasses' drinks: a cup run over with coffee or milk
+COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
 OUT_CM = 3.0  # this far from its home a glass stands out (web: Holdable `placed`)
 SPILL_AT_CM = 7.0  # main.js spill: the splash 7 cm from the glass towards the viewer
 SPILL_CM = 8.0  # its size
@@ -43,7 +49,7 @@ VARIABLES = {"LivingStart": pp.INT, "GlassNames": pp.array(pp.STRING), "GlassDri
              # the toast (#1222; BP_LundenNewYear sends it, new_year_flutes.py GlassToast)
              "ToastGlass": ACTOR, "RaiseThing": ACTOR, "RaiseStart": pp.REAL, "RaiseSeconds": pp.REAL, "Raising": pp.BOOL,
              "Raises": pp.INT}
-FUNCTIONS = ("PenalizeScore", "WineKind", "StandsOut", "Spill", "PourWine", "AfterSip", "TickHome", "HintWine", "LivingFilled", "Raise", "TickRaise")
+FUNCTIONS = ("PenalizeScore", "WineKind", "StandsOut", "SpillAt", "Spill", "PourCup", "PourWine", "AfterSip", "TickHome", "HintWine", "LivingFilled", "Raise", "TickRaise")
 DEFAULTS = {"RaiseStart": -100.0}
 # things.js Glass.tick's toast: out and up with a small clink-jerk at the top (web metres x right, y up, z back -> cm
 # forward, right, up in the camera's frame; rotation.z + 0.25 rad is Unreal's -Roll)
@@ -84,7 +90,9 @@ def values(wine, names, living_start, material):
             "BottleKind": [STATS.index(b["kind"]) for b in wine["bottles"]], "DrinkWords": WORDS, "TheWords": THE,
             "DrinkStats": STATS, "DrinkTargets": [0.0] + [float(d.get("to", 0.0)) for d in drinks],
             "DrinkAdds": [0.0] + [float(d.get("add", 0.0)) for d in drinks],
-            "DrinkMaterials": [liquids[0]] + liquids, "WineSipMl": float(wine["sipMl"]),
+            "DrinkMaterials": [liquids[0]] + liquids + [
+                material(MATERIALS + name, f"{coffee_milk.config()[key]:06x}", 1.0)
+                for name, key in (("Coffee", "coffee"), ("Milk", "milk"))], "WineSipMl": float(wine["sipMl"]),
             "WineSeconds": float(wine["seconds"]), "RaiseSeconds": wine["raise"]}
 
 
@@ -153,11 +161,11 @@ def build_functions(bp, me, hand_path):
     far = g.pure(M + "Vector_Distance", V1=at, V2=g.item(g.get("HomeLocation", HAND, hand), item))
     g.set("Out", g.op("Greater_DoubleDouble", A=far, B=OUT_CM))
 
-    # Spill(Index, Kind, Held): run over (#288): the bottle tips, a splash beside the glass, penalties.spill
-    g, p = pp.function(bp, "Spill", [("Index", pp.INT), ("Drink", pp.INT), ("Held", ACTOR)])
+    # SpillAt(At, Look, Held): run over (#288): what is held tips, a splash beside the vessel, penalties.spill
+    g, p = pp.function(bp, "SpillAt", [("At", pp.VEC), ("Look", MATERIAL), ("Held", ACTOR)])
     g.set("PourThing", p["Held"])
     g.set("PourTime", g.get("WineSeconds"))
-    glass_at = g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Glasses"), p["Index"]))
+    glass_at = p["At"]
     g.run(me + "StartTilt", At=glass_at)
     g.set("Spills", g.op("Add_IntInt", A=g.get("Spills"), B=1))
     g.run(me + "PenalizeScore", Key="spill")
@@ -173,8 +181,37 @@ def build_functions(bp, me, hand_path):
     g.run("Actor:K2_SetActorLocation", target=g.get("Splash"), NewLocation=at, bSweep=False, bTeleport=True)
     mesh = g.pure("Actor:GetComponentByClass", target=g.get("Splash"), ComponentClass="/Script/Engine.StaticMeshComponent")
     typed = g.cast(mesh, ["CastToStaticMeshComponent", "CastToPrimitiveComponent"], None)
-    g.run("PrimitiveComponent:SetMaterial", typed, ElementIndex=0, Material=g.item(g.get("DrinkMaterials"), p["Drink"]))
+    g.run("PrimitiveComponent:SetMaterial", typed, ElementIndex=0, Material=p["Look"])
     g.run("Actor:SetActorHiddenInGame", target=g.get("Splash"), bNewHidden=False)
+
+    # Spill(Index, Kind, Held): a glass run over
+    g, p = pp.function(bp, "Spill", [("Index", pp.INT), ("Drink", pp.INT), ("Held", ACTOR)])
+    g.run(me + "SpillAt", At=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Glasses"), p["Index"])),
+          Look=g.item(g.get("DrinkMaterials"), p["Drink"]), Held=p["Held"])
+
+    # PourCup(Hit, Held) -> Used: the jug on a full cup, the whisky bottle on any cup that stands out (#2341)
+    coffee_cls = u.load_class(None, pp.class_path(COFFEE))
+    g, p = pp.function(bp, "PourCup", [("Hit", ACTOR), ("Held", ACTOR)], [("Used", pp.BOOL)])
+    g.branch(g.get("Loaded"))
+    g.run(me + "WineKind", Held=p["Held"])
+    found = g.pure(G + "GetActorOfClass", ActorClass=pp.class_path(COFFEE))
+    g.branch(_valid(g, found))
+    cups = g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee_cls)
+    into = g.run(pp.class_path(COFFEE) + ":HeldIntoCup", target=cups, Hit=p["Hit"], Held=p["Held"],
+                 Whisky=g.op("EqualEqual_IntInt", A=g.get("Kind"), B=WHISKY))
+    over = g.branch(pp.out(into, "Poured"))
+    g.set("PourThing", p["Held"])
+    g.set("PourTime", g.get("WineSeconds"))
+    g.run(me + "StartTilt", At=pp.out(into, "At"))
+    g.ret(Used=True)
+    o = g.fork(over, 700)
+    none = o.branch(pp.out(into, "Over"))
+    o.run(me + "Refuse", Text=o.get("CupFullText"))  # Cup.blockedText, on the hint line
+    o.run(me + "SpillAt", At=pp.out(into, "At"), Look=o.item(o.get("DrinkMaterials"), o.op(
+        "SelectInt", A=WHISKY, B=COFFEE_LOOK, bPickA=o.op("EqualEqual_IntInt", A=o.get("Kind"), B=WHISKY))),
+          Held=p["Held"])
+    o.ret(Used=True)
+    o.fork(none, 1000).ret(Used=False)
 
     # PourWine(Hit, Held) -> Used (from UseDrinks, the held thing not the carton)
     g, p = pp.function(bp, "PourWine", [("Hit", ACTOR), ("Held", ACTOR)], [("Used", pp.BOOL)])
@@ -270,14 +307,31 @@ def build_functions(bp, me, hand_path):
     # HintWine(Held, Aimed): WineHint = the pour E would start, else empty
     g, p = pp.function(bp, "HintWine", [("Held", ACTOR), ("Aimed", pp.INT), ("Pad", pp.BOOL)])
     g.set("WineHint", "")
-    g.branch(g.op("GreaterEqual_IntInt", A=p["Aimed"], B=g.get("LivingStart")))
     g.run(me + "WineKind", Held=p["Held"])
+    glassy = g.branch(g.op("GreaterEqual_IntInt", A=p["Aimed"], B=0))
+    g.branch(g.op("GreaterEqual_IntInt", A=p["Aimed"], B=g.get("LivingStart")))
     g.branch(g.op("Greater_IntInt", A=g.get("Kind"), B=0))
     g.run(me + "StandsOut", Index=p["Aimed"])
     g.branch(g.get("Out"))
     g.branch(g.op("Not_PreBool", A=_valid(g, g.pure("Actor:GetAttachParentActor", target=g.item(g.get("Glasses"), p["Aimed"])))))
     g.set("WineHint", _cat(g, g.op("SelectString", A="Tryck X för att hälla ", B="Tryck E för att hälla ", bPickA=p["Pad"]),
                            g.item(g.get("DrinkWords"), g.get("Kind")), " i ", g.item(g.get("GlassNames"), p["Aimed"])))
+    # the whisky bottle aimed at a coffee cup that stands out (cups.js verb / blockedText)
+    c = g.fork(glassy, 900)
+    c.branch(c.op("EqualEqual_IntInt", A=c.get("Kind"), B=WHISKY))
+    found = c.pure(G + "GetActorOfClass", ActorClass=pp.class_path(COFFEE))
+    c.branch(_valid(c, found))
+    cups = c.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(COFFEE)))
+    hit = c.get("HitActor", HAND, c.get("Hand"))
+    at = c.pure(A + "Array_Find", TargetArray=c.get("CupBoxes", pp.class_path(COFFEE), cups), ItemToFind=hit)
+    c.branch(c.op("GreaterEqual_IntInt", A=at, B=0))
+    where = c.pure("Actor:K2_GetActorLocation", target=c.pure("Actor:GetAttachParentActor", target=hit))
+    c.branch(c.op("Greater_DoubleDouble", A=c.pure(M + "Vector_Distance", V1=where, V2=c.item(
+        c.get("CupHomes", pp.class_path(COFFEE), cups), at)), B=1.0))
+    full = c.op("Greater_DoubleDouble", A=c.item(c.get("CupAmounts", pp.class_path(COFFEE), cups), at), B=0.995)
+    c.set("WineHint", c.op("SelectString", A="Koppen är full", B=c.op(
+        "SelectString", A="Tryck X för att hälla whisky i koppen", B="Tryck E för att hälla whisky i koppen",
+        bPickA=p["Pad"]), bPickA=full))
 
     # LivingFilled(Thing): a living room glass with something in it (the dishwasher takes it empty only)
     g, p = pp.function(bp, "LivingFilled", [("Thing", ACTOR)], [("Yes", pp.BOOL)])

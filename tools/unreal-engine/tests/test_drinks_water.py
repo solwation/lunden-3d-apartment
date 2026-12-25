@@ -1,7 +1,8 @@
 """#2914: tap water in the drinking glass and pouring out at the tap, with the ordinary inputs, in PIE on L_Lunden.
 
 1. A drinking glass from the glass cabinet; at the shut kitchen tap E turns it on (BPC_LundenDishes); E again fills the
-   glass with water (dishes.js fillWater): the level rises over LIFE.drink.fill s to the brim, in the water's material.
+   glass with water (dishes.js fillWater): the level rises over LIFE.drink.fill s to the brim, in the water's material,
+   with the pour's sound for as long (#2341).
 2. E with the full glass pours it out (pourOut, the web's first allowed row); E fills it again.
 3. A click takes a sip of water: the glass is used, not dirty. E at the running tap tops it up to the brim.
 4. On the worktop, the carton refuses it: "Häll ut vattnet först". Restart: the water and the used glass come back
@@ -223,6 +224,10 @@ def run():
               tap().get_editor_property("TargetOpen") and held() == glass and ml() == 0)
         yield from at_tap()
         check("E at the running tap starts filling", drinks("FillIndex") == 0)
+        wave = drinks("FillSound")  # #2341: dishes.js fillWater: sfx.pour(at the glass, LIFE.drink.fill)
+        check("the filling glass sounds (sfx.pour for LIFE.drink.fill s)", drinks("FillSounds") == 1 and wave is not None
+              and abs(wave.get_editor_property("duration") - (FILL + 0.05)) < 0.02,
+              sound=wave.get_path_name() if wave else None, duration=wave.get_editor_property("duration") if wave else None)
         yield from seconds(FILL / 2 - 0.35)
         half = ml()
         check("the level rises while it fills", 0 < half < CAP and water(), ml=half)
@@ -236,7 +241,7 @@ def run():
         check("E with a full glass of water pours it out", ml() == 0 and not water() and drinks("PourOuts") == 1 and shown() == [])
         yield from at_tap()
         yield from filled()
-        check("E fills it again", ml() == CAP and water() and drinks("Fills") == 2)
+        check("E fills it again", ml() == CAP and water() and drinks("Fills") == 2 and drinks("FillSounds") == 2)
         # 3. a sip of water: used, not dirty; E tops it up
         check("the glass starts clean", dirt() == 0)
         yield from click()

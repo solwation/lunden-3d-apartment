@@ -1,0 +1,362 @@
+{
+  "source": "0ff1922bc258fd4177593fe4969eb031691ac8de",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh profile: no whisky in the cups",
+      "ok": true
+    },
+    {
+      "check": "the cup cupboard opens",
+      "ok": true
+    },
+    {
+      "check": "cup 1 is taken from the cupboard",
+      "ok": true
+    },
+    {
+      "check": "cup 1 is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "cup 2 is taken from the cupboard",
+      "ok": true
+    },
+    {
+      "check": "cup 2 is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "the whisky bottle is in the hand",
+      "ok": true
+    },
+    {
+      "check": "the hint offers whisky in the cup",
+      "ok": true,
+      "hint": "Tryck E f\u00f6r att h\u00e4lla whisky i koppen"
+    },
+    {
+      "check": "E pours a splash of whisky into the coffee",
+      "ok": true,
+      "whisky": 0.12,
+      "fill": 0.72,
+      "milk": 0.0,
+      "heat": 0.9920833332153647,
+      "steam": 0.804331562404357
+    },
+    {
+      "check": "the bottle tips as it pours",
+      "ok": true,
+      "thing": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_living_whisky_8' (0x00000236DEABE100) Class 'Actor'>"
+    },
+    {
+      "check": "the coffee takes the whisky's colour (Contents.color)",
+      "ok": true,
+      "want": [
+        0.03581415070424685,
+        0.012516181587206646,
+        0.003454517195069888
+      ],
+      "have": [
+        0.03808971866965294,
+        0.013102380558848381,
+        0.0034477300941944122
+      ]
+    },
+    {
+      "check": "the bottle on a full cup is refused and runs it over (Cup.overflow, #288)",
+      "ok": true,
+      "refusal": "Koppen \u00e4r full",
+      "spills": 1,
+      "whisky": 0.12,
+      "fill": 1.0,
+      "milk": 0.0,
+      "heat": 0.9945833332526179,
+      "steam": 0.9945833332526179
+    },
+    {
+      "check": "the splash lies beside the cup",
+      "ok": true
+    },
+    {
+      "check": "the bottle is put back",
+      "ok": true
+    },
+    {
+      "check": "the jug is in the hand",
+      "ok": true
+    },
+    {
+      "check": "the jug on a full cup runs it over: the jug loses 0.05",
+      "ok": true,
+      "jug": 0.45,
+      "spills": 2,
+      "fill": 1.0,
+      "milk": 0.0,
+      "heat": 0.9756249996367807,
+      "steam": 0.9756249996367807
+    },
+    {
+      "check": "an all but empty jug does not run it over",
+      "ok": true,
+      "jug": 0.03,
+      "spills": 2
+    },
+    {
+      "check": "the jug is put back",
+      "ok": true
+    },
+    {
+      "check": "the cup's whisky is in the profile",
+      "ok": true,
+      "saved": {
+        "l1007.coffee.Water": 0.0,
+        "l1007.coffee.BrewWater": 0.0,
+        "l1007.coffee.Grounds": 0.0,
+        "l1007.coffee.Spent": 0.0,
+        "l1007.coffee.JugWater": 0.0,
+        "l1007.coffee.JugCoffee": 0.03,
+        "l1007.coffee.ScoopFull": 0.0,
+        "l1007.coffee.Brewing": 0.0,
+        "l1007.coffee.Elapsed": 0.0,
+        "l1007.coffee.cup.0": 0.72,
+        "l1007.coffee.milk.0": 0.0,
+        "l1007.coffee.whisky.0": 0.12,
+        "l1007.coffee.cup.1": 0.0,
+        "l1007.coffee.milk.1": 0.0,
+        "l1007.coffee.whisky.1": 0.0,
+        "l1007.coffee.cup.2": 0.0,
+        "l1007.coffee.milk.2": 0.0,
+        "l1007.coffee.whisky.2": 0.0
+      }
+    },
+    {
+      "check": "after a restart the whisky is back in the cup",
+      "ok": true,
+      "whisky": 0.12,
+      "fill": 0.72,
+      "milk": 0.0,
+      "heat": 0.9962499999441201,
+      "steam": 0.8077096874546954
+    },
+    {
+      "check": "the restored kaffekask keeps its colour",
+      "ok": true,
+      "want": [
+        0.03581415070424685,
+        0.012516181587206646,
+        0.003454517195069888
+      ],
+      "have": [
+        0.03808971866965294,
+        0.013102380558848381,
+        0.0034477300941944122
+      ]
+    },
+    {
+      "check": "the kaffekask is taken",
+      "ok": true
+    },
+    {
+      "check": "a sip of kaffekask counts as kask, and only its coffee as coffee",
+      "ok": true,
+      "counters": {
+        "kask": [
+          0,
+          1
+        ],
+        "coffee": [
+          0,
+          0
+        ],
+        "whisky": [
+          0,
+          0
+        ]
+      },
+      "whisky": 0.08666666666666667,
+      "fill": 0.52,
+      "milk": 0.0,
+      "heat": 0.9904166665238625,
+      "steam": 0.6985738887881643
+    }
+  ],
+  "aims": [
+    {
+      "target": [
+        519.92,
+        132.92,
+        185.0
+      ],
+      "handHit": "Coffee cupboard grip",
+      "pawn": [
+        430.0,
+        132.92000000000007,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        537.37,
+        121.92,
+        151.1
+      ],
+      "handHit": "L1007 collision col_l0_x565_z635_y150",
+      "pawn": [
+        430.0,
+        121.92,
+        94.64999713897706
+      ],
+      "held": 85
+    },
+    {
+      "target": [
+        516.28,
+        434.45,
+        93.7
+      ],
+      "handHit": "int_ladan_l0_x521_z446 top",
+      "pawn": [
+        430.0,
+        434.45,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        537.37,
+        132.92,
+        151.1
+      ],
+      "handHit": "L1007 collision col_l0_x565_z635_y150",
+      "pawn": [
+        430.0,
+        132.92000000000002,
+        94.64999713897706
+      ],
+      "held": 86
+    },
+    {
+      "target": [
+        516.28,
+        412.45,
+        93.7
+      ],
+      "handHit": "int_ladan_l0_x521_z446 top",
+      "pawn": [
+        430.0,
+        412.45,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        543.65,
+        145.76,
+        98.1
+      ],
+      "handHit": "L1007 collision col_l0_x565_z635_y150",
+      "pawn": [
+        430.0,
+        145.76,
+        94.64999713897706
+      ],
+      "held": -1
+    },
+    {
+      "target": [
+        515.0,
+        436.75,
+        97.6
+      ],
+      "handHit": "int_ladan_l0_x521_z446 top",
+      "pawn": [
+        430.0,
+        436.75,
+        94.64999713897706
+      ],
+      "held": 85
+    }
+  ],
+  "hint": "Tryck E f\u00f6r att h\u00e4lla whisky i koppen",
+  "views": {
+    "kask": {
+      "eye": [
+        440.0,
+        412.5,
+        161.99999561309815
+      ],
+      "target": [
+        515.0,
+        422.5,
+        93.1
+      ],
+      "fov": 40,
+      "cups": [
+        [
+          515.0,
+          435.0,
+          93.1
+        ],
+        [
+          515.0,
+          410.0,
+          93.1
+        ]
+      ]
+    },
+    "cup-run-over": {
+      "eye": [
+        440.0,
+        412.5,
+        161.99999561309815
+      ],
+      "target": [
+        515.0,
+        422.5,
+        93.1
+      ],
+      "fov": 40,
+      "cups": [
+        [
+          515.0,
+          435.0,
+          93.1
+        ],
+        [
+          515.0,
+          410.0,
+          93.1
+        ]
+      ]
+    }
+  },
+  "pictures": {
+    "kask.png": [
+      960,
+      600
+    ],
+    "cup-run-over.png": [
+      960,
+      600
+    ]
+  },
+  "splash beside the cup, cm": 7.0,
+  "counters": {
+    "kask": [
+      0,
+      1
+    ],
+    "coffee": [
+      0,
+      0
+    ],
+    "whisky": [
+      0,
+      0
+    ]
+  }
+}

@@ -364,7 +364,8 @@ def build(bp, pp):
     amount = local(g, "SteamAmount", pp.REAL, g.item(g.get("CupAmounts"), i))
     # #2913: the milk part of the fill (coffee_milk.py); the coffee is the rest. CupWas follows the coffee (coffeeWas).
     milk = local(g, "SteamMilk", pp.REAL, g.op("FClamp", Value=g.item(g.get("CupMilk"), i), Min=0, Max=amount))
-    coffee = local(g, "SteamCoffee", pp.REAL, g.op("Subtract_DoubleDouble", A=amount, B=milk))
+    coffee = local(g, "SteamCoffee", pp.REAL, g.op("FMax", A=0, B=g.op(  # (#2341: and whisky is not coffee)
+        "Subtract_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=amount, B=milk), B=g.item(g.get("CupWhisky"), i))))
     was = local(g, "SteamWas", pp.REAL, g.item(g.get("CupWas"), i))
     milk_was = local(g, "SteamMilkWas", pp.REAL, g.item(g.get("CupMilkWas"), i))
     heat = local(g, "SteamHeat", pp.REAL, g.item(g.get("CupHeat"), i))

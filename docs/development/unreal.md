@@ -2008,7 +2008,9 @@ cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `sr
   för att hälla mjölk i dricksglaset" or its reason ("Mjölken är slut", "Häll ut vattnet först", "Dricksglaset är
   fullt"), with a glass in the hand "Klicka för att dricka" (the pad's X / RT while the pad was used last). The builder
   reads `LIFE.drink.pour` and `DRINKS.tilt` from `src/config.js`. Results: [docs/verification/2915/](../verification/2915/README.md).
-- **Not ported** (child issues of #2641): the tap fill's sound and the fridge drinks other than [the beers](#drinking-a-beer-2341). `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
+- **The tap fill's sound (#2341).** `FillWater` plays `SW_LundenDrinksFill` at the glass: `sfx.pour` baked for
+  `LIFE.drink.fill` s (`drinks_motion.fill_wave`); `FillSounds` counts them.
+- **Not ported** (child issues of #2641): the fridge drinks other than [the beers](#drinking-a-beer-2341). `BPC_LundenDishes`' own "Häll ut mjölken först" reads only the saved ml, so it would name
   milk for water too; E never reaches it with a drink in the glass, since the drinks actor pours it out first.
 
 ```text
@@ -2033,7 +2035,7 @@ reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.c
   a cup that stands out (not at its cupboard home) gets `pourAmount('cup', 'milk', fill)`: `empty` (0.8, a cup of milk)
   into an empty cup, else a splash of `add` (0.15), never over full and at most what is left in the carton (ml / `cupMl`).
   The carton loses `got x cupMl` ml; the pour sound plays at the cup. Refusals: "Koppen är full", "Mjölken är slut". The
-  pour lands at once (the web's runs over `DRINKS.secs`), and a full cup does not run over (#288 is not ported).
+  pour lands at once (the web's runs over `DRINKS.secs`). E on a full cup runs it over (#2341, below).
 - **Contents.** Each cup keeps `CupAmounts` (the fill) and `CupMilk` (the milk part of it; coffee is the rest). A sip
   (`DrinkHeldCoffee`) takes every part in proportion and adds only its coffee share to `CoffeeDrunkTotal` (Kaffeturbo, as
   `Cup.use`). `ShowCup(Index)` shows the coffee disc at `Cup.show`'s height for the fill (it was always at the brim before)
@@ -2045,14 +2047,25 @@ reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.c
   throughout the pour, so a splash cools as much as Unreal's instant pour (#3132). Unreal does not save heat, so
   a restored cup heats again and its milk cools it again (close to where it was).
 - **Save.** `KitchenValues` keeps `l1007.coffee.milk.<i>` beside `l1007.coffee.cup.<i>` (missing = no milk).
-- **Not ported:** shared cups (#2775; their contents `d` will carry the milk), whisky in coffee (#169), the overflow
-  splash on a full cup.
+- **Kaffekask (#2341, #169).** A whisky bottle aimed at a cup that stands out: `BP_LundenDrinks.PourCup` (before
+  `PourWine`) calls `BP_LundenCoffee.HeldIntoCup`, which adds `DRINKS.pour.cup.whisky.add` (0.12, never over full) to
+  `CupWhisky` and the fill; the bottle tips with the pour sound and the hint reads "Tryck E för att hälla whisky i
+  koppen". The colour blends the whisky in by its amount x tint (gamma 2.2 instead of the sRGB curve, within 0.003 of
+  `Contents.color`); steam and Kaffeturbo count only the coffee. A sip counts the statistic `kask` with coffee and
+  whisky in it, else the biggest part (`main.js` onSip). Saved as `l1007.coffee.whisky.<i>`.
+- **Overflow (#2341, #288, `Cup.overflow`).** E on a full cup with the whisky bottle, the carton or the jug (with at
+  least 0.05 in it; it loses 0.05) refuses with "Koppen är full" and runs over: `SpillAt` tips what is held, puts the
+  splash 7 cm towards the viewer in the drink's colour and takes `penalties.spill`. The cup keeps what it had.
+- **Not ported:** shared cups (#2775; their contents `d` will carry the milk and whisky); the hint's name "koppen med
+  kaffekask"; the whisky bottle is not emptied by a splash (the web's bottles are not either).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_coffee.py        (lock BP_LundenCoffee)
 run-python.ps1 tools/unreal-engine/python/build_drinks.py        (lock BP_LundenDrinks; after build_coffee.py)
 copy tools\unreal-engine\tests\test_coffee_milk.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_coffee_milk
+run-tests.ps1 -WithRhi -FixedFps 20 -Filter Editor.Python.Lunden.test_coffee_kask   (#2341: whisky, overflow, restart, kask sip)
+tools/browsertest.sh node tools/unreal-engine/tests/coffee-kask-web.cjs http://localhost:PORT OUT result.json   (the web views)
 ```
 
 ### Coffee turbo / Kaffeturbo (#2835)

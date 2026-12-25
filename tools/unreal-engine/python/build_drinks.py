@@ -155,7 +155,8 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "GlassWater": pp.array(pp.BOOL), "TapIds": pp.array(pp.STRING), "FillSeconds": pp.REAL, "FillIndex": pp.INT,
              "FillFrom": pp.REAL, "FillStart": pp.REAL, "FillTap": ACTOR, "Fills": pp.INT, "PourOuts": pp.INT,
              "SipWater": pp.BOOL, "WaterText": pp.STRING, "MilkText": pp.STRING, "WaterMaterial": MATERIAL,
-             "LevelMilk": pp.array(MATERIAL)}
+             "LevelMilk": pp.array(MATERIAL),
+             "FillSound": pp.BP.get_object_reference_type(u.SoundBase), "FillSounds": pp.INT}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
              "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS + beers.FUNCTIONS + wine.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
@@ -412,6 +413,10 @@ def build_functions(bp, me):
     g.set("FillStart", g.pure(G + "GetTimeSeconds"))
     g.set("FillTap", p["Tap"])
     g.set("FillIndex", p["Index"])
+    g.run(me + "StopVoice")
+    g.set("PourVoice", g.pure(G + "SpawnSoundAtLocation", Sound=g.get("FillSound"),
+                              Location=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Glasses"), p["Index"]))))
+    g.set("FillSounds", g.op("Add_IntInt", A=g.get("FillSounds"), B=1))
     put(g, "GlassWater", p["Index"], True)
     put(g, "GlassDrink", p["Index"], 0)
     g.run(me + "ShowKind", Index=p["Index"])
@@ -441,6 +446,7 @@ def build_functions(bp, me):
     put(c, "GlassMl", c.get("FillIndex"), c.get("FillFrom"))
     put(c, "GlassWater", c.get("FillIndex"), c.op("Greater_DoubleDouble", A=c.get("FillFrom"), B=0.5))
     c.run(me + "ShowKind", Index=c.get("FillIndex"))
+    c.run(me + "StopVoice")
     c.set("FillIndex", -1)
 
     # UseDrinks(Hit, Held, HasHeld) -> Used: the carton in the hand aimed at a glass standing out pours (dishes.js pourIn)
@@ -507,7 +513,9 @@ def build_functions(bp, me):
         B=r.get("WaterText"), bPickA=r.op("Greater_IntInt", A=r.item(r.get("GlassDrink"), r.get("Found")), B=0)))
     r.ret(Used=True)
     u_ = g.fork(unready, 1900)  # #2341: a bottle or a beer pours into a living room glass
+    cupped = u_.branch(u_.op("Not_PreBool", A=pp.out(u_.run(me + "PourCup", Hit=p["Hit"], Held=p["Held"]), "Used")))
     u_.ret(Used=pp.out(u_.run(me + "PourWine", Hit=p["Hit"], Held=p["Held"]), "Used"))
+    u_.fork(cupped, 1700).ret(Used=True)
     # #2913: not a drinking glass: a coffee cup that stands out takes milk (BP_LundenCoffee.PourMilk, cups.js pourFrom);
     # the carton loses what went in
     c = g.fork(other, 2100)
@@ -530,6 +538,9 @@ def build_functions(bp, me):
     r = c.fork(refused, 2400)
     cup_full = r.branch(pp.out(poured, "Full"))
     r.run(me + "Refuse", Text=r.get("CupFullText"))  # Cup.blockedText
+    # #2341, #288: and it runs over; the carton loses nothing
+    r.run(me + "SpillAt", At=r.pure("Actor:K2_GetActorLocation", target=p["Hit"]),
+          Look=r.item(r.get("DrinkMaterials"), wine.MILK_LOOK), Held=r.get("Carton"))
     r.ret(Used=True)
     r = r.fork(cup_full, 2550)
     r.run(me + "Refuse", Text=r.get("EmptyText"))
@@ -749,6 +760,7 @@ def build_level(cls, spec):
                       for i in range(len(levels))],
         # #2915: the pour's time and the carton's tilt (src/config.js), the pour and gulp sounds
         "PourSeconds": spec["motion"]["pourSeconds"], "TiltDegrees": spec["motion"]["tiltDegrees"], **motion.sounds(PROJECT),
+        "FillSound": motion.fill_wave(PROJECT, spec["water"]["fillSeconds"]),
     }
     values.update(beers.values(spec["beers"]))
     names = ["dricksglaset"] * living + [g["name"] for g in spec["living"]]

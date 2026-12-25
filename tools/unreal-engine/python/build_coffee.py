@@ -323,7 +323,7 @@ def cup_dish_functions(bp):
     empty = g.branch(g.op("Greater_DoubleDouble", A=g.item(g.get("CupAmounts"), index), B=0.01))
     g.fork(not_cup, 500).ret(Poured=False)
     g.fork(empty, 750).ret(Poured=False)
-    for prop in ("CupAmounts", "CupMilk", "CupHeat"):
+    for prop in ("CupAmounts", "CupMilk", "CupWhisky", "CupHeat"):
         g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(prop), Index=index, Item=0.0, bSizeToFit=False)
     sound(g, me, "Pour", "pour-out-cup", location(g, p["Cup"]))
     cup_visual(g, index)
@@ -434,6 +434,11 @@ def use_coffee(bp, tap_class):
     g = g.fork(visible, 3650)
     carrying_jug = g.branch(g.op("BooleanAND", A=jug, B=g.op("Not_PreBool", A=home)))
     g.fork(carrying_jug, 3800).ret(Used=False)
+    # #2341: the jug on a full cup falls through to BP_LundenDrinks.UseDrinks, which runs it over (Cup.overflow)
+    over = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=jug, B=g.op("BooleanAND", A=g.op(
+        "GreaterEqual_DoubleDouble", A=g.item(g.get("CupAmounts"), index), B=coffee_milk.FULL),
+        B=g.op("GreaterEqual_DoubleDouble", A=g.get("JugCoffee"), B=coffee_milk.OVERFLOW_JUG)))))
+    g.fork(over, 3950).ret(Used=False)
     filled = g.run(me + ":ServeCoffee", CupFill=g.item(g.get("CupAmounts"), index))
     served = pp.out(filled, "Changed")
     sound(g, me, "Pour", "pour-cup", location(g, cup), served)  # Cup.pourFrom(jug); too little in the jug: a click
@@ -481,6 +486,23 @@ def drink_held_coffee(bp):
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupAmounts"), Index=g.get("FoundCup"), Item=new_fill,
           bSizeToFit=False)
     # #2913: Contents.sip drinks every part in proportion; only the coffee share counts as coffee (Cup.use, Kaffeturbo)
+    whisky = coffee_steam.local_value(pp, g, "SipWhisky", pp.REAL, g.op(
+        "FClamp", Value=g.item(g.get("CupWhisky"), g.get("FoundCup")), Min=0,
+        Max=g.op("Subtract_DoubleDouble", A=was, B=milk)))
+    black = coffee_steam.local_value(pp, g, "SipBlack", pp.REAL, g.op(
+        "Subtract_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=was, B=milk), B=whisky))
+    # main.js onSip: coffee with whisky in it counts as kaffekask (#169), else the biggest part
+    kind = coffee_steam.local_value(pp, g, "SipKind", pp.STRING, g.op("SelectString", A="kask", B=g.op(
+        "SelectString", A="coffee", B=g.op("SelectString", A="milk", B="whisky",
+                                           bPickA=g.op("GreaterEqual_DoubleDouble", A=milk, B=whisky)),
+        bPickA=g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=black, B=milk),
+                    B=g.op("GreaterEqual_DoubleDouble", A=black, B=whisky))),
+        bPickA=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=black, B=0.005),
+                    B=g.op("Greater_DoubleDouble", A=whisky, B=0.005))))
+    g.run(me + ":CountStat", Key=kind, Amount=1)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupWhisky"), Index=g.get("FoundCup"), Item=g.op(
+        "Multiply_DoubleDouble", A=whisky, B=g.op("Divide_DoubleDouble", A=new_fill, B=g.op("FMax", A=was, B=0.001))),
+        bSizeToFit=False)
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupMilk"), Index=g.get("FoundCup"), Item=g.op(
         "Multiply_DoubleDouble", A=milk, B=g.op("Divide_DoubleDouble", A=new_fill, B=g.op("FMax", A=was, B=0.001))),
         bSizeToFit=False)
@@ -489,8 +511,8 @@ def drink_held_coffee(bp):
     g.set("NextSip", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("SipSeconds")))
     g.set("CoffeeSips", g.op("Add_IntInt", A=g.get("CoffeeSips"), B=1))
     g = shared_mouth.send(g, "sip")  # #3224: src/cups.js sip: sfx.mouth('sip')
-    coffee = g.op("Multiply_DoubleDouble", A=g.get("LastSipAmount"), B=g.op("Divide_DoubleDouble", A=g.op(
-        "Subtract_DoubleDouble", A=was, B=milk), B=g.op("FMax", A=was, B=0.001)))
+    coffee = g.op("Multiply_DoubleDouble", A=g.get("LastSipAmount"), B=g.op(
+        "Divide_DoubleDouble", A=black, B=g.op("FMax", A=was, B=0.001)))
     g.set("CoffeeDrunkTotal", g.op("Add_DoubleDouble", A=g.get("CoffeeDrunkTotal"), B=coffee))
     g.run(me + ":SaveCoffee")
     g.ret(Used=True, Drunk=g.get("LastSipAmount"))
@@ -542,12 +564,14 @@ def build_blueprint(spec):
     cup_ring_function(bp)
     coffee_milk.build(bp, pp, u, lambda g, name, kind, source: coffee_steam.local_value(pp, g, name, kind, source),
                       pp.class_path(PATH))  # #2913 (before the cup functions, which call ShowCup)
-    for name in (*variables, *coffee_brew.CONFIG):
+    for name in (*variables, *coffee_brew.CONFIG, "JugCoffee"):  # (#2341: test_coffee_kask fills the jug as a shortcut)
         bp_lib.set_blueprint_variable_instance_editable(bp, name, True)
     find_fixtures(bp)
     update_visuals(bp, spec)
     refresh_moved(bp)
     restore_cup_visuals(bp)
+    coffee_milk.build_into(bp, pp, u, lambda g, name, kind, source: coffee_steam.local_value(pp, g, name, kind, source),
+                           pp.class_path(PATH))  # #2341 (after UpdateCoffee, which it calls)
     coffee_steam.build(bp, pp)  # #2875 (before use_coffee, which calls StartPuff)
     tap = u.load_class(None, DOOR)
     cup_dish_functions(bp)
@@ -719,6 +743,7 @@ def build_level(cls, spec):
         "CupSteams": cup_steams, "CupHeat": [0.0] * len(cup_steams), "CupWas": [0.0] * len(cup_steams),
         "CupSteamLevel": [0.0] * len(cup_steams), "CupLean": [u.Vector()] * len(cup_steams),
         "CupLast": [c.get_world_location() for c in cup_steams], "PuffMesh": puff, "PuffAge": -1.0, "Puffs": 0,
+        "CupWhisky": [0.0] * len(cup_boxes),
         "CupMilk": [0.0] * len(cup_boxes), "CupMilkWas": [0.0] * len(cup_boxes), "CupLiquidAtFull": cup_discs,
         **coffee_milk.defaults(u, coffee_steam.spec()["steam"]["surfaceSpan"]),
         **{prop: waves[effect] for effect, prop in SOUNDS.items()},

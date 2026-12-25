@@ -1,0 +1,28 @@
+{
+  "checks": [
+    {
+      "check": "the filling glass sounds (sfx.pour for LIFE.drink.fill s)",
+      "ok": true,
+      "sound": "/Game/Lunden/Generated/Kitchen/DrinksAudio/SW_LundenDrinksFill.SW_LundenDrinksFill",
+      "duration": 1.649999976158142
+    },
+    {
+      "check": "the glass is full of water at LIFE.drink.fill s",
+      "ok": true,
+      "ml": 250.0,
+      "shown": [
+        10
+      ]
+    },
+    {
+      "check": "E fills it again",
+      "ok": true
+    },
+    {
+      "check": "E again washes the empty glass clean",
+      "ok": true
+    }
+  ],
+  "all": 31,
+  "ok": true
+}

@@ -62,6 +62,8 @@ def restore(bp):
     g.run("KismetArrayLibrary:Array_Set", TargetArray=cups, Index=index, Item=amount, bSizeToFit=False)
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupMilk"), Index=index,
           Item=g.op("FClamp", Value=find(g, row, cup_key(g, index, "milk.")), Min=0, Max=amount), bSizeToFit=False)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupWhisky"), Index=index,
+          Item=g.op("FClamp", Value=find(g, row, cup_key(g, index, "whisky.")), Min=0, Max=amount), bSizeToFit=False)
     g.exec = done
     g.set("CoffeeLoaded", True)
 
@@ -77,6 +79,7 @@ def save(bp):
     amount, index, done = g.loop(g.get("CupAmounts"))
     g.run(MAP + "Map_Add", TargetMap=row, Key=cup_key(g, index), Value=amount)
     g.run(MAP + "Map_Add", TargetMap=row, Key=cup_key(g, index, "milk."), Value=g.item(g.get("CupMilk"), index))
+    g.run(MAP + "Map_Add", TargetMap=row, Key=cup_key(g, index, "whisky."), Value=g.item(g.get("CupWhisky"), index))
     g.exec = done
     g.run(LIBRARY + ":WriteSave", Save=saved)
 
