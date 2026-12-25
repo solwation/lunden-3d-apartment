@@ -16,6 +16,7 @@ sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
+HEADER = "1\t\t-1\t-1\t7\t"
 u.AutomationScheduler.set_latent_command_timeout(900)
 
 
@@ -180,12 +181,86 @@ def run():
         yield from shot("tub-on-floor")
         yield from use_on("StackPick")
         check("the stack gives a second tub while the first stands", held() == index("furn_popcorn_1"))
+
+        # the shared room: rows as the launcher writes them, and what the game tells it (BPC_LundenSharedThings)
+        share = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                     if c.get_class().get_name() == "BPC_LundenSharedThings_C")
+        u.SystemLibrary.clear_timer(share, "Sync")  # this script is the launcher's table now
+        rows = []
+
+        def step(*more):
+            rows.extend(more)
+            share.call_method("Step", ("\n".join([HEADER, "things\t1", *rows]),))
+            yield from settle(0.3)
+
+        def sent():
+            return [str(x) for x in share.get_editor_property("Sent")]
+
+        yield from step()  # the welcome: every tub not told of goes home, the one in the hand is ours
+        hand.call_method("Release", (u.Vector(floor.x + 25, floor.y, 0.2), u.Rotator(), False))
+        yield from settle(0.5)
+        yield from step()
+        check("an empty tub put down is told without contents",
+              sent()[-1].startswith("shared\tth\tm1\tput\t") and len(sent()[-1].split("\t")) == 10)
+        yield from step(f"th\tm2\t1\tworld\t0\t0\t{floor.x + 50}\t{floor.y}\t0.2\t0\t0\t0\t{{%22b%22:3}}")
+        tub = list(prop("Actors"))[2]
+        check("a tub another player put down lies there with its popcorn",
+              bites(2) == 3 and not tub.get_editor_property("hidden")
+              and (tub.get_actor_location() - u.Vector(floor.x + 50, floor.y, 0.2)).length() < 1)
+        yield from aim(tub.get_actor_location() + u.Vector(0, 0, 8))
+        yield from press("E")
+        yield from step()
+        check("it is taken with its popcorn", held() == index("furn_popcorn_2") and bites(2) == 3
+              and sent()[-1] == "shared\tth\tm2\ttake")
+        yield from shot("tub-from-the-room")
+        hand.call_method("Release", (u.Vector(floor.x + 50, floor.y, 0.2), u.Rotator(), False))
+        yield from settle(0.5)
+        yield from step()
+        check("put down again it is told with its popcorn",
+              sent()[-1].startswith("shared\tth\tm2\tput\t") and sent()[-1].split("\t")[-1] == "{%22b%22:3}")
+        yield from step("th\tm0\t2\theld\t0\t0")
+        yield from use_on("StackPick")
+        check("the stack skips a tub another player holds", held() == index("furn_popcorn_3"))
+
+        # seated in the BIO: a left click at the screen eats; with the tub empty it opens the film choice
+        yield from use_on("CasePick")
+        tub_index = [index(f"furn_popcorn_{t}") for t in range(4)].index(held())
+        rest = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                    if c.get_class().get_name() == "BPC_LundenRest_C")
+        seat = [str(x) for x in rest.get_editor_property("SpotItem")].index("clubhouse:biostol 7")
+        rest.call_method("BeginRest", (seat,))
+        yield from settle(2.0)
+        data = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+        screen = u.Vector(*data["interaction"]["cinema"]["screen"]["centre"])
+        yield from aim(screen)
+        before = bites(tub_index)
+        yield from press("LeftMouseButton")
+        check("seated, a left click at the screen eats",
+              bites(tub_index) == before - 1 and not state["pc"].get_editor_property("show_mouse_cursor"))
+        yield from shot("seated-bite")
+        # the screen's E (BP_LundenCinema OnInteractableChanged -> OpenDialog) asks the pawn's `lunden:snack` tag first;
+        # called directly, as the seats are beyond the hand's reach of the screen in Windows (the web reaches it from them)
+        cinema, = find(state["game"], "BP_LundenCinema_C")
+        root = state["pawn"].root_component
+        cinema.call_method("OpenDialog")
+        yield from settle(0.5)
+        check("seated with popcorn the screen's use does not open the film choice",
+              root.component_has_tag("lunden:snack") and not state["pc"].get_editor_property("show_mouse_cursor"))
+        for _ in range(before - 1):
+            yield from bite()
+        cinema.call_method("OpenDialog")
+        yield from settle(0.5)
+        check("with the tub empty it opens the film choice",
+              bites(tub_index) == 0 and not root.component_has_tag("lunden:snack")
+              and state["pc"].get_editor_property("show_mouse_cursor"))
+        yield from shot("seated-empty-film-choice")
+        out["portions"], out["stack"] = prop("Portions"), prop("Stack")
         yield from stop()
 
         yield from play()
         control, hand = state["control"], state["hand"]
         check("the case, the stack and the tub are kept over a restart",
-              prop("Portions") == 4 and bites(0) == 6 and prop("Stack") == 5 and shown("CaseParts") == 8)
+              prop("Portions") == out["portions"] and prop("Stack") == out["stack"] and shown("CaseParts") == 2 * out["portions"])
         u.log("LUNDEN_POPCORN_OK " + json.dumps(out, ensure_ascii=False))
     finally:
         levels.editor_request_end_play()

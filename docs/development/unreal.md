@@ -141,7 +141,8 @@ tools/unreal-engine/export-popcorn.js         export (#2352): the zone `klubbhus
                                    nested tubs, glass and four loose tubs, pick boxes, held pose, texts) from src/popcorn.js
 tools/unreal-engine/python/build_popcorn.py   after import_world.py --zones klubbhus-popcorn, build_clubhouse.py and build_hob.py, before
                                    build_hand.py (popcorn_hand.py, popcorn_audio.py): BP_LundenPopcorn (versioned, Content/Lunden/Popcorn)
-tools/unreal-engine/tests/test_popcorn.py     PIE -WithRhi (LUNDEN_POPCORN_CAPTURE): pop, take, fill, eat, bin, put down, restart
+tools/unreal-engine/tests/test_popcorn.py     PIE -WithRhi (LUNDEN_POPCORN_CAPTURE): pop, take, fill, eat, bin, put down, the shared room
+                                   (`m0`-`m3` with their bites), eating seated in the BIO, restart
 tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
                                    billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
                                    16 balls, a table cue, the board with mode/rack buttons and four picks; --check. #3000: the

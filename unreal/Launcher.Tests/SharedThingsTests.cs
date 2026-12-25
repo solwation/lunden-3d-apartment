@@ -125,6 +125,22 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void PopcornBitesTravelOnlyWithAPlacedTub()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        foreach (string data in new[] { "{\"b\":7}", "{\"b\":10}", "{}", "{\"b\":x}" }) Assert.False(room.Offer(Put("m0", data)));
+        Assert.False(room.Offer(Put("e0", "{\"b\":4}")));
+        Assert.True(room.Offer(Put("m3", "{\"b\":4}")));
+        using var put = JsonDocument.Parse(room.Next()!.Json);
+        Assert.Equal("{\"b\":4}", put.RootElement.GetProperty("d").GetString());
+        using var m = JsonDocument.Parse("""{"i":"m1","m":"world","by":"web","p":[1,0,1],"q":[0,0,0,1],"d":"{\"b\":2}"}""");
+        room.Receive("th", m.RootElement, i => i);
+        string[] row = room.Snapshot("me").Split('\n').Single(r => r.StartsWith("th\t")).Split('\t');
+        Assert.Equal("{%22b%22:2}", row[12]);
+    }
+
+    [Fact]
     public async Task WebAndWindowsTakeTheSameThingThroughTheLocalWorker()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));

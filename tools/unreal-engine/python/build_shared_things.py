@@ -24,6 +24,7 @@ import player_parts as pp  # noqa: E402
 from build_network import join  # noqa: E402
 from build_network_peers import string_eq, split, local_value, S, A, STRINGS  # noqa: E402
 from shared_thing_ids import thing_ids  # noqa: E402
+import popcorn_hand  # noqa: E402  #2352
 
 PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
@@ -61,6 +62,20 @@ def build(bp, hand_cls, room_cls):
 
     def hget(g, name):
         return g.get(name, HC, hand(g))
+
+    popcorn = pp.class_path(popcorn_hand.PATH) if pp.ASSETS.does_asset_exist(popcorn_hand.PATH) else None
+
+    def popcorn_of(g):
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=popcorn)
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        return g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, popcorn))
+
+    def popcorn_other(g, k, other):
+        """#2352: a tub another player holds is not the stack's to hand out."""
+        if not popcorn:
+            return
+        tubs = popcorn_of(g)
+        g.run(popcorn + ":ShareOther", target=tubs, Thing=g.item(g.get("Things"), k), Other=other)
 
     # Resolve(): the hand, the room and each shared thing's actors, once the hand has restored the save
     g, _ = pp.function(bp, "Resolve")
@@ -139,7 +154,13 @@ def build(bp, hand_cls, room_cls):
     pp.feed(rot, "InRot", turn)
     numbers = [w.pure(S + "Conv_DoubleToString", InDouble=pp.out(n, f)) for n, f in
                ((loc, "X"), (loc, "Y"), (loc, "Z"), (rot, "Pitch"), (rot, "Yaw"), (rot, "Roll"))]
-    w.run(ME + "Send", Command=join(w, [w.pure(S + "Concat_StrStr", A=head, B="put"), *numbers], "\t"))
+    command = local_value(w, "Put", pp.STRING, join(w, [w.pure(S + "Concat_StrStr", A=head, B="put"), *numbers], "\t"))
+    if popcorn:  # #2352: a popcorn tub's bites go along (popcorn.js save); empty for every other thing
+        tubs = popcorn_of(w)
+        data = w.pure(popcorn + ":ShareData", target=tubs, result="Data", Thing=w.item(w.get("Things"), k))
+        w.run(ME + "Send", Command=w.pure(S + "Concat_StrStr", A=command, B=data))
+    else:
+        w.run(ME + "Send", Command=command)
 
     # Place(K, Location, Rotation, Hidden): move the real thing (its home is cached first) and show or hide it
     g, p = pp.function(bp, "Place", [("K", pp.INT), ("Location", pp.VEC), ("Rotation", pp.ROT), ("Hidden", pp.BOOL)])
@@ -197,7 +218,9 @@ def build(bp, hand_cls, room_cls):
     g.run(ME + "Evict", K=k)
     g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=True)
     put(g, "LastMode", k, "home")
+    popcorn_other(g, k, True)
     g = g.fork(not_held, 900)
+    popcorn_other(g, k, False)
     lying = g.branch(string_eq(g, mode, "world"))
     # lying where the room says (a refused re-put of a thing we see lying keeps what we see)
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=refused, B=string_eq(g, local, "world"))))
@@ -210,6 +233,13 @@ def build(bp, hand_cls, room_cls):
     put(g, "LastPlace", k, at)
     put(g, "LastTurn", k, turn)
     g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=False)
+    if popcorn:  # #2352: the contents field (12: after roll), '' when the row has none (an empty tub)
+        full = g.branch(g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=13))
+        tubs = popcorn_of(g)
+        g.run(popcorn + ":ShareLoad", target=tubs, Thing=g.item(g.get("Things"), k), Data=g.item(f, 12))
+        bare = g.fork(full, g.y + 300)
+        tubs = popcorn_of(bare)
+        bare.run(popcorn + ":ShareLoad", target=tubs, Thing=bare.item(bare.get("Things"), k), Data="")
     # home: unless it is in our hand and our take is on its way
     g = g.fork(lying, 1500)
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=string_eq(g, local, "held"), B=g.op("Not_PreBool", A=refused))))
@@ -287,6 +317,7 @@ def build(bp, hand_cls, room_cls):
     put(g, "HeldByOther", k, False)
     h = g.item(g.get("HandIndex"), k)
     g.run(ME + "Place", K=k, Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Hidden=False)
+    popcorn_other(g, k, False)
 
     # Sync(): 5 Hz, from the room component's last Shared snapshot
     g, _ = pp.function(bp, "Sync")
@@ -315,8 +346,11 @@ def defaults(bp, ids):
 def main(argv):
     root = Path(__file__).resolve().parents[3]
     data = next((Path(a) for a in argv if not a.startswith("--")), root / "unreal/Lunden/Import/measurements.json")
-    ids = thing_ids(json.loads(data.read_text(encoding="utf-8")))
-    sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__))
+    m = json.loads(data.read_text(encoding="utf-8"))
+    if popcorn_hand.present(m):  # #2352: the tubs are carry items only through build_hand.py (popcorn_hand.items)
+        m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + popcorn_hand.items(m)
+    ids = thing_ids(m)
+    sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__), Path(popcorn_hand.__file__))
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS
     ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec

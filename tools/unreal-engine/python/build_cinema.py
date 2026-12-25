@@ -634,6 +634,10 @@ def functions(bp, spec):
     g.branch(g.pure(SYS + "IsValid", Object=player))
     g.branch(g.op("Not_PreBool", A=g.get("bShowMouseCursor", PC, player)))
     g.branch(g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")))
+    # #2352: seated with popcorn, a press at the screen eats (BP_LundenPopcorn's Snack; main.js #1567)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.op("Not_PreBool", A=g.pure("ActorComponent:ComponentHasTag", target=g.pure("Actor:K2_GetRootComponent", target=pawn),
+                                          Tag="lunden:snack")))
     view = g.named("UserInterface|CreateWidget")
     pp.feed(view, "Class", DIALOG)
     pp.feed(view, "OwningPlayer", player)

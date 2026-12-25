@@ -12,7 +12,8 @@ portions a batch), E on the bin throws it away. With a tub in the hand the right
 bite (six to a tub), and so does the left button when the hand had no use for the press. An empty tub is package waste for
 the flats' bins. The cart and the tubs' popcorn are kept in the profile (KitchenValues `l1007.popcorn.p` portions, `.s` the
 stack, `.b<t>` bites left); where a tub was put down is the hand's to keep.
-Not ported: the shared room (the web's things m0..m3), the tub's tilt towards the mouth, a tub's prompt ("Ät").
+In the shared room the tubs are the web's things m0..m3 (BPC_LundenSharedThings, ShareData / ShareLoad / ShareOther).
+Not ported: the tub's tilt towards the mouth, a tub's prompt ("Ät").
 """
 import hashlib
 import json
@@ -36,6 +37,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 PATH = popcorn_hand.PATH  # versioned: the versioned hand calls it
 LEVEL = popcorn_hand.LEVEL
 STAMP = "Lunden.PopcornSignature"
+REST = "/Game/Lunden/Player/BPC_LundenRest"
 CHEW = "/Game/Lunden/Generated/Kitchen/HobAudio/SW_LundenHobChew"
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 AL = "KismetArrayLibrary:"
@@ -46,7 +48,7 @@ KEY = "l1007.popcorn."
 BITES = 6  # kernel meshes per tub (the export's; checked against POPCORN.tub.bites)
 TEXTS = ("popping", "full", "handFull", "takeTub", "empty", "tubFull", "filled", "thrown", "binOnly")
 FUNCTIONS = ("Say", "Sound", "Pooled", "Show", "MarkWaste", "SavePopcorn", "Restore", "Setup", "Pop", "Fill", "TakeTub",
-             "UsePopcorn", "Bite", "TickPopcorn")
+             "UsePopcorn", "Bite", "ShareData", "ShareLoad", "ShareOther", "Snack", "TickPopcorn")
 
 
 def build_blueprint(signature):
@@ -66,7 +68,7 @@ def build_blueprint(signature):
               "Order": pp.array(pp.INT), "Kernels": pp.array(COMPONENT), "CaseParts": pp.array(COMPONENT),
               "StackParts": pp.array(COMPONENT), "ButtonPick": ACTOR, "CasePick": ACTOR, "StackPick": ACTOR,
               "BinPick": ACTOR, "Loaded": pp.BOOL, "Profile": pp.STRING, "Portions": pp.INT, "Level": pp.REAL,
-              "Popping": pp.BOOL, "Stack": pp.INT, "NextOrder": pp.INT, "Crackle": pp.REAL, "Biting": pp.INT,
+              "Popping": pp.BOOL, "Stack": pp.INT, "Others": pp.array(pp.BOOL), "Data": pp.STRING, "NextOrder": pp.INT, "Crackle": pp.REAL, "Biting": pp.INT,
               "BiteT": pp.REAL, "BiteBase": pp.VEC, "ReachCm": pp.VEC, "BiteSeconds": pp.REAL, "Pending": pp.REAL,
               "Chews": pp.INT, "Fills": pp.INT, "PopSeconds": pp.REAL, "StackCount": pp.INT, "StackMin": pp.INT,
               "MostBites": pp.INT, "ChewRate": pp.REAL, "Found": pp.INT, "Grab": ACTOR, "Used": pp.BOOL,
@@ -213,13 +215,14 @@ def build_blueprint(signature):
     g.set("Found", -1)
     _, index, done = g.loop(g.get("Actors"))
     yes = pp.out(g.run(me + "Pooled", Index=index), "Yes")
-    g.branch(both(g, yes, g.op("Less_IntInt", A=g.get("Found"), B=0)))
+    g.branch(both(g, yes, g.op("Less_IntInt", A=g.get("Found"), B=0), g.op("Not_PreBool", A=at(g, "Others", index))))
     g.set("Found", index)
     g.exec = done
     none = g.branch(g.op("Less_IntInt", A=g.get("Found"), B=0))
     search = g.fork(g.exec, g.y + 300)
     actor, index, searched = search.loop(search.get("Actors"))
-    search.branch(search.op("Not_PreBool", A=valid(search, search.pure("Actor:GetAttachParentActor", target=actor))))
+    search.branch(both(search, search.op("Not_PreBool", A=valid(search, search.pure("Actor:GetAttachParentActor", target=actor))),
+                       search.op("Not_PreBool", A=at(search, "Others", index))))
     older = search.branch(search.op("Less_IntInt", A=search.get("Found"), B=0))
     search.set("Found", index)
     cmp = search.fork(older, search.y + 300)
@@ -328,6 +331,53 @@ def build_blueprint(signature):
     g.run(me + "Show")
     g = shared_mouth.send(g, "bite")
 
+    # The shared room (BPC_LundenSharedThings): ShareData(Thing) -> Data: the web's `{"b":n}` of a tub with popcorn, as the
+    # launcher's bridge takes it (a tab before it, quotes as %22); '' for an empty tub and for any other thing
+    g, p = pp.function(bp, "ShareData", [("Thing", ACTOR)], [("Data", pp.STRING)])
+    g.set("Data", "")
+    g.set("Found", g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=p["Thing"]))
+    other = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))
+    bare = g.branch(g.op("Greater_IntInt", A=at(g, "Bites", g.get("Found")), B=0))
+    g.set("Data", text(g, "\t{%22b%22:", index_text(g, at(g, "Bites", g.get("Found"))), "}"))
+    g.ret(Data=g.get("Data"))
+    for pin, y in ((other, 400), (bare, 600)):
+        g.fork(pin, y).ret(Data="")
+
+    # ShareLoad(Thing, Data): a tub lies where the room says, with the bites it says (none: empty)
+    g, p = pp.function(bp, "ShareLoad", [("Thing", ACTOR), ("Data", pp.STRING)])
+    g.branch(g.get("Loaded"))
+    g.set("Found", g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=p["Thing"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))
+    put(g, "Bites", g.get("Found"), g.op("Clamp", Value=g.pure(S + "Conv_StringToInt", InString=g.pure(
+        S + "RightChop", SourceString=p["Data"], Count=9)), Min=0, Max=g.get("MostBites")))  # (after `{%22b%22:`)
+    g.run(me + "SavePopcorn")
+    g.run(me + "MarkWaste")
+    g.run(me + "Show")
+
+    g, p = pp.function(bp, "ShareOther", [("Thing", ACTOR), ("Other", pp.BOOL)])
+    g.set("Found", g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=p["Thing"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))
+    put(g, "Others", g.get("Found"), p["Other"])
+
+    # Snack(Index): sitting with popcorn in the hand, a click at the BIO's screen eats instead of choosing a film (main.js
+    # #1567): the pawn's root is tagged `lunden:snack` for BP_LundenCinema meanwhile
+    g, p = pp.function(bp, "Snack", [("Index", pp.INT)])
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(valid(g, pawn))
+    rest = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(REST))
+    g.branch(valid(g, rest))
+    typed = pp.cast_component(g, rest, REST)
+    seated = g.op("GreaterEqual_IntInt", A=g.get("Spot", pp.class_path(REST), typed), B=0)
+    eating = g.branch(both(g, seated, g.op("GreaterEqual_IntInt", A=p["Index"], B=0)))
+    full = g.branch(g.op("Greater_IntInt", A=at(g, "Bites", p["Index"]), B=0))
+    owner = "/Script/Engine.ActorComponent"
+    root = g.pure("Actor:K2_GetRootComponent", target=pawn)
+    g.run(AL + "Array_AddUnique", TargetArray=g.get("ComponentTags", owner, root), NewItem=u.Name("lunden:snack"))
+    for pin, y in ((eating, 400), (full, 600)):
+        f = g.fork(pin, y)
+        root = f.pure("Actor:K2_GetRootComponent", target=pawn)
+        f.run(AL + "Array_RemoveItem", TargetArray=f.get("ComponentTags", owner, root), Item=u.Name("lunden:snack"))
+
     g, p = pp.function(bp, "TickPopcorn", [("Delta", pp.REAL)])
     delta = p["Delta"]
     side, done = only_if(g, g.op("Not_PreBool", A=g.get("Loaded")))
@@ -367,6 +417,7 @@ def build_blueprint(signature):
     hand = hand_of(g)
     held_now = g.op("GreaterEqual_IntInt", A=g.get("Held", holder, hand), B=0)
     index = g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=g.get("HeldActor", holder, hand))
+    g.run(me + "Snack", Index=g.pure(M + "SelectInt", A=index, B=-1, bPickA=held_now))
 
     # the bite under way
     idle = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Biting"), B=0))
@@ -467,7 +518,7 @@ def build_level(cls, spec, sounds):
         homes.append(u.Vector(*row["location"]))
     n = len(anchors)
     values = {
-        "Actors": anchors, "Boxes": boxes, "Homes": homes, "Bites": [0] * n, "Order": [0] * n, "Kernels": kernels,
+        "Actors": anchors, "Boxes": boxes, "Homes": homes, "Bites": [0] * n, "Order": [0] * n, "Others": [False] * n, "Kernels": kernels,
         "CaseParts": [by_id[name].static_mesh_component for name in spec["caseParts"]],
         "StackParts": [by_id[name].static_mesh_component for name in spec["stack"]],
         "ButtonPick": picks["button"], "CasePick": picks["case"], "StackPick": picks["stack"], "BinPick": picks["bin"],
