@@ -48,6 +48,7 @@ const coatColours = topHexes.map((top) => hex(OUTER.outerColour({ outer: 2, top 
 
 const headBind = OLOF.bindAt('head');
 const torsoBind = OLOF.bindAt('torso');
+const hipsBind = OLOF.bindAt('hips');
 
 // --- Web reference vectors (verified in Unreal PIE tests) ---
 const gazeCases = [
@@ -152,6 +153,9 @@ const out = {
   },
   // #2348: the springs of the same groups, driven by the figure's own motion (src/avatarsway.js; AVATAR_SWAY)
   sway: C.AVATAR_SWAY,
+  // #2348: the skirt / dress flaring out with the hem's spring (src/avatarskirt.js skirtGLSL: the thighs' share `ramp` /
+  // the hips' bind height, the gain `sway`). The drape on a flexed thigh is not carried.
+  skirt: { ramp: C.AVATAR_SKIRT.ramp, sway: C.AVATAR_SKIRT.sway },
   wet: { ...C.AVATAR_WET, snowColorHex: hex(C.AVATAR_WET.snowColor), snowColorLinear: srgbLinear(C.AVATAR_WET.snowColor) },
   outer: {
     coldBelow: C.AVATAR_OUTERWEAR.coldBelow,
@@ -164,6 +168,7 @@ const out = {
   bind: {
     head: [round6(headBind.x), round6(headBind.y), round6(headBind.z)],
     torso: [round6(torsoBind.x), round6(torsoBind.y), round6(torsoBind.z)],
+    hips: [round6(hipsBind.x), round6(hipsBind.y), round6(hipsBind.z)],
     faceParts: Object.fromEntries(['head', 'eye', 'iris', 'nose', 'ear', 'brow', 'hair', 'cowlHide'].map((k) => [k, FACE_PART[k]])),
   },
   reference: { gazeCases, blinkTrace, wetCases, outerCases, exprCases, breathCases },

@@ -140,9 +140,9 @@
   { "name": "SKM_LundenLookPiece_059", "any": [
     { "legs": [ 2]}], "parts": 2, "vertices": 2448, "sha256": "c150e5e5146e664e46c25e93ab3f929a22745d62ae3c7a31a34ef6d2eb6a6709"},
   { "name": "SKM_LundenLookPiece_060", "any": [
-    { "legs": [ 3]}], "parts": 1, "vertices": 1920, "sha256": "e2076dc25366f51e00f65426f4c66c6d7fb789b71b0392db8138f7455381393d"},
+    { "legs": [ 3]}], "parts": 1, "vertices": 1920, "sha256": "f735b05a523273430c7fd05c74386c1d898a092b9a11708a273648bed6f3fde5"},
   { "name": "SKM_LundenLookPiece_061", "any": [
-    { "legs": [ 4]}], "parts": 3, "vertices": 2640, "sha256": "61f699289402855f6d17008191f2c385381e76b2269078453ac92134e0cba355"},
+    { "legs": [ 4]}], "parts": 3, "vertices": 2640, "sha256": "234721ce0d8b4087c73da2c5d97f0e417b9dcafe4693c93d33f7d66ea4891171"},
   { "name": "SKM_LundenLookPiece_062", "any": [
     { "phones": [ 1]}], "parts": 5, "vertices": 1680, "sha256": "8d066e1b71246e54fe9cc85eedb43ac20b7209450ebe0850924b37d88d9eb53f"},
   { "name": "SKM_LundenLookPiece_063", "any": [

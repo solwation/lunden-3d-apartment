@@ -5487,9 +5487,18 @@ as `SwayHair` / `SwayBun` / `SwayHem` (bone frame, m), where the wind's target i
 springs' walls. Numbers: `avatar-life.json` `sway` (`AVATAR_SWAY`). Deviation: the spring is stepped exactly (the damped
 oscillator's closed form over the frame) instead of the web's 1/120 s sub-steps, and its walls are applied once per frame.
 
+The skirt and the dress (`src/avatarskirt.js` `skirtGLSL`) flare with the same hem spring: their vertices carry
+`COLOR_0.b` 0.5 (`avatar-parts.mjs`: facePart 0 with a drape target; the torso garment's hem keeps 1, so `M_LundenLook`
+reads b > 0.9 as the hem and 0.2 … 0.9 as the skirt, whether the 0.5 arrives linear or sRGB). The material lays the hem
+offset on them by the square of the thighs' share (`avatar-life.json` `skirt.ramp` round `bind.hips`) times
+`skirt.sway`, only outwards. Deviations: the offset is applied along the torso's axes after skinning (the web adds it in
+the bind pose before the hips / thighs skin it; the same while standing), and the drape on a flexed thigh (the skirt
+lying on the lap when seated, `uClothHip`) is not carried, so a seated skirt keeps its bind shape on the thighs.
+
 After a change: `avatar-life.mjs`; `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (lock the
 changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu), `--mirror-only`. Tests:
-`tests/test_peer_wind.py`, `tests/test_peer_sway.py` (web side: `avatar-held.html?key=sway-turn`).
+`tests/test_peer_wind.py`, `tests/test_peer_sway.py` (web side: `avatar-held.html?key=sway-turn`),
+`tests/test_peer_skirt.py` (web side: `key=skirt-turn`).
 
 ## Avatars: a flinch when hit and the knocked-out collapse (#2348)
 

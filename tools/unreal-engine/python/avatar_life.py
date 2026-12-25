@@ -178,6 +178,7 @@ def wind_code(life):
     WindState = (downwind x, downwind z (Unreal Y), power), WindHead = (head x, z in m, 1 without a hat),
     WindTorso = (torso x, z in m)."""
     W, HB, TB = life["wind"], life["bind"]["head"], life["bind"]["torso"]
+    K, SH = life["skirt"], life["bind"]["hips"][1]
     S, groups = W["site"], W["groups"]
     rows = [groups[n] for n in ("hair", "bun", "hem")]
     column = lambda key: "{" + ", ".join(_f(g[key]) for g in rows) + "}"  # noqa: E731
@@ -227,10 +228,17 @@ if (dot(wo[0], wo[0]) + dot(wo[1], wo[1]) + dot(wo[2], wo[2]) > 1e-10) {{
     dHead.xz += hn * max(0.0, dot(hn, hs.xz)) + bn * max(0.0, dot(bn, bs.xz));
     dHead.y += max(0.0, hs.y) + max(0.0, bs.y);
   }}
-  if (Hem > 0.5) {{
+  if (Hem > 0.9) {{
     float2 en = normalize(p0.xz + float2(0.0, 0.0001));
     float hw = 1.0 - smoothstep({_f(W['hemFade'][0])}, {_f(W['hemFade'][1])}, p0.y - {_f(TB[1])});
     dTorso.xz += en * max(0.0, dot(en, wo[2].xz)) * hw;
+  }} else if (Hem > 0.2) {{
+    // the skirt / dress (avatar-parts.mjs: b 0.5) flares with the hem's spring as src/avatarskirt.js skirtGLSL: by the
+    // square of the thighs' share (0 at the waist, 1 from the hip crease down; lower at the back), only outwards
+    float2 kn = normalize(p0.xz + float2(0.0, 0.0001));
+    float kFront = 0.5 + 0.5 * p0.z / max(length(p0.xz), 0.0001);
+    float kS = 1.0 - smoothstep(lerp({_f(SH + K['ramp']['back'])}, {_f(SH + K['ramp']['front'])}, kFront), {_f(SH + K['ramp']['start'])}, p0.y);
+    dTorso.xz += kn * max(0.0, dot(kn, wo[2].xz)) * {_f(K['sway'])} * kS * kS;
   }}
 }}"""
 
@@ -487,7 +495,7 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     _custom_inputs(w_node, w_inputs)
     vc = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 520)  # #3207: alpha = 1 - pucker
     MATS.connect_material_expressions(vc, "A", w_node, "Pout")
-    MATS.connect_material_expressions(vc, "B", w_node, "Hem")  # #2348: the torso garment (the wind on its hem)
+    MATS.connect_material_expressions(vc, "B", w_node, "Hem")  # #2348: the torso garment's hem (1) and the skirt (0.5)
     clock = MATS.create_material_expression(mat, u.MaterialExpressionTime, -1200, 620)
     MATS.connect_material_expressions(clock, "", w_node, "Time")
     for i, n in enumerate(("WindState", "WindHead", "WindTorso", "SwayHair", "SwayBun", "SwayHem")):
