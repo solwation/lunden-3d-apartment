@@ -1,4 +1,5 @@
 [
+  {"id": 2300, "date": "2026-12-25", "text": "Spelet fryser inte längre i långa stunder när det startar på svagare datorer.", "issues": [3314]},
   {"id": 2299, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare popcornbyttan du ställt ner, med det som är kvar i den, och sittande i bion äter du popcorn i stället för att öppna filmvalet.", "issues": [2352]},
   {"id": 2298, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet rör vinden andras långa hår och tröjor utomhus.", "issues": [2348], "group": "avatars"},
   {"id": 2297, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går köksfläkten att starta, och brandvarnaren tjuter när maten bränns i airfryern.", "issues": [2341], "group": "kitchen"},

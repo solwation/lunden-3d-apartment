@@ -25,12 +25,12 @@ for (const sliced of [true, false]) {
   scene.updateMatrixWorld();
   const frustum = new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
   let target = null;
-  const draws = [], compiled = [];
+  const draws = [], compiled = [], inputs = [];
   const mirror = { isXRRenderTarget: sliced };
   const renderer = {
     info: { programs: [], memory: { textures: 0 } }, shadowMap: {},
     getRenderTarget: () => target, setRenderTarget: value => { target = value; },
-    compile() { compiled.push(target); return new Set(); },
+    compile(input) { compiled.push(target); inputs.push(input); return new Set(); },
     render() {
       const shown = [];
       scene.traverseVisible(o => {
@@ -40,9 +40,15 @@ for (const sliced of [true, false]) {
     },
   };
   const warm = new WarmUp({ renderer, scene, camera, sliced, lazyHidden: true, mirrorTarget: () => mirror });
-  for (let n = 0; n < 100 && !warm.done; n++) { warm.tick(); await Promise.resolve(); }
+  const covered = {}; // #3314: which states keep the view (and loading cover) blocked
+  for (let n = 0; n < 100 && !warm.done; n++) { (covered[warm.state + (warm.job?.target ? ' mirror' : '')] ??= warm.blocksView); warm.tick(); await Promise.resolve(); }
+  assert.equal(covered.pending, true);
+  assert.equal(covered.compiling, true); // the screen's programs compile behind the cover on every device
+  if (!sliced) assert.equal(covered['compiling mirror'], false); // desktops play while the mirror variants compile
   assert.ok(warm.done);
   assert.equal(compiled.includes(mirror), !sliced);
+  // #3314: desktops slice the compile too; no stage hands the whole scene to one renderer.compile.
+  assert.ok(warm.slicedCompile && inputs.length > 0 && !inputs.includes(scene));
   assert.deepEqual(draws.map(d => d.target), sliced ? [null] : [null, mirror]);
   for (const d of draws) assert.deepEqual(d.shown.map(o => o.id), sliced ? [near.id] : [near.id, body.id]);
   assert.equal(avatar.visible, false);

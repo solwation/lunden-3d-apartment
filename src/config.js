@@ -3775,7 +3775,10 @@ export const MIRROR_VIEW = { maxDist: 6 };
 // `programs` new programs / `compileMs` ms per frame, `batch` objects per renderer.compile call, `drawObjects` objects or
 // `drawVertices` vertices per draw slice, `ready` ms at most waiting for a slice's programs (KHR_parallel_shader_compile) and
 // `timeout` ms at most for any compile wait (a wait that never ends kept the warm-up in `compiling` for ever). Not measured on a device.
-export const WARM = { frames: 3, sliceMs: 8, programs: 4, compileMs: 20, batch: 8, drawObjects: 120, drawVertices: 200000, ready: 1500, timeout: 8000 };
+// `desktop` (#3314): desktops slice their compile stages too, with this larger per-frame budget (a weak laptop's whole-scene
+// compile was one 31 s frame before Chrome killed the tab). *guess*: a good GPU finishes ~400 programs in a few dozen frames.
+export const WARM = { frames: 3, sliceMs: 8, programs: 4, compileMs: 20, batch: 8, drawObjects: 120, drawVertices: 200000, ready: 1500, timeout: 8000,
+  desktop: { programs: 16, compileMs: 60 } };
 // `budget` (#592, tools/perfcount.html fails past it): per view at the highest quality level, `calls` draw calls and
 // `tris` triangles at any perfcount spot, `texMB` the estimated GPU memory of every material's textures (w × h × 4 bytes
 // + mips, capped at the device's texture size); `lowMemory` the same on phones (`?lowmem`). About 20 % over what the

@@ -91,8 +91,10 @@ fs.mkdirSync(output,{recursive:true});
  const failedLinks=await page.evaluate(()=>{const r=window.__app.renderer,gl=r.getContext();return {total:r.info.programs.length,failed:r.info.programs.filter(p=>!gl.getProgramParameter(p.program,gl.LINK_STATUS)).map(p=>p.id)}});
  console.log('program link status',JSON.stringify(failedLinks));
  if(failedLinks.failed.length)throw Error('Shader programs failed to link: '+failedLinks.failed.join(','));
- const fallbacks=await page.evaluate(async()=>{const {WarmUp}=await import('/src/warmup.js');return{desktop:!new WarmUp({sliced:false}).blocksView,skipped:!new WarmUp({sliced:true,skip:true}).blocksView}});
- if(!fallbacks.desktop||!fallbacks.skipped)throw Error('Desktop/skipped warm-up blocked');
+ // #3314: a desktop warm-up covers the view until the screen's programs are compiled (sliced); its mirror stage does not; a skipped one never.
+ const fallbacks=await page.evaluate(async()=>{const {WarmUp}=await import('/src/warmup.js');const d=new WarmUp({sliced:false});const pending=d.blocksView;d.state='compiling';d.job={target:{}};
+  return{desktop:pending&&!d.blocksView,legacy:!new WarmUp({sliced:false,slicedCompile:false}).blocksView,skipped:!new WarmUp({sliced:true,skip:true}).blocksView}});
+ if(!fallbacks.desktop||!fallbacks.legacy||!fallbacks.skipped)throw Error('Desktop/skipped warm-up gates: '+JSON.stringify(fallbacks));
  console.log('ALL PASS phone startup, loading/resume ordering, start-view turns and desktop/skipped state gates');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

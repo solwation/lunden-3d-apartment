@@ -14,6 +14,13 @@ a CPU-backed 2D context and use the selected resource profile's bitmap dimension
 coordinates, UVs and roughness maps stay unchanged. The light profile uses 709,120 colour pixels in
 place of 4,236,841 before the upload cap. The full profile keeps its dimensions.
 
+Desktops slice their compile stages too (#3314), with the larger `WARM.desktop` budget, and keep the
+loading cover until the screen's programs are compiled; the mirror variants then compile behind play.
+A crash report from a weak Windows laptop showed its first normal frame compiling 136 programs in 31 s
+(`pending`) and a 25 s mirror frame before the tab died in `compiling`. Forced warm-up in headless
+Chromium/SwiftShader (`?warm`, 1280×800): see #3314 for the before/after frame counts. The desktop
+draw stage stays one frame; SwiftShader draw times do not predict a real GPU.
+
 Run `node tools/warmviewtest.mjs` with Three r170 installed or `THREE_DIR` pointing to its unpacked
 package. The test checks layer and frustum selection, hidden parent groups, mirror passes and failure
 cleanup. `tools/firstframetest.cjs` exercises the real phone loading cover and first complete view.
