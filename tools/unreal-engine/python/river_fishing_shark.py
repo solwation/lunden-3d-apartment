@@ -15,7 +15,9 @@ BP_LundenRiverFishing (build_river_fishing.py).
   `fish:shark` `catch` (BPC_LundenBestiary.Record, as main.js onSharkCatch). The carcass and
   the skeleton on the bank are the shark controller's, from the room's `rf-landed` row.
 - #2355: LandShark puts the fin into the hand (river_fishing_fin.py AddFin), as landShark's fin.take(), with the web's line.
-Numbers and words from shark-contract.json. Not ported: the pling, the solo catch's carcass (no `rf-landed` row offline)
+- #2355: SharkRecord plays onSharkCatch's sfx.pling(null, 0.8) in 2D (fishing_audio.py; SharkPlings counts it), so the rod's
+  shark and the harpoon's fin both pling once.
+Numbers and words from shark-contract.json. Not ported: the solo catch's carcass (no `rf-landed` row offline)
 and the walk-away reel-in while the room decides (the 5 s answer limit ends it).
 """
 
@@ -24,6 +26,7 @@ from pathlib import Path
 
 import unreal as u
 
+import fishing_audio  # #2355: the catch's pling
 import player_parts as pp
 from river_fishing_input import ACTOR, ME, add, game_time, horizontal, location, pawn, scale, subtract, z
 
@@ -41,7 +44,8 @@ LATE = ("SharkFindRoom", "SharkReadRow", "SharkSpot", "SharkRecord", "LandShark"
         "SharkFrame", "LandSpearedShark", "SpearShark", "SpearSharkBack", "SpearSharkFrame")
 METHODS = EARLY + LATE
 EDITABLE = ("SharkSlip", "SharkStrikeS", "SharkShy", "SharkLanded", "SharkSlips", "SharkRefused", "SharkAsks", "LastSharkCommand",
-            "SharkAt", "SharkYaw", "SharkWeight", "SpearVerdict", "SpearPending", "SpearLanded", "SpearSlips", "LastSpearCommand")
+            "SharkAt", "SharkYaw", "SharkWeight", "SpearVerdict", "SpearPending", "SpearLanded", "SpearSlips", "LastSpearCommand", "SharkPlings",
+            "SharkPling")
 
 
 def contract():
@@ -56,12 +60,15 @@ def variables():
             "SharkLanded": pp.INT, "SharkSlips": pp.INT, "SharkRefused": pp.INT, "SharkAsks": pp.INT, "LastSharkCommand": pp.STRING,
             # #2355: the harpoon's shark (SpearShark): asked, the room's verdict (0 none yet, 1 ok, 2 lost), the spear back
             "SpearPending": pp.BOOL, "SpearAsking": pp.BOOL, "SpearSeq": pp.INT, "SpearVerdict": pp.INT, "SpearBack": pp.BOOL,
-            "SpearSince": pp.REAL, "SpearLanded": pp.INT, "SpearSlips": pp.INT, "LastSpearCommand": pp.STRING}
+            "SpearSince": pp.REAL, "SpearLanded": pp.INT, "SpearSlips": pp.INT, "LastSpearCommand": pp.STRING,
+            # #2355: onSharkCatch's sfx.pling(null, 0.8) and how often it played
+            "SharkPling": pp.BP.get_object_reference_type(u.SoundBase), "SharkPlings": pp.INT}
 
 
 def properties(C):
     c = C["catch"]
-    return {"SharkSlip": float(c["slip"]), "SharkStrikeS": float(c["strikeS"])}
+    project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+    return {"SharkSlip": float(c["slip"]), "SharkStrikeS": float(c["strikeS"]), "SharkPling": fishing_audio.build(project)}
 
 
 def now(g):
@@ -194,6 +201,8 @@ def late(bp, C, phases):
     # 'catch') (the book lives on the player controller)
     g, _ = pp.function(bp, "SharkRecord")
     g.run(ME + "CountStat", Key=C["score"]["key"], Amount=1)
+    g.set("SharkPlings", g.op("Add_IntInt", A=g.get("SharkPlings"), B=1))  # #2355: sfx.pling?.(null, 0.8), without a position
+    g.run("GameplayStatics:PlaySound2D", Sound=g.get("SharkPling"))
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
     book = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(BESTIARY)), BESTIARY)

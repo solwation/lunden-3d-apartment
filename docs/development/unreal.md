@@ -285,6 +285,7 @@ tools/unreal-engine/python/river_shark_bite.py (#2965) BP_LundenRiverSwim: a swi
 tools/unreal-engine/python/river_shark_attack.py (#2965) BP_LundenRiverSwim: the swimmer's own attacking shark (sharkattack.js: warning,
                                    chase in the river's frame, bite, `again` pause, giving up ashore)
 tools/unreal-engine/python/river_fishing_shark.py (#2965) BP_LundenRiverFishing: the shark bites on the rod; `shared rf sc` asks the room
+tools/unreal-engine/python/fishing_audio.py (#2355) SW_LundenSharkPling: onSharkCatch's sfx.pling(null, 0.8), played in 2D by SharkRecord
 tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
@@ -6792,6 +6793,9 @@ announced to everybody. In Unreal:
   without an answer. A put's point and turn go through `ThingSpace.WebPlace` / `WebTurn`. Rows: `pk ready r food0
   food1`, `pko i x y z pitch yaw roll ml used held mine` (Unreal units) and `pks i held mine`; answers are the events
   `pkok k` / `pkno k why`. Before the room's picnic is known a request is refused with "Picknicken väntar på rummet".
+  #2355: while the room shows a glass, the bottle or a seat held by nobody (a player who left keeps it for the lease), a
+  `get` goes every half lease (60 s), as `PicnicClient.update`'s orphan `get`, so the room's `expire` frees it; that
+  answer changes neither `ready` nor the events.
 - **Game.** `build_picnic.py` puts the site into `Level_kvarteret_interaction` (tag `picnic:2700`) with
   `BP_LundenPicnic`, which reads the rows every tick and shows the room's picnic: each item where the room has it (in front
   of the camera while we hold it, hidden while another player does), each glass (foot, stem and a translucent bowl lit as a surface) with its wine as its ml of the glass, the
@@ -6816,8 +6820,11 @@ announced to everybody. In Unreal:
   the food runs the web's timed action (`biteSeconds` 0.8 s, the line shows its label) and then asks `bite`; the room's
   yes plays `sfx.chew(at, .7)` at the food (the hob's baked `SW_LundenHobChew`). A sip's yes plays `sfx.gulp` (the
   drinks' baked `SW_LundenDrinksGulp`, its own 0.25 s lead) and `Glass.tick`'s lift: sin(π sipT) of (−14, +15, +16) cm
-  in the camera's frame and +1.1 rad tip as Unreal +Pitch, sipT falling 1.6 a second.
-- **Not ported.** The rustle on sitting down and getting up (#2830, for every seat), the long-sit pose of a seated figure
+  in the camera's frame and +1.1 rad tip as Unreal +Pitch, sipT falling 1.6 a second. A sip's yes also counts the
+  statistics' `wine` (#2355, `main.js` glass `onSip`: `bump(drink)`; the room refuses an empty glass's sip).
+- **Not ported.** F (`putBack`) to the item's home, the toast ("Skåla", #1222) with a picnic glass, the held glass or
+  bottle in the hand as other players see it (the web's held category `cup` / `bottle`; the picnic holds its items
+  itself, not through `BPC_LundenHand`), the picnic's `drawDist` (130 m) hiding, the rustle on sitting down and getting up (#2830, for every seat), the long-sit pose of a seated figure
   (`legsUp`; peers sit as on any seat), the arm to the mouth that other players see (`sfx.mouth` / the room's `snd`,
   #2160, not in Unreal at all: #3224), the glass's tipping when knocked, the woven fabric's fine weave.
 - **Verification.** `Launcher.Tests/SharedPicnicTests.cs`: the request JSON, and a live run against a local Worker with web
@@ -11015,7 +11022,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   solo catch). `LandShark`: the rod at your feet, the fin in the hand (#2355, below), `catches`, the statistics' `sharkFin`
   (`SCORE.first.sharkFin`, 400, in the score total), "En haj! Bara fenan går att bära – resten blir kvar på stranden." and
   the bestiary's `fish:shark` `catch` (`SharkRecord`); the room's `rf-landed` row then shows the carcass (above).
-  *Deviations:* no pling; a solo catch shows no carcass (there is no `rf-landed` row
+  `SharkRecord` also plays `onSharkCatch`'s `sfx.pling(null, 0.8)` in 2D (#2355, `fishing_audio.py`'s baked
+  `SW_LundenSharkPling`; `SharkPlings` counts it), for the rod's shark and the harpoon's fin alike.
+  *Deviations:* a solo catch shows no carcass (there is no `rf-landed` row
   offline; the web keeps its own record); walking away while the room decides does not reel in (the 5 s limit ends it).
   Checks: `tests/test_river_shark.py` sections 4 (the bite) and 5 (the rod with injected rows).
 - **The shark fin (#2355, `river_fishing_fin.py` in `BP_LundenRiverFishing`).** The web's `SharkFin` (`src/shark.js`, a

@@ -310,6 +310,7 @@ def validate_level():
     if len(meshes) < 2 or not all(meshes) or len(station.get_editor_property("FishCm")) != len(station.get_editor_property("FishSpecies")):
         raise RuntimeError("The fishing station lacks its species")
     dependencies += [(LEVEL, mesh.get_path_name().split(".")[0]) for mesh in meshes]
+    dependencies.append((LEVEL, shark.fishing_audio.FOLDER + "/" + shark.fishing_audio.NAME))  # #2355: the catch's pling
     registry = u.AssetRegistryHelpers.get_asset_registry()
     registry.scan_paths_synchronous([FOLDER], True)
     hard = u.AssetRegistryDependencyOptions(include_hard_package_references=True)
@@ -328,7 +329,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps([spec, appliances], sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.CONTRACT_FILE, fins.__file__, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.fishing_audio.__file__, shark.CONTRACT_FILE, fins.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

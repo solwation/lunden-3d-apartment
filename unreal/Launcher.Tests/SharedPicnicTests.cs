@@ -41,6 +41,51 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void APicnicThingNobodyHoldsIsSweptEveryHalfLease()
+    {
+        // #2355: PicnicClient.update's orphanGet: something held by a player who left (held, no `who`) sends a `get` every
+        // half lease, so the room frees it once the lease is over; the answer keeps us ready and says nothing.
+        long now = 1_000_000;
+        var picnic = new SharedPicnic { Clock = () => now };
+        var rows = new List<string>();
+        void Add(string kind, string[] f) => rows.Add(kind + "\t" + string.Join('\t', f));
+        string Snap(string who, bool held) => $$"""{"v":1,"r":7,"food":[6,6],"objects":[{"p":[-155,13.1,114.8],"q":[0,0,0,1],"ml":112.5,"used":false,"who":"{{who}}","held":{{(held ? "true" : "false")}}},{"p":[-155.9,13.1,114.9],"q":[0,0,0,1],"ml":112.5,"used":false,"who":"","held":false},{"p":[-156.2,13.1,115.1],"q":[0,0,0,1],"ml":750,"used":false,"who":"","held":false}],"seats":[{"who":"","held":false},{"who":"","held":false}]}""";
+        long Answer(string json, string state)
+        {
+            using var sent = JsonDocument.Parse(json);
+            long n = sent.RootElement.GetProperty("n").GetInt64();
+            using var ok = JsonDocument.Parse($$"""{"t":"pc","n":{{n}},"ok":true,"s":{{state}}}""");
+            picnic.Receive("pc", ok.RootElement, Add);
+            return n;
+        }
+        using (var w = JsonDocument.Parse($$"""{"t":"w","i":"self","picnic":{{Snap("", true)}}}"""))
+            picnic.Receive("w", w.RootElement, Add);
+        Answer(picnic.Next()!, Snap("", true)); // (the welcome's get: ready)
+        string? sweep = picnic.Next();
+        Assert.NotNull(sweep); // at once, as the web's first orphanGet
+        using (var doc = JsonDocument.Parse(sweep!))
+        {
+            Assert.Equal("get", doc.RootElement.GetProperty("k").GetString());
+            Assert.Equal(7, doc.RootElement.GetProperty("r").GetInt64());
+        }
+        Answer(sweep!, Snap("", true));
+        Assert.Contains(picnic.Rows("self"), r => r.StartsWith("pk\t1\t", StringComparison.Ordinal)); // still ready
+        Assert.Empty(rows); // (no pkok / pkno for the sweep)
+        now += 59_000;
+        Assert.Null(picnic.Next()); // not before half the lease
+        now += 2_000;
+        string? again = picnic.Next();
+        Assert.NotNull(again);
+        Answer(again!, Snap("", false)); // the room freed it
+        now += 61_000;
+        Assert.Null(picnic.Next()); // nothing orphaned any more
+        using (var held = JsonDocument.Parse($$"""{"t":"pc","s":{{Snap("other", true)}}}"""))
+            picnic.Receive("pc", held.RootElement, Add);
+        now += 61_000;
+        Assert.Null(picnic.Next()); // held by somebody still here: no sweep
+    }
+
+    [Fact]
     public async Task TheGameLaysThePicnicAndTheWebReadsItAfterAReconnect()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(180));

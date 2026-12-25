@@ -12,6 +12,8 @@ namespace Lunden.Launcher;
 // key in sessionStorage): a reconnect within the lease resumes what it held after a `get`; `n` rises per request.
 // Like PicnicClient, one request waits at a time and is sent again after 1.8 s without an answer; nothing but `get`
 // goes before the room has answered the welcome's `get` (ready).
+// #2355: while the room shows something held by nobody (a player who left keeps it for the lease), a `get` goes every
+// half lease, as PicnicClient.update's orphanGet, so the room frees it when the lease ends; its answer changes nothing here.
 // The game sends `shared pk k [i] [x y z yaw]` (take / put / sip / pour / bite / sit i; stand; put with the base point in
 // Unreal centimetres and the yaw in degrees) and reads:
 //   pk ready r food0 food1                                   (ready 0 / 1; nothing before the welcome's snapshot)
@@ -21,6 +23,7 @@ namespace Lunden.Launcher;
 internal sealed class SharedPicnic
 {
     const long ResendMs = 1800;          // PicnicClient.update
+    const long LeaseMs = 120000;         // ROOF_PICNIC.shared.leaseMs (#2355: the orphan sweep every half of it)
     const double Portions = 6;           // ROOF_PICNIC.portions
     static readonly double[] MaxMl = [112.5, 112.5, 750]; // DRINKS.pour.glass.wine.to × DRINKS.ml.glass; ROOF_PICNIC.shared.bottleMl
     static readonly string[] Kinds = ["take", "put", "sip", "pour", "bite", "sit", "stand"];
@@ -33,8 +36,10 @@ internal sealed class SharedPicnic
     long n;
     sealed record Pending(string Json, string Kind, long N) { internal long At = long.MinValue; }
     Pending? pending;
+    long orphanGet = long.MinValue;
+    internal Func<long> Clock = () => Environment.TickCount64; // (a test sets its own)
 
-    internal void Reset() { state = null; ready = false; pending = null; }
+    internal void Reset() { state = null; ready = false; pending = null; orphanGet = long.MinValue; }
 
     static State? Parse(JsonElement s)
     {
@@ -80,6 +85,7 @@ internal sealed class SharedPicnic
         string k = pending.Kind;
         pending = null;
         if (k == "get") { ready = ok; return; }
+        if (k == "sweep") return; // #2355: the orphan sweep (its snapshot came above)
         string why = m.TryGetProperty("why", out var w) && w.ValueKind == JsonValueKind.String
             ? new string(w.GetString()!.Where(c => !char.IsControl(c)).Take(80).ToArray()) : "Picknicken har ändrats – försök igen";
         if (ok) add("pkok", [k]); else add("pkno", [k, why]);
@@ -116,11 +122,18 @@ internal sealed class SharedPicnic
     /// <summary>The waiting request, when it is due (first time, or again after ResendMs without an answer).</summary>
     internal string? Next()
     {
-        if (pending == null) return null;
-        long now = Environment.TickCount64;
-        if (pending.At != long.MinValue && now - pending.At < ResendMs) return null;
-        pending.At = now;
-        return pending.Json;
+        long now = Clock();
+        if (pending == null)
+        {
+            // #2355: PicnicClient.update's orphanGet: something held with nobody behind it, at most every half lease
+            if (!ready || state == null || !state.Objects.Any(o => o.Held && o.Who.Length == 0) && !state.Seats.Any(x => x.Held && x.Who.Length == 0)
+                || orphanGet != long.MinValue && now - orphanGet <= LeaseMs / 2) return null;
+            orphanGet = now;
+            Ask("sweep", JsonSerializer.Serialize(new { t = "pc", k = "get", key = Key, n = ++n, r = state.R }));
+        }
+        if (pending is not { } due || due.At != long.MinValue && now - due.At < ResendMs) return null;
+        due.At = now;
+        return due.Json;
     }
 
     static string N(double v) => (Math.Round(v, 3) + 0.0).ToString("0.###", CultureInfo.InvariantCulture);

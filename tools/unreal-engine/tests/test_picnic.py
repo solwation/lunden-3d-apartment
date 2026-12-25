@@ -36,6 +36,7 @@ OUT = PROJECT / "Saved/Picnic2700"
 BRIDGE = OUT / "bridge"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 REST = "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"  # #2355: the wine sip's count
 C = json.loads((REPO / "tools/unreal-engine/picnic-contract.json").read_text(encoding="utf-8"))
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -58,6 +59,10 @@ def run():
     homes = [h["location"] for h in C["homes"]]
     state = {"r": 0, "food": [6, 6], "items": [[*homes[i], 0.0, [112.5, 112.5, 750][i], 0, 0, 0] for i in range(3)],
              "seats": [[0, 0], [0, 0]]}
+
+    def wine_count():
+        stats = pc.get_component_by_class(u.load_class(None, STATS))
+        return int({str(k): v for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()}.get("wine", 0))
 
     def check(name, passed, **details):
         result["checks"].append({"name": name, "pass": bool(passed), **details})
@@ -363,9 +368,12 @@ def run():
         yield from press("LeftMouseButton")
         yield from until(lambda: packets()[-1] == "shared\tpk\tsip\t1", "seated, the left button must ask to sip")
         gulps = prop("Gulps")
+        wine = wine_count()
         state["items"][1][4] = 37.5
         room("pkok\tsip")
         yield from until(lambda: prop("Gulps") == gulps + 1, "the sip's answer must gulp")
+        check("#2355: the sip's answer counts the stats' wine (main.js glass.onSip: bump(drink))", wine_count() == wine + 1,
+              before=wine, after=wine_count())
         top, tip = 0.0, 0.0
         end = u.GameplayStatics.get_time_seconds(game) + .8
         shot = False

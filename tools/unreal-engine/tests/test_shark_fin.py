@@ -13,6 +13,7 @@ PIE on L_Lunden at 13:00, on the bank by the road bridge, real E and F keys wher
    serial numbers; E takes the first one again.
 5. Fishing.addFin's limit: with SHARK.keepFins fins in the world, a new one reuses the oldest lying about (not one in the hand
    or a place).
+6. Both landings (the rod's LandShark in 1 and the harpoon's LandSpearedShark) play onSharkCatch's pling once (2D).
 Saved/SharkFin2355/result.json and pictures; logs LUNDEN_SHARK_FIN_OK.
 """
 
@@ -165,6 +166,11 @@ def run():
         check("each is the swimming fin's mesh at SHARK.fin", all(abs(f.get_actor_scale3d().z - fin_c["meshScale"]) < 1e-3
               and f.static_mesh_component.static_mesh.get_name() == "river-fish-shark-fin" for f in fins))
         before = counters()
+        plings = st("SharkPlings")
+        sound = st("SharkPling")
+        check("the catch's pling is onSharkCatch's sfx.pling(null, 0.8), baked without attenuation",
+              sound is not None and sound.get_name() == "SW_LundenSharkPling" and sound.get_editor_property("attenuation_settings") is None,
+              sound=str(sound))
         # 1. the rod's landed shark: the fin in the hand
         spot = u.Vector(*spec["castSpotCm"])
         bank = spot - u.Vector(0, 435, -65)
@@ -177,6 +183,7 @@ def run():
         after = counters()
         check("it counts sharkFin (the score's first reward)", after.get("sharkFin", 0) == before.get("sharkFin", 0) + 1,
               before=before.get("sharkFin"), after=after.get("sharkFin"))
+        check("the landing plings once", st("SharkPlings") == plings + 1, plings=st("SharkPlings"))
         result["card"] = card()
         yield from seconds(.8)
         check("the landing press does not lay it down", held() == a)
@@ -257,6 +264,10 @@ def run():
         yield from seconds(.3)
         check("a fourth reuses the oldest one lying about (not the held or stowed one)",
               all(st("FinUsed")) and st("FinId")[ic] > id_c and held() == a and carried(b), ids=list(st("FinId")))
+        plings = st("SharkPlings")
+        state["station"].call_method("LandSpearedShark")  # (the harpoon's fin at the feet: onSharkCatch too)
+        yield from seconds(.3)
+        check("the harpoon's landing plings once too", st("SharkPlings") == plings + 1, plings=st("SharkPlings"))
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_SHARK_FIN_OK " + json.dumps(result, ensure_ascii=False))
     finally:

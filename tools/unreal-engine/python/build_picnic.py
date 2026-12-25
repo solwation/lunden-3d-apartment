@@ -26,6 +26,8 @@ the always-loaded Level_kvarteret_interaction (tag picnic:2700), after build_int
   cushion E eats or drinks instead of getting up, as the web's focused thing comes before standUp. Eating is the web's
   timed action (biteSeconds, then `bite`) and its answer plays sfx.chew at the food (the hob's baked chew at 0.7); a sip's
   answer lifts the held glass to the mouth, tipped, and down again (Glass.tick) with sfx.gulp (the drinks' baked gulp).
+#2355: a sip's answer also counts the stats' `wine` (main.js glass.onSip: bump(drink); the room refuses an empty glass's sip,
+  so an answered sip is always wine).
 Ends with LUNDEN_PICNIC_OK.
 """
 
@@ -50,7 +52,7 @@ import river_fishing_input as inputs  # noqa: E402
 from build_clubhouse import material, rgb_linear  # noqa: E402
 from build_network_peers import local_value, split, string_eq, STRINGS  # noqa: E402
 from build_pilot_doors import blueprint  # noqa: E402
-from build_stats import local, lget, lset  # noqa: E402
+from build_stats import count_function, local, lget, lset  # noqa: E402
 
 FOLDER = "/Game/Lunden/Generated/Picnic"
 PATH = FOLDER + "/BP_LundenPicnic"
@@ -193,6 +195,7 @@ def answered_graph(bp):
     g.set("SipT", 1.0)
     g.set("Gulps", g.op("Add_IntInt", A=g.get("Gulps"), B=1))
     g.run("GameplayStatics:PlaySound2D", Sound=g.get("GulpSound"))
+    g.run(ME + "CountStat", Key="wine", Amount=1)  # #2355: main.js glass.onSip: bump(drink) (the room's sip always has wine)
     g = shared_mouth.send(g, "sip")  # #3224: things.js Glass.onUse: sfx.mouth('sip') (the picnic's bite sends nothing, as the web)
 
 
@@ -588,7 +591,7 @@ def build_blueprint(c):
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
-        for name in ("Say", "Edge", "InputAllowed", "Ask", "Seat", "Answered", "Inject", "PickSeat", "SeatedAllowed", "Seating", "ReadRoom", "Show",
+        for name in ("Say", "Edge", "InputAllowed", "Ask", "Seat", "CountStat", "Answered", "Inject", "PickSeat", "SeatedAllowed", "Seating", "ReadRoom", "Show",
                      "Aim", "UseKeys", "TickPicnic", pad_input.FUNCTION):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
@@ -618,6 +621,7 @@ def build_blueprint(c):
     inputs.input_allowed(bp)
     send_graph(bp, c["texts"])
     seat_graph(bp)
+    count_function(bp)  # #2355: CountStat(Key, Amount), main.js bump (before Answered uses it)
     answered_graph(bp)
     inject_graph(bp)
     pick_seat_graph(bp)
