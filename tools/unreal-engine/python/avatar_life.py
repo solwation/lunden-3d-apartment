@@ -359,6 +359,9 @@ def build_look_material(mat_path, region_params, life, social_kiss):
     else:
         MATS.delete_all_material_expressions(mat)
     mat.set_editor_property("used_with_skeletal_mesh", True)
+    # #2348: the pieces' morph targets (grips, body build, hair length); without the flag a cooked game and a test
+    # editor draw every piece with the default material
+    mat.set_editor_property("used_with_morph_targets", True)
 
     # #3100: four UV sets at most. A skeletal mesh keeps MAX_TEXCOORDS = 4 and the GPU-skin vertex factory refuses a
     # material reading a fifth, which left this material without shaders and hung the cook. avatar-parts.mjs packs

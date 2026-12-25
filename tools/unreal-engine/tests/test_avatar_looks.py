@@ -115,6 +115,9 @@ else:
         u.log(f"LUNDEN_AVATAR_LOOKS_TEST shape {case['code']}: {len(case['morphs'])} morphs, age {age[5]:.3f} {'ok' if not wrong else wrong}")
         if wrong:
             failures.append(f"shape {case['code']}: {wrong}")
+    # without the usage flag every piece with a morph target draws with the default material (grey) outside the editor
+    if not u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLook").get_editor_property("used_with_morph_targets"):
+        failures.append("M_LundenLook is not used_with_morph_targets")
     # the pieces carry the morphs the export wrote (a piece without them would keep the bind shape)
     for p in PARTS["pieces"]:
         mesh = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/Pieces/" + p["name"])
