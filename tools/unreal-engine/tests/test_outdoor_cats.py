@@ -168,6 +168,10 @@ def outdoor_cats():
             return found[0]
 
         actors = {name: (one(f"outdoor-cat:{name}"), one(f"outdoor-cat-day:{name}")) for name in cats}
+        # #2344: Kanel is one of them (its butterflies and nuzzles), and the one actor Djurboken and the world clock find
+        if "Kanel" not in cats or one("courtyard-cat:Kanel") != actors["Kanel"][0] \
+                or u.GameplayStatics.get_all_actors_with_tag(game, "cat-patrol:Kanel"):
+            raise RuntimeError("Kanel must be an outdoor cat, with no patrol of its own left")
         for _, day in actors.values():  # (#2928: the baked days first, with no visitor layer)
             day.set_editor_property("React", False)
         year, variants = sky.get_editor_property("Year"), spec["variants"]
@@ -284,6 +288,8 @@ def outdoor_cats():
             vis = spec["visitor"]
             lead_name, peer_name = next((a["name"], b["name"]) for i, a in enumerate(spec["cats"]) for b in spec["cats"][i + 1:]
                                         if a["area"] == b["area"])
+            if {lead_name, peer_name} != {"Sotis", "Kanel"}:  # (#2344: Kanel greets Sotis, as on the web)
+                raise RuntimeError(f"The courtyard's nuzzling pair must be Sotis and Kanel, not {lead_name} and {peer_name}")
             lead_cat, lead_day = actors[lead_name]
             peer_cat, peer_day = actors[peer_name]
             lw, pw = cats[lead_name]["walk"], cats[peer_name]["walk"]
@@ -372,7 +378,7 @@ def outdoor_cats():
             shot = None
             if RHI:
                 RESULTS.mkdir(parents=True, exist_ok=True)
-                path = RESULTS / "nuzzle.png"
+                path = RESULTS / "nuzzle-kanel-sotis.png"
                 path.unlink(missing_ok=True)
                 expected_shot = viewport_capture.request(game, path, control)
                 while not path.is_file() or path.stat().st_size < 32:
@@ -779,9 +785,10 @@ def outdoor_cats():
         for scene in scenes["scenes"]:
             name, season = scene["cat"], scene["season"]
             cat, day = actors[name]
-            baked = cats[name]["days"][season][0]
+            variant = scene.get("variant", 0)
+            baked = cats[name]["days"][season][variant]
             month = 7 if season == "summer" else 4
-            set_clock(month, scene["second"])
+            set_clock(month, scene["second"], variant=variant)
             yield from frames(1.3)  # (UpdateWeather loads the season's day once a second)
             key, cm, clip = expected(baked, scene["second"])
             got = cat.get_actor_location()
@@ -791,7 +798,8 @@ def outdoor_cats():
                 raise RuntimeError(f"{scene['label']}: {name} at {xyz(got)} with clip {active}, baked {cm} with {clip} (key {key})")
             row = {"cat": name, "season": season, "second": scene["second"], "clip": clip_names[clip], "missCm": round(miss, 2),
                    "atCm": xyz(got)}
-            shown, fly_cm = flight_at(cats[name]["butterfly"]["days"][season][0], spec["butterflies"]["flight"], scene["second"])
+            shown, fly_cm = flight_at(cats[name]["butterfly"]["days"][season][variant], spec["butterflies"]["flight"],
+                                      scene["second"])
             fly = flies[name]
             if fly.get_editor_property("hidden") == shown:
                 raise RuntimeError(f"{scene['label']}: {name}'s butterfly is {'hidden' if shown else 'shown'} against its flight")
@@ -802,7 +810,7 @@ def outdoor_cats():
                 row["butterflyMissCm"] = round(fly_miss, 2)
             row["butterfly"] = shown
             if scene.get("watch"):
-                set_clock(month, scene["second"], 1.0)
+                set_clock(month, scene["second"], 1.0, variant)
                 seen, end = [], game_time() + scene["watch"]
                 while game_time() < end:
                     now = clip_names[day.get_editor_property("ActiveClip")]
@@ -817,7 +825,7 @@ def outdoor_cats():
                         at += 1
                 if at < len(want):
                     raise RuntimeError(f"{scene['label']}: expected {want} in order, saw {seen}")
-                set_clock(month, scene["second"])
+                set_clock(month, scene["second"], variant=variant)
                 yield from frames(0.3)
             shot = yield from photograph(scene["file"], cat, scene["offset"])
             if shot:

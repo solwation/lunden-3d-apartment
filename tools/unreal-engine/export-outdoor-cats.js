@@ -1,6 +1,7 @@
 // The web's other outdoor cats (#2654, part of #2344): each cat's production model with the clips of its everyday
 // activities, and a day of its own schedule baked from the web's brain (src/outdoorcatbrain.js schedulePose, the same pure
-// function of the wall clock every web client runs). Kanel keeps its own courtyard patrol (export-courtyard-cat.js).
+// function of the wall clock every web client runs). Kanel is one of them (#2344); export-courtyard-cat.js's `gard-kanel`
+// model stays for the coat master and Djurboken.
 import { OutdoorCatBrain } from '../../src/outdoorcatbrain.js';
 import { OutdoorCats } from '../../src/outdoorcats.js';
 import { BUTTERFLY_SURFACE, CAT_FISH, FOOTPRINTS, OUTDOOR_CATS, SEASON } from '../../src/config.js';
@@ -15,7 +16,6 @@ import { catRig } from './export-courtyard-cat.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
 const C = OUTDOOR_CATS, B = C.brain;
-export const OUTDOOR_CAT_SKIP = ['Kanel']; // (export-courtyard-cat.js)
 const SLUG = { ö: 'o', ä: 'a', å: 'a', é: 'e' };
 export const catSlug = (name) => name.toLowerCase().replace(/[öäåé]/g, (c) => SLUG[c]);
 export const catZone = (name) => `utekatt-${catSlug(name)}`;
@@ -267,8 +267,8 @@ export function exportOutdoorCats(formatVersion, nameMaterial, site) {
   const env = { ground: site.ground, walkable: site.walkable, free, trees };
   const models = [], cats = [];
   C.cats.forEach((spec, id) => {
-    if (OUTDOOR_CAT_SKIP.includes(spec.name)) return;
-    const zone = catZone(spec.name), prefix = catSlug(spec.name);
+    // (Kanel's node names get the zone's prefix: `kanel-*` are the courtyard model's)
+    const zone = catZone(spec.name), prefix = spec.name === 'Kanel' ? zone : catSlug(spec.name);
     const rig = catRig(spec, { zone, prefix, label: label(spec.name), clips: CAT_CLIPS, formatVersion, nameMaterial });
     const clips = rig.animations.map((a) => ({ name: a.name, seconds: a.duration }));
     models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `${spec.name}, outdoor cat ${spec.zone}` });

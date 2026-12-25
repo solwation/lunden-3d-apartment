@@ -9559,8 +9559,9 @@ trunk collision and the frame time after them: [#2308 verification](../verificat
 
 ### Outdoor cats (#2344, #2654, #2928)
 
-Kanel walks its courtyard loop with its own patrol (`export-courtyard-cat.js`, `build_courtyard_cat.py`, two clips). The
-other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
+All twelve cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`, Kanel too (#2344: its figure also carries the
+tag `courtyard-cat:Kanel`, by which Djurboken and the world clock find it; `export-courtyard-cat.js`'s `gard-kanel` model
+is still exported and imported for `catRig`, the coat master and Djurboken's card, but no longer placed):
 
 - **Models:** one zone per cat, `utekatt-<name>` (ASCII: `snoboll`), with the production puppet (`src/cat.js`
   createCatPuppet, the cat's breed and coat) skinned as Kanel's (`catRig` in `export-courtyard-cat.js`) and nine clips
@@ -9624,8 +9625,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   cat.onFound → stats.js catFound, "Katt hittad", a rare breed "Ovanlig katt hittad", through `say_hud.py`). "Hitta alla
   utekatter" (src/outdoorcathunt.js): a cat seen up close, within the web's `near` (7 m) and on screen (`InView`: the
   camera's projection inside the viewport; `WasRecentlyRendered`, so not hidden), or taken, counts once per approach
-  (`HuntSeen`, re-armed beyond `near`), Kanel through the first cat's controller (`SightExtra`, by its tag: its patrol has
-  no visitor layer). `HuntFind` keeps the round in `BPC_LundenStats` as one counter, `outdoorCatHunt` = rounds × 2^N + one
+  (`HuntSeen`, re-armed beyond `near`). `HuntFind` keeps the round in `BPC_LundenStats` as one counter, `outdoorCatHunt` = rounds × 2^N + one
   bit per cat found (Bump only adds, so the last find's + 1 carries the round over), and says "N av 12 utekatter
   hittade"; the last one bumps `outdoorCatRounds` (the `outdoorcats` medal, "Kattspårare") and says "Alla 12 utekatter
   hittade! Nivå N börjar" (Omgång past the top level). The export's `hunt` row (`names`, `nearCm`, `maxLevel`) and each
@@ -9658,7 +9658,7 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   shadow, cull distance the web's `near`, 7 m: the web draws it only near); `BP_LundenOutdoorCat` `AdvanceButterfly`
   finds the chase on the day's clock (`FindBfKey`), flies it there by the same sums, heading along the ellipse, and shows
   it while the cat is out. The height is above the ground at the ellipse's centre (the web: under the butterfly).
-  The book observes the yellow and orange butterflies at that draw distance (#3293). Kanel's own chase is still pending.
+  The book observes the yellow and orange butterflies at that draw distance (#3293).
 - **Nuzzling (#2928):** as `src/catnuzzle.js`, the pair's lead (the earlier cat; `Peers` are the later ones) scans every
   `nuzzle.scan` s (`NzScanPairs`): both cats on their days (`route`, not in Creep, Chase, Climb, Sleep or Pounce), out and
   faded in (`Alpha` > 0.9), on the walk grid's ground, without a fish, beyond `take` + `viewerGap` from the visitor, off
@@ -9672,10 +9672,9 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   lead bursts the kiss's hearts (`BP_LundenKissHearts`, as the squirrels', at `heartScale`, `heartLift` above the noses);
   after `settle` + `duration` (or `timeout`, a cat no longer available or seen, a blocked way) both get the `cooldown`
   (`NzStop` / `NzLeave`) and walk `home` onto their days. The numbers are read from `src/config.js` `OUTDOOR_CATS.nuzzle`
-  (`web_social`: the export does not carry them). Only Findus and Smulan share an area among these cats. The other cat's
+  (`web_social`: the export does not carry them). Sotis and Kanel share the courtyard, Findus and Smulan theirs. The other cat's
   state, nose and ground are read through `NzInfo` (impure: Blueprint gives neither a get nor a pure call of another
-  instance of its own class a target pin). *Differences:* Kanel (its own patrol) does not nuzzle with Sotis as on the web;
-  no head rub (`rub`, `rubHz`: a single-node clip has no head control) and the Sniff clip lowers the head a little where
+  instance of its own class a target pin). *Differences:* no head rub (`rub`, `rubHz`: a single-node clip has no head control) and the Sniff clip lowers the head a little where
   the web keeps it level; ten hearts (`KISS.hearts`) instead of the web's five, as the squirrels'.
 - **Chattering at birds (#2928):** as the brain's `chatter` (`outdoorcatbrain.js`, `outdoorcatprey.js`): each stop of the
   day (its clip leaving Walk, Creep, Chase or Climb) gets one chance, `chatterChance` × (0.4 + `curious`) (`ChatScan`);

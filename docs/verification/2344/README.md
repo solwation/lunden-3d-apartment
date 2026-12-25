@@ -38,3 +38,22 @@ Webbens befintliga test för patrull och jakt passerade 17 kontroller. Koordinat
 Ordinarie `import_world.py --zones gard` och dess separata `--check` blev godkända på samma export. Importen stämplade 46 gårdspaket och 17 paket i `Generated/gard-kanel`. Båda zonernas importer kontrollerades byte för byte. Den separata skelettimportören ingår i synkens byggarfingeravtryck. Den härledda gårdsnivån länkar till de stämplade skelettpaketen. Ett nytt dolt D3D12-spelprov med dessa paket avslutade 0 och bekräftade gång, vila, fortsatt patrull och regngränsen igen.
 
 Releaseverktygets ordinarie zonkontroll accepterade båda zonerna före och efter spelprovet. I en separat kopia gav samma releaseverktyg kod 1 för saknad stämpel, felaktig exporthash, oläsbar stämpel och ett ändrat Unreal-paket. Den avgränsade positiva kontrollen nådde projektets krav på en full synk före release. Alla sju befintliga test för importgrinden blev godkända.
+
+## Kanel as an outdoor cat, and the acceptance run (2026-12-25, `final/`)
+
+Kanel no longer has a patrol of its own: it is one of the twelve outdoor cats, so it chases butterflies and greets Sotis
+nose to nose as on the web. The older `kanel-*` pictures above show the patrol that is replaced.
+
+Rendered PIE on Windows (UE 5.8.4), after a full `sync-import.ps1`:
+
+- `test_outdoor_cats`: passed. Asserts the Sotis and Kanel nuzzle, the `kanel-chase` scene (Chase clip, butterfly at its
+  baked place), taking, petting, carrying and putting down an outdoor cat, and everyday activities (wash, walk, hunt).
+- `test_indoor_cats` and `test_cat_carry`: passed. The same encounter indoors, and another player's carried cat from a
+  `peers.csv` written by the test (not two running games).
+- Web pair `final/kanel-chase-web.png` (`outdoor-cats-web.cjs`, the same second of the same baked day).
+- `test_bestiary`: Djurboken discovers Kanel as an outdoor cat and stays undiscovered in rain (the test now holds her
+  visitor layer off). It still fails on the photo itself, which is black: #3303.
+- Not tested: a packaged build, two running games, physical mouse or gamepad.
+
+Intended difference: far from the visitor the web keeps a cat on its loop, while Unreal plays the baked outing (#2654),
+so the grey cat in the background sits in Unreal and walks on the web.

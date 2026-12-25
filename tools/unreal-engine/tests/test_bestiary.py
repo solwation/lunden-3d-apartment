@@ -188,6 +188,10 @@ def run():
             cats = yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(world, "courtyard-cat:Kanel"),
                                        10, "the streamed real Kanel")
             cat, = cats
+            # #2344: Kanel is an outdoor cat now. Within its `take` it would become the ordinary cat (which stays out in the
+            # rain, as on the web), so hold the visitor layer off: this test is about the book
+            day, = u.GameplayStatics.get_all_actors_with_tag(world, "outdoor-cat-day:Kanel")
+            day.set_editor_property("React", False)
             aim(pawn, pc, cat, away=True)
             sky.set_editor_property("Rain", 0.8)
             menu.call_method("Close")
@@ -210,7 +214,7 @@ def run():
 
             def photo_saved():
                 samples.append(time.monotonic())
-                aim(pawn, pc, cat)  # (Kanel walks its patrol: keep looking at it, as a player would)
+                aim(pawn, pc, cat)  # (Kanel may walk on its day: keep looking at it, as a player would)
                 return kanel_seen(profile) and len(photo_bytes(profile)) >= 54 + 320 * 240 * 4
 
             try:

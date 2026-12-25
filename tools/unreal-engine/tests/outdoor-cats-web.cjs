@@ -27,11 +27,11 @@ const result = { scenes: {}, errors: [] }, save = () => fs.writeFileSync(path.jo
         const a = __app, O = a.outdoorCats, { BAKE_DAYS } = await import('/tools/unreal-engine/export-outdoor-cats.js');
         a.renderer.setAnimationLoop(null); a.showOverlay(false);
         if (a.cat.visible) a.cat.hide();
-        let clock = BAKE_DAYS[scene.season].start + scene.second - 0.35;
+        const start = BAKE_DAYS[scene.season].start + (scene.variant ?? 0) * 86400; // (the variant's day)
+        let clock = start + scene.second - 0.35;
         O.now = () => clock;
         // the baked day's clock: the hour is the time into that day and the month its own (export-outdoor-cats.js bakeDay), and
         // each brain decides afresh with them (its remembered needs and outing came from the page's own start-up clock)
-        const start = BAKE_DAYS[scene.season].start;
         O.env.hour = () => (clock - start) / 3600; O.env.month = () => BAKE_DAYS[scene.season].month;
         O.cats.forEach((q) => { q.memo = { n: NaN, needs: null }; q.outing = null; q.legInfo = []; q.explorationStop = null; });
         const c = O.cats.find((q) => q.name === scene.cat);
@@ -50,7 +50,7 @@ const result = { scenes: {}, errors: [] }, save = () => fs.writeFileSync(path.jo
         a.camera.updateMatrixWorld(true);
         const t = a.testMode; t?.setFull(true); for (let i = 0; i < 3; i++) { await new Promise((r) => requestAnimationFrame(() => r())); t?.draw(); }
         return { cat: c.name, st: c.st, activity: c.activity, walking: c.walking, x: c.x, z: c.z, h: c.h, groundY: gy, yaw: c.yaw,
-          eye: [cam.x, cam.y, cam.z], visible: c.group.visible, full: c.puppet.object.visible, clock, at: (clock - BAKE_DAYS[scene.season].start) };
+          eye: [cam.x, cam.y, cam.z], visible: c.group.visible, full: c.puppet.object.visible, clock, at: (clock - start) };
       }, scene);
       await p.screenshot({ path: path.join(out, `${scene.file}-web.png`), timeout: 300000 });
       result.scenes[scene.file] = { ...row, hud: await p.evaluate(() => __app.day?.hour) }; save();

@@ -6,7 +6,7 @@ month and a month without butterflies. BP_LundenOutdoorCat plays that day by the
 sky: a fixed-step binary search for the key, then straight interpolation of the position and rotation and the key's clip.
 It fades the cat out in rain above OUTDOOR_CATS.rain and while snow lies (MPC_LundenVegetation SnowLies, the web's snowLies)
 and in again (#2928: Fade, the web's c.alpha over OUTDOOR_CATS.fade on cat_fade.py's dithered coat).
-Kanel keeps its own patrol (build_courtyard_cat.py).
+Kanel is one of them (#2344): its figure also carries the tag `courtyard-cat:Kanel` (Djurboken, the world clock).
 #2926: each cat's butterfly (cat_butterflies.py, the zone utekatt-fjarilar) is a static mesh actor the controller flies
 along the chases baked with the day (export-outdoor-cats.js flightRows / flightAt: the web brain's own ellipse, height and
 heading sums on the day's clock), shown only while a chase has it about and the cat is out, drawn only within the web's
@@ -168,7 +168,7 @@ VARIABLES = {
     # #2928: found (cat.onFound on becoming the ordinary cat) and the hunt (src/outdoorcathunt.js)
     "Breed": pp.STRING, "CoatLabel": pp.STRING, "Rare": pp.BOOL, "Found": pp.BOOL, "FoundBadges": pp.INT, "LastSaid": pp.STRING, "HuntIndex": pp.INT, "HuntBits": pp.array(pp.INT),
     "HuntTotal": pp.INT, "HuntSpan": pp.INT, "HuntMaxLevel": pp.INT, "NearCm": pp.REAL, "HuntSeen": pp.BOOL,
-    "HuntExtra": ACTOR, "HuntExtraTag": pp.NAME, "HuntExtraIndex": pp.INT, "HuntExtraSeen": pp.BOOL, "HuntValue": pp.INT,
+    "HuntValue": pp.INT,
     "HuntMask": pp.INT, "HuntCount": pp.INT, "Sightings": pp.INT, "SeenNow": pp.BOOL,
     # #2928: the fade (outdoorcats.js c.alpha over OUTDOOR_CATS.fade s; cat_fade.py's M_LundenCatFade on the figure's slots)
     "Alpha": pp.REAL, "FadeSeconds": pp.REAL, "FadeMaterial": BP.get_object_reference_type(u.MaterialInterface.static_class()),
@@ -198,7 +198,7 @@ FUNCTIONS = ("LoadDay", "UpdateWeather", "FindKey", "AdvanceDay", "FindBfKey", "
              "FindSeekKey", "SeekCheck", "GroundAt", "Clear", "SetState", "SetClip", "GoAway", "ReactTo", "FleeAim", "Step",
              "Settle", "Move", "Behave", "TryTake", "Bound", "Visitor",
              "Say", "CountStat", "CountCat", "FindFishing", "Meow", "FaceTo", "FoundBadge", "SeeOwn", "FishFree", "TakenByOther", "LetGo", "Feed",
-             "FoodBehave", "InView", "HuntFind", "SightOwn", "SightExtra", "FadeTo", "ClearFade", "Fade",
+             "FoodBehave", "InView", "HuntFind", "SightOwn", "FadeTo", "ClearFade", "Fade",
              "NoseAt", "NzAvailable", "NzInfo", "NzJoin", "NzLeave", "NzStop", "NzScanPairs", "NzHeartsBurst", "NzBehave", "ChatScan", "ChatBehave",
              "PreyConsider", "PreyScan", "PreyCheck", "FlushPrey", "StartLeap", "Crouch", "PreyBehave", "BirdThreat")
 BUTTERFLY_PHASE = 2.399  # rad between one cat's butterfly and the next (the web's wings follow each cat's own clock)
@@ -817,7 +817,6 @@ def visitor(bp):
     g.set("StateT", op(g, "Add_DoubleDouble", A=g.get("StateT"), B=g.get("Dt")))
     g.set("SeekCool", op(g, "FMax", A=op(g, "Subtract_DoubleDouble", A=g.get("SeekCool"), B=g.get("Dt")), B=0.0))
     g.run(ME + "SightOwn")  # #2928: the hunt
-    g.run(ME + "SightExtra")
     g.run(ME + "Feed")  # #2928: a fish
     g.run(ME + "NzScanPairs")  # #2928: nuzzling
     g.run(ME + "ChatScan")  # #2928: chattering at a perched bird
@@ -1129,30 +1128,19 @@ def found_functions(bp):
                            op(g, "LessEqual_DoubleDouble", A=x, B=g.pure("KismetMathLibrary:BreakVector2D", InVec=size, result="X")),
                            op(g, "LessEqual_DoubleDouble", A=y, B=g.pure("KismetMathLibrary:BreakVector2D", InVec=size, result="Y"))))
 
-    # SightOwn / SightExtra: seen up close (within NearCm and in view; rendered, so not hidden), counted once per approach
-    # and re-armed only once it is beyond NearCm again (outdoorcats.js onSeen); SightExtra does the same for Kanel (found
-    # by its tag on the first cat's controller: build_courtyard_cat.py has no visitor layer)
-    for name, seen, cat, index in (("SightOwn", "HuntSeen", None, "HuntIndex"), ("SightExtra", "HuntExtraSeen", "HuntExtra", "HuntExtraIndex")):
-        g, _ = pp.function(bp, name)
-        if cat:
-            g.branch(op(g, "GreaterEqual_IntInt", A=g.get(index), B=0))
-            look = g.branch(valid(g, g.get(cat)))
-            f = g.fork(look, 300)
-            tagged = f.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=f.get("HuntExtraTag"))
-            f.branch(op(f, "Greater_IntInt", A=f.pure(ARRAY + "Array_Length", TargetArray=tagged), B=0))
-            f.set(cat, f.item(tagged, 0))
-            actor = g.get(cat)
-        else:
-            actor = g.get("Cat")
-        where = g.pure("Actor:K2_GetActorLocation", target=actor)
-        near = op(g, "Less_DoubleDouble", A=op(g, "VSize", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=where)), B=g.get("NearCm"))
-        g.set(seen, every(g, g.get(seen), near))
-        g.branch(every(g, op(g, "Not_PreBool", A=g.get(seen)), near,
-                       g.pure("Actor:WasRecentlyRendered", target=actor, Tolerance=0.25)))
-        g.run(ME + "InView", P=op(g, "Add_VectorVector", A=where, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=20.0)))
-        g.branch(g.get("SeenNow"))
-        g.set(seen, True)
-        g.run(ME + "HuntFind", Index=g.get(index))
+    # SightOwn: seen up close (within NearCm and in view; rendered, so not hidden), counted once per approach and re-armed
+    # only once it is beyond NearCm again (outdoorcats.js onSeen)
+    g, _ = pp.function(bp, "SightOwn")
+    actor = g.get("Cat")
+    where = g.pure("Actor:K2_GetActorLocation", target=actor)
+    near = op(g, "Less_DoubleDouble", A=op(g, "VSize", A=op(g, "Subtract_VectorVector", A=g.get("Eye"), B=where)), B=g.get("NearCm"))
+    g.set("HuntSeen", every(g, g.get("HuntSeen"), near))
+    g.branch(every(g, op(g, "Not_PreBool", A=g.get("HuntSeen")), near,
+                   g.pure("Actor:WasRecentlyRendered", target=actor, Tolerance=0.25)))
+    g.run(ME + "InView", P=op(g, "Add_VectorVector", A=where, B=op(g, "MakeVector", X=0.0, Y=0.0, Z=20.0)))
+    g.branch(g.get("SeenNow"))
+    g.set("HuntSeen", True)
+    g.run(ME + "HuntFind", Index=g.get("HuntIndex"))
 
 
 # --- #2928: nuzzling (src/catnuzzle.js, catnuzzlepose.js) and chattering at perched birds (outdoorcatbrain.js 'chatter') ------
@@ -1888,19 +1876,18 @@ def build(import_dir):
     # #2928: the ordinary cat's model of each cat's breed and coat (BP_LundenIndoorCat's figures are the indoor export's cats)
     indoor = json.loads((import_dir / "measurements.json").read_text(encoding="utf-8"))["interaction"].get("indoorCats") or {"cats": []}
     models = {(c["breed"], c["coat"]): i for i, c in enumerate(indoor["cats"]) if not c.get("kitten")}
-    # #2928: the hunt's round (Kanel through the first cat's controller), the meow, purr and chew
+    # #2928: the hunt's round, the meow, purr and chew
     hunt = spec.get("hunt")
     if not hunt or any("hunt" not in cat for cat in spec["cats"]):
         raise RuntimeError("measurements.json outdoorCats lacks the hunt: re-export with this commit (#2928)")
     names_in_round = hunt["names"]
-    extra = [name for name in names_in_round if name not in {cat["name"] for cat in spec["cats"]}]
-    if extra != ["Kanel"] or len(names_in_round) > 30:
-        raise RuntimeError(f"The hunt's cats beyond the outdoor cats must be Kanel alone: {extra}")
+    if set(names_in_round) != {cat["name"] for cat in spec["cats"]} or len(names_in_round) > 30:
+        raise RuntimeError(f"The hunt's cats must be the outdoor cats, Kanel too (#2344): re-export with this commit ({names_in_round})")
     sounds = cat_audio.build(PROJECT)
     chew = hob_audio.build(PROJECT)["Chew"]
     hunt_values = {"HuntBits": [1 << i for i in range(len(names_in_round))], "HuntTotal": len(names_in_round),
                    "HuntSpan": 1 << len(names_in_round), "HuntMaxLevel": int(hunt["maxLevel"]), "NearCm": float(hunt["nearCm"]),
-                   "HuntExtraTag": "courtyard-cat:Kanel", "ChewSound": chew, "DrawCm": float(spec["drawDistanceCm"])}
+                   "ChewSound": chew, "DrawCm": float(spec["drawDistanceCm"])}
     social_values, chatter = web_social(), chatter_sound()  # #2928
     controller_class = control_class()
     levels = u.EditorLoadingAndSavingUtils
@@ -1909,7 +1896,9 @@ def build(import_dir):
         raise RuntimeError("Build the courtyard interaction level before adding the outdoor cats")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     for actor in actors.get_all_level_actors():
-        if any(str(tag).startswith(("outdoor-cat:", "outdoor-cat-day:", "outdoor-cat-butterfly:")) for tag in actor.tags):
+        # (and #2344: Kanel's former patrol and its figure, spawned by build_courtyard_cat.py before)
+        if any(str(tag).startswith(("outdoor-cat:", "outdoor-cat-day:", "outdoor-cat-butterfly:", "courtyard-cat:", "cat-patrol:"))
+               for tag in actor.tags):
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace a previous outdoor cat actor")
     keys = flight_keys = walk_cells = 0
@@ -1923,6 +1912,8 @@ def build(import_dir):
         figure_actor.set_actor_label(cat["name"])
         figure_actor.tags = [u.Name(f"outdoor-cat:{cat['name']}"), u.Name(f"cat-breed:{cat['breed']}"),
                              u.Name(f"cat-coat:{cat['coat']}"), u.Name(f"cat-area:{cat['area']}")]
+        if cat["name"] == "Kanel":  # (#2344: the tag Djurboken and the world clock find Kanel by)
+            figure_actor.tags = list(figure_actor.tags) + [u.Name("courtyard-cat:Kanel")]
         figure = figure_actor.skeletal_mesh_component
         figure.set_skeletal_mesh_asset(rig)
         figure.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
@@ -1962,7 +1953,6 @@ def build(import_dir):
                   **hunt_values, "Curious": float(cat["curious"]), "Lazy": float(cat["lazy"]), "Pitch": float(cat["pitch"]),
                   "Size": float(cat["size"]), "Rare": bool(cat["rare"]), "Breed": cat["breed"],
                   "CoatLabel": cat["coat"] if cat["breed"] == "huskatt" else f"{cat['breed']} ({cat['coat']})", "FishIndex": -1, "HuntIndex": int(cat["hunt"]),
-                  "HuntExtraIndex": names_in_round.index("Kanel") if n == 0 else -1,
                   "MeowSound": sounds[cat_audio.VOICES[cat["voice"]]], "PurrSound": sounds["purr"][("Fish", cat_audio.VOICES[cat["voice"]])]}
         # #2928: nuzzling and chattering (the pair's lead scans the later cats: Peers, set below)
         values.update({**social_values, "Area": cat["area"], "NoseBone": nose_bone(figure, cat["name"]), "Me": controller,

@@ -6,6 +6,7 @@
     { "file": "greta-creep", "label": "Greta stalks: the creep", "cat": "Greta", "season": "summer", "second": 36734, "offset": [3.0, -2.5],
       "watch": 18, "sequence": ["Creep", "Pounce", "Look"] },
     { "file": "greta-pounce", "label": "Greta stalks: the pounce", "cat": "Greta", "season": "summer", "second": 36741.6, "offset": [3.0, -2.5] },
-    { "file": "tiger-chase", "label": "Tiger chases a butterfly by the paddock", "cat": "Tiger", "season": "summer", "second": 40030, "offset": [3.5, 2.0] }
+    { "file": "tiger-chase", "label": "Tiger chases a butterfly by the paddock", "cat": "Tiger", "season": "summer", "second": 40030, "offset": [3.5, 2.0] },
+    { "file": "kanel-chase", "label": "Kanel chases a butterfly on an outing away from the courtyard", "cat": "Kanel", "season": "summer", "variant": 2, "second": 61990, "offset": [2.5, 2.0] }
   ]
 }
