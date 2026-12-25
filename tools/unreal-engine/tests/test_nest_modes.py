@@ -11,7 +11,9 @@ Play In Editor on L_Lunden, the player's save slots moved aside (save_isolation)
 3. the disco from Myslägen … (real 3, 3): the music starts on the disco channel, the small lamps change colour on the
    beat through the web's palette; real 4 (Avsluta) puts the colours, the music's pause and its channel back; with music
    already playing the disco leaves it alone;
-4. a power cut releases a mode: the lamps stay, the dusk takes over again.
+4. a power cut releases a mode: the lamps stay, the dusk takes over again;
+5. Återställ hemmet (the pause menu's button, then Återställ) with a mode holding the lamps at night: the map restarts
+   (the web's reload) with no mode, every small lamp follows the dusk again (`Auto` as before) and the dusk lights them.
 Writes Saved/NestModes2354/result.json and pictures; logs LUNDEN_NEST_MODES_TEST_OK.
 """
 import json
@@ -32,6 +34,7 @@ OUT = PROJECT / "Saved/NestModes2354"
 MAP = "/Game/Lunden/Maps/L_Lunden"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
+RESET = u.load_class(None, "/Game/Lunden/Save/WBP_LundenReset.WBP_LundenReset_C")
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 WORLDS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(600)
@@ -303,6 +306,37 @@ def run():
         check(ons() == held and [get(l, "Auto") for l in lamps] == autos0, "the power cut changed the lamps or Auto")
         u.MaterialLibrary.set_scalar_parameter_value(world, mpc, "PowerAvailable", 1.0)
         yield from at_time(world, .5)
+
+        # 5. Återställ hemmet lets go too (the web's resetHome reloads the page): a mode that holds the lamps dark at 22
+        hub.call_method("StartMode", args=(MODE["window"],))
+        yield from at_time(world, .3)
+        check(not any(get(l, "Auto") for l in lamps), "fönsterlampor before the reset: a lamp follows the dusk")
+        held_dark = [j for j in range(len(lamps)) if autos0[j] and masks[MODE["window"]][j] == "0"]
+        check(held_dark and not any(ons()[j] for j in held_dark), "fönsterlampor did not hold the lamps dark at 22")
+        ui = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenUI_C")
+        ui.get_editor_property("Menu").call_method("Open", (False,))
+        yield
+        ui.get_editor_property("Menu").get_editor_property("ExtResetHome").get_editor_property("on_clicked").broadcast()
+        for _ in range(3):
+            yield
+        dialog = [w for w in u.ObjectIterator(RESET) if w.get_world() == world and w.is_in_viewport()]
+        check(len(dialog) == 1, f"Återställ hemmet made {len(dialog)} dialogs")
+        dialog[0].call_method("Confirm")
+        old = world
+        world = yield from until(lambda: (w := WORLDS.get_game_world()) and w != old and u.GameplayStatics.get_player_character(w, 0) and w,
+                                 60, "the restarted map")
+        hub, living, hall = yield from until(speakers, 40, "three speakers after the reset")
+        yield from until(lambda: get(hub, "ModesReady"), 30, "the lamps found after the reset")
+        lamps = list(get(hub, "Lamps"))
+        live_sky, = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, SKY))
+        live_sky.set_editor_properties({"UseClock": False, "TimeScale": 0.0, "Hour": 22.0})
+        yield from at_time(world, 2.0)
+        after = {"active": get(hub, "Active"), "auto": [get(l, "Auto") for l in lamps], "on": ons(),
+                 "dusk": [get(l, "Dusk") for l in lamps]}
+        result["afterReset"] = after
+        check(after["active"] == -1, f"a mode after the reset: {after['active']}")
+        check(after["auto"] == autos0, f"Auto after the reset: {after['auto']} wanted {autos0}")
+        check(all(after["on"][j] for j in held_dark), f"the dusk does not light the lamps after the reset: {after['on']}")
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         if not problems:

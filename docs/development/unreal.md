@@ -6734,7 +6734,7 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
     (`BP_LundenMess.Running`) 0.45 when the `Vacuum` actor's origin is less than `duck.vacuumRadiusCm` (600 cm, strict, 3D)
     from at least one speaker actor's origin where it stands now (`VacuumNear`, `vacuum.js` `nearSonos`, #3218), else 1.
     A talking smart speaker (`BP_LundenNest`, #2354) within 600 cm of the eye ducks to 0.45. Tilly's laptop clips have no
-    source in the game: the laptop runs the Lime computer (#3024).
+    source in the game: the laptop runs the Lime computer (#3024), an intended deviation (the computers' game catalogue, below).
   - *Counter.* Every play by E or Space and every channel change while playing bumps `songs` through
     `BPC_LundenStats.Bump` (`sonos.onPlay`); a restored play counts nothing. The rows "Musik spelad" and "Låtar i bilen" (#3229) show both.
   - *Roof.* Up on our flat's roof (`player.aloft` over its footprint: the feet within 0.3 m of `UNIT_TOP`) the listener's
@@ -6806,8 +6806,9 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   ending puts the colours back (not on a lamp recoloured meanwhile) and pauses the music and its channel only while its
   `Songs` count is unchanged (the web's `Sonos.rev`).
 - **Not ported.** No speech (the web uses the browser's Swedish voice; the engine has none) and no weather icon. The disco
-  tints the lamps' light, not their shades' glow (the web tints both). The web's F (furniture hidden) and Återställ hemmet
-  also release a mode; Unreal has no F.
+  tints the lamps' light, not their shades' glow (the web tints both). The web's F (furniture hidden) also releases a
+  mode; Unreal has no F. Återställ hemmet releases it as the web's reload does: `WBP_LundenReset` restarts the map, so
+  the keeper, its mode and the held `Auto` start fresh and the small lamps follow the dusk again (`test_nest_modes` 5).
 - **Verification.** `tests/test_nest.py` and `tests/test_nest_modes.py` (`run-tests.ps1 -WithRhi -FixedFps 20`, copied to
   `Content/Python` for the run). Results: [docs/verification/2354/nest/](../verification/2354/nest/README.md) and
   [docs/verification/2354/lightmodes/](../verification/2354/lightmodes/README.md).
@@ -7057,6 +7058,11 @@ of a game stay with the profile (`src/gameboards.js`: `lunden.gameBest.<board>`,
   - The profile's rounds are in `SG_LundenArcade` (slot `LundenArcade-<profile>`): rounds above 0, highest first, ten
     per list. They are read when the computer is taken and listed on Meteoriter's card.
 - **Not ported.** Ormstriden, NES and the cartridges (as above); onlookers and the shared lists came in #2695 (below).
+- **Intended deviation (#2354).** The web's older single-player screens are not ported: the home computer's game and
+  film music (`src/furniture.js` kind `pc`, its `MusicLoop`) and Tilly's laptop clips (`src/laptop.js`, `clips` in the
+  statistics, the Sonos duck `LAPTOP.duck`). The web reaches them only when `ComputerHub` has no session for the computer
+  (no mains, the furniture hidden with F, or out of `computerViewer` reach); in Unreal the computers and the laptop
+  always run the Lime computer (#3024), so the fallback has no counterpart and the duck for the clips has no source.
 - **Verification.** `tests/test_lime_catalogue.py` (`-WithRhi`): the contract's seeded Meteoriter game replayed tick by
   tick; E, 3, Space and the held keys play a round; 2 switches to Klossar and keeps the round; a new play session for the
   same profile reads the rounds back. Results: [docs/verification/2694/](../verification/2694/README.md).
