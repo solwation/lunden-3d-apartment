@@ -1,0 +1,117 @@
+{
+ "stats": [
+  {
+   "name": "man, medel",
+   "buildMs": 2565,
+   "hairMs": 5749,
+   "bodyTris": 26756,
+   "eyeTris": 280,
+   "hairTris": 1948,
+   "vertices": 13831,
+   "mhHeight": 1.74
+  },
+  {
+   "name": "kvinna, medel",
+   "buildMs": 2659,
+   "hairMs": 4959,
+   "bodyTris": 26756,
+   "eyeTris": 280,
+   "hairTris": 2368,
+   "vertices": 13813,
+   "mhHeight": 1.603
+  },
+  {
+   "name": "man, äldre och kraftig",
+   "buildMs": 1832,
+   "hairMs": 5318,
+   "bodyTris": 26756,
+   "eyeTris": 280,
+   "hairTris": 1948,
+   "vertices": 13822,
+   "mhHeight": 1.727
+  }
+ ],
+ "lod": [
+  {
+   "ratio": 1,
+   "tris": 27036
+  },
+  {
+   "ratio": 0.4,
+   "tris": 10814,
+   "error": 0.0004877291212324053
+  },
+  {
+   "ratio": 0.2,
+   "tris": 5407,
+   "error": 0.0011156911496073008
+  }
+ ],
+ "frameMs": {
+  "empty": {
+   "median": 5.7,
+   "p95": 21.7,
+   "n": 18
+  },
+  "today": {
+   "median": 19897,
+   "p95": 26418.1,
+   "n": 18,
+   "calls": 8,
+   "tris": 142908
+  },
+  "todayPlain": {
+   "median": 3636.1,
+   "p95": 6343.9,
+   "n": 18
+  },
+  "trial": {
+   "median": 4364.2,
+   "p95": 7401.1,
+   "n": 18,
+   "calls": 16,
+   "tris": 233132
+  }
+ },
+ "today": [
+  {
+   "name": "man, medel",
+   "tris": 17694,
+   "attributeBytes": 5679774
+  },
+  {
+   "name": "kvinna, medel",
+   "tris": 18146,
+   "attributeBytes": 5824866
+  },
+  {
+   "name": "man, äldre och kraftig",
+   "tris": 17694,
+   "attributeBytes": 5679774
+  }
+ ],
+ "trialRuntimeBytes": [
+  1342716,
+  1417236,
+  1342176
+ ],
+ "download": {
+  "todayGlb": {
+   "raw": 2044944,
+   "gzip": 93651,
+   "brotli": 64700
+  },
+  "trialShared": {
+   "raw": 354008,
+   "gzip": 211557,
+   "brotli": 124677
+  },
+  "trialTargetsUsed": {
+   "count": 16,
+   "raw": 45543,
+   "brotliAvg": 16364,
+   "brotliTotal": 261821
+  }
+ },
+ "errors": []
+}

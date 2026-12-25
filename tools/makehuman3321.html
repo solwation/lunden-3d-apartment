@@ -1,0 +1,133 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><title>MakeHuman-prov #3321</title><link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>body{margin:0;background:#e9edef;font:16px system-ui}canvas{display:block}</style>
+<script type="module">
+// #3321 evaluation: today's Avatar (left of each pair) next to the MakeHuman trial figure (right), same pose, lights and camera.
+import * as T from 'three';
+import * as C from '../src/config.js';
+import { Avatar, loadRiggedAvatarModel } from '../src/avatar.js';
+import { poseOlof, NAMES } from '../src/olof.js';
+import * as M from './makehuman3321.js';
+
+const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); document.body.append(renderer.domElement);
+await loadRiggedAvatarModel();
+const base = C.avatarLook('prov-3321');
+const common = { hat: 0, glasses: 0, phones: 0, facial: 0, cut: 0, legs: 0 };
+// neutral, invented test people (no family looks)
+const PEOPLE = [
+  { name: 'man, medel', look: { ...base, ...common, gender: 0, bodyBuild: 4, style: 0, sleeves: 0, height: 180, skin: 0xd9a582, top: 0x6f8fb3, pants: 0x3b4250, shoes: 0x2b2b2b, hair: 0x5a3a24 }, profile: { male: 1, old: 0.25, muscle: 0.55, weight: 0.5 } },
+  { name: 'kvinna, medel', look: { ...base, ...common, gender: 1, bodyBuild: 4, style: 2, sleeves: 1, height: 167, skin: 0xe3b394, top: 0x9a5a6a, pants: 0x2f333d, shoes: 0x3a2a22, hair: 0x2e1d12 }, profile: { male: 0, old: 0.2, muscle: 0.5, weight: 0.5 } },
+  { name: 'man, äldre och kraftig', look: { ...base, ...common, gender: 0, bodyBuild: 8, style: 0, sleeves: 1, height: 176, skin: 0xcf9d7c, top: 0x55684f, pants: 0x6a5f4c, shoes: 0x2b2b2b, hair: 0x8d8a85 }, profile: { male: 1, old: 0.7, muscle: 0.4, weight: 0.9 } },
+];
+window.stats = [];
+const trials = [];
+for (const q of PEOPLE) {
+  const b = await M.build(q.profile, q.look), t = performance.now(), hair = M.todaysHair(q.look, b);
+  trials.push({ ...q, b, hair });
+  window.stats.push({ name: q.name, buildMs: Math.round(b.ms), hairMs: Math.round(performance.now() - t), bodyTris: b.bodyTris, eyeTris: b.eyeTris, hairTris: hair.attributes.position.count / 3, vertices: b.geometry.attributes.position.count, mhHeight: +b.mhHeight.toFixed(3) });
+}
+const bytes = (g) => Object.values(g.attributes).reduce((s, a) => s + a.array.byteLength, 0) + (g.index?.array.byteLength ?? 0);
+
+function lights(scene) { scene.background = new T.Color(0x8796a3); scene.add(new T.HemisphereLight(0xffffff, 0x8a7f72, 1.5)); const sun = new T.DirectionalLight(0xfff2e0, 2.2); sun.position.set(2, 4, 3); scene.add(sun); }
+function today(q) { const av = new Avatar({ ...q.look }); av.noIdle = true; av.object.rotation.y = 0; av.update(0, {}); return av; }
+function trial(t) { const f = M.figure(t.b.geometry, t.hair, t.b.spread); f.object.scale.copy(today(t).object.scale); f.bones.head.scale.setScalar(C.avatarProportions(t.look.height).head); return f; }
+function copyPose(from, to) { for (const n of NAMES) { to.bones[n].position.copy(from.bones[n].position); to.bones[n].quaternion.copy(from.bones[n].quaternion); } M.widen(to.bones, to.spread); }
+const POSES = {
+  stand: (av) => av.update(0, {}),
+  walk: (av) => { for (let i = 0; i < 40; i++) av.update(1 / 30, { speed: 1.2 }); },
+  wave: (av) => { for (let i = 0; i < 4; i++) av.update(0, {}); poseOlof(av, { hip: [0.9, 0], feet: [[0.1, 0.05, 0], [-0.1, 0.05, 0]], flat: 1, hands: [{ at: [0.27, 0.9, 0.03], pole: [0.3, 0, -1] }, { at: [-0.42, 1.68, 0.18], pole: [-1, -0.4, 0] }], head: 0, turn: 0.25 }); },
+  sit: (av) => poseOlof(av, { hip: [0.55, -0.05], lean: 0.08, feet: [[0.12, 0.06, 0.4], [-0.12, 0.06, 0.4]], flat: 1, hands: [{ at: [0.13, 0.66, 0.3], pole: [0.6, -0.2, -0.6] }, { at: [-0.13, 0.66, 0.3], pole: [-0.6, -0.2, -0.6] }] }),
+};
+
+function grid(tiles, W, H, title, labels) {
+  const cols = labels.length; renderer.setSize(W * cols, H * Math.ceil(tiles.length / cols)); renderer.setScissorTest(true);
+  const rows = Math.ceil(tiles.length / cols);
+  tiles.forEach(({ scene, cam }, i) => { const x = (i % cols) * W, y = (rows - 1 - Math.floor(i / cols)) * H; renderer.setViewport(x, y, W, H); renderer.setScissor(x, y, W, H); renderer.render(scene, cam); });
+  renderer.setScissorTest(false);
+  const cv = document.createElement('canvas'); cv.width = W * cols; cv.height = H * rows + 56; const c = cv.getContext('2d');
+  c.fillStyle = '#edf0f2'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(renderer.domElement, 0, 56);
+  c.fillStyle = '#192b38'; c.font = 'bold 18px system-ui'; c.fillText(title, 10, 22); c.font = '14px system-ui';
+  labels.forEach((s, i) => c.fillText(s, i * W + 10, 46));
+  c.fillStyle = 'rgba(25,43,56,0.25)'; for (let i = 2; i < cols; i += 2) c.fillRect(i * W - 1, 56, 2, H * rows);
+  return cv.toDataURL('image/png').split(',')[1];
+}
+function tile(q, kind, pose, yaw, cam) {
+  const scene = new T.Scene(); lights(scene);
+  const av = today(q); POSES[pose](av); av.object.updateMatrixWorld(true);
+  let obj = av.object;
+  if (kind === 'trial') { const f = trial(q); copyPose(av, f); obj = f.object; }
+  obj.position.set(0, 0, 0); obj.rotation.y = yaw; scene.add(obj); return { scene, cam };
+}
+const persp = (w, h, fov, from, at) => { const c = new T.PerspectiveCamera(fov, w / h, 0.05, 60); c.position.set(...from); c.lookAt(...at); return c; };
+const PAIR = ['i dag', 'MakeHuman-prov', 'i dag', 'MakeHuman-prov'];
+window.shot = (name) => {
+  if (name === 'helfigur') { const W = 260, H = 520, cam = persp(W, H, 32, [0, 1.15, 3.9], [0, 0.9, 0]), tiles = [];
+    for (const yaw of [0, 0.75]) for (const q of trials) for (const kind of ['today', 'trial']) tiles.push(tile(q, kind, 'stand', yaw, cam));
+    return grid(tiles, W, H, 'Helfigur, stående (framifrån / snett): man medel · kvinna medel · man äldre kraftig', [...PAIR, 'i dag', 'MakeHuman-prov']); }
+  if (name === 'ansikte') { const W = 260, H = 300, tiles = [];
+    for (const yaw of [0, 0.7, Math.PI / 2]) for (const q of trials) for (const kind of ['today', 'trial']) { const e = C.avatarProportions(q.look.height).eye; tiles.push(tile(q, kind, 'stand', yaw, persp(W, H, 24, [0, e, 1.05], [0, e - 0.035, 0]))); }
+    return grid(tiles, W, H, 'Ansikte på nära håll (ca 1 m): framifrån, snett, profil', [...PAIR, 'i dag', 'MakeHuman-prov']); }
+  if (name === 'poser') { const W = 320, H = 440, cam = persp(W, H, 34, [0, 1.15, 3.3], [0, 0.85, 0]), tiles = [];
+    for (const [pose, yaw] of [['walk', 1.1], ['sit', 0.9], ['wave', 0.3]]) for (const q of trials.slice(0, 2)) for (const kind of ['today', 'trial']) tiles.push(tile(q, kind, pose, yaw, cam));
+    return grid(tiles, W, H, 'Samma ben och samma IK: gång, sittande, vinkning', PAIR); }
+  if (name === 'avstand') { const W = 640, H = 360, tiles = [];
+    for (const d of [5, 12]) { for (const kind of ['today', 'trial']) { const scene = new T.Scene(); lights(scene);
+      trials.forEach((q, i) => { const t = tile(q, kind, i === 1 ? 'walk' : 'stand', i * 0.4 - 0.3, null); const fig = t.scene.children[t.scene.children.length - 1]; fig.position.x = (i - 1) * 0.8; scene.add(fig); });
+      tiles.push({ scene, cam: persp(W, H, 58, [0, 1.6, d], [0, 1.0, 0]) }); } }
+    return grid(tiles, W, H, 'Spelvy (58° synfält, 1,6 m ögonhöjd) på 5 m (övre) och 12 m (nedre)', ['i dag', 'MakeHuman-prov']); }
+};
+
+/** Frame time: 8 figures (the three profiles cycled), 640×360, per-frame gl.finish via readPixels; alternating rounds. */
+window.bench = (rounds = 3, frames = 20) => {
+  renderer.setSize(640, 360);
+  const plain = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+  const make = (kind) => { const scene = new T.Scene(); lights(scene);
+    for (let i = 0; i < 8; i++) { const q = trials[i % 3], av = today(q); let obj = av.object;
+      if (kind === 'trial') { const f = trial(q); obj = f.object; }
+      if (kind === 'todayPlain') av.mesh.material = plain;
+      obj.position.set((i % 4 - 1.5) * 0.75, 0, -Math.floor(i / 4) * 0.9); scene.add(obj); }
+    return scene; };
+  const cam = persp(640, 360, 45, [0, 1.4, 3], [0, 0.95, 0]), gl = renderer.getContext(), px = new Uint8Array(4), kinds = ['today', 'todayPlain', 'trial'], empty = new T.Scene(); lights(empty);
+  const scenes = { empty, ...Object.fromEntries(kinds.map((k) => [k, make(k)])) }, out = {};
+  for (const k of Object.keys(scenes)) { for (let i = 0; i < 3; i++) renderer.render(scenes[k], cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+  for (let r = 0; r < rounds; r++) for (const k of Object.keys(scenes)) for (let i = 0; i < frames; i++) {
+    const t = performance.now(); renderer.render(scenes[k], cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); (out[k] ??= []).push(performance.now() - t);
+  }
+  const res = {}; for (const [k, v] of Object.entries(out)) { v.sort((a, b) => a - b); res[k] = { median: +v[v.length >> 1].toFixed(1), p95: +v[Math.floor(v.length * 0.95)].toFixed(1), n: v.length }; }
+  renderer.info.reset(); renderer.render(scenes.today, cam); res.today.calls = renderer.info.render.calls; res.today.tris = renderer.info.render.triangles;
+  renderer.render(scenes.trial, cam); res.trial.calls = renderer.info.render.calls; res.trial.tris = renderer.info.render.triangles;
+  return res;
+};
+
+/** The figures' runtime sizes, and the trial's data as quantised binaries for compression in Node (base64). */
+window.data = async () => {
+  const todays = trials.map((q) => { const av = today(q); return { name: q.name, tris: av.mesh.geometry.attributes.position.count / 3, attributeBytes: bytes(av.mesh.geometry) }; });
+  const b64 = (arr) => { const u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+  const q = (a, s) => Int16Array.from(a, (x) => Math.round(x * s));
+  const d = await M.loadData();
+  // the shared mesh: base vertices (0.1 mm), body + eye triangles, the 15-bone weights (from one built figure)
+  const g = trials[0].b.geometry, used = [...new Set(['body', 'helper-l-eye', 'helper-r-eye'].flatMap((n) => d.faces[n].flat()))];
+  const basePos = q(used.flatMap((i) => [d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]]), 1000);
+  const shared = [basePos, Uint16Array.from(g.index.array), Uint8Array.from(g.attributes.skinIndex.array), Uint8Array.from(g.attributes.skinWeight.array, (x) => Math.round(x * 255))].map(b64);
+  const set = new Set(used), targets = {};
+  for (const [name, list] of d.targets) { const l = list.filter(([i]) => set.has(i)); targets[name] = [b64(Uint16Array.from(l, (x) => x[0])), b64(q(l.flatMap((x) => x.slice(1)), 1000))]; }
+  const bodyBytes = trials.map((t) => bytes(t.b.geometry) + bytes(t.hair));
+  return { todays, trialBytes: bodyBytes, shared, targets };
+};
+
+/** Simplification (meshoptimizer, served from a local cache): the trial body at 40 % and 20 %, pictured at 1.5 m and 5 m. */
+window.lod = async () => {
+  const { MeshoptSimplifier: S } = await import('/meshopt/meshopt_simplifier.module.js'); await S.ready; S.useExperimentalFeatures = true;
+  const q = trials[0], g = q.b.geometry, idx = Uint32Array.from(g.index.array), P = g.attributes.position.array, col = g.attributes.color.array;
+  const levels = [1, 0.4, 0.2].map((r) => {
+    if (r === 1) return { r, geo: g, tris: idx.length / 3 };
+    const [out, err] = S.simplifyWithAttributes(idx, P, 3, col, 3, [0.5, 0.5, 0.5], null, Math.floor(idx.length / 3 * r) * 3, 0.05, []);
+    const geo = g.clone(); geo.setIndex([...out]); return { r, geo, tris: out.length / 3, err };
+  });
+  const W = 260, H = 460, tiles = [];
+  for (const d of [1.9, 7]) for (const l of levels) { const scene = new T.Scene(); lights(scene); const f = M.figure(l.geo, q.hair, q.b.spread); f.object.scale.copy(today(q).object.scale); scene.add(f.object); f.object.rotation.y = 0.4;
+    tiles.push({ scene, cam: persp(W, H, d < 3 ? 40 : 58, [0, 1.45, d], [0, d < 3 ? 1.22 : 1, 0]) }); }
+  return { png: grid(tiles, W, H, 'Förenkling av provfiguren (hår oförändrat): nära (övre) och på 7 m (nedre)', levels.map((l) => Math.round(l.tris / 100) / 10 + 'k trianglar i kroppen')), levels: levels.map((l) => ({ ratio: l.r, tris: l.tris, error: l.err })) };
+};
+window.ready = true;
+</script></html>
