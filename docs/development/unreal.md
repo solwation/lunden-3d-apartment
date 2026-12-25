@@ -2436,8 +2436,8 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
       smoke's material builder. Its unattached actor in the oven level is moved to the bird each tick, with the fade
       (`min(1, SmokeT / 4)`) as custom data 0. It shows only while the bird itself shows (not stowed), read through
       `build_curtains.py`'s `IsLampVisible`, so `build_curtains.py` runs before `build_oven.py` (as in the sync).
-    - Not ported: a running kitchen hood pulling the smoke in (`drawn`). The fridge's "door shut" condition is also
-      left out: the smoke stops once the bird is back at its home spot.
+    - A running kitchen hood pulls the smoke of a bird under it in ([hood and alarm](#cooker-hood-and-smoke-alarm-2341)).
+      The fridge's "door shut" condition is left out: the smoke stops once the bird is back at its home spot.
   - A caught fish (`river_fishing_keep.py`, `KeepSizzles`) sizzles every 0.7–1.1 s once it has cooked a second, on a lit
     grill or in the pan on the lit hob (one clock for all catches). It has no smoke, as on the web.
   - Sausages (`BP_LundenSausages`, `GrillSizzles`): while any sausage grills, one sizzle at that kettle's grate every
@@ -2882,8 +2882,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `BP_LundenOven.TickOven`, the fish finger also counting `burnt`; a caught fish in the pan or on a grill in
   `BP_LundenRiverFishing.TickKeep`, saying "Fisken blev bränd"); a cat hit by a dart (`BP_LundenIndoorCat.Hurt`); the
   spray can's `spray` comes with #3078 (`BP_LundenSpray`, which calls `Penalize` itself) and a fall's `fall` with #3256 (`BP_LundenPlayer.CountFall`). The
-  web's other deductions wait for their features or their own issues: the smoke alarm and a spilt drink (no Unreal
-  feature) and the rifle's, saber's and wand's cat
+  web's other deductions wait for their features or their own issues: the alarm's `smokeAlarm` comes from
+  [the hood and alarm](#cooker-hood-and-smoke-alarm-2341); a spilt drink and the rifle's, saber's and wand's cat
   hits. The web's burnt egg costs nothing, so neither does Unreal's. Test: `tests/test_score_penalties.py` (`-WithRhi`).
   Results: [#3129 verification](../verification/3129/README.md).
 
@@ -5781,6 +5781,19 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   between the launcher and a web player through a local Worker room) and `test_player_react.py` (`run-tests.ps1
   -WithRhi`; #3210 adds the reaction camera there and back, our whole body, the heads' direction on the bones and the
   hips' shake). Results: [docs/verification/2996/](../verification/2996/README.md), [docs/verification/3210/](../verification/3210/README.md).
+
+## Cooker hood and smoke alarm (#2341)
+
+`oven_hood.py` on `BP_LundenOven` (`src/hood.js`; rows `interaction.hood` and `interaction.smokeAlarm` from
+`export-oven.js`). E on the hood switches the fan: a click, the air fryer's fan sound (both are the web's `sfx.fan`) and
+the green LED; it works with anything in the hand and is not saved. A running hood draws a smoking chicken carried under
+it (within `SMOKE_ALARM.hoodReach`, up to 1.2 m below: the smoke material's custom data 1–4). The alarm in the ceiling is
+built by the oven (the web adds it to its scene, not to the exported building). It rings after `SMOKE_ALARM.delay` s of
+the air fryer's burnt-food smoke, takes `penalties.smokeAlarm` once per ringing, beeps and flashes red. As on the web the
+hood does not draw that smoke, so only stopping the fryer (or opening it) quiets it; the web's third source, a chicken
+burning in the pan, cannot happen. No prompt row, as for the oven and the air fryer. Test:
+`tests/test_hood_alarm.py` (`run-tests.ps1 -WithRhi -FixedFps 20`, `LUNDEN_HOOD_CAPTURE`). Build: the export's
+`measurements.json`, `build_oven.py`, `compose_world.py`.
 
 ## Eating: our own bite (#2341)
 

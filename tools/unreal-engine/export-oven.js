@@ -4,7 +4,7 @@
 // kitchen, so this writes rows only: the cavity box food and the tray are aimed into, the lamp's box and glow, where the
 // chicken and a fish finger lie on the tray (in the tray's frame), the cooking numbers and the web's texts.
 import * as THREE from 'three';
-import { CHICKEN, COOKING, FISH } from '../../src/config.js';
+import { CHICKEN, COOKING, FISH, SMOKE_ALARM } from '../../src/config.js';
 import { cookRate, cookRefusal } from '../../src/cookrules.js';
 import { roundCm, webToUnrealRounded } from './coordinates.mjs';
 
@@ -16,6 +16,37 @@ const axes = (q) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z'
   .map(([k, e]) => [k, swap(new THREE.Vector3(...e).applyQuaternion(q)).map(roundCm)]));
 /** An object's pose in the tray model's frame, as Unreal relative location (cm) and axes. */
 const relative = (o) => ({ location: swap(o.position).map((n) => roundCm(100 * n)), axes: axes(o.quaternion) });
+
+/** #2341: the cooker hood's fan (src/hood.js Hood: E on the whole hood, a green LED, the draw on a smoking chicken). Its
+ *  shell and buttons are exported with the kitchen. The E box is the web's pick, 2 cm further out at the front than it, so
+ *  the view ray meets it before the shell's own collision (*guess*); the light's button stands further out still. */
+export function hoodRows(hood) {
+  if (!hood?.intake) throw Error('Missing the cooker hood');
+  hood.object.updateWorldMatrix(true, true);
+  const pick = hood.object.children.find((m) => m.isMesh && m.visible === false);
+  const led = hood.object.children.find((m) => m.isMesh && m.material === hood.ledMat);
+  if (!pick || !led) throw Error('Missing the cooker hood pick or LED');
+  const box = new THREE.Box3().setFromObject(pick);
+  box.min.x -= 0.02; // the hood faces -x (hood.js: its buttons stand at x0)
+  return {
+    pick: boxRow(box), intake: at(hood.intake), reachCm: 100 * SMOKE_ALARM.hoodReach,
+    dropCm: 120, // src/hood.js draws: p.y > intake.y - 1.2
+    led: boxRow(new THREE.Box3().setFromObject(led)), ledOn: '30ff50', // src/hood.js set
+    source: 'src/hood.js Hood (pick, ledMat, set, draws, intake), src/config.js SMOKE_ALARM.hoodReach',
+  };
+}
+
+/** #2341: the smoke alarm in the kitchen ceiling (src/hood.js SmokeAlarm, added to the scene by src/main.js, so not in the
+ *  exported geometry): where it hangs, its body and LED, and how long something smokes before it rings. */
+export function smokeAlarmRows() {
+  const A = SMOKE_ALARM;
+  return {
+    location: at(new THREE.Vector3(A.x, A.y, A.z)), delay: A.delay,
+    body: { radiusCm: 6.25, heightCm: 3.5, colour: 'f4f4f0' }, // CylinderGeometry(0.06, 0.065, 0.035)
+    led: { offset: at(new THREE.Vector3(0.03, -0.0352, 0)), radiusCm: 0.6, off: '401010', on: 'ff2020' },
+    source: 'src/hood.js SmokeAlarm, src/main.js smokeAlarm (update, onRing), src/config.js SMOKE_ALARM',
+  };
+}
 
 /** door: the oven's ApplianceDoor (world.lids `ugnen`, with `rack`); doorId: its exported storage id; tray / chicken: the
  *  home things' OvenTray and Chicken (export-home-things.js homeThings); ids: { tray, chicken, fish } carry ids. */

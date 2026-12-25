@@ -46,6 +46,7 @@ import fryer_audio  # noqa: E402
 import fryer_fries  # noqa: E402
 import fryer_vent  # noqa: E402
 import oven_airfryer  # noqa: E402  #2341: shares the fish finger and the oven's existing hand functions
+import oven_hood  # noqa: E402  #2341: the cooker hood's fan and the smoke alarm
 from coffee_steam import place as effect_place  # noqa: E402
 from build_stats import count_function, penalize_function  # noqa: E402  #3129: bump('burnt') and penalize('burnt')
 
@@ -85,7 +86,8 @@ SMOKE_LIFT = 12.0  # cm: the smoke starts this far over the bird's origin (src/c
 VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 AT_HOME = 3.0  # cm: the bird let go this close to its home spot in the fridge is back there (its smoke stops)
 FUNCTIONS = ("Say", "CountStat", "PenalizeScore", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
-             "ClearCatch", "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven", *oven_airfryer.FUNCTIONS)
+             "ClearCatch", "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven", *oven_airfryer.FUNCTIONS,
+             *oven_hood.FUNCTIONS)
 
 
 def text_var(name):
@@ -183,6 +185,7 @@ def variables(names):
         "CatchOnTray": ACTOR, "CatchInFryer": ACTOR,  # #2341: a caught fish's grab box there (set by the river fishing)
         # #2873: the chicken's smoke (its mesh, the clock, CHICKEN.smokeSeconds) and sizzle (the clock, how many played)
         "ChickenSmoke": pp.BP.get_object_reference_type(u.StaticMeshComponent), "SmokeT": pp.REAL, "SmokeSeconds": pp.REAL,
+        **oven_hood.variables(),
         "ChickenSizzleT": pp.REAL, "ChickenSizzles": pp.INT, "Grilling": pp.BOOL,
         # #3129: whether the chicken and the fish finger were burnt before this tick's cooking (their onBurnt: a deduction)
         "ChickenBurntBefore": pp.BOOL, "FishBurntBefore": pp.BOOL, "FishFriedBefore": pp.BOOL,  # (#2876: fried)
@@ -433,6 +436,7 @@ def tick(bp, me, names):
     g.set("FishBitten", 0)
     join(g, g.exec, gone)
     g.run(me + ":TickFryer", Delta=delta)
+    g.run(me + ":TickAlarm", Delta=delta)  # #2341
     tray_food = g.branch(g.get("IsCooking"))
     g.run(me + ":TrayTickFries", Elapsed=delta)
     join(g, g.exec, tray_food)
@@ -494,6 +498,15 @@ def tick(bp, me, names):
     fade = grill_food_effects.spec()["smoke"]["fade"]
     g.run("SceneComponent:K2_SetWorldLocation", target=smoke, NewLocation=g.op("Add_VectorVector", A=bird, B=f"0,0,{SMOKE_LIFT}"),
           bSweep=False, bTeleport=True)
+    # #2341: a running hood pulls the smoke of a bird under it in (src/chicken.js `drawn`): data 1, the intake 2..4
+    lift = g.op("Add_VectorVector", A=bird, B=f"0,0,{SMOKE_LIFT}")
+    g.set("HoodDrawn", both(g, g.op("Greater_DoubleDouble", A=g.get("SmokeT"), B=0),
+                            g.pure(me + ":HoodDraws", result="Yes", Point=lift)))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=smoke, DataIndex=1,
+          Value=g.op("SelectFloat", A=1, B=0, bPickA=g.get("HoodDrawn")))
+    into = g.node_of("KismetMathLibrary:BreakVector", InVec=g.op("Subtract_VectorVector", A=g.get("HoodIntake"), B=lift))
+    for index, axis in ((2, "X"), (3, "Y"), (4, "Z")):
+        g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=smoke, DataIndex=index, Value=pp.out(into, axis))
     g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=smoke, DataIndex=0,
           Value=g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=g.get("SmokeT"), B=fade)))
     g.run("SceneComponent:SetVisibility", target=smoke, bPropagateToChildren=False,
@@ -775,6 +788,10 @@ def use(bp, me, names):
                                Radius=CATCH_AIM))
         g.ret(Used=False, GrabOverride=g.get(var))
         join(g, near, other)
+    hood = g.run(me + ":UseHood", Hit=hit)  # #2341: the fan, with anything in the hand
+    not_hood = g.branch(pp.out(hood, "Used"))
+    g.ret(Used=True)
+    g = g.fork(not_hood, 500)
     fryer = g.run(me + ":UseFryer", Hit=hit, Held=held, HasHeld=has)
     other_appliance = g.branch(pp.out(fryer, "Handled"))
     g.ret(**{name: pp.out(fryer, name) for name, _ in oven_airfryer.USE_RESULTS})
@@ -1038,7 +1055,7 @@ def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
                Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__),  # (#2873: smoke and sizzle)
                Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__), Path(fryer_fries.__file__),
-               Path(fryer_audio.__file__), Path(fryer_vent.__file__))
+               Path(fryer_audio.__file__), Path(fryer_vent.__file__), Path(oven_hood.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -1078,8 +1095,9 @@ def build_blueprint():
     save_functions(bp, me)
     restart_hooks(bp, me)
     paint(bp, me)
-    oven_airfryer.build(bp, me, names, SimpleNamespace(join=join, both=both, either=either, same=same,
-                                                      burn_check=burn_check, ON_TRAY=ON_TRAY))
+    shared = SimpleNamespace(join=join, both=both, either=either, same=same, burn_check=burn_check, ON_TRAY=ON_TRAY)
+    oven_hood.build(bp, me, names, shared)
+    oven_airfryer.build(bp, me, names, shared)
     tick(bp, me, names)
     refresh(bp, me, names)
     use(bp, me, names)
@@ -1196,7 +1214,8 @@ def build_level(cls, spec, signature):
         "DoorSeconds": float(spec["doorSeconds"]),
         **{text_var(t): {**LOCAL_TEXTS, **spec["texts"]}[t] for t in TEXTS}, "TextChickenRetry": spec["chickenRetry"],
         **oven_airfryer.place(actors, oven, spec["airFryer"], linear, rotator),
-        **fryer_audio.build(PROJECT),
+        **(fryer := fryer_audio.build(PROJECT)),
+        **oven_hood.place(actors, oven, spec["hood"], spec["smokeAlarm"], fryer["FryerFanSound"], PROJECT),
         **fryer_fries.place_tray(actors, u.Vector(*spec["home"]), spec["fries"], spec["airFryer"]["fries"]["heap"], rotator),
     }
     for name, value in values.items():
@@ -1211,6 +1230,7 @@ def main(argv):
     interaction = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]
     spec = dict(interaction["oven"])
     spec["airFryer"] = interaction["airFryer"]
+    spec["hood"], spec["smokeAlarm"] = interaction["hood"], interaction["smokeAlarm"]  # #2341
     door = next((row for row in interaction["storage"] if row["id"] == spec["door"]), None)
     if not door:
         raise RuntimeError("measurements.json has no storage row for the oven's door " + spec["door"])

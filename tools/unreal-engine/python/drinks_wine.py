@@ -166,7 +166,8 @@ def build_functions(bp, me, hand_path):
     to = g.pure(M + "Subtract_VectorVector", A=eye, B=glass_at)
     x, y, _ = [g.pure(M + "BreakVector", InVec=to, result=n) for n in ("X", "Y", "Z")]
     flat = g.pure(M + "Normal", A=g.op("MakeVector", X=x, Y=y, Z=0.0))
-    side = g.pure(M + "Multiply_VectorFloat", A=flat, B=SPILL_AT_CM)
+    # (#3311: a number straight on the B pin is dropped once A is wired: a typed literal)
+    side = g.pure(M + "Multiply_VectorFloat", A=flat, B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=SPILL_AT_CM))
     at = g.pure(M + "Add_VectorVector", A=g.pure(M + "Add_VectorVector", A=glass_at, B=side),
                 B=g.op("MakeVector", X=0.0, Y=0.0, Z=0.15))
     g.run("Actor:K2_SetActorLocation", target=g.get("Splash"), NewLocation=at, bSweep=False, bTeleport=True)

@@ -36,8 +36,8 @@ def build(bp, oven):
     fish = oven.both(g, g.get("FishInFryer"), g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishBurnAt")))
     fries = oven.both(g, g.op("Greater_IntInt", A=g.get("FriesCount"), B=0),
                      g.op("GreaterEqual_DoubleDouble", A=g.get("FriesCook"), B=g.get("FriesBurnAt")))
-    g.run("SceneComponent:SetVisibility", target=g.get("FryerSmoke"),
-          bNewVisibility=oven.both(g, heat, oven.either(g, fish, fries)))
+    g.set("FryerSmoky", oven.both(g, heat, oven.either(g, fish, fries)))  # #2341: what the smoke alarm hears (oven_hood.py)
+    g.run("SceneComponent:SetVisibility", target=g.get("FryerSmoke"), bNewVisibility=g.get("FryerSmoky"))
 
 
 def glow_material(key, gain):

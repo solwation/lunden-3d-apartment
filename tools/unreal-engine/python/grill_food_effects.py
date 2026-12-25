@@ -7,7 +7,7 @@ The web (read from its sources here; a change fails --check and the builds that 
     and the bird is shown, 10 soft sprites (smokeTexture white 0.9 -> 0, colour 0xb9bcc0, normal blending) each with the
     phase ph = i / 10 run k = (t / 3 + ph) % 1 at the bird + (0.04 sin(9 (k + ph)), 0.12 + 0.75 k, 0.03 cos(7 (k + ph))) m,
     0.08 + 0.22 k m wide, opacity 0.6 fade sin(pi k) with fade = min(1, clock / 4). (In the shut oven the smoke stays
-    inside: roasting sets no clock. A running kitchen hood pulls it in, #194: not ported, see below.)
+    inside: roasting sets no clock. A running kitchen hood pulls it in, #194, #2341: oven_hood.py.)
   * src/fishing.js CaughtFish.cookTick: a caught fish that has cooked more than a second sizzles at itself every
     0.7 + 0.4 random s while it cooks on a lit grill or in the pan on the lit hob (not in the oven). It has no smoke.
   * src/sausages.js update: while any sausage lies on a burning grill, one sizzle at that grill every 0.9 s. No smoke.
@@ -18,7 +18,7 @@ The chicken's smoke is one mesh of tiny quads (SM_LundenChickenSmoke), laid out 
 as the kettle's own smoke (grill_effects.py, the same material builder): BP_LundenOven (build_oven.py) moves its
 unattached actor to the bird each frame and writes the custom primitive data 0 = fade. The offsets are in the world's
 axes, as the web's sprites are in the scene's. #2952: it is lit translucency with SMOKE_GLOW of its unlit colour as
-emission, as the kettle's smoke. Not ported: the hood pulling a carried smoking bird in (src/chicken.js `drawn`), and the
+emission, as the kettle's smoke. Custom data 1..4: the running hood draws it, and the intake from the mesh. Not ported: the
 fridge's "door shut" condition (Unreal stops the smoke as soon as the bird is back at its home spot in the fridge).
 
 Plain `python3 grill_food_effects.py --check` checks that the transcribed web bodies are unchanged (no editor needed).
@@ -95,7 +95,7 @@ def spec():
         raise RuntimeError("grill_food_effects: the chicken's smoke count not found in src/chicken.js")
     return {
         "smoke": {"count": int(count.group(1)), "period": 3.0, "wobble": [4.0, 3.0], "base": 12.0, "rise": 75.0,
-                  "size": [8.0, 22.0], "opacity": 0.6, "centre": 0.9, "colour": 0xb9bcc0, "glow": grill_effects.SMOKE_GLOW,
+                  "size": [8.0, 22.0], "drawnSize": 12.0, "opacity": 0.6, "centre": 0.9, "colour": 0xb9bcc0, "glow": grill_effects.SMOKE_GLOW,
                   "seconds": smoke_seconds(), "fade": 4.0},
         "sizzle": {"chicken": CHICKEN_SIZZLE, "fish": FISH_SIZZLE, "fishAfter": FISH_SIZZLE_AFTER, "sausage": SAUSAGE_SIZZLE},
         "reach": REACH,
@@ -104,8 +104,11 @@ def spec():
 
 # the web's offset: x sin(9 (k + ph)) 4 cm, z up 12 + 75 k cm, the other side cos(7 (k + ph)) 3 cm
 SMOKE_CENTRE = grill_effects.SMOKE_CORE + r"""
-return float3(sin((p + ph) * 9.0) * WobbleX, cos((p + ph) * 7.0) * WobbleY, Base + Rise * p);
+float3 at = float3(sin((p + ph) * 9.0) * WobbleX, cos((p + ph) * 7.0) * WobbleY, Base + Rise * p);
+return lerp(at, float3(InX, InY, InZ), Drawn * p * p);
 """
+# #2341: a running kitchen hood pulls the smoke up and in, thinner (src/chicken.js `drawn`: 0.08 + 0.12 k m, not 0.22 k)
+SMOKE_SIZE = grill_effects.SMOKE_CORE.replace("Size1 * p", "lerp(Size1, DrawnSize1, Drawn) * p")
 
 
 def _key():
@@ -124,9 +127,11 @@ def build_assets():
     pins = {"K": ("data", 0), "Count": ("const", sm["count"]), "Period": ("const", sm["period"]),
             "WobbleX": ("const", sm["wobble"][0]), "WobbleY": ("const", sm["wobble"][1]), "Base": ("const", sm["base"]),
             "Rise": ("const", sm["rise"]), "Size0": ("const", sm["size"][0]), "Size1": ("const", sm["size"][1]),
-            "Opacity": ("const", sm["opacity"]), "Centre": ("const", sm["centre"])}
+            "Opacity": ("const", sm["opacity"]), "Centre": ("const", sm["centre"]),
+            "DrawnSize1": ("const", sm["drawnSize"]), "Drawn": ("data", 1),
+            "InX": ("data", 2), "InY": ("data", 3), "InZ": ("data", 4)}
     mat = grill_effects._material(MATERIAL, key, "Lunden chicken smoke (chicken.js update)", SMOKE_CENTRE,
-                                  grill_effects.SMOKE_CORE, pins, True, sm["colour"], sm["glow"],
+                                  SMOKE_SIZE, pins, True, sm["colour"], sm["glow"],
                                   alpha_code=grill_effects.SMOKE_OPACITY)
     # symmetric: the shader's ObjectPositionWS is the bounds' centre, so it stays the mesh's pivot (the bird) only so
     return _mesh(MESH, key, grill_effects._quads(sm["count"]), mat, ((REACH,) * 3, (REACH,) * 3))
