@@ -11,6 +11,10 @@ shut tap with the dirty pan the tap opened and the pan was washed with one press
 - #2352: while the BIO's screen is aimed at from afar (BP_LundenCinema.ReachScreen tags the pawn's root
   `lunden:screen-reach`) the press is the screen's: Use() neither stands up nor sits down, as the web's E uses the focused
   screen (src/main.js updateFocus). A tag, since the cinema is generated after the player (build_cinema.py).
+- #2352: seated with a tub that has popcorn left (BP_LundenPopcorn.Snack tags the pawn's root `lunden:snack`), E eats
+  instead of standing up, as the web's E uses the held thing's useLabel ("Ät") before standUp (src/main.js keydown).
+  Use() sets SnackBite (a variable, not a tag: a getter of ComponentTags here is always Rest's own); the popcorn's Snack
+  takes one bite for it on its next tick and clears it (build_popcorn.py).
 - Tick: Space and Ctrl stand up from a rest (WasInputKeyJustPressed), then the glide. E is not read here.
 
 A module of its own (not player_parts.py), since eleven builders hash player_parts.py into their specs.
@@ -22,6 +26,8 @@ import player_parts as pp
 BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
 DRAWINGS = "/Game/Lunden/Drawings/BPC_LundenDrawings"  # #3135: the controller's desk sheet (build_drawings.py)
 SCREEN_REACH_TAG = "lunden:screen-reach"  # #2352: build_cinema.py REACH_TAG
+SNACK_TAG = "lunden:snack"  # #2352: BP_LundenPopcorn.Snack, seated with popcorn in the hand (build_popcorn.py)
+BITE = "SnackBite"  # #2352: E asked for a bite; BP_LundenPopcorn.Snack takes it and clears it (build_popcorn.py BITE)
 
 
 def clear_function(bp, name):
@@ -35,13 +41,16 @@ def clear_function(bp, name):
 
 def rewire(bp, path):
     me = pp.class_path(path)
+    pp.variables(bp, {BITE: pp.BOOL})
 
     # Use(): E and the pad's X, from the controller's UseDoor
     g = clear_function(bp, "Use")
     root = g.pure("Actor:K2_GetRootComponent", target=g.pure("ActorComponent:GetOwner"))
     g.branch(g.op("Not_PreBool", A=g.pure("ActorComponent:ComponentHasTag", target=root, Tag=SCREEN_REACH_TAG)))
     standing = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Spot"), B=0))
+    eat = g.branch(g.op("Not_PreBool", A=g.pure("ActorComponent:ComponentHasTag", target=root, Tag=SNACK_TAG)))
     g.run(me + ":StandUp")
+    g.fork(eat, 300).set(BITE, True)  # #2352: the press is the tub's bite, the seat is kept
     other = g.fork(standing, 500)
     if u.load_class(None, pp.class_path(DRAWINGS)):
         # #3135: E on the desk sheet is the drawing's (BPC_LundenDrawings reads the same press in its own tick: "rita på"

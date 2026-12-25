@@ -13,6 +13,7 @@ bite (six to a tub), and so does the left button when the hand had no use for th
 the flats' bins. The cart and the tubs' popcorn are kept in the profile (KitchenValues `l1007.popcorn.p` portions, `.s` the
 stack, `.b<t>` bites left); where a tub was put down is the hand's to keep.
 In the shared room the tubs are the web's things m0..m3 (BPC_LundenSharedThings, ShareData / ShareLoad / ShareOther).
+Seated with popcorn left, E eats instead of standing up (rest_use.py's Use sets Rest.SnackBite, Snack takes the bite).
 Not ported: the tub's tilt towards the mouth, a tub's prompt ("Ät").
 """
 import hashlib
@@ -38,6 +39,7 @@ PATH = popcorn_hand.PATH  # versioned: the versioned hand calls it
 LEVEL = popcorn_hand.LEVEL
 STAMP = "Lunden.PopcornSignature"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
+BITE = "SnackBite"  # #2352: BPC_LundenRest's flag for seated E's bite (rest_use.py BITE)
 CHEW = "/Game/Lunden/Generated/Kitchen/HobAudio/SW_LundenHobChew"
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 AL = "KismetArrayLibrary:"
@@ -360,7 +362,9 @@ def build_blueprint(signature):
     put(g, "Others", g.get("Found"), p["Other"])
 
     # Snack(Index): sitting with popcorn in the hand, a click at the BIO's screen eats instead of choosing a film (main.js
-    # #1567): the pawn's root is tagged `lunden:snack` for BP_LundenCinema meanwhile
+    # #1567): the pawn's root is tagged `lunden:snack` for BP_LundenCinema meanwhile. And E then eats instead of standing
+    # up (main.js keydown: the held useLabel "Ät" before standUp): BPC_LundenRest.Use (rest_use.py) sets its BITE,
+    # taken here as one bite; whenever the snack ends the request goes too
     g, p = pp.function(bp, "Snack", [("Index", pp.INT)])
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     g.branch(valid(g, pawn))
@@ -373,10 +377,14 @@ def build_blueprint(signature):
     owner = "/Script/Engine.ActorComponent"
     root = g.pure("Actor:K2_GetRootComponent", target=pawn)
     g.run(AL + "Array_AddUnique", TargetArray=g.get("ComponentTags", owner, root), NewItem=u.Name("lunden:snack"))
+    g.branch(g.get(BITE, pp.class_path(REST), typed))
+    g.set(BITE, False, pp.class_path(REST), typed)
+    g.run(me + "Bite", Index=p["Index"])
     for pin, y in ((eating, 400), (full, 600)):
         f = g.fork(pin, y)
         root = f.pure("Actor:K2_GetRootComponent", target=pawn)
         f.run(AL + "Array_RemoveItem", TargetArray=f.get("ComponentTags", owner, root), Item=u.Name("lunden:snack"))
+        f.set(BITE, False, pp.class_path(REST), typed)
 
     g, p = pp.function(bp, "TickPopcorn", [("Delta", pp.REAL)])
     delta = p["Delta"]

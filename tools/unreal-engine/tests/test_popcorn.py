@@ -222,7 +222,8 @@ def run():
         yield from use_on("StackPick")
         check("the stack skips a tub another player holds", held() == index("furn_popcorn_3"))
 
-        # seated in the BIO: a left click at the screen eats; with the tub empty it opens the film choice
+        # seated in the BIO: a left click or E at the screen eats; with the tub empty it opens the film choice; with the tub
+        # empty or the hand empty, E elsewhere stands up
         yield from use_on("CasePick")
         tub_index = [index(f"furn_popcorn_{t}") for t in range(4)].index(held())
         rest = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
@@ -246,7 +247,14 @@ def run():
         cursor = lambda: state["pc"].get_editor_property("show_mouse_cursor")
         check("seated with popcorn the screen is not reached",
               root.component_has_tag("lunden:snack") and not reached() and not cursor())
-        for _ in range(before - 1):
+        # E eats too and keeps the seat (main.js keydown: the held useLabel "Ät" before standUp; rest_use.py SnackBite)
+        left = bites(tub_index)
+        yield from press("E")
+        check("seated with popcorn, E eats and the seat is kept",
+              bites(tub_index) == left - 1 and rest.get_editor_property("Spot") == seat
+              and not rest.get_editor_property("SnackBite") and not cursor())
+        yield from shot("seated-e-bite")
+        for _ in range(left - 1):
             yield from bite()
         yield from settle(0.3)
 
@@ -280,6 +288,24 @@ def run():
         check("with the tub empty the screen is no snack", bites(tub_index) == 0 and not root.component_has_tag("lunden:snack"))
         yield from from_seat("clubhouse:biostol 7", "back row")
         yield from from_seat("clubhouse:biostol 2", "front row")
+
+        def e_stands(label):
+            eye = state["pc"].player_camera_manager.get_camera_location()
+            yield from aim(eye + u.Vector(0, 0, 400))  # the ceiling: nothing for the hand
+            yield from press("E")
+            check(label, rest.get_editor_property("Spot") < 0 and not rest.get_editor_property("SnackBite"))
+
+        yield from e_stands("seated with the tub empty, E stands up")
+        yield from shot("seated-e-empty-tub-stands")
+        front = [str(x) for x in rest.get_editor_property("SpotItem")].index("clubhouse:biostol 2")
+        spot_at = state["pawn"].get_actor_location()
+        half = state["pawn"].capsule_component.get_scaled_capsule_half_height()
+        hand.call_method("Release", (u.Vector(spot_at.x + 40, spot_at.y, spot_at.z - half + 1), u.Rotator(), False))
+        yield from settle(0.5)
+        rest.call_method("BeginRest", (front,))
+        yield from settle(2.0)
+        check("seated again with an empty hand", held() < 0 and rest.get_editor_property("Spot") == front)
+        yield from e_stands("seated with an empty hand, E stands up")
         out["portions"], out["stack"] = prop("Portions"), prop("Stack")
         yield from stop()
 

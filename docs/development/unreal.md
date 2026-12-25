@@ -142,8 +142,9 @@ tools/unreal-engine/export-popcorn.js         export (#2352): the zone `klubbhus
 tools/unreal-engine/python/build_popcorn.py   after import_world.py --zones klubbhus-popcorn, build_clubhouse.py and build_hob.py, before
                                    build_hand.py (popcorn_hand.py, popcorn_audio.py): BP_LundenPopcorn (versioned, Content/Lunden/Popcorn)
 tools/unreal-engine/tests/test_popcorn.py     PIE -WithRhi (LUNDEN_POPCORN_CAPTURE): pop, take, fill, eat, bin, put down, the shared room
-                                   (`m0`-`m3` with their bites), eating seated in the BIO, E at the screen from both rows
-                                   once the tub is empty (the film choice opens, the seat is kept), restart
+                                   (`m0`-`m3` with their bites), eating seated in the BIO (click and E keep the seat), E at the
+                                   screen from both rows once the tub is empty (the film choice opens, the seat is kept), E with
+                                   the tub or the hand empty stands up, restart
 tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
                                    billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
                                    16 balls, a table cue, the board with mode/rack buttons and four picks; --check. #3000: the
@@ -406,7 +407,8 @@ tools/unreal-engine/python/build_player.py    the production player in /Game/Lun
                                    succeeds build_pilot_player.py); moves the pilot assets, extension components
 tools/unreal-engine/player-extensions.json    components other issues add to the player and its controller (#2284 owns the format)
 tools/unreal-engine/python/player_parts.py    #2300 part of build_player.py: BPC_LundenStepSurface, BPC_LundenRest, the sprint and death functions
-tools/unreal-engine/python/rest_use.py        #2917 part of build_player.py: BPC_LundenRest's Use and Tick without its own E (UseDoor dispatches)
+tools/unreal-engine/python/rest_use.py        #2917 part of build_player.py: BPC_LundenRest's Use and Tick without its own E (UseDoor dispatches);
+                                   #2352: seated with popcorn, Use() asks the tub for a bite (`SnackBite`) instead of standing up
 tools/unreal-engine/tests/test_use_once.py    PIE test (#2917): one hand TryUse per E, pad X and mouse press; the sofa; a full hand rests
 tools/unreal-engine/tests/test_player.py      PIE test: eye heights, speeds (indoor/outdoor sprint), jump, fall damage, blackout and wake
 tools/unreal-engine/tests/test_player_world.py  PIE test on L_Lunden (#2300): surface classes at the web's control points, sprint, rest, death
@@ -2503,9 +2505,11 @@ gives a new tub to the hand, E on the glass case fills it (six tubs a batch), th
 otherwise unused left click takes a bite (six to a tub, the kernels sink), E on the cart's bin throws it away. An empty
 tub is package waste in the flats' bins. The stack refills below two; a fifth tub reuses the one put down longest ago.
 Saved as KitchenValues `l1007.popcorn.p` / `.s` / `.b<t>`; the hand keeps where a tub stands. Another player sees a
-carried tub and hears the bite. Not ported: the shared room's tubs (the web's things `m0`..`m3`), the tub's tilt at the
-mouth, the "Ät" prompt, and the web's rule that a seated player with food does not pick a film from across the salon
-(here the left click at the screen opens the dialog; the right button still eats).
+carried tub and hears the bite; the shared room's tubs are the web's things `m0`..`m3`. Seated with popcorn left, a
+click at the screen eats instead of opening the film choice, and E (or the pad's X) with nothing else in reach eats
+instead of standing up (`BP_LundenPopcorn.Snack` tags the pawn's root `lunden:snack`; `BPC_LundenRest.Use` in
+`rest_use.py` then sets `SnackBite` instead of standing up and `Snack` takes the bite); with the tub empty or the hand empty E stands up as before. Not ported: the
+tub's tilt at the mouth, the "Ät" prompt, and the web's E that eats while standing with nothing in focus.
 
 ```text
 run-python.ps1 tools/unreal-engine/python/import_world.py --zones klubbhus-popcorn
