@@ -1454,7 +1454,10 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   appends it after roll in world rows (also on welcome) and accepts it after roll in put requests. Encode d as
   PresencePacket.EncodeName on the game side of the bridge. On the wire this is the original printable ASCII
   string of at most 200 characters (src/thingsync.js cleanData). Validate the fields as in src/thingcontents.js
-  readCup and main.js's jug load when connecting the game. A held or home row has no contents. The room
+  readCup and main.js's jug load when connecting the game. A held or home row has no contents. Contents Blueprints answer
+  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, and the whole chicken `i0`, #2341);
+  what a standing thing carries is told again when it changes, and the chicken, which has no `plainHome`, is also put at
+  home when parts are gone and is loaded raw and whole when the room sends it home. The room
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
   down is moved there, a refused take leaves the hand, and a new welcome sends home what the room has at home. Before
   the welcome and offline the profile's save decides. Older games ignore the new rows; with an older launcher no `things` row comes, so the game keeps its save's state. Not shared yet (each a follow-up):
@@ -2199,8 +2202,12 @@ the bird's meshes as the ellipsoid in its bounds). The bird hides that part, or 
 wears the bird's own materials. Two bites (the right mouse button, the right trigger, or an unused left click) eat it; a
 piece sent home whole goes back on the bird. The last of the seven makes `BP_LundenOven.RenewChicken` put a new raw bird
 in the fridge; the chicken task's renewal makes the pieces whole too. State and bites are KitchenValues
-`l1007.chicken.p<i>` / `.b<i>`; the statistic is `chicken`. Not ported: the shared room (#2774), a prompt naming
-"bryta loss". Test: `tests/test_chicken_pieces.py` (PIE `-WithRhi`, `LUNDEN_CHICKEN_CAPTURE`).
+`l1007.chicken.p<i>` / `.b<i>`; the statistic is `chicken`. In the shared room the bird is `i0`
+(`BPC_LundenSharedThings`; src/chicken.js `shareData` / `shareLoad`): `ShareData` gives `{"c","k","g","l"}` (cooking in
+eighths of `CookSeconds`, darkness in tenths, a bit per limb off the bird, body bits left), the launcher accepts only that
+shape for `i0`, and `ShareLoad` sets the oven's cooking without reward or deduction, takes the bird off our tray and grate,
+and marks a part another player broke off as state 3 (hidden, no piece here, no renewal of our own: only the eater's
+last bite renews, and their raw bird sent home makes ours whole). Not ported: a prompt naming "bryta loss". Test: `tests/test_chicken_pieces.py` (PIE `-WithRhi`, `LUNDEN_CHICKEN_CAPTURE`).
 
 ### Drinking a beer (#2341)
 

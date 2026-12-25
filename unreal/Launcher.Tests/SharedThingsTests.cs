@@ -141,6 +141,25 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void ChickenStateTravelsOnlyWithTheChicken()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        // #2341: src/chicken.js shareData; Unreal's numbers come as FString::SanitizeFloat writes them ("1.0")
+        foreach (string data in new[] { "{\"c\":1.5,\"k\":0.3,\"g\":16,\"l\":2}", "{\"c\":1.5,\"k\":0.3,\"g\":5,\"l\":4}",
+            "{\"c\":1.5,\"k\":0.3,\"g\":5}", "{\"c\":-1,\"k\":0,\"g\":0,\"l\":3}", "{\"k\":0,\"c\":1,\"g\":0,\"l\":3}" })
+            Assert.False(room.Offer(Put("i0", data)));
+        Assert.False(room.Offer(Put("m0", "{\"c\":1.0,\"k\":0.0,\"g\":0,\"l\":3}")));
+        Assert.True(room.Offer(Put("i0", "{\"c\":1.0,\"k\":0.0,\"g\":15,\"l\":0}")));
+        using var put = JsonDocument.Parse(room.Next()!.Json);
+        Assert.Equal("{\"c\":1.0,\"k\":0.0,\"g\":15,\"l\":0}", put.RootElement.GetProperty("d").GetString());
+        using var m = JsonDocument.Parse("""{"i":"i0","m":"world","by":"web","p":[1,0,1],"q":[0,0,0,1],"d":"{\"c\":0.125,\"k\":0,\"g\":5,\"l\":2}"}""");
+        room.Receive("th", m.RootElement, i => i);
+        string[] row = room.Snapshot("me").Split('\n').Single(r => r.StartsWith("th\t")).Split('\t');
+        Assert.Equal("{%22c%22:0.125,%22k%22:0,%22g%22:5,%22l%22:2}", row[12]);
+    }
+
+    [Fact]
     public async Task WebAndWindowsTakeTheSameThingThroughTheLocalWorker()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
@@ -273,6 +292,16 @@ public sealed partial class PlayerBridgeTests
             var jugPut = await Thing("j0", m => m.GetProperty("m").GetString() == "world",
                 FromGame(UnrealPut("j0", table) + "\t" + PresencePacket.EncodeName(jug)));
             Assert.Equal(jug, jugPut.GetProperty("d").GetString());
+            // #2341: the chicken with a leg broken off, put down in Windows, and the web's bird as the web writes it
+            const string bird = """{"c":1.5,"k":0.3,"g":5,"l":2}""";
+            var birdPut = await Thing("i0", m => m.GetProperty("m").GetString() == "world",
+                FromGame(UnrealPut("i0", table) + "\t" + PresencePacket.EncodeName(bird)));
+            Assert.Equal(bird, birdPut.GetProperty("d").GetString());
+            const string webBird = """{"c":3,"k":1,"g":15,"l":0}""";
+            await Thing("i0", m => m.GetProperty("m").GetString() == "world" && m.TryGetProperty("d", out var d) && d.GetString() == webBird,
+                FromWeb(JsonSerializer.Serialize(new { t = "th", i = "i0", k = "put", n = 5, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webBird })));
+            var chicken = await Things(t => Row(t, "i0").Length == 13 && Row(t, "i0")[4] == "0");
+            Assert.Equal(webBird, PresencePacket.DecodeName(Row(ThingRows(chicken), "i0")[12]));
             // 6. Both reconnect: the room keeps where the remote lies and who holds the ball, and both see the same.
             await web.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", ct);
             await pump;

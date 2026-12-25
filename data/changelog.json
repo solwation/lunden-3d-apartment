@@ -1,4 +1,5 @@
 [
+  {"id": 2315, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare kycklingen du ställt ner, hur stekt den är och vilka bitar som är borta.", "issues": [2341], "group": "kitchen"},
   {"id": 2314, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet faller andra spelare ihop när de blir utslagna, och den som bara ser på en träff ser ingen grimas.", "issues": [2348], "group": "avatars"},
   {"id": 2313, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet räknas en fisk du fångar med harpunen som en spöfångst: den hamnar i djurboken och för fiskeuppdraget framåt.", "issues": [2355]},
   {"id": 2312, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ger en urdrucken öl ett liv tillbaka, burken lyfter i handen när den blir lättare och städkoderna slänger tomma ölburkar.", "issues": [2341], "group": "kitchen"},

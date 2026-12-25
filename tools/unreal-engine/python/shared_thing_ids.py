@@ -12,8 +12,9 @@ RULES = (
     (r"furn_flashlight_l1007", lambda m: "f0"),     # ['f', [toys.flashlight]]
     (r"furn_fruit_(\d+)", lambda m: f"q{m[1]}"),    # fruit.fruit.forEach((f, i) => register(`q${i}`)); slot = index
     (r"furn_popcorn_(\d+)", lambda m: f"m{m[1]}"),  # #2352: popcornTubs.forEach((t, i) => register(`m${i}`))
+    (r"furn_fridge_chicken", lambda m: "i0"),       # #2341: if (chicken) thingShare.register('i0', chicken, …)
 )
-MAX = {"e": 2, "o": 2, "f": 4, "q": 16, "m": 16}  # src/config.js THING_SYNC.max for these groups
+MAX = {"e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "i": 1}  # src/config.js THING_SYNC.max for these groups
 
 
 def thing_ids(measurements):

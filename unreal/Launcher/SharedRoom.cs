@@ -133,6 +133,12 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     static bool PopcornBites(string id, string data) => id[0] == 'm' && data.Length == 7 && data.StartsWith("{\"b\":", StringComparison.Ordinal) &&
         data[5] is >= '0' and <= '6' && data[6] == '}';
 
+    // #2341: main.js register `i0`: the whole chicken carries its cooking (eighths of CHICKEN.cookSeconds), how dark it fried
+    // on, which limbs are gone (a bit each) and how much of its body is left (src/chicken.js shareData).
+    static readonly Regex ChickenShare = new(@"^\{""c"":[0-9]{1,3}(\.[0-9]{1,6})?,""k"":[01](\.[0-9]{1,6})?,""g"":(1[0-5]|[0-9]),""l"":[0-3]\}$",
+        RegexOptions.CultureInvariant);
+    static bool ChickenData(string id, string data) => id == "i0" && ChickenShare.IsMatch(data);
+
     internal bool NeedsVacuumResync(string token, string id) => mess.NeedsVacuumResync(token, id);
 
     internal bool Offer(string packet)
@@ -221,7 +227,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 var place = ThingSpace.WebPlace(v[0], v[1], v[2]);
                 var turn = ThingSpace.WebTurn(v[3], v[4], v[5]);
                 string? data = f.Length == 11 ? PresencePacket.DecodeName(f[10]) : null;
-                if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data)) return false;
+                if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data) && !ChickenData(f[2], data)) return false;
                 string put = data == null
                     ? JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn })
                     : JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn, d = data }, Wire);
@@ -731,7 +737,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
         if (things.Count >= 400 && !things.ContainsKey(id)) return;
         string? data = mode == "world" && contents.ValueKind == JsonValueKind.String ? contents.GetString() : null;
-        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data)) ? data : null);
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data)) ? data : null);
     }
 
     static double[]? Numbers(JsonElement list, int length)

@@ -12,8 +12,15 @@ body shrinks by thirds) while its piece is away from its place, and the piece we
 colour. With a piece in the hand the right mouse button or the right trigger takes a bite, and so does the left button when
 the hand had no use for the press; two bites eat it. A piece sent home whole goes back on the bird. When all seven are eaten
 the oven's RenewChicken puts a new raw bird in the fridge; that and the chicken task's own renewal make every piece whole.
-Kept in the profile (KitchenValues `l1007.chicken.p<i>`: 0 on the bird, 1 off it, 2 eaten; `.b<i>`: bites).
-Not ported: the shared room (#2774).
+Kept in the profile (KitchenValues `l1007.chicken.p<i>`: 0 on the bird, 1 off it, 2 eaten, 3 off it with another player;
+`.b<i>`: bites).
+The shared room (main.js thingShare 'i0', src/chicken.js shareData / shareLoad): BPC_LundenSharedThings asks ShareData for
+what the bird carries where it lies, `{"c":…,"k":…,"g":…,"l":…}` (its cooking in eighths of CHICKEN.cookSeconds, how dark,
+a bit per limb that is off it and the body bits left), and gives another player's to ShareLoad: the same cooking (no
+reward or deduction, BP_LundenOven's Done/BurntBefore), off our tray and grate, and the same limbs and body bits off it.
+A part another player broke off is state 3: hidden here, no piece in our world, and no renewal of its own (renewIfEaten runs
+for the player who eats the last piece; their bird sent home raw renews ours through ShareLoad('')). ShareOther: a bird
+another player holds is off our tray and grate.
 """
 import hashlib
 import json
@@ -30,6 +37,7 @@ import tracked_assets  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_pilot_doors import attach, blueprint  # noqa: E402
 from build_stats import count_function  # noqa: E402
+from build_network_peers import split  # noqa: E402  #2341: the shared bird's fields
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 PATH = "/Game/Lunden/Kitchen/BP_LundenChickenPieces"  # versioned: the versioned hand calls it
@@ -57,7 +65,8 @@ BIRD_PARTS = (PLATE, BODY, BODY, 0, 0, 0, 2, 1, 1, 1, 3)
 # each piece's meshes: the bird mesh whose material it wears (src/chickenpiece.js chickenPieceModel)
 WEARS = ((3, 4, 4, 4), (7, 8, 8, 8), (6,), (10,), (1, 2), (1, 2), (1, 2))
 FUNCTIONS = ("CountStat", "Setup", "Left", "Show", "SaveChicken", "Restore", "Renew", "Aim", "UseChickenPieces", "Bite",
-             "TickPieces")
+             "Unride", "ShareData", "ShareLoad", "ShareOther", "TickPieces")
+OTHER = 3  # #2341: a part another player broke off (src/chicken.js shareLoad: gone here, its piece is theirs)
 
 
 def valid(g, thing):
@@ -141,7 +150,9 @@ def build_blueprint(signature):
               "Biting": pp.INT, "BiteT": pp.REAL, "BiteDone": pp.BOOL, "BiteBase": pp.VEC, "BiteSeconds": pp.REAL,
               "ReachCm": pp.VEC, "Pending": pp.REAL, "Chews": pp.INT, "ChewRate": pp.REAL, "Renewed": pp.STRING,
               "ChewSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()), "Best": pp.REAL, "Found": pp.INT,
-              "Count": pp.INT, "Grab": ACTOR}
+              "Count": pp.INT, "Grab": ACTOR,
+              # #2341: the shared bird (ShareData / ShareLoad): its text, cooking, gone limbs (a bit each) and body bits left
+              "Data": pp.STRING, "ShareCook": pp.REAL, "ShareGone": pp.INT, "ShareLeft": pp.INT}
     pp.variables(bp, wanted)
     for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -334,6 +345,8 @@ def build_blueprint(signature):
           Location=g.pure("Actor:K2_GetActorLocation", target=at(g, "Actors", i)))
     g = shared_mouth.send(g, "bite")
 
+    share_room(bp, me, oven_ref)
+
     g, p = pp.function(bp, "TickPieces", [("Delta", pp.REAL)])
     delta = p["Delta"]
     side, done = only_if(g, g.op("Not_PreBool", A=g.get("Loaded")))
@@ -379,7 +392,9 @@ def build_blueprint(signature):
     g.run(me + "Show")
 
     # the last piece eaten: a fresh raw chicken on its plate in the fridge (renewIfEaten); the oven bumps ChickenRenewals
-    eaten = both(g, *(g.op("EqualEqual_IntInt", A=at(g, "State", i), B=2) for i in range(7)))
+    # (#2341: parts another player broke off count as gone, but only our own eating renews: renewIfEaten is the eater's)
+    eaten = both(g, *(g.op("GreaterEqual_IntInt", A=at(g, "State", i), B=2) for i in range(7)))
+    eaten = both(g, eaten, g.pure(AL + "Array_Contains", TargetArray=g.get("State"), ItemToFind=2))
     side, done = only_if(g, eaten)
     side.run(pp.class_path(OVEN) + ":RenewChicken", target=oven_ref(side))
     renewed, joined = only_if(side, side.op("NotEqual_IntInt", A=side.get("ChickenRenewals", OVEN_CLASS, oven_ref(side)), B=side.get("Renewals")))
@@ -468,6 +483,121 @@ def build_blueprint(signature):
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)
     return bp.generated_class()
+
+
+def reset_piece(g, index):
+    """A part back on the bird (Renew for one piece): whole, home, out of reach."""
+    put(g, "State", index, 0)
+    put(g, "Bites", index, 0)
+    g.run("Actor:K2_SetActorLocation", at(g, "Actors", index), NewLocation=at(g, "Homes", index), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorScale3D", at(g, "Actors", index), NewScale3D=g.op("MakeVector", X=1.0, Y=1.0, Z=1.0))
+    g.run("Actor:SetActorEnableCollision", at(g, "Boxes", index), bNewActorEnableCollision=False)
+
+
+def share_room(bp, me, oven_ref):
+    """#2341: the bird in the shared room (main.js thingShare.register('i0', chicken, …), src/chicken.js shareData/shareLoad)."""
+    oven_cls = OVEN_CLASS
+
+    def oven_get(g, oven, name):
+        return g.get(name, oven_cls, oven)
+
+    # Unride(): off our tray and our grate (the 'i0' `lie`: inPan = inGrill = inOven = false), not riding either
+    g, _ = pp.function(bp, "Unride")
+    oven = oven_ref(g)
+    riding = g.op("BooleanOR", A=oven_get(g, oven, "ChickenOnTray"), B=g.op("Greater_IntInt", A=oven_get(g, oven, "ChickenGrill"), B=0))
+    side, done = only_if(g, riding)
+    side.run("Actor:K2_DetachFromActor", side.get("Bird"), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    done()
+    g.set("ChickenOnTray", False, oven_cls, oven)
+    g.set("ChickenGrill", 0, oven_cls, oven)
+    g.set("ChickenGrillPlaced", False, oven_cls, oven)
+    g.set("SmokeT", 0.0, oven_cls, oven)
+
+    # ShareData(Thing) -> Data: the bird's `\t{"c":…,"k":…,"g":…,"l":…}` as the launcher's bridge takes it (quotes as %22);
+    # '' while it is raw and whole, and for any other thing
+    g, p = pp.function(bp, "ShareData", [("Thing", ACTOR)], [("Data", pp.STRING)])
+    g.set("Data", "")
+    other = g.branch(both(g, g.get("Loaded"), g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("Bird"))))
+    oven = oven_ref(g)
+    seconds, burn = oven_get(g, oven, "CookSeconds"), oven_get(g, oven, "BurnSeconds")
+    cook = g.op("FClamp", Value=oven_get(g, oven, "ChickenCook"), Min=0.0, Max=burn)
+    eighths = g.op("Conv_IntToDouble", InInt=g.op("Round", A=g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=cook, B=seconds), B=8.0)))
+    g.set("ShareCook", g.op("Divide_DoubleDouble", A=eighths, B=8.0))
+    gone = g.op("SelectInt", A=1, B=0, bPickA=g.op("Greater_IntInt", A=at(g, "State", 0), B=0))
+    for i in range(1, 4):
+        gone = g.op("Add_IntInt", A=gone, B=g.op("SelectInt", A=1 << i, B=0, bPickA=g.op("Greater_IntInt", A=at(g, "State", i), B=0)))
+    g.set("ShareGone", gone)
+    g.set("ShareLeft", pp.out(g.run(me + "Left"), "Body"))
+    whole = both(g, g.op("LessEqual_DoubleDouble", A=g.get("ShareCook"), B=0.0), g.op("EqualEqual_IntInt", A=g.get("ShareGone"), B=0),
+                 g.op("GreaterEqual_IntInt", A=g.get("ShareLeft"), B=g.get("BodyBites")))
+    raw = g.branch(whole)
+    g.ret(Data="")
+    g = g.fork(raw, g.y + 300)
+    dark = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=cook, B=seconds),
+                                     B=g.op("Subtract_DoubleDouble", A=burn, B=seconds)), Min=0.0, Max=1.0)
+    tenths = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.op("Round", A=g.op("Multiply_DoubleDouble", A=dark, B=10.0))), B=10.0)
+    number = lambda v: g.pure(S + "Conv_DoubleToString", InDouble=v)  # noqa: E731
+    g.set("Data", text(g, "\t{%22c%22:", number(g.get("ShareCook")), ",%22k%22:", number(tenths),
+                       ",%22g%22:", index_text(g, g.get("ShareGone")), ",%22l%22:", index_text(g, g.get("ShareLeft")), "}"))
+    g.ret(Data=g.get("Data"))
+    g.fork(other, g.y + 600).ret(Data="")
+
+    # ShareLoad(Thing, Data): another player's bird (or '' : raw and whole, sent home) on ours
+    g, p = pp.function(bp, "ShareLoad", [("Thing", ACTOR), ("Data", pp.STRING)])
+    g.branch(both(g, g.get("Loaded"), g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("Bird"))))
+    oven = oven_ref(g)
+    seconds, burn = oven_get(g, oven, "CookSeconds"), oven_get(g, oven, "BurnSeconds")
+    g.set("ShareCook", 0.0)
+    g.set("ShareGone", 0)
+    g.set("ShareLeft", g.get("BodyBites"))
+    fields = split(g, p["Data"], ",")
+    side, done = only_if(g, g.op("GreaterEqual_IntInt", A=g.pure(AL + "Array_Length", TargetArray=fields), B=4))
+
+    def field(chain, i):  # the number after `%22x%22:` (the last one ends with `}`, which the conversion stops at)
+        return chain.item(split(chain, chain.item(fields, i), ":"), 1)
+    side.set("ShareCook", side.op("FClamp", Value=side.op("Multiply_DoubleDouble", A=side.pure(S + "Conv_StringToDouble", InString=field(side, 0)),
+                                                           B=seconds), Min=0.0, Max=burn))
+    side.set("ShareGone", side.pure(S + "Conv_StringToInt", InString=field(side, 2)))
+    side.set("ShareLeft", side.op("Clamp", Value=side.pure(S + "Conv_StringToInt", InString=field(side, 3)), Min=0, Max=side.get("BodyBites")))
+    done()
+    # its cooking: no reward and no deduction for a bird somebody else cooked (Chicken.shareLoad: rewarded, burntCounted)
+    g.set("ChickenCook", g.get("ShareCook"), oven_cls, oven)
+    g.set("ChickenDoneBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ShareCook"), B=seconds), oven_cls, oven)
+    g.set("ChickenBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ShareCook"), B=burn), oven_cls, oven)
+    g.run(me + "Unride")
+    g.run(oven_cls + ":Paint", target=oven)
+    g.run(oven_cls + ":SaveOven", target=oven)
+    # the limbs: off it there, off it here (unless it is our piece); on it there, back on it here (unless in our hand)
+    for i in range(4):
+        bit = g.op("NotEqual_IntInt", A=g.op("And_IntInt", A=g.get("ShareGone"), B=1 << i), B=0)
+        side, done = only_if(g, both(g, bit, g.op("EqualEqual_IntInt", A=at(g, "State", i), B=0)))
+        put(side, "State", i, OTHER)
+        done()
+        side, done = only_if(g, both(g, g.op("Not_PreBool", A=bit), g.op("GreaterEqual_IntInt", A=at(g, "State", i), B=2)))
+        reset_piece(side, i)
+        done()
+    # the body: as many bits off it as there (`l`), the first ones first (UseChickenPieces takes 4, 5, 6 in turn)
+    want = lambda chain: chain.op("Subtract_IntInt", A=chain.get("BodyBites"), B=chain.get("ShareLeft"))  # noqa: E731
+    g.set("Count", g.op("Subtract_IntInt", A=g.get("BodyBites"), B=pp.out(g.run(me + "Left"), "Body")))
+    for i in (4, 5, 6):
+        side, done = only_if(g, both(g, g.op("Less_IntInt", A=g.get("Count"), B=want(g)), g.op("EqualEqual_IntInt", A=at(g, "State", i), B=0)))
+        put(side, "State", i, OTHER)
+        side.set("Count", side.op("Add_IntInt", A=side.get("Count"), B=1))
+        done()
+    for i in (6, 5, 4):
+        side, done = only_if(g, both(g, g.op("Greater_IntInt", A=g.get("Count"), B=want(g)), g.op("GreaterEqual_IntInt", A=at(g, "State", i), B=2)))
+        reset_piece(side, i)
+        side.set("Count", side.op("Subtract_IntInt", A=side.get("Count"), B=1))
+        done()
+    g.run(me + "SaveChicken")
+    g.run(me + "Show")
+
+    # ShareOther(Thing, Other): held by another player, the bird is off our tray and grate (it is hidden at home meanwhile)
+    g, p = pp.function(bp, "ShareOther", [("Thing", ACTOR), ("Other", pp.BOOL)])
+    g.branch(both(g, g.get("Loaded"), p["Other"], g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("Bird"))))
+    oven = oven_ref(g)
+    g.run(me + "Unride")
+    g.run(oven_cls + ":SaveOven", target=oven)
 
 
 def rotator(axes):

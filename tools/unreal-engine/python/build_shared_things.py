@@ -10,6 +10,11 @@ held by another player, it is hidden at home and cannot be taken; lying where so
 #3007: the basketball in the air or rolling back is still its thrower's ('held', main.js's `mode` for 'o0'), so the room hears
 one put where it comes to rest, not its flight; put somewhere by the room it stops there (the 'o0' `lie`): BP_LundenBasketball's
 Airborne and Laid.
+Contents (src/thingcontents.js, the `save` / `load` of main.js's register): a thing's own Blueprint answers ShareData(Thing)
+('' for things not its own), ShareLoad(Thing, Data) and ShareOther(Thing, Other) (CONTENTS). What a lying thing carries is
+told again when it changes (ThingShare.update compares `save` while it stands); #2341: the chicken ('i0') keeps contents at
+home too (no `plainHome`), so a bird at home with parts gone is put there, and one sent home by the room is raw and whole
+again (`load(item, null)` for a 'room' home, not the welcome's).
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -31,10 +36,14 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 TAG = "Lunden.SharedThingsBuild"
 BASKET = "/Game/Lunden/Basketball/BP_LundenBasketball"  # #3007 (build_basketball.py)
+CHICKEN = "/Game/Lunden/Kitchen/BP_LundenChickenPieces"  # #2341 (build_chicken_pieces.py)
+# the things with contents: (their Blueprint, home keeps no contents = main.js `plainHome`)
+CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False))
 ME, HC, RC = pp.class_path(PATH) + ":", pp.class_path(HAND), pp.class_path(ROOM)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MOVED, TURNED, SENT = 0.5, 0.5, 32  # cm, degrees: a put-down thing that moved this much is told again; commands kept
-FUNCTIONS = ("Resolve", "LocalMode", "Send", "Report", "Place", "Evict", "Apply", "Begin", "Finish", "Step", "Offline", "Sync")
+FUNCTIONS = ("Resolve", "LocalMode", "Contents", "LoadContents", "OtherContents", "Send", "Report", "Place", "Evict", "Apply", "Begin",
+             "Finish", "Step", "Offline", "Sync")
 
 
 def both(g, *conditions):
@@ -55,6 +64,8 @@ def build(bp, hand_cls, room_cls):
                       "Present": pp.array(pp.BOOL), "HeldByOther": pp.array(pp.BOOL), "RoomMode": STRINGS,
                       "RoomMine": pp.array(pp.BOOL), "Sent": STRINGS, "Ready": pp.BOOL, "Live": pp.BOOL,
                       "RoomSeen": pp.STRING, "Welcoming": pp.BOOL,
+                      "LastData": STRINGS, "Packed": pp.STRING,  # #2341: the contents last told; Contents' result
+                      **{f"Holder{j}": ACTOR for j in range(len(CONTENTS))},  # the contents Blueprints in the level
                       "Hand": pp.BP.get_object_reference_type(hand_cls), "Room": pp.BP.get_object_reference_type(room_cls)})
 
     def hand(g):
@@ -63,19 +74,57 @@ def build(bp, hand_cls, room_cls):
     def hget(g, name):
         return g.get(name, HC, hand(g))
 
-    popcorn = pp.class_path(popcorn_hand.PATH) if pp.ASSETS.does_asset_exist(popcorn_hand.PATH) else None
+    holders = [(pp.class_path(path), plain) for path, plain in CONTENTS if pp.ASSETS.does_asset_exist(path)]
 
-    def popcorn_of(g):
-        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=popcorn)
-        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
-        return g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, popcorn))
+    def each_holder(g, plain_too, body):
+        """body(chain, class path, typed actor) for every contents Blueprint in the level (a missing one is skipped);
+        `plain_too`: a bool pin, False leaves out those whose home keeps no contents."""
+        for j, (cls, plain) in enumerate(holders):
+            # (found once: GetActorOfClass walks every actor, and Report asks for every thing five times a second)
+            unknown = g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get(f"Holder{j}"))))
+            g.set(f"Holder{j}", g.pure("GameplayStatics:GetActorOfClass", ActorClass=cls))
+            node = g.at(g.g.add_branch_node())
+            pp.feed(node, "Condition", True)
+            pp.link(g.exec, pp.inp(node, "execute"))
+            pp.link(unknown, pp.inp(node, "execute"))
+            g.exec = pp.out(node, "then")
+            found = g.get(f"Holder{j}")
+            there = g.pure("KismetSystemLibrary:IsValid", Object=found)
+            if plain:
+                there = g.op("BooleanAND", A=there, B=plain_too)
+            skip = g.branch(there)
+            typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, cls))
+            body(g, cls, typed)
+            node = g.at(g.g.add_branch_node())
+            pp.feed(node, "Condition", True)
+            pp.link(g.exec, pp.inp(node, "execute"))
+            pp.link(skip, pp.inp(node, "execute"))
+            g.exec = pp.out(node, "then")
 
-    def popcorn_other(g, k, other):
-        """#2352: a tub another player holds is not the stack's to hand out."""
-        if not popcorn:
-            return
-        tubs = popcorn_of(g)
-        g.run(popcorn + ":ShareOther", target=tubs, Thing=g.item(g.get("Things"), k), Other=other)
+    # Contents(K, Home) -> Data: what thing K carries, `\t<data>` or '' (at home only what keeps contents there)
+    g, p = pp.function(bp, "Contents", [("K", pp.INT), ("Home", pp.BOOL)], [("Data", pp.STRING)])
+    g.set("Packed", "")
+    thing_k = p["K"]
+    each_holder(g, g.op("Not_PreBool", A=p["Home"]), lambda c, cls, typed: c.set("Packed", c.pure(
+        S + "Concat_StrStr", A=c.get("Packed"), B=c.pure(cls + ":ShareData", target=typed, result="Data", Thing=c.item(c.get("Things"), thing_k)))))
+    g.ret(Data=g.get("Packed"))
+
+    # LoadContents(K, Data, Home): the room's contents of thing K ('' : none); at home only what keeps contents there
+    g, p = pp.function(bp, "LoadContents", [("K", pp.INT), ("Data", pp.STRING), ("Home", pp.BOOL)])
+    load_k, load_data = p["K"], p["Data"]
+    each_holder(g, g.op("Not_PreBool", A=p["Home"]), lambda c, cls, typed: c.run(
+        cls + ":ShareLoad", target=typed, Thing=c.item(c.get("Things"), load_k), Data=load_data))
+    g.run(A + "Array_Set", TargetArray=g.get("LastData"), Index=load_k, bSizeToFit=False,
+          Item=g.pure(ME + "Contents", result="Data", K=load_k, Home=p["Home"]))
+
+    # OtherContents(K, Other): #2352 a tub another player holds is not the stack's to hand out; #2341 a bird is off our tray
+    g, p = pp.function(bp, "OtherContents", [("K", pp.INT), ("Other", pp.BOOL)])
+    other_k, other_flag = p["K"], p["Other"]
+    each_holder(g, True, lambda c, cls, typed: c.run(
+        cls + ":ShareOther", target=typed, Thing=c.item(c.get("Things"), other_k), Other=other_flag))
+
+    def contents_other(g, k, other):
+        g.run(ME + "OtherContents", K=k, Other=other)
 
     # Resolve(): the hand, the room and each shared thing's actors, once the hand has restored the save
     g, _ = pp.function(bp, "Resolve")
@@ -140,12 +189,21 @@ def build(bp, hand_cls, room_cls):
     changed = g.pure(S + "NotEqual_StrStr", A=mode, B=g.item(g.get("LastMode"), k))
     shifted = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.op("VSize", A=g.op("Subtract_VectorVector", A=where, B=g.item(g.get("LastPlace"), k))), B=MOVED),
                    B=g.op("Not_PreBool", A=g.op("EqualEqual_RotatorRotator", A=turn, B=g.item(g.get("LastTurn"), k), ErrorTolerance=TURNED)))
-    g.branch(g.op("BooleanOR", A=changed, B=g.op("BooleanAND", A=string_eq(g, mode, "world"), B=shifted)))
+    held = string_eq(g, mode, "held")
+    # (contents are compared only while it stands: held, they are the holder's)
+    data = local_value(g, "Data", pp.STRING, g.op("SelectString", A="", B=g.pure(ME + "Contents", result="Data", K=k, Home=string_eq(g, mode, "home")),
+                                                  bPickA=held))
+    told = g.op("BooleanAND", A=g.op("Not_PreBool", A=held), B=g.pure(S + "NotEqual_StrStr", A=data, B=g.item(g.get("LastData"), k)))
+    g.branch(g.op("BooleanOR", A=g.op("BooleanOR", A=changed, B=told), B=g.op("BooleanAND", A=string_eq(g, mode, "world"), B=shifted)))
+    put(g, "LastData", k, data)
     put(g, "LastMode", k, mode)
     put(g, "LastPlace", k, where)
     put(g, "LastTurn", k, turn)
     head = join(g, ["shared\tth\t", g.item(g.get("WireIds"), k), "\t"])
-    lying = g.branch(g.op("Not_PreBool", A=string_eq(g, mode, "world")))
+    # put down, or (#2341) at home with contents its home keeps
+    stands = g.op("BooleanOR", A=string_eq(g, mode, "world"),
+                  B=g.op("BooleanAND", A=string_eq(g, mode, "home"), B=g.pure(S + "NotEqual_StrStr", A=data, B="")))
+    lying = g.branch(g.op("Not_PreBool", A=stands))
     g.run(ME + "Send", Command=g.pure(S + "Concat_StrStr", A=head, B=g.op("SelectString", A="take", B="home", bPickA=string_eq(g, mode, "held"))))
     w = g.fork(lying, 700)
     loc = w.call("KismetMathLibrary:BreakVector")
@@ -155,12 +213,7 @@ def build(bp, hand_cls, room_cls):
     numbers = [w.pure(S + "Conv_DoubleToString", InDouble=pp.out(n, f)) for n, f in
                ((loc, "X"), (loc, "Y"), (loc, "Z"), (rot, "Pitch"), (rot, "Yaw"), (rot, "Roll"))]
     command = local_value(w, "Put", pp.STRING, join(w, [w.pure(S + "Concat_StrStr", A=head, B="put"), *numbers], "\t"))
-    if popcorn:  # #2352: a popcorn tub's bites go along (popcorn.js save); empty for every other thing
-        tubs = popcorn_of(w)
-        data = w.pure(popcorn + ":ShareData", target=tubs, result="Data", Thing=w.item(w.get("Things"), k))
-        w.run(ME + "Send", Command=w.pure(S + "Concat_StrStr", A=command, B=data))
-    else:
-        w.run(ME + "Send", Command=command)
+    w.run(ME + "Send", Command=w.pure(S + "Concat_StrStr", A=command, B=data))  # (#2352 a tub's bites, #2341 the chicken's state)
 
     # Place(K, Location, Rotation, Hidden): move the real thing (its home is cached first) and show or hide it
     g, p = pp.function(bp, "Place", [("K", pp.INT), ("Location", pp.VEC), ("Rotation", pp.ROT), ("Hidden", pp.BOOL)])
@@ -218,9 +271,9 @@ def build(bp, hand_cls, room_cls):
     g.run(ME + "Evict", K=k)
     g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=True)
     put(g, "LastMode", k, "home")
-    popcorn_other(g, k, True)
+    contents_other(g, k, True)
     g = g.fork(not_held, 900)
-    popcorn_other(g, k, False)
+    contents_other(g, k, False)
     lying = g.branch(string_eq(g, mode, "world"))
     # lying where the room says (a refused re-put of a thing we see lying keeps what we see)
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=refused, B=string_eq(g, local, "world"))))
@@ -233,13 +286,9 @@ def build(bp, hand_cls, room_cls):
     put(g, "LastPlace", k, at)
     put(g, "LastTurn", k, turn)
     g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=False)
-    if popcorn:  # #2352: the contents field (12: after roll), '' when the row has none (an empty tub)
-        full = g.branch(g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=13))
-        tubs = popcorn_of(g)
-        g.run(popcorn + ":ShareLoad", target=tubs, Thing=g.item(g.get("Things"), k), Data=g.item(f, 12))
-        bare = g.fork(full, g.y + 300)
-        tubs = popcorn_of(bare)
-        bare.run(popcorn + ":ShareLoad", target=tubs, Thing=bare.item(bare.get("Things"), k), Data="")
+    # the contents field (12: after roll), '' when the row has none (an empty tub, a raw whole bird)
+    full = g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=13)
+    g.run(ME + "LoadContents", K=k, Home=False, Data=g.op("SelectString", A=g.item(f, 12), B="", bPickA=full))
     # home: unless it is in our hand and our take is on its way
     g = g.fork(lying, 1500)
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=string_eq(g, local, "held"), B=g.op("Not_PreBool", A=refused))))
@@ -247,6 +296,10 @@ def build(bp, hand_cls, room_cls):
     g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=False)
     put(g, "LastMode", k, "home")
     g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=True)
+    # #2341: sent home by the room, a thing whose home keeps contents is plain again (ThingShare.apply: load(item, null)
+    # for 'room', not for the welcome's 'home')
+    g.branch(g.op("Not_PreBool", A=g.get("Welcoming")))
+    g.run(ME + "LoadContents", K=k, Home=True, Data="")
 
     # Begin(): a new welcome; Finish(): what has no row is at home, and what we carry in is ours (ThingShare.welcome)
     g, _ = pp.function(bp, "Begin")
@@ -273,6 +326,8 @@ def build(bp, hand_cls, room_cls):
     put(g, "LastMode", k, mode)
     put(g, "LastPlace", k, g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Things"), k)))
     put(g, "LastTurn", k, g.pure("Actor:K2_GetActorRotation", target=g.item(g.get("Things"), k)))
+    # #2341: what it carries counts as unsaid, so a thing at home with contents (the chicken) is told after the welcome
+    put(g, "LastData", k, "")
     ours = both(g, string_eq(g, g.item(g.get("RoomMode"), k), "held"), g.item(g.get("RoomMine"), k))
     g.branch(g.op("BooleanAND", A=string_eq(g, mode, "held"), B=g.op("Not_PreBool", A=ours)))
     g.run(ME + "Send", Command=join(g, ["shared\tth\t", g.item(g.get("WireIds"), k), "\ttake"]))
@@ -317,7 +372,7 @@ def build(bp, hand_cls, room_cls):
     put(g, "HeldByOther", k, False)
     h = g.item(g.get("HandIndex"), k)
     g.run(ME + "Place", K=k, Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Hidden=False)
-    popcorn_other(g, k, False)
+    contents_other(g, k, False)
 
     # Sync(): 5 Hz, from the room component's last Shared snapshot
     g, _ = pp.function(bp, "Sync")
@@ -339,7 +394,8 @@ def defaults(bp, ids):
     n = len(ids)
     for name, v in {"WireIds": list(ids.values()), "ItemIds": [u.Name(i) for i in ids], "HandIndex": [-1] * n,
                     "SeenRev": [0] * n, "LastMode": ["home"] * n, "LastPlace": [u.Vector()] * n, "LastTurn": [u.Rotator()] * n,
-                    "Present": [False] * n, "HeldByOther": [False] * n, "RoomMode": ["home"] * n, "RoomMine": [False] * n}.items():
+                    "Present": [False] * n, "HeldByOther": [False] * n, "RoomMode": ["home"] * n, "RoomMine": [False] * n,
+                    "LastData": [""] * n}.items():
         d.set_editor_property(name, v)
 
 
@@ -350,7 +406,8 @@ def main(argv):
     if popcorn_hand.present(m):  # #2352: the tubs are carry items only through build_hand.py (popcorn_hand.items)
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + popcorn_hand.items(m)
     ids = thing_ids(m)
-    sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__), Path(popcorn_hand.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__), Path(popcorn_hand.__file__),
+               Path(__file__).with_name("build_chicken_pieces.py"))  # (#2341: its ShareData / ShareLoad / ShareOther)
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS
     ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec

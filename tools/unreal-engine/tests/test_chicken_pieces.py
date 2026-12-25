@@ -1,4 +1,5 @@
-"""PIE test of #2341: breaking pieces off the cooked chicken and eating them (BP_LundenChickenPieces).
+"""PIE test of #2341: breaking pieces off the cooked chicken and eating them (BP_LundenChickenPieces), and the bird in the
+shared room ('i0', BPC_LundenSharedThings fed the launcher's rows by this script).
 
 Run with -WithRhi. LUNDEN_CHICKEN_CAPTURE=<folder> writes viewport pictures.
 """
@@ -16,6 +17,7 @@ sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
+HEADER = "1\t\t-1\t-1\t7\t"  # a Shared table's first row, as the launcher writes it
 u.AutomationScheduler.set_latent_command_timeout(900)
 
 
@@ -207,6 +209,57 @@ def run():
         check("the last bit eaten brings a new raw bird, whole",
               prop("State") == [0] * 7 and control.get_editor_property("Renewals") == renewals + 1
               and oven.get_editor_property("ChickenCook") == 0 and all(part(i).is_visible() for i in range(1, 11)))
+
+        # the shared room: rows as the launcher writes them, and what the game tells it
+        share = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                     if c.get_class().get_name() == "BPC_LundenSharedThings_C")
+        u.SystemLibrary.clear_timer(share, "Sync")  # this script is the launcher's table now
+        rows = []
+
+        def step(*more):
+            rows.extend(more)
+            share.call_method("Step", ("\n".join([HEADER, "things\t1", *rows]),))
+            yield from settle(0.3)
+
+        def sent():
+            return [str(x) for x in share.get_editor_property("Sent")]
+
+        bird = control.get_editor_property("Bird")
+        renewals = control.get_editor_property("Renewals")
+        yield from step()  # the welcome
+        check("the raw whole bird carries nothing", not any("\ti0\t" in c and c.count("\t") > 9 for c in sent()))
+        # another player's bird: cooked a bit past golden, a leg and a wing off it, one bit of the body gone
+        there = "{%22c%22:1.5,%22k%22:0.3,%22g%22:5,%22l%22:2}"
+        yield from step(f"th\ti0\t1\tworld\t0\t0\t250\t1000\t100\t0\t0\t0\t{there}")
+        out["fromRoom"] = {"state": prop("State"), "cook": oven.get_editor_property("ChickenCook")}
+        check("the room's bird lies there, cooked as there, with the same parts off it",
+              (bird.get_actor_location() - u.Vector(250, 1000, 100)).length() < 1 and not bird.get_editor_property("hidden")
+              and abs(oven.get_editor_property("ChickenCook") - 15) < 0.01 and not oven.get_editor_property("ChickenOnTray")
+              and prop("State") == [3, 0, 3, 0, 3, 0, 0] and not any(part(i).is_visible() for i in (3, 4, 5, 6))
+              and part(7).is_visible() and part(10).is_visible() and part(1).is_visible()
+              and control.get_editor_property("Renewals") == renewals)
+        yield from aim(part(1).get_world_location())
+        yield from shot("shared-from-the-room")
+        # we break the other leg off: the room hears the bird with it gone, nothing else changed
+        yield from use_on(8)
+        yield from step()
+        check("a leg broken off here is told with the bird",
+              held() == index("furn_chickenpiece_1") and prop("State")[1] == 1
+              and sent()[-1].startswith("shared\tth\ti0\tput\t") and sent()[-1].split("\t")[-1] == there.replace("%22g%22:5", "%22g%22:7"))
+        out["told"] = sent()[-1]
+        yield from eat()
+        count = len(sent())
+        yield from step()
+        check("eating the piece tells nothing more", prop("State")[1] == 2 and len(sent()) == count)
+        # another player takes the bird: hidden here; they eat it up and their new raw bird goes home: ours is whole
+        yield from step("th\ti0\t2\theld\t0\t0")
+        check("a bird another player holds is hidden here", bird.get_editor_property("hidden"))
+        yield from step("th\ti0\t3\thome\t0\t0")
+        check("sent home by the room it is raw and whole again",
+              prop("State") == [0] * 7 and oven.get_editor_property("ChickenCook") == 0 and not bird.get_editor_property("hidden")
+              and all(part(i).is_visible() for i in range(1, 11)))
+        yield from aim(bird.get_actor_location())
+        yield from shot("shared-sent-home")
         u.log("LUNDEN_CHICKEN_OK " + json.dumps(out, ensure_ascii=False))
     finally:
         levels.editor_request_end_play()
