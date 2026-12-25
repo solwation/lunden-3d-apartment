@@ -1,0 +1,92 @@
+{
+ "formatVersion": 1,
+ "writer": "tools/unreal-engine/avatar-reach.mjs",
+ "reach": {
+  "handle": 1,
+  "up": 0.35,
+  "hold": 0.3,
+  "down": 0.4,
+  "arm": 0.74,
+  "range": 2.4,
+  "shoulder": 1.42,
+  "bendFrom": 0.95,
+  "bendTo": 0.1,
+  "crouch": 0.8,
+  "lean": 0.15,
+  "head": 0.5,
+  "sideX": 0.1
+ },
+ "crouch": {
+  "lean": -0.42,
+  "hipDrop": 0.54,
+  "hipForward": -0.1
+ },
+ "samples": [
+  {
+   "name": "handle",
+   "local": [
+    -0.25,
+    1,
+    0.55
+   ],
+   "side": -1,
+   "at": [
+    -0.25,
+    1,
+    0.55
+   ],
+   "pole": [
+    -0.8,
+    -0.5,
+    -0.2
+   ],
+   "crouch": 0,
+   "lean": 0,
+   "head": 0
+  },
+  {
+   "name": "low",
+   "local": [
+    0.3,
+    0.2,
+    0.5
+   ],
+   "side": 1,
+   "at": [
+    0.2865,
+    0.3065,
+    0.4571
+   ],
+   "pole": [
+    0.8,
+    -0.5,
+    -0.2
+   ],
+   "crouch": 0.7059,
+   "lean": -0.1324,
+   "head": -0.4412
+  },
+  {
+   "name": "floor",
+   "local": [
+    -0.1,
+    0.02,
+    0.6
+   ],
+   "side": -1,
+   "at": [
+    -0.1254,
+    0.2496,
+    0.4987
+   ],
+   "pole": [
+    -0.8,
+    -0.5,
+    -0.2
+   ],
+   "crouch": 0.8,
+   "lean": -0.15,
+   "head": -0.5
+  }
+ ]
+}

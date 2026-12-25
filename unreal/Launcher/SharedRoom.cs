@@ -325,7 +325,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
 
     internal void Reset()
     {
-        outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
+        outgoing.Clear(); releases.Clear(); events.Clear(); doors.Clear(); typing.Clear(); reaches.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
         partsLive = false;
         roomId = "";
@@ -348,6 +348,22 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
 
     // #2348: src/chat.js "skriver…" still on for this player (their figure takes out a phone, peer_phone.py)
     internal bool Typing(string id) => typing.TryGetValue(id, out var t) && t.Until > Environment.TickCount64;
+
+    // #2348: src/ghosts.js startReach: another player opened or shut a door (doorsync.js onRemote) or took or put down
+    // a thing (thingshare.js onOther). Their figure's newest reach, sent for a short while: sequence, kind (door, at,
+    // thing), key (the door's or thing's wire id) and the Unreal point (peer_reach.py).
+    internal const long ReachMs = 1000;
+    readonly Dictionary<string, (long At, string Row)> reaches = new();
+    long reachSequence;
+    bool Mine(string by) => roomId.Length > 0 && (by == roomId || roomId.Length > 16 && by == roomId[..16]);
+    void Reach(string by, string kind, string key, double[]? place = null)
+    {
+        if (by.Length == 0 || Mine(by)) return;
+        string at = place == null ? "0\t0\t0" : string.Join('\t', place.Take(3).Select(n => n.ToString("0.###", CultureInfo.InvariantCulture)));
+        reaches[by] = (Environment.TickCount64, $"{++reachSequence}\t{kind}\t{key}\t{at}");
+    }
+    internal string? Reaching(string id) =>
+        reaches.TryGetValue(id.Length > 16 ? id[..16] : id, out var r) && Environment.TickCount64 - r.At < ReachMs ? r.Row : null;
 
     internal string Snapshot(string own, bool first = false)
     {
@@ -580,7 +596,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 ReceivePool(m);
                 break;
             case "dr" when Door(id) && Number(m, "o") is 0 or 1:
-                if (Number(m, "o") == 1) doors.Add(id); else doors.Remove(id);
+                bool changed = Number(m, "o") == 1 ? doors.Add(id) : doors.Remove(id);
+                if (changed) Reach(Text(m, "by", 16), "door", id);
                 doorRevision++;
                 break;
             case "x": typing.Remove(id); break;
@@ -661,10 +678,17 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     {
         bool refused = m.TryGetProperty("no", out var no) && no.ValueKind == JsonValueKind.String;
         double at = m.TryGetProperty("at", out var a) && a.ValueKind == JsonValueKind.Number && a.TryGetDouble(out double t) && double.IsFinite(t) ? t : 0;
-        Remember(m.TryGetProperty("i", out var i) ? i : default, m.TryGetProperty("m", out var mode) ? mode : default,
+        string thing = m.TryGetProperty("i", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString()! : "";
+        var old = things.GetValueOrDefault(thing);
+        Remember(i, m.TryGetProperty("m", out var mode) ? mode : default,
             m.TryGetProperty("by", out var by) ? by : default, at, m.TryGetProperty("p", out var p) ? p : default,
             m.TryGetProperty("q", out var q) ? q : default,
             m.TryGetProperty("d", out var data) ? data : default, refused);
+        // #2348: where they reached: the new place of a thing put down, else where it lay, else its home (the game knows)
+        if (refused || !things.TryGetValue(thing, out var now) || now.Rev == old?.Rev || now.Mode == "home") return;
+        var lay = now.Mode == "world" ? now : old?.Mode == "world" ? old : null;
+        if (lay?.Place != null && lay.Turn != null) Reach(now.By, "at", "", ThingSpace.UnrealPose(lay.Place, lay.Turn));
+        else Reach(now.By, "thing", thing);
     }
 
     void Remember(JsonElement idValue, JsonElement modeValue, JsonElement byValue, double at, JsonElement place, JsonElement turn, JsonElement contents, bool refused)

@@ -14,6 +14,7 @@ import player_parts as pp
 import peer_swim  # #2707
 import peer_held  # #2348
 import peer_phone  # #2348
+import peer_reach  # #2348
 import peer_ride  # #2704
 import peer_fishing  # #2698
 import peer_torch  # #2713
@@ -75,7 +76,8 @@ def new_figure():
     if ASSETS.does_asset_exist(PEER):
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
-                                         *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS))
+                                         *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS,
+                                         *peer_reach.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -244,8 +246,12 @@ def figure_graphs(bp, rig, look):
         # #2707: a swimming figure's legs neither walk nor crouch (the web passes crouch 0 to a swimmer; the clips swim)
         # #2704: a rider's legs do not walk either, and a cyclist sits on the saddle (peer_ride.py)
         still = g.op("BooleanOR", A=g.get("Wet"), B=peer_ride.riding(g))
+        crouched = g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=still)))
+        if look:  # #2348: the squat of a reach for a low thing (src/avatarreach.js crouch)
+            dressed_look = g.get("Look", pp.class_path(RIG), avatar)
+            crouched = g.op("FMax", A=crouched, B=g.get("ReachCrouch", pp.class_path(LOOK), dressed_look))
         g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"), bPickA=still),
-              InCrouch=g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=still))),
+              InCrouch=crouched,
               InAirborne=False, InPose=peer_ride.motion_pose(g))
         if look:
             clothing = g.get("Look", pp.class_path(RIG), avatar)
@@ -257,6 +263,7 @@ def figure_graphs(bp, rig, look):
     peer_torch.install(bp)  # #2713: ShowHeld, TorchStep
     peer_suit.install(bp, PEER, rig, RIG, LOOK, child_actor)  # #3233: ShowSuit, SuitStep
     peer_phone.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: PhoneStep (after ShowHeld, ShowSuit)
+    peer_reach.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: StartReach, ReachStep
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -371,6 +378,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "TorchStep")  # #2713 (the same hand)
     g.run(own + "HeldStep")  # #2348 (after TorchStep: the lamp follows the wrist)
     g.run(own + "PhoneStep")  # #2348
+    g.run(own + "ReachStep")  # #2348
     g.run(own + "SuitStep")  # #3233
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera))
@@ -510,6 +518,8 @@ def receiver_graphs(bp):
     figure = pp.out(found, "Value")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.set("Typing", string_eq(g, g.item(fields, 2), "1"), pp.class_path(PEER), figure)
+
+    peer_reach.receiver_graph(bp, PEER)  # #2348: "rc" rows
 
     # #3011: "gx", id, kind, phase (0 0 when not training): the figure's hands on the apparatus (peer_gym.py)
     g, p = pp.function(bp, "ReadGym", [("Fields", STRINGS)])
@@ -668,6 +678,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadJetpack", Fields=split(g,row,"\t"))
     g.run(own + "ReadSuit", Fields=split(g,row,"\t"))  # #3233
     g.run(own + "ReadTyping", Fields=split(g,row,"\t"))  # #2348
+    g.run(own + "ReadReach", Fields=split(g,row,"\t"))  # #2348
     g.run(own + "ReadGym", Fields=split(g,row,"\t"))  # #3011
     g.run(own + "ReadPump", Fields=split(g,row,"\t"))  # #3011
     g.fork(done,600).run(own + "RemoveMissing")
@@ -688,6 +699,7 @@ def main(argv):
                             peer_suit.stamp_bytes() +  # #3233
                             peer_held.stamp_bytes() +  # #2348
                             peer_phone.stamp_bytes() +  # #2348
+                            peer_reach.stamp_bytes() +  # #2348
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
@@ -714,9 +726,10 @@ def main(argv):
         peer_gym.defaults(defaults)  # #3011
         peer_suit.defaults(defaults)  # #3233
         peer_held.defaults(defaults, meshes)  # #2348
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
+        peer_reach.defaults(u.get_default_object(receiver.generated_class()))  # #2348
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)
             if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):

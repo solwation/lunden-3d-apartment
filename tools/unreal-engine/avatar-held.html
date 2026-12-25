@@ -10,13 +10,16 @@
 <body><script type="module">
 // #2348: a figure with a held thing as src/ghosts.js animate draws it (carry pose, grip, proxy at the right hand), the
 // web side of tools/unreal-engine/tests/test_peer_held.py. ?key=<heldcategory>&code=<look>. key=phone: the typing pose with
-// the phone instead (the web side of test_peer_phone.py).
+// the phone instead (the web side of test_peer_phone.py); key=reach-handle / reach-low: a reach at full weight (the samples
+// of avatar-reach.mjs, the web side of test_peer_reach.py).
 import * as THREE from 'three';
 import { Avatar, armTarget } from '../../src/avatar.js';
 import { AVATAR_GRIP, decodeAvatarLook } from '../../src/config.js';
 import { carryPose, newCarry } from '../../src/avatarcarry.js';
 import { ghostItem } from '../../src/ghostprops.js';
 import { typePose } from '../../src/avatartype.js';
+import { reachPose } from '../../src/avatarreach.js';
+import { REACH } from '../../src/config.js';
 
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const key = q.get('key') ?? 'cup', code = q.get('code') ?? '012340100177';
@@ -34,14 +37,16 @@ avatar.noIdle = true;
 root.add(avatar.object);
 scene.add(root);
 const phone = key === 'phone' ? typePose(1, -1) : null;
-const item = ghostItem(phone ? 'cup' : key), carry = carryPose(phone ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
+const target = { 'reach-handle': [-0.25, 1.0, 0.55], 'reach-low': [0.3, 0.2, 0.5] }[key], reach = target ? reachPose(target, REACH.up + REACH.hold / 2) : null;
+const item = ghostItem(phone || reach ? 'cup' : key), carry = carryPose(phone || reach ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
 item.geometry.boundingBox.getSize(tmp);
 if (Math.max(tmp.x, tmp.y, tmp.z) < AVATAR_GRIP.compact) item.geometry.boundingBox.getCenter(hold);
-if (!phone) root.add(item);
+if (!phone && !reach) root.add(item);
 const cam = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(20 * Math.PI / 180) * H / W) * 180 / Math.PI, W / H, 0.05, 50);
 cam.position.set(0, 1.55, -2.6);
 cam.lookAt(0, 1.05, 0);
+if (reach) { cam.position.set(2.6, 1.2, -0.3); cam.lookAt(0, 1.0, -0.3); } // from its right side, as test_peer_reach.py
 
 window.__shot = () => {
   const hands = { R: carry.R ?? armTarget.forward(-1, 0.04) };
@@ -52,6 +57,14 @@ window.__shot = () => {
       avatar.setGrip('R', 'flat'); avatar.setPhone(1, 1 / 30);
       avatar.update(1 / 30, { hands: { R: phone.hand }, pitch: phone.head });
       if (avatar.pendingPose) avatar.pendingPose.lean += phone.lean;
+    }
+  }
+  if (reach) {
+    const hand = reach.side < 0 ? 'R' : 'L';
+    for (let i = 0; i < 60; i++) {
+      avatar.setGrip('R', 'relaxed');
+      avatar.update(1 / 30, { hands: { [hand]: reach.hand }, pitch: reach.head, crouch: reach.crouch });
+      if (avatar.pendingPose) avatar.pendingPose.lean += reach.lean;
     }
   }
   root.updateWorldMatrix(true, true);

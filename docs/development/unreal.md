@@ -5386,6 +5386,26 @@ run-python.ps1 tools/unreal-engine/python/build_network_peers.py
 Test: `tests/test_peer_phone.py` (`run-tests.ps1 -WithRhi`); the web picture: `capture-avatar-held.cjs` (`phone`).
 Results: [docs/verification/2348/phone/](../verification/2348/phone/README.md).
 
+## Avatars: reaching for doors and things (#2348)
+
+As `src/avatarreach.js` for a remote figure (`ghosts.js` startReach; the web's mirror figure never reaches). The launcher
+(`SharedRoom.Reach`) makes one reach when another player's `dr` changes a door or their `th` takes or puts down a thing,
+and sends it for 1 s as `rc\tid\tsequence\tkind\tkey\tx\ty\tz` (`door` + wire id, `at` + point, or `thing` + wire id
+for one taken from its home). `BPC_LundenNetworkPeers.ReadReach` (`peer_reach.py`: door centres and thing carry tags
+baked from the measurements) starts `BP_LundenPeer.StartReach` once per sequence; `ReachStep` blocks it while the player
+is seated, lying, riding, swimming or training and lets `Motion` squat for a low target. `BPC_LundenLook`
+`StepReachPose` / `StepCarryReach` (`avatar_social.py`, values `avatar-reach.json` from `avatar-reach.mjs`) are the
+web's timeline and `reachPose`: the nearer free hand, the head bowed and the torso leaning for a low target.
+
+```text
+node tools/unreal-engine/avatar-reach.mjs [--check]
+git lfs lock BPC_LundenLook, BP_LundenPeer, BPC_LundenNetworkPeers
+run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py --choices-only
+run-python.ps1 tools/unreal-engine/python/build_network_peers.py
+```
+
+Test: `tests/test_peer_reach.py` (`run-tests.ps1 -WithRhi`). Results: [docs/verification/2348/reach/](../verification/2348/reach/README.md).
+
 ## Avatars: greeting, talking to and hugging another player (#2672)
 
 The web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and

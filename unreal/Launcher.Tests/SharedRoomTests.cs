@@ -508,6 +508,34 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void AnotherPlayersDoorAndThingGiveTheirFigureOneReach()
+    {
+        var room = new SharedRoom();
+        void Receive(string json)
+        {
+            using var message = JsonDocument.Parse(json);
+            var data = message.RootElement;
+            room.Receive(data.GetProperty("t").GetString()!, data, id => id);
+        }
+        Receive("""{"t":"w","i":"me"}""");
+        Receive("""{"t":"dr","i":"w3","o":1,"at":1,"by":"me"}""");
+        Assert.Null(room.Reaching("me")); // our own swing reaches for nobody
+        Receive("""{"t":"dr","i":"w4","o":1,"at":2,"by":"anna"}""");
+        Assert.EndsWith("\tdoor\tw4\t0\t0\t0", room.Reaching("anna"));
+        string first = room.Reaching("anna")!;
+        Receive("""{"t":"dr","i":"w4","o":1,"at":3,"by":"anna"}""");
+        Assert.Equal(first, room.Reaching("anna")); // no change, no new reach
+        Receive("""{"t":"th","i":"m0","m":"held","at":4,"by":"anna"}""");
+        Assert.EndsWith("\tthing\tm0\t0\t0\t0", room.Reaching("anna")); // taken from its home
+        Receive("""{"t":"th","i":"m0","m":"world","at":5,"by":"anna","p":[1,0.5,2],"q":[0,0,0,1]}""");
+        Assert.EndsWith("\tat\t\t100\t200\t50", room.Reaching("anna"));
+        Receive("""{"t":"th","i":"m0","m":"held","at":6,"by":"bo"}""");
+        Assert.EndsWith("\tat\t\t100\t200\t50", room.Reaching("bo")); // where it lay
+        room.Reset();
+        Assert.Null(room.Reaching("anna"));
+    }
+
+    [Fact]
     public void TypingSnapshotDropsFlagsOnMessageLeaveAndDisconnect()
     {
         var room = new SharedRoom();

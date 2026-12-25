@@ -2284,6 +2284,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(avatar_idle.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  peer_held.stamp_bytes(),  # #2348
                  avatar_social.PHONE_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348
+                 avatar_social.REACH_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348
                  data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
                  json.dumps(rest_legs_up()).encode(), json.dumps(mirror_rows(json.loads(data_text))).encode(),
                  json.dumps(gym_pump.constants(), sort_keys=True).encode(),  # #3011

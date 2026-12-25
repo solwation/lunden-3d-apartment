@@ -1354,9 +1354,10 @@ def _build_push_material(bp, life, helpers):
         "ih": fn.get("IdleHead") if helpers.get("gestures") else 0.0,
         # #2348: looking down at the phone
         "ph": fn.get("PhoneHeadDeg") if helpers.get("gestures") else 0.0,
+        "rh": fn.get("ReachHeadDeg") if helpers.get("gestures") else 0.0,  # #2348: looking down at a low target
     }).run("""
         yaw = by - (gy + it) * rad2deg
-        pitch = clamp(bp + gp * rad2deg + tp - bln + gh + ih + ph, -65, 65)
+        pitch = clamp(bp + gp * rad2deg + tp - bln + gh + ih + ph + rh, -65, 65)
         roll = tr
     """)
     # In SK_LundenLook bone space (facing -Y, +Z up, +X left): FRotator(Pitch=about Y, Yaw=about Z, Roll=about X)
@@ -1369,6 +1370,7 @@ def _build_push_material(bp, life, helpers):
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("GestureLeanDeg"))
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("IdleLean"))  # #2348
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("PhoneLeanDeg"))  # #2348
+        roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("ReachLeanDeg"))  # #2348
     fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0))
     fn.finish()
     BP.compile_blueprint(bp)

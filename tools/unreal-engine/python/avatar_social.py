@@ -39,10 +39,12 @@ from avatar_life import FnExpr, M
 
 BP = u.BlueprintEditorLibrary
 PHONE_DATA = Path(__file__).resolve().parents[1] / "avatar-phone.json"  # #2348
+REACH_DATA = Path(__file__).resolve().parents[1] / "avatar-reach.json"  # #2348
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepCarryPhone", "StepGesture",
+SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepCarryPhone", "StartReach", "StepReachPose", "StepCarryReach",
+                    "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
                     "StartDance", "StepDance", "StepIdle")
 
@@ -63,6 +65,11 @@ def social_vars():
             # #2348: the phone while another player types or is away (peer_phone.py sets PhoneOn): its linear weight (the
             # phone shows from AVATAR_SMARTPHONE.show), the eased one, the head down and the torso's lean (degrees)
             "PhoneOn": BOOL, "PhoneW": REAL, "PhoneS": REAL, "PhoneHeadDeg": REAL, "PhoneLeanDeg": REAL,
+            # #2348: a reach for a door handle or a thing since ReachT s (< 0: none) towards ReachAt (world); ReachOk
+            # from peer_reach.py; its weight, the used side (+1 left, -1 right, 0 none) with each arm's weight, the
+            # squat (0 … 1 of a full one), the head down and the lean (degrees)
+            "ReachT": REAL, "ReachAt": VECTOR, "ReachOk": BOOL, "ReachW": REAL, "ReachSide": REAL, "ReachR": REAL,
+            "ReachL": REAL, "ReachCrouch": REAL, "ReachHeadDeg": REAL, "ReachLeanDeg": REAL,
             # #2995: the embrace is a kiss (no arms), its reach 0 … 1, the torso's lean forward (deg), the arms' weight
             "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL,
             # #3207: how far (world cm, >= 0) the kiss lowers this figure's hips at full kiss (the web's kissLift x tall)
@@ -81,7 +88,7 @@ def social_vars():
 
 def social_defaults():
     """No hug runs until StartHug (HugT < 0: none)."""
-    return {"HugT": -1.0, "CarryCatScale": 1.0, "ReactT": -1.0, "MouthT": -1.0}
+    return {"HugT": -1.0, "CarryCatScale": 1.0, "ReactT": -1.0, "MouthT": -1.0, "ReachT": -1.0}
 
 
 def _arm(fn, fig, socket, hand, pole_web):
@@ -583,6 +590,138 @@ def web_to_component(x, y, z):
     return (x * 100.0, z * 100.0, y * 100.0)
 
 
+def build_reach_functions(bp, social, helpers):
+    """#2348 src/avatarreach.js (other players' figures): StartReach(Target) starts it; StepReachPose(Delta) is the web's
+    timeline and reachPose's choice of hand (the nearer one, else the other when it holds something) with the bend for a
+    low target; StepCarryReach() then aims that hand's IK at the wrist target."""
+    Fn, mine, REAL, VECTOR = helpers["Fn"], helpers["mine"], helpers["REAL"], helpers["VECTOR"]
+    data = json.loads(REACH_DATA.read_text(encoding="utf-8"))
+    R, C = data["reach"], data["crouch"]
+    total = R["up"] + R["hold"] + R["down"]
+
+    fn = Fn(bp, "StartReach", [("Target", VECTOR)])
+    fn.set("ReachAt", fn.params["Target"])
+    fn.set("ReachT", 0.0)
+    fn.set("ReachSide", 0.0)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "StepReachPose", [("Delta", REAL)])
+    for name in ("ReachW", "ReachR", "ReachL", "ReachCrouch", "ReachHeadDeg", "ReachLeanDeg"):
+        fn.set(name, 0.0)
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("ReachT"), B=0.0))
+    fn.set("ReachT", fn.f(M + "Add_DoubleDouble", A=fn.get("ReachT"), B=fn.params["Delta"]))
+    on, over = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("ReachT"), B=float(total)))
+    fn.cur = over
+    fn.set("ReachT", -1.0)
+    fn.finish()
+    fn.cur = on
+    fn.cur, _ = fn.branch(fn.all(fn.get("ReachOk"),
+                                 fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure"))))
+    local, scale = _reach_local(fn)
+    wrist = _reach_wrist(fn, local, scale, data)
+    weight = FnExpr(fn, {"t": fn.get("ReachT"), "up": float(R["up"]), "hold": float(R["hold"]),
+                         "down": float(R["down"]), "x": wrist["x"], "z": wrist["z"]}).run(f"""
+        w = select(t < up, smooth(0, 1, t / up), select(t > up + hold, smooth(0, 1, (up + hold + down - t) / down), 1.0))
+        inside = select(z < -0.2 or sqrt(x * x + z * z) > {float(R["range"])}, 0.0, 1.0)
+        w = w * inside
+    """)["w"]
+    fn.set("ReachW", weight)
+    fn.cur, _ = fn.branch(fn.f(M + "Greater_DoubleDouble", A=fn.get("ReachW"), B=0.0))
+    # the hand: the nearer one, the other when that one holds something (src/ghosts.js), none when both do
+    busy_r = lambda: fn.any(fn.f(M + "Greater_DoubleDouble", A=fn.get("HeldArm"), B=0.5), fn.get("IdleArmsBusy"),  # noqa: E731
+                            fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("MouthT"), B=0.0),
+                            fn.f(M + "Greater_DoubleDouble", A=fn.get("CatAlpha"), B=0.0))
+    busy_l = lambda: fn.any(fn.f(M + "Greater_DoubleDouble", A=fn.get("CatAlpha"), B=0.0),  # noqa: E731
+                            fn.all(fn.get("HeldTwo"), fn.f(M + "Greater_DoubleDouble", A=fn.get("HeldArm"), B=0.5)))
+    wrist = _reach_wrist(fn, *_reach_local(fn), data)
+    side = FnExpr(fn, {"x": wrist["x"], "br": fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=busy_r()),
+                       "bl": fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=busy_l())}).run(f"""
+        near = select(x > {float(R["sideX"])}, 1.0, -1.0)
+        nb = select(near > 0, bl, br)
+        fb = select(near > 0, br, bl)
+        side = select(nb < 0.5, near, select(fb < 0.5, 0 - near, 0.0))
+    """)["side"]
+    fn.set("ReachSide", side)
+    fn.set("ReachR", fn.f(M + "SelectFloat", A=fn.get("ReachW"), B=0.0,
+                          bPickA=fn.f(M + "Less_DoubleDouble", A=fn.get("ReachSide"), B=0.0)))
+    fn.set("ReachL", fn.f(M + "SelectFloat", A=fn.get("ReachW"), B=0.0,
+                          bPickA=fn.f(M + "Greater_DoubleDouble", A=fn.get("ReachSide"), B=0.0)))
+    wrist = _reach_wrist(fn, *_reach_local(fn), data)
+    bend = FnExpr(fn, {"b": wrist["bend"], "w": fn.get("ReachW"), "s": fn.get("ReachSide"), "deg": 180.0 / math.pi}).run(f"""
+        used = select(s > 0.5 or s < -0.5, 1.0, 0.0)
+        amt = b * w * used
+        crouch = {float(R["crouch"])} * amt
+        head = {float(R["head"])} * amt * deg
+        lean = {float(R["lean"])} * amt * deg
+    """)
+    fn.set("ReachCrouch", bend["crouch"])
+    fn.set("ReachHeadDeg", bend["head"])
+    fn.set("ReachLeanDeg", bend["lean"])
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "StepCarryReach", [])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("ReachW"), B=0.0),
+                                 fn.f(M + "LessEqual_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+    right, left = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("ReachSide"), B=0.0))
+    for branch, key, socket, sign in ((right, "R", "shoulderR", -1.0), (left, "L", "shoulderL", 1.0)):
+        fn.cur = branch
+        if key == "L":
+            fn.cur, _ = fn.branch(fn.f(M + "Greater_DoubleDouble", A=fn.get("ReachSide"), B=0.0))
+        wrist = _reach_wrist(fn, *_reach_local(fn), data)
+        # web figure frame -> component cm; the other hand than the nearer one mirrors the target (src/ghosts.js)
+        at = FnExpr(fn, {"x": wrist["ax"], "y": wrist["ay"], "z": wrist["az"], "near": wrist["near"], "s": sign}).run("""
+            mx = select(near * s > 0, x, 0 - x)
+            cx = mx * 100
+            cy = z * 100
+            cz = y * 100
+        """)
+        fn.set(f"Hand{key}Target", fn.f(M + "MakeVector", X=at["cx"], Y=at["cy"], Z=at["cz"]))
+        joint = fn.f(M + "BreakTransform", pin="Location", InTransform=fn.f(
+            "SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName=socket, TransformSpace="RTS_Component"))
+        fn.set(f"Hand{key}Pole", fn.f(M + "Add_VectorVector", A=joint,
+                                      B="%f,%f,%f" % web_to_component(sign * 0.8, -0.5, -0.2)))
+        fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _reach_local(fn):
+    """(ReachAt in the figure's component space, the component's scale); fresh pure nodes."""
+    xf = fn.f("SceneComponent:K2_GetComponentToWorld", self_=fn.get("Figure"))
+    local = fn.f(M + "InverseTransformLocation", T=xf, Location=fn.get("ReachAt"))
+    scale = fn.f(M + "BreakVector", pin="Z", InVec=fn.f("SceneComponent:K2_GetComponentScale", self_=fn.get("Figure")))
+    return local, scale
+
+
+def _reach_wrist(fn, local, scale, data):
+    """src/avatarreach.js reachPose at full weight ReachW: the target in the web's figure frame (x left, y up, z
+    forward, m from the feet), its bend and nearer side, and the wrist (ax, ay, az) along shoulder -> target."""
+    R, C = data["reach"], data["crouch"]
+    part = lambda pin: fn.f(M + "BreakVector", pin=pin, InVec=local)  # noqa: E731
+    return FnExpr(fn, {"cx": part("X"), "cy": part("Y"), "cz": part("Z"), "s": scale, "w": fn.get("ReachW")}).run(f"""
+        x = cx * s / 100
+        y = cz * s / 100
+        z = cy * s / 100
+        bend = clamp(({float(R["bendFrom"])} - y) / {float(R["bendFrom"] - R["bendTo"])}, 0, 1)
+        near = select(x > {float(R["sideX"])}, 1.0, -1.0)
+        c = {float(R["crouch"])} * bend * w
+        tilt = {float(-C["lean"])} * c + {float(R["lean"])} * bend * w
+        sy = 0.86 - {float(C["hipDrop"])} * c + {float(R["shoulder"] - 0.86)} * cos(tilt)
+        sz = {float(C["hipForward"])} * c + {float(R["shoulder"] - 0.86)} * sin(tilt) + 0.02
+        sx = near * 0.2
+        dx = x - sx
+        dy = y - sy
+        dz = z - sz
+        d = max(sqrt(dx * dx + dy * dy + dz * dz), 0.001)
+        k = min(1, {float(R["arm"])} / d)
+        ax = sx + dx * k
+        ay = sy + dy * k
+        az = sz + dz * k
+    """)
+
+
 def build_social_functions(bp, social, helpers):
     Fn, mine = helpers["Fn"], helpers["mine"]
     REAL = helpers["REAL"]
@@ -640,6 +779,8 @@ def build_social_functions(bp, social, helpers):
     fn.finish(fresh=True)
     BP.compile_blueprint(bp)
 
+    build_reach_functions(bp, social, helpers)
+
     fn = Fn(bp, "StartWave", [])
     fn.set("WaveT", float(W["seconds"]))
     fn.set("CueWave", 1.0)
@@ -663,8 +804,9 @@ def build_social_functions(bp, social, helpers):
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
     fn.set("HeldAlpha", FnExpr(fn, {"c": fn.get("HeldArm"), "a": fn.get("HeldAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
+    fn.exec_call(mine("StepReachPose"), Delta=fn.lget("Dt"))  # #2348 (before the phone: a reach keeps it away)
     # #2348: the phone (src/avatartype.js typeStep), held back while a gesture owns the body
-    free = fn.all(fn.get("PhoneOn"), fn.f(M + "LessEqual_DoubleDouble", A=fn.get("WaveT"), B=0.0),
+    free = fn.all(fn.get("PhoneOn"), fn.f(M + "Less_DoubleDouble", A=fn.get("ReachT"), B=0.0), fn.f(M + "LessEqual_DoubleDouble", A=fn.get("WaveT"), B=0.0),
                   fn.f(M + "Less_DoubleDouble", A=fn.get("HugT"), B=0.0), fn.f(M + "Less_DoubleDouble", A=fn.get("MouthT"), B=0.0),
                   fn.f(M + "LessEqual_DoubleDouble", A=fn.get("DanceAmt"), B=0.0))
     typing = json.loads(PHONE_DATA.read_text(encoding="utf-8"))["typing"]
@@ -685,13 +827,17 @@ def build_social_functions(bp, social, helpers):
     hugging = fn.f(M + "Greater_DoubleDouble", A=fn.get("HugArms"), B=0.0)
     waving = fn.f(M + "Greater_DoubleDouble", A=fn.get("WaveAlpha"), B=0.0)
     carried = lambda: fn.f(M + "FMax", A=fn.f(M + "FMax", A=fn.get("CatAlpha"), B=fn.get("HeldAlpha")), B=fn.get("PhoneS"))  # noqa: E731
-    right = fn.f(M + "SelectFloat", A=fn.get("WaveAlpha"), B=carried(), bPickA=waving)
+    reach_r = fn.f(M + "Greater_DoubleDouble", A=fn.get("ReachR"), B=0.0)
+    right = fn.f(M + "SelectFloat", A=fn.get("WaveAlpha"), B=fn.f(M + "SelectFloat", A=fn.get("ReachR"), B=carried(), bPickA=reach_r),
+                 bPickA=waving)
     fn.set("HandRAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=right, bPickA=fn.f(M + "Greater_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
     two = fn.f(M + "SelectFloat", A=fn.get("HeldAlpha"), B=0.0, bPickA=fn.get("HeldTwo"))
-    fn.set("HandLAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=fn.f(M + "FMax", A=fn.get("CatAlpha"), B=two), bPickA=hugging))
+    fn.set("HandLAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"),
+                                B=fn.f(M + "FMax", A=fn.f(M + "FMax", A=fn.get("CatAlpha"), B=two), B=fn.get("ReachL")), bPickA=hugging))
     fn.exec_call(mine("StepCarryCat"))
     fn.exec_call(mine("StepCarryHeld"))
     fn.exec_call(mine("StepCarryPhone"))
+    fn.exec_call(mine("StepCarryReach"))
     done, rest = fn.branch(fn.lget("Ended"))
     fn.cur = done
     fn.set("CueWave", 0.0)
