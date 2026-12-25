@@ -1,4 +1,6 @@
 [
+  {"id": 2331, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet hamnar kaffet framför koppen som kattungen välter, inte under den.", "issues": [3311], "group": "cats"},
+  {"id": 2330, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet lyser telefonen hos andra spelare från skärmen och inte inifrån telefonen.", "issues": [3311], "group": "avatars"},
   {"id": 2329, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet försvinner smulorna du torkar bort med disktrasan även för de andra i samma rum.", "issues": [2900], "group": "kitchen"},
   {"id": 2328, "date": "2026-12-25", "text": "Du ser nu när en annan spelare slås omkull av ett Nerf-skott.", "issues": [3319], "group": "nerf"},
   {"id": 2327, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet syns dammtussarna tydligt på golvet, och smulorna från en macka hamnar på bordet eller bänken du äter över.", "issues": [2900], "group": "kitchen"},

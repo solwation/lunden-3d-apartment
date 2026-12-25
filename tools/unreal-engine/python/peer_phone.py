@@ -182,6 +182,7 @@ def install(bp, rig, rig_path, look_path, child_actor):
     for name in ("PhoneBody", "PhoneScreen"):
         g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get(name), NewLocation=at(), NewRotation=rotation(),
               bSweep=False, bTeleport=True)
-    ahead = g.op("Add_VectorVector", A=at(), B=g.op("Multiply_VectorFloat", A=turned(phone["front"]), B=1.0))
+    ahead = g.op("Add_VectorVector", A=at(), B=g.op("Multiply_VectorFloat", A=turned(phone["front"]),
+                                                B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=1.0)))  # #3311 (#3208)
     g.run("SceneComponent:K2_SetWorldLocationAndRotation", g.get("PhoneLight"), NewLocation=ahead,
           NewRotation=rotation(), bSweep=False, bTeleport=True)

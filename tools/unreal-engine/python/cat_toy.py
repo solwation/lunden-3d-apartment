@@ -115,7 +115,7 @@ def functions(bp, me, h):
     g.run(C + ":Sound", target=cof, Sound=g.get("ClickSound", C, cof), Label="tip", At=base)
     g.branch(full)
     ahead = op(g, "GetForwardVector", InRot=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw))
-    spot = local_value(g, "Spill", pp.VEC, op(g, "Add_VectorVector", A=base, B=op(g, "Multiply_VectorFloat", A=ahead, B=SPILL_AHEAD)))
+    spot = local_value(g, "Spill", pp.VEC, op(g, "Add_VectorVector", A=base, B=op(g, "Multiply_VectorFloat", A=ahead, B=g.pure("KismetSystemLibrary:MakeLiteralDouble", Value=SPILL_AHEAD))))  # #3311 (#3208)
     tint = local_value(g, "Tint", h["BP"].get_object_reference_type(u.MaterialInstanceDynamic.static_class()),
                        g.pure("KismetMaterialLibrary:CreateDynamicMaterialInstance", Parent=SPLASH))
     g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=tint, ParameterName="Color", Value=linear(COFFEE_COLOR))

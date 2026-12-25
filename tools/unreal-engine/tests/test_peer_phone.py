@@ -132,6 +132,8 @@ def run():
             parts = {c.get_name(): c for c in actor.get_components_by_class(u.SceneComponent)}
             s = {"body": parts["PhoneBody"].is_visible(), "screen": parts["PhoneScreen"].is_visible(),
                  "light": parts["PhoneLight"].is_visible(), "phone": local(parts["PhoneBody"].get_world_location()),
+                 "lightAhead": round(math.dist(local(parts["PhoneLight"].get_world_location()),
+                                               local(parts["PhoneBody"].get_world_location())), 2),
                  "handR": local(figure.get_socket_location("handR")), "handL": local(figure.get_socket_location("handL")),
                  "head": local(figure.get_socket_location("head")), "scale": round(figure.get_world_scale().z, 3),
                  "w": round(look.get_editor_property("PhoneW"), 3), "headDeg": round(look.get_editor_property("PhoneHeadDeg"), 1)}
@@ -166,7 +168,8 @@ def run():
         typing = yield from sample("typing", typing="1")
         off, offset = at_target(typing)
         check("typing_takes_out_the_phone", typing["body"] and typing["screen"] and typing["light"] and off < 8 and offset < 4
-              and typing["w"] == 1, off=round(off, 1), offset=round(offset, 1), **typing)
+              and typing["w"] == 1 and 0.5 < typing["lightAhead"] < 1.5,  # #3311: the light 1 cm in front, not inside
+              off=round(off, 1), offset=round(offset, 1), **typing)
         check("head_bows_and_left_arm_rests", typing["headDeg"] > 25 and typing["head"][2] < idle["head"][2] - 0.3
               and math.dist(typing["handL"], idle["handL"]) < 8, **typing)
         yield from shot("unreal-phone-typing")

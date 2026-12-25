@@ -393,10 +393,13 @@ def indoor_cats():
             yield from until_tipped(tips)
             turn, lies = cup.get_actor_rotation(), cup.get_actor_location()
             gap = (figure().get_actor_location() - on_floor).length()
+            spills = get("Spills")
+            mark = spills[0].get_world_location() if len(spills) == 1 else on_floor
+            ahead = u.Vector(mark.x - on_floor.x, mark.y - on_floor.y, 0).length()  # #3311: 12 cm in front, not at the base
             need(get("Tips") == tips + 1 and abs(turn.pitch + 90) < 1 and coffee.get_editor_property("CupAmounts")[0] == 0
-                 and 3 < lies.z - on_floor.z < 5 and gap < 30 and len(get("Spills")) == 1, "the kitten bats the cup over",
-                 tips=get("Tips") - tips, pitch=turn.pitch, lift=lies.z - on_floor.z, gap=gap, spills=len(get("Spills")),
-                 phase=get("ToyPhase"), clip=get("Clip"))
+                 and 3 < lies.z - on_floor.z < 5 and gap < 30 and len(spills) == 1 and 10 < ahead < 14, "the kitten bats the cup over",
+                 tips=get("Tips") - tips, pitch=turn.pitch, lift=lies.z - on_floor.z, gap=gap, spills=len(spills),
+                 spillAhead=round(ahead, 1), phase=get("ToyPhase"), clip=get("Clip"))
             shot = yield from photograph("kitten-cup", on_floor + u.Vector(0, 0, 8))
             yield from frames(0.8)
             cat.set_editor_property("ToyScanT", 0.0)  # (no wait for KITTEN.look: a lying cup is not looked at again)
