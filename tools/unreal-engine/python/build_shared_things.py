@@ -18,6 +18,10 @@ again (`load(item, null)` for a 'room' home, not the welcome's). The living room
 their drink the same way (main.js glassShare, src/thingcontents.js drinkData); their bottles share only where they are.
 The bag of fries ('g0') and its servings ('y<i>', BP_LundenOven, fryer_fries.share) carry the portions left and the fries
 left with their cooking; a serving the room has at home is eaten (the web's `usedUp`), in the welcome too: ShareSpent (SPENT).
+The fish fingers ('x<i>', fish_share.py): our one finger has no fixed id (its `Pool` "x"): Claim gives it the first the room
+has at home (or still says is ours) when it leaves its pack, and it keeps it until somebody else takes it, when the room's
+finger goes to the view-only slot of that id. Such a slot (no hand item) is a mirror: Mirror shows what the room says and
+the oven's ShareMirror counts our pack. A thing eaten goes home `used` (`\tused`, the room's `x`: 1; ShareUsed, USED).
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -34,6 +38,7 @@ from build_network_peers import string_eq, split, local_value, S, A, STRINGS  # 
 from shared_thing_ids import thing_ids  # noqa: E402
 import popcorn_hand  # noqa: E402  #2352
 import fryer_fries  # noqa: E402  #2341: the servings' carry ids and ShareSpent
+import fish_share  # noqa: E402  #2341: the fish fingers' pool and view-only slots
 
 PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
@@ -46,11 +51,13 @@ DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2341: the living room's glas
 OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #2341: the bag of fries and its servings (build_oven.py, fryer_fries.py)
 CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False), (DRINKS, False), (OVEN, False))
 SPENT = (OVEN,)  # holders with ShareSpent(Thing): what they share is used up when the room has it at home (`usedUp`)
+USED = (OVEN,)  # holders with ShareUsed(Thing) -> Used: we sent it home because we used it up (ThingShare's `usedUp`)
+MIRROR = OVEN  # the holder of the view-only things: ShareMirror(Thing, Mode, Used, Data) (#2341, fish_share.py)
 ME, HC, RC = pp.class_path(PATH) + ":", pp.class_path(HAND), pp.class_path(ROOM)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MOVED, TURNED, SENT = 0.5, 0.5, 32  # cm, degrees: a put-down thing that moved this much is told again; commands kept
-FUNCTIONS = ("Resolve", "LocalMode", "Contents", "LoadContents", "OtherContents", "SpentContents", "Send", "Report", "Place", "Evict", "Apply", "Begin",
-             "Finish", "Step", "Offline", "Sync")
+FUNCTIONS = ("Resolve", "LocalMode", "Contents", "LoadContents", "OtherContents", "SpentContents", "Used", "Claim", "Mirror",
+             "Send", "Report", "Place", "Evict", "Apply", "Begin", "Finish", "Step", "Offline", "Sync")
 
 
 def both(g, *conditions):
@@ -72,6 +79,7 @@ def build(bp, hand_cls, room_cls):
                       "RoomMine": pp.array(pp.BOOL), "Sent": STRINGS, "Ready": pp.BOOL, "Live": pp.BOOL,
                       "RoomSeen": pp.STRING, "Welcoming": pp.BOOL,
                       "LastData": STRINGS, "Packed": pp.STRING,  # #2341: the contents last told; Contents' result
+                      "Pool": STRINGS,  # #2341: a thing whose room id is the first free of this group (our fish finger)
                       **{f"Holder{j}": ACTOR for j in range(len(CONTENTS))},  # the contents Blueprints in the level
                       "Hand": pp.BP.get_object_reference_type(hand_cls), "Room": pp.BP.get_object_reference_type(room_cls)})
 
@@ -150,6 +158,77 @@ def build(bp, hand_cls, room_cls):
         pp.link(skip, pp.inp(node, "execute"))
         g.exec = pp.out(node, "then")
 
+    def holder(g, path):
+        """(the typed actor of the holder Blueprint at `path`, the exec pin to rejoin when it is not in the level)."""
+        cls = pp.class_path(path)
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=cls)
+        skip = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        return g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, cls)), skip
+
+    def rejoin(g, *pins):
+        node = g.at(g.g.add_branch_node())
+        pp.feed(node, "Condition", True)
+        for pin in (g.exec, *pins):
+            pp.link(pin, pp.inp(node, "execute"))
+        g.exec = pp.out(node, "then")
+
+    # Used(K) -> Yes: #2341 thing K went home because we used it up (ThingShare.update: usedUp, the 'home' with `x`)
+    g, p = pp.function(bp, "Used", [("K", pp.INT)], [("Yes", pp.BOOL)])
+    used_k = p["K"]
+    for path in USED:
+        if not pp.ASSETS.does_asset_exist(path):
+            continue
+        typed, skip = holder(g, path)
+        g.branch(g.pure(pp.class_path(path) + ":ShareUsed", target=typed, result="Used", Thing=g.item(g.get("Things"), used_k)))
+        g.ret(Yes=True)
+        g.exec = skip
+    g.ret(Yes=False)
+
+    # Claim(K): #2341 thing K of a pool (our fish finger) gets the first id of its group that the room says is ours
+    # (we held it before a restart), else the first the room has at home (FishPack.press: a finger in the box that
+    # nobody else has out); only the pool's view-only slots (no hand item) are its group
+    g, p = pp.function(bp, "Claim", [("K", pp.INT)])
+    claim_k = p["K"]
+    prefix = g.item(g.get("Pool"), claim_k)
+
+    def free(c, j, ours):
+        mode = c.item(c.get("RoomMode"), j)
+        room = both(c, string_eq(c, mode, "held"), c.item(c.get("RoomMine"), j)) if ours else string_eq(c, mode, "home")
+        return both(c, c.op("Less_IntInt", A=c.item(c.get("HandIndex"), j), B=0),
+                    c.pure(S + "StartsWith", SourceString=c.item(c.get("WireIds"), j), InPrefix=prefix), room)
+
+    for ours in (True, False):
+        _, j, done = g.loop(g.get("WireIds"))
+        g.branch(free(g, j, ours))
+        put(g, "WireIds", claim_k, g.item(g.get("WireIds"), j))
+        put(g, "SeenRev", claim_k, g.item(g.get("SeenRev"), j))  # (the room's last row of that id is the slot's, already seen)
+        g.ret()
+        g.exec = done
+
+    # Mirror(K, Fields): #2341 a view-only thing (no hand item: the room's fish finger of another player) as the room says:
+    # lying where it is put, its holder (the oven, fish_share.ShareMirror) shows it and counts what it means for ours
+    g, p = pp.function(bp, "Mirror", [("K", pp.INT), ("Fields", STRINGS)])
+    f, mirror_k = p["Fields"], p["K"]
+    g.branch(g.op("Not_PreBool", A=string_eq(g, g.item(f, 4), "1")))  # (ours: nothing to show)
+    mirror_mode = local_value(g, "Mode", pp.STRING, g.item(f, 3))
+    thing = g.item(g.get("Things"), mirror_k)
+    count = g.pure(A + "Array_Length", TargetArray=f)
+    last = g.op("Subtract_IntInt", A=count, B=1)
+    standing = g.branch(string_eq(g, mirror_mode, "world"))
+    num = [g.pure(S + "Conv_StringToDouble", InString=g.item(f, i)) for i in range(6, 12)]
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=g.op("MakeVector", X=num[0], Y=num[1], Z=num[2]),
+          NewRotation=g.op("MakeRotator", Pitch=num[3], Yaw=num[4], Roll=num[5]), bSweep=False, bTeleport=True)
+    rejoin(g, standing)
+    if pp.ASSETS.does_asset_exist(MIRROR):
+        typed, skip = holder(g, MIRROR)
+        # (the indices kept inside the row: a home row has 6 fields, `used` the 7th; a lying one its contents 13th)
+        used = both(g, string_eq(g, mirror_mode, "home"), g.op("GreaterEqual_IntInt", A=count, B=7),
+                    string_eq(g, g.item(f, g.op("Min", A=6, B=last)), "used"))
+        data = g.op("SelectString", A=g.item(f, g.op("Min", A=12, B=last)), B="",
+                    bPickA=both(g, string_eq(g, mirror_mode, "world"), g.op("GreaterEqual_IntInt", A=count, B=13)))
+        g.run(pp.class_path(MIRROR) + ":ShareMirror", target=typed, Thing=thing, Mode=mirror_mode, Used=used, Data=data)
+        rejoin(g, skip)
+
     # Resolve(): the hand, the room and each shared thing's actors, once the hand has restored the save
     g, _ = pp.function(bp, "Resolve")
     g.branch(g.op("Not_PreBool", A=g.get("Ready")))
@@ -223,12 +302,19 @@ def build(bp, hand_cls, room_cls):
     put(g, "LastMode", k, mode)
     put(g, "LastPlace", k, where)
     put(g, "LastTurn", k, turn)
+    # #2341: a thing of a pool without its room id yet (our fish finger out of its pack) takes one now
+    unclaimed = g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=g.item(g.get("Pool"), k), B=""),
+                              string_eq(g, g.item(g.get("WireIds"), k), "")))
+    g.run(ME + "Claim", K=k)
+    rejoin(g, unclaimed)
+    used = local_value(g, "UsedUp", pp.BOOL, g.pure(ME + "Used", result="Yes", K=k))
     head = join(g, ["shared\tth\t", g.item(g.get("WireIds"), k), "\t"])
     # put down, or (#2341) at home with contents its home keeps
     stands = g.op("BooleanOR", A=string_eq(g, mode, "world"),
                   B=g.op("BooleanAND", A=string_eq(g, mode, "home"), B=g.pure(S + "NotEqual_StrStr", A=data, B="")))
     lying = g.branch(g.op("Not_PreBool", A=stands))
-    g.run(ME + "Send", Command=g.pure(S + "Concat_StrStr", A=head, B=g.op("SelectString", A="take", B="home", bPickA=string_eq(g, mode, "held"))))
+    home = g.op("SelectString", A="home\tused", B="home", bPickA=used)  # (#2341: eaten, ThingShare's usedUp)
+    g.run(ME + "Send", Command=g.pure(S + "Concat_StrStr", A=head, B=g.op("SelectString", A="take", B=home, bPickA=string_eq(g, mode, "held"))))
     w = g.fork(lying, 700)
     loc = w.call("KismetMathLibrary:BreakVector")
     pp.feed(loc, "InVec", where)
@@ -272,7 +358,6 @@ def build(bp, hand_cls, room_cls):
     f = p["Fields"]
     k = local_value(g, "K", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("WireIds"), ItemToFind=g.item(f, 1)))
     g.branch(g.op("GreaterEqual_IntInt", A=k, B=0))
-    g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.item(g.get("Things"), k)))
     rev = g.pure(S + "Conv_StringToInt", InString=g.item(f, 2))
     g.branch(g.op("Greater_IntInt", A=rev, B=g.item(g.get("SeenRev"), k)))
@@ -285,6 +370,9 @@ def build(bp, hand_cls, room_cls):
     put(g, "RoomMine", k, mine)
     held = string_eq(g, mode, "held")
     put(g, "HeldByOther", k, g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine)))
+    # #2341: a view-only thing (no hand item) only shows what the room says
+    mirrored = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
+    g.fork(mirrored, 2400).run(ME + "Mirror", K=k, Fields=f)
     local = local_value(g, "Here", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=mine, B=g.op("Not_PreBool", A=refused))))  # (our own change, echoed)
     h = g.item(g.get("HandIndex"), k)
@@ -296,6 +384,19 @@ def build(bp, hand_cls, room_cls):
     g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=True)
     put(g, "LastMode", k, "home")
     contents_other(g, k, True)
+    # #2341: our pool thing (fish finger) is theirs now: its id goes to the view-only slot of that id, which shows it
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(g.get("Pool"), k), B=""))
+    put(g, "WireIds", k, "")
+    put(g, "HeldByOther", k, False)
+    put(g, "RoomMode", k, "home")
+    twin = local_value(g, "Twin", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("WireIds"), ItemToFind=g.item(f, 1)))
+    g.branch(g.op("GreaterEqual_IntInt", A=twin, B=0))
+    put(g, "SeenRev", twin, rev)
+    put(g, "Present", twin, True)
+    put(g, "RoomMode", twin, mode)
+    put(g, "RoomMine", twin, False)
+    put(g, "HeldByOther", twin, True)
+    g.run(ME + "Mirror", K=twin, Fields=f)
     g = g.fork(not_held, 900)
     contents_other(g, k, False)
     lying = g.branch(string_eq(g, mode, "world"))
@@ -338,8 +439,15 @@ def build(bp, hand_cls, room_cls):
 
     g, _ = pp.function(bp, "Finish")
     _, k, done = g.loop(g.get("WireIds"))
-    g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.item(g.get("Things"), k)))
+    # #2341: our pool thing out of its pack (carried in, lying) takes its room id first, as a fish finger keeps its index
+    pooled = g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=g.item(g.get("Pool"), k), B=""),
+                           string_eq(g, g.item(g.get("WireIds"), k), ""),
+                           g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0)))
+    packed = g.branch(g.pure(S + "NotEqual_StrStr", A=g.pure(ME + "LocalMode", result="Mode", K=k), B="home"))
+    g.run(ME + "Claim", K=k)
+    rejoin(g, pooled, packed)
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(g.get("WireIds"), k), B=""))
     present = g.branch(g.op("Not_PreBool", A=g.item(g.get("Present"), k)))
     g.run(ME + "Apply", Fields=split(g, join(g, ["th\t", g.item(g.get("WireIds"), k), "\t1\thome\t0\t0"]), "\t"))
     # #3091: the room has not told of this thing yet, so its first real row (the launcher's revisions start at 1) applies
@@ -347,6 +455,7 @@ def build(bp, hand_cls, room_cls):
     after = g.named("Utilities|FlowControl|Sequence")
     g.step(after, exec_out="then_0")
     pp.link(present, pp.inp(after, "execute"))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))  # (#2341: a view-only thing is only the room's)
     mode = local_value(g, "Carried", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
     put(g, "LastMode", k, mode)
     put(g, "LastPlace", k, g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Things"), k)))
@@ -395,6 +504,11 @@ def build(bp, hand_cls, room_cls):
     _, k, _ = g.loop(g.get("WireIds"))
     g.branch(g.item(g.get("HeldByOther"), k))
     put(g, "HeldByOther", k, False)
+    # #2341: the room's finger somebody else held is back in their carton (ThingLedger.reset: home, not used)
+    handless = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
+    v = g.fork(handless, 700)
+    put(v, "RoomMode", k, "home")
+    v.run(ME + "Mirror", K=k, Fields=split(v, join(v, ["th\t", v.item(v.get("WireIds"), k), "\t0\thome\t0\t0"]), "\t"))
     h = g.item(g.get("HandIndex"), k)
     g.run(ME + "Place", K=k, Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Hidden=False)
     contents_other(g, k, False)
@@ -417,6 +531,7 @@ def build(bp, hand_cls, room_cls):
 def defaults(bp, ids):
     d = u.get_default_object(bp.generated_class())
     n = len(ids)
+    d.set_editor_property("Pool", [fish_share.POOL if item == fish_share.OWN else "" for item in ids])  # #2341
     for name, v in {"WireIds": list(ids.values()), "ItemIds": [u.Name(i) for i in ids], "HandIndex": [-1] * n,
                     "SeenRev": [0] * n, "LastMode": ["home"] * n, "LastPlace": [u.Vector()] * n, "LastTurn": [u.Rotator()] * n,
                     "Present": [False] * n, "HeldByOther": [False] * n, "RoomMode": ["home"] * n, "RoomMine": [False] * n,
@@ -450,10 +565,14 @@ def main(argv):
     if fries:  # #2341: the servings are carry items only through build_hand.py (fryer_fries.carry_items)
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + fryer_fries.carry_items(fries["bunch"], None)
     ids = thing_ids(m)
+    if m["interaction"].get("hob", {}).get("fish"):  # #2341: our fish finger (a pool, no id until it is out), then the slots
+        ids[fish_share.OWN] = ""
+        ids.update(fish_share.room_ids())
     sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__), Path(popcorn_hand.__file__),
                Path(__file__).with_name("build_chicken_pieces.py"),  # (#2341: its ShareData / ShareLoad / ShareOther)
                Path(__file__).with_name("drinks_share.py"),  # (#2341: the glasses' ShareData / ShareLoad / ShareOther)
-               Path(fryer_fries.__file__))  # (#2341: the fries' ShareData / ShareLoad / ShareOther / ShareSpent)
+               Path(fryer_fries.__file__),  # (#2341: the fries' ShareData / ShareLoad / ShareOther / ShareSpent)
+               Path(fish_share.__file__))  # (#2341: the fish fingers' ShareUsed / ShareMirror and ids)
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS
     ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec

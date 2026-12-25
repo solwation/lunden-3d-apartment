@@ -20,7 +20,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     readonly SortedSet<string> doors = new(StringComparer.Ordinal);
     long sequence, doorRevision;
     // #2616: src/thingsync.js's room state of every shared thing heard of since the welcome; Rev rises on each change.
-    internal sealed record Thing(string Mode, string By, double At, double[]? Place, double[]? Turn, long Rev, bool Refused, string? Data);
+    // #2341 Used: sent home because its holder used it up (the room's `x`: 1, told once with that change).
+    internal sealed record Thing(string Mode, string By, double At, double[]? Place, double[]? Turn, long Rev, bool Refused, string? Data, bool Used = false);
     readonly Dictionary<string, Thing> things = new(StringComparer.Ordinal);
     long thingRequest, thingRevision, welcomes;
     static readonly Regex ThingId = new(@"^[a-z](0|[1-9][0-9]{0,2})$", RegexOptions.CultureInvariant);
@@ -153,6 +154,12 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         id == "g0" ? data.Length == 7 && data.StartsWith("{\"l\":", StringComparison.Ordinal) && data[5] is >= '0' and <= '6' && data[6] == '}'
         : id[0] == 'y' && int.TryParse(id.AsSpan(1), out int slot) && slot < 24 && FriesServing.IsMatch(data);
 
+    // #2341: main.js fishShare `x<i>` (THING_SYNC.max.x 40): a fish finger out of the carton carries its bites (below FISH.bites)
+    // and its cooking in eighths of FISH.fry.seconds (at most 4; Unreal writes a whole number as "1.0").
+    static readonly Regex FishFinger = new(@"^\{""b"":[0-2],""c"":[0-4](\.[0-9]{1,6})?\}$", RegexOptions.CultureInvariant);
+    static bool FishData(string id, string data) =>
+        id[0] == 'x' && int.TryParse(id.AsSpan(1), out int slot) && slot < 40 && FishFinger.IsMatch(data);
+
     internal bool NeedsVacuumResync(string token, string id) => mess.NeedsVacuumResync(token, id);
 
     internal bool Offer(string packet)
@@ -234,7 +241,10 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double drop) && double.IsFinite(drop) && drop >= 0
                 && double.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double gap) && double.IsFinite(gap) && gap >= 0:
                 command = new(JsonSerializer.Serialize(new { t = "fall", id, drop, gap })); break;
-            case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length is 10 or 11 && f[3] == "put") && ThingId.IsMatch(f[2]):
+            // #2341: `home used`: sent home because it was used up (eaten): the room tells the others `x`: 1 (src/thingsync.js)
+            case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length == 5 && f[3] == "home" && f[4] == "used"
+                || f.Length is 10 or 11 && f[3] == "put") && ThingId.IsMatch(f[2]):
+                if (f.Length == 5) { command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "home", n = ++thingRequest, x = 1 }), Thing: true); break; }
                 if (f[3] != "put") { command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = f[3], n = ++thingRequest }), Thing: true); break; }
                 var v = new double[6];
                 for (int k = 0; k < 6; k++)
@@ -243,7 +253,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 var turn = ThingSpace.WebTurn(v[3], v[4], v[5]);
                 string? data = f.Length == 11 ? PresencePacket.DecodeName(f[10]) : null;
                 if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data) && !ChickenData(f[2], data) && !GlassDrink(f[2], data)
-                    && !FriesData(f[2], data)) return false;
+                    && !FriesData(f[2], data) && !FishData(f[2], data)) return false;
                 string put = data == null
                     ? JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn })
                     : JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn, d = data }, Wire);
@@ -438,6 +448,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             if (s.Mode == "world" && s.Place != null && s.Turn != null)
                 row += "\t" + string.Join('\t', ThingSpace.UnrealPose(s.Place, s.Turn).Select(n => n.ToString("0.###", CultureInfo.InvariantCulture)));
             if (s.Data != null) row += "\t" + PresencePacket.EncodeName(s.Data);
+            else if (s.Mode == "home" && s.Used) row += "\tused"; // #2341: eaten by its holder, not back in their carton
             rows.Add(row);
         }
         // #2650: `wat welcomes rev has [id …]` once the room's parts have come: a new `welcomes` is a new room state
@@ -730,7 +741,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         Remember(i, m.TryGetProperty("m", out var mode) ? mode : default,
             m.TryGetProperty("by", out var by) ? by : default, at, m.TryGetProperty("p", out var p) ? p : default,
             m.TryGetProperty("q", out var q) ? q : default,
-            m.TryGetProperty("d", out var data) ? data : default, refused);
+            m.TryGetProperty("d", out var data) ? data : default, refused,
+            m.TryGetProperty("x", out var x) && x.ValueKind == JsonValueKind.Number && x.TryGetInt32(out int used) && used == 1);
         // #2348: where they reached: the new place of a thing put down, else where it lay, else its home (the game knows)
         if (refused || !things.TryGetValue(thing, out var now) || now.Rev == old?.Rev || now.Mode == "home") return;
         var lay = now.Mode == "world" ? now : old?.Mode == "world" ? old : null;
@@ -738,7 +750,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         else Reach(now.By, "thing", thing);
     }
 
-    void Remember(JsonElement idValue, JsonElement modeValue, JsonElement byValue, double at, JsonElement place, JsonElement turn, JsonElement contents, bool refused)
+    void Remember(JsonElement idValue, JsonElement modeValue, JsonElement byValue, double at, JsonElement place, JsonElement turn, JsonElement contents, bool refused,
+        bool used = false)
     {
         if (idValue.ValueKind != JsonValueKind.String || modeValue.ValueKind != JsonValueKind.String) return;
         string id = idValue.GetString()!, mode = modeValue.GetString()!;
@@ -753,7 +766,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
         if (things.Count >= 400 && !things.ContainsKey(id)) return;
         string? data = mode == "world" && contents.ValueKind == JsonValueKind.String ? contents.GetString() : null;
-        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data) || GlassDrink(id, data) || FriesData(id, data)) ? data : null);
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data) || GlassDrink(id, data) || FriesData(id, data) || FishData(id, data)) ? data : null,
+            mode == "home" && used);
     }
 
     static double[]? Numbers(JsonElement list, int length)

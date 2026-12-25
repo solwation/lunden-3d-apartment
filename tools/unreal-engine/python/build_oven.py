@@ -47,6 +47,7 @@ import fryer_fries  # noqa: E402
 import fryer_vent  # noqa: E402
 import oven_airfryer  # noqa: E402  #2341: shares the fish finger and the oven's existing hand functions
 import oven_hood  # noqa: E402  #2341: the cooker hood's fan and the smoke alarm
+import fish_share  # noqa: E402  #2341: the fish fingers x<i> in the shared room
 from coffee_steam import place as effect_place  # noqa: E402
 from build_stats import count_function, penalize_function  # noqa: E402  #3129: bump('burnt') and penalize('burnt')
 
@@ -87,7 +88,7 @@ VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 AT_HOME = 3.0  # cm: the bird let go this close to its home spot in the fridge is back there (its smoke stops)
 FUNCTIONS = ("Say", "CountStat", "PenalizeScore", "FindFixtures", "FindHob", "FindGrills", "GrillOf", "GrillSpot", "RefreshChickenGrill", "RefreshFishPan", "DiscoverChicken", "ChickenGoal", "FailChicken", "RenewChicken", "ChickenBurnt", "CacheChickenHome", "Powered", "DoorOpen", "Held", "TrayInOven", "TrayOpen", "Cooking", "Aimed", "Refuse", "Ride", "Paint",
              "ClearCatch", "TickOven", "RefreshMovedOven", "UseOven", "EatOven", "RestoreOven", "SaveOven", "CheckpointOven", *oven_airfryer.FUNCTIONS,
-             *oven_hood.FUNCTIONS)
+             *oven_hood.FUNCTIONS, *fish_share.FUNCTIONS)
 
 
 def text_var(name):
@@ -192,6 +193,7 @@ def variables(names):
         "ChickenDoneBefore": pp.BOOL,  # (#2876: grilledChicken)
         **{text_var(t): pp.STRING for t in TEXTS},
         **oven_airfryer.variables(),
+        **fish_share.variables(),  # #2341
     }
 
 
@@ -427,6 +429,8 @@ def tick(bp, me, names):
     g.set("FishBurntBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishBurnAt")))
     g.set("FishFriedBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("FishCook"), B=g.get("FishSeconds")))
     g.set("ChickenDoneBefore", g.op("GreaterEqual_DoubleDouble", A=g.get("ChickenCook"), B=g.get("CookSeconds")))  # (#2876)
+    # #2341: eaten stays eaten for the room until a finger is out of the pack again (fishShare.mode clears `usedUp`)
+    g.set("FishEaten", both(g, g.get("FishEaten"), g.op("Not_PreBool", A=names.hob_get(g, "FishOut"))))
     # the fish finger back in its pack or eaten (the hob's FishOut): nothing of it lies on the tray (FishFinger.hide)
     gone = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
     g.set("FishOnTray", False)
@@ -985,6 +989,7 @@ def eat(bp, me, names):
     g.set("FishOnTray", False)
     g.set("FishInFryer", False)
     g.set("FishOut", False, names.hob.get_path_name(), g.get("Hob"))
+    g.set("FishEaten", True)  # #2341: told to the room as used up (fish_share ShareUsed)
     g.run(pp.class_path(HOB) + ":SaveHob", target=g.get("Hob"))
     g.run(me + ":SaveOven")
     g.ret(Used=True, Gone=True)
@@ -1055,7 +1060,7 @@ def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("build_grill.py"),  # (#2873: reads its variables)
                Path(__file__).with_name("say_hud.py"), Path(grill_food_effects.__file__),  # (#2873: smoke and sizzle)
                Path(__file__).with_name("build_stats.py"), Path(oven_airfryer.__file__), Path(fryer_fries.__file__),
-               Path(fryer_audio.__file__), Path(fryer_vent.__file__), Path(oven_hood.__file__))
+               Path(fryer_audio.__file__), Path(fryer_vent.__file__), Path(oven_hood.__file__), Path(fish_share.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -1102,6 +1107,7 @@ def build_blueprint():
     refresh(bp, me, names)
     use(bp, me, names)
     eat(bp, me, names)
+    fish_share.build(bp, me, names)  # #2341 (after the fries' share functions, which it calls)
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":RestoreOven")
@@ -1217,6 +1223,7 @@ def build_level(cls, spec, signature):
         **(fryer := fryer_audio.build(PROJECT)),
         **oven_hood.place(actors, oven, spec["hood"], spec["smokeAlarm"], fryer["FryerFanSound"], PROJECT),
         **fryer_fries.place_tray(actors, u.Vector(*spec["home"]), spec["fries"], spec["airFryer"]["fries"]["heap"], rotator),
+        **fish_share.place(actors, u.Vector(*spec["home"]), spec["fishMesh"]),  # #2341
     }
     for name, value in values.items():
         oven.set_editor_property(name, value)
@@ -1231,6 +1238,9 @@ def main(argv):
     spec = dict(interaction["oven"])
     spec["airFryer"] = interaction["airFryer"]
     spec["hood"], spec["smokeAlarm"] = interaction["hood"], interaction["smokeAlarm"]  # #2341
+    # #2341: the room's fish fingers wear the hob's fish finger mesh (build_hob.py, imported with its zone)
+    hob = interaction["hob"]
+    spec["fishMesh"] = f"/Game/Lunden/Generated/{hob['zone']}/StaticMeshes/{hob['fish']['parts'][0]}"
     door = next((row for row in interaction["storage"] if row["id"] == spec["door"]), None)
     if not door:
         raise RuntimeError("measurements.json has no storage row for the oven's door " + spec["door"])

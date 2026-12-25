@@ -1458,8 +1458,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   string of at most 200 characters (src/thingsync.js cleanData). Validate the fields as in src/thingcontents.js
   readCup and main.js's jug load when connecting the game. A held or home row has no contents. Contents Blueprints answer
   `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, the whole chicken `i0`, #2341,
-  `BP_LundenDrinks` for the living room's glasses and `BP_LundenOven` for the bag of fries `g0` and its servings `yN`,
-  below);
+  `BP_LundenDrinks` for the living room's glasses and `BP_LundenOven` for the bag of fries `g0`, its servings `yN` and
+  the fish fingers `xN`, below);
   what a standing thing carries is told again when it changes, and the chicken, which has no `plainHome`, is also put at
   home when parts are gone and is loaded raw and whole when the room sends it home. The room
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
@@ -2385,11 +2385,23 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   full, also when the room sends it home), at home too (no `plainHome`). A serving carries its fries and their cooking in
   eighths of `FRIES.golden` (`{"n":3,"c":1.125}`); one another player holds is out of ours, and one the room has at home
   is eaten (the web's `usedUp`): `BPC_LundenSharedThings.SpentContents` calls the oven's `ShareSpent` for every home row,
-  the welcome's too. The launcher accepts only these shapes for `g0` and `y0` … `y23`. The fish fingers `xN` stay local:
-  Unreal has one fish finger beside a counted pack, the web a pool made on demand whose carton count follows the others'.
+  the welcome's too. The launcher accepts only these shapes for `g0` and `y0` … `y23`.
   The sausages, bread, frozen pizzas and the sandwich are not things on the web but life items (`items.js` instances
   shared through `src/lifeshare.js` `li` batches), so they need the life protocol, not `thingShare` ids.
   Test: `tests/test_fryer_fries.py` (rows fed to `BPC_LundenSharedThings` as the launcher writes them).
+- **Fish fingers in the shared room (#2341,** `fish_share.py` on `BP_LundenOven`). The web makes fingers on demand and
+  shares each as `xN`, its index in the pack's pool (main.js `shareFish`); taking one out uses the first finger in the box
+  that nobody else has out. Unreal keeps its one finger (`BP_LundenHob`'s `Fish`) and adds eight view-only slots
+  `kitchen-fish-finger-room-N` = `x0` … `x7` in the oven's level, wearing the hob's fish finger mesh. Our finger has no
+  fixed id: its `Pool` is `x`, and `BPC_LundenSharedThings.Claim` gives it the first `xN` the room says is ours, else the
+  first the room has at home, when it leaves the pack. It keeps that id until another player takes it; then it is out of
+  our hand and pack, and the slot of that id shows the room's finger (`Mirror`, the oven's `ShareMirror`). A slot lying
+  somewhere shows its bites and cooking. Held or lying, it counts our pack down once (`fishShare.out`), and back home not
+  eaten it counts it up again (`fishShare.home`). A slot cannot be taken in Windows. What a lying finger carries is
+  `{"b":<bites>,"c":<eighths of FISH.fry.seconds>}`, and nothing in the pack. Ours goes home `used` once eaten (the
+  oven's `ShareUsed`, also true for a serving of fries), sent as `shared th <id> home used`. The launcher sends that as the
+  room's `x`: 1 and writes `used` as the seventh field of a home row it hears with `x`: 1. Test:
+  `tests/test_fish_share.py`.
 - **Sausages on the tray and in the air fryer (#2341,** `src/cookstores.js`; owned by `BP_LundenSausages`,
   `build_sausages.py`, which is built after the oven). A sausage in the hand: E on the tray (put down, or in the open
   oven) lays it on one of two spots, E on the pulled-out basket likewise. Full: "Det får inte plats mer i …". One

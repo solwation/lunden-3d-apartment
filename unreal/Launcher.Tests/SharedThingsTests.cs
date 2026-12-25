@@ -203,6 +203,49 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void FishFingersTravelWithTheirBitesAndGoHomeEaten()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        // #2341: main.js fishShare `x<i>` ({b, c}: bites below FISH.bites, cooking in eighths of FISH.fry.seconds, at most 4)
+        foreach (var (id, data) in new[] { ("x0", "{\"b\":3,\"c\":0}"), ("x0", "{\"c\":1,\"b\":0}"), ("x0", "{\"b\":0,\"c\":5}"),
+            ("x40", "{\"b\":0,\"c\":1}"), ("y0", "{\"b\":0,\"c\":1}"), ("g0", "{\"b\":0,\"c\":1}"), ("x0", "{\"n\":3,\"c\":1}") })
+            Assert.False(room.Offer(Put(id, data)));
+        Assert.False(room.Offer("shared\tth\tx0\thome\teaten"));
+        foreach (var (id, data) in new[] { ("x0", "{\"b\":1,\"c\":0.5}"), ("x39", "{\"b\":2,\"c\":3.625}"), ("x7", "{\"b\":0,\"c\":1.0}") })
+        {
+            var one = new SharedRoom(); // (one put each: the launcher spaces a connection's thing messages)
+            Assert.True(one.Offer(Put(id, data)));
+            using var put = JsonDocument.Parse(one.Next()!.Json);
+            Assert.Equal(id, put.RootElement.GetProperty("i").GetString());
+            Assert.Equal(data, put.RootElement.GetProperty("d").GetString());
+        }
+        // eaten in Windows: home with the web's `x`: 1, so the others do not count it back into their carton
+        var eaten = new SharedRoom();
+        Assert.True(eaten.Offer("shared\tth\tx2\thome\tused"));
+        using (var home = JsonDocument.Parse(eaten.Next()!.Json))
+        {
+            Assert.Equal("home", home.RootElement.GetProperty("k").GetString());
+            Assert.Equal(1, home.RootElement.GetProperty("x").GetInt32());
+        }
+        var plain = new SharedRoom();
+        Assert.True(plain.Offer("shared\tth\tx2\thome"));
+        using (var home = JsonDocument.Parse(plain.Next()!.Json))
+            Assert.False(home.RootElement.TryGetProperty("x", out _));
+        // the room's word: a web finger lying with its bites, then eaten by its holder (`x`: 1) or put back (none)
+        using var lies = JsonDocument.Parse("""{"i":"x3","m":"world","by":"web","at":1,"p":[1,0,1],"q":[0,0,0,1],"d":"{\"b\":2,\"c\":1.125}"}""");
+        room.Receive("th", lies.RootElement, i => i);
+        string[] Row(string id) => room.Snapshot("me").Split('\n').Single(r => r.StartsWith($"th\t{id}\t", StringComparison.Ordinal)).Split('\t');
+        Assert.Equal("{%22b%22:2,%22c%22:1.125}", Row("x3")[12]);
+        using var gone = JsonDocument.Parse("""{"i":"x3","m":"home","by":"web","at":2,"x":1}""");
+        room.Receive("th", gone.RootElement, i => i);
+        Assert.Equal(["th", "x3", Row("x3")[2], "home", "0", "0", "used"], Row("x3"));
+        using var back = JsonDocument.Parse("""{"i":"x4","m":"home","by":"web","at":3}""");
+        room.Receive("th", back.RootElement, i => i);
+        Assert.Equal(6, Row("x4").Length);
+    }
+
+    [Fact]
     public async Task WebAndWindowsTakeTheSameThingThroughTheLocalWorker()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
@@ -365,6 +408,26 @@ public sealed partial class PlayerBridgeTests
                 FromWeb(JsonSerializer.Serialize(new { t = "th", i = "y0", k = "put", n = 7, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webFries })));
             var served = await Things(t => Row(t, "y0").Length == 13);
             Assert.Equal(webFries, PresencePacket.DecodeName(Row(ThingRows(served), "y0")[12]));
+            // #2341: a fish finger out of the Windows pack (x0) on the table with a bite, the web's own (x1) as the web writes it,
+            // then each eaten: the room tells the other `x`: 1 (not back in the carton)
+            await Thing("x0", m => m.GetProperty("m").GetString() == "held" && m.GetProperty("by").GetString() == nativeId,
+                FromGame("shared\tth\tx0\ttake"));
+            const string finger = """{"b":1,"c":0.5}""";
+            var fingerPut = await Thing("x0", m => m.GetProperty("m").GetString() == "world",
+                FromGame(UnrealPut("x0", table) + "\t" + PresencePacket.EncodeName(finger)));
+            Assert.Equal(finger, fingerPut.GetProperty("d").GetString());
+            const string webFinger = """{"b":2,"c":1.125}""";
+            await Thing("x1", m => m.GetProperty("m").GetString() == "world" && m.TryGetProperty("d", out var d) && d.GetString() == webFinger,
+                FromWeb(JsonSerializer.Serialize(new { t = "th", i = "x1", k = "put", n = 8, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webFinger })));
+            var fingers = await Things(t => Row(t, "x1").Length == 13);
+            Assert.Equal(webFinger, PresencePacket.DecodeName(Row(ThingRows(fingers), "x1")[12]));
+            await Thing("x1", m => m.GetProperty("m").GetString() == "held", FromWeb("""{"t":"th","i":"x1","k":"take","n":9}"""));
+            await Thing("x1", m => m.GetProperty("m").GetString() == "home" && m.TryGetProperty("x", out var x) && x.GetInt32() == 1,
+                FromWeb("""{"t":"th","i":"x1","k":"home","n":10,"x":1}"""));
+            await Things(t => Row(t, "x1") is [_, _, _, "home", "0", "0", "used"]);
+            await Thing("x0", m => m.GetProperty("m").GetString() == "held", FromGame("shared\tth\tx0\ttake"));
+            await Thing("x0", m => m.GetProperty("m").GetString() == "home" && m.TryGetProperty("x", out var x) && x.GetInt32() == 1,
+                FromGame("shared\tth\tx0\thome\tused"));
             // 6. Both reconnect: the room keeps where the remote lies and who holds the ball, and both see the same.
             await web.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", ct);
             await pump;
