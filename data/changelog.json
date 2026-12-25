@@ -1,4 +1,5 @@
 [
+  {"id": 2304, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går det att lägga korv på en tallrik och värma den och det stekta ägget i mikron, och det låter när man öppnar korvpaketet, tar ur det och äter.", "issues": [2341], "group": "kitchen"},
   {"id": 2303, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet rycker andra spelare till när de träffas och faller omkull när de slås ut.", "issues": [2348], "group": "avatars"},
   {"id": 2302, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet når du bioduken från båda stolsraderna och kan välja film utan att resa dig.", "issues": [2352]},
   {"id": 2301, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går det att hälla whisky i kaffet, en full kopp rinner över och det hörs när dricksglaset fylls vid kranen.", "issues": [2341], "group": "kitchen"},

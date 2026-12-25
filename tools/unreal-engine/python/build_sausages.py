@@ -34,6 +34,18 @@ sausages / buns as are left in them (ShowCounts, the meshes' visibility), and an
 #3156: a sausage in the hand, E on the frying pan (or the hob) with the pan on the hob and nothing in it, goes into the pan
 (src/eggs.js fryingPan store; "Ställ stekpannan på hällen först" / "Stekpannan är upptagen"), rides it and fries while the
 hob is on (cookRate('sausage', 'pan'), sizzling every 0.8 s); E with an empty hand on the pan takes it out. SState 5, saved.
+#2341 (the microwave and the food sounds):
+- A sausage in the hand, E on a plate: onto the plate's middle (src/life.js putOn; SState 8, .plate), riding it (into the
+  microwave and round on its turntable); the plate is used. E with an empty hand takes it off; a bite of a sausage taken from
+  a plate leaves that plate dirty (src/cooking.js eat, #383).
+- A grilled sausage on a plate on the running microwave's turntable (BP_LundenMicrowave.Live) gathers heat as the egg and
+  the frozen meals (src/microwave.js heatOne: MICROWAVE.clock display seconds per second, a 'microwaved' at warm, hot and
+  burn, saved as .heat); from burn its cooking time is at least SAUSAGE.burnAt (cookBurn). The names ("(varm)") are not shown.
+- Sounds (src/life.js open: sfx.click; src/cooking.js dispense: sfx.rustle, eat: sfx.chew(where, 0.7); src/cookstores.js
+  update: sfx.sizzle at the basket every 1.1 s while the running air fryer cooks a sausage). The click, the chew and the
+  sizzle are the hob's baked waves (hob_audio.py), the rustle the waste's (waste_audio.py).
+Not ported: closing the pack or the bag again (the web's "stänga korvpaketet" is a choice in its action menu, and Unreal's E
+has none); the web has no way to put a sausage back into its pack, and no smoke from a sausage in the air fryer.
 """
 
 import hashlib
@@ -56,7 +68,11 @@ from build_stats import count_function  # noqa: E402  #2876
 PATH = "/Game/Lunden/Kitchen/BP_LundenSausages"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_sausages"
 GRILL = "/Game/Lunden/Outdoor/BP_LundenGrill"
-HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #3156: the frying pan on the hob (build_hob.py, built before this)
+HOB = "/Game/Lunden/Kitchen/BP_LundenHob"
+MICROWAVE = "/Game/Lunden/Kitchen/BP_LundenMicrowave"  # #2341: its turntable warms a plate (build_microwave.py, built before this)
+DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")  # #2341: a plate used / dirty (as build_frozen_meals.py)
+VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"  # build_curtains.py IsLampVisible (an actor shown)
+RUSTLE = "/Game/Lunden/Generated/Kitchen/Audio/SW_LundenWasteRustle"  # #2341: sfx.rustle (waste_audio.py, build_waste.py)  # #3156: the frying pan on the hob (build_hob.py, built before this)
 OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #3156: its tick tells the hob the pan is busy (build_oven.py SausageInPan)
 STAMP = "Lunden.SpecHash"
 LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
@@ -73,6 +89,12 @@ SAVE_EVERY = 5.0  # s: grilling is checkpointed this often (*guess*, as the gril
 IN_PAN = 5  # SState (#3156): in the frying pan (src/eggs.js fryingPan store: it takes a sausage too, #1640)
 SIZZLE_EVERY = 0.8  # s: src/eggs.js update, sfx.sizzle at the pan every 0.8 s while what lies in it fries
 ON_TRAY, IN_BASKET = 6, 7  # SState (#2341): on the oven tray / in the air fryer's basket (src/cookstores.js)
+ON_PLATE = 8  # SState (#2341): on a plate's middle (src/life.js putOn)
+PLATE_LIFT = 0.7  # cm: src/lifemodels.js plate anchors[0] (the middle spot over the plate's foot, as build_hob.py)
+PLATE_AIM = 7.0  # cm: an empty hand aimed this close to a sausage on a plate takes it, not the plate (as build_frozen_meals.py)
+ON_TURNTABLE = 4.0  # cm: a plate this close to the turntable's spot stands in the microwave (build_microwave.py)
+FRYER_SIZZLE = 1.1  # s: src/cookstores.js update, sfx.sizzle at the air fryer's basket while it cooks a sausage
+CHEW_K = 0.7  # src/cooking.js eat: sfx.chew(where, 0.7)
 SPOT_AIM = 6.0  # cm: an empty hand this close to a sausage on the tray takes it, not the tray (as BP_LundenOven FOOD_AIM)
 # #2341: src/cookstores.js add (fullText, shutText) and src/main.js vesselBusy
 STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öppna ugnen först",
@@ -84,7 +106,7 @@ STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öp
 PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
              "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "RestoreSausages", "UseSausages", "EatSausages",
-             "TickSausages", "CountStat", "ShowCounts")
+             "TickSausages", "CountStat", "ShowCounts", "PlateActor", "SoilPlate", "Sound")
 # #2341: src/life.js open ("öppna korvpaketet"): the pack is opened before anything comes out of it (our notice; one E)
 OPEN_TEXTS = {"TextOpenPack": "Du öppnar korvpaketet", "TextOpenBag": "Du öppnar korvbrödspåsen"}
 TEXTS = ("packEmpty", "bagEmpty", "cook", "full", "chicken", "oneSausage")
@@ -101,6 +123,13 @@ def hob_class():
     cls = u.load_class(None, pp.class_path(HOB))
     if not cls:
         raise RuntimeError("Build BP_LundenHob (build_hob.py) before the sausages")
+    return cls
+
+
+def microwave_class():
+    cls = u.load_class(None, pp.class_path(MICROWAVE))
+    if not cls:
+        raise RuntimeError("Build BP_LundenMicrowave (build_microwave.py) before the sausages")
     return cls
 
 
@@ -140,6 +169,14 @@ def variables(grill):
         **{name: pp.STRING for name in STORE_TEXTS},
         # #2873: a sausage grills on a burning kettle (the last one seen), the grill sizzle's clock and count
         "SizzleGrill": typed, "GrillSizzling": pp.BOOL, "GrillSizzleT": pp.REAL, "GrillSizzles": pp.INT,
+        # #2341: the plates (their grab boxes and dish ids), a sausage's plate (-1 none) and the plate it was taken from,
+        # its microwave heat, the microwave, the heat before this frame and the 'microwaved' count
+        "SPlate": pp.array(pp.INT), "SFrom": pp.array(pp.INT), "SHeat": pp.array(pp.REAL),
+        "PlateTags": pp.array(pp.NAME), "PlateIds": pp.array(pp.STRING), "PlateBoxes": pp.array(ACTOR),
+        "Microwave": pp.BP.get_object_reference_type(microwave_class()), "Was": pp.REAL, "Microwaved": pp.INT,
+        # #2341: the sounds (counted for the tests, which run without sound) and the air fryer's sizzle clock
+        "RustleSound": pp.BP.get_object_reference_type(u.SoundBase), "Rustles": pp.INT, "Chews": pp.INT, "Clicks": pp.INT,
+        "FryerSizzling": pp.BOOL, "FryerSizzleT": pp.REAL, "FryerSizzles": pp.INT,
     }
 
 
@@ -225,8 +262,14 @@ def helpers(bp, me, grill):
     kettle = g.cast(found, ["CastToActor"], u.Actor.static_class(), grill)
     g.run(AL + "Array_Add", TargetArray=g.get("Grills"), NewItem=kettle)
     g.exec = done
-    # #3156: the hob (the frying pan) and the oven
-    for var, path, cls in (("Hob", HOB, hob_class()), ("Oven", OVEN, oven_class())):
+    # #2341: the plates' grab boxes (one per PlateIds row, an unfound one None so the rows keep their places)
+    g.run(AL + "Array_Clear", TargetArray=g.get("PlateBoxes"))
+    tag, _, done = g.loop(g.get("PlateTags"))
+    g.run(AL + "Array_Add", TargetArray=g.get("PlateBoxes"),
+          NewItem=g.item(g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag), 0))
+    g.exec = done
+    # #3156: the hob (the frying pan) and the oven; #2341: the microwave
+    for var, path, cls in (("Hob", HOB, hob_class()), ("Oven", OVEN, oven_class()), ("Microwave", MICROWAVE, microwave_class())):
         found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(path))
         none = g.branch(valid(g, found))
         g.set(var, g.cast(found, ["CastToActor"], u.Actor.static_class(), cls))
@@ -353,6 +396,40 @@ def helpers(bp, me, grill):
     g.exec = done
     g.ret(Yes=False)
 
+    # #2341: PlateActor(Index) -> Plate: the plate thing of that PlateIds row (the parent of its grab box), or None
+    g, p = pp.function(bp, "PlateActor", [("Index", pp.INT)], [("Plate", ACTOR)])
+    inside = g.branch(g.op("InRange_IntInt", Value=p["Index"], Min=0, InclusiveMin=True, InclusiveMax=False,
+                           Max=g.pure(AL + "Array_Length", TargetArray=g.get("PlateBoxes"))))
+    box = g.item(g.get("PlateBoxes"), p["Index"])
+    missing = g.branch(valid(g, box))
+    g.ret(Plate=parent(g, box))
+    g.fork(missing, 300).ret(Plate=None)
+    g.fork(inside, 450).ret(Plate=None)
+
+    # #2341: SoilPlate(Index, Level): BPC_LundenDishes on the player's pawn (its Soil: used 1, dirty 2, never cleaner)
+    g, p = pp.function(bp, "SoilPlate", [("Index", pp.INT), ("Level", pp.INT)])
+    g.branch(g.op("GreaterEqual_IntInt", A=p["Index"], B=0))
+    dishes = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), ComponentClass=DISHES)
+    g.branch(valid(g, dishes))
+    typed_dishes = pp.cast_component(g, dishes, DISHES.rsplit(".", 1)[0])
+    g.run(DISHES + ":Soil", target=typed_dishes, Id=g.item(g.get("PlateIds"), p["Index"]), Level=p["Level"])
+
+    # #2341: Sound(Kind, At, Volume): 0 the click, 1 the rustle, 2 the chew (the hob's click and chew, the waste's rustle),
+    # counted (the tests run without sound)
+    g, p = pp.function(bp, "Sound", [("Kind", pp.INT), ("At", pp.VEC), ("Volume", pp.REAL)])
+    hp = hob_class().get_path_name()
+    other = g.branch(ieq(g, p["Kind"], 1))
+    g.set("Rustles", g.op("Add_IntInt", A=g.get("Rustles"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("RustleSound"), Location=p["At"], VolumeMultiplier=p["Volume"])
+    g = g.fork(other, g.y + 250)
+    g.branch(valid(g, g.get("Hob")))
+    for kind, count, name in ((0, "Clicks", "ClickSound"), (2, "Chews", "ChewSound")):
+        this = g.branch(ieq(g, p["Kind"], kind))
+        g.set(count, g.op("Add_IntInt", A=g.get(count), B=1))
+        g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get(name, hp, g.get("Hob")), Location=p["At"],
+              VolumeMultiplier=p["Volume"])
+        g = g.fork(this, g.y + 250)
+
     # #3156: InPan() -> Index: the sausage lying in the frying pan, or -1
     g, _ = pp.function(bp, "InPan", [], [("Index", pp.INT)])
     state, i, done = g.loop(g.get("SState"))
@@ -363,8 +440,9 @@ def helpers(bp, me, grill):
 
 
 FIELDS_S = (("SState", "state", pp.INT), ("SCook", "cook", pp.REAL), ("SBites", "bites", pp.INT), ("SGrill", "grill", pp.INT),
-            ("SSpot", "spot", pp.INT))
+            ("SSpot", "spot", pp.INT), ("SPlate", "plate", pp.INT), ("SFrom", "from", pp.INT), ("SHeat", "heat", pp.REAL))
 FIELDS_B = (("BunState", "state", pp.INT), ("BunSausage", "sausage", pp.INT), ("BunBites", "bites", pp.INT))
+SHIFTED = ("BunSausage", "SPlate", "SFrom")  # saved + 1 (0: none, also for a save from before #2341)
 
 
 def save_functions(bp, me):
@@ -377,7 +455,7 @@ def save_functions(bp, me):
         _, i, done = g.loop(g.get(things))
         for var, field, kind in fields:
             value = g.item(g.get(var), i)
-            if var == "BunSausage":
+            if var in SHIFTED:
                 value = g.op("Add_IntInt", A=value, B=1)  # (0: none)
             number = value if kind == pp.REAL else g.op("Conv_IntToDouble", InInt=value)
             g.run(MAP + "Map_Add", TargetMap=row, Key=key(g, prefix, i, field), Value=number)
@@ -399,7 +477,7 @@ def save_functions(bp, me):
             value = pp.out(found, "Value")
             if kind == pp.INT:
                 value = g.op("Round", A=value)
-                if var == "BunSausage":
+                if var in SHIFTED:
                     value = g.op("Subtract_IntInt", A=value, B=1)
             put(g, var, i, value)
         g.exec = done
@@ -422,6 +500,23 @@ def use(bp, me, grill):
         h.run(me + ":Refuse", Text=text(h, name))
         h.ret(Used=True)
 
+    # 0. #2341: an empty hand aimed at a plate within PLATE_AIM of a sausage lying on it: the sausage, not the plate (as the
+    #    frozen meals); further out the plate is taken with the sausage riding it
+    plate = g.pure(AL + "Array_Find", TargetArray=g.get("PlateBoxes"), ItemToFind=hit)
+    z = g.branch(both(g, g.op("Not_PreBool", A=has), g.op("GreaterEqual_IntInt", A=plate, B=0)))
+    cam = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    ahead = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=cam))
+    root, i, done = g.loop(g.get("Sausages"))
+    g.branch(both(g, ieq(g, g.item(g.get("SState"), i), ON_PLATE), ieq(g, g.item(g.get("SPlate"), i), plate)))
+    rel = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=root),
+               B=g.pure("PlayerCameraManager:GetCameraLocation", target=cam))
+    across = g.op("VSize", A=g.op("Subtract_VectorVector", A=rel, B=g.op("Multiply_VectorFloat", A=ahead,
+                                                                         B=g.op("Dot_VectorVector", A=rel, B=ahead))))
+    g.branch(g.op("Less_DoubleDouble", A=across, B=PLATE_AIM))
+    g.ret(Used=False, GrabOverride=g.item(g.get("SBoxes"), i))
+    g.exec = done
+    join(g, g.exec, z)
+
     y = 500
     # 1. an empty hand on the pack (the bag) put down outside the fridge (the pantry): one sausage (bun) into the hand
     #    (src/cooking.js dispense)
@@ -437,6 +532,7 @@ def use(bp, me, grill):
         f = g.fork(shut, y + 250)
         f.set(opened, True)
         f.run(me + ":SaveSausages")
+        f.run(me + ":Sound", Kind=0, At=f.pure("Actor:K2_GetActorLocation", target=f.get(thing)), Volume=1.0)  # (sfx.click)
         say_hud.notice(f, f.get(note))
         f.ret(Used=True)
         first = g.node_of(me + ":FirstIn", Buns=buns)
@@ -446,6 +542,9 @@ def use(bp, me, grill):
         if not buns:
             put(g, "SCook", index, 0.0)
             put(g, "SBites", index, 0)
+            put(g, "SPlate", index, -1)  # #2341
+            put(g, "SFrom", index, -1)
+            put(g, "SHeat", index, 0.0)
         else:
             put(g, "BunSausage", index, -1)
             put(g, "BunBites", index, 0)
@@ -454,6 +553,7 @@ def use(bp, me, grill):
             "Actor:K2_GetActorLocation", target=g.get(thing)), B=g.op("MakeVector", X=0, Y=0, Z=LIFT_CM)), bSweep=False, bTeleport=True)
         g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
         g.run(me + ":SaveSausages")
+        g.run(me + ":Sound", Kind=1, At=g.pure("Actor:K2_GetActorLocation", target=g.get(thing)), Volume=1.0)  # #2341: sfx.rustle
         g.ret(Used=False, GrabOverride=g.item(g.get(boxes), index))
         refuse(g.fork(left, y + 150), empty)
         y += 400
@@ -547,6 +647,21 @@ def use(bp, me, grill):
     y += 600
     g = g.fork(at_basket, y)
     join(g, g.exec, no_oven)
+    # 2f. #2341: on a plate: onto its middle (src/life.js putOn); it rides the plate, which is used
+    plate = g.pure(AL + "Array_Find", TargetArray=g.get("PlateBoxes"), ItemToFind=hit)
+    at_plate = g.branch(g.op("GreaterEqual_IntInt", A=plate, B=0))
+    thing = pp.out(g.node_of(me + ":PlateActor", Index=plate), "Plate")
+    gone = g.branch(valid(g, thing))
+    put(g, "SState", i, ON_PLATE)
+    put(g, "SPlate", i, plate)
+    g.run(me + ":SoilPlate", Index=plate, Level=1)
+    g.run(me + ":SaveSausages")
+    frame = g.pure("Actor:GetTransform", target=thing)
+    g.ret(Used=False, Place=True, PlaceLocation=g.op("TransformLocation", T=frame, Location=g.op("MakeVector", X=0, Y=0, Z=PLATE_LIFT)),
+          PlaceRotation=g.pure("Actor:K2_GetActorRotation", target=thing))
+    g = g.fork(at_plate, y + 200)
+    join(g, g.exec, gone)
+    y += 400
     # 2a. on a kettle (or a sausage on its grate): onto the next free spot of that grate (src/sausages.js grate store)
     aim = g.node_of(me + ":AimedGrill", Hit=hit)
     k = pp.out(aim, "Index")
@@ -612,6 +727,8 @@ def eat(bp, me):
     other = g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
     cooked = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("SCook"), i), B=g.get("Seconds")))
     put(g, "SBites", i, g.op("Add_IntInt", A=g.item(g.get("SBites"), i), B=1))
+    g.run(me + ":Sound", Kind=2, At=g.pure("Actor:K2_GetActorLocation", target=p["Held"]), Volume=CHEW_K)  # #2341: sfx.chew
+    g.run(me + ":SoilPlate", Index=g.item(g.get("SFrom"), i), Level=2)  # #2341: the plate it was taken from: crumbs, dirty
     g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("SBites"), i), B=g.get("SausageBites")))
     g.run(me + ":SaveSausages")
@@ -627,6 +744,7 @@ def eat(bp, me):
     j = pp.out(g.node_of(me + ":BunOf", Thing=p["Held"]), "Index")
     none = g.branch(g.op("GreaterEqual_IntInt", A=j, B=0))
     put(g, "BunBites", j, g.op("Add_IntInt", A=g.item(g.get("BunBites"), j), B=1))
+    g.run(me + ":Sound", Kind=2, At=g.pure("Actor:K2_GetActorLocation", target=p["Held"]), Volume=CHEW_K)  # #2341: sfx.chew
     g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("BunBites"), j), B=g.get("BunBitesMax")))
     g.run(me + ":SaveSausages")
@@ -685,7 +803,9 @@ def tick(bp, me, grill):
     g.set("GrillSizzling", False)
     g.set("AnyOnTray", False)
     g.set("AnyInFryer", False)
+    g.set("FryerSizzling", False)  # #2341
     op = oven_class().get_path_name()
+    mp = microwave_class().get_path_name()
 
     def oven(name):
         return g.get(name, op, g.get("Oven"))
@@ -693,6 +813,17 @@ def tick(bp, me, grill):
     top = g.op("Add_DoubleDouble", A=g.get("BurnAt"), B=g.get("Seconds"))
     root, i, done = g.loop(g.get("Sausages"))
     held = g.pure(me + ":Held", result="Yes", Thing=root)
+    # #2341: taken off its plate into the hand: out, remembering the plate (crumbs on it when bitten); anything else that
+    # is not out forgets it
+    taken = g.branch(both(g, ieq(g, g.item(g.get("SState"), i), ON_PLATE), held))
+    put(g, "SState", i, 1)
+    put(g, "SFrom", i, g.item(g.get("SPlate"), i))
+    put(g, "SPlate", i, -1)
+    g.run(me + ":SaveSausages")
+    join(g, g.exec, taken)
+    kept = g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("SState"), i), B=1))
+    put(g, "SFrom", i, -1)
+    join(g, g.exec, kept)
     # taken off its grate into the hand (src/life.js take): out
     taken = g.branch(both(g, either(g, *[ieq(g, g.item(g.get("SState"), i), n) for n in (2, IN_PAN, ON_TRAY, IN_BASKET)]), held))
     put(g, "SState", i, 1)
@@ -753,10 +884,38 @@ def tick(bp, me, grill):
         put(g, "SCook", i, g.op("FMin", A=top, B=g.op("Add_DoubleDouble", A=g.item(g.get("SCook"), i),
                                                        B=g.op("Multiply_DoubleDouble", A=delta, B=g.get(rate)))))
         g.set("Cooking", True)
+        if state == IN_BASKET:
+            g.set("FryerSizzling", True)  # #2341: src/cookstores.js update (the air fryer only)
         join(g, g.exec, here, no_oven, no_parent, cold)
+    # #2341: on a plate: on its middle (riding it into the microwave and round on its turntable); on the running microwave's
+    # turntable a grilled sausage warms (src/microwave.js heatables / heatOne; cookBurn SAUSAGE.burnAt)
+    lying = g.branch(ieq(g, g.item(g.get("SState"), i), ON_PLATE))
+    plate = pp.out(g.node_of(me + ":PlateActor", Index=g.item(g.get("SPlate"), i)), "Plate")
+    found = g.branch(valid(g, plate))
+    g.run(me + ":Ride", Thing=root, Parent=plate, Location=g.op("MakeVector", X=0, Y=0, Z=PLATE_LIFT),
+          Rotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=0))
+    no_mw = g.branch(valid(g, g.get("Microwave")))
+    mw = g.get("Microwave")
+    cold = g.branch(both(g, g.get("Live", mp, mw), g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("SCook"), i), B=g.get("Seconds"))))
+    away = g.branch(g.op("Less_DoubleDouble", B=ON_TURNTABLE, A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=plate),
+                                                                 V2=g.get("Turntable", mp, mw))))
+    g.set("Was", g.item(g.get("SHeat"), i))
+    put(g, "SHeat", i, g.op("FMin", A=g.op("Add_DoubleDouble", A=g.get("Burn", mp, mw), B=30), B=g.op(
+        "Add_DoubleDouble", A=g.get("Was"), B=g.op("Multiply_DoubleDouble", A=delta, B=g.get("Clock", mp, mw)))))
+    now = g.item(g.get("SHeat"), i)
+    crossed = [g.op("SelectInt", A=1, B=0, bPickA=both(g, g.op("Less_DoubleDouble", A=g.get("Was"), B=g.get(t, mp, mw)),
+                                                         g.op("GreaterEqual_DoubleDouble", A=now, B=g.get(t, mp, mw))))
+               for t in ("Warm", "Hot", "Burn")]
+    g.set("Microwaved", g.op("Add_IntInt", A=g.get("Microwaved"), B=g.op("Add_IntInt", A=crossed[0], B=g.op(
+        "Add_IntInt", A=crossed[1], B=crossed[2]))))  # (src/microwave.js: a 'microwaved' event per threshold)
+    burnt = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("SHeat"), i), B=g.get("Burn", mp, mw)))
+    put(g, "SCook", i, g.op("FMax", A=g.item(g.get("SCook"), i), B=g.get("BurnAt")))
+    join(g, g.exec, burnt)
+    g.set("Cooking", True)  # (checkpointed as the grilling)
+    join(g, g.exec, lying, found, no_mw, cold, away)
     # what shows: out or on a grate (the hand shows every part of a thing it shows; the TargetPoint root and the box never)
     state = g.item(g.get("SState"), i)
-    shown = either(g, *[ieq(g, state, n) for n in (1, 2, IN_PAN, ON_TRAY, IN_BASKET)])
+    shown = either(g, *[ieq(g, state, n) for n in (1, 2, IN_PAN, ON_TRAY, IN_BASKET, ON_PLATE)])
     g.run("Actor:SetActorHiddenInGame", target=root, bNewHidden=True)
     box = g.item(g.get("SBoxes"), i)
     g.run("Actor:SetActorHiddenInGame", target=box, bNewHidden=True)
@@ -770,6 +929,15 @@ def tick(bp, me, grill):
         g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=is_open)
         join(g, g.exec, inside, no_oven, no_tray)
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("SParts"), i), bNewHidden=g.op("Not_PreBool", A=shown))
+    # #2341: on a plate it is hidden with the plate (a pocketed plate)
+    if pp.ASSETS.does_asset_exist(VISIBILITY):  # (an Actor graph's bHidden getter always means self: build_curtains.py)
+        on_plate = g.branch(ieq(g, g.item(g.get("SState"), i), ON_PLATE))
+        plate = pp.out(g.node_of(me + ":PlateActor", Index=g.item(g.get("SPlate"), i)), "Plate")
+        found = g.branch(valid(g, plate))
+        seen = g.pure(pp.class_path(VISIBILITY) + ":IsLampVisible", result="Visible", Lamp=plate)
+        g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("SParts"), i), bNewHidden=g.op("Not_PreBool", A=seen))
+        g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=both(g, seen, g.op("Not_PreBool", A=held)))
+        join(g, g.exec, on_plate, found)
     # its colour (sausagemodels.js sausageColor: raw -> grilled over SAUSAGE.seconds, -> burnt from burnAt over seconds) and
     # length (shorter by its bites)
     cook = g.item(g.get("SCook"), i)
@@ -804,6 +972,15 @@ def tick(bp, me, grill):
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound", hp, g.get("Hob")),
           Location=g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=sizzling), Location=g.get("Grate", gp, sizzling)))
     join(g, g.exec, still, wait)
+    # #2341: while the running air fryer cooks a sausage, sfx.sizzle at its basket every 1.1 s (src/cookstores.js update)
+    quiet = g.branch(both(g, g.get("FryerSizzling"), valid(g, g.get("Hob")), valid(g, g.get("Oven"))))
+    g.set("FryerSizzleT", g.op("Subtract_DoubleDouble", A=g.get("FryerSizzleT"), B=delta))
+    wait = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("FryerSizzleT"), B=0))
+    g.set("FryerSizzleT", FRYER_SIZZLE)
+    g.set("FryerSizzles", g.op("Add_IntInt", A=g.get("FryerSizzles"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound", hp, g.get("Hob")),
+          Location=g.pure("Actor:K2_GetActorLocation", target=oven("FryerAnchor")))
+    join(g, g.exec, quiet, wait)
     # each kettle knows its sausages (its lid stays open over them; the chicken is refused: BP_LundenGrill Food)
     kettle, _, done = g.loop(g.get("Grills"))
     g.set("Food", g.op("SelectInt", A=g.get("Food1"), B=g.get("Food2"), bPickA=g.get("Saved", gp, kettle)), gp, kettle)
@@ -901,11 +1078,19 @@ def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
 
 
+def rustle():
+    """#2341: the waste's baked sfx.rustle (build_waste.py, built before this)."""
+    sound = u.load_asset(RUSTLE)
+    if not sound:
+        raise RuntimeError("Missing " + RUSTLE + " (build_waste.py)")
+    return sound
+
+
 def box_of(store):
     return u.Vector(*store["min"]), u.Vector(*store["max"])
 
 
-def build_level(cls, spec, appliances):
+def build_level(cls, spec, appliances, plates):
     maps = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     zone = spec["zone"]
@@ -963,7 +1148,8 @@ def build_level(cls, spec, appliances):
     n = len(spec["sausages"])
     values = {
         "Sausages": sausages, "SBoxes": s_boxes, "SParts": s_parts, "SState": [0] * n, "SCook": [0.0] * n, "SBites": [0] * n,
-        "SGrill": [0] * n, "SSpot": [0] * n,
+        "SGrill": [0] * n, "SSpot": [0] * n, "SPlate": [-1] * n, "SFrom": [-1] * n, "SHeat": [0.0] * n,  # #2341
+        "PlateTags": [u.Name("carry:" + i) for i in plates], "PlateIds": plates, "RustleSound": rustle(),
         "Buns": buns, "BunBoxes": b_boxes, "BunParts": b_parts, "BunPartOf": part_of, "BunLinks": links,
         "BunState": [0] * len(buns), "BunSausage": [-1] * len(buns), "BunBites": [0] * len(buns),
         "Spots1": [u.Vector(*v) for v in spec["grills"]["courtyard"]], "Spots2": [u.Vector(*v) for v in spec["grills"]["patio"]],
@@ -996,13 +1182,15 @@ def main(argv):
     interaction = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]
     spec = interaction["sausages"]
     appliances = {name: interaction[name]["sausage"] for name in ("oven", "airFryer")}  # #2341
+    plates = list(interaction["microwave"]["plates"])  # #2341: the kitchen's plates (export-microwave.js)
     cls, signature = build_blueprint()
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
     level = generated / "Kitchen/Level_l1007_sausages.umap"
     stamp = level.with_name("build-stamp-sausages.json")
     inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
-              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec, "appliances": appliances}
+              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec, "appliances": appliances,
+              "plates": plates}
     if "--check" in argv:
         old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
         if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():
@@ -1014,7 +1202,7 @@ def main(argv):
         if old.get("inputs") == inputs and old.get("level") == hashlib.sha256(level.read_bytes()).hexdigest():
             u.log("LUNDEN_SAUSAGES_BUILD_OK (unchanged)")
             return
-    build_level(cls, spec, appliances)
+    build_level(cls, spec, appliances, plates)
     stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
                                 indent=1, sort_keys=True) + "\n", encoding="utf-8")
     u.log("LUNDEN_SAUSAGES_BUILD_OK")

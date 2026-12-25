@@ -16,7 +16,11 @@ and the time button; the plate on the turntable turns 1.2 rad/s while it runs. T
 while the door is open or it runs and the mains are on: the web's emissive lamp housing plus a real, shadowless point light
 in the cavity (#2952), so the plate and the liner are lit. While it heats (#3175, src/microwave.js litPane) the door's black pane
 glows through its mesh: an additive plane just in front of the pane with the web's dotted warm gradient.
-Build before build_hand.py.
+#2341 (HeatEgg): the fried egg on a plate on the turntable warms while it runs live (src/microwave.js heatables / heatOne:
+ITEMS.friedEgg heat, only once fried): BP_LundenHob's EggHeat gathers MICROWAVE.clock display seconds per second up to
+heat.burn + 30, a 'microwaved' at each of warm, hot and burn (EggMicrowaved), and from burn its cooking time is at least
+EGG.burnAt (cookBurn: "det brända ägget"). The egg's names ("(varm)", "(het)") are not shown in Unreal.
+Build after build_hob.py, before build_hand.py.
 """
 
 import hashlib
@@ -37,6 +41,7 @@ from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenMicrowave"
+HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2341: the fried egg (build_hob.py, built before this)
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_microwave"
 FOLDER = "/Game/Lunden/Kitchen"
 STAMP = "Lunden.SpecHash"
@@ -60,7 +65,9 @@ VARIABLES = {**{name: ACTOR for name in REFS}, "Plates": pp.array(ACTOR), "Plate
              "ClickSound": pp.BP.get_object_reference_type(u.SoundBase),
              "HumPlaying": pp.BP.get_object_reference_type(u.AudioComponent), "Humming": pp.BOOL, "Live": pp.BOOL,
              "Dings": pp.INT, "Clicks": pp.INT, "Spin": pp.REAL,
-             "LampOn": pp.BOOL, "LampCandela": pp.REAL}  # #2934: the cavity lamp (src/ovens.js ApplianceDoor update)
+             "LampOn": pp.BOOL, "LampCandela": pp.REAL,  # #2934: the cavity lamp (src/ovens.js ApplianceDoor update)
+             # #2341: MICROWAVE.heat (display seconds), the egg's heat before this frame and its 'microwaved' count
+             "Warm": pp.REAL, "Hot": pp.REAL, "Burn": pp.REAL, "EggWas": pp.REAL, "EggMicrowaved": pp.INT}
 # #2934: the cavity lamp's light. A real microwave lamp is a 20-25 W bulb (~200 lm, ~16 cd) a hand's breadth from the liner;
 # half of that keeps the open cavity bright without blowing out the kitchen's exposure (*guess*). The range just covers the
 # cavity from the lamp's corner; shadowless (one shadow-casting light, as the web), and the carcass's outer faces turn away
@@ -77,7 +84,7 @@ PANE_GLOW = 12.0
 PANE_OUT = 0.1  # cm in front of the pane
 SPIN_DEG = math.degrees(1.2)  # deg/s: src/microwave.js update, spin += dt * 1.2 (radians)
 FUNCTIONS = ("Click", "Sounds", "SpinPlate", "FindFixtures", "Powered", "DoorOpen", "PlateIn", "PlateHeld", "Seconds", "Refuse", "Stop", "Display",
-             "TickMicrowave", "UseMicrowave")
+             "TickMicrowave", "UseMicrowave", "HeatEgg")
 
 
 def join(g, *pins):
@@ -212,6 +219,53 @@ def helpers(bp, me):
           bSweep=False, bTeleport=True)
 
 
+def hob_class():
+    cls = u.load_class(None, pp.class_path(HOB))
+    if not cls:
+        raise RuntimeError("Build BP_LundenHob (build_hob.py) before the microwave")
+    return cls
+
+
+def heat_egg(bp, me):
+    """#2341: HeatEgg(Delta), while it runs live: the fried egg on a plate on the turntable (src/microwave.js heatOne)."""
+    hob_cls = hob_class()
+    hp = hob_cls.get_path_name()
+    g, p = pp.function(bp, "HeatEgg", [("Delta", pp.REAL)])
+    # the hob is found once (the levels stream in their own order)
+    known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hob")))
+    f = g.fork(known, 300)
+    f.set("Hob", f.cast(f.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB)), ["CastToActor"],
+                        u.Actor.static_class(), hob_cls))
+    join(g, g.exec, f.exec)
+    hob = g.get("Hob")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hob))
+    # out of the pan, lying on a plate (EggPlate is 1-based), fried (heatables: needsCooking and machine.cooked)
+    g.branch(both(g, g.op("EqualEqual_IntInt", A=g.get("EggState", hp, hob), B=2),
+                  g.op("Greater_IntInt", A=g.get("EggPlate", hp, hob), B=0)))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Cook", hp, hob), B=g.get("EggSeconds", hp, hob)))
+    index = g.op("Subtract_IntInt", A=g.get("EggPlate", hp, hob), B=1)
+    g.branch(g.op("Less_IntInt", A=index, B=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("PlateBoxes", hp, hob))))
+    box = g.item(g.get("PlateBoxes", hp, hob), index)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=box))
+    plate = g.pure("Actor:GetAttachParentActor", target=box)
+    g.branch(g.op("Less_DoubleDouble", B=ON_TURNTABLE, A=g.op(
+        "Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=plate), V2=g.get("Turntable"))))
+    g.set("EggWas", g.get("EggHeat", hp, hob))
+    g.set("EggHeat", g.op("FMin", A=g.op("Add_DoubleDouble", A=g.get("Burn"), B=30), B=g.op(
+        "Add_DoubleDouble", A=g.get("EggWas"), B=g.op("Multiply_DoubleDouble", A=p["Delta"], B=g.get("Clock")))), hp, hob)
+    now = g.get("EggHeat", hp, hob)
+    crossed = [g.op("SelectInt", A=1, B=0, bPickA=both(g, g.op("Less_DoubleDouble", A=g.get("EggWas"), B=g.get(t)),
+                                                         g.op("GreaterEqual_DoubleDouble", A=now, B=g.get(t))))
+               for t in ("Warm", "Hot", "Burn")]
+    g.set("EggMicrowaved", g.op("Add_IntInt", A=g.get("EggMicrowaved"), B=g.op("Add_IntInt", A=crossed[0], B=g.op(
+        "Add_IntInt", A=crossed[1], B=crossed[2]))))
+    # burnt (cookBurn: EGG.burnAt): its cooking time at least burnAt
+    burnt = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("EggHeat", hp, hob), B=g.get("Burn")))
+    g.set("Cook", g.op("FMax", A=g.get("Cook", hp, hob), B=g.get("BurnAt", hp, hob)), hp, hob)
+    join(g, g.exec, burnt)
+    g.run(hp + ":CheckpointHob", target=hob)
+
+
 def display(bp, me):
     """Display(): the digits (src/microwave.js draw): m:ss of the time left while running, else of the chosen time, or "End"
     after a finished programme; green while running, blue otherwise, dark in a power cut."""
@@ -251,6 +305,7 @@ def tick(bp, me):
     idle = g.branch(g.get("Live"))
     g.set("Left", g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=g.get("Left"), B=p["Delta"])))
     g.run(me + ":SpinPlate", Delta=p["Delta"])  # #2934
+    g.run(me + ":HeatEgg", Delta=p["Delta"])  # #2341
     running = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("Left"), B=0))
     g.run(me + ":Stop")
     g.set("Done", True)  # 0:00: the ding (src/microwave.js: sfx.microDing(pos, MICROWAVE.beeps), #2934)
@@ -529,13 +584,15 @@ def build_blueprint():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    pp.variables(bp, VARIABLES)
-    for name in VARIABLES:
+    wanted = {**VARIABLES, "Hob": pp.BP.get_object_reference_type(hob_class())}  # #2341
+    pp.variables(bp, wanted)
+    for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
     find_fixtures(bp)
     helpers(bp, me)
     display(bp, me)
+    heat_egg(bp, me)  # #2341 (before the tick calls it)
     tick(bp, me)
     use(bp, me)
     g = pp.events(bp)
@@ -661,6 +718,7 @@ def build_level(cls, spec, signature):
         "Turntable": u.Vector(*spec["turntable"]), "Presets": [int(s) for s in spec["presets"]],
         "Clock": float(spec["clock"]), "Preset": int(spec["preset"]), "DefaultPreset": int(spec["preset"]),
         "DoorSeconds": float(spec["doorSeconds"]),
+        "Warm": float(spec["heat"]["warm"]), "Hot": float(spec["heat"]["hot"]), "Burn": float(spec["heat"]["burn"]),  # #2341
         "TextShut": spec["texts"]["shut"], "TextPower": spec["texts"]["power"], "TextEmpty": spec["texts"]["empty"],
         "TextFull": spec["texts"]["full"], "TextRunning": spec["texts"]["running"],
         "TextStopFirst": spec["texts"]["stopFirst"], "TextDone": spec["texts"]["done"],

@@ -189,9 +189,11 @@ def run():
               and shown("PackLinks") == len(sausages) and shown("BagLinks") == len(buns) and not sv("PackOpen"))
         # 1. a bun out of the bag, put down on the ground
         yield from use("patio", sv("BagBox").get_actor_location(), back=0.9)
-        check("#2341: the first E opens the bag", sv("BagOpen") and held() is None and list(sv("BunState"))[0] == 0)
+        check("#2341: the first E opens the bag with a click", sv("BagOpen") and held() is None and list(sv("BunState"))[0] == 0
+              and sv("Clicks") == 1, clicks=sv("Clicks"))
         yield from use("patio", sv("BagBox").get_actor_location(), back=0.9)
         check("E on the bun bag takes a bun into the hand", held() == buns[0] and list(sv("BunState"))[0] == 1, hit=result["lastAim"])
+        check("#2341: and rustles (sfx.rustle)", sv("Rustles") == 1, rustles=sv("Rustles"))
         yield from use("patio", b + u.Vector(-15, -75, 0), back=0.9)
         check("E on the ground puts the bun down", held() is None and list(sv("BunState"))[0] == 1
               and not buns[0].get_attach_parent_actor(), hit=result["lastAim"], held=str(held()))
@@ -202,6 +204,8 @@ def run():
         yield from use("patio", sv("PackBox").get_actor_location(), back=0.9)
         check("E on the sausage pack takes a sausage", held() == sausages[0] and list(sv("SState"))[0] == 1
               and not sv("SParts")[0].get_editor_property("hidden"), hit=result["lastAim"])
+        check("#2341: the pack opened with a click and gave it with a rustle", sv("Clicks") == 2 and sv("Rustles") == 2,
+              clicks=sv("Clicks"), rustles=sv("Rustles"))
         raw = colour(0)
         yield from use("patio", gp("patio", "Pick").get_actor_location())
         spot = u.MathLibrary.transform_location(state["patio"].get_actor_transform(), u.Vector(*SPEC["grills"]["patio"][0]))
@@ -241,8 +245,10 @@ def run():
         yield from picture("hotdog-on-patio", "patio", buns[0].get_actor_location())
         yield from use("patio", sv("BunBoxes")[0].get_actor_location(), back=0.9)
         check("E takes the hot dog", held() == buns[0], hit=result["lastAim"])
+        chews = sv("Chews")
         for bite in range(SPEC["bites"]["bun"]):
             yield from sky("patio")
+        check("#2341: each bite of the hot dog chews (sfx.chew)", sv("Chews") - chews == SPEC["bites"]["bun"], chews=sv("Chews") - chews)
         bitten = state["hand"].get_editor_property("BiteCount")  # (#2341: the last bite has nothing left to move)
         check("the hot dog goes to the mouth for each bite", bitten >= SPEC["bites"]["bun"] - 1, bitten=bitten)
         check("four bites eat it up", held() is None and list(sv("BunState"))[0] == 2 and list(sv("SState"))[0] == 4 and sv("Hotdogs") == 1,

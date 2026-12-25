@@ -1,0 +1,45 @@
+{
+ "Sausages2873": {
+  "passed": 41,
+  "of": 41,
+  "sounds": [
+   {
+    "check": "#2341: the first E opens the bag with a click",
+    "ok": true,
+    "clicks": 1
+   },
+   {
+    "check": "#2341: and rustles (sfx.rustle)",
+    "ok": true,
+    "rustles": 1
+   },
+   {
+    "check": "#2341: the pack opened with a click and gave it with a rustle",
+    "ok": true,
+    "clicks": 2,
+    "rustles": 2
+   },
+   {
+    "check": "#2341: each bite of the hot dog chews (sfx.chew)",
+    "ok": true,
+    "chews": 4
+   }
+  ]
+ },
+ "SausageAppliances2341": {
+  "passed": 24,
+  "of": 24,
+  "sounds": [
+   {
+    "check": "#2341: the running air fryer sizzles at its basket every 1.1 s (src/cookstores.js)",
+    "ok": true,
+    "sizzles": 1
+   },
+   {
+    "check": "#2341: each bite chews (sfx.chew)",
+    "ok": true,
+    "chews": 3
+   }
+  ]
+ }
+}

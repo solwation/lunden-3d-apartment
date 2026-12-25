@@ -2124,6 +2124,15 @@ with #2933 ([below](#frozen-meals-2933)); the sounds, the turning plate and the 
   plate out through it. Refusals go to `LastRefusal`, the log and the badge line (#2874).
 - **Save.** As on the web (`src/keep.js` `NOT_OPENABLE`), the microwave itself is not kept: a restart finds it off at
   60 s. The plate stays where the hand's save put it.
+- <a id="warming-the-egg-and-a-sausage-in-the-microwave-2341"></a>**Warming the egg and a sausage (#2341,
+  `src/microwave.js` `heatables` / `heatOne`).** While it runs live, a fried egg (`BP_LundenHob`, out of the pan on a
+  plate) and a grilled sausage on a plate (`BP_LundenSausages`, `SState` 8) whose plate stands on the turntable gather
+  heat: `MICROWAVE.clock` display seconds per second up to `heat.burn` + 30, a 'microwaved' at each of `warm`, `hot` and
+  `burn` (`EggMicrowaved` here, `Microwaved` on the sausages), and from `burn` their cooking time is at least
+  `EGG.burnAt` / `SAUSAGE.burnAt` (`cookBurn`). Raw food is left alone. The microwave owns the egg's heating (`HeatEgg`,
+  since the hob is built before it); the sausages heat themselves, as the frozen meals do. Saved as `l1007.hob.EggHeat`
+  and `l1007.sausages.s<i>.heat`. As on the web nothing changes in their looks; the web's names "(varm)", "(het)" and
+  "(bränd)" are not shown in Unreal. Test: `test_microwave_food` (web views: `microwave-food-web.cjs`).
 - **Sounds and turntable (#2934, `micro_audio.py`).** `sfx.microHum` (100 Hz sawtooth low-passed at 420 Hz, a one-second
   loop faded in over 0.4 s and out over 0.3 s) while it runs live, so an open door or a power cut silences it;
   `sfx.microDing` (`MICROWAVE.beeps` 1760 Hz dings) at 0:00; `sfx.click` on the panel and the time button. The plate on the
@@ -2141,8 +2150,7 @@ with #2933 ([below](#frozen-meals-2933)); the sounds, the turning plate and the 
   both out. `TickMicrowave` touches `Pane`, `Lamp` and `LampLight` each behind its own `IsValid` branch (#3184): a
   microwave level built before them (an ImportOnly sync after a pull) leaves them None, which logged Accessed None every
   frame and failed every PIE test in `L_Lunden`; rebuild the level with `build_microwave.py` to get the lamp and pane.
-- **Not ported:** heating other food than the frozen meals (the fried egg's and the sausage's
-  `heat`). The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
+- The door's own sound came with the oven's (#2872, [below](#oven-and-oven-tray-2872)).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)
@@ -2152,6 +2160,9 @@ run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.
 copy tools\unreal-engine\tests\test_microwave.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_microwave
 tools/browsertest.sh node tools/unreal-engine/tests/microwave-web.cjs http://localhost:PORT OUT RESULT_JSON   (the web half)
+copy tools\unreal-engine\tests\test_microwave_food.py unreal\Lunden\Content\Python\   (the egg and a sausage warmed, #2341; after build_hob.py, build_sausages.py)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_microwave_food
+tools/browsertest.sh node tools/unreal-engine/tests/microwave-food-web.cjs http://localhost:PORT OUT RESULT_JSON   (its web half)
 ```
 
 Results: [docs/verification/2640/](../verification/2640/README.md).
@@ -2418,8 +2429,15 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   The first E on a pack or bag put down outside its store opens it (#2341, `life.js` `open`, a badge line; saved
   `packOpen` / `bagOpen`), the pack and bag show what is left in them (`ShowCounts` hides the taken links and buns) and an
   eaten hot dog counts `hotdogs` ("Korv med bröd!" and its points).
-  *Not ported:* the rustle and chew sounds, closing the pack or bag again, putting a sausage back
-  into its pack. (Oven tray and air fryer: see "Oven and oven tray".)
+  A sausage in the hand, E on a plate lays it on the plate's middle (#2341, `life.js` `putOn`; `SState` 8, saved `.plate`),
+  riding the plate into the microwave ([warming food](#warming-the-egg-and-a-sausage-in-the-microwave-2341)); the plate is
+  used, and a bite of a sausage taken from it leaves it dirty (`.from`). Sounds (#2341): `sfx.click` when the pack or bag
+  is opened, `sfx.rustle` when something is taken out (the waste's `SW_LundenWasteRustle`), `sfx.chew` (0.7) at each bite
+  of a sausage, bun or hot dog (the hob's chew), `sfx.sizzle` at the air fryer's basket every 1.1 s while it cooks a
+  sausage (`src/cookstores.js`); `Clicks`, `Rustles`, `Chews` and `FryerSizzles` for the tests.
+  *Not ported:* closing the pack or bag again (the web's "stänga korvpaketet" is a choice in its action menu; Unreal's E
+  has none). The web has no way to put a sausage back into its pack and no smoke from a sausage in the air fryer, so
+  neither has Unreal. (Oven tray and air fryer: see "Oven and oven tray".)
 - **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
   sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
   `GRILL.sparks` sparks (a 1.2–2.7 s life, 1.6 m over the rim, spreading ±0.2 m) are one mesh of tiny quads per effect

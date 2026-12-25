@@ -87,11 +87,13 @@ def linear(hex_):
     return u.LinearColor(*(channel(int(hex_[i:i + 2], 16)) for i in (0, 2, 4)), 1.0)
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
          "RawOut": pp.BOOL, "FishTaken": pp.INT, "FishOut": pp.BOOL, "CartonOpen": pp.BOOL, "EggPlate": pp.INT,
-         "EggFromPlate": pp.INT}
+         "EggFromPlate": pp.INT, "EggHeat": pp.REAL}
 # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down). #2847: FishTaken counts the fish fingers
 # out of the pack (src/fishfingers.js FishPack left = FISH.n − FishTaken), FishOut: the one finger is out of it. #2874: CartonOpen
 # is the egg carton's pkg (closed / open, src/life.js open). EggPlate: the plate (1-based, 0 none) the egg lies on
 # (src/life.js putOn); EggFromPlate: the plate the egg in the hand was taken from (cooking.js eat: crumbs on it).
+# #2341: EggHeat: the fried egg's microwave heat (src/microwave.js heatOne, machine.heat in display seconds), which
+# BP_LundenMicrowave (build_microwave.py HeatEgg, built after this) gathers while the egg's plate turns in it.
 REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBox", "Egg", "EggBox", "TapBox", "Carton",
         "CartonBox", "Drawer", "Fish", "FishBox", "PackBox")
 VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts", "FishParts")}, **STATE,
@@ -350,6 +352,7 @@ def timed(bp, me):
     g.set("RawOut", False)
     g.set("EggState", 1)
     g.set("Cook", 0)
+    g.set("EggHeat", 0)  # #2341: a new egg, not yet microwaved
     g.set("Bitten", 0)
     g.set("Dirty", True)
     g.set("SizzleT", 0)

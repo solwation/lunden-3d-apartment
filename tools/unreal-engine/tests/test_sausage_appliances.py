@@ -238,8 +238,11 @@ def run():
         check("the fryer runs with the sausage", ov("FryerRunning") and not ov("FryerOpen"), refusal=ov("LastRefusal"))
         yield from set_door(False)
         start = [cook(0), cook(2)]
+        hissed = sv("FryerSizzles")
         yield from seconds(2.0)
         oven_done, fryer_done = cook(0) - start[0], cook(2) - start[1]
+        check("#2341: the running air fryer sizzles at its basket every 1.1 s (src/cookstores.js)",
+              1 <= sv("FryerSizzles") - hissed <= 3, sizzles=sv("FryerSizzles") - hissed)
         rate = OVEN["sausage"]["rate"]
         check("the shut oven cooks the tray's sausages at its rate and the fryer its own at its rate",
               1.6 * rate < oven_done < 2.6 * rate and 1.6 < fryer_done < 2.6 and abs(cook(1) - cook(0)) < 0.2,
@@ -272,8 +275,10 @@ def run():
         yield from use(sausages[2].get_actor_location() + u.Vector(0, 0, 0.8), stand_fryer)
         check("E with an empty hand takes the sausage, not the basket", held() == sausages[2] and list(sv("SState"))[2] == 1
               and ov("FryerOpen"), held=str(held()), state=list(sv("SState")))
+        chews = sv("Chews")
         for _ in range(SPEC["bites"]["sausage"]):
             yield from use(tray.get_actor_location() + u.Vector(-200, 0, 250), (370, 300))
+        check("#2341: each bite chews (sfx.chew)", sv("Chews") - chews == SPEC["bites"]["sausage"], chews=sv("Chews") - chews)
         check("three bites eat it", held() is None and list(sv("SState"))[2] == 4, state=list(sv("SState")),
               bites=list(sv("SBites")))
         yield from set_door(True)

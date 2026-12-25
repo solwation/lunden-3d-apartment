@@ -1,0 +1,198 @@
+{
+  "source": "0ff1922bc258fd4177593fe4969eb031691ac8de",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a plate is taken from its cupboard",
+      "ok": true,
+      "hit": {
+        "target": [
+          539.3700122833252,
+          316.36900901794434,
+          149.10000286102294
+        ],
+        "handHit": "furn_life_plates_1 grab"
+      }
+    },
+    {
+      "check": "the plate stands on the turntable",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99,
+          149.3
+        ],
+        "handHit": "Microwave cavity"
+      }
+    },
+    {
+      "check": "the first E opens the pack with a click",
+      "ok": true,
+      "clicks": 1,
+      "hit": {
+        "target": [
+          450.41999999999996,
+          34.99000000000001,
+          4.175000000000011
+        ],
+        "handHit": "furn_life_fridge_11 grab"
+      }
+    },
+    {
+      "check": "E takes a sausage, with a rustle",
+      "ok": true,
+      "hit": {
+        "target": [
+          450.41999999999996,
+          34.99000000000001,
+          4.175000000000011
+        ],
+        "handHit": "furn_life_fridge_11 grab"
+      },
+      "rustles": 1
+    },
+    {
+      "check": "E on the plate in the microwave lays the sausage on its middle, riding it",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99,
+          145.4
+        ],
+        "handHit": "furn_life_plates_2 grab"
+      },
+      "state": 8,
+      "refusal": "",
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_life_plates_2' (0x000001A03BD4C300) Class 'Actor'>"
+    },
+    {
+      "check": "the fried egg lies on the plate (set by script)",
+      "ok": true,
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_life_plates_2' (0x000001A03BD4C300) Class 'Actor'>"
+    },
+    {
+      "check": "the door is shut",
+      "ok": true
+    },
+    {
+      "check": "the microwave runs",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "and has finished",
+      "ok": true
+    },
+    {
+      "check": "60 display seconds warm the sausage (varm, not het), one 'microwaved'",
+      "ok": true,
+      "heat": 59.70000088959932,
+      "microwaved": 1,
+      "cook": 12.0
+    },
+    {
+      "check": "and the egg (varm), one 'microwaved'",
+      "ok": true,
+      "heat": 60.00000089406967,
+      "microwaved": 1,
+      "cook": 8.0
+    },
+    {
+      "check": "the door is shut",
+      "ok": true
+    },
+    {
+      "check": "the microwave runs",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "and has finished",
+      "ok": true
+    },
+    {
+      "check": "another 60 burn the sausage: three 'microwaved', its cooking time at least SAUSAGE.burnAt",
+      "ok": true,
+      "heat": 119.40000177919865,
+      "microwaved": 3,
+      "cook": 36.0
+    },
+    {
+      "check": "and the egg: three 'microwaved', its cooking time at least EGG.burnAt",
+      "ok": true,
+      "heat": 120.00000178813934,
+      "microwaved": 3,
+      "cook": 24.0
+    },
+    {
+      "check": "the heat was written to the profile",
+      "ok": true,
+      "s0": [
+        8.0,
+        3.0,
+        119.40000177919865
+      ],
+      "egg": 120.00000178813934
+    },
+    {
+      "check": "after a restart the sausage still lies on the plate in the microwave, burnt",
+      "ok": true,
+      "state": 8,
+      "heat": 119.40000177919865,
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_life_plates_2' (0x000001A03BC8D200) Class 'Actor'>"
+    },
+    {
+      "check": "E takes the sausage off the plate, remembering it",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99000000000001,
+          145.2
+        ],
+        "handHit": "furn_life_plates_2 grab"
+      },
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_sausages.Level_l1007_sausages:PersistentLevel.TargetPoint_0' (0x000001A32330D700) Class 'TargetPoint'>"
+    },
+    {
+      "check": "a bite chews",
+      "ok": true,
+      "bites": 1,
+      "chews": 1
+    }
+  ],
+  "lastAim": {
+    "target": [
+      515.42,
+      69.99000000000001,
+      145.2
+    ],
+    "handHit": "furn_life_plates_2 grab"
+  },
+  "view": {
+    "eye": [
+      400.0,
+      77.99,
+      161.99999561309815
+    ],
+    "target": [
+      515.42,
+      69.99,
+      143.3
+    ],
+    "fov": 104.50486755371094
+  },
+  "pictures": {
+    "egg-and-sausage-on-plate.png": [
+      1014,
+      550
+    ],
+    "warm-in-microwave.png": [
+      1014,
+      550
+    ]
+  },
+  "ok": true
+}

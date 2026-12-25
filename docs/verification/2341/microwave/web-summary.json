@@ -1,0 +1,30 @@
+{
+  "on-plate": [
+    {
+      "type": "sausage",
+      "name": "den grillade korven",
+      "heat": 0,
+      "cook": 12
+    },
+    {
+      "type": "friedEgg",
+      "name": "det stekta ägget",
+      "heat": 0,
+      "cook": 8
+    }
+  ],
+  "warm": [
+    {
+      "type": "sausage",
+      "name": "den grillade korven (varm)",
+      "heat": 60.200000000000315,
+      "cook": 12
+    },
+    {
+      "type": "friedEgg",
+      "name": "det stekta ägget (varm)",
+      "heat": 60.200000000000315,
+      "cook": 8
+    }
+  ]
+}
