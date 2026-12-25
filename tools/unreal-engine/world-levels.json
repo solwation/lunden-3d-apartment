@@ -105,6 +105,13 @@
       "what": "Billys pizzas and Gorby's pirogs from the freezer's boxes: unwrapped, laid on a plate, warmed in the microwave and eaten"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_toaster",
+      "owner": "#2341",
+      "builder": "build_toaster.py (after import_world.py --zones l1007-toaster and build_sandwich.py)",
+      "streaming": "always",
+      "what": "the toaster from its drawer: plugged in with its cord, a slice of bread toasted with the lever, glow and sounds"
+    },
+    {
       "package": "/Game/Lunden/Generated/Laundry/Level_l1007_laundry",
       "owner": "#2891",
       "builder": "build_laundry.py",

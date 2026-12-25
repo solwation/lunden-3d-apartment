@@ -61,6 +61,7 @@ import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
 import fryer_fries  # noqa: E402
 import frozen_hand  # noqa: E402  #2933
+import toaster_hand  # noqa: E402  #2341
 import chicken_hand  # noqa: E402  #2341
 import cue_hand  # noqa: E402  #3000
 import say_hud  # noqa: E402  #3000
@@ -180,7 +181,7 @@ def oven_refresh(g, oven, thing):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
-          materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False):
+          materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False, toaster=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES,
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
@@ -531,6 +532,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(missing, pp.inp(converge, "execute"))
     if fish:
         h = fishing_hand.use(h, me, acted)  # #2697: a kept catch into the pan on the hob, or back into the river
+    if toaster:
+        h = toaster_hand.use(h, me, acted_reach)  # #2341: the bread into the slot, the plug, the lever
     if sausages:
         # #2873: the grill sausages and buns (build_sausages.py UseSausages): one out of the pack or the bag, a sausage onto a
         # kettle's grate or into a bun put down; before the oven's (the chicken's grill refusals ask the same kettle)
@@ -883,6 +886,11 @@ def main(argv):
         inventory.EXTRA_LEVELS.append("/Game/Lunden/Generated/Kitchen/Level_l1007_sausages")
     else:
         sausages = None
+    toaster = toaster_hand.present(m)
+    if toaster:  # #2341: the toaster and its drawer (Level_l1007_toaster)
+        carry.setdefault("stores", []).extend(toaster_hand.stores(m))
+        carry["items"].extend(toaster_hand.items(m))
+        inventory.EXTRA_LEVELS.append(toaster_hand.LEVEL)
     frozen = frozen_hand.present(m)
     if frozen:
         carry["items"].extend(frozen_hand.items(m))  # #2933: the frozen meals' pieces
@@ -981,6 +989,8 @@ def main(argv):
         sources += (Path(grill_hand.__file__),)
     if frozen:  # #2933
         sources += (Path(frozen_hand.__file__),)
+    if toaster:  # #2341
+        sources += (Path(toaster_hand.__file__),)
     if chicken:  # #2341
         sources += (Path(chicken_hand.__file__),)
     if fries:
@@ -1029,7 +1039,7 @@ def main(argv):
             ghost = hand_place.ghost_material()
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, ghost, hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
-              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen, chicken=chicken)
+              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen, chicken=chicken, toaster=toaster)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

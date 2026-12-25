@@ -2205,6 +2205,31 @@ copy tools\unreal-engine\tests\test_frozen_meals.py unreal\Lunden\Content\Python
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_frozen_meals
 ```
 
+### Toaster (#2341)
+
+The toaster of `src/toaster.js` in L1007, with the web's own model, sockets and sounds.
+
+- **Export.** `export-toaster.js` (zone `l1007-toaster`, `measurements.json` `interaction.toaster`): the web's `Toaster` at home
+  in the bottom drawer by the corner (body, chrome ends, front label, lever, glow, loose cord, plug), its held pose, the pick
+  boxes, the free wall sockets, the cord's numbers, the toast time and the texts.
+- **`BP_LundenToaster`** (`build_toaster.py`, level `Generated/Kitchen/Level_l1007_toaster`; `toaster_hand.py` makes it a carry
+  item with the drawer as its store). Put down out of the drawer, E on the plug runs the cord (six straight pieces through
+  `cordToMouth`'s points) to the nearest free socket within reach, or pulls it out; E on the lever or the front toasts
+  (plugged in) or pops early: the lever down, the slots glow, a clack, the hum with its ticks, then the pop and pling
+  (`toaster_audio.py` bakes `src/audio.js`). Taking it unplugs it. Saved: `l1007.toaster.plug`.
+- **Bread.** A plain slice in the hand, E on the toaster: into the slot; popped up it is toasted (saved `l1007.sandwich.t` /
+  `.tst`), a click takes it, a click at the board lays it there for butter and toppings.
+- **Deviations.** One slice (the Unreal sandwich is one), it stands 3 cm above the slots when up (the web's stays hidden
+  inside), no dial, a straight-pieced cord. No crumbs from toasting.
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_toaster.py   (after import_world.py --zones l1007-toaster and build_sandwich.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py      (lock BPC_LundenHand)
+run-python.ps1 tools/unreal-engine/python/compose_world.py   (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_toaster.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_toaster
+```
+
 ### Oven and oven tray (#2872)
 
 The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `src/ovens.js`, `src/oventray.js`,

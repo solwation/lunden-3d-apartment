@@ -1236,6 +1236,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // #2642: the pan's drawer under the hob likewise, so the pan in the open drawer stays reachable
   const panDrawerTarget = world.panDrawer && storage.find((x) => x.object === world.panDrawer.object && x.mode === 'drawer');
   if (panDrawerTarget && !panDrawerTarget.frontDepth) panDrawerTarget.frontDepth = 0.03;
+  // #2341: the toaster's drawer too
+  const toasterDrawerTarget = world.toasterDrawer && storage.find((x) => x.object === world.toasterDrawer.object && x.mode === 'drawer');
+  if (toasterDrawerTarget && !toasterDrawerTarget.frontDepth) toasterDrawerTarget.frontDepth = 0.03;
   for (const targets of visitStorage.values()) for (const target of targets) interactionNodes.set(target.object, null);
   for (const control of visitLights?.switches ?? []) interactionNodes.set(control.rocker, null);
   for (const target of storage) interactionNodes.set(target.object, null);
@@ -1899,6 +1902,14 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const meals = await exportFrozenMeals(boxes, freezerSlots, measurements.interaction.microwave.plates, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root: meals.root, zone: FROZEN_MEALS_ZONE, triangles: meals.triangles, what: "Billys pizzas, Gorby's pirogs and ice cream cones from the freezer's boxes" });
     measurements.interaction.frozenMeals = meals.rows;
+  }
+  if (wanted.includes('l1007') && world.toasterDrawer) { // #2341: the toaster in its drawer by the corner
+    const drawerId = interactionNodes.get(world.toasterDrawer.object);
+    if (!drawerId) throw Error('Missing the L1007 toaster drawer');
+    const { TOASTER_ZONE, exportToaster } = await import('./export-toaster.js');
+    const { root, triangles, rows } = await exportToaster(world, drawerId, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: TOASTER_ZONE, triangles, what: 'the toaster in the kitchen drawer' });
+    measurements.interaction.toaster = rows;
   }
   if (wanted.includes('l1007') && !loose.error) { // #2341: the bitten stages of the coffee table's fruit; last, so every earlier zone keeps its bytes
     const { FRUIT_ZONE, exportFruit } = await import('./export-fruit.js');

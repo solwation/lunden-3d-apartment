@@ -58,6 +58,7 @@ CONTRACT = REPO / "tools/unreal-engine/sandwich-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.sandwich."
 MAX_CUCUMBER = 6  # LIFE.sandwich.max layers: at most six cucumber slices can show
+TOASTED = 0x9a6328  # #2341: toasted bread (*guess*: a golden brown)
 USED = 1  # BPC_LundenDishes' cleanliness level for 'used' (dishes-contract.json levels)
 # the shapes (cm; *assumption*, read off lifemodels.js breadSlice / cheeseSlice / cucumberSlice by eye)
 BREAD = (11.0, 10.0, 1.4)
@@ -83,6 +84,8 @@ VARIABLES = {
     "Crumbs": pp.INT, "HandAt": pp.VEC,
     # #3156: fried eggs on the bread (addTopping; one egg is drawn however many), the egg's two shapes, the bread's top (cm)
     "EggN": pp.INT, "EggWhite": ACTOR, "EggYolk": ACTOR, "BreadTop": pp.REAL,
+    # #2341: the slice in the toaster (build_toaster.py places it), toasted or not, and the bread's two looks
+    "InToaster": pp.BOOL, "Toasted": pp.BOOL, "BreadLooks": pp.array(pp.BP.get_object_reference_type(u.MaterialInterface)),
 }
 FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "Place", "SaveSandwich", "Setup", "Soil", "Goal", "Crumb", "Bite", "FeedBite", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
@@ -155,6 +158,9 @@ def build_functions(bp, me):
     # Show(): the parts by the state; a bitten sandwich is shorter (bites left / bites)
     g, _ = pp.function(bp, "Show")
     gone = g.op("Not_PreBool", A=g.get("Exists"))
+    bread = g.cast(g.get("Bread"), ["CastToStaticMeshActor"], u.StaticMeshActor.static_class())
+    g.run("PrimitiveComponent:SetMaterial", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", bread),
+          ElementIndex=0, Material=g.item(g.get("BreadLooks"), g.op("SelectInt", A=1, B=0, bPickA=g.get("Toasted"))))
     g.run("Actor:SetActorHiddenInGame", target=g.get("Bread"), bNewHidden=gone)
     g.run("Actor:SetActorHiddenInGame", target=g.get("ButterLayer"),
           bNewHidden=g.op("BooleanOR", A=gone, B=g.op("Not_PreBool", A=g.get("HasButter"))))
@@ -181,6 +187,7 @@ def build_functions(bp, me):
 
     # Place(): in the hand in front of the camera, else on the cutting board's top (riding with the board)
     g, _ = pp.function(bp, "Place")
+    g.branch(g.op("Not_PreBool", A=g.get("InToaster")))  # (#2341: in the toaster it rides that)
     g.run("Actor:K2_DetachFromActor", LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
     held = g.branch(g.get("InHand"))
     cam = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
@@ -201,7 +208,8 @@ def build_functions(bp, me):
     # SaveSandwich(): read the profile right before writing, so its other keys survive
     fields = (("bag", "BagLeft", None), ("butter", "ButterG", None), ("cheese", "CheeseG", None), ("cucumber", "CucumberG", None),
               ("load", "Load", None), ("bites", "Bites", "int"), ("c", "CheeseN", "int"), ("u", "CucN", "int"),
-              ("exists", "Exists", "bool"), ("b", "HasButter", "bool"), ("e", "EggN", "int"))  # (#3156: e, the eggs)
+              ("exists", "Exists", "bool"), ("b", "HasButter", "bool"), ("e", "EggN", "int"),  # (#3156: e, the eggs)
+              ("t", "InToaster", "bool"), ("tst", "Toasted", "bool"))  # (#2341)
     g, _ = pp.function(bp, "SaveSandwich")
     g.branch(g.get("Loaded"))
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
@@ -327,10 +335,19 @@ def build_functions(bp, me):
     holding = g.branch(g.op("Not_PreBool", A=p["HasHeld"]))
     # the empty hand: a bite of the held sandwich, or the sandwich taken off the board
     other = g.branch(both(g, g.get("Exists"), g.get("InHand")))
+    # #2341: the held slice aimed at the board is laid on it (a toasted slice goes back for its butter); anywhere else it is bitten
+    eating = g.branch(g.op("EqualEqual_ObjectObject", A=p["Hit"], B=g.get("BoardBox")))
+    g.set("InHand", False)
+    g.run(me + "Place")
+    g.run(me + "Show")
+    g.run(me + "SaveSandwich")
+    g.ret(Used=True)
+    g = g.fork(eating, 150)
     g.run(me + "Bite")
     g.ret(Used=True)
     e = g.fork(other, 300)
     nothing = e.branch(both(e, e.get("Exists"), mine(e)))
+    e.set("InToaster", False)
     e.set("InHand", True)
     e.run(me + "Place")
     e.run(me + "Show")
@@ -351,6 +368,8 @@ def build_functions(bp, me):
     h.set("CheeseN", 0)
     h.set("CucN", 0)
     h.set("EggN", 0)
+    h.set("InToaster", False)
+    h.set("Toasted", False)
     inc(h, "Slices")
     h.run(me + "Place")
     h.run(me + "Show")
@@ -374,7 +393,8 @@ def build_functions(bp, me):
     # the butter knife at the slice: spread
     y += 600
     h = h.fork(no_dab, y)
-    no_spread = h.branch(both(h, is_(h, p["Held"], "ButterKnifeId"), mine(h), h.get("Exists")))
+    no_spread = h.branch(both(h, is_(h, p["Held"], "ButterKnifeId"), mine(h), h.get("Exists"),
+                              h.op("Not_PreBool", A=h.get("InToaster"))))
     refuse(h, me, "unloaded", y + 200)(h.branch(h.op("Greater_DoubleDouble", A=h.get("Load"), B=0.0)))
     refuse(h, me, "buttered", y + 350)(h.branch(h.op("Not_PreBool", A=h.get("HasButter"))))
     refuse(h, me, "full", y + 500)(h.branch(h.op("Less_IntInt", A=h.pure(me + "LayerCount", result="N"), B=h.get("MaxLayers"))))
@@ -393,7 +413,8 @@ def build_functions(bp, me):
         y += 900
         h = h.fork(no_spread, y)
         no_spread = h.branch(both(h, is_(h, p["Held"], tool), is_(h, p["Hit"], food)))
-        refuse(h, me, "noBread", y + 200)(h.branch(both(h, h.get("Exists"), h.op("Not_PreBool", A=h.get("InHand")))))
+        refuse(h, me, "noBread", y + 200)(h.branch(both(h, h.get("Exists"), h.op("Not_PreBool", A=h.get("InHand")),
+                                                        h.op("Not_PreBool", A=h.get("InToaster")))))
         if food == "CheeseId":
             enough = h.op("Greater_DoubleDouble", A=h.get(amount), B=1e-6)
         else:  # cooking.js cutsLeft: (amount - end) / g slices
@@ -514,6 +535,7 @@ def build_level(cls, spec, contract):
     cube, cyl = "/Engine/BasicShapes/Cube.Cube", "/Engine/BasicShapes/Cylinder.Cylinder"
     bx, by, bz = BREAD
     bread = shape(actors, sandwich, "Sandwich bread", cube, (0, 0, bz / 2), BREAD, COLOURS["bread"])
+    looks = [material(COLOURS["bread"]), material(TOASTED)]
     butter = shape(actors, sandwich, "Sandwich butter", cube, (0, 0, bz + 0.1), (bx * 0.92, by * 0.9, 0.2), COLOURS["butter"])
     cheese = shape(actors, sandwich, "Sandwich cheese", cube, (0, 0, bz + 0.35), (bx * 0.86, by * 0.84, 0.3), COLOURS["cheese"])
     spots = [(-2.6, -2.4), (2.6, -2.4), (-2.6, 2.4), (2.6, 2.4), (0.0, 0.0), (0.0, -3.2)]
@@ -526,6 +548,8 @@ def build_level(cls, spec, contract):
                  (2 * egg["yolkCm"], 2 * egg["yolkCm"], 2 * egg["yolkCm"] * egg["yolkFlat"]), int(egg["yolk"], 16))
     pick = visibility_pick(actors, sandwich, "Sandwich pick", "lunden:sandwich-pick",
                            [origin.x, origin.y, origin.z + bz / 2 + 0.6], [bx / 2, by / 2, bz / 2 + 0.6])
+    for drawn in pick.get_components_by_class(u.PrimitiveComponent):  # (the hand unhides the board's actors: no grey shape)
+        drawn.set_visibility(False)
     ids = spec["ids"]
     values = {
         "BagId": u.Name(ids["bag"]), "ButterId": u.Name(ids["butter"]), "CheeseId": u.Name(ids["cheese"]),
@@ -538,7 +562,7 @@ def build_level(cls, spec, contract):
         "DabG": float(contract["butter"]["dab"]), "SliceG": float(contract["cheese"]["slice"]),
         "CutG": float(contract["cucumber"]["cut"]), "EndG": float(contract["cucumber"]["end"]),
         "BitesFull": int(contract["bites"]), "MaxLayers": int(contract["maxLayers"]), "Dirty": int(contract["dirty"]),
-        "Texts": [contract["texts"][t] for t in TEXTS], "HandAt": u.Vector(*HAND_AT),
+        "Texts": [contract["texts"][t] for t in TEXTS], "HandAt": u.Vector(*HAND_AT), "BreadLooks": looks,
         "BoardTopCm": float(spec["boardTopCm"]) + LIFT_CM,
     }
     for name, value in values.items():
