@@ -5455,12 +5455,30 @@ knockout: the figure sinks, bends forwards with the head down and topples about 
 
 Differences from the web: only the onlookers' path exists, so the shooter's own client also sees a body flinch (no
 head hit) and every hit grimaces; one kick plays at a time (the web sums up to four); the whole figure, pick box
-included, stays where it fell until the collapse ends; the arms keep their pose instead of going slack; the mirror's own
-flinch (`flinchSelf`) is not ported.
+included, stays where it fell until the collapse ends; the arms keep their pose instead of going slack. Our own
+figures' flinch is the next section.
 
 After a change: `avatar-contract.mjs`, `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`),
 `build_network_peers.py`. Tests: `tests/test_peer_knock.py`, `dotnet test unreal/Launcher.Tests --filter
 FullyQualifiedName~PeerLives`.
+
+## Avatars: our own flinch when hit and the mirror image's saber cut (#2348)
+
+`python/self_hit.py` gives `BP_LundenMirror` `SelfHitStep` (every `Update`, before `UpdateHeld`) and `StartOwnFlinch`.
+A new hurt (`BP_LundenNerf.HurtsTaken`, counted by `OnHurt` for the room's `hurt` row of any weapon) grimaces the mirror
+image's and the first-person body's faces (`src/combat.js` `hurt`, #2031) and kicks both away from the shooter
+(`src/avatarhit.js` `flinchSelf`): the same spring and body hit as another player's flinch, written to
+`BP_LundenAvatar.HitTorso` / `HitHead`. A new saber swing (`BP_LundenSaber.Swings`: a click or a fast look,
+`src/ghosts.js` `swingSelf`) starts the mirror image's cut: `SwingSw` over `SWING` s, which the mirror's held pose and
+`WeaponStep` turn into the right hand sweeping across and the saber turning with it, as another player's.
+
+Differences from the web: the launcher's `hurt` row carries neither the shooter (`by`) nor `head`, so the shooter is the
+nearest figure holding a weapon (`BP_LundenNerf.Foes`; nobody armed: a hit from the front, as `flinchSelf` without `by`)
+and every hit is the body's; one kick plays at a time.
+
+After a change: `build_avatar_looks.py --mirror-only` (lock `BP_LundenMirror`, `BPC_LundenLook`, `M_LundenMirror`).
+Test: `tests/test_self_hit.py` (`run-tests.ps1 -WithRhi -FixedFps 20`). Results:
+[docs/verification/2348/self-hit/](../verification/2348/self-hit/README.md).
 
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 
