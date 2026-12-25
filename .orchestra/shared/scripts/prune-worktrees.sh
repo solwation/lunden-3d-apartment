@@ -15,13 +15,15 @@
 #               --min-age (a fresh worker checkout); or references an open issue
 #               (a number ending the branch name, or #N in unmerged commit subjects,
 #               looked up with gh): never removed
-#   unproven    uncommitted changes, commits whose patch is not on main, or stash
-#               entries (in a clone or a nested repository), with no open issue:
-#               removed with --apply only together with --archive DIR, which first
-#               writes DIR/<name>.bundle (local refs beyond main, each stash entry as
+#   unproven    uncommitted changes, commits whose patch is not on main, merges with
+#               edits of their own (not just an automatic merge), or stash entries (in
+#               a clone or a nested repository), with no open issue: removed with
+#               --apply only together with --archive DIR, which first writes
+#               DIR/<name>.bundle (local refs beyond main, each stash entry as
 #               refs/orchestra-stash/<n>) and DIR/<name>.patch (tracked and untracked
 #               changes), plus DIR/<name>__<subpath>.{bundle,patch} for any nested
-#               git repository with unpublished work
+#               git repository with unpublished work; when a name is taken in DIR, <name>
+#               becomes <name>-2, -3, ... and nothing there is overwritten
 #   protected   backs other worktrees or other clones' object stores (alternates), is
 #               listed with --protect, or could not be checked (no remote main, failed
 #               fetch): never removed
@@ -56,7 +58,7 @@ while [ $# -gt 0 ]; do
     --no-fetch) nofetch=1 ;;
     --no-issues) noissues=1 ;;
     --min-age) minage="$2"; shift ;;
-    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0"; exit 0 ;;
     *) roots+=("$1") ;;
   esac
   shift
@@ -65,14 +67,15 @@ done
 command -v gh >/dev/null 2>&1 || noissues=1
 
 declare -A issue_state   # "owner/repo#n" -> open|closed|unknown
-declare -A fetched       # common git dir -> 1 (worktrees share one object store)
+declare -A fetched       # common git dir -> ok|failed (worktrees share one object store)
 declare -A checked_protect
 
 is_protected() { local p=$1; for q in "${protect[@]}"; do [ "$p" = "$q" ] && return 0; done; return 1; }
 
 github_slug() { # from remote URL
-  # accepts git@github.com:o/r, https://github.com/o/r and URLs with user info before the host
-  sed -E 's#^(git@|https?://([^@/]+@)?)github\.com[:/]##; s#\.git$##; s#/$##' <<<"$1" | grep -E '^[^/]+/[^/]+$'
+  # accepts git@github.com:o/r and ssh:// or http(s):// URLs, with user info and port
+  sed -nE 's#/$##; s#\.git$##
+    s#^(git@github\.com[:/]|(ssh|https?)://([^@/]+@)?(ssh\.)?github\.com(:[0-9]+)?/)([^/]+/[^/]+)$#\6#p' <<<"$1"
 }
 
 lookup_issue() { # slug number -> state
@@ -83,6 +86,19 @@ lookup_issue() { # slug number -> state
     issue_state[$key]=$s
   fi
   printf '%s' "${issue_state[$key]}"
+}
+
+new_work() { # dir base ref -> number of commits whose content is not on base
+  local n m
+  n=$(git -C "$1" cherry "$2" "$3" 2>/dev/null | grep -c '^+')
+  # git cherry skips merges; one that differs from a clean automatic merge (a resolved
+  # conflict, an extra edit) holds work of its own. More than two parents: assume so.
+  for m in $(git -C "$1" rev-list --merges "$2..$3" 2>/dev/null); do
+    if git -C "$1" rev-parse -q --verify "$m^3" >/dev/null 2>&1 ||
+       [ -n "$(git -C "$1" show --no-ext-diff --format= --remerge-diff "$m" 2>/dev/null ||
+               git -C "$1" show --no-ext-diff --format= --cc "$m" 2>/dev/null)" ]; then n=$((n + 1)); fi
+  done
+  printf '%s' "$n"
 }
 
 issue_nums() { # dir base head_branch refs -> sorted unique issue numbers
@@ -208,8 +224,10 @@ for d in "${candidates[@]}"; do
   if [ -z "$class" ] && [ -n "$remote" ]; then
     common=$(git -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
     if [ $nofetch -eq 0 ] && [ -z "${fetched[$common]+x}" ]; then
-      git -C "$d" fetch -q "$remote" 2>/dev/null || note="fetch failed"; fetched[$common]=1
+      fetched[$common]=ok; git -C "$d" fetch -q "$remote" 2>/dev/null || fetched[$common]=failed
     fi
+    # an old remote-tracking main proves nothing about the checkout
+    [ "${fetched[$common]:-}" = failed ] && { class=protected; note="fetch failed"; }
     for b in main master; do git -C "$d" rev-parse -q --verify "refs/remotes/$remote/$b" >/dev/null 2>&1 && { base="$remote/$b"; break; }; done
   fi
   if [ -z "$class" ] && [ -z "$base" ]; then class=protected; note="${note:-no remote main}"; fi
@@ -230,7 +248,7 @@ for d in "${candidates[@]}"; do
     refs=HEAD; [ $kind = repo ] && refs="$(git -C "$d" for-each-ref --format='%(refname)' refs/heads)$( [ "$branch" = "(detached)" ] && echo " HEAD")"
     for ref in $refs; do
       top_ahead=$((top_ahead + $(git -C "$d" rev-list --count "$base..$ref" 2>/dev/null || echo 0)))
-      new=$((new + $(git -C "$d" cherry "$base" "$ref" 2>/dev/null | grep -c '^+')))
+      new=$((new + $(new_work "$d" "$base" "$ref")))
     done
     ahead=$top_ahead
     nums=$(issue_nums "$d" "$base" "$branch" "$refs")
@@ -250,7 +268,10 @@ for d in "${candidates[@]}"; do
       s_url=$(git -C "$s" remote get-url "$s_remote" 2>/dev/null); s_slug=$(github_slug "$s_url"); [ -z "$s_slug" ] && s_slug=$slug
       s_common=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
       if [ -n "$s_remote" ] && [ $nofetch -eq 0 ] && [ -n "$s_common" ] && [ -z "${fetched[$s_common]+x}" ]; then
-        git -C "$s" fetch -q "$s_remote" 2>/dev/null || note="${note:+$note; }nested $rel fetch failed"; fetched[$s_common]=1
+        fetched[$s_common]=ok; git -C "$s" fetch -q "$s_remote" 2>/dev/null || fetched[$s_common]=failed
+      fi
+      if [ -n "$s_common" ] && [ "${fetched[$s_common]:-}" = failed ]; then
+        class=protected; note="${note:+$note; }nested $rel fetch failed"; break
       fi
       s_b=""
       if [ -n "$s_remote" ]; then
@@ -272,7 +293,7 @@ for d in "${candidates[@]}"; do
         for s_ref in $s_rf; do
           if [ -n "$gitlink" ] && git -C "$s" merge-base --is-ancestor "$s_ref" "$gitlink" 2>/dev/null; then continue; fi
           s_ah=$((s_ah + $(git -C "$s" rev-list --count "$s_b..$s_ref" 2>/dev/null || echo 0)))
-          s_nw=$((s_nw + $(git -C "$s" cherry "$s_b" "$s_ref" 2>/dev/null | grep -c '^+')))
+          s_nw=$((s_nw + $(new_work "$s" "$s_b" "$s_ref")))
         done
       elif [ -n "$s_rf" ]; then
         s_ah=$(git -C "$s" rev-list --count $s_rf 2>/dev/null || echo 0)
@@ -324,7 +345,11 @@ for d in "${candidates[@]}"; do
   if [ "$class" = integrated ]; then remove=1
   elif [ "$class" = unproven ] && [ -n "$archive" ]; then
     mkdir -p "$archive"
-    stem="$archive/${parent}__${name}"
+    # an earlier archive (another project, an earlier prune) is never overwritten
+    stem="$archive/${parent}__${name}"; k=2
+    while [ -n "$(ls "$stem".bundle "$stem".patch "${stem}__"* 2>/dev/null)" ]; do
+      stem="$archive/${parent}__${name}-$k"; k=$((k + 1))
+    done
     ok=1
     refs=HEAD; [ $kind = repo ] && refs="$(git -C "$d" for-each-ref --format='%(refname)' refs/heads)$( [ "$branch" = "(detached)" ] && echo " HEAD")"
     if [ "$top_ahead" -gt 0 ] || [ "$top_stashes" -gt 0 ]; then
@@ -365,7 +390,7 @@ for d in "${candidates[@]}"; do
     if git -C "$main" worktree remove --force "$d" >/dev/null 2>&1 || { rm -rf "$d" && git -C "$main" worktree prune; }; then
       # integrated: its commits are on main, merged as they are or as patches (rebase, cherry-pick)
       if [ "$branch" != "(detached)" ] && { git -C "$main" merge-base --is-ancestor "$branch" "$base" 2>/dev/null ||
-           { git -C "$main" cherry "$base" "$branch" >/dev/null 2>&1 && ! git -C "$main" cherry "$base" "$branch" | grep -q '^+'; }; }; then
+           { git -C "$main" cherry "$base" "$branch" >/dev/null 2>&1 && [ "$(new_work "$main" "$base" "$branch")" -eq 0 ]; }; }; then
         git -C "$main" branch -D "$branch" >/dev/null 2>&1 && echo "           removed worktree and integrated branch $branch"
       elif [ "$branch" = "(detached)" ]; then echo "           removed worktree"
       else echo "           removed worktree (branch $branch kept, not on main)"; fi

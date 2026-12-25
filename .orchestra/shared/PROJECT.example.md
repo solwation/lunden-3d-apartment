@@ -19,7 +19,8 @@ not executable code. Keep project details here, never in the shared instructions
   `OWNER`/`MEMBER`/`COLLABORATOR`; a narrower or wider set; acceptance label, default
   `accepted`; labels the host's issue templates apply, which are never acceptance>.
 - Excluded coordination labels; active/session labels: <names; session labels are
-  removed at closure and deleted at session end by default>. Session ID project
+  removed at closure and deleted at session end by default, a leftover one by a later
+  session on the core's proof; or kept on closed issues>. Session ID project
   short name and label prefix: <name, default repository name; `orkester: `, the prefix
   the Issueflow dashboard recognises as a claim>.
 - Claims, race handling, expiry and handover: <rules; retain documented integration

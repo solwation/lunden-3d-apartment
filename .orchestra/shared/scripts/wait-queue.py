@@ -8,7 +8,8 @@ conductor spends a model turn only on a change, the idle deadline or a failure:
   exit 0  change: an open item appeared, disappeared or has a newer updated_at
           than the baseline or --since
   exit 3  deadline reached without a change
-  exit 4  --max-failures consecutive fetches failed (never an empty queue)
+  exit 4  --max-failures consecutive fetches failed, or the last fetch before the
+          deadline or --max-wait did (never an empty queue)
   exit 5  --max-wait seconds passed without a change, before the deadline:
           run the same command again
 
@@ -109,6 +110,9 @@ def wait(repos, interval, deadline, since=None, max_failures=3,
             baseline = current
         remaining = deadline - clock()
         if remaining <= 0:
+            if failures:
+                log(f"FAILED: deadline reached, the last {failures} fetches failed")
+                return FAILED
             log("DEADLINE: no change")
             return DEADLINE
         if max_wait is not None:

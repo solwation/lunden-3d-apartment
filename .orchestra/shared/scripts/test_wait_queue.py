@@ -88,6 +88,18 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(fake.run(deadline_after=-1), wait_queue.DEADLINE)
         self.assertEqual(fake.sleeps, [])
 
+    def test_deadline_with_a_failed_last_fetch_is_a_failure(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        fake = Fake([{1: OLD}, error])
+        self.assertEqual(fake.run(deadline_after=300), wait_queue.FAILED)
+        self.assertEqual(fake.lines[-1],
+                         "FAILED: deadline reached, the last 1 fetches failed")
+
+    def test_deadline_after_a_recovered_fetch_is_no_change(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        fake = Fake([error, {1: OLD}])
+        self.assertEqual(fake.run(deadline_after=300), wait_queue.DEADLINE)
+
     def test_max_wait_returns_before_the_deadline_after_a_last_fetch(self):
         fake = Fake([{1: OLD}])
         self.assertEqual(fake.run(deadline_after=3600, max_wait=540), wait_queue.WAITING)

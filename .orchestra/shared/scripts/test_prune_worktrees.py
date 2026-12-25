@@ -116,6 +116,33 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertFalse(paths["issue-8"].exists())
         self.assertTrue((archive / "root__issue-8.patch").exists())
 
+    def test_github_remote_forms_protect_an_open_issue(self):
+        bindir = self.tmp / "bin"
+        bindir.mkdir()
+        gh = bindir / "gh"  # issue 7 of example/demo is open, nothing else exists
+        gh.write_text('#!/bin/sh\n[ "$2" = repos/example/demo/issues/7 ] || exit 1\necho open\n')
+        gh.chmod(0o755)
+        env = dict(ENV, PATH=f"{bindir}{os.pathsep}{ENV['PATH']}")
+        for name in [n for n in env if n.startswith("GIT_CONFIG_") and n not in
+                     ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL")]:
+            del env[name]  # no url.<base>.insteadOf from the surrounding environment
+        git("worktree", "add", "-q", "-b", "issue-7", str(self.root / "issue-7"), "origin/main",
+            cwd=self.main)
+        forms = {
+            "git@github.com:example/demo.git": "active",
+            "https://github.com/example/demo": "active",
+            "https://user:token@github.com/example/demo.git/": "active",
+            "ssh://git@github.com/example/demo.git": "active",
+            "ssh://git@github.com:22/example/demo.git": "active",
+            "ssh://git@ssh.github.com:443/example/demo.git": "active",
+            "ssh://git@example.invalid/example/demo.git": "integrated",
+        }
+        for url, expected in forms.items():
+            with self.subTest(url=url):
+                git("remote", "set-url", "origin", url, cwd=self.main)
+                rows, _ = self.run_script("--no-fetch", "--min-age", "0", issues=True, env=env)
+                self.assertEqual(rows["issue-7"][0], expected)
+
     def test_clone_with_open_issue_on_non_head_branch_is_active(self):
         bindir = self.tmp / "bin"
         bindir.mkdir()
@@ -171,6 +198,73 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertIn("integrated branch issue-5", out)
         self.assertFalse(path.exists())
         self.assertEqual(git("branch", "--list", "issue-5", cwd=self.main), "")
+
+    def test_merge_commit_with_own_content_is_not_integrated(self):
+        def commit(path, name):
+            (path / name).write_text(name + "\n")
+            git("add", name, cwd=path)
+            git("commit", "-q", "-m", name, cwd=path)
+
+        paths = {name: self.root / name for name in ("clean", "edited")}
+        for name, path in paths.items():
+            git("worktree", "add", "-q", "-b", name, str(path), "origin/main", cwd=self.main)
+            commit(path, f"{name}.txt")
+        commit(self.main, "other.txt")
+        git("push", "-q", "origin", "main", cwd=self.main)
+        for name, path in paths.items():
+            git("merge", "-q", "--no-commit", "origin/main", cwd=path)
+            if name == "edited":
+                (path / "only-in-merge.txt").write_text("unique\n")
+                git("add", "only-in-merge.txt", cwd=path)
+            git("commit", "-q", "-m", "merge main", cwd=path)
+            git("cherry-pick", f"{name}^1", cwd=self.main)  # the feature is delivered
+        git("push", "-q", "origin", "main", cwd=self.main)
+        rows, _ = self.run_script("--min-age", "0", "--apply")
+        self.assertEqual(rows["clean"][0], "integrated")
+        self.assertFalse(paths["clean"].exists())
+        self.assertEqual(git("branch", "--list", "clean", cwd=self.main), "")
+        self.assertEqual(rows["edited"][0], "unproven")
+        self.assertTrue((paths["edited"] / "only-in-merge.txt").exists())
+
+    def test_failed_fetch_protects_every_worktree(self):
+        paths = [self.worktree(name, age_hours=3) for name in ("one", "two")]
+        (self.tmp / "origin.git").rename(self.tmp / "gone.git")
+        rows, _ = self.run_script("--apply")
+        for path in paths:
+            self.assertEqual(rows[path.name][0], "protected")
+            self.assertIn("fetch failed", rows[path.name][1])
+            self.assertTrue(path.exists())
+        rows, _ = self.run_script("--no-fetch", "--apply")
+        for path in paths:
+            self.assertEqual(rows[path.name][0], "integrated")
+            self.assertFalse(path.exists())
+
+    def test_failed_fetch_of_a_nested_repository_protects_the_checkout(self):
+        path = self.worktree("outer", age_hours=3)
+        (self.main / ".git" / "info" / "exclude").write_text("/lib/\n")
+        git("clone", "-q", "--bare", "origin.git", "lib.git", cwd=self.tmp)
+        git("clone", "-q", str(self.tmp / "lib.git"), "lib", cwd=path)
+        (self.tmp / "lib.git").rename(self.tmp / "gone.git")
+        rows, _ = self.run_script("--apply")
+        self.assertEqual(rows["outer"][0], "protected")
+        self.assertIn("nested lib fetch failed", rows["outer"][1])
+        self.assertTrue((path / "lib").exists())
+
+    def test_archive_never_overwrites_an_earlier_archive(self):
+        archive = self.tmp / "archive"
+        for n in (1, 2, 3):  # the same checkout name pruned again and again
+            path = self.worktree("issue-1", age_hours=3)
+            (path / "edit.txt").write_text(f"work {n}\n")
+            if n == 2:  # a commit too, so one checkout writes a bundle and a patch
+                git("commit", "-q", "--allow-empty", "-m", "local", cwd=path)
+            _, out = self.run_script("--apply", "--archive", str(archive), "--min-age", "0")
+            self.assertFalse(path.exists())
+        self.assertIn("root__issue-1-3.patch", out)
+        self.assertEqual(sorted(f.name for f in archive.iterdir()),
+                         ["root__issue-1-2.bundle", "root__issue-1-2.patch",
+                          "root__issue-1-3.patch", "root__issue-1.patch"])
+        for name, n in (("root__issue-1", 1), ("root__issue-1-2", 2), ("root__issue-1-3", 3)):
+            self.assertIn(f"+work {n}\n", (archive / f"{name}.patch").read_text())
 
     def test_submodule_of_an_active_checkout_is_left_alone(self):
         git("init", "-q", "--bare", "-b", "main", "lib.git", cwd=self.tmp)

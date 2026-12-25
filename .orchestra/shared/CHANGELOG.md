@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 0.19.3 — 2026-12-25
+
+- A session label left behind by a session that ended without a last turn (a closed
+  terminal, an interrupted or one-shot run, an exhausted quota) no longer stays in the
+  repository for good. COORDINATION.md *Name the session*: at startup and at session
+  end a conductor also deletes another session's label when the complete fetch shows it
+  on no open issue or pull request and the date in its ID is at least two days before
+  today (UTC). A label on an open issue, a more recent one or one without a readable
+  date is left alone, and a conductor whose own label is gone when it claims creates it
+  again. **Consumer hosts:** no action needed; a host that keeps session labels on
+  closed issues says so in its policy and deletes none (#112).
+
+## 0.19.2 — 2026-12-25
+
+- `scripts/wait-queue.py` exits 4 (failed) instead of 3 ("no change") when its last
+  fetch before the deadline failed, as `--max-wait` already did. **Consumer hosts:** no
+  action needed (#110).
+
+- `scripts/prune-worktrees.sh` now protects every checkout of a repository whose fetch
+  failed, and a checkout holding a nested repository whose fetch failed, as its header
+  already said. Before, it judged them against an old remote main and could remove them.
+  **Consumer hosts:** pass `--no-fetch` to prune deliberately while offline (#109).
+
+- `scripts/prune-worktrees.sh` recognises `ssh://git@github.com/…` remotes, with or
+  without a port and through `ssh.github.com`. Before, such a repository's issues were
+  never looked up, so an open issue did not protect its checkout. **Consumer hosts:** no
+  action needed (#108).
+
+- `scripts/prune-worktrees.sh` counts a merge commit that differs from a clean automatic
+  merge (a resolved conflict, a file added in the merge) as unpublished work. `git cherry`
+  skips merges, so such a checkout was classified as integrated and removed with its
+  branch. A clean merge of main into a delivered branch is still integrated. **Consumer
+  hosts:** no action needed (#107).
+
+- `scripts/prune-worktrees.sh --archive` never overwrites an earlier archive: when
+  another project or an earlier prune already used a checkout's name, the new files get
+  `-2`, `-3`, … after it. Before, the second archive replaced the first, whose checkout
+  was already removed. **Consumer hosts:** no action needed (#106).
+
 ## 0.19.1 — 2026-12-20
 
 - The bundled Issueflow snapshot is refreshed to the guide's change commit `b6a6001`,

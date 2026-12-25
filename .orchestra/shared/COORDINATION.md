@@ -161,8 +161,18 @@ coordination, priority or work label; labels in older formats stay valid.
 The label marks ownership of open work, and the claim and completion comments keep the
 record of who did it. It leaves an issue when the claim is released or the issue
 closes. When the session ends, its conductor deletes its own label from the repository
-unless an open issue, such as a waiting handoff, still carries it; never another
-session's label. A host may keep session labels on closed issues instead.
+unless an open issue, such as a waiting handoff, still carries it.
+
+A session that ends without a last turn (a closed terminal, an interrupted or one-shot
+run, an exhausted quota) leaves its label behind. At startup and at session end a
+conductor therefore also deletes another session's label on proof that it holds
+nothing: the complete fetch shows it on no open issue or pull request, and the date in
+its ID is at least two days before today (UTC), so that a session still running between
+two claims keeps its label. A label on an open issue, a more recent one, or one in an
+older format without a readable date is never another session's to delete. A conductor
+whose own label is gone when it claims creates it again. A host may keep session labels
+on closed issues instead; deleting a label also takes it off every closed issue, so
+such a host deletes none.
 
 ## Coordinate and recover
 
