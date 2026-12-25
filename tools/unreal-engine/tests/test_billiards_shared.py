@@ -414,6 +414,7 @@ def billiards_shared():
         things("th\td0\t4\theld\t0\t1")
         yield from until(lambda: not prop("HasCue"), "a refused take must give the cue up")
         yield from face(pt(288, -262, 80))
+        yield from frames(2.0)  # (the temporal history of a cue that just left the rack fades)
         yield from photo("cues-shared")  # two gone, one hung in another slot, one laid on the floor
         yield from face(picks["cues"].get_actor_location())
         yield from use(picks["cues"])  # cue 2, hung in slot 3, is the only one left
