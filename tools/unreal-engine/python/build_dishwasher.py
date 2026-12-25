@@ -57,6 +57,8 @@ FOLDER = "/Game/Lunden/Dishwasher"
 STAMP = "Lunden.SpecHash"
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 PROFILE = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+DRINKS = pp.class_path("/Game/Lunden/Kitchen/BP_LundenDrinks")  # #2341
+FILLED_TEXT = "Häll ut det som är i koppen först"
 DATA = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes"
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
@@ -467,6 +469,19 @@ def use(bp, me):
                           g.op("Less_IntInt", A=p["Slot"], B=g.pure(A + "Array_Length", TargetArray=g.get("SlotKinds")))))
     kind = g.item(g.get("SlotKinds"), p["Slot"])
     other = g.branch(g.op("Greater_IntInt", A=kind, B=0))
+    # #2341: a living room glass goes in empty (life.js: "Häll ut det som är i koppen först")
+    drinks_cls = u.load_class(None, DRINKS)
+    if not drinks_cls:
+        raise RuntimeError("Build the drinks first (build_drinks.py): the racks ask it about the living glasses")
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=DRINKS)
+    none = g.branch(valid(g, found))
+    drinks = g.cast(found, ["CastToActor"], u.Actor.static_class(), drinks_cls)
+    full = pp.out(g.run(DRINKS + ":LivingFilled", target=drinks, Thing=p["Held"]), "Yes")
+    empty_glass = g.branch(full)
+    g.run(me + ":Refuse", Text=FILLED_TEXT)
+    g.ret(Used=True)
+    g = g.fork(empty_glass, 950)
+    join(g, g.exec, none)
     free = g.branch(g.pure(me + ":Busy", result="Yes"))
     g.run(me + ":Refuse", Text=g.get("TextBusy"))
     g.ret(Used=True)
@@ -579,8 +594,9 @@ def read_spec(measurements):
     if sorted(rows[spec["door"]].get("blockedBy") or []) != sorted(spec["racks"]):
         raise RuntimeError("The dishwasher's door row does not name its racks as blockers")
     type_kind = {**{t: 1 for t in spec["plates"]}, **{t: 2 for t in spec["glasses"]}, **{t: 3 for t in spec["tools"]}}
-    items = [[i["id"], type_kind[i["store"]["type"]]] for i in interaction["carry"]["items"]  # lists, as the JSON stamp reads back
-             if i.get("store", {}).get("type") in type_kind]
+    def rack(i):  # #2341: the living room's glasses stand in the upper rack too (they have no store)
+        return KINDS["upper"] if i["id"].startswith("furn_living_glass_") else type_kind.get(i.get("store", {}).get("type"))
+    items = [[i["id"], rack(i)] for i in interaction["carry"]["items"] if rack(i)]  # lists, as the JSON stamp reads back
     if not items or len(items) > 30:
         raise RuntimeError(f"Expected the kitchen's washable things (a bit each), got {len(items)}")
     pick = rows[spec["door"]]["pick"]

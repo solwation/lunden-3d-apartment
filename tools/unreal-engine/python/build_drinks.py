@@ -672,10 +672,11 @@ def build_blueprint():
     g.run(me + "TickBeers")
     g.run(me + "TickFill")
     g.run(me + "TickHome")
+    g.run(me + "TickRaise")
     g.run(me + "UpdateHint")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
-    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1, **motion.DEFAULTS}.items():
+    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1, **motion.DEFAULTS, **wine.DEFAULTS}.items():
         defaults.set_editor_property(name, value)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

@@ -231,8 +231,79 @@ def run():
         yield from settle(8.0)
         check("washed", list(dishes.get_editor_property("Levels"))[dirty] == 0)
 
-        # back at its place in BESTÅ a glass is empty and clean
+        # the toast (#1222): the right button with a glass in the hand, a clink, a line and the glass raised
         yield from home()
+        newyear, = [a for a in u.GameplayStatics.get_all_actors_of_class(state["game"], u.Actor)
+                    if a.get_class().get_name() == "BP_LundenNewYear_C"]
+        yield from take(glass_id)
+        yield from stand((TABLE[0], TABLE[1], TABLE[2]), (TABLE[0] + 75, TABLE[1] - 30))
+        check("the hint offers the toast", "skåla" in value("HintWords").lower())
+        toasts = newyear.get_editor_property("Toasts")
+        for _ in range(3):  # (held two frames, as test_new_year_glasses: the actor polls the key in its tick)
+            u.SystemLibrary.execute_console_command(state["game"], "Input.+key RightMouseButton 1", state["pc"])
+            yield
+            yield
+            u.SystemLibrary.execute_console_command(state["game"], "Input.-key RightMouseButton", state["pc"])
+            yield from settle(0.25)
+            if newyear.get_editor_property("Toasts") > toasts:
+                break
+        yield from picture("toast", 0)
+        out["toast"] = str(newyear.get_editor_property("LastToast"))
+        check("the right button toasts and raises the glass", newyear.get_editor_property("Toasts") == toasts + 1
+              and value("Raises") == 1 and value("Raising") and out["toast"].startswith("Skål"))
+        yield from settle(1.2)
+        check("the glass is down again", not value("Raising"))
+
+        # the dishwasher's upper rack (the web's parkCup): a full glass is refused, an empty one is washed
+        washer, = [a for a in u.GameplayStatics.get_all_actors_of_class(state["game"], u.Actor)
+                   if a.get_class().get_name() == "BP_LundenDishwasher_C"]
+        hand = state["hand"]
+        fronts = [str(t) for t in hand.get_editor_property("StoreFronts")]
+        accepts = [str(t) for t in hand.get_editor_property("StoreAccepts")]
+        rides = list(hand.get_editor_property("StoreRides"))
+        rack = next(k for k in range(len(fronts)) if accepts[k] == "glass" and rides[k])
+        index = item(glass_id)
+        check("the rack's slot takes the glass", hand.call_method("Fits", (index, rack)))
+        check("the glass cabinet does not", not any(hand.call_method("Fits", (index, k)) for k in range(len(fronts))
+                                                    if accepts[k] == "glass" and not rides[k]))
+        state["drinks"].set_editor_property("GlassMl", [50.0 if i == wine_glass else v
+                                                        for i, v in enumerate(value("GlassMl"))])
+        thing = hand.get_editor_property("HeldActor")
+        used = washer.call_method("UseDishwasher", (hit, thing, True, rack))
+        out["full in the washer"] = str(washer.get_editor_property("LastRefusal"))
+        check("a glass with drink in it is refused", used and out["full in the washer"] == "Häll ut det som är i koppen först")
+        state["drinks"].set_editor_property("GlassMl", [0.0 if i == wine_glass else v
+                                                        for i, v in enumerate(value("GlassMl"))])
+        dishes = state["pawn"].get_component_by_class(u.load_class(None, DISHES))
+        dishes.call_method("Soil", (glass_id, 2))
+        tags = [str(t) for t in washer.get_editor_property("RackTags")]
+        doors = {str(a.get_editor_property("Id")): a for a in u.GameplayStatics.get_all_actors_of_class(state["game"], u.Actor)
+                 if a.get_class().get_name() == "BP_LundenSwingDoor_C"}
+        door = doors[str(washer.get_editor_property("DoorTag")).split(":", 1)[1]]
+        upper = doors[fronts[rack].split(":", 1)[1]]
+        out["racks"] = tags
+        door.call_method("OpenDoor")
+        yield from settle(1.5)
+        upper.call_method("OpenDoor")
+        yield from settle(1.5)
+        check("put in the upper rack", hand.call_method("PutInSlot", (rack,)))
+        yield from settle(0.6)
+        check("the glass rides the rack", thing.get_attach_parent_actor() == upper and hand.get_editor_property("Held") < 0)
+        u.SystemLibrary.execute_console_command(state["game"], "fov 0", state["pc"])
+        where = thing.get_actor_location()
+        yield from stand((where.x, where.y, where.z), (where.x - 70, where.y + 45))
+        yield from picture("upper-rack", 55.0)
+        upper.call_method("CloseDoor")
+        yield from settle(1.5)
+        door.call_method("CloseDoor")
+        yield from settle(1.5)
+        washer.set_editor_property("Seconds", 2.0)
+        washer.call_method("Start")
+        yield from settle(5.0)
+        check("the dishwasher washes it",
+              list(dishes.get_editor_property("Levels"))[dirty] == 0 and washer.get_editor_property("Phase") == 3)
+
+        # back at its place in BESTÅ a glass is empty and clean
         yield from take(flute)
         yield from home()
         check("put back in BESTÅ it is empty", at("GlassMl", other_glass) == 0 and at("GlassDrink", other_glass) == 0)

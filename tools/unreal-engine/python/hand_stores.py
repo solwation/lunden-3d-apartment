@@ -46,6 +46,10 @@ def defaults(d, carry, rotator):
 
     def kept(i, key, other):
         return i["store"][key] if i.get("store") and key in i["store"] else other
+    # #2341: the living room's glasses (no store of their own, home in BESTÅ) go upside down into the dishwasher's upper
+    # rack as the web's parkCup: type "crystal", any size; Fits lets it into a riding glass slot (the rack's)
+    def crystal(i):
+        return i["id"].startswith("furn_living_glass_")
     homes = [index.get((i["store"]["id"], i["store"]["slot"]), -1) if i.get("store") and "slot" in i["store"] else -1 for i in items]
     for i, home in zip(items, homes):
         if i.get("store") and "slot" in i["store"] and home < 0:
@@ -56,8 +60,8 @@ def defaults(d, carry, rotator):
             "StoreFronts": [u.Name("interact:" + store["front"]) for store, _ in flat], "StoreRides": [slot["rides"] for _, slot in flat],
             "StoreWorld": worlds, "StoreWorldRot": turns, "StoreLocal": worlds, "StoreLocalRot": turns,
             "StoreSizes": [int(slot["size"]) for _, slot in flat], "StoreAccepts": [u.Name(slot.get("accepts") or "None") for _, slot in flat],
-            "StoreOccupant": [-1] * len(flat), "ItemSizes": [int(kept(i, "size", -1)) for i in items],
-            "ItemTypes": [u.Name(kept(i, "type", "") or "None") for i in items], "ItemHomeSlots": homes,
+            "StoreOccupant": [-1] * len(flat), "ItemSizes": [0 if crystal(i) else int(kept(i, "size", -1)) for i in items],
+            "ItemTypes": [u.Name("crystal" if crystal(i) else kept(i, "type", "") or "None") for i in items], "ItemHomeSlots": homes,
             "ItemPlaces": [-1] * len(items), "StoresReady": False}.items():
         d.set_editor_property(name, v)
 
@@ -124,8 +128,10 @@ def build_core(bp, me):
     g.ret(Ok=both(g, g.op("Less_IntInt", A=g.item(g.get("StoreOccupant"), p["Slot"]), B=0),
                     g.op("GreaterEqual_IntInt", A=size, B=0),
                     g.op("LessEqual_IntInt", A=size, B=g.item(g.get("StoreSizes"), p["Slot"])),
-                    g.op("BooleanOR", A=g.op("EqualEqual_NameName", A=accepts, B="None"),
-                         B=g.op("EqualEqual_NameName", A=accepts, B=g.item(g.get("ItemTypes"), p["Index"])))))
+                    g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("EqualEqual_NameName", A=accepts, B="None"),
+                         B=g.op("EqualEqual_NameName", A=accepts, B=g.item(g.get("ItemTypes"), p["Index"]))),
+                         B=both(g, g.op("EqualEqual_NameName", A=g.item(g.get("ItemTypes"), p["Index"]), B="crystal"),
+                                g.op("EqualEqual_NameName", A=accepts, B="glass"), g.item(g.get("StoreRides"), p["Slot"])))))
 
     # AimSlot(): after Look, with a stored thing in the hand: the free slot that fits it nearest the view ray, within its
     # grab radius + STORE_RADIUS and in reach. An open front's slot must not lie behind the first hit by more than that

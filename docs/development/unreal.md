@@ -2180,10 +2180,13 @@ enough spills: one splash disc beside it and `penalties.spill`. A click drinks `
 The milk carton and tap water work in these glasses as in the kitchen's. A glass back at its place in BESTÅ is empty and
 clean; it is washed at the tap (the first E pours out what is left, then the tap and the scrub). Save:
 `l1007.drinks.<glass id>.drink`. Deviations: a glass keeps one kind for its colour (the web mixes), no milk or water
-mixed with alcoholic drinks, no dirt overlay (as the web's `Glass`). Not ported: the toast (Skåla), the dishwasher's
-upper rack, the shared room, the beer's life portion. Test: `tests/test_wine.py` (PIE `-WithRhi`,
+mixed with alcoholic drinks, no dirt overlay (as the web's `Glass`). With one of these glasses in the hand the right
+button (pad LT) toasts: `BP_LundenNewYear`'s `ToastAt` (the flutes' line, clink, room send and Olof's answer) and the
+drinks actor's raise; a toast from the room is answered once. Empty, they stand in the dishwasher's upper rack (the
+web's `parkCup`, item type `crystal` for the hand's slots) and are washed there; with drink in them the rack refuses
+them. Not ported: the shared room's glasses, the beer's life portion. Test: `tests/test_wine.py` (PIE `-WithRhi`,
 `LUNDEN_WINE_CAPTURE`). Build: the export's `l1007` and `l1007-drinks` zones, then the derived levels, `build_drinks.py`,
-`build_dishes.py`, `build_hand.py` and `compose_world.py`.
+`build_dishes.py`, `build_new_year.py`, `build_hand.py`, `build_dishwasher.py` and `compose_world.py`.
 
 ### Frozen meals (#2933)
 

@@ -47,7 +47,9 @@ OLOF_LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 FLAT = .7                 # a put needs a surface this level (normal z; *guess*, as build_picnic.py)
 NEAR = 700.0              # cm from the coffee table within which the flutes are looked for (*guess*: the living room)
 SOUND_SLOTS = 16          # pending fireworks sounds (each waits at most 0.5 s; at most ~4 launches and bursts a second)
-FUNCTIONS = ("FluteEdge", "FluteAim", "FluteAllowed", "FluteSip", "FluteToast", "ReceivePeerToast", "PollPeerToast",
+DRINKS = pp.class_path("/Game/Lunden/Kitchen/BP_LundenDrinks")  # #2341: the living room glass in the hand
+FUNCTIONS = ("FluteEdge", "FluteAim", "FluteAllowed", "FluteSip", "ToastAt", "FluteToast", "GlassToast",
+             "ReceivePeerToast", "PollPeerToast",
              "TickOlofReply", "FluteKeys", "FluteShow", "FluteHint", "QueueSound", "PlaySounds")
 OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
 
@@ -218,11 +220,10 @@ def sip_function(bp, me):
 
 
 def toast_function(bp, me):
-    """FluteToast(Back): Glass.useAlt and main.js toastHandler: shared room send, clink, raise, badge, and Olof's car reply."""
-    g, p = pp.function(bp, "FluteToast", [("Back", pp.BOOL)])
-    i = local_value(g, "I", pp.INT, g.get("Holding"))
-    g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
-    g.branch(_num(g, g.get("ToastT"), "LessEqual", 0))
+    """ToastAt(Where, Back) -> Toasted: main.js toastHandler: shared room send, clink, badge, and Olof's car reply.
+    FluteToast(Back): the held flute's (Glass.useAlt: once its raise is over). GlassToast(Back): #2341, the living room
+    glass in the hand (BP_LundenDrinks.ToastGlass, which raises it)."""
+    g, p = pp.function(bp, "ToastAt", [("Where", pp.VEC), ("Back", pp.BOOL)], [("Toasted", pp.BOOL)])
     plain, ny_end = g.get("PlainLines"), g.get("NewYearEnd")
     total = g.pure(A + "Array_Length", TargetArray=g.get("ToastLines"))
     out = g.get("GlassesOut")
@@ -242,31 +243,54 @@ def toast_function(bp, me):
     room = pp.cast_component(s, found, shared_toast.SHARED)
     res = s.node_of(pp.class_path(shared_toast.SHARED) + ":SendToast", room, Index=k, Back=p["Back"])
     lset(s, "Allowed", pp.out(res, "Sent"))
-    g.branch(lget(g, "Allowed"))
+    g.fork(g.branch(lget(g, "Allowed")), g.y + 500).ret(Toasted=False)
     line = local_value(g, "Line", pp.STRING, g.item(g.get("ToastLines"), k))
-    g.set("ToastT", 1.0)
     g.set("Toasts", g.op("Add_IntInt", A=g.get("Toasts"), B=1))
     g.set("LastToast", line)
     g.set("LastToastIndex", k)
     g.set("LastToastBack", p["Back"])
-    glass = g.item(g.get("Glasses"), i)
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClinkSound"), Location=g.pure("Actor:K2_GetActorLocation", glass),
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("ClinkSound"), Location=p["Where"],
           VolumeMultiplier=1.0, PitchMultiplier=g.op("RandomFloatInRange", Min=.95, Max=1.05))
     g.run(me + "Say", Text=line)
+    s = _side(g)
     # #3238: Olof answers from his parked car within TOAST.olof (6 m) after 0.9 s (src/main.js toastHandler)
-    g.branch(g.op("Not_PreBool", A=p["Back"]))
-    olof_raw = g.pure("GameplayStatics:GetActorOfClass", ActorClass=OLOF)
-    g.branch(inputs.valid(g, olof_raw))
-    olof = g.cast(olof_raw, ["CastToActor"], u.Actor.static_class(), u.load_class(None, OLOF))
-    g.branch(g.get("Shown", OLOF, olof))
-    g.branch(g.get("Greetable", OLOF, olof))
-    fig = g.get("Figure", OLOF, olof)
-    g.branch(inputs.valid(g, fig))
-    head = g.pure("SceneComponent:GetSocketLocation", target=fig, InSocketName="head")
-    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=inputs.camera(g))
-    g.branch(_num(g, g.op("Vector_Distance", V1=head, V2=eye), "Less", shared_toast.TOAST_OLOF_CM))
-    g.set("OlofActor", olof)
-    g.set("OlofReplyDue", g.op("Add_DoubleDouble", A=inputs.game_time(g), B=shared_toast.OLOF_DELAY))
+    s.branch(s.op("Not_PreBool", A=p["Back"]))
+    olof_raw = s.pure("GameplayStatics:GetActorOfClass", ActorClass=OLOF)
+    s.branch(inputs.valid(s, olof_raw))
+    olof = s.cast(olof_raw, ["CastToActor"], u.Actor.static_class(), u.load_class(None, OLOF))
+    s.branch(s.get("Shown", OLOF, olof))
+    s.branch(s.get("Greetable", OLOF, olof))
+    fig = s.get("Figure", OLOF, olof)
+    s.branch(inputs.valid(s, fig))
+    head = s.pure("SceneComponent:GetSocketLocation", target=fig, InSocketName="head")
+    eye = s.pure("PlayerCameraManager:GetCameraLocation", target=inputs.camera(s))
+    s.branch(_num(s, s.op("Vector_Distance", V1=head, V2=eye), "Less", shared_toast.TOAST_OLOF_CM))
+    s.set("OlofActor", olof)
+    s.set("OlofReplyDue", s.op("Add_DoubleDouble", A=inputs.game_time(s), B=shared_toast.OLOF_DELAY))
+    g.ret(Toasted=True)
+
+    g, p = pp.function(bp, "FluteToast", [("Back", pp.BOOL)])
+    i = local_value(g, "I", pp.INT, g.get("Holding"))
+    g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
+    g.branch(_num(g, g.get("ToastT"), "LessEqual", 0))
+    done = g.run(me + "ToastAt", Where=g.pure("Actor:K2_GetActorLocation", g.item(g.get("Glasses"), i)), Back=p["Back"])
+    g.branch(pp.out(done, "Toasted"))
+    g.set("ToastT", 1.0)
+
+    g, p = pp.function(bp, "GlassToast", [("Back", pp.BOOL)])
+    g.branch(pp.out(g.node_of(me + "FluteAllowed"), "Allowed"))
+    drinks_cls = u.load_class(None, DRINKS)
+    if not drinks_cls:
+        raise RuntimeError("Build the drinks first (build_drinks.py): the toast reads its glass in the hand")
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=DRINKS)
+    g.branch(inputs.valid(g, found))
+    drinks = g.cast(found, ["CastToActor"], u.Actor.static_class(), drinks_cls)
+    glass = g.get("ToastGlass", DRINKS, drinks)
+    g.branch(inputs.valid(g, glass))
+    g.branch(g.op("Not_PreBool", A=g.get("Raising", DRINKS, drinks)))
+    done = g.run(me + "ToastAt", Where=g.pure("Actor:K2_GetActorLocation", glass), Back=p["Back"])
+    g.branch(pp.out(done, "Toasted"))
+    g.run(DRINKS + ":Raise", target=drinks)
 
 
 def peer_toast_functions(bp, me):
@@ -279,6 +303,15 @@ def peer_toast_functions(bp, me):
           VolumeMultiplier=1.0, PitchMultiplier=g.op("RandomFloatInRange", Min=.95, Max=1.05))
     g.set("PeerToastClinks", g.op("Add_IntInt", A=g.get("PeerToastClinks"), B=1))
     g.run(me + "Say", Text=g.pure(S + "Concat_StrStr", A=g.pure(S + "Concat_StrStr", A=p["SenderName"], B=": "), B=p["Line"]))
+    # #2341: with a living room glass instead of a flute: answer once, or raise it for an answered toast
+    s = _side(g)
+    s.branch(s.op("Less_IntInt", A=s.get("Holding"), B=0))
+    answered = s.fork(s.branch(s.op("Not_PreBool", A=p["IsReply"])), s.y + 300)
+    s.run(me + "GlassToast", Back=True)
+    drinks_cls = u.load_class(None, DRINKS)
+    found = answered.pure("GameplayStatics:GetActorOfClass", ActorClass=DRINKS)
+    answered.branch(inputs.valid(answered, found))
+    answered.run(DRINKS + ":Raise", target=answered.cast(found, ["CastToActor"], u.Actor.static_class(), drinks_cls))
     g.branch(g.op("GreaterEqual_IntInt", A=g.get("Holding"), B=0))
     raise_only = g.fork(g.branch(g.op("Not_PreBool", A=p["IsReply"])), g.y + 400)
     before = local_value(g, "BeforeToasts", pp.INT, g.get("Toasts"))
@@ -347,6 +380,10 @@ def keys_function(bp, me, C):
     e = _pressed(g, me, 0, "E")
     click = _pressed(g, me, 1, "LeftMouseButton")
     alt = _pressed(g, me, 2, "RightMouseButton")
+    # #2341: the right button toasts with a living room glass in the hand too (no flute)
+    s = _side(g)
+    s.branch(s.op("BooleanAND", A=alt, B=s.op("Less_IntInt", A=s.get("Holding"), B=0)))
+    s.run(me + "GlassToast", Back=False)
     hand = _hand(g)
     # another thing taken into the hand: the flute goes home, full again (the web pockets it; Flute: sent home)
     s = _side(g)

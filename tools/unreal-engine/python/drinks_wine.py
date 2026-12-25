@@ -11,6 +11,10 @@ Saved in KitchenValues `l1007.drinks.<glass id>.drink` (0 milk or water, else th
 Deviations: a glass holds one kind for its colour (the web mixes), milk and water are not mixed with the alcoholic drinks
 ("Häll ut ... först"), no toast (Skåla), no dishwasher rack, the splash is one disc that the next spill moves.
 """
+import math
+from pathlib import Path
+import re
+
 import unreal as u
 
 import player_parts as pp
@@ -35,8 +39,26 @@ VARIABLES = {"LivingStart": pp.INT, "GlassNames": pp.array(pp.STRING), "GlassDri
              "DrinkMaterials": pp.array(MATERIAL), "WineSipMl": pp.REAL, "WineSeconds": pp.REAL, "PourThing": ACTOR,
              "TiltThing": ACTOR, "PourDrink": pp.INT, "PourBeer": pp.INT, "PourLabel": pp.STRING, "PourTime": pp.REAL,
              "Splash": ACTOR, "Spills": pp.INT, "WinePours": pp.INT, "Kind": pp.INT, "BeerIndex": pp.INT,
-             "Out": pp.BOOL, "Target": pp.REAL, "WineHint": pp.STRING}
-FUNCTIONS = ("PenalizeScore", "WineKind", "StandsOut", "Spill", "PourWine", "AfterSip", "TickHome", "HintWine")
+             "Out": pp.BOOL, "Target": pp.REAL, "WineHint": pp.STRING,
+             # the toast (#1222; BP_LundenNewYear sends it, new_year_flutes.py GlassToast)
+             "ToastGlass": ACTOR, "RaiseThing": ACTOR, "RaiseStart": pp.REAL, "RaiseSeconds": pp.REAL, "Raising": pp.BOOL,
+             "Raises": pp.INT}
+FUNCTIONS = ("PenalizeScore", "WineKind", "StandsOut", "Spill", "PourWine", "AfterSip", "TickHome", "HintWine", "LivingFilled", "Raise", "TickRaise")
+DEFAULTS = {"RaiseStart": -100.0}
+# things.js Glass.tick's toast: out and up with a small clink-jerk at the top (web metres x right, y up, z back -> cm
+# forward, right, up in the camera's frame; rotation.z + 0.25 rad is Unreal's -Roll)
+RAISE_CM = (14.0, 4.0, 10.0)
+JERK_CM = 2.0
+RAISE_ROLL = -14.324
+
+
+def toast_raise():
+    """TOAST.raise (s) from src/config.js."""
+    config = (Path(__file__).resolve().parents[3] / "src/config.js").read_text(encoding="utf-8")
+    found = re.search(r"TOAST = \{ every: [0-9.]+, raise: ([0-9.]+),", config)
+    if not found:
+        raise RuntimeError("TOAST.raise not found in src/config.js")
+    return float(found.group(1))
 
 
 def data(spec):
@@ -49,7 +71,7 @@ def data(spec):
     if bad:
         raise RuntimeError(f"Unknown bottle kind: {bad}")
     return {"drinks": [drinks[k] for k in order], "bottles": spec["bottles"], "sipMl": spec["livingSip"] * spec["livingMl"],
-            "seconds": spec["livingSeconds"]}
+            "seconds": spec["livingSeconds"], "raise": toast_raise()}
 
 
 def values(wine, names, living_start, material):
@@ -63,7 +85,7 @@ def values(wine, names, living_start, material):
             "DrinkStats": STATS, "DrinkTargets": [0.0] + [float(d.get("to", 0.0)) for d in drinks],
             "DrinkAdds": [0.0] + [float(d.get("add", 0.0)) for d in drinks],
             "DrinkMaterials": [liquids[0]] + liquids, "WineSipMl": float(wine["sipMl"]),
-            "WineSeconds": float(wine["seconds"])}
+            "WineSeconds": float(wine["seconds"]), "RaiseSeconds": wine["raise"]}
 
 
 def _valid(g, thing):
@@ -162,6 +184,7 @@ def build_functions(bp, me, hand_path):
     g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=g.get("LivingStart")))
     g.run(me + "StandsOut", Index=g.get("Found"))
     g.branch(g.get("Out"))
+    g.branch(g.op("Not_PreBool", A=_valid(g, g.pure("Actor:GetAttachParentActor", target=g.item(g.get("Glasses"), g.get("Found"))))))
     busy = g.branch(g.op("Less_IntInt", A=g.get("PourIndex"), B=0))
     ml = g.item(g.get("GlassMl"), g.get("Found"))
     plain = g.branch(g.op("Not_PreBool", A=_all(g, g.op("Greater_DoubleDouble", A=ml, B=0.5), g.op(
@@ -251,5 +274,51 @@ def build_functions(bp, me, hand_path):
     g.branch(g.op("Greater_IntInt", A=g.get("Kind"), B=0))
     g.run(me + "StandsOut", Index=p["Aimed"])
     g.branch(g.get("Out"))
+    g.branch(g.op("Not_PreBool", A=_valid(g, g.pure("Actor:GetAttachParentActor", target=g.item(g.get("Glasses"), p["Aimed"])))))
     g.set("WineHint", _cat(g, g.op("SelectString", A="Tryck X för att hälla ", B="Tryck E för att hälla ", bPickA=p["Pad"]),
                            g.item(g.get("DrinkWords"), g.get("Kind")), " i ", g.item(g.get("GlassNames"), p["Aimed"])))
+
+    # LivingFilled(Thing): a living room glass with something in it (the dishwasher takes it empty only)
+    g, p = pp.function(bp, "LivingFilled", [("Thing", ACTOR)], [("Yes", pp.BOOL)])
+    g.set("Found", pp.out(g.run(me + "FindGlass", Thing=p["Thing"]), "Index"))
+    other = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=g.get("LivingStart")))
+    g.ret(Yes=g.op("Greater_DoubleDouble", A=g.item(g.get("GlassMl"), g.get("Found")), B=0.5))
+    g.fork(other, 400).ret(Yes=False)
+
+    # Raise(): the toast's raise of the glass in the hand (Glass.useAlt)
+    g, _ = pp.function(bp, "Raise")
+    g.branch(_valid(g, g.get("ToastGlass")))
+    g.set("RaiseThing", g.get("ToastGlass"))
+    g.set("RaiseStart", g.pure(G + "GetTimeSeconds"))
+    g.set("Raising", True)
+    g.set("Raises", g.op("Add_IntInt", A=g.get("Raises"), B=1))
+
+    # TickRaise(): ToastGlass = the living room glass in the hand (else none); a toast lifts it out and up and back
+    g, _ = pp.function(bp, "TickRaise")
+    g.branch(_all(g, g.get("Loaded"), _valid(g, g.get("Hand"))))
+    hand = g.get("Hand")
+    g.set("ToastGlass", None)
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", HAND, hand), B=0))
+    g.set("Found", pp.out(g.run(me + "FindGlass", Thing=g.get("HeldActor", HAND, hand)), "Index"))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=g.get("LivingStart")))
+    g.set("ToastGlass", g.get("HeldActor", HAND, hand))
+    g.branch(_all(g, g.get("Raising"), g.op("EqualEqual_ObjectObject", A=g.get("RaiseThing"), B=g.get("ToastGlass")),
+                  g.op("Less_IntInt", A=g.get("SipIndex"), B=0)))
+    k = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.op(
+        "Subtract_DoubleDouble", A=g.pure(G + "GetTimeSeconds"), B=g.get("RaiseStart")),
+        B=g.op("FMax", A=g.get("RaiseSeconds"), B=0.01)), Min=0, Max=1)
+    lift = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=k, B=math.pi))
+    left = g.op("Subtract_DoubleDouble", A=1.0, B=k)
+    jerk = g.op("SelectFloat", A=JERK_CM, B=0.0, bPickA=g.op(
+        "BooleanAND", A=g.op("Greater_DoubleDouble", A=left, B=0.4), B=g.op("Less_DoubleDouble", A=left, B=0.55)))
+    offset = g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=lift, B=RAISE_CM[0]),
+                  Y=g.op("Multiply_DoubleDouble", A=lift, B=RAISE_CM[1]),
+                  Z=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=lift, B=RAISE_CM[2]), B=jerk))
+    index = g.get("Held", HAND, hand)
+    g.run("Actor:K2_SetActorRelativeLocation", target=g.get("ToastGlass"), bSweep=False, bTeleport=True,
+          NewRelativeLocation=g.op("Add_VectorVector", A=g.item(g.get("HeldLocation", HAND, hand), index), B=offset))
+    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("ToastGlass"), bSweep=False, bTeleport=True,
+          NewRelativeRotation=g.op("ComposeRotators", A=g.item(g.get("HeldRotation", HAND, hand), index),
+                                   B=g.op("MakeRotator", Roll=g.op("Multiply_DoubleDouble", A=lift, B=RAISE_ROLL))))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=k, B=1.0))
+    g.set("Raising", False)

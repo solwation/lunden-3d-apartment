@@ -339,6 +339,11 @@ def build_functions(bp, me, hand_path, before_hint=None):
         "Greater_DoubleDouble", A=g.item(g.get("BeerMl"), g.op("Max", A=beer, B=0)), B=0.5))
     glass_held = g.op("BooleanOR", A=glass_held, B=beer_held)
     drink = _select(g, pad, "Tryck RT för att " + DRINK_WORDS, "Klicka för att " + DRINK_WORDS)
+    # #2341: a living room glass also toasts (the web's 🥂), with drink in it or not
+    living = _all(g, holding, g.op("GreaterEqual_IntInt", A=own, B=g.get("LivingStart")))
+    toast = _select(g, pad, "LT: skåla", "högerklick: skåla")
+    drink = _select(g, living, _cat(g, drink, " · ", toast), drink)
+    idle = _select(g, living, _select(g, pad, "LT: skåla", "Högerklick: skåla"), "")
     refused = _all(g, g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("RefusedAt")), B=REFUSAL_SECONDS),
                    g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("LastRefusal"))))
     pour_k = g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("PourStart")), B=g.op("FMax", A=g.get("PourTime"), B=0.01))
@@ -349,7 +354,7 @@ def build_functions(bp, me, hand_path, before_hint=None):
         _cat(g, DRINK_WORDS[0].upper() + DRINK_WORDS[1:] + " … ", _percent(g, sip_k), " %"), _select(
             g, refused, g.get("LastRefusal"), _select(g, pouring_at, reason, _select(
                 g, g.pure(S + "NotEqual_StrStr", A=g.get("WineHint"), B=""), g.get("WineHint"),
-                _select(g, glass_held, drink, ""))))))
+                _select(g, glass_held, drink, idle))))))
     words = _select(g, g.pure(G + "IsGamePaused"), "", words)
     g.branch(g.pure(S + "NotEqual_StrStr", A=words, B=g.get("HintWords")))
     g.set("HintWords", words)
