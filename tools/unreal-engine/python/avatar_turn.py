@@ -318,11 +318,15 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
     # (a positive roll tips the top forwards. The crouch and the landing lean forwards, as config.js AVATAR_JUMP says;
     # the web adds them to poseOlof's `lean`, which tips back. The flyer's negative lean tips forwards, as on the web.)
     upright = add(mul(var("JumpLean"), DEG), mul(var("FlyAmt"), -K["fly"]["lean"] * DEG))
-    put("SpineLean", r("MakeRotator", Roll=add(add(tools.out(spine, "Roll"), mul(var("AccX"), DEG)), upright),
-                       Pitch=add(mul(var("LeanRoll"), -DEG), counter), Yaw=mul(var("LeanTorso"), -DEG)))
-    put("HeadLean", r("MakeRotator", Roll=mul(add(mul(var("AccX"), A["head"]), var("StabPitch")), -DEG),
-                      Pitch=sub(mul(var("LeanRoll"), H["headRight"] * DEG), counter),
-                      Yaw=mul(sub(var("LeanHead"), var("LeanTorso")), -DEG)))
+    # (#2348: HitTorso / HitHead, set by another player's figure (peer_knock.py), add its flinch and its collapse on top)
+    hit_torso = f("BreakRotator", InRot=theirs("HitTorso"))
+    hit_head = f("BreakRotator", InRot=theirs("HitHead"))
+    put("SpineLean", r("MakeRotator", Roll=add(add(add(tools.out(spine, "Roll"), mul(var("AccX"), DEG)), upright), tools.out(hit_torso, "Roll")),
+                       Pitch=add(add(mul(var("LeanRoll"), -DEG), counter), tools.out(hit_torso, "Pitch")),
+                       Yaw=add(mul(var("LeanTorso"), -DEG), tools.out(hit_torso, "Yaw"))))
+    put("HeadLean", r("MakeRotator", Roll=add(mul(add(mul(var("AccX"), A["head"]), var("StabPitch")), -DEG), tools.out(hit_head, "Roll")),
+                      Pitch=add(sub(mul(var("LeanRoll"), H["headRight"] * DEG), counter), tools.out(hit_head, "Pitch")),
+                      Yaw=add(mul(sub(var("LeanHead"), var("LeanTorso")), -DEG), tools.out(hit_head, "Yaw"))))
     # the arms: out in the air (flailing after a long fall), forwards while braking (a held thing's arm IK comes after)
     phase = mul(var("JumpClock"), J["flail"]["hz"] * 2 * math.pi)
     for side, sign, late in (("L", 1.0, 0.0), ("R", -1.0, math.pi * 0.8)):

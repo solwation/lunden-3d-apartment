@@ -1,0 +1,231 @@
+"""#2348: another player's figure flinches when hit and collapses when knocked out (src/avatarhit.js, src/avatarknock.js,
+src/ghosts.js noteLives), on the ordinary L_Lunden (-WithRhi).
+
+The other player comes through the production receiver with the launcher's "lv" rows (lives, nearest armed player). A
+drop with a shooter in front folds the torso forwards while the head whips back, and the face grimaces; a hit from its
+left bends it to the right; both settle to nothing within a second. A drop with nobody armed near is no flinch, and a
+rise without a teleport (a heal) is no knockout. A rise together with a teleport sinks the figure and topples it away
+from the shooter where it stood, without its name tag, and then it stands at the new place. Logs LUNDEN_PEER_KNOCK_OK.
+"""
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
+
+MAP = "/Game/Lunden/Maps/L_Lunden"
+PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
+PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
+SPEC = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["riverFishing"]
+LOOK = "012340100177"
+OUT = PROJECT / "Saved/PeerKnock2348"
+EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+
+u.AutomationScheduler.set_latent_command_timeout(600)
+result = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "checks": {}, "shots": {}}
+failures = []
+
+
+def check(name, ok, **detail):
+    result["checks"][name] = {"ok": bool(ok), **detail}
+    u.log(f"LUNDEN_PEER_KNOCK {name}: {'ok' if ok else 'FAILED'} {detail}")
+    if not ok:
+        failures.append(f"{name}: {detail}")
+
+
+def wait_for(action, reason, timeout=30.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        found = action()
+        if found:
+            return found
+        yield
+    raise RuntimeError(reason)
+
+
+def hit_of(response):
+    if isinstance(response, tuple):
+        response = response[-1] if response[0] else None
+    data = response.to_tuple() if response else None
+    return data if data and data[0] else None
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    assert "-nullrhi" not in u.SystemLibrary.get_command_line().lower(), "Run with -WithRhi"
+    game = pc = None
+    editor_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    sky, = u.GameplayStatics.get_all_actors_with_tag(editor_world, "lunden:sky")
+    sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 15, "Hour": 13.0, "TimeScale": 0.0,
+                               "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+    original = save_isolation.isolate()
+    try:
+        OUT.mkdir(parents=True, exist_ok=True)
+        LEVELS.editor_request_begin_play()
+        game = yield from wait_for(EDITOR.get_game_world, "No PIE world", 60.0)
+        pawn = yield from wait_for(lambda: u.GameplayStatics.get_player_character(game, 0), "No production pawn")
+        pc = pawn.get_controller()
+        receiver = pawn.get_component_by_class(u.load_class(None, PEERS))
+
+        def now():
+            return u.GameplayStatics.get_time_seconds(game)
+
+        def ground(where, top=150):
+            data = hit_of(u.SystemLibrary.line_trace_single(game, where + u.Vector(0, 0, top), where - u.Vector(0, 0, 400),
+                                                            u.TraceTypeQuery.ECC_VISIBILITY, True, [pawn], u.DrawDebugTrace.NONE, True))
+            return data[5] if data else where
+
+        stance = u.Vector(*SPEC["castSpotCm"]) - u.Vector(0, 435, -65)
+        feet = ground(stance)
+        far = ground(stance + u.Vector(0, -2000, 0))  # the start a knocked-out player is sent to (20 m on)
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FLYING)
+        pawn.set_actor_location(feet + u.Vector(30, 260, 60), False, True)  # on its right side
+        state = {"at": feet, "lives": "5", "shooter": None}
+        peer_class = u.load_class(None, PEER)
+
+        def send():
+            at = state["at"]
+            row = ["p-knock", "Träffad", LOOK, *[f"{v:.2f}" for v in (at.x, at.y, at.z)], "0.00", "0.00", "0", "0", "0", "0.00"]
+            s = state["shooter"]
+            lv = f"lv\tp-knock\t{state['lives']}\t" + (f"{s[0]:.1f}\t{s[1]:.1f}" if s else "\t")
+            receiver.call_method("ApplyPeers", ("1\tself\n" + "\t".join(row) + "\n" + lv,))
+
+        def peer():
+            return next((a for a in u.GameplayStatics.get_all_actors_of_class(game, peer_class) if a.get_editor_property("PeerId") == "p-knock"), None)
+
+        def parts():
+            child = next(c for c in peer().get_components_by_class(u.ChildActorComponent) if c.get_name() == "Figure")
+            avatar = child.get_editor_property("child_actor")
+            body = next(c for c in avatar.get_components_by_class(u.SkeletalMeshComponent) if c.get_name() == "Body")
+            look = next(c for c in avatar.get_components_by_class(u.ActorComponent) if c.get_name() == "Look")
+            return child, avatar, body, look
+
+        def read():
+            child, avatar, body, look = parts()
+            fig = peer()
+            at = fig.get_actor_location()
+            head = body.get_socket_location("head")
+            torso, top = avatar.get_editor_property("HitTorso"), avatar.get_editor_property("HitHead")
+            tag = next(c for c in fig.get_components_by_class(u.TextRenderComponent) if c.get_name() == "NameTag")
+            return {"head": [round(head.x - feet.x, 1), round(head.y - feet.y, 1), round(head.z - feet.z, 1)],
+                    "actor": [round(at.x - feet.x, 1), round(at.y - feet.y, 1)],
+                    "torso": [round(torso.roll, 2), round(torso.pitch, 2), round(torso.yaw, 2)],
+                    "headRot": [round(top.roll, 2), round(top.pitch, 2), round(top.yaw, 2)],
+                    "flinch": round(float(look.get_editor_property("FlinchT")), 2),
+                    "tagHidden": bool(tag.get_editor_property("hidden_in_game")),
+                    "tilt": round(float(fig.get_editor_property("KnockTilt")), 3), "knock": bool(fig.get_editor_property("KnockOn"))}
+
+        def run_for(seconds, samples=None):
+            start, sent = now(), -1.0
+            while now() < start + seconds:
+                if now() - start >= sent + 0.2 or sent < 0:
+                    sent = 0.0 if sent < 0 else sent + 0.2
+                    send()
+                if samples is not None and peer():
+                    samples.append(read())
+                yield
+
+        def shot(name):
+            u.GameplayStatics.set_global_time_dilation(game, 0.001)
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(),
+                                                                        feet + u.Vector(40, 0, 80)))
+            path = OUT / (name + ".png")
+            path.unlink(missing_ok=True)
+            requested = viewport_capture.request(game, path, pc, (1280, 720))
+            yield from wait_for(lambda: path.is_file() and path.stat().st_size > 24, name, 20)
+            result["shots"][name] = viewport_capture.verify(path, requested)
+            u.GameplayStatics.set_global_time_dilation(game, 1.0)
+
+        def until(caught, limit=2.0):
+            start, sent = now(), -1.0
+            while not caught(read()):
+                if now() - start > limit:
+                    raise RuntimeError("The picture's moment never came")
+                if now() - start >= sent + 0.2 or sent < 0:
+                    sent = 0.0 if sent < 0 else sent + 0.2
+                    send()
+                yield
+
+        yield from run_for(2.5)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), feet + u.Vector(0, 0, 100)))
+        _, _, _, look = parts()
+        look.set_editor_property("IdleAfter", 1000.0, u.PropertyAccessChangeNotifyMode.NEVER)  # (no idle gesture in the way)
+        yield from run_for(1.0)
+        rest = read()
+        check("standing_still_has_no_offsets", rest["torso"] == [0, 0, 0] and rest["headRot"] == [0, 0, 0] and not rest["knock"]
+              and not rest["tagHidden"], **rest)
+
+        # a hit from the front (the shooter 5 m ahead of it, the figure faces +X)
+        state["shooter"], state["lives"] = (feet.x + 500, feet.y), "4"
+        front = []
+        yield from run_for(1.3, front)
+        peak = max(front, key=lambda s: s["torso"][0])
+        check("a_front_hit_folds_the_torso_and_whips_the_head_back",
+              peak["torso"][0] > 10 and min(s["headRot"][0] for s in front) < -6 and max(s["flinch"] for s in front) > 0.3
+              and peak["head"][0] > rest["head"][0] + 3, **peak, whip=min(s["headRot"][0] for s in front))
+        check("and_settles", front[-1]["torso"] == [0, 0, 0] and front[-1]["headRot"] == [0, 0, 0]
+              and abs(front[-1]["head"][0] - rest["head"][0]) < 2, **front[-1])
+
+        # a hit from its left (the shooter on -Y): the torso bends away, to its right (+Y)
+        state["shooter"], state["lives"] = (feet.x, feet.y - 500), "3"
+        side = []
+        yield from run_for(1.3, side)
+        bent = max(side, key=lambda s: s["head"][1])
+        check("a_hit_from_the_left_bends_it_to_the_right", bent["torso"][1] > 5 and bent["head"][1] > rest["head"][1] + 3, **bent)
+
+        # nobody armed near: no flinch; a heal without a teleport: no knockout
+        state["shooter"], state["lives"] = None, "2"
+        alone = []
+        yield from run_for(1.0, alone)
+        state["lives"] = "3"
+        healed = []
+        yield from run_for(1.0, healed)
+        check("no_shooter_no_flinch_and_a_heal_is_no_knockout",
+              all(s["torso"] == [0, 0, 0] for s in alone + healed) and not any(s["knock"] for s in alone + healed),
+              last=healed[-1])
+
+        # the knockout: the lives back up with a teleport, the shooter behind it, so it falls forwards (+X) where it stood
+        state["shooter"], state["lives"], state["at"] = (feet.x - 500, feet.y), "5", far
+        fallen = []
+        yield from run_for(1.25, fallen)
+        low = min(fallen, key=lambda s: s["head"][2])
+        check("a_knockout_topples_it_away_from_the_shooter_where_it_stood",
+              low["knock"] and low["tagHidden"] and abs(low["actor"][0]) < 2 and abs(low["actor"][1]) < 2
+              and low["head"][2] < 60 and low["head"][0] > rest["head"][0] + 60, **low)
+        sunk = next((s for s in reversed(fallen) if s["knock"] and s["tilt"] < 0.02), None)  # (the last frame before it topples)
+        check("it_sinks_first", sunk is not None and sunk["head"][2] < rest["head"][2] - 5, **(sunk or {}))
+        yield from run_for(1.0)
+        up = read()
+        check("then_it_stands_at_the_new_place", not up["knock"] and not up["tagHidden"] and up["tilt"] == 0
+              and abs(up["actor"][1] - (far.y - feet.y)) < 5 and up["head"][2] - (far.z - feet.z) > 140, **up)
+
+        # pictures from its right side (web: avatar-held.html?key=knock-hit / knock-fall)
+        state["at"], state["shooter"], state["lives"] = feet, (feet.x + 500, feet.y), "5"
+        yield from run_for(2.0)
+        yield from shot("unreal-standing")
+        state["lives"] = "4"
+        yield from until(lambda s: s["torso"][0] > 14)
+        yield from shot("unreal-hit-front")
+        yield from run_for(1.5)
+        state["shooter"], state["lives"], state["at"] = (feet.x - 500, feet.y), "5", far
+        send()
+        state["at"] = far
+        yield from until(lambda s: s["tilt"] > 1.0)
+        yield from shot("unreal-knock-fall")
+        yield from run_for(1.5)
+    finally:
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(original, EDITOR)
+        (OUT / "result.json").write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
+        if failures:
+            u.log_error("LUNDEN_PEER_KNOCK_FAILED: " + "; ".join(failures))
+        else:
+            u.log("LUNDEN_PEER_KNOCK_OK")

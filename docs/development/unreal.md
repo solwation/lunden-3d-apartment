@@ -5413,6 +5413,28 @@ After a change: `avatar-life.mjs`; `avatar-parts.mjs --out …` and `build_avata
 changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu). Test:
 `tests/test_peer_wind.py`.
 
+## Avatars: a flinch when hit and the knocked-out collapse (#2348)
+
+`python/peer_knock.py` ports what the web's onlookers see (`src/ghosts.js` `noteLives`, `src/avatarhit.js`,
+`src/avatarknock.js`). The launcher's `lv` row (`PlayerRoom.cs` `PeerLives`: id, the room's lives or -1, and the nearest
+armed player within `AVATAR_KNOCK.range`, the other shown figures and ourselves while holding a weapon) reaches
+`BP_LundenPeer.ShowLives` through `BPC_LundenNetworkPeers.ReadLives`. A drop of the lives with a shooter near kicks the
+torso and the head away from the shooter (the damped spring `hitResponse` and the body hit of `hitKick`) and the face
+grimaces (`TriggerFlinch`). A rise together with a teleport (over 9 m in one state: `teleportSpeed` × 0.2 s) is a
+knockout: the figure sinks, bends forwards with the head down and topples about its feet along the shot's direction
+(backwards with nobody armed near) where it stood, without its name tag, for `AVATAR_KNOCK.total` s. `KnockStep` writes
+`BP_LundenAvatar.HitTorso` / `HitHead`, which `avatar_turn.py` adds to the spine's and the head's lean, and tilts the
+`Figure` component. Numbers: `avatar-contract.json` `hit` and `knock`.
+
+Differences from the web: only the onlookers' path exists, so the shooter's own client also sees a body flinch (no
+head hit) and every hit grimaces; one kick plays at a time (the web sums up to four); the whole figure, pick box
+included, stays where it fell until the collapse ends; the arms keep their pose instead of going slack; the mirror's own
+flinch (`flinchSelf`) is not ported.
+
+After a change: `avatar-contract.mjs`, `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`),
+`build_network_peers.py`. Tests: `tests/test_peer_knock.py`, `dotnet test unreal/Launcher.Tests --filter
+FullyQualifiedName~PeerLives`.
+
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 
 `avatar-life.mjs` writes `avatar-life.json` from `src/config.js` (`AVATAR_BLINK`, `AVATAR_GAZE`, `AVATAR_LIDS`,

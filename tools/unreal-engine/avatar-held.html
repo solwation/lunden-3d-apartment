@@ -29,6 +29,8 @@ import { poseOlof } from '../../src/olof.js';
 import { REST } from '../../src/config.js';
 import { registerRail } from '../../src/avatarstairs.js';
 import { siteWind } from '../../src/sitewind.js';
+import { HitFx } from '../../src/avatarhit.js';
+import { knockPose } from '../../src/avatarknock.js';
 
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const key = q.get('key') ?? 'cup', code = q.get('code') ?? '012340100177';
@@ -54,7 +56,8 @@ if (prop) root.add(prop);
 const free = key === 'free';
 const windy = key === 'wind-gale' || key === 'wind-calm'; // long hair from behind, as test_peer_wind.py
 const jet = key === 'jet-fly', crouching = key === 'jump-crouch'; // (from its right side, as test_peer_jump.py)
-const other = free || windy || jet || phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-') || key === 'stair-rail'; // (not a held thing)
+const knock = key === 'knock-hit' || key === 'knock-fall'; // #2348: a front hit at its peak, the knockout falling forwards (test_peer_knock.py)
+const other = knock || free || windy || jet || phone || reach || aim || key.startsWith('sleep-') || key === 'turn-step' || key === 'lean-curve' || key === 'sit-long' || key.startsWith('jump-') || key === 'stair-rail'; // (not a held thing)
 const item = ghostItem(other ? 'cup' : key), carry = carryPose(other ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
 item.geometry.boundingBox.getSize(tmp);
@@ -162,6 +165,25 @@ window.__shot = () => {
   if (free) delete hands.R;
   // #3313: Avatar.update takes no lean; add one to the collected pose as src/ghosts.js animate does (`lean` in poseOlof's sense, + = back)
   const posed = (inp, lean) => { avatar.collectPose = true; avatar.update(1 / 30, inp); avatar.collectPose = false; if (avatar.pendingPose) { avatar.pendingPose.lean += lean; poseOlof(avatar, avatar.pendingPose); } };
+  if (knock) {
+    item.visible = false;
+    const rest = { R: armTarget.rest(-1), L: armTarget.rest(1) };
+    if (key === 'knock-hit') { // a body hit from the front (the shot travels backwards), 0.1 s on: the torso's peak
+      let ms = 0; avatar.hitFx = new HitFx(() => ms);
+      for (let i = 0; i < 60; i++) posed({ hands: rest }, 0);
+      avatar.hitFx.kick([0, -1], false, 0);
+      for (ms = 0; ms <= 100; ms += 1000 / 60) posed({ hands: rest }, 0);
+    } else { // the shooter behind it: it falls forwards, 0.83 s into the collapse (tilt just over 1 rad)
+      const kp = knockPose(0.83, [0, 1]);
+      for (let i = 0; i < 60; i++) posed({ hands: rest, crouch: kp.crouch, pitch: kp.head }, kp.lean);
+      avatar.object.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(kp.axis[0], 0, kp.axis[1]), kp.tilt));
+      avatar.object.position.y = kp.lift;
+    }
+    avatar.material.userData.u.uBlink.value = 0;
+    cam.position.set(2.9, 1.3, -0.2); cam.lookAt(0, 0.8, -0.2);
+    renderer.render(scene, cam);
+    return true;
+  }
   for (let i = 0; i < 60; i++) { avatar.setGrip('R', AVATAR_GRIP.byCategory[key] ?? 'relaxed'); posed({ hands }, -carry.lean); } // (AVATAR_CARRY: negative = back)
   if (phone) {
     for (let i = 0; i < 60; i++) {

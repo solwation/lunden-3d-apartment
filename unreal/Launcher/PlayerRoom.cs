@@ -320,6 +320,34 @@ internal static class PeerBadge
         localArmed && remoteArmed && lives is int n ? "\u2764 " + Swedish(n) : "";
 }
 
+// #2348: what onlookers need to see another player flinch and be knocked out (src/ghosts.js noteLives, src/avatarknock.js):
+// the room's lives (-1 when the state carries none) and the nearest armed player to the figure within AVATAR_KNOCK.range
+// (Ghosts.shooterFor: the other shown figures with a weapon, and ourselves while we hold one), as Unreal x, y in cm.
+internal static class PeerLives
+{
+    internal const double RangeCm = 60 * 100; // src/config.js AVATAR_KNOCK.range (m)
+
+    internal static double[]? Shooter(string id, double[] at, IEnumerable<KeyValuePair<string, RoomPeer>> others, double[]? own)
+    {
+        double[]? best = null;
+        double nearest = RangeCm;
+        void Offer(double[] p)
+        {
+            double d = Math.Sqrt((p[0] - at[0]) * (p[0] - at[0]) + (p[1] - at[1]) * (p[1] - at[1]));
+            if (d < nearest) { nearest = d; best = p; }
+        }
+        foreach (var (other, p) in others)
+            if (other != id && p.Armed && !p.Away && p.Position is { } where) Offer(where);
+        if (own != null) Offer(own);
+        return best;
+    }
+
+    // "lives \t x \t y": the shooter's fields are empty when there is none
+    internal static string Row(int? lives, double[]? shooter) =>
+        (lives ?? -1).ToString(CultureInfo.InvariantCulture) + "\t" + (shooter == null ? "\t" :
+            shooter[0].ToString("0.#", CultureInfo.InvariantCulture) + "\t" + shooter[1].ToString("0.#", CultureInfo.InvariantCulture));
+}
+
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
     long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None, string Ride = PeerRide.None, string Float = PeerFloat.None, string Held = "", string Cue = PeerCue.None, int Jetpack = 0, bool Suit = false, int Dance = 0, PeerGym Gym = default, double Pump = 0)
@@ -535,6 +563,11 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // Older games ignore this three-field row.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\nbp\t").Append(id).Append('\t').Append(PeerPump.Text(p.Pump));
+            // #2348: the lives and the nearest armed player of every shown figure ("lv", id, lives or -1, x, y), so the game
+            // sees a hit (the lives drop) and a knockout (they rise with a teleport). Older games ignore this five-field row.
+            double[]? own = PeerHeld.Weapons.Contains(next.Held) ? [next.Position[0] * 100, next.Position[2] * 100] : null;
+            foreach (var (id, p) in peers)
+                if (p.Position is { } at) result.Append("\nlv\t").Append(id).Append('\t').Append(PeerLives.Row(p.Lives, PeerLives.Shooter(id, at, peers, own)));
             return result.ToString();
         }
     }

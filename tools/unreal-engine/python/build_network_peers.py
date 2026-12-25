@@ -21,6 +21,7 @@ import peer_fishing  # #2698
 import peer_torch  # #2713
 import peer_suit  # #3233
 import peer_gym  # #3011
+import peer_knock  # #2348
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -78,7 +79,7 @@ def new_figure():
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", *peer_air.FUNCTIONS, "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
                                          *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS,
-                                         *peer_reach.FUNCTIONS))
+                                         *peer_reach.FUNCTIONS, *peer_knock.FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -162,6 +163,7 @@ def figure_graphs(bp, rig, look):
     })
     pp.variables(bp, peer_swim.VARIABLES)  # #2707 (Dress sets TagZ)
     pp.variables(bp, peer_ride.VARIABLES)  # #2704 (Motion reads RideKind)
+    pp.variables(bp, peer_knock.VARIABLES)  # #2348 (Motion reads KnockOn, KnockSink)
     own = pp.class_path(PEER) + ":"
     g, p = pp.function(bp, "ShowName", [("Encoded", pp.STRING)])
     text = p["Encoded"]
@@ -248,10 +250,13 @@ def figure_graphs(bp, rig, look):
         # #2704: a rider's legs do not walk either, and a cyclist sits on the saddle (peer_ride.py)
         still = g.op("BooleanOR", A=g.get("Wet"), B=peer_ride.riding(g))
         crouched = g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=still)))
+        crouched = g.op("FMax", A=crouched, B=g.get("KnockSink"))  # #2348: a knocked-out figure sinks (peer_knock.py)
         if look:  # #2348: the squat of a reach for a low thing (src/avatarreach.js crouch)
             dressed_look = g.get("Look", pp.class_path(RIG), avatar)
             crouched = g.op("FMax", A=crouched, B=g.get("ReachCrouch", pp.class_path(LOOK), dressed_look))
-        g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"), bPickA=still),
+        # (#2348: a knocked-out figure lies where it fell while its network place moves on)
+        g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"),
+                                                                      bPickA=g.op("BooleanOR", A=still, B=g.get("KnockOn"))),
               InCrouch=crouched,
               InAirborne=False, InPose=peer_ride.motion_pose(g))
         if look:
@@ -266,6 +271,7 @@ def figure_graphs(bp, rig, look):
     peer_phone.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: PhoneStep (after ShowHeld, ShowSuit)
     peer_reach.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: StartReach, ReachStep
     peer_air.install(bp, rig, RIG, child_actor)  # #2348: ShowJetpack, TakeOffStep
+    peer_knock.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: ShowLives, KnockStep
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -339,6 +345,7 @@ def figure_graphs(bp, rig, look):
     distance = g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=p["Feet"], B=g.get("StartFeet")))
     g.set("SpeedCm", g.op("Divide_DoubleDouble", A=distance, B=INTERVAL))
     g.set("Progress", g.op("SelectFloat", A=-peer_air.HOLD, B=0.0, bPickA=g.get("TakeHeld")))
+    peer_knock.note_move(g)  # #2348: a teleport, for the knockout
     first = g.fork(new, 500)
     first.set("HasTarget", True)
     first.set("Progress", 1)
@@ -379,6 +386,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "Advance", Seconds=pp.out(tick, "DeltaSeconds"))
     g.run(own + "SwimStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2707
     g.run(own + "RideStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2704 (after SwimStep: a rider's height wins)
+    g.run(own + "KnockStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2348 (after RideStep: where it fell, toppled)
     g.run(own + "FishingStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2698 (after RideStep: the hand where the body is)
     g.run(own + "TorchStep")  # #2713 (the same hand)
     g.run(own + "HeldStep")  # #2348 (after TorchStep: the lamp follows the wrist)
@@ -526,6 +534,7 @@ def receiver_graphs(bp):
     g.set("Typing", string_eq(g, g.item(fields, 2), "1"), pp.class_path(PEER), figure)
 
     peer_reach.receiver_graph(bp, PEER)  # #2348: "rc" rows
+    peer_knock.receiver_graph(bp, PEER)  # #2348: "lv" rows
 
     # #3011: "gx", id, kind, phase (0 0 when not training): the figure's hands on the apparatus (peer_gym.py)
     g, p = pp.function(bp, "ReadGym", [("Fields", STRINGS)])
@@ -691,6 +700,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadReach", Fields=split(g,row,"\t"))  # #2348
     g.run(own + "ReadGym", Fields=split(g,row,"\t"))  # #3011
     g.run(own + "ReadPump", Fields=split(g,row,"\t"))  # #3011
+    g.run(own + "ReadLives", Fields=split(g,row,"\t"))  # #2348
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -710,6 +720,7 @@ def main(argv):
                             peer_held.stamp_bytes() +  # #2348
                             peer_phone.stamp_bytes() +  # #2348
                             peer_reach.stamp_bytes() +  # #2348
+                            peer_knock.stamp_bytes() +  # #2348
                             Path(peer_air.__file__).read_bytes() +  # #2348
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
@@ -737,7 +748,8 @@ def main(argv):
         peer_gym.defaults(defaults)  # #3011
         peer_suit.defaults(defaults)  # #3233
         peer_held.defaults(defaults, meshes)  # #2348
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
+        peer_knock.defaults(defaults)  # #2348
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", *peer_knock.RECEIVER_FUNCTIONS, "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         peer_reach.defaults(u.get_default_object(receiver.generated_class()))  # #2348
