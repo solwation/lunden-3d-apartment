@@ -83,9 +83,14 @@ def run():
 
         yield from wait(3.0)
 
+        def own():  # the other player and its figure: never the ground under it
+            peers = [p for p in u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, PEER))]
+            return peers + [c.get_editor_property("child_actor") for p in peers for c in p.get_components_by_class(u.ChildActorComponent)
+                            if c.get_editor_property("child_actor")]
+
         def ground(where, top=150):
             data = hit_of(u.SystemLibrary.line_trace_single(game, where + u.Vector(0, 0, top), where - u.Vector(0, 0, 400),
-                                                            u.TraceTypeQuery.ECC_VISIBILITY, True, [pawn], u.DrawDebugTrace.NONE, True))
+                                                            u.TraceTypeQuery.ECC_VISIBILITY, True, [pawn, *own()], u.DrawDebugTrace.NONE, True))
             return data[5] if data else where
 
         # on the river bank: open level ground in the sun
@@ -116,12 +121,12 @@ def run():
             a = body.get_anim_instance()
             at, forward, right = avatar.get_actor_location(), avatar.get_actor_forward_vector(), avatar.get_actor_right_vector()
             s = {}
-            for n in ("foot_l", "foot_r", "head", "pelvis"):
+            for n in ("foot_l", "foot_r", "hand_l", "hand_r", "head", "pelvis"):
                 p = body.get_socket_location(n)
                 s[n] = [p.x, p.y, p.z - at.z]
                 v = p - at
                 s[n + "_local"] = [round(v.dot(forward), 1), round(v.dot(right), 1), round(p.z - at.z, 1)]
-            s.update({k: a.get_editor_property(k) for k in ("TurnStep", "TurnSteps", "TurnRest", "LeanRate", "LeanHead", "LeanTorso", "LeanRoll", "AccX")})
+            s.update({k: a.get_editor_property(k) for k in ("TurnStep", "TurnSteps", "TurnRest", "LeanRate", "LeanHead", "LeanTorso", "LeanRoll", "AccX", "StabPitch", "StabCounter", "JumpUp", "JumpAir", "JumpHeight")})
             s["yaw"] = avatar.get_actor_rotation().yaw
             return s
 
@@ -194,7 +199,7 @@ def run():
         speed, radius = 240.0, 160.0
         # (the river lies towards +Y: the run starts further from it, and follows the ground)
         state["yaw"] = 0.0
-        state["at"] = ground(feet + u.Vector(0, -340, 0), 300)
+        state["at"] = ground(feet + u.Vector(0, -340, 0), 60)
         yield from run_for(1.5)
 
         def circle(dt, t):
@@ -207,6 +212,7 @@ def run():
         curve = []
         yield from run_for(1.2, curve, circle)
         mid = curve[-1]
+        check("running_on_the_ground_is_no_jump", not any(x["JumpUp"] for x in start + curve), heights=[round(x["JumpHeight"], 2) for x in start[::2]])
         pitched = max(s["AccX"] for s in start)
         check("setting_off_leans_forwards", pitched > 0.04, pitch=round(pitched, 3))
         check("in_a_curve_the_head_leads_and_the_body_leans_inwards", mid["LeanHead"] < -0.15 and -0.14 <= mid["LeanTorso"] < -0.05
@@ -228,6 +234,12 @@ def run():
         yield from run_for(0.7, stopping)
         braked = min(s["AccX"] for s in stopping)
         check("stopping_leans_back", braked < -0.04, pitch=round(braked, 3))
+        brace = min(stopping, key=lambda s: s["AccX"])
+        ahead = {n: round(brace[n + "_local"][0] - rest[n + "_local"][0], 1) for n in ("hand_l", "hand_r")}
+        check("and_throws_the_arms_forward", min(ahead.values()) > 7, ahead=ahead)
+        nod = max(abs(s["StabPitch"]) for s in curve)
+        counter = max(abs(s["StabCounter"]) for s in curve)
+        check("the_head_is_steadied_against_the_stride", 0.004 < nod <= 0.0501 and counter > 0.002, pitch=round(nod, 4), roll=round(counter, 4))
         yield from run_for(2.0)
         still = read()
         check("and_stands_upright_again", abs(still["LeanRoll"]) < 0.01 and abs(still["AccX"]) < 0.02 and still["TurnStep"] == -1,

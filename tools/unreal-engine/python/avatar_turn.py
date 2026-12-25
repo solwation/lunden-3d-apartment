@@ -1,11 +1,17 @@
-"""#2348: the web's turn steps and leans in ABP_LundenAvatar's event graph, for every figure (mirror, peers, own body).
+"""#2348: the web's turn steps, leans and jump pose in ABP_LundenAvatar's event graph, for every figure (mirror, peers, own body).
 
 Turn steps (src/avatarmotion.js groundMotion at rest): a standing figure's feet stay planted while the body turns or
 shifts; then one foot at a time lifts, turns and lands under the hips. Leans (src/avatarlean.js stepLean and stepAccel):
 the head leads into a turn, the torso follows, the body leans into a fast curve, forwards into a start and back against a
-stop. Everything comes from the figure's own frame-to-frame motion; numbers from avatar-contract.json `turn`/`lean`.
-Component space: +X = the figure's left, +Y = forward; web yaw (+ to the left) = minus Unreal's. The gait's bounce/sway
-steadying and the braking arms are not ported (the template clips keep their own).
+stop, with the arms thrown forward, and is steadied against the walking clip's hip bounce and side sway. The jump
+(src/avatarjump.js): legs tucked on the way up and stretched on the way down, arms out, flailing after a long fall and a
+springy landing. Everything comes from the figure's own frame-to-frame motion and the ground under it (nothing on the
+wire); numbers from avatar-contract.json `steps`. Component space: +X = the figure's left, +Y = forward; web yaw (+ to
+the left) = minus Unreal's.
+
+A jump starts on a fast vertical speed, or `airHeight` over the ground while moving at `VY_OVER` (the web knows its
+riders; here a figure standing still on a scooter's deck must not count). The crouch before take-off is not ported: a
+figure has no look-ahead here.
 
 Called by build_avatar_rig.py after the stair and foot sets, which rewrite PelvisOffset, SpineLean and MeshFootL/R every
 frame; these sets add to them."""
@@ -14,6 +20,9 @@ import math
 import unreal as u
 
 DEG = 180.0 / math.pi
+VY_OVER = 1.5  # m/s *guess*: above the web's airHeight this also marks a jump or a fall (stairs stay slower)
+# upper-arm turns (deg) for the web's hand targets: out to the sides in a jump, forwards when braking, the flail's swings
+ARM_OUT, ARM_BRACE, FLAIL_UP, FLAIL_SWING = 75.0, 25.0, 30.0, 25.0  # *guess* by the web's hand offsets on a 57 cm arm
 
 
 def variables(real, vec, rot, boolean, integer):
@@ -22,7 +31,11 @@ def variables(real, vec, rot, boolean, integer):
             "TurnAge": real, "TurnDur": real, "TurnU": real, "TurnE": real, "TurnFrom": vec, "TurnFromYaw": real,
             "LeanSpeed": real, "LeanFwd": real, "LeanOn": boolean, "LeanRate": real, "LeanHead": real, "LeanTorso": real,
             "LeanRoll": real, "AccV": real, "AccF": real, "AccPrev": real, "AccA": real, "AccX": real, "AccXV": real,
-            "PelvisRot": rot, "HeadLean": rot, "FootRotL": rot, "FootRotR": rot, "TurnSteps": integer}
+            "PelvisRot": rot, "HeadLean": rot, "ArmRotL": rot, "ArmRotR": rot, "GaitOn": boolean,
+            "JumpVy": real, "JumpHeight": real, "JumpWas": boolean, "JumpUp": boolean, "JumpH": real, "JumpPeak": real,
+            "JumpLandT": real, "JumpDepth": real, "JumpAir": real, "JumpTuck": real, "JumpExtend": real, "JumpArms": real,
+            "JumpFlail": real, "JumpDip": real, "JumpLean": real, "JumpClock": real, "StabMean": real, "StabSwayMean": real,
+            "StabHas": boolean, "StabPitch": real, "StabCounter": real, "StabLast": vec, "FootRotL": rot, "FootRotR": rot, "TurnSteps": integer}
     for side in "LR":
         made.update({"TurnComp" + side: vec, "TurnNeutral" + side: vec, "TurnPlant" + side: vec, "TurnPlantYaw" + side: real,
                      "TurnMesh" + side: vec, "TurnFootYaw" + side: real})
@@ -101,10 +114,57 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
                           both(lt(flat(loc, var("TurnLast")), T["resetDistance"] * 100),
                                both(lt(r("Abs", A=delta), T["resetTurn"] * DEG), lt(dt, T["resetTime"])))))
     put("TurnYaw", yaw)
+    # the jump (stepJump): the vertical speed and the height over the ground under the figure
+    J = K["jump"]
+    dz = r("Subtract_DoubleDouble", A=tools.out(f("BreakVector", InVec=loc), "Z"), B=tools.out(f("BreakVector", InVec=var("TurnLast")), "Z"))
+    seen = both(var("TurnValid"), lt(r("Abs", A=dz), 150.0))
+    put("JumpVy", pick(seen, div(dz, mul(r("FMax", A=dt, B=0.0001), 100.0)), 0.0))
+    at = f("BreakVector", InVec=loc)
+    trace = g.call("KismetSystemLibrary:SphereTraceSingle", col[0], 1600)
+    col[0] += 200
+    tools.link(vec(tools.out(at, "X"), tools.out(at, "Y"), add(tools.out(at, "Z"), 30.0)), tools.inp(trace, "Start"))
+    tools.link(vec(tools.out(at, "X"), tools.out(at, "Y"), sub(tools.out(at, "Z"), 800.0)), tools.inp(trace, "End"))
+    tools.value(trace, "Radius", 12.0)  # (a footprint: on stairs the higher step under it counts)
+    tools.value(trace, "TraceChannel", "TraceTypeQuery1")
+    tools.value(trace, "bIgnoreSelf", "true")
+    made.append(trace)
+    impact = tools.out(f("BreakVector", InVec=tools.out(f("GameplayStatics:BreakHitResult", Hit=tools.out(trace, "OutHit")), "ImpactPoint")), "Z")
+    put("JumpHeight", pick(tools.out(trace, "ReturnValue"), div(sub(tools.out(f("BreakVector", InVec=loc), "Z"), impact), 100.0), 0.0))
+    off = either(either(var("Sitting"), var("LieOn")), gt(var("SwimAmt"), 0.01))
+    put("JumpWas", var("JumpUp"))
+    over = gt(var("JumpHeight"), J["airHeight"])
+    starts = either(gt(var("JumpVy"), J["takeoffVy"]), both(over, gt(r("Abs", A=var("JumpVy")), VY_OVER)))
+    put("JumpUp", both(both(seen, no(off)), either(starts, both(var("JumpWas"), over))))
+    landing = lambda: both(both(var("JumpWas"), no(var("JumpUp"))), both(no(off), gt(var("JumpPeak"), J["land"]["min"])))
+    put("JumpH", pick(var("JumpUp"), r("FMax", A=var("JumpHeight"), B=0.0), 0.0))
+    fallen = clamp(div(var("JumpPeak"), J["land"]["full"]), 0.0, 1.0)
+    put("JumpDepth", pick(landing(), add(J["land"]["min"], mul(fallen, J["land"]["max"] - J["land"]["min"])), var("JumpDepth")))
+    put("JumpLandT", pick(var("JumpUp"), -1.0, pick(landing(), 0.0, var("JumpLandT"))))
+    put("JumpPeak", pick(var("JumpUp"), r("FMax", A=var("JumpPeak"), B=var("JumpH")), 0.0))
+    landed = lambda: r("GreaterEqual_DoubleDouble", A=var("JumpLandT"), B=0.0)
+    put("JumpLandT", pick(landed(), pick(gt(add(var("JumpLandT"), dt), 1.2), -1.0, add(var("JumpLandT"), dt)), -1.0))
+    put("JumpAir", follow("JumpAir", pick(var("JumpUp"), 1.0, 0.0), 1.0 / J["ease"]))
+    rising = gt(var("JumpVy"), 0.0)
+    fall = pick(rising, 0.0, clamp(div(mul(var("JumpVy"), -1.0), J["extendVy"]), 0.0, 1.0))
+    put("JumpTuck", mul(var("JumpAir"), pick(rising, 1.0, sub(1.0, clamp(div(fall, 0.6), 0.0, 1.0)))))
+    put("JumpExtend", mul(var("JumpAir"), fall))
+    put("JumpArms", mul(var("JumpAir"), J["arms"]["amount"]))
+    F = J["flail"]
+    long_fall = clamp(div(sub(var("JumpPeak"), F["fall"]), F["full"] - F["fall"]), 0.0, 1.0)
+    fast = clamp(sub(div(mul(var("JumpVy"), -1.0), F["minVy"]), 0.5), 0.0, 1.0)
+    put("JumpFlail", pick(both(var("JumpUp"), no(rising)), mul(mul(var("JumpAir"), long_fall), fast), 0.0))
+    put("JumpClock", add(var("JumpClock"), dt))
+    D = J["land"]
+    spring = mul(mul(var("JumpDepth"), sub(1.0, r("Exp", A=mul(var("JumpLandT"), -D["attack"])))), r("Exp", A=mul(var("JumpLandT"), -D["damp"])))
+    put("JumpDip", pick(landed(), spring, 0.0))
+    put("JumpLean", mul(var("JumpDip"), D["lean"] / D["max"]))
+    jumping = gt(var("JumpAir"), 0.3)
+    put("GaitOn", both(var("Moving"), no(jumping)))
+
     # (DanceSway also carries the standing idle's weight shift, over planted feet: only the dance's own steps count)
     dancing = gt(add(r("VSize", A=theirs("DanceFootL")), r("VSize", A=theirs("DanceFootR"))), 0.01)
     lying = either(var("Sitting"), var("LieOn"))
-    ground = both(no(either(var("Airborne"), lying)), both(lt(var("SwimAmt"), 0.01), no(dancing)))
+    ground = both(both(no(either(var("Airborne"), lying)), no(gt(var("JumpAir"), 0.3))), both(lt(var("SwimAmt"), 0.01), no(dancing)))
     crouch = theirs("Crouch")
     put("TurnRest", both(ground, both(no(var("Moving")), lt(crouch, T["crouch"]))))
 
@@ -191,6 +251,11 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
         put("TurnFootYaw" + side, pick(var("TurnRest"), axis(sub(var("TurnPlantYaw" + side), var("TurnYaw"))), mul(var("TurnFootYaw" + side), decay)))
         put("FootRot" + side, r("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=var("TurnFootYaw" + side)))
         put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=var("TurnMesh" + side)))
+        # the jump: tucked up and back (the right foot less), stretched forwards with one foot ahead on the way down
+        T_, X_ = J["tuck"], J["extend"]
+        k, ahead = (1.0, 1.0) if side == "L" else (0.85, -1.0)
+        forward = add(mul(var("JumpTuck"), -T_["back"] * k * 100 / scale), mul(var("JumpExtend"), (X_["forward"] + ahead * X_["stagger"]) * 100 / scale))
+        put("MeshFoot" + side, r("Add_VectorVector", A=var("MeshFoot" + side), B=vec(0.0, forward, mul(var("JumpTuck"), T_["lift"] * k * 100 / scale))))
     done = lambda: both(no(ieq(var("TurnStep"), -1)), r("GreaterEqual_DoubleDouble", A=var("TurnU"), B=1.0))
     put("TurnNext", ipick(done(), r("Subtract_IntInt", A=1, B=var("TurnStep")), var("TurnNext")))
     put("TurnStep", ipick(done(), -1, var("TurnStep")))
@@ -198,16 +263,43 @@ def sets(tools, g, typed, dt, owner, K, scale, x, class_path):
     put("TurnLast", loc)
     put("TurnHas", "true")
 
+    # steadying against the clip's own hip bounce and side sway (L.stab), read from last frame's pose without our offsets
+    S = L["stab"]
+    hip = f("SceneComponent:GetSocketTransform", self=comp, InSocketName="pelvis", TransformSpace="RTS_Component")
+    body = f("BreakVector", InVec=r("Subtract_VectorVector", A=tools.out(f("BreakTransform", InTransform=tools.out(hip, "ReturnValue")), "Location"), B=var("StabLast")))
+    put("StabPitch", mul(tools.out(body, "Z"), -scale / 100.0))  # (first the bounce, + lower, m)
+    put("StabCounter", mul(tools.out(body, "X"), scale / 100.0))  # (first the sway, + left, m)
+    put("StabMean", pick(var("StabHas"), follow("StabMean", var("StabPitch"), S["meanTau"]), var("StabPitch")))
+    put("StabSwayMean", pick(var("StabHas"), follow("StabSwayMean", var("StabCounter"), S["meanTau"]), var("StabCounter")))
+    put("StabHas", "true")
+    u_ = clamp(div(sub(var("LeanSpeed"), L["speed"][0]), L["speed"][1] - L["speed"][0]), 0.0, 1.0)
+    walking = mul(mul(u_, u_), sub(3.0, mul(u_, 2.0)))
+    pitch = r("Atan", A=div(sub(var("StabPitch"), var("StabMean")), S["distance"]))
+    put("StabPitch", mul(clamp(pitch, -S["max"], S["max"]), walking))
+    sway = r("Atan", A=div(sub(var("StabCounter"), var("StabSwayMean")), S["torso"]))
+    put("StabCounter", mul(mul(sway, S["sway"]), walking))
+
     # the leans onto the pelvis, spine and head (a positive Unreal pitch tips the top to the figure's right)
     brace = clamp(div(mul(var("AccX"), -1.0), A["back"]), 0.0, 1.0)
     H = L["lean"]
     hip_x = mul(r("Sin", A=var("LeanRoll")), H["hipShare"] * H["hipHeight"] * 100 / scale)
-    shift = vec(hip_x, mul(brace, -A["knee"]["back"] * 100 / scale), mul(brace, -A["knee"]["drop"] * 100 / scale))
+    shift = vec(hip_x, mul(brace, -A["knee"]["back"] * 100 / scale),
+                sub(mul(brace, -A["knee"]["drop"] * 100 / scale), mul(var("JumpDip"), 100 / scale)))
     put("PelvisOffset", r("Add_VectorVector", A=var("PelvisOffset"), B=shift))
+    put("StabLast", var("PelvisOffset"))
     put("PelvisRot", r("MakeRotator", Roll=0.0, Pitch=mul(var("LeanRoll"), -H["hipRoll"] * DEG), Yaw=0.0))
     spine = f("BreakRotator", InRot=var("SpineLean"))
-    put("SpineLean", r("MakeRotator", Roll=add(tools.out(spine, "Roll"), mul(var("AccX"), -DEG)),
-                       Pitch=mul(var("LeanRoll"), -DEG), Yaw=mul(var("LeanTorso"), -DEG)))
-    put("HeadLean", r("MakeRotator", Roll=mul(var("AccX"), A["head"] * DEG), Pitch=mul(var("LeanRoll"), H["headRight"] * DEG),
+    counter = mul(var("StabCounter"), DEG)
+    put("SpineLean", r("MakeRotator", Roll=sub(add(tools.out(spine, "Roll"), mul(var("AccX"), -DEG)), mul(var("JumpLean"), DEG)),
+                       Pitch=add(mul(var("LeanRoll"), -DEG), counter), Yaw=mul(var("LeanTorso"), -DEG)))
+    put("HeadLean", r("MakeRotator", Roll=add(mul(var("AccX"), A["head"] * DEG), mul(var("StabPitch"), DEG)),
+                      Pitch=sub(mul(var("LeanRoll"), H["headRight"] * DEG), counter),
                       Yaw=mul(sub(var("LeanHead"), var("LeanTorso")), -DEG)))
+    # the arms: out in the air (flailing after a long fall), forwards while braking (a held thing's arm IK comes after)
+    phase = mul(var("JumpClock"), J["flail"]["hz"] * 2 * math.pi)
+    for side, sign, late in (("L", 1.0, 0.0), ("R", -1.0, math.pi * 0.8)):
+        wave = mul(var("JumpFlail"), FLAIL_UP)
+        up = add(mul(var("JumpArms"), ARM_OUT), mul(wave, add(0.5, mul(r("Sin", A=add(phase, late)), 0.5))))
+        swing = add(mul(brace, -ARM_BRACE), mul(mul(var("JumpFlail"), FLAIL_SWING), r("Cos", A=add(phase, late))))
+        put("ArmRot" + side, r("MakeRotator", Roll=swing, Pitch=mul(up, sign), Yaw=0.0))
     return made

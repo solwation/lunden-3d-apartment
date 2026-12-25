@@ -1121,7 +1121,7 @@ def stair_sets(g, typed, dt, owner, K, scale, x, F):
     for name, delta in (("StairVz", dz), ("StairVh", dh)):
         now = var(name)
         follow = r("Add_DoubleDouble", A=now, B=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=r("Divide_DoubleDouble", A=delta, B=step), B=now), B=k))
-        sets.append(setter(name, r("SelectFloat", A=follow, B=0.0, bPickA=valid)))
+        sets.append(setter(name, r("SelectFloat", A=follow, B=0.0, bPickA=r("BooleanAND", A=valid, B=r("Not_PreBool", A=var("JumpUp"))))))
     sets.append(setter("StairLast", loc))
     has = g.set("StairHas", x=col[0], y=0)
     col[0] += 280
@@ -1130,7 +1130,7 @@ def stair_sets(g, typed, dt, owner, K, scale, x, F):
     vh = var("StairVh")
     c = r("Divide_DoubleDouble", A=var("StairVz"), B=r("FMax", A=vh, B=1.0))
     sets.append(setter("StairC", c))
-    sp = smooth(r("Divide_DoubleDouble", A=var("StairVh"), B=100.0), *K["speed"])
+    sp = r("SelectFloat", A=0.0, B=smooth(r("Divide_DoubleDouble", A=var("StairVh"), B=100.0), *K["speed"]), bPickA=var("JumpUp"))
     cc = var("StairC")
     up = r("Multiply_DoubleDouble", A=smooth(cc, *K["slope"]), B=sp)
     down = r("Multiply_DoubleDouble", A=smooth(r("Multiply_DoubleDouble", A=cc, B=-1.0), *K["slope"]), B=sp)
@@ -1148,7 +1148,8 @@ def stair_sets(g, typed, dt, owner, K, scale, x, F):
     # newly reached tread (#2208), swinging ones at `rate`. In the air everything eases back to nothing.
     comp = out(g.call("AnimInstance:GetOwningComponent", col[0], 1100), "ReturnValue")
     root_z = out(f("BreakVector", InVec=loc), "Z")
-    grounded = r("Not_PreBool", A=var("Airborne"))
+    # (#2348: nor in a jump, which avatar_turn.py finds on the figure's own motion)
+    grounded = r("Not_PreBool", A=r("BooleanOR", A=var("Airborne"), B=var("JumpUp")))
     for side in ("L", "R"):
         name = "FootOff" + side
         bone_loc = g.call("SceneComponent:GetSocketLocation", col[0], 1100)
@@ -1231,7 +1232,7 @@ def abp_anim_graph(abp):
     moving = anim_node(g, "Animation|Blends|BlendPosesbybool", -2100, 100)
     link(out(gait, "Pose"), inp(moving, "BlendPose_0"))
     link(out(idle, "Pose"), inp(moving, "BlendPose_1"))
-    link(var("Moving", -2400, 600), inp(moving, "bActiveValue"))
+    link(var("GaitOn", -2400, 600), inp(moving, "bActiveValue"))  # #2348: not in a jump
     value(moving, "BlendTime_0", 0.2)
     value(moving, "BlendTime_1", 0.25)
     to_cs = g.named("Animation|ConvertSpaces|LocalToComponent", -1800, 100)
@@ -1257,6 +1258,14 @@ def abp_anim_graph(abp):
     link(out(spine, "Pose"), inp(head, "ComponentPose"))
     link(var("HeadLean", -1350, 500), inp(head, "Rotation"))
     last = head
+    for i, side in enumerate("LR"):  # #2348: the arms out in a jump, forwards while braking
+        arm = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1125 + i * 100, 350,
+                        bone_to_modify=bone("upperarm_" + side.lower()), rotation_mode=u.BoneModificationMode.BMM_ADDITIVE,
+                        rotation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                        translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+        link(out(last, "Pose"), inp(arm, "ComponentPose"))
+        link(var("ArmRot" + side, -1350 + i * 100, 650), inp(arm, "Rotation"))
+        last = arm
     for i, side in enumerate("LR"):  # #2669: the feet onto the ground (FootOffL/R), before the leg IK reaches them
         lift = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1050 + i * 150, -150, bone_to_modify=bone("ik_foot_" + side.lower()),
                          translation_mode=u.BoneModificationMode.BMM_ADDITIVE,

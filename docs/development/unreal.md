@@ -5305,7 +5305,7 @@ ordinary map with an isolated save and checks the real E input, the three bodies
   body, mirror and presence frame, the visible stand-up blend, a walk up the flat's own winder stair (gradient, lean,
   stride, foot offsets), a pose-3 peer beside the player and a peer climbing and descending an 18/28 cm stair.
 
-## Avatars: turn steps and leans (#2348)
+## Avatars: turn steps, leans and the jump pose (#2348)
 
 `python/avatar_turn.py` adds to `ABP_LundenAvatar`'s event graph (called by `build_avatar_rig.py`), so every figure has
 it: other players, the mirror figure and the own body. Numbers come from `avatar-contract.json` `steps`
@@ -5315,10 +5315,17 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
   offset, foot yaw) until the hips' stand point is 2.5 cm or 14 degrees away; then one foot at a time lifts and lands.
   Not while moving, crouching, sitting, lying, swimming, in the air or stepping in a dance.
 - **Leans** (`src/avatarlean.js`): the head leads into a turn, the torso follows, the body leans into a curve, forwards
-  into a start and back against a stop. Not ported: the gait's bounce and sway steadying, and the arms thrown forward
-  when braking. The web's jump pose (`src/avatarjump.js`) is not ported; the template's jump clip still plays.
+  into a start and back against a stop with the arms thrown forward, and the head is steadied against the walking clip's
+  hip bounce and side sway.
+- **Jump** (`src/avatarjump.js`): legs tucked on the way up and stretched on the way down, arms out, flailing after a
+  long fall, a springy landing. Found from the figure's own vertical speed and a sphere trace to the ground (a peer's
+  and the mirror's `Airborne` input is always false; the template's jump clip only plays when something sets it). It
+  starts at the web's take-off speed, or over `airHeight` while moving vertically at 1.5 m/s (*guess*), so that a figure
+  standing on a scooter's deck does not count. Not ported: the crouch before take-off (no look-ahead) and the web's
+  other `off` cases (a jetpack flyer gets this pose instead of the web's air pose). A standing figure's idle gesture is
+  not cancelled by a jump on the spot.
 - Rebuild with `run-python.ps1 ... build_avatar_rig.py --long-sit-only` (the ABP). `test_peer_turn.py` checks the
-  planted feet, the steps, the leans and the long sit's sides.
+  planted feet, the steps, the leans and the long sit's sides, `test_peer_jump.py` the jump.
 
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 

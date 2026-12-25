@@ -1,4 +1,5 @@
 [
+  {"id": 2283, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet drar andra upp benen och sträcker ut armarna när de hoppar, och fäktar med dem i ett långt fall.", "issues": [2348], "group": "avatars"},
   {"id": 2282, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går det att skåla med vinglasen och diska dem i diskmaskinens överkorg.", "issues": [2341], "group": "kitchen"},
   {"id": 2281, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet tar andra och din spegelbild små steg när de vänder sig, lutar i svängar och sitter med benen utsträckta åt rätt håll.", "issues": [2348], "group": "avatars"},
   {"id": 2280, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet lägger sig andra i steg, somnar med slutna ögon och vänder sig på sidan.", "issues": [2348], "group": "avatars"},
