@@ -360,10 +360,17 @@ def install_mirror(bp, rig_path, look_path):
     empty.set("HeldArm", 0.0, pp.class_path(look_path), look)
     empty.set("AimLeanDeg", 0.0, pp.class_path(look_path), look)
     empty.run("SceneComponent:SetVisibility", empty.get("HeldItem"), bNewVisibility=False, bPropagateToChildren=False)
-    actor = g.get("HeldActor", pp.class_path(HAND), hand)
     g.run("StaticMeshComponent:SetStaticMesh", g.get("HeldItem"), NewMesh=g.item(g.get("HeldMeshes"), g.get("HeldIndex")))
+    actor = g.get("HeldActor", pp.class_path(HAND), hand)
+    none = g.branch(g.pure(valid, Object=actor))
     g.set("HeldHidden", g.pure("Actor:GetAttachedActors", target=actor, result="OutActors", bRecursivelyIncludeAttachedActors=True))
     g.run("KismetArrayLibrary:Array_AddUnique", TargetArray=g.get("HeldHidden"), NewItem=actor)
+    # the billiard cue is not the hand's thing (BP_LundenBilliards shows it at the camera): no HeldActor, only CueHeld
+    cue = g.fork(none, g.y + 400)
+    cue.set("HeldHidden", cue.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag="billiards:heldCue"))
+    joined = g.named("Utilities|FlowControl|Sequence")
+    g.step(joined, exec_out="then_0")
+    pp.link(cue.exec, pp.inp(joined, "execute"))
     g.set("HiddenActors", g.get("HeldHidden"), CAPTURE, g.get("Capture"))
     turn = lambda: g.pure("Actor:K2_GetActorRotation", g.get("Avatar"))  # noqa: E731
     pose(g, look, figure, look_path, turn, lambda: p["Pitch"], shown, None)
