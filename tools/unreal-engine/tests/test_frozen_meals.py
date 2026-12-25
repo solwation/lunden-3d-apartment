@@ -91,7 +91,7 @@ def run():
                 ovens = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:microwave")
                 meals = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:frozen-meals")
                 if hands and ovens and meals and hands[0].get_editor_property("HomeReady") \
-                        and len(meals[0].get_editor_property("Boxes")) == 2 and meals[0].get_editor_property("Microwave") \
+                        and len(meals[0].get_editor_property("Boxes")) == 3 and meals[0].get_editor_property("Microwave") \
                         and len(meals[0].get_editor_property("Mids")) > 0:
                     break
             yield from wait()

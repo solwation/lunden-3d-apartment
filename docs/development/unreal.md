@@ -2187,6 +2187,11 @@ in the top freezer drawer, unwrapped, laid on a plate, warmed in the microwave a
 - **Save.** `KitchenValues` `l1007.frozen.p<i>.state` (0 in its box, 1 out, 2 on a plate, 3 eaten), `open`, `heat`, `bites`,
   `plate` and `from` (the plate it was taken from); the boxes' counts follow from the states, the hand's save keeps the
   places. No web task counts the frozen meals (`src/tasks.js`), so nothing calls `CompleteGoal`.
+- **Ice cream cones (#2341).** The box in `freezerDrawer3` is a third kind in the same actor and zone: six paper-wrapped
+  cones (`src/icecreammodels.js`: waffle, scoop, swirl, the paper and its white collar). Taken out of the freezer, the box
+  hands out vanilla, strawberry and chocolate in turn (the web asks which; deviation). E with no place takes the paper off,
+  then four bites eat it frozen: the export records what the web's `look` shows after each bite (`shapes`: visible, scale,
+  position per part). The microwave leaves cones alone (no `heat`); a bite of one taken from a plate dirties the plate.
 - **Not ported:** the boxes opening and showing their pieces (the web's dispense opens the box first), the rustle and chew
   sounds, the eating animation, the hint names ("den inplastade pizzan", "(het)"), the crumbs a bite drops on the surface
   under it (#2900), and the microwave's "Lägg maten på en tallrik först" (the web's cavity pick box answers only a plate too).
@@ -3064,7 +3069,9 @@ and `tests/test_sandwich.py`.
 - **Not yet (deviations).** One slice at a time and only on the cutting board (no plate, no second slice); the slice is not
   taken into the hand first; cheese and cucumber slices go straight onto the bread (no slices lying on the board, no
   "Lägg osten på skärbrädan först", no three-slice cut); the food need not lie on the board or a worktop; no bite, chew
-  or chop sounds or animations, no points or `sandwiches` statistic, no end-of-cucumber waste, no smear on the board.
+  or chop sounds or animations, no points or `sandwiches` statistic, no end-of-cucumber waste.
+- **The board gets dirty (#2341).** A slice of bread laid on it leaves it used, a cheese or cucumber slice dirty with three
+  juice stains (`BPC_LundenDishes`, as `src/life.js` and `src/cooking.js` `cut` / `slice`); it is washed at the kitchen tap.
 
 ```text
 node tools/unreal-engine/sandwich-contract.mjs [--check]

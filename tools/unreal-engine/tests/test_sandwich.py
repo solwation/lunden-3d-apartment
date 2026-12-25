@@ -300,6 +300,7 @@ def run():
         yield from click_at("board", "the board with the bag")
         check("a click at the board with the bag lays a slice of bread on it", sw("Exists") and sw("BagLeft") == c["bag"]["slices"] - 1
               and held() is not None, refusal=sw("LastRefusal"))
+        check("#2341: the bread on the board leaves it used", dirt("board") == 1, level=dirt("board"))
         yield from click_at(None, "the slice with the bag")
         check("a second slice is refused", sw("LastRefusal") == c["texts"]["one"] and sw("BagLeft") == c["bag"]["slices"] - 1)
         # 3. butter
@@ -318,6 +319,7 @@ def run():
         yield from click_at("cheese", "the cheese")
         check("the slicer at the cheese lays a slice on the bread, the slicer dirty", sw("CheeseN") == 1
               and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"] and dirt("slicer") == 2, refusal=sw("LastRefusal"))
+        check("#2341: slicing over the board leaves it dirty", dirt("board") == 2, level=dirt("board"))
         yield from put_down("slicer")
         yield from take("knife")
         yield from click_at("cucumber", "the cucumber")

@@ -1889,15 +1889,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   }
   if (wanted.includes('l1007') && measurements.interaction.microwave) { // #2933: the frozen meals for the microwave; last, so every earlier zone keeps its bytes
     const store = (id) => world.lifeStores?.find((s) => s.id === id);
-    const boxes = Object.fromEntries(['billysBox', 'gorbysBox'].map((type) => {
-      const s = loose.stored?.find((t) => t.type === type), home = s && store(s.store ?? 'freezerDrawer4');
+    const boxes = Object.fromEntries(['billysBox', 'gorbysBox', 'iceCreamBox'].map((type) => {
+      const s = loose.stored?.find((t) => t.type === type), home = s && store(s.store ?? (type === 'iceCreamBox' ? 'freezerDrawer3' : 'freezerDrawer4'));
       if (!s || !home?.slots[s.slot]) throw Error('Missing the L1007 ' + type + ' or its freezer drawer slot');
       return [type, { id: s.id, position: home.slots[s.slot].position.toArray() }];
     }));
     const freezerSlots = world.lifeStores.filter((s) => s.id.startsWith('freezer')).flatMap((s) => s.slots.map((k) => k.position));
     const { FROZEN_MEALS_ZONE, exportFrozenMeals } = await import('./export-frozen-meals.js');
     const meals = await exportFrozenMeals(boxes, freezerSlots, measurements.interaction.microwave.plates, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
-    await writeInteractionZone({ root: meals.root, zone: FROZEN_MEALS_ZONE, triangles: meals.triangles, what: "Billys pizzas and Gorby's pirogs from the freezer's boxes" });
+    await writeInteractionZone({ root: meals.root, zone: FROZEN_MEALS_ZONE, triangles: meals.triangles, what: "Billys pizzas, Gorby's pirogs and ice cream cones from the freezer's boxes" });
     measurements.interaction.frozenMeals = meals.rows;
   }
   if (wanted.includes('l1007') && !loose.error) { // #2341: the bitten stages of the coffee table's fruit; last, so every earlier zone keeps its bytes

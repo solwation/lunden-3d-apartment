@@ -78,7 +78,7 @@ FUNCTIONS = ("CountStat", "Key", "Find", "Refuse", "CollectLooks", "ApplyLooks",
 WASH_FIRST = "Diska den först"  # life.js store check (LIFE.rules.washFirst)
 MILK_FIRST = "Häll ut mjölken först"  # dishes.js wash check: `Häll ut ${the(drink)} först` (milk is the only drink here)
 SCRUB_TICK = 1 / 60  # s between the scrub's poses (the web poses it every frame)
-PORCELAIN, STEEL = 0xf7f5f0, 0xc9ccd0  # what the opaque smears are blended over (assumption: a white plate, a steel blade)
+PORCELAIN, STEEL, WOOD = 0xf7f5f0, 0xc9ccd0, 0x8f6a3c  # under the opaque smears (assumption: white plate, steel blade; the board as rendered)
 CYLINDER, CUBE, PLANE = "/Engine/BasicShapes/Cylinder.Cylinder", "/Engine/BasicShapes/Cube.Cube", "/Engine/BasicShapes/Plane.Plane"
 
 
@@ -109,6 +109,9 @@ def dirt(kind):
         # (the well's top rises from 0.7 cm in the middle to 0.9 cm at r 9.8 cm: at the web's 0.72 cm most of the disc lies
         # under it in Unreal's depth test, so it lies at 0.93 cm, just over the well)
         return crumbs + [(CYLINDER, (0, 0, 0.93), (0.15, 0.15, 0.0005), over(0x8a6a3c, 0.35, PORCELAIN), 2)]
+    if kind == "board":  # board(): juice stains where things were cut, on its 2.2 cm top (dirty)
+        return [(CYLINDER, (x * 100, z * 100, 2.27), (2 * r, 2 * r, 0.0005), over(0x7a8a4a, 0.35, WOOD), 2)
+                for x, z, r in ((-0.05, -0.06, 0.05), (0.06, 0.03, 0.035), (-0.12, 0.05, 0.03))]
     if kind == "glass":  # glass(): a milky film just inside (INNER, r 2.7-3.3 cm, 0.9-10.6 cm up), white at 0.22
         return [(CYLINDER, (0, 0, 5.75), (0.0615, 0.0615, 0.097), srgb(0xffffff, 0.22), 2)]
     blades = {"knife": (0.15, 0.03, 0x9fbf6a, 0.06, 0.0103), "butterKnife": (0.06, 0.016, 0xf2dc86, 0.04, 0.0078),
@@ -173,8 +176,10 @@ def read_spec(path):
     interaction = json.loads(path.read_text(encoding="utf-8"))["interaction"]
     # (a type that starts dirty is no dish: the laundry's garments, #2891, are washed in the machine)
     types = {w["type"]: w for w in contract["washable"] if w["start"] == "clean"}
-    items = [{"id": i["id"], "name": i["name"], "type": i["store"]["type"]} for i in interaction["carry"]["items"]
-             if i.get("store", {}).get("type") in types]
+    def kind(item):  # (the board's rack is no store in the export: no front, so no `store` row; its id names it)
+        return "board" if item["id"].startswith("furn_life_boardRack_") else item.get("store", {}).get("type")
+
+    items = [{"id": i["id"], "name": i["name"], "type": kind(i)} for i in interaction["carry"]["items"] if kind(i) in types]
     if not items:
         raise RuntimeError("No washable carry item in the export")
     for item in items:

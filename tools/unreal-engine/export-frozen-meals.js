@@ -2,26 +2,29 @@
 // eat, src/life.js open (unwrap), src/microwave.js heatOne, src/config.js FROZEN_MEALS / MICROWAVE / ITEMS). The two boxes are
 // already exported as stored things in the top freezer drawer (export-stored-life.js); this zone adds what comes out of them:
 // FROZEN_MEALS.billys.count pizzas waiting hidden at the Billys box's home and FROZEN_MEALS.gorbys.count pirogs at the Gorby's
-// box's, each with its baked body (tinted frosty in Unreal while not heated) and its clear film, their held poses, the
+// box's, and ICECREAM_CONES.count cones (#2341, src/icecreammodels.js) at the ice cream box's, each with its baked body (tinted frosty in Unreal while not heated) and its clear film, their held poses, the
 // freezer's box (a box put down outside it gives a piece), the plates and the web's texts. BP_LundenFrozenMeals
 // (build_frozen_meals.py) runs them.
 import * as THREE from 'three';
 import { seeded } from '../../src/birdflock.js';
-import { FROZEN_MEALS, ITEMS, MICROWAVE } from '../../src/config.js';
+import { FROZEN_MEALS, ICECREAM_CONES, ITEMS, MICROWAVE } from '../../src/config.js';
 import { roundCm, webToUnrealRounded } from './coordinates.mjs';
 import { handPose } from './export-hand.js';
 
 export const FROZEN_MEALS_ZONE = 'l1007-frozen-meals';
 const KINDS = [['billys', 'billysBox', 'billys'], ['gorbys', 'gorbysBox', 'pirog']]; // FROZEN_MEALS key, box type, piece type
+// the cones: one box, three flavours. The web asks which one; Unreal hands them out in turn (the order below, deviation).
+const CONE_TYPES = ['iceCreamConeVanilla', 'iceCreamConeStrawberry', 'iceCreamConeChocolate'];
 
-/** boxes: { billysBox: { id, position }, gorbysBox: { id, position } } (the stored boxes' node ids and slots, web metres);
+/** boxes: { billysBox: { id, position }, gorbysBox, iceCreamBox } (the stored boxes' node ids and slots, web metres);
  *  freezerSlots: the freezer's and its drawers' slot positions; plates: the stored plates' ids. */
 export async function exportFrozenMeals(boxes, freezerSlots, plates, formatVersion, copyGeometry, nameMaterial) {
   const previous = Math.random;
   Math.random = seeded(2933);
   try {
-    const [{ Life }, { FROZEN_MEAL_BUILDERS }] = await Promise.all([import('../../src/life.js'), import('../../src/frozenmealmodels.js')]);
-    return models(boxes, freezerSlots, plates, formatVersion, copyGeometry, nameMaterial, Life, FROZEN_MEAL_BUILDERS);
+    const [{ Life }, { FROZEN_MEAL_BUILDERS }, { ICECREAM_BUILDERS }] = await Promise.all([import('../../src/life.js'),
+      import('../../src/frozenmealmodels.js'), import('../../src/icecreammodels.js')]);
+    return models(boxes, freezerSlots, plates, formatVersion, copyGeometry, nameMaterial, Life, { ...FROZEN_MEAL_BUILDERS, ...ICECREAM_BUILDERS });
   } finally {
     Math.random = previous;
   }
@@ -62,6 +65,40 @@ function models(boxes, freezerSlots, plates, formatVersion, copyGeometry, nameMa
   }
 
   const life = new Life({ scene, camera });
+  /** The paper-wrapped cones: the parts' shape after each bite comes from the web's own show() (swirl, scoop, waffle). */
+  function cones() {
+    const home = boxes.iceCreamBox, count = ICECREAM_CONES.count, bites = ITEMS[CONE_TYPES[0]].bites;
+    if (!home) throw Error('Missing the stored iceCreamBox');
+    const first = pieces.length;
+    for (let i = 0; i < count; i++) {
+      const type = CONE_TYPES[i % CONE_TYPES.length];
+      const held = heldPose(life.views.get(life.create(type, { at: 'world', pos: [0, 0, 0], yaw: 0 }).id));
+      const look = B[type]({ amount: 1 });
+      look.object.position.set(...home.position);
+      scene.add(look.object);
+      look.show({ pkg: 'closed', amount: 1 });
+      look.object.updateWorldMatrix(true, true);
+      const [body, wrap] = look.object.children;
+      const b = new THREE.Box3().expandByObject(wrap, true);
+      b.expandByObject(body, true);
+      const id = `kitchen-icecream-${i + 1}`;
+      const meshes = body.children.filter((m) => m.isMesh), collar = wrap.children[0];
+      const collarId = part(collar, `${id}-collar`); // (the white band, shown only while wrapped)
+      const wrapId = part(wrap, `${id}-film`);
+      look.show({ pkg: 'open', amount: 1 });
+      const parts = meshes.map((m, k) => part(m, `${id}-${k + 1}`));
+      const shapes = meshes.map(() => []);
+      for (let n = 0; n < bites; n++) {
+        look.show({ pkg: 'open', amount: 1 - n / bites });
+        meshes.forEach((m, k) => shapes[k].push({ show: m.visible, scale: swap(m.scale),
+          position: swap(m.position).map((v) => roundCm(v * 100)) }));
+      }
+      pieces.push({ id, kind: 'cone', ...pose(look.object), parts, wrap: wrapId, wrapParts: [collarId], shapes, pick: box(b), held });
+    }
+    const name = ITEMS.iceCreamBox.name, cap = name[0].toUpperCase() + name.slice(1);
+    kinds.cone = { box: home.id, first, count, cooks: false, bites, crust: c(ICECREAM_CONES.cone.waffle), lengthCm: 0,
+      texts: { empty: `${cap} är tom`, cook: '' } };
+  }
   const c = (hex) => new THREE.Color(hex).toArray().map((n) => Math.round(n * 1e5) / 1e5); // linear, as three.js lerps them
   const pieces = [], kinds = {};
   for (const [kind, boxType, type] of KINDS) {
@@ -83,10 +120,11 @@ function models(boxes, freezerSlots, plates, formatVersion, copyGeometry, nameMa
       pieces.push({ id, kind, ...pose(look.object), parts, wrap: part(wrap, `${id}-film`), pick: box(b), held });
     }
     const name = ITEMS[boxType].name, cap = name[0].toUpperCase() + name.slice(1);
-    kinds[kind] = { box: home.id, first, count: P.count, bites: ITEMS[type].bites, crust: c(P.crust), lengthCm: roundCm(P.piece[0] * 100),
+    kinds[kind] = { box: home.id, first, count: P.count, cooks: true, bites: ITEMS[type].bites, crust: c(P.crust), lengthCm: roundCm(P.piece[0] * 100),
       texts: { empty: `${cap} är tom`, cook: ITEMS[type].cookText, // (src/cooking.js dispense / eat)
         wrapped: ITEMS[type].wrappedName, frozen: ITEMS[type].frozenName, hot: ITEMS[type].hotName } };
   }
+  cones();
   const freezer = new THREE.Box3();
   for (const p of freezerSlots) freezer.expandByPoint(p);
   freezer.expandByScalar(0.12);

@@ -58,6 +58,7 @@ CONTRACT = REPO / "tools/unreal-engine/sandwich-contract.json"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 KEY = "l1007.sandwich."
 MAX_CUCUMBER = 6  # LIFE.sandwich.max layers: at most six cucumber slices can show
+USED = 1  # BPC_LundenDishes' cleanliness level for 'used' (dishes-contract.json levels)
 # the shapes (cm; *assumption*, read off lifemodels.js breadSlice / cheeseSlice / cucumberSlice by eye)
 BREAD = (11.0, 10.0, 1.4)
 LIFT_CM = 0.3  # the bread's bottom over the board's top face (cm)
@@ -246,12 +247,12 @@ def build_functions(bp, me):
     g.run(me + "Place")
     g.run(me + "Show")
 
-    # Soil(Id): BPC_LundenDishes on the player's pawn makes the tool dirty and saves it (#2651's hook)
-    g, p = pp.function(bp, "Soil", [("Id", pp.NAME)])
+    # Soil(Id, Level): BPC_LundenDishes on the player's pawn marks the thing used (1) or dirty (2) and saves it (#2651's hook)
+    g, p = pp.function(bp, "Soil", [("Id", pp.NAME), ("Level", pp.INT)])
     dishes = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=DISHES)
     g.branch(valid(g, dishes))
     typed = pp.cast_component(g, dishes, DISHES.rsplit(".", 1)[0])
-    g.run(DISHES + ":Soil", target=typed, Id=g.pure(S + "Conv_NameToString", InName=p["Id"]), Level=g.get("Dirty"))
+    g.run(DISHES + ":Soil", target=typed, Id=g.pure(S + "Conv_NameToString", InName=p["Id"]), Level=p["Level"])
 
     # Goal(Goal): BPC_LundenTasks.CompleteGoal('makeSandwich', Goal) on the player's controller
     g, p = pp.function(bp, "Goal", [("Goal", pp.STRING)])
@@ -354,6 +355,7 @@ def build_functions(bp, me):
     h.run(me + "Place")
     h.run(me + "Show")
     h.run(me + "Crumb", Location=h.pure("Actor:K2_GetActorLocation", target=h.get("Board")), Surf=1)
+    h.run(me + "Soil", Id=h.get("BoardId"), Level=USED)  # (src/life.js: food on the board, used)
     h.run(me + "SaveSandwich")
     h.ret(Used=True)
     # the butter knife at the butter: a dab
@@ -366,7 +368,7 @@ def build_functions(bp, me):
     h.set("ButterG", h.op("FMax", A=0.0, B=h.op("Subtract_DoubleDouble", A=h.get("ButterG"), B=h.get("Got"))))
     h.set("Load", h.get("Got"))
     inc(h, "Dabs")
-    h.run(me + "Soil", Id=h.get("ButterKnifeId"))
+    h.run(me + "Soil", Id=h.get("ButterKnifeId"), Level=h.get("Dirty"))
     h.run(me + "SaveSandwich")
     h.ret(Used=True)
     # the butter knife at the slice: spread
@@ -404,7 +406,8 @@ def build_functions(bp, me):
         inc(h, stat)
         if food == "CucumberId":  # cooking.js cut: life.bump(cut.stat, made.length), cucumberSlices (#2876)
             h.run(me + "CountStat", Key="cucumberSlices", Amount=1)
-        h.run(me + "Soil", Id=h.get(tool))
+        h.run(me + "Soil", Id=h.get(tool), Level=h.get("Dirty"))
+        h.run(me + "Soil", Id=h.get("BoardId"), Level=h.get("Dirty"))  # (src/cooking.js cut / slice: the board under it)
         h.run(me + "Show")
         h.run(me + "Goal", Goal="prep")
         h.run(me + "SaveSandwich")

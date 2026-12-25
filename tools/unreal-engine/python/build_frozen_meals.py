@@ -1,4 +1,5 @@
-"""Build Billys pan pizzas and Gorby's pirogs out of the freezer, warmed in the microwave and eaten (#2933; src/frozenmealmodels.js,
+"""Build Billys pan pizzas, Gorby's pirogs (#2933) and ice cream cones (#2341) out of the freezer (src/frozenmealmodels.js,
+src/icecreammodels.js,
 src/cooking.js dispense / eat, src/life.js open, src/microwave.js heatOne, src/config.js FROZEN_MEALS, MICROWAVE, ITEMS).
 
     run-python.ps1 tools/unreal-engine/python/build_frozen_meals.py [<measurements.json>] [--force | --check]
@@ -22,6 +23,9 @@ Generated/Kitchen/Level_l1007_frozen_meals and gives it one BP_LundenFrozenMeals
   FROZEN_MEALS.frost, the top by 0.6 of it).
 - A bite of a piece taken from a plate leaves that plate dirty (src/cooking.js eat: crumbs, #383). No web task counts the
   frozen meals (src/tasks.js), so no CompleteGoal is called.
+- Ice cream cones (#2341): the box hands out vanilla, strawberry, chocolate in turn (the web asks which; deviation). E with
+  no place takes the paper off, then four bites: the swirl, the scoop and at last the waffle shrink as in the web. A cone is
+  eaten frozen and the microwave leaves it alone.
 Save (KitchenValues, the web saves the life items with their place, pkg and machine): l1007.frozen.p<i>.state (0 in its box,
 1 out, 2 on a plate, 3 eaten), .open, .heat, .bites, .plate (+1), .from (+1). The boxes' counts follow from the states. The
 hand's own save keeps the places. Build after build_microwave.py, before build_hand.py.
@@ -59,7 +63,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 COLOR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic)
 KEY = "l1007.frozen.p"
-KINDS = ("billys", "gorbys")
+KINDS = ("billys", "gorbys", "cone")
 LIFT_CM = 8.0  # a piece taken out of its box appears this far over it before the hand takes it (as the sausage)
 PLATE_LIFT = 0.7  # cm: src/lifemodels.js plate anchors[0] (the middle spot over the plate's foot, as build_hob.py)
 PLATE_AIM = 6.0  # cm: the view ray this close to a piece on a plate takes the piece (*guess*, within the 13 cm piece)
@@ -80,6 +84,8 @@ def variables(micro):
     return {
         "Pieces": pp.array(ACTOR), "PBoxes": pp.array(ACTOR), "Wraps": pp.array(ACTOR), "PKind": pp.array(pp.INT),
         "Parts": pp.array(ACTOR), "PartOf": pp.array(pp.INT), "PartTop": pp.array(pp.BOOL), "Mids": pp.array(MID),
+        "PartWraps": pp.array(pp.BOOL), "PartShape": pp.array(pp.INT), "ShapeShow": pp.array(pp.BOOL),
+        "ShapeScale": pp.array(pp.VEC), "ShapePos": pp.array(pp.VEC), "KindCooks": pp.array(pp.BOOL),
         "PState": pp.array(pp.INT), "POpen": pp.array(pp.INT), "PHeat": pp.array(pp.REAL), "PBites": pp.array(pp.INT),
         "PPlate": pp.array(pp.INT), "PFrom": pp.array(pp.INT), "PShown": pp.array(pp.BOOL),
         "BoxTags": pp.array(pp.NAME), "BoxBoxes": pp.array(ACTOR), "Boxes": pp.array(ACTOR),
@@ -352,7 +358,8 @@ def eat(bp, me):
     # wrapped: unwrap it ("packa upp pizzan"; the film does not go back on)
     wrapped = g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("POpen"), i), B=0))
     # frozen: "Pizzan är djupfryst – värm den först" (needsCooking, machine.cooked from heat >= warm)
-    frozen = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("PHeat"), i), B=g.get("Warm")))
+    frozen = g.branch(either(g, g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("PHeat"), i), B=g.get("Warm")),
+                             g.op("Not_PreBool", A=g.item(g.get("KindCooks"), g.item(g.get("PKind"), i)))))  # (a cone is eaten cold)
     kind = g.item(g.get("PKind"), i)
     put(g, "PBites", i, g.op("Add_IntInt", A=g.item(g.get("PBites"), i), B=1))
     g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
@@ -409,7 +416,8 @@ def tick(bp, me, micro):
           Rotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=0))
     if pp.ASSETS.does_asset_exist(VISIBILITY):  # (an Actor graph's bHidden getter always means self: build_curtains.py)
         put(g, "PShown", i, g.pure(pp.class_path(VISIBILITY) + ":IsLampVisible", result="Visible", Lamp=plate))
-    cold = g.branch(both(g, live, g.op("NotEqual_IntInt", A=g.item(g.get("POpen"), i), B=0)))
+    cold = g.branch(both(g, live, g.op("NotEqual_IntInt", A=g.item(g.get("POpen"), i), B=0),
+                         g.item(g.get("KindCooks"), g.item(g.get("PKind"), i))))
     away = g.branch(g.op("Less_DoubleDouble", B=ON_TURNTABLE, A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=plate),
                                                                  V2=g.get("Turntable", mp, g.get("Microwave")))))
     g.set("Heating", True)
@@ -437,13 +445,28 @@ def tick(bp, me, micro):
     # shorter by its bites (src/frozenmealmodels.js look: body.scale.x, at least 0.15)
     bites = g.op("Conv_IntToDouble", InInt=g.item(g.get("PBites"), i))
     most = g.op("Conv_IntToDouble", InInt=g.item(g.get("KindBites"), g.item(g.get("PKind"), i)))
-    g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=g.op("FMax", A=0.15, B=g.op(
-        "Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=bites, B=most))), Y=1, Z=1))
+    long = g.op("FMax", A=0.15, B=g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=bites, B=most)))
+    g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=g.op(  # (a cone shrinks by its parts)
+        "SelectFloat", A=long, B=1, bPickA=g.item(g.get("KindCooks"), g.item(g.get("PKind"), i))), Y=1, Z=1))
     g.exec = done
     # the parts: shown with their piece, frosty until warm (src/frozenmealmodels.js look: cold = frost while not cooked)
     part, n, done = g.loop(g.get("Parts"))
     of = g.item(g.get("PartOf"), n)
-    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=g.op("Not_PreBool", A=g.item(g.get("PShown"), of)))
+    # a cone's swirl, scoop and waffle: what is left after its bites (src/icecreammodels.js look), the collar with the paper
+    shaped = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("PartShape"), n), B=0))
+    at = g.op("Add_IntInt", A=g.item(g.get("PartShape"), n),
+              B=g.op("Min", A=g.item(g.get("PBites"), of), B=g.op("Subtract_IntInt", A=g.item(g.get("KindBites"), 2), B=1)))
+    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=g.op("Not_PreBool", A=both(
+        g, g.item(g.get("PShown"), of), g.item(g.get("ShapeShow"), at))))
+    g.run("Actor:K2_SetActorRelativeLocation", target=part, NewRelativeLocation=g.item(g.get("ShapePos"), at), bSweep=False,
+          bTeleport=True)
+    g.run("Actor:SetActorRelativeScale3D", target=part, NewRelativeScale=g.item(g.get("ShapeScale"), at))
+    f = g.fork(shaped, g.y + 250)
+    f.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=f.op("Not_PreBool", A=both(
+        f, f.item(f.get("PShown"), of), either(f, f.op("Not_PreBool", A=f.item(f.get("PartWraps"), n)),
+                                              ieq(f, f.item(f.get("POpen"), of), 0)))))
+    join(g, g.exec, f.exec)
+    g.branch(g.item(g.get("KindCooks"), g.item(g.get("PKind"), of)))  # (the frost tint: only what is cooked)
     cold = g.op("SelectFloat", A=0, B=g.get("Frost"), bPickA=g.op("GreaterEqual_DoubleDouble", A=g.item(g.get("PHeat"), of), B=g.get("Warm")))
     crust = g.op("LinearColorLerp", A=g.item(g.get("Crusts"), g.item(g.get("PKind"), of)), B=g.get("FrostColour"), Alpha=cold)
     top = g.op("LinearColorLerp", A=g.op("MakeColor", R=1, G=1, B=1, A=1), B=g.get("FrostColour"),
@@ -535,11 +558,12 @@ def build_level(cls, spec):
     control.set_actor_label("L1007 frozen meals")
     control.tags = [u.Name("lunden:frozen-meals")]
     pieces, boxes, wraps, kinds, parts, part_of, part_top = [], [], [], [], [], [], []
+    part_wraps, part_shape, shapes = [], [], []
     for i, row in enumerate(spec["pieces"]):
         anchor = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(*row["location"]), rotator(row["axes"]))
         anchor.set_actor_label(row["id"])
         anchor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
-        for k, id_ in enumerate([*row["parts"], row["wrap"]]):
+        for k, id_ in enumerate([*row["parts"], *row.get("wrapParts", []), row["wrap"]]):
             actor = by_id[id_]
             attach(actor, anchor)
             actor.set_actor_hidden_in_game(True)
@@ -549,6 +573,12 @@ def build_level(cls, spec):
                 parts.append(actor)
                 part_of.append(i)
                 part_top.append(k > 0)  # (the crust first, then the pizza's top print)
+                part_wraps.append(id_ in row.get("wrapParts", []))
+                if k < len(row.get("shapes", [])):
+                    part_shape.append(len(shapes))
+                    shapes.extend(row["shapes"][k])
+                else:
+                    part_shape.append(-1)
         pick = row["pick"]
         box = visibility_pick(actors, anchor, row["id"] + " grab", "carry:" + row["id"], pick["centre"], [max(2.0, a) for a in pick["halfCm"]])
         box.set_actor_enable_collision(False)
@@ -560,7 +590,9 @@ def build_level(cls, spec):
     values = {
         "Pieces": pieces, "PBoxes": boxes, "Wraps": wraps, "PKind": kinds, "Parts": parts, "PartOf": part_of, "PartTop": part_top,
         "PState": [0] * n, "POpen": [0] * n, "PHeat": [0.0] * n, "PBites": [0] * n, "PPlate": [-1] * n, "PFrom": [-1] * n,
-        "PShown": [False] * n,
+        "PShown": [False] * n, "PartWraps": part_wraps, "PartShape": part_shape, "KindCooks": [bool(k["cooks"]) for k in K_],
+        "ShapeShow": [bool(s["show"]) for s in shapes], "ShapeScale": [u.Vector(*s["scale"]) for s in shapes],
+        "ShapePos": [u.Vector(*s["position"]) for s in shapes],
         "BoxTags": [u.Name("carry:" + k["box"]) for k in K_], "KindBites": [int(k["bites"]) for k in K_],
         "Crusts": [u.LinearColor(*k["crust"], 1.0) for k in K_], "EmptyTexts": [k["texts"]["empty"] for k in K_],
         "CookTexts": [k["texts"]["cook"] for k in K_],
