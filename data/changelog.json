@@ -1,4 +1,5 @@
 [
+  {"id": 2291, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går det att ställa en biljardkö på golvet och ta upp den igen.", "issues": [2350]},
   {"id": 2290, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet tuggar du inte på maten när du trycker E på en lucka, och en undanlagd fisk kan inte tas en gång till i tomma luften.", "issues": [2341], "group": "kitchen"},
   {"id": 2289, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet står å rätt på jetpackskylten vid portiken.", "issues": [3310]},
   {"id": 2288, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet sluter andra fingrarna om det de håller och lutar sig bakåt med tunga saker.", "issues": [2348], "group": "avatars"},
