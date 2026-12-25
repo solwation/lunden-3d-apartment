@@ -782,7 +782,9 @@ def tick_keep(bp):
     put(after, "KeptPan", m, False)
     put(after, "KeptGrill", m, 0)  # #2873: off the grill
     put(after, "KeptOven", m, 0)  # #2341: off the tray, out of the basket
-    box_on(after, m, True)
+    # it is in the hand (perhaps already put away in its place): its grab box stays off, or an unseen box is left where
+    # it was stowed and E there takes the same catch into a second place (Release turns it on again)
+    box_on(after, m, False)
     after.run(ME + "SaveKeep")
     # #2699: src/fishing.js takenOff: out of the pan (#2873: or off a grill) cooked and not burnt is the quest's cook
     after.branch(quest.cooked_not_burnt(after, item(after, "KeptCook", m)))

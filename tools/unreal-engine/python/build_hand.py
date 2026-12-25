@@ -180,6 +180,23 @@ def oven_refresh(g, oven, thing):
     return absent
 
 
+def front_first(n, door_cls, answer):
+    """#2341: E on a door, a front or a switch works it with food in the hand, as on the web (src/main.js: `focused` comes
+    before the held item's use): no bite then. Returns the chain that goes on when nothing of the kind is aimed at."""
+    hit = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=n.get("HitActor")))
+    cast = n.at(n.g.create_node_from_name("Utilities|Casting|CastToActor", u.Vector2D(), []))
+    if not n.g.retarget_node_class(cast, u.Actor.static_class(), door_cls):
+        raise RuntimeError("Could not cast to BP_LundenSwingDoor for the bite")
+    n.step(cast)
+    pp.link(n.pure("Actor:GetAttachParentActor", target=n.get("HitActor")), pp.inp(cast, "Object"))
+    answer(n, False)
+    onward = n.at(n.g.add_branch_node())
+    pp.feed(onward, "Condition", True)
+    pp.link(hit, pp.inp(onward, "execute"))
+    pp.link(pp.out(cast, "CastFailed"), pp.inp(onward, "execute"))
+    return n.fork(pp.out(onward, "then"), n.y + 200)
+
+
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
           materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False, toaster=False):
@@ -691,6 +708,9 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     d.run(me + ":Release", Location=d.get("PlaceLocation"), Rotation=d.get("PlaceRotation"), Returned=False)
     acted(d)
     n = h.fork(nothing, 2000)
+    door_cls = u.load_class(None, pp.class_path(hand_stores.DOOR)) if pp.ASSETS.does_asset_exist(hand_stores.DOOR) else None
+    if door_cls:
+        n = front_first(n, door_cls, answer)
     if fish:
         n = fishing_hand.eat(n, me, acted, return_home)  # #2697: a bite of a cooked catch
     if hob:
@@ -734,7 +754,6 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     answer(n, False)
     # #2823: empty hand falling through to UseDoor/UseClick on a BP_LundenSwingDoor (door, cabinet, tap, switch, button) -> reach
     ef = h.fork(empty, 2600)
-    door_cls = u.load_class(None, pp.class_path(hand_stores.DOOR)) if pp.ASSETS.does_asset_exist(hand_stores.DOOR) else None
     if door_cls:
         no_hit = ef.branch(ef.pure("KismetSystemLibrary:IsValid", Object=ef.get("HitActor")))
         parent = ef.pure("Actor:GetAttachParentActor", target=ef.get("HitActor"))

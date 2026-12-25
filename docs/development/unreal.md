@@ -2186,7 +2186,7 @@ mixed with alcoholic drinks, no dirt overlay (as the web's `Glass`). With one of
 button (pad LT) toasts: `BP_LundenNewYear`'s `ToastAt` (the flutes' line, clink, room send and Olof's answer) and the
 drinks actor's raise; a toast from the room is answered once. Empty, they stand in the dishwasher's upper rack (the
 web's `parkCup`, item type `crystal` for the hand's slots) and are washed there; with drink in them the rack refuses
-them. Not ported: the shared room's glasses, the beer's life portion. Test: `tests/test_wine.py` (PIE `-WithRhi`,
+them. Not ported: the shared room's glasses, the beer's life portion. Test: `tests/test_wine.py` (PIE `-WithRhi -FixedFps 20`,
 `LUNDEN_WINE_CAPTURE`). Build: the export's `l1007` and `l1007-drinks` zones, then the derived levels, `build_drinks.py`,
 `build_dishes.py`, `build_new_year.py`, `build_hand.py`, `build_dishwasher.py` and `compose_world.py`.
 
@@ -2418,6 +2418,8 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   wait ("Ta av fisken först – kycklingen behöver hela grillen", `BP_LundenOven`; the text is the web's `src/main.js`,
   not yet in the export). Taken off cooked and not burnt it is the fish quest's cook. Saved as
   `fishing.kept.<n>.grill` (1 the courtyard's, 2 the patio's).
+  A catch taken off a grill, out of the pan or out of an oven keeps its grab box off while the hand has it, stowed too
+  (`test_grill`); it was turned on again, which left an unseen box that took the same fish into a second place.
 - **The food's smoke and sizzle** (#2873, `grill_food_effects.py`, the web bodies hashed: `python3 grill_food_effects.py
   --check`). All three use the hob's `sizzle` (`BP_LundenHob` `SizzleSound`, `hob_audio.py`).
   - The whole chicken (`BP_LundenOven`): cooked on a burning grate it sizzles at the bird every 0.6–0.9 s
@@ -2444,7 +2446,7 @@ run-python.ps1 tools/unreal-engine/python/build_sausages.py      (after build_gr
 run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
 run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
 copy tools\unreal-engine\tests\test_grill.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
-run-tests.ps1 -WithRhi -WithSound -Filter Editor.Python.Lunden.test_grill
+run-tests.ps1 -WithRhi -WithSound -FixedFps 20 -Filter Editor.Python.Lunden.test_grill
 copy tools\unreal-engine\tests\test_sausages.py unreal\Lunden\Content\Python\   (the sausages, #2873)
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sausages
 ```
@@ -5751,6 +5753,9 @@ the chicken pieces animate in their own Blueprints (the arm stays). Sausage, bun
 event now, so others see the arm go up. The mirror figure does not move, as on the web (`src/ghosts.js` starts the move
 for other players only). Deviations (#3097): the count is taken at the click (the web's half-way), a last bite leaves at
 once, the stick foods do not turn towards the mouth.
+
+E (click, pad X) aimed at a door, a front or a switch (`BP_LundenSwingDoor`) works it and the food is not bitten
+(`build_hand.py` `front_first`), as on the web, where the aimed thing comes before the held item's use.
 
 ## Avatars: another player's sip and bite (#3224)
 

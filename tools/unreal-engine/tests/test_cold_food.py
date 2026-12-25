@@ -8,6 +8,7 @@
 4. #2848: the fridge's and freezer's doors sound like src/audio.js fridge; the door alarm (FRIDGE_ALARM from src/config.js,
    its wait shortened here to 1 s) beeps every `every` s while the door stands open and stops when it is shut.
 Copy to Content/Python and run with filter Editor.Python.Lunden.test_cold_food (-RenderOffScreen for the pictures).
+Run it with run-tests.ps1 -FixedFps 20 (#2341: in real time a key press was lost on a loaded machine).
 The test owns a temporary save profile and puts the previous local save files back even on failure.
 """
 
@@ -54,8 +55,10 @@ def run():
 
     def seconds(duration):
         game = state["game"]
-        end = u.GameplayStatics.get_time_seconds(game) + duration
-        while u.GameplayStatics.get_time_seconds(game) < end:
+        # (#2341: and at least 10 frames: after a hitch one frame alone can span the whole wait)
+        end, frames = u.GameplayStatics.get_time_seconds(game) + duration, 0
+        while u.GameplayStatics.get_time_seconds(game) < end or frames < 10:
+            frames += 1
             yield from wait()
 
     def check(label, ok, **details):
@@ -140,7 +143,8 @@ def run():
             yield from use(WORKTOP, (430, WORKTOP.y))
             down = thing.get_actor_location()
             check(f"{thing_id} is put down on the worktop", held() is None and abs(down.z - WORKTOP.z) < 40 and (down - home).length() > 30,
-                  at=[down.x, down.y, down.z])
+                  at=[down.x, down.y, down.z], held=str(held()), hit=str(state["hand"].get_editor_property("HitActor")),
+                  valid=state["hand"].get_editor_property("PlaceValid"), worktop=[WORKTOP.x, WORKTOP.y, WORKTOP.z])
             yield from use(grab.get_actor_location(), (430, WORKTOP.y))
             check(f"{thing_id} is taken again from the worktop", held() == thing)
             if not fridge.get_editor_property("TargetOpen"):
@@ -159,7 +163,9 @@ def run():
         if not freezer.get_editor_property("TargetOpen"):
             yield from use(actor("storage-use:" + FREEZER).get_actor_location(), front)
             yield from seconds(0.9)
-        check("the freezer is open", freezer.get_editor_property("TargetOpen"))
+        check("the freezer is open", freezer.get_editor_property("TargetOpen"), hit=str(state["hand"].get_editor_property("HitActor")),
+              tags=[str(t) for t in state["hand"].get_editor_property("HitActor").tags] if state["hand"].get_editor_property("HitActor") else None,
+              used=state["hand"].get_editor_property("LastUse"), now=u.GameplayStatics.get_time_seconds(state["game"]), held=str(held()))
         check("a fresh profile: the pack is full", hob.get_editor_property("FishTaken") == 0 and not hob.get_editor_property("FishOut"))
         yield from use(pack, front)
         check("E on the pack takes a fish finger", held() == finger and hob.get_editor_property("FishTaken") == 1
@@ -174,7 +180,9 @@ def run():
               taken=hob.get_editor_property("FishTaken"), out=hob.get_editor_property("FishOut"))
         yield from use(actor("storage-use:" + FREEZER).get_actor_location(), front)  # (its open door stands in front of the worktop)
         yield from seconds(0.9)
-        check("the freezer is shut again with the finger in the hand", not freezer.get_editor_property("TargetOpen") and held() == finger)
+        check("the freezer is shut again with the finger in the hand, unbitten (E on a front is not a bite)",
+              not freezer.get_editor_property("TargetOpen") and held() == finger,
+              open=freezer.get_editor_property("TargetOpen"), held=str(held()))
         yield from use(WORKTOP, (430, WORKTOP.y))
         down = finger.get_actor_location()
         check("the finger is put down on the worktop", held() is None and hob.get_editor_property("FishOut"),

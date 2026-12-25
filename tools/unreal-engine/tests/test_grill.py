@@ -1,6 +1,7 @@
 """Use ordinary E presses to light and put out the courtyard's and L1007's patio kettle grills, restart PIE (#2873).
 
 Copy to Content/Python and run run-tests.ps1 [-WithRhi] with filter Editor.Python.Lunden.test_grill on the composed map.
+Run it with run-tests.ps1 -FixedFps 20 (#2341: in real time a key press was lost on a loaded machine).
 The test owns a temporary save profile and puts the previous local save files back even on failure.
 
 1. Both grills found their kettle (the root by its tag, the lid's hinge group) and start out and dark.
@@ -75,8 +76,10 @@ def run():
 
     def seconds(duration):
         game = state["game"]
-        end = u.GameplayStatics.get_time_seconds(game) + duration
-        while u.GameplayStatics.get_time_seconds(game) < end:
+        # (#2341: and at least 10 frames: after a hitch one frame alone can span the whole wait)
+        end, frames = u.GameplayStatics.get_time_seconds(game) + duration, 0
+        while u.GameplayStatics.get_time_seconds(game) < end or frames < 10:
+            frames += 1
             yield from wait()
 
     def check(label, ok, **details):
@@ -409,6 +412,9 @@ def run():
         check("E with an empty hand takes the fish off the grate (#2873)", held() == fish and kept_grill() == 0
               and not gp("courtyard", "HasFish"), grill=kept_grill(), hit=result.get("lastAim"))
         yield from press(SLOT_KEYS[free_slot(bird_slot, fish_slot)])
+        box = list(sf("KeptBoxes"))[fi]
+        check("the fish put away leaves no grab box behind where it was (#2341)", not box.get_actor_enable_collision(),
+              box=box.get_actor_label())
         yield from press(SLOT_KEYS[bird_slot])
         check("and the chicken is back in the hand", held() == bird, held=str(held()))
         raw = skin()
@@ -507,7 +513,7 @@ def run():
         state["courtyard"].call_method("SetOn", (True,))
         yield from lay_chicken("courtyard")
         check("the chicken lies on the burning courtyard grill", held() is None and ov("ChickenGrill") == 1
-              and (bird.get_actor_location() - grate("courtyard")).length() < 1.5, grill=ov("ChickenGrill"), hit=result.get("lastAim"))
+              and (bird.get_actor_location() - grate("courtyard")).length() < 1.5, grill=ov("ChickenGrill"), hit=result.get("lastAim"), held=str(held()))
         # #2873: the fish is refused there now; it goes on the (cold) patio kettle instead
         yield from press(SLOT_KEYS[fish_slot])
         check("the fish is taken out of its place (#2873)", held() == fish, held=str(held()))

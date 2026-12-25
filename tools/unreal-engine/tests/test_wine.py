@@ -2,7 +2,7 @@
 a full glass, drink with a click, pour a beer into a glass, keep it over a restart, wash it at the tap and empty it at
 its place in BESTÅ.
 
-Run with -WithRhi. LUNDEN_WINE_CAPTURE=<folder> writes viewport pictures.
+Run with -WithRhi -FixedFps 20 (#2341: in real time a key press was lost on a loaded machine). LUNDEN_WINE_CAPTURE=<folder> writes viewport pictures.
 """
 import json
 import os
@@ -46,8 +46,10 @@ def run():
         yield
 
     def settle(seconds):
-        start = u.GameplayStatics.get_time_seconds(state["game"])
-        while u.GameplayStatics.get_time_seconds(state["game"]) - start < seconds:
+        # (#2341: and at least 10 frames: after a hitch one frame alone can span the whole wait)
+        start, frames = u.GameplayStatics.get_time_seconds(state["game"]), 0
+        while u.GameplayStatics.get_time_seconds(state["game"]) - start < seconds or frames < 10:
+            frames += 1
             yield from wait()
 
     def value(name):
@@ -167,6 +169,7 @@ def run():
         yield from take(wine["id"])
         aim = (TABLE[0], TABLE[1], TABLE[2] + 14)
         yield from stand(aim, (TABLE[0] + 75, TABLE[1] - 30))
+        out.update(hint=str(value("HintWords")))
         check("the hint offers the wine", value("HintWords") == "Tryck E för att hälla vin i vinglaset")
         yield from press("E", 0.35)
         yield from picture("pouring", 0)
