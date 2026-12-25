@@ -251,8 +251,9 @@ const mirror = {
 
 // #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
 // order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
-// bind shape (face and head sliders, body build, hair length, age, skin variation, eye make-up, blush, metal, pattern,
-// outerwear) is not offered: choosing it would change nothing on the figure (docs/development/unreal.md).
+// bind shape (face and head sliders, skin variation, eye make-up, blush, metal, pattern, outerwear) is not offered:
+// choosing it would change nothing on the figure (docs/development/unreal.md). #2348: body build, hair length (morph
+// targets, avatar-parts.mjs) and age (M_LundenLook) are, as the web's sliders, one value per step.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 function buttons(type) {
   const rows = [...html.matchAll(new RegExp(`<button data-type="${type}" data-index="(-?\\d+)"([^>]*)>([^<]*)</button>`, 'g'))];
@@ -263,14 +264,23 @@ function buttons(type) {
 const listed = (names, none) => names.map((n, i) => ({ value: i, name: i === 0 && none ? none : n }));
 const EYE_NAMES = ['Bruna', 'Mörkbruna', 'Hasselbruna', 'Gröna', 'Gröngrå', 'Blå', 'Ljusblå', 'Grå']; // src/customizer.js EYE_NAMES
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta']; // src/customizer.js BROW_NAMES
+const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Ganska kraftig', 'Kraftig', 'Kraftig', 'Mycket kraftig']; // src/customizer.js BUILD_WORDS
+const AGE_WORDS = ['Ung', 'Ung', 'Ung vuxen', 'Ung vuxen', 'Medelålders', 'Medelålders', 'Medelålders', 'Äldre', 'Äldre', 'Gammal', 'Mycket gammal']; // src/customizer.js AGE_WORDS
+// the web's hair-length slider has no words (src/customizer.js FACE_SECTIONS): these are the menu's own (*guess*), the middle the plain length
+const HAIR_LENGTH_WORDS = ['Mycket kort', 'Kort', 'Kortare', 'Lite kortare', 'Normal', 'Lite längre', 'Längre', 'Lång', 'Mycket lång'];
+if (BUILD_WORDS.length !== C.AVATAR_BUILD.steps || AGE_WORDS.length !== C.AVATAR_AGE.steps || HAIR_LENGTH_WORDS.length !== C.AVATAR_SHAPE.steps)
+  throw new Error('avatar-looks: the build, age or hair-length steps changed');
 const H = C.AVATAR_HEIGHT, heights = [];
 for (let cm = H.min; cm <= H.max; cm += 5) heights.push({ value: cm, name: `${cm} cm` }); // the web's slider is per cm (*guess*: 5 cm steps)
 const sided = (sides, per, names) => sides.flatMap((side, si) => per.map((n, k) => ({ value: 1 + si * per.length + k, name: `${n}, ${side.toLowerCase()}` })));
 const choices = [
   { key: 'gender', group: 'Kropp', title: 'Figur', values: buttons('gender') },
   { key: 'height', group: 'Kropp', title: 'Längd', values: heights },
+  { key: 'bodyBuild', group: 'Kropp', title: C.AVATAR_BUILD.label, values: listed(BUILD_WORDS) }, // #2348
+  { key: 'age', group: 'Kropp', title: 'Ålder', values: listed(AGE_WORDS) }, // #2348
   { key: 'skin', group: 'Kropp', title: 'Hudfärg', values: buttons('skin') },
   { key: 'style', group: 'Hår', title: 'Frisyr', values: buttons('style') },
+  { key: 'hairLength', group: 'Hår', title: C.AVATAR_SHAPE.fields.hairLength.label, values: listed(HAIR_LENGTH_WORDS) }, // #2348
   { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
   { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
@@ -305,7 +315,7 @@ const uTopF = fieldOf.uTop, skinExtF = fieldOf.skinExt;
 const rule = { // topsSeeded: the first top the `u` tag carries
   skinNear: C.SKIN_TONES.map((t) => t.near), skinOld: C.SKIN.length, topDigit: C.TOPS.map((t) => Number(encode(Object.assign(decode('012340100'), { top: t }))[1])),
   topsSeeded: C.TOPS.findIndex((t) => 'u' in tagOf(Object.assign(decode('012340100'), { top: t }))), uPack: skinExtF.mult, beardFacial: [0, 1, 2, 3, 0, 3], beardCut: [0, 0, 0, 0, 1, 2],
-  tagBase: tags.map((t) => tagBase[t.tag]),
+  tagBase: tags.map((t) => tagBase[t.tag]), buildSeeded: C.AVATAR_BUILD.seeded, buildMid: C.AVATAR_BUILD.mid,
 };
 if (rule.beardFacial.some((f, i) => { const lk = C.setBeardChoice(decode('012340100'), i); return lk.facial !== f || lk.beardCut !== rule.beardCut[i]; }))
   throw new Error('avatar-looks: setBeardChoice changed');
@@ -324,6 +334,8 @@ function choiceValue(p, key) {
   if (key === 'skin') return get('skinExt') > 0 ? rule.skinOld - 1 + get('skinExt') : get('skinDigit');
   if (key === 'top') return get('uTop') >= 0 ? get('uTop') : get('topDigit');
   if (key === 'facial') return get('beardCut') === 1 ? 4 : get('beardCut') === 2 ? 5 : get('facial');
+  // #2348: without a chosen build the web's slider shows the seed's (avatarBuildStep): the wire's old build, else the middle
+  if (key === 'bodyBuild') return get('bodyBuild') >= 0 ? get('bodyBuild') : get('build') >= 0 && get('build') <= 2 ? rule.buildSeeded[get('build')] : rule.buildMid;
   return get(key);
 }
 function setChoice(code, key, v) {

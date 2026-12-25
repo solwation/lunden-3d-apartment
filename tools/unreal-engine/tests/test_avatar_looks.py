@@ -10,6 +10,9 @@ src/config.js by avatar-looks.mjs, which checks the same table against the web's
    pieces the look's rules pick, colours every region as the web's own figure does (linear RGB read back from
    avatarModelGeometry), scales the figure as the web (avatarProportions or the seeded tall) and stands as tall as the
    web's bind-pose figure (within 1 cm, where the web's head keeps its size); BP_LundenAvatar gets the code and scales.
+   #2348: for every sample and avatar-parts.json shapeCases the body build's and hair length's morph weights on the
+   figure and age's material values (AgeA, AgeB) are the web's (avatarBuildStep, avatarShape, ageParams), and every
+   piece carries the morph targets the export wrote.
 3. Play (PIE on L_Lunden, the save slot set aside by save_isolation): the hall mirror (Level_LundenMirror) has the
    player's own figure in the plain look; the look menu applies a typed code (the child's head bone grows as the
    web's), refuses an invalid one, saves the chosen one; the figure stands at the player's feet and the capture is the
@@ -96,6 +99,28 @@ else:
               f"{'ok' if not wrong else wrong}")
         if wrong:
             failures.append(f"figure {s['code']}: {wrong}")
+    # #2348: body build and hair length (the figure's morph targets, which the pieces follow) and age (the material)
+    result["shapes"] = []
+    for case in [{"code": x["code"], **x["shape"]} for x in PARTS["samples"]] + PARTS["shapeCases"]:
+        applied = look.call_method("ApplyLook", (case["code"],))
+        figure, mat = look.get_editor_property("Figure"), look.get_editor_property("Mat")
+        got = {n: figure.get_morph_target(n) for n in case["morphs"]}
+        a, b = mat.get_vector_parameter_value("AgeA"), mat.get_vector_parameter_value("AgeB")
+        age = [a.r, a.g, a.b, b.r, b.g, b.b]
+        wrong = [f"{n} {got[n]:.4f} vs web {w}" for n, w in case["morphs"].items() if abs(got[n] - w) > 1e-4]
+        wrong += [f"age {[round(v, 4) for v in age]} vs web {case['age']}"] if max(abs(x - y) for x, y in zip(age, case["age"])) > 1e-4 else []
+        if not applied:
+            wrong.append("not applied")
+        result["shapes"].append({"code": case["code"], "morphs": got, "age": age, "wrong": wrong})
+        u.log(f"LUNDEN_AVATAR_LOOKS_TEST shape {case['code']}: {len(case['morphs'])} morphs, age {age[5]:.3f} {'ok' if not wrong else wrong}")
+        if wrong:
+            failures.append(f"shape {case['code']}: {wrong}")
+    # the pieces carry the morphs the export wrote (a piece without them would keep the bind shape)
+    for p in PARTS["pieces"]:
+        mesh = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/Pieces/" + p["name"])
+        have = sorted(str(n) for n in mesh.get_all_morph_target_names()) if hasattr(mesh, "get_all_morph_target_names") else None
+        if have is not None and have != sorted(p.get("morphs", [])):
+            failures.append(f"{p['name']} morphs {have} vs export {sorted(p.get('morphs', []))}")
 avatar.destroy_actor()
 result["failures"] = failures
 out = PROJECT / "Saved/avatar-looks-result.json"

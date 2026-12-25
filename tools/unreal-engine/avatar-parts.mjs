@@ -15,8 +15,13 @@
 // the JSON records their SHA-256). --check fails when the JSON no longer matches the web.
 //
 // Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): face and head sliders, the
-// gender's face form, body build, hair length and tucking under a hat, cloth, age, freckles, make-up,
-// patterns. Rings, bracelets and watches keep their metal's default colour; the clear lenses (see-through on the web) and
+// gender's face form, tucking the hair under a hat, cloth, freckles, make-up other than lipstick, patterns.
+//
+// Body build and hair length (#2348): morph targets on every piece they move (`shapeMorphs` below), so BPC_LundenLook
+// sets them by weight from the `shape` table. Both are exact at the bind pose: the web's offsets are piecewise linear in
+// the slider (a break at the middle), so each side is one morph. The build (src/avatarbuild.js bodyOffset plus the
+// shoulder and thigh spread of spreadBones, as a bind-space shift) has a base morph per figure and a slim and a heavy
+// one; hair length (src/avatar.js faceShape, facePart hair) a long and a short one. Age is the material's (M_LundenLook). Rings, bracelets and watches keep their metal's default colour; the clear lenses (see-through on the web) and
 // the smartphone in the hand are left out.
 //
 // Fingers (#2348, src/avatargrip.js): the web bends the finger capsules in its vertex shader. Here the exported bind
@@ -58,6 +63,9 @@ const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const A = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
 const G = await import(pathToFileURL(path.join(ROOT, 'src/avatargrip.js')).href);
 const { PHONE_PART } = await import(pathToFileURL(path.join(ROOT, 'src/avatarphone.js')).href);
+const BUILD = await import(pathToFileURL(path.join(ROOT, 'src/avatarbuild.js')).href);
+const AGE = await import(pathToFileURL(path.join(ROOT, 'src/avatarage.js')).href);
+const OLOF = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
 const LOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-looks.json'), 'utf8'));
 const RIG = fs.readFileSync(path.join(ROOT, 'models/avatar-rigged.glb'));
 
@@ -257,6 +265,76 @@ function flyawayOf(g) {
 }
 const isRightFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART + 10;
 
+// --- body build and hair length as morph targets (#2348) ------------------------------------------------------------------
+const HAIR_PART = 7; // src/avatar.js FACE_PART.hair
+const HEAD_BIND = OLOF.bindAt('head');
+const HL = C.AVATAR_SHAPE.fields.hairLength;
+const BUILD_LAST = C.AVATAR_BUILD.steps - 1;
+/** The build's shapes per figure: the middle step (the base shape) and the two ends. */
+const SHAPES = [['f', 1], ['m', 0]].map(([key, gender]) => ({ key, mid: BUILD.bodyShape({ gender, bodyBuild: C.AVATAR_BUILD.mid }),
+  slim: BUILD.bodyShape({ gender, bodyBuild: 0 }), heavy: BUILD.bodyShape({ gender, bodyBuild: BUILD_LAST }) }));
+const SPREAD = { arm: [[3, 4, 5], [6, 7, 8], 0.2], leg: [[9, 10, 13], [11, 12, 14], 0.085] }; // olof.js NAMES: left / right chain, bind |x|
+/** The bind-pose offset of one vertex for a build shape: avatarbuild.js bodyOffset, plus spreadBones' shoulder / thigh shift
+ * (a bone moved out by x · (spread − 1) carries every vertex weighted to it or its children). */
+function buildOffset(p, index, weight, sh) {
+  const o = BUILD.bodyOffset(p, BUILD.classWeights(index, weight, p[1]), sh);
+  for (const [kind, [left, right, x]] of Object.entries(SPREAD)) {
+    const f = (kind === 'arm' ? sh.spread.shoulder : sh.spread.hip) - 1;
+    let wl = 0, wr = 0;
+    for (let c = 0; c < 4; c++) { if (left.includes(index[c])) wl += weight[c]; if (right.includes(index[c])) wr += weight[c]; }
+    o[0] += x * f * (wl - wr);
+  }
+  return o;
+}
+/** The hair-length offset of one hair vertex at slider value `h` (src/avatar.js faceShape's hair branch). */
+function hairOffset(pos, anc, h) {
+  const hp = anc[1] > 0.5 && anc[2] < 0.5 ? anc : pos, hb = HEAD_BIND;
+  const hy = hp[1] - hb.y - C.AVATAR_HAIR.centre[1], t = Math.min(1, Math.max(0, hy / 0.03 + 1)), lowK = 1 - t * t * (3 - 2 * t);
+  const k = (h > 1 ? 0.4 : 0.55) * (h - 1) * Math.min(1, Math.max(0, -hy / 0.3));
+  return [(hp[0] - hb.x) * k, (h - 1) * hy * lowK, (hp[2] - hb.z) * k];
+}
+const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short'];
+/** Per vertex of a part (bind positions `pos`): the delta of every shape morph (name -> Float32Array k · 3). */
+function shapeMorphs(g, pos) {
+  const at = g.attributes, k = at.position.count, out = Object.fromEntries(SHAPE_MORPHS.map((n) => [n, new Float32Array(k * 3)]));
+  const index = [0, 0, 0, 0], weight = [0, 0, 0, 0];
+  for (let i = 0; i < k; i++) {
+    const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    for (let c = 0; c < 4; c++) { index[c] = at.skinIndex.array[i * 4 + c]; weight[c] = at.skinWeight.array[i * 4 + c]; }
+    for (const s of SHAPES) {
+      const mid = buildOffset(p, index, weight, s.mid), slim = buildOffset(p, index, weight, s.slim), heavy = buildOffset(p, index, weight, s.heavy);
+      for (let c = 0; c < 3; c++) {
+        out[`build_${s.key}`][i * 3 + c] = mid[c];
+        out[`build_${s.key}_slim`][i * 3 + c] = slim[c] - mid[c];
+        out[`build_${s.key}_heavy`][i * 3 + c] = heavy[c] - mid[c];
+      }
+    }
+    if (Math.round(at.facePart.array[i]) === HAIR_PART) {
+      const anc = [at.faceAnchor.array[i * 3], at.faceAnchor.array[i * 3 + 1], at.faceAnchor.array[i * 3 + 2]];
+      const long = hairOffset(p, anc, HL.max), short = hairOffset(p, anc, HL.min);
+      for (let c = 0; c < 3; c++) { out.hair_long[i * 3 + c] = long[c]; out.hair_short[i * 3 + c] = short[c]; }
+    }
+  }
+  return out;
+}
+/** The morph weights per slider step, for BPC_LundenLook: the build's (slim, heavy) by avatarBuildWidth's gain, the hair's
+ * (long, short) by avatarShape, and age's material values by avatarage.js ageParams. */
+const gainOf = (k) => C.avatarBuildWidth({ bodyBuild: k }) - 1, G_SLIM = gainOf(0), G_HEAVY = gainOf(BUILD_LAST);
+const r6 = (v) => Math.round(v * 1e6) / 1e6 + 0;
+const shapeTable = {
+  what: '#2348: morph weights per slider step (body build: build_<f|m> 1 on its figure plus _slim / _heavy; hair length: hair_long / hair_short) and age\'s material values per step',
+  build: { steps: C.AVATAR_BUILD.steps, mid: C.AVATAR_BUILD.mid, seeded: C.AVATAR_BUILD.seeded,
+    slim: Array.from({ length: C.AVATAR_BUILD.steps }, (_, k) => r6(gainOf(k) < 0 ? gainOf(k) / G_SLIM : 0)),
+    heavy: Array.from({ length: C.AVATAR_BUILD.steps }, (_, k) => r6(gainOf(k) > 0 ? gainOf(k) / G_HEAVY : 0)) },
+  hair: { steps: C.AVATAR_SHAPE.steps, mid: C.AVATAR_SHAPE.mid,
+    long: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => { const h = C.avatarShape('hairLength', k); return r6(h > 1 ? (h - 1) / (HL.max - 1) : 0); }),
+    short: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => { const h = C.avatarShape('hairLength', k); return r6(h < 1 ? (1 - h) / (1 - HL.min) : 0); }) },
+  // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams); the shader's constants are config.js AVATAR_AGE
+  age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
+  ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
+    strength: C.AVATAR_AGE.strength, brow: C.AVATAR_AGE.brow, mouth: C.AVATAR_AGE.mouth, bag: C.AVATAR_AGE.bag, bagTint: C.AVATAR_AGE.bagTint, bagK: C.AVATAR_AGE.bagK },
+};
+
 // --- GLB writer on the rig's own skeleton -----------------------------------------------------------------------------
 const rigJson = JSON.parse(RIG.subarray(20, 20 + RIG.readUInt32LE(12)).toString('utf8'));
 const rigBin = RIG.subarray(28 + RIG.readUInt32LE(12));
@@ -272,6 +350,7 @@ function glb(piece) {
   const squareRims = geos[0].attributes.facePart.getX(0) === RIM_SQUARE;
   if (squareRims) geos.sort((a, b) => a.attributes.position.getX(0) - b.attributes.position.getX(0));
   const gripped = geos.some(isRightFinger) ? GRIP_MORPHS.map((name) => ({ name: `grip_${name}`, angles: G.gripAngles(name), pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) })) : [];
+  const shaped = SHAPE_MORPHS.map((name) => ({ name, pos: new Float32Array(n * 3) })); // #2348 (kept only where they move something)
   let o = 0;
   for (const g of geos) {
     const k = g.attributes.position.count, at = g.attributes;
@@ -279,6 +358,8 @@ function glb(piece) {
     pos.set(free.position, o * 3);
     const fly = flyawayOf(g);
     if (fly) for (let i = 0; i < k; i++) for (let c = 0; c < 3; c++) pos[(o + i) * 3 + c] += fly.offset[i * 3 + c]; nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
+    const sm = shapeMorphs(g, free.position);
+    for (const t of shaped) t.pos.set(sm[t.name], o * 3);
     if (isRightFinger(g)) for (const t of gripped) {
       const to = bent(g, t.angles);
       for (let i = 0; i < k * 3; i++) { t.pos[o * 3 + i] = to.position[i] - free.position[i]; t.nor[o * 3 + i] = to.normal[i] - free.normal[i]; }
@@ -331,20 +412,22 @@ function glb(piece) {
     TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126),
     TEXCOORD_3: add(uv3, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
   const bounds = (a) => ({ min: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v < t ? v : t, 0)), max: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v > t ? v : t, 0)) });
-  const targets = gripped.map((t) => ({ POSITION: add(t.pos, 'VEC3', 5126, bounds(t.pos)), NORMAL: add(t.nor, 'VEC3', 5126) }));
+  // #2348: a shape morph moving nothing in this piece (under a tenth of a millimetre) is left out
+  const morphs = [...gripped, ...shaped.filter((t) => t.pos.some((v) => Math.abs(v) > 1e-4)).map((t) => ({ ...t, nor: new Float32Array(n * 3) }))];
+  const targets = morphs.map((t) => ({ POSITION: add(t.pos, 'VEC3', 5126, bounds(t.pos)), NORMAL: add(t.nor, 'VEC3', 5126) }));
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];
   nodes[rootIdx] = { ...nodes[rootIdx], name: piece.name, mesh: 0, skin: 0 };
   const json = { asset: { version: '2.0', generator: 'lunden avatar-parts.mjs (#2291)' }, scene: 0, scenes: [{ nodes: [rootIdx] }], nodes,
-    meshes: [{ name: piece.name, primitives: [{ attributes, material: 0, ...(targets.length ? { targets } : {}) }], ...(targets.length ? { extras: { targetNames: gripped.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }], materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }],
+    meshes: [{ name: piece.name, primitives: [{ attributes, material: 0, ...(targets.length ? { targets } : {}) }], ...(targets.length ? { extras: { targetNames: morphs.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }], materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }],
     skins: [{ joints: skin.joints, inverseBindMatrices: inv, skeleton: skin.skeleton }], accessors, bufferViews: views, buffers: [{ byteLength: chunks.reduce((t, b) => t + b.length, 0) }] };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const bin = Buffer.concat(chunks), head = Buffer.alloc(12);
   head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + js.length + 8 + bin.length, 8);
   const jh = Buffer.alloc(8); jh.writeUInt32LE(js.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
   const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length, 0); bh.writeUInt32LE(0x004e4942, 4);
-  return { buf: Buffer.concat([head, jh, js, bh, bin]), vertices: n };
+  return { buf: Buffer.concat([head, jh, js, bh, bin]), vertices: n, morphs: morphs.map((t) => t.name) };
 }
 const olof = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
 if (JSON.stringify(olof.NAMES) !== JSON.stringify(NAMES)) failures.push(`src/olof.js NAMES changed: ${olof.NAMES}`);
@@ -396,12 +479,24 @@ function paletteOf(lk) {
   }
   return out;
 }
+/** #2348: what the web's own helpers give a look: every shape morph's weight (avatarBuildStep, avatarShape) and age's values. */
+function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d the web takes the player's seed: no build_* answer)
+  const k = C.avatarBuildStep(lk), g = gainOf(k), female = BUILD.isFemaleLook(lk), h = C.avatarShape('hairLength', lk.hairLength), a = AGE.ageParams(C.ageStepOf(lk));
+  const morphs = {};
+  for (const key of ['f', 'm']) {
+    const on = (key === 'f') === female;
+    Object.assign(morphs, { [`build_${key}`]: on ? 1 : 0, [`build_${key}_slim`]: on && g < 0 ? r6(g / G_SLIM) : 0, [`build_${key}_heavy`]: on && g > 0 ? r6(g / G_HEAVY) : 0 });
+  }
+  if (!buildKnown) for (const name of Object.keys(morphs)) delete morphs[name];
+  Object.assign(morphs, { hair_long: h > 1 ? r6((h - 1) / (HL.max - 1)) : 0, hair_short: h < 1 ? r6((1 - h) / (1 - HL.min)) : 0 });
+  return { morphs, age: [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6) };
+}
 const samples = LOOKS.samples.map((s) => {
   const lk = C.decodeAvatarLook(s.code, 'avatar-parts'), { values, pieces: names } = piecesOf(lk), sc = scaleOf(lk);
   // Without a chosen height (or the wire's seeded `s`) the web scales by the player's seed, which a code does not carry.
   const known = Number.isInteger(lk.height) || /s[0-9]/.test(s.code.slice(9));
   return { what: s.what, code: s.code, values, pieces: names, scale: known ? sc : null, heightCm: known ? heightOf(lk, names) : null,
-    linear: paletteOf(lk),
+    linear: paletteOf(lk), shape: shapeOf(lk, Number.isInteger(lk.bodyBuild) || /d[0-9]/.test(s.code.slice(9))),
     colours: { skin: hex(lk.skin), top: hex(lk.top), pants: hex(lk.pants), hair: hex(lk.hair), shoes: hex(lk.shoes), iris: hex(lk.eyes), beard: hex(lk.beard ?? lk.hair), brow: hex(lk.brows ?? lk.hair) } };
 });
 // Every piece the samples' looks need is in the builder's output for that look (and nothing else).
@@ -440,9 +535,15 @@ const out = {
   brows: C.HAIR.map(hex),
   core: pieces.find((p) => p.any.length === 1 && !Object.keys(p.any[0]).length)?.name,
   looksChecked: variants.size, partsFound: partsSeen.size,
-  pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, vertices: p.vertices, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
+  shape: shapeTable,
+  pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, vertices: p.vertices, morphs: p.morphs, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
   suit,
   samples,
+  // #2348: more body builds, hair lengths and ages with the web's answers (tests/test_avatar_looks.py)
+  shapeCases: ['310231011177k0h8q100', '012340100d0h0', '012340100k8q50', '310231011177k3h6', '410231011177d2h1q70'].map((code) => {
+    const lk = C.decodeAvatarLook(code, 'avatar-parts');
+    return { code, ...shapeOf(lk, Number.isInteger(lk.bodyBuild) || /d[0-9]/.test(code.slice(9))) };
+  }),
 };
 if (failures.length) { console.error(`avatar-parts: ${failures.length} failures:\n  ` + failures.slice(0, 20).join('\n  ')); process.exit(1); }
 const text = JSON.stringify(out, null, 1).replace(/\n {2,}([\]}0-9"-])/g, (m, c) => (/[\]}]/.test(c) ? c : ' ' + c)) + '\n';

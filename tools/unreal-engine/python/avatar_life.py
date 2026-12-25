@@ -155,6 +155,45 @@ def _custom_inputs(custom, names):
     custom.set_editor_property("inputs", ins)
 
 
+def _age_look():
+    """#2348: age's look constants (config.js AVATAR_AGE through avatar-parts.json `shape.ageLook`)."""
+    parts = json.loads((Path(__file__).resolve().parents[1] / "avatar-parts.json").read_text(encoding="utf-8"))
+    return parts["shape"]["ageLook"]
+
+
+def age_color_code(hb, fp_head):
+    """#2348 src/avatarage.js ageColor: grey and white strands in the hair, beard and brows (more at the temples and
+    round the mouth), and the faint tint of the bag under the eyes. AgeA = (fold, grey, matte), AgeB = (bag, white,
+    temple), AgeSeed the strands' phase; all 0 is young. Not carried: the face's folds (src/avatarsculpt.js scAge)."""
+    A = _age_look()
+    bx, by, bw, bh = A["bag"]
+    _, t0, t1, ty, tw = A["temple"]
+    cell = A["cell"]
+    return f"""float agFp = length(fwidth(bindPos));
+if (AgeB.z > 0.0) {{
+  float3 agQ = bindPos - {_f3(hb)};
+  if (bare > 0.5 && headRole > 0.5 && abs(facePart - {fp_head}.0) < 0.5 && r != 6) {{
+    float agFront = smoothstep(0.02, 0.06, agQ.z) * (1.0 - smoothstep(0.0015, 0.006, agFp));
+    float2 agB = float2((abs(agQ.x) - {_f(bx)}) / {_f(bw)}, (agQ.y - {_f(by)}) / {_f(bh)});
+    c *= lerp(float3(1.0, 1.0, 1.0), {_f3(A['bagTint'])}, {_f(A['bagK'])} * AgeB.x * exp(-dot(agB, agB)) * agFront);
+  }} else if (AgeA.y + AgeB.z > 0.0 && (r == 3 || r == 8 || r == 9)) {{
+    bool agBeard = r == 8, agBrow = r == 9;
+    float agTy = (agQ.y - {_f(ty)}) / {_f(tw)}, agMy = (agQ.y - 0.04) / 0.035; // (squared by hand: HLSL pow of a negative base is NaN)
+    float agTemple = smoothstep({_f(t0)}, {_f(t1)}, abs(agQ.x)) * exp(-agTy * agTy);
+    float agMouth = agBeard ? {_f(A['mouth'])} * exp(-agMy * agMy) : 0.0;
+    float3 agC = floor((bindPos + {_f(cell * 0.3)} * sin(bindPos.yzx * {_f(1.0 / cell * 0.9)})) / float3({_f(cell)}, {_f(cell * A['stretch'])}, {_f(cell)}));
+    float agN = frac(sin(dot(agC, float3(12.9898, 78.233, 37.719)) + AgeSeed * 91.7) * 43758.5453);
+    float agN2 = frac(sin(dot(agC, float3(39.346, 11.135, 83.155)) + AgeSeed * 53.1) * 24634.6345);
+    float agFrac = saturate(AgeA.y * (agBrow ? {_f(A['brow'])} : 1.0) + AgeB.z * agTemple + agMouth * AgeA.y);
+    float agFar = smoothstep({_f(cell * 0.4)}, {_f(cell * 1.2)}, agFp);
+    float agGrey = lerp(1.0 - smoothstep(agFrac - 0.12, agFrac + 0.12, agN), agFrac, agFar);
+    float agW = saturate(AgeB.y * 1.4 - 0.2 + (agN2 - 0.5) * 0.7);
+    float3 agTone = {_f3(A['warm'])} * lerp({_f(A['tone'][0])}, {_f(A['tone'][1])}, agW) * (0.9 + 0.2 * agN2);
+    c = lerp(c, agTone, agGrey * {_f(A['strength'])} * (agBrow ? 0.9 : 1.0));
+  }}
+}}"""
+
+
 def _scalar_param(mat, name, default, x, y):
     p = MATS.create_material_expression(mat, u.MaterialExpressionScalarParameter, x, y)
     p.set_editor_property("parameter_name", name)
@@ -384,6 +423,7 @@ int r = (int)round(UV0.x);
 float3 c = r == 0 ? Skin.rgb : r == 1 ? Top.rgb : r == 2 ? Pants.rgb : r == 3 ? Hair.rgb : r == 5 ? Shoes.rgb : r == 6 ? Lips.rgb
   : r == 7 ? Iris.rgb : r == 8 ? Beard.rgb : r == 9 ? Brow.rgb : r == 10 ? Leather.rgb : float3(UV1.xy, UV2.x);
 c = r == 4 ? float3(UV1.xy, UV2.x) : c * UV1.x;
+{age_color_code(HB, FP['head'])}
 {snow_mask_code}
 if (ExertFlush > 0.001 && bare > 0.5) {{
   float exFlush = {_f(B['flushBody'])};
@@ -406,7 +446,7 @@ return c;"""
     c_node.set_editor_property("description", "LundenAvatarColor")
     c_node.set_editor_property("code", color_code)
     c_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
-    c_inputs = ["UV0", "UV1", "UV2", "UV3", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush"]
+    c_inputs = ["UV0", "UV1", "UV2", "UV3", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush", "AgeA", "AgeB", "AgeSeed"]
     _custom_inputs(c_node, c_inputs)
     for i in range(4):
         MATS.connect_material_expressions(uvs[i], "", c_node, f"UV{i}")
@@ -415,6 +455,13 @@ return c;"""
         MATS.connect_material_expressions(reg_nodes[n], "", c_node, n)
     for n in ("Wet", "Snow", "ExertFlush"):
         MATS.connect_material_expressions(s_nodes[n], "", c_node, n)
+    # #2348: age (BPC_LundenLook ShapeLook)
+    age_a = _vector_param(mat, "AgeA", (0.0, 0.0, 0.0, 0.0), -1000, 2300)
+    age_b = _vector_param(mat, "AgeB", (0.0, 0.0, 0.0, 0.0), -1000, 2370)
+    age_seed = _scalar_param(mat, "AgeSeed", 0.0, -1000, 2440)
+    MATS.connect_material_expressions(age_a, "", c_node, "AgeA")
+    MATS.connect_material_expressions(age_b, "", c_node, "AgeB")
+    MATS.connect_material_expressions(age_seed, "", c_node, "AgeSeed")
     MATS.connect_material_property(c_node, "", u.MaterialProperty.MP_BASE_COLOR)
 
     # 2. Roughness Custom node
@@ -423,6 +470,7 @@ return c;"""
     rough_code = f"""{unpack_meta}
 float rough = 0.8;
 if ((abs(facePart - {FP['eye']}.0) < 0.5 || abs(facePart - {FP['iris']}.0) < 0.5) && bare < 0.5) rough = 0.15;
+if (AgeA.z > 0.0 && bare > 0.5) rough = min(1.0, rough + AgeA.z); // #2348 src/avatarage.js ageRoughness: bare skin a little matter
 {snow_mask_code}
 if (ExertSheen > 0.001 && bare > 0.5) {{
   float exSheen = {_f(B['sheenBody'])};
@@ -443,8 +491,9 @@ return rough;"""
     r_node.set_editor_property("description", "LundenAvatarRoughness")
     r_node.set_editor_property("code", rough_code)
     r_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
-    r_inputs = ["UV0", "UV2", "UV3", "WorldN", "Wet", "Snow", "ExertSheen"]
+    r_inputs = ["UV0", "UV2", "UV3", "WorldN", "Wet", "Snow", "ExertSheen", "AgeA"]
     _custom_inputs(r_node, r_inputs)
+    MATS.connect_material_expressions(age_a, "", r_node, "AgeA")
     for i in (0, 2, 3):
         MATS.connect_material_expressions(uvs[i], "", r_node, f"UV{i}")
     MATS.connect_material_expressions(world_n, "", r_node, "WorldN")

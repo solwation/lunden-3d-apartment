@@ -288,9 +288,11 @@ VARS = {
     # #2670: the menu's choices (avatar-looks.json choiceRule)
     "TagBase": INTS, "SkinNear": INTS, "SkinOld": INT, "TopDigits": INTS, "TopsSeeded": INT, "UPack": INT,
     "BeardFacial": INTS, "BeardCuts": INTS,
+    # #2348: the body build's seeded steps (the wire's old build d) and middle, as the web's avatarBuildStep
+    "BuildSeeded": INTS, "BuildMid": INT,
 }
 FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
-             "ApplyLook") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
+             "ShapeLook", "ApplyLook") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
 
 
 def figure_vars():
@@ -307,6 +309,9 @@ def figure_vars():
         "FigureScale": VECTOR, "HeadScale": REAL, "CaptureOnly": BOOL,
         # #3011: the arm pump 0 … 1 (src/avatar.js setPump), set on the player's own figures by BP_LundenMirror
         "Pump": REAL,
+        # #2348: body build, hair length and age (avatar-parts.json `shape`): morph weights per step, age's material
+        # values per step (fold, grey, matte, bag, white, temple)
+        "BuildSlim": REALS, "BuildHeavy": REALS, "HairLong": REALS, "HairShort": REALS, "HairMid": INT, "AgeTable": REALS,
         # #3011: another player's gym pose (src/gymbodypose.js): both hands on the apparatus, set by BP_LundenPeer SetGym
         "GymAlpha": REAL, "GymHandL": VECTOR, "GymHandR": VECTOR, "GymPoleL": VECTOR, "GymPoleR": VECTOR,
     }
@@ -345,6 +350,9 @@ def figure_defaults(looks, parts):
         "LipSkinMix": parts["lips"]["skinMix"], "LipDark": parts["lips"]["dark"], "LipstickMix": parts["lips"]["lipstickMix"],
         "SeededTall": h["seededTall"], "HeightPivot": h["pivot"], "HeightTop": h["top"], "HeightAdult": float(h["adult"]),
         "HeadPow": h["headPow"], "FigureScale": u.Vector(1, 1, 1), "HeadScale": 1.0,
+        "BuildSlim": parts["shape"]["build"]["slim"], "BuildHeavy": parts["shape"]["build"]["heavy"],
+        "HairLong": parts["shape"]["hair"]["long"], "HairShort": parts["shape"]["hair"]["short"], "HairMid": parts["shape"]["hair"]["mid"],
+        "AgeTable": [v for row in parts["shape"]["age"] for v in row],
     }
 
 
@@ -366,6 +374,7 @@ def data_defaults(data):
         "TagBase": data["choiceRule"]["tagBase"], "SkinNear": data["choiceRule"]["skinNear"], "SkinOld": data["choiceRule"]["skinOld"],
         "TopDigits": data["choiceRule"]["topDigit"], "TopsSeeded": data["choiceRule"]["topsSeeded"], "UPack": data["choiceRule"]["uPack"],
         "BeardFacial": data["choiceRule"]["beardFacial"], "BeardCuts": data["choiceRule"]["beardCut"],
+        "BuildSeeded": data["choiceRule"]["buildSeeded"], "BuildMid": data["choiceRule"]["buildMid"],
     }
 
 
@@ -557,6 +566,16 @@ def set_field(bp, ndigits):
     fn.finish(fresh=True)
 
 
+def build_step(fn, field):
+    """#2348 src/config.js avatarBuildStep: the chosen step (k), else the seeded step of the wire's old build (d 0-2),
+    else the middle."""
+    k, d = field("bodyBuild"), field("build")
+    ge, lt = (lambda a, b: fn.f(M + "GreaterEqual_IntInt", A=a, B=b)), (lambda a, b: fn.f(M + "Less_IntInt", A=a, B=b))  # noqa: E731
+    seeded = get_at(fn, fn.get("BuildSeeded"), fn.f(M + "Clamp", Value=d, Min=0, Max=2))
+    old = fn.f(M + "SelectInt", A=seeded, B=fn.get("BuildMid"), bPickA=fn.all(ge(d, 0), fn.f(M + "LessEqual_IntInt", A=d, B=2)))
+    return fn.f(M + "SelectInt", A=k, B=old, bPickA=fn.all(ge(k, 0), lt(k, fn.f(A + "Array_Length", TargetArray=fn.get("BuildSlim")))))
+
+
 def choice_value(bp):
     """#2670 ChoiceValue(Choice) -> Value: a menu choice's current value (avatar-looks.mjs choiceValue): the skin tone
     0-9, the top 0-10, the web's six-way facial hair (4 stubble, 5 short beard), else the field."""
@@ -572,8 +591,10 @@ def choice_value(bp):
     top = fn.f(M + "SelectInt", A=u_top, B=field("topDigit"), bPickA=fn.f(M + "GreaterEqual_IntInt", A=u_top, B=0))
     cut = field("beardCut")
     beard = fn.f(M + "SelectInt", A=4, B=fn.f(M + "SelectInt", A=5, B=field("facial"), bPickA=eq(cut, 2)), bPickA=eq(cut, 1))
-    v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=field(key),
-             bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
+    # #2348: an unchosen body build reads as the web's slider shows it (avatarBuildStep): the wire's old build, else the middle
+    build = build_step(fn, field)
+    v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=fn.f(M + "SelectInt", A=build,
+             B=field(key), bPickA=eq_s(key, "bodyBuild")), bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
     ret = fn.result
     fn.wire(ret, {"Value": v})
     link(fn.cur, BP.find_execute_pin(ret))
@@ -659,7 +680,7 @@ def build_component(data, parts, life, social):
     BP.compile_blueprint(bp)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     # each compiled before the next, which calls it
-    for step in (look_values, ensure_figure, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls)):
+    for step in (look_values, ensure_figure, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls), shape_look):
         step(bp)
         BP.compile_blueprint(bp)
     apply_look(bp, avatar_cls)
@@ -1164,6 +1185,48 @@ def scale_look(bp, avatar_cls):
     fn.finish()
 
 
+def shape_look(bp):
+    """#2348 ShapeLook(): body build and hair length as the pieces' morph targets (avatar-parts.mjs; the pieces follow
+    Figure's, their leader's, morph curves), age as M_LundenLook's AgeA / AgeB / AgeSeed. Weights per step from
+    avatar-parts.json `shape`; an unknown step reads as the web's (the middle, young)."""
+    fn = Fn(bp, "ShapeLook", [])
+    field = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
+    fig = fn.get("Figure")
+    ok, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fig))
+    fn.cur = ok
+    step = build_step(fn, field)
+    female = fn.f(M + "EqualEqual_IntInt", A=field("gender"), B=1)
+    slim, heavy = get_at(fn, fn.get("BuildSlim"), step), get_at(fn, fn.get("BuildHeavy"), step)
+    for key, on in (("f", female), ("m", fn.f(M + "Not_PreBool", A=female))):
+        for suffix, w in (("", 1.0), ("_slim", slim), ("_heavy", heavy)):
+            fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=f"build_{key}{suffix}",
+                         Value=fn.f(M + "SelectFloat", A=w, B=0.0, bPickA=on), bRemoveZeroWeight=False)
+    h = field("hairLength")
+    h_ok = fn.all(fn.f(M + "GreaterEqual_IntInt", A=h, B=0), fn.f(M + "Less_IntInt", A=h, B=fn.f(A + "Array_Length", TargetArray=fn.get("HairLong"))))
+    hs = fn.f(M + "SelectInt", A=h, B=fn.get("HairMid"), bPickA=h_ok)
+    fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="hair_long", Value=get_at(fn, fn.get("HairLong"), hs), bRemoveZeroWeight=False)
+    fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="hair_short", Value=get_at(fn, fn.get("HairShort"), hs), bRemoveZeroWeight=False)
+    a = field("age")
+    steps = fn.f(M + "Divide_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("AgeTable")), B=6)
+    a_s = fn.f(M + "SelectInt", A=a, B=0, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=a, B=0), fn.f(M + "Less_IntInt", A=a, B=steps)))
+    row = lambda i: get_at(fn, fn.get("AgeTable"), fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=a_s, B=6), B=i))  # noqa: E731
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="AgeA",
+                 Value=fn.f(M + "MakeColor", R=row(0), G=row(1), B=row(2), A=0.0))
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="AgeB",
+                 Value=fn.f(M + "MakeColor", R=row(3), G=row(4), B=row(5), A=0.0))
+    # the strands' phase per figure: the web hashes the look's skin, hair, style, figure and skin seed (avatarage.js
+    # ageSeed); here a fraction of the same fields (*assumption*: another phase, the same kind of pattern)
+    mix = fn.f(M + "Add_IntInt", A=fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("skinDigit"), B=7),
+                                                       B=fn.f(M + "Multiply_IntInt", A=field("hair"), B=13)),
+               B=fn.f(M + "Add_IntInt", A=fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("style"), B=29),
+                                                B=fn.f(M + "Multiply_IntInt", A=field("gender"), B=31)),
+                      B=fn.f(M + "Multiply_IntInt", A=field("skinSeed"), B=37)))
+    seed = fn.f(M + "Fraction", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Conv_IntToDouble", InInt=mix), B=0.618034))
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("Mat"), ParameterName="AgeSeed",
+                 Value=fn.f(M + "SelectFloat", A=seed, B=0.0, bPickA=fn.f(M + "Greater_IntInt", A=a_s, B=0)))
+    fn.finish()
+
+
 def apply_look(bp, avatar_cls):
     """ApplyLook(Code) -> Applied: parse, dress and scale; BP_LundenAvatar keeps the code and its hit-zone scales."""
     fn = Fn(bp, "ApplyLook", [("Code", STRING)], [("Applied", BOOL)])
@@ -1181,6 +1244,7 @@ def apply_look(bp, avatar_cls):
     fn.exec_call(mine("ChoosePieces"))
     fn.exec_call(mine("ColourLook"))
     fn.exec_call(mine("ScaleLook"))
+    fn.exec_call(mine("ShapeLook"))  # #2348
     avatar = cast(fn, fn.f("ActorComponent:GetOwner"), avatar_cls)
     other_set(fn, avatar, "LookCode", AVATAR_CLASS, fn.get("LookCode"))
     scale = fn.get("FigureScale")

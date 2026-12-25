@@ -5342,9 +5342,20 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   the lit mirrors and the fog after a shower. `tests/mirror_glass_test.py <export>` checks the table without Unreal;
   `tests/test_mirrors.py` (`-WithRhi`) checks each glass in play and fails unless its middle is 0.6–1.6 times as bright as the
   player's whole own view of the room from the same eye (*guess*; a true copy is about 1). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
+- **Body build, hair length and age (#2348).** The web shapes the first two in its vertex shader; here they are morph
+  targets on the pieces (`avatar-parts.mjs` `shapeMorphs`): `build_f` / `build_m` (the figure's base shape at the
+  middle step), `build_<f|m>_slim` / `_heavy` (to the slider's ends) and `hair_long` / `hair_short`. The web's offsets
+  are piecewise linear in the slider with the break at the middle, so the morphs are exact at the bind pose; the
+  shoulder and thigh spread (`spreadBones`) is a bind-space shift of the arms and legs, so a raised arm carries it
+  rotated (a few mm). `BPC_LundenLook.ShapeLook` sets the weights on `Figure` (the pieces follow their leader's morph
+  curves) from `avatar-parts.json` `shape`: a chosen step (`k`), else the wire's old build (`d`), else the middle, as
+  `avatarBuildStep`. Age is `M_LundenLook`'s: grey and white strands in the hair, beard and brows (more at the
+  temples), the faint bag tint and matter skin (`AgeA`, `AgeB`, `AgeSeed`). Not carried: the face's age folds
+  (`avatarsculpt.js` `scAge`, normal bumps finer than the mesh), and the strands' phase per figure is not the web's hash
+  (`ageSeed`), so the same age greys in other strands.
 - **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): face and head sliders, the
-  gender's face form, body build, hair length and tucking under a hat, finger poses and ring bends, cloth, age,
-  freckles, make-up other than lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.
+  gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth, freckles, make-up other than
+  lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.
   A legacy code without a height takes 1 where the web uses the player's seeded `tall`. 10–21 draw calls per figure.
 - **Head scale.** `ABP_LundenLook` reads `Look.HeadScale` at every update (a look applied before the anim instance
   existed lost it before; the play test checks the child's head bone, 1.326).
@@ -5373,11 +5384,13 @@ component calls the avatar's functions). Results: [docs/verification/2291/](../v
 ## Avatars: look choices (#2670)
 
 The look menu's choices are the web customizer's (`index.html`, `src/customizer.js`) for every part the Unreal figure
-draws: 25 choices, 161 values, in the web's order and words. `avatar-looks.mjs` writes them to `avatar-looks.json`
+draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` writes them to `avatar-looks.json`
 `choices` (key, group, title, values with names), with `choiceRule` (the tables of the edit) and `choiceSamples`.
 
 - **Kropp:** Figur, Längd (100–210 cm in 5 cm steps, a *guess*: the web's slider is per cm; a typed height between the
-  steps is shown and kept), Hudfärg (the ten tones). **Hår:** Frisyr, Hårfärg, Ansiktshår (the web's six: none, beard,
+  steps is shown and kept), Kroppsbyggnad (nine steps, the web's words; unchosen it shows the seed's step as the web's
+  slider does), Ålder (eleven steps, the web's words), Hudfärg (the ten tones). **Hår:** Frisyr, Hårlängd (nine
+  steps; the web's slider has no words, these are the menu's own), Hårfärg, Ansiktshår (the web's six: none, beard,
   moustache, both, stubble, short beard). **Ansikte:** Ögonbryn (as the hair or a colour), Ögon, Läppfärg.
   **Kläder:** Tröja (eleven), Modell, Ärmar, Byxor och kjol, Byxfärg, Skor, Skofärg, Strumpor. **Tillbehör:**
   Huvudbonad, Glasögon, Örhängen, Hörlurar, Halsband, Ring (finger and hand), Armband and Klocka (model and wrist).
@@ -5393,9 +5406,9 @@ draws: 25 choices, 161 values, in the web's order and words. `avatar-looks.mjs` 
   `SetChoice` and then `Apply`, so a choice dresses the figure and is saved exactly as a typed code. The widget tree
   carries the metadata `Lunden.MenuTree`; an older tree is made again by the builder. `--choices-only` rebuilds the
   component's functions and the menu from the existing pieces.
-- **Not offered** (the figure keeps the bind shape, see the looks section): face and head sliders, nose form, body
-  build, hair length, age, freckles, birthmarks and uneven skin, eye make-up, blush, metal, pattern and outerwear. A
-  code that carries them keeps them through every choice.
+- **Not offered** (the figure keeps the bind shape, see the looks section): face and head sliders, nose form,
+  freckles, birthmarks and uneven skin, eye make-up, blush, metal, pattern and outerwear. A code that carries them
+  keeps them through every choice.
 - `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
   menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and
   compares the own body, the mirror figure, the presence frame and a synthetic peer (code, pieces, colours, scale).
