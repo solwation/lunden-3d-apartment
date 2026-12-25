@@ -109,8 +109,10 @@ of the other queue. Fetch all open pages in both before each selection, claim,
 takeover and idle check. Fetch `solwation/lunden-3d-apartment` and `solwation/kvarteret-lunden`
 concurrently using the [compact selection fields](shared/COORDINATION.md#select-and-claim).
 Fetch details separately for claim, dependency and priority checks.
-At session end, [remove only this session’s label](shared/COORDINATION.md#name-the-session)
-in each repository where no open issue still carries it.
+At session end, [remove this session’s label](shared/COORDINATION.md#name-the-session)
+in each repository where no open issue still carries it. At startup and session end, also
+delete another session's leftover label in each repository only on the core's proof (on no
+open issue or pull request and dated at least two days before today, UTC; core v0.19.3).
 
 Read both coordination histories with all pages, and current selected body/comments.
 Keep repository identity and owner labels. Derive status/priority using the resolved
@@ -504,7 +506,20 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.19.1**, commit **6ad5922639953a8630373bf80a0f911c2f7c3784**. Imported with
+Shared release: **v0.19.3**, commit **5ccc212ad5c5dbf814fae4a9e0f5784478b312fd**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 5ccc212ad5c5dbf814fae4a9e0f5784478b312fd --squash`
+in [original #3315](https://github.com/solwation/lunden-3d-apartment/issues/3315), paired with [public #377](https://github.com/solwation/kvarteret-lunden/issues/377) (opened for v0.19.2; v0.19.3 followed the same day).
+The [reviewed v0.19.1..v0.19.3 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/6ad5922639953a8630373bf80a0f911c2f7c3784...5ccc212ad5c5dbf814fae4a9e0f5784478b312fd)
+covers v0.19.2's script fixes: `wait-queue.py` exits 4 when its last fetch before the deadline
+failed (#110); `prune-worktrees.sh` protects checkouts whose fetch failed (#109), recognises
+`ssh://` GitHub remotes (#108), counts a merge with edits of its own as unpublished work (#107)
+and never overwrites an earlier archive (#106). v0.19.3 lets a conductor delete a session label
+an ended session left behind, on proof (COORDINATION.md *Name the session*, #112); the
+session-end label sentence under [scope, queue and ownership](#scope-queue-and-ownership) now
+says so instead of "only this session's label". WORKER.md, ISSUE-WORKFLOW.md and the Issueflow
+snapshot are unchanged. The stable releases and tags were checked on 2026-12-25.
+
+Previous shared release: **v0.19.1**, commit **6ad5922639953a8630373bf80a0f911c2f7c3784**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 6ad5922639953a8630373bf80a0f911c2f7c3784 --squash`
 in [original #3275](https://github.com/solwation/lunden-3d-apartment/issues/3275) and
 [public #376](https://github.com/solwation/kvarteret-lunden/issues/376).
