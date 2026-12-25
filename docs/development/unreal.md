@@ -5458,18 +5458,26 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
 After a change: `build_avatar_rig.py --graphs-only` (lock `BP_LundenAvatar`, `ABP_LundenAvatar`), `build_avatar_looks.py
 --choices-only` (`BPC_LundenLook`, `WBP_LundenLookMenu`), `build_network_peers.py`. Test: `tests/test_peer_jump.py`.
 
-## Avatars: wind on the hair and the hem (#2348)
+## Avatars: sway and wind on the hair and the hem (#2348)
 
 `src/avatarwind.js` round `src/sitewind.js` `siteWindOffset`, for every figure whose look component sees it outdoors.
 `BPC_LundenLook.StepWind` reads the sky's `WindSpeed` / `WindFromDeg`, eases `windsim.js` `windPower` (4 s) and fades it
 indoors (0.8 s); `M_LundenLook` computes each group's offset (hair, bun, hem) in its WPO node and lays it on as
 `swayGLSL` does, only outwards. Numbers: `avatar-life.json` `wind`. The hem's vertices are marked in the pieces'
-`COLOR_0.b` (`avatar-parts.mjs`: region top, skinned wholly to the torso). Not ported: the sway springs from the body's
-own movement (#2014); the wind is far slower than they are, so the target is used as it is.
+`COLOR_0.b` (`avatar-parts.mjs`: region top, skinned wholly to the torso). The wind is far slower than the springs, so
+its target is used as it is and added to them in the shader.
+
+The springs themselves (#2014, `src/avatarsway.js`): `BPC_LundenLook.StepSway` (from `StepLife`, every figure: other
+players, the mirror image, the own body) drives one damped spring per group (hair and bun from the head, the hem from the
+torso) from the rendered bones' acceleration in their own axes and their yaw acceleration (finite differences over the
+socket transforms, low-passed, reset after a jump of the figure); `PushLifeMaterial` hands the offsets to `M_LundenLook`
+as `SwayHair` / `SwayBun` / `SwayHem` (bone frame, m), where the wind's target is added and the sum held between the
+springs' walls. Numbers: `avatar-life.json` `sway` (`AVATAR_SWAY`). Deviation: the spring is stepped exactly (the damped
+oscillator's closed form over the frame) instead of the web's 1/120 s sub-steps, and its walls are applied once per frame.
 
 After a change: `avatar-life.mjs`; `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (lock the
-changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu). Test:
-`tests/test_peer_wind.py`.
+changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu), `--mirror-only`. Tests:
+`tests/test_peer_wind.py`, `tests/test_peer_sway.py` (web side: `avatar-held.html?key=sway-turn`).
 
 ## Avatars: a flinch when hit and the knocked-out collapse (#2348)
 

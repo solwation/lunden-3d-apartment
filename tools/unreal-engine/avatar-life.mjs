@@ -150,6 +150,8 @@ const out = {
     hairY: C.AVATAR_HAIR.centre[1], bun: [C.AVATAR_HAIR.bunAt[1], C.AVATAR_HAIR.bunAt[2]], hairDepth: C.AVATAR_SWAY.hairDepth,
     bunRadius: C.AVATAR_SWAY.bunRadius, hemFade: C.AVATAR_SWAY.hemFade,
   },
+  // #2348: the springs of the same groups, driven by the figure's own motion (src/avatarsway.js; AVATAR_SWAY)
+  sway: C.AVATAR_SWAY,
   wet: { ...C.AVATAR_WET, snowColorHex: hex(C.AVATAR_WET.snowColor), snowColorLinear: srgbLinear(C.AVATAR_WET.snowColor) },
   outer: {
     coldBelow: C.AVATAR_OUTERWEAR.coldBelow,

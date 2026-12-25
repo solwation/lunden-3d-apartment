@@ -170,19 +170,24 @@ def _vector_param(mat, name, rgba, x, y):
 
 
 def wind_code(life):
-    """#2348: the wind on long hair, the bun and the hem, at the end of the WPO node. src/avatarwind.js stepWind's target
-    per group (src/sitewind.js siteWindOffset at the bone, plus the steady push and the lift), in the bone's bind frame,
-    laid on the vertices as src/avatarsway.js swayGLSL does: only outwards, so nothing goes into the body.
+    """#2348: the sway of long hair, the bun and the hem, at the end of the WPO node: the springs' offsets
+    (SwayHair / SwayBun / SwayHem, the figure's own motion: BPC_LundenLook.StepSway, src/avatarsway.js) plus the wind's
+    target per group (src/avatarwind.js stepWind: src/sitewind.js siteWindOffset at the bone, the steady push and the
+    lift), in the bone's bind frame, held between the springs' walls (AVATAR_SWAY min / max) and laid on the vertices as
+    src/avatarsway.js swayGLSL does: only outwards, so nothing goes into the body.
     WindState = (downwind x, downwind z (Unreal Y), power), WindHead = (head x, z in m, 1 without a hat),
     WindTorso = (torso x, z in m)."""
     W, HB, TB = life["wind"], life["bind"]["head"], life["bind"]["torso"]
     S, groups = W["site"], W["groups"]
     rows = [groups[n] for n in ("hair", "bun", "hem")]
     column = lambda key: "{" + ", ".join(_f(g[key]) for g in rows) + "}"  # noqa: E731
-    return f"""if (WindState.z > 0.0001) {{
+    walls = [life["sway"][n] for n in ("hair", "bun", "hem")]
+    wall = lambda key: "{" + ", ".join(_f3(g[key]) for g in walls) + "}"  # noqa: E731
+    return f"""float3 wo[3] = {{SwayHair.xyz, SwayBun.xyz, SwayHem.xyz}};
+float3 wMin[3] = {wall('min')}; float3 wMax[3] = {wall('max')};
+if (WindState.z > 0.0001) {{
   float wW[3] = {column('weight')}; float wF[3] = {column('flutter')}; float wQ[3] = {column('freq')};
   float wS[3] = {column('steady')}; float wL[3] = {column('lift')}; float wM[3] = {column('max')}; float wD[3] = {column('seed')};
-  float3 wo[3];
   float2 dir = WindState.xy;
   float power = WindState.z;
   for (int i = 0; i < 3; i++) {{
@@ -205,8 +210,11 @@ def wind_code(life):
     l = length(o);
     if (l > wM[i]) o *= wM[i] / l;
     float3 w3 = float3(o, 0.0);
-    wo[i] = float3(dot(w3, normalize(bx)), min(wM[i], wL[i] * length(o)), dot(w3, normalize(bz)));
+    wo[i] += float3(dot(w3, normalize(bx)), min(wM[i], wL[i] * length(o)), dot(w3, normalize(bz)));
   }}
+}}
+for (int j = 0; j < 3; j++) wo[j] = clamp(wo[j], wMin[j], wMax[j]);
+if (dot(wo[0], wo[0]) + dot(wo[1], wo[1]) + dot(wo[2], wo[2]) > 1e-10) {{
   if (abs(facePart - {life['bind']['faceParts']['hair']}.0) < 0.5) {{
     float sy = p0.y - {_f(HB[1] + W['hairY'])};
     float sw = pow(saturate(-sy / {_f(W['hairDepth'])}), 1.6) * WindHead.z;
@@ -475,14 +483,14 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     w_inputs = ["UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
                 "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout",
-                "Time", "WindState", "WindHead", "WindTorso", "Hem"]
+                "Time", "WindState", "WindHead", "WindTorso", "Hem", "SwayHair", "SwayBun", "SwayHem"]
     _custom_inputs(w_node, w_inputs)
     vc = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 520)  # #3207: alpha = 1 - pucker
     MATS.connect_material_expressions(vc, "A", w_node, "Pout")
     MATS.connect_material_expressions(vc, "B", w_node, "Hem")  # #2348: the torso garment (the wind on its hem)
     clock = MATS.create_material_expression(mat, u.MaterialExpressionTime, -1200, 620)
     MATS.connect_material_expressions(clock, "", w_node, "Time")
-    for i, n in enumerate(("WindState", "WindHead", "WindTorso")):
+    for i, n in enumerate(("WindState", "WindHead", "WindTorso", "SwayHair", "SwayBun", "SwayHem")):
         node = _vector_param(mat, n, (0.0, 0.0, 0.0, 0.0), -1000, 2250 + i * 70)
         MATS.connect_material_expressions(node, "", w_node, n)
     MATS.connect_material_expressions(s_nodes["Kiss"], "", w_node, "Kiss")
@@ -544,7 +552,7 @@ return saturate(Alpha * exp(-r2 * 2.6) * mask * lump);""")
 LIFE_FUNCTIONS = (
     "GetSyncState",
     "SolveGaze", "StepBlink", "StepGaze", "StepExpression", "StepTalking",
-    "ReadWeather", "StepWeather", "StepWind", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
+    "ReadWeather", "StepWeather", "StepWind", "StepSway", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
     "SetWeatherOverride", "SetExpressionCues", "TriggerFlinch", "SetTalking",
     "SetGazeOverride", "SetLookAngles", "SyncSelfState",
 )
@@ -598,6 +606,12 @@ def life_vars():
         # src/avatarwind.js), 1 without a hat, and the downwind direction with the power for the material
         "WindSpeed": REAL, "WindFrom": REAL, "WindPow": REAL, "WindOn": REAL, "WindSeen": BOOL, "WindHat": REAL,
         "WindState": VECTOR,
+        # #2348: the hair's, the bun's and the hem's springs, driven by the figure's own motion (src/avatarsway.js): the
+        # offsets and velocities in the bone's frame (m, m/s) and each bone's last sample (world, m; its axes)
+        **{f"Sway{g}{k}": VECTOR for g in ("Hair", "Bun", "Hem") for k in ("", "V")},
+        **{f"Sway{b}{k}": t for b in ("Head", "Torso") for k, t in (
+            ("Pos", VECTOR), ("Vel", VECTOR), ("Acc", VECTOR), ("Ax", VECTOR), ("Az", VECTOR),
+            ("Rate", REAL), ("Alpha", REAL), ("Has", BOOL), ("Seen", BOOL))},
         "OverrideSnow": REAL, "OverrideHail": BOOL, "OverrideTemp": REAL,
         "OuterWorn": BOOL, "OuterIndoorT": REAL,
         "SkyRef": BP.get_object_reference_type(u.Actor),
@@ -767,6 +781,9 @@ def build_life_functions(bp, life, helpers, social=None):
 
     # 6. ReadWeather() and StepWeather(Delta)
     _build_weather(bp, life, helpers, sky_cls, step_cls)
+
+    # 6b. #2348: StepSway(Delta), the springs of long hair, the bun and the hem
+    _build_sway(bp, life, helpers)
 
     # 7. EmitPuff + StepBreath(Delta)
     _build_breath(bp, life, helpers, avatar_cls)
@@ -1222,6 +1239,93 @@ def _build_weather(bp, life, helpers, sky_cls, step_cls):
     BP.compile_blueprint(bp)
 
 
+def _build_sway(bp, life, helpers):
+    """StepSway(Delta): src/avatarsway.js stepSway without the wind (M_LundenLook adds the wind's target itself, see
+    wind_code). Each bone's drive (`drive`): its acceleration in its own axes and its yaw acceleration, from the rendered
+    head and torso (finite differences, low-passed, reset after a jump of the figure or a long gap); each group's damped
+    spring (`stepSpring`) relaxes to -gain * a / omega^2 and overshoots by its damping, held between its walls. The spring
+    is stepped exactly (the damped oscillator's closed form over the frame) instead of the web's fixed 1/120 s sub-steps:
+    the same motion without a loop, stable at any frame time; the walls are applied once per frame."""
+    Fn = helpers["Fn"]
+    BOOL, REAL, VECTOR = helpers["BOOL"], helpers["REAL"], helpers["VECTOR"]
+    SW = life["sway"]
+    fn = Fn(bp, "StepSway", [("Delta", REAL)])
+    zero = "0,0,0"
+    xyz = lambda v: [fn.f(M + "BreakVector", pin=c, InVec=v) for c in "XYZ"]  # noqa: E731
+    make = lambda c: fn.f(M + "MakeVector", X=c[0], Y=c[1], Z=c[2])  # noqa: E731
+    dot = lambda a, b: fn.f(M + "Dot_VectorVector", A=a, B=b)  # noqa: E731
+    fig = fn.get("Figure")
+    dt = fn.params["Delta"]
+    k = FnExpr(fn, {"dt": dt, "f": SW["accelFilter"]}).run("k = 1 - exp(0 - max(dt, 0) / f)")["k"]
+    for bone, B in (("head", "Head"), ("torso", "Torso")):
+        for name, kind in (("P", VECTOR), ("AX", VECTOR), ("AY", VECTOR), ("AZ", VECTOR), ("Reset", BOOL), ("Has", BOOL),
+                           ("NV", VECTOR), ("NRate", REAL), ("NAcc", VECTOR), ("NAlpha", REAL),
+                           ("A0", REAL), ("A1", REAL), ("A2", REAL), ("AL", REAL)):
+            fn.local(B + name, kind)
+        L = lambda n: fn.lget(B + n)  # noqa: E731
+        T = fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=bone)
+        fn.set(B + "P", fn.f(M + "Multiply_VectorFloat", A=fn.f(M + "BreakTransform", pin="Location", InTransform=T),
+                                    B=fn.f(SYS + "MakeLiteralDouble", Value=0.01)), local=True)  # (#3208: a typed B)
+        # the web bone's axes (x left, y up, z forward) in the world: WEB_TO_BONE_*
+        for axis, d in (("AX", "1,0,0"), ("AY", "0,0,1"), ("AZ", "0,-1,0")):
+            T = fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=bone)
+            fn.set(B + axis, fn.f(M + "Normal", A=fn.f(M + "TransformDirection", T=T, Direction=d), Tolerance=0.0001), local=True)
+        jump = fn.f(M + "VSize", A=fn.f(M + "Subtract_VectorVector", A=L("P"), B=fn.get(f"Sway{B}Pos")))
+        e = FnExpr(fn, {"dt": dt, "seen": fn.get(f"Sway{B}Seen"), "jump": jump, "gap": SW["maxDt"] * 4,
+                        "far": SW["resetDistance"]}).run("r = not seen or dt <= 0 or dt > gap or jump > far")
+        fn.set(B + "Reset", e["r"], local=True)
+        fn.set(B + "Has", fn.f(M + "BooleanAND", A=fn.get(f"Sway{B}Has"), B=fn.f(M + "Not_PreBool", A=L("Reset"))), local=True)
+        h = fn.f(M + "FMax", A=dt, B=0.0001)
+        nv = fn.f(M + "Divide_VectorFloat", A=fn.f(M + "Subtract_VectorVector", A=L("P"), B=fn.get(f"Sway{B}Pos")), B=h)
+        fn.set(B + "NV", fn.f(M + "SelectVector", A=zero, B=nv, bPickA=L("Reset")), local=True)
+        # the yaw turned since the last sample: forward towards the last left (+) about the bone's up, as the web's
+        # atan2(az.x, az.z) grows towards the bone's +x; the same in a mirrored figure
+        e = FnExpr(fn, {"dt": h, "rs": L("Reset"), "s": dot(L("AZ"), fn.get(f"Sway{B}Ax")), "c": dot(L("AZ"), fn.get(f"Sway{B}Az"))}).run(
+            "r = select(rs, 0, atan2(s, c) / dt)")
+        fn.set(B + "NRate", e["r"], local=True)
+        target = fn.f(M + "Divide_VectorFloat", A=fn.f(M + "Subtract_VectorVector", A=L("NV"), B=fn.get(f"Sway{B}Vel")), B=h)
+        fn.set(B + "NAcc", fn.f(M + "SelectVector", A=fn.f(M + "VLerp", A=fn.get(f"Sway{B}Acc"), B=target, Alpha=k), B=zero,
+                                bPickA=L("Has")), local=True)
+        e = FnExpr(fn, {"dt": h, "has": L("Has"), "al": fn.get(f"Sway{B}Alpha"), "nr": L("NRate"), "r": fn.get(f"Sway{B}Rate"),
+                        "k": k}).run("n = select(has, al + ((nr - r) / dt - al) * k, 0)")
+        fn.set(B + "NAlpha", e["n"], local=True)
+        for var, src in (("Pos", L("P")), ("Vel", L("NV")), ("Acc", L("NAcc")), ("Ax", L("AX")), ("Az", L("AZ")),
+                         ("Rate", L("NRate")), ("Alpha", L("NAlpha")), ("Has", fn.f(M + "Not_PreBool", A=L("Reset"))), ("Seen", True)):
+            fn.set(f"Sway{B}{var}", src)
+        top = SW["accelMax"]
+        for i, axis in enumerate(("AX", "AY", "AZ")):
+            fn.set(f"{B}A{i}", fn.f(M + "FClamp", Value=dot(L("NAcc"), L(axis)), Min=-top, Max=top), local=True)
+        fn.set(B + "AL", fn.f(M + "FClamp", Value=L("NAlpha"), Min=-3 * top, Max=3 * top), local=True)
+
+    for group, G, B in (("hair", "Hair", "Head"), ("bun", "Bun", "Head"), ("hem", "Hem", "Torso")):
+        g = SW[group]
+        w, z = g["omega"], g["zeta"]
+        wd = w * math.sqrt(1 - z * z)
+        fn.local(G + "P", VECTOR)
+        fn.local(G + "V", VECTOR)
+        p, v = xyz(fn.get(f"Sway{G}")), xyz(fn.get(f"Sway{G}V"))
+        env = {"dt": dt, "maxdt": SW["maxDt"], "zw": z * w, "w2": w * w, "wd": wd, "gain": g["gain"], "r": g["r"],
+               "al": fn.lget(B + "AL")}
+        lines = ["h = clamp(dt, 0, maxdt)", "E = exp(0 - zw * h)", "C = cos(wd * h)", "Sn = sin(wd * h)"]
+        for i in range(3):
+            env.update({f"p{i}": p[i], f"v{i}": v[i], f"a{i}": fn.lget(f"{B}A{i}"), f"lo{i}": g["min"][i], f"hi{i}": g["max"][i]})
+            push = f"gain * (0 - a{i} + al * r)" if i == 0 else f"gain * (0 - a{i})"
+            lines += [f"e{i} = {push} / w2", f"x{i} = p{i} - e{i}",
+                      f"q{i} = e{i} + E * (x{i} * C + (v{i} + zw * x{i}) / wd * Sn)",
+                      f"u{i} = E * (v{i} * C - (zw * v{i} + w2 * x{i}) / wd * Sn)",
+                      f"P{i} = clamp(q{i}, lo{i}, hi{i})",
+                      f"V{i} = select((q{i} < lo{i} and u{i} < 0) or (q{i} > hi{i} and u{i} > 0), 0, u{i})"]
+        e = FnExpr(fn, env).run("\n".join(lines))
+        if g["min"][1] == g["max"][1]:  # (the hem has no height of its own)
+            e["P1"], e["V1"] = float(g["min"][1]), 0.0
+        fn.set(G + "P", make([e["P0"], e["P1"], e["P2"]]), local=True)
+        fn.set(G + "V", make([e["V0"], e["V1"], e["V2"]]), local=True)
+        fn.set(f"Sway{G}", fn.lget(G + "P"))
+        fn.set(f"Sway{G}V", fn.lget(G + "V"))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
 def _build_breath(bp, life, helpers, avatar_cls):
     Fn, out, inp, link = helpers["Fn"], helpers["out"], helpers["inp"], helpers["link"]
     cast, other_get, get_at, mine = helpers["cast"], helpers["other_get"], helpers["get_at"], helpers["mine"]
@@ -1444,6 +1548,10 @@ def _build_push_material(bp, life, helpers):
         fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=mat, ParameterName=name,
                      Value=fn.f(M + "Conv_VectorToLinearColor", InVec=vec))
 
+    for name in ("SwayHair", "SwayBun", "SwayHem"):  # #2348: the springs' offsets (bone frame, m)
+        fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=mat, ParameterName=name,
+                     Value=fn.f(M + "Conv_VectorToLinearColor", InVec=fn.get(name)))
+
     # Push world-space bone basis vectors (cm per web metre) for head and torso
     for bone_name, prefix in (("head", "Head"), ("torso", "Torso")):
         bt = fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=bone_name)
@@ -1527,6 +1635,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     fn.exec_call(mine("ReadWeather"))
     fn.exec_call(mine("StepWeather"), Delta=d)
     fn.exec_call(mine("StepWind"), Delta=d)
+    fn.exec_call(mine("StepSway"), Delta=d)  # #2348
     fn.exec_call(mine("StepBlink"), Delta=d)
     fn.exec_call(mine("StepGaze"), Delta=d)
     if gestures:

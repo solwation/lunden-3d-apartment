@@ -7,7 +7,8 @@ const [base, out, only] = process.argv.slice(2); // only: a comma list of shot n
 const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'phone', 'reach-handle', 'reach-low',
   'aim-rifle', 'aim-nerf', 'aim-bow', 'aim-wand', 'aim-saber', 'aim-ball',
   'sleep-sit', 'sleep-legs', 'sleep-lie', 'sleep-side',
-  'turn-step', 'lean-curve', 'sit-long', 'jump-up', 'jump-fall', 'stair-rail', 'knock-hit', 'knock-head', 'knock-fall', 'self-stand', 'self-hit-left', 'self-swing', 'self-head-left', 'self-twice-left'].map((name) => ({ name }));
+  'turn-step', 'lean-curve', 'sit-long', 'jump-up', 'jump-fall', 'stair-rail', 'knock-hit', 'knock-head', 'knock-fall', 'self-stand', 'self-hit-left', 'self-swing', 'self-head-left', 'self-twice-left'].map((name) => ({ name }))
+  .concat(['sway-rest', 'sway-turn'].map((name) => ({ name, code: '012341100177' }))); // #2348: long hair (test_peer_sway.py)
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatar2348-'));
@@ -22,12 +23,12 @@ const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'phone', 'reach-
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     for (const s of SHOTS.filter((x) => !only || only.split(',').includes(x.name))) {
-      await page.goto(`${base}/tools/unreal-engine/avatar-held.html?key=${s.name}&code=012340100177`);
+      await page.goto(`${base}/tools/unreal-engine/avatar-held.html?key=${s.name}&code=${s.code ?? '012340100177'}`);
       await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
       await page.evaluate(() => window.__shot());
       const file = path.join(out, `web-held-${s.name}.png`);
       await page.locator('canvas').screenshot({ path: file });
-      console.log('capture-avatar-held:', file);
+      console.log('capture-avatar-held:', file, JSON.stringify(await page.evaluate(() => window.__sway ?? null)));
     }
   } finally {
     await ctx.close();
