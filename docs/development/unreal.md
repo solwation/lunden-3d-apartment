@@ -5852,7 +5852,9 @@ builds that part into `BP_LundenBilliards`, beside `BPC_LundenSharedThings` (whi
   held cue out of the rack, hang a cue in the slot the web chose, and show a cue laid elsewhere where it lies. A refused
   take gives our cue up. A new room state (`things <n>`) hangs every cue back and takes ours again; offline the rack is
   local.
-- **Not ported.** Laying a cue down anywhere, and picking up one the web laid (both need the hand, `BPC_LundenHand`).
+- **On the floor (`CueKeys`).** The billiards read E (pad X) themselves, after the hand's own E did nothing, as the courtyard
+  boule does: with a cue in hand, a floor or a top that is not a use target takes it, upright and turned with the view
+  (`put`); E on a lying cue, ours or one the web laid, takes it up. *Deviation:* no placement ghost.
 - **Verification.** `Launcher.Tests/SharedCuesTests.cs` (a web player and the launcher against a local Worker room) and
   `tests/test_billiards_shared.py` (PIE). Results: [docs/verification/2350/cues/](../verification/2350/cues/README.md).
 - **Live acceptance.** `tools/unreal-engine/tests/games-live.cjs` (from WSL) plays a boule end and an 8-ball rack between

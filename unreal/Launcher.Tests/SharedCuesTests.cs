@@ -100,7 +100,11 @@ public sealed partial class PlayerBridgeTests
                 """{"t":"th","i":"d0","k":"put","n":2,"p":[-1497.105,0.58,-1502.63],"q":[0,0,0,1],"d":"3"}"""));
             var slot = await Game("d0", r => r is [_, _, _, "world", "0", "0", ..] && r.Length == 13);
             Assert.Equal("3", PresencePacket.DecodeName(slot![12]));
-            // 4. Windows returns its cue; the web hears it home.
+            // 4. Windows stands its cue on the floor beside itself (python/billiard_cues.py LayCue); the web gets the place.
+            var laid = await Web("d1", m => Is(m, "world"), FromGame(UnrealPut("d1", [-430, 760, 0, 0, 72, 0])));
+            Assert.Equal(new[] { -4.3, 0.0, 7.6 }, laid.GetProperty("p").EnumerateArray().Select(v => v.GetDouble()));
+            await Web("d1", m => Is(m, "held"), FromGame("shared\tth\td1\ttake"));
+            // 5. Windows returns its cue; the web hears it home.
             await Web("d1", m => Is(m, "home"), FromGame("shared\tth\td1\thome"));
             web.Abort();
             await pump;

@@ -5,7 +5,9 @@ back a cue tells the room (`shared\\tth\\td<i>\\ttake|home`); the launcher's `th
 same rows BPC_LundenSharedThings reads for the hand's things) say what the others did:
   th d<i> rev mode mine refused [x y z pitch yaw roll [slot]]
 A cue another player holds is gone from the rack; one the web put in another slot (`slot`, the web's data) hangs there; one
-laid anywhere else is shown where it lies and cannot be taken here (laying one down is not ported). `things <n>` counts the
+laid anywhere else is shown where it lies. E with a cue in hand, aimed at a floor or a top (not at a use target), lays it
+there upright, as the web's placeAt (`put` to the room); E on a lying cue takes it up (CueKeys, beside the hand's own E,
+which answers first). `things <n>` counts the
 welcomes: a new n is a new room state, where the cue we hold is taken again. Without the room the rack is local.
 """
 
@@ -13,21 +15,25 @@ import unreal as u
 
 import player_parts as pp
 import build_network as net
+import pad_input
 from build_network_peers import local_value, split, string_eq, STRINGS
 import billiard_shared as share
 
 S, A = "KismetStringLibrary:", "KismetArrayLibrary:"
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+FLAT = .9        # the least upward normal of a surface a cue is stood on (*guess*)
+PICKED = 6.0     # cm: how near the view ray passes a lying cue for E to take it (*guess*; the web's pick box is 12 cm)
 COUNT = 4  # src/config.js PLAYROOM.billiards.cueRack.count
 ACTORS = pp.BP.get_array_type(pp.BP.get_object_reference_type(u.Actor.static_class()))
 VARIABLES = {"RackCues": ACTORS, "RackHome": pp.array(pp.VEC), "CueIndex": pp.INT, "CueTaken": pp.array(pp.BOOL),
-             "CueRev": pp.array(pp.INT), "CueWelcome": pp.STRING, "CuePacket": pp.STRING, "CueSent": STRINGS}
+             "CueLying": pp.array(pp.BOOL), "CueRev": pp.array(pp.INT), "CueWelcome": pp.STRING, "CuePacket": pp.STRING, "CueSent": STRINGS}
 
 
 def defaults(cues):
     """The level instance's values; `cues` are the rack's four actors in slot order."""
     return {"RackCues": cues, "RackHome": [c.get_actor_location() for c in cues], "CueIndex": -1,
-            "CueTaken": [False] * COUNT, "CueRev": [0] * COUNT}
+            "CueTaken": [False] * COUNT, "CueLying": [False] * COUNT, "CueRev": [0] * COUNT}
 
 
 def show_graph(bp):
@@ -70,6 +76,7 @@ def reset_graph(bp, base):
     k, done = g.count(0, COUNT - 1)
     g.run(A + "Array_Set", TargetArray=g.get("CueRev"), Index=k, Item=0, bSizeToFit=False)
     g.run(A + "Array_Set", TargetArray=g.get("CueTaken"), Index=k, Item=False, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("CueLying"), Index=k, Item=False, bSizeToFit=False)
     g.run(base + "HangCue", K=k, Slot=k)
     h = g.fork(done, 500)
     h.branch(h.get("HasCue"))
@@ -96,6 +103,7 @@ def apply_graph(bp, base, half):
     # held by somebody else: not in our rack; if we both took it at once, the room gave it to them
     g.branch(g.op("Not_PreBool", A=mine))
     g.run(A + "Array_Set", TargetArray=g.get("CueTaken"), Index=k, Item=True, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("CueLying"), Index=k, Item=False, bSizeToFit=False)
     lost = g.branch(ours)
     g.set("HasCue", False)
     g.set("CueIndex", -1)
@@ -110,6 +118,7 @@ def apply_graph(bp, base, half):
     # hung in another slot (the web's data is the slot's number): in the rack, takeable
     slot = g.op("Clamp", Value=g.pure(S + "Conv_StringToInt", InString=g.item(f, 12)), Min=0, Max=COUNT - 1)
     g.run(A + "Array_Set", TargetArray=g.get("CueTaken"), Index=k, Item=False, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("CueLying"), Index=k, Item=False, bSizeToFit=False)
     g.run(base + "HangCue", K=k, Slot=slot)
     laid = g.fork(hung, 1400)
     laid.branch(laid.op("GreaterEqual_IntInt", A=count, B=12))
@@ -120,10 +129,112 @@ def apply_graph(bp, base, half):
                      B=laid.op("Multiply_VectorVector", A=up, B=laid.op("MakeVector", X=half, Y=half, Z=half)))
     at = local_value(laid, "CueMiddle", pp.VEC, middle)
     laid.run(A + "Array_Set", TargetArray=laid.get("CueTaken"), Index=k, Item=True, bSizeToFit=False)
+    laid.run(A + "Array_Set", TargetArray=laid.get("CueLying"), Index=k, Item=True, bSizeToFit=False)
     laid.run(base + "ShowCue", K=k, Location=at, Rotation=turn, Hidden=False)
     home = g.fork(lying, 2000)
     home.run(A + "Array_Set", TargetArray=home.get("CueTaken"), Index=k, Item=False, bSizeToFit=False)
+    home.run(A + "Array_Set", TargetArray=home.get("CueLying"), Index=k, Item=False, bSizeToFit=False)
     home.run(base + "HangCue", K=k, Slot=k)
+
+
+def lay_graph(bp, base, half):
+    """LayCue(Point): the held cue stood upright at Point, turned with the view (holdable.js placeAt), and told as `put`."""
+    g, p = pp.function(bp, "LayCue", [("Point", pp.VEC)])
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    view = g.call("KismetMathLibrary:BreakRotator")
+    pp.feed(view, "InRot", g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+    yaw = local_value(g, "CueYaw", pp.REAL, pp.out(view, "Yaw"))
+    k = local_value(g, "Laid", pp.INT, g.get("CueIndex"))
+    g.set("HasCue", False)
+    g.set("CueIndex", -1)
+    g.run(A + "Array_Set", TargetArray=g.get("CueTaken"), Index=k, Item=True, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("CueLying"), Index=k, Item=True, bSizeToFit=False)
+    g.run(base + "ShowCue", K=k, Location=g.op("Add_VectorVector", A=p["Point"], B=g.op("MakeVector", X=0, Y=0, Z=half)),
+          Rotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw), Hidden=False)
+    at = g.call("KismetMathLibrary:BreakVector")
+    pp.feed(at, "InVec", p["Point"])
+    numbers = [g.pure(S + "Conv_DoubleToString", InDouble=v) for v in (pp.out(at, "X"), pp.out(at, "Y"), pp.out(at, "Z"))]
+    turned = g.pure(S + "Conv_DoubleToString", InDouble=yaw)
+    g.run(base + "TellCue", Kind=net.join(g, ["put", *numbers, "0", turned, "0"], "\t"), K=k)
+
+
+def take_graph(bp, base, half):
+    """TakeLyingCue(Eye, Ahead, Reach) -> Took: the lying cue the view ray passes within PICKED of, into our hand."""
+    g, p = pp.function(bp, "TakeLyingCue", [("Eye", pp.VEC), ("Ahead", pp.VEC), ("Reach", pp.REAL)], [("Took", pp.BOOL)])
+    k, done = g.count(0, COUNT - 1)
+    g.branch(g.item(g.get("CueLying"), k))
+    at = g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("RackCues"), k))
+
+    def parts(vector):
+        node = g.call("KismetMathLibrary:BreakVector")
+        pp.feed(node, "InVec", vector)
+        return [pp.out(node, n) for n in "XYZ"]
+
+    def math(op, a, b):
+        return g.op(op + "_DoubleDouble", A=a, B=b)
+    ex, ey, ez = parts(p["Eye"])
+    dx, dy, dz = parts(p["Ahead"])
+    cx, cy, cz = parts(at)
+    flat = g.op("FMax", A=math("Add", math("Multiply", dx, dx), math("Multiply", dy, dy)), B=.0001)
+    along = math("Divide", math("Add", math("Multiply", math("Subtract", cx, ex), dx), math("Multiply", math("Subtract", cy, ey), dy)), flat)
+    ox = math("Subtract", math("Add", ex, math("Multiply", dx, along)), cx)
+    oy = math("Subtract", math("Add", ey, math("Multiply", dy, along)), cy)
+    off = math("Add", math("Multiply", ox, ox), math("Multiply", oy, oy))
+    up = math("Subtract", math("Add", ez, math("Multiply", dz, along)), cz)
+    near = g.op("BooleanAND", A=math("LessEqual", off, PICKED * PICKED), B=math("LessEqual", g.op("Abs", A=up), half))
+    g.branch(g.op("BooleanAND", A=near, B=g.op("BooleanAND", A=math("Greater", along, 0), B=math("LessEqual", along, p["Reach"]))))
+    g.set("CueIndex", k)
+    g.set("HasCue", True)
+    g.run(A + "Array_Set", TargetArray=g.get("CueTaken"), Index=k, Item=False, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("CueLying"), Index=k, Item=False, bSizeToFit=False)
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("RackCues"), k), bNewHidden=True)
+    g.run(base + "TellCue", Kind="take", K=k)
+    g.ret(Took=True)
+    g.fork(done, 900).ret(Took=False)
+
+
+def keys_graph(bp, base):
+    """CueKeys(): E (pad X) when the hand's own E did nothing this frame: lay the held cue, or take a lying one up."""
+    g, _ = pp.function(bp, "CueKeys")
+    controller = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=controller))
+    g.branch(pad_input.key(g, controller, "E"))
+    g.branch(g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", controller)))
+    g.branch(g.op("Not_PreBool", A=g.pure("Controller:IsMoveInputIgnored", target=controller)))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    hand = pp.cast_component(g, found, HAND)
+
+    def held(name):
+        return g.get(name, pp.class_path(HAND), hand)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    g.branch(g.op("Greater_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=held("LastUse")), B=.0001))
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+    ahead = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+    reach = held("Reach")
+    taking = g.branch(g.get("HasCue"))
+    far = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorVector", A=ahead, B=g.op("MakeVector", X=reach, Y=reach, Z=reach)))
+    seen = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=eye, End=far, TraceChannel="TraceTypeQuery1",
+                     bTraceComplex=False, DrawDebugType="None", bIgnoreSelf=True,
+                     ActorsToIgnore=g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass="/Script/Engine.Pawn"))
+    g.branch(pp.out(seen, "ReturnValue"))
+    hit = g.call("GameplayStatics:BreakHitResult")
+    pp.link(pp.out(seen, "OutHit"), pp.inp(hit, "Hit"))
+    normal = g.call("KismetMathLibrary:BreakVector")
+    pp.feed(normal, "InVec", pp.out(hit, "ImpactNormal"))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=pp.out(normal, "Z"), B=FLAT))
+    # a use target's pick is a box: the table top is for strokes, not for the cue
+    cast = g.named("Utilities|Casting|CastToBoxComponent")
+    g.step(cast)
+    pp.link(pp.out(hit, "HitComponent"), pp.inp(cast, "Object"))
+    lay = g.fork(pp.out(cast, "CastFailed"), g.y + 300)
+    lay.run(base + "LayCue", Point=pp.out(hit, "ImpactPoint"))
+    t = g.fork(taking, g.y + 900)
+    t.branch(t.op("BooleanAND", A=t.op("Less_IntInt", A=t.get("Held", pp.class_path(HAND), hand), B=0),
+                  B=t.op("Not_PreBool", A=t.get("SheetHeld", pp.class_path(HAND), hand))))
+    t.run(base + "TakeLyingCue", Eye=eye, Ahead=ahead, Reach=reach)
 
 
 def read_graph(bp, base):
@@ -159,7 +270,11 @@ def install(bp, base, contract):
     hang_graph(bp, base)
     tell_graph(bp)
     reset_graph(bp, base)
-    apply_graph(bp, base, contract["constants"]["cueLength"] * 50)
+    half = contract["constants"]["cueLength"] * 50
+    apply_graph(bp, base, half)
+    lay_graph(bp, base, half)
+    take_graph(bp, base, half)
+    keys_graph(bp, base)
     read_graph(bp, base)
 
 

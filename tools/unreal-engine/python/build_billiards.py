@@ -597,6 +597,7 @@ def use_graph(bp, base):
     paused = events.branch(events.op("Not_PreBool", A=events.pure("GameplayStatics:IsGamePaused")))
     events.run(base + "ReadRoom")  # #2682
     events.run(base + "ReadCues")  # #2350
+    events.run(base + "CueKeys")  # #2350: E on the floor lays the held cue, on a lying one takes it
     events.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))
     events.run(base + "WatchSeats")  # #3002: a seat's name that comes later redraws the board
     events.run(base + "FinishFrame", Aimed=events.pure(base + "Aimed", result="Aimed"))
@@ -619,7 +620,7 @@ def make_controller(contract):
         raise RuntimeError("The stock interaction listener is required")
     digest = hashlib.sha256(json.dumps(contract, sort_keys=True).encode())
     for module in (Path(__file__), Path(physics.__file__), Path(rules.__file__), Path(share.__file__), Path(pp.__file__),
-                   Path(billiard_peers.__file__), Path(billiard_cues.__file__)):
+                   Path(billiard_peers.__file__), Path(billiard_cues.__file__), Path(billiard_cues.pad_input.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():

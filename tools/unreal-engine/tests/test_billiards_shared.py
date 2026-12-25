@@ -393,6 +393,27 @@ def billiards_shared():
         home = list(prop("RackHome"))
         things()
         yield from until(lambda: "shared\tth\td0\ttake" in sent_cues(), "a new room state must hear of the cue we hold")
+        # the held cue stood on the floor with E (`put`), then taken up again with E on it
+        half_height = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(pt(150, -150) + u.Vector(0, 0, half_height + 3), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+        spot = pt(230, -150)
+        yield from face(spot)
+        yield from use()
+        put = [c for c in sent_cues() if c.startswith("shared\tth\td0\tput\t")]
+        middle = rack(0).get_actor_location()
+        half = CONTRACT["constants"]["cueLength"] * 50
+        if prop("HasCue") or len(put) != 1 or cue_hidden(0) or not prop("CueLying")[0] \
+                or (middle - u.Vector(spot.x, spot.y, middle.z)).length() > 12 or abs(middle.z - half - spot.z) > 6:
+            raise RuntimeError(f"E on the floor lays the cue: {prop('HasCue')} {put} {xyz(middle)} {xyz(spot)}")
+        result["laid"] = {"command": put[0], "middleCm": xyz(middle)}
+        yield from face(middle + u.Vector(0, 0, 20))
+        yield from frames(.3)
+        yield from photo("cue-laid")
+        yield from use()
+        if not prop("HasCue") or prop("CueIndex") != 0 or not cue_hidden(0) or sent_cues()[-1] != "shared\tth\td0\ttake":
+            raise RuntimeError(f"E on the lying cue takes it: {prop('HasCue')} {prop('CueIndex')} {sent_cues()[-3:]}")
         butt = home[3] + u.Vector(-70, 40, -home[3].z)
         things("th\td1\t1\theld\t0\t0", "th\td2\t2\tworld\t0\t0\t%.1f\t%.1f\t%.1f\t0\t0\t0\t3" % (home[3].x, home[3].y, home[3].z),
                "th\td3\t3\tworld\t0\t0\t%.1f\t%.1f\t%.1f\t0\t90\t0" % (butt.x, butt.y, butt.z))
