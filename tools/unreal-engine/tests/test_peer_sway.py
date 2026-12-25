@@ -1,5 +1,7 @@
 """#2348: another player's long hair, bun and sweater hem swing from the figure's own motion (src/avatarsway.js), on the
-ordinary L_Lunden (-WithRhi), in still air.
+ordinary L_Lunden, in still air. Run with -WithRhi -FixedFps 20: in real time this PC's shared GPU renders the PIE at about
+3 FPS, and a frame longer than 4 x AVATAR_SWAY.maxDt (0.2 s) resets the drive as the web's (src/avatarsway.js drive), so
+every swing reads 0 mm (#2348: seen at adf9036bb and c2dff204f without -FixedFps; 6/6 with it).
 
 BPC_LundenLook.StepSway drives one damped spring per group from the rendered head and torso; M_LundenLook lays the
 offsets on the hair and the hem. Standing still the springs rest, a quick turn, a walk that stops and a jump swing them
@@ -75,7 +77,9 @@ def size(sample, name):
 
 @u.AutomationScheduler.add_latent_command
 def run():
-    assert "-nullrhi" not in u.SystemLibrary.get_command_line().lower(), "Run with -WithRhi"
+    line = u.SystemLibrary.get_command_line().lower()
+    assert "-nullrhi" not in line, "Run with -WithRhi"
+    assert "-usefixedtimestep" in line, "Run with -FixedFps 20 (in real time a slow frame resets the sway's drive: 0 mm)"
     game = None
     editor_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
     sky, = u.GameplayStatics.get_all_actors_with_tag(editor_world, "lunden:sky")

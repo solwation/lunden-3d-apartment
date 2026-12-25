@@ -5539,7 +5539,8 @@ lying on the lap when seated, `uClothHip`) is not carried, so a seated skirt kee
 
 After a change: `avatar-life.mjs`; `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (lock the
 changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu), `--mirror-only`. Tests:
-`tests/test_peer_wind.py`, `tests/test_peer_sway.py` (web side: `avatar-held.html?key=sway-turn`),
+`tests/test_peer_wind.py`, `tests/test_peer_sway.py` (`-WithRhi -FixedFps 20`: in real time a frame over 0.2 s resets the
+sway's drive as on the web, so a 3 FPS shared GPU reads 0 mm; web side: `avatar-held.html?key=sway-turn`),
 `tests/test_peer_skirt.py` (web side: `key=skirt-turn`).
 
 ## Avatars: flyaway hairs (#2348)
