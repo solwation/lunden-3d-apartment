@@ -160,6 +160,26 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void GlassDrinkTravelsOnlyWithTheLooseThings()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        // #2341: main.js glassShare, src/thingcontents.js drinkData: opaque JSON, only on the `t<i>` things (0 … 159)
+        const string wine = """{"a":{"wine":0.45},"u":1}""";
+        foreach (var (id, data) in new[] { ("o0", wine), ("i0", wine), ("t160", wine), ("t3", "wine"), ("t3", "{}"), ("t3", "{\"a\":\"ö\"}") })
+            Assert.False(room.Offer(Put(id, data)));
+        Assert.True(room.Offer(Put("t3", wine)));
+        using var put = JsonDocument.Parse(room.Next()!.Json);
+        Assert.Equal("t3", put.RootElement.GetProperty("i").GetString());
+        Assert.Equal(wine, put.RootElement.GetProperty("d").GetString());
+        Assert.True(room.Offer(UnrealPut("t50", new double[6]))); // a bottle carries nothing
+        using var m = JsonDocument.Parse("""{"i":"t14","m":"world","by":"web","p":[1,0,1],"q":[0,0,0,1],"d":"{\"a\":{\"beer\":0.3,\"whisky\":0.1}}"}""");
+        room.Receive("th", m.RootElement, i => i);
+        string[] row = room.Snapshot("me").Split('\n').Single(r => r.StartsWith("th\tt14\t")).Split('\t');
+        Assert.Equal("{%22a%22:{%22beer%22:0.3,%22whisky%22:0.1}}", row[12]);
+    }
+
+    [Fact]
     public async Task WebAndWindowsTakeTheSameThingThroughTheLocalWorker()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
@@ -302,6 +322,16 @@ public sealed partial class PlayerBridgeTests
                 FromWeb(JsonSerializer.Serialize(new { t = "th", i = "i0", k = "put", n = 5, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webBird })));
             var chicken = await Things(t => Row(t, "i0").Length == 13 && Row(t, "i0")[4] == "0");
             Assert.Equal(webBird, PresencePacket.DecodeName(Row(ThingRows(chicken), "i0")[12]));
+            // #2341: a wine glass half full put down in Windows, and the web's whisky glass as the web writes it
+            const string glass = """{"a":{"wine":0.45},"u":1}""";
+            var glassPut = await Thing("t0", m => m.GetProperty("m").GetString() == "world",
+                FromGame(UnrealPut("t0", table) + "\t" + PresencePacket.EncodeName(glass)));
+            Assert.Equal(glass, glassPut.GetProperty("d").GetString());
+            const string webGlass = """{"a":{"whisky":0.2},"u":1}""";
+            await Thing("t2", m => m.GetProperty("m").GetString() == "world" && m.TryGetProperty("d", out var d) && d.GetString() == webGlass,
+                FromWeb(JsonSerializer.Serialize(new { t = "th", i = "t2", k = "put", n = 6, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webGlass })));
+            var glasses = await Things(t => Row(t, "t2").Length == 13);
+            Assert.Equal(webGlass, PresencePacket.DecodeName(Row(ThingRows(glasses), "t2")[12]));
             // 6. Both reconnect: the room keeps where the remote lies and who holds the ball, and both see the same.
             await web.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", ct);
             await pump;

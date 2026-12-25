@@ -1457,7 +1457,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   PresencePacket.EncodeName on the game side of the bridge. On the wire this is the original printable ASCII
   string of at most 200 characters (src/thingsync.js cleanData). Validate the fields as in src/thingcontents.js
   readCup and main.js's jug load when connecting the game. A held or home row has no contents. Contents Blueprints answer
-  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, and the whole chicken `i0`, #2341);
+  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, the whole chicken `i0`, #2341, and
+  `BP_LundenDrinks` for the living room's glasses, below);
   what a standing thing carries is told again when it changes, and the chicken, which has no `plainHome`, is also put at
   home when parts are gone and is loaded raw and whole when the room sends it home. The room
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
@@ -2240,7 +2241,15 @@ mixed with alcoholic drinks, no dirt overlay (as the web's `Glass`). With one of
 button (pad LT) toasts: `BP_LundenNewYear`'s `ToastAt` (the flutes' line, clink, room send and Olof's answer) and the
 drinks actor's raise; a toast from the room is answered once. Empty, they stand in the dishwasher's upper rack (the
 web's `parkCup`, item type `crystal` for the hand's slots) and are washed there; with drink in them the rack refuses
-them. Not ported: the shared room's glasses, a beer's life portion finished from a glass. Test: `tests/test_wine.py` (PIE `-WithRhi -FixedFps 20`,
+them. In the shared room (`drinks_share.py`) BESTÅ's glasses and bottles and the wine rack's bottles are the web's `t<i>`, their
+index in `world.things` (main.js `things.forEach((it, i) => thingShare.register(`t${i}`, …))`), which `export-drinks.js`
+writes as `thing` on its `living` and `bottles` rows for `shared_thing_ids.py`. A glass carries its drink as
+`src/thingcontents.js` `drinkData` (`{"a":{"wine":0.45},"u":1}`: a share of `DRINKS.ml.glass` per kind, `u` while drunk
+from); `ShareLoad` sums the kinds Unreal pours (beer, wine, champagne, whisky, milk, water), takes the largest for the
+colour, drops coffee and unknown kinds, and makes a clean glass used or a used one clean (`BPC_LundenDishes` level 1 / 0).
+Bottles carry nothing. The launcher accepts any printable JSON contents for `t0`…`t159`. Beers on the fridge shelf are not
+shared on the web (no `thingShare.register`), so not here either. Not ported: a beer's life portion finished from a
+glass. Test: `tests/test_wine.py` (PIE `-WithRhi -FixedFps 20`,
 `LUNDEN_WINE_CAPTURE`). Build: the export's `l1007` and `l1007-drinks` zones, then the derived levels, `build_drinks.py`,
 `build_dishes.py`, `build_new_year.py`, `build_hand.py`, `build_dishwasher.py` and `compose_world.py`.
 

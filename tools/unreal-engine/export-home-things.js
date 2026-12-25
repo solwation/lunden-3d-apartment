@@ -120,7 +120,8 @@ export async function exportHomeThings(world) {
       const id = `furn_living_${thing.kind}_${i}`;
       add(id, thing.kind === 'glass' ? 'glass' : 'bottle', thing.name, 'src/things.js; src/furniture.js#besta, #winerack', thing.model, thing, SEED + 400 + i);
       things.at(-1).late = true; // (after the other carry things, so their carry indices stay)
-      return { id, kind: thing.kind, name: thing.name, model: thing.model, inner: loose[i].inner };
+      // (thing: its index in world.things, the web's shared room id `t<thing>`: main.js thingShare.register(`t${i}`))
+      return { id, kind: thing.kind, name: thing.name, model: thing.model, inner: loose[i].inner, thing: world.things.indexOf(loose[i]) };
     });
     return things;
   } finally {

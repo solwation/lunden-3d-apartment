@@ -1,4 +1,5 @@
 [
+  {"id": 2320, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare vardagsrummets glas och flaskor där du ställt dem, och hur mycket som är kvar i glasen.", "issues": [2341], "group": "kitchen"},
   {"id": 2319, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet syns \"Skriver…\" över din spegelbild medan du skriver i chatten.", "issues": [2348], "group": "avatars"},
   {"id": 2318, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet svänger långt hår och tröjans nederkant med när figurerna vänder sig, går och hoppar.", "issues": [2348], "group": "avatars"},
   {"id": 2317, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan du bära hajfenan, lägga den i fickan och spara den, och harpunen kan träffa hajen.", "issues": [2355]},

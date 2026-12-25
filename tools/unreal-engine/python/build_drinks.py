@@ -28,6 +28,7 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  refuses a glass of water ("Häll ut vattnet först"); a sip of water only makes the glass used. While a
                  glass holds water its levels wear M_LundenGlassWater (DRINKS.water) instead of the milk's material.
   CleanUp(Everything) #2837, the chat's cleaning codes: a glass that is not full emptied, the empty carton and beers thrown away.
+  ShareData / ShareLoad / ShareOther #2341 (drinks_share.py): a living room glass's drink in the shared room (`t<i>`).
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
 null), l1007.drinks.away (1 while thrown away; missing = 0), l1007.drinks.<glass id> (ml in the glass; missing = empty) and
 l1007.drinks.<glass id>.water (1 while that is tap water; missing = milk). Återställ hemmet clears KitchenValues: a full carton and
@@ -52,6 +53,7 @@ import coffee_milk  # noqa: E402
 import drinks_motion as motion  # noqa: E402 (#2915)
 import drinks_beer as beers  # noqa: E402 (#2341)
 import drinks_wine as wine  # noqa: E402 (#2341)
+import drinks_share as share  # noqa: E402 (#2341: the shared room's glasses)
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenDrinks"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_drinks"
@@ -158,7 +160,7 @@ VARIABLES = {"Carton": ACTOR, "CartonBox": ACTOR, "CartonTag": pp.NAME, "GlassTa
              "LevelMilk": pp.array(MATERIAL),
              "FillSound": pp.BP.get_object_reference_type(u.SoundBase), "FillSounds": pp.INT}
 FUNCTIONS = ("Refuse", "FindGlass", "FindBox", "ShowKind", "Setup", "SaveDrinks", "UpdateDrinks", "UseDrinks", "DrinkHeld",
-             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS + beers.FUNCTIONS + wine.FUNCTIONS
+             "FridgeOpen", "ShowCarton", "TickMilk", "PourOut", "FillWater", "TickFill", "CleanUp") + motion.FUNCTIONS + beers.FUNCTIONS + wine.FUNCTIONS + share.FUNCTIONS
 PACKAGE = "waste:package"  # build_waste.py's hook: a held thing with this tag is package waste
 NAMED = "name:den tomma mjölkkartongen"  # build_waste.py NameOf (#2898): src/milk.js name at ml <= 0.5, for its wrong-bin text
 WASTE = pp.class_path("/Game/Lunden/Kitchen/BP_LundenWaste")
@@ -641,7 +643,7 @@ def clean_up(bp, me):
 
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(coffee_milk.__file__), Path(motion.__file__), Path(beers.__file__),
-               Path(wine.__file__))
+               Path(wine.__file__), Path(share.__file__))
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -666,13 +668,14 @@ def build_blueprint():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = {**VARIABLES, **motion.variables(motion.make_widget()), **beers.VARIABLES, **wine.VARIABLES}  # #2915, #2341
+    variables = {**VARIABLES, **motion.variables(motion.make_widget()), **beers.VARIABLES, **wine.VARIABLES, **share.VARIABLES}  # #2915, #2341
     pp.variables(bp, variables)
     for name in variables:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
     build_functions(bp, me)
     clean_up(bp, me)  # #2837
+    share.build_functions(bp, me)  # #2341: the living room's glasses in the shared room
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
@@ -689,7 +692,7 @@ def build_blueprint():
     g.run(me + "UpdateHint")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
-    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1, **motion.DEFAULTS, **wine.DEFAULTS}.items():
+    for name, value in {"Found": -1, "NextSip": -1.0, "FillIndex": -1, **motion.DEFAULTS, **wine.DEFAULTS, **share.DEFAULTS}.items():
         defaults.set_editor_property(name, value)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

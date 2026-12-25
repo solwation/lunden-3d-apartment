@@ -14,7 +14,8 @@ Contents (src/thingcontents.js, the `save` / `load` of main.js's register): a th
 ('' for things not its own), ShareLoad(Thing, Data) and ShareOther(Thing, Other) (CONTENTS). What a lying thing carries is
 told again when it changes (ThingShare.update compares `save` while it stands); #2341: the chicken ('i0') keeps contents at
 home too (no `plainHome`), so a bird at home with parts gone is put there, and one sent home by the room is raw and whole
-again (`load(item, null)` for a 'room' home, not the welcome's).
+again (`load(item, null)` for a 'room' home, not the welcome's). The living room's glasses ('t<i>', BP_LundenDrinks) carry
+their drink the same way (main.js glassShare, src/thingcontents.js drinkData); their bottles share only where they are.
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -37,8 +38,9 @@ ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 TAG = "Lunden.SharedThingsBuild"
 BASKET = "/Game/Lunden/Basketball/BP_LundenBasketball"  # #3007 (build_basketball.py)
 CHICKEN = "/Game/Lunden/Kitchen/BP_LundenChickenPieces"  # #2341 (build_chicken_pieces.py)
+DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2341: the living room's glasses (build_drinks.py, drinks_share.py)
 # the things with contents: (their Blueprint, home keeps no contents = main.js `plainHome`)
-CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False))
+CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False), (DRINKS, False))
 ME, HC, RC = pp.class_path(PATH) + ":", pp.class_path(HAND), pp.class_path(ROOM)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MOVED, TURNED, SENT = 0.5, 0.5, 32  # cm, degrees: a put-down thing that moved this much is told again; commands kept
@@ -407,7 +409,8 @@ def main(argv):
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + popcorn_hand.items(m)
     ids = thing_ids(m)
     sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__), Path(popcorn_hand.__file__),
-               Path(__file__).with_name("build_chicken_pieces.py"))  # (#2341: its ShareData / ShareLoad / ShareOther)
+               Path(__file__).with_name("build_chicken_pieces.py"),  # (#2341: its ShareData / ShareLoad / ShareOther)
+               Path(__file__).with_name("drinks_share.py"))  # (#2341: the glasses' ShareData / ShareLoad / ShareOther)
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS
     ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec

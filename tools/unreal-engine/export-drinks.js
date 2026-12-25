@@ -105,7 +105,7 @@ function drinkModels({ fridge, fridgeDoor, glasses, living }, formatVersion, cop
   // the bottles that pour into them (they never run dry). A level is DRINK_STEPS'th of the fill, as a fraction.
   const livingGlasses = living.filter((t) => t.kind === 'glass'), bottles = living.filter((t) => t.kind !== 'glass');
   if (!livingGlasses.length || !bottles.length) throw Error('Missing the living room glasses or bottles');
-  const livingRows = livingGlasses.map(({ id, name, model, inner }) => {
+  const livingRows = livingGlasses.map(({ id, name, model, inner, thing }) => {
     model.updateWorldMatrix(true, false);
     const holder = new THREE.Group(), liquid = new GlassLiquid(holder, inner), levels = [];
     for (let k = 1; k <= DRINK_STEPS; k++) {
@@ -115,14 +115,14 @@ function drinkModels({ fridge, fridgeDoor, glasses, living }, formatVersion, cop
       liquid.mesh.castShadow = false;
       levels.push(part(liquid.mesh, `${id}-drink-${k}`, model.matrixWorld.clone(), true));
     }
-    return { id, name, ...pose(model), levels };
+    return { id, name, thing, ...pose(model), levels };
   });
   const drink = (kind) => ({ kind, name: DRINKS[kind].name, colour: DRINKS[kind].color, opacity: DRINKS[kind].opacity, ...DRINKS.pour.glass[kind] });
 
   return {
     root, triangles, rows: {
       zone: DRINKS_ZONE, carton, fridgeDoor, glasses: rows, steps: DRINK_STEPS,
-      living: livingRows, bottles: bottles.map(({ id, kind, name }) => ({ id, kind, name })),
+      living: livingRows, bottles: bottles.map(({ id, kind, name, thing }) => ({ id, kind, name, thing })),
       drinks: ['wine', 'champagne', 'whisky', 'beer'].map(drink),
       livingSip: DRINKS.sip, livingMl: DRINKS.ml.glass, livingSeconds: DRINKS.secs,
       milk: { ml: MILK.ml, colour: DRINKS.milk.color },

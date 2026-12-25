@@ -1,6 +1,7 @@
 """PIE test of #2341: the living room's glasses and bottles (BP_LundenDrinks, drinks_wine.py): pour wine with E, spill on
 a full glass, drink with a click, pour a beer into a glass, keep it over a restart, wash it at the tap and empty it at
-its place in BESTÅ.
+its place in BESTÅ; and (#2341) the glasses and bottles in the shared room (`t<i>`, BPC_LundenSharedThings fed the
+launcher's rows by this script).
 
 Run with -WithRhi -FixedFps 20 (#2341: in real time a key press was lost on a loaded machine). LUNDEN_WINE_CAPTURE=<folder> writes viewport pictures.
 """
@@ -21,6 +22,7 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 FLOOR = 1.4
 TABLE = (398.0, 1052.0, FLOOR + 47.0)  # on the coffee table's top (src/config.js coffeetable), east of the book and the fruit bowl
 DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C"
+HEADER = "1\t\t-1\t-1\t7\t"  # a Shared table's first row, as the launcher writes it
 u.AutomationScheduler.set_latent_command_timeout(600)
 
 
@@ -313,6 +315,66 @@ def run():
         yield from take(flute)
         yield from home()
         check("put back in BESTÅ it is empty", at("GlassMl", other_glass) == 0 and at("GlassDrink", other_glass) == 0)
+
+        # the shared room (#2341): rows as the launcher writes them, and what the game tells it
+        share = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                     if c.get_class().get_name() == "BPC_LundenSharedThings_C")
+        u.SystemLibrary.clear_timer(share, "Sync")  # this script is the launcher's table now
+        rows = []
+
+        def step(*more):
+            rows.extend(more)
+            share.call_method("Step", ("\n".join([HEADER, "things\t1", *rows]),))
+            yield from settle(0.3)
+
+        def sent():
+            return [str(x) for x in share.get_editor_property("Sent")]
+
+        wire = {str(i): str(w) for i, w in zip(share.get_editor_property("ItemIds"), share.get_editor_property("WireIds"))}
+        rows_of = {g["id"]: f"t{g['thing']}" for g in spec["living"] + spec["bottles"]}
+        out["wire"] = {k: wire.get(k) for k in (flute, glass_id, wine["id"])}
+        check("the glasses and bottles are the web's t<i>", all(wire.get(k) == v for k, v in rows_of.items()))
+        yield from step()  # the welcome
+        # our champagne glass on the table with half a glass of beer: told with its drink as the web's drinkData
+        yield from take(flute)
+        yield from put((TABLE[0], TABLE[1] - 20, TABLE[2]))
+        state["drinks"].set_editor_property("GlassMl", [125.0 if i == other_glass else v for i, v in enumerate(value("GlassMl"))])
+        state["drinks"].set_editor_property("GlassDrink", [4 if i == other_glass else v for i, v in enumerate(value("GlassDrink"))])
+        yield from step()
+        mine = [c for c in sent() if c.startswith(f"shared\tth\t{wire[flute]}\tput\t")]
+        out["told"] = mine[-1] if mine else None
+        check("a glass we fill is told with its drink",
+              mine and mine[-1].split("\t")[-1] == "{%22a%22:{%22beer%22:0.5}}" and mine[-1].count("\t") == 10)
+        # another player's whisky glass, drunk from, with a splash of coffee (dropped here), on the table
+        tumbler = living + next(i for i, g in enumerate(spec["living"]) if g["name"] == "whiskyglaset")
+        tumbler_id = at("GlassIds", tumbler)
+        there = (TABLE[0], TABLE[1] + 20, TABLE[2])
+        drink = "{%22a%22:{%22whisky%22:0.2,%22coffee%22:0.1},%22u%22:1}"
+        yield from step(f"th\t{wire[tumbler_id]}\t1\tworld\t0\t0\t{there[0]}\t{there[1]}\t{there[2]}\t0\t0\t0\t{drink}")
+        glass_actor = carry(tumbler_id)[1]
+        dishes = state["pawn"].get_component_by_class(u.load_class(None, DISHES))
+        level = lambda ident: list(dishes.get_editor_property("Levels"))[[str(t) for t in dishes.get_editor_property("ItemTags")].index(ident)]  # noqa: E731
+        out["fromRoom"] = {"ml": at("GlassMl", tumbler), "kind": at("GlassDrink", tumbler), "dish": level(tumbler_id)}
+        check("the room's glass stands there with its whisky, drunk from",
+              (glass_actor.get_actor_location() - u.Vector(*there)).length() < 1 and not glass_actor.get_editor_property("hidden")
+              and abs(at("GlassMl", tumbler) - 50) < 0.1 and at("GlassDrink", tumbler) == 3 and level(tumbler_id) == 1)
+        # and the web's wine bottle put down beside it: only where it stands
+        bottle_actor = carry(wine["id"])[1]
+        beside = (TABLE[0] - 20, TABLE[1], TABLE[2])
+        yield from step(f"th\t{wire[wine['id']]}\t2\tworld\t0\t0\t{beside[0]}\t{beside[1]}\t{beside[2]}\t0\t0\t0")
+        check("the room's bottle stands there", (bottle_actor.get_actor_location() - u.Vector(*beside)).length() < 1)
+        count = len(sent())
+        yield from step()
+        check("what the room gave is not told back", len(sent()) == count)
+        yield from stand((TABLE[0], TABLE[1], TABLE[2] + 12), (TABLE[0] + 80, TABLE[1] - 30))
+        yield from picture("shared-from-the-room", 50.0)
+        # another player takes the glass: hidden here; the room sends it home: empty and clean at its place
+        yield from step(f"th\t{wire[tumbler_id]}\t3\theld\t0\t0")
+        check("a glass another player holds is hidden here", glass_actor.get_editor_property("hidden"))
+        yield from step(f"th\t{wire[tumbler_id]}\t4\thome\t0\t0")
+        yield from settle(0.5)
+        check("sent home by the room it is empty and clean", not glass_actor.get_editor_property("hidden")
+              and at("GlassMl", tumbler) == 0 and at("GlassDrink", tumbler) == 0 and level(tumbler_id) == 0)
         u.log("LUNDEN_WINE_OK " + json.dumps(out, ensure_ascii=False))
     finally:
         levels.editor_request_end_play()

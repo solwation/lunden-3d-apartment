@@ -139,6 +139,12 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         RegexOptions.CultureInvariant);
     static bool ChickenData(string id, string data) => id == "i0" && ChickenShare.IsMatch(data);
 
+    // #2341: main.js register `t<i>`: a living room glass carries its drink (src/thingcontents.js drinkData). As the cups'
+    // contents it is opaque here: the game reads only the drinks it knows. Bottles and the other `t` things carry nothing.
+    static bool GlassDrink(string id, string data) =>
+        id[0] == 't' && int.TryParse(id.AsSpan(1), out int slot) && slot is >= 0 and < 160 && data.Length is > 2 and <= 200 &&
+        data[0] == '{' && data[^1] == '}' && data.All(c => c is >= ' ' and <= '~');
+
     internal bool NeedsVacuumResync(string token, string id) => mess.NeedsVacuumResync(token, id);
 
     internal bool Offer(string packet)
@@ -227,7 +233,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 var place = ThingSpace.WebPlace(v[0], v[1], v[2]);
                 var turn = ThingSpace.WebTurn(v[3], v[4], v[5]);
                 string? data = f.Length == 11 ? PresencePacket.DecodeName(f[10]) : null;
-                if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data) && !ChickenData(f[2], data)) return false;
+                if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data) && !ChickenData(f[2], data) && !GlassDrink(f[2], data)) return false;
                 string put = data == null
                     ? JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn })
                     : JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn, d = data }, Wire);
@@ -737,7 +743,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
         if (things.Count >= 400 && !things.ContainsKey(id)) return;
         string? data = mode == "world" && contents.ValueKind == JsonValueKind.String ? contents.GetString() : null;
-        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data)) ? data : null);
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data) || GlassDrink(id, data)) ? data : null);
     }
 
     static double[]? Numbers(JsonElement list, int length)
