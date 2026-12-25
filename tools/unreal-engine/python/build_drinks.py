@@ -27,7 +27,7 @@ rules of src/dishes.js pourIn / drink and src/milk.js:
                  tap turned on, the wash). FillWater refuses milk in the glass ("Häll ut mjölken först"), the carton
                  refuses a glass of water ("Häll ut vattnet först"); a sip of water only makes the glass used. While a
                  glass holds water its levels wear M_LundenGlassWater (DRINKS.water) instead of the milk's material.
-  CleanUp(Everything) #2837, the chat's cleaning codes: a glass that is not full emptied, the empty carton thrown away.
+  CleanUp(Everything) #2837, the chat's cleaning codes: a glass that is not full emptied, the empty carton and beers thrown away.
 Save: the active player's KitchenValues keep l1007.drinks.milk (ml in the carton; missing = full, as the web's keepState
 null), l1007.drinks.away (1 while thrown away; missing = 0), l1007.drinks.<glass id> (ml in the glass; missing = empty) and
 l1007.drinks.<glass id>.water (1 while that is tap water; missing = milk). Återställ hemmet clears KitchenValues: a full carton and
@@ -604,8 +604,9 @@ def build_functions(bp, me):
 
 def clean_up(bp, me):
     """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome): a glass that is not full is
-    emptied (a full one keeps its drink; the glasses' cleanliness is BPC_LundenDishes'), and the empty carton is thrown
-    away as Milk.discard (a carton in the hand goes home first; away until the fridge is opened again). Saved."""
+    emptied (a full one keeps its drink; the glasses' cleanliness is BPC_LundenDishes'), and the empty carton and the
+    empty beers (CleanBeers, #2341) are thrown away as Milk.discard / BeerCan.discard (one in the hand goes home first;
+    away until the fridge is opened again). Saved."""
     g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
     g.branch(g.get("Loaded"))
     _, k, done = g.loop(g.get("GlassMl"))
@@ -617,6 +618,7 @@ def clean_up(bp, me):
     g = g.fork(done, 400)
     g.run(me + "SaveDrinks")
     g.run(me + "UpdateDrinks")
+    g.run(me + "CleanBeers")  # #2341: the empty beers thrown away too (drinks_beer.py)
     g.branch(both(g, valid(g, g.get("Carton")), g.op("LessEqual_DoubleDouble", A=g.get("MilkMl"), B=0.5),
                   g.op("Not_PreBool", A=g.get("Away"))))
     hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)

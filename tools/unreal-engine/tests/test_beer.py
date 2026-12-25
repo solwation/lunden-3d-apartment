@@ -1,5 +1,6 @@
-"""PIE test of #2341: drinking a beer from the fridge (BP_LundenDrinks, drinks_beer.py), and the open microwave taking
-nothing but a plate, as the web's cavity pick box.
+"""PIE test of #2341: drinking a beer from the fridge (BP_LundenDrinks, drinks_beer.py), its life portion, the lighter beer
+riding higher in the hand, the cleaning codes throwing the empties away, and the open microwave taking nothing but a
+plate, as the web's cavity pick box.
 
 Run with -WithRhi. LUNDEN_BEER_CAPTURE=<folder> writes viewport pictures.
 """
@@ -122,15 +123,63 @@ def run():
         out["full"] = full
         check("four full beers", len(full) == 4 and min(full) > 100 and full == beer("BeerFull"))
 
+        # a life short first: a 4.5 m fall onto the Nerf target's lawn costs ceil(max / 2) (test_combat's way; Lives
+        # cannot be set on an instance), the offline heal held off so only the beer gives life back
+        pawn, game = state["pawn"], state["game"]
+        combat = pawn.get_component_by_class(u.load_class(None, "/Game/Lunden/Combat/BPC_LundenCombat.BPC_LundenCombat_C"))
+        combat.set_editor_property("HealSeconds", 100000.0, u.PropertyAccessChangeNotifyMode.NEVER)
+        top = pawn.get_editor_property("MaxLives")
+        nerf = [a for a in u.GameplayStatics.get_all_actors_with_tag(game, "nerf:controller")
+                if len(a.get_editor_property("Blasters")) == 3][0]
+        centre, normal = nerf.get_editor_property("FaceCentre"), nerf.get_editor_property("FaceNormal")
+        mid = centre + normal * 250
+        hit = u.SystemLibrary.line_trace_single(game, u.Vector(mid.x, mid.y, centre.z + 100), u.Vector(mid.x, mid.y, centre.z - 500),
+                                                u.TraceTypeQuery.ECC_VISIBILITY, True, [pawn], u.DrawDebugTrace.NONE, True)
+        data = hit.to_tuple() if hit is not None and not isinstance(hit, tuple) else (hit[-1].to_tuple() if hit and hit[0] else None)
+        floor_z = data[4].z if data and data[0] else centre.z - 150
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(mid.x, mid.y, floor_z + half + 450), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        while pawn.get_editor_property("Lives") >= top:
+            yield from wait()
+        yield from settle(3.0)  # (the landing's hurt and cover pass)
+        hurt = pawn.get_editor_property("Lives")
+        out["hurt"] = hurt
+        pawn.set_actor_location(u.Vector(365, 1000, 1.4 + half + 4), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        state["pc"].set_control_rotation(u.Rotator(pitch=-10, yaw=180))
+        yield from settle(1.0)
         index = yield from take(0)
+        yield from shot("full-in-hand")
+        thing = drinks.get_editor_property("Beers")[0]
+        rest = hand.get_editor_property("HeldLocation")[index]
+
+        def lifted():
+            return thing.root_component.get_editor_property("relative_location").z - rest.z
+
+        out["lift0"] = lifted()
+        check("a full beer sits at its held place", abs(lifted()) < 0.01)
         yield from press("LeftMouseButton", 0.25)
         yield from shot("sip")
         yield from settle(0.8)
         check("a click takes a fifth and the beer stays in the hand",
               abs(beer("BeerMl")[0] - full[0] * 0.8) < 0.01 and held() == index and drinks.get_editor_property("BeerGulps") == 1)
+        out["lift1"] = lifted()
+        check("a fifth lighter it rides BEER_CAN.lift / 5 higher", abs(lifted() - 0.4) < 0.02
+              and abs(drinks.get_editor_property("BeerLifted") - 0.4) < 0.02)
+        check("no life before the serving is finished", state["pawn"].get_editor_property("Lives") == hurt
+              and drinks.get_editor_property("BeerPortions") == 0)
         for _ in range(4):
             yield from press("LeftMouseButton")
         check("five gulps empty it", beer("BeerMl")[0] == 0 and drinks.get_editor_property("BeerGulps") == 5)
+        out["lift5"] = lifted()
+        check("empty it rides the whole BEER_CAN.lift higher", abs(lifted() - 2.0) < 0.02)
+        out["lives"] = state["pawn"].get_editor_property("Lives")
+        check("the finished serving gives one life back", out["lives"] == hurt + 1 and drinks.get_editor_property("BeerPortions") == 1
+              and abs(beer("BeerDrunk")[0] - full[0]) < 0.01)
+        yield from press("LeftMouseButton")
+        check("an empty beer gives nothing more", state["pawn"].get_editor_property("Lives") == hurt + 1
+              and drinks.get_editor_property("BeerPortions") == 1)
         yield from shot("empty-in-hand")
         tags = [str(t) for t in drinks.get_editor_property("Beers")[0].root_component.component_tags]
         out["tags"] = tags
@@ -152,7 +201,19 @@ def run():
         fridge = drinks.get_editor_property("Fridge")
         fridge.set_editor_property("TargetOpen", True)
         yield from settle(1.0)
-        check("back on the shelf when the fridge is opened", not beer("BeerAway")[0] and not thing.get_editor_property("hidden"))
+        check("back on the shelf when the fridge is opened", not beer("BeerAway")[0] and not thing.get_editor_property("hidden")
+              and beer("BeerDrunk")[0] == 0)
+
+        # the cleaning codes (cheatclean.js cleanHome): the empty beer in the hand is thrown away, a full one stays
+        index = yield from take(2)
+        for _ in range(5):
+            yield from press("LeftMouseButton")
+        check("a new serving is a new portion", drinks.get_editor_property("BeerPortions") == 2
+              and state["pawn"].get_editor_property("Lives") == hurt + 2)
+        drinks.call_method("CleanUp", (False,))
+        yield from settle(0.5)
+        check("the cleaning code throws the empty beer away", beer("BeerAway")[2] and beer("BeerMl")[2] == full[2] and held() < 0
+              and drinks.get_editor_property("BeerCleaned") == 1 and not beer("BeerAway")[1] and not beer("BeerAway")[3])
 
         index = yield from take(1)
         yield from press("LeftMouseButton")
@@ -160,7 +221,8 @@ def run():
         yield from stop()
         yield from play()
         drinks, hand = state["drinks"], state["hand"]
-        check("the millilitres are kept over a restart", abs(beer("BeerMl")[1] - second) < 0.01 and second < full[1])
+        check("the millilitres are kept over a restart", abs(beer("BeerMl")[1] - second) < 0.01 and second < full[1]
+              and abs(beer("BeerDrunk")[1] - full[1] / 5) < 0.01 and beer("BeerAway")[2])
 
         # the open microwave takes a plate only: a beer aimed at it does not go onto the turntable
         microwave, = find(state["game"], "BP_LundenMicrowave_C")

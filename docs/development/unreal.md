@@ -2206,7 +2206,12 @@ in the fridge; the chicken task's renewal makes the pieces whole too. State and 
 `python/drinks_beer.py`, part of `BP_LundenDrinks`: with one of the shelf's beers in the hand a click or the pad's RT
 takes a gulp (a fifth of its millilitres, `BEER_CAN`), through the glass's `DrinkHeld` and sip motion with `BeerCan.tick`'s
 offsets. An empty one is package waste ("den tomma burken" / "flaskan"); thrown away it is hidden until the fridge is next
-opened after being shut. KitchenValues `l1007.drinks.beer<i>` and `.away`; the statistic is `beer`. Pouring it into a glass is [below](#wine-glasses-and-bottles-2341). Not ported: the lighter beer riding higher, the life portion, the cleaning codes on empties, the shared room.
+opened after being shut. KitchenValues `l1007.drinks.beer<i>`, `.away` and `.drunk`; the statistic is `beer`. Pouring it
+into a glass is [below](#wine-glasses-and-bottles-2341). The gulp that finishes a serving gives its life portion offline
+(`COMBAT.portionLife`, at most `MaxLives`, as `src/combat.js` `consume`); a beer back on the shelf is a new portion. In the
+hand it rides `BEER_CAN.lift` × (1 − ml / full) higher (`LiftBeer`, after the sip's motion). The cleaning codes throw the
+empties away (`CleanBeers` in `CleanUp`, as `cheatclean.js`). Not ported: the shared room (the web's server `consume`
+claim has no launcher request yet, so a beer gives no life there), a portion finished through a glass it was poured into.
 The web's "Lägg maten på en tallrik först" is never shown (its cavity pick box answers only a plate), so there is nothing
 to port for the microwave. Test: `tests/test_beer.py` (PIE `-WithRhi`, `LUNDEN_BEER_CAPTURE`).
 
@@ -2225,7 +2230,7 @@ mixed with alcoholic drinks, no dirt overlay (as the web's `Glass`). With one of
 button (pad LT) toasts: `BP_LundenNewYear`'s `ToastAt` (the flutes' line, clink, room send and Olof's answer) and the
 drinks actor's raise; a toast from the room is answered once. Empty, they stand in the dishwasher's upper rack (the
 web's `parkCup`, item type `crystal` for the hand's slots) and are washed there; with drink in them the rack refuses
-them. Not ported: the shared room's glasses, the beer's life portion. Test: `tests/test_wine.py` (PIE `-WithRhi -FixedFps 20`,
+them. Not ported: the shared room's glasses, a beer's life portion finished from a glass. Test: `tests/test_wine.py` (PIE `-WithRhi -FixedFps 20`,
 `LUNDEN_WINE_CAPTURE`). Build: the export's `l1007` and `l1007-drinks` zones, then the derived levels, `build_drinks.py`,
 `build_dishes.py`, `build_new_year.py`, `build_hand.py`, `build_dishwasher.py` and `compose_world.py`.
 
