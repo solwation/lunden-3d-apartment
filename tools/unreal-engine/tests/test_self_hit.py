@@ -8,10 +8,14 @@ Copy to Content/Python and run run-tests.ps1 -WithRhi -Filter Editor.Python.Lund
    image's and the first-person body's torsos bend to the right (away from the shooter) and the head with them, the
    mirror image's face grimaces, and both settle to nothing within a second (BP_LundenAvatar.HitTorso / HitHead, the
    mirror image's head bone).
+   (An older launcher's five-field row: OnHurtBy("", false), the shooter taken as the nearest armed figure.)
 3. A hurt with nobody armed shown: a hit from the front, the torso folds forwards and the head whips back.
+3b. The row names the shooter (OnHurtBy, the room's `by`), unarmed on our left: still bent to the right. A head hit
+   (`head`) from there: the head turns away first and far, the torso only a little and late. Two hits 0.1 s apart add up
+   (HitFx sums the kicks). A shooter not shown: a hit from the front.
 4. A left click swings the saber: the mirror image's cut (SwingSw up to 1 and back to 0 within SWING s) sweeps its right
    hand across, then it returns to the held pose.
-Pictures under Saved/SelfHit2348. Logs LUNDEN_SELF_HIT_OK.
+Pictures under Saved/SelfHit2348 (also a head hit and two hits at once). Logs LUNDEN_SELF_HIT_OK.
 """
 import json
 from pathlib import Path
@@ -152,6 +156,9 @@ def run():
         look.call_method("ApplyLook", (LOOK,))
         look.set_editor_property("IdleAfter", 1000.0, u.PropertyAccessChangeNotifyMode.NEVER)  # (no idle gesture in the way)
         body.get_editor_property("Look").set_editor_property("IdleAfter", 1000.0, u.PropertyAccessChangeNotifyMode.NEVER)
+        # (and no weight shift from leg to leg either: its random hip sway moves the head sideways by several cm, avatar_idle.py)
+        for name, value in (("IdleW", 0.0), ("IdleWFrom", 0.0), ("IdleWTo", 0.0), ("IdleWT", 1.0), ("IdleWDur", 1.0), ("IdleWWait", 1e6)):
+            look.set_editor_property(name, value, u.PropertyAccessChangeNotifyMode.NEVER)
         figure = look.get_editor_property("Figure")
         yield from frames(1.5)
         check("the_mirror_image_holds_the_saber", mirror.get_editor_property("HeldKeys")[mirror.get_editor_property("HeldIndex")] == "saber"
@@ -217,7 +224,7 @@ def run():
 
         # 2. hurt with the armed player on our left: both bodies bend to our right, away from the shot
         flinches = mirror.get_editor_property("OwnFlinches")
-        nerf.call_method("OnHurt")
+        nerf.call_method("OnHurtBy", ("", False))
         side = []
         yield from run_for(1.3, side)
         bent = max(side, key=lambda s: s["torso"][1])
@@ -231,12 +238,43 @@ def run():
         # 3. nobody armed: a hit from the front folds the torso and whips the head back
         peer["holding"] = ""
         yield from run_for(0.6)
-        nerf.call_method("OnHurt")
+        nerf.call_method("OnHurtBy", ("", False))
         front = []
         yield from run_for(1.3, front)
         peak = max(front, key=lambda s: s["torso"][0])
         check("unknown_shooter_is_a_front_hit", peak["torso"][0] > 10 and min(s["headRot"][0] for s in front) < -6
               and abs(peak["torso"][1]) < 1 and front[-1]["torso"] == [0, 0, 0], **peak, whip=min(s["headRot"][0] for s in front))
+
+        # 3b. the row's shooter (unarmed, on our left), a head hit, two hits at once, a shooter not shown
+        named = []
+        nerf.call_method("OnHurtBy", ("p-shoot", False))
+        yield from run_for(1.3, named)
+        top = max(named, key=lambda s: s["torso"][1])
+        check("the_rows_shooter_bends_us_away_from_it", top["torso"][1] > 5 and abs(top["torso"][0]) < 4 and named[-1]["torso"] == [0, 0, 0],
+              **top)
+        heady = []
+        nerf.call_method("OnHurtBy", ("p-shoot", True))
+        yield from run_for(1.3, heady)
+        turned = max(heady, key=lambda s: s["headRot"][1])
+        first_head = next((i for i, s in enumerate(heady) if abs(s["headRot"][1]) > 1), 99)
+        first_torso = next((i for i, s in enumerate(heady) if abs(s["torso"][1]) > 0.3), 99)
+        check("a_head_hit_turns_the_head_first_and_the_torso_a_little",
+              turned["headRot"][1] > 8 and 0.5 < max(s["torso"][1] for s in heady) < 5 and first_head <= first_torso
+              and heady[-1]["headRot"] == [0, 0, 0] and heady[-1]["torso"] == [0, 0, 0], **turned,
+              torsoMax=max(s["torso"][1] for s in heady), firstHead=first_head, firstTorso=first_torso)
+        twice = []
+        nerf.call_method("OnHurtBy", ("p-shoot", False))
+        yield from run_for(0.1, twice)
+        nerf.call_method("OnHurtBy", ("p-shoot", False))
+        yield from run_for(1.3, twice)
+        summed = max(twice, key=lambda s: s["torso"][1])
+        check("two_hits_at_once_add_up", top["torso"][1] * 1.3 < summed["torso"][1] <= 34.4 and twice[-1]["torso"] == [0, 0, 0],
+              **summed, single=top["torso"][1])
+        gone = []
+        nerf.call_method("OnHurtBy", ("p-gone", False))
+        yield from run_for(1.3, gone)
+        fold = max(gone, key=lambda s: s["torso"][0])
+        check("a_shooter_not_shown_is_a_front_hit", fold["torso"][0] > 10 and abs(fold["torso"][1]) < 1, **fold)
 
         # 4. a real click swings the saber: the mirror image's cut sweeps the right hand across and back
         yield from frames(.5)
@@ -265,10 +303,25 @@ def run():
         # pictures: the hit from the left at the torso's peak (the counter only, so no red flash) and the cut at its middle
         peer["holding"] = "nerf"
         yield from run_for(1.5)
+        nerf.set_editor_property("HurtBy", "p-shoot")
+        nerf.set_editor_property("HurtHead", False)
         mirror_hurts = nerf.get_editor_property("HurtsTaken")
         nerf.set_editor_property("HurtsTaken", mirror_hurts + 1)
         yield from until(lambda s: s["torso"][1] > 11)
         yield from shot("unreal-mirror-hit-left")
+        yield from run_for(1.5)
+        # (a head hit from the left 0.1 s on; two hits 0.1 s apart, 0.2 s after the first: web self-head-left / self-twice-left)
+        nerf.set_editor_property("HurtHead", True)
+        nerf.set_editor_property("HurtsTaken", nerf.get_editor_property("HurtsTaken") + 1)
+        yield from until(lambda s: s["headRot"][1] > 12)
+        yield from shot("unreal-mirror-head-left")
+        yield from run_for(1.5)
+        nerf.set_editor_property("HurtHead", False)
+        nerf.set_editor_property("HurtsTaken", nerf.get_editor_property("HurtsTaken") + 1)
+        yield from run_for(0.1)
+        nerf.set_editor_property("HurtsTaken", nerf.get_editor_property("HurtsTaken") + 1)
+        yield from until(lambda s: s["torso"][1] > top["torso"][1] * 1.25)
+        yield from shot("unreal-mirror-twice-left")
         yield from run_for(1.5)
         yield from swing()
         yield from until(lambda s: s["sw"] > 0.9, 1.0)

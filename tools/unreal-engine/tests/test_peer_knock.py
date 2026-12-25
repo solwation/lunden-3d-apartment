@@ -3,7 +3,7 @@ src/ghosts.js noteLives), on the ordinary L_Lunden (-WithRhi).
 
 The other player comes through the production receiver with the launcher's "lv" rows (lives, nearest armed player). A
 drop with a shooter in front folds the torso forwards while the head whips back, and the face grimaces; a hit from its
-left bends it to the right; both settle to nothing within a second. A drop with nobody armed near is no flinch, and a
+left bends it to the right; both settle to nothing within a second. Two drops 0.1 s apart add up (HitFx sums the kicks). A drop with nobody armed near is no flinch, and a
 rise without a teleport (a heal) is no knockout. A rise together with a teleport sinks the figure and topples it away
 from the shooter where it stood, without its name tag, and then it stands at the new place. Logs LUNDEN_PEER_KNOCK_OK.
 """
@@ -181,11 +181,21 @@ def run():
         bent = max(side, key=lambda s: s["head"][1])
         check("a_hit_from_the_left_bends_it_to_the_right", bent["torso"][1] > 5 and bent["head"][1] > rest["head"][1] + 3, **bent)
 
+        # two hits 0.1 s apart from the front add up (HitFx sums the kicks)
+        state["shooter"], state["lives"] = (feet.x + 500, feet.y), "2"
+        twice = []
+        yield from run_for(0.1, twice)
+        state["lives"] = "1"
+        yield from run_for(1.3, twice)
+        summed = max(twice, key=lambda s: s["torso"][0])
+        check("two_hits_at_once_add_up", peak["torso"][0] * 1.3 < summed["torso"][0] <= 34.4 and twice[-1]["torso"] == [0, 0, 0],
+              **summed, single=peak["torso"][0])
+
         # nobody armed near: no flinch; a heal without a teleport: no knockout
-        state["shooter"], state["lives"] = None, "2"
+        state["shooter"], state["lives"] = None, "0"
         alone = []
         yield from run_for(1.0, alone)
-        state["lives"] = "3"
+        state["lives"] = "1"
         healed = []
         yield from run_for(1.0, healed)
         check("no_shooter_no_flinch_and_a_heal_is_no_knockout",

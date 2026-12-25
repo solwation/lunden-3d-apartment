@@ -1,4 +1,5 @@
 [
+  {"id": 2308, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet rycker din spegelbild till bort från den som faktiskt sköt och med huvudet vid huvudträff, och flera träffar i rad ger ett större ryck, också hos andra spelare.", "issues": [2348], "group": "avatars"},
   {"id": 2307, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet rycker din spegelbild till när du träffas och svingar ljussabeln när du hugger.", "issues": [2348], "group": "avatars"},
   {"id": 2306, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet äter du popcorn med E också när du står, om du inte siktar på något annat.", "issues": [2352]},
   {"id": 2305, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet äter du popcorn med E när du sitter med en bytta i handen, i stället för att resa dig.", "issues": [2352]},

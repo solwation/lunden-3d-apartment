@@ -661,8 +661,17 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 if (Number(m, "l") is int left && left >= 0 && left <= maxLife && m.TryGetProperty("dead", out var dead)
                     && dead.ValueKind is JsonValueKind.True or JsonValueKind.False) {
                     life = dead.GetBoolean() ? maxLife : left;
-                    Add(kind, (Number(m, "id") ?? 0).ToString(CultureInfo.InvariantCulture),
-                        left.ToString(CultureInfo.InvariantCulture), dead.GetBoolean() ? "1" : "0");
+                    string[] row = [(Number(m, "id") ?? 0).ToString(CultureInfo.InvariantCulture),
+                        left.ToString(CultureInfo.InvariantCulture), dead.GetBoolean() ? "1" : "0"];
+                    // #2348: a hurt names the shooter and a head hit (cloudflare/players.js { t: 'hurt', by, head }), for our
+                    // own flinch (src/avatarhit.js flinchSelf); an older room's hurt without them gives "" and "0"
+                    if (kind == "hurt")
+                    {
+                        string shooter = Text(m, "by", 17);
+                        row = [.. row, shooter.Length <= 16 ? shooter : "",
+                            m.TryGetProperty("head", out var head) && head.ValueKind == JsonValueKind.True ? "1" : "0"];
+                    }
+                    Add(kind, row);
                 }
                 break;
         }

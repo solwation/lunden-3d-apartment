@@ -175,7 +175,7 @@ public sealed partial class PlayerBridgeTests
             // the web dart hits us: we get its dart (a row in Unreal cm) and the hurt, our life 9
             await Task.Delay(500, ct);
             await web.Do(new { fire = new { at = new[] { -4.5, 2.4, 7.25 }, to = ownId } });
-            var after = await Wait((_, s) => SharedRow(s, "a", web.Id) != null && Life(s) == 9 && s.Any(x => x.Split('\t') is { Length: 5 } f && f[1] == "hurt"), "the web dart and our hurt");
+            var after = await Wait((_, s) => SharedRow(s, "a", web.Id) != null && Life(s) == 9 && s.Any(x => x.Split('\t') is { Length: 7 } f && f[1] == "hurt" && f[5] == web.Id), "the web dart and our hurt by it");
             var dart = SharedRow(after, "a", web.Id)!.Split('\t');
             Assert.Equal(new[] { "-450", "150", "140" }, dart[3..6]);
             Assert.Equal("30", dart[9]);

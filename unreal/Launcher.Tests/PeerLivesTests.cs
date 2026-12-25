@@ -39,4 +39,26 @@ public sealed class PeerLivesTests
         var peers = new Dictionary<string, RoomPeer> { ["A"] = Peer("""{"p":[1,0,2],"r":0,"l":4}""") };
         Assert.Equal("4\t\t", PeerLives.Row(peers["A"].Lives, PeerLives.Shooter("A", peers["A"].Position!, peers, null)));
     }
+
+    // #2348: the room's hurt names the shooter and a head hit (cloudflare/players.js), for our own flinch (self_hit.py);
+    // an older room's hurt without them still counts, with no shooter and a body hit; a fall carries neither
+    [Fact]
+    public void HurtRowsCarryTheShooterAndAHeadHit()
+    {
+        var room = new SharedRoom();
+        void Receive(string kind, string json)
+        {
+            using var m = JsonDocument.Parse(json);
+            room.Receive(kind, m.RootElement, id => id);
+        }
+        Receive("w", """{"t":"w","i":"self","c":{"lives":10},"l":10}""");
+        Receive("hurt", """{"t":"hurt","by":"p-shoot","n":"Skytt","w":"nerf","l":9,"dead":false,"head":true}""");
+        Receive("hurt", """{"t":"hurt","by":"p-other","n":"","w":"saber","l":8,"dead":false}""");
+        Receive("hurt", """{"t":"hurt","l":7,"dead":false}""");
+        Receive("hurt", """{"t":"hurt","by":"a-name-far-too-long","l":6,"dead":false,"head":1}""");
+        Receive("fall", """{"t":"fall","id":2,"l":5,"dead":false}""");
+        var rows = room.Snapshot("self").Split('\n').Select(r => r.Split('\t')).Where(f => f.Length > 1 && f[1] is "hurt" or "fall")
+            .Select(f => string.Join(' ', f[1..])).ToArray();
+        Assert.Equal(new[] { "hurt 0 9 0 p-shoot 1", "hurt 0 8 0 p-other 0", "hurt 0 7 0  0", "hurt 0 6 0  0", "fall 2 5 0" }, rows);
+    }
 }

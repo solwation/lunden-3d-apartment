@@ -13,10 +13,12 @@ feet along the shot's direction (backwards when no shooter is near), where it st
 tag is hidden meanwhile, then it appears at the new place. KnockStep, every tick after RideStep, writes the offsets to
 BP_LundenAvatar.HitTorso / HitHead (avatar_turn.py adds them to the spine's and the head's lean) and tilts the Figure.
 
+Several kicks add up, as the web's HitFx: up to `kicks` at once, each its own spring from when it came, summed and then
+capped at `max` (kick_variables, push_kick, sum_kicks; self_hit.py uses them for our own figures too).
+
 Differences from the web: only the onlookers' path exists (the room's life drop), so the shooter's own client also sees
-a body flinch (the web there knows a head hit from its `hit` event) and every hit grimaces; one kick plays at a time (the
-web sums up to `kicks`); the whole figure (pick box included) stays where it fell until the collapse ends, instead of only
-its drawing; the arms keep their pose rather than going slack. The mirror's own flinch (`flinchSelf`) is not ported.
+a body flinch (the web there knows a head hit from its `hit` event) and every hit grimaces; the whole figure (pick box included) stays where it fell until the collapse ends, instead of only
+its drawing; the arms keep their pose rather than going slack. Our own flinch (`flinchSelf`) is self_hit.py.
 Numbers: avatar-contract.json `hit` and `knock` (src/config.js AVATAR_HIT, AVATAR_KNOCK).
 """
 import json
@@ -36,8 +38,7 @@ DEG = 180.0 / math.pi
 # teleportMin 6 m from where a player is knocked out, and the respawn comes at once)
 TELEPORT_CM = 45 * 0.2 * 100
 VARIABLES = {"Lives": pp.INT, "LivesWas": pp.INT, "KnockNow": pp.BOOL, "HitAt": pp.VEC, "HitTurn": pp.ROT,
-             "HitDir": pp.VEC, "HitF": pp.REAL, "HitS": pp.REAL, "HitAge": pp.REAL, "HitTorsoAmp": pp.VEC,
-             "HitHeadAmp": pp.VEC, "KnockOn": pp.BOOL, "KnockWas": pp.BOOL, "KnockAge": pp.REAL, "KnockAt": pp.VEC,
+             "HitDir": pp.VEC, "HitF": pp.REAL, "HitS": pp.REAL, "KnockOn": pp.BOOL, "KnockWas": pp.BOOL, "KnockAge": pp.REAL, "KnockAt": pp.VEC,
              "KnockTurn": pp.ROT, "KnockDirF": pp.REAL, "KnockDirR": pp.REAL, "KnockSink": pp.REAL, "KnockTilt": pp.REAL,
              "FarAt": pp.REAL, "FarFrom": pp.VEC, "FarTurn": pp.ROT}
 FAR_FRESH = 0.6  # s: the lives that come with a teleport arrive in the same state (*guess*: three table polls of margin)
@@ -105,8 +106,86 @@ class Maths:
     def rpart(self, r, axis): return pp.out(self.g.node_of("KismetMathLibrary:BreakRotator", InRot=r), axis)
 
 
+def kick_variables(prefix):
+    """A figure's playing kicks (src/avatarhit.js HitFx.kicks): when each came (game seconds), its torso's and head's peak
+    offsets (Unreal degrees: X roll, Y pitch, Z yaw) and whether it hit the head (the torso then follows `lag` s late
+    instead of the head), plus the sums sum_kicks leaves."""
+    return {prefix + "At": pp.array(pp.REAL), prefix + "Torso": pp.array(pp.VEC), prefix + "Head": pp.array(pp.VEC),
+            prefix + "HeadHit": pp.array(pp.BOOL), prefix + "SumTorso": pp.VEC, prefix + "SumHead": pp.VEC}
+
+
+def kick_amps(g, m, f, s, head, H):
+    """hitKick in Unreal degrees for a shot with f > 0 from the front and s > 0 pushing to the figure's left; `head` a pin.
+    The web's pitch (+ forwards) is the component-space roll (X), its roll (+ to the figure's right) the pitch (Y), its
+    yaw minus the yaw (Z). Returns (torso, head) vectors."""
+    B, K = H["body"], H["head"]
+    front = lambda: m.gt(f(), 0.0)  # noqa: E731
+    body_torso = g.op("MakeVector", X=m.pick(front(), m.mul(f(), B["fold"] * DEG), m.mul(f(), -B["push"] * DEG)),
+                      Y=m.mul(s(), -B["roll"] * DEG), Z=m.mul(s(), B["yaw"] * DEG))
+    body_head = g.op("MakeVector", X=m.pick(front(), m.mul(f(), -B["head"] * DEG), m.mul(f(), B["whip"] * DEG)),
+                     Y=m.mul(s(), B["head"] * DEG), Z=0.0)
+    head_torso = g.op("MakeVector", X=m.mul(f(), -K["torso"] * DEG), Y=m.mul(s(), -K["torso"] * DEG), Z=0.0)
+    head_head = g.op("MakeVector", X=m.mul(f(), -K["pitch"] * DEG), Y=m.mul(s(), -K["roll"] * DEG), Z=m.mul(s(), -K["yaw"] * DEG))
+    return (g.op("SelectVector", A=head_torso, B=body_torso, bPickA=head),
+            g.op("SelectVector", A=head_head, B=body_head, bPickA=head))
+
+
+def push_kick(g, prefix, torso, head, head_hit, H):
+    """HitFx.kick: a new kick now; the oldest goes beyond `kicks`. Ends the chain (the cap is a branch)."""
+    A = "KismetArrayLibrary:"
+    g.run(A + "Array_Add", TargetArray=g.get(prefix + "At"), NewItem=g.pure("GameplayStatics:GetTimeSeconds"))
+    g.run(A + "Array_Add", TargetArray=g.get(prefix + "Torso"), NewItem=torso)
+    g.run(A + "Array_Add", TargetArray=g.get(prefix + "Head"), NewItem=head)
+    g.run(A + "Array_Add", TargetArray=g.get(prefix + "HeadHit"), NewItem=head_hit)
+    g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get(prefix + "At")), B=H["kicks"]))
+    for name in ("At", "Torso", "Head", "HeadHit"):
+        g.run(A + "Array_Remove", TargetArray=g.get(prefix + name), IndexToRemove=0)
+
+
+def response_graph(m, H):
+    """hitResponse(age()) as a graph."""
+    g = m.g
+    wd, decay, peak = response_constants(H)
+    f0, f1 = H["fade"][0], H["fade"][1]
+
+    def response(age):
+        on = m.both(m.gt(age(), 0.0), m.lt(age(), f1))
+        fade = m.sub(1.0, m.smooth(m.div(m.sub(age(), f0), f1 - f0)))
+        wave = m.mul(m.mul(g.op("Exp", A=m.mul(age(), -decay)), g.op("Sin", A=m.mul(age(), wd))), fade)
+        return m.pick(on, m.div(wave, peak), 0.0)
+    return response
+
+
+def sum_kicks(g, prefix, H, y):
+    """HitFx.offsets before the cap: every playing kick's spring at its age (a head hit's torso, a body hit's head `lag` s
+    late) times its peaks, summed into <prefix>SumTorso / SumHead. Returns the chain after the loop, on row `y`."""
+    m = Maths(g)
+    response = response_graph(m, H)
+    g.set(prefix + "SumTorso", g.op("MakeVector"))
+    g.set(prefix + "SumHead", g.op("MakeVector"))
+    _, i, done = g.loop(g.get(prefix + "At"))
+    age = lambda: m.sub(g.pure("GameplayStatics:GetTimeSeconds"), g.item(g.get(prefix + "At"), i))  # noqa: E731
+    a, b = response(age), response(lambda: m.sub(age(), H["lag"]))
+    head_hit = g.item(g.get(prefix + "HeadHit"), i)
+    torso_k, head_k = m.pick(head_hit, b, a), m.pick(head_hit, a, b)
+    g.set(prefix + "SumTorso", g.op("Add_VectorVector", A=g.get(prefix + "SumTorso"),
+                                    B=g.op("Multiply_VectorFloat", A=g.item(g.get(prefix + "Torso"), i), B=torso_k)))
+    g.set(prefix + "SumHead", g.op("Add_VectorVector", A=g.get(prefix + "SumHead"),
+                                   B=g.op("Multiply_VectorFloat", A=g.item(g.get(prefix + "Head"), i), B=head_k)))
+    return g.fork(done, y)
+
+
+def capped_rotator(g, m, v, H, roll_extra=None):
+    """The summed offsets, each capped at `max` (HitFx.offsets), as a rotator; `roll_extra` added after the cap."""
+    cap = H["max"] * DEG
+    roll = m.clamp(m.part(v(), "X"), -cap, cap)
+    return g.op("MakeRotator", Roll=m.add(roll, roll_extra) if roll_extra is not None else roll,
+                Pitch=m.clamp(m.part(v(), "Y"), -cap, cap), Yaw=m.clamp(m.part(v(), "Z"), -cap, cap))
+
+
 def install(bp, rig, rig_path, look_path, child_actor):
     pp.variables(bp, VARIABLES)
+    pp.variables(bp, kick_variables("Kick"))
     data = spec()
     H, K = data["hit"], data["knock"]
     own = pp.class_path("/Game/Lunden/Network/BP_LundenPeer") + ":"
@@ -146,34 +225,15 @@ def install(bp, rig, rig_path, look_path, child_actor):
     # the flinch only with a shooter near (noteLives: `if (from)`); hitKick's body hit, in Unreal degrees: the web's
     # pitch (+ forwards) is the component-space roll, its roll (+ to the figure's right) the pitch, its yaw minus the yaw
     g.branch(p["HasShooter"])
-    B = H["body"]
-    f, s = g.get("HitF"), g.get("HitS")
-    front = m.gt(g.get("HitF"), 0.0)
-    torso_pitch = m.pick(front, m.mul(f, B["fold"] * DEG), m.mul(g.get("HitF"), -B["push"] * DEG))
-    head_pitch = m.pick(m.gt(g.get("HitF"), 0.0), m.mul(g.get("HitF"), -B["head"] * DEG), m.mul(g.get("HitF"), B["whip"] * DEG))
-    g.set("HitTorsoAmp", g.op("MakeVector", X=torso_pitch, Y=m.mul(s, -B["roll"] * DEG), Z=m.mul(g.get("HitS"), B["yaw"] * DEG)))
-    g.set("HitHeadAmp", g.op("MakeVector", X=head_pitch, Y=m.mul(g.get("HitS"), B["head"] * DEG), Z=0.0))
-    g.set("HitAge", 0.0)
     if rig and look_path:
         g.run(pp.class_path(look_path) + ":TriggerFlinch", g.get("Look", pp.class_path(rig_path), avatar_of(g)))  # (#2031)
+    torso, head = kick_amps(g, m, lambda: g.get("HitF"), lambda: g.get("HitS"), False, H)
+    push_kick(g, "Kick", torso, head, False, H)  # (a body hit: the onlookers know no head hit)
 
     # KnockStep(Seconds): every tick, after RideStep
     g, p = pp.function(bp, "KnockStep", [("Seconds", pp.REAL)])
+    g = sum_kicks(g, "Kick", H, 600)
     m = Maths(g)
-    g.set("HitAge", g.op("FMin", A=m.add(g.get("HitAge"), p["Seconds"]), B=9.0))
-    wd, decay, peak = response_constants(H)
-    f0, f1, cap = H["fade"][0], H["fade"][1], H["max"] * DEG
-
-    def response(age):
-        s_ = age()
-        on = m.both(m.gt(s_, 0.0), m.lt(age(), f1))
-        fade = m.sub(1.0, m.smooth(m.div(m.sub(age(), f0), f1 - f0)))
-        wave = m.mul(m.mul(g.op("Exp", A=m.mul(age(), -decay)), g.op("Sin", A=m.mul(age(), wd))), fade)
-        return m.pick(on, m.div(wave, peak), 0.0)
-
-    a = response(lambda: g.get("HitAge"))
-    b = response(lambda: m.sub(g.get("HitAge"), H["lag"]))
-    capped = lambda v: m.clamp(v, -cap, cap)  # noqa: E731
     g.set("KnockAge", m.pick(g.get("KnockOn"), m.add(g.get("KnockAge"), p["Seconds"]), g.get("KnockAge")))
     g.set("KnockOn", m.both(g.get("KnockOn"), m.lt(g.get("KnockAge"), K["total"])))
     # knockPose: the squat, the forward bend and the head down over `sink` s, then the topple over `fall` s
@@ -184,12 +244,9 @@ def install(bp, rig, rig_path, look_path, child_actor):
     g.set("KnockTilt", m.pick(g.get("KnockOn"), tilt, 0.0))
     if rig:
         avatar = avatar_of(g)
-        torso, head = g.get("HitTorsoAmp"), g.get("HitHeadAmp")
-        g.set("HitTorso", g.op("MakeRotator", Roll=m.add(capped(m.mul(m.part(torso, "X"), a)), m.mul(g.get("KnockSink"), K["lean"] * DEG)),
-                                Pitch=capped(m.mul(m.part(torso, "Y"), a)), Yaw=capped(m.mul(m.part(torso, "Z"), a))),
+        g.set("HitTorso", capped_rotator(g, m, lambda: g.get("KickSumTorso"), H, m.mul(g.get("KnockSink"), K["lean"] * DEG)),
               pp.class_path(rig_path), avatar)
-        g.set("HitHead", g.op("MakeRotator", Roll=m.add(capped(m.mul(m.part(head, "X"), b)), m.mul(g.get("KnockSink"), K["head"] * DEG)),
-                               Pitch=capped(m.mul(m.part(head, "Y"), b)), Yaw=capped(m.mul(m.part(head, "Z"), b))),
+        g.set("HitHead", capped_rotator(g, m, lambda: g.get("KickSumHead"), H, m.mul(g.get("KnockSink"), K["head"] * DEG)),
               pp.class_path(rig_path), avatar)
     ended = g.branch(g.get("KnockOn"))
     # where it fell, toppled about its feet towards the shot's direction (the axis: up x that direction, the actor's frame)
@@ -202,7 +259,7 @@ def install(bp, rig, rig_path, look_path, child_actor):
     g.run("SceneComponent:SetHiddenInGame", g.get("NameTag"), NewHidden=True, bPropagateToChildren=True)
     g.set("KnockWas", True)
     g.run(own + "Motion")
-    done = g.fork(ended, 700)
+    done = g.fork(ended, 1300)
     done.branch(done.get("KnockWas"))
     done.set("KnockWas", False)
     done.run("Actor:K2_SetActorLocationAndRotation", NewLocation=done.get("TargetFeet"), NewRotation=done.get("TargetTurn"),
@@ -230,5 +287,4 @@ def receiver_graph(bp, peer_path):
 
 def defaults(cdo):
     cdo.set_editor_property("Lives", -1)
-    cdo.set_editor_property("HitAge", 9.0)
     cdo.set_editor_property("FarAt", -100.0)

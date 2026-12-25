@@ -6,18 +6,18 @@ BP_LundenMirror (build_avatar_looks.py) gets:
   SelfHitStep(Delta), every Update before UpdateHeld:
     * a new hurt (BP_LundenNerf.HurtsTaken, counted by OnHurt for the room's `hurt` row of any weapon) grimaces the mirror
       image's and the first-person body's faces (combat.js hurt: flinch(myGhost.avatar), #2031) and kicks both away from
-      the shooter (flinchSelf): the room's `hurt` names the shooter (`by`) but the launcher's row does not carry it, so the
-      shooter is the nearest armed other player (BP_LundenNerf.Foes, the figures that hold a weapon); with nobody armed
-      shown it is a hit from the front, as flinchSelf without `by`;
+      the shooter (flinchSelf): the row's shooter (BP_LundenNerf.HurtBy, the room's `by`) where its figure is shown
+      (BPC_LundenNetworkPeers.PeerFeet; not shown: a hit from the front, as flinchSelf without a Ghost), a head hit's kick
+      when the row says so (HurtHead, the room's `head`). A row without a shooter (an older launcher's) takes the nearest
+      armed other player (BP_LundenNerf.Foes), with nobody armed a hit from the front;
     * a new saber swing (BP_LundenSaber.Swings: a click or a fast look, Saber.onUse wrapped by main.js: swingSelf) starts
       the mirror image's cut: SwingSw = sin((1 - SwingT / SWING) pi) over SWING s, which peer_held.py's pose and
       WeaponStep turn into the right hand sweeping across and the saber turning with it;
-    * the kick's damped spring (avatarhit.js hitResponse, the head `lag` s after the torso) writes BP_LundenAvatar.HitTorso /
-      HitHead on both figures (avatar_turn.py adds them to the spine's and the head's lean, as for other players).
-  StartOwnFlinch(FromX, FromY, HasFrom): the kick (hitDir / hitKick's body hit) for a shot from that point.
+    * the playing kicks (up to `kicks`, each a damped spring from when it came, summed and capped as avatarhit.js HitFx;
+      peer_knock.sum_kicks) write BP_LundenAvatar.HitTorso / HitHead on both figures (avatar_turn.py adds them to the
+      spine's and the head's lean, as for other players).
+  StartOwnFlinch(FromX, FromY, HasFrom, Head): the kick (hitDir / hitKick) for a shot from that point.
 
-Differences from the web: the head hit's kick (`m.head`) is not known (the row has no `head`), so every hit is the body's;
-one kick plays at a time (the web sums up to `kicks`); the shooter is the nearest armed figure, not the room's `by`.
 Numbers: avatar-contract.json `hit` (src/config.js AVATAR_HIT), peer_torch.SWING (src/ghosts.js SWING).
 """
 import math
@@ -31,28 +31,29 @@ import peer_torch
 
 FUNCTIONS = ("StartOwnFlinch", "SelfHitStep")
 NERF = "/Game/Lunden/Nerf/BP_LundenNerf"
+PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers"
 SABER = "/Game/Lunden/Saber/BP_LundenSaber"
 DEG = 180.0 / math.pi
-VARIABLES = {"SeenHurts": pp.INT, "SeenSwings": pp.INT, "SelfHitAge": pp.REAL, "SelfTorsoAmp": pp.VEC, "SelfHeadAmp": pp.VEC,
-             "OwnSwingStamp": pp.REAL, "OwnFrom": pp.VEC, "OwnHasFrom": pp.BOOL, "OwnBest": pp.REAL,
+VARIABLES = {"SeenHurts": pp.INT, "SeenSwings": pp.INT, "OwnSwingStamp": pp.REAL, "OwnFrom": pp.VEC, "OwnHasFrom": pp.BOOL, "OwnBest": pp.REAL,
              # test log
              "OwnFlinches": pp.INT, "OwnSwings": pp.INT}
 
 
 def stamp_bytes():
-    return Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+    return Path(__file__).read_bytes().replace(b"\r\n", b"\n") + peer_knock.stamp_bytes().replace(b"\r\n", b"\n")
 
 
 def install(bp, mirror_class, rig_path, look_path):
     """After peer_held.install_mirror (SwingSw) and before the mirror's Update, which calls SelfHitStep."""
     pp.variables(bp, VARIABLES)
+    pp.variables(bp, peer_knock.kick_variables("Own"))
     H = peer_knock.spec()["hit"]
     me = mirror_class + ":"
     rig, look = pp.class_path(rig_path), pp.class_path(look_path)
     valid = "KismetSystemLibrary:IsValid"
 
-    # StartOwnFlinch(FromX, FromY, HasFrom): flinchSelf for a shot from (FromX, FromY) (a front hit without one)
-    g, p = pp.function(bp, "StartOwnFlinch", [("FromX", pp.REAL), ("FromY", pp.REAL), ("HasFrom", pp.BOOL)])
+    # StartOwnFlinch(FromX, FromY, HasFrom, Head): flinchSelf for a shot from (FromX, FromY) (a front hit without one)
+    g, p = pp.function(bp, "StartOwnFlinch", [("FromX", pp.REAL), ("FromY", pp.REAL), ("HasFrom", pp.BOOL), ("Head", pp.BOOL)])
     m = peer_knock.Maths(g)
     g.branch(g.pure(valid, Object=g.get("Avatar")))
     at = g.pure("Actor:K2_GetActorLocation", g.get("Avatar"))
@@ -61,18 +62,14 @@ def install(bp, mirror_class, rig_path, look_path):
     forward = lambda: g.op("GetForwardVector", InRot=turn())  # noqa: E731
     right = lambda: g.op("GetRightVector", InRot=turn())  # noqa: E731
     # the way the shot travelled (hitDir; unknown: from the front)
-    way = g.op("SelectVector", A=g.op("Normal", A=away, Tolerance=0.0001), B=g.op("NegateVector", A=forward()), bPickA=p["HasFrom"])
-    f = m.mul(g.op("Dot_VectorVector", A=way, B=forward()), -1.0)  # f > 0: from the front
-    s = m.mul(g.op("Dot_VectorVector", A=way, B=right()), -1.0)  # s > 0: pushes to its left
-    B = H["body"]
-    # hitKick's body hit in Unreal degrees, as peer_knock.py: the web's pitch is the roll, its roll the pitch, its yaw minus the yaw
-    front = m.gt(f, 0.0)
-    torso_pitch = m.pick(front, m.mul(f, B["fold"] * DEG), m.mul(f, -B["push"] * DEG))
-    head_pitch = m.pick(m.gt(f, 0.0), m.mul(f, -B["head"] * DEG), m.mul(f, B["whip"] * DEG))
-    g.set("SelfTorsoAmp", g.op("MakeVector", X=torso_pitch, Y=m.mul(s, -B["roll"] * DEG), Z=m.mul(s, B["yaw"] * DEG)))
-    g.set("SelfHeadAmp", g.op("MakeVector", X=head_pitch, Y=m.mul(s, B["head"] * DEG), Z=0.0))
-    g.set("SelfHitAge", 0.0)
+    way = lambda: g.op("SelectVector", A=g.op("Normal", A=away, Tolerance=0.0001), B=g.op("NegateVector", A=forward()), bPickA=p["HasFrom"])  # noqa: E731
+    f = lambda: m.mul(g.op("Dot_VectorVector", A=way(), B=forward()), -1.0)  # noqa: E731  f > 0: from the front
+    s = lambda: m.mul(g.op("Dot_VectorVector", A=way(), B=right()), -1.0)  # noqa: E731  s > 0: pushes to its left
+    torso, head = peer_knock.kick_amps(g, m, f, s, p["Head"], H)
     g.set("OwnFlinches", g.op("Add_IntInt", A=g.get("OwnFlinches"), B=1))
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    peer_knock.push_kick(g.fork(pp.out(seq, "then_0"), g.y + 300), "Own", torso, head, p["Head"], H)
     # combat.js hurt: flinch(myGhost.avatar), the grimace (#2031), on the mirror image and the first-person body
     g.run(look + ":TriggerFlinch", g.get("Look", rig, g.get("Avatar")))
     g.branch(g.pure(valid, Object=g.get("FirstPersonRest")))
@@ -86,46 +83,37 @@ def install(bp, mirror_class, rig_path, look_path):
     left = g.op("FMax", A=0.0, B=m.sub(peer_torch.SWING, m.sub(now(), g.get("OwnSwingStamp"))))
     sw = g.op("Sin", A=m.mul(m.sub(1.0, m.div(left, peer_torch.SWING)), math.pi))
     g.set("SwingSw", m.pick(m.gt(left, 0.0), sw, 0.0))
-    # the kick's spring
-    g.set("SelfHitAge", g.op("FMin", A=m.add(g.get("SelfHitAge"), p["Delta"]), B=9.0))
-    wd, decay, peak = peer_knock.response_constants(H)
-    f0, f1, cap = H["fade"][0], H["fade"][1], H["max"] * DEG
-
-    def response(age):
-        on = m.both(m.gt(age(), 0.0), m.lt(age(), f1))
-        fade = m.sub(1.0, m.smooth(m.div(m.sub(age(), f0), f1 - f0)))
-        wave = m.mul(m.mul(g.op("Exp", A=m.mul(age(), -decay)), g.op("Sin", A=m.mul(age(), wd))), fade)
-        return m.pick(on, m.div(wave, peak), 0.0)
-
-    a = response(lambda: g.get("SelfHitAge"))
-    b = response(lambda: m.sub(g.get("SelfHitAge"), H["lag"]))
-    capped = lambda v: m.clamp(v, -cap, cap)  # noqa: E731
-
-    def offsets(amp, k):
-        v = g.get(amp)
-        return g.op("MakeRotator", Roll=capped(m.mul(m.part(v, "X"), k)), Pitch=capped(m.mul(m.part(v, "Y"), k)),
-                    Yaw=capped(m.mul(m.part(v, "Z"), k)))
-
-    torso, head = offsets("SelfTorsoAmp", a), offsets("SelfHeadAmp", b)
+    # the kicks' springs, summed (HitFx.offsets)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    k = peer_knock.sum_kicks(g.fork(pp.out(seq, "then_0"), g.y + 300), "Own", H, g.y + 900)
+    km = peer_knock.Maths(k)
+    torso = lambda: k.get("OwnSumTorso")  # noqa: E731
+    head = lambda: k.get("OwnSumHead")  # noqa: E731
     for i, body in enumerate(("Avatar", "FirstPersonRest")):
-        seq = g.named("Utilities|FlowControl|Sequence")
-        g.step(seq, exec_out="then_1")
-        w = g.fork(pp.out(seq, "then_0"), g.y + 300 * (i + 1))
+        bs = k.named("Utilities|FlowControl|Sequence")
+        k.step(bs, exec_out="then_1")
+        w = k.fork(pp.out(bs, "then_0"), k.y + 300 * (i + 1))
         w.branch(w.pure(valid, Object=w.get(body)))
-        w.set("HitTorso", torso, rig, w.get(body))
-        w.set("HitHead", head, rig, w.get(body))
+        w.set("HitTorso", peer_knock.capped_rotator(w, km, torso, H), rig, w.get(body))
+        w.set("HitHead", peer_knock.capped_rotator(w, km, head, H), rig, w.get(body))
     nerf_cls, saber_cls = u.load_class(None, pp.class_path(NERF)), u.load_class(None, pp.class_path(SABER))
-    # a new hurt: the shooter is the nearest armed figure (FoeList), then StartOwnFlinch
-    if nerf_cls:
+    # a new hurt: the row's shooter where shown, a head hit if it says so; without a shooter the nearest armed figure
+    peers_cls = u.load_class(None, pp.class_path(PEERS))
+    if nerf_cls and peers_cls:
         seq = g.named("Utilities|FlowControl|Sequence")
         g.step(seq, exec_out="then_1")
-        h = g.fork(pp.out(seq, "then_0"), g.y + 600)
+        h = g.fork(pp.out(seq, "then_0"), g.y + 1800)
         found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(NERF))
         h.branch(h.pure(valid, Object=found))
         typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), nerf_cls)
         hurts = h.get("HurtsTaken", pp.class_path(NERF), typed)
         h.branch(h.op("Greater_IntInt", A=hurts, B=h.get("SeenHurts")))
         h.set("SeenHurts", h.get("HurtsTaken", pp.class_path(NERF), typed))
+        by = lambda c: c.get("HurtBy", pp.class_path(NERF), typed)  # noqa: E731
+        head_hit = lambda c: c.get("HurtHead", pp.class_path(NERF), typed)  # noqa: E731
+        named = h.branch(h.pure("KismetStringLibrary:EqualEqual_StrStr", A=by(h), B=""))
+        # (no shooter in the row: the nearest armed figure)
         h.run(pp.class_path(NERF) + ":Foes", typed)
         h.set("OwnBest", 1e12)
         h.set("OwnHasFrom", False)
@@ -140,7 +128,16 @@ def install(bp, mirror_class, rig_path, look_path):
         h.set("OwnHasFrom", True)
         k = h.fork(done, h.y + 300)
         km = peer_knock.Maths(k)
-        k.run(me + "StartOwnFlinch", FromX=km.part(k.get("OwnFrom"), "X"), FromY=km.part(k.get("OwnFrom"), "Y"), HasFrom=k.get("OwnHasFrom"))
+        k.run(me + "StartOwnFlinch", FromX=km.part(k.get("OwnFrom"), "X"), FromY=km.part(k.get("OwnFrom"), "Y"),
+              HasFrom=k.get("OwnHasFrom"), Head=head_hit(k))
+        # the room's shooter: where its figure stands (not shown: from the front)
+        n = h.fork(named, h.y + 600)
+        pawn = n.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+        peers = pp.cast_component(n, n.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(PEERS)), PEERS)
+        feet = n.node_of(pp.class_path(PEERS) + ":PeerFeet", peers, Id=by(n))
+        nm = peer_knock.Maths(n)
+        n.run(me + "StartOwnFlinch", FromX=nm.part(pp.out(feet, "Feet"), "X"), FromY=nm.part(pp.out(feet, "Feet"), "Y"),
+              HasFrom=pp.out(feet, "Found"), Head=head_hit(n))
     # a new saber swing: the cut starts
     if saber_cls:
         found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(SABER))
@@ -153,5 +150,4 @@ def install(bp, mirror_class, rig_path, look_path):
 
 
 def defaults(cdo):
-    cdo.set_editor_property("SelfHitAge", 9.0)
     cdo.set_editor_property("OwnSwingStamp", -100.0)

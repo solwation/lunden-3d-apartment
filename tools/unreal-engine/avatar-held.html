@@ -51,7 +51,8 @@ const phone = key === 'phone' ? typePose(1, -1) : null;
 const target = { 'reach-handle': [-0.25, 1.0, 0.55], 'reach-low': [0.3, 0.2, 0.5] }[key], reach = target ? reachPose(target, REACH.up + REACH.hold / 2) : null;
 // key=aim-<weapon>: the aim pose at ?pitch= (degrees), from its right side (test_peer_aim.py)
 // key=self-stand / self-hit-left / self-swing: our mirror image holding the saber, a body hit from its left at the torso's peak,
-// the saber's cut at its middle (test_self_hit.py; the canvas is flipped as a mirror shows it)
+// the saber's cut at its middle (test_self_hit.py; the canvas is flipped as a mirror shows it); self-head-left a head hit from its
+// left 0.1 s on, self-twice-left two body hits from its left 0.1 s apart, 0.2 s after the first (HitFx sums them)
 const self = key.startsWith('self-');
 const weapon = key.startsWith('aim-') ? key.slice(4) : self ? 'saber' : null, pitch = Number(q.get('pitch') ?? 35) * Math.PI / 180;
 const aim = weapon ? aimPose(weapon, pitch) : null, prop = weapon ? ghostProp(weapon) : null;
@@ -174,9 +175,14 @@ window.__shot = () => {
     const held = () => { const R = armTarget.forward(-1, 0.04); R.at[0] += 0.45 * sw; R.at[1] += 0.1 * sw; return { R }; };
     let ms = 0; avatar.hitFx = new HitFx(() => ms);
     for (let i = 0; i < 60; i++) { avatar.setGrip('R', 'relaxed'); posed({ hands: held() }, 0); }
-    if (key === 'self-hit-left') { // flinchSelf: the shot travels to its right ([x its left, z forward]), 0.1 s on
-      avatar.hitFx.kick([-1, 0], false, 0);
+    if (key === 'self-hit-left' || key === 'self-head-left') { // flinchSelf: the shot travels to its right ([x its left, z forward]), 0.1 s on
+      avatar.hitFx.kick([-1, 0], key === 'self-head-left', 0);
       for (ms = 0; ms <= 100; ms += 1000 / 60) posed({ hands: held() }, 0);
+    }
+    if (key === 'self-twice-left') {
+      avatar.hitFx.kick([-1, 0], false, 0);
+      avatar.hitFx.kick([-1, 0], false, 100);
+      for (ms = 0; ms <= 200; ms += 1000 / 60) posed({ hands: held() }, 0);
     }
     root.updateWorldMatrix(true, true);
     root.worldToLocal(avatar.hand('R', tmp));

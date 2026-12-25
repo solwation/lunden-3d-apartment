@@ -13,6 +13,8 @@ cloudflare/players.js COMBAT; the launcher's unreal/Launcher/SharedRoom.cs NerfS
                              sound at its start); `hit` the room's word that our dart hit (the badge "Träff!" / "Huvudträff!"
                              for COMBAT.hitMarker.lifeMs, the room's award points, sfx.playerHit and a splat at the figure);
                              `hurt` we were hit (COMBAT.flash s of red, sfx.ouch; the lives are the room's, #2293).
+  OnHurtBy(By, Head)         #2348: a hurt row's shooter (the room's `by`, "" from an older launcher's five-field row) and
+                             head hit, kept in HurtBy / HurtHead for our own flinch (self_hit.py), then OnHurt.
 #3079: Foes counts a figure holding any weapon (peer_torch.ARMED); an `a` row with the weapon as an eleventh field is another
 player's shot with that weapon (weapons_shared.FireRemoteWeapon), a `hit` row with the weapon as an eighth field our hit with it
 (the badge and the splat, but sfx.playerHit only for the blaster, as combat.js hit).
@@ -42,7 +44,7 @@ def variables(snd, obj):
             "SharedTargetLive": pp.BOOL, "LastTargetWelcome": pp.INT,
             # test log
             "ShotsSent": pp.INT, "LastSentTo": pp.STRING, "RemoteShots": pp.INT, "HitsConfirmed": pp.INT, "PvpPoints": pp.INT, "KillsConfirmed": pp.INT,
-            "HurtsTaken": pp.INT, "LastHitTo": pp.STRING, "PredictSteps": pp.INT,
+            "HurtsTaken": pp.INT, "HurtBy": pp.STRING, "HurtHead": pp.BOOL, "LastHitTo": pp.STRING, "PredictSteps": pp.INT,
             "TargetHitsSent": pp.INT, "LastTargetSent": pp.STRING, "QuietPlaces": pp.INT}
 
 
@@ -226,6 +228,11 @@ def graphs(bp, base):
           Color=u.LinearColor(0.78, 0, 0, 1), bShouldFadeAudio=False, bHoldWhenFinished=False)
     g.run("GameplayStatics:PlaySound2D", Sound=g.get("OuchSound"), VolumeMultiplier=g.get("Volume"))
 
+    # OnHurtBy(By, Head): #2348 the row's shooter and head hit, then OnHurt
+    g, p = pp.function(bp, "OnHurtBy", [("By", pp.STRING), ("Head", pp.BOOL)])
+    g.set("HurtBy", p["By"])
+    g.set("HurtHead", p["Head"])
+    g.run(base + "OnHurt")
 
 
 def send_target_graph(bp, base):
@@ -342,8 +349,12 @@ def read_graph(bp, base):
                                                                                        B=h.op("EqualEqual_IntInt", A=n, B=8))))
     h.run(base + "OnHit", Fields=fields)
     u2 = h.fork(not_hit, h.y + 300)
-    u2.branch(u2.op("BooleanAND", A=string_eq(u2, kind, "hurt"), B=u2.op("EqualEqual_IntInt", A=n, B=5)))
-    u2.run(base + "OnHurt")
+    # `hurt`: seq, kind, id, lives, dead, then (#2348) the shooter and the head hit; an older launcher's row stops at dead
+    not_old = u2.branch(u2.op("BooleanAND", A=string_eq(u2, kind, "hurt"), B=u2.op("EqualEqual_IntInt", A=n, B=5)))
+    u2.run(base + "OnHurtBy", By="", Head=False)
+    u3 = u2.fork(not_old, u2.y + 300)
+    u3.branch(u3.op("BooleanAND", A=string_eq(u3, kind, "hurt"), B=u3.op("EqualEqual_IntInt", A=n, B=7)))
+    u3.run(base + "OnHurtBy", By=u3.item(fields, 5), Head=string_eq(u3, u3.item(fields, 6), "1"))
     g = g.fork(done, g.y + 1200)
     g.set("LastSharedSeq", lget(g, "Newest"))
     g.set("SharedSeen", True)

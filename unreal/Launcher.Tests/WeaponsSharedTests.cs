@@ -83,7 +83,7 @@ public sealed partial class PlayerBridgeTests
             int Life(string[] s) => s.Length > 0 && s[0].Split('\t') is { Length: 6 } h ? int.Parse(h[2], Inv) : -1;
             static string[]? Row(string[] s, string kind, string first, string w) =>
                 s.Select(r => r.Split('\t')).LastOrDefault(f => f.Length > 3 && f[1] == kind && f[2] == first && f[^1] == w);
-            int Hurts(string[] s) => s.Count(r => r.Split('\t') is { Length: 5 } f && f[1] == "hurt");
+            int Hurts(string[] s) => s.Count(r => r.Split('\t') is { Length: 7 } f && f[1] == "hurt" && f[5] == web.Id);
 
             await web.Do(new { feet = new[] { -4.5, 0, 1.5 } });
             string ownId = "";

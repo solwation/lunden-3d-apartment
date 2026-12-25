@@ -5453,8 +5453,11 @@ knockout: the figure sinks, bends forwards with the head down and topples about 
 `BP_LundenAvatar.HitTorso` / `HitHead`, which `avatar_turn.py` adds to the spine's and the head's lean, and tilts the
 `Figure` component. Numbers: `avatar-contract.json` `hit` and `knock`.
 
+Several kicks add up as the web's `HitFx`: up to `kicks` (four) play at once, each its own spring from when it came,
+summed and then capped at `max` (`peer_knock.py` `kick_variables` / `push_kick` / `sum_kicks`, shared with our own flinch).
+
 Differences from the web: only the onlookers' path exists, so the shooter's own client also sees a body flinch (no
-head hit) and every hit grimaces; one kick plays at a time (the web sums up to four); the whole figure, pick box
+head hit) and every hit grimaces; the whole figure, pick box
 included, stays where it fell until the collapse ends; the arms keep their pose instead of going slack. Our own
 figures' flinch is the next section.
 
@@ -5472,13 +5475,20 @@ image's and the first-person body's faces (`src/combat.js` `hurt`, #2031) and ki
 `src/ghosts.js` `swingSelf`) starts the mirror image's cut: `SwingSw` over `SWING` s, which the mirror's held pose and
 `WeaponStep` turn into the right hand sweeping across and the saber turning with it, as another player's.
 
-Differences from the web: the launcher's `hurt` row carries neither the shooter (`by`) nor `head`, so the shooter is the
-nearest figure holding a weapon (`BP_LundenNerf.Foes`; nobody armed: a hit from the front, as `flinchSelf` without `by`)
-and every hit is the body's; one kick plays at a time.
+The launcher's `hurt` row (`SharedRoom.cs`) is `seq hurt id lives dead by head`: the room's shooter (`by`, "" when the
+room sent none) and its head hit (`1`/`0`). `BP_LundenNerf.ReadShared` passes them to `OnHurtBy`, which keeps them in
+`HurtBy` / `HurtHead` before `OnHurt`. The kick goes away from the shooter's shown figure
+(`BPC_LundenNetworkPeers.PeerFeet`; not shown: a hit from the front, as `flinchSelf` without a Ghost) and is the head
+hit's (`hitKick` with `head`: the head turns first, the torso a little and `lag` s late) when the row says so. An older
+launcher's five-field row still counts, without a shooter: then the nearest figure holding a weapon
+(`BP_LundenNerf.Foes`) is taken, with nobody armed a hit from the front. Several kicks add up as for other players.
 
-After a change: `build_avatar_looks.py --mirror-only` (lock `BP_LundenMirror`, `BPC_LundenLook`, `M_LundenMirror`).
-Test: `tests/test_self_hit.py` (`run-tests.ps1 -WithRhi -FixedFps 20`). Results:
-[docs/verification/2348/self-hit/](../verification/2348/self-hit/README.md).
+After a change: `build_nerf.py` (lock `BP_LundenNerf`) when `nerf_shared.py` changes, `build_avatar_looks.py
+--mirror-only` (lock `BP_LundenMirror`, `BPC_LundenLook`, `M_LundenMirror`; its stamp includes `peer_knock.py`).
+Test: `tests/test_self_hit.py` (`run-tests.ps1 -WithRhi -FixedFps 20`), `dotnet test unreal/Launcher.Tests --filter
+FullyQualifiedName~PeerLives` (the `hurt` row). Results:
+[docs/verification/2348/self-hit/](../verification/2348/self-hit/README.md),
+[docs/verification/2348/hurt-by/](../verification/2348/hurt-by/README.md).
 
 ## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
 
