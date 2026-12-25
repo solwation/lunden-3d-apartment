@@ -708,6 +708,8 @@ def build_life_functions(bp, life, helpers, social=None):
         avatar_social.build_social_functions(bp, social, helpers)
         import avatar_idle  # #2348: StepIdle (after the gestures and dances, which it gives way to)
         avatar_idle.build_idle_functions(bp, social, helpers)
+        import avatar_sleep  # #2348: StepSleep (lying down, getting up, sleep)
+        avatar_sleep.build_sleep_functions(bp, helpers)
 
     # 9. StepLife(Delta) + public setters + SyncSelfState
     _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=bool(social))
@@ -1206,6 +1208,9 @@ def _build_breath(bp, life, helpers, avatar_cls):
         "ch0": CH["chest"][0], "ch1": CH["chest"][1], "be0": CH["belly"][0], "be1": CH["belly"][1],
         "shd0": CH["shoulder"][0], "shd1": CH["shoulder"][1], "ln0": CH["lean"][0], "ln1": CH["lean"][1],
         "rad2deg": 180.0 / math.pi,
+        # #2348: slower breathing asleep (src/avatarsleep.js, AVATAR_SLEEP.breath)
+        "sleep": fn.get("SleepDepth") if helpers.get("gestures") else 0.0,
+        "slow": 1.0 - json.loads((Path(__file__).resolve().parents[1] / "avatar-sleep.json").read_text(encoding="utf-8"))["sleep"]["breath"],
     }).run("""
         dt = clamp(dt0, 0, maxDt)
         run = max(clamp((spd - 210) / 90, 0, 1), clamp(cueRun, 0, 1))
@@ -1217,7 +1222,7 @@ def _build_breath(bp, life, helpers, avatar_cls):
         npant = clamp(pant + (ef - pant) * (1 - exp(-dt / ptau)), 0, 1)
         k = max(ef, npant)
         drv = max(k, nh * hb)
-        rate = r0 + (r1 - r0) * drv
+        rate = (r0 + (r1 - r0) * drv) * (1 - slow * sleep)
         nph = fmod(phase + rate * dt, 1)
         crossed = select(phase < ex, select(nph >= ex or nph < phase, 1, 0), select(nph >= ex and nph < phase, 1, 0))
         exhaled = crossed > 0.5
@@ -1412,6 +1417,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     fn.exec_call(mine("StepBlink"), Delta=d)
     fn.exec_call(mine("StepGaze"), Delta=d)
     if gestures:
+        fn.exec_call(mine("StepSleep"), Delta=d)  # #2348 (after StepBlink: the lids stay shut)
         fn.exec_call(mine("StepGesture"), Delta=d)
         fn.exec_call(mine("StepReact"), Delta=d)  # #2996: a BIO reaction over the gestures, before the face reads its cue
         fn.exec_call(mine("StepMouth"), Delta=d)  # #3224: another player's sip / bite, the arm to the mouth

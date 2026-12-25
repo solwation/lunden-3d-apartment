@@ -56,6 +56,7 @@ def build(bp, rig, look, child_actor, rig_path, look_path):
         clothing = g.get("Look", pp.class_path(rig_path), avatar)
         lk = pp.class_path(look_path)
         k, a = g.get("GymKind"), g.get("GymPhase")
+        g.set("SleepOff", g.op("Greater_IntInt", A=k, B=0), lk, clothing)  # #2348: no lying down or sleep on a bench
         g.set("GymAlpha", g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.item(g.get("GymShown"), k)), lk, clothing)
         for side, low, high, pole in (("L", "GymLeft", "GymLeftUp", "GymPoleLs"), ("R", "GymRight", "GymRightUp", "GymPoleRs")):
             g.set("GymHand" + side, g.op("VLerp", A=g.item(g.get(low), k), B=g.item(g.get(high), k), Alpha=a), lk, clothing)

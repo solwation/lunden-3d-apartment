@@ -5,7 +5,8 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const [base, out, only] = process.argv.slice(2); // only: a comma list of shot names (default all)
 const SHOTS = ['cup', 'bag', 'box', 'binoculars', 'flashlight', 'phone', 'reach-handle', 'reach-low',
-  'aim-rifle', 'aim-nerf', 'aim-bow', 'aim-wand', 'aim-saber', 'aim-ball'].map((name) => ({ name }));
+  'aim-rifle', 'aim-nerf', 'aim-bow', 'aim-wand', 'aim-saber', 'aim-ball',
+  'sleep-sit', 'sleep-legs', 'sleep-lie', 'sleep-side'].map((name) => ({ name }));
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatar2348-'));

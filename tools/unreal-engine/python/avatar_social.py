@@ -46,7 +46,7 @@ EASE_SECONDS = 0.15
 SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepCarryPhone", "StartReach", "StepReachPose", "StepCarryReach",
                     "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
-                    "StartDance", "StepDance", "StepIdle")
+                    "StartDance", "StepDance", "StepIdle", "StepSleep")
 
 
 def social_vars():

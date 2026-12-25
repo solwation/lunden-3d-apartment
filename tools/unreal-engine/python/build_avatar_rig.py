@@ -37,6 +37,7 @@ Values come from tools/unreal-engine/avatar-contract.json (written from src/conf
 
 Run (Windows checkout; lock every .uasset under Avatar/Rig and Avatar/Animation first):
     node tools/unreal-engine/avatar-lie.mjs
+    node tools/unreal-engine/avatar-sleep.mjs        (#2348: lying down / getting up; --sleep-only adds just these)
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_rig.py [--force | --check]
 A run whose inputs are unchanged (metadata Lunden.SpecHash on BP_LundenAvatar) saves nothing; --check fails when an
 asset is missing or was built from other inputs. Writes Saved/avatar-rig-build.json and logs LUNDEN_AVATAR_RIG_OK.
@@ -99,6 +100,12 @@ RTG = RIG + "/RTG_LundenWebToMannequin"
 SIT = ANIM + "/AS_LundenSit"
 LIE = ANIM + "/AS_LundenLie"
 LONG_SIT = ANIM + "/AS_LundenLongSit"
+# #2348: lying down and getting up (node tools/unreal-engine/avatar-sleep.mjs: the web's sequence in the bed's frame)
+SLEEP_DIR = PROJECT / "Saved/avatar-sleep"
+SLEEP_INPUTS = ("tools/unreal-engine/avatar-sleep.mjs", "tools/unreal-engine/avatar-lie.mjs", "tools/buildavatarglb.mjs", "src/avatar.js", "src/avatarmotion.js",
+                "src/config.js", "src/olof.js", "src/remote-pose.js")
+SLEEP_CONTRACT = REPO / "tools/unreal-engine/avatar-sleep.json"
+SLEEP_CLIPS = {"lieDown": ANIM + "/AS_LundenLieDown", "lieUp": ANIM + "/AS_LundenLieUp"}
 # #2707: the web's swimming figure (node tools/unreal-engine/swim-pose.mjs): four looping clips, blended by SwimAmt,
 # StrokeAmt and DiveAmt (BP_LundenPeer sets them from a remote player's feet in the river and its crouch flag)
 SWIM_DIR = PROJECT / "Saved/avatar-swim"
@@ -482,6 +489,27 @@ def retarget_long_sit():
     retarget_pose(LONG_SIT_GLB, LONG_SIT_INPUTS, LONG_SIT, "tools/unreal-engine/avatar-longsit.mjs", "LongSit")
 
 
+def retarget_sleep():
+    """#2348: the two sequences, retargeted as the lying pose; `probe` reports where the clips' ends put the bones next to
+    AS_LundenLie's (component cm), which the down clip must meet."""
+    for clip in json.loads(SLEEP_CONTRACT.read_text(encoding="utf-8"))["clips"]:
+        retarget_pose(SLEEP_DIR / f"AvatarSleep_{clip['name']}.glb", SLEEP_INPUTS, SLEEP_CLIPS[clip["name"]],
+                      "tools/unreal-engine/avatar-sleep.mjs", "Sleep" + clip["name"], clip["seconds"])
+    options = u.AnimPoseEvaluationOptions()
+
+    def probe(path, at):
+        pose = u.AnimPoseExtensions.get_anim_pose_at_time(ASSETS.load_asset(path), at, options)
+        found = {}
+        for name in ("pelvis", "head", "foot_l", "foot_r", "hand_l", "hand_r", "calf_l"):
+            t = u.AnimPoseExtensions.get_bone_pose(pose, name, u.AnimPoseSpaces.WORLD).translation
+            found[name] = [round(t.x), round(t.y), round(t.z)]
+        return found
+
+    for label, path, at in (("lie", LIE, 0.0), ("downStart", SLEEP_CLIPS["lieDown"], 0.0), ("downMid", SLEEP_CLIPS["lieDown"], 1.4),
+                            ("downEnd", SLEEP_CLIPS["lieDown"], 2.49), ("upStart", SLEEP_CLIPS["lieUp"], 0.0)):
+        u.log(f"LUNDEN_SLEEP_PROBE {label} {probe(path, at)}")
+
+
 def retarget_swim(only=None):
     """#2707: the four swimming clips, baked and retargeted as the lying pose (each one whole period long, looping);
     #3036: and the two stroke clips (one-shot). `only`: the asset paths to retarget (None: all)."""
@@ -735,6 +763,7 @@ BP_VARS = {
     "MeshDropPerCrouch": VECTOR, "MeshLeanPerCrouch": REAL,
     "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707: set by BP_LundenPeer (0 … 1, eased as the web's avatar)
     "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL,  # #3036: set by BP_LundenPeer (the crawl's clock, the stroke)
+    "LieOn": BOOL, "LieDir": INT, "LieT": REAL,  # #2348: set by BPC_LundenLook StepSleep (the lying down / getting up clips)
     # #3207: how far the kiss lowers the taller partner's hips (cm on the standard figure; BPC_LundenLook.StepHug, the
     # web's kissLift); added to the pelvis offset, the feet stay on the ground by the crouch's two-bone IK
     "KissDrop": REAL,
@@ -931,7 +960,8 @@ ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "J
             "StairRoll": REAL, "StairSink": REAL, "StairShrink": REAL, "StairLift": REAL,
             "FootOffL": REAL, "FootOffR": REAL, "MeshFootL": VECTOR, "MeshFootR": VECTOR,
             "SwimAmt": REAL, "StrokeAmt": REAL, "DiveAmt": REAL,  # #2707
-            "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL}  # #3036
+            "StrokeTime": REAL, "KickT": REAL, "KickAmt": REAL,  # #3036
+            "LieOn": BOOL, "LieDir": INT, "LieT": REAL}  # #2348
 # #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
 # height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
 STAIR_FILTER = 0.25
@@ -988,7 +1018,8 @@ def abp_event_graph(abp, stairs=None, scale=1.0, feet=None):
     sets = []
     sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose",
                "SwimAmt": "SwimAmt", "StrokeAmt": "StrokeAmt", "DiveAmt": "DiveAmt",
-               "StrokeTime": "StrokeTime", "KickT": "KickT", "KickAmt": "KickAmt"}  # #3036
+               "StrokeTime": "StrokeTime", "KickT": "KickT", "KickAmt": "KickAmt",  # #3036
+               "LieOn": "LieOn", "LieDir": "LieDir", "LieT": "LieT"}  # #2348
     for i, (mine, theirs) in enumerate(sources.items()):
         getter = g.get(theirs, class_path(BP_PATH), x=800 + i * 280, y=250)
         link(typed, inp(getter, "self"))
@@ -1304,7 +1335,29 @@ def abp_anim_graph(abp):
     kick = mix(at(KICK_CLIPS, "kick", var("KickT", 0, 3100), 300, 3100), at(KICK_CLIPS, "diveKick", var("KickT", 0, 3300), 300, 3300),
                var("DiveAmt", 300, 3500), 600, 3200)
     swim = mix(crawl, kick, var("KickAmt", 900, 3300), 1000, 2600)
-    water = mix(seated, swim, var("SwimAmt", 900, 2300), 1200, 100)
+    # #2348: lying down / getting up (BPC_LundenLook StepSleep sets LieOn, LieDir 1 down 2 up, LieT s) over the rest
+    def sequence(name, y):
+        node = anim_node(g, "Animation|Sequences|SequenceEvaluator", 300, y, sequence=ASSETS.load_asset(SLEEP_CLIPS[name]))
+        link(var("LieT", 0, y + 100), inp(node, "ExplicitTime"))
+        return node
+
+    lie_down, lie_up = sequence("lieDown", 3700), sequence("lieUp", 3900)
+    goes_down = g.call("KismetMathLibrary:EqualEqual_IntInt", 300, 4100)
+    link(var("LieDir", 0, 4100), inp(goes_down, "A"))
+    value(goes_down, "B", 1)
+    either = anim_node(g, "Animation|Blends|BlendPosesbybool", 600, 3800)
+    link(out(lie_down, "Pose"), inp(either, "BlendPose_0"))
+    link(out(lie_up, "Pose"), inp(either, "BlendPose_1"))
+    link(out(goes_down, "ReturnValue"), inp(either, "bActiveValue"))
+    value(either, "BlendTime_0", 0.0)
+    value(either, "BlendTime_1", 0.0)
+    lying_down = anim_node(g, "Animation|Blends|BlendPosesbybool", 900, 3600)
+    link(out(either, "Pose"), inp(lying_down, "BlendPose_0"))
+    link(out(seated, "Pose"), inp(lying_down, "BlendPose_1"))
+    link(var("LieOn", 600, 4100), inp(lying_down, "bActiveValue"))
+    value(lying_down, "BlendTime_0", 0.4)  # (the web's first leg goes from where the figure stood)
+    value(lying_down, "BlendTime_1", 0.5)  # (and its last leg up to the standing figure)
+    water = mix(lying_down, swim, var("SwimAmt", 900, 2300), 1200, 100)
     link(out(water, "Pose"), inp(root, "Result"))
 
 
@@ -1316,13 +1369,14 @@ def spec_hash(contract_text, rows_text, glb_hash):
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
                  json.dumps(lying_inputs(), sort_keys=True).encode(),
                  json.dumps(lying_inputs(LONG_SIT_INPUTS), sort_keys=True).encode(),
+                 json.dumps(lying_inputs(SLEEP_INPUTS), sort_keys=True).encode(),
                  json.dumps(lying_inputs(SWIM_INPUTS), sort_keys=True).encode(), u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()
 
 
 def all_assets():
-    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, *SWIM_CLIPS.values(), *KICK_CLIPS.values(),
+    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, *SLEEP_CLIPS.values(), *SWIM_CLIPS.values(), *KICK_CLIPS.values(),
                                        ABP_PATH, BP_PATH]
 
 
@@ -1367,6 +1421,20 @@ def main(argv):
         save(ABP_PATH, BP_PATH)
         u.log("LUNDEN_AVATAR_LONG_SIT_BUILD_OK")
         return
+    if "--sleep-only" in argv:  # #2348: the lying down / getting up clips, their variables and the ABP
+        required = [p for p in missing if p not in (LIE, *SLEEP_CLIPS.values())]
+        if required:
+            raise RuntimeError(f"Build the existing avatar rig before adding the sleep sequence: {required}")
+        retarget_lie()  # (the same facing, so that the sequence meets the lying pose)
+        retarget_sleep()
+        bp = ASSETS.load_asset(BP_PATH)
+        variables(bp, BP_VARS)
+        BP.compile_blueprint(bp)
+        build_animation(gait_speeds(contract), contract)
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+        save(ABP_PATH, BP_PATH)
+        u.log("LUNDEN_AVATAR_SLEEP_BUILD_OK")
+        return
     if "--swim-only" in argv:  # #2707: the swimming clips, their variables and the ABP; the rest of the rig stays
         clips = [*SWIM_CLIPS.values(), *KICK_CLIPS.values()]
         required = [p for p in missing if p not in clips]
@@ -1397,6 +1465,7 @@ def main(argv):
     retarget()
     retarget_lie()
     retarget_long_sit()
+    retarget_sleep()
     retarget_swim()
     clips()
     gait = gait_speeds(contract)

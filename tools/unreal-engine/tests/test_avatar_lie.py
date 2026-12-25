@@ -222,6 +222,10 @@ def run():
                                 "E did not enter the real lying spot")
             first = yield from wait_for(lambda: mirror.get_editor_property("FirstPersonRest"), "No local lying body")
             yield from wait(game, .6)
+            # #2348: the mirror figure lies down in steps, as the web's (2.5 s); our own first-person body does not
+            require(mirrored.get_editor_property("LieOn") and not first.get_editor_property("LieOn"),
+                    "Only the mirror figure should be lying down in steps")
+            yield from wait(game, 2.5)
             facing = mirrored.get_actor_forward_vector()
             trace_lie({"local": first, "mirror": mirrored}, facing, result)
             points = {"local": check_lie(first, "first person", facing), "mirror": check_lie(mirrored, "mirror", facing)}

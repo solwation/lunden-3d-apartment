@@ -1,0 +1,86 @@
+{
+ "formatVersion": 1,
+ "writer": "tools/unreal-engine/avatar-sleep.mjs",
+ "sleep": {
+  "down": [
+   0.5,
+   0.9,
+   1.1
+  ],
+  "up": [
+   1,
+   0.8,
+   0.6
+  ],
+  "legsMix": 0.5,
+  "sitFeet": 0.45,
+  "reset": 3,
+  "eyes": {
+   "after": [
+    10,
+    16
+   ],
+   "close": 2.5,
+   "open": 0.6
+  },
+  "breath": 0.55,
+  "ramp": 6,
+  "turn": {
+   "first": [
+    14,
+    30
+   ],
+   "wait": [
+    30,
+    90
+   ],
+   "roll": 0.5,
+   "move": 2.2
+  }
+ },
+ "clips": [
+  {
+   "name": "lieDown",
+   "dir": "down",
+   "seconds": 2.5
+  },
+  {
+   "name": "lieUp",
+   "dir": "up",
+   "seconds": 2.4
+  }
+ ],
+ "upHandover": 1.8,
+ "samples": [
+  {
+   "t": 5,
+   "eyes": 0,
+   "depth": 0,
+   "roll": 0
+  },
+  {
+   "t": 11,
+   "eyes": 0.42,
+   "depth": 0.175,
+   "roll": 0
+  },
+  {
+   "t": 13.5,
+   "eyes": 1,
+   "depth": 0.592,
+   "roll": 0
+  },
+  {
+   "t": 17,
+   "eyes": 1,
+   "depth": 1,
+   "roll": 0
+  },
+  {
+   "t": 29.7,
+   "eyes": 1,
+   "depth": 1,
+   "roll": -0.5
+  }
+ ]
+}

@@ -5453,6 +5453,30 @@ run-python.ps1 tools/unreal-engine/python/build_network_peers.py
 Tests: `tests/test_peer_aim.py`, `tests/test_own_held.py` (`run-tests.ps1 -WithRhi`); the web pictures:
 `capture-avatar-held.cjs` (`aim-*`). Results: [docs/verification/2348/aim/](../verification/2348/aim/README.md).
 
+## Avatars: lying down, getting up and sleep (#2348)
+
+As `src/avatarsleep.js`, `src/avatarmotion.js` (`lieKeyframes`, `sequenceAt`) and `src/ghosts.js` animate, for another
+player's figure and our own mirror figure; our own first-person body skips it, as the web resets the sequence there.
+`avatar-sleep.mjs` writes `avatar-sleep.json` and bakes the web's down and up sequences in the bed's frame;
+`build_avatar_rig.py` retargets them (`AS_LundenLieDown` / `AS_LundenLieUp`) and `ABP_LundenAvatar` plays them at `LieT`.
+`BPC_LundenLook.StepSleep` (`avatar_sleep.py`) starts them when the pose turns to or from 2, keeps the Body by the bed
+while getting up and glides it to the player on the last leg, shuts the eyes and slows the breath after 10 … 16 s, and
+turns the sleeper on the side about the hips. Lying on a gym bench is excluded (`SleepOff`, set by `SetGym`). The lying
+pose `AS_LundenLie` is now exported with the retargeter's facing (`avatar-lie.mjs`, as the swim clips, #3228): before,
+the figure's left limbs were on its right side.
+
+```text
+node tools/unreal-engine/avatar-lie.mjs
+node tools/unreal-engine/avatar-sleep.mjs [--check]
+git lfs lock BP_LundenAvatar, ABP_LundenAvatar, AS_LundenLie*, BPC_LundenLook, BP_LundenPeer, BPC_LundenNetworkPeers
+run-python.ps1 tools/unreal-engine/python/build_avatar_rig.py --sleep-only
+run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py --choices-only
+run-python.ps1 tools/unreal-engine/python/build_network_peers.py
+```
+
+Tests: `tests/test_peer_sleep.py`, `tests/test_avatar_lie.py` (`run-tests.ps1 -WithRhi`); the web pictures:
+`capture-avatar-held.cjs` (`sleep-*`). Results: [docs/verification/2348/sleep/](../verification/2348/sleep/README.md).
+
 ## Avatars: greeting, talking to and hugging another player (#2672)
 
 The web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and

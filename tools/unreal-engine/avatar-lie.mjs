@@ -13,20 +13,28 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const inputs = ['tools/unreal-engine/avatar-lie.mjs', 'tools/buildavatarglb.mjs', 'src/config.js', 'src/olof.js', 'src/remote-pose.js'];
 const sha = data => createHash('sha256').update(data).digest('hex');
 
+// #3228 / #2348: the retargeter measures each source bone against a rest that faces the other way, so every bone is
+// exported as its web rotation followed by half a turn in its own frame (as swim-pose.mjs does). Without it the pelvis and
+// spine came out turned: the lying figure's left limbs were on its right side.
+const HALF = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+const HALF_BACK = HALF.clone().invert();
+export function facing(bone) {
+  if (bone.name === 'hips') return [bone.quaternion.clone().multiply(HALF), bone.position.clone()];
+  return [HALF_BACK.clone().multiply(bone.quaternion).multiply(HALF), bone.position.clone().applyQuaternion(HALF_BACK)];
+}
+
 export function lyingClip(scene, bones) {
   const bind = bones.map(bone => ({ position: bone.position.clone(), rotation: bone.quaternion.clone() }));
   applyRestPose({ object: scene, bones: Object.fromEntries(bones.map(bone => [bone.name, bone])), head: new THREE.Vector3() }, LIE);
-  const tracks = bones.flatMap((bone, index) => {
-    const rotation = bone.quaternion.toArray();
+  const tracks = bones.flatMap((bone) => {
+    const [turned, placed] = facing(bone), rotation = turned.toArray();
     const keys = [new THREE.QuaternionKeyframeTrack(`${bone.name}.quaternion`, [0, 1], [...rotation, ...rotation])];
-    if (bone.name === 'hips' || !bone.position.equals(bind[index].position)) {
-      const position = bone.position.toArray();
-      keys.push(new THREE.VectorKeyframeTrack(`${bone.name}.position`, [0, 1], [...position, ...position]));
-    }
-    bone.position.copy(bind[index].position);
-    bone.quaternion.copy(bind[index].rotation);
+    const position = placed.toArray();
+    keys.push(new THREE.VectorKeyframeTrack(`${bone.name}.position`, [0, 1], [...position, ...position]));
     return keys;
   });
+  // (the skeleton goes back to its bind pose, the retargeter's reference)
+  bones.forEach((bone, i) => { bone.position.copy(bind[i].position); bone.quaternion.copy(bind[i].rotation); });
   scene.updateMatrixWorld(true);
   return new THREE.AnimationClip('lie', 1, tracks);
 }
