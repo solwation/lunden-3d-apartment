@@ -81,7 +81,9 @@ test('Avatar.update: feet leave the gait and tuck in the air, hips drop on landi
   const THREE = await import('three');
   const av = new Avatar('jump-2140'), foot = new THREE.Vector3(), hip = new THREE.Vector3();
   const y = (j) => { for (let i = 0; i < 40; i++) av.update(DT, { speed: 0, jump: j }); av.object.updateMatrixWorld(true); av.bones.footL.getWorldPosition(foot); av.bones.hips.getWorldPosition(hip); return [foot.y, hip.y]; };
+  const head = new THREE.Vector3(), tilt = () => { av.object.updateMatrixWorld(true); av.bones.head.getWorldPosition(head); av.bones.hips.getWorldPosition(hip); return head.clone().sub(hip).applyQuaternion(av.object.getWorldQuaternion(new THREE.Quaternion()).invert()).z; };
   const [f0, h0] = y({ vy: 0, height: 0, ahead: null, off: false });
+  const z0 = tilt(); // #3313: the head's forward offset over the hips standing
   const [f1] = y({ vy: 3, height: 0.4, ahead: null, off: false });
   assert.ok(f1 > f0 + 0.15, `tucked foot ${f1} over ${f0}`);
   av.update(DT, { speed: 0, jump: { vy: 0, height: 0, ahead: null, off: false } }); // touches down from 2.5 m
@@ -90,6 +92,8 @@ test('Avatar.update: feet leave the gait and tuck in the air, hips drop on landi
   av.update(DT * 5, { speed: 0, jump: { vy: 0, height: 0, ahead: null, off: false } });
   av.object.updateMatrixWorld(true); av.bones.hips.getWorldPosition(hip);
   assert.ok(hip.y < h0 - 0.08, `hips ${hip.y} under ${h0}`);
+  const z1 = tilt();
+  assert.ok(z1 > z0 + 0.03, `#3313: the landing tips the torso forward (head ${z1.toFixed(3)} m ahead of the hips, ${z0.toFixed(3)} standing)`);
   const [, h2] = y({ vy: 0, height: 0, ahead: null, off: false });
   assert.ok(Math.abs(h2 - h0) < 0.02, 'standing again');
 });

@@ -645,7 +645,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     poseFrame[3] = by; poseFrame[4] = this.avatar.object.scale.z; poseFrame[5] = this.avatar.object.scale.y;
     transitionPose(this.avatar, dt, poseKey, hands, poseFrame, this.poseCarry, n => this.restKey(n)); // #2163
     this.avatar.collectPose = false;
-    if (this.carryLean && this.avatar.pendingPose && !amount && !air) this.avatar.pendingPose.lean += this.carryLean; // #2144
+    if (this.carryLean && this.avatar.pendingPose && !amount && !air) this.avatar.pendingPose.lean -= this.carryLean; // #2144; #3313: AVATAR_CARRY / AVATAR_AIM `lean` is negative = back, poseOlof's positive = back
     if (mouthLean && this.avatar.pendingPose && !amount && !air) this.avatar.pendingPose.lean += mouthLean; // #2160
     if (cueLean && this.avatar.pendingPose && !amount && !air && !this.pose) this.avatar.pendingPose.lean += cueLean; // #2162
     poseOlof(this.avatar, this.avatar.pendingPose);

@@ -150,26 +150,26 @@ window.__shot = () => {
   const hands = { R: carry.R ?? armTarget.forward(-1, 0.04) };
   if (carry.L) hands.L = carry.L;
   if (free) delete hands.R;
-  for (let i = 0; i < 60; i++) { avatar.setGrip('R', AVATAR_GRIP.byCategory[key] ?? 'relaxed'); avatar.update(1 / 30, { hands, lean: carry.lean }); }
+  // #3313: Avatar.update takes no lean; add one to the collected pose as src/ghosts.js animate does (`lean` in poseOlof's sense, + = back)
+  const posed = (inp, lean) => { avatar.collectPose = true; avatar.update(1 / 30, inp); avatar.collectPose = false; if (avatar.pendingPose) { avatar.pendingPose.lean += lean; poseOlof(avatar, avatar.pendingPose); } };
+  for (let i = 0; i < 60; i++) { avatar.setGrip('R', AVATAR_GRIP.byCategory[key] ?? 'relaxed'); posed({ hands }, -carry.lean); } // (AVATAR_CARRY: negative = back)
   if (phone) {
     for (let i = 0; i < 60; i++) {
       avatar.setGrip('R', 'flat'); avatar.setPhone(1, 1 / 30);
-      avatar.update(1 / 30, { hands: { R: phone.hand }, pitch: phone.head });
-      if (avatar.pendingPose) avatar.pendingPose.lean += phone.lean;
+      posed({ hands: { R: phone.hand }, pitch: phone.head }, phone.lean);
     }
   }
   if (reach) {
     const hand = reach.side < 0 ? 'R' : 'L';
     for (let i = 0; i < 60; i++) {
       avatar.setGrip('R', 'relaxed');
-      avatar.update(1 / 30, { hands: { [hand]: reach.hand }, pitch: reach.head, crouch: reach.crouch });
-      if (avatar.pendingPose) avatar.pendingPose.lean += reach.lean;
+      posed({ hands: { [hand]: reach.hand }, pitch: reach.head, crouch: reach.crouch }, reach.lean);
     }
   }
   if (aim) {
     for (let i = 0; i < 90; i++) {
       avatar.setGrip('R', 'relaxed');
-      avatar.update(1 / 30, { hands: { R: aim.R ?? armTarget.forward(-1, 0.04), ...(aim.L && { L: aim.L }) }, pitch, lean: aim.lean });
+      posed({ hands: { R: aim.R ?? armTarget.forward(-1, 0.04), ...(aim.L && { L: aim.L }) }, pitch }, -aim.lean); // (AVATAR_AIM: negative = back)
     }
     root.updateWorldMatrix(true, true);
     root.worldToLocal(avatar.hand('R', tmp));
