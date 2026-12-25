@@ -15,7 +15,8 @@
 // the JSON records their SHA-256). --check fails when the JSON no longer matches the web.
 //
 // Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): the nose's form, the gender's
-// face form, tucking the hair under a hat, cloth, freckles, make-up other than lipstick, patterns.
+// face form, tucking the hair under a hat, cloth, patterns. Freckles, birthmarks, uneven tone, blush, mascara, eyeliner and
+// age's folds are M_LundenLook's (#2348, `skin` and `shape.ageLook` below).
 //
 // Face and head sliders (#2348): eye size and shape, nose size and width, ears, brow thickness and height, head width,
 // length and jaw, and the neck are morph targets too (`faceMorphs` below). Each is the web's faceShape offset for one
@@ -382,7 +383,95 @@ const shapeTable = {
   // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams); the shader's constants are config.js AVATAR_AGE
   age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
   ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
-    strength: C.AVATAR_AGE.strength, brow: C.AVATAR_AGE.brow, mouth: C.AVATAR_AGE.mouth, bag: C.AVATAR_AGE.bag, bagTint: C.AVATAR_AGE.bagTint, bagK: C.AVATAR_AGE.bagK },
+    strength: C.AVATAR_AGE.strength, brow: C.AVATAR_AGE.brow, mouth: C.AVATAR_AGE.mouth, bag: C.AVATAR_AGE.bag, bagTint: C.AVATAR_AGE.bagTint, bagK: C.AVATAR_AGE.bagK,
+    // #2348 the face's folds (src/avatarsculpt.js scAge, its ageHeight): the forms [depth, ax, ay, bx, by, σ, smile gain, σ left] with
+    // their defaults filled in, the groove's darkening (avatarage.js ageColor), and the sculpt's normal fade, front, cavity and the
+    // head's width warp that scLocal undoes
+    forms: Object.values(C.AVATAR_AGE.forms).map(([d, ax, ay, bx, by, s, gain = 0, s2 = s]) => [d, ax, ay, bx, by, s, gain, s2]),
+    shade: C.AVATAR_AGE.shade, shadeDepth: C.AVATAR_AGE.shadeDepth, fadeFine: C.AVATAR_SCULPT.fade.fine, front: C.AVATAR_SURFACE.face.front,
+    cavity: C.AVATAR_SCULPT.cavity, warp: C.AVATAR_FACE.warp },
+};
+
+// --- #2348 the skin's details: freckles, birthmarks, uneven tone (src/avatarskinvar.js), blush, mascara and eyeliner --------
+// (src/avatarmakeup.js). The spots' placement is the web's own skinVarSpots per skin seed and skin tone: one row each, in
+// M_LundenLook as a constant table. A row holds the most freckles (a smaller amount is their first ones, as the web's list),
+// the birthmarks and the flush zones, each [x, y, r, k] in the head bone's bind frame (r 0: an empty slot). Checked below
+// against the web's own uniforms (applySkinVarLook) for every seed, tone and choice.
+const REGIONS_SKIN = 0; // src/avatar.js REGION.skin
+const SV = await import(pathToFileURL(path.join(ROOT, 'src/avatarskinvar.js')).href);
+const MK = await import(pathToFileURL(path.join(ROOT, 'src/avatarmakeup.js')).href);
+const SVC = C.AVATAR_SKIN_VARIATION, TONES = C.SKIN_TONES.length;
+const SLOTS = { freckles: SVC.counts[SVC.counts.length - 1], marks: SVC.mark[1], flush: SVC.flush[0] };
+if (SLOTS.freckles + SLOTS.marks + SLOTS.flush > SVC.max) failures.push('skin: the spots no longer fit the web\'s uniform array (it would cut some)');
+const spotLook = (seed, tone, freckles, marks, blotch) => ({ skin: C.SKIN_TONES[tone].c, skinSeed: seed, freckles, marks, blotch });
+const spotRows = [];
+for (let seed = 0; seed < SVC.seeds; seed++) for (let tone = 0; tone < TONES; tone++) {
+  const s = SV.skinVarSpots(spotLook(seed, tone, SVC.counts.length - 1, 1, 1)), row = [];
+  for (const [list, n] of [[s.freckles, SLOTS.freckles], [s.marks, SLOTS.marks], [s.flush, SLOTS.flush]])
+    for (let i = 0; i < n; i++) row.push(...(list[i] ? [list[i].x, list[i].y, list[i].r, list[i].k].map(r6) : [0, 0, 0, 0]));
+  spotRows.push(row);
+}
+/** The uniforms M_LundenLook derives from a row and the choices (its LundenAvatarColor reads the table the same way). */
+function spotsFromRow(row, freckles, marks, blotch) {
+  const at = (i) => row.slice(i * 4, i * 4 + 4), out = [];
+  for (let i = 0; i < Math.min(SVC.counts[freckles], SLOTS.freckles); i++) if (at(i)[2] > 0) out.push(at(i));
+  if (marks) for (let i = 0; i < SLOTS.marks; i++) { const p = at(SLOTS.freckles + i); if (p[2] > 0) out.push([p[0], p[1], p[2], 1 + p[3]]); }
+  if (blotch) for (let i = 0; i < SLOTS.flush; i++) { const p = at(SLOTS.freckles + SLOTS.marks + i); if (p[2] > 0) out.push([p[0], p[1], p[2], -p[3]]); }
+  return out;
+}
+let spotLooks = 0;
+for (let seed = 0; seed < SVC.seeds; seed++) for (let tone = 0; tone < TONES; tone++)
+  for (let f = 0; f < SVC.counts.length; f++) for (let m = 0; m < 2; m++) for (let b = 0; b < 2; b++) {
+    const u = SV.skinVarUniforms(), n = SV.applySkinVarLook(u, spotLook(seed, tone, f, m, b)), mine = spotsFromRow(spotRows[seed * TONES + tone], f, m, b);
+    const web = u.uSkinSpot.value.slice(0, n).map((v) => [v.x, v.y, v.z, v.w]);
+    spotLooks++;
+    if (web.length !== mine.length || web.some((w, i) => w.some((c, j) => Math.abs(c - mine[i][j]) > 2e-6)))
+      failures.push(`skin: spots of seed ${seed}, tone ${tone}, freckles ${f}, marks ${m}, blotch ${b} differ from the web's`);
+    if (Math.abs(u.uSkinVar.value.y - (b ? SVC.under[4] : 0)) > 1e-9) failures.push('skin: the under-eye strength is no longer blotch ? under[4] : 0');
+  }
+// The eyeliner: the web darkens the lid margin's vertex colours (avatarModelGeometry, linerWeight in each eye's frame about its
+// faceAnchor); M_LundenLook computes the same weight per vertex (a vertex interpolator) from the bind position about `anchor`.
+const ML = C.AVATAR_MAKEUP, LIFE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-life.json'), 'utf8'));
+const LINER = { ...ML.eyes.liner, r: C.AVATAR_FACE.eye.r, upperEdge: C.AVATAR_SURFACE.eye.upper, lowerEdge: C.AVATAR_SURFACE.eye.lower,
+  warpWidth: C.AVATAR_FACE.warp.width, anchor: [r6(C.AVATAR_FACE.eye.at[0] * C.AVATAR_FACE.warp.width), r6(HEAD_BIND.y + C.AVATAR_FACE.eye.at[1])] };
+const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** M_LundenLook's liner weight (its HLSL is this, line by line) at bind (x, y) of a skin vertex of the eye part. */
+function linerAt(px, py) {
+  // (the anchor as the shader's float constants: a vertex on the eye's middle line then lies exactly on it, as on the web)
+  const Z = LINER, side = px >= HEAD_BIND.x ? 1 : -1, x = (px - side * Math.fround(Z.anchor[0])) / Z.warpWidth * side, y = py - Math.fround(Z.anchor[1]);
+  const open = Math.max(0, 1 - (x / Z.r) ** 2), inner = smooth01(-Z.r, -Z.r * Z.inner, x);
+  if (y >= 0) {
+    const wing = x > Z.r ? x - Z.r : 0, d = y - Z.upperEdge * open - Z.rise * wing;
+    return inner * (1 - smooth01(0, Z.wing, wing)) * (1 - smooth01(Z.upper[0], Z.upper[1], d));
+  }
+  if (x > Z.r) return 0;
+  return inner * Z.lowerK * (1 - smooth01(Z.lower[0], Z.lower[1], -y - Z.lowerEdge * open));
+}
+let linerVertices = 0;
+{
+  const lk = C.decodeAvatarLook('012340100', 'avatar-parts'), plain = A.avatarModelGeometry(lk), lined = A.avatarModelGeometry({ ...lk, eyeMakeup: 2 });
+  const pos = plain.attributes.position.array, reg = plain.attributes.region.array, part = plain.attributes.facePart.array;
+  const c0 = plain.attributes.color.array, c2 = lined.attributes.color.array;
+  if (LIFE.bind.faceParts.eye !== FP.eye) failures.push('skin: the eye part differs from avatar-life.json');
+  for (let i = 0; i < reg.length; i++) {
+    const mine = reg[i] === REGIONS_SKIN && part[i] === FP.eye ? MK.linerShade(linerAt(pos[i * 3], pos[i * 3 + 1])) : 1;
+    if (c0[i * 3] > 0 && Math.abs(c2[i * 3] / c0[i * 3] - mine) > 1e-4) { failures.push(`skin: the eyeliner at vertex ${i} is ${c2[i * 3] / c0[i * 3]} on the web, ${mine} here`); break; }
+    if (mine < 1) linerVertices++;
+  }
+  if (!linerVertices) failures.push('skin: no eyeliner found');
+}
+const blushU = MK.makeupUniforms();
+MK.applyMakeupLook(blushU, { blush: 1 });
+const skinTable = {
+  what: '#2348: freckles, birthmarks and uneven tone (src/avatarskinvar.js), blush, mascara and eyeliner (src/avatarmakeup.js) for M_LundenLook',
+  seeds: SVC.seeds, tones: TONES, counts: SVC.counts, slots: SLOTS, spotLooksChecked: spotLooks, linerVertices,
+  // row seed · tones + tone: the slots' [x, y, r, k], flattened
+  spots: spotRows,
+  freckleTint: SVC.freckleTint, markTint: SVC.markTint, flushTint: SVC.flushTint, underTint: SVC.underTint, under: SVC.under,
+  blush: { strength: ML.blush.strength, at: ML.blush.area.at, r: ML.blush.area.r, z: ML.blush.area.z, mul: ML.blush.mul, tint: ML.blush.tint,
+    linear: [blushU.uBlush.value.x, blushU.uBlush.value.y, blushU.uBlush.value.z].map(r6) },
+  mascara: { lash: ML.eyes.lash, dark: ML.eyes.dark },
+  liner: LINER,
 };
 
 // --- GLB writer on the rig's own skeleton -----------------------------------------------------------------------------
@@ -588,6 +677,7 @@ const out = {
   core: pieces.find((p) => p.any.length === 1 && !Object.keys(p.any[0]).length)?.name,
   looksChecked: variants.size, partsFound: partsSeen.size,
   shape: shapeTable,
+  skin: skinTable,
   pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, vertices: p.vertices, morphs: p.morphs, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
   suit,
   samples,
@@ -597,6 +687,13 @@ const out = {
     '012340100e8o0n8b8r0', '310231011177e0o8w8l0j8', '012341100177t8y0a8w0l8j0', '410231011177n0b0r8t0y8a0e8o8'].map((code) => {
     const lk = C.decodeAvatarLook(code, 'avatar-parts');
     return { code, ...shapeOf(lk, Number.isInteger(lk.bodyBuild) || /d[0-9]/.test(code.slice(9))) };
+  }),
+  // #2348: the skin's details with the web's answers for M_LundenLook's SkinVar / SkinMake (tests/test_avatar_looks.py)
+  skinCases: [['310231011177', { freckles: 3, marks: 1, skinSeed: 4 }], ['012340100', { freckles: 1, blotch: 1, skinSeed: 6, eyeMakeup: 3, blush: 2 }],
+    ['410231011177', { skin: C.SKIN_TONES[9].c, marks: 1, eyeMakeup: 2, blush: 1, age: 8 }], ['012340100', { eyeMakeup: 1 }], ['310231011177', {}]].map(([base, set]) => {
+    const lk = Object.assign(C.decodeAvatarLook(base, 'avatar-parts'), set), code = C.encodeAvatarLook(lk), back = C.decodeAvatarLook(code, 'avatar-parts');
+    const v = C.skinVarOf(back), m = C.makeupOf(back);
+    return { code, skinVar: [v.skinSeed, C.skinToneIndex(back), v.freckles, v.marks], skinMake: [v.blotch, m.eye, m.blush] };
   }),
 };
 if (failures.length) { console.error(`avatar-parts: ${failures.length} failures:\n  ` + failures.slice(0, 20).join('\n  ')); process.exit(1); }

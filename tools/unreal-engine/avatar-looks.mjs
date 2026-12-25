@@ -251,10 +251,10 @@ const mirror = {
 
 // #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
 // order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
-// bind shape (the nose's form, skin variation, eye make-up, blush, metal, pattern, outerwear) is not offered:
-// choosing it would change nothing on the figure (docs/development/unreal.md). #2348: body build, hair length (morph
-// targets, avatar-parts.mjs), the face and head sliders (morph targets too) and age (M_LundenLook) are, as the web's
-// sliders, one value per step.
+// bind shape (the nose's form, metal, pattern, outerwear) is not offered: choosing it would change nothing on the figure
+// (docs/development/unreal.md). #2348: body build, hair length (morph targets, avatar-parts.mjs), the face and head
+// sliders (morph targets too) and age (M_LundenLook) are, as the web's sliders, one value per step; the skin's variation,
+// eye make-up and blush are M_LundenLook's too.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 function buttons(type) {
   const rows = [...html.matchAll(new RegExp(`<button data-type="${type}" data-index="(-?\\d+)"([^>]*)>([^<]*)</button>`, 'g'))];
@@ -263,6 +263,7 @@ function buttons(type) {
   return rows.map((m) => ({ value: Number(m[1]), name: unescape(m[3] || /aria-label="([^"]*)"/.exec(m[2])?.[1] || '') }));
 }
 const listed = (names, none) => names.map((n, i) => ({ value: i, name: i === 0 && none ? none : n }));
+const SKIN_VAR_CHOICES = [['freckles', 'Fräknar', ['Inga', 'Lite', 'Måttligt', 'Mycket']], ['marks', 'Födelsemärken', ['Inga', 'Några']], ['blotch', 'Hudton', ['Jämn', 'Lätt ojämn']]]; // src/customizer.js SKIN_VAR_CHOICES
 const EYE_NAMES = ['Bruna', 'Mörkbruna', 'Hasselbruna', 'Gröna', 'Gröngrå', 'Blå', 'Ljusblå', 'Grå']; // src/customizer.js EYE_NAMES
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta']; // src/customizer.js BROW_NAMES
 const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Ganska kraftig', 'Kraftig', 'Kraftig', 'Mycket kraftig']; // src/customizer.js BUILD_WORDS
@@ -302,6 +303,12 @@ const choices = [
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
   ...['eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth', 'ears', 'browThick', 'browY'].map(faceChoice), // #2348
   { key: 'lipstick', group: 'Ansikte', title: 'Läppfärg', values: listed(C.AVATAR_MAKEUP.lips.names, 'Ingen läppfärg') },
+  // #2348: eye make-up, blush and the skin's variation (src/customizer.js addMakeupSection, SKIN_VAR_CHOICES); M_LundenLook draws them
+  { key: 'eyeMakeup', group: 'Ansikte', title: 'Ögonsmink', values: listed(C.AVATAR_MAKEUP.eyes.names, 'Inget ögonsmink') },
+  { key: 'blush', group: 'Ansikte', title: 'Rouge', values: listed(C.AVATAR_MAKEUP.blush.names, 'Inget rouge') },
+  ...SKIN_VAR_CHOICES.map(([key, title, names]) => ({ key, group: 'Hud', title, values: listed(names) })),
+  // the web's "Ny placering" steps the seed by one; here each placement is a value (the words are the menu's own, *guess*)
+  { key: 'skinSeed', group: 'Hud', title: 'Placering', values: Array.from({ length: C.AVATAR_SKIN_VARIATION.seeds }, (_, i) => ({ value: i, name: `Placering ${i + 1}` })) },
   { key: 'top', group: 'Kläder', title: 'Tröja', values: buttons('top') },
   { key: 'cut', group: 'Kläder', title: 'Modell', values: buttons('cut') },
   { key: 'sleeves', group: 'Kläder', title: 'Ärmar', values: buttons('sleeves') },
@@ -354,6 +361,8 @@ function choiceValue(p, key) {
   if (key === 'bodyBuild') return get('bodyBuild') >= 0 ? get('bodyBuild') : get('build') >= 0 && get('build') <= 2 ? rule.buildSeeded[get('build')] : rule.buildMid;
   return get(key);
 }
+// (the skin seed without a skin variation is not written: choosing one then changes nothing, on the web too)
+const skinVarOn = (p) => ['freckles', 'marks', 'blotch'].some((n) => field(p, fieldOf[n]) > 0);
 function setChoice(code, key, v) {
   const p = parse(code);
   let top = choiceValue(p, 'top'), tone = field(p, skinExtF);
@@ -366,6 +375,8 @@ function setChoice(code, key, v) {
   delete p.tagv[uTopF.at];
   if (tone > 0 || top >= rule.topsSeeded) p.tagv[uTopF.at] = top + rule.uPack * tone;
   if (field(p, fieldOf.ring) === 0 && field(p, fieldOf.bracelet) === 0 && field(p, fieldOf.watch) === 0) delete p.tagv[fieldOf.metal.at];
+  // #2348: the skin seed is written only with a skin variation (config.js skinVarCode)
+  if (!field(p, fieldOf.freckles) && !field(p, fieldOf.marks) && !field(p, fieldOf.blotch)) setField(p, 'skinSeed', 0);
   return unrealEncode(p);
 }
 // The web's own setter for each choice (src/customizer.js's click handler), then its encoder.
@@ -388,7 +399,7 @@ for (let i = 0; i < 600; i++) {
     const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
     choiceEdits++;
     if (got !== want) failures.push(`choice ${c.key}=${value} on ${start}: table ${got}, web ${want}`);
-    else if (choiceValue(parse(got), c.key) !== value) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
+    else if (choiceValue(parse(got), c.key) !== value && !(c.key === 'skinSeed' && !skinVarOn(parse(got)))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
   }
 }
 // Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.

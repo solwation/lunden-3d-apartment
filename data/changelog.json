@@ -1,4 +1,5 @@
 [
+  {"id": 2334, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan du välja fräknar, födelsemärken, ojämn hud, ögonsmink och rouge i spegeln, och äldre figurer får rynkor i ansiktet.", "issues": [2348], "group": "avatars"},
   {"id": 2333, "date": "2026-12-25", "text": "Dammtussar och smulor på golvet syns nu i stället för att gömmas under golvet.", "issues": [3322]},
   {"id": 2332, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan du ändra ögon, näsa, öron, ögonbryn, huvudform och hals i spegeln, och andra spelares ansikten ser ut som på webben.", "issues": [2348], "group": "avatars"},
   {"id": 2331, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet hamnar kaffet framför koppen som kattungen välter, inte under den.", "issues": [3311], "group": "cats"},

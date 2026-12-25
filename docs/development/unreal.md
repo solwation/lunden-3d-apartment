@@ -5367,9 +5367,22 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   rotated (a few mm). `BPC_LundenLook.ShapeLook` sets the weights on `Figure` (the pieces follow their leader's morph
   curves) from `avatar-parts.json` `shape`: a chosen step (`k`), else the wire's old build (`d`), else the middle, as
   `avatarBuildStep`. Age is `M_LundenLook`'s: grey and white strands in the hair, beard and brows (more at the
-  temples), the faint bag tint and matter skin (`AgeA`, `AgeB`, `AgeSeed`). Not carried: the face's age folds
-  (`avatarsculpt.js` `scAge`, normal bumps finer than the mesh), and the strands' phase per figure is not the web's hash
-  (`ageSeed`), so the same age greys in other strands.
+  temples), the faint bag tint and matter skin (`AgeA`, `AgeB`, `AgeSeed`), and the face's folds (`avatarsculpt.js`
+  `scAge`; forms from `shape.ageLook.forms`): they darken their grooves (`ageColor`), bend the normal (forward
+  differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFlyawayNormal`) and
+  take ambient light from their hollows as `AmbientOcclusion` (`scCav`, `LundenAvatarCavity`); the smile deepens them.
+  Unlike the web the bump carries only the age forms, not the other fine forms of #2044, which M_LundenLook has never
+  drawn. The strands' phase per figure is not the web's hash (`ageSeed`), so the same age greys in other strands.
+- **Skin details and make-up (#2348).** Freckles, birthmarks, uneven tone (flush zones and the darker skin under the
+  eyes), blush, mascara and eyeliner are `M_LundenLook`'s, from `avatar-parts.json` `skin`. The spots are the web's own
+  `skinVarSpots` per skin seed and skin tone: one row of 28 slots each (the most freckles, a smaller amount being their
+  first ones, then the birthmarks and the flush zones), a constant table in the base-colour node; `avatar-parts.mjs`
+  checks the table against the web's uniforms for every seed, tone and choice (1 120 looks). The eyeliner is the web's
+  per-vertex `linerWeight` about each eye's anchor, computed per vertex by a vertex interpolator (`LundenAvatarLiner`;
+  the export checks it against the web's lid colours, 1 164 vertices); mascara darkens the lashes and lengthens them
+  about their roots in the WPO node. `ColourLook` sets `SkinVar` = (seed, tone, freckles, marks) and `SkinMake` =
+  (blotch, eye make-up, blush); out-of-range values are none, as `skinVarOf` / `makeupOf`. The web's `skinShading`
+  itself (cheek, nose and ear warmth, the eye sockets) is still not drawn, so the blush sits on a plainer skin.
 - **Face and head sliders (#2348).** Eye size and shape, nose size and width, ears, brow thickness and height, head
   width, length and jaw, and the neck are morph targets as well (`avatar-parts.mjs` `faceOffsets`): one per direction
   (`face_eye_x`, `face_eye_y`, `face_nose_x`, `face_nose_yz`, `face_ears` (also on the earrings), `face_brow_size`,
@@ -5385,8 +5398,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   `capture-avatar-looks.cjs CODE:face` and a `CODE:face` line in `Saved/avatar-looks-shots.txt` (`capture_avatar_looks.py`)
   take the head close up (0.55 m in front, 1.6 m up).
 - **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): the nose's form, the
-  gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth, freckles, make-up other than
-  lipstick, patterns, metal colours, clear lenses (see-through on the web) and the phone.
+  gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth, patterns, metal colours, clear
+  lenses (see-through on the web) and the phone.
   A legacy code without a height takes 1 where the web uses the player's seeded `tall`. 10–21 draw calls per figure.
 - **Head scale.** `ABP_LundenLook` reads `Look.HeadScale` at every update (a look applied before the anim instance
   existed lost it before; the play test checks the child's head bone, 1.326).
@@ -5437,10 +5450,11 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   `SetChoice` and then `Apply`, so a choice dresses the figure and is saved exactly as a typed code. The widget tree
   carries the metadata `Lunden.MenuTree`; an older tree is made again by the builder. `--choices-only` rebuilds the
   component's functions and the menu from the existing pieces; #2348: `--material-only`, `--pieces-only` and
-  `--choices-only` combine in one editor start. The face and head sliders are under Ansikte (#2348).
-- **Not offered** (the figure keeps the bind shape, see the looks section): nose form,
-  freckles, birthmarks and uneven skin, eye make-up, blush, metal, pattern and outerwear. A code that carries them
-  keeps them through every choice.
+  `--choices-only` combine in one editor start. The face and head sliders are under Ansikte (#2348), with eye make-up
+  and blush; freckles, birthmarks, skin tone and the spots' placement (`Placering 1–7`, the web's "Ny placering"
+  steps the seed by one) under Hud. As the web's encoder, the seed is written only with a skin variation.
+- **Not offered** (the figure keeps the bind shape, see the looks section): nose form, metal, pattern and outerwear.
+  A code that carries them keeps them through every choice.
 - `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
   menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and
   compares the own body, the mirror figure, the presence frame and a synthetic peer (code, pieces, colours, scale).

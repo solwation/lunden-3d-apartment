@@ -631,6 +631,10 @@ def set_choice(bp):
     v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
              A=clamp("BeardFacial"), B=value, bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
     fn.exec_call(mine("SetField"), Name=name, Value=v)
+    # #2348: the skin seed is written only with a skin variation (config.js skinVarCode)
+    look = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
+    plain = fn.all(eq(look("freckles"), 0), eq(look("marks"), 0), eq(look("blotch"), 0))
+    fn.exec_call(mine("SetField"), Name="skinSeed", Value=fn.f(M + "SelectInt", A=0, B=look("skinSeed"), bPickA=plain))
     beard, no_beard = fn.branch(is_facial)
     fn.cur = beard
     fn.exec_call(mine("SetField"), Name="beardCut", Value=clamp("BeardCuts"))
@@ -1153,6 +1157,13 @@ def colour_look(bp):
     for name, colour in colours.items():
         fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName=name, Value=colour)
         fn.set("Colour" + name, colour)
+    # #2348 the skin's details (M_LundenLook reads them as the web's skinVarOf / makeupOf: out of range is none):
+    # SkinVar = (skin seed, skin tone, freckles, marks), SkinMake = (blotch, eye make-up, blush)
+    num = lambda v: fn.f(M + "Conv_IntToDouble", InInt=v)  # noqa: E731
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="SkinVar",
+                 Value=fn.f(M + "MakeColor", R=num(field("skinSeed")), G=num(skin_i), B=num(field("freckles")), A=num(field("marks"))))
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="SkinMake",
+                 Value=fn.f(M + "MakeColor", R=num(field("blotch")), G=num(field("eyeMakeup")), B=num(field("blush")), A=0.0))
     fn.finish()
 
 

@@ -13,7 +13,8 @@ src/config.js by avatar-looks.mjs, which checks the same table against the web's
    #2348: for every sample and avatar-parts.json shapeCases the body build's and hair length's morph weights on the
    figure and age's material values (AgeA, AgeB) are the web's (avatarBuildStep, avatarShape, ageParams), and every
    piece carries the morph targets the export wrote. The face and head sliders' morph weights and the eye's EyeScale
-   (faceShape's uEye) too.
+   (faceShape's uEye) too, and the skin's details (avatar-parts.json skinCases: M_LundenLook's SkinVar / SkinMake) with
+   the export's spot table in the material.
 3. Play (PIE on L_Lunden, the save slot set aside by save_isolation): the hall mirror (Level_LundenMirror) has the
    player's own figure in the plain look; the look menu applies a typed code (the child's head bone grows as the
    web's), refuses an invalid one, saves the chosen one; the figure stands at the player's feet and the capture is the
@@ -119,6 +120,31 @@ else:
         u.log(f"LUNDEN_AVATAR_LOOKS_TEST shape {case['code']}: {len(case['morphs'])} morphs, age {age[5]:.3f} {'ok' if not wrong else wrong}")
         if wrong:
             failures.append(f"shape {case['code']}: {wrong}")
+    # #2348: the skin's details (freckles, birthmarks, uneven tone, eye make-up, blush) reach M_LundenLook as the web's
+    # skinVarOf / makeupOf read them
+    result["skin"] = []
+    for case in PARTS["skinCases"]:
+        applied = look.call_method("ApplyLook", (case["code"],))
+        mat = look.get_editor_property("Mat")
+        sv, sm = mat.get_vector_parameter_value("SkinVar"), mat.get_vector_parameter_value("SkinMake")
+        got = [[sv.r, sv.g, sv.b, sv.a], [sm.r, sm.g, sm.b]]
+        wrong = [] if applied else ["not applied"]
+        if max(abs(x - y) for x, y in zip(got[0] + got[1], case["skinVar"] + case["skinMake"])) > 1e-6:
+            wrong.append(f"SkinVar/SkinMake {got} vs web {[case['skinVar'], case['skinMake']]}")
+        result["skin"].append({"code": case["code"], "got": got, "wrong": wrong})
+        u.log(f"LUNDEN_AVATAR_LOOKS_TEST skin {case['code']}: {got} {'ok' if not wrong else wrong}")
+        if wrong:
+            failures.append(f"skin {case['code']}: {wrong}")
+    # the material's skin code and its constant tables (spots per seed and tone) are the export's
+    look_mat = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLook")
+    base = u.MaterialEditingLibrary.get_material_property_input_node(look_mat, u.MaterialProperty.MP_BASE_COLOR)
+    codes = [base.get_editor_property("code")] if isinstance(base, u.MaterialExpressionCustom) else []
+    first = PARTS["skin"]["spots"][0]
+    if not codes or "svSpots" not in codes[0] or f"float4({first[0]:.6f}, {first[1]:.6f}, {first[2]:.6f}, {first[3]:.6f})" not in codes[0]:
+        failures.append("M_LundenLook's base colour has no spot table from avatar-parts.json")
+    for prop in (u.MaterialProperty.MP_AMBIENT_OCCLUSION, u.MaterialProperty.MP_NORMAL):
+        if not u.MaterialEditingLibrary.get_material_property_input_node(look_mat, prop):
+            failures.append(f"M_LundenLook has nothing on {prop} (#2348 the age folds' cavity and bump)")
     # without the usage flag every piece with a morph target draws with the default material (grey) outside the editor
     if not u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLook").get_editor_property("used_with_morph_targets"):
         failures.append("M_LundenLook is not used_with_morph_targets")
