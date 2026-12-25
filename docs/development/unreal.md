@@ -1457,8 +1457,9 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   PresencePacket.EncodeName on the game side of the bridge. On the wire this is the original printable ASCII
   string of at most 200 characters (src/thingsync.js cleanData). Validate the fields as in src/thingcontents.js
   readCup and main.js's jug load when connecting the game. A held or home row has no contents. Contents Blueprints answer
-  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, the whole chicken `i0`, #2341, and
-  `BP_LundenDrinks` for the living room's glasses, below);
+  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, the whole chicken `i0`, #2341,
+  `BP_LundenDrinks` for the living room's glasses and `BP_LundenOven` for the bag of fries `g0` and its servings `yN`,
+  below);
   what a standing thing carries is told again when it changes, and the chicken, which has no `plainHome`, is also put at
   home when parts are gone and is loaded raw and whole when the room sends it home. The room
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
@@ -2378,6 +2379,17 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   sticks, shade and count; E on done fries takes the first empty slot, and all nine full refuses with "Ät upp pommesen du
   tagit först". Saved as `l1007.airfryer.FriesServed<slot>` / `FriesServedCook<slot>`, slot 0 without the number, so an
   earlier profile's single serving comes back. `test_tray_fries` covers two at once and restart.
+- **Fries in the shared room (#2341,** `fryer_fries.share`). The bag is the web's `g0` (main.js
+  `thingShare.register('g0', fries.bag, …)`) and serving slot `N` is `yN` (`register(`y${fries.bunches.indexOf(b)}`)`,
+  `shared_thing_ids.py`; Unreal knows `y0` … `y8`). The bag carries the portions left while it is not full (`{"l":5}`; none:
+  full, also when the room sends it home), at home too (no `plainHome`). A serving carries its fries and their cooking in
+  eighths of `FRIES.golden` (`{"n":3,"c":1.125}`); one another player holds is out of ours, and one the room has at home
+  is eaten (the web's `usedUp`): `BPC_LundenSharedThings.SpentContents` calls the oven's `ShareSpent` for every home row,
+  the welcome's too. The launcher accepts only these shapes for `g0` and `y0` … `y23`. The fish fingers `xN` stay local:
+  Unreal has one fish finger beside a counted pack, the web a pool made on demand whose carton count follows the others'.
+  The sausages, bread, frozen pizzas and the sandwich are not things on the web but life items (`items.js` instances
+  shared through `src/lifeshare.js` `li` batches), so they need the life protocol, not `thingShare` ids.
+  Test: `tests/test_fryer_fries.py` (rows fed to `BPC_LundenSharedThings` as the launcher writes them).
 - **Sausages on the tray and in the air fryer (#2341,** `src/cookstores.js`; owned by `BP_LundenSausages`,
   `build_sausages.py`, which is built after the oven). A sausage in the hand: E on the tray (put down, or in the open
   oven) lays it on one of two spots, E on the pulled-out basket likewise. Full: "Det får inte plats mer i …". One

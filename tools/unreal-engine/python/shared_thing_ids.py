@@ -13,8 +13,12 @@ RULES = (
     (r"furn_fruit_(\d+)", lambda m: f"q{m[1]}"),    # fruit.fruit.forEach((f, i) => register(`q${i}`)); slot = index
     (r"furn_popcorn_(\d+)", lambda m: f"m{m[1]}"),  # #2352: popcornTubs.forEach((t, i) => register(`m${i}`))
     (r"furn_fridge_chicken", lambda m: "i0"),       # #2341: if (chicken) thingShare.register('i0', chicken, …)
+    (r"furn_freezer_fries", lambda m: "g0"),        # #2341: thingShare.register('g0', fries.bag, …)
+    # #2341: register(`y${fries.bunches.indexOf(b)}`): a FriesBunch by its index in the pool; Unreal's servings by slot
+    # (fryer_fries.bunch_ids: kitchen-fries-bunch, kitchen-fries-bunch-2 … -9)
+    (r"kitchen-fries-bunch(?:-(\d+))?", lambda m: f"y{int(m[1] or 1) - 1}"),
 )
-MAX = {"e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "i": 1, "t": 160}  # src/config.js THING_SYNC.max for these groups
+MAX = {"e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "i": 1, "t": 160, "g": 1, "y": 24}  # src/config.js THING_SYNC.max for these groups
 
 
 def living_ids(measurements):

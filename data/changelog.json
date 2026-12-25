@@ -1,4 +1,5 @@
 [
+  {"id": 2325, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare pommespåsen och pommesen du lagt fram, med hur mycket som är kvar.", "issues": [2341], "group": "kitchen"},
   {"id": 2324, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet har figurernas hår och skägg några lösa hårstrån som rör sig med håret.", "issues": [2348], "group": "avatars"},
   {"id": 2323, "date": "2026-12-25", "text": "Spelet använder mindre minne på datorn.", "issues": [3320]},
   {"id": 2322, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare fisken eller hajfenan i din hand, och du ser deras.", "issues": [2355]},

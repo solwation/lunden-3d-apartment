@@ -145,6 +145,14 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         id[0] == 't' && int.TryParse(id.AsSpan(1), out int slot) && slot is >= 0 and < 160 && data.Length is > 2 and <= 200 &&
         data[0] == '{' && data[^1] == '}' && data.All(c => c is >= ' ' and <= '~');
 
+    // #2341: main.js register `g0`: the bag of fries carries the portions left while it is not full (FRIES.portions);
+    // `y<i>`: a serving (FriesBunch) carries its fries left (FRIES.bunch) and their cooking in eighths of FRIES.golden
+    // (Unreal writes a whole number as "1.0").
+    static readonly Regex FriesServing = new(@"^\{""n"":[0-4],""c"":[0-6](\.[0-9]{1,6})?\}$", RegexOptions.CultureInvariant);
+    static bool FriesData(string id, string data) =>
+        id == "g0" ? data.Length == 7 && data.StartsWith("{\"l\":", StringComparison.Ordinal) && data[5] is >= '0' and <= '6' && data[6] == '}'
+        : id[0] == 'y' && int.TryParse(id.AsSpan(1), out int slot) && slot < 24 && FriesServing.IsMatch(data);
+
     internal bool NeedsVacuumResync(string token, string id) => mess.NeedsVacuumResync(token, id);
 
     internal bool Offer(string packet)
@@ -233,7 +241,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 var place = ThingSpace.WebPlace(v[0], v[1], v[2]);
                 var turn = ThingSpace.WebTurn(v[3], v[4], v[5]);
                 string? data = f.Length == 11 ? PresencePacket.DecodeName(f[10]) : null;
-                if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data) && !ChickenData(f[2], data) && !GlassDrink(f[2], data)) return false;
+                if (data != null && !CoffeeData(f[2], data) && !PopcornBites(f[2], data) && !ChickenData(f[2], data) && !GlassDrink(f[2], data)
+                    && !FriesData(f[2], data)) return false;
                 string put = data == null
                     ? JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn })
                     : JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest, p = place, q = turn, d = data }, Wire);
@@ -743,7 +752,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
         if (things.Count >= 400 && !things.ContainsKey(id)) return;
         string? data = mode == "world" && contents.ValueKind == JsonValueKind.String ? contents.GetString() : null;
-        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data) || GlassDrink(id, data)) ? data : null);
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused, data != null && (CoffeeData(id, data) || CueSlot(id, data) || PopcornBites(id, data) || ChickenData(id, data) || GlassDrink(id, data) || FriesData(id, data)) ? data : null);
     }
 
     static double[]? Numbers(JsonElement list, int length)

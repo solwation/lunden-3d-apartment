@@ -20,8 +20,11 @@ SERVINGS = {"FriesServings": ("FriesServed", pp.INT), "FriesServingCooks": ("Fri
 RETIRED = ("FriesServed", "FriesServedCook", "FriesBunch", "FriesBunchBox", "FriesBunchMid")
 TRAY_STATE = {"TrayFriesCount": pp.INT, "TrayFriesCook": pp.REAL}
 LOAD_FUNCTIONS = ("ShowFries", "PaintFries", "TickFries", "PourFries", "ServeFries")
+# #2341: the bag ('g0') and the servings ('y<i>') in the shared room (BPC_LundenSharedThings; share() below)
+SHARE_FUNCTIONS = ("ShareData", "ShareLoad", "ShareOther", "ShareSpent")
 FUNCTIONS = ("FindFriesBag", "FindTrayFries", "ShowFriesServing", "PaintFriesServing", "ShowFriesServings", "EatFries",
-             *(vessel + name for vessel in ("", "Tray") for name in LOAD_FUNCTIONS))
+             *(vessel + name for vessel in ("", "Tray") for name in LOAD_FUNCTIONS), *SHARE_FUNCTIONS)
+Q = "%22"  # a quote as the launcher's bridge carries it (PresencePacket.EncodeName)
 TRAY_TEXTS = {key: "TrayFries" + key[0].upper() + key[1:]
               for key in ("full", "frozen", "onTray", "inFryer", "fish", "chicken", "busy")}
 TEXTS = {"empty": "FriesEmpty", "fish": "FriesFish", "full": "FriesFull", "heated": "FriesHeated",
@@ -39,6 +42,7 @@ def variables():
         **{v: pp.INT for v in ("FriesPortions", "FriesPour", "FriesCapacity", "FriesServing")},
         **{v: pp.REAL for v in ("FriesRate", "FriesGolden", "FriesBurnAt", "FriesBurnt")},
         **{v: pp.STRING for v in (*TEXTS.values(), *TRAY_TEXTS.values())},
+        "FriesShareSlot": pp.INT, "FriesShareText": pp.STRING, "FriesShareCount": pp.INT,  # #2341 (share)
     }
 
 
@@ -88,6 +92,93 @@ def build(bp, me, oven):
     g.run(me + ":ShowFriesServing", Slot=p["Slot"])
     g.run(me + ":SaveOven")
     g.ret(Gone=g.op("EqualEqual_IntInt", A=g.item(g.get("FriesServings"), p["Slot"]), B=0))
+    share(bp, me)
+
+
+def share(bp, me):
+    """#2341: the bag and the servings in the shared room, as main.js registers them: the bag 'g0' carries the portions
+    left in it while it is not full (`{"l":<left>}`; none: a full bag), a serving 'y<i>' (a FriesBunch, its slot here)
+    the fries left in it and how far they are cooked in eighths of FRIES.golden (`{"n":<n>,"c":<cook>}`; it never goes
+    back in the basket, so at home it is eaten or cleared away: `usedUp`). BPC_LundenSharedThings calls these:
+      ShareData(Thing) -> Data   `\\t{…}` with the quotes as %22, '' for a full bag, an empty serving or another thing.
+      ShareLoad(Thing, Data)     the room's word: the bag with that many portions left ('' : full again, load(b, null));
+                                 a serving with that many fries at that cooking ('' : none, gone).
+      ShareOther(Thing, Other)   a serving another player holds is out of ours (it is in their hand only).
+      ShareSpent(Thing)          a serving the room has at home is eaten (also in the welcome); the bag keeps its own."""
+    s = "KismetStringLibrary:"
+
+    def slot_of(g, thing):
+        g.set("FriesShareSlot", g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("FriesBunches"), ItemToFind=thing))
+        return g.op("GreaterEqual_IntInt", A=g.get("FriesShareSlot"), B=0)
+
+    def cat(g, *parts):
+        out = parts[0]
+        for part in parts[1:]:
+            out = g.pure(s + "Concat_StrStr", A=out, B=part)
+        return out
+
+    g, p = pp.function(bp, "ShareData", [("Thing", ACTOR)], [("Data", pp.STRING)])
+    g.set("FriesShareText", "")
+    bunch = g.branch(g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("FriesBag")))
+    left = g.op("Subtract_IntInt", A=g.get("FriesPortions"), B=g.get("FriesPoursUsed"))
+    full = g.branch(g.op("Less_IntInt", A=left, B=g.get("FriesPortions")))
+    g.set("FriesShareText", cat(g, f"\t{{{Q}l{Q}:", g.pure(s + "Conv_IntToString", InInt=g.op("Max", A=0, B=left)), "}"))
+    g.ret(Data=g.get("FriesShareText"))
+    g.fork(full, g.y + 250).ret(Data="")
+    b = g.fork(bunch, g.y + 500)
+    other = b.branch(slot_of(b, p["Thing"]))
+    n = b.item(b.get("FriesServings"), b.get("FriesShareSlot"))
+    empty = b.branch(b.op("Greater_IntInt", A=n, B=0))
+    eighths = b.op("Round", A=b.op("Multiply_DoubleDouble", A=b.op("Divide_DoubleDouble", A=b.item(
+        b.get("FriesServingCooks"), b.get("FriesShareSlot")), B=b.get("FriesGolden")), B=8.0))
+    cook = b.op("Divide_DoubleDouble", A=b.op("Conv_IntToDouble", InInt=b.op("Clamp", Value=eighths, Min=0, Max=48)), B=8.0)
+    b.set("FriesShareText", cat(b, f"\t{{{Q}n{Q}:", b.pure(s + "Conv_IntToString", InInt=n), f",{Q}c{Q}:",
+                                b.pure(s + "Conv_DoubleToString", InDouble=cook), "}"))
+    b.ret(Data=b.get("FriesShareText"))
+    for pin, y in ((other, b.y + 250), (empty, b.y + 400)):
+        b.fork(pin, y).ret(Data="")
+
+    def serving(g, count, cook):
+        """The serving in FriesShareSlot gets `count` fries at `cook` s (none: gone, its box off)."""
+        g.set("FriesShareCount", g.op("Clamp", Value=count, Min=0, Max=g.get("FriesServing")))
+        array_set(g, "FriesServings", g.get("FriesShareSlot"), g.get("FriesShareCount"))
+        array_set(g, "FriesServingCooks", g.get("FriesShareSlot"), cook)
+        g.run(me + ":ShowFriesServing", Slot=g.get("FriesShareSlot"))
+        g.run(me + ":PaintFriesServing", Slot=g.get("FriesShareSlot"))
+        g.run("Actor:SetActorEnableCollision", target=g.item(g.get("FriesBunchBoxes"), g.get("FriesShareSlot")),
+              bNewActorEnableCollision=g.op("Greater_IntInt", A=g.get("FriesShareCount"), B=0))
+        g.run(me + ":SaveOven")
+
+    g, p = pp.function(bp, "ShareLoad", [("Thing", ACTOR), ("Data", pp.STRING)])
+    data = p["Data"]
+    g.branch(g.get("OvenLoaded"))
+    none = g.pure(s + "EqualEqual_StrStr", A=data, B="")
+    bunch = g.branch(g.op("EqualEqual_ObjectObject", A=p["Thing"], B=g.get("FriesBag")))
+    # (after `{%22l%22:`; the number ends at `}`, where the conversion stops)
+    told = g.pure(s + "Conv_StringToInt", InString=g.pure(s + "RightChop", SourceString=data, Count=len(f"{{{Q}l{Q}:")))
+    left = g.op("SelectInt", A=g.get("FriesPortions"), B=g.op("Clamp", Value=told, Min=0, Max=g.get("FriesPortions")), bPickA=none)
+    g.set("FriesPoursUsed", g.op("Subtract_IntInt", A=g.get("FriesPortions"), B=left))
+    bag_shape(g)
+    g.run(me + ":SaveOven")
+    b = g.fork(bunch, g.y + 400)
+    b.branch(slot_of(b, p["Thing"]))
+    count = b.pure(s + "Conv_StringToInt", InString=b.pure(s + "RightChop", SourceString=data, Count=len(f"{{{Q}n{Q}:")))
+    token = f"{Q}c{Q}:"
+    at = b.pure(s + "FindSubstring", SearchIn=data, Substring=token, bUseCase=True, bSearchFromEnd=False, StartPosition=-1)
+    c = b.pure(s + "Conv_StringToDouble", InString=b.pure(s + "RightChop", SourceString=data,
+                                                           Count=b.op("Add_IntInt", A=at, B=len(token))))
+    cook = b.op("Multiply_DoubleDouble", A=b.op("FClamp", Value=c, Min=0.0, Max=6.0), B=b.get("FriesGolden"))
+    serving(b, b.op("SelectInt", A=0, B=count, bPickA=b.op("BooleanOR", A=none, B=b.op("Less_IntInt", A=at, B=0))),
+            b.op("SelectFloat", A=0.0, B=cook, bPickA=none))
+
+    g, p = pp.function(bp, "ShareOther", [("Thing", ACTOR), ("Other", pp.BOOL)])
+    g.branch(p["Other"])
+    g.branch(slot_of(g, p["Thing"]))
+    serving(g, 0, 0.0)
+
+    g, p = pp.function(bp, "ShareSpent", [("Thing", ACTOR)])
+    g.branch(slot_of(g, p["Thing"]))
+    serving(g, 0, 0.0)
 
 
 def show(bp, oven, name, meshes, count, material):

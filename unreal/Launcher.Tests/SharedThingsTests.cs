@@ -180,6 +180,29 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void FriesTravelOnlyWithTheBagAndItsServings()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        // #2341: main.js register 'g0' ({l}: portions left) and `y<i>` ({n, c}: fries left, cooking in eighths of golden)
+        foreach (var (id, data) in new[] { ("g0", "{\"l\":7}"), ("g0", "{\"n\":4,\"c\":0}"), ("y0", "{\"l\":3}"), ("y0", "{\"n\":5,\"c\":1}"),
+            ("y0", "{\"c\":1,\"n\":4}"), ("y0", "{\"n\":4,\"c\":7}"), ("y24", "{\"n\":4,\"c\":1}"), ("m0", "{\"n\":4,\"c\":1}"), ("i0", "{\"l\":3}") })
+            Assert.False(room.Offer(Put(id, data)));
+        foreach (var (id, data) in new[] { ("g0", "{\"l\":5}"), ("y8", "{\"n\":3,\"c\":1.125}"), ("y0", "{\"n\":4,\"c\":0.0}") })
+        {
+            var one = new SharedRoom(); // (one put each: the launcher spaces a connection's thing messages)
+            Assert.True(one.Offer(Put(id, data)));
+            using var put = JsonDocument.Parse(one.Next()!.Json);
+            Assert.Equal(id, put.RootElement.GetProperty("i").GetString());
+            Assert.Equal(data, put.RootElement.GetProperty("d").GetString());
+        }
+        using var m = JsonDocument.Parse("""{"i":"y12","m":"world","by":"web","p":[1,0,1],"q":[0,0,0,1],"d":"{\"n\":2,\"c\":1.5}"}""");
+        room.Receive("th", m.RootElement, i => i);
+        string[] row = room.Snapshot("me").Split('\n').Single(r => r.StartsWith("th\ty12\t")).Split('\t');
+        Assert.Equal("{%22n%22:2,%22c%22:1.5}", row[12]);
+    }
+
+    [Fact]
     public async Task WebAndWindowsTakeTheSameThingThroughTheLocalWorker()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
@@ -332,6 +355,16 @@ public sealed partial class PlayerBridgeTests
                 FromWeb(JsonSerializer.Serialize(new { t = "th", i = "t2", k = "put", n = 6, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webGlass })));
             var glasses = await Things(t => Row(t, "t2").Length == 13);
             Assert.Equal(webGlass, PresencePacket.DecodeName(Row(ThingRows(glasses), "t2")[12]));
+            // #2341: the bag of fries with one portion poured, put down in Windows, and the web's serving as the web writes it
+            const string bag = """{"l":5}""";
+            var bagPut = await Thing("g0", m => m.GetProperty("m").GetString() == "world",
+                FromGame(UnrealPut("g0", table) + "\t" + PresencePacket.EncodeName(bag)));
+            Assert.Equal(bag, bagPut.GetProperty("d").GetString());
+            const string webFries = """{"n":3,"c":1.125}""";
+            await Thing("y0", m => m.GetProperty("m").GetString() == "world" && m.TryGetProperty("d", out var d) && d.GetString() == webFries,
+                FromWeb(JsonSerializer.Serialize(new { t = "th", i = "y0", k = "put", n = 7, p = new[] { -4.2, 0.75, 7.5 }, q = new[] { 0, 0, 0, 1 }, d = webFries })));
+            var served = await Things(t => Row(t, "y0").Length == 13);
+            Assert.Equal(webFries, PresencePacket.DecodeName(Row(ThingRows(served), "y0")[12]));
             // 6. Both reconnect: the room keeps where the remote lies and who holds the ball, and both see the same.
             await web.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", ct);
             await pump;

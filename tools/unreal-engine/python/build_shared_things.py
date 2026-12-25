@@ -16,6 +16,8 @@ told again when it changes (ThingShare.update compares `save` while it stands); 
 home too (no `plainHome`), so a bird at home with parts gone is put there, and one sent home by the room is raw and whole
 again (`load(item, null)` for a 'room' home, not the welcome's). The living room's glasses ('t<i>', BP_LundenDrinks) carry
 their drink the same way (main.js glassShare, src/thingcontents.js drinkData); their bottles share only where they are.
+The bag of fries ('g0') and its servings ('y<i>', BP_LundenOven, fryer_fries.share) carry the portions left and the fries
+left with their cooking; a serving the room has at home is eaten (the web's `usedUp`), in the welcome too: ShareSpent (SPENT).
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -31,6 +33,7 @@ from build_network import join  # noqa: E402
 from build_network_peers import string_eq, split, local_value, S, A, STRINGS  # noqa: E402
 from shared_thing_ids import thing_ids  # noqa: E402
 import popcorn_hand  # noqa: E402  #2352
+import fryer_fries  # noqa: E402  #2341: the servings' carry ids and ShareSpent
 
 PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
@@ -40,11 +43,13 @@ BASKET = "/Game/Lunden/Basketball/BP_LundenBasketball"  # #3007 (build_basketbal
 CHICKEN = "/Game/Lunden/Kitchen/BP_LundenChickenPieces"  # #2341 (build_chicken_pieces.py)
 DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2341: the living room's glasses (build_drinks.py, drinks_share.py)
 # the things with contents: (their Blueprint, home keeps no contents = main.js `plainHome`)
-CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False), (DRINKS, False))
+OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #2341: the bag of fries and its servings (build_oven.py, fryer_fries.py)
+CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False), (DRINKS, False), (OVEN, False))
+SPENT = (OVEN,)  # holders with ShareSpent(Thing): what they share is used up when the room has it at home (`usedUp`)
 ME, HC, RC = pp.class_path(PATH) + ":", pp.class_path(HAND), pp.class_path(ROOM)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 MOVED, TURNED, SENT = 0.5, 0.5, 32  # cm, degrees: a put-down thing that moved this much is told again; commands kept
-FUNCTIONS = ("Resolve", "LocalMode", "Contents", "LoadContents", "OtherContents", "Send", "Report", "Place", "Evict", "Apply", "Begin",
+FUNCTIONS = ("Resolve", "LocalMode", "Contents", "LoadContents", "OtherContents", "SpentContents", "Send", "Report", "Place", "Evict", "Apply", "Begin",
              "Finish", "Step", "Offline", "Sync")
 
 
@@ -127,6 +132,23 @@ def build(bp, hand_cls, room_cls):
 
     def contents_other(g, k, other):
         g.run(ME + "OtherContents", K=k, Other=other)
+
+    # SpentContents(K): #2341 thing K is at home in the room: a serving of fries there is eaten (ThingShare's goHome + usedUp)
+    g, p = pp.function(bp, "SpentContents", [("K", pp.INT)])
+    spent_k = p["K"]
+    for path in SPENT:
+        if not pp.ASSETS.does_asset_exist(path):
+            continue
+        cls = pp.class_path(path)
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=cls)
+        skip = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, cls))
+        g.run(cls + ":ShareSpent", target=typed, Thing=g.item(g.get("Things"), spent_k))
+        node = g.at(g.g.add_branch_node())
+        pp.feed(node, "Condition", True)
+        pp.link(g.exec, pp.inp(node, "execute"))
+        pp.link(skip, pp.inp(node, "execute"))
+        g.exec = pp.out(node, "then")
 
     # Resolve(): the hand, the room and each shared thing's actors, once the hand has restored the save
     g, _ = pp.function(bp, "Resolve")
@@ -298,6 +320,7 @@ def build(bp, hand_cls, room_cls):
     g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=False)
     put(g, "LastMode", k, "home")
     g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=True)
+    g.run(ME + "SpentContents", K=k)  # #2341: a serving of fries at home is eaten, after the welcome's 'home' too
     # #2341: sent home by the room, a thing whose home keeps contents is plain again (ThingShare.apply: load(item, null)
     # for 'room', not for the welcome's 'home')
     g.branch(g.op("Not_PreBool", A=g.get("Welcoming")))
@@ -423,10 +446,14 @@ def main(argv):
     stale_export(m)
     if popcorn_hand.present(m):  # #2352: the tubs are carry items only through build_hand.py (popcorn_hand.items)
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + popcorn_hand.items(m)
+    fries = m["interaction"].get("airFryer", {}).get("fries")
+    if fries:  # #2341: the servings are carry items only through build_hand.py (fryer_fries.carry_items)
+        m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + fryer_fries.carry_items(fries["bunch"], None)
     ids = thing_ids(m)
     sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__), Path(popcorn_hand.__file__),
                Path(__file__).with_name("build_chicken_pieces.py"),  # (#2341: its ShareData / ShareLoad / ShareOther)
-               Path(__file__).with_name("drinks_share.py"))  # (#2341: the glasses' ShareData / ShareLoad / ShareOther)
+               Path(__file__).with_name("drinks_share.py"),  # (#2341: the glasses' ShareData / ShareLoad / ShareOther)
+               Path(fryer_fries.__file__))  # (#2341: the fries' ShareData / ShareLoad / ShareOther / ShareSpent)
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS
     ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec

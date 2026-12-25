@@ -1,4 +1,5 @@
-"""Fries in L1007 through ordinary first-person E, including partial-cycle and inventory restore."""
+"""Fries in L1007 through ordinary first-person E, including partial-cycle and inventory restore, and (#2341) the bag 'g0'
+and the servings 'y<i>' in the shared room (BPC_LundenSharedThings fed the launcher's rows by this script)."""
 
 import json
 from pathlib import Path
@@ -25,6 +26,7 @@ if not u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden"):
     raise RuntimeError("Compose L_Lunden with the kitchen before testing it")
 capture_enabled = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 u.AutomationScheduler.set_latent_command_timeout(300)
+HEADER = "1\t\t-1\t-1\t7\t"  # a Shared table's first row, as the launcher writes it
 
 
 @u.AutomationScheduler.add_latent_command
@@ -241,6 +243,73 @@ def run():
             check(f"E eats one fry, {expected} left in the serving", ov("FriesServings")[0] == expected and ov("FriesCount") == left)
         check("after the last bite, the hand is empty and the serving box is disabled",
               held() is None and not ov("FriesBunchBoxes")[0].get_actor_enable_collision())
+
+        # #2341: the shared room, rows as the launcher writes them and what the game tells it
+        share = next(c for c in state["pawn"].get_components_by_class(u.ActorComponent)
+                     if c.get_class().get_name() == "BPC_LundenSharedThings_C")
+        u.SystemLibrary.clear_timer(share, "Sync")  # this script is the launcher's table now
+        rows = []
+
+        def step(*more):
+            rows.extend(more)
+            share.call_method("Step", ("\n".join([HEADER, "things\t1", *rows]),))
+            yield from seconds(0.3)
+
+        def sent():
+            return [str(x) for x in share.get_editor_property("Sent")]
+
+        def row(wire, rev, mode, at=None, data=None):
+            where = [f"{v:.3f}" for v in (at.x, at.y, at.z)] + ["0", "0", "0"] if at else []
+            return "\t".join(["th", wire, str(rev), mode, "0", "0", *where, *([data] if data else [])])
+
+        wires = [str(w) for w in share.get_editor_property("WireIds")]
+        result["sharedThings"] = len(wires)
+        check("the bag and the nine servings are shared things", "g0" in wires and all(f"y{i}" in wires for i in range(9))
+              and "y9" not in wires, count=len(wires))
+        yield from step()  # the welcome: our bag at home with a portion poured is told with what is left in it
+        check("the bag with a portion poured is told with five portions left",
+              any(c.startswith("shared\tth\tg0\tput\t") and c.endswith("\t{%22l%22:5}") for c in sent()), sent=sent()[-6:])
+        check("an empty serving tells nothing", not any("\ty0\t" in c and "%22n%22" in c for c in sent()))
+        # another player's serving lying by the fryer: three fries, cooked 1.125 times golden
+        worktop = 93.6  # cm: the worktop in front of the fryer (its basket anchor stands at 94.8), for the pictures only
+        spot = u.Vector(530, 495, worktop)
+        yield from step(row("y1", 1, "world", spot, "{%22n%22:3,%22c%22:1.125}"))
+        bunch = ov("FriesBunches")[1]
+        check("the room's serving lies there with its fries and cooking, and can be taken",
+              ov("FriesServings")[1] == 3 and abs(ov("FriesServingCooks")[1] - 1.125 * fries["golden"]) < 0.01
+              and (bunch.get_actor_location() - spot).length() < 1 and ov("FriesBunchBoxes")[1].get_actor_enable_collision(),
+              servings=list(ov("FriesServings")), cook=ov("FriesServingCooks")[1])
+        yield from picture("shared-serving-from-the-room", spot, (512, 462))
+        # the room's bag put down by another player with two portions left
+        bag_spot = u.Vector(556, 503, worktop)
+        yield from step(row("g0", 2, "world", bag_spot, "{%22l%22:2}"))
+        _, extent = ov("FriesBag").get_actor_bounds(False)
+        low = ov("FriesBag").get_actor_bounds(False)[0].z - extent.z
+        bag_spot = bag_spot + u.Vector(0, 0, worktop - 1.5 - low)  # stood on the worktop (rev 3 below: the same put)
+        yield from step(row("g0", 3, "world", bag_spot, "{%22l%22:2}"))
+        check("the room's bag has two portions left here too", ov("FriesPoursUsed") == fries["portions"] - 2
+              and abs(ov("FriesBag").get_actor_scale3d().y - (1 - 0.55 * (fries["portions"] - 2) / fries["portions"])) < 0.001,
+              pours=ov("FriesPoursUsed"))
+        yield from picture("shared-bag-and-serving-from-the-room", u.Vector(542, 500, worktop + 8), (505, 450))
+        yield from step(row("y1", 3, "held"))
+        check("a serving another player holds is out of ours", ov("FriesServings")[1] == 0
+              and not ov("FriesBunchBoxes")[1].get_actor_enable_collision())
+        yield from step(row("y2", 1, "world", spot, "{%22n%22:4,%22c%22:2.0}"), row("y1", 4, "home"))
+        check("a second serving lies there", ov("FriesServings")[2] == 4 and ov("FriesServings")[1] == 0)
+        yield from step(row("y2", 2, "home"))
+        check("a serving the room has at home is eaten", ov("FriesServings")[2] == 0
+              and not ov("FriesBunchBoxes")[2].get_actor_enable_collision())
+        yield from step(row("g0", 4, "home"))
+        check("the bag sent home by the room is full again", ov("FriesPoursUsed") == 0
+              and abs(ov("FriesBag").get_actor_scale3d().y - 1) < 0.001, pours=ov("FriesPoursUsed"))
+        # a serving of ours tells its fries and cooking as the web writes them (eighths of golden)
+        yield from fryer_use("tray")
+        check("E serves four more fries", held() == ov("FriesBunches")[0] and ov("FriesServings")[0] == fries["serving"])
+        told = str(state["oven"].call_method("ShareData", (ov("FriesBunches")[0],)))
+        eighths = round(ov("FriesServingCooks")[0] / fries["golden"] * 8) / 8
+        result["toldServing"] = told
+        check("our serving is told as {n, c}", told == f"\t{{%22n%22:{fries['serving']},%22c%22:{eighths}}}"
+              or told == f"\t{{%22n%22:{fries['serving']},%22c%22:{eighths:g}}}", told=told, eighths=eighths)
         u.log("LUNDEN_FRYER_FRIES_PIE_OK")
     finally:
         try:
