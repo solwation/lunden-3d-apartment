@@ -80,7 +80,7 @@ def build_idle_functions(bp, social, helpers):
                         le(mine("SwimAmt"), 0.0), le(fn.get("DanceAmt"), 0.0), lt(fn.get("HugT"), 0.0),
                         lt(fn.get("ReactT"), 0.0), le(fn.get("GymAlpha"), 0.0)), local=True)
     fn.set("Arms", fn.all(le(fn.get("WaveAlpha"), 0.0), le(fn.get("CatAlpha"), 0.0), lt(fn.get("MouthT"), 0.0),
-                          fn.f(M + "Not_PreBool", A=fn.get("IdleArmsBusy"))), local=True)
+                          fn.f(M + "Not_PreBool", A=fn.get("IdleArmsBusy")), le(fn.get("PhoneS"), 0.0)), local=True)
     # our own figures keep the head on the player's view; a figure looking at someone does not glance either
     fn.set("Look", fn.f(M + "Not_PreBool", A=fn.any(fn.get("HasGazeTarget"), fn.get("IsSelfMirror"), fn.get("IsOwnBody"))),
            local=True)

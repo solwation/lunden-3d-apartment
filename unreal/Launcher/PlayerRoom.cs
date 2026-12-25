@@ -507,6 +507,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // from before #2713 skips.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\ni\t").Append(id).Append('\t').Append(p.Held);
+            // #2348: one typing row per shown figure, three fields ("ty", id, 1 while their "skriver…" is on), which a game
+            // from before #2348 skips.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\nty\t").Append(id).Append('\t').Append(shared.Typing(id) ? '1' : '0');
             // #3002: one billiard-cue row per shown figure, six fields ("cq", id, shown, dx, dz, w), which a game from before
             // #3002 skips.
             foreach (var (id, p) in peers)

@@ -519,10 +519,12 @@ public sealed partial class PlayerBridgeTests
         }
         Receive("""{"t":"k","i":"Gäst","on":true}""");
         Assert.Contains("\ntyping\tGäst", room.Snapshot("local"));
+        Assert.True(room.Typing("Gäst")); // #2348: the per-player "ty" row
         Receive("""{"t":"m","i":"Gäst","m":"Hej","n":"Gäst"}""");
         Assert.DoesNotContain("\ntyping\t", room.Snapshot("local"));
         Receive("""{"t":"k","i":"Gäst","on":true}""");
         Receive("""{"t":"x","i":"Gäst"}""");
+        Assert.False(room.Typing("Gäst"));
         Assert.DoesNotContain("\ntyping\t", room.Snapshot("local"));
         Receive("""{"t":"k","i":"Gäst","on":true}""");
         room.Reset();

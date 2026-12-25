@@ -25,18 +25,24 @@ the mirror every frame) the same turn and step from where they stand (the web po
 both hands go to the cat's cradle, the palms beneath its sides at +-carryCat.gripWidth x CarryCatScale (the cat's size),
 gripY up and gripZ ahead, the elbows towards carryCat.elbow (StepCarryCat), eased in and out as the wave. A hug takes both
 hands, a wave the right one (the web assigns the cat's hands first, then the wave's and the hug's over them).
+
+#2348, typing or away (src/avatartype.js): while PhoneOn (peer_phone.py) and no gesture owns the body, PhoneW rises over
+TYPING.up, the right hand holds the phone up (StepCarryPhone), the head bows and the torso leans a little.
 """
+import json
 import math
+from pathlib import Path
 
 import unreal as u
 
 from avatar_life import FnExpr, M
 
 BP = u.BlueprintEditorLibrary
+PHONE_DATA = Path(__file__).resolve().parents[1] / "avatar-phone.json"  # #2348
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepGesture",
+SOCIAL_FUNCTIONS = ("FindKissLift", "PushKissDrop", "StartWave", "StartHug", "StartKiss", "StopEmbrace", "EmbraceOffset", "StepHug", "StepCarryCat", "StepCarryHeld", "StepCarryPhone", "StepGesture",
                     "StartReact", "StepReact", "ReactMouthStep", "StartMouth", "StepMouth",
                     "StartDance", "StepDance", "StepIdle")
 
@@ -54,6 +60,9 @@ def social_vars():
             # the shoulders), HeldArm 0/1 and its eased weight
             "HeldArm": REAL, "HeldAlpha": REAL, "HeldTwo": BOOL, "HeldRAt": VECTOR, "HeldRPole": VECTOR,
             "HeldLAt": VECTOR, "HeldLPole": VECTOR,
+            # #2348: the phone while another player types or is away (peer_phone.py sets PhoneOn): its linear weight (the
+            # phone shows from AVATAR_SMARTPHONE.show), the eased one, the head down and the torso's lean (degrees)
+            "PhoneOn": BOOL, "PhoneW": REAL, "PhoneS": REAL, "PhoneHeadDeg": REAL, "PhoneLeanDeg": REAL,
             # #2995: the embrace is a kiss (no arms), its reach 0 … 1, the torso's lean forward (deg), the arms' weight
             "HugKiss": BOOL, "KissReach": REAL, "GestureLeanDeg": REAL, "HugArms": REAL,
             # #3207: how far (world cm, >= 0) the kiss lowers this figure's hips at full kiss (the web's kissLift x tall)
@@ -619,6 +628,18 @@ def build_social_functions(bp, social, helpers):
     fn.finish(fresh=True)
     BP.compile_blueprint(bp)
 
+    # StepCarryPhone(): #2348 src/avatartype.js typePose: the right hand holds the phone up in front of the chest
+    typing = json.loads(PHONE_DATA.read_text(encoding="utf-8"))["typing"]
+    fn = Fn(bp, "StepCarryPhone", [])
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("PhoneS"), B=0.0),
+                                 fn.f(M + "LessEqual_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Figure")))
+    target, pole = _arm(fn, fn.get("Figure"), "shoulderR", typing["at"], typing["pole"])
+    fn.set("HandRTarget", target)
+    fn.set("HandRPole", pole)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
     fn = Fn(bp, "StartWave", [])
     fn.set("WaveT", float(W["seconds"]))
     fn.set("CueWave", 1.0)
@@ -642,17 +663,35 @@ def build_social_functions(bp, social, helpers):
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
     fn.set("HeldAlpha", FnExpr(fn, {"c": fn.get("HeldArm"), "a": fn.get("HeldAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
         "n = select(c > 0.5, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
+    # #2348: the phone (src/avatartype.js typeStep), held back while a gesture owns the body
+    free = fn.all(fn.get("PhoneOn"), fn.f(M + "LessEqual_DoubleDouble", A=fn.get("WaveT"), B=0.0),
+                  fn.f(M + "Less_DoubleDouble", A=fn.get("HugT"), B=0.0), fn.f(M + "Less_DoubleDouble", A=fn.get("MouthT"), B=0.0),
+                  fn.f(M + "LessEqual_DoubleDouble", A=fn.get("DanceAmt"), B=0.0))
+    typing = json.loads(PHONE_DATA.read_text(encoding="utf-8"))["typing"]
+    step = FnExpr(fn, {"w": fn.get("PhoneW"), "dt": fn.lget("Dt"), "up": float(typing["up"]), "down": float(typing["down"]),
+                       "on": fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=free)}).run(
+        "n = select(on > 0.5, min(1, w + dt / up), max(0, w - dt / down))")
+    fn.set("PhoneW", step["n"])
+    pose = FnExpr(fn, {"w": fn.get("PhoneW")}).run(f"""
+        s = smooth(0, 1, w)
+        head = s * {math.degrees(typing["head"])}
+        lean = s * {math.degrees(typing["lean"])}
+    """)
+    fn.set("PhoneS", pose["s"])
+    fn.set("PhoneHeadDeg", pose["head"])
+    fn.set("PhoneLeanDeg", pose["lean"])
     # the arms' IK weights: the hug's envelope on both hands, else the wave on the right, else a carried cat's cradle (#2957)
     # (#2995: HugArms is the hug's envelope; a kiss leaves the arms to the rest)
     hugging = fn.f(M + "Greater_DoubleDouble", A=fn.get("HugArms"), B=0.0)
     waving = fn.f(M + "Greater_DoubleDouble", A=fn.get("WaveAlpha"), B=0.0)
-    carried = lambda: fn.f(M + "FMax", A=fn.get("CatAlpha"), B=fn.get("HeldAlpha"))  # noqa: E731
+    carried = lambda: fn.f(M + "FMax", A=fn.f(M + "FMax", A=fn.get("CatAlpha"), B=fn.get("HeldAlpha")), B=fn.get("PhoneS"))  # noqa: E731
     right = fn.f(M + "SelectFloat", A=fn.get("WaveAlpha"), B=carried(), bPickA=waving)
     fn.set("HandRAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=right, bPickA=fn.f(M + "Greater_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
     two = fn.f(M + "SelectFloat", A=fn.get("HeldAlpha"), B=0.0, bPickA=fn.get("HeldTwo"))
     fn.set("HandLAlpha", fn.f(M + "SelectFloat", A=fn.get("HugArms"), B=fn.f(M + "FMax", A=fn.get("CatAlpha"), B=two), bPickA=hugging))
     fn.exec_call(mine("StepCarryCat"))
     fn.exec_call(mine("StepCarryHeld"))
+    fn.exec_call(mine("StepCarryPhone"))
     done, rest = fn.branch(fn.lget("Ended"))
     fn.cur = done
     fn.set("CueWave", 0.0)

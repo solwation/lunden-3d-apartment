@@ -5338,6 +5338,29 @@ run-python.ps1 tools/unreal-engine/python/build_network_peers.py
 Test: `tests/test_peer_held.py` (`run-tests.ps1 -WithRhi`); the web pictures: `capture-avatar-held.cjs`. Results:
 [docs/verification/2348/held/](../verification/2348/held/README.md).
 
+## Avatars: the phone while typing or away (#2348)
+
+As `src/avatartype.js` / `src/avatarphone.js` for a remote figure. `avatar-phone.mjs` runs the web's figure with the typing
+pose and writes `avatar-phone.json` (timings, the right wrist's target and pole, head and lean, the phone's place from
+the wrist, screen colours, flicker, light) and two GLBs. The launcher sends one `ty\tid\t0|1` row per shown figure
+(`SharedRoom.Typing`, the same "skriver…" flag as the chat line); older games skip it. `BP_LundenPeer.PhoneStep`
+(`peer_phone.py`) sets `PhoneOn` while that player types or is away and nothing it knows of owns the body (a held thing
+or weapon, riding, swimming, lying, gym, cue, carried cat); `BPC_LundenLook` eases `PhoneW`, lifts the right hand
+(`StepCarryPhone`), bows the head and holds back during a wave, hug, sip or dance. The phone and a 0.08 cd rect light
+(*guess*, tuned in PIE) show from `AVATAR_SMARTPHONE.show`; the screen's chat and keyboard are drawn by `M_LundenPhoneScreen`. A real
+light on purpose: the web only fakes the glow on the figure. As on the web, the mirror and the first-person body hold no
+phone. Not ported: the fingers' flat grip, and the "…" bubble the web's mirror shows over the own figure while typing.
+
+```text
+node tools/unreal-engine/avatar-phone.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-phone
+git lfs lock BPC_LundenLook, BP_LundenPeer, BPC_LundenNetworkPeers
+run-python.ps1 tools/unreal-engine/python/build_avatar_looks.py --choices-only
+run-python.ps1 tools/unreal-engine/python/build_network_peers.py
+```
+
+Test: `tests/test_peer_phone.py` (`run-tests.ps1 -WithRhi`); the web picture: `capture-avatar-held.cjs` (`phone`).
+Results: [docs/verification/2348/phone/](../verification/2348/phone/README.md).
+
 ## Avatars: greeting, talking to and hugging another player (#2672)
 
 The web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and

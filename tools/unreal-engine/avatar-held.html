@@ -9,12 +9,14 @@
 <style>html,body{margin:0;background:#bfc6cc}canvas{display:block}</style></head>
 <body><script type="module">
 // #2348: a figure with a held thing as src/ghosts.js animate draws it (carry pose, grip, proxy at the right hand), the
-// web side of tools/unreal-engine/tests/test_peer_held.py. ?key=<heldcategory>&code=<look>
+// web side of tools/unreal-engine/tests/test_peer_held.py. ?key=<heldcategory>&code=<look>. key=phone: the typing pose with
+// the phone instead (the web side of test_peer_phone.py).
 import * as THREE from 'three';
 import { Avatar, armTarget } from '../../src/avatar.js';
 import { AVATAR_GRIP, decodeAvatarLook } from '../../src/config.js';
 import { carryPose, newCarry } from '../../src/avatarcarry.js';
 import { ghostItem } from '../../src/ghostprops.js';
+import { typePose } from '../../src/avatartype.js';
 
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const key = q.get('key') ?? 'cup', code = q.get('code') ?? '012340100177';
@@ -31,11 +33,12 @@ const root = new THREE.Group(), avatar = new Avatar(decodeAvatarLook(code, 'capt
 avatar.noIdle = true;
 root.add(avatar.object);
 scene.add(root);
-const item = ghostItem(key), carry = carryPose(key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
+const phone = key === 'phone' ? typePose(1, -1) : null;
+const item = ghostItem(phone ? 'cup' : key), carry = carryPose(phone ? 'cup' : key, 0, newCarry()), hold = new THREE.Vector3(), tmp = new THREE.Vector3();
 item.geometry.computeBoundingBox();
 item.geometry.boundingBox.getSize(tmp);
 if (Math.max(tmp.x, tmp.y, tmp.z) < AVATAR_GRIP.compact) item.geometry.boundingBox.getCenter(hold);
-root.add(item);
+if (!phone) root.add(item);
 const cam = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(20 * Math.PI / 180) * H / W) * 180 / Math.PI, W / H, 0.05, 50);
 cam.position.set(0, 1.55, -2.6);
 cam.lookAt(0, 1.05, 0);
@@ -44,6 +47,13 @@ window.__shot = () => {
   const hands = { R: carry.R ?? armTarget.forward(-1, 0.04) };
   if (carry.L) hands.L = carry.L;
   for (let i = 0; i < 60; i++) { avatar.setGrip('R', AVATAR_GRIP.byCategory[key] ?? 'relaxed'); avatar.update(1 / 30, { hands, lean: carry.lean }); }
+  if (phone) {
+    for (let i = 0; i < 60; i++) {
+      avatar.setGrip('R', 'flat'); avatar.setPhone(1, 1 / 30);
+      avatar.update(1 / 30, { hands: { R: phone.hand }, pitch: phone.head });
+      if (avatar.pendingPose) avatar.pendingPose.lean += phone.lean;
+    }
+  }
   root.updateWorldMatrix(true, true);
   root.worldToLocal(avatar.gripAt('R', tmp));
   item.position.copy(tmp).sub(hold);

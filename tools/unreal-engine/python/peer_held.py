@@ -91,39 +91,45 @@ def material():
 
 def import_meshes():
     """One StaticMesh per category; an unchanged GLB hash keeps the asset. Returns {key: mesh}."""
-    assets, mat, meshes = u.EditorAssetLibrary, material(), {}
+    mat, meshes = material(), {}
     for item in spec()["items"]:
-        dst = mesh_path(item["key"])
-        mesh = assets.load_asset(dst) if assets.does_asset_exist(dst) else None
-        if mesh is None or assets.get_metadata_tag(mesh, GLB_TAG) != item["sha256"]:
-            src = GLB_DIR / f"SM_LundenHeld_{item['key']}.glb"
-            if not src.exists() or hashlib.sha256(src.read_bytes()).hexdigest() != item["sha256"]:
-                raise RuntimeError(f"{src} is missing or stale: run node tools/unreal-engine/avatar-held.mjs --out {GLB_DIR}")
-            pipe = u.InterchangeGenericAssetsPipeline()
-            options = pipe.get_editor_property("mesh_pipeline")
-            options.set_editor_property("build_nanite", False)
-            options.set_editor_property("collision", False)
-            options.set_editor_property("generate_lightmap_u_vs", False)  # (it would overwrite UV1, the blue)
-            pipe.get_editor_property("material_pipeline").set_editor_property("import_materials", False)
-            common = pipe.get_editor_property("common_meshes_properties")
-            common.set_editor_property("force_all_mesh_as_type", u.InterchangeForceMeshType.IFMT_STATIC_MESH)
-            common.set_editor_property("recompute_normals", False)
-            common.set_editor_property("use_full_precision_u_vs", True)
-            stack = u.InterchangePipelineStackOverride()
-            stack.add_pipeline(pipe)
-            task = u.AssetImportTask()
-            task.filename, task.destination_path, task.options = str(src), FOLDER, stack
-            task.automated, task.save, task.replace_existing = True, False, True
-            u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-            mesh = assets.load_asset(dst)
-            if not mesh:
-                raise RuntimeError(f"{src} did not import as {dst}: {list(task.imported_object_paths)}")
-            mesh.set_material(0, mat)
-            assets.set_metadata_tag(mesh, GLB_TAG, item["sha256"])
-            if not assets.save_loaded_asset(mesh, only_if_is_dirty=False):
-                raise RuntimeError("Could not save " + dst)
-        meshes[item["key"]] = mesh
+        meshes[item["key"]] = import_mesh(mesh_path(item["key"]), GLB_DIR / f"SM_LundenHeld_{item['key']}.glb", item["sha256"],
+                                          mat, f"node tools/unreal-engine/avatar-held.mjs --out {GLB_DIR}")
     return meshes
+
+
+def import_mesh(dst, src, sha256, mat, command):
+    """The GLB `src` as the StaticMesh `dst` wearing `mat`; an unchanged GLB hash keeps the asset."""
+    assets = u.EditorAssetLibrary
+    mesh = assets.load_asset(dst) if assets.does_asset_exist(dst) else None
+    if mesh is not None and assets.get_metadata_tag(mesh, GLB_TAG) == sha256:
+        return mesh
+    if not src.exists() or hashlib.sha256(src.read_bytes()).hexdigest() != sha256:
+        raise RuntimeError(f"{src} is missing or stale: run {command}")
+    pipe = u.InterchangeGenericAssetsPipeline()
+    options = pipe.get_editor_property("mesh_pipeline")
+    options.set_editor_property("build_nanite", False)
+    options.set_editor_property("collision", False)
+    options.set_editor_property("generate_lightmap_u_vs", False)  # (it would overwrite UV1, the blue)
+    pipe.get_editor_property("material_pipeline").set_editor_property("import_materials", False)
+    common = pipe.get_editor_property("common_meshes_properties")
+    common.set_editor_property("force_all_mesh_as_type", u.InterchangeForceMeshType.IFMT_STATIC_MESH)
+    common.set_editor_property("recompute_normals", False)
+    common.set_editor_property("use_full_precision_u_vs", True)
+    stack = u.InterchangePipelineStackOverride()
+    stack.add_pipeline(pipe)
+    task = u.AssetImportTask()
+    task.filename, task.destination_path, task.options = str(src), FOLDER, stack
+    task.automated, task.save, task.replace_existing = True, False, True
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    mesh = assets.load_asset(dst)
+    if not mesh:
+        raise RuntimeError(f"{src} did not import as {dst}: {list(task.imported_object_paths)}")
+    mesh.set_material(0, mat)
+    assets.set_metadata_tag(mesh, GLB_TAG, sha256)
+    if not assets.save_loaded_asset(mesh, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + dst)
+    return mesh
 
 
 def components(component):

@@ -346,6 +346,9 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     }
     internal void Local(string name, string text) => Add("m", "", name, text);
 
+    // #2348: src/chat.js "skriver…" still on for this player (their figure takes out a phone, peer_phone.py)
+    internal bool Typing(string id) => typing.TryGetValue(id, out var t) && t.Until > Environment.TickCount64;
+
     internal string Snapshot(string own, bool first = false)
     {
         while (events.TryPeek(out var oldest) && Environment.TickCount64 - oldest.At >= 60_000) events.Dequeue();
