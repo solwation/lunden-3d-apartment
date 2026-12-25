@@ -142,7 +142,8 @@ tools/unreal-engine/export-popcorn.js         export (#2352): the zone `klubbhus
 tools/unreal-engine/python/build_popcorn.py   after import_world.py --zones klubbhus-popcorn, build_clubhouse.py and build_hob.py, before
                                    build_hand.py (popcorn_hand.py, popcorn_audio.py): BP_LundenPopcorn (versioned, Content/Lunden/Popcorn)
 tools/unreal-engine/tests/test_popcorn.py     PIE -WithRhi (LUNDEN_POPCORN_CAPTURE): pop, take, fill, eat, bin, put down, the shared room
-                                   (`m0`-`m3` with their bites), eating seated in the BIO, restart
+                                   (`m0`-`m3` with their bites), eating seated in the BIO, E at the screen from both rows
+                                   once the tub is empty (the film choice opens, the seat is kept), restart
 tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
                                    billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
                                    16 balls, a table cue, the board with mode/rack buttons and four picks; --check. #3000: the
@@ -357,7 +358,8 @@ tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, 
 tools/unreal-engine/export-cinema-textures.mjs bakes the web's own BIO canvases into tools/unreal-engine/cinema-textures/ (screen at
                                    rest, generic posters, the film poster's frame and RGBA overlay); --check compares them
 tools/unreal-engine/python/build_cinema.py     BP_LundenCinema, the screen/poster materials and planes, their E targets (#2677), after
-                                   build_clubhouse.py on the same level (own tag `cinema:2677`); --check verifies
+                                   build_clubhouse.py on the same level (own tag `cinema:2677`); --check verifies; ReachScreen (#2352) gives the screen the web's
+                                   6 m reach from both seat rows (pawn tag `lunden:screen-reach`, which rest_use.py's Use() leaves to the screen)
 tools/unreal-engine/python/cinema_widget.py    WBP_LundenCinema, the film dialog (search, suggestions, eight results, status)
 tools/unreal-engine/tests/test_cinema.py      PIE test (#2677): posters on entering the BIO, E on the screen, suggestions, a search, a
                                    picked result, a poster, an unavailable film, the way out; needs the bridge (see below)

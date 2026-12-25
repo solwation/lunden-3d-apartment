@@ -8,6 +8,9 @@ shut tap with the dirty pan the tap opened and the pan was washed with one press
   (#2652) and BeginRest. No TryUse: UseDoor
   (build_pilot_doors.py use_function) calls Use() only after the hand and the door had nothing, as src/main.js's E
   does (a focused thing first, then standUp). The pad's X reaches it the same way, through UseDoor.
+- #2352: while the BIO's screen is aimed at from afar (BP_LundenCinema.ReachScreen tags the pawn's root
+  `lunden:screen-reach`) the press is the screen's: Use() neither stands up nor sits down, as the web's E uses the focused
+  screen (src/main.js updateFocus). A tag, since the cinema is generated after the player (build_cinema.py).
 - Tick: Space and Ctrl stand up from a rest (WasInputKeyJustPressed), then the glide. E is not read here.
 
 A module of its own (not player_parts.py), since eleven builders hash player_parts.py into their specs.
@@ -18,6 +21,7 @@ import player_parts as pp
 
 BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
 DRAWINGS = "/Game/Lunden/Drawings/BPC_LundenDrawings"  # #3135: the controller's desk sheet (build_drawings.py)
+SCREEN_REACH_TAG = "lunden:screen-reach"  # #2352: build_cinema.py REACH_TAG
 
 
 def clear_function(bp, name):
@@ -34,6 +38,8 @@ def rewire(bp, path):
 
     # Use(): E and the pad's X, from the controller's UseDoor
     g = clear_function(bp, "Use")
+    root = g.pure("Actor:K2_GetRootComponent", target=g.pure("ActorComponent:GetOwner"))
+    g.branch(g.op("Not_PreBool", A=g.pure("ActorComponent:ComponentHasTag", target=root, Tag=SCREEN_REACH_TAG)))
     standing = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Spot"), B=0))
     g.run(me + ":StandUp")
     other = g.fork(standing, 500)

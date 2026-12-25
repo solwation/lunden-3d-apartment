@@ -68,6 +68,12 @@ FILM_LOST = "YouTube kunde inte nås. Försök igen."
 SEARCHING = "Söker på YouTube…"
 SUGGESTED = "Förslag för filmkvällen"
 ANSWER_SECONDS = 12.0
+# #2352: the screen's long reach (src/main.js updateFocus, #1567): from both seat rows, only inside the BIO, and not while
+# seated with popcorn (then a press eats); nearer than the hand's reach the ordinary use trace takes the screen
+REACH_CM = 600.0       # PLAYROOM.furniture.cinema.reach (6 m, an assumption in the web too)
+HAND_REACH_CM = 220.0  # src/main.js `reach`, build_pilot_doors.py interaction_target
+REACH_TAG = "lunden:screen-reach"  # on the pawn's root while the screen is aimed at from afar: rest_use.py's Use() leaves E
+USE_KEYS = ("E", "LeftMouseButton", "Gamepad_FaceButton_Left")  # E, the click and the pad's X (build_gamepad.py)
 # #2678: the room's film (cloudflare/cinema.js, src/cinemaplayer.js)
 ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
 RC = pp.class_path(ROOM)
@@ -652,6 +658,39 @@ def functions(bp, spec):
     g.branch(g.get("InRoom"))
     g.run(ME + "SendRoom", Kind="claim", Arg="")
 
+    # ReachScreen(): #2352 the screen from the BIO's seats, beyond the hand's reach. The web's ray meets only the screen
+    # (raycaster.intersectObject(cinemaTarget), far = reach) when nothing nearer was hit; here the ray is traced against
+    # the screen's own pick box alone. While it meets it the pawn's root carries REACH_TAG (so E does not also stand up
+    # or sit down, rest_use.py), and a press of E, the click or the pad's X opens the film choice.
+    g, _ = pp.function(bp, "ReachScreen")
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    player = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.op("BooleanAND", A=g.pure(SYS + "IsValid", Object=pawn), B=g.pure(SYS + "IsValid", Object=player)))
+    box = g.pure("Actor:GetComponentByClass", target=g.get("ScreenPick"), ComponentClass="/Script/Engine.BoxComponent")
+    pick = g.cast(box, ["CastToPrimitiveComponent"], u.PrimitiveComponent.static_class())
+    camera = g.get("PlayerCameraManager", PC, player)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+    ahead = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+    trace = g.node_of("PrimitiveComponent:K2_LineTraceComponent", target=pick, TraceStart=eye,
+                      TraceEnd=g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ahead,
+                                                                     B=g.pure(SYS + "MakeLiteralDouble", Value=REACH_CM))),  # (#3208)
+                      bTraceComplex=False, bShowTrace=False, bPersistentShowTrace=False)
+    root = g.pure("Actor:K2_GetRootComponent", target=pawn)
+    inside = g.op("IsPointInBox", Point=eye, BoxOrigin=g.get("RoomCentre"), BoxExtent=g.get("RoomExtent"))
+    far = g.op("Greater_DoubleDouble", A=g.op("Vector_Distance", V1=eye, V2=pp.out(trace, "HitLocation")), B=HAND_REACH_CM)
+    snack = g.pure("ActorComponent:ComponentHasTag", target=root, Tag="lunden:snack")
+    aims = g.op("BooleanAND", A=g.op("BooleanAND", A=pp.out(trace, "ReturnValue"), B=far),
+                B=g.op("BooleanAND", A=inside, B=g.op("Not_PreBool", A=snack)))
+    owner = "/Script/Engine.ActorComponent"
+    away = g.branch(aims)
+    g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("ComponentTags", owner, root), NewItem=u.Name(REACH_TAG))
+    pressed = [g.pure("PlayerController:WasInputKeyJustPressed", target=player, Key=key) for key in USE_KEYS]
+    g.branch(g.op("BooleanOR", A=pressed[0], B=g.op("BooleanOR", A=pressed[1], B=pressed[2])))
+    g.run(ME + "OpenDialog")  # (it asks for the free pointer, the running game and no popcorn itself)
+    a = g.fork(away, 500)
+    a.run(ARRAY + "Array_RemoveItem", TargetArray=a.get("ComponentTags", owner, a.pure("Actor:K2_GetRootComponent", target=pawn)),
+          Item=u.Name(REACH_TAG))
+
     # Visit(): entering the BIO asks for the day's posters (never at start-up, cinemaposters.js refresh); a failed list
     # is asked again on the next visit
     g, _ = pp.function(bp, "Visit")
@@ -687,6 +726,7 @@ def events(bp):
     g.run(ME + "Setup")
     pp.event(g, bp, "Event Tick", "ReceiveTick", 500)
     g.run(ME + "Visit")
+    g.run(ME + "ReachScreen")
     g.run(ME + "SyncRoom")
     g.run(ME + "Relay")
     g.run(ME + "Poll")
@@ -707,7 +747,8 @@ def receiver(spec, stamp, dialog):
         editor.remove_nodes(list(editor.list_all_nodes()))
         for name in ("Setup", "Send", "Row", "ShowNotice", "ShowFilm", "ApplyPoster", "Answer", "Lost", "Poll", "Choose",
                      "Relay", "OpenDialog", "Visit", "OnInteractableChanged", "SendRoom", "PositionNow", "Say", "Idle",
-                     "LetGo", "Share", "Refused", "Controls", "Display", "ApplyRoom", "SyncRoom", "Tock", "RoomControl", "Browser"):
+                     "LetGo", "Share", "Refused", "Controls", "Display", "ApplyRoom", "SyncRoom", "Tock", "RoomControl", "Browser",
+                     "ReachScreen"):
             if BP.find_graph(bp, name):
                 BP.remove_function_graph(bp, name)
     strings = pp.array(pp.STRING)
@@ -729,8 +770,9 @@ def receiver(spec, stamp, dialog):
         "RoomQ": pp.INT, "RoomOwner": pp.INT, "RoomName": pp.STRING, "RoomVideo": pp.STRING, "RoomPlaying": pp.BOOL,
         "RoomPosition": pp.REAL, "RoomAt": pp.REAL, "WantsControl": pp.BOOL, "PendingChoice": pp.STRING,
         "Choosing": pp.STRING, "Shown": pp.STRING, "LastRefusal": pp.INT,
+        "ScreenPick": BP.get_object_reference_type(u.Actor.static_class()),  # #2352: the screen's pick box, for its long reach
     })
-    for name in ("Faces", "Titles", "Channels", "Caption", "FilmTitle", "RoomCentre", "RoomExtent", "BridgeOverride"):
+    for name in ("Faces", "Titles", "Channels", "Caption", "FilmTitle", "RoomCentre", "RoomExtent", "BridgeOverride", "ScreenPick"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     functions(bp, spec)
     events(bp)
@@ -805,8 +847,8 @@ def install(actors, spec, cls, screen_mat, poster_mats):
                   u.Color(r=255, g=255, b=255, a=255), u.VerticalTextAligment.EVRTA_TEXT_CENTER)
     target = mark(interactable(actors, door, SCREEN_ID, KIND_BUTTON, sc["centre"], yaw(sc["yaw"]), **still(sc["centre"], sc["yaw"])),
                   "Välj film på bioduken", "use")
-    mark(visibility_pick(actors, target, "Bioduken use", TAG + ":pick", sc["centre"],
-                         (2, sc["sizeCm"][0] / 2, sc["sizeCm"][1] / 2), yaw(sc["yaw"])), "Bioduken use", "pick")
+    pick = mark(visibility_pick(actors, target, "Bioduken use", TAG + ":pick", sc["centre"],
+                                (2, sc["sizeCm"][0] / 2, sc["sizeCm"][1] / 2), yaw(sc["yaw"])), "Bioduken use", "pick")
     faces, titles, channels = [screen], [], []
     w, h = spec["posterSizeCm"]
     for i, row in enumerate(spec["posters"]):
@@ -821,7 +863,7 @@ def install(actors, spec, cls, screen_mat, poster_mats):
         mark(visibility_pick(actors, use, f"Bioaffisch {i + 1} pick", TAG + ":pick", row["centre"], (2, w / 2 + 3.5, h / 2 + 3.5),
                              yaw(row["yaw"])), f"Bioaffisch {i + 1} pick", "pick")
     cinema = mark(actors.spawn_actor_from_class(cls, u.Vector(*sc["centre"]) + facing(sc["yaw"]) * 200), "Bion", "listener")
-    cinema.set_editor_properties({"Faces": faces, "Titles": titles, "Channels": channels, "Caption": caption, "FilmTitle": title,
+    cinema.set_editor_properties({"ScreenPick": pick, "Faces": faces, "Titles": titles, "Channels": channels, "Caption": caption, "FilmTitle": title,
                                   "RoomCentre": (u.Vector(*spec["room"]["min"]) + u.Vector(*spec["room"]["max"])) / 2,
                                   "RoomExtent": (u.Vector(*spec["room"]["max"]) - u.Vector(*spec["room"]["min"])) / 2})
     return cinema
@@ -839,6 +881,9 @@ def validate(actors, spec, cls):
     listener, = [a for a in mine if a.actor_has_tag(TAG + ":listener")]
     if listener.get_class() != cls or len(listener.get_editor_property("Faces")) != posters + 1:
         raise RuntimeError("The cinema listener must be BP_LundenCinema with the screen and every poster")
+    pick = listener.get_editor_property("ScreenPick")
+    if not pick or not pick.actor_has_tag(TAG + ":pick") or pick.get_attach_parent_actor().get_editor_property("Id") != SCREEN_ID:
+        raise RuntimeError("BP_LundenCinema needs the screen's pick box for its long reach (#2352)")
     ids = sorted(a.get_editor_property("Id") for a in mine if a.actor_has_tag(TAG + ":use"))
     if ids != sorted([SCREEN_ID] + [f"{POSTER_ID}{i}" for i in range(posters)]):
         raise RuntimeError(f"Unexpected cinema interactables {ids}")

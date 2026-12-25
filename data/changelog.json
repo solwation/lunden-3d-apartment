@@ -1,4 +1,5 @@
 [
+  {"id": 2302, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet når du bioduken från båda stolsraderna och kan välja film utan att resa dig.", "issues": [2352]},
   {"id": 2301, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet går det att hälla whisky i kaffet, en full kopp rinner över och det hörs när dricksglaset fylls vid kranen.", "issues": [2341], "group": "kitchen"},
   {"id": 2300, "date": "2026-12-25", "text": "Spelet fryser inte längre i långa stunder när det startar på svagare datorer.", "issues": [3314]},
   {"id": 2299, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare popcornbyttan du ställt ner, med det som är kvar i den, och sittande i bion äter du popcorn i stället för att öppna filmvalet.", "issues": [2352]},

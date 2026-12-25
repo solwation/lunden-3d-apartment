@@ -238,22 +238,48 @@ def run():
         check("seated, a left click at the screen eats",
               bites(tub_index) == before - 1 and not state["pc"].get_editor_property("show_mouse_cursor"))
         yield from shot("seated-bite")
-        # the screen's E (BP_LundenCinema OnInteractableChanged -> OpenDialog) asks the pawn's `lunden:snack` tag first;
-        # called directly, as the seats are beyond the hand's reach of the screen in Windows (the web reaches it from them)
+        # the screen's long reach from the seats (BP_LundenCinema.ReachScreen, main.js #1567: PLAYROOM.furniture.cinema.reach):
+        # with popcorn the screen is not reached (a click eats); with the tub empty E opens the film choice from both rows
         cinema, = find(state["game"], "BP_LundenCinema_C")
         root = state["pawn"].root_component
-        cinema.call_method("OpenDialog")
-        yield from settle(0.5)
-        check("seated with popcorn the screen's use does not open the film choice",
-              root.component_has_tag("lunden:snack") and not state["pc"].get_editor_property("show_mouse_cursor"))
+        reached = lambda: root.component_has_tag("lunden:screen-reach")
+        cursor = lambda: state["pc"].get_editor_property("show_mouse_cursor")
+        check("seated with popcorn the screen is not reached",
+              root.component_has_tag("lunden:snack") and not reached() and not cursor())
         for _ in range(before - 1):
             yield from bite()
-        cinema.call_method("OpenDialog")
-        yield from settle(0.5)
-        check("with the tub empty it opens the film choice",
-              bites(tub_index) == 0 and not root.component_has_tag("lunden:snack")
-              and state["pc"].get_editor_property("show_mouse_cursor"))
-        yield from shot("seated-empty-film-choice")
+        yield from settle(0.3)
+
+        def from_seat(name, label):
+            spot = [str(x) for x in rest.get_editor_property("SpotItem")].index(name)
+            if rest.get_editor_property("Spot") != spot:
+                rest.call_method("StandUp")
+                yield from settle(1.5)
+                rest.call_method("BeginRest", (spot,))
+                yield from settle(2.0)
+            yield from aim(screen)
+            eye = state["pc"].player_camera_manager.get_camera_location()
+            out.setdefault("screenCm", {})[label] = round((screen - eye).length())
+            out.setdefault("longReach", {})[label] = reached()
+            # the back row (about 4 m) needs the long reach; the front row is about 2.2 m off, where the hand's own trace
+            # (220 cm) may meet the pick box's face first and the ordinary use opens it
+            check(f"from the {label} the screen is aimed at", rest.get_editor_property("Spot") == spot
+                  and (reached() or label == "front row"))
+            if label == "back row":
+                yield from shot("seated-screen-targeted")
+            yield from press("E")
+            dialog = cinema.get_editor_property("Dialog")
+            check(f"E from the {label} opens the film choice and the seat is kept",
+                  cursor() and dialog and dialog.is_in_viewport() and rest.get_editor_property("Spot") == spot)
+            if label == "back row":
+                yield from shot("seated-empty-film-choice")
+            dialog.get_editor_property("CloseButton").on_clicked.broadcast()
+            yield from settle(0.8)
+            check(f"the film choice closes back to the {label}", not cursor() and rest.get_editor_property("Spot") == spot)
+
+        check("with the tub empty the screen is no snack", bites(tub_index) == 0 and not root.component_has_tag("lunden:snack"))
+        yield from from_seat("clubhouse:biostol 7", "back row")
+        yield from from_seat("clubhouse:biostol 2", "front row")
         out["portions"], out["stack"] = prop("Portions"), prop("Stack")
         yield from stop()
 
