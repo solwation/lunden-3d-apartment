@@ -1,12 +1,12 @@
 {
  "formatVersion": 2,
  "sources": {
-  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
+  "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
   "src/gymeffort.js": "d44478724037104b0dc286f2c5f2a1cf0790c06051f57253d1b94665b0fdfbb7",
   "src/gymefforthud.js": "bdc7054e3baf5437241358997d460190818ffa7b851450992e0c4d4a13f949bd",
   "src/outdoorgym.js": "0f0f4822b0d48f2f49314c0aa4a94eb1a489b54d62dba935eb7db78225ef7ec6",
   "src/gymapparatus.js": "569664a8b4f4f01b0292229039d54c420b9e420c4ae52c89c159e237397f3e9b",
-  "src/main.js": "7c39220d8b83e4dd16ace25ca856b113db483749c9d7e127c6970ea190844a95",
+  "src/main.js": "983ffbba02e0e66246dad9cdd726f02340c296fcfcddbbdc29481ca022b92b8f",
   "src/remote-pose.js": "c9a057af62e6928012bf63fe6884677f62725d9f6b64003f94a96d82fde79f37",
   "src/gymposewire.js": "54fc7e8d33eceb6ff0c5aafe2241b9faafefd252f406ecbb993ac030326d3f6c",
   "src/gymbodypose.js": "870193dbfb0e78595b42e4b8630e8a42af758e57e478710fc812d8018d073c47",
