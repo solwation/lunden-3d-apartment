@@ -469,6 +469,9 @@ tools/unreal-engine/export-audio.mjs          writes/checks audio-params.json: F
                                    hail and the thunder measured from the web's sfx.thunder (#2402)
 tools/unreal-engine/python/build_audio.py     footstep MetaSounds, wind and bed loops, sound classes, reverbs and BPC_LundenAudio (#2287)
 tools/unreal-engine/python/weather_audio.py   MS_LundenThunder and the strike clock for build_audio.py (#2402)
+tools/unreal-engine/python/bird_song.py       the songbirds' baked phrases, ATT_LundenBirdSong and the song scheduler for build_audio.py (#2345)
+tools/unreal-engine/tests/test_bird_song.py   PIE: songPlan's rate = the web's, phrases from perches in range, the mix, the voice cap (#2345)
+tools/unreal-engine/tests/bird-song-browser.cjs + bird-song-compare.py  the baked phrases against the web's own sfx.birdCall (#2345)
 tools/unreal-engine/tests/test_audio.py       PIE test: formulas = web's answers, steps per surface and stride, room zone, indoor wind/bed,
                                    hail level and the strike rule (#2402)
 tools/unreal-engine/tests/test_audio_render.py  silent render to WAV (needs an audio device, final gain 0; not via run-tests.ps1)
@@ -4028,6 +4031,19 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   setting FlashT0 and FlashK=`0.35 + 0.65 * ThunderNear`; the sky follows the source envelope
   in real DeltaSeconds, independently of calendar TimeScale. Hail/Storm sky toggles are
   mutually exclusive and use the existing rain amount. [Actual tests and flash images](../verification/2439/README.md).
+- **Songbirds** (#2345, `bird_song.py`). `src/birdsong.js` `BirdSong`'s song part: every `BIRD_SONG.every` (0.25 s)
+  `UpdateSong` draws a phrase at `songPlan`'s rate (`SongRate`: the month's level x `peak` x `timeFactor` x the rain's
+  share; the dawn chorus in March–July, the evening session, thin winter, nearly silent in rain), `PickSongPerch` takes a
+  random crown top within `BIRD_SONG.range` (40 m, 3D) of the eye, the month's mix picks blackbird, chaffinch, great tit
+  or robin, and `PlaySong` plays one of the species' four baked phrases there through `PlayRoomSound` (the walls' losses),
+  at most `maxVoices` (2) at once. The phrases are `sfx.birdCall` (an oscillator through a band-pass, a linear envelope
+  per note) baked at `level.song` x the master gain from the web's own `songPhrase` with fixed seeds
+  (`audio-params.json` `birdSong`); `ATT_LundenBirdSong` is the web panner's inverse distance (ref 6 m, rolloff 1.2).
+  The sun's rise and set come from a (month, day) table; `Day` is read from `BP_LundenSky` with the rest of the weather.
+  *Approximations:* four fixed phrases per species instead of a fresh one per call; the perch is the exported crown's
+  top (foot + height − 0.2 x crown radius); no `!player.below` (the song goes on while diving). Not ported yet: the
+  gulls' calls, a flushed gull flock's alarm and the corvids' calls. Checks: `bird-song-compare.py` (16/16 phrases
+  within 0.002 dB of the web, envelope r ≥ 0.9999, pitch track r ≥ 0.978) and `test_bird_song.py`.
   In our car (`CabinOpen`, #3229) its level is `ThunderLevel`, played as the voice's volume.
 - **Room** (*guess*, a simple form of `ROOM_REVERB`'s convolvers). `ZoneFor` is `indoorRoomClass` from the same surface
   class: a core is `concrete`, an indoor hard floor is `bright`, any other indoor floor is `soft`. Outside that,
@@ -10983,7 +10999,8 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   flock at the poses Unreal played and renders it from Unreal's eye.
 - **Deviations and not ported:** the flush leads to the loop's next group, not to one far from the threat in a tree or on a
   roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats flush them only by a leap at a bird
-  they stalk on the ground (#2928; they chatter at perched ones); the corvids' numbers are July's in every month; no bird calls (`src/birdsong.js`).
+  they stalk on the ground (#2928; they chatter at perched ones); the corvids' numbers are July's in every month; no corvid or gull calls
+  (`src/birdsong.js`; the songbirds sing from the treetops since #2345, see *Songbirds* under footsteps and outdoor sound).
 - **Gulls:** the web's gull is a pure function of its page clock: ten circle `BIRDS.center` on seeded radii, heights and
   speeds (`birds.js` vert: bob, bank sway, the glide gate on the flap), three of them high (hidden under a cloudy sky,
   `SKYLAYER.cloudy`); the seven low ones land now and then (`GullRoost`: a seeded period and offset, a glide from the circle

@@ -1,0 +1,39 @@
+{
+  "waves": 16,
+  "formulas": {
+    "cases": 156,
+    "worst": 4.969695773793248e-07,
+    "failures": []
+  },
+  "dawn": {
+    "month": 5,
+    "day": 20,
+    "hour": 5.198349,
+    "rate": 14.0,
+    "expected": 14.0,
+    "draws": 20,
+    "played": 19,
+    "skipped": 1,
+    "perches": [
+      0,
+      1
+    ],
+    "species": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "allowed": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "mostVoices": 2,
+    "roomSounds": 19
+  },
+  "night": 0,
+  "off": 0,
+  "noPerchInRange": 0
+}

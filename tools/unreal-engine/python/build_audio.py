@@ -43,6 +43,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bird_song  # #2345: the songbirds
 import peer_audio
 import room_audio  # #2839
 import window_audio
@@ -88,7 +89,8 @@ def asset_paths(P):
     return ([f"{DIR}/{n}" for n in CLASSES] + [f"{DIR}/MS_LundenStep_{p}" for p in step_names(P)]
             + [DIR + "/MS_LundenWind", DIR + "/MS_LundenAmbience", window_audio.SOUND, window_audio.ATTENUATION,
                weather_audio.SOUND, peer_audio.ATTENUATION]
-            + [f"{DIR}/RE_Lunden{z.capitalize()}" for z in ZONES] + [COMPONENT, room_audio.LIBRARY])
+            + [f"{DIR}/RE_Lunden{z.capitalize()}" for z in ZONES] + [COMPONENT, room_audio.LIBRARY]
+            + bird_song.asset_paths(P["birdSong"]))
 
 
 def save(asset):
@@ -660,9 +662,9 @@ def component_variables(bp, sound_type, reverb_type):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
 
 
-def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att, ways):
+def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att, ways, song):
     bp = pp.fresh_component(COMPONENT, FUNCTIONS + window_audio.FUNCTIONS + weather_audio.FUNCTIONS + peer_audio.FUNCTIONS
-                           + room_audio.FUNCTIONS)
+                           + room_audio.FUNCTIONS + bird_song.FUNCTIONS)
     sound_type = BP.get_object_reference_type(u.SoundBase.static_class())
     reverb_type = BP.get_object_reference_type(u.ReverbEffect.static_class())
     component_variables(bp, sound_type, reverb_type)
@@ -670,6 +672,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     weather_audio.variables(bp, pp, sound_type)
     peer_type = peer_audio.variables(bp)
     room_audio.variables(bp)
+    bird_song.variables(bp, sound_type)  # #2345
     me = pp.class_path(COMPONENT)
     step_cls = pp.class_path(STEP_SURFACE)
     sky_cls = pp.class_path(SKY)
@@ -717,7 +720,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     g.step(cast)
     pp.link(actor, pp.inp(cast, "Object"))
     sky = pp.cast_out(cast)
-    for name in ("WindSpeed", "Wet", "Rain", "Month", "Hour", "Hail", "Storm"):
+    for name in ("WindSpeed", "Wet", "Rain", "Month", "Hour", "Hail", "Storm", "Day"):  # Day: the song's sun times (#2345)
         g.set(name, g.get(name, SKY + "." + SKY.rsplit("/", 1)[1] + "_C", target=sky))
 
     # PlayStep(): the profile under the feet and its MetaSound (src/main.js footsteps -> sfx.step)
@@ -916,6 +919,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
 
     peer_audio.graphs(bp, me, P, peer_type, STEP_SURFACE)
     room_audio.graphs(bp, me, P["peerSteps"]["occlusion"], STEP_SURFACE)
+    bird_song.graphs(bp, me, P, Expr)  # #2345: after PlayRoomSound, which it calls
 
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -932,6 +936,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     ev.run(me + ":UpdateSteps")
     ev.run(me + ":UpdatePeerSteps", Seconds=pp.out(tick, "DeltaSeconds"))
     weather_audio.tick(ev, me, pp.out(tick, "DeltaSeconds"))
+    bird_song.tick(ev, me, pp.out(tick, "DeltaSeconds"))
     ev.set("UpdateT", ev.op("Add_DoubleDouble", A=ev.get("UpdateT"), B=pp.out(tick, "DeltaSeconds")))
     ev.branch(ev.op("GreaterEqual_DoubleDouble", A=ev.get("UpdateT"), B=ev.get("Every")))
     ev.set("UpdateT", 0.0)
@@ -946,6 +951,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     peer_audio.defaults(u.get_default_object(bp.generated_class()), ways)
     room_audio.defaults(u.get_default_object(bp.generated_class()), room_audio.home())
     weather_audio.defaults(u.get_default_object(bp.generated_class()), P, ASSETS.load_asset)
+    bird_song.defaults(u.get_default_object(bp.generated_class()), P, *song)
     d = u.get_default_object(bp.generated_class())
     d.set_editor_property("PeerStepAttenuation", peer_step_att)
     d.set_editor_property("PeerStepVoiceEnds", [0.0] * P["peerSteps"]["voices"])
@@ -1013,6 +1019,7 @@ def spec_hash(P, trees, sashes, ways):
     h.update(json.dumps(ways).encode())
     h.update(Path(room_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))  # #2839
     h.update(json.dumps(room_audio.home()).encode())
+    h.update(Path(bird_song.__file__).read_bytes().replace(b"\r\n", b"\n"))  # #2345
     return h.hexdigest()
 
 
@@ -1071,7 +1078,8 @@ def main(argv):
         raise RuntimeError(f"build_audio: missing player, lighting or network prerequisites: {missing}")
     if "--component-only" in flags:
         missing = [path for path in asset_paths(P)
-                   if path not in (COMPONENT, peer_audio.ATTENUATION, room_audio.LIBRARY) and not ASSETS.does_asset_exist(path)]
+                   if path not in (COMPONENT, peer_audio.ATTENUATION, room_audio.LIBRARY, *bird_song.asset_paths(P["birdSong"]))
+                   and not ASSETS.does_asset_exist(path)]
         if missing:
             raise RuntimeError(f"build_audio --component-only: rebuild the missing audio dependencies first: {missing}")
         sounds = {name: ASSETS.load_asset(f"{DIR}/MS_LundenStep_{name}") for name in step_names(P)}
@@ -1086,7 +1094,9 @@ def main(argv):
         u.log("LUNDEN_AUDIO_OK metasounds only")
         return
     att = peer_audio.build_asset(P, load_or_create, save)
-    bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att, ways)
+    song_sounds, song_lengths = bird_song.build_assets(REPO / "unreal/Lunden", P, load_or_create, save)  # #2345
+    song = (bird_song.perches(measurements), song_sounds, song_lengths)
+    bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att, ways, song)
     ASSETS.set_metadata_tag(bp, SPEC_TAG, want)
     save(bp)
     save(room_audio.build_library())  # after the component it calls

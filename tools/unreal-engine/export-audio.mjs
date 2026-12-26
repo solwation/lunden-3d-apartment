@@ -39,6 +39,8 @@ const { rainSurfaceMix } = await import(src('rainsurface.js'));
 const { cabinMix } = await import(src('weather.js'));
 const { windPower } = await import(src('windsim.js'));
 const { riverPath } = await import(src('riverbridge.js'));
+const { SPECIES: SONG_SPECIES, songPlan, songPhrase, timeFactor } = await import(src('birdsong.js'));
+const { sunTimes, dayOfYear } = await import(src('daycycle.js'));
 const { webToUnreal, rectToUnreal } = await import(pathToFileURL(path.join(here, 'coordinates.mjs')).href);
 
 const r6 = (v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 + 0 : v);
@@ -205,6 +207,40 @@ const peerSteps = {
   cases: [-1, 0, 1, 3, 10, 20, 23, 25, 30].map((distance) => [distance, distanceGain(distance, C.SOUNDS.range.step) * C.SOUNDS.gain.step]),
 };
 
+// #2345: the songbirds (src/birdsong.js BirdSong: a Poisson draw every `every` s at songPlan's rate, a treetop within
+// `range` m, a species from the month's mix, one songPhrase played by audio.js sfx.birdCall). The web draws a fresh
+// phrase per call; Unreal plays one of `variants` phrases per species, drawn here from the web's own songPhrase with a
+// fixed seed (mulberry32), so the waves are reproducible. `sun`: sunTimes for every (month, day) the sky can show,
+// indexed (month - 1) x 31 + day - 1 (a non-leap year; the days a month lacks repeat its last). `cases`: songPlan's rate
+// for a grid of month, day, hour and rain, for tests/test_bird_song.py.
+const mulberry = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const SONG = C.BIRD_SONG, SONG_VARIANTS = 4;
+const songSun = { rise: [], set: [] };
+for (let m = 1; m <= 12; m++) for (let d = 1; d <= 31; d++) {
+  const last = new Date(Date.UTC(2026, m, 0)).getUTCDate(), st = sunTimes(dayOfYear(2026, m, Math.min(d, last))) ?? [6, 18];
+  songSun.rise.push(st[0]); songSun.set.push(st[1]);
+}
+const songMix = []; // per month the four species' cumulative shares (SPECIES order), from songPlan
+for (let m = 1; m <= 12; m++) { const mix = songPlan({ month: m }).mix; let acc = 0; songMix.push(SONG_SPECIES.map((k) => (acc += mix[k]))); }
+const songCases = [];
+for (const [month, day] of [[1, 15], [4, 10], [5, 20], [6, 21], [8, 1], [10, 31]]) {
+  const i = (month - 1) * 31 + day - 1, rise = songSun.rise[i], set = songSun.set[i];
+  for (const hour of [0, rise - 1.5, rise - 0.6, rise, rise + 0.4, rise + 1.2, 9, 13, set - 1.6, set - 0.5, set + 0.2, set + 1, 23.5])
+    for (const rain of [0, 0.2]) songCases.push([month, day, hour, rain, songPlan({ month, hour, rise, set, rain }).rate, timeFactor(month, hour, rise, set)]);
+}
+const birdSong = {
+  source: 'src/birdsong.js BirdSong / songPlan / songPhrase / pickPerch; src/config.js BIRD_SONG; src/audio.js sfx.birdCall; src/daycycle.js sunTimes',
+  every: SONG.every, range: SONG.range, maxVoices: SONG.maxVoices, level: SONG.level.song, ref: SONG.ref, peak: SONG.peak, day: SONG.day,
+  dawn: SONG.dawn, evening: SONG.evening, night: SONG.night, nonChorusBoost: SONG.nonChorusBoost,
+  rainFrom: SONG.rainFrom, rainTo: SONG.rainTo, rainLeft: SONG.rainLeft, rolloff: 1.2, // audio.js out(): the panner's rolloffFactor
+  chorus: Array.from({ length: 12 }, (_, i) => SONG.chorus.includes(i + 1)),
+  monthLevel: SONG.month.map((m) => m[0]),
+  species: SONG_SPECIES, mix: songMix, sun: songSun,
+  variants: SONG_SPECIES.map((sp, s) => Array.from({ length: SONG_VARIANTS }, (_, k) => songPhrase(sp, mulberry(2345 + 100 * s + k)))),
+  columns: ['month', 'day', 'hour', 'rain', 'rate', 'timeFactor'],
+  cases: songCases,
+};
+
 const params = round({
   formatVersion: 1,
   kind: 'lunden-audio-params',
@@ -262,6 +298,7 @@ const params = round({
     fade: RR.fade,
   },
   snowMonths: C.SEASON.snowMonths,
+  birdSong,
 });
 
 const text = JSON.stringify(params, null, 1) + '\n';

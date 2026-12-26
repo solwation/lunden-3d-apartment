@@ -1,0 +1,121 @@
+{
+ "phrases": {
+  "blackbird_0": {
+   "webRmsDb": -24.28,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9927,
+   "seconds": 2.585
+  },
+  "blackbird_1": {
+   "webRmsDb": -24.4,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9961,
+   "seconds": 2.086
+  },
+  "blackbird_2": {
+   "webRmsDb": -24.37,
+   "levelDiffDb": 0.0,
+   "envelopeR": 0.9999,
+   "pitchR": 0.991,
+   "seconds": 3.612
+  },
+  "blackbird_3": {
+   "webRmsDb": -24.59,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9911,
+   "seconds": 3.0
+  },
+  "chaffinch_0": {
+   "webRmsDb": -27.95,
+   "levelDiffDb": -0.002,
+   "envelopeR": 0.9999,
+   "pitchR": 0.99,
+   "seconds": 1.09
+  },
+  "chaffinch_1": {
+   "webRmsDb": -27.71,
+   "levelDiffDb": -0.001,
+   "envelopeR": 0.9999,
+   "pitchR": 0.9816,
+   "seconds": 0.91
+  },
+  "chaffinch_2": {
+   "webRmsDb": -27.69,
+   "levelDiffDb": -0.002,
+   "envelopeR": 0.9999,
+   "pitchR": 0.9786,
+   "seconds": 0.85
+  },
+  "chaffinch_3": {
+   "webRmsDb": -27.72,
+   "levelDiffDb": -0.002,
+   "envelopeR": 0.9999,
+   "pitchR": 0.9818,
+   "seconds": 0.91
+  },
+  "greatTit_0": {
+   "webRmsDb": -25.75,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9932,
+   "seconds": 1.77
+  },
+  "greatTit_1": {
+   "webRmsDb": -25.83,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9941,
+   "seconds": 2.25
+  },
+  "greatTit_2": {
+   "webRmsDb": -25.78,
+   "levelDiffDb": 0.0,
+   "envelopeR": 0.9999,
+   "pitchR": 0.9933,
+   "seconds": 1.77
+  },
+  "greatTit_3": {
+   "webRmsDb": -25.75,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9945,
+   "seconds": 2.25
+  },
+  "robin_0": {
+   "webRmsDb": -28.3,
+   "levelDiffDb": 0.0,
+   "envelopeR": 0.9999,
+   "pitchR": 0.9947,
+   "seconds": 1.11
+  },
+  "robin_1": {
+   "webRmsDb": -26.23,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9964,
+   "seconds": 0.918
+  },
+  "robin_2": {
+   "webRmsDb": -27.53,
+   "levelDiffDb": 0.0,
+   "envelopeR": 1.0,
+   "pitchR": 0.9934,
+   "seconds": 1.201
+  },
+  "robin_3": {
+   "webRmsDb": -29.43,
+   "levelDiffDb": 0.0,
+   "envelopeR": 0.9999,
+   "pitchR": 0.9881,
+   "seconds": 1.226
+  }
+ },
+ "failures": [],
+ "limits": {
+  "levelDb": 0.5,
+  "minR": 0.95
+ }
+}
