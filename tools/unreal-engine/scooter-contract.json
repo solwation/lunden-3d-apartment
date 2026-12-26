@@ -17,7 +17,9 @@
   "scooterChase": "467364c164b4697e68fbe6c1b83ccf96826aedcdfe535774053be00e094f0059",
   "hatchLocal": "f13e8da5ba76ff4eb831862b2c0eccc1bd0b85b714170965f001bd06c9c21b53",
   "tuneStep": "6b467caa133565aa5c82734d80f1e4b4c8da7860419ac72fbd1405fbbbc9a046",
-  "Tuner": "1dc79c6d567038a3fdbe967b8fa45022e96f6107b3c44ed43b0965949dd4c1c4"
+  "Tuner": "1dc79c6d567038a3fdbe967b8fa45022e96f6107b3c44ed43b0965949dd4c1c4",
+  "poseScooter": "d2c5fd9697c2c71840f12d35a2de9eccfa97da1b5d066853f23d21bebce06da5",
+  "SCOOTER_GHOST": "158d40d9479c70871bfe97e5729f822bb720b71002141825341b0487d905eff4"
  },
  "profile": {
   "speedCm": 555.6,
@@ -189,6 +191,28 @@
   "upCm": 80,
   "aimCm": 40,
   "reachCm": 220
+ },
+ "peerHands": {
+  "left": [
+   22,
+   34,
+   88
+  ],
+  "poleL": [
+   120,
+   -50,
+   145
+  ],
+  "right": [
+   -22,
+   34,
+   88
+  ],
+  "poleR": [
+   -120,
+   -50,
+   145
+  ]
  },
  "later": [],
  "texts": {

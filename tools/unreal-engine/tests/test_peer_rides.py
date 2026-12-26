@@ -6,9 +6,12 @@ its "v" rows, unreal/Launcher/PlayerRoom.cs PeerRide) as the web sends a rider (
   * on a bicycle (kind 1): the ghost bike (src/ghostprops.js ghostBike, build_peer_rides.py's template) under it, bike and
     body turned to the bike's heading, not the look; seated (pose 1) with the hips lifted to the saddle (bikeSeat 0.86 m
     over REST.avatarSeat, scaled with the figure); its legs do not walk while it moves;
-  * turning: the bike follows the new heading; on an e-scooter (kind 2): the scooter model instead, standing on the deck;
+  * turning: the bike follows the new heading; on an e-scooter (kind 2): the scooter model instead, standing on the deck,
+    #3040: the hands toward its grips (ghosts.js poseScooter, scooter-contract.json peerHands, through the look's gym
+    hands; the upright body leaves them some 20 cm over the grips until the lowered hips and lean of #3045);
   * off (kind 0): on its feet again, facing its look; a disconnect while riding drops the figure, the reconnect shows it on
     the bike at once.
+#3040: a standing player holding the screwdriver ("i" row 'tool', held_kinds.py) shows the tool proxy in the hand.
 Our own player: the same scooter as a remote rider stands on (the web reserves no seat), E mounts it, the game's frame
 carries "s,<heading>" (main.js `sc`), turning changes it, E gets off and the row is empty again.
 Writes Saved/PeerRides2704/result.json and pictures; logs LUNDEN_PEER_RIDES_OK.
@@ -31,6 +34,7 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
+SCOOTER_HANDS = json.loads((REPO / "tools/unreal-engine/scooter-contract.json").read_text(encoding="utf-8"))["peerHands"]
 MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
 RIDES = MEASUREMENTS["interaction"]["peerRides"]
 SCOOTERS = MEASUREMENTS["interaction"]["scooters"]
@@ -131,9 +135,12 @@ def run():
             yield from wait_for(lambda: path.is_file() and path.stat().st_size > 24, name, 20)
             result["shots"][name] = viewport_capture.verify(path, requested)
 
+        # (#3040: the scooters' E pick boxes round the stem block the visibility channel; they are no obstacle)
+        picks = list(u.GameplayStatics.get_all_actors_of_class(game, u.TriggerBox))
+
         def free(origin, direction, length):
             data = hit_of(u.SystemLibrary.sphere_trace_single(game, origin + u.Vector(0, 0, 50), origin + u.Vector(0, 0, 50) + direction * length,
-                                                              32, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn], u.DrawDebugTrace.NONE, True))
+                                                              32, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn, *picks], u.DrawDebugTrace.NONE, True))
             return data[3] if data else length
 
         # a scooter with room behind it (to stand and mount) and beside it (to get off): our player behind it
@@ -143,8 +150,11 @@ def run():
             ahead = u.Vector(math.cos(math.radians(row["yaw"])), math.sin(math.radians(row["yaw"])), 0)
             behind = free(home - ahead * 60, ahead * -1, 240) + 60
             ahead_run = free(home + ahead * 60, ahead, 600)
+            result.setdefault("room", {})[row["id"]] = [round(behind), round(ahead_run)]
             if behind > 200 and (best is None or ahead_run > best[0]):
                 best = (ahead_run, row, ahead)
+        if best is None:
+            raise RuntimeError(f"no scooter with room behind it: {result['room']}")
         _, row, ahead = best
         home = u.Vector(*row["home"])
         result["scooter"] = {"id": row["id"], "home": row["home"], "yaw": row["yaw"]}
@@ -155,13 +165,13 @@ def run():
         network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(BRIDGE).replace(" ", "%20"),))
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last rows may be empty)
         result["frames"]["standing"] = frame
-        check("frame_has_ride_row", len(frame) in (13, 14, 15) and frame[12] == "", rows=len(frame), ride=frame[12:] if len(frame) > 12 else None)
+        check("frame_has_ride_row", len(frame) >= 13 and frame[12] == "", rows=len(frame), ride=frame[12:] if len(frame) > 12 else None)
         base = frame[:11]
         base[2] = LOOK
 
         # the other player beside the scooter, two metres to its right, moving slowly along its heading
         right = u.Vector(-ahead.y, ahead.x, 0)
-        state = {"feet": home + right * 200, "look": row["yaw"] + 90.0, "ride": None, "move": u.Vector(0, 0, 0), "v": True}
+        state = {"feet": home + right * 200, "look": row["yaw"] + 90.0, "ride": None, "move": u.Vector(0, 0, 0), "v": True, "held": ""}
 
         def floor(point):
             data = hit_of(u.SystemLibrary.line_trace_single_by_profile(game, point + u.Vector(0, 0, 300), point - u.Vector(0, 0, 600), "Pawn", False,
@@ -179,6 +189,8 @@ def run():
             if state["v"]:
                 kind, yaw = state["ride"] or (0, 0.0)
                 lines.append(f"v\tp-ride\t{kind}\t{yaw:.3f}")
+            lines.append(f"i\tp-ride\t{state['held']}")  # (#3040: the launcher writes both rows for every figure)
+            lines.append("gx\tp-ride\t0\t0")
             return "\n".join(lines)
 
         peer_class = u.load_class(None, PEER)
@@ -214,6 +226,16 @@ def run():
                 c = component(part)
                 mesh = c.get_editor_property("static_mesh")
                 s[part] = {"visible": c.is_visible(), "mesh": mesh.get_name() if mesh else None, "yaw": c.get_world_rotation().yaw}
+            look_ = next(c for c in a.get_components_by_class(u.ActorComponent) if c.get_name() == "Look")
+            body = look_.get_editor_property("Figure")
+            got = [body.get_socket_transform(b, u.RelativeTransformSpace.RTS_COMPONENT).translation for b in ("handL", "handR")]
+            want = [u.Vector(*SCOOTER_HANDS[k]) for k in ("left", "right")]
+            s["gymAlpha"] = look_.get_editor_property("GymAlpha")
+            s["gripError"] = [round((g - w).length(), 2) for g, w in zip(got, want)]
+            s["hands"] = [[round(v, 1) for v in g.to_tuple()] for g in got]
+            held = component("HeldItem")
+            mesh = held.get_editor_property("static_mesh")
+            s["held"] = {"visible": held.is_visible(), "mesh": mesh.get_name() if mesh else None}
             result["samples"][name] = s
             return s
 
@@ -227,6 +249,15 @@ def run():
         s = sample("old_launcher")
         check("old_launcher_standing", s["RideKind"] == 0 and not s["RideBike"]["visible"] and not s["RideScooter"]["visible"] and abs(s["figureZ"]) < .5, **s)
 
+        # 1b. #3040: holding the screwdriver ('tool'): the proxy in the hand, the hands not on any grip
+        state["held"] = "tool"
+        yield from run_for(1.0)
+        s = sample("screwdriver")
+        check("screwdriver_in_hand", s["held"]["visible"] and s["held"]["mesh"] == "SM_LundenHeld_tool" and s["gymAlpha"] == 0, **s)
+        yield from watch()
+        yield from shot("unreal-sees-screwdriver")
+        state["held"] = ""
+
         # 2. on a bicycle heading 30 degrees off the scooter, looking elsewhere, rolling along
         state.update({"v": True, "ride": (1, row["yaw"] + 30.0)})
         bike_dir = u.Vector(math.cos(math.radians(row["yaw"] + 30.0)), math.sin(math.radians(row["yaw"] + 30.0)), 0)
@@ -237,7 +268,7 @@ def run():
         check("bike_shown", s["RideKind"] == 1 and s["RideBike"]["visible"] and s["RideBike"]["mesh"] == RIDES["bike"]["node"]
               and not s["RideScooter"]["visible"], **s)
         check("bike_heading", turn(s["RideBike"]["yaw"], row["yaw"] + 30.0) < 1 and turn(s["figureYaw"], row["yaw"] + 30.0) < 1, **s)
-        check("cyclist_seated", s["pose"] == 1 and abs(s["figureZ"] - lift) < 1 and s["speed"] < 1, expectedLift=lift, **s)
+        check("cyclist_seated", s["pose"] == 1 and abs(s["figureZ"] - lift) < 1 and s["speed"] < 1 and s["gymAlpha"] == 0, expectedLift=lift, **s)
         state["move"] = u.Vector(0, 0, 0)
         yield from run_for(0.4)
         yield from watch()
@@ -256,6 +287,12 @@ def run():
         check("scooter_shown", s["RideKind"] == 2 and s["RideScooter"]["visible"] and s["RideScooter"]["mesh"] == RIDES["scooter"]["node"]
               and not s["RideBike"]["visible"] and s["pose"] == 0 and abs(s["figureZ"] - RIDES["scooter"]["liftCm"]) < 1
               and turn(s["RideScooter"]["yaw"], row["yaw"] + 90.0) < 1, **s)
+        # (the upright figure cannot reach the web's grips: poseScooter also lowers the hips and leans forward, #3045; so the
+        # hands must be over the grips, in front of the body, and come down toward them)
+        over = [math.hypot(h[0] - w[0], h[1] - w[1]) for h, w in zip(s["hands"], (SCOOTER_HANDS["left"], SCOOTER_HANDS["right"]))]
+        gap = [h[2] - w[2] for h, w in zip(s["hands"], (SCOOTER_HANDS["left"], SCOOTER_HANDS["right"]))]
+        check("scooter_hands_toward_grips", s["gymAlpha"] == 1 and max(over) < 12 and 0 <= min(gap) and max(gap) < 30,
+              over=over, gap=gap, want=SCOOTER_HANDS, **s)
         yield from watch()
         yield from shot("unreal-sees-web-scooter")
 
@@ -264,7 +301,7 @@ def run():
         yield from run_for(0.8)
         s = sample("off")
         check("dismounted", s["RideKind"] == 0 and not s["RideBike"]["visible"] and not s["RideScooter"]["visible"] and abs(s["figureZ"]) < .5
-              and s["pose"] == 0 and turn(s["figureYaw"], s["actorYaw"]) < 1, **s)
+              and s["pose"] == 0 and turn(s["figureYaw"], s["actorYaw"]) < 1 and s["gymAlpha"] == 0, **s)
 
         # 6. a disconnect while cycling: the figure goes; the reconnect shows it on the bike at once
         state["ride"] = (1, row["yaw"])
@@ -294,7 +331,7 @@ def run():
         ridden = cycle.get_editor_property("Active")
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last rows may be empty)
         result["frames"]["riding"] = frame
-        sent = frame[12] if len(frame) in (13, 14, 15) else ""
+        sent = frame[12] if len(frame) >= 13 else ""
         heading = cycle.get_editor_property("Heading")
         check("own_ride_on_the_wire", ridden and sent.startswith("s,") and turn(float(sent[2:]), heading) < .5, sent=sent, heading=heading)
         # turning on the scooter changes the heading sent
@@ -307,7 +344,7 @@ def run():
         yield from wait(1.5)
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last rows may be empty)
         turned = cycle.get_editor_property("Heading")
-        sent2 = frame[12] if len(frame) in (13, 14, 15) else ""
+        sent2 = frame[12] if len(frame) >= 13 else ""
         check("own_turn_on_the_wire", sent2.startswith("s,") and turn(float(sent2[2:]), turned) < .5 and turn(turned, heading) > 3,
               sent=sent2, heading=turned, before=heading)
         # E: off again, the row empty
@@ -315,7 +352,7 @@ def run():
         yield from wait(0.4)
         frame = network.call_method("LocalFrame").split("\n")  # (no rstrip: the last rows may be empty)
         result["frames"]["off"] = frame
-        check("own_dismount_on_the_wire", not cycle.get_editor_property("Active") and len(frame) in (13, 14, 15) and frame[12] == "",
+        check("own_dismount_on_the_wire", not cycle.get_editor_property("Active") and len(frame) >= 13 and frame[12] == "",
               active=cycle.get_editor_property("Active"), ride=frame[12:])
     except Exception as e:
         failures.append(f"exception: {e!r}")

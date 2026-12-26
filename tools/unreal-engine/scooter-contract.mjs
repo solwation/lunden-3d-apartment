@@ -13,7 +13,7 @@ import { bicycleSpeed } from '../../src/bikemotion.js';
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const body = (text, start, end = '\n}\n') => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
-const scooters = read('src/scooters.js'), motion = read('src/scootermotion.js'), bike = read('src/bikemotion.js'), config = read('src/config.js'), main = read('src/main.js');
+const scooters = read('src/scooters.js'), motion = read('src/scootermotion.js'), bike = read('src/bikemotion.js'), config = read('src/config.js'), main = read('src/main.js'), ghosts = read('src/ghosts.js');
 const TRANSCRIBED = {
   buildScooters: hash(body(scooters, 'export function buildScooters(')),
   scooterGeometry: hash(body(scooters, 'export function scooterGeometry() {')),
@@ -33,6 +33,9 @@ const TRANSCRIBED = {
   hatchLocal: hash(body(scooters, 'export function hatchLocal() {')),
   tuneStep: hash(body(motion, 'export function tuneStep(')),
   Tuner: hash(body(scooters, 'export class Tuner {')),
+  // #3040: another player standing on an e-scooter (ghosts.js poseScooter: the hands on the grips)
+  poseScooter: hash(body(ghosts, '  poseScooter() {', '\n  }\n')),
+  SCOOTER_GHOST: hash(body(config, 'export const SCOOTER_GHOST', '\n')),
 };
 const texts = { name: 'elsparkcykeln', verb: 'köra', unit: ' km/h', untuned: 'Max 20', tuned: 'Trimmad · max 90', tunedBlocked: 'Den här elsparkcykeln är redan trimmad' };
 for (const key of Object.keys(texts)) if (!scooters.includes(`'${texts[key]}'`)) throw new Error(`src/scooters.js no longer says ${texts[key]}`);
@@ -57,6 +60,13 @@ for (let i = 1; i <= 360; i++) { tv = bicycleSpeed(tv, 1, 0, false, dt, T); if (
 // the screwdriver's hatch (hatchLocal): on the front of the stem, in the scooter's frame (x forward, y up)
 const G = S.grip, H = S.hatch, xf = BICYCLE.wheelFront - 0.02, b = [xf - 0.06, 0.17], d = [G.x - b[0], G.y - b[1]];
 const hatch = { forwardCm: r1(b[0] + d[0] * ((H.y - b[1]) / d[1]) + 0.03), upCm: r1(H.y), aimCm: r1(H.aim), reachCm: r1(HOLD.reach) };
+// #3040: another player's hands on the grips (ghosts.js poseScooter: at [s * grip.z, grip.y - deck, grip.x], pole [s, 0, -.5] in the
+// figure's frame over the deck), in the figure's component space as gym-contract.json's hands (cm: X = the web's x, Y = its z,
+// Z = its y over the feet; the elbow's pole beside the standing shoulder, SK_LundenLook's shoulder 20 cm out and 145 cm up)
+const SHOULDER = [20, 0, 145];
+const peerHands = Object.fromEntries([['left', 1], ['right', -1]].flatMap(([side, s]) => [
+  [side, [s * S.grip.z, S.grip.x, S.grip.y - S.deck].map(r1)],
+  [`pole${side === 'left' ? 'L' : 'R'}`, [s * (SHOULDER[0] + 100), -50, SHOULDER[2]]]]));
 const contract = {
   formatVersion: 1, what: '#2703: the web e-scooter\'s speed profile, view and words for the Unreal port (the mount, hull and dismount: bicycle-contract.json)',
   transcribed: TRANSCRIBED,
@@ -79,6 +89,7 @@ const contract = {
     stepCm: r1(T.step), launchSpeedCm: r1(T.motion.launchSpeed), maxLiftCm: r1(T.motion.maxLift), kmh: Math.round(T.speed * 3.6) },
   tune: { timeS: S.tune.time, tinkerS: S.tune.tinker, stat: 'scooterTunes', tool: 'furn_screwdriver_l1007' },
   hatch,
+  peerHands,
   // (#3040: the screwdriver is an exported carry thing, export-scooters.js exportScrewdriver; the tunings are in build_stats.py)
   later: [],
   texts: { ...texts, tunePrompt },

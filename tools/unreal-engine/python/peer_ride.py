@@ -15,7 +15,8 @@ none, 1 bicycle, 2 e-scooter, and the heading as an Unreal yaw; unreal/Launcher/
   * Motion: a rider's legs do not walk; a cyclist sits.
 
 Left for later: the web's pedalling, steering, hands on the grips, lean into curves and the turning wheels (poseBike's
-IK and bikeshader.js) and the scooter rider's planted feet (poseScooter); a plain sit / stand pose stands in for them.
+IK and bikeshader.js) and the scooter rider's planted feet and lean (poseScooter); a plain sit / stand pose stands in for
+them. #3040: the scooter rider's hands do go to the grips, through the gym hands (peer_gym.py SetGym, row 9).
 """
 
 import json

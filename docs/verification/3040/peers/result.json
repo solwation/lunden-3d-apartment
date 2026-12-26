@@ -1,0 +1,975 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "templates_in_level": {
+   "ok": true,
+   "found": {
+    "peer-ride:bike": 1,
+    "peer-ride:scooter": 1
+   }
+  },
+  "frame_has_ride_row": {
+   "ok": true,
+   "rows": 16,
+   "ride": [
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  "old_launcher_standing": {
+   "ok": true,
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    13.57,
+    38.41
+   ],
+   "hands": [
+    [
+     26.2,
+     21.1,
+     87.7
+    ],
+    [
+     -27.7,
+     -4.0,
+     87.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": null
+   }
+  },
+  "screwdriver_in_hand": {
+   "ok": true,
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    15.15,
+    24.08
+   ],
+   "hands": [
+    [
+     29.0,
+     20.6,
+     87.3
+    ],
+    [
+     -20.0,
+     34.0,
+     112.0
+    ]
+   ],
+   "held": {
+    "visible": true,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "bike_shown": {
+   "ok": true,
+   "RideKind": 1,
+   "RideYaw": -56.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -56.946998596191406,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -56.946998596191406
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -56.946998596191406
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "bike_heading": {
+   "ok": true,
+   "RideKind": 1,
+   "RideYaw": -56.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -56.946998596191406,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -56.946998596191406
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -56.946998596191406
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "cyclist_seated": {
+   "ok": true,
+   "expectedLift": 41.46857142857142,
+   "RideKind": 1,
+   "RideYaw": -56.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -56.946998596191406,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -56.946998596191406
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -56.946998596191406
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "bike_turns": {
+   "ok": true,
+   "RideKind": 1,
+   "RideYaw": -146.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -146.94700622558597,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -146.94700622558597
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -146.94700622558597
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "scooter_shown": {
+   "ok": true,
+   "RideKind": 2,
+   "RideYaw": 3.053,
+   "RideLift": 14.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 14.0,
+   "figureYaw": 3.0529999732971196,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": true,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   },
+   "gymAlpha": 1.0,
+   "gripError": [
+    22.64,
+    26.41
+   ],
+   "hands": [
+    [
+     19.8,
+     28.9,
+     110.0
+    ],
+    [
+     -22.2,
+     23.4,
+     112.2
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "scooter_hands_toward_grips": {
+   "ok": true,
+   "over": [
+    5.554277630799527,
+    10.601886624558858
+   ],
+   "gap": [
+    22.0,
+    24.200000000000003
+   ],
+   "want": {
+    "left": [
+     22,
+     34,
+     88
+    ],
+    "poleL": [
+     120,
+     -50,
+     145
+    ],
+    "right": [
+     -22,
+     34,
+     88
+    ],
+    "poleR": [
+     -120,
+     -50,
+     145
+    ]
+   },
+   "RideKind": 2,
+   "RideYaw": 3.053,
+   "RideLift": 14.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 14.0,
+   "figureYaw": 3.0529999732971196,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": true,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   },
+   "gymAlpha": 1.0,
+   "gripError": [
+    22.64,
+    26.41
+   ],
+   "hands": [
+    [
+     19.8,
+     28.9,
+     110.0
+    ],
+    [
+     -22.2,
+     23.4,
+     112.2
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "dismounted": {
+   "ok": true,
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    13.06,
+    37.12
+   ],
+   "hands": [
+    [
+     26.5,
+     21.7,
+     88.0
+    ],
+    [
+     -27.2,
+     -2.7,
+     87.0
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "reconnect_rides_again": {
+   "ok": true,
+   "gone": true,
+   "RideKind": 1,
+   "RideYaw": -86.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -86.94699859619143,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -86.94699859619143
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -86.94699859619143
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": null
+   }
+  },
+  "own_ride_on_the_wire": {
+   "ok": true,
+   "sent": "s,-86.946999",
+   "heading": -86.9469985961914
+  },
+  "own_turn_on_the_wire": {
+   "ok": true,
+   "sent": "s,0.142602",
+   "heading": 0.14260196685791016,
+   "before": -86.9469985961914
+  },
+  "own_dismount_on_the_wire": {
+   "ok": true,
+   "active": false,
+   "ride": [
+    "",
+    "",
+    "",
+    ""
+   ]
+  }
+ },
+ "samples": {
+  "old_launcher": {
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    13.57,
+    38.41
+   ],
+   "hands": [
+    [
+     26.2,
+     21.1,
+     87.7
+    ],
+    [
+     -27.7,
+     -4.0,
+     87.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": null
+   }
+  },
+  "screwdriver": {
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": null,
+    "yaw": 3.049999952316285
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    15.15,
+    24.08
+   ],
+   "hands": [
+    [
+     29.0,
+     20.6,
+     87.3
+    ],
+    [
+     -20.0,
+     34.0,
+     112.0
+    ]
+   ],
+   "held": {
+    "visible": true,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "bike": {
+   "RideKind": 1,
+   "RideYaw": -56.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -56.946998596191406,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -56.946998596191406
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -56.946998596191406
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "bike_turned": {
+   "RideKind": 1,
+   "RideYaw": -146.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -146.94700622558597,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -146.94700622558597
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -146.94700622558597
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "scooter": {
+   "RideKind": 2,
+   "RideYaw": 3.053,
+   "RideLift": 14.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 14.0,
+   "figureYaw": 3.0529999732971196,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": true,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   },
+   "gymAlpha": 1.0,
+   "gripError": [
+    22.64,
+    26.41
+   ],
+   "hands": [
+    [
+     19.8,
+     28.9,
+     110.0
+    ],
+    [
+     -22.2,
+     23.4,
+     112.2
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "off": {
+   "RideKind": 0,
+   "RideYaw": 0.0,
+   "RideLift": 0.0,
+   "pose": 0,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 0.0,
+   "figureYaw": 3.049999952316285,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": false,
+    "mesh": "ghost_bike",
+    "yaw": 3.0529999732971196
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": 3.0529999732971196
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    13.06,
+    37.12
+   ],
+   "hands": [
+    [
+     26.5,
+     21.7,
+     88.0
+    ],
+    [
+     -27.2,
+     -2.7,
+     87.0
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": "SM_LundenHeld_tool"
+   }
+  },
+  "reconnect": {
+   "RideKind": 1,
+   "RideYaw": -86.947,
+   "RideLift": 41.46857142857142,
+   "pose": 1,
+   "speed": 0.0,
+   "heightScale": 1.0114285714285713,
+   "figureZ": 41.46857142857141,
+   "figureYaw": -86.94699859619143,
+   "actorYaw": 3.049999952316285,
+   "RideBike": {
+    "visible": true,
+    "mesh": "ghost_bike",
+    "yaw": -86.94699859619143
+   },
+   "RideScooter": {
+    "visible": false,
+    "mesh": "scooter_model",
+    "yaw": -86.94699859619143
+   },
+   "gymAlpha": 0.0,
+   "gripError": [
+    43.41,
+    43.41
+   ],
+   "hands": [
+    [
+     19.9,
+     13.0,
+     50.1
+    ],
+    [
+     -19.9,
+     13.0,
+     50.1
+    ]
+   ],
+   "held": {
+    "visible": false,
+    "mesh": null
+   }
+  }
+ },
+ "shots": {
+  "unreal-sees-screwdriver": [
+   1014,
+   550
+  ],
+  "unreal-sees-web-cycling": [
+   1014,
+   550
+  ],
+  "unreal-sees-web-scooter": [
+   1014,
+   550
+  ],
+  "unreal-seat-shared": [
+   1014,
+   550
+  ]
+ },
+ "frames": {
+  "standing": [
+   "1",
+   "",
+   "",
+   "2028.26924",
+   "7300.23749",
+   "-296.841054",
+   "90.0",
+   "0.0",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "riding": [
+   "1",
+   "",
+   "",
+   "2035.193",
+   "7170.422",
+   "-296.700012",
+   "-86.946999",
+   "-18.334999",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "s,-86.946999",
+   "",
+   "",
+   ""
+  ],
+  "off": [
+   "1",
+   "",
+   "",
+   "2198.647057",
+   "7220.996078",
+   "-296.618741",
+   "0.142602",
+   "0.0",
+   "0",
+   "0",
+   "0.0",
+   "",
+   "",
+   "",
+   "",
+   ""
+  ]
+ },
+ "room": {
+  "scooter-0": [
+   300,
+   600
+  ],
+  "scooter-1": [
+   300,
+   372
+  ],
+  "scooter-2": [
+   300,
+   96
+  ],
+  "scooter-3": [
+   300,
+   600
+  ],
+  "scooter-4": [
+   300,
+   600
+  ],
+  "scooter-5": [
+   300,
+   600
+  ],
+  "scooter-6": [
+   300,
+   132
+  ],
+  "scooter-7": [
+   300,
+   178
+  ],
+  "scooter-8": [
+   300,
+   600
+  ],
+  "scooter-9": [
+   300,
+   600
+  ],
+  "scooter-10": [
+   300,
+   600
+  ],
+  "scooter-11": [
+   198,
+   600
+  ],
+  "scooter-12": [
+   190,
+   600
+  ],
+  "scooter-13": [
+   300,
+   374
+  ],
+  "scooter-14": [
+   300,
+   600
+  ],
+  "scooter-15": [
+   300,
+   600
+  ],
+  "scooter-16": [
+   300,
+   600
+  ],
+  "scooter-17": [
+   300,
+   600
+  ],
+  "scooter-18": [
+   300,
+   600
+  ],
+  "scooter-19": [
+   300,
+   600
+  ],
+  "scooter-20": [
+   300,
+   600
+  ],
+  "scooter-21": [
+   300,
+   98
+  ]
+ },
+ "scooter": {
+  "id": "scooter-0",
+  "home": [
+   2035.193,
+   7170.422,
+   -299.2
+  ],
+  "yaw": -86.947
+ }
+}

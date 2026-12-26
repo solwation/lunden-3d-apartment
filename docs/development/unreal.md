@@ -6655,8 +6655,9 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   EL/C cabinet, beside the flashlight. `BPC_LundenHand` (`build_hand.py`) takes, carries and puts it back like the other
   loose things, with the web's 🪛 icon (`inventory-icons/1fa9b.png`). `BPC_LundenStats` (`build_stats.py`) ends the
   Elsparkcykel row with " · N trimmade" above zero, and shows the row with a tuning even before a metre is ridden
-  (src/stats.js `stats.scooterMetres || stats.scooterTunes`). The other players still see it as a box (`held_kinds.py`
-  has no screwdriver rule yet; the web's category is `tool`) and it is not a shared thing, as on the web.
+  (src/stats.js `stats.scooterMetres || stats.scooterTunes`). The other players see it in the hand as the web's `tool`
+  proxy (`held_kinds.py` `furn_screwdriver_`, src/heldcategory.js `Screwdriver: 'tool'`); it is not a shared thing, as
+  on the web.
 - **Verification.** `tests/test_scooters.py` (`-WithRhi`): the scooter with the longest open pavement, mounted with the
   basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
   stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:
@@ -11785,6 +11786,10 @@ not ported yet.
   `RideStep` (every tick after `SwimStep`) turns the vehicle and the body to the heading, not the look. A cyclist sits
   (pose 1), lifted so its hips are at `bikeSeat`'s 0.86 m over `REST.avatarSeat`, scaled with the figure
   (`interaction.peerRides.bike.liftCm`). A scooter rider stands still on the deck (`SCOOTER.deck`). Their legs do not walk.
+  #3040: a scooter rider's hands reach for the grips (`poseScooter`'s targets, `scooter-contract.json` `peerHands`, in
+  the figure's component space as the gym hands): `peer_gym.py` `SetGym`, which runs on every packet's `gx` row after
+  `ReadRide`, takes row 9 of the gym hand arrays when the figure is not training and `RideKind` is 2. The upright
+  figure's arms stop about 20 cm over the grips; the web's lowered hips and forward lean that close the gap are #3045's.
 - **Test:** `tests/RideTests.cs` has a unit test of both conversions and a live test against `cloudflare/dev.mjs`. In
   the live test a web player (`tests/ride-web-client.mjs`, the web's own `bk`/`sc` and `Ghost.push` rules) and the
   launcher see each other get on a bike, turn, switch to a scooter and get off. Two riders take the same seat at once and
@@ -11792,11 +11797,12 @@ not ported yet.
   Each player sends at most 6 states a second, with no identical state from the game within 2 s.
   `tests/test_peer_rides.py` (PIE, `-WithRhi`) sends the same states through `ApplyPeers`: old launcher, bike, turn,
   scooter, off, a disconnect while riding, and our own scooter ride on the wire (E on the scooter a remote rider stands
-  on, a turn, E off). `tests/peer-rides-web.cjs` takes the web's pictures at the same place. Results:
+  on, a turn, E off). #3040: a standing peer holding the screwdriver (`tool`), and the scooter rider's hands toward the
+  grips; result images in [#3040 peers](../verification/3040/peers/README.md). `tests/peer-rides-web.cjs` takes the web's pictures at the same place. Results:
   [#2704 verification](../verification/2704/README.md).
-- **Not ported (#2704):** the web rider's pedalling, steering and hands on the grips, the lean into curves and the
-  turning wheels and crank (`poseBike`, `bikeshader.js`). The same goes for the scooter rider's planted feet
-  (`poseScooter`) and the bell. A plain sit or stand pose stands in.
+- **Not ported (#2704, #3045):** the web cyclist's pedalling, steering and hands on the grips, the lean into curves and
+  the turning wheels and crank (`poseBike`, `bikeshader.js`). The same goes for the scooter rider's planted feet, lowered
+  hips and forward lean (`poseScooter`, `SCOOTER_GHOST`) and the bell. A plain sit or stand pose stands in.
 
 ### The hot-air balloon (#2356)
 
