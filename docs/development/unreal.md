@@ -5529,8 +5529,10 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   `scAge`; forms from `shape.ageLook.forms`): they darken their grooves (`ageColor`), bend the normal (forward
   differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFlyawayNormal`) and
   take ambient light from their hollows as `AmbientOcclusion` (`scCav`, `LundenAvatarCavity`); the smile deepens them.
-  Unlike the web the bump carries only the age forms, not the other fine forms of #2044, which M_LundenLook has never
-  drawn. The strands' phase per figure is not the web's hash (`ageSeed`), so the same age greys in other strands.
+  #2348: the bump also carries #2044's other forms (`avatarsculpt.js` `scHeight`): the cheekbone forms (faded by
+  `fade.form`), the nasolabial fold, philtrum, mouth corners and the lip border's roll (`fade.fine`), with or without age
+  (`shape.ageLook.sculpt`); the fine height's hollows take ambient light as `scCav`, and the lip outline gets its soft
+  colour edge. The strands' phase per figure is not the web's hash (`ageSeed`), so the same age greys in other strands.
 - **Skin details and make-up (#2348).** Freckles, birthmarks, uneven tone (flush zones and the darker skin under the
   eyes), blush, mascara and eyeliner are `M_LundenLook`'s, from `avatar-parts.json` `skin`. The spots are the web's own
   `skinVarSpots` per skin seed and skin tone: one row of 28 slots each (the most freckles, a smaller amount being their
@@ -5540,7 +5542,12 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   the export checks it against the web's lid colours, 1 164 vertices); mascara darkens the lashes and lengthens them
   about their roots in the WPO node. `ColourLook` sets `SkinVar` = (seed, tone, freckles, marks) and `SkinMake` =
   (blotch, eye make-up, blush); out-of-range values are none, as `skinVarOf` / `makeupOf`. The web's `skinShading`
-  itself (cheek, nose and ear warmth, the eye sockets) is still not drawn, so the blush sits on a plainer skin.
+  itself is drawn since #2348 (`skin_shading_code`, `skin.shading`): warm cheeks, nose tip, lip surround and ears in the
+  skin tone's undertone (`AVATAR_UNDERTONES` blush by `SkinVar.y`), the eye sockets, the nostrils' hollow (colour, and
+  less ambient light in the nostrils and the alar crease in `LundenAvatarCavity`), the shadow under the jaw and in the
+  ears after the make-up's blush, and the hands' and limbs' tints. The hands are told from the knees and feet (the
+  same red suit flag) by the vertex colour's g above 0.6 m of bind height (*guess*). Not carried: the skin under the
+  brows and beard (`browColor` / `beardColor` `skinTone`).
 - **Face and head sliders (#2348).** Eye size and shape, nose size and width, ears, brow thickness and height, head
   width, length and jaw, and the neck are morph targets as well (`avatar-parts.mjs` `faceOffsets`): one per direction
   (`face_eye_x`, `face_eye_y`, `face_nose_x`, `face_nose_yz`, `face_ears` (also on the earrings), `face_brow_size`,

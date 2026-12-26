@@ -226,30 +226,31 @@ def metal_code():
 }}"""
 
 
-def age_fold_code(out, p, smile):
+def age_fold_code(out, p, smile, forms=None, scale="AgeA.x"):
     """#2348 src/avatarsculpt.js scAge (the face's folds, ageHeight): `out` = fold strength AgeA.x times the sum of the
     forms (soft ridges / grooves round a segment, avatarsculpt.js scSeg) at head-local `p` (x already |x|), deepening
-    with the smile. Declares the forms' table once per node (`agF0` / `agF1`)."""
-    forms = _age_look()["forms"]
+    with the smile. Declares the forms' table in its own block. #2348: `forms` / `scale` for the other sculpted forms
+    (the cheekbone and fine forms of scHeight, scale 1)."""
+    forms = _age_look()["forms"] if forms is None else forms
     f0 = ", ".join(f"float4({_f(d)}, {_f(ax)}, {_f(ay)}, {_f(bx)})" for d, ax, ay, bx, by, s, g, s2 in forms)
     f1 = ", ".join(f"float4({_f(by)}, {_f(s)}, {_f(g)}, {_f(s2)})" for d, ax, ay, bx, by, s, g, s2 in forms)
     return f"""float {out} = 0.0;
 {{
-  static const float4 agF0[{len(forms)}] = {{{f0}}};
-  static const float4 agF1[{len(forms)}] = {{{f1}}};
+  static const float4 {out}F0[{len(forms)}] = {{{f0}}};
+  static const float4 {out}F1[{len(forms)}] = {{{f1}}};
   float2 agp = {p};
   for (int agi = 0; agi < {len(forms)}; agi++) {{
-    float2 pa = agp - agF0[agi].yz, ba = float2(agF0[agi].w, agF1[agi].x) - agF0[agi].yz;
-    float l = length(ba), sx = agF1[agi].y;
+    float2 pa = agp - {out}F0[agi].yz, ba = float2({out}F0[agi].w, {out}F1[agi].x) - {out}F0[agi].yz;
+    float l = length(ba), sx = {out}F1[agi].y;
     float e;
     if (l < 1e-6) e = exp(-dot(pa, pa) / (sx * sx));
     else {{
-      float t = dot(pa, ba) / (l * l), along = (t - saturate(t)) * l, n = (ba.x * pa.y - ba.y * pa.x) / l, w = n > 0.0 ? agF1[agi].w : sx;
+      float t = dot(pa, ba) / (l * l), along = (t - saturate(t)) * l, n = (ba.x * pa.y - ba.y * pa.x) / l, w = n > 0.0 ? {out}F1[agi].w : sx;
       e = exp(-along * along / (sx * sx) - n * n / (w * w));
     }}
-    {out} += agF0[agi].x * (1.0 + agF1[agi].z * {smile}) * e;
+    {out} += {out}F0[agi].x * (1.0 + {out}F1[agi].z * {smile}) * e;
   }}
-  {out} *= AgeA.x;
+  {out} *= {scale};
 }}"""
 
 
@@ -269,11 +270,12 @@ def skin_color_code(hb, fp):
     """#2348 the skin's details on the base colour, in the web's order (src/avatar.js: the eyeliner in the vertex colour,
     then skinShading's blush, the mascara, skinVarColor). SkinVar = (skin seed, skin tone, freckles, marks),
     SkinMake = (blotch, eye make-up, blush); Liner the eyeliner's weight per vertex (LundenAvatarLiner). Out-of-range
-    values read as none, as the web's skinVarOf / makeupOf. Not carried: the web's skinShading itself (cheek, nose and
-    ear warmth, the sockets), which M_LundenLook has never drawn."""
+    values read as none, as the web's skinVarOf / makeupOf. #2348: with the web's skinShading (skin_shading_code) and
+    the lip outline's colour edge (lip_blend_code)."""
     K = _skin()
     B, L, MS, SL = K["blush"], K["liner"], K["mascara"], K["slots"]
     rows = K["spots"]
+    shade_before, shade_after = skin_shading_code(hb)
     n = len(rows) * len(rows[0]) // 4
     table = ",\n".join(", ".join(f"float4({_f(row[i])}, {_f(row[i + 1])}, {_f(row[i + 2])}, {_f(row[i + 3])})"
                                   for i in range(0, len(row), 4)) for row in rows)
@@ -289,6 +291,8 @@ int svBlush = (int)round(SkinMake.z);
 svBlush = svBlush > 0 && svBlush < {len(B['strength'])} ? svBlush : 0;
 float3 svQ = bindPos - {_f3(hb)};
 if (svEye >= 2 && r == 0) c *= 1.0 - Liner * {_f(1 - L['colour'])}; // the eyeliner (src/avatarmakeup.js linerShade)
+{lip_blend_code(hb, fp)}
+{shade_before}
 if (svBlush > 0 && bare > 0.5 && headRole > 0.5) {{ // src/avatarmakeup.js blushGLSL
   static const float svStrength[{len(B['strength'])}] = {{{strength}}};
   float2 svB = float2((abs(svQ.x) - {_f(bx)}) / {_f(brx)}, (svQ.y - {_f(by)}) / {_f(bry)});
@@ -296,6 +300,7 @@ if (svBlush > 0 && bare > 0.5 && headRole > 0.5) {{ // src/avatarmakeup.js blush
   float3 svBl = c * {_f3(B['mul'])} + {_f3(B['linear'])} * {_f(B['tint'])};
   c = lerp(c, svBl, saturate(svA * svStrength[svBlush]));
 }}
+{shade_after}
 if ((svEye == 1 || svEye == 3) && r == 9 && abs(facePart - {fp['eye']}.0) < 0.5) c = lerp(c, float3(0.012, 0.012, 0.012), {_f(MS['dark'])}); // mascara
 int svSeed = (int)round(SkinVar.x);
 svSeed = svSeed >= 0 && svSeed < {K['seeds']} ? svSeed : 0;
@@ -355,29 +360,153 @@ if (x > {_f(R)}) return 0.0;
 return inner * {_f(L['lowerK'])} * (1.0 - smoothstep({_f(L['lower'][0])}, {_f(L['lower'][1])}, -y - {_f(L['lowerEdge'])} * open));"""
 
 
+def _ss(e0, e1, x):
+    """GLSL / JS smoothstep that also takes a falling edge (e0 > e1), written out so HLSL gets the same."""
+    return f"smoothstep({_f(e0)}, {_f(e1)}, {x})" if e0 < e1 else f"(1.0 - smoothstep({_f(e1)}, {_f(e0)}, {x}))"
+
+
+def lip_code(p):
+    """#2348 src/avatarsculpt.js scLip: lpL = (signed distance outside the lip outline, the outline's edge weight) at
+    head-local `p` (signed x)."""
+    M = _age_look()["sculpt"]["mouth"]
+    return f"""float2 lpP = {p};
+float lpU = lpP.x / {_f(M['halfWidth'])}, lpE = max(0.0, 1.0 - lpU * lpU), lpSeam = {_f(M['seamY'])} + 0.0012 * lpU * lpU, lpK = pow(lpE, 0.7), lpAx = abs(lpP.x) - 0.007;
+float lpUp = {_f(M['upper'])} * (0.75 + 0.3 * exp(-lpAx * lpAx / 0.000016)) * lpK, lpLo = {_f(M['lower'])} * lpK;
+float2 lpL = float2(lpP.y > lpSeam ? lpP.y - lpSeam - lpUp : lpSeam - lpLo - lpP.y, lpE);"""
+
+
+def sculpt_height_code(out, p, smile):
+    """#2348 src/avatarsculpt.js scHeight at head-local `p` (signed x): `out` = (the cheekbone forms, the fine forms + the
+    age folds + the lip border's roll)."""
+    K = _age_look()["sculpt"]
+    r, rs, off = K["lip"]["roll"]
+    return f"""float2 {out};
+{{
+  {lip_code(p)}
+  float2 shP = float2(abs({p}.x), {p}.y);
+  {age_fold_code('shForm', 'shP', smile, K['form'], '1.0')}
+  {age_fold_code('shFine', 'shP', smile, K['fine'], '1.0')}
+  {age_fold_code('shAge', 'shP', smile)}
+  float shRoll = (lpL.x - {_f(off)}) / {_f(rs)};
+  {out} = float2(shForm, shFine + shAge + {_f(r)} * exp(-shRoll * shRoll) * smoothstep(0.0, 0.25, lpL.y));
+}}"""
+
+
 def age_bump_code(hb, fp):
-    """#2348 src/avatarsculpt.js: the age folds bend the shading normal (an analytic height, forward differences in bind
-    metres, faded by the pixel footprint and towards the face's sides). Sets agBumpW (weight) and agBumpG (the height's
-    slope along the head's x / y), agH (the height) for the cavity."""
+    """#2348 src/avatarsculpt.js: the sculpted forms bend the shading normal (an analytic height, forward differences in
+    bind metres, faded by the pixel footprint and towards the face's sides): the cheekbone forms (faded by fade.form),
+    the fine forms, the lip border's roll and age's folds (faded by fade.fine). Sets agOn, agBumpG (the height's slope
+    along the head's x / y), agH (the fine height) and agBumpW (its weight) for the cavity."""
     A = _age_look()
     c0, c1 = A["fadeFine"]
+    d0, d1 = A["sculpt"]["fadeForm"]
     f0, f1 = A["front"]
     e = 0.0003
     return f"""float agBumpW = 0.0, agH = 0.0;
+bool agOn = false;
 float2 agBumpG = float2(0.0, 0.0);
-if (AgeA.x > 0.0 && bare > 0.5 && headRole > 0.5 && (abs(facePart - {fp['head']}.0) < 0.5 || abs(facePart - {fp['cowlHide']}.0) < 0.5)) {{
+if (bare > 0.5 && headRole > 0.5 && (abs(facePart - {fp['head']}.0) < 0.5 || abs(facePart - {fp['cowlHide']}.0) < 0.5)) {{
   {age_local_code(hb)}
   float agFp = max(length(ddx(bindPos)), length(ddy(bindPos)));
-  agBumpW = (1.0 - smoothstep({_f(c0)}, {_f(c1)}, agFp)) * smoothstep({_f(f0)}, {_f(f1)}, agL.z / max(0.001, length(agL.xz)));
-  if (agBumpW > 0.0) {{
+  float agFront = smoothstep({_f(f0)}, {_f(f1)}, agL.z / max(0.001, length(agL.xz)));
+  float2 agW = float2(1.0 - smoothstep({_f(d0)}, {_f(d1)}, agFp), 1.0 - smoothstep({_f(c0)}, {_f(c1)}, agFp)) * agFront;
+  if (agW.x > 0.0) {{
     float agS = saturate(ExprSmile);
-    {age_fold_code('agH0', 'float2(abs(agL.x), agL.y)', 'agS')}
-    {age_fold_code('agHx', f'float2(abs(agL.x + {_f(e)}), agL.y)', 'agS')}
-    {age_fold_code('agHy', f'float2(abs(agL.x), agL.y + {_f(e)})', 'agS')}
-    agH = agH0;
-    agBumpG = float2((agHx - agH0) / agK, agHy - agH0) * agBumpW / {_f(e)};
+    {sculpt_height_code('agH0', 'agL.xy', 'agS')}
+    {sculpt_height_code('agHx', f'(agL.xy + float2({_f(e)}, 0.0))', 'agS')}
+    {sculpt_height_code('agHy', f'(agL.xy + float2(0.0, {_f(e)}))', 'agS')}
+    agOn = true;
+    agH = agH0.y;
+    agBumpW = agW.y;
+    agBumpG = float2(dot(agHx - agH0, agW) / agK, dot(agHy - agH0, agW)) / {_f(e)};
   }}
 }}"""
+
+
+def nose_cavity_code(hb):
+    """#2348 src/avatarnose.js noseCavity: nsC = (0 … 1 in the nostrils, in the alar crease) at the bind position."""
+    K = _skin()["shading"]["nostril"]
+    W = _age_look()["warp"]
+    _, ax, ay, bx, by, ra, rb = K["ala"][:7]
+    O = K["nostril"]
+    _, cr, cw = K["crease"]
+    y0 = min(O[2] - O[4], by - rb, ay - ra) - 0.003
+    y1 = max(ay + ra, by + rb) + 0.004
+    x1 = ax + ra + 0.004
+    return f"""float2 nsC = float2(0.0, 0.0);
+{{
+  float3 nq = bindPos - {_f3(hb)};
+  if (!(nq.z < 0.0 || nq.y < {_f(y0)} || nq.y > {_f(y1)} || abs(nq.x) > {_f(x1)})) {{
+    nq.x /= {_f(W['width'])} * (1.0 - {_f(W['narrow'])} * (1.0 - {_ss(W['y'][1], W['y'][0], 'nq.y')}) * {_ss(W['z'][0], W['z'][1], 'nq.z')});
+    float2 p = float2(abs(nq.x), nq.y), a = float2({_f(ax)}, {_f(ay)}), ab = float2({_f(bx - ax)}, {_f(by - ay)});
+    float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0), rad = lerp({_f(ra)}, {_f(rb)}, t);
+    float2 d = p - a - ab * t;
+    float rr = length(d) / rad, up = smoothstep(-0.2, 0.6, (d.x + d.y) / (rad * 1.414214));
+    float rn = length(float2((p.x - {_f(O[1])}) / {_f(O[3])}, (p.y - {_f(O[2])}) / {_f(O[4])}));
+    float nostril = rn < 1.0 ? (1.0 - rn * rn) * (1.0 - rn * rn) : 0.0;
+    float cz = (rr - {_f(cr)}) / {_f(cw)};
+    nsC = float2(nostril, exp(-cz * cz) * up);
+  }}
+}}"""
+
+
+def skin_shading_code(hb):
+    """#2348 src/avatar.js skinShading on bare skin: returns (before, after) the make-up's blush. The face: warm cheeks,
+    nose tip, lip surround and ears in the tone's undertone (avatartone.js uSkBlush, by SkinVar.y), the nostrils'
+    hollow, darker eye sockets; after the blush the shadow under the jaw and in the ears. Hands (vertex colour g, the
+    suit's red hands and knees, above `handFrom` m of bind height: a *guess* that parts the hands from the knees and
+    feet) and the other bare limbs get their small tints."""
+    K = _skin()["shading"]
+    S = K["nostril"]["shade"]
+    blush = ", ".join(_f3(b) for b in K["blush"])
+
+    def area(name, a):
+        x, y, z, r, k = a[:5]
+        wide = a[5] if len(a) > 5 else 1
+        dx = f"(abs(skQ.x) - {_f(x)})" if x else "skQ.x"
+        return f"float2 {name}D = float2({dx} / {_f(wide)}, skQ.y - {_f(y)});\nfloat {name} = {_f(k)} * exp(-dot({name}D, {name}D) / {_f(r * r)}) * step({_f(z)}, skQ.z);"
+    u0, u1, u2 = K["under"]
+    e0, e1, e2 = K["ear"]
+    before = f"""float3 skUnder = float3(1.0, 1.0, 1.0);
+if (bare > 0.5) {{
+  float3 skTone = float3(1.0, 1.0, 1.0);
+  if (headRole > 0.5) {{
+    static const float3 skBlush[{len(K['blush'])}] = {{{blush}}};
+    float3 skQ = bindPos - {_f3(hb)};
+    {area('skCheek', K['cheek'])}
+    {area('skNose', K['nose'])}
+    {area('skLip', K['lipRim'])}
+    {area('skSocket', K['eye'])}
+    {nose_cavity_code(hb)}
+    skTone *= 1.0 - {_f(S['nostril'])} * pow(nsC.x, {_f(S['nostrilPower'])});
+    float skUnderK = {_f(u2)} * (1.0 - smoothstep({_f(u0)}, {_f(u1)}, skQ.y));
+    float skEar = {_f(e2)} * smoothstep({_f(e0)}, {_f(e1)}, abs(skQ.x)) * (1.0 - smoothstep(0.0, 0.03, skQ.z));
+    skTone *= lerp(float3(1.0, 1.0, 1.0), skBlush[clamp((int)round(SkinVar.y), 0, {len(K['blush']) - 1})], saturate(skCheek + skNose + skLip + skEar * 0.5));
+    skTone *= lerp(float3(1.0, 1.0, 1.0), {_f3(K['socket'])}, saturate(skSocket));
+    skUnder = lerp(float3(1.0, 1.0, 1.0), {_f3(K['underTint'])}, saturate(skUnderK + skEar * 0.4));
+  }} else skTone = VColor.g > 0.5 && bindPos.y > {_f(HAND_FROM)} ? {_f3(K['hand'])} : {_f3(K['limb'])};
+  c *= skTone;
+}}"""
+    return before, "c *= skUnder;"
+
+
+def lip_blend_code(hb, fp):
+    """#2348 src/avatarsculpt.js: the lip outline's soft colour edge (part skin colour on the lip's edge, part lip colour
+    on the skin round it), before the skin shading."""
+    K = _age_look()["sculpt"]["lip"]
+    sk, sk_in, lp, lp_out = K["blend"]
+    T = _skin()["shading"]["lipTint"]
+    return f"""if (headRole > 0.5 && abs(facePart - {fp['cowlHide']}.0) < 0.5 && (bare > 0.5 || r == 6)) {{
+  {age_local_code(hb)}
+  {lip_code('agL.xy')}
+  float lbE = smoothstep(0.0, 0.3, lpL.y);
+  float3 lbT = {_f3(T)};
+  if (bare > 0.5) c = lerp(c, (c * 0.65 + lbT * 0.35) * 0.92, {_f(lp)} * lbE * (1.0 - smoothstep(0.0, {_f(lp_out)}, lpL.x)));
+  else c = lerp(c, max((c / 0.92 - lbT * 0.35) / 0.65, float3(0.0, 0.0, 0.0)), {_f(sk)} * lbE * smoothstep({_f(-sk_in)}, 0.0, lpL.x));
+}}"""
+
+
+HAND_FROM = 0.6  # m of bind height: the hands (0.7 … 0.95) above, the knees and feet (below 0.55) under it (*guess*)
 
 
 def age_color_code(hb, fp_head):
@@ -575,7 +704,7 @@ float3 bindPos = float3(UV3.x, UV3.y, UV0.y);
 {_fly_test(life)}
 if (!isFly) {{
   {age_bump_code(HB, FP)}
-  if (agBumpW <= 0.0) return float3(0.0, 0.0, 1.0);
+  if (!agOn) return float3(0.0, 0.0, 1.0);
   float3 agG = agBumpG.x * normalize(HeadX.xyz) + agBumpG.y * normalize(HeadY.xyz);
   float3 agT = mul(Parameters.TangentToWorld, agG); // (world to tangent space, as below)
   return normalize(float3(-agT.xy, 1.0));
@@ -599,7 +728,12 @@ float bare = step(255.5, m);
 float facePart = m - bare * 256.0;
 float3 bindPos = float3(UV3.x, UV3.y, UV0.y);
 {age_bump_code(HB, FP)}
-return 1.0 - clamp({_f(_age_look()['cavity'] * 1000)} * max(-agH, 0.0) * agBumpW, 0.0, 0.5);"""
+float ao = 1.0 - clamp({_f(_age_look()['cavity'] * 1000)} * max(-agH, 0.0) * agBumpW, 0.0, 0.5);
+if (bare > 0.5 && headRole > 0.5 && abs(facePart - {FP['head']}.0) < 0.5) {{ // #2348 src/avatarnose.js: less ambient light in the nostrils and the crease
+  {nose_cavity_code(HB)}
+  ao *= 1.0 - {_f(_skin()['shading']['nostril']['shade']['ambient'][0])} * nsC.x - {_f(_skin()['shading']['nostril']['shade']['ambient'][1])} * nsC.y;
+}}
+return ao;"""
 
 
 def build_look_material(mat_path, region_params, life, social_kiss):
@@ -707,7 +841,7 @@ return c;"""
     c_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
     c_inputs = ["UV0", "UV1", "UV2", "UV3", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush", "AgeA", "AgeB", "AgeSeed",
                                                                             "SkinVar", "SkinMake", "Liner", "ExprSmile",
-                                                                            "ClothMetal", "Torso"]
+                                                                            "ClothMetal", "Torso", "VColor"]
     _custom_inputs(c_node, c_inputs)
     for i in range(4):
         MATS.connect_material_expressions(uvs[i], "", c_node, f"UV{i}")
@@ -716,6 +850,9 @@ return c;"""
         MATS.connect_material_expressions(reg_nodes[n], "", c_node, n)
     for n in ("Wet", "Snow", "ExertFlush"):
         MATS.connect_material_expressions(s_nodes[n], "", c_node, n)
+    # #2348 the skin's base shading tells the hands by the vertex colour's g (the suit's red hands and knees)
+    c_vc = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 420)
+    MATS.connect_material_expressions(c_vc, "", c_node, "VColor")
     # #2348: age (BPC_LundenLook ShapeLook)
     age_a = _vector_param(mat, "AgeA", (0.0, 0.0, 0.0, 0.0), -1000, 2300)
     age_b = _vector_param(mat, "AgeB", (0.0, 0.0, 0.0, 0.0), -1000, 2370)

@@ -453,7 +453,12 @@ const shapeTable = {
     // head's width warp that scLocal undoes
     forms: Object.values(C.AVATAR_AGE.forms).map(([d, ax, ay, bx, by, s, gain = 0, s2 = s]) => [d, ax, ay, bx, by, s, gain, s2]),
     shade: C.AVATAR_AGE.shade, shadeDepth: C.AVATAR_AGE.shadeDepth, fadeFine: C.AVATAR_SCULPT.fade.fine, front: C.AVATAR_SURFACE.face.front,
-    cavity: C.AVATAR_SCULPT.cavity, warp: C.AVATAR_FACE.warp },
+    cavity: C.AVATAR_SCULPT.cavity, warp: C.AVATAR_FACE.warp,
+    // #2348 the face's other fine forms (src/avatarsculpt.js scHeight): the cheekbone forms (faded by fade.form) and the fine ones
+    // (nasolabial fold, philtrum, mouth corners; faded by fade.fine), the lip border's roll and the lip outline's colour blend
+    sculpt: { form: Object.values(C.AVATAR_SCULPT.form).map(([d, ax, ay, bx, by, s, gain = 0, s2 = s]) => [d, ax, ay, bx, by, s, gain, s2]),
+      fine: Object.values(C.AVATAR_SCULPT.fine).map(([d, ax, ay, bx, by, s, gain = 0, s2 = s]) => [d, ax, ay, bx, by, s, gain, s2]),
+      fadeForm: C.AVATAR_SCULPT.fade.form, lip: C.AVATAR_SCULPT.lip, mouth: C.AVATAR_FACE.mouth } },
 };
 
 // --- #2348 the skin's details: freckles, birthmarks, uneven tone (src/avatarskinvar.js), blush, mascara and eyeliner --------
@@ -495,6 +500,7 @@ for (let seed = 0; seed < SVC.seeds; seed++) for (let tone = 0; tone < TONES; to
   }
 // The eyeliner: the web darkens the lid margin's vertex colours (avatarModelGeometry, linerWeight in each eye's frame about its
 // faceAnchor); M_LundenLook computes the same weight per vertex (a vertex interpolator) from the bind position about `anchor`.
+const SKN = C.AVATAR_SKIN, THREE_ = await import('three');
 const ML = C.AVATAR_MAKEUP, LIFE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-life.json'), 'utf8'));
 const LINER = { ...ML.eyes.liner, r: C.AVATAR_FACE.eye.r, upperEdge: C.AVATAR_SURFACE.eye.upper, lowerEdge: C.AVATAR_SURFACE.eye.lower,
   warpWidth: C.AVATAR_FACE.warp.width, anchor: [r6(C.AVATAR_FACE.eye.at[0] * C.AVATAR_FACE.warp.width), r6(HEAD_BIND.y + C.AVATAR_FACE.eye.at[1])] };
@@ -536,6 +542,13 @@ const skinTable = {
     linear: [blushU.uBlush.value.x, blushU.uBlush.value.y, blushU.uBlush.value.z].map(r6) },
   mascara: { lash: ML.eyes.lash, dark: ML.eyes.dark },
   liner: LINER,
+  // #2348 the skin's base shading (src/avatar.js skinShading, config.js AVATAR_SKIN): warm cheeks, nose tip, lip surround and
+  // ears in the tone's undertone (avatartone.js uSkBlush, per skin tone: SKIN_TONES[i].u), the eye sockets, the shadow under
+  // the jaw and in the ears, the hands' and limbs' tint, and the nostrils' hollow (src/avatarnose.js noseFragmentGLSL)
+  shading: { cheek: SKN.cheek, nose: SKN.nose, lipRim: SKN.lipRim, eye: SKN.eye, socket: SKN.socket, under: SKN.under, underTint: SKN.underTint,
+    ear: SKN.ear, hand: SKN.hand, limb: SKN.limb, blush: C.SKIN_TONES.map((t) => C.AVATAR_UNDERTONES[t.u].blush),
+    lipTint: (({ r, g, b }) => [r, g, b].map(r6))(new THREE_.Color(C.AVATAR_FACE.lipTint)), // (avatarsculpt.js's lip edge blend, linear as three's)
+    nostril: { ala: C.AVATAR_NOSE.ala, nostril: C.AVATAR_NOSE.nostril, crease: C.AVATAR_NOSE.crease, shade: C.AVATAR_NOSE.shade } },
 };
 
 // #2348 the top's pattern (src/avatarpattern.js), the metal of rings, bracelets and watch cases (src/avatar.js uRingColor,
