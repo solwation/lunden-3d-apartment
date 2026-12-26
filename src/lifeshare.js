@@ -115,6 +115,16 @@ export class LifeShare {
     }
     return true;
   }
+  /** #3333: does something on `it` still have a change of ours to send or under way? Taking `it` away with it now would lose
+   *  that thing before the room ever had it (made on a plate that somebody else picks up first); what the wire cannot carry
+   *  (`own`) never goes, so it does not hold the carrier back. */
+  waiting(it) {
+    for (const d of this.items.descendants(it)) {
+      if (this.dirty.has(d.id)) return true;
+      for (const b of this.pending.values()) if (b.has(d.id)) return true;
+    }
+    return false;
+  }
   depth(id) { let n = 0; for (let v = this.shadow.get(id); v?.e.place.at === 'on' && n < 20; n++) v = this.shadow.get(v.e.place.parent); return n; }
   /** Make our instances match the room's (those with a change of ours under way are left). */
   reconcile() {
@@ -123,6 +133,7 @@ export class LifeShare {
     try {
       for (const it of I.all()) { // gone from the room, or out of sight: gone here
         if (!I.get(it.id) || this.busy(it.id) || (HELD(it.place) && this.shadow.get(it.id)?.h === this.me())) continue;
+        if (this.waiting(it)) continue; // (#3333: what lies on it is still on its way to the room: next time)
         if (!this.shadow.has(it.id) || this.hidden(it.id)) I.remove(it, { cascade: true });
       }
       const rows = [...this.shadow.values()].sort((a, b) => this.depth(a.e.id) - this.depth(b.e.id));

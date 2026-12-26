@@ -204,6 +204,30 @@ test('what one player holds is gone for the others, with what lies on it; put do
   assert.equal(b.items.get(food.id).amount, a.items.get(food.id).amount);
 });
 
+test('#3333: a thing just made on a carrier is not lost when somebody else takes the carrier before the room has it', async () => {
+  const w = world();
+  const a = await w.join('A', (I) => { I.create(CARRIER, { at: 'world', pos: [0, 1, 0], yaw: 0 }); });
+  await w.settle();
+  const b = await w.join('B'); await w.settle();
+  const plate = a.items.all()[0].id;
+  const food = b.items.create(FOOD, { at: 'on', parent: plate, slot: 0 }).id; // B makes it: dirty, not sent yet
+  assert.equal(a.items.move(plate, { at: 'hand' }), null); // A takes the plate first
+  w.clock.t += 600;
+  a.share.update();
+  for (const m of a.out.splice(0)) await w.room.handle(a, a.a, cleanLifeBatch(JSON.parse(JSON.stringify(m))), w.clock.t);
+  for (const m of b.inbox.splice(0)) b.share.receive(m); // B hears of A's plate before its own batch has gone
+  assert.equal(b.items.get(food)?.place.parent, plate, 'B keeps its food (and the plate under it) until the room has it');
+  await w.settle();
+  assert.equal(b.items.get(plate), null, 'then the plate in A\'s hand is out of sight for B, with the food');
+  assert.equal(b.items.get(food), null);
+  assert.equal(w.room.state.get(food)?.e.place.parent, plate, 'the room has B\'s food, on the plate A holds');
+  assert.equal(a.items.get(food)?.place.parent, plate, 'A sees it on the plate in the hand');
+  a.items.move(plate, { at: 'world', pos: [4, 1, 4], yaw: 0 });
+  await w.settle();
+  assert.equal(b.items.get(food)?.place.parent, plate, 'put down, B has the plate and the food on it again');
+  assert.deepEqual(places(b.items), places(a.items));
+});
+
 test('two take the same thing at once: the room gives it to the first, the other loses it and is told', async () => {
   const w = world();
   const a = await w.join('A', (I) => { I.create(FOOD, { at: 'world', pos: [0, 1, 0], yaw: 0 }); });
