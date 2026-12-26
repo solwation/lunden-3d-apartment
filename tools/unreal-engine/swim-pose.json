@@ -3,10 +3,10 @@
  "sources": {
   "tools/unreal-engine/swim-pose.mjs": "58815150a62c33e8236d71fb43aa0c78c8b2ae1dc4f7b2a09e10f75014eca733",
   "tools/buildavatarglb.mjs": "33f4d5e548a3f2f343c4513da2f5829ea01bb4870cfbae51f54a019f768dac54",
-  "src/avatar.js": "8c40d7c8b2bfac19d6b9e57633eac1e500d192684a6bf97ba5dc8ce616a1fe0f",
-  "src/config.js": "a7e407556fda9d0c51f0c6e3c9f02055a9482c06e194e04c85a48f764f5d3f93",
+  "src/avatar.js": "e49eb53227d75d22246f8e90969dc8e76b60a7e8d05e471283d6cb2497bb21bf",
+  "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
   "src/olof.js": "c4dd297df9256124e066077ade7c770bc7a96733fb8f1186e221cfe6e0d7c2cb",
-  "src/ghosts.js": "f0f229103f1171c7dfb5adc1df989f8a3c865ae1a02fb6c7d718a513f1088d36"
+  "src/ghosts.js": "2dbb8378043ee39459527c1b06d111a793e09898f463bdaa64b16d365fdcd710"
  },
  "probe": {
   "waterDepth": 0.15,
