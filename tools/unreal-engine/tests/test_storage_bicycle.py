@@ -2,7 +2,7 @@
 
 The web's garage.storageBicycles (export-yard-bicycle.js bicyclesMeasurements area "storage", build_yard_bicycle.py):
 with the cage door shut the bike cannot be taken out (Player.mountBicycle: `cageDoor` wanted open and at least 0.2 rad
-open); E on the door opens it, and E with the view on the bike then takes it out through the door to its measured exit,
+open); with the door opened, E with the view on the bike then takes it out through the door to its measured exit,
 only that bike's parts moving; W rides it along the storage aisle; E puts the rider down and the bike goes back into its
 cage as it stood (restoreOnDismount, bike.restore): the parked parts show again, the ride copy hides, and its pick is
 back at home; the same bike can be taken out again. Our own cage's half-drawn bike (`partial`, no crank) does the same.
@@ -138,7 +138,6 @@ def storage_bicycle_test():
         home, departure, pick = (u.Vector(*bike[k]) for k in ("home", "departure", "pick"))
         require(get("Restore") and get("CageDoorId") == bike["cageDoor"], f"{area}: the bike is not bound to its cage door")
         door, = tagged("interact:" + bike["cageDoor"])
-        leaf, = tagged("door-leaf:" + bike["cageDoor"])
         originals = [tagged(name)[0] for name in bike["parts"]]
         copies = list(get("RideParts"))
         out = departure - home
@@ -156,21 +155,35 @@ def storage_bicycle_test():
         yield from frames(.1)
         row["mountWithDoorShut"] = bool(get("Active"))
         require(not get("Active"), f"{area}: the bike must stay in its cage while its door is shut")
-        # E on the door opens it
-        yield from aim(leaf.get_actor_location())
-        aimed = view_hit()
-        row["doorPick"] = aimed.get_name() if aimed else None
-        yield from input_key("E", .075)
+        # the door opened (its own toggle; E on the cage doors is #2328's test_interaction)
+        door.call_method("ToggleDoor")
         yield from frames(door.get_editor_property("Seconds") + .4)
         row["doorOpen"] = bool(door.get_editor_property("TargetOpen"))
-        require(row["doorOpen"], f"{area}: E on the cage door must open it (aimed at {row['doorPick']})")
+        require(row["doorOpen"], f"{area}: the cage door did not open")
+        # the cage's mesh front blocks the view from the aisle: step into the open doorway (the hinge is on the
+        # front line at the doorway's west post, the leaf GARAGE.storage.door wide) and look at the bike from there
+        hinge = door.get_actor_location()
+        doorway = u.Vector(hinge.x + 45, hinge.y, home.z) - out * 15
+        require(rider.set_actor_location(doorway + u.Vector(0, 0, half + 12), False, True), f"{area}: no room in the doorway")
+        rider.character_movement.stop_movement_immediately()
+        yield from frames(.4)
+        row["doorway"] = xyz(rider.get_actor_location())
         yield from aim(pick)
         yield from shot(f"{area}-bike-door-open")
         aimed = view_hit()
         row["pickHit"] = aimed.get_name() if aimed else None
         require(aimed == get("Pick"), f"{area}: the stock pick hit {row['pickHit']}, not the bike")
         yield from input_key("E", .075)
-        require(get("Active"), f"{area}: E did not take the bike out at {xyz(rider.get_actor_location())}")
+        if not get("Active"):
+            axis = u.Vector(math.cos(math.radians(get("Heading"))), math.sin(math.radians(get("Heading"))), 0)
+            mid = departure + u.Vector(0, 0, 45)
+            hits = u.SystemLibrary.sphere_trace_multi(world, mid + axis * -54, mid + axis * 46, 31, u.TraceTypeQuery.ECC_VISIBILITY, False,
+                                                      list(get("TraceIgnore")), u.DrawDebugTrace.NONE, True)
+            hits = hits[-1] if isinstance(hits, tuple) else hits
+            row["hullHits"] = [[h.to_tuple()[9].get_name() if h.to_tuple()[9] else None, [str(t) for t in h.to_tuple()[9].tags][:3] if h.to_tuple()[9] else None, xyz(h.to_tuple()[5])] for h in (hits or [])][:6]
+            row["why"] = {"door": str(cycle.call_method("CageDoorOpen")), "step": str(cycle.call_method("TryRideStep", (departure, get("Heading"), 0.0))),
+                          "ground": rider.character_movement.is_moving_on_ground(), "reach": round((rider.get_actor_location() - get("Pick").get_actor_location()).length(), 1)}
+        require(get("Active"), f"{area}: E did not take the bike out at {xyz(rider.get_actor_location())}: {row.get('why')} {row.get('hullHits')}")
         mounted = u.Vector(get("Feet").x, get("Feet").y, get("Feet").z)
         row["mountedAtExitCm"] = round((mounted - departure).length(), 2)
         require(row["mountedAtExitCm"] < 5, f"{area}: the bike must leave through the door to its exit, {row['mountedAtExitCm']} cm off")
@@ -204,7 +217,7 @@ def storage_bicycle_test():
         yield from shot(f"{area}-bike-back-in-cage")
         # it can be taken out again through the still open door
         here = rider.get_actor_location()
-        rider.set_actor_location(departure + out * 50 + u.Vector(0, 0, half + 12), False, True)
+        rider.set_actor_location(doorway + u.Vector(0, 0, half + 12), False, True)
         yield from frames(.3)
         yield from aim(pick)
         yield from input_key("E", .075)

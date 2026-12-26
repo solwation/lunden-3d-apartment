@@ -1,0 +1,33 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "bikes": {
+    "cage": {
+      "id": "storage-bicycle-0",
+      "webId": "storage-cage-7",
+      "cageDoor": "door_garage_cage_xm508_z480",
+      "partial": false,
+      "mountWithDoorShut": false,
+      "doorOpen": true,
+      "doorway": [
+        -463.0,
+        495.0,
+        -205.05
+      ],
+      "pickHit": "TriggerBox_652",
+      "mountedAtExitCm": 0.3,
+      "aisleFreeCm": 600,
+      "rideCm": 372.9
+    }
+  },
+  "shots": {
+    "cage-bike-door-open": [
+      1014,
+      550
+    ],
+    "cage-bike-riding": [
+      1014,
+      550
+    ]
+  },
+  "storage": 11
+}

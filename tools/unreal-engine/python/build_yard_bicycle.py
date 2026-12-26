@@ -176,9 +176,20 @@ def mount_graph(bp, spec):
     # The source departure lies outside the rack. Only the player sweeps to it;
     # the rack's combined collision stays active throughout extraction.
     g.run("Actor:SetActorEnableCollision", g.get("Parking"), bNewActorEnableCollision=False)
+    # #2357: a storage bike leaves its cage through the mesh front as the web's extraction does (it ignores the cage's
+    # segments and door): the rider is put at the exit unswept, and back where it stood if the exit is not safe
+    g.set("MountFrom", ride.position(g))
+    caged = g.op("Not_PreBool", A=string_eq(g, g.get("CageDoorId"), ""))
+    through = g.fork(g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=caged, B=g.op("Not_PreBool", A=g.get("LeftSource"))))), g.y + 300)
+    through.run("Actor:K2_SetActorLocation", through.get("Rider"), bSweep=False, bTeleport=True,
+                NewLocation=ride.vector(through, "Add", through.get("Departure"), ride.vertical(through, through.get("CentreHeight"))))
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    pp.link(through.exec, pp.inp(after, "execute"))
     placed = g.run(ME + "TryRideStep", Feet=start, Angle=g.get("Heading"), H=0)
     refused = g.fork(g.branch(pp.out(placed, "Safe")), 800)
     refused.run("Actor:SetActorEnableCollision", refused.get("Parking"), bNewActorEnableCollision=refused.get("LeftSource"))
+    refused.run("Actor:K2_SetActorLocation", refused.get("Rider"), NewLocation=refused.get("MountFrom"), bSweep=False, bTeleport=True)
     g.run(ME + "DetachModel")
     # #2702: a held thing leaves the hand while riding (stowBicycleHand); EndRide gives it back
     stow = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", hand_path, g.get("Hand")), B=0)), g.y + 300)
@@ -320,7 +331,7 @@ def build_class(spec, digest, check):
         "UseId": pp.STRING, "RearGround": pp.REAL, "FrontGround": pp.REAL, "Hand": obj(u.load_class(None, pp.class_path(pp.HAND))), "Stowed": pp.BOOL, "Pitch": pp.REAL, "StowIndex": pp.INT, "StowThing": obj(u.Actor.static_class()), "StowBox": obj(u.Actor.static_class()),
         "Clear": pp.REAL, "StepClear": pp.REAL,  # #3040
         # #2357: a storage cage's bike: its door, and its home to go back to
-        "CageDoorId": pp.STRING, "Restore": pp.BOOL, "Home": pp.VEC, "HomeHeading": pp.REAL, "HomePick": pp.VEC,
+        "CageDoorId": pp.STRING, "Restore": pp.BOOL, "Home": pp.VEC, "HomeHeading": pp.REAL, "HomePick": pp.VEC, "MountFrom": pp.VEC,
     })
     for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active",
                  "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed",
