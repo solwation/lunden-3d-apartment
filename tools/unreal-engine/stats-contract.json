@@ -5,7 +5,7 @@
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "98a5dc47b45f5bd08f1dfe915c639aaf08e804527d2372ec0cb6185e469547cb"
+    "tools/unreal-engine/stats-contract.mjs": "dd099633b1688d670f972aee864022b8f0a25042219959e5f2082b748a239f27"
   },
   "maxLevel": 10,
   "medals": [
@@ -1013,6 +1013,12 @@
       "optional": false
     },
     {
+      "label": "Frukt uppäten",
+      "counter": "fruit",
+      "format": "count",
+      "optional": false
+    },
+    {
       "label": "Kaffeturbo",
       "counter": "turbo",
       "format": "count",
@@ -1032,6 +1038,12 @@
     {
       "label": "Omgångar i airfryern",
       "counter": "airfried",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Rostningar i brödrosten",
+      "counter": "toaster",
       "format": "count",
       "optional": false
     },
@@ -1089,6 +1101,12 @@
     {
       "label": "Fiskpinnar katten ätit",
       "counter": "catFish",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Kycklingbitar uppätna",
+      "counter": "chicken",
       "format": "count",
       "optional": false
     },
@@ -1175,6 +1193,12 @@
     {
       "label": "Grillen tänd",
       "counter": "grill",
+      "format": "count",
+      "optional": false
+    },
+    {
+      "label": "Köksfläkten på",
+      "counter": "hood",
       "format": "count",
       "optional": false
     },

@@ -5,7 +5,7 @@ hood pulls in the smoke of a chicken carried under it (src/chicken.js `drawn`: w
 up to 1.2 m below). The alarm goes off after SMOKE_ALARM.delay s of the air fryer's burnt-food smoke (src/fishfingers.js
 fryerSmoke, src/fries.js smoke), deducting penalties.smokeAlarm once per ringing, with a beeping tone and a flashing red
 LED; the hood does not draw that smoke, as on the web. (The web's third source, a chicken burning in the frying pan,
-cannot happen: the pan refuses the bird.) The fan is not saved.
+cannot happen: the pan refuses the bird.) The fan is not saved. Switched on, it counts `hood` in the statistics (#2876).
 
 The export rows are export-oven.js hoodRows / smokeAlarmRows. The alarm's body and LED are built here (the web adds them
 to its scene, not to the exported building).
@@ -52,6 +52,7 @@ def build(bp, me, names, oven):
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=names.hob_get(g, CLICK), Location=g.get("HoodIntake"))
     g.run("Actor:SetActorHiddenInGame", target=g.get("HoodLed"), bNewHidden=g.op("Not_PreBool", A=g.get("HoodOn")))
     off = g.branch(g.get("HoodOn"))
+    g.run(me + ":CountStat", Key="hood", Amount=1)  # #2876: main.js bump('hood') when the fan comes on
     g.set("HoodVoice", g.pure("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("HoodSound"),
                               Location=g.get("HoodIntake"), bAutoDestroy=True))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HoodVoice")))

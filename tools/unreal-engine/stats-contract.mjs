@@ -90,10 +90,12 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['🛏', 'Lagt sig', 'lay'], ['🕺', 'Danstid', 'danceSeconds', { unit: 'sekunder', literal: "['🕺 Danstid', `${stats.danceSeconds} sekunder`]" }],
   ['💪', 'Repetitioner på utegymmet', 'gymReps'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],
   ['🍳', 'Ugn/mikro öppnad', 'appliances'], ['🐟', 'Fiskpinnar uppätna', 'fish'],
+  ['🍎', 'Frukt uppäten', 'fruit', { literal: "['🍎 Frukt uppäten', `${stats.fruit ?? 0}`]" }], // #2876: build_fruit.py
   ['⚡', 'Kaffeturbo', 'turbo'],
   ['🍳', 'Fiskpinnar stekta', 'fried', { sub: { counter: 'burnt', unit: 'brända', optional: true },
     literal: "['🍳 Fiskpinnar stekta', `${stats.fried}`, stats.burnt ? `${stats.burnt} brända` : '']" }],
   ['🍟', 'Omgångar i airfryern', 'airfried', { literal: "['🍟 Omgångar i airfryern', `${stats.airfried ?? 0}`]" }],
+  ['🍞', 'Rostningar i brödrosten', 'toaster', { literal: "['🍞 Rostningar i brödrosten', `${stats.toaster ?? 0}`]" }], // #2876: build_toaster.py
   ['🍟', 'Pommes frites uppätna', 'fries', { sub: { counter: 'friesBurnt', unit: 'brända omgångar', optional: true },
     literal: "['🍟 Pommes frites uppätna', `${stats.fries ?? 0}`, stats.friesBurnt ? `${stats.friesBurnt} brända omgångar` : '']" }],
   ['🥪', 'Mackor', 'sandwiches', { sub: { counter: 'cucumberSlices', unit: 'gurkskivor', optional: true },
@@ -103,7 +105,8 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
     literal: "['🧽 Diskat för hand', `${stats.washed ?? 0}`, stats.dishwasher ? `${stats.dishwasher} omgångar i diskmaskinen` : '']" }],
   ['🗑', 'Soppåsar utburna', 'rubbishOut'],
   ['🧹', 'Dammsugit', 'vacuumed', { format: 'area', literal: "['🧹 Dammsugit', `${stats.vacuumed.toFixed(1)} m²`]" }],
-  ['🐈', 'Fiskpinnar katten ätit', 'catFish'], 
+  ['🐈', 'Fiskpinnar katten ätit', 'catFish'],
+  ['🍗', 'Kycklingbitar uppätna', 'chicken'], // #2876: build_chicken_pieces.py
   ['🎣', 'Fiskar fångade', 'fishCaught', { literal: "['🎣 Fiskar fångade', `${stats.fishCaught}`, Object.entries(stats.fishBySpecies ?? {})",
     parts: Object.keys(FISHING.points).map(sp => [sp, [`fishBySpecies.${sp}`]]) }],
   ['🐈', 'Råa fiskar katten ätit', 'catFishFeeds'], ['🐟', 'Fångade fiskar uppätna', 'fishEaten'],
@@ -111,6 +114,7 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['📌', 'Teckningar uppsatta', 'posted'], ['🗑', 'Teckningar slängda', 'thrown'],
   ['📸', 'Kattfoton', 'catPhotos'],
   ['🔥', 'Grillen tänd', 'grill'],
+  ['🌀', 'Köksfläkten på', 'hood'], // #2876: oven_hood.py UseHood
   ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
   ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
   ['🚗', 'Bilen kallad', 'car'],
@@ -179,7 +183,9 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "if (cat.isMiele) bump('mieleHugs'); else cat.onPet?.();", "if (fish) fish.onEaten = () => bump('fish');",
   "onFried: () => bump('fried')", "onBurnt: () => { bump('friesBurnt'); penalize('burnt'); }, onEaten: () => bump('fries')",
   "airFryer.onDone = () => { if (vesselContents('airfryer').length) bump('airfried', 1, 'airfryer'); };",
-  "fish.onCatEaten = () => bump('catFish');", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
+  "fish.onCatEaten = () => bump('catFish');",
+  "toaster.onToast = () => bump('toaster', 1, 'toaster');", "fruit.onEaten = (f) => bump('fruit', 1, f.kind);",
+  "chicken.onEaten = () => { bump('chicken');", "else if (thing.kind === 'hood') { thing.toggle(); if (thing.on) bump('hood'); }", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
 if (!main.includes("if (j) { const cm = jumpCm(j.height); bump('scooterJumps'); if (recordBest('scooterJumpCm', cm) && cm >= 50) badge(`🛴 Nytt rekordhopp: ${cm} cm`, false); }"))
   throw new Error('src/main.js no longer counts the scooter jumps as scooter_ride.py does');

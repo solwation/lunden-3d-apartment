@@ -2960,7 +2960,12 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
   only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
   (`test_football_credits.py`). Not counted yet: fed river fish, roofs and rooms visited, the secret
-  drawer, the book, Pingping's hugs, chicken pieces eaten and laptop clips.
+  drawer, the book, Pingping's hugs and laptop clips.
+- **Fruit, toasts, chicken pieces and the hood (#2876).** `build_fruit.py` (`fruit`), `build_toaster.py` (`toaster`) and
+  `build_chicken_pieces.py` (`chicken`) already counted through `CountStat`; their rows "Frukt uppäten", "Rostningar i
+  brödrosten" and "Kycklingbitar uppätna" now show, always, in the web's places. `oven_hood.py` `UseHood` counts `hood` when
+  the fan comes on (off counts nothing, as `main.js`), shown as "Köksfläkten på" after "Grillen tänd"; its points come from
+  the score contract. `test_stats` switches the fan on and off and checks the four rows.
 - **Grilled chicken and smart speakers (#2876).** `BP_LundenOven` counts `grilledChicken` (35 points through the score
   contract) when a tick takes the whole chicken past golden, on either kettle's grate or in the oven, as `src/chicken.js`
   `onCooked`: once per bird, never for a restored golden one (`ChickenDoneBefore`), again for a renewed one. The web shows no

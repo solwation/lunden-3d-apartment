@@ -23,6 +23,8 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    sandwich's last bite sandwiches (a butter-only one nothing), and the rows show the subs and bags in the web's order.
    The oven's door opening, the hob switched on (UseHob on its box; off counts nothing), a finished jug (TickBrew) and
    StartTurbo count appliances, brews and turbo; with seeded duckFeeds the kitchen rows show in the web's order.
+   The hood's fan switched on and off with UseHood counts hood once; with seeded fruit, toaster and chicken their rows
+   show in the web's order.
 3. Byt spelare → A: A's counters are what A did (doors 2, lights 1, no taps), each player has its own slot file.
 4. #2877, with -LundenBoardsBridge=<dir> (the test plays the launcher there): RequestSync writes sync-<guid>.csv with A's
    id, name and board counters only; a result with higher levels (and an unknown medal) raises A's levels and days, a
@@ -75,7 +77,8 @@ result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 
 # #2876: the counters of other features and their rows in the web's order (src/stats.js statRows)
 COUNTED = (("ponyPets", 1), ("squirrelFeeds", 2), ("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
-           ("car", 2), ("target", 30), ("danceSeconds", 7), ("splashes", 4), ("cuts", 3), ("shattered", 2), ("shatterRange", 5), ("falls", 1), ("nest", 2))
+           ("car", 2), ("target", 30), ("danceSeconds", 7), ("splashes", 4), ("cuts", 3), ("shattered", 2), ("shatterRange", 5), ("falls", 1), ("nest", 2),
+           ("fruit", 2), ("toaster", 1), ("chicken", 3))  # #2876: build_fruit.py, build_toaster.py, build_chicken_pieces.py
 FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
 FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
              "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1",
@@ -473,15 +476,23 @@ def run():
         turbo.call_method("StartTurbo")
         turbo.call_method("StopTurbo")
         stats.call_method("Bump", ("duckFeeds", 2))
+        # #2876: the cooker hood's fan through E's UseHood: on counts `hood`, off counts nothing
+        kitchen_oven = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenOven.BP_LundenOven_C"))
+        hood_box = kitchen_oven.get_editor_property("HoodBox")
+        hood_on = []  # (UseHood's Used is False when the fan's sound did not spawn, as without an audio device)
+        for _ in range(2):
+            kitchen_oven.call_method("UseHood", (hood_box,))
+            hood_on.append(kitchen_oven.get_editor_property("HoodOn"))
+        check("#2876: the hood's fan switches on and off", hood_on == [True, False], on=hood_on)
         # #2876: counted by their own features (the jetpack, the gym, the wand, the Nerf board, a kiss, a wave, a fall)
         for key, n in COUNTED:
             stats.call_method("Bump", (key, n))
         yield from wait(3)
         c, _, _ = counters(stats)
-        kitchen = {k: c.get(k) for k in ("appliances", "brews", "turbo", "duckFeeds", "cabinets")}
+        kitchen = {k: c.get(k) for k in ("appliances", "brews", "turbo", "duckFeeds", "cabinets", "hood")}
         result["B"]["kitchen"] = kitchen
         check("#2876: oven door and hob on count appliances, a jug brews, a turbo turbo", kitchen == {
-            "appliances": 2, "brews": 1, "turbo": 1, "duckFeeds": 2, "cabinets": None}, kitchen=kitchen)
+            "appliances": 2, "brews": 1, "turbo": 1, "duckFeeds": 2, "cabinets": None, "hood": 1}, kitchen=kitchen)
         for _ in range(1200):  # (the levels stream in after the restart as B: the light's and the cat's figures)
             sky = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
             cat = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Cats/BP_LundenIndoorCat.BP_LundenIndoorCat_C"))
@@ -612,6 +623,12 @@ def run():
               and [rows.index(line) for line in FOOD_ROWS] == sorted(rows.index(line) for line in FOOD_ROWS), rows=rows)
         check("#2876: B's grill row", "Grillen tänd   2\n" in rows
               and rows.index("Lampor tända") < rows.index("Grillen tänd") < rows.index("Kannor kaffe bryggda"), rows=rows)
+        # #2876: fruit, toasts, chicken pieces and the hood's fan, in the web's order (src/stats.js statRows)
+        KITCHEN_ROWS = ("Fiskpinnar uppätna   1", "Frukt uppäten   2", "Kaffeturbo   1", "Omgångar i airfryern   3", "Rostningar i brödrosten   1",
+                        "Pommes frites uppätna", "Fiskpinnar katten ätit   1", "Kycklingbitar uppätna   3", "Lampor tända",
+                        "Grillen tänd   2", "Köksfläkten på   1", "Musik spelad")
+        check("#2876: B's rows of fruit, toasts, chicken pieces and the hood", all(line in rows for line in KITCHEN_ROWS)
+              and [rows.index(line) for line in KITCHEN_ROWS] == sorted(rows.index(line) for line in KITCHEN_ROWS), rows=rows)
         yield from picture(game, "stats-b.png")
         w.remove_from_parent()
 
