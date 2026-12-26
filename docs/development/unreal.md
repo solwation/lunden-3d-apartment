@@ -11652,6 +11652,33 @@ not ported yet.
   turning wheels and crank (`poseBike`, `bikeshader.js`). The same goes for the scooter rider's planted feet
   (`poseScooter`) and the bell. A plain sit or stand pose stands in.
 
+### The hot-air balloon (#2356)
+
+- **Contract.** `balloon-contract.mjs` (`--check`; `tests/balloon-contract.test.mjs`) builds the web's own `Balloon`
+  (`src/balloon.js`, #1646, #1770) and writes `balloon-contract.json`: every triangle of its one merged mesh (the
+  rainbow envelope's gores, the basket's wall, floor and rim, the four ropes) in Unreal cm in the basket floor's frame
+  with its normal and linear vertex colour, `BALLOON` (lengths in cm), `balloonScale` / `balloonPos` at sixteen wall-clock
+  times (also today's large ones), two web rides of a visitor standing in the basket (`mid`: carried along; `end`: the
+  fade out lets go after about 0.46 s) and `basketCarries` at its edges, plus SHA-256 of the transcribed bodies.
+- **Game.** `build_balloon.py` (after `build_jetpack.py` in `sync-import.ps1`) builds `SM_LundenBalloon` with
+  `M_LundenBalloon` (two-sided, fully rough: the web's `MeshLambertMaterial`; 5.8's Python mesh description has no vertex
+  colours, so each corner carries its colour in UV 0 as an entry of the contract's linear `palette` and a tint, which a
+  Custom node turns back into the web's vertex colour), the never-drawn basket
+  collision `SM_LundenBalloonBasket` (the floor disc and the wall from 30 cm under the floor to the rim less 2 cm,
+  `basketFloor` / `basketCollide`'s band, complex as simple) and `BP_LundenBalloon`, and puts the three into
+  `Level_kvarteret_interaction` (tag `balloon:2356`). Every frame, before the player's movement (a tick prerequisite),
+  `Update` follows `Balloon.update`: t = UTC seconds since 1970 (`Date.now() / 1000`) + `ClockOffset`, `Scale` =
+  `balloonScale` (`Forced`: 1, the web's `&balloon`), `Pos` = `balloonPos`; drawn while the eye is within
+  `radius + far` of the centre and the scale is above 0, or while somebody is aboard; the basket collides only at
+  scale ≥ 0.999 (`Active`); `Aboard` is `basketCarries` then, with the feet moved on by the basket's step the based
+  movement applies after the tick. Standing on its floor the character's based movement carries the player; aboard and
+  in the air (a jump) the controller adds the basket's move (`Carries`). `Held` / `HeldT` hold the clock for tests.
+- **Differences.** The web's `hidden` (no balloon from the garage) is left out; no shadow, as on the web. Not ported:
+  the beers on the basket's floor (`balloonbeer.js`, #1770) and the toast badge.
+- **Test.** `tests/test_balloon.py` (`-WithRhi`): `ScaleAt` / `PosAt` against the web's answers, the balloon up and
+  solid mid window, three seconds aboard at the same place in the basket, the fade out letting the visitor fall, and
+  gone out of its window. A jump inside the basket is not checked yet. Results: [#2356 verification](../verification/2356/balloon/README.md).
+
 ### The flashlight's click and other players' lamps (#2356, #2713)
 
 - **Click.** `build_flashlight.py` bakes the web's `sfx.click` (`src/audio.js`, the lift buttons' same click through
@@ -12005,6 +12032,7 @@ not ported yet.
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
+| Hot-air balloon | `src/balloon.js`, `balloongeo.js`, `balloonbeer.js` | Over the quarter, 250 m up | Ported (#2356): schedule, circle, rainbow mesh, standing and riding in the basket, fade out; the basket's beers later |
 | Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers (#2965); the suit's web and the swimmer's attacking shark later |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)

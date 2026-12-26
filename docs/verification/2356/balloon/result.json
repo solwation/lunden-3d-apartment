@@ -1,0 +1,254 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "from-courtyard": [
+      1014,
+      550
+    ],
+    "aboard": [
+      1014,
+      550
+    ]
+  },
+  "samples": {
+    "scale": 0.0,
+    "posCm": 5e-05
+  },
+  "mid": {
+    "scale": 1.0,
+    "active": true,
+    "hidden": false,
+    "bodyErrorCm": 0.0,
+    "collision": "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+    "pos": [
+      -7005.3,
+      12162.8,
+      25000.0
+    ]
+  },
+  "ride": {
+    "travelledCm": 2578.2,
+    "worstDriftCm": 0.0,
+    "rows": [
+      {
+        "aboard": true,
+        "offset": [
+          30.0,
+          -20.0,
+          2.2
+        ],
+        "base": "StaticMeshComponent0",
+        "t": 1798241420.01,
+        "body": [
+          -10304.7,
+          9829.4,
+          25000.0
+        ],
+        "game": 6.21,
+        "pos": [
+          -10304.7,
+          9829.4,
+          25000.0
+        ],
+        "basket": [
+          -10304.7,
+          9829.4,
+          25000.0
+        ],
+        "pawn": [
+          -10274.7,
+          9809.4,
+          25094.7
+        ],
+        "carries": 0,
+        "inside": true,
+        "scale": 1.0
+      },
+      {
+        "aboard": true,
+        "offset": [
+          30.0,
+          -20.0,
+          2.2
+        ],
+        "base": "StaticMeshComponent0",
+        "t": 1798241421.48,
+        "body": [
+          -10645.8,
+          9445.3,
+          25000.0
+        ],
+        "game": 7.59,
+        "pos": [
+          -10645.8,
+          9445.3,
+          25000.0
+        ],
+        "basket": [
+          -10645.8,
+          9445.3,
+          25000.0
+        ],
+        "pawn": [
+          -10615.8,
+          9425.3,
+          25094.7
+        ],
+        "carries": 0,
+        "inside": true,
+        "scale": 1.0
+      },
+      {
+        "aboard": true,
+        "offset": [
+          30.0,
+          -20.0,
+          2.2
+        ],
+        "base": "StaticMeshComponent0",
+        "t": 1798241422.84,
+        "body": [
+          -10944.9,
+          9072.8,
+          25000.0
+        ],
+        "game": 8.91,
+        "pos": [
+          -10944.9,
+          9072.8,
+          25000.0
+        ],
+        "basket": [
+          -10944.9,
+          9072.8,
+          25000.0
+        ],
+        "pawn": [
+          -10914.9,
+          9052.8,
+          25094.7
+        ],
+        "carries": 0,
+        "inside": true,
+        "scale": 1.0
+      },
+      {
+        "aboard": true,
+        "offset": [
+          30.0,
+          -20.0,
+          2.2
+        ],
+        "base": "StaticMeshComponent0",
+        "t": 1798241424.01,
+        "body": [
+          -11187.1,
+          8742.1,
+          25000.0
+        ],
+        "game": 10.08,
+        "pos": [
+          -11187.1,
+          8742.1,
+          25000.0
+        ],
+        "basket": [
+          -11187.1,
+          8742.1,
+          25000.0
+        ],
+        "pawn": [
+          -11157.1,
+          8722.1,
+          25094.7
+        ],
+        "carries": 0,
+        "inside": true,
+        "scale": 1.0
+      },
+      {
+        "aboard": true,
+        "offset": [
+          30.0,
+          -20.0,
+          2.2
+        ],
+        "base": "StaticMeshComponent0",
+        "t": 1798241425.28,
+        "body": [
+          -11434.1,
+          8372.7,
+          25000.0
+        ],
+        "game": 11.35,
+        "pos": [
+          -11434.1,
+          8372.7,
+          25000.0
+        ],
+        "basket": [
+          -11434.1,
+          8372.7,
+          25000.0
+        ],
+        "pawn": [
+          -11404.1,
+          8352.7,
+          25094.7
+        ],
+        "carries": 0,
+        "inside": true,
+        "scale": 1.0
+      },
+      {
+        "aboard": true,
+        "offset": [
+          30.0,
+          -20.0,
+          2.2
+        ],
+        "base": "StaticMeshComponent0",
+        "t": 1798241426.36,
+        "body": [
+          -11630.3,
+          8051.6,
+          25000.0
+        ],
+        "game": 12.43,
+        "pos": [
+          -11630.3,
+          8051.6,
+          25000.0
+        ],
+        "basket": [
+          -11630.3,
+          8051.6,
+          25000.0
+        ],
+        "pawn": [
+          -11600.3,
+          8031.6,
+          25094.7
+        ],
+        "carries": 0,
+        "inside": true,
+        "scale": 1.0
+      }
+    ]
+  },
+  "fadeOut": {
+    "scale": 0.9913,
+    "active": false,
+    "aboard": false,
+    "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+    "feetBelowFloorCm": 305.4,
+    "hidden": false
+  },
+  "gap": {
+    "hidden": true,
+    "active": false,
+    "scale": 0.0,
+    "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+  },
+  "ok": true
+}
