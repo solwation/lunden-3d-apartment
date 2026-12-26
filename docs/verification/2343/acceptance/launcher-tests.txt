@@ -1,0 +1,18 @@
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.RefusesANonFixtureEndpoint(endpoint: "http://127.0.0.1:8080/players") [5 ms]
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.RefusesANonFixtureEndpoint(endpoint: "https://127.0.0.1:8080/boards") [< 1 ms]
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.RefusesANonFixtureEndpoint(endpoint: "http://example.test/boards") [< 1 ms]
+  Passed RoomClockTests.AnHourKeepsTheRoomsDateAndItsPace [60 ms]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.SharedBedsUseTheWebPartProtocol [129 ms]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.SharedChoresUseTheWebProtocol [309 ms]
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.ReadsBothRankingsFromTheWorkerAcrossLaunchesAndReportsAnOutage [1 s]
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.PortraitCodesMatchWebValidation [73 ms]
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.UploadsTheCountersAndRestoresTheMedalLevels [1 s]
+  Passed Lunden.Launcher.Tests.BoardsBridgeTests.ShowsTheDayAsTheWebsMedals [< 1 ms]
+Total tests: 10
+ Total time: 3.7189 Seconds
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.WebAndWindowsShareTheChoresThroughTheLocalWorker [4 s]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.WebAndWindowsShareTheBedsThroughTheLocalWorker [859 ms]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.WindowsGameAndWebShareTheChoresLive [3 ms]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.SharedChatDoorsAndFallUseTheSameLocalWorkerConnection [1 s]
+Total tests: 4
+ Total time: 8.1401 Seconds
