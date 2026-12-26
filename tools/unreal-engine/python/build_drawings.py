@@ -10,13 +10,38 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp
-from build_network import join, replace
-from build_network_peers import local_value, split
 import drawing_hand
 import drawing_panel
 import paper_ball
 import poster_panel
 import say_hud
+
+
+# #3336: build_network(_peers) is imported when a graph is built, not when this module loads: build_stats imports this
+# module, and build_network -> network_events -> build_network_peers -> peer_swim -> river_frame -> build_stats -> here
+# would otherwise close a cycle that fails with ImportError for whichever of them a builder imports first.
+# tools/unreal-engine/tests/test_builder_imports.py imports every builder to catch such cycles.
+
+
+def join(*args, **kwargs):
+    import build_network
+    return build_network.join(*args, **kwargs)
+
+
+def replace(*args, **kwargs):
+    import build_network
+    return build_network.replace(*args, **kwargs)
+
+
+def local_value(*args, **kwargs):
+    import build_network_peers
+    return build_network_peers.local_value(*args, **kwargs)
+
+
+def split(*args, **kwargs):
+    import build_network_peers
+    return build_network_peers.split(*args, **kwargs)
+
 
 ROOT = "/Game/Lunden/Drawings"
 VIEWER = ROOT + "/BPC_LundenDrawings"

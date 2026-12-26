@@ -66,6 +66,7 @@ tools/unreal-engine/run-tests.ps1                 runs Automation Tests headless
 tools/unreal-engine/run-linux.py                  opt-in Linux/WSL editor runner: version check, Python and Automation
 tools/unreal-engine/linux-low.ini                 local SM5 low-quality overrides, never loaded by Windows scripts
 tools/unreal-engine/tests/test_linux_runner.py    rejects wrong versions, Python errors and empty/incomplete reports
+tools/unreal-engine/tests/test_builder_imports.py imports every python/build_*.py with an `unreal` stand-in; fails on import cycles (#3336, CI: unreal-export.yml)
 tools/unreal-engine/python/probe_linux.py         reads low-profile CVars inside the real engine, logs success or fails
 tools/unreal-engine/python/smoke_render_linux.py  captures a 640x360 fixture with project material and a bright control
 tools/unreal-engine/release.ps1                     runs a clean Win64 Shipping build, archives it with build-info.json and keeps the log

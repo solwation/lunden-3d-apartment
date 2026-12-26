@@ -46,6 +46,7 @@ jobs:
         run: |
           node --test tools/unreal-engine/tests/export-ci.test.mjs tools/unreal-engine/tests/check-import.test.mjs
           python3 -m unittest discover -s tools/unreal-engine/tests -p test_linux_runner.py
+          python3 -m unittest discover -s tools/unreal-engine/tests -p test_builder_imports.py  # #3336: no import cycles
       - name: Export key
         id: key
         run: node tools/unreal-engine/export-ci.mjs key

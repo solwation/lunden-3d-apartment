@@ -33,8 +33,23 @@ launcher's DrawingBridge (local first, src/cloud.js).
 import unreal as u
 
 import player_parts as pp
-from build_network import join
-from build_network_peers import local_value
+
+
+# #3336: build_network(_peers) is imported when a graph is built, not when this module loads: build_network ->
+# network_events -> build_network_peers -> peer_swim -> river_frame -> build_stats -> build_drawings -> here would
+# otherwise close a cycle that fails with ImportError for whichever of them a builder imports first.
+# tools/unreal-engine/tests/test_builder_imports.py imports every builder to catch such cycles.
+
+
+def join(*args, **kwargs):
+    import build_network
+    return build_network.join(*args, **kwargs)
+
+
+def local_value(*args, **kwargs):
+    import build_network_peers
+    return build_network_peers.local_value(*args, **kwargs)
+
 
 S = "KismetStringLibrary:"
 K = "KismetSystemLibrary:"
