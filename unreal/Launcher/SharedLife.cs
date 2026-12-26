@@ -64,7 +64,7 @@ internal sealed class SharedLife
     internal void Reset()
     {
         kitchen.Clear(); chosen.Clear(); states.Clear(); wanted.Clear(); order.Clear();
-        views.Clear(); outbox.Clear(); inflight.Clear(); sausageViews.Clear(); frozenViews.Clear();
+        views.Clear(); outbox.Clear(); inflight.Clear(); retries.Clear(); sausageViews.Clear(); frozenViews.Clear();
         page = null;
         live = false;
     }
@@ -126,7 +126,18 @@ internal sealed class SharedLife
             foreach (var id in gone.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String))
                 if (kitchen.Remove(id.GetString()!)) touched.Add(id.GetString()!);
         Read(Field(m, "s"), kitchen, touched);
-        if (refused || Mine(by, me)) foreach (var id in RowIds(m)) inflight.Remove(id); // (#2341: the room's word now)
+        // #2341: the room's word now. #3329: a batch refused for another reason than "somebody holds it" (`slow`: it came too
+        // soon after the one before; a failed save) goes once more, twice at most in a row, as lifeshare.js does; until then
+        // what we sent still counts as the room's. Anything newer from the game in the outbox goes instead.
+        string no = refused ? Field(m, "no").GetString()! : "";
+        if (refused || Mine(by, me))
+            foreach (var id in RowIds(m))
+            {
+                int tries = refused && no != "held" ? retries.GetValueOrDefault(id) + 1 : 0;
+                if (tries is > 0 and <= 2 && inflight.TryGetValue(id, out var sent)) { retries[id] = tries; outbox.TryAdd(id, sent.E); }
+                else retries.Remove(id);
+                inflight.Remove(id);
+            }
         foreach (var item in Items)
             if (chosen.TryGetValue(item.Wire, out var was) && touched.Contains(was) || !chosen.ContainsKey(item.Wire))
                 Update(item.Wire, by, refused && chosen.TryGetValue(item.Wire, out var id) && touched.Contains(id));
@@ -280,6 +291,7 @@ internal sealed class SharedLife
     readonly Dictionary<long, View> views = new(); // rev -> what the game was told (or told us) it shows
     readonly Dictionary<string, JsonObject?> outbox = new(StringComparer.Ordinal); // id -> the record to send (null: eaten)
     readonly Dictionary<string, (JsonObject? E, long At)> inflight = new(StringComparer.Ordinal); // sent, not answered yet
+    readonly Dictionary<string, int> retries = new(StringComparer.Ordinal); // #3329: id -> refusals in a row (lifeshare.js `tries`)
     long sliceRev; // (never restarts, as `revision`)
     string me = "";
     readonly long tag = Random.Shared.Next(100000, 1000000) * 1000L; // our own range of new ids (lifeshare.js `tag`)

@@ -12,7 +12,8 @@
 // #2341: the top freezer drawer (freezerDrawer4) with the Billys and Gorby's boxes (LIFE_FOOD.stock) for the frozen meals,
 // and the drawer under it (freezerDrawer3) with the ice cream box for the cones.
 // stdout, one JSON per line: { "welcome": id }, then after every `li` message from the room and every move of ours
-//   { "items": { id: record } } (items.js record: what this web player sees), { "live": true } once the kitchen is shared.
+//   { "items": { id: record }, "synced": bool } (items.js record: what this web player sees; synced: the room has all our
+//   changes), { "live": true } once the kitchen is shared.
 import readline from 'node:readline';
 import { ITEMS } from '../../../src/config.js';
 import { Items } from '../../../src/items.js';
@@ -33,7 +34,9 @@ for (const [type, store, slot] of [['board', 'boardRack', 0], ['breadBag', 'pant
 let id = '', connected = false, wasLive = false;
 const ws = new WebSocket(`${url}?n=${encodeURIComponent(name)}`);
 const share = new LifeShare({ items, connected: () => connected, send: (m) => { if (!connected) return false; ws.send(JSON.stringify(m)); return true; }, me: () => id });
-const report = () => out({ items: Object.fromEntries(items.all().map((i) => [i.id, items.record(i)])) });
+// `synced`: nothing of ours is waiting to be sent or for the room's answer (#3329: a test waits for this, not for a time,
+// before another player may touch what we just made)
+const report = () => out({ items: Object.fromEntries(items.all().map((i) => [i.id, items.record(i)])), synced: !share.dirty.size && !share.pending.size });
 ws.addEventListener('open', () => { connected = true; share.receive({ t: 'li', k: 'reset' }); });
 ws.addEventListener('close', () => { connected = false; process.exit(0); });
 ws.addEventListener('message', (e) => {

@@ -9,6 +9,13 @@ import { installRuntime, fakeNamespace, bridge } from './devws.mjs';
 
 installRuntime(); // WebSocketPair, 101 responses (#666)
 
+// #3329: the rooms measure gaps with Date.now() (life.js `slow`, roomboule.js `busy`, rate limits) and assume time never runs
+// backwards, as on Cloudflare. Here the host's wall clock may: WSL2 steps it back about 1.6 s every half minute to correct its
+// drift, and a step between two messages made a room refuse a batch or a throw as too early. The local Worker's clock follows
+// the monotonic clock from the wall-clock time it started at.
+const wallAtStart = Date.now() - performance.now();
+Date.now = () => Math.floor(wallAtStart + performance.now());
+
 const port = Number(process.argv[2] ?? 8144);
 const store = new Map();
 const LUNDEN = {

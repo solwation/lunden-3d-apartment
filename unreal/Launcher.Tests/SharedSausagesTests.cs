@@ -121,6 +121,48 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void ABatchRefusedAsTooSoonGoesOnceMoreAsTheWebDoes()
+    {
+        // #3329: the room refuses a batch that comes too soon after the one before (`slow`) or cannot be saved; lifeshare.js sends
+        // it again, twice at most in a row, and so does the launcher. Until then the game is not told to put back what it ate.
+        var room = new SharedRoom();
+        long clock = 0;
+        room.Clock = () => clock;
+        Hear(room, """{"t":"w","i":"win1"}""");
+        Hear(room, SausageKitchen.Replace("\n", ""));
+        long rev = SausageRev(SausageRows(room));
+        const string Kept = "2,130,0,1,2,0,0,0,0,0\t4,120,1,0,0,0,0,0,0,0\t3,50,0,0,0,0,0,0,0,0";
+        Assert.True(room.Offer($"shared\tsg\t{rev}\t4\t1\t4\t0\t{Kept}")); // (the one on the floor eaten up)
+        const string Floor = """[{"id":"sausage#4","type":"sausage","place":{"at":"world","pos":[2,0.93,4],"yaw":0}},0]""";
+        for (int n = 1; n <= 3; n++)
+        {
+            clock += 500;
+            var batch = Batch(room);
+            Assert.Equal("[\"sausage#4\"]", batch.GetProperty("x").GetRawText());
+            Hear(room, $$"""{"t":"li","no":"slow","n":{{batch.GetProperty("n").GetInt64()}},"s":[{{Floor}}],"x":[]}""");
+            if (n < 3) Assert.DoesNotContain("sg\t7\t0\t0\t0\t0\t0\t200\t400\t93\t0", SausageRows(room)); // (still eaten here)
+        }
+        // refused a third time in a row: the room's word stands, and the game is told
+        clock += 500;
+        Assert.Null(room.Next());
+        Assert.Contains("sg\t7\t0\t0\t0\t0\t0\t200\t400\t93\t0", SausageRows(room));
+        Assert.True(SausageRev(SausageRows(room)) > rev);
+
+        // accepted at the second try: no more batches
+        rev = SausageRev(SausageRows(room));
+        Assert.True(room.Offer($"shared\tsg\t{rev}\t4\t1\t4\t0\t{Kept}"));
+        clock += 500;
+        Hear(room, $$"""{"t":"li","no":"slow","n":{{Batch(room).GetProperty("n").GetInt64()}},"s":[{{Floor}}],"x":[]}""");
+        clock += 500;
+        var again = Batch(room);
+        Assert.Equal("[\"sausage#4\"]", again.GetProperty("x").GetRawText());
+        Hear(room, $$"""{"t":"li","by":"win1","n":{{again.GetProperty("n").GetInt64()}},"s":[],"x":["sausage#4"]}""");
+        clock += 500;
+        Assert.Null(room.Next());
+        Assert.DoesNotContain(SausageRows(room), r => r.StartsWith("sg\t7\t", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void SausageConstantsMatchTheWeb()
     {
         string config = File.ReadAllText(Path.Combine(Root(), "src/config.js"));

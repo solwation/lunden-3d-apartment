@@ -463,7 +463,7 @@ cloudflare/crash.js    POST /crash, admin GET /crash and /crash/<id>, DELETE /ad
                        counters/context events, without loading the apartment or WebGL; not a physical phone reproduction.
 cloudflare/            the Worker (NOT published on Pages): worker.js (API, limits, CORS, admin emergency brake), `youtubesearch.js` (`GET /youtube-search`, server-only `YOUTUBE_API_KEY`; #1575 `GET /cinema/posters`, KV `cinema-posters` = the last good day list (`filter` = `worker.filterVersion`, #1589: unfiltered lists are ignored) + retry marker), `playroomposters.js` (#1670 `GET /playroom/posters`, KV `playroom-posters` = the last vetted Commons pool + retry marker), wrangler.toml,
                        setup.sh (the user's one-command setup: login, KV, deploy, ADMIN_TOKEN, CLOUD_URL into config),
-                       dev.mjs (the same Worker on Node with an in-memory KV, for tests), README.md (Swedish, for the user);
+                       dev.mjs (the same Worker on Node with an in-memory KV, for tests; #3329: its `Date.now()` follows the monotonic clock, because WSL2 steps the wall clock back ~1.6 s every half minute and the rooms' gap checks then refused messages), README.md (Swedish, for the user);
                        .github/workflows/cloud.yml redeploys on cloudflare/** and shared schema/verifier changes when the repo has Cloudflare secrets
 tools/glrestoretest.cjs  phone WebGL context loss (#628): a restored context makes the page reload once through the ordinary resume
                        (`reloadOnContextRestore`, src/lowmemory.js; same place and world, no "Ny version" note; max one per 60 s, sessionStorage `lunden.glReloadAt`;

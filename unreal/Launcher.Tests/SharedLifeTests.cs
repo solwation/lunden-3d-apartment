@@ -163,6 +163,12 @@ public sealed partial class PlayerBridgeTests
         internal Task<JsonElement> Place(string id, Func<JsonElement, bool> accept, CancellationToken ct) =>
             Next(e => e.TryGetProperty("items", out var items) && items.TryGetProperty(id, out var it) && accept(it.GetProperty("place")), ct);
 
+        /// <summary>#3329: as Place, and the room has all of this web player's changes (life-web-client.mjs `synced`): what it
+        /// just made is the room's before another player touches what it lies on.</summary>
+        internal Task<JsonElement> Told(string id, Func<JsonElement, bool> accept, CancellationToken ct) =>
+            Next(e => e.TryGetProperty("synced", out var synced) && synced.GetBoolean() && e.TryGetProperty("items", out var items)
+                && items.TryGetProperty(id, out var it) && accept(it.GetProperty("place")), ct);
+
         internal async Task Do(object command) { await node.StandardInput.WriteLineAsync(JsonSerializer.Serialize(command)); await node.StandardInput.FlushAsync(); }
 
         public async ValueTask DisposeAsync()
@@ -193,7 +199,8 @@ public sealed partial class PlayerBridgeTests
             // the web player seeds the empty room with its kitchen (lifeshare.js welcome), a bread slice lying on the board
             await using var web = await LifeWebPlayer.Join(port, "Webb", ct);
             await web.Do(new { create = new object[] { "breadSlice", new { at = "on", parent = "board#1", slot = 1 }, new { id = "breadSlice#1" } } });
-            await web.Place("breadSlice#1", p => p.GetProperty("at").GetString() == "on", ct);
+            // (#3329: in the room, not only here: else the game may take the board first and the slice is lost with it)
+            await web.Told("breadSlice#1", p => p.GetProperty("at").GetString() == "on", ct);
             await using var bridge = PlayerBridge.Open(dir.FullName, new Uri($"ws://127.0.0.1:{port}/players"));
             async Task<string[]> Game(Func<string[], bool> ready, string? command = null)
             {

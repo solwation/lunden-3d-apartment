@@ -2420,7 +2420,8 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   `mint`), one missing was eaten up (`x`). Parts the game cannot show are kept; added ones get the web's amounts (butter
   8 g, cheese 12 g, cucumber 10 g, an egg cooked EGG.seconds). The bread bag's count rides along (`amount`, `pkg` open,
   empty at 0). What was sent counts as the room's until it answers, so the game is not rebuilt with its own change
-  missing. On joining the room's slices replace the game's (a slice held then is not carried in, unlike the web).
+  missing. A batch refused for another reason than `held` (`slow`, a failed save) goes once more, twice at most in a row,
+  as lifeshare.js `tries` (#3329; this covers the sausages' and frozen meals' batches too). On joining the room's slices replace the game's (a slice held then is not carried in, unlike the web).
   Tests: launcher `SharedSlicesTests.cs` (rows, reports, refusals; a round trip with the web's `Items`/`LifeShare` incl.
   plates and the toaster), PIE `tests/test_life_share.py` (rows into the production Blueprint, a push told as one report).
 - **Grill sausages and the pack's and bun bag's counts in the shared room (#2341,** `SharedLife.cs` `OfferSausages`,
