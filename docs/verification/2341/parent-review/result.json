@@ -1,0 +1,67 @@
+{
+ "revision": "313f03fee",
+ "engine": "5.8.4",
+ "runs": {
+  "test_hob": {
+   "passed": 50,
+   "checks": 50
+  },
+  "test_oven": {
+   "passed": 65,
+   "checks": 65
+  },
+  "test_microwave_food": {
+   "passed": 20,
+   "checks": 20
+  },
+  "test_frozen_meals": {
+   "passed": 15,
+   "checks": 15
+  },
+  "test_grill": {
+   "passed": 67,
+   "checks": 67,
+   "note": "-WithSound -FixedFps 20 as documented"
+  },
+  "test_sausages": {
+   "passed": 47,
+   "checks": 47
+  },
+  "test_airfryer": {
+   "passed": 20,
+   "checks": 20
+  },
+  "test_tray_fries": {
+   "passed": 44,
+   "checks": 44
+  },
+  "test_coffee": {
+   "passed": 30,
+   "checks": 30,
+   "note": "-FixedFps 20 (realtime failed twice on a loaded PC, #3342)"
+  },
+  "test_drinks": {
+   "passed": 40,
+   "checks": 40
+  },
+  "test_ice_cream": {
+   "passed": 8,
+   "checks": 8
+  },
+  "test_fish_share": {
+   "passed": 20,
+   "checks": 20
+  },
+  "test_sandwich": {
+   "passed": 70,
+   "checks": 70
+  },
+  "test_toaster": {
+   "passed": 27,
+   "checks": 27
+  },
+  "test_chicken_pieces": {
+   "automation": "passed"
+  }
+ }
+}
