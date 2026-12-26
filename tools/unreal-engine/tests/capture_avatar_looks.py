@@ -11,7 +11,8 @@ editor with a GPU and no window instead of run-tests.ps1 (which adds -nullrhi), 
 On a temporary lit level (not L_Lunden) one avatar per shot gets Look.ApplyLook(code) and SetMotion; a SceneCapture2D
 in front of it writes Saved/AvatarLooksCapture/unreal-<code>[-walk|-face].png. Logs LUNDEN_AVATAR_LOOKS_CAPTURE_OK.
 #2348: a line CODE:face in Saved/avatar-looks-shots.txt is a close-up of the head (0.55 m in front, 1.6 m up, level;
-avatar-looks.html?face=1); CODE:hands the hands (0.9 m in front, 0.85 m up, level; ?hands=1).
+avatar-looks.html?face=1); CODE:hands the hands (0.9 m in front, 0.85 m up, level; ?hands=1); CODE:side the head in
+profile (0.55 m to the side, 1.6 m up; ?side=1).
 """
 import json
 from pathlib import Path
@@ -34,13 +35,13 @@ EVERYTHING = "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p1
 SHOTS = [("310231011188", False), ("310231011177g34q53", False), (EVERYTHING, False), ("000000000100", False),
          ("444321113200", False), (EVERYTHING, True)]
 if (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").exists():  # #2348: other codes for one run (one per line, standing)
-    SHOTS = [(c.split(":")[0], "face" if c.endswith(":face") else "hands" if c.endswith(":hands") else False)
+    SHOTS = [(c.split(":")[0], "face" if c.endswith(":face") else "hands" if c.endswith(":hands") else "side" if c.endswith(":side") else False)
              for c in (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").read_text().split() if c.strip()]
 MIRROR_LOOK = SHOTS[min(2, len(SHOTS) - 1)][0]
 
 
 def shot_name(code, walk):
-    return code + ("-walk" if walk is True else "-face" if walk == "face" else "-hands" if walk == "hands" else "")
+    return code + ("-walk" if walk is True else "-face" if walk == "face" else "-hands" if walk == "hands" else "-side" if walk == "side" else "")
 
 
 SPACING = 1000.0
@@ -66,8 +67,11 @@ for i, (code, walk) in enumerate(SHOTS):
     avatar.tags = [f"shot:{name}"]
     face = walk == "face"  # #2348: the head close up
     hands = walk == "hands"  # #2348: the hands close up (the metal of rings, bracelets and watches)
-    cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -55 if face else -90 if hands else -420, 160 if face else 85 if hands else 95),
-                                        u.Rotator(roll=0, pitch=0 if face or hands else -2, yaw=90))
+    if walk == "side":  # #2348: the head in profile, 0.55 m to the figure's side (the nose's form; ?side=1)
+        cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x + 55, 0, 160), u.Rotator(roll=0, pitch=0, yaw=180))
+    else:
+        cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -55 if face else -90 if hands else -420, 160 if face else 85 if hands else 95),
+                                            u.Rotator(roll=0, pitch=0 if face or hands else -2, yaw=90))
     cam.tags = [f"cam:{name}"]
 # The mirror: BP_LundenMirror (as Level_LundenMirror places it, facing -X) on a wall, the player 0.8 m in front of it
 # (avatar-looks.json mirror.view); a SceneCapture2D takes the player's own view, the player's figure hidden from it.
@@ -118,8 +122,18 @@ def capture():
             avatars[name].call_method("SetMotion", (160.0 if walk is True else 0.0, 0.0, False, 0))
             if walk == "face":  # the web's figure looks straight ahead: here the eyes and head turn to the close camera
                 look.call_method("SetGazeOverride", (True, cams[name].get_actor_location()))
+            elif walk == "side":  # in profile the figure looks straight ahead, as the web's
+                ahead = avatars[name].get_actor_location()
+                look.call_method("SetGazeOverride", (True, u.Vector(ahead.x, ahead.y - 300, 160)))
         for _ in range(45):
             yield
+        for code, walk in SHOTS:  # the profile aims at the head bone across (the figure's idle pose leans its head forward)
+            if walk == "side":
+                name = shot_name(code, walk)
+                meshes = [c for c in avatars[name].get_components_by_class(u.SkeletalMeshComponent) if c.does_socket_exist("head")]
+                u.log(f"LUNDEN_AVATAR_LOOKS_CAPTURE side meshes {[c.get_name() for c in meshes]}")
+                head = sorted(meshes, key=lambda c: "Figure" not in c.get_name())[0].get_socket_location("head")
+                cams[name].set_actor_location(u.Vector(head.x + 70, head.y - 7, 162), False, False)  # (the face 7 cm ahead of the bone, a little wider than the web's 0.55 m)
         OUT.mkdir(parents=True, exist_ok=True)
         for code, walk in SHOTS:
             name = shot_name(code, walk)

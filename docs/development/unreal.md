@@ -5554,7 +5554,18 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   scaled eye), which the sum of the morphs leaves out: the product of two slider deltas, well under a millimetre. The
   look menu offers all eleven under Ansikte with its own words (*guess*; the web's sliders have none).
   `capture-avatar-looks.cjs CODE:face` and a `CODE:face` line in `Saved/avatar-looks-shots.txt` (`capture_avatar_looks.py`)
-  take the head close up (0.55 m in front, 1.6 m up); `CODE:hands` the hands (0.9 m in front, 0.85 m up, #2348).
+  take the head close up (0.55 m in front, 1.6 m up); `CODE:hands` the hands (0.9 m in front, 0.85 m up, #2348);
+  `CODE:side` the head in profile (0.55 m to the side, 1.6 m up, looking ahead).
+- **The nose's form and the gender's face form (#2348).** Morph targets as well, as both web offsets are linear in their
+  weights: `nose_convex`, `nose_upturned`, `nose_broad` (`src/avatarnose.js` `noseFormOffset` for one variant at the
+  middle sliders, on the head skin in front) and `gender_m` / `gender_f` (`src/avatarfacegender.js` `genderFaceOffset` at
+  g 0 and 1 on the head skin, the lips and beard (`cowlHide`) and the brow hairs). `ShapeLook` weights the look's variant
+  by the nose size's value (the web's `noseFormAt · uNose.y`; an unknown form is straight) and the gender ends by 1 − g and
+  g, g the gender field clamped to 0..1 (`applyFaceShape`'s `uGender`); `avatar-parts.json` `shape.forms`. The nose forms
+  carry the web's turned normal (`noseNormalTurn`) as their normal delta; the gender's form turns none, as on the web.
+  Exact at the bind pose with the sliders in the middle; with sliders the web applies the gender's field after their warp
+  and the nose's variant together with their slide (one normal turn for both), which the sum leaves out. The menu offers
+  **Näsans form** under Ansikte.
 - **The top's pattern, metals and clear lenses (#2348).** Stripes, checks, marl and two-tone sleeves are
   `M_LundenLook`'s base colour on the top (region 1, not bare): `src/avatarpattern.js` `patternAt` / `altOf` on the bind
   position (UV3, UV0.y), the torso flag from the vertex colour's red (suitRole 1), faded over the pixel footprint
@@ -5570,8 +5581,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Unreal's own rather than the painted room (#2952). The square lens also sits behind the sunglasses' dark lens. The
   menu offers **Mönster** under Kläder and **Metall** under Tillbehör (no metal is written without a ring, bracelet or
   watch, as on the web). Tests: `test_avatar_looks.py` (`clothCases`, the lens section, `Metallic`).
-- **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): the nose's form, the
-  gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth and the phone.
+- **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): tucking the hair under a
+  hat, finger poses and ring bends, cloth and the phone.
   A legacy code without a height takes 1 where the web uses the player's seeded `tall`. 10–21 draw calls per figure.
 - **Head scale.** `ABP_LundenLook` reads `Look.HeadScale` at every update (a look applied before the anim instance
   existed lost it before; the play test checks the child's head bone, 1.326).
@@ -5627,7 +5638,8 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   steps the seed by one) under Hud. As the web's encoder, the seed is written only with a skin variation.
   The top's pattern (Mönster, under Kläder) and the metal (Metall, under Tillbehör) are offered since #2348; like the
   web's encoder, no metal is written without a ring, bracelet or watch.
-- **Not offered** (the figure keeps the bind shape, see the looks section): nose form and outerwear.
+- **Not offered** (the figure keeps the bind shape, see the looks section): outerwear. The nose's form (Näsans form,
+  under Ansikte) is offered since #2348.
   A code that carries them keeps them through every choice.
 - `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
   menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and

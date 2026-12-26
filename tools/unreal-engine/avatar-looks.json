@@ -2428,6 +2428,29 @@
    ]
   },
   {
+   "key": "noseForm",
+   "group": "Ansikte",
+   "title": "Näsans form",
+   "values": [
+    {
+     "value": 0,
+     "name": "Rak"
+    },
+    {
+     "value": 1,
+     "name": "Böjd"
+    },
+    {
+     "value": 2,
+     "name": "Uppnäsa"
+    },
+    {
+     "value": 3,
+     "name": "Bred"
+    }
+   ]
+  },
+  {
    "key": "ears",
    "group": "Ansikte",
    "title": "Öron",
@@ -3304,7 +3327,7 @@
   ],
   "buildMid": 4
  },
- "choiceEditsChecked": 192000,
+ "choiceEditsChecked": 194400,
  "choiceSamples": [
   {
    "code": "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
@@ -3422,171 +3445,177 @@
   },
   {
    "code": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "noseForm",
+   "value": 0,
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "ears",
-   "value": 1,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t2y2h0a7g12q21f51x21i2z33v2p11m22"
-  },
-  {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t2y2h0a7g12q21f51x21i2z33v2p11m22",
-   "choice": "browThick",
    "value": 8,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y2h0a7g12q21f51x21i2z33v2p11m22",
-   "choice": "browY",
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "browThick",
    "value": 6,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22",
+   "choice": "browY",
+   "value": 4,
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "lipstick",
-   "value": 2,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+   "value": 4,
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22",
    "choice": "eyeMakeup",
-   "value": 0,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+   "value": 3,
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22",
    "choice": "blush",
-   "value": 0,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
-  },
-  {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
-   "choice": "freckles",
-   "value": 2,
-   "result": "012343113150c273u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
-  },
-  {
-   "code": "012343113150c273u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
-   "choice": "marks",
    "value": 1,
-   "result": "012343113150c305u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c305u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
-   "choice": "blotch",
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "choice": "freckles",
+   "value": 1,
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "choice": "marks",
    "value": 0,
-   "result": "012343113150c305u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c305u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
+   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "choice": "blotch",
+   "value": 1,
+   "result": "012343113150c329u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+  },
+  {
+   "code": "012343113150c329u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "skinSeed",
    "value": 3,
-   "result": "012343113150c433u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+   "result": "012343113150c457u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c433u10k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
+   "code": "012343113150c457u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "top",
-   "value": 8,
-   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22"
+   "value": 4,
+   "result": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m22",
+   "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "cut",
-   "value": 0,
-   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21"
+   "value": 1,
+   "result": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21",
+   "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "pattern",
-   "value": 0,
-   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3"
+   "value": 2,
+   "result": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3",
+   "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
    "choice": "sleeves",
-   "value": 1,
-   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3"
-  },
-  {
-   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3",
-   "choice": "legs",
-   "value": 4,
-   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3"
-  },
-  {
-   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3",
-   "choice": "pants",
-   "value": 1,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3"
-  },
-  {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3",
-   "choice": "shoeModel",
    "value": 0,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3"
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3",
-   "choice": "shoes",
-   "value": 3,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3"
-  },
-  {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3",
-   "choice": "socks",
-   "value": 2,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f81x21i2z33v2p24m3"
-  },
-  {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f81x21i2z33v2p24m3",
-   "choice": "hat",
-   "value": 4,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q24f81x21i2z33v2p24m3"
-  },
-  {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q24f81x21i2z33v2p24m3",
-   "choice": "glasses",
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "choice": "legs",
    "value": 1,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g11q24f81x21i2z33v2p24m3"
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g11q24f81x21i2z33v2p24m3",
-   "choice": "earrings",
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "choice": "pants",
+   "value": 2,
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+  },
+  {
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "choice": "shoeModel",
    "value": 3,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f81x21i2z33v2p24m3"
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f81x21i2z33v2p24m3",
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
+   "choice": "shoes",
+   "value": 2,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
+  },
+  {
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
+   "choice": "socks",
+   "value": 1,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
+  },
+  {
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
+   "choice": "hat",
+   "value": 1,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
+  },
+  {
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
+   "choice": "glasses",
+   "value": 3,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g13q21f71x21i2z33v2p391m40"
+  },
+  {
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g13q21f71x21i2z33v2p391m40",
+   "choice": "earrings",
+   "value": 0,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f71x21i2z33v2p391m40"
+  },
+  {
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f71x21i2z33v2p391m40",
    "choice": "phones",
-   "value": 2,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x21i2z33v2p24m3"
+   "value": 0,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x21i2z33v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x21i2z33v2p24m3",
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x21i2z33v2p391m40",
    "choice": "necklace",
-   "value": 2,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i2z33v2p24m3"
+   "value": 4,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i2z33v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i2z33v2p24m3",
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i2z33v2p391m40",
    "choice": "ring",
-   "value": 7,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z33v2p24m3"
+   "value": 3,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z33v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z33v2p24m3",
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z33v2p391m40",
    "choice": "bracelet",
    "value": 3,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z41v2p24m3"
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z41v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z41v2p24m3",
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z41v2p391m40",
    "choice": "watch",
    "value": 3,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z97v2p24m3"
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z97v2p391m40"
   },
   {
-   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z97v2p24m3",
+   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z97v2p391m40",
    "choice": "metal",
-   "value": 1,
-   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z97v2p24m3"
+   "value": 0,
+   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z96v2p391m40"
   }
  ]
 }

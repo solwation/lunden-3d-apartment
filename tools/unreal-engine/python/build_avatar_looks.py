@@ -1246,6 +1246,16 @@ def shape_look(bp):
         v = value[m["a"]] if not m["b"] else fn.f(M + "Multiply_DoubleDouble", A=value[m["a"]], B=value[m["b"]])
         w = fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "Subtract_DoubleDouble", A=v, B=float(m["minus"])), B=float(m["div"]))
         fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=m["name"], Value=w, bRemoveZeroWeight=False)
+    # #2348 the nose's form: its variant's morph by the nose size's value (the web's noseFormAt · uNose.y; an unknown form is
+    # straight, as noseFormOf), and the gender's face form: gender_m 1 − g, gender_f g (applyFaceShape's uGender)
+    forms = json.loads(PARTS_FILE.read_text(encoding="utf-8"))["shape"]["forms"]
+    nose_form = field(forms["nose"]["field"])
+    for m in forms["nose"]["morphs"]:
+        w = fn.f(M + "SelectFloat", A=value[forms["nose"]["scale"]], B=0.0, bPickA=fn.f(M + "EqualEqual_IntInt", A=nose_form, B=m["value"]))
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=m["name"], Value=w, bRemoveZeroWeight=False)
+    g = fn.f(M + "FClamp", Value=fn.f(M + "Conv_IntToDouble", InInt=field(forms["gender"]["field"])), Min=0.0, Max=1.0)
+    for name, w in zip(forms["gender"]["morphs"], (fn.f(M + "Subtract_DoubleDouble", A=1.0, B=g), g)):
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=name, Value=w, bRemoveZeroWeight=False)
     # the eye's gaze and blink scale with it (M_LundenLook EyeScale = uEye)
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="EyeScale",
                  Value=fn.f(M + "MakeColor", R=value["eyeSize"], G=fn.f(M + "Multiply_DoubleDouble", A=value["eyeSize"], B=value["eyeShape"]), B=1.0, A=0.0))

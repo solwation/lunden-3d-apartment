@@ -251,10 +251,10 @@ const mirror = {
 
 // #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
 // order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
-// bind shape (the nose's form, outerwear) is not offered: choosing it would change nothing on the figure
+// bind shape (outerwear) is not offered: choosing it would change nothing on the figure
 // (docs/development/unreal.md). #2348: body build, hair length (morph targets, avatar-parts.mjs), the face and head
 // sliders (morph targets too) and age (M_LundenLook) are, as the web's sliders, one value per step; the skin's variation,
-// eye make-up and blush are M_LundenLook's too, and so are the top's pattern and the metal.
+// eye make-up and blush are M_LundenLook's too, and so are the top's pattern and the metal; the nose's form is morph targets.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 function buttons(type) {
   const rows = [...html.matchAll(new RegExp(`<button data-type="${type}" data-index="(-?\\d+)"([^>]*)>([^<]*)</button>`, 'g'))];
@@ -301,7 +301,9 @@ const choices = [
   { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
-  ...['eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth', 'ears', 'browThick', 'browY'].map(faceChoice), // #2348
+  ...['eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth'].map(faceChoice), // #2348
+  { key: 'noseForm', group: 'Ansikte', title: C.AVATAR_NOSE_FORMS.label, values: listed(C.AVATAR_NOSE_FORMS.names) }, // #2348: morph targets (avatar-parts.mjs)
+  ...['ears', 'browThick', 'browY'].map(faceChoice),
   { key: 'lipstick', group: 'Ansikte', title: 'Läppfärg', values: listed(C.AVATAR_MAKEUP.lips.names, 'Ingen läppfärg') },
   // #2348: eye make-up, blush and the skin's variation (src/customizer.js addMakeupSection, SKIN_VAR_CHOICES); M_LundenLook draws them
   { key: 'eyeMakeup', group: 'Ansikte', title: 'Ögonsmink', values: listed(C.AVATAR_MAKEUP.eyes.names, 'Inget ögonsmink') },
