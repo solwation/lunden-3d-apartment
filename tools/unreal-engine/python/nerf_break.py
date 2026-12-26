@@ -22,7 +22,17 @@ Opening the cabinet brings a broken cup back to its shelf (build_coffee.py Refil
                                  marks.hit(…, weapon): a standing cup on ShotFrom → ShotTo breaks as above, scored with
                                  BREAK.weapons.rifle / wand (1, not the dart's 1.5); ShotBroke says so, and the shot or the magic
                                  goes no further (no bullet hole, no stars). Declared early (declare), so Magic can call it.
-Not ported: the other kinds (wine glasses, #3146), F's reset.
+The living room's glasses (BREAK.kinds.glass, light: a dart breaks them; BP_LundenDrinks' Glasses from LivingStart, #2341):
+  GlassOnPath(Old, New) -> Index the first standing glass (its box with collision, not in the hand) the segment passes
+                                 within its grab box's half-width round the box's middle before the first Visibility hit, or -1.
+  BreakGlass(Index, Point, Eye, Dart)
+                                 as BreakCup with BREAK.kinds.glass: GLASS shards from the see-through glass pool, what it
+                                 held splashes in its drink's colour, sfx.shatter(pos, true), "💥 Glaset krossad · N,N m". The
+                                 glass is put back home at once, hidden (the hand's save forgets where it stood).
+  GlassStep()                    BREAK.back (GlassBack) s later the glass shows again at home (Breaker.update -> mend);
+                                 BP_LundenDrinks.TickHome then empties and cleans it (Glass.goHome).
+Not ported: the bottles, beer and jug (not `light`: only the AK-47, the lightsaber and the wands break them), the AK-47,
+the lightsaber and the wands breaking a glass, F's reset (no F in Unreal), the shared room hearing of a broken glass.
 BREAK and DRINKS.coffee are copied from src/config.js (nerf-params.json does not carry them).
 """
 import math
@@ -37,8 +47,20 @@ from lift_audio import Mix
 
 A, K = "KismetArrayLibrary:", "KismetSystemLibrary:"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
+OBJ = pp.BP.get_object_reference_type(u.Actor.static_class())
 CATS = "/Game/Lunden/Cats/BP_LundenIndoorCat"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
+DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"
+# BREAK.kinds.glass and BREAK.back; the glass shards wear the BESTÅ crystal glasses' own imported material (#3146)
+GLASS = {"name": "glaset", "shards": 14, "color": 0xdfeef0, "size": 0.022, "splash": 0.16}
+BACK = 45.0
+GLASS_SHARDS = 28  # the glass pool: two glasses' worth
+GLASS_MATERIAL = "/Game/Lunden/Generated/l1007/Materials/phys_f5fafb_r4_m0_a24_ds"
+GRAB_MARGIN = 1.5  # cm: things.js pick size is the glass's box + 3 cm (half each side)
+GLASS_MIN_RADIUS = 2.5  # cm (*guess*: a flute's thin bowl)
+# the spill's colour per BP_LundenDrinks GlassDrink (0 milk, wine, champagne, whisky, beer) and tap water: src/config.js DRINKS
+DRINK_COLORS = (0xf7f5ef, 0x5c0a1c, 0xeed98a, 0xb8651c, 0xd99a1e)
+WATER_COLOR = 0xd8ecf6
 # src/config.js BREAK (copied): back, lie, fade, catNear; kinds.cup; range; weapons.dart
 LIE, FADE, CAT_NEAR = 8.0, 1.2, 4.0
 CUP = {"name": "koppen", "shards": 10, "color": 0xf3f1ec, "size": 0.026, "splash": 0.16}
@@ -49,6 +71,22 @@ COFFEE_COLOR = 0x1b0f08  # src/config.js COFFEE.color (DRINKS.coffee.color)
 CUP_RADIUS = 5.0  # cm round a cup's middle a dart meets it (the web tests the cup's meshes; *guess* for its ~8 cm body)
 CUP_MID = 4.5  # cm over the cup actor's origin (its base) to its middle (*guess*)
 SHARDS = 30  # the pool: three cups' worth (the web's BREAK.max 120 serves every kind and weapon)
+
+
+def shatter_glass():
+    """sfx.shatter(pos, true), glass: high-passed noise (2500 Hz) 0.09 s at 0.7, low-passed (1200 Hz) 0.05 s at 0.35, then 14
+    ticks spread over the first half second, each a sine falling from 2800 + rand 4500 Hz to 2600 + rand 4000 Hz for
+    0.05 + rand 0.08 s at 0.05 + rand 0.06, and band-passed noise (4000 + rand 3000 Hz, Q 4) 0.03 s at 0.2; out(pos, 1)."""
+    import random
+    rnd = random.Random(32401)
+    m = Mix(0.7, 32401)
+    m.noise(0, 0.09, "highpass", 2500, 1.0, 0.7, attack=0.001)
+    m.noise(0, 0.05, "lowpass", 1200, 1.0, 0.35, attack=0.001)
+    for i in range(14):
+        k = 0.02 + rnd.random() * 0.45 * (i / 14 + 0.3)
+        m.tone(k, 0.05 + rnd.random() * 0.08, 2800 + rnd.random() * 4500, 2600 + rnd.random() * 4000, 0.05 + rnd.random() * 0.06)
+        m.noise(k, 0.03, "bandpass", 4000 + rnd.random() * 3000, 4.0, 0.2)
+    return m.out
 
 
 def shatter():
@@ -70,7 +108,11 @@ def variables(obj, snd, colour):
             "ShardSize": pp.array(pp.REAL), "ShardGround": pp.array(pp.REAL), "ShardBounced": pp.array(pp.BOOL),
             "ShardDown": pp.array(pp.BOOL), "ShardAge": pp.array(pp.REAL), "ShardNext": pp.INT, "ShatterSound": snd,
             "CupFound": pp.INT, "Shattered": pp.INT, "LastBreakPoints": pp.INT, "SpillColor": colour,
-            "ShotFrom": pp.VEC, "ShotTo": pp.VEC, "ShotBroke": pp.BOOL, "FlatBreak": pp.BOOL}
+            "ShotFrom": pp.VEC, "ShotTo": pp.VEC, "ShotBroke": pp.BOOL, "FlatBreak": pp.BOOL,
+            # the glasses: the glass pool's first slot, the spills' colours, when each broken glass comes back (game s, -1 none)
+            "CupSpill": colour, "DrinkSpills": pp.array(colour), "WaterSpill": colour, "GlassFrom": pp.INT, "GlassNext": pp.INT,
+            "GlassBackAt": pp.array(pp.REAL), "GlassBack": pp.REAL, "ShatterGlassSound": snd, "GlassShattered": pp.INT,
+            "GlassMended": pp.INT}
 
 
 def declare(bp):
@@ -83,6 +125,95 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     if not coffee_cls:
         raise RuntimeError("Build the coffee (build_coffee.py) first: the darts break its cups")
     C = pp.class_path(COFFEE)
+    drinks_cls = u.load_class(None, pp.class_path(DRINKS))
+    if not drinks_cls:
+        raise RuntimeError("Build the drinks (build_drinks.py) first: the darts break the living room's glasses")
+    D = pp.class_path(DRINKS)
+    cat_cls = u.load_class(None, pp.class_path(CATS))
+
+    def burst(g, p, mid, low, height, radius, full, skip, spec, glass):
+        """Breaker.smash after the thing has gone: `shattered`, the shards (china or glass pool) from between `low` and
+        `low + height` (cm) at `mid`, away from the shooter, the spill in SpillColor on the surface under it (when `full`),
+        sfx.shatter, a cat near meows, the range points and the line. `p`: the Index, Eye, Dart (and Saber) inputs."""
+        saber = p.get("Saber", False)
+        g.set("Shattered", g.op("Add_IntInt", A=g.get("Shattered"), B=1))
+        # the ground under it (Breaker.groundAt): the first Visibility hit below, else 1 m down
+        down = g.node_of(K + "LineTraceSingle", Start=mid, End=v.sub(g, mid, v.vec(g, 0, 0, 100)), TraceChannel="TraceTypeQuery1",
+                         bTraceComplex=False, ActorsToIgnore=skip, bIgnoreSelf=True)
+        under = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(down, "OutHit"))
+        ground = local_value(g, "CupGround", pp.REAL, g.op("SelectFloat", A=v.brk(g, pp.out(under, "ImpactPoint"))[2],
+                                                        B=low, bPickA=pp.out(down, "ReturnValue")))
+        # the shards: away from the shooter, up and out (cm/s)
+        away0 = v.sub(g, mid, p["Eye"])  # (mid: the hit point is on the thing)
+        ax, ay, _ = v.brk(g, away0)
+        speed = g.op("SelectFloat", A=40.0, B=110.0, bPickA=saber) if saber is not False else 110.0
+        away = local_value(g, "Away", pp.VEC, v.mul(g, g.op("Normal", A=v.vec(g, ax, ay, 0), Tolerance=1e-6), speed))
+        _, done = g.count(1, spec["shards"])
+        # the pool: china slots [0, GlassFrom), glass slots [GlassFrom, end) (the web's two Shards pools)
+        first, nxt = (g.get("GlassFrom"), "GlassNext") if glass else (0, "ShardNext")
+        size_n = g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("ShardActors")), B=g.get("GlassFrom")) if glass \
+            else g.get("GlassFrom")
+        slot = local_value(g, "Slot", pp.INT, g.op("Add_IntInt", A=first, B=g.op("Percent_IntInt", A=g.get(nxt), B=size_n)))
+        g.set(nxt, g.op("Add_IntInt", A=g.get(nxt), B=1))
+        rnd = lambda: g.op("RandomFloat")  # noqa: E731
+        a = local_value(g, "Ang", pp.REAL, v.f(g, "Multiply", A=rnd(), B=2 * math.pi))
+        r = local_value(g, "Out", pp.REAL, v.f(g, "Add", A=40.0, B=v.f(g, "Multiply", A=rnd(), B=110.0)))
+        vel = v.add(g, v.vec(g, v.f(g, "Multiply", A=g.op("Cos", A=a), B=r), v.f(g, "Multiply", A=g.op("Sin", A=a), B=r),
+                             v.f(g, "Add", A=80.0, B=v.f(g, "Multiply", A=rnd(), B=180.0))), away)
+        mx, my, _ = v.brk(g, mid)
+        at = v.vec(g, v.f(g, "Add", A=mx, B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=rnd(), B=0.5), B=4.0)),
+                   v.f(g, "Add", A=my, B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=rnd(), B=0.5), B=4.0)),
+                   v.f(g, "Add", A=low, B=v.f(g, "Multiply", A=rnd(), B=height)))
+        size = v.f(g, "Multiply", A=spec["size"] * 100, B=v.f(g, "Add", A=0.5, B=rnd()))
+        for name, value in (("ShardPos", at), ("ShardVel", vel), ("ShardSize", size), ("ShardGround", ground), ("ShardBounced", False),
+                            ("ShardDown", False), ("ShardAge", 0.0),
+                            ("ShardSpin", v.vec(g, *[v.f(g, "Multiply", A=v.f(g, "Subtract", A=rnd(), B=0.5), B=30 * 180 / math.pi) for _ in range(3)]))):
+            aset(g, name, slot, value)
+        shard = aget(g, "ShardActors", slot)
+        g.run("Actor:K2_SetActorRotation", target=shard, NewRotation=g.op("MakeRotator", Roll=v.f(g, "Multiply", A=rnd(), B=360),
+                                                                            Pitch=v.f(g, "Multiply", A=rnd(), B=360), Yaw=v.f(g, "Multiply", A=rnd(), B=360)),
+              bTeleportPhysics=True)
+        g = g.fork(done, g.y + 400)
+        # what it held: a splash on the surface under it, in SpillColor (the dart's colour slot borrowed for it)
+        poured = g.branch(full)
+        g.branch(pp.out(down, "ReturnValue"))
+        was = local_value(g, "DartColour", pp.BP.get_struct_type(u.LinearColor.static_struct()), aget(g, "DColor", p["Dart"]))
+        aset(g, "DColor", p["Dart"], g.get("SpillColor"))
+        g.run(base + "Splash", Point=pp.out(under, "ImpactPoint"), Normal=pp.out(under, "ImpactNormal"), Index=p["Dart"],
+              Size=spec["splash"] * 100, On=None)
+        aset(g, "DColor", p["Dart"], was)
+        join = g.named("Utilities|FlowControl|Sequence")
+        g.step(join, exec_out="then_0")
+        pp.link(poured, pp.inp(join, "execute"))
+        play(g, "ShatterGlassSound" if glass else "ShatterSound", mid)
+        # a cat near meows (cat.js meowNow)
+        cats = g.pure("GameplayStatics:GetAllActorsOfClass", ActorClass=pp.class_path(CATS), result="OutActors")
+        cat, _, after = g.loop(cats)
+        g.branch(g.op("Less_DoubleDouble", A=g.op("VSize", A=v.sub(g, g.pure("Actor:K2_GetActorLocation", target=cat), mid)), B=CAT_NEAR * 100))
+        typed = g.cast(cat, ["CastToActor"], u.Actor.static_class(), cat_cls)
+        g.set("NextMeow", 0.0, pp.class_path(CATS), typed)
+        g = g.fork(after, g.y + 500)
+        # main.js onBreak: `shattered`, the range points (Breaker.points), the line
+        # (the web measures to where the ray meets the thing's mesh: here its round `radius` about the middle)
+        metres = local_value(g, "Metres", pp.REAL, v.f(g, "Divide", A=v.f(g, "Subtract", A=g.op("VSize", A=v.sub(g, p["Eye"], mid)),
+                                                                          B=radius), B=100.0))
+        raw = g.op("Min", A=RANGE["cap"], B=g.op("FFloor", A=v.f(g, "Multiply",
+            A=g.op("SelectFloat", A=RANGE["k"], B=RANGE["k"] * DART, bPickA=g.get("FlatBreak")), B=g.op(
+            "MultiplyMultiply_FloatFloat", Base=g.op("FMax", A=0.0, B=v.f(g, "Subtract", A=metres, B=RANGE["from"])), Exp=RANGE["pow"]))))
+        pts = local_value(g, "Pts", pp.INT, g.op("SelectInt", A=SABER_BONUS, B=raw, bPickA=saber) if saber is not False else raw)
+        g.set("LastBreakPoints", pts)
+        g.run(base + "CountStat", Key="shattered", Amount=1)
+        nopts = g.branch(g.op("Greater_IntInt", A=pts, B=0))
+        g.run(base + "CountStat", Key="shatterRange", Amount=pts)
+        join = g.named("Utilities|FlowControl|Sequence")
+        g.step(join, exec_out="then_0")
+        pp.link(nopts, pp.inp(join, "execute"))
+        text = g.pure("KismetStringLibrary:Concat_StrStr", A="💥 " + spec["name"].capitalize() + " krossad · ", B=g.pure(
+            "KismetStringLibrary:Replace", SourceString=g.pure("KismetTextLibrary:Conv_TextToString", InText=g.pure(
+                "KismetTextLibrary:Conv_DoubleToText", Value=metres, RoundingMode="HalfToEven", MinimumIntegralDigits=1,
+                MaximumIntegralDigits=324, MinimumFractionalDigits=1, MaximumFractionalDigits=1)), From=".", To=",", SearchCase="IgnoreCase"))
+        say_hud.notice(g, g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=" m"))
+
 
     # CupOnPath(Old, New) -> Index
     g, p = pp.function(bp, "CupOnPath", [("Old", pp.VEC), ("New", pp.VEC)], [("Index", pp.INT)])
@@ -148,80 +279,128 @@ def graphs(bp, base, decal_ref, aget, aset, play):
         join = g.named("Utilities|FlowControl|Sequence")
         g.step(join, exec_out="then_0")
         pp.link(skip, pp.inp(join, "execute"))
-    g.set("Shattered", g.op("Add_IntInt", A=g.get("Shattered"), B=1))
-    # the ground under it (Breaker.groundAt): the first Visibility hit below, else 1 m down
-    down = g.node_of(K + "LineTraceSingle", Start=mid, End=v.sub(g, mid, v.vec(g, 0, 0, 100)), TraceChannel="TraceTypeQuery1",
-                     bTraceComplex=False, ActorsToIgnore=g.get("Ignore"), bIgnoreSelf=True)
-    under = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(down, "OutHit"))
+    g.set("SpillColor", g.get("CupSpill"))
     _, _, mz = v.brk(g, mid)
-    ground = local_value(g, "CupGround", pp.REAL, g.op("SelectFloat", A=v.brk(g, pp.out(under, "ImpactPoint"))[2],
-                                                    B=v.f(g, "Subtract", A=mz, B=CUP_MID), bPickA=pp.out(down, "ReturnValue")))
-    # the shards: away from the shooter, up and out (cm/s)
-    away0 = v.sub(g, mid, p["Eye"])  # (mid: the hit point is on the cup)
-    ax, ay, _ = v.brk(g, away0)
-    away = local_value(g, "Away", pp.VEC, v.mul(g, g.op("Normal", A=v.vec(g, ax, ay, 0), Tolerance=1e-6),
-                                                     g.op("SelectFloat", A=40.0, B=110.0, bPickA=p["Saber"])))
-    _, done = g.count(1, CUP["shards"])
-    slot = local_value(g, "Slot", pp.INT, g.op("Percent_IntInt", A=g.get("ShardNext"), B=g.pure(A + "Array_Length", TargetArray=g.get("ShardActors"))))
-    g.set("ShardNext", g.op("Add_IntInt", A=g.get("ShardNext"), B=1))
-    rnd = lambda: g.op("RandomFloat")  # noqa: E731
-    a = local_value(g, "Ang", pp.REAL, v.f(g, "Multiply", A=rnd(), B=2 * math.pi))
-    r = local_value(g, "Out", pp.REAL, v.f(g, "Add", A=40.0, B=v.f(g, "Multiply", A=rnd(), B=110.0)))
-    vel = v.add(g, v.vec(g, v.f(g, "Multiply", A=g.op("Cos", A=a), B=r), v.f(g, "Multiply", A=g.op("Sin", A=a), B=r),
-                         v.f(g, "Add", A=80.0, B=v.f(g, "Multiply", A=rnd(), B=180.0))), away)
-    mx, my, _ = v.brk(g, mid)
-    at = v.vec(g, v.f(g, "Add", A=mx, B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=rnd(), B=0.5), B=4.0)),
-               v.f(g, "Add", A=my, B=v.f(g, "Multiply", A=v.f(g, "Subtract", A=rnd(), B=0.5), B=4.0)),
-               v.f(g, "Add", A=v.f(g, "Subtract", A=mz, B=CUP_MID), B=v.f(g, "Multiply", A=rnd(), B=2 * CUP_MID)))
-    size = v.f(g, "Multiply", A=CUP["size"] * 100, B=v.f(g, "Add", A=0.5, B=rnd()))
-    for name, value in (("ShardPos", at), ("ShardVel", vel), ("ShardSize", size), ("ShardGround", ground), ("ShardBounced", False),
-                        ("ShardDown", False), ("ShardAge", 0.0),
-                        ("ShardSpin", v.vec(g, *[v.f(g, "Multiply", A=v.f(g, "Subtract", A=rnd(), B=0.5), B=30 * 180 / math.pi) for _ in range(3)]))):
-        aset(g, name, slot, value)
-    shard = aget(g, "ShardActors", slot)
-    g.run("Actor:K2_SetActorRotation", target=shard, NewRotation=g.op("MakeRotator", Roll=v.f(g, "Multiply", A=rnd(), B=360),
-                                                                        Pitch=v.f(g, "Multiply", A=rnd(), B=360), Yaw=v.f(g, "Multiply", A=rnd(), B=360)),
-          bTeleportPhysics=True)
-    g = g.fork(done, g.y + 400)
-    # what it held: a splash on the surface under it, in the coffee's colour (the dart's colour slot borrowed for it)
-    poured = g.branch(full)
-    g.branch(pp.out(down, "ReturnValue"))
-    was = local_value(g, "DartColour", pp.BP.get_struct_type(u.LinearColor.static_struct()), aget(g, "DColor", p["Dart"]))
-    aset(g, "DColor", p["Dart"], g.get("SpillColor"))
-    g.run(base + "Splash", Point=pp.out(under, "ImpactPoint"), Normal=pp.out(under, "ImpactNormal"), Index=p["Dart"], Size=CUP["splash"] * 100,
-          On=None)
-    aset(g, "DColor", p["Dart"], was)
+    low = local_value(g, "Low", pp.REAL, v.f(g, "Subtract", A=mz, B=CUP_MID))
+    burst(g, p, mid, low, 2 * CUP_MID, CUP_RADIUS, full, g.get("Ignore"), CUP, False)
+
+    # GlassOnPath(Old, New) -> Index: CupOnPath for BP_LundenDrinks' living room glasses (BESTÅ's wine, champagne and
+    # whisky glasses, BREAK.kinds.glass: light, so a dart breaks them); a glass meets the segment within its grab box's
+    # horizontal half-size (less its 1.5 cm margin) round the box's middle. Standing: its box has collision (not held,
+    # pocketed, broken or held by another player in the shared room) and it is not the hand's (the BESTÅ glasses hang on
+    # their cabinet, so not the attach parent).
+    g, p = pp.function(bp, "GlassOnPath", [("Old", pp.VEC), ("New", pp.VEC)], [("Index", pp.INT)])
+    g.set("CupFound", -1)
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=D)
+    none = g.branch(g.pure(K + "IsValid", Object=found))
+    dr = g.cast(found, ["CastToActor"], u.Actor.static_class(), drinks_cls)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    skip = local_value(g, "Skip", pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())), g.get("Ignore"))
+    g.run(A + "Array_Add", TargetArray=skip, NewItem=pawn)
+    for name in ("Glasses", "GlassBoxes"):
+        g.run(A + "Array_Append", TargetArray=skip, SourceArray=g.get(name, D, dr))
+    hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    no_hand = g.branch(g.pure(K + "IsValid", Object=hand))
+    typed = pp.cast_component(g, hand, HAND)
+    held = local_value(g, "HeldNow", OBJ, g.get("HeldActor", pp.class_path(HAND), typed))
+    none_held = g.branch(g.pure(K + "IsValid", Object=held))
+    g.run(A + "Array_Add", TargetArray=skip, NewItem=held)
+    g.run(A + "Array_Append", TargetArray=skip, SourceArray=g.pure("Actor:GetAttachedActors", target=held, result="OutActors"))
     join = g.named("Utilities|FlowControl|Sequence")
     g.step(join, exec_out="then_0")
-    pp.link(poured, pp.inp(join, "execute"))
-    play(g, "ShatterSound", mid)
-    # a cat near meows (cat.js meowNow)
-    cats = g.pure("GameplayStatics:GetAllActorsOfClass", ActorClass=pp.class_path(CATS), result="OutActors")
-    cat, _, after = g.loop(cats)
-    g.branch(g.op("Less_DoubleDouble", A=g.op("VSize", A=v.sub(g, g.pure("Actor:K2_GetActorLocation", target=cat), mid)), B=CAT_NEAR * 100))
-    cat_cls = u.load_class(None, pp.class_path(CATS))
-    typed = g.cast(cat, ["CastToActor"], u.Actor.static_class(), cat_cls)
-    g.set("NextMeow", 0.0, pp.class_path(CATS), typed)
-    g = g.fork(after, g.y + 500)
-    # main.js onBreak: `shattered`, the range points (Breaker.points), the line
-    # (the web measures to where the ray meets the cup's mesh: here its sphere round the middle)
-    metres = local_value(g, "Metres", pp.REAL, v.f(g, "Divide", A=v.f(g, "Subtract", A=g.op("VSize", A=v.sub(g, p["Eye"], mid)),
-                                                                      B=CUP_RADIUS), B=100.0))
-    pts = local_value(g, "Pts", pp.INT, g.op("SelectInt", A=SABER_BONUS, B=g.op("Min", A=RANGE["cap"], B=g.op("FFloor", A=v.f(g, "Multiply",
-        A=g.op("SelectFloat", A=RANGE["k"], B=RANGE["k"] * DART, bPickA=g.get("FlatBreak")), B=g.op(
-        "MultiplyMultiply_FloatFloat", Base=g.op("FMax", A=0.0, B=v.f(g, "Subtract", A=metres, B=RANGE["from"])), Exp=RANGE["pow"])))), bPickA=p["Saber"]))
-    g.set("LastBreakPoints", pts)
-    g.run(base + "CountStat", Key="shattered", Amount=1)
-    nopts = g.branch(g.op("Greater_IntInt", A=pts, B=0))
-    g.run(base + "CountStat", Key="shatterRange", Amount=pts)
-    join = g.named("Utilities|FlowControl|Sequence")
-    g.step(join, exec_out="then_0")
-    pp.link(nopts, pp.inp(join, "execute"))
-    text = g.pure("KismetStringLibrary:Concat_StrStr", A="💥 " + CUP["name"].capitalize() + " krossad · ", B=g.pure(
-        "KismetStringLibrary:Replace", SourceString=g.pure("KismetTextLibrary:Conv_TextToString", InText=g.pure(
-            "KismetTextLibrary:Conv_DoubleToText", Value=metres, RoundingMode="HalfToEven", MinimumIntegralDigits=1,
-            MaximumIntegralDigits=324, MinimumFractionalDigits=1, MaximumFractionalDigits=1)), From=".", To=",", SearchCase="IgnoreCase"))
-    say_hud.notice(g, g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=" m"))
+    pp.link(none_held, pp.inp(join, "execute"))
+    pp.link(no_hand, pp.inp(join, "execute"))
+    node = g.node_of(K + "LineTraceSingle", Start=p["Old"], End=p["New"], TraceChannel="TraceTypeQuery1", bTraceComplex=False,
+                     ActorsToIgnore=skip, bIgnoreSelf=True)
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(node, "OutHit"))
+    seg = local_value(g, "Seg", pp.VEC, v.sub(g, p["New"], p["Old"]))
+    span = local_value(g, "Span", pp.REAL, g.op("FMax", A=g.op("VSize", A=seg), B=1e-3))
+    limit = local_value(g, "Limit", pp.REAL, g.op("SelectFloat", A=g.op("VSize", A=v.sub(g, pp.out(hit, "ImpactPoint"), p["Old"])),
+                                                 B=span, bPickA=pp.out(node, "ReturnValue")))
+    box, i, done = g.loop(g.get("GlassBoxes", D, dr))
+    g.branch(g.op("Less_IntInt", A=g.get("CupFound"), B=0))
+    g.branch(g.op("GreaterEqual_IntInt", A=i, B=g.get("LivingStart", D, dr)))
+    g.branch(g.pure(K + "IsValid", Object=box))
+    g.branch(g.pure("Actor:GetActorEnableCollision", target=box))
+    g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=g.item(g.get("Glasses", D, dr), i), B=held)))
+    bounds = g.node_of("Actor:GetActorBounds", target=box, bOnlyCollidingComponents=True, bIncludeFromChildActors=False)
+    mid = local_value(g, "Mid", pp.VEC, pp.out(bounds, "Origin"))
+    ex, ey, _ = v.brk(g, pp.out(bounds, "BoxExtent"))
+    radius = local_value(g, "GlassRadius", pp.REAL, g.op("FMax", A=GLASS_MIN_RADIUS, B=v.f(g, "Subtract", A=g.op("FMax", A=ex, B=ey), B=GRAB_MARGIN)))
+    along = local_value(g, "Along", pp.REAL, g.op("FClamp", Value=v.f(g, "Divide", A=v.dot(g, v.sub(g, mid, p["Old"]), seg), B=span),
+                                                  Min=0, Max=span))
+    near = v.add(g, p["Old"], v.mul(g, seg, v.f(g, "Divide", A=along, B=span)))
+    g.branch(g.op("Less_DoubleDouble", A=g.op("VSize", A=v.sub(g, near, mid)), B=radius))
+    g.branch(g.op("LessEqual_DoubleDouble", A=along, B=v.f(g, "Add", A=limit, B=radius)))
+    g.set("CupFound", i)
+    g.fork(done, g.y + 300).ret(Index=g.get("CupFound"))
+    g.fork(none, g.y + 600).ret(Index=-1)
+
+    # BreakGlass(Index, Point, Eye, Dart): Breaker.smash for a living room glass (index in BP_LundenDrinks.Glasses). It goes
+    # (Holdable.shatter: hidden, its box without collision) and is at once put back at its home in BESTÅ, still hidden, so the
+    # hand's save forgets where it stood (the web's `placed` false); BREAK.back s later it shows again there (mend, GlassStep),
+    # where BP_LundenDrinks.TickHome empties and cleans it (Glass.goHome). What it held splashes in its drink's colour.
+    g, p = pp.function(bp, "BreakGlass", [("Index", pp.INT), ("Point", pp.VEC), ("Eye", pp.VEC), ("Dart", pp.INT)])
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=D)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    dr = g.cast(found, ["CastToActor"], u.Actor.static_class(), drinks_cls)
+    glass = local_value(g, "Glass", OBJ, g.item(g.get("Glasses", D, dr), p["Index"]))
+    box = local_value(g, "Box", OBJ, g.item(g.get("GlassBoxes", D, dr), p["Index"]))
+    bounds = g.node_of("Actor:GetActorBounds", target=box, bOnlyCollidingComponents=True, bIncludeFromChildActors=False)
+    mid = local_value(g, "Mid", pp.VEC, pp.out(bounds, "Origin"))
+    ex, ey, ez = v.brk(g, pp.out(bounds, "BoxExtent"))
+    _, _, mz = v.brk(g, mid)
+    low = local_value(g, "Low", pp.REAL, v.f(g, "Add", A=v.f(g, "Subtract", A=mz, B=ez), B=GRAB_MARGIN))
+    height = local_value(g, "Height", pp.REAL, g.op("FMax", A=1.0, B=v.f(g, "Subtract", A=v.f(g, "Multiply", A=ez, B=2.0), B=2 * GRAB_MARGIN)))
+    radius = local_value(g, "GlassRadius", pp.REAL, g.op("FMax", A=GLASS_MIN_RADIUS, B=v.f(g, "Subtract", A=g.op("FMax", A=ex, B=ey), B=GRAB_MARGIN)))
+    ml = g.item(g.get("GlassMl", D, dr), p["Index"])
+    full = local_value(g, "Full", pp.BOOL, g.op("Greater_DoubleDouble", A=ml, B=0.5))
+    drink = g.op("Clamp", Value=g.item(g.get("GlassDrink", D, dr), p["Index"]), Min=0,
+                 Max=g.op("Subtract_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("DrinkSpills")), B=1))
+    g.set("SpillColor", g.op("SelectColor", A=g.get("WaterSpill"), B=g.item(g.get("DrinkSpills"), drink),
+                             bPickA=g.item(g.get("GlassWater", D, dr), p["Index"])))
+    # the hand: its index for the glass, the home cached (an untaken glass stands at its home), gone from view
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    g.branch(g.pure(K + "IsValid", Object=hand))
+    typed = pp.cast_component(g, hand, HAND)
+    tag = g.pure("KismetStringLibrary:Conv_StringToName", InString=g.pure("KismetStringLibrary:Replace", SourceString=g.pure(
+        "KismetStringLibrary:Conv_NameToString", InName=g.item(g.get("GlassTags", D, dr), p["Index"])), From="carry:", To="",
+        SearchCase="CaseSensitive"))
+    at = local_value(g, "HandIndex", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("ItemTags", pp.class_path(HAND), typed), ItemToFind=tag))
+    g.branch(g.op("GreaterEqual_IntInt", A=at, B=0))
+    g.run(pp.class_path(HAND) + ":CacheHome", target=typed, Index=at, Thing=glass)
+    g.run(pp.class_path(HAND) + ":SetCarryHidden", target=typed, Thing=glass, GrabBox=box, Hidden=True)
+    g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=False)
+    g.set("GlassShattered", g.op("Add_IntInt", A=g.get("GlassShattered"), B=1))
+    skip = local_value(g, "Skip", pp.array(OBJ), g.get("Ignore"))
+    g.run(A + "Array_Add", TargetArray=skip, NewItem=glass)
+    g.run(A + "Array_Add", TargetArray=skip, NewItem=box)
+    # home at once (hidden), the save told; back in view after BREAK.back s
+    g.run("Actor:K2_SetActorLocationAndRotation", target=glass, NewLocation=g.item(g.get("HomeLocation", pp.class_path(HAND), typed), at),
+          NewRotation=g.item(g.get("HomeRotation", pp.class_path(HAND), typed), at), bSweep=False, bTeleport=True)
+    g.run(pp.class_path(HAND) + ":RememberHome", target=typed, Placed=True, Index=at, Thing=glass, Returned=True)
+    g.run(A + "Array_Set", TargetArray=g.get("GlassBackAt"), Index=p["Index"], bSizeToFit=True,
+          Item=v.f(g, "Add", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("GlassBack")))
+    burst(g, p, mid, low, height, radius, full, skip, GLASS, True)  # (last: it ends its chain at the line)
+
+    # GlassStep(): Breaker.update's pending list for the glasses: one whose BREAK.back s are over shows again at home (mend)
+    g, _ = pp.function(bp, "GlassStep")
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=D)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    dr = g.cast(found, ["CastToActor"], u.Actor.static_class(), drinks_cls)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    g.branch(g.pure(K + "IsValid", Object=hand))
+    typed = pp.cast_component(g, hand, HAND)
+    due, k, _ = g.loop(g.get("GlassBackAt"))
+    g.branch(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=due, B=0),
+                  B=g.op("GreaterEqual_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=due)))
+    g.run(A + "Array_Set", TargetArray=g.get("GlassBackAt"), Index=k, Item=-1.0, bSizeToFit=False)
+    glass, box = g.item(g.get("Glasses", D, dr), k), g.item(g.get("GlassBoxes", D, dr), k)
+    g.run(pp.class_path(HAND) + ":SetCarryHidden", target=typed, Thing=glass, GrabBox=box, Hidden=False)
+    g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=True)
+    g.set("GlassMended", g.op("Add_IntInt", A=g.get("GlassMended"), B=1))
 
     # ShotCup(): the AK-47's shot and a wand's magic (ShotFrom → ShotTo; BREAK.weapons 1; the colour slot is dart 0's)
     pp.BP.compile_blueprint(bp)
@@ -278,11 +457,24 @@ def graphs(bp, base, decal_ref, aget, aset, play):
 
 
 def install(actors, mesh_actor, tag):
-    """The shards' pool: SHARDS small china-white boxes (the web's flattened tetrahedra), hidden, no collision or shadow."""
+    """The shards' pool: SHARDS small china-white boxes (the web's flattened tetrahedra), then GLASS_SHARDS see-through ones
+    in the crystal glasses' material (from GlassFrom = SHARDS), hidden, no collision or shadow."""
+    crystal = u.EditorAssetLibrary.load_asset(GLASS_MATERIAL)
+    if not isinstance(crystal, u.MaterialInterface):
+        raise RuntimeError(f"Missing the crystal glasses' material {GLASS_MATERIAL}: import the l1007 zone")
     shards = []
-    for i in range(SHARDS):
-        a = mesh_actor(actors, "box", [0, 0, -5000], [1, 0, 0], [0, 0, 1], [CUP["size"] * 100] * 3, CUP["color"], f"Cup shard {i}", [tag])
+    for i in range(SHARDS + GLASS_SHARDS):
+        china = i < SHARDS
+        spec = CUP if china else GLASS
+        a = mesh_actor(actors, "box", [0, 0, -5000], [1, 0, 0], [0, 0, 1], [spec["size"] * 100] * 3, spec["color"],
+                       f"Cup shard {i}" if china else f"Glass shard {i - SHARDS}", [tag], mat=None if china else crystal)
         a.set_actor_hidden_in_game(True)
         a.static_mesh_component.set_editor_property("cast_shadow", False)
         shards.append(a)
     return shards
+
+
+def defaults(linear):
+    """The glasses' values for install: `linear(0xrrggbb)` -> LinearColor (GlassBackAt grows as glasses break)."""
+    return {"CupSpill": linear(COFFEE_COLOR), "DrinkSpills": [linear(c) for c in DRINK_COLORS], "WaterSpill": linear(WATER_COLOR),
+            "GlassFrom": SHARDS, "GlassNext": 0, "GlassBack": BACK, "GlassBackAt": []}

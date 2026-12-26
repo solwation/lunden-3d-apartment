@@ -12127,7 +12127,7 @@ not ported yet.
   lies flat on its side with the clatter for 120 s), a fresh one comes up from 12 cm below from 0.75 s and clicks in at 1.2 s
   (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
   blips in `magOut` / `magIn` are baked as squares. Where it differs: the cat's hiss and flight (`cat.hurt`), glass and bottles
-  shattering (#263, `breaking.js`: #3240; only the coffee cups break, "Darts break cups" below) and the room's shared
+  shattering (#263, `breaking.js`: #3240; the rifle breaks only the coffee cups, "Darts break cups" below) and the room's shared
   copy of it (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
@@ -12157,9 +12157,18 @@ not ported yet.
   (`build_coffee.py` `RefillBroken`, `cups.js` refill of a `spare`). The AK-47's shot (`build_rifle.py` `CupShot`) and a
   wand's magic (`wand_magic.py` `Magic`) break the cups too, through `BP_LundenNerf.ShotCup` (`ShotFrom` → `ShotTo`,
   `ShotBroke`): the points are `BREAK.weapons` 1, and no bullet hole or magic follows. Unlike the web's shot, one through
-  a window pane does not reach a cup behind it (`CupOnPath` stops at the first Visibility hit). Not yet: the wine
-  glasses (display only, #3146) and F's reset. Test: `tests/test_nerf_cups.py` (`-WithRhi`), results
-  [#3240 verification](../verification/3240/guns-wands/README.md).
+  a window pane does not reach a cup behind it (`CupOnPath` stops at the first Visibility hit). A dart breaks the living
+  room's glasses too (`BREAK.kinds.glass` is `light`; `BP_LundenDrinks` `Glasses` from `LivingStart`, #2341): `GlassOnPath`
+  takes a glass whose box has collision and is not in the hand within its grab box's half-width (less the 1.5 cm margin)
+  round the box's middle; `BreakGlass` hides it (`BPC_LundenHand.SetCarryHidden`, the box without collision), puts it
+  back at its home at once (`CacheHome`, `RememberHome` with `Returned`: the save forgets where it stood, as the web's
+  `placed` false), and the shared part of `BreakCup` follows with 14 shards from a pool of 28 in the BESTÅ crystal's own
+  material, the drink's colour for the spill (`DRINKS`), `SW_LundenNerfShatterGlass` (`sfx.shatter(pos, true)`) and
+  "💥 Glaset krossad · N,N m". `GlassStep` shows it again at home after `GlassBack` (`BREAK.back`, 45 s), where
+  `TickHome` empties and cleans it (`Glass.goHome`). Not yet: the AK-47, the lightsaber and the wands breaking a glass,
+  the bottles, beer and jug (not `light`), F's reset, and the shared room hearing of a broken glass. Tests:
+  `tests/test_nerf_cups.py` and `tests/test_nerf_glasses.py` (`-WithRhi`), results
+  [#3240 verification](../verification/3240/guns-wands/README.md) and [glasses](../verification/3240/glasses/README.md).
 - **Not ported yet.** The cat's reaction,
   the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on

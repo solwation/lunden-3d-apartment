@@ -335,7 +335,8 @@ def sounds(stamp):
     for key, samples in (("Shot", nerf_audio.nerf), ("PlingBull", lambda: nerf_audio.pling(2)), ("Pling", lambda: nerf_audio.pling(1.2)),
                          ("Splat", nerf_audio.splat), ("Click", lambda: lift_audio.bake("Click")),
                          ("PlayerHit", nerf_audio.player_hit), ("PlingWand", lambda: nerf_audio.pling(1)),  # (#3063: the wands' pling, pitched at play)
-                         ("Thwip", bow_archery.thwip), ("ShatterChina", nerf_break.shatter)):  # (#3240)  # (#3065: the bow's loose)
+                         ("Thwip", bow_archery.thwip), ("ShatterChina", nerf_break.shatter),
+                         ("ShatterGlass", nerf_break.shatter_glass)):  # (#3240)  # (#3065: the bow's loose)
         name = "SW_LundenNerf" + key
         path = f"{SOUNDS}/{name}"
         sound = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -701,6 +702,13 @@ def graphs(bp, base, sg_class, badge_class):
     aset(g, "DVel", i, v.mul(g, aget(g, "DVel", i), 0.3))
     cup_done = g.exec
     g = g.fork(no_cup, g.y + 300)
+    # ... and so does a standing living room glass (BREAK.kinds.glass is `light`)
+    glass = local_value(g, "GlassHit", pp.INT, pp.out(g.node_of(base + "GlassOnPath", Old=old, New=new), "Index"))
+    no_glass = g.branch(g.op("GreaterEqual_IntInt", A=glass, B=0))
+    g.run(base + "BreakGlass", Index=glass, Point=old, Eye=aget(g, "DFrom", i), Dart=i)
+    aset(g, "DVel", i, v.mul(g, aget(g, "DVel", i), 0.3))
+    glass_done = g.exec
+    g = g.fork(no_glass, g.y + 300)
     n = g.get("FaceNormal")
     a = v.dot(g, v.sub(g, old, g.get("FaceCentre")), n)
     b = v.dot(g, v.sub(g, new, g.get("FaceCentre")), n)
@@ -720,7 +728,7 @@ def graphs(bp, base, sg_class, badge_class):
     w.set("Surface", surface)
     w.run(base + "Impact", Index=i, Point=point, Normal=normal, OnFace=False)
     # every way on joins: the face, a surface, nothing met, a spent dart
-    for pin in (w.exec, clear, fresh, r_free, cup_done):
+    for pin in (w.exec, clear, fresh, r_free, cup_done, glass_done):
         pp.link(pin, pp.inp(after, "execute"))
     # on the floor: it lies there; past the range: gone
     pos = aget(g, "DPos", i)
@@ -996,6 +1004,7 @@ def frame_graph(bp, base):
     g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=hidden)
     g = g.fork(done, g.y + 300)
     g.run(base + "ShardStep", Dt=dt)  # #3240
+    g.run(base + "GlassStep")  # #3240: a broken glass back home after BREAK.back s
     g.run(base + "WandFrame", Dt=dt)  # #3063: the sparkles, the wave, a fast look, the take / put plings
     g.run(base + "BowFrame", Dt=dt)  # #3065: the draw, the loose, the string, the arrows
     g.run(base + "WeaponsFrame", Dt=dt)  # #3079: the others' streaks and balls, our basketball throws in a fight
@@ -1209,6 +1218,7 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
     shards = nerf_break.install(actors, mesh_actor, SPARK_TAG)
     controller.set_editor_properties({
         "ShardActors": shards, "ShatterSound": sounds_["ShatterChina"], "SpillColor": hex_linear(nerf_break.COFFEE_COLOR),
+        "ShatterGlassSound": sounds_["ShatterGlass"], **nerf_break.defaults(hex_linear),
         **{name: [u.Vector(0, 0, 0)] * len(shards) for name in ("ShardPos", "ShardVel", "ShardSpin")},
         **{name: [0.0] * len(shards) for name in ("ShardSize", "ShardGround")},
         "ShardAge": [1e6] * len(shards), "ShardBounced": [False] * len(shards), "ShardDown": [False] * len(shards),

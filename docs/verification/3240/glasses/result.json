@@ -1,0 +1,110 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "glass-before": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -63.997,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "glass-shattered": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -63.997,
+          -36.87
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "glass": {
+    "id": "furn_living_glass_0",
+    "handIndex": 57,
+    "home": [
+      37.2,
+      1092.0,
+      131.8
+    ],
+    "name": "vinglaset"
+  },
+  "flat": [
+    -1.0,
+    -0.0,
+    0.0
+  ],
+  "glassStart": {
+    "hidden": false,
+    "boxCollision": true,
+    "mid": [
+      1094.9,
+      2570.0,
+      7.25
+    ],
+    "extent": [
+      3.55,
+      3.55,
+      9.75
+    ]
+  },
+  "onPath": 3,
+  "break": {
+    "shattered": 1,
+    "glasses": 1,
+    "glassHidden": true,
+    "boxCollision": false,
+    "atHome": 0.0,
+    "liveShards": 14,
+    "chinaShards": 0,
+    "painted": 1,
+    "points": 3,
+    "speedBefore": 2999.9,
+    "speedAfter": 900.0,
+    "material": "phys_f5fafb_r4_m0_a24_ds",
+    "shardsDown": 14
+  },
+  "path": [
+    [
+      694.9,
+      2570.0,
+      7.25
+    ],
+    [
+      844.894,
+      2570.0,
+      8.083
+    ],
+    [
+      994.888,
+      2570.0,
+      7.917
+    ]
+  ],
+  "back": {
+    "mended": 1,
+    "hidden": false,
+    "boxCollision": true,
+    "atHome": 0.0,
+    "ml": 0.0
+  }
+}

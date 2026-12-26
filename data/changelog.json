@@ -1,4 +1,5 @@
 [
+  {"id": 2356, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet krossar Nerf-pilarna även vardagsrummets glas, som kommer tillbaka till vitrinskåpet en stund senare.", "issues": [3240], "group": "nerf"},
   {"id": 2355, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet delas glasstrutarna i frysen med de andra spelarna, och korven i brödet och det stekta ägget på mackan behåller hur länge de stekts.", "issues": [2341], "group": "kitchen"},
   {"id": 2354, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare skruvmejseln i din hand, och dina händer sträcks mot styret när du står på en elsparkcykel.", "issues": [3040]},
   {"id": 2353, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan figurernas tröja vara randig, rutig, melerad eller tvåfärgad, smyckena och klockan har valbar metall och glasögonen har klara glas.", "issues": [2348], "group": "avatars"},
