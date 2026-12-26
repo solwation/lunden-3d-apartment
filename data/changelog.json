@@ -1,4 +1,5 @@
 [
+  {"id": 2371, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser uppdragskorten ut som på webben, med bockrutor, överstrukna steg och gröna klara kort, och ett klart uppdrag syns överst med ett pling.", "issues": [3055]},
   {"id": 2370, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du ta en fiskpinne som någon annan har lagt ifrån sig.", "issues": [2341], "group": "kitchen"},
   {"id": 2369, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet finns tomten på julafton och nyårsfirandet kvar även efter att världen uppdaterats.", "issues": [2359]},
   {"id": 2368, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet tar du brödskivor ur påsen med E, hyvlar ost och skär gurka på skärbrädan och lägger skivorna på mackan med handen.", "issues": [2341], "group": "kitchen"},
