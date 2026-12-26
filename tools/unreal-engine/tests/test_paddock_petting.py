@@ -263,8 +263,11 @@ def paddock_petting():
               {"cursorAfter": resumed, "cursorNow": get("Cursor"), "gait": get("ActiveGait")})
 
         # 2. her sampled walk to her own hay box under the shelter roof
-        meal = next(i for i, f in enumerate(frames) if f["feed"] >= 0)
-        slot = feed["slots"][frames[meal]["feed"]]
+        # (#2961: the first sample that eats on the built patrol: a sampled portion at a box the shared clock's hay has
+        # left empty stands idle there instead)
+        feeds = list(get("Feeds"))
+        meal = next(i for i in range(len(feeds) - 10) if all(f >= 0 for f in feeds[i:i + 10]))
+        slot = feed["slots"][feeds[meal]]
         hay_at = u.Vector(*slot["cm"])
         check("hay-in-place", (hay.get_actor_location() - hay_at).length() < 2,
               {"tag": slot["id"], "actorCm": xyz(hay.get_actor_location()), "exportCm": slot["cm"]})
@@ -311,6 +314,31 @@ def paddock_petting():
         # (refilled to 1; she is still at her sampled portion, so she eats on from the full box)
         check("refilled", get("HayAmount") > 0.9 and get("HayRefillAt") < 0 and abs(hay.get_actor_scale3d().z - get("HayAmount")) < 0.02,
               {"amount": get("HayAmount"), "hayScaleZ": round(hay.get_actor_scale3d().z, 3)})
+        # #2961: on the baked day (the retraced way back and the shared clock's laps) no pony grazes at a box the
+        # previous sample left empty; it stands there (idle) until the refill
+        starved = {}
+        for name, each in (("Zoey", patrol), ("Princess", other)):
+            gaits, eats, hay_day = (list(each.get_editor_property(k)) for k in ("Gaits", "Feeds", "HayAt"))
+            starved[name] = {"eatingAtEmpty": sum(1 for i, f in enumerate(eats) if f >= 0 and hay_day[i - 1] <= feed["empty"]),
+                             "grazingSamples": sum(1 for i, f in enumerate(eats) if f >= 0 and gaits[i] == GRAZE_GAIT),
+                             "standingAtEmpty": sum(1 for i in range(len(eats)) if gaits[i] == 0 and hay_day[i - 1] <= feed["empty"])}
+        check("no-eating-from-empty-box", all(r["eatingAtEmpty"] == 0 and r["grazingSamples"] > 0 for r in starved.values()),
+              starved)
+        # ... and in play: Zoey at such a sample stands at her empty box with the idle clip, the hay not going down
+        gaits, hay_day, pony_points = list(get("Gaits")), list(get("HayAt")), list(get("Positions"))
+        stand = next(i for i in range(len(gaits) - 5) if all(gaits[k] == 0 and hay_day[k - 1] <= feed["empty"]
+                                                               and (pony_points[k] - hay_at).length() < 200 for k in range(i, i + 5)))
+        patrol.set_editor_properties({"HayAmount": 0.0, "HayRefillAt": clock() + 100.0, "Cursor": float(stand)})
+        yield from seconds(0.4)
+        stand_beside(165, -1)
+        yield from seconds(0.2)
+        aim(hay_at + u.Vector(0, 0, 20))
+        yield from seconds(0.4)
+        check("stands-at-empty-box", get("ActiveGait") == 0 and get("HayAmount") == 0.0
+              and (pony.get_actor_location() - hay_at).length() < 200,
+              {"sample": stand, "gait": get("ActiveGait"), "amount": get("HayAmount"),
+               "hayDistanceCm": round((pony.get_actor_location() - hay_at).length(), 1)})
+        yield from photograph("empty-box-stands")
         other_patrol_hay = other.get_editor_property("Hay")
         result["hay"] = {"zoey": {"tag": str(get("HayTag")), "cm": xyz(hay.get_actor_location())},
                          "princess": {"tag": str(other.get_editor_property("HayTag")),

@@ -18,7 +18,9 @@ ponies' walks to the hay boxes under the shelter roof (src/paddockfeed.js, #1396
 zone, `paddock-hay-<i>` with its origin on the box floor): while its sampled state is `feed` and it is not petted, the
 hay of its own box (slot i for pony i, as the web) goes down at PADDOCK.feed.rate a second and is refilled
 refillSeconds after it ran empty; the hay actor's height scale follows the amount, as the web's vertex shader.
-Retraced, a feeding stretch keeps its heading to the box, with a turn on the spot before and after it.
+Retraced, a feeding stretch keeps its heading to the box, with a turn on the spot before and after it. #2961: where the
+replay reaches the box after it ran empty, the pony stands at it (idle, not eating) until the refill, as the web's pony
+stops feeding at an empty box.
 """
 
 import hashlib
@@ -1045,7 +1047,7 @@ def hay_day(samples, feed, hz):
     dt, amount, refill_at, t, out = 1.0 / hz, 1.0, -1.0, 0.0, []
     for lap in range(2):
         for frame in samples:
-            if frame.get("feed", -1) >= 0:
+            if frame.get("feed", -1) >= 0 and amount > feed["empty"]:  # #2961: an empty box is not eaten from
                 amount = max(0.0, amount - feed["rate"] * dt)
             if amount <= feed["empty"] and refill_at < 0:
                 refill_at = t + feed["refillSeconds"]
@@ -1055,6 +1057,15 @@ def hay_day(samples, feed, hz):
                 out.append(round(amount, 5))
             t += dt
     return out
+
+
+def idle_at_empty(samples, hay_at, empty):
+    """#2961: a feeding sample whose box the previous sample left empty stands idle at the box instead of grazing
+    (src/paddockfeed.js step: run empty, the pony stops feeding and stands). The retraced way back and the second lap
+    of the shared clock replay the web's feeding stretch, which the hay may no longer allow. `hay_at` is unchanged by
+    this, since hay_day does not eat from an empty box."""
+    return [{**frame, "gait": "idle", "feed": -1} if frame.get("feed", -1) >= 0 and hay_at[i - 1] <= empty else frame
+            for i, frame in enumerate(samples)]
 
 
 def build(spec, folder, spawner):
@@ -1133,6 +1144,7 @@ def build(spec, folder, spawner):
             h.set_actor_hidden_in_game(True)
             hearts.append(h)
         hay_at = hay_day(samples, feed, spec["sampleHz"])
+        samples = idle_at_empty(samples, hay_at, feed["empty"])  # #2961
         patrol = spawner.spawn_actor_from_class(control, points[0], u.Rotator())
         patrol.set_actor_label(f"Pony patrol {row['name']}")
         patrol.tags = [u.Name(f"paddock-pony-patrol:{row['name']}")]

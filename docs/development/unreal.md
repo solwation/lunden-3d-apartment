@@ -9984,7 +9984,9 @@ adds the web's two hay boxes (`src/paddockfeed.js`) to the `paddock` zone, `padd
 `paddock-hay-<i>` with its origin on the box floor; pony i eats from box i while its sampled state is `feed` and it is
 not petted, the hay going down at `PADDOCK.feed.rate` a second, refilled `refillSeconds` after it ran empty, and the hay
 actor's height scale follows the amount (the web's `aAmount`). Retraced, a feeding stretch keeps its heading to the box
-with a turn on the spot before and after it.
+with a turn on the spot before and after it. #2961: where that replay (or the shared clock's next lap) reaches the box
+after the previous sample left it empty, `build` makes the sample idle and not feeding (`idle_at_empty`), so the pony
+stands at the empty box until the refill, as the web's pony stops feeding there; `hay_day` does not eat from an empty box.
 `tests/test_paddock_petting.py` pats Zoey with real E presses and checks the hay.
 **Shared clock, rain cover, winter, rugs (#2660).** The patrol plays its day on `BP_LundenSky.Hour` (the launcher's shared
 room time), as the ducks and squirrels: the cursor is hour × 3600 × `Rate` wrapped onto the patrol, so every Windows client
