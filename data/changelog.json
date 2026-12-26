@@ -1,4 +1,5 @@
 [
+  {"id": 2359, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du stänga korvpaketet och korvbrödspåsen igen med högerklick.", "issues": [2341], "group": "kitchen"},
   {"id": 2358, "date": "2026-12-26", "text": "En brödskiva eller annat som du nyss lagt på en skärbräda eller tallrik försvinner inte längre om någon annan hinner ta brädan i ett delat kök.", "issues": [3333], "group": "kitchen"},
   {"id": 2357, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du skjuta hajen som anfaller dig i ån med harpunen, så att den simmar bort och lämnar fenan vid dina fötter.", "issues": [2355]},
   {"id": 2356, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet krossar Nerf-pilarna även vardagsrummets glas, som kommer tillbaka till vitrinskåpet en stund senare.", "issues": [3240], "group": "nerf"},

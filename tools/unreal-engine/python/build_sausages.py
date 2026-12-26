@@ -30,7 +30,7 @@ Build after build_grill.py and build_oven.py, before build_hand.py. #2873: a sau
 grate every 0.9 s (grill_food_effects.py).
 #2341: the pack and the bag are opened by the first E on them ("öppna korvpaketet", saved .PackOpen / .BagOpen), show as many
 sausages / buns as are left in them (ShowCounts, the meshes' visibility), and an eaten hot dog counts `hotdogs` (BPC_LundenStats:
-"Korv med bröd!" and its points). Not ported: the rustle and chew sounds, closing the pack again.
+"Korv med bröd!" and its points).
 #3156: a sausage in the hand, E on the frying pan (or the hob) with the pan on the hob and nothing in it, goes into the pan
 (src/eggs.js fryingPan store; "Ställ stekpannan på hällen först" / "Stekpannan är upptagen"), rides it and fries while the
 hob is on (cookRate('sausage', 'pan'), sizzling every 0.8 s); E with an empty hand on the pan takes it out. SState 5, saved.
@@ -44,8 +44,11 @@ hob is on (cookRate('sausage', 'pan'), sizzling every 0.8 s); E with an empty ha
 - Sounds (src/life.js open: sfx.click; src/cooking.js dispense: sfx.rustle, eat: sfx.chew(where, 0.7); src/cookstores.js
   update: sfx.sizzle at the basket every 1.1 s while the running air fryer cooks a sausage). The click, the chew and the
   sizzle are the hob's baked waves (hob_audio.py), the rustle the waste's (waste_audio.py).
-Not ported: closing the pack or the bag again (the web's "stänga korvpaketet" is a choice in its action menu, and Unreal's E
-has none); the web has no way to put a sausage back into its pack, and no smoke from a sausage in the air fryer.
+#2341 (closing again, src/life.js close "stänga korvpaketet", a row of the web's choice menu; Unreal's E has no menu): the right
+mouse button (the pad's LT) with an empty hand aimed at the opened pack or bag closes it again with a click ("Du stänger
+korvpaketet"), on a closed one it opens it as the first E does (PackKeys, each tick). The notice of an opening names the key
+("· högerklick: stäng", "· LT: stäng" while the pad was used last). The web has no way to put a sausage back into its pack,
+and no smoke from a sausage in the air fryer.
 #2341 (the shared room, SharedLife.cs): the sausages out of the pack, the pack's and the bag's counts and the buns out of the
 bag with the sausage in them (the web's hotdogBun instances, a sausage in one is its part) follow the room's rows; a bun the
 room lays on a plate lies in its middle (BunPlate, not riding it).
@@ -64,6 +67,7 @@ import shared_mouth  # noqa: E402
 import say_hud  # noqa: E402
 import tracked_assets  # noqa: E402
 import grill_food_effects  # noqa: E402  #2873: the sizzle on a burning grill
+import pad_input  # noqa: E402  #2341: the right mouse button / the pad's LT closes the pack again
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
@@ -81,6 +85,7 @@ RUSTLE = "/Game/Lunden/Generated/Kitchen/Audio/SW_LundenWasteRustle"  # #2341: s
 OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #3156: its tick tells the hob the pan is busy (build_oven.py SausageInPan)
 ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #2341: the shared room's table and commands
 ROOM = pp.class_path(ROOM_PATH)
+HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #2341: PackKeys reads its empty hand and its view ray (Look)
 STAMP = "Lunden.SpecHash"
 LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
@@ -114,9 +119,12 @@ PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekp
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
              "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "FitPlates", "RestoreSausages", "UseSausages", "EatSausages",
              "TickSausages", "CountStat", "ShowCounts", "PlateActor", "SoilPlate", "Sound",
-             "SausageReport", "ShareSausages", "ApplySharedSausages", "SyncSharedSausages")
+             "SausageReport", "ShareSausages", "ApplySharedSausages", "SyncSharedSausages", "PackKeys", pad_input.FUNCTION)
 # #2341: src/life.js open ("öppna korvpaketet"): the pack is opened before anything comes out of it (our notice; one E)
-OPEN_TEXTS = {"TextOpenPack": "Du öppnar korvpaketet", "TextOpenBag": "Du öppnar korvbrödspåsen"}
+OPEN_TEXTS = {"TextOpenPack": "Du öppnar korvpaketet", "TextOpenBag": "Du öppnar korvbrödspåsen",
+              # #2341: src/life.js close ("stänga korvpaketet"); our notice
+              "TextClosePack": "Du stänger korvpaketet", "TextCloseBag": "Du stänger korvbrödspåsen"}
+CLOSE_HINT = (" · högerklick: stäng", " · LT: stäng")  # #2341: the opening notice names the key (pad_input.words)
 TEXTS = ("packEmpty", "bagEmpty", "cook", "full", "chicken", "oneSausage")
 
 
@@ -562,7 +570,7 @@ def use(bp, me, grill):
         f.set(opened, True)
         f.run(me + ":SaveSausages")
         f.run(me + ":Sound", Kind=0, At=f.pure("Actor:K2_GetActorLocation", target=f.get(thing)), Volume=1.0)  # (sfx.click)
-        say_hud.notice(f, f.get(note))
+        say_hud.notice(f, f.pure(KL + "Concat_StrStr", A=f.get(note), B=pad_input.words(f, me + ":", *CLOSE_HINT)))  # #2341
         f.ret(Used=True)
         first = g.node_of(me + ":FirstIn", Buns=buns)
         index = pp.out(first, "Index")
@@ -1044,6 +1052,38 @@ def tick(bp, me, grill):
     g.run(me + ":SaveSausages")
 
 
+def pack_keys(bp, me):
+    """#2341: src/life.js close / open. PackKeys(): the right mouse button (the pad's LT) just pressed with an empty hand, not
+    paused or in a menu, aimed (the hand's own view ray, Look) at the pack or the bag: an opened one closes again, a closed one
+    opens (as the first E). A click and a notice; saved and told to the shared room by the report (its open flag)."""
+    g, _ = pp.function(bp, "PackKeys")
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    g.branch(both(g, pad_input.key(g, pc, "RightMouseButton"), g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
+                  g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(valid(g, pawn))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    g.branch(valid(g, found))
+    hand = pp.cast_component(g, found, HAND)
+    holder = pp.class_path(HAND)
+    g.branch(both(g, g.get("HomeReady", holder, hand), g.op("Less_IntInt", A=g.get("Held", holder, hand), B=0)))
+    g.run(holder + ":Look", hand)
+    hit = g.get("HitActor", holder, hand)
+    for box, thing, flag, opened, closed in (("PackBox", "Pack", "PackOpen", "TextOpenPack", "TextClosePack"),
+                                             ("BagBox", "Bag", "BagOpen", "TextOpenBag", "TextCloseBag")):
+        other = g.branch(both(g, same(g, hit, g.get(box)), valid(g, g.get(thing))))
+        was = g.get(flag)
+        g.set(flag, g.op("Not_PreBool", A=was))
+        g.run(me + ":SaveSausages")
+        g.run(me + ":Sound", Kind=0, At=g.pure("Actor:K2_GetActorLocation", target=g.get(thing)), Volume=1.0)  # (sfx.click)
+        shut = g.branch(g.get(flag))
+        say_hud.notice(g, g.pure(KL + "Concat_StrStr", A=g.get(opened), B=pad_input.words(g, me + ":", *CLOSE_HINT)))
+        c = g.fork(shut, g.y + 200)
+        say_hud.notice(c, c.get(closed))
+        g = g.fork(other, g.y + 400)
+
+
 def colour(g, cook):
     """src/sausagemodels.js sausageColor: RAW.lerp(GRILLED, min(1, cook / seconds)).lerp(BURNT, clamp((cook - burnAt) / seconds))."""
     k = g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=cook, B=g.get("Seconds")))
@@ -1312,7 +1352,8 @@ def share_functions(bp, me):
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("build_grill.py"),
                Path(grill_food_effects.__file__),  # (#2873: the sizzle)
-               Path(__file__).with_name("build_network.py"), Path(__file__).with_name("build_network_peers.py"))  # (#2341)
+               Path(__file__).with_name("build_network.py"), Path(__file__).with_name("build_network_peers.py"),  # (#2341)
+               Path(pad_input.__file__))  # (#2341: PackKeys)
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -1340,6 +1381,7 @@ def build_blueprint():
     for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
+    pad_input.add_pad_active(bp)  # #2341: the opening notice's key name (UseSausages, PackKeys)
     helpers(bp, me, grill)
     save_functions(bp, me)
     count_function(bp)
@@ -1348,6 +1390,7 @@ def build_blueprint():
     eat(bp, me)
     tick(bp, me, grill)
     share_functions(bp, me)  # #2341
+    pack_keys(bp, me)  # #2341: closing the pack and the bag again
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":FindFixtures")
@@ -1355,6 +1398,7 @@ def build_blueprint():
     g.run(K + "K2_SetTimer", FunctionName="SyncSharedSausages", Time=0.2, bLooping=True)  # #2341
     tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     g.run(me + ":TickSausages", Delta=pp.out(tick_event, "DeltaSeconds"))
+    g.run(me + ":PackKeys")  # #2341
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
     g.run(me + ":SaveSausages")
     pp.compiled(bp)

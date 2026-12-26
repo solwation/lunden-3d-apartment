@@ -18,6 +18,8 @@ every other step is an E press with the view on its target.
    ("Ställ stekpannan på hällen först"); the pan stood on the lit hob (by script), E lays it in the pan, where it fries and
    sizzles and the pan is busy; E with an empty hand takes it out, E lays it back.
 6. A restart keeps the sausage on the courtyard grate and the one in the pan, the eaten ones eaten and the pack's count.
+7. #2341 (src/life.js close): the right mouse button with an empty hand on the opened bag closes it with a click, E opens it
+   again (nothing taken), the right button on the pack in the kitchen closes it too; a restart keeps both closed.
 """
 
 import json
@@ -124,11 +126,11 @@ def run():
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, target))
         yield from seconds(0.25)
 
-    def press():
+    def press(key="E"):
         pc, game = state["pc"], state["game"]
-        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
         yield
-        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+        u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
         yield from seconds(0.35)
 
     def use(which, target, back=1.0):
@@ -301,7 +303,7 @@ def run():
         def hv(name):
             return hob.get_editor_property(name)
 
-        def kitchen(target, back=85):
+        def kitchen(target, back=85, key="E"):
             pawn, pc = state["pawn"], state["pc"]
             height = pawn.capsule_component.get_scaled_capsule_half_height()
             pawn.set_actor_location(u.Vector(target.x - back, target.y, 1.4 + height + 2), False, True)
@@ -309,7 +311,7 @@ def run():
             yield from seconds(0.35)
             pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
             yield from seconds(0.25)
-            yield from press()
+            yield from press(key)
             hit = state["hand"].get_editor_property("HitActor")
             result["lastAim"] = {"target": [target.x, target.y, target.z], "handHit": hit.get_actor_label() if hit else None}
 
@@ -367,6 +369,31 @@ def run():
               and sv("SParts")[0].get_editor_property("hidden") and list(sv("BunState"))[0] == 2,
               state=list(sv("SState")), off=(sausages[1].get_actor_location() - spot).length())
         yield from picture("sausage-on-courtyard-grill", "courtyard", spot)
+        # 7. #2341: closing the bag and the pack again (src/life.js close: the right button, Unreal's E has no menu)
+        b = base("patio")  # (moved by script before the restart: set down again, as at the start)
+        sv("Pack").set_actor_location(u.Vector(525, 200, 94), False, True)
+        sv("Bag").set_actor_location(b + u.Vector(-45, -60, 1), False, True)
+        yield from seconds(0.2)
+        clicks = sv("Clicks")
+        yield from stand("patio", sv("BagBox").get_actor_location(), back=0.9)
+        yield from press("RightMouseButton")
+        check("#2341: the right button on the opened bag closes it with a click", not sv("BagOpen") and held() is None
+              and sv("Clicks") == clicks + 1, clicks=sv("Clicks"), hit=str(state["hand"].get_editor_property("HitActor")))
+        yield from picture("bag-closed", "patio", sv("BagBox").get_actor_location())
+        bags = list(sv("BunState"))
+        yield from use("patio", sv("BagBox").get_actor_location(), back=0.9)
+        check("#2341: E on the closed bag opens it again, nothing taken", sv("BagOpen") and held() is None
+              and list(sv("BunState")) == bags, hit=result["lastAim"])
+        yield from stand("patio", sv("BagBox").get_actor_location(), back=0.9)
+        yield from press("RightMouseButton")
+        check("#2341: and the right button closes it once more", not sv("BagOpen"), clicks=sv("Clicks"))
+        yield from kitchen(sv("PackBox").get_actor_location(), key="RightMouseButton")
+        check("#2341: the right button on the opened pack in the kitchen closes it", not sv("PackOpen") and held() is None,
+              hit=result["lastAim"])
+        yield from stop()
+        values = u.GameplayStatics.load_game_from_slot(save_isolation.SLOT, 0).get_editor_property("KitchenValues")
+        check("#2341: the profile keeps both closed", values.get("l1007.sausages.PackOpen") == 0 and values.get("l1007.sausages.BagOpen") == 0,
+              pack=values.get("l1007.sausages.PackOpen"), bag=values.get("l1007.sausages.BagOpen"))
         u.log("LUNDEN_SAUSAGES_PIE_OK")
     finally:
         try:

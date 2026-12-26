@@ -750,7 +750,8 @@ internal sealed class SharedLife
             outbox[id] = e; all[id] = new(e, null); bunsShown.Add((id, b));
         }
         foreach (var (id, _) in bunsLeft) if (all.ContainsKey(id)) outbox[id] = null; // eaten up here
-        // the pack and the bag: their counts and opened (src/cooking.js dispense: empty when none is left; src/life.js open)
+        // the pack and the bag: their counts and opened (src/cooking.js dispense: empty when none is left; src/life.js open, and
+        // close: the game closes an opened one again, the record then leaves pkg out as ITEMS' default 'closed')
         foreach (var (wire, count, open, wasCount, wasOpen, full) in new[] {
             ("z3", counts[0], counts[1], was.Pack, was.PackOpen, PackFull), ("z2", counts[2], counts[3], was.Buns, was.BunsOpen, BunsFull) })
         {
@@ -760,6 +761,7 @@ internal sealed class SharedLife
             if (Math.Abs(count - full) < 1e-6) e.Remove("amount"); else e["amount"] = Math.Round(count, 6);
             if (count <= 0) e["pkg"] = "empty";
             else if ((open == 1 || count < wasCount) && Text(e, "pkg") is null or "closed") e["pkg"] = "open";
+            else if (open == 0 && wasOpen == 1 && Text(e, "pkg") == "open") e.Remove("pkg");
             outbox[id] = e;
         }
         if (seen == sausageRev) sausageViews[sausageRev] = new(counts[0], (int)counts[1], counts[2], (int)counts[3], shown, bunsShown);

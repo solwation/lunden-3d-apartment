@@ -91,6 +91,23 @@ public sealed partial class PlayerBridgeTests
         Hear(room, "{\"t\":\"li\",\"by\":\"win1\",\"n\":2,\"s\":[" + string.Join(',', batch.GetProperty("s").EnumerateArray().Select(e => $"[{e.GetRawText()},0]")) + "],\"x\":[]}");
         Assert.Contains("sg\t7\t0\t0\t0\t0\t0\t250\t410\t93\t90", SausageRows(room));
 
+        // the game closes the pack again (src/life.js close): the record leaves pkg out ('closed', ITEMS' default)
+        string lying4 = "2,150,0,1,2,0,0,0,0,0\t4,120,2,0,0,0,0,0,0,0\t3,50,0,0,0,0,0,0,0,0\t7,0,0,0,0,0,250,410,93,90";
+        Assert.True(room.Offer($"shared\tsg\t{rev}\t3\t0\t3\t1\t{lying4}"));
+        clock += 500;
+        batch = Batch(room);
+        var shut = Rec(batch, "sausagePack#1");
+        Assert.False(shut.TryGetProperty("pkg", out _));
+        Assert.Equal(3, shut.GetProperty("amount").GetDouble());
+        Hear(room, "{\"t\":\"li\",\"by\":\"win1\",\"n\":3,\"s\":[" + string.Join(',', batch.GetProperty("s").EnumerateArray().Select(e => $"[{e.GetRawText()},0]")) + "],\"x\":[]}");
+        Assert.Matches(@"^sg-rev\t[0-9]+\t3\t0\t3\t1$", SausageRows(room)[0]);
+        // and opens it once more: open again
+        Assert.True(room.Offer($"shared\tsg\t{rev}\t3\t1\t3\t1\t{lying4}"));
+        clock += 500;
+        batch = Batch(room);
+        Assert.Equal("open", Rec(batch, "sausagePack#1").GetProperty("pkg").GetString());
+        Hear(room, "{\"t\":\"li\",\"by\":\"win1\",\"n\":4,\"s\":[" + string.Join(',', batch.GetProperty("s").EnumerateArray().Select(e => $"[{e.GetRawText()},0]")) + "],\"x\":[]}");
+
         // the web player moves the one in the pan onto the patio kettle's grate: a new rev, the rows say so
         Hear(room, """{"t":"li","by":"web1","n":9,"s":[[{"id":"sausage#5","type":"sausage","place":{"at":"slot","store":"kettleGrate","slot":0},"machine":{"cook":5}},0]],"x":[]}""");
         rows = SausageRows(room);
@@ -234,6 +251,14 @@ public sealed partial class PlayerBridgeTests
                 pack = (await web.Next(e => e.TryGetProperty("items", out var all) && all.TryGetProperty("sausagePack#1", out var b) && b.TryGetProperty("amount", out var a) && a.GetDouble() == 5, ct))
                     .GetProperty("items").GetProperty("sausagePack#1");
             Assert.Equal("open", pack.GetProperty("pkg").GetString());
+
+            // #2341: Windows closes the pack again (src/life.js close): the web's record is closed (pkg left out), then opened
+            await Game(r => r[0].EndsWith("\t5\t0\t4\t0", StringComparison.Ordinal), r => Report(r, "5\t0\t4\t0", Grilling, "3,0,0,0,0,0,0,0,0,0"));
+            await web.Next(e => e.TryGetProperty("items", out var all) && all.TryGetProperty("sausagePack#1", out var b)
+                && !b.TryGetProperty("pkg", out _) && b.GetProperty("amount").GetDouble() == 5, ct);
+            await Game(r => r[0].EndsWith("\t5\t1\t4\t0", StringComparison.Ordinal), r => Report(r, "5\t1\t4\t0", Grilling, "3,0,0,0,0,0,0,0,0,0"));
+            await web.Next(e => e.TryGetProperty("items", out var all) && all.TryGetProperty("sausagePack#1", out var b)
+                && b.TryGetProperty("pkg", out var k) && k.GetString() == "open", ct);
 
             // it fries on Windows: the web sees its cooking
             await Game(r => r.Contains("sg\t3\t125\t0\t0\t0\t0\t0\t0\t0\t0"), r => Report(r, "5\t1\t4\t0", Grilling, "3,125,0,0,0,0,0,0,0,0"));

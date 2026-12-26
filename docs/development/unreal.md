@@ -2576,9 +2576,12 @@ The courtyard's 57 cm kettle (`src/main.js` `grill`) and L1007's patio 67 cm ket
   is opened, `sfx.rustle` when something is taken out (the waste's `SW_LundenWasteRustle`), `sfx.chew` (0.7) at each bite
   of a sausage, bun or hot dog (the hob's chew), `sfx.sizzle` at the air fryer's basket every 1.1 s while it cooks a
   sausage (`src/cookstores.js`); `Clicks`, `Rustles`, `Chews` and `FryerSizzles` for the tests.
-  *Not ported:* closing the pack or bag again (the web's "stänga korvpaketet" is a choice in its action menu; Unreal's E
-  has none). The web has no way to put a sausage back into its pack and no smoke from a sausage in the air fryer, so
-  neither has Unreal. (Oven tray and air fryer: see "Oven and oven tray".)
+  Closing again (#2341, `life.js` `close`, a row of the web's choice menu; Unreal's E has no menu): the right mouse
+  button (the pad's LT) with an empty hand aimed at the opened pack or bag closes it with a click ("Du stänger
+  korvpaketet"), on a closed one it opens it as the first E does (`PackKeys`, each tick, aimed by the hand's `Look`). The
+  opening notice names the key ("· högerklick: stäng" / "· LT: stäng"). The launcher sends a closed pack or bag as a record
+  without `pkg` (the web's default `closed`; `SharedLife.cs`). The web has no way to put a sausage back into its pack and
+  no smoke from a sausage in the air fryer, so neither has Unreal. (Oven tray and air fryer: see "Oven and oven tray".)
 - **Smoke and sparks** (#2873, `grill_effects.py`, assets in `Generated/Outdoor/GrillEffects`). The web's six smoke
   sprites (a 4 s cycle rising 1.3 → 3.1 m and drifting 0.4 m, 0.3 → 1.1 m wide, opacity `k` 0.35 sin(pi p)) and
   `GRILL.sparks` sparks (a 1.2–2.7 s life, 1.6 m over the rim, spreading ±0.2 m) are one mesh of tiny quads per effect
