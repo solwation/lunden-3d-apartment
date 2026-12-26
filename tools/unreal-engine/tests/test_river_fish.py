@@ -24,6 +24,11 @@ LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 W, H, FOV = 960, 600, 30
 BASE_HOUR = 13.0
+# #3326: the fish's cull distance (site.riverFish.drawDistanceCm, the web's RIVER_FISH.drawDist) is scaled by the engine's
+# r.ViewDistanceScale. The editor's scalability is shared by every checkout on the PC and is often Lägsta (0.4: 4500 cm
+# becomes 1800 cm, short of the bridge pike's 20.7 m), so the test pins the overall level at Medel (view distance 0.8, as
+# capture_mirror_sharpness.py) and puts the previous level back afterwards, as test_ui.py does.
+LEVEL = 2  # Medel (build_ui.QUALITY_NAMES)
 
 
 def need(condition, message):
@@ -135,6 +140,13 @@ def run():
     OUT.mkdir(parents=True, exist_ok=True)
     original = save_isolation.isolate()
     result = {"engine": u.SystemLibrary.get_engine_version(), "loopSeconds": length, "fish": [], "views": [], "joins": []}
+    settings = u.GameUserSettings.get_game_user_settings()
+    level_before = settings.get_overall_scalability_level()
+    view_before = u.SystemLibrary.get_console_variable_int_value("sg.ViewDistanceQuality")
+    settings.set_overall_scalability_level(LEVEL)
+    settings.apply_non_resolution_settings()
+    result["scalability"] = {"levelBefore": level_before, "viewDistanceBefore": view_before, "level": LEVEL,
+                             "viewDistanceScale": u.SystemLibrary.get_console_variable_float_value("r.ViewDistanceScale")}
     try:
         def start():
             LEVELS.editor_request_begin_play()
@@ -261,6 +273,10 @@ def run():
                     tried.append((changed, at))
                 changed, eye = max(tried, key=lambda t: t[0])
                 row["eyeCm"], row["eyesTried"] = [eye.x, eye.y, eye.z], [t[0] for t in tried]
+                # #3326: a fish past its scaled cull distance is not drawn at all, whatever the water does
+                reach = spec["drawDistanceCm"] * u.SystemLibrary.get_console_variable_float_value("r.ViewDistanceScale")
+                away = max((f.get_actor_location() - eye).length() for f in hidden_fish)
+                need(away < reach, f"{label}: the fish are {away:.0f} cm away, past their {reach:.0f} cm cull distance")
                 row["camera"], changed, read = yield from pair(eye, label)
                 row["fishPixels"] = changed
                 need(not read or changed >= 12, f"{label}: the fish do not show from the footpath ({changed} pixels change)")
@@ -306,4 +322,6 @@ def run():
         u.log("LUNDEN_RIVER_FISH_PIE_OK " + json.dumps({k: result[k] for k in ("loopSeconds", "ring", "joins")}))
     finally:
         LEVELS.editor_request_end_play()
+        settings.set_overall_scalability_level(level_before)
+        settings.apply_non_resolution_settings()
         yield from save_isolation.restore_after_play(original, EDITOR)

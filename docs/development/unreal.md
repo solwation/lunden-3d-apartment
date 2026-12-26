@@ -11204,7 +11204,10 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   of the loop showing; PIE started again (a late joiner) with the fish at the same places. From the park paths the near
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
-  ([#2664 verification](../verification/2664/README.md)).
+  ([#2664 verification](../verification/2664/README.md)). #3326: the fish's cull distance (`drawDistanceCm`, 45 m) is
+  scaled by the engine's `r.ViewDistanceScale`; at Lägsta (0.4) it is 18 m, short of the bridge pike's 20.7 m, and the
+  editor's scalability (shared by every checkout on the PC) is often Lägsta, so the test pins the overall level at Medel
+  and puts the previous one back.
 - **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above); feeding
   and scaring by a swimmer (`riverfishfeed.js`, #1946): the lure needs a cracked mussel, which Unreal cannot pick up or
   crack (#2969), and the scare (a stroke within `RIVER_FISH.feed.scare` 5 m) could never fire, because no fish's baked loop

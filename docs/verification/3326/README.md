@@ -15,7 +15,7 @@ previous level back (as `test_ui.py`), and fails with a clear message when a vie
 
 | Before (editor at Lägsta) | After (pinned at Medel) |
 | --- | --- |
-| ![before](before/unreal-pike-bridge-lagsta.png) | ![after](after/unreal-pike-bridge-medel.png) |
+| (before image removed in the fixing commit; see the issue comment) | ![after](after/unreal-pike-bridge-medel.png) |
 
 The pike is the slim grey shape near the picture's centre in the after picture (240 changed pixels; #2664 had 236).
 The white flecks on the water are #2665's drifting flecks (ported after #2664's pictures).
