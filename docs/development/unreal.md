@@ -12332,13 +12332,13 @@ not ported yet.
 |---|---|---|---|
 | Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
-| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062), hearts and PvP points (#3077); the shared room's move left |
+| Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062), hearts and PvP points (#3077), the shared room's move (#3242) |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies (#3245) |
-| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
+| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks, target and cups (#3246), the cat (#2344); smoke puff and glass #3246 |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights (#3079); the draw towards the eye and the right-click tap shot (#2356); the box as a seat left |
-| Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the shark later |
-| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat, glass and fights later |
+| Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the weekly shark and the swimmer's attacking shark (#2355); the room's verdict ("Fisken slet sig") left |
+| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat (#2344), cups (#3240), fights (#3079); glass #3240, F not in Windows (the web's empty flat) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |

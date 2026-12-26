@@ -100,7 +100,7 @@ def balloon_test():
     def stand_at(location):
         half = pawn.capsule_component.get_scaled_capsule_half_height()
         pawn.set_actor_location(location + u.Vector(0, 0, half + 3), False, True)
-        pawn.character_movement.set_editor_property("velocity", u.Vector(0, 0, 0))
+        pawn.character_movement.set_editor_property("velocity", u.Vector(0, 0, 0), u.PropertyAccessChangeNotifyMode.NEVER)  # no editor notify: it reran the player's construction script and left the hand with TRASH_ components
 
     def aim(target):
         camera = controller.player_camera_manager

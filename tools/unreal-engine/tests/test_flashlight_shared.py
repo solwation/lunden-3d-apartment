@@ -139,7 +139,7 @@ def run():
         def lamp():
             return {"held": hand.get_editor_property("Held") == hand.get_editor_property("FlashlightIndex"),
                     "on": hand.get_editor_property("FlashlightOn"), "beam": beam_actor.get_editor_property("Emitting"),
-                    "clicks": beam_actor.get_editor_property("Clicks"), "row": network.call_method("LocalFrame").split("\n")[14:]}
+                    "clicks": beam_actor.get_editor_property("Clicks"), "row": network.call_method("LocalFrame").split("\n")[14:15]}  # the held row (later rows were added after it)
 
         def shot(name):
             yield from wait(0.3)
@@ -189,7 +189,7 @@ def run():
         yield from aim(box.get_actor_location())
         before = lamp()
         result["frames"]["empty_hand"] = network.call_method("LocalFrame").split("\n")
-        check("frame_has_held_row", len(result["frames"]["empty_hand"]) == 15 and before["row"] == [""], **before)
+        check("frame_has_held_row", len(result["frames"]["empty_hand"]) >= 15 and before["row"] == [""], **before)
         yield from press("E")
         took = lamp()
         check("take_switches_on_with_one_click", took["held"] and took["on"] and took["beam"] and took["clicks"] == before["clicks"] + 1
