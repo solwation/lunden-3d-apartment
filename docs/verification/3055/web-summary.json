@@ -1,0 +1,143 @@
+{
+ "rest": [
+  {
+   "title": "Städa efter mellanmålet · +10",
+   "done": false,
+   "goals": [
+    {
+     "text": "☐ Dammsug upp smulor eller damm från golvet",
+     "struck": "none"
+    }
+   ]
+  },
+  {
+   "title": "Diska efter dig · +10",
+   "done": false,
+   "goals": [
+    {
+     "text": "☐ Diska en använd sak",
+     "struck": "none"
+    }
+   ]
+  },
+  {
+   "title": "Bädda efter vilan · +15",
+   "done": false,
+   "goals": [
+    {
+     "text": "☑ Vila i en säng",
+     "struck": "line-through"
+    },
+    {
+     "text": "☐ Bädda en säng efteråt",
+     "struck": "none"
+    }
+   ]
+  }
+ ],
+ "badges-task": [
+  "📋 Uppdrag klart: Bädda efter vilan · +15"
+ ],
+ "badges-all": [
+  "📋 Uppdrag klart: Diska efter dig · +10",
+  "📋 Uppdrag klart: Städa efter mellanmålet · +10",
+  "Alla uppdrag avklarade · +15"
+ ],
+ "done": [
+  {
+   "title": "Städa efter mellanmålet · +10",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Dammsug upp smulor eller damm från golvet",
+     "struck": "line-through"
+    }
+   ]
+  },
+  {
+   "title": "Diska efter dig · +10",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Diska en använd sak",
+     "struck": "line-through"
+    }
+   ]
+  },
+  {
+   "title": "Bädda efter vilan · +15",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Vila i en säng",
+     "struck": "line-through"
+    },
+    {
+     "text": "☑ Bädda en säng efteråt",
+     "struck": "line-through"
+    }
+   ]
+  }
+ ],
+ "badges-quest": [
+  "🎣 Hemligt uppdrag klart: Fiskelycka! +150"
+ ],
+ "quest": [
+  {
+   "title": "🎣 Hemligt uppdrag: Fiskelycka · +150",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Hitta fiskespöet",
+     "struck": "line-through"
+    },
+    {
+     "text": "☑ Fånga en fisk i Höje å",
+     "struck": "line-through"
+    },
+    {
+     "text": "☑ Grilla eller stek fisken utan att bränna den",
+     "struck": "line-through"
+    },
+    {
+     "text": "☐ Ät upp fisken (frivilligt)",
+     "struck": "none"
+    }
+   ]
+  },
+  {
+   "title": "Städa efter mellanmålet · +10",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Dammsug upp smulor eller damm från golvet",
+     "struck": "line-through"
+    }
+   ]
+  },
+  {
+   "title": "Diska efter dig · +10",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Diska en använd sak",
+     "struck": "line-through"
+    }
+   ]
+  },
+  {
+   "title": "Bädda efter vilan · +15",
+   "done": true,
+   "goals": [
+    {
+     "text": "☑ Vila i en säng",
+     "struck": "line-through"
+    },
+    {
+     "text": "☑ Bädda en säng efteråt",
+     "struck": "line-through"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,432 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the controller has the tasks and the statistics",
+      "ok": true
+    },
+    {
+      "check": "a new profile: no quest record and no card",
+      "ok": true,
+      "counters": {}
+    },
+    {
+      "check": "as the web: ['cook'] counts nothing",
+      "ok": true,
+      "got": [
+        false
+      ],
+      "steps": []
+    },
+    {
+      "check": "as the web: ['catch'] counts nothing",
+      "ok": true,
+      "got": [
+        false
+      ],
+      "steps": []
+    },
+    {
+      "check": "E takes the rod: the step rod",
+      "ok": true,
+      "phase": 1,
+      "steps": [
+        "rod"
+      ]
+    },
+    {
+      "check": "still nothing shown",
+      "ok": true
+    },
+    {
+      "check": "a landed catch: the step catch, in the hand",
+      "ok": true,
+      "steps": [
+        "rod",
+        "catch"
+      ]
+    },
+    {
+      "check": "the catch is on its Djurbok card: found, one catch, its length",
+      "ok": true,
+      "book": [
+        true,
+        1,
+        14
+      ],
+      "cm": 14
+    },
+    {
+      "check": "not completed: no card",
+      "ok": true,
+      "counters": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1
+      }
+    },
+    {
+      "check": "released into the river: the progress stays",
+      "ok": true,
+      "steps": [
+        "rod",
+        "catch"
+      ],
+      "notice": "Du släppte tillbaka en mört i ån."
+    },
+    {
+      "check": "a second catch: two on the card, the longest kept",
+      "ok": true,
+      "book": [
+        true,
+        2,
+        15
+      ],
+      "longest": 15
+    },
+    {
+      "check": "the card's page: Fångster and Längsta fångst",
+      "ok": true,
+      "words": "Första mötet: 26 dec. 2026\nHittad: 2\nFångster: 2\nLängsta fångst: 15 cm"
+    },
+    {
+      "check": "the second catch is kept: stowed in a place",
+      "ok": true
+    },
+    {
+      "check": "after a restart half-way: rod and catch, nothing shown",
+      "ok": true,
+      "steps": [
+        "rod",
+        "catch"
+      ]
+    },
+    {
+      "check": "the pan is taken out of its drawer",
+      "ok": true,
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_0' (0x0000020B839A4B00) Class 'TargetPoint'>"
+    },
+    {
+      "check": "the pan on the hob, switched on",
+      "ok": true,
+      "held": "None",
+      "on": true
+    },
+    {
+      "check": "the catch taken out of its place",
+      "ok": true
+    },
+    {
+      "check": "E on the pan lays it in",
+      "ok": true
+    },
+    {
+      "check": "cooking is not the step: nothing yet",
+      "ok": true
+    },
+    {
+      "check": "raw: not yet counted as cooked",
+      "ok": true,
+      "cooked": 0
+    },
+    {
+      "check": "taken out of the pan cooked, not burnt: the step cook completes the quest",
+      "ok": true,
+      "counters": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261226
+      },
+      "cook": 21.278957575559616
+    },
+    {
+      "check": "#3055: the web's badge on the badge line (not the station's line) with the pling at 1.4, once",
+      "ok": true,
+      "said": [
+        "Hemligt uppdrag klart: Fiskelycka! +150"
+      ],
+      "notice": "",
+      "plings": 1
+    },
+    {
+      "check": "the card on top of Vardagsuppdrag",
+      "ok": true,
+      "shown": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [  ]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nÅterställ köket · +30\n   [  ]  Diska eller kör diskmaskinen\n   [  ]  Torka av köksbänken\n   [  ]  Bär ut en soppåse om det finns sopor\n   Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\n"
+    },
+    {
+      "check": "#3055: the quest's card drawn on top: 🎣, green, ✓ Utfört, three steps ☑ struck, the optional one ☐",
+      "ok": true,
+      "cards": [
+        {
+          "title": "Hemligt uppdrag: Fiskelycka · +150",
+          "green": true,
+          "badge": true,
+          "fish": true,
+          "hint": "",
+          "goals": [
+            {
+              "label": "Hitta fiskespöet",
+              "ticked": true,
+              "struck": true,
+              "faded": true
+            },
+            {
+              "label": "Fånga en fisk i Höje å",
+              "ticked": true,
+              "struck": true,
+              "faded": true
+            },
+            {
+              "label": "Grilla eller stek fisken utan att bränna den",
+              "ticked": true,
+              "struck": true,
+              "faded": true
+            },
+            {
+              "label": "Ät upp fisken (frivilligt)",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            }
+          ]
+        },
+        {
+          "title": "Gör en macka · +15",
+          "green": false,
+          "badge": false,
+          "fish": false,
+          "hint": "Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.",
+          "goals": [
+            {
+              "label": "Lägg smör eller pålägg på brödet",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            },
+            {
+              "label": "Ät upp mackan",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            }
+          ]
+        },
+        {
+          "title": "Återställ köket · +30",
+          "green": false,
+          "badge": false,
+          "fish": false,
+          "hint": "Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.",
+          "goals": [
+            {
+              "label": "Diska eller kör diskmaskinen",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            },
+            {
+              "label": "Torka av köksbänken",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            },
+            {
+              "label": "Bär ut en soppåse om det finns sopor",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            }
+          ]
+        },
+        {
+          "title": "Diska efter dig · +10",
+          "green": false,
+          "badge": false,
+          "fish": false,
+          "hint": "Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.",
+          "goals": [
+            {
+              "label": "Diska en använd sak",
+              "ticked": false,
+              "struck": false,
+              "faded": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "check": "cooked and the quest paid once each: +4 and +150 on the score",
+      "ok": true,
+      "cooked": 1,
+      "quest": 1,
+      "gained": 154
+    },
+    {
+      "check": "eaten in four bites: the optional step eat",
+      "ok": true,
+      "counters": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261226,
+        "fishQuest.eat": 1
+      }
+    },
+    {
+      "check": "after a restart: the same record",
+      "ok": true,
+      "before": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261226,
+        "fishQuest.eat": 1
+      },
+      "after": {
+        "fishQuest.rod": 1,
+        "fishQuest.catch": 1,
+        "fishQuest.cook": 1,
+        "fishQuest.t": 20261226,
+        "fishQuest.eat": 1
+      }
+    },
+    {
+      "check": "and the same counts and card",
+      "ok": true,
+      "cooked": 1,
+      "quest": 1,
+      "book": [
+        true,
+        2,
+        15
+      ]
+    },
+    {
+      "check": "no step counts twice",
+      "ok": true,
+      "again": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "the same card after the restart, eat ticked",
+      "ok": true,
+      "shown": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [x]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nÅterställ köket · +30\n   [  ]  Diska eller kör diskmaskinen\n   [  ]  Torka av köksbänken\n   [  ]  Bär ut en soppåse om det finns sopor\n   Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\n"
+    }
+  ],
+  "texts": {
+    "book": "Första mötet: 26 dec. 2026\nHittad: 2\nFångster: 2\nLängsta fångst: 15 cm",
+    "badge": "Hemligt uppdrag klart: Fiskelycka! +150",
+    "card": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [  ]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nÅterställ köket · +30\n   [  ]  Diska eller kör diskmaskinen\n   [  ]  Torka av köksbänken\n   [  ]  Bär ut en soppåse om det finns sopor\n   Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\n",
+    "cardAfterRestart": "Hemligt uppdrag: Fiskelycka · +150      Utfört\n   [x]  Hitta fiskespöet\n   [x]  Fånga en fisk i Höje å\n   [x]  Grilla eller stek fisken utan att bränna den\n   [x]  Ät upp fisken (frivilligt)\n\nGör en macka · +15\n   [  ]  Lägg smör eller pålägg på brödet\n   [  ]  Ät upp mackan\n   Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.\n\nÅterställ köket · +30\n   [  ]  Diska eller kör diskmaskinen\n   [  ]  Torka av köksbänken\n   [  ]  Bär ut en soppåse om det finns sopor\n   Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\n"
+  },
+  "cards": [
+    {
+      "title": "Hemligt uppdrag: Fiskelycka · +150",
+      "green": true,
+      "badge": true,
+      "fish": true,
+      "hint": "",
+      "goals": [
+        {
+          "label": "Hitta fiskespöet",
+          "ticked": true,
+          "struck": true,
+          "faded": true
+        },
+        {
+          "label": "Fånga en fisk i Höje å",
+          "ticked": true,
+          "struck": true,
+          "faded": true
+        },
+        {
+          "label": "Grilla eller stek fisken utan att bränna den",
+          "ticked": true,
+          "struck": true,
+          "faded": true
+        },
+        {
+          "label": "Ät upp fisken (frivilligt)",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        }
+      ]
+    },
+    {
+      "title": "Gör en macka · +15",
+      "green": false,
+      "badge": false,
+      "fish": false,
+      "hint": "Tips: Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.",
+      "goals": [
+        {
+          "label": "Lägg smör eller pålägg på brödet",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        },
+        {
+          "label": "Ät upp mackan",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        }
+      ]
+    },
+    {
+      "title": "Återställ köket · +30",
+      "green": false,
+      "badge": false,
+      "fish": false,
+      "hint": "Tips: Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.",
+      "goals": [
+        {
+          "label": "Diska eller kör diskmaskinen",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        },
+        {
+          "label": "Torka av köksbänken",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        },
+        {
+          "label": "Bär ut en soppåse om det finns sopor",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        }
+      ]
+    },
+    {
+      "title": "Diska efter dig · +10",
+      "green": false,
+      "badge": false,
+      "fish": false,
+      "hint": "Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.",
+      "goals": [
+        {
+          "label": "Diska en använd sak",
+          "ticked": false,
+          "struck": false,
+          "faded": false
+        }
+      ]
+    }
+  ],
+  "counters": {
+    "fishQuest.rod": 1,
+    "fishQuest.catch": 1,
+    "fishQuest.cook": 1,
+    "fishQuest.t": 20261226,
+    "fishQuest.eat": 1
+  }
+}
