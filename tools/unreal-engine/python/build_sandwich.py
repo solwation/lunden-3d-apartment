@@ -52,6 +52,8 @@ import say_hud  # noqa: E402  #2874
 from build_coffee import visibility_pick  # noqa: E402
 from build_clubhouse import material  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
+from build_network import join  # noqa: E402  #2341: the shared room's slices
+from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenSandwich"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_sandwich"
@@ -62,6 +64,8 @@ DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 MESS = pp.class_path("/Game/Lunden/Kitchen/BP_LundenMess")
 HOB = pp.class_path("/Game/Lunden/Kitchen/BP_LundenHob")  # #3156: the fried egg (build_hob.py, built before this)
+ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #2341: the shared room's table and commands
+ROOM = pp.class_path(ROOM_PATH)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
 K, A, S, G = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -117,9 +121,15 @@ VARIABLES = {
     "PlateTags": pp.array(pp.NAME), "PlateIds": pp.array(pp.STRING), "PlateBoxes": pp.array(ACTOR),
     "BoardSpots": pp.array(pp.VEC), "PlateSpots": pp.array(pp.VEC), "LiftCm": pp.REAL, "PushFrom": pp.INT,
     "AimHit": ACTOR, "Found": pp.INT, "Moved": pp.INT, "Laid": pp.INT, "Pushed": pp.INT, "Swaps": pp.INT, "WasHeld": pp.BOOL,
+    # #2341: the shared room's slices (unreal/Launcher/SharedLife.cs): its rows live, the rev shown, the report last sent,
+    # the last command (tests), scratch, and counts (rebuilt from the room, reports sent)
+    "SliceLive": pp.BOOL, "SliceRevText": pp.STRING, "SliceSent": pp.STRING, "SliceCommand": pp.STRING, "SlicePacket": pp.STRING,
+    "SliceText": pp.STRING, "SliceRows": pp.array(pp.STRING), "SliceRevRow": pp.INT, "SliceFirst": pp.INT, "SliceHeld": pp.BOOL,
+    "SliceK": pp.INT, "SliceApplied": pp.INT, "SliceShared": pp.INT,
 }
 FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "PlateActor", "Carrier", "SpotAt", "Occupied", "FreeSpot",
-             "FreeSpare", "CanPark", "Place", "PlaceSpare", "ShowSpare", "Park", "Swap", "Aim", "SoilPlate", "SaveSandwich",
+             "FreeSpare", "CanPark", "Place", "PlaceSpare", "ShowSpare", "Park", "Swap", "Aim", "SoilPlate",
+             "SliceReport", "ShareSlices", "ApplySharedSlices", "SyncSharedSlices", "SaveSandwich",
              "Setup", "Soil", "Goal", "Crumb", "BiteCrumb", "Lay", "Push", "Bite", "FeedBite", "Retarget", "Click")
 TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
          "noBread", "boardFull", "plateFull", "noSlices", "eggRaw")
@@ -227,6 +237,137 @@ def refuse(g, me, name, y):
         r.run(me + "Refuse", Text=text(r, name))
         r.ret(Used=True)
     return at
+
+
+def slice_fields(g, h, values):
+    """One slice as the launcher's report has it: `h,w,s,p,n,b,c,u,e,t` (SharedLife.OfferSlices)."""
+    ints = [h, *values]
+    ints = [g.op("SelectInt", A=1, B=0, bPickA=v) if k in (5, 9) else v for k, v in enumerate(ints)]
+    return join(g, [g.pure(S + "Conv_IntToString", InInt=v) for v in ints], ",")
+
+
+def share_functions(bp, me):
+    """#2341: the bread slices and sandwiches in the shared room (unreal/Launcher/SharedLife.cs, its comment has the wire).
+    The game knows no room ids: it tells what it has (ShareSlices after every change, SaveSandwich) and rebuilds the worked
+    slice and the spares from the room's rows whenever their rev is new (ApplySharedSlices): the one in the hand or the
+    toaster is the worked one, else the first. Offline, nothing changes."""
+    # SliceReport() -> Text: `<bag>\t<slice>\t…`, the worked slice first (when it exists), then the spares in use
+    g, _ = pp.function(bp, "SliceReport", [], [("Text", pp.STRING)])
+    g.set("SliceText", g.pure(S + "Conv_DoubleToString", InDouble=g.get("BagLeft")))
+    none = g.branch(g.get("Exists"))
+    h = g.op("SelectInt", A=1, B=g.op("SelectInt", A=2, B=0, bPickA=g.get("InToaster")), bPickA=g.get("InHand"))
+    g.set("SliceText", join(g, [g.get("SliceText"), slice_fields(g, h, [g.get(v) for v in (
+        "Where", "Spot", "PlateI", "Bites", "HasButter", "CheeseN", "CucN", "EggN", "Toasted")])], "\t"))
+    g = merge(g, [g.exec, none], 300)
+    where, i, done = g.loop(g.get("XWhere"))
+    g.branch(g.op("GreaterEqual_IntInt", A=where, B=0))
+    g.set("SliceText", join(g, [g.get("SliceText"), slice_fields(g, 0, [where, *(g.item(g.get(v), i) for v in (
+        "XSpot", "XPlate", "XBites", "XButter", "XCheese", "XCuc", "XEgg", "XToasted"))])], "\t"))
+    g.exec = done
+    g.ret(Text=g.get("SliceText"))
+
+    def room(h):
+        found = h.pure("Actor:GetComponentByClass", target=h.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=ROOM)
+        missing = h.branch(valid(h, found))
+        return pp.cast_component(h, found, ROOM_PATH), missing
+
+    # ShareSlices(): what we have now, told once (`shared sl <rev> <report>`) while the room's slices are live
+    g, _ = pp.function(bp, "ShareSlices")
+    g.branch(g.get("Loaded"))
+    g.branch(g.get("SliceLive"))
+    report = local_value(g, "Report", pp.STRING, pp.out(g.run(me + "SliceReport"), "Text"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=report, B=g.get("SliceSent")))
+    g.set("SliceCommand", join(g, ["shared\tsl", g.get("SliceRevText"), report], "\t"))
+    shared, _ = room(g)
+    g.branch(pp.out(g.run(ROOM + ":SendShared", target=shared, Command=g.get("SliceCommand")), "Sent"))
+    g.set("SliceSent", report)
+    inc(g, "SliceShared")
+
+    # ApplySharedSlices(Packet): the Shared table's `sl-rev <rev> <bag>` and `sl h w s p n b c u e t` rows; a new rev
+    # rebuilds the slices (and the bag's count) from them
+    g, p = pp.function(bp, "ApplySharedSlices", [("Packet", pp.STRING)])
+    g.branch(g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=g.get("SlicePacket")))
+    g.set("SlicePacket", p["Packet"])
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
+    g.set("SliceRevRow", -1)
+    g.run(A + "Array_Clear", TargetArray=g.get("SliceRows"))
+    row, i, done = g.loop(rows)
+    fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
+    count = g.pure(A + "Array_Length", TargetArray=fields)
+    not_rev = g.branch(both(g, ieq(g, count, 3), string_eq(g, g.item(fields, 0), "sl-rev")))
+    g.set("SliceRevRow", i)
+    g = g.fork(not_rev, 300)
+    g.branch(both(g, ieq(g, count, 11), string_eq(g, g.item(fields, 0), "sl")))
+    g.run(A + "Array_Add", TargetArray=g.get("SliceRows"), NewItem=row)
+    g.exec = done
+    offline = g.branch(g.op("GreaterEqual_IntInt", A=g.get("SliceRevRow"), B=0))
+    g.set("SliceLive", True)
+    head = local_value(g, "Head", pp.array(pp.STRING), split_text(g, g.item(rows, g.get("SliceRevRow")), "\t"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(head, 1), B=g.get("SliceRevText")))
+    g.set("SliceRevText", g.item(head, 1))
+    bag = g.pure(S + "Conv_StringToDouble", InString=g.item(head, 2))
+    no_bag = g.branch(g.op("GreaterEqual_DoubleDouble", A=bag, B=0.0))
+    g.set("BagLeft", bag)
+    g = merge(g, [g.exec, no_bag], 600)
+    # the worked slice: the first in the hand or the toaster, else the first
+    g.set("SliceFirst", 0)
+    g.set("SliceHeld", False)
+    row, i, done = g.loop(g.get("SliceRows"))
+    g.branch(both(g, g.op("Not_PreBool", A=g.get("SliceHeld")),
+                  g.pure(S + "NotEqual_StrStr", A=g.item(split_text(g, row, "\t"), 1), B="0")))
+    g.set("SliceFirst", i)
+    g.set("SliceHeld", True)
+    g.exec = done
+    g.set("Exists", False)
+    g.set("InHand", False)
+    g.set("InToaster", False)
+    g.set("From", -1)
+    k, done = g.count(0, SPARES - 1)
+    put(g, "XWhere", k, -1)
+    g.exec = done
+    g.set("SliceK", 0)
+    row, i, done = g.loop(g.get("SliceRows"))
+    f = local_value(g, "F", pp.array(pp.STRING), split_text(g, row, "\t"))
+    n = [g.pure(S + "Conv_StringToInt", InString=g.item(f, j)) for j in range(1, 11)]
+    spare = g.branch(ieq(g, i, g.get("SliceFirst")))
+    g.set("Exists", True)
+    g.set("InHand", ieq(g, n[0], 1))
+    g.set("InToaster", ieq(g, n[0], 2))
+    for var, v in zip(("Where", "Spot", "PlateI", "Bites"), n[1:5]):
+        g.set(var, v)
+    g.set("HasButter", g.op("Greater_IntInt", A=n[5], B=0))
+    for var, v in zip(("CheeseN", "CucN", "EggN"), n[6:9]):
+        g.set(var, v)
+    g.set("Toasted", g.op("Greater_IntInt", A=n[9], B=0))
+    x = g.fork(spare, 500)
+    x.branch(x.op("Less_IntInt", A=x.get("SliceK"), B=SPARES))
+    k = x.get("SliceK")
+    for var, v in zip(("XWhere", "XSpot", "XPlate", "XBites"), n[1:5]):
+        put(x, var, k, v)
+    put(x, "XButter", k, x.op("Greater_IntInt", A=n[5], B=0))
+    for var, v in zip(("XCheese", "XCuc", "XEgg"), n[6:9]):
+        put(x, var, k, v)
+    put(x, "XToasted", k, x.op("Greater_IntInt", A=n[9], B=0))
+    inc(x, "SliceK")
+    g.exec = done
+    g.run(me + "Place")
+    g.run(me + "Show")
+    g.set("SliceSent", pp.out(g.run(me + "SliceReport"), "Text"))  # (what the room says is no news to tell it)
+    inc(g, "SliceApplied")
+    g.run(K + "PrintString", InString=join(g, ["LUNDEN_SANDWICH_SHARED ", g.get("SliceRevText")]), bPrintToScreen=False, bPrintToLog=True)
+    k, _ = g.count(0, SPARES - 1)
+    g.run(me + "PlaceSpare", I=k)
+    g.run(me + "ShowSpare", I=k)
+    g.fork(offline, 900).set("SliceLive", False)
+
+    # SyncSharedSlices(): the shared room's table, five times a second (BeginPlay's timer); then what changed here
+    g, _ = pp.function(bp, "SyncSharedSlices")
+    g.branch(g.get("Loaded"))
+    shared, missing = room(g)
+    offline = g.branch(g.get("Joined", ROOM, shared))
+    g.run(me + "ApplySharedSlices", Packet=g.get("Previous", ROOM, shared))
+    g.run(me + "ShareSlices")
+    merge(g, [missing, offline], 400).set("SliceLive", False)
 
 
 def build_functions(bp, me):
@@ -477,8 +618,12 @@ def build_functions(bp, me):
     g.ret(Yes=True)
     merge(g, [none, no, gone, busy], 900).ret(Yes=False)
 
-    # SaveSandwich(): read the profile right before writing, so its other keys survive
+    share_functions(bp, me)
+
+    # SaveSandwich(): read the profile right before writing, so its other keys survive; #2341: in a shared room every
+    # change is told (ShareSlices)
     g, _ = pp.function(bp, "SaveSandwich")
+    g.run(me + "ShareSlices")
     g.branch(g.get("Loaded"))
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
     g.branch(valid(g, saved))
@@ -895,6 +1040,7 @@ def build_blueprint():
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
+    g.run(K + "K2_SetTimer", FunctionName="SyncSharedSlices", Time=0.2, bLooping=True)  # #2341
     pp.compiled(bp)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

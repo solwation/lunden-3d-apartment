@@ -27,6 +27,22 @@ internal sealed class SharedLife
         ("z3", "sausagePack", "fridge", 11),   // furn_life_fridge_11, the sausage pack
     ];
     internal static bool Owns(string wire) => Array.FindIndex(Items, i => i.Wire == wire) >= 0;
+    // #2341: the bread slices and sandwiches (ITEMS.breadSlice instances, their toppings `parts`) the game's BP_LundenSandwich
+    // shows on the cutting board, the three plates, in the hand or in the toaster; the plates by their stock place
+    // (LIFE_TOOLS.stock ['plate', 'plates', 0 … 2], the export's furn_life_plates_<i>)
+    const string Slice = "breadSlice", Plate = "plate";
+    internal const int Plates = 3, BoardSpots = 9, PlateSpots = 6, ToasterSlots = 2; // ITEMS.board / plate carrier slots, the toaster's
+    internal const int SliceBites = 4; // ITEMS.breadSlice.bites: its amount 1 is eaten in quarters
+    internal const double BagFull = 12; // LIFE_FOOD.amounts.breadBag (a record leaves out the default amount)
+    // a part the game adds (src/cooking.js spread / addTopping): LIFE.butter.g, ITEMS cheeseSlice / cucumberSlice amounts, a
+    // fried egg cooked for EGG.seconds
+    static readonly (string Type, Func<JsonObject> Make)[] Parts =
+    [
+        ("butter", () => new() { ["type"] = "butter", ["amount"] = 8 }),
+        ("cheeseSlice", () => new() { ["type"] = "cheeseSlice", ["amount"] = 12 }),
+        ("cucumberSlice", () => new() { ["type"] = "cucumberSlice", ["amount"] = 10 }),
+        ("friedEgg", () => new() { ["type"] = "friedEgg", ["amount"] = 1, ["machine"] = new JsonObject { ["cook"] = 8, ["cooked"] = true } }),
+    ];
 
     sealed record Record(JsonObject E, string? Holder);
     sealed record State(string Mode, string By, double[]? Pose, long Rev, bool Refused, string Sig);
@@ -46,6 +62,7 @@ internal sealed class SharedLife
     internal void Reset()
     {
         kitchen.Clear(); chosen.Clear(); states.Clear(); wanted.Clear(); order.Clear();
+        views.Clear(); outbox.Clear(); inflight.Clear();
         page = null;
         live = false;
     }
@@ -53,7 +70,8 @@ internal sealed class SharedLife
     static string? Text(JsonNode? node, string key) =>
         node is JsonObject o && o.TryGetPropertyValue(key, out var v) && v is JsonValue j && j.TryGetValue(out string? s) ? s : null;
     static double? Number(JsonNode? node, string key) =>
-        node is JsonObject o && o.TryGetPropertyValue(key, out var v) && v is JsonValue j && j.TryGetValue(out double d) && double.IsFinite(d) ? d : null;
+        node is JsonObject o && o.TryGetPropertyValue(key, out var v) && v is JsonValue j
+            && (j.TryGetValue(out double d) || j.TryGetValue(out int i) && (d = i) == i) && double.IsFinite(d) ? d : null; // (int: made here)
 
     static string? HomeKey(JsonObject e)
     {
@@ -62,7 +80,7 @@ internal sealed class SharedLife
             ? FormattableString.Invariant($"{store}:{slot}") : null;
     }
 
-    static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0;
+    static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0 || type is Slice or Plate;
 
     void Read(JsonElement rows, Dictionary<string, Record> into, ISet<string> touched)
     {
@@ -105,6 +123,7 @@ internal sealed class SharedLife
             foreach (var id in gone.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String))
                 if (kitchen.Remove(id.GetString()!)) touched.Add(id.GetString()!);
         Read(Field(m, "s"), kitchen, touched);
+        if (refused || Mine(by, me)) foreach (var id in RowIds(m)) inflight.Remove(id); // (#2341: the room's word now)
         foreach (var item in Items)
             if (chosen.TryGetValue(item.Wire, out var was) && touched.Contains(was) || !chosen.ContainsKey(item.Wire))
                 Update(item.Wire, by, refused && chosen.TryGetValue(item.Wire, out var id) && touched.Contains(id));
@@ -152,6 +171,8 @@ internal sealed class SharedLife
     /// <summary>`th z<i> rev mode mine refused [x y z pitch yaw roll]` for each item the room has, as SharedRoom's thing rows.</summary>
     internal IEnumerable<string> Rows(string own)
     {
+        me = own;
+        foreach (string row in SliceRows(own)) yield return row;
         foreach (var item in Items)
         {
             if (!states.TryGetValue(item.Wire, out var s)) continue;
@@ -189,7 +210,7 @@ internal sealed class SharedLife
     /// <summary>One `li` batch of the game's wanted places (each item's whole record, its place changed), or null.</summary>
     internal string? Next(string own = "")
     {
-        if (!live || wanted.Count == 0) return null;
+        if (!live || wanted.Count == 0 && outbox.Count == 0) return null;
         var s = new JsonArray();
         foreach (string wire in order.ToArray())
         {
@@ -206,7 +227,247 @@ internal sealed class SharedLife
             if (JsonNode.DeepEquals(e["place"], now) && (Text(now, "at") != "hand" || Mine(r.Holder ?? "", own))) continue; // (already so)
             s.Add(e);
         }
-        if (s.Count == 0) return null;
-        return new JsonObject { ["t"] = "li", ["n"] = ++sequence, ["s"] = s }.ToJsonString();
+        // #2341: the game's slices (OfferSlices), sent as they are now; what was eaten up goes as `x`
+        var x = new JsonArray();
+        long sentAt = Environment.TickCount64;
+        foreach (var (id, e) in outbox.ToArray())
+        {
+            if (s.Count + x.Count >= 30) break; // LIFE_SYNC.ops (the rest next time)
+            outbox.Remove(id);
+            int same = s.ToList().FindIndex(r => Text(r, "id") == id);
+            if (e == null) { if (kitchen.ContainsKey(id)) x.Add(id); }
+            else if (same >= 0) // (the bag taken or put by the hand too: one record, the hand's place and our count)
+            {
+                var both = (JsonObject)e.DeepClone();
+                both["place"] = s[same]!["place"]!.DeepClone();
+                if (s[same]!["home"] is { } home) both["home"] = home.DeepClone(); else both.Remove("home");
+                s[same] = both;
+            }
+            else s.Add(e.DeepClone());
+            inflight[id] = (e, sentAt);
+        }
+        if (s.Count == 0 && x.Count == 0) return null;
+        var batch = new JsonObject { ["t"] = "li", ["n"] = ++sequence, ["s"] = s };
+        if (x.Count > 0) batch["x"] = x;
+        return batch.ToJsonString();
+    }
+
+    // --- #2341: the bread slices and sandwiches ---------------------------------------------------------------------------
+    // The game knows no ids: it tells the slices it has as places and looks (`shared sl <rev> <bag> h,w,s,p,n,b,c,u,e,t …`)
+    // and shows the room's as `sl-rev <rev> <bag>` and `sl h w s p n b c u e t` rows. h: 0 lying on a carrier (w 0 the board,
+    // spot s; w 1 the plate of row p, spot s), 1 in our hand, 2 in the toaster; n bites left of SliceBites, b butter, c cheese
+    // slices, u cucumber slices, e fried eggs, t toasted. `rev` grows whenever what the game should show is no longer what
+    // it has (somebody else's change, a refusal, a welcome); the game rebuilds its slices from the rows then. Its report
+    // names the rev it has, so the launcher knows which instance each of its slices was (views) and turns the difference
+    // into records: a slice with the same place and look is unchanged, then the same place (a topping, a bite), the same
+    // look (moved), any other (both); one left over is new (an id of our own range, as lifeshare.js mint), one gone was
+    // eaten up (`x`). Until the room has answered, what we sent counts as the room's (outbox, inflight).
+    internal readonly record struct SliceState(int H, int W, int S, int P, int N, int B, int C, int U, int E, int T)
+    {
+        internal bool SamePlace(SliceState o) => H == o.H && (H != 0 || W == o.W && S == o.S && (W == 0 || P == o.P));
+        internal bool SameLook(SliceState o) => N == o.N && B == o.B && C == o.C && U == o.U && E == o.E && T == o.T;
+        internal string Row => FormattableString.Invariant($"sl\t{H}\t{W}\t{S}\t{P}\t{N}\t{B}\t{C}\t{U}\t{E}\t{T}");
+    }
+    sealed record View(double Bag, List<(string Id, SliceState S)> Slices)
+    {
+        internal string Sig => FormattableString.Invariant($"{Bag:0.###}|") + string.Join('|', Slices.Select(v => v.S.Row).Order(StringComparer.Ordinal));
+    }
+    readonly Dictionary<long, View> views = new(); // rev -> what the game was told (or told us) it shows
+    readonly Dictionary<string, JsonObject?> outbox = new(StringComparer.Ordinal); // id -> the record to send (null: eaten)
+    readonly Dictionary<string, (JsonObject? E, long At)> inflight = new(StringComparer.Ordinal); // sent, not answered yet
+    long sliceRev; // (never restarts, as `revision`)
+    string me = "";
+    readonly long tag = Random.Shared.Next(100000, 1000000) * 1000L; // our own range of new ids (lifeshare.js `tag`)
+    long serial;
+
+    static IEnumerable<string> RowIds(JsonElement m)
+    {
+        if (m.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Array)
+            foreach (var row in s.EnumerateArray())
+                if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() > 0 && row[0].ValueKind == JsonValueKind.Object
+                    && row[0].TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String) yield return id.GetString()!;
+        if (m.TryGetProperty("x", out var x) && x.ValueKind == JsonValueKind.Array)
+            foreach (var id in x.EnumerateArray()) if (id.ValueKind == JsonValueKind.String) yield return id.GetString()!;
+    }
+
+    /// <summary>The kitchen as the room will have it once what we sent is taken: (record, holder) by id.</summary>
+    Dictionary<string, Record> Effective(string own)
+    {
+        long now = Environment.TickCount64;
+        foreach (var (id, f) in inflight.ToArray()) if (now - f.At > 10000) inflight.Remove(id); // (never answered: the room's word)
+        var all = new Dictionary<string, Record>(kitchen, StringComparer.Ordinal);
+        foreach (var source in new[] { inflight.ToDictionary(p => p.Key, p => p.Value.E), outbox })
+            foreach (var (id, e) in source)
+                if (e == null) all.Remove(id);
+                else all[id] = new(e, Text(e["place"], "at") == "hand" ? own : null);
+        return all;
+    }
+
+    static string? FirstHomed(Dictionary<string, Record> all, string type, string home) =>
+        all.Where(p => Text(p.Value.E, "type") == type && HomeKey(p.Value.E) == home).Select(p => p.Key).Order(StringComparer.Ordinal).FirstOrDefault();
+
+    string? BoardId(Dictionary<string, Record> all) => Pick("z0") != null && chosen.TryGetValue("z0", out var id) && all.ContainsKey(id) ? id : null;
+    static string?[] PlateIds(Dictionary<string, Record> all) =>
+        Enumerable.Range(0, Plates).Select(i => FirstHomed(all, Plate, FormattableString.Invariant($"plates:{i}"))).ToArray();
+
+    static int Count(JsonObject e, string type) =>
+        e["parts"] is JsonArray parts ? parts.Count(x => Text(x, "type") == type) : 0;
+
+    View RoomView(string own)
+    {
+        var all = Effective(own);
+        string? board = BoardId(all);
+        var plates = PlateIds(all);
+        bool Seen(string? carrier) => carrier != null && all.TryGetValue(carrier, out var c)
+            && (Text(c.E["place"], "at") != "hand" || Mine(c.Holder ?? "", own)); // (on what somebody else holds: out of sight)
+        var list = new List<(string, SliceState)>();
+        bool hand = false, toaster = false;
+        foreach (var (id, r) in all.Where(p => Text(p.Value.E, "type") == Slice).OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            if (list.Count >= 1 + 8) break; // BP_LundenSandwich: the slice worked on and eight spares
+            var place = r.E["place"] as JsonObject;
+            string at = Text(place, "at") ?? "";
+            int h = 0, w = 0, spot = 0, p = 0;
+            if (at == "hand") { if (hand || !Mine(r.Holder ?? "", own)) continue; hand = true; h = 1; }
+            else if (at == "slot" && Text(place, "store") == "toaster") { if (toaster) continue; toaster = true; h = 2; }
+            else if (at == "on" && Number(place, "slot") is double k && k >= 0 && k == Math.Floor(k))
+            {
+                string? parent = Text(place, "parent");
+                int plate = Array.IndexOf(plates, parent);
+                if (parent != null && parent == board && k < BoardSpots && Seen(board)) spot = (int)k;
+                else if (plate >= 0 && k < PlateSpots && Seen(parent)) { w = 1; spot = (int)k; p = plate; }
+                else continue;
+            }
+            else continue; // (lying loose, in a pocket, on something else: not where the game can show a slice)
+            double amount = Number(r.E, "amount") ?? 1;
+            int n = Math.Clamp((int)Math.Round(amount * SliceBites), 0, SliceBites);
+            if (n == 0) continue;
+            int Of(string type) => Math.Min(Count(r.E, type), 6); // (LIFE.sandwich.max)
+            list.Add((id, new(h, w, spot, p, n, Math.Min(1, Of("butter")), Of("cheeseSlice"), Of("cucumberSlice"), Of("friedEgg"),
+                r.E["toasted"] is JsonValue t && t.TryGetValue(out bool yes) && yes ? 1 : 0)));
+        }
+        double bag = Pick("z1") is { } b && chosen.TryGetValue("z1", out var bagId) && all.TryGetValue(bagId, out var bagNow)
+            ? Number(bagNow.E, "amount") ?? BagFull : -1;
+        return new(bag, list);
+    }
+
+    IEnumerable<string> SliceRows(string own)
+    {
+        if (!live) yield break;
+        var view = RoomView(own);
+        if (!views.TryGetValue(sliceRev, out var had) || had.Sig != view.Sig)
+        {
+            views[++sliceRev] = view;
+            foreach (long old in views.Keys.Where(r => r < sliceRev - 16).ToArray()) views.Remove(old);
+        }
+        yield return FormattableString.Invariant($"sl-rev\t{sliceRev}\t{views[sliceRev].Bag:0.###}");
+        foreach (var (_, s) in views[sliceRev].Slices) yield return s.Row;
+    }
+
+    static bool Parse(string text, out SliceState s)
+    {
+        s = default;
+        var v = text.Split(',');
+        if (v.Length != 10) return false;
+        var n = new int[10];
+        for (int k = 0; k < 10; k++)
+            if (!int.TryParse(v[k], NumberStyles.None, CultureInfo.InvariantCulture, out n[k]) || n[k] > 9) return false;
+        s = new(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9]);
+        bool place = s.H switch { 1 or 2 => true, 0 => s.W == 0 ? s.S < BoardSpots : s.W == 1 && s.S < PlateSpots && s.P < Plates, _ => false };
+        if (s.H != 0) s = s with { W = 0, S = 0, P = 0 };
+        else if (s.W == 0) s = s with { P = 0 };
+        return place && s.N is >= 1 and <= SliceBites && s.B <= 1 && s.T <= 1 && s.B + s.C + s.U + s.E <= 6;
+    }
+
+    /// <summary>The game's `shared sl <rev> <bag> <slice>…`: what differs from what it was shown becomes records (Next).</summary>
+    internal bool OfferSlices(string[] f, string own)
+    {
+        me = own;
+        if (!live || f.Length < 4 || f.Length > 4 + 9) return false;
+        if (!long.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out long seen)
+            || !double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double bag) || !double.IsFinite(bag) || bag < -1 || bag > 1000) return false;
+        var game = new List<SliceState>();
+        foreach (string text in f.Skip(4)) { if (!Parse(text, out var s)) return false; game.Add(s); }
+        if (game.Count(s => s.H == 1) > 1 || game.Count(s => s.H == 2) > 1
+            || game.Where(s => s.H == 0).GroupBy(s => (s.W, s.S, s.P)).Any(g => g.Count() > 1)) return false;
+        if (!views.TryGetValue(seen, out var was) && !views.TryGetValue(sliceRev, out was)) return false;
+        var all = Effective(own);
+        string? board = BoardId(all);
+        var plates = PlateIds(all);
+        var left = was.Slices.ToList(); // (one gone meanwhile by somebody else's doing stays gone: never made again)
+        var shown = new List<(string, SliceState)>();
+        var rest = new List<SliceState>();
+        foreach (var s in game)
+        {
+            int k = left.FindIndex(v => v.S == s);
+            if (k >= 0) { shown.Add((left[k].Id, s)); left.RemoveAt(k); } else rest.Add(s);
+        }
+        foreach (Func<SliceState, SliceState, bool> alike in new Func<SliceState, SliceState, bool>[] { (a, b) => a.SamePlace(b), (a, b) => a.SameLook(b), (_, _) => true })
+            foreach (var s in rest.ToArray())
+            {
+                int k = left.FindIndex(v => alike(v.S, s));
+                if (k < 0) continue;
+                if (all.TryGetValue(left[k].Id, out var now) && SliceRecord(now.E, left[k].Id, s, board, plates, all) is { } e)
+                { outbox[left[k].Id] = e; shown.Add((left[k].Id, s)); }
+                left.RemoveAt(k); rest.Remove(s);
+            }
+        foreach (var s in rest)
+        {
+            string id;
+            do id = FormattableString.Invariant($"{Slice}#{tag + ++serial}"); while (all.ContainsKey(id));
+            if (SliceRecord(null, id, s, board, plates, all) is not { } e) continue;
+            outbox[id] = e; all[id] = new(e, null); shown.Add((id, s));
+        }
+        foreach (var (id, _) in left) if (all.ContainsKey(id)) outbox[id] = null; // eaten up here
+        // the bread bag: one slice less per slice taken out (src/cooking.js dispense: opened, empty when none is left)
+        if (bag >= 0 && was.Bag >= 0 && Math.Abs(bag - was.Bag) > 1e-6 && chosen.TryGetValue("z1", out var bagId)
+            && all.TryGetValue(bagId, out var b) && (Text(b.E["place"], "at") != "hand" || Mine(b.Holder ?? "", own)))
+        {
+            var e = (JsonObject)b.E.DeepClone();
+            if (Math.Abs(bag - BagFull) < 1e-6) e.Remove("amount"); else e["amount"] = Math.Round(bag, 6);
+            if (bag <= 0) e["pkg"] = "empty";
+            else if (bag < was.Bag && Text(e, "pkg") is null or "closed") e["pkg"] = "open";
+            outbox[bagId] = e;
+        }
+        if (seen == sliceRev) views[sliceRev] = new(bag, shown); // (what the game shows now: its own report)
+        return true;
+    }
+
+    /// <summary>Slice `id` as `s` says: its place, bites, toppings (the room's parts kept as far as they agree) and toast.</summary>
+    static JsonObject? SliceRecord(JsonObject? was, string id, SliceState s, string? board, string?[] plates, Dictionary<string, Record> all)
+    {
+        var e = was?.DeepClone() as JsonObject ?? new JsonObject { ["id"] = id, ["type"] = Slice };
+        JsonObject place;
+        if (s.H == 1) place = new() { ["at"] = "hand" };
+        else if (s.H == 2)
+        {
+            if (was?["place"] is JsonObject p && Text(p, "at") == "slot" && Text(p, "store") == "toaster") place = (JsonObject)p.DeepClone();
+            else
+            {
+                var taken = all.Where(q => q.Key != id).Select(q => q.Value.E["place"] as JsonObject)
+                    .Where(q => Text(q, "at") == "slot" && Text(q, "store") == "toaster").Select(q => Number(q, "slot")).ToHashSet();
+                int k = Enumerable.Range(0, ToasterSlots).FirstOrDefault(i => !taken.Contains(i), -1);
+                if (k < 0) return null;
+                place = new() { ["at"] = "slot", ["store"] = "toaster", ["slot"] = k };
+            }
+        }
+        else if ((s.W == 0 ? board : plates[s.P]) is { } parent) place = new() { ["at"] = "on", ["parent"] = parent, ["slot"] = s.S };
+        else return null; // (the room has no such carrier: the game's own)
+        e["place"] = place;
+        if (s.N == SliceBites) e.Remove("amount"); else e["amount"] = (double)s.N / SliceBites;
+        if (s.T == 1) e["toasted"] = true; else e.Remove("toasted");
+        var parts = e["parts"] is JsonArray had ? had.Select(x => x?.DeepClone()).OfType<JsonObject>().ToList() : [];
+        foreach (var (type, make) in Parts)
+        {
+            int want = type switch { "butter" => s.B, "cheeseSlice" => s.C, "cucumberSlice" => s.U, _ => s.E };
+            while (parts.Count(x => Text(x, "type") == type) > want) parts.RemoveAt(parts.FindLastIndex(x => Text(x, "type") == type));
+            while (parts.Count(x => Text(x, "type") == type) < want)
+                if (type == "butter") parts.Insert(0, make()); else parts.Add(make()); // (butter under the toppings, cooking.js spread)
+        }
+        if (parts.Count > 0) e["parts"] = new JsonArray(parts.ToArray<JsonNode?>()); else e.Remove("parts");
+        if (parts.Any(x => Text(x, "type") != "butter")) e["prep"] = "assembled";
+        else if (parts.Count > 0) e["prep"] = "spread";
+        else e.Remove("prep");
+        return e;
     }
 }

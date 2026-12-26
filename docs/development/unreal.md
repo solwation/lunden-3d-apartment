@@ -2400,10 +2400,27 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   batch with the instance's whole record and only its place changed (its `home` kept, left out when it is the place), so
   what lies on the board rides along on the web and the amounts stay the room's. Batches wait for the welcome's last
   page and keep the pace of the other `li` commands (`LifeGapMs`). An instance the room does not have stays the game's
-  own (only a browser seeds an empty kitchen). Not shared yet: the bread slices and sandwich (`BP_LundenSandwich`'s nine
-  slices), the sausages themselves, the frozen pizzas, and the packs' and bag's counts.
+  own (only a browser seeds an empty kitchen). Not shared yet: the sausages themselves, the frozen pizzas, and the
+  buns' and sausage pack's counts.
   Tests: launcher `SharedLifeTests.cs` (rows and batches; a round trip through `cloudflare/dev.mjs` with the web's own
   `Items` and `LifeShare`, `tools/unreal-engine/tests/life-web-client.mjs`), PIE `tests/test_life_share.py`.
+- **Bread slices and sandwiches in the shared room (#2341,** `SharedLife.cs` `OfferSlices`, `build_sandwich.py`
+  `share_functions`). The web's slices are `breadSlice` instances with their toppings as `parts` (butter first, then cheese
+  and cucumber slices and fried eggs, `src/cooking.js` spread / addTopping) and bites as the amount (quarters). The game
+  has no ids: `BP_LundenSandwich` tells what it has after every change (SaveSandwich → ShareSlices,
+  `shared sl <rev> <bag> h,w,s,p,n,b,c,u,e,t …`: in the hand, in the toaster or on the board's / a plate's spot, bites
+  left, butter, cheese, cucumber, eggs, toasted) and the launcher shows the room's as `sl-rev <rev> <bag>` and `sl …` rows
+  (the board is `z0`'s instance, a plate the one whose home is `plates:<row>`, at most nine slices, one in the hand and one
+  in the toaster; a slice lying loose, held by somebody else or on what they hold is out of sight). A new rev rebuilds the
+  worked slice and the spares from the rows (ApplySharedSlices, the one in the hand or toaster is the worked one). The
+  launcher remembers what each rev showed, so a report becomes records by matching: unchanged, the same place (a topping
+  or bite), the same look (moved), any other; one left over is new (an id from the launcher's own range, as lifeshare.js
+  `mint`), one missing was eaten up (`x`). Parts the game cannot show are kept; added ones get the web's amounts (butter
+  8 g, cheese 12 g, cucumber 10 g, an egg cooked EGG.seconds). The bread bag's count rides along (`amount`, `pkg` open,
+  empty at 0). What was sent counts as the room's until it answers, so the game is not rebuilt with its own change
+  missing. On joining the room's slices replace the game's (a slice held then is not carried in, unlike the web).
+  Tests: launcher `SharedSlicesTests.cs` (rows, reports, refusals; a round trip with the web's `Items`/`LifeShare` incl.
+  plates and the toaster), PIE `tests/test_life_share.py` (rows into the production Blueprint, a push told as one report).
   Test: `tests/test_fryer_fries.py` (rows fed to `BPC_LundenSharedThings` as the launcher writes them).
 - **Fish fingers in the shared room (#2341,** `fish_share.py` on `BP_LundenOven`). The web makes fingers on demand and
   shares each as `xN`, its index in the pack's pool (main.js `shareFish`); taking one out uses the first finger in the box

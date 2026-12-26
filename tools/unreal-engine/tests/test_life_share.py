@@ -7,7 +7,11 @@ its xUnit test drives that through a local Worker with the web's own LifeShare. 
 gets those `th` rows from this script, with injected E presses for the hand. Checks: the four carry items have their
 `z` ids and every earlier thing keeps its id; a welcome lays the board on the worktop where a web player put it and hides
 the bread bag another player holds; our take and put of the board are told as `z0`; the web player takes the board
-(hidden here), lays the bread bag on the worktop and sends the board home. Run: copy this file to
+(hidden here), lays the bread bag on the worktop and sends the board home. Slices (#2341, SharedLife `sl` rows fed to the
+production BP_LundenSandwich.ApplySharedSlices): the room's three sandwiches lie on the board and a plate with their
+toppings, toast and bites and the bread bag's count; our push of the board's slices onto the plate is told as one
+`shared sl` report; the room's slice in our hand and an empty kitchen rebuild the slices; offline nothing changes.
+Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_life_share
 Writes Saved/LifeShare2341/result.json (and pictures with an RHI); logs LUNDEN_LIFE_SHARE_TEST_OK.
@@ -236,6 +240,48 @@ def run():
         yield from press()
         yield from step(*rows)
         say("our take of the bread bag is told", hand.get_editor_property("Held") == index["z1"] and sent()[-1] == "shared\tth\tz1\ttake", sent=sent()[-2:])
+        yield from press()  # (put it down again: the hand is free for the slices)
+        # 7. #2341: the slices. The board lies on the worktop (the room's word); the room's sandwiches are shown from its rows.
+        sandwich = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenSandwich.BP_LundenSandwich_C"))
+        while not sandwich.get_editor_property("Loaded"):
+            yield from seconds(0.2)
+        u.SystemLibrary.clear_timer(sandwich, "SyncSharedSlices")  # this script is the room now
+        rows.append(f"th\tz0\t10\tworld\t0\t0\t{lay.x:.1f}\t{lay.y:.1f}\t{lay.z + 0.1:.1f}\t0\t30\t0")
+        yield from step(*rows)
+        sv = lambda name: sandwich.get_editor_property(name)  # noqa: E731
+
+        def slices(*lines):
+            sandwich.call_method("ApplySharedSlices", ("\n".join([HEADER, "things\t1", *lines]),))
+            yield
+
+        yield from slices("sl-rev\t7\t9", "sl\t0\t0\t1\t0\t4\t1\t1\t1\t0\t0", "sl\t0\t0\t2\t0\t3\t0\t0\t0\t0\t1",
+                          "sl\t0\t1\t0\t0\t4\t1\t0\t0\t1\t0")
+        spares = [list(sv(n)) for n in ("XWhere", "XSpot", "XPlate", "XBites", "XToasted", "XEgg", "XButter")]
+        say("the room's sandwiches are shown", sv("SliceLive") and sv("SliceRevText") == "7" and sv("Exists") and not sv("InHand")
+            and (sv("Where"), sv("Spot"), sv("Bites"), sv("HasButter"), sv("CheeseN"), sv("CucN")) == (0, 1, 4, True, 1, 1)
+            and [x[0] for x in spares] == [0, 2, 0, 3, True, 0, False] and [x[1] for x in spares] == [1, 0, 0, 4, False, 1, True]
+            and all(w == -1 for w in spares[0][2:]) and abs(sv("BagLeft") - 9) < 1e-6 and sv("SliceApplied") >= 1,
+            spares=[x[:2] for x in spares], bag=sv("BagLeft"))
+        report = str(sandwich.call_method("SliceReport"))
+        say("what the room says is no news", str(sv("SliceSent")) == report, report=report)
+        if RHI:
+            yield from stand(*feet, actor["z0"].get_actor_location())
+            picture(game, "slices-laid-by-web")
+        # our push of the board's slices onto the plate: one report with the room's rev
+        sandwich.call_method("Push", (0,))
+        yield
+        command = str(sv("SliceCommand")).split("\t")
+        say("our push is told as one report", command[:3] == ["shared", "sl", "7"] and abs(float(command[3]) - 9) < 1e-6
+            and sorted(command[4:]) == sorted(["0,1,1,0,4,1,1,1,0,0", "0,1,2,0,3,0,0,0,0,1", "0,1,0,0,4,1,0,0,1,0"]), command=command)
+        # the room's slice in our hand (bitten twice), then an empty kitchen; offline nothing changes
+        yield from slices("sl-rev\t8\t8", "sl\t1\t0\t0\t0\t2\t1\t0\t0\t0\t0")
+        say("the room's slice in our hand", sv("Exists") and sv("InHand") and sv("Bites") == 2 and all(w == -1 for w in sv("XWhere"))
+            and abs(sv("BagLeft") - 8) < 1e-6)
+        yield from slices("sl-rev\t9\t8")
+        say("an empty kitchen has no slices", not sv("Exists") and not sv("InHand") and all(w == -1 for w in sv("XWhere")))
+        yield from slices("sl-rev\t10\t8", "sl\t0\t0\t0\t0\t4\t0\t0\t0\t0\t0")
+        yield from slices()
+        say("offline the slices stay", not sv("SliceLive") and sv("Exists") and sv("Spot") == 0 and sv("SliceRevText") == "10")
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_LIFE_SHARE_TEST " + json.dumps(result))
