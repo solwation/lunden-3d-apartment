@@ -202,7 +202,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
           materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES,
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
     hand_bite.build(bp, me)  # #2341: our own bite
@@ -533,6 +533,12 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = basket_hand.try_use(h, me, acted)  # #3007: E on the free throw line shoots a free throw
     if grill_hand.present():
         h = grill_hand.try_use(h, acted_reach)  # #2873: E with an empty hand lights or puts out a kettle grill
+    if toaster:
+        h = toaster_hand.use(h, me, acted_reach)  # #2341: the bread into the slot, the plug, the lever
+    if sandwich_hand.present():
+        # #2341: the sandwich's E (BP_LundenSandwich.Use): a slice out of the bag, the tools at the food, a slice or a cheese /
+        # cucumber slice taken, laid on the board, a plate or a worktop; the hand's lock while it holds one
+        h = sandwich_hand.use(h, me, acted)
     if coffee:
         kitchen, missing = kitchen_actor(h, coffee)
         uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),
@@ -552,8 +558,6 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(missing, pp.inp(converge, "execute"))
     if fish:
         h = fishing_hand.use(h, me, acted)  # #2697: a kept catch into the pan on the hob, or back into the river
-    if toaster:
-        h = toaster_hand.use(h, me, acted_reach)  # #2341: the bread into the slot, the plug, the lever
     if sausages:
         # #2873: the grill sausages and buns (build_sausages.py UseSausages): one out of the pack or the bag, a sausage onto a
         # kettle's grate or into a bun put down; before the oven's (the chicken's grill refusals ask the same kettle)

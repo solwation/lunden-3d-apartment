@@ -2342,7 +2342,7 @@ The toaster of `src/toaster.js` in L1007, with the web's own model, sockets and 
   (plugged in) or pops early: the lever down, the slots glow, a clack, the hum with its ticks, then the pop and pling
   (`toaster_audio.py` bakes `src/audio.js`). Taking it unplugs it. Saved: `l1007.toaster.plug`.
 - **Bread.** A plain slice in the hand, E on the toaster: into the slot; popped up it is toasted (saved `l1007.sandwich.t` /
-  `.tst`), a click takes it, a click at the board lays it there for butter and toppings.
+  `.tst`), E takes it, E at the board lays it there for butter and toppings (#2341: the sandwich's E).
 - **Deviations.** One slice (the worked slice of `BP_LundenSandwich`, #2341), it stands 3 cm above the slots when up (the web's stays hidden
   inside), no dial, a straight-pieced cord. No crumbs from toasting.
 
@@ -2441,8 +2441,8 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   `x y z yaw`; the board is `z0`'s instance, a plate the one whose home is `plates:<row>`, at most nine slices, one in the
   hand and one in the toaster; a slice held by somebody else, on what they hold or on something else is out of sight).
   A loose slice is the web's `world` place (a slice put down with E on the worktop); the game shows it there (`Where` /
-  `XWhere` 2, `LooseX/Y/Z/Yaw`, saved as `.lx/.ly/.lz/.lyaw`) and takes it with a click like any slice. The game itself
-  does not lay a slice loose yet: that is the web's E, which waits for the hand's E for the sandwich (#2341's list). A new rev rebuilds the
+  `XWhere` 2, `LooseX/Y/Z/Yaw`, saved as `.lx/.ly/.lz/.lyaw`) and takes it with E like any slice; a slice the game lays
+  loose with E is reported the same way. A new rev rebuilds the
   worked slice and the spares from the rows (ApplySharedSlices, the one in the hand or toaster is the worked one). The
   launcher remembers what each rev showed, so a report becomes records by matching: unchanged, the same place (a topping
   or bite), the same look (moved), any other; one left over is new (an id from the launcher's own range, as lifeshare.js
@@ -3362,25 +3362,38 @@ and `tests/test_sandwich.py`.
   the board is `furn_life_boardRack_0`), the bag's slices, the butter's and cheese's grams, the dab (8 g), the cheese slice
   (12 g), the cucumber cut and end (10 g / 10 g), four bites, six layers and the web's refusal texts. `--check` fails when
   `src/cooking.js` changes the lines it follows.
-- **Input.** `sandwich_hand.py` asks `Click(Held, HasHeld, Hit)` from `BPC_LundenHand.TryFlashlightClick` (a click or the pad's
-  RT, the web's use), before the empty-hand check. The bread bag at the board lays a slice of bread on the board; the butter
-  knife at the butter takes a dab and at the slice spreads it; the cheese slicer at the cheese and the kitchen knife at the
-  cucumber lay one slice each straight on the bread; the empty hand takes the sandwich (it rides in front of the camera) and
-  then bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`). Each tool is made dirty through `BPC_LundenDishes.Soil`; each bite drops a crumb on the
-  table or worktop under the held sandwich, else at the feet (#2900, `BP_LundenMess.BiteCrumb`), the slice from the bag one
-  beside the board (`AddMess`, Room -1). The first layer and every bite
-  complete `makeSandwich.prep`, the last bite of a slice with something on it `makeSandwich.eat`.
+- **Input (#2341: the E).** `sandwich_hand.py` asks `Use(Held, HasHeld, Hit)` from `BPC_LundenHand.TryUse` (E, the web's
+  first allowed action) after the toaster. E with the empty hand at the bread bag put down outside its pantry slot gives a
+  slice of bread into the hand (`dispense`; crumbs by the bag); an empty bag is taken instead (the web's take is then the
+  first allowed row), for the bin. The slice in the hand goes onto the board or a plate with E
+  (`putOn`, the carrier's first free spot, the carrier used) or is put down loose where the view meets a carry surface
+  (`Where` 2, turned as the view). The cheese and the cucumber are put on the board with E (the hand releases them on its
+  first free spot; the cucumber only on spot 0). The cheese slicer at the cheese on the board (or the board) lays a 12 g
+  cheese slice on the board's first free result spot (1-8); on a worktop it lies 9 cm beside the block; elsewhere "Lägg osten
+  på skärbrädan eller bänken först". The kitchen knife at the cucumber on the board cuts a 10 g slice ("Lägg gurkan på
+  skärbrädan först", the last 10 g the end). The board must lie flat and not be in the hand ("Lägg skärbrädan på arbetsbänken
+  först"); the tool and the board get dirty. The empty hand takes a cheese or cucumber slice; with it E at a slice of bread
+  puts it on (`addTopping`), at the board onto a free result spot, at a worktop loose. The butter knife takes a dab at the
+  butter and spreads it at a slice; the board in the hand at a plate pushes its slices over; the fried egg goes onto a slice
+  (#3156). The empty hand at a slice of bread takes it (it rides in front of the camera). A click (the pad's RT, the web's use)
+  with the slice in the hand bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`).
+  While a slice or a cheese / cucumber slice is in the hand, a carry thing aimed at is not taken ("Lägg ifrån dig
+  brödskivan först", `Busy` / `Name`, the web's names); doors and lights still answer. Each tool is made dirty through
+  `BPC_LundenDishes.Soil`; each bite drops a crumb on the table or worktop under the held sandwich, else at the feet (#2900,
+  `BP_LundenMess.BiteCrumb`). The first layer and every bite complete `makeSandwich.prep`, the last bite of a slice with
+  something on it `makeSandwich.eat`.
 - **Several slices and the plate (#2341).** Up to nine slices at once, the board's nine spots (src/lifemodels.js `board`
   anchors, `sandwich-contract.json` `board.spots`). `BP_LundenSandwich` itself is the slice worked on (the toaster, the
-  mallards and the hand's bite read it); the other eight are spares (`X*` arrays, `XWhere` -1 none, 0 board, 1 plate) with
-  their own shapes and pick boxes. Touching a spare (`Aim`) swaps it in (`Swap`), the worked slice taking its spot, unless
-  that one is in the hand or the toaster. The bag at the board or a slice on it lays a new slice on the board's first free
-  spot ("Brädan är full"). With a slice held, a click at the board or a plate lays it on the carrier's first free spot
-  (`life.js` `putOn`, the web's E; plates: `interaction.microwave.plates`, six spots, the middle first) and the carrier is
-  used. The board in the hand clicked at a plate pushes the slices on its result spots 1-8 onto the plate (`pushSlices`;
-  spot 0, the workpiece, stays; "Det finns inga skivor på brädan", "Tallriken är full"). A slice taken off a plate
-  remembers it (`From`); its bites leave the plate dirty. Slices ride their board or plate. The shapes are shown by their
-  mesh components' visibility, since the hand unhides a carried thing's attached actors.
+  mallards and the hand's bite read it); the other eight are spares (`X*` arrays, `XWhere` -1 none, 0 board, 1 plate, 2 loose)
+  with their own shapes and pick boxes. Touching a spare (`Aim`) swaps it in (`Swap`), the worked slice taking its spot, unless
+  that one is in the hand or the toaster. Plates: `interaction.microwave.plates`, six spots, the middle first. The board in the
+  hand at a plate pushes the slices on its result spots 1-8 onto the plate (`pushSlices`; spot 0, the workpiece, stays). A
+  slice taken off a plate remembers it (`From`); its bites leave the plate dirty. Slices ride their board or plate. The shapes
+  are shown by their mesh components' visibility, since the hand unhides a carried thing's attached actors.
+- **Cheese and cucumber slices (#2341).** Eight of them at once (`Q*` arrays: kind 1 cheese, 2 cucumber; where 0 a board spot,
+  2 loose, 3 in the hand), drawn as the layers' shapes with their own pick boxes; on the board they ride it. The blocks do
+  not ride the board: they count as on it where they lie (`OnBoard`, the board's frame) and take the spot they lie on
+  (`BlockAt`). Saved as `.q<i>.<k w s lx ly lz lyaw>`; one saved in the hand lies on a free result spot after a restart.
 - **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
   colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
   bitten.
@@ -3391,7 +3404,7 @@ and `tests/test_sandwich.py`.
   `.exists/.bites/.b/.c/.u`, `.load`, #2341 `.w/.s/.p` (carrier, spot, plate row), `.f` (the plate it came from, + 1), `.h`
   (held) and each spare's `.x<i>.<w s p b u c k e t>`. A slice saved in the hand lies on a free spot of the board after a
   restart; the others where they lay.
-- **The fried egg on the bread (#3156).** A click with the hob's egg in the hand at the sandwich on the board is
+- **The fried egg on the bread (#3156).** E (#2341; a click before) with the hob's egg in the hand at the sandwich on the board is
   `addTopping`: not yet cooked (`Cook` under `EggSeconds`) "Stek ägget först", a full sandwich "Mackan rymmer inte mer";
   otherwise it is one more part (`EggN`, saved as `.e`; it counts as a layer, a topping and, eaten, a `sandwiches`
   sandwich) and the egg leaves the hand: `BP_LundenHob`'s egg is eaten up (`EggState` 0), the hand lets it go home
@@ -3399,12 +3412,14 @@ and `tests/test_sandwich.py`.
   cooked look (`sandwich-contract.json` `egg`: a white disc and a flattened yolk) on top of the layers under it.
   Deviations: one egg is drawn however many lie on the bread, always with the cooked look (a burnt egg too), and a bitten
   egg goes on whole.
-- **Not yet (deviations).** The slice from the bag goes straight onto the board, not into the hand first; laying and
-  pushing use the click, not E; a slice on a plate's outer spot is not turned to face the middle; one slice in the toaster,
-  and while it is there (or in the hand) the other slices cannot be swapped in; a pocketed plate does not hide its slices;
-  cheese and cucumber slices go straight onto the worked slice (no slices lying on the board, no
-  "Lägg osten på skärbrädan först", no three-slice cut); the food need not lie on the board or a worktop; no bite, chew
-  or chop sounds or animations, no points or `sandwiches` statistic, no end-of-cucumber waste.
+- **Not yet (deviations).** A slice on a plate's outer spot is not turned to face the middle; one slice in the toaster,
+  and while it is there (or in the hand) the other slices cannot be swapped in, nor a new one taken from the bag ("Ta ut
+  brödet ur brödrosten först"); a pocketed plate does not hide its slices; E cuts one cucumber slice (the web's "skära tre
+  skivor" is a second row of its menu); cheese and cucumber slices stay on the board when it pushes its bread onto a plate,
+  cannot lie on a plate and are not shared with the room; the blocks do not ride the board; any carry surface counts as a
+  worktop; the bag is opened without a first E, and a bag with slices left that lies outside the pantry cannot be taken
+  with E (the web's "ta brödpåsen" is a row of its menu; as the sausage pack outside the fridge); no chop sounds or
+  animations, no end-of-cucumber waste.
 - **The board gets dirty (#2341).** A slice of bread laid on it leaves it used, a cheese or cucumber slice dirty with three
   juice stains (`BPC_LundenDishes`, as `src/life.js` and `src/cooking.js` `cut` / `slice`); it is washed at the kitchen tap.
 

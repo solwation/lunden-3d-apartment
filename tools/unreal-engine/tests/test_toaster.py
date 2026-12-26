@@ -3,11 +3,11 @@
 Copy to Content/Python and run run-tests.ps1 -WithRhi with filter Editor.Python.Lunden.test_toaster on the composed map. The
 test owns a temporary save profile and puts the previous local save files back even on failure.
 
-1. The cutting board and a slice of bread on it (as test_sandwich).
+1. The cutting board and a slice of bread on it (as test_sandwich: the bag on the worktop, E gives a slice, E at the board).
 2. The toaster out of the open drawer and put down on the worktop south of the hob; the lever refuses: not plugged in.
 3. E on the plug: in to the nearest socket, the cord drawn; the loose cord hidden.
-4. The slice taken (a click) and put in the slot (E); the lever down (E): glow, hum; after the toast time it pops and the
-   bread is toasted. The slice back on the board with two clicks.
+4. The slice taken (E) and put in the slot (E); the lever down (E): glow, hum; after the toast time it pops and the
+   bread is toasted. The slice back on the board with two E (#2341: the sandwich's E, BP_LundenSandwich.Use).
 5. A restart keeps it plugged in and the slice toasted; taking the toaster unplugs it.
 """
 import json
@@ -75,9 +75,9 @@ def worktop(role):
         x1, y1, _ = surface["max"]["unreal"]
         if not (x0 < hx < x1 and abs(z - hz) < 2):
             continue
-        if role == "board" and y1 < hy:
-            # Free space between sink and hob (LIFE.dev). Leave 40 cm to the hob end.
-            return index, u.Vector((x0 + x1) / 2, y1 - 40, z)
+        if role in ("board", "bag") and y1 < hy:
+            # Free space between sink and hob (LIFE.dev). Leave 40 cm to the hob end; the bread bag further (#2341).
+            return index, u.Vector((x0 + x1) / 2, y1 - (40 if role == "board" else 180), z)
         if role != "board" and y0 > hy:
             # Separate the three tools along and across the counter, clear of the board.
             fx, fy = {"butterKnife": (.7, .25), "slicer": (.3, .5), "knife": (.7, .75)}[role]
@@ -274,7 +274,7 @@ def run():
         if not role:
             st["pickView"] = st["last"]  # (the view that hit the sandwich: reused for the picture)
         st["sw"].set_editor_property("LastRefusal", "")
-        yield from press("LeftMouseButton")
+        yield from press()  # (#2341: the sandwich's actions are the E)
         report.setdefault("clicks", []).append({label: sw("LastRefusal")})
 
     def dirt(role):
@@ -315,8 +315,11 @@ def run():
         yield from take("board")
         yield from put_down("board")
         yield from take("bag")
-        yield from click_at("board", "the board with the bag")
-        check("a slice of bread on the board", sw("Exists") and not sw("Toasted"))
+        yield from put_down("bag")
+        yield from click_at("bag", "the bag on the worktop")
+        check("E at the bag gives a slice of bread into the hand", sw("Exists") and sw("InHand"), refusal=sw("LastRefusal"))
+        yield from click_at("board", "the board with the slice")
+        check("a slice of bread on the board", sw("Exists") and not sw("InHand") and not sw("Toasted"), refusal=sw("LastRefusal"))
         # the toaster out of its drawer
         yield from take("toaster")
         yield from put_down("toaster")
@@ -348,7 +351,7 @@ def run():
         yield from look((455, at.y - 25), u.Vector(540, at.y + 45, 108))
         yield from picture("plugged-in")
         yield from click_at(None, "the slice on the board")
-        check("a click takes the slice into the hand", sw("InHand"))
+        check("E takes the slice into the hand", sw("InHand"))
         yield from press_box("LabelBox", "the toaster with the slice")
         check("E on the toaster puts the slice in its slot", sw("InToaster") and not sw("InHand"), refusal=tv("LastRefusal"))
         bread = tv("Sandwich")
@@ -370,11 +373,11 @@ def run():
         check("the statistics count the toast", stat_counters(st["world"]).get("toaster") == 1,
               counters=stat_counters(st["world"]).get("toaster"))
         yield from click_at(None, "the toast in the slot")
-        check("a click takes the toast", sw("InHand") and not sw("InToaster"))
+        check("E takes the toast", sw("InHand") and not sw("InToaster"))
         board = grab("board")
         yield from aim(board.get_actor_location(), lambda h: h == board, "the board with the toast")
-        yield from press("LeftMouseButton")
-        check("a click at the board lays the toast on it", not sw("InHand") and sw("Exists") and sw("Bites") > 0,
+        yield from press()
+        check("E at the board lays the toast on it", not sw("InHand") and sw("Exists") and sw("Bites") > 0,
               bites=sw("Bites"))
         LEVELS.editor_request_end_play()
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")

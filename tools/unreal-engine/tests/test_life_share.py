@@ -11,7 +11,7 @@ the bread bag another player holds; our take and put of the board are told as `z
 production BP_LundenSandwich.ApplySharedSlices): the room's three sandwiches lie on the board and a plate with their
 toppings, toast and bites and the bread bag's count; our push of the board's slices onto the plate is told as one
 `shared sl` report; the room's slice in our hand and an empty kitchen rebuild the slices; a buttered slice the web laid
-loose on the worktop lies there and our click takes it, told as one report; offline nothing changes.
+loose on the worktop lies there and our E takes it, told as one report; offline nothing changes.
 Sausages (#2341, SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): the room's sausages lie on
 the grate, the plate, the worktop and in the pan with their cooking and bites, the pack's and the bag's counts and opened;
 our take of the one on the worktop is told as a `shared sg` report; the room eats everything up but the one in our hand;
@@ -248,7 +248,10 @@ def run():
         if RHI:
             yield from stand(*feet, actor["z1"].get_actor_location())
             picture(game, "bread-bag-laid-by-web")
-        # 6. We take the bread bag they laid there: told as z1's take.
+        # 6. We take the bread bag they laid there: told as z1's take. (#2341: E at a bag with slices in it outside the pantry
+        # gives a slice, the web's dispense; an empty one is taken, as here: the room's count comes with the slices below)
+        sandwich0 = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenSandwich.BP_LundenSandwich_C"))
+        sandwich0.set_editor_property("BagLeft", 0.0)
         yield from stand(*feet, actor["z1"].get_actor_location())
         yield from press()
         yield from step(*rows)
@@ -294,7 +297,7 @@ def run():
         yield from slices("sl-rev\t9\t8")
         say("an empty kitchen has no slices", not sv("Exists") and not sv("InHand") and all(w == -1 for w in sv("XWhere")))
         # #2341: a buttered slice lying loose where the web laid it on the worktop (w 2, its x y z yaw) beside a plain one on
-        # the board; the report says so; we take the loose one into the hand (a click at it), told as one report
+        # the board; the report says so; we take the loose one into the hand (E at it), told as one report
         lx, ly, lz = round(spots[1].x), round(spots[1].y), 93  # (the web's worktop, 0.93 m: the collision top lies ~2 cm under it)
         yield from slices("sl-rev\t11\t8", f"sl\t0\t2\t0\t0\t3\t1\t0\t0\t0\t0\t{lx}\t{ly}\t{lz}\t30",
                           "sl\t0\t0\t2\t0\t4\t0\t0\t0\t0\t0")
@@ -318,7 +321,7 @@ def run():
                                       "actorHidden": [sandwich.get_editor_property("hidden"), sv("Bread").get_editor_property("hidden")],
                                       "compHidden": sv("Bread").static_mesh_component.get_editor_property("hidden_in_game"),
                                       "scale": [sandwich.get_actor_scale3d().x, sv("Bread").get_actor_scale3d().x]}
-        sandwich.call_method("Click", (None, False, sv("Pick")))
+        sandwich.call_method("Use", (None, False, sv("Pick"), False))  # (#2341: the take is the E)
         sandwich.call_method("ShareSlices")
         yield
         command = str(sv("SliceCommand")).split("\t")

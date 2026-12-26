@@ -1,0 +1,181 @@
+{
+ "checks": [
+  "a fresh profile: everything full, no sandwich",
+  "normal E takes board",
+  "holding board before putting it down",
+  "E puts board on the worktop",
+  "the board lies flat on the worktop",
+  "E opens the front of knife",
+  "normal E takes knife",
+  "E opens the front of cucumber",
+  "#2341: the knife at the cucumber in the fridge is refused: on the board first",
+  "holding knife before putting it down",
+  "E puts knife on the worktop",
+  "normal E takes cucumber",
+  "#2341: E at the board puts the cucumber on its spot 0",
+  "normal E takes knife",
+  "#2341: two E with the knife cut two cucumber slices onto the board's result spots, the knife and the board dirty",
+  "#2876: the statistics count two cucumber slices",
+  "holding knife before putting it down",
+  "E puts knife on the worktop",
+  "normal E takes cheese",
+  "#2341: the cheese lies on the board's first free spot (3)",
+  "normal E takes slicer",
+  "#2341: the slicer at the cheese lays a cheese slice on the next free spot, the slicer dirty",
+  "holding slicer before putting it down",
+  "E puts slicer on the worktop",
+  "E opens the front of bag",
+  "normal E takes bag",
+  "holding bag before putting it down",
+  "E puts bag on the worktop",
+  "#2341: E at the bag on the worktop gives slice 1 into the hand (dispense)",
+  "#2341: with a slice in the hand the knife is not taken",
+  "#2341: E at the board lays slice 1 on the next free spot",
+  "#2341: E at the bag on the worktop gives slice 2 into the hand (dispense)",
+  "#2341: E at the board lays slice 2 on the next free spot",
+  "#2341: the first slice is kept as a spare on its spot",
+  "normal E takes butterKnife",
+  "spreading without butter is refused",
+  "E at the butter takes a dab, the knife dirty",
+  "E at the slice spreads the butter (makeSandwich.prep)",
+  "holding butterKnife before putting it down",
+  "E puts butterKnife on the worktop",
+  "#2341: E takes the cheese slice into the hand",
+  "#2341: E at the bread puts the cheese slice on it",
+  "#2341: E takes a cucumber slice into the hand",
+  "#2341: E at the bread puts a cucumber slice on it",
+  "#2341: E at the worktop puts the cucumber slice down loose there",
+  "#2341: the loose cucumber slice goes onto the bread too",
+  "the hob's egg is in the hand (#3156)",
+  "a raw egg is refused: 'Stek ägget först' (#3156)",
+  "the fried egg goes onto the bread and leaves the hand (#3156)",
+  "the sandwich and the egg are saved",
+  "E opens the front of plate",
+  "normal E takes plate",
+  "holding plate before putting it down",
+  "E puts plate on the worktop",
+  "normal E takes board",
+  "#2341: the slices ride the board in the hand",
+  "#2341: the board at the plate pushes both slices onto the plate",
+  "#2341: the plate is used",
+  "the board is back in its rack",
+  "E with the empty hand takes the sandwich (off the plate, remembered)",
+  "#2900: the bites' crumbs lie on a top under the sandwich or on the floor",
+  "#2341: each bite takes the sandwich to the mouth",
+  "four clicks eat it up: crumbs and makeSandwich.eat",
+  "#2876: the statistics count one sandwich",
+  "#2341: a bite off a plate leaves the plate dirty",
+  "#2341: E with the empty hand takes the spare (swapped in, plain)",
+  "#2341: E at the worktop lays the slice loose there",
+  "after a restart: the plain slice lies loose where it was, the portions left kept",
+  "after a restart: the tools still dirty and both goals kept",
+  "the coffee value survives"
+ ],
+ "uses": [
+  {
+   "the cucumber in the fridge with the knife": "Lägg gurkan på skärbrädan först"
+  },
+  {
+   "the board with the cucumber": ""
+  },
+  {
+   "the cucumber on the board with the knife 1": ""
+  },
+  {
+   "the cucumber on the board with the knife 2": ""
+  },
+  {
+   "the board with the cheese": ""
+  },
+  {
+   "the cheese on the board with the slicer": ""
+  },
+  {
+   "the bag with the empty hand 1": ""
+  },
+  {
+   "the knife with the slice in the hand": "Lägg ifrån dig brödskivan först"
+  },
+  {
+   "the board with slice 1": ""
+  },
+  {
+   "the bag with the empty hand 2": ""
+  },
+  {
+   "the board with slice 2": ""
+  },
+  {
+   "the slice with the empty butter knife": "Ta smör på smörkniven först"
+  },
+  {
+   "the butter": ""
+  },
+  {
+   "the slice with butter": ""
+  },
+  {
+   "the cheese slice with the empty hand": ""
+  },
+  {
+   "the bread with the cheese slice": ""
+  },
+  {
+   "a cucumber slice with the empty hand": ""
+  },
+  {
+   "the bread with a cucumber slice": ""
+  },
+  {
+   "the second cucumber slice": ""
+  },
+  {
+   "the loose cucumber slice": ""
+  },
+  {
+   "the bread with the second cucumber slice": ""
+  },
+  {
+   "the slice with the raw egg": "Stek ägget först"
+  },
+  {
+   "the slice with the fried egg": ""
+  },
+  {
+   "the plate with the board": ""
+  },
+  {
+   "the sandwich with the empty hand": ""
+  },
+  {
+   "the spare slice on the plate": ""
+  }
+ ],
+ "looseAim": {
+  "ok": true,
+  "at": [
+   511.62,
+   415.3544,
+   93.0
+  ],
+  "target": [
+   511.62,
+   415.3544,
+   93.0
+  ]
+ },
+ "piecesView": {
+  "eye": [
+   465.0,
+   235.0,
+   161.99999561309815
+  ],
+  "board": [
+   525.0,
+   250.0,
+   93.1
+  ],
+  "yaw": 90.00000000000003
+ },
+ "engine": "5.8.4-58902052+++UE5+Release-5.8"
+}
