@@ -197,6 +197,8 @@ def run():
 
     def take_from_pack():
         box = sv("PackBox").get_actor_location()
+        if not sv("PackOpen"):  # (#2341, a43af67a0: the first E opens the pack; as test_sausage_appliances.py)
+            yield from use(box, (370, box.y))
         yield from use(box, (370, box.y))
 
     def put_down(y=330):
