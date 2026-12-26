@@ -11170,8 +11170,8 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   across it, kept `edgeM` off the bank), which replaces the web's straight line with its "along the channel" fallback and
   never crosses a bank; `blocked` is the weekly shark swimming with its fin up, not its whole window; while the editor runs
   automation tests (`Automation RunTests` on the command line) `AttackOn` starts false, so the other swim tests are not
-  bitten by chance (`test_river_shark` turns it on with `AttackTest`, the web's `&shark=attack` rates); the harpoon cannot
-  hit it (#1953); no emoji. Check: `tests/test_river_shark.py` section 6.
+  bitten by chance (`test_river_shark` turns it on with `AttackTest`, the web's `&shark=attack` rates); no emoji. The
+  harpoon hits it (#2355, the harpoon's shark below). Check: `tests/test_river_shark.py` section 6.
 - **The shark on the rod (#2965, `river_fishing_shark.py` in `BP_LundenRiverFishing`).** The web's #1769 (`fishing.js`
   appetite, strike, caught, sharkSpot, landShark): `Appetite` adds the shark after the fish (`SharkAppetite`: `SHARK.bite`
   × (1 − distance / radius) from the controller, unless shy), as the last of `Weights`; a pick of it makes `Hooked` −1 with
@@ -11211,7 +11211,12 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   "Hajen slet sig från harpunen!" after a `no` / `timeout` or no answer in `FISHING.wait.answer`.
   *Deviations:* the room is asked with `SharkSpot`'s landing (1.6 m from the feet away from the river) where the web asks
   with the spear spot at the feet, so the carcass lies a little further up the bank; the swimmer's bank spot is not ported.
-  Checks: `tests/test_harpoon.py` step 4b.
+  The swimmer's attacking shark (#1947) is a target too (`HunterHit`, the web's `sharkHunt.target`): while
+  `BP_LundenRiverSwim`'s `AttackPhase` is 1 (on its way) and `AttackShow` > 0.5, 0.3 m under the water line at `AttackPos`
+  with the same radius (`BestFish` −3). Struck, `HunterStruck` (`SharkHunt.harpooned`) ends the attack (`AttackPhase` 2: it
+  sinks away) with the pause `attack.again` (`test.again` with `AttackTest`); no room is asked, and back in the gun
+  `LandSpearedShark` lays its fin at the feet with the same words, count and pling. A spear meeting it after the attack
+  brings nothing. Checks: `tests/test_harpoon.py` steps 4b and 4c.
 - **Caught fish (#2965, `river_fish_catch.py`):** the launcher's `unreal/Launcher/SharedRiverFish.cs` speaks the room's
   `rf` messages (`cloudflare/riverfish.js`): `on` / `off` as the game's `shared rf 1|0` says (the first fish's `TellNear`,
   every second: within `RIVER_FISH.sync.enter` 70 m of the nearest fish to join, beyond `leave` 90 m to leave; the web

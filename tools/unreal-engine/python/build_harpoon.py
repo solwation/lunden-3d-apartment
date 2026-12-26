@@ -30,7 +30,12 @@ The hand (build_hand.py, harpoon_hand.py) takes, pockets and puts it back as a c
 #2355: the weekly shark's fin is a target too (Harpoon.collect: radius hit.shark round its controller, 0.3 m under the water
 line): struck, the spear comes back empty and BP_LundenRiverFishing.SpearShark asks the room; back in the gun SpearSharkBack
 lets the station lay the fin at the feet ("Du harpunerade hajen! …", onSharkCatch) or say it tore loose.
-Not ported: the swimmer's attacking shark (#1947, sharkHunt.target), the room's refusal of a catch ("Fisken slet sig"
+#2355: the swimmer's attacking shark (#1947, BP_LundenRiverSwim's AttackPhase from river_shark_attack.py) is a target while it
+is on its way (Harpoon.collect, sharkHunt.target: phase warn and its fin more than half up; the target 0.3 m under the water
+line at its place, radius hit.shark). Struck (HunterStruck, SharkHunt.harpooned) the attack is over: it sinks away (AttackPhase
+2) with the usual pause before the next one (attack.again, test.again with AttackTest); no room is asked, and back in the gun
+the fin lies at the feet as the weekly shark's harpooned fin does (BP_LundenRiverFishing.LandSpearedShark).
+Not ported: the room's refusal of a catch ("Fisken slet sig"
 and HARPOON.verdict: the catch is believed as the rod's, river_fish_catch.py), the bank spot for a swimmer (Fishing.spearSpot:
 no swimming reach by the box in Unreal), the second fish target just over the surface (the web draws its fish there; Unreal
 draws them where they swim, #2952) and the box as a seat or a put-down surface.
@@ -77,6 +82,10 @@ LINE_COLOUR = "#f2f0e2"  # the web's LineBasicMaterial
 LINE_RADIUS = 0.15  # cm: the line's thickness (the web draws a 1 px line; *guess*)
 BUBBLE_LEVEL = 0.5  # Harpoon.shoot: sfx.bubbles(3, 0.5)
 SHARK_HIT = -2  # #2355: BestFish / Catch for the weekly shark's fin (a fish is its index, none -1)
+HUNTER_HIT = -3  # #2355: BestFish / Catch for the swimmer's attacking shark (#1947)
+SWIM = "/Game/Lunden/Generated/SiteWorld/BP_LundenRiverSwim"  # river_swim.py (built by build_site.py): the attacking shark's state
+SHARK_FILE = PROJECT.parents[1] / "tools/unreal-engine/shark-contract.json"  # attack.again / attack.test.again
+WARN = 1  # river_shark_attack.py AttackPhase: 0 idle, 1 on its way (the web's 'warn'), 2 leaving
 SOLID_PASSES = 3  # traces past Höje å's surface per step (Unreal only: the web leaves the water mesh out of its ray test)
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
 K, A = "KismetSystemLibrary:", "KismetArrayLibrary:"
@@ -222,7 +231,7 @@ def meshes(C, mats, stamp):
 
 # ---------- BP_LundenHarpoon ----------
 
-def variables(hand_class, fishing_class, door_class):
+def variables(hand_class, fishing_class, door_class, swim_class):
     snd = BP.get_object_reference_type(u.SoundBase.static_class())
     return {
         # constants (instance-editable, set by place from the contract)
@@ -237,7 +246,8 @@ def variables(hand_class, fishing_class, door_class):
         # state
         "Hand": BP.get_object_reference_type(hand_class), "Fishing": BP.get_object_reference_type(fishing_class),
         "Held": pp.BOOL, "Shown": pp.BOOL, "Phase": pp.INT, "P": pp.VEC, "Vel": pp.VEC, "PT": pp.REAL, "FiredAt": pp.REAL,
-        "Catch": pp.INT, "BestFish": pp.INT, "BestK": pp.REAL, "SharkHits": pp.INT,
+        "Catch": pp.INT, "BestFish": pp.INT, "BestK": pp.REAL, "SharkHits": pp.INT, "HunterHits": pp.INT,
+        "Swim": BP.get_object_reference_type(swim_class),
         # test log
         "Shots": pp.INT, "Hits": pp.INT, "Sticks": pp.INT, "Landings": pp.INT, "Takes": pp.INT, "Puts": pp.INT, "Asks": pp.INT,
         "Wets": pp.INT, "LastStick": pp.VEC, "LastCatchCm": pp.INT,
@@ -267,6 +277,46 @@ def location(g, name):
     return g.pure("Actor:K2_GetActorLocation", target=g.get(name))
 
 
+def hunter_graphs(bp, base):
+    """#2355: the swimmer's attacking shark as the spear's target (Harpoon.collect's `hunter`, SharkHunt.target / harpooned)."""
+    swim_cp = pp.class_path(SWIM)
+    again = json.loads(SHARK_FILE.read_text(encoding="utf-8"))["attack"]
+    # FindSwim(): the local swim reach's actor (it holds the attacking shark)
+    g, _ = pp.function(bp, "FindSwim")
+    g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Swim"))))
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=swim_cp)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    g.set("Swim", g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, swim_cp)))
+
+    # HunterHit(From, To): sharkHunt.target(): while it is on its way with its fin more than half up, 0.3 m under the water
+    # line at its place (AttackPos's Z is the water line there), radius hit.shark: BestFish HUNTER_HIT when met first
+    g, p = pp.function(bp, "HunterHit", [("From", pp.VEC), ("To", pp.VEC)])
+    g.run(base + "FindSwim")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Swim")))
+    g.branch(g.op("EqualEqual_IntInt", A=g.get("AttackPhase", swim_cp, g.get("Swim")), B=WARN))
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("AttackShow", swim_cp, g.get("Swim")), B=0.5))
+    seg = local_value(g, "HSeg", pp.VEC, v.sub(g, p["To"], p["From"]))
+    l2 = local_value(g, "HL2", pp.REAL, v.dot(g, seg, seg))
+    w = v.sub(g, v.sub(g, g.get("AttackPos", swim_cp, g.get("Swim")), v.vec(g, 0.0, 0.0, 30.0)), p["From"])
+    k = local_value(g, "Kh", pp.REAL, g.op("SelectFloat", A=g.op("FClamp", Value=v.f(g, "Divide", A=v.dot(g, w, seg), B=g.op("FMax", A=l2, B=1e-6)), Min=0.0, Max=1.0),
+                                            B=0.0, bPickA=g.op("Greater_DoubleDouble", A=l2, B=0.0)))
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.op("VSize", A=v.sub(g, w, v.mul(g, seg, k))), B=g.get("HitShark")))
+    g.branch(g.op("Less_DoubleDouble", A=k, B=g.get("BestK")))
+    g.set("BestFish", HUNTER_HIT)
+    g.set("BestK", k)
+
+    # HunterStruck() -> Struck: SharkHunt.harpooned: on its way, the attack is over (it leaves, sinking) with the usual pause
+    g, _ = pp.function(bp, "HunterStruck", [], [("Struck", pp.BOOL)])
+    g.run(base + "FindSwim")
+    g.fork(g.branch(g.pure(K + "IsValid", Object=g.get("Swim"))), g.y + 300).ret(Struck=False)
+    g.fork(g.branch(g.op("EqualEqual_IntInt", A=g.get("AttackPhase", swim_cp, g.get("Swim")), B=WARN)), g.y + 450).ret(Struck=False)
+    g.set("AttackPhase", 2, swim_cp, g.get("Swim"))
+    g.set("AttackCool", g.op("SelectFloat", A=float(again["test"]["again"]), B=float(again["again"]),
+                             bPickA=g.get("AttackTest", swim_cp, g.get("Swim"))), swim_cp, g.get("Swim"))
+    g.set("HunterHits", g.op("Add_IntInt", A=g.get("HunterHits"), B=1))
+    g.ret(Struck=True)
+
+
 def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     # FindHand(): the local player's hand, and this controller ticks after it (the gun is where the hand holds it)
     g, _ = pp.function(bp, "FindHand")
@@ -283,6 +333,8 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=fishing_cp)
     g.branch(g.pure(K + "IsValid", Object=found))
     g.set("Fishing", g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, fishing_cp)))
+
+    hunter_graphs(bp, base)
 
     # MuzzleAt() -> At: where the line is tied (Harpoon.muzzle)
     g, _ = pp.function(bp, "MuzzleAt", [], [("At", pp.VEC)])
@@ -380,6 +432,7 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     # #2355: then the weekly shark's fin (Harpoon.collect: its controller stands at the fin while it is up, river_shark.py;
     # the target 0.3 m under the water line there, radius hit.shark): BestFish SHARK_HIT
     s_ = g.fork(looped, g.y + 900)
+    s_.run(base + "HunterHit", From=p["From"], To=p["To"])  # (the attacking shark first; either is picked when met first)
     s_.run(fishing_cp + ":SharkFind", target=s_.get("Fishing"))
     shark = s_.get("Shark", fishing_cp, s_.get("Fishing"))
     s_.branch(s_.pure(K + "IsValid", Object=shark))
@@ -431,6 +484,14 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
 
     # Strike(Index): Harpoon.strike: back with the fish on the spear; it leaves the river (the rod's LandCatch hides it the same way)
     g, p = pp.function(bp, "Strike", [("Index", pp.INT)])
+    # #2355: the attacking shark: the spear comes back empty; struck while it was on its way the attack is over (Harpoon.strike)
+    hunter = g.branch(g.op("NotEqual_IntInt", A=p["Index"], B=HUNTER_HIT))
+    h = g.fork(hunter, g.y + 1800)
+    h.set("Hits", h.op("Add_IntInt", A=h.get("Hits"), B=1))
+    h.set("Phase", BACK)
+    h.set("PT", 0.0)
+    struck = h.node_of(base + "HunterStruck")
+    h.set("Catch", h.op("SelectInt", A=HUNTER_HIT, B=-1, bPickA=pp.out(struck, "Struck")))
     # #2355: the shark's fin: back without a fish on the spear, the room asked (BP_LundenRiverFishing.SpearShark)
     shark_hit = g.branch(g.op("NotEqual_IntInt", A=p["Index"], B=SHARK_HIT))
     s_ = g.fork(shark_hit, g.y + 900)
@@ -462,6 +523,14 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     # Landed(): Harpoon.landed and Fishing.landSpeared: the spear in the gun; a fish it brought lies at the player's feet
     g, _ = pp.function(bp, "Landed")
     g.run(base + "Dock")
+    # #2355: the attacking shark: its fin at the feet now (no room is asked: Harpoon.landed, Fishing.landSpearedShark)
+    hunter_back = g.branch(g.op("NotEqual_IntInt", A=g.get("Catch"), B=HUNTER_HIT))
+    h = g.fork(hunter_back, g.y + 1800)
+    h.set("Catch", -1)
+    h.set("Landings", h.op("Add_IntInt", A=h.get("Landings"), B=1))
+    h.run(base + "FindFishing")
+    h.branch(h.pure(K + "IsValid", Object=h.get("Fishing")))
+    h.run(fishing_cp + ":LandSpearedShark", target=h.get("Fishing"))
     # #2355: the shark: the fishing station lands it (or says it tore loose) once the room has answered
     shark_back = g.branch(g.op("NotEqual_IntInt", A=g.get("Catch"), B=SHARK_HIT))
     s_ = g.fork(shark_back, g.y + 900)
@@ -640,7 +709,10 @@ def make_controller(digest):
     door_class = u.load_class(None, pp.class_path(DOOR))
     if not door_class:
         raise RuntimeError("BP_LundenSwingDoor is required (build_interaction.py before this builder)")
-    vars_ = variables(hand_class, fishing_class, door_class)
+    swim_class = u.load_class(None, pp.class_path(SWIM))
+    if not swim_class:
+        raise RuntimeError("BP_LundenRiverSwim is required (build_site.py before this builder)")
+    vars_ = variables(hand_class, fishing_class, door_class, swim_class)
     pp.variables(bp, vars_)
     for name in vars_:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -744,7 +816,7 @@ def place(actors, cls, C, door_cls, mats, made, sounds_, digest):
 def build(check=False):
     C = contract()
     stamp = hashlib.sha256(json.dumps(C, sort_keys=True).encode())
-    for path in (Path(__file__), Path(lift_audio.__file__)):
+    for path in (Path(__file__), Path(lift_audio.__file__), SHARK_FILE):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     digest = stamp.hexdigest()
     if check:

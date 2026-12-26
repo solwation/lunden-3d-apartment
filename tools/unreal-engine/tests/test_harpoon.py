@@ -16,6 +16,9 @@ PIE on L_Lunden at 13:00 (the sky's clock stopped, so the river's fish stand sti
    the longest catch.
    #2355: the weekly shark's fin is a target: the spear's step through it picks it; struck, the spear comes back empty and
    (without a room) the fin lies at the player's feet, counted as the shark's catch (sharkFin, its Djurbok card).
+   #2355: the swimmer's attacking shark (#1947) is a target while it is on its way with its fin more than half up; struck, the
+   attack is over (it leaves, with attack.again's pause) and its fin lies at the feet the same way; a spear meeting it after
+   that changes nothing.
 5. E aimed at its home puts the gun back; E on the lid shuts it and the gun is hidden again.
 Pictures under Saved/Harpoon3066 when rendering.
 """
@@ -375,6 +378,69 @@ def harpoon():
         look_at(fin.get_actor_location() + away.normal() * 90)  # (the gun's placing ghost stands where the view meets the ground)
         yield from frames(.3)
         yield from photo("shark-fin-at-feet")
+
+        # 4c. #2355: the swimmer's attacking shark (river_shark_attack.py in BP_LundenRiverSwim; sharkHunt.target) is a target
+        # while it is on its way (AttackPhase 1) with its fin more than half up: 0.3 m under the water line at its place.
+        # Struck (SharkHunt.harpooned) it leaves (AttackPhase 2) with attack.again's pause; back in the gun its fin lies at the
+        # feet as the weekly shark's does (no room asked). Struck again while it leaves: nothing (harpooned() is false).
+        swims = u.GameplayStatics.get_all_actors_with_tag(game, "river-swim:local")
+        if len(swims) != 1:
+            raise RuntimeError(f"One local swim actor expected, found {len(swims)}")
+        swim = swims[0]
+        swim.set_editor_property("AttackTest", False)
+
+        def hunter(show):
+            swim.set_editor_property("AttackPhase", 1)
+            swim.set_editor_property("AttackShow", show)
+            swim.set_editor_property("AttackPos", aim + u.Vector(0, 0, 30))
+        sharks[0].set_actor_location(aim + u.Vector(0, 0, 30 + C["harpoon"]["hitShark"] + 400), False, True)  # (the weekly one out of reach)
+        hunter(1.0)
+        ctrl.call_method("FishHit", (aim - u.Vector(150, 0, 0), aim + u.Vector(150, 0, 0)))
+        aimed = {"step": "attacking shark target", "best": prop("BestFish"), "k": round(prop("BestK"), 3)}
+        hunter(0.4)
+        ctrl.call_method("FishHit", (aim - u.Vector(150, 0, 0), aim + u.Vector(150, 0, 0)))
+        aimed["lowFin"] = prop("BestFish")
+        swim.set_editor_property("AttackPhase", 0)
+        swim.set_editor_property("AttackShow", 1.0)
+        ctrl.call_method("FishHit", (aim - u.Vector(150, 0, 0), aim + u.Vector(150, 0, 0)))
+        aimed["idle"] = prop("BestFish")
+        result["play"].append(aimed)
+        if aimed["best"] != -3 or abs(aimed["k"] - .5) > .01 or aimed["lowFin"] != -1 or aimed["idle"] != -1:
+            raise RuntimeError(f"The spear's step through the attacking shark's fin must pick it only on its way with the fin up: {aimed}")
+        fins_before = sum(1 for k in fishing.get_editor_property("FinUsed") if k)
+        counted_before, card_before = counters(), card("fish:shark")
+        hits, landed_before, hunters = prop("Hits"), fishing.get_editor_property("SpearLanded"), prop("HunterHits")
+        hunter(1.0)
+        ctrl.set_editor_property("P", player.player_camera_manager.get_camera_location() + u.Vector(0, 0, 300))
+        ctrl.call_method("Strike", (-3,))
+        ended = {"step": "attacking shark struck", "hits": prop("Hits") - hits, "catch": prop("Catch"), "phase": prop("Phase"),
+                 "hunterHits": prop("HunterHits") - hunters, "attackPhase": swim.get_editor_property("AttackPhase"),
+                 "cool": swim.get_editor_property("AttackCool"), "carriedHidden": prop("Carried").get_editor_property("hidden")}
+        yield from until_ready(4)
+        yield from frames(.3)
+        used = list(fishing.get_editor_property("FinUsed"))
+        counted, after = counters(), card("fish:shark")
+        ended.update({"catchAfter": prop("Catch"), "landed": fishing.get_editor_property("SpearLanded") - landed_before,
+                      "fins": sum(1 for k in used if k) - fins_before, "notice": str(fishing.get_editor_property("Notice")), "held": held(),
+                      "sharkFin": counted.get("sharkFin", 0) - counted_before.get("sharkFin", 0), "card": list(after), "cardBefore": list(card_before),
+                      "attackPhaseAfter": swim.get_editor_property("AttackPhase")})
+        result["play"].append(ended)
+        if ended["hits"] != 1 or ended["catch"] != -3 or ended["phase"] != 3 or ended["hunterHits"] != 1 or ended["attackPhase"] != 2 \
+                or abs(ended["cool"] - SHARK["attack"]["again"]) > 1e-3 or not ended["carriedHidden"] or ended["catchAfter"] != -1 \
+                or ended["landed"] != 1 or ended["fins"] != 1 or ended["notice"] != SHARK["texts"]["speared"] or ended["held"] != index \
+                or ended["sharkFin"] != 1 or after[1] != card_before[1] + 1 or ended["attackPhaseAfter"] == 1:
+            raise RuntimeError(f"A harpooned attacking shark must end the attack and leave its fin at the feet: {ended}")
+        hits, hunters, landed_before = prop("Hits"), prop("HunterHits"), fishing.get_editor_property("SpearLanded")
+        swim.set_editor_property("AttackPhase", 2)
+        ctrl.call_method("Strike", (-3,))
+        late = {"step": "attacking shark already leaving", "hits": prop("Hits") - hits, "catch": prop("Catch"),
+                "hunterHits": prop("HunterHits") - hunters}
+        yield from until_ready(4)
+        late["landed"] = fishing.get_editor_property("SpearLanded") - landed_before
+        result["play"].append(late)
+        if late["hits"] != 1 or late["catch"] != -1 or late["hunterHits"] != 0 or late["landed"] != 0:
+            raise RuntimeError(f"A spear meeting the attacking shark after the attack must bring nothing: {late}")
+        yield from photo("attacking-shark-fin-at-feet")
 
         # 5. back to the box: E at its home puts it back, E on the lid shuts it
         pawn.set_actor_location(u.Vector(stand.x, stand.y, box["location"][2] + half + 40), False, True)
