@@ -13,7 +13,7 @@ const vehicle = (id, area, zone, x, z) => [id, { id, area, zone, feet: [x, 0, z]
 
 test('each bike leaves its rack backwards past the rack footprint', () => {
   const vehicles = new Map([vehicle('yard-bicycle-0', 'yard', 'omgivning', 10, 5), vehicle('garage-bicycle-3', 'garage', 'kvarteret', -20, 4),
-    vehicle('courtyard-bicycle-1', 'courtyard', 'gard', 2, 2), vehicle('storage-bicycle-0', 'storage', 'kvarteret', 0, 0)]);
+    vehicle('courtyard-bicycle-1', 'courtyard', 'gard', 2, 2)]);
   const footprints = [{ id: 'parked_yard_rack_1', area: 'yard', foot: [[9.8, 4.8], [10.5, 4.8], [10.5, 5.2], [9.8, 5.2]] },
     { id: 'parked_garage_rack_2', area: 'garage', foot: [[-21, 3.5], [-19, 3.5], [-19, 4.3], [-21, 4.3]] }];
   const rows = bicyclesMeasurements([bike('yard-0-1', 10, 5, Math.PI), bike('courtyard-1', 2, 2, 0)],
@@ -29,6 +29,23 @@ test('each bike leaves its rack backwards past the rack footprint', () => {
   // no rack: only the bike's own length out
   assert.ok(Math.abs(rows[1].departure[0] - (2 - half) * 100) < .01);
   assert.deepEqual(rows[1].parts, ['parked_courtyard-bicycle-1', 'parked_courtyard-bicycle-1_2']);
+});
+
+test('a storage cage bike leaves through its door and goes back (#2357)', () => {
+  const vehicles = new Map([vehicle('storage-bicycle-0', 'storage', 'kvarteret', -3.9, 5.25)]);
+  // a cage whose front is its north side (out = -z), the bike 0.45 m inside it, lying east-west (yaw 0)
+  const stored = { ...bike('storage-cage-12', -3.9, 5.25, 0), extractDir: { x: 0, y: 0, z: -1 }, restoreOnDismount: true,
+    cageDoor: { hx: -4.65, hz: 4.8 }, pick: { position: { x: -3.9, y: 0.525, z: 5.25 } }, partial: false };
+  const [row] = bicyclesMeasurements([], [], { vehicles, footprints: [] }, [stored]);
+  assert.equal(row.area, 'storage');
+  assert.equal(row.cageDoor, 'door_garage_cage_xm465_z480');
+  assert.equal(row.restore, true);
+  assert.equal(row.rack, null);
+  // across its own axis: 0.45 m to the front line, the radius and 0.18 m
+  const out = .45 + BICYCLE.radius + .18;
+  assert.ok(Math.abs(row.departure[1] - (5.25 - out) * 100) < .01 && Math.abs(row.departure[0] + 390) < .01);
+  assert.deepEqual(row.pick, [-390, 525, 52.5]);
+  assert.throws(() => bicyclesMeasurements([], [], { vehicles, footprints: [] }, [{ ...stored, cageDoor: null }]), /cage door/);
 });
 
 test('the bicycle contract is current', () => {

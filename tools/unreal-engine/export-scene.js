@@ -1837,7 +1837,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // #2702: the other yard, courtyard and bike-room bicycles (their parts are in omgivning, gard and kvarteret)
     if (['gard', 'kvarteret'].every(zone => wanted.includes(zone))) {
       const { bicyclesMeasurements } = await import('./export-yard-bicycle.js');
-      measurements.interaction.bicycles = bicyclesMeasurements(world.bicycles, extra.garage.bicycles, parked);
+      measurements.interaction.bicycles = bicyclesMeasurements(world.bicycles, extra.garage.bicycles, parked, extra.garage.storageBicycles ?? []); // #2357: and the storage cages'
     }
     // #2703: the rental e-scooters: their model zone and the web's own placement
     const { scooterModel, scooterMeasurements } = await import('./export-scooters.js');

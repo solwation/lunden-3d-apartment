@@ -6905,8 +6905,11 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
 - **Export.** `export-yard-bicycle.js` writes `interaction.yardBicycle` (#2357: the bike by Hus L and the shared handling
   in centimetres) and `interaction.bicycles` (#2702): every yard, courtyard and bike-room bicycle with its exported
   parked parts, home, yaw, rack and the way out of the rack (backwards as `mountBicycle` extracts, past the rack's own
-  footprint by half the bike, its radius and 0.18 m) and its pick point. The storage cages' bikes are not in it.
-  The exporter splits the courtyard and bike-room batches at the web's existing vertex ranges (#3032). Each bicycle
+  footprint by half the bike, its radius and 0.18 m) and its pick point. #2357 adds the storage cages' 11 bikes
+  (`garage.storageBicycles`, area `storage`): their way out is through the cage door (`extractDir`, the door's `out`),
+  past the cage's front line by the bike's extent that way, its radius and 0.18 m; the row carries the door's
+  interaction id (`cageDoor`), `restore` and, for our own cage's half-drawn bike, `partial`.
+  The exporter splits the courtyard, bike-room and storage batches at the web's existing vertex ranges (#3032, #2357). Each bicycle
   has independent parked nodes. The web and export use the same occupied slots: two in each of the two yard racks,
   two in the courtyard rack and two in each of the five garage parking areas. Rack stands and other triangles remain stationary.
 - **Contract.** `bicycle-contract.mjs` (`--check`) hashes the web bodies the port follows (`mountBicycle`,
@@ -6938,9 +6941,13 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   still stops the bike, as before (the web lets it fall). E in the air, or with no safe side, keeps the rider on and puts
   "Här finns ingen säker plats att kliva av." on the badge (the web says it in the rider's bubble). The scooters share
   the substeps, the speed terms and (#3040) the take-off.
-- **Not ported.** The storage cages' bikes (their cage doors and
-  `restoreOnDismount`), the steered fork and handlebar, the lean and standing climb (#3226), the bell, other players'
-  bikes.
+- **Storage cages (#2357).** A storage bike's controller has `CageDoorId`, `Restore` and its home (`Home`,
+  `HomeHeading`, `HomePick`). `CageDoorOpen` finds the door by its `interact:<id>` tag and lets `Mount` go on only while
+  the door is wanted open and stands at least 0.2 rad from shut (`mountBicycle`); `EndRide` calls `RestoreHome`
+  (`bike.restore`): the parked parts show again, the ride copy hides, and the pose, feet, heading and pick go back to
+  the cage. Our cage's half-drawn bike has no crank, so only its wheels turn.
+- **Not ported.** The steered fork and handlebar, the lean and standing climb (#3226), the bell, other players'
+  bikes (#3045).
 - **Verification.** `tests/bicycles-export.test.mjs` (the exit and pick against a rack, the contract current) and
   `tests/test_bicycles.py` (`-WithRhi`): three other yard bikes (one with the basketball in the hand, one also taken
   down the courtyard ramp): the stock pick and E, the measured exit, only that bike moving, the ride with both wheels'
@@ -6951,7 +6958,10 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   wheels turned by the distance over the wheel radius, the crank turning and the pedals level on the Hus L bike's
   aisle, then a jump off a kicker on a test strip above the map (take-off at the ramp's top, the flight's clearance and
   landing), E in the air and E on the narrow strip both refused with the line. Results:
-  [docs/verification/3033/](../verification/3033/README.md).
+  [docs/verification/3033/](../verification/3033/README.md). `tests/test_storage_bicycle.py` (#2357, `-WithRhi`): a storage
+  bike and our cage's half-drawn one: no mount with the door shut, E opens the door, the stock pick and E take the bike
+  out to its exit, W along the aisle, E puts it back in its cage (pose, pick and parts) and it can be taken out again.
+  Results: [docs/verification/2357/](../verification/2357/README.md).
 
 ## Roof picnic shared with the room (#2700)
 

@@ -1116,14 +1116,15 @@
           }
         },
         "bicycles": {
-          "description": "#2702: every other rideable yard, courtyard and bike-room bicycle: its parked parts, home, rack exit and pick in Unreal centimetres (the handling is yardBicycle.motion).",
+          "description": "#2702: every other rideable yard, courtyard and bike-room bicycle: its parked parts, home, rack exit and pick in Unreal centimetres (the handling is yardBicycle.motion). #2357: the storage cages' bikes (area storage) also name their cage door's interaction id, go back into the cage on dismount (restore) and mark our cage's half-drawn bike (partial).",
           "type": "array",
           "items": {
             "type": "object", "additionalProperties": false,
             "required": ["id", "webId", "area", "zone", "rack", "parts", "home", "yaw", "pick", "departure"],
             "properties": {
               "id": { "type": "string" }, "webId": { "type": "string" },
-              "area": { "enum": ["yard", "courtyard", "garage"] }, "zone": { "type": "string" },
+              "area": { "enum": ["yard", "courtyard", "garage", "storage"] }, "zone": { "type": "string" },
+              "cageDoor": { "type": "string", "pattern": "^door_garage_cage_" }, "restore": { "type": "boolean" }, "partial": { "type": "boolean" },
               "rack": { "type": ["string", "null"] },
               "parts": { "type": "array", "minItems": 1, "items": { "type": "string" } },
               "home": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number" },

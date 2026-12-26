@@ -15,6 +15,10 @@ there is safe ground (Player.bikeStanding); the bike stays where it was left unt
 crank and two pedals, each on a pivot at its hub / axle / pedal centre; meshes under YardBicycle/Parts), which the ride
 turns every frame (yard_bicycle_ride.py TurnParts); the ride takes off over crests and lands (bicycleTakeoff), and E
 with no safe side, or in the air, says "Här finns ingen säker plats att kliva av.".
+#2357: the storage cages' bikes (interaction.bicycles area "storage", garage.storageBicycles) are taken out only while
+their cage door stands open (Player.mountBicycle: the door wanted open and at least DOOR_OPEN rad from shut), leave
+through it to their measured exit, and go back into the cage, parked as before, when the rider gets off
+(restoreOnDismount, bike.restore).
 Ends with LUNDEN_YARD_BICYCLE_OK.
 """
 
@@ -47,6 +51,7 @@ STAMP = "Lunden.YardBicycle"
 ME = ride.ME
 PITCH = -14.3  # the view's pitch on mounting (deg)
 FALL_CM = 2000  # #3033: how far below a flying bike the ground is looked for (the web's support has no limit)
+DOOR_OPEN = 0.2  # rad: a cage door must stand at least this far open to take its bike out (player.js mountBicycle)
 SCOOTER = None  # #3040: the e-scooters' contract (build_scooters.py): their take-off, slow motion, chase camera, speedometer, eye
 
 
@@ -98,6 +103,47 @@ def show_copies(bp):
     g.fork(done, 850).set("LeftSource", True)
 
 
+def cage_door(bp):
+    """#2357: Open is true for a bike without a cage door; for a storage bike only while that door (the interactable
+    tagged interact:<CageDoorId>) is wanted open and stands at least DOOR_OPEN from its shut rotation."""
+    door = pp.class_path(DOOR)
+    g, _ = pp.function(bp, "CageDoorOpen", outputs=[("Open", pp.BOOL)])
+    caged = g.fork(g.branch(string_eq(g, g.get("CageDoorId"), "")), 450)
+    g.ret(Open=True)
+    g = caged
+    name = g.pure("KismetStringLibrary:Conv_StringToName",
+                  InString=g.pure("KismetStringLibrary:Concat_StrStr", A="interact:", B=g.get("CageDoorId")))
+    found = pp.out(g.node_of(ride.GAME + "GetAllActorsWithTag", Tag=name), "OutActors")
+    missing = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.pure(ride.ARR + "Array_Length", TargetArray=found), B=1)), 750)
+    missing.ret(Open=False)
+    typed = g.cast(g.item(found, 0), ["CastToActor"], u.Actor.static_class(), u.load_class(None, door))
+    quat = lambda rotator: g.op("Conv_RotatorToQuaternion", InRot=rotator)
+    apart = g.op("Quat_AngularDistance", A=quat(g.pure("Actor:K2_GetActorRotation", typed)),
+                 B=quat(g.get("ClosedRotation", door, typed)))
+    g.ret(Open=ride.both(g, g.get("TargetOpen", door, typed), ride.number(g, "GreaterEqual", apart, DOOR_OPEN)))
+
+
+def restore_graph(bp):
+    """#2357: bike.restore: a storage bike goes back into its cage as it stood: the parked parts show again, the ride copy
+    hides, the pose, feet, heading and pick are its home's and its parking box is off (the cage holds it)."""
+    g, _ = pp.function(bp, "RestoreHome")
+    g.branch(g.get("Restore"))
+    g.set("LeftSource", False)
+    g.set("Feet", g.get("Home"))
+    g.set("Heading", g.get("HomeHeading"))
+    g.set("Pitch", 0)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bike"), NewLocation=g.get("Home"),
+          NewRotation=ride.rotation(g, g.get("HomeHeading")), bSweep=False, bTeleport=True)
+    clones, _, done = g.loop(g.get("RideParts"))
+    g.run("Actor:SetActorHiddenInGame", clones, bNewHidden=True)
+    g = g.fork(done, 450)
+    parts, _, done = g.loop(g.get("OriginalParts"))
+    g.run("Actor:SetActorHiddenInGame", parts, bNewHidden=False)
+    g = g.fork(done, 850)
+    g.run("Actor:K2_SetActorLocation", g.get("Pick"), NewLocation=g.get("HomePick"), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorEnableCollision", g.get("Parking"), bNewActorEnableCollision=False)
+
+
 def mount_graph(bp, spec):
     g, _ = pp.function(bp, "Mount")
     g.set("Controller", g.pure(ride.GAME + "GetPlayerController", PlayerIndex=0))
@@ -118,6 +164,7 @@ def mount_graph(bp, spec):
     g.set("CentreHeight", ride.number(g, "Add", half, 2.5))
     reach = g.op("Vector_Distance", V1=ride.position(g), V2=ride.position(g, "Pick"))
     g.branch(ride.number(g, "LessEqual", reach, spec["motion"]["mountReach"]))
+    g.branch(pp.out(g.run(ME + "CageDoorOpen"), "Open"))  # #2357: a storage bike only through its open cage door
     g.run(ride.ARR + "Array_Clear", TargetArray=g.get("TraceIgnore"))
     for name in ("Rider", "Pick"):
         g.run(ride.ARR + "Array_Add", TargetArray=g.get("TraceIgnore"), NewItem=g.get(name))
@@ -171,6 +218,7 @@ def end_ride(bp):
     parked = ride.vector(g, "Add", g.get("Feet"), ride.xyz((0, 0, 55)))
     g.run("Actor:K2_SetActorLocation", g.get("Pick"), NewLocation=parked, bSweep=False, bTeleport=True)
     g.run("Actor:SetActorEnableCollision", g.get("Parking"), bNewActorEnableCollision=True)
+    g.run(ME + "RestoreHome")  # #2357: a storage bike goes back into its cage (restoreOnDismount)
     g.branch(ride.valid(g, g.get("Movement")))
     g.run("CharacterMovementComponent:SetMovementMode", g.get("Movement"),
           NewMovementMode="MOVE_Walking", NewCustomMode=0)
@@ -271,12 +319,17 @@ def build_class(spec, digest, check):
         "CrankAngle": pp.REAL, "CrankRate": pp.REAL, "CrankWant": pp.REAL, "RideAccel": pp.REAL, "RideSlope": pp.REAL,
         "UseId": pp.STRING, "RearGround": pp.REAL, "FrontGround": pp.REAL, "Hand": obj(u.load_class(None, pp.class_path(pp.HAND))), "Stowed": pp.BOOL, "Pitch": pp.REAL, "StowIndex": pp.INT, "StowThing": obj(u.Actor.static_class()), "StowBox": obj(u.Actor.static_class()),
         "Clear": pp.REAL, "StepClear": pp.REAL,  # #3040
+        # #2357: a storage cage's bike: its door, and its home to go back to
+        "CageDoorId": pp.STRING, "Restore": pp.BOOL, "Home": pp.VEC, "HomeHeading": pp.REAL, "HomePick": pp.VEC,
     })
     for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active",
-                 "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed"):
+                 "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed",
+                 "CageDoorId", "Restore", "Home", "HomeHeading", "HomePick"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     if SCOOTER:
         scooter_ride.install(bp, SCOOTER, scooter_ride.make_widget(SCOOTER))
+    cage_door(bp)
+    restore_graph(bp)
     end_ride(bp)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     ground, motion = contract["ground"], contract["motion"]
@@ -390,7 +443,9 @@ def place(actors, bike, motion, cls, parts, pieces, digest):
                                  "Feet": u.Vector(*bike["home"]), "Heading": bike["yaw"], "UseId": bike["id"],
                                  "Departure": u.Vector(*bike["departure"]),
                                  "Wheels": [pivots["rear"], pivots["front"]], "Crank": pivots["crank"],
-                                 "Pedals": [pivots["pedal-up"], pivots["pedal-down"]]})
+                                 "Pedals": [pivots["pedal-up"], pivots["pedal-down"]],
+                                 "CageDoorId": bike.get("cageDoor") or "", "Restore": bool(bike.get("restore")),
+                                 "Home": u.Vector(*bike["home"]), "HomeHeading": bike["yaw"], "HomePick": u.Vector(*bike["pick"])})
     return actor_count(pieces)
 
 
@@ -426,7 +481,8 @@ def cut_parts(bikes, parts, check):
                 row.append((kind, made[key][1]))
             rows.append(row)
         turning = {kind for row in rows for kind, _ in row}
-        if not {"rear", "front", "crank"} <= turning:
+        # #2357: our cage's half-drawn bike (garage.js `partial`: frame and tyres, no crank) turns its wheels only
+        if not ({"rear", "front"} if bike.get("partial") else {"rear", "front", "crank"}) <= turning:
             raise RuntimeError(f"{bike['id']}: no wheels or crank found in its parts ({sorted(turning)})")
         out[bike["id"]] = rows
     return out

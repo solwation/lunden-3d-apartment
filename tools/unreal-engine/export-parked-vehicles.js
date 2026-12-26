@@ -82,12 +82,13 @@ function geometryForRanges(source, ranges) {
 
 // #3032: the web keeps these non-indexed triangles batched and records each bike's
 // vertex interval. Give the exporter a mesh per interval, keeping racks and any other
-// triangles from the original mesh in a stationary remainder.
+// triangles from the original mesh in a stationary remainder. #2357: the storage cages' bikes too.
+export const SPLIT_BICYCLE_AREAS = ['courtyard', 'garage', 'storage'];
 export function splitBicycleBatches(meshes) {
   for (const [mesh, source] of [...meshes]) {
     const rows = source.instances.get(undefined);
     const area = rows?.[0]?.vehicle.area;
-    if (area !== 'courtyard' && area !== 'garage') continue;
+    if (!SPLIT_BICYCLE_AREAS.includes(area)) continue;
     const geometry = mesh.geometry;
     const size = geometry.attributes.position.count;
     const ordered = [...rows].sort((a, b) => a.start - b.start);

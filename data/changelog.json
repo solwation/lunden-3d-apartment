@@ -1,4 +1,5 @@
 [
+  {"id": 2363, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du ta ut cyklarna i garagets förrådsburar genom den öppna burdörren, och när du kliver av står cykeln åter i sin bur.", "issues": [2357]},
   {"id": 2362, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet syns brödskivor som någon lagt på bänken och korvbröd på skärbrädan i delade rum.", "issues": [2341], "group": "kitchen"},
   {"id": 2361, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet syns spindeldräktens röda handskar och blå ärmar, och armarna klättrar, skjuter nät och svingar med dig.", "issues": [3233]},
   {"id": 2360, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du simma och dyka i hela Höje å, inte bara en bit öster om bilbron.", "issues": [3335]},
