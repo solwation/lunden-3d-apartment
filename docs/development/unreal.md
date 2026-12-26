@@ -2093,16 +2093,17 @@ reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.c
 - **Kaffekask (#2341, #169).** A whisky bottle aimed at a cup that stands out: `BP_LundenDrinks.PourCup` (before
   `PourWine`) calls `BP_LundenCoffee.HeldIntoCup`, which adds `DRINKS.pour.cup.whisky.add` (0.12, never over full) to
   `CupWhisky` and the fill; the bottle tips with the pour sound and the hint reads "Tryck E för att hälla whisky i
-  koppen". The colour blends the whisky in by its amount x tint (gamma 2.2 instead of the sRGB curve, within 0.003 of
+  koppen", or "… i koppen med kaffekask" once coffee and whisky are both in it (`cups.js` `target.name`). The colour blends the whisky in by its amount x tint (gamma 2.2 instead of the sRGB curve, within 0.003 of
   `Contents.color`); steam and Kaffeturbo count only the coffee. A sip counts the statistic `kask` with coffee and
   whisky in it, else the biggest part (`main.js` onSip). Saved as `l1007.coffee.whisky.<i>`. `RestoreCoffee` and the
   tick size `CupWhisky` to the cups, so a `Level_l1007_coffee` generated before the whisky (an empty array) no longer
   logs an invalid index every frame.
 - **Overflow (#2341, #288, `Cup.overflow`).** E on a full cup with the whisky bottle, the carton or the jug (with at
   least 0.05 in it; it loses 0.05) refuses with "Koppen är full" and runs over: `SpillAt` tips what is held, puts the
-  splash 7 cm towards the viewer in the drink's colour and takes `penalties.spill`. The cup keeps what it had.
-- **Not ported:** shared cups (#2775; their contents `d` will carry the milk and whisky); the hint's name "koppen med
-  kaffekask"; the whisky bottle is not emptied by a splash (the web's bottles are not either).
+  splash 7 cm towards the viewer in the drink's colour and takes `penalties.spill`. The cup keeps what it had, and the
+  carton its milk (`milk.js` `pour` drains nothing). `test_coffee_kask` checks the bottle and the jug, `test_coffee_milk`
+  the carton.
+- **Not ported:** shared cups (#2775; their contents `d` will carry the milk and whisky); the whisky bottle is not emptied by a splash (the web's bottles are not either).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_coffee.py        (lock BP_LundenCoffee)

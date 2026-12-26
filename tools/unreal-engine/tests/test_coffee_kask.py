@@ -2,11 +2,11 @@
 
 1. Two cups out of the cupboard onto the worktop; the first gets coffee (a shortcut: CupAmounts 0.6, as test_coffee_milk).
 2. A whisky bottle in the hand aimed at the coffee: the hint offers the whisky; E pours DRINKS.pour.cup.whisky.add, the
-   bottle tips, and the coffee takes the whisky's colour (Contents.color).
+   bottle tips, and the coffee takes the whisky's colour (Contents.color); then the hint names "koppen med kaffekask".
 3. A full cup (shortcut: CupAmounts 1) with the bottle: "Koppen är full", and it runs over (Cup.overflow): a whisky
    splash beside it, penalties.spill; the cup keeps what it had.
 4. The jug with coffee in it on the full cup runs it over too: the jug loses 0.05, a coffee splash; nothing goes in.
-   The milk carton on the full cup runs it over (test_coffee_milk covers the refusal).
+   The milk carton on the full cup runs it over (test_coffee_milk checks its refusal and splash).
 5. Restart: the whisky in the cup comes back from the profile, with its colour.
 6. A sip from the kaffekask counts as `kask` (main.js onSip), only its coffee share as coffee (Kaffeturbo).
 Copy to Content/Python and run with filter Editor.Python.Lunden.test_coffee_kask (-WithRhi for the pictures).
@@ -257,7 +257,12 @@ def run():
         check("the bottle tips as it pours", drinks("PourThing") == held(), thing=str(drinks("PourThing")))
         ok, seen = kask_colour(0, 0.6, 0, add)
         check("the coffee takes the whisky's colour (Contents.color)", ok, **seen)
-        yield from seconds(1.2)
+        yield from seconds(0.2)
+        hint = drinks("HintWords")
+        result["kask hint"] = hint
+        check("the hint names the cup with whisky in the coffee (cups.js target.name)",
+              hint == "Tryck E för att hälla whisky i koppen med kaffekask", hint=hint)
+        yield from seconds(1.0)
         yield from look_at_cups("kask")
         # 3. the bottle on a full cup: refused, and it runs over
         state["kitchen"].set_editor_property("CupAmounts", [1.0, 0.0, 0.0])  # (shortcut: a cup to the brim)

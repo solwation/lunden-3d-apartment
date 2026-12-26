@@ -328,10 +328,19 @@ def build_functions(bp, me, hand_path):
     where = c.pure("Actor:K2_GetActorLocation", target=c.pure("Actor:GetAttachParentActor", target=hit))
     c.branch(c.op("Greater_DoubleDouble", A=c.pure(M + "Vector_Distance", V1=where, V2=c.item(
         c.get("CupHomes", pp.class_path(COFFEE), cups), at)), B=1.0))
-    full = c.op("Greater_DoubleDouble", A=c.item(c.get("CupAmounts", pp.class_path(COFFEE), cups), at), B=0.995)
-    c.set("WineHint", c.op("SelectString", A="Koppen är full", B=c.op(
-        "SelectString", A="Tryck X för att hälla whisky i koppen", B="Tryck E för att hälla whisky i koppen",
-        bPickA=p["Pad"]), bPickA=full))
+    fill = c.item(c.get("CupAmounts", pp.class_path(COFFEE), cups), at)
+    full = c.op("Greater_DoubleDouble", A=fill, B=0.995)
+    # cups.js target.name: coffee and whisky in it (Contents.has, over 0.005 each) is "koppen med kaffekask" (#169)
+    milk = c.op("FClamp", Value=c.item(c.get("CupMilk", pp.class_path(COFFEE), cups), at), Min=0, Max=fill)
+    whisky = c.op("FClamp", Value=c.item(c.get("CupWhisky", pp.class_path(COFFEE), cups), at), Min=0,
+                  Max=c.op("Subtract_DoubleDouble", A=fill, B=milk))
+    black = c.op("Subtract_DoubleDouble", A=c.op("Subtract_DoubleDouble", A=fill, B=milk), B=whisky)
+    kask = c.op("BooleanAND", A=c.op("Greater_DoubleDouble", A=black, B=0.005),
+                B=c.op("Greater_DoubleDouble", A=whisky, B=0.005))
+    name = c.op("SelectString", A="koppen med kaffekask", B="koppen", bPickA=kask)
+    c.set("WineHint", c.op("SelectString", A="Koppen är full", B=_cat(c, c.op(
+        "SelectString", A="Tryck X för att hälla whisky i ", B="Tryck E för att hälla whisky i ",
+        bPickA=p["Pad"]), name), bPickA=full))
 
     # LivingFilled(Thing): a living room glass with something in it (the dishwasher takes it empty only)
     g, p = pp.function(bp, "LivingFilled", [("Thing", ACTOR)], [("Yes", pp.BOOL)])

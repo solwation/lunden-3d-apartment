@@ -5,7 +5,8 @@
 2. E on the coffee: a splash of DRINKS.pour.cup.milk.add; café au lait (Contents.color); the coffee cooler by
    CUP_STEAM.milk x the milk's share and its steam weaker; the carton DRINKS.ml.cup x the splash poorer.
 3. E on the empty cup: DRINKS.pour.cup.milk.empty, a cup of milk (its own colour, no steam); splashes up to full, then
-   "Koppen är full". The carton's last 10 ml pour what is left, then "Mjölken är slut".
+   "Koppen är full", and the carton runs it over (#2341, Cup.overflow: a milk splash, the carton keeps its milk).
+   The carton's last 10 ml pour what is left, then "Mjölken är slut".
 4. Restart: both cups' milk and fill and the carton come back from the profile, with their colours and the steam.
 5. A sip from the café au lait: every part in proportion, only the coffee share counts as coffee (Kaffeturbo).
 Copy to Content/Python and run with filter Editor.Python.Lunden.test_coffee_milk (-WithRhi for the pictures).
@@ -245,9 +246,20 @@ def run():
         yield from pour(1)
         yield from pour(1)
         check("splashes fill the cup of milk to the brim only", near(cup(1)["fill"], 1) and near(cup(1)["milk"], 1), **cup(1))
-        before = drinks("MilkMl")
+        before, spills = drinks("MilkMl"), drinks("Spills")
         yield from pour(1)
-        check("a full cup is refused", drinks("LastRefusal") == MILK["fullText"] and drinks("MilkMl") == before)
+        splash = drinks("Splash")
+        # #2341: the carton on a full cup runs it over (cups.js Cup.overflow, #288): a milk splash beside it, the
+        # deduction, the carton keeps its milk (milk.js pour drains nothing) and the cup what it had
+        check("a full cup is refused and the carton runs it over", drinks("LastRefusal") == MILK["fullText"]
+              and drinks("MilkMl") == before and drinks("Spills") == spills + 1 and not splash.get_editor_property("hidden")
+              and near(cup(1)["fill"], 1) and near(cup(1)["milk"], 1),
+              refusal=drinks("LastRefusal"), spills=drinks("Spills"), carton=drinks("MilkMl"), **cup(1))
+        beside = splash.get_actor_location() - cup_actor(1).get_actor_location()
+        result["milk splash beside the cup, cm"] = round((beside.x ** 2 + beside.y ** 2) ** 0.5, 2)
+        check("the milk splash lies beside the cup", result["milk splash beside the cup, cm"] > 3)
+        yield from seconds(1.2)
+        yield from look_at_cups("milk-run-over")
         state["drinks"].set_editor_property("MilkMl", 10.0)  # (shortcut: the last 10 ml in the carton)
         yield from pour(0)
         check("the last of the carton pours what is left", near(cup(0)["fill"], 0.75 + 10 / MILK["cupMl"])
