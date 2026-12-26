@@ -145,7 +145,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "models": sha(content / f"Lunden/Generated/{river_habitat.ZONE}/import-stamp.json"),
         }
     if swim:
-        wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__),
+        wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__), "frame": text_sha(river_swim.river_frame.__file__),  # #3335
                                "dive": [text_sha(river_dive.__file__), text_sha(river_dive.CONTRACT_FILE),
                                         text_sha(river_dive.dive_audio.__file__), text_sha(river_dive.say_hud.__file__)],
                                "sharkBite": [text_sha(river_swim.river_shark_bite.__file__), text_sha(river_swim.river_shark_bite.CONTRACT_FILE),

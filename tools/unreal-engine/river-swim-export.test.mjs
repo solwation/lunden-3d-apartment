@@ -43,3 +43,73 @@ test('the local swim reach leaves the fishing rods and the road deck outside the
   assert.equal(rows.eyeCm, SWIM.eye * 100);
   assert.equal(rows.strokeCmPerSec, SWIM.speed * 100);
 });
+
+// #3335: the whole river as a chain of pieces, two reaches either side of the road and GC bridges
+const chain = rows.chain;
+const web = p => unrealToWeb(p);
+const frame = piece => {
+  const [ax, , az] = web(piece.a), [bx, , bz] = web(piece.b), len = Math.hypot(bx - ax, bz - az);
+  return { ax, az, bx, bz, len, nx: -(bz - az) / len, nz: (bx - ax) / len };
+};
+
+test('the chain runs the whole walkable river in two reaches, joined piece to piece', () => {
+  const heads = chain.filter(p => p.head).length, tails = chain.filter(p => p.tail).length;
+  assert.equal(heads, 2);
+  assert.equal(tails, 2);
+  assert.ok(chain.length > 100);
+  for (let i = 1; i < chain.length; i++) {
+    if (chain[i].head) { assert.ok(chain[i - 1].tail); continue; }
+    assert.deepEqual(chain[i].a, chain[i - 1].b);
+  }
+  let length = 0;
+  for (const piece of chain) {
+    const f = frame(piece);
+    assert.ok(f.len > .1 && f.len <= 5.001, `piece length ${f.len}`);
+    length += f.len;
+  }
+  assert.ok(length > 550, `swimmable length ${length}`);
+  // the reference reach lies on the chain
+  const cover = p => chain.some(piece => {
+    const f = frame(piece), [x, , z] = web(p);
+    const t = ((x - f.ax) * (f.bx - f.ax) + (z - f.az) * (f.bz - f.az)) / (f.len * f.len);
+    return t >= -1e-6 && t <= 1 + 1e-6 && Math.abs((x - f.ax) * f.nx + (z - f.az) * f.nz) < .05;
+  });
+  assert.ok(cover(rows.startCm) && cover(rows.endCm));
+});
+
+test('every piece is the web water, with a dry walkable exit on each bank and no bridge deck over it', () => {
+  for (const piece of chain) {
+    const f = frame(piece);
+    for (const end of [piece.a, piece.b]) {
+      const [x, y, z] = web(end);
+      assert.ok(Math.abs(y - waterYAt(x, z)) < .00015);
+    }
+    // a bank without a dry spot straight across (an inner bend) has none (0); the other bank always has one
+    assert.ok(piece.wetCm.every(w => w > 0) && piece.bankCm.some(b => b > 0));
+    assert.ok(piece.bankCm.every((b, k) => !b || (b > piece.wetCm[k] && b - piece.wetCm[k] < rows.exitReachCm)));
+    for (const alpha of [0, .5, 1]) {
+      const x = f.ax + (f.bx - f.ax) * alpha, z = f.az + (f.bz - f.az) * alpha, y = waterYAt(x, z);
+      assert.ok(swimWater(x, z));
+      assert.equal(deckAt(x, z), null);
+      for (const [k, sign] of [[0, -1], [1, 1]]) {
+        const wet = (piece.wetCm[k] - 2) / 100, bank = piece.bankCm[k] / 100;
+        assert.ok(swimWater(x + sign * wet * f.nx, z + sign * wet * f.nz), `wet at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        if (alpha === .5 || !piece.bankCm[k]) continue; // (the exit is checked straight across both ends)
+        const bx = x + sign * bank * f.nx, bz = z + sign * bank * f.nz;
+        assert.equal(deckAt(bx, bz), null);
+        assert.ok(!swimWater(bx, bz));
+        assert.ok(slopeAt(bx, bz, y).s <= WALK.maxSlope * WALK.slideOut);
+        assert.ok(surfaceY(bx, bz, y) >= y + WALK.bankDry - .02, `dry bank at ${bx.toFixed(1)}, ${bz.toFixed(1)}`);
+      }
+    }
+  }
+});
+
+test('the road and GC bridges are left out and the timber footbridge is swum under', () => {
+  const near = (x, z) => chain.some(piece => {
+    const f = frame(piece), t = ((x - f.ax) * (f.bx - f.ax) + (z - f.az) * (f.bz - f.az)) / (f.len * f.len);
+    return t >= 0 && t <= 1 && Math.abs((x - f.ax) * f.nx + (z - f.az) * f.nz) <= Math.max(...piece.wetCm) / 100;
+  });
+  for (const [x, z] of [[23.8, 121], [17.9, 123.8], [23.8, 109.4]]) assert.ok(!near(x, z));
+  assert.ok(near(-127.5, 205.6));
+});

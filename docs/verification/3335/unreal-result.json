@@ -1,0 +1,148 @@
+{
+  "places": {
+    "upstream": {
+      "piece": 17,
+      "entryGroundCm": -527.5090282722851,
+      "floatEyeCm": 13.21514737777511,
+      "image": [
+        1280,
+        720
+      ],
+      "downstreamCm": 741.0134978030071,
+      "pieces": [
+        17,
+        19
+      ],
+      "depthCm": 149.3306271389822,
+      "exitOverWaterCm": 148.49730054222175
+    },
+    "downstream": {
+      "piece": 85,
+      "entryGroundCm": -557.5402435346064,
+      "floatEyeCm": 13.21509971837861,
+      "image": [
+        1280,
+        720
+      ],
+      "downstreamCm": 741.000011189456,
+      "pieces": [
+        85,
+        87
+      ],
+      "depthCm": 146.0737528160647,
+      "exitOverWaterCm": 147.78110731047082
+    },
+    "far-downstream": {
+      "piece": 124,
+      "entryGroundCm": -574.3582903446771,
+      "floatEyeCm": 13.215131034720912,
+      "image": [
+        1280,
+        720
+      ],
+      "downstreamCm": 741.0216610116108,
+      "pieces": [
+        124,
+        126
+      ],
+      "depthCm": 145.7669049918701,
+      "exitOverWaterCm": 134.11659082935705
+    }
+  },
+  "checks": [
+    {
+      "name": "upstream: the current carries the swimmer downstream",
+      "passed": true,
+      "cmPerSecond": 35.00000000002684
+    },
+    {
+      "name": "upstream: the floating eye",
+      "passed": true,
+      "eyeOverWaterCm": 13.21514737777511
+    },
+    {
+      "name": "upstream: swimming downstream crosses into the next pieces",
+      "passed": true,
+      "fromPiece": 17,
+      "toPiece": 19,
+      "travelledCm": 741.0134978030071
+    },
+    {
+      "name": "upstream: dives to the bed's limit and surfaces",
+      "passed": true,
+      "depthCm": 149.3306271389822,
+      "bedDepthCm": 180.1271619481654,
+      "under": true
+    },
+    {
+      "name": "upstream: walking on the dry bank",
+      "passed": true,
+      "groundOverWaterCm": 148.49730054222175
+    },
+    {
+      "name": "downstream: the current carries the swimmer downstream",
+      "passed": true,
+      "cmPerSecond": 34.99999999998573
+    },
+    {
+      "name": "downstream: the floating eye",
+      "passed": true,
+      "eyeOverWaterCm": 13.21509971837861
+    },
+    {
+      "name": "downstream: swimming downstream crosses into the next pieces",
+      "passed": true,
+      "fromPiece": 85,
+      "toPiece": 87,
+      "travelledCm": 741.000011189456
+    },
+    {
+      "name": "downstream: dives to the bed's limit and surfaces",
+      "passed": true,
+      "depthCm": 146.0737528160647,
+      "bedDepthCm": 173.69930029554314,
+      "under": true
+    },
+    {
+      "name": "downstream: walking on the dry bank",
+      "passed": true,
+      "groundOverWaterCm": 147.78110731047082
+    },
+    {
+      "name": "far-downstream: the current carries the swimmer downstream",
+      "passed": true,
+      "cmPerSecond": 34.9999999999765
+    },
+    {
+      "name": "far-downstream: the floating eye",
+      "passed": true,
+      "eyeOverWaterCm": 13.215131034720912
+    },
+    {
+      "name": "far-downstream: swimming downstream crosses into the next pieces",
+      "passed": true,
+      "fromPiece": 124,
+      "toPiece": 126,
+      "travelledCm": 741.0216610116108
+    },
+    {
+      "name": "far-downstream: dives to the bed's limit and surfaces",
+      "passed": true,
+      "depthCm": 145.7669049918701,
+      "bedDepthCm": 175.64232138742966,
+      "under": true
+    },
+    {
+      "name": "far-downstream: walking on the dry bank",
+      "passed": true,
+      "groundOverWaterCm": 134.11659082935705
+    },
+    {
+      "name": "the current stops at the reach's end before the bridge",
+      "passed": true,
+      "alongCm": 383.1510225746501,
+      "pieceCm": 383.15102257464997
+    }
+  ],
+  "passed": 16
+}

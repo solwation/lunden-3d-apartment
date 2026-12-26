@@ -4,9 +4,10 @@ The web sends nothing new for a swimmer: a figure whose feet are WALK.waterDepth
 can swim is swimming (main.js `swim`), and its `c` (crouched) flag in the water is the dive (main.js: `c: player.crouched ||
 !!player.swim?.dive`). BP_LundenPeer does the same on the rows it already gets (feet, `Crouch`):
 
-  * SwimStep(Seconds), every tick after Advance: the local swim reach (measurements site.riverSwim, the only water a player
-    swims in Unreal: river_swim.py) gives the water line at the feet and whether they are in it; the speed through the water
-    is the figure's own motion less the river's current. The web's eases: SwimAmt at SWIM.avatar.ease, StrokeAmt (through
+  * SwimStep(Seconds), every tick after Advance: the river's swim chain (measurements site.riverSwim.chain, the water a
+    player swims in Unreal: river_swim.py; #3335 the whole river, RiverFrame from river_frame.py) gives the water line at
+    the feet and whether they are in it; the speed through the water is the figure's own motion less the river's current
+    down the figure's piece. The web's eases: SwimAmt at SWIM.avatar.ease, StrokeAmt (through
     the water faster than strokeSpeed) at 4/s, DiveAmt (Crouch in the water) at SWIM.dive.avatar.ease. They drive
     BP_LundenAvatar's SwimAmt / StrokeAmt / DiveAmt (ABP_LundenAvatar's swimming clips, swim-pose.mjs).
   * The sink (ghosts.js `sink`): the figure is lowered so the clips' water line (swim-pose.json, mixed as the clips are)
@@ -30,16 +31,18 @@ from pathlib import Path
 import unreal as u
 
 import player_parts as pp
+import river_frame  # #3335
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 POSE_FILE = REPO / "tools/unreal-engine/swim-pose.json"
 MEASUREMENTS = PROJECT / "Import/measurements.json"
+FRAME = "RiverFrame"  # #3335: river_frame.py's function in BP_LundenPeer
 VARIABLES = {"Wet": pp.BOOL, "SwimAmt": pp.REAL, "StrokeAmt": pp.REAL, "DiveAmt": pp.REAL, "SwimDy": pp.REAL, "SwimWater": pp.REAL,
              "TagZ": pp.REAL, "ThroughCm": pp.REAL,
              # #3036: the eased speed through the water, the stroke, the crawl's clock and the mask
              "SwimSpeed": pp.REAL, "Kicked": pp.BOOL, "KickT": pp.REAL, "KickAmt": pp.REAL, "StrokeTime": pp.REAL, "Masked": pp.BOOL}
-FUNCTIONS = ("SwimStep",)
+FUNCTIONS = ("SwimStep", FRAME)
 LOOK_CLASS = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 MASK = "/Game/Lunden/Network/SM_LundenDiveMask"
 MASK_MATERIALS = {"rubber": "/Game/Lunden/Network/M_LundenDiveMaskRubber", "glass": "/Game/Lunden/Network/M_LundenDiveMaskGlass"}
@@ -188,7 +191,7 @@ def components(component):
 
 
 def reach():
-    """The local swim reach (export-river-swim.js), or None in a checkout without the imported world."""
+    """The river's swim export (export-river-swim.js, with its chain), or None in a checkout without the imported world."""
     try:
         return json.loads(MEASUREMENTS.read_text(encoding="utf-8"))["site"]["riverSwim"]
     except (OSError, KeyError, ValueError):
@@ -205,38 +208,41 @@ def ease(g, name, target, rate, seconds):
     g.set(name, g.op("Lerp", A=g.get(name), B=target, Alpha=k))
 
 
+def defaults(target):
+    """#3335: the river's chain in BP_LundenPeer's class defaults (none without the imported world)."""
+    data = reach()
+    if data:
+        river_frame.defaults(target, data)
+
+
 def install(bp, rig, rig_path, child_actor):
     """Adds SwimStep to BP_LundenPeer. `rig` is BP_LundenAvatar's class (None without the avatar), `child_actor` the peers
     builder's helper that casts the Figure's actor to it."""
-    pp.variables(bp, VARIABLES)
+    pp.variables(bp, {**VARIABLES, "SwimDown": pp.VEC})
     data, pose = reach(), json.loads(POSE_FILE.read_text(encoding="utf-8"))
+    if data:
+        river_frame.install(bp, FRAME)  # #3335
     clips = {c["name"]: c["line"] * 100 for c in pose["clips"]}
     g, p = pp.function(bp, "SwimStep", [("Seconds", pp.REAL)])
     dt = p["Seconds"]
     feet = g.pure("Actor:K2_GetActorLocation")
     if data:
-        start, end = data["startCm"], data["endCm"]
-        down, cross = vec(g, data["downstream"]), vec(g, data["crossStream"])
-        offset = g.op("Subtract_VectorVector", A=feet, B=vec(g, start))
-        along = g.op("Dot_VectorVector", A=offset, B=down)
-        across = g.op("Dot_VectorVector", A=offset, B=cross)
-        span = ((end[0] - start[0]) * data["downstream"][0] + (end[1] - start[1]) * data["downstream"][1]
-                + (end[2] - start[2]) * data["downstream"][2])
-        water = g.op("Lerp", A=start[2], B=end[2], Alpha=g.op("Divide_DoubleDouble", A=along, B=span))
-        g.set("SwimWater", water)
+        frame = g.node_of(pp.class_path(bp.get_path_name().split(".")[0]) + ":" + FRAME, Point=feet)
+        g.set("SwimWater", pp.out(frame, "Water"))
+        g.set("SwimDown", pp.out(frame, "Down"))
         z = g.pure("KismetMathLibrary:BreakVector", result="Z", InVec=feet)
-        inside = g.op("BooleanAND", A=g.op("InRange_FloatFloat", Value=along, Min=0.0, Max=span),
-                      B=g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=across), B=float(data["wetHalfCm"])))
+        inside = g.op("BooleanAND", A=pp.out(frame, "Found"), B=pp.out(frame, "Wet"))
         under = g.op("Less_DoubleDouble", A=z, B=g.op("Subtract_DoubleDouble", A=g.get("SwimWater"), B=pose["probe"]["waterDepth"] * 100))
         g.set("Wet", g.op("BooleanAND", A=g.op("BooleanAND", A=inside, B=under), B=g.op("EqualEqual_IntInt", A=g.get("Pose"), B=0)))
         # the speed through the water: the figure's own motion over this step less the current (ghosts.js: vx -= wet.cx)
         step = g.op("Subtract_VectorVector", A=g.get("TargetFeet"), B=g.get("StartFeet"))
         cur = data["currentCmPerSec"]
 
-        def through_axis(axis, d):  # this axis of the last row's step (the web sends five a second) less the current
+        def through_axis(axis):  # this axis of the last row's step (the web sends five a second) less the current
             v = g.op("Multiply_DoubleDouble", A=g.pure("KismetMathLibrary:BreakVector", result=axis, InVec=step), B=5.0)
-            return g.op("Subtract_DoubleDouble", A=v, B=float(d * cur))
-        tx, ty = through_axis("X", data["downstream"][0]), through_axis("Y", data["downstream"][1])
+            d = g.pure("KismetMathLibrary:BreakVector", result=axis, InVec=g.get("SwimDown"))
+            return g.op("Subtract_DoubleDouble", A=v, B=g.op("Multiply_DoubleDouble", A=d, B=float(cur)))
+        tx, ty = through_axis("X"), through_axis("Y")
         g.set("ThroughCm", g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=tx, B=tx),
                                                     B=g.op("Multiply_DoubleDouble", A=ty, B=ty))))
         through = g.get("ThroughCm")

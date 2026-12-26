@@ -1,4 +1,8 @@
-"""Local surface swimming on the exported reach, using the ordinary Lunden pawn and collision."""
+"""Surface swimming in Höje å, using the ordinary Lunden pawn and collision.
+
+#3335: the whole river's swim chain (river_frame.py, measurements site.riverSwim.chain) instead of #2358's one straight
+reach: UpdateRiverSwim resolves the pawn against the nearest piece every tick and keeps that piece's frame (Origin, Down,
+Cross, its wet strip and bank exits) in member variables for the stroke, the current and the climb out."""
 
 import json
 import math
@@ -7,6 +11,7 @@ import unreal as u
 
 import build_stats
 import player_parts as pp
+import river_frame  # #3335: the whole river's chain
 import river_dive  # #2706: diving, the air and the view under the surface
 import river_shark_bite  # #2965: the weekly shark bites a swimmer
 import river_shark_attack  # #2965: the swimmer's own attacking shark
@@ -20,13 +25,10 @@ PAWN, CHARACTER = ENGINE + "Pawn", ENGINE + "Character"
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 CHAR = pp.BP.get_object_reference_type(u.Character.static_class())
 DRY, SURFACE, CLIMB = range(3)
+FRAME = ("Origin", "Down", "Cross", "WetNeg", "WetPos", "BankNeg", "BankPos")  # #3335: the swimmer's piece
 TAG = "river-swim:local"
 LANDING = "/Game/Lunden/Player/BPC_LundenLanding"  # #2719's eye dip on BaseEyeHeight (build_landing.py)
 BED_CLEARANCE_CM = 14
-
-
-def vector(values):
-    return ",".join(str(float(value)) for value in values)
 
 
 def add(g, a, b):
@@ -87,14 +89,33 @@ def shift(g, pawn, target):
     return g.run("Actor:K2_SetActorLocation", pawn, NewLocation=target, bSweep=True, bTeleport=False)
 
 
-def profile(bp, data, length):
-    g, p = pp.function(bp, "WaterFrame", [("Point", pp.VEC)], [("Along", pp.REAL), ("Across", pp.REAL), ("Water", pp.REAL)])
-    offset = minus(g, p["Point"], vector(data["startCm"]))
-    along = g.op("Dot_VectorVector", A=offset, B=vector(data["downstream"]))
-    across = g.op("Dot_VectorVector", A=offset, B=vector(data["crossStream"]))
-    fraction = g.op("Divide_DoubleDouble", A=along, B=length)
-    water = g.op("Lerp", A=data["startCm"][2], B=data["endCm"][2], Alpha=fraction)
-    g.ret(Along=along, Across=across, Water=water)
+def frame_point(g, along, across):
+    """Origin + Down x along + Cross x across: a point of the current piece's frame (#3335)."""
+    return add(g, add(g, g.get("Origin"), normal_scale(g, g.get("Down"), along)), normal_scale(g, g.get("Cross"), across))
+
+
+def keep_frame(g, frame):
+    """The piece's frame for this tick's stroke, current and climb (#3335)."""
+    for name in FRAME:
+        g.set(name, pp.out(frame, name))
+
+
+def negative(g, value):
+    return g.op("Multiply_DoubleDouble", A=value, B=-1.0)
+
+
+def confine(bp):
+    """Confine(Point, Strip) -> Inside: Point kept inside its reach's closed ends and, with Strip, its piece's wet strip."""
+    g, p = pp.function(bp, "Confine", [("Point", pp.VEC), ("Strip", pp.BOOL)], [("Inside", pp.VEC)])
+    f = g.node_of(ME + "WaterFrame", Point=p["Point"])
+    along = pp.out(f, "Along")
+    along = g.op("SelectFloat", A=g.op("FMax", A=along, B=0.0), B=along, bPickA=pp.out(f, "Head"))
+    along = g.op("SelectFloat", A=g.op("FMin", A=along, B=pp.out(f, "Length")), B=along, bPickA=pp.out(f, "Tail"))
+    across = pp.out(f, "Across")
+    clamped = g.op("FClamp", Value=across, Min=negative(g, pp.out(f, "WetNeg")), Max=pp.out(f, "WetPos"))
+    across = g.op("SelectFloat", A=clamped, B=across, bPickA=p["Strip"])
+    point = add(g, add(g, pp.out(f, "Origin"), normal_scale(g, pp.out(f, "Down"), along)), normal_scale(g, pp.out(f, "Cross"), across))
+    g.ret(Inside=set_z(g, point, z(g, p["Point"])))
 
 
 def floor(bp):
@@ -134,7 +155,8 @@ def begin(bp, data):
     walking = g.pure("NavMovementComponent:IsMovingOnGround", movement)
     falling = g.pure("NavMovementComponent:IsFalling", movement)
     g.branch(g.op("BooleanOR", A=walking, B=falling))
-    g.branch(g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=p["Across"]), B=data["wetHalfCm"]))
+    g.branch(g.op("InRange_FloatFloat", Value=p["Across"], Min=negative(g, g.get("WetNeg")), Max=g.get("WetPos"),
+                  InclusiveMin=True, InclusiveMax=True))
     feet = difference(g, z(g, p["Here"]), capsule_size(g, pawn, "HalfHeight"))
     g.branch(g.op("Less_DoubleDouble", A=feet, B=difference(g, p["Water"], data["entryDepthCm"])))
     bottom = g.node_of(ME + "FloorAt", Pawn=pawn, Point=p["Here"], Water=p["Water"])
@@ -180,15 +202,14 @@ def update_eye(bp, data):
 
 
 def swept_step(bp, data):
-    g, p = pp.function(bp, "SweptStep", [("Pawn", CHAR), ("Along", pp.REAL), ("Across", pp.REAL), ("Water", pp.REAL)],
+    g, p = pp.function(bp, "SweptStep", [("Pawn", CHAR), ("Destination", pp.VEC), ("Water", pp.REAL)],
                        [("Advanced", pp.BOOL), ("TravelCm", pp.REAL)])
     pawn = p["Pawn"]
     build_stats.local(g, "BeforeSweep", pp.VEC)
     build_stats.local(g, "Accepted", pp.REAL, "0")
-    # Translate within the actual river frame. Read a capsule-radius ahead of an
+    # The destination lies in the river's frame (#3335: the caller's piece). Read a capsule-radius ahead of an
     # uphill step as well, so the capsule can clear a rising bank without noclip.
-    base = add(g, vector(data["startCm"]), normal_scale(g, vector(data["downstream"]), p["Along"]))
-    destination = add(g, base, normal_scale(g, vector(data["crossStream"]), p["Across"]))
+    destination = p["Destination"]
     here = position(g, pawn)
     heading = g.op("Vector_Normal2D", A=minus(g, destination, here))
     probe = add(g, destination, normal_scale(g, heading, capsule_size(g, pawn, "Radius")))
@@ -222,7 +243,7 @@ def swept_step(bp, data):
     g.ret(Advanced=True, TravelCm=travel)
 
 
-def surface(bp, data, length, movement):
+def surface(bp, data, movement):
     g, p = pp.function(bp, "RecordSwimTravel", [("TravelCm", pp.REAL), ("IntentCm", pp.REAL), ("Delta", pp.REAL)])
     g.branch(g.op("InRange_FloatFloat", Value=p["Delta"], Min=0, Max=movement["maxDt"],
                   InclusiveMin=False, InclusiveMax=True))
@@ -248,7 +269,7 @@ def surface(bp, data, length, movement):
     g.set("DiveWant", g.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", move(g, pawn)))
     size = g.op("VSize", A=stroke)
     g.set("Moving", g.op("Greater_DoubleDouble", A=size, B=0.0))
-    g.set("Up", g.op("SelectFloat", A=g.op("FMax", A=0.0, B=g.op("Divide_DoubleDouble", A=product(g, g.op("Dot_VectorVector", A=stroke, B=vector(data["downstream"])), -1),
+    g.set("Up", g.op("SelectFloat", A=g.op("FMax", A=0.0, B=g.op("Divide_DoubleDouble", A=product(g, g.op("Dot_VectorVector", A=stroke, B=g.get("Down")), -1),
                                                                   B=g.op("FMax", A=size, B=1e-6))), B=0.0, bPickA=g.get("Moving")))
     g.set("LastAcross", p["Across"])
     bed = g.node_of(ME + "FloorAt", Pawn=pawn, Point=position(g, pawn), Water=p["Water"])
@@ -258,26 +279,29 @@ def surface(bp, data, length, movement):
     g.run(ME + "RecordDiveTime", WasUnder=build_stats.lget(g, "UnderBeforeStep"), Delta=p["Delta"])
     # Apply the current first. An opposing stroke may cover a distance even
     # while the current keeps the swimmer near one position in world space.
-    drift_target = sum_(g, p["Along"], product(g, data["currentCmPerSec"], p["Delta"]))
-    drift_along = g.op("FClamp", Value=drift_target, Min=0, Max=length)
-    g.run(ME + "SweptStep", Pawn=pawn, Along=drift_along, Across=p["Across"], Water=p["Water"])
+    # #3335: the current runs down the swimmer's piece and stops at a reach's closed end (the bridges, the square's edge).
+    drift = add(g, position(g, pawn), normal_scale(g, g.get("Down"), product(g, data["currentCmPerSec"], p["Delta"])))
+    drifted = g.node_of(ME + "Confine", Point=drift, Strip=False)
+    g.run(ME + "SweptStep", Pawn=pawn, Destination=pp.out(drifted, "Inside"), Water=p["Water"])
     drifting = g.fork(g.branch(g.get("Moving")), 420)
     drifting.run(ME + "SurfaceView", Pawn=pawn, Water=p["Water"], Delta=p["Delta"])
 
-    after_drift = g.node_of(ME + "WaterFrame", Point=position(g, pawn))
+    # The own stroke from there, in the frame of the piece it reaches: confined to that piece's wet strip; past it,
+    # towards a bank with a dry exit, it starts the climb out.
     intent = normal_scale(g, stroke, p["Delta"])
-    sidestep = g.op("Dot_VectorVector", A=intent, B=vector(data["crossStream"]))
-    across = sum_(g, pp.out(after_drift, "Across"), sidestep)
-    stroke_along = g.op("Dot_VectorVector", A=intent, B=vector(data["downstream"]))
-    along = sum_(g, pp.out(after_drift, "Along"), stroke_along)
-    own_along = g.op("FClamp", Value=along, Min=0, Max=length)
-    own_across = g.op("FClamp", Value=across, Min=-data["wetHalfCm"], Max=data["wetHalfCm"])
-    own = g.node_of(ME + "SweptStep", Pawn=pawn, Along=own_along, Across=own_across, Water=p["Water"])
-    g.run(ME + "RecordSwimTravel", TravelCm=pp.out(own, "TravelCm"), IntentCm=g.op("VSizeXY", A=intent), Delta=p["Delta"])
-    exceeds = g.op("Greater_DoubleDouble", A=g.op("Abs", A=across), B=data["wetHalfCm"])
-    swimming = g.fork(g.branch(exceeds), 420)
-    offset = g.op("SelectFloat", A=data["bankOffsetCm"][1], B=-data["bankOffsetCm"][0],
-                  bPickA=g.op("Greater_DoubleDouble", A=across, B=0))
+    target = add(g, position(g, pawn), g.op("Multiply_VectorVector", A=intent, B="1,1,0"))
+    reached = g.node_of(ME + "WaterFrame", Point=target)
+    across = pp.out(reached, "Across")
+    own = g.node_of(ME + "Confine", Point=target, Strip=True)
+    step = g.node_of(ME + "SweptStep", Pawn=pawn, Destination=pp.out(own, "Inside"), Water=p["Water"])
+    g.run(ME + "RecordSwimTravel", TravelCm=pp.out(step, "TravelCm"), IntentCm=g.op("VSizeXY", A=intent), Delta=p["Delta"])
+    left = g.op("Greater_DoubleDouble", A=across, B=0)
+    exceeds = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=across, B=pp.out(reached, "WetPos")),
+                   B=g.op("Less_DoubleDouble", A=across, B=negative(g, pp.out(reached, "WetNeg"))))
+    offset = g.op("SelectFloat", A=pp.out(reached, "BankPos"), B=negative(g, pp.out(reached, "BankNeg")), bPickA=left)
+    # a bank without a dry exit straight across (0: an inner bend) holds the swimmer at the edge of the water
+    swimming = g.fork(g.branch(g.op("BooleanAND", A=exceeds, B=g.op("NotEqual_DoubleDouble", A=offset, B=0.0))), 420)
+    keep_frame(g, reached)
     g.set("ExitAcross", offset)
     g.set("Phase", CLIMB)
     swimming.run(ME + "SurfaceView", Pawn=pawn, Water=p["Water"], Delta=p["Delta"])
@@ -292,7 +316,7 @@ def surface(bp, data, length, movement):
     distance = product(g, data["climbCmPerSec"], p["Delta"])
     offset = g.op("FClamp", Value=remaining, Min=product(g, distance, -1), Max=distance)
     target = sum_(g, p["Across"], offset)
-    advanced = g.node_of(ME + "SweptStep", Pawn=p["Pawn"], Along=p["Along"], Across=target, Water=p["Water"])
+    advanced = g.node_of(ME + "SweptStep", Pawn=p["Pawn"], Destination=frame_point(g, p["Along"], target), Water=p["Water"])
     blocked = g.fork(g.branch(pp.out(advanced, "Advanced")), 480)
     blocked.set("Phase", SURFACE)
     g.set("BaseEyeHeight", g.get("StandingEye"), PAWN, p["Pawn"])
@@ -304,7 +328,7 @@ def surface(bp, data, length, movement):
     g.run(ME + "LeaveWater")
 
 
-def update(bp, data, length):
+def update(bp, data):
     g, p = pp.function(bp, "UpdateRiverSwim", [("Delta", pp.REAL)])
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
     g.fork(g.branch(valid(g, pawn)), 350).run(ME + "LeaveWater")
@@ -312,8 +336,10 @@ def update(bp, data, length):
     here = position(g, pawn)
     frame = g.node_of(ME + "WaterFrame", Point=here)
     along, across, water = (pp.out(frame, name) for name in ("Along", "Across", "Water"))
-    in_reach = g.op("InRange_FloatFloat", Value=along, Min=-1, Max=length + 1, InclusiveMin=True, InclusiveMax=True)
+    # #3335: the nearest piece of the whole chain; past a reach's closed end (the bridges, the square's edge) is no water
+    in_reach = g.op("BooleanAND", A=pp.out(frame, "Found"), B=pp.out(frame, "Inside"))
     g.fork(g.branch(in_reach), 640).run(ME + "LeaveWater")
+    keep_frame(g, frame)
     # Exiting, respawning or being teleported to the deck must release the pawn.
     min_z = difference(g, water, 400)
     max_z = sum_(g, water, 270)
@@ -323,7 +349,9 @@ def update(bp, data, length):
     g.run(ME + "EnterWater", Pawn=pawn, Here=here, Across=across, Water=water)
     same = active.op("EqualEqual_ObjectObject", A=pawn, B=active.get("Swimmer"))
     active.fork(active.branch(same), 1320).run(ME + "LeaveWater")
-    max_across = max(data["bankOffsetCm"]) + 80
+    widest = active.op("FMax", A=active.op("FMax", A=active.get("BankNeg"), B=active.get("BankPos")),
+                       B=active.op("FMax", A=active.get("WetNeg"), B=active.get("WetPos")))
+    max_across = sum_(active, widest, 80)
     next_to_river = active.op("LessEqual_DoubleDouble", A=active.op("Abs", A=across), B=max_across)
     active.fork(active.branch(next_to_river), 1620).run(ME + "LeaveWater")
     climb = active.fork(active.branch(at(active, SURFACE)), 1900)
@@ -333,17 +361,18 @@ def update(bp, data, length):
 
 
 def build(data, spawner, fish=None):
-    if not data or data["version"] != 1:
-        raise RuntimeError("The local swim reach requires riverSwim export v1")
-    a, b = data["startCm"], data["endCm"]
-    span = math.hypot(b[0] - a[0], b[1] - a[1])
-    if not span or any(not data["wetHalfCm"] < offset <= data["exitReachCm"] for offset in data["bankOffsetCm"]):
-        raise RuntimeError("The local swim reach has invalid geometry or no dry bank")
+    if not data or data["version"] != 2:
+        raise RuntimeError("Swimming in Höje å requires riverSwim export v2 (#3335: the whole river's chain)")
+    a = data["startCm"]
+    for row in river_frame.chain(data):
+        if not all(0 < wet for wet in row["wetCm"]) or not any(row["bankCm"]) or any(
+                bank and not row["wetCm"][k] < bank <= row["wetCm"][k] + data["exitReachCm"] for k, bank in enumerate(row["bankCm"])):
+            raise RuntimeError(f"The swim chain's piece at {row['a']} has invalid geometry or no dry bank")
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
-        for name in ("WaterFrame", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
+        for name in ("WaterFrame", "Confine", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
                      "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", *river_dive.FUNCTIONS,
                      *river_shark_bite.FUNCTIONS, *river_shark_attack.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
@@ -352,10 +381,12 @@ def build(data, spawner, fish=None):
     gauge = river_dive.gauge_widget(dive)
     look = river_dive.look_material(dive)
     pp.variables(bp, {"Phase": pp.INT, "Swimmer": CHAR, "StandingEye": pp.REAL, "SwimTime": pp.REAL, "ExitAcross": pp.REAL,
+                      **{name: pp.VEC for name in FRAME[:3]}, **{name: pp.REAL for name in FRAME[3:]},  # #3335
                       **river_dive.variables(gauge), **river_shark_bite.variables(), **river_shark_attack.variables()})
     for name in ("Phase", *river_dive.EDITABLE, *river_shark_bite.EDITABLE, *river_shark_attack.EDITABLE):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
-    profile(bp, data, span)
+    river_frame.install(bp)  # #3335: WaterFrame
+    confine(bp)
     floor(bp)
     river_dive.install(bp, ME, dive, data, gauge)
     shark = river_shark_bite.contract()
@@ -366,8 +397,8 @@ def build(data, spawner, fish=None):
     update_eye(bp, data)
     swept_step(bp, data)
     movement = json.loads(build_stats.CONTRACT.read_text(encoding="utf-8"))["movement"]
-    surface(bp, data, span, movement)
-    update(bp, data, span)
+    surface(bp, data, movement)
+    update(bp, data)
     graph = pp.events(bp)
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 0)
     graph.run(ME + "UpdateRiverSwim", Delta=pp.out(tick, "DeltaSeconds"))
@@ -382,6 +413,7 @@ def build(data, spawner, fish=None):
     pp.event(graph, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 450)
     graph.run(ME + "LeaveWater")
     pp.compiled(bp)
+    river_frame.defaults(u.get_default_object(bp.generated_class()), data)  # #3335
     save(bp)
     station = spawner.spawn_actor_from_class(bp.generated_class(), u.Vector(*a))
     if not station:

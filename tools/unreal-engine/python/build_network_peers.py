@@ -715,7 +715,7 @@ def receiver_graphs(bp):
 def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
-    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
+    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_swim.river_frame.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
                             Path(peer_torch.__file__).read_bytes() + str(peer_torch.spec()).encode() +
                             str(peer_ride.spec()).encode() +
                             peer_suit.stamp_bytes() +  # #3233
@@ -747,6 +747,7 @@ def main(argv):
         defaults.set_editor_property("CatCoat", -1)
         defaults.set_editor_property("TagZ", TAG_Z_CM)  # #2707
         peer_ride.defaults(defaults)  # #2704
+        peer_swim.defaults(defaults)  # #3335: the river's swim chain
         peer_fishing.defaults(defaults)  # #2698
         peer_gym.defaults(defaults)  # #3011
         peer_suit.defaults(defaults)  # #3233

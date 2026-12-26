@@ -150,12 +150,25 @@
       "properties": {
         "riverSwim": {
           "type": "object", "additionalProperties": false,
-          "description": "The first local swimming reach and dry exit profiles from the web's real Höje å water and walking rules.",
-          "required": ["version", "startCm", "endCm", "downstream", "crossStream", "wetHalfCm", "bankOffsetCm", "entryDepthCm", "bankDryCm", "exitReachCm", "strokeCmPerSec", "currentCmPerSec", "climbCmPerSec", "eyeCm", "bobCm", "bobHz"],
+          "description": "Swimming in Höje å from the web's real water and walking rules: the reference reach east of the road bridge (#2358, the PIE tests stand on it) and the whole river's chain of pieces (#3335).",
+          "required": ["version", "startCm", "endCm", "downstream", "crossStream", "wetHalfCm", "bankOffsetCm", "chain", "entryDepthCm", "bankDryCm", "exitReachCm", "strokeCmPerSec", "currentCmPerSec", "climbCmPerSec", "eyeCm", "bobCm", "bobHz"],
           "properties": {
-            "version": { "const": 1 },
+            "version": { "const": 2 },
             "startCm": { "$ref": "#/$defs/vec3" },
             "endCm": { "$ref": "#/$defs/vec3" },
+            "chain": {
+              "type": "array", "minItems": 1,
+              "description": "#3335: straight pieces along the centre line, downstream, two reaches either side of the road and GC bridges. a/b: Unreal cm, Z the water line; wetCm/bankCm: [across -, across +] wet half-width and dry exit straight across (0 = none); head/tail: a reach's closed first/last piece.",
+              "items": {
+                "type": "object", "additionalProperties": false, "required": ["a", "b", "wetCm", "bankCm", "head", "tail"],
+                "properties": {
+                  "a": { "$ref": "#/$defs/vec3" }, "b": { "$ref": "#/$defs/vec3" },
+                  "wetCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
+                  "bankCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0 } },
+                  "head": { "type": "boolean" }, "tail": { "type": "boolean" }
+                }
+              }
+            },
             "downstream": { "$ref": "#/$defs/vec3" },
             "crossStream": { "$ref": "#/$defs/vec3" },
             "wetHalfCm": { "type": "number", "exclusiveMinimum": 0 },

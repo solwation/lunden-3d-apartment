@@ -281,6 +281,10 @@ tools/unreal-engine/tests/test_river_fish_catch.py PIE: injected `rfg` rows and 
 tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSync for unreal/Launcher.Tests/SharedRiverFishTests.cs
 tools/unreal-engine/shark-contract.mjs      (#2965) shark-contract.json: the weekly shark's bite on swimmers and its catch on the rod
                                    (SHARK, FISHING, SCORE and the web lines followed; --check)
+tools/unreal-engine/python/river_frame.py (#3335) the whole river's swim chain (site.riverSwim.chain) as Blueprint defaults and WaterFrame
+                                   (BP_LundenRiverSwim) / RiverFrame (BP_LundenPeer): the nearest piece's frame
+tools/unreal-engine/tests/test_river_swim_chain.py PIE: swim, dive and climb out at three places along the river; Saved/RiverSwimChain3335
+tools/unreal-engine/tests/swim-chain-web.cjs the web pictures for test_river_swim_chain.py's places
 tools/unreal-engine/python/river_shark_bite.py (#2965) BP_LundenRiverSwim: a swimmer within SHARK.attack.shared of the weekly shark is bitten
 tools/unreal-engine/python/river_shark_attack.py (#2965) BP_LundenRiverSwim: the swimmer's own attacking shark (sharkattack.js: warning,
                                    chase in the river's frame, bite, `again` pause, giving up ashore)
@@ -11154,9 +11158,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   `sfx.chew(null, 1.6)` (`SW_LundenSharkSplash`, `SW_LundenSharkChew` in `Generated/DiveAudio`, 2D), then
   `BP_LundenPlayer.Die` (the death's red and black cover and the wake point, as the drowning); `SharkWake` says "Hajen tog
   dig – du lever igen" on the wake. Numbers and words: `shark-contract.json` (`node tools/unreal-engine/shark-contract.mjs
-  [--check]`, from `SHARK`, `FISHING`, `SCORE` and the web lines it checks). *Deviations:* Unreal swims only on the local
-  swim reach (s ≈ 331–341 m), which the weekly shark passes in 14 of the 522 baked windows, so a bite is much rarer than on
-  the web, where the whole river can be swum; not ported: the cover's text, the emoji, the splash's 3D place or the room's
+  [--check]`, from `SHARK`, `FISHING`, `SCORE` and the web lines it checks). *Deviations:* before #3335 Unreal swam only on
+  the local swim reach (s ≈ 331–341 m), which the weekly shark passes in 14 of the 522 baked windows; since #3335 the whole
+  river is swum (except under the road and GC bridges), as on the web; not ported: the cover's text, the emoji, the splash's 3D place or the room's
   life request on the bite (`combat.fall`; the drowning sends none either). The bite itself is `SharkBiteNow`, shared with
   the attacking shark below.
 - **The attacking shark (#2965, `river_shark_attack.py` in `BP_LundenRiverSwim`).** The web's #1947 `sharkattack.js`
@@ -11250,9 +11254,8 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   and puts the previous one back.
 - **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above); feeding
   and scaring by a swimmer (`riverfishfeed.js`, #1946): the lure needs a cracked mussel, which Unreal cannot pick up or
-  crack (#2969), and the scare (a stroke within `RIVER_FISH.feed.scare` 5 m) could never fire, because no fish's baked loop
-  comes within 35 m of the local swim reach (the nearest, fish 12, 35.3 m); it waits until the river can be swum where the
-  fish are. A fish catch counted in the bestiary (`catch`, #2965) waits too; the shark's is recorded. The web's flattened
+  crack (#2969), and the scare (a stroke within `RIVER_FISH.feed.scare` 5 m) is not ported either (#2345); before #3335 no
+  fish's baked loop came within 35 m of the local swim reach, now the whole river is swum. A fish catch counted in the bestiary (`catch`, #2965) waits too; the shark's is recorded. The web's flattened
   look (replaced, see above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
@@ -11397,7 +11400,29 @@ level (`river_habitat.build`, called by `build_site.py`):
 
 ### Diving and air in Höje å (#2358, #2706)
 
-The local swim reach east of the car bridge (`river_swim.py`, `BP_LundenRiverSwim`) also dives. `river_dive.py` adds it to the
+**The whole river (#3335).** The web swims anywhere in Höje å (`src/farwalk.js` `swimWater`). `export-river-swim.js`
+(export v2) writes `site.riverSwim.chain`: the web's centre line (`riverPath`) cut into straight pieces of at most 5 m, each
+with the water line at both ends (`waterYAt`), its wet half-width on each bank (the narrowest `swimWater` strip along the
+piece, sampled every metre) and its dry exit straight across (the first spot off the water and the decks, `WALK.bankDry`
+over the water line and no steeper than `WALK.maxSlope × slideOut`, dry at both ends of the piece, plus 0.3 m; 0 = none,
+at two inner-bend pieces). The road and GC bridges (decks, piers, the under-bridge path and the fishing place) are left out
+with 1.5 m of open water either side (*guess*), so the chain is two reaches, upstream and downstream of them; the timber
+footbridge's deck lies 4 m over the water and is swum under, as on the web. Pieces outside `WALK`'s square (2 m in) are left
+out. 151 pieces, 600 m of river. `river_frame.py` puts the chain into a Blueprint as array defaults and a `WaterFrame(Point)`
+function: the nearest piece in plan (as `riverAt`; equal distances keep the earlier piece) and the point's along, across,
+water line, the piece's frame, wet strip, exits and whether it is past a reach's closed end. `UpdateRiverSwim` keeps the
+swimmer's piece in member variables every tick; the current runs down that piece and stops at a reach's end (`Confine`),
+the own stroke is confined to the wet strip of the piece it reaches and, past it towards a bank with an exit, starts the
+climb out straight across. #2358's reference reach (`startCm` … `bankOffsetCm`, s ≈ 331–341 m) stays in the export
+for the PIE tests that stand on it. *Deviations:* no swimming under the road and GC bridges (the web swims under them);
+a bank without a dry exit straight across holds the swimmer at the water's edge (the web's `splashBank` looks round the
+splash and rescues after `SWIM.rescueAfter`). Test: `tests/test_river_swim_chain.py` (PIE, `-WithRhi -FixedFps 20
+-ExtraArgs -d3d12`): at three places upstream and downstream of the bridges W from the bank into the water, the current,
+the floating eye, a stroke downstream over the pieces' joins, a dive and up again, and out on the facing bank, and the
+current held at the upstream reach's end; web pictures from `tests/swim-chain-web.cjs`; `river-swim-export.test.mjs`
+checks the chain against the web's own water, decks and banks. Results: [#3335 verification](../verification/3335/README.md).
+
+The swim (`river_swim.py`, `BP_LundenRiverSwim`) also dives. `river_dive.py` adds it to the
 same actor and is built with it by `build_site.py` (its source and the contract are in the site stamp). The web's numbers come
 from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fails when `src/swim.js`'s dive and air functions,
 `SWIM.dive` / `SWIM.air`, `src/diveair.js`, `src/divelook.js` or the `#air` CSS change):
@@ -11467,10 +11492,10 @@ The launcher carries feet and crouch as on land (no launcher change).
 - **Unreal → web:** `river_swim.py` keeps the swimmer's capsule 2 cm over the traced bed, so its feet are under the web's
   water; `BPC_LundenNetwork.LocalFrame` sends crouched while the pawn is in `MOVE_None` (the swim) with the Crouch input held,
   as the web's diver does.
-- **Web → Unreal:** `BP_LundenPeer.SwimStep` (`peer_swim.py`, every tick after `Advance`) reads the local swim reach
-  (`site.riverSwim`, the only water a player swims in Unreal): `Wet` when the feet are in it, `WALK.waterDepth` under its
+- **Web → Unreal:** `BP_LundenPeer.SwimStep` (`peer_swim.py`, every tick after `Advance`) reads the river's swim chain
+  (`site.riverSwim.chain` through its own `RiverFrame`, `river_frame.py`; #3335): `Wet` when the feet are in it, `WALK.waterDepth` under its
   water line and the figure not resting. The speed through the water is the last row's step less the river's current
-  (`ThroughCm`). The web's eases give `SwimAmt` (`SWIM.avatar.ease`), `StrokeAmt` (through the water faster than
+  (`ThroughCm`, the current down the figure's piece). The web's eases give `SwimAmt` (`SWIM.avatar.ease`), `StrokeAmt` (through the water faster than
   `strokeSpeed`, 4/s) and `DiveAmt` (`Crouch` in the water, `SWIM.dive.avatar.ease`), and `BP_LundenAvatar` gets them. The
   figure sinks by the web's `sink`: the clips' water line (mixed as the clips are, × `HeightScale`) at the surface, a
   diver's to `SWIM.dive.eyeOverBed` over its feet. The name tag goes down with it, and its legs neither walk nor crouch.

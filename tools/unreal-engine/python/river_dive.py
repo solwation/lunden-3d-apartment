@@ -342,8 +342,12 @@ def install(bp, me, C, data, gauge_class):
     g.set("Waking", True)
     g.run(pp.class_path(PLAYER) + ":Die", target=typed)
     bank = g.fork(pp.out(cast, "CastFailed"), g.y + 400)
-    bank.set("ExitAcross", bank.op("SelectFloat", A=data["bankOffsetCm"][1], B=-data["bankOffsetCm"][0],
-                                   bPickA=bank.op("Greater_DoubleDouble", A=bank.get("LastAcross"), B=0.0)))
+    # #3335: the swimmer's piece's exits (river_swim.py FRAME); the bank it is nearer, unless only the other has a dry exit
+    towards = bank.op("BooleanAND", A=bank.op("Greater_DoubleDouble", A=bank.get("LastAcross"), B=0.0),
+                      B=bank.op("Greater_DoubleDouble", A=bank.get("BankPos"), B=0.0))
+    left = bank.op("BooleanOR", A=towards, B=bank.op("LessEqual_DoubleDouble", A=bank.get("BankNeg"), B=0.0))
+    bank.set("ExitAcross", bank.op("SelectFloat", A=bank.get("BankPos"), B=bank.op("Multiply_DoubleDouble", A=bank.get("BankNeg"), B=-1.0),
+                                   bPickA=left))
     bank.set("Phase", 2)
 
     # Wake: once the death's wake point is reached (Revives counts on), the web's notice (onWake's badge)
