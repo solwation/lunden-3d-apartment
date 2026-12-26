@@ -6621,8 +6621,14 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   (`PICK_HALF`) so the hatch lies inside it in any heading. Differences: the mouse button does not hold the screwdriver
   (in Unreal it uses the thing in the hand), and the prompt shows only while the hold runs, not already when the hatch
   is aimed at.
-- **Not ported.** The screwdriver itself in the hall's EL/C cabinet (src/scooters.js Screwdriver,
-  SCOOTER.screwdriver; until it is exported nothing in the game tunes) and " · N trimmade" in the statistics row.
+- **Screwdriver and statistics (#3040).** The screwdriver (src/scooters.js Screwdriver, SCOOTER.screwdriver) is a loose
+  carry thing of the l1007 zone: `export-scooters.js` `exportScrewdriver` builds the web's own model on its own seeded
+  random (3040) and `export-scene.js` exports it as `furn_screwdriver_l1007` at its home on the fuse box in the hall's
+  EL/C cabinet, beside the flashlight. `BPC_LundenHand` (`build_hand.py`) takes, carries and puts it back like the other
+  loose things, with the web's 🪛 icon (`inventory-icons/1fa9b.png`). `BPC_LundenStats` (`build_stats.py`) ends the
+  Elsparkcykel row with " · N trimmade" above zero, and shows the row with a tuning even before a metre is ridden
+  (src/stats.js `stats.scooterMetres || stats.scooterTunes`). The other players still see it as a box (`held_kinds.py`
+  has no screwdriver rule yet; the web's category is `tool`) and it is not a shared thing, as on the web.
 - **Verification.** `tests/test_scooters.py` (`-WithRhi`): the scooter with the longest open pavement, mounted with the
   basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
   stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:
@@ -6630,10 +6636,10 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   `tests/test_scooter_motion.py` (#3040, `-WithRhi`): the eye over the ground and the speedometer's words on the
   pavement, then a take-off off a kicker over a lower test deck: the slow motion starting at `jump.slowmo` clearance, the
   ride's step at `jump.scale` of the frame, the chase camera's position, the first-person view back after the landing,
-  and the walking eye and hidden speedometer after the dismount; then the tuning on the lower deck (the tool pointed at
-  the basketball while the screwdriver is not exported): the hold, its prompt and percent, the pause when looking away,
+  and the walking eye and hidden speedometer after the dismount; then the screwdriver taken with E from the opened
+  EL/C cabinet (its grab box in the hand's trace, its icon) and the tuning on the lower deck with it: the hold, its prompt and percent, the pause when looking away,
   the end when letting go, the tuned scooter and its count, the blocked line, and a tuned ride against the web's
-  `fixtures.tunedPedalling` with "TRIMMAD · MAX 90". Results: [docs/verification/3040/](../verification/3040/README.md).
+  `fixtures.tunedPedalling` with "TRIMMAD · MAX 90", and " · 1 trimmade" in the statistics row. Results: [docs/verification/3040/](../verification/3040/README.md).
 
 ## Our car (#3039)
 

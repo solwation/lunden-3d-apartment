@@ -79,8 +79,8 @@ const contract = {
     stepCm: r1(T.step), launchSpeedCm: r1(T.motion.launchSpeed), maxLiftCm: r1(T.motion.maxLift), kmh: Math.round(T.speed * 3.6) },
   tune: { timeS: S.tune.time, tinkerS: S.tune.tinker, stat: 'scooterTunes', tool: 'furn_screwdriver_l1007' },
   hatch,
-  later: ['the screwdriver itself in the hall\'s EL/C cabinet (Screwdriver, SCOOTER.screwdriver): an exported carry thing',
-    'the tuned scooters in the statistics row (scooterTunes)'],
+  // (#3040: the screwdriver is an exported carry thing, export-scooters.js exportScrewdriver; the tunings are in build_stats.py)
+  later: [],
   texts: { ...texts, tunePrompt },
 };
 const target = new URL('./scooter-contract.json', import.meta.url);

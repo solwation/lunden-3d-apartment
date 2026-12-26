@@ -190,10 +190,7 @@
   "aimCm": 40,
   "reachCm": 220
  },
- "later": [
-  "the screwdriver itself in the hall's EL/C cabinet (Screwdriver, SCOOTER.screwdriver): an exported carry thing",
-  "the tuned scooters in the statistics row (scooterTunes)"
- ],
+ "later": [],
  "texts": {
   "name": "elsparkcykeln",
   "verb": "köra",

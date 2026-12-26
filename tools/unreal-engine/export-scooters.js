@@ -6,12 +6,26 @@
 // and hull, which the web scooter rides with) in centimetres.
 import * as THREE from 'three';
 import { BICYCLE, SCOOTER, SITE } from '../../src/config.js';
-import { scooterGeometry } from '../../src/scooters.js';
+import { scooterGeometry, Screwdriver } from '../../src/scooters.js';
+import { wateringRandom } from './export-watering.js';
 import { scooterSpots } from '../../src/scootermotion.js';
 import { onWalk, onVehicle, samples as roadSamples } from '../../src/roads.js';
 
 export const SCOOTER_ZONE = 'scooter-model';
 export const SCOOTER_NODE = 'scooter_model';
+/** #3040: the screwdriver that tunes a scooter at its hatch, a loose carry thing of the l1007 zone (the tuning's ToolTag). */
+export const SCREWDRIVER_ID = 'furn_screwdriver_l1007';
+
+/** #3040: the web's screwdriver (src/scooters.js Screwdriver) at its home on the fuse box in the hall's EL/C cabinet
+ *  (SCOOTER.screwdriver). three's ids draw on Math.random, so it is built on its own seeded random and leaves the scene's
+ *  sequence as it was. */
+export function exportScrewdriver() {
+  const sceneRandom = Math.random;
+  Math.random = wateringRandom(3040);
+  try { return new Screwdriver(new THREE.Group(), new THREE.PerspectiveCamera(), SCOOTER.screwdriver); }
+  finally { Math.random = sceneRandom; }
+}
+
 const cm = ([x, y, z]) => [x * 100, z * 100, y * 100].map(value => +value.toFixed(3));
 
 /** The model zone: one node, the web geometry with its vertex colours. */

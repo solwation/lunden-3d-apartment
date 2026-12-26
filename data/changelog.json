@@ -1,4 +1,5 @@
 [
+  {"id": 2348, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ligger skruvmejseln i hallens elskåp, och med den kan du trimma en elsparkcykel till 90 km/h.", "issues": [3040]},
   {"id": 2347, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet sjunger koltrasten, bofinken, talgoxen och rödhaken i träden, mest i gryningen på våren.", "issues": [2345], "group": "birds"},
   {"id": 2346, "date": "2026-12-26", "text": "Varmkorvar och äggmackor syns nu för de andra spelarna i ett delat kök.", "issues": [3325], "group": "kitchen"},
   {"id": 2345, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina frysta pizzor och piroger, om de är uppackade, varma och uppätna, och hur många som är kvar i kartongerna, och du ser deras.", "issues": [2341], "group": "kitchen"},

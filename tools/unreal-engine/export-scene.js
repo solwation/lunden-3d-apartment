@@ -676,6 +676,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.of.set(flashlight.model, { id: FLASHLIGHT_ID, type: 'flashlight', name: flashlight.name,
       webId: null, source: 'src/config.js#TOYS.flashlight' });
     loose.flashlight = { flashlight, profile };
+    // #3040: the screwdriver beside it on the fuse box (src/scooters.js Screwdriver): with it in the hand E at a scooter's hatch tunes
+    const { exportScrewdriver, SCREWDRIVER_ID } = await import('./export-scooters.js');
+    const screwdriver = exportScrewdriver();
+    loose.root.add(screwdriver.model);
+    loose.holdables.push(screwdriver);
+    loose.ownRandom ??= new Map();
+    loose.ownRandom.set(screwdriver.model, 3040);
+    loose.of.set(screwdriver.model, { id: SCREWDRIVER_ID, type: 'screwdriver', name: screwdriver.name, webId: null,
+      source: 'src/scooters.js#Screwdriver; src/config.js#SCOOTER.screwdriver' });
     // #2900: the stick vacuum in its dock under the stair (src/vacuum.js; a carry thing, sucking up mess is BP_LundenMess's)
     const vacuum = await exportVacuum();
     loose.root.add(vacuum.model);

@@ -13,12 +13,12 @@ lower deck puts the rider down: the walking eye back and the speedometer gone. W
 and pictures; logs LUNDEN_SCOOTER_MOTION_PIE_OK. #2876 also checks distance and maximum speed from the
 accepted ride in the ordinary statistics menu, with a collision, a position correction and a profile restart.
 
-#3040 tuning (src/scooters.js Tuner, scooter_ride.py tuning): on the lower deck, with the tool in the hand (the screwdriver
-is not exported yet, so the scooter's ToolTag is pointed at the basketball for the test) E held at the hatch grows the
+#3040 tuning (src/scooters.js Tuner, scooter_ride.py tuning): the screwdriver (furn_screwdriver_l1007) is taken with E from
+the hall's opened EL/C cabinet (its own inventory icon), then on the lower deck, with it in the hand, E held at the hatch grows the
 progress by the frame time and shows the web's prompt, looking away pauses it, letting go ends the hold, and at
 tune.timeS the scooter is tuned and `scooterTunes` counts; E at a tuned hatch says the web's blocked line and does not
 mount; ridden, the tuned scooter follows the web's tuned speed (fixtures.tunedPedalling) past the untuned cap and the
-speedometer says "TRIMMAD · MAX 90".
+speedometer says "TRIMMAD · MAX 90". The statistics row ends with " · 1 trimmade".
 """
 
 import json
@@ -437,18 +437,66 @@ def scooter_motion_test():
                        flushed["pending"] == 0 and 0 < flushed["savedFraction"] < 1 and flushed["metres"] >= 50
                        and flushed["topKmh"] == flushed["storedTop"] > 0 and flushed["cyclingMetres"] == 0, **flushed)
 
-            # 4. #3040: the tuning at the hatch, then a ride on the tuned scooter
+            # 4. #3040: the screwdriver taken from the hall's EL/C cabinet with E, then the tuning at the hatch and a ride on
+            # the tuned scooter
             T, TX = CONTRACT["tune"], CONTRACT["texts"]
             hand = rider.get_component_by_class(u.load_class(None, HAND_CLASS))
             carries = MEASUREMENTS["interaction"]["carry"]["items"]
-            index, item_row = next((i, item) for i, item in enumerate(carries) if item["id"].startswith("furn_basketball_"))
-            ball, = tagged(item_row["id"])
-            ball_box, = tagged("carry:" + item_row["id"])
+            index, item_row = next(((i, item) for i, item in enumerate(carries) if item["id"] == T["tool"]), (-1, None))
+            require(item_row, f"the export must carry the screwdriver {T['tool']}")
             require(hand.get_editor_property("Held") < 0, "the hand must be empty after the ride")
-            hand.call_method("Take", (index, ball, ball_box))
             require(str(get("ToolTag")) == T["tool"], f"the tool that tunes must be the screwdriver: {get('ToolTag')}")
-            cycle.set_editor_property("ToolTag", u.Name(item_row["id"]))  # (the screwdriver is not exported yet)
             tune = result["tune"] = {"tool": item_row["id"]}
+            deck_spot, deck_turn = rider.get_actor_location(), controller.get_control_rotation()
+
+            def look_at(target):
+                controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(
+                    controller.player_camera_manager.get_camera_location(), target))
+                yield from frames(.2, 2)
+
+            # in front of the cabinet, as test_flashlight.py: E opens its door, E on the screwdriver's grab box takes it
+            power = MEASUREMENTS["interaction"]["power"]
+            centre = u.Vector(*power["pick"]["centre"]["unreal"])
+            approach = centre + u.Vector(*power["normal"]) * 95
+            approach.z = rider.capsule_component.get_scaled_capsule_half_height() + 4
+            rider.set_actor_location(approach, False, True)
+            rider.character_movement.stop_movement_immediately()
+            yield from frames(.8)
+            yield from look_at(centre)
+            cabinet, = tagged("interact:" + power["cabinet"])
+            opening = tune["opening"] = []
+            for _ in range(3):  # (as test_flashlight.py: now and then the console's E never reaches the controller)
+                if cabinet.get_editor_property("TargetOpen"):
+                    break
+                hand.call_method("Look")
+                seen = hand.get_editor_property("HitActor")
+                opening.append({"sight": seen.get_name() if seen else None, "eye": xyz(controller.player_camera_manager.get_camera_location()),
+                                "feet": xyz(rider.get_actor_location()), "uses": controller.get_editor_property("HandUses")})
+                yield from press("E", .15, 2)
+                yield from frames(.5)
+            require(cabinet.get_editor_property("TargetOpen"), f"E must open the hall's electrical cabinet: {tune}")
+            box, = tagged("carry:" + item_row["id"])
+            home = box.get_attach_parent_actor().get_actor_location()
+            yield from look_at(box.get_actor_location())
+            hand.call_method("Look")
+            hit = hand.get_editor_property("HitActor")
+            tune["cabinet"] = {"home": xyz(home), "sight": hit.get_name() if hit else None}
+            require(hit == box, f"the hand's trace must reach the screwdriver's grab box in the cabinet: {tune}")
+            yield from press("E", .075)
+            yield from frames(.3)
+            held = hand.get_editor_property("Held")
+            icons = hand.get_editor_property("ItemIconTextures")
+            tune["taken"] = {"held": held, "index": index, "icon": icons[held + 1].get_name() if 0 <= held < len(icons) - 1 else None,
+                             "home": xyz(home), "now": xyz(box.get_attach_parent_actor().get_actor_location())}
+            require(held == index and tune["taken"]["icon"] == "T_Inventory_1fa9b",
+                    f"E must take the screwdriver into the hand with its own icon: {tune}")
+            yield from capture("unreal-screwdriver-taken")
+            # back on the lower deck beside the scooter, the screwdriver in the hand
+            rider.set_actor_location(deck_spot, False, True)
+            rider.character_movement.stop_movement_immediately()
+            controller.set_control_rotation(deck_turn)
+            yield from frames(.6)
+            require(hand.get_editor_property("Held") == index, f"the screwdriver must stay in the hand: {tune}")
 
             def aim_hatch():
                 hatch = cycle.call_method("HatchPoint")
@@ -513,7 +561,7 @@ def scooter_motion_test():
             said = [str(w) for w in tasks.get_editor_property("Said")]
             tune["blocked"] = {"active": get("Active"), "said": said[-3:]}
             require(not get("Active") and TX["tunedBlocked"] in said, f"a tuned hatch says the web's line: {tune}")
-            # the screwdriver put away: E mounts the tuned scooter
+            # the screwdriver out of play: E mounts the tuned scooter (the test unsets the tool rather than stowing it)
             cycle.set_editor_property("ToolTag", u.Name("None"))
             controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(
                 controller.player_camera_manager.get_camera_location(), get("Pick").get_actor_location()))
@@ -577,8 +625,9 @@ def scooter_motion_test():
         kept = {str(k): int(v) for k, v in component().call_method("LoadStats").get_editor_property("Counters").items()}
         high = f" · högsta {kept['scooterJumpCm']} cm" if kept.get("scooterJumpCm") else ""
         row = (f"Elsparkcykel   {restored['metres'] / 1000:.1f} km  ·  {kept.get('scooterJumps', 0)} hopp{high}"
-               f" · max {restored['topKmh']} km/h")
-        statistics("The loaded menu shows kilometres and real top speed", row in rows, row=row, rows=rows)
+               f" · max {restored['topKmh']} km/h · {kept.get('scooterTunes', 0)} trimmade")
+        statistics("The loaded menu shows kilometres, real top speed and the tunings", row in rows and kept.get("scooterTunes") == 1,
+                   row=row, rows=rows)
         for _ in range(12):
             yield from wait("settling the statistics menu")
         yield from capture("unreal-statistik-elsparkcykel")
