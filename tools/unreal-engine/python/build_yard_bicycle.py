@@ -214,12 +214,17 @@ def events(bp, spec):
     g.set("NextUseAt", ride.number(g, "Add", now, .18))
     mount = g.fork(g.branch(g.get("Active")), 750)
     g.run(ME + "Dismount")
+    if SCOOTER:
+        # #3040: the screwdriver aimed at the hatch tunes instead of mounting (main.js: focused = tuneTarget)
+        mount.branch(mount.op("Not_PreBool", A=pp.out(mount.run(ME + "TryTune"), "Started")))
     mount.run(ME + "Mount")
 
     g = pp.events(bp)
     pp.event(g, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run("Actor:SetActorTickEnabled", bEnabled=False)
     tick = pp.event(g, bp, "Event Tick", "ReceiveTick", 540)
+    if SCOOTER:
+        g.run(ME + "TuneFrame", Delta=pp.out(tick, "DeltaSeconds"))  # #3040: the hold at the hatch (Tuner.update)
     g.branch(g.get("Active"))
     g.run(ME + "RideFrame", Delta=pp.out(tick, "DeltaSeconds"))
     if SCOOTER:
@@ -283,6 +288,10 @@ def build_class(spec, digest, check):
                        "fallCm": FALL_CM, **(SCOOTER["launch"] if SCOOTER else {})}
     if SCOOTER:
         extra["slowScale"] = SCOOTER["jump"]["scale"]
+        # #3040: a tuned scooter's own motor, cap, brake, take-off lift and travel step (yard_bicycle_ride.profile)
+        T = SCOOTER["tuned"]
+        extra["tuned"] = {"speed": T["speedCm"], "reverse": T["reverseCm"], "pedal": T["pedalCm"], "brake": T["brakeCm"],
+                          "cap": T["capCm"], "step": T["stepCm"], "maxLiftCm": T["maxLiftCm"]}
     ride.install(bp, {**spec, "motion": {**spec["motion"], **extra}}, count_cycle=SCOOTER is None)
     source_model(bp)
     show_copies(bp)
@@ -293,6 +302,8 @@ def build_class(spec, digest, check):
     tick = defaults.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
     defaults.set_editor_property("primary_actor_tick", tick)
+    if SCOOTER:
+        scooter_ride.defaults(defaults, SCOOTER)  # #3040: the tool that tunes and its click
     ASSETS.set_metadata_tag(bp, STAMP, digest)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the yard bicycle Blueprint")

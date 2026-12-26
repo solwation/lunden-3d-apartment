@@ -114,9 +114,14 @@ def scooters_test():
                                                          u.DrawDebugTrace.NONE, True))
         return data[9] if data else None
 
+    obstacles = []  # (picks moved into the way as a block: they count)
+
     def free(origin, direction, length=1200):
+        # (the scooters' E picks are no obstacles: #3040 made them an 80 cm box round the stem and its hatch)
+        picks = [c.get_editor_property("Pick") for c in tagged("scooter:controller")]
+        picks = [p for p in picks if p not in obstacles]
         data = hit_of(u.SystemLibrary.sphere_trace_single(world, origin + u.Vector(0, 0, 50), origin + u.Vector(0, 0, 50) + direction * length,
-                                                          32, u.TraceTypeQuery.ECC_VISIBILITY, False, [rider], u.DrawDebugTrace.NONE, True))
+                                                          32, u.TraceTypeQuery.ECC_VISIBILITY, False, [rider, *picks], u.DrawDebugTrace.NONE, True))
         return data[3] if data else length
 
     def shot(name):
@@ -273,7 +278,9 @@ def scooters_test():
         other = next(r for r in SPEC["scooters"] if r["id"] != row["id"])
         block, = tagged(f"scooter:{other['id']}:pick-surface")
         block.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
-        block.set_actor_scale3d(u.Vector(1, 6, 3))
+        obstacles.append(block)
+        # (#3040: the pick is now PICK_HALF 40 cm each way; keep the block 40 x 240 x 174 cm as with the old 20 x 20 x 29 pick)
+        block.set_actor_scale3d(u.Vector(.5, 3, 2.175))
         block.set_actor_location_and_rotation(face + forward * 20 + u.Vector(0, 0, 80), u.Rotator(yaw=heading), False, True)
         yield from frames(.2)
         seen = free(u.Vector(feet.x, feet.y, feet.z), forward, 600)

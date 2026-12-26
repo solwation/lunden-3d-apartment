@@ -39,6 +39,7 @@ STAMP = "Lunden.Scooters"
 CONTRACT = REPO / "tools/unreal-engine/scooter-contract.json"
 LEVEL = yb.LEVEL
 ASSETS, LOADER = u.EditorAssetLibrary, u.EditorLoadingAndSavingUtils
+PICK_HALF = (40, 40, 40)  # cm (#3040: covers the hatch 37 cm ahead, 80 cm up, in any heading; the web's pick is 115 x 110 x 50 cm)
 
 
 def model(spec):
@@ -86,7 +87,9 @@ def place(actors, row, motion, cls, mesh, materials, digest):
     button = u.load_class(None, pp.class_path(DOOR))
     use = interactable(actors, button, row["id"], KIND_BUTTON, row["pick"], yaw(0), TargetOpen=False, Seconds=.1)
     yb.marked(use, "Köra", tag("use"))
-    pick = visibility_pick(actors, use, "Köra | E", tag("pick"), row["pick"], (20, 20, 29), yaw(0))
+    # #3040: as wide as the web's pick round the stem and its hatch (hatch.forwardCm ahead at hatch.upCm), square so it
+    # need not turn with the scooter (view_and_dismount moves it without turning it)
+    pick = visibility_pick(actors, use, "Köra | E", tag("pick"), row["pick"], PICK_HALF, yaw(0))
     yb.marked(pick, "Köra | E", tag("pick-surface"))
     ctl = yb.marked(actors.spawn_actor_from_class(cls, u.Vector(*row["home"])), label, ALL)
     ctl.tags = [*ctl.tags, u.Name(f"scooter:{row['id']}"), u.Name(digest)]

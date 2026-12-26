@@ -1,4 +1,5 @@
 [
+  {"id": 2340, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet går det lättare att kliva upp på elsparkcykeln från alla håll.", "issues": [3040]},
   {"id": 2339, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kommer pilbågen närmare ögat när du spänner den, och ett högerklick skjuter en snabb pil.", "issues": [2356]},
   {"id": 2338, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet svävar regnbågsballongen över kvarteret, och du kan stå i korgen och följa med.", "issues": [2356]},
   {"id": 2337, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare var du lägger skärbrädan, brödpåsen, korvbrödet och korvpaketet, och du ser var de lägger dem.", "issues": [2341], "group": "kitchen"},

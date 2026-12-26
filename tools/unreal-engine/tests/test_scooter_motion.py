@@ -12,6 +12,13 @@ chase.up over its ground; on the landing the slow motion ends, eases out and the
 lower deck puts the rider down: the walking eye back and the speedometer gone. Writes Saved/ScooterMotion3040/result.json
 and pictures; logs LUNDEN_SCOOTER_MOTION_PIE_OK. #2876 also checks distance and maximum speed from the
 accepted ride in the ordinary statistics menu, with a collision, a position correction and a profile restart.
+
+#3040 tuning (src/scooters.js Tuner, scooter_ride.py tuning): on the lower deck, with the tool in the hand (the screwdriver
+is not exported yet, so the scooter's ToolTag is pointed at the basketball for the test) E held at the hatch grows the
+progress by the frame time and shows the web's prompt, looking away pauses it, letting go ends the hold, and at
+tune.timeS the scooter is tuned and `scooterTunes` counts; E at a tuned hatch says the web's blocked line and does not
+mount; ridden, the tuned scooter follows the web's tuned speed (fixtures.tunedPedalling) past the untuned cap and the
+speedometer says "TRIMMAD · MAX 90".
 """
 
 import json
@@ -37,6 +44,8 @@ BIKE = json.loads((PROJECT.parents[1] / "tools/unreal-engine/bicycle-contract.js
 STATS_CLASS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
 STATS_WIDGET = "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C"
 UI_CLASS = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
+HAND_CLASS = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+TASKS_CLASS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -185,8 +194,9 @@ def scooter_motion_test():
         yield from frames(.15, 4)
 
     def free(origin, direction, length=1200):
+        picks = [c.get_editor_property("Pick") for c in tagged("scooter:controller")]  # (#3040: the 80 cm E picks are no obstacles)
         hit = u.SystemLibrary.line_trace_single(world, origin + u.Vector(0, 0, 40), origin + u.Vector(0, 0, 40) + direction * length,
-                                               u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [rider], u.DrawDebugTrace.NONE, True)
+                                               u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [rider, *picks], u.DrawDebugTrace.NONE, True)
         data = hit.to_tuple() if hit else None
         return length if not data or not data[0] else data[2] * length
 
@@ -426,6 +436,127 @@ def scooter_motion_test():
             statistics("The usual timer saves whole metres, the fraction and the best speed",
                        flushed["pending"] == 0 and 0 < flushed["savedFraction"] < 1 and flushed["metres"] >= 50
                        and flushed["topKmh"] == flushed["storedTop"] > 0 and flushed["cyclingMetres"] == 0, **flushed)
+
+            # 4. #3040: the tuning at the hatch, then a ride on the tuned scooter
+            T, TX = CONTRACT["tune"], CONTRACT["texts"]
+            hand = rider.get_component_by_class(u.load_class(None, HAND_CLASS))
+            carries = MEASUREMENTS["interaction"]["carry"]["items"]
+            index, item_row = next((i, item) for i, item in enumerate(carries) if item["id"].startswith("furn_basketball_"))
+            ball, = tagged(item_row["id"])
+            ball_box, = tagged("carry:" + item_row["id"])
+            require(hand.get_editor_property("Held") < 0, "the hand must be empty after the ride")
+            hand.call_method("Take", (index, ball, ball_box))
+            require(str(get("ToolTag")) == T["tool"], f"the tool that tunes must be the screwdriver: {get('ToolTag')}")
+            cycle.set_editor_property("ToolTag", u.Name(item_row["id"]))  # (the screwdriver is not exported yet)
+            tune = result["tune"] = {"tool": item_row["id"]}
+
+            def aim_hatch():
+                hatch = cycle.call_method("HatchPoint")
+                eye = controller.player_camera_manager.get_camera_location()
+                controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, hatch))
+                return round((hatch - eye).length(), 1)
+
+            def prompt():
+                widget = cycle.get_editor_property("TunePrompt")
+                if not widget:
+                    return None
+                return {"words": str(widget.get_editor_property("Words").get_content().get_text()),
+                        "fill": round(widget.get_editor_property("Fill").get_editor_property("percent"), 3),
+                        "visible": str(widget.get_visibility())}
+
+            tune["eyeToHatchCm"] = aim_hatch()
+            yield from frames(.15)
+            u.SystemLibrary.execute_console_command(world, "Input.+key E 1", controller)
+            try:
+                yield from frames(3.0)
+                tune["held3s"] = {"progress": round(get("TuneProgress"), 3), "holding": get("TuneHolding"), "active": get("Active"),
+                                  "prompt": prompt()}
+                yield from capture("unreal-scooter-tune-prompt")
+                held = tune["held3s"]
+                require(held["holding"] and not get("Tuned") and not held["active"],
+                        f"E with the tool at the hatch must start the hold, not the mount: {tune}")
+                require(abs(held["progress"] - 3.0) < .25, f"the hold must grow by the frame time: {tune}")
+                pct = round(held["progress"] / T["timeS"] * 100)
+                require(held["prompt"] and held["prompt"]["words"] == f"{TX['tunePrompt']['keyboard']}{pct} %"
+                        and "COLLAPSED" not in held["prompt"]["visible"].upper() and abs(held["prompt"]["fill"] - pct / 100) < .02,
+                        f"the hatch's prompt with its percent: {tune}")
+                # looking away pauses it, nothing is lost
+                turned = controller.get_control_rotation()
+                controller.set_control_rotation(u.Rotator(pitch=0, yaw=turned.yaw + 100))
+                yield from frames(0, 3)  # (the camera follows the control rotation a frame later)
+                before = get("TuneProgress")
+                yield from frames(1.0)
+                tune["away"] = {"progress": round(get("TuneProgress"), 3), "holding": get("TuneHolding"), "prompt": prompt()}
+                require(abs(tune["away"]["progress"] - before) < 1e-3 and tune["away"]["holding"]
+                        and "COLLAPSED" in tune["away"]["prompt"]["visible"].upper(), f"looking away must pause the hold: {tune}")
+            finally:
+                u.SystemLibrary.execute_console_command(world, "Input.-key E", controller)
+            yield from frames(.2)
+            tune["released"] = {"progress": round(get("TuneProgress"), 3), "holding": get("TuneHolding")}
+            require(not tune["released"]["holding"] and abs(tune["released"]["progress"] - before) < 1e-3,
+                    f"letting go must end the hold and keep the progress: {tune}")
+            # again, until it is tuned
+            aim_hatch()
+            yield from frames(.15)
+            yield from press("E", T["timeS"], observe=lambda: get("Tuned"))
+            counters = {str(k): int(v) for k, v in component().call_method("LoadStats").get_editor_property("Counters").items()}
+            tune["done"] = {"tuned": get("Tuned"), "progress": round(get("TuneProgress"), 3), "holding": get("TuneHolding"),
+                            "active": get("Active"), "count": counters.get(T["stat"], 0), "prompt": prompt()}
+            require(tune["done"]["tuned"] and abs(tune["done"]["progress"] - T["timeS"]) < 1e-3 and not tune["done"]["holding"]
+                    and not tune["done"]["active"] and tune["done"]["count"] == 1, f"the hold must tune the scooter and count it: {tune}")
+            # a tuned hatch says so and does not mount
+            tasks = controller.get_component_by_class(u.load_class(None, TASKS_CLASS))
+            aim_hatch()
+            yield from frames(.15)
+            yield from press("E", .075)
+            yield from frames(.15)
+            said = [str(w) for w in tasks.get_editor_property("Said")]
+            tune["blocked"] = {"active": get("Active"), "said": said[-3:]}
+            require(not get("Active") and TX["tunedBlocked"] in said, f"a tuned hatch says the web's line: {tune}")
+            # the screwdriver put away: E mounts the tuned scooter
+            cycle.set_editor_property("ToolTag", u.Name("None"))
+            controller.set_control_rotation(u.MathLibrary.find_look_at_rotation(
+                controller.player_camera_manager.get_camera_location(), get("Pick").get_actor_location()))
+            yield from frames(.15)
+            yield from press("E", .075)
+            yield from frames(.15)
+            require(get("Active"), f"E must mount the tuned scooter: {tune}")
+            tuned_start = u.Vector(LOWER[0] + 100, 0, TOP - LOWER[2])
+            rider.set_actor_location(tuned_start + u.Vector(0, 0, get("CentreHeight")), False, True)
+            require(cycle.call_method("TryRideStep", (tuned_start, 0.0, 0.0)), "the tuned scooter could not stand on the lower deck")
+            cycle.set_editor_property("Speed", 0.0)
+            controller.set_control_rotation(u.Rotator(pitch=CONTRACT["view"]["pitchDeg"], yaw=0))
+            yield from frames(.3)
+            fixture = dict(CONTRACT["fixtures"]["tunedPedalling"])
+            began = now()
+            reading = {}
+
+            def tuned_speed():
+                if now() - began >= 2.0 and "speed" not in reading:
+                    reading.update(speed=round(get("Speed"), 1), at=round(now() - began, 3))
+                    return True
+                return False
+
+            u.SystemLibrary.execute_console_command(world, "Input.+key W 1", controller)
+            try:
+                while not tuned_speed():
+                    yield from wait("riding the tuned scooter")
+                shown = speedo(cycle)
+                yield from capture("unreal-scooter-tuned-speedo")
+            finally:
+                u.SystemLibrary.execute_console_command(world, "Input.-key W", controller)
+            want = fixture[2] + (reading["at"] - 2.0) * (fixture[2] - fixture[1])
+            tune["ride"] = {**reading, "web": round(want, 1), "speedo": shown, "kmh": round(reading["speed"] * .036)}
+            require(reading["speed"] > CONTRACT["profile"]["capCm"] + 300 and abs(reading["speed"] - want) < .05 * want,
+                    f"the tuned scooter must follow the web's tuned speed: {tune}")
+            require(shown["LineText"] == TX["tuned"].upper() and abs(int(shown["ValueText"]) - tune["ride"]["kmh"]) <= 2,
+                    f"the speedometer must say the tuned line: {tune}")
+            yield from frames(.3)
+            yield from press("E", .075)
+            yield from frames(.2)
+            require(not get("Active"), f"E must put the rider down after the tuned ride: {tune}")
+            yield from frames(2.15)
+            flushed = profile()
         LEVELS.editor_request_end_play()
         while EDITOR.get_game_world():
             yield from wait("closing the ordinary profile")

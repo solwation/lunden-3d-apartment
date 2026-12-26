@@ -10,7 +10,16 @@ src/scooters.js buildSpeedo), for BP_LundenScooter (build_scooters.py through bu
   this actor the view target while it shows);
 - the jumps in the statistics (trackJump, main.js scooterFrame): a landing after a flight at least jump.min clear counts
   `scooterJumps`, the highest is kept in `scooterJumpCm`, and a new record of RECORD_BADGE_CM or more is said;
-- the speedometer (WBP_LundenSpeedo): whole km/h at the bottom centre and the profile's line under it, while riding.
+- the speedometer (WBP_LundenSpeedo): whole km/h at the bottom centre and the profile's line under it, while riding;
+- the tuning (src/scooters.js Tuner, src/scootermotion.js tuneStep, src/main.js updateFocus): with the tool
+  (scooter-contract.json tune.tool, the screwdriver's carry id) in the hand, E on a scooter aimed within hatch.aimCm of
+  its hatch (hatchLocal) starts the hold instead of the mount; while E (the pad's X) stays down and the hatch stays
+  aimed at, TuneProgress grows by the real frame time (looking away pauses it, letting go ends the hold, nothing is
+  lost), a click sounds every tune.tinkerS and WBP_LundenTunePrompt shows the web's prompt with its teal fill; at
+  tune.timeS the scooter is Tuned: the ride takes SCOOTER.tuned (yard_bicycle_ride.profile: 90 km/h, its motor, brake,
+  lift and travel step), the speedometer says "TRIMMAD · MAX 90" in the web's tuned colour and `scooterTunes` counts.
+  A tuned scooter's hatch says the web's blocked line. Not saved, as on the web (a reload puts every scooter back
+  untuned).
 
 The take-off itself is the bicycle's (#3033) with the scooter's launch speed and lift cap (build_yard_bicycle.py)."""
 
@@ -26,13 +35,19 @@ import say_hud
 from build_drawings import ensure_asset, save
 
 WIDGET = "/Game/Lunden/Generated/Scooters/WBP_LundenSpeedo"
+PROMPT = "/Game/Lunden/Generated/Scooters/WBP_LundenTunePrompt"
+CLICK = "/Game/Lunden/Generated/Flashlight/SW_LundenFlashlightClick"  # build_flashlight.py: the web's sfx.click
+CONTROLLER = "/Script/Engine.PlayerController"
 UMG = "/Script/UMG."
 PAWN = "/Script/Engine.Pawn"
 RECORD_BADGE_CM = 50  # src/main.js scooterFrame: `cm >= 50` shows the record badge
 
 VARIABLES = {"SlowOn": pp.BOOL, "SlowK": pp.REAL, "ChaseOn": pp.BOOL, "StandEye": pp.REAL, "SpeedoKey": pp.STRING, "Clear": pp.REAL,
-             "JumpAir": pp.BOOL, "JumpTop": pp.REAL, "JumpCm": pp.INT}  # (src/scootermotion.js newJump)
-EDITABLE = ("SlowOn", "SlowK", "ChaseOn", "Clear", "JumpTop")
+             "JumpAir": pp.BOOL, "JumpTop": pp.REAL, "JumpCm": pp.INT,  # (src/scootermotion.js newJump)
+             # the tuning (Tuner): sc.tuned, sc.tuneProgress, holding, tinkerT; the prompt's last words
+             "Tuned": pp.BOOL, "TuneProgress": pp.REAL, "TuneHolding": pp.BOOL, "TinkerT": pp.REAL, "TuneKey": pp.STRING,
+             "ToolTag": pp.NAME}
+EDITABLE = ("SlowOn", "SlowK", "ChaseOn", "Clear", "JumpTop", "Tuned", "TuneProgress", "TuneHolding", "ToolTag")
 
 
 def rgba(values):
@@ -95,14 +110,208 @@ def make_widget(contract):
     names = [str(n) for n in pp.BP.list_graph_names(bp)]
     if "ShowSpeed" in names:
         pp.BP.remove_function_graph(bp, "ShowSpeed")
-    g, p = pp.function(bp, "ShowSpeed", [("Value", pp.STRING), ("Line", pp.STRING)])
+    g, p = pp.function(bp, "ShowSpeed", [("Value", pp.STRING), ("Line", pp.STRING), ("Tuned", pp.BOOL)])
     for key in ("Value", "Line"):
         block = g.pure(UMG + "ContentWidget:GetContent", g.get(key))
         label = g.cast(block, ["CastToTextBlock"], u.TextBlock.static_class())
         g.run(UMG + "TextBlock:SetText", label, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p[key]))
+    # #3040: the line's colour, the web's `t.style.color = tuned ? '#ffb199' : '#9fe8d8'`
+    plain = g.fork(g.branch(p["Tuned"]), g.y + 300)
+    for chain, colour in ((g, S["tunedColor"]), (plain, S["untunedColor"])):
+        chain.run(UMG + "TextBlock:SetColorAndOpacity", label, InColorAndOpacity=slate_literal(look.css(colour)))
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
+
+
+def slate_literal(colour):
+    """A SlateColor pin default for a LinearColor."""
+    return ("(SpecifiedColor=(R=%.6f,G=%.6f,B=%.6f,A=%.6f),ColorUseRule=UseColor_Specified)"
+            % (colour.r, colour.g, colour.b, colour.a))
+
+
+def make_prompt(contract):
+    """The web's #prompt (index.html) at the hatch: under the crosshair, a dark rounded box, the words in white 14 px, and
+    the tuning's teal fill from the left (main.js `linear-gradient(90deg, rgba(22,168,143,.9) pct%, transparent pct%)`)."""
+    pt = lambda px: px * .75  # noqa: E731
+    bp = ensure_asset(PROMPT, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    lookup = u.EditorUtilityLibrary.find_source_widget_by_name
+    add = u.EditorUtilityLibrary.add_source_widget
+    if not lookup(bp, "WordsText"):
+        add(bp, u.CanvasPanel, "Root", "")
+        add(bp, u.Overlay, "Panel", "Root")
+        add(bp, u.Border, "Back", "Panel")
+        add(bp, u.ProgressBar, "Fill", "Panel")
+        add(bp, u.Border, "Pad", "Panel")
+        holder = add(bp, u.InvalidationBox, "Words", "Pad")
+        holder.set_editor_property("can_cache", False)
+        add(bp, u.TextBlock, "WordsText", "Words")
+    slot = lookup(bp, "Panel").get_editor_property("slot")
+    slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
+    slot.set_alignment(u.Vector2D(.5, 0))
+    slot.set_position(u.Vector2D(0, 28))  # (top: calc(50% + 28px))
+    slot.set_auto_size(True)
+    for name in ("Back", "Fill", "Pad"):
+        child = lookup(bp, name).get_editor_property("slot")
+        child.set_horizontal_alignment(u.HorizontalAlignment.H_ALIGN_FILL)
+        child.set_vertical_alignment(u.VerticalAlignment.V_ALIGN_FILL)
+    lookup(bp, "Back").set_editor_property("background", look.box_brush(look.css("#14232d", .8), 6))
+    bar = lookup(bp, "Fill")
+    style = bar.get_editor_property("widget_style")
+    style.set_editor_property("background_image", look.box_brush(u.LinearColor(0, 0, 0, 0), 6))
+    style.set_editor_property("fill_image", look.box_brush(rgba(contract["speedo"]["ring"][:3] + [.9]), 6))
+    bar.set_editor_property("widget_style", style)
+    bar.set_editor_property("fill_color_and_opacity", u.LinearColor(1, 1, 1, 1))
+    bar.set_editor_property("percent", 0.0)
+    pad = lookup(bp, "Pad")
+    pad.set_editor_property("background", look.box_brush(u.LinearColor(0, 0, 0, 0), 6))
+    pad.set_padding(u.Margin(12, 6, 12, 6))
+    words = lookup(bp, "WordsText")
+    font = words.get_editor_property("font")
+    font.set_editor_property("size", pt(14))
+    font.set_editor_property("typeface_font_name", "Regular")
+    words.set_editor_property("font", font)
+    words.set_text(u.Text(""))
+    words.set_editor_property("color_and_opacity", look.slate(look.css("#ffffff")))
+    names = [str(n) for n in pp.BP.list_graph_names(bp)]
+    if "ShowTune" in names:
+        pp.BP.remove_function_graph(bp, "ShowTune")
+    g, p = pp.function(bp, "ShowTune", [("Words", pp.STRING), ("Fraction", pp.REAL)])
+    label = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Words")), ["CastToTextBlock"], u.TextBlock.static_class())
+    g.run(UMG + "TextBlock:SetText", label, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Words"]))
+    g.run(UMG + "ProgressBar:SetPercent", g.get("Fill"), InPercent=p["Fraction"])
+    pp.compiled(bp)
+    save(bp)
+    return bp.generated_class()
+
+
+def defaults(cdo, contract):
+    """The class defaults: the tool that tunes (the screwdriver's carry id) and the click."""
+    cdo.set_editor_property("ToolTag", u.Name(contract["tune"]["tool"]))
+    cdo.set_editor_property("TuneClick", u.load_asset(CLICK))
+
+
+def tuning(bp, contract):
+    """HatchPoint, ToolHeld, HatchAimed, TryTune, StopTune and TuneFrame(Delta): the Tuner at this scooter's hatch."""
+    T, H, texts = contract["tune"], contract["hatch"], contract["texts"]
+    me = ride.ME
+    hand_path = pp.class_path(pp.HAND)
+    prompt = pp.class_path(PROMPT)
+
+    # HatchPoint(): hatchLocal in the world (the scooter's pose: x forward, z up)
+    g, _ = pp.function(bp, "HatchPoint", [], [("Point", pp.VEC)])
+    g.branch(ride.valid(g, g.get("Bike")))
+    frame = g.pure("Actor:GetTransform", g.get("Bike"))
+    g.ret(Point=g.op("TransformLocation", T=frame, Location=ride.xyz((H["forwardCm"], 0, H["upCm"]))))
+
+    # ToolHeld(): the player's hand holds the tool (main.js heldItem() === screwdriver)
+    g, _ = pp.function(bp, "ToolHeld", [], [("Held", pp.BOOL)])
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    g.branch(ride.valid(g, pawn))
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", pawn, ComponentClass=hand_path), pp.HAND)
+    g.set("Hand", hand)
+    g.branch(ride.valid(g, g.get("Hand")))
+    index = g.get("Held", hand_path, g.get("Hand"))
+    tags = g.get("ItemTags", hand_path, g.get("Hand"))
+    inside = ride.both(g, g.op("GreaterEqual_IntInt", A=index, B=0),
+                       g.op("Less_IntInt", A=index, B=g.pure(ride.ARR + "Array_Length", TargetArray=tags)))
+    g.branch(inside)
+    g.ret(Held=g.op("EqualEqual_NameName", A=g.item(tags, index), B=g.get("ToolTag")))
+
+    # HatchAimed(): the view's ray passes within hatch.aimCm of the hatch, at most hatch.reachCm ahead (main.js: the focus
+    # point on the scooter within SCOOTER.hatch.aim of hatchWorld, inside HOLD.reach)
+    g, _ = pp.function(bp, "HatchAimed", [], [("Aimed", pp.BOOL)])
+    cam = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    g.branch(ride.valid(g, cam))
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", cam)
+    ahead = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", cam))
+    hatch = pp.out(g.run(me + "HatchPoint"), "Point")
+    to = ride.vector(g, "Subtract", hatch, eye)
+    along = g.op("Dot_VectorVector", A=to, B=ahead)
+    off = g.op("VSize", A=ride.vector(g, "Subtract", to, ride.scale(g, ahead, along)))
+    g.ret(Aimed=ride.both(g, ride.number(g, "Greater", along, 0), ride.number(g, "LessEqual", along, H["reachCm"]),
+                          ride.number(g, "Less", off, H["aimCm"])))
+
+    # StopTune(): the hold ends (released, the tool gone, or tuned); the prompt goes; the tick only while riding
+    g, _ = pp.function(bp, "StopTune")
+    g.set("TuneHolding", False)
+    g.set("TuneKey", "")
+    shown = g.fork(g.branch(g.op("Not_PreBool", A=ride.valid(g, g.get("TunePrompt")))), g.y + 300)
+    shown.run(UMG + "Widget:SetVisibility", shown.get("TunePrompt"), InVisibility="Collapsed")
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(shown.exec, pp.inp(merge, "execute"))
+    g.branch(g.op("Not_PreBool", A=g.get("Active")))
+    g.run("Actor:SetActorTickEnabled", bEnabled=False)
+
+    # TryTune() -> Started: E on this scooter (OnInteractableChanged) with the tool aimed at the hatch starts the hold
+    # instead of the mount (main.js: focused = tuneTarget; use(): tuner.start, or the blocked line once tuned)
+    g, _ = pp.function(bp, "TryTune", [], [("Started", pp.BOOL)])
+    no = g.fork(g.branch(ride.both(g, g.op("Not_PreBool", A=g.get("Active")), pp.out(g.run(me + "ToolHeld"), "Held"))), g.y + 600)
+    no.ret(Started=False)
+    no = g.fork(g.branch(pp.out(g.run(me + "HatchAimed"), "Aimed")), g.y + 600)
+    no.ret(Started=False)
+    fresh = g.fork(g.branch(g.get("Tuned")), g.y + 300)
+    g.run(me + "Say", Text=texts["tunedBlocked"])
+    g.ret(Started=True)
+    fresh.set("Controller", fresh.pure("GameplayStatics:GetPlayerController", PlayerIndex=0))
+    fresh.set("TuneHolding", True)
+    fresh.set("TinkerT", 0.0)
+    fresh.set("TuneKey", "")
+    fresh.run("Actor:SetActorTickEnabled", bEnabled=True)
+    fresh.ret(Started=True)
+
+    # TuneFrame(Delta): Tuner.update with the real frame time; the prompt with its percent (main.js updateFocus)
+    g, p = pp.function(bp, "TuneFrame", [("Delta", pp.REAL)])
+    g.branch(g.get("TuneHolding"))
+    pad = g.pure(CONTROLLER + ":IsInputKeyDown", g.get("Controller"), Key="Gamepad_FaceButton_Left")
+    held = g.op("BooleanOR", A=g.pure(CONTROLLER + ":IsInputKeyDown", g.get("Controller"), Key="E"), B=pad)
+    keep = ride.both(g, ride.valid(g, g.get("Controller")), held, g.op("Not_PreBool", A=g.get("Tuned")),
+                     pp.out(g.run(me + "ToolHeld"), "Held"))
+    stop = g.fork(g.branch(keep), g.y + 700)
+    stop.run(me + "StopTune")
+    aimed = pp.out(g.run(me + "HatchAimed"), "Aimed")
+    away = g.fork(g.branch(aimed), g.y + 400)
+    # looking away pauses it (nothing is lost) and the hatch's prompt goes with the focus
+    away.set("TuneKey", "")
+    away.branch(ride.valid(away, away.get("TunePrompt")))
+    away.run(UMG + "Widget:SetVisibility", away.get("TunePrompt"), InVisibility="Collapsed")
+    step = g.op("FMax", A=0.0, B=p["Delta"])
+    g.set("TuneProgress", g.op("FMin", A=T["timeS"], B=ride.number(g, "Add", g.get("TuneProgress"), step)))
+    g.set("TinkerT", ride.minus(g, g.get("TinkerT"), step))
+    quiet = g.fork(g.branch(ride.number(g, "LessEqual", g.get("TinkerT"), 0)), g.y + 300)
+    g.set("TinkerT", T["tinkerS"])
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("TuneClick"), Location=pp.out(g.run(me + "HatchPoint"), "Point"))
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(quiet.exec, pp.inp(merge, "execute"))
+    done = g.fork(g.branch(ride.number(g, "Less", g.get("TuneProgress"), T["timeS"])), g.y + 700)
+    done.set("Tuned", True)
+    done.run(me + "StopTune")
+    done.run(me + "CountScooterStat", Key=T["stat"], Amount=1)  # (main.js: tuner.onDone = () => bump('scooterTunes'))
+    # the prompt: made once, its words set when the whole percent (or the device) changes
+    once = g.fork(g.branch(ride.valid(g, g.get("TunePrompt"))), g.y + 400)
+    made = once.named("UserInterface|CreateWidget")
+    pp.feed(made, "Class", prompt)
+    pp.feed(made, "OwningPlayer", once.get("Controller"))
+    once.step(made)
+    once.set("TunePrompt", pp.out(made, "ReturnValue"))
+    once.run(UMG + "UserWidget:AddToViewport", once.get("TunePrompt"), ZOrder=3)
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(once.exec, pp.inp(merge, "execute"))
+    g.branch(ride.valid(g, g.get("TunePrompt")))
+    fraction = ride.number(g, "Divide", g.get("TuneProgress"), T["timeS"])
+    pct = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.op("Round", A=ride.number(g, "Multiply", fraction, 100)))
+    lead = g.op("SelectString", A=texts["tunePrompt"]["pad"], B=texts["tunePrompt"]["keyboard"], bPickA=pad)
+    words = stats.cat(g, lead, pct, " %")
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=words, B=g.get("TuneKey")))
+    g.set("TuneKey", words)
+    g.run(prompt + ":ShowTune", g.get("TunePrompt"), Words=g.get("TuneKey"), Fraction=fraction)
+    g.run(UMG + "Widget:SetVisibility", g.get("TunePrompt"), InVisibility="HitTestInvisible")
 
 
 def camera(bp):
@@ -126,7 +335,10 @@ def camera(bp):
 
 def install(bp, contract, widget_cls):
     """Before the ride's functions: ScooterMount, ScooterEnd and ScooterFrame(Delta) (build_yard_bicycle.py calls them)."""
-    pp.variables(bp, {**VARIABLES, "Speedo": pp.BP.get_object_reference_type(widget_cls)})
+    prompt_cls = make_prompt(contract)
+    pp.variables(bp, {**VARIABLES, "Speedo": pp.BP.get_object_reference_type(widget_cls),
+                      "TunePrompt": pp.BP.get_object_reference_type(prompt_cls),
+                      "TuneClick": pp.BP.get_object_reference_type(u.SoundBase.static_class())})
     for name in EDITABLE:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     camera(bp)
@@ -136,6 +348,7 @@ def install(bp, contract, widget_cls):
     widget = pp.class_path(WIDGET)
 
     say_hud.build(bp)
+    stats.count_function(bp, "CountScooterStat")
 
     # ScooterMount: the standing rider's eye over the ground (the rider's centre is CentreHeight over it)
     g, _ = pp.function(bp, "ScooterMount")
@@ -183,9 +396,12 @@ def install(bp, contract, widget_cls):
     g.run(UMG + "Widget:SetVisibility", g.get("Speedo"), InVisibility="HitTestInvisible")
     kmh = g.pure("KismetStringLibrary:Conv_IntToString",
                  InInt=g.op("Round", A=ride.number(g, "Multiply", g.op("Abs", A=g.get("Speed")), .036)))
-    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=kmh, B=g.get("SpeedoKey")))
-    g.set("SpeedoKey", kmh)
-    g.run(widget + ":ShowSpeed", g.get("Speedo"), Value=g.get("SpeedoKey"), Line=contract["texts"]["untuned"].upper())
+    # (src/scooters.js show: `${kmh(speed)}|${tuned}`)
+    key = stats.cat(g, kmh, g.op("SelectString", A="|t", B="|u", bPickA=g.get("Tuned")))
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=key, B=g.get("SpeedoKey")))
+    g.set("SpeedoKey", key)
+    line = g.op("SelectString", A=contract["texts"]["tuned"].upper(), B=contract["texts"]["untuned"].upper(), bPickA=g.get("Tuned"))
+    g.run(widget + ":ShowSpeed", g.get("Speedo"), Value=kmh, Line=line, Tuned=g.get("Tuned"))
 
     # ScooterChase: the chase camera blended in by smoothstep(SlowK), or the first-person view back
     g, _ = pp.function(bp, "ScooterChase")
@@ -231,6 +447,8 @@ def install(bp, contract, widget_cls):
     down.set("JumpTop", 0.0)
     down.branch(ride.both(down, down.get("Active"), down.op("GreaterEqual_IntInt", A=down.get("JumpCm"), B=int(J["minCm"]))))
     down.run(me + "CountJump", Cm=down.get("JumpCm"))
+
+    tuning(bp, contract)
 
     # ScooterFrame(Delta): after RideFrame, with the real frame time (main.js scooterFrame, then scooterChase)
     g, p = pp.function(bp, "ScooterFrame", [("Delta", pp.REAL)])

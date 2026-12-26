@@ -135,6 +135,19 @@ def ground_and_collision(bp, params):
     reject.ret(Safe=False)
 
 
+def profile(g, params, key, value=None):
+    """A profile term: the literal, or (#3040) a tuned scooter's own (params["tuned"]) while its Tuned is set."""
+    value = params[key] if value is None else value
+    tuned = params.get("tuned", {}).get(key)
+    return value if tuned is None else g.op("SelectFloat", A=tuned, B=value, bPickA=g.get("Tuned"))
+
+
+def negative(g, params, key):
+    """-profile(key) (a literal stays a literal: a promotable operator cannot type two literals)."""
+    tuned = params.get("tuned", {}).get(key)
+    return -params[key] if tuned is None else g.op("SelectFloat", A=-tuned, B=-params[key], bPickA=g.get("Tuned"))
+
+
 def speed_graph(bp, params):
     g, p = pp.function(bp, "RideSpeed", [("Input", pp.REAL), ("Step", pp.REAL)], [("Speed", pp.REAL)])
     v, pedal, dt = g.get("Speed"), p["Input"], p["Step"]
@@ -142,17 +155,17 @@ def speed_graph(bp, params):
     flying = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Airborne"))), 1500)
     decay = flying.op("Exp", A=number(flying, "Multiply", -params["airDrag"], dt))
     flying.ret(Speed=flying.op("FClamp", Value=number(flying, "Multiply", flying.get("Speed"), decay),
-                               Min=-params["reverse"], Max=params["cap"]))
+                               Min=negative(flying, params, "reverse"), Max=profile(flying, params, "cap")))
     slope = number(g, "Multiply", -params["gravity"], g.op("DegSin", A=g.get("Pitch")))
     reversing = number(g, "Less", pedal, 0)
     braking = g.op("BooleanAND", A=reversing, B=number(g, "Greater", v, 0))
     coast = g.fork(g.branch(braking), 520)
-    v_brake = number(g, "Add", v, number(g, "Multiply", number(g, "Add", slope, number(g, "Multiply", params["brake"], pedal)), dt))
+    v_brake = number(g, "Add", v, number(g, "Multiply", number(g, "Add", slope, number(g, "Multiply", profile(g, params, "brake"), pedal)), dt))
     g.ret(Speed=g.op("FMax", A=0, B=v_brake))
 
-    head = coast.op("SelectFloat", A=params["reverse"], B=params["speed"], bPickA=reversing)
+    head = coast.op("SelectFloat", A=profile(coast, params, "reverse"), B=profile(coast, params, "speed"), bPickA=reversing)
     target = number(coast, "Multiply", head, pedal)
-    effort = number(coast, "Multiply", params["pedal"], dt)
+    effort = number(coast, "Multiply", profile(coast, params, "pedal"), dt)
     rising = coast.op("FMin", A=target, B=number(coast, "Add", v, effort))
     falling = coast.op("FMax", A=target, B=minus(coast, v, effort))
     forward = coast.op("SelectFloat", A=rising, B=v, bPickA=number(coast, "Less", v, target))
@@ -167,8 +180,8 @@ def speed_graph(bp, params):
     # (a stopped rider stays stopped until pedalling)
     rolling = coast.op("BooleanOR", A=number(coast, "Greater", coast.op("Abs", A=signed), params["still"]), B=pedal_on)
     sloped = number(coast, "Add", signed, pick(coast, number(coast, "Multiply", slope, dt), 0.0, rolling))
-    cap = coast.op("SelectFloat", A=-params["reverse"], B=0, bPickA=reversing)
-    coast.ret(Speed=coast.op("FClamp", Value=sloped, Min=cap, Max=params["cap"]))
+    cap = coast.op("SelectFloat", A=negative(coast, params, "reverse"), B=0, bPickA=reversing)
+    coast.ret(Speed=coast.op("FClamp", Value=sloped, Min=cap, Max=profile(coast, params, "cap")))
 
 
 def keys(g, plus, minus_keys):
@@ -211,7 +224,7 @@ def bike_routing(bp, params, count_cycle):
         takeoff = both(g, live, g.op("Not_PreBool", A=flying), moved, number(g, "GreaterEqual", g.get("Speed"), air["launchSpeedCm"]),
                        number(g, "GreaterEqual", last_vy, air["minLiftCm"]), number(g, "Greater", gap, air["contactGapCm"]),
                        number(g, "Greater", minus(g, last_vy, g.get("StepGroundVy")), number(g, "Multiply", gravity, h)))
-        g.set("Launch", pick(g, g.op("FMin", A=air["maxLiftCm"], B=last_vy), 0.0, takeoff))
+        g.set("Launch", pick(g, g.op("FMin", A=profile(g, params, "maxLiftCm", air["maxLiftCm"]), B=last_vy), 0.0, takeoff))
         launched = number(g, "Greater", g.get("Launch"), 0)
         dropped = number(g, "Greater", minus(g, old, support), params["maxDrop"] + .5)
         aloft = g.op("BooleanOR", A=flying, B=launched)
@@ -306,7 +319,7 @@ def bike_routing(bp, params, count_cycle):
     turn = g.op("NormalizeAxis", Angle=minus(g, g.get("WantedHeading"), g.get("Heading")))
     reach = (max(-params["rear"], params["front"]) + params["radius"]) * math.pi / 180
     length = number(g, "Add", g.op("Abs", A=travel), number(g, "Multiply", g.op("Abs", A=turn), reach))
-    g.set("SubSteps", g.op("Max", A=1, B=g.op("FCeil", A=number(g, "Divide", length, params["step"]))))
+    g.set("SubSteps", g.op("Max", A=1, B=g.op("FCeil", A=number(g, "Divide", length, profile(g, params, "step")))))
     count = g.op("Conv_IntToDouble", InInt=g.get("SubSteps"))
     g.set("SubTravel", number(g, "Divide", travel, count))
     g.set("SubTurn", number(g, "Divide", turn, count))

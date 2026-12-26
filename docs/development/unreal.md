@@ -6529,8 +6529,21 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   scooter and `chase.up` over its ground, looking at `chase.look` (chaseCamera). `WBP_LundenSpeedo` (buildSpeedo) shows
   the whole km/h at the bottom centre with "MAX 20" under it while riding. The eye stands at `SCOOTER.eye` (1.72 m) over
   the ground (`BaseEyeHeight` while riding, the walking eye back after); the web's 2 cm `cameraBack` is left out.
-- **Not ported.** Tuning with the screwdriver at the hatch (SCOOTER.tuned, 90 km/h, "Trimmad · max 90" on the
-  speedometer; Unreal has no screwdriver yet) and its count (`scooterTunes`).
+- **Tuning (#3040).** `scooter_ride.py` `tuning` ports the web's Tuner (src/scooters.js, tuneStep): with the tool
+  (`scooter-contract.json` tune.tool, the screwdriver's carry id, in `ToolTag`) in the hand, E on a scooter whose hatch
+  (hatchLocal: `hatch.forwardCm` ahead, `hatch.upCm` up) lies within `hatch.aimCm` of the view's ray and `hatch.reachCm`
+  ahead starts the hold instead of the mount (`TryTune` in OnInteractableChanged). While E (the pad's X) stays down the
+  scooter ticks: `TuneProgress` grows by the frame time while the hatch is aimed at and pauses when it is not, letting go
+  ends the hold, a click (`SW_LundenFlashlightClick`, the web's sfx.click) sounds every `tune.tinkerS`, and
+  `WBP_LundenTunePrompt` shows the web's prompt under the crosshair with its teal fill. At `tune.timeS` the scooter is
+  `Tuned`: the ride takes SCOOTER.tuned (`yard_bicycle_ride.profile`: 90 km/h, its motor, brake, take-off lift and
+  travel step), the speedometer says "TRIMMAD · MAX 90" in the web's tuned colour and `scooterTunes` counts. A tuned
+  hatch says "Den här elsparkcykeln är redan trimmad". Not saved, as on the web. The E pick is a square 80 cm box
+  (`PICK_HALF`) so the hatch lies inside it in any heading. Differences: the mouse button does not hold the screwdriver
+  (in Unreal it uses the thing in the hand), and the prompt shows only while the hold runs, not already when the hatch
+  is aimed at.
+- **Not ported.** The screwdriver itself in the hall's EL/C cabinet (src/scooters.js Screwdriver,
+  SCOOTER.screwdriver; until it is exported nothing in the game tunes) and " · N trimmade" in the statistics row.
 - **Verification.** `tests/test_scooters.py` (`-WithRhi`): the scooter with the longest open pavement, mounted with the
   basketball in the hand; W from rest, coasting and S braking against the contract's web fixtures; a block in the way
   stopping it at the web's hull distance; the dismount, the ball back, walking, and a restart. Results:
@@ -6538,8 +6551,10 @@ the motor's acceleration, brake and drag in `bikemotion.js` bicycleSpeed). In Un
   `tests/test_scooter_motion.py` (#3040, `-WithRhi`): the eye over the ground and the speedometer's words on the
   pavement, then a take-off off a kicker over a lower test deck: the slow motion starting at `jump.slowmo` clearance, the
   ride's step at `jump.scale` of the frame, the chase camera's position, the first-person view back after the landing,
-  and the walking eye and hidden speedometer after the dismount. Results:
-  [docs/verification/3040/](../verification/3040/README.md).
+  and the walking eye and hidden speedometer after the dismount; then the tuning on the lower deck (the tool pointed at
+  the basketball while the screwdriver is not exported): the hold, its prompt and percent, the pause when looking away,
+  the end when letting go, the tuned scooter and its count, the blocked line, and a tuned ride against the web's
+  `fixtures.tunedPedalling` with "TRIMMAD · MAX 90". Results: [docs/verification/3040/](../verification/3040/README.md).
 
 ## Our car (#3039)
 
