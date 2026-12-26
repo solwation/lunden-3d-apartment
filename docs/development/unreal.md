@@ -2429,10 +2429,14 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   `share_functions`). The web's slices are `breadSlice` instances with their toppings as `parts` (butter first, then cheese
   and cucumber slices and fried eggs, `src/cooking.js` spread / addTopping) and bites as the amount (quarters). The game
   has no ids: `BP_LundenSandwich` tells what it has after every change (SaveSandwich → ShareSlices,
-  `shared sl <rev> <bag> h,w,s,p,n,b,c,u,e,t …`: in the hand, in the toaster or on the board's / a plate's spot, bites
-  left, butter, cheese, cucumber, eggs, toasted) and the launcher shows the room's as `sl-rev <rev> <bag>` and `sl …` rows
-  (the board is `z0`'s instance, a plate the one whose home is `plates:<row>`, at most nine slices, one in the hand and one
-  in the toaster; a slice lying loose, held by somebody else or on what they hold is out of sight). A new rev rebuilds the
+  `shared sl <rev> <bag> h,w,s,p,n,b,c,u,e,t,x,y,z,yaw …`: in the hand, in the toaster, on the board's / a plate's spot or
+  lying loose (w 2 at x y z, Unreal cm of the surface under it, turned yaw degrees), bites left, butter, cheese, cucumber,
+  eggs, toasted) and the launcher shows the room's as `sl-rev <rev> <bag>` and `sl …` rows (a loose one's row ends
+  `x y z yaw`; the board is `z0`'s instance, a plate the one whose home is `plates:<row>`, at most nine slices, one in the
+  hand and one in the toaster; a slice held by somebody else, on what they hold or on something else is out of sight).
+  A loose slice is the web's `world` place (a slice put down with E on the worktop); the game shows it there (`Where` /
+  `XWhere` 2, `LooseX/Y/Z/Yaw`, saved as `.lx/.ly/.lz/.lyaw`) and takes it with a click like any slice. The game itself
+  does not lay a slice loose yet: that is the web's E, which waits for the hand's E for the sandwich (#2341's list). A new rev rebuilds the
   worked slice and the spares from the rows (ApplySharedSlices, the one in the hand or toaster is the worked one). The
   launcher remembers what each rev showed, so a report becomes records by matching: unchanged, the same place (a topping
   or bite), the same look (moved), any other; one left over is new (an id from the launcher's own range, as lifeshare.js
@@ -2442,7 +2446,9 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   missing. A batch refused for another reason than `held` (`slow`, a failed save) goes once more, twice at most in a row,
   as lifeshare.js `tries` (#3329; this covers the sausages' and frozen meals' batches too). On joining the room's slices replace the game's (a slice held then is not carried in, unlike the web).
   Tests: launcher `SharedSlicesTests.cs` (rows, reports, refusals; a round trip with the web's `Items`/`LifeShare` incl.
-  plates and the toaster), PIE `tests/test_life_share.py` (rows into the production Blueprint, a push told as one report).
+  plates and the toaster), `SharedBoardAndBreadTests.cs` (loose slices and buns on the board, rows, reports and a round
+  trip), PIE `tests/test_life_share.py` (rows into the production Blueprint, a push told as one report, a loose slice on
+  the worktop taken with a click, a bun on the board taken with E).
 - **Grill sausages and the pack's and bun bag's counts in the shared room (#2341,** `SharedLife.cs` `OfferSausages`,
   `build_sausages.py` `share_functions`). The web's sausages are `sausage` instances: cooking as `machine.cook`/`cooked`,
   bites as the amount (thirds), in the hand, on a kettle's grate (`grillGrate` the courtyard's, `kettleGrate` the
@@ -2457,11 +2463,13 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   part). Other `machine` fields (the microwave's heat) stay the room's. A sausage the room puts in our hand while the game's
   hand is empty stays where it lay (the hand component is not driven from the room).
   The hot-dog buns (`hotdogBun` instances) ride the same rev: `bn w c n p x y z yaw` rows and `b,w,c,n,p,x,y,z,yaw` entries
-  after the sausages in the report (w 1 our hand, 4 a plate, 7 lying loose; c the sausage in it, its cooking in tenths, 0
-  none; n bites of four). A new rev gives the held bun the first row and the next buns the others; a row's sausage is one of
+  after the sausages in the report (w 1 our hand, 4 a plate, 7 lying loose, 8 on the cutting board's spot p; c the sausage
+  in it, its cooking in tenths, 0 none; n bites of four). A new rev gives the held bun the first row and the next buns the others; a row's sausage is one of
   the gone sausages (SState 3, BunSausage), as the room's buns decide every sausage in a bun; the bag's count sets its last
   buns without a row, the rest are gone. A bun the room lays on a plate lies in its middle (BunPlate; it does not ride the
-  plate, and a plate on the board or a bun on the board is not shown). As many plain buns as the bag gave out are new; one
+  plate, and a plate on the board is not shown). A bun the room lays on the board's spot (`z0`'s instance, unless somebody
+  else holds the board) lies on that spot in the board's frame (`BunBoard`, `BoardSpots` from `sandwich-contract.json` as
+  `BP_LundenSandwich` has them; it does not ride the board either), one per spot. As many plain buns as the bag gave out are new; one
   missing was eaten up (`x`); a sausage the game puts in a bun becomes the bun's `parts` entry `{type: 'sausage', amount: 1}`.
   The part carries its own flat `machine` `{cook, cooked}` as the web's cooking.js addTopping gives it (`cleanLifeRecord`
   takes a part's flat machine since #3325): the sausage's cooking from the game's report, and a fried egg the game lays on

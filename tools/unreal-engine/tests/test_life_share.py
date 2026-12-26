@@ -10,12 +10,14 @@ the bread bag another player holds; our take and put of the board are told as `z
 (hidden here), lays the bread bag on the worktop and sends the board home. Slices (#2341, SharedLife `sl` rows fed to the
 production BP_LundenSandwich.ApplySharedSlices): the room's three sandwiches lie on the board and a plate with their
 toppings, toast and bites and the bread bag's count; our push of the board's slices onto the plate is told as one
-`shared sl` report; the room's slice in our hand and an empty kitchen rebuild the slices; offline nothing changes.
+`shared sl` report; the room's slice in our hand and an empty kitchen rebuild the slices; a buttered slice the web laid
+loose on the worktop lies there and our click takes it, told as one report; offline nothing changes.
 Sausages (#2341, SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): the room's sausages lie on
 the grate, the plate, the worktop and in the pan with their cooking and bites, the pack's and the bag's counts and opened;
 our take of the one on the worktop is told as a `shared sg` report; the room eats everything up but the one in our hand;
 offline nothing changes. Buns (#2341, `bn` rows on the same rev): the room's hot dog lies on the worktop with its sausage and
-bite, a plain bun on the first plate; our take of the hot dog is told; the room eating them up empties our hand's.
+bite, a plain bun on the first plate; our take of the hot dog is told; the room eating them up empties our hand's; a bun
+the web laid on the board's spot 3 lies there and our E takes it, told as in our hand.
 Frozen meals (#2341, SharedLife `fm` rows fed to the production BP_LundenFrozenMeals.ApplySharedFrozen): the room's warm pizza
 lies on the first plate with a bite taken, another on the worktop, a wrapped pirog beside it, an unwrapped, bitten chocolate
 cone there too (one of the game's chocolate cones), the boxes' counts; our take of the pirog is told as a `shared fm` report;
@@ -119,7 +121,9 @@ def run():
         result["ids"] = ids
 
         def say(label, ok, **more):
-            row = {"step": label, "ok": bool(ok), "held": hand.get_editor_property("Held"), **more}
+            hit, held = hand.get_editor_property("HitActor"), hand.get_editor_property("Held")
+            row = {"step": label, "ok": bool(ok), "held": held, "heldTag": str(list(hand.get_editor_property("ItemTags"))[held]) if held >= 0 else None,
+                   "hit": hit.get_actor_label() if hit else None, **more}
             result["steps"].append(row)
             if not ok:
                 problems.append(f"{label}: {row}")
@@ -281,13 +285,46 @@ def run():
         yield
         command = str(sv("SliceCommand")).split("\t")
         say("our push is told as one report", command[:3] == ["shared", "sl", "7"] and abs(float(command[3]) - 9) < 1e-6
-            and sorted(command[4:]) == sorted(["0,1,1,0,4,1,1,1,0,0", "0,1,2,0,3,0,0,0,0,1", "0,1,0,0,4,1,0,0,1,0"]), command=command)
+            and sorted(command[4:]) == sorted(["0,1,1,0,4,1,1,1,0,0,0,0,0,0", "0,1,2,0,3,0,0,0,0,1,0,0,0,0", "0,1,0,0,4,1,0,0,1,0,0,0,0,0"]),
+            command=command)
         # the room's slice in our hand (bitten twice), then an empty kitchen; offline nothing changes
         yield from slices("sl-rev\t8\t8", "sl\t1\t0\t0\t0\t2\t1\t0\t0\t0\t0")
         say("the room's slice in our hand", sv("Exists") and sv("InHand") and sv("Bites") == 2 and all(w == -1 for w in sv("XWhere"))
             and abs(sv("BagLeft") - 8) < 1e-6)
         yield from slices("sl-rev\t9\t8")
         say("an empty kitchen has no slices", not sv("Exists") and not sv("InHand") and all(w == -1 for w in sv("XWhere")))
+        # #2341: a buttered slice lying loose where the web laid it on the worktop (w 2, its x y z yaw) beside a plain one on
+        # the board; the report says so; we take the loose one into the hand (a click at it), told as one report
+        lx, ly, lz = round(spots[1].x), round(spots[1].y), 93  # (the web's worktop, 0.93 m: the collision top lies ~2 cm under it)
+        yield from slices("sl-rev\t11\t8", f"sl\t0\t2\t0\t0\t3\t1\t0\t0\t0\t0\t{lx}\t{ly}\t{lz}\t30",
+                          "sl\t0\t0\t2\t0\t4\t0\t0\t0\t0\t0")
+        at = sandwich.get_actor_location()
+        say("the room's loose slice lies on the worktop", sv("Exists") and not sv("InHand") and sv("Where") == 2 and sv("Bites") == 3
+            and sv("HasButter") and math.dist((at.x, at.y, at.z), (lx, ly, lz + 0.3)) < 0.6
+            and abs(math.remainder(sandwich.get_actor_rotation().yaw - 30, 360)) < 0.6 and list(sv("XWhere"))[0] == 0
+            and not sandwich.get_editor_property("hidden") and not sv("Bread").get_editor_property("hidden"),
+            at=loc(sandwich), where=sv("Where"), hidden=[sandwich.get_editor_property("hidden"), sv("Bread").get_editor_property("hidden")],
+            bread=loc(sv("Bread")), drawn=sv("Bread").static_mesh_component.is_visible(),
+            parent=(sandwich.get_attach_parent_actor().get_actor_label() if sandwich.get_attach_parent_actor() else None))
+        report = str(sandwich.call_method("SliceReport"))
+        say("the loose slice is reported where it lies", str(sv("SliceSent")) == report
+            and abs(float(report.split("\t")[0]) - 8) < 1e-6
+            and report.split("\t")[1:] == [f"0,2,0,0,3,1,0,0,0,0,{lx},{ly},{lz},30", "0,0,2,0,4,0,0,0,0,0,0,0,0,0"], report=report)
+        if RHI:
+            yield from stand(*feet, at)
+            picture(game, "slice-laid-loose-by-web")
+            result["loosePicture"] = {"at": loc(sandwich), "bread": loc(sv("Bread")), "drawn": sv("Bread").static_mesh_component.is_visible(),
+                                      "hidden": sv("Bread").is_hidden_ed() if hasattr(sv("Bread"), "is_hidden_ed") else None,
+                                      "actorHidden": [sandwich.get_editor_property("hidden"), sv("Bread").get_editor_property("hidden")],
+                                      "compHidden": sv("Bread").static_mesh_component.get_editor_property("hidden_in_game"),
+                                      "scale": [sandwich.get_actor_scale3d().x, sv("Bread").get_actor_scale3d().x]}
+        sandwich.call_method("Click", (None, False, sv("Pick")))
+        sandwich.call_method("ShareSlices")
+        yield
+        command = str(sv("SliceCommand")).split("\t")
+        say("our take of the loose slice is told", sv("InHand") and command[:3] == ["shared", "sl", "11"]
+            and command[4].startswith("1,") and command[4].split(",")[4:6] == ["3", "1"] and command[5] == "0,0,2,0,4,0,0,0,0,0,0,0,0,0",
+            command=command)
         yield from slices("sl-rev\t10\t8", "sl\t0\t0\t0\t0\t4\t0\t0\t0\t0\t0")
         yield from slices()
         say("offline the slices stay", not sv("SliceLive") and sv("Exists") and sv("Spot") == 0 and sv("SliceRevText") == "10")
@@ -370,6 +407,34 @@ def run():
         yield from sausages("sg-rev\t8\t-1\t0\t2\t1")
         bstate, sstate = list(gv("BunState")), list(gv("SState"))
         say("the room's word: the buns are eaten", bstate.count(1) == 0 and bstate.count(0) == 2 and 3 not in sstate, buns=bstate, sausages=sstate)
+        # #2341: the web laid a bun (bitten once) on the cutting board's spot 3 (`bn` w 8): it lies there, on the board on the
+        # worktop; the report says so; we take it, told as in our hand; the room eats it up
+        yield from press()  # (the eaten hot dog's bun out of the hand: the hand is not driven from the room)
+        rows.append("th\tz1\t20\thome\t0\t0")  # (the web sends the bread bag home: it lay on the board since step 6)
+        yield from step(*rows)
+        yield from sausages("sg-rev\t9\t-1\t0\t2\t1", "bn\t8\t0\t1\t3\t0\t0\t0\t0")
+        yield from seconds(0.3)
+        board = actor["z0"]
+        want = board.get_actor_transform().transform_location(list(gv("BoardSpots"))[3])
+        bun = gv("Buns")[0]
+        say("the room's bun lies on the board", list(gv("BunState"))[0] == 1 and list(gv("BunBoard"))[0] == 3
+            and list(gv("BunBites"))[0] == 1 and math.dist(loc(bun), (want.x, want.y, want.z)) < 0.6, at=loc(bun), want=[want.x, want.y, want.z],
+            board=list(gv("BunBoard")))
+        report = str(grill.call_method("SausageReport"))
+        say("what the room says of the bun on the board is no news", str(gv("ShareSent")) == report
+            and report.split("\t")[4:] == ["b,8,0,1,3,0,0,0,0"], report=report)
+        if RHI:
+            yield from stand(*feet, bun.get_actor_location())
+            picture(game, "bun-on-board-by-web")
+        yield from stand(*feet, bun.get_actor_location())
+        yield from press()
+        grill.call_method("ShareSausages")
+        yield
+        command = str(gv("ShareCommand")).split("\t")
+        say("our take of the bun off the board is told", command[:3] == ["shared", "sg", "9"] and command[7:] == ["b,1,0,1,0,0,0,0,0"]
+            and list(gv("BunBoard"))[0] == -1, command=command)
+        yield from sausages("sg-rev\t10\t-1\t0\t2\t1")
+        say("the room's word: the bun is eaten", list(gv("BunState")).count(1) == 0, buns=list(gv("BunState")))
         # 10. #2341: the frozen meals (SharedLife `fm` rows fed to the production BP_LundenFrozenMeals.ApplySharedFrozen): a warm
         # pizza with a bite taken on the first plate, another unwrapped on the worktop, a wrapped pirog beside it; the Billys box
         # empty, two pirogs left in theirs

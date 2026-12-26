@@ -83,7 +83,11 @@ SPARES = 8  # with the actor nine slices: the board's nine spots (ITEMS.board.ca
 DIRTY = 2
 SPARE_FIELDS = (("Where", "XWhere", pp.INT), ("Spot", "XSpot", pp.INT), ("PlateI", "XPlate", pp.INT), ("Bites", "XBites", pp.INT),
                 ("HasButter", "XButter", pp.BOOL), ("CheeseN", "XCheese", pp.INT), ("CucN", "XCuc", pp.INT),
-                ("EggN", "XEgg", pp.INT), ("Toasted", "XToasted", pp.BOOL))
+                ("EggN", "XEgg", pp.INT), ("Toasted", "XToasted", pp.BOOL),
+                # #2341: a slice lying loose (Where 2): where the web laid it (Unreal cm, the surface under it) and its yaw
+                ("LooseX", "XLooseX", pp.REAL), ("LooseY", "XLooseY", pp.REAL), ("LooseZ", "XLooseZ", pp.REAL),
+                ("LooseYaw", "XLooseYaw", pp.REAL))
+LOOSE = 2  # #2341: Where / XWhere of a slice lying loose (the web's `world` place); 0 the board, 1 a plate
 # the shapes (cm; *assumption*, read off lifemodels.js breadSlice / cheeseSlice / cucumberSlice by eye)
 BREAD = (11.0, 10.0, 1.4)
 LIFT_CM = 0.3  # the bread's bottom over the board's top face (cm)
@@ -111,9 +115,11 @@ VARIABLES = {
     "EggN": pp.INT, "EggWhite": ACTOR, "EggYolk": ACTOR, "BreadTop": pp.REAL,
     # #2341: the slice in the toaster (build_toaster.py places it), toasted or not, and the bread's two looks
     "InToaster": pp.BOOL, "Toasted": pp.BOOL, "BreadLooks": pp.array(pp.BP.get_object_reference_type(u.MaterialInterface)),
-    # #2341: where the slice lies (Where 0 the board, 1 a plate; its Spot, the PlateI row), the plate it was taken from
-    # (From, -1 none), the spares (X*: XWhere -1 none) and their shapes, the plates, the carriers' spots, scratch values
+    # #2341: where the slice lies (Where 0 the board, 1 a plate, 2 loose; its Spot, the PlateI row, Loose*), the plate it
+    # was taken from (From, -1 none), the spares (X*: XWhere -1 none) and their shapes, the plates, the carriers' spots,
+    # scratch values
     "Where": pp.INT, "Spot": pp.INT, "PlateI": pp.INT, "From": pp.INT,
+    "LooseX": pp.REAL, "LooseY": pp.REAL, "LooseZ": pp.REAL, "LooseYaw": pp.REAL,
     **{spare: pp.array(kind) for _, spare, kind in SPARE_FIELDS},
     **{"T" + active: kind for active, _, kind in SPARE_FIELDS},
     "XRoot": pp.array(ACTOR), "XBread": pp.array(ACTOR), "XButterL": pp.array(ACTOR), "XCheeseL": pp.array(ACTOR),
@@ -142,11 +148,13 @@ FIELDS = (("bag", "BagLeft", None), ("butter", "ButterG", None), ("cheese", "Che
           ("exists", "Exists", "bool"), ("b", "HasButter", "bool"), ("e", "EggN", "int"),  # (#3156: e, the eggs)
           ("t", "InToaster", "bool"), ("tst", "Toasted", "bool"),  # (#2341)
           ("w", "Where", "int"), ("s", "Spot", "int"), ("p", "PlateI", "int"), ("f", "From", "shift"),  # (#2341)
-          ("h", "InHand", "bool"))
+          ("h", "InHand", "bool"),
+          ("lx", "LooseX", None), ("ly", "LooseY", None), ("lz", "LooseZ", None), ("lyaw", "LooseYaw", None))  # (#2341)
 # #2341: a spare's values: l1007.sandwich.x<i>.<key>
 SPARE_SAVE = (("w", "XWhere", "shift"), ("s", "XSpot", "int"), ("p", "XPlate", "int"), ("b", "XBites", "int"),
               ("u", "XButter", "bool"), ("c", "XCheese", "int"), ("k", "XCuc", "int"), ("e", "XEgg", "int"),
-              ("t", "XToasted", "bool"))
+              ("t", "XToasted", "bool"),
+              ("lx", "XLooseX", None), ("ly", "XLooseY", None), ("lz", "XLooseZ", None), ("lyaw", "XLooseYaw", None))
 
 
 def to_value(g, value, kind):
@@ -197,6 +205,15 @@ def hide(g, thing, hidden):
           bNewVisibility=g.op("Not_PreBool", A=hidden), bPropagateToChildren=False)
 
 
+def unhide(g, root):
+    """#2341: a slice laid loose rides nothing, so a board hidden earlier (somebody else held it: BPC_LundenSharedThings
+    hides a hidden thing's attached actors) must not leave it hidden; what shows is decided by the components (hide)."""
+    g.run("Actor:SetActorHiddenInGame", target=root, bNewHidden=False)
+    child, _, done = g.loop(g.pure("Actor:GetAttachedActors", result="OutActors", target=root, bResetArray=True, bRecursivelyIncludeAttachedActors=True))
+    g.run("Actor:SetActorHiddenInGame", target=child, bNewHidden=False)
+    g.exec = done
+
+
 def lying(g):
     """The worked slice lies on the board or a plate (not eaten, in the hand or in the toaster)."""
     return both(g, g.get("Exists"), g.op("Not_PreBool", A=g.get("InHand")), g.op("Not_PreBool", A=g.get("InToaster")))
@@ -240,9 +257,11 @@ def refuse(g, me, name, y):
 
 
 def slice_fields(g, h, values):
-    """One slice as the launcher's report has it: `h,w,s,p,n,b,c,u,e,t` (SharedLife.OfferSlices)."""
+    """One slice as the launcher's report has it: `h,w,s,p,n,b,c,u,e,t,x,y,z,yaw` (SharedLife.OfferSlices; x y z yaw the
+    loose place, whole cm and degrees)."""
     ints = [h, *values]
-    ints = [g.op("SelectInt", A=1, B=0, bPickA=v) if k in (5, 9) else v for k, v in enumerate(ints)]
+    ints = [g.op("SelectInt", A=1, B=0, bPickA=v) if k in (5, 9) else g.op("Round", A=v) if k >= 10 else v
+            for k, v in enumerate(ints)]
     return join(g, [g.pure(S + "Conv_IntToString", InInt=v) for v in ints], ",")
 
 
@@ -257,12 +276,14 @@ def share_functions(bp, me):
     none = g.branch(g.get("Exists"))
     h = g.op("SelectInt", A=1, B=g.op("SelectInt", A=2, B=0, bPickA=g.get("InToaster")), bPickA=g.get("InHand"))
     g.set("SliceText", join(g, [g.get("SliceText"), slice_fields(g, h, [g.get(v) for v in (
-        "Where", "Spot", "PlateI", "Bites", "HasButter", "CheeseN", "CucN", "EggN", "Toasted")])], "\t"))
+        "Where", "Spot", "PlateI", "Bites", "HasButter", "CheeseN", "CucN", "EggN", "Toasted",
+        "LooseX", "LooseY", "LooseZ", "LooseYaw")])], "\t"))
     g = merge(g, [g.exec, none], 300)
     where, i, done = g.loop(g.get("XWhere"))
     g.branch(g.op("GreaterEqual_IntInt", A=where, B=0))
     g.set("SliceText", join(g, [g.get("SliceText"), slice_fields(g, 0, [where, *(g.item(g.get(v), i) for v in (
-        "XSpot", "XPlate", "XBites", "XButter", "XCheese", "XCuc", "XEgg", "XToasted"))])], "\t"))
+        "XSpot", "XPlate", "XBites", "XButter", "XCheese", "XCuc", "XEgg", "XToasted",
+        "XLooseX", "XLooseY", "XLooseZ", "XLooseYaw"))])], "\t"))
     g.exec = done
     g.ret(Text=g.get("SliceText"))
 
@@ -297,8 +318,13 @@ def share_functions(bp, me):
     not_rev = g.branch(both(g, ieq(g, count, 3), string_eq(g, g.item(fields, 0), "sl-rev")))
     g.set("SliceRevRow", i)
     g = g.fork(not_rev, 300)
-    g.branch(both(g, ieq(g, count, 11), string_eq(g, g.item(fields, 0), "sl")))
+    # (a row on a carrier, in the hand or the toaster has 11 fields: padded with a zero loose place; a loose one has 15)
+    g.branch(string_eq(g, g.item(fields, 0), "sl"))
+    short = g.branch(ieq(g, count, 15))
     g.run(A + "Array_Add", TargetArray=g.get("SliceRows"), NewItem=row)
+    s11 = g.fork(short, 500)
+    s11.branch(ieq(s11, count, 11))
+    s11.run(A + "Array_Add", TargetArray=s11.get("SliceRows"), NewItem=s11.pure(S + "Concat_StrStr", A=row, B="\t0\t0\t0\t0"))
     g.exec = done
     offline = g.branch(g.op("GreaterEqual_IntInt", A=g.get("SliceRevRow"), B=0))
     g.set("SliceLive", True)
@@ -329,6 +355,7 @@ def share_functions(bp, me):
     row, i, done = g.loop(g.get("SliceRows"))
     f = local_value(g, "F", pp.array(pp.STRING), split_text(g, row, "\t"))
     n = [g.pure(S + "Conv_StringToInt", InString=g.item(f, j)) for j in range(1, 11)]
+    loose = [g.op("Conv_IntToDouble", InInt=g.pure(S + "Conv_StringToInt", InString=g.item(f, j))) for j in range(11, 15)]
     spare = g.branch(ieq(g, i, g.get("SliceFirst")))
     g.set("Exists", True)
     g.set("InHand", ieq(g, n[0], 1))
@@ -339,6 +366,8 @@ def share_functions(bp, me):
     for var, v in zip(("CheeseN", "CucN", "EggN"), n[6:9]):
         g.set(var, v)
     g.set("Toasted", g.op("Greater_IntInt", A=n[9], B=0))
+    for var, v in zip(("LooseX", "LooseY", "LooseZ", "LooseYaw"), loose):
+        g.set(var, v)
     x = g.fork(spare, 500)
     x.branch(x.op("Less_IntInt", A=x.get("SliceK"), B=SPARES))
     k = x.get("SliceK")
@@ -348,6 +377,8 @@ def share_functions(bp, me):
     for var, v in zip(("XCheese", "XCuc", "XEgg"), n[6:9]):
         put(x, var, k, v)
     put(x, "XToasted", k, x.op("Greater_IntInt", A=n[9], B=0))
+    for var, v in zip(("XLooseX", "XLooseY", "XLooseZ", "XLooseYaw"), loose):
+        put(x, var, k, v)
     inc(x, "SliceK")
     g.exec = done
     g.run(me + "Place")
@@ -528,6 +559,13 @@ def build_functions(bp, me):
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run("Actor:K2_SetActorRelativeLocation", NewRelativeLocation=g.get("HandAt"), bSweep=False, bTeleport=True)
     b = g.fork(held, 400)
+    # #2341: lying loose where the room laid it (its bottom LiftCm over the surface, as on the board)
+    carried = b.branch(ieq(b, b.get("Where"), LOOSE))
+    b.run("Actor:K2_SetActorLocationAndRotation", bSweep=False, bTeleport=True,
+          NewLocation=b.op("MakeVector", X=b.get("LooseX"), Y=b.get("LooseY"), Z=b.op("Add_DoubleDouble", A=b.get("LooseZ"), B=b.get("LiftCm"))),
+          NewRotation=b.op("MakeRotator", Roll=0, Pitch=0, Yaw=b.get("LooseYaw")))
+    unhide(b, None)  # (None: the actor itself)
+    b = b.fork(carried, 600)
     # (the board's spots in its own frame: a board lying flat carries the bread on its face; the grab box's top, #2916)
     carrier = b.pure(me + "Carrier", result="Thing", Kind=b.get("Where"), Plate=b.get("PlateI"))
     b.branch(valid(b, carrier))
@@ -542,6 +580,15 @@ def build_functions(bp, me):
     g, p = pp.function(bp, "PlaceSpare", [("I", pp.INT)])
     root = g.item(g.get("XRoot"), p["I"])
     g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("XWhere"), p["I"]), B=0))
+    # #2341: lying loose where the room laid it, riding nothing
+    carried = g.branch(ieq(g, g.item(g.get("XWhere"), p["I"]), LOOSE))
+    g.run("Actor:K2_DetachFromActor", target=root, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=root, bSweep=False, bTeleport=True,
+          NewLocation=g.op("MakeVector", X=g.item(g.get("XLooseX"), p["I"]), Y=g.item(g.get("XLooseY"), p["I"]),
+                           Z=g.op("Add_DoubleDouble", A=g.item(g.get("XLooseZ"), p["I"]), B=g.get("LiftCm"))),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.item(g.get("XLooseYaw"), p["I"])))
+    unhide(g, root)
+    g = g.fork(carried, 400)
     carrier = g.pure(me + "Carrier", result="Thing", Kind=g.item(g.get("XWhere"), p["I"]), Plate=g.item(g.get("XPlate"), p["I"]))
     g.branch(valid(g, carrier))
     g.run("Actor:K2_AttachToActor", target=root, ParentActor=carrier, LocationRule="KeepWorld", RotationRule="KeepWorld",
@@ -1148,6 +1195,7 @@ def build_level(cls, spec, contract):
         "XWhere": [-1] * SPARES, "XSpot": [0] * SPARES, "XPlate": [0] * SPARES, "XBites": [0] * SPARES,
         "XButter": [False] * SPARES, "XCheese": [0] * SPARES, "XCuc": [0] * SPARES, "XEgg": [0] * SPARES,
         "XToasted": [False] * SPARES, "From": -1,
+        **{spare: [0.0] * SPARES for _, spare, kind in SPARE_FIELDS if spare.startswith("XLoose")},
         "PlateTags": [u.Name("carry:" + i) for i in spec["plates"]], "PlateIds": list(spec["plates"]),
         "BoardSpots": [u.Vector(x, y, top) for x, y, _ in contract["board"]["spots"]],
         "PlateSpots": [u.Vector(x, y, z + LIFT_CM) for x, y, z in contract["plate"]["spots"]],

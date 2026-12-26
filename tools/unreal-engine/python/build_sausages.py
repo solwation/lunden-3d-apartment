@@ -51,7 +51,7 @@ korvpaketet"), on a closed one it opens it as the first E does (PackKeys, each t
 and no smoke from a sausage in the air fryer.
 #2341 (the shared room, SharedLife.cs): the sausages out of the pack, the pack's and the bag's counts and the buns out of the
 bag with the sausage in them (the web's hotdogBun instances, a sausage in one is its part) follow the room's rows; a bun the
-room lays on a plate lies in its middle (BunPlate, not riding it).
+room lays on a plate lies in its middle (BunPlate, not riding it), one on the cutting board on its spot (BunBoard).
 """
 
 import hashlib
@@ -103,6 +103,9 @@ IN_PAN = 5  # SState (#3156): in the frying pan (src/eggs.js fryingPan store: it
 SIZZLE_EVERY = 0.8  # s: src/eggs.js update, sfx.sizzle at the pan every 0.8 s while what lies in it fries
 ON_TRAY, IN_BASKET = 6, 7  # SState (#2341): on the oven tray / in the air fryer's basket (src/cookstores.js)
 ON_PLATE = 8  # SState (#2341): on a plate's middle (src/life.js putOn)
+BOARD_CONTRACT = json.loads((Path(__file__).resolve().parents[1] / "sandwich-contract.json").read_text(encoding="utf-8"))
+BOARD_SPOTS = len(BOARD_CONTRACT["board"]["spots"])  # #2341: ITEMS.board.carrier.slots (src/lifemodels.js board anchors)
+BOARD_LIFT_CM = 0.3  # #2341: a bun's bottom over the board's top face (build_sandwich.py LIFT_CM)
 PLATE_LIFT = 0.7  # cm: src/lifemodels.js plate anchors[0] (the middle spot over the plate's foot, as build_hob.py)
 PLATE_AIM = 7.0  # cm: an empty hand aimed this close to a sausage on a plate takes it, not the plate (as build_frozen_meals.py)
 ON_TURNTABLE = 4.0  # cm: a plate this close to the turntable's spot stands in the microwave (build_microwave.py)
@@ -201,6 +204,8 @@ def variables(grill):
         "ShareFree": pp.array(pp.INT), "ShareW": pp.INT, "ShareApplied": pp.INT, "ShareShared": pp.INT,
         # #2341: the buns in the shared room: the plate row a bun was laid on by the room (-1 none), the `bn` rows, the order
         "BunPlate": pp.array(pp.INT), "ShareBunRows": pp.array(pp.STRING), "ShareBunOrder": pp.array(pp.INT),
+        # #2341: a bun the room laid on the cutting board: its spot (-1 none), the board's carry tag and spots (its frame)
+        "BunBoard": pp.array(pp.INT), "BoardTag": pp.NAME, "BoardSpots": pp.array(pp.VEC),
     }
 
 
@@ -1155,18 +1160,22 @@ def share_functions(bp, me):
     g.branch(ieq(g, g.item(g.get("BunState"), j), 1))
     held = g.pure(me + ":Held", result="Yes", Thing=root)
     kept = g.branch(held)
-    put(g, "BunPlate", j, -1)  # (taken off the plate: lying loose once put down)
+    put(g, "BunPlate", j, -1)  # (taken off the plate or the board: lying loose once put down)
+    put(g, "BunBoard", j, -1)
     join(g, g.exec, kept)
     plate = g.item(g.get("BunPlate"), j)
+    spot = g.item(g.get("BunBoard"), j)
     on_plate = g.op("GreaterEqual_IntInt", A=plate, B=0)
-    w = g.op("SelectInt", A=1, B=g.op("SelectInt", A=4, B=7, bPickA=on_plate), bPickA=g.pure(me + ":Held", result="Yes", Thing=root))
+    on_board = g.op("GreaterEqual_IntInt", A=spot, B=0)
+    w = g.op("SelectInt", A=1, B=g.op("SelectInt", A=8, B=g.op("SelectInt", A=4, B=7, bPickA=on_plate), bPickA=on_board),
+             bPickA=g.pure(me + ":Held", result="Yes", Thing=root))
     inside = g.item(g.get("BunSausage"), j)
     cook = g.op("Round", A=g.op("Multiply_DoubleDouble", A=g.item(g.get("SCook"), g.op("Max", A=inside, B=0)), B=10.0))
     c = g.op("SelectInt", A=g.op("Min", A=g.op("Max", A=cook, B=1), B=int(10 * 48)), B=0, bPickA=g.op("GreaterEqual_IntInt", A=inside, B=0))
     at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.pure("Actor:K2_GetActorLocation", target=root))
     yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", target=root)), "Yaw")
     loose = ieq(g, w, 7)
-    fields = [w, c, g.item(g.get("BunBites"), j), only(ieq(g, w, 4), plate),
+    fields = [w, c, g.item(g.get("BunBites"), j), g.op("SelectInt", A=plate, B=only(ieq(g, w, 8), spot), bPickA=ieq(g, w, 4)),
               *[only(loose, g.op("Round", A=pp.out(at, k))) for k in "XYZ"], only(loose, g.op("Round", A=yaw))]
     g.set("ShareText", join_text(g, [g.get("ShareText"), join_text(g, ["b", *[int_text(g, f) for f in fields]], ",")], "\t"))
     g.exec = done
@@ -1278,6 +1287,7 @@ def share_functions(bp, me):
     put(g, "BunState", b, 1)
     put(g, "BunBites", b, g.op("Clamp", Value=n[2], Min=0, Max=g.op("Subtract_IntInt", A=g.get("BunBitesMax"), B=1)))
     put(g, "BunPlate", b, g.op("SelectInt", A=n[3], B=-1, bPickA=ieq(g, n[0], 4)))
+    put(g, "BunBoard", b, g.op("SelectInt", A=n[3], B=-1, bPickA=ieq(g, n[0], 8)))  # #2341: on the board's spot
     put(g, "BunSausage", b, -1)
     plain = g.branch(g.op("Greater_IntInt", A=n[1], B=0))
     g.set("ShareW", -1)
@@ -1303,6 +1313,18 @@ def share_functions(bp, me):
                            Z=g.op("Conv_IntToDouble", InInt=n[6])),
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Conv_IntToDouble", InInt=n[7])))
     h = g.fork(not_loose, g.y + 300)
+    # #2341: on the cutting board's spot (in its frame, as BP_LundenSandwich's BoardSpots; not riding it, as on a plate)
+    not_board = h.branch(ieq(h, n[0], 8))
+    boards = h.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=h.get("BoardTag"))
+    h.branch(h.op("Greater_IntInt", A=h.pure(AL + "Array_Length", TargetArray=boards), B=0))
+    board = local_value(h, "OnBoard", ACTOR, parent(h, h.item(boards, 0)))
+    h.branch(valid(h, board))
+    h.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    h.run("Actor:K2_SetActorLocationAndRotation", target=thing, bSweep=False, bTeleport=True,
+          NewLocation=h.op("TransformLocation", T=h.pure("Actor:GetTransform", target=board),
+                           Location=h.item(h.get("BoardSpots"), h.op("Clamp", Value=n[3], Min=0, Max=BOARD_SPOTS - 1))),
+          NewRotation=h.pure("Actor:K2_GetActorRotation", target=board))
+    h = h.fork(not_board, h.y + 300)
     h.branch(ieq(h, n[0], 4))
     dish = local_value(h, "Dish", ACTOR, pp.out(h.run(me + ":PlateActor", Index=n[3]), "Plate"))
     h.branch(valid(h, dish))
@@ -1323,6 +1345,7 @@ def share_functions(bp, me):
     put(g, "BunSausage", b, -1)
     put(g, "BunBites", b, 0)
     put(g, "BunPlate", b, -1)
+    put(g, "BunBoard", b, -1)
     g.exec = loop_done
     no_bag = g.branch(g.op("GreaterEqual_IntInt", A=buns, B=0))
     g.set("BagOpen", string_eq(g, g.item(head, 5), "1"))
@@ -1352,7 +1375,8 @@ def share_functions(bp, me):
 
 def build_blueprint():
     # #3334: build_grill.py whole (BP_LundenGrill's interface); of the shared modules only the parts this builder uses
-    signature = source_parts.signature((Path(__file__), Path(__file__).with_name("build_grill.py")),
+    signature = source_parts.signature((Path(__file__), Path(__file__).with_name("build_grill.py"),
+                                        Path(__file__).resolve().parents[1] / "sandwich-contract.json"),  # (#2341: BOARD_SPOTS)
                                        (Path(grill_food_effects.__file__),  # (#2873: the sizzle)
                                         Path(pad_input.__file__),  # (#2341: PackKeys)
                                         Path(__file__).with_name("build_network_peers.py"), Path(__file__).with_name("build_network.py"),
@@ -1426,7 +1450,16 @@ def box_of(store):
     return u.Vector(*store["min"]), u.Vector(*store["max"])
 
 
-def build_level(cls, spec, appliances, plates):
+def board_spec(interaction):
+    """#2341: the cutting board's carry id and its spots in its own frame, as build_sandwich.py has them (the
+    sandwich contract's board spots on its grab box's top, LIFT_CM over it): a bun the room lays on spot k lies there."""
+    item = next(i for i in interaction["carry"]["items"] if i["id"].startswith("furn_life_boardRack_"))
+    grab = item["grab"]
+    top = grab["centre"][2] + grab["half"][2] + BOARD_LIFT_CM
+    return {"id": item["id"], "spots": [[x, y, top] for x, y, _ in BOARD_CONTRACT["board"]["spots"]]}
+
+
+def build_level(cls, spec, appliances, plates, board):
     maps = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     zone = spec["zone"]
@@ -1488,6 +1521,7 @@ def build_level(cls, spec, appliances, plates):
         "PlateTags": [u.Name("carry:" + i) for i in plates], "PlateIds": plates, "RustleSound": rustle(),
         "Buns": buns, "BunBoxes": b_boxes, "BunParts": b_parts, "BunPartOf": part_of, "BunLinks": links,
         "BunState": [0] * len(buns), "BunSausage": [-1] * len(buns), "BunBites": [0] * len(buns), "BunPlate": [-1] * len(buns),
+        "BunBoard": [-1] * len(buns), "BoardTag": u.Name("carry:" + board["id"]), "BoardSpots": board["spots"],  # #2341
         "Spots1": [u.Vector(*v) for v in spec["grills"]["courtyard"]], "Spots2": [u.Vector(*v) for v in spec["grills"]["patio"]],
         "SpotYaw": float(spec["grills"]["yaw"]),
         "PackTag": u.Name("carry:" + spec["pack"]), "BagTag": u.Name("carry:" + spec["bag"]),
@@ -1506,6 +1540,7 @@ def build_level(cls, spec, appliances, plates):
         "OvenRate": float(appliances["oven"]["rate"]), "FryerRate": float(appliances["airFryer"]["rate"]),
         **STORE_TEXTS,
     }
+    values["BoardSpots"] = [u.Vector(*v) for v in values["BoardSpots"]]
     for name, value in values.items():
         control.set_editor_property(name, value)
     if not maps.save_map(world, LEVEL):
@@ -1519,6 +1554,7 @@ def main(argv):
     spec = interaction["sausages"]
     appliances = {name: interaction[name]["sausage"] for name in ("oven", "airFryer")}  # #2341
     plates = list(interaction["microwave"]["plates"])  # #2341: the kitchen's plates (export-microwave.js)
+    board = board_spec(interaction)  # #2341: a bun the room lays on the cutting board
     cls, signature = build_blueprint()
     generated = PROJECT / "Content/Lunden/Generated"
     imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
@@ -1526,7 +1562,7 @@ def main(argv):
     stamp = level.with_name("build-stamp-sausages.json")
     inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
               "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec, "appliances": appliances,
-              "plates": plates}
+              "plates": plates, "board": board}
     if "--check" in argv:
         old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
         if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():
@@ -1538,7 +1574,7 @@ def main(argv):
         if old.get("inputs") == inputs and old.get("level") == hashlib.sha256(level.read_bytes()).hexdigest():
             u.log("LUNDEN_SAUSAGES_BUILD_OK (unchanged)")
             return
-    build_level(cls, spec, appliances, plates)
+    build_level(cls, spec, appliances, plates, board)
     stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
                                 indent=1, sort_keys=True) + "\n", encoding="utf-8")
     u.log("LUNDEN_SAUSAGES_BUILD_OK")

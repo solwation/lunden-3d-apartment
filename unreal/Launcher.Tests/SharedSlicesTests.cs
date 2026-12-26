@@ -39,7 +39,7 @@ public sealed partial class PlayerBridgeTests
         [{"id":"breadSlice#1","type":"breadSlice","place":{"at":"on","parent":"board#1","slot":1},"prep":"assembled","parts":[{"type":"butter","amount":8},{"type":"cheeseSlice","amount":12}]},0],
         [{"id":"breadSlice#2","type":"breadSlice","amount":0.5,"toasted":true,"place":{"at":"on","parent":"plate#2","slot":0}},0],
         [{"id":"breadSlice#3","type":"breadSlice","place":{"at":"hand"}},"web1"],
-        [{"id":"breadSlice#4","type":"breadSlice","place":{"at":"world","pos":[2,0.93,4],"yaw":0}},0]]}
+        [{"id":"breadSlice#4","type":"breadSlice","place":{"at":"on","parent":"tray#9","slot":0}},0]]}
         """;
 
     [Fact]
@@ -53,7 +53,8 @@ public sealed partial class PlayerBridgeTests
         Assert.False(room.Offer("shared\tsl\t1\t12"));
         Hear(room, Kitchen.Replace("\n", ""));
         // on the board (spot 1, butter and cheese) and on the plate whose home is plates:1 (half eaten, toasted); the one
-        // another player holds and the one lying loose are not the game's to show
+        // another player holds and the one on something the game does not know are not the game's to show (one lying loose
+        // is: SharedBoardAndBreadTests)
         var rows = SliceRows(room);
         Assert.Matches(@"^sl-rev\t[0-9]+\t7$", rows[0]);
         long rev = long.Parse(rows[0].Split('\t')[1], CultureInfo.InvariantCulture);

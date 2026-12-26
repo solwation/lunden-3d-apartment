@@ -271,18 +271,22 @@ internal sealed class SharedLife
     // --- #2341: the bread slices and sandwiches ---------------------------------------------------------------------------
     // The game knows no ids: it tells the slices it has as places and looks (`shared sl <rev> <bag> h,w,s,p,n,b,c,u,e,t …`)
     // and shows the room's as `sl-rev <rev> <bag>` and `sl h w s p n b c u e t` rows. h: 0 lying on a carrier (w 0 the board,
-    // spot s; w 1 the plate of row p, spot s), 1 in our hand, 2 in the toaster; n bites left of SliceBites, b butter, c cheese
+    // spot s; w 1 the plate of row p, spot s; w 2 lying loose, its row then ending `x y z yaw`: Unreal cm and degrees, the
+    // report's entry `,x,y,z,yaw`), 1 in our hand, 2 in the toaster; n bites left of SliceBites, b butter, c cheese
     // slices, u cucumber slices, e fried eggs, t toasted. `rev` grows whenever what the game should show is no longer what
     // it has (somebody else's change, a refusal, a welcome); the game rebuilds its slices from the rows then. Its report
     // names the rev it has, so the launcher knows which instance each of its slices was (views) and turns the difference
     // into records: a slice with the same place and look is unchanged, then the same place (a topping, a bite), the same
     // look (moved), any other (both); one left over is new (an id of our own range, as lifeshare.js mint), one gone was
     // eaten up (`x`). Until the room has answered, what we sent counts as the room's (outbox, inflight).
-    internal readonly record struct SliceState(int H, int W, int S, int P, int N, int B, int C, int U, int E, int T)
+    internal readonly record struct SliceState(int H, int W, int S, int P, int N, int B, int C, int U, int E, int T,
+        int X = 0, int Y = 0, int Z = 0, int Yaw = 0)
     {
-        internal bool SamePlace(SliceState o) => H == o.H && (H != 0 || W == o.W && S == o.S && (W == 0 || P == o.P));
+        internal bool SamePlace(SliceState o) => H == o.H && (H != 0 || W == o.W && (W == 2
+            ? X == o.X && Y == o.Y && Z == o.Z && Yaw == o.Yaw : S == o.S && (W == 0 || P == o.P)));
         internal bool SameLook(SliceState o) => N == o.N && B == o.B && C == o.C && U == o.U && E == o.E && T == o.T;
-        internal string Row => FormattableString.Invariant($"sl\t{H}\t{W}\t{S}\t{P}\t{N}\t{B}\t{C}\t{U}\t{E}\t{T}");
+        internal string Row => FormattableString.Invariant($"sl\t{H}\t{W}\t{S}\t{P}\t{N}\t{B}\t{C}\t{U}\t{E}\t{T}")
+            + (H == 0 && W == 2 ? FormattableString.Invariant($"\t{X}\t{Y}\t{Z}\t{Yaw}") : "");
     }
     sealed record View(double Bag, List<(string Id, SliceState S)> Slices)
     {
@@ -344,7 +348,7 @@ internal sealed class SharedLife
             if (list.Count >= 1 + 8) break; // BP_LundenSandwich: the slice worked on and eight spares
             var place = r.E["place"] as JsonObject;
             string at = Text(place, "at") ?? "";
-            int h = 0, w = 0, spot = 0, p = 0;
+            int h = 0, w = 0, spot = 0, p = 0, x = 0, y = 0, z = 0, yaw = 0;
             if (at == "hand") { if (hand || !Mine(r.Holder ?? "", own)) continue; hand = true; h = 1; }
             else if (at == "slot" && Text(place, "store") == "toaster") { if (toaster) continue; toaster = true; h = 2; }
             else if (at == "on" && Number(place, "slot") is double k && k >= 0 && k == Math.Floor(k))
@@ -355,13 +359,14 @@ internal sealed class SharedLife
                 else if (plate >= 0 && k < PlateSpots && Seen(parent)) { w = 1; spot = (int)k; p = plate; }
                 else continue;
             }
-            else continue; // (lying loose, in a pocket, on something else: not where the game can show a slice)
+            else if (at == "world" && Loose(place, out x, out y, out z, out yaw)) w = 2; // (lying loose, as the web put it down)
+            else continue; // (in a pocket, on something else: not where the game can show a slice)
             double amount = Number(r.E, "amount") ?? 1;
             int n = Math.Clamp((int)Math.Round(amount * SliceBites), 0, SliceBites);
             if (n == 0) continue;
             int Of(string type) => Math.Min(Count(r.E, type), 6); // (LIFE.sandwich.max)
             list.Add((id, new(h, w, spot, p, n, Math.Min(1, Of("butter")), Of("cheeseSlice"), Of("cucumberSlice"), Of("friedEgg"),
-                r.E["toasted"] is JsonValue t && t.TryGetValue(out bool yes) && yes ? 1 : 0)));
+                r.E["toasted"] is JsonValue t && t.TryGetValue(out bool yes) && yes ? 1 : 0, x, y, z, yaw)));
         }
         double bag = Pick("z1") is { } b && chosen.TryGetValue("z1", out var bagId) && all.TryGetValue(bagId, out var bagNow)
             ? Number(bagNow.E, "amount") ?? BagFull : -1;
@@ -385,13 +390,29 @@ internal sealed class SharedLife
     {
         s = default;
         var v = text.Split(',');
-        if (v.Length != 10) return false;
-        var n = new int[10];
+        if (v.Length is not (10 or 14)) return false; // (the game's BP_LundenSandwich always adds x,y,z,yaw)
+        var n = new int[14];
         for (int k = 0; k < 10; k++)
             if (!int.TryParse(v[k], NumberStyles.None, CultureInfo.InvariantCulture, out n[k]) || n[k] > 9) return false;
-        s = new(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9]);
-        bool place = s.H switch { 1 or 2 => true, 0 => s.W == 0 ? s.S < BoardSpots : s.W == 1 && s.S < PlateSpots && s.P < Plates, _ => false };
+        for (int k = 10; k < v.Length; k++)
+            if (!int.TryParse(v[k], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n[k]) || Math.Abs(n[k]) > 200000) return false;
+        s = new(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], (int)Math.Round(Math.IEEERemainder(n[13], 360)));
+        bool place = s.H switch
+        {
+            1 or 2 => true,
+            0 => s.W switch
+            {
+                0 => s.S < BoardSpots,
+                1 => s.S < PlateSpots && s.P < Plates,
+                2 => v.Length == 14 && s.X / 100.0 >= Bounds[0].Min && s.X / 100.0 <= Bounds[0].Max && s.Z / 100.0 >= Bounds[1].Min
+                    && s.Z / 100.0 <= Bounds[1].Max && s.Y / 100.0 >= Bounds[2].Min && s.Y / 100.0 <= Bounds[2].Max,
+                _ => false,
+            },
+            _ => false,
+        };
+        if (s.H != 0 || s.W != 2) s = s with { X = 0, Y = 0, Z = 0, Yaw = 0 };
         if (s.H != 0) s = s with { W = 0, S = 0, P = 0 };
+        else if (s.W == 2) s = s with { S = 0, P = 0 };
         else if (s.W == 0) s = s with { P = 0 };
         return place && s.N is >= 1 and <= SliceBites && s.B <= 1 && s.T <= 1 && s.B + s.C + s.U + s.E <= 6;
     }
@@ -406,7 +427,7 @@ internal sealed class SharedLife
         var game = new List<SliceState>();
         foreach (string text in f.Skip(4)) { if (!Parse(text, out var s)) return false; game.Add(s); }
         if (game.Count(s => s.H == 1) > 1 || game.Count(s => s.H == 2) > 1
-            || game.Where(s => s.H == 0).GroupBy(s => (s.W, s.S, s.P)).Any(g => g.Count() > 1)) return false;
+            || game.Where(s => s.H == 0 && s.W != 2).GroupBy(s => (s.W, s.S, s.P)).Any(g => g.Count() > 1)) return false;
         if (!views.TryGetValue(seen, out var was) && !views.TryGetValue(sliceRev, out was)) return false;
         var all = Effective(own);
         string? board = BoardId(all);
@@ -468,6 +489,7 @@ internal sealed class SharedLife
                 place = new() { ["at"] = "slot", ["store"] = "toaster", ["slot"] = k };
             }
         }
+        else if (s.W == 2) place = World(s.X, s.Y, s.Z, s.Yaw); // (lying loose where the game laid it)
         else if ((s.W == 0 ? board : plates[s.P]) is { } parent) place = new() { ["at"] = "on", ["parent"] = parent, ["slot"] = s.S };
         else return null; // (the room has no such carrier: the game's own)
         e["place"] = place;
@@ -499,7 +521,8 @@ internal sealed class SharedLife
     // A sausage in a bun is the bun's part on the web (cooking.js addTopping): it leaves the room as `x`, as one eaten up, and
     // the bun's entry says it has one.
     // The hot-dog buns (ITEMS.hotdogBun instances) ride the same rev: `bn w c n p x y z yaw` rows and `b,w,c,n,p,x,y,z,yaw`
-    // entries after the sausages in the report. w: 1 in our hand, 4 on the plate of row p, 7 lying loose at x y z turned yaw;
+    // entries after the sausages in the report. w: 1 in our hand, 4 on the plate of row p, 7 lying loose at x y z turned yaw,
+    // 8 on the cutting board's spot p (`z0`'s instance, ITEMS.board's carrier spots);
     // c the grilled sausage in it (its cooking in tenths of a second, 0 none: the bun's `parts`, whose own flat machine.cook
     // the launcher sends and reads; a part without one, an older record, is grilled for SAUSAGE.seconds), n the bites taken
     // of ITEMS.hotdogBun.bites.
@@ -554,6 +577,7 @@ internal sealed class SharedLife
     {
         var all = Effective(own);
         var plates = PlateIds(all);
+        string? board = BoardId(all);
         bool Seen(string? carrier) => carrier != null && all.TryGetValue(carrier, out var c)
             && (Text(c.E["place"], "at") != "hand" || Mine(c.Holder ?? "", own));
         var list = new List<(string, SausageState)>();
@@ -589,8 +613,11 @@ internal sealed class SharedLife
             if (at == "hand") { if (!Mine(r.Holder ?? "", own) || loaves.Any(v => v.Item2.W == 1)) continue; w = 1; }
             else if (at == "on" && Array.IndexOf(plates, Text(place, "parent")) is int plate and >= 0 && Seen(Text(place, "parent")))
             { if (loaves.Any(v => v.Item2.W == 4 && v.Item2.P == plate)) continue; w = 4; p = plate; } // (the game lays one in a plate's middle)
+            else if (at == "on" && board != null && Text(place, "parent") == board && Seen(board) && Number(place, "slot") is double k
+                && k >= 0 && k < BoardSpots && k == Math.Floor(k))
+            { if (loaves.Any(v => v.Item2.W == 8 && v.Item2.P == (int)k)) continue; w = 8; p = (int)k; } // (#2341: on its board spot)
             else if (at == "world" && Loose(place, out x, out y, out z, out yaw)) w = 7;
-            else continue; // (on the board, in another player's hand: not where the game can show a bun)
+            else continue; // (on something else, in another player's hand: not where the game can show a bun)
             double amount = Number(r.E, "amount") ?? 1;
             if (amount <= 1e-6) continue;
             int n = Math.Clamp((int)Math.Round((1 - amount) * BunBites), 0, BunBites - 1);
@@ -631,13 +658,14 @@ internal sealed class SharedLife
         {
             1 => true,
             4 => b.P is >= 0 and < Plates,
+            8 => b.P is >= 0 and < BoardSpots,
             7 => b.X / 100.0 >= Bounds[0].Min && b.X / 100.0 <= Bounds[0].Max && b.Z / 100.0 >= Bounds[1].Min && b.Z / 100.0 <= Bounds[1].Max
                 && b.Y / 100.0 >= Bounds[2].Min && b.Y / 100.0 <= Bounds[2].Max,
             _ => false,
         };
         b = b with
         {
-            P = b.W == 4 ? b.P : 0, X = b.W == 7 ? b.X : 0, Y = b.W == 7 ? b.Y : 0, Z = b.W == 7 ? b.Z : 0,
+            P = b.W is 4 or 8 ? b.P : 0, X = b.W == 7 ? b.X : 0, Y = b.W == 7 ? b.Y : 0, Z = b.W == 7 ? b.Z : 0,
             Yaw = b.W == 7 ? (int)Math.Round(Math.IEEERemainder(b.Yaw, 360)) : 0,
         };
         return place && b.C >= 0 && b.C <= SausageTop * 10 && b.N is >= 0 and < BunBites;
@@ -688,10 +716,12 @@ internal sealed class SharedLife
             else if (loaves.Count > 0 || !ParseSausage(text, out var s)) return false; // (the buns come last)
             else game.Add(s);
         if (game.Count(s => s.W == 1) > 1 || game.Count(s => s.W == 3) > 1 || loaves.Count > (int)BunsFull || loaves.Count(b => b.W == 1) > 1
-            || game.Where(s => s.W is 2 or 5 or 6).GroupBy(s => (s.W, s.G, s.S)).Any(g => g.Count() > 1)) return false;
+            || game.Where(s => s.W is 2 or 5 or 6).GroupBy(s => (s.W, s.G, s.S)).Any(g => g.Count() > 1)
+            || loaves.Where(b => b.W == 8).GroupBy(b => b.P).Any(g => g.Count() > 1)) return false;
         if (!sausageViews.TryGetValue(seen, out var was) && !sausageViews.TryGetValue(sausageRev, out was)) return false;
         var all = Effective(own);
         var plates = PlateIds(all);
+        string? board = BoardId(all);
         var left = was.Sausages.ToList(); // (one gone meanwhile by somebody else's doing stays gone: never made again)
         var shown = new List<(string, SausageState)>();
         var rest = new List<SausageState>();
@@ -738,7 +768,7 @@ internal sealed class SharedLife
             {
                 int k = bunsLeft.FindIndex(v => alike(v.B, b));
                 if (k < 0) continue;
-                if (all.TryGetValue(bunsLeft[k].Id, out var now) && BunRecord(now.E, bunsLeft[k].Id, b, plates) is { } e)
+                if (all.TryGetValue(bunsLeft[k].Id, out var now) && BunRecord(now.E, bunsLeft[k].Id, b, plates, board) is { } e)
                 { outbox[bunsLeft[k].Id] = e; bunsShown.Add((bunsLeft[k].Id, b)); }
                 bunsLeft.RemoveAt(k); bunsRest.Remove(b);
             }
@@ -746,7 +776,7 @@ internal sealed class SharedLife
         {
             string id;
             do id = FormattableString.Invariant($"{Bun}#{tag + ++serial}"); while (all.ContainsKey(id));
-            if (BunRecord(null, id, b, plates) is not { } e) continue;
+            if (BunRecord(null, id, b, plates, board) is not { } e) continue;
             outbox[id] = e; all[id] = new(e, null); bunsShown.Add((id, b));
         }
         foreach (var (id, _) in bunsLeft) if (all.ContainsKey(id)) outbox[id] = null; // eaten up here
@@ -806,7 +836,7 @@ internal sealed class SharedLife
     /// <summary>Bun `id` as `b` says: its place, bites and the sausage in it (a sausage part the room has is kept as it is; one
     /// the game put in is a whole sausage with its own flat `machine` {cook, cooked} from the game's cooking, as cooking.js
     /// addTopping gives it; the room takes a part's flat machine since #3325, src/lifesync.js cleanPart).</summary>
-    static JsonObject? BunRecord(JsonObject? was, string id, BunState b, string?[] plates)
+    static JsonObject? BunRecord(JsonObject? was, string id, BunState b, string?[] plates, string? board)
     {
         var e = was?.DeepClone() as JsonObject ?? new JsonObject { ["id"] = id, ["type"] = Bun };
         JsonObject place;
@@ -817,6 +847,10 @@ internal sealed class SharedLife
                 if (plates[b.P] is not { } parent) return null; // (the room has no such plate: the game's own)
                 double slot = Text(was?["place"], "at") == "on" && Text(was?["place"], "parent") == parent ? Number(was?["place"], "slot") ?? 0 : 0;
                 place = new() { ["at"] = "on", ["parent"] = parent, ["slot"] = slot };
+                break;
+            case 8:
+                if (board == null) return null; // (the room has no board: the game's own)
+                place = new() { ["at"] = "on", ["parent"] = board, ["slot"] = b.P };
                 break;
             default: place = World(b.X, b.Y, b.Z, b.Yaw); break;
         }
