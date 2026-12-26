@@ -14,27 +14,35 @@
 // ?face=1 (#2348): the head close up, 0.55 m in front and 1.6 m up, level (the face and head sliders). ?hands=1 (#2348): the
 // hands, 0.9 m in front and 0.85 m up, level (rings, bracelets, watches and their metal).
 // ?side=1 (#2348): the head in profile, 0.55 m to the side at 1.6 m (the nose's form).
+// ?sit=1 / ?sit=front (#2348): seated (src/remote-pose.js applyRestPose pose 1, no chair), seen from the side (1.8 m, 0.7 m up)
+// or from the front (2.2 m, 0.9 m up, looking at 0.6 m): the skirt on the lap.
 import * as THREE from 'three';
 import { Avatar } from '../../src/avatar.js';
+import { applyRestPose } from '../../src/remote-pose.js';
 import { decodeAvatarLook } from '../../src/config.js';
+import { stepOuter, newOuter, wornLook } from '../../src/avataroutwear.js';
 const W = 600, H = 800, q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfc6cc);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f72, 1.6));
 const sun = new THREE.DirectionalLight(0xfff2e0, 2.2); sun.position.set(2, 4, -3); scene.add(sun);
-const avatar = new Avatar(decodeAvatarLook(q.get('code') ?? '012340100', 'capture'));
+// #2348: a look whose outer layer is worn always (outerMode 1) wears it here too, as src/ghosts.js wornOf after stepOuter
+const look = decodeAvatarLook(q.get('code') ?? '012340100', 'capture');
+const avatar = new Avatar(stepOuter(newOuter(), 0, look, false, {}) ? wornLook(look, true) : look);
 scene.add(avatar.object); // faces -z
 if (q.get('suit') === '1') avatar.setSuit(true); // #3233: CODE:suit, the Spider-Man suit
 const hfov = 40 * Math.PI / 180, vfov = 2 * Math.atan(Math.tan(hfov / 2) * H / W);
 const cam = new THREE.PerspectiveCamera(vfov * 180 / Math.PI, W / H, 0.05, 50);
 if (q.get('face') === '1') { cam.position.set(0, 1.6, -0.55); cam.lookAt(0, 1.6, 0); }
+else if (q.get('sit') === '1') { cam.position.set(1.8, 0.7, 0); cam.lookAt(0, 0.7, 0); }
+else if (q.get('sit') === 'front') { cam.position.set(0, 0.9, -2.2); cam.lookAt(0, 0.6, 0); }
 else if (q.get('side') === '1') { cam.position.set(0.55, 1.6, 0); cam.lookAt(0, 1.6, 0); } // #2348: the head in profile (the nose's form)
 else if (q.get('hands') === '1') { cam.position.set(0, 0.85, -0.9); cam.lookAt(0, 0.85, 0); }
 else { cam.position.set(0, 0.95, -4.2); cam.lookAt(0, 0.95 - 4.2 * Math.tan(2 * Math.PI / 180), 0); }
 window.__shot = (frames = 40) => {
   const walk = q.get('walk') === '1';
-  for (let i = 0; i < frames; i++) avatar.update(1 / 30, walk ? { speed: 1.6 } : {});
+  for (let i = 0; i < frames; i++) { avatar.update(1 / 30, walk ? { speed: 1.6 } : {}); if (q.get('sit')) applyRestPose(avatar, 1); }
   renderer.render(scene, cam);
   return true;
 };

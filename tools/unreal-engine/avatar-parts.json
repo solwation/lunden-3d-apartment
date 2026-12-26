@@ -43,7 +43,7 @@
     { "name": "neck", "a": "neck", "b": "", "minus": 0, "div": 0.04}]}, "forms": { "nose": { "field": "noseForm", "scale": "noseSize", "morphs": [
      { "name": "nose_convex", "value": 1},
      { "name": "nose_upturned", "value": 2},
-     { "name": "nose_broad", "value": 3}]}, "gender": { "field": "gender", "morphs": [ "gender_m", "gender_f"]}, "hat": { "field": "hat", "count": 5, "morph": "hair_hat"}}, "age": [
+     { "name": "nose_broad", "value": 3}]}, "gender": { "field": "gender", "morphs": [ "gender_m", "gender_f"]}, "hat": { "field": "hat", "count": 5, "morph": "hair_hat"}, "skirt": { "hip": [ 0.35, 1.45], "spread": [ 0.22, 0.34], "sag": [ 0.6, 0.95], "backBoost": 4, "morphs": [ "skirt_drape_l", "skirt_drape_r", "skirt_back_l", "skirt_back_r", "skirt_sag_l", "skirt_sag_r", "skirt_tuck"], "checked": 3048}}, "age": [
    [ 0, 0, 0, 0, 0, 0],
    [ 0, 0, 0, 0, 0, 0.125],
    [ 0.037037, 0, 0.008148, 0.111111, 0, 0.25],
@@ -295,9 +295,9 @@
   { "name": "SKM_LundenLookPiece_059", "any": [
     { "legs": [ 2]}], "parts": 2, "vertices": 2448, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy"], "sha256": "7c92e8be67fa34c772246e35d7956e5ff2da7af050a869e430b115e688ea63cc"},
   { "name": "SKM_LundenLookPiece_060", "any": [
-    { "legs": [ 3]}], "parts": 1, "vertices": 1920, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy"], "sha256": "6657b38493f362f71d9a8ecfb5d3c3331c5790daf12c1a4607e46f1d4e0bd733"},
+    { "legs": [ 3]}], "parts": 1, "vertices": 1920, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy", "skirt_drape_l", "skirt_drape_r", "skirt_back_l", "skirt_back_r", "skirt_sag_l", "skirt_sag_r", "skirt_tuck"], "sha256": "4f3d186c58fc2902bef82e5c31f0dd90f748a89c0a9e40b6e7140c091640aa88"},
   { "name": "SKM_LundenLookPiece_061", "any": [
-    { "legs": [ 4]}], "parts": 3, "vertices": 2640, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy"], "sha256": "419a3f75520e3716a0412e0095b8ee836a02847fddbea3b48db37e8a33db2a33"},
+    { "legs": [ 4]}], "parts": 3, "vertices": 2640, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy", "skirt_drape_l", "skirt_drape_r", "skirt_back_l", "skirt_back_r", "skirt_sag_l", "skirt_sag_r", "skirt_tuck"], "sha256": "ba6015fe652b40f5f19b7f0af05d3f48654577f4059050762d43b38a6c949487"},
   { "name": "SKM_LundenLookPiece_062", "any": [
     { "phones": [ 1]}], "parts": 5, "vertices": 1680, "morphs": [ "head_width", "head_jaw", "head_length", "neck"], "sha256": "a5dc6d8208c5fe3f6355b9b530b34e4bb249b94e51c31e2b67badd25f9ae6b47"},
   { "name": "SKM_LundenLookPiece_063", "any": [

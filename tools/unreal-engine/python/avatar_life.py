@@ -1214,7 +1214,7 @@ return saturate({_f(L['head'])} + {_f(L['graze'] - L['head'])} * pow(1.0 - satur
 LIFE_FUNCTIONS = (
     "GetSyncState",
     "SolveGaze", "StepBlink", "StepGaze", "StepExpression", "StepTalking",
-    "ReadWeather", "StepWeather", "StepWind", "StepSway", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
+    "ReadWeather", "StepWeather", "StepWind", "StepSway", "StepSkirt", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
     "SetWeatherOverride", "SetExpressionCues", "TriggerFlinch", "SetTalking",
     "SetGazeOverride", "SetLookAngles", "SyncSelfState",
 )
@@ -1276,6 +1276,8 @@ def life_vars():
             ("Rate", REAL), ("Alpha", REAL), ("Has", BOOL), ("Seen", BOOL))},
         "OverrideSnow": REAL, "OverrideHail": BOOL, "OverrideTemp": REAL,
         "OuterWorn": BOOL, "OuterIndoorT": REAL,
+        # #2348: the look menu is open (src/main.js Ghost.outerPreview): the own mirror figure wears the chosen layer
+        "OuterPreview": BOOL,
         "SkyRef": BP.get_object_reference_type(u.Actor),
         "StepRef": BP.get_object_reference_type(u.ActorComponent),
     }
@@ -1446,6 +1448,7 @@ def build_life_functions(bp, life, helpers, social=None):
 
     # 6b. #2348: StepSway(Delta), the springs of long hair, the bun and the hem
     _build_sway(bp, life, helpers)
+    _build_skirt(bp, helpers)  # #2348: the skirt on the lap
 
     # 7. EmitPuff + StepBreath(Delta)
     _build_breath(bp, life, helpers, avatar_cls)
@@ -1873,7 +1876,9 @@ def _build_weather(bp, life, helpers, sky_cls, step_cls):
     outer_choice = fn.f(mine("LookField"), pin="Value", Name="outer")
     outer_mode = fn.f(mine("LookField"), pin="Value", Name="outerMode")
     has_outer = fn.f(M + "Greater_IntInt", A=outer_choice, B=0)
-    always_on = fn.f(M + "EqualEqual_IntInt", A=outer_mode, B=1)
+    # stepOuter's `preview` (#2348: WBP_LundenLookMenu sets OuterPreview on the own mirror figure while it is open) counts
+    # as mode 'always'
+    always_on = fn.f(M + "BooleanOR", A=fn.f(M + "EqualEqual_IntInt", A=outer_mode, B=1), B=fn.get("OuterPreview"))
     ow = FnExpr(fn, {
         "dt": fn.params["Delta"], "out": fn.get("Outdoors"),
         "rain": fn.get("WeatherRain"), "snow": fn.get("WeatherSnow"), "temp": fn.get("WeatherTemp"),
@@ -2181,6 +2186,50 @@ def _build_breath(bp, life, helpers, avatar_cls):
     BP.compile_blueprint(bp)
 
 
+def _build_skirt(bp, helpers):
+    """#2348 StepSkirt(): the skirt / dress on the lap (avatar-parts.mjs SKIRT_MORPHS, src/avatarskirt.js skirtGLSL). The
+    pose signal as src/avatarcloth.js clothSignal: per side the knee's offset from the thigh joint in the hips' frame (here
+    the torso's, see below; web axes: x left, y up, z forward), swing = smooth(hip, atan2(dz, -dy)), spread = smooth(spread,
+    outward x / length); then the morphs' weights on Figure (the pieces follow their leader's curves)."""
+    Fn = helpers["Fn"]
+    K = json.loads((Path(__file__).resolve().parents[1] / "avatar-parts.json").read_text(encoding="utf-8"))["shape"]["forms"]["skirt"]
+    fn = Fn(bp, "StepSkirt", [])
+    fig = fn.get("Figure")
+    ok, _ = fn.branch(fn.f(SYS + "IsValid", Object=fig))
+    fn.cur = ok
+    sock = lambda name: fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=name)  # noqa: E731
+    loc = lambda name: fn.f(M + "BreakTransform", pin="Location", InTransform=sock(name))  # noqa: E731
+    # (the torso's frame stands in for the hips': the hips are SK_LundenLook's root, whose bone frame carries the import's axis
+    # turn; the torso leans a little on a seat, well inside the swing's ramp. Its up is bone +Z and the figure's forward bone
+    # +Y, measured in PIE on a seated figure (capture_avatar_looks.py kneeFromThigh). Outward is from the other thigh joint.)
+    axis = lambda d: fn.f(M + "Normal", A=fn.f(M + "TransformDirection", T=sock("torso"), Direction=d), Tolerance=0.0001)  # noqa: E731
+    dot = lambda a, b: fn.f(M + "Dot_VectorVector", A=a, B=b)  # noqa: E731
+    ay, az = axis("0,0,1"), axis("0,1,0")
+    out_l = fn.f(M + "Normal", A=fn.f(M + "Subtract_VectorVector", A=loc("thighL"), B=loc("thighR")), Tolerance=0.0001)
+    env = {"h0": K["hip"][0], "h1": K["hip"][1], "p0": K["spread"][0], "p1": K["spread"][1],
+           "s0": K["sag"][0], "s1": K["sag"][1], "boost": K["backBoost"]}
+    for side, sign in (("L", 1.0), ("R", -1.0)):
+        d = fn.f(M + "Subtract_VectorVector", A=loc("knee" + side), B=loc("thigh" + side))
+        env.update({"dx" + side: dot(d, out_l), "dy" + side: dot(d, ay), "dz" + side: dot(d, az), "sg" + side: sign})
+    e = FnExpr(fn, env).run("""
+lL = max(sqrt(dxL * dxL + dyL * dyL + dzL * dzL), 0.0001)
+lR = max(sqrt(dxR * dxR + dyR * dyR + dzR * dzR), 0.0001)
+wL = smooth(h0, h1, atan2(dzL, 0 - dyL))
+wR = smooth(h0, h1, atan2(dzR, 0 - dyR))
+pL = smooth(p0, p1, sgL * dxL / lL)
+pR = smooth(p0, p1, sgR * dxR / lR)
+bL = min(1, wL * boost)
+bR = min(1, wR * boost)
+gL = smooth(s0, s1, wL)
+gR = smooth(s0, s1, wR)
+tk = smooth(s0, s1, min(wL, wR)) * min(pL, pR)
+""")
+    for name, w in zip(K["morphs"], ("wL", "wR", "bL", "bR", "gL", "gR", "tk")):
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=name, Value=e[w], bRemoveZeroWeight=False)
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
 def _build_push_material(bp, life, helpers):
     Fn = helpers["Fn"]
     fn = Fn(bp, "PushLifeMaterial", [])
@@ -2298,6 +2347,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     fn.exec_call(mine("StepWeather"), Delta=d)
     fn.exec_call(mine("StepWind"), Delta=d)
     fn.exec_call(mine("StepSway"), Delta=d)  # #2348
+    fn.exec_call(mine("StepSkirt"))  # #2348
     fn.exec_call(mine("StepBlink"), Delta=d)
     fn.exec_call(mine("StepGaze"), Delta=d)
     if gestures:

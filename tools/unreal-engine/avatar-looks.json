@@ -2849,6 +2849,40 @@
    ]
   },
   {
+   "key": "outer",
+   "group": "Kläder",
+   "title": "Ytterplagg",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inget ytterplagg"
+    },
+    {
+     "value": 1,
+     "name": "Jacka"
+    },
+    {
+     "value": 2,
+     "name": "Kappa"
+    }
+   ]
+  },
+  {
+   "key": "outerMode",
+   "group": "Kläder",
+   "title": "Ytterplagg på",
+   "values": [
+    {
+     "value": 0,
+     "name": "Automatiskt (kyla, regn)"
+    },
+    {
+     "value": 1,
+     "name": "Alltid på"
+    }
+   ]
+  },
+  {
    "key": "legs",
    "group": "Kläder",
    "title": "Byxor och kjol",
@@ -3327,7 +3361,7 @@
   ],
   "buildMid": 4
  },
- "choiceEditsChecked": 194400,
+ "choiceEditsChecked": 197400,
  "choiceSamples": [
   {
    "code": "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
@@ -3535,87 +3569,99 @@
   },
   {
    "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "choice": "outer",
+   "value": 1,
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+  },
+  {
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "choice": "outerMode",
+   "value": 0,
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+  },
+  {
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
    "choice": "legs",
-   "value": 1,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+   "value": 0,
+   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
   },
   {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
    "choice": "pants",
-   "value": 2,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
-  },
-  {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
-   "choice": "shoeModel",
-   "value": 3,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
-  },
-  {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
-   "choice": "shoes",
-   "value": 2,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
-  },
-  {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
-   "choice": "socks",
-   "value": 1,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
-  },
-  {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
-   "choice": "hat",
-   "value": 1,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40"
-  },
-  {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f71x21i2z33v2p391m40",
-   "choice": "glasses",
-   "value": 3,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g13q21f71x21i2z33v2p391m40"
-  },
-  {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g13q21f71x21i2z33v2p391m40",
-   "choice": "earrings",
-   "value": 0,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f71x21i2z33v2p391m40"
-  },
-  {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f71x21i2z33v2p391m40",
-   "choice": "phones",
-   "value": 0,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x21i2z33v2p391m40"
-  },
-  {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x21i2z33v2p391m40",
-   "choice": "necklace",
    "value": 4,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i2z33v2p391m40"
+   "result": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
   },
   {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i2z33v2p391m40",
-   "choice": "ring",
+   "code": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "choice": "shoeModel",
+   "value": 1,
+   "result": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
+  },
+  {
+   "code": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "choice": "shoes",
+   "value": 0,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "choice": "socks",
    "value": 3,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z33v2p391m40"
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40"
   },
   {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z33v2p391m40",
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40",
+   "choice": "hat",
+   "value": 0,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+   "choice": "glasses",
+   "value": 2,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+   "choice": "earrings",
+   "value": 4,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40",
+   "choice": "phones",
+   "value": 2,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40",
+   "choice": "necklace",
+   "value": 3,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40",
+   "choice": "ring",
+   "value": 6,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40"
+  },
+  {
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40",
    "choice": "bracelet",
    "value": 3,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z41v2p391m40"
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40"
   },
   {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z41v2p391m40",
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40",
    "choice": "watch",
    "value": 3,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z97v2p391m40"
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40"
   },
   {
-   "code": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z97v2p391m40",
+   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40",
    "choice": "metal",
-   "value": 0,
-   "result": "042243013150c457k8e8o6l2j0n5b3r8t6h0a7g3q21f70x24i3z96v2p391m40"
+   "value": 2,
+   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40"
   }
  ]
 }

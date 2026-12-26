@@ -4,10 +4,11 @@ the web's buttons, inputs and thin scroll bars. Each view is built by its own sc
 graphs; this one gives the existing widgets their colours, fonts and brushes, and (#3125) the keys every view shares: the
 keyboard's or the pad's focus goes to FIRST when the view opens and stays in it, and Esc or the pad's B closes it.
 
-    run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force]
+    run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force] [View …]
 
 Run it after build_menu_fonts.py and after a builder that has made its widget anew (a kept widget keeps its look). --check
-fails for a view that has not been given today's look. Logs LUNDEN_MENU_VIEWS_OK.
+fails for a view that has not been given today's look. View names (Look, Boards, …) limit a run to those views
+(#2348). Logs LUNDEN_MENU_VIEWS_OK.
 """
 import hashlib
 import sys
@@ -169,7 +170,10 @@ def look_card(bp, find):
 
 def main(argv):
     fonts = None
+    only = [a for a in argv if not a.startswith("--")]  # #2348: view names (VIEWS' keys) limit the run to those views
     for name, path in VIEWS.items():
+        if only and name not in only:
+            continue
         bp = pp.ASSETS.load_asset(path)
         if not bp:
             raise RuntimeError(path + " is missing: run its builder first")

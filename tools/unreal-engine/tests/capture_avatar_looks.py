@@ -12,9 +12,11 @@ On a temporary lit level (not L_Lunden) one avatar per shot gets Look.ApplyLook(
 in front of it writes Saved/AvatarLooksCapture/unreal-<code>[-walk|-face].png. Logs LUNDEN_AVATAR_LOOKS_CAPTURE_OK.
 #2348: a line CODE:face in Saved/avatar-looks-shots.txt is a close-up of the head (0.55 m in front, 1.6 m up, level;
 avatar-looks.html?face=1); CODE:hands the hands (0.9 m in front, 0.85 m up, level; ?hands=1); CODE:side the head in
-profile (0.55 m to the side, 1.6 m up; ?side=1).
+profile (0.55 m to the side, 1.6 m up; ?side=1); CODE:sit / CODE:sitfront seated (SetMotion pose 1, no chair; ?sit=1 /
+?sit=front): the skirt on the lap.
 """
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -35,13 +37,14 @@ EVERYTHING = "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p1
 SHOTS = [("310231011188", False), ("310231011177g34q53", False), (EVERYTHING, False), ("000000000100", False),
          ("444321113200", False), (EVERYTHING, True)]
 if (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").exists():  # #2348: other codes for one run (one per line, standing)
-    SHOTS = [(c.split(":")[0], "face" if c.endswith(":face") else "hands" if c.endswith(":hands") else "side" if c.endswith(":side") else False)
+    SHOTS = [(c.split(":")[0], "face" if c.endswith(":face") else "hands" if c.endswith(":hands") else "side" if c.endswith(":side") else "sit" if c.endswith(":sit")
+              else "sitfront" if c.endswith(":sitfront") else False)
              for c in (REPO / "unreal/Lunden/Saved/avatar-looks-shots.txt").read_text().split() if c.strip()]
 MIRROR_LOOK = SHOTS[min(2, len(SHOTS) - 1)][0]
 
 
 def shot_name(code, walk):
-    return code + ("-walk" if walk is True else "-face" if walk == "face" else "-hands" if walk == "hands" else "-side" if walk == "side" else "")
+    return code + ("-walk" if walk is True else "-face" if walk == "face" else "-hands" if walk == "hands" else "-side" if walk == "side" else f"-{walk}" if walk in ("sit", "sitfront") else "")
 
 
 SPACING = 1000.0
@@ -67,7 +70,12 @@ for i, (code, walk) in enumerate(SHOTS):
     avatar.tags = [f"shot:{name}"]
     face = walk == "face"  # #2348: the head close up
     hands = walk == "hands"  # #2348: the hands close up (the metal of rings, bracelets and watches)
-    if walk == "side":  # #2348: the head in profile, 0.55 m to the figure's side (the nose's form; ?side=1)
+    if walk == "sit":  # #2348: seated, from the side (?sit=1: 1.8 m, 0.7 m up)
+        cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x + 180, 0, 70), u.Rotator(roll=0, pitch=0, yaw=180))
+    elif walk == "sitfront":  # from the front (?sit=front: 2.2 m, 0.9 m up, looking at 0.6 m)
+        cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -220, 90),
+                                            u.Rotator(roll=0, pitch=-math.degrees(math.atan2(0.3, 2.2)), yaw=90))
+    elif walk == "side":  # #2348: the head in profile, 0.55 m to the figure's side (the nose's form; ?side=1)
         cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x + 55, 0, 160), u.Rotator(roll=0, pitch=0, yaw=180))
     else:
         cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -55 if face else -90 if hands else -420, 160 if face else 85 if hands else 95),
@@ -119,7 +127,7 @@ def capture():
             look = [c for c in avatars[name].get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
             if not look.call_method("ApplyLook", (code,)):
                 raise RuntimeError("ApplyLook refused " + code)
-            avatars[name].call_method("SetMotion", (160.0 if walk is True else 0.0, 0.0, False, 0))
+            avatars[name].call_method("SetMotion", (160.0 if walk is True else 0.0, 0.0, False, 1 if walk in ("sit", "sitfront") else 0))
             if walk == "face":  # the web's figure looks straight ahead: here the eyes and head turn to the close camera
                 look.call_method("SetGazeOverride", (True, cams[name].get_actor_location()))
             elif walk == "side":  # in profile the figure looks straight ahead, as the web's
@@ -127,6 +135,14 @@ def capture():
                 look.call_method("SetGazeOverride", (True, u.Vector(ahead.x, ahead.y - 300, 160)))
         for _ in range(45):
             yield
+        for code, walk in SHOTS:  # #2348: a seated figure's cameras keep their distance from its hips across and in front
+            if walk in ("sit", "sitfront"):
+                name = shot_name(code, walk)
+                look = [c for c in avatars[name].get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
+                hips = look.get_editor_property("Figure").get_socket_location("hips")
+                base = avatars[name].get_actor_location()
+                at = u.Vector(hips.x + 180, hips.y, 70) if walk == "sit" else u.Vector(hips.x, hips.y - 220, 90)
+                cams[name].set_actor_location(u.Vector(at.x, at.y, at.z + base.z), False, False)
         for code, walk in SHOTS:  # the profile aims at the head bone across (the figure's idle pose leans its head forward)
             if walk == "side":
                 name = shot_name(code, walk)
@@ -164,6 +180,11 @@ def capture():
             pieces = [c for c in look.get_editor_property("PieceComps") if c.get_editor_property("skeletal_mesh_asset")]
             shots.append({"code": code, "walk": walk, "pieces": len(pieces) + 1, "headBoneZ": round(head.z, 1),
                           "figureScale": round(look.get_editor_property("FigureScale").z, 4)})
+            if walk in ("sit", "sitfront"):  # #2348: the skirt's lap morphs as StepSkirt set them from the seated pose
+                skirt = json.loads((REPO / "tools/unreal-engine/avatar-parts.json").read_text(encoding="utf-8"))["shape"]["forms"]["skirt"]["morphs"]
+                shots[-1]["skirt"] = {n: round(figure.get_morph_target(n), 3) for n in skirt}
+                kd = figure.get_socket_location("kneeL") - figure.get_socket_location("thighL")
+                shots[-1]["kneeFromThigh"] = [round(kd.x, 1), round(kd.y, 1), round(kd.z, 1)]
             u.log(f"LUNDEN_AVATAR_LOOKS_CAPTURE {json.dumps(shots[-1])}")
         # the mirror, in the last look of SHOTS
         game_mirror = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, MIRROR))[0]

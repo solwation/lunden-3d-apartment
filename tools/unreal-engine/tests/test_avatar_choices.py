@@ -5,7 +5,8 @@
 2. Play (PIE on L_Lunden, save slot set aside by save_isolation): the Utseende menu opens through the UI's own
    OpenExtension; from the samples' "everything at once" code, every one of the 25 choices is stepped with the menu's
    own PartNext and ValueNext (what the › buttons call) to the sample's value. After each choice the player's figure wears exactly
-   the web-checked code of that step, and the save holds it. StepPart wraps round the list.
+   the web-checked code of that step, and the save holds it. StepPart wraps round the list. #2348: the final look's jacket
+   (worn by the weather) is on the mirror figure while the menu is open, indoors too, and off takeOffDelay s after Klar.
 3. The final code on every figure: the own first-person body (BP_LundenMirror.FirstPersonRest), the mirror's figure,
    the presence frame (BPC_LundenNetwork.LocalFrame) and a synthetic peer through the stock receiver (ApplyPeers):
    the same code, the same pieces (also as avatar-parts.json's rules pick them), colours and scale.
@@ -45,6 +46,7 @@ EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 LOOKS = json.loads((TOOLS / "avatar-looks.json").read_text(encoding="utf-8"))
 PARTS = json.loads((TOOLS / "avatar-parts.json").read_text(encoding="utf-8"))
+LIFE = json.loads((TOOLS / "avatar-life.json").read_text(encoding="utf-8"))  # #2348: outerwear
 REGIONS = ("Skin", "Top", "Pants", "Hair", "Shoes", "Lips", "Iris", "Beard", "Brow", "Leather")
 
 
@@ -251,7 +253,19 @@ def run():
         require(final in str(saved), f"The save does not hold the chosen code: {saved}")
         if RHI:
             yield from menu_picture(game, controller)
+        # #2348: the final look has a jacket worn by the weather (outerMode 0): indoors, the open menu shows it on the mirror
+        # figure all the same (src/main.js Ghost.outerPreview); closed, it comes off after takeOffDelay s indoors
+        yield from wait(game, .3)
+        outer = {"menuOpen": bool(look.get_editor_property("OuterWorn"))}
         menu.call_method("Done")
+        yield from wait(game, .3)
+        outer["justClosed"] = bool(look.get_editor_property("OuterWorn"))
+        yield from wait(game, LIFE["outer"]["takeOffDelay"] + .5)
+        outer["afterDelay"] = bool(look.get_editor_property("OuterWorn"))
+        result["outerPreview"] = outer
+        u.log("LUNDEN_CHOICES_OUTER " + json.dumps(outer))
+        require(outer == {"menuOpen": True, "justClosed": True, "afterDelay": False},
+                f"The open menu does not show the outer layer on the mirror figure as the web: {outer}")
 
         # 3. The same code on the own body, the mirror figure, the presence frame and a peer
         yield from wait(game, .6)

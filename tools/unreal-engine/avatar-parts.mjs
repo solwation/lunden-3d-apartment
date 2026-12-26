@@ -331,6 +331,44 @@ function hairTuck(pos, anc, h) {
   const k = Math.min(1, Math.max(1 - tuck, minimum)) - 1;
   return hd.map((v) => v * k);
 }
+// #2348 the skirt / dress on the lap (src/avatarskirt.js skirtGLSL, before skinning): with a thigh's forward swing the cloth
+// narrows towards its drape target (faceAnchor), a fully flexed thigh shortens the front and, with both thighs flexed and
+// apart, the back's lower rows stay behind (hemTuck). Linear in the drape amount, so morphs: per side the front's drape
+// (weight: the thigh's swing), the back's (min(1, swing · backBoost)) and the sag (smooth(sag.from, sag.to, swing)), each
+// already split by the vertex's left share (leftShare; the web mixes the two thighs' swings by it first, the same where it
+// is 0 or 1, the middle line's 2 × split m between), plus one tuck (smooth(sag.from, sag.to, the smaller swing) · the
+// smaller spread). BPC_LundenLook.StepSkirt sets the weights from the pose as src/avatarcloth.js clothSignal.
+const SKIRT_MORPHS = ['skirt_drape_l', 'skirt_drape_r', 'skirt_back_l', 'skirt_back_r', 'skirt_sag_l', 'skirt_sag_r', 'skirt_tuck'];
+const HIP_Y = OLOF.bindAt('hips').y;
+function skirtOffsets(out, i, p, anc) {
+  const K = C.AVATAR_SKIRT, sh = HIP_Y, [x, y, z] = p;
+  const kL = smoothstep(-K.split, K.split, x), kFront = 0.5 + 0.5 * z / Math.max(Math.hypot(x, z), 0.0001);
+  const kS = 1 - smoothstep(sh + K.ramp.back + (K.ramp.front - K.ramp.back) * kFront, sh + K.ramp.start, y);
+  const kB = 1 - smoothstep(-0.5, 0.15, 2 * kFront - 1);
+  const d = [anc[0] - x, anc[1] - y, anc[2] - z];
+  const put = (name, v, k) => { for (let c = 0; c < 3; c++) out[name][i * 3 + c] = v[c] * k; };
+  put('skirt_drape_l', d, kS * (1 - kB) * kL); put('skirt_drape_r', d, kS * (1 - kB) * (1 - kL));
+  put('skirt_back_l', d, kS * kB * kL); put('skirt_back_r', d, kS * kB * (1 - kL));
+  const sag = K.sag.drop * smoothstep(K.sag.rowFrom, K.sag.rowTo, sh - y) * (1 - kB);
+  put('skirt_sag_l', [0, sag, 0], kL); put('skirt_sag_r', [0, sag, 0], 1 - kL);
+  put('skirt_tuck', [0, K.tuck.drop * smoothstep(K.tuck.rowFrom, K.tuck.rowTo, sh - y) * kB, 0], 1);
+}
+// checked against the web's own drapePoint (hips-local) where the vertex is wholly on one side
+const SKIRT_JS = await import(pathToFileURL(path.join(ROOT, 'src/avatarskirt.js')).href);
+let skirtChecked = 0;
+function checkSkirt(out, i, p, anc) {
+  const K = C.AVATAR_SKIRT, kL = smoothstep(-K.split, K.split, p[0]);
+  if (kL > 1e-6 && kL < 1 - 1e-6) return;
+  for (const sw of [0.2, 0.6, 1]) {
+    const want = SKIRT_JS.drapePoint([p[0], p[1] - HIP_Y, p[2]], [anc[0], anc[1] - HIP_Y, anc[2]], sw, sw);
+    const wb = Math.min(1, sw * K.drape.backBoost);
+    for (let c = 0; c < 3; c++) {
+      const got = p[c] - (c === 1 ? HIP_Y : 0) + sw * (out.skirt_drape_l[i * 3 + c] + out.skirt_drape_r[i * 3 + c]) + wb * (out.skirt_back_l[i * 3 + c] + out.skirt_back_r[i * 3 + c]);
+      if (Math.abs(got - want[c]) > 1e-6) { failures.push(`skirt: the drape differs from drapePoint at ${p.map((v) => v.toFixed(3))} (${got} vs ${want[c]})`); return; }
+    }
+  }
+  skirtChecked++;
+}
 function smoothstep(e0, e1, x) { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
 // --- the face and head sliders as morph targets (#2348, src/avatar.js faceShape) ---------------------------------------
 const FP = { head: 1, neck: 2, eye: 3, nose: 4, ear: 5, brow: 6, phoneNeck: 20, studs: 21, pearlStuds: 24, iris: 26, chain: 30 }; // src/avatar.js FACE_PART
@@ -390,7 +428,7 @@ function faceOffsets(out, i, p, anc, fp, nose, n, outN) {
   put('head_width', q[0], 0, 0); put('head_jaw', q[0] * low, 0, 0); put('head_length', 0, q[1] - CHIN_Y, 0); put('neck', 0, NECK_UNIT, 0);
 }
 const NORMALS = Symbol('normals');
-const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short', 'hair_hat',
+const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short', 'hair_hat', ...SKIRT_MORPHS,
   ...FACE_MORPHS.map((m) => m[0]), ...NOSE_FORMS.map((m) => m[0]), ...GENDER_MORPHS];
 /** Per vertex of a part (bind positions `pos`, bind normals `nor`): the delta of every shape morph (name -> Float32Array k · 3);
  * `.normals` the normal deltas (zero but for the nose's forms). */
@@ -410,6 +448,7 @@ function shapeMorphs(g, pos, nor) {
       }
     }
     const fp = Math.round(at.facePart.array[i]), anc = [at.faceAnchor.array[i * 3], at.faceAnchor.array[i * 3 + 1], at.faceAnchor.array[i * 3 + 2]];
+    if (fp === 0 && anc[0] ** 2 + anc[1] ** 2 + anc[2] ** 2 > 0) { skirtOffsets(out, i, p, anc); checkSkirt(out, i, p, anc); } // #2348 (the skirt's vertices: a drape target)
     faceOffsets(out, i, p, anc, fp, at.noseBlend ? at.noseBlend.getX(i) : 0, [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]], outN); // #2348
     if (fp === HAIR_PART) {
       const long = hairOffset(p, anc, HL.max), short = hairOffset(p, anc, HL.min);
@@ -443,7 +482,11 @@ const shapeTable = {
   // the gender's face form (gender_m 1 − g, gender_f g, g the gender field clamped to 0 … 1, as applyFaceShape's uGender)
   forms: { nose: { field: 'noseForm', scale: 'noseSize', morphs: NOSE_FORMS.map(([name, value]) => ({ name, value })) }, gender: { field: 'gender', morphs: GENDER_MORPHS },
     // #2348 the hair tucked under headwear: hair_hat 1 with any hat (1 … count − 1, as applyFaceShape's uHat)
-    hat: { field: 'hat', count: C.AVATAR_HAT.names.length, morph: 'hair_hat' } },
+    hat: { field: 'hat', count: C.AVATAR_HAT.names.length, morph: 'hair_hat' },
+    // #2348 the skirt on the lap: the pose signal (src/avatarcloth.js clothSignal: the knee's offset from the thigh in the hips'
+    // frame; swing = smooth(hip, atan2(dz, -dy)), spread = smooth(spread, outward x / length)) and the morphs' weights (SKIRT_MORPHS)
+    skirt: { hip: C.AVATAR_CLOTH.hip, spread: C.AVATAR_CLOTH.spread, sag: [C.AVATAR_SKIRT.sag.from, C.AVATAR_SKIRT.sag.to], backBoost: C.AVATAR_SKIRT.drape.backBoost,
+      morphs: SKIRT_MORPHS, checked: skirtChecked } },
   // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams); the shader's constants are config.js AVATAR_AGE
   age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
   ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
@@ -796,6 +839,8 @@ function suitOf() {
     red: hex(C.SPIDER.colors.red), blue: hex(C.SPIDER.colors.blue), roughness: C.AVATAR_SURFACE?.finish?.cloth ?? null };
 }
 const glbs = pieces.map((p) => ({ ...p, ...glb(p) }));
+shapeTable.forms.skirt.checked = skirtChecked; // #2348
+if (!skirtChecked) failures.push('skirt: no vertex checked against drapePoint');
 const suit = suitOf();
 const out = {
   formatVersion: 1,

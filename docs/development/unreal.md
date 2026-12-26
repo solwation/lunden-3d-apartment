@@ -5618,6 +5618,18 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   closer than `AVATAR_HAT.hairGap` over the skin. The tuck acts only where the hair length moves nothing, so one morph
   serves every length (`avatar-parts.mjs` checks both ends). `ShapeLook` sets it to 1 with any hat the web draws (1..4,
   `shape.forms.hat`). The flyaways and the sway already close under a hat (`WindHat`).
+- **The skirt on the lap (#2348).** `src/avatarskirt.js` `skirtGLSL` drapes the skirt and dress before skinning: with a
+  thigh's forward swing the cloth narrows to its drape target (the vertex's `faceAnchor`), a fully flexed thigh shortens
+  the front, and with both thighs flexed and apart the back's lower rows stay behind. That is linear in the drape amount,
+  so the skirt pieces carry seven morphs (`avatar-parts.mjs` `SKIRT_MORPHS`): per side the front's drape (weight: the
+  thigh's swing), the back's (`min(1, swing · backBoost)`) and the sag (`smooth(sag.from, sag.to, swing)`), each split by
+  the vertex's left share, plus one tuck. The web mixes the two thighs' swings by that share first; the morphs are the
+  same where it is 0 or 1 (`avatar-parts.mjs` checks them against `drapePoint` there) and differ only on the middle
+  line's 14 cm when the thighs swing differently. `BPC_LundenLook.StepSkirt` (each `StepLife`) takes the pose signal as
+  `src/avatarcloth.js` `clothSignal`: the knee's offset from the thigh in the hips' frame gives the swing
+  (`atan2(dz, -dy)` through `AVATAR_CLOTH.hip`) and the spread. The hem's flare stays in the WPO node.
+  `capture-avatar-looks.cjs CODE:sit` / `CODE:sitfront` and the same lines for `capture_avatar_looks.py` show a seated
+  figure (no chair) from the side and the front; the capture logs the morphs' weights.
 - **The top's pattern, metals and clear lenses (#2348).** Stripes, checks, marl and two-tone sleeves are
   `M_LundenLook`'s base colour on the top (region 1, not bare): `src/avatarpattern.js` `patternAt` / `altOf` on the bind
   position (UV3, UV0.y), the torso flag from the vertex colour's red (suitRole 1), faded over the pixel footprint
@@ -5690,9 +5702,14 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   steps the seed by one) under Hud. As the web's encoder, the seed is written only with a skin variation.
   The top's pattern (Mönster, under Kläder) and the metal (Metall, under Tillbehör) are offered since #2348; like the
   web's encoder, no metal is written without a ring, bracelet or watch.
-- **Not offered** (the figure keeps the bind shape, see the looks section): outerwear. The nose's form (Näsans form,
-  under Ansikte) is offered since #2348.
-  A code that carries them keeps them through every choice.
+- **Outerwear (#2348).** Ytterplagg (none, jacket, coat) and Ytterplagg på (automatic by cold and rain, always) come
+  last under Kläder, as the web's customizer orders them. As `encodeAvatarLook`, no mode is written without an outer
+  layer (`SetChoice`); the web hides that row then, the menu keeps it and the choice reads back 0. While the menu is
+  open, `PreviewOuter` sets `BPC_LundenLook.OuterPreview` on the own mirror figure (`SelfAvatar`'s, found without making
+  one), which `StepWeather` counts as mode always (`src/main.js` `Ghost.outerPreview`, `stepOuter`'s `preview`): the
+  chosen layer is on in the mirror indoors too. `Done` and the menu's `Destruct` clear it; the automatic mode then takes
+  it off after `takeOffDelay` s indoors, as the web. Every choice the web's customizer offers is now offered; the nose's
+  form (Näsans form, under Ansikte) is offered since #2348.
 - `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
   menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and
   compares the own body, the mirror figure, the presence frame and a synthetic peer (code, pieces, colours, scale).
@@ -5801,8 +5818,9 @@ The skirt and the dress (`src/avatarskirt.js` `skirtGLSL`) flare with the same h
 reads b > 0.9 as the hem and 0.2 … 0.9 as the skirt, whether the 0.5 arrives linear or sRGB). The material lays the hem
 offset on them by the square of the thighs' share (`avatar-life.json` `skirt.ramp` round `bind.hips`) times
 `skirt.sway`, only outwards. Deviations: the offset is applied along the torso's axes after skinning (the web adds it in
-the bind pose before the hips / thighs skin it; the same while standing), and the drape on a flexed thigh (the skirt
-lying on the lap when seated, `uClothHip`) is not carried, so a seated skirt keeps its bind shape on the thighs.
+the bind pose before the hips / thighs skin it; the same while standing). The drape on a flexed thigh (the skirt lying
+on the lap when seated, `uClothHip`) is the skirt pieces' lap morphs (`StepSkirt`, see "The skirt on the lap" in the looks
+section).
 
 After a change: `avatar-life.mjs`; `avatar-parts.mjs --out …` and `build_avatar_looks.py --pieces-only` (lock the
 changed pieces), `--material-only` (`M_LundenLook`), `--choices-only` (component and menu), `--mirror-only`. Tests:

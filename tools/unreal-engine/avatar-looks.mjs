@@ -250,8 +250,8 @@ const mirror = {
 };
 
 // #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
-// order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
-// bind shape (outerwear) is not offered: choosing it would change nothing on the figure
+// order and words (index.html's customizer buttons, src/customizer.js's generated sections). #2348: everything the web's
+// customizer offers is offered (the outer layer last, worn by the weather as on the web)
 // (docs/development/unreal.md). #2348: body build, hair length (morph targets, avatar-parts.mjs), the face and head
 // sliders (morph targets too) and age (M_LundenLook) are, as the web's sliders, one value per step; the skin's variation,
 // eye make-up and blush are M_LundenLook's too, and so are the top's pattern and the metal; the nose's form is morph targets.
@@ -315,6 +315,9 @@ const choices = [
   { key: 'cut', group: 'Kläder', title: 'Modell', values: buttons('cut') },
   { key: 'pattern', group: 'Kläder', title: 'Mönster', values: buttons('pattern') }, // #2348: M_LundenLook draws it
   { key: 'sleeves', group: 'Kläder', title: 'Ärmar', values: buttons('sleeves') },
+  // #2348: the outer layer and when it is worn (BPC_LundenLook StepWeather's state machine, src/avataroutwear.js stepOuter)
+  { key: 'outer', group: 'Kläder', title: 'Ytterplagg', values: buttons('outer') },
+  { key: 'outerMode', group: 'Kläder', title: 'Ytterplagg på', values: buttons('outerMode') },
   { key: 'legs', group: 'Kläder', title: 'Byxor och kjol', values: buttons('legs') },
   { key: 'pants', group: 'Kläder', title: 'Byxfärg', values: buttons('pants') },
   { key: 'shoeModel', group: 'Kläder', title: 'Skor', values: buttons('shoeModel') },
@@ -384,6 +387,8 @@ function setChoice(code, key, v) {
   if (field(p, fieldOf.ring) === 0 && field(p, fieldOf.bracelet) === 0 && field(p, fieldOf.watch) === 0) delete p.tagv[fieldOf.metal.at];
   // #2348: the skin seed is written only with a skin variation (config.js skinVarCode)
   if (!field(p, fieldOf.freckles) && !field(p, fieldOf.marks) && !field(p, fieldOf.blotch)) setField(p, 'skinSeed', 0);
+  // #2348: and the outer layer's mode only with an outer layer (config.js encodeAvatarLook: om = ow && outerMode === 1)
+  if (!field(p, fieldOf.outer)) setField(p, 'outerMode', 0);
   return unrealEncode(p);
 }
 // The web's own setter for each choice (src/customizer.js's click handler), then its encoder.
@@ -406,7 +411,7 @@ for (let i = 0; i < 600; i++) {
     const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
     choiceEdits++;
     if (got !== want) failures.push(`choice ${c.key}=${value} on ${start}: table ${got}, web ${want}`);
-    else if (choiceValue(parse(got), c.key) !== value && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got)))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
+    else if (choiceValue(parse(got), c.key) !== value && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got))) && !(c.key === 'outerMode' && !field(parse(got), fieldOf.outer))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
   }
 }
 // Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.

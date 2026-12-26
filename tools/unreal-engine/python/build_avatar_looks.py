@@ -609,7 +609,8 @@ def set_choice(bp):
     """#2670 SetChoice(Code, Choice, Value) -> Result: the code with one menu choice set as the web's customizer sets it
     (avatar-looks.mjs setChoice, checked there against the web's setters and encoder): parse, write the field (the skin
     tone's old digit, the top's digit, facial hair and the beard's cut), then the `u` tag (top beyond the digit's ten,
-    extended skin tone) and the `z` tag (no metal without a ring, bracelet or watch). An invalid code returns ""."""
+    extended skin tone) and the `z` tag (no metal without a ring, bracelet or watch; #2348: no outer mode without an outer
+    layer). An invalid code returns ""."""
     fn = Fn(bp, "SetChoice", [("Code", STRING), ("Choice", STRING), ("Value", INT)], [("Result", STRING)])
     key, value = fn.params["Choice"], fn.params["Value"]
     fn.local("Top", INT)
@@ -636,6 +637,8 @@ def set_choice(bp):
     look = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
     plain = fn.all(eq(look("freckles"), 0), eq(look("marks"), 0), eq(look("blotch"), 0))
     fn.exec_call(mine("SetField"), Name="skinSeed", Value=fn.f(M + "SelectInt", A=0, B=look("skinSeed"), bPickA=plain))
+    # #2348: the outer layer's mode only with an outer layer (config.js encodeAvatarLook)
+    fn.exec_call(mine("SetField"), Name="outerMode", Value=fn.f(M + "SelectInt", A=0, B=look("outerMode"), bPickA=eq(look("outer"), 0)))
     beard, no_beard = fn.branch(is_facial)
     fn.cur = beard
     fn.exec_call(mine("SetField"), Name="beardCut", Value=clamp("BeardCuts"))
@@ -2138,7 +2141,7 @@ def build_mirror_level(looks):
 
 MENU_TREE = "2670"
 MENU_FUNCTIONS = ("SelfAvatar", "ShowChoice", "Refresh", "Apply", "Next", "Prev", "StepPart", "StepValue", "PartNext", "PartPrev",
-                  "ValueNext", "ValuePrev", "Done")  # the widget tree's version (metadata Lunden.MenuTree): an older tree is made again
+                  "ValueNext", "ValuePrev", "Done", "PreviewOuter")  # the widget tree's version (metadata Lunden.MenuTree): an older tree is made again
 
 
 def choice_rows(add):
@@ -2353,7 +2356,23 @@ def build_menu(parts, data):
 
     choice_steps(wbp)
 
+    # #2348 PreviewOuter(On): while the menu is open the own mirror figure wears the chosen outer layer (src/main.js
+    # Ghost.outerPreview → stepOuter's preview). It looks the figure up as SelfAvatar does but makes none (also from Destruct).
+    avatar_cls = u.load_class(None, AVATAR_CLASS)
+    fn = Fn(wbp, "PreviewOuter", [("On", BOOL)])
+    found = fn.exec_call("GameplayStatics:GetAllActorsOfClass", ActorClass=AVATAR_CLASS)
+    loop = fn.macro("ForEachLoop", Array=out(found, "OutActors"))
+    fn.cur = out(loop, "LoopBody")
+    look = other_get(fn, cast(fn, out(loop, "Array Element"), avatar_cls), "Look", AVATAR_CLASS)
+    mine_, _ = fn.branch(other_get(fn, look, "CaptureOnly", COMPONENT_CLASS))
+    fn.cur = mine_
+    other_set(fn, look, "OuterPreview", COMPONENT_CLASS, fn.params["On"])
+    fn.cur = out(loop, "Completed")
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
     fn = Fn(wbp, "Done", [])
+    fn.exec_call(me + "PreviewOuter", On=False)
     fn.exec_call("/Script/UMG.Widget:RemoveFromParent")
     fn.finish()
 
@@ -2387,6 +2406,18 @@ def build_menu(parts, data):
         BP.compile_blueprint(wbp)
     refresh = ed.add_call_function_node(me + "Refresh")
     link(cur, BP.find_execute_pin(refresh))
+    # #2348: the chosen outer layer on the mirror figure while the menu is open, off again when it closes
+    preview = ed.add_call_function_node(me + "PreviewOuter")
+    BP.set_node_pos(preview, u.IntPoint(x + 300, 0))
+    link(BP.find_then_pin(refresh), BP.find_execute_pin(preview))
+    if not inp(preview, "On").set_pin_value("true"):
+        raise RuntimeError("WBP_LundenLookMenu: PreviewOuter's On")
+    destruct = BP.add_event_override(wbp, "Destruct", u.IntPoint(0, y + 300))
+    if not destruct:
+        raise RuntimeError("WBP_LundenLookMenu: no Destruct event")
+    unpreview = ed.add_call_function_node(me + "PreviewOuter")
+    BP.set_node_pos(unpreview, u.IntPoint(300, y + 300))
+    link(BP.find_then_pin(destruct), BP.find_execute_pin(unpreview))
     compiled(wbp, list(MENU_FUNCTIONS) + ["EventGraph"])
     default = u.get_default_object(wbp.generated_class())
     default.set_editor_property("Presets", [smp["code"] for smp in parts["samples"]])

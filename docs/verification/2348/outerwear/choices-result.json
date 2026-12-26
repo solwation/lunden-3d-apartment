@@ -1,0 +1,788 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "choices": 50,
+  "setChoice": {
+    "samples": 50,
+    "wrong": [],
+    "invalidCode": ""
+  },
+  "menuSteps": [
+    {
+      "choice": "gender",
+      "value": 1,
+      "clicks": 1,
+      "code": "012340110177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "want": "012340110177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "label": "Kvinna  (2 av 2)"
+    },
+    {
+      "choice": "height",
+      "value": 150,
+      "clicks": 16,
+      "code": "012340110150c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "want": "012340110150c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "label": "150 cm  (11 av 21)"
+    },
+    {
+      "choice": "bodyBuild",
+      "value": 8,
+      "clicks": 2,
+      "code": "012340110150c267u26k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "want": "012340110150c267u26k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "label": "Mycket kraftig  (9 av 9)"
+    },
+    {
+      "choice": "age",
+      "value": 2,
+      "clicks": 0,
+      "code": "012340110150c267u26k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "want": "012340110150c267u26k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "label": "Ung vuxen  (3 av 11)"
+    },
+    {
+      "choice": "skin",
+      "value": 0,
+      "clicks": 1,
+      "code": "012340110150c267u10k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "want": "012340110150c267u10k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "label": "Hudf\u00e4rg 2  (2 av 10)"
+    },
+    {
+      "choice": "style",
+      "value": 3,
+      "clicks": 3,
+      "code": "012343110150c267u10k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "want": "012343110150c267u10k8e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+      "label": "M\u00f6ssa  (4 av 5)"
+    },
+    {
+      "choice": "hairLength",
+      "value": 0,
+      "clicks": 7,
+      "code": "012343110150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x1i2z33v1p11m22",
+      "want": "012343110150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x1i2z33v1p11m22",
+      "label": "Mycket kort  (1 av 9)"
+    },
+    {
+      "choice": "hair",
+      "value": 4,
+      "clicks": 0,
+      "code": "012343110150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x1i2z33v1p11m22",
+      "want": "012343110150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x1i2z33v1p11m22",
+      "label": "Blont h\u00e5r  (5 av 8)"
+    },
+    {
+      "choice": "facial",
+      "value": 5,
+      "clicks": 5,
+      "code": "012343113150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v1p11m22",
+      "want": "012343113150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v1p11m22",
+      "label": "Kort sk\u00e4gg  (6 av 6)"
+    },
+    {
+      "choice": "brows",
+      "value": 2,
+      "clicks": 1,
+      "code": "012343113150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c267u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "Ljusbruna  (4 av 9)"
+    },
+    {
+      "choice": "eyes",
+      "value": 1,
+      "clicks": 6,
+      "code": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e2o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "M\u00f6rkbruna  (2 av 8)"
+    },
+    {
+      "choice": "eyeSize",
+      "value": 8,
+      "clicks": 6,
+      "code": "012343113150c265u10k8e8o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o2w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "Mycket stora  (9 av 9)"
+    },
+    {
+      "choice": "eyeShape",
+      "value": 6,
+      "clicks": 4,
+      "code": "012343113150c265u10k8e8o6w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "Rundare  (7 av 9)"
+    },
+    {
+      "choice": "headWidth",
+      "value": 4,
+      "clicks": 2,
+      "code": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "Normal  (5 av 9)"
+    },
+    {
+      "choice": "headLength",
+      "value": 2,
+      "clicks": 0,
+      "code": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "Kortare  (3 av 9)"
+    },
+    {
+      "choice": "jaw",
+      "value": 0,
+      "clicks": 7,
+      "code": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+      "label": "Mycket spetsig  (1 av 9)"
+    },
+    {
+      "choice": "neck",
+      "value": 7,
+      "clicks": 5,
+      "code": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "L\u00e5ng  (8 av 9)"
+    },
+    {
+      "choice": "noseSize",
+      "value": 5,
+      "clicks": 3,
+      "code": "012343113150c265u10k8e8o6l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "Lite st\u00f6rre  (6 av 9)"
+    },
+    {
+      "choice": "noseWidth",
+      "value": 3,
+      "clicks": 1,
+      "code": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "Lite smalare  (4 av 9)"
+    },
+    {
+      "choice": "noseForm",
+      "value": 0,
+      "clicks": 3,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "Rak  (1 av 4)"
+    },
+    {
+      "choice": "ears",
+      "value": 8,
+      "clicks": 6,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "Mycket stora  (9 av 9)"
+    },
+    {
+      "choice": "browThick",
+      "value": 6,
+      "clicks": 4,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "Tjockare  (7 av 9)"
+    },
+    {
+      "choice": "browY",
+      "value": 4,
+      "clicks": 2,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22",
+      "label": "Normal  (5 av 9)"
+    },
+    {
+      "choice": "lipstick",
+      "value": 4,
+      "clicks": 3,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22",
+      "label": "Nude  (5 av 5)"
+    },
+    {
+      "choice": "eyeMakeup",
+      "value": 3,
+      "clicks": 3,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22",
+      "label": "Mascara & eyeliner  (4 av 4)"
+    },
+    {
+      "choice": "blush",
+      "value": 1,
+      "clicks": 1,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "L\u00e4tt  (2 av 3)"
+    },
+    {
+      "choice": "freckles",
+      "value": 1,
+      "clicks": 0,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "Lite  (2 av 4)"
+    },
+    {
+      "choice": "marks",
+      "value": 0,
+      "clicks": 0,
+      "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "Inga  (1 av 2)"
+    },
+    {
+      "choice": "blotch",
+      "value": 1,
+      "clicks": 1,
+      "code": "012343113150c329u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "012343113150c329u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "L\u00e4tt oj\u00e4mn  (2 av 2)"
+    },
+    {
+      "choice": "skinSeed",
+      "value": 3,
+      "clicks": 1,
+      "code": "012343113150c457u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "012343113150c457u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "Placering 4  (4 av 7)"
+    },
+    {
+      "choice": "top",
+      "value": 4,
+      "clicks": 5,
+      "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "Lila tr\u00f6ja  (5 av 11)"
+    },
+    {
+      "choice": "cut",
+      "value": 1,
+      "clicks": 0,
+      "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "want": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+      "label": "Linne  (2 av 3)"
+    },
+    {
+      "choice": "pattern",
+      "value": 2,
+      "clicks": 1,
+      "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "want": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "label": "Rutig  (3 av 5)"
+    },
+    {
+      "choice": "sleeves",
+      "value": 0,
+      "clicks": 1,
+      "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "want": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "label": "Kort \u00e4rm  (1 av 2)"
+    },
+    {
+      "choice": "outer",
+      "value": 1,
+      "clicks": 0,
+      "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "want": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "label": "Jacka  (2 av 3)"
+    },
+    {
+      "choice": "outerMode",
+      "value": 0,
+      "clicks": 0,
+      "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "want": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+      "label": "Automatiskt (kyla, regn)  (1 av 2)"
+    },
+    {
+      "choice": "legs",
+      "value": 0,
+      "clicks": 4,
+      "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "want": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "label": "Raka  (1 av 5)"
+    },
+    {
+      "choice": "pants",
+      "value": 4,
+      "clicks": 2,
+      "code": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "want": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "label": "Svarta byxor  (5 av 6)"
+    },
+    {
+      "choice": "shoeModel",
+      "value": 1,
+      "clicks": 0,
+      "code": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "want": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "label": "K\u00e4nga  (2 av 4)"
+    },
+    {
+      "choice": "shoes",
+      "value": 0,
+      "clicks": 1,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+      "label": "Svarta skor  (1 av 4)"
+    },
+    {
+      "choice": "socks",
+      "value": 3,
+      "clicks": 2,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40",
+      "label": "Gr\u00e5  (4 av 4)"
+    },
+    {
+      "choice": "hat",
+      "value": 0,
+      "clicks": 4,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+      "label": "Ingen huvudbonad  (1 av 5)"
+    },
+    {
+      "choice": "glasses",
+      "value": 2,
+      "clicks": 0,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+      "label": "Fyrkantiga  (3 av 5)"
+    },
+    {
+      "choice": "earrings",
+      "value": 4,
+      "clicks": 3,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40",
+      "label": "P\u00e4rlknoppar  (5 av 5)"
+    },
+    {
+      "choice": "phones",
+      "value": 2,
+      "clicks": 1,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40",
+      "label": "Runt halsen  (3 av 3)"
+    },
+    {
+      "choice": "necklace",
+      "value": 3,
+      "clicks": 2,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40",
+      "label": "H\u00e4nge  (4 av 5)"
+    },
+    {
+      "choice": "ring",
+      "value": 6,
+      "clicks": 4,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40",
+      "label": "Tumme, h\u00f6ger hand  (7 av 11)"
+    },
+    {
+      "choice": "bracelet",
+      "value": 3,
+      "clicks": 2,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40",
+      "label": "Bred manschett, v\u00e4nster handled  (4 av 7)"
+    },
+    {
+      "choice": "watch",
+      "value": 3,
+      "clicks": 2,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40",
+      "label": "Sport, v\u00e4nster handled  (4 av 7)"
+    },
+    {
+      "choice": "metal",
+      "value": 2,
+      "clicks": 1,
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+      "want": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+      "label": "Koppar  (3 av 4)"
+    }
+  ],
+  "menuTexts": [
+    "Kropp \u2013 Figur: Kvinna  (2 av 2)",
+    "Kropp \u2013 L\u00e4ngd: 150 cm  (11 av 21)",
+    "Kropp \u2013 Kroppsbyggnad: Mycket kraftig  (9 av 9)",
+    "Kropp \u2013 \u00c5lder: Ung vuxen  (3 av 11)",
+    "Kropp \u2013 Hudf\u00e4rg: Hudf\u00e4rg 2  (2 av 10)",
+    "H\u00e5r \u2013 Frisyr: M\u00f6ssa  (4 av 5)",
+    "H\u00e5r \u2013 H\u00e5rl\u00e4ngd: Mycket kort  (1 av 9)",
+    "H\u00e5r \u2013 H\u00e5rf\u00e4rg: Blont h\u00e5r  (5 av 8)",
+    "H\u00e5r \u2013 Ansiktsh\u00e5r: Kort sk\u00e4gg  (6 av 6)",
+    "Ansikte \u2013 \u00d6gonbryn: Ljusbruna  (4 av 9)",
+    "Ansikte \u2013 \u00d6gon: M\u00f6rkbruna  (2 av 8)",
+    "Ansikte \u2013 \u00d6gonstorlek: Mycket stora  (9 av 9)",
+    "Ansikte \u2013 \u00d6gonform: Rundare  (7 av 9)",
+    "Ansikte \u2013 Huvudets bredd: Normal  (5 av 9)",
+    "Ansikte \u2013 Huvudets l\u00e4ngd: Kortare  (3 av 9)",
+    "Ansikte \u2013 K\u00e4ke: Mycket spetsig  (1 av 9)",
+    "Ansikte \u2013 Hals: L\u00e5ng  (8 av 9)",
+    "Ansikte \u2013 N\u00e4sans storlek: Lite st\u00f6rre  (6 av 9)",
+    "Ansikte \u2013 N\u00e4sans bredd: Lite smalare  (4 av 9)",
+    "Ansikte \u2013 N\u00e4sans form: Rak  (1 av 4)",
+    "Ansikte \u2013 \u00d6ron: Mycket stora  (9 av 9)",
+    "Ansikte \u2013 \u00d6gonbrynens tjocklek: Tjockare  (7 av 9)",
+    "Ansikte \u2013 \u00d6gonbrynens h\u00f6jd: Normal  (5 av 9)",
+    "Ansikte \u2013 L\u00e4ppf\u00e4rg: Nude  (5 av 5)",
+    "Ansikte \u2013 \u00d6gonsmink: Mascara & eyeliner  (4 av 4)",
+    "Ansikte \u2013 Rouge: L\u00e4tt  (2 av 3)",
+    "Hud \u2013 Fr\u00e4knar: Lite  (2 av 4)",
+    "Hud \u2013 F\u00f6delsem\u00e4rken: Inga  (1 av 2)",
+    "Hud \u2013 Hudton: L\u00e4tt oj\u00e4mn  (2 av 2)",
+    "Hud \u2013 Placering: Placering 4  (4 av 7)",
+    "Kl\u00e4der \u2013 Tr\u00f6ja: Lila tr\u00f6ja  (5 av 11)",
+    "Kl\u00e4der \u2013 Modell: Linne  (2 av 3)",
+    "Kl\u00e4der \u2013 M\u00f6nster: Rutig  (3 av 5)",
+    "Kl\u00e4der \u2013 \u00c4rmar: Kort \u00e4rm  (1 av 2)",
+    "Kl\u00e4der \u2013 Ytterplagg: Jacka  (2 av 3)",
+    "Kl\u00e4der \u2013 Ytterplagg p\u00e5: Automatiskt (kyla, regn)  (1 av 2)",
+    "Kl\u00e4der \u2013 Byxor och kjol: Raka  (1 av 5)",
+    "Kl\u00e4der \u2013 Byxf\u00e4rg: Svarta byxor  (5 av 6)",
+    "Kl\u00e4der \u2013 Skor: K\u00e4nga  (2 av 4)",
+    "Kl\u00e4der \u2013 Skof\u00e4rg: Svarta skor  (1 av 4)",
+    "Kl\u00e4der \u2013 Strumpor: Gr\u00e5  (4 av 4)",
+    "Tillbeh\u00f6r \u2013 Huvudbonad: Ingen huvudbonad  (1 av 5)",
+    "Tillbeh\u00f6r \u2013 Glas\u00f6gon: Fyrkantiga  (3 av 5)",
+    "Tillbeh\u00f6r \u2013 \u00d6rh\u00e4ngen: P\u00e4rlknoppar  (5 av 5)",
+    "Tillbeh\u00f6r \u2013 H\u00f6rlurar: Runt halsen  (3 av 3)",
+    "Tillbeh\u00f6r \u2013 Halsband: H\u00e4nge  (4 av 5)",
+    "Tillbeh\u00f6r \u2013 Ring: Tumme, h\u00f6ger hand  (7 av 11)",
+    "Tillbeh\u00f6r \u2013 Armband: Bred manschett, v\u00e4nster handled  (4 av 7)",
+    "Tillbeh\u00f6r \u2013 Klocka: Sport, v\u00e4nster handled  (4 av 7)",
+    "Tillbeh\u00f6r \u2013 Metall: Koppar  (3 av 4)"
+  ],
+  "saved": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+  "outerPreview": {
+    "menuOpen": true,
+    "justClosed": true,
+    "afterDelay": false
+  },
+  "final": {
+    "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+    "frameCode": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+    "ownBody": {
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+      "pieces": [
+        "SKM_LundenLookPiece_002",
+        "SKM_LundenLookPiece_010",
+        "SKM_LundenLookPiece_029",
+        "SKM_LundenLookPiece_034",
+        "SKM_LundenLookPiece_035",
+        "SKM_LundenLookPiece_037",
+        "SKM_LundenLookPiece_039",
+        "SKM_LundenLookPiece_041",
+        "SKM_LundenLookPiece_042",
+        "SKM_LundenLookPiece_044",
+        "SKM_LundenLookPiece_052",
+        "SKM_LundenLookPiece_053",
+        "SKM_LundenLookPiece_063",
+        "SKM_LundenLookPiece_070",
+        "SKM_LundenLookPiece_074",
+        "SKM_LundenLookPiece_076",
+        "SKM_LundenLookPiece_094",
+        "SKM_LundenLookPiece_098",
+        "SKM_LundenLookPiece_102"
+      ],
+      "colours": {
+        "Skin": [
+          0.8796,
+          0.5841,
+          0.3916
+        ],
+        "Top": [
+          0.1946,
+          0.0782,
+          0.4342
+        ],
+        "Pants": [
+          0.0168,
+          0.0203,
+          0.0273
+        ],
+        "Hair": [
+          0.6939,
+          0.5395,
+          0.2542
+        ],
+        "Shoes": [
+          0.0232,
+          0.0185,
+          0.0168
+        ],
+        "Lips": [
+          0.4689,
+          0.2235,
+          0.1675
+        ],
+        "Iris": [
+          0.0437,
+          0.0194,
+          0.0091
+        ],
+        "Beard": [
+          0.6939,
+          0.5395,
+          0.2542
+        ],
+        "Brow": [
+          0.1946,
+          0.0908,
+          0.0319
+        ],
+        "Leather": [
+          0.0232,
+          0.0185,
+          0.0168
+        ]
+      },
+      "scale": [
+        0.8527,
+        0.8527,
+        1.0395
+      ]
+    },
+    "mirror": {
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+      "pieces": [
+        "SKM_LundenLookPiece_002",
+        "SKM_LundenLookPiece_010",
+        "SKM_LundenLookPiece_029",
+        "SKM_LundenLookPiece_034",
+        "SKM_LundenLookPiece_035",
+        "SKM_LundenLookPiece_037",
+        "SKM_LundenLookPiece_039",
+        "SKM_LundenLookPiece_041",
+        "SKM_LundenLookPiece_042",
+        "SKM_LundenLookPiece_044",
+        "SKM_LundenLookPiece_052",
+        "SKM_LundenLookPiece_053",
+        "SKM_LundenLookPiece_063",
+        "SKM_LundenLookPiece_070",
+        "SKM_LundenLookPiece_074",
+        "SKM_LundenLookPiece_076",
+        "SKM_LundenLookPiece_094",
+        "SKM_LundenLookPiece_098",
+        "SKM_LundenLookPiece_102"
+      ],
+      "colours": {
+        "Skin": [
+          0.8796,
+          0.5841,
+          0.3916
+        ],
+        "Top": [
+          0.1946,
+          0.0782,
+          0.4342
+        ],
+        "Pants": [
+          0.0168,
+          0.0203,
+          0.0273
+        ],
+        "Hair": [
+          0.6939,
+          0.5395,
+          0.2542
+        ],
+        "Shoes": [
+          0.0232,
+          0.0185,
+          0.0168
+        ],
+        "Lips": [
+          0.4689,
+          0.2235,
+          0.1675
+        ],
+        "Iris": [
+          0.0437,
+          0.0194,
+          0.0091
+        ],
+        "Beard": [
+          0.6939,
+          0.5395,
+          0.2542
+        ],
+        "Brow": [
+          0.1946,
+          0.0908,
+          0.0319
+        ],
+        "Leather": [
+          0.0232,
+          0.0185,
+          0.0168
+        ]
+      },
+      "scale": [
+        0.8527,
+        0.8527,
+        1.0395
+      ]
+    },
+    "peer": {
+      "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40",
+      "pieces": [
+        "SKM_LundenLookPiece_002",
+        "SKM_LundenLookPiece_010",
+        "SKM_LundenLookPiece_029",
+        "SKM_LundenLookPiece_034",
+        "SKM_LundenLookPiece_035",
+        "SKM_LundenLookPiece_037",
+        "SKM_LundenLookPiece_039",
+        "SKM_LundenLookPiece_041",
+        "SKM_LundenLookPiece_042",
+        "SKM_LundenLookPiece_044",
+        "SKM_LundenLookPiece_052",
+        "SKM_LundenLookPiece_053",
+        "SKM_LundenLookPiece_063",
+        "SKM_LundenLookPiece_070",
+        "SKM_LundenLookPiece_074",
+        "SKM_LundenLookPiece_076",
+        "SKM_LundenLookPiece_094",
+        "SKM_LundenLookPiece_098",
+        "SKM_LundenLookPiece_102"
+      ],
+      "colours": {
+        "Skin": [
+          0.8796,
+          0.5841,
+          0.3916
+        ],
+        "Top": [
+          0.1946,
+          0.0782,
+          0.4342
+        ],
+        "Pants": [
+          0.0168,
+          0.0203,
+          0.0273
+        ],
+        "Hair": [
+          0.6939,
+          0.5395,
+          0.2542
+        ],
+        "Shoes": [
+          0.0232,
+          0.0185,
+          0.0168
+        ],
+        "Lips": [
+          0.4689,
+          0.2235,
+          0.1675
+        ],
+        "Iris": [
+          0.0437,
+          0.0194,
+          0.0091
+        ],
+        "Beard": [
+          0.6939,
+          0.5395,
+          0.2542
+        ],
+        "Brow": [
+          0.1946,
+          0.0908,
+          0.0319
+        ],
+        "Leather": [
+          0.0232,
+          0.0185,
+          0.0168
+        ]
+      },
+      "scale": [
+        0.8527,
+        0.8527,
+        1.0395
+      ]
+    },
+    "rules": [
+      "SKM_LundenLookPiece_002",
+      "SKM_LundenLookPiece_010",
+      "SKM_LundenLookPiece_029",
+      "SKM_LundenLookPiece_034",
+      "SKM_LundenLookPiece_035",
+      "SKM_LundenLookPiece_037",
+      "SKM_LundenLookPiece_039",
+      "SKM_LundenLookPiece_041",
+      "SKM_LundenLookPiece_042",
+      "SKM_LundenLookPiece_044",
+      "SKM_LundenLookPiece_052",
+      "SKM_LundenLookPiece_053",
+      "SKM_LundenLookPiece_063",
+      "SKM_LundenLookPiece_070",
+      "SKM_LundenLookPiece_074",
+      "SKM_LundenLookPiece_076",
+      "SKM_LundenLookPiece_094",
+      "SKM_LundenLookPiece_098",
+      "SKM_LundenLookPiece_102"
+    ]
+  },
+  "beard": {
+    "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x3i6z98v2p390m40",
+    "pieces": [
+      "SKM_LundenLookPiece_002",
+      "SKM_LundenLookPiece_010",
+      "SKM_LundenLookPiece_013",
+      "SKM_LundenLookPiece_029",
+      "SKM_LundenLookPiece_033",
+      "SKM_LundenLookPiece_035",
+      "SKM_LundenLookPiece_037",
+      "SKM_LundenLookPiece_039",
+      "SKM_LundenLookPiece_041",
+      "SKM_LundenLookPiece_042",
+      "SKM_LundenLookPiece_044",
+      "SKM_LundenLookPiece_052",
+      "SKM_LundenLookPiece_053",
+      "SKM_LundenLookPiece_063",
+      "SKM_LundenLookPiece_070",
+      "SKM_LundenLookPiece_074",
+      "SKM_LundenLookPiece_076",
+      "SKM_LundenLookPiece_094",
+      "SKM_LundenLookPiece_098",
+      "SKM_LundenLookPiece_102"
+    ],
+    "mesh": {
+      "mesh": "SKM_LundenLookPiece_013",
+      "lods": 1,
+      "verts": [
+        180
+      ],
+      "sections": [
+        1
+      ],
+      "minLod": "<Struct 'PerPlatformInt' (0x000001FDD9AA5D90) {default: 0}>",
+      "bounds": "<Struct 'Vector' (0x0000020001EC2798) {x: 9.204197, y: 3.890308, z: 5.975632}>",
+      "reference": {
+        "mesh": "SKM_LundenLookPiece_012",
+        "lods": 1,
+        "verts": [
+          131
+        ],
+        "sections": [
+          1
+        ],
+        "minLod": "<Struct 'PerPlatformInt' (0x000001FDD9AA6790) {default: 0}>",
+        "bounds": "<Struct 'Vector' (0x0000020001EC25D8) {x: 3.959398, y: 0.944945, z: 1.317406}>"
+      },
+      "componentVisible": true
+    }
+  }
+}
