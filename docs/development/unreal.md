@@ -3033,11 +3033,13 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   progress bar and no medal bonus points yet (#3160). A removed player's board row
   stays on the server, as on the web.
 - **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
-  (`each`; `first` / `again`, less `tasks`, paid per task in #3055, and `visited`, which Unreal has none of; the
+  (`each`; `first` / `again`, less `tasks`, paid per task below, and `visited`, which Unreal has none of; the
   flat `penalties` and their words) and runs the web's own `rawScore` / `totalScore` on a fixture. On `BPC_LundenStats`:
   `RawScore(Stats)` is `rawScore` for the saved counters: each counter × `each`, for each `first` key the distinct things
   × `first` and the later times × `again`, `pvpRangePoints`, and `SG_LundenNerfTarget.TargetScore` (#3062's daily-capped
-  target score, `targetScoreOf`). Distinct things are the counter `things.<key>`: the statistics listener now calls
+  target score, `targetScoreOf`), and `TaskScore()` (#2343): the daily tasks from the active player's `SG_LundenTasks`
+  (`LundenTasks-<id>`), per task in `Counts` `first` + (count − 1) × `again` from the contract's `tasks` (`SCORE.tasks`),
+  plus `BonusPoints` (`taskBonusPoints`), so a finished task shows "+n" on the score line. Distinct things are the counter `things.<key>`: the statistics listener now calls
   `BumpThing(Key, Id)` with the interactable's id (`seen.<key>.<id>` marks it), as the web's `bump(key, 1, id)`; a feature
   that names no thing counts its key as the one thing (the web's `id = key`), and a save from before #3252 counts its
   doors, taps and lights as one thing each. `TotalScore()` is `floor(max(0, raw − penaltyPoints))`. `Penalize(Key)` is
@@ -3047,7 +3049,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   ducks', the gym's and the dance's points have a ceiling per local day (#3011): `Bump` calls `CreditDaily`, which adds the
   counts still within `daily` to `credited.<key>`, and only those score (`creditDuckFeeds`, `creditGym`, `creditDance`);
   counts from before it score nothing. `danceSeconds` comes from the clubhouse's dances (#3026). Found breeds score as `byBreed.<breed>` and coats as `first.coats` (#2876). *Not counted yet:* secrets,
-  the tasks' rewards (#3055), the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
+  the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
   Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
 - **Home deductions (#3129).** `build_stats.penalize_function(bp)` gives a feature's Blueprint `PenalizeScore(Key)`, which
   calls `Penalize` on the local player's component, as main.js calls `penalize`. The contract's `penalties` are keyed by

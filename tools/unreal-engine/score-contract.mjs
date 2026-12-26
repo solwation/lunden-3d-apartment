@@ -3,7 +3,9 @@
 //   * `each`: points per count (SCORE.each); duckFeeds, gymReps and danceSeconds score only their `credited.<key>` counts;
 //   * `daily`: how many of those counts a local day credits (#3011: scorePerDay over the points per count);
 //   * `first` / `again`: points for each distinct thing the first time and for every time after (SCORE.first / again;
-//     less `tasks`, paid per task (#3055), and `visited`, counted as rooms, which Unreal has none of);
+//     less `tasks`, paid per task below, and `visited`, counted as rooms, which Unreal has none of);
+//   * `tasks`: SCORE.tasks' first / again per daily task (#2343): rawScore pays a task's paid completions (taskCounts, Unreal's
+//     SG_LundenTasks Counts) as first + (count - 1) x again, plus taskBonusPoints (Unreal's BonusPoints);
 //   * `penalties`: the deductions and their words (src/stats.js PENALTY_TEXT), by the id penalize counts them under
 //     (#3129): SCORE.penalties' numbers, the freezer's keys at the fridge's points, and a weapon's `key:sub` (catShot:dart);
 //     `fridgeMax`, the cap on the fridge's "still open" deductions per opening (src/fridge.js), stands apart;
@@ -33,6 +35,7 @@ const TRANSCRIBED = {
   creditDuckFeeds: hash(body(read('src/duckscore.js'), 'export function creditDuckFeeds(', '\n}\n')),
   creditDance: hash(body(read('src/dancescore.js'), 'export function creditDance(', '\n}\n')),
   targetScoreOf: hash(body(read('src/targetscore.js'), 'export function targetScoreOf(s) {', '\n}\n')),
+  taskReward: hash(body(statsJs, 'export function taskReward(id) {', '\n}\n')),
 };
 const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks', 'visited']);
 const each = Object.fromEntries(Object.entries(SCORE.each).filter(([k]) => !OTHER.has(k)));
@@ -64,6 +67,9 @@ const counters = { doors: 3, 'things.doors': 2, taps: 1, 'things.taps': 1, steps
   washed: 4, brews: 2, sat: 3, lay: 1, turbo: 1, magic: 4, cucumberSlices: 7, sandwiches: 2, handwash: 3, cleanRoom: 1, greets: 2,
   duckFeeds: 30, 'credited.duckFeeds': 20, gymReps: 8, 'credited.gymReps': 8, fishCaught: 3, 'fishBySpecies.gädda': 1, 'fishBySpecies.mört': 2 };
 const targetScore = 12.5;
+// #2343: a first day of makeBed, washDish and snackClean (the whole set: the day bonus) and makeBed again on the next day, as
+// SG_LundenTasks Counts / BonusPoints keep them; `points` is their share of the web's rawScore
+const taskFixture = { counts: { makeBed: 2, washDish: 1, snackClean: 1 }, bonusPoints: SCORE.taskDayBonus };
 const st = S.stats;
 for (const [k, v] of Object.entries(counters)) {
   if (k.startsWith('fishBySpecies.')) (st.fishBySpecies ??= {})[k.split('.')[1]] = v;
@@ -77,10 +83,13 @@ for (const k of Object.keys(first)) {
 }
 st.duckScore = counters['credited.duckFeeds'] * SCORE.each.duckFeeds; st.gymScore = counters['credited.gymReps'] * SCORE.each.gymReps;
 st.targetScore = targetScore;
-const fixture = { counters, targetScore, raw: Math.round(S.rawScore() * 1e6) / 1e6, total: S.totalScore() };
+const withoutTasks = S.rawScore();
+st.taskCounts = { ...taskFixture.counts }; st.taskBonusPoints = taskFixture.bonusPoints;
+taskFixture.points = Math.round((S.rawScore() - withoutTasks) * 1e6) / 1e6;
+const fixture = { counters, targetScore, tasks: taskFixture, raw: Math.round(S.rawScore() * 1e6) / 1e6, total: S.totalScore() };
 
 const contract = { formatVersion: 1, kind: 'lunden-score-contract', generator: 'tools/unreal-engine/score-contract.mjs', owner: '#3252',
-  each, daily, first, again, penalties, penaltyText, fridgeMax: SCORE.penalties.fridgeMax,
+  each, daily, first, again, tasks: SCORE.tasks, penalties, penaltyText, fridgeMax: SCORE.penalties.fridgeMax,
   range: 'pvpRangePoints', target: { slot: 'LundenNerfTarget', field: 'TargetScore' }, label: 'Poäng', fixture, transcribed: TRANSCRIBED };
 const out = new URL('./score-contract.json', import.meta.url);
 const text = JSON.stringify(contract, null, 1) + '\n';

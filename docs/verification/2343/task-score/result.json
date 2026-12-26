@@ -1,0 +1,72 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "fixture_saved": {
+      "ok": true,
+      "detail": "LundenStats-F78DB1B146906951AA5C48B868CA2ED7"
+    },
+    "raw_matches_web": {
+      "ok": true,
+      "detail": "Unreal 281.14, web 281.14 (target 4.0)"
+    },
+    "total_matches_web": {
+      "ok": true,
+      "detail": "Unreal 281, web 281"
+    },
+    "hud_line": {
+      "ok": true,
+      "detail": "'Poäng 281'"
+    },
+    "hit_adds": {
+      "ok": true,
+      "detail": "286, 'Poäng 286  +5'"
+    },
+    "penalty_taken": {
+      "ok": true,
+      "detail": "take 2, total 284, 'Poäng 284  −2 Träffad!'"
+    },
+    "distinct_things": {
+      "ok": true,
+      "detail": "doors 6, things 4"
+    },
+    "daily_ceilings": {
+      "ok": true,
+      "detail": "[5.0, 25.000000000000057, 0.0, 120.0, 0.0, 4.0]"
+    },
+    "tasks_pay_into_total": {
+      "ok": true,
+      "detail": "rises [15, 10, 25], repeat 0"
+    },
+    "tasks_match_web": {
+      "ok": true,
+      "detail": "53 vs web 53, {'makeBed': 2, 'washDish': 1, 'snackClean': 1}, 'Poäng 457  +15'"
+    }
+  },
+  "shots": {
+    "unreal-score-plus": "Poäng 286  +5",
+    "unreal-score-minus": "Poäng 284  −2 Träffad!",
+    "unreal-score-task": "Poäng 457  +15",
+    "unreal-score-tasks-done": "Poäng 495  +53"
+  },
+  "slot": "LundenStats-F78DB1B146906951AA5C48B868CA2ED7",
+  "raw": 281.14,
+  "total": 281,
+  "credited": 4.0,
+  "want": 281.14,
+  "task_line": "Poäng 457  +15",
+  "tasks_done_line": "Poäng 495  +53",
+  "task_rises": [
+    15,
+    10,
+    25
+  ],
+  "task_repeat": 0,
+  "task_total": 53,
+  "task_counts": {
+    "makeBed": 2,
+    "washDish": 1,
+    "snackClean": 1
+  },
+  "task_bonus": 15
+}

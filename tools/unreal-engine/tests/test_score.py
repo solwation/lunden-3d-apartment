@@ -6,6 +6,10 @@
 2. A Nerf hit (`pvpHits` + 1): the total rises by SCORE.each.pvpHits and the line shows "+5" (a picture).
 3. Penalize('pvpHurt'): penalties.pvpHurt + 1, penaltyPoints + 2, the total down by 2 and "−2 Träffad!" (a picture).
 4. BumpThing on one door twice and another once: doors + 3, things.doors + 2.
+5. #3011: the daily ceilings of gym repetitions and duck feeds.
+6. #2343: the daily tasks pay into the total through BPC_LundenTasks.CompleteGoal: a day of makeBed, washDish and
+   snackClean (first rewards and the whole-set bonus), every goal again (nothing more), the next day makeBed again (again):
+   the total rises by the fixture's `tasks.points`, the web's rawScore share for the same counts, and the line shows "+15".
 Run:  copy tools\\unreal-engine\\tests\\test_score.py unreal\\Lunden\\Content\\Python\\
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_score
 Writes Saved/Score3252/result.json and pictures; logs LUNDEN_SCORE_TEST_OK.
@@ -25,6 +29,8 @@ import save_isolation  # noqa: E402
 MAP = "/Game/Lunden/Maps/L_Lunden"
 C = json.loads((TOOLS / "score-contract.json").read_text(encoding="utf-8"))
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
+GOALS = {t["id"]: [g["id"] for g in t["goals"]] for t in json.loads((TOOLS / "tasks-contract.json").read_text(encoding="utf-8"))["tasks"]}
 OUT = PROJECT / "Saved/Score3252"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -108,7 +114,8 @@ def run():
         nerf = (yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(game, "nerf:controller"), "No Nerf controller"))[0]
         nerf.call_method("CreditTarget", (40,))
         credited = nerf.get_editor_property("TargetScore")
-        want = C["fixture"]["raw"] - C["fixture"]["targetScore"] + credited
+        # (the fixture's daily tasks are paid in step 6 through the tasks' own CompleteGoal)
+        want = C["fixture"]["raw"] - C["fixture"]["tasks"]["points"] - C["fixture"]["targetScore"] + credited
         raw = stats().call_method("RawScore", (stats().call_method("LoadStats"),))
         total = stats().call_method("TotalScore")
         result.update(raw=raw, total=total, credited=credited, want=want)
@@ -158,6 +165,48 @@ def run():
         check("daily_ceilings", [round(v, 3) for v in got] == [5, cap["gymReps"] - 5, 0, cap["duckFeeds"], 0, 4]
               and after["gymReps"] - before.get("gymReps", 0) == 12 + C["daily"]["gymReps"]
               and after["duckFeeds"] - before.get("duckFeeds", 0) == 26, f"{got}")
+
+        # 6. #2343: the daily tasks in the total
+        tasks = pc.get_component_by_class(u.load_class(None, TASKS))
+        fx = C["fixture"]["tasks"]
+        yield from frames(2.6)  # (step 5's "+n" has gone, so the first task's rise shows alone)
+        start = stats().call_method("TotalScore")
+        first_day = [k for k in fx["counts"]]
+        chosen = tasks.call_method("Choose", (first_day,))
+        rises = []
+        for task in first_day:
+            old = stats().call_method("TotalScore")
+            for goal in GOALS[task]:
+                tasks.call_method("CompleteGoal", (task, goal))
+            rises.append(stats().call_method("TotalScore") - old)
+            if task == first_day[0]:
+                yield from frames(.7)
+                result["task_line"] = line()
+                yield from shot("unreal-score-task")
+        day_one = stats().call_method("TotalScore")
+        for task in first_day:
+            for goal in GOALS[task]:
+                tasks.call_method("CompleteGoal", (task, goal))
+        repeat = stats().call_method("TotalScore") - day_one
+        tasks.call_method("ShiftDay", (1,))
+        tasks.call_method("LoadTasks")
+        again = tasks.call_method("Choose", (["makeBed"],))
+        for goal in GOALS["makeBed"]:
+            tasks.call_method("CompleteGoal", ("makeBed", goal))
+        end = stats().call_method("TotalScore")
+        yield from frames(.7)
+        result["tasks_done_line"] = line()
+        yield from shot("unreal-score-tasks-done")  # (the score box once both days' tasks are paid)
+        record = tasks.call_method("LoadTasks")
+        counts = {str(k): int(v) for k, v in record.get_editor_property("Counts").items()}
+        result.update(task_rises=rises, task_repeat=repeat, task_total=end - start, task_counts=counts,
+                      task_bonus=int(record.get_editor_property("BonusPoints")))
+        firsts = [C["tasks"][t]["first"] for t in first_day]
+        check("tasks_pay_into_total", chosen and again and rises[:-1] == firsts[:-1]
+              and rises[-1] == firsts[-1] + fx["bonusPoints"] and repeat == 0,
+              f"rises {rises}, repeat {repeat}")
+        check("tasks_match_web", counts == fx["counts"] and end - start == fx["points"]
+              and f"+{firsts[0]}" in result["task_line"], f"{end - start} vs web {fx['points']}, {counts}, {result['task_line']!r}")
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
         if failures:
             raise RuntimeError("; ".join(failures))

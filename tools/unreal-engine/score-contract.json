@@ -187,6 +187,36 @@
   "fishQuest": 0,
   "handBrew": 0
  },
+ "tasks": {
+  "grillChicken": {
+   "first": 45,
+   "again": 8
+  },
+  "makeSandwich": {
+   "first": 15,
+   "again": 3
+  },
+  "resetKitchen": {
+   "first": 30,
+   "again": 5
+  },
+  "snackClean": {
+   "first": 10,
+   "again": 2
+  },
+  "tidyHall": {
+   "first": 20,
+   "again": 4
+  },
+  "washDish": {
+   "first": 10,
+   "again": 2
+  },
+  "makeBed": {
+   "first": 15,
+   "again": 3
+  }
+ },
  "penalties": {
   "fridgeOpen": 5,
   "freezerOpen": 5,
@@ -264,8 +294,17 @@
    "fishBySpecies.mört": 2
   },
   "targetScore": 12.5,
-  "raw": 289.64,
-  "total": 289
+  "tasks": {
+   "counts": {
+    "makeBed": 2,
+    "washDish": 1,
+    "snackClean": 1
+   },
+   "bonusPoints": 15,
+   "points": 53
+  },
+  "raw": 342.64,
+  "total": 342
  },
  "transcribed": {
   "totalScore": "47337306bf9d65cc9db440518a0138d2fd54f70394282149307dd9ef7cb68600",
@@ -275,6 +314,7 @@
   "creditGym": "ae6c1b862f5ccef05c4c3e538ebea18fb42a6eb7e72243b5d8033ce0e8cbfaab",
   "creditDuckFeeds": "5b3d41d6be19779e0554824d68b7fcbd40ca7f0af3e148b5691f1a71714cffae",
   "creditDance": "fa740845f7c3ec576c559c50ed69c755171c4a0571c9830120dac398a8b7f9b7",
-  "targetScoreOf": "c83d0d28d348938d56307d19654204dde70fa90cf94f9eda3ae0677398ce8c85"
+  "targetScoreOf": "c83d0d28d348938d56307d19654204dde70fa90cf94f9eda3ae0677398ce8c85",
+  "taskReward": "a28cddbc3d80e0c173c97c4aad0e463485b16e3873eae5e7ca06f2715890a56a"
  }
 }

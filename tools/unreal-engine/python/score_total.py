@@ -6,7 +6,10 @@ for a fixture).
                              the distinct things x first + the later times x again (things: the counter `things.<key>`, which
                              BumpThing keeps for the interactables; a feature that names no thing counts its key as the one
                              thing, as the web's bump(key) with id = key); stats.pvpRangePoints; and the Nerf target's daily
-                             capped TargetScore from SG_LundenNerfTarget (targetScoreOf, #3062).
+                             capped TargetScore from SG_LundenNerfTarget (targetScoreOf, #3062); and TaskScore.
+  TaskScore() -> Points      #2343: rawScore's daily tasks, from the active player's SG_LundenTasks (build_tasks.py, slot
+                             LundenTasks-<id>): per task in Counts (the paid completions, taskCounts) SCORE.tasks first +
+                             (count - 1) x again, plus BonusPoints (stats.taskBonusPoints, the whole-set day bonus).
   TotalScore() -> Total      floor(max(0, raw - penaltyPoints)), the active player's slot.
   BumpThing(Key, Id)         bump(key, 1, id): the counter, and `things.<key>` + 1 the first time `seen.<key>.<Id>` is met.
   Penalize(Key) -> Take      penalize(key): `penalties.<key>` + 1, and SCORE.penalties[key] taken from the score only as far
@@ -21,8 +24,10 @@ import player_parts as pp
 POP_SECONDS, MINUS_SECONDS = 1.8, 2.6  # (src/stats.js renderScore / showMinus timers)
 SCORE_EVERY = 0.5  # s between reads of the slot (*guess*: the web renders at every bump; Unreal reads the saved slot)
 NERF_SAVE = "/Game/Lunden/Nerf/SG_LundenNerfTarget"
+TASKS_SAVE = "/Game/Lunden/Tasks/SG_LundenTasks"  # #2343 (build_tasks.py; its slot is TASKS_PREFIX + the player id)
+TASKS_PREFIX = "LundenTasks-"
 WIDGET = "/Game/Lunden/Stats/WBP_LundenScore"
-METHODS = ("RawScore", "TotalScore", "CreditDaily", "BumpThing", "Penalize", "ShowScore", "TickScore")
+METHODS = ("TaskScore", "RawScore", "TotalScore", "CreditDaily", "BumpThing", "Penalize", "ShowScore", "TickScore")
 UMG = "/Script/UMG."
 # (top left as the web's #score; under the FPS line and the shared room's chat line, build_ui.py / shared_chat_widget.py)
 PLACE = (16, 96)
@@ -77,7 +82,8 @@ def variables(bp, widget_class):
     pp.variables(bp, {"ScoreEachKeys": STRINGS, "ScoreEach": REALS, "ScoreFirstKeys": STRINGS, "ScoreFirst": REALS,
                       "ScoreAgain": REALS, "DailyKeys": STRINGS, "DailyMax": pp.array(pp.INT), "PenaltyPoints": pp.BP.get_map_type(pp.STRING, pp.INT),
                       "PenaltyWords": pp.BP.get_map_type(pp.STRING, pp.STRING), "RangeKey": pp.STRING, "TargetSlot": pp.STRING,
-                      "ScoreLabel": pp.STRING, "ShownScore": pp.INT, "ScoreT": pp.REAL, "PlusSum": pp.INT, "PlusT": pp.REAL,
+                      "ScoreLabel": pp.STRING, "ShownScore": pp.INT,
+                      "ScoreTaskIds": STRINGS, "ScoreTaskFirst": pp.array(pp.INT), "ScoreTaskAgain": pp.array(pp.INT), "ScoreT": pp.REAL, "PlusSum": pp.INT, "PlusT": pp.REAL,
                       "PlusText": pp.STRING, "ScoreLine": pp.STRING,
                       "ScoreWidget": pp.BP.get_object_reference_type(widget_class)})
 
@@ -88,7 +94,9 @@ def defaults(cdo, C):
                        ("ScoreAgain", [float(C["again"][k]) for k in C["first"]]), ("DailyKeys", list(C["daily"])),
                        ("DailyMax", [int(v) for v in C["daily"].values()]), ("PenaltyPoints", C["penalties"]),
                        ("PenaltyWords", C["penaltyText"]), ("RangeKey", C["range"]), ("TargetSlot", C["target"]["slot"]),
-                       ("ScoreLabel", C["label"]), ("ShownScore", -1)):
+                       ("ScoreLabel", C["label"]), ("ShownScore", -1), ("ScoreTaskIds", list(C["tasks"])),
+                       ("ScoreTaskFirst", [int(v["first"]) for v in C["tasks"].values()]),
+                       ("ScoreTaskAgain", [int(v["again"]) for v in C["tasks"].values()])):
         cdo.set_editor_property(key, value)
 
 
@@ -129,9 +137,36 @@ def functions(bp, bs, save_class):
     nerf_save = u.load_class(None, pp.class_path(NERF_SAVE))
     if not nerf_save:
         raise RuntimeError("Missing " + NERF_SAVE + " (build_nerf.py first)")
+    tasks_save = u.load_class(None, pp.class_path(TASKS_SAVE))
+    if not tasks_save:
+        raise RuntimeError("Missing " + TASKS_SAVE + " (build_tasks.py first)")
+    tasks_path = pp.class_path(TASKS_SAVE)
 
     def real(g, pin):
         return g.op("Conv_IntToDouble", InInt=pin)
+
+    # TaskScore() -> Points: rawScore's taskCounts loop and taskBonusPoints (#2343), from the player's own task record
+    g, _ = pp.function(bp, "TaskScore", outputs=[("Points", pp.INT)])
+    local(g, "Sum", pp.INT, "0")
+    local(g, "Count", pp.INT, "0")
+    local(g, "At", pp.INT, "0")
+    local(g, "Record", pp.BP.get_object_reference_type(tasks_save))
+    profile, valid = bs.store.active_profile(g)
+    name = cat(g, TASKS_PREFIX, profile)
+    g.branch(g.op("BooleanAND", A=valid, B=g.pure(GAME + "DoesSaveGameExist", SlotName=name, UserIndex=0)))
+    lset(g, "Record", g.cast(g.pure(GAME + "LoadGameFromSlot", SlotName=name, UserIndex=0), ["CastToSaveGame"],
+                             u.SaveGame.static_class(), tasks_save))
+    keys = g.node_of("BlueprintMapLibrary:Map_Keys", TargetMap=g.get("Counts", tasks_path, lget(g, "Record")))
+    task, _, done = g.loop(pp.out(keys, "Keys"))
+    after = g.fork(done, 700)
+    lset(g, "Count", found(g, g.get("Counts", tasks_path, lget(g, "Record")), task))
+    lset(g, "At", g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("ScoreTaskIds"), ItemToFind=task))
+    g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=lget(g, "At"), B=0), B=g.op("Greater_IntInt", A=lget(g, "Count"), B=0)))
+    lset(g, "Sum", g.op("Add_IntInt", A=lget(g, "Sum"), B=g.op("Add_IntInt", A=g.item(g.get("ScoreTaskFirst"), lget(g, "At")),
+                        B=g.op("Multiply_IntInt", A=g.op("Subtract_IntInt", A=lget(g, "Count"), B=1),
+                               B=g.item(g.get("ScoreTaskAgain"), lget(g, "At"))))))
+    g = after
+    g.ret(Points=g.op("Add_IntInt", A=lget(g, "Sum"), B=g.get("BonusPoints", tasks_path, lget(g, "Record"))))
 
     # RawScore(Stats) -> Raw
     g, p = pp.function(bp, "RawScore", [("Stats", ref)], [("Raw", pp.REAL)])
@@ -154,6 +189,7 @@ def functions(bp, bs, save_class):
                         B=g.op("Multiply_DoubleDouble", A=real(g, later), B=g.item(g.get("ScoreAgain"), i)))))
     g = g.fork(done, 1000)
     lset(g, "Sum", g.op("Add_DoubleDouble", A=lget(g, "Sum"), B=real(g, found(g, counters, g.get("RangeKey")))))
+    lset(g, "Sum", g.op("Add_DoubleDouble", A=lget(g, "Sum"), B=real(g, g.pure(me + "TaskScore", result="Points"))))  # #2343
     ret = g.fork(g.branch(g.pure(GAME + "DoesSaveGameExist", SlotName=g.get("TargetSlot"), UserIndex=0)), 1300)
     ret.ret(Raw=lget(ret, "Sum"))
     target = g.cast(g.pure(GAME + "LoadGameFromSlot", SlotName=g.get("TargetSlot"), UserIndex=0), ["CastToSaveGame"],
