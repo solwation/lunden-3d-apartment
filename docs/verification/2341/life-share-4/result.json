@@ -1,0 +1,414 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "steps": [
+  {
+   "step": "the life items have their z ids, the earlier things keep theirs",
+   "ok": true,
+   "held": -1,
+   "life": {
+    "furn_life_boardRack_0": "z0",
+    "furn_life_pantry_0": "z1",
+    "furn_life_pantry_1": "z2",
+    "furn_life_fridge_11": "z3"
+   },
+   "earlier": 62
+  },
+  {
+   "step": "welcome lays the board where the web put it",
+   "ok": true,
+   "held": -1,
+   "at": [
+    534.7,
+    321.0,
+    91.0
+   ]
+  },
+  {
+   "step": "the bread bag another player holds is gone",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "our take of the board is told",
+   "ok": true,
+   "held": 38,
+   "sent": [
+    "shared\tth\tz0\ttake"
+   ]
+  },
+  {
+   "step": "our echo changes nothing",
+   "ok": true,
+   "held": 38
+  },
+  {
+   "step": "our put of the board is told",
+   "ok": true,
+   "held": -1,
+   "sent": "shared\tth\tz0\tput\t520.0\t280.0\t93.1\t0.0\t45.0\t0.0",
+   "at": [
+    520.0,
+    280.0,
+    93.1
+   ]
+  },
+  {
+   "step": "the board another player holds is gone",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "cannot take the board they hold",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "the bread bag lies where they put it",
+   "ok": true,
+   "held": -1,
+   "at": [
+    534.7,
+    321.0,
+    91.0
+   ]
+  },
+  {
+   "step": "the board is back in its rack",
+   "ok": true,
+   "held": -1,
+   "at": [
+    549.7,
+    295.0,
+    105.8
+   ]
+  },
+  {
+   "step": "our take of the bread bag is told",
+   "ok": true,
+   "held": 18,
+   "sent": [
+    "shared\tth\tz0\tput\t520.0\t280.0\t93.1\t0.0\t45.0\t0.0",
+    "shared\tth\tz1\ttake"
+   ]
+  },
+  {
+   "step": "the room's sandwiches are shown",
+   "ok": true,
+   "held": -1,
+   "spares": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     true,
+     false
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     false,
+     true
+    ]
+   ],
+   "bag": 9.0
+  },
+  {
+   "step": "what the room says is no news",
+   "ok": true,
+   "held": -1,
+   "report": "9.0\t0,0,1,0,4,1,1,1,0,0\t0,0,2,0,3,0,0,0,0,1\t0,1,0,0,4,1,0,0,1,0"
+  },
+  {
+   "step": "our push is told as one report",
+   "ok": true,
+   "held": -1,
+   "command": [
+    "shared",
+    "sl",
+    "7",
+    "9.0",
+    "0,1,1,0,4,1,1,1,0,0",
+    "0,1,2,0,3,0,0,0,0,1",
+    "0,1,0,0,4,1,0,0,1,0"
+   ]
+  },
+  {
+   "step": "the room's slice in our hand",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "an empty kitchen has no slices",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "offline the slices stay",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "the room's sausages are shown",
+   "ok": true,
+   "held": -1,
+   "states": [
+    2,
+    8,
+    1,
+    5,
+    0,
+    0
+   ],
+   "cook": [
+    13.0,
+    12.0,
+    0.0,
+    5.0,
+    0.0,
+    0.0
+   ],
+   "at": [
+    524.0,
+    280.0,
+    92.0
+   ],
+   "buns": [
+    2,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "step": "what the room says is no news",
+   "ok": true,
+   "held": -1,
+   "report": "2\t1\t3\t1\t2,130,0,1,2,0,0,0,0,0\t4,120,1,0,0,0,0,0,0,0\t7,0,0,0,0,0,524,280,92,30\t3,50,0,0,0,0,0,0,0,0"
+  },
+  {
+   "step": "our take of the sausage is told",
+   "ok": true,
+   "held": 116,
+   "command": [
+    "shared",
+    "sg",
+    "5",
+    "2",
+    "1",
+    "3",
+    "1",
+    "2,130,0,1,2,0,0,0,0,0",
+    "4,120,1,0,0,0,0,0,0,0",
+    "1,0,0,0,0,0,0,0,0,0",
+    "3,50,0,0,0,0,0,0,0,0"
+   ]
+  },
+  {
+   "step": "the room's word: one bitten in our hand, the rest eaten",
+   "ok": true,
+   "held": 116,
+   "states": [
+    4,
+    4,
+    1,
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "step": "offline the sausages stay",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "the room's hot dog and bun are shown",
+   "ok": true,
+   "held": -1,
+   "buns": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "inside": [
+    0,
+    -1,
+    -1,
+    -1
+   ],
+   "sausages": [
+    3,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "at": [
+    524.0,
+    280.0,
+    92.0
+   ],
+   "plain": [
+    539.4,
+    316.4,
+    147.7
+   ],
+   "plate": [
+    539.4,
+    316.4,
+    147.0
+   ]
+  },
+  {
+   "step": "what the room says of the buns is no news",
+   "ok": true,
+   "held": -1,
+   "report": "0\t1\t2\t1\tb,7,130,1,0,524,280,92,30\tb,4,0,0,0,0,0,0,0"
+  },
+  {
+   "step": "our take of the hot dog is told",
+   "ok": true,
+   "held": 120,
+   "command": [
+    "shared",
+    "sg",
+    "7",
+    "0",
+    "1",
+    "2",
+    "1",
+    "b,1,130,1,0,0,0,0,0",
+    "b,4,0,0,0,0,0,0,0"
+   ]
+  },
+  {
+   "step": "the room's word: the buns are eaten",
+   "ok": true,
+   "held": 120,
+   "buns": [
+    2,
+    2,
+    0,
+    0
+   ],
+   "sausages": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ]
+  }
+ ],
+ "ids": {
+  "furn_basketball_l1_x33_z1108": "o0",
+  "furn_remote_l0_x398_z1072": "e0",
+  "furn_fruit_0": "q0",
+  "furn_fruit_1": "q1",
+  "furn_fruit_2": "q2",
+  "furn_fruit_3": "q3",
+  "furn_fruit_4": "q4",
+  "furn_fruit_5": "q5",
+  "furn_fruit_6": "q6",
+  "furn_fruit_7": "q7",
+  "furn_fruit_8": "q8",
+  "furn_flashlight_l1007": "f0",
+  "furn_life_pantry_0": "z1",
+  "furn_life_pantry_1": "z2",
+  "furn_life_fridge_11": "z3",
+  "furn_life_boardRack_0": "z0",
+  "furn_fridge_chicken": "i0",
+  "furn_freezer_fries": "g0",
+  "furn_living_glass_0": "t0",
+  "furn_living_glass_1": "t1",
+  "furn_living_glass_2": "t2",
+  "furn_living_glass_3": "t3",
+  "furn_living_glass_4": "t4",
+  "furn_living_glass_5": "t5",
+  "furn_living_glass_6": "t6",
+  "furn_living_glass_7": "t7",
+  "furn_living_whisky_8": "t8",
+  "furn_living_whisky_9": "t9",
+  "furn_living_whisky_10": "t10",
+  "furn_living_whisky_11": "t11",
+  "furn_living_whisky_12": "t12",
+  "furn_living_whisky_13": "t13",
+  "furn_living_glass_14": "t14",
+  "furn_living_glass_15": "t15",
+  "furn_living_glass_16": "t16",
+  "furn_living_glass_17": "t17",
+  "furn_living_wine_18": "t50",
+  "furn_living_champagne_19": "t51",
+  "furn_living_wine_20": "t52",
+  "furn_living_wine_21": "t53",
+  "furn_living_wine_22": "t54",
+  "furn_living_champagne_23": "t55",
+  "furn_living_wine_24": "t56",
+  "furn_living_wine_25": "t57",
+  "furn_popcorn_0": "m0",
+  "furn_popcorn_1": "m1",
+  "furn_popcorn_2": "m2",
+  "furn_popcorn_3": "m3",
+  "kitchen-fries-bunch": "y0",
+  "kitchen-fries-bunch-2": "y1",
+  "kitchen-fries-bunch-3": "y2",
+  "kitchen-fries-bunch-4": "y3",
+  "kitchen-fries-bunch-5": "y4",
+  "kitchen-fries-bunch-6": "y5",
+  "kitchen-fries-bunch-7": "y6",
+  "kitchen-fries-bunch-8": "y7",
+  "kitchen-fries-bunch-9": "y8",
+  "kitchen-fish-finger": "",
+  "kitchen-fish-finger-room-0": "x0",
+  "kitchen-fish-finger-room-1": "x1",
+  "kitchen-fish-finger-room-2": "x2",
+  "kitchen-fish-finger-room-3": "x3",
+  "kitchen-fish-finger-room-4": "x4",
+  "kitchen-fish-finger-room-5": "x5",
+  "kitchen-fish-finger-room-6": "x6",
+  "kitchen-fish-finger-room-7": "x7"
+ },
+ "homes": {
+  "z0": [
+   549.7,
+   295.0,
+   105.8
+  ],
+  "z1": [
+   531.6,
+   430.5,
+   147.0
+  ]
+ },
+ "spots": [
+  [
+   534.7,
+   321.0,
+   90.9
+  ],
+  [
+   523.7,
+   280.0,
+   90.9
+  ]
+ ],
+ "problems": []
+}

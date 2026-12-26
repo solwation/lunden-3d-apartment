@@ -46,6 +46,9 @@ hob is on (cookRate('sausage', 'pan'), sizzling every 0.8 s); E with an empty ha
   sizzle are the hob's baked waves (hob_audio.py), the rustle the waste's (waste_audio.py).
 Not ported: closing the pack or the bag again (the web's "stänga korvpaketet" is a choice in its action menu, and Unreal's E
 has none); the web has no way to put a sausage back into its pack, and no smoke from a sausage in the air fryer.
+#2341 (the shared room, SharedLife.cs): the sausages out of the pack, the pack's and the bag's counts and the buns out of the
+bag with the sausage in them (the web's hotdogBun instances, a sausage in one is its part) follow the room's rows; a bun the
+room lays on a plate lies in its middle (BunPlate, not riding it).
 """
 
 import hashlib
@@ -187,6 +190,8 @@ def variables(grill):
         "ShareLive": pp.BOOL, "ShareRevText": pp.STRING, "ShareSent": pp.STRING, "ShareCommand": pp.STRING, "SharePacket": pp.STRING,
         "ShareText": pp.STRING, "ShareRows": pp.array(pp.STRING), "ShareRevRow": pp.INT, "ShareOrder": pp.array(pp.INT),
         "ShareFree": pp.array(pp.INT), "ShareW": pp.INT, "ShareApplied": pp.INT, "ShareShared": pp.INT,
+        # #2341: the buns in the shared room: the plate row a bun was laid on by the room (-1 none), the `bn` rows, the order
+        "BunPlate": pp.array(pp.INT), "ShareBunRows": pp.array(pp.STRING), "ShareBunOrder": pp.array(pp.INT),
     }
 
 
@@ -1103,6 +1108,27 @@ def share_functions(bp, me):
               *[only(loose, g.op("Round", A=pp.out(at, k))) for k in "XYZ"], only(loose, g.op("Round", A=yaw))]
     g.set("ShareText", join_text(g, [g.get("ShareText"), join_text(g, [int_text(g, f) for f in fields], ",")], "\t"))
     g.exec = done
+    # `b,w,c,n,p,x,y,z,yaw` per bun out of the bag: w 1 in the hand, 4 on the plate the room laid it on, 7 lying loose; c the
+    # sausage in it (its cooking in tenths, 0 none: it does not cook there, so no rounding to whole seconds)
+    root, j, done = g.loop(g.get("Buns"))
+    g.branch(ieq(g, g.item(g.get("BunState"), j), 1))
+    held = g.pure(me + ":Held", result="Yes", Thing=root)
+    kept = g.branch(held)
+    put(g, "BunPlate", j, -1)  # (taken off the plate: lying loose once put down)
+    join(g, g.exec, kept)
+    plate = g.item(g.get("BunPlate"), j)
+    on_plate = g.op("GreaterEqual_IntInt", A=plate, B=0)
+    w = g.op("SelectInt", A=1, B=g.op("SelectInt", A=4, B=7, bPickA=on_plate), bPickA=g.pure(me + ":Held", result="Yes", Thing=root))
+    inside = g.item(g.get("BunSausage"), j)
+    cook = g.op("Round", A=g.op("Multiply_DoubleDouble", A=g.item(g.get("SCook"), g.op("Max", A=inside, B=0)), B=10.0))
+    c = g.op("SelectInt", A=g.op("Min", A=g.op("Max", A=cook, B=1), B=int(10 * 48)), B=0, bPickA=g.op("GreaterEqual_IntInt", A=inside, B=0))
+    at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.pure("Actor:K2_GetActorLocation", target=root))
+    yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", target=root)), "Yaw")
+    loose = ieq(g, w, 7)
+    fields = [w, c, g.item(g.get("BunBites"), j), only(ieq(g, w, 4), plate),
+              *[only(loose, g.op("Round", A=pp.out(at, k))) for k in "XYZ"], only(loose, g.op("Round", A=yaw))]
+    g.set("ShareText", join_text(g, [g.get("ShareText"), join_text(g, ["b", *[int_text(g, f) for f in fields]], ",")], "\t"))
+    g.exec = done
     g.ret(Text=g.get("ShareText"))
 
     def room(h):
@@ -1130,14 +1156,18 @@ def share_functions(bp, me):
     rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
     g.set("ShareRevRow", -1)
     g.run(AL + "Array_Clear", TargetArray=g.get("ShareRows"))
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareBunRows"))
     row, i, done = g.loop(rows)
     fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
     count = g.pure(AL + "Array_Length", TargetArray=fields)
     not_rev = g.branch(both(g, ieq(g, count, 6), string_eq(g, g.item(fields, 0), "sg-rev")))
     g.set("ShareRevRow", i)
     g = g.fork(not_rev, 300)
-    g.branch(both(g, ieq(g, count, 11), string_eq(g, g.item(fields, 0), "sg")))
+    not_sausage = g.branch(both(g, ieq(g, count, 11), string_eq(g, g.item(fields, 0), "sg")))
     g.run(AL + "Array_Add", TargetArray=g.get("ShareRows"), NewItem=row)
+    g = g.fork(not_sausage, g.y + 300)
+    g.branch(both(g, ieq(g, count, 9), string_eq(g, g.item(fields, 0), "bn")))
+    g.run(AL + "Array_Add", TargetArray=g.get("ShareBunRows"), NewItem=row)
     g.exec = done
     offline = g.branch(g.op("GreaterEqual_IntInt", A=g.get("ShareRevRow"), B=0))
     g.set("ShareLive", True)
@@ -1146,7 +1176,12 @@ def share_functions(bp, me):
     g.set("ShareRevText", g.item(head, 1))
     pack = local_value(g, "PackLeft", pp.INT, g.pure(KL + "Conv_StringToInt", InString=g.item(head, 2)))
     buns = local_value(g, "BunsLeft", pp.INT, g.pure(KL + "Conv_StringToInt", InString=g.item(head, 4)))
-    # the sausages the room may place: all but those in a bun, the one in the hand first
+    # the buns are the room's too: a sausage in one is free until the room's bun rows put one back (below)
+    state, i, done = g.loop(g.get("SState"))
+    g.branch(ieq(g, state, 3))
+    put(g, "SState", i, 4)
+    g.exec = done
+    # the sausages the room may place, the one in the hand first
     g.run(AL + "Array_Clear", TargetArray=g.get("ShareOrder"))
     root, i, done = g.loop(g.get("Sausages"))
     g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("SState"), i), B=3))
@@ -1186,21 +1221,69 @@ def share_functions(bp, me):
     for var, value in (("SCook", 0.0), ("SBites", 0), ("SPlate", -1), ("SFrom", -1), ("SHeat", 0.0)):
         put(h, var, s, value)
     g.exec = done
-    # the bag: its last free buns (in it or eaten) are in it, the other free ones gone; a bun put down stays the game's
-    no_bag = g.branch(g.op("GreaterEqual_IntInt", A=buns, B=0))
+    # the buns: the one in the hand takes the first `bn` row, the others the next; a row's sausage is one of the gone ones
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareBunOrder"))
+    root, j, done = g.loop(g.get("Buns"))
+    loose = g.branch(g.pure(me + ":Held", result="Yes", Thing=root))
+    g.run(AL + "Array_Insert", TargetArray=g.get("ShareBunOrder"), NewItem=j, Index=0)
+    g.fork(loose, g.y + 200).run(AL + "Array_Add", TargetArray=g.get("ShareBunOrder"), NewItem=j)
+    g.exec = done
     g.run(AL + "Array_Clear", TargetArray=g.get("ShareFree"))
-    state, j, loop_done = g.loop(g.get("BunState"))
-    g.branch(either(g, ieq(g, state, 0), ieq(g, state, 2)))
-    g.run(AL + "Array_Add", TargetArray=g.get("ShareFree"), NewItem=j)
-    g.exec = loop_done
+    rowed = g.pure(AL + "Array_Length", TargetArray=g.get("ShareBunRows"))
+    b, k, done = g.loop(g.get("ShareBunOrder"))
+    no_row = g.branch(g.op("Less_IntInt", A=k, B=rowed))
+    f = local_value(g, "BF", pp.array(pp.STRING), split_text(g, g.item(g.get("ShareBunRows"), k), "\t"))
+    n = [g.pure(KL + "Conv_StringToInt", InString=g.item(f, x)) for x in range(1, 9)]  # w c n p x y z yaw
+    put(g, "BunState", b, 1)
+    put(g, "BunBites", b, g.op("Clamp", Value=n[2], Min=0, Max=g.op("Subtract_IntInt", A=g.get("BunBitesMax"), B=1)))
+    put(g, "BunPlate", b, g.op("SelectInt", A=n[3], B=-1, bPickA=ieq(g, n[0], 4)))
+    put(g, "BunSausage", b, -1)
+    plain = g.branch(g.op("Greater_IntInt", A=n[1], B=0))
+    g.set("ShareW", -1)
+    state, i, inner = g.loop(g.get("SState"))
+    g.branch(both(g, ieq(g, state, 4), ieq(g, g.get("ShareW"), -1)))
+    g.set("ShareW", i)
+    g.exec = inner
+    none = g.branch(g.op("GreaterEqual_IntInt", A=g.get("ShareW"), B=0))
+    claimed = g.get("ShareW")
+    put(g, "SState", claimed, 3)
+    put(g, "SCook", claimed, g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=n[1]), B=10.0))
+    for var, value in (("SBites", 0), ("SPlate", -1), ("SFrom", -1), ("SHeat", 0.0)):
+        put(g, var, claimed, value)
+    put(g, "BunSausage", b, claimed)
+    join(g, g.exec, plain, none)
+    # its place: lying loose where the row says, or in the middle of the room's plate (not while our hand holds it)
+    thing = g.item(g.get("Buns"), b)
+    g.branch(g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=thing)))
+    not_loose = g.branch(ieq(g, n[0], 7))
+    g.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, bSweep=False, bTeleport=True,
+          NewLocation=g.op("MakeVector", X=g.op("Conv_IntToDouble", InInt=n[4]), Y=g.op("Conv_IntToDouble", InInt=n[5]),
+                           Z=g.op("Conv_IntToDouble", InInt=n[6])),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Conv_IntToDouble", InInt=n[7])))
+    h = g.fork(not_loose, g.y + 300)
+    h.branch(ieq(h, n[0], 4))
+    dish = local_value(h, "Dish", ACTOR, pp.out(h.run(me + ":PlateActor", Index=n[3]), "Plate"))
+    h.branch(valid(h, dish))
+    h.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    h.run("Actor:K2_SetActorLocationAndRotation", target=thing, bSweep=False, bTeleport=True,
+          NewLocation=h.op("TransformLocation", T=h.pure("Actor:GetTransform", target=dish), Location=h.op("MakeVector", X=0, Y=0, Z=PLATE_LIFT)),
+          NewRotation=h.pure("Actor:K2_GetActorRotation", target=dish))
+    g.fork(no_row, g.y + 600).run(AL + "Array_Add", TargetArray=g.get("ShareFree"), NewItem=b)
+    g.exec = done
+    # the buns without a row: the bag's last ones are in it, the rest gone; without the room's bag the game keeps what is in
+    # its own
     free = g.pure(AL + "Array_Length", TargetArray=g.get("ShareFree"))
     b, k, loop_done = g.loop(g.get("ShareFree"))
-    inside = g.op("GreaterEqual_IntInt", A=k, B=g.op("Subtract_IntInt", A=free, B=buns))
-    stays = g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("BunState"), b), B=g.op("SelectInt", A=0, B=2, bPickA=inside)))
+    bag = g.op("GreaterEqual_IntInt", A=buns, B=0)
+    inside = either(g, both(g, bag, g.op("GreaterEqual_IntInt", A=k, B=g.op("Subtract_IntInt", A=free, B=buns))),
+                    both(g, g.op("Not_PreBool", A=bag), ieq(g, g.item(g.get("BunState"), b), 0)))
     put(g, "BunState", b, g.op("SelectInt", A=0, B=2, bPickA=inside))
     put(g, "BunSausage", b, -1)
     put(g, "BunBites", b, 0)
+    put(g, "BunPlate", b, -1)
     g.exec = loop_done
+    no_bag = g.branch(g.op("GreaterEqual_IntInt", A=buns, B=0))
     g.set("BagOpen", string_eq(g, g.item(head, 5), "1"))
     join(g, g.exec, no_bag)
     no_pack = g.branch(g.op("GreaterEqual_IntInt", A=pack, B=0))
@@ -1358,7 +1441,7 @@ def build_level(cls, spec, appliances, plates):
         "SGrill": [0] * n, "SSpot": [0] * n, "SPlate": [-1] * n, "SFrom": [-1] * n, "SHeat": [0.0] * n,  # #2341
         "PlateTags": [u.Name("carry:" + i) for i in plates], "PlateIds": plates, "RustleSound": rustle(),
         "Buns": buns, "BunBoxes": b_boxes, "BunParts": b_parts, "BunPartOf": part_of, "BunLinks": links,
-        "BunState": [0] * len(buns), "BunSausage": [-1] * len(buns), "BunBites": [0] * len(buns),
+        "BunState": [0] * len(buns), "BunSausage": [-1] * len(buns), "BunBites": [0] * len(buns), "BunPlate": [-1] * len(buns),
         "Spots1": [u.Vector(*v) for v in spec["grills"]["courtyard"]], "Spots2": [u.Vector(*v) for v in spec["grills"]["patio"]],
         "SpotYaw": float(spec["grills"]["yaw"]),
         "PackTag": u.Name("carry:" + spec["pack"]), "BagTag": u.Name("carry:" + spec["bag"]),

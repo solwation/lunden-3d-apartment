@@ -14,7 +14,8 @@ toppings, toast and bites and the bread bag's count; our push of the board's sli
 Sausages (#2341, SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): the room's sausages lie on
 the grate, the plate, the worktop and in the pan with their cooking and bites, the pack's and the bag's counts and opened;
 our take of the one on the worktop is told as a `shared sg` report; the room eats everything up but the one in our hand;
-offline nothing changes.
+offline nothing changes. Buns (#2341, `bn` rows on the same rev): the room's hot dog lies on the worktop with its sausage and
+bite, a plain bun on the first plate; our take of the hot dog is told; the room eating them up empties our hand's.
 Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_life_share
@@ -334,6 +335,37 @@ def run():
         yield from press()  # (put it down: the hand is free again)
         yield from sausages()
         say("offline the sausages stay", not gv("ShareLive") and list(gv("SState")).count(4) == 5 and gv("ShareRevText") == "6")
+        # 9. #2341: the hot-dog buns (`bn` rows on the sausages' rev): a hot dog (bitten once) lying on the worktop where the web
+        # laid it and a plain bun on the first plate; the bag keeps two; our take of the hot dog is told; the room eats them up
+        bx, by, bz = round(spots[1].x), round(spots[1].y), round(spots[1].z + 1)  # (the board lies on spots[0])
+        yield from sausages("sg-rev\t7\t-1\t0\t2\t1", f"bn\t7\t130\t1\t0\t{bx}\t{by}\t{bz}\t30", "bn\t4\t0\t0\t0\t0\t0\t0\t0")
+        yield from seconds(0.3)
+        bstate, inside, sstate, cook = list(gv("BunState")), list(gv("BunSausage")), list(gv("SState")), list(gv("SCook"))
+        dog, plain = gv("Buns")[0], gv("Buns")[1]
+        plate0 = u.GameplayStatics.get_all_actors_with_tag(game, list(gv("PlateTags"))[0])[0].get_attach_parent_actor()
+        say("the room's hot dog and bun are shown", gv("ShareRevText") == "7" and bstate == [1, 1, 0, 0] and inside[0] >= 0
+            and inside[1] == -1 and sstate[inside[0]] == 3 and round(cook[inside[0]], 2) == 13.0 and sstate.count(3) == 1
+            and list(gv("BunBites"))[:2] == [1, 0] and list(gv("BunPlate"))[:2] == [-1, 0] and math.dist(loc(dog), (bx, by, bz)) < 0.6
+            and abs(math.remainder(dog.get_actor_rotation().yaw - 30, 360)) < 0.6 and math.dist(loc(plain), loc(plate0)) < 3,
+            buns=bstate, inside=inside, sausages=sstate, at=loc(dog), plain=loc(plain), plate=loc(plate0))
+        report = str(grill.call_method("SausageReport"))
+        say("what the room says of the buns is no news", str(gv("ShareSent")) == report
+            and report.split("\t")[4:] == [f"b,7,130,1,0,{bx},{by},{bz},30", "b,4,0,0,0,0,0,0,0"], report=report)
+        if RHI:
+            yield from stand(*feet, dog.get_actor_location())
+            picture(game, "hotdog-laid-by-web")
+        # we take the hot dog: the report says it is in our hand, the sausage still in it
+        yield from stand(*feet, dog.get_actor_location())
+        yield from press()
+        grill.call_method("ShareSausages")
+        yield
+        command = str(gv("ShareCommand")).split("\t")
+        say("our take of the hot dog is told", command[:3] == ["shared", "sg", "7"] and "b,1,130,1,0,0,0,0,0" in command[7:]
+            and "b,4,0,0,0,0,0,0,0" in command[7:], command=command)
+        # the room eats both up: none out of the bag, no sausage in a bun
+        yield from sausages("sg-rev\t8\t-1\t0\t2\t1")
+        bstate, sstate = list(gv("BunState")), list(gv("SState"))
+        say("the room's word: the buns are eaten", bstate.count(1) == 0 and bstate.count(0) == 2 and 3 not in sstate, buns=bstate, sausages=sstate)
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_LIFE_SHARE_TEST " + json.dumps(result))
