@@ -13,6 +13,14 @@ check_links = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(check_links)
 
 
+class TemplateTests(unittest.TestCase):
+    def test_policy_template_links_survive_being_copied(self):
+        # INSTALL.md copies it to .orchestra/project.md, where root-relative links break
+        _, links = check_links.scan(SCRIPT.parent.parent / "PROJECT.example.md")
+        self.assertEqual([link for link in links
+                          if not link[1].startswith(("#", "https://"))], [])
+
+
 class ScanTests(unittest.TestCase):
     def scan(self, markdown):
         with tempfile.TemporaryDirectory() as directory:

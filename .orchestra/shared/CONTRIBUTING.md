@@ -67,11 +67,17 @@ Choose the version under the [versioning rules](#improve-it-across-projects), th
    steps, file list) with the bundled CHANGELOG entries and the core, and fix any
    drift in the same release commit, even when the entries seem unrelated.
 3. Commit as `Release vX.Y.Z` and tag that commit `vX.Y.Z` (the latest tags are
-   lightweight, earlier ones annotated; either works). Push the commit and the tag.
+   lightweight, earlier ones annotated; either works). Push both in one step:
+   `git push --atomic origin main vX.Y.Z`. Never push the release commit alone: its
+   install commands name a version that exists only once the tag does. If the push is
+   refused (a cloud session may be allowed to push `main` but not tags), nothing is
+   published: remove the local release commit and tag, leave the changes under
+   *Unreleased*, and create or reuse an issue that hands the release to a session that
+   may create tags.
 4. Create the GitHub release `vX.Y.Z — <short Swedish subtitle>` (see `gh release list`
    for the style) with the CHANGELOG section as notes.
 5. Run `scripts/check-release.sh`: pins (README, INSTALL and the Pages site), a
    release for every tag and a CHANGELOG heading for the latest tag must all match.
-6. Never move or delete a tag. If tag or release creation is denied by permissions,
+6. Never move or delete a published tag. If tag or release creation is denied by permissions,
    leave the issue's release criterion open, report the blocker and do not close an
    issue whose only remaining criterion is the release.

@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.19.4 — 2026-12-25
+
+- PROJECT.example.md names the shared files and scripts by their installed path
+  (`.orchestra/shared/…`) instead of links that broke once the template was copied to
+  `.orchestra/project.md`. **Consumer hosts:** optional: correct the *Quota pauses* and
+  *Capacity* links in a policy copied from an earlier version (#117).
+
+- ORCHESTRA.md *Resume unfinished work first* and *Clean up checkouts*: `git cherry`
+  skips merge commits, so the manual proof that a branch is on main now also checks
+  merges for a resolved conflict or an extra edit, as `scripts/prune-worktrees.sh` does
+  since #107. **Consumer hosts:** no action needed (#116).
+
+- COORDINATION.md *Name the session*: the ID suffix also counts an ID found in an issue
+  comment, not only an existing label, and is checked again right before the first
+  claim. Labels are deleted at session end and cloud containers share hostnames, so two
+  sessions could get the same ID. **Consumer hosts:** no action needed (#115).
+
+- The release checklist in CONTRIBUTING.md pushes the release commit and its tag in one
+  atomic push, so a refused tag no longer leaves `main` naming a version that does not
+  exist, and says how to hand the release over. **Consumer hosts:** no action needed
+  (#114).
+
+- `scripts/prune-worktrees.sh` treats a worktree locked with `git worktree lock` as
+  active. Before, it deleted the directory although git refused to remove it.
+  **Consumer hosts:** no action needed; run `git worktree unlock` on a leftover locked
+  worktree to have it pruned (#113).
+
 ## 0.19.3 — 2026-12-25
 
 - A session label left behind by a session that ended without a last turn (a closed

@@ -250,6 +250,20 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertIn("nested lib fetch failed", rows["outer"][1])
         self.assertTrue((path / "lib").exists())
 
+    def test_locked_worktree_is_active_until_unlocked(self):
+        path = self.worktree("locked", age_hours=3)
+        (path / "edit.txt").write_text("work in progress\n")
+        git("worktree", "lock", "--reason", "agent at work", str(path), cwd=self.main)
+        args = ("--apply", "--archive", str(self.tmp / "archive"))
+        rows, _ = self.run_script(*args)
+        self.assertEqual(rows["locked"][0], "active")
+        self.assertIn("locked: agent at work", rows["locked"][1])
+        self.assertTrue((path / "edit.txt").exists())
+        git("worktree", "unlock", str(path), cwd=self.main)
+        rows, _ = self.run_script(*args)
+        self.assertEqual(rows["locked"][0], "unproven")
+        self.assertFalse(path.exists())
+
     def test_archive_never_overwrites_an_earlier_archive(self):
         archive = self.tmp / "archive"
         for n in (1, 2, 3):  # the same checkout name pruned again and again
