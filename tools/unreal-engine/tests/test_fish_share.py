@@ -29,7 +29,7 @@ capture_enabled = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 u.AutomationScheduler.set_latent_command_timeout(300)
 HEADER = "1\t\t-1\t-1\t7\t"  # a Shared table's first row, as the launcher writes it
 SLOTS = 8  # fish_share.SLOTS
-THINGS_BEFORE = 53  # the shared things before the fish fingers (0cae17acb)
+THINGS_BEFORE = 53  # the shared things before the fish fingers (0cae17acb); #2341's life items `z<i>` are not counted
 
 
 @u.AutomationScheduler.add_latent_command
@@ -169,7 +169,7 @@ def run():
         pools = [str(p) for p in share.get_editor_property("Pool")]
         result["sharedThings"] = len(wires)
         check("our fish finger is a pool without an id, and the room's x0 … x7 are view-only slots after the 53 things",
-              len(wires) == THINGS_BEFORE + 1 + SLOTS and wire_of("kitchen-fish-finger") == ""
+              len([w for w in wires if not w.startswith("z")]) == THINGS_BEFORE + 1 + SLOTS and wire_of("kitchen-fish-finger") == ""
               and pools[items.index("kitchen-fish-finger")] == "x"
               and all(f"x{i}" in wires for i in range(SLOTS)) and "x8" not in wires, count=len(wires))
         yield from step()  # the welcome: nothing out

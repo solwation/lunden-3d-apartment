@@ -80,6 +80,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
     readonly SharedMess mess = new(); // #2900
     string roomId = "";
     readonly SharedWaste waste = new(); // #2898: the web room's three fixed bins and tied bags
+    readonly SharedLife kitchen = new(); // #2341: the web's life items the Windows hand carries (the board, bread, sausages)
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
     readonly SharedTarget target = new(); // #3242
     readonly SharedFootball football = new(); // #2684: the campus football (SharedFootball.cs)
@@ -242,6 +243,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && double.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double gap) && double.IsFinite(gap) && gap >= 0:
                 command = new(JsonSerializer.Serialize(new { t = "fall", id, drop, gap })); break;
             // #2341: `home used`: sent home because it was used up (eaten): the room tells the others `x`: 1 (src/thingsync.js)
+            // #2341: a life item (SharedLife.Items): kept until the room's kitchen is here, sent by Next as an `li` batch
+            case "th" when f[2].StartsWith('z'): return kitchen.Offer(f); // (the whole `z` group: no thingShare group of the web)
             case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length == 5 && f[3] == "home" && f[4] == "used"
                 || f.Length is 10 or 11 && f[3] == "put") && ThingId.IsMatch(f[2]):
                 if (f.Length == 5) { command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "home", n = ++thingRequest, x = 1 }), Thing: true); break; }
@@ -341,6 +344,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         if (Paddock.Next() is { } paddock) return new(paddock); // #2962
         if (RiverFish.Next() is { } river) return new(river); // #2965
         if (mess.Next(Clock()) is { } crumb) return new(crumb); // #2900
+        // #2341: the life items' wanted places, paced with the other `li` commands (LIFE_SYNC.every)
+        if (Clock() - lifeSent >= LifeGapMs && kitchen.Next(roomId) is { } batch) { lifeSent = Clock(); return new(batch, Life: true); }
         if (own is { Length: > 0 } && (outgoing.Count == 0 || Blocked(outgoing.Peek())) && Released(own) is { } again) return again; // #3022
         if (own is { Length: > 0 } && watched != null && (outgoing.Count == 0 || Blocked(outgoing.Peek()))
             && computers.NextFrame(own, watched) is { } frame) return new(frame);
@@ -369,6 +374,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         partsLive = false;
         roomId = "";
         waste.Reset();
+        kitchen.Reset();
         mess.Reset();
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
@@ -429,6 +435,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
         // #2672: `conv v`, the room's conversation version from its welcome (0: none; the menu then says why)
         if (own.Length > 0) rows.Add($"conv\t{conversationCapability}");
         if (own.Length > 0) rows.AddRange(waste.Rows(own)); // #2898
+        if (own.Length > 0) rows.AddRange(kitchen.Rows(own)); // #2341: `th z<i>` rows of the life items, as the things below
         if (own.Length > 0) rows.AddRange(mess.Rows(first)); // #2900
         if (own.Length > 0) rows.AddRange(boule.Rows()); // #2681
         if (own.Length > 0) rows.AddRange(football.Rows(own)); // #2684
@@ -630,6 +637,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 break;
             case "li":
                 waste.Receive(m, roomId);
+                kitchen.Receive(m); // #2341
                 break;
             case "lm":
                 mess.Receive(m);

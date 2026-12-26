@@ -1,0 +1,247 @@
+"""#2341: the web's life items that the Windows hand carries (the cutting board, the bread bag, the hot-dog buns and the
+sausage pack) follow the room in Play In Editor on L_Lunden.
+
+The launcher (unreal/Launcher/SharedLife.cs) shows the room's `li` instance of each as the shared thing `z<i>`
+(tools/unreal-engine/python/shared_thing_ids.py LIFE) and turns the game's `shared th z<i>` commands into `li` records;
+its xUnit test drives that through a local Worker with the web's own LifeShare. Here the production BPC_LundenSharedThings
+gets those `th` rows from this script, with injected E presses for the hand. Checks: the four carry items have their
+`z` ids and every earlier thing keeps its id; a welcome lays the board on the worktop where a web player put it and hides
+the bread bag another player holds; our take and put of the board are told as `z0`; the web player takes the board
+(hidden here), lays the bread bag on the worktop and sends the board home. Run: copy this file to
+unreal/Lunden/Content/Python/ (untracked) and
+    run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_life_share
+Writes Saved/LifeShare2341/result.json (and pictures with an RHI); logs LUNDEN_LIFE_SHARE_TEST_OK.
+"""
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/python"))
+import player_view  # noqa: E402
+import save_isolation  # noqa: E402
+from shared_thing_ids import LIFE  # noqa: E402
+
+MAP = "/Game/Lunden/Maps/L_Lunden"
+OUT = PROJECT / "Saved/LifeShare2341"
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+OUT.mkdir(parents=True, exist_ok=True)
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+if not world:
+    raise RuntimeError("Compose L_Lunden first")
+world.get_world_settings().set_editor_property(
+    "default_game_mode", u.load_class(None, "/Game/Lunden/Player/BP_LundenGameMode.BP_LundenGameMode_C"))
+sky, = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
+for name, value in {"UseClock": False, "Hour": 13, "TimeScale": 0}.items():
+    sky.set_editor_property(name, value)
+eye = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
+eye.tags = [u.Name("test:life-capture")]
+eye.capture_component2d.set_editor_property("capture_every_frame", False)
+eye.capture_component2d.set_editor_property("capture_on_movement", False)
+saved_slot = save_isolation.isolate()
+levels.editor_request_begin_play()
+HEADER = "1\tme0000\t-1\t-1\t1\t"
+# the things shared before #2341's life items (62, a201b9dc8): each must keep its id
+EARLIER = 62
+
+
+def picture(game, name):
+    camera = u.GameplayStatics.get_player_camera_manager(game, 0)
+    actor = u.GameplayStatics.get_all_actors_with_tag(game, "test:life-capture")[0]
+    actor.set_actor_location_and_rotation(camera.get_camera_location(), camera.get_camera_rotation(), False, True)
+    comp = actor.capture_component2d
+    pawn = u.GameplayStatics.get_player_character(game, 0)
+    target = u.RenderingLibrary.create_render_target2d(game, 1280, 720, u.TextureRenderTargetFormat.RTF_RGBA8)
+    target.set_editor_property("target_gamma", 2.2)
+    for field, value in {"hidden_actors": [pawn, *pawn.get_attached_actors(True, True)], "texture_target": target,
+                         "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR, "fov_angle": player_view.capture_fov(camera, target),
+                         "always_persist_rendering_state": True, "override_custom_near_clipping_plane": True,
+                         "custom_near_clipping_plane": 45.0}.items():  # (past our own figure: the board is ~90 cm away)
+        comp.set_editor_property(field, value)
+    u.AutomationLibrary.finish_loading_before_screenshot()
+    for _ in range(8):
+        comp.capture_scene()
+    u.RenderingLibrary.export_render_target(game, target, str(OUT), name + ".png")
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    result, problems = {"engine": u.SystemLibrary.get_engine_version(), "steps": []}, []
+    try:
+        deadline = time.monotonic() + 300
+        pawn = None
+        while not pawn:
+            if time.monotonic() > deadline:
+                raise RuntimeError("PIE did not possess a pawn")
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            yield
+        pc, movement = pawn.get_controller(), pawn.character_movement
+        now = lambda: u.GameplayStatics.get_time_seconds(game)
+
+        def seconds(t):
+            end = now() + t
+            while now() < end:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("Life share test timed out")
+                yield
+
+        comps = {x.get_class().get_name(): x for x in pawn.get_components_by_class(u.ActorComponent)}
+        hand, share = comps["BPC_LundenHand_C"], comps.get("BPC_LundenSharedThings_C")
+        if not share:
+            raise RuntimeError("Register BPC_LundenSharedThings with build_player.py first")
+        while not share.get_editor_property("Ready"):
+            yield from seconds(0.2)
+        u.SystemLibrary.clear_timer(share, "Sync")  # this script is the room now
+        wires = list(share.get_editor_property("WireIds"))
+        items = [str(n) for n in share.get_editor_property("ItemIds")]
+        ids = dict(zip(items, wires))
+        result["ids"] = ids
+
+        def say(label, ok, **more):
+            row = {"step": label, "ok": bool(ok), "held": hand.get_editor_property("Held"), **more}
+            result["steps"].append(row)
+            if not ok:
+                problems.append(f"{label}: {row}")
+
+        others = {i: w for i, w in ids.items() if i not in LIFE}
+        say("the life items have their z ids, the earlier things keep theirs",
+            all(ids.get(i) == w for i, w in LIFE.items()) and len(others) == EARLIER and not any(w.startswith("z") for w in others.values()),
+            life={i: ids.get(i) for i in LIFE}, earlier=len(others))
+        things = list(share.get_editor_property("Things"))
+        boxes = list(share.get_editor_property("Boxes"))
+        tags = [str(t) for t in hand.get_editor_property("ItemTags")]
+        k = {w: wires.index(w) for w in ("z0", "z1")}
+        actor = {w: things[k[w]] for w in k}
+        box = {w: boxes[k[w]] for w in k}
+        index = {w: tags.index(items[k[w]]) for w in k}
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        homes = {w: actor[w].get_actor_location() for w in k}
+        result["homes"] = {w: [round(v.x, 1), round(v.y, 1), round(v.z, 1)] for w, v in homes.items()}
+
+        def loc(a):
+            v = a.get_actor_location()
+            return [round(v.x, 1), round(v.y, 1), round(v.z, 1)]
+
+        def sent():
+            return [str(s) for s in share.get_editor_property("Sent")]
+
+        def step(*rows, welcome=1):
+            share.call_method("Step", ("\n".join([HEADER, f"things\t{welcome}", *rows]),))
+            yield
+
+        def visible(w):
+            return not actor[w].get_editor_property("hidden") and box[w].get_actor_enable_collision()
+
+        def stand(x, y, z, target):
+            pawn.set_actor_location(u.Vector(x, y, z + half + 4), False, True)
+            movement.stop_movement_immediately()
+            yield from seconds(0.5)
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
+            yield from seconds(0.3)
+
+        def press():
+            u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+            yield
+            u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+            yield from seconds(0.4)
+
+        def down(x, y, top):
+            above = u.Vector(x, y, top + 40)
+            hit = u.SystemLibrary.line_trace_single(game, above, above - u.Vector(0, 0, 80), u.TraceTypeQuery.ECC_VISIBILITY, False,
+                                                    [pawn, actor["z0"]], u.DrawDebugTrace.NONE, True)
+            if isinstance(hit, tuple):
+                hit = hit[-1] if hit[0] else None
+            hit = hit.to_tuple() if hit else None
+            return hit[5] if hit and hit[0] else None
+
+        # The worktop by the board's rack (the web's worktop: 0.93 m): two free spots out from the splashback, and a floor
+        # spot for the player in front of them.
+        rack = homes["z0"]
+        spots = []
+        for r in (30, 45, 60):
+            for a in range(0, 360, 30):
+                x, y = rack.x + r * math.cos(math.radians(a)), rack.y + r * math.sin(math.radians(a))
+                p = down(x, y, 93)
+                if p and abs(p.z - 93) < 3 and all(math.dist((p.x, p.y), (s.x, s.y)) > 35 for s in spots):
+                    spots.append(p)
+            if len(spots) >= 2:
+                break
+        if len(spots) < 2:
+            raise RuntimeError(f"No free worktop by the board's rack at {result['homes']['z0']}")
+        result["spots"] = [[round(s.x, 1), round(s.y, 1), round(s.z, 1)] for s in spots]
+        mid = u.Vector((spots[0].x + spots[1].x) / 2, (spots[0].y + spots[1].y) / 2, 0)
+        out_x, out_y = mid.x - rack.x, mid.y - rack.y
+        n = math.hypot(out_x, out_y) or 1
+        feet = (mid.x + out_x / n * 70, mid.y + out_y / n * 70, 0)
+
+        # 1. The welcome: a web player laid the board on the worktop, turned 30 degrees; another holds the bread bag.
+        lay = spots[0]
+        rows = [f"th\tz0\t1\tworld\t0\t0\t{lay.x:.1f}\t{lay.y:.1f}\t{lay.z + 0.1:.1f}\t0\t30\t0", "th\tz1\t2\theld\t0\t0",
+                "th\tz2\t3\thome\t0\t0", "th\tz3\t4\thome\t0\t0"]
+        yield from step(*rows)
+        say("welcome lays the board where the web put it", math.dist(loc(actor["z0"]), (round(lay.x, 1), round(lay.y, 1), round(lay.z + 0.1, 1))) < 0.3
+            and abs(math.remainder(actor["z0"].get_actor_rotation().yaw - 30, 360)) < 0.3 and visible("z0") and share.get_editor_property("Live"),
+            at=loc(actor["z0"]))
+        say("the bread bag another player holds is gone", not visible("z1") and share.get_editor_property("HeldByOther")[k["z1"]])
+        yield from stand(*feet, actor["z0"].get_actor_location())
+        if RHI:
+            picture(game, "board-laid-by-web")
+        # 2. We take the board: told as z0's take.
+        yield from press()
+        yield from step(*rows)
+        say("our take of the board is told", hand.get_editor_property("Held") == index["z0"] and sent()[-1:] == ["shared\tth\tz0\ttake"], sent=sent()[-2:])
+        rows.append("th\tz0\t5\theld\t1\t0")  # the launcher's row after the room's echo: nothing changes
+        yield from step(*rows)
+        say("our echo changes nothing", hand.get_editor_property("Held") == index["z0"])
+        # 3. We lay it on the other spot: told as a put at the actor's place and turn.
+        yield from stand(*feet, spots[1])
+        yield from press()
+        yield from step(*rows)
+        last = sent()[-1].split("\t")
+        at, rot = loc(actor["z0"]), actor["z0"].get_actor_rotation()
+        say("our put of the board is told", len(last) == 10 and last[:4] == ["shared", "th", "z0", "put"]
+            and math.dist([float(v) for v in last[4:7]], at) < 0.3 and abs(math.remainder(float(last[8]) - rot.yaw, 360)) < 0.2
+            and hand.get_editor_property("Held") == -1 and math.dist(at[:2], (spots[1].x, spots[1].y)) < 40, sent=sent()[-1], at=at)
+        rows.append(f"th\tz0\t6\tworld\t1\t0\t{at[0]}\t{at[1]}\t{at[2]}\t0\t{rot.yaw}\t0")
+        if RHI:
+            yield from stand(*feet, actor["z0"].get_actor_location())
+            picture(game, "board-put-by-windows")
+        # 4. The web player takes the board: gone here, and E finds nothing.
+        rows.append("th\tz0\t7\theld\t0\t0")
+        yield from step(*rows)
+        say("the board another player holds is gone", not visible("z0") and share.get_editor_property("HeldByOther")[k["z0"]])
+        yield from press()
+        say("cannot take the board they hold", hand.get_editor_property("Held") == -1)
+        # 5. They lay the bread bag on the worktop and send the board home to its rack.
+        bag = spots[0]
+        rows += [f"th\tz1\t8\tworld\t0\t0\t{bag.x:.1f}\t{bag.y:.1f}\t{bag.z + 0.1:.1f}\t0\t-60\t0", "th\tz0\t9\thome\t0\t0"]
+        yield from step(*rows)
+        say("the bread bag lies where they put it", visible("z1") and math.dist(loc(actor["z1"]), (round(bag.x, 1), round(bag.y, 1), round(bag.z + 0.1, 1))) < 0.3,
+            at=loc(actor["z1"]))
+        say("the board is back in its rack", visible("z0") and math.dist(loc(actor["z0"]), [homes["z0"].x, homes["z0"].y, homes["z0"].z]) < 0.3,
+            at=loc(actor["z0"]))
+        if RHI:
+            yield from stand(*feet, actor["z1"].get_actor_location())
+            picture(game, "bread-bag-laid-by-web")
+        # 6. We take the bread bag they laid there: told as z1's take.
+        yield from stand(*feet, actor["z1"].get_actor_location())
+        yield from press()
+        yield from step(*rows)
+        say("our take of the bread bag is told", hand.get_editor_property("Held") == index["z1"] and sent()[-1] == "shared\tth\tz1\ttake", sent=sent()[-2:])
+        result["problems"] = problems
+        (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+        u.log("LUNDEN_LIFE_SHARE_TEST " + json.dumps(result))
+        if problems:
+            raise RuntimeError("LUNDEN_LIFE_SHARE_TEST failed: " + "; ".join(problems))
+        u.log(f"LUNDEN_LIFE_SHARE_TEST_OK {len(result['steps'])}/{len(result['steps'])}")
+    finally:
+        levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(saved_slot, editor)

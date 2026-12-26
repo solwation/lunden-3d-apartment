@@ -2389,6 +2389,21 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   the welcome's too. The launcher accepts only these shapes for `g0` and `y0` … `y23`.
   The sausages, bread, frozen pizzas and the sandwich are not things on the web but life items (`items.js` instances
   shared through `src/lifeshare.js` `li` batches), so they need the life protocol, not `thingShare` ids.
+- **Life items the hand carries, in the shared room (#2341,** `unreal/Launcher/SharedLife.cs`). The cutting board, the
+  bread bag, the hot-dog buns and the sausage pack are carry items named by their stock place (`furn_life_boardRack_0`,
+  `furn_life_pantry_0`, `furn_life_pantry_1`, `furn_life_fridge_11`). The launcher reads the room's kitchen (`li` pages and
+  batches, cloudflare/life.js) and shows the instance whose home is that place (`board#1` and so on; a restocked bag with
+  the same home takes over) to the game as the thing `z0` … `z3` (`shared_thing_ids.py` `LIFE`, the same table as
+  `SharedLife.Items`), so `BPC_LundenSharedThings` moves, hides and reports it like any thing: in a hand is `held`, lying
+  is `world` (web metres and yaw to Unreal cm and degrees, the yaw mirrored as for the rubbish bags), its home slot is
+  `home`, and another slot or a carrier is out of sight (`held` by nobody). The game's take / put / home becomes one `li`
+  batch with the instance's whole record and only its place changed (its `home` kept, left out when it is the place), so
+  what lies on the board rides along on the web and the amounts stay the room's. Batches wait for the welcome's last
+  page and keep the pace of the other `li` commands (`LifeGapMs`). An instance the room does not have stays the game's
+  own (only a browser seeds an empty kitchen). Not shared yet: the bread slices and sandwich (`BP_LundenSandwich`'s nine
+  slices), the sausages themselves, the frozen pizzas, and the packs' and bag's counts.
+  Tests: launcher `SharedLifeTests.cs` (rows and batches; a round trip through `cloudflare/dev.mjs` with the web's own
+  `Items` and `LifeShare`, `tools/unreal-engine/tests/life-web-client.mjs`), PIE `tests/test_life_share.py`.
   Test: `tests/test_fryer_fries.py` (rows fed to `BPC_LundenSharedThings` as the launcher writes them).
 - **Fish fingers in the shared room (#2341,** `fish_share.py` on `BP_LundenOven`). The web makes fingers on demand and
   shares each as `xN`, its index in the pack's pool (main.js `shareFish`); taking one out uses the first finger in the box

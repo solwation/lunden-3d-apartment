@@ -1,4 +1,5 @@
 [
+  {"id": 2337, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare var du lägger skärbrädan, brödpåsen, korvbrödet och korvpaketet, och du ser var de lägger dem.", "issues": [2341], "group": "kitchen"},
   {"id": 2336, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet plingar det när du fångar en haj, och en klunk vin på takpicknicken räknas i statistiken.", "issues": [2355]},
   {"id": 2335, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare fiskpinnarna du lagt fram, och du ser deras.", "issues": [2341], "group": "kitchen"},
   {"id": 2334, "date": "2026-12-25", "platform": "unreal", "text": "I en kommande version av spelet kan du välja fräknar, födelsemärken, ojämn hud, ögonsmink och rouge i spegeln, och äldre figurer får rynkor i ansiktet.", "issues": [2348], "group": "avatars"},
