@@ -144,7 +144,7 @@ public sealed partial class PlayerBridgeTests
         Assert.Contains("butter: { g: 8,", config);
         Assert.Matches(@"cheeseSlice: \{[^\n]*amount: 12,", config);
         Assert.Matches(@"cucumberSlice: \{[^\n]*amount: 10,", config);
-        Assert.Contains("export const EGG = { count: 6, crack: .65, seconds: 8,", config);
+        Assert.Contains("export const EGG = { count: 6, crack: .65, seconds: " + SharedLife.EggSeconds + ",", config);
         for (int i = 0; i < SharedLife.Plates; i++) Assert.Contains($"['plate', 'plates', {i}]", config);
         Assert.Contains("sandwich: { max: 6 }", config);
         // the board's nine spots and the plate's six (sandwich-contract.json, as the game builds them)
@@ -198,19 +198,22 @@ public sealed partial class PlayerBridgeTests
             var rows = await Game(r => r.Contains("sl\t0\t0\t1\t0\t4\t1\t1\t0\t0\t0"));
             Assert.Equal("12", rows[0].Split('\t')[2]);
 
-            // Windows takes a slice out of the bag, lays it on the plate at home in the cupboard and puts a cucumber slice on it
-            await Game(r => r.Contains("sl\t0\t1\t0\t0\t4\t0\t0\t1\t0\t0"), r => Report(r, "11", Cheese, "0,1,0,0,4,0,0,1,0,0"));
+            // Windows takes a slice out of the bag, lays it on the plate at home in the cupboard and puts a cucumber slice and a fried egg on it
+            await Game(r => r.Contains("sl\t0\t1\t0\t0\t4\t0\t0\t1\t1\t0"), r => Report(r, "11", Cheese, "0,1,0,0,4,0,0,1,1,0"));
             static bool Mine(JsonElement e) => e.GetProperty("type").GetString() == "breadSlice" && e.GetProperty("id").GetString() != "breadSlice#1";
             var seen = await web.Next(e => e.TryGetProperty("items", out var items) && items.EnumerateObject().Any(p => Mine(p.Value)
-                && p.Value.GetProperty("place").GetRawText() == """{"at":"on","parent":"plate#1","slot":0}""" && Parts(p.Value) == "cucumberSlice"), ct);
+                && p.Value.GetProperty("place").GetRawText() == """{"at":"on","parent":"plate#1","slot":0}""" && Parts(p.Value) == "cucumberSlice,friedEgg"), ct);
             string fresh = seen.GetProperty("items").EnumerateObject().First(p => Mine(p.Value)).Name;
+            // the fried egg carries its own flat machine, as cooking.js addTopping (the room takes it since #3325)
+            var egg = seen.GetProperty("items").GetProperty(fresh).GetProperty("parts")[1];
+            Assert.Equal("""{"cook":8,"cooked":true}""", egg.GetProperty("machine").GetRawText());
             if (!(web.Items.TryGetProperty("breadBag#1", out var bag) && bag.TryGetProperty("amount", out var left) && left.GetDouble() == 11))
                 bag = (await web.Next(e => e.TryGetProperty("items", out var all) && all.TryGetProperty("breadBag#1", out var b) && b.TryGetProperty("amount", out var a) && a.GetDouble() == 11, ct))
                     .GetProperty("items").GetProperty("breadBag#1");
             Assert.Equal("open", bag.GetProperty("pkg").GetString());
 
             // Windows takes it in the hand and bites: out of the web player's sight (somebody else holds it)
-            await Game(r => r.Contains("sl\t1\t0\t0\t0\t3\t0\t0\t1\t0\t0"), r => Report(r, "11", Cheese, "1,0,0,0,3,0,0,1,0,0"));
+            await Game(r => r.Contains("sl\t1\t0\t0\t0\t3\t0\t0\t1\t1\t0"), r => Report(r, "11", Cheese, "1,0,0,0,3,0,0,1,1,0"));
             await web.Next(e => e.TryGetProperty("items", out var items) && !items.TryGetProperty(fresh, out _), ct);
 
             // the web player adds a cucumber slice to the cheese sandwich: Windows shows it
@@ -219,8 +222,8 @@ public sealed partial class PlayerBridgeTests
             rows = await Game(r => r.Contains("sl\t0\t0\t1\t0\t4\t1\t1\t1\t0\t0"));
 
             // Windows puts the bitten slice in the toaster and eats the cheese sandwich up
-            await Game(r => r.Contains("sl\t2\t0\t0\t0\t3\t0\t0\t1\t0\t0") && !r.Any(x => x.StartsWith("sl\t0\t0\t1\t", StringComparison.Ordinal)),
-                r => Report(r, "11", "2,0,0,0,3,0,0,1,0,0"));
+            await Game(r => r.Contains("sl\t2\t0\t0\t0\t3\t0\t0\t1\t1\t0") && !r.Any(x => x.StartsWith("sl\t0\t0\t1\t", StringComparison.Ordinal)),
+                r => Report(r, "11", "2,0,0,0,3,0,0,1,1,0"));
             var done = await web.Next(e => e.TryGetProperty("items", out var items) && !items.TryGetProperty("breadSlice#1", out _)
                 && items.TryGetProperty(fresh, out var s) && s.GetProperty("place").GetRawText() == """{"at":"slot","store":"toaster","slot":0}""", ct);
             Assert.Equal(0.75, done.GetProperty("items").GetProperty(fresh).GetProperty("amount").GetDouble());

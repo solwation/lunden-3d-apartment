@@ -47,7 +47,8 @@ public sealed partial class PlayerBridgeTests
         var batch = Batch(room);
         Assert.Equal("[\"sausage#1\"]", batch.GetProperty("x").GetRawText()); // (on the web the sausage is the bun's part now)
         var dog = Rec(batch, "hotdogBun#2");
-        Assert.Equal("""[{"type":"sausage","amount":1}]""", dog.GetProperty("parts").GetRawText()); // (flat: lifesync.js cleanLifeRecord)
+        // (the part's own flat machine with the game's cooking, as cooking.js addTopping; lifesync.js cleanPart since #3325)
+        Assert.Equal("""[{"type":"sausage","amount":1,"machine":{"cook":13,"cooked":true}}]""", dog.GetProperty("parts").GetRawText());
         Assert.Equal("assembled", dog.GetProperty("prep").GetString());
         Assert.Equal(0.75, dog.GetProperty("amount").GetDouble());
         Assert.Equal("""{"at":"world","pos":[2,0.93,4],"yaw":0}""", dog.GetProperty("place").GetRawText());
@@ -60,24 +61,27 @@ public sealed partial class PlayerBridgeTests
         Assert.False(made.TryGetProperty("amount", out _));
         Assert.Equal(1, Rec(batch, "bunBag#1").GetProperty("amount").GetDouble());
         Assert.DoesNotContain(batch.GetProperty("s").EnumerateArray(), e => e.GetProperty("id").GetString() == "hotdogBun#1"); // (unchanged)
-        // what we sent counts as the room's; the sausage in the bun has no cooking on the wire, so the game is told it is grilled
+        // what we sent counts as the room's, the sausage in the bun with its cooking: the game is not told to rebuild
         rows = SausageRows(room);
-        Assert.True(SausageRev(rows) > rev);
-        rev = SausageRev(rows);
-        Assert.Equal(["bn\t4\t140\t0\t0\t0\t0\t0\t0", "bn\t7\t120\t1\t0\t200\t400\t93\t0", "bn\t1\t0\t0\t0\t0\t0\t0\t0"], BunRows(room));
+        Assert.Equal(rev, SausageRev(rows));
+        Assert.Equal(["bn\t4\t140\t0\t0\t0\t0\t0\t0", "bn\t7\t130\t1\t0\t200\t400\t93\t0", "bn\t1\t0\t0\t0\t0\t0\t0\t0"], BunRows(room));
         Hear(room, "{\"t\":\"li\",\"by\":\"win1\",\"n\":1,\"s\":[" + string.Join(',', batch.GetProperty("s").EnumerateArray()
             .Select(e => $"[{e.GetRawText()},{(e.GetProperty("place").GetProperty("at").GetString() == "hand" ? "\"win1\"" : "0")}]")) + "],\"x\":[\"sausage#1\"]}");
         Assert.Equal(rev, SausageRev(SausageRows(room))); // (the room's word is what we sent)
 
         // the game eats the hot dog on the plate up and takes another bite of the one on the floor
-        Assert.True(room.Offer($"shared\tsg\t{rev}\t-1\t0\t1\t1\tb,7,120,2,0,200,400,93,0\tb,1,0,0,0,0,0,0,0"));
+        Assert.True(room.Offer($"shared\tsg\t{rev}\t-1\t0\t1\t1\tb,7,130,2,0,200,400,93,0\tb,1,0,0,0,0,0,0,0"));
         clock += 500;
         batch = Batch(room);
         Assert.Equal("[\"hotdogBun#1\"]", batch.GetProperty("x").GetRawText());
         Assert.Equal(0.5, Rec(batch, "hotdogBun#2").GetProperty("amount").GetDouble());
-        Assert.Equal("""[{"type":"sausage","amount":1}]""", Rec(batch, "hotdogBun#2").GetProperty("parts").GetRawText()); // (kept)
+        Assert.Equal("""[{"type":"sausage","amount":1,"machine":{"cook":13,"cooked":true}}]""", Rec(batch, "hotdogBun#2").GetProperty("parts").GetRawText()); // (kept)
         Hear(room, "{\"t\":\"li\",\"by\":\"win1\",\"n\":2,\"s\":[[" + Rec(batch, "hotdogBun#2").GetRawText() + ",0]],\"x\":[\"hotdogBun#1\"]}");
-        Assert.Contains("bn\t7\t120\t2\t0\t200\t400\t93\t0", BunRows(room)); // (a sausage part without cooking: grilled)
+        Assert.Contains("bn\t7\t130\t2\t0\t200\t400\t93\t0", BunRows(room));
+        // a sausage part without cooking (an older record) is grilled
+        Hear(room, """{"t":"li","by":"web1","n":3,"s":[[{"id":"hotdogBun#2","type":"hotdogBun","amount":0.5,"prep":"assembled","parts":[{"type":"sausage","amount":1}],"place":{"at":"world","pos":[2,0.93,4],"yaw":0}},0]],"x":[]}""");
+        Assert.Contains("bn\t7\t120\t2\t0\t200\t400\t93\t0", BunRows(room));
+        rev = SausageRev(SausageRows(room));
 
         // the web player puts its bun in its hand down on the plate: a new rev, the rows say so
         Hear(room, """{"t":"li","by":"web1","n":9,"s":[[{"id":"hotdogBun#3","type":"hotdogBun","place":{"at":"on","parent":"plate#1","slot":0}},0]],"x":[]}""");
@@ -147,11 +151,13 @@ public sealed partial class PlayerBridgeTests
             await Game(r => r.Contains("sg\t2\t130\t0\t1\t1\t0\t0\t0\t0\t0") && r.Contains("bn\t4\t0\t0\t0\t0\t0\t0\t0"));
 
             // Windows puts the grilled sausage into the bun: on the web the sausage is the bun's part, as cooking.js addTopping
-            await Game(r => r.Any(x => x is "bn\t4\t130\t0\t0\t0\t0\t0\t0" or "bn\t4\t120\t0\t0\t0\t0\t0\t0") && !r.Any(x => x.StartsWith("sg\t", StringComparison.Ordinal)),
+            await Game(r => r.Contains("bn\t4\t130\t0\t0\t0\t0\t0\t0") && !r.Any(x => x.StartsWith("sg\t", StringComparison.Ordinal)),
                 r => Report(r, "b,4,130,0,0,0,0,0,0"));
             var dog = (await web.Next(e => e.TryGetProperty("items", out var items) && !items.TryGetProperty("sausage#1", out _)
                 && items.TryGetProperty("hotdogBun#1", out var b) && b.TryGetProperty("parts", out _), ct)).GetProperty("items").GetProperty("hotdogBun#1");
             Assert.Equal("sausage", dog.GetProperty("parts")[0].GetProperty("type").GetString());
+            Assert.Equal(13, dog.GetProperty("parts")[0].GetProperty("machine").GetProperty("cook").GetDouble()); // (the game's cooking, #3325)
+            Assert.True(dog.GetProperty("parts")[0].GetProperty("machine").GetProperty("cooked").GetBoolean());
             Assert.Equal("assembled", dog.GetProperty("prep").GetString());
 
             // the web player takes a bite and lays the hot dog on the floor; its own hot dog (a sausage it put in a bun) lies there too
@@ -159,7 +165,7 @@ public sealed partial class PlayerBridgeTests
             await web.Do(new { move = new object[] { "hotdogBun#1", new { at = "world", pos = new[] { 2.0, 0.93, 4.0 }, yaw = 0 } } });
             await web.Do(new { create = new object[] { "hotdogBun", new { at = "world", pos = new[] { 2.5, 0.93, 4.0 }, yaw = 0 },
                 new { id = "hotdogBun#2", prep = "assembled", parts = new object[] { new { type = "sausage", amount = 1 } } } } });
-            await Game(r => r.Contains("bn\t7\t120\t1\t0\t200\t400\t93\t0") && r.Contains("bn\t7\t120\t0\t0\t250\t400\t93\t0"));
+            await Game(r => r.Contains("bn\t7\t130\t1\t0\t200\t400\t93\t0") && r.Contains("bn\t7\t120\t0\t0\t250\t400\t93\t0"));
 
             // Windows eats the first hot dog up: gone on the web too
             await Game(r => r.Count(x => x.StartsWith("bn\t", StringComparison.Ordinal)) == 1, r => Report(r, "b,7,120,0,0,250,400,93,0"));

@@ -29,9 +29,10 @@ Generated/Kitchen/Level_l1007_frozen_meals and gives it one BP_LundenFrozenMeals
 Save (KitchenValues, the web saves the life items with their place, pkg and machine): l1007.frozen.p<i>.state (0 in its box,
 1 out, 2 on a plate, 3 eaten), .open, .heat, .bites, .plate (+1), .from (+1). The boxes' counts follow from the states. The
 hand's own save keeps the places. Build after build_microwave.py, before build_hand.py.
-#2341 (the shared room, unreal/Launcher/SharedLife.cs `fm` rows): the pizzas and pirogs out of their boxes (in the hand, on a
-plate, lying loose; unwrapped, heat and bites) and the boxes' counts follow the room's rows; the game tells what it has five
-times a second when it changed (`shared fm`). The ice cream cones stay the game's own.
+#2341 (the shared room, unreal/Launcher/SharedLife.cs `fm` rows): the pizzas, pirogs and ice cream cones out of their boxes
+(in the hand, on a plate, lying loose; unwrapped, heat and bites) and the boxes' counts follow the room's rows; the game tells
+what it has five times a second when it changed (`shared fm`). A cone's flavour is its place among the cones (the export's
+CONE_TYPES in turn): on the wire it is kind 2 + flavour, so a room's chocolate cone takes one of the game's chocolate ones.
 Not ported: the boxes opening and showing their pieces, the rustle and chew sounds, the eating animation, the hint names
 ("den inplastade pizzan", "(het)"), the crumbs on the surface under a bite (#2900's crumbs).
 """
@@ -60,7 +61,8 @@ VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"  # b
 DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #2341: the shared room's table and commands
 ROOM = pp.class_path(ROOM_PATH)
-SHARED_KINDS = 2  # #2341: KINDS shared with the room (SharedLife.Frozen: billys, pirog); the cones stay the game's own
+SHARED_KINDS = 3  # #2341: KINDS shared with the room (SharedLife.FrozenBoxes: billys, gorbys, the cones' box)
+CONE, FLAVOURS = 2, 3  # #2341: KINDS.index("cone"); export-frozen-meals.js CONE_TYPES (the wire's kinds 2, 3, 4)
 HEAT_STEP = 5  # SharedLife.FrozenHeatStep: heat on the wire in steps (MICROWAVE.heat warm / hot / burn are steps)
 STAMP = "Lunden.SpecHash"
 LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
@@ -508,12 +510,21 @@ def int_text(g, value):
     return g.pure(KL + "Conv_IntToString", InInt=value)
 
 
+def wire_kind(g, i):
+    """#2341: piece i's kind on the wire (SharedLife.Frozen): its PKind, a cone's plus its flavour (its place among the cones,
+    which the export gives the flavours in turn)."""
+    kind = g.item(g.get("PKind"), i)
+    first = g.pure(AL + "Array_Find", TargetArray=g.get("PKind"), ItemToFind=g.pure(KL + "Conv_StringToInt", InString=str(CONE)))  # (a typed int for the wildcard)
+    flavour = g.op("Percent_IntInt", A=g.op("Subtract_IntInt", A=i, B=first), B=FLAVOURS)
+    return g.op("Add_IntInt", A=kind, B=g.op("SelectInt", A=flavour, B=0, bPickA=ieq(g, kind, CONE)))
+
+
 def share_functions(bp, me):
-    """#2341: the pizzas and pirogs and their boxes' counts in the shared room (unreal/Launcher/SharedLife.cs, its comment has
+    """#2341: the pizzas, pirogs and ice cream cones and their boxes' counts in the shared room (unreal/Launcher/SharedLife.cs, its comment has
     the wire). The game knows no room ids: it tells what it has (ShareFrozen, five times a second when it changed) and rebuilds
     its pieces from the room's rows whenever their rev is new (ApplySharedFrozen): the one in the hand takes the first row of
     its kind, the box the last free ones. Offline nothing changes."""
-    # FrozenReport() -> Text: `<billys> <gorbys>` (the pieces still in each box) and `k,w,o,h,n,p,x,y,z,yaw` per piece out of
+    # FrozenReport() -> Text: `<billys> <gorbys> <cones>` (the pieces still in each box) and `k,w,o,h,n,p,x,y,z,yaw` per piece out of
     # its box (w 1 in the hand, 4 on a plate, 7 lying loose); its heat in HEAT_STEP steps, so a warming one is told about once
     # a second
     g, _ = pp.function(bp, "FrozenReport", [], [("Text", pp.STRING)])
@@ -541,7 +552,7 @@ def share_functions(bp, me):
         return g.op("SelectInt", A=value, B=0, bPickA=cond)
 
     heat = g.op("Multiply_IntInt", A=g.op("FTrunc", A=g.op("Divide_DoubleDouble", A=g.item(g.get("PHeat"), i), B=float(HEAT_STEP))), B=HEAT_STEP)
-    fields = [g.item(g.get("PKind"), i), w, g.op("SelectInt", A=1, B=0, bPickA=g.op("NotEqual_IntInt", A=g.item(g.get("POpen"), i), B=0)),
+    fields = [wire_kind(g, i), w, g.op("SelectInt", A=1, B=0, bPickA=g.op("NotEqual_IntInt", A=g.item(g.get("POpen"), i), B=0)),
               heat, g.item(g.get("PBites"), i), only(ieq(g, w, 4), plate),
               *[only(loose, g.op("Round", A=pp.out(at, k))) for k in "XYZ"], only(loose, g.op("Round", A=yaw))]
     g.set("ShareText", join_text(g, [g.get("ShareText"), join_text(g, [int_text(g, f) for f in fields], ",")], "\t"))
@@ -565,8 +576,8 @@ def share_functions(bp, me):
     g.set("ShareSent", report)
     g.set("ShareShared", g.op("Add_IntInt", A=g.get("ShareShared"), B=1))
 
-    # ApplySharedFrozen(Packet): the Shared table's `fm-rev <rev> <billys> <gorbys>` and `fm k w o h n p x y z yaw` rows; a new
-    # rev rebuilds the pizzas and pirogs and the boxes' counts from them
+    # ApplySharedFrozen(Packet): the Shared table's `fm-rev <rev> <billys> <gorbys> <cones>` and `fm k w o h n p x y z yaw` rows;
+    # a new rev rebuilds the pizzas, pirogs and cones and the boxes' counts from them
     g, p = pp.function(bp, "ApplySharedFrozen", [("Packet", pp.STRING)])
     g.branch(g.pure(KL + "NotEqual_StrStr", A=p["Packet"], B=g.get("SharePacket")))
     g.set("SharePacket", p["Packet"])
@@ -598,14 +609,14 @@ def share_functions(bp, me):
     g.run(AL + "Array_Insert", TargetArray=g.get("ShareOrder"), NewItem=i, Index=0)
     g.fork(loose, g.y + 200).run(AL + "Array_Add", TargetArray=g.get("ShareOrder"), NewItem=i)
     g.exec = done
-    # each row: the first piece of its kind still free
+    # each row: the first piece of its kind (a cone: of its flavour) still free
     row, _, done = g.loop(g.get("ShareRows"))
     f = local_value(g, "F", pp.array(pp.STRING), split_text(g, row, "\t"))
     n = [g.pure(KL + "Conv_StringToInt", InString=g.item(f, j)) for j in range(1, 11)]  # k w o h n p x y z yaw
     g.set("ShareW", -1)
     g.set("ShareAt", -1)
     s, j, inner = g.loop(g.get("ShareOrder"))
-    g.branch(both(g, ieq(g, g.get("ShareW"), -1), ieq(g, g.item(g.get("PKind"), s), n[0])))
+    g.branch(both(g, ieq(g, g.get("ShareW"), -1), ieq(g, wire_kind(g, s), n[0])))
     g.set("ShareW", s)
     g.set("ShareAt", j)
     g.exec = inner
@@ -615,7 +626,7 @@ def share_functions(bp, me):
     put(g, "PState", s, g.op("SelectInt", A=2, B=1, bPickA=ieq(g, n[1], 4)))
     put(g, "POpen", s, g.op("Clamp", Value=n[2], Min=0, Max=1))
     put(g, "PHeat", s, g.op("Conv_IntToDouble", InInt=n[3]))
-    put(g, "PBites", s, g.op("Clamp", Value=n[4], Min=0, Max=g.op("Subtract_IntInt", A=g.item(g.get("KindBites"), n[0]), B=1)))
+    put(g, "PBites", s, g.op("Clamp", Value=n[4], Min=0, Max=g.op("Subtract_IntInt", A=g.item(g.get("KindBites"), g.item(g.get("PKind"), s)), B=1)))
     put(g, "PPlate", s, g.op("SelectInt", A=n[5], B=-1, bPickA=ieq(g, n[1], 4)))
     put(g, "PFrom", s, -1)
     thing = g.item(g.get("Pieces"), s)
