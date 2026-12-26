@@ -60,6 +60,7 @@ import squirrel_nut_hand  # noqa: E402  #2947
 import hall_hand  # noqa: E402  #2899
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
+import fish_share  # noqa: E402  #2341: another player's fish finger taken over
 import fryer_fries  # noqa: E402
 import frozen_hand  # noqa: E402  #2933
 import toaster_hand  # noqa: E402  #2341
@@ -539,6 +540,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         # #2341: the sandwich's E (BP_LundenSandwich.Use): a slice out of the bag, the tools at the food, a slice or a cheese /
         # cucumber slice taken, laid on the board, a plate or a worktop; the hand's lock while it holds one
         h = sandwich_hand.use(h, me, acted)
+    if oven and pp.ASSETS.does_asset_exist(fish_share.OVEN_PATH):
+        h = fish_share.hand_use(h, oven, acted)  # #2341: another player's fish finger lying somewhere taken over
     if coffee:
         kitchen, missing = kitchen_actor(h, coffee)
         uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),

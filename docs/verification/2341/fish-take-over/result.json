@@ -1,0 +1,137 @@
+{
+ "source": "47afbab638df44b43937fca801d3678569135379",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "our fish finger is a pool without an id, and the room's x0 … x7 are view-only slots after the 53 things",
+   "ok": true,
+   "count": 66
+  },
+  {
+   "check": "the slots are found and hidden",
+   "ok": true,
+   "rooms": 8
+  },
+  {
+   "check": "the room's finger lies there with its bite, out of our pack too",
+   "ok": true,
+   "taken": 1,
+   "scale": 0.7142857142857143
+  },
+  {
+   "check": "a second one, raw and whole, counts the pack down again",
+   "ok": true
+  },
+  {
+   "check": "one held by another player is not seen and is out of our pack",
+   "ok": true
+  },
+  {
+   "check": "eaten by them it does not come back into our pack",
+   "ok": true
+  },
+  {
+   "check": "put back into their carton it is back in ours",
+   "ok": true
+  },
+  {
+   "check": "E takes our fish finger out of the pack",
+   "ok": true
+  },
+  {
+   "check": "ours takes the room's first free id and tells it",
+   "ok": true,
+   "sent": [
+    "shared\tth\tx1\ttake"
+   ]
+  },
+  {
+   "check": "ours is told as {b, c}",
+   "ok": true,
+   "told": "\t{%22b%22:1,%22c%22:0.5}"
+  },
+  {
+   "check": "the last bite eats it",
+   "ok": true
+  },
+  {
+   "check": "eaten, ours goes home used up",
+   "ok": true,
+   "sent": [
+    "shared\tth\tx1\ttake",
+    "shared\tth\tx1\thome\tused"
+   ],
+   "local": "home",
+   "last": "home",
+   "slots": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "index": 92,
+   "other": false,
+   "wire": "x1",
+   "used": true
+  },
+  {
+   "check": "E takes the next fish finger",
+   "ok": true
+  },
+  {
+   "check": "it keeps its id",
+   "ok": true,
+   "sent": [
+    "shared\tth\tx1\ttake",
+    "shared\tth\tx1\thome\tused",
+    "shared\tth\tx1\ttake"
+   ]
+  },
+  {
+   "check": "taken by another player it is out of our hand and pack, the id goes to the slot, the count holds",
+   "ok": true,
+   "taken": 4,
+   "before": 4
+  },
+  {
+   "check": "they put it back into their carton: one more in ours",
+   "ok": true
+  },
+  {
+   "check": "the room's lying finger can be aimed at",
+   "ok": true
+  },
+  {
+   "check": "E takes the other player's finger over: ours in the hand with its bite and cooking, the slot empty",
+   "ok": true,
+   "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_hob.Level_l1007_hob:PersistentLevel.TargetPoint_3' (0x0000022EAD3AAA00) Class 'TargetPoint'>",
+   "bitten": 1,
+   "cook": 9.0,
+   "taken": 3,
+   "before": 3
+  },
+  {
+   "check": "ours takes that finger's id and tells the take",
+   "ok": true,
+   "sent": [
+    "shared\tth\tx1\thome\tused",
+    "shared\tth\tx1\ttake",
+    "shared\tth\tx0\ttake"
+   ],
+   "wire": "x0"
+  },
+  {
+   "check": "the room's echo keeps it ours",
+   "ok": true
+  }
+ ],
+ "takeOverAim": {
+  "target": [
+   522.0,
+   484.0,
+   93.8
+  ],
+  "handHit": "Fish pack use"
+ }
+}

@@ -21,7 +21,8 @@ left with their cooking; a serving the room has at home is eaten (the web's `use
 The fish fingers ('x<i>', fish_share.py): our one finger has no fixed id (its `Pool` "x"): Claim gives it the first the room
 has at home (or still says is ours) when it leaves its pack, and it keeps it until somebody else takes it, when the room's
 finger goes to the view-only slot of that id. Such a slot (no hand item) is a mirror: Mirror shows what the room says and
-the oven's ShareMirror counts our pack. A thing eaten goes home `used` (`\tused`, the room's `x`: 1; ShareUsed, USED).
+the oven's ShareMirror counts our pack. Taken over with E (the oven's TakeRoomFish), ours takes that slot's id in Report
+(FishTakeOver) and tells the take. A thing eaten goes home `used` (`\tused`, the room's `x`: 1; ShareUsed, USED).
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -302,6 +303,22 @@ def build(bp, hand_cls, room_cls):
     put(g, "LastMode", k, mode)
     put(g, "LastPlace", k, where)
     put(g, "LastTurn", k, turn)
+    # #2341: our pool thing taken over from another player's (E on their fish finger lying somewhere, the oven's
+    # TakeRoomFish): it takes that finger's id now, whatever it had, and tells the take of it
+    if pp.ASSETS.does_asset_exist(OVEN):
+        typed, skip = holder(g, OVEN)
+        slot = g.get("FishTakeOver", pp.class_path(OVEN), typed)
+        mine = g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=g.item(g.get("Pool"), k), B=""), g.op("GreaterEqual_IntInt", A=slot, B=0)))
+        taken = local_value(g, "TakenId", pp.STRING, g.pure(S + "Concat_StrStr", A=g.item(g.get("Pool"), k),
+                                                           B=g.pure(S + "Conv_IntToString", InInt=slot)))
+        twin = local_value(g, "TakenTwin", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("WireIds"), ItemToFind=taken))
+        put(g, "WireIds", k, taken)
+        alone = g.branch(both(g, g.op("GreaterEqual_IntInt", A=twin, B=0), g.op("NotEqual_IntInt", A=twin, B=k)))
+        put(g, "SeenRev", k, g.item(g.get("SeenRev"), twin))  # (the room's last row of that id is the slot's, already seen)
+        rejoin(g, alone)
+        put(g, "HeldByOther", k, False)
+        g.set("FishTakeOver", -1, pp.class_path(OVEN), typed)
+        rejoin(g, mine, skip)
     # #2341: a thing of a pool without its room id yet (our fish finger out of its pack) takes one now
     unclaimed = g.branch(both(g, g.pure(S + "NotEqual_StrStr", A=g.item(g.get("Pool"), k), B=""),
                               string_eq(g, g.item(g.get("WireIds"), k), "")))

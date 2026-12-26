@@ -10,7 +10,10 @@ one fish finger of its own (BP_LundenHob's Fish, counted out of the pack by Fish
 - Slot i (`kitchen-fish-finger-room-<i>`, no hand item) shows the room's `x<i>` of another player (ShareMirror): lying
   somewhere it lies there here with its bites and cooking, held or at home it is not seen. Out of the room's carton by
   somebody else (held or lying) it counts our pack down once (fishShare.out, `sharedOut`); back home not eaten (`used`)
-  it counts it up again (fishShare.home). It cannot be taken in Windows (a web player's finger is theirs to eat).
+  it counts it up again (fishShare.home). Lying, its grab box is on: E with an empty hand takes it over (TakeRoomFish,
+  build_hand.py's TryUse; the web's take of any finger lying out): our one finger becomes it (its bites and cooking, at its
+  place) unless ours is out already ("Lägg tillbaka fiskpinnen du har tagit först"), and BPC_LundenSharedThings gives ours
+  the slot's id (FishTakeOver) before it tells the take; the pack's count stays, the room's finger was counted out already.
 - What a lying finger carries: `{"b":<bites>,"c":<cooking in eighths of FISH.fry.seconds>}` (fishShare.save), none in
   the pack. Eaten, ours goes home `used` (ShareUsed: the room tells it as `x`: 1, fishShare.usedUp), so the others do
   not count it back into their carton.
@@ -23,12 +26,13 @@ from build_pilot_doors import attach
 
 SLOTS = 8  # the room's x0 … x7 are shown (THING_SYNC.max.x is 40; *guess*: a few players with a finger or two each)
 OWN = "kitchen-fish-finger"  # export-hob.js FISH_ID, the hob's one finger
+OVEN_PATH = "/Game/Lunden/Kitchen/BP_LundenOven"
 POOL = "x"  # src/config.js THING_SYNC.max: `x` the fish fingers by their index in the carton's pool
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 MID = pp.BP.get_object_reference_type(u.MaterialInstanceDynamic)
 Q = "%22"  # a quote as the launcher's bridge carries it (PresencePacket.EncodeName)
 S = "KismetStringLibrary:"
-OWN_FUNCTIONS = ("FishShareData", "FishShareLoad", "FishShareOther", "FishShareSpent", "FishRoomShape")
+OWN_FUNCTIONS = ("FishShareData", "FishShareLoad", "FishShareOther", "FishShareSpent", "FishRoomShape", "TakeRoomFish")
 # what BPC_LundenSharedThings calls on the oven (the fries' through fryer_fries.SHARE_FUNCTIONS)
 FUNCTIONS = (*OWN_FUNCTIONS, "ShareData", "ShareLoad", "ShareOther", "ShareSpent", "ShareUsed", "ShareMirror")
 
@@ -40,7 +44,11 @@ def room_ids():
 
 def variables():
     return {"FishRoom": pp.array(ACTOR), "FishRoomParts": pp.array(ACTOR), "FishRoomMids": pp.array(MID),
-            "FishRoomOut": pp.array(pp.BOOL), "FishEaten": pp.BOOL, "FishRoomSlot": pp.INT, "FishShareText": pp.STRING}
+            "FishRoomOut": pp.array(pp.BOOL), "FishEaten": pp.BOOL, "FishRoomSlot": pp.INT, "FishShareText": pp.STRING,
+            # #2341: taking another player's finger over: the slots' grab boxes, what a lying one carries, the slot ours
+            # takes the id of (-1 none; BPC_LundenSharedThings reads and clears it), how many were taken over
+            "FishRoomBoxes": pp.array(ACTOR), "FishRoomData": pp.array(pp.STRING), "FishRoomLying": pp.array(pp.BOOL),
+            "FishTakeOver": pp.INT, "FishTakenOver": pp.INT}
 
 
 def place(actors, home, mesh_path):
@@ -50,7 +58,7 @@ def place(actors, home, mesh_path):
     mesh = u.load_asset(mesh_path)
     if not mesh:
         raise RuntimeError("The hob's fish finger mesh is missing: " + mesh_path)
-    roots, parts = [], []
+    roots, parts, boxes = [], [], []
     for i, item in enumerate(room_ids()):
         at = home + u.Vector(0, 3 * i, -30)  # (under the oven's floor, out of sight until the room shows one)
         root = actors.spawn_actor_from_class(u.TargetPoint, at)
@@ -66,10 +74,12 @@ def place(actors, home, mesh_path):
         part.set_actor_hidden_in_game(True)
         attach(part, root)
         box = visibility_pick(actors, root, f"Room fish finger {i} grab", "carry:" + item, (at.x, at.y, at.z), (2.0, 2.0, 2.0))
-        box.set_actor_enable_collision(False)
+        box.set_actor_enable_collision(False)  # (ShareMirror turns it on while the room's finger lies here)
+        boxes.append(box)
         roots.append(root)
         parts.append(part)
-    return {"FishRoom": roots, "FishRoomParts": parts, "FishRoomOut": [False] * SLOTS}
+    return {"FishRoom": roots, "FishRoomParts": parts, "FishRoomOut": [False] * SLOTS, "FishRoomBoxes": boxes,
+            "FishRoomData": [""] * SLOTS, "FishRoomLying": [False] * SLOTS, "FishTakeOver": -1}
 
 
 def merge(g, *pins):
@@ -209,6 +219,10 @@ def build(bp, me, names):
           bSizeToFit=True)
     lying = g.pure(S + "EqualEqual_StrStr", A=p["Mode"], B="world")
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("FishRoomParts"), slot), bNewHidden=g.op("Not_PreBool", A=lying))
+    # (lying, it can be taken over with E: its grab box on, what it carries kept)
+    g.run("Actor:SetActorEnableCollision", target=g.item(g.get("FishRoomBoxes"), slot), bNewActorEnableCollision=lying)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FishRoomLying"), Index=slot, Item=lying, bSizeToFit=True)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FishRoomData"), Index=slot, Item=p["Data"], bSizeToFit=True)
     seen = g.branch(lying)
     bites, cook = parse(g, p["Data"])
     bitten = g.op("Conv_IntToDouble", InInt=g.op("Clamp", Value=bites, Min=0, Max=g.op("Subtract_IntInt", A=g.get("FishBites"), B=1)))
@@ -220,3 +234,60 @@ def build(bp, me, names):
           ParameterName="BaseColorFactor", Value=crumbs(g, seconds))
     merge(g, g.exec, seen)
     g.run(pp.class_path("/Game/Lunden/Kitchen/BP_LundenHob") + ":SaveHob", target=g.get("Hob"))
+
+
+def take_over(bp, me, names):
+    """TakeRoomFish(Hit) -> Used, Grab: E with an empty hand on another player's finger lying somewhere (a slot's grab box):
+    ours becomes it there (its bites and cooking), out of the pack without counting it again (the room's was counted out),
+    the slot empty; Grab is our finger's box for the hand to take. Ours already out: refused, Used."""
+    hob_path = names.hob.get_path_name()
+    g, p = pp.function(bp, "TakeRoomFish", [("Hit", ACTOR)], [("Used", pp.BOOL), ("Grab", ACTOR)])
+    g.set("FishRoomSlot", g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("FishRoomBoxes"), ItemToFind=p["Hit"]))
+    none = g.branch(g.op("GreaterEqual_IntInt", A=g.get("FishRoomSlot"), B=0))
+    slot = g.get("FishRoomSlot")
+    gone = g.branch(g.op("BooleanAND", A=g.item(g.get("FishRoomLying"), slot), B=g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hob"))))
+    out = g.branch(g.op("Not_PreBool", A=names.hob_get(g, "FishOut")))
+    bites, cook = parse(g, g.item(g.get("FishRoomData"), slot))
+    g.set("FishBitten", g.op("Clamp", Value=bites, Min=0, Max=g.op("Subtract_IntInt", A=g.get("FishBites"), B=1)))
+    g.set("FishCook", g.op("Multiply_DoubleDouble", A=g.op("FClamp", Value=cook, Min=0.0, Max=4.0), B=g.get("FishSeconds")))
+    for flag in ("FishOnTray", "FishInPan", "FishInFryer", "FishEaten"):
+        g.set(flag, False)
+    g.set("FishOut", True, hob_path, g.get("Hob"))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=names.hob_get(g, "Fish"),
+          NewLocation=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("FishRoom"), slot)),
+          NewRotation=g.pure("Actor:K2_GetActorRotation", target=g.item(g.get("FishRoom"), slot)), bSweep=False, bTeleport=True)
+    for array, value in (("FishRoomOut", False), ("FishRoomLying", False)):
+        g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get(array), Index=slot, Item=value, bSizeToFit=True)
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("FishRoomParts"), slot), bNewHidden=True)
+    g.run("Actor:SetActorEnableCollision", target=p["Hit"], bNewActorEnableCollision=False)
+    g.set("FishTakeOver", slot)
+    g.set("FishTakenOver", g.op("Add_IntInt", A=g.get("FishTakenOver"), B=1))
+    g.run(pp.class_path("/Game/Lunden/Kitchen/BP_LundenHob") + ":SaveHob", target=g.get("Hob"))
+    g.ret(Used=False, Grab=names.hob_get(g, "FishBox"))
+    r = g.fork(out, 600)
+    r.run(me + ":Refuse", Text="Lägg tillbaka fiskpinnen du har tagit först")  # (BP_LundenHob's own text for the pack)
+    r.ret(Used=True)
+    merge(g, none, gone)
+    g.ret(Used=False)
+
+
+def hand_use(h, oven_cls, acted):
+    """Chain on `h` in BPC_LundenHand.TryUse (#2341): an empty hand at another player's fish finger lying somewhere takes it
+    over (BP_LundenOven.TakeRoomFish): the hand then takes our finger's box; a refusal is the E's answer."""
+    path = pp.class_path(OVEN_PATH)
+    found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=path)
+    missing = h.branch(h.op("BooleanAND", A=h.pure("KismetSystemLibrary:IsValid", Object=found),
+                            B=h.op("Less_IntInt", A=h.get("Held"), B=0)))
+    typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), oven_cls)
+    uses = h.run(path + ":TakeRoomFish", target=typed, Hit=h.get("HitActor"))
+    unused = h.branch(pp.out(uses, "Used"))
+    acted(h)
+    h = h.fork(unused, h.y + 250)
+    grab = pp.out(uses, "Grab")
+    same = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=grab))
+    h.set("HitActor", grab)  # (our finger, where theirs lay: the hand's own take follows)
+    onward = h.named("Utilities|FlowControl|Sequence")
+    h.step(onward, exec_out="then_0")
+    for pin in (same, missing):
+        pp.link(pin, pp.inp(onward, "execute"))
+    return h

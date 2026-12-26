@@ -2515,7 +2515,11 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   first the room has at home, when it leaves the pack. It keeps that id until another player takes it; then it is out of
   our hand and pack, and the slot of that id shows the room's finger (`Mirror`, the oven's `ShareMirror`). A slot lying
   somewhere shows its bites and cooking. Held or lying, it counts our pack down once (`fishShare.out`), and back home not
-  eaten it counts it up again (`fishShare.home`). A slot cannot be taken in Windows. What a lying finger carries is
+  eaten it counts it up again (`fishShare.home`). A slot lying somewhere has its grab box on: E with an empty
+  hand takes it over (the oven's `TakeRoomFish`, from `BPC_LundenHand.TryUse`; the web takes any finger lying out): our
+  finger becomes it where it lay, with its bites and cooking, without counting the pack again, and
+  `BPC_LundenSharedThings.Report` gives ours that slot's id (`FishTakeOver`) before it tells `take`. With ours already out
+  it is refused ("Lägg tillbaka fiskpinnen du har tagit först": Unreal has one finger). What a lying finger carries is
   `{"b":<bites>,"c":<eighths of FISH.fry.seconds>}`, and nothing in the pack. Ours goes home `used` once eaten (the
   oven's `ShareUsed`, also true for a serving of fries), sent as `shared th <id> home used`. The launcher sends that as the
   room's `x`: 1 and writes `used` as the seventh field of a home row it hears with `x`: 1. Test:

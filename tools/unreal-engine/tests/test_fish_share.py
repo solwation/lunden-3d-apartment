@@ -1,6 +1,7 @@
 """#2341: the fish fingers 'x<i>' in the shared room (main.js fishShare): another player's finger lying by the fryer with
 its bites and cooking, the pack counted down for every finger out of the room's carton and up again for one put back,
-ours taking the first free id when it leaves the pack, eaten as `used`, and taken over by another player. The script is
+ours taking the first free id when it leaves the pack, eaten as `used`, taken over by another player, and (#2341) another
+player's finger lying by the fryer taken over by us with E. The script is
 the launcher here: it feeds BPC_LundenSharedThings the Shared rows as the launcher writes them and reads what it sends."""
 
 import json
@@ -250,6 +251,24 @@ def run():
               and ov("FishRoomOut")[1] and hb("FishTaken") == before, taken=hb("FishTaken"), before=before)
         yield from step(row("x1", "home"))
         check("they put it back into their carton: one more in ours", hb("FishTaken") == before - 1)
+
+        # #2341: E with an empty hand on another player's finger lying by the fryer (x0: one bite, 1.5 x golden) takes it
+        # over: ours becomes it there and takes its id; the pack's count stays (theirs was counted out already)
+        before = hb("FishTaken")
+        box = ov("FishRoomBoxes")[0]
+        check("the room's lying finger can be aimed at", box.get_actor_enable_collision())
+        yield from use(box.get_actor_location(), (506, 458))
+        result["takeOverAim"] = result.get("lastAim")
+        check("E takes the other player's finger over: ours in the hand with its bite and cooking, the slot empty",
+              held() == fish and ov("FishBitten") == 1 and abs(ov("FishCook") - 1.5 * oven_spec["fish"]["seconds"]) < 0.01
+              and hb("FishOut") and hb("FishTaken") == before and ov("FishRoomParts")[0].get_editor_property("hidden")
+              and ov("FishTakenOver") == 1 and not box.get_actor_enable_collision(),
+              held=str(held()), bitten=ov("FishBitten"), cook=ov("FishCook"), taken=hb("FishTaken"), before=before)
+        yield from step()
+        check("ours takes that finger's id and tells the take", wire_of("kitchen-fish-finger") == "x0"
+              and "shared\tth\tx0\ttake" in sent() and ov("FishTakeOver") == -1, sent=sent()[-3:], wire=wire_of("kitchen-fish-finger"))
+        yield from step(row("x0", "held", mine=True))
+        check("the room's echo keeps it ours", held() == fish and wire_of("kitchen-fish-finger") == "x0")
         yield from look(spot, (505, 450))
         u.log("LUNDEN_FISH_SHARE_PIE_OK")
     finally:

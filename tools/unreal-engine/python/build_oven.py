@@ -1108,6 +1108,7 @@ def build_blueprint():
     use(bp, me, names)
     eat(bp, me, names)
     fish_share.build(bp, me, names)  # #2341 (after the fries' share functions, which it calls)
+    fish_share.take_over(bp, me, names)  # #2341: E takes another player's finger lying somewhere over
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":RestoreOven")
