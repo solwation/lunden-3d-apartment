@@ -1,4 +1,5 @@
 [
+  {"id": 2369, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet finns tomten på julafton och nyårsfirandet kvar även efter att världen uppdaterats.", "issues": [2359]},
   {"id": 2368, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet tar du brödskivor ur påsen med E, hyvlar ost och skär gurka på skärbrädan och lägger skivorna på mackan med handen.", "issues": [2341], "group": "kitchen"},
   {"id": 2367, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet har figurernas hud varmare kinder, nästipp och läppkant, mjukare skuggor i ansiktet och fina former kring mun och kindben.", "issues": [2348], "group": "avatars"},
   {"id": 2366, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet hamnar figurens hår under kepsen, mössan eller hatten i stället för att sticka ut genom den.", "issues": [2348], "group": "avatars"},

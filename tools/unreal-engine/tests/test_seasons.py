@@ -56,7 +56,9 @@ if not u.EditorLoadingAndSavingUtils.load_map(MAP):
 editor_actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
 TREE, CORNER, SNOWMAN = "season:christmas", "season:outsideChristmas", "season:snowman"
 roots = [a for a in editor_actors if "kind:furniture" in tags(a) and "seasonal" in tags(a) and SNOWMAN not in tags(a)]
-expected_types = {TREE: ["xmastree"], CORNER: ["armchair", "floorlamp", "ottoman", "randerstable"]}
+# The corner group includes the loose things standing on its pieces (src/christmas.js: "what stands on such a piece goes
+# with it"): the book on the side table (src/book.js) is exported as its own furniture root with the same window (#2359).
+expected_types = {TREE: ["xmastree"], CORNER: ["armchair", "book", "floorlamp", "ottoman", "randerstable"]}
 types = {TREE: [], CORNER: []}
 actor_ids = {TREE: set(), CORNER: set()}
 windows = {}
@@ -183,6 +185,15 @@ def seasons_test():
                 raise RuntimeError(f"{group}: hidden/collision {states}; should show {should_show}")
             return states.pop()
 
+        # #2359: the world clock (#2349) gives Sky its civil date after BeginPlay; the component follows it on its next
+        # ClockTick (0.25 s), so wait for it to publish the Sky date before checking today's state.
+        sky = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"))
+        sky_key = lambda: sky.get_editor_property("Year") * 10000 + sky.get_editor_property("Month") * 100 + sky.get_editor_property("Day")
+        caught_up = time.monotonic() + 10
+        while seasons.get_editor_property("CalendarDate") != sky_key() and time.monotonic() < caught_up:
+            yield
+        u.log("LUNDEN_SEASONS_TEST Sky " + json.dumps({k: sky.get_editor_property(k) for k in ("Year", "Month", "Day", "Hour")})
+              + f" CalendarDate {seasons.get_editor_property('CalendarDate')} ClockDriven {seasons.get_editor_property('ClockDriven')}")
         today = datetime.date.today()
         want = web_rule(today.year, today.month, today.day, FROM, TO)
         hidden, solid = state(TREE, want)

@@ -112,7 +112,8 @@ def season_world_clock():
         for name, actors in groups.items():
             if not actors:
                 raise RuntimeError(f"Missing authored seasonal group {name}")
-        for name, roots in (("christmas", 1), ("corner", 4)):
+        # The corner: armchair, ottoman, floor lamp, side table and the book on it (a loose thing goes with its piece).
+        for name, roots in (("christmas", 1), ("corner", 5)):
             actors = groups[name]
             root_count = sum(actor.actor_has_tag("kind:furniture") for actor in actors)
             lamp_count = sum(any(str(tag).startswith("lamp:") for tag in actor.tags) for actor in actors)

@@ -1026,14 +1026,23 @@ def build_level(cls, C, R, meshes, text_mat, kinds):
         raise RuntimeError("Could not save " + patio.LEVEL)
 
 
+def placed(bp):
+    """#2359: build_interaction.py rebuilds Level_l1007_interaction from the import and drops the actor this builder
+    placed, so an up-to-date class alone is not enough: the level must hold exactly one actor of it with TAG."""
+    if not u.EditorLoadingAndSavingUtils.load_map(patio.LEVEL):
+        return False
+    found = [a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if a.actor_has_tag(TAG)]
+    return len(found) == 1 and found[0].get_class() == bp.generated_class()
+
+
 def main(argv):
     C, R = contract(), rows()
     stamp = signature(R)
     bp = ASSETS.load_asset(PATH) if ASSETS.does_asset_exist(PATH) else None
-    exact = bp is not None and ASSETS.get_metadata_tag(bp, STAMP) == stamp
+    exact = bp is not None and ASSETS.get_metadata_tag(bp, STAMP) == stamp and placed(bp)
     if "--check" in argv:
         if not exact:
-            raise RuntimeError("The Santa assets are missing or stale: run build_santa.py")
+            raise RuntimeError("The Santa assets are missing, stale or not placed: run build_santa.py")
         u.log(f"LUNDEN_SANTA_OK check {stamp[:16]}")
         return
     if exact and "--force" not in argv:

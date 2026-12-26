@@ -2760,6 +2760,10 @@ The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inc
   The component sits on `BP_LundenPlayerController` through `player-extensions.json` (row `Seasons`), so `L_Lunden` and
   the pilot map get it without opening a level. Tests call `ApplySeason` with a fixed date, or `ApplySeasonAt` with a
   date and hour (the test hooks).
+- **Corner group (#2359).** `season:outsideChristmas` covers the armchair, ottoman, floor lamp, side table and the book
+  on the side table (a loose thing goes with its piece, as in `src/christmas.js`): five roots. The world clock gives the
+  Sky its date a moment after BeginPlay; the component follows on its next `ClockTick` (0.25 s), so `test_seasons.py`
+  waits for `CalendarDate` to match the Sky before it checks today's state.
 - **Not ported (G20).** The web recalculates coverage when the player rearranges furniture. Unreal uses the poses at export. The kitchen calendar's
   date choice, sub-levels streamed in after BeginPlay (all are `always` today), the tree's animated light string and the rest of G20
   are not ported; New Year and its fireworks are #2709 ([New Year on the TVs](#new-year-on-the-tvs-flutes-and-fireworks-2359-2709)),
@@ -11725,7 +11729,9 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   quarter-hour timeline. `--check` fails when the transcribed web bodies change; `tests/santa-contract.test.mjs` checks it.
 - **Game:** `build_santa.py` (after `import_world.py --zones santa` and `build_lounge_tv.py`, on `Level_l1007_interaction`)
   builds `BP_LundenSanta` in `Generated/ChristmasEve` (not `Generated/Santa`: on Windows that is the zone's own folder,
-  which `import_world.py` clears). Every frame it follows `santaState`:
+  which `import_world.py` clears). #2359: `build_interaction.py` rebuilds `Level_l1007_interaction` from the import, so
+  the builder (and `--check`) counts the class as current only when the level still holds its one `santa:l1007` actor;
+  otherwise it builds again (as `build_new_year.py` does for `new-year:l1007`). Every frame it follows `santaState`:
   - Away, sitting or asleep, with the web's two poses; "Zzzzz" rises over the sleeper. It ticks after the Sky (as New
     Year does), so it reads the same civil hour the Sky shows.
   - His seat is taken while he sits, and the whole sofa while he sleeps (the web's `Santa.reserves`, #3057). His seat is
