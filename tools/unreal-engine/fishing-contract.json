@@ -1,14 +1,14 @@
 {
  "version": 1,
  "sources": {
-  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
   "src/fishing.js": "3072143bea7d45cf82348fb1212e4544bbc8467cbb07685b079a282b9c874ab4",
   "src/riverfishswim.js": "0cdbb3d409585d966b424d09f77cfc8ca11889c7c2749776a7de40280d788c8e",
   "src/cookrules.js": "5920e56fc509aac7b90afea012f20252f93bbaa707f1ce47bc9b54c15cba4aee",
   "src/caughtfish.js": "f3230c42d0494cb1cb11dba15d38e216b8596f545f408e7656a7ad6e74a0491c",
   "src/keep.js": "b34912eb232efdf85257fd37c8a9fc8f3bc2e7e06a90a582e2beba2fb344274d",
   "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-  "tools/unreal-engine/fishing-contract.mjs": "88a0619a58880d58c72561eb95b1dafb396f51009a2bb41d70621c5c0ac7c633"
+  "tools/unreal-engine/fishing-contract.mjs": "7bf9e733d290fd68072d032ca232a372aaa2b5945ec73c25612f2382b30426cb"
  },
  "wait": {
   "minSeconds": 3,

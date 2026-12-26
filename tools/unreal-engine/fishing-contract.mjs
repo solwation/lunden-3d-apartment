@@ -126,7 +126,7 @@ export function contract() {
     const name = fishSpec(id).spec.name;
     return { id, species: name, cm: catchCm(id, 0, RF.seed, F.species[name]?.cm ?? [15, 40]) };
   });
-  const sources = Object.fromEntries(SOURCES.map((f) => [f, hash(fs.readFileSync(new URL(`../../${f}`, import.meta.url)))]));
+  const sources = Object.fromEntries(SOURCES.map((f) => [f, hash(fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'))]));
   return {
     version: 1,
     sources,
@@ -146,7 +146,7 @@ const out = new URL('./fishing-contract.json', import.meta.url);
 if (import.meta.url === `file://${process.argv[1]}`) {
   const text = JSON.stringify(contract(), null, 1) + '\n';
   if (process.argv.includes('--check')) {
-    if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== text) { console.error('fishing-contract.json is stale: run node tools/unreal-engine/fishing-contract.mjs'); process.exit(1); }
+    if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') !== text) { console.error('fishing-contract.json is stale: run node tools/unreal-engine/fishing-contract.mjs'); process.exit(1); }
     console.log('fishing-contract.json is current');
   } else { fs.writeFileSync(out, text); console.log('wrote', out.pathname); }
 }

@@ -74,7 +74,7 @@ if (process.argv.includes('--write')) {
   for (const [file, text] of Object.entries(files)) writeFileSync(file, text);
   console.log(`wrote frost-2610.json and frost-params.json (${grid.length} grid states, ${series.length} series hours, ${frosty} frosty, ${partial} partial)`);
 } else {
-  const stale = Object.entries(files).filter(([file, text]) => { try { return readFileSync(file, 'utf8') !== text; } catch { return true; } });
+  const stale = Object.entries(files).filter(([file, text]) => { try { return readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text; } catch { return true; } });
   if (stale.length) { console.error(`stale: ${stale.map(([f]) => path.relative(root, f)).join(', ')} (run with --write)`); process.exit(1); }
   console.log(`FROST_COVER_FIXTURE_OK grid=${grid.length} series=${series.length} frosty=${frosty} partial=${partial}`);
 }

@@ -1,7 +1,7 @@
 // #2226: exercise the actual dependency-free functions and loader, without a browser/Three scene.
 const fs = require('node:fs'), assert = require('node:assert/strict');
 (async () => {
-  const source = fs.readFileSync('src/changelog.js','utf8').replace(/^import .*;\n/gm,'');
+  const source = fs.readFileSync('src/changelog.js','utf8').replace(/\r\n/g,'\n').replace(/^import .*;\n/gm,'');
   const { summarizeChangelog: group, markNew, loadChangelog } = await import('data:text/javascript;base64,'+Buffer.from('const CHANGELOG_NOTE={limit:100};\n'+source).toString('base64'));
   let checks=0;
   const check=(value,name)=>{ assert.ok(value,name); checks++; console.log('PASS '+name); };

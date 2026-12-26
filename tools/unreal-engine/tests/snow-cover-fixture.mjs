@@ -94,7 +94,7 @@ if (process.argv.includes('--write')) {
   for (const [name, text] of Object.entries(files)) writeFileSync(path.join(dir, name), text);
   console.log(`wrote ${Object.keys(files).join(', ')} (${samples.length} samples, peak cover ${peak.toFixed(3)}, ${some} partial)`);
 } else {
-  const stale = Object.entries(files).filter(([name, text]) => { try { return readFileSync(path.join(dir, name), 'utf8') !== text; } catch { return true; } });
+  const stale = Object.entries(files).filter(([name, text]) => { try { return readFileSync(path.join(dir, name), 'utf8').replaceAll('\r\n', '\n') !== text; } catch { return true; } });
   if (stale.length) { console.error(`stale: ${stale.map(([n]) => n).join(', ')} (run with --write)`); process.exit(1); }
   console.log(`SNOW_COVER_FIXTURE_OK ${samples.length} samples`);
 }
