@@ -11934,8 +11934,9 @@ not ported yet.
   toggles it, putting it down switches it off. Pocketing changes neither and is silent, as on the web
   (`src/holdable.js` `detach` runs no hooks). The cooldown's ignored presses toggle nothing and click not.
 - **Switched off (#3052).** A lamp held but off is its own category, `hi: 'flashlightoff'` (`src/heldcategory.js`; the web's ghost
-  gets a dark lens). The room and the launcher pass it both ways (`PeerHeld.Categories`); the game does not send it yet,
-  and `ShowHeld` hides the lamp for it until its own dark lens is built.
+  gets a dark lens). The room and the launcher pass it both ways (`PeerHeld.Categories`); the game sends it
+  too (`BPC_LundenNetwork.HeldState`, #2348), and another player's switched-off lamp is the held category's own mesh with
+  the dark lens and no beam (`peer_held.py`, `avatar-held.json`; `test_own_held`, `test_peer_held`).
 - **Presence.** The web shares only what is held: `hi: 'flashlight'` while the lamp is in the hand, nothing when
   pocketed, put back or while riding (`main.js` state, `src/heldcategory.js`). The game sends a fifteenth frame row (`HeldState`:
   `flashlight` or empty, `nut` for a held room nut (#2947), after #2698's fishing row; #3002 adds a sixteenth, the billiard cue `cq`), the launcher sends `hi` (`PlayerRoom.cs` `PeerHeld`; the rod's
