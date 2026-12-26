@@ -3,8 +3,8 @@
 The web's garage.storageBicycles (export-yard-bicycle.js bicyclesMeasurements area "storage", build_yard_bicycle.py):
 with the cage door shut the bike cannot be taken out (Player.mountBicycle: `cageDoor` wanted open and at least 0.2 rad
 open); with the door opened, E with the view on the bike then takes it out through the door to its measured exit,
-only that bike's parts moving; W rides it along the storage aisle; E puts the rider down and the bike goes back into its
-cage as it stood (restoreOnDismount, bike.restore): the parked parts show again, the ride copy hides, and its pick is
+only that bike's parts moving; W rides it along the storage aisle (1.6 m, no safe side to step off) and turns into the
+room's open floor in front of its door; E puts the rider down there and the bike goes back into its cage as it stood (restoreOnDismount, bike.restore): the parked parts show again, the ride copy hides, and its pick is
 back at home; the same bike can be taken out again. Our own cage's half-drawn bike (`partial`, no crank) does the same.
 Writes Saved/StorageBicycle2357/result.json and pictures; logs LUNDEN_STORAGE_BICYCLE_PIE_OK.
 """
@@ -28,11 +28,16 @@ MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encod
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
-u.AutomationScheduler.set_latent_command_timeout(420)
+u.AutomationScheduler.set_latent_command_timeout(720)
 
 
 def xyz(p):
     return [round(value, 2) for value in (p.x, p.y, p.z)]
+
+
+# GARAGE.storage (src/config.js): the passage z 3.2 ... 4.8 m between the cages; bay [-5.23, 0.02] has no second south
+# cage (skipSouth), so x -2.6 ... 0.02 m, z 4.8 ... 7.5 m is open floor in front of the room's door (forradDoor). Plan cm.
+ROOM_WAYPOINTS = ((-130, 400), (-130, 590))
 
 
 def chosen():
@@ -41,7 +46,7 @@ def chosen():
         raise RuntimeError("Export the storage cages' bicycles (interaction.bicycles area storage) first")
     full = next(b for b in stored if not b.get("partial"))
     ours = next((b for b in stored if b.get("partial")), None)
-    return [("cage", full, True), *([("our-cage", ours, False)] if ours else [])]
+    return [("cage", full, True), *([("our-cage", ours, False)] if ours else [])]  # True: the aisle picture and a second ride
 
 
 @u.AutomationScheduler.add_latent_command
@@ -54,7 +59,7 @@ def storage_bicycle_test():
                                "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
     RESULTS.mkdir(parents=True, exist_ok=True)
     isolation = save_isolation.isolate()
-    deadline = time.monotonic() + 400
+    deadline = time.monotonic() + 700
     bikes = chosen()
     result = {"engine": u.SystemLibrary.get_engine_version(), "bikes": {}, "shots": {},
               "storage": sum(1 for b in MEASUREMENTS["interaction"]["bicycles"] if b["area"] == "storage")}
@@ -189,44 +194,92 @@ def storage_bicycle_test():
         require(row["mountedAtExitCm"] < 5, f"{area}: the bike must leave through the door to its exit, {row['mountedAtExitCm']} cm off")
         require(all(a.get_editor_property("hidden") for a in originals) and not any(a.get_editor_property("hidden") for a in copies),
                 f"{area}: exactly this bike must move, without a copy left in its cage")
+        row["mountHeadingDeg"] = round(get("Heading"), 1)
         if ride:
-            side = u.Vector(-out.y, out.x, 0)
-            origin = mounted + u.Vector(0, 0, 50)
-            way = max((side, side * -1), key=lambda d: free(origin, d))
-            row["aisleFreeCm"] = round(free(origin, way), 1)
-            yield from aim(mounted + way * 400 + u.Vector(0, 0, 100))
-            yield from input_key("W", 1.2, 4)
-            row["rideCm"] = round((u.Vector(get("Feet").x, get("Feet").y, get("Feet").z) - mounted).length(), 1)
-            require(row["rideCm"] > 80, f"{area}: W must ride along the aisle: {row['rideCm']} cm")
+            yield from drive(get, ROOM_WAYPOINTS[0], row, "aisleRideCm")
+            require(row["aisleRideCm"] > 80, f"{area}: W must ride along the aisle: {row['aisleRideCm']} cm")
             controller.set_control_rotation(u.Rotator(pitch=-30, yaw=get("Heading")))
             yield from frames(.2)
             yield from shot(f"{area}-bike-riding")
-        yield from input_key("E", .075)
-        require(not get("Active"), f"{area}: E must put the rider down at {xyz(get('Feet'))}")
+        yield from to_free_floor(area, get, row, "first")
+        yield from back_in_cage(area, bike, get, originals, copies, row, "back")
+        # the picture from the doorway, as the door-open one (from the open floor the cage's side mesh fills the view)
+        rider.set_actor_location(doorway + u.Vector(0, 0, half + 12), False, True)
+        rider.character_movement.stop_movement_immediately()
         yield from frames(.3)
-        bike_at = get("Bike").get_actor_location()
-        row["backHomeCm"] = round((bike_at - home).length(), 2)
-        row["backHeadingDeg"] = round(abs((get("Bike").get_actor_rotation().yaw - bike["yaw"] + 540) % 360 - 180), 2)
-        row["pickHomeCm"] = round((get("Pick").get_actor_location() - pick).length(), 2)
-        row["partsBack"] = (not any(a.get_editor_property("hidden") for a in originals)
-                            and all(a.get_editor_property("hidden") for a in copies))
-        require(row["backHomeCm"] < .5 and row["backHeadingDeg"] < .5 and row["pickHomeCm"] < .5 and row["partsBack"]
-                and not get("LeftSource"), f"{area}: the bike must go back into its cage: {row}")
-        require(not controller.is_move_input_ignored(), f"{area}: the rider must walk again")
         yield from aim(pick)
         yield from shot(f"{area}-bike-back-in-cage")
-        # it can be taken out again through the still open door
-        here = rider.get_actor_location()
+        if not ride:
+            return
+        # it can be taken out again through the still open door, ridden out and put back once more
+        yield from take_out(area, cycle, doorway, pick, half, row, "remounted")
+        require(row["remounted"], f"{area}: the returned bike must be rideable again")
+        yield from to_free_floor(area, get, row, "again")
+        yield from back_in_cage(area, bike, get, originals, copies, row, "backAgain")
+
+    def take_out(area, cycle, doorway, pick, half, row, key):
         rider.set_actor_location(doorway + u.Vector(0, 0, half + 12), False, True)
+        rider.character_movement.stop_movement_immediately()
         yield from frames(.3)
         yield from aim(pick)
         yield from input_key("E", .075)
-        row["remounted"] = bool(get("Active"))
-        require(row["remounted"], f"{area}: the returned bike must be rideable again (from {xyz(here)})")
+        row[key] = bool(cycle.get_editor_property("Active"))
+
+    def feet(get):
+        f = get("Feet")
+        return u.Vector(f.x, f.y, f.z)
+
+    def drive(get, target, row, key, tolerance=30):
+        """Pedal towards a plan point with the view (and so the ride's heading) turned to it: W for about the time that
+        pedalling (motion.pedal) and coasting cover the gap, then roll to a stop; a few such legs, ending on a stall."""
+        start = feet(get)
+        for _ in range(5):
+            gap = u.Vector(target[0], target[1], 0) - feet(get)
+            gap.z = 0
+            if gap.length() < tolerance:
+                break
+            before = feet(get)
+            controller.set_control_rotation(u.Rotator(pitch=-15, yaw=math.degrees(math.atan2(gap.y, gap.x))))
+            yield from frames(.1, 2)
+            yield from input_key("W", min(.7, max(.1, math.sqrt(gap.length() * .8 / 730))), 2)
+            for _ in range(80):
+                if abs(get("Speed")) < 3:
+                    break
+                yield from frames(.05, 1)
+            if (feet(get) - before).length() < 5:
+                break
+        row[key] = round((feet(get) - start).length(), 1)
+        row[key + "At"] = xyz(feet(get))
+
+    def to_free_floor(area, get, row, key):
+        """The storage aisle (GARAGE.storage north/south: 1.6 m) has no side free within BICYCLE.stand, so ride east
+        along it and turn south into the room's open floor where its door comes in (skipSouth: the bay without a
+        second south cage), as a player has to on the web, and step off there."""
+        for point in ROOM_WAYPOINTS:
+            yield from drive(get, point, row, f"{key}RideCm")
+        at = feet(get)
+        row[f"{key}DismountFrom"] = xyz(at)
+        require(abs(at.x - ROOM_WAYPOINTS[-1][0]) < 60 and abs(at.y - ROOM_WAYPOINTS[-1][1]) < 60,
+                f"{area}: the ride must reach the room's open floor: {row}")
         yield from input_key("E", .075)
-        yield from frames(.2)
-        row["backAgainCm"] = round((get("Bike").get_actor_location() - home).length(), 2)
-        require(not get("Active") and row["backAgainCm"] < .5, f"{area}: back in the cage again: {row}")
+        row[f"{key}Dismounted"] = not get("Active")
+        row[f"{key}StoodAt"] = xyz(rider.get_actor_location())
+        require(row[f"{key}Dismounted"], f"{area}: E must put the rider down on the open floor at {xyz(at)}")
+
+    def back_in_cage(area, bike, get, originals, copies, row, key):
+        yield from frames(.3)
+        home, pick = u.Vector(*bike["home"]), u.Vector(*bike["pick"])
+        state = {
+            "homeCm": round((get("Bike").get_actor_location() - home).length(), 2),
+            "headingDeg": round(abs((get("Bike").get_actor_rotation().yaw - bike["yaw"] + 540) % 360 - 180), 2),
+            "pickHomeCm": round((get("Pick").get_actor_location() - pick).length(), 2),
+            "partsBack": (not any(a.get_editor_property("hidden") for a in originals)
+                          and all(a.get_editor_property("hidden") for a in copies)),
+            "leftSource": bool(get("LeftSource")), "walks": not controller.is_move_input_ignored()}
+        row[key] = state
+        require(state["homeCm"] < .5 and state["headingDeg"] < .5 and state["pickHomeCm"] < .5 and state["partsBack"]
+                and not state["leftSource"], f"{area}: the bike must go back into its cage: {row}")
+        require(state["walks"], f"{area}: the rider must walk again")
 
     try:
         world, rider, controller = yield from play()

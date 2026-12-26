@@ -6960,8 +6960,9 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   landing), E in the air and E on the narrow strip both refused with the line. Results:
   [docs/verification/3033/](../verification/3033/README.md). `tests/test_storage_bicycle.py` (#2357, `-WithRhi`): a storage
   bike and our cage's half-drawn one: no mount with the door shut, E opens the door, the stock pick and E take the bike
-  out to its exit, W along the aisle, E puts it back in its cage (pose, pick and parts) and it can be taken out again.
-  Results: [docs/verification/2357/](../verification/2357/README.md).
+  out to its exit, W along the aisle (1.6 m, no safe side) and into the room's open floor by its door, where E puts the
+  rider down and the bike back in its cage (pose, pick and parts); the full one is taken out and returned again.
+  Results: [docs/verification/2357/storage/](../verification/2357/storage/README.md).
 
 ## Roof picnic shared with the room (#2700)
 

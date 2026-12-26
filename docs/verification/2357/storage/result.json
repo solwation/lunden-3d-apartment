@@ -15,8 +15,105 @@
       ],
       "pickHit": "TriggerBox_652",
       "mountedAtExitCm": 0.3,
-      "aisleFreeCm": 600,
-      "rideCm": 372.9
+      "mountHeadingDeg": 0.0,
+      "aisleRideCm": 254.1,
+      "aisleRideCmAt": [
+        -139.46,
+        401.12,
+        -299.7
+      ],
+      "firstRideCm": 177.6,
+      "firstRideCmAt": [
+        -120.06,
+        577.66,
+        -299.7
+      ],
+      "firstDismountFrom": [
+        -120.06,
+        577.66,
+        -299.7
+      ],
+      "firstDismounted": true,
+      "firstStoodAt": [
+        -190.15,
+        521.2,
+        -205.05
+      ],
+      "back": {
+        "homeCm": 0.0,
+        "headingDeg": 0.0,
+        "pickHomeCm": 0.0,
+        "partsBack": true,
+        "leftSource": false,
+        "walks": true
+      },
+      "remounted": true,
+      "againRideCm": 177.6,
+      "againRideCmAt": [
+        -120.06,
+        577.66,
+        -299.7
+      ],
+      "againDismountFrom": [
+        -120.06,
+        577.66,
+        -299.7
+      ],
+      "againDismounted": true,
+      "againStoodAt": [
+        -190.15,
+        521.2,
+        -205.05
+      ],
+      "backAgain": {
+        "homeCm": 0.0,
+        "headingDeg": 0.0,
+        "pickHomeCm": 0.0,
+        "partsBack": true,
+        "leftSource": false,
+        "walks": true
+      }
+    },
+    "our-cage": {
+      "id": "storage-bicycle-1",
+      "webId": "storage-cage-7-partial",
+      "cageDoor": "door_garage_cage_xm508_z480",
+      "partial": true,
+      "mountWithDoorShut": false,
+      "doorOpen": true,
+      "doorway": [
+        -463.0,
+        495.0,
+        -205.05
+      ],
+      "pickHit": "TriggerBox_660",
+      "mountedAtExitCm": 0.3,
+      "mountHeadingDeg": 0.0,
+      "firstRideCm": 173.9,
+      "firstRideCmAt": [
+        -120.55,
+        573.98,
+        -299.7
+      ],
+      "firstDismountFrom": [
+        -120.55,
+        573.98,
+        -299.7
+      ],
+      "firstDismounted": true,
+      "firstStoodAt": [
+        -198.06,
+        528.25,
+        -205.05
+      ],
+      "back": {
+        "homeCm": 0.0,
+        "headingDeg": 0.0,
+        "pickHomeCm": 0.0,
+        "partsBack": true,
+        "leftSource": false,
+        "walks": true
+      }
     }
   },
   "shots": {
@@ -25,6 +122,18 @@
       550
     ],
     "cage-bike-riding": [
+      1014,
+      550
+    ],
+    "cage-bike-back-in-cage": [
+      1014,
+      550
+    ],
+    "our-cage-bike-door-open": [
+      1014,
+      550
+    ],
+    "our-cage-bike-back-in-cage": [
       1014,
       550
     ]
