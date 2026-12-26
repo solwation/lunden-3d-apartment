@@ -11,6 +11,10 @@ the bread bag another player holds; our take and put of the board are told as `z
 production BP_LundenSandwich.ApplySharedSlices): the room's three sandwiches lie on the board and a plate with their
 toppings, toast and bites and the bread bag's count; our push of the board's slices onto the plate is told as one
 `shared sl` report; the room's slice in our hand and an empty kitchen rebuild the slices; offline nothing changes.
+Sausages (#2341, SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): the room's sausages lie on
+the grate, the plate, the worktop and in the pan with their cooking and bites, the pack's and the bag's counts and opened;
+our take of the one on the worktop is told as a `shared sg` report; the room eats everything up but the one in our hand;
+offline nothing changes.
 Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_life_share
@@ -282,6 +286,54 @@ def run():
         yield from slices("sl-rev\t10\t8", "sl\t0\t0\t0\t0\t4\t0\t0\t0\t0\t0")
         yield from slices()
         say("offline the slices stay", not sv("SliceLive") and sv("Exists") and sv("Spot") == 0 and sv("SliceRevText") == "10")
+        # 8. #2341: the grill sausages (SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): on the
+        # courtyard's grate, on the plate, lying on the worktop where the web laid one, in the frying pan; the pack and the bag
+        # with their counts and opened
+        grill = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenSausages.BP_LundenSausages_C"))
+        while not grill.get_editor_property("Loaded"):
+            yield from seconds(0.2)
+        u.SystemLibrary.clear_timer(grill, "SyncSharedSausages")  # this script is the room now
+        gv = lambda name: grill.get_editor_property(name)  # noqa: E731
+
+        def sausages(*lines):
+            grill.call_method("ApplySharedSausages", ("\n".join([HEADER, "things\t1", *lines]),))
+            yield
+
+        loose = spots[1]
+        lx, ly, lz = round(loose.x), round(loose.y), round(loose.z + 1)
+        yield from sausages("sg-rev\t5\t2\t1\t3\t1", "sg\t2\t130\t0\t1\t2\t0\t0\t0\t0\t0", "sg\t4\t120\t1\t0\t0\t0\t0\t0\t0\t0",
+                            f"sg\t7\t0\t0\t0\t0\t0\t{lx}\t{ly}\t{lz}\t30", "sg\t3\t50\t0\t0\t0\t0\t0\t0\t0\t0")
+        yield from seconds(0.3)
+        states, cook = list(gv("SState")), [round(c, 2) for c in gv("SCook")]
+        lying = gv("Sausages")[2]
+        say("the room's sausages are shown", gv("ShareLive") and gv("ShareRevText") == "5" and states == [2, 8, 1, 5, 0, 0]
+            and cook[:4] == [13.0, 12.0, 0.0, 5.0] and list(gv("SGrill"))[0] == 1 and list(gv("SSpot"))[0] == 2
+            and list(gv("SPlate"))[1] == 0 and list(gv("SBites"))[:2] == [0, 1] and math.dist(loc(lying), (lx, ly, lz)) < 0.6
+            and abs(math.remainder(lying.get_actor_rotation().yaw - 30, 360)) < 0.6 and gv("PackOpen") and gv("BagOpen")
+            and list(gv("BunState")) == [2, 0, 0, 0] and gv("ShareApplied") >= 1,
+            states=states, cook=cook, at=loc(lying), buns=list(gv("BunState")))
+        report = str(grill.call_method("SausageReport"))
+        say("what the room says is no news", str(gv("ShareSent")) == report and report.split("\t")[:4] == ["2", "1", "3", "1"]
+            and report.split("\t")[4:7] == ["2,130,0,1,2,0,0,0,0,0", "4,120,1,0,0,0,0,0,0,0", f"7,0,0,0,0,0,{lx},{ly},{lz},30"], report=report)
+        if RHI:
+            yield from stand(*feet, lying.get_actor_location())
+            picture(game, "sausage-laid-by-web")
+        # we take the one the web laid on the worktop: the report says it is in our hand
+        yield from stand(*feet, lying.get_actor_location())
+        yield from press()
+        grill.call_method("ShareSausages")
+        yield
+        command = str(gv("ShareCommand")).split("\t")
+        say("our take of the sausage is told", command[:3] == ["shared", "sg", "5"] and "1,0,0,0,0,0,0,0,0,0" in command[7:]
+            and not any(c.startswith("7,") for c in command[7:]), command=command)
+        # the room eats everything up and the pack is empty: the one in our hand takes the hand's row, the rest are gone
+        yield from sausages("sg-rev\t6\t0\t1\t3\t1", "sg\t1\t0\t1\t0\t0\t0\t0\t0\t0\t0")
+        states = list(gv("SState"))
+        say("the room's word: one bitten in our hand, the rest eaten", states.count(4) == 5 and states.count(1) == 1
+            and list(gv("SBites"))[states.index(1)] == 1, states=states)
+        yield from press()  # (put it down: the hand is free again)
+        yield from sausages()
+        say("offline the sausages stay", not gv("ShareLive") and list(gv("SState")).count(4) == 5 and gv("ShareRevText") == "6")
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_LIFE_SHARE_TEST " + json.dumps(result))

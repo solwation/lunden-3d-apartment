@@ -7,6 +7,8 @@
 //   { "create": [type, place, props?] } (a new instance, such as a bread slice on the board), { "set": [id, fields] }
 //   (Items.set: a topping in `parts`, a bite's amount), { "remove": id } (eaten up), { "leave": 1 }
 // #2341: the three plates (LIFE_TOOLS.stock ['plate', 'plates', 0 … 2]) and the toaster's two slots (src/toaster.js) too.
+// #2341: the kettles' grates (src/sausages.js), the frying pan (src/eggs.js), the oven tray and the air fryer's basket
+// (src/cookstores.js) for the sausages.
 // stdout, one JSON per line: { "welcome": id }, then after every `li` message from the room and every move of ours
 //   { "items": { id: record } } (items.js record: what this web player sees), { "live": true } once the kitchen is shared.
 import readline from 'node:readline';
@@ -17,7 +19,8 @@ import { LifeShare } from '../../../src/lifeshare.js';
 const [url, name = 'Webb'] = process.argv.slice(2);
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 const items = new Items(ITEMS);
-for (const [id, slots] of [['boardRack', 1], ['pantry', 4], ['fridge', 12], ['plates', 3], ['toaster', 2]])
+for (const [id, slots] of [['boardRack', 1], ['pantry', 4], ['fridge', 12], ['plates', 3], ['toaster', 2],
+  ['grillGrate', 4], ['kettleGrate', 4], ['fryingPan', 1], ['ovenRack', 2], ['fryerBasket', 2]])
   items.addStore({ id, name: id, slots: Array.from({ length: slots }, () => ({ size: 'xl' })) });
 for (const [type, store, slot] of [['board', 'boardRack', 0], ['breadBag', 'pantry', 0], ['bunBag', 'pantry', 1], ['sausagePack', 'fridge', 11],
   ['plate', 'plates', 0], ['plate', 'plates', 1], ['plate', 'plates', 2]])

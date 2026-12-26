@@ -2400,8 +2400,7 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   batch with the instance's whole record and only its place changed (its `home` kept, left out when it is the place), so
   what lies on the board rides along on the web and the amounts stay the room's. Batches wait for the welcome's last
   page and keep the pace of the other `li` commands (`LifeGapMs`). An instance the room does not have stays the game's
-  own (only a browser seeds an empty kitchen). Not shared yet: the sausages themselves, the frozen pizzas, and the
-  buns' and sausage pack's counts.
+  own (only a browser seeds an empty kitchen). Not shared yet: the frozen pizzas and the hot-dog buns themselves.
   Tests: launcher `SharedLifeTests.cs` (rows and batches; a round trip through `cloudflare/dev.mjs` with the web's own
   `Items` and `LifeShare`, `tools/unreal-engine/tests/life-web-client.mjs`), PIE `tests/test_life_share.py`.
 - **Bread slices and sandwiches in the shared room (#2341,** `SharedLife.cs` `OfferSlices`, `build_sandwich.py`
@@ -2421,6 +2420,22 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   missing. On joining the room's slices replace the game's (a slice held then is not carried in, unlike the web).
   Tests: launcher `SharedSlicesTests.cs` (rows, reports, refusals; a round trip with the web's `Items`/`LifeShare` incl.
   plates and the toaster), PIE `tests/test_life_share.py` (rows into the production Blueprint, a push told as one report).
+- **Grill sausages and the pack's and bun bag's counts in the shared room (#2341,** `SharedLife.cs` `OfferSausages`,
+  `build_sausages.py` `share_functions`). The web's sausages are `sausage` instances: cooking as `machine.cook`/`cooked`,
+  bites as the amount (thirds), in the hand, on a kettle's grate (`grillGrate` the courtyard's, `kettleGrate` the
+  patio's, four spots), in the frying pan (`fryingPan`), on a plate (`on`), on the oven tray (`ovenRack`), in the air
+  fryer's basket (`fryerBasket`) or lying loose. `BP_LundenSausages` (six sausages, no ids) tells what it has five times a
+  second when it changed (SyncSharedSausages → ShareSausages, `shared sg <rev> <pack> <open> <buns> <open>
+  w,c,n,g,s,p,x,y,z,yaw …`; cooking in whole seconds, so a grilling sausage is told once a second) and the launcher shows
+  the room's as `sg-rev` and `sg` rows. A new rev rebuilds the sausages (ApplySharedSausages): the one in the hand takes the
+  first row, the pack's count its last free sausages (ShowCounts counts from the back), the rest are gone; the bun bag's
+  count sets its last free buns. Reports become records by matching as for the slices; as many raw, whole sausages as the
+  pack gave out are new before any pairing (ids from the launcher's range), one missing was eaten up or went into a bun
+  (`x`: on the web a sausage in a bun is the bun's part). Other `machine` fields (the microwave's heat) stay the room's.
+  Not shared: the hot-dog buns themselves (only the bag's count) and what lies in them; a sausage the room puts in our hand
+  while the game's hand is empty stays where it lay (the hand component is not driven from the room).
+  Tests: launcher `SharedSausagesTests.cs` (rows, reports, refusals; a round trip with the web's `Items`/`LifeShare` incl.
+  the grates, pan and plates), PIE `tests/test_life_share.py` (rows into the production Blueprint, a take told as a report).
   Test: `tests/test_fryer_fries.py` (rows fed to `BPC_LundenSharedThings` as the launcher writes them).
 - **Fish fingers in the shared room (#2341,** `fish_share.py` on `BP_LundenOven`). The web makes fingers on demand and
   shares each as `xN`, its index in the pack's pool (main.js `shareFish`); taking one out uses the first finger in the box

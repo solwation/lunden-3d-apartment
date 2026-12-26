@@ -1,4 +1,5 @@
 [
+  {"id": 2342, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina grillkorvar, hur grillade och uppätna de är, och hur många korvar och korvbröd som är kvar i paketen, och du ser deras.", "issues": [2341], "group": "kitchen"},
   {"id": 2341, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina brödskivor och mackor med pålägg och tuggor, och du ser deras.", "issues": [2341], "group": "kitchen"},
   {"id": 2340, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet går det lättare att kliva upp på elsparkcykeln från alla håll.", "issues": [3040]},
   {"id": 2339, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kommer pilbågen närmare ögat när du spänner den, och ett högerklick skjuter en snabb pil.", "issues": [2356]},

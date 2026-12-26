@@ -246,6 +246,7 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
             // #2341: a life item (SharedLife.Items): kept until the room's kitchen is here, sent by Next as an `li` batch
             case "th" when f[2].StartsWith('z'): return kitchen.Offer(f); // (the whole `z` group: no thingShare group of the web)
             case "sl": return kitchen.OfferSlices(f, roomId); // #2341: the game's bread slices and sandwiches (SharedLife)
+            case "sg": return kitchen.OfferSausages(f, roomId); // #2341: the game's grill sausages, the pack's and the bun bag's counts
             case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length == 5 && f[3] == "home" && f[4] == "used"
                 || f.Length is 10 or 11 && f[3] == "put") && ThingId.IsMatch(f[2]):
                 if (f.Length == 5) { command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "home", n = ++thingRequest, x = 1 }), Thing: true); break; }

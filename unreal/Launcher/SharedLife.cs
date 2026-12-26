@@ -62,7 +62,7 @@ internal sealed class SharedLife
     internal void Reset()
     {
         kitchen.Clear(); chosen.Clear(); states.Clear(); wanted.Clear(); order.Clear();
-        views.Clear(); outbox.Clear(); inflight.Clear();
+        views.Clear(); outbox.Clear(); inflight.Clear(); sausageViews.Clear();
         page = null;
         live = false;
     }
@@ -80,7 +80,7 @@ internal sealed class SharedLife
             ? FormattableString.Invariant($"{store}:{slot}") : null;
     }
 
-    static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0 || type is Slice or Plate;
+    static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0 || type is Slice or Plate or Sausage;
 
     void Read(JsonElement rows, Dictionary<string, Record> into, ISet<string> touched)
     {
@@ -173,6 +173,7 @@ internal sealed class SharedLife
     {
         me = own;
         foreach (string row in SliceRows(own)) yield return row;
+        foreach (string row in SausageRows(own)) yield return row; // #2341: the grill sausages
         foreach (var item in Items)
         {
             if (!states.TryGetValue(item.Wire, out var s)) continue;
@@ -468,6 +469,221 @@ internal sealed class SharedLife
         if (parts.Any(x => Text(x, "type") != "butter")) e["prep"] = "assembled";
         else if (parts.Count > 0) e["prep"] = "spread";
         else e.Remove("prep");
+        return e;
+    }
+
+    // --- #2341: the grill sausages, the sausage pack's and the bun bag's counts ------------------------------------------
+    // The game's BP_LundenSausages has SAUSAGE.pack sausages without ids. It tells the ones out of the pack as places, cooking
+    // and bites (`shared sg <rev> <pack> <open> <buns> <open> w,c,n,g,s,p,x,y,z,yaw …`) and shows the room's from `sg-rev <rev>
+    // <pack> <open> <buns> <open>` and `sg w c n g s p x y z yaw` rows, rebuilt whenever the rev is new (as the slices). w: 1 in
+    // our hand, 2 on a kettle's grate (g 1 the courtyard's grillGrate, 2 the patio's kettleGrate; spot s), 3 in the frying pan,
+    // 4 on the plate of row p, 5 on the oven tray (ovenRack spot s), 6 in the air fryer's basket (fryerBasket spot s), 7 lying
+    // loose at x y z (Unreal cm) turned yaw degrees; c its cooking (machine.cook) in tenths of a second; n the bites taken of
+    // ITEMS.sausage.bites. The pack and the bag are counts with an `open` flag (-1: the room has none, the game keeps its own).
+    // A sausage in a bun is the bun's part on the web (cooking.js addTopping): it leaves the room as `x`, as one eaten up; the
+    // buns themselves stay the game's own (only the bag's count is shared).
+    internal readonly record struct SausageState(int W, int C, int N, int G, int S, int P, int X, int Y, int Z, int Yaw)
+    {
+        internal bool SamePlace(SausageState o) => W == o.W && G == o.G && S == o.S && P == o.P && X == o.X && Y == o.Y && Z == o.Z && Yaw == o.Yaw;
+        internal bool SameLook(SausageState o) => C == o.C && N == o.N;
+        internal string Row => FormattableString.Invariant($"sg\t{W}\t{C}\t{N}\t{G}\t{S}\t{P}\t{X}\t{Y}\t{Z}\t{Yaw}");
+    }
+    sealed record SausageView(double Pack, int PackOpen, double Buns, int BunsOpen, List<(string Id, SausageState S)> Sausages)
+    {
+        internal string Sig => FormattableString.Invariant($"{Pack:0.###}|{PackOpen}|{Buns:0.###}|{BunsOpen}|")
+            + string.Join('|', Sausages.Select(v => v.S.Row).Order(StringComparer.Ordinal));
+    }
+    const string Sausage = "sausage";
+    internal const int SausageCount = 6; // SAUSAGE.pack: the game's sausages
+    internal const int SausageBites = 3; // ITEMS.sausage.bites
+    internal const double PackFull = 6, BunsFull = 4; // SAUSAGE.pack / SAUSAGE.buns (a record leaves out the default amount)
+    internal const double SausageSeconds = 12, SausageTop = 36 + 12; // SAUSAGE.seconds, burnAt + seconds (sausages.js update's cap)
+    internal const int GrateSpots = 4, VesselSpots = 2; // SAUSAGE.slots; cookstores.js ovenRack / fryerBasket spots
+    static readonly string[] Grates = ["grillGrate", "kettleGrate"]; // src/main.js new Sausages: the courtyard's, the patio's
+    readonly Dictionary<long, SausageView> sausageViews = new();
+    long sausageRev;
+
+    static (double Amount, int Open) Package(Dictionary<string, Record> all, string? id, double full) =>
+        id != null && all.TryGetValue(id, out var r) ? (Number(r.E, "amount") ?? full, Text(r.E, "pkg") is null or "closed" ? 0 : 1) : (-1, 0);
+
+    string? Chosen(string wire, Dictionary<string, Record> all) => Pick(wire) != null && chosen.TryGetValue(wire, out var id) && all.ContainsKey(id) ? id : null;
+
+    SausageView SausageRoomView(string own)
+    {
+        var all = Effective(own);
+        var plates = PlateIds(all);
+        bool Seen(string? carrier) => carrier != null && all.TryGetValue(carrier, out var c)
+            && (Text(c.E["place"], "at") != "hand" || Mine(c.Holder ?? "", own));
+        var list = new List<(string, SausageState)>();
+        foreach (var (id, r) in all.Where(p => Text(p.Value.E, "type") == Sausage).OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            if (list.Count >= SausageCount) break;
+            var place = r.E["place"] as JsonObject;
+            string at = Text(place, "at") ?? "", store = Text(place, "store") ?? "";
+            double slot = Number(place, "slot") ?? -1;
+            bool whole = slot >= 0 && slot == Math.Floor(slot);
+            int w = 0, g = 0, s = 0, p = 0, x = 0, y = 0, z = 0, yaw = 0;
+            if (at == "hand") { if (!Mine(r.Holder ?? "", own) || list.Any(v => v.Item2.W == 1)) continue; w = 1; }
+            else if (at == "slot" && Array.IndexOf(Grates, store) is int k and >= 0 && whole && slot < GrateSpots) { w = 2; g = k + 1; s = (int)slot; }
+            else if (at == "slot" && store == "fryingPan") w = 3;
+            else if (at == "on" && Array.IndexOf(plates, Text(place, "parent")) is int plate and >= 0 && Seen(Text(place, "parent"))) { w = 4; p = plate; }
+            else if (at == "slot" && store is "ovenRack" or "fryerBasket" && whole && slot < VesselSpots) { w = store == "ovenRack" ? 5 : 6; s = (int)slot; }
+            else if (at == "world" && place!["pos"] is JsonArray pos && pos.Count == 3 && Number(place, "yaw") is double turn)
+            {
+                var v = pos.Select(n => n is JsonValue j && j.TryGetValue(out double d) && double.IsFinite(d) ? d : double.NaN).ToArray();
+                if (v.Any(double.IsNaN)) continue;
+                // web metres (x, y up, z) -> Unreal cm (x, y = web z, z = web y); a web yaw turns the other way (as Update)
+                w = 7; x = (int)Math.Round(v[0] * 100); y = (int)Math.Round(v[2] * 100); z = (int)Math.Round(v[1] * 100);
+                yaw = (int)Math.Round(-Math.IEEERemainder(turn, 2 * Math.PI) * 180 / Math.PI);
+            }
+            else continue; // (in another player's hand, on something else: not where the game can show a sausage)
+            if (list.Any(v => v.Item2.W == w && w is 2 or 3 or 5 or 6 && v.Item2.G == g && v.Item2.S == s)) continue;
+            double amount = Number(r.E, "amount") ?? 1;
+            if (amount <= 1e-6) continue;
+            int n = Math.Clamp((int)Math.Round((1 - amount) * SausageBites), 0, SausageBites - 1);
+            int c = (int)Math.Clamp(Math.Round((Number(r.E["machine"], "cook") ?? 0) * 10), 0, SausageTop * 10);
+            list.Add((id, new(w, c, n, g, s, p, x, y, z, yaw)));
+        }
+        var (pack, packOpen) = Package(all, Chosen("z3", all), PackFull);
+        var (buns, bunsOpen) = Package(all, Chosen("z2", all), BunsFull);
+        return new(pack, packOpen, buns, bunsOpen, list);
+    }
+
+    IEnumerable<string> SausageRows(string own)
+    {
+        if (!live) yield break;
+        var view = SausageRoomView(own);
+        if (!sausageViews.TryGetValue(sausageRev, out var had) || had.Sig != view.Sig)
+        {
+            sausageViews[++sausageRev] = view;
+            foreach (long old in sausageViews.Keys.Where(r => r < sausageRev - 16).ToArray()) sausageViews.Remove(old);
+        }
+        var v = sausageViews[sausageRev];
+        yield return FormattableString.Invariant($"sg-rev\t{sausageRev}\t{v.Pack:0.###}\t{v.PackOpen}\t{v.Buns:0.###}\t{v.BunsOpen}");
+        foreach (var (_, s) in v.Sausages) yield return s.Row;
+    }
+
+    static bool ParseSausage(string text, out SausageState s)
+    {
+        s = default;
+        var v = text.Split(',');
+        if (v.Length != 10) return false;
+        var n = new int[10];
+        for (int k = 0; k < 10; k++)
+            if (!int.TryParse(v[k], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n[k]) || Math.Abs(n[k]) > 200000) return false;
+        s = new(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9]);
+        bool place = s.W switch
+        {
+            1 or 3 => true,
+            2 => s.G is 1 or 2 && s.S is >= 0 and < GrateSpots,
+            4 => s.P is >= 0 and < Plates,
+            5 or 6 => s.S is >= 0 and < VesselSpots,
+            7 => s.X / 100.0 >= Bounds[0].Min && s.X / 100.0 <= Bounds[0].Max && s.Z / 100.0 >= Bounds[1].Min && s.Z / 100.0 <= Bounds[1].Max
+                && s.Y / 100.0 >= Bounds[2].Min && s.Y / 100.0 <= Bounds[2].Max,
+            _ => false,
+        };
+        s = s with
+        {
+            G = s.W == 2 ? s.G : 0, S = s.W is 2 or 5 or 6 ? s.S : 0, P = s.W == 4 ? s.P : 0,
+            X = s.W == 7 ? s.X : 0, Y = s.W == 7 ? s.Y : 0, Z = s.W == 7 ? s.Z : 0, Yaw = s.W == 7 ? (int)Math.Round(Math.IEEERemainder(s.Yaw, 360)) : 0,
+        };
+        return place && s.C >= 0 && s.C <= SausageTop * 10 && s.N is >= 0 and < SausageBites;
+    }
+
+    /// <summary>The game's `shared sg <rev> <pack> <open> <buns> <open> <sausage>…`: what differs from what it was shown
+    /// becomes records (Next), as OfferSlices.</summary>
+    internal bool OfferSausages(string[] f, string own)
+    {
+        me = own;
+        if (!live || f.Length < 7 || f.Length > 7 + SausageCount) return false;
+        if (!long.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out long seen)) return false;
+        var counts = new double[4];
+        for (int k = 0; k < 4; k++)
+            if (!double.TryParse(f[3 + k], NumberStyles.Float, CultureInfo.InvariantCulture, out counts[k]) || !double.IsFinite(counts[k]) || counts[k] < -1 || counts[k] > 100) return false;
+        if (counts[1] is not (0 or 1) || counts[3] is not (0 or 1)) return false;
+        var game = new List<SausageState>();
+        foreach (string text in f.Skip(7)) { if (!ParseSausage(text, out var s)) return false; game.Add(s); }
+        if (game.Count(s => s.W == 1) > 1 || game.Count(s => s.W == 3) > 1
+            || game.Where(s => s.W is 2 or 5 or 6).GroupBy(s => (s.W, s.G, s.S)).Any(g => g.Count() > 1)) return false;
+        if (!sausageViews.TryGetValue(seen, out var was) && !sausageViews.TryGetValue(sausageRev, out was)) return false;
+        var all = Effective(own);
+        var plates = PlateIds(all);
+        var left = was.Sausages.ToList(); // (one gone meanwhile by somebody else's doing stays gone: never made again)
+        var shown = new List<(string, SausageState)>();
+        var rest = new List<SausageState>();
+        foreach (var s in game)
+        {
+            int k = left.FindIndex(v => v.S == s);
+            if (k >= 0) { shown.Add((left[k].Id, s)); left.RemoveAt(k); } else rest.Add(s);
+        }
+        // as many raw, whole ones as the pack gave out are new (the one in the hand first), not one of ours moved
+        int given = counts[0] >= 0 && was.Pack >= 0 ? (int)Math.Max(0, Math.Round(was.Pack - counts[0])) : 0;
+        var dispensed = rest.Where(s => s.C == 0 && s.N == 0).OrderBy(s => s.W == 1 ? 0 : 1).Take(given).ToList();
+        foreach (var s in dispensed) rest.Remove(s);
+        foreach (Func<SausageState, SausageState, bool> alike in new Func<SausageState, SausageState, bool>[] { (a, b) => a.SamePlace(b), (a, b) => a.SameLook(b), (_, _) => true })
+            foreach (var s in rest.ToArray())
+            {
+                int k = left.FindIndex(v => alike(v.S, s));
+                if (k < 0) continue;
+                if (all.TryGetValue(left[k].Id, out var now) && SausageRecord(now.E, left[k].Id, s, plates) is { } e)
+                { outbox[left[k].Id] = e; shown.Add((left[k].Id, s)); }
+                left.RemoveAt(k); rest.Remove(s);
+            }
+        foreach (var s in dispensed.Concat(rest)) // (out of the pack: a new one, as cooking.js dispense)
+        {
+            string id;
+            do id = FormattableString.Invariant($"{Sausage}#{tag + ++serial}"); while (all.ContainsKey(id));
+            if (SausageRecord(null, id, s, plates) is not { } e) continue;
+            outbox[id] = e; all[id] = new(e, null); shown.Add((id, s));
+        }
+        foreach (var (id, _) in left) if (all.ContainsKey(id)) outbox[id] = null; // eaten up here, or into a bun
+        // the pack and the bag: their counts and opened (src/cooking.js dispense: empty when none is left; src/life.js open)
+        foreach (var (wire, count, open, wasCount, wasOpen, full) in new[] {
+            ("z3", counts[0], counts[1], was.Pack, was.PackOpen, PackFull), ("z2", counts[2], counts[3], was.Buns, was.BunsOpen, BunsFull) })
+        {
+            if (count < 0 || wasCount < 0 || Math.Abs(count - wasCount) < 1e-6 && (int)open == wasOpen) continue;
+            if (Chosen(wire, all) is not { } id || !all.TryGetValue(id, out var b) || Text(b.E["place"], "at") == "hand" && !Mine(b.Holder ?? "", own)) continue;
+            var e = outbox.TryGetValue(id, out var queued) && queued != null ? queued : (JsonObject)b.E.DeepClone();
+            if (Math.Abs(count - full) < 1e-6) e.Remove("amount"); else e["amount"] = Math.Round(count, 6);
+            if (count <= 0) e["pkg"] = "empty";
+            else if ((open == 1 || count < wasCount) && Text(e, "pkg") is null or "closed") e["pkg"] = "open";
+            outbox[id] = e;
+        }
+        if (seen == sausageRev) sausageViews[sausageRev] = new(counts[0], (int)counts[1], counts[2], (int)counts[3], shown);
+        return true;
+    }
+
+    /// <summary>Sausage `id` as `s` says: its place, bites and cooking (the room's other machine fields kept).</summary>
+    static JsonObject? SausageRecord(JsonObject? was, string id, SausageState s, string?[] plates)
+    {
+        var e = was?.DeepClone() as JsonObject ?? new JsonObject { ["id"] = id, ["type"] = Sausage };
+        JsonObject place;
+        switch (s.W)
+        {
+            case 1: place = new() { ["at"] = "hand" }; break;
+            case 2: place = new() { ["at"] = "slot", ["store"] = Grates[s.G - 1], ["slot"] = s.S }; break;
+            case 3: place = new() { ["at"] = "slot", ["store"] = "fryingPan", ["slot"] = 0 }; break;
+            case 4:
+                if (plates[s.P] is not { } parent) return null; // (the room has no such plate: the game's own)
+                double slot = Text(was?["place"], "at") == "on" && Text(was?["place"], "parent") == parent ? Number(was?["place"], "slot") ?? 0 : 0;
+                place = new() { ["at"] = "on", ["parent"] = parent, ["slot"] = slot }; // (src/life.js putOn: the middle, anchors[0])
+                break;
+            case 5 or 6: place = new() { ["at"] = "slot", ["store"] = s.W == 5 ? "ovenRack" : "fryerBasket", ["slot"] = s.S }; break;
+            default:
+                place = new() { ["at"] = "world", ["pos"] = new JsonArray(s.X / 100.0, s.Z / 100.0, s.Y / 100.0), ["yaw"] = Math.Round(-s.Yaw * Math.PI / 180, 3) + 0.0 };
+                break;
+        }
+        e["place"] = place;
+        if (s.N == 0) e.Remove("amount"); else e["amount"] = Math.Round(1 - (double)s.N / SausageBites, 6);
+        var machine = e["machine"] as JsonObject ?? new JsonObject(); // (the room's own fields, such as the microwave's heat, kept)
+        if (s.C > 0 || machine.ContainsKey("cook"))
+        {
+            double cook = s.C / 10.0;
+            if (Number(machine, "cook") is not double had || Math.Abs(had - cook) >= 0.05) machine["cook"] = cook;
+            machine["cooked"] = (Number(machine, "cook") ?? 0) >= SausageSeconds;
+        }
+        if (machine.Count == 0) e.Remove("machine");
+        else if (machine.Parent == null) e["machine"] = machine;
         return e;
     }
 }

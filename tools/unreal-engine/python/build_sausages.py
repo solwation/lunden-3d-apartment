@@ -64,6 +64,8 @@ import grill_food_effects  # noqa: E402  #2873: the sizzle on a burning grill
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
+from build_network import join as join_text  # noqa: E402  #2341: the shared room's sausages
+from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenSausages"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_sausages"
@@ -74,6 +76,8 @@ DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")  # #2341: a plate
 VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"  # build_curtains.py IsLampVisible (an actor shown)
 RUSTLE = "/Game/Lunden/Generated/Kitchen/Audio/SW_LundenWasteRustle"  # #2341: sfx.rustle (waste_audio.py, build_waste.py)  # #3156: the frying pan on the hob (build_hob.py, built before this)
 OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #3156: its tick tells the hob the pan is busy (build_oven.py SausageInPan)
+ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #2341: the shared room's table and commands
+ROOM = pp.class_path(ROOM_PATH)
 STAMP = "Lunden.SpecHash"
 LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
@@ -106,7 +110,8 @@ STORE_TEXTS = {"TextNoTray": "Lägg maten på ugnsplåten", "TextOvenShut": "Öp
 PAN_TEXTS = {"panOff": "Ställ stekpannan på hällen först", "panBusy": "Stekpannan är upptagen"}  # src/eggs.js fryingPan refuse
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "GrillOf", "GrillIndex", "SpotRel", "FreeSpot", "AimedGrill", "BunAt",
              "SausageOf", "BunOf", "FirstIn", "Ride", "InPan", "FreeSlot", "Lying", "SaveSausages", "FitPlates", "RestoreSausages", "UseSausages", "EatSausages",
-             "TickSausages", "CountStat", "ShowCounts", "PlateActor", "SoilPlate", "Sound")
+             "TickSausages", "CountStat", "ShowCounts", "PlateActor", "SoilPlate", "Sound",
+             "SausageReport", "ShareSausages", "ApplySharedSausages", "SyncSharedSausages")
 # #2341: src/life.js open ("öppna korvpaketet"): the pack is opened before anything comes out of it (our notice; one E)
 OPEN_TEXTS = {"TextOpenPack": "Du öppnar korvpaketet", "TextOpenBag": "Du öppnar korvbrödspåsen"}
 TEXTS = ("packEmpty", "bagEmpty", "cook", "full", "chicken", "oneSausage")
@@ -177,6 +182,11 @@ def variables(grill):
         # #2341: the sounds (counted for the tests, which run without sound) and the air fryer's sizzle clock
         "RustleSound": pp.BP.get_object_reference_type(u.SoundBase), "Rustles": pp.INT, "Chews": pp.INT, "Clicks": pp.INT,
         "FryerSizzling": pp.BOOL, "FryerSizzleT": pp.REAL, "FryerSizzles": pp.INT,
+        # #2341: the shared room's sausages (unreal/Launcher/SharedLife.cs): its rows live, the rev shown, the report last sent,
+        # the last command (tests), the last packet, scratch, and counts (rebuilt from the room, reports sent)
+        "ShareLive": pp.BOOL, "ShareRevText": pp.STRING, "ShareSent": pp.STRING, "ShareCommand": pp.STRING, "SharePacket": pp.STRING,
+        "ShareText": pp.STRING, "ShareRows": pp.array(pp.STRING), "ShareRevRow": pp.INT, "ShareOrder": pp.array(pp.INT),
+        "ShareFree": pp.array(pp.INT), "ShareW": pp.INT, "ShareApplied": pp.INT, "ShareShared": pp.INT,
     }
 
 
@@ -1037,9 +1047,189 @@ def colour(g, cook):
     return g.op("LinearColorLerp", A=g.op("LinearColorLerp", A=g.get("Raw"), B=g.get("Grilled"), Alpha=k), B=g.get("Burnt"), Alpha=b)
 
 
+# #2341: the game's sausage states and the room's places (SharedLife.cs: w 1 the hand, 2 a grate, 3 the pan, 4 a plate, 5 the
+# oven tray, 6 the basket, 7 lying loose); state 1 is the hand (held) or lying loose
+WIRE_OF = ((2, 2), (IN_PAN, 3), (ON_PLATE, 4), (ON_TRAY, 5), (IN_BASKET, 6))
+STATE_OF = ((1, 1), (2, 2), (3, IN_PAN), (4, ON_PLATE), (5, ON_TRAY), (6, IN_BASKET), (7, 1))
+
+
+def select_int(g, value, pairs, default):
+    """The int of the first (match, result) pair whose match equals `value`, else `default` (nested SelectInt)."""
+    result = default
+    for match, out_ in reversed(pairs):
+        result = g.op("SelectInt", A=out_, B=result, bPickA=ieq(g, value, match))
+    return result
+
+
+def int_text(g, value):
+    return g.pure(KL + "Conv_IntToString", InInt=value)
+
+
+def share_functions(bp, me):
+    """#2341: the grill sausages and the pack's and the bun bag's counts in the shared room (unreal/Launcher/SharedLife.cs,
+    its comment has the wire). The game knows no room ids: it tells what it has (ShareSausages, five times a second when it
+    changed) and rebuilds its sausages from the room's rows whenever their rev is new (ApplySharedSausages): a sausage in a
+    bun stays the game's own, the one in the hand takes the first row, the pack the last free ones. Offline nothing changes."""
+    # SausageReport() -> Text: `<pack> <open> <buns> <open>` and `w,c,n,g,s,p,x,y,z,yaw` per sausage out of the pack (not in a
+    # bun, not eaten); its cooking in whole seconds (tenths on the wire), so a grilling sausage is told once a second
+    g, _ = pp.function(bp, "SausageReport", [], [("Text", pp.STRING)])
+    for var, states in (("ShareW", "SState"), ("ShareRevRow", "BunState")):  # (scratch: the counts in the pack and the bag)
+        g.set(var, 0)
+        state, _, done = g.loop(g.get(states))
+        g.branch(ieq(g, state, 0))
+        g.set(var, g.op("Add_IntInt", A=g.get(var), B=1))
+        g.exec = done
+    g.set("ShareText", join_text(g, [int_text(g, g.get("ShareW")), int_text(g, g.op("SelectInt", A=1, B=0, bPickA=g.get("PackOpen"))),
+                                     int_text(g, g.get("ShareRevRow")), int_text(g, g.op("SelectInt", A=1, B=0, bPickA=g.get("BagOpen")))], "\t"))
+    root, i, done = g.loop(g.get("Sausages"))
+    state = g.item(g.get("SState"), i)
+    held = g.pure(me + ":Held", result="Yes", Thing=root)
+    g.set("ShareW", select_int(g, state, ((1, g.op("SelectInt", A=1, B=7, bPickA=held)), *WIRE_OF), 0))
+    w = g.get("ShareW")
+    plate = g.item(g.get("SPlate"), i)
+    grill = g.item(g.get("SGrill"), i)
+    g.branch(both(g, g.op("Greater_IntInt", A=w, B=0), either(g, g.op("NotEqual_IntInt", A=w, B=4), g.op("GreaterEqual_IntInt", A=plate, B=0)),
+                  either(g, g.op("NotEqual_IntInt", A=w, B=2), ieq(g, grill, 1), ieq(g, grill, 2))))
+    at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.pure("Actor:K2_GetActorLocation", target=root))
+    yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", target=root)), "Yaw")
+    loose = ieq(g, w, 7)
+
+    def only(cond, value):
+        return g.op("SelectInt", A=value, B=0, bPickA=cond)
+
+    spot = g.item(g.get("SSpot"), i)
+    fields = [w, g.op("Multiply_IntInt", A=g.op("FTrunc", A=g.item(g.get("SCook"), i)), B=10), g.item(g.get("SBites"), i),
+              only(ieq(g, w, 2), grill), only(either(g, ieq(g, w, 2), ieq(g, w, 5), ieq(g, w, 6)), spot), only(ieq(g, w, 4), plate),
+              *[only(loose, g.op("Round", A=pp.out(at, k))) for k in "XYZ"], only(loose, g.op("Round", A=yaw))]
+    g.set("ShareText", join_text(g, [g.get("ShareText"), join_text(g, [int_text(g, f) for f in fields], ",")], "\t"))
+    g.exec = done
+    g.ret(Text=g.get("ShareText"))
+
+    def room(h):
+        found = h.pure("Actor:GetComponentByClass", target=h.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), ComponentClass=ROOM)
+        missing = h.branch(valid(h, found))
+        return pp.cast_component(h, found, ROOM_PATH), missing
+
+    # ShareSausages(): what we have now, told once (`shared sg <rev> <report>`) while the room's sausages are live
+    g, _ = pp.function(bp, "ShareSausages")
+    g.branch(g.get("Loaded"))
+    g.branch(g.get("ShareLive"))
+    report = local_value(g, "Report", pp.STRING, pp.out(g.run(me + ":SausageReport"), "Text"))
+    g.branch(g.pure(KL + "NotEqual_StrStr", A=report, B=g.get("ShareSent")))
+    g.set("ShareCommand", join_text(g, ["shared\tsg", g.get("ShareRevText"), report], "\t"))
+    shared, _ = room(g)
+    g.branch(pp.out(g.run(ROOM + ":SendShared", target=shared, Command=g.get("ShareCommand")), "Sent"))
+    g.set("ShareSent", report)
+    g.set("ShareShared", g.op("Add_IntInt", A=g.get("ShareShared"), B=1))
+
+    # ApplySharedSausages(Packet): the Shared table's `sg-rev <rev> <pack> <open> <buns> <open>` and `sg w c n g s p x y z yaw`
+    # rows; a new rev rebuilds the sausages, the pack's and the bag's counts from them
+    g, p = pp.function(bp, "ApplySharedSausages", [("Packet", pp.STRING)])
+    g.branch(g.pure(KL + "NotEqual_StrStr", A=p["Packet"], B=g.get("SharePacket")))
+    g.set("SharePacket", p["Packet"])
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
+    g.set("ShareRevRow", -1)
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareRows"))
+    row, i, done = g.loop(rows)
+    fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
+    count = g.pure(AL + "Array_Length", TargetArray=fields)
+    not_rev = g.branch(both(g, ieq(g, count, 6), string_eq(g, g.item(fields, 0), "sg-rev")))
+    g.set("ShareRevRow", i)
+    g = g.fork(not_rev, 300)
+    g.branch(both(g, ieq(g, count, 11), string_eq(g, g.item(fields, 0), "sg")))
+    g.run(AL + "Array_Add", TargetArray=g.get("ShareRows"), NewItem=row)
+    g.exec = done
+    offline = g.branch(g.op("GreaterEqual_IntInt", A=g.get("ShareRevRow"), B=0))
+    g.set("ShareLive", True)
+    head = local_value(g, "Head", pp.array(pp.STRING), split_text(g, g.item(rows, g.get("ShareRevRow")), "\t"))
+    g.branch(g.pure(KL + "NotEqual_StrStr", A=g.item(head, 1), B=g.get("ShareRevText")))
+    g.set("ShareRevText", g.item(head, 1))
+    pack = local_value(g, "PackLeft", pp.INT, g.pure(KL + "Conv_StringToInt", InString=g.item(head, 2)))
+    buns = local_value(g, "BunsLeft", pp.INT, g.pure(KL + "Conv_StringToInt", InString=g.item(head, 4)))
+    # the sausages the room may place: all but those in a bun, the one in the hand first
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareOrder"))
+    root, i, done = g.loop(g.get("Sausages"))
+    g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("SState"), i), B=3))
+    loose = g.branch(g.pure(me + ":Held", result="Yes", Thing=root))
+    g.run(AL + "Array_Insert", TargetArray=g.get("ShareOrder"), NewItem=i, Index=0)
+    g.fork(loose, g.y + 200).run(AL + "Array_Add", TargetArray=g.get("ShareOrder"), NewItem=i)
+    g.exec = done
+    total = g.pure(AL + "Array_Length", TargetArray=g.get("ShareOrder"))
+    rowed = g.pure(AL + "Array_Length", TargetArray=g.get("ShareRows"))
+    s, k, done = g.loop(g.get("ShareOrder"))
+    no_row = g.branch(g.op("Less_IntInt", A=k, B=rowed))
+    f = local_value(g, "F", pp.array(pp.STRING), split_text(g, g.item(g.get("ShareRows"), k), "\t"))
+    n = [g.pure(KL + "Conv_StringToInt", InString=g.item(f, j)) for j in range(1, 11)]
+    put(g, "SState", s, select_int(g, n[0], STATE_OF, 4))
+    put(g, "SCook", s, g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=n[1]), B=10.0))
+    put(g, "SBites", s, n[2])
+    put(g, "SGrill", s, n[3])
+    put(g, "SSpot", s, n[4])
+    put(g, "SPlate", s, g.op("SelectInt", A=n[5], B=-1, bPickA=ieq(g, n[0], 4)))
+    put(g, "SFrom", s, -1)
+    thing = g.item(g.get("Sausages"), s)
+    g.branch(both(g, ieq(g, n[0], 7), g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=thing))))
+    g.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, bSweep=False, bTeleport=True,
+          NewLocation=g.op("MakeVector", X=g.op("Conv_IntToDouble", InInt=n[6]), Y=g.op("Conv_IntToDouble", InInt=n[7]),
+                           Z=g.op("Conv_IntToDouble", InInt=n[8])),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Conv_IntToDouble", InInt=n[9])))
+    h = g.fork(no_row, g.y + 600)
+    # no row: the pack's last ones are in it (ShowCounts counts them from the back), the rest are gone; without the room's
+    # pack the game keeps what is in its own
+    in_pack = h.op("GreaterEqual_IntInt", A=k, B=h.op("Subtract_IntInt", A=total, B=pack))
+    kept = h.op("Less_IntInt", A=pack, B=0)
+    was = h.item(h.get("SState"), s)
+    put(h, "SState", s, h.op("SelectInt", A=h.op("SelectInt", A=0, B=4, bPickA=ieq(h, was, 0)),
+                             B=h.op("SelectInt", A=0, B=4, bPickA=in_pack), bPickA=kept))
+    fresh = h.branch(ieq(h, h.item(h.get("SState"), s), 0))
+    for var, value in (("SCook", 0.0), ("SBites", 0), ("SPlate", -1), ("SFrom", -1), ("SHeat", 0.0)):
+        put(h, var, s, value)
+    g.exec = done
+    # the bag: its last free buns (in it or eaten) are in it, the other free ones gone; a bun put down stays the game's
+    no_bag = g.branch(g.op("GreaterEqual_IntInt", A=buns, B=0))
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareFree"))
+    state, j, loop_done = g.loop(g.get("BunState"))
+    g.branch(either(g, ieq(g, state, 0), ieq(g, state, 2)))
+    g.run(AL + "Array_Add", TargetArray=g.get("ShareFree"), NewItem=j)
+    g.exec = loop_done
+    free = g.pure(AL + "Array_Length", TargetArray=g.get("ShareFree"))
+    b, k, loop_done = g.loop(g.get("ShareFree"))
+    inside = g.op("GreaterEqual_IntInt", A=k, B=g.op("Subtract_IntInt", A=free, B=buns))
+    stays = g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("BunState"), b), B=g.op("SelectInt", A=0, B=2, bPickA=inside)))
+    put(g, "BunState", b, g.op("SelectInt", A=0, B=2, bPickA=inside))
+    put(g, "BunSausage", b, -1)
+    put(g, "BunBites", b, 0)
+    g.exec = loop_done
+    g.set("BagOpen", string_eq(g, g.item(head, 5), "1"))
+    join(g, g.exec, no_bag)
+    no_pack = g.branch(g.op("GreaterEqual_IntInt", A=pack, B=0))
+    g.set("PackOpen", string_eq(g, g.item(head, 3), "1"))
+    join(g, g.exec, no_pack)
+    g.run(me + ":ShowCounts")
+    g.set("ShareSent", pp.out(g.run(me + ":SausageReport"), "Text"))  # (what the room says is no news to tell it)
+    g.run(me + ":SaveSausages")
+    g.set("ShareApplied", g.op("Add_IntInt", A=g.get("ShareApplied"), B=1))
+    g.run(K + "PrintString", InString=g.pure(KL + "Concat_StrStr", A="LUNDEN_SAUSAGES_SHARED ", B=g.get("ShareRevText")),
+          bPrintToScreen=False, bPrintToLog=True)
+    g.fork(offline, g.y + 900).set("ShareLive", False)
+
+    # SyncSharedSausages(): the shared room's table, five times a second (BeginPlay's timer); then what changed here
+    g, _ = pp.function(bp, "SyncSharedSausages")
+    g.branch(g.get("Loaded"))
+    shared, missing = room(g)
+    offline = g.branch(g.get("Joined", ROOM, shared))
+    g.run(me + ":ApplySharedSausages", Packet=g.get("Previous", ROOM, shared))
+    g.run(me + ":ShareSausages")
+    off = g.fork(missing, g.y + 400)
+    join(off, off.exec, offline)
+    off.set("ShareLive", False)
+
+
 def build_blueprint():
     sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("build_grill.py"),
-               Path(grill_food_effects.__file__))  # (#2873: the sizzle)
+               Path(grill_food_effects.__file__),  # (#2873: the sizzle)
+               Path(__file__).with_name("build_network.py"), Path(__file__).with_name("build_network_peers.py"))  # (#2341)
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -1074,10 +1264,12 @@ def build_blueprint():
     use(bp, me, grill)
     eat(bp, me)
     tick(bp, me, grill)
+    share_functions(bp, me)  # #2341
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":FindFixtures")
     g.run(me + ":RestoreSausages")
+    g.run(K + "K2_SetTimer", FunctionName="SyncSharedSausages", Time=0.2, bLooping=True)  # #2341
     tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     g.run(me + ":TickSausages", Delta=pp.out(tick_event, "DeltaSeconds"))
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
