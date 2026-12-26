@@ -36,6 +36,8 @@
 // The nose's form and the gender's face form (#2348): src/avatarnose.js noseFormOffset and src/avatarfacegender.js
 // genderFaceOffset are linear in their weights, so a morph per nose variant and one per gender end (`NOSE_FORMS` below).
 // Exact at the bind pose with the sliders in the middle; with sliders the web applies the gender's field after their warp.
+// The hair tucked under a hat (#2348, faceShape's #1513 branch): one morph, hair_hat, as the tuck acts only above the hair's
+// centre where the length moves nothing (checked for both ends of the length).
 //
 // Fingers (#2348, src/avatargrip.js): the web bends the finger capsules in its vertex shader. Here the exported bind
 // shape is the free hand (the relaxed grip with the figure's mean rest curl), and the right hand has one morph target
@@ -313,6 +315,23 @@ function hairOffset(pos, anc, h) {
   const k = (h > 1 ? 0.4 : 0.55) * (h - 1) * Math.min(1, Math.max(0, -hy / 0.3));
   return [(hp[0] - hb.x) * k, (h - 1) * hy * lowK, (hp[2] - hb.z) * k];
 }
+/** #2348 the hair tucked under headwear (src/avatar.js faceShape's #1513 branch): the offset a hat adds to a hair vertex
+ * at slider value `h`, after the length's own offset; zero without a hat. */
+function hairTuck(pos, anc, h) {
+  const hb = HEAD_BIND, hp = anc[1] > 0.5 && anc[2] < 0.5 ? anc : pos, hy = hp[1] - hb.y - C.AVATAR_HAIR.centre[1];
+  const tuck = 0.2 * smoothstep(0.02, 0.06, hy);
+  if (tuck <= 0) return [0, 0, 0];
+  const o = hairOffset(pos, anc, h), t = [pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]];
+  const hc = [hb.x, hb.y + C.AVATAR_HAIR.centre[1], hb.z], hd = [t[0] - hc[0], t[1] - hc[1], t[2] - hc[2]];
+  const S = C.PVP_RIFLE_HEAD.skull, radii = S.scale.map((v) => v * S.radius), sc = [hb.x + S.centre[0], hb.y + S.centre[1], hb.z + S.centre[2]];
+  const origin = [0, 1, 2].map((c) => (hc[c] - sc[c]) / radii[c]), ray = [0, 1, 2].map((c) => hd[c] / radii[c]);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const qa = dot(ray, ray), qb = dot(origin, ray), qc = dot(origin, origin) - 1, len = Math.max(Math.hypot(...hd), 1e-6);
+  const skin = (-qb + Math.sqrt(Math.max(0, qb * qb - qa * qc))) / Math.max(qa, 1e-6), minimum = skin + C.AVATAR_HAT.hairGap / len;
+  const k = Math.min(1, Math.max(1 - tuck, minimum)) - 1;
+  return hd.map((v) => v * k);
+}
+function smoothstep(e0, e1, x) { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
 // --- the face and head sliders as morph targets (#2348, src/avatar.js faceShape) ---------------------------------------
 const FP = { head: 1, neck: 2, eye: 3, nose: 4, ear: 5, brow: 6, phoneNeck: 20, studs: 21, pearlStuds: 24, iris: 26, chain: 30 }; // src/avatar.js FACE_PART
 const WARP = C.AVATAR_FACE.warp, RJ = C.PVP_RIFLE_HEAD.jaw;
@@ -371,7 +390,7 @@ function faceOffsets(out, i, p, anc, fp, nose, n, outN) {
   put('head_width', q[0], 0, 0); put('head_jaw', q[0] * low, 0, 0); put('head_length', 0, q[1] - CHIN_Y, 0); put('neck', 0, NECK_UNIT, 0);
 }
 const NORMALS = Symbol('normals');
-const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short',
+const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short', 'hair_hat',
   ...FACE_MORPHS.map((m) => m[0]), ...NOSE_FORMS.map((m) => m[0]), ...GENDER_MORPHS];
 /** Per vertex of a part (bind positions `pos`, bind normals `nor`): the delta of every shape morph (name -> Float32Array k · 3);
  * `.normals` the normal deltas (zero but for the nose's forms). */
@@ -395,6 +414,11 @@ function shapeMorphs(g, pos, nor) {
     if (fp === HAIR_PART) {
       const long = hairOffset(p, anc, HL.max), short = hairOffset(p, anc, HL.min);
       for (let c = 0; c < 3; c++) { out.hair_long[i * 3 + c] = long[c]; out.hair_short[i * 3 + c] = short[c]; }
+      // #2348 under a hat: the tuck acts above the hair's centre (hy > 2 cm), where the length moves nothing, so one morph
+      // serves every length (checked here at both ends)
+      const tm = hairTuck(p, anc, 1), tl = hairTuck(p, anc, HL.max), ts = hairTuck(p, anc, HL.min);
+      if ([0, 1, 2].some((c) => Math.abs(tl[c] - tm[c]) > 1e-6 || Math.abs(ts[c] - tm[c]) > 1e-6)) failures.push('hair under a hat: the tuck now depends on the length');
+      for (let c = 0; c < 3; c++) out.hair_hat[i * 3 + c] = tm[c];
     }
   }
   return Object.assign(out, { [NORMALS]: outN });
@@ -417,7 +441,9 @@ const shapeTable = {
     morphs: FACE_MORPHS.map(([name, a, b, minus, div]) => ({ name, a, b, minus, div })) },
   // #2348: the nose's form (a morph per variant, weighted by the nose size's value when the look's noseForm is its value) and
   // the gender's face form (gender_m 1 − g, gender_f g, g the gender field clamped to 0 … 1, as applyFaceShape's uGender)
-  forms: { nose: { field: 'noseForm', scale: 'noseSize', morphs: NOSE_FORMS.map(([name, value]) => ({ name, value })) }, gender: { field: 'gender', morphs: GENDER_MORPHS } },
+  forms: { nose: { field: 'noseForm', scale: 'noseSize', morphs: NOSE_FORMS.map(([name, value]) => ({ name, value })) }, gender: { field: 'gender', morphs: GENDER_MORPHS },
+    // #2348 the hair tucked under headwear: hair_hat 1 with any hat (1 … count − 1, as applyFaceShape's uHat)
+    hat: { field: 'hat', count: C.AVATAR_HAT.names.length, morph: 'hair_hat' } },
   // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams); the shader's constants are config.js AVATAR_AGE
   age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
   ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
@@ -719,6 +745,8 @@ function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d th
   for (const [name, k] of NOSE_FORMS) morphs[name] = r6(nw[k - 1] * ns);
   const gw = Math.min(1, Math.max(0, Number(lk.gender ?? lk.figure) || 0));
   Object.assign(morphs, { gender_m: r6(1 - gw), gender_f: r6(gw) });
+  const hat = Number.isInteger(lk.hat) && lk.hat > 0 && lk.hat < C.AVATAR_HAT.names.length ? 1 : 0; // #2348: the tuck under a hat
+  morphs.hair_hat = hat;
   const es = C.avatarShape('eyeSize', lk.eyeSize); // #2348: M_LundenLook EyeScale, faceShape's uEye
   return { morphs, age: [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6), eye: [es, es * C.avatarShape('eyeShape', lk.eyeShape), 1].map(r6) };
 }
@@ -777,7 +805,9 @@ const out = {
   shapeCases: ['310231011177k0h8q100', '012340100d0h0', '012340100k8q50', '310231011177k3h6', '410231011177d2h1q70',
     '012340100e8o0n8b8r0', '310231011177e0o8w8l0j8', '012341100177t8y0a8w0l8j0', '410231011177n0b0r8t0y8a0e8o8',
     // (and the nose's forms and the gender's face form, #2348)
-    '012340100n14', '012341100177n28', '410231011177n30b8', '310231011177n24'].map((code) => {
+    '012340100n14', '012341100177n28', '410231011177n30b8', '310231011177n24',
+    // (and the hair under a hat, #2348: a cap, a knitted hat with long hair, a brimmed hat with short hair)
+    '210231011177q1', '310231011177q3h8', '410231011177q4h0'].map((code) => {
     const lk = C.decodeAvatarLook(code, 'avatar-parts');
     return { code, ...shapeOf(lk, Number.isInteger(lk.bodyBuild) || /d[0-9]/.test(code.slice(9))) };
   }),

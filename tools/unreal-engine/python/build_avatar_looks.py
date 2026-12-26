@@ -1256,6 +1256,11 @@ def shape_look(bp):
     g = fn.f(M + "FClamp", Value=fn.f(M + "Conv_IntToDouble", InInt=field(forms["gender"]["field"])), Min=0.0, Max=1.0)
     for name, w in zip(forms["gender"]["morphs"], (fn.f(M + "Subtract_DoubleDouble", A=1.0, B=g), g)):
         fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=name, Value=w, bRemoveZeroWeight=False)
+    # #2348 the hair tucked under headwear: hair_hat 1 with any hat the web draws (applyFaceShape's uHat)
+    hat = field(forms["hat"]["field"])
+    on = fn.all(fn.f(M + "Greater_IntInt", A=hat, B=0), fn.f(M + "Less_IntInt", A=hat, B=forms["hat"]["count"]))
+    fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=forms["hat"]["morph"],
+                 Value=fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=on), bRemoveZeroWeight=False)
     # the eye's gaze and blink scale with it (M_LundenLook EyeScale = uEye)
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="EyeScale",
                  Value=fn.f(M + "MakeColor", R=value["eyeSize"], G=fn.f(M + "Multiply_DoubleDouble", A=value["eyeSize"], B=value["eyeShape"]), B=1.0, A=0.0))

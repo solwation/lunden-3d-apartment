@@ -5566,6 +5566,11 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Exact at the bind pose with the sliders in the middle; with sliders the web applies the gender's field after their warp
   and the nose's variant together with their slide (one normal turn for both), which the sum leaves out. The menu offers
   **Näsans form** under Ansikte.
+- **The hair under a hat (#2348).** `hair_hat` on the hair pieces is `faceShape`'s #1513 tuck: above the hair's centre
+  (from 2 cm, full at 6 cm) a strand is pulled towards the skull ellipsoid (`PVP_RIFLE_HEAD.skull`) by up to a fifth, never
+  closer than `AVATAR_HAT.hairGap` over the skin. The tuck acts only where the hair length moves nothing, so one morph
+  serves every length (`avatar-parts.mjs` checks both ends). `ShapeLook` sets it to 1 with any hat the web draws (1..4,
+  `shape.forms.hat`). The flyaways and the sway already close under a hat (`WindHat`).
 - **The top's pattern, metals and clear lenses (#2348).** Stripes, checks, marl and two-tone sleeves are
   `M_LundenLook`'s base colour on the top (region 1, not bare): `src/avatarpattern.js` `patternAt` / `altOf` on the bind
   position (UV3, UV0.y), the torso flag from the vertex colour's red (suitRole 1), faded over the pixel footprint
@@ -5581,8 +5586,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Unreal's own rather than the painted room (#2952). The square lens also sits behind the sunglasses' dark lens. The
   menu offers **Mönster** under Kläder and **Metall** under Tillbehör (no metal is written without a ring, bracelet or
   watch, as on the web). Tests: `test_avatar_looks.py` (`clothCases`, the lens section, `Metallic`).
-- **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): tucking the hair under a
-  hat, finger poses and ring bends, cloth and the phone.
+- **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): finger poses and ring bends,
+  cloth and the phone.
   A legacy code without a height takes 1 where the web uses the player's seeded `tall`. 10–21 draw calls per figure.
 - **Head scale.** `ABP_LundenLook` reads `Look.HeadScale` at every update (a look applied before the anim instance
   existed lost it before; the play test checks the child's head bone, 1.326).
