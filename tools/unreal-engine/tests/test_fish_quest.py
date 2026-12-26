@@ -7,7 +7,8 @@ Against tools/unreal-engine/fishquest-contract.json (the web's steps, texts and 
    The catch put back into the river with E (released): the progress stays.
 3. A second catch kept (stowed in a place), cooked in the pan on the hob and taken out cooked and not burnt (with E:
    the real pan on the real hob, as #2697's test_river_catch): `cook` completes the quest; the badge "Hemligt uppdrag klart:
-   Fiskelycka! +150" once; the card on top of Vardagsuppdrag with the web's texts.
+   Fiskelycka! +150" once, on the tasks' badge line with the quest's pling (#3055, not the station's notice line); the card on
+   top of Vardagsuppdrag with the web's texts, drawn green with 🎣, "✓ Utfört" and its reached steps struck through (#3055).
 4. Four bites with E: the last one is the optional `eat`; no second completion.
    #2355 (main.js onCatch / onCooked / fishQuest.pay): each landed fish is counted on its Djurbok card `fish:mört` with the
    longest length ("Längsta fångst: N cm" on the card's page), cooking it counts `fishCooked` once, and completing the quest
@@ -28,6 +29,7 @@ REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
+import task_cards  # noqa: E402  (#3055)
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
 OUT = PROJECT / "Saved/FishQuest2699"
@@ -236,6 +238,7 @@ def run():
             yield
         made = [w for w in u.ObjectIterator(WINDOW) if w.get_world() == state["game"] and w.is_in_viewport()]
         shown = str(made[0].get_editor_property("List").get_content().get_text()) if made else None
+        state["cards"] = task_cards.read(made[0]) if made else []  # (#3055: the cards as drawn)
         for _ in range(30):
             yield
         shots = PROJECT / "Saved/Screenshots/WindowsEditor"
@@ -253,6 +256,17 @@ def run():
             yield
         yield from seconds(.3)
         return shown
+
+    def shot(name):
+        """#3055: the editor's own `shot showui` (the viewport capture leaves the UI out), as window() takes it."""
+        shots = PROJECT / "Saved/Screenshots/WindowsEditor"
+        before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
+        u.SystemLibrary.execute_console_command(state["game"], "shot showui")
+        for _ in range(20):
+            yield
+        new = [f for f in shots.glob("*.png") if f.name not in before] if shots.exists() else []
+        if new:
+            (OUT / (name + ".png")).write_bytes(max(new, key=lambda f: f.stat().st_mtime).read_bytes())
 
     def land(fish_id):
         """A struck bite (the station's LandCatch, as UseFishing calls it in BITE): the fish into the hand."""
@@ -349,12 +363,24 @@ def run():
         c = counters()
         check("taken out of the pan cooked, not burnt: the step cook completes the quest", held() == second and not st("KeptPan")[i]
               and steps() == ["rod", "catch", "cook"] and c.get("fishQuest.t", 0) > 20260000, counters=c, cook=st("KeptCook")[i])
-        check("the badge, the web's words", st("Notice") == QUEST["texts"]["badge"], notice=st("Notice"))
-        result["texts"]["badge"] = st("Notice")
-        yield from picture("unreal-quest-badge")
+        tasks = component(state["pc"], "BPC_LundenTasks_C")
+        said = [str(x) for x in tasks.get_editor_property("Said")]
+        check("#3055: the web's badge on the badge line (not the station's line) with the pling at 1.4, once",
+              said.count(QUEST["texts"]["badge"]) == 1 and st("Notice") != QUEST["texts"]["badge"]
+              and tasks.get_editor_property("QuestPlings") == 1
+              and tasks.get_editor_property("QuestPlingSound").get_name() == "SW_LundenQuestPling",
+              said=said, notice=st("Notice"), plings=tasks.get_editor_property("QuestPlings"))
+        result["texts"]["badge"] = said[-1] if said else None
+        yield from shot("unreal-quest-badge")
         shown = yield from window("unreal-quest-card")
         result["texts"]["card"] = shown
         check("the card on top of Vardagsuppdrag", shown is not None and shown.startswith(expect({"rod", "catch", "cook"})), shown=shown)
+        top = state["cards"][0] if state["cards"] else {}
+        result["cards"] = state["cards"]
+        check("#3055: the quest's card drawn on top: 🎣, green, ✓ Utfört, three steps ☑ struck, the optional one ☐",
+              top.get("title") == QUEST["texts"]["card"] and top["fish"] and top["green"] and top["badge"] and not top["hint"]
+              and [(x["ticked"], x["struck"]) for x in top["goals"]] == [(True, True)] * 3 + [(False, False)]
+              and top["goals"][3]["label"].endswith(QUEST["texts"]["optional"]), cards=state["cards"])
         check("cooked and the quest paid once each: +4 and +150 on the score",
               stat("fishCooked") == 1 and stat("fishQuest") == 1 and score() - before_score == 154,
               cooked=stat("fishCooked"), quest=stat("fishQuest"), gained=score() - before_score)

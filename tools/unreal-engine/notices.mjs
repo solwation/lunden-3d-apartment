@@ -69,7 +69,8 @@ ${read('tools/unreal-engine/ui-art/fonts/Gelasio-OFL.txt')}
 
 ## Menu icons: Noto Emoji (SIL Open Font License 1.1)
 
-The small pictures on the menu's buttons are from Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged.
+The small pictures on the menu's buttons and on the daily task cards (the fishing rod and the light bulb) are from
+Noto Emoji (https://github.com/googlefonts/noto-emoji), unchanged.
 Copyright 2013 Google LLC. Licensed under the repository's LICENSE file, below; its README names the Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0) for the image files.
 

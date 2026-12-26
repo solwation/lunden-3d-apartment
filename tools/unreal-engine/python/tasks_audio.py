@@ -2,6 +2,8 @@
 
 sfx.pling(null, 1.2) (src/tasks.js triggerTaskComplete, when one of the player's own tasks is done): four sine tones at
 880 x 1.2 x (1, 1.26, 1.5, 2) Hz, 50 ms apart, each 0.35 s with the web's exponential fall from 0.06, through out(null, 0.8).
+#3055: the hidden fishing quest's completion (src/main.js fishQuest onDone) plays sfx.pling(null, 1.4): the same tones at
+880 x 1.4 x (1, 1.26, 1.5, 2) Hz, baked as SW_LundenQuestPling.
 The web plays it without a position (no panner), so the wave has no attenuation and BPC_LundenTasks plays it in 2D.
 sfx.paper (src/main.js showTaskNote, the note read): four band-passed noise rustles 50 ms apart (+ up to 30 ms), each 70 ms
 at 3000–5500 Hz, Q 0.8, 0.12, through out(pos, 0.7); BP_LundenTaskNote plays it at the note with the storage attenuation
@@ -17,16 +19,18 @@ from lift_audio import Mix, write
 FOLDER = "/Game/Lunden/Generated/Tasks/Audio"
 NAME = "SW_LundenTaskPling"
 PAPER = "SW_LundenTaskPaper"
+QUEST = "SW_LundenQuestPling"  # #3055
 SPEC_TAG = "Lunden.TaskAudioSpec"
 SPEC = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 PITCH = 1.2  # src/tasks.js: sfx.pling?.(null, 1.2)
+QUEST_PITCH = 1.4  # src/main.js fishQuest onDone: sfx.pling?.(null, 1.4)
 
 
-def bake():
-    """sfx.pling at PITCH, out()'s 0.8 included."""
+def bake(pitch=PITCH):
+    """sfx.pling at `pitch`, out()'s 0.8 included."""
     m = Mix(0.55, 2888)
     for i, k in enumerate((1, 1.26, 1.5, 2)):
-        m.tone(i * 0.05, 0.35, 880 * PITCH * k, gain=0.06)
+        m.tone(i * 0.05, 0.35, 880 * pitch * k, gain=0.06)
     return [v * 0.8 for v in m.out]
 
 
@@ -53,7 +57,7 @@ def build(project, name=NAME):
         staging = project / "Saved" / "LundenTaskAudio"
         staging.mkdir(parents=True, exist_ok=True)
         wav = staging / (name + ".wav")
-        write(wav, bake() if name == NAME else paper())
+        write(wav, bake() if name == NAME else bake(QUEST_PITCH) if name == QUEST else paper())
         task = u.AssetImportTask()
         for k, v in {"filename": str(wav), "destination_path": FOLDER, "destination_name": name,
                      "automated": True, "replace_existing": True}.items():

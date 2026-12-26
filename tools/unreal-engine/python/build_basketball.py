@@ -48,6 +48,7 @@ OBJECT = BP.get_object_reference_type(u.Actor.static_class())
 
 
 BADGE_FLAG = "Lunden.BasketBadge"
+BADGE_SIZE = 16  # #3055: the badge's text (the web's 14px at 600, drawn as the score line's size; *assumption*)
 SOUNDS = FOLDER + "/Audio"
 SOUND_FLAG = "Lunden.BasketSound"
 EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"
@@ -115,6 +116,19 @@ def badge_widget():
         font.set_editor_property("size", 24)
         line.set_editor_property("font", font)
         line.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, .82, .55, 1)))
+    # #3055: index.html #badges div: background rgba(20, 35, 45, .7), border-radius 16px, padding 5px 12px, white 600 text
+    from menu_look import box_brush, css
+    frame = lookup(bp, "Panel")
+    frame.set_editor_property("background", box_brush(u.LinearColor(1, 1, 1, 1), 16))
+    frame.set_brush_color(css("#14232d", .7))
+    frame.set_padding(u.Margin(16, 6, 16, 6))
+    line = lookup(bp, "LineText")
+    font = line.get_editor_property("font")
+    font.set_editor_property("size", BADGE_SIZE)
+    font.set_editor_property("typeface_font_name", "Bold")
+    line.set_editor_property("font", font)
+    line.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, 1, 1, 1)))
+    line.set_editor_property("justification", u.TextJustify.CENTER)  # (several lines stack centred, as the web's column)
     # Look the graph up only when it exists: on a fresh widget get_graph_editor_by_name logs
     # "Failed to find graph named ShowLine" as a LogBlueprint error, which fails the run (#3021).
     editor = (pp.GRAPH.get_graph_editor_by_name(bp, "ShowLine")

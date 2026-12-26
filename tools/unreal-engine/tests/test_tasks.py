@@ -17,6 +17,9 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    the hidden hall task known (not the chicken, which waits for its own discovery); Tips På shows the hints, the button
    turns them Av (kept when the window opens again from the menu) and back På; Stäng gives the game back. Discover makes
    the chicken known once; later days may then pick the hidden tasks.
+#3055: the window's cards as drawn (task_cards.py): ☑ struck through and faded, ☐ plain, the tip with 💡, the done cards
+   green with "✓ Utfört"; awardTask's badges "Uppdrag klart: title · +points" and "Alla uppdrag avklarade · +15" once
+   (tasks-badge.png); the web half is task-cards-web.cjs.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks [-WithRhi for pictures]
 Writes Saved/Tasks2645/result.json (+ tasks-*.png with a GPU); logs LUNDEN_TASKS_TEST_OK.
@@ -33,6 +36,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TESTS = PROJECT.parents[1] / "tools/unreal-engine/tests"
 sys.path.insert(0, str(TESTS))
 import save_isolation  # noqa: E402
+import task_cards  # noqa: E402  (#3055)
 
 OUT = PROJECT / "Saved/Tasks2645"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -205,17 +209,18 @@ def run():
 
         def view(game, pc, name):
             w = yield from window(game, pc, WINDOW, "Tasks")
-            shown = {"heading": text(w, "Heading"), "bonus": text(w, "Bonus"), "list": text(w, "List")}
+            shown = {"heading": text(w, "Heading"), "bonus": text(w, "Bonus"), "list": text(w, "List"),
+                     "cards": task_cards.read(w)}  # (#3055: the cards as drawn)
             yield from picture(game, name)
             w.remove_from_parent()
             component(pc, "BPC_LundenUI_C").get_editor_property("Menu").call_method("Close")  # (#2652: play goes on)
             yield from frames(2)
             return shown
 
-        def picture(game, name):
+        def picture(game, name, wait=30):
             if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
                 return
-            yield from frames(30)
+            yield from frames(wait)
             shots = PROJECT / "Saved/Screenshots/WindowsEditor"
             before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
             u.SystemLibrary.execute_console_command(game, "shot showui")
@@ -397,6 +402,12 @@ def run():
         check("window after the rest", shown["heading"] == f"Dagens uppdrag · {today}" and shown["bonus"] == ""
               and "Bädda efter vilan · +15" in shown["list"] and "[x]  Vila i en säng" in shown["list"]
               and "[  ]  Bädda en säng efteråt" in shown["list"] and "Utfört" not in shown["list"], shown=shown)
+        bed = next((c for c in shown["cards"] if c["title"] == "Bädda efter vilan · +15"), None)
+        check("#3055: the card: ☑ struck through and faded, ☐ plain, not green, no Utfört, the tip with its bulb",
+              len(shown["cards"]) == 3 and bed is not None and not bed["green"] and not bed["badge"] and not bed["fish"]
+              and bed["goals"] == [{"label": "Vila i en säng", "ticked": True, "struck": True, "faded": True},
+                                   {"label": "Bädda en säng efteråt", "ticked": False, "struck": False, "faded": False}]
+              and bed["hint"].startswith("Tips: "), cards=shown["cards"])
 
         # 2. #2652: a real E bed making finishes makeBed; the other goals through CompleteGoal (flows not ported)
         yield from make_bed(game, pc)
@@ -406,6 +417,9 @@ def run():
               and r["counts"] == {"makeBed": 1} and tasks_counter(pc) == 1 and not r["bonusDays"], record=r)
         check("the finished task plays its pling (#2888)", tasks.get_editor_property("Plings") == 1
               and tasks.get_editor_property("PlingSound").get_name() == "SW_LundenTaskPling", plings=tasks.get_editor_property("Plings"))
+        said = [str(x) for x in tasks.get_editor_property("Said")]
+        check("#3055: the badge says the web's words (awardTask)", said.count("Uppdrag klart: Bädda efter vilan · +15") == 1, said=said)
+        yield from picture(game, "tasks-badge.png", wait=2)  # (the badge shows 2.6 s; PIE off screen may run at 8 fps)
         yield from lie_and_rise(game, pc)
         yield from make_bed(game, pc)
         r = record(tasks)
@@ -423,10 +437,18 @@ def run():
               and r["bonusPoints"] == 15 and tasks_counter(pc) == 3, record=r, again=again)
         check("one pling per finished task, none for a repeat (#2888)", tasks.get_editor_property("Plings") == 3,
               plings=tasks.get_editor_property("Plings"))
+        said = [str(x) for x in tasks.get_editor_property("Said")]
+        check("#3055: each task's badge once, then the whole set's bonus", said[-3:] == [
+            "Uppdrag klart: Diska efter dig · +10", "Uppdrag klart: Städa efter mellanmålet · +10", "Alla uppdrag avklarade · +15"]
+              and said.count("Alla uppdrag avklarade · +15") == 1, said=said)
         shown = yield from view(game, pc, "tasks-a-done.png")
         result["A-done-window"] = shown
         check("window when all are done", shown["bonus"] == "Alla uppdrag avklarade · +15"
               and shown["list"].count("Utfört") == 3 and "Tips:" not in shown["list"], shown=shown)
+        check("#3055: all three cards green with ✓ Utfört, every goal ☑ struck through, no tips",
+              len(shown["cards"]) == 3 and all(c["green"] and c["badge"] and not c["hint"] and c["goals"]
+                                               and all(x["ticked"] and x["struck"] for x in c["goals"]) for c in shown["cards"]),
+              cards=shown["cards"])
 
         # 3. B has its own record; A's is kept across the restart
         game, pc = yield from switch_to(game, pc, 1)

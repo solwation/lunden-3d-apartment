@@ -3169,6 +3169,16 @@ ports the day, the selection and the goal and reward rules for the active local 
   (with "· N tillgängliga" when fewer than three), "Alla uppdrag avklarade · +15" once the bonus is paid, and the
   selected tasks in definition order: "title · +points", "Utfört" when done, each goal as `[x]` or `[  ]`, and "Tips: …"
   while not done and the tips are on. Esc, E or Stäng closes it. Showing it reads the list (`Read`, below).
+  **The cards (#3055).** The list is drawn as the web's `#task-note .task-card`s: `BPC_LundenTasks.Cards()` gives each
+  card's title, done, quest and tip and its goals with their ticks (`CardTitles` … `CardTicks`, padded to `MaxCards` = the
+  day's tasks + the quest's card and `MaxGoals` rows), and `WBP_LundenTasks.ShowCard<n>` fills its slot: a rounded card
+  (#fffdf5, border #e2dac2) that turns green when done (#edf7ed / #c3e6cb) with "✓ Utfört" (#2e7d32) on the right,
+  each goal ☑ struck through at 0.65 opacity (the text's strike brush, `.goal-done`) or ☐, and the tip on its yellow
+  strip with 💡. The Unreal UI fonts have no ☑ / ☐ / ✓ and no emoji, so these are pictures: `ui-art/marks/` (drawn by
+  `task-marks.py`, tinted) and Noto Emoji's 🎣 and 💡 (`ui-art/icons/fishing.png`, `hint.png`), imported to
+  `/Game/Lunden/Generated/Tasks/Art`. The panels a card's function touches sit in uncached InvalidationBoxes (UMG makes no
+  Blueprint variables of borders, boxes or texts). `Describe`'s plain text stays in the hidden `List`, which the tests
+  read; `tests/task_cards.py` reads the cards as drawn.
 - **The note in the cup cabinet (#2888).** `BP_LundenTaskNote` (built by `build_tasks.py`, an interaction listener) carries
   `WBP_LundenTaskCard` as a world-space widget, the web's `build3DCard` canvas: "DAGENS UPPDRAG", the day (or "Alla uppdrag
   avklarade · +N"), each selected task as "title · +points" ("   Utfört" when done) with its goals as `[x]` / `[  ]`. It
@@ -3193,13 +3203,20 @@ ports the day, the selection and the goal and reward rules for the active local 
   keeps a time; only "> 0" is read), each written through `BPC_LundenStats.Bump`, which saves at once. `QuestStep(Step)`
   is `FishQuest.step`: an unknown or reached step, or one whose earlier required steps are missing, changes nothing; the last
   required step completes the quest once. `QuestCard()` puts the completed quest's card on top of `Describe`'s list:
-  "Hemligt uppdrag: Fiskelycka · +150      Utfört", each step as `[x]` / `[  ]` and "(frivilligt)" on the optional one.
+  "Hemligt uppdrag: Fiskelycka · +150      Utfört", each step as `[x]` / `[  ]` and "(frivilligt)" on the optional one;
+  `QuestCards()` gives the window its card (#3055: green, 🎣, "✓ Utfört"). On completion `QuestDone()` puts the web's badge
+  "Hemligt uppdrag klart: Fiskelycka! +150" on the badge line (`Notice`, without the emoji) and plays
+  `SW_LundenQuestPling` (`sfx.pling(null, 1.4)`, counted in `QuestPlings`).
   Återställ hemmet keeps it, as `RESET_KEEP` keeps `lunden.stats`.
 - **The chicken's discovery and the pling (#2888).** `BP_LundenOven.DiscoverChicken` calls `Discover("grillChicken")`
   when the chicken is refused at the pan on the hob (`chickenPanRefused`) and when it is laid on a kettle's grate
   (`chickenPlaced` on a grill). When one of the player's own tasks is done, `Register` plays `tasks_audio.py`'s
   `SW_LundenTaskPling` in 2D (`src/tasks.js` `triggerTaskComplete`: `sfx.pling(null, 1.2)`, four sine tones baked with
   the web's numbers) and counts it in `Plings`. A task done wholly by the others plays nothing, as on the web.
+  #3055: it also says `awardTask`'s badge "Uppdrag klart: title · +points" (`PaidWords`; the web's 📋 is left out, the
+  badge line has no emoji) and, when the whole day is done, "Alla uppdrag avklarade · +15" after it. The badge line
+  (`WBP_LundenBasketBadge`, `build_basketball.py`) has the web's `#badges` look: a dark rounded pill (rgba(20, 35, 45, .7),
+  radius 16) with white bold text.
   The chicken task's goals come from the oven too (`ChickenGoal`, `src/tasks.js` `handleEvent`): a kettle lit
   (`grillLit`: `fire`, a grill already burning when the grills are first seen after a restart is no new lighting), the
   raw bird laid on a grate (`fire` and `place`; `ChickenGrillPlaced`, saved, is the web's `placedBird`) and that bird
@@ -11410,10 +11427,11 @@ the rod, the float and one caught-fish model per species at 1 m) and `interactio
   rod taken (UseFishing), a catch landed (LandCatch), a catch taken out of the pan cooked and not burnt (TickKeep) complete
   it, and the last bite of a cooked catch is the optional fourth step (EatCatch). The station's `FishStep`
   (`river_fishing_quest.py`) calls `BPC_LundenTasks.QuestStep` (`fish_quest.py`, see
-  [Daily everyday tasks](#daily-everyday-tasks-2645)), which keeps the web's step order and pays once. On completion the
-  station says "Hemligt uppdrag klart: Fiskelycka! +150" and Vardagsuppdrag shows the card on top. The steps, texts,
+  [Daily everyday tasks](#daily-everyday-tasks-2645)), which keeps the web's step order and pays once. On completion
+  `BPC_LundenTasks.QuestDone` puts "Hemligt uppdrag klart: Fiskelycka! +150" on the badge line with the web's pling at 1.4
+  (#3055; before, the station's own notice line said it) and Vardagsuppdrag shows the card on top. The steps, texts,
   reward, hooks and fixtures of the web's own `FishQuest.step` come from `fishquest-contract.json`
-  (`node tools/unreal-engine/fishquest-contract.mjs [--check]`). Deviations: no emoji, no chime. Completing it counts
+  (`node tools/unreal-engine/fishquest-contract.mjs [--check]`). Deviation: no 🎣 on the badge line. Completing it counts
   `fishQuest` once, so the 150 points are in #3252's score total (#2355). Test: `tests/test_fish_quest.py`; [#2699 verification](../verification/2699/README.md).
 - **What a catch counts (#2355).** As `main.js` `onCatch` / `onCooked`: `LandCatch` counts `fishCaught` and the species and
   records `catch` on the species' Djurbok card (`fish:<art>`; `BPC_LundenBestiary.RecordBest` keeps the longest length,
