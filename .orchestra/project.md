@@ -506,7 +506,20 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.19.3**, commit **5ccc212ad5c5dbf814fae4a9e0f5784478b312fd**. Imported with
+Shared release: **v0.19.4**, commit **df27909d826ba9539fe2e1fd37647c35cc19179a**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git df27909d826ba9539fe2e1fd37647c35cc19179a --squash`
+in [original #3332](https://github.com/solwation/lunden-3d-apartment/issues/3332), paired with [public #379](https://github.com/solwation/kvarteret-lunden/issues/379).
+The [reviewed v0.19.3..v0.19.4 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/5ccc212ad5c5dbf814fae4a9e0f5784478b312fd...df27909d826ba9539fe2e1fd37647c35cc19179a)
+makes `prune-worktrees.sh` treat a `git worktree lock`ed checkout as active (#113), has the release
+checklist push commit and tag atomically (#114), lets the session ID suffix also count IDs found in
+issue comments and recheck them before the first claim, since cloud containers share hostnames such as
+`vm` (COORDINATION.md *Name the session*, #115), and has a manual on-main proof check merge commits too
+(ORCHESTRA.md *Resume unfinished work first*, #116). PROJECT.example.md's installed paths (#117) need no
+change here: this policy's `shared/…` links already resolve from `.orchestra/`. No host rule changes;
+WORKER.md, ISSUE-WORKFLOW.md and the Issueflow snapshot are unchanged. The stable releases and tags were
+checked on 2026-12-26.
+
+Previous shared release: **v0.19.3**, commit **5ccc212ad5c5dbf814fae4a9e0f5784478b312fd**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 5ccc212ad5c5dbf814fae4a9e0f5784478b312fd --squash`
 in [original #3315](https://github.com/solwation/lunden-3d-apartment/issues/3315), paired with [public #377](https://github.com/solwation/kvarteret-lunden/issues/377) (opened for v0.19.2; v0.19.3 followed the same day).
 The [reviewed v0.19.1..v0.19.3 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/6ad5922639953a8630373bf80a0f911c2f7c3784...5ccc212ad5c5dbf814fae4a9e0f5784478b312fd)
