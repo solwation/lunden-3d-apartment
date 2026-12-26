@@ -1,0 +1,234 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "lid": "furn_bow_box__60",
+  "play": [
+    {
+      "step": "lid",
+      "open": true,
+      "side": [
+        5.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "step": "take",
+      "scale": 0.6,
+      "K": 1.0
+    },
+    {
+      "step": "towards the eye",
+      "toEye": 4.0,
+      "aside": 0.0,
+      "back": 0.0,
+      "held": [
+        70.0,
+        9.0,
+        -6.0
+      ],
+      "drawn": [
+        66.0,
+        9.0,
+        -6.0
+      ],
+      "pushed": false
+    },
+    {
+      "step": "full draw",
+      "drawing": true,
+      "draw": 1.0,
+      "shots": 1,
+      "speed": 4200.0,
+      "loose": 1.0,
+      "stringSpan": 35.4,
+      "origin": [
+        479.9,
+        2570.0,
+        152.61
+      ],
+      "nockFromGrip": 25.2,
+      "originError": 0.0,
+      "stuck": 1,
+      "targetHits": 1,
+      "scored": 1,
+      "points": 24,
+      "rides": true,
+      "hit": [
+        1244.9,
+        2570.0,
+        122.98
+      ]
+    },
+    {
+      "step": "click",
+      "shots": 0,
+      "duds": 1,
+      "loose": 0.056
+    },
+    {
+      "step": "right click",
+      "shots": 1,
+      "taps": 1,
+      "loose": 0.5,
+      "speed": 2800.0,
+      "drawing": false,
+      "again": 0
+    },
+    {
+      "step": "sky",
+      "t": 1.0,
+      "at": [
+        4424.9,
+        2570.0,
+        6098.63
+      ],
+      "want": [
+        4424.9,
+        2570.0,
+        6123.15
+      ],
+      "error": 24.5,
+      "flying": true,
+      "gone": true
+    },
+    {
+      "step": "wall",
+      "wall": [
+        75,
+        [
+          -7060.0,
+          1666.29,
+          60.44
+        ],
+        "Exterior collision mesh_l0_xm3059_z3497_y600"
+      ],
+      "loose": 0.5,
+      "speed": 2800.0,
+      "stuck": 1,
+      "life": 20.0,
+      "depth": 6.0
+    },
+    {
+      "step": "back",
+      "held": "None",
+      "at": [
+        -7087.0,
+        1155.0,
+        -89.9
+      ],
+      "scale": 1.0
+    }
+  ],
+  "shots": {
+    "box-shut": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          -7197.0,
+          1155.0,
+          60.44
+        ],
+        "rotation": [
+          -42.246,
+          -0.0
+        ]
+      }
+    },
+    "box-open": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          -7152.0,
+          1155.0,
+          60.44
+        ],
+        "rotation": [
+          -66.619,
+          0.0
+        ]
+      }
+    },
+    "held": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          444.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -0.645,
+          0.0
+        ]
+      }
+    },
+    "draw": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          444.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -0.645,
+          0.0
+        ]
+      }
+    },
+    "target": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1064.9,
+          2570.0,
+          161.0
+        ],
+        "rotation": [
+          -11.928,
+          0.0
+        ]
+      }
+    },
+    "wall": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          -7197.0,
+          1155.0,
+          60.44
+        ],
+        "rotation": [
+          2.0,
+          75.0
+        ]
+      }
+    }
+  },
+  "bow": {
+    "at": [
+      -7087.0,
+      1155.0,
+      -89.9
+    ],
+    "scale": 1.0
+  }
+}

@@ -581,7 +581,7 @@ def graphs(bp, base, sg_class, badge_class):
 
     nerf_break.declare(bp)  # #3240: ShotCup, called by the wands' Magic (filled by nerf_break.graphs below)
     wand_magic.graphs(bp, base, DECAL)  # #3063: FindWands, SparkBegin, Burst, SparkStep, Star, StarOn, Magic, Wave, WandFrame
-    bow_archery.graphs(bp, base)  # #3065: FindBow, ArrowBegin, PlaceArrow, FireArrow, ArrowStep, BowLoose, BowTrigger, BowString, BowFrame
+    bow_archery.graphs(bp, base)  # #3065: FindBow, ArrowBegin, PlaceArrow, FireArrow, ArrowStep, BowLoose, BowTrigger, BowUse, BowString, BowFrame
     weapons_shared.remote_graphs(bp, base)  # #3079: Streak, FireRemoteWeapon, WeaponsFrame
 
     # FireHeld(Held, HasHeld) -> Used: Blaster.onUse (#3063: a wand in the hand waves, Wand.onUse)
@@ -1234,6 +1234,7 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "BowGravity": B["gravity"] * 100, "ArrowLen": B["len"] * 100, "ArrowStick": B["stick"], "ArrowFlight": B["flight"],
         "BowPull": B["pull"] * 100, "BowHeldScale": B["heldScale"], "LooseAhead": B["loose"]["ahead"] * 100,
         "LooseDown": B["loose"]["down"] * 100, "ArrowDepth": B["depth"] * 100, "ThwipSound": sounds_["Thwip"],
+        "BowToEye": B["toEye"] * 100, "BowTap": B["tap"], "BowTapGuard": B["tapGuard"], "BowReleasedAt": -1e9,  # #2356
     })
     # #3079: the other weapons in shared fights: the room's ranges and rates (COMBAT.weapons), the saber's cone, the others'
     # streaks (the sparkles' glowing material) and balls

@@ -15,8 +15,11 @@ web while the lid is open; E on the box puts it back. BP_LundenNerf:
   - Held, the bow is drawn at BOW.heldScale (Bow.onTake) and the Nerf target rises (the bow `hitsTarget`).
 The web's string is a Line; here two thin cylinders from the bow's tips to the nock, placed every frame from the bow's
 actor (the export's (x, z, y) frame: the web's model point (x, y, z) m is the actor's local (x, z, y) x 100 cm).
-Not ported: the bow coming 4 cm towards the eye while drawn (Bow.setString moves the model; here the hand holds it), a
-right click's tap shot (Bow.use at BOW.tap) and the box as a seat. #3079: shared fights (weapons_shared.py): BowLoose shares the arrow
+  - #2356: drawn, the bow comes BOW toEye m towards the eye at full draw (Bow.setString: the model's z in the view; here its
+    place on the camera, which the hand gave it when taken, and back there when the draw ends).
+  - #2356: a right click (the pad's LT) with the bow in the hand and not drawing looses one arrow at BOW.tap of a full draw
+    (Bow.use, through main.js click(2) -> held.use()), not within BOW tapGuard s of the last loose.
+Not ported: the box as a seat (its rest spots are skipped by export-player.js: the world's box is not an exported piece). #3079: shared fights (weapons_shared.py): BowLoose shares the arrow
 (ShareShot 'bow' from its origin at its speed), another player's arrow flies from this pool (ARemote).
 """
 import unreal as u
@@ -36,6 +39,7 @@ TRANSCRIBED = {  # the web bodies this file transcribes (nerf-params.json bodies
     "Bow.loose": "233208394df74585e55cfb28ab885ea58901e2aca22635a2ad7f31db4013ed5a",
     "Bow.tick": "86230ad92002e02ef13c299e84f3ab0de2e67fb85cd9a6debb902e126cb6386d",
     "Bow.trigger": "7190839b4dc9267cac8925ed0eee24075b704d28fe5378bf858ae20a08eb0b33",
+    "Bow.use": "41965d19b8fe40dc886b5f87cad6fc49d9bd3caa225042d4eaaf7650552a12ae",
     "Bow.setString": "f87e4549c77a21233177b9b81d87c544278410216abc9b0867a01e083de27691",
     "Arrows.fire": "e59bbc352549d31fca8feeceb53035a8185d65a1ecb9b5b8fc8a5d6ecde39885",
     "Arrows.update": "975cbff587d4c9bed0b2998f5635f9422e6f59a7023d8aaef6460ca399e45786",
@@ -62,11 +66,13 @@ def variables(snd, obj):
         "ArrowLen": pp.REAL, "ArrowStick": pp.REAL, "ArrowFlight": pp.REAL, "BowPull": pp.REAL, "BowHeldScale": pp.REAL,
         "LooseAhead": pp.REAL, "LooseDown": pp.REAL, "ArrowDepth": pp.REAL, "ThwipSound": snd,
         "Drawing": pp.BOOL, "Draw": pp.REAL, "HoldOverride": pp.BOOL,
+        "BowToEye": pp.REAL, "BowTap": pp.REAL, "BowTapGuard": pp.REAL, "BowReleasedAt": pp.REAL,  # #2356 (Bow.setString, Bow.use)
+        "DrawBase": pp.VEC, "DrawPushed": pp.BOOL,  # #2356: the bow's place on the camera before the draw moved it
         "Arrows": pp.array(obj), "APos": pp.array(pp.VEC), "AVel": pp.array(pp.VEC), "ALife": pp.array(pp.REAL),
         "AFlying": pp.array(pp.BOOL), "AOrigin": pp.array(pp.VEC), "ArrowNext": pp.INT,
         "ARemote": pp.array(pp.BOOL),  # #3079: another player's arrow (weapons_shared.FireRemoteWeapon): it scores nothing
         # test log
-        "BowDraws": pp.INT, "BowShots": pp.INT, "BowDud": pp.INT, "ArrowsStuck": pp.INT, "ArrowTargetHits": pp.INT,
+        "BowDraws": pp.INT, "BowShots": pp.INT, "BowDud": pp.INT, "BowTaps": pp.INT, "ArrowsStuck": pp.INT, "ArrowTargetHits": pp.INT,
         "LastLoose": pp.REAL, "LastArrowSpeed": pp.REAL, "LastArrowHit": pp.VEC, "LastArrowOrigin": pp.VEC,
     }
 
@@ -170,6 +176,7 @@ def graphs(bp, base):
 
     # BowLoose(K): Bow.loose
     g, p = pp.function(bp, "BowLoose", [("K", pp.REAL)])
+    g.set("BowReleasedAt", g.pure("GameplayStatics:GetTimeSeconds"))  # (#2356: Bow.use's guard)
     g.set("Drawing", False)
     g.set("LastLoose", p["K"])
     enough = g.branch(g.op("GreaterEqual_DoubleDouble", A=p["K"], B=g.get("BowMinDraw")))
@@ -198,6 +205,15 @@ def graphs(bp, base):
     g.ret(Used=True)
     g.fork(started, g.y + 300).ret(Used=True)
     g.fork(mine, g.y + 500).ret(Used=False)
+
+    # BowUse(): Bow.use (#2356: a right click / the pad's LT with the bow in the hand): one arrow at BOW.tap, not while drawing
+    # and not within BOW tapGuard s of the last loose
+    g, _ = pp.function(bp, "BowUse")
+    g.branch(g.op("Not_PreBool", A=g.get("Drawing")))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=v.f(g, "Subtract", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("BowReleasedAt")),
+                  B=g.get("BowTapGuard")))
+    g.set("BowTaps", g.op("Add_IntInt", A=g.get("BowTaps"), B=1))
+    g.run(base + "BowLoose", K=g.get("BowTap"))
 
     # BowString(K, Away): Bow.setString: the string's two halves from the tips to the nock, the nocked arrow on it while drawing
     g, p = pp.function(bp, "BowString", [("K", pp.REAL), ("Away", pp.BOOL)])
@@ -253,6 +269,39 @@ def graphs(bp, base):
     r = d.fork(gone, d.y + 300)
     r.set("Drawing", False)
     r.set("Draw", 0.0)
+    # #2356: a right click (the pad's LT) with the bow in the hand, not paused or in a menu: Bow.use (main.js click(2))
+    seq3 = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq3, exec_out="then_1")
+    t = g.fork(pp.out(seq3, "then_0"), g.y + 1200)
+    t.branch(is_bow)
+    pc = t.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    t.branch(t.pure(K + "IsValid", Object=pc))
+    t.branch(t.op("BooleanAND", A=t.op("Not_PreBool", A=t.pure("GameplayStatics:IsGamePaused")),
+                  B=t.op("Not_PreBool", A=t.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+    t.branch(pad_input.key(t, pc, "RightMouseButton"))
+    t.run(base + "BowUse")
+    # #2356: Bow.setString's model.position.z: drawn, the bow on the camera comes BowToEye cm towards the eye x the draw, from
+    # where the hand put it (DrawBase, kept while the draw lasts), and back there when the draw ends
+    seq4 = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq4, exec_out="then_1")
+    e = g.fork(pp.out(seq4, "then_0"), g.y + 1600)
+    other = e.branch(is_bow)
+    e.branch(e.pure(K + "IsValid", Object=e.pure("Actor:GetAttachParentActor", target=e.get("BowActor"))))
+    root = e.pure("Actor:K2_GetRootComponent", target=e.get("BowActor"))
+    fresh = e.branch(e.op("Not_PreBool", A=e.get("DrawPushed")))
+    e.branch(e.get("Drawing"))
+    e.set("DrawBase", e.get("RelativeLocation", "/Script/Engine.SceneComponent", root))
+    e.set("DrawPushed", True)
+    join = e.named("Utilities|FlowControl|Sequence")
+    e.step(join, exec_out="then_0")
+    pp.link(fresh, pp.inp(join, "execute"))
+    k = e.op("SelectFloat", A=e.get("Draw"), B=0.0, bPickA=e.get("Drawing"))
+    e.run("SceneComponent:K2_SetRelativeLocation", root, NewLocation=v.sub(e, e.get("DrawBase"), v.vec(e, v.f(e, "Multiply", A=k, B=e.get("BowToEye")), 0, 0)),
+          bSweep=False, bTeleport=True)
+    e.branch(e.op("Not_PreBool", A=e.get("Drawing")))
+    e.set("DrawPushed", False)
+    o = e.fork(other, e.y + 300)  # (put down or away: the hand places it anew when it is taken again)
+    o.set("DrawPushed", False)
     # in a pocket: one of the hand's carried things but not the one in the hand (hand_inventory.py HideHeld hides it)
     hand_path = "/Game/Lunden/Player/BPC_LundenHand"
     hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0),

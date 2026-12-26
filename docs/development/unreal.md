@@ -11897,9 +11897,13 @@ not ported yet.
   drawing (the imported spare arrow is static, so it only gives the mesh and hides). The 1.20 m bow is as long as the box's
   inside, so `Bow` lays it centred and turned 12° between the quiver and the spare arrow, 1 cm inside each end wall, and
   the quiver on the bottom (#3250; `tests/bow-box.test.mjs`). Unreal takes that home through the export: re-export and
-  sync-import `l1007`. Results: [#3065 verification](../verification/3065/README.md). Not ported: the bow coming
-  4 cm towards the eye while drawn, the right click's tap shot (`Bow.use` at `BOW.tap`) and the box as a seat
-  (arrows in shared fights: #3079).
+  sync-import `l1007`. Results: [#3065 verification](../verification/3065/README.md). #2356: drawn, the bow comes
+  `bow.toEye` (Bow.setString's 0.04 m) × draw towards the eye from the place on the camera the hand gave it, and goes back
+  there when the draw ends; a right click (the pad's LT) with the bow held and not drawing calls `BowUse` (`Bow.use`: one
+  arrow at `BOW.tap`, not within `tapGuard` s of the last loose); results under
+  [#2356 bow](../verification/2356/bow/README.md). Not ported: the box as a seat (export-player.js skips its rest spots:
+  the world's box is not an exported piece, and new spots reach the player, the network and the hand's builders). Arrows in
+  shared fights: #3079.
 - **Harpoon gun (#3066).** `harpoon-contract.mjs` (`--check`; `tests/harpoon-contract.test.mjs`) builds the web's own
   `Harpoon` in the cushion box FURNITURE places on Höje å's south shore (`dynbox` with `inside: 'harpoon'`, yaw `rot` + π on
   `item.y`; the world's box is furniture outside every zone the export takes) and writes `harpoon-contract.json`: the gun's and
@@ -12026,14 +12030,14 @@ not ported yet.
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies (#3245) |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks and target later |
-| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights and tap shot left |
+| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights (#3079); the draw towards the eye and the right-click tap shot (#2356); the box as a seat left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the shark later |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat, glass and fights later |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
 | Hot-air balloon | `src/balloon.js`, `balloongeo.js`, `balloonbeer.js` | Over the quarter, 250 m up | Ported (#2356): schedule, circle, rainbow mesh, standing and riding in the basket, fade out; the basket's beers later |
-| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers (#2965); the suit's web and the swimmer's attacking shark later |
+| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers and the swimmer's attacking shark (#2965, `river_shark_attack.py`); the suit's web later (#3233) |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

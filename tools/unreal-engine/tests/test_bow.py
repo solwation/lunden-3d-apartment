@@ -8,7 +8,9 @@ PIE on L_Lunden, real input:
 2. The left mouse button held: the draw comes back to 1 over BOW.drawTime s with the nocked arrow on the string; let go,
    one arrow flies at BOW.speed[1] from BOW loose.ahead m in front of the eye, with the thwip; at the target's face from
    8 m it sticks in it, scores (Target.hit) and rides with the target.
-3. A click without holding (under BOW.minDraw) looses nothing.
+   #2356: drawn, the bow comes BOW toEye m towards the eye (Bow.setString) and goes back where the hand held it on the loose.
+3. A click without holding (under BOW.minDraw) looses nothing. #2356: a right click looses one arrow at BOW.tap (Bow.use),
+   and a second within BOW tapGuard s looses nothing.
 4. An arrow loosed into the open sky follows stepArrow (gravity, then the step) and is gone after BOW.flight s.
 5. A half draw at a wall: the arrow sticks BOW.depth deep for BOW.stick s.
 6. E at the open box puts the bow back at its own size.
@@ -175,13 +177,28 @@ def bow_test():
         yield from stand(u.Vector(spot.x, spot.y, ground_under(spot.x, spot.y, centre.z + 300)), centre + u.Vector(0, 0, 12))
         yield from frames(.4)
         shots, hits, stuck, target_hits = prop("BowShots"), prop("TargetHits"), prop("ArrowsStuck"), prop("ArrowTargetHits")
+        yield from photo("held")  # (#2356: relaxed, against "draw": the bow 4 cm nearer the eye)
+
+        def in_view():  # the bow's place in the view (cm: ahead, right, up of the eye)
+            cam = player.player_camera_manager
+            d, r = bow.get_actor_location() - cam.get_camera_location(), cam.get_camera_rotation()
+            return u.Vector(d.dot(r.get_forward_vector()), d.dot(r.get_right_vector()), d.dot(r.get_up_vector()))
+
+        rel0 = in_view()
         yield from hold(B["drawTime"] + .4)
         drawing, draw = prop("Drawing"), prop("Draw")
+        rel1 = in_view()
         on_string = (nock.get_actor_location() - bow.get_actor_location()).length()
         yield from photo("draw")
         strings = prop("StringActors")
         span = (strings[0].get_actor_location() - strings[1].get_actor_location()).length() if len(strings) == 2 else 0
         yield from let_go(.05)
+        rel2 = in_view()
+        eye_row = {"step": "towards the eye", "toEye": round(rel0.x - rel1.x, 3), "aside": round(math.hypot(rel1.y - rel0.y, rel1.z - rel0.z), 3),
+                   "back": round((rel2 - rel0).length(), 3), "held": xyz(rel0), "drawn": xyz(rel1), "pushed": prop("DrawPushed")}
+        result["play"].append(eye_row)
+        if abs(eye_row["toEye"] - B["toEye"] * 100 * draw) > 0.15 or eye_row["aside"] > 0.05 or eye_row["back"] > 0.05:
+            raise RuntimeError(f"Drawn, the bow must come BOW toEye towards the eye and go back on the loose: {eye_row}")
         row = {"step": "full draw", "drawing": drawing, "draw": round(draw, 3), "shots": prop("BowShots") - shots,
                "speed": round(prop("LastArrowSpeed"), 1), "loose": round(prop("LastLoose"), 3), "stringSpan": round(span, 1),
                "origin": xyz(prop("LastArrowOrigin")), "nockFromGrip": round(on_string, 1)}
@@ -220,6 +237,28 @@ def bow_test():
         result["play"].append(row)
         if row["shots"] or row["duds"] != 1 or row["loose"] >= B["minDraw"]:
             raise RuntimeError(f"A click without a draw must loose nothing: {row}")
+
+        # 3b. #2356: a right click looses one at BOW.tap (Bow.use); a second within BOW tapGuard s looses nothing
+        def right():
+            u.SystemLibrary.execute_console_command(game, "Input.+key RightMouseButton 1", player)
+            yield
+            yield
+            u.SystemLibrary.execute_console_command(game, "Input.-key RightMouseButton", player)
+            yield from frames(.05)
+
+        yield from frames(B["tapGuard"] + .1)
+        shots, taps = prop("BowShots"), prop("BowTaps")
+        yield from right()
+        row = {"step": "right click", "shots": prop("BowShots") - shots, "taps": prop("BowTaps") - taps, "loose": round(prop("LastLoose"), 3),
+               "speed": round(prop("LastArrowSpeed"), 1), "drawing": prop("Drawing")}
+        yield from right()
+        row["again"] = prop("BowShots") - shots - row["shots"]
+        result["play"].append(row)
+        want_speed = (B["speed"][0] + (B["speed"][1] - B["speed"][0]) * B["tap"]) * 100
+        if row["shots"] != 1 or row["taps"] != 1 or abs(row["loose"] - B["tap"]) > 1e-3 or abs(row["speed"] - want_speed) > 1 \
+                or row["drawing"] or row["again"]:
+            raise RuntimeError(f"A right click must loose one arrow at BOW.tap, and not again within BOW tapGuard: {row}")
+        yield from frames(1.5)  # (the tapped arrow lands before the sky shot reuses the pool)
 
         # 4. into the open sky: stepArrow, then gone after BOW.flight s
         start = pawn.get_actor_location() + u.Vector(0, 0, 4000)

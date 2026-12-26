@@ -741,6 +741,7 @@
   },
   "depth": 0.06,
   "tapGuard": 0.4,
+  "toEye": 0.04,
   "trajectory": [
    [
     0,

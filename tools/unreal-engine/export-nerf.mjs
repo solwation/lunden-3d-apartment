@@ -105,6 +105,8 @@ const wandUse = need(/backVerb: 'hänga tillbaka trollstaven på'[\s\S]*?swing: 
 const bowLoose = need(/o\.addScaledVector\(d, ([\d.]+)\)\.y -= ([\d.]+);/, 'bow.js', 'Bow.loose origin');
 const bowDepth = need(/addScaledVector\(a\.v\.clone\(\)\.normalize\(\), ([\d.]+) - B\.len\)/, 'bow.js', 'Arrows.update depth');
 const bowTap = need(/performance\.now\(\) - this\.releasedAt < (\d+)\) return;/, 'bow.js', 'Bow.use guard');
+// #2356: drawn, the bow comes towards the eye (Bow.setString: model.position.z = held.z + 0.04 k)
+const bowToEye = need(/this\.model\.position\.z = B\.held\.z \+ ([\d.]+) \* k;/, 'bow.js', 'Bow.setString towards the eye');
 const pitch = need(/sfx\.pling\(p, [^?]+\? ([\d.]+) : ([\d.]+)\)/, 'target.js', 'hit pling pitch');
 
 // The web's own answers. stepNerf at the dart's 20 ms steps from a muzzle 1.5 m above the ground floor, three directions.
@@ -169,9 +171,9 @@ const data = {
   marks: { splash: MARKS.kinds.splash, targetSize: Number(targetSplash[1]), fade: MARKS.fade, max: MARKS.max },
   // #3063: the wands (TOYS.wands, the Wand's swing / cooldown / use word) and their magic marks (MARKS.kinds.star, MARKS.magic)
   wands: { ...TOYS.wands, swing: Number(wandUse[1]), cooldown: Number(wandUse[2]), useLabel: wandUse[3], star: MARKS.kinds.star, magic: MARKS.magic },
-  // #3065: the bow and its arrows (src/config.js BOW; Bow.loose's origin, Arrows.update's stuck depth, Bow.use's guard) and
+  // #3065: the bow and its arrows (src/config.js BOW; Bow.loose's origin, Arrows.update's stuck depth, Bow.use's guard, #2356 Bow.setString's towards the eye) and
   // stepArrow's answer for one shot at full draw, 20 ms steps over a second (bow_archery.py; test_bow.py)
-  bow: { ...BOW, loose: { ahead: Number(bowLoose[1]), down: Number(bowLoose[2]) }, depth: Number(bowDepth[1]), tapGuard: Number(bowTap[1]) / 1000,
+  bow: { ...BOW, loose: { ahead: Number(bowLoose[1]), down: Number(bowLoose[2]) }, depth: Number(bowDepth[1]), tapGuard: Number(bowTap[1]) / 1000, toEye: Number(bowToEye[1]),
     trajectory: (() => { const p = new THREE.Vector3(0, 1.5, 0), vel = new THREE.Vector3(0, 0.6, -0.8).multiplyScalar(BOW.speed[1]), out = [];
       for (let i = 1; i <= 50; i++) { stepArrow(p, vel, 0.02); if (i % 10 === 0) out.push([p.x, p.y, p.z]); }
       return out; })(), trajectoryAbout: 'stepArrow from (0, 1.5, 0) at BOW.speed[1] along (0, 0.6, -0.8), 20 ms steps; the point every 0.2 s' },
