@@ -28,6 +28,15 @@ the always-loaded Level_kvarteret_interaction (tag picnic:2700), after build_int
   answer lifts the held glass to the mouth, tipped, and down again (Glass.tick) with sfx.gulp (the drinks' baked gulp).
 #2355: a sip's answer also counts the stats' `wine` (main.js glass.onSip: bump(drink); the room refuses an empty glass's sip,
   so an answered sip is always wine).
+#2355: a glass in the hand is the web's held category 'cup' and the bottle 'bottle' for the other players (the network's
+  HeldWire, build_network.py HeldState).
+#2355: F with a picnic thing in the hand asks the room to put it back at its home on the blanket (main.js toggleFurniture:
+  heldItem().putBack(), which PicnicClient.attach turns into a `put` at picnicHome(i), turned as laid; the room refuses it
+  beyond its reach). The right button (pad LT) with a picnic glass toasts (PicnicGlass is a things.js Glass: useAlt ->
+  main.js toastHandler) through BP_LundenNewYear.ToastAt (build_new_year.py: the line, the clink, the badge, the room's
+  `toast`, Olof's answer) and raises the glass out and up for TOAST.raise s (Glass.tick); a toast from another player
+  (BP_LundenNewYear's PeerToastsSeen) is answered once with a held picnic glass, or only raises it for an answer
+  (main.js ghosts.onToast). The bottle is no Glass: it does not toast.
 Ends with LUNDEN_PICNIC_OK.
 """
 
@@ -83,6 +92,11 @@ SIP_SPEED = 1.6                    # src/things.js Glass.tick: sipT falls 1.6 a 
 SIP_OFFSET = (-.14, .15, .16)      # m (web camera x right, y up, z back) at the sip's top, Glass.tick
 SIP_TIP = 1.1                      # rad: rotation.x at the top
 CHEW_K = .7                        # src/roofpicnic.js: sfx.chew(at, .7)
+NEW_YEAR = "/Game/Lunden/Generated/NewYear/BP_LundenNewYear"  # #2355: the toast (ToastAt) and the peers' toasts
+TOAST_RAISE = .9                   # s: src/config.js TOAST.raise (the toast's out-and-up of a held glass)
+TOAST_OFFSET = (.04, .1, -.14)     # m (web camera x right, y up, z back) at the toast's top, Glass.tick
+TOAST_JERK = (.02, .4, .55)        # m up while toastT lies between .4 and .55 (Glass.tick's clink-jerk)
+TOAST_ROLL = .25                   # rad: rotation.z at the toast's top (Glass.tick)
 SEAT_ARRAYS = (("SpotEye", "SeatEye"), ("SpotAim", "SeatAim"), ("SpotYaw", "SeatYaw"), ("SpotStartYaw", "SeatStartYaw"),
                ("SpotStartPitch", "SeatStartPitch"), ("SpotLie", "SeatLie"), ("SpotItem", "SeatItem"), ("SpotName", "SeatName"))
 NET_ARRAYS = (("RootBases", "SeatBase"), ("RootOffsets", "SeatOffset"))
@@ -392,12 +406,20 @@ def show_graph(bp, c):
     sip = g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=fwd, B=g.op("Multiply_DoubleDouble", A=k, B=-SIP_OFFSET[2] * 100)),
                B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=right, B=g.op("Multiply_DoubleDouble", A=k, B=SIP_OFFSET[0] * 100)),
                       B=g.op("Multiply_VectorFloat", A=up, B=g.op("Multiply_DoubleDouble", A=k, B=SIP_OFFSET[1] * 100))))
-    where = g.op("SelectVector", A=g.op("Add_VectorVector", A=hand, B=sip), B=base, bPickA=mine)
+    # #2355: the toast: out and up with a small clink-jerk, leaning (Glass.tick: sin(pi toastT), rotation.z)
+    w = local_value(g, "ToastW", pp.REAL, g.op("Sin", A=g.op("Multiply_DoubleDouble", A=g.get("ToastT"), B=math.pi)))
+    jerk = g.op("SelectFloat", A=TOAST_JERK[0] * 100, B=0, bPickA=g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=g.get("ToastT"), B=TOAST_JERK[2]),
+                                                                     B=g.op("Greater_DoubleDouble", A=g.get("ToastT"), B=TOAST_JERK[1])))
+    toast = g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=fwd, B=g.op("Multiply_DoubleDouble", A=w, B=-TOAST_OFFSET[2] * 100)),
+                 B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=right, B=g.op("Multiply_DoubleDouble", A=w, B=TOAST_OFFSET[0] * 100)),
+                        B=g.op("Multiply_VectorFloat", A=up, B=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=w, B=TOAST_OFFSET[1] * 100), B=jerk))))
+    where = g.op("SelectVector", A=g.op("Add_VectorVector", A=hand, B=g.op("Add_VectorVector", A=sip, B=toast)), B=base, bPickA=mine)
     # held, it turns with the view as the web's camera child does (upright on the screen, not leaning out of its corner);
     # the sip's tip is Unreal's +Pitch about the camera's right axis (the top towards the viewer, as drinks_motion.py)
     looking = g.node_of("KismetMathLibrary:BreakRotator", InRot=view)
     tipped = g.op("Add_DoubleDouble", A=pp.out(looking, "Pitch"), B=g.op("Multiply_DoubleDouble", A=k, B=math.degrees(SIP_TIP)))
-    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("SelectFloat", A=tipped, B=0, bPickA=mine),
+    turn = g.op("MakeRotator", Roll=g.op("SelectFloat", A=g.op("Multiply_DoubleDouble", A=w, B=-math.degrees(TOAST_ROLL)), B=0, bPickA=mine),
+                Pitch=g.op("SelectFloat", A=tipped, B=0, bPickA=mine),
                 Yaw=g.op("SelectFloat", A=pp.out(looking, "Yaw"), B=g.item(g.get("ItemYaw"), i), bPickA=mine))
     g.run("Actor:K2_SetActorLocationAndRotation", item, NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
     away = local_value(g, "Away", pp.BOOL, g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine)))
@@ -497,7 +519,7 @@ def use_graph(bp, c, texts):
                         (g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=mine, B=2), B=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=kind, B=1),
                                                                                          B=g.op("Less_IntInt", A=index, B=2))), "E · hälla vin i glaset"),
                         (g.op("BooleanAND", A=holding, B=g.op("EqualEqual_IntInt", A=kind, B=3)),
-                         g.op("SelectString", A="E · ställa ner · vänsterklick · smutta", B="E · ställa ner", bPickA=g.op("Less_IntInt", A=mine, B=2))),
+                         g.op("SelectString", A="E · ställa ner · vänsterklick · smutta · högerklick · skåla", B="E · ställa ner", bPickA=g.op("Less_IntInt", A=mine, B=2))),
                         # #3029: the blanket while standing: the free cushion, else the web's blockedText
                         (g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=kind, B=4), B=g.op("Less_IntInt", A=g.get("SatOn"), B=0)),
                          g.op("SelectString", A=f"E · {texts['sit']} {c['seatName']}", B=texts["taken"],
@@ -510,6 +532,8 @@ def use_graph(bp, c, texts):
     g.set("Hint", hint)
     e = local_value(g, "UseNow", pp.BOOL, pressed(g, 0, ("E", pad_input.PAD["E"])))
     sip = local_value(g, "SipNow", pp.BOOL, pressed(g, 1, ("LeftMouseButton", pad_input.PAD["LeftMouseButton"])))
+    back = local_value(g, "BackNow", pp.BOOL, pressed(g, 2, ("F",)))  # #2355 (the web's pad has no F)
+    alt = local_value(g, "ToastNow", pp.BOOL, pressed(g, 3, ("RightMouseButton", pad_input.PAD["RightMouseButton"])))
     free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
     seated = pp.out(g.node_of(ME + "SeatedAllowed"), "Allowed")  # (InputAllowed refuses every rest)
     g.branch(g.op("BooleanOR", A=free, B=seated))
@@ -518,6 +542,17 @@ def use_graph(bp, c, texts):
     # BPC_LundenRest.Use, so a seated player eats and drinks instead of getting up (main.js: a focused thing first)
     g.set("Claim", g.pure(S + "NotEqual_StrStr", A=g.get("Hint"), B=""))
     g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=g.get("Claim"))
+    # #2355: F: the thing in the hand back to its home (main.js toggleFurniture -> putBack -> PicnicClient's `put` at
+    # picnicHome(i), q identity: yaw 0); the right button: a toast with a held glass (Glass.useAlt, once the raise is over)
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=back, B=s.op("GreaterEqual_IntInt", A=mine, B=0)))
+    home = s.node_of("KismetMathLibrary:BreakVector", InVec=s.item(s.get("Homes"), mine))
+    parts = ["put", s.pure(S + "Conv_IntToString", InInt=mine)] + [s.pure(S + "Conv_DoubleToString", InDouble=pp.out(home, k)) for k in "XYZ"] + ["0"]
+    s.set("PutBacks", s.op("Add_IntInt", A=s.get("PutBacks"), B=1))
+    s.run(ME + "Ask", Args=net.join(s, parts, "\t"))
+    s = side(g)
+    s.branch(s.op("BooleanAND", A=alt, B=s.op("InRange_IntInt", Value=mine, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True)))
+    s.run(ME + "Toast", Back=False)
     # the left button: a sip from our glass
     s = side(g)
     s.branch(s.op("BooleanAND", A=sip, B=s.op("InRange_IntInt", Value=mine, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True)))
@@ -553,6 +588,48 @@ def use_graph(bp, c, texts):
     put.run(ME + "Ask", Args=net.join(put, parts, "\t"))
 
 
+def new_year(g):
+    """The always-loaded BP_LundenNewYear (Level_l1007_interaction; the chain goes on only when it is there)."""
+    cls = u.load_class(None, pp.class_path(NEW_YEAR))
+    if not cls:
+        raise RuntimeError("Build the New Year first (build_new_year.py): the picnic's toast goes through its ToastAt")
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(NEW_YEAR))
+    g.branch(inputs.valid(g, found))
+    return g.cast(found, ["CastToActor"], u.Actor.static_class(), cls)
+
+
+def toast_graph(bp):
+    """Toast(Back): Glass.useAlt with the held picnic glass: main.js toastHandler (BP_LundenNewYear.ToastAt: the line, the
+    clink at the glass, the badge, the room, Olof), then the glass's raise. PeerToast(): main.js ghosts.onToast with a
+    held picnic glass: answer a toast once, raise the glass for an answer."""
+    ny = pp.class_path(NEW_YEAR)
+    g, p = pp.function(bp, "Toast", [("Back", pp.BOOL)])
+    mine = local_value(g, "Glass", pp.INT, g.get("HeldNow"))
+    g.branch(g.op("InRange_IntInt", Value=mine, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True))
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("ToastT"), B=0))
+    year = new_year(g)
+    done = g.run(ny + ":ToastAt", target=year, Where=g.pure("Actor:K2_GetActorLocation", g.item(g.get("Items"), mine)), Back=p["Back"])
+    g.branch(pp.out(done, "Toasted"))
+    g.set("ToastT", 1.0)
+    g.set("Toasts", g.op("Add_IntInt", A=g.get("Toasts"), B=1))
+
+    g, _ = pp.function(bp, "PeerToast")
+    year = new_year(g)
+    seen = local_value(g, "Seen", pp.INT, g.get("PeerToastsSeen", ny, year))
+    g.branch(g.op("NotEqual_IntInt", A=seen, B=g.get("SeenPeerToasts")))
+    first = local_value(g, "FirstLook", pp.BOOL, g.op("Less_IntInt", A=g.get("SeenPeerToasts"), B=0))
+    g.set("SeenPeerToasts", seen)
+    g.branch(g.op("Not_PreBool", A=first))  # (the count already there at play is no new toast)
+    g.branch(g.op("InRange_IntInt", Value=g.get("HeldNow"), Min=0, Max=1, InclusiveMin=True, InclusiveMax=True))
+    reply = g.fork(g.branch(g.op("Not_PreBool", A=g.get("LastPeerToastReply", ny, year))), g.y + 400)
+    before = local_value(g, "Before", pp.INT, g.get("Toasts"))
+    g.run(ME + "Toast", Back=True)
+    g.branch(g.op("Greater_IntInt", A=g.get("Toasts"), B=before))
+    g.set("PeerToastReplies", g.op("Add_IntInt", A=g.get("PeerToastReplies"), B=1))
+    reply.branch(reply.op("LessEqual_DoubleDouble", A=reply.get("ToastT"), B=0))
+    reply.set("ToastT", 1.0)
+
+
 def tick_graph(bp):
     g, p = pp.function(bp, "TickPicnic", [("DeltaSeconds", pp.REAL)])
     who = inputs.pawn(g)
@@ -569,6 +646,8 @@ def tick_graph(bp):
     s = side(g)
     s.set("SipT", s.op("FMax", A=s.op("Subtract_DoubleDouble", A=s.get("SipT"), B=s.op("Multiply_DoubleDouble", A=p["DeltaSeconds"], B=SIP_SPEED)), B=0))
     s = side(g)
+    s.set("ToastT", s.op("FMax", A=s.op("Subtract_DoubleDouble", A=s.get("ToastT"), B=s.op("Divide_DoubleDouble", A=p["DeltaSeconds"], B=TOAST_RAISE)), B=0))
+    s = side(g)
     s.branch(s.op("BooleanAND", A=s.op("GreaterEqual_IntInt", A=s.get("BiteIndex"), B=0),
                   B=s.op("GreaterEqual_DoubleDouble", A=inputs.game_time(s), B=s.get("BiteAt"))))
     s.set("PendingFood", s.get("BiteIndex"))
@@ -579,10 +658,21 @@ def tick_graph(bp):
     g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=False)
     rest, mine = held_index(g)
     rest.set("HeldNow", mine(rest))
+    # #2355: what the others see in our hand (src/heldcategory.js: PicnicGlass 'cup', PicnicBottle 'bottle'): the network's
+    # HeldWire, written when it changes (build_network.py HeldState sends it as `hi` while the hand is empty)
+    s = side(rest)
+    held = s.get("HeldNow")
+    wire = local_value(s, "Wire", pp.STRING, s.op("SelectString", A="bottle", B=s.op("SelectString", A="cup", B="",
+                       bPickA=s.op("InRange_IntInt", Value=held, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True)),
+                       bPickA=s.op("EqualEqual_IntInt", A=held, B=2)))
+    s.branch(s.pure(S + "NotEqual_StrStr", A=wire, B=s.get("SentHeld")))
+    s.set("HeldWire", wire, NET, transport(s))
+    s.set("SentHeld", wire)
     near = rest.op("LessEqual_DoubleDouble", A=rest.op("Vector_Distance", V1=rest.pure("Actor:K2_GetActorLocation", who), V2=rest.get("Centre")),
                    B=rest.get("Near"))
     rest.branch(rest.op("BooleanOR", A=near, B=rest.op("GreaterEqual_IntInt", A=rest.get("HeldNow"), B=0)))
     rest.run(ME + "UseKeys")
+    rest.run(ME + "PeerToast")
     rest.run(ME + "Show")
 
 
@@ -592,7 +682,7 @@ def build_blueprint(c):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("Say", "Edge", "InputAllowed", "Ask", "Seat", "CountStat", "Answered", "Inject", "PickSeat", "SeatedAllowed", "Seating", "ReadRoom", "Show",
-                     "Aim", "UseKeys", "TickPicnic", pad_input.FUNCTION):
+                     "Aim", "UseKeys", "TickPicnic", "Toast", "PeerToast", pad_input.FUNCTION):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
     actor = OBJ(u.Actor)
@@ -611,7 +701,10 @@ def build_blueprint(c):
              "FirstSeat": pp.INT, "InjectedPawn": OBJ(u.Pawn), "SatOn": pp.INT, "SatAt": pp.REAL, "Releasing": pp.BOOL,
              "PendingSeat": pp.INT, "SitReach": pp.REAL, "Claim": pp.BOOL, "Sits": pp.INT,
              "BiteIndex": pp.INT, "BiteAt": pp.REAL, "PendingFood": pp.INT, "SipT": pp.REAL,
-             "ChewSound": OBJ(u.SoundBase), "GulpSound": OBJ(u.SoundBase), "Chews": pp.INT, "Gulps": pp.INT}
+             "ChewSound": OBJ(u.SoundBase), "GulpSound": OBJ(u.SoundBase), "Chews": pp.INT, "Gulps": pp.INT,
+             # #2355: F back home, the toast
+             "Homes": pp.array(pp.VEC), "PutBacks": pp.INT, "ToastT": pp.REAL, "Toasts": pp.INT, "SeenPeerToasts": pp.INT,
+             "PeerToastReplies": pp.INT, "SentHeld": pp.STRING}
     pp.variables(bp, kinds)
     for name in kinds:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the builder fills them; the PIE test reads them)
@@ -630,6 +723,7 @@ def build_blueprint(c):
     read_graph(bp)
     show_graph(bp, c)
     aim_graph(bp)
+    toast_graph(bp)
     use_graph(bp, c, c["texts"])
     tick_graph(bp)
     g = pp.events(bp)
@@ -813,8 +907,9 @@ def build_site(c, cls):
     ctl.set_editor_properties({
         "Items": items, "Liquids": liquids, "Cheese": cheese, "Charcuterie": charcuterie, "FoodPicks": picks, "Lanterns": lanterns,
         "Line": line, "ItemAt": [u.Vector(*h["location"]) for h in c["homes"]], "ItemYaw": [0.0, 0.0, 0.0],
+        "Homes": [u.Vector(*h["location"]) for h in c["homes"]], "SeenPeerToasts": -1,
         "ItemMl": [c["rules"]["glassMl"], c["rules"]["glassMl"], c["rules"]["bottleMl"]], "ItemHeld": [False] * 3, "ItemMine": [False] * 3,
-        "ItemHalf": halves, "Food": [c["rules"]["portions"]] * 2, "Keys": [False, False], "HeldNow": -1,
+        "ItemHalf": halves, "Food": [c["rules"]["portions"]] * 2, "Keys": [False] * 4, "HeldNow": -1,
         "Centre": u.Vector(*c["site"]["centre"]), "Near": 600.0, "Reach": c["rules"]["reachCm"],
         "Blanket": blanket_actor, "Marker": marker, "SitReach": c["rules"]["sitReachCm"],
         "SeatEye": [u.Vector(*s["eye"]) for s in seats], "SeatAim": [u.Vector(s["eye"][0], s["eye"][1], s["eye"][2] + SEAT_AWAY) for s in seats],

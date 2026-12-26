@@ -14,6 +14,11 @@ imports and BP_LundenPicnic reads. What the game asks is read back from the brid
    gulps and lifts it to the mouth; E with nothing to use gets up and sends `stand`. Both cushions taken: "Upptaget" and
    nothing asked; a seat the room gives us back is taken again, and one it takes away stands us up without a request.
 5. At dusk the lanterns are lit (MPC Daylight under nightAt).
+#2355: with a picnic glass in the hand the right button toasts through BP_LundenNewYear.ToastAt (a line of TOAST.lines,
+   the glass out and up and back); another player's toast is answered once (an answer line, Back), their answer only
+   raises the glass; F asks to put the glass back at its home (`put i` at picnicHome, yaw 0); F with empty hands asks nothing.
+#2355: the presence frame's held row (BPC_LundenNetwork.LocalFrame row 14, the web's `hi`) is 'cup' with a picnic glass in
+   the hand and 'bottle' with the bottle (src/heldcategory.js PicnicGlass / PicnicBottle), empty once put down.
 Writes Saved/Picnic2700/result.json and pictures; logs LUNDEN_PICNIC_PIE_OK.
 """
 
@@ -37,6 +42,8 @@ BRIDGE = OUT / "bridge"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 REST = "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"  # #2355: the wine sip's count
+NEW_YEAR = "/Game/Lunden/Generated/NewYear/BP_LundenNewYear.BP_LundenNewYear_C"  # #2355: the toast
+TOAST_LINES, ANSWER_LINES = ("Skål!",), ("Skål!", "Skål på dig!")  # src/config.js TOAST.lines / TOAST.answer
 C = json.loads((REPO / "tools/unreal-engine/picnic-contract.json").read_text(encoding="utf-8"))
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -82,7 +89,7 @@ def run():
 
     def press(key, hold=4):
         # Editor frames can outrun PIE. Wait for BP_LundenPicnic.Edge to sample both transitions.
-        index = ("E", "LeftMouseButton").index(key)
+        index = ("E", "LeftMouseButton", "F", "RightMouseButton").index(key)
         u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
         try:
             yield from frames(hold)
@@ -142,6 +149,10 @@ def run():
                                    f"hint={prop('Hint')!r} held={prop('HeldNow')} ready={prop('Ready')} pending={prop('Pending')} "
                                    f"seq={prop('LastSeq')}/{seq[0]} asked={prop('Asked')} packets={packets()[-3:]}")
             yield from frames(1)
+
+    def held_row():
+        f = network.call_method("LocalFrame").split("\n")
+        return f[14] if len(f) > 14 else None
 
     def look(at):
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), at))
@@ -214,6 +225,7 @@ def run():
         room("pkok\ttake")
         yield from until(lambda: prop("HeldNow") == 0, "the room's answer must put the glass in the hand")
         yield from seconds(.3)
+        check("#2355: others see a cup in the hand (`hi`)", held_row() == "cup", row=held_row())
         eye = pc.player_camera_manager.get_camera_location()
         held_at = items[0].get_actor_location()
         rot = pc.player_camera_manager.get_camera_rotation()
@@ -239,6 +251,7 @@ def run():
         room("pkok\tput")
         yield from until(lambda: prop("HeldNow") == -1, "the room's answer must stand the glass down")
         yield from frames(3)
+        check("#2355: put down, nothing in the hand (`hi`)", held_row() == "", row=held_row())
         check("standing where it was put", (items[0].get_actor_location() - (at + u.Vector(0, 0, prop("ItemHalf")[0]))).length() < 1)
 
         # 3. the bottle poured into glass 1; a sip; a bite; a refusal; another player's glass
@@ -248,6 +261,8 @@ def run():
         state["items"][2][6:8] = [1, 1]
         room("pkok\ttake")
         yield from until(lambda: prop("HeldNow") == 2, "the bottle in the hand")
+        yield from frames(2)
+        check("#2355: others see a bottle in the hand (`hi`)", held_row() == "bottle", row=held_row())
         state["items"][1][4:6] = [37.5, 1]  # (sipped twice by the web player meanwhile)
         room()
         yield from seconds(.2)
@@ -309,6 +324,81 @@ def run():
         check("with its foot, stem and wine", all(p.get_editor_property("hidden") for p in items[0].get_attached_actors())
               and len(items[0].get_attached_actors()) == 2 and list(prop("Liquids"))[0].get_editor_property("hidden"))
         check("only the requests the game made", all(p.split("\t")[2] in ("take", "put", "pour", "sip", "bite", "sit", "stand") for p in packets()))
+
+        # #2355: the toast with a picnic glass, another player's toast, F back home
+        state["items"][0][6:8] = [0, 0]
+        room()
+        year = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, NEW_YEAR))
+        check("BP_LundenNewYear is there for the toast", year is not None)
+        yield from look(items[1].get_actor_location())
+        yield from press("E")
+        yield from until(lambda: packets()[-1] == "shared\tpk\ttake\t1", "E on glass 1 must ask to take it (toast)")
+        state["items"][1][6:8] = [1, 1]
+        room("pkok\ttake")
+        yield from until(lambda: prop("HeldNow") == 1, "glass 1 in the hand for the toast")
+        ahead = local(0, -3)  # (level: the toast's rise is then straight up the screen)
+        yield from look(u.Vector(ahead.x, ahead.y, pc.player_camera_manager.get_camera_location().z))
+        yield from seconds(.5)
+        glass = items[1]
+        eye0 = pc.player_camera_manager.get_camera_location()
+        rest_at = glass.get_actor_location() - eye0
+        toasts, year_toasts, sent = prop("Toasts"), year.get_editor_property("Toasts"), len(packets())
+        u.SystemLibrary.execute_console_command(game, "Input.+key RightMouseButton 1", pc)
+        top, roll, shot = 0.0, 0.0, False
+        try:
+            yield from until(lambda: prop("Toasts") == toasts + 1, "the right button must toast with the picnic glass")
+        finally:
+            u.SystemLibrary.execute_console_command(game, "Input.-key RightMouseButton", pc)
+        end = u.GameplayStatics.get_time_seconds(game) + 1.2
+        while u.GameplayStatics.get_time_seconds(game) < end:
+            lift = (glass.get_actor_location() - eye0 - rest_at).z
+            top = max(top, lift)
+            roll = max(roll, abs(glass.get_actor_rotation().roll))
+            if not shot and RHI and lift > 8:
+                shot = True
+                target = OUT / "unreal-picnic-toast.png"
+                target.unlink(missing_ok=True)
+                expected = viewport_capture.request(game, target, pc, (1280, 720))
+            yield from frames(1)
+        if shot:
+            while not target.exists():
+                yield from frames(1)
+            viewport_capture.verify(target, expected)
+        result["toast"] = {"liftCm": round(top, 1), "rollDeg": round(roll, 1), "line": year.get_editor_property("LastToast")}
+        check("the toast: a TOAST.lines line through BP_LundenNewYear, the glass up and leaning, then back",
+              year.get_editor_property("Toasts") == year_toasts + 1 and year.get_editor_property("LastToast") in TOAST_LINES
+              and not year.get_editor_property("LastToastBack") and 8 < top < 14 and 10 < roll < 18 and prop("ToastT") == 0
+              and (glass.get_actor_location() - pc.player_camera_manager.get_camera_location() - rest_at).length() < 1
+              and len(packets()) == sent, **result["toast"])
+        yield from seconds(1.2)  # (the room allows one toast every TOAST.every = 2 s)
+        where = glass.get_actor_location() + u.Vector(200, 0, 0)
+        year.call_method("ReceivePeerToast", (where, "Anna", "Skål!", False))
+        yield from until(lambda: prop("PeerToastReplies") == 1, "another player's toast must be answered with the picnic glass")
+        check("the answer: an answer line, Back", year.get_editor_property("LastToastBack")
+              and year.get_editor_property("LastToast") in ANSWER_LINES and prop("Toasts") == toasts + 2,
+              line=year.get_editor_property("LastToast"))
+        yield from until(lambda: prop("ToastT") == 0, "the answer's raise must end", wait=3)
+        year.call_method("ReceivePeerToast", (where, "Anna", "Skål på dig!", True))
+        yield from until(lambda: prop("ToastT") > 0, "their answer must raise the glass")
+        yield from seconds(1.2)
+        check("their answer: raised, not answered", prop("Toasts") == toasts + 2 and prop("PeerToastReplies") == 1)
+        before = len(packets())
+        yield from press("F")
+        yield from until(lambda: len(packets()) > before, "F must ask to put the glass back")
+        put = packets()[-1].split("\t")
+        home1 = u.Vector(*homes[1])
+        at = u.Vector(float(put[4]), float(put[5]), float(put[6]))
+        check("F: glass 1 back at its home, as laid", put[2:4] == ["put", "1"] and (at - home1).length() < .1 and float(put[7]) == 0
+              and prop("PutBacks") == 1, put=put)
+        state["items"][1] = [*homes[1], 0.0, 75.0, 1, 0, 0]
+        room("pkok\tput")
+        yield from until(lambda: prop("HeldNow") == -1, "the room's answer must stand the glass at home")
+        yield from frames(3)
+        check("standing at home", (glass.get_actor_location() - (home1 + u.Vector(0, 0, prop("ItemHalf")[1]))).length() < 1)
+        before = len(packets())
+        yield from press("F")
+        yield from seconds(.5)
+        check("F with empty hands asks nothing", len(packets()) == before and prop("PutBacks") == 1)
 
         # 4. #3029: sitting on the cushions, eating and drinking seated, getting up; the room's seats
         rest = pawn.get_component_by_class(u.load_class(None, REST))

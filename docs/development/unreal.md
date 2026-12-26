@@ -5841,6 +5841,8 @@ in the graph; fruit by the web's name), 'flashlightoff', and 'paper' for the dra
 thing and the first-person arms from the mirror's capture. The first-person body shows nothing, as on the web. Rebuild
 with `build_network.py` and `build_avatar_looks.py --mirror-only` (also lock BPC_LundenNetwork, BP_LundenMirror,
 M_LundenMirror). Test: `tests/test_own_held.py`; pictures: [docs/verification/2348/own/](../verification/2348/own/README.md).
+#2355: `HeldWire` carries a held category for a thing its own Blueprint holds instead of the hand (the roof picnic's
+glass `cup` and bottle `bottle`); `HeldState` sends it while the hand shows nothing.
 #2355: a caught fish (`river_fishing_kept_<n>`) is sent as 'fish' and a shark fin (`river_fishing_fin_<n>`) as
 'sharkfin', and another player's fish or fin shows in their hand (`SM_LundenHeld_fish` / `_sharkfin`). Tests:
 `tests/test_held_fish.py` (`-WithRhi`: our wire row and replayed "i" rows) and `dotnet test unreal/Launcher.Tests --filter
@@ -6884,9 +6886,19 @@ announced to everybody. In Unreal:
   drinks' baked `SW_LundenDrinksGulp`, its own 0.25 s lead) and `Glass.tick`'s lift: sin(π sipT) of (−14, +15, +16) cm
   in the camera's frame and +1.1 rad tip as Unreal +Pitch, sipT falling 1.6 a second. A sip's yes also counts the
   statistics' `wine` (#2355, `main.js` glass `onSip`: `bump(drink)`; the room refuses an empty glass's sip).
-- **Not ported.** F (`putBack`) to the item's home, the toast ("Skåla", #1222) with a picnic glass, the held glass or
-  bottle in the hand as other players see it (the web's held category `cup` / `bottle`; the picnic holds its items
-  itself, not through `BPC_LundenHand`), the picnic's `drawDist` (130 m) hiding, the rustle on sitting down and getting up (#2830, for every seat), the long-sit pose of a seated figure
+- **F, the toast and the held category (#2355).** F with a picnic thing in the hand asks the room `put i` at its home
+  (`main.js` `toggleFurniture` → `putBack`, which `PicnicClient.attach` turns into a `put` at `picnicHome(i)` turned as
+  laid, yaw 0; the room refuses it beyond its reach); with empty hands F asks nothing (Unreal has no furniture toggle;
+  the web's pad has no F). The right button (pad LT) with a picnic glass toasts as `Glass.useAlt`: `BP_LundenPicnic.Toast`
+  calls `BP_LundenNewYear.ToastAt` (`new_year_flutes.py`: the line, the clink at the glass, the badge, the room's
+  `toast`, Olof's answer), so `build_new_year.py` must have run first, and raises the held glass for `TOAST.raise` 0.9 s
+  (`Glass.tick`: sin(π toastT) of (+4, +10, −14) cm in the camera's frame, +2 cm while toastT is between 0.4 and 0.55,
+  and −0.25 rad roll). `PeerToast` follows `BP_LundenNewYear.PeerToastsSeen`: with a picnic glass in the hand another
+  player's toast is answered once (`Back`), an answer only raises the glass (`main.js` `ghosts.onToast`). The bottle is
+  no `Glass` and does not toast. While a glass or the bottle is ours, the picnic writes `cup` / `bottle`
+  (`src/heldcategory.js` PicnicGlass / PicnicBottle) into `BPC_LundenNetwork.HeldWire`, which `HeldState` sends as `hi`
+  while the hand shows nothing (`build_network.py`; a tracked component that holds no reference to the generated picnic).
+- **Not ported.** The hand and arm around the held picnic glass or bottle (as #3237 for the flutes), the picnic's `drawDist` (130 m) hiding, the rustle on sitting down and getting up (#2830, for every seat), the long-sit pose of a seated figure
   (`legsUp`; peers sit as on any seat), the arm to the mouth that other players see (`sfx.mouth` / the room's `snd`,
   #2160, not in Unreal at all: #3224), the glass's tipping when knocked, the woven fabric's fine weave.
 - **Verification.** `Launcher.Tests/SharedPicnicTests.cs`: the request JSON, and a live run against a local Worker with web
@@ -6897,7 +6909,9 @@ announced to everybody. In Unreal:
   room, take / put at the aimed point / pour / sip / bite, the wine level, a refusal, another player's glass, the
   lanterns at night, and (#3029) sitting on the nearest cushion on the room's yes, a timed bite, a take, a sip that lifts
   and tips the glass with its gulp and a put while seated, E getting up with `stand`, both cushions taken, and a seat
-  the room gives back and takes away. Results: [docs/verification/2700/](../verification/2700/README.md).
+  the room gives back and takes away. #2355 adds the toast, a peer's toast and its answer, F back home and F with empty
+  hands, and the held row (`cup`, `bottle`, empty). Results: [docs/verification/2700/](../verification/2700/README.md),
+  [docs/verification/2355/picnic-2/](../verification/2355/picnic-2/README.md).
 
 ## Spray paint shared with the room (#2992)
 

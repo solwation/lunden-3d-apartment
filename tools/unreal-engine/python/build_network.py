@@ -190,6 +190,7 @@ def exchange(bp):
 
 
 def player(bp, held_rules):
+    # #2355: HeldWire (a picnic glass or bottle) when the hand shows nothing.
     # #2713: main.js `hi`: "flashlight" while the flashlight is in the hand (not pocketed: src/holdable.js detach leaves the
     # hand empty), else empty. #2348: the other held things by their carry ids (held_kinds.py, src/heldcategory.js),
     # "flashlightoff" for the lamp switched off and "paper" for the drawing in the hand.
@@ -222,6 +223,8 @@ def player(bp, held_rules):
         lamp = g.op("SelectString", A="flashlight", B="flashlightoff", bPickA=g.get("FlashlightOn", pp.class_path(HAND), hand))
         base = g.op("SelectString", A=lamp, B=cue,
                     bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active"))
+        # #2355: a thing held by its own Blueprint, not the hand (HeldWire, e.g. the roof picnic's glass), while the hand is empty
+        base = g.op("SelectString", A=g.get("HeldWire"), B=base, bPickA=empty(g, base))
         nuts = u.load_class(None, pp.class_path(NUTS))
         if nuts:
             # #2947: a room nut in the hand (BP_LundenSharedNuts.HeldSlot, confirmed by the room's `sq-held`) is
@@ -395,7 +398,10 @@ def build(rest, hz, listener, held_rules):
                       # apparatus heading (Unreal yaw): set by BP_LundenOutdoorGym (build_outdoor_gym.py SendPose), the web's `gx`
                       "GymWire": pp.STRING, "GymRoot": pp.VEC, "GymYaw": pp.REAL,
                       # #3011: the own arm pump 0 … 1 in hundredths (SamplePump, BPC_LundenStats.GymPumpNow): row 21, the web's `bp`
-                      "PumpNow": pp.REAL})
+                      "PumpNow": pp.REAL,
+                      # #2355: "" or the web's held category of a thing its own Blueprint holds instead of the hand (set by
+                      # BP_LundenPicnic, build_picnic.py: its glass 'cup', its bottle 'bottle'): HeldState's `hi` while the hand is empty
+                      "HeldWire": pp.STRING})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)

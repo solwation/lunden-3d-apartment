@@ -1,0 +1,260 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "standing on the roof by the blanket",
+      "pass": true,
+      "at": [
+        -15551.0,
+        11390.0,
+        1408.5
+      ]
+    },
+    {
+      "name": "the site as laid: the glasses and the bottle at home",
+      "pass": true
+    },
+    {
+      "name": "without the room: nothing asked",
+      "pass": true
+    },
+    {
+      "name": "asking changes nothing before the answer",
+      "pass": true
+    },
+    {
+      "name": "#2355: others see a cup in the hand (`hi`)",
+      "pass": true,
+      "row": "cup"
+    },
+    {
+      "name": "held in front of the camera, in the lower right of the view",
+      "pass": true,
+      "screen": [
+        762,
+        488
+      ],
+      "view": [
+        1014,
+        550
+      ],
+      "hidden": false
+    },
+    {
+      "name": "the put: glass 0 at the point the view meets on the blanket",
+      "pass": true,
+      "put": [
+        "shared",
+        "pk",
+        "put",
+        "0",
+        "-15495.016186",
+        "11423.452126",
+        "1313.89",
+        "30.843779"
+      ]
+    },
+    {
+      "name": "#2355: put down, nothing in the hand (`hi`)",
+      "pass": true,
+      "row": ""
+    },
+    {
+      "name": "standing where it was put",
+      "pass": true
+    },
+    {
+      "name": "#2355: others see a bottle in the hand (`hi`)",
+      "pass": true,
+      "row": "bottle"
+    },
+    {
+      "name": "the wine level: 37.5 then 112.5 of 250 ml",
+      "pass": true,
+      "low": 0.015149999999999999,
+      "full": 0.04545
+    },
+    {
+      "name": "glass 1 put acknowledged before the bite",
+      "pass": true,
+      "ready": true,
+      "pending": false,
+      "received": 108,
+      "expected": 108
+    },
+    {
+      "name": "with its foot, stem and wine",
+      "pass": true
+    },
+    {
+      "name": "only the requests the game made",
+      "pass": true
+    },
+    {
+      "name": "BP_LundenNewYear is there for the toast",
+      "pass": true
+    },
+    {
+      "name": "the toast: a TOAST.lines line through BP_LundenNewYear, the glass up and leaning, then back",
+      "pass": true,
+      "liftCm": 12.0,
+      "rollDeg": 14.3,
+      "line": "Skål!"
+    },
+    {
+      "name": "the answer: an answer line, Back",
+      "pass": true,
+      "line": "Skål på dig!"
+    },
+    {
+      "name": "their answer: raised, not answered",
+      "pass": true
+    },
+    {
+      "name": "F: glass 1 back at its home, as laid",
+      "pass": true,
+      "put": [
+        "shared",
+        "pk",
+        "put",
+        "1",
+        "-15592.18",
+        "11489.25",
+        "1314.39",
+        "0"
+      ]
+    },
+    {
+      "name": "standing at home",
+      "pass": true
+    },
+    {
+      "name": "F with empty hands asks nothing",
+      "pass": true
+    },
+    {
+      "name": "the cushions joined the player's rest spots, their aims parked",
+      "pass": true,
+      "first": 171
+    },
+    {
+      "name": "the sit request: the cushion nearest the view",
+      "pass": true,
+      "packet": "shared\tpk\tsit\t1",
+      "nearest": 1
+    },
+    {
+      "name": "seated at the cushion's eye",
+      "pass": true,
+      "eye": [
+        -15612.8,
+        11396.8,
+        1395.9
+      ],
+      "want": [
+        -15612.83,
+        11396.8,
+        1395.89
+      ]
+    },
+    {
+      "name": "seated, E on the food starts the bite and keeps us seated",
+      "pass": true,
+      "spot": 172
+    },
+    {
+      "name": "after biteSeconds: bite 1",
+      "pass": true
+    },
+    {
+      "name": "#2355: the sip's answer counts the stats' wine (main.js glass.onSip: bump(drink))",
+      "pass": true,
+      "before": 1,
+      "after": 2
+    },
+    {
+      "name": "the sip lifts the glass to the mouth and tips it, then back",
+      "pass": true,
+      "liftCm": 21.0,
+      "tipDeg": 62.9
+    },
+    {
+      "name": "still seated after taking, sipping and putting",
+      "pass": true
+    },
+    {
+      "name": "taken: nothing asked, not seated",
+      "pass": true
+    },
+    {
+      "name": "taken away: no stand asked",
+      "pass": true,
+      "packets": [
+        "shared\tpk\tput\t1\t-15520.290099\t11414.166158\t1313.89\t10.62858",
+        "shared\tpk\tstand"
+      ]
+    },
+    {
+      "name": "daytime: no lanterns",
+      "pass": true
+    }
+  ],
+  "packets": [
+    "shared\tpk\ttake\t0",
+    "shared\tpk\tput\t0\t-15495.016186\t11423.452126\t1313.89\t30.843779",
+    "shared\tpk\ttake\t2",
+    "shared\tpk\tpour\t1",
+    "shared\tpk\tput\t2\t-15609.827791\t11431.716097\t1313.89\t144.682526",
+    "shared\tpk\ttake\t1",
+    "shared\tpk\tsip\t1",
+    "shared\tpk\tput\t1\t-15520.290099\t11414.166158\t1313.89\t38.178158",
+    "shared\tpk\tbite\t0",
+    "shared\tpk\ttake\t1",
+    "shared\tpk\tput\t1\t-15592.18\t11489.25\t1314.39\t0",
+    "shared\tpk\tsit\t1",
+    "shared\tpk\tbite\t1",
+    "shared\tpk\ttake\t1",
+    "shared\tpk\tsip\t1",
+    "shared\tpk\tput\t1\t-15520.290099\t11414.166158\t1313.89\t10.62858",
+    "shared\tpk\tstand"
+  ],
+  "standing": [
+    -15551.0,
+    11390.0,
+    1408.5
+  ],
+  "held_view": {
+    "item": [
+      -15572.1,
+      11406.0,
+      1432.0
+    ],
+    "eye": [
+      -15551.0,
+      11390.0,
+      1475.9
+    ],
+    "view": [
+      -53.9,
+      64.2
+    ],
+    "hidden": false
+  },
+  "toast": {
+    "liftCm": 12.0,
+    "rollDeg": 14.3,
+    "line": "Skål!"
+  },
+  "seated": {
+    "seat": 1,
+    "eye": [
+      -15612.8,
+      11396.8,
+      1395.9
+    ]
+  },
+  "sip": {
+    "liftCm": 21.0,
+    "tipDeg": 62.9
+  }
+}
