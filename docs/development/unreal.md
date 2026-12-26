@@ -1421,7 +1421,7 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   tap or on the towel (`BPC_LundenHandWash` keeps the job and the wetness, `SetWet` the darker, glossier skin and the
   drops), 6 the reach: E with a free hand on a tap, door, cabinet, switch or appliance sends the hand out and back in
   `HAND.reachTime` (`StartReach`). `SyncLook` reads the saved look code: skin tone, top colour, short or long sleeves,
-  ring, metal, bracelet and watch. *Not ported:* the Spider-Man suit's hands and arms (#3233). `test_hand_motions`
+  ring, metal, bracelet and watch. Between 4 and 5 comes 7, the Spider-Man suit's arms (#3233, below). `test_hand_motions`
   (`-WithRhi`) presses E through every motion and takes the pictures that
   `docs/verification/2823/web-shots.cjs` repeats on the web; `test_hand`, `test_handwash` and `test_storage` check the held
   and washing poses.
@@ -11809,8 +11809,23 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   (saved from Chrome; `TOP_SHA` pins the function's text), on a plane over the folded suit, the mask band toward the back.
 - **Webs indoors (#3233).** The click shoots from empty hands indoors too: the splat sticks, and `Attach` (outdoors
   only) does not pull.
-- **Not ported (#3233):** the arms (hand.js `suit`: climbing hands, the web-shooter pose, red and blue hands), other
-  players' climbing and swinging poses (`am`). (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
+- **The arms (#3233, `hand_motion.py` `SuitArms`, `hand_look.py` `SuitLook`).** `BP_LundenSpiderSuit.FeedHand` gives
+  `BPC_LundenHand` what spidersuit.js `feedHand` gives the web's hand every tick: worn, climbing, swinging, the anchor,
+  the façade's normal and the shot count (a new shot is `webShot`). With it on, `SyncLook` applies the look again with
+  uniform red gloves (the skin material's `Glove` drops the creases' shade), no glow, long blue sleeves and no ring,
+  bracelet or watch. `SuitArms` is hand.js `suitArms` as hand mode 7 after petting: both hands flat on the façade
+  (`PoseSide` mode 4), alternating at `climbStride` along the way the eye moves; the web shooter's hand (the new
+  `SM_LundenHand_web`, the web's third morph target) palm up for `webHold` s after a shot (mode 5); on a strand that
+  hand towards the anchor and the left one open beside it. Unreal has no morph blend here, so the climbing grip steps
+  between the spread, 0.45 and 1.0 hands. On a wall or a strand the web turns off the arms' depth test; Unreal instead
+  draws all three parts scaled towards the eye by `hand-contract.json` `constants.suit.near` (0.5, *guess*), the same
+  picture without the façade (23 cm from the eye while climbing) cutting through the hands; the near clip plane
+  (`r.SetNearClipPlane`, `SuitNearClip`) follows the same scale while it lasts, so it does not slice the raised arm's
+  sleeve in view. `tests/hand-contract.test.mjs` runs the Blueprint's algorithm
+  against live hand.js fixtures (web shot, recoil, climbing still, up, sideways, swinging); `test_spider_suit` checks the
+  colours, the poses and the look after laying it down in PIE. `build_hand.py --reuse-art` adds the web hand and the
+  glove finish once (`hand_arm.suit_art`) without rewriting the other hand assets.
+- **Not ported (#3233):** other players' climbing and swinging poses (`am`). (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
   the body under it, with the capsule's top rather than the web's headroom.) **Known deviation (#3234):**
   the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 

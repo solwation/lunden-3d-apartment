@@ -705,6 +705,7 @@ def events(bp):
     g.run(ME + "TakeOffKey")
     g.run(ME + "KeepSuit")
     g.run(ME + "SendSuit")  # #3233
+    g.run(ME + "FeedHand")  # #3233: the arms
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1060)
     g.branch(g.get("Worn"))
     g.branch(r.valid(g, g.get("Movement")))
@@ -735,6 +736,21 @@ def send(bp):
     wire = net.component(g, who, net.COMPONENT)
     g.branch(r.valid(g, wire))
     g.set("SuitOn", g.get("Worn"), pp.class_path(net.COMPONENT), wire)
+
+
+def feed_hand(bp):
+    """FeedHand() (#3233, spidersuit.js feedHand): what the arms show - the suit on, climbing, swinging towards the anchor,
+    the façade's normal and the shots (a new one = hand.webShot) - on BPC_LundenHand, every frame."""
+    g, _ = pp.function(bp, "FeedHand")
+    who = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    g.branch(r.valid(g, who))
+    hand_path = hand_path_of()
+    hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", who, ComponentClass=hand_path), pp.HAND)
+    worn = g.get("Worn")
+    for name, value in (("SuitOn", worn), ("SuitClimb", g.op("BooleanAND", A=g.get("Worn"), B=g.get("Climbing"))),
+                        ("SuitSwing", g.op("BooleanAND", A=g.get("Worn"), B=g.get("Swinging"))), ("SuitAnchor", g.get("Anchor")),
+                        ("SuitWallN", g.get("WallN")), ("SuitShots", g.get("Shots"))):
+        g.set(name, value, hand_path, hand)
 
 
 def build_class(C, hurt_cm, digest, check):
@@ -775,6 +791,7 @@ def build_class(C, hurt_cm, digest, check):
     spider_keep.build(bp, ME, STEP, MOVE)  # #3233
     cheat(bp)  # #2837
     send(bp)  # #3233
+    feed_hand(bp)  # #3233
     events(bp)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())

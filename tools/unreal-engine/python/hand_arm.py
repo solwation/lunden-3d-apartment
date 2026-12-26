@@ -23,6 +23,7 @@ DIR = "/Game/Lunden/Player/Hand"
 TEMPLATE = "/Engine/BasicShapes/Plane"  # a duplicated stock mesh gives a valid asset with one material slot
 PARTS = ("hand", "cuff", "arm")
 EXTRA_CURLS = (0.0, 0.15, 0.30, 0.45, 1.0)
+WEB_MESH = "SM_LundenHand_web"  # #3233: the web shooter's hand (hand.js POSES.web)
 FUNCTIONS = ("MakeHand",) + hand_look.FUNCTIONS + hand_motion.FUNCTIONS
 MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
@@ -85,9 +86,21 @@ def _fresh_material(name):
     return m, path
 
 
+def _material_in_place(name):
+    """#3233: the material rebuilt inside the same asset, so the hand meshes that use it keep their reference (the
+    suit's art is added without rewriting them, build_hand.py --reuse-art)."""
+    path = DIR + "/" + name
+    if not ASSETS.does_asset_exist(path):
+        return _fresh_material(name)
+    m = ASSETS.load_asset(path)
+    MEL.delete_all_material_expressions(m)
+    return m, path
+
+
 def skin_material(contract):
-    """Dynamic skin material: SkinColor (lerped x0.88 by Wet) x VertexColor shade, Roughness 0.62 -> 0.24 by Wet, SkinGlow."""
-    m, path = _fresh_material("M_LundenHandSkin")
+    """Dynamic skin material: SkinColor (lerped x0.88 by Wet) x VertexColor shade, Roughness 0.62 -> 0.24 by Wet, SkinGlow.
+    #3233: Glove 1 = the suit's gloves, a uniform finish without the creases' shade (hand.js suitHands: no vertexColors)."""
+    m, path = _material_in_place("M_LundenHandSkin")
     defs = contract["colours"]["defaults"]
     wet_k = contract["constants"]["wet"]
     gain = river_material.display_gain()
@@ -106,7 +119,13 @@ def skin_material(contract):
     shade_k.set_editor_property("r", float(wet_k["shade"]))
     wet_col = MEL.create_material_expression(m, u.MaterialExpressionMultiply, -780, 120)
     tint = MEL.create_material_expression(m, u.MaterialExpressionLinearInterpolate, -560, 0)
-    vc = MEL.create_material_expression(m, u.MaterialExpressionVertexColor, -560, 180)
+    vc = MEL.create_material_expression(m, u.MaterialExpressionVertexColor, -780, 180)
+    glove_p = MEL.create_material_expression(m, u.MaterialExpressionScalarParameter, -780, 620)
+    glove_p.set_editor_property("parameter_name", "Glove")
+    glove_p.set_editor_property("default_value", 0.0)
+    one = MEL.create_material_expression(m, u.MaterialExpressionConstant, -780, 540)
+    one.set_editor_property("r", 1.0)
+    shade = MEL.create_material_expression(m, u.MaterialExpressionLinearInterpolate, -560, 180)
     base = MEL.create_material_expression(m, u.MaterialExpressionMultiply, -320, 0)
 
     r0 = MEL.create_material_expression(m, u.MaterialExpressionConstant, -780, 320)
@@ -126,7 +145,10 @@ def skin_material(contract):
         MEL.connect_material_expressions(wet_col, "", tint, "B"),
         MEL.connect_material_expressions(wet_p, "", tint, "Alpha"),
         MEL.connect_material_expressions(tint, "", base, "A"),
-        MEL.connect_material_expressions(vc, "", base, "B"),
+        MEL.connect_material_expressions(vc, "", shade, "A"),
+        MEL.connect_material_expressions(one, "", shade, "B"),
+        MEL.connect_material_expressions(glove_p, "", shade, "Alpha"),
+        MEL.connect_material_expressions(shade, "", base, "B"),
         MEL.connect_material_expressions(r0, "", rough, "A"),
         MEL.connect_material_expressions(r1, "", rough, "B"),
         MEL.connect_material_expressions(wet_p, "", rough, "Alpha"),
@@ -344,6 +366,7 @@ def build_assets(hand, curls):
     all_curls = sorted({round(float(k), 4) for k in curls} | set(EXTRA_CURLS))
     meshes = {curl_name(k): mesh(curl_name(k), hand["hand"], materials["skin"], k) for k in all_curls}
     meshes["spread"] = mesh("SM_LundenHand_spread", extra["handSpread"], materials["skin"])
+    meshes["web"] = mesh(WEB_MESH, extra["handWeb"], materials["skin"])  # #3233
     meshes["cuff"] = mesh("SM_LundenHandCuff", hand["cuff"], materials["sleeve"])
     meshes["arm"] = mesh("SM_LundenHandArm", hand["arm"], materials["sleeve"])
     meshes["bareArm"] = mesh("SM_LundenHandBareArm", extra["bareArm"], materials["skin"])
@@ -356,10 +379,26 @@ def build_assets(hand, curls):
     return meshes, materials, contract
 
 
+def suit_art():
+    """#3233, for build_hand.py --reuse-art: the suit's art (the web shooter's hand mesh, the skin material's Glove) when
+    it is missing, without rewriting the other hand assets. Returns True when it built something."""
+    have_mesh = ASSETS.does_asset_exist(DIR + "/" + WEB_MESH)
+    skin_path = DIR + "/M_LundenHandSkin"
+    have_glove = ASSETS.does_asset_exist(skin_path) and "Glove" in [
+        str(name) for name in MEL.get_scalar_parameter_names(ASSETS.load_asset(skin_path))]
+    if have_mesh and have_glove:
+        return False
+    contract = load_contract()
+    skin = ASSETS.load_asset(skin_path) if have_glove else skin_material(contract)
+    if not have_mesh:
+        mesh(WEB_MESH, load_extra_meshes(contract)["handWeb"], skin)
+    return True
+
+
 def loaded(curls):
     all_curls = sorted({round(float(k), 4) for k in curls} | set(EXTRA_CURLS))
     names = {curl_name(k): curl_name(k) for k in all_curls}
-    names.update(spread="SM_LundenHand_spread", cuff="SM_LundenHandCuff", arm="SM_LundenHandArm",
+    names.update(spread="SM_LundenHand_spread", web=WEB_MESH, cuff="SM_LundenHandCuff", arm="SM_LundenHandArm",
                  bareArm="SM_LundenHandBareArm", drops="SM_LundenHandDrops",
                  **{f"ring_{i}": f"SM_LundenHandRing_{i}" for i in range(5)},
                  **{f"bracelet_{i}": f"SM_LundenHandBracelet_{i}" for i in (1, 2, 3)},

@@ -7,7 +7,8 @@
 // Writes tools/unreal-engine/hand-contract.json (constants, palettes, ring transforms per pose, SHA-256 of the extra
 // meshes, and live Hand fixtures checked by tests/hand-contract.test.mjs). With --meshes <path>, writes the extra
 // meshes (spread hand pose, bare arm, water drops, 5 ring meshes, 3 bracelets, 3 watches) in Unreal cm for build_hand.py.
-// Spider-Man suit hands (suitHands / suitArms) are excluded: tracked separately in #3042.
+// #3233: the Spider-Man suit's hands too (suitHands: red gloves, blue sleeves; suitArms: the wall climb, the web shooter's
+// pose and the swing), with the web pose mesh and live fixtures.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -136,6 +137,16 @@ const handSpread = packMesh({
   index: handGeo.index,
   clone() { return this; },
 });
+// #3233: the web shooter's pose (the hand's third morph target, POSES.web)
+const handWeb = packMesh({
+  attributes: {
+    position: handGeo.morphAttributes.position[2],
+    normal: handGeo.morphAttributes.normal[2],
+    color: handGeo.attributes.color,
+  },
+  index: handGeo.index,
+  clone() { return this; },
+});
 const bareArm = packMesh(live.armGeometries.bare);
 const drops = packMesh(live.drops[0].geometry);
 
@@ -240,6 +251,7 @@ const meshesBundle = {
   formatVersion: 1,
   source: 'src/hand.js Hand (buildHand spread, sleeveGeometry bare, dropsGeometry, ringGeometry, wristParts)',
   handSpread,
+  handWeb,
   bareArm,
   drops,
   rings: ringMeshes,
@@ -321,6 +333,36 @@ const constants = {
     leftOffset: [0, -3.5, -1.2],
     curl: 0.3,
   },
+  // #3233: hand.js suitArms (HAND.suit) in Unreal camera space. Left-hand points (swingLeftAt) are in the left arm's
+  // mirrored frame, as on the web; wall* = pose(…, 'wall')'s fixed basis (palm X, thumb Z, fingers Y).
+  suit: {
+    webAt: view(new THREE.Vector3(...H.suit.webAt)).map((x) => r4(100 * x)),
+    webHold: H.suit.webHold,
+    webEase: H.suit.webEase,
+    webKickCm: r4(100 * H.suit.webKick),
+    swingAt: view(new THREE.Vector3(...H.suit.swingAt)).map((x) => r4(100 * x)),
+    swingFollowCm: r4(100 * H.suit.swingFollow),
+    swingLeftAt: view(new THREE.Vector3(...H.suit.swingLeftAt)).map((x) => r4(100 * x)),
+    swingLeftFollowCm: r4(100 * H.suit.swingLeftFollow),
+    swingLeftCurl: H.suit.swingLeftCurl,
+    swingLeftSpread: H.suit.swingLeftSpread,
+    climbAt: view(new THREE.Vector3(...H.suit.climbAt)).map((x) => r4(100 * x)),
+    climbReachCm: r4(100 * H.suit.climbReach),
+    climbStride: H.suit.climbStride,
+    climbFade: H.suit.climbFade,
+    climbPushCm: 5, // hold(): at.z + cAmp * 0.05 * max(0, cos)
+    wallTilt: H.suit.wallTilt,
+    wallX: [r6(Math.cos(H.suit.wallTilt)), 0, r6(-Math.sin(H.suit.wallTilt))],
+    wallY: [r6(Math.sin(H.suit.wallTilt)), 0, r6(Math.cos(H.suit.wallTilt))],
+    wallZ: [0, -1, 0],
+    palmPitch: H.palmPitch,
+    // *guess* (Unreal only): on a wall or a strand the web draws the arms over everything (depthTest off); Unreal draws
+    // them scaled towards the eye by this much instead, the same picture in front of a façade closer than their reach
+    near: 0.5,
+    // the engine's near clip plane (BaseEngine.ini NearClipPlane): scaled by `near` too while the arms are, so the sleeves
+    // the view cuts are cut where they were before (else the plane slices the raised arm's sleeve in view)
+    nearClipCm: 10,
+  },
   wet: {
     shade: 0.88,
     dryRough: 0.62,
@@ -356,6 +398,12 @@ const colours = {
     dial: { hex: hex(C.AVATAR_WRIST.dial), rgb: C.AVATAR_WRIST.dial, linear: linearRgb(C.AVATAR_WRIST.dial) },
     face: { hex: hex(C.AVATAR_WRIST.face), rgb: C.AVATAR_WRIST.face, linear: linearRgb(C.AVATAR_WRIST.face) },
     drop: { hex: hex(0xf2f8fc), rgb: 0xf2f8fc, linear: linearRgb(0xf2f8fc), opacity: 0.85 },
+  },
+  // #3233: spidersuit.js putOn -> suitHands(true, SPIDER.colors.red, SPIDER.colors.blue): uniform red gloves (no crease
+  // shading, no glow), blue sleeves, no ring, bracelet or watch
+  suit: {
+    red: { hex: hex(C.SPIDER.colors.red), rgb: C.SPIDER.colors.red, linear: linearRgb(C.SPIDER.colors.red) },
+    blue: { hex: hex(C.SPIDER.colors.blue), rgb: C.SPIDER.colors.blue, linear: linearRgb(C.SPIDER.colors.blue) },
   },
   roughness: {
     skin: 0.62,
@@ -560,12 +608,50 @@ const lookFixtures = encodedLookSamples.map(([name, code]) => {
   };
 });
 
+// #3233: the suit's arms (hand.js suitArms) on a camera at the origin; `steps` = the update() dts, in order
+const suitFixtures = [];
+for (const [name, state, steps, shot] of [
+  ['web-shot', {}, [0.2], true],
+  ['web-kick', {}, [0.05], true],
+  ['climb-still', { climb: true }, [0.3], false],
+  ['climb-moving', { climb: true, up: 0.8, side: 0.3 }, Array(12).fill(0.05), false],
+  ['climb-sideways-left', { climb: true, up: 0, side: -1.2 }, Array(7).fill(0.04), false],
+  ['swing', { swingWeb: [2, 5, -6] }, [0.3], false],
+]) {
+  const { hand: h } = freshHand();
+  h.suit.on = true;
+  h.suit.climb = !!state.climb;
+  h.suit.up = state.up ?? 0;
+  h.suit.side = state.side ?? 0;
+  h.suit.swing = state.swingWeb ? new THREE.Vector3(...state.swingWeb) : null;
+  if (shot) h.webShot();
+  let r = null;
+  for (const dt of steps) { h.update(dt, null, null, null); r = h.suit; }
+  const L = h.left.hand.visible;
+  suitFixtures.push({
+    name,
+    steps,
+    shot,
+    climb: !!state.climb,
+    upMs: state.up ?? 0,
+    sideMs: state.side ?? 0,
+    swingCm: state.swingWeb ? view(new THREE.Vector3(...state.swingWeb)).map((x) => r4(100 * x)) : null,
+    webT: r4(h.webT),
+    mix: r4(h.sMix),
+    phase: r4(h.cPhase),
+    amp: r4(h.cAmp),
+    right: sidePose(h.right, false),
+    left: L ? sidePose(h.left, true) : null,
+    depth: h.hand.material.depthTest,
+  });
+  void r;
+}
+
 const contract = {
   formatVersion: 1,
   what: '#2823: first-person hand motions and avatar look contract for Unreal (hand_arm.py, build_hand.py, build_handwash.py, build_yard_bicycle.py). Generated by tools/unreal-engine/hand-contract.mjs.',
   source: 'src/hand.js, src/config.js (HAND, HAND_SURFACE, BICYCLE_GRIP, MIELE, HANDWASH, SKIN_TONES, TOPS, AVATAR_RING, AVATAR_WRIST), src/cat.js (petHand)',
   notPorted: {
-    spiderSuit: { issue: 3042, what: 'suitHands (red gloves, blue sleeve) and suitArms (wall climb, web shoot, swing)' },
     pingping: { what: 'Pingping plushie is not ported to Unreal; two-arm hug is implemented for the carried indoor cat (BP_LundenIndoorCat)' },
   },
   meshesSha256,
@@ -579,6 +665,7 @@ const contract = {
     hug: hugFixture,
     bike: bikeFixtures,
     looks: lookFixtures,
+    suit: suitFixtures,
   },
 };
 

@@ -25,6 +25,9 @@ POSE_RUB = 2
 POSE_HUG = 3
 POSE_BIKE = 4
 POSE_SPREAD = 5
+POSE_WEB = 6  # #3233: the web shooter's hand (no ring under the suit's gloves: its ring rows are the spread pose's)
+POSE_HALF = 3  # (curl 0.45)
+POSE_FIST = 4  # (curl 1.00)
 MOTION_POSES = (
     ("0.00", "curl"),
     ("0.15", "curl"),
@@ -32,6 +35,7 @@ MOTION_POSES = (
     ("0.45", "curl"),
     ("1.00", "curl"),
     ("spread", "spread"),
+    ("web", "spread"),
 )
 
 VARIABLES = {
@@ -47,9 +51,15 @@ VARIABLES = {
     "HandWashComp": COMP,
     "ActiveHandMode": pp.INT,
     "HitPoint": pp.VEC,
+    # #3233: the suit's arms (hand.js `suit`, fed by BP_LundenSpiderSuit FeedHand as spidersuit.js feedHand): climbing,
+    # swinging (towards SuitAnchor), its façade's normal and its shot count (a new shot = Hand.webShot)
+    "SuitClimb": pp.BOOL, "SuitSwing": pp.BOOL, "SuitAnchor": pp.VEC, "SuitWallN": pp.VEC, "SuitShots": pp.INT,
+    "SuitShotsSeen": pp.INT, "SuitWebT": pp.REAL, "SuitMix": pp.REAL, "SuitPhase": pp.REAL, "SuitAmp": pp.REAL,
+    "SuitDir": pp.VEC, "SuitLastEye": pp.VEC, "SuitHasLast": pp.BOOL, "SuitNearOn": pp.BOOL,
+    "HandNear": pp.REAL,  # the arms' scale towards the eye (1, or constants.suit.near on a wall / a strand)
 }
 
-FUNCTIONS = ("SetBike", "StartReach", "ShowSideAccessories", "HideSide", "PoseSide", "PoseBikeSide", "PoseHand")
+FUNCTIONS = ("SetBike", "StartReach", "ShowSideAccessories", "HideSide", "PoseSide", "PoseBikeSide", "SuitNearClip", "SuitArms", "PoseHand")
 
 
 def _local(g, name, kind, source):
@@ -59,6 +69,12 @@ def _local(g, name, kind, source):
     g.step(setter)
     pp.feed(setter, name, source)
     return pp.out(g.at(g.g.add_get_local_variable_node(name)), name)
+
+
+def _set_local_v(g, name, source):
+    setter = g.at(g.g.add_set_local_variable_node(name))
+    g.step(setter)
+    pp.feed(setter, name, source)
 
 
 def _get(g, name):
@@ -105,19 +121,20 @@ def _set_side_transforms(g, part_arr_pin, mirrored_pin, hand_mesh_pin,
                          hand_loc, hand_x, hand_z,
                          cuff_loc, arm_loc, arm_x, arm_z, arm_scale_y):
     """Apply hand, cuff and arm transforms (mirroring across camera Y=0 when mirrored_pin is True)."""
-    hl = g.op("SelectVector", A=_mirror_vec(g, hand_loc), B=hand_loc, bPickA=mirrored_pin)
+    near = g.get("HandNear")  # #3233: scaled towards the eye, the same picture
+    hl = _vmul(g, g.op("SelectVector", A=_mirror_vec(g, hand_loc), B=hand_loc, bPickA=mirrored_pin), near)
     hx = g.op("SelectVector", A=_mirror_neg_x_axis(g, hand_x), B=hand_x, bPickA=mirrored_pin)
     hz = g.op("SelectVector", A=_mirror_vec(g, hand_z), B=hand_z, bPickA=mirrored_pin)
     hrot = g.op("MakeRotFromXZ", X=hx, Z=hz)
     sx = g.op("SelectFloat", A=-1.0, B=1.0, bPickA=mirrored_pin)
-    hscale = g.op("MakeVector", X=sx, Y=1.0, Z=1.0)
+    hscale = _vmul(g, g.op("MakeVector", X=sx, Y=1.0, Z=1.0), near)
 
-    cl = g.op("SelectVector", A=_mirror_vec(g, cuff_loc), B=cuff_loc, bPickA=mirrored_pin)
-    al = g.op("SelectVector", A=_mirror_vec(g, arm_loc), B=arm_loc, bPickA=mirrored_pin)
+    cl = _vmul(g, g.op("SelectVector", A=_mirror_vec(g, cuff_loc), B=cuff_loc, bPickA=mirrored_pin), near)
+    al = _vmul(g, g.op("SelectVector", A=_mirror_vec(g, arm_loc), B=arm_loc, bPickA=mirrored_pin), near)
     ax = g.op("SelectVector", A=_mirror_neg_x_axis(g, arm_x), B=arm_x, bPickA=mirrored_pin)
     az = g.op("SelectVector", A=_mirror_vec(g, arm_z), B=arm_z, bPickA=mirrored_pin)
     arot = g.op("MakeRotFromXZ", X=ax, Z=az)
-    ascale = g.op("MakeVector", X=sx, Y=arm_scale_y, Z=1.0)
+    ascale = _vmul(g, g.op("MakeVector", X=sx, Y=arm_scale_y, Z=1.0), near)
 
     hand_c = g.item(part_arr_pin, 0)
     cuff_c = g.item(part_arr_pin, 1)
@@ -147,6 +164,7 @@ def defaults(d, items, contract, meshes, curl_name_fn, rotator):
         meshes[curl_name_fn(0.45)],
         meshes[curl_name_fn(1.00)],
         meshes["spread"],
+        meshes["web"],
     ]
     ring_tbl = contract["ringTransforms"]
     by_curl = ring_tbl["byCurl"]
@@ -185,6 +203,8 @@ def defaults(d, items, contract, meshes, curl_name_fn, rotator):
     d.set_editor_property("ItemRingPose", item_ring_pose)
     d.set_editor_property("ReachT", 1.0)
     d.set_editor_property("ActiveHandMode", 0)
+    d.set_editor_property("HandNear", 1.0)
+    d.set_editor_property("SuitDir", u.Vector(0, 1, 0))
 
 
 def build(bp, me, camera, contract):
@@ -290,7 +310,8 @@ def build(bp, me, camera, contract):
     for k in range(3):
         r.run("SceneComponent:SetVisibility", target=r.item(r.get("HandParts"), k), bNewVisibility=False, bPropagateToChildren=False)
 
-    # 5. PoseSide(At, Mode, Mirrored, HandMesh, RingPoseIdx): Mode 0=grip, 1=palm/hug, 2=pet, 3=reach
+    # 5. PoseSide(At, Mode, Mirrored, HandMesh, RingPoseIdx): Mode 0=grip, 1=hug, 2=pet, 3=reach, 4=wall (#3233: the
+    # palm flat on a façade, a fixed basis), 5=palm (#3233: rolled palm up, pitched by HAND.palmPitch)
     g, p = pp.function(bp, "PoseSide",
                        [("At", pp.VEC), ("Mode", pp.INT), ("Mirrored", pp.BOOL),
                         ("HandMesh", MESH), ("RingPoseIdx", pp.INT)])
@@ -303,6 +324,17 @@ def build(bp, me, camera, contract):
     is_pet = g.op("EqualEqual_IntInt", A=p["Mode"], B=2)
     x_axis = _local(g, "XAxis", pp.VEC, g.op("SelectVector", A=_vmul(g, z0, -1.0), B=_get(g, "X0"), bPickA=is_pet))
     z_axis = _local(g, "ZAxis", pp.VEC, g.op("SelectVector", A=_get(g, "X0"), B=_get(g, "Z0"), bPickA=is_pet))
+    # #3233: the suit's two poses (hand.js pose 'palm' and 'wall'); the fingers' axis then is no longer the arm's
+    S = K["suit"]
+    pc, ps = math.cos(S["palmPitch"]), math.sin(S["palmPitch"])
+    is_palm = g.op("EqualEqual_IntInt", A=p["Mode"], B=5)
+    is_wall = g.op("EqualEqual_IntInt", A=p["Mode"], B=4)
+    palm_x = g.op("Subtract_VectorVector", A=_vmul(g, _get(g, "Z0"), pc), B=_vmul(g, _get(g, "YAxis"), ps))
+    palm_y = g.op("Add_VectorVector", A=_vmul(g, _get(g, "Z0"), ps), B=_vmul(g, _get(g, "YAxis"), pc))
+    palm_z = _vmul(g, _get(g, "X0"), -1.0)
+    _set_local_v(g, "XAxis", g.op("SelectVector", A=_vec_str(S["wallX"]), B=g.op("SelectVector", A=palm_x, B=_get(g, "XAxis"), bPickA=is_palm), bPickA=is_wall))
+    _set_local_v(g, "ZAxis", g.op("SelectVector", A=_vec_str(S["wallZ"]), B=g.op("SelectVector", A=palm_z, B=_get(g, "ZAxis"), bPickA=is_palm), bPickA=is_wall))
+    _set_local_v(g, "YAxis", g.op("SelectVector", A=_vec_str(S["wallY"]), B=g.op("SelectVector", A=palm_y, B=_get(g, "YAxis"), bPickA=is_palm), bPickA=is_wall))
 
     is_grip = g.op("EqualEqual_IntInt", A=p["Mode"], B=0)
     is_reach = g.op("EqualEqual_IntInt", A=p["Mode"], B=3)
@@ -391,6 +423,8 @@ def build(bp, me, camera, contract):
     r.run(me + ":ShowSideAccessories", Mirrored=False, RingPoseIdx=POSE_BIKE, Visible=True)
     r.ret()
 
+    _suit_arms(bp, me, K, low_s)
+
     # 7. PoseHand(Delta): unified priority state machine matching src/hand.js Hand.update
     g, p = pp.function(bp, "PoseHand", [("Delta", pp.REAL)])
     g.run(me + ":MakeHand")
@@ -401,6 +435,7 @@ def build(bp, me, camera, contract):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=cam))
     cam_t = _local(g, "CamT", pp.BP.get_struct_type(u.Transform.static_struct()), g.pure("Actor:GetTransform", target=cam))
     cam_loc = _local(g, "CamLoc", pp.VEC, g.pure("Actor:K2_GetActorLocation", target=_get(g, "Cam")))
+    g.set("HandNear", 1.0)  # (#3233: only the suit's arms on a wall or a strand draw nearer)
     # #3000: a billiard cue in the hand (BP_LundenBilliards sets CueHeld) is held like a carry item, at its own pose
     # (cue_hand.py, the entry CueHandIndex after the carry items')
     _local(g, "PoseItem", pp.INT, g.op("SelectInt", A=g.get("Held"), B=g.op(
@@ -526,6 +561,14 @@ def build(bp, me, camera, contract):
         pp.link(not_pet, pp.inp(m_p, "execute"))
         g = g.fork(pp.out(m_p, "then"), 1750)
 
+    # Priority 4b (#3233): the Spider-Man suit's arms (src/hand.js suitArms): climbing, the web shot, swinging
+    suit = g.run(me + ":SuitArms", Delta=p["Delta"], CamT=_get(g, "CamT"), CamLoc=_get(g, "CamLoc"))
+    not_suit = g.branch(pp.out(suit, "Active"))
+    g.set("ReachT", 1.0)
+    g.set("ActiveHandMode", 7)
+    g.ret()
+    g = g.fork(not_suit, 2000)
+
     # Priority 5: Washing / drying hands (src/hand.js Hand.rub)
     if wash_cls:
         no_w = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HandWashComp")))
@@ -600,3 +643,132 @@ def build(bp, me, camera, contract):
     h.run(me + ":HideSide", Mirrored=False)
     h.run(me + ":HideSide", Mirrored=True)
     h.ret()
+
+
+def _suit_arms(bp, me, K, low_s):
+    """SuitArms(Delta, CamT, CamLoc) -> Active (#3233): src/hand.js Hand.suitArms with spidersuit.js feedHand's climb speed,
+    in Unreal camera space (cm; tests/hand-contract.test.mjs ueSuit is the same algorithm, checked against the live web
+    hand). Poses both arms and returns True while the suit does something with them."""
+    S = K["suit"]
+    # SuitNearClip(On): the near clip plane follows the arms' scale (constants.suit.nearClipCm), only when it changes
+    g, p = pp.function(bp, "SuitNearClip", [("On", pp.BOOL)])
+    g.branch(g.op("NotEqual_BoolBool", A=p["On"], B=g.get("SuitNearOn")))
+    g.set("SuitNearOn", p["On"])
+    off = g.branch(p["On"])
+    g.run("KismetSystemLibrary:ExecuteConsoleCommand", Command=f"r.SetNearClipPlane {float(S['nearClipCm']) * float(S['near']):g}")
+    g.fork(off, 300).run("KismetSystemLibrary:ExecuteConsoleCommand", Command=f"r.SetNearClipPlane {float(S['nearClipCm']):g}")
+
+    transform = pp.BP.get_struct_type(u.Transform.static_struct())
+    g, p = pp.function(bp, "SuitArms", [("Delta", pp.REAL), ("CamT", transform), ("CamLoc", pp.VEC)], [("Active", pp.BOOL)])
+    dt = p["Delta"]
+    # a new shot (BP_LundenSpiderSuit's Shots moved on) = Hand.webShot: the web pose for webHold s
+    shot = g.op("BooleanAND", A=g.get("SuitOn"), B=g.op("NotEqual_IntInt", A=g.get("SuitShots"), B=g.get("SuitShotsSeen")))
+    g.set("SuitWebT", g.op("SelectFloat", A=float(S["webHold"]), B=g.get("SuitWebT"), bPickA=shot))
+    g.set("SuitShotsSeen", g.get("SuitShots"))
+    # feedHand: the climb's speed up and sideways along the façade (right of facing it = (ny, -nx)), m/s
+    moved = _local(g, "Moved", pp.VEC, g.op("Subtract_VectorVector", A=p["CamLoc"], B=g.get("SuitLastEye")))
+    fed = _local(g, "Fed", pp.BOOL, g.op("BooleanAND", A=g.op("BooleanAND", A=g.get("SuitOn"), B=g.get("SuitClimb")),
+                                         B=g.op("BooleanAND", A=g.get("SuitHasLast"), B=g.op("Greater_DoubleDouble", A=dt, B=0.0))))
+    per = _local(g, "Per", pp.REAL, g.op("Divide_DoubleDouble", A=1.0, B=g.op("Multiply_DoubleDouble", A=g.op("FMax", A=dt, B=1e-4), B=100.0)))
+    mx, my, mz = _split(g, moved)
+    nx, ny, _ = _split(g, g.get("SuitWallN"))
+    along = g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=mx, B=ny),
+                 B=g.op("Multiply_DoubleDouble", A=my, B=g.op("Multiply_DoubleDouble", A=nx, B=-1.0)))
+    up = _local(g, "Up", pp.REAL, g.op("SelectFloat", A=g.op("Multiply_DoubleDouble", A=mz, B=per), B=0.0, bPickA=fed))
+    side = _local(g, "Side", pp.REAL, g.op("SelectFloat", A=g.op("Multiply_DoubleDouble", A=along, B=_get(g, "Per")), B=0.0, bPickA=_get(g, "Fed")))
+    g.set("SuitLastEye", p["CamLoc"])
+    g.set("SuitHasLast", True)
+    # off: nothing (and the timers back to rest)
+    off = g.branch(g.get("SuitOn"))
+    o = g.fork(off, 300)
+    o.set("SuitWebT", 0.0)
+    o.set("SuitMix", 0.0)
+    o.run(me + ":SuitNearClip", On=False)
+    o.ret(Active=False)
+    web_on = _local(g, "WebOn", pp.BOOL, g.op("Greater_DoubleDouble", A=g.get("SuitWebT"), B=0.0))
+    g.set("SuitWebT", g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=g.get("SuitWebT"), B=dt)))
+    swing, climb = g.get("SuitSwing"), g.get("SuitClimb")
+    want = _local(g, "Want", pp.BOOL, g.op("BooleanOR", A=_get(g, "WebOn"), B=g.op("BooleanOR", A=swing, B=climb)))
+    slow = g.op("BooleanAND", A=g.op("Not_PreBool", A=_get(g, "WebOn")), B=g.op("Not_PreBool", A=g.get("SuitSwing")))
+    rate = g.op("SelectFloat", A=float(S["climbFade"]), B=float(S["webEase"]), bPickA=slow)
+    step = g.op("Divide_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.op("SelectFloat", A=1.0, B=-1.0, bPickA=_get(g, "Want")), B=dt), B=rate)
+    g.set("SuitMix", g.op("FClamp", Value=g.op("Add_DoubleDouble", A=g.get("SuitMix"), B=step), Min=0.0, Max=1.0))
+    gone = g.branch(g.op("BooleanOR", A=_get(g, "Want"), B=g.op("Greater_DoubleDouble", A=g.get("SuitMix"), B=0.0)))
+    done = g.fork(gone, g.y + 300)
+    done.run(me + ":SuitNearClip", On=False)
+    done.ret(Active=False)
+    mix = g.get("SuitMix")
+    k = _local(g, "K", pp.REAL, g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=mix, B=g.get("SuitMix")),
+                                     B=g.op("Subtract_DoubleDouble", A=3.0, B=g.op("Multiply_DoubleDouble", A=2.0, B=g.get("SuitMix")))))
+    # the climb's rhythm: one cycle per climbStride m along the way you move (the hands alternate)
+    speed = _local(g, "Speed", pp.REAL, g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=_get(g, "Up"), B=_get(g, "Up")),
+                                                             B=g.op("Multiply_DoubleDouble", A=_get(g, "Side"), B=_get(g, "Side")))))
+    moving = _local(g, "Moving", pp.BOOL, g.op("BooleanAND", A=g.get("SuitClimb"), B=g.op("Greater_DoubleDouble", A=_get(g, "Speed"), B=0.05)))
+    inv = g.op("Divide_DoubleDouble", A=1.0, B=g.op("FMax", A=_get(g, "Speed"), B=1e-4))
+    g.set("SuitDir", g.op("SelectVector", A=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=_get(g, "Side"), B=inv),
+                                                  Y=g.op("Multiply_DoubleDouble", A=_get(g, "Up"), B=inv), Z=0.0),
+                          B=g.get("SuitDir"), bPickA=_get(g, "Moving")))
+    turn = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=_get(g, "Speed"), B=2 * math.pi / float(S["climbStride"])), B=dt)
+    g.set("SuitPhase", g.op("Add_DoubleDouble", A=g.get("SuitPhase"), B=g.op("SelectFloat", A=turn, B=0.0, bPickA=_get(g, "Moving"))))
+    aim = g.op("SelectFloat", A=g.op("FMin", A=1.0, B=g.op("Divide_DoubleDouble", A=_get(g, "Speed"), B=0.8)), B=0.0, bPickA=g.get("SuitClimb"))
+    g.set("SuitAmp", g.op("Add_DoubleDouble", A=g.get("SuitAmp"), B=g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=aim, B=g.get("SuitAmp")),
+                                                                            B=g.op("FMin", A=1.0, B=g.op("Multiply_DoubleDouble", A=dt, B=10.0)))))
+
+    def hold(phase, mirror):
+        """A hand on the wall at `phase` (the left one in its mirrored frame): (at, mesh index) - loose along the way,
+        gripping on the pull."""
+        sn, cs = g.op("Sin", A=phase), g.op("Cos", A=phase)
+        a = g.op("Multiply_DoubleDouble", A=g.get("SuitAmp"), B=float(S["climbReachCm"]))
+        dx, dy, _ = _split(g, g.get("SuitDir"))
+        along_y = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=dx, B=a), B=g.op("Multiply_DoubleDouble", A=sn, B=-1.0 if mirror else 1.0))
+        along_z = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=dy, B=a), B=sn)
+        push = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("SuitAmp"), B=float(S["climbPushCm"])), B=g.op("FMax", A=0.0, B=cs))
+        at = g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=float(S["climbAt"][0]), B=push),
+                  Y=g.op("Add_DoubleDouble", A=float(S["climbAt"][1]), B=along_y), Z=g.op("Add_DoubleDouble", A=float(S["climbAt"][2]), B=along_z))
+        grip = g.op("Subtract_DoubleDouble", A=1.0, B=g.op("Multiply_DoubleDouble", A=g.get("SuitAmp"),
+                                                          B=g.op("Add_DoubleDouble", A=0.5, B=g.op("Multiply_DoubleDouble", A=0.5, B=cs))))
+        # the morph blend in steps: spread (1 - grip) * 0.8 past the reach's threshold opens it, else the nearer curl
+        open_at = 1 - float(K["spreadThreshold"]) / 0.8
+        pose = g.op("SelectInt", A=POSE_SPREAD, B=g.op("SelectInt", A=POSE_HALF, B=POSE_FIST, bPickA=g.op("Less_DoubleDouble", A=grip, B=0.725)),
+                    bPickA=g.op("Less_DoubleDouble", A=grip, B=open_at))
+        return at, pose
+
+    arms = _local(g, "Arms", pp.BOOL, g.op("BooleanOR", A=_get(g, "WebOn"), B=g.get("SuitSwing")))
+    # the web hand: towards the anchor on a strand (within a comfortable pose), else at the palm spot with a small recoil
+    toward = _local(g, "Toward", pp.VEC, g.op("Normal", A=g.op("InverseTransformLocation", T=p["CamT"], Location=g.get("SuitAnchor"))))
+    swing_r = g.op("Add_VectorVector", A=_vec_str(S["swingAt"]), B=_vmul(g, _get(g, "Toward"), float(S["swingFollowCm"])))
+    kick = g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=1.0, B=g.op("Divide_DoubleDouble", A=g.op(
+        "Subtract_DoubleDouble", A=float(S["webHold"]), B=g.get("SuitWebT")), B=0.12)))
+    web_r = g.op("Add_VectorVector", A=_vec_str(S["webAt"]), B=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=kick, B=-float(S["webKickCm"])),
+                                                                     Y=0.0, Z=g.op("Multiply_DoubleDouble", A=kick, B=0.5 * float(S["webKickCm"]))))
+    hold_r, pose_r = hold(g.get("SuitPhase"), False)
+    hold_l, pose_l = hold(g.op("Add_DoubleDouble", A=g.get("SuitPhase"), B=math.pi), True)
+    right_at = _local(g, "RightAt", pp.VEC, g.op("SelectVector", A=g.op("SelectVector", A=swing_r, B=web_r, bPickA=g.get("SuitSwing")),
+                                                 B=hold_r, bPickA=_get(g, "Arms")))
+    right_mode = _local(g, "RightMode", pp.INT, g.op("SelectInt", A=g.op("SelectInt", A=3, B=5, bPickA=g.get("SuitSwing")), B=4, bPickA=_get(g, "Arms")))
+    right_pose = _local(g, "RightPose", pp.INT, g.op("SelectInt", A=POSE_WEB, B=pose_r, bPickA=_get(g, "Arms")))
+    # the other hand: open beside it on a strand (its own side, lower, softly curled), on the wall while climbing
+    tx, ty, tz = _split(g, _get(g, "Toward"))
+    swing_l = g.op("Add_VectorVector", A=_vec_str(S["swingLeftAt"]),
+                   B=_vmul(g, g.op("MakeVector", X=tx, Y=g.op("Multiply_DoubleDouble", A=ty, B=-1.0), Z=tz), float(S["swingLeftFollowCm"])))
+    left_m = g.op("SelectVector", A=swing_l, B=hold_l, bPickA=g.get("SuitSwing"))
+    lx, ly, lz = _split(g, left_m)
+    left_at = _local(g, "LeftAt", pp.VEC, g.op("MakeVector", X=lx, Y=g.op("Multiply_DoubleDouble", A=ly, B=-1.0), Z=lz))  # (camera space)
+    left_mode = _local(g, "LeftMode", pp.INT, g.op("SelectInt", A=3, B=4, bPickA=g.get("SuitSwing")))
+    left_pose = _local(g, "LeftPose", pp.INT, g.op("SelectInt", A=POSE_PET, B=pose_l, bPickA=g.get("SuitSwing")))
+    left_shown = _local(g, "LeftShown", pp.BOOL, g.op("BooleanOR", A=g.op("BooleanOR", A=g.get("SuitSwing"), B=g.get("SuitClimb")),
+                                                       B=g.op("Not_PreBool", A=_get(g, "WebOn"))))
+    # on a wall or a strand the eyes are closer to the façade than the hands' reach: drawn nearer (the web: depthTest off)
+    near = _local(g, "Near", pp.BOOL, g.op("BooleanOR", A=g.get("SuitClimb"), B=g.get("SuitSwing")))
+    g.set("HandNear", g.op("SelectFloat", A=float(S["near"]), B=1.0, bPickA=near))
+    g.run(me + ":SuitNearClip", On=_get(g, "Near"))
+    low_left = g.op("MakeVector", X=float(K["low"][0]), Y=-float(K["low"][1]), Z=float(K["low"][2]))
+    g.run(me + ":PoseSide", At=g.op("VLerp", A=low_s, B=right_at, Alpha=_get(g, "K")), Mode=right_mode, Mirrored=False,
+          HandMesh=g.item(g.get("HandPoseMeshes"), right_pose), RingPoseIdx=_get(g, "RightPose"))
+    hide = g.branch(left_shown)
+    g.run(me + ":PoseSide", At=g.op("VLerp", A=low_left, B=left_at, Alpha=_get(g, "K")), Mode=left_mode, Mirrored=True,
+          HandMesh=g.item(g.get("HandPoseMeshes"), left_pose), RingPoseIdx=_get(g, "LeftPose"))
+    g.ret(Active=True)
+    h = g.fork(hide, g.y + 300)
+    h.run(me + ":HideSide", Mirrored=True)
+    h.ret(Active=True)

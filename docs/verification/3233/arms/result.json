@@ -1,0 +1,633 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "unreal-suit-drawer": [
+      1280,
+      720
+    ],
+    "unreal-suit-web-hand": [
+      1280,
+      720
+    ],
+    "unreal-suit-indoor-web": [
+      1280,
+      720
+    ],
+    "unreal-suit-climb-hands": [
+      1280,
+      720
+    ],
+    "unreal-climb-look-down": [
+      1280,
+      720
+    ],
+    "unreal-swing": [
+      1280,
+      720
+    ]
+  },
+  "contract": {
+    "climb": {
+      "upCm": 220,
+      "sideCm": 160,
+      "minWallCm": 100,
+      "reachCm": 130,
+      "probeCm": 30,
+      "leanCm": 4,
+      "letGoCm": 8,
+      "mantleCm": 30,
+      "overEdgeCm": 25
+    },
+    "swing": {
+      "pullCm": 1800,
+      "reelCm": 400,
+      "speedCm": 1600,
+      "gravity": 0.4,
+      "arriveCm": 100,
+      "max": 4,
+      "stall": 0.6,
+      "fling": 0.4,
+      "closerCm": 5,
+      "keepOnArrive": 0.25,
+      "ownWall": 0.7,
+      "wallNormal": 0.7
+    },
+    "web": {
+      "rangeCm": 3500,
+      "life": 8,
+      "max": 4,
+      "speedCm": 6000,
+      "sizeCm": 120,
+      "fade": 0.5,
+      "splatFade": 1.5,
+      "palmCm": [
+        17,
+        -10,
+        -44
+      ]
+    }
+  },
+  "drawerAim": {
+    "eye": [
+      505.0,
+      859.0,
+      487.85
+    ],
+    "stand": [
+      505.0,
+      859.0,
+      325.0
+    ]
+  },
+  "drawerOpen": true,
+  "drawerHit": {
+    "hand": "furn_malm_l1_x505_z979__24 use",
+    "trace": [
+      "Spindelmannendr\u00e4kten | ta p\u00e5 dig | E",
+      [
+        505.0,
+        955.3,
+        425.1
+      ]
+    ],
+    "restSpot": -1,
+    "handUses": 1
+  },
+  "poses": {
+    "unreal-suit-drawer": {
+      "eye": [
+        505.0,
+        859.0,
+        487.85
+      ],
+      "yaw": 90.0,
+      "pitch": -40.527,
+      "feet": [
+        505.0,
+        859.0,
+        420.5
+      ],
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unreal-suit-web-hand": {
+      "eye": [
+        505.0,
+        859.0,
+        487.85
+      ],
+      "yaw": 90.0,
+      "pitch": -30.0,
+      "feet": [
+        505.0,
+        859.0,
+        420.5
+      ],
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unreal-suit-indoor-web": {
+      "eye": [
+        505.0,
+        859.0,
+        487.85
+      ],
+      "yaw": 90.0,
+      "pitch": -30.0,
+      "feet": [
+        505.0,
+        859.0,
+        420.5
+      ],
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unreal-suit-climb-hands": {
+      "eye": [
+        287.5,
+        -23.6,
+        614.02
+      ],
+      "yaw": 90.0,
+      "pitch": 0.0,
+      "feet": [
+        287.5,
+        -23.6,
+        546.67
+      ],
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unreal-climb-look-down": {
+      "eye": [
+        287.5,
+        -30.5,
+        647.02
+      ],
+      "yaw": -90.0,
+      "pitch": 10.0,
+      "feet": [
+        287.5,
+        -30.5,
+        579.67
+      ],
+      "anchor": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "unreal-swing": {
+      "eye": [
+        287.5,
+        -859.84,
+        173.23
+      ],
+      "yaw": 90.0,
+      "pitch": 25.951,
+      "feet": [
+        287.5,
+        -859.84,
+        105.88
+      ],
+      "anchor": [
+        287.5,
+        -0.6,
+        601.2
+      ]
+    }
+  },
+  "pickDriftCm": 0.0,
+  "wear": {
+    "worn": true,
+    "jump": 700.0,
+    "jump0": 370.0,
+    "modelHidden": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "suitLook": {
+    "skin": "<Struct 'LinearColor' (0x0000018B311354A0) {r: 0.577580, g: 0.014444, b: 0.023153, a: 1.000000}>",
+    "sleeve": "<Struct 'LinearColor' (0x0000018B311354A0) {r: 0.012286, g: 0.049707, b: 0.323143, a: 1.000000}>",
+    "glove": 1.0,
+    "glow": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sleeved": true,
+    "ring": 0
+  },
+  "arms": {
+    "webShot": {
+      "mode": 7,
+      "near": 1.0,
+      "right": true,
+      "rightMesh": "SM_LundenHand_web",
+      "left": false,
+      "leftMesh": null,
+      "rightAt": [
+        39.21,
+        18.06,
+        -13.69
+      ],
+      "leftAt": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mix": 1.0,
+      "amp": 0.0,
+      "webT": 0.55
+    },
+    "afterShot": {
+      "mode": 0,
+      "near": 1.0,
+      "right": false,
+      "rightMesh": "SM_LundenHand_100",
+      "left": false,
+      "leftMesh": "SM_LundenHand_100",
+      "rightAt": [
+        17.36,
+        24.79,
+        -49.96
+      ],
+      "leftAt": [
+        17.36,
+        -24.79,
+        -49.96
+      ],
+      "mix": 0.0,
+      "amp": 0.0,
+      "webT": 0.0
+    },
+    "climbing": {
+      "mode": 7,
+      "near": 0.5,
+      "right": true,
+      "rightMesh": "SM_LundenHand_spread",
+      "left": true,
+      "leftMesh": "SM_LundenHand_100",
+      "rightAt": [
+        12.45,
+        11.5,
+        -0.79
+      ],
+      "leftAt": [
+        14.95,
+        -11.5,
+        -0.79
+      ],
+      "mix": 1.0,
+      "amp": 1.0,
+      "webT": 0.0
+    },
+    "climbingSpreadZ": 15.21,
+    "swinging": {
+      "mode": 7,
+      "near": 0.5,
+      "right": true,
+      "rightMesh": "SM_LundenHand_web",
+      "left": true,
+      "leftMesh": "SM_LundenHand_015",
+      "rightAt": [
+        24.12,
+        9.9,
+        -7.35
+      ],
+      "leftAt": [
+        22.14,
+        -10.85,
+        -7.43
+      ],
+      "mix": 1.0,
+      "amp": 0.0,
+      "webT": 0.5
+    }
+  },
+  "indoorWeb": {
+    "Shots": 1,
+    "Sticks": 1,
+    "Attaches": 0,
+    "swinging": false
+  },
+  "route": {
+    "spawn": [
+      287.5,
+      -1200.0,
+      1.2
+    ],
+    "wall": [
+      287.5,
+      -0.6,
+      91.2
+    ],
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "actor": "StaticMeshActor_25"
+  },
+  "grab": {
+    "climbing": true,
+    "wallN": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "at": [
+      287.5,
+      -23.6,
+      128.45
+    ],
+    "outdoor": true,
+    "tall": "(True, <Struct 'Vector' (0x0000018B3114C380) {x: 0.000000, y: -1.000000, z: 0.000000}>)"
+  },
+  "climb": {
+    "riseCm": 209.0,
+    "seconds": 1.1,
+    "rate": 190.0,
+    "climbing": true
+  },
+  "side": {
+    "movedXCm": 88.0,
+    "climbing": true
+  },
+  "down": {
+    "climbing": false,
+    "feet": 3.2,
+    "ground": 1.2,
+    "walking": true
+  },
+  "strand": {
+    "shots": 2,
+    "sticks": 2,
+    "attaches": 1,
+    "anchor": [
+      287.5,
+      -0.6,
+      601.2
+    ],
+    "climbing": true,
+    "samples": [
+      {
+        "t": 12.952,
+        "at": [
+          287.5,
+          -900.6,
+          95.85
+        ],
+        "swinging": false,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "t": 13.102,
+        "at": [
+          287.5,
+          -896.55,
+          96.84
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          80.93,
+          19.78
+        ]
+      },
+      {
+        "t": 13.252,
+        "at": [
+          287.5,
+          -860.16,
+          105.8
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          323.35,
+          79.86
+        ]
+      },
+      {
+        "t": 13.553,
+        "at": [
+          287.5,
+          -705.77,
+          131.61
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          804.1,
+          0.0
+        ]
+      },
+      {
+        "t": 13.703,
+        "at": [
+          287.5,
+          -617.07,
+          134.05
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          1036.14,
+          0.0
+        ]
+      },
+      {
+        "t": 13.853,
+        "at": [
+          287.5,
+          -528.47,
+          136.37
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          1259.31,
+          0.0
+        ]
+      },
+      {
+        "t": 14.003,
+        "at": [
+          287.5,
+          -440.05,
+          138.68
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          1470.38,
+          0.0
+        ]
+      },
+      {
+        "t": 14.153,
+        "at": [
+          287.5,
+          -351.89,
+          141.03
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          1599.41,
+          43.4
+        ]
+      },
+      {
+        "t": 14.303,
+        "at": [
+          287.5,
+          -266.04,
+          148.16
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          1590.07,
+          178.0
+        ]
+      },
+      {
+        "t": 14.453,
+        "at": [
+          287.5,
+          -182.34,
+          162.61
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          0.0,
+          1567.65,
+          320.1
+        ]
+      },
+      {
+        "t": 14.603,
+        "at": [
+          275.86,
+          -123.68,
+          200.95
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          -232.81,
+          65.96,
+          484.92
+        ]
+      },
+      {
+        "t": 14.753,
+        "at": [
+          242.53,
+          -104.18,
+          292.98
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          -213.18,
+          163.25,
+          677.03
+        ]
+      },
+      {
+        "t": 14.903,
+        "at": [
+          216.45,
+          -68.89,
+          412.62
+        ],
+        "swinging": true,
+        "climbing": false,
+        "shot": true,
+        "v": [
+          -147.05,
+          272.77,
+          855.22
+        ]
+      }
+    ]
+  },
+  "drop": {
+    "fromCm": 440.1,
+    "lives": 10,
+    "lives0": 10,
+    "lastDamage": 0,
+    "lastDrop": 253.40464884950666
+  },
+  "fling": {
+    "speedAtRelease": 635.1,
+    "flinging": true,
+    "flings": 1,
+    "velocity": [
+      257.63,
+      519.04,
+      -244.1
+    ],
+    "afterLanding": false,
+    "walking": true,
+    "lives": 10
+  },
+  "walksAfter": {
+    "movedCm": 93.1,
+    "climbing": false,
+    "at": [
+      329.52,
+      -1208.8,
+      95.85
+    ]
+  },
+  "offLook": {
+    "skin": "<Struct 'LinearColor' (0x0000018B31151CE0) {r: 0.760525, g: 0.445201, b: 0.287441, a: 1.000000}>",
+    "glove": 0.0,
+    "worn": false
+  }
+}

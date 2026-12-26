@@ -27,6 +27,7 @@ WORLD = "/Game/Lunden/Maps/L_Lunden"
 RESULTS = PROJECT / "Saved/SpiderSuit3042"
 MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
 CONTRACT = json.loads((PROJECT.parents[1] / "tools/unreal-engine/spider-contract.json").read_text(encoding="utf-8"))
+HAND_CONTRACT = json.loads((PROJECT.parents[1] / "tools/unreal-engine/hand-contract.json").read_text(encoding="utf-8"))
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -123,6 +124,21 @@ def spider_suit_test():
     def feet():
         return rider.get_actor_location().z - rider.capsule_component.get_scaled_capsule_half_height()
 
+    def arms(label):
+        """#3233: what the first-person arms show now (hand.js suitArms on BPC_LundenHand)."""
+        right, left = hand.get_editor_property("HandParts"), hand.get_editor_property("HandLeftParts")
+        mesh = lambda part: part.get_editor_property("static_mesh").get_name() if part.get_editor_property("static_mesh") else None
+        row = {"mode": hand.get_editor_property("ActiveHandMode"), "near": round(hand.get_editor_property("HandNear"), 3),
+               "right": right[0].is_visible(), "rightMesh": mesh(right[0]), "left": left[0].is_visible(), "leftMesh": mesh(left[0]),
+               "rightAt": xyz(right[0].get_editor_property("relative_location")), "leftAt": xyz(left[0].get_editor_property("relative_location")),
+               "mix": round(hand.get_editor_property("SuitMix"), 3), "amp": round(hand.get_editor_property("SuitAmp"), 3),
+               "webT": round(hand.get_editor_property("SuitWebT"), 3)}
+        result.setdefault("arms", {})[label] = row
+        return row
+
+    def colour_near(got, want):
+        return all(abs(a - b) < .01 for a, b in zip((got.r, got.g, got.b), want))
+
     try:
         world, rider, controller = yield from play()
         with viewport_capture.scripted_look(controller):
@@ -177,12 +193,34 @@ def spider_suit_test():
                               "modelHidden": [bool(m.get_editor_property("hidden")) for m in get("Model")]}
             require(get("Worn") and abs(result["wear"]["jump"] - CONTRACT["jumpCm"]) < .1 and all(result["wear"]["modelHidden"]),
                     f"E on the suit must put it on: {result['wear']}")
+            # #3233: the hands turn red and the sleeves blue (hand.js suitHands): uniform gloves, no glow, no ring
+            yield from frames(.1, 2)
+            skin, sleeve = hand.get_editor_property("SkinMID"), hand.get_editor_property("SleeveMID")
+            suit_colours = HAND_CONTRACT["colours"]["suit"]
+            glow = skin.get_vector_parameter_value("SkinGlow")
+            result["suitLook"] = {"skin": str(skin.get_vector_parameter_value("SkinColor")), "sleeve": str(sleeve.get_vector_parameter_value("SleeveColor")),
+                                  "glove": skin.get_scalar_parameter_value("Glove"), "glow": [glow.r, glow.g, glow.b],
+                                  "sleeved": hand.get_editor_property("LookSleeved"), "ring": hand.get_editor_property("LookRing")}
+            require(colour_near(skin.get_vector_parameter_value("SkinColor"), suit_colours["red"]["linear"])
+                    and colour_near(sleeve.get_vector_parameter_value("SleeveColor"), suit_colours["blue"]["linear"])
+                    and result["suitLook"]["glove"] == 1 and max(result["suitLook"]["glow"]) == 0 and result["suitLook"]["sleeved"]
+                    and result["suitLook"]["ring"] == 0, f"the suit must turn the hands red and the sleeves blue: {result['suitLook']}")
             # #3233: indoors a click shoots a web that sticks, without a swing (spidersuit.js: attach is outdoors only)
             before = {k: get(k) for k in ("Shots", "Sticks", "Attaches")}
             controller.set_control_rotation(u.Rotator(yaw=controller.get_control_rotation().yaw, pitch=-30))
             yield from frames(.2)
             yield from hold("LeftMouseButton", .05, 1)
+            yield from frames(.25)
+            # #3233: the right hand in the web shooter's pose (Hand.webShot: HAND.suit.webHold s), the left one away
+            u.SystemLibrary.execute_console_command(world, "slomo 0.02", controller)
+            pose = arms("webShot")
+            yield from shot("unreal-suit-web-hand")
+            u.SystemLibrary.execute_console_command(world, "slomo 1", controller)
+            require(pose["mode"] == 7 and pose["right"] and pose["rightMesh"] == "SM_LundenHand_web" and not pose["left"] and pose["near"] == 1,
+                    f"a shot must show the web shooter's hand: {pose}")
             yield from frames(1.0)
+            after = arms("afterShot")
+            require(after["mode"] != 7 and not after["right"], f"the web pose must end after webHold s: {after}")
             yield from shot("unreal-suit-indoor-web")
             result["indoorWeb"] = {k: get(k) - before[k] for k in before} | {"swinging": get("Swinging")}
             require(result["indoorWeb"]["Shots"] >= 1 and result["indoorWeb"]["Sticks"] >= 1 and result["indoorWeb"]["Attaches"] == 0
@@ -223,6 +261,24 @@ def spider_suit_test():
                                "climbing": get("Climbing")}
             require(get("Climbing") and abs(result["climb"]["rate"] - CONTRACT["climb"]["upCm"]) < 45,
                     f"W must climb at SPIDER.climb: {result['climb']}")
+            # #3233: both hands on the wall, alternating while climbing (gripping on the pull), drawn nearer the eye
+            controller.set_control_rotation(u.Rotator(pitch=0, yaw=90))
+            u.SystemLibrary.execute_console_command(world, "Input.+key W 1", controller)
+            try:
+                ats = []
+                for _ in range(10):
+                    yield from frames(.08, 1)
+                    ats.append(arms("climbing")["rightAt"])
+                u.SystemLibrary.execute_console_command(world, "slomo 0.02", controller)
+                pose = arms("climbing")
+                yield from shot("unreal-suit-climb-hands")
+                u.SystemLibrary.execute_console_command(world, "slomo 1", controller)
+            finally:
+                u.SystemLibrary.execute_console_command(world, "Input.-key W", controller)
+            spread_z = max(a[2] for a in ats) - min(a[2] for a in ats)
+            result["arms"]["climbingSpreadZ"] = round(spread_z, 2)
+            require(pose["mode"] == 7 and pose["right"] and pose["left"] and pose["near"] == HAND_CONTRACT["constants"]["suit"]["near"]
+                    and pose["amp"] > .5 and spread_z > 3, f"climbing must show both hands on the wall, moving: {pose}, {ats}")
             controller.set_control_rotation(u.Rotator(pitch=10, yaw=-90))
             yield from frames(.2)
             yield from shot("unreal-climb-look-down")
@@ -256,6 +312,7 @@ def spider_suit_test():
                 if get("Swinging") and not pictured and len([s for s in swing if s["swinging"]]) > 3:
                     pictured = True
                     u.SystemLibrary.execute_console_command(world, "slomo 0.02", controller)
+                    swing_arms = arms("swinging")  # #3233: the right hand towards the anchor, the left open beside it
                     yield from shot("unreal-swing")
                     u.SystemLibrary.execute_console_command(world, "slomo 1", controller)
                 yield from wait("the strand's pull")
@@ -263,6 +320,8 @@ def spider_suit_test():
                                 "climbing": get("Climbing"), "samples": swing[::3]}
             require(get("Sticks") >= 1 and get("Attaches") >= 1 and get("Climbing"),
                     f"the strand must stick, pull and hold the player on its façade: {json.dumps(result['strand'])[:1500]}")
+            require(pictured and swing_arms["mode"] == 7 and swing_arms["rightMesh"] == "SM_LundenHand_web" and swing_arms["left"]
+                    and swing_arms["leftMesh"] == "SM_LundenHand_015", f"a swing must show the web hand and the open left one: {swing_arms}")
             high = feet()
             yield from hold("SpaceBar", .05, 1)
             yield from frames(.2)
@@ -302,6 +361,15 @@ def spider_suit_test():
             result["walksAfter"] = {"movedCm": round((rider.get_actor_location() - before).length(), 1), "climbing": get("Climbing"),
                                     "at": xyz(rider.get_actor_location())}
             require(result["walksAfter"]["movedCm"] > 50, f"W must walk again after the landing: {result['walksAfter']}")
+            # #3233: laid down, the hands are the avatar's own again (hand.js suitHands(false))
+            suit.call_method("StandDown")
+            yield from frames(.2, 3)
+            skin = hand.get_editor_property("SkinMID")
+            result["offLook"] = {"skin": str(skin.get_vector_parameter_value("SkinColor")), "glove": skin.get_scalar_parameter_value("Glove"),
+                                 "worn": get("Worn")}
+            require(not get("Worn") and result["offLook"]["glove"] == 0
+                    and not colour_near(skin.get_vector_parameter_value("SkinColor"), HAND_CONTRACT["colours"]["suit"]["red"]["linear"]),
+                    f"off, the hands must be the avatar's own again: {result['offLook']}")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_SPIDER_SUIT_PIE_OK")
     finally:

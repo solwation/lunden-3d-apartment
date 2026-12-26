@@ -66,6 +66,13 @@ function uePose(atCam, mode, mirrored = false) {
     const oldX = xAxis, oldZ = zAxis;
     xAxis = mul(oldZ, -1);
     zAxis = oldX;
+  } else if (mode === 'palm') { // #3233: roll the palm up (Z +90 deg), then pitch it by palmPitch round the new thumb axis
+    const S = K.suit, c = Math.cos(S.palmPitch), s = Math.sin(S.palmPitch), oldX = xAxis, oldY = yAxis, oldZ = zAxis;
+    xAxis = sub(mul(oldZ, c), mul(oldY, s));
+    yAxis = add(mul(oldZ, s), mul(oldY, c));
+    zAxis = mul(oldX, -1);
+  } else if (mode === 'wall') { // #3233: the palm flat on the wall, its fixed basis
+    xAxis = K.suit.wallX; yAxis = K.suit.wallY; zAxis = K.suit.wallZ;
   }
   const c = mode === 'grip' ? K.contacts.grip : mode === 'reach' ? K.contacts.reach : K.contacts.palm;
   const handLoc = sub(at, add(add(mul(xAxis, c[0]), mul(yAxis, c[1])), mul(zAxis, c[2])));
@@ -274,5 +281,57 @@ test('ring transforms cover all 5 fingers across curl poses and spread pose', ()
     assert.equal(contract.ringTransforms.byCurl[key].length, 5, `byCurl[${key}]`);
   }
   assert.equal(contract.ringTransforms.spread.length, 5);
-  assert.equal(contract.notPorted.spiderSuit.issue, 3042);
+});
+
+/** #3233: the Blueprint's SuitArms state machine (hand.js suitArms) over a fixture's update() steps, Unreal camera space. */
+function ueSuit(fx) {
+  const S = K.suit, st = { webT: fx.shot ? S.webHold : 0, mix: 0, phase: 0, amp: 0, dir: [0, 1] };
+  let out = null;
+  for (const dt of fx.steps) {
+    const webOn = st.webT > 0, swing = !!fx.swingCm, climb = fx.climb;
+    if (webOn) st.webT = Math.max(0, st.webT - dt);
+    const want = webOn || swing || climb;
+    st.mix = clamp(st.mix + (want ? 1 : -1) * dt / (!webOn && !swing ? S.climbFade : S.webEase), 0, 1);
+    if (!want && st.mix <= 0) { out = null; continue; }
+    const k = st.mix * st.mix * (3 - 2 * st.mix);
+    const speed = Math.hypot(fx.upMs, fx.sideMs);
+    if (climb && speed > 0.05) { st.dir = [fx.sideMs / speed, fx.upMs / speed]; st.phase += speed / S.climbStride * Math.PI * 2 * dt; }
+    st.amp += ((climb ? Math.min(1, speed / 0.8) : 0) - st.amp) * Math.min(1, dt * 10);
+    const hold = (ph, mirror) => { // (the left one in its mirrored frame)
+      const sn = Math.sin(ph), cs = Math.cos(ph), a = st.amp * S.climbReachCm;
+      return { at: [S.climbAt[0] - st.amp * S.climbPushCm * Math.max(0, cs), S.climbAt[1] + st.dir[0] * a * sn * (mirror ? -1 : 1),
+        S.climbAt[2] + st.dir[1] * a * sn], mode: 'wall', grip: 1 - st.amp * (0.5 + 0.5 * cs) };
+    };
+    let R, L = null;
+    if (webOn || swing) {
+      let at, d;
+      if (swing) { d = norm(fx.swingCm); at = add(S.swingAt, mul(d, S.swingFollowCm)); }
+      else {
+        const kick = Math.max(0, 1 - (S.webHold - st.webT) / 0.12);
+        at = [S.webAt[0] - S.webKickCm * kick, S.webAt[1], S.webAt[2] + S.webKickCm * 0.5 * kick];
+      }
+      R = { at, mode: swing ? 'reach' : 'palm' };
+      if (swing) L = { at: add(S.swingLeftAt, mul([d[0], -d[1], d[2]], S.swingLeftFollowCm)), mode: 'reach' };
+      else if (climb) L = hold(st.phase + Math.PI, true);
+    } else { R = hold(st.phase, false); L = hold(st.phase + Math.PI, true); }
+    const lowLeft = [K.low[0], -K.low[1], K.low[2]];
+    out = {
+      right: uePose(lerp(K.low, R.at, k), R.mode, false),
+      left: L ? uePose(lerp(lowLeft, [L.at[0], -L.at[1], L.at[2]], k), L.mode, true) : null,
+      near: climb || swing, st: { ...st },
+    };
+  }
+  return out;
+}
+
+test('#3233: the suit arms in Unreal match src/hand.js suitArms (web shot, climb, swing)', () => {
+  for (const fx of contract.fixtures.suit) {
+    const got = ueSuit(fx);
+    assert.ok(Math.abs(got.st.webT - fx.webT) < 1e-3 && Math.abs(got.st.mix - fx.mix) < 1e-3, `${fx.name} timers ${JSON.stringify(got.st)}`);
+    assert.ok(Math.abs(got.st.phase - fx.phase) < 1e-3 && Math.abs(got.st.amp - fx.amp) < 1e-3, `${fx.name} climb ${JSON.stringify(got.st)}`);
+    assert.equal(got.near, !fx.depth, `${fx.name} near`);
+    assertSideClose(got.right, fx.right, `suit-right:${fx.name}`);
+    assert.equal(!!got.left, !!fx.left, `${fx.name} left shown`);
+    if (fx.left) assertSideClose(got.left, fx.left, `suit-left:${fx.name}`);
+  }
 });

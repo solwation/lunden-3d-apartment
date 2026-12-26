@@ -34,9 +34,11 @@ VARIABLES = {
     "RightBracelet": PART, "LeftBracelet": PART,
     "RightWatch": PART, "LeftWatch": PART,
     "HandExtraParts": pp.array(PART),
+    # #3233: the Spider-Man suit on (BP_LundenSpiderSuit FeedHand): red gloves, blue sleeves (hand.js suitHands)
+    "SuitOn": pp.BOOL, "SuitLooked": pp.BOOL, "SuitRed": COLOR, "SuitBlue": COLOR,
 }
 
-FUNCTIONS = ("InitLookMaterials", "ParseTagInt", "RefreshAccessories", "ApplyLook", "SyncLook", "SetWet")
+FUNCTIONS = ("InitLookMaterials", "ParseTagInt", "RefreshAccessories", "SuitLook", "ApplyLook", "SyncLook", "SetWet")
 
 
 def linear_from_list(rgb):
@@ -100,6 +102,9 @@ def defaults(d, contract, materials, meshes):
         "RingMeshes": [meshes[f"ring_{k}"] for k in range(5)],
         "BraceletMeshes": [meshes[f"bracelet_{m}"] for m in (1, 2, 3)],
         "WatchMeshes": [meshes[f"watch_{m}"] for m in (1, 2, 3)],
+        "SuitOn": False, "SuitLooked": False,
+        "SuitRed": linear_from_list(cols["suit"]["red"]["linear"]),
+        "SuitBlue": linear_from_list(cols["suit"]["blue"]["linear"]),
     }
     for name, val in values.items():
         d.set_editor_property(name, val)
@@ -212,6 +217,20 @@ def build(bp, me):
         g.step(m_w, exec_out="then")
         pp.link(no_w, pp.inp(m_w, "execute"))
 
+    # 3b. SuitLook() (#3233, hand.js suitHands): with the suit on, uniform red gloves without the glow, blue long
+    # sleeves and no ring, bracelet or watch (handLook's own values come back when it is off: ApplyLook runs again)
+    g, _ = pp.function(bp, "SuitLook")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("SkinMID")))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.get("SkinMID"), ParameterName="Glove",
+          Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("SuitOn")))
+    g.branch(g.get("SuitOn"))
+    for name, value in (("LookSleeved", True), ("LookRing", 0), ("LookBracelet", 0), ("LookWatch", 0)):
+        g.set(name, value)
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("SkinMID"), ParameterName="SkinColor", Value=g.get("SuitRed"))
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("SkinMID"), ParameterName="SkinGlow",
+          Value=g.op("MakeColor", R=0.0, G=0.0, B=0.0, A=1.0))
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=g.get("SleeveMID"), ParameterName="SleeveColor", Value=g.get("SuitBlue"))
+
     # 4. ApplyLook(Code): parse look code (src/config.js + avatar-looks.json) and update MIDs + accessories
     g, p = pp.function(bp, "ApplyLook", [("Code", pp.STRING)])
     g.run(me + ":InitLookMaterials")
@@ -267,6 +286,7 @@ def build(bp, me):
           Value=t.item(t.get("TopPalette"), _get_local(t, "TopIdx")))
     t.run("MaterialInstanceDynamic:SetVectorParameterValue", target=t.get("MetalMID"), ParameterName="MetalColor",
           Value=t.item(t.get("MetalPalette"), _get_local(t, "MetalV")))
+    t.run(me + ":SuitLook")
     t.run(me + ":RefreshAccessories")
     t.ret()
 
@@ -283,11 +303,20 @@ def build(bp, me):
     fb.run("MaterialInstanceDynamic:SetVectorParameterValue", target=fb.get("SkinMID"), ParameterName="SkinGlow", Value=fb.get("DefaultSkinGlow"))
     fb.run("MaterialInstanceDynamic:SetVectorParameterValue", target=fb.get("SleeveMID"), ParameterName="SleeveColor", Value=fb.get("DefaultSleeveColor"))
     fb.run("MaterialInstanceDynamic:SetVectorParameterValue", target=fb.get("MetalMID"), ParameterName="MetalColor", Value=fb.item(fb.get("MetalPalette"), 0))
+    fb.run(me + ":SuitLook")
     fb.run(me + ":RefreshAccessories")
     fb.ret()
 
     # 5. SyncLook(): check BFL_LundenSave.GetLookCode() and re-apply only when the saved code changes
     g, _ = pp.function(bp, "SyncLook")
+    # #3233: the suit put on or taken off applies the look again (with the suit's colours over it while it is on)
+    same = g.branch(g.op("NotEqual_BoolBool", A=g.get("SuitOn"), B=g.get("SuitLooked")))
+    g.set("SuitLooked", g.get("SuitOn"))
+    g.set("LastSavedLookCode", "__suit__")
+    joined = g.at(g.g.add_branch_node())
+    pp.feed(joined, "Condition", True)
+    g.step(joined, exec_out="then")
+    pp.link(same, pp.inp(joined, "execute"))
     saved = _local(g, "SavedCode", pp.STRING, g.pure(SAVE_LIB + ":GetLookCode", result="LookCode"))
     g.branch(g.pure(S + "NotEqual_StrStr", A=saved, B=g.get("LastSavedLookCode")))
     g.set("LastSavedLookCode", _get_local(g, "SavedCode"))

@@ -1055,6 +1055,7 @@ def main(argv):
             if not all(pp.ASSETS.does_asset_exist(p) for p in (inventory.WIDGET, binoculars_hand.HUD, binoculars_hand.MASK)):
                 raise RuntimeError("Run build_hand.py without --reuse-art to generate the HUD and scope")
             hud = pp.ASSETS.load_asset(inventory.WIDGET)
+            hand_arm.suit_art()  # #3233: the suit's hand mesh and glove finish, once
             meshes = hand_arm.loaded(curls)
             ghost = hand_place.loaded()
             materials, contract = None, hand_arm.load_contract()
