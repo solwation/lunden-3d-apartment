@@ -144,8 +144,16 @@ orkester: booster-olw-win10-opus-5.5-20261028
   `gpt-5` or `gemini-3-pro`, at most 12 characters. Read it from the runtime or host
   adapter (`claude-opus-5-5` becomes `opus-5.5`); use the CLI name (`codex`, `agy`) when
   the model is not reported. Never guess a model.
-- `YYYYMMDD`: the session's UTC start date. `suffix`: `b`, `c`, … only when an existing
-  label already uses the ID for another session.
+- `YYYYMMDD`: the session's UTC start date. `suffix`: `b`, `c`, … only when another
+  session already uses the ID, shown by an existing label or an issue comment (labels are
+  deleted when a session ends). Check at session start and again right before the first
+  claim, since cloud containers often share a hostname such as `vm`. With GitHub CLI,
+  this lists the IDs taken today:
+
+  ```sh
+  gh api --paginate 'repos/<owner>/<repo>/issues/comments?since=<YYYY-MM-DD>T00:00:00Z&per_page=100' \
+    --jq '.[].body' | grep -o '<host>-<model>-<YYYYMMDD>[a-z]*' | sort -u
+  ```
 - `project`: optional short project name, by default the repository name.
 
 Lowercase every part and replace characters other than `a-z`, `0-9` and `.` with `-`.

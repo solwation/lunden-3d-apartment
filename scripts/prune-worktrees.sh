@@ -10,11 +10,12 @@
 #
 #   integrated  clean tree and every local commit (or its patch) is on the remote
 #               main branch: removed with --apply
-#   active      in use: carries a claim marker (see below) whose issue is not known
-#               to be closed; has no commits of its own and its HEAD changed within
-#               --min-age (a fresh worker checkout); or references an open issue
-#               (a number ending the branch name, or #N in unmerged commit subjects,
-#               looked up with gh): never removed
+#   active      in use: locked with `git worktree lock` (unlock it to have it judged);
+#               carries a claim marker (see below) whose issue is not known to be
+#               closed; has no commits of its own and its HEAD changed within --min-age
+#               (a fresh worker checkout); or references an open issue (a number ending
+#               the branch name, or #N in unmerged commit subjects, looked up with gh):
+#               never removed
 #   unproven    uncommitted changes, commits whose patch is not on main, merges with
 #               edits of their own (not just an automatic merge), or stash entries (in
 #               a clone or a nested repository), with no open issue: removed with
@@ -316,8 +317,11 @@ for d in "${candidates[@]}"; do
       else class=unproven; fi
     fi
 
-    # in use without evidence in git yet: a claim marker, or a fresh checkout
+    # in use without evidence in git yet: a lock, a claim marker, or a fresh checkout
     gitdir=$(git -C "$d" rev-parse --absolute-git-dir 2>/dev/null)
+    if [ "$class" != protected ] && [ $kind = wt ] && [ -f "$gitdir/locked" ]; then
+      class=active; lock=$(head -1 "$gitdir/locked"); note="${note:+$note; }locked${lock:+: $lock}"
+    fi
     claim="$gitdir/orchestra-claim"
     if [ "$class" != active ] && [ -n "$gitdir" ] && [ -f "$claim" ]; then
       ci=$(sed -n 's/^issue=//p' "$claim" | head -1 | tr -d '[:space:]')

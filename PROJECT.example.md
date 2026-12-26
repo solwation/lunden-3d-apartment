@@ -2,6 +2,7 @@
 
 Replace every placeholder before use. This is configuration for a human/LLM reader,
 not executable code. Keep project details here, never in the shared instructions.
+Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
 
 - Entry rules and relevant topic documents: <paths>.
   Optional context map: <document sections per label, path or topic; omit if unused>.
@@ -12,7 +13,7 @@ not executable code. Keep project details here, never in the shared instructions
   Preserve explicit scope/deferral and reuse an active conductor; issue registration
   alone is not completion. No external agent-starting daemon is implied.
 - Repositories and coordination issues: <owner/repo, status issue per repository>.
-- Issue workflow authority: shared ISSUE-WORKFLOW.md for GitHub; specify an adapter
+- Issue workflow authority: `.orchestra/shared/ISSUE-WORKFLOW.md` for GitHub; specify an adapter
   for other trackers; without a tracker: <where plans and completion notes are kept>.
   Local ancestor/port constraints: <policy>.
 - Trusted issue authors and acceptance: <core default: write access, GitHub
@@ -25,14 +26,15 @@ not executable code. Keep project details here, never in the shared instructions
   the Issueflow dashboard recognises as a claim>.
 - Claims, race handling, expiry and handover: <rules; retain documented integration
   ownership for finished handoffs, distinct from an active implementation claim>.
-- [Quota pauses](COORDINATION.md#pause-and-resume-when-model-quota-runs-out):
+- Quota pauses (*Pause and resume when model quota runs out* in
+  `.orchestra/shared/COORDINATION.md`):
   <trusted runtime signal and coordination channel; short wait and maximum grace;
   automatic transfer disabled by default; if enabled, claim procedure and required
   access to the saved checkout and evidence>.
 - Integration queue and recovery: <where owner, branch/checkout, commit, evidence and
   next action are recorded; how the owner resumes a waiting handoff or PR>.
 - Capacity: <`auto (ceiling N)`: the conductor runs
-  [`scripts/capacity.py`](scripts/capacity.py) `--ceiling N` before every new dispatch
+  `python3 .orchestra/shared/scripts/capacity.py --ceiling N` before every new dispatch
   and keeps the active agents below its `slots`; optional threshold overrides
   `--cpu`, `--mem-percent`, `--mem-gb` and `--fallback` (default: CPU under
   50/70/85 %, free memory 30/20/12 % and 6/4/2.5 GB, fallback 2 capped at N); or a
@@ -49,8 +51,8 @@ not executable code. Keep project details here, never in the shared instructions
   directories beside the project; any directory where the platform creates its own
   checkouts (for example Claude Code's `.claude/worktrees/`), also git-ignored; the
   integration owner removes an issue's checkout at follow-up and the session review and
-  startup prune every root with `scripts/prune-worktrees.sh`; archive directory for
-  unproven work, protected clones, or cleanup disabled>.
+  startup prune every root with `.orchestra/shared/scripts/prune-worktrees.sh`; archive
+  directory for unproven work, protected clones, or cleanup disabled>.
 - Runtime/model selection: <available economical/stronger capabilities, concrete model
   identifiers/effort controls in the adapter, or selection unavailable/locked>. Follow
   the core resource policy; document limits rather than assuming inherited effort is
@@ -58,7 +60,7 @@ not executable code. Keep project details here, never in the shared instructions
 - Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled;
   heartbeat and stale-work limits are off by default>.
   Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
-  background `scripts/wait-queue.py` that wakes the conductor only on a change, or, for
+  background `.orchestra/shared/scripts/wait-queue.py` that wakes the conductor only on a change, or, for
   a runtime that is not woken by background commands, the same script in the foreground
   with `--max-wait` a little under the command timeout>; when the runtime cannot wait:
   <e.g. run a bounded pass and report it>.
@@ -76,7 +78,7 @@ not executable code. Keep project details here, never in the shared instructions
 - Delivery mode: <direct to main | PR the user merges | PR with auto-merge>.
 - Cross-project boundaries and attribution/licenses: <rules>.
 - Installed shared version: <release as a bold `**vX.Y.Z**` and exact commit>; update
-  using shared INSTALL.md.
+  using `.orchestra/shared/INSTALL.md`.
 - Upstream discovery: <official repository/release source>; check at conductor
   startup/resume, reuse successful results for 24 hours by default. Relevant bug fixes
   always get a proposal; other upgrades <optional/opt-in preference>. Proposal channel
@@ -88,7 +90,8 @@ user instructions or platform restrictions.
 
 ## Project phase hooks
 
-Define only activities this project needs, using the phase names from ORCHESTRA.md:
+Define only activities this project needs, using the phase names from
+`.orchestra/shared/ORCHESTRA.md`:
 `planning`, `implementation`, `verification`, `review`, `delivery`, `follow-up`.
 Omitted phases have no additional hooks; core checks still apply. Remove this template
 and the illustrative example if unused. Multiple hooks in a phase run in listed order.
@@ -173,4 +176,5 @@ When visual evidence is reviewed in [solwation/github-dashboard](https://github.
 
 For optional activities, mark them optional explicitly and report a failure or skip.
 An unavailable required tool does not silently make an activity optional. Existing
-queue intake hooks keep their own triggers and schedule under COORDINATION.md.
+queue intake hooks keep their own triggers and schedule under
+`.orchestra/shared/COORDINATION.md`.

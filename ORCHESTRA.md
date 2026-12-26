@@ -204,9 +204,12 @@ remote main branch (`origin/main`), never against local main, and decide each it
 from evidence, not age:
 
 - **Already on main** (another session may have delivered it): `git diff origin/main --
-  <paths>` is empty, `git cherry origin/main <branch>` marks every commit `-`, or the
-  linked issue closed with a revision containing the change. Discard the local copy,
-  worktree, branch and stale claim; if only part landed, resume the missing part.
+  <paths>` is empty, `git cherry origin/main <branch>` marks every commit `-` and no
+  merge holds work of its own (`git cherry` skips merges; `git log --merges
+  --remerge-diff --format= origin/main..<branch>`, Git 2.35 or later, prints nothing when
+  every merge is a clean automatic one), or the linked issue closed with a revision
+  containing the change. Discard the local copy, worktree, branch and stale claim; if
+  only part landed, resume the missing part.
 - **Not on main**: identify its issue (branch, commit message, claim, matching issue),
   claim it and finish it as a normal delivery before new selection; useful work without
   an issue goes under a matching or new one. A `+` from `git cherry` alone does not
@@ -479,7 +482,7 @@ until integrated. Collect evidence before removal.
 
 Proof that nothing is lost is the same as when [resuming](#resume-unfinished-work-first):
 the working tree is clean and every local commit is on the remote main branch, or its
-patch is (`git cherry`), or the closed issue records a delivered revision that contains
+patch is (the `git cherry` and merge check there), or the closed issue records a delivered revision that contains
 the change. Anything else is preserved first, as a bundle or a private branch, and the
 note says where. A checkout whose issue is still open is never removed by someone else.
 
@@ -487,8 +490,8 @@ The [session review](COORDINATION.md#review-the-session) and the next startup pr
 what individual follow-ups missed across the host's whole worktree root, not only the
 current session's directories. [`scripts/prune-worktrees.sh`](scripts/prune-worktrees.sh)
 classifies every checkout under given roots as integrated, active, unproven or protected
-and removes only the integrated ones. A claim marker whose issue is not shown closed, or
-a checkout without commits of its own whose HEAD changed recently (`--min-age`), counts
+and removes only the integrated ones. A worktree locked with `git worktree lock`, a claim
+marker whose issue is not shown closed, or a checkout without commits of its own whose HEAD changed recently (`--min-age`), counts
 as active, so another session's fresh checkout survives a whole-root prune; it is a dry run unless `--apply` is given,
 `--archive <dir>` preserves unproven work as bundle and patch before removal, and
 `--protect` keeps named clones. The worktree root is `workingtree/` in the project
