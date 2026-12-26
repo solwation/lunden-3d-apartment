@@ -2440,8 +2440,10 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   buns without a row, the rest are gone. A bun the room lays on a plate lies in its middle (BunPlate; it does not ride the
   plate, and a plate on the board or a bun on the board is not shown). As many plain buns as the bag gave out are new; one
   missing was eaten up (`x`); a sausage the game puts in a bun becomes the bun's `parts` entry `{type: 'sausage', amount: 1}`.
-  A part is flat on the wire (`src/lifesync.js` `cleanLifeRecord`), so its cooking cannot travel: the web shows such a
-  sausage grilled (sausagemodels.js) and so does the game after the next rev. The same holds for a fried egg on a slice.
+  The launcher sends such a part without `machine` (before #3325 the room refused a part with a nested `machine`; since
+  then `cleanLifeRecord` takes a part's own flat `machine` such as `{cook, cooked}`, which the web's cooking.js sends):
+  the web shows a sausage part grilled anyway (sausagemodels.js) and so does the game after the next rev. The same holds
+  for a fried egg on a slice.
   Tests: launcher `SharedSausagesTests.cs` and `SharedBunsTests.cs` (rows, reports, refusals; round trips with the web's
   `Items`/`LifeShare` incl. the grates, pan, plates and a hot dog both ways), PIE `tests/test_life_share.py` (rows into the
   production Blueprint, a take told as a report, a hot dog on the worktop).

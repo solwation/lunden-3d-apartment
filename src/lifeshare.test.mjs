@@ -52,6 +52,16 @@ test('the wire: records are cleaned, anything not lying / stored / carried is "h
   assert.equal(cleanLifeRecord({ id: 'x#1', type: 'x', place: { at: 'on', parent: 'x#1', slot: 0 } }), null, 'not on itself');
   assert.equal(cleanLifeRecord({ id: 'x#1', type: 'x', place: { at: 'hand' }, machine: { a: { b: 1 } } }), null, 'flat machine fields only');
   assert.deepEqual(cleanLifeRecord({ id: 'x#1', type: 'x', place: { at: 'hand' }, machine: { plate: 'p#1', gone: null }, junk: 1 }), { id: 'x#1', type: 'x', place: { at: 'hand' }, machine: { plate: 'p#1' } });
+  // #3325: a cooked topping's part keeps its own flat machine { cook, cooked }; anything deeper is still refused
+  const bun = { id: 'hotdogBun#1', type: 'hotdogBun', place: { at: 'hand' }, prep: 'assembled' };
+  assert.deepEqual(cleanLifeRecord({ ...bun, parts: [{ type: 'sausage', amount: 1, machine: { cook: 0.9, cooked: true, gone: null } }] }),
+    { ...bun, parts: [{ type: 'sausage', amount: 1, machine: { cook: 0.9, cooked: true } }] });
+  assert.deepEqual(cleanLifeRecord({ ...bun, parts: [{ type: 'sausage', amount: 1, machine: null }] }), { ...bun, parts: [{ type: 'sausage', amount: 1 }] });
+  assert.equal(cleanLifeRecord({ ...bun, parts: [{ type: 'sausage', machine: { cook: { deep: 1 } } }] }), null, 'a part\'s machine is flat too');
+  assert.equal(cleanLifeRecord({ ...bun, parts: [{ type: 'sausage', extra: { cooked: true } }] }), null, 'only machine may be an object in a part');
+  assert.equal(cleanLifeRecord({ ...bun, parts: [{ type: 'sausage', machine: { a: 1, b: 2, c: 3, d: 4, e: 5 } }] }), null, 'a part\'s machine has few keys');
+  assert.equal(cleanLifeRecord({ ...bun, parts: [{ type: 'sausage', machine: [1] }] }), null);
+  assert.equal(cleanLifeRecord({ ...bun, parts: [{ a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, machine: { cooked: true } }] }), null, 'machine counts among a part\'s keys');
   assert.equal(cleanLifeBatch({ t: 'li', n: 1, s: [{ id: 'x#1', type: 'x', place: { at: 'hand' } }], x: ['x#1'] }), null, 'no id twice');
   assert.equal(cleanLifeBatch({ t: 'li', n: 1 }), null);
 });
@@ -162,6 +172,20 @@ test('moves, amounts, new and eaten things reach the other player; ids never col
   await w.settle();
   assert.equal(a.items.get(na.id), null);
   assert.equal(w.room.state.size, 3);
+});
+
+test('a hot dog and an egg sandwich reach the other player with their cooked toppings (#3325)', async () => {
+  const w = world();
+  const a = await w.join('A'); await w.settle();
+  const b = await w.join('B'); await w.settle();
+  const bun = a.items.create('hotdogBun', { at: 'world', pos: [0, 1, 0], yaw: 0 }), slice = a.items.create('breadSlice', { at: 'world', pos: [1, 1, 0], yaw: 0 });
+  a.items.set(bun, { parts: [{ type: 'sausage', amount: 1, machine: { cook: 1, cooked: true } }], prep: 'assembled' });
+  a.items.set(slice, { parts: [{ type: 'butter', amount: 5 }, { type: 'friedEgg', amount: 1, machine: { cook: 1, cooked: true } }], prep: 'assembled' });
+  await w.settle();
+  assert.deepEqual(b.items.get(bun.id)?.parts, [{ type: 'sausage', amount: 1, machine: { cook: 1, cooked: true } }]);
+  assert.deepEqual(b.items.get(slice.id)?.parts.map((p) => p.type), ['butter', 'friedEgg']);
+  assert.equal(b.items.get(slice.id).parts[1].machine.cooked, true);
+  assert.ok(w.room.state.has(bun.id) && w.room.state.has(slice.id), 'the room keeps them');
 });
 
 test('what one player holds is gone for the others, with what lies on it; put down it is back', async () => {

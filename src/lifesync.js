@@ -55,6 +55,18 @@ const flat = (o, keys) => {
   }
   return out;
 };
+/** #3325: a part (a topping on bread) is flat, except that a cooked one (fried egg, sausage) carries its own flat `machine` { cook, cooked }. */
+const PART_MACHINE_KEYS = 4;
+const cleanPart = (o) => {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const { machine, ...rest } = o;
+  const out = flat(rest, machine === undefined || machine === null ? 8 : 7);
+  if (!out || machine === undefined || machine === null) return out;
+  const m = flat(machine, PART_MACHINE_KEYS);
+  if (!m) return null;
+  if (Object.keys(m).length) out.machine = m;
+  return out;
+};
 
 /** One instance's record (items.js `record`), with only what the wire allows, in a fixed key order; or null. */
 export function cleanLifeRecord(e, L = LIFE_SYNC, C = THING_SYNC) {
@@ -69,7 +81,7 @@ export function cleanLifeRecord(e, L = LIFE_SYNC, C = THING_SYNC) {
   if (e.home !== undefined && e.home !== null) { const h = cleanLifePlace(e.home, C); if (!h || h.at === 'hand') return null; out.home = h; }
   if (e.parts !== undefined) {
     if (!Array.isArray(e.parts) || e.parts.length > 16) return null;
-    const parts = e.parts.map((x) => flat(x, 8));
+    const parts = e.parts.map(cleanPart);
     if (parts.some((x) => !x)) return null;
     if (parts.length) out.parts = parts;
   }
