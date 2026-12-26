@@ -1,4 +1,5 @@
 [
+  {"id": 2345, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina frysta pizzor och piroger, om de är uppackade, varma och uppätna, och hur många som är kvar i kartongerna, och du ser deras.", "issues": [2341], "group": "kitchen"},
   {"id": 2344, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina korvbröd och varmkorvar, och du ser deras.", "issues": [2341], "group": "kitchen"},
   {"id": 2343, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du skåla med vinglaset på takpicknicken och ställa tillbaka glaset eller flaskan på filten med F, och andra spelare ser dem i din hand.", "issues": [2355]},
   {"id": 2342, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser andra spelare dina grillkorvar, hur grillade och uppätna de är, och hur många korvar och korvbröd som är kvar i paketen, och du ser deras.", "issues": [2341], "group": "kitchen"},

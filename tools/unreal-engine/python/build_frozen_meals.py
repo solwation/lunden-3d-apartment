@@ -29,6 +29,9 @@ Generated/Kitchen/Level_l1007_frozen_meals and gives it one BP_LundenFrozenMeals
 Save (KitchenValues, the web saves the life items with their place, pkg and machine): l1007.frozen.p<i>.state (0 in its box,
 1 out, 2 on a plate, 3 eaten), .open, .heat, .bites, .plate (+1), .from (+1). The boxes' counts follow from the states. The
 hand's own save keeps the places. Build after build_microwave.py, before build_hand.py.
+#2341 (the shared room, unreal/Launcher/SharedLife.cs `fm` rows): the pizzas and pirogs out of their boxes (in the hand, on a
+plate, lying loose; unwrapped, heat and bites) and the boxes' counts follow the room's rows; the game tells what it has five
+times a second when it changed (`shared fm`). The ice cream cones stay the game's own.
 Not ported: the boxes opening and showing their pieces, the rustle and chew sounds, the eating animation, the hint names
 ("den inplastade pizzan", "(het)"), the crumbs on the surface under a bite (#2900's crumbs).
 """
@@ -47,12 +50,18 @@ import say_hud  # noqa: E402
 import tracked_assets  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
+from build_network import join as join_text  # noqa: E402  #2341: the shared room's frozen meals
+from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenFrozenMeals"
 LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_frozen_meals"
 MICROWAVE = "/Game/Lunden/Kitchen/BP_LundenMicrowave"
 VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"  # build_curtains.py IsLampVisible (an actor shown)
 DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
+ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #2341: the shared room's table and commands
+ROOM = pp.class_path(ROOM_PATH)
+SHARED_KINDS = 2  # #2341: KINDS shared with the room (SharedLife.Frozen: billys, pirog); the cones stay the game's own
+HEAT_STEP = 5  # SharedLife.FrozenHeatStep: heat on the wire in steps (MICROWAVE.heat warm / hot / burn are steps)
 STAMP = "Lunden.SpecHash"
 LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
@@ -70,7 +79,8 @@ PLATE_AIM = 6.0  # cm: the view ray this close to a piece on a plate takes the p
 ON_TURNTABLE = 4.0  # cm: a plate this close to the turntable's spot stands in the microwave (build_microwave.py)
 SAVE_EVERY = 5.0  # s: heating is checkpointed this often (*guess*, as the sausages' grilling)
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "PieceOf", "FirstIn", "PlateActor", "SoilPlate", "Ride", "SaveMeals",
-             "RestoreMeals", "UseFrozenMeals", "EatFrozenMeals", "TickMeals")
+             "RestoreMeals", "UseFrozenMeals", "EatFrozenMeals", "TickMeals",
+             "FrozenReport", "ShareFrozen", "ApplySharedFrozen", "SyncSharedFrozen")
 
 
 def microwave_class():
@@ -96,6 +106,10 @@ def variables(micro):
         "Microwave": pp.BP.get_object_reference_type(micro),
         "Microwaved": pp.INT, "Unwraps": pp.INT, "Heating": pp.BOOL, "Was": pp.REAL, "Busy": pp.BOOL,
         "LastRefusal": pp.STRING, "Profile": pp.STRING, "Loaded": pp.BOOL, "NextSave": pp.REAL,
+        # #2341: the shared room's frozen meals (unreal/Launcher/SharedLife.cs): its rows live, the rev shown, the report last sent
+        "ShareLive": pp.BOOL, "ShareRevText": pp.STRING, "ShareSent": pp.STRING, "ShareCommand": pp.STRING, "SharePacket": pp.STRING,
+        "ShareText": pp.STRING, "ShareRows": pp.array(pp.STRING), "ShareRevRow": pp.INT, "ShareOrder": pp.array(pp.INT),
+        "ShareW": pp.INT, "ShareAt": pp.INT, "ShareLeft": pp.array(pp.INT), "ShareApplied": pp.INT, "ShareShared": pp.INT,
     }
 
 
@@ -482,8 +496,177 @@ def tick(bp, me, micro):
     g.run(me + ":SaveMeals")
 
 
+def select_int(g, value, pairs, default):
+    """The int of the first (match, result) pair whose match equals `value`, else `default` (nested SelectInt)."""
+    result = default
+    for match, out_ in reversed(pairs):
+        result = g.op("SelectInt", A=out_, B=result, bPickA=ieq(g, value, match))
+    return result
+
+
+def int_text(g, value):
+    return g.pure(KL + "Conv_IntToString", InInt=value)
+
+
+def share_functions(bp, me):
+    """#2341: the pizzas and pirogs and their boxes' counts in the shared room (unreal/Launcher/SharedLife.cs, its comment has
+    the wire). The game knows no room ids: it tells what it has (ShareFrozen, five times a second when it changed) and rebuilds
+    its pieces from the room's rows whenever their rev is new (ApplySharedFrozen): the one in the hand takes the first row of
+    its kind, the box the last free ones. Offline nothing changes."""
+    # FrozenReport() -> Text: `<billys> <gorbys>` (the pieces still in each box) and `k,w,o,h,n,p,x,y,z,yaw` per piece out of
+    # its box (w 1 in the hand, 4 on a plate, 7 lying loose); its heat in HEAT_STEP steps, so a warming one is told about once
+    # a second
+    g, _ = pp.function(bp, "FrozenReport", [], [("Text", pp.STRING)])
+    texts = []
+    for k in range(SHARED_KINDS):
+        g.set("ShareW", 0)
+        state, i, done = g.loop(g.get("PState"))
+        g.branch(both(g, ieq(g, state, 0), ieq(g, g.item(g.get("PKind"), i), k)))
+        g.set("ShareW", g.op("Add_IntInt", A=g.get("ShareW"), B=1))
+        g.exec = done
+        g.set("ShareText", int_text(g, g.get("ShareW")) if k == 0 else join_text(g, [g.get("ShareText"), int_text(g, g.get("ShareW"))], "\t"))
+    root, i, done = g.loop(g.get("Pieces"))
+    g.branch(g.op("Less_IntInt", A=g.item(g.get("PKind"), i), B=SHARED_KINDS))
+    state = g.item(g.get("PState"), i)
+    held = g.pure(me + ":Held", result="Yes", Thing=root)
+    g.set("ShareW", select_int(g, state, ((1, g.op("SelectInt", A=1, B=7, bPickA=held)), (2, 4)), 0))
+    w = g.get("ShareW")
+    plate = g.item(g.get("PPlate"), i)
+    g.branch(both(g, g.op("Greater_IntInt", A=w, B=0), either(g, g.op("NotEqual_IntInt", A=w, B=4), g.op("GreaterEqual_IntInt", A=plate, B=0))))
+    at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.pure("Actor:K2_GetActorLocation", target=root))
+    yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", target=root)), "Yaw")
+    loose = ieq(g, w, 7)
+
+    def only(cond, value):
+        return g.op("SelectInt", A=value, B=0, bPickA=cond)
+
+    heat = g.op("Multiply_IntInt", A=g.op("FTrunc", A=g.op("Divide_DoubleDouble", A=g.item(g.get("PHeat"), i), B=float(HEAT_STEP))), B=HEAT_STEP)
+    fields = [g.item(g.get("PKind"), i), w, g.op("SelectInt", A=1, B=0, bPickA=g.op("NotEqual_IntInt", A=g.item(g.get("POpen"), i), B=0)),
+              heat, g.item(g.get("PBites"), i), only(ieq(g, w, 4), plate),
+              *[only(loose, g.op("Round", A=pp.out(at, k))) for k in "XYZ"], only(loose, g.op("Round", A=yaw))]
+    g.set("ShareText", join_text(g, [g.get("ShareText"), join_text(g, [int_text(g, f) for f in fields], ",")], "\t"))
+    g.exec = done
+    g.ret(Text=g.get("ShareText"))
+
+    def room(h):
+        found = h.pure("Actor:GetComponentByClass", target=h.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), ComponentClass=ROOM)
+        missing = h.branch(valid(h, found))
+        return pp.cast_component(h, found, ROOM_PATH), missing
+
+    # ShareFrozen(): what we have now, told once (`shared fm <rev> <report>`) while the room's frozen meals are live
+    g, _ = pp.function(bp, "ShareFrozen")
+    g.branch(g.get("Loaded"))
+    g.branch(g.get("ShareLive"))
+    report = local_value(g, "Report", pp.STRING, pp.out(g.run(me + ":FrozenReport"), "Text"))
+    g.branch(g.pure(KL + "NotEqual_StrStr", A=report, B=g.get("ShareSent")))
+    g.set("ShareCommand", join_text(g, ["shared\tfm", g.get("ShareRevText"), report], "\t"))
+    shared, _ = room(g)
+    g.branch(pp.out(g.run(ROOM + ":SendShared", target=shared, Command=g.get("ShareCommand")), "Sent"))
+    g.set("ShareSent", report)
+    g.set("ShareShared", g.op("Add_IntInt", A=g.get("ShareShared"), B=1))
+
+    # ApplySharedFrozen(Packet): the Shared table's `fm-rev <rev> <billys> <gorbys>` and `fm k w o h n p x y z yaw` rows; a new
+    # rev rebuilds the pizzas and pirogs and the boxes' counts from them
+    g, p = pp.function(bp, "ApplySharedFrozen", [("Packet", pp.STRING)])
+    g.branch(g.pure(KL + "NotEqual_StrStr", A=p["Packet"], B=g.get("SharePacket")))
+    g.set("SharePacket", p["Packet"])
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
+    g.set("ShareRevRow", -1)
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareRows"))
+    row, i, done = g.loop(rows)
+    fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
+    count = g.pure(AL + "Array_Length", TargetArray=fields)
+    not_rev = g.branch(both(g, ieq(g, count, 2 + SHARED_KINDS), string_eq(g, g.item(fields, 0), "fm-rev")))
+    g.set("ShareRevRow", i)
+    g = g.fork(not_rev, 300)
+    g.branch(both(g, ieq(g, count, 11), string_eq(g, g.item(fields, 0), "fm")))
+    g.run(AL + "Array_Add", TargetArray=g.get("ShareRows"), NewItem=row)
+    g.exec = done
+    offline = g.branch(g.op("GreaterEqual_IntInt", A=g.get("ShareRevRow"), B=0))
+    g.set("ShareLive", True)
+    head = local_value(g, "Head", pp.array(pp.STRING), split_text(g, g.item(rows, g.get("ShareRevRow")), "\t"))
+    g.branch(g.pure(KL + "NotEqual_StrStr", A=g.item(head, 1), B=g.get("ShareRevText")))
+    g.set("ShareRevText", g.item(head, 1))
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareLeft"))
+    for k in range(SHARED_KINDS):
+        g.run(AL + "Array_Add", TargetArray=g.get("ShareLeft"), NewItem=g.pure(KL + "Conv_StringToInt", InString=g.item(head, 2 + k)))
+    # the pieces the room may place, the one in the hand first
+    g.run(AL + "Array_Clear", TargetArray=g.get("ShareOrder"))
+    root, i, done = g.loop(g.get("Pieces"))
+    g.branch(g.op("Less_IntInt", A=g.item(g.get("PKind"), i), B=SHARED_KINDS))
+    loose = g.branch(g.pure(me + ":Held", result="Yes", Thing=root))
+    g.run(AL + "Array_Insert", TargetArray=g.get("ShareOrder"), NewItem=i, Index=0)
+    g.fork(loose, g.y + 200).run(AL + "Array_Add", TargetArray=g.get("ShareOrder"), NewItem=i)
+    g.exec = done
+    # each row: the first piece of its kind still free
+    row, _, done = g.loop(g.get("ShareRows"))
+    f = local_value(g, "F", pp.array(pp.STRING), split_text(g, row, "\t"))
+    n = [g.pure(KL + "Conv_StringToInt", InString=g.item(f, j)) for j in range(1, 11)]  # k w o h n p x y z yaw
+    g.set("ShareW", -1)
+    g.set("ShareAt", -1)
+    s, j, inner = g.loop(g.get("ShareOrder"))
+    g.branch(both(g, ieq(g, g.get("ShareW"), -1), ieq(g, g.item(g.get("PKind"), s), n[0])))
+    g.set("ShareW", s)
+    g.set("ShareAt", j)
+    g.exec = inner
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("ShareW"), B=0))  # (more rows of a kind than the game has pieces: the rest unseen)
+    g.run(AL + "Array_Remove", TargetArray=g.get("ShareOrder"), IndexToRemove=g.get("ShareAt"))
+    s = g.get("ShareW")
+    put(g, "PState", s, g.op("SelectInt", A=2, B=1, bPickA=ieq(g, n[1], 4)))
+    put(g, "POpen", s, g.op("Clamp", Value=n[2], Min=0, Max=1))
+    put(g, "PHeat", s, g.op("Conv_IntToDouble", InInt=n[3]))
+    put(g, "PBites", s, g.op("Clamp", Value=n[4], Min=0, Max=g.op("Subtract_IntInt", A=g.item(g.get("KindBites"), n[0]), B=1)))
+    put(g, "PPlate", s, g.op("SelectInt", A=n[5], B=-1, bPickA=ieq(g, n[1], 4)))
+    put(g, "PFrom", s, -1)
+    thing = g.item(g.get("Pieces"), s)
+    g.branch(both(g, ieq(g, n[1], 7), g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=thing))))
+    g.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, bSweep=False, bTeleport=True,
+          NewLocation=g.op("MakeVector", X=g.op("Conv_IntToDouble", InInt=n[6]), Y=g.op("Conv_IntToDouble", InInt=n[7]),
+                           Z=g.op("Conv_IntToDouble", InInt=n[8])),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Conv_IntToDouble", InInt=n[9])))
+    g.exec = done
+    # the pieces without a row, from the back: the box's last ones are in it (its count), the rest gone; without the room's
+    # box the game keeps what is in its own
+    total = g.pure(AL + "Array_Length", TargetArray=g.get("ShareOrder"))
+    _, j, done = g.loop(g.get("ShareOrder"))
+    s = g.item(g.get("ShareOrder"), g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=total, B=1), B=j))
+    g.set("ShareW", s)
+    kind = g.item(g.get("PKind"), g.get("ShareW"))
+    left = g.item(g.get("ShareLeft"), kind)
+    kept = g.op("Less_IntInt", A=left, B=0)
+    was = g.item(g.get("PState"), g.get("ShareW"))
+    put(g, "PState", g.get("ShareW"), g.op("SelectInt", A=g.op("SelectInt", A=0, B=3, bPickA=ieq(g, was, 0)),
+                                           B=g.op("SelectInt", A=0, B=3, bPickA=g.op("Greater_IntInt", A=left, B=0)), bPickA=kept))
+    put(g, "ShareLeft", kind, g.op("Subtract_IntInt", A=left, B=g.op("SelectInt", A=1, B=0, bPickA=g.op("Greater_IntInt", A=left, B=0))))
+    for var, value in (("POpen", 0), ("PHeat", 0.0), ("PBites", 0), ("PPlate", -1), ("PFrom", -1)):
+        put(g, var, g.get("ShareW"), value)
+    thing = g.item(g.get("Pieces"), g.get("ShareW"))
+    g.branch(g.op("Not_PreBool", A=g.pure(me + ":Held", result="Yes", Thing=thing)))
+    g.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.exec = done
+    g.set("ShareSent", pp.out(g.run(me + ":FrozenReport"), "Text"))  # (what the room says is no news to tell it)
+    g.run(me + ":SaveMeals")
+    g.set("ShareApplied", g.op("Add_IntInt", A=g.get("ShareApplied"), B=1))
+    g.run(K + "PrintString", InString=g.pure(KL + "Concat_StrStr", A="LUNDEN_FROZEN_MEALS_SHARED ", B=g.get("ShareRevText")),
+          bPrintToScreen=False, bPrintToLog=True)
+    g.fork(offline, g.y + 900).set("ShareLive", False)
+
+    # SyncSharedFrozen(): the shared room's table, five times a second (BeginPlay's timer); then what changed here
+    g, _ = pp.function(bp, "SyncSharedFrozen")
+    g.branch(g.get("Loaded"))
+    shared, missing = room(g)
+    offline = g.branch(g.get("Joined", ROOM, shared))
+    g.run(me + ":ApplySharedFrozen", Packet=g.get("Previous", ROOM, shared))
+    g.run(me + ":ShareFrozen")
+    off = g.fork(missing, g.y + 400)
+    join(off, off.exec, offline)
+    off.set("ShareLive", False)
+
+
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"))
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"),
+               Path(__file__).with_name("build_network.py"), Path(__file__).with_name("build_network_peers.py"))  # (#2341)
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     signature = hashlib.sha256(code).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
@@ -516,10 +699,12 @@ def build_blueprint():
     use(bp, me)
     eat(bp, me)
     tick(bp, me, micro)
+    share_functions(bp, me)  # #2341
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":FindFixtures")
     g.run(me + ":RestoreMeals")
+    g.run(K + "K2_SetTimer", FunctionName="SyncSharedFrozen", Time=0.2, bLooping=True)  # #2341
     tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     g.run(me + ":TickMeals", Delta=pp.out(tick_event, "DeltaSeconds"))
     pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)

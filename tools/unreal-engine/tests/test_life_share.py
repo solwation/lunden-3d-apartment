@@ -16,6 +16,10 @@ the grate, the plate, the worktop and in the pan with their cooking and bites, t
 our take of the one on the worktop is told as a `shared sg` report; the room eats everything up but the one in our hand;
 offline nothing changes. Buns (#2341, `bn` rows on the same rev): the room's hot dog lies on the worktop with its sausage and
 bite, a plain bun on the first plate; our take of the hot dog is told; the room eating them up empties our hand's.
+Frozen meals (#2341, SharedLife `fm` rows fed to the production BP_LundenFrozenMeals.ApplySharedFrozen): the room's warm pizza
+lies on the first plate with a bite taken, another on the worktop, a wrapped pirog beside it, the boxes' counts; our take of
+the pirog is told as a `shared fm` report; the room eats the pizzas up and puts the pirog, unwrapped and bitten, in our hand;
+offline nothing changes.
 Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_life_share
@@ -366,6 +370,60 @@ def run():
         yield from sausages("sg-rev\t8\t-1\t0\t2\t1")
         bstate, sstate = list(gv("BunState")), list(gv("SState"))
         say("the room's word: the buns are eaten", bstate.count(1) == 0 and bstate.count(0) == 2 and 3 not in sstate, buns=bstate, sausages=sstate)
+        # 10. #2341: the frozen meals (SharedLife `fm` rows fed to the production BP_LundenFrozenMeals.ApplySharedFrozen): a warm
+        # pizza with a bite taken on the first plate, another unwrapped on the worktop, a wrapped pirog beside it; the Billys box
+        # empty, two pirogs left in theirs
+        meals = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenFrozenMeals.BP_LundenFrozenMeals_C"))
+        while not meals.get_editor_property("Loaded") or len(meals.get_editor_property("Boxes")) < 3:
+            yield from seconds(0.2)
+        u.SystemLibrary.clear_timer(meals, "SyncSharedFrozen")  # this script is the room now
+        mv = lambda name: meals.get_editor_property(name)  # noqa: E731
+
+        def frozen(*lines):
+            meals.call_method("ApplySharedFrozen", ("\n".join([HEADER, "things\t1", *lines]),))
+            yield
+
+        if hand.get_editor_property("Held") != -1:  # (the hot dog the room ate up: put down what is left in the hand)
+            yield from stand(*feet, spots[1])
+            yield from press()
+        lying = []
+        for dx, dy in ((14, 0), (-14, 0), (0, 14), (0, -14), (14, 14), (-14, -14)):
+            p = down(spots[1].x + dx, spots[1].y + dy, 93)
+            if p and abs(p.z - 93) < 3 and all(math.dist((p.x, p.y), q[:2]) > 12 for q in lying):
+                lying.append((round(p.x), round(p.y), round(p.z + 1)))
+        lying = (lying + [(round(spots[1].x), round(spots[1].y), round(spots[1].z + 1))] * 2)[:2]
+        (zx, zy, zz), (rx, ry, rz) = lying
+        yield from frozen("fm-rev\t5\t0\t2", "fm\t0\t4\t1\t30\t1\t0\t0\t0\t0\t0", f"fm\t0\t7\t1\t30\t0\t0\t{zx}\t{zy}\t{zz}\t-20",
+                          f"fm\t1\t7\t0\t0\t0\t0\t{rx}\t{ry}\t{rz}\t30")
+        yield from seconds(0.3)
+        mstate = list(mv("PState"))
+        pieces = mv("Pieces")
+        say("the room's frozen meals are shown", mv("ShareLive") and mv("ShareRevText") == "5" and mstate[:7] == [2, 1, 3, 1, 3, 0, 0]
+            and list(mv("POpen"))[:4] == [1, 1, 0, 0] and [round(h) for h in mv("PHeat")][:4] == [30, 30, 0, 0]
+            and list(mv("PBites"))[:2] == [1, 0] and list(mv("PPlate"))[0] == 0 and math.dist(loc(pieces[1]), (zx, zy, zz)) < 0.6
+            and math.dist(loc(pieces[3]), (rx, ry, rz)) < 0.6 and abs(math.remainder(pieces[3].get_actor_rotation().yaw - 30, 360)) < 0.6
+            and mv("ShareApplied") >= 1, states=mstate, at=[loc(pieces[1]), loc(pieces[3])])
+        report = str(meals.call_method("FrozenReport"))
+        say("what the room says of the frozen meals is no news", str(mv("ShareSent")) == report and report.split("\t") == [
+            "0", "2", "0,4,1,30,1,0,0,0,0,0", f"0,7,1,30,0,0,{zx},{zy},{zz},-20", f"1,7,0,0,0,0,{rx},{ry},{rz},30"], report=report)
+        if RHI:
+            yield from stand(*feet, pieces[3].get_actor_location())
+            picture(game, "frozen-laid-by-web")
+        # we take the pirog: the report says it is in our hand
+        yield from stand(*feet, pieces[3].get_actor_location())
+        yield from press()
+        meals.call_method("ShareFrozen")
+        yield
+        command = str(mv("ShareCommand")).split("\t")
+        say("our take of the pirog is told", command[:5] == ["shared", "fm", "5", "0", "2"] and "1,1,0,0,0,0,0,0,0,0" in command[5:]
+            and not any(c.startswith("1,7,") for c in command[5:]), command=command)
+        # the room eats the pizzas up and puts the pirog, unwrapped, warm and bitten, in our hand; the box keeps two
+        yield from frozen("fm-rev\t6\t0\t2", "fm\t1\t1\t1\t30\t1\t0\t0\t0\t0\t0")
+        mstate = list(mv("PState"))
+        say("the room's word: the pizzas eaten, the pirog in our hand unwrapped", mstate[:7] == [3, 3, 3, 1, 3, 0, 0]
+            and list(mv("POpen"))[3] == 1 and list(mv("PBites"))[3] == 1 and round(list(mv("PHeat"))[3]) == 30, states=mstate)
+        yield from frozen()
+        say("offline the frozen meals stay", not mv("ShareLive") and list(mv("PState"))[:7] == [3, 3, 3, 1, 3, 0, 0] and mv("ShareRevText") == "6")
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_LIFE_SHARE_TEST " + json.dumps(result))

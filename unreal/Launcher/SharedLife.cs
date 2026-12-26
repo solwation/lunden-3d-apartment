@@ -62,7 +62,7 @@ internal sealed class SharedLife
     internal void Reset()
     {
         kitchen.Clear(); chosen.Clear(); states.Clear(); wanted.Clear(); order.Clear();
-        views.Clear(); outbox.Clear(); inflight.Clear(); sausageViews.Clear();
+        views.Clear(); outbox.Clear(); inflight.Clear(); sausageViews.Clear(); frozenViews.Clear();
         page = null;
         live = false;
     }
@@ -80,7 +80,8 @@ internal sealed class SharedLife
             ? FormattableString.Invariant($"{store}:{slot}") : null;
     }
 
-    static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0 || type is Slice or Plate or Sausage or Bun;
+    static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0 || type is Slice or Plate or Sausage or Bun
+        || FrozenKind(type) >= 0 || Array.FindIndex(Frozen, f => f.Box == type) >= 0;
 
     void Read(JsonElement rows, Dictionary<string, Record> into, ISet<string> touched)
     {
@@ -174,6 +175,7 @@ internal sealed class SharedLife
         me = own;
         foreach (string row in SliceRows(own)) yield return row;
         foreach (string row in SausageRows(own)) yield return row; // #2341: the grill sausages
+        foreach (string row in FrozenRows(own)) yield return row; // #2341: the frozen pizzas and pirogs
         foreach (var item in Items)
         {
             if (!states.TryGetValue(item.Wire, out var s)) continue;
@@ -809,6 +811,218 @@ internal sealed class SharedLife
             parts.Add(new JsonObject { ["type"] = Sausage, ["amount"] = 1 });
         if (parts.Count > 0) { e["parts"] = new JsonArray(parts.ToArray<JsonNode?>()); e["prep"] = "assembled"; }
         else { e.Remove("parts"); e.Remove("prep"); }
+        return e;
+    }
+
+    // --- #2341: the frozen meals (Billys pan pizzas, Gorby's pirogs) and their boxes' counts ------------------------------
+    // The game's BP_LundenFrozenMeals has FROZEN_MEALS.billys.count pizzas and FROZEN_MEALS.gorbys.count pirogs without ids. It
+    // tells the ones out of their boxes as places and looks (`shared fm <rev> <billys> <gorbys> k,w,o,h,n,p,x,y,z,yaw …`) and
+    // shows the room's from `fm-rev <rev> <billys> <gorbys>` and `fm k w o h n p x y z yaw` rows, rebuilt whenever the rev is
+    // new (as the sausages). k: 0 a pizza (ITEMS.billys), 1 a pirog (ITEMS.pirog); w: 1 in our hand, 4 on the plate of row p,
+    // 7 lying loose at x y z (Unreal cm) turned yaw degrees; o 1 unwrapped (pkg open, src/life.js open `unwrap`); h its heat
+    // (machine.heat, src/microwave.js heatOne) in steps of FrozenHeatStep; n the bites taken. The boxes are counts (-1: the
+    // room has none, the game keeps its own); the game opens a box by taking from it (Unreal: a box outside the freezer is
+    // open), so a count that drops opens the room's box. The ice cream cones stay the game's own.
+    internal readonly record struct FrozenState(int K, int W, int O, int H, int N, int P, int X, int Y, int Z, int Yaw)
+    {
+        internal bool SamePlace(FrozenState o) => K == o.K && W == o.W && P == o.P && X == o.X && Y == o.Y && Z == o.Z && Yaw == o.Yaw;
+        internal bool SameLook(FrozenState o) => K == o.K && O == o.O && H == o.H && N == o.N;
+        internal string Row => FormattableString.Invariant($"fm\t{K}\t{W}\t{O}\t{H}\t{N}\t{P}\t{X}\t{Y}\t{Z}\t{Yaw}");
+    }
+    sealed record FrozenView(double[] Boxes, List<(string Id, FrozenState S)> Pieces)
+    {
+        internal string Sig => string.Join('|', Boxes.Select(b => b.ToString("0.###", CultureInfo.InvariantCulture)))
+            + "#" + string.Join('|', Pieces.Select(v => v.S.Row).Order(StringComparer.Ordinal));
+    }
+    // ITEMS type, its box (LIFE_FOOD.stock: the top freezer drawer), FROZEN_MEALS.<kind>.count (the game's pieces), ITEMS bites
+    internal static readonly (string Type, string Box, string Home, int Count, int Bites)[] Frozen =
+    [
+        ("billys", "billysBox", "freezerDrawer4:0", 3, 4),
+        ("pirog", "gorbysBox", "freezerDrawer4:1", 4, 3),
+    ];
+    internal const int FrozenHeatStep = 5; // heat units per step on the wire (MICROWAVE.heat warm 25, hot 75, burn 110 are steps)
+    internal const double FrozenWarm = 25, FrozenHot = 75, FrozenBurn = 110, FrozenTop = 110 + 30; // MICROWAVE.heat; heatOne's cap
+    readonly Dictionary<long, FrozenView> frozenViews = new();
+    long frozenRev;
+
+    static int FrozenKind(string? type) => Array.FindIndex(Frozen, f => f.Type == type);
+    static int HeatSteps(double heat) => (int)(Math.Floor(Math.Clamp(heat, 0, FrozenTop) / FrozenHeatStep) * FrozenHeatStep);
+
+    FrozenView FrozenRoomView(string own)
+    {
+        var all = Effective(own);
+        var plates = PlateIds(all);
+        bool Seen(string? carrier) => carrier != null && all.TryGetValue(carrier, out var c)
+            && (Text(c.E["place"], "at") != "hand" || Mine(c.Holder ?? "", own));
+        var list = new List<(string, FrozenState)>();
+        foreach (var (id, r) in all.Where(p => FrozenKind(Text(p.Value.E, "type")) >= 0).OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            int k = FrozenKind(Text(r.E, "type"));
+            if (list.Count(v => v.Item2.K == k) >= Frozen[k].Count) continue;
+            var place = r.E["place"] as JsonObject;
+            string at = Text(place, "at") ?? "";
+            int w, p = 0, x = 0, y = 0, z = 0, yaw = 0;
+            if (at == "hand") { if (!Mine(r.Holder ?? "", own) || list.Any(v => v.Item2.W == 1)) continue; w = 1; }
+            else if (at == "on" && Array.IndexOf(plates, Text(place, "parent")) is int plate and >= 0 && Seen(Text(place, "parent"))) { w = 4; p = plate; }
+            else if (at == "world" && Loose(place, out x, out y, out z, out yaw)) w = 7;
+            else continue; // (in another player's hand, in a store, on something else: not where the game can show a piece)
+            double amount = Number(r.E, "amount") ?? 1;
+            if (amount <= 1e-6) continue;
+            int n = Math.Clamp((int)Math.Round((1 - amount) * Frozen[k].Bites), 0, Frozen[k].Bites - 1);
+            int o = Text(r.E, "pkg") is "open" or "empty" ? 1 : 0;
+            list.Add((id, new(k, w, o, HeatSteps(Number(r.E["machine"], "heat") ?? 0), n, p, x, y, z, yaw)));
+        }
+        // the hand's first in each kind (the game gives the row to the piece it holds)
+        list = list.OrderBy(v => v.Item2.K).ThenBy(v => v.Item2.W == 1 ? 0 : 1).ToList();
+        var boxes = new double[Frozen.Length];
+        for (int k = 0; k < Frozen.Length; k++)
+        {
+            string? box = FirstHomed(all, Frozen[k].Box, Frozen[k].Home);
+            // (no more in the box than the game has pieces left for: a restocked box beside pieces still out shows the rest)
+            boxes[k] = box == null ? -1 : Math.Min(Math.Max(0, Math.Floor(Number(all[box].E, "amount") ?? Frozen[k].Count)),
+                Frozen[k].Count - list.Count(v => v.Item2.K == k));
+        }
+        return new(boxes, list);
+    }
+
+    IEnumerable<string> FrozenRows(string own)
+    {
+        if (!live) yield break;
+        var view = FrozenRoomView(own);
+        if (!frozenViews.TryGetValue(frozenRev, out var had) || had.Sig != view.Sig)
+        {
+            frozenViews[++frozenRev] = view;
+            foreach (long old in frozenViews.Keys.Where(r => r < frozenRev - 16).ToArray()) frozenViews.Remove(old);
+        }
+        var v = frozenViews[frozenRev];
+        yield return FormattableString.Invariant($"fm-rev\t{frozenRev}\t") + string.Join('\t', v.Boxes.Select(b => b.ToString("0", CultureInfo.InvariantCulture)));
+        foreach (var (_, s) in v.Pieces) yield return s.Row;
+    }
+
+    static bool ParseFrozen(string text, out FrozenState s)
+    {
+        s = default;
+        var v = text.Split(',');
+        if (v.Length != 10) return false;
+        var n = new int[10];
+        for (int k = 0; k < 10; k++)
+            if (!int.TryParse(v[k], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n[k]) || Math.Abs(n[k]) > 200000) return false;
+        s = new(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9]);
+        if (s.K < 0 || s.K >= Frozen.Length) return false;
+        bool place = s.W switch
+        {
+            1 => true,
+            4 => s.P is >= 0 and < Plates,
+            7 => s.X / 100.0 >= Bounds[0].Min && s.X / 100.0 <= Bounds[0].Max && s.Z / 100.0 >= Bounds[1].Min && s.Z / 100.0 <= Bounds[1].Max
+                && s.Y / 100.0 >= Bounds[2].Min && s.Y / 100.0 <= Bounds[2].Max,
+            _ => false,
+        };
+        s = s with
+        {
+            P = s.W == 4 ? s.P : 0, X = s.W == 7 ? s.X : 0, Y = s.W == 7 ? s.Y : 0, Z = s.W == 7 ? s.Z : 0,
+            Yaw = s.W == 7 ? (int)Math.Round(Math.IEEERemainder(s.Yaw, 360)) : 0,
+        };
+        return place && s.O is (0 or 1) && s.H >= 0 && s.H <= FrozenTop && s.N >= 0 && s.N < Frozen[s.K].Bites;
+    }
+
+    /// <summary>The game's `shared fm <rev> <billys> <gorbys> <piece>…`: what differs from what it was shown becomes records
+    /// (Next), as OfferSausages.</summary>
+    internal bool OfferFrozen(string[] f, string own)
+    {
+        me = own;
+        int most = Frozen.Sum(k => k.Count);
+        if (!live || f.Length < 3 + Frozen.Length || f.Length > 3 + Frozen.Length + most) return false;
+        if (!long.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out long seen)) return false;
+        var counts = new double[Frozen.Length];
+        for (int k = 0; k < Frozen.Length; k++)
+            if (!double.TryParse(f[3 + k], NumberStyles.Float, CultureInfo.InvariantCulture, out counts[k]) || !double.IsFinite(counts[k])
+                || counts[k] < -1 || counts[k] > Frozen[k].Count || counts[k] != Math.Floor(counts[k])) return false;
+        var game = new List<FrozenState>();
+        foreach (string text in f.Skip(3 + Frozen.Length)) { if (!ParseFrozen(text, out var s)) return false; game.Add(s); }
+        if (game.Count(s => s.W == 1) > 1 || Enumerable.Range(0, Frozen.Length).Any(k => game.Count(s => s.K == k) > Frozen[k].Count)) return false;
+        if (!frozenViews.TryGetValue(seen, out var was) && !frozenViews.TryGetValue(frozenRev, out was)) return false;
+        var all = Effective(own);
+        var plates = PlateIds(all);
+        var left = was.Pieces.ToList(); // (one gone meanwhile by somebody else's doing stays gone: never made again)
+        var shown = new List<(string, FrozenState)>();
+        var rest = new List<FrozenState>();
+        foreach (var s in game)
+        {
+            int k = left.FindIndex(v => v.S == s);
+            if (k >= 0) { shown.Add((left[k].Id, s)); left.RemoveAt(k); } else rest.Add(s);
+        }
+        // as many wrapped, cold, whole ones as a box gave out are new (the one in the hand first), not one of ours moved
+        var dispensed = new List<FrozenState>();
+        for (int k = 0; k < Frozen.Length; k++)
+        {
+            int given = counts[k] >= 0 && was.Boxes[k] >= 0 ? (int)Math.Max(0, Math.Round(was.Boxes[k] - counts[k])) : 0;
+            dispensed.AddRange(rest.Where(s => s.K == k && s.O == 0 && s.H == 0 && s.N == 0).OrderBy(s => s.W == 1 ? 0 : 1).Take(given));
+        }
+        foreach (var s in dispensed) rest.Remove(s);
+        foreach (Func<FrozenState, FrozenState, bool> alike in new Func<FrozenState, FrozenState, bool>[] {
+                     (a, b) => a.SamePlace(b), (a, b) => a.SameLook(b), (a, b) => a.K == b.K })
+            foreach (var s in rest.ToArray())
+            {
+                int k = left.FindIndex(v => alike(v.S, s));
+                if (k < 0) continue;
+                if (all.TryGetValue(left[k].Id, out var now) && FrozenRecord(now.E, left[k].Id, s, plates) is { } e)
+                { outbox[left[k].Id] = e; shown.Add((left[k].Id, s)); }
+                left.RemoveAt(k); rest.Remove(s);
+            }
+        foreach (var s in dispensed.Concat(rest)) // (out of a box: a new one, as cooking.js dispense)
+        {
+            string id;
+            do id = FormattableString.Invariant($"{Frozen[s.K].Type}#{tag + ++serial}"); while (all.ContainsKey(id));
+            if (FrozenRecord(null, id, s, plates) is not { } e) continue;
+            outbox[id] = e; all[id] = new(e, null); shown.Add((id, s));
+        }
+        foreach (var (id, _) in left) if (all.ContainsKey(id)) outbox[id] = null; // eaten up here
+        // the boxes: their counts (src/cooking.js dispense: one less, empty when none is left; opened when one was taken)
+        for (int k = 0; k < Frozen.Length; k++)
+        {
+            if (counts[k] < 0 || was.Boxes[k] < 0 || Math.Abs(counts[k] - was.Boxes[k]) < 1e-6) continue;
+            if (FirstHomed(all, Frozen[k].Box, Frozen[k].Home) is not { } id || !all.TryGetValue(id, out var b)
+                || Text(b.E["place"], "at") == "hand" && !Mine(b.Holder ?? "", own)) continue;
+            var e = outbox.TryGetValue(id, out var queued) && queued != null ? queued : (JsonObject)b.E.DeepClone();
+            if (Math.Abs(counts[k] - Frozen[k].Count) < 1e-6) e.Remove("amount"); else e["amount"] = counts[k];
+            if (counts[k] <= 0) e["pkg"] = "empty";
+            else if (counts[k] < was.Boxes[k] && Text(e, "pkg") is null or "closed") e["pkg"] = "open";
+            outbox[id] = e;
+        }
+        if (seen == frozenRev) frozenViews[frozenRev] = new(counts, shown);
+        return true;
+    }
+
+    /// <summary>Piece `id` as `s` says: its place, wrapping, bites and heat (the room's other machine fields, such as the plate
+    /// it was taken from, kept; warm / hot / burnt / cooked follow the heat as src/microwave.js heatOne sets them).</summary>
+    static JsonObject? FrozenRecord(JsonObject? was, string id, FrozenState s, string?[] plates)
+    {
+        var e = was?.DeepClone() as JsonObject ?? new JsonObject { ["id"] = id, ["type"] = Frozen[s.K].Type };
+        JsonObject place;
+        switch (s.W)
+        {
+            case 1: place = new() { ["at"] = "hand" }; break;
+            case 4:
+                if (plates[s.P] is not { } parent) return null; // (the room has no such plate: the game's own)
+                double slot = Text(was?["place"], "at") == "on" && Text(was?["place"], "parent") == parent ? Number(was?["place"], "slot") ?? 0 : 0;
+                place = new() { ["at"] = "on", ["parent"] = parent, ["slot"] = slot }; // (src/life.js putOn: the middle, anchors[0])
+                break;
+            default: place = World(s.X, s.Y, s.Z, s.Yaw); break;
+        }
+        e["place"] = place;
+        if (s.O == 1) { if (Text(e, "pkg") is not ("open" or "empty")) e["pkg"] = "open"; }
+        else e.Remove("pkg"); // (ITEMS: pkg 'closed' is the default a record leaves out)
+        if (s.N == 0) e.Remove("amount"); else e["amount"] = Math.Round(1 - (double)s.N / Frozen[s.K].Bites, 6);
+        var machine = e["machine"] as JsonObject ?? new JsonObject();
+        if (s.H > 0 || machine.ContainsKey("heat"))
+        {
+            if (HeatSteps(Number(machine, "heat") ?? 0) != s.H) machine["heat"] = s.H;
+            double heat = Number(machine, "heat") ?? 0;
+            foreach (var (key, at) in new[] { ("warm", FrozenWarm), ("hot", FrozenHot), ("burnt", FrozenBurn), ("cooked", FrozenWarm) })
+                if (heat >= at) machine[key] = true; else machine.Remove(key);
+        }
+        if (machine.Count == 0) e.Remove("machine");
+        else if (machine.Parent == null) e["machine"] = machine;
         return e;
     }
 }

@@ -2400,7 +2400,7 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   batch with the instance's whole record and only its place changed (its `home` kept, left out when it is the place), so
   what lies on the board rides along on the web and the amounts stay the room's. Batches wait for the welcome's last
   page and keep the pace of the other `li` commands (`LifeGapMs`). An instance the room does not have stays the game's
-  own (only a browser seeds an empty kitchen). Not shared yet: the frozen pizzas.
+  own (only a browser seeds an empty kitchen). Not shared yet: the ice cream cones.
   Tests: launcher `SharedLifeTests.cs` (rows and batches; a round trip through `cloudflare/dev.mjs` with the web's own
   `Items` and `LifeShare`, `tools/unreal-engine/tests/life-web-client.mjs`), PIE `tests/test_life_share.py`.
 - **Bread slices and sandwiches in the shared room (#2341,** `SharedLife.cs` `OfferSlices`, `build_sandwich.py`
@@ -2446,6 +2446,24 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   `Items`/`LifeShare` incl. the grates, pan, plates and a hot dog both ways), PIE `tests/test_life_share.py` (rows into the
   production Blueprint, a take told as a report, a hot dog on the worktop).
   Test: `tests/test_fryer_fries.py` (rows fed to `BPC_LundenSharedThings` as the launcher writes them).
+- **Frozen pizzas and pirogs and their boxes' counts in the shared room (#2341,** `SharedLife.cs` `OfferFrozen`,
+  `build_frozen_meals.py` `share_functions`). The web's pieces are `billys` and `pirog` instances: unwrapped as `pkg` open,
+  the microwave's heat as `machine.heat` (with `warm`/`hot`/`burnt`/`cooked` as `src/microwave.js` `heatOne` sets them),
+  bites as the amount, in the hand, on a plate (`on`) or lying loose; the boxes are `billysBox`/`gorbysBox` in
+  `freezerDrawer4` (their `amount`). `BP_LundenFrozenMeals` (three pizzas, four pirogs, no ids) tells what it has five times
+  a second when it changed (SyncSharedFrozen → ShareFrozen, `shared fm <rev> <billys> <gorbys> k,w,o,h,n,p,x,y,z,yaw …`; k 0 a
+  pizza, 1 a pirog; w 1 the hand, 4 a plate, 7 lying loose; o unwrapped; h the heat in steps of five, so a warming piece is
+  told about once a second; n bites taken) and the launcher shows the room's as `fm-rev` and `fm` rows (the hand's first
+  in each kind). A new rev rebuilds the pieces (ApplySharedFrozen): each row takes the first free piece of its kind, the held
+  one first; the pieces without a row are in their box from the back as far as its count goes, the rest are gone. A box's
+  count is capped at the pieces the game has left for it. Reports become records by matching as for the sausages; as many
+  wrapped, cold, whole pieces as a box gave out are new (ids from the launcher's range), one missing was eaten up (`x`); a
+  box whose count drops is opened (Unreal treats a box outside the freezer as open), an empty one is `pkg` empty. Other
+  `machine` fields (the plate it was taken from) stay the room's. A piece in another player's hand, in a store or on the
+  board is not shown; a piece the room puts in our hand while the game's hand is empty stays where it lay. The ice cream
+  cones stay the game's own. Tests: launcher `SharedFrozenMealsTests.cs` (rows, reports, refusals; a round trip with the
+  web's `Items`/`LifeShare` incl. a plate, the Gorby's box and a pirog laid on the floor), PIE `tests/test_life_share.py`
+  (rows into the production Blueprint, a take told as a report, the room's pirog put in our hand).
 - **Fish fingers in the shared room (#2341,** `fish_share.py` on `BP_LundenOven`). The web makes fingers on demand and
   shares each as `xN`, its index in the pack's pool (main.js `shareFish`); taking one out uses the first finger in the box
   that nobody else has out. Unreal keeps its one finger (`BP_LundenHob`'s `Fish`) and adds eight view-only slots
