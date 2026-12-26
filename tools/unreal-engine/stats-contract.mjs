@@ -84,7 +84,8 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
     sub: { counter: 'scooterTopKmh', unit: 'km/h', optional: true },
     condition: 'stats.scooterMetres || stats.scooterTunes',
     literal: "['🛴 Elsparkcykel', `${(stats.scooterMetres / 1000).toFixed(1)} km`",
-    rest: ["[`${stats.scooterJumps} hopp`, stats.scooterJumpCm ? `högsta ${stats.scooterJumpCm} cm` : '', stats.scooterTopKmh ? `max"] }], // (#3040)
+    rest: ["[`${stats.scooterJumps} hopp`, stats.scooterJumpCm ? `högsta ${stats.scooterJumpCm} cm` : '', stats.scooterTopKmh ? `max",
+      "stats.scooterTunes ? `${stats.scooterTunes} trimmade` : ''].filter(Boolean).join(' · ')"] }], // (#3040; the tunings: build_stats.py)
   ['💺', 'Satt ner', 'sat'],
   ['🛏', 'Lagt sig', 'lay'], ['🕺', 'Danstid', 'danceSeconds', { unit: 'sekunder', literal: "['🕺 Danstid', `${stats.danceSeconds} sekunder`]" }],
   ['💪', 'Repetitioner på utegymmet', 'gymReps'], ['💧', 'Kranar påslagna', 'taps'], ['🍗', 'Kylskåpet öppnat', 'fridge'],

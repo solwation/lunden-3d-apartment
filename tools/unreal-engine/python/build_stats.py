@@ -457,11 +457,14 @@ def component_functions(bp, save_class, contract):
     with_scooter = g.op("SelectFloat", A=scooter, B=with_distance, bPickA=is_kilometres)
     fraction = g.op("SelectFloat", A=vacuum, B=with_scooter, bPickA=is_area)
     total = g.op("Add_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=value), B=fraction)
-    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("RowOptional"), index)),
-                  B=g.op("Greater_DoubleDouble", A=total, B=0)))
+    # #3040: the scooter's row also shows with a tuning and no distance (src/stats.js `stats.scooterMetres || stats.scooterTunes`)
+    tunes = found(g, counters, "scooterTunes")
+    tuned = g.op("BooleanAND", A=is_kilometres, B=g.op("Greater_IntInt", A=tunes, B=0))
+    g.branch(g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("RowOptional"), index)),
+                                      B=g.op("Greater_DoubleDouble", A=total, B=0)), B=tuned))
     # src/main.js posts scooter distance once at least one metre has accumulated.
-    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=is_kilometres),
-                  B=g.op("GreaterEqual_DoubleDouble", A=total, B=1)))
+    g.branch(g.op("BooleanOR", A=g.op("BooleanOR", A=g.op("Not_PreBool", A=is_kilometres),
+                                      B=g.op("GreaterEqual_DoubleDouble", A=total, B=1)), B=tuned))
     # src/stats.js: vacuumed.toFixed(1), including its decimal point and unit
     tenths = g.op("Round", A=g.op("Multiply_DoubleDouble", A=total, B=10))
     area = cat(g, num(g, g.op("Divide_IntInt", A=tenths, B=10)), ".",
@@ -494,6 +497,8 @@ def component_functions(bp, save_class, contract):
     sub = g.op("SelectString", A="", B=cat(
         g, before, prefix, num(g, g.op("Multiply_IntInt", A=sub_value, B=g.item(g.get("RowSubFactors"), index))), " ",
         g.item(g.get("RowSubUnits"), index)), bPickA=hidden)
+    # #3040: the tunings after the top speed ("N trimmade" above zero, src/stats.js)
+    tuned_part = g.op("SelectString", A=cat(g, " · ", num(g, tunes), " trimmade"), B="", bPickA=tuned)
     # #3217: the points after the value (" (N p)" above zero) and the optional parts after it, each "N unit" above zero,
     # joined with " · " (src/stats.js's Korgar: free throws, two- and three-pointers)
     def part(keys, units):
@@ -514,7 +519,7 @@ def component_functions(bp, save_class, contract):
         joined = g.op("SelectString", A=joined, B=cat(g, joined, lead, piece), bPickA=gone)
     more = g.op("SelectString", A="", B=cat(g, SEP, joined), bPickA=g.pure(S + "IsEmpty", InString=joined))
     kinds = g.op("SelectString", A="", B=cat(g, SEP, pp.out(parts, "Text")), bPickA=g.pure(S + "IsEmpty", InString=pp.out(parts, "Text")))
-    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.item(g.get("RowPrefixes"), index), shown, points, jumps, sub, more, kinds, "\n"))
+    lset(g, "RowText", cat(g, lget(g, "RowText"), label, "   ", g.item(g.get("RowPrefixes"), index), shown, points, jumps, sub, tuned_part, more, kinds, "\n"))
     g = rows
     for phase in range(3):
         _, index, done = g.loop(g.get("MedalIds"))
