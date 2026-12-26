@@ -1193,6 +1193,21 @@ hash) to be rebuilt whose file is read-only stops the builder before it is touch
 module (`player_parts.py`, `say_hud.py`, `build_network_peers.py` …) stales every class whose hash includes it:
 rebuild and commit those classes in the same change.
 
+**Used parts only (#3334).** `source_parts.signature(own, shared, extra)` hashes a builder's own files whole and, of
+each shared module, only the top-level definitions the hashed text names (`import m as a` + `a.name`, `from m import
+name`), closed over that module's own names; a module object passed on (`f(pp)`, `import *`) is hashed whole. A file
+hashed because the asset depends on what it *builds* (`build_sausages.py` → `build_grill.py`'s `BP_LundenGrill`) stays
+in `own`. `function_signature(path, names, shared, extra)` hashes only some functions of a builder (the saber's sounds:
+`sounds` and the bakes it calls, so the rest of `build_saber.py` can change). In use for `BP_LundenSausages`,
+`BP_LundenFrozenMeals`, `BP_LundenMess`, `BP_LundenWaste`, `BP_LundenRiverDuck` and `SW_LundenSaber*`: a change to an
+unused function of `build_network*.py` or `player_parts.py` no longer stales them. Switching a builder to it changes
+its signature once; to keep a committed asset that was built from exactly the committed scripts,
+`python/stamp-aliases.json` pairs its committed stamp with the new signature (`source_parts.matches`), computed offline
+(the asset's one 64-hex stamp checked against the old whole-file formula). The entry stops matching when the used
+parts change, and a rebuild stamps the new signature. `source_parts.py` is in no builder's hash.
+`tests/source-parts.test.py` (`python3`, offline) checks that an unused network function leaves the sausage and mess
+signatures alone and a used one changes them. The other builders still hash their shared modules whole.
+
 `build_l1007.py` skips when the import fingerprint, the script and its output packages are unchanged
 (`Generated/L1007World/build-stamp.json`); `--force` rebuilds. `compose_world.py` adds missing and removes unlisted
 sub-levels, sets the GameMode and places one PlayerStart (`Lunden START`, tag `id:START`) at START with the capsule

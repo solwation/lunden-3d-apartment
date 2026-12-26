@@ -1,0 +1,18 @@
+{
+  "/Game/Lunden/Kitchen/BP_LundenFrozenMeals": {
+    "signature": "f522455c1b9fece13441ab7d41396b4ae07512841450ec42249b3b4138334f22",
+    "stamp": "0033727d02b43e2cadc9ee85cd1b4895f2438ff25577af30e555020fe93e765e"
+  },
+  "/Game/Lunden/Kitchen/BP_LundenMess": {
+    "signature": "1108a37d6e45ee146bcbc228707e0883595357766d76170f35a4ef10efdb969e",
+    "stamp": "4d156b708d24697f442f39795f70fabc46ca57a377ca85baeb59eab487cef618"
+  },
+  "/Game/Lunden/Kitchen/BP_LundenSausages": {
+    "signature": "4b678af92ecb947a79846f942b5e567b08202cf66b1b71e537932b580fa06298",
+    "stamp": "b04dc8bcd5cd495d0e5d2162c4f5d47c1c522ba4e65efc98be119c0ad4d98799"
+  },
+  "/Game/Lunden/Kitchen/BP_LundenWaste": {
+    "signature": "739a5a0003261a6f52492c77347dbf3a25ac11eca5dd37071ddb711f5a1cd64f",
+    "stamp": "6faba0d48700362bca5628917ed1edd8e257110ca77c00960e6a1bf0b74d98d6"
+  }
+}

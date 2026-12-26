@@ -37,6 +37,7 @@ import clip_fade
 import duck_audio
 import duck_lure
 import duck_wake
+import source_parts  # noqa: E402  #3334
 import tracked_assets  # noqa: E402
 import paddock_ponies
 import player_parts as pp
@@ -56,8 +57,8 @@ DEST = "/Game/Lunden/Outdoor"  # #2939: versioned, the hand names it
 CONTROL = DEST + "/" + NAME
 GRAPH_TAG = "Lunden.RiverDuckGraph"
 SANDWICH = "/Game/Lunden/Kitchen/BP_LundenSandwich"  # build_sandwich.py: the slice of bread in the hand (FeedBite)
-SOURCES = (Path(__file__), Path(pp.__file__), Path(clip_fade.__file__), Path(say_hud.__file__), Path(duck_audio.__file__), Path(duck_wake.__file__),
-           Path(paddock_ponies.__file__), Path(duck_lure.__file__))
+OWN = (Path(__file__), Path(duck_audio.__file__), Path(duck_wake.__file__), Path(duck_lure.__file__))
+SHARED = (Path(paddock_ponies.__file__), Path(clip_fade.__file__), Path(say_hud.__file__), Path(pp.__file__))  # #3334: the used parts
 ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
 FADE = 0.18  # src/ducks.js update: fadeOut(0.18) / fadeIn(0.18) between the clips (#3194)
@@ -409,9 +410,9 @@ def pick_box(bp):
 
 
 def patrol_class():
-    signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in SOURCES)).hexdigest()
+    signature = source_parts.signature(OWN, SHARED)
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
-    if existing and ASSETS.get_metadata_tag(existing, GRAPH_TAG) == signature:
+    if existing and source_parts.matches(CONTROL, ASSETS.get_metadata_tag(existing, GRAPH_TAG), signature):
         return existing.generated_class()
     if existing and tracked_assets.keep_committed(CONTROL, ASSETS.get_metadata_tag(existing, GRAPH_TAG), signature, "river ducks"):  # #3198
         return existing.generated_class()

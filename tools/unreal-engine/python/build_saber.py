@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import basket_flight as v  # noqa: E402
 import lift_audio  # noqa: E402
 import player_parts as pp  # noqa: E402
+import source_parts  # noqa: E402  #3334
 import tracked_assets  # noqa: E402
 import saber_burn  # noqa: E402  #3246
 from build_stats import count_function  # noqa: E402  #3246
@@ -616,7 +617,9 @@ def build(check=False):
         # #3249: the assets are (re)built before the level is loaded, as the jetpack's: with the level open a stale mesh
         # was deleted and the sounds re-imported under the old saber's actors, and the editor intermittently crashed in
         # its shutdown purge after a rebuild in place. Each asset keeps its own stamp, so a current one is left as it is.
-        audio = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(C["hum"]).encode()).hexdigest()
+        # #3334: the sounds are stamped with only the functions that bake them, so the rest of this builder can change
+        audio = source_parts.function_signature(Path(__file__), ("sounds",), (Path(lift_audio.__file__), Path(saber_burn.__file__)),
+                                                json.dumps(C["hum"]).encode())
         mats = materials(C, digest)
         built = (mats, *meshes(C, mats, digest), sounds(C, audio))
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)

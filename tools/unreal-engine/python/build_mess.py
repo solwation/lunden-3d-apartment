@@ -72,6 +72,7 @@ import build_stats  # noqa: E402  #2900
 import mess_audio  # noqa: E402  #2900
 import say_hud  # noqa: E402  #2900: the clean-room badge
 from build_network_peers import local_value, split as split_text, string_eq  # noqa: E402
+import source_parts  # noqa: E402  #3334
 import versioned_guard  # noqa: E402  #3273
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenMess"
@@ -1169,12 +1170,13 @@ def make_meter():
 
 
 def build_blueprint(shared_crumb):
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("mess_audio.py"), Path(__file__).with_name("say_hud.py"),
-               Path(__file__).with_name("build_network_peers.py"), Path(__file__).with_name("build_network.py"))
-    signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
-                               + json.dumps(shared_crumb, sort_keys=True).encode()).hexdigest()
+    # #3334: of the shared modules only the parts this builder uses
+    signature = source_parts.signature((Path(__file__), Path(__file__).with_name("mess_audio.py")),
+                                       (Path(__file__).with_name("build_network_peers.py"), Path(__file__).with_name("build_network.py"),
+                                        Path(__file__).with_name("say_hud.py"), Path(pp.__file__)),
+                                       json.dumps(shared_crumb, sort_keys=True).encode())
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
-    if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
+    if bp and source_parts.matches(PATH, pp.ASSETS.get_metadata_tag(bp, STAMP), signature) and "--force" not in sys.argv:
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")

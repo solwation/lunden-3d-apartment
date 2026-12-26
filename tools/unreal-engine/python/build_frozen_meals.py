@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import shared_mouth  # #3224
 import say_hud  # noqa: E402
+import source_parts  # noqa: E402  #3334
 import tracked_assets  # noqa: E402
 from build_pilot_doors import attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
@@ -676,13 +677,14 @@ def share_functions(bp, me):
 
 
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"),
-               Path(__file__).with_name("build_network.py"), Path(__file__).with_name("build_network_peers.py"))  # (#2341)
-    code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
-    signature = hashlib.sha256(code).hexdigest()
+    # #3334: of the shared modules only the parts this builder uses
+    signature = source_parts.signature((Path(__file__),),
+                                       (Path(__file__).with_name("build_network_peers.py"), Path(__file__).with_name("build_network.py"),
+                                        Path(__file__).with_name("say_hud.py"), Path(pp.__file__)))  # (#2341)
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
-    if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
-        return bp.generated_class(), signature
+    have = bp and pp.ASSETS.get_metadata_tag(bp, STAMP)
+    if bp and source_parts.matches(PATH, have, signature) and "--force" not in sys.argv:
+        return bp.generated_class(), have
     if bp and tracked_assets.keep_committed(PATH, pp.ASSETS.get_metadata_tag(bp, STAMP), signature, "frozen meals"):
         return bp.generated_class(), pp.ASSETS.get_metadata_tag(bp, STAMP)
     if bp:

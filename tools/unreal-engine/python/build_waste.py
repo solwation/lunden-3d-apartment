@@ -51,6 +51,7 @@ from build_coffee import visibility_pick  # noqa: E402
 from build_stats import count_function  # noqa: E402  #2876
 import waste_audio  # noqa: E402  #2898
 import waste_shared_bags  # noqa: E402  #2898
+import source_parts  # noqa: E402  #3334
 import versioned_guard  # noqa: E402  #3273
 
 PATH = "/Game/Lunden/Kitchen/BP_LundenWaste"
@@ -696,11 +697,11 @@ def build_shared_bins(bp, me):
 
 
 def build_blueprint(spec):
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(__file__).with_name("waste_audio.py"),
-               Path(__file__).with_name("waste_shared_bags.py"), Path(__file__).with_name("build_network_peers.py"))
-    signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
+    # #3334: of the shared modules only the parts this builder uses
+    signature = source_parts.signature((Path(__file__), Path(__file__).with_name("waste_audio.py"), Path(__file__).with_name("waste_shared_bags.py")),
+                                       (Path(__file__).with_name("build_network_peers.py"), Path(__file__).with_name("say_hud.py"), Path(pp.__file__)))
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
-    if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
+    if bp and source_parts.matches(PATH, pp.ASSETS.get_metadata_tag(bp, STAMP), signature) and "--force" not in sys.argv:
         return bp.generated_class()
     if "--check" in sys.argv:
         raise RuntimeError(f"{PATH} is not built from this builder ({signature[:16]})")
