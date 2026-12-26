@@ -226,7 +226,8 @@ WSL), write `<orchestra> #<issue>` into `slot-N/owner`, and remove the slot righ
 most three editors on the PC, and only with at least 6 GB of Windows memory free. An orchestra holds at most two while
 another orchestra is waiting for a slot (it marks this with `mkdir ~/.local/state/lunden-editor-slots/waiting-<orchestra>`
 and removes the marker once it has a slot); otherwise it may use the third (user, 2026-11-21: speed up the queue), but only with at least 10 GB free at the moment it starts, because each editor grows to about 5 GB after launch and three at once once left 0.3 GB free. Check free memory immediately before each launch, not only when taking the slot.
-Disk space too (#2794): `run-python.ps1`, `run-tests.ps1` and every `sync-import.ps1` step refuse to start below `LUNDEN_MIN_FREE_GB` (default 6 GB) free on the checkout's drive and fail with exit 7 when the log reports a full disk; then free space (old `%TEMP%` clones first) and restore the listed assets with git before running again.
+Disk space too (#2794): `run-python.ps1`, `run-tests.ps1` and every `sync-import.ps1` step refuse to start below `LUNDEN_MIN_FREE_GB` (default 6 GB) free on the checkout's drive and fail with exit 7 when the log reports a full disk; then free space (old `%TEMP%` clones first) and restore the listed assets with git before running again. That guard only stops a run; the
+[build-root cleanup](#build-root-cleanup) below frees the space before it runs out.
 While no slot is free, do work that needs no editor. **Throughput (2026-11-21):** the editor is the bottleneck, so
 keep it busy and do everything else outside it. Each Unreal worker keeps one warm Windows checkout across issues:
 fast-forward it from `FETCH_HEAD`, re-export and run the incremental `sync-import.ps1` (about 4 minutes when unchanged)
@@ -405,6 +406,30 @@ worker or for itself) first writes `issue=owner/repo#N` and `session=<session id
 `orchestra-claim` in its git directory (`git rev-parse --git-dir`, outside the working
 tree), so the prune script counts it as active before its first commit (core v0.11.0);
 the marker leaves with the checkout.
+
+### Build-root cleanup
+
+Old build folders are pruned as routine, not when the disk is already full (user, 2026-12-26; #3337).
+Every orchestra on every computer does this, including other sessions' conductors and workers on
+the Surface, the Linux build PC and cloud sessions, with
+[`tools/unreal-engine/prune-buildroot.py`](../tools/unreal-engine/prune-buildroot.py). The script finds the build roots itself
+(`/mnt/c/LundenBuilds`, `/mnt/d/LundenBuilds`, `~/LundenBuilds`, or `LUNDEN_BUILD_ROOTS`), prints the free
+space per root, and says "nothing to do" where no root exists.
+
+- At startup and at each idle check: `python3 tools/unreal-engine/prune-buildroot.py --apply`.
+- Before each heavy build, sync, export or release step: `python3 tools/unreal-engine/prune-buildroot.py --apply --if-below 50`,
+  which prunes only a root with less than 50 GB free and is otherwise a cheap free-space check.
+- Record the printed free space with the capacity line in session status; below 50 GB after pruning,
+  withhold new Unreal builds and exports until space is freed.
+
+It deletes non-git folders and loose logs/run scripts/captures whose newest entry is older than five days
+(`--days`), and old children of `exports`. It always keeps git checkouts (dirty or not, also nested), folders
+with an `.orchestra-claim`/`orchestra-claim` for an open issue (any claim when `gh` cannot answer), release output roots
+(`release`, `release-<digit>…`, `LUNDEN_RELEASE_ROOT`), `exports` itself and its recent children, names in the
+root's `_keep.txt` or `--protect`, `_`-prefixed files and other loose files such as patches and bundles. A
+worker that keeps a non-git folder under a root longer than five days writes a claim into it or lists it
+in `_keep.txt`. Deletions are appended to `<root>/_prune-log.txt`. Dry run is the default; links and
+junctions are removed as links, never followed.
 
 Fetch/rebase before each issue and before publishing. Push directly to `main`, no PRs
 or feature branches, no force push. For unpublished subtree merges preserve ancestry

@@ -47,6 +47,10 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   (camera-facing halos, fake fill lights or reflexes, post-tonemap layers, flattened light). Judge such differences by
   realism and plausibility, not by a luminance band against the web; wrong colours, missing objects and broken
   behaviour remain bugs. Details: [Unreal version](docs/development/unreal.md#web-as-source-unreal-may-be-better).
+- **Prune build folders before the disk fills (user, 2026-12-26; #3337).** Every orchestra on every computer runs
+  `python3 tools/unreal-engine/prune-buildroot.py --apply` at startup and each idle check, and with `--if-below 50`
+  before each heavy build, sync, export or release step; it finds the `LundenBuilds` roots itself and never deletes
+  checkouts, claimed folders, release roots or `_keep.txt` entries. Details: [build-root cleanup](.orchestra/project.md#build-root-cleanup).
 - **Unreal releases (user, 2026-11-28; #2510, #2513).** The conductor checks the
   [release cadence](.orchestra/project.md#unreal-release-cadence) separately for Windows
   and Linux x86_64 at startup, after Unreal deliveries, on queue drain and during the

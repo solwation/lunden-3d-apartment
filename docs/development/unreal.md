@@ -665,7 +665,11 @@ they warn. The default is 6, not the issue's 15, because this PC's C: runs the r
 enough space on the disk`, `ERROR_DISK_FULL`, Zen's `Insufficient Storage`, `No space left on device`, …), exit 7 and
 list the assets the log says the step saved (`LogSavePackage`, `Saving package`, the builders' `saved` lines), which may
 be truncated; `sync-import.ps1` then stops. `tests/editor-test.ps1` simulates both with a 1 000 000 GB limit and a fake
-editor that writes a disk-full line after saving an asset.
+editor that writes a disk-full line after saving an asset. The guard only stops a step; #3337 frees space before
+that: `tools/unreal-engine/prune-buildroot.py` prunes old non-git folders and logs under `C:\LundenBuilds`/`D:\LundenBuilds`
+at orchestra startup, idle checks and before heavy steps below 50 GB free, keeping checkouts, claimed folders, release
+roots and `_keep.txt` entries ([build-root cleanup](../../.orchestra/project.md#build-root-cleanup); tests in
+`tools/unreal-engine/tests/prune-buildroot.test.py`).
 
 #3301: an editor started while Windows had 1.1 GB free. `run-python.ps1` (also its Blueprint re-check), `run-tests.ps1`,
 `capture-streamed.ps1` and each editor start of `sync-import.ps1` now wait for free physical memory just before the start
@@ -8691,7 +8695,9 @@ Svep Design Center AB ([run 44882237973](https://github.com/solwation/lunden-3d-
 Release `v0.1.1` (test channel) is published and promoted to latest; `app-v0.1.2` is a test-only prerelease for the
 upgrade check. Evidence: [signing and install](../verification/2250/signed-launcher-v0.1.1.md),
 [publication](../verification/2248/release-v0.1.1.md), [signed upgrade](../verification/2249/signed-upgrade-v0.1.1-to-0.1.2.md).
-Release builds on the build PC use `-OutputRoot C:\LundenBuilds\release`; keep it for later releases. A public download also needs the
+Release builds on the build PC use `-OutputRoot C:\LundenBuilds\release`; keep it for later releases. The routine
+[build-root cleanup](../../.orchestra/project.md#build-root-cleanup) (`tools/unreal-engine/prune-buildroot.py`, #3337) never
+deletes `release` or `release-<digit>…` folders; a release owner using another root sets `LUNDEN_RELEASE_ROOT`. A public download also needs the
 verified game payload, signed channel manifest, clean Windows 11 install/update/remove test and
 preservation of real saves.
 
