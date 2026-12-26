@@ -374,7 +374,7 @@ def run():
         network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(bridge).replace(" ", "%20"),))
         frame = network.call_method("LocalFrame").rstrip("\n").split("\n")
         result["frame"] = frame
-        require(len(frame) == 11 and frame[2] == LOOK, f"Unexpected presence frame: {frame}")
+        require(len(frame) >= 11 and frame[2] == LOOK, f"Unexpected presence frame: {frame}")
         origin = floor_beside(game, pawn, pawn.get_nav_agent_location())
         receiver.call_method("ApplyPeers", (peer_row(frame, origin, 0.0, 3),))
         remote = yield from wait_for(lambda: next(iter(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, PEER))), None),

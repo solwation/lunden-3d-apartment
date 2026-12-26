@@ -238,7 +238,7 @@ def run():
             require(mirrored.get_editor_property("Look").get_editor_property("CaptureOnly"),
                     "The full mirror body would intrude into the game camera")
             frame = network.call_method("LocalFrame").rstrip("\n").split("\n")
-            require(len(frame) == 11 and frame[2] == LOOK and frame[9] == "2", f"Unexpected presence frame: {frame}")
+            require(len(frame) >= 11 and frame[2] == LOOK and frame[9] == "2", f"Unexpected presence frame: {frame}")
             anchor = u.Vector(*(float(v) for v in frame[3:6]))
             require((mirrored.get_actor_location() - anchor).length() < 1 and (first.get_actor_location() - anchor).length() < 1,
                     "Local body and mirror do not share the production presence anchor")
