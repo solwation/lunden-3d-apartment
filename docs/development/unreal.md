@@ -5513,10 +5513,24 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   scaled eye), which the sum of the morphs leaves out: the product of two slider deltas, well under a millimetre. The
   look menu offers all eleven under Ansikte with its own words (*guess*; the web's sliders have none).
   `capture-avatar-looks.cjs CODE:face` and a `CODE:face` line in `Saved/avatar-looks-shots.txt` (`capture_avatar_looks.py`)
-  take the head close up (0.55 m in front, 1.6 m up).
+  take the head close up (0.55 m in front, 1.6 m up); `CODE:hands` the hands (0.9 m in front, 0.85 m up, #2348).
+- **The top's pattern, metals and clear lenses (#2348).** Stripes, checks, marl and two-tone sleeves are
+  `M_LundenLook`'s base colour on the top (region 1, not bare): `src/avatarpattern.js` `patternAt` / `altOf` on the bind
+  position (UV3, UV0.y), the torso flag from the vertex colour's red (suitRole 1), faded over the pixel footprint
+  (`ddx`/`ddy` of the bind position). `avatar-parts.mjs` writes the constants (`look.pattern`) and checks the formulas
+  as `avatar_life.py` writes them against the web's `patternAt` (4 000 points) and `altOf`. Rings, bracelets and watch
+  cases (facePart 40..69, the web's `vRing`) take the look's metal (`look.metal.linear`, `AVATAR_RING.colours`), its
+  metalness and roughness on `Metallic` and `Roughness`; the web's faint emissive `shine` (its stand-in for a reflection)
+  is left out, as Unreal reflects the room (#2952). `ColourLook` sets `ClothMetal` = (pattern, metal), the pattern 0
+  under a worn jacket or coat (`effectivePattern`). The clear lenses of the round and square glasses are in their rim's
+  piece as a second glTF primitive (an index range over the same vertices) with `M_LundenLookLens`: lit translucent
+  (Surface ForwardShading), the web's tint, roughness 0.08 (*guess*), coverage `head + (graze − head)(1 − |cos|)^power`
+  as `src/avatarglasses.js` `lensAlpha` without its glare term; the room's reflections and the lamps' glints are
+  Unreal's own rather than the painted room (#2952). The square lens also sits behind the sunglasses' dark lens. The
+  menu offers **Mönster** under Kläder and **Metall** under Tillbehör (no metal is written without a ring, bracelet or
+  watch, as on the web). Tests: `test_avatar_looks.py` (`clothCases`, the lens section, `Metallic`).
 - **Not carried** (the web shapes them in its vertex shader; Unreal keeps the bind shape): the nose's form, the
-  gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth, patterns, metal colours, clear
-  lenses (see-through on the web) and the phone.
+  gender's face form, tucking the hair under a hat, finger poses and ring bends, cloth and the phone.
   A legacy code without a height takes 1 where the web uses the player's seeded `tall`. 10–21 draw calls per figure.
 - **Head scale.** `ABP_LundenLook` reads `Look.HeadScale` at every update (a look applied before the anim instance
   existed lost it before; the play test checks the child's head bone, 1.326).
@@ -5570,7 +5584,9 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   `--choices-only` combine in one editor start. The face and head sliders are under Ansikte (#2348), with eye make-up
   and blush; freckles, birthmarks, skin tone and the spots' placement (`Placering 1–7`, the web's "Ny placering"
   steps the seed by one) under Hud. As the web's encoder, the seed is written only with a skin variation.
-- **Not offered** (the figure keeps the bind shape, see the looks section): nose form, metal, pattern and outerwear.
+  The top's pattern (Mönster, under Kläder) and the metal (Metall, under Tillbehör) are offered since #2348; like the
+  web's encoder, no metal is written without a ring, bracelet or watch.
+- **Not offered** (the figure keeps the bind shape, see the looks section): nose form and outerwear.
   A code that carries them keeps them through every choice.
 - `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
   menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and

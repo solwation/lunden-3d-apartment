@@ -15,8 +15,9 @@
 // the JSON records their SHA-256). --check fails when the JSON no longer matches the web.
 //
 // Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): the nose's form, the gender's
-// face form, tucking the hair under a hat, cloth, patterns. Freckles, birthmarks, uneven tone, blush, mascara, eyeliner and
-// age's folds are M_LundenLook's (#2348, `skin` and `shape.ageLook` below).
+// face form, tucking the hair under a hat, cloth. Freckles, birthmarks, uneven tone, blush, mascara, eyeliner and
+// age's folds are M_LundenLook's (#2348, `skin` and `shape.ageLook` below), and so are the top's pattern and the metal of
+// rings, bracelets and watch cases (`look` below); the clear lenses are their rim piece's second section (M_LundenLookLens).
 //
 // Face and head sliders (#2348): eye size and shape, nose size and width, ears, brow thickness and height, head width,
 // length and jaw, and the neck are morph targets too (`faceMorphs` below). Each is the web's faceShape offset for one
@@ -29,8 +30,8 @@
 // sets them by weight from the `shape` table. Both are exact at the bind pose: the web's offsets are piecewise linear in
 // the slider (a break at the middle), so each side is one morph. The build (src/avatarbuild.js bodyOffset plus the
 // shoulder and thigh spread of spreadBones, as a bind-space shift) has a base morph per figure and a slim and a heavy
-// one; hair length (src/avatar.js faceShape, facePart hair) a long and a short one. Age is the material's (M_LundenLook). Rings, bracelets and watches keep their metal's default colour; the clear lenses (see-through on the web) and
-// the smartphone in the hand are left out.
+// one; hair length (src/avatar.js faceShape, facePart hair) a long and a short one. Age is the material's (M_LundenLook). The smartphone in
+// the hand is left out.
 //
 // Fingers (#2348, src/avatargrip.js): the web bends the finger capsules in its vertex shader. Here the exported bind
 // shape is the free hand (the relaxed grip with the figure's mean rest curl), and the right hand has one morph target
@@ -108,6 +109,7 @@ const SHOWN = { glasses: C.AVATAR_GLASSES.names.length, earrings: C.AVATAR_EARRI
   phones: C.AVATAR_PHONES.names.length, necklace: C.AVATAR_NECKLACE.names.length, ring: 11, bracelet: 7, watch: 7 };
 
 const RIM_SQUARE = 9; // src/avatar.js FACE_PART.rimSquare
+const LENS_PARTS = [27, 28]; // src/avatar.js FACE_PART.lensRound, lensSquare (#2348: their own material section)
 
 /** The shader's choice for a part (src/avatar.js faceShape), as {uniform: kept values}; null = always shown. */
 function shownBy(part) {
@@ -117,7 +119,10 @@ function shownBy(part) {
     pearls: 31, pendant: 32, ring: 40, braceletBase: 50 };
   if (part >= 100) return null; // fingers
   if (Object.values(PHONE_PART).includes(part)) return false; // the smartphone in the hand (#2217): only while in use
-  if (part === P.lensRound || part === P.lensSquare) return false; // clear lenses: alpha-to-coverage on the web, not drawn here
+  // #2348 the clear lenses: in their rim's piece, as a second section with M_LundenLookLens (see glb below). The square lens also
+  // stays for the sunglasses (3), hidden there behind the dark lens 0.4 mm in front of it, so it needs no piece of its own
+  if (part === P.lensRound) return { glasses: [1] };
+  if (part === P.lensSquare) return { glasses: [2, 3] };
   if (part === P.rimRound) return { glasses: [1] };
   if (part === P.rimSquare) return { glasses: [2, 3] };
   if (part === P.specs) return { glasses: range(1, SHOWN.glasses - 1) };
@@ -474,6 +479,46 @@ const skinTable = {
   liner: LINER,
 };
 
+// #2348 the top's pattern (src/avatarpattern.js), the metal of rings, bracelets and watch cases (src/avatar.js uRingColor,
+// facePart ring .. watchStrap - 1) and the clear lenses (src/avatarenv.js envShade): M_LundenLook's and M_LundenLookLens's constants
+const srgbLinear = (h) => [h >> 16 & 255, h >> 8 & 255, h & 255].map((c) => { c /= 255; return r6(c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); });
+const PAT = C.AVATAR_PATTERN, ENVC = C.AVATAR_ENV;
+const lookTable = {
+  pattern: { names: PAT.names, stripe: PAT.stripe, check: { ...PAT.check, mean: r6(2 * PAT.check.duty - PAT.check.duty ** 2) }, marl: PAT.marl, alt: PAT.alt,
+    fade: PAT.fade, radius: PAT.radius, shoulderX: r6(OLOF.bindAt('shoulderL').x) },
+  metal: { names: C.AVATAR_RING.metals, linear: C.AVATAR_RING.colours.map(srgbLinear), metalness: C.AVATAR_SURFACE.finish.metalness,
+    roughness: C.AVATAR_SURFACE.finish.metalRoughness, parts: [40, 69] },
+  lens: { head: ENVC.lens.head, graze: ENVC.lens.graze, power: ENVC.lens.power, tint: ENVC.lens.tint },
+};
+if (C.AVATAR_RING.colours.length !== 4 || PAT.names.length !== 5) failures.push('look: the metals or patterns changed; M_LundenLook\'s tables need them');
+// the pattern's maths: the web's own patternAt against the GLSL's formulas as M_LundenLook writes them (avatar_life.py pattern_code)
+{
+  const PM = await import(pathToFileURL(path.join(ROOT, 'src/avatarpattern.js')).href);
+  const sm = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  const band = (x, duty, soft) => { const t0 = Math.cos(Math.PI * duty); return sm(t0 - soft, t0 + soft, Math.cos(2 * Math.PI * x)); };
+  const soft = (fp, per) => Math.min(0.8, Math.max(0, 0.06 + 1.2 * fp / per)), fade = (fp, per) => 1 - sm(PAT.fade[0], PAT.fade[1], fp / per);
+  const T = lookTable.pattern;
+  const mine = (pat, p, torso, fp) => {
+    const sx = p.x >= 0 ? 1 : -1, r = torso ? T.radius.torso : T.radius.sleeve, cx = torso ? 0 : sx * T.shoulderX, ang = Math.atan2(p.x - cx, p.z);
+    if (pat === 1) { const fd = fade(fp, T.stripe.period), a = band(p.y / T.stripe.period, T.stripe.duty, soft(fp, T.stripe.period)); return [(T.stripe.duty + (a - T.stripe.duty) * fd) * T.stripe.strength, 1]; }
+    if (pat === 2) { const K = T.check, nn = Math.max(1, Math.floor(2 * Math.PI * r / K.period + 0.5)), fd = fade(fp, K.period), sf = soft(fp, K.period);
+      const a = band(p.y / K.period, K.duty, sf), b = band(ang * nn / (2 * Math.PI), K.duty, sf); return [(K.mean + (Math.max(a, b) - K.mean) * fd) * K.strength, 1 - K.cross * a * b * fd]; }
+    if (pat === 3) { const M = T.marl, aa = Math.sin(M.freq[0][0] * (0.8 * p.x + 0.6 * p.z) + 1.3) * Math.sin(M.freq[0][1] * p.y + 0.4), bb = Math.sin(M.freq[1][0] * (0.6 * p.x - 0.8 * p.z) + 2.1) * Math.sin(M.freq[1][1] * p.y + 1.1);
+      return [0, 1 + M.contrast * Math.min(1, Math.max(-1, M.gain * (0.6 * aa + 0.4 * bb))) * (1 - sm(M.fade[0], M.fade[1], fp * Math.max(...M.freq[1]) / (2 * Math.PI)))]; }
+    return [torso ? 0 : 1, 1];
+  };
+  let worst = 0;
+  for (let i = 0; i < 4000; i++) {
+    const pat = 1 + (i % 4), p = { x: Math.sin(i * 1.7) * 0.3, y: 0.9 + Math.sin(i * 0.37) * 0.5, z: Math.cos(i * 2.3) * 0.15 }, torso = i % 3 ? 1 : 0, fp = (i % 7) * 0.004;
+    const w = PM.patternAt(pat, p, torso, fp), m = mine(pat, p, torso, fp);
+    worst = Math.max(worst, Math.abs(w.w - m[0]), Math.abs(w.k - m[1]));
+  }
+  if (worst > 1e-9) failures.push(`look: the pattern's formulas differ from src/avatarpattern.js by ${worst}`);
+  const alt = [[0.6, 0.5, 0.4], [0.05, 0.04, 0.1]];
+  for (const c of alt) { const A = T.alt, l = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2], m = l > A.split ? c.map((v) => v * A.darker) : c.map((v, i) => v + (A.light[i] - v) * A.lightMix);
+    if (PM.altOf(c).some((v, i) => Math.abs(v - m[i]) > 1e-12)) failures.push('look: the pattern\'s second colour differs from src/avatarpattern.js altOf'); }
+}
+
 // --- GLB writer on the rig's own skeleton -----------------------------------------------------------------------------
 const rigJson = JSON.parse(RIG.subarray(20, 20 + RIG.readUInt32LE(12)).toString('utf8'));
 const rigBin = RIG.subarray(28 + RIG.readUInt32LE(12));
@@ -486,8 +531,12 @@ function glb(piece) {
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4), uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), uv2 = new Float32Array(n * 2), uv3 = new Float32Array(n * 2), jo = new Uint16Array(n * 4), we = new Float32Array(n * 4);
   // The two square rims can have different internal geometry signatures across V8 versions (#2368).
   // Keep the exported vertex order left-to-right regardless of how those signatures sort.
-  const squareRims = geos[0].attributes.facePart.getX(0) === RIM_SQUARE;
-  if (squareRims) geos.sort((a, b) => a.attributes.position.getX(0) - b.attributes.position.getX(0));
+  // #2348: the clear lenses come last, as the piece's second primitive (material 1, M_LundenLookLens)
+  const isLens = (g) => LENS_PARTS.includes(Math.round(g.attributes.facePart.getX(0)));
+  const squareRims = geos.some((g) => g.attributes.facePart.getX(0) === RIM_SQUARE);
+  const lensFirst = geos.length - geos.filter(isLens).length;
+  if (squareRims || lensFirst < geos.length) geos.sort((a, b) => isLens(a) - isLens(b) || (squareRims ? a.attributes.position.getX(0) - b.attributes.position.getX(0) : 0));
+  const lensFrom = geos.slice(0, lensFirst).reduce((t, g) => t + g.attributes.position.count, 0);
   const gripped = geos.some(isRightFinger) ? GRIP_MORPHS.map((name) => ({ name: `grip_${name}`, angles: G.gripAngles(name), pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) })) : [];
   const shaped = SHAPE_MORPHS.map((name) => ({ name, pos: new Float32Array(n * 3) })); // #2348 (kept only where they move something)
   let o = 0;
@@ -555,11 +604,15 @@ function glb(piece) {
   const morphs = [...gripped, ...shaped.filter((t) => t.pos.some((v) => Math.abs(v) > 1e-4)).map((t) => ({ ...t, nor: new Float32Array(n * 3) }))];
   const targets = morphs.map((t) => ({ POSITION: add(t.pos, 'VEC3', 5126, bounds(t.pos)), NORMAL: add(t.nor, 'VEC3', 5126) }));
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
+  // #2348: a piece with clear lenses has two primitives over the same vertices (the triangle list split by index); others one, unindexed
+  const range = (a, b) => Uint32Array.from({ length: b - a }, (_, i) => a + i);
+  const prims = lensFrom < n ? [{ indices: add(range(0, lensFrom), 'SCALAR', 5125), material: 0 }, { indices: add(range(lensFrom, n), 'SCALAR', 5125), material: 1 }] : [{ material: 0 }];
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];
   nodes[rootIdx] = { ...nodes[rootIdx], name: piece.name, mesh: 0, skin: 0 };
   const json = { asset: { version: '2.0', generator: 'lunden avatar-parts.mjs (#2291)' }, scene: 0, scenes: [{ nodes: [rootIdx] }], nodes,
-    meshes: [{ name: piece.name, primitives: [{ attributes, material: 0, ...(targets.length ? { targets } : {}) }], ...(targets.length ? { extras: { targetNames: morphs.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }], materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }],
+    meshes: [{ name: piece.name, primitives: prims.map((p) => ({ attributes, ...p, ...(targets.length ? { targets } : {}) })), ...(targets.length ? { extras: { targetNames: morphs.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }],
+    materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }, ...(lensFrom < n ? [{ name: 'M_LundenLookLens', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.1 } }] : [])],
     skins: [{ joints: skin.joints, inverseBindMatrices: inv, skeleton: skin.skeleton }], accessors, bufferViews: views, buffers: [{ byteLength: chunks.reduce((t, b) => t + b.length, 0) }] };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const bin = Buffer.concat(chunks), head = Buffer.alloc(12);
@@ -678,6 +731,7 @@ const out = {
   looksChecked: variants.size, partsFound: partsSeen.size,
   shape: shapeTable,
   skin: skinTable,
+  look: lookTable,
   pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, vertices: p.vertices, morphs: p.morphs, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
   suit,
   samples,
@@ -694,6 +748,12 @@ const out = {
     const lk = Object.assign(C.decodeAvatarLook(base, 'avatar-parts'), set), code = C.encodeAvatarLook(lk), back = C.decodeAvatarLook(code, 'avatar-parts');
     const v = C.skinVarOf(back), m = C.makeupOf(back);
     return { code, skinVar: [v.skinSeed, C.skinToneIndex(back), v.freckles, v.marks], skinMake: [v.blotch, m.eye, m.blush] };
+  }),
+  // #2348: the top's pattern and the metal with the web's answers for M_LundenLook's ClothMetal (tests/test_avatar_looks.py)
+  clothCases: [['310231011177', { pattern: 1, ring: 3, metal: 1 }], ['012340100', { pattern: 2, watch: 2, metal: 2 }], ['410231011177', { pattern: 3, cut: 2, bracelet: 4, metal: 3 }],
+    ['012340100', { pattern: 4, ring: 7 }], ['310231011177', { pattern: 2, outer: 1, outerMode: 1 }]].map(([base, set]) => {
+    const lk = Object.assign(C.decodeAvatarLook(base, 'avatar-parts'), set), code = C.encodeAvatarLook(lk), back = C.decodeAvatarLook(code, 'avatar-parts');
+    return { code, pattern: C.patternOf(back), metal: Number.isInteger(back.metal) && back.metal >= 0 && back.metal < 4 ? back.metal : 0 };
   }),
 };
 if (failures.length) { console.error(`avatar-parts: ${failures.length} failures:\n  ` + failures.slice(0, 20).join('\n  ')); process.exit(1); }

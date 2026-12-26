@@ -34,8 +34,8 @@ const [base, out, ...codes] = process.argv.slice(2);
         await game.close();
         continue;
       }
-      const [code, mode] = entry.split(':'), walk = mode === 'walk', suit = mode === 'suit', face = mode === 'face'; // (#2348: CODE:face, the head close up)
-      await page.goto(`${base}/tools/unreal-engine/avatar-looks.html?code=${encodeURIComponent(code)}${walk ? '&walk=1' : ''}${suit ? '&suit=1' : ''}${face ? '&face=1' : ''}`);
+      const [code, mode] = entry.split(':'), walk = mode === 'walk', suit = mode === 'suit', face = mode === 'face', hands = mode === 'hands'; // (#2348: CODE:face, the head close up; CODE:hands)
+      await page.goto(`${base}/tools/unreal-engine/avatar-looks.html?code=${encodeURIComponent(code)}${walk ? '&walk=1' : ''}${suit ? '&suit=1' : ''}${face ? '&face=1' : ''}${hands ? '&hands=1' : ''}`);
       await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
       await page.evaluate(() => window.__shot());
       const file = path.join(out, `web-${code}${mode ? '-' + mode : ''}.png`);

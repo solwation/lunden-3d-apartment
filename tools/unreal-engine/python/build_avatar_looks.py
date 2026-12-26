@@ -58,6 +58,7 @@ COMPONENT_CLASS = COMPONENT + ".BPC_LundenLook_C"
 PIECES = LOOKS + "/Pieces"
 PIECE_BOUNDS = 12.0  # x each piece's culling box (the hair's is about 0.3 m: it then reaches the head of a lying figure)
 MATERIAL = LOOKS + "/M_LundenLook"
+LENS_MATERIAL = LOOKS + "/M_LundenLookLens"  # #2348: the clear lenses, the rim pieces' second section
 RTG = LOOKS + "/RTG_LundenMannequinToWeb"
 ABP = LOOKS + "/ABP_LundenLook"
 ABP_CLASS = ABP + ".ABP_LundenLook_C"
@@ -735,6 +736,7 @@ def srgb_linear(hex_colour):
 
 def build_material(life, social):
     avatar_life.build_puff_material(life)
+    avatar_life.build_lens_material(LENS_MATERIAL)
     return avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
 
 
@@ -794,8 +796,9 @@ def import_pieces(parts, mat):
         if not mesh or mesh.skeleton.get_path_name() != ASSETS.load_asset(LOOK_SKELETON).get_path_name():
             raise RuntimeError(f"{piece['name']} did not import onto {LOOK_SKELETON}: {paths}")
         slots = mesh.get_editor_property("materials")
-        for slot in slots:
-            slot.set_editor_property("material_interface", mat)
+        for slot in slots:  # (#2348: the clear lenses' section, glTF material M_LundenLookLens, gets its own)
+            lens = "Lens" in str(slot.get_editor_property("material_slot_name")) + str(slot.get_editor_property("imported_material_slot_name"))
+            slot.set_editor_property("material_interface", ASSETS.load_asset(LENS_MATERIAL) if lens else mat)
         mesh.set_editor_property("materials", slots)
         ASSETS.set_metadata_tag(mesh, GLB_TAG, piece["sha256"])
     wanted = set(made)
@@ -1112,6 +1115,9 @@ def choose_pieces(bp):
     common = fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=fn.lget("Comp"), NewMesh=mesh)
     link(pooled_end, BP.find_execute_pin(common))
     fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=0, Material=fn.get("Mat"))
+    # #2348: the clear lenses, the rim pieces' second section (on a piece without one the element is ignored)
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=1,
+                 Material=LENS_MATERIAL + "." + LENS_MATERIAL.rsplit("/", 1)[1])
     fn.set("Used", fn.f(M + "Add_IntInt", A=fn.lget("Used"), B=1), local=True)
     fn.cur = out(pieces, "Completed")
     spare = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
@@ -1164,6 +1170,12 @@ def colour_look(bp):
                  Value=fn.f(M + "MakeColor", R=num(field("skinSeed")), G=num(skin_i), B=num(field("freckles")), A=num(field("marks"))))
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="SkinMake",
                  Value=fn.f(M + "MakeColor", R=num(field("blotch")), G=num(field("eyeMakeup")), B=num(field("blush")), A=0.0))
+    # #2348 ClothMetal = (the top's pattern, the metal): src/avatarpattern.js effectivePattern (none under a worn jacket or
+    # coat) and AVATAR_RING.colours[metal]; M_LundenLook treats out-of-range values as the web (plain, the first metal)
+    worn = fn.all(fn.get("OuterWorn"), fn.f(M + "Greater_IntInt", A=outer, B=0))
+    pattern = fn.f(M + "SelectInt", A=0, B=field("pattern"), bPickA=worn)
+    fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="ClothMetal",
+                 Value=fn.f(M + "MakeColor", R=num(pattern), G=num(field("metal")), B=0.0, A=0.0))
     fn.finish()
 
 
@@ -2413,7 +2425,7 @@ def main(argv):
     social_text = (REPO / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     social = json.loads(social_text)  # #2672
     spec = spec_hash(data_text, parts_text, life_text, social_text)
-    assets = [COMPONENT, MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
+    assets = [COMPONENT, MATERIAL, LENS_MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
     if "--mirror-only" in argv:
@@ -2446,12 +2458,13 @@ def main(argv):
     # in one editor start (material, then the pieces on it, then the component's functions and the menu)
     partial = [f for f in ("--material-only", "--pieces-only", "--choices-only") if f in argv]
     if partial:
-        if [p for p in missing if p != MENU or "--choices-only" not in partial]:  # (the menu itself is made when missing)
+        if [p for p in missing if (p != MENU or "--choices-only" not in partial) and (p != LENS_MATERIAL or "--material-only" not in partial)]:  # (the menu itself is made when missing)
             raise RuntimeError(f"Build the existing avatar looks before updating {', '.join(partial)}: {missing}")
         saves = []  # (package, only if dirty)
         if "--material-only" in partial:  # M_LundenLook alone, filled anew in place
             avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
-            saves.append((MATERIAL, False))
+            avatar_life.build_lens_material(LENS_MATERIAL)
+            saves += [(MATERIAL, False), (LENS_MATERIAL, False)]
         if "--pieces-only" in partial:  # only the pieces' GLBs changed (their data), the rest of the looks as it is
             import_pieces(parts, ASSETS.load_asset(MATERIAL))
             # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)

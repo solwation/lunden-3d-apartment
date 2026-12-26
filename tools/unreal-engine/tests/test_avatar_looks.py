@@ -14,7 +14,8 @@ src/config.js by avatar-looks.mjs, which checks the same table against the web's
    figure and age's material values (AgeA, AgeB) are the web's (avatarBuildStep, avatarShape, ageParams), and every
    piece carries the morph targets the export wrote. The face and head sliders' morph weights and the eye's EyeScale
    (faceShape's uEye) too, and the skin's details (avatar-parts.json skinCases: M_LundenLook's SkinVar / SkinMake) with
-   the export's spot table in the material.
+   the export's spot table in the material. The top's pattern and the metal (clothCases: ClothMetal), Metallic on the
+   material, and the clear lenses' section (M_LundenLookLens) on the two rim pieces.
 3. Play (PIE on L_Lunden, the save slot set aside by save_isolation): the hall mirror (Level_LundenMirror) has the
    player's own figure in the plain look; the look menu applies a typed code (the child's head bone grows as the
    web's), refuses an invalid one, saves the chosen one; the figure stands at the player's feet and the capture is the
@@ -25,6 +26,7 @@ Run like the other tests: copy this file to unreal/Lunden/Content/Python/ (untra
 Writes Saved/avatar-looks-result.json and logs LUNDEN_AVATAR_LOOKS_TEST lines, then LUNDEN_AVATAR_LOOKS_TEST_OK.
 """
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -135,6 +137,44 @@ else:
         u.log(f"LUNDEN_AVATAR_LOOKS_TEST skin {case['code']}: {got} {'ok' if not wrong else wrong}")
         if wrong:
             failures.append(f"skin {case['code']}: {wrong}")
+    # #2348: the top's pattern and the metal reach M_LundenLook as the web's effectivePattern / uRingColor read them
+    result["cloth"] = []
+    for case in PARTS["clothCases"]:
+        applied = look.call_method("ApplyLook", (case["code"],))
+        mat = look.get_editor_property("Mat")
+        cm = mat.get_vector_parameter_value("ClothMetal")
+        m_tag = re.search(r"m(\d+)", case["code"][9:])
+        outer = (int(m_tag.group(1)) // 3) % 3 if m_tag else 0  # (config.js: m = cut + 3 * (outer + 3 * outerMode) + 18 * pattern)
+        want = [0 if look.get_editor_property("OuterWorn") and outer else case["pattern"], case["metal"]]
+        got = [cm.r, cm.g]
+        wrong = [] if applied else ["not applied"]
+        if max(abs(x - y) for x, y in zip(got, want)) > 1e-6:
+            wrong.append(f"ClothMetal {got} vs web {want}")
+        result["cloth"].append({"code": case["code"], "got": got, "want": want, "wrong": wrong})
+        u.log(f"LUNDEN_AVATAR_LOOKS_TEST cloth {case['code']}: {got} {'ok' if not wrong else wrong}")
+        if wrong:
+            failures.append(f"cloth {case['code']}: {wrong}")
+    # the clear lenses: the rim pieces' second section wears M_LundenLookLens (translucent), every other section M_LundenLook
+    lens_mat = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLookLens")
+    if not lens_mat or lens_mat.get_editor_property("blend_mode") != u.BlendMode.BLEND_TRANSLUCENT:
+        failures.append("M_LundenLookLens is missing or not translucent")
+    lens_pieces = 0
+    for p in PARTS["pieces"]:
+        mesh = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/Pieces/" + p["name"])
+        lens_pieces += len(mesh.get_editor_property("materials")) == 2
+    if lens_pieces != 2:
+        failures.append(f"{lens_pieces} pieces with the clear lenses' section, want 2 (round and square rims)")
+    # in play the component gives that section M_LundenLookLens (the first one the look's M_LundenLook instance)
+    for code in ("012340100g1", "310231011177g2"):
+        look.call_method("ApplyLook", (code,))
+        shown = [c for c in look.get_editor_property("PieceComps") if c.get_editor_property("skeletal_mesh_asset")]
+        lensed = [c.get_material(1).get_name() for c in shown if c.get_num_materials() == 2]
+        if lensed != ["M_LundenLookLens"]:
+            failures.append(f"{code}: the lens sections wear {lensed}, want one M_LundenLookLens")
+    u.log(f"LUNDEN_AVATAR_LOOKS_TEST lens: {lens_pieces} rim pieces with M_LundenLookLens")
+    look_mat_m = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLook")
+    if not u.MaterialEditingLibrary.get_material_property_input_node(look_mat_m, u.MaterialProperty.MP_METALLIC):
+        failures.append("M_LundenLook has nothing on Metallic (#2348 the rings' metal)")
     # the material's skin code and its constant tables (spots per seed and tone) are the export's
     look_mat = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLook")
     base = u.MaterialEditingLibrary.get_material_property_input_node(look_mat, u.MaterialProperty.MP_BASE_COLOR)

@@ -167,6 +167,65 @@ def _skin():
     return parts["skin"]
 
 
+def _look():
+    """#2348: the top's pattern, the metal and the clear lenses (avatar-parts.json `look`)."""
+    parts = json.loads((Path(__file__).resolve().parents[1] / "avatar-parts.json").read_text(encoding="utf-8"))
+    return parts["look"]
+
+
+def pattern_code():
+    """#2348 src/avatarpattern.js patternShade on the top (region 1, not bare): stripes, checks, marl, two-tone sleeves as a
+    function of the bind position, faded over the pixel footprint. ClothMetal.x = the pattern (src/avatarpattern.js
+    effectivePattern: 0 under a worn jacket or coat, set by ColourLook); Torso = the vertex colour's red (suitRole 1).
+    avatar-parts.mjs checks these formulas against the web's patternAt."""
+    P = _look()["pattern"]
+    ST, CK, MA, AL = P["stripe"], P["check"], P["marl"], P["alt"]
+    return f"""int pat = (int)round(ClothMetal.x);
+if (r == 1 && bare < 0.5 && pat >= 1 && pat <= 4) {{
+  float3 pp = bindPos;
+  float fp = max(length(ddx(pp)), length(ddy(pp)));
+  float torso = Torso > 0.5 ? 1.0 : 0.0;
+  float sx = pp.x >= 0.0 ? 1.0 : -1.0, rad = torso > 0.5 ? {_f(P['radius']['torso'])} : {_f(P['radius']['sleeve'])};
+  float cxx = torso > 0.5 ? 0.0 : sx * {_f(P['shoulderX'])}, ang = atan2(pp.x - cxx, pp.z);
+  float pw = 0.0, pk = 1.0;
+  if (pat == 1) {{
+    float per = {_f(ST['period'])}, du = {_f(ST['duty'])};
+    float fd = 1.0 - smoothstep({_f(P['fade'][0])}, {_f(P['fade'][1])}, fp / per), sf = clamp(0.06 + 1.2 * fp / per, 0.0, 0.8), t0 = cos(3.14159265 * du);
+    float a = smoothstep(t0 - sf, t0 + sf, cos(6.2831853 * pp.y / per));
+    pw = (du + (a - du) * fd) * {_f(ST['strength'])};
+  }} else if (pat == 2) {{
+    float per = {_f(CK['period'])}, du = {_f(CK['duty'])};
+    float n = max(1.0, floor(6.2831853 * rad / per + 0.5));
+    float fd = 1.0 - smoothstep({_f(P['fade'][0])}, {_f(P['fade'][1])}, fp / per), sf = clamp(0.06 + 1.2 * fp / per, 0.0, 0.8), t0 = cos(3.14159265 * du);
+    float a = smoothstep(t0 - sf, t0 + sf, cos(6.2831853 * pp.y / per)), b = smoothstep(t0 - sf, t0 + sf, cos(ang * n));
+    pw = ({_f(CK['mean'])} + (max(a, b) - {_f(CK['mean'])}) * fd) * {_f(CK['strength'])};
+    pk = 1.0 - {_f(CK['cross'])} * a * b * fd;
+  }} else if (pat == 3) {{
+    float a = sin({_f(MA['freq'][0][0])} * (0.8 * pp.x + 0.6 * pp.z) + 1.3) * sin({_f(MA['freq'][0][1])} * pp.y + 0.4);
+    float b = sin({_f(MA['freq'][1][0])} * (0.6 * pp.x - 0.8 * pp.z) + 2.1) * sin({_f(MA['freq'][1][1])} * pp.y + 1.1);
+    float nn = clamp({_f(MA['gain'])} * (0.6 * a + 0.4 * b), -1.0, 1.0) * (1.0 - smoothstep({_f(MA['fade'][0])}, {_f(MA['fade'][1])}, fp * {_f(max(MA['freq'][1]) / (2 * math.pi))}));
+    pk = 1.0 + {_f(MA['contrast'])} * nn;
+    c = lerp(c, dot(c, float3(0.3, 0.55, 0.15)).xxx, {_f(MA['desat'])});
+  }} else {{
+    pw = torso > 0.5 ? 0.0 : 1.0;
+  }}
+  float pl = dot(c, float3(0.3, 0.55, 0.15));
+  float3 alt = pl > {_f(AL['split'])} ? c * {_f(AL['darker'])} : lerp(c, {_f3(AL['light'])}, {_f(AL['lightMix'])});
+  c = lerp(c, alt, pw) * pk;
+}}"""
+
+
+def metal_code():
+    """#2348 src/avatar.js: rings, bracelets and watch cases (facePart ring .. watchStrap - 1) in the look's metal
+    (uRingColor = AVATAR_RING.colours[metal], linear; ClothMetal.y, out of range the first)."""
+    M = _look()["metal"]
+    lin = M["linear"]
+    return f"""if (facePart > {M['parts'][0] - 0.5:.1f} && facePart < {M['parts'][1] + 0.5:.1f}) {{
+  int mi = (int)round(ClothMetal.y);
+  c = mi == 1 ? {_f3(lin[1])} : mi == 2 ? {_f3(lin[2])} : mi == 3 ? {_f3(lin[3])} : {_f3(lin[0])};
+}}"""
+
+
 def age_fold_code(out, p, smile):
     """#2348 src/avatarsculpt.js scAge (the face's folds, ageHeight): `out` = fold strength AgeA.x times the sum of the
     forms (soft ridges / grooves round a segment, avatarsculpt.js scSeg) at head-local `p` (x already |x|), deepening
@@ -596,6 +655,7 @@ def build_look_material(mat_path, region_params, life, social_kiss):
     HB = life["bind"]["head"]
     TB = life["bind"]["torso"]
     FP = life["bind"]["faceParts"]
+    MT = _look()["metal"]
 
     unpack_meta = """float m = floor(UV2.y + 0.001);
 float mouthW = saturate((UV2.y - m) * 2.0);
@@ -619,6 +679,8 @@ int r = (int)round(UV0.x);
 float3 c = r == 0 ? Skin.rgb : r == 1 ? Top.rgb : r == 2 ? Pants.rgb : r == 3 ? Hair.rgb : r == 5 ? Shoes.rgb : r == 6 ? Lips.rgb
   : r == 7 ? Iris.rgb : r == 8 ? Beard.rgb : r == 9 ? Brow.rgb : r == 10 ? Leather.rgb : float3(UV1.xy, UV2.x);
 c = r == 4 ? float3(UV1.xy, UV2.x) : c * UV1.x;
+{pattern_code()}
+{metal_code()}
 {skin_color_code(HB, FP)}
 {age_color_code(HB, FP['head'])}
 {snow_mask_code}
@@ -644,7 +706,8 @@ return c;"""
     c_node.set_editor_property("code", color_code)
     c_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
     c_inputs = ["UV0", "UV1", "UV2", "UV3", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush", "AgeA", "AgeB", "AgeSeed",
-                                                                            "SkinVar", "SkinMake", "Liner", "ExprSmile"]
+                                                                            "SkinVar", "SkinMake", "Liner", "ExprSmile",
+                                                                            "ClothMetal", "Torso"]
     _custom_inputs(c_node, c_inputs)
     for i in range(4):
         MATS.connect_material_expressions(uvs[i], "", c_node, f"UV{i}")
@@ -668,6 +731,12 @@ return c;"""
         if not MATS.connect_material_expressions(node, "RGBA", c_node, name):
             raise RuntimeError(f"M_LundenLook: could not connect {name}'s RGBA")
     MATS.connect_material_expressions(s_nodes["ExprSmile"], "", c_node, "ExprSmile")
+    # #2348 the top's pattern and the metal (BPC_LundenLook ColourLook): ClothMetal = (pattern, metal); the torso flag
+    # (suitRole 1) is the vertex colour's red
+    cloth_metal = _vector_param(mat, "ClothMetal", (0.0, 0.0, 0.0, 0.0), -1000, 3400)
+    MATS.connect_material_expressions(cloth_metal, "", c_node, "ClothMetal")
+    vc_torso = MATS.create_material_expression(mat, u.MaterialExpressionVertexColor, -1200, 3400)
+    MATS.connect_material_expressions(vc_torso, "R", c_node, "Torso")
     liner = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -800, 3250)
     liner.set_editor_property("description", "LundenAvatarLiner")
     liner.set_editor_property("code", liner_code(HB, FP))
@@ -687,6 +756,7 @@ return c;"""
 float rough = 0.8;
 if ((abs(facePart - {FP['eye']}.0) < 0.5 || abs(facePart - {FP['iris']}.0) < 0.5) && bare < 0.5) rough = 0.15;
 if (AgeA.z > 0.0 && bare > 0.5) rough = min(1.0, rough + AgeA.z); // #2348 src/avatarage.js ageRoughness: bare skin a little matter
+if (facePart > {MT['parts'][0] - 0.5:.1f} && facePart < {MT['parts'][1] + 0.5:.1f}) rough = {_f(MT['roughness'])}; // #2348 the metal (src/avatar.js metalRoughness on vRing)
 {snow_mask_code}
 if (ExertSheen > 0.001 && bare > 0.5) {{
   float exSheen = {_f(B['sheenBody'])};
@@ -716,6 +786,18 @@ return rough;"""
     for n in ("Wet", "Snow", "ExertSheen"):
         MATS.connect_material_expressions(s_nodes[n], "", r_node, n)
     MATS.connect_material_property(r_node, "", u.MaterialProperty.MP_ROUGHNESS)
+
+    # #2348 the metal of rings, bracelets and watch cases (src/avatar.js metalnessFactor = vRing * finish.metalness). The
+    # web's faint emissive stand-in for the reflection (AVATAR_RING.shine) is left out: Unreal reflects the room (#2952)
+    m_node = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 600)
+    m_node.set_editor_property("description", "LundenAvatarMetal")
+    m_node.set_editor_property("code", f"""{unpack_meta}
+return facePart > {MT['parts'][0] - 0.5:.1f} && facePart < {MT['parts'][1] + 0.5:.1f} ? {_f(MT['metalness'])} : 0.0;""")
+    m_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
+    _custom_inputs(m_node, ["UV0", "UV2", "UV3"])
+    for i in (0, 2, 3):
+        MATS.connect_material_expressions(uvs[i], "", m_node, f"UV{i}")
+    MATS.connect_material_property(m_node, "", u.MaterialProperty.MP_METALLIC)
 
     # 3. World Position Offset Custom node (gaze, blink, talking mouth, facial expressions, visible chest breathing)
     er = L["eyeRadius"]
@@ -943,6 +1025,49 @@ return saturate(Alpha * exp(-r2 * 2.6) * mask * lump);""")
     MATS.connect_material_expressions(seed, "", op, "Seed")
     MATS.connect_material_property(op, "", u.MaterialProperty.MP_OPACITY)
 
+    MATS.recompile_material(mat)
+    return mat
+
+
+def build_lens_material(mat_path):
+    """#2348 M_LundenLookLens: the clear lenses of the round and square glasses (src/avatarenv.js envShade, glasses kinds 1
+    and 2), the second section of their rim's piece. The web draws them by alpha-to-coverage: the room's reflection,
+    tinted, over head + (graze - head) * (1 - |cos|)^power of the eye. Here a lit translucent film with the same tint and
+    coverage, which takes Unreal's own reflections and lamp glints (#2952) instead of the painted room; the web's glare
+    term (bright reflections cover more) is left to the specular highlight."""
+    L = _look()["lens"]
+    mat = ASSETS.load_asset(mat_path) if ASSETS.does_asset_exist(mat_path) else None
+    if mat is None:  # (an existing one is filled anew: the pieces keep their reference)
+        folder, name = mat_path.rsplit("/", 1)
+        mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    else:
+        MATS.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_skeletal_mesh", True)
+    mat.set_editor_property("used_with_morph_targets", True)
+    mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT)
+    mat.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    mat.set_editor_property("two_sided", False)
+    tint = MATS.create_material_expression(mat, u.MaterialExpressionConstant3Vector, -400, 0)
+    tint.set_editor_property("constant", u.LinearColor(L["tint"][0], L["tint"][1], L["tint"][2], 1.0))
+    MATS.connect_material_property(tint, "", u.MaterialProperty.MP_BASE_COLOR)
+    rough = MATS.create_material_expression(mat, u.MaterialExpressionConstant, -400, 120)
+    rough.set_editor_property("r", 0.08)  # *guess*: polished glass
+    MATS.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    spec = MATS.create_material_expression(mat, u.MaterialExpressionConstant, -400, 180)
+    spec.set_editor_property("r", 1.0)  # (F0 0.08, a coated lens)
+    MATS.connect_material_property(spec, "", u.MaterialProperty.MP_SPECULAR)
+    op = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 260)
+    op.set_editor_property("description", "LundenLensCoverage")
+    op.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
+    op.set_editor_property("code", f"""float c = abs(dot(normalize(N), normalize(V)));
+return saturate({_f(L['head'])} + {_f(L['graze'] - L['head'])} * pow(1.0 - saturate(c), {_f(L['power'])}));""")
+    _custom_inputs(op, ["N", "V"])
+    n = MATS.create_material_expression(mat, u.MaterialExpressionVertexNormalWS, -700, 260)
+    v = MATS.create_material_expression(mat, u.MaterialExpressionCameraVectorWS, -700, 330)
+    MATS.connect_material_expressions(n, "", op, "N")
+    MATS.connect_material_expressions(v, "", op, "V")
+    MATS.connect_material_property(op, "", u.MaterialProperty.MP_OPACITY)
     MATS.recompile_material(mat)
     return mat
 

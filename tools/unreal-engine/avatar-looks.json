@@ -2784,6 +2784,33 @@
    ]
   },
   {
+   "key": "pattern",
+   "group": "Kläder",
+   "title": "Mönster",
+   "values": [
+    {
+     "value": 0,
+     "name": "Enfärgad"
+    },
+    {
+     "value": 1,
+     "name": "Randig"
+    },
+    {
+     "value": 2,
+     "name": "Rutig"
+    },
+    {
+     "value": 3,
+     "name": "Melerad"
+    },
+    {
+     "value": 4,
+     "name": "Tvåfärgad"
+    }
+   ]
+  },
+  {
    "key": "sleeves",
    "group": "Kläder",
    "title": "Ärmar",
@@ -3172,6 +3199,29 @@
      "name": "Sport, höger handled"
     }
    ]
+  },
+  {
+   "key": "metal",
+   "group": "Tillbehör",
+   "title": "Metall",
+   "values": [
+    {
+     "value": 0,
+     "name": "Guld"
+    },
+    {
+     "value": 1,
+     "name": "Silver"
+    },
+    {
+     "value": 2,
+     "name": "Koppar"
+    },
+    {
+     "value": 3,
+     "name": "Svart titan"
+    }
+   ]
   }
  ],
  "choiceRule": {
@@ -3254,7 +3304,7 @@
   ],
   "buildMid": 4
  },
- "choiceEditsChecked": 186600,
+ "choiceEditsChecked": 192000,
  "choiceSamples": [
   {
    "code": "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
@@ -3444,87 +3494,99 @@
   },
   {
    "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21",
+   "choice": "pattern",
+   "value": 0,
+   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3"
+  },
+  {
+   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3",
    "choice": "sleeves",
-   "value": 0,
-   "result": "082343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21"
+   "value": 1,
+   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3"
   },
   {
-   "code": "082343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m21",
+   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p21m3",
    "choice": "legs",
-   "value": 2,
-   "result": "082343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21"
-  },
-  {
-   "code": "082343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21",
-   "choice": "pants",
-   "value": 0,
-   "result": "080343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21"
-  },
-  {
-   "code": "080343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21",
-   "choice": "shoeModel",
-   "value": 1,
-   "result": "080343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21"
-  },
-  {
-   "code": "080343013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21",
-   "choice": "shoes",
-   "value": 0,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21"
-  },
-  {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p22m21",
-   "choice": "socks",
-   "value": 3,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f131x21i2z33v2p22m21"
-  },
-  {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f131x21i2z33v2p22m21",
-   "choice": "hat",
-   "value": 2,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q22f131x21i2z33v2p22m21"
-  },
-  {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q22f131x21i2z33v2p22m21",
-   "choice": "glasses",
    "value": 4,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x21i2z33v2p22m21"
+   "result": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3"
   },
   {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x21i2z33v2p22m21",
+   "code": "082343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3",
+   "choice": "pants",
+   "value": 1,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f51x21i2z33v2p24m3",
+   "choice": "shoeModel",
+   "value": 0,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3",
+   "choice": "shoes",
+   "value": 3,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f41x21i2z33v2p24m3",
+   "choice": "socks",
+   "value": 2,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f81x21i2z33v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q21f81x21i2z33v2p24m3",
+   "choice": "hat",
+   "value": 4,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q24f81x21i2z33v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g12q24f81x21i2z33v2p24m3",
+   "choice": "glasses",
+   "value": 1,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g11q24f81x21i2z33v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g11q24f81x21i2z33v2p24m3",
    "choice": "earrings",
-   "value": 1,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x21i2z33v2p22m21"
+   "value": 3,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f81x21i2z33v2p24m3"
   },
   {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x21i2z33v2p22m21",
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f81x21i2z33v2p24m3",
    "choice": "phones",
-   "value": 1,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x21i2z33v2p22m21"
+   "value": 2,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x21i2z33v2p24m3"
   },
   {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x21i2z33v2p22m21",
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x21i2z33v2p24m3",
    "choice": "necklace",
-   "value": 0,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20i2z33v2p22m21"
+   "value": 2,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i2z33v2p24m3"
   },
   {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20i2z33v2p22m21",
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i2z33v2p24m3",
    "choice": "ring",
-   "value": 0,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20z33v2p22m21"
+   "value": 7,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z33v2p24m3"
   },
   {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20z33v2p22m21",
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z33v2p24m3",
    "choice": "bracelet",
    "value": 3,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20z41v2p22m21"
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z41v2p24m3"
   },
   {
-   "code": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20z41v2p22m21",
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z41v2p24m3",
    "choice": "watch",
    "value": 3,
-   "result": "080043013150c433k8e8o6l2j0n15b3r1t8y6h0a7g14q22f131x20z97v2p22m21"
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z97v2p24m3"
+  },
+  {
+   "code": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z97v2p24m3",
+   "choice": "metal",
+   "value": 1,
+   "result": "081343113150c433k8e8o6l2j0n15b3r1t8y6h0a7g31q24f82x22i7z97v2p24m3"
   }
  ]
 }

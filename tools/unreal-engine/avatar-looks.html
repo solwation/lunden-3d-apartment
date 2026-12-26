@@ -11,7 +11,8 @@
 // #2291: one web figure for a look code (?code=), at rest and facing the camera, on the camera of
 // tools/unreal-engine/tests/capture_avatar_looks.py (4.2 m in front, 0.95 m up, pitched 2° down, 40° horizontal field of view,
 // 600 × 800), for web vs Unreal picture pairs. ?suit=1 dresses it in the Spider-Man suit, ?walk=1 shows it mid-stride (the web's own walk at 1.6 m/s).
-// ?face=1 (#2348): the head close up, 0.55 m in front and 1.6 m up, level (the face and head sliders).
+// ?face=1 (#2348): the head close up, 0.55 m in front and 1.6 m up, level (the face and head sliders). ?hands=1 (#2348): the
+// hands, 0.9 m in front and 0.85 m up, level (rings, bracelets, watches and their metal).
 import * as THREE from 'three';
 import { Avatar } from '../../src/avatar.js';
 import { decodeAvatarLook } from '../../src/config.js';
@@ -27,6 +28,7 @@ if (q.get('suit') === '1') avatar.setSuit(true); // #3233: CODE:suit, the Spider
 const hfov = 40 * Math.PI / 180, vfov = 2 * Math.atan(Math.tan(hfov / 2) * H / W);
 const cam = new THREE.PerspectiveCamera(vfov * 180 / Math.PI, W / H, 0.05, 50);
 if (q.get('face') === '1') { cam.position.set(0, 1.6, -0.55); cam.lookAt(0, 1.6, 0); }
+else if (q.get('hands') === '1') { cam.position.set(0, 0.85, -0.9); cam.lookAt(0, 0.85, 0); }
 else { cam.position.set(0, 0.95, -4.2); cam.lookAt(0, 0.95 - 4.2 * Math.tan(2 * Math.PI / 180), 0); }
 window.__shot = (frames = 40) => {
   const walk = q.get('walk') === '1';

@@ -251,10 +251,10 @@ const mirror = {
 
 // #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
 // order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
-// bind shape (the nose's form, metal, pattern, outerwear) is not offered: choosing it would change nothing on the figure
+// bind shape (the nose's form, outerwear) is not offered: choosing it would change nothing on the figure
 // (docs/development/unreal.md). #2348: body build, hair length (morph targets, avatar-parts.mjs), the face and head
 // sliders (morph targets too) and age (M_LundenLook) are, as the web's sliders, one value per step; the skin's variation,
-// eye make-up and blush are M_LundenLook's too.
+// eye make-up and blush are M_LundenLook's too, and so are the top's pattern and the metal.
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 function buttons(type) {
   const rows = [...html.matchAll(new RegExp(`<button data-type="${type}" data-index="(-?\\d+)"([^>]*)>([^<]*)</button>`, 'g'))];
@@ -311,6 +311,7 @@ const choices = [
   { key: 'skinSeed', group: 'Hud', title: 'Placering', values: Array.from({ length: C.AVATAR_SKIN_VARIATION.seeds }, (_, i) => ({ value: i, name: `Placering ${i + 1}` })) },
   { key: 'top', group: 'Kläder', title: 'Tröja', values: buttons('top') },
   { key: 'cut', group: 'Kläder', title: 'Modell', values: buttons('cut') },
+  { key: 'pattern', group: 'Kläder', title: 'Mönster', values: buttons('pattern') }, // #2348: M_LundenLook draws it
   { key: 'sleeves', group: 'Kläder', title: 'Ärmar', values: buttons('sleeves') },
   { key: 'legs', group: 'Kläder', title: 'Byxor och kjol', values: buttons('legs') },
   { key: 'pants', group: 'Kläder', title: 'Byxfärg', values: buttons('pants') },
@@ -325,6 +326,8 @@ const choices = [
   { key: 'ring', group: 'Tillbehör', title: 'Ring', values: [{ value: 0, name: 'Ingen ring' }, ...sided(C.AVATAR_RING.sides, C.AVATAR_RING.fingers)] },
   { key: 'bracelet', group: 'Tillbehör', title: 'Armband', values: [{ value: 0, name: 'Inget armband' }, ...sided(C.AVATAR_WRIST.sides, C.AVATAR_WRIST.bracelets.slice(1))] },
   { key: 'watch', group: 'Tillbehör', title: 'Klocka', values: [{ value: 0, name: 'Ingen klocka' }, ...sided(C.AVATAR_WRIST.sides, C.AVATAR_WRIST.watches.slice(1))] },
+  // #2348: the metal of the ring, bracelet and watch case (M_LundenLook); without any of them the web writes none, so neither does SetChoice
+  { key: 'metal', group: 'Tillbehör', title: 'Metall', values: listed(C.AVATAR_RING.metals) },
 ];
 // The edit BPC_LundenLook.SetChoice implements: write the field into its digit or tag (a tag back at its value when
 // absent is dropped, as the encoder drops it), the compound choices as the web's setters, then the `u` tag (the top
@@ -363,6 +366,8 @@ function choiceValue(p, key) {
 }
 // (the skin seed without a skin variation is not written: choosing one then changes nothing, on the web too)
 const skinVarOn = (p) => ['freckles', 'marks', 'blotch'].some((n) => field(p, fieldOf[n]) > 0);
+// (nor the metal without a ring, bracelet or watch: the web writes none then)
+const jewelOn = (p) => ['ring', 'bracelet', 'watch'].some((n) => field(p, fieldOf[n]) > 0);
 function setChoice(code, key, v) {
   const p = parse(code);
   let top = choiceValue(p, 'top'), tone = field(p, skinExtF);
@@ -399,7 +404,7 @@ for (let i = 0; i < 600; i++) {
     const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
     choiceEdits++;
     if (got !== want) failures.push(`choice ${c.key}=${value} on ${start}: table ${got}, web ${want}`);
-    else if (choiceValue(parse(got), c.key) !== value && !(c.key === 'skinSeed' && !skinVarOn(parse(got)))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
+    else if (choiceValue(parse(got), c.key) !== value && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got)))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
   }
 }
 // Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.
