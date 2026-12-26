@@ -1,4 +1,5 @@
 [
+  {"id": 2352, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet blir taken på husen runt kvarteret vita när snö ligger, som på webben.", "issues": [2784, 2331], "group": "weather"},
   {"id": 2351, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet visar statistiken frukt uppäten, rostningar i brödrosten, kycklingbitar uppätna och hur ofta köksfläkten slagits på.", "issues": [2876]},
   {"id": 2350, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ger klarade vardagsuppdrag och dagens bonus poäng i poängrutan, som på webben.", "issues": [2343]},
   {"id": 2349, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet står ponnyerna stilla vid en tom höhäck i stället för att låtsas äta ur den.", "issues": [2961], "group": "ponies"},

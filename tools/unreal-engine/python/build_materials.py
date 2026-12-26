@@ -327,6 +327,8 @@ def collection_reads(spec):
         return {CALENDAR: frost_cover.NAMES}
     if spec.get("graph") == GLTF_SNOW:  # #2963
         return {CALENDAR: (SNOW_LIES,)}
+    if spec.get("graph") == backdrop_material.GRAPH and backdrop_material.snows(spec):  # #2331: the roofs' snow switch
+        return {CALENDAR: (SNOW_LIES,)}
     if spec.get("graph") == "grass":
         return {CALENDAR: ("Month",) + snow_cover.NAMES + frost}
     if spec.get("graph") == "gravel":  # #2611: the wet step reads the weather collection too
@@ -381,6 +383,8 @@ def spec_hash(path, spec):
                       "gain": river_material.display_gain(), "ripple": wet_ground.ripple_node_hlsl()})  # #2799
     if spec.get("graph") == backdrop_material.GRAPH:
         parts.extend([backdrop_material.canvas_hash(spec), Path(backdrop_material.__file__).read_text(encoding="utf-8")])
+        if backdrop_material.snows(spec):
+            parts.append({"snowRoof": snow_cover.PARAMS["roof"]})  # #2331
     if spec.get("graph") == BAKED:
         parts.append(river_material.display_gain())  # follows build_lighting.EXPOSURE_BIAS, as the river (#2410)
         if spec.get("stairDaylight"):
