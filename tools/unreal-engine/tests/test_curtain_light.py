@@ -15,6 +15,8 @@ world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
 mpc = u.load_asset("/Game/Lunden/Lighting/MPC_LundenWeather")
 actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
 by_tag = {str(tag): actor for actor in actors for tag in actor.tags}
+# #3366: wall_ao_depth.py's cloth depth copies also carry their panel's node tag; a panel is the mesh whose first tag it is
+by_tag.update({str(a.tags[0]): a for a in actors if a.tags and isinstance(a, u.StaticMeshActor)})
 controls = u.GameplayStatics.get_all_actors_with_tag(world, "lunden:curtain-light")
 assert len(controls) == len(rows)
 lamps = {i: by_tag["lamp:" + i] for row in rows for i in row["lamps"]}

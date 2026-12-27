@@ -11,7 +11,8 @@
    The statistics window shows the sum of both saved counters.
 
 Stage as Content/Python/test_window_coverings.py; run-tests.ps1 -Filter Editor.Python.Lunden.test_window_coverings
-with a GPU and -RenderOffScreen. Writes Saved/Automation/window-coverings-<id>/result.json and PNGs; logs
+with a GPU and -RenderOffScreen, and -FixedFps 20 (#3367: in real time a slow offscreen frame on a busy machine breaks the
+held / tapped E timing and the repeat filter). Writes Saved/Automation/window-coverings-<id>/result.json and PNGs; logs
 LUNDEN_WINDOW_COVERINGS_TEST_OK.
 """
 import json
@@ -208,6 +209,11 @@ def run():
                 if row["kind"] == "curtain" or index == 1:  # the blind's top rail, the curtain's first panel
                     aim = aim or pick.get_actor_location()
             normal = u.Vector(*row["roomNormal"])
+            if row["kind"] == "blind":
+                # #3367 (as #3353 in test_interaction): the kitchen's smart display (#2354, nest-speaker:0) stands on the
+                # counter in front of the middle of the lowered rail and rightly takes E there. Aim beside it.
+                half = row["parts"][1].get("restPick", row["parts"][1]["rest"])["half"]
+                aim = aim + u.Vector(0, 0, 1).cross(normal).normal() * (0.5 * max(half[0], half[1]))
             look = aim + normal * 95
             camera.set_actor_location_and_rotation(look, u.MathLibrary.find_look_at_rotation(look, aim), False, True)
             yield from tick(0.2)
