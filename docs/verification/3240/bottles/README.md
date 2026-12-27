@@ -23,3 +23,5 @@ Images (the Unreal test's cameras carried over to the web, 13:00):
 Differences: the shards barely show in Unreal (the crystal glasses' translucent material on small boxes, also for the
 bottles' green glass), while the web's tetrahedra show clearly (polish, #3096). The other differences (light, shades, the
 player figure, the web's darker indoor exposure) do not come from this change.
+
+Completion comment with the image pairs: [#3240](https://github.com/solwation/lunden-3d-apartment/issues/3240#issuecomment-8121220191).
