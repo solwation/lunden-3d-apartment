@@ -228,6 +228,7 @@ def control_class(folder):
     squirrel_motion.begin_play(graph)  # #2954: the look's AnimBlueprint reads its owner
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=1.0, bLooping=True)
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="TellNear", Time=squirrel_share.TELL_EVERY, bLooping=True)
+    graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="ReportLead", Time=squirrel_share.REPORT_EVERY, bLooping=True)  # #3350
     pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(me + "Step")  # #2946: the web leader's pose or the baked day
     graph.run(me + "Motion")  # #2954: the clips' times, the blends' clip and the life layer

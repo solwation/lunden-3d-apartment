@@ -287,6 +287,7 @@ tools/unreal-engine/tests/test_spray.py       PIE: the shut door hides the cans,
 tools/unreal-engine/tests/spray-web.cjs       the web side of the round: the real page draws the spots the web player got from the room
 tools/unreal-engine/python/squirrel_share.py  (#2946) BP_LundenSquirrel follows a web leader's shared squirrels (the `sq` row of
                                    unreal/Launcher/SharedSquirrels.cs) instead of the baked day; TellNear says `shared sq 1|0`
+                                   ReportLead (#3350) sends its squirrels (`shared sq s`) while it leads others
 tools/unreal-engine/tests/test_squirrel_share.py PIE: injected `sq` rows: jump, glide, clip, roll, back to the baked day; Saved/SquirrelShare2946
 tools/unreal-engine/tests/squirrel-web-client.mjs a web player on SquirrelSync for unreal/Launcher.Tests/SharedSquirrelsTests.cs
 tools/unreal-engine/python/pony_share.py      (#2962) BP_LundenPaddockPony follows a web leader's ponies (the `pd` row of
@@ -325,7 +326,7 @@ tools/unreal-engine/python/river_shark_attack.py (#2965) BP_LundenRiverSwim: the
                                    chase in the river's frame, bite, `again` pause, giving up ashore)
 tools/unreal-engine/python/river_fishing_shark.py (#2965) BP_LundenRiverFishing: the shark bites on the rod; `shared rf sc` asks the room
 tools/unreal-engine/python/fishing_audio.py (#2355) SW_LundenSharkPling: onSharkCatch's sfx.pling(null, 0.8), played in 2D by SharkRecord
-tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player frightens a squirrel
+tools/unreal-engine/python/squirrel_scare.py  (#2947) BP_LundenSquirrel: a running, rising or touching player (#3350: or peer) frightens a squirrel
                                    on the ground up one of its baked trunks; it comes back to its day; the bestiary's `scare`
 tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch and running scares, flight, climb, return; Saved/SquirrelScare2947
 tools/unreal-engine/python/squirrel_feed.py   (#2947) BP_LundenSquirrel: a crouched, still player with a room nut in the hand lures a
@@ -11281,7 +11282,7 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   also one who joins later.
 - **Shared with web players (#2946):** the web shares its squirrels between the players near them (`src/squirrelsync.js`,
   room `cloudflare/squirrels.js`): the earliest to arrive leads, simulates and sends the poses (`{ t: 'sq', k: 's' }` every
-  0.5 s), the others follow. Windows only follows. `squirrel_share.py` (installed by `squirrels.py`): the first squirrel's
+  0.5 s), the others follow. Windows follows, and since #3350 also leads (below). `squirrel_share.py` (installed by `squirrels.py`): the first squirrel's
   `TellNear` (every second) sends `shared sq 1|0` with the web's hysteresis (within `SQUIRRELS.sync.enter` 120 m of the
   nearest squirrel to join, beyond `leave` 160 m to leave, never while snow lies). The launcher's
   `unreal/Launcher/SharedSquirrels.cs` tells the room `on` / `off` (again after a new welcome) and adopts the leader's
@@ -11292,15 +11293,32 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   snapshot came within `SQUIRRELS.sync.follow` (3 s). `BP_LundenSquirrel.Step` reads the row every 0.1 s. While it
   follows and has this animal's pose, `FollowPose` glides there as `SquirrelSync.tick` does (1 − e^(−8 dt) of the way
   and of the turn, a jump when 15 m off), with the roll, clip and rate as given. Otherwise the baked day plays (a jump
-  back to the hour's place, as the web's `resync`). A Windows player the room makes leader while somebody else is near
-  yields: `off`, then `on` again after 3 s (doubling to at most 60 s when it is led again soon after), so it comes back
-  as the newest player and follows. Alone it stays the silent solo leader. *Deviations:* a Windows player never leads,
-  so web players never see the baked day. The follower's dead reckoning does not stop at Höje å's bank (the web's
-  walkable rule is not in Unreal; at most 0.6 s of the leader's speed).
+  back to the hour's place, as the web's `resync`). Alone it stays the silent solo leader.
+- **Windows as the leader (#3350).** When the room makes a Windows player leader while somebody else is near (`L` with
+  `n` > 0), the launcher writes `lead` 2 in the row. The first squirrel's `ReportLead` (every `SQUIRRELS.sync.every`
+  0.5 s) then sends every squirrel as it plays here: `shared sq s` + 10 × `x y z yaw roll clip rate ground nearM`
+  (Unreal cm and degrees, clip −1 hidden in the drey or snow, ground 1 with the surface within 40 cm under it, the
+  nearest player's distance in m, this one or a `BP_LundenPeer`). `SharedSquirrels.Web` turns each into the web's
+  `encodeAnimal`: the inverse of `Unreal` (the brain's point `HAUNCH` ahead of the haunch, yaw, pitch and rise from the
+  roll, rise to the wire's 0.1 with the rest in the pitch, run from the clip's rate) and the state the web draws that
+  clip from (eat; `up`/`down` on a trunk by the nose; a run `forage` on the ground or `up` along a limb; still `search`
+  sitting up or `forage` on the ground, `perch` aloft; the drey `perch`, as the web's `nest` goes over the wire).
+  `Next` sends the `s` snapshot every 0.5 s (`snapshotAnimals`: nobody within `drawDist` 150 m: null, nearest first,
+  at most `sync.bytes`) and once an empty `n`. A game that reports nothing within 3 s (`ReportMs`) yields as before:
+  `off`, then `on` again after 3 s (doubling to at most 60 s when it is led again soon after), so it comes back as the
+  newest player and follows. Web followers and other Windows players then see the leader's baked day and its scares
+  (also those by the others, [below](#squirrels-2345-2663)). *Deviations:* a Windows leader's squirrels carry no nut and
+  lure nobody (no `hasNut`, no remote lure: it plays the baked day, not the web's brains); the state is read back from
+  the clip, so a follower's scan looks and `bury`/`dig` are not told apart. The follower's dead reckoning does not stop
+  at Höje å's bank (the web's walkable rule is not in Unreal; at most 0.6 s of the leader's speed).
   Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Squirrel` (the config table and
   the pose against the web's formulas, the follow/yield/welcome state machine, and a private local Worker with a web
-  leader from `tests/squirrel-web-client.mjs`: a late Windows join, a later web join after a silent Windows leader, a
-  reconnection, the leader leaving) and `tests/test_squirrel_share.py` (PIE with injected rows).
+  leader from `tests/squirrel-web-client.mjs`: a late Windows join, a later web join after a silent Windows leader, which
+  the Windows player leads with its reported squirrels (#3350: the web follower's adopted pose shown back through `Unreal`
+  is the reported one) until its game stops reporting and it yields, a reconnection, the leader leaving),
+  `SharedSquirrelsWindowsLeaderSendsItsOwnSquirrels` (the round trip per clip and state, the drawDist and byte limits,
+  the yield without reports) and `tests/test_squirrel_share.py` (PIE with injected rows; #3350: `lead` 2 fills
+  `ReportLead`'s cells as the squirrels play, `lead` 1 reports nothing).
 - **Shared nuts (#2947).** The launcher (`SharedSquirrels.cs`) writes separate nut rows in `Shared`, and Unreal renders
   and interacts with them via `BP_LundenSharedNuts` (`build_squirrel_nuts.py`, spawned automatically by
   `BPC_LundenHand` via `squirrel_nut_hand.py`).
@@ -11368,9 +11386,13 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     5. Run at `run` × its speed to where the hour now puts it, and rejoin the day.
   - **Counting:** each scare counts `Scares` and calls `BPC_LundenBestiary.Record('squirrel:<name>', 'scare')` on the
     player controller.
+  - **Other players (#3350):** `WatchPeers` applies the same rule to every `BP_LundenPeer` that is not away (its feet,
+    `SpeedCm`, a rise from its `Crouch` within `roseFor`, tracked per peer), as the web leader's `cand`. Every Windows
+    player plays the same day and sees the same peers, and a Windows leader sends the result to the others. Only a
+    scare by the local player (`ByMe`) records the bestiary, as the web's `onScare`.
   - **Shared:** while a web leader is followed (#2946), the leader's brain does the scaring.
   - *Deviations:*
-    - Only the local player scares.
+    - A peer's speed is its ghost's step speed (`SpeedCm`, 0 once it has arrived), not the web's smoothed `vh`.
     - The flight runs straight, with no walkable rule.
     - The trunk is one of the squirrel's own baked climbs.
     - The way back can end with a jump when the day has climbed a trunk meanwhile.
@@ -11379,6 +11401,8 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     - It flees to a trunk, climbs, clings, comes down head first and rejoins its day.
     - A launched (running) player within the shy reach frightens it too.
     - The bestiary counts both scares.
+    - #3350: another player's ghost (a `BP_LundenPeer` fed `ApplyState` rows) does not frighten it standing still,
+      does running and does rising from a crouch; the local bestiary keeps the local player's two.
 - **Feeding (#2947, the web's #1686/#1699).** `squirrel_feed.py` (installed by `squirrels.py`).
   - **Lure:** `WatchLure` (each tick on the baked day): the local player crouched all the way (`IsCrouching`), still
     (ground speed under `SQUIRRELS.still` for `stillFor` s) and holding a room nut (`BP_LundenSharedNuts` `HeldSlot`, no
@@ -11448,8 +11472,8 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - **Test:** `tests/test_squirrel_motion.py` (PIE, a shared `sq` row puts a squirrel in front of the player): the tail
     waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
     to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
-- **Not ported (#2663):** leading web players with the baked day (see above), nuts without the room, the squirrels'
-  own nut field (foraging, burying), the scare by other players, and every day other than the baked July day. The birds of `birdflock.js`: see
+- **Not ported (#2663):** nuts without the room, the squirrels' own nut field (foraging, burying), and every day other
+  than the baked July day (#3350). The birds of `birdflock.js`: see
   below (#2945).
 
 ### Small birds, corvids and gulls (#2945)

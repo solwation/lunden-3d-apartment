@@ -17,9 +17,15 @@ snapshot came within SQUIRRELS.sync.follow s.
   the launcher has already carried on by the leader's speed) and of the turn, a jump when 15 m off; the roll and the clip
   at its rate as given. Back on the baked day (no web leader for 3 s, or away from the squirrels) the squirrel is where
   the hour puts it again (a jump, as the web's resync).
+- ReportLead (#3350, every REPORT_EVERY s, the first squirrel): while the row's lead cell is 2 (the room made this player
+  the squirrels' leader with somebody else near), every squirrel as it plays here goes to the launcher in one packet,
+    shared sq s + 10 x (x y z yaw roll clip rate ground nearM)
+  in the order of Index: the figure's place (cm), yaw and roll (degrees), the clip it plays (-1 hidden: in the drey or
+  snow) at its rate, 1 when the ground is within GROUND_CM under it, and the nearest player's distance in m (this one or a
+  peer's ghost, squirrels.js `ds`). The launcher turns it into the web's 's' snapshot (SharedSquirrels.cs Web).
 Deviations: the follower's dead reckoning does not stop at the bank of Höje å (squirrelsync.js asks the walkable rule,
-which Unreal does not have; it is at most 0.6 s of the leader's speed), and a Windows player never leads (the launcher
-yields the lead to a web player; nobody receives the baked day).
+which Unreal does not have; it is at most 0.6 s of the leader's speed). A Windows leader carries no nuts in its squirrels'
+mouths and no lures by the others (it plays its baked day and the scares, not the web's brains).
 """
 
 import unreal as u
@@ -36,16 +42,22 @@ GLIDE = 8.0  # squirrelsync.js tick: 1 - exp(-dt x 8)
 READ_EVERY, TELL_EVERY = 0.1, 1.0
 FIELDS = 4 + 10 * 7
 TAG = "lunden:squirrel"  # every squirrel actor (squirrels.py), for the nearest one
+REPORT_EVERY = 0.5  # src/config.js SQUIRRELS.sync.every (#3350)
+CELLS, ANIMALS = 9, 10  # SharedSquirrels.cs ReportCells, SQUIRRELS.animals
+GROUND_CM = 40.0  # squirrel_scare.py GROUND_CM: on the ground with the surface this close under it
+PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 
 
 def variables():
     room = pp.BP.get_object_reference_type(u.load_class(None, RC))
     return {"Index": pp.INT, "Room": room, "Shared": pp.BOOL, "WasShared": pp.BOOL, "ShareRow": pp.array(pp.STRING),
             "SharedAt": pp.VEC, "SharedYaw": pp.REAL, "SharedRoll": pp.REAL, "SharedClip": pp.INT, "SharedRate": pp.REAL,
-            "ReadAt": pp.REAL, "Near": pp.BOOL, "NearCm": pp.REAL, "Follows": pp.INT}
+            "ReadAt": pp.REAL, "Near": pp.BOOL, "NearCm": pp.REAL, "Follows": pp.INT,
+            "Report": pp.array(pp.STRING), "ReportBase": pp.INT, "ReportAt": pp.VEC, "Reports": pp.INT,
+            "Cells8": pp.array(pp.STRING)}
 
 
-FUNCTIONS = ("FindRoom", "ReadShare", "TellNear", "FollowPose", "Step")
+FUNCTIONS = ("FindRoom", "ReadShare", "TellNear", "ReportCells", "ReportLead", "FollowPose", "Step")
 
 
 def num(g, text):
@@ -118,6 +130,73 @@ def tell_near(bp, me):
     t.run(RC + ":SendShared", t.get("Room"), Command=t.op("SelectString", A="shared\tsq\t1", B="shared\tsq\t0", bPickA=t.get("Near")))
 
 
+def report_cells(bp, me):
+    """ReportCells -> Cells, At, Slot: this squirrel as it plays here (x y z yaw roll clip rate ground) for ReportLead."""
+    g, _ = pp.function(bp, "ReportCells", [], [("Cells", pp.array(pp.STRING)), ("At", pp.VEC), ("Slot", pp.INT)])
+    animal = g.get("Animal")
+    g.set("ReportAt", g.pure("Actor:K2_GetActorLocation", target=animal))
+    turn = g.pure("Actor:K2_GetActorRotation", target=g.get("Animal"))
+    hidden = g.op("BooleanOR", A=g.get("Snow"), B=g.op("BooleanAND", A=g.op("Not_PreBool", A=g.get("Off")),
+                                                         B=g.op("Not_PreBool", A=g.get("Out"))))
+    shown = g.op("SelectInt", A=-1, B=g.get("ActiveClip"), bPickA=hidden)
+    rate = g.item(g.get("ClipRates"), g.op("Max", A=g.get("ActiveClip"), B=0))
+    g.run(me + "GroundUnder", P=g.get("ReportAt"))
+    z = g.pure("KismetMathLibrary:BreakVector", result="Z", InVec=g.get("ReportAt"))
+    ground = g.op("BooleanAND", A=g.get("GroundHit"), B=g.op("Less_DoubleDouble", A=g.op(
+        "Abs", A=g.op("Subtract_DoubleDouble", A=z, B=g.get("GroundAt"))), B=GROUND_CM))
+    at = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("ReportAt"))
+    rot = g.node_of("KismetMathLibrary:BreakRotator", InRot=turn)
+    cells = [g.pure(S + "Conv_DoubleToString", InDouble=pp.out(at, "X")), g.pure(S + "Conv_DoubleToString", InDouble=pp.out(at, "Y")),
+             g.pure(S + "Conv_DoubleToString", InDouble=pp.out(at, "Z")), g.pure(S + "Conv_DoubleToString", InDouble=pp.out(rot, "Yaw")),
+             g.pure(S + "Conv_DoubleToString", InDouble=pp.out(rot, "Roll")), g.pure(S + "Conv_IntToString", InInt=shown),
+             g.pure(S + "Conv_DoubleToString", InDouble=rate), g.op("SelectString", A="1", B="0", bPickA=ground)]
+    g.run(A + "Array_Clear", TargetArray=g.get("Cells8"))
+    for cell in cells:
+        g.run(A + "Array_Add", TargetArray=g.get("Cells8"), NewItem=cell)
+    g.ret(Cells=g.get("Cells8"), At=g.get("ReportAt"), Slot=g.get("Index"))
+
+
+def report_lead(bp, me):
+    """ReportLead (timer, the first squirrel, #3350): every squirrel's pose to the launcher while this player leads them."""
+    own = me[:-1]
+    g, _ = pp.function(bp, "ReportLead")
+    g.branch(g.op("EqualEqual_IntInt", A=g.get("Index"), B=0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Room")))
+    g.branch(g.get("Joined", RC, g.get("Room")))
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("ShareRow")), B=FIELDS))
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("ShareRow"), 2), B="2"))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    g.run(A + "Array_Clear", TargetArray=g.get("Report"))
+    g.run(A + "Array_Resize", TargetArray=g.get("Report"), Size=CELLS * ANIMALS)
+    controls = g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=own)
+    item, _, done = g.loop(controls)
+    other = g.cast(item, ("CastToActor",), u.Actor.static_class(), bp.generated_class())
+    report = g.node_of(me + "ReportCells", target=other)
+    g.set("ReportBase", g.op("Multiply_IntInt", A=pp.out(report, "Slot"), B=CELLS))
+    g.set("ReportAt", pp.out(report, "At"))
+    g.set("Cells8", pp.out(report, "Cells"))
+    g.branch(g.op("Less_IntInt", A=g.get("ReportBase"), B=CELLS * ANIMALS))
+    _, k, filled = g.loop(g.get("Cells8"))
+    g.run(A + "Array_Set", TargetArray=g.get("Report"), Index=g.op("Add_IntInt", A=g.get("ReportBase"), B=k),
+          Item=g.item(g.get("Cells8"), k), bSizeToFit=False)
+    # squirrels.js `ds`: the nearest player, this one or another's ghost (BP_LundenPeer)
+    g = g.fork(filled, g.y + 400)
+    g.set("NearCm", g.op("Vector_Distance2D", V1=g.get("ReportAt"), V2=g.pure("Actor:K2_GetActorLocation",
+                                                                                 target=g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))))
+    peers = g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=PEER)
+    ghost, _, seen = g.loop(peers)
+    g.set("NearCm", g.op("FMin", A=g.get("NearCm"), B=g.op("Vector_Distance2D", V1=g.get("ReportAt"),
+                                                            V2=g.pure("Actor:K2_GetActorLocation", target=ghost))))
+    t = g.fork(seen, g.y + 400)
+    t.run(A + "Array_Set", TargetArray=t.get("Report"), Index=t.op("Add_IntInt", A=t.get("ReportBase"), B=CELLS - 1),
+          Item=t.pure(S + "Conv_DoubleToString", InDouble=t.op("Divide_DoubleDouble", A=t.get("NearCm"), B=100.0)), bSizeToFit=False)
+    d = g.fork(done, g.y + 1200)
+    line = d.pure(S + "JoinStringArray", SourceArray=d.get("Report"), Separator="\t")
+    d.run(RC + ":SendShared", d.get("Room"), Command=d.pure(S + "Concat_StrStr", A="shared\tsq\ts\t", B=line))
+    d.set("Reports", d.op("Add_IntInt", A=d.get("Reports"), B=1))
+
+
 def follow_pose(bp, me):
     """FollowPose: glide to the leader's pose (squirrelsync.js tick) and play its clip at its rate."""
     g, _ = pp.function(bp, "FollowPose")
@@ -166,5 +245,7 @@ def install(bp, me):
     find_room(bp)
     read_share(bp, me)
     tell_near(bp, me)
+    report_cells(bp, me)  # #3350
+    report_lead(bp, me)
     follow_pose(bp, me)
     step(bp, me)

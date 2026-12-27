@@ -5,7 +5,9 @@ The sky hour is set to a long ground stretch of one squirrel's baked day (inside
 still 3 m off does not frighten it; one stepping within SQUIRRELS.touch does: it flees to the foot of one of its own
 climbs, climbs it and clings at the top, then (calm time cut short) climbs down head first and runs back to where the
 hour puts it, and rejoins the day. A second scare by a running player (a launch, at about 3 m/s) within its shy reach.
-The bestiary's `squirrel:<name>` card is found with the action `scare`. With RHI: pictures of the flight and the climb."""
+The bestiary's `squirrel:<name>` card is found with the action `scare`. #3350: another player's ghost (a BP_LundenPeer)
+frightens it too: still within the shy reach nothing, moving fast it does, and rising from a crouch it does; those scares
+are not the local player's, so the bestiary keeps its two. With RHI: pictures of the flight and the climb."""
 
 import json
 import math
@@ -25,6 +27,7 @@ import save_isolation  # noqa: E402
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SquirrelScare2947"
 MAP = "/Game/Lunden/Maps/L_Lunden"
 BOOK = "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"
+PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
@@ -123,6 +126,9 @@ def run():
         view = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
         view.tags = [u.Name("test:2947-camera")]
         view.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
+    # #3350: another player's ghost, copied into PIE (placed out of the way until the test moves it)
+    ghost = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.load_class(None, PEER), u.Vector(0, 0, -50000))
+    ghost.tags = [u.Name("test:3350-peer")]
     OUT.mkdir(parents=True, exist_ok=True)
     original = save_isolation.isolate()
     result = {"engine": u.SystemLibrary.get_engine_version(), "squirrel": name, "hour": round(clock / 3600, 4), "checks": []}
@@ -228,6 +234,55 @@ def run():
         ident = f"squirrel:{name}"
         say("the bestiary counts the scares", saved and ident in [str(i) for i in saved.get_editor_property("FoundIds")]
             and actions.get(ident + "|scare") == 2, actions={k: v for k, v in actions.items() if k.startswith("squirrel")})
+        # 6. #3350: another player (a peer's ghost) frightens it too; the local player stands far off.
+        peer = one(world, "test:3350-peer")
+        need(peer, "The test's peer did not reach PIE")
+
+        def settle():
+            stand(-2500, 0)
+            yield from await_value(lambda: day.get_editor_property("Phase") >= 3 or not day.get_editor_property("Off"), 60,
+                                   "The squirrel did not climb its trunk")
+            day.set_editor_property("CalmUntil", 0.0)
+            yield from await_value(lambda: not day.get_editor_property("Off"), 90, "The squirrel did not go back to its day")
+            yield from seconds(world, .5)
+
+        def ghost_at(dx, dy=0.0, crouch=False):
+            """The peer's state row as the network applies it (build_network_peers.py ApplyState: its feet, crouch)."""
+            at = baked + u.Vector(dx, dy, 0)
+            fields = ["ghost-3350", "Spoke", "", str(at.x), str(at.y), str(at.z), "0", "0", "1" if crouch else "0", "0", "0", "0"]
+            peer.call_method("ApplyState", (fields,))
+
+        def running(dx):
+            """Rows 3 m apart every 0.25 s (SpeedCm 15 m/s while it glides) until the squirrel takes fright."""
+            end, k = time.monotonic() + 8, 0
+            while time.monotonic() < end and not day.get_editor_property("Off"):
+                ghost_at(dx, 300.0 * (k % 2))
+                k += 1
+                yield from seconds(world, .25)
+
+        yield from settle()
+        stand(-2500, 0)
+        baked = animal.get_actor_location()
+        ghost_at(-(reach - 150))
+        yield from seconds(world, 1.0)
+        say("a still player near it does not frighten it", not day.get_editor_property("Off"))
+        yield from running(-(reach - 150))
+        say("another player running near frightens it", day.get_editor_property("Off") and day.get_editor_property("Scares") == 3,
+            scares=day.get_editor_property("Scares"))
+        ghost_at(-2500)
+        yield from settle()
+        baked = animal.get_actor_location()
+        ghost_at(-(reach - 150), crouch=True)
+        ghost_at(-(reach - 150), crouch=True)
+        yield from seconds(world, 1.0)
+        need(not day.get_editor_property("Off"), "The squirrel took fright at a crouched, still player")
+        ghost_at(-(reach - 150), crouch=False)
+        yield from await_value(lambda: day.get_editor_property("Off"), 5, "Another player rising from a crouch did not frighten the squirrel")
+        say("another player rising from a crouch frightens it", day.get_editor_property("Scares") == 4)
+        ghost_at(-2500)
+        saved = book.get_editor_property("Book")
+        counts = dict(zip([str(k) for k in saved.get_editor_property("ActionKeys")], list(saved.get_editor_property("ActionCounts"))))
+        say("the other players' scares are not in the local bestiary", counts.get(ident + "|scare") == 2, scare=counts.get(ident + "|scare"))
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_SQUIRREL_SCARE_TEST " + json.dumps(result))
@@ -237,3 +292,4 @@ def run():
     finally:
         LEVELS.editor_request_end_play()
         yield from save_isolation.restore_after_play(original, EDITOR)
+        u.get_editor_subsystem(u.EditorActorSubsystem).destroy_actor(ghost)

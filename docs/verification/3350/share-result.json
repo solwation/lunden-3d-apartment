@@ -1,0 +1,155 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "jumps to the leader's pose",
+   "ok": true,
+   "offCm": 4.638303066530572e-06
+  },
+  {
+   "check": "plays the row's clip at its rate",
+   "ok": true,
+   "rate": 1.5
+  },
+  {
+   "check": "turns to the row's yaw",
+   "ok": true,
+   "yaw": 89.99999999999999
+  },
+  {
+   "check": "an animal without a pose keeps its day",
+   "ok": true
+  },
+  {
+   "check": "not hidden while followed",
+   "ok": true
+  },
+  {
+   "check": "glides to the next pose",
+   "ok": true,
+   "midCm": 67.03200340271012,
+   "endCm": 0.022486724436677007,
+   "frameS": 0.05000000074505806
+  },
+  {
+   "check": "the carry row shows the nut in the mouth",
+   "ok": true,
+   "carry": 1,
+   "local": [
+    -2.842170943040401e-15,
+    20.057540219494335,
+    15.322088336228768
+   ],
+   "rootMove": [
+    0.0,
+    6.456224042911719,
+    2.4595769848389084
+   ],
+   "head": [
+    -2.842170943040401e-15,
+    16.168195220713642,
+    14.994082351603039
+   ],
+   "headGapCm": 4.8789395052694795
+  },
+  {
+   "check": "the nut is at the head",
+   "ok": true,
+   "headGapCm": 4.8789395052694795
+  },
+  {
+   "check": "another squirrel carries nothing",
+   "ok": true
+  },
+  {
+   "check": "eating, the nut is between the paws",
+   "ok": true,
+   "lift": [
+    -7.993605777301126e-16,
+    1.0000000000000178,
+    1.200000000000001
+   ],
+   "size": 0.7
+  },
+  {
+   "check": "without the row the nut is gone",
+   "ok": true
+  },
+  {
+   "check": "sits up with the row's roll",
+   "ok": true,
+   "roll": -30.100000381469755,
+   "yaw": 30.030025482177752
+  },
+  {
+   "check": "the first squirrel says the player is near",
+   "ok": true,
+   "nearCm": 316.22776634503225,
+   "nearestCm": 316.2277663456709
+  },
+  {
+   "check": "back on the baked day",
+   "ok": true,
+   "offBakedCm": 0.0,
+   "key": 1450
+  },
+  {
+   "check": "a silent solo leader reports nothing",
+   "ok": true
+  },
+  {
+   "check": "leading for somebody it reports every squirrel as it plays",
+   "ok": true,
+   "reports": 2,
+   "bad": [],
+   "first": [
+    "-12625.7325",
+    "22817.2325",
+    "-314.88",
+    "46.865215",
+    "-18.801785",
+    "0",
+    "1.0",
+    "1",
+    "272.686456"
+   ]
+  },
+  {
+   "check": "follows again",
+   "ok": true
+  },
+  {
+   "check": "out of the room: the baked day",
+   "ok": true
+  }
+ ],
+ "runPicture": {
+  "eyeCm": [
+   427.5,
+   -1160.0,
+   48.35000000000002
+  ]
+ },
+ "mouthPicture": {
+  "eyeCm": [
+   467.5,
+   -1025.000411858642,
+   38.35
+  ]
+ },
+ "pawsPicture": {
+  "eyeCm": [
+   467.5,
+   -1025.0001850600104,
+   38.35
+  ]
+ },
+ "sitPicture": {
+  "eyeCm": [
+   542.1410161513776,
+   -941.4359354565705,
+   48.35
+  ]
+ },
+ "problems": []
+}

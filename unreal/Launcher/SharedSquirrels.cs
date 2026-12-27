@@ -10,9 +10,15 @@ namespace Lunden.Launcher;
 //   - the game says whether its player is near a squirrel (`shared sq 1|0`, SQUIRRELS.sync.enter/leave with hysteresis,
 //     decided by the game); near and connected the launcher tells the room 'on', otherwise 'off' (also again after a new
 //     welcome: the room forgets the connection's flag);
-//   - told it leads with somebody else present ('L' lead, n > 0), it yields: 'off' (the room makes the next earliest player
-//     the leader) and 'on' again after YieldMs, so it comes back as the newest player and follows. A Windows leader would
-//     send nothing and leave web followers without poses. Alone (n 0) it stays the silent solo leader, as a web solo visitor.
+//   - #3350: told it leads with somebody else present ('L' lead, n > 0), it leads them with its own squirrels: the row's
+//     lead cell is 2, the game reports every squirrel as it plays here (`shared sq s` + 10 x (x y z yaw roll clip rate
+//     ground nearM), Unreal cm and degrees, clip -1 hidden in the drey or snow, ground 1 on the ground, nearM the nearest
+//     player's distance in m; an empty cell for a squirrel not reported) and Next sends the web's 's' snapshot every
+//     EveryMs (Web: squirrelsync.js encodeAnimal from the pose squirrels.js would show, snapshotAnimals' drawDist and
+//     byte limit, nearest first), and once an empty 'n' (no nuts lying out: Unreal has no NutField of its own).
+//     A game that reports nothing within ReportMs yields as before: 'off' (the room makes the next earliest player the
+//     leader) and 'on' again after YieldMs, so it comes back as the newest player and follows.
+//     Alone (n 0) it stays the silent solo leader, as a web solo visitor.
 //   - a follower adopts each 's' as SquirrelSync.adopt does (the velocity from the last pose, capped, for the glide's dead
 //     reckoning, max 0.6 s) and writes one row:
 //       sq follow lead on + 10 x (x y z yaw roll clip rate)
@@ -31,6 +37,10 @@ internal sealed class SharedSquirrels
     internal const int MaxNuts = 20, MaxDrops = 18; // SQUIRRELS.maxNuts, NUT_DROPS.max
     const double Haunch = .065; // src/squirrels.js HAUNCH (m)
     internal const long YieldMs = 3000, MaxYieldMs = 60_000;
+    internal const long EveryMs = 500, ReportMs = 3000; // SQUIRRELS.sync.every; #3350: a leader's game must report within this
+    internal const int ReportCells = 9; // x y z yaw roll clip rate ground nearM
+    const double DrawDist = 150; // SQUIRRELS.drawDist (m): snapshotAnimals leaves out an animal nobody is this near
+    const int Bytes = 480; // SQUIRRELS.sync.bytes
     // src/squirrelsync.js STATES (the wire's state index)
     internal static readonly string[] States = ["perch", "leap", "down", "up", "forage", "search", "fetch", "eat", "toTree", "flee", "approach", "take"];
     internal const int Idle = 0, Run = 1, Climb = 3, Eat = 4; // export-squirrels.js SQUIRREL_CLIPS: idle, run, flick, climb, eat
@@ -42,7 +52,10 @@ internal sealed class SharedSquirrels
     sealed record Nut(int Born, string? Row);
     Nut?[] ground = new Nut?[MaxNuts], drops = new Nut?[MaxNuts];
     readonly int?[] floors = new int?[MaxNuts], taken = new int?[MaxNuts];
-    bool wanted, on, lead, yieldNow;
+    bool wanted, on, lead, yieldNow, nutsSent;
+    int others;
+    readonly double[]?[] reports = new double[]?[Animals.Length];
+    long reportAt = long.MinValue / 2, leadAt = long.MinValue / 2, lastSent = long.MinValue / 2;
     long lastSnap = long.MinValue / 2, yieldUntil = long.MinValue / 2, lastYield = long.MinValue / 2, backoff = YieldMs;
     internal Func<long> Clock = () => Environment.TickCount64; // (tests)
 
@@ -56,7 +69,10 @@ internal sealed class SharedSquirrels
 
     internal void Reset()
     {
-        on = lead = yieldNow = false;
+        on = lead = yieldNow = nutsSent = false;
+        others = 0;
+        Array.Clear(reports);
+        reportAt = leadAt = lastSent = long.MinValue / 2;
         own = result = "";
         request = null;
         held = null;
@@ -77,6 +93,7 @@ internal sealed class SharedSquirrels
             wanted = f[2] == "1";
             return true;
         }
+        if (f.Length == 3 + Animals.Length * ReportCells && f[2] == "s") return Report(f);
         if (!(f.Length == 5 && f[2] == "t" || f.Length == 11 && f[2] == "p" || f.Length == 6 && f[2] == "f") ||
             !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int s) || s >= MaxNuts ||
             !int.TryParse(f[4], NumberStyles.None, CultureInfo.InvariantCulture, out int b) || b > 1_000_000_000 ||
@@ -117,6 +134,81 @@ internal sealed class SharedSquirrels
 
     bool Pending => result == "pending" && request != null && Clock() - request.At < 6000;
 
+    /// <summary>#3350: the game's own squirrels as it plays them (`shared sq s` + 10 x ReportCells); an empty first cell: not
+    /// reported. Taken only while the row asks for it (leading for somebody).</summary>
+    bool Report(string[] f)
+    {
+        if (!LeadsOthers) return false;
+        var next = new double[]?[Animals.Length];
+        for (int a = 0; a < Animals.Length; a++)
+        {
+            int at = 3 + a * ReportCells;
+            if (f[at].Length == 0) continue;
+            var v = new double[ReportCells];
+            for (int j = 0; j < ReportCells; j++)
+                if (!double.TryParse(f[at + j], NumberStyles.Float, CultureInfo.InvariantCulture, out v[j]) || !double.IsFinite(v[j]) ||
+                    Math.Abs(v[j]) > (j < 3 ? 500000 : 1e6)) return false;
+            if (v[5] < -1 || v[5] > Eat || v[5] != Math.Floor(v[5])) return false;
+            next[a] = v;
+        }
+        Array.Copy(next, reports, next.Length);
+        reportAt = Clock();
+        return true;
+    }
+
+    /// <summary>Leading the room's squirrels with somebody else near (the row's lead 2: the game reports).</summary>
+    bool LeadsOthers => lead && on && others > 0;
+
+    /// <summary>#3350: squirrelsync.js encodeAnimal for a reported pose: the inverse of Unreal (the brain's point HAUNCH ahead
+    /// of the haunch along the body, the web's yaw, pitch and rise from the nose-up roll, run from the clip's rate) and the
+    /// state squirrels.js pose would draw that clip from: eat; up / down on a trunk (nose up / down); a run along a limb
+    /// 'up', on the ground 'forage'; still on a perch 'perch', on the ground sitting up 'search', else 'forage'; in the
+    /// drey 'perch' (the web's 'nest' goes over the wire as 'perch').</summary>
+    internal static double[] Web(int animal, double[] r)
+    {
+        var (scale, speed) = Animals[animal];
+        double roll = -r[4] * Math.PI / 180, yaw = Math.IEEERemainder(-r[3] * Math.PI / 180, 2 * Math.PI);
+        int clip = (int)r[5];
+        bool ground = r[7] >= .5;
+        double pitch = roll, rise = 0, run = 0;
+        string state;
+        if (clip == Climb) state = roll >= 0 ? "up" : "down";
+        else if (clip == Run)
+        {
+            run = Math.Round(Math.Max(.1, r[6] / speed), 1);
+            state = ground ? "forage" : "up";
+            if (ground) pitch = 0;
+        }
+        else if (clip == Eat || clip >= 0 && ground)
+        {
+            rise = Math.Round(Math.Clamp(roll / 1.05, 0, 1), 1); // (the wire carries rise to 0.1: the rest goes in the pitch)
+            pitch = roll - rise * 1.05;
+            state = clip == Eat ? "eat" : rise > .5 ? "search" : "forage";
+        }
+        else state = "perch";
+        double back = Haunch * scale, cp = Math.Cos(pitch), sp = Math.Sin(pitch);
+        double x = r[0] / 100, y = r[2] / 100, z = r[1] / 100;
+        return [x + Math.Sin(yaw) * cp * back, y + sp * back, z + Math.Cos(yaw) * cp * back, yaw, pitch, rise, run, Array.IndexOf(States, state), 0];
+    }
+
+    static string R(double v, int places) => (Math.Round(v, places) + 0.0).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>squirrelsync.js snapshotAnimals over the reports: nearest first, none beyond DrawDist, within Bytes.</summary>
+    internal string? Snapshot()
+    {
+        var cells = new string?[Animals.Length];
+        int n = 0;
+        foreach (int a in Enumerable.Range(0, Animals.Length).Where(a => reports[a] is { } r && r[8] <= DrawDist).OrderBy(a => reports[a]![8]))
+        {
+            var w = Web(a, reports[a]!);
+            cells[a] = "[" + string.Join(',', w.Select((v, i) => i < 5 ? R(v, 2) : i < 7 ? R(v, 1) : R(v, 0))) + "]";
+            if (Wire(cells).Length > Bytes) { cells[a] = null; break; }
+            n++;
+        }
+        return n > 0 ? Wire(cells) : null;
+        static string Wire(string?[] c) => "{\"t\":\"sq\",\"k\":\"s\",\"a\":[" + string.Join(',', c.Select(x => x ?? "null")) + "]}";
+    }
+
     void Reply(JsonElement m, bool accepted)
     {
         if (!sent || request is not { } r || result != "pending" ||
@@ -144,6 +236,7 @@ internal sealed class SharedSquirrels
         if (on && (!wanted || yieldNow))
         {
             on = lead = false;
+            others = 0;
             Array.Clear(ground);
             Array.Clear(taken);
             if (yieldNow)
@@ -166,6 +259,25 @@ internal sealed class SharedSquirrels
             sent = true;
             return request!.Wire;
         }
+        if (LeadsOthers)
+        {
+            // #3350: our squirrels for the others, while the game reports them; a game that does not yields as before
+            if (now - Math.Max(reportAt, leadAt) > ReportMs)
+            {
+                yieldNow = true;
+                return Next();
+            }
+            if (!nutsSent)
+            {
+                nutsSent = true;
+                return "{\"t\":\"sq\",\"k\":\"n\",\"v\":[]}";
+            }
+            if (now - lastSent >= EveryMs && now - reportAt <= ReportMs && Snapshot() is { } snapshot)
+            {
+                lastSent = now;
+                return snapshot;
+            }
+        }
         return null;
     }
 
@@ -186,9 +298,16 @@ internal sealed class SharedSquirrels
                 break;
             case "L":
                 bool off = m.TryGetProperty("off", out var o) && o.ValueKind == JsonValueKind.True;
+                bool was = LeadsOthers;
                 lead = !off && m.TryGetProperty("lead", out var l) && l.ValueKind == JsonValueKind.True;
-                if (lead && on && m.TryGetProperty("n", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out int others) && others > 0)
-                    yieldNow = true;
+                others = lead && m.TryGetProperty("n", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out int count) ? Math.Max(0, count) : 0;
+                if (LeadsOthers && !was)
+                {
+                    // #3350: from now on the game has ReportMs to report its squirrels; the followers' nuts once
+                    leadAt = Clock();
+                    nutsSent = false;
+                    Array.Clear(reports);
+                }
                 break;
             case "s" when !lead && on && m.TryGetProperty("a", out var a) && a.ValueKind == JsonValueKind.Array && a.GetArrayLength() == Animals.Length:
                 Adopt(a);
@@ -381,7 +500,8 @@ internal sealed class SharedSquirrels
     {
         long now = Clock();
         bool follow = Following;
-        var cells = new List<string> { "sq", follow ? "1" : "0", lead ? "1" : "0", on ? "1" : "0" };
+        // (#3350: lead 2 while leading for somebody: the game reports its squirrels)
+        var cells = new List<string> { "sq", follow ? "1" : "0", LeadsOthers ? "2" : lead ? "1" : "0", on ? "1" : "0" };
         for (int a = 0; a < poses.Length; a++)
         {
             if (poses[a] is not { } p) { cells.AddRange(Enumerable.Repeat("-", 7)); continue; }

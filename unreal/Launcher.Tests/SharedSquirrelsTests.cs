@@ -105,9 +105,13 @@ public sealed partial class PlayerBridgeTests
         Assert.Equal("0", Row()[1]);
         Receive(Snap(14));
         Assert.Equal("1", Row()[1]);
-        // told to lead with somebody else near: yield ('off'), then 'on' again after YieldMs
+        // told to lead with somebody else near: the row asks the game for its squirrels (lead 2, #3350); a game that
+        // reports nothing within ReportMs yields ('off'), then 'on' again after YieldMs
         Receive("""{"t":"sq","k":"L","lead":true,"n":1}""");
-        Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
+        Assert.Equal("""{"t":"sq","k":"n","v":[]}""", room.Next()!.Json);
+        Assert.Equal(new[] { "sq", "0", "2", "1" }, Row()[..4]);
+        now += SharedSquirrels.ReportMs; Assert.Null(room.Next());
+        now += 1; Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
         Assert.Equal(new[] { "sq", "0", "0", "0" }, Row()[..4]);
         Receive("""{"t":"sq","k":"L","off":true}""");
         Receive(Snap(15)); // (not on: a stray snapshot is not adopted)
@@ -116,7 +120,8 @@ public sealed partial class PlayerBridgeTests
         now += 1; Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
         // led again soon after: the wait doubles; alone (n 0) it stays the silent solo leader
         Receive("""{"t":"sq","k":"L","lead":true,"n":1}""");
-        Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
+        Assert.Equal("""{"t":"sq","k":"n","v":[]}""", room.Next()!.Json);
+        now += SharedSquirrels.ReportMs + 1; Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
         now += SharedSquirrels.YieldMs; Assert.Null(room.Next());
         now += SharedSquirrels.YieldMs; Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
         Receive("""{"t":"sq","k":"L","lead":true,"n":0}""");
@@ -129,6 +134,87 @@ public sealed partial class PlayerBridgeTests
         Receive("""{"t":"w","i":"me"}""");
         Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
         Assert.All(Row()[4..], c => Assert.Equal("-", c));
+    }
+
+    // #3350: the game's report of its own squirrels as the web's encodeAnimal: back through Unreal it is the same pose
+    static string Report(params (int Animal, double[] Cells)[] rows)
+    {
+        var cells = Enumerable.Repeat("", SharedSquirrels.Animals.Length * SharedSquirrels.ReportCells).ToArray();
+        foreach (var (a, c) in rows)
+            for (int j = 0; j < c.Length; j++) cells[a * SharedSquirrels.ReportCells + j] = c[j].ToString(CultureInfo.InvariantCulture);
+        return "shared\tsq\ts\t" + string.Join('\t', cells);
+    }
+
+    [Fact]
+    public void SharedSquirrelsWindowsLeaderSendsItsOwnSquirrels()
+    {
+        // (x y z yaw roll clip rate ground nearM): a climb nose up, a run over the ground, eating sitting up, sitting up
+        // on the ground, still on a perch, a head-first descent
+        double[][] poses = [[1000, -2000, 350, 30, -70, 3, 1, 0, 5], [-300, 450, 12, -120, 0, 1, 1.5, 1, 9],
+            [50, 60, 4, 170, -40, 4, 1, 1, 2], [70, 80, 3, 10, -55, 0, 1, 1, 30], [900, 900, 650, 45, -8, 0, 1, 0, 60],
+            [100, 100, 300, 200, 75, 3, 1, 0, 1]];
+        for (int a = 0; a < poses.Length; a++)
+        {
+            var w = SharedSquirrels.Web(a, poses[a]);
+            var back = SharedSquirrels.Unreal(a, w[0], w[1], w[2], w[3], w[4], w[5], w[6], (int)w[7]);
+            for (int i = 0; i < 3; i++) Assert.InRange(Math.Abs(back[i] - poses[a][i]), 0, .01);
+            Assert.InRange(Math.Abs(Math.IEEERemainder(back[3] - poses[a][3], 360)), 0, .01);
+            Assert.InRange(Math.Abs(back[4] - poses[a][4]), 0, .01);
+            Assert.Equal(poses[a][5], back[5]);
+            Assert.InRange(Math.Abs(back[6] - poses[a][6]), 0, .1 * SharedSquirrels.Animals[a].Speed);
+        }
+        string[] states = ["up", "forage", "eat", "search", "perch", "down"];
+        Assert.Equal(states, poses.Select((r, a) => SharedSquirrels.States[(int)SharedSquirrels.Web(a, r)[7]]));
+        Assert.Equal("perch", SharedSquirrels.States[(int)SharedSquirrels.Web(0, [0, 0, 900, 0, 0, -1, 1, 0, 3])[7]]); // in the drey
+
+        long now = 1000;
+        var room = new SharedRoom();
+        room.Squirrels.Clock = () => now;
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+        string[] Row() => room.Snapshot("me").Split('\n').Single(r => r.StartsWith("sq\t", StringComparison.Ordinal)).Split('\t');
+        Receive("""{"t":"w","i":"me"}""");
+        Assert.True(room.Offer("shared\tsq\t1"));
+        Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
+        Receive("""{"t":"sq","k":"L","lead":true,"n":0}""");
+        string report = Report((0, poses[0]), (2, poses[2]), (7, [1, 2, 3, 0, 0, 0, 1, 1, 400]));
+        Assert.False(room.Offer(report)); // alone: the silent solo leader is not asked
+        Receive("""{"t":"sq","k":"L","lead":true,"n":1}""");
+        Assert.Equal(new[] { "sq", "0", "2", "1" }, Row()[..4]);
+        Assert.Equal("""{"t":"sq","k":"n","v":[]}""", room.Next()!.Json); // no nuts of our own lying out
+        Assert.Null(room.Next()); // nothing reported yet
+        Assert.True(room.Offer(report));
+        using (var snap = JsonDocument.Parse(room.Next()!.Json))
+        {
+            var a = snap.RootElement.GetProperty("a");
+            Assert.Equal(SharedSquirrels.Animals.Length, a.GetArrayLength());
+            Assert.Equal(JsonValueKind.Null, a[7].ValueKind); // beyond SQUIRRELS.drawDist of every player
+            Assert.Equal(JsonValueKind.Null, a[1].ValueKind); // not reported
+            var web = SharedSquirrels.Web(2, poses[2]);
+            Assert.Equal(Math.Round(web[0], 2), a[2][0].GetDouble());
+            Assert.Equal(7, a[2][7].GetInt32()); // eat
+            Assert.Equal(3, a[0][7].GetInt32()); // up
+        }
+        now += SharedSquirrels.EveryMs - 1; Assert.Null(room.Next());
+        now += 1; Assert.StartsWith("""{"t":"sq","k":"s",""", room.Next()!.Json);
+        // ten squirrels near: the nearest first, no more than SQUIRRELS.sync.bytes
+        Assert.True(room.Offer(Report(Enumerable.Range(0, 10).Select(a => (a, new double[] { -12345.67 + a, 23456.78, 1234.56, 123.4, -45.6, 1, 1.7, 1, 10 - a })).ToArray())));
+        now += SharedSquirrels.EveryMs;
+        string full = room.Next()!.Json;
+        Assert.InRange(full.Length, 1, 480);
+        using (var snap = JsonDocument.Parse(full))
+        {
+            var a = snap.RootElement.GetProperty("a");
+            int shown = Enumerable.Range(0, 10).Count(i => a[i].ValueKind != JsonValueKind.Null);
+            Assert.InRange(shown, 1, 10);
+            Assert.All(Enumerable.Range(0, 10), i => Assert.Equal(i >= 10 - shown, a[i].ValueKind != JsonValueKind.Null));
+        }
+        // the game stops reporting: after ReportMs it yields to the others as before
+        now += SharedSquirrels.ReportMs + 1;
+        Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
     }
 
     [Fact]
@@ -343,12 +429,14 @@ public sealed partial class PlayerBridgeTests
                     await Task.Delay(60, CancellationToken.None);
                 }
             }
+            string? reporting = null; // #3350: the game's report of its squirrels, sent every other frame while set
+            int beat = 0;
             async Task<JsonElement> Heard(System.Collections.Concurrent.ConcurrentQueue<JsonElement> inbox, Func<JsonElement, bool> want)
             {
                 while (true) {
                     if (ct.IsCancellationRequested) throw new TimeoutException(Fail());
                     while (inbox.TryDequeue(out var m)) if (want(m)) return m;
-                    await Sync(bridge, Frame());
+                    await Sync(bridge, reporting != null && beat++ % 2 == 0 ? reporting : Frame());
                     await Task.Delay(40, CancellationToken.None);
                 }
             }
@@ -380,14 +468,30 @@ public sealed partial class PlayerBridgeTests
             await Heard(inbox, m => Leads(m, 0));
             web.StandardInput.WriteLine("quit");
             await web.WaitForExitAsync(ct);
-            // 4. Near and alone the Windows player leads silently (its baked day); a web player comes later: the Windows
-            // player yields, the web player leads and the Windows player follows it after the yield's wait.
+            // 4. Near and alone the Windows player leads silently (its baked day); a web player comes later and follows:
+            // #3350: the Windows player leads it with the squirrels its game reports, and the web player adopts them (the
+            // round trip: the web's pose shows in Unreal as the game reported it). When the game stops reporting, the
+            // Windows player yields, the web player leads and the Windows player follows it after the yield's wait.
             await Row(r => r[2] == "1" && r[3] == "1", "shared\tsq\t1");
             (web, inbox) = Web();
             await Heard(inbox, m => Ev(m, "welcome"));
             web.StandardInput.WriteLine("pose 5 -12 0.3 40 -0.4 0 0.5 0 search");
             web.StandardInput.WriteLine("near 1");
             await Heard(inbox, m => Ev(m, "L") && !m.GetProperty("lead").GetBoolean());
+            double[] climb = [1000, -2000, 350, 30, -70, 3, 1, 0, 5], eat = [-150, 720, 6, 170, -40, 4, 1, 1, 2];
+            reporting = Report((1, climb), (4, eat));
+            var adopted = (await Heard(inbox, m => Ev(m, "s") && m.GetProperty("a")[1].ValueKind == JsonValueKind.Array)).GetProperty("a");
+            Assert.Equal(JsonValueKind.Null, adopted[0].ValueKind);
+            foreach (var (animal, pose) in new[] { (1, climb), (4, eat) })
+            {
+                var q = adopted[animal].EnumerateArray().Select(v => v.GetDouble()).ToArray();
+                var shown = SharedSquirrels.Unreal(animal, q[0], q[1], q[2], q[3], q[4], q[5], q[6], (int)q[7]);
+                for (int i = 0; i < 3; i++) Assert.InRange(Math.Abs(shown[i] - pose[i]), 0, 1.5);
+                Assert.InRange(Math.Abs(Math.IEEERemainder(shown[3] - pose[3], 360)), 0, 1);
+                Assert.InRange(Math.Abs(shown[4] - pose[4]), 0, 1);
+                Assert.Equal(pose[5], shown[5]);
+            }
+            reporting = null;
             await Heard(inbox, m => Leads(m, 0));
             var sitting = SharedSquirrels.Unreal(5, -12, .3, 40, -.4, 0, .5, 0, 5);
             await Heard(inbox, m => Leads(m, 1));

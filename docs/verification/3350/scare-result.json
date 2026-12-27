@@ -1,0 +1,113 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "squirrel": "Parkekorren",
+ "hour": 6.2364,
+ "checks": [
+  {
+   "check": "a still player 3 m off does not frighten it",
+   "ok": true,
+   "scares": 0
+  },
+  {
+   "check": "a touch frightens it",
+   "ok": true
+  },
+  {
+   "check": "runs to the foot of its trunk and climbs",
+   "ok": true,
+   "offFootCm": 27.01857879311954,
+   "fromBakedCm": 1440.33282784093
+  },
+  {
+   "check": "climbs up and clings at the top",
+   "ok": true,
+   "riseCm": 322.68999999999994
+  },
+  {
+   "check": "a trunk stands where it climbs",
+   "ok": true
+  },
+  {
+   "check": "climbs down head first",
+   "ok": true
+  },
+  {
+   "check": "back on its baked day",
+   "ok": true,
+   "offBakedCm": 0.0
+  },
+  {
+   "check": "a running player frightens it",
+   "ok": true,
+   "reachCm": 750.0
+  },
+  {
+   "check": "the bestiary counts the scares",
+   "ok": true,
+   "actions": {
+    "squirrel:Parkekorren|scare": 2
+   }
+  },
+  {
+   "check": "a still player near it does not frighten it",
+   "ok": true
+  },
+  {
+   "check": "another player running near frightens it",
+   "ok": true,
+   "scares": 3
+  },
+  {
+   "check": "another player rising from a crouch frightens it",
+   "ok": true
+  },
+  {
+   "check": "the other players' scares are not in the local bestiary",
+   "ok": true,
+   "scare": 2
+  }
+ ],
+ "trunks": {
+  "Den stora": [
+   36,
+   37
+  ],
+  "Vitsvansen": [
+   40,
+   42
+  ],
+  "Den smala": [
+   87,
+   88
+  ],
+  "Parkekorren": [
+   66,
+   71
+  ],
+  "G\u00e5rdsekorren": [
+   0,
+   12
+  ],
+  "Tofsen": [
+   0,
+   11
+  ],
+  "Klockan": [
+   24,
+   25
+  ],
+  "R\u00f6dp\u00e4lsen": [
+   6,
+   6
+  ],
+  "Svartsvansen": [
+   16,
+   17
+  ],
+  "Ljusbuken": [
+   19,
+   19
+  ]
+ },
+ "problems": []
+}

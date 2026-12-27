@@ -17,9 +17,12 @@ meet the rule. The squirrel then leaves its baked day (Off) and ScareStep places
     drey: it goes in);
   4 down: the same keys backwards, head first;
   5 back: over the ground at the run speed to where the hour now puts it in its day, and rejoins it.
-Each scare counts Scares and records the bestiary's `squirrel:<name>` `scare` (BPC_LundenBestiary.Record), as the web's
-onScare does for the local player. Deviations: only the local player scares (the web's leader also counts the other
-visitors' ghosts); the flight runs straight (the web's moveTo keeps to the walkable ground); the trunk is one of the
+The other players frighten it too (#3350, the web leader's `cand`: squirrels.js watchPlayer, squirrelbrain.js scared):
+WatchPeers applies the same rule to every BP_LundenPeer that is not away (its feet, SpeedCm, and a rise from its Crouch
+within RoseSeconds, tracked per peer in PeerSeen / PeerCrouched / PeerRoseUntil). Every Windows player plays the same
+baked day and sees the same peers, so they see the same squirrel take fright.
+Each scare counts Scares; only a scare the local player caused (ByMe) records the bestiary's `squirrel:<name>` `scare`
+(BPC_LundenBestiary.Record), as the web's onScare does for the local player alone. Deviations: the flight runs straight (the web's moveTo keeps to the walkable ground); the trunk is one of the
 squirrel's own baked climbs, not any tree of the web's graph; the way back may end with a jump up a trunk when the day
 has climbed one meanwhile.
 """
@@ -31,7 +34,11 @@ import squirrel_motion
 
 V, R, I, B = pp.VEC, pp.REAL, pp.INT, pp.BOOL
 BESTIARY = "/Game/Lunden/Bestiary/BPC_LundenBestiary"
+PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"  # #3350: another player's ghost (build_network_peers.py)
+PEER_TRACK = 16  # the per-peer rise tracking starts afresh beyond this many peers seen (squirrels.js keeps its track at 8)
+ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 K = "KismetSystemLibrary:"
+A = "KismetArrayLibrary:"
 GROUND_CM = 40.0  # the squirrel counts as on the ground with the surface this close under its haunch (*guess*)
 CLIMB_CM = 150.0  # a baked climb that rises this much is a trunk to flee up (*guess*)
 TRUNK_SAME_CM = 100.0  # climbs starting this close together are the same trunk
@@ -44,8 +51,11 @@ VARS = {
     "CalmMax": R, "FleeCm": R, "RunCm": R, "Pick": I, "PhaseT": R, "CalmUntil": R, "WasCrouched": B, "RoseUntil": R,
     "CheckAt": R, "Scares": I, "DiscoveryId": pp.STRING, "Here": V, "HereRot": pp.ROT, "Goal": V, "GroundHit": B, "GroundAt": R,
     "PlayerAt": V, "PlayerSpeed": R, "Best": R, "Reached": B, "Gap": R, "StepCm": R,
+    "ByMe": B, "PeerFright": B, "PeerSeen": pp.array(ACTOR), "PeerCrouched": pp.array(B), "PeerRoseUntil": pp.array(R),
+    "PeerIndex": I,
 }
-FUNCTIONS = ("GroundUnder", "PlayClip", "PoseAt", "Place", "OnGround", "Watch", "StartScare", "ScareCheck", "RunTo", "ScareStep")
+FUNCTIONS = ("GroundUnder", "PlayClip", "PoseAt", "Place", "OnGround", "Watch", "WatchPeers", "StartScare", "ScareCheck", "RunTo",
+             "ScareStep")
 
 
 def now(g):
@@ -170,14 +180,48 @@ def start_scare(bp, me):
     g.set("Pick", index)
     t = g.fork(done, g.y + 400)
     t.set("Scares", t.op("Add_IntInt", A=t.get("Scares"), B=1))
+    t.branch(t.get("ByMe"))  # #3350: the book counts only the local player's scares (squirrels.js onScare: cand[0])
     pc = t.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)  # (the book lives on the player controller)
     t.branch(t.pure(K + "IsValid", Object=pc))
     book = pp.cast_component(t, t.pure("Actor:GetComponentByClass", target=pc, ComponentClass=pp.class_path(BESTIARY)), BESTIARY)
     t.run(pp.class_path(BESTIARY) + ":Record", book, Id=t.get("DiscoveryId"), Action="scare", Times=1)
 
 
+def watch_peers(bp):
+    """WatchPeers (#3350): PeerFright, whether another player's ghost frightens it (squirrelbrain.js scared over the
+    leader's `cand`: within touch, or within the shy reach moving faster than scareSpeed or just risen from a crouch)."""
+    peer_class = u.load_class(None, PEER)
+    if not peer_class:
+        raise RuntimeError("BP_LundenPeer is required for the other players' scares: build the network first")
+    g, _ = pp.function(bp, "WatchPeers")
+    g.set("PeerFright", False)
+    seen = g.pure(A + "Array_Length", TargetArray=g.get("PeerSeen"))
+    g.run(A + "Array_Resize", TargetArray=g.get("PeerSeen"), Size=g.op("SelectInt", A=0, B=seen, bPickA=g.op("Greater_IntInt", A=seen, B=PEER_TRACK)))
+    actors = g.pure("GameplayStatics:GetAllActorsOfClass", result="OutActors", ActorClass=PEER)
+    item, _, _ = g.loop(actors)
+    peer = g.cast(item, ("CastToActor",), u.Actor.static_class(), peer_class)
+    g.branch(g.op("Not_PreBool", A=g.get("Away", PEER, peer)))
+    g.run(A + "Array_AddUnique", TargetArray=g.get("PeerSeen"), NewItem=item)
+    size = g.pure(A + "Array_Length", TargetArray=g.get("PeerSeen"))
+    g.run(A + "Array_Resize", TargetArray=g.get("PeerCrouched"), Size=size)
+    g.run(A + "Array_Resize", TargetArray=g.get("PeerRoseUntil"), Size=g.pure(A + "Array_Length", TargetArray=g.get("PeerSeen")))
+    g.set("PeerIndex", g.pure(A + "Array_Find", TargetArray=g.get("PeerSeen"), ItemToFind=item))
+    crouch = g.get("Crouch", PEER, peer)
+    rose = g.op("BooleanAND", A=g.item(g.get("PeerCrouched"), g.get("PeerIndex")), B=g.op("Not_PreBool", A=crouch))
+    until = g.op("SelectFloat", A=g.op("Add_DoubleDouble", A=now(g), B=g.get("RoseSeconds")),
+                 B=g.item(g.get("PeerRoseUntil"), g.get("PeerIndex")), bPickA=rose)
+    g.run(A + "Array_Set", TargetArray=g.get("PeerRoseUntil"), Index=g.get("PeerIndex"), Item=until, bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("PeerCrouched"), Index=g.get("PeerIndex"), Item=g.get("Crouch", PEER, peer), bSizeToFit=False)
+    d = g.op("Vector_Distance2D", V1=g.pure("Actor:K2_GetActorLocation", target=item), V2=g.get("BakedAt"))
+    reach = g.op("Multiply_DoubleDouble", A=g.get("ShyCm"), B=g.get("ReachFactor"))
+    lively = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("SpeedCm", PEER, peer), B=g.get("ScareSpeedCm")),
+                  B=g.op("Less_DoubleDouble", A=now(g), B=g.item(g.get("PeerRoseUntil"), g.get("PeerIndex"))))
+    hit = g.op("BooleanOR", A=g.op("Less_DoubleDouble", A=d, B=g.get("TouchCm")), B=g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=d, B=reach), B=lively))
+    g.set("PeerFright", g.op("BooleanOR", A=g.get("PeerFright"), B=hit))
+
+
 def scare_check(bp, me):
-    """ScareCheck (every 0.1 s on the baked day): squirrelbrain.js scared() for the local player."""
+    """ScareCheck (every 0.1 s on the baked day): squirrelbrain.js scared() for the local player and (#3350) the others."""
     g, _ = pp.function(bp, "ScareCheck")
     g.run(me + "Watch")
     g.branch(g.op("GreaterEqual_DoubleDouble", A=now(g), B=g.get("CheckAt")))
@@ -189,7 +233,9 @@ def scare_check(bp, me):
     touch = g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=d, B=g.get("TouchCm")), B=g.op("Not_PreBool", A=g.get("Lure")))
     lively = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.get("PlayerSpeed"), B=g.get("ScareSpeedCm")),
                   B=g.op("Less_DoubleDouble", A=now(g), B=g.get("RoseUntil")))
-    g.branch(g.op("BooleanOR", A=touch, B=g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=d, B=reach), B=lively)))
+    g.set("ByMe", g.op("BooleanOR", A=touch, B=g.op("BooleanAND", A=g.op("Less_DoubleDouble", A=d, B=reach), B=lively)))
+    g.run(me + "WatchPeers")  # #3350
+    g.branch(g.op("BooleanOR", A=g.get("ByMe"), B=g.get("PeerFright")))
     ground = g.pure(me + "OnGround", result="Yes")
     g.branch(ground)
     g.run(me + "StartScare")
@@ -301,6 +347,7 @@ def install(bp, me):
     place(bp)
     on_ground(bp, me)
     watch(bp)
+    watch_peers(bp)
     start_scare(bp, me)
     scare_check(bp, me)
     run_to(bp, me)

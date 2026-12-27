@@ -7,7 +7,9 @@ rate with the nose-up roll, an animal the row has no pose for stays on its baked
 (no leader, or out of the room) the squirrel is back on its baked day. The first squirrel tells the launcher whether
 the player is near (TellNear). #2947: the launcher's `sq-carry <animal> mouth|paws` row shows the nut in that squirrel's
 mouth (ahead of the body at the head) or between its paws while it eats (squirrel_carry.py), and hides it without the
-row. With RHI: pictures of the followed squirrel."""
+row. #3350: told it leads for somebody (the row's lead 2), the first squirrel reports every squirrel's pose as it plays
+here (ReportLead: place, yaw, roll, clip or -1 hidden, rate, ground, nearest player in m, in Index order); with lead 1 (alone)
+it reports nothing. With RHI: pictures of the followed squirrel."""
 
 import json
 import math
@@ -59,9 +61,9 @@ def seconds(world, count):
     yield from await_value(lambda: u.GameplayStatics.get_time_seconds(world) >= end, 30, "The PIE world clock stalled")
 
 
-def row(poses, follow=1):
+def row(poses, follow=1, lead=0):
     """The launcher's `sq` row: follow lead on + 10 x 7 cells (poses: index -> [x y z yaw roll clip rate])."""
-    cells = ["sq", str(follow), "0", "1"]
+    cells = ["sq", str(follow), str(lead), "1"]
     for i in range(10):
         cells += [f"{v:g}" for v in poses[i]] if i in poses else ["-"] * 7
     return "\t".join(cells)
@@ -241,6 +243,30 @@ def run():
         positions = day0.get_editor_property("Positions")
         back = on_segment(animal0.get_actor_location(), positions[key], positions[min(key + 1, len(positions) - 1)])
         say("back on the baked day", not day0.get_editor_property("Shared") and back < 2, offBakedCm=back, key=key)
+        # 5b. #3350: alone the silent leader reports nothing; leading for somebody it reports all its squirrels.
+        packet(HEADER + "\n" + row({}, follow=0, lead=1))
+        before = day0.get_editor_property("Reports")
+        yield from seconds(world, 1.2)
+        say("a silent solo leader reports nothing", day0.get_editor_property("Reports") == before)
+        packet(HEADER + "\n" + row({}, follow=0, lead=2))
+        yield from seconds(world, 1.2)
+        cells = [str(c) for c in day0.get_editor_property("Report")]
+        reports = day0.get_editor_property("Reports") - before
+        bad = []
+        for i, (d, a) in enumerate(days):
+            c = cells[i * 9:(i + 1) * 9]
+            at, turn = a.get_actor_location(), a.get_actor_rotation()
+            hidden = d.get_editor_property("Snow") or (not d.get_editor_property("Off") and not d.get_editor_property("Out"))
+            clip = -1 if hidden else d.get_editor_property("ActiveClip")
+            near = min(math.hypot(at.x - pawn.get_actor_location().x, at.y - pawn.get_actor_location().y) / 100, 1e9)
+            ok = (len(c) == 9 and all(c) and math.dist([float(v) for v in c[:3]], [at.x, at.y, at.z]) < 60
+                  and abs(((float(c[3]) - turn.yaw) + 180) % 360 - 180) < 20 and int(c[5]) == clip and c[7] in ("0", "1")
+                  and abs(float(c[8]) - near) < 2)
+            if not ok:
+                bad.append({"i": i, "cells": c, "at": [at.x, at.y, at.z], "yaw": turn.yaw, "clip": clip, "nearM": near})
+        say("leading for somebody it reports every squirrel as it plays", reports >= 1 and len(cells) == 90 and not bad,
+            reports=reports, bad=bad[:3], first=cells[:9])
+        result["report"] = cells
         # 6. Following again, then out of the room: the baked day too.
         packet(HEADER + "\n" + row({0: run_pose}))
         yield from seconds(world, .5)
