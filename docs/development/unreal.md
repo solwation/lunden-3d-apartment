@@ -13176,6 +13176,8 @@ scroll box: number, family and rarity, then name, **Sedd** and src/catbinder.js'
 facts, or **???** and **Oupptäckt**. A source widget cannot be moved or removed, so a book built for a different set
 of cards (or without #2668's card page) is deleted and made anew at the same path (the menu's class reference survives). Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
 mallard are not recorded, then it is; a pony, a squirrel and a fish; the book's cards; a second profile's empty book).
+Walking up to the animals may scare a squirrel, which is found (#3365): the count line expects the book's own found
+cards and accepts no recorded action other than a squirrel's `scare`.
 
 **Hittad (#2667).** src/bestiarystore.js `record(id, action)`: an ordinary play action makes the card seen *and* found
 and counts the action (`row.found`, `row.actions[action]`). `SG_LundenBestiary` keeps `FoundIds` and the counted actions

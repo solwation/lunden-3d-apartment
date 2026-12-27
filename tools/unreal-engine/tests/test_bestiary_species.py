@@ -78,6 +78,12 @@ def seen_ids(book):
     return [str(i) for i in saved.get_editor_property("SeenIds")] if saved else []
 
 
+def found_ids(book):
+    saved = book.get_editor_property("Book")
+    return {"found": [str(i) for i in saved.get_editor_property("FoundIds")],
+            "actions": [str(i) for i in saved.get_editor_property("ActionKeys")]} if saved else {}
+
+
 def saved_ids(profile):
     import uuid
     stored = u.GameplayStatics.load_game_from_slot("LundenBestiary-" + uuid.UUID(profile).hex.upper(), 0)
@@ -295,8 +301,15 @@ def run():
         state = book_state(panel, cards)
         count = sum(1 for row in state["cards"].values() if row["seen"])
         need(state["cards"][duck_id]["seen"] and state["cards"]["pony:Zoey"]["seen"], "The book does not show the seen cards")
-        need(state["count"] == f"Sedda djur: {count} av {len(cards)} · Hittade: 0 av {len(cards)}",  # #2667's found count
-             f"Wrong count line {state['count']}")
+        # #2667's found count. #3365: walking the player up to the animals may scare a squirrel, and a scare is an
+        # ordinary play action (#2947: Record 'scare'), so it is found; any other recorded action is a fault.
+        found = found_ids(book)
+        need(all(key.endswith("|scare") and key.startswith("squirrel:") for key in found.get("actions", [])),
+             f"Unexpected play action recorded: {found}")
+        found_count = len(set(found.get("found", [])) & shown)
+        need(state["count"] == f"Sedda djur: {count} av {len(cards)} · Hittade: {found_count} av {len(cards)}",
+             f"Wrong count line {state['count']}; found {found}")
+        result["incidentalFinds"] = found
         need(set(i for i, row in state["cards"].items() if row["seen"]) == set(stored) & shown, "Book and save disagree")
         result["profileA"] = {"profile": profile_a, "saved": stored, "count": state["count"]}
         n = [card["id"] for card in cards].index("squirrel:Gårdsekorren")
