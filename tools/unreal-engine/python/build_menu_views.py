@@ -34,7 +34,10 @@ VIEWS = {
 }
 UMG = "/Script/UMG."
 # #3125: what Esc and B call (None: take the view away); Djurbok has its own, one step back at a time (bestiary_ui.py)
-CLOSE = {"Boards": "CloseBoards", "Stats": None, "Tasks": None, "Look": "Done", "Players": "Done", "Reset": "Cancel", "Report": "CloseReport"}
+CLOSE = {"Boards": "CloseBoards", "Stats": None, "Tasks": "CloseTasks", "Look": "Done", "Players": "Done", "Reset": "Cancel", "Report": "CloseReport"}
+# #3344: more keys that close a view, not on a held key's repeats (#2888: E opens the note in the cup cabinet and closes it;
+# CloseTasks then gives the game its input back, which taking the view away alone does not)
+ALSO = {"Tasks": ("E",)}
 FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "Reset": "BtnNo"}  # the other views focus a button in their own Construct
 MAIN = ("BtnApply", "BtnNew", "BtnYes", "LoginButton", "SendButton")  # .card .go: what the view is opened to do
 SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(look.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
@@ -149,7 +152,13 @@ def keys(name, bp):
     g = pp.Graph(editor, pp.out(start, "then"), bp)
     pressed = lambda key: g.pure("KismetInputLibrary:EqualEqual_KeyKey", B=key, A=g.pure(  # noqa: E731
         "KismetInputLibrary:GetKey", Input=pp.out(start, "InKeyEvent")))
-    other = g.fork(g.branch(g.op("BooleanOR", A=pressed("Escape"), B=pressed("Gamepad_FaceButton_Right"))), 450)
+    close = g.op("BooleanOR", A=pressed("Escape"), B=pressed("Gamepad_FaceButton_Right"))
+    if name in ALSO:
+        for key in ALSO[name]:
+            close = g.op("BooleanOR", A=close, B=pressed(key))
+        first = g.op("Not_PreBool", A=g.pure("KismetInputLibrary:InputEvent_IsRepeat", Input=pp.out(start, "InKeyEvent")))
+        close = g.op("BooleanAND", A=close, B=first)
+    other = g.fork(g.branch(close), 450)
     g.run(me + CLOSE[name] if CLOSE[name] else UMG + "Widget:RemoveFromParent")
     g.ret(ReturnValue=g.pure(UMG + "WidgetBlueprintLibrary:Handled"))
     other.ret(ReturnValue=other.pure(UMG + "WidgetBlueprintLibrary:Unhandled"))
