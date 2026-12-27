@@ -1,4 +1,5 @@
 [
+  {"id": 2400, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet bär du tomtens julklapp i handen som andra saker, i en av de fem platserna.", "issues": [3239]},
   {"id": 2399, "date": "2026-12-27", "text": "I en kommande version av spelet har uppdragslappen menyns utseende igen och stängs även med B på handkontrollen.", "platform": "unreal", "issues": [3344]},
   {"id": 2398, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet blir Djurbokens foton av djur utomhus inte längre svarta.", "issues": [3303]},
   {"id": 2397, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet följer bildfrekvensen skärmen, så menyerna och pausen inte längre värmer upp datorn i onödan.", "issues": [3317]},
