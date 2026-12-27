@@ -1,0 +1,19 @@
+{
+ "issue": 3343,
+ "groups": {
+  "saber": "s",
+  "blasters": "b",
+  "wands": "w",
+  "flashlight": "f",
+  "bow": "a",
+  "harpoon": "h",
+  "binoculars": "k",
+  "sprayCans": "c"
+ },
+ "rifle": {
+  "id": "furn_rifle",
+  "thing": 61,
+  "room": "t61"
+ },
+ "things": 65
+}

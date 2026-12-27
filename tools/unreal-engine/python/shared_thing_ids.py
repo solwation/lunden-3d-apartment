@@ -8,7 +8,11 @@ named by their stock place (`furn_life_<store>_<slot>`). The launcher shows the 
 the thing `z<i>` (unreal/Launcher/SharedLife.cs Items, the same table) and turns the hand's take / put / home into `li`
 records, so the game shares them as any other thing. Their contents (slices left, what lies on the board) stay local.
 """
+import json
+from pathlib import Path
 import re
+
+CONTRACT = Path(__file__).resolve().parents[1] / "shared-things-contract.json"  # #3343 (shared-things-contract.mjs)
 
 RULES = (
     (r"furn_remote_.*", lambda m: "e0"),            # main.js thingShare.register('e0', remote)
@@ -21,6 +25,16 @@ RULES = (
     # #2341: register(`y${fries.bunches.indexOf(b)}`): a FriesBunch by its index in the pool; Unreal's servings by slot
     # (fryer_fries.bunch_ids: kitchen-fries-bunch, kitchen-fries-bunch-2 … -9)
     (r"kitchen-fries-bunch(?:-(\d+))?", lambda m: f"y{int(m[1] or 1) - 1}"),
+    # #3343: the weapons and tools (main.js #1975: for (const [g, list] of [['s', [saber]], ['b', toys.blasters], ['w', toys.wands],
+    # …, ['a', [bow]], ['h', [harpoon]], ['k', [binoculars]], ['c', elCabinet.cans]]) list.forEach((it, i) => register(`${g}${i}`)))
+    (r"furn_saber", lambda m: "s0"),                    # saber-contract.json (saber_hand.items)
+    (r"furn_nerf_blaster_(\d+)", lambda m: f"b{m[1]}"),  # export-nerf.js NERF_IDS: toys.js blasters [0, 1, 2]
+    (r"furn_wand_(\d+)", lambda m: f"w{m[1]}"),         # export-home-things.js: new Wand(…, i) for i of [0, 1, 2]
+    (r"furn_bow", lambda m: "a0"),
+    (r"furn_harpoon", lambda m: "h0"),                  # harpoon-contract.json (harpoon_hand.items)
+    (r"furn_binoculars", lambda m: "k0"),
+    (r"furn_spray_(\d+)", lambda m: f"c{m[1]}"),        # spray-contract.mjs: SPRAY.cans order = elCabinet.cans (spray_hand.items)
+    # the rifle is one of world.things (#1976 register(`t${i}`)): shared-things-contract.json `rifle` (thing_ids)
 )
 LIFE = {  # #2341: export id -> the launcher's wire id (SharedLife.Items, in this order)
     "furn_life_boardRack_0": "z0",  # the cutting board (LIFE_TOOLS.stock ['board', 'boardRack', 0])
@@ -28,7 +42,7 @@ LIFE = {  # #2341: export id -> the launcher's wire id (SharedLife.Items, in thi
     "furn_life_pantry_1": "z2",  # the hot-dog buns (['bunBag', 'pantry', 1])
     "furn_life_fridge_11": "z3",  # the sausage pack (['sausagePack', 'fridge', 11])
 }
-MAX = {"e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "i": 1, "t": 160, "g": 1, "y": 24, "z": len(LIFE)}  # src/config.js THING_SYNC.max for these groups
+MAX = {"s": 4, "b": 8, "w": 8, "a": 1, "h": 1, "k": 2, "c": 12, "e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "i": 1, "t": 160, "g": 1, "y": 24, "z": len(LIFE)}  # src/config.js THING_SYNC.max for these groups
 
 
 def living_ids(measurements):
@@ -43,6 +57,8 @@ def thing_ids(measurements):
     """{export id: room id} for every carry item that the web shares as a thing."""
     found = {}
     living = living_ids(measurements)
+    rifle = json.loads(CONTRACT.read_text(encoding="utf-8"))["rifle"]  # #3343: the rifle is t<its index in world.things>
+    living[rifle["id"]] = f"t{rifle['thing']}"
     for item in measurements["interaction"]["carry"]["items"]:
         for pattern, wire in RULES + ((r".*", lambda m: LIFE.get(m[0]) or living.get(m[0])),):
             m = re.fullmatch(pattern, item["id"])

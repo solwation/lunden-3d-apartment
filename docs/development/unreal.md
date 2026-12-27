@@ -1543,7 +1543,13 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
   things follow the room as on the web (`src/thingshare.js`, `src/thingsync.js`, room `cloudflare/things.js`): the TV
   remote is `e0`, the basketball `o0`, the hall flashlight `f0` and fruit slot N `qN` (`shared_thing_ids.py`, from
-  `main.js`'s `thingShare.register`). The launcher's `SharedRoom` keeps the room's state of every thing heard of since the
+  `main.js`'s `thingShare.register`). #3343: the weapons and tools follow #1975's groups (`main.js`, each list in its
+  own order): the saber `s0`, the Nerf blasters `b0`–`b2`, the wands `w0`–`w2`, the bow `a0`, the harpoon `h0`, the
+  binoculars `k0` and the spray cans `c0`–`c5` (`furn_spray_<i>`), and the rifle is `t61`, its index in `world.things`
+  (`shared-things-contract.mjs` builds `buildFurniture` in Node and checks the group line; `shared_thing_ids.CONTRACT`).
+  The saber, harpoon, rifle and cans are carry items only through `build_hand.py`, so the builder adds their contract rows
+  the same way. A thing lying in its own store slot (`ItemPlaces` = `ItemHomeSlots`) is `home` wherever its front has taken it:
+  the rifle rides its drawer out and back without a put. The launcher's `SharedRoom` keeps the room's state of every thing heard of since the
   welcome and writes it to the Shared table as `things <welcomes>` and `th <id> <rev> <mode> <mine> <refused> [x y z
   pitch yaw roll]` rows (Unreal cm and degrees). The game sends `shared\tth\t<id>\ttake|home` and `...\tput\t<x y z pitch
   yaw roll>`, which the launcher turns into the web's `{t:'th', i, k, n, p, q}` (`ThingSpace.cs`: metres, and the web
@@ -12732,8 +12738,8 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   lies flat on its side with the clatter for 120 s), a fresh one comes up from 12 cm below from 0.75 s and clicks in at 1.2 s
   (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
   blips in `magOut` / `magIn` are baked as squares. A shot breaks a standing cup, glass, bottle or the coffee
-  jug (#263, `breaking.js`: #3240, "Darts break cups" below). Where it differs: the cat's hiss and flight (`cat.hurt`) and
-  the room's shared copy of the rifle (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
+  jug (#263, `breaking.js`: #3240, "Darts break cups" below). Where it differs: the cat's hiss and flight (`cat.hurt`)
+  is not ported (the room's shared copy of the rifle is, #3343: `t61`, `BPC_LundenSharedThings`); Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
 - **Hearts and PvP points (#3077).** `BPC_LundenCombat` (`build_combat.py`, player-extensions.json row `Combat` on the

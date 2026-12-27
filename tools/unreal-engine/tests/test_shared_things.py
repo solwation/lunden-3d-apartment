@@ -5,7 +5,8 @@ xUnit test drives the same rows through a local Worker) from this script instead
 presses for the hand. Checks: a welcome lays the remote where the room has it; our take and put are told with the room's
 ids; a thing another player holds is hidden and cannot be taken; one they put down lies there and can be taken; a refused
 take leaves our hand; home again; a second welcome (reconnect) keeps the room's place; after a later welcome with
-Joined flapping (#3091) another player's first take of the remote hides it. Run: copy this file to
+Joined flapping (#3091) another player's first take of the remote hides it; #3343: the weapons follow the web's ids, one held by
+another is gone, ones put down lie there and can be taken, and the rifle riding its opened drawer stays home. Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_shared_things
 Writes Saved/SharedThings2616/result.json; logs LUNDEN_SHARED_THINGS_TEST_OK.
@@ -228,6 +229,46 @@ def run():
                 seen=share.get_editor_property("SeenRev")[k["e0"]])
             yield from sync("", joined=False)
             say(f"offline brings it home after welcome {welcome}", visible("e0") and not share.get_editor_property("HeldByOther")[k["e0"]])
+        # 11. #3343: the weapons and tools (main.js #1975 groups; the rifle is world.things' t61).
+        want = {"furn_saber": "s0", "furn_harpoon": "h0", "furn_bow": "a0", "furn_binoculars": "k0", "furn_rifle": "t61",
+                **{f"furn_nerf_blaster_{i}": f"b{i}" for i in range(3)}, **{f"furn_wand_{i}": f"w{i}" for i in range(3)},
+                **{f"furn_spray_{i}": f"c{i}" for i in range(6)}}
+        wrong = {i: (result["ids"].get(i), w) for i, w in want.items() if result["ids"].get(i) != w}
+        say("weapon ids follow the web", not wrong, wrong=wrong)
+        for w in ("s0", "h0", "c2", "t61"):
+            k[w] = wires.index(w)
+            actor[w], box[w], index[w] = things[k[w]], boxes[k[w]], tags.index(items[k[w]])
+            homes[w] = actor[w].get_actor_location()
+        rows = ["th\ts0\t1\theld\t0\t0", "th\th0\t2\tworld\t0\t0\t440\t985\t1\t0\t20\t0",
+                "th\tc2\t3\tworld\t0\t0\t405\t1000\t0.1\t0\t0\t0"]
+        yield from step(*rows, welcome=5)
+        say("saber held by another is gone", not visible("s0") and share.get_editor_property("HeldByOther")[k["s0"]])
+        say("harpoon and can lie where they put them", visible("h0") and visible("c2")
+            and math.dist(loc(actor["h0"]), (440, 985, 1)) < 0.2 and math.dist(loc(actor["c2"]), (405, 1000, 0.1)) < 0.2,
+            harpoon=loc(actor["h0"]), can=loc(actor["c2"]))
+        if RHI:
+            yield from stand(398, 900, 0, u.Vector(420, 992, 2))
+            picture(game, "weapons-put-by-web")
+        yield from stand(398, 940, 0, actor["c2"].get_actor_location())
+        yield from press()
+        yield from step(*rows, welcome=5)
+        say("we take the can they put", hand.get_editor_property("Held") == index["c2"] and "shared\tth\tc2\ttake" in sent()[-2:], sent=sent()[-2:])
+        # the rifle rides its drawer out: still at home, so nothing is told
+        places = list(hand.get_editor_property("ItemPlaces"))
+        slot = places[index["t61"]]
+        front = list(hand.get_editor_property("StoreFrontActors"))[slot] if slot >= 0 else None
+        if front:
+            told = len(sent())
+            start = front.get_actor_location()
+            front.set_actor_location(start + front.get_actor_forward_vector() * 25.0, False, True)
+            moved = math.dist(loc(actor["t61"]), [homes["t61"].x, homes["t61"].y, homes["t61"].z])
+            yield from step(*rows, welcome=5)
+            yield from step(*rows, welcome=5)
+            say("rifle in its opened drawer stays home", moved > 5 and not any("\tt61\t" in s for s in sent()[told:]),
+                moved=round(moved, 1), sent=sent()[told:])
+            front.set_actor_location(start, False, True)
+        else:
+            say("rifle in its opened drawer stays home", False, slot=slot)
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_SHARED_THINGS_TEST " + json.dumps(result))

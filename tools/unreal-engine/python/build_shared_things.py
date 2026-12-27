@@ -40,6 +40,11 @@ from shared_thing_ids import thing_ids  # noqa: E402
 import popcorn_hand  # noqa: E402  #2352
 import fryer_fries  # noqa: E402  #2341: the servings' carry ids and ShareSpent
 import fish_share  # noqa: E402  #2341: the fish fingers' pool and view-only slots
+import saber_hand  # noqa: E402  #3343: the weapons whose carry rows come from their contracts (as build_hand.py adds them)
+import harpoon_hand  # noqa: E402
+import rifle_hand  # noqa: E402
+import spray_hand  # noqa: E402
+import shared_thing_ids  # noqa: E402
 
 PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
@@ -256,6 +261,13 @@ def build(bp, hand_cls, room_cls):
     loose = g.branch(carried)
     g.ret(Mode="held")
     g = g.fork(loose, 500)
+    # #3343: in its own store slot (hand_stores Settle) it is at home, wherever its front has taken it: the rifle rides
+    # its drawer out and back (the web's rifle is in the drawer's group, `home` while it lies there)
+    place = g.item(hget(g, "ItemPlaces"), h)
+    elsewhere = g.branch(both(g, g.op("GreaterEqual_IntInt", A=place, B=0),
+                              g.op("EqualEqual_IntInt", A=place, B=g.item(hget(g, "ItemHomeSlots"), h))))
+    g.ret(Mode="home")
+    g = g.fork(elsewhere, 600)
     thing = g.item(g.get("Things"), p["K"])
     missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
     if pp.ASSETS.does_asset_exist(BASKET):  # #3007: a ball in the air is still ours
@@ -581,6 +593,9 @@ def main(argv):
     fries = m["interaction"].get("airFryer", {}).get("fries")
     if fries:  # #2341: the servings are carry items only through build_hand.py (fryer_fries.carry_items)
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + fryer_fries.carry_items(fries["bunch"], None)
+    for weapon in (saber_hand, harpoon_hand, rifle_hand, spray_hand):  # #3343: carry items only through build_hand.py
+        if weapon.present():
+            m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + weapon.items()
     ids = thing_ids(m)
     if m["interaction"].get("hob", {}).get("fish"):  # #2341: our fish finger (a pool, no id until it is out), then the slots
         ids[fish_share.OWN] = ""
@@ -589,7 +604,8 @@ def main(argv):
                Path(__file__).with_name("build_chicken_pieces.py"),  # (#2341: its ShareData / ShareLoad / ShareOther)
                Path(__file__).with_name("drinks_share.py"),  # (#2341: the glasses' ShareData / ShareLoad / ShareOther)
                Path(fryer_fries.__file__),  # (#2341: the fries' ShareData / ShareLoad / ShareOther / ShareSpent)
-               Path(fish_share.__file__))  # (#2341: the fish fingers' ShareUsed / ShareMirror and ids)
+               Path(fish_share.__file__),  # (#2341: the fish fingers' ShareUsed / ShareMirror and ids)
+               shared_thing_ids.CONTRACT)  # (#3343: the rifle's room id)
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS
     ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec
