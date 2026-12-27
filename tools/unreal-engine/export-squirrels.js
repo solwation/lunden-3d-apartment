@@ -81,7 +81,7 @@ export function squirrelDay(where = site(), day = BAKE_DAY, stopAt = null) {
   const env = S.animals[0].brain.env;
   env.now = () => now;
   Object.assign(S, { month: day.month, winter: false });
-  S.nuts.setActive(true); // (#3350: in every season's bake: a field resting all day stalled the winter brains' bake for minutes)
+  S.nuts.setActive(true); // (#3350: in every season's bake, as the summer's)
   const hourAt = () => (((now - day.start) / 3600) % 24 + 24) % 24;
   const tick = () => {
     S.hour = hourAt();
@@ -101,10 +101,20 @@ export function squirrelDay(where = site(), day = BAKE_DAY, stopAt = null) {
       samples[i].push({ t: Math.round(k * STEP * 10) / 10, ...poseOf(a.brain), clip, rate });
     });
   }
-  return S.animals.map((a, i) => {
+  const out = S.animals.map((a, i) => {
     const full = reduce(smooth(samples[i]));
+    samples[i] = null;
     return { name: a.spec.name, seconds: clipSecondsOf(full), fullKeys: full.times.length, day: loopDay(full) };
   });
+  release(S);
+  return out;
+}
+
+/** #3350: Squirrels registers itself with seasons.js for good (registerSeasonal), so every bake's instance, with its tree
+ *  graph and climbing frames, would stay in the page's heap: four days and the nut places ran the renderer out of memory.
+ *  The bake is done with it: drop what it holds. */
+function release(S) {
+  for (const key of Object.keys(S)) S[key] = null;
 }
 
 // #2663: a whole day at the web's fidelity is ~170 000 keys per squirrel (the dashes stop and start several times a
@@ -272,7 +282,9 @@ export function nutSpots(where = site()) {
       if (at) spots.push(cm(at.x, at.z));
     }
   }
-  return { preferred: F.preferred.map((p) => cm(p.x, p.z)), spots, maxNuts: C.maxNuts, lifeSeconds: [...C.life],
+  const preferred = F.preferred.map((p) => cm(p.x, p.z));
+  release(S);
+  return { preferred, spots, maxNuts: C.maxNuts, lifeSeconds: [...C.life],
     respawnSeconds: [...C.respawn], heap: C.heap, heapRadiusCm: C.heapRadius.map((r) => Math.round(r * 100)),
     nearPlayerCm: C.nutNearPlayer * 100, bias: C.nutBias };
 }
