@@ -13,7 +13,7 @@ import { AIRFRYER_BASKET_ID, FRIES_BAG_ID, airFryerRows, friesRows } from './exp
 const SEED = 2857;
 export const OVEN_TRAY_ID = 'furn_oven_tray'; // #2872
 /** #2872: the OvenTray and the Chicken the last export built (export-oven.js reads the tray's spot and the bird's skins). */
-export const homeThings = { ovenTray: null, chicken: null, airFryer: null, ovenFries: null, living: null };
+export const homeThings = { ovenTray: null, chicken: null, airFryer: null, ovenFries: null, living: null, pingping: null };
 
 /** [{ object, id, type, name, source, seed, holdable? }]: one exported node (with its parts) per thing, in world space. */
 export async function exportHomeThings(world) {
@@ -123,6 +123,22 @@ export async function exportHomeThings(world) {
       // (thing: its index in world.things, the web's shared room id `t<thing>`: main.js thingShare.register(`t${i}`))
       return { id, kind: thing.kind, name: thing.name, model: thing.model, inner: loose[i].inner, thing: world.things.indexOf(loose[i]) };
     });
+    // #3348: Pingping (src/pingping.js, #269) between the pillows of the big bed: a Thing of his own, as main.js builds him
+    // (buildThings(world.things)). The bed may have built him before models/pingping.glb came (the stand-in surface), so his
+    // model takes the file's meshes first. Last, on its own seed: the things above keep their random sequence.
+    const entry = world.things.find((t) => t.kind === 'pingping');
+    if (!entry) throw Error('Missing Pingping in the bed');
+    const { loadPingpingModel, pingpingModel } = await import('../../src/pingping.js');
+    if (!(await loadPingpingModel())?.scene) throw Error('models/pingping.glb did not load');
+    const meshes = pingpingModel();
+    entry.model.clear();
+    for (const part of [...meshes.children]) entry.model.add(part);
+    Math.random = wateringRandom(SEED + 500);
+    const [pingping] = buildThings(new THREE.Group(), camera, [entry]);
+    pingping.model.updateWorldMatrix(true, true);
+    add('furn_pingping', 'pingping', pingping.name, 'src/pingping.js; src/furniture.js#bed pingping; src/config.js#PINGPING', pingping.model, pingping, SEED + 500);
+    things.at(-1).last = true; // (export-scene.js: after every other carry row, so theirs keep their indices)
+    homeThings.pingping = pingping;
     return things;
   } finally {
     Math.random = sceneRandom;
