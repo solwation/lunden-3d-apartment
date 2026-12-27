@@ -1,0 +1,213 @@
+{
+  "checks": [
+    {
+      "label": "one BP_LundenToilet per exported toilet, on its actor",
+      "ok": true,
+      "ids": "['int_toalettlocket_l0_x53_z633', 'int_toalettlocket_l1_x108_z728']"
+    },
+    {
+      "label": "the parts sit in the web's frame (X along the wall, Y out of it, Z up)",
+      "ok": true,
+      "button": "<Struct 'Vector' (0x0000021D7E602980) {x: -0.000000, y: 8.500000, z: 84.399998}>",
+      "want": "<Struct 'Vector' (0x0000021C97239370) {x: 0.000000, y: 8.500000, z: 84.400000}>",
+      "hinge": "<Struct 'Vector' (0x0000021F41C2FD80) {x: -0.000000, y: 20.000000, z: 42.199999}>"
+    },
+    {
+      "label": "E on the toilet opens its lid and counts it",
+      "ok": true,
+      "lid_z": "42.1999990940094",
+      "now": "61.17396001625448",
+      "lids": "1"
+    },
+    {
+      "label": "E again shuts it, counting nothing",
+      "ok": true,
+      "now": "42.1999990940094"
+    },
+    {
+      "label": "E on the button flushes; the button dips",
+      "ok": true,
+      "button": "84.3999981880188",
+      "dipped": "83.9999981880188"
+    },
+    {
+      "label": "the water drains",
+      "ok": true,
+      "drop": "0.044444445106718286",
+      "pool": "20.05555596616533"
+    },
+    {
+      "label": "a second press while the tank fills does nothing",
+      "ok": true
+    },
+    {
+      "label": "the water is back and the tank full; one flush counted",
+      "ok": true,
+      "flushes": "1",
+      "drop": "0.0"
+    },
+    {
+      "label": "E on the roll pulls a sheet at a time",
+      "ok": true,
+      "left": "116",
+      "length": "47.5"
+    },
+    {
+      "label": "no more than TOILET_PAPER.hang hang",
+      "ok": true
+    },
+    {
+      "label": "E on the strip tears it off into the hand",
+      "ok": true,
+      "tears": "1"
+    },
+    {
+      "label": "with the wad in the hand the roll refuses",
+      "ok": true
+    },
+    {
+      "label": "E on the shut toilet throws the wad in: the lid opens (uncounted) and it flushes",
+      "ok": true,
+      "state": "2",
+      "flushes": "2"
+    },
+    {
+      "label": "it is in the bowl at the water",
+      "ok": true,
+      "wad": "<Struct 'Vector' (0x0000021C9723AB80) {x: 55.542424, y: 630.226857, z: 20.188272}>",
+      "visible": "True",
+      "scale": "<Struct 'Vector' (0x0000021C9723AB80) {x: 0.495645, y: 0.495645, z: 0.495645}>",
+      "pool": "<Struct 'Vector' (0x0000021C9723AB80) {x: 54.902222, y: 632.770014, z: 21.444445}>",
+      "sink": "0.5510000081956387"
+    },
+    {
+      "label": "the wad swirls away and counts toiletPaper",
+      "ok": true,
+      "thrown": "1",
+      "paper": "1"
+    },
+    {
+      "label": "the other toilet's lid counts as another one",
+      "ok": true,
+      "lids": "2",
+      "things": "2"
+    }
+  ],
+  "pictures": [
+    {
+      "name": "lid-open",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\lid-open.png",
+      "camera": {
+        "location": [
+          115.18000036478045,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -64.56449652069091,
+          180.0,
+          1.2591911236611298e-06
+        ]
+      }
+    },
+    {
+      "name": "flushing",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\flushing.png",
+      "camera": {
+        "location": [
+          100.18000036478044,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -45.53582930892028,
+          180.0,
+          9.951288805862103e-07
+        ]
+      }
+    },
+    {
+      "name": "paper-hanging",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\paper-hanging.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          601.2700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -58.44821726143414,
+          180.0,
+          1.1882164908792528e-06
+        ]
+      }
+    },
+    {
+      "name": "wad-in-hand",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\wad-in-hand.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          601.2700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -64.1932600882793,
+          180.0,
+          1.2552844989049113e-06
+        ]
+      }
+    },
+    {
+      "name": "wad-in-bowl",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\wad-in-bowl.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -75.54022029409424,
+          180.0,
+          1.350177547404521e-06
+        ]
+      }
+    },
+    {
+      "name": "upstairs-lid-open",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\upstairs-lid-open.png",
+      "camera": {
+        "location": [
+          108.3750009536743,
+          665.4199886322021,
+          486.8499984741211
+        ],
+        "rotation": [
+          -64.56449652069091,
+          89.99999999999999,
+          6.295955604196296e-07
+        ]
+      }
+    }
+  ],
+  "parts": {
+    "button": "<Struct 'Vector' (0x0000021D7E602980) {x: -0.000000, y: 8.500000, z: 84.399998}>",
+    "hinge": "<Struct 'Vector' (0x0000021F41C2FD80) {x: -0.000000, y: 20.000000, z: 42.199999}>",
+    "pool": "<Struct 'Vector' (0x0000021D7E603380) {x: 0.000000, y: 36.187500, z: 24.500000}>"
+  },
+  "wadInBowl": {
+    "wad": "<Struct 'Vector' (0x0000021C9723AB80) {x: 55.542424, y: 630.226857, z: 20.188272}>",
+    "visible": true,
+    "scale": "<Struct 'Vector' (0x0000021C9723AB80) {x: 0.495645, y: 0.495645, z: 0.495645}>",
+    "pool": "<Struct 'Vector' (0x0000021C9723AB80) {x: 54.902222, y: 632.770014, z: 21.444445}>",
+    "sink": 0.5510000081956387
+  },
+  "counters": {
+    "things.lids": 2,
+    "lids": 2,
+    "things.flushes": 1,
+    "flushes": 2,
+    "toiletPaper": 1
+  }
+}
