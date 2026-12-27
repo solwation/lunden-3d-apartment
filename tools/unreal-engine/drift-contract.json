@@ -1,0 +1,42 @@
+{
+ "version": 1,
+ "source": "src/riverdriftview.js RiverDriftUnder, src/riverdrift.js DriftField.particle / driftDepth / driftHash, src/config.js RIVER_DRIFT.under",
+ "transcribed": {
+  "under": "aa2a858ec055383b0713a328dfccec79b666b3c186832f6d6b9b61de97340df2",
+  "dot": "df7d32a34e38d7540550161c89f533dce8cb499e14b55d0134edd483d4cfdde3",
+  "particle": "b98fe44a19ce41231e2bb329c6a6cf86092c6c25b151b72a2ca8241ced724c71",
+  "depth": "088306934e761aea0eb0fea168156fb74e70143f2a0b8afd59f16551b695576e",
+  "hash": "0cd890528615804b94fa5c6fb2c03fb8bceceee8c9ad363032557c45542a291b",
+  "config": "4112e749e67b2e59be5ed3dee61c1a158784677d1068c965d199feb538e8d524"
+ },
+ "count": 220,
+ "rangeCm": 900,
+ "speedCm": 35,
+ "laneMax": 0.9,
+ "marginCm": 25,
+ "fadeCm": 250,
+ "seed": 2,
+ "topCm": 6,
+ "bedCm": 25,
+ "edgeCm": 60,
+ "poolCm": 120,
+ "sizeCm": 2.9062,
+ "alpha": [
+  0.4,
+  0.9
+ ],
+ "pale": [
+  223,
+  240,
+  234
+ ],
+ "silt": 0.3,
+ "siltColor": [
+  107,
+  96,
+  70
+ ],
+ "bobCm": 3,
+ "bobHz": 0.25,
+ "night": 0.25
+}

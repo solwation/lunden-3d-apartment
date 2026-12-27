@@ -152,7 +152,8 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
                                         text_sha(river_dive.dive_audio.__file__), text_sha(river_dive.say_hud.__file__)],
                                "sharkBite": [text_sha(river_swim.river_shark_bite.__file__), text_sha(river_swim.river_shark_bite.CONTRACT_FILE),
                                              text_sha(river_swim.river_shark_attack.__file__)],
-                               "feed": text_sha(river_swim.river_fish_feed.__file__)}  # #2706, #3035, #2965, #2969
+                               "feed": text_sha(river_swim.river_fish_feed.__file__),
+                               "drift": [text_sha(river_swim.river_drift_under.__file__), text_sha(river_swim.river_drift_under.CONTRACT_FILE)]}  # #2706, #3035, #2965, #2969
     wanted["slideRide"] = [text_sha(slide_ride.__file__), text_sha(slide_ride.CONTRACT_FILE)]  # #2708
     wanted["slopeSlide"] = [text_sha(slope_slide.__file__), text_sha(slope_slide.CONTRACT_FILE)]  # #3043
     if ponies:

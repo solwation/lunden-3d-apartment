@@ -35,7 +35,7 @@ Fullständiga värden: [unreal-result.json](unreal-result.json), [web-fish-feed.
 - Under ytan är Unreal brunare och mörkare än webbens gröna tvätt. Dykvyn ligger i HDR före tonmappningen (#2706, avsiktligt
   enligt #2952). Fiskarna blir mörkare och bleknar med vattnet de ses genom (#2664, avsiktligt).
 - I Unreal är hjärtana redan på väg upp ur bilden när den tas, eftersom kameran tittar på fisken vid botten.
-- Partiklarna under ytan (ljusa bubblor och mörkt slam) syns på webben men inte i dessa Unreal-bilder. De är nästa del av
+- Partiklarna under ytan (ljusa bubblor och mörkt slam) syns på webben men inte i dessa Unreal-bilder: de kom i nästa del av
   #2969, se [drift](../drift/README.md).
 - Redigerarens förhandsvisning visar sina egna rutor runt spelbilden och en varning om två riktade ljus. Det är redigeraren,
   inte spelet.

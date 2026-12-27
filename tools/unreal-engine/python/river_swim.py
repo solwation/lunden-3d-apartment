@@ -16,6 +16,7 @@ import river_dive  # #2706: diving, the air and the view under the surface
 import river_shark_bite  # #2965: the weekly shark bites a swimmer
 import river_shark_attack  # #2965: the swimmer's own attacking shark
 import river_fish_feed  # #2969: the swim and its stroke, told to the river fish's feeding coordinator
+import river_drift_under  # #2969: the specks drifting under the surface for a diver
 from build_pilot_doors import blueprint
 from build_drawings import save
 
@@ -376,7 +377,7 @@ def build(data, spawner, fish=None):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("WaterFrame", "Confine", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
-                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", "TellFeed", *river_dive.FUNCTIONS,
+                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", "TellFeed", *river_drift_under.FUNCTIONS, *river_dive.FUNCTIONS,
                      *river_shark_bite.FUNCTIONS, *river_shark_attack.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
@@ -396,6 +397,7 @@ def build(data, spawner, fish=None):
     river_shark_bite.install(bp, ME, shark)  # #2965
     river_shark_attack.install(bp, ME, shark)  # #2965
     river_fish_feed.install_swim(bp, ME, SURFACE)  # #2969
+    river_drift_under.install(bp, ME)  # #2969 (after WaterFrame and the dive's EyeUnder)
     begin(bp, data)
     finish(bp)
     update_eye(bp, data)
@@ -409,6 +411,7 @@ def build(data, spawner, fish=None):
     graph.run(ME + "TellFeed")  # #2969
     graph.run(ME + "UpdateAir", Delta=pp.out(tick, "DeltaSeconds"), Swimming=graph.op("NotEqual_IntInt", A=graph.get("Phase"), B=DRY))  # #2706
     graph.run(ME + "UpdateLook", Delta=pp.out(tick, "DeltaSeconds"))
+    graph.run(ME + "DriftStep")  # #2969
     graph.run(ME + "SharkBite")  # #2965
     graph.run(ME + "SharkWake")
     graph.run(ME + "AttackStep", Delta=pp.out(tick, "DeltaSeconds"))

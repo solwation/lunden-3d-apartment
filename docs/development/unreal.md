@@ -293,7 +293,12 @@ tools/unreal-engine/fish-feed-contract.mjs  (#2969) fish-feed-contract.json: RIV
 tools/unreal-engine/python/river_fish_feed.py (#2969) the fish fed a cracked mussel and scared by a stroke: the coordinator in
                                    BP_LundenRiverFishing, each BP_LundenRiverFish's own offset, BP_LundenRiverFishHearts
 tools/unreal-engine/tests/test_river_fish_feed.py PIE: a lured fish eats the cracked mussel, a stroke scares the next; Saved/RiverFishFeed2969
-tools/unreal-engine/tests/fish-feed-web.cjs the web pictures for test_river_fish_feed.py's clump
+tools/unreal-engine/tests/fish-feed-web.cjs the web pictures for test_river_fish_feed.py's clump (and web-drift)
+tools/unreal-engine/drift-contract.mjs      (#2969) drift-contract.json: RIVER_DRIFT.under and the transcribed web code
+                                   (src/riverdriftview.js RiverDriftUnder, src/riverdrift.js particle / driftDepth / driftHash; --check)
+tools/unreal-engine/python/river_drift_under.py (#2969) BP_LundenRiverSwim's `Drift`: the specks under the surface for a diver,
+                                   laid out by M_LundenRiverDriftUnder
+tools/unreal-engine/tests/test_river_drift_under.py PIE: the specks shown under the surface at the clump and drifting; Saved/RiverDrift2969
 tools/unreal-engine/python/river_frame.py (#3335) the whole river's swim chain (site.riverSwim.chain) as Blueprint defaults and WaterFrame
                                    (BP_LundenRiverSwim) / RiverFrame (BP_LundenPeer): the nearest piece's frame
 tools/unreal-engine/tests/test_river_swim_chain.py PIE: swim, dive and climb out at three places along the river; Saved/RiverSwimChain3335
@@ -11536,8 +11541,8 @@ level (`river_habitat.build`, called by `build_site.py`):
   top, the drift from the GC bridge) the picture with and without the habitat, the lilies gone in January, the flecks moved
   three seconds of the clock later and the same at the same hour. The web pictures come from `tests/river-habitat-web.cjs`
   ([#2665 verification](../verification/2665/README.md)).
-- **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`, #2969). Taking, putting down and
-  cracking the mussels: the next section (#2969). The web's butterflies exist only as the outdoor cats' chase (ported with
+- **Specks under the surface:** the diver's view, below (#2969). Taking, putting down and cracking the mussels: the next
+  section (#2969). The web's butterflies exist only as the outdoor cats' chase (ported with
   them, #2926).
 
 ### Blue mussels to take and crack (#2969)
@@ -11697,9 +11702,27 @@ from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fa
   Ctrl held against `kickDepth`'s fixture (58 cm against the web's 54 cm in 0.4 s), the warning's heartbeats, roll and
   shake, the gasp surfacing, and the drowning: the blackout, the wake on land and the notice. Results:
   [#3035 verification](../verification/3035/README.md).
-- **Not ported:** the specks under the surface (`RiverDriftUnder`: 220 points drifting with the water between the surface
-  and the bed round the eye; they need their own exported layer of the drift path, see #3035). Other players swimming and
-  diving: the next section (#2707, #3036).
+- **The specks under the surface (#2969, `river_drift_under.py`):** the web's `RiverDriftUnder` (#1952: `DriftField.particle`,
+  `driftDepth`, `driftHash`, `RIVER_DRIFT.under`; numbers in `tools/unreal-engine/drift-contract.json`, `node
+  tools/unreal-engine/drift-contract.mjs [--check]`). One InstancedStaticMeshComponent `Drift` on `BP_LundenRiverSwim` (one draw
+  call, as the web's one Points object) holds `count` (220) instances of the engine plane, each with its index as custom data and
+  scaled to 20 m so its bounds hold the eye's whole window (none is culled; the material takes the vertex's own offset off); `M_LundenRiverDriftUnder` lays every speck out in its World Position Offset as the web does, a pure function
+  of the clock: parcel i at (i + hash) / count × span + `speed` t, its lap id, and from driftHash(i, id, seed) its lane
+  (`laneMax` of the half width less `margin`), depth (between `top` under the surface and `bed` over `driftDepth`'s bed: the
+  channel's edge 0.6 m deep and the pool 1.2 m deeper at the centre line), kind (a share `silt` dark, the rest pale bubbles),
+  opacity and bob; faded over `fade` at the window's ends (`range` either side of the eye's station). The quad faces the view at
+  the web's point size (`size` × tan(fov / 2)), unlit, the web's soft round dot (masked and dithered, so the speck has its own depth and the dive's
+  post-process fog, `M_LundenDiveLook` on the scene depth, fades it by its own distance as the web's fog does), dimmed at night by `MPC_LundenWeather.Daylight`
+  (`night`). `DriftStep` (after `UpdateLook`) shows it only while `EyeUnder`, stands it at the eye and hands the material the
+  frame there (`WaterFrame`: the eye's station along the flow, the flow's direction, the eye's offset from the centre line, the
+  water line and the wet half width) as custom primitive data. *Deviations:* the window lies along the straight piece of the
+  swim chain at the eye (the web's smoothed centre line bends with the river), the lanes do not steer round the bridge piers or
+  fade at the river's ends, and the specks are not the web's same specks (the stations differ). Test:
+  `tests/test_river_drift_under.py` (PIE, `-WithRhi -FixedFps 20`): none at the surface; at the mussels' clump under the
+  surface every instance at the eye with the chain's frame, the picture with them differing from the one without (beyond the
+  frame-to-frame change) and changing as they drift; hidden again at the surface. The web picture comes from
+  `tests/fish-feed-web.cjs` (`web-drift`). Results: [#2969 drift verification](../verification/2969/drift/README.md).
+- Other players swimming and diving: the next section (#2707, #3036).
 
 ### Other players swimming and diving (#2358, #2707)
 

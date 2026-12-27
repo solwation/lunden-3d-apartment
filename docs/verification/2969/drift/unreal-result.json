@@ -1,0 +1,131 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "at the surface the specks are not drawn",
+      "pass": true,
+      "under": false,
+      "visible": false
+    },
+    {
+      "name": "under the surface the specks are drawn: every instance, at the eye",
+      "pass": true,
+      "visible": true,
+      "count": 220,
+      "off": 1.7644183629687074
+    },
+    {
+      "name": "the frame handed to the material: the eye's station, the flow downstream, under the water line, the wet half width",
+      "pass": true,
+      "data": [
+        -2612.0621686090544,
+        -0.9924285140747999,
+        0.12282363148549527,
+        10.222893145167596,
+        111.36275892985896,
+        240.0
+      ],
+      "sc": -2610.312168582978
+    },
+    {
+      "name": "the specks are drawn in the picture (the same paused frame without them differs)",
+      "pass": true,
+      "share": 0.0018836805555555555,
+      "later": 0.0016927083333333334
+    },
+    {
+      "name": "they drift: 2 s later the specks are mostly elsewhere",
+      "pass": true,
+      "same": 0.22564102564102564
+    },
+    {
+      "name": "back at the surface the specks are hidden",
+      "pass": true
+    }
+  ],
+  "shots": {
+    "unreal-drift": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4116.42332002072,
+        12008.631338849658,
+        -809.9546603749613
+      ],
+      "rotation": [
+        0.0,
+        -8.0,
+        172.9452667236328
+      ]
+    },
+    "unreal-drift-off": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4116.42332002072,
+        12008.631338849658,
+        -809.9546603749613
+      ],
+      "rotation": [
+        0.0,
+        -8.0,
+        172.9452667236328
+      ]
+    },
+    "unreal-drift-later": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4046.953317433501,
+        12017.228948196682,
+        -806.3318763234195
+      ],
+      "rotation": [
+        0.0,
+        -8.0,
+        172.9452667236328
+      ]
+    },
+    "unreal-drift-later-off": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4046.953317433501,
+        12017.228948196682,
+        -806.3318763234195
+      ],
+      "rotation": [
+        0.0,
+        -8.0,
+        172.9452667236328
+      ]
+    }
+  },
+  "measured": {
+    "eye": [
+      4116.42332002072,
+      12008.631338849658,
+      -809.9546603749613
+    ],
+    "data": [
+      -2612.0621686090544,
+      -0.9924285140747999,
+      0.12282363148549527,
+      10.222893145167596,
+      111.36275892985896,
+      240.0
+    ],
+    "instances": 220,
+    "specksShare": 0.0018836805555555555,
+    "laterShare": 0.0016927083333333334,
+    "samePixels": 0.22564102564102564
+  }
+}
