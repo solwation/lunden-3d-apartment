@@ -13,3 +13,5 @@ Kontroller: `test_spider_peers` (PIE, `-WithRhi -FixedFps 20`) med luftposerna, 
 
 Medvetna skillnader: klättrarens knän pekar inte utåt som på webben (knäpolen), och flygarens ben vinklas inte åt sidan.
 Figuren med nätet håller armen framåt, inte webbens enhandssikte.
+
+Resultat och bilder: [slutkommentaren i #3233](https://github.com/solwation/lunden-3d-apartment/issues/3233#issuecomment-8120014151).
