@@ -1,6 +1,10 @@
 [
+<<<<<<< Updated upstream
   {"id": 2374, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du dyka efter blåmusslor i Höje å, slå upp dem mot botten och lägga ner dem eller tillbaka.", "issues": [2969]},
   {"id": 2373, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet snurrar hjulen och veven på andra spelares cyklar, cyklisterna håller i styret och lutar sig i kurvor, och du kan ringa i cykelklockan med B och höra andras klockor.", "issues": [3045]},
+=======
+  {"id": 2375, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet glider du nedför branta slänter i Höje ådal, som på webben.", "issues": [3043]},
+>>>>>>> Stashed changes
   {"id": 2372, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du välja jacka eller kappa i utseendemenyn, och kjolen eller klänningen ligger på låren när du sitter.", "issues": [2348], "group": "avatars"},
   {"id": 2371, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet ser uppdragskorten ut som på webben, med bockrutor, överstrukna steg och gröna klara kort, och ett klart uppdrag syns överst med ett pling.", "issues": [3055]},
   {"id": 2370, "date": "2026-12-26", "platform": "unreal", "text": "I en kommande version av spelet kan du ta en fiskpinne som någon annan har lagt ifrån sig.", "issues": [2341], "group": "kitchen"},
