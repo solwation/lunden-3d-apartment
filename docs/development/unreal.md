@@ -335,7 +335,7 @@ tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch
 tools/unreal-engine/python/squirrel_feed.py   (#2947) BP_LundenSquirrel: a crouched, still player with a room nut in the hand lures a
                                    ground squirrel to the hand; it takes the nut (`shared sq f`), chirps, hearts, squirrelFeeds
 tools/unreal-engine/tests/test_squirrel_feed.py PIE: no lure standing, lure when crouched, getting up ends it, take, fed once, frame `nut`; Saved/SquirrelFeed2947
-tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk (#3350: each off one's season; #3362); Saved/SquirrelTrees3199
+tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk (#3350: each off one's season); Saved/SquirrelTrees3199
 tools/unreal-engine/python/clip_fade.py      (#3194) clip times on the controller + a per-skeleton AnimBlueprint that cross-fades them
                                    (and eases an overlay clip); used by river_ducks.py (ABP_LundenRiverDuck_<zone>)
 tools/unreal-engine/python/squirrel_motion.py (#2954) BP_LundenSquirrel's clip times and life layer, ABP_LundenSquirrel_<zone>:
@@ -11423,7 +11423,8 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
     - A peer's speed is its ghost's step speed (`SpeedCm`, 0 once it has arrived), not the web's smoothed `vh`.
     - The flight runs straight, with no walkable rule.
     - The trunk is one of the squirrel's own baked climbs (#3350: of the season's day, and only a climb whose first key stands
-      on the site's ground, traced at build time; one that starts on a limb after a run along it is left out).
+      on the site's ground, traced at build time, or where the site has no ground collision within 1 m of the lowest
+      ground-clip key within 6 m (#3362); one that starts on a limb after a run along it is left out).
     - The way back can end with a jump when the day has climbed a trunk meanwhile.
   - **Test:** `tests/test_squirrel_scare.py` (PIE on a long ground stretch):
     - A still player 3 m off does nothing; a touch frightens the squirrel.
@@ -11470,7 +11471,11 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   `tests/test_squirrel_trees.py` (PIE) checks that each squirrel's every baked climb from the ground (the scare layer's
   `ClimbFrom`) starts within 2 m of a trunk foliage instance. The courtyard's and the green's trees stand inside the
   home block, where neither the web nor Unreal gives a trunk collision, so a line trace (as in `test_squirrel_scare.py`)
-  finds nothing there; they are drawn.
+  finds nothing there; they are drawn. #3362: three climbs that started 4 m from any trunk were climbs out of a crown
+  after a run along a limb, 10-11 m above the lowest ground key near them (two on the summer day, one on the winter
+  day). Where the site has no ground collision they passed the scare layer's ground check; the lowest ground-clip key
+  within 6 m now stands in for the ground there. The test's result lists any off-trunk climb with its season and hour
+  (`trunks.<name>.off`) and the trunks (`trunkFeet`).
   - **Builder note:** a value a later node of the same Blueprint function compares is kept in a variable first (`Gap`,
     `StepCm` in `RunTo`). Comparing the pure nodes directly gave a wrong `Reached`.
 - **Life on top of the clips (#2954, the web's #2128 `squirrellife.js` and `squirrels.js pose`).** `squirrel_motion.py`

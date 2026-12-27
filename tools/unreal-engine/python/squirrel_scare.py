@@ -41,7 +41,7 @@ K = "KismetSystemLibrary:"
 A = "KismetArrayLibrary:"
 GROUND_CM = 40.0  # the squirrel counts as on the ground with the surface this close under its haunch (*guess*)
 CLIMB_CM = 150.0  # a baked climb that rises this much is a trunk to flee up (*guess*)
-ESTIMATE_CM, ABOVE_CM = 600.0, 100.0  # #3350: without a traced surface, a climb from more than ABOVE_CM over the lowest eating key within ESTIMATE_CM starts on a limb (*guess*)
+ESTIMATE_CM, ABOVE_CM = 600.0, 100.0  # #3350/#3362: without a traced surface, a climb from more than ABOVE_CM over the lowest ground-clip key within ESTIMATE_CM starts on a limb (*guess*)
 TRUNK_SAME_CM = 100.0  # climbs starting this close together are the same trunk
 CHECK_EVERY = 0.1
 IDLE, RUN, FLICK, CLIMB, EAT = 0, 1, 2, 3, 4  # export-squirrels.js SQUIRREL_CLIPS
@@ -67,7 +67,8 @@ def climbs(day, grounded=None):
     """The first and last key of each baked climb that starts on the ground and rises CLIMB_CM, one per trunk.
     #3350: `grounded(cm)` (squirrels.py: a trace in the site's collision) leaves out a climb that starts on a limb after a
     run along it (the run clip before it is not the ground). Where the trace finds no surface (None: the home block has no
-    ground collision) the lowest eating key within ESTIMATE_CM stands for the ground (squirrels eat on the ground)."""
+    ground collision, nor have the river park's banks outside the collected zones) the lowest key of a ground clip within
+    ESTIMATE_CM stands for the ground (#3362: a climb out of a crown after a run along a limb starts metres above it)."""
     times, clip, cm = day["times"], day["clip"], day["cm"]
     out, i, n = [], 0, len(times)
     while i < n:
@@ -86,12 +87,13 @@ def climbs(day, grounded=None):
 
 
 def on_ground_at(day, i, grounded):
-    """#3350: whether key i stands on the ground: the trace, else the lowest eating key near it (see climbs)."""
+    """#3350: whether key i stands on the ground: the trace, else the lowest ground-clip key near it (see climbs)."""
     found = grounded(day["cm"][i])
     if found is not None:
         return found
     x, y, z = day["cm"][i]
-    near = [c[2] for c, k in zip(day["cm"], day["clip"]) if k == EAT and (c[0] - x) ** 2 + (c[1] - y) ** 2 < ESTIMATE_CM ** 2]
+    near = [c[2] for c, k in zip(day["cm"], day["clip"]) if k in (IDLE, RUN, FLICK, EAT)
+            and (c[0] - x) ** 2 + (c[1] - y) ** 2 < ESTIMATE_CM ** 2]
     return not near or z - min(near) < ABOVE_CM
 
 
