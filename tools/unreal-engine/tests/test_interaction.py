@@ -447,7 +447,13 @@ def run():
                     pose = "change" if drawn == row["drawn"] else "rest"
                     # The raised rail is behind the valance. Aim at the raised fabric below it.
                     part = row["parts"][0 if row["kind"] == "blind" and pose == "change" else index]
-                    centre = u.Vector(*part.get(pose + "Pick", part[pose])["centre"])
+                    pick = part.get(pose + "Pick", part[pose])
+                    centre = u.Vector(*pick["centre"])
+                    if row["kind"] == "blind":
+                        # #3353: the kitchen's smart display (#2354, nest-speaker:0) stands on the counter in front of
+                        # the middle of the lowered rail and rightly takes E there. Aim beside it, as a player would.
+                        side = u.Vector(0, 0, 1).cross(normal).normal()
+                        centre = centre + side * (0.5 * max(pick["half"][0], pick["half"][1]))
                     eye = centre + normal * 95
                     # A tap of E runs to the other end (#2529).
                     yield from press_e(xyz(eye), u.MathLibrary.find_look_at_rotation(eye, centre), ident, drawn,
