@@ -116,7 +116,13 @@ tools/unreal-engine/python/build_materials.py        builds the hand-made materi
 tools/unreal-engine/emissive-source.mjs       export check: every emissive GLB material carries its source intensity (#2460)
 tools/unreal-engine/python/emissive_import.py  importer: GLB emissive to locked-exposure units, with its import-stamp signature (#2460)
 tools/unreal-engine/python/lamp_emissive.py    BP_LundenLamp drives its exported shade slots from K and Supply (#2460)
-tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade slots, fade, power cut and late geometry (#2460)
+                                   #3318: unresolved shade nodes are looked up at most once a game second, a fully bound
+                                   lamp never again, and the MIDs are written only when K × Supply moves or a MID is new.
+                                   The kitchen's FindFixtures (frozen meals, sausages, oven, hob, grills) and the car's
+                                   key-cabinet search retry on the same one-second pause (`due` in each builder)
+tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade slots, fade, power cut and late geometry (#2460); the late
+                                   node binds within 1.5 game seconds (#3318); run with -WithRhi in real time: its fade
+                                   deadline is in wall-clock seconds, so -FixedFps 20 on a slow GPU fails LIVE_FADE_DID_NOT_COMPLETE
 tools/unreal-engine/export-clubhouse.js       export (#2352, #2675): the clubhouse shell, rooms (hall, BIO, BILJARD with DJ podium,
                                    SPEL), furniture, posters, lights, signs and both portals as `interaction.clubhouse` boxes
 tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text signs and the local door portals into the Interaction level;

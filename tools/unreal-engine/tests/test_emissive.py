@@ -309,6 +309,14 @@ def emissive_runtime_probe():
         # change: ordinary stationary Tick must discover it.
         late_game = one(by_tag, LATE_TAG)
         late_game.tags = [tag for tag in late_game.tags if str(tag) != LATE_TAG] + [u.Name(LATE_NODE)]
+        # #3318: unresolved nodes are looked up at most once a game second, so the late node binds within about a second.
+        owners = [driver for driver in drivers.values() if LATE_NODE in map(str, driver.get_editor_property('ShadeNodes'))]
+        started, deadline = u.GameplayStatics.get_time_seconds(game), time.monotonic() + 30
+        while not all(LATE_NODE in map(str, driver.get_editor_property('ShadeBoundNodes')) for driver in owners):
+            require(time.monotonic() < deadline, 'LATE_IDENTIFIER_NOT_RESOLVED')
+            yield
+        RESULT['lateBindGameSeconds'] = round(u.GameplayStatics.get_time_seconds(game) - started, 3)
+        require(RESULT['lateBindGameSeconds'] <= 1.5, 'LATE_IDENTIFIER_RETRY_SLOWER_THAN_A_SECOND')
         for _ in range(3):
             yield
         by_tag = actor_map(game)

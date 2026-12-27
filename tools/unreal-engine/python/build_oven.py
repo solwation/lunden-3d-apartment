@@ -111,6 +111,15 @@ def join(g, *pins):
     g.exec = pp.out(node, "then")
 
 
+def due(g, var, every=1.0):
+    """#3318: continue at most once per `every` game seconds (sets `var`, the next allowed time); returns the skip pin.
+    A fixture that never streams in (or was eaten, or removed) was searched for on every tick, a scan of the whole world."""
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    skip = g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get(var)))
+    g.set(var, g.op("Add_DoubleDouble", A=now, B=every))
+    return skip
+
+
 def both(g, *conditions):
     first = conditions[0]
     for other in conditions[1:]:
@@ -399,14 +408,17 @@ def tick(bp, me, names):
     ready = g.branch(both(g, *(g.pure("KismetSystemLibrary:IsValid", Object=g.get(n)) for n in ("Tray", "Chicken", "Door"))))
     hob = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hob")))
     m = g.fork(ready, 2400)
+    due(m, "FindAt")  # (its skip pin ends this tick, as the finds did)
     m.run(me + ":FindFixtures")
     m.run(me + ":FindTrayFries")
     h = g.fork(hob, 2600)
+    due(h, "FindHobAt")
     h.run(me + ":FindHob")
     grills = g.branch(g.op("GreaterEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Grills")), B=2))
     f = g.fork(grills, 2800)
+    later = due(f, "FindGrillsAt")
     f.run(me + ":FindGrills")
-    join(g, g.exec, f.exec)
+    join(g, g.exec, f.exec, later)
     g.run(me + ":CacheChickenHome")  # (#3157: once, when the chicken is first found)
     # #2888: a grill lit (src/main.js g.onLit → grillLit): the chicken task's fire goal. A grill already burning when the
     # grills are first seen (a restart) is no new lighting.
@@ -1083,6 +1095,7 @@ def build_blueprint():
     if not bp:
         raise RuntimeError("Could not build " + PATH)
     wanted = variables(names)
+    wanted.update({"FindAt": pp.REAL, "FindHobAt": pp.REAL, "FindGrillsAt": pp.REAL})  # #3318: next retries
     pp.variables(bp, wanted)
     have = {str(n) for n in pp.BP.list_member_variable_names(bp)}
     for name in fryer_fries.RETIRED:  # #2341: the single serving's variables

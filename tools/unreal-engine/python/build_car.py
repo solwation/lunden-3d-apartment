@@ -110,7 +110,7 @@ def variables(spec):
         "DoorSeen": pp.array(pp.INT), "DoorTarget": pp.array(pp.REAL), "DoorAngle": pp.array(pp.REAL),
         "DoorOpenYaw": pp.array(pp.REAL), "WheelPivots": pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())),
         "Body": pp.BP.get_object_reference_type(u.Actor.static_class()), "KeyButton": door, "KeySeen": pp.INT,
-        "Cabinet": door, "CabinetTag": pp.NAME, "KeyPick": pp.BP.get_object_reference_type(u.Actor.static_class()), "KeyReach": pp.BOOL,
+        "Cabinet": door, "CabinetTag": pp.NAME, "KeyPick": pp.BP.get_object_reference_type(u.Actor.static_class()), "KeyReach": pp.BOOL, "CabinetAt": pp.REAL,
         "SeatEyeLocal": pp.array(pp.VEC), "SeatExitLocal": pp.array(pp.VEC), "SeatDoor": pp.array(pp.INT),
         "SeatDriver": pp.array(pp.BOOL), "SeatName": pp.array(pp.STRING), "SeatItem": pp.array(pp.STRING),
         "FirstSeat": pp.INT, "FirstExit": pp.INT, "InjectedPawn": pp.BP.get_object_reference_type(u.Pawn.static_class()),
@@ -225,6 +225,14 @@ def merge(g, pins, y):
         if pin is not None:
             pp.link(pin, pp.inp(node, "execute"))
     return g.fork(pp.out(node, "then"), y)
+
+
+def due(g, var, every=1.0):
+    """#3318: continue at most once per `every` game seconds (sets `var`, the next allowed time); returns the skip pin."""
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    skip = g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get(var)))
+    g.set(var, g.op("Add_DoubleDouble", A=now, B=every))
+    return skip
 
 
 def signature_of(g):
@@ -490,11 +498,12 @@ def build_functions(bp, spec):
     g, _ = pp.function(bp, "Reach")
     # (the cabinet's door is in Level_l1007_interaction, another sublevel: found by its tag once in play)
     found = g.branch(g.op("Not_PreBool", A=inputs.valid(g, g.get("Cabinet"))))
+    later = due(g, "CabinetAt")  # #3318: a level without the cabinet scanned the world twice every frame
     hits = g.pure(G + "GetAllActorsWithTag", Tag=g.get("CabinetTag"), result="OutActors")
     any_ = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=hits), B=0))
     first = g.item(g.pure(G + "GetAllActorsWithTag", Tag=g.get("CabinetTag"), result="OutActors"), 0)
     g.set("Cabinet", g.cast(first, ["CastToActor"], u.Actor.static_class(), u.load_class(None, DOOR_CLASS)))
-    g = merge(g, [g.exec, found, any_], 400)
+    g = merge(g, [g.exec, found, any_, later], 400)
     cab = g.get("Cabinet")
     none = g.branch(inputs.valid(g, cab))
     now = g.op("Conv_RotatorToQuaternion", InRot=g.pure("Actor:K2_GetActorRotation", target=cab))

@@ -248,6 +248,15 @@ def join(g, *pins):
     g.exec = pp.out(node, "then")
 
 
+def due(g, var, every=1.0):
+    """#3318: continue at most once per `every` game seconds (sets `var`, the next allowed time); returns the skip pin.
+    A fixture that never streams in (or was eaten, or removed) was searched for on every tick, a scan of the whole world."""
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    skip = g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get(var)))
+    g.set(var, g.op("Add_DoubleDouble", A=now, B=every))
+    return skip
+
+
 def put(g, array, index, value):
     g.run(AL + "Array_Set", TargetArray=g.get(array), Index=index, Item=value, bSizeToFit=False)
 
@@ -835,8 +844,9 @@ def tick(bp, me, grill):
                     g.op("Greater_IntInt", A=g.pure(AL + "Array_Length", TargetArray=g.get("SMids")), B=0))
     missing = g.branch(ready())
     f = g.fork(missing, 2400)
+    later = due(f, "FindAt")
     f.run(me + ":FindFixtures")
-    join(g, g.exec, f.exec)
+    join(g, g.exec, f.exec, later)
     g.branch(ready())  # (the levels stream in their own order: nothing until all are there)
     g.run(me + ":ShowCounts")
     g.set("Food1", 0)
@@ -1403,6 +1413,7 @@ def build_blueprint():
         raise RuntimeError("Could not build " + PATH)
     grill = grill_class()
     wanted = variables(grill)
+    wanted["FindAt"] = pp.REAL  # #3318: next FindFixtures retry
     pp.variables(bp, wanted)
     for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
