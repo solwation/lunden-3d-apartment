@@ -82,12 +82,13 @@ result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 COUNTED = (("ponyPets", 1), ("squirrelFeeds", 2), ("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
            ("car", 2), ("target", 30), ("danceSeconds", 7), ("splashes", 4), ("cuts", 3), ("shattered", 2), ("shatterRange", 5), ("falls", 1), ("nest", 2),
            ("fruit", 2), ("toaster", 1), ("chicken", 3),  # #2876: build_fruit.py, build_toaster.py, build_chicken_pieces.py
-           ("clips", 3))  # #3221: Laptopen's Klipp feed (lime_clips.py)
+           ("clips", 3),  # #3221: Laptopen's Klipp feed (lime_clips.py)
+           ("lids", 2), ("flushes", 3), ("toiletPaper", 1))  # #3346: the toilets (build_toilet.py)
 FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
 FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
              "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1",
              "Fiskar fångade   3  ·  mört 2, gädda 1", "Fångade fiskar uppätna   1", "Avdrag   −6  ·  bränt 2")
-COUNTED_ROWS = ("Klappade hästar   1", "Matade ekorrar   2", "Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
+COUNTED_ROWS = ("Klappade hästar   1", "Matade ekorrar   2", "Toalettlock   2", "Spolningar   3", "Toapapper slängt   1", "Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
                 "Danstid   7 sekunder", "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Bilen kallad   2",
                 "Trollstavsträffar   4", "Måltavlepoäng   30", "Nerf-pilar som träffat   4", "Lightsaber-hugg   3", "Saker sönderskjutna   2  ·  5 avståndspoäng",
                 "Klipp sedda på laptopen   3", "Frågat de smarta högtalarna   2", "Fall   1")
@@ -404,6 +405,7 @@ def run():
         check("A's window: the #2876 rows", f"Steg   {c.get('steps', 0)}  ·  {c.get('metres', 0)} m" in rows
               and f"Trappturer   {c.get('stairs', 0)}" in rows and "Satt ner   1" in rows and "Lagt sig   1" in rows
               and f"Tid i lägenheten   {clock}" in rows and "Tvättat händerna" not in rows
+              and "Toalettlock   0" in rows and "Spolningar   0" in rows and "Toapapper slängt" not in rows  # #3346
               and "Vardagsuppdrag klara" not in rows, rows=rows, clock=clock)
         visit_rows = [f"Tak besökta   {c.get('things.roofs', 0)}", f"Rum besökta   {c.get('things.visited', 0)} av 33"]
         check("#2876: A's window shows the roofs and rooms visited in the web's places", all(line + "\n" in rows for line in visit_rows)

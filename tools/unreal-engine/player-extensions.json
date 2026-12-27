@@ -89,6 +89,13 @@
     },
     {
       "target": "character",
+      "name": "Toilet",
+      "class": "/Game/Lunden/Toilet/BPC_LundenToilet.BPC_LundenToilet_C",
+      "owner": "#3346",
+      "what": "the toilets' lids and flush buttons and the toilet paper torn off the roll and thrown in (src/toilet.js, src/toiletpaper.js, build_toilet.py)"
+    },
+    {
+      "target": "character",
       "name": "Dishes",
       "class": "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C",
       "owner": "#2651",

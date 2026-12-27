@@ -1,0 +1,247 @@
+"""#3346: the toilets' lids, flush and paper on L_Lunden (BPC_LundenToilet / BP_LundenToilet, build_toilet.py; src/toilet.js,
+src/toiletpaper.js), with real E presses through the production hand (BPC_LundenHand.TryUse -> BPC_LundenToilet.TryUse).
+
+1. One BP_LundenToilet per exported toilet, on the toilet's own actor; the export's parts sit where the web puts them.
+2. E on the toilet opens the lid (the hinge turns, the lid rises; `lids` +1) and shuts it (nothing counted).
+3. E on the button flushes: the button dips, the water drains and comes back over TOILET.refill s; a second press
+   while the tank fills does nothing; `flushes` +1.
+4. E on the roll pulls a sheet at a time, at most TOILET_PAPER.hang ("Riv av pappret först"); E on the strip tears them
+   off into the hand as a wad; E on the roll with the wad in the hand is refused.
+5. E on the shut toilet with the wad throws it in: the lid opens (not counted), it flushes (`flushes` +1) and the wad
+   swirls away (`toiletPaper` +1). The other toilet's lid counts as another thing (`things.lids` 2).
+
+Copy to Content/Python and run with run-tests.ps1 -WithRhi -FixedFps 20 -Filter Editor.Python.Lunden.test_toilet.
+Pictures and toilet-report.json go to Saved/Toilet3346. The save profile is temporary.
+"""
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
+
+CONTRACT = json.loads((TOOLS / "toilet-contract.json").read_text(encoding="utf-8"))
+T, P = CONTRACT["toilet"], CONTRACT["paper"]
+TOILET = "/Game/Lunden/Toilet/BP_LundenToilet.BP_LundenToilet_C"
+STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Toilet3346"
+BATH_SWITCH = "interact:light_fixture_l0_x204_z628"  # Badrum (measurements.json interaction.switches)
+u.AutomationScheduler.set_latent_command_timeout(600)
+
+
+def ue(p):
+    return u.Vector(100 * p[0], 100 * p[2], 100 * p[1])
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+    levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+    if not u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden"):
+        raise RuntimeError("Compose L_Lunden first")
+    isolated = save_isolation.isolate()
+    state, report = {}, {"checks": [], "pictures": []}
+    deadline = time.monotonic() + 540
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    def wait():
+        if time.monotonic() > deadline:
+            raise RuntimeError("The toilet test timed out")
+        yield
+
+    def seconds(duration):
+        game = state["game"]
+        end, frames = u.GameplayStatics.get_time_seconds(game) + duration, 0
+        while u.GameplayStatics.get_time_seconds(game) < end or frames < 4:
+            frames += 1
+            yield from wait()
+
+    def check(label, ok, **details):
+        report["checks"].append({"label": label, "ok": bool(ok), **{k: str(v) for k, v in details.items()}})
+        if not ok:
+            hit = state["hand"].get_editor_property("HitActor")
+            raise RuntimeError(f"{label}: {details} hit={hit.get_name() if hit else None} "
+                               f"point={state['hand'].get_editor_property('HitPoint')}")
+        u.log("LUNDEN_TOILET_CHECK " + label)
+
+    def tv(t, name):
+        return t.get_editor_property(name)
+
+    def counters():
+        saved = state["stats"].call_method("LoadStats")
+        return {str(k): int(v) for k, v in saved.get_editor_property("Counters").items()}
+
+    def stand(t, local_target, local_feet, settle=0.4):
+        """Stand at `local_feet` (cm in the toilet's frame) and look at `local_target`."""
+        pawn, pc = state["pawn"], state["pc"]
+        frame = t.get_actor_transform()
+        feet = frame.transform_location(local_feet)
+        height = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(feet.x, feet.y, feet.z + height + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from seconds(settle)
+        target = frame.transform_location(local_target)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
+        yield from seconds(0.25)
+
+    def press(after=0.45):
+        pc, game = state["pc"], state["game"]
+        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+        yield from seconds(after)
+
+    def picture(name):
+        if not RHI:
+            return
+        target = OUT / (name + ".png")
+        target.unlink(missing_ok=True)
+        size = viewport_capture.request(state["game"], target, state["pc"])
+        while not target.is_file():
+            yield from wait()
+        viewport_capture.verify(target, size)
+        cam = state["pc"].player_camera_manager
+        loc, rot = cam.get_camera_location(), cam.get_camera_rotation()
+        report["pictures"].append({"name": name, "file": str(target), "camera": {"location": [loc.x, loc.y, loc.z],
+                                   "rotation": [rot.pitch, rot.yaw, rot.roll]}})
+
+    try:
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn:
+                hands = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C"]
+                toil = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenToilet_C"]
+                if hands and hands[0].get_editor_property("HomeReady") and toil and toil[0].get_editor_property("Ready"):
+                    break
+            yield from wait()
+        pc = pawn.get_controller()
+        state.update(game=game, pawn=pawn, hand=hands[0], pc=pc, comp=toil[0],
+                     stats=pc.get_component_by_class(u.load_class(None, STATS)))
+        yield from seconds(1.0)
+        sky = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky")
+        if sky:
+            sky[0].set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 21, "Hour": 14,
+                                          "TimeScale": 0.0, "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+            sky[0].call_method("UpdateSky")
+        for switch in u.GameplayStatics.get_all_actors_with_tag(game, BATH_SWITCH):
+            switch.call_method("OpenDoor")
+
+        # 1. the toilets and the export's parts
+        toilets = sorted(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, TOILET)), key=lambda t: str(tv(t, "Id")))
+        check("one BP_LundenToilet per exported toilet, on its actor", len(toilets) == 2
+              and all(t.get_attach_parent_actor() == tv(t, "Base") for t in toilets), ids=[str(tv(t, "Id")) for t in toilets])
+        t0, t1 = toilets
+        button = tv(t0, "Button").root_component.get_editor_property("relative_location")
+        hinge = tv(t0, "Hinge").root_component.get_editor_property("relative_location")
+        report["parts"] = {"button": str(button), "hinge": str(hinge), "pool": str(tv(t0, "Pool").root_component.get_editor_property("relative_location"))}
+        want = ue([0, T["tankHeight"] + 0.004, T["tankDepth"] / 2])
+        check("the parts sit in the web's frame (X along the wall, Y out of it, Z up)",
+              (button - want).length() < 1.0 and abs(hinge.z - 100 * (T["seatHeight"] + 0.002)) < 1.0, button=button, want=want, hinge=hinge)
+        before = counters()
+
+        # 2. the lid
+        lid = tv(t0, "Lid")
+        lid_z = lid.get_actor_location().z
+        yield from stand(t0, u.Vector(0, 38, 42), u.Vector(0, 95, 0))
+        yield from press()
+        yield from seconds(0.8)
+        c = counters()
+        check("E on the toilet opens its lid and counts it", tv(t0, "LidOpen") and abs(tv(t0, "LidT") - 1) < 1e-3
+              and lid.get_actor_location().z > lid_z + 10 and c.get("lids", 0) == before.get("lids", 0) + 1,
+              lid_z=lid_z, now=lid.get_actor_location().z, lids=c.get("lids"))
+        yield from picture("lid-open")
+        yield from stand(t0, u.Vector(0, 38, 42), u.Vector(0, 95, 0))
+        yield from press()
+        yield from seconds(0.8)
+        check("E again shuts it, counting nothing", not tv(t0, "LidOpen") and abs(lid.get_actor_location().z - lid_z) < 0.5
+              and counters().get("lids", 0) == before.get("lids", 0) + 1, now=lid.get_actor_location().z)
+
+        # 3. the flush
+        button_z = tv(t0, "Button").get_actor_location().z
+        pool_z = tv(t0, "Pool").get_actor_location().z
+        yield from stand(t0, ue(T["flushBox"]["centre"]) + u.Vector(0, 0, 2), u.Vector(0, 80, 0))
+        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+        yield from seconds(0.15)
+        dipped = tv(t0, "Button").get_actor_location().z
+        check("E on the button flushes; the button dips", tv(t0, "Flushes") == 1 and tv(t0, "Refill") > 0
+              and abs(dipped - (button_z - 100 * T["button"]["dip"])) < 0.05, button=button_z, dipped=dipped)
+        yield from seconds(0.6)
+        check("the water drains", tv(t0, "Drop") > 0.03 and tv(t0, "Pool").get_actor_location().z < pool_z - 3,
+              drop=tv(t0, "Drop"), pool=tv(t0, "Pool").get_actor_location().z)
+        yield from picture("flushing")
+        yield from press()
+        check("a second press while the tank fills does nothing", tv(t0, "Flushes") == 1)
+        yield from seconds(T["refill"])
+        c = counters()
+        check("the water is back and the tank full; one flush counted", tv(t0, "Refill") == 0 and tv(t0, "Drop") < 1e-4
+              and abs(tv(t0, "Pool").get_actor_location().z - pool_z) < 0.05 and c.get("flushes", 0) == before.get("flushes", 0) + 1,
+              flushes=c.get("flushes"), drop=tv(t0, "Drop"))
+
+        # 4. the roll and the strip
+        roll = ue(P["roll"]["axis"])
+        front = u.Vector(roll.x, 0, 0)
+        roll_front = roll + u.Vector(0, 100 * P["roll"]["radius"], 0)
+        for n in range(P["hang"]):
+            yield from stand(t0, roll_front, front + u.Vector(0, 70, 0), 0.2)
+            yield from press()
+            yield from seconds(P["pullTime"] + 0.1)
+        check("E on the roll pulls a sheet at a time", tv(t0, "Pulls") == P["hang"] and tv(t0, "Left") == P["sheets"] - P["hang"]
+              and abs(tv(t0, "Len") - 100 * (P["tail"] + P["hang"] * P["sheet"])) < 0.01, left=tv(t0, "Left"), length=tv(t0, "Len"))
+        yield from picture("paper-hanging")
+        yield from stand(t0, roll_front, front + u.Vector(0, 70, 0), 0.2)
+        yield from press()
+        check("no more than TOILET_PAPER.hang hang", tv(t0, "Pulls") == P["hang"] and tv(t0, "Left") == P["sheets"] - P["hang"])
+        strip = roll + u.Vector(0, 100 * P["roll"]["radius"] + 0.5, -tv(t0, "Len") / 2)
+        yield from stand(t0, strip, front + u.Vector(0, 70, 0), 0.2)
+        yield from press()
+        check("E on the strip tears it off into the hand", tv(t0, "Tears") == 1 and tv(t0, "WadState") == 1
+              and tv(t0, "WadSheets") == P["hang"] and abs(tv(t0, "Len") - 100 * P["tail"]) < 0.01, tears=tv(t0, "Tears"))
+        yield from picture("wad-in-hand")
+        yield from stand(t0, roll_front, front + u.Vector(0, 70, 0), 0.2)
+        yield from press()
+        check("with the wad in the hand the roll refuses", tv(t0, "Pulls") == P["hang"] and tv(t0, "WadState") == 1)
+
+        # 5. thrown into the shut toilet: the lid opens, it flushes, it swirls away
+        c0 = counters()
+        yield from stand(t0, u.Vector(0, 36, 30), u.Vector(0, 70, 0))
+        yield from press(0.05)
+        yield from picture("wad-in-bowl")  # (it lands and at once starts to swirl down with the flush, as on the web)
+        yield from seconds(0.3)
+        check("E on the shut toilet throws the wad in: the lid opens (uncounted) and it flushes",
+              tv(t0, "WadState") == 2 and tv(t0, "LidOpen") and tv(t0, "Flushes") == 2 and counters().get("lids", 0) == c0.get("lids", 0)
+              and counters().get("flushes", 0) == c0.get("flushes", 0) + 1, state=tv(t0, "WadState"), flushes=tv(t0, "Flushes"))
+        wad = t0.get_editor_property("Wad")
+        report["wadInBowl"] = {"wad": str(wad.get_world_location()), "visible": wad.is_visible(), "scale": str(wad.get_world_scale()),
+                               "pool": str(tv(t0, "Pool").get_actor_location()), "sink": tv(t0, "Sink")}
+        check("it is in the bowl at the water", wad.is_visible() and abs(wad.get_world_location().z - tv(t0, "Pool").get_actor_location().z) < 8,
+              **report["wadInBowl"])
+        yield from seconds(P["swirl"] + 0.5)
+        c = counters()
+        check("the wad swirls away and counts toiletPaper", tv(t0, "WadState") == 0 and tv(t0, "Thrown") == 1
+              and c.get("toiletPaper", 0) == c0.get("toiletPaper", 0) + 1, thrown=tv(t0, "Thrown"), paper=c.get("toiletPaper"))
+
+        # the other toilet: its lid is another thing
+        yield from stand(t1, u.Vector(0, 38, 42), u.Vector(0, 95, 0))
+        yield from press()
+        yield from seconds(0.8)
+        c = counters()
+        check("the other toilet's lid counts as another one", tv(t1, "LidOpen") and c.get("lids", 0) == before.get("lids", 0) + 2
+              and c.get("things.lids", 0) >= 2, lids=c.get("lids"), things=c.get("things.lids"))
+        yield from picture("upstairs-lid-open")
+        report["counters"] = {k: v for k, v in counters().items() if k in ("lids", "flushes", "toiletPaper", "things.lids", "things.flushes")}
+        u.log("LUNDEN_TOILET_OK")
+    finally:
+        (OUT / "toilet-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolated, editor)

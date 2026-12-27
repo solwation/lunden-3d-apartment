@@ -1,0 +1,252 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/toilet.js": "a99df96616f83ab99de98aa10ed254c42ecf005476ca6e470428a2f3ea47c3b0",
+    "src/toiletpaper.js": "b1bb0c7636d3de69fe0bb6769cb8f3bce0e287a9b3c2c5fb952e38da00b2ee52",
+    "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
+    "tools/unreal-engine/toilet-contract.mjs": "99641cbb12dc4aa45fbd152618ee9d3005d8908898e6f0342d98b3dfcba4149b"
+  },
+  "toilet": {
+    "width": 0.355,
+    "depth": 0.65,
+    "seatHeight": 0.42,
+    "tankHeight": 0.84,
+    "tankDepth": 0.17,
+    "refill": 6,
+    "lid": {
+      "degrees": 93,
+      "rate": 2.5
+    },
+    "button": {
+      "dip": 0.004,
+      "seconds": 0.35
+    },
+    "flush": {
+      "drop": 0.05,
+      "drainUntil": 0.15,
+      "sampleStep": 0.005,
+      "pool": [
+        {
+          "drop": 0,
+          "scale": 1,
+          "dz": 0
+        },
+        {
+          "drop": 0.005,
+          "scale": 0.964981,
+          "dz": -0.001875
+        },
+        {
+          "drop": 0.01,
+          "scale": 0.931258,
+          "dz": -0.004375
+        },
+        {
+          "drop": 0.015,
+          "scale": 0.897536,
+          "dz": -0.006875
+        },
+        {
+          "drop": 0.02,
+          "scale": 0.863813,
+          "dz": -0.009375
+        },
+        {
+          "drop": 0.025,
+          "scale": 0.830091,
+          "dz": -0.011875
+        },
+        {
+          "drop": 0.03,
+          "scale": 0.796368,
+          "dz": -0.014375
+        },
+        {
+          "drop": 0.035,
+          "scale": 0.762646,
+          "dz": -0.016875
+        },
+        {
+          "drop": 0.04,
+          "scale": 0.735409,
+          "dz": -0.01875
+        },
+        {
+          "drop": 0.045,
+          "scale": 0.708171,
+          "dz": -0.020625
+        },
+        {
+          "drop": 0.05,
+          "scale": 0.680934,
+          "dz": -0.0225
+        }
+      ]
+    },
+    "flushBox": {
+      "centre": [
+        0,
+        0.87,
+        0.085
+      ],
+      "size": [
+        0.284,
+        0.06,
+        0.19
+      ]
+    },
+    "bodyBox": {
+      "centre": [
+        0,
+        0.42,
+        0.325
+      ],
+      "size": [
+        0.355,
+        0.84,
+        0.65
+      ]
+    }
+  },
+  "paper": {
+    "sheets": 120,
+    "sheet": 0.11,
+    "tail": 0.035,
+    "hang": 4,
+    "pullTime": 0.35,
+    "swirl": 1.6,
+    "roll": {
+      "width": 0.098,
+      "radius": 0.055,
+      "core": 0.021,
+      "hole": 0.018000000000000002,
+      "axis": [
+        0.315,
+        0.7,
+        0.081
+      ]
+    },
+    "holder": [
+      {
+        "part": "plate",
+        "shape": "cylinder",
+        "axis": "z",
+        "radius": 0.025,
+        "length": 0.007,
+        "at": [
+          0.24,
+          0.7,
+          0.0095
+        ],
+        "material": "steel"
+      },
+      {
+        "part": "post",
+        "shape": "cylinder",
+        "axis": "z",
+        "radius": 0.006,
+        "length": 0.075,
+        "at": [
+          0.24,
+          0.7,
+          0.0435
+        ],
+        "material": "steel"
+      },
+      {
+        "part": "rod",
+        "shape": "cylinder",
+        "axis": "x",
+        "radius": 0.0055,
+        "length": 0.13,
+        "at": [
+          0.305,
+          0.7,
+          0.081
+        ],
+        "material": "steel"
+      },
+      {
+        "part": "knuckle",
+        "shape": "sphere",
+        "radius": 0.0075,
+        "at": [
+          0.24,
+          0.7,
+          0.081
+        ],
+        "material": "steel"
+      },
+      {
+        "part": "tip",
+        "shape": "cylinder",
+        "axis": "x",
+        "radius": 0.0075,
+        "length": 0.006,
+        "at": [
+          0.367,
+          0.7,
+          0.081
+        ],
+        "material": "steel"
+      }
+    ],
+    "strip": {
+      "width": 0.096,
+      "gap": 0.0015
+    },
+    "rollBox": {
+      "centre": [
+        0.315,
+        0.7,
+        0.091
+      ],
+      "size": [
+        0.128,
+        0.14,
+        0.15
+      ]
+    },
+    "stripBox": {
+      "width": 0.108,
+      "depth": 0.04
+    },
+    "wad": {
+      "radius": [
+        0.022,
+        0.04
+      ],
+      "held": [
+        0.17,
+        -0.2,
+        -0.42
+      ],
+      "float": 0.4,
+      "spin": 9,
+      "swirlRadius": 0.04,
+      "sink": 0.06,
+      "shrink": 1.2
+    },
+    "colours": {
+      "steel": "d0d3d5",
+      "steelMetalness": 0.45,
+      "steelRoughness": 0.38,
+      "paper": "fbfaf6",
+      "paperRoughness": 0.95,
+      "card": "b38b5d",
+      "cardRoughness": 0.9,
+      "hole": "2a2520",
+      "holeRoughness": 1
+    }
+  },
+  "texts": {
+    "wadFirst": "Släng pappret i toaletten först",
+    "empty": "Rullen är slut",
+    "tearFirst": "Riv av pappret först"
+  },
+  "stats": {
+    "lid": "lids",
+    "flush": "flushes",
+    "paper": "toiletPaper"
+  }
+}

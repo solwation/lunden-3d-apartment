@@ -3079,6 +3079,10 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   ("  ·  N gurkskivor" above zero), "Diskat för hand   N" ("  ·  N omgångar i diskmaskinen" above zero) and "Soppåsar
   utburna" above zero. `test_dishes`, `test_waste` and `test_sandwich` check their counters; `test_stats` the dishwasher,
   the sandwich and the rows.
+- **The toilets (#3346).** `BPC_LundenToilet` counts `lids` when E opens a lid and `flushes` per flush (`CountThing` with
+  the toilet's id, as main.js's `bump(key, 1, idOf(thing))`), the paper thrown in flushing too; `BP_LundenToilet` counts
+  `toiletPaper` when the wad has swirled away (`onThrown`). The rows are "Toalettlock" after "Dörrar öppnade",
+  "Spolningar" after "Gardiner dragna" and "Toapapper slängt" above zero; `test_stats` seeds them, `test_toilet` counts them.
 - **Kitchen and ducks (#2876).** The oven's and the microwave's doors (storage `ugnen`, `mikron`; the web's
   `ApplianceDoor`, kind `appliance`) count in `appliances` through `CounterOf` instead of `cabinets`, and
   `BP_LundenHob.UseHob` counts `appliances` when it switches the hob on (off counts nothing, as `main.js`).
@@ -3107,7 +3111,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
   only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
   (`test_football_credits.py`). Not counted yet, because the feature itself is not in Unreal: the
-  secret drawer (#3285), the laptop's clips (#3221), the toilet's lid, flush and paper (#3346), the book (#3347) and
+  secret drawer (#3285), the laptop's clips (#3221), the book (#3347) and
   Pingping's hugs (#3348). The web's "Hela kycklingar stekta" (`cooked`) stays at 0: only old web saves have it.
 - **Rooms and roofs visited (#2876, `place_visits.py`).** `VisitRoom` (every tick after `Track`, from `Visit`) is `src/main.js`
   `visitRoom`: `PlaceAt` gives the web's key with `under` before `lvl`, so a core (the step sensor's core bit, the
@@ -3194,7 +3198,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
 - **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets,
-  the toilet, the book, Pingping and the laptop's clips; see "Other features' counters") are not shown until their
+  the book, Pingping and the laptop's clips; see "Other features' counters") are not shown until their
   features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
@@ -3927,6 +3931,49 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 build_turbo.py too after a local build_interaction.py (the test's Kaffeturbo steps need its lunden:turbo actor; #3067)
 copy tools\unreal-engine\tests\test_mailbox.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_mailbox -WithRhi
+```
+
+## The toilets: lid, flush and paper (#3346)
+
+The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, `src/toiletpaper.js` #426).
+#3346 owns `/Game/Lunden/Toilet/`, `toilet-contract.mjs` and its JSON, `python/build_toilet.py`, `python/toilet_audio.py`,
+`python/toilet_hand.py`, `tests/test_toilet.py` and the `Toilet` row of `player-extensions.json`.
+
+- **Data.** The export already makes each toilet one node (`int_toalettlocket_<level>_<x>_<z>`, kind `interactive`) with
+  its parts: the porcelain, the chrome button, the water and the hinge with the lid under it, so no export change was
+  needed. `build_toilet.py` reads them from the l1007 GLB and tells them apart by what they are (the hinge has a child,
+  the button is chrome, the water has `TOILET.bowl.water`'s colour), not by part number. `toilet-contract.mjs`
+  (`--check`) writes `TOILET`, `TOILET_PAPER` and the holder's steel (`TOWEL_HOOKS.hook`) in web metres in the toilet's
+  frame, the water level's samples of `Flush.setLevel` every 5 mm (the bowl profile's rings fall on those steps) and the
+  web's words, and fails when the lines of `src/toilet.js`, `src/toiletpaper.js` and `src/main.js` it follows change.
+- **Actors.** `BPC_LundenToilet` (character row `Toilet`) waits for the toilets' level and spawns one `BP_LundenToilet`
+  per toilet, attached to the toilet's own actor, so their frame is the web's (X along the wall, Y out of it, Z up). It
+  carries the E boxes (the whole toilet below the tank's top, the button's box over the tank as the web's `pick`, the
+  roll, the strip) and the holder from engine shapes (plate, post, rod, knuckle, tip, the roll with its card core and
+  hole, the strip). The hinge, lid, button and water actors are made movable at start.
+- **Use.** `toilet_hand.py` gives the component its turn in `BPC_LundenHand.TryUse` after the hand washing. E on the
+  toilet opens or shuts the lid (93° at 2.5 per s with a smoothstep; `sfx.lid` baked 0.4 s late, as it lands), and opening
+  counts `lids` with the toilet's id. E on the button flushes when the tank is full (`TOILET.refill` 6 s): the button dips
+  4 mm for 0.35 s, the water drains 5 cm in the first 15 % and comes back, sized to the bowl, and `sfx.flush` plays;
+  `flushes` counts (the id + `#spola`). E on the roll pulls a sheet (0.35 s, refused with "Rullen är slut" or, with four
+  hanging, "Riv av pappret först"); E on the still strip tears the sheets off into the hand as the drawings' crumpled ball
+  (`SM_LundenPaperBall`, white, sized 2.2–4 cm by the sheets) on the camera. With it in the hand E on a toilet throws it
+  in: the lid opens uncounted, it lands on the water (the Nerf's splat), the toilet flushes (counted) and the wad swirls
+  away over `TOILET_PAPER.swirl` s and counts `toiletPaper`. The roll and strip refuse "Släng pappret i toaletten först"
+  while it is in the hand, and taking anything else into the hand drops it, as the web's `setHeld`. The sounds are
+  baked by `toilet_audio.py` (flush, lid up, lid down); the paper's rustle and crumple are the drawings' waves.
+- **Deviations / not ported.** Nothing is saved: the lid starts shut and the roll full every game (the web keeps the
+  roll's sheets as a life item and swaps a spent roll for a HAVBÄCK spare, #557, which is not in Unreal; a spent roll stays
+  empty until the next game). The flush's swirl on the water and the water running down the bowl (#321), the strip's
+  perforation texture and the hand's grip round the wad are not built; the cleaning codes do not clear a wad in the
+  hand or the bowl. The visited flats' toilets (#574) are not ported.
+
+```text
+node tools/unreal-engine/toilet-contract.mjs [--check]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_toilet.py [--force | --check]
+then build_hand.py (the hook) and build_player.py (the Toilet row)
+copy tools\unreal-engine\tests\test_toilet.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_toilet -WithRhi -FixedFps 20
 ```
 
 ## Menu, settings and compass (#2286)
