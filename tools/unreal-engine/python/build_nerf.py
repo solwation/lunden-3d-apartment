@@ -705,7 +705,7 @@ def graphs(bp, base, sg_class, badge_class):
     # ... and so does a standing living room glass (BREAK.kinds.glass is `light`)
     glass = local_value(g, "GlassHit", pp.INT, pp.out(g.node_of(base + "GlassOnPath", Old=old, New=new), "Index"))
     no_glass = g.branch(g.op("GreaterEqual_IntInt", A=glass, B=0))
-    g.run(base + "BreakGlass", Index=glass, Point=old, Eye=aget(g, "DFrom", i), Dart=i)
+    g.run(base + "BreakGlass", Index=glass, Point=old, Eye=aget(g, "DFrom", i), Dart=i, Saber=False)
     aset(g, "DVel", i, v.mul(g, aget(g, "DVel", i), 0.3))
     glass_done = g.exec
     g = g.fork(no_glass, g.y + 300)
@@ -1005,6 +1005,7 @@ def frame_graph(bp, base):
     g = g.fork(done, g.y + 300)
     g.run(base + "ShardStep", Dt=dt)  # #3240
     g.run(base + "GlassStep")  # #3240: a broken glass back home after BREAK.back s
+    g.run(base + "ThingStep")  # #3240: a broken bottle or jug too
     g.run(base + "WandFrame", Dt=dt)  # #3063: the sparkles, the wave, a fast look, the take / put plings
     g.run(base + "BowFrame", Dt=dt)  # #3065: the draw, the loose, the string, the arrows
     g.run(base + "WeaponsFrame", Dt=dt)  # #3079: the others' streaks and balls, our basketball throws in a fight

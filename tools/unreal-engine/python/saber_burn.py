@@ -1,8 +1,8 @@
 """#3246: the lightsaber's burn marks, cup breaking and target cutting in BP_LundenSaber (src/saber.js Saber.burnCheck, src/marks.js Marks.burn; build_saber.py).
 
 While the blade is out full (BladeScale 1) and swinging, or every SABER.touchEvery s while still, BurnCheck checks for a
-standing coffee cup along the eye-to-tip segment first (BP_LundenNerf.CupOnPath -> BreakCup(..., Saber=True), matching
-Marks.hit { weapon: 'saber' }), then traces the Visibility channel from the eye to the blade's tip (the line we see the
+standing coffee cup, glass, bottle or the jug along the eye-to-tip segment first (BP_LundenNerf.ShotCup with ShotSaber, #3240,
+matching Marks.hit { weapon: 'saber' }), then traces the Visibility channel from the eye to the blade's tip (the line we see the
 blade along); at the first surface Marks.add's rules apply (none within MARKS.every s of the last mark or MARKS.gap m of
 it; none on a thing that moves, except the Nerf target): a soot decal (M_LundenSaberBurn: TEXTURES.burn, fourteen dark
 blots and a darker slash, painted in Python with a fixed seed) of MARKS.kinds.burn.size x 0.75-1.25 turned at random,
@@ -197,13 +197,16 @@ def graphs(bp, base, nerf_cp):
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     eye = local_value(g, "Eye", pp.VEC, g.pure("PlayerCameraManager:GetCameraLocation", camera))
     tip = local_value(g, "Tip", pp.VEC, g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Saber")), Location=g.get("TipLocal")))
-    # #3246: a standing coffee cup on the blade's line breaks first (Marks.hit { weapon: 'saber' } -> Breaker.smash)
+    # #3246: a standing coffee cup on the blade's line breaks first (Marks.hit { weapon: 'saber' } -> Breaker.smash); #3240: a
+    # glass, a bottle or the jug too (BP_LundenNerf.ShotCup with ShotSaber: slower shards, BREAK.saberBonus points)
     no_nerf = g.branch(g.pure(K + "IsValid", Object=g.get("Nerf")))
-    cup_idx = local_value(g, "CupIdx", pp.INT, pp.out(g.node_of(nerf_cp + ":CupOnPath", target=g.get("Nerf"), Old=eye, New=tip), "Index"))
-    hit_cup = g.branch(g.op("Less_IntInt", A=cup_idx, B=0))
-    bc = g.fork(hit_cup, g.y + 300)
-    bc.run(nerf_cp + ":BreakCup", target=bc.get("Nerf"), Index=cup_idx, Point=tip, Eye=eye, Dart=0, Saber=True)
-    bc.ret()
+    g.set("ShotFrom", eye, nerf_cp, g.get("Nerf"))
+    g.set("ShotTo", tip, nerf_cp, g.get("Nerf"))
+    g.set("ShotSaber", True, nerf_cp, g.get("Nerf"))
+    g.run(nerf_cp + ":ShotCup", target=g.get("Nerf"))
+    g.set("ShotSaber", False, nerf_cp, g.get("Nerf"))
+    hit_cup = g.branch(g.op("Not_PreBool", A=g.get("ShotBroke", nerf_cp, g.get("Nerf"))))
+    g.fork(hit_cup, g.y + 300).ret()
     after_cup = g.named("Utilities|FlowControl|Sequence")
     g.step(after_cup, exec_out="then_0")
     pp.link(no_nerf, pp.inp(after_cup, "execute"))

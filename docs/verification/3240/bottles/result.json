@@ -1,0 +1,217 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "bottle-before": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -63.499,
+          -36.861
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "bottle-shattered": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          1034.9,
+          2615.0,
+          161.0
+        ],
+        "rotation": [
+          -63.499,
+          -36.861
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "jug-before": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          473.65,
+          268.504,
+          162.0
+        ],
+        "rotation": [
+          -21.512,
+          -60.0
+        ],
+        "fov": 104.50486755371094
+      }
+    },
+    "jug-shattered": {
+      "size": [
+        1014,
+        550
+      ],
+      "camera": {
+        "location": [
+          473.65,
+          268.504,
+          162.0
+        ],
+        "rotation": [
+          -21.512,
+          -60.0
+        ],
+        "fov": 104.50486755371094
+      }
+    }
+  },
+  "rifleGlass": {
+    "shattered": 1,
+    "glasses": 1,
+    "things": 0,
+    "painted": 1,
+    "magics": 0,
+    "holes": 0,
+    "hits": 0,
+    "mended": 0,
+    "metres": 4.29,
+    "points": 2,
+    "glassHidden": true,
+    "boxCollision": false,
+    "liveShards": 14
+  },
+  "things": {
+    "tags": [
+      "carry:furn_living_whisky_8",
+      "carry:furn_living_whisky_9",
+      "carry:furn_living_whisky_10",
+      "carry:furn_living_whisky_11",
+      "carry:furn_living_whisky_12",
+      "carry:furn_living_whisky_13",
+      "carry:furn_living_wine_18",
+      "carry:furn_living_champagne_19",
+      "carry:furn_living_wine_20",
+      "carry:furn_living_wine_21",
+      "carry:furn_living_wine_22",
+      "carry:furn_living_champagne_23",
+      "carry:furn_living_wine_24",
+      "carry:furn_living_wine_25",
+      "carry:coffee-jug"
+    ],
+    "kinds": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      1,
+      2,
+      1,
+      1,
+      1,
+      2,
+      1,
+      1,
+      5
+    ]
+  },
+  "bottleStart": {
+    "id": "carry:furn_living_whisky_8",
+    "home": [
+      42.2,
+      1102.0,
+      99.8
+    ],
+    "mid": [
+      1094.92,
+      2570.0,
+      10.55
+    ]
+  },
+  "dartBottle": {
+    "shattered": 0,
+    "glasses": 0,
+    "things": 0,
+    "painted": 0,
+    "magics": 0,
+    "holes": 0,
+    "hits": 0,
+    "mended": 0
+  },
+  "wandBottle": {
+    "shattered": 1,
+    "glasses": 0,
+    "things": 1,
+    "painted": 1,
+    "magics": 0,
+    "holes": 0,
+    "hits": 0,
+    "mended": 0,
+    "metres": 4.27,
+    "points": 2,
+    "hidden": true,
+    "boxCollision": false,
+    "atHome": 0.0,
+    "liveShards": 18
+  },
+  "saberJug": {
+    "shattered": 1,
+    "glasses": 0,
+    "things": 1,
+    "painted": 1,
+    "magics": 0,
+    "holes": 0,
+    "hits": 0,
+    "mended": 0,
+    "broke": true,
+    "points": 1,
+    "hidden": true,
+    "boxCollision": false,
+    "atHome": 0.0,
+    "under": [
+      [
+        "coffee-maker-2",
+        98.1
+      ],
+      [
+        "mid",
+        106.8
+      ]
+    ]
+  },
+  "back": {
+    "mended": 2,
+    "bottleHidden": false,
+    "bottleBox": true,
+    "bottleHome": 0.0,
+    "jugHidden": false,
+    "jugBox": true,
+    "backAt": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ]
+  }
+}

@@ -12545,7 +12545,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   off the surface, turns it along its circle and fades it in over 1/3 s and out over `MARKS.fade` s of its life;
   `DropTargetMarks` ends the ones at the target as it sinks (`DropFlies`). The surface's fold and atlas numbers are
   copied from `BUTTERFLY_SURFACE` into `wand_magic.py`. A successful spell finds the magic butterfly card (#3293).
-  Magic breaks a coffee cup (#3240, "Darts break cups"); the cat's hiss is pending.
+  Magic breaks a coffee cup, a glass, a bottle or the coffee jug (#3240, "Darts break cups"); the cat's hiss is pending.
 - **Lightsaber (#3064).** `saber-contract.mjs` (`--check`; `tests/saber-contract.test.mjs`) builds the web's own `Saber` and
   writes `saber-contract.json`: every triangle of the hilt by material (metal, grip, the red button) in the model's frame and
   of the blade's core and glow in the blade's frame (Unreal cm), the looks, the two pegboard hooks, the home pose, the carry
@@ -12577,8 +12577,9 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   `BreakCup(..., Saber=True)`: slower shards and `BREAK.saberBonus` points, #263). While held, the saber joins the Nerf
   target's `Raisers` (`FindNerf`), so the lawn target rises as for a blaster (#179); a cut on its face is exempt from the
   no-moving-things rule, its decals ride on `TargetRoot` and join `TargetMarks` (dropped when it sinks), and
-  `HitTarget` scores it. Not ported yet: the smoke puff, the cat's hiss (#288), wine glasses and bottles (#3146) and
-  other players seeing the saber (#3246). Test: `tests/test_saber.py`
+  `HitTarget` scores it. Not ported yet: the smoke puff, the cat's hiss (#288), and other players seeing the saber
+  (#3246). The blade's line breaks a glass, a bottle or the coffee jug as well as a cup (#3240: `BP_LundenNerf.ShotCup` with
+  `ShotSaber`, "Darts break cups"). Test: `tests/test_saber.py`
   (`-WithRhi`). Results: [#3064 verification](../verification/3064/README.md).
   The builder makes the saber's meshes, materials and sounds before it opens the level, and after placing the saber again
   it opens a blank map and collects garbage before the editor exits (#3249: an in-place rebuild with the level open crashed
@@ -12677,9 +12678,9 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   drops (`sfx.magOut`; a pooled magazine falls from its place with a little scatter, spinning, to the first surface below and
   lies flat on its side with the clatter for 120 s), a fresh one comes up from 12 cm below from 0.75 s and clicks in at 1.2 s
   (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
-  blips in `magOut` / `magIn` are baked as squares. Where it differs: the cat's hiss and flight (`cat.hurt`), glass and bottles
-  shattering (#263, `breaking.js`: #3240; the rifle breaks only the coffee cups, "Darts break cups" below) and the room's shared
-  copy of it (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
+  blips in `magOut` / `magIn` are baked as squares. A shot breaks a standing cup, glass, bottle or the coffee
+  jug (#263, `breaking.js`: #3240, "Darts break cups" below). Where it differs: the cat's hiss and flight (`cat.hurt`) and
+  the room's shared copy of the rifle (`thingshare.js` `t` ids) are not ported; Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
 - **Hearts and PvP points (#3077).** `BPC_LundenCombat` (`build_combat.py`, player-extensions.json row `Combat` on the
@@ -12716,10 +12717,22 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   `placed` false), and the shared part of `BreakCup` follows with 14 shards from a pool of 28 in the BESTÅ crystal's own
   material, the drink's colour for the spill (`DRINKS`), `SW_LundenNerfShatterGlass` (`sfx.shatter(pos, true)`) and
   "💥 Glaset krossad · N,N m". `GlassStep` shows it again at home after `GlassBack` (`BREAK.back`, 45 s), where
-  `TickHome` empties and cleans it (`Glass.goHome`). Not yet: the AK-47, the lightsaber and the wands breaking a glass,
-  the bottles, beer and jug (not `light`), F's reset, and the shared room hearing of a broken glass. Tests:
-  `tests/test_nerf_cups.py` and `tests/test_nerf_glasses.py` (`-WithRhi`), results
-  [#3240 verification](../verification/3240/guns-wands/README.md) and [glasses](../verification/3240/glasses/README.md).
+  `TickHome` empties and cleans it (`Glass.goHome`). The AK-47, the wands and the lightsaber break the glasses too, and the
+  kinds that are not `light`: BESTÅ's and the wine rack's bottles (`BREAK.kinds` wine / champagne / whisky) and the coffee
+  jug (`jug`). `ShotCup` tries a cup, then a glass, then `ThingOnPath` (the bottles' and the jug's carry tags, `ThingTags` /
+  `ThingKinds` from measurements.json); each stops at the first Visibility hit, so the nearest grab box on the line wins.
+  `BreakWine` / `BreakChampagne` / `BreakWhisky` / `BreakJug` are `BreakGlass` with that kind's row (18 or 16 shards, the
+  splash size and "💥 Vinflaskan krossad …"): a bottle always spills its drink, the jug its coffee while `JugCoffee` > 0.05,
+  and `ThingStep` shows it at home again after `BREAK.back` (keeping it hidden until then, since a brewing Moccamaster shows
+  the jug's level every frame). The lightsaber's `BurnCheck` goes through `ShotCup` with `ShotSaber` (slower shards,
+  `BREAK.saberBonus`). The spill's ground is a complex trace (the Moccamaster's plate under the jug has no simple shape), and
+  with nothing under the thing the sound, points and line still follow. Shared room: the broken thing is at its home at once,
+  so `BPC_LundenSharedThings` tells the room it went home, as the web's `shatter` (`placed` false) makes `ThingShare` send
+  'home'; neither shares shards or sound. Not ported: the patio's big beer (`beer.js` is not in Unreal) and F's reset (no
+  F in Unreal). Where it differs: the bottles' shards wear the crystal glasses' material, not their green or clear glass
+  colour (#3096). Tests: `tests/test_nerf_cups.py`, `tests/test_nerf_glasses.py` and `tests/test_nerf_bottles.py`
+  (`-WithRhi`), results [#3240 verification](../verification/3240/guns-wands/README.md), [glasses](../verification/3240/glasses/README.md)
+  and [bottles and the jug](../verification/3240/bottles/README.md).
 - **Not ported yet.** The cat's reaction,
   the other players' hit flinch and the score total itself (#3252); see the #2714 and #2715 child issues.
 - **Tests.** `tools/unreal-engine/tests/test_nerf.py` (`-WithRhi`): the flight and points fixtures, then E on
@@ -12743,12 +12756,12 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
 | Flashlight | `src/toys.js` `Flashlight` | EL/C cabinet in the hall | Ported (#2713) |
 | Basketball | `src/basket.js`, `ballflight.js` | Tilly's room, the car park hoop | Ported (#2685) |
 | Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062), hearts and PvP points (#3077), the shared room's move (#3242) |
-| Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking #3240 |
+| Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking cups, glasses, bottles and the jug (#3240) |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies (#3245) |
-| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks, target and cups (#3246), the cat (#2344); smoke puff and glass #3246 |
+| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks, target and cups (#3246), the cat (#2344); glasses, bottles and the jug (#3240); smoke puff #3246 |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights (#3079); the draw towards the eye and the right-click tap shot (#2356); the box as a seat left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the weekly shark and the swimmer's attacking shark (#2355); the room's verdict ("Fisken slet sig") left |
-| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat (#2344), cups (#3240), fights (#3079); glass #3240, F not in Windows (the web's empty flat) |
+| AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat (#2344), cups (#3240), fights (#3079); glasses, bottles and the jug (#3240); F not in Windows (the web's empty flat) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
