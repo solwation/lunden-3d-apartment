@@ -126,10 +126,12 @@ def secretary():
 
     def require(ok, message):
         if not ok:
+            (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
             raise RuntimeError(f"{message}: {json.dumps(result['play'][-1:], default=str)}")
 
     def use_front(row_id, want_open):
-        look_at(uses[row_id].get_actor_location())
+        # (the big drawer's front ends where the shut flap begins: aim at its lower half, at the key, as a player does)
+        look_at(uses[row_id].get_actor_location() - u.Vector(0, 0, 3 if row_id == BIG else 0))
         yield from frames(.3)
         yield from key("E", 1.0)
         pivot = pivots[row_id]
@@ -145,6 +147,8 @@ def secretary():
             step["debug"] = {"eye": xyz(player.player_camera_manager.get_camera_location()), "aim": xyz(uses[row_id].get_actor_location()),
                              "flapUse": xyz(fu.get_actor_location()), "flapRot": str(fu.get_actor_rotation()),
                              "flapExtent": xyz(box.get_scaled_box_extent()) if box else None,
+                             "flapOpen": pivots[FLAP].get_editor_property("TargetOpen"), "flapPivotRot": str(pivots[FLAP].get_actor_rotation()),
+                             "flapClosedRot": str(pivots[FLAP].get_editor_property("ClosedRotation")),
                              "useExtent": xyz(uses[row_id].get_component_by_class(u.BoxComponent).get_scaled_box_extent())}
         result["play"].append(step)
         require(step["open"] == want_open and abs(moved - (out if want_open else 0)) < 0.5
@@ -157,15 +161,32 @@ def secretary():
         delta = pivot.get_actor_location() - vec(ROWS[item["store"]["front"]]["closed"])
         at_open = thing.get_actor_location()
         rode = (at_open - (home + delta)).length()
-        look_at(u.MathLibrary.transform_location(thing.get_actor_transform(), u.Vector(*item["grab"]["centre"])))
+        # (a little into the drawer from the thing's middle: the tiny drawers' fronts are as tall as the shelf over them, so
+        # a flat letter lying behind one shows only over its top)
+        grab = u.MathLibrary.transform_location(thing.get_actor_transform(), u.Vector(*item["grab"]["centre"])) - outward * 2
+        look_at(grab)
         yield from frames(.3)
         yield from key("E", .5)
-        taken = held()
-        look_at(at_open)
+        taken, aimed = held(), hit_name()
+        look_at(grab)  # (its place in the open drawer, over the tiny drawers' tall fronts)
         yield from frames(.3)
+        want = tags.index(item["id"])
+        hs = list(hand.get_editor_property("ItemHomeSlots"))[want]
+        try:
+            pre = {"fits": hand.call_method("Fits", (want, hs)), "pose": str(hand.call_method("SlotPose", (hs,))),
+                   "open": hand.call_method("FrontOpen", (hs,)), "front": str(list(hand.get_editor_property("StoreFrontActors"))[hs].get_actor_label()),
+                   "grabRadius": list(hand.get_editor_property("GrabRadius"))[want], "atOpen": xyz(at_open)}
+        except Exception as e:  # (diagnostics only)
+            pre = {"error": str(e)}
         yield from key("E", .5)
-        step = {"step": "take and put back " + item["name"], "rode": round(rode, 2), "taken": taken, "want": tags.index(item["id"]),
-                "after": held(), "onDrawer": thing.get_attach_parent_actor() == pivot, "back": round((thing.get_actor_location() - at_open).length(), 2)}
+        home_slot = list(hand.get_editor_property("ItemHomeSlots"))[want]
+        dbg = {"aimed": hand.get_editor_property("AimedSlot"), "homeSlot": home_slot, "hitDistance": round(hand.get_editor_property("HitDistance"), 1),
+               "occupant": list(hand.get_editor_property("StoreOccupant"))[home_slot], "place": list(hand.get_editor_property("ItemPlaces"))[want],
+               "hitAfter": hit_name(), "pre": pre}
+        step = {"step": "take and put back " + item["name"], "dbg": dbg, "rode": round(rode, 2), "taken": taken, "want": tags.index(item["id"]),
+                "after": held(), "onDrawer": thing.get_attach_parent_actor() == pivot, "hit": aimed,
+                "grabAt": xyz(u.MathLibrary.transform_location(thing.get_actor_transform(), u.Vector(*item["grab"]["centre"]))),
+                "eye": xyz(player.player_camera_manager.get_camera_location()), "back": round((thing.get_actor_location() - at_open).length(), 2)}
         result["play"].append(step)
         require(step["rode"] < 1 and taken == step["want"] and held() == -1 and step["onDrawer"] and step["back"] < 1,
                 f"{item['name']} must ride out with its drawer, be taken with E and go back into the open drawer")
@@ -225,17 +246,22 @@ def secretary():
         require(result["play"][-1]["fromOpen"] < 1 and abs(result["play"][-1]["sweep"] - 103) < 2,
                 "The flap must fold down by 90 degrees plus its 13 degree slope")
 
-        # 4. every drawer behind it
-        yield from stand(85)
-        for row_id in sorted(INNER, key=lambda k: -vec(ROWS[k]["closed"]).z):
+        # 4. every drawer behind it, one at a time (an open drawer above another would stand in the way of the view, as on
+        # the web): open, take and put back its trinkets, shut; then all open at once, lowest first, for the picture
+        yield from stand(66)  # (at the open flap's edge, where the web's flap stops the player)
+        low_first = sorted(INNER, key=lambda k: vec(ROWS[k]["closed"]).z)
+        for row_id in low_first:
+            yield from use_front(row_id, True)
+            for item in (i for i in ITEMS if i["store"]["front"] == row_id):
+                yield from take_and_put_back(item)
+            yield from use_front(row_id, False)
+        for row_id in low_first:
             yield from use_front(row_id, True)
         yield from frames(.5)
-        look_at(vec(ROWS[INNER[0]]["open"]) + u.Vector(0, 0, -5))
+        look_at(vec(ROWS[BIG]["closed"]) + u.Vector(0, 0, 30))
         yield from frames(.3)
         yield from photo("drawers-open")
-        for item in (i for i in ITEMS if i["store"]["front"] in INNER):
-            yield from take_and_put_back(item)
-        for row_id in sorted(INNER, key=lambda k: -vec(ROWS[k]["closed"]).z):
+        for row_id in reversed(low_first):
             yield from use_front(row_id, False)
         yield from use_front(FLAP, False)
         left = {i["name"]: round((things[i["id"]].get_actor_location() - homes[i["id"]]).length(), 2) for i in ITEMS}
