@@ -97,8 +97,14 @@ def create_camera():
         if not lib.is_handle_valid(handle) or not subobjects.rename_subobject(handle, u.Text("Lens")):
             raise RuntimeError(f"Could not add the bestiary camera lens: {reason}")
     lens = lib.get_object(subobjects.k2_find_subobject_data_from_handle(handle))
+    # #3303: the game's ambient light, window daylight, weather and tone mapping are post-process materials on the sky's
+    # Weather volume (build_window_light.py, neutral_tonemap.py; the sky light is 0 and there is no Lumen). Unreal applies a
+    # post-process material only to a view with a view state (UMaterialInterface::OverrideBlendableSettings), and a capture
+    # taken once keeps one only with bAlwaysPersistRenderingState. Without it the photo had the sun alone: black shadows,
+    # and a cat resting in the shade came out black. The same rule as the mirror and render_view (#2904, #2396).
     for key, value in {"capture_every_frame": False, "capture_on_movement": False,
                        "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
+                       "always_persist_rendering_state": True,
                        "use_custom_projection_matrix": True}.items():
         lens.set_editor_property(key, value)
     pp.compiled(bp)

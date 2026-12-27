@@ -12868,7 +12868,9 @@ The photos follow src/bestiarystore.js and src/bestiaryphotos.js: a card's first
 counted play action (`Record`) ask for a photo (`RequestPhoto`: not within `perEntrySeconds` (30 s) of the card's last
 photo, once in the queue, at most `queue` (8) waiting); `ObservePhotos` takes one in all per `globalSeconds` (5 s), of
 the first queued card whose placed animal is still in sight (`Locate`: the card's watch rows and `Visible`), with
-#2347's camera and encoding (`TakePhoto`, the BMP of `bestiary_photo.py`, `EncodePhoto` over several frames). A card
+#2347's camera and encoding (`TakePhoto`, the BMP of `bestiary_photo.py`, `EncodePhoto` over several frames). The
+camera's `Lens` takes `SCS_FinalColorLDR` with `bAlwaysPersistRenderingState` (#3303): without a view state Unreal skips
+the post-process materials that carry the ambient light and the tone mapping, and a cat in the shade came out black. A card
 out of sight leaves the queue, as the web's `continue`; Unreal looks at one queued card per observe tick. `StorePhoto`
 writes each photo to its own SaveGame slot `LundenBestiaryPhoto-<profile>-<serial>` (an `SG_LundenBestiary` holding
 `PhotoBytes` and the card id as `SeenEntry`), so the book stays small and is saved at once as before; the book lists

@@ -230,9 +230,9 @@ def run():
                                    f"{cat.get_editor_property('hidden')}, at {cat.get_actor_location()}, eye {pc.player_camera_manager.get_camera_location()}")
             result["lookToSavedPhotoMs"] = (time.monotonic() - aimed_at) * 1000
             photo = photo_bytes(profile)
+            (OUT / "profile-a-photo.bmp").write_bytes(photo)  # (#3303: kept also when the photo fails the check below)
             proof = inspect_photo(photo)
             assert proof["size"] == (320, 240) and proof["bytes"] > 1600, proof
-            (OUT / "profile-a-photo.bmp").write_bytes(photo)
             panel = yield from book(world, menu)
             assert is_seen(panel) and has_photo(panel)
             result.update(profileA=profile, profileB=active_call("CreatePlayer", "Djurbok test B"), photo=proof)
