@@ -1,14 +1,18 @@
 // #2345: render the web's own sfx.birdCall (src/audio.js) for every baked phrase of audio-params.json birdSong.variants
 // offline in Chromium, dry and without the master gain, as raw mono float32 files for tests/bird-song-compare.py.
-//   tools/browsertest.sh node tools/unreal-engine/tests/bird-song-browser.cjs <base URL> <out dir>
+//   tools/browsertest.sh node tools/unreal-engine/tests/bird-song-browser.cjs <base URL> <out dir> [--calls]
+// --calls: the gulls' and corvids' calls instead (audio-params.json birdCalls: `kinds`, each at its own `levels` entry).
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const kit = require('../../testkit.cjs');
 
 async function main() {
   const [base, out] = process.argv.slice(2);
-  if (!out) throw new Error('Usage: bird-song-browser.cjs <base URL> <out dir>');
-  const B = JSON.parse(await fs.readFile(path.join(__dirname, '../audio-params.json'))).birdSong;
+  if (!out) throw new Error('Usage: bird-song-browser.cjs <base URL> <out dir> [--calls]');
+  const P = JSON.parse(await fs.readFile(path.join(__dirname, '../audio-params.json')));
+  const B = process.argv.includes('--calls')
+    ? { species: P.birdCalls.kinds, variants: P.birdCalls.variants, levels: P.birdCalls.levels }
+    : { ...P.birdSong, levels: P.birdSong.species.map(() => P.birdSong.level) };
   await fs.mkdir(out, { recursive: true });
   const browser = await kit.launch();
   try {
@@ -30,7 +34,7 @@ async function main() {
         try {
           const audio = await import('/src/audio.js?bird=' + (++n));
           audio.initAudio();
-          if (!audio.sfx.birdCall(call, null, B.level)) throw Error('birdCall refused ' + species + k);
+          if (!audio.sfx.birdCall(call, null, B.levels[s])) throw Error('birdCall refused ' + species + k);
           const buffer = await offline.startRendering(), left = buffer.getChannelData(0), mono = new Float32Array(left.length);
           for (let i = 0; i < left.length; i++) mono[i] = left[i] / AUDIO_MASTER_GAIN;
           res[`${species}_${k}`] = Array.from(mono);

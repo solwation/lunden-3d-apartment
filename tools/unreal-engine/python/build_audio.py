@@ -90,7 +90,7 @@ def asset_paths(P):
             + [DIR + "/MS_LundenWind", DIR + "/MS_LundenAmbience", window_audio.SOUND, window_audio.ATTENUATION,
                weather_audio.SOUND, peer_audio.ATTENUATION]
             + [f"{DIR}/RE_Lunden{z.capitalize()}" for z in ZONES] + [COMPONENT, room_audio.LIBRARY]
-            + bird_song.asset_paths(P["birdSong"]))
+            + bird_song.asset_paths(P["birdSong"], P.get("birdCalls")))
 
 
 def save(asset):
@@ -920,6 +920,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     peer_audio.graphs(bp, me, P, peer_type, STEP_SURFACE)
     room_audio.graphs(bp, me, P["peerSteps"]["occlusion"], STEP_SURFACE)
     bird_song.graphs(bp, me, P, Expr)  # #2345: after PlayRoomSound, which it calls
+    bird_song.call_graphs(bp, me, P, Expr)  # #2345: the gulls' and corvids' calls (bird_calls.py decides who calls)
 
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -951,7 +952,8 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     peer_audio.defaults(u.get_default_object(bp.generated_class()), ways)
     room_audio.defaults(u.get_default_object(bp.generated_class()), room_audio.home())
     weather_audio.defaults(u.get_default_object(bp.generated_class()), P, ASSETS.load_asset)
-    bird_song.defaults(u.get_default_object(bp.generated_class()), P, *song)
+    bird_song.defaults(u.get_default_object(bp.generated_class()), P, *song[:3])
+    bird_song.call_defaults(u.get_default_object(bp.generated_class()), P, *song[3:])
     d = u.get_default_object(bp.generated_class())
     d.set_editor_property("PeerStepAttenuation", peer_step_att)
     d.set_editor_property("PeerStepVoiceEnds", [0.0] * P["peerSteps"]["voices"])
@@ -1078,7 +1080,7 @@ def main(argv):
         raise RuntimeError(f"build_audio: missing player, lighting or network prerequisites: {missing}")
     if "--component-only" in flags:
         missing = [path for path in asset_paths(P)
-                   if path not in (COMPONENT, peer_audio.ATTENUATION, room_audio.LIBRARY, *bird_song.asset_paths(P["birdSong"]))
+                   if path not in (COMPONENT, peer_audio.ATTENUATION, room_audio.LIBRARY, *bird_song.asset_paths(P["birdSong"], P.get("birdCalls")))
                    and not ASSETS.does_asset_exist(path)]
         if missing:
             raise RuntimeError(f"build_audio --component-only: rebuild the missing audio dependencies first: {missing}")
@@ -1094,8 +1096,8 @@ def main(argv):
         u.log("LUNDEN_AUDIO_OK metasounds only")
         return
     att = peer_audio.build_asset(P, load_or_create, save)
-    song_sounds, song_lengths = bird_song.build_assets(REPO / "unreal/Lunden", P, load_or_create, save)  # #2345
-    song = (bird_song.perches(measurements), song_sounds, song_lengths)
+    song_sounds, song_lengths, call_sounds, call_lengths = bird_song.build_assets(REPO / "unreal/Lunden", P, load_or_create, save)  # #2345
+    song = (bird_song.perches(measurements), song_sounds, song_lengths, call_sounds, call_lengths)
     bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att, ways, song)
     ASSETS.set_metadata_tag(bp, SPEC_TAG, want)
     save(bp)

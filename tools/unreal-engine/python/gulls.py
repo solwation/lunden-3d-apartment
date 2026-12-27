@@ -12,7 +12,7 @@ the web. The bird is the web's gull model (gullGeometry, near) with M_LundenSmal
 the circle's glide gate or the landing's flap. Shown as the web's Birds.update: BIRDS.day daylight, below BIRDS.rain, no snow, the
 eye within BIRDS.far of the centre; the high ones only under a clear sky (SKYLAYER.cloudy). Logs LUNDEN_GULLS_OK.
 Deviations: no fade in or out (they appear and go at once); the near/far model switch (GULL_SURFACE.lodNear) is not ported, the
-near model is drawn at every distance; no gull calls.
+near model is drawn at every distance. The calls and the alarm: bird_calls.py (#2345).
 """
 
 import math
@@ -234,12 +234,13 @@ def graph(bp, me, sky_class):
 
 
 def build(spec, folder, spawner, mesh, controller, sky_class):
-    """One BP_LundenGull and one gull mesh actor per web gull. `controller` is small_birds.controller."""
+    """One BP_LundenGull and one gull mesh actor per web gull. `controller` is small_birds.controller.
+    Returns (the class, the gulls' day actors) for bird_calls.py (#2345)."""
     if not spec:
-        return 0
+        return None, []
     cls = controller(folder, NAME, VARS, graph, sky_class)
     size = float(spec["sizeCm"]) / 100.0
-    cycles = 0
+    cycles, days = 0, []
     for i, row in enumerate(spec["gulls"]):
         body_actor = spawner.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*spec["centreCm"]), u.Rotator())
         body_actor.set_actor_label(f"Gull {i}")
@@ -272,6 +273,7 @@ def build(spec, folder, spawner, mesh, controller, sky_class):
             "Gate1": float(spec["glideGate"][1]), "Takeoff": float(spec["takeoff"]), "FlushCm": float(spec["flushCm"]),
             "FlushUpCm": float(spec["flushUpCm"]), "Cloudy": float(spec["cloudy"]), "FarCm": float(spec["farCm"]), "FlushK": -1})
         cycles += len(cy)
+        days.append(day)
     u.log(f"LUNDEN_GULLS_OK {len(spec['gulls'])} gulls, {cycles} landing cycles, {spec['spots']} spots")
-    return len(spec["gulls"])
+    return cls, days
 

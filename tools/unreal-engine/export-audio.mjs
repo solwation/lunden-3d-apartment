@@ -39,7 +39,7 @@ const { rainSurfaceMix } = await import(src('rainsurface.js'));
 const { cabinMix } = await import(src('weather.js'));
 const { windPower } = await import(src('windsim.js'));
 const { riverPath } = await import(src('riverbridge.js'));
-const { SPECIES: SONG_SPECIES, songPlan, songPhrase, timeFactor } = await import(src('birdsong.js'));
+const { SPECIES: SONG_SPECIES, songPlan, songPhrase, timeFactor, gullCall, corvidCall, gullRate, corvidRate } = await import(src('birdsong.js'));
 const { sunTimes, dayOfYear } = await import(src('daycycle.js'));
 const { webToUnreal, rectToUnreal } = await import(pathToFileURL(path.join(here, 'coordinates.mjs')).href);
 
@@ -241,6 +241,28 @@ const birdSong = {
   cases: songCases,
 };
 
+// #2345: the gulls' and corvids' calls and a flushed gull flock's alarm (the rest of src/birdsong.js BirdSong.update):
+// `kinds` in a fixed order, each with `variants` calls drawn from the web's own gullCall / corvidCall with fixed seeds and
+// its BIRD_SONG.level; `cases`: gullRate and corvidRate for a grid of hours round the sun's times and of rain.
+// (`laugh`: BirdSong.update's literal share of laughs among the gulls' calls; `corvidCap`: its Math.min(3, n))
+const CALL_KINDS = [['gull_call', 'gull'], ['gull_laugh', 'gull'], ['gull_alarm', 'alarm'], ['jackdaw', 'corvid'], ['crow', 'corvid'], ['magpie', 'corvid']];
+const callOf = (kind, rnd) => kind.startsWith('gull_') ? gullCall(kind.slice(5), rnd) : corvidCall(kind, rnd);
+const callCases = [];
+for (const [month, day] of [[1, 15], [6, 21], [10, 31]]) {
+  const i = (month - 1) * 31 + day - 1, rise = songSun.rise[i], set = songSun.set[i];
+  for (const hour of [0, rise - 0.3, rise + 0.2, rise + 0.5, 12, set - 0.4, set - 0.1, set + 0.3, 23])
+    for (const rain of [0, 0.1, 0.2, 0.4, 0.8]) callCases.push([month, day, hour, rain, gullRate({ hour, rise, set, rain }), corvidRate({ hour, rise, set, rain })]);
+}
+const birdCalls = {
+  source: 'src/birdsong.js BirdSong.update / gullCall / corvidCall / gullRate / corvidRate; src/config.js BIRD_SONG; src/birds.js gullFlushes / corvidAt',
+  gull: SONG.gull, corvid: SONG.corvid, gullRange: SONG.gullRange, corvidRange: SONG.corvidRange, laugh: 0.35, corvidCap: 3,
+  kinds: CALL_KINDS.map((k) => k[0]),
+  levels: CALL_KINDS.map((k) => SONG.level[k[1]]),
+  variants: CALL_KINDS.map(([kind], s) => Array.from({ length: SONG_VARIANTS }, (_, k) => callOf(kind, mulberry(2178 + 100 * s + k)))),
+  columns: ['month', 'day', 'hour', 'rain', 'gullRate', 'corvidRate'],
+  cases: callCases,
+};
+
 const params = round({
   formatVersion: 1,
   kind: 'lunden-audio-params',
@@ -299,6 +321,7 @@ const params = round({
   },
   snowMonths: C.SEASON.snowMonths,
   birdSong,
+  birdCalls,
 });
 
 const text = JSON.stringify(params, null, 1) + '\n';

@@ -18,9 +18,15 @@ the song is local to each visitor.
 web's own songPhrase with fixed seeds (export-audio.mjs), one chosen at random. The perch is the exported crown's top
 (foot + height - 0.2 x crown radius) instead of aoTrees' crown centre + 0.8 r. The sun's times come from a table per
 (month, day) of a non-leap year. The web's `!player.below` (no song while diving under the river) is not ported.
-Not ported yet: the gulls' calls and a flushed flock's alarm, and the corvids' calls (the rest of birdsong.js).
+
+#2345: the gulls' and corvids' calls and a flushed gull flock's alarm (the rest of BirdSong.update). The waves are baked the
+same way from the web's own gullCall / corvidCall (audio-params.json birdCalls: four seeded calls per kind at the kind's
+BIRD_SONG.level). CallRates is gullRate / corvidRate, PlayCall plays one of a kind's calls through the same voice cap and
+PlayRoomSound. The decision which gull or corvid calls, and the alarm when a gull is flushed, is made in the site level by
+BP_LundenBirdCalls (bird_calls.py), which knows the birds; it calls these two functions on the player's component.
 """
 import hashlib
+import inspect
 import json
 import math
 from pathlib import Path
@@ -33,8 +39,7 @@ from lift_audio import SAMPLE_RATE, biquad, write
 FOLDER = "/Game/Lunden/Audio/Birds"
 ATTENUATION = "/Game/Lunden/Audio/ATT_LundenBirdSong"
 SPEC_TAG = "Lunden.BirdSongSpec"
-SOURCE = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-FUNCTIONS = ("SongTimeFactor", "SongRate", "PickSongPerch", "TakeSongVoice", "PlaySong", "UpdateSong")
+FUNCTIONS = ("SongTimeFactor", "SongRate", "PickSongPerch", "TakeSongVoice", "PlaySong", "UpdateSong", "CallRates", "PlayCall")
 SOUTH_TREES = "mesh_south-trunks"  # build_audio.py: the south backdrop is not in the web's aoTrees
 ARR = "KismetArrayLibrary:"
 
@@ -43,21 +48,31 @@ def wave_name(species, k):
     return f"SW_LundenSong_{species}_{k}"
 
 
-def asset_paths(B):
-    return [f"{FOLDER}/{wave_name(sp, k)}" for s, sp in enumerate(B["species"]) for k in range(len(B["variants"][s]))] + [ATTENUATION]
+def call_name(kind, k):
+    return f"SW_LundenCall_{kind}_{k}"
+
+
+def asset_paths(B, C=None):
+    calls = [f"{FOLDER}/{call_name(kind, k)}" for s, kind in enumerate(C["kinds"]) for k in range(len(C["variants"][s]))] if C else []
+    return [f"{FOLDER}/{wave_name(sp, k)}" for s, sp in enumerate(B["species"]) for k in range(len(B["variants"][s]))] + [ATTENUATION] + calls
 
 
 # The bake ------------------------------------------------------------------------------------------------------------------
 
+GIBBS = 1.0 + 2 * 0.0894898722  # the peak of a full-band square or sawtooth Fourier sum (Wilbraham-Gibbs)
+
+
 def harmonics(kind):
-    """Web Audio's band-limited periodic waves as (k, amplitude) for sin(k x phase): sine, triangle, square, sawtooth."""
+    """Web Audio's band-limited periodic waves as (k, amplitude) for sin(k x phase): sine, triangle, square, sawtooth.
+    #2345: the browser normalises a built-in wave to a peak of 1 (PeriodicWave, disableNormalization false): the square's
+    and the sawtooth's Fourier sums peak at GIBBS (the calls of the gulls and corvids were 1.43 dB loud without it)."""
     if kind == "sine":
         return lambda top: [(1, 1.0)]
     if kind == "triangle":
         return lambda top: [(k, 8 / math.pi ** 2 * (-1) ** ((k - 1) // 2) / k ** 2) for k in range(1, top + 1, 2)]
     if kind == "square":
-        return lambda top: [(k, 4 / math.pi / k) for k in range(1, top + 1, 2)]
-    return lambda top: [(k, 2 / math.pi / k) for k in range(1, top + 1)]
+        return lambda top: [(k, 4 / math.pi / k / GIBBS) for k in range(1, top + 1, 2)]
+    return lambda top: [(k, 2 / math.pi / k / GIBBS * (-1) ** (k + 1)) for k in range(1, top + 1)]  # (the spec's sawtooth sign)
 
 
 def bake(call, gain):
@@ -87,6 +102,10 @@ def bake(call, gain):
     return [s * e * gain for s, e in zip(shaped, env)]
 
 
+# the waves' recipe: only the bake itself, so a change to the scheduler below rebakes nothing
+SOURCE = hashlib.sha256((inspect.getsource(harmonics) + inspect.getsource(bake)).replace("\r\n", "\n").encode()).hexdigest()
+
+
 def attenuation_settings(B):
     # UE inverse is clamp((0.02 x falloff) / (distance - radius), 0, 1); the web's inverse panner is ref / (ref + r (d - ref)),
     # equal when radius = ref - ref / r and 0.02 x falloff = ref / r (as peer_audio.py)
@@ -99,7 +118,7 @@ def attenuation_settings(B):
 
 def build_assets(project, P, load_or_create, save):
     """The attenuation and one SoundWave per baked phrase (rebaked only when its recipe or this script changes).
-    Returns ([sounds in species-major order], [their lengths in s])."""
+    Returns ([song sounds in species-major order], [their lengths in s], [call sounds in kind-major order], [lengths])."""
     from tap_audio import EFFECTS
 
     B = P["birdSong"]
@@ -113,35 +132,48 @@ def build_assets(project, P, load_or_create, save):
     effects = assets.load_asset(EFFECTS)
     if not effects:
         raise RuntimeError(f"Missing sound class {EFFECTS} (build_audio.py)")
-    tools = u.AssetToolsHelpers.get_asset_tools()
     staging = project / "Saved" / "LundenBirdSong"
     staging.mkdir(parents=True, exist_ok=True)
     gain = B["level"] * P["masterGain"]
+    rows = [(wave_name(sp, k), call, gain) for s, sp in enumerate(B["species"]) for k, call in enumerate(B["variants"][s])]
+    sounds, lengths = bake_set(rows, staging, effects, att, save)
+    C = P.get("birdCalls")
+    if C:  # the gulls' and corvids' calls (BP_LundenBirdCalls plays them through PlayCall)
+        rows = [(call_name(kind, k), call, C["levels"][s] * P["masterGain"]) for s, kind in enumerate(C["kinds"])
+                for k, call in enumerate(C["variants"][s])]
+        call_sounds, call_lengths = bake_set(rows, staging, effects, att, save)
+    else:
+        call_sounds, call_lengths = [], []
+    return sounds, lengths, call_sounds, call_lengths
+
+
+def bake_set(rows, staging, effects, att, save):
+    """One SoundWave per (name, call, gain) row, rebaked only when its recipe or this script changes."""
+    assets = u.EditorAssetLibrary
+    tools = u.AssetToolsHelpers.get_asset_tools()
     sounds, lengths = [], []
-    for s, sp in enumerate(B["species"]):
-        for k, call in enumerate(B["variants"][s]):
-            name = wave_name(sp, k)
-            path = f"{FOLDER}/{name}"
-            spec = hashlib.sha256((SOURCE + json.dumps(call, sort_keys=True) + repr(gain)).encode()).hexdigest()
-            sound = assets.load_asset(path) if assets.does_asset_exist(path) else None
-            if not sound or assets.get_metadata_tag(sound, SPEC_TAG) != spec:
-                wav = staging / (name + ".wav")
-                write(wav, bake(call, gain))
-                task = u.AssetImportTask()
-                for key, v in {"filename": str(wav), "destination_path": FOLDER, "destination_name": name,
-                               "automated": True, "replace_existing": True}.items():
-                    task.set_editor_property(key, v)
-                tools.import_asset_tasks([task])
-                sound = assets.load_asset(path)
-                if not isinstance(sound, u.SoundWave):
-                    raise RuntimeError(f"Could not import {wav}")
-            sound.set_editor_property("looping", False)
-            sound.set_editor_property("sound_class_object", effects)
-            sound.set_editor_property("attenuation_settings", att)
-            assets.set_metadata_tag(sound, SPEC_TAG, spec)
-            save(sound)
-            sounds.append(sound)
-            lengths.append(float(call["dur"]))
+    for name, call, gain in rows:
+        path = f"{FOLDER}/{name}"
+        spec = hashlib.sha256((SOURCE + json.dumps(call, sort_keys=True) + repr(gain)).encode()).hexdigest()
+        sound = assets.load_asset(path) if assets.does_asset_exist(path) else None
+        if not sound or assets.get_metadata_tag(sound, SPEC_TAG) != spec:
+            wav = staging / (name + ".wav")
+            write(wav, bake(call, gain))
+            task = u.AssetImportTask()
+            for key, v in {"filename": str(wav), "destination_path": FOLDER, "destination_name": name,
+                           "automated": True, "replace_existing": True}.items():
+                task.set_editor_property(key, v)
+            tools.import_asset_tasks([task])
+            sound = assets.load_asset(path)
+            if not isinstance(sound, u.SoundWave):
+                raise RuntimeError(f"Could not import {wav}")
+        sound.set_editor_property("looping", False)
+        sound.set_editor_property("sound_class_object", effects)
+        sound.set_editor_property("attenuation_settings", att)
+        assets.set_metadata_tag(sound, SPEC_TAG, spec)
+        save(sound)
+        sounds.append(sound)
+        lengths.append(float(call["dur"]))
     return sounds, lengths
 
 
@@ -169,6 +201,9 @@ def variables(bp, sound_type):
         "SongRateNow": pp.REAL, "SongSeen": pp.INT, "SongAt": pp.VEC, "SongU": pp.REAL, "SongSpecies": pp.INT,
         "SongPick": pp.INT, "SongCount": pp.INT, "SongSkipped": pp.INT, "LastSongAt": pp.VEC, "LastSongSpecies": pp.INT,
         "LastSongSound": sound_type,
+        # #2345: the gulls' and corvids' calls (PlayCall; BP_LundenBirdCalls decides who calls)
+        "CallSounds": pp.array(sound_type), "CallLengths": pp.array(pp.REAL), "CallVariants": pp.INT, "CallPick": pp.INT,
+        "CallCount": pp.INT, "CallSkipped": pp.INT, "LastCallKind": pp.INT, "LastCallAt": pp.VEC,
     }
     pp.variables(bp, fields)
     for name in fields:
@@ -274,6 +309,41 @@ def graphs(bp, me, P, Expr):
     g.run(me + ":PlaySong", Species=g.get("SongSpecies"), At=g.get("SongAt"))
 
 
+def call_graphs(bp, me, P, Expr):
+    """#2345: CallRates and PlayCall (after TakeSongVoice and PlayRoomSound, which PlayCall calls)."""
+    C = P.get("birdCalls")
+    if not C:
+        return
+    # CallRates(Month, Day, Hour, Rain) -> Gull, Corvid: birdsong.js gullRate / corvidRate (calls per minute) at the day's sun
+    g, p = pp.function(bp, "CallRates", [("Month", pp.INT), ("Day", pp.INT), ("Hour", pp.REAL), ("Rain", pp.REAL)],
+                       [("Gull", pp.REAL), ("Corvid", pp.REAL)], pure=True)
+    month = g.op("Clamp", Value=p["Month"], Min=1, Max=12)
+    day_i = g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=g.op("Subtract_IntInt", A=month, B=1), B=31),
+                 B=g.op("Subtract_IntInt", A=g.op("Clamp", Value=p["Day"], Min=1, Max=31), B=1))
+    env = Expr(g, {"Hour": p["Hour"], "Rain": p["Rain"], "Rise": g.item(g.get("SongRise"), day_i),
+                   "Set": g.item(g.get("SongSet"), day_i), "gull": C["gull"], "corvid": C["corvid"]}).run(
+        "lit = smooth(0, 0.6, Hour - Rise) * (1 - smooth(-0.6, 0, Hour - Set))\n"
+        "G = gull * lit * (1 - smooth(0.03, 0.3, Rain))\n"
+        "K = corvid * lit * (1 - 0.7 * smooth(0.1, 0.5, Rain))")
+    g.ret(Gull=env["G"], Corvid=env["K"])
+
+    # PlayCall(Kind, At) -> Played: one of the kind's baked calls (birdCalls.kinds) at At, when a voice is free (sfx.birdCall)
+    g, p = pp.function(bp, "PlayCall", [("Kind", pp.INT), ("At", pp.VEC)], [("Played", pp.BOOL)])
+    g.set("CallPick", g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=p["Kind"], B=g.get("CallVariants")),
+                           B=g.op("RandomIntegerInRange", Min=0, Max=g.op("Subtract_IntInt", A=g.get("CallVariants"), B=1))))
+    taken = g.node_of(me + ":TakeSongVoice", Now=g.pure("KismetSystemLibrary:GetGameTimeInSeconds"),
+                      Length=g.item(g.get("CallLengths"), g.get("CallPick")))
+    skipped = g.branch(pp.out(taken, "Taken"))
+    g.set("LastCallKind", p["Kind"])
+    g.set("LastCallAt", p["At"])
+    g.set("CallCount", g.op("Add_IntInt", A=g.get("CallCount"), B=1))
+    g.run(me + ":PlayRoomSound", Sound=g.item(g.get("CallSounds"), g.get("CallPick")), Location=p["At"])
+    g.ret(Played=True)
+    tail = g.fork(skipped, 600)
+    tail.set("CallSkipped", tail.op("Add_IntInt", A=tail.get("CallSkipped"), B=1))
+    tail.ret(Played=False)
+
+
 def tick(ev, me, dt):
     ev.run(me + ":UpdateSong", Dt=dt)
 
@@ -294,3 +364,10 @@ def defaults(d, P, perch, sounds, lengths):
     d.set_editor_property("SongLengths", list(lengths))
     d.set_editor_property("SongVariants", len(B["variants"][0]))
     d.set_editor_property("SongVoiceEnds", [-1.0] * int(B["maxVoices"]))
+
+
+def call_defaults(d, P, sounds, lengths):
+    C = P.get("birdCalls")
+    d.set_editor_property("CallSounds", list(sounds))
+    d.set_editor_property("CallLengths", list(lengths))
+    d.set_editor_property("CallVariants", len(C["variants"][0]) if C else 1)

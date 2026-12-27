@@ -26,6 +26,7 @@ from pathlib import Path
 
 import unreal as u
 
+import bird_calls
 import gulls
 import player_parts as pp
 import river_material
@@ -354,6 +355,7 @@ def build(spec, folder, spawner):
     # the birds hide until their flock first shows them
     bird_class = controller(folder, BIRD_NAME, BIRD_VARS, bird_graph(flock_class), sky_class)
     birds = keys = 0
+    corvids = []  # (loop actor, kind) for bird_calls.py (#2345)
     for f_i, f in enumerate(spec["flocks"]):
         stays = f["stays"]
         flock = spawner.spawn_actor_from_class(flock_class, u.Vector(*f["homeCm"]), u.Rotator())
@@ -390,9 +392,14 @@ def build(spec, folder, spawner):
                 "Flock": flock, "Bird": body_actor, "Body": body, "Times": [float(t) for t in b["times"]], "Positions": points,
                 "Rotations": turns, "Flaps": [float(v) for v in b["flap"]], "Folds": [float(v) for v in b["fold"]],
                 "Phase": phase, "FlapHz": float(f["flapHz"]), "BlendStart": -100.0})
+            if f["kind"] in bird_calls.CORVID_KINDS:
+                corvids.append((day, f["kind"]))
             birds += 1
             keys += len(b["times"])
     u.log(f"LUNDEN_SMALL_BIRDS_OK {len(spec['flocks'])} flocks, {birds} birds, {keys} loop keys")
     if "gulls" not in spec or "gull" not in by_kind:
         raise RuntimeError("measurements.json site.smallBirds predates the gulls (#2945): export again")
-    gulls.build(spec["gulls"], folder, spawner, meshes[by_kind["gull"]], controller, sky_class)
+    gull_class, gull_days = gulls.build(spec["gulls"], folder, spawner, meshes[by_kind["gull"]], controller, sky_class)
+    if gull_class:  # #2345: the gulls' and corvids' calls and the alarm
+        params = json.loads((Path(__file__).resolve().parents[1] / "audio-params.json").read_text(encoding="utf-8"))
+        bird_calls.build(params, folder, spawner, gull_class, gull_days, bird_class, corvids)

@@ -72,6 +72,12 @@ def text_sha(path):
     return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
+def birdcalls_sha():
+    """#2345: the calls' part of audio-params.json (bird_calls.py's ranges, kinds and rates)."""
+    params = json.loads((Path(__file__).resolve().parents[1] / "audio-params.json").read_text(encoding="utf-8"))
+    return hashlib.sha256(json.dumps(params.get("birdCalls"), sort_keys=True).encode()).hexdigest()
+
+
 def package_files():
     return sorted(p for p in out_dir.rglob("*") if p.suffix in (".umap", ".uasset"))
 
@@ -129,6 +135,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "loops": hashlib.sha256(json.dumps(birds, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(small_birds.__file__),
             "gulls": text_sha(small_birds.gulls.__file__),
+            "calls": [text_sha(small_birds.bird_calls.__file__), birdcalls_sha()],  # #2345
             "models": sha(content / f"Lunden/Generated/{small_birds.ZONE}/import-stamp.json"),
         }
     if fish:

@@ -493,6 +493,8 @@ tools/unreal-engine/python/build_audio.py     footstep MetaSounds, wind and bed 
 tools/unreal-engine/python/weather_audio.py   MS_LundenThunder and the strike clock for build_audio.py (#2402)
 tools/unreal-engine/python/bird_song.py       the songbirds' baked phrases, ATT_LundenBirdSong and the song scheduler for build_audio.py (#2345)
 tools/unreal-engine/tests/test_bird_song.py   PIE: songPlan's rate = the web's, phrases from perches in range, the mix, the voice cap (#2345)
+tools/unreal-engine/python/bird_calls.py      BP_LundenBirdCalls: the gulls' and corvids' calls and the flushed gulls' alarm (#2345)
+tools/unreal-engine/tests/test_bird_calls.py  PIE: gullRate / corvidRate = the web's, calls only from birds in range, the alarm (#2345)
 tools/unreal-engine/tests/bird-song-browser.cjs + bird-song-compare.py  the baked phrases against the web's own sfx.birdCall (#2345)
 tools/unreal-engine/tests/test_audio.py       PIE test: formulas = web's answers, steps per surface and stride, room zone, indoor wind/bed,
                                    hail level and the strike rule (#2402)
@@ -4162,9 +4164,22 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   (`audio-params.json` `birdSong`); `ATT_LundenBirdSong` is the web panner's inverse distance (ref 6 m, rolloff 1.2).
   The sun's rise and set come from a (month, day) table; `Day` is read from `BP_LundenSky` with the rest of the weather.
   *Approximations:* four fixed phrases per species instead of a fresh one per call; the perch is the exported crown's
-  top (foot + height − 0.2 x crown radius); no `!player.below` (the song goes on while diving). Not ported yet: the
-  gulls' calls, a flushed gull flock's alarm and the corvids' calls. Checks: `bird-song-compare.py` (16/16 phrases
-  within 0.002 dB of the web, envelope r ≥ 0.9999, pitch track r ≥ 0.978) and `test_bird_song.py`.
+  top (foot + height − 0.2 x crown radius); no `!player.below` (the song goes on while diving). Checks:
+  `bird-song-compare.py` (16/16 phrases within 0.002 dB of the web, envelope r ≥ 0.9999, pitch track r ≥ 0.978) and
+  `test_bird_song.py`.
+- **Gull and corvid calls** (#2345, `bird_calls.py`, `bird_song.py`). The rest of `BirdSong.update`: every 0.25 s
+  `BP_LundenBirdCalls` (one actor in the site level, built by `small_birds.py` after the gulls) gives the alarm
+  (`gullCall('alarm')`) when a shown gull within `gullRange` (60 m) was flushed since the last tick, at its place; then a
+  Poisson draw at `corvidRate` x min(3, corvids shown) for a random corvid within `corvidRange` (50 m), with its own
+  species' call (jackdaw, hooded crow, magpie); then one at `gullRate` for a random shown gull within `gullRange`
+  (35 % laughs). The rates (`CallRates`), the baked calls and the voice cap with the songbirds (`PlayCall` through
+  `TakeSongVoice` and `PlayRoomSound`) live on `BPC_LundenAudio`, which `BP_LundenBirdCalls` finds on the player pawn,
+  so the versioned component names no generated class. Four calls per kind are baked from the web's own `gullCall` /
+  `corvidCall` (`audio-params.json` `birdCalls`) at the kind's `BIRD_SONG.level`; the bake normalises the square and
+  sawtooth waves to a peak of 1 and uses the spec's sawtooth sign, as the browser's built-in oscillator does.
+  *Approximations:* a gull counts only while it is drawn (the three high gulls hidden under cloud are silent; they circle
+  above 60 m anyway); one alarm per tick in which any gull was flushed. Checks: `bird-song-compare.py --calls` (24/24
+  calls within 0.005 dB, envelope r ≥ 0.993, f0 median error 0) and `test_bird_calls.py`.
   In our car (`CabinOpen`, #3229) its level is `ThunderLevel`, played as the voice's volume.
 - **Room** (*guess*, a simple form of `ROOM_REVERB`'s convolvers). `ZoneFor` is `indoorRoomClass` from the same surface
   class: a core is `concrete`, an indoor hard floor is `bright`, any other indoor floor is `soft`. Outside that,
@@ -11210,8 +11225,8 @@ come from `export-small-birds.js` (zone `small-birds`, exported with `omgivning`
   flock at the poses Unreal played and renders it from Unreal's eye.
 - **Deviations and not ported:** the flush leads to the loop's next group, not to one far from the threat in a tree or on a
   roof, and only from a settled flock (the web also flushes a flock still landing); the outdoor cats flush them only by a leap at a bird
-  they stalk on the ground (#2928; they chatter at perched ones); the corvids' numbers are July's in every month; no corvid or gull calls
-  (`src/birdsong.js`; the songbirds sing from the treetops since #2345, see *Songbirds* under footsteps and outdoor sound).
+  they stalk on the ground (#2928; they chatter at perched ones); the corvids' numbers are July's in every month. The corvids'
+  and gulls' calls and the alarm: see *Gull and corvid calls* under footsteps and outdoor sound (#2345).
 - **Gulls:** the web's gull is a pure function of its page clock: ten circle `BIRDS.center` on seeded radii, heights and
   speeds (`birds.js` vert: bob, bank sway, the glide gate on the flap), three of them high (hidden under a cloudy sky,
   `SKYLAYER.cloudy`); the seven low ones land now and then (`GullRoost`: a seeded period and offset, a glide from the circle
