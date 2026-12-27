@@ -367,6 +367,10 @@
         "shake": 0.012,
         "mouth": 0.25,
         "line": "Buhu…",
+        "voice": {
+          "pitch": 0.9,
+          "rate": 1.05
+        },
         "hands": {
           "L": {
             "at": [
@@ -434,6 +438,10 @@
         "shake": 0.03,
         "mouth": 0.85,
         "line": "Hahaha!",
+        "voice": {
+          "pitch": 1.2,
+          "rate": 1.05
+        },
         "hands": {
           "L": {
             "at": [
@@ -501,6 +509,10 @@
         "shake": 0.008,
         "mouth": 1,
         "line": "Aaaaaah!",
+        "voice": {
+          "pitch": 1.4,
+          "rate": 1.05
+        },
         "hands": {
           "L": {
             "at": [

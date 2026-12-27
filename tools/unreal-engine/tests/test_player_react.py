@@ -15,6 +15,9 @@ keyboard's own presses (Input.+key):
 #3210 (gamepad): after 4, injected pad keys: left stick click cries (`rx 0`), Y laughs (`rx 1`), right stick click screams
 (`rx 2`), each on our figures; then, having left the BIO, coming back in with the pad last used names the pad's buttons
 in the HUD line.
+#3210 (voice): the three kinds' baked waves are ReactVoices; with -WithSound our laugh is heard (the submix's recording
+over the BIO's quiet before it).
+#3210 (hair): in the reaction camera our own body shows its hair, as the mirror image's.
 #3210: our own reaction moves the camera (BP_LundenMirror.ReactCam, the view target) out 1.3 m in front of us with our
 whole body shown, and back after the reaction; the hips shake (ReactDy into BP_LundenAvatar.KissDrop); the cry's head
 goes down against the torso and the laugh's back (#3207's sign of GestureHeadPitch, measured on the bones).
@@ -24,6 +27,8 @@ Writes Saved/player-react-2996/result.json and, with an RHI, the viewport pictur
 """
 import json
 import math
+import struct
+import wave
 from pathlib import Path
 import sys
 import time
@@ -58,6 +63,8 @@ world = u.EditorLoadingAndSavingUtils.load_map(MAP)
 result = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "look": LOOK, "checks": {}, "shots": {}}
 failures = []
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+SOUND = "-nosound" not in u.SystemLibrary.get_command_line().lower()  # run-tests.ps1 -WithSound
+VOICE = json.loads((REPO / "tools/unreal-engine/voice/react-voice.json").read_text(encoding="utf-8-sig"))
 
 
 def check(name, ok, detail=""):
@@ -79,6 +86,38 @@ def wait_for(action, reason, timeout=30.0):
 
 def look_of(avatar):
     return [c for c in avatar.get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
+
+
+def energy(path):
+    """RMS and peak of a recorded wave (test_new_year_glasses.py)."""
+    with wave.open(str(path), "rb") as w:
+        n, width = w.getnframes(), w.getsampwidth()
+        raw = w.readframes(n)
+    values = struct.unpack(f"<{len(raw) // 4}f", raw) if width == 4 else [v / 32768 for v in struct.unpack(f"<{len(raw) // 2}h", raw)]
+    return {"rms": round(math.sqrt(sum(v * v for v in values) / max(1, len(values))), 5),
+            "peak": round(max((abs(v) for v in values), default=0.0), 4), "frames": n}
+
+
+def wav_seconds(path):
+    with wave.open(str(path), "rb") as w:
+        return w.getnframes() / w.getframerate()
+
+
+def hair(avatar):
+    """#3210: what the figure's head and hair show: each piece's mesh, visibility, the head bone's hiding and scale and the
+    hair's morphs (hair_long / hair_short / hair_hat)."""
+    look = look_of(avatar)
+    rows = []
+    for c in [look.get_editor_property("Figure")] + list(look.get_editor_property("PieceComps")):
+        mesh = c.get_editor_property("skeletal_mesh_asset")
+        if not mesh:
+            continue
+        names = [str(n) for n in mesh.get_all_morph_target_names() if str(n).startswith("hair_")]
+        rows.append({"mesh": mesh.get_name(), "visible": c.is_visible() and not c.get_editor_property("hidden_in_game"),
+                     "headHidden": c.is_bone_hidden_by_name("head"),
+                     "headScale": round(c.get_socket_transform("head", u.RelativeTransformSpace.RTS_WORLD).scale3d.z, 3),
+                     "morphs": {n: round(c.get_morph_target(n), 3) for n in names}})
+    return rows
 
 
 def peer_row(frame, pid, name, feet, yaw, pose=0):
@@ -200,13 +239,50 @@ def run():
         check("in_bio", shared.call_method("InBio") and shared.get_editor_property("ReactInBio"),
               f"in={shared.call_method('InBio')} hinted={shared.get_editor_property('ReactInBio')} hint={shared.get_editor_property('ReactHint')!r}")
 
+        # #3210: the lines' voices are the baked waves, one per kind, at their own length
+        voices = list(shared.get_editor_property("ReactVoices"))
+        result["voices"] = [{"name": v.get_name() if v else None, "seconds": round(v.get_editor_property("duration"), 3) if v else 0,
+                             "wave": round(wav_seconds(REPO / "tools/unreal-engine/voice" / k["file"]), 3)} for v, k in zip(voices, VOICE["kinds"])]
+        check("voice_waves", len(voices) == len(R["kinds"]) == len(VOICE["kinds"])
+              and all(r["name"] == "SW_LundenReactVoice" + k["id"].capitalize() and abs(r["seconds"] - r["wave"]) < 0.05
+                      for r, k in zip(result["voices"], R["kinds"])), json.dumps(result["voices"]))
+        mixer = u.AudioMixerLibrary
+
+        def recording(name):
+            target = OUT / (name + ".wav")
+            target.unlink(missing_ok=True)
+            mixer.stop_recording_output(game, u.AudioRecordingExportType.WAV_FILE, name, str(OUT))
+            end = time.monotonic() + 8
+            while not (target.is_file() and target.stat().st_size > 1000) and time.monotonic() < end:
+                yield
+            yield from seconds(0.1)
+            return energy(target) if target.is_file() else {"rms": 0.0, "peak": 0.0, "noData": True}
+
+        if SOUND:  # the BIO's quiet before our laugh
+            mixer.start_recording_output(game, 3.0)
+            yield from seconds(1.0)
+            result["quiet"] = yield from recording("react-quiet")
+
         # 2. U: our laugh; I too soon after it sends nothing
         clear_bridge()
         chat_before = len(lines())
+        if SOUND:
+            mixer.start_recording_output(game, 3.0)
         yield from press("U")
         laughed = sent("shared\trx\t1")
         yield from seconds(0.8)
         mine = {k: state(v) for k, v in own.items()}
+        if SOUND:  # #3210: our laugh is heard (the voice, over the quiet)
+            result["laughVoice"] = yield from recording("react-own-laugh-voice")
+            check("own_voice", result["laughVoice"]["rms"] > max(0.003, 4 * result["quiet"]["rms"]),
+                  json.dumps({"quiet": result["quiet"], "laugh": result["laughVoice"]}))
+        # #3210: our own hair in the reaction camera: the body wears the mirror image's pieces (the hair piece among them,
+        # its morphs the same), all shown, the head bone neither hidden nor scaled away
+        result["hair"] = {"body": hair(own_body), "mirror": hair(own_mirror)}
+        tresses = [r for r in result["hair"]["body"] if r["morphs"]]
+        check("own_hair", result["hair"]["body"] == result["hair"]["mirror"] and tresses
+              and all(r["visible"] and not r["headHidden"] and r["headScale"] > 0.9 for r in result["hair"]["body"]),
+              json.dumps(result["hair"]))
         result["ownLaugh"] = mine
         check("own_laugh_sent", len(laughed) == 1 and lines()[chat_before:] == ["Olof: " + R["kinds"][1]["line"]],
               f"sent={laughed} chat={lines()[chat_before:]}")

@@ -1,0 +1,31 @@
+{
+    "issue":  "#3210",
+    "voice":  "Microsoft Bengt",
+    "language":  "sv-SE",
+    "kinds":  [
+                  {
+                      "id":  "cry",
+                      "line":  "Buhu…",
+                      "pitch":  0.9,
+                      "rate":  1.05,
+                      "file":  "react-cry.wav",
+                      "sha256":  "10db8bc3dfb6470db9ca6154449a02d729e89c8ba1c2919dd9d4efac87b940d7"
+                  },
+                  {
+                      "id":  "laugh",
+                      "line":  "Hahaha!",
+                      "pitch":  1.2,
+                      "rate":  1.05,
+                      "file":  "react-laugh.wav",
+                      "sha256":  "95b189b1a762095b89edf4d91a2258c166c443ef3c57571c3def7b8aa10d0905"
+                  },
+                  {
+                      "id":  "scream",
+                      "line":  "Aaaaaah!",
+                      "pitch":  1.4,
+                      "rate":  1.05,
+                      "file":  "react-scream.wav",
+                      "sha256":  "46084f7bdc1c032e418f5cf24d69607dbd6a2a197295e05c47578c26965d9c3a"
+                  }
+              ]
+}

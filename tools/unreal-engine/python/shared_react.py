@@ -14,8 +14,15 @@ cloudflare/players.js { t: 'rx', k }) on BPC_LundenSharedRoom, built by build_ne
   shows in the chat, as the web says it in our speech bubble (src/main.js onSelfReact).
 - ReadReact(Fields): the launcher's row "rx", sender, kind: the sender's figure plays the reaction
   (BPC_LundenNetworkPeers.ReactPeer) and says its line (chat and mouth, src/main.js ghosts.onReact).
-*Not ported (#2996 remaining work)*: the lines' voice (the reaction camera is BP_LundenMirror's, #3210). Values: tools/unreal-engine/avatar-social.json `react`.
+- #3210: the line's voice (greet.say's speech synthesis): both our own and another player's line play the kind's baked
+  wave (ReactVoices, tools/unreal-engine/voice/react-<id>.wav from bake-react-voice.ps1: Windows' Swedish voice at the
+  web's pitch and rate) as a 2D sound in the Effects class, as the browser speaks it without a position.
+The reaction camera is BP_LundenMirror's (#3210). Values: tools/unreal-engine/avatar-social.json `react`.
 """
+import hashlib
+import json
+from pathlib import Path
+
 import unreal as u
 
 import pad_input
@@ -32,8 +39,65 @@ PAD_REACT = {"cry": ("Gamepad_LeftThumbstick", "vänster spakklick"), "laugh": (
              "scream": ("Gamepad_RightThumbstick", "höger spakklick")}
 VARIABLES = {"ReactLines": STRINGS, "ReactKeys": STRINGS, "ReactEvery": pp.REAL, "ReactLast": pp.REAL, "ReactHint": pp.STRING,
              "ReactPadHint": pp.STRING,
-             "ReactInBio": pp.BOOL, "ReactSearchAt": pp.REAL, "ReactsSent": pp.INT,
+             "ReactInBio": pp.BOOL, "ReactVoices": pp.BP.get_array_type(pp.BP.get_object_reference_type(u.SoundBase.static_class())), "ReactSearchAt": pp.REAL, "ReactsSent": pp.INT,
              "Cinema": pp.BP.get_object_reference_type(u.Actor.static_class())}
+
+
+VOICE_DIR = "tools/unreal-engine/voice"  # bake-react-voice.ps1
+VOICE_FOLDER = "/Game/Lunden/Network/Shared"
+VOICE_TAG = "Lunden.ReactVoice"
+EFFECTS = "/Game/Lunden/Audio/SC_LundenEffects"  # build_audio.py
+
+
+def voice_files(social, root):
+    """#3210: the baked waves in REACT.kinds order; fails when the bake no longer matches avatar-social.json's lines, pitch
+    and rate or a wave's hash (run bake-react-voice.ps1 again)."""
+    folder = Path(root) / VOICE_DIR
+    manifest = json.loads((folder / "react-voice.json").read_text(encoding="utf-8-sig"))
+    baked = {k["id"]: k for k in manifest["kinds"]}
+    files = []
+    for k in social["react"]["kinds"]:
+        b = baked.get(k["id"])
+        if not b or b["line"] != k["line"] or abs(b["pitch"] - k["voice"]["pitch"]) > 1e-6 or abs(b["rate"] - k["voice"]["rate"]) > 1e-6:
+            raise RuntimeError(f"The reaction voice for {k['id']} is not baked from avatar-social.json: run tools/unreal-engine/bake-react-voice.ps1")
+        wav = folder / b["file"]
+        if hashlib.sha256(wav.read_bytes()).hexdigest() != b["sha256"]:
+            raise RuntimeError(f"{wav} does not match react-voice.json: run tools/unreal-engine/bake-react-voice.ps1")
+        files.append((k["id"], wav))
+    return files
+
+
+def voice_spec(social, root):
+    return hashlib.sha256(b"".join(w.read_bytes() for _, w in voice_files(social, root))
+                          + Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def build_voices(social, root, check=False):
+    """#3210: SW_LundenReactVoice<Id> per kind (2D, Effects class); unchanged waves (Lunden.ReactVoice) save nothing."""
+    assets = pp.ASSETS
+    stamp = voice_spec(social, root)
+    sounds = []
+    for kind, wav in voice_files(social, root):
+        path = f"{VOICE_FOLDER}/SW_LundenReactVoice{kind.capitalize()}"
+        sound = assets.load_asset(path) if assets.does_asset_exist(path) else None
+        if not sound or assets.get_metadata_tag(sound, VOICE_TAG) != stamp:
+            if check:
+                raise RuntimeError("The reaction voices need rebuilding (build_network_shared.py)")
+            task = u.AssetImportTask()
+            for k, v in {"filename": str(wav), "destination_path": VOICE_FOLDER, "destination_name": path.rsplit("/", 1)[1],
+                         "automated": True, "replace_existing": True, "save": False}.items():
+                task.set_editor_property(k, v)
+            u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+            sound = assets.load_asset(path)
+            if not isinstance(sound, u.SoundWave):
+                raise RuntimeError(f"Could not import {wav}")
+            sound.set_editor_property("looping", False)
+            sound.set_editor_property("sound_class_object", assets.load_asset(EFFECTS))
+            assets.set_metadata_tag(sound, VOICE_TAG, stamp)
+            if not assets.save_loaded_asset(sound, only_if_is_dirty=False):
+                raise RuntimeError("Could not save " + path)
+        sounds.append(sound)
+    return sounds
 
 
 def defaults(social):
@@ -97,6 +161,7 @@ def build(bp, me, social):
     g.set("ReactsSent", g.op("Add_IntInt", A=g.get("ReactsSent"), B=1))
     line = local_value(g, "Line", pp.STRING, g.item(g.get("ReactLines"), p["Kind"]))
     g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [g.pure(me + "OwnName", result="Name"), ": ", line]))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.item(g.get("ReactVoices"), p["Kind"]))  # #3210: the line's voice
     mirror = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MIRROR))
     none = g.branch(g.pure(net.K + "IsValid", Object=mirror))
     g.fork(none, g.y + 700).ret(Sent=True)
@@ -132,6 +197,7 @@ def build(bp, me, social):
     g.branch(pp.out(named, "Found"))
     line = local_value(g, "Line", pp.STRING, g.item(g.get("ReactLines"), k))
     g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [pp.out(named, "Name"), ": ", line]))
+    g.run("GameplayStatics:PlaySound2D", Sound=g.item(g.get("ReactVoices"), k))  # #3210: the line's voice
     peers = _peers(g)
     g.run(pp.class_path(net.PEERS) + ":ReactPeer", peers, Id=sender, Kind=k)
     g.run(pp.class_path(net.PEERS) + ":TalkPeer", _peers(g), Id=sender, Text=line)

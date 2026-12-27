@@ -141,11 +141,21 @@ if (!fs.readFileSync(path.join(ROOT, 'src/avatar.js'), 'utf8').includes('reactio
   throw new Error('avatar-social: src/avatar.js no longer poses a reaction around [HIP - 0.02, CR.hipForward * c]');
 const reactionsMatch = players.match(/^\s*reactions:\s*(\d+)/m);
 if (!reactionsMatch || Number(reactionsMatch[1]) !== R.kinds.length) throw new Error('avatar-social: PLAYERS.reactions no longer matches REACT.kinds');
+// #3210: the lines' voice (src/main.js onSelfReact / ghosts.onReact: greet.say's pitch per kind and rate are literals there),
+// baked into tools/unreal-engine/voice/ by bake-react-voice.ps1
+const mainText = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
+const voiceRe = /K\.line, \{ pitch: K\.id === 'scream' \? ([\d.]+) : K\.id === 'laugh' \? ([\d.]+) : ([\d.]+), rate: ([\d.]+), voice: [01] \}/g;
+const voiceMatches = [...mainText.matchAll(voiceRe)];
+if (voiceMatches.length !== 2 || voiceMatches[0].slice(1).join() !== voiceMatches[1].slice(1).join())
+  throw new Error('avatar-social: src/main.js no longer says a reaction line with one pitch per kind and one rate (onSelfReact, ghosts.onReact)');
+const [, screamPitch, laughPitch, otherPitch, voiceRate] = voiceMatches[0].map(Number);
+const voicePitch = (id) => (id === 'scream' ? screamPitch : id === 'laugh' ? laughPitch : otherPitch);
 out.react = {
   duration: R.duration, ease: R.ease, every: R.every, hip: round6(HIP), hipDrop: 0.02,
   kinds: R.kinds.map((k, i) => {
     const p = reactionPose(i, 0, [0, 0]);
     return { id: k.id, label: k.label, key: k.keyLabel, hz: k.hz, head: k.head, lean: k.lean, shake: k.shake, mouth: k.mouth, line: k.line,
+      voice: { pitch: voicePitch(k.id), rate: voiceRate },
       hands: { L: { at: r3(p.hands[0].at), pole: r3(p.hands[0].pole) }, R: { at: r3(p.hands[1].at), pole: r3(p.hands[1].pole) } },
       samples: [0.15, 0.9, 1.7, 3.3].map((t) => { const q = reactionPose(i, t, [0, 0]);
         return { t, amt: round6(q.amt), lean: round6(q.lean), head: round6(q.head), mouth: round6(q.mouth) }; }) };

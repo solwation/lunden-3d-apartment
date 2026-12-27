@@ -103,6 +103,7 @@ tools/unreal-engine/sources.mjs               the export's source list (import c
 tools/unreal-engine/check-export.mjs          staleness + schema check of an export, no Unreal or browser needed
 tools/unreal-engine/check-import.mjs          release gate (#2305): the local import against the export (zone stamps, sync stamp)
 tools/unreal-engine/export-ci.mjs             export workflow helpers (#2305): export key, zone-by-zone comparison, tracking issue
+tools/unreal-engine/bake-react-voice.ps1      bakes the BIO reaction lines' voice with Windows' Swedish voice into tools/unreal-engine/voice/ (#3210)
 tools/unreal-engine/check-lfs.ps1             lists Unreal assets still left as Git LFS pointers, with the fix; -Fix opts in and pulls (#2795)
 tools/unreal-engine/sync-import.ps1           Windows helper (#2305): export → build_seasons.py → import_world.py → derived levels → compose --check → checks
 .github/workflows/unreal-export.yml           checks versioned Lighting on every main push and exports when the source changes (#2305, #2385)
@@ -6463,14 +6464,27 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   (`ShowWholeSelf`: the head, shoulders and torso unhidden; `ghosts.showSelf`) and stands on our feet, not behind the
   eye. The hips shake by the web's `dy` (`StepReact`'s `ReactDy`, through `PushKissDrop` into
   `BP_LundenAvatar.KissDrop`, the crouch's pelvis offset). *Deviation:* the web also ends the camera early when we
-  leave the BIO, start drawing or rearrange; Unreal lets it run its 3.5 s. *Not ported (still #3210):* the lines' voice
-  and our own hair in the camera's view (the figure shows bald there).
+  leave the BIO, start drawing or rearrange; Unreal lets it run its 3.5 s. Our own hair shows in the camera's view (the
+  body wears the mirror image's pieces and hair morphs, `own_hair`); the laugh tips the head back, so from the camera
+  below the eyes little of this short style shows, which looked bald before it was checked (#3210).
+- **The lines' voice (#3210).** The engine has no speech synthesis, so `bake-react-voice.ps1` speaks each kind's line
+  with Windows' own Swedish voice (`Windows.Media.SpeechSynthesis`, Microsoft Bengt here: the voice a Windows browser's
+  `speechSynthesis` uses for sv-SE) at the web's pitch and rate (`avatar-social.json` `react.kinds[].voice`, read from
+  `src/main.js` onSelfReact / ghosts.onReact) into `tools/unreal-engine/voice/react-<id>.wav` with `react-voice.json`
+  (voice, line, pitch, rate, hashes). `shared_react.py` refuses waves that no longer match `avatar-social.json` (run the
+  script again), imports them as `SW_LundenReactVoice<Id>` (Effects class, no attenuation) and `SendReact` / `ReadReact`
+  play the kind's wave 2D with the line, ours and another player's, as the browser speaks without a position.
+  *Decision (reversible):* baked waves rather than the engine's Experimental TextToSpeech plugin, which speaks through
+  the PC's desktop SAPI voices (English only on this PC) and has no Linux backend. *Deviations:* one voice for all
+  players (the web's `voice` index picks among the browser's Swedish voices; Windows has one), the mouth keeps its text
+  estimate instead of the voice's word boundaries, and another player's line is heard also behind a wall (as its chat
+  line shows; the web skips both).
   The camera's 1.3 m and 0.25 m go through `MakeLiteralDouble`: a literal on `Multiply_VectorFloat`'s B is dropped
   (#3208), which first put the camera straight over our head (#3265).
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter Reaction` (the packet bounds, and a reaction both ways
   between the launcher and a web player through a local Worker room) and `test_player_react.py` (`run-tests.ps1
-  -WithRhi`; #3210 adds the reaction camera there and back, our whole body, the heads' direction on the bones and the
-  hips' shake). Results: [docs/verification/2996/](../verification/2996/README.md), [docs/verification/3210/](../verification/3210/README.md).
+  -WithRhi`, `-WithSound` for the voice; #3210 adds the reaction camera there and back, our whole body and hair, the
+  heads' direction on the bones, the hips' shake, the baked voices and our laugh heard in a submix recording). Results: [docs/verification/2996/](../verification/2996/README.md), [docs/verification/3210/](../verification/3210/README.md).
 
 ## Cooker hood and smoke alarm (#2341)
 
