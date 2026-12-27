@@ -300,6 +300,8 @@ CI run on an earlier revision when [`check-export.mjs`](../tools/unreal-engine/c
 validates the export and confirms that its canonical source hash matches the pinned
 checkout. Otherwise regenerate the export. Verify each built release in the matching
 signed test channel before promoting it to that platform's signed stable channel.
+End the trial start's game by closing its window, not by killing it: a forced end sends a
+`game-exit` crash report ([#3316](../docs/development/unreal.md#crash-reports-from-the-launcher-2360-2711)).
 Release platforms together when both are ready, or release a ready platform independently.
 Development and integration can continue on other revisions while a release runs.
 

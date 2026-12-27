@@ -8791,6 +8791,14 @@ is `text/plain` without a User-Agent or cookies.
   the update check, with their original `sig`, so the Worker counts a retry once (`dup: true`). A report the receiver
   refuses as invalid (400 or 413) is dropped. One it cannot take now (unreachable, timeout, 429 or 5xx) waits, for at
   most 5 attempts (an online start and the game's end each count as one). At most 5 reports wait at a time, the newest kept.
+- **End test starts gracefully (#3316).** A window close (WM_CLOSE: the window's ✕, Alt+F4, `taskkill /PID` without
+  `/F`, PowerShell `(Get-Process …).CloseMainWindow()`) ends the game with exit 0 and sends nothing; the menu's
+  Avsluta uses the same engine exit request (not run in #3316). A forced end (`Stop-Process`, `.Kill()`,
+  `taskkill /F`) gives a nonzero code (-1 or 1) and becomes a `game-exit` report like a crash. Release trial starts
+  and other agent runs of an installed game therefore close its window, or start the launcher with
+  `--no-crash-reports` when they must end it hard. Six of the eight `game-exit` reports of 14–23 December (one hour on
+  2026-12-23, 35–82 s each) fit such trial starts. A window close after 35 s returned 0 within 3 s on 0.2.29 (direct start) and on 0.2.30
+  (test-channel launcher with every bridge); a forced end of 0.2.29 returned -1.
 - **Test Worker.** `--worker http://127.0.0.1:PORT/` (test channel, loopback http only) points every Worker route
   (room, drawings, boards, cinema, crash) at a local `cloudflare/dev.mjs`, so tests never reach the production Worker.
 - **Tests.** `unreal/Launcher.Tests/CrashReportsTests.cs` checks the exit classification and the exact field list.
