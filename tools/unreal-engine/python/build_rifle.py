@@ -481,15 +481,20 @@ def graphs(bp, base, hand_cp, door_cp, nerf_cp):
                       ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
     g.fork(g.branch(pp.out(trace, "ReturnValue")), g.y + 300).ret(Hit=False, Point=p["To"])
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
-    material = g.pure("PrimitiveComponent:GetMaterial", target=pp.out(hit, "HitComponent"), ElementIndex=0)
+    component = pp.out(hit, "HitComponent")
+
+    def solid(exec_pin, row):
+        g.fork(exec_pin, g.y + row).ret(Hit=True, Point=pp.out(hit, "ImpactPoint"), Normal=pp.out(hit, "ImpactNormal"),
+                                        Actor=pp.out(hit, "HitActor"), Component=component)
+
+    # #3299: a Branch on each IsValid before the next read; BooleanAND evaluates both of its pure inputs, so GetMaterial and
+    # GetBaseMaterial ran on a missing component or material and logged Accessed None. Without a material it is no water.
+    solid(g.branch(g.pure(K + "IsValid", Object=component)), 600)
+    material = g.pure("PrimitiveComponent:GetMaterial", target=component, ElementIndex=0)
+    solid(g.branch(g.pure(K + "IsValid", Object=material)), 750)
     base_path = g.pure(K + "GetPathName", Object=g.pure("MaterialInterface:GetBaseMaterial", target=material))
-    water = g.op("BooleanAND", A=g.pure(K + "IsValid", Object=material),
-                 B=g.pure("KismetStringLibrary:Contains", SearchIn=base_path, Substring=RIVER_MATERIALS))
-    solid = g.branch(water)
+    solid(g.branch(g.pure("KismetStringLibrary:Contains", SearchIn=base_path, Substring=RIVER_MATERIALS)), 900)
     g.run(A + "Array_Add", TargetArray=ignored, NewItem=pp.out(hit, "HitActor"))
-    s = g.fork(solid, g.y + 600)
-    s.ret(Hit=True, Point=pp.out(hit, "ImpactPoint"), Normal=pp.out(hit, "ImpactNormal"), Actor=pp.out(hit, "HitActor"),
-          Component=pp.out(hit, "HitComponent"))
 
     # Hole(Point, Normal, On) -> Mark: Marks.add('hole'): a decal of MARKS.kinds.hole's size (x 0.75 + rand 0.5), turned at
     # random about the normal, full until its last HoleFade s; at most MaxHoles (the oldest goes). On: a target part to ride with.

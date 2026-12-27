@@ -473,14 +473,20 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
                       ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
     g.fork(g.branch(pp.out(trace, "ReturnValue")), g.y + 300).ret(Hit=False, K=2.0, Point=p["To"])
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
-    material = g.pure("PrimitiveComponent:GetMaterial", target=pp.out(hit, "HitComponent"), ElementIndex=0)
+    component = pp.out(hit, "HitComponent")
+
+    def solid(exec_pin, row):
+        s = g.fork(exec_pin, g.y + row)
+        s.ret(Hit=True, K=v.f(s, "Divide", A=pp.out(hit, "Distance"), B=length), Point=pp.out(hit, "ImpactPoint"))
+
+    # #3299 (as build_rifle.py ShotHit): a Branch on each IsValid before the next read; BooleanAND evaluates both of its
+    # pure inputs, so GetMaterial and GetBaseMaterial ran on a missing component or material. Without a material it is no water.
+    solid(g.branch(g.pure(K + "IsValid", Object=component)), 600)
+    material = g.pure("PrimitiveComponent:GetMaterial", target=component, ElementIndex=0)
+    solid(g.branch(g.pure(K + "IsValid", Object=material)), 750)
     base_path = g.pure(K + "GetPathName", Object=g.pure("MaterialInterface:GetBaseMaterial", target=material))
-    water = g.op("BooleanAND", A=g.pure(K + "IsValid", Object=material),
-                 B=g.pure("KismetStringLibrary:Contains", SearchIn=base_path, Substring=RIVER_MATERIALS))
-    solid = g.branch(water)
+    solid(g.branch(g.pure("KismetStringLibrary:Contains", SearchIn=base_path, Substring=RIVER_MATERIALS)), 900)
     g.run(A + "Array_Add", TargetArray=ignored, NewItem=pp.out(hit, "HitActor"))
-    s = g.fork(solid, g.y + 600)
-    s.ret(Hit=True, K=v.f(s, "Divide", A=pp.out(hit, "Distance"), B=length), Point=pp.out(hit, "ImpactPoint"))
 
     # Strike(Index): Harpoon.strike: back with the fish on the spear; it leaves the river (the rod's LandCatch hides it the same way)
     g, p = pp.function(bp, "Strike", [("Index", pp.INT)])

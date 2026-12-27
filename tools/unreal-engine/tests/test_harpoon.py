@@ -20,6 +20,8 @@ PIE on L_Lunden at 13:00 (the sky's clock stopped, so the river's fish stand sti
    attack is over (it leaves, with attack.again's pause) and its fin lies at the feet the same way; a spear meeting it after
    that changes nothing.
 5. E aimed at its home puts the gun back; E on the lid shuts it and the gun is hidden again.
+#3299: SolidHit (and the rifle's ShotHit) through a blocking part without a material (a bare box the test puts 100 m up) hits
+it without a script error, and from 2 m over the stuck spear both still pass Höje å's surface down to the bed.
 Pictures under Saved/Harpoon3066 when rendering.
 """
 
@@ -44,6 +46,7 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 FISHING = "/Game/Lunden/Generated/RiverFishing/BP_LundenRiverFishing.BP_LundenRiverFishing_C"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
 BESTIARY = "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C"
+BARE_TAG, BARE_HALF = "test:bare-part-3299", 50.0  # (#3299: a box component has no material: GetMaterial(0) is None)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -66,6 +69,11 @@ def harpoon():
     deadline = time.monotonic() + 380
     result = {"engine": u.SystemLibrary.get_engine_version(), "play": [], "shots": {}}
     RESULTS.mkdir(parents=True, exist_ok=True)
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    bare = actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*C["box"]["pose"]["location"]) + u.Vector(0, 0, 10000))
+    bare.set_editor_property("tags", [BARE_TAG])
+    bare.collision_component.set_box_extent(u.Vector(BARE_HALF, BARE_HALF, BARE_HALF))
+    bare.collision_component.set_collision_profile_name("BlockAll")
 
     def wait(reason):
         if time.monotonic() >= deadline:
@@ -264,6 +272,31 @@ def harpoon():
         if not flown["refusedSecond"] or not line_shown or not flown["docked"] or not flown["lineHidden"] or 3 not in track["phases"] \
                 or track["maxGap"] > C["harpoon"]["line"] + 150:
             raise RuntimeError(f"The spear must fly on its line and be reeled back into the gun: {flown}")
+
+        # 3b. #3299: the solid traces branch on IsValid before reading the hit part's material: a part without one is a hit,
+        # and the river's surface is still passed (the harpoon's SolidHit and the rifle's ShotHit, whose controller is in the map)
+        rifle, = u.GameplayStatics.get_all_actors_with_tag(game, "rifle:controller")
+        bare_box, = u.GameplayStatics.get_all_actors_with_tag(game, BARE_TAG)
+        at = bare_box.get_actor_location()
+        span = (at - u.Vector(300, 0, 0), at + u.Vector(300, 0, 0))
+        solid, shot = ctrl.call_method("SolidHit", span), rifle.call_method("ShotHit", span)
+        bare_row = {"step": "bare part", "harpoon": [bool(solid[0]), xyz(solid[2])], "rifle": [bool(shot[0]), xyz(shot[1])],
+                    "rifleOnBox": shot[4] == bare_box.collision_component, "box": xyz(at)}
+        if prop("Sticks") > 0:
+            bed = prop("LastStick")
+            down = (bed + u.Vector(0, 0, 200), bed - u.Vector(0, 0, 50))
+            solid, shot = ctrl.call_method("SolidHit", down), rifle.call_method("ShotHit", down)
+
+            def under(point):
+                wet = ctrl.call_method("Wet", (point + u.Vector(0, 0, 3),))
+                return bool(wet[0] if isinstance(wet, tuple) else wet)
+            bare_row["river"] = {"bed": xyz(bed), "harpoon": xyz(solid[2]), "rifle": xyz(shot[1]),
+                                 "under": [under(solid[2]), under(shot[1])], "hit": [bool(solid[0]), bool(shot[0])]}
+        result["play"].append(bare_row)
+        river = bare_row.get("river", {"under": [True, True], "hit": [True, True]})
+        if not bare_row["harpoon"][0] or not bare_row["rifle"][0] or not bare_row["rifleOnBox"] \
+                or abs(bare_row["harpoon"][1][0] - (at.x - BARE_HALF)) > 2 or not all(river["hit"]) or not all(river["under"]):
+            raise RuntimeError(f"A part without a material must be a hit, and the river's surface passed: {bare_row}")
 
         # 4. a fish struck: hover 2.5 m over the nearest fish shown and put the spear on a course through it
         fish_actors = list(fishing.get_editor_property("FishActors")) if fishing else []
@@ -468,3 +501,4 @@ def harpoon():
         if editor.get_game_world():
             levels.editor_request_end_play()
         yield from save_isolation.restore_after_play(saved, editor)
+        actors.destroy_actor(bare)

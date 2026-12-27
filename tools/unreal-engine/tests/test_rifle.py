@@ -12,6 +12,7 @@ PIE on L_Lunden, real input where the web has one:
    empty, then the reload: the magazine drops and lands on the floor, a fresh one clicks in, the magazine is full again.
 5. At the Nerf target (risen while the rifle is held) a shot at the face scores and leaves a hole on it.
 6. Back at the drawer: E into the open drawer puts the rifle back, E on the drawer shuts it with the rifle in it.
+#3299: ShotHit through a blocking part without a material (a bare box the test puts 100 m up) hits it without a script error.
 Pictures under Saved/Rifle3069 when rendering.
 """
 
@@ -35,6 +36,7 @@ DRAWER = "furn_nordli_l1_x450_z524__79"
 ZONE_GUN = "furn_nordli_l1_x450_z524__78"
 ROW = next(r for r in json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["storage"] if r["id"] == DRAWER)
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+BARE_TAG, BARE_HALF = "test:bare-part-3299", 50.0  # (#3299: a box component has no material: GetMaterial(0) is None)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -57,6 +59,11 @@ def rifle():
     deadline = time.monotonic() + 380
     result = {"engine": u.SystemLibrary.get_engine_version(), "play": [], "shots": {}}
     RESULTS.mkdir(parents=True, exist_ok=True)
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    bare = actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*ROW["closed"]["unreal"]) + u.Vector(0, 0, 10000))
+    bare.set_editor_property("tags", [BARE_TAG])
+    bare.collision_component.set_box_extent(u.Vector(BARE_HALF, BARE_HALF, BARE_HALF))
+    bare.collision_component.set_collision_profile_name("BlockAll")
 
     def wait(reason):
         if time.monotonic() >= deadline:
@@ -136,6 +143,16 @@ def rifle():
         outward = (opened - closed).normal()
         stand = closed + outward * 50  # (the Klk's floor in front of the chest is 73 cm deep)
         front = [a for a in drawer.get_attached_actors() if any(str(t) == "storage-use:" + DRAWER for t in a.tags)]
+
+        # 0. #3299: a shot meeting a part without a material hits it (ShotHit branches on IsValid before reading the material)
+        bare_box, = u.GameplayStatics.get_all_actors_with_tag(game, BARE_TAG)
+        at = bare_box.get_actor_location()
+        out = ctrl.call_method("ShotHit", (at - u.Vector(300, 0, 0), at + u.Vector(300, 0, 0)))
+        bare_row = {"step": "bare part", "hit": bool(out[0]), "point": xyz(out[1]), "box": xyz(at),
+                    "onBox": out[4] == bare_box.collision_component}
+        result["play"].append(bare_row)
+        if not bare_row["hit"] or not bare_row["onBox"] or abs(out[1].x - (at.x - BARE_HALF)) > 2:
+            raise RuntimeError(f"A shot must hit a part without a material: {bare_row}")
 
         # 1. the shut drawer
         yield from stand_at_drawer()
@@ -259,3 +276,4 @@ def rifle():
         if editor.get_game_world():
             levels.editor_request_end_play()
         yield from save_isolation.restore_after_play(saved, editor)
+        actors.destroy_actor(bare)
