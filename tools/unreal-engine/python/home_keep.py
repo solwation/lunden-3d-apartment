@@ -25,6 +25,7 @@ SAVE_MAP = "KitchenValues"
 MAP, KS, ARRAY = "BlueprintMapLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:"
 INTERVAL = 0.25  # s between two comparisons (*guess*: a quit right after a press may lose that press)
 KIND_MOVE, KIND_SWITCH = 0, 1
+OBJ = pp.BP.get_object_reference_type
 
 
 def key(g, prefix, name):
@@ -39,12 +40,27 @@ def set_item(g, array, index, item):
     g.run(ARRAY + "Array_Set", TargetArray=g.get(array), Index=index, Item=item, bSizeToFit=True)
 
 
-def each_lamp(g, lamp_cls):
+def lamp_at(bp):
+    """LampAt(Index, Tag): the home lamp of Lamps[Index], kept in LampActors once found (#3360). Each step compared every
+    lamp, and each lamp was a GetAllActorsWithTag over the whole world: about 50 world scans every INTERVAL, 50-100 ms of
+    one frame in four in PIE. A lamp that streams out (no longer valid) is looked up again."""
+    g, p = pp.function(bp, "LampAt", [("Index", pp.INT), ("Tag", pp.NAME)], [("Lamp", OBJ(u.Actor))])
+    g.run(ARRAY + "Array_Resize", TargetArray=g.get("LampActors"), Size=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Lamps")))
+    kept = lambda h: h.item(h.get("LampActors"), p["Index"])  # noqa: E731
+    look = g.fork(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=kept(g))), 500)
+    g.ret(Lamp=kept(g))
+    actors = look.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=p["Tag"])
+    none = look.branch(look.op("Greater_IntInt", A=look.pure(ARRAY + "Array_Length", TargetArray=actors), B=0))
+    set_item(look, "LampActors", p["Index"], look.item(actors, 0))
+    look.ret(Lamp=look.item(actors, 0))
+    look.fork(none, 900).ret()
+
+
+def each_lamp(g, me, lamp_cls):
     """In the chain: every home lamp (one actor per tag). Returns (lamp pin, its save key, index, completed exec)."""
     tag, index, done = g.loop(g.get("Lamps"))
-    actors = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
-    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=actors), B=0))
-    lamp = g.cast(g.item(actors, 0), ["CastToActor"], u.Actor.static_class(), lamp_cls)
+    found = pp.out(g.node_of(me + ":LampAt", Index=index, Tag=tag), "Lamp")
+    lamp = g.cast(found, ["CastToActor"], u.Actor.static_class(), lamp_cls)
     g.branch(g.op("Not_PreBool", A=g.get("PatioDusk", pp.class_path(LAMP), lamp)))  # the patio's strings only follow the sky
     return lamp, key(g, "home.lamp.", g.pure(KS + "Conv_NameToString", InName=tag)), index, done
 
@@ -89,7 +105,7 @@ def graphs(bp, me, lamp_cls):
     g.branch(pp.out(hit, "ReturnValue"))
     g.run(me + ":RestoreThing", Index=index, Open=g.op("Greater_DoubleDouble", A=pp.out(hit, "Value"), B=0.5))
     g = g.fork(done, 700)
-    lamp, name, _, done = each_lamp(g, lamp_cls)
+    lamp, name, _, done = each_lamp(g, me, lamp_cls)
     hit = find(g, row, name)
     g.branch(pp.out(hit, "ReturnValue"))
     code = g.op("Round", A=pp.out(hit, "Value"))
@@ -130,7 +146,7 @@ def compare(bp, me, lamp_cls):
     set_item(g, "ThingWas", index, g.get("Now"))
     g.run(me + ":Note", Key=key(g, "home.open.", g.get("Id", D, thing)), Write=p["Write"])
     g = g.fork(done, 700)
-    lamp, name, index, done = each_lamp(g, lamp_cls)
+    lamp, name, index, done = each_lamp(g, me, lamp_cls)
     dusk = g.op("Multiply_DoubleDouble", A=g.op("Add_DoubleDouble", A=g.get("Dusk", L, lamp), B=1.0), B=2.0)
     g.set("Now", g.op("Add_DoubleDouble", A=dusk, B=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("IsOn", L, lamp))))
     g.set("Before", g.item(g.get("LampWas"), index))
@@ -166,11 +182,13 @@ def build(actors, m, cabinet=None, cabinet_pick=None):
     config = {"Things": pp.array(obj(door)), "Lamps": pp.array(pp.NAME), "Cabinet": obj(door), "CabinetPick": obj(u.Actor),
               "ThingWas": pp.array(pp.REAL), "LampWas": pp.array(pp.REAL)}
     pp.variables(bp, {**config, "HomeLoaded": pp.BOOL, "Dirty": pp.BOOL, "Profile": pp.STRING, "Now": pp.REAL,
-                      "Before": pp.REAL, "Changed": pp.BP.get_map_type(pp.STRING, pp.REAL), "Code": pp.INT, "Saves": pp.INT})
+                      "Before": pp.REAL, "LampActors": pp.array(obj(u.Actor)),
+                      "Changed": pp.BP.get_map_type(pp.STRING, pp.REAL), "Code": pp.INT, "Saves": pp.INT})
     for name in config:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = bp.generated_class().get_path_name()
     note(bp)
+    lamp_at(bp)
     compare(bp, me, lamp)
     graphs(bp, me, lamp)
     g = pp.events(bp)

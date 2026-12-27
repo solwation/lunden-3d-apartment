@@ -126,7 +126,14 @@ tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade
                                    deadline is in wall-clock seconds, so -FixedFps 20 on a slow GPU fails LIVE_FADE_DID_NOT_COMPLETE
 tools/unreal-engine/tests/measure_frame_cost.py (#3317, #3318) PIE frame-cost A/B with the CSV profiler (mode in
                                    Saved/Perf3317/mode.txt: `all` mirror/post passes/clouds/light functions/ticks/figure,
-                                   `mirror` capture size and rate, `ticks` TickActors per class group); results in Saved/Perf3317
+                                   `mirror` capture size and rate, `ticks` TickActors per class group); results in Saved/Perf3317.
+                                   #3360: a periodic cost is found with an Insights trace (`Trace.File <path> cpu,frame,bookmark`
+                                   in PIE, editor started with `-statnamedevents`, so Blueprint functions and actors are named)
+                                   read headless by `UnrealInsights.exe -OpenTraceFile=… -NoUI -AutoQuit
+                                   -ExecOnAnalysisCompleteCmd="@=<rsp>"` with `TimingInsights.ExportTimingEvents` (frames) and
+                                   `ExportTimerStatistics -threads=GameThread -startTime -endTime` (a spike window against a
+                                   calm one). Start it with PowerShell `Start-Process`: launched straight from WSL it closes
+                                   before the analysis ends and runs no command
 tools/unreal-engine/export-clubhouse.js       export (#2352, #2675): the clubhouse shell, rooms (hall, BIO, BILJARD with DJ podium,
                                    SPEL), furniture, posters, lights, signs and both portals as `interaction.clubhouse` boxes
 tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text signs and the local door portals into the Interaction level;
@@ -2983,7 +2990,9 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   dawn, as keep.js `dark`). A restore sets the end pose at once and raises no event, so nothing sounds, is counted or is sent
   to the shared room; online the room's doors win when its welcome arrives. Not kept: taps (as the web), the patio's strings
   (they only follow the sky), the stairwell doors and the TV, computer and kitchen fan, which the web keeps. `test_home_keep` covers
-  restart, two players and the reset ([pictures](../verification/2840/README.md)).
+  restart, two players and the reset ([pictures](../verification/2840/README.md)). #3360: each lamp is looked up by its tag
+  once and kept (`LampAt`, again only when it streams out); a `GetAllActorsWithTag` per lamp at every compare scanned the
+  world 38 times every 0.25 s, about 45 ms of one PIE frame in four and 90 ms while the PC was busy.
 - **What the save covers (#2336).** Per player today: place, look, name, moved loose and stored things, the hand and
   inventory (#2626, #2614, #2615), coffee, plants, curtains, lifts and L1007's doors, windows, fronts, light switches and lamps (`KitchenValues`), the bestiary
   (`LundenBestiary-<id>` with its album photos `LundenBestiaryPhoto-<id>-<n>`, #2668) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. A ported feature
