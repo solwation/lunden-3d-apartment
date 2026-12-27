@@ -288,6 +288,12 @@ tools/unreal-engine/python/river_mussels.py (#2969) BP_LundenRiverFishing: a swi
                                    the bed's mussels (MusselUse from UseCatch); taken spots regrow; SW_LundenMusselKnock / Crack
 tools/unreal-engine/tests/test_river_mussels.py PIE: take, three knocks, put down, take again, put back, the pool, regrow; Saved/RiverMussels2969
 tools/unreal-engine/tests/mussels-web.cjs   the web pictures for test_river_mussels.py's clump
+tools/unreal-engine/fish-feed-contract.mjs  (#2969) fish-feed-contract.json: RIVER_FISH.feed, the hearts and sounds of onFeed and the
+                                   transcribed web code (src/riverfishfeed.js, riverfish.js feedStep, main.js; --check)
+tools/unreal-engine/python/river_fish_feed.py (#2969) the fish fed a cracked mussel and scared by a stroke: the coordinator in
+                                   BP_LundenRiverFishing, each BP_LundenRiverFish's own offset, BP_LundenRiverFishHearts
+tools/unreal-engine/tests/test_river_fish_feed.py PIE: a lured fish eats the cracked mussel, a stroke scares the next; Saved/RiverFishFeed2969
+tools/unreal-engine/tests/fish-feed-web.cjs the web pictures for test_river_fish_feed.py's clump
 tools/unreal-engine/python/river_frame.py (#3335) the whole river's swim chain (site.riverSwim.chain) as Blueprint defaults and WaterFrame
                                    (BP_LundenRiverSwim) / RiverFrame (BP_LundenPeer): the nearest piece's frame
 tools/unreal-engine/tests/test_river_swim_chain.py PIE: swim, dive and climb out at three places along the river; Saved/RiverSwimChain3335
@@ -11387,11 +11393,10 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   scaled by the engine's `r.ViewDistanceScale`; at Lägsta (0.4) it is 18 m, short of the bridge pike's 20.7 m, and the
   editor's scalability (shared by every checkout on the PC) is often Lägsta, so the test pins the overall level at Medel
   and puts the previous one back.
-- **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above); feeding
-  and scaring by a swimmer (`riverfishfeed.js`, #1946): the lure needs a cracked mussel, which Unreal cannot pick up or
-  crack (#2969), and the scare (a stroke within `RIVER_FISH.feed.scare` 5 m) is not ported either (#2345); before #3335 no
-  fish's baked loop came within 35 m of the local swim reach, now the whole river is swum. A fish catch counted in the bestiary (`catch`, #2965) waits too; the shark's is recorded. The web's flattened
-  look (replaced, see above).
+- **Fed and scared by a swimmer (#2969):** see "Fish fed a cracked mussel and scared by a stroke" below.
+- **Not ported (#2664):** the shark's fin in the hand (#1769; it swims, bites, is caught and lies on the bank, above). A fish
+  catch counted in the bestiary (`catch`, #2965) waits too; the shark's is recorded. The web's flattened look (replaced, see
+  above).
 
 ### River fishing (#2355, #2696, #2697, #2698)
 
@@ -11575,6 +11580,40 @@ tools/unreal-engine/mussel-contract.mjs [--check]`: `--check` fails when `MUSSEL
   spot), down on the bed, taken again and down again, a second mussel put back on its spot (drawn again, the pool slot
   free), the pool's oldest put-down mussel reused, and the regrow held while near and done `regrowFar` away. The web
   pictures come from `tests/mussels-web.cjs` at the same clump. Results: [#2969 verification](../verification/2969/mussels/README.md).
+
+### Fish fed a cracked mussel and scared by a stroke (#2969)
+
+The web's #1946 (`src/riverfishfeed.js` `FishFeed`, `src/riverfish.js` `feedStep`, `main.js` `riverFish.bait` / `onFeed`) is
+`river_fish_feed.py`. Numbers: `tools/unreal-engine/fish-feed-contract.json` (`node tools/unreal-engine/fish-feed-contract.mjs
+[--check]`: `--check` fails when `RIVER_FISH.feed`, `FishFeed`, `feedStep` or the main.js lines change). As on the web it is a
+local drawing layer: nothing is sent, and each fish is drawn at its baked shared place plus its own offset while the layer has it.
+
+- **The coordinator** is part of `BP_LundenRiverFishing` (built before the site, so the fish and the swim can call it).
+  `BP_LundenRiverSwim.TellFeed` reports every frame whether the player swims (its Phase is the surface, diving included,
+  climbing out not) and the own stroke's speed (`StrokeCm`: the input stroke and the kick's push, vertical part included, the
+  web's `swimV.sx, sy, sz`). `TickFeed` (in `TickFishing`) keeps the web's `W`: the eye, `moving` (a stroke faster than
+  `scareSpeed`), the bait (a cracked mussel in the hand: river_mussels.py's actor), `still` and, after `wait` s of it, the
+  lure: the nearest free fish within `radius` that is not on the rod's hook (`FeedBusy`: the bite waiting for the strike or the
+  fish reeled in). `FeedTook` releases the eaten mussel from the hand into the pool (`MusselVanish`), counts `fishFeeds` and
+  records the bestiary's `feed` on `fish:<species>`.
+- **Each fish** (`BP_LundenRiverFish.FeedStep`, called in `Advance` after the loop's key) keeps its own `FishFeed` entry: the
+  stroke's scare within `scare` m (or wherever, when lured or eating), the dart `flee` m away along the channel (`FeedFleeTo`
+  in the river frame of `RiverAt` and `FeedProject`, the web's `riverPoint` / `riverProject` on `site.riverFish.shark.river`),
+  `calm` s there and `back` s easing home; lured, it comes along the channel at `dash` while far, then round the swimmer's head
+  (`clear`, `lead`) at `speed` / `slow`, takes the bait at `take` + `grab` and stays `eat` s at the drifting hand. The heading
+  turns at `turn` towards the way it moves. A fish with an entry, and every fish while somebody swims, is stepped although the
+  eye is far from its stretch (`FeedAwake`), so a fish within the 120 m radius can come.
+- **The bite:** `BP_LundenRiverFishHearts` bursts the web's eight hearts at `heartScale` (paddock_ponies.py's `Burst` /
+  `StepHearts`), and the swim's baked chew (`SW_LundenSharkChew` at 0.6 / 1.6, the chew being linear in `k`) and `Bubbles3`
+  (0.6) play in 2D.
+- *Deviations:* the rod's bite is measured from the drawn fish (the web measures from the shared place); a lure whose fish is not
+  stepped for `forget` s (caught, gone) ends; the web's half-raised look of a fish at a hand at the surface is not ported (Unreal
+  draws the fish where it swims, #2952); the chew and the bubbles are heard in 2D.
+- **Test:** `tests/test_river_fish_feed.py` (PIE, `-WithRhi -FixedFps 20`): a mussel knocked open at test_river_mussels.py's
+  clump, still at the surface: the lure after `wait` s, the fish closing in and eating (the mussel back in the pool, the hearts),
+  back home after `eat` + `back` s; a second cracked mussel and the next lured fish scared by W (darting away, no lure, home
+  again); a free fish within `scare` m scared too. The web pictures come from `tests/fish-feed-web.cjs`.
+  Results: [#2969 feeding verification](../verification/2969/feeding/README.md).
 
 ### Diving and air in Höje å (#2358, #2706)
 

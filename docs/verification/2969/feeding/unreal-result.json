@@ -1,0 +1,390 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "18 fish controllers and the hearts",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "name": "the contract's numbers on the station",
+      "pass": true,
+      "radius": 12000.0,
+      "wait": 2.0
+    },
+    {
+      "name": "the swim is told to the coordinator",
+      "pass": true,
+      "on": true,
+      "swimAt": 5.100000075995922
+    },
+    {
+      "name": "the mussel of spot 155 in the hand",
+      "pass": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_24' (0x000001F38C267D00) Class 'StaticMeshActor'>"
+    },
+    {
+      "name": "the mussel of spot 155 knocked open",
+      "pass": true,
+      "hits": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "the cracked mussel in the hand is bait",
+      "pass": true,
+      "held": 0,
+      "bait": true,
+      "moving": false,
+      "stroke": 0.0
+    },
+    {
+      "name": "the lure starts after `wait` s of holding the bait without a stroke",
+      "pass": true,
+      "still": 2.0000000298023224,
+      "fish": 12,
+      "sinceSurface": 0.6000000089406967
+    },
+    {
+      "name": "the lured fish leaves its shared place",
+      "pass": true,
+      "mode": 2
+    },
+    {
+      "name": "the lured fish comes to the hand and takes the mussel",
+      "pass": true,
+      "mode": 3,
+      "fed": 1,
+      "last": [
+        [
+          8.35,
+          373.4,
+          404.6
+        ],
+        [
+          10.35,
+          72.4,
+          96.6
+        ],
+        [
+          10.6,
+          46.4,
+          72.4
+        ]
+      ]
+    },
+    {
+      "name": "it closed in on the hand",
+      "pass": true,
+      "first": [
+        4448.0,
+        4284.1
+      ],
+      "last": [
+        72.4,
+        46.4
+      ]
+    },
+    {
+      "name": "the mussel is eaten: gone from the hand and back in the pool, the lure over",
+      "pass": true,
+      "held": "None",
+      "used": false,
+      "lure": -1
+    },
+    {
+      "name": "the hearts burst",
+      "pass": true
+    },
+    {
+      "name": "it eats at the hand (its nose at the mussel, the hand drifting on)",
+      "pass": true,
+      "cm": 44.26582600540279,
+      "reach": 46.5
+    },
+    {
+      "name": "the mussel of spot 154 in the hand",
+      "pass": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_24' (0x000001F38C267D00) Class 'StaticMeshActor'>"
+    },
+    {
+      "name": "the mussel of spot 154 knocked open",
+      "pass": true,
+      "hits": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "still on its way",
+      "pass": true,
+      "mode": 2
+    },
+    {
+      "name": "diving down is no stroke: still lured",
+      "pass": true,
+      "mode": 2
+    },
+    {
+      "name": "scared: fleeing, no lure any more",
+      "pass": true,
+      "lure": -1,
+      "moving": true,
+      "stroke": 90.00000000000001
+    },
+    {
+      "name": "it darted away from the swimmer",
+      "pass": true,
+      "before": 613.0621301292331,
+      "after": 1090.3818163472347
+    },
+    {
+      "name": "the scared fish is the shared one again",
+      "pass": true,
+      "off": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "a stroke within `scare` m scares a free fish",
+      "pass": true,
+      "near": 237.3804991899412,
+      "mode": 4
+    }
+  ],
+  "shots": {
+    "unreal-lured": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        3770.809194157028,
+        12051.397471536886,
+        -827.323234882957
+      ],
+      "rotation": [
+        -4.362972276794608e-07,
+        18.730146408081055,
+        175.39967346191406
+      ]
+    },
+    "unreal-eating": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        3749.9681282493693,
+        12053.976228015392,
+        -831.5276980040032
+      ],
+      "rotation": [
+        1.0056863786189751e-08,
+        0.41487938165664673,
+        -179.29537963867188
+      ]
+    },
+    "unreal-fled": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        3804.891855819893,
+        12124.13401232272,
+        -794.843471141163
+      ],
+      "rotation": [
+        -9.754916874271657e-08,
+        4.149921417236328,
+        174.01556396484375
+      ]
+    }
+  },
+  "measured": {
+    "fed": 1,
+    "lureTrack": 34,
+    "nearFree": 237.3804991899412
+  },
+  "tracks": {
+    "lure": [
+      [
+        0.6,
+        4448.0,
+        4478.9
+      ],
+      [
+        0.85,
+        4284.1,
+        4315.0
+      ],
+      [
+        1.1,
+        4126.6,
+        4157.6
+      ],
+      [
+        1.35,
+        3969.3,
+        4000.3
+      ],
+      [
+        1.6,
+        3810.5,
+        3841.6
+      ],
+      [
+        1.85,
+        3651.7,
+        3682.7
+      ],
+      [
+        2.1,
+        3492.9,
+        3523.9
+      ],
+      [
+        2.35,
+        3334.0,
+        3365.0
+      ],
+      [
+        2.6,
+        3175.2,
+        3206.2
+      ],
+      [
+        2.85,
+        3016.3,
+        3047.3
+      ],
+      [
+        3.1,
+        2857.5,
+        2888.5
+      ],
+      [
+        3.35,
+        2698.6,
+        2729.7
+      ],
+      [
+        3.6,
+        2539.8,
+        2570.8
+      ],
+      [
+        3.85,
+        2380.9,
+        2412.0
+      ],
+      [
+        4.1,
+        2222.1,
+        2253.1
+      ],
+      [
+        4.35,
+        2063.2,
+        2094.3
+      ],
+      [
+        4.6,
+        1904.4,
+        1935.4
+      ],
+      [
+        4.85,
+        1745.6,
+        1776.6
+      ],
+      [
+        5.1,
+        1586.7,
+        1617.7
+      ],
+      [
+        5.35,
+        1427.9,
+        1458.9
+      ],
+      [
+        5.6,
+        1269.0,
+        1300.1
+      ],
+      [
+        5.85,
+        1110.2,
+        1141.2
+      ],
+      [
+        6.1,
+        951.3,
+        982.4
+      ],
+      [
+        6.35,
+        792.5,
+        823.5
+      ],
+      [
+        6.6,
+        679.7,
+        710.8
+      ],
+      [
+        6.85,
+        635.9,
+        667.0
+      ],
+      [
+        7.1,
+        592.2,
+        623.3
+      ],
+      [
+        7.35,
+        548.4,
+        579.5
+      ],
+      [
+        7.6,
+        504.7,
+        535.8
+      ],
+      [
+        7.85,
+        460.9,
+        492.0
+      ],
+      [
+        8.1,
+        417.2,
+        448.3
+      ],
+      [
+        8.35,
+        373.4,
+        404.6
+      ],
+      [
+        10.35,
+        72.4,
+        96.6
+      ],
+      [
+        10.6,
+        46.4,
+        72.4
+      ]
+    ]
+  },
+  "retries": []
+}

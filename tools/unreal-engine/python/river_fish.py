@@ -33,6 +33,7 @@ import player_parts as pp
 from river_ducks import find_key
 import river_material
 import river_fish_catch
+import river_fish_feed  # #2969: fed and scared by a swimmer (a local offset over the shared place)
 import river_shark  # #2965: the weekly shark, imported and drawn with the fish
 
 ASSETS = u.EditorAssetLibrary
@@ -314,13 +315,16 @@ def camera_location(g):
 def fish_graph(bp, me, sky_class):
     """Advance: the fish at the loop's key for the sky's hour, wagged, with the water line under it for the material."""
     river_fish_catch.install(bp, me)  # #2965: a caught fish is out of the river until it comes back
+    river_fish_feed.install_fish(bp, me)  # #2969
     g, _ = pp.function(bp, "Advance")
     gone = g.node_of(me + "StepGone")
     g.branch(g.op("Not_PreBool", A=pp.out(gone, "Gone")))
     clock_into(g, sky_class)
     manager, eye = camera_location(g)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=manager))
-    g.branch(g.op("Less_DoubleDouble", A=g.op("Vector_Distance2D", V1=eye, V2=g.get("Home")), B=g.get("Reach")))
+    # (#2969: a swimmer anywhere in the river may lure it from beyond its stretch, and a fed or scared fish eases back first)
+    g.branch(g.op("BooleanOR", A=g.op("Less_DoubleDouble", A=g.op("Vector_Distance2D", V1=eye, V2=g.get("Home")), B=g.get("Reach")),
+                  B=g.pure(me + "FeedAwake", result="Yes")))
     g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Times")), B=1))
     g.run(me + "FindKey")
     last = g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Times")), B=1)
@@ -342,8 +346,14 @@ def fish_graph(bp, me, sky_class):
                 B=g.op("Add_DoubleDouble", A=0.6, B=g.op("Multiply_DoubleDouble", A=0.6, B=g.op("FMin", A=speed, B=1.0))))
     wag = g.op("Multiply_DoubleDouble", A=g.get("WagDegrees"),
                B=g.op("Sin", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("Clock"), B=rate), B=g.get("Phase"))))
-    wagged = g.op("ComposeRotators", A=turn, B=g.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=wag))
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Fish"), NewLocation=where, NewRotation=wagged, bSweep=False, bTeleport=True)
+    # #2969: the feeding layer's offset and heading over the shared place (riverfish.js draws `o + e`, turned to `e.yaw`)
+    feed = g.node_of(me + "FeedStep", Shared=where, SharedYaw=g.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=turn),
+                     Delta=g.pure("GameplayStatics:GetWorldDeltaSeconds"))
+    on = pp.out(feed, "On")
+    drawn = g.op("SelectVector", A=pp.out(feed, "Draw"), B=where, bPickA=on)
+    heading = g.op("SelectRotator", A=g.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=pp.out(feed, "Yaw")), B=turn, bPickA=on)
+    wagged = g.op("ComposeRotators", A=heading, B=g.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=wag))
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Fish"), NewLocation=drawn, NewRotation=wagged, bSweep=False, bTeleport=True)
     g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", g.get("Body"), DataIndex=0, Value=water)
     g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", g.get("Body"), DataIndex=1, Value=g.get("Phase"))
     g.set("Updates", g.op("Add_IntInt", A=g.get("Updates"), B=1))
@@ -430,6 +440,15 @@ def seasonal_keys(row):
     return both, count
 
 
+def feed_sounds():
+    """#2969: main.js onFeed's sfx.chew(at, 0.6) and sfx.bubbles(3, 0.6): the swim's baked shark chew and Bubbles3."""
+    import river_dive
+    import river_shark_bite
+    bite = river_shark_bite.sounds(river_dive.PROJECT, river_shark_bite.contract())
+    dive = river_dive.sounds(river_dive.contract())
+    return bite["SharkChew"], dive["BubbleSounds"][1]
+
+
 def build(spec, folder, spawner):
     if not spec:
         return
@@ -440,7 +459,10 @@ def build(spec, folder, spawner):
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the fish's clock")
     meshes = meshes_in("/Game/Lunden/Generated/" + ZONE, nodes_of(spec))
-    fish_class = controller(folder, FISH_NAME, {**FISH_VARS, **river_fish_catch.variables()}, fish_graph, sky_class)
+    hearts = river_fish_feed.place_hearts(spawner, river_fish_feed.hearts_class())  # #2969: the fed fish's hearts
+    fish_class = controller(folder, FISH_NAME, {**FISH_VARS, **river_fish_catch.variables(), **river_fish_feed.fish_variables()},
+                            fish_graph, sky_class)
+    sounds = feed_sounds()
     ring_class = controller(folder, RINGS_NAME, RING_VARS, ring_graph, sky_class)
     by_species = {row["name"]: row["node"] for row in spec["species"]}
     draw = float(spec["drawDistanceCm"])
@@ -472,7 +494,8 @@ def build(spec, folder, spawner):
             "Fish": fish, "Body": body, "Times": [float(t) for t in k["times"]], "Positions": points, "Yaws": yaws,
             "Speeds": [float(v) for v in k["speed"]], "Waters": [float(v) for v in k["waterCm"]],
             "LoopLength": float(spec["length"]), "Phase": float(row["wag"]), "WagDegrees": math.degrees(spec["wag"]["radians"]),
-            "WagRate": float(spec["wag"]["rate"]), "Home": home, "Reach": reach, "Id": int(row["id"]), "GoneUntil": -1.0})
+            "WagRate": float(spec["wag"]["rate"]), "Home": home, "Reach": reach, "Id": int(row["id"]), "GoneUntil": -1.0,
+            "FeedHearts": hearts, **river_fish_feed.fish_defaults(spec, row, sounds)})
         keys += len(k["times"])
     rings = spec["rings"]
     life = max(r["life"] for r in rings)

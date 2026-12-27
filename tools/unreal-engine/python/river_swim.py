@@ -15,6 +15,7 @@ import river_frame  # #3335: the whole river's chain
 import river_dive  # #2706: diving, the air and the view under the surface
 import river_shark_bite  # #2965: the weekly shark bites a swimmer
 import river_shark_attack  # #2965: the swimmer's own attacking shark
+import river_fish_feed  # #2969: the swim and its stroke, told to the river fish's feeding coordinator
 from build_pilot_doors import blueprint
 from build_drawings import save
 
@@ -269,6 +270,8 @@ def surface(bp, data, movement):
     g.set("DiveWant", g.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", move(g, pawn)))
     size = g.op("VSize", A=stroke)
     g.set("Moving", g.op("Greater_DoubleDouble", A=size, B=0.0))
+    # #2969: the own stroke with the kick's vertical push (player.js swimV sx, sy, sz), for the fish's scare
+    g.set("StrokeCm", g.op("VSize", A=add(g, stroke, g.op("Multiply_VectorVector", A=g.get("KickV"), B="0,0,1"))))
     g.set("Up", g.op("SelectFloat", A=g.op("FMax", A=0.0, B=g.op("Divide_DoubleDouble", A=product(g, g.op("Dot_VectorVector", A=stroke, B=g.get("Down")), -1),
                                                                   B=g.op("FMax", A=size, B=1e-6))), B=0.0, bPickA=g.get("Moving")))
     g.set("LastAcross", p["Across"])
@@ -373,7 +376,7 @@ def build(data, spawner, fish=None):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("WaterFrame", "Confine", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
-                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", *river_dive.FUNCTIONS,
+                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", "RecordDiveTime", "RecordSwimTravel", "TellFeed", *river_dive.FUNCTIONS,
                      *river_shark_bite.FUNCTIONS, *river_shark_attack.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
@@ -392,6 +395,7 @@ def build(data, spawner, fish=None):
     shark = river_shark_bite.contract()
     river_shark_bite.install(bp, ME, shark)  # #2965
     river_shark_attack.install(bp, ME, shark)  # #2965
+    river_fish_feed.install_swim(bp, ME, SURFACE)  # #2969
     begin(bp, data)
     finish(bp)
     update_eye(bp, data)
@@ -402,6 +406,7 @@ def build(data, spawner, fish=None):
     graph = pp.events(bp)
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 0)
     graph.run(ME + "UpdateRiverSwim", Delta=pp.out(tick, "DeltaSeconds"))
+    graph.run(ME + "TellFeed")  # #2969
     graph.run(ME + "UpdateAir", Delta=pp.out(tick, "DeltaSeconds"), Swimming=graph.op("NotEqual_IntInt", A=graph.get("Phase"), B=DRY))  # #2706
     graph.run(ME + "UpdateLook", Delta=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "SharkBite")  # #2965

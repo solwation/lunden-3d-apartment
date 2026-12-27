@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "source": "src/riverfishfeed.js FishFeed, src/riverfish.js feedStep, src/main.js riverFish.bait / onFeed, src/config.js RIVER_FISH.feed",
+ "transcribed": {
+  "feed": "118915ce813c57a2cd799604ab41769bc89fb014369bfd90f7921d18c4cb77d3",
+  "feedStep": "1cebb5c35b9f0cca01be4fb440296381ab3b5578bec2cdbfa73c8df924af38f2",
+  "config": "9a3c78e741b094d22a04d5e55814e051491b4122e5291169c239b418403a9696"
+ },
+ "radiusCm": 12000,
+ "wait": 2,
+ "dashCm": 600,
+ "speedCm": 140,
+ "slowCm": 80,
+ "sightCm": 700,
+ "nearCm": 120,
+ "takeCm": 5,
+ "grabCm": 4,
+ "leadCm": 90,
+ "clearCm": 80,
+ "eat": 0.9,
+ "giveUp": 40,
+ "scareCm": 500,
+ "scareSpeedCm": 15,
+ "fleeCm": 600,
+ "fleeSpeedCm": 320,
+ "reaim": 0.4,
+ "calm": 1.5,
+ "back": 4,
+ "turnDeg": 401.0705,
+ "edgeCm": 40,
+ "hearts": {
+  "count": 8,
+  "scale": 2.5,
+  "cm": 8.1736,
+  "life": 1.6,
+  "stagger": 0.03
+ },
+ "sounds": {
+  "chewVolume": 0.375,
+  "bubblesVolume": 0.6
+ },
+ "fresh": 0.25,
+ "forget": 0.5
+}

@@ -23,6 +23,7 @@ import river_fishing_quest as quest  # #2699
 import river_fishing_shark as shark  # #2965
 import river_fishing_fin as fins  # #2355
 import river_mussels as mussels  # #2969
+import river_fish_feed as feed  # #2969: the fish fed and scared by a swimmer (the coordinator)
 
 ASSETS = u.EditorAssetLibrary
 LEVELS = u.EditorLoadingAndSavingUtils
@@ -35,7 +36,7 @@ TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Line": "river-fishing:line"}
 KEPT_TAG = "river-fishing:kept"
 KEPT_DEPTH = 5000.0  # cm under the rod's home where the unused catches wait  # #2697: the kept catches (and `carry:<id>` on each one's grab box)
-METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + shark.METHODS + fins.METHODS + mussels.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + keeping.METHODS + wire.METHODS + quest.METHODS + shark.METHODS + fins.METHODS + mussels.METHODS + feed.STATION_METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
                                                  "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
@@ -76,6 +77,7 @@ def tick(bp, spec):
     g.run(ME + "TickKeep")  # #2697: the kept catches (wherever the player is)
     g.run(ME + "TickFin")  # #2355: the shark fins
     g.run(ME + "TickMussels", Delta=g.pure("GameplayStatics:GetWorldDeltaSeconds"))  # #2969: the blue mussels
+    g.run(ME + "TickFeed", Delta=g.pure("GameplayStatics:GetWorldDeltaSeconds"))  # #2969: the river fish's lure and scare
     g.run(ME + "SpearSharkFrame")  # #2355: the harpoon's shark
     g.run(ME + "ShareFloat")  # #2698: our rod and float on the presence wire
     # the web's rodWatch (#1781): the rod lying away from home, not in a hand, is back under the bridge after `respawn` s
@@ -112,9 +114,9 @@ def controller_class(spec):
                       "Misses": pp.INT, "Catches": pp.INT,
                       "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
                       "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES, **keeping.VARIABLES,
-                      **shark.variables(), **fins.VARIABLES, **mussels.VARIABLES})
+                      **shark.variables(), **fins.VARIABLES, **mussels.VARIABLES, **feed.STATION_VARIABLES})
     # (#2699: Hooked too, so a test can land a chosen fish through LandCatch, the struck bite's own function)
-    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, *shark.EDITABLE, *fins.EDITABLE, *mussels.EDITABLE, "Hooked", "Phase", "WaterPoint"):
+    for role in (*PROP_TAGS, *species.EDITABLE, *keeping.EDITABLE, *shark.EDITABLE, *fins.EDITABLE, *mussels.EDITABLE, *feed.STATION_EDITABLE, "Hooked", "Phase", "WaterPoint"):
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
     pad_input.add_pad_active(bp)
     # (each function only calls ones made before it)
@@ -130,6 +132,7 @@ def controller_class(spec):
     mussels.build(bp)  # #2969 (after Say and RiverProject; before UseCatch, which calls MusselUse)
     keeping.build(bp, spec["kept"]["words"])
     play.build(bp, spec)
+    feed.install_station(bp, ME)  # #2969 (after MusselVanish, SaveMussel, CountStat and the phases; before TickFishing)
     ui.refresh(bp, spec)
     ui.build(bp)
     wire.build(bp)
@@ -289,7 +292,8 @@ def build_level(spec, appliances):
                                  **appliance_properties(appliances),
                                  **shark.properties(shark.contract()),
                                  "Fins": fin_actors, "FinBoxes": fin_boxes, "FinUsed": [False] * n_fins, "FinId": [0] * n_fins,
-                                 **fins.properties(), **mussels.properties(PROJECT, shells, shell_boxes, shell_parts)})
+                                 **fins.properties(), **mussels.properties(PROJECT, shells, shell_boxes, shell_parts),
+                                 **feed.station_defaults()})
     if not world or not LEVELS.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated river fishing level")
 
@@ -334,7 +338,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps([spec, appliances], sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.fishing_audio.__file__, shark.CONTRACT_FILE, fins.__file__, mussels.__file__, mussels.CONTRACT_FILE, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, keeping.__file__, keeping.drop.__file__, keeping.grill_food_effects.__file__, wire.__file__, quest.__file__, quest.CONTRACT, shark.__file__, shark.fishing_audio.__file__, shark.CONTRACT_FILE, fins.__file__, mussels.__file__, mussels.CONTRACT_FILE, feed.__file__, feed.CONTRACT_FILE, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
