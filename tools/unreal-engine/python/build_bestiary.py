@@ -19,6 +19,7 @@ meeting (FirstIds/FirstTimes). #2347's single Kanel photo in the book is moved i
 """
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -49,6 +50,7 @@ ARRAY = "KismetArrayLibrary:"
 SIGHT_PASSES = 4  # see-through hits passed per sight line (Unreal only: the web filters its list of meshes first)
 RIVER_MATERIALS = "/Game/Lunden/Generated/RiverMaterials/"  # material-map.json graph "river" (Höje å)
 RESOLVE_SECONDS = 2.0  # how often streamed-in animal actors are picked up (Unreal only; the web reads its live lists)
+RESOLVE_REFRESH_SECONDS = 30.0  # #3364: every watched tag is looked up again at least this often (*guess*, Unreal only)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
@@ -154,21 +156,65 @@ def watch_actors(bp):
     g.ret(Targets=pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=p["Tag"]), "OutActors"))
 
 
-def resolve(bp, save_class):
-    """The placed actors of the animals not yet in the book (#2666). Streaming adds actors, so it runs on a timer."""
+def resolve(bp, save_class, per_call, always):
+    """The placed actors of the animals not yet in the book (#2666). Streaming adds actors, so it runs on a timer.
+    #3364: every GetAllActorsWithTag walks the whole world, and one per watched tag every RESOLVE_SECONDS was about 80 ms
+    of one PIE frame. The candidates are kept per tag (ActorTags: the WatchTags index of each), and a tag is looked up again
+    only while it is due (not Known): at the start, when one of its actors is gone, while it found none, `per_call` tags
+    in turn (so each is fresh within RESOLVE_REFRESH_SECONDS) and the wand's butterflies (`always`, a cheap lookup)."""
+    owner = save_class.get_path_name()
+    seen = lambda h, entry: h.pure(ARRAY + "Array_Contains", TargetArray=h.get("SeenIds", owner, h.get("Book")),  # noqa: E731
+                                   ItemToFind=entry)
+    lists = ("Actors", "ActorIds", "ActorAims", "ActorTags")
+
+    def known(h, index, value):  # (Known = not due, so the tags Array_Resize adds start due)
+        h.run(ARRAY + "Array_Set", TargetArray=h.get("Known"), Index=index, Item=value, bSizeToFit=True)
+
+    is_due = lambda h, index: h.op("Not_PreBool", A=h.item(h.get("Known"), index))  # noqa: E731
+
     g, _ = pp.function(bp, "Resolve")
-    for array in ("Actors", "ActorIds", "ActorAims"):
-        g.run(ARRAY + "Array_Clear", TargetArray=g.get(array))
-    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.run(ARRAY + "Array_Resize", TargetArray=g.get("Known"), Size=g.pure(ARRAY + "Array_Length", TargetArray=g.get("WatchTags")))
+    lost = g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    f = g.fork(lost, 300)  # (no book: no candidates, and every tag due again for the next book)
+    for array in lists + ("Known",):
+        f.run(ARRAY + "Array_Clear", TargetArray=f.get(array))
+    # 1. a tag whose actor is gone is due
+    actor, index, done = g.loop(g.get("Actors"))
+    g.branch(g.op("Not_PreBool", A=g.pure(SYS + "IsValid", Object=actor)))
+    known(g, g.item(g.get("ActorTags"), index), False)
+    # 2. per_call tags in turn, and the wand's
+    g = g.fork(done, 600)
+    count = lambda h: h.pure(ARRAY + "Array_Length", TargetArray=h.get("WatchTags"))  # noqa: E731
+    step, turned = g.count(0, per_call - 1)
+    known(g, g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("ResolveCursor"), B=step), B=count(g)), False)
+    g = g.fork(turned, 900)
+    g.set("ResolveCursor", g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("ResolveCursor"), B=per_call), B=count(g)))
+    if always >= 0:
+        known(g, always, False)
+    # 3. drop the kept actors that are gone, seen or due (from the end, so the indices below stay put)
+    g.set("Left", g.pure(ARRAY + "Array_Length", TargetArray=g.get("Actors")))
+    step, kept = g.count(0, g.op("Subtract_IntInt", A=g.get("Left"), B=1))
+    at = g.op("Subtract_IntInt", A=g.op("Subtract_IntInt", A=g.get("Left"), B=1), B=step)
+    gone = g.op("Not_PreBool", A=g.pure(SYS + "IsValid", Object=g.item(g.get("Actors"), at)))
+    stale = is_due(g, g.item(g.get("ActorTags"), at))
+    g.branch(g.op("BooleanOR", A=g.op("BooleanOR", A=gone, B=stale), B=seen(g, g.item(g.get("ActorIds"), at))))
+    known(g, g.item(g.get("ActorTags"), at), False)  # (a seen card's tag too: another profile looks it up at once)
+    for array in lists:
+        g.run(ARRAY + "Array_Remove", TargetArray=g.get(array), IndexToRemove=at)
+    # 4. look up the due tags of the animals not yet seen
+    g = g.fork(kept, 1200)
     tag, index, _ = g.loop(g.get("WatchTags"))
+    g.branch(is_due(g, index))  # (a seen card's tag stays due)
     entry = g.item(g.get("WatchIds"), index)
-    ids = g.get("SeenIds", save_class.get_path_name(), g.get("Book"))
-    g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=entry)))
+    g.branch(g.op("Not_PreBool", A=seen(g, entry)))
     found = pp.out(g.node_of(ME + "WatchActors", Tag=tag), "Targets")
-    actor, _, _ = g.loop(found)
+    g.set("Found", found)
+    known(g, index, g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Found")), B=0))
+    actor, _, _ = g.loop(g.get("Found"))
     g.run(ARRAY + "Array_Add", TargetArray=g.get("Actors"), NewItem=actor)
     g.run(ARRAY + "Array_Add", TargetArray=g.get("ActorIds"), NewItem=g.item(g.get("WatchIds"), index))
     g.run(ARRAY + "Array_Add", TargetArray=g.get("ActorAims"), NewItem=g.item(g.get("WatchAims"), index))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("ActorTags"), NewItem=index)
 
 
 def mark_seen(bp, save_class, kanel):
@@ -621,6 +667,9 @@ def build_component(save_class, spec, watch):
                       "Book": pp.BP.get_object_reference_type(save_class),
                       "WatchTags": pp.array(pp.NAME), "WatchIds": pp.array(pp.STRING), "WatchAims": pp.array(pp.REAL),
                       "Actors": pp.array(ACTOR), "ActorIds": pp.array(pp.STRING), "ActorAims": pp.array(pp.REAL),
+                      # #3364
+                      "ActorTags": pp.array(pp.INT), "Known": pp.array(pp.BOOL), "ResolveCursor": pp.INT, "Left": pp.INT,
+                      "Found": pp.array(ACTOR),
                       "Cursor": pp.INT, "Checks": pp.INT, "SightClear": pp.BOOL, "SightDone": pp.BOOL,
                       # #2667
                       "DoerKeys": pp.array(pp.STRING), "DoerKey": pp.STRING, "DoerPets": pp.array(pp.INT), "NewPets": pp.INT, "DoerAt": pp.INT,
@@ -634,7 +683,9 @@ def build_component(save_class, spec, watch):
     take_photo(bp, spec["photo"])
     album(bp, save_class, spec, spec["album"])
     restore(bp, save_class, spec)
-    resolve(bp, save_class)
+    tags = [row[0] for row in watch]
+    resolve(bp, save_class, max(1, math.ceil(len(watch) * RESOLVE_SECONDS / RESOLVE_REFRESH_SECONDS)),
+            tags.index("bestiary:wand-butterflies") if "bestiary:wand-butterflies" in tags and u.load_class(None, WANDS) else -1)
     mark_seen(bp, save_class, spec["entry"]["id"])
     record(bp, save_class)
     record_best(bp, save_class)

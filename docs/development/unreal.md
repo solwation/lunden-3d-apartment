@@ -13151,7 +13151,10 @@ landed shark records `fish:shark` `catch` (`river_fishing_shark.py` LandShark ca
 
 `BPC_LundenBestiary` keeps the profile's `SG_LundenBestiary` open as `Book` (`SeenIds`; a #2347 save with only
 Kanel's `SeenEntry` is carried into `SeenIds`, and its one `PhotoBytes` photo into the album, #2668). `Resolve` (every 2 s, as streaming adds actors) collects
-the placed actors of the cards not yet seen. `Observe` (every `observeSeconds`) runs the album's photo step (`ObservePhotos`, below) and then
+the placed actors of the cards not yet seen. #3364: it keeps them per watched tag (`ActorTags`) and looks a tag up again
+only while it is `Due`: at the start, when one of its actors is gone, while it finds none, the wand's pool every time and
+a few tags in turn so that each is fresh within `RESOLVE_REFRESH_SECONDS` (30 s, *guess*). One `GetAllActorsWithTag`
+per watched tag (89) every 2 s had cost about 80 ms of one PIE frame; an Insights trace after the change shows 7–8 lookups (about 10 ms) per call after the first. `Observe` (every `observeSeconds`) runs the album's photo step (`ObservePhotos`, below) and then
 `ObserveAll`: a cursor over the candidates, skipping seen cards, at most `occlusionChecks` sight traces a tick, as the
 web. `Visible(Target, Aim)` is the sight rule: not hidden, within `seenDistance`, inside the frame limit, and a complex
 Visibility trace from the camera (ignoring the player and the animal) that meets no opaque drawn mesh: as src/marks.js
