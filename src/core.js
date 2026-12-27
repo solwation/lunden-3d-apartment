@@ -402,7 +402,9 @@ export class Core {
     wallX(SH.x0, N[1], SH.z1[0], Y[1] - 0.25, Y[3] - 0.2); wallZ(SH.z1[0], SH.x0, X1, Y[1] - 0.25, Y[3] - 0.2);
     wallX(SH.x0, N[3], SH.z1[2], Y[3], CEIL); wallZ(SH.z1[2], SH.x0, X1, Y[3], CEIL);
     // the passage from the portik's screen to the landing; the screen: a fixed glazed sidelight north of the door
-    for (const z of [OP0, OP1]) wallZ(z, X1, P0, Y[1], Y[1] + 2.2);
+    // (#2562: 1 cm inside the opening; the portik's solid (src/exterior.js) has its faces on OP0/OP1 and they z-fought in Unreal;
+    // the collision stays on OP0/OP1 below)
+    for (const [z, s] of [[OP0, 1], [OP1, -1]]) wallZ(z + s * 0.01, X1, P0, Y[1], Y[1] + 2.2, [], false);
     this.walls.push({ s: [X1, OP0, P0, OP0], y0: -0.6, y1: 2.6 }, { s: [X1, OP1, P0, OP1], y0: -0.6, y1: 2.6 }, { s: [P0, OP0, P0, DZ0], y0: -0.6, y1: 2.6 });
     geo.wall.push(bake(box(X1, P0, Y[1] + 2.2, Y[1] + 2.25, OP0, OP1), WALL), bake(box(X1, P0, Y[1] - 0.05, Y[1] + 0.003, OP0, OP1), STAIR));
     const [sd0, sd1] = K.portikDoor.side;

@@ -425,7 +425,9 @@ export function buildExterior({ W, D, roofTop, north, south, frame, wall, site, 
     const g = 0.03; // (#448: kept a few cm off the stairwell's own walls — coplanar faces flickered)
     const nz = CORE.north[1] - g;
     const PP=portikPlan([p0,p1],D);
-    for(const [ya,yb,spaces] of [[0,dh,[...PP.spaces,PP.connector]],[dh,ph,PP.spaces]]){
+    // (#2562: the split sits g above the passage's 2.2 m head, inside core.js's 5 cm lintel, so the solid's underside is not
+    // coplanar with the lintel's)
+    for(const [ya,yb,spaces] of [[0,dh+g,[...PP.spaces,PP.connector]],[dh+g,ph,PP.spaces]]){
       const holes=spaces.map(r=>({x0:r.x0,x1:r.x1,y0:r.z0,y1:r.z1}));
       for(const [a,b,c,d] of complement(CORE.x1+g,coreX1,0,D,holes))solids.push(boxGeo(a,b,ya,yb,c,d));
     }
