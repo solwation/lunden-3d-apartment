@@ -62,6 +62,26 @@ def press_e(game, controller):
     key(game, controller, "E", False)
 
 
+def watch_step(game, rest, figure, rising):
+    """#3295: note when the seat is left and the hips .08 s later, half-way up; True once they are sampled. Looked at every
+    frame, because the rise is over long before the wait after a press ends."""
+    now = u.GameplayStatics.get_time_seconds(game)
+    if "left" not in rising and rest.get_editor_property("Spot") == -1:
+        rising["left"] = now
+    if "left" in rising and "mid" not in rising and now >= rising["left"] + .08:
+        rising.update(mid=figure.get_socket_location("hips"), after=now - rising["left"])
+    return "mid" in rising
+
+
+def watch_rise(game, rest, figure, rising, seconds):
+    finish = u.GameplayStatics.get_time_seconds(game) + seconds
+
+    def done():
+        watch_step(game, rest, figure, rising)
+        return u.GameplayStatics.get_time_seconds(game) >= finish
+    yield from wait_for(done, "PIE stopped advancing")
+
+
 def leave_probe(game, pawn, controller, rest):
     """#3295: what one E press from the seat meets (diagnostics only): the hand's view target and held slot, and what
     UseDoor's door trace hits (build_pilot_doors.py interaction_target: the camera, 220 cm, the pawn ignored)."""
@@ -339,29 +359,32 @@ def run():
         # #3295: E from the seat goes through UseDoor (#2917): the hand's TryUse, then a door the view trace hits, and only
         # then Rest.Use. Log what each press meets; retry as the sit does (an injected E can be dropped: #2669's run needed
         # two presses to sit); if every press fails, call UseDoor once directly, to tell a dropped key from a taken press.
-        leave = []
+        leave, rising = [], {}
         for attempt in range(3):
             before = leave_probe(game, pawn, controller, rest)
-            yield from press_e(game, controller)
-            yield from wait(game, .5)
+            key(game, controller, "E", True)
+            yield
+            watch_step(game, rest, figure, rising)
+            key(game, controller, "E", False)
+            yield from watch_rise(game, rest, figure, rising, .5)
             leave.append({"before": before, "after": leave_probe(game, pawn, controller, rest)})
             if rest.get_editor_property("Spot") == -1:
                 break
         if rest.get_editor_property("Spot") != -1:
             before = leave_probe(game, pawn, controller, rest)
             controller.call_method("UseDoor")
-            yield from wait(game, .5)
+            yield from watch_rise(game, rest, figure, rising, .5)
             leave.append({"direct": True, "before": before, "after": leave_probe(game, pawn, controller, rest)})
         result["leaveAttempts"] = leave
         u.log("LUNDEN_SELFBODY_LEAVE_E " + json.dumps(leave, default=str))
         yield from wait_for(lambda: rest.get_editor_property("Spot") == -1, f"E did not leave the sitting spot: {leave}", timeout=5)
-        yield from wait(game, .08)
-        mid_hips = figure.get_socket_location("hips")
+        yield from wait_for(lambda: "mid" in rising or watch_step(game, rest, figure, rising), "The rise was not sampled", timeout=5)
+        mid_hips = rising["mid"]
         yield from wait(game, .6)
         end_hips = figure.get_socket_location("hips")
         base = first.get_actor_location().z
         rise = {"seatedHipsOverFeet": round(seated_hips.z - base, 1), "midHipsOverFeet": round(mid_hips.z - base, 1),
-                "standingHipsOverFeet": round(end_hips.z - base, 1), "hidden": first.get_editor_property("hidden"),
+                "standingHipsOverFeet": round(end_hips.z - base, 1), "midAfter": round(rising["after"], 3), "hidden": first.get_editor_property("hidden"),
                 "pose": first.get_editor_property("Pose")}
         result["standUp"] = rise
         u.log("LUNDEN_SELFBODY_STANDUP " + json.dumps(rise))
