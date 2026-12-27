@@ -1124,19 +1124,28 @@ its own binaries, so the editor and the packaged game load only Epic-signed code
   (#2876). `asset_reuse.py` keeps the asset and empties it: `fresh_material(path)` (no expressions, the usual settings
   back at the engine's defaults) and `fresh_instance(path, parent)` (no parameter overrides). Delete only what has to
   go: a renamed or removed asset, an asset of another class, a copy of another material that must start from that
-  source's graph (`build_materials.py`, the TextRender copies), a mesh that crashes when rebuilt in place (New Year), a generated level or
+  source's graph (`build_materials.py`, the TextRender copies), a mesh that crashes when rebuilt in place (New Year, the hand: a background worker failed after ten in-place hand meshes), a generated level or
   controller the builder replaces. Measured on OLW-B-W11 (#3161, "Execution of commandlet took", same clone back to
   back): `build_interaction.py` 219 s → 158 s once `lift_control.py`'s two lift-button instances and two materials are
   rebuilt in place (deleting them loaded the zones' meshes; peak memory 5.5 → 4.6 GB), `build_clubhouse_use.py` 35 s →
-  26 s, `build_picnic.py` 32 s → 29 s. Most of `build_interaction.py`'s remaining time still goes to deleting its
-  generated levels and controllers before rebuilding them. `river_fish.py` and `river_habitat.py` (`import_world.py`'s
+  26 s, `build_picnic.py` 32 s → 29 s. `river_fish.py` and `river_habitat.py` (`import_world.py`'s
   river zones) reuse their materials the same way, and `MPC_LundenRiverHabitat` keeps its `Seconds` parameter (and its id).
   There it saves little: a forced import of the two zones took 16.4 s before and 16.0 s after, since a lone import loads
   nothing that refers to those materials. `fresh_mesh(path)` does the same for a script-built StaticMesh (jetpack, cue):
   the caller sets its slots and rebuilds the geometry. To clear a whole generated folder (`build_l1007.py`,
   `build_exterior.py`), delete its level first and then call `delete_directory` once: one `delete_asset` per package
   collects garbage every time (exterior, 1136 packages: 466 s → 84 s for the forced rebuild,
-  [timings](../verification/3161/level-first-meshes/README.md)).
+  [timings](../verification/3161/level-first-meshes/README.md)). The hand's materials (`hand_arm.py`, 290 s → 259 s for a forced full hand build;
+  `hand_place.py`'s ghost) and the looks' breath puff (`avatar_life.py`, rebuilt with
+  `build_avatar_looks.py --material-only`) are rebuilt in place too, and `build_interaction.py` keeps the generated garage
+  and lift controllers while its committed door and listener classes are current (each controller keeps or rebuilds
+  itself by its own stamp; deleting `BP_LundenGarageControl` kept the commandlet gathering referencers for 8 of the
+  step's 10.5 minutes; 637 s → 81 s with the classes current). `BP_LundenHomeKeep` is still made anew. Deletes that stay on purpose: a widget Blueprint
+  (`build_report.py`, the bestiary, cinema, drinks, turbo and car-radio widgets; a widget tree cannot be cleared from
+  Python), a generated level copied from an imported one with `save_map` (which cannot write over an existing
+  package: `build_interaction.py`'s levels, the appliance builders' `LEVEL`), the looks' skeleton-bound
+  IK rig and animation Blueprint on a full rebuild, an asset a builder only rebuilds when its own stamp changes, together with
+  the Blueprint that holds it (`peer_swim.py`'s dive mask, `kiss_effects.py`'s hearts), and the removals above.
 - **Python never ships.** The packaged game runs Blueprints and assets only. Editor Python covers import, builders
   and tests (`tools/unreal-engine/tests/test_<area>.py`, run through `PythonAutomationTest` in Play In Editor).
 - **Shared values come from data.** Read measurements, IDs and rules from the #2245 export (`measurements.json`,

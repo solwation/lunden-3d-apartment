@@ -1248,8 +1248,13 @@ def main(argv):
         raise RuntimeError("measurements.json has no #2285 interaction data: export again (export-world.mjs)")
     # Drop the generated garage controller after its map and before rebuilding the class it calls.
     # Its old OpenDoor/CloseDoor call sites would otherwise be compiled while those events are being rebuilt.
-    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH, lift_control.PATH, home_keep.PATH)
+    # #3161: while the listener and door classes are current the garage and lift controllers stay (each keeps or
+    # rebuilds itself in place by its own stamp): deleting BP_LundenGarageControl made the commandlet load its
+    # referencers (the car) and took 8 of the step's 10.5 minutes.
+    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (home_keep.PATH,)
     refuse_stale_versioned()
+    if not classes_current():
+        generated += (garage_control.PATH, lift_control.PATH)
     for package in generated:
         drop_generated(package)
     listener = build_listener()
@@ -1261,6 +1266,15 @@ def main(argv):
     build_lift_level(cls, m)
     warn_later_builders()
     u.log("LUNDEN_INTERACTION_OK")
+
+
+def classes_current():
+    """#3161: the listener and the door class already carry this SPEC (build_listener/build_class save nothing)."""
+    for path in (LISTENER, DOOR):
+        bp = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+        if not bp or ASSETS.get_metadata_tag(bp, SPEC_TAG) != SPEC:
+            return False
+    return True
 
 
 def refuse_stale_versioned():
