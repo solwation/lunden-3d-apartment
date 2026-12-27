@@ -24,6 +24,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
 
 C = json.loads((REPO / "tools/unreal-engine/slope-contract.json").read_text(encoding="utf-8"))
@@ -82,6 +83,7 @@ def in_zone(x, y):
 @u.AutomationScheduler.add_latent_command
 def run():
     OUT.mkdir(parents=True, exist_ok=True)
+    original = save_isolation.isolate()  # (the game starts at START, and the user's save stays theirs)
     LEVELS.editor_request_begin_play()
     game = pc = None
     try:
@@ -127,7 +129,7 @@ def run():
 
         warm = now() + 2.0
         yield from until(lambda: now() >= warm, 240, "warm-up")
-        result["baseWalkable"] = get("BaseWalkable")  # (the player's own, read before its first change; PIE may resume in the valley)
+        result["baseWalkable"] = get("BaseWalkable")  # (the player's own, read before its first change)
 
         def ground(x, y, z):
             """The site's ground collision under (x, y) near height z (slope_slide.py Ground), else None."""
@@ -293,6 +295,7 @@ def run():
         if game and pc:
             u.SystemLibrary.execute_console_command(game, "Input.-key W", pc)
         LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(original, EDITOR)
         (OUT / "result.json").write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
         if failures:
             u.log_error("LUNDEN_SLOPE_SLIDE_FAILED: " + "; ".join(failures))

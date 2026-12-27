@@ -31,6 +31,13 @@ u.AutomationScheduler.set_latent_command_timeout(300)
 world = u.EditorLoadingAndSavingUtils.load_map(MAP)
 sky, = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, SKY))
 sky.set_editor_properties({"UseClock": False, "Hour": 14., "Month": 6, "Day": 15, "TimeScale": 0., "Rain": 0., "Snow": 0., "Wet": 0.})
+# #3044: an obstacle for the free-path check, kept far below the world until the test puts it between a player and the ladder
+block = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -20000))
+block.static_mesh_component.set_static_mesh(u.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube"))
+block.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)  # (the test moves it in play)
+block.static_mesh_component.set_collision_profile_name("BlockAll")
+block.set_actor_scale3d(u.Vector(0.1, 1.2, 0.3))  # (30 cm high: in the way of the feet, not of the view)
+block.tags = [u.Name("test:slide-block")]
 result = {"engine": u.SystemLibrary.get_engine_version(), "checks": {}, "samples": [], "shots": {}}
 failures = []
 
@@ -217,6 +224,23 @@ def run():
         yield from tap("E")
         yield from wait(0.3)
         check("blocked", get("Ended") == "blocked" and not get("Active") and get("LastLine") == C["texts"]["blocked"], line=get("LastLine"), ended=get("Ended"))
+        # 5. (#3044) something in the way between the feet and the ladder's foot: the web's free-path test refuses the start
+        # (Begin called directly: the aim and E are step 1's)
+        place(ladder.x - 60, ladder.y, 0)
+        yield from wait(0.6)
+        wall, = u.GameplayStatics.get_all_actors_with_tag(game, "test:slide-block")
+        wall.set_actor_location(u.Vector(ladder.x - 20, ladder.y, 15), False, True)
+        yield from wait(0.3)
+        shut = slide.call_method("Begin")
+        check("path_blocked", not shut and not get("Active"), started=shut, wall=str(wall.get_actor_location()))
+        if get("Active"):
+            slide.call_method("Cancel")
+        wall.set_actor_location(u.Vector(0, 0, -20000), False, True)
+        yield from wait(0.3)
+        free = slide.call_method("Begin")
+        check("path_free_again", bool(free) and get("Active"), started=free)
+        slide.call_method("Cancel")
+        yield from wait(0.3)
         result["startFeet"] = [start_feet.x, start_feet.y, start_feet.z]
     except Exception as e:
         failures.append(f"exception: {e!r}")
@@ -226,6 +250,7 @@ def run():
             for name in ("W", "E", "SpaceBar"):
                 u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
         LEVELS.editor_request_end_play()
+        u.get_editor_subsystem(u.EditorActorSubsystem).destroy_actor(block)
         (OUT / "result.json").write_text(json.dumps(result, indent=1, default=str), encoding="utf-8")
         if failures:
             u.log_error("LUNDEN_SLIDE_RIDE_FAILED: " + "; ".join(failures))

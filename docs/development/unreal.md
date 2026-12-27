@@ -11909,8 +11909,29 @@ the jetpack is #3041 ([The jetpack](#the-jetpack-3041)), the suit #3042 (below) 
   start view, the exit spot, walking and the standing eye again, a Space cancel and the blocked line. The pictures pause
   the game at the web's 1.8 s and 2.2 s; `tests/slide-web.cjs` takes the web's. Results:
   [#2708 verification](../verification/2708/README.md).
-- **Not ported (#2708):** the 2D free-path checks from the feet to the ladder and from the run-out to the exit (the capsule
-  check at the exit stands in for the last), `life.interrupt`, and a visible body on the slide for other players.
+- **Free path (#3044):** the web's 2D free-path checks (`free` every `clearanceStep` from the feet to the ladder's foot in
+  `begin`, and from the run-out to each exit candidate in `exitSpot`) are `ClearPath`, a sweep of the player's capsule
+  5 cm over the ground (Pawn profile, the player ignored). Begin refuses with the web's blocked line when the way to the
+  ladder is shut, and FindExit skips a candidate the way to which is shut. The slide's imported meshes have no simple
+  collision, so its own outline is out of the way, as the web ignores it. `life.interrupt` is not ported because the
+  web's chore runner (G13) is not in Unreal.
+- **Other players on the slide (#3044):** nothing new travels. The web's rider sends its feet `p` along `slideSample`,
+  and so does ours (`BPC_LundenNetwork.LocalFrame`: the pawn's feet while the ride holds it in `MOVE_None`).
+  `BP_LundenPeer` draws the figure at the received feet with no ground snap, so another player climbs the ladder, sits
+  on the deck and goes down the chute in step with the rows. *Deviation:* the web's ghost does not know the slide as
+  ground (`player.groundAt`), so it draws the rider in its jump and fall pose all the way. Unreal's peer jump keeps a
+  figure that is held over the ground without rising standing. A seated pose on the chute would suit both versions
+  better (#3097).
+- **Wood grain (#3044):** `src/courtyard.js` names `woodGrain`'s canvas `courtyard-wood-grain`, and `export-scene.js`
+  keeps it as a direct map. The `gard` GLB carries the grain for all of the courtyard's timber (benches, swing, the
+  slide's ladder, posts and deck) under the key `std_8a6544_r80_m0_vc_tex_courtyard_wood_grain`. Its instance stays on
+  the frosted vertex-colour copy (#2792). The web's box-projected UVs (`grain`) travel as UV0.
+- **Tests (#3044):** `tests/test_peer_slide.py` (PIE, `-WithRhi -FixedFps 20`) feeds another player along the
+  contract's ride through `ApplyPeers` and stops at 1.8 s and 2.2 s. The figure stands at the last row's feet. It also
+  takes the timber from beside the ladder and runs our own ride, checking that `LocalFrame` sends the pawn's feet up
+  to the deck. `tests/peer-slide-web.cjs` takes the web's pictures from the same places. `tests/test_slide_ride.py`
+  adds a blocked way to the ladder. Results: [#3044 verification](../verification/3044/README.md).
+
 ### Sliding down steep ground in Höje ådal (#2358, #3043)
 
 The web's walker cannot climb ground steeper than `WALK.maxSlope` (0.7, about 35°) south of z 60 m or in the upstream

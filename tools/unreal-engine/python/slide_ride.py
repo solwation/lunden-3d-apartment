@@ -15,8 +15,8 @@ BP_LundenSlideRide (tag slide-ride:courtyard):
     round; "Åker rutschkana · E / mellanslag avbryter";
   * the end: off at the exit, walking again with the standing eye, facing the way the view looks (SlideRide.finish);
   * E, Space or C (pad X, A, B) cancel (SlideRide.cancel): back where you stood, walking again.
-Not ported: the free-path checks along the ground from the feet to the ladder and from the run-out to the exit (the web's
-2D obstacle test); Unreal's capsule check at the exit stands in for the last.
+#3044: the web's free-path checks along the ground (from the feet to the ladder's foot, and from the run-out to the exit) are
+a sweep of the player's capsule (ClearPath). Not ported: `life.interrupt` (the web's chore runner, G13, is not in Unreal).
 """
 
 import json
@@ -43,7 +43,8 @@ SETTLE = .25  # s between a start and an end (as build_outdoor_gym.py: one E pre
 TINY = 1e-6
 BADGE_S = 2.5  # s the blocked line shows (*guess*: the web shows it as a passing badge)
 REACH_CM = 220.0  # src/config.js HOLD.reach (main.js raycaster.far)
-METHODS = ("InputAllowed", "ClearSight", "Aimed", "FindExit", "Begin", "Ride", "Finish", "Cancel", "ShowLine", "TickSlide")
+PATH_LIFT_CM = 5.0  # #3044: the free-path sweep's capsule over the ground (*guess*: clear of the level courtyard's floor)
+METHODS = ("InputAllowed", "ClearSight", "Aimed", "ClearPath", "FindExit", "Begin", "Ride", "Finish", "Cancel", "ShowLine", "TickSlide")
 STATE = {"Active": pp.BOOL, "Elapsed": pp.REAL, "NodeFeet": pp.array(pp.VEC), "NodeEye": pp.array(pp.REAL),
          "NodeSeconds": pp.array(pp.REAL), "NodePhase": pp.array(pp.STRING), "Phase": pp.STRING, "Exit": pp.VEC,
          "StandFeet": pp.VEC, "StandEye": pp.REAL, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL, "Rides": pp.INT,
@@ -168,6 +169,25 @@ def aimed(bp):
     tail.ret(Hit=tail.get("Found"))
 
 
+def clear_path(bp):
+    """ClearPath(From, To) -> Clear (#3044): the web's free-path test (SlideRide begin / exitSpot: `free` every clearanceStep
+    along the ground from one point to the other, the slide's own outline ignored) as a sweep of the player's capsule from
+    one pair of feet to the other, PATH_LIFT_CM over the ground (the courtyard's level ground; the slide's imported meshes
+    have no simple collision, so it is not in the way)."""
+    g, p = pp.function(bp, "ClearPath", [("From", pp.VEC), ("To", pp.VEC)], [("Clear", pp.BOOL)])
+    who = inputs.pawn(g)
+    if not g.g.add_local_variable("Ignore", pp.array(inputs.ACTOR), ""):
+        raise RuntimeError("Could not add the slide path ignore list")
+    ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignore")), "Ignore")
+    g.run("KismetArrayLibrary:Array_AddUnique", TargetArray=ignored, NewItem=who)
+    lift = g.op("MakeVector", Z=g.op("Add_DoubleDouble", A=half(g, who), B=PATH_LIFT_CM))
+    radius = g.pure("CapsuleComponent:GetScaledCapsuleRadius", g.get("CapsuleComponent", CHARACTER, who))
+    sweep = g.node_of("KismetSystemLibrary:CapsuleTraceSingleByProfile", Start=g.op("Add_VectorVector", A=p["From"], B=lift),
+                      End=g.op("Add_VectorVector", A=p["To"], B=lift), Radius=radius, HalfHeight=half(g, who), ProfileName="Pawn",
+                      bTraceComplex=False, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+    g.ret(Clear=g.op("Not_PreBool", A=pp.out(sweep, "ReturnValue")))
+
+
 def find_exit(bp, C):
     """FindExit() -> Found, Spot: exitSpot's candidates in order: the floor under it within maxExitDrop of the courtyard's
     level and room there for the player's capsule."""
@@ -196,6 +216,9 @@ def find_exit(bp, C):
                      ProfileName="Pawn", bTraceComplex=False, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
     blocked = pp.out(room, "ReturnValue")
     g.branch(g.op("Not_PreBool", A=blocked))
+    # #3044: and the way there from the run-out along the ground is free (exitSpot's free path)
+    rx, ry, _ = split(g, g.get("Runout"))
+    g.branch(pp.out(g.node_of(ME + "ClearPath", From=g.op("MakeVector", X=rx, Y=ry, Z=floor), To=at), "Clear"))
     g.ret(Found=True, Spot=at)
     tail = g.fork(done, 1200)
     tail.ret(Found=False, Spot=tail.op("MakeVector"))
@@ -220,6 +243,9 @@ def begin(bp, C):
     near = g.op("BooleanAND", A=num(g, x, "LessEqual", E["westOf"] * 100),
                 B=num(g, g.op("Vector_Distance2D", V1=at, V2=ladder), "LessEqual", E["reach"] * 100))
     no(g.fork(g.branch(g.op("BooleanOR", A=atop, B=near)), g.y + 300))
+    # #3044: from beside the ladder, the way to its foot along the ground is free (SlideRide.begin's free path)
+    free = pp.out(g.node_of(ME + "ClearPath", From=at, To=g.op("MakeVector", X=split(g, ladder)[0], Y=split(g, ladder)[1], Z=z)), "Clear")
+    no(g.fork(g.branch(g.op("BooleanOR", A=atop, B=free)), g.y + 300))
     exit_ = g.node_of(ME + "FindExit")
     no(g.fork(g.branch(pp.out(exit_, "Found")), g.y + 300))
     g.set("Exit", pp.out(exit_, "Spot"))
@@ -392,6 +418,7 @@ def build(spawner):
     inputs.input_allowed(bp)
     inputs.clear_sight(bp)
     aimed(bp)
+    clear_path(bp)
     find_exit(bp, C)
     begin(bp, C)
     finish(bp)

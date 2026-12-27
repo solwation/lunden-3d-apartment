@@ -1,0 +1,292 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "peer_deck": {
+   "ok": true,
+   "missCm": 0.0,
+   "shown": true,
+   "figureHidden": false,
+   "avatarHidden": false,
+   "bodyVisible": false,
+   "bodyHiddenInGame": false,
+   "overGroundCm": 100.0,
+   "phase": "slide"
+  },
+  "peer_chute": {
+   "ok": true,
+   "missCm": 0.01,
+   "shown": true,
+   "figureHidden": false,
+   "avatarHidden": false,
+   "bodyVisible": false,
+   "bodyHiddenInGame": false,
+   "overGroundCm": 74.0,
+   "phase": "slide"
+  },
+  "own_ride_starts": {
+   "ok": true,
+   "started": true
+  },
+  "own_frames_follow": {
+   "ok": true,
+   "frames": 70,
+   "worstCm": 0.0,
+   "topCm": 105.0,
+   "deckCm": 100
+  }
+ },
+ "stops": {
+  "deck": {
+   "t": 1.8,
+   "phase": "slide",
+   "sent": [
+    -2702.0,
+    2860.0,
+    100.0
+   ],
+   "figure": [
+    -2702.0,
+    2860.0,
+    100.0
+   ],
+   "missCm": 0.0,
+   "anim": {
+    "JumpAir": 0.0,
+    "JumpUp": 0.0,
+    "JumpTuck": 0.0
+   }
+  },
+  "chute": {
+   "t": 2.2,
+   "phase": "slide",
+   "sent": [
+    -2630.0456,
+    2860.0,
+    73.9857
+   ],
+   "figure": [
+    -2630.05,
+    2860.0,
+    73.99
+   ],
+   "missCm": 0.01,
+   "anim": {
+    "JumpAir": 0.0,
+    "JumpUp": 0.0,
+    "JumpTuck": 0.0
+   }
+  }
+ },
+ "own": [
+  {
+   "t": 0.0,
+   "phase": "start",
+   "sent": [
+    -2865.0,
+    2860.0,
+    1.1
+   ],
+   "feet": [
+    -2865.0,
+    2860.0,
+    1.1
+   ]
+  },
+  {
+   "t": 0.25,
+   "phase": "approach",
+   "sent": [
+    -2809.4,
+    2860.0,
+    0.1
+   ],
+   "feet": [
+    -2809.4,
+    2860.0,
+    0.1
+   ]
+  },
+  {
+   "t": 0.5,
+   "phase": "climb",
+   "sent": [
+    -2801.1,
+    2860.0,
+    9.2
+   ],
+   "feet": [
+    -2801.1,
+    2860.0,
+    9.2
+   ]
+  },
+  {
+   "t": 0.75,
+   "phase": "climb",
+   "sent": [
+    -2788.6,
+    2860.0,
+    38.3
+   ],
+   "feet": [
+    -2788.6,
+    2860.0,
+    38.3
+   ]
+  },
+  {
+   "t": 1.0,
+   "phase": "climb",
+   "sent": [
+    -2773.5,
+    2860.0,
+    73.4
+   ],
+   "feet": [
+    -2773.5,
+    2860.0,
+    73.4
+   ]
+  },
+  {
+   "t": 1.25,
+   "phase": "climb",
+   "sent": [
+    -2762.3,
+    2860.0,
+    99.7
+   ],
+   "feet": [
+    -2762.3,
+    2860.0,
+    99.7
+   ]
+  },
+  {
+   "t": 1.5,
+   "phase": "sit",
+   "sent": [
+    -2750.9,
+    2860.0,
+    104.2
+   ],
+   "feet": [
+    -2750.9,
+    2860.0,
+    104.2
+   ]
+  },
+  {
+   "t": 1.75,
+   "phase": "sit",
+   "sent": [
+    -2704.5,
+    2860.0,
+    100.2
+   ],
+   "feet": [
+    -2704.5,
+    2860.0,
+    100.2
+   ]
+  },
+  {
+   "t": 2.0,
+   "phase": "slide",
+   "sent": [
+    -2680.5,
+    2860.0,
+    92.2
+   ],
+   "feet": [
+    -2680.5,
+    2860.0,
+    92.2
+   ]
+  },
+  {
+   "t": 2.25,
+   "phase": "slide",
+   "sent": [
+    -2615.4,
+    2860.0,
+    68.7
+   ],
+   "feet": [
+    -2615.4,
+    2860.0,
+    68.7
+   ]
+  },
+  {
+   "t": 2.5,
+   "phase": "slide",
+   "sent": [
+    -2546.1,
+    2860.0,
+    43.6
+   ],
+   "feet": [
+    -2546.1,
+    2860.0,
+    43.6
+   ]
+  },
+  {
+   "t": 2.75,
+   "phase": "runout",
+   "sent": [
+    -2513.9,
+    2860.0,
+    32.0
+   ],
+   "feet": [
+    -2513.9,
+    2860.0,
+    32.0
+   ]
+  },
+  {
+   "t": 3.0,
+   "phase": "exit",
+   "sent": [
+    -2474.7,
+    2860.0,
+    27.3
+   ],
+   "feet": [
+    -2474.7,
+    2860.0,
+    27.3
+   ]
+  },
+  {
+   "t": 3.25,
+   "phase": "exit",
+   "sent": [
+    -2445.2,
+    2860.0,
+    11.5
+   ],
+   "feet": [
+    -2445.2,
+    2860.0,
+    11.5
+   ]
+  }
+ ],
+ "shots": {
+  "unreal-sees-web-deck": [
+   1280,
+   720
+  ],
+  "unreal-sees-web-chute": [
+   1280,
+   720
+  ],
+  "unreal-slide-wood": [
+   1280,
+   720
+  ]
+ }
+}
