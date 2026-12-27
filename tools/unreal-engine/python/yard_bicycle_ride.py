@@ -96,6 +96,7 @@ def wrap(g, angle):
 
 
 NO_STAND = "Här finns ingen säker plats att kliva av."  # main.js standUp (bicycle-contract.json texts.noStand)
+SAVED_GROUND_CM = 2.5  # Player.bicycleSavePlace: the saved spot's ground within .02 m of it (+ the capsule's 2.5 cm lift slack)
 
 
 def require_safe(g, safe):
@@ -390,6 +391,23 @@ def view_and_dismount(bp, params):
     move = g.run(ME + "RideReposition", Ground=pp.out(ground, "Ground"))
     g.ret(Safe=pp.out(move, "Safe"))
 
+    # #2357 (Player.bicycleSavePlace): with no safe side, the rider goes back to where they stood to mount
+    # (riding.lastStanding = Mount's MountFrom) when that spot is still on its ground and clear of the standing capsule
+    g, _ = pp.function(bp, "TrySaved", [], [("Safe", pp.BOOL)])
+    lift = vertical(g, g.get("CentreHeight"))
+    ground = g.run(ME + "RideGround", Feet=vector(g, "Subtract", g.get("MountFrom"), lift), Up=SAVED_GROUND_CM, Down=SAVED_GROUND_CM)
+    require_safe(g, pp.out(ground, "Safe"))
+    at = vector(g, "Add", pp.out(ground, "Ground"), vertical(g, g.get("CentreHeight")))
+    capsule = g.get("CapsuleComponent", CHARACTER, g.get("Rider"))
+    radius = g.pure("CapsuleComponent:GetScaledCapsuleRadius", capsule)
+    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", capsule)
+    # a 1 cm upward capsule sweep from the spot: blocked only when something overlaps the standing capsule there
+    hit = g.run(TRACE + "CapsuleTraceSingle", Start=at, End=vector(g, "Add", at, xyz((0, 0, 1))), Radius=radius, HalfHeight=half,
+                **options(g))
+    require_safe(g, g.op("Not_PreBool", A=pp.out(hit, "ReturnValue")))
+    g.run("Actor:K2_SetActorLocation", g.get("Rider"), NewLocation=at, bSweep=False, bTeleport=True)
+    g.ret(Safe=True)
+
     g, _ = pp.function(bp, "Dismount")
     # #3033: no step off in the air (Player.dismountBicycle), and the web's line when no side is safe (main.js standUp)
     flying = g.fork(g.branch(g.op("Not_PreBool", A=g.get("Airborne"))), g.y + 350)
@@ -401,7 +419,11 @@ def view_and_dismount(bp, params):
             g.run(ME + "EndRide")
             g.ret()
             g = more
-    say_hud.notice(g, NO_STAND)
+    saved = g.run(ME + "TrySaved")
+    more = g.fork(g.branch(pp.out(saved, "Safe")), g.y + 350)
+    g.run(ME + "EndRide")
+    g.ret()
+    say_hud.notice(more, NO_STAND)
 
 
 def turn_graph(bp, params):

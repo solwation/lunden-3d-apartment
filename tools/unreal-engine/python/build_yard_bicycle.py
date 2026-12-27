@@ -335,7 +335,7 @@ def build_class(spec, digest, check):
     })
     for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active",
                  "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed",
-                 "CageDoorId", "Restore", "Home", "HomeHeading", "HomePick"):
+                 "CageDoorId", "Restore", "Home", "HomeHeading", "HomePick", "MountFrom"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     if SCOOTER:
         scooter_ride.install(bp, SCOOTER, scooter_ride.make_widget(SCOOTER))

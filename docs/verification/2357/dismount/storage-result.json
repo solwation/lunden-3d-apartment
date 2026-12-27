@@ -1,0 +1,53 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "test": "test_storage_bicycle",
+  "bike": "storage-bicycle-0",
+  "corridor": {
+    "savedPlace": [
+      -463.0,
+      495.0,
+      -205.05
+    ],
+    "rodeTo": [
+      -334.31,
+      431.0,
+      -299.7
+    ],
+    "heading": 0.0,
+    "dismounted": true,
+    "stoodAt": [
+      -463.0,
+      495.0,
+      -205.05
+    ],
+    "fromSavedCm": 0.0,
+    "fromBikeCm": 143.7
+  },
+  "corridorRideCm": 57.4,
+  "backAfterCorridor": {
+    "homeCm": 0.0,
+    "headingDeg": 0.0,
+    "pickHomeCm": 0.0,
+    "partsBack": true,
+    "leftSource": false,
+    "walks": true
+  },
+  "takenOutAgain": true,
+  "remounted": true,
+  "backAgain": {
+    "homeCm": 0.0,
+    "headingDeg": 0.0,
+    "pickHomeCm": 0.0,
+    "partsBack": true,
+    "leftSource": false,
+    "walks": true
+  },
+  "ours": {
+    "homeCm": 0.0,
+    "headingDeg": 0.0,
+    "pickHomeCm": 0.0,
+    "partsBack": true,
+    "leftSource": false,
+    "walks": true
+  }
+}

@@ -4,7 +4,8 @@
 // mountReach, out of the rack backwards up to `extract`), what a held thing does (holdable.js stowBicycleHand /
 // restoreBicycleHand: it leaves the hand while riding and comes back after a safe dismount), the ground contact
 // (Player.bikeSupport: both wheels on the ground, the frame pitched between them up to maxTilt, a rise of maxRise and a
-// drop of maxDrop per step), the safe dismount (Player.bikeStanding: BICYCLE.stand either side, standDrop) and where a
+// drop of maxDrop per step), the safe dismount (Player.bikeStanding: BICYCLE.stand either side, standDrop; else
+// Player.bicycleSavePlace: back where the rider stood to mount, if that is still clear and on its ground) and where a
 // bike stays (where it was left; a storage cage's bike goes back to its cage, restoreOnDismount). A change to any of
 // these bodies fails --check until the port is looked at again.
 //   node tools/unreal-engine/bicycle-contract.mjs [--check]
@@ -22,6 +23,7 @@ const TRANSCRIBED = {
   mountBicycle: hash(body(player, '  mountBicycle(bike) {')),
   dismountBicycle: hash(body(player, '  dismountBicycle() {')),
   bikeStanding: hash(body(player, '  bikeStanding() {')),
+  bicycleSavePlace: hash(body(player, '  bicycleSavePlace() {')),
   bikeSupport: hash(body(player, '  bikeSupport(p, yaw) {')),
   stowBicycleHand: hash(body(holdable, 'export function stowBicycleHand() {', '\n}\n')),
   restoreBicycleHand: hash(body(holdable, 'export function restoreBicycleHand() {', '\n}\n')),
@@ -74,7 +76,8 @@ const contract = {
   // heard by the players within `rangeCm` with a squared fade, audio.js bell)
   peer: { hands: peerHands, liftCm: peerLiftCm },
   bell: { key: SOUNDS.bellKey.replace('Key', ''), every: SOUNDS.every, rangeCm: cm(SOUNDS.range.bell), gain: SOUNDS.gain.bell },
-  dismount: { standCm: B.stand.map(cm), standDropCm: cm(B.standDrop), stays: 'where it was left (a storage cage\'s bike: back in its cage)' },
+  dismount: { standCm: B.stand.map(cm), standDropCm: cm(B.standDrop),
+    fallback: 'where the rider stood to mount, if still clear and on its ground (bicycleSavePlace: riding.lastStanding)', stays: 'where it was left (a storage cage\'s bike: back in its cage)' },
   view: { eyeCm: cm(B.eye), cameraBackCm: cm(B.cameraBack), pitchDeg: Math.round(B.pitch * 180 / Math.PI * 1000) / 1000 },
   texts,
 };

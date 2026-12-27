@@ -6,6 +6,9 @@ open); with the door opened, E with the view on the bike then takes it out throu
 only that bike's parts moving; W rides it along the storage aisle (1.6 m, no safe side to step off) and turns into the
 room's open floor in front of its door; E puts the rider down there and the bike goes back into its cage as it stood (restoreOnDismount, bike.restore): the parked parts show again, the ride copy hides, and its pick is
 back at home; the same bike can be taken out again. Our own cage's half-drawn bike (`partial`, no crank) does the same.
+Before that the whole bike is ridden a little way east in the narrow aisle, where no side is free within BICYCLE.stand:
+E there puts the rider back where they stood to get on (Player.bicycleSavePlace: riding.lastStanding, Mount's
+MountFrom) instead of saying "Här finns ingen säker plats att kliva av.", and the bike goes back into its cage.
 Writes Saved/StorageBicycle2357/result.json and pictures; logs LUNDEN_STORAGE_BICYCLE_PIE_OK.
 """
 
@@ -38,6 +41,8 @@ def xyz(p):
 # GARAGE.storage (src/config.js): the passage z 3.2 ... 4.8 m between the cages; bay [-5.23, 0.02] has no second south
 # cage (skipSouth), so x -2.6 ... 0.02 m, z 4.8 ... 7.5 m is open floor in front of the room's door (forradDoor). Plan cm.
 ROOM_WAYPOINTS = ((-130, 400), (-130, 590))
+# #2357: a little way east of cage xm508's exit, still between its mesh front (z 4.8 m) and the north cages (z 3.2 m)
+CORRIDOR_OFFSET_CM = 70
 
 
 def chosen():
@@ -196,6 +201,9 @@ def storage_bicycle_test():
                 f"{area}: exactly this bike must move, without a copy left in its cage")
         row["mountHeadingDeg"] = round(get("Heading"), 1)
         if ride:
+            yield from corridor_dismount(area, bike, cycle, get, originals, copies, row)
+            yield from take_out(area, cycle, doorway, pick, half, row, "afterCorridor")
+            require(row["afterCorridor"], f"{area}: the bike must come out again after the corridor dismount")
             yield from drive(get, ROOM_WAYPOINTS[0], row, "aisleRideCm")
             require(row["aisleRideCm"] > 80, f"{area}: W must ride along the aisle: {row['aisleRideCm']} cm")
             controller.set_control_rotation(u.Rotator(pitch=-30, yaw=get("Heading")))
@@ -216,6 +224,35 @@ def storage_bicycle_test():
         require(row["remounted"], f"{area}: the returned bike must be rideable again")
         yield from to_free_floor(area, get, row, "again")
         yield from back_in_cage(area, bike, get, originals, copies, row, "backAgain")
+
+    def corridor_dismount(area, bike, cycle, get, originals, copies, row):
+        """#2357 (Player.dismountBicycle: bikeStanding() ?? bicycleSavePlace()): in the 1.6 m aisle neither side is
+        free at BICYCLE.stand, so E puts the rider back where they stood to take the bike out."""
+        saved = get("MountFrom")
+        saved = u.Vector(saved.x, saved.y, saved.z)
+        start = feet(get)
+        yield from drive(get, (start.x + CORRIDOR_OFFSET_CM, start.y), row, "corridorRideCm", tolerance=20)
+        at = feet(get)
+        row["corridor"] = {"savedPlace": xyz(saved), "rodeTo": xyz(at), "heading": round(get("Heading"), 1)}
+        require(row["corridorRideCm"] > 30 and abs(at.y - start.y) < 25,
+                f"{area}: W must ride east along the narrow aisle: {row['corridor']} {row['corridorRideCm']}")
+        controller.set_control_rotation(u.Rotator(pitch=-25, yaw=get("Heading")))
+        yield from frames(.2)
+        yield from shot(f"{area}-corridor-riding")
+        yield from input_key("E", .075)
+        stood = rider.get_actor_location()
+        row["corridor"].update({"dismounted": not get("Active"), "stoodAt": xyz(stood),
+                                "fromSavedCm": round(u.Vector(stood.x - saved.x, stood.y - saved.y, 0).length(), 2),
+                                "fromBikeCm": round(u.Vector(stood.x - at.x, stood.y - at.y, 0).length(), 1)})
+        c = row["corridor"]
+        require(c["dismounted"], f"{area}: E in the narrow aisle must put the rider down at the saved place: {c}")
+        require(c["fromSavedCm"] < 3 and abs(stood.z - saved.z) < 5,
+                f"{area}: the rider must stand where they got on (bicycleSavePlace), not beside the bike: {c}")
+        yield from back_in_cage(area, bike, get, originals, copies, row, "backAfterCorridor")
+        # the picture: from the saved place along the aisle the bike was ridden down
+        controller.set_control_rotation(u.Rotator(pitch=-12, yaw=math.degrees(math.atan2(at.y - stood.y, at.x - stood.x))))
+        yield from frames(.2)
+        yield from shot(f"{area}-corridor-dismounted")
 
     def take_out(area, cycle, doorway, pick, half, row, key):
         rider.set_actor_location(doorway + u.Vector(0, 0, half + 12), False, True)

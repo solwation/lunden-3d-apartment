@@ -7006,9 +7006,9 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   has independent parked nodes. The web and export use the same occupied slots: two in each of the two yard racks,
   two in the courtyard rack and two in each of the five garage parking areas. Rack stands and other triangles remain stationary.
 - **Contract.** `bicycle-contract.mjs` (`--check`) hashes the web bodies the port follows (`mountBicycle`,
-  `dismountBicycle`, `bikeStanding`, `bikeSupport`, `stowBicycleHand` / `restoreBicycleHand`, BICYCLE, the rideable
+  `dismountBicycle`, `bikeStanding`, `bicycleSavePlace`, `bikeSupport`, `stowBicycleHand` / `restoreBicycleHand`, BICYCLE, the rideable
   rows, the garage bike's `restore`) and writes `bicycle-contract.json`: the mount reach and extraction, the wheel
-  positions and `maxTilt` for the ground contact, the dismount distances and the words.
+  positions and `maxTilt` for the ground contact, the dismount distances and fallback, and the words.
 - **Game.** `build_yard_bicycle.py` puts one `BP_LundenYardBicycle` per bike with parked parts of its own into
   `Level_kvarteret_interaction` (`bicycle:controller`, `bicycle:<id>`; the Hus L bike keeps #2357's `yard-bicycle:*`
   tags), with copies of its imported parts. The current export has independent parts for the four yard bikes, two
@@ -7017,8 +7017,9 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   rack to the measured exit (only that bike's parts move); a held thing leaves the hand while riding and is back after
   the dismount (`HideHeld`, then `Take` of the same item); W/S, A/D ride as #2357; each step traces the ground under
   both wheels (`wheelRear` / `wheelFront`) and pitches the frame between them up to `maxTilt`; E puts the rider down at
-  `BICYCLE.stand` either side where the ground is safe (between the courtyard ramp's walls it keeps the rider on the
-  bike, as the web) and the bike stays where it was left until the level loads again.
+  `BICYCLE.stand` either side where the ground is safe, else (#2357, `bicycleSavePlace`) back where they stood to get on
+  (`MountFrom`, Mount's `riding.lastStanding`) when that spot still has its ground and room for the standing capsule
+  (`TrySaved`); the bike stays where it was left until the level loads again. Bicycles and scooters share it.
 - **Turning parts, crests and the line (#3033).** `bicycle_parts.py` cuts each bike's ride copy at build time: the
   exported triangles are welded by position into connected pieces, and each piece goes whole to the rear wheel, the
   front wheel, the crank or a pedal by the web's hub, axle and pedal positions (`bikeride.js` bikeVertexParts; the bike
@@ -7031,7 +7032,7 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   substeps, has the web's slope and air terms in its speed (`bicycleSpeed`), and takes off where the ground falls away
   faster than gravity after rising (`bicycleTakeoff`: launchSpeed, minLift, maxLift); in the air it falls under gravity,
   turns the frame toward its path at `airPitch` and lands on the ground below. A drop beyond `maxDrop` without a take-off
-  still stops the bike, as before (the web lets it fall). E in the air, or with no safe side, keeps the rider on and puts
+  still stops the bike, as before (the web lets it fall). E in the air, or with no safe side and no saved place, keeps the rider on and puts
   "Här finns ingen säker plats att kliva av." on the badge (the web says it in the rider's bubble). The scooters share
   the substeps, the speed terms and (#3040) the take-off.
 - **Storage cages (#2357).** A storage bike's controller has `CageDoorId`, `Restore` and its home (`Home`,
@@ -7044,16 +7045,20 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
 - **Verification.** `tests/bicycles-export.test.mjs` (the exit and pick against a rack, the contract current) and
   `tests/test_bicycles.py` (`-WithRhi`): three other yard bikes (one with the basketball in the hand, one also taken
   down the courtyard ramp): the stock pick and E, the measured exit, only that bike moving, the ride with both wheels'
-  ground gap measured against a trace, the pitch on the ramp, the refused dismount between the ramp's walls, the
+  ground gap measured against a trace, the pitch on the ramp, the refused dismount between the ramp's walls (the saved
+  place moved away for the check), the
   dismount distance, walking again, the held thing stowed and back, and a restart putting every ridden bike back.
   `tests/test_yard_bicycle.py` (#2357) keeps the Hus L bike's route. Results:
   [docs/verification/2702/](../verification/2702/README.md). `tests/test_bicycle_motion.py` (#3033, `-WithRhi`): the
   wheels turned by the distance over the wheel radius, the crank turning and the pedals level on the Hus L bike's
   aisle, then a jump off a kicker on a test strip above the map (take-off at the ramp's top, the flight's clearance and
-  landing), E in the air and E on the narrow strip both refused with the line. Results:
+  landing), E in the air and E on the narrow strip without a saved place both refused with the line, then E there with
+  it puts the rider down at the yard rack. Results:
   [docs/verification/3033/](../verification/3033/README.md). `tests/test_storage_bicycle.py` (#2357, `-WithRhi`): a storage
   bike and our cage's half-drawn one: no mount with the door shut, E opens the door, the stock pick and E take the bike
-  out to its exit, W along the aisle (1.6 m, no safe side) and into the room's open floor by its door, where E puts the
+  out to its exit, a short ride east in the aisle (1.6 m, no safe side) where E puts the rider back where they got on and
+  the bike back in its cage (#2357 `bicycleSavePlace`; [docs/verification/2357/dismount/](../verification/2357/dismount/README.md)),
+  then W along the aisle and into the room's open floor by its door, where E puts the
   rider down and the bike back in its cage (pose, pick and parts); the full one is taken out and returned again.
   Results: [docs/verification/2357/storage/](../verification/2357/storage/README.md).
 

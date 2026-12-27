@@ -8,7 +8,8 @@ narrow deck with a kicker ramp, spawned for this test only): W from rest up the 
 away faster than gravity and the bike takes off (bicycleTakeoff: at launchSpeed or more after rising at minLift or
 more, with the last ground speed up, capped at maxLift), flies with the frame turning toward its path and lands on the
 deck beyond; E in the air keeps the rider on and says "Här finns ingen säker plats att kliva av."; E on the narrow deck
-(no ground either side) says it too and keeps the rider on. Writes Saved/BicycleMotion3033/result.json and pictures;
+(no ground either side) says it too and keeps the rider on when the place it was mounted from is gone; with that
+place back (#2357, Player.bicycleSavePlace) E puts the rider down there, at the yard rack. Writes Saved/BicycleMotion3033/result.json and pictures;
 logs LUNDEN_BICYCLE_MOTION_PIE_OK.
 """
 
@@ -318,12 +319,25 @@ def bicycle_motion_test():
             rider.set_actor_hidden_in_game(False)
             yield from frames(.5)
 
-            # 3. E on the narrow deck: no ground either side
+            # 3. E on the narrow deck: no ground either side. With the place the rider got on taken away (#2357:
+            # Player.bicycleSavePlace finds no clear ground there) the rider stays on and hears the web's line; with it
+            # back, E puts the rider down where they got on at the yard rack (dismountBicycle: bikeStanding() ?? savePlace)
+            saved = get("MountFrom")
+            saved = u.Vector(saved.x, saved.y, saved.z)  # (a copy: the property's struct reads through to the actor)
+            cycle.set_editor_property("MountFrom", u.Vector(saved.x, saved.y, saved.z + 5000))
             before = len(said())
             yield from input_key("E", .075)
+            cycle.set_editor_property("MountFrom", saved)
             result["deckDismount"] = {"stillRiding": bool(get("Active")), "said": said()[before:]}
             require(get("Active") and NO_STAND in result["deckDismount"]["said"],
-                    f"E with no safe side must keep the rider on and say the web's line: {result['deckDismount']}")
+                    f"E with no safe side and no saved place must keep the rider on and say the web's line: {result['deckDismount']}")
+            yield from input_key("E", .075)
+            stood = rider.get_actor_location()
+            result["deckSavedDismount"] = {"dismounted": not get("Active"), "stoodAt": xyz(stood), "savedPlace": xyz(saved),
+                                           "fromSavedCm": round(u.Vector(stood.x - saved.x, stood.y - saved.y, 0).length(), 2)}
+            d = result["deckSavedDismount"]
+            require(d["dismounted"] and d["fromSavedCm"] < 3 and abs(stood.z - saved.z) < 5,
+                    f"E with no safe side must put the rider down where they got on (bicycleSavePlace): {d}")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_BICYCLE_MOTION_PIE_OK")
     finally:

@@ -5,6 +5,7 @@
   "mountBicycle": "aa5f9b5d9fe31d00a43c0bd8af0f1f62ea8d29fa0438fe355c4857fac640ae12",
   "dismountBicycle": "aacd216ff99f2ea007f79f160224dcc86364804fb8d4a490ece14e671bf6e987",
   "bikeStanding": "7b73124dafa7a92737c2e9fe879525843a956a548de8299bae9b4eb7ef01bc9c",
+  "bicycleSavePlace": "dabfbbd8cf61f3cf1f88183c57f6a7e0354df10eb1d07194fab1374c0af5da39",
   "bikeSupport": "3402ff82c65851c3295af2444e20a69018c54c2b026fa3dd4c81b831a526592f",
   "stowBicycleHand": "ed613ed735f9b5b122dceb2623fd2fabc0d12d6de57c07f02af0faf8df611d2b",
   "restoreBicycleHand": "442668fd43c9df0e3d1bc7acdd473908f421c3e106510a53ca9cb7fa1cd06615",
@@ -128,6 +129,7 @@
    150
   ],
   "standDropCm": 15,
+  "fallback": "where the rider stood to mount, if still clear and on its ground (bicycleSavePlace: riding.lastStanding)",
   "stays": "where it was left (a storage cage's bike: back in its cage)"
  },
  "view": {

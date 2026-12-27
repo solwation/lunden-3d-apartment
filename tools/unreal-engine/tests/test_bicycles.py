@@ -287,9 +287,14 @@ def bicycles_test():
                             "pitchRange": [min(s["pitch"] for s in slope_samples), max(s["pitch"] for s in slope_samples)],
                             "maxWheelGapCm": max(abs(g) for s in slope_samples for g in s["wheelGapCm"] if g is not None),
                             "dropCm": round(start.z - slope_samples[-1]["feet"][2], 1)}
-            # between the ramp's retaining walls there is no safe side to stand at: E keeps the rider on the bike
+            # between the ramp's retaining walls there is no safe side to stand at, and (#2357) the place the rider got on
+            # is taken away here (Player.bicycleSavePlace: no clear ground there): E keeps the rider on the bike
             # (main.js: "Här finns ingen säker plats att kliva av."), then the bike rolls on out of the ramp
+            saved = get("MountFrom")
+            saved = u.Vector(saved.x, saved.y, saved.z)  # (a copy: the property's struct reads through to the actor)
+            cycle.set_editor_property("MountFrom", u.Vector(saved.x, saved.y, saved.z + 5000))
             yield from input_key("E", .075)
+            cycle.set_editor_property("MountFrom", saved)
             row["slope"]["dismountRefusedOnRamp"] = bool(get("Active"))
             row["slope"]["riderAfterE"] = xyz(rider.get_actor_location())
             require(get("Active"), f"{area}: E between the ramp's walls must keep the rider on the bike")
