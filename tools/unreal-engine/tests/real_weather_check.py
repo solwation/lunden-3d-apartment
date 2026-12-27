@@ -9,13 +9,16 @@ Needs build_lighting.py (BP_LundenSky with WeatherOvercast) and build_real_weath
    tools/unreal-engine/tests/real-weather-fixture.mjs): temperature, strength, kind, thunderstorm, cloud cover and wind;
 2. ApplyWeather + UpdateSky at sample hours: the sky's Rain/Snow/Hail/Storm/WindSpeed/WindFromDeg and the weather
    collection's Overcast against the web's weather.js state (day.overcast = overcast × 0.7 under snow);
-3. fallback: no file, a malformed table and an hour without data leave the sky's own (manual) weather in place; a manual
-   toggle after real weather hands the weather back.
+3. fallback: no file, a malformed table and an hour without data use no row; the sky then shows the simulated weather
+   (#2772: weather.js rainAt for the date and hour, python/weather_sim.py folded); a manual toggle after real weather hands
+   the weather back.
 Writes Saved/real-weather-result.json and logs LUNDEN_REAL_WEATHER_TEST_OK.
 """
 import json
 import math
 from pathlib import Path
+
+import sys
 
 import unreal as u
 
@@ -27,6 +30,8 @@ SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 CONTROL = "/Game/Lunden/Generated/RealWeather/BP_LundenRealWeather.BP_LundenRealWeather_C"
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
 TOL = 1e-6
+sys.path.insert(0, str(REPO / "tools/unreal-engine/python"))
+import weather_sim  # noqa: E402  (#2772)
 
 failures, rows = [], []
 
@@ -98,6 +103,7 @@ for e in [x for x in expected["fresh"] if x["real"]]:
     for name, value in (("Year", e["y"]), ("Month", e["m"]), ("Day", e["d"]), ("Hour", e["hour"])):
         sky.set_editor_property(name, value)
     weather.call_method("ApplyWeather")
+    weather.call_method("ApplyWind")  # (#2772: the wind, real or simulated, is ApplyWind's, eased with the weather)
     sky.call_method("UpdateSky")
     kind = e["kind"]
     want = {"Rain": e["rain"] if kind in (1, 3) else 0.0, "Snow": e["rain"] if kind == 2 else 0.0, "Hail": kind == 3, "Storm": e["storm"],
@@ -120,12 +126,26 @@ for e in [x for x in expected["fresh"] if x["real"]]:
     applied.append({"d": e["d"], "hour": e["hour"], "sky": got, "mpcOvercast": mpc_overcast, "webDayOvercast": day_overcast,
                     "windSpeed": sky.get_editor_property("WindSpeed"), "windFromDeg": sky.get_editor_property("WindFromDeg")})
 
-# 3b. an hour without data after real weather: the sky goes back to clear once (the fallback)
+
+
+def simulated(tag):
+    """#2772: the sky shows weather.js's simulated weather for its date and hour (Step 0: no ease)."""
+    g = sky.get_editor_property
+    s = weather_sim.state(g("Year"), g("Month"), g("Day"), g("Hour"))
+    rain, kind = s["Rain"], s["Kind"]
+    near(g("Rain"), rain if kind in (1, 3) else 0.0, tag + " simulated Rain")
+    near(g("Snow"), rain if kind == 2 else 0.0, tag + " simulated Snow")
+    near(g("WeatherOvercast"), s["Overcast"], tag + " simulated WeatherOvercast")
+    check(g("Hail") == (kind == 3) and g("Storm") == bool(s["Storm"]), f"{tag} simulated Hail/Storm")
+
+
+# 3b. an hour without data after real weather: the simulated fallback (#2772; before it, clear once)
 sky.set_editor_property("Day", 16)
 sky.set_editor_property("Hour", 10.5)
 weather.call_method("ApplyWeather")
 check(not weather.get_editor_property("Real"), "still real in an hour without data")
-check(sky.get_editor_property("WeatherOvercast") == -1.0 and sky.get_editor_property("Rain") == 0.0, "no clear fallback after real weather")
+check(weather.get_editor_property("Src") == 1, "the hour without data is not simulated")
+simulated("1/16 10.5")
 
 # 3c. a manual toggle after real weather wins for the rest of the visit
 sky.set_editor_property("Day", 14)
@@ -144,13 +164,12 @@ bad.write_text('Key,SourceString\n"W2026011407","1,2,3"\n"W2026011408","x,y,z,1,
 fresh = actors.spawn_actor_from_class(cls, u.Vector(), u.Rotator())
 fresh.set_editor_property("WeatherFile", str(bad).replace("\\", "/"))
 fresh.call_method("ReadTable")
-sky.call_method("ToggleRain")  # (manual rain on: what must stay)
-before = (sky.get_editor_property("Rain"), sky.get_editor_property("Snow"))
 for hour in (7.5, 8.5):
     sky.set_editor_property("Hour", hour)
     check(not bool(fresh.call_method("Evaluate", (2026, 1, 14, hour))), f"a malformed row was used at {hour}")
     fresh.call_method("ApplyWeather")
-check((sky.get_editor_property("Rain"), sky.get_editor_property("Snow")) == before, "a malformed table changed the manual weather")
+    check(not fresh.get_editor_property("Real"), f"a malformed table counted as real at {hour}")
+    simulated(f"malformed table 1/14 {hour}")  # (#2772: no row → the simulated weather, as without a table)
 actors.destroy_actor(fresh)
 actors.destroy_actor(weather)
 

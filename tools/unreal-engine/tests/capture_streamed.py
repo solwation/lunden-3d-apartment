@@ -85,10 +85,11 @@ class Streamer:
         self.jobs = []
         for shot in selected:
             wet = tuple(shot["wet"]) if shot.get("wet") is not None else None
-            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"), shot.get("frost"), wet)
-            if key not in [(j["camera"]["id"], j["date"], j["snow"], j["frost"], j["wet"]) for j in self.jobs]:
+            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"), shot.get("frost"), wet, shot.get("mist"))
+            if key not in [(j["camera"]["id"], j["date"], j["snow"], j["frost"], j["wet"], j["mist"]) for j in self.jobs]:
                 self.jobs.append({"camera": cams[shot["camera"]], "date": tuple(shot["date"]), "hour": float(shot["hour"]),
-                                  "snow": shot.get("snow"), "frost": shot.get("frost"), "wet": wet})
+                                  "snow": shot.get("snow"), "frost": shot.get("frost"), "wet": wet,
+                                  "mist": shot.get("mist"), "fog": shot.get("weather") == "fog"})
         self.max_ticks = int(self.opt.get("max-ticks", 3000))
         self.shadows = self.opt.get("shadows", DEFAULT_SHADOWS)
         self.report = {"engine": u.SystemLibrary.get_engine_version(), "checkEvery": CHECK_EVERY, "stable": STABLE, "jobs": []}
@@ -127,6 +128,9 @@ class Streamer:
         if job["wet"] is not None:  # #2611: a shot's wet film and puddles (the sky's StepWet state, published by UpdateSky)
             for k, v in zip(("Wet", "Pool"), job["wet"]):
                 self.sky.set_editor_property(k, float(v), u.PropertyAccessChangeNotifyMode.NEVER)
+        # #2772: a shot's valley mist and a forced fog's cloud (as capture_lighting.py sets them)
+        for k, v in (("Mist", float(job["mist"] or 0.0)), ("WeatherOvercast", 0.6 if job["fog"] else -1.0)):
+            self.sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
         update_sky_for_capture(self.world, self.sky)
         if job["snow"] is not None:  # #2609: a shot's snow cover (the web's &snow=): what BP_LundenRealWeather writes in play
             snow = u.load_asset(SNOW_COLLECTION)
@@ -154,7 +158,7 @@ class Streamer:
         comp.set_editor_property("post_process_blend_weight", 1.0)
         self.current = {"actor": actor, "rt": rt, "previous": None, "pairs": 0, "start": time.monotonic(),
                         "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "frost": job["frost"], "wet": job["wet"],
-                                "frostCover": frost, "horizontalFov": comp.fov_angle, "samples": []}}
+                                "mist": job["mist"], "fog": job["fog"], "frostCover": frost, "horizontalFov": comp.fov_angle, "samples": []}}
         self.ticks = 0
         return True
 
@@ -167,6 +171,8 @@ class Streamer:
             date += f"-frost{round(100 * float(cur['log']['frost'])):03d}"
         if cur["log"]["wet"] is not None:
             date += "-wet" + "-".join(f"{round(100 * float(x)):03d}" for x in cur["log"]["wet"])
+        if cur["log"]["mist"] is not None:  # #2772: a shot's valley mist (and a forced fog)
+            date += f"-mist{round(100 * float(cur['log']['mist'])):03d}" + ("-fog" if cur["log"]["fog"] else "")
         export_png(u.RenderingLibrary.export_render_target, self.world, cur["rt"], self.out_dir,
                    f"{cur['log']['camera']}-{date}-ticked", self.scene["width"], self.scene["height"])
         cur["actor"].destroy_actor()

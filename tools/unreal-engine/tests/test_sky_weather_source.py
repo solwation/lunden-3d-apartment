@@ -23,7 +23,8 @@ def constant_source(text, name):
 
 # Inputs LIGHT got after the fixture was recorded, at the value that leaves its recorded outputs alone: no real cloud cover
 # (#2608), no fill reflex (#2462), not under the garage (CameraUnder), no blinds drawn (#2751).
-LATER = {"WeatherOvercast": -1.0, "FillOvercast": 0.0, "FillClear": 0.0, "CameraUnder": 0.0, "RoomDim": 0.0}
+LATER = {"WeatherOvercast": -1.0, "FillOvercast": 0.0, "FillClear": 0.0, "CameraUnder": 0.0, "RoomDim": 0.0,
+         "Mist": 0.0, "MistFog": 0.03, "MistTint": 0.55}  # (#2772: no valley mist)
 
 
 class Node:
@@ -139,6 +140,22 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         self.assertAlmostEqual(drawn["hemi"], row["NightAmbient"], places=12)
         self.assertAlmostEqual(drawn["ambient"], row["NightAmbient"] * 0.5, places=12)
         self.assertEqual((drawn["sunOut"], drawn["windowSky"]), (base["sunOut"], base["windowSky"]))
+
+    def test_valley_mist_pulls_the_fog_in(self):
+        """#2772: daycycle.js with valleymist.js mistFog: the fog's far distance falls exponentially to VALLEY_MIST.fog.far by
+        day.mist (Unreal: the density rises exponentially to MistFog, the 80 m density) and the fog greys towards the mist."""
+        fixture = json.loads((Path(__file__).with_name("fixtures") / "sky-weather-no-flash.json").read_text())
+        Expr, light = emitter(), constant_source(SOURCE.read_text(), "LIGHT")
+        row = {**LATER, **fixture["cases"][0]["inputs"]}  # a clear day
+
+        def run(**change):
+            return {k: resolve(v) for k, v in Expr(Graph(), {**row, **change}).run(light).items()}
+        base, half, full = run(), run(Mist=0.5), run(Mist=1.0)
+        self.assertAlmostEqual(full["fog"], row["MistFog"], places=12)
+        self.assertAlmostEqual(half["fog"], math.sqrt(base["fog"] * row["MistFog"]), places=12)
+        self.assertAlmostEqual(full["grey"], row["FogGrey"] * (0.12 + 0.88 * base["day"]) * 0.55, places=9)
+        rainy = run(Rain=1.0, Mist=1.0, FogOvercast=row["MistFog"])
+        self.assertAlmostEqual(rainy["fog"], row["MistFog"], places=12)  # (already at 80 m under rain: no closer)
 
     def test_real_cloud_cover_drives_the_sky_like_the_web(self):
         """#2608: the real hour's cloud cover (BP_LundenRealWeather writes WeatherOvercast) is the web's

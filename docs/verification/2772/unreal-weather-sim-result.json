@@ -1,0 +1,2680 @@
+{
+ "rows": 852,
+ "rainAtMs": 0.11594794600974646,
+ "temps": 180,
+ "mist": 150,
+ "sky": [
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 0,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.8928611045087864,
+   "temperature": 12.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.8928611045087864
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 1,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.6425367854072266,
+   "temperature": 11.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.6425367854072306
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 2,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.382420874544135,
+   "temperature": 11.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.3824208745441346
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 3,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.155683607801085,
+   "temperature": 11.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.1556836078010813
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 4,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.9914026161048466,
+   "temperature": 11.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.99140261610485
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 5,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.91651442231976,
+   "temperature": 12.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.9165144223197585
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 6,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.9654525235538576,
+   "temperature": 13.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.9654525235538602
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 7,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.076939748206075,
+   "temperature": 14.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.0769397482060783
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 8,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.158274691951155,
+   "temperature": 15.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.1582746919511537
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 9,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.209124082130682,
+   "temperature": 17.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.2091240821306815
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 10,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.2345062512225047,
+   "temperature": 18.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.2345062512225082
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 11,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.245006669329117,
+   "temperature": 20.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.245006669329117
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 12,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.255487809260744,
+   "temperature": 21.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.255487809260743
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 13,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.161751313096793,
+   "temperature": 22.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.161751313096796
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 14,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.897251875055808,
+   "temperature": 22.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.8972518750558067
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 15,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.541844700870702,
+   "temperature": 23.0,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.541844700870698
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 16,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.1763082134716756,
+   "temperature": 22.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.1763082134716747
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 17,
+   "rain": 0.5488945268115281,
+   "snow": 0.0,
+   "hail": true,
+   "storm": true,
+   "overcast": 1.0,
+   "windSpeed": 8.970866270135385,
+   "temperature": 21.4,
+   "web": {
+    "rain": 0.548894526811528,
+    "kind": 3,
+    "storm": 1,
+    "overcast": 1,
+    "wind": 8.970866270135383
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 18,
+   "rain": 1.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": true,
+   "overcast": 1.0,
+   "windSpeed": 9.689331245413712,
+   "temperature": 19.8,
+   "web": {
+    "rain": 1,
+    "kind": 1,
+    "storm": 1,
+    "overcast": 1,
+    "wind": 9.689331245413708
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 19,
+   "rain": 1.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": true,
+   "overcast": 1.0,
+   "windSpeed": 9.661398056643298,
+   "temperature": 18.6,
+   "web": {
+    "rain": 1,
+    "kind": 1,
+    "storm": 1,
+    "overcast": 1,
+    "wind": 9.6613980566433
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 20,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.34753480488609567,
+   "windSpeed": 1.7379158450831858,
+   "temperature": 18.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0.347534804886096,
+    "wind": 1.7379158450831884
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 21,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.846129477814717,
+   "temperature": 17.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.8461294778147137
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 22,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.9348662941358263,
+   "temperature": 15.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.934866294135825
+   }
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 23,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.9716387325003597,
+   "temperature": 14.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.9716387325003615
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 0,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.9826348052765874,
+   "temperature": -0.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.982634805276592
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 1,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.9495806916044598,
+   "temperature": -0.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.949580691604457
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 2,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.9254745258288515,
+   "temperature": -1.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.9254745258288515
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 3,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.91864383244404,
+   "temperature": -1.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.9186438324440378
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 4,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.93636017392965,
+   "temperature": -1.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.936360173929648
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 5,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.9861340446483835,
+   "temperature": -1.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.9861340446483875
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 6,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.076954190926588,
+   "temperature": -0.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.0769541909265876
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 7,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.206410061127,
+   "temperature": 0.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.2064100611270003
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 8,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.360767585908752,
+   "temperature": 1.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.360767585908751
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 9,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.5325981592251754,
+   "temperature": 2.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.532598159225174
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 10,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.7127151797653877,
+   "temperature": 3.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.7127151797653895
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 11,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.890203617643233,
+   "temperature": 4.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.8902036176432286
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 12,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.0527423123004263,
+   "temperature": 5.0,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.052742312300426
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 13,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.2582139953982447,
+   "temperature": 5.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.2582139953982456
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 14,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.547690676657946,
+   "temperature": 6.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.5476906766579464
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 15,
+   "rain": 0.3128666912545007,
+   "snow": 0.0,
+   "hail": true,
+   "storm": false,
+   "overcast": 0.8021827264279292,
+   "windSpeed": 4.501334211850198,
+   "temperature": 5.8,
+   "web": {
+    "rain": 0.312866691254501,
+    "kind": 3,
+    "storm": 0,
+    "overcast": 0.802182726427929,
+    "wind": 4.5013342118501996
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 16,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.07951469436532073,
+   "windSpeed": 4.188854576754422,
+   "temperature": 6.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0.0795146943653207,
+    "wind": 4.18885457675442
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 17,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.430591733127601,
+   "temperature": 5.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.430591733127603
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 18,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.544299662941649,
+   "temperature": 5.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.544299662941644
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 19,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.519429348777413,
+   "temperature": 4.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.5194293487774155
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 20,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.40853636866033,
+   "temperature": 3.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.408536368660327
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 21,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.254271804010181,
+   "temperature": 2.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.25427180401018
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 22,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.099953012174234,
+   "temperature": 1.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.099953012174231
+   }
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 23,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.987995651105851,
+   "temperature": 0.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.9879956511058556
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 0,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.946086424830458,
+   "temperature": -0.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.946086424830456
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 1,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.848140452319544,
+   "temperature": -0.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.848140452319546
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 2,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.633593314940688,
+   "temperature": -0.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.633593314940686
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 3,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.369716591352934,
+   "temperature": -1.0,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.369716591352932
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 4,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.1218789973130034,
+   "temperature": -1.0,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.121878997313002
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 5,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.9561623785497835,
+   "temperature": -0.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.9561623785497835
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 6,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.941746528435139,
+   "temperature": -0.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.941746528435137
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 7,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.9903827792277635,
+   "temperature": -0.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.990382779227762
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 8,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.979832840668186,
+   "temperature": 0.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.979832840668183
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 9,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.932890092870994,
+   "temperature": 0.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.932890092870993
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 10,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.8745713748758215,
+   "temperature": 1.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.874571374875823
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 11,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.832367286516394,
+   "temperature": 1.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.832367286516394
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 12,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.835883161347708,
+   "temperature": 2.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.835883161347711
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 13,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.31303965877509415,
+   "windSpeed": 5.875532899580112,
+   "temperature": 2.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0.313039658775094,
+    "wind": 5.875532899580108
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 14,
+   "rain": 0.0,
+   "snow": 0.9439487380790526,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 7.799401589800763,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 7.799401589800767
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 15,
+   "rain": 0.0,
+   "snow": 0.9439487380790526,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 7.817626121651622,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 7.817626121651628
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 16,
+   "rain": 0.0,
+   "snow": 0.9439487380790526,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 7.805402799338632,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 7.805402799338627
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 17,
+   "rain": 0.0,
+   "snow": 0.9439487380790526,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 7.7520449236850295,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 7.7520449236850215
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 18,
+   "rain": 0.0,
+   "snow": 0.5132548829307779,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.9922695224072189,
+   "windSpeed": 6.787907257762065,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 0.992269522407219,
+    "wind": 6.787907257762064
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 19,
+   "rain": 0.0,
+   "snow": 0.5132548829307779,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.6672313478100114,
+   "windSpeed": 6.629142671440515,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 0.667231347810011,
+    "wind": 6.629142671440518
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 20,
+   "rain": 0.0,
+   "snow": 0.5132548829307779,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.6672313478100114,
+   "windSpeed": 6.428790518838163,
+   "temperature": 0.5,
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 0.667231347810011,
+    "wind": 6.4287905188381655
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 21,
+   "rain": 0.0,
+   "snow": 0.5132548829307779,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.6672313478100114,
+   "windSpeed": 6.210938383310577,
+   "temperature": 0.1,
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 0.667231347810011,
+    "wind": 6.210938383310575
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 22,
+   "rain": 0.0,
+   "snow": 0.33612941574452837,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.5771996113458572,
+   "windSpeed": 5.6432321762614,
+   "temperature": -0.2,
+   "web": {
+    "rain": 0.336129415744528,
+    "kind": 2,
+    "storm": 0,
+    "overcast": 0.577199611345857,
+    "wind": 5.6432321762614
+   }
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 23,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.781137801376429,
+   "temperature": -0.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.781137801376431
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 0,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.0073447953227634,
+   "temperature": 8.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.007344795322765
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 1,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.87276257515812,
+   "temperature": 8.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.872762575158117
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 2,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.7212472054908634,
+   "temperature": 7.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.721247205490861
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 3,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.575583160257327,
+   "temperature": 7.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.5755831602573265
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 4,
+   "rain": 0.08715117594600501,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.43388024343464116,
+   "windSpeed": 2.62797154441862,
+   "temperature": 7.9,
+   "web": {
+    "rain": 0.087151175946005,
+    "kind": 1,
+    "storm": 0,
+    "overcast": 0.433880243434641,
+    "wind": 2.627971544418617
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 5,
+   "rain": 0.5637922467081807,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.732929920720635,
+   "windSpeed": 3.4985402572209496,
+   "temperature": 7.6,
+   "web": {
+    "rain": 0.563792246708181,
+    "kind": 1,
+    "storm": 0,
+    "overcast": 0.732929920720635,
+    "wind": 3.498540257220954
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 6,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.07123585206202906,
+   "windSpeed": 2.3424428354679425,
+   "temperature": 9.0,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0.0712358520620291,
+    "wind": 2.342442835467944
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 7,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.389560178851342,
+   "temperature": 9.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.3895601788513408
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 8,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.5000134410609705,
+   "temperature": 10.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.5000134410609705
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 9,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.07730681789430534,
+   "windSpeed": 2.6382427243942637,
+   "temperature": 11.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0.0773068178943053,
+    "wind": 2.6382427243942645
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 10,
+   "rain": 0.7931785433436744,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 4.354365893238976,
+   "temperature": 11.1,
+   "web": {
+    "rain": 0.793178543343674,
+    "kind": 1,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 4.354365893238974
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 11,
+   "rain": 0.7931785433436744,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 4.4396815853416705,
+   "temperature": 11.9,
+   "web": {
+    "rain": 0.793178543343674,
+    "kind": 1,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 4.4396815853416705
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 12,
+   "rain": 0.7274591946641569,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 1.0,
+   "windSpeed": 4.315238115628153,
+   "temperature": 12.7,
+   "web": {
+    "rain": 0.727459194664157,
+    "kind": 1,
+    "storm": 0,
+    "overcast": 1,
+    "wind": 4.315238115628157
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 13,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0119246902601375,
+   "windSpeed": 2.7553280765130324,
+   "temperature": 14.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0.0119246902601375,
+    "wind": 2.7553280765130337
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 14,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.5571718823021508,
+   "temperature": 14.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.5571718823021548
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 15,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.3137301475654812,
+   "temperature": 14.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.313730147565486
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 16,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 2.070478965229287,
+   "temperature": 14.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 2.0704789652292894
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 17,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.8677957552512383,
+   "temperature": 14.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.8677957552512352
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 18,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.7392455712588208,
+   "temperature": 13.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.7392455712588204
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 19,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.6501570078182761,
+   "temperature": 13.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.650157007818278
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 20,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.554524251798143,
+   "temperature": 12.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.5545242517981415
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 21,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.4623003523066387,
+   "temperature": 11.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.462300352306643
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 22,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.3818681898998166,
+   "temperature": 10.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.3818681898998202
+   }
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 23,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 1.3202035008421864,
+   "temperature": 10.0,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 1.320203500842186
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 0,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.443861614228848,
+   "temperature": 9.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.4438616142288465
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 1,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.267358383842947,
+   "temperature": 8.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.267358383842944
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 2,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.005190363255652,
+   "temperature": 8.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.005190363255656
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 3,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.732048997437329,
+   "temperature": 8.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.7320489974373294
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 4,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.509579301562541,
+   "temperature": 8.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.5095793015625443
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 5,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.4071946001657514,
+   "temperature": 9.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.4071946001657536
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 6,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.5221115156236005,
+   "temperature": 10.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.5221115156235956
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 7,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.8108363271075176,
+   "temperature": 11.7,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.8108363271075185
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 8,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.131035829480398,
+   "temperature": 13.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.131035829480403
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 9,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.458903708887824,
+   "temperature": 14.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.458903708887828
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 10,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.76756247316601,
+   "temperature": 16.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.767562473166005
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 11,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.0287014834383825,
+   "temperature": 17.8,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.028701483438382
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 12,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.214871243397639,
+   "temperature": 19.1,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.214871243397638
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 13,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.445420342374925,
+   "temperature": 19.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.445420342374923
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 14,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.790092827584953,
+   "temperature": 20.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.790092827584954
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 15,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.138993585501047,
+   "temperature": 20.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.138993585501045
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 16,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.3814676298221915,
+   "temperature": 20.2,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.381467629822192
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 17,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.422229630307361,
+   "temperature": 19.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.422229630307362
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 18,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 6.19429953342129,
+   "temperature": 18.6,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 6.1942995334212885
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 19,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.720751833119716,
+   "temperature": 17.3,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.720751833119719
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 20,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 5.127522460399718,
+   "temperature": 15.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 5.127522460399716
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 21,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 4.515273146775045,
+   "temperature": 14.4,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 4.515273146775053
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 22,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.9630732924236742,
+   "temperature": 12.9,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.9630732924236796
+   }
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 23,
+   "rain": 0.0,
+   "snow": 0.0,
+   "hail": false,
+   "storm": false,
+   "overcast": 0.0,
+   "windSpeed": 3.527418813838178,
+   "temperature": 11.5,
+   "web": {
+    "rain": 0,
+    "kind": 0,
+    "storm": 0,
+    "overcast": 0,
+    "wind": 3.5274188138381817
+   }
+  }
+ ],
+ "fade": [
+  {
+   "k": 0.25,
+   "rain": 0.7589609498116391,
+   "overcast": 0.914450001385125,
+   "temperature": -0.2937499821181251,
+   "windSpeed": 5.084426930570973
+  },
+  {
+   "k": 0.5,
+   "rain": 0.674640634628426,
+   "overcast": 0.82890000277025,
+   "temperature": 0.6125000357637498,
+   "windSpeed": 4.8599244259763354
+  },
+  {
+   "k": 0.75,
+   "rain": 0.590320319445213,
+   "overcast": 0.743350004155375,
+   "temperature": 1.5187500536456249,
+   "windSpeed": 4.716959977254958
+  },
+  {
+   "k": 1.0,
+   "rain": 0.506000004262,
+   "overcast": 0.6578000055405,
+   "temperature": 2.4250000715274997,
+   "windSpeed": 4.6630392679867505
+  }
+ ],
+ "fogMist": 1.0,
+ "failures": []
+}

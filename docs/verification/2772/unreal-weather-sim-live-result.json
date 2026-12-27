@@ -1,0 +1,4064 @@
+{
+ "rows": [
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 0,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.8928611045087864,
+    "windFrom": 189.01460033453552,
+    "temperature": 12.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.8928611045087864,
+    "windFrom": 189.01460033453554
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 1,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.6425367854072266,
+    "windFrom": 191.73592590783613,
+    "temperature": 11.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.6425367854072306,
+    "windFrom": 191.7359259078361
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 2,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.382420874544135,
+    "windFrom": 192.7107618076736,
+    "temperature": 11.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.3824208745441346,
+    "windFrom": 192.7107618076736
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 3,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.155683607801085,
+    "windFrom": 193.0541385926949,
+    "temperature": 11.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.1556836078010813,
+    "windFrom": 193.05413859269493
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 4,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.9914026161048466,
+    "windFrom": 193.83931002180864,
+    "temperature": 11.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.99140261610485,
+    "windFrom": 193.83931002180861
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 5,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.91651442231976,
+    "windFrom": 196.09145726200578,
+    "temperature": 12.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.9165144223197585,
+    "windFrom": 196.09145726200578
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 6,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.9654525235538576,
+    "windFrom": 200.7919342218712,
+    "temperature": 13.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.9654525235538602,
+    "windFrom": 200.79193422187106
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 7,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.076939748206075,
+    "windFrom": 208.3255042420993,
+    "temperature": 16.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.0769397482060783,
+    "windFrom": 208.32550424209924
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 8,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.158274691951155,
+    "windFrom": 217.66038413241486,
+    "temperature": 18.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.1582746919511537,
+    "windFrom": 217.6603841324149
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 9,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.209124082130682,
+    "windFrom": 227.65310800745243,
+    "temperature": 19.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.2091240821306815,
+    "windFrom": 227.65310800745254
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 10,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.2345062512225047,
+    "windFrom": 237.20403723839752,
+    "temperature": 21.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.2345062512225082,
+    "windFrom": 237.20403723839746
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 11,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.245006669329117,
+    "windFrom": 245.2616057883534,
+    "temperature": 22.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.245006669329117,
+    "windFrom": 245.2616057883534
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 12,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.255487809260744,
+    "windFrom": 250.8160244220167,
+    "temperature": 24.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.255487809260743,
+    "windFrom": 250.81602442201677
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 13,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.161751313096793,
+    "windFrom": 252.00443584906645,
+    "temperature": 24.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.161751313096796,
+    "windFrom": 252.00443584906645
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 14,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.897251875055808,
+    "windFrom": 248.90990341050238,
+    "temperature": 25.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.8972518750558067,
+    "windFrom": 248.90990341050235
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 15,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.541844700870702,
+    "windFrom": 243.47154385555478,
+    "temperature": 25.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.541844700870698,
+    "windFrom": 243.47154385555473
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 16,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.1763082134716756,
+    "windFrom": 237.63070714020222,
+    "temperature": 25.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.1763082134716747,
+    "windFrom": 237.63070714020228
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 17,
+   "unreal": {
+    "rain": 0.5488945268115281,
+    "snow": 0.0,
+    "hail": true,
+    "storm": true,
+    "overcast": 1.0,
+    "windSpeed": 8.970866270135385,
+    "windFrom": 233.3268018527574,
+    "temperature": 21.4,
+    "src": 1,
+    "kind": "hail"
+   },
+   "web": {
+    "rain": 0.548894526811528,
+    "kind": "hail",
+    "storm": true,
+    "overcast": 1,
+    "windSpeed": 8.970866270135383,
+    "windFrom": 233.3268018527574
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 18,
+   "unreal": {
+    "rain": 1.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": true,
+    "overcast": 1.0,
+    "windSpeed": 9.689331245413712,
+    "windFrom": 232.49496745653056,
+    "temperature": 19.8,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 1,
+    "kind": "rain",
+    "storm": true,
+    "overcast": 1,
+    "windSpeed": 9.689331245413708,
+    "windFrom": 232.49496745653056
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 19,
+   "unreal": {
+    "rain": 1.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": true,
+    "overcast": 1.0,
+    "windSpeed": 9.661398056643298,
+    "windFrom": 234.53153437046808,
+    "temperature": 18.6,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 1,
+    "kind": "rain",
+    "storm": true,
+    "overcast": 1,
+    "windSpeed": 9.6613980566433,
+    "windFrom": 234.53153437046808
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 20,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.34753480488609567,
+    "windSpeed": 1.7379158450831858,
+    "windFrom": 237.2427045599874,
+    "temperature": 20.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0.347534804886096,
+    "windSpeed": 1.7379158450831884,
+    "windFrom": 237.2427045599875
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 21,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.846129477814717,
+    "windFrom": 240.1698797736629,
+    "temperature": 19.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.8461294778147137,
+    "windFrom": 240.1698797736629
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 22,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.9348662941358263,
+    "windFrom": 242.84826673469362,
+    "temperature": 17.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.934866294135825,
+    "windFrom": 242.84826673469362
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    7,
+    20
+   ],
+   "hour": 23,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.9716387325003597,
+    "windFrom": 244.80665299136663,
+    "temperature": 14.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.9716387325003615,
+    "windFrom": 244.80665299136663
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 0,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.9826348052765874,
+    "windFrom": 295.21769681448114,
+    "temperature": -0.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.982634805276592,
+    "windFrom": 295.2176968144811
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 1,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.9495806916044598,
+    "windFrom": 292.28326240991794,
+    "temperature": -0.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.949580691604457,
+    "windFrom": 292.283262409918
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 2,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.9254745258288515,
+    "windFrom": 284.8936328999175,
+    "temperature": -1.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.9254745258288515,
+    "windFrom": 284.8936328999175
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 3,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.91864383244404,
+    "windFrom": 275.1632364474033,
+    "temperature": -1.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.9186438324440378,
+    "windFrom": 275.1632364474033
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 4,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.93636017392965,
+    "windFrom": 265.19883961682564,
+    "temperature": -1.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.936360173929648,
+    "windFrom": 265.19883961682564
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 5,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.9861340446483835,
+    "windFrom": 257.09966761337256,
+    "temperature": -1.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.9861340446483875,
+    "windFrom": 257.0996676133726
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 6,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.076954190926588,
+    "windFrom": 252.95708295234664,
+    "temperature": -0.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.0769541909265876,
+    "windFrom": 252.95708295234664
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 7,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.206410061127,
+    "windFrom": 254.62354254889925,
+    "temperature": 0.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.2064100611270003,
+    "windFrom": 254.62354254889928
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 8,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.360767585908752,
+    "windFrom": 260.88603499392116,
+    "temperature": 1.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.360767585908751,
+    "windFrom": 260.8860349939211
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 9,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.5325981592251754,
+    "windFrom": 269.22346865613497,
+    "temperature": 3.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.532598159225174,
+    "windFrom": 269.22346865613497
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 10,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.7127151797653877,
+    "windFrom": 277.1036675692283,
+    "temperature": 4.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.7127151797653895,
+    "windFrom": 277.1036675692283
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 11,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.890203617643233,
+    "windFrom": 281.98382997995043,
+    "temperature": 5.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.8902036176432286,
+    "windFrom": 281.98382997995043
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 12,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.0527423123004263,
+    "windFrom": 281.31345388462677,
+    "temperature": 6.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.052742312300426,
+    "windFrom": 281.31345388462677
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 13,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.2582139953982447,
+    "windFrom": 275.5707072306366,
+    "temperature": 6.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.2582139953982456,
+    "windFrom": 275.5707072306366
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 14,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.547690676657946,
+    "windFrom": 267.439206598815,
+    "temperature": 7.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.5476906766579464,
+    "windFrom": 267.4392065988151
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 15,
+   "unreal": {
+    "rain": 0.3128666912545007,
+    "snow": 0.0,
+    "hail": true,
+    "storm": false,
+    "overcast": 0.8021827264279292,
+    "windSpeed": 4.501334211850198,
+    "windFrom": 257.70893649643574,
+    "temperature": 6.0,
+    "src": 1,
+    "kind": "hail"
+   },
+   "web": {
+    "rain": 0.312866691254501,
+    "kind": "hail",
+    "storm": false,
+    "overcast": 0.802182726427929,
+    "windSpeed": 4.5013342118501996,
+    "windFrom": 257.7089364964358
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 16,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.07951469436532073,
+    "windSpeed": 4.188854576754422,
+    "windFrom": 247.24262900634795,
+    "temperature": 7.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0.0795146943653207,
+    "windSpeed": 4.18885457675442,
+    "windFrom": 247.242629006348
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 17,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.430591733127601,
+    "windFrom": 237.0054406594882,
+    "temperature": 6.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.430591733127603,
+    "windFrom": 237.00544065948822
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 18,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.544299662941649,
+    "windFrom": 228.07061070190272,
+    "temperature": 5.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.544299662941644,
+    "windFrom": 228.0706107019027
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 19,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.519429348777413,
+    "windFrom": 223.44260153563422,
+    "temperature": 4.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.5194293487774155,
+    "windFrom": 223.44260153563422
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 20,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.40853636866033,
+    "windFrom": 223.97246516586816,
+    "temperature": 3.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.408536368660327,
+    "windFrom": 223.9724651658682
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 21,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.254271804010181,
+    "windFrom": 227.50332524717257,
+    "temperature": 2.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.25427180401018,
+    "windFrom": 227.5033252471725
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 22,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.099953012174234,
+    "windFrom": 231.77022271618551,
+    "temperature": 1.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.099953012174231,
+    "windFrom": 231.7702227161855
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    3,
+    2
+   ],
+   "hour": 23,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.987995651105851,
+    "windFrom": 234.40577406145772,
+    "temperature": 0.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.9879956511058556,
+    "windFrom": 234.40577406145775
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 0,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.946086424830458,
+    "windFrom": 256.2537975444727,
+    "temperature": -0.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.946086424830456,
+    "windFrom": 256.2537975444727
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 1,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.848140452319544,
+    "windFrom": 254.75037182822052,
+    "temperature": -0.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.848140452319546,
+    "windFrom": 254.7503718282205
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 2,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.633593314940688,
+    "windFrom": 253.10726801657665,
+    "temperature": -0.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.633593314940686,
+    "windFrom": 253.10726801657668
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 3,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.369716591352934,
+    "windFrom": 251.44236738891038,
+    "temperature": -1.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.369716591352932,
+    "windFrom": 251.44236738891038
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 4,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.1218789973130034,
+    "windFrom": 249.87290960820974,
+    "temperature": -1.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.121878997313002,
+    "windFrom": 249.87290960820974
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 5,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.9561623785497835,
+    "windFrom": 248.51557458916284,
+    "temperature": -0.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.9561623785497835,
+    "windFrom": 248.51557458916287
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 6,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.941746528435139,
+    "windFrom": 247.48659376859172,
+    "temperature": -0.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.941746528435137,
+    "windFrom": 247.4865937685917
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 7,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.9903827792277635,
+    "windFrom": 246.31406491333058,
+    "temperature": -0.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.990382779227762,
+    "windFrom": 246.3140649133306
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 8,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.979832840668186,
+    "windFrom": 244.65619115335346,
+    "temperature": 0.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.979832840668183,
+    "windFrom": 244.65619115335346
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 9,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.932890092870994,
+    "windFrom": 242.82413666823436,
+    "temperature": 0.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.932890092870993,
+    "windFrom": 242.8241366682343
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 10,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.8745713748758215,
+    "windFrom": 241.12925099196653,
+    "temperature": 1.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.874571374875823,
+    "windFrom": 241.1292509919665
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 11,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.832367286516394,
+    "windFrom": 239.88325168426923,
+    "temperature": 2.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.832367286516394,
+    "windFrom": 239.88325168426928
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 12,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.835883161347708,
+    "windFrom": 239.3984087727871,
+    "temperature": 2.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.835883161347711,
+    "windFrom": 239.39840877278715
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 13,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.31303965877509415,
+    "windSpeed": 5.875532899580112,
+    "windFrom": 243.39047324260042,
+    "temperature": 2.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0.313039658775094,
+    "windSpeed": 5.875532899580108,
+    "windFrom": 243.39047324260042
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 14,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.9439487380790526,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 7.799401589800763,
+    "windFrom": 253.32081672105642,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 7.799401589800767,
+    "windFrom": 253.32081672105642
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 15,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.9439487380790526,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 7.817626121651622,
+    "windFrom": 266.118720665158,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 7.817626121651628,
+    "windFrom": 266.118720665158
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 16,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.9439487380790526,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 7.805402799338632,
+    "windFrom": 278.7113233865506,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 7.805402799338627,
+    "windFrom": 278.71132338655053
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 17,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.9439487380790526,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 7.7520449236850295,
+    "windFrom": 288.0241696095537,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.943948738079053,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 7.7520449236850215,
+    "windFrom": 288.0241696095537
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 18,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.5132548829307779,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.9922695224072189,
+    "windSpeed": 6.787907257762065,
+    "windFrom": 290.98176080476446,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 0.992269522407219,
+    "windSpeed": 6.787907257762064,
+    "windFrom": 290.98176080476446
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 19,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.5132548829307779,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.6672313478100114,
+    "windSpeed": 6.629142671440515,
+    "windFrom": 285.31026692609476,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 0.667231347810011,
+    "windSpeed": 6.629142671440518,
+    "windFrom": 285.31026692609476
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 20,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.5132548829307779,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.6672313478100114,
+    "windSpeed": 6.428790518838163,
+    "windFrom": 272.9539669461872,
+    "temperature": 0.5,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 0.667231347810011,
+    "windSpeed": 6.4287905188381655,
+    "windFrom": 272.9539669461872
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 21,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.5132548829307779,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.6672313478100114,
+    "windSpeed": 6.210938383310577,
+    "windFrom": 257.16472918913325,
+    "temperature": 0.1,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.513254882930778,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 0.667231347810011,
+    "windSpeed": 6.210938383310575,
+    "windFrom": 257.16472918913325
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 22,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.33612941574452837,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.5771996113458572,
+    "windSpeed": 5.6432321762614,
+    "windFrom": 241.1958052672336,
+    "temperature": -0.2,
+    "src": 1,
+    "kind": "snow"
+   },
+   "web": {
+    "rain": 0.336129415744528,
+    "kind": "snow",
+    "storm": false,
+    "overcast": 0.577199611345857,
+    "windSpeed": 5.6432321762614,
+    "windFrom": 241.1958052672336
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    1,
+    11
+   ],
+   "hour": 23,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.781137801376429,
+    "windFrom": 228.30247552774208,
+    "temperature": -0.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.781137801376431,
+    "windFrom": 228.30247552774213
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 0,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.0073447953227634,
+    "windFrom": 320.17729073911016,
+    "temperature": 8.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.007344795322765,
+    "windFrom": 320.1772907391103
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 1,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.87276257515812,
+    "windFrom": 323.65689870782165,
+    "temperature": 8.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.872762575158117,
+    "windFrom": 323.65689870782165
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 2,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.7212472054908634,
+    "windFrom": 329.91446229030646,
+    "temperature": 7.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.721247205490861,
+    "windFrom": 329.91446229030646
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 3,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.575583160257327,
+    "windFrom": 337.58480920254925,
+    "temperature": 7.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.5755831602573265,
+    "windFrom": 337.5848092025492
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 4,
+   "unreal": {
+    "rain": 0.08715117594600501,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.43388024343464116,
+    "windSpeed": 2.62797154441862,
+    "windFrom": 345.3017533401103,
+    "temperature": 7.9,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 0.087151175946005,
+    "kind": "rain",
+    "storm": false,
+    "overcast": 0.433880243434641,
+    "windSpeed": 2.627971544418617,
+    "windFrom": 345.3017533401102
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 5,
+   "unreal": {
+    "rain": 0.5637922467081807,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.732929920720635,
+    "windSpeed": 3.4985402572209496,
+    "windFrom": 351.6982735428383,
+    "temperature": 7.6,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 0.563792246708181,
+    "kind": "rain",
+    "storm": false,
+    "overcast": 0.732929920720635,
+    "windSpeed": 3.498540257220954,
+    "windFrom": 351.69827354283836
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 6,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.07123585206202906,
+    "windSpeed": 2.3424428354679425,
+    "windFrom": 355.4067537178565,
+    "temperature": 9.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0.0712358520620291,
+    "windSpeed": 2.342442835467944,
+    "windFrom": 355.4067537178565
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 7,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.389560178851342,
+    "windFrom": 352.4740678630401,
+    "temperature": 9.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.3895601788513408,
+    "windFrom": 352.4740678630401
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 8,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.5000134410609705,
+    "windFrom": 342.26767299303015,
+    "temperature": 10.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.5000134410609705,
+    "windFrom": 342.26767299303015
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 9,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.07730681789430534,
+    "windSpeed": 2.6382427243942637,
+    "windFrom": 328.400827534227,
+    "temperature": 12.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0.0773068178943053,
+    "windSpeed": 2.6382427243942645,
+    "windFrom": 328.400827534227
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 10,
+   "unreal": {
+    "rain": 0.7931785433436744,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 4.354365893238976,
+    "windFrom": 314.4873848501055,
+    "temperature": 11.1,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 0.793178543343674,
+    "kind": "rain",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 4.354365893238974,
+    "windFrom": 314.48738485010546
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 11,
+   "unreal": {
+    "rain": 0.7931785433436744,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 4.4396815853416705,
+    "windFrom": 304.14203335985235,
+    "temperature": 11.9,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 0.793178543343674,
+    "kind": "rain",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 4.4396815853416705,
+    "windFrom": 304.1420333598523
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 12,
+   "unreal": {
+    "rain": 0.7274591946641569,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 1.0,
+    "windSpeed": 4.315238115628153,
+    "windFrom": 300.9804752987293,
+    "temperature": 12.7,
+    "src": 1,
+    "kind": "rain"
+   },
+   "web": {
+    "rain": 0.727459194664157,
+    "kind": "rain",
+    "storm": false,
+    "overcast": 1,
+    "windSpeed": 4.315238115628157,
+    "windFrom": 300.9804752987293
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 13,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0119246902601375,
+    "windSpeed": 2.7553280765130324,
+    "windFrom": 303.5412463519938,
+    "temperature": 15.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0.0119246902601375,
+    "windSpeed": 2.7553280765130337,
+    "windFrom": 303.5412463519938
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 14,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.5571718823021508,
+    "windFrom": 307.4598531885286,
+    "temperature": 15.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.5571718823021548,
+    "windFrom": 307.4598531885286
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 15,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.3137301475654812,
+    "windFrom": 311.9991177192649,
+    "temperature": 15.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.313730147565486,
+    "windFrom": 311.999117719265
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 16,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 2.070478965229287,
+    "windFrom": 316.4228819544625,
+    "temperature": 15.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 2.0704789652292894,
+    "windFrom": 316.4228819544626
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 17,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.8677957552512383,
+    "windFrom": 319.9958560799389,
+    "temperature": 15.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.8677957552512352,
+    "windFrom": 319.9958560799389
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 18,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.7392455712588208,
+    "windFrom": 321.9834252235594,
+    "temperature": 14.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.7392455712588204,
+    "windFrom": 321.98342522355927
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 19,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.6501570078182761,
+    "windFrom": 326.0596432475487,
+    "temperature": 13.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.650157007818278,
+    "windFrom": 326.05964324754876
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 20,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.554524251798143,
+    "windFrom": 334.7857485300698,
+    "temperature": 12.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.5545242517981415,
+    "windFrom": 334.7857485300698
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 21,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.4623003523066387,
+    "windFrom": 345.7581987630169,
+    "temperature": 11.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.462300352306643,
+    "windFrom": 345.75819876301694
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 22,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.3818681898998166,
+    "windFrom": 356.5731325443812,
+    "temperature": 10.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.3818681898998202,
+    "windFrom": 356.5731325443812
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    10,
+    3
+   ],
+   "hour": 23,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 1.3202035008421864,
+    "windFrom": 4.826098164187827,
+    "temperature": 10.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 1.320203500842186,
+    "windFrom": 4.82609816418784
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 0,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.443861614228848,
+    "windFrom": 233.07644863809708,
+    "temperature": 9.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.4438616142288465,
+    "windFrom": 233.0764486380971
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 1,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.267358383842947,
+    "windFrom": 239.69326663509833,
+    "temperature": 8.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.267358383842944,
+    "windFrom": 239.69326663509833
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 2,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.005190363255652,
+    "windFrom": 250.45089431077218,
+    "temperature": 8.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.005190363255656,
+    "windFrom": 250.45089431077216
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 3,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.732048997437329,
+    "windFrom": 263.09008359052416,
+    "temperature": 8.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.7320489974373294,
+    "windFrom": 263.09008359052416
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 4,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.509579301562541,
+    "windFrom": 275.3558023906307,
+    "temperature": 8.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.5095793015625443,
+    "windFrom": 275.3558023906307
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 5,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.4071946001657514,
+    "windFrom": 284.993354972187,
+    "temperature": 9.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.4071946001657536,
+    "windFrom": 284.993354972187
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 6,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.5221115156236005,
+    "windFrom": 289.74589942020737,
+    "temperature": 11.5,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.5221115156235956,
+    "windFrom": 289.7458994202073
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 7,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.8108363271075176,
+    "windFrom": 290.8470688548202,
+    "temperature": 14.2,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.8108363271075185,
+    "windFrom": 290.8470688548202
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 8,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.131035829480398,
+    "windFrom": 291.20508033571184,
+    "temperature": 15.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.131035829480403,
+    "windFrom": 291.2050803357119
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 9,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.458903708887824,
+    "windFrom": 291.068589535878,
+    "temperature": 17.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.458903708887828,
+    "windFrom": 291.068589535878
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 10,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.76756247316601,
+    "windFrom": 290.6808833499152,
+    "temperature": 18.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.767562473166005,
+    "windFrom": 290.6808833499152
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 11,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.0287014834383825,
+    "windFrom": 290.27946435440913,
+    "temperature": 20.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.028701483438382,
+    "windFrom": 290.27946435440913
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 12,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.214871243397639,
+    "windFrom": 290.09546564872846,
+    "temperature": 21.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.214871243397638,
+    "windFrom": 290.0954656487284
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 13,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.445420342374925,
+    "windFrom": 285.50857341416133,
+    "temperature": 22.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.445420342374923,
+    "windFrom": 285.50857341416133
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 14,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.790092827584953,
+    "windFrom": 274.03452342007483,
+    "temperature": 22.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.790092827584954,
+    "windFrom": 274.03452342007483
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 15,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.138993585501047,
+    "windFrom": 259.1021903256453,
+    "temperature": 22.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.138993585501045,
+    "windFrom": 259.1021903256453
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 16,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.3814676298221915,
+    "windFrom": 244.1390084726557,
+    "temperature": 22.7,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.381467629822192,
+    "windFrom": 244.1390084726557
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 17,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.422229630307361,
+    "windFrom": 232.57079538649685,
+    "temperature": 22.0,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.422229630307362,
+    "windFrom": 232.57079538649685
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 18,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 6.19429953342129,
+    "windFrom": 227.82136040060686,
+    "temperature": 21.1,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 6.1942995334212885,
+    "windFrom": 227.8213604006069
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 19,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.720751833119716,
+    "windFrom": 230.1358016124292,
+    "temperature": 19.8,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.720751833119719,
+    "windFrom": 230.13580161242913
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 20,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 5.127522460399718,
+    "windFrom": 236.1991596691646,
+    "temperature": 18.4,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 5.127522460399716,
+    "windFrom": 236.1991596691646
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 21,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 4.515273146775045,
+    "windFrom": 244.088517787812,
+    "temperature": 16.9,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 4.515273146775053,
+    "windFrom": 244.088517787812
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 22,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.9630732924236742,
+    "windFrom": 251.87156174718604,
+    "temperature": 14.3,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.9630732924236796,
+    "windFrom": 251.8715617471861
+   },
+   "ok": true
+  },
+  {
+   "date": [
+    2026,
+    6,
+    1
+   ],
+   "hour": 23,
+   "unreal": {
+    "rain": 0.0,
+    "snow": 0.0,
+    "hail": false,
+    "storm": false,
+    "overcast": 0.0,
+    "windSpeed": 3.527418813838178,
+    "windFrom": 257.6000523054395,
+    "temperature": 11.6,
+    "src": 1,
+    "kind": "clear"
+   },
+   "web": {
+    "rain": 0,
+    "kind": "clear",
+    "storm": false,
+    "overcast": 0,
+    "windSpeed": 3.5274188138381817,
+    "windFrom": 257.60005230543953
+   },
+   "ok": true
+  }
+ ],
+ "fade": [
+  {
+   "t": 0.035569798201322556,
+   "rain": 0.839282256201067,
+   "fade": 0.011856599400440851,
+   "src": 2
+  },
+  {
+   "t": 0.06955259665846825,
+   "rain": 0.8354616691654482,
+   "fade": 0.023184198886156082,
+   "src": 2
+  },
+  {
+   "t": 0.14281530305743217,
+   "rain": 0.8272249565058004,
+   "fade": 0.04760510101914406,
+   "src": 2
+  },
+  {
+   "t": 0.18462030217051506,
+   "rain": 0.8225249422372016,
+   "fade": 0.06154010072350502,
+   "src": 2
+  },
+  {
+   "t": 0.22355380281805992,
+   "rain": 0.8181477621761526,
+   "fade": 0.07451793427268665,
+   "src": 2
+  },
+  {
+   "t": 0.2582063004374504,
+   "rain": 0.8142518828146158,
+   "fade": 0.08606876681248347,
+   "src": 2
+  },
+  {
+   "t": 0.29241960123181343,
+   "rain": 0.8104053810726974,
+   "fade": 0.09747320041060448,
+   "src": 2
+  },
+  {
+   "t": 0.32580990344285965,
+   "rain": 0.8066514066640332,
+   "fade": 0.10860330114761989,
+   "src": 2
+  },
+  {
+   "t": 0.3993085026741028,
+   "rain": 0.7983881732604292,
+   "fade": 0.13310283422470093,
+   "src": 2
+  },
+  {
+   "t": 0.4428541027009487,
+   "rain": 0.7934924683016215,
+   "fade": 0.14761803423364958,
+   "src": 2
+  },
+  {
+   "t": 0.4766775034368038,
+   "rain": 0.7896898018874676,
+   "fade": 0.15889250114560127,
+   "src": 2
+  },
+  {
+   "t": 0.5144903026521206,
+   "rain": 0.7854386190237408,
+   "fade": 0.17149676755070686,
+   "src": 2
+  },
+  {
+   "t": 0.5484816022217274,
+   "rain": 0.7816170762328125,
+   "fade": 0.1828272007405758,
+   "src": 2
+  },
+  {
+   "t": 0.5821351036429405,
+   "rain": 0.7778335111036719,
+   "fade": 0.19404503454764685,
+   "src": 2
+  },
+  {
+   "t": 0.7473893985152245,
+   "rain": 0.7592544521316578,
+   "fade": 0.24912979950507483,
+   "src": 2
+  },
+  {
+   "t": 0.7889447994530201,
+   "rain": 0.7545824994588048,
+   "fade": 0.2629815998176734,
+   "src": 2
+  },
+  {
+   "t": 0.8274164982140064,
+   "rain": 0.7502572384385915,
+   "fade": 0.2758054994046688,
+   "src": 2
+  },
+  {
+   "t": 0.9020244963467121,
+   "rain": 0.7418692785482738,
+   "fade": 0.3006748321155707,
+   "src": 2
+  },
+  {
+   "t": 0.9342489950358868,
+   "rain": 0.7382463720334841,
+   "fade": 0.3114163316786289,
+   "src": 2
+  },
+  {
+   "t": 0.9650934934616089,
+   "rain": 0.7347786149282508,
+   "fade": 0.32169783115386963,
+   "src": 2
+  },
+  {
+   "t": 1.0015698932111263,
+   "rain": 0.7306776795634132,
+   "fade": 0.33385663107037544,
+   "src": 2
+  },
+  {
+   "t": 1.0382069945335388,
+   "rain": 0.726558676988873,
+   "fade": 0.34606899817784625,
+   "src": 2
+  },
+  {
+   "t": 1.0695463940501213,
+   "rain": 0.7230352795956851,
+   "fade": 0.35651546468337375,
+   "src": 2
+  },
+  {
+   "t": 1.1391480937600136,
+   "rain": 0.7152101632532513,
+   "fade": 0.37971603125333786,
+   "src": 2
+  },
+  {
+   "t": 1.1711377948522568,
+   "rain": 0.7116136543482983,
+   "fade": 0.39037926495075226,
+   "src": 2
+  },
+  {
+   "t": 1.2094775959849358,
+   "rain": 0.707303222194206,
+   "fade": 0.40315919866164523,
+   "src": 2
+  },
+  {
+   "t": 1.2411408945918083,
+   "rain": 0.7037434097698438,
+   "fade": 0.41371363153060275,
+   "src": 2
+  },
+  {
+   "t": 1.2728589959442616,
+   "rain": 0.7001774360324412,
+   "fade": 0.4242863319814205,
+   "src": 2
+  },
+  {
+   "t": 1.3087199963629246,
+   "rain": 0.6961456882216586,
+   "fade": 0.4362399987876415,
+   "src": 2
+  },
+  {
+   "t": 1.376730490475893,
+   "rain": 0.688499466489163,
+   "fade": 0.45891016349196434,
+   "src": 2
+  },
+  {
+   "t": 1.4136350899934769,
+   "rain": 0.6843503898717859,
+   "fade": 0.4712116966644923,
+   "src": 2
+  },
+  {
+   "t": 1.445081491023302,
+   "rain": 0.6808149626101692,
+   "fade": 0.4816938303411007,
+   "src": 2
+  },
+  {
+   "t": 1.476272989064455,
+   "rain": 0.6773081933490137,
+   "fade": 0.49209099635481834,
+   "src": 2
+  },
+  {
+   "t": 1.5094410926103592,
+   "rain": 0.6735792000889869,
+   "fade": 0.5031470308701197,
+   "src": 2
+  },
+  {
+   "t": 1.5428405925631523,
+   "rain": 0.6698241916050119,
+   "fade": 0.5142801975210507,
+   "src": 2
+  },
+  {
+   "t": 1.57723169028759,
+   "rain": 0.6659577006721835,
+   "fade": 0.52574389676253,
+   "src": 2
+  },
+  {
+   "t": 1.6538827866315842,
+   "rain": 0.6573400412016976,
+   "fade": 0.551294262210528,
+   "src": 2
+  },
+  {
+   "t": 1.685869388282299,
+   "rain": 0.6537438807579268,
+   "fade": 0.5619564627607663,
+   "src": 2
+  },
+  {
+   "t": 1.7169684879481792,
+   "rain": 0.6502474995769385,
+   "fade": 0.5723228293160597,
+   "src": 2
+  },
+  {
+   "t": 1.7480958886444569,
+   "rain": 0.6467479365935462,
+   "fade": 0.5826986295481522,
+   "src": 2
+  },
+  {
+   "t": 1.7792618870735168,
+   "rain": 0.6432440341794957,
+   "fade": 0.5930872956911722,
+   "src": 2
+  },
+  {
+   "t": 1.8158111870288849,
+   "rain": 0.6391349028568791,
+   "fade": 0.6052703956762949,
+   "src": 2
+  },
+  {
+   "t": 1.8888242840766907,
+   "rain": 0.6309262530494477,
+   "fade": 0.6296080946922302,
+   "src": 2
+  },
+  {
+   "t": 1.920976884663105,
+   "rain": 0.6273114298289059,
+   "fade": 0.640325628221035,
+   "src": 2
+  },
+  {
+   "t": 1.9521462842822075,
+   "rain": 0.6238071450289668,
+   "fade": 0.6507154280940691,
+   "src": 2
+  },
+  {
+   "t": 1.9883113838732243,
+   "rain": 0.6197412082341045,
+   "fade": 0.6627704612910748,
+   "src": 2
+  },
+  {
+   "t": 2.0196493826806545,
+   "rain": 0.6162179683185662,
+   "fade": 0.6732164608935515,
+   "src": 2
+  },
+  {
+   "t": 2.053340282291174,
+   "rain": 0.6124301986199463,
+   "fade": 0.6844467607637246,
+   "src": 2
+  },
+  {
+   "t": 2.122405182570219,
+   "rain": 0.604665433073778,
+   "fade": 0.7074683941900729,
+   "src": 2
+  },
+  {
+   "t": 2.157507184892893,
+   "rain": 0.6007190172078982,
+   "fade": 0.7191690616309642,
+   "src": 2
+  },
+  {
+   "t": 2.1943589821457863,
+   "rain": 0.5965758769953224,
+   "fade": 0.7314529940485953,
+   "src": 2
+  },
+  {
+   "t": 2.225358184427023,
+   "rain": 0.5930907269862797,
+   "fade": 0.7417860614756742,
+   "src": 2
+  },
+  {
+   "t": 2.256599985063076,
+   "rain": 0.5895783023509156,
+   "fade": 0.7521999950210252,
+   "src": 2
+  },
+  {
+   "t": 2.288275584578514,
+   "rain": 0.586017106971237,
+   "fade": 0.7627585281928378,
+   "src": 2
+  },
+  {
+   "t": 2.319568384438753,
+   "rain": 0.582498948641663,
+   "fade": 0.7731894614795842,
+   "src": 2
+  },
+  {
+   "t": 2.3912077881395817,
+   "rain": 0.5744447391755412,
+   "fade": 0.7970692627131938,
+   "src": 2
+  },
+  {
+   "t": 2.4313984885811806,
+   "rain": 0.5699262158039815,
+   "fade": 0.8104661628603934,
+   "src": 2
+  },
+  {
+   "t": 2.4631990864872932,
+   "rain": 0.5663509672193708,
+   "fade": 0.821066362162431,
+   "src": 2
+  },
+  {
+   "t": 2.4960647858679295,
+   "rain": 0.5626559723787148,
+   "fade": 0.8320215952893097,
+   "src": 2
+  },
+  {
+   "t": 2.527480386197567,
+   "rain": 0.559124007950095,
+   "fade": 0.8424934620658556,
+   "src": 2
+  },
+  {
+   "t": 2.5602967888116837,
+   "rain": 0.5554345554012929,
+   "fade": 0.8534322629372278,
+   "src": 2
+  },
+  {
+   "t": 2.7192237824201584,
+   "rain": 0.5375668564783769,
+   "fade": 0.906407927473386,
+   "src": 2
+  },
+  {
+   "t": 2.7552953846752644,
+   "rain": 0.5335114313166248,
+   "fade": 0.9184317948917547,
+   "src": 2
+  },
+  {
+   "t": 2.791645184159279,
+   "rain": 0.5294247292508398,
+   "fade": 0.9305483947197596,
+   "src": 2
+  },
+  {
+   "t": 2.823355283588171,
+   "rain": 0.525859655146393,
+   "fade": 0.9411184278627236,
+   "src": 2
+  },
+  {
+   "t": 2.894114386290312,
+   "rain": 0.5179044153571585,
+   "fade": 0.9647047954301039,
+   "src": 2
+  },
+  {
+   "t": 2.925926588475704,
+   "rain": 0.5143278621372327,
+   "fade": 0.9753088628252347,
+   "src": 2
+  },
+  {
+   "t": 2.957761388272047,
+   "rain": 0.5107487683337365,
+   "fade": 0.9859204627573489,
+   "src": 2
+  },
+  {
+   "t": 2.9941376857459545,
+   "rain": 0.506659087176139,
+   "fade": 0.9980458952486514,
+   "src": 2
+  },
+  {
+   "t": 3.0286535881459713,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.0622686855494976,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.1331262849271297,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.1645258851349354,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.200266782194376,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.2316064834594727,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.2625337839126587,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.2983610816299915,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.330190982669592,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.406057085841894,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.4429575875401497,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.4773983880877495,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.5095168873667717,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.5410538874566555,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.57735188677907,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.6531648822128773,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.6856153830885887,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.7163803838193417,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.747389782220125,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.778305284678936,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.8155910819768906,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.8895125836133957,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.921816684305668,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.9526644833385944,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 3.9894039817154408,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  },
+  {
+   "t": 4.020521782338619,
+   "rain": 0.506000004262,
+   "fade": 1.0,
+   "src": 2
+  }
+ ],
+ "fog": {
+  "mist": 1.0,
+  "overcast": 0.6,
+  "rain": 0.0
+ },
+ "lifted": 0.9494720933099701,
+ "goal": 0.0,
+ "failures": []
+}

@@ -17,14 +17,14 @@ as the web does). UpdateSnow (every tick, also without the launcher) shows it wh
 calendar's (1 in SEASON.snowMonths), or ForceCover when that is 0…1 (the web's &snow=, tests and captures); it eases
 towards a new real value over SNOW_COVER.ease seconds as the web's shown cover does, and snaps otherwise. It writes
 MPC_LundenVegetation's SnowCover and SnowLies (the hysteresis of snowcover.js lyingNow) for the ground materials
-(python/snow_cover.py) and hands SnowCover and the real temperature (10 °C without real weather, the web's weather.temp ?? 10
-for want of its simulated temperature) to the player's BPC_LundenAudio while its UseSky is on (a test that turns it off
+(python/snow_cover.py) and hands SnowCover and the shown temperature (#2772: real or simulated, the web's weather.temp) to
+the player's BPC_LundenAudio while its UseSky is on (a test that turns it off
 sets them itself); its PickStep chooses the snow steps.
 
 Hoar frost (#2610): FrostTarget is src/frost.js frostCover (temperature, cloud cover, wind, rain, lying snow, the sun's
 height, the slow build-up after sunset) with FROST's numbers (python/frost_cover.py). UpdateFrost (every tick after
-UpdateSnow) feeds it the real hour's temperature, cloud cover, rain and wind (10 °C, i.e. no frost, without real weather: the
-web's simulated temperature is not ported, #2785), the shown snow cover, the sky's SunDirection.Z and its clock (evening:
+UpdateSnow) feeds it the shown temperature, cloud cover, rain and wind (real, else the simulated weather and simTemp, #2772),
+the shown snow cover, the sky's SunDirection.Z and its clock (evening:
 hour ≥ 12), or pins it at ForceFrost when that is 0…1 (the web's &frost=, tests and captures). Like FrostCover.update it
 eases over FROST.ease seconds (Delta ≤ 0 or a forced value snaps) and writes MPC_LundenVegetation's FrostCover (0 below
 0.003) for the frost step of the grass and roof materials.
@@ -37,10 +37,18 @@ the wind sound and later readers (the window coverings, #2752) all follow the sk
 on the sky by someone else (a test, a capture) since the last write hands the wind over for the rest of the visit, as
 WindManual does when set on the actor.
 
-Fallback: without the argument, the file, a row for the hour or a well-formed row nothing is written and the sky keeps its
-own (manual) weather; an hour without data after real hours resets the sky to clear once. A manual toggle on the sky
-(ToggleRain/Snow/Hail/Storm: the sky's values no longer what this actor wrote) hands the weather back to the player for
-the rest of the visit, as the web's forced weather wins over the real one. --check verifies without saving.
+Simulated weather (#2772): without the argument, the file, a row for the hour or a well-formed row the sky gets the web's
+seeded fallback (src/weather.js Weather.state without real data): python/weather_sim.py transcribes showersOn (PlanShowers
+caches the date's and the day before's showers), rainAt (Simulate: the strength, kind and storm now, the cloud from rainAt with
+0.5 h early), simTemp (ClimateTemp, with the sky's Daylight) and valleymist.js mistDensity. A change of source between
+simulated and real eases rain, cloud, temperature and the wind vector over WEATHER.climate.fade seconds (weather.js ease(); the
+old kind stays while its rain fades out; Step is the tick's seconds, 0 snaps). The temperature handed on (the sky, the footsteps,
+the frost) is the shown one: real, simulated, or simTemp for the player's own weather. UpdateMist eases the mist density
+(VALLEY_MIST.ease) into the sky's Mist, which pulls the height fog in (build_lighting.py LIGHT); ForceFog is the web's
+&weather=fog (dry, VALLEY_MIST.fogOvercast, fog 1) and ForceMist (0…1) pins the mist for captures and tests.
+A manual toggle on the sky (ToggleRain/Snow/Hail/Storm: the sky's values no longer what this actor wrote) hands the weather back
+to the player for the rest of the visit, as the web's forced weather wins; an unattended run (automation tests, off-screen
+captures) starts so (Manual), as the web's tests pass &weather=. --check verifies without saving.
 Ends with LUNDEN_REAL_WEATHER_OK.
 """
 import hashlib
@@ -54,6 +62,7 @@ import player_parts as pp
 import snow_cover
 import frost_cover
 import wind_sim
+import weather_sim  # #2772: the simulated fallback weather, simTemp and the valley mist
 import wet_ground  # #2800: the history names (pure: wet-params.json)
 from build_network import join, replace
 from build_network_peers import split
@@ -70,12 +79,15 @@ S, K, T, M = "KismetStringLibrary:", "KismetSystemLibrary:", "KismetStringTableL
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 AUDIO = "/Game/Lunden/Audio/BPC_LundenAudio"
 FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow", "FrostTarget", "UpdateFrost", "ApplyWind",
-             "WriteHistory") + wind_sim.NAMES
+             "WriteHistory", "PlanShowers", "Simulate", "ClimateTemp", "UpdateMist") + wind_sim.NAMES + weather_sim.NAMES
 FIELDS = 16            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z, cover
 SNOW = snow_cover.PARAMS
 FROST = frost_cover.PARAMS
 WIND_RECOMPUTE = 1 / 360  # h: SimWind again after 10 s of game clock (the wind moves ~1e-3 m/s in that time; our pick)
 TABLE_SECONDS = 60.0   # the launcher rewrites the table at most every 5 minutes (WeatherBridge.Refresh)
+WX = weather_sim.params()["weather"]   # #2772: src/config.js WEATHER (via export-weather-sim.mjs)
+VM = weather_sim.params()["mist"]      # #2772: src/config.js VALLEY_MIST
+FADE = float(WX["climate"]["fade"])    # s: weather.js ease() between simulated and real weather
 
 
 def op(g, name, **args):
@@ -157,48 +169,211 @@ def evaluate(bp):
     pp.link(same, pp.inp(entry, "execute"))
 
 
-def apply_weather(bp, sky_class):
-    g, _ = pp.function(bp, "ApplyWeather")
+def stamps(g, sky):
+    """(day, hours): the sky's date as (Y·12 + M)·31 + D and that × 24 + Hour (the throttles' clocks)."""
+    i2d = lambda name: op(g, "Conv_IntToDouble", InInt=g.get(name, SKY, sky))
+    day = op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble",
+             A=i2d("Year"), B=12.0), B=i2d("Month")), B=31.0), B=i2d("Day"))
+    return day, op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=day, B=24.0), B=g.get("Hour", SKY, sky))
+
+
+def sky_of(g, sky_class):
     g.run(ME + "AttachSky")
-    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
-    g.branch(op(g, "Not_PreBool", A=g.get("Manual")))
-    # a manual toggle since our last write hands the weather back to the player
+    return g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+
+
+def plan_showers(bp, sky_class):
+    """#2772: PlanShowers: weather.js showersOn for the sky's date and the day before (shifted −24 h) into ShS/ShE/ShP."""
+    g, _ = pp.function(bp, "PlanShowers")
+    sky = sky_of(g, sky_class)
+    i2d = lambda name: op(g, "Conv_IntToDouble", InInt=g.get(name, SKY, sky))
+    today = g.node_of(ME + "ShowersOn", Year=i2d("Year"), Month=i2d("Month"), Day=i2d("Day"))
+    days = g.node_of(ME + "DaysFrom", Y=i2d("Year"), M=i2d("Month"), D=i2d("Day"))
+    civil = g.node_of(ME + "Civil", Days=op(g, "Subtract_DoubleDouble", A=pp.out(days, "Days"), B=1.0))
+    prev = g.node_of(ME + "ShowersOn", Year=pp.out(civil, "Year"), Month=pp.out(civil, "Month"), Day=pp.out(civil, "Date"))
+    for name in weather_sim.ARRAYS:
+        g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get(name))
+    for node, shift in ((today, 0.0), (prev, -24.0)):
+        for i in range(weather_sim.SLOTS):
+            for name, pin in zip(weather_sim.ARRAYS, (f"S{i}", f"E{i}", f"P{i}")):
+                v = pp.out(node, pin) if name == "ShP" or not shift else op(g, "Add_DoubleDouble", A=pp.out(node, pin), B=shift)
+                g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get(name), NewItem=v)
+
+
+def simulate(bp, sky_class):
+    """#2772: Simulate: Weather.state() without real data: SimRain/SimKind/SimStorm (rainAt now) and SimOvercast
+    (min(1, 1.3 × rainAt with 0.5 h early cloud)); re-planned when the date changes, recomputed after WIND_RECOMPUTE h of clock."""
+    g, _ = pp.function(bp, "Simulate")
+    sky = sky_of(g, sky_class)
+    day, _ = stamps(g, sky)
+    same = g.branch(op(g, "NotEqual_DoubleDouble", A=day, B=g.get("PlanFor")))
+    g.run(ME + "PlanShowers")
+    g.set("PlanFor", stamps(g, sky)[0])
+    g.set("HasWx", False)
+    t = g.fork(None, 900)
+    first = t.set("WxNow", stamps(t, sky)[1])
+    pp.link(g.exec, pp.inp(first, "execute"))
+    pp.link(same, pp.inp(first, "execute"))
+    t.branch(op(t, "BooleanOR", A=op(t, "Not_PreBool", A=t.get("HasWx")),
+                B=op(t, "GreaterEqual_DoubleDouble", A=op(t, "Abs", A=op(t, "Subtract_DoubleDouble", A=t.get("WxNow"), B=t.get("WxStamp"))),
+                     B=WIND_RECOMPUTE)))
+    now = t.node_of(ME + "RainAt", Hour=t.get("Hour", SKY, sky), Early=0.0)
+    cloud = t.node_of(ME + "RainAt", Hour=t.get("Hour", SKY, sky), Early=0.5)
+    for name, source in (("SimRain", pp.out(now, "Rain")), ("SimKind", pp.out(now, "Kind")), ("SimStorm", pp.out(now, "Storm")),
+                         ("SimOvercast", op(t, "FMin", A=1.0, B=op(t, "Multiply_DoubleDouble", A=pp.out(cloud, "Rain"), B=1.3))),
+                         ("WxStamp", t.get("WxNow")), ("HasWx", True)):
+        t.set(name, source)
+
+
+def climate_temp(bp, sky_class):
+    """#2772: ClimateTemp(Kind, Rain, Overcast) → TempVal: weather.js simTemp for the sky's date, hour and daylight, recomputed
+    when the kind changes or the clock has moved WIND_RECOMPUTE h (the web: 4×/s; a slow quantity)."""
+    g, p = pp.function(bp, "ClimateTemp", [("Kind", pp.INT), ("Rain", pp.REAL), ("Overcast", pp.REAL)])
+    sky = sky_of(g, sky_class)
+    g.set("WxNow", stamps(g, sky)[1])
+    g.branch(op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("HasTemp")),
+                B=op(g, "BooleanOR", A=op(g, "NotEqual_IntInt", A=p["Kind"], B=g.get("TempKind")),
+                     B=op(g, "GreaterEqual_DoubleDouble", A=op(g, "Abs", A=op(g, "Subtract_DoubleDouble", A=g.get("WxNow"), B=g.get("TempStamp"))),
+                          B=WIND_RECOMPUTE))))
+    i2d = lambda name: op(g, "Conv_IntToDouble", InInt=g.get(name, SKY, sky))
+    temp = g.node_of(ME + "SimTemp", Year=i2d("Year"), Month=i2d("Month"), Day=i2d("Day"), Hour=g.get("Hour", SKY, sky), Kind=p["Kind"],
+                     Rain=p["Rain"], Overcast=p["Overcast"], Daylight=op(g, "FMax", A=g.get("Daylight", SKY, sky), B=0.0))
+    for name, source in (("TempVal", pp.out(temp, "Temp")), ("TempStamp", g.get("WxNow")), ("TempKind", p["Kind"]), ("HasTemp", True)):
+        g.set(name, source)
+
+
+def eased(g, start, target):
+    """weather.js ease(): from + (to − from) × fade while Fade < 1, else the target."""
+    return op(g, "SelectFloat", A=lerp(g, start, target, g.get("Fade")), B=target, bPickA=op(g, "Less_DoubleDouble", A=g.get("Fade"), B=1.0))
+
+
+def write_sky(g, sky, overcast):
+    """The shown weather onto the sky: Rain (rain or hail), Snow, Hail, Storm, WeatherOvercast and Temperature."""
+    falls = op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=g.get("OutKind"), B=1), B=op(g, "EqualEqual_IntInt", A=g.get("OutKind"), B=3))
+    g.set("LastRain", op(g, "SelectFloat", A=g.get("OutRain"), B=0.0, bPickA=falls))
+    g.set("LastSnow", op(g, "SelectFloat", A=g.get("OutRain"), B=0.0, bPickA=op(g, "EqualEqual_IntInt", A=g.get("OutKind"), B=2)))
+    g.set("LastHail", op(g, "EqualEqual_IntInt", A=g.get("OutKind"), B=3))
+    g.set("LastStorm", g.get("OutStorm"))
+    for name, source in (("Rain", g.get("LastRain")), ("Snow", g.get("LastSnow")), ("Hail", g.get("LastHail")),
+                         ("Storm", g.get("LastStorm")), ("WeatherOvercast", overcast),
+                         ("Temperature", g.get("OutTemp"))):  # #2800: the wet ground dries with the shown temperature, as on the web
+        g.set(name, source, SKY, sky)
+
+
+def apply_weather(bp, sky_class):
+    """ApplyWeather: weather.js state() + ease(): a forced fog (ForceFog), the player's own weather (Manual), the real hour
+    (Evaluate) or the simulated fallback (Simulate, #2772); a change between simulated and real eases over
+    WEATHER.climate.fade s (Step: the tick's seconds; 0 snaps, as the first frame and tests); then written to the sky."""
+    g, _ = pp.function(bp, "ApplyWeather")
+    sky = sky_of(g, sky_class)
+    # a manual toggle since our last write hands the weather back to the player (the web's forced weather wins)
+    wrote = op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=g.get("Src"), B=1), B=op(g, "EqualEqual_IntInt", A=g.get("Src"), B=2))
     changed = op(g, "BooleanOR", A=op(g, "BooleanOR", A=op(g, "NotEqual_DoubleDouble", A=g.get("Rain", SKY, sky), B=g.get("LastRain")),
                                       B=op(g, "NotEqual_DoubleDouble", A=g.get("Snow", SKY, sky), B=g.get("LastSnow"))),
                  B=op(g, "BooleanOR", A=op(g, "NotEqual_BoolBool", A=g.get("Hail", SKY, sky), B=g.get("LastHail")),
                       B=op(g, "NotEqual_BoolBool", A=g.get("Storm", SKY, sky), B=g.get("LastStorm"))))
-    took = g.branch(op(g, "Not_PreBool", A=op(g, "BooleanAND", A=g.get("Real"), B=changed)))
-    manual = g.fork(took, 600)
-    manual.set("Manual", True)
-    manual.set("Real", False)
-    manual.set("WeatherOvercast", -1.0, SKY, sky)
-    manual.set("Temperature", 10.0, SKY, sky)  # #2800: the web's weather.temp ?? 10 (its simulated temperature is not ported)
+    took = g.branch(op(g, "Not_PreBool", A=op(g, "BooleanAND", A=op(g, "BooleanAND", A=wrote, B=changed),
+                                                  B=op(g, "Not_PreBool", A=g.get("ForceFog")))))
+    handed = g.fork(took, 500)
+    handed.set("Manual", True)
+    handed.set("WeatherOvercast", -1.0, SKY, sky)
+    to_manual = handed.exec
+    fogged = g.branch(op(g, "Not_PreBool", A=g.get("ForceFog")))
+    manual = g.branch(op(g, "Not_PreBool", A=g.get("Manual")))
     found = g.node_of(ME + "Evaluate", Year=g.get("Year", SKY, sky), Month=g.get("Month", SKY, sky), Day=g.get("Day", SKY, sky),
                       Hour=g.get("Hour", SKY, sky))
     missing = g.branch(pp.out(found, "Found"))
-    # no data for this hour: the fallback weather (once clear, if real weather was shown)
-    gone = g.fork(missing, 900)
-    gone.branch(gone.get("Real"))
-    for name, value in (("Rain", 0.0), ("Snow", 0.0), ("Hail", False), ("Storm", False), ("WeatherOvercast", -1.0), ("Temperature", 10.0)):
-        gone.set(name, value, SKY, sky)
-    gone.set("Real", False)
-    kind = g.get("Kind")
-    snow = op(g, "EqualEqual_IntInt", A=kind, B=2)
-    hail = op(g, "EqualEqual_IntInt", A=kind, B=3)
-    falls = op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=kind, B=1), B=hail)
-    rain_out = op(g, "SelectFloat", A=g.get("Rain"), B=0.0, bPickA=falls)
-    snow_out = op(g, "SelectFloat", A=g.get("Rain"), B=0.0, bPickA=snow)
-    g.set("LastRain", rain_out)
-    g.set("LastSnow", snow_out)
-    g.set("LastHail", hail)
-    g.set("LastStorm", g.get("Storm"))
-    for name, source in (("Rain", g.get("LastRain")), ("Snow", g.get("LastSnow")), ("Hail", g.get("LastHail")),
-                         ("Storm", g.get("LastStorm")), ("WeatherOvercast", g.get("Overcast")),
-                         ("Temperature", g.get("Temperature"))):  # #2800: the wet ground dries with the real temperature, as on the web
-        g.set(name, source, SKY, sky)
     g.set("Real", True)
-    g.branch(g.get("HasWind"))
-    set_wind(g, sky, g.get("WindX"), g.get("WindZ"))
+    g.set("NewSrc", 2)
+    real_done = g.exec
+    # no data for this hour: the simulated weather (#2772)
+    s = g.fork(missing, 900)
+    s.run(ME + "Simulate")
+    for name, source in (("Rain", s.get("SimRain")), ("Kind", s.get("SimKind")), ("Storm", s.get("SimStorm")),
+                         ("Overcast", s.get("SimOvercast")), ("HasWind", False), ("Real", False), ("NewSrc", 1)):
+        s.set(name, source)
+    s.run(ME + "ClimateTemp", Kind=s.get("Kind"), Rain=s.get("Rain"), Overcast=s.get("Overcast"))
+    s.set("Temperature", s.get("TempVal"))
+    sim_done = s.exec
+    # the common tail: a change of source starts the ease from what was shown
+    t = g.fork(None, 1300)
+    first = t.set("Switched", op(t, "NotEqual_IntInt", A=t.get("NewSrc"), B=t.get("Src")))
+    pp.link(real_done, pp.inp(first, "execute"))
+    pp.link(sim_done, pp.inp(first, "execute"))
+    same = t.branch(t.get("Switched"))
+    ease_ok = op(t, "BooleanAND", A=op(t, "BooleanOR", A=op(t, "EqualEqual_IntInt", A=t.get("Src"), B=1), B=op(t, "EqualEqual_IntInt", A=t.get("Src"), B=2)),
+                 B=op(t, "Greater_DoubleDouble", A=t.get("Step"), B=0.0))
+    t.set("Fade", op(t, "SelectFloat", A=0.0, B=1.0, bPickA=ease_ok))
+    for name in ("Rain", "Overcast", "Temp", "Kind", "Storm", "WindX", "WindZ"):
+        t.set("From" + name, t.get("Out" + name))
+    t.set("Src", t.get("NewSrc"))
+    e = t.fork(None, 1700)
+    first = e.set("Fade", op(e, "FMin", A=op(e, "Add_DoubleDouble", A=e.get("Fade"), B=op(e, "Divide_DoubleDouble", A=e.get("Step"), B=FADE)), B=1.0))
+    pp.link(same, pp.inp(first, "execute"))
+    pp.link(t.exec, pp.inp(first, "execute"))
+    e.set("OutRain", eased(e, e.get("FromRain"), e.get("Rain")))
+    keep = op(e, "BooleanAND", A=op(e, "BooleanAND", A=op(e, "Less_DoubleDouble", A=e.get("Fade"), B=1.0), B=op(e, "EqualEqual_IntInt", A=e.get("Kind"), B=0)),
+              B=op(e, "BooleanAND", A=op(e, "NotEqual_IntInt", A=e.get("FromKind"), B=0), B=op(e, "Greater_DoubleDouble", A=e.get("OutRain"), B=0.01)))
+    e.set("Keep", keep)  # (the kind of the old rain stays while it fades out)
+    e.set("OutKind", op(e, "SelectInt", A=e.get("FromKind"), B=e.get("Kind"), bPickA=e.get("Keep")))
+    e.set("OutStorm", op(e, "BooleanOR", A=op(e, "BooleanAND", A=e.get("Keep"),
+                                              B=op(e, "BooleanAND", A=e.get("FromStorm"), B=op(e, "Greater_DoubleDouble", A=e.get("OutRain"), B=0.5))),
+                         B=op(e, "BooleanAND", A=op(e, "Not_PreBool", A=e.get("Keep")), B=e.get("Storm"))))
+    e.set("OutOvercast", eased(e, e.get("FromOvercast"), e.get("Overcast")))
+    e.set("OutTemp", eased(e, e.get("FromTemp"), e.get("Temperature")))
+    write_sky(e, sky, e.get("OutOvercast"))
+    e.set("Fog", 0.0)
+    # the player's own weather stays on the sky; the temperature is simTemp for what falls (snow ≤ forcedSnow, as &weather=snow)
+    m = g.fork(None, 2100)
+    m_first = m.set("Real", False)
+    pp.link(manual, pp.inp(m_first, "execute"))
+    pp.link(to_manual, pp.inp(m_first, "execute"))
+    m.set("OutRain", op(m, "FMax", A=m.get("Rain", SKY, sky), B=m.get("Snow", SKY, sky)))
+    rains = op(m, "SelectInt", A=1, B=0, bPickA=op(m, "Greater_DoubleDouble", A=m.get("Rain", SKY, sky), B=0.0))
+    snows = op(m, "SelectInt", A=2, B=rains, bPickA=op(m, "Greater_DoubleDouble", A=m.get("Snow", SKY, sky), B=0.0))
+    m.set("OutKind", op(m, "SelectInt", A=3, B=snows, bPickA=m.get("Hail", SKY, sky)))
+    m.set("OutOvercast", op(m, "SelectFloat", A=1.0, B=0.0, bPickA=op(m, "Greater_DoubleDouble", A=m.get("OutRain"), B=0.0)))
+    m.set("OutStorm", m.get("Storm", SKY, sky))
+    m.run(ME + "ClimateTemp", Kind=m.get("OutKind"), Rain=m.get("OutRain"), Overcast=m.get("OutOvercast"))
+    m.set("OutTemp", op(m, "SelectFloat", A=op(m, "FMin", A=m.get("TempVal"), B=float(WX["climate"]["forcedSnow"])), B=m.get("TempVal"),
+                        bPickA=op(m, "EqualEqual_IntInt", A=m.get("OutKind"), B=2)))
+    m.set("Temperature", m.get("OutTemp"), SKY, sky)
+    for name, value in (("Src", 3), ("Fade", 1.0), ("Fog", 0.0)):
+        m.set(name, value)
+    # a forced fog (the web's &weather=fog, WMO 45/48): dry, VALLEY_MIST.fogOvercast cloud, fog 1
+    f = g.fork(None, 2500)
+    f_first = f.set("Real", False)
+    pp.link(fogged, pp.inp(f_first, "execute"))
+    for name, value in (("OutRain", 0.0), ("OutKind", 0), ("OutStorm", False), ("OutOvercast", float(VM["fogOvercast"]))):
+        f.set(name, value)
+    f.run(ME + "ClimateTemp", Kind=0, Rain=0.0, Overcast=f.get("OutOvercast"))
+    f.set("OutTemp", f.get("TempVal"))
+    write_sky(f, sky, f.get("OutOvercast"))
+    for name, value in (("Src", 3), ("Fade", 1.0), ("Fog", 1.0)):
+        f.set(name, value)
+
+
+def update_mist(bp, sky_class):
+    """#2772: UpdateMist(Delta): weather.js updateMist: valleymist.js mistDensity (Fog: the forced fog; temperature, wind, rain
+    and cloud as shown; the sun's height; before noon; the date's seeded chance) eased over VALLEY_MIST.ease s (forced or
+    manual weather, Delta ≤ 0 and the first frame snap) into the sky's Mist, or ForceMist when that is 0…1 (captures, tests)."""
+    g, p = pp.function(bp, "UpdateMist", [("Delta", pp.REAL)])
+    sky = sky_of(g, sky_class)
+    sun = g.node_of(M + "BreakVector", InVec=g.get("SunDirection", SKY, sky))
+    i2d = lambda name: op(g, "Conv_IntToDouble", InInt=g.get(name, SKY, sky))
+    target = g.node_of(ME + "MistDensity", Fog=g.get("Fog"), Temp=g.get("OutTemp"), Wind=g.get("WindSpeed", SKY, sky), Rain=g.get("OutRain"),
+                       Overcast=g.get("OutOvercast"), SunY=pp.out(sun, "Z"), Morning=op(g, "Less_DoubleDouble", A=g.get("Hour", SKY, sky), B=12.0),
+                       Year=i2d("Year"), Month=i2d("Month"), Day=i2d("Day"))
+    g.set("MistGoal", pp.out(target, "D"))
+    snap = op(g, "BooleanOR", A=op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("MistShown")), B=op(g, "LessEqual_DoubleDouble", A=p["Delta"], B=0.0)),
+              B=op(g, "BooleanOR", A=g.get("ForceFog"), B=g.get("Manual")))
+    mist = g.get("Mist")
+    step = op(g, "Add_DoubleDouble", A=mist, B=op(g, "Multiply_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=g.get("MistGoal"), B=mist),
+                                                   B=op(g, "FMin", A=1.0, B=op(g, "Divide_DoubleDouble", A=p["Delta"], B=float(VM["ease"])))))
+    g.set("Mist", op(g, "SelectFloat", A=g.get("MistGoal"), B=step, bPickA=snap))
+    g.set("MistShown", True)
+    forced = op(g, "GreaterEqual_DoubleDouble", A=g.get("ForceMist"), B=0.0)
+    g.set("Mist", op(g, "SelectFloat", A=op(g, "FClamp", Value=g.get("ForceMist"), Min=0.0, Max=1.0), B=g.get("Mist"), bPickA=forced), SKY, sky)
 
 
 def write_history(bp, sky_class):
@@ -258,16 +433,14 @@ def set_wind(g, sky, x, z):
 
 
 def apply_wind(bp, sky_class):
-    """ApplyWind: windsim.js simWind on the sky whenever the real weather gave it no wind (weather.js state(): `if (!s.wind)`)."""
+    """ApplyWind: the real hour's wind, else windsim.js simWind (weather.js state(): `if (!s.wind)`), eased with the weather
+    when the source changes (#2772), onto the sky."""
     g, _ = pp.function(bp, "ApplyWind")
-    g.run(ME + "AttachSky")
-    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    sky = sky_of(g, sky_class)
     g.branch(op(g, "Not_PreBool", A=g.get("WindManual")))
-    real = op(g, "BooleanAND", A=op(g, "BooleanAND", A=g.get("Real"), B=g.get("HasWind")), B=op(g, "Not_PreBool", A=g.get("Manual")))
-    sim = g.branch(real)  # (continues on real wind; the simulated one on the else pin)
-    # the real wind: ApplyWeather wrote it this tick; remember it, so only someone else's change counts as a hand-over
-    for name, source in (("LastWindSpeed", g.get("WindSpeed", SKY, sky)), ("LastWindFrom", g.get("WindFromDeg", SKY, sky)), ("WroteWind", True)):
-        g.set(name, source)
+    g.set("RealWind", op(g, "BooleanAND", A=op(g, "BooleanAND", A=g.get("Real"), B=g.get("HasWind")), B=op(g, "Not_PreBool", A=g.get("Manual"))))
+    sim = g.branch(g.get("RealWind"))  # (continues on real wind; the simulated one on the else pin)
+    real_done = g.exec
     s = g.fork(sim, 700)
     changed = op(s, "BooleanAND", A=s.get("WroteWind"),
                  B=op(s, "BooleanOR", A=op(s, "NotEqual_DoubleDouble", A=s.get("WindSpeed", SKY, sky), B=s.get("LastWindSpeed")),
@@ -278,9 +451,7 @@ def apply_wind(bp, sky_class):
     # or the storm changed), else the last vector stays (the wind moves ~1e-3 m/s in that time)
     i2d = lambda name: op(s, "Conv_IntToDouble", InInt=s.get(name, SKY, sky))
     falls = op(s, "FMax", A=s.get("Rain", SKY, sky), B=s.get("Snow", SKY, sky))
-    stamp = op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble",
-               A=op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=i2d("Year"), B=12.0), B=i2d("Month")), B=31.0), B=i2d("Day")), B=24.0),
-               B=s.get("Hour", SKY, sky))
+    stamp = stamps(s, sky)[1]
     stale = op(s, "BooleanOR", A=op(s, "Not_PreBool", A=s.get("HasSim")),
                B=op(s, "BooleanOR", A=op(s, "GreaterEqual_DoubleDouble", A=op(s, "Abs", A=op(s, "Subtract_DoubleDouble", A=stamp, B=s.get("SimStamp"))),
                                        B=WIND_RECOMPUTE),
@@ -294,10 +465,15 @@ def apply_wind(bp, sky_class):
     for name, source in (("SimStamp", stamp), ("SimFalls", falls), ("SimStorm", s.get("Storm", SKY, sky))):
         s.set(name, source)
     s.set("HasSim", True)
-    first = set_wind(s, sky, s.get("SimX"), s.get("SimZ"))
-    pp.link(keep, pp.inp(first, "execute"))
-    for name, source in (("LastWindSpeed", s.get("WindSpeed", SKY, sky)), ("LastWindFrom", s.get("WindFromDeg", SKY, sky)), ("WroteWind", True)):
-        s.set(name, source)
+    # the tail: the target vector, eased from the shown one while the source changes (weather.js ease: the wind as a vector)
+    t = g.fork(None, 1500)
+    first = t.set("OutWindX", eased(t, t.get("FromWindX"), op(t, "SelectFloat", A=t.get("WindX"), B=t.get("SimX"), bPickA=t.get("RealWind"))))
+    for pin in (real_done, s.exec, keep):
+        pp.link(pin, pp.inp(first, "execute"))
+    t.set("OutWindZ", eased(t, t.get("FromWindZ"), op(t, "SelectFloat", A=t.get("WindZ"), B=t.get("SimZ"), bPickA=t.get("RealWind"))))
+    set_wind(t, sky, t.get("OutWindX"), t.get("OutWindZ"))
+    for name, source in (("LastWindSpeed", t.get("WindSpeed", SKY, sky)), ("LastWindFrom", t.get("WindFromDeg", SKY, sky)), ("WroteWind", True)):
+        t.set(name, source)
 
 
 def update_snow(bp, sky_class):
@@ -339,7 +515,7 @@ def update_snow(bp, sky_class):
     audio = pp.cast_component(g, found, AUDIO)
     g.branch(g.get("UseSky", pp.class_path(AUDIO), audio))  # (UseSky off: a test sets the weather itself)
     g.set("SnowCover", g.get("SnowCover"), pp.class_path(AUDIO), audio)
-    g.set("Temperature", op(g, "SelectFloat", A=g.get("Temperature"), B=10.0, bPickA=real), pp.class_path(AUDIO), audio)
+    g.set("Temperature", g.get("OutTemp"), pp.class_path(AUDIO), audio)  # (#2772: weather.temp: real, or simTemp)
 
 
 def ramp(g, a, b, x):
@@ -375,8 +551,8 @@ def update_frost(bp, sky_class):
     own = op(g, "Sqrt", A=op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=x, B=x), B=op(g, "Multiply_DoubleDouble", A=z, B=z)))
     wind = op(g, "SelectFloat", A=own, B=g.get("WindSpeed", SKY, sky), bPickA=op(g, "BooleanAND", A=real, B=g.get("HasWind")))
     sun = g.node_of(M + "BreakVector", InVec=g.get("SunDirection", SKY, sky))
-    target = g.node_of(ME + "FrostTarget", Temp=op(g, "SelectFloat", A=g.get("Temperature"), B=10.0, bPickA=real),
-                       Overcast=g.get("Overcast"), Wind=wind, Rain=op(g, "SelectFloat", A=g.get("Rain"), B=0.0, bPickA=real),
+    target = g.node_of(ME + "FrostTarget", Temp=g.get("OutTemp"),  # (#2772: the shown weather, real or simulated, as weather.js hands it)
+                       Overcast=g.get("OutOvercast"), Wind=wind, Rain=g.get("OutRain"),
                        Snow=g.get("SnowCover"), SunY=pp.out(sun, "Z"),
                        Evening=op(g, "GreaterEqual_DoubleDouble", A=g.get("Hour", SKY, sky), B=12.0))
     forced = op(g, "GreaterEqual_DoubleDouble", A=g.get("ForceFrost"), B=0.0)
@@ -394,7 +570,8 @@ def update_frost(bp, sky_class):
 
 def control_class():
     signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in
-                                         (Path(__file__), Path(wind_sim.__file__), wind_sim.PARAMS_FILE))
+                                         (Path(__file__), Path(wind_sim.__file__), wind_sim.PARAMS_FILE,
+                                                                      Path(weather_sim.__file__), weather_sim.PARAMS_FILE))
                                + repr(sorted(FROST.items())).encode("utf-8")).hexdigest()  # (#2610: and the frost numbers; #2612: the wind)
     bp = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if bp and ASSETS.get_metadata_tag(bp, TAG) == signature and ASSETS.does_asset_exist(TABLE) and "--force" not in sys.argv:
@@ -419,6 +596,8 @@ def control_class():
         raise RuntimeError("BP_LundenSky has no WeatherOvercast input yet: rebuild it with build_lighting.py --force")
     if not u.get_default_object(sky_class).get_editor_property("HistBase") == -1:
         raise RuntimeError("BP_LundenSky has no catch-up history (#2800) yet: rebuild it with build_lighting.py")
+    if u.get_default_object(sky_class).get_editor_property("MistTint") <= 0:
+        raise RuntimeError("BP_LundenSky has no valley mist input (#2772) yet: rebuild it with build_lighting.py")
     pp.variables(bp, {"TableAsset": BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
                       "Sky": BP.get_object_reference_type(u.Actor.static_class()), "WeatherFile": pp.STRING,
                       "HasTable": pp.BOOL, "Real": pp.BOOL, "Manual": pp.BOOL, "Key": pp.STRING, "LastKey": pp.STRING,
@@ -431,21 +610,37 @@ def control_class():
                       "WindManual": pp.BOOL, "WroteWind": pp.BOOL, "LastWindSpeed": pp.REAL,
                       "LastWindFrom": pp.REAL, "SimX": pp.REAL, "SimZ": pp.REAL, "HasSim": pp.BOOL,
                       "SimStamp": pp.REAL, "SimFalls": pp.REAL, "SimStorm": pp.BOOL,
-                      "HistFor": pp.INT, "HistDirty": pp.BOOL, **{n: pp.array(pp.REAL) for n in wet_ground.HISTORY}})
-    for name in ("WeatherFile", "Manual", "ForceCover", "Shown", "ForceFrost", "FrostCover", "WindManual", "WroteWind"):  # (instance-editable for tests/captures that hand it a table or reset it)
+                      "HistFor": pp.INT, "HistDirty": pp.BOOL, **{n: pp.array(pp.REAL) for n in wet_ground.HISTORY},
+                      # #2772: the source and its ease, the shown weather, the simulated weather's caches and the valley mist
+                      "Step": pp.REAL, "Src": pp.INT, "NewSrc": pp.INT, "Switched": pp.BOOL, "Fade": pp.REAL, "Keep": pp.BOOL,
+                      "RealWind": pp.BOOL, "FromKind": pp.INT, "FromStorm": pp.BOOL, "OutKind": pp.INT, "OutStorm": pp.BOOL,
+                      **{p + n: pp.REAL for p in ("From", "Out") for n in ("Rain", "Overcast", "Temp", "WindX", "WindZ")},
+                      "PlanFor": pp.REAL, "HasWx": pp.BOOL, "WxNow": pp.REAL, "WxStamp": pp.REAL, "SimRain": pp.REAL, "SimKind": pp.INT,
+                      "SimStorm": pp.BOOL, "SimOvercast": pp.REAL, "TempVal": pp.REAL, "TempStamp": pp.REAL, "TempKind": pp.INT,
+                      "HasTemp": pp.BOOL, "Fog": pp.REAL, "Mist": pp.REAL, "MistGoal": pp.REAL, "MistShown": pp.BOOL,
+                      "ForceFog": pp.BOOL, "ForceMist": pp.REAL})
+    for name in ("WeatherFile", "Manual", "ForceCover", "Shown", "ForceFrost", "FrostCover", "WindManual", "WroteWind", "ForceFog", "ForceMist", "MistShown", "Step", "HasTable", "Mist"):  # (instance-editable for tests/captures that hand it a table or reset it)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     read_table(bp)
     attach_sky(bp)
     evaluate(bp)
-    apply_weather(bp, sky_class)
     update_snow(bp, sky_class)
     frost_target(bp)
     update_frost(bp, sky_class)
     wind_sim.build(bp, ME)
+    weather_sim.build(bp, ME)
+    plan_showers(bp, sky_class)
+    simulate(bp, sky_class)
+    climate_temp(bp, sky_class)
+    apply_weather(bp, sky_class)
     apply_wind(bp, sky_class)
     write_history(bp, sky_class)
+    update_mist(bp, sky_class)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    # #2772: unattended runs (automation tests, off-screen captures) keep the sky's own weather, as the web's tests pass &weather=;
+    # a test of the simulated weather hands it back with Manual false
+    g.set("Manual", op(g, "BooleanOR", A=g.get("Manual"), B=g.pure(K + "IsUnattended")))
     parse = g.node_of(K + "ParseParamValue", InString=g.pure(K + "GetCommandLine"), InParam="-LundenWeatherBridge=")
     g.branch(pp.out(parse, "ReturnValue"))
     path = replace(g, pp.out(parse, "OutValue"), [("%29", ")"), ("%2C", ","), ("%20", " "), ("%25", "%")])
@@ -455,13 +650,13 @@ def control_class():
     g.run(ME + "ReadTable")
     g.run(K + "K2_SetTimer", FunctionName="ReadTable", Time=TABLE_SECONDS, bLooping=True, bMaxOncePerFrame=True)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
-    skip = g.branch(op(g, "Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("WeatherFile"))))
-    g.run(ME + "ApplyWeather")
-    snow = g.run(ME + "UpdateSnow", Delta=pp.out(tick, "DeltaSeconds"))  # (the calendar's cover also without real weather)
-    pp.link(skip, pp.inp(snow, "execute"))
+    g.set("Step", pp.out(tick, "DeltaSeconds"))
+    g.run(ME + "ApplyWeather")  # (#2772: real, else the simulated fallback, also without the launcher)
+    g.run(ME + "UpdateSnow", Delta=pp.out(tick, "DeltaSeconds"))  # (the calendar's cover also without real weather)
     g.run(ME + "UpdateFrost", Delta=pp.out(tick, "DeltaSeconds"))  # #2610: after the snow cover (no frost under snow)
     g.run(ME + "ApplyWind")  # (#2612: the simulated wind whenever the hour has no real wind)
     g.run(ME + "WriteHistory")  # (#2800: the history the sky's catch-up after a clock jump asks for)
+    g.run(ME + "UpdateMist", Delta=pp.out(tick, "DeltaSeconds"))  # (#2772: after the wind it reads)
     pp.compiled(bp)
     table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
     if not table:
@@ -470,7 +665,8 @@ def control_class():
             raise RuntimeError("Could not save the real weather's string table")
     u.get_default_object(bp.generated_class()).set_editor_properties(
         {"TableAsset": table, "TableId": u.StringTableLibrary.get_table_id(table), "Temperature": 10.0, "Overcast": -1.0,
-         "ForceCover": -1.0, "ForceFrost": -1.0, **wind_sim.defaults()})
+         "ForceCover": -1.0, "ForceFrost": -1.0, **wind_sim.defaults(), **weather_sim.defaults(),
+         "Fade": 1.0, "OutTemp": 10.0, "PlanFor": -1.0, "ForceMist": -1.0})
     ASSETS.set_metadata_tag(bp, TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the real weather")

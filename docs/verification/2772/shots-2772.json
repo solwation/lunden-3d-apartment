@@ -1,0 +1,8 @@
+{
+  "about": "#2772: the street east of START on 21 June 2026 14:00 (snow and frost off): the web's forced fog (&weather=fog: dry, VALLEY_MIST.fogOvercast cloud, mist 1 below VALLEY_MIST.windFog's wind) and clear weather, as BP_LundenRealWeather's ForceFog hands them to the sky (Mist 1, WeatherOvercast 0.6).",
+  "views": [{"id": "fog-east", "x": 2.875, "z": -12, "feetY": 0, "yawDeg": 90, "pitchDeg": 2, "lighting": "day"}],
+  "shots": [
+    { "name": "street-fog", "camera": "fog-east", "date": [2026, 6, 21], "hour": 14, "lamps": "none", "weather": "fog", "mist": 1, "snow": 0, "frost": 0 },
+    { "name": "street-clear", "camera": "fog-east", "date": [2026, 6, 21], "hour": 14, "lamps": "none", "weather": "clear", "mist": 0, "snow": 0, "frost": 0 }
+  ]
+}

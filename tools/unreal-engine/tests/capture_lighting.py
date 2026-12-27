@@ -152,6 +152,8 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
                      ("Wet", 1.0 if weather == "rain" else 0.0), ("Pool", 1.0 if weather == "rain" else 0.0),
                      ("Ripple", 1.0 if weather == "rain" else 0.0),  # #2799: rings and splashes while it rains (StepRipple settled)
                      *zip(("Wet", "Pool"), map(float, shot.get("wet") or ())),  # #2611: a shot's own film and puddles
+                     # #2772: a shot's valley mist (the web's day.mist) and a forced fog's cloud (VALLEY_MIST.fogOvercast)
+                     ("Mist", float(shot.get("mist", 0.0))), ("WeatherOvercast", 0.6 if weather == "fog" else -1.0),
                      ("CloudOffsetX", 0.0), ("CloudOffsetY", 0.0)):
             # NEVER notify: a property change in the editor world re-runs the construction script, which resets the lights
             sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)

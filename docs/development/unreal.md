@@ -519,6 +519,11 @@ tools/unreal-engine/export-wind.mjs           writes/checks wind-params.json: WI
 tools/unreal-engine/python/wind_sim.py        windsim.js simWind as pure Blueprint functions for BP_LundenRealWeather (#2612)
 tools/unreal-engine/tests/wind_sim_check.py   SimWind and ApplyWind against wind-params.json, headless (#2612)
 tools/unreal-engine/tests/test_wind_sim_live.py  PIE: the sky, MPC_LundenWeather wind and the wind sound follow simWind (#2612)
+tools/unreal-engine/export-weather-sim.mjs    writes/checks weather-sim-params.json: WEATHER, VALLEY_MIST and the web's answers (Node) (#2772)
+tools/unreal-engine/python/weather_sim.py     showersOn/rainAt/simTemp/mistDensity as Blueprint functions for BP_LundenRealWeather (#2772)
+tools/unreal-engine/tests/test_weather_sim.py the folded transcription against weather-sim-params.json (Python, no UE) (#2772)
+tools/unreal-engine/tests/weather_sim_check.py  the Blueprint functions, the sky, the source fade and the mist, headless (#2772)
+tools/unreal-engine/tests/test_weather_sim_live.py  PIE: the sky's weather = the web's fallback hour by hour, crossfade, fog (#2772)
 tools/unreal-engine/export-audio.mjs          writes/checks audio-params.json: FOOTSTEPS, strides, WIND_SOUND, AMBIENT_BED, ROOM_REVERB,
                                    the river line and the web's own sound-function answers (Node, no browser) (#2287);
                                    hail and the thunder measured from the web's sfx.thunder (#2402)
@@ -4334,8 +4339,8 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   ground, autumn leaves on grass or gravel, else the surface). Then it plays that profile's MetaSound with
   `PlaySound2D` at `FOOTSTEPS.gain` × the web master, and records `StepCount`, `LastProfile` and `LastStepSound`. The weather comes from
   the world's `BP_LundenSky` (`WindSpeed`, `Wet`, `Month`, `Hour`; `UseSky` off lets a test set them). `SnowCover` and
-  `Temperature` come from `BP_LundenRealWeather` (#2609: the snow cover, and the real temperature or 10 °C, the web's
-  `weather.temp ?? 10`) while `UseSky` is on.
+  `Temperature` come from `BP_LundenRealWeather` (#2609: the snow cover; #2772: the shown temperature, real or the web's
+  simulated `simTemp`, the web's `weather.temp`) while `UseSky` is on.
 - **Wind and outdoor bed** (`MS_LundenWind`, `MS_LundenAmbience`, looping, started with `SpawnSound2D` at BeginPlay).
   Every `WIND_SOUND.every` (0.25 s) the component computes `windSoundParams` from the sky's wind and the web's gust
   sweep. The other inputs are the month's leaf cover and `treeNearness` to the exported trees. The component also
@@ -4465,7 +4470,7 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   Blueprint, a pure node runs again for every reader, so the moved distance is stored before `LastPos` moves on. A PIE
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
-- **Remaining audio work** includes the simulated temperature for the cold snow step without real weather (#2609 follow-up), landing sounds (#2293), music, radios,
+- **Remaining audio work** includes landing sounds (#2293), music, radios,
   animals, occlusion for the Nerf sounds (they keep their own attenuation) and the lift hum's room send (dry on the web, #2790). The positioned window voices
   use the wind model through each open sash.
 
@@ -4793,17 +4798,17 @@ sky's brightness and the locked exposure.
   into the sky's `HistRA`/`HistKA`/`HistRB`/`HistKB` and `HistBase`, and `WetFallAt` blends them as `RealWeather.at`;
   with the player's own weather or no table (`HistBase` −2) it is the sky's weather now, as the web's forced weather. A
   jump waits up to two ticks for the history, since the shared clock can move after the real weather actor has ticked.
-  The real weather now also hands the sky its temperature (10 °C without it), so the ground dries as on the web.
+  The real weather now also hands the sky its temperature (since #2772 the simulated one without it), so the ground dries as on the web.
   The web's history in a browser east of UTC shifts `dayShape` by the time-zone offset (#2851); Unreal uses the local hour.
-  Not ported: the seeded calendar for hours without real data (they count as dry). Check: the fixture's 103 `jump` rows
+  Not ported: the seeded calendar in the catch-up history (the sky shows it live since #2772, but a jump over hours
+  without real data still integrates the weather now, `HistBase` −2). Check: the fixture's 103 `jump` rows
   (`GroundWetness.update` on the launcher's fixture month: three hours of rain, jumps of 2, 3, 6, 12 and 20 h, back
   5 h, on after a jump, from before the rain to after it, the player's clear or rainy weather) in `wet_ground_check.py`. Results:
   [#2800 verification](../verification/2800/README.md). *Not ported (follow-up):* car paint, wood and metal, and the backdrops.
   `capture-web-views.cjs` takes `&wet=film,puddles[,rain]` and `&weather=`, `capture_streamed.py` a shot's `wet`, and a
   `rain` shot sets `Ripple` 1 in `capture_lighting.py` (the streamed ticked picture keeps the sky dry: falling rain never
   lets it settle).
-  Not ported: the seeded
-  shower calendar, separate hail-particle visuals and frost (snow cover: #2609 below). `WeatherOvercast` (default −1) is the real
+  Not ported: separate hail-particle visuals (the seeded shower calendar: #2772, snow cover: #2609, frost: #2610 below). `WeatherOvercast` (default −1) is the real
   hour's cloud cover: −1 keeps `max(Rain, 0.7 × Snow)`, otherwise the sky's overcast is it (× 0.7 under snow) and the
   lamps' dusk uses it unscaled, as `weather.js`/`main.js` do with `weather.overcast`.
 - **Real weather (#2608).** The web's Open-Meteo weather (`src/realweather.js`, #674/#2117) reaches the game through the
@@ -4819,9 +4824,8 @@ sky's brightness and the locked exposure.
   always-loaded Interaction level: it re-reads the table every minute and, ticking before the sky, blends the sky's hour
   like `RealWeather.at` and writes `Rain` (rain or hail), `Snow`, `Hail`, `Storm`, `WeatherOvercast` and, when the hour
   has wind, `WindSpeed`/`WindFromDeg`; `Temperature` stays on the actor for the footsteps (#2609) and frost (#2610). Without the
-  argument, the file or a row for the hour the sky keeps its own weather (an hour without data after real hours clears it
-  once); a manual `Toggle*` hands the weather back for the rest of the visit. Not ported: the web's seeded fallback calendar
-  (the fallback is the sky's own manual weather), the 15 s ease between sources and the fog/valley mist code.
+  argument, the file or a row for the hour the sky gets the web's simulated weather ([#2772](#simulated-weather-and-valley-mist-2772));
+  a manual `Toggle*` hands the weather back for the rest of the visit.
   Checks: `dotnet test unreal/Launcher.Tests --filter WeatherBridge` (the fixture month against the web's own answers in
   `Fixtures/weather-2608/expected.json`, from `node tools/unreal-engine/tests/real-weather-fixture.mjs`; HTTP errors,
   malformed bodies, no response and a restart from the cache; `LUNDEN_WEATHER_LIVE=1` adds one live request) and
@@ -4840,13 +4844,36 @@ sky's brightness and the locked exposure.
   someone else since the last write (a test, a capture) or `WindManual` on the actor hands the wind over for the visit.
   `SimWind` costs ~0.34 ms per call in the editor, so `ApplyWind` recomputes it only after 10 s of game clock (or when the
   date, what falls or the storm changes); in between the last vector stays (the wind moves ~1e-3 m/s in that time).
-  Not ported: the web's 15 s ease when the source changes (real ↔ simulated), so the wind can turn at once when real
-  data arrives. Check: `run-python.ps1 tools/unreal-engine/tests/wind_sim_check.py` (every row within 1e-9 m/s, the
+  Since #2772 a change of source (real ↔ simulated) eases the wind vector with the weather. Check: `run-python.ps1 tools/unreal-engine/tests/wind_sim_check.py` (every row within 1e-9 m/s, the
   same rows folded on Python numbers, the sky's `WindSpeed`/`WindFromDeg`, real wind first and the hand-over) and, in
   PIE on `L_Lunden` (copied to `Content/Python`), `run-tests.ps1 -Filter Editor.Python.Lunden.test_wind_sim_live`: the
   running sky against `simulate` for its own clock, `MPC_LundenWeather` `WindX`/`WindY` and `BPC_LundenAudio.WindSpeed`
   following it, an hour on, and the hand-over (under `-nullrhi` #2724 removed `BP_LundenLime`'s canvas errors).
   Results: [#2612 verification](../verification/2612/README.md).
+- <a id="simulated-weather-and-valley-mist-2772"></a>**Simulated weather and valley mist (#2772).** Without real data for
+  the hour (no launcher, no row, a malformed row) `BP_LundenRealWeather.ApplyWeather` gives the sky `src/weather.js`'s seeded
+  fallback, as `Weather.state()` does: `python/weather_sim.py` transcribes `showersOn` (`ShowersOn`: the date's showers as
+  seven fixed slots in the web's push order, mulberry32's draws taken by index so the short-circuited draws become selects
+  of the draw count; `PlanShowers` caches the date's and the day before's in `ShS`/`ShE`/`ShP` when the date changes),
+  `rainAt` (`RainAt`: strength, kind, storm; `Simulate` takes it now and with 0.5 h early cloud for `WeatherOvercast`,
+  again after 10 s of game clock), `simTemp` (`SimTemp`/`ClimateTemp` with the sky's `Daylight`, so the footsteps, frost and
+  drying get the web's simulated temperature; the player's own weather gets `simTemp` for what falls, snow ≤ −2 °C) and
+  `valleymist.js` `mistDensity` (`MistDensity`). A change of source between simulated and real eases rain, cloud,
+  temperature and the wind vector over `WEATHER.climate.fade` (3 s on the web; the issue's 15 s was an older value) as
+  `Weather.ease`, the old kind staying while its rain fades out. `UpdateMist` eases the density over `VALLEY_MIST.ease`
+  (20 s; forced or manual weather snaps) into the sky's `Mist`, which raises the height fog's density exponentially towards
+  `MistFog` (0.2, our *guess* for `mistFog`'s 6–80 m linear fog: ~55 % hidden at 40 m, ~95 % at 150 m) and greys its
+  inscattering towards the mist (`MistTint` = `VALLEY_MIST.tint`, `build_lighting.py` `LIGHT`). The web never hands real fog codes on (`RealWeather.at`
+  drops `hourState`'s `fog`), so the code term comes only from a forced fog: `ForceFog` is `&weather=fog` (dry,
+  `VALLEY_MIST.fogOvercast`, fog 1); `ForceMist` 0…1 pins the mist (captures and tests); capture shots take `mist` and
+  `"weather": "fog"`. An unattended run (automation tests, off-screen captures) starts in the player's own weather
+  (`Manual`), as the web's tests pass `&weather=`; a test of the fallback sets `Manual` false. Constants and the web's own
+  answers: `tools/unreal-engine/weather-sim-params.json` from `node tools/unreal-engine/export-weather-sim.mjs [--check]`.
+  *Not ported:* the mist veils over Höje å (`ValleyVeils`), the mist's `above` cut for a high camera, and the seeded
+  calendar in the wet ground's catch-up history. Checks: `python3 -m unittest tools/unreal-engine/tests/test_weather_sim.py`
+  (folded), `run-python.ps1 tools/unreal-engine/tests/weather_sim_check.py` (the Blueprint functions against every row, the sky,
+  the fade, fog and mist) and, in PIE, `run-tests.ps1 -Filter Editor.Python.Lunden.test_weather_sim_live`. Results:
+  [#2772 verification](../verification/2772/README.md).
 - **Snow cover (#2609).** `src/snowcover.js` (#2176): a snow depth that builds with the real hourly snowfall and melts
   above 0 °C (degree-hours, more with rain on it), shown as `SnowCover` = depth / `SNOW_COVER.full`. The launcher
   (`WeatherBridge.SnowCover`) spins the depth up over the 336 hours before each row's hour on the local clock, as the web's
@@ -4867,8 +4894,7 @@ sky's brightness and the locked exposure.
   adds the two parameters (`snow_cover.ensure_collection`, Month's GUID kept). *Not ported (follow-ups):* the shelter
   texture (lower hold under crowns and along north facades, the ploughed kerb ridge, `src/snowground.js` desktop
   form), the narrow snow caps (`src/snowcap.js`: sills, copings, rails, benches; mostly on Interchange's own
-  instances), the far `edge-houses` and `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt, the old seam roofs and the backdrop roofs switch), the parked cars (`car` hold), the
-  web's simulated temperature without real data, and the web's continuous stepping between data refreshes (Unreal shows
+  instances), the far `edge-houses` and `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt, the old seam roofs and the backdrop roofs switch), the parked cars (`car` hold) and the web's continuous stepping between data refreshes (Unreal shows
   the spin-up value each hour; they differ only when snow older than 14 days still lies). The web's GPU hash noise and
   Unreal's agree in formula but not bit for bit, so the patches lie in other places at the same cover.
   The south backdrop's land, with the pony paddock, follows the web's whole-material switch since #2963: an
@@ -4887,10 +4913,10 @@ sky's brightness and the locked exposure.
 - **Hoar frost (#2610).** `src/frost.js` (#2195): `BP_LundenRealWeather.FrostTarget` is the web's `frostCover` (cold
   `FROST.temp`, clear `FROST.overcast`, calm `FROST.wind`, dry `rain ≤ FROST.rain`, bare `FROST.snow`, the sun below
   `FROST.sun`, and after noon the slow build-up over `FROST.grow` of sun depth; the web uses no humidity, so the launcher's
-  request is unchanged). `UpdateFrost` runs every tick after `UpdateSnow`: the real hour's temperature, cloud cover, rain
-  and wind (the sky's `WindSpeed` without wind data), the shown snow cover, the sky's `SunDirection.Z` and its clock, or
-  `ForceFrost` when it is 0…1 (the web's `&frost=`; tests and captures). Without real weather the temperature is 10 °C, so
-  there is no frost (the web's simulated temperature is #2785). It eases over `FROST.ease` (3 s) as `FrostCover.update`
+  request is unchanged). `UpdateFrost` runs every tick after `UpdateSnow`: the shown temperature, cloud cover, rain
+  and wind (real, else since #2772 the simulated weather and `simTemp`; the sky's `WindSpeed` without wind data), the shown
+  snow cover, the sky's `SunDirection.Z` and its clock, or `ForceFrost` when it is 0…1 (the web's `&frost=`; tests and
+  captures). It eases over `FROST.ease` (3 s) as `FrostCover.update`
   does and writes `MPC_LundenVegetation.FrostCover` (0 below 0.003). `M_LundenGrass` and `M_LundenTiled` end in
   `LundenFrost` after `LundenSnow` (`python/frost_cover.py`, numbers in `tools/unreal-engine/frost-params.json` from
   `src/config.js`): the web's frost step in its phone (`lite`) form, kind `grass` on the lawns and kind `roof` where a

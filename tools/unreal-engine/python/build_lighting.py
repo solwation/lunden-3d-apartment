@@ -168,6 +168,13 @@ SKY_OVERCAST = 1.0 * 8.0 / SUN_LUX
 # tools/unreal-engine/wet-params.json); the ground masters draw them (LundenWet), so the precipitation pass no longer does.
 # #2799: while it rains (not hail) StepRipple eases Ripple on real seconds; LundenWetSky draws the rings and splashes from it.
 FOG = {"clear": 0.004, "overcast": 0.03}  # ExponentialHeightFog density (web: fog far 80 m under rain, WEATHER.fogFar)
+# #2772: the valley mist (src/valleymist.js mistFog, pulled in by daycycle.js from day.mist, which BP_LundenRealWeather writes as
+# the sky's Mist 0…1): the web pulls its linear fog's far distance exponentially to VALLEY_MIST.fog.far (80 m) by the density;
+# Unreal raises the height fog's density exponentially towards MistFog by Mist and lerps the inscattering grey towards the
+# mist grey by Mist × VALLEY_MIST.tint. MistFog 0.2 is our *guess* for the web's 6–80 m linear fog: the engine divides the
+# density by 1000 per cm, so 0.2 hides ~55 % at 40 m, ~80 % at 80 m and ~95 % at 150 m (FOG overcast 0.03, #2283's rain
+# guess, hides only ~20 % at 80 m and would leave a full mist barely visible).
+MIST = {"fog": 0.2, "tint": 0.55}  # (tint: VALLEY_MIST.tint)
 
 
 # ------------------------------------------------------------------------------------------------------- data ----
@@ -260,7 +267,7 @@ def spec_of(m):
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowBuilder": hashlib.sha256(Path(build_window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST,
-            "wet": {"params": wet_ground.PARAMS, "builder": hashlib.sha256(Path(wet_ground.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()}, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "fillSpecularScale": FILL_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
+            "wet": {"params": wet_ground.PARAMS, "builder": hashlib.sha256(Path(wet_ground.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()}, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "fillSpecularScale": FILL_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG, "mist": MIST,
             "snowOvercast": SNOW_OVERCAST, "cloudRange": CLOUD_RANGE,
             "stairBounds": m["stair"].get("lightBounds"),
             "skyShader": hashlib.sha256(Path(sky_clouds.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -566,7 +573,8 @@ moonLux = SunLux / SunClear * Moonlight * (MoonFloor + (1 - MoonFloor) * pow(ill
 sunOut = select(useMoon, 0, sunLux)
 moonOut = select(useMoon, moonLux, 0)
 fillLux = SunLux / SunClear * (FillOvercast + (FillClear - FillOvercast) * clear) * inDay
-fog = FogClear + (FogOvercast - FogClear) * oc
+fogBase = FogClear + (FogOvercast - FogClear) * oc
+fog = fogBase * pow(max(MistFog / fogBase, 1), Mist)   # #2772: valleymist.js mistFog (far → 80 m exponentially by the density)
 skyLum = SkyLuminance + (SkyOvercast - SkyLuminance) * oc
 hemi = ((HemiOvercast + (HemiClear - HemiOvercast) * clear) * inDay + NightAmbient) * (1 - 0.3 * oc) + FlashLight * flash
 expo = (1 + (ExpRatio - 1) * clear) / ExpRatio
@@ -575,7 +583,7 @@ windowSky = (RawHemiOvercast + (RawHemiClear - RawHemiOvercast) * clear) * day *
 windowSun = (sunOut + moonOut) * SunClear / max(SunLux, 0.0001)
 cameraRatio = expo * ExpRatio - (ExpRatio - 1) * clear * CameraUnder
 expoW = loge(cameraRatio) / loge(ExpRatio)
-grey = FogGrey * oc * (0.15 + 0.85 * day)
+grey = FogGrey * oc * (0.15 + 0.85 * day) + (FogGrey * (0.12 + 0.88 * day) - FogGrey * oc * (0.15 + 0.85 * day)) * Mist * MistTint   # #2772: daycycle.js mist grey
 streak = 0.06 + 0.54 * day
 windX = 0 - WindSpeed * sind(WindFromDeg - PlanNorth)
 windY = WindSpeed * cosd(WindFromDeg - PlanNorth)
@@ -1230,7 +1238,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "SunLux": ("real", spec["sunLux"]), "SunOvercast": ("real", light["sunOvercast"]), "SunClear": ("real", light["sunClear"]),
         "Moonlight": ("real", light["moonlight"]), "MoonFloor": ("real", light["moonFloor"]), "MoonExp": ("real", light["moonExp"]),
         "SunCut": ("real", light["sunCut"]), "FogClear": ("real", FOG["clear"]), "FogOvercast": ("real", FOG["overcast"]),
-        "FogGrey": ("real", FOG_GREY),
+        "FogGrey": ("real", FOG_GREY), "Mist": ("real", 0.0), "MistFog": ("real", MIST["fog"]), "MistTint": ("real", MIST["tint"]),
         "HemiShare": ("real", HEMI_SHARE), "SkyLuminance": ("real", SKY_LUMINANCE), "SkyOvercast": ("real", SKY_OVERCAST),
         "HemiOvercast": ("real", light["hemiOvercast"]), "HemiClear": ("real", light["hemiClear"] * CLEAR_FILL), "HemiNight": ("real", hemi_night(spec)),
         "AmbientOvercast": ("real", light["ambientOvercast"]), "AmbientClear": ("real", light["ambientClear"] * CLEAR_FILL),
@@ -1253,7 +1261,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     chain = Chain(start)
     getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "Pool", "Ripple", "WindSpeed", "WeatherOvercast",
                                           "WindFromDeg", "SunLux", "SunOvercast", "SunClear", "Moonlight", "MoonFloor",
-                                          "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "AmbientOvercast", "AmbientClear", "NightAmbient",
+                                          "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "Mist", "MistFog", "MistTint", "AmbientOvercast", "AmbientClear", "NightAmbient",
                                           "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight",
                                           "FillOvercast", "FillClear")}
     date = G.call("KismetMathLibrary:MakeDateTime", Hour=0, Minute=0, Second=0, Millisecond=0)
