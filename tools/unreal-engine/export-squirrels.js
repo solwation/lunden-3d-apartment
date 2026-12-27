@@ -81,7 +81,7 @@ export function squirrelDay(where = site(), day = BAKE_DAY, stopAt = null) {
   const env = S.animals[0].brain.env;
   env.now = () => now;
   Object.assign(S, { month: day.month, winter: false });
-  S.nuts.setActive(!SEASON.snowMonths.includes(day.month)); // (#3350: the web's NutField rests while snow lies)
+  S.nuts.setActive(true); // (#3350: in every season's bake: a field resting all day stalled the winter brains' bake for minutes)
   const hourAt = () => (((now - day.start) / 3600) % 24 + 24) % 24;
   const tick = () => {
     S.hour = hourAt();
