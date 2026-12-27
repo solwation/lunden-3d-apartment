@@ -126,6 +126,7 @@ function woodGrain() {
     for (const dy of [-64, 0, 64]) { g.beginPath(); for (let x = 0; x <= 256; x += 8) { const y = y0 + dy + a * Math.sin((x / 256) * Math.PI * 2 * f + ph); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
   }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.name = 'courtyard-wood-grain'; // #3044: the Unreal export keeps this map by its name (export-scene.js directMap)
   return t;
 }
 /** Wood UVs (#682): box-projected in metres with the grain (u) along the board's longest side, and a tone per board. */
