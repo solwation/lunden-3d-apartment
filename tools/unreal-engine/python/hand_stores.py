@@ -8,6 +8,10 @@ nearest the view ray (AimSlot), the way the web's store box takes it while a lif
 instead and the thing stays in the hand, as on the web. A thing in a riding slot is attached to its front, so it moves
 with the drawer or the door. The save keeps the slot's pose at the exported (level start) front state, so a thing put
 into an opened drawer is back in the shut drawer after a restart.
+
+#3285: a thing whose store row says `needsOpen` (the secretary's trinkets) is taken from its riding slot only while that
+slot's front is open (ItemNeedsOpen, hand_inventory.py TryTake): the furniture has no collision for the view ray, so its
+grab box in a shut drawer was in reach through the piece's top, where the web's ray meets the carcass.
 """
 import unreal as u
 
@@ -23,7 +27,7 @@ VARIABLES = {"StoreFronts": pp.array(pp.NAME), "StoreRides": pp.array(pp.BOOL), 
              "StoreWorldRot": pp.array(pp.ROT), "StoreLocal": pp.array(pp.VEC), "StoreLocalRot": pp.array(pp.ROT),
              "StoreFrontActors": pp.array(ACTOR), "StoreSizes": pp.array(pp.INT), "StoreAccepts": pp.array(pp.NAME),
              "StoreOccupant": pp.array(pp.INT), "ItemSizes": pp.array(pp.INT), "ItemTypes": pp.array(pp.NAME),
-             "ItemHomeSlots": pp.array(pp.INT), "ItemPlaces": pp.array(pp.INT), "StoresReady": pp.BOOL,
+             "ItemHomeSlots": pp.array(pp.INT), "ItemPlaces": pp.array(pp.INT), "ItemNeedsOpen": pp.array(pp.BOOL), "StoresReady": pp.BOOL,
              "AimedSlot": pp.INT, "AimedAcross": pp.REAL, "HitFront": ACTOR, "SlotSpot": pp.VEC, "SlotTurn": pp.ROT,
              "SlotAlong": pp.REAL, "SlotRel": pp.VEC, "SlotHome": pp.BOOL}
 FUNCTIONS = ("CacheStores", "FrontOpen", "SlotPose", "Fits", "AimSlot", "Settle", "Unsettle", "SettleAll", "RememberSlot",
@@ -62,7 +66,8 @@ def defaults(d, carry, rotator):
             "StoreSizes": [int(slot["size"]) for _, slot in flat], "StoreAccepts": [u.Name(slot.get("accepts") or "None") for _, slot in flat],
             "StoreOccupant": [-1] * len(flat), "ItemSizes": [0 if crystal(i) else int(kept(i, "size", -1)) for i in items],
             "ItemTypes": [u.Name("crystal" if crystal(i) else kept(i, "type", "") or "None") for i in items], "ItemHomeSlots": homes,
-            "ItemPlaces": [-1] * len(items), "StoresReady": False}.items():
+            "ItemPlaces": [-1] * len(items), "ItemNeedsOpen": [bool(i.get("store", {}).get("needsOpen")) for i in items],
+            "StoresReady": False}.items():
         d.set_editor_property(name, v)
 
 

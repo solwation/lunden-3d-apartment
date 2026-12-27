@@ -53,6 +53,7 @@ import { exportNerf, NERF_IDS } from './export-nerf.js';
 import { exportHomeThings } from './export-home-things.js';
 import { exportMailbox, binocularsRow, MAILBOX_ID, BINOCULARS_ID } from './export-mailbox.js';
 import { exportBow, BOW_BOX_ID, BOW_ID, BOW_ARROW_ID } from './export-bow.js';
+import { exportSecretaryThings, secretaryTargets } from './export-secretary.js';
 import { basketWalk } from './export-basket-walk.js';
 import { exportStoredLife } from './export-stored-life.js';
 import { handMeshes, handPose } from './export-hand.js';
@@ -752,6 +753,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       loose.holdables.push(bow.bow);
       loose.bow = bow;
     }
+    // #3285: the trinkets in the secretary's drawers, each kept in a riding slot of its drawer (their carry rows after the bow's)
+    const secretary = await exportSecretaryThings(world, new THREE.PerspectiveCamera());
+    world.lifeStores.push(...secretary.stores);
+    for (const [i, t] of secretary.things.entries()) {
+      loose.root.attach(t.object);
+      loose.holdables.push(t.holdable);
+      loose.ownRandom.set(t.object, 32850 + i);
+      loose.of.set(t.object, { id: t.id, type: t.type, name: t.name, webId: null, source: t.source });
+    }
   }
   // #2893: the window boards' pots, one node per pot instead of the web's merged meshes, so each can be watered
   if (wanted.includes('l1007') && world.sillPlants?.userData.pots) {
@@ -1239,7 +1249,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...keyCabinetTargets(world.lids), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : []), ...(loose.bow ? storageTargets([loose.bow.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids), ...dishwasherTargets(world.lids), ...keyCabinetTargets(world.lids), ...(wanted.includes('l1007') ? secretaryTargets(world) : []), ...(loose.mailbox ? storageTargets([loose.mailbox.lid]) : []), ...(loose.bow ? storageTargets([loose.bow.lid]) : [])], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door; #2872: the oven's
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {
@@ -2826,7 +2836,7 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   };
   const storeOf = (s) => { // #2615: a thing kept in a store goes back only while its front is open (src/stores.js shutText)
     const front = frontId(s.front, s.id);
-    return { id: s.id, name: s.name, shutText: s.shutText, front, slot: s.slot, size: s.size, type: s.type };
+    return { id: s.id, name: s.name, shutText: s.shutText, front, slot: s.slot, size: s.size, type: s.type, ...(s.needsOpen && { needsOpen: true }) }; // (#3285)
   };
   // #2814: every slot of the kitchen's stores (src/stores.js): its pose at the export's front state, its size class
   // (src/items.js SIZES), the one type it takes (plates, glasses) and whether it rides with its front

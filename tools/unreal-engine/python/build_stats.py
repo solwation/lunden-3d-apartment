@@ -106,9 +106,10 @@ def counter_of(m):
             out[sash["id"]] = "cabinets"  # world.js: a window is an Openable, kind 'cabinet'
     it = m["interaction"]
     for s in it["storage"]:
-        # fridge.js kind 'fridge'; #2876: the oven's and the microwave's doors are ovens.js ApplianceDoors, kind 'appliance'
+        # fridge.js kind 'fridge'; #2876: the oven's and the microwave's doors are ovens.js ApplianceDoors, kind 'appliance';
+        # #3285: so are the secretary's flap and drawers (furniture.js secretary)
         out[s["id"]] = ("fridge" if s["name"] in ("kylskåpet", "frysen") else
-                        "appliances" if s["name"] in ("ugnen", "mikron") else "cabinets")
+                        "appliances" if s["name"] in ("ugnen", "mikron") or s["id"].startswith("furn_secretary_") else "cabinets")
     for s in it["switches"]:
         out[s["id"]] = "lights"
     for t in it["taps"]:

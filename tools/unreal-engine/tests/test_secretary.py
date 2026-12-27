@@ -1,0 +1,249 @@
+"""The secretary's flap, its drawers and the trinkets in them (#3285, src/furniture.js secretary, src/things.js Trinket).
+
+Copy to Content/Python and run run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_secretary.
+
+PIE on L_Lunden, real input (E aimed with the view) where the web has one:
+1. Everything is shut; every trinket lies in its drawer (attached to the drawer's pivot, at its exported home). A trinket in a
+   shut drawer is out of reach: E aimed at it through the secretary's top does not take it.
+2. The big drawer under the flap: E opens it (the web's out, its things riding along, the drawer's sound); E takes the toy
+   car, E into the open drawer puts it back, E shuts the drawer with the car at home.
+3. The flap: E folds it down into a desk (the cupboard's sound) and opens the cavity.
+4. Every drawer behind it opens with E, each by the web's out, its trinkets riding out; E takes a trinket from an open
+   drawer and puts it back; every drawer and the flap shut again with E.
+Pictures under Saved/Secretary3285 when rendering.
+"""
+
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+REPO = PROJECT.parents[1]
+sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
+
+WORLD = "/Game/Lunden/Maps/L_Lunden"
+RESULTS = PROJECT / "Saved/Secretary3285"
+M = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+NAMES = ("sekretären", "lådan", "den lilla lådan", "den pyttelilla lådan")
+CARRY = M["interaction"]["carry"]
+ITEMS = [i for i in CARRY["items"] if i["id"].startswith("furn_secretary_trinket_")]
+FRONTS = {i["store"]["front"] for i in ITEMS}
+ROWS = {r["id"]: r for r in M["interaction"]["storage"] if r["id"] in FRONTS or (r["name"] == "sekretären" and r["id"].startswith("furn_secretary_"))}
+FLAP = next(k for k, r in ROWS.items() if r["name"] == "sekretären")
+BIG = next(k for k, r in ROWS.items() if r["name"] == "lådan")
+INNER = [k for k, r in ROWS.items() if r["name"] in NAMES[2:]]
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+u.AutomationScheduler.set_latent_command_timeout(500)
+
+
+def xyz(v):
+    return [round(v.x, 1), round(v.y, 1), round(v.z, 1)]
+
+
+def angle(a, b):
+    dot = abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)
+    return math.degrees(2 * math.acos(min(1.0, dot)))
+
+
+def vec(p):
+    return u.Vector(*p["unreal"])
+
+
+@u.AutomationScheduler.add_latent_command
+def secretary():
+    if len(ITEMS) != 11 or len(INNER) != 6 or len(ROWS) != 8:
+        raise RuntimeError(f"The export must give the flap, seven drawers and eleven trinkets: {len(ROWS)} rows, {len(ITEMS)} items")
+    world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
+    if not world:
+        raise RuntimeError("The composed map is required")
+    for sky in u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C")):
+        for name, value in {"UseClock": False, "Hour": 13, "TimeScale": 0}.items():
+            sky.set_editor_property(name, value)
+    saved = save_isolation.isolate()
+    deadline = time.monotonic() + 480
+    result = {"engine": u.SystemLibrary.get_engine_version(), "play": [], "shots": {}}
+    RESULTS.mkdir(parents=True, exist_ok=True)
+
+    def wait(reason):
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Timed out while {reason}: {json.dumps(result, default=str)[:3000]}")
+        yield
+
+    def elapsed():
+        return u.GameplayStatics.get_time_seconds(game)
+
+    def frames(seconds):
+        end = elapsed() + seconds
+        while elapsed() < end:
+            yield from wait("waiting for game frames")
+
+    def key(name, settle=.25):
+        u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", player)
+        yield
+        u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", player)
+        yield from frames(settle)
+
+    def photo(name):
+        if not RHI:
+            return
+        target = RESULTS / (name + ".png")
+        target.unlink(missing_ok=True)
+        requested = viewport_capture.request(game, target, player, (1280, 720))
+        while not target.is_file() or target.stat().st_size < 24:
+            yield from wait(f"capturing {name}")
+        cam = player.player_camera_manager
+        eye, ahead = cam.get_camera_location(), cam.get_camera_rotation().get_forward_vector()
+        result["shots"][name] = {"size": list(viewport_capture.verify(target, requested)), "eye": xyz(eye), "look": xyz(eye + ahead * 100)}
+
+    def held():
+        return hand.get_editor_property("Held")
+
+    def look_at(point):
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), point))
+
+    def tagged(tag):
+        return u.GameplayStatics.get_all_actors_with_tag(game, tag)
+
+    def stand(back):
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+        spot = vec(ROWS[BIG]["closed"]) + outward * back
+        pawn.set_actor_location(u.Vector(spot.x, spot.y, half + 5), False, True)  # (L1007's floor at 0)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(1.0)
+
+    def hit_name():
+        a = hand.get_editor_property("HitActor")
+        return a and [a.get_actor_label(), [str(t) for t in a.tags], str(a.get_attach_parent_actor() and a.get_attach_parent_actor().get_actor_label())]
+
+    def require(ok, message):
+        if not ok:
+            raise RuntimeError(f"{message}: {json.dumps(result['play'][-1:], default=str)}")
+
+    def use_front(row_id, want_open):
+        look_at(uses[row_id].get_actor_location())
+        yield from frames(.3)
+        yield from key("E", 1.0)
+        pivot = pivots[row_id]
+        row = ROWS[row_id]
+        moved = (pivot.get_actor_location() - vec(row["closed"])).length()
+        out = (vec(row["open"]) - vec(row["closed"])).length()
+        step = {"step": ("open " if want_open else "shut ") + row["name"], "id": row_id, "open": pivot.get_editor_property("TargetOpen"),
+                "moved": round(moved, 2), "out": round(out, 2), "sound": pivot.get_editor_property("OpenSound").get_name(),
+                "hit": hit_name()}
+        if step["open"] != want_open:
+            fu = uses[FLAP]
+            box = fu.get_component_by_class(u.BoxComponent)
+            step["debug"] = {"eye": xyz(player.player_camera_manager.get_camera_location()), "aim": xyz(uses[row_id].get_actor_location()),
+                             "flapUse": xyz(fu.get_actor_location()), "flapRot": str(fu.get_actor_rotation()),
+                             "flapExtent": xyz(box.get_scaled_box_extent()) if box else None,
+                             "useExtent": xyz(uses[row_id].get_component_by_class(u.BoxComponent).get_scaled_box_extent())}
+        result["play"].append(step)
+        require(step["open"] == want_open and abs(moved - (out if want_open else 0)) < 0.5
+                and step["sound"] == ("SW_LundenDrawer" if row["mode"] == "drawer" else "SW_LundenCupboardOpen"),
+                f"E must {'open' if want_open else 'shut'} {row_id} by the web's out with its sound")
+
+    def take_and_put_back(item):
+        thing, home = things[item["id"]], homes[item["id"]]
+        pivot = pivots[item["store"]["front"]]
+        delta = pivot.get_actor_location() - vec(ROWS[item["store"]["front"]]["closed"])
+        at_open = thing.get_actor_location()
+        rode = (at_open - (home + delta)).length()
+        look_at(u.MathLibrary.transform_location(thing.get_actor_transform(), u.Vector(*item["grab"]["centre"])))
+        yield from frames(.3)
+        yield from key("E", .5)
+        taken = held()
+        look_at(at_open)
+        yield from frames(.3)
+        yield from key("E", .5)
+        step = {"step": "take and put back " + item["name"], "rode": round(rode, 2), "taken": taken, "want": tags.index(item["id"]),
+                "after": held(), "onDrawer": thing.get_attach_parent_actor() == pivot, "back": round((thing.get_actor_location() - at_open).length(), 2)}
+        result["play"].append(step)
+        require(step["rode"] < 1 and taken == step["want"] and held() == -1 and step["onDrawer"] and step["back"] < 1,
+                f"{item['name']} must ride out with its drawer, be taken with E and go back into the open drawer")
+
+    try:
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn and tagged("interact:" + FLAP):
+                break
+            yield from wait("starting normal PIE")
+        player = pawn.get_controller()
+        hand = pawn.get_component_by_class(u.load_class(None, HAND))
+        while not (hand.get_editor_property("HomeReady") and hand.get_editor_property("StoresReady")):
+            yield from wait("the hand's homes and stores")
+        yield from frames(1.0)
+        tags = [str(t) for t in hand.get_editor_property("ItemTags")]
+        pivots = {k: tagged("interact:" + k)[0] for k in ROWS}
+        uses = {k: tagged("storage-use:" + k)[0] for k in ROWS}
+        things = {i["id"]: tagged("carry:" + i["id"])[0].get_attach_parent_actor() for i in ITEMS}
+        homes = {k: a.get_actor_location() for k, a in things.items()}
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        outward = (vec(ROWS[BIG]["open"]) - vec(ROWS[BIG]["closed"])).normal()
+
+        # 1. all shut, every trinket on its drawer; one in a shut drawer is out of reach through the top
+        shut = {"step": "shut", "open": [k for k, p in pivots.items() if p.get_editor_property("TargetOpen")],
+                "offDrawer": [i["name"] for i in ITEMS if things[i["id"]].get_attach_parent_actor() != pivots[i["store"]["front"]]]}
+        result["play"].append(shut)
+        require(not shut["open"] and not shut["offDrawer"], "Every front must start shut with its trinkets on their drawers")
+        yield from stand(35)
+        top = max((i for i in ITEMS if i["store"]["front"] in INNER), key=lambda i: homes[i["id"]].z)
+        look_at(u.MathLibrary.transform_location(things[top["id"]].get_actor_transform(), u.Vector(*top["grab"]["centre"])))
+        yield from frames(.3)
+        yield from key("E", .5)
+        reach = {"step": "out of reach in a shut drawer", "item": top["name"], "held": held(), "hit": hit_name(),
+                 "flapOpen": pivots[FLAP].get_editor_property("TargetOpen")}
+        result["play"].append(reach)
+        if reach["flapOpen"]:  # (the ray met the flap first: shut it again, the check still holds for the trinket)
+            yield from use_front(FLAP, False)
+        require(reach["held"] == -1, "A trinket in a shut drawer must not be taken")
+
+        # 2. the big drawer under the flap
+        yield from stand(90)
+        yield from use_front(BIG, True)
+        yield from photo("big-drawer-open")
+        for item in (i for i in ITEMS if i["store"]["front"] == BIG):
+            yield from take_and_put_back(item)
+        yield from use_front(BIG, False)
+
+        # 3. the flap folds down
+        yield from use_front(FLAP, True)
+        flap = pivots[FLAP]
+        now = flap.root_component.get_editor_property("relative_rotation").quaternion()
+        opened, closed = (flap.get_editor_property(k).quaternion() for k in ("OpenRotation", "ClosedRotation"))
+        result["play"][-1].update({"fromOpen": round(angle(now, opened), 1), "sweep": round(angle(closed, opened), 1)})
+        require(result["play"][-1]["fromOpen"] < 1 and abs(result["play"][-1]["sweep"] - 103) < 2,
+                "The flap must fold down by 90 degrees plus its 13 degree slope")
+
+        # 4. every drawer behind it
+        yield from stand(85)
+        for row_id in sorted(INNER, key=lambda k: -vec(ROWS[k]["closed"]).z):
+            yield from use_front(row_id, True)
+        yield from frames(.5)
+        look_at(vec(ROWS[INNER[0]]["open"]) + u.Vector(0, 0, -5))
+        yield from frames(.3)
+        yield from photo("drawers-open")
+        for item in (i for i in ITEMS if i["store"]["front"] in INNER):
+            yield from take_and_put_back(item)
+        for row_id in sorted(INNER, key=lambda k: -vec(ROWS[k]["closed"]).z):
+            yield from use_front(row_id, False)
+        yield from use_front(FLAP, False)
+        left = {i["name"]: round((things[i["id"]].get_actor_location() - homes[i["id"]]).length(), 2) for i in ITEMS}
+        result["play"].append({"step": "all shut again", "fromHome": left})
+        require(all(d < 1 for d in left.values()), "Every trinket must be back at home in its shut drawer")
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        u.log("LUNDEN_SECRETARY_PIE_OK " + json.dumps(result, ensure_ascii=False))
+    finally:
+        if editor.get_game_world():
+            levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(saved, editor)

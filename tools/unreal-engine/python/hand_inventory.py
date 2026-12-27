@@ -165,6 +165,11 @@ def build(bp, me, camera):
     orphan = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
     item, index, not_carry = g.loop(g.get("ItemTags"))
     g.branch(g.pure("Actor:ActorHasTag", target=g.get("HitActor"), Tag=item_tag(g, item)))
+    # #3285: a needsOpen thing (hand_stores.py) in its riding slot is out of reach while that slot's front is shut
+    place = g.item(g.get("ItemPlaces"), index)
+    shut = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanAND", A=g.item(g.get("ItemNeedsOpen"), index),
+                                                                     B=g.op("GreaterEqual_IntInt", A=place, B=0)),
+                                                B=g.op("Not_PreBool", A=g.pure(me + ":FrontOpen", result="Open", Slot=g.op("Max", A=place, B=0))))))
     pocket_block = g.branch(can_stow(g, me))
     active = g.get("ActiveSlot")
     free = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("SlotItems"), ItemToFind=-1)
@@ -178,7 +183,7 @@ def build(bp, me, camera):
     g.run(me + ":ShowActive")
     g.run(me + ":RememberHome", Placed=False, Index=-1, Returned=False)
     g.ret(Targeted=True)
-    for pin in miss, orphan, not_carry:
+    for pin in miss, orphan, not_carry, shut:
         g.fork(pin, 1000).ret(Targeted=False)
     g.fork(full, 1800).ret(Targeted=True)
     # #3000: the web's blocked holdable while the cue is held ("Lägg ifrån dig det du håller först", on the badge line)

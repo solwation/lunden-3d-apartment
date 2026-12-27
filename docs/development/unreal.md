@@ -252,6 +252,10 @@ tools/unreal-engine/python/build_rifle.py     (#3069) the AK-47 in the NORDLI ch
                                    build after build_interaction.py and build_nerf.py, before build_hand.py. Content/Lunden/Rifle is versioned
 tools/unreal-engine/tests/test_rifle.py       PIE: the rifle in the shut drawer, E opens and takes, one shot makes a hole, held it fires at
                                    RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts; Saved/Rifle3069
+tools/unreal-engine/export-secretary.js       (#3285) the secretary's flap and its seven drawers as storage rows, their eleven trinkets as carry
+                                   things kept in a riding slot of their drawer (one store per drawer, `needsOpen`)
+tools/unreal-engine/tests/test_secretary.py   PIE: a trinket in a shut drawer out of reach, E opens the big drawer, the flap and the inner
+                                   drawers, takes and puts back every trinket, shuts them all; Saved/Secretary3285
 tools/unreal-engine/python/drawing_panel.py   (#2854) WBP_LundenDrawPanel for BPC_LundenDrawings' drawing mode: the nine crayons,
                                    Sudda allt, Ta teckningen, Klar; a click sets `Action` (the component reads it)
 tools/drawingpaper2854browser.cjs             a fresh browser reads the desk paper test_drawings left on a loopback Worker
@@ -1489,6 +1493,28 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds,
   light and door alarm, and the cutting board's place. The dishwasher's racks and the `cleanOnly` rule are covered below
   (#2892, #2910).
+- **The secretary's flap, drawers and trinkets (#3285).** The living room's teak secretary "Bang" (`src/furniture.js`
+  `secretary`, #118) has its own E targets of kind `appliance`, not Openables, so `storageTargets` left them out.
+  `export-secretary.js` `secretaryTargets` makes storage rows of the sloping flap `sekretären` (a hinge on its bottom edge:
+  from the 13° slope to a level desk, 1/1.6 s, the cupboard's sound as the web's `sfx.cupboard`) and of the seven drawers
+  that hold trinkets: the big drawer under the flap (`lådan`, the key in its lock rides along), the three in the right
+  column (`den lilla lådan`) and the three tiny ones under the shelf (`den pyttelilla lådan`), each sliding out by the web's
+  `out` in 1/3 s with the drawer sound (`sfx.slide` 0.22 s). `exportSecretaryThings` builds the web's own `Trinket`s for
+  their eleven trinkets (the toy car and the papers, the clips, stickers, buttons, key, crayons, sweets, the crystal, the
+  letter and the paper plane) as carry things `furn_secretary_trinket_<drawer>_<slot>` after the bow's row, and one store
+  per drawer (`secretaryDrawer<n>`, appended to `world.lifeStores`) with one riding slot per trinket at its home that takes
+  only that trinket (type `trinket:<name>`, size `xs`). So a trinket slides out and in with its drawer, E takes it from the
+  open drawer, E into the open drawer puts it back into its own place, and E aimed at its place in a shut drawer opens the
+  drawer first (as every store). The drawers' use boxes are their front 3 cm (`frontDepth`), so the trinkets in an open
+  drawer are in reach. Furniture has no collision for the view ray, so a trinket in a shut drawer was reachable through the
+  secretary's top: its store row has `needsOpen`, which `hand_stores.py` writes to `ItemNeedsOpen`, and `TryTake`
+  (`hand_inventory.py`) takes such a thing from its riding slot only while that slot's front is open, as the web's
+  carcass stops the ray. `tests/test_secretary.py` (`-WithRhi`) checks the out-of-reach trinket, opens and shuts the big
+  drawer, the flap and the six inner drawers with E (their out, sounds and the flap's 103° sweep), takes and puts back
+  every trinket and ends with all of them at home. Opening the flap or a drawer counts `appliances` in the statistics
+(`build_stats.py` `counter_of`), as the web's appliance use. *Not yet:* the open flap is no put-down surface and does not block the
+  way (the web's `deskTop` and `segments`), the little lamp under the top does not light with the flap, the owl and the
+  cactus on top stay still furniture, and the trinkets are not shared in the room (the web's `t<i>` things).
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
