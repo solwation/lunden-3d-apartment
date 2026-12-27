@@ -191,6 +191,7 @@ def body_material(L, xf):
     _link(m, turned, normal_ws)
     if not MEL.connect_material_property(normal_ws, "", u.MaterialProperty.MP_NORMAL):
         raise RuntimeError("santa_life: could not connect the normal")
+    MEL.set_base_material_usage(m, u.MaterialUsage.MATUSAGE_NANITE, True)  # (the imported body may be a Nanite mesh)
     if errors := list(MEL.recompile_material(m) or []):
         raise RuntimeError(f"{BODY} failed to compile: {errors}")
     return m
