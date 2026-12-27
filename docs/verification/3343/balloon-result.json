@@ -1,0 +1,110 @@
+{
+ "issue": 3343,
+ "jump": {
+  "airborne": true,
+  "carries": 4,
+  "aboard": true,
+  "before": [
+   30.0,
+   -20.0,
+   2.2
+  ],
+  "after": [
+   27.9,
+   -24.5,
+   2.2
+  ],
+  "trace": [
+   {
+    "falling": true,
+    "offset": [
+     60.5,
+     33.5,
+     52.2
+    ],
+    "carries": 0,
+    "aboard": true
+   },
+   {
+    "falling": true,
+    "offset": [
+     27.9,
+     -24.5,
+     71.9
+    ],
+    "carries": 1,
+    "aboard": true
+   },
+   {
+    "falling": true,
+    "offset": [
+     27.9,
+     -24.5,
+     65.6
+    ],
+    "carries": 2,
+    "aboard": true
+   },
+   {
+    "falling": true,
+    "offset": [
+     27.9,
+     -24.5,
+     30.8
+    ],
+    "carries": 3,
+    "aboard": true
+   },
+   {
+    "falling": false,
+    "offset": [
+     27.9,
+     -24.5,
+     2.2
+    ],
+    "carries": 4,
+    "aboard": true
+   }
+  ]
+ },
+ "beers": {
+  "riding": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "spotErrorCm": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "pickable": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "drinksSlot": [
+   4
+  ]
+ },
+ "beerGulp": {
+  "held": true,
+  "gulps": 1,
+  "toasts": 1,
+  "toasted": true,
+  "ml": 264.0,
+  "toastsAfterSecond": 1
+ },
+ "restock": {
+  "stock": 1,
+  "home": true,
+  "ml": 330.0,
+  "toasted": false,
+  "restocks": 3,
+  "hidden": false
+ },
+ "ok": true
+}

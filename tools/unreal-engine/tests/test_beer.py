@@ -121,7 +121,9 @@ def run():
         drinks, hand = state["drinks"], state["hand"]
         full = beer("BeerMl")
         out["full"] = full
-        check("four full beers", len(full) == 4 and min(full) > 100 and full == beer("BeerFull"))
+        # (#3343: the balloon's basket beers follow the fridge's four in the same arrays)
+        fridge = [i for i, up in enumerate(beer("BeerBalloon")) if not up]
+        check("four full beers", fridge == [0, 1, 2, 3] and min(full) > 100 and full == beer("BeerFull"))
 
         # a life short first: a 4.5 m fall onto the Nerf target's lawn costs ceil(max / 2) (test_combat's way; Lives
         # cannot be set on an instance), the offline heal held off so only the beer gives life back

@@ -22,9 +22,21 @@ component, as the web runs it before player.update):
     jetpack); Aboard = Active and basketCarries (within basketR, feet from 10 cm under the floor to 2 m over it);
   * carried along: standing on the basket's floor the character's own based movement moves it with the basket; aboard
     but off the floor (a jump inside it) the controller adds the basket's move itself, as the web does for every visitor
-    aboard (Carries counts those frames).
-Where it differs: the web's `hidden` (no balloon from the garage) is left out (the garage's roof hides the sky anyway);
-the beers on the basket's floor (#1770, balloonbeer.js) are not ported yet. Ends with LUNDEN_BALLOON_OK.
+    aboard (Carries counts those frames). #3343: aboard, the character's movement imparts no base velocity on a jump
+    (bImpartBaseVelocityX/Y off while Aboard): carried twice, by that velocity and by the controller, a jump took the
+    visitor out over the rim. The frame of the jump itself is carried by neither the based movement nor the controller,
+    so the first frame in the air adds the basket's move twice (AirLast).
+#3343: the beers on the basket's floor (#1770, src/balloonbeer.js BalloonBeer; the contract's `beer`): four bottles
+(SM_LundenBalloonBeer, the palette's bottle colours) attached to the balloon at their spots, each with its grab box
+`carry:furn_balloon_beer_<i>` (balloon_hand.py: BPC_LundenHand's carry items; BP_LundenDrinks drinks them, drinks_beer.py).
+BeerFrame every frame: a beer at home (attached to the balloon) is drawn with it and can be taken only while it is up
+(Active, the web's `target`), and lies on its spot; on a new appearance (Stock = floor(t / period), Balloon.appearance)
+every beer not in the hand or a pocket place is back on its spot, full, a new serving (BalloonBeer.restock), and Toasted
+is cleared. The first gulp of a basket beer in an appearance (BP_LundenDrinks.BeerGulps, its SipThing) says main.js's
+"🎈 Skål över molnen!" on the badge line. Unreal differences: E aimed at the beer's level-start spot is the hand's home,
+not the moving basket (the web's goHome rides the basket); a beer put back that way waits there for the next appearance.
+Where it differs: the web's `hidden` (no balloon from the garage) is left out (the garage's roof hides the sky anyway).
+Ends with LUNDEN_BALLOON_OK.
 """
 
 import hashlib
@@ -39,6 +51,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asset_reuse  # noqa: E402
 import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
+import say_hud  # noqa: E402  #3343: the toast on the badge line
+from build_interaction import GRAB_MIN, visibility_pick  # noqa: E402  #3343: the beers' grab boxes
 from river_fish import custom, expr  # noqa: E402
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -48,6 +62,9 @@ PATH = FOLDER + "/BP_LundenBalloon"
 MESH = FOLDER + "/SM_LundenBalloon"
 BASKET = FOLDER + "/SM_LundenBalloonBasket"
 MATERIAL = FOLDER + "/M_LundenBalloon"
+BEER_MESH = FOLDER + "/SM_LundenBalloonBeer"  # #3343
+DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #3343: drinks the beers (drinks_beer.py)
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction"
 TAG = "balloon:2356"
 STAMP = "Lunden.Balloon"
@@ -55,11 +72,15 @@ ME = pp.class_path(PATH) + ":"
 CHARACTER = "/Script/Engine.Character"
 MESH_ACTOR = "/Script/Engine.StaticMeshActor"
 ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
-FUNCTIONS = ("Smooth", "Clock", "ScaleAt", "PosAt", "InBasket", "Feet", "Hide", "Update")
+FUNCTIONS = ("Smooth", "Clock", "ScaleAt", "PosAt", "InBasket", "Feet", "Hide", "Update", "Say", "FindDrinks", "BeerHome",
+             "Restock", "BeerFrame")
 CONSTANTS = ("CenterX", "CenterY", "Radius", "Speed", "Floor", "Period", "Window", "FadeIn", "BasketR", "Far", "CarryBelow", "CarryAbove")
 STATE = {"Scale": pp.REAL, "Active": pp.BOOL, "Aboard": pp.BOOL, "Pos": pp.VEC, "Last": pp.VEC, "LastOk": pp.BOOL, "T": pp.REAL,
          "Forced": pp.BOOL, "ClockOffset": pp.REAL, "Ordered": pp.BOOL, "Carries": pp.INT, "Shown": pp.BOOL,
-         "Inside": pp.BOOL, "FeetAt": pp.VEC, "Held": pp.BOOL, "HeldT": pp.REAL}
+         "Inside": pp.BOOL, "FeetAt": pp.VEC, "Held": pp.BOOL, "HeldT": pp.REAL,
+         # #3343: the basket's beers
+         "WasAboard": pp.BOOL, "AirLast": pp.BOOL,  # #3343: the impart flags last set for it; in the air last frame
+         "Stock": pp.INT, "Toasted": pp.BOOL, "SeenGulps": pp.INT, "Toast": pp.STRING, "Restocks": pp.INT, "Toasts": pp.INT}
 SEGMENTS = 24  # the basket collision's round (the web's wall is 16-sided; *guess*, finer for a smoother rim)
 
 
@@ -93,9 +114,10 @@ def material(C, stamp):
         folder, name = MATERIAL.rsplit("/", 1)
         m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     m.set_editor_property("two_sided", True)
-    rows = ", ".join(f"float3({r:.5f}, {g:.5f}, {b:.5f})" for r, g, b in C["palette"])
-    code = (f"float3 P[{len(C['palette'])}] = {{ {rows} }};\n"
-            f"int i = clamp((int)floor(UV.x * 16.0), 0, {len(C['palette']) - 1});\n"
+    palette = C["palette"] + C.get("beerPalette", [])  # (#3343: the bottles' colours after the balloon's)
+    rows = ", ".join(f"float3({r:.5f}, {g:.5f}, {b:.5f})" for r, g, b in palette)
+    code = (f"float3 P[{len(palette)}] = {{ {rows} }};\n"
+            f"int i = clamp((int)floor(UV.x * 16.0), 0, {len(palette) - 1});\n"
             "return P[i] * UV.y;")
     uv = expr(m, u.MaterialExpressionTextureCoordinate, -800, 0, coordinate_index=0)
     colour = custom(m, "balloon palette", code, {"UV": (uv, "")}, -500, 0, u.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -110,15 +132,16 @@ def material(C, stamp):
     return m
 
 
-def palette_uv(colour, palette):
-    """A linear colour as (palette entry / 16 + 1/32, tint): the nearest entry by direction, the tint by the largest channel."""
+def palette_uv(colour, palette, first=0):
+    """A linear colour as (palette entry / 16 + 1/32, tint): the nearest entry by direction, the tint by the largest channel.
+    `first`: the material palette's index of `palette`'s first entry (#3343: the beers' own colours follow the balloon's)."""
     norm = math.sqrt(sum(v * v for v in colour)) or 1.0
     best = max(range(len(palette)), key=lambda i: sum(a * b for a, b in zip(colour, palette[i]))
                / (norm * (math.sqrt(sum(b * b for b in palette[i])) or 1.0)))
-    return (best + .5) / 16, max(colour) / max(max(palette[best]), 1e-6)
+    return (first + best + .5) / 16, max(colour) / max(max(palette[best]), 1e-6)
 
 
-def build_mesh(path, tris, mat, stamp, palette=None):
+def build_mesh(path, tris, mat, stamp, palette=None, first=0):
     """A static mesh from [a, b, c, na, nb, nc, (ca, cb, cc)] in cm. Unreal's front face: (c - a) x (b - a) along the
     outward normal (build_jetpack.py)."""
     if current(path, stamp):
@@ -137,7 +160,7 @@ def build_mesh(path, tris, mat, stamp, palette=None):
             made = desc.create_vertex_instance(vertex)
             if hasattr(desc, "set_vertex_instance_normal"):
                 desc.set_vertex_instance_normal(made, u.Vector(*n))
-            desc.set_vertex_instance_uv(made, u.Vector2D(*(palette_uv(t[6 + i], palette) if palette else (p[0] * .001, p[1] * .001))))
+            desc.set_vertex_instance_uv(made, u.Vector2D(*(palette_uv(t[6 + i], palette, first) if palette else (p[0] * .001, p[1] * .001))))
             corners.append((made, u.Vector(*p)))
         outward = u.Vector(*[sum(n[k] for n in t[3:6]) for k in range(3)])
         (ia, pa), (ib, pb), (ic, pc) = corners
@@ -289,8 +312,15 @@ def build_functions(bp):
                  B=g.op("BooleanAND", A=inputs.valid(g, who), B=airborne))
     skip = g.fork(g.branch(carry), 1500)
     # carried along while in the air (a jump: on the floor the character's based movement does it)
-    g.run("Actor:K2_AddActorWorldOffset", who, DeltaLocation=g.op("Multiply_VectorVector", A=move, B="1,1,0"), bSweep=False, bTeleport=False)
+    # (#3343: the frame of the jump itself had neither the based movement, which the jump ends, nor this carry, which waits
+    # for the air: the first frame in the air makes up for it with the same move)
+    twice = g.op("SelectFloat", A=1.0, B=2.0, bPickA=g.get("AirLast"))
+    g.run("Actor:K2_AddActorWorldOffset", who, DeltaLocation=g.op("Multiply_VectorVector", A=move, B=g.op("MakeVector", X=twice, Y=twice, Z=0.0)),
+          bSweep=False, bTeleport=False)
     g.set("Carries", g.op("Add_IntInt", A=g.get("Carries"), B=1))
+    # #3343: the jump took the basket's velocity along (the movement's impart base velocity), and the controller carries
+    # the visitor too: on the first frame in the air that velocity is taken off again (else twice the basket's speed took
+    # the visitor out over the rim, to fall 250 m)
     rest = g.g.add_branch_node()
     pp.feed(rest, "Condition", True)
     g.step(rest)
@@ -303,6 +333,7 @@ def build_functions(bp):
     g.set("FeetAt", g.op("Add_VectorVector", A=g.pure(ME + "Feet", result="At"), B=ahead))
     g.set("Last", g.get("Pos"))
     g.set("LastOk", True)
+    g.set("AirLast", is_falling(g, g.get("CharacterMovement", CHARACTER, inputs.pawn(g))))  # #3343
     g.set("Inside", g.pure(ME + "InBasket", result="Yes", B=g.get("Pos"), Feet=g.get("FeetAt")))
     g.set("Active", num(g, g.get("Scale"), "GreaterEqual", 0.999))
     g.set("Aboard", g.op("BooleanAND", A=g.get("Active"), B=g.get("Inside")))
@@ -327,6 +358,130 @@ def build_functions(bp):
     g.run("ActorComponent:AddTickPrerequisiteActor", g.get("CharacterMovement", CHARACTER, inputs.pawn(g)), PrerequisiteActor=g.get("Me"))
     g.set("Ordered", True)
     play.run(ME + "Update")
+    play.run(ME + "BeerFrame")  # #3343
+
+
+def build_beer_functions(bp):
+    """#3343: the basket's beers (BalloonBeer): FindDrinks, BeerHome, Restock and BeerFrame (and Say, say_hud.py)."""
+    drinks_cp, hand_cp = pp.class_path(DRINKS), pp.class_path(HAND)
+    A, S = "KismetArrayLibrary:", "KismetStringLibrary:"
+    say_hud.build(bp)
+
+    def valid(g, thing):
+        return g.pure("KismetSystemLibrary:IsValid", Object=thing)
+
+    def rejoin(g, *pins):
+        node = g.at(g.g.add_branch_node())
+        pp.feed(node, "Condition", True)
+        for pin in (g.exec, *pins):
+            pp.link(pin, pp.inp(node, "execute"))
+        g.exec = pp.out(node, "then")
+
+    # FindDrinks(): BP_LundenDrinks (it drinks them) and the player's hand (is one in it or a pocket place?)
+    g, _ = pp.function(bp, "FindDrinks")
+    known = g.branch(g.op("Not_PreBool", A=valid(g, g.get("Drinks"))))
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=drinks_cp)
+    none = g.branch(valid(g, found))
+    g.set("Drinks", g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, drinks_cp)))
+    rejoin(g, known, none)
+    g.branch(g.op("Not_PreBool", A=valid(g, g.get("Hand"))))
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    hand = g.pure("Actor:GetComponentByClass", target=who, ComponentClass=hand_cp)
+    g.branch(valid(g, hand))
+    g.set("Hand", pp.cast_component(g, hand, HAND))
+
+    # BeerHome(I): BalloonBeer.goHome: on its spot on the basket floor, riding the balloon (its scale too)
+    g, p = pp.function(bp, "BeerHome", [("I", pp.INT)])
+    beer = g.item(g.get("Beers"), p["I"])
+    g.branch(valid(g, beer))
+    g.run("Actor:K2_AttachToActor", target=beer, ParentActor=g.get("Body"), SocketName="None", LocationRule="SnapToTarget",
+          RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
+    g.run("Actor:K2_SetActorRelativeLocation", target=beer, NewRelativeLocation=g.item(g.get("SpotLoc"), p["I"]), bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorRelativeRotation", target=beer, NewRelativeRotation=g.item(g.get("SpotRot"), p["I"]), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorRelativeScale3D", target=beer, NewRelativeScale="1,1,1")
+
+    # Restock(): Balloon.update's new appearance (k = floor(t / period)): Toasted cleared; every beer not in the hand or a
+    # pocket place back on its spot, full, a new serving (BalloonBeer.restock: BP_LundenDrinks' ml, drunk and away)
+    g, _ = pp.function(bp, "Restock")
+    g.branch(g.get("Shown"))
+    k = g.op("FFloor", A=div(g, g.get("T"), g.get("Period")))
+    g.branch(g.op("NotEqual_IntInt", A=k, B=g.get("Stock")))
+    g.set("Stock", g.op("FFloor", A=div(g, g.get("T"), g.get("Period"))))
+    g.set("Toasted", False)
+    g.set("Restocks", g.op("Add_IntInt", A=g.get("Restocks"), B=1))
+    g.run(ME + "FindDrinks")
+    beer, i, _ = g.loop(g.get("Beers"))
+    g.branch(valid(g, beer))
+    g.set("BeerBusy", False)
+    no_hand = g.branch(valid(g, g.get("Hand")))
+    hand = g.get("Hand")
+    index = g.pure(A + "Array_Find", TargetArray=g.get("ItemTags", hand_cp, hand), ItemToFind=g.item(g.get("BeerIds"), i))
+    held = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=index, B=0), B=g.op("EqualEqual_IntInt", A=g.get("Held", hand_cp, hand), B=index))
+    stowed = g.pure(A + "Array_Contains", TargetArray=g.get("SlotItems", hand_cp, hand), ItemToFind=index)
+    g.set("BeerBusy", g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=index, B=0), B=g.op("BooleanOR", A=held, B=stowed)))
+    rejoin(g, no_hand)  # (no hand: not busy)
+    g.branch(g.op("Not_PreBool", A=g.get("BeerBusy")))
+    g.run(ME + "BeerHome", I=i)
+    g.branch(valid(g, g.get("Drinks")))
+    drinks = g.get("Drinks")
+    d = g.pure(A + "Array_Find", TargetArray=g.get("Beers", drinks_cp, drinks), ItemToFind=g.item(g.get("Beers"), i))
+    g.branch(g.op("GreaterEqual_IntInt", A=d, B=0))
+    for name, value in (("BeerMl", g.item(g.get("BeerFull", drinks_cp, g.get("Drinks")), d)), ("BeerDrunk", 0.0), ("BeerAway", False)):
+        g.run(A + "Array_Set", TargetArray=g.get(name, drinks_cp, g.get("Drinks")), Index=d, Item=value, bSizeToFit=False)
+    g.run(drinks_cp + ":ShowBeer", target=g.get("Drinks"), Index=d)
+
+    # BeerFrame(): every frame after Update: a beer at home is drawn with the balloon and taken only while it is up (Active:
+    # BalloonBeer.target) and lies on its spot; one BP_LundenDrinks did not find yet (this level streamed in later) is
+    # registered there; a new appearance restocks; the first gulp of a basket beer in an appearance says the toast
+    g, _ = pp.function(bp, "BeerFrame")
+    # (#3343, the jump) aboard, the character's movement imparts no base velocity on a jump: the controller carries a visitor
+    # in the air itself (Update), and carried twice a jump took the visitor out over the rim; set when Aboard changes
+    side = g.named("Utilities|FlowControl|Sequence")
+    g.step(side, exec_out="then_1")
+    j = g.fork(pp.out(side, "then_0"), g.y + 150)
+    j.branch(j.op("NotEqual_BoolBool", A=j.get("Aboard"), B=j.get("WasAboard")))
+    j.set("WasAboard", j.get("Aboard"))
+    who = inputs.pawn(j)
+    j.branch(inputs.valid(j, who))
+    for axis in ("X", "Y"):
+        j.set("bImpartBaseVelocity" + axis, j.op("Not_PreBool", A=j.get("Aboard")), "/Script/Engine.CharacterMovementComponent",
+              j.get("CharacterMovement", CHARACTER, inputs.pawn(j)))
+    g.run(ME + "FindDrinks")
+    beer, i, done = g.loop(g.get("Beers"))
+    g.branch(valid(g, beer))
+    no_drinks = g.branch(valid(g, g.get("Drinks")))
+    drinks = g.get("Drinks")
+    tag = g.pure(S + "Conv_StringToName", InString=g.pure(S + "Concat_StrStr", A="carry:",
+                                                           B=g.pure(S + "Conv_NameToString", InName=g.item(g.get("BeerIds"), i))))
+    d = g.pure(A + "Array_Find", TargetArray=g.get("BeerTags", drinks_cp, drinks), ItemToFind=tag)
+    g.set("BeerSlot", d)
+    skip = g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("BeerSlot"), B=0),
+                         B=g.op("Less_IntInt", A=g.get("BeerSlot"), B=g.pure(A + "Array_Length", TargetArray=g.get("Beers", drinks_cp, g.get("Drinks"))))))
+    known = g.branch(g.op("Not_PreBool", A=valid(g, g.item(g.get("Beers", drinks_cp, g.get("Drinks")), g.get("BeerSlot")))))
+    g.run(A + "Array_Set", TargetArray=g.get("Beers", drinks_cp, g.get("Drinks")), Index=g.get("BeerSlot"), Item=g.item(g.get("Beers"), i), bSizeToFit=False)
+    g.run(A + "Array_Set", TargetArray=g.get("BeerBoxes", drinks_cp, g.get("Drinks")), Index=g.get("BeerSlot"), Item=g.item(g.get("Picks"), i), bSizeToFit=False)
+    rejoin(g, no_drinks, skip, known)
+    at_home = g.op("EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.item(g.get("Beers"), i)), B=g.get("Body"))
+    g.branch(at_home)
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Beers"), i), bNewHidden=g.op("Not_PreBool", A=g.get("Shown")))
+    g.run("Actor:SetActorEnableCollision", target=g.item(g.get("Picks"), i), bNewActorEnableCollision=g.get("Active"))
+    spot = g.op("TransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Body")), Location=g.item(g.get("SpotLoc"), i))
+    g.branch(num(g, g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Beers"), i)), V2=spot), "Greater", 1.0))
+    g.run(ME + "BeerHome", I=i)
+    g.exec = done
+    g.run(ME + "Restock")
+    g.branch(valid(g, g.get("Drinks")))
+    gulps = g.get("BeerGulps", drinks_cp, g.get("Drinks"))
+    g.branch(g.op("NotEqual_IntInt", A=gulps, B=g.get("SeenGulps")))
+    first = g.op("Less_IntInt", A=g.get("SeenGulps"), B=0)
+    g.set("SeenGulps", g.get("BeerGulps", drinks_cp, g.get("Drinks")))
+    g.branch(g.op("Not_PreBool", A=first))
+    g.branch(g.op("Not_PreBool", A=g.get("Toasted")))
+    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("Beers"), ItemToFind=g.get("SipThing", drinks_cp, g.get("Drinks"))))
+    g.set("Toasted", True)
+    g.set("Toasts", g.op("Add_IntInt", A=g.get("Toasts"), B=1))
+    g.run(ME + "Say", Text=g.get("Toast"))
 
 
 def build_blueprint(stamp):
@@ -347,10 +502,15 @@ def build_blueprint(stamp):
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     actor_ref = pp.BP.get_object_reference_type(u.Actor.static_class())
     mesh_ref = pp.BP.get_object_reference_type(u.StaticMeshActor.static_class())
-    pp.variables(bp, {**{k: pp.REAL for k in CONSTANTS}, **STATE, "Body": mesh_ref, "Basket": mesh_ref, "Me": actor_ref})
-    for name in ("Body", "Basket", "Me", *CONSTANTS, *STATE):
+    beers = {"Beers": pp.array(actor_ref), "Picks": pp.array(actor_ref), "SpotLoc": pp.array(pp.VEC), "SpotRot": pp.array(pp.ROT),
+             "BeerIds": pp.array(pp.NAME), "BeerBusy": pp.BOOL, "BeerSlot": pp.INT,
+             "Drinks": pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(DRINKS))),
+             "Hand": pp.BP.get_object_reference_type(u.load_class(None, pp.class_path(HAND)))}  # #3343
+    pp.variables(bp, {**{k: pp.REAL for k in CONSTANTS}, **STATE, "Body": mesh_ref, "Basket": mesh_ref, "Me": actor_ref, **beers})
+    for name in ("Body", "Basket", "Me", *CONSTANTS, *STATE, "Beers", "Picks", "SpotLoc", "SpotRot", "BeerIds"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     pp.BP.compile_blueprint(bp)
+    build_beer_functions(bp)  # #3343 (before the event graph that calls BeerFrame)
     build_functions(bp)
     pp.compiled(bp)
     save(bp, stamp)
@@ -366,7 +526,11 @@ def defaults(C):
             "BasketR": float(B["basketR"]), "Far": float(B["far"]), "CarryBelow": float(B["carryBelow"]), "CarryAbove": float(B["carryAbove"])}
 
 
-def place(actors, cls, C, body_mesh, basket_mesh, digest):
+def rotator(axes):
+    return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
+
+
+def place(actors, cls, C, body_mesh, basket_mesh, digest, beer_mesh=None):
     start = C["samples"][3]["at"]  # where the editor shows it (a full-size sample): the controller moves it every frame
 
     def marked(a, label, role):
@@ -394,9 +558,30 @@ def place(actors, cls, C, body_mesh, basket_mesh, digest):
     c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     c.set_editor_property("visible", False)
     c.set_editor_property("can_character_step_up_on", u.CanBeCharacterBase.ECB_YES)
+    # #3343: the beers on the basket's floor, riding the balloon, each with its grab box
+    beers, picks, locs, rots, ids = [], [], [], [], []
+    for row in (C.get("beer") or {}).get("rows", []) if beer_mesh else []:
+        loc, rot = u.Vector(*row["spot"]["location"]), rotator(row["spot"]["axes"])
+        carry = row["carry"]
+        a = mesh_actor(beer_mesh, f"Luftballong öl {row['index']}", f"balloon:beer{row['index']}")
+        a.static_mesh_component.set_collision_profile_name("NoCollision")
+        a.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        a.set_actor_location_and_rotation(u.Vector(*start) + loc, rot, False, True)
+        grab = carry["grab"]
+        centre = u.MathLibrary.transform_location(a.get_actor_transform(), u.Vector(*grab["centre"]))
+        pick = visibility_pick(actors, a, f"Luftballong öl {row['index']} grab", "carry:" + carry["id"], (centre.x, centre.y, centre.z),
+                               [max(h, GRAB_MIN) for h in grab["half"]], rot)
+        pick.tags = [*pick.tags, u.Name(TAG)]
+        a.attach_to_actor(body, u.Name("None"), u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        beers.append(a)
+        picks.append(pick)
+        locs.append(loc)
+        rots.append(rot)
+        ids.append(u.Name(carry["id"]))
     controller = marked(actors.spawn_actor_from_class(cls, u.Vector(*start), u.Rotator(0, 0, 0)), "Luftballong (styrning)", "balloon:controller")
     controller.tags = [*controller.tags, u.Name(digest)]
-    for name, value in {**defaults(C), "Body": body, "Basket": basket, "Me": controller}.items():
+    for name, value in {**defaults(C), "Body": body, "Basket": basket, "Me": controller, "Beers": beers, "Picks": picks, "SpotLoc": locs,
+                        "SpotRot": rots, "BeerIds": ids, "Toast": (C.get("beer") or {}).get("toast", ""), "Stock": -1, "SeenGulps": -1}.items():
         controller.set_editor_property(name, value)
     return controller
 
@@ -405,9 +590,12 @@ def build(check=False):
     C = contract()
     source = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
     stamp = hashlib.sha256(source + json.dumps(C, sort_keys=True).encode()).hexdigest()
-    look = hashlib.sha256(json.dumps([C["triangles"], C["balloon"], C["look"], C["palette"]], sort_keys=True).encode() + b"look-2").hexdigest()
+    if C.get("beer") and not u.load_class(None, pp.class_path(DRINKS)):
+        raise RuntimeError("BP_LundenDrinks is required for the basket's beers (build_drinks.py before this builder)")
+    look = hashlib.sha256(json.dumps([C["triangles"], C["balloon"], C["look"], C["palette"], C.get("beerPalette"), (C.get("beer") or {}).get("triangles")],
+                                     sort_keys=True).encode() + b"look-3").hexdigest()
     if check:
-        for path in (PATH, MESH, BASKET, MATERIAL):
+        for path in (PATH, MESH, BASKET, MATERIAL, *([BEER_MESH] if C.get("beer") else [])):
             if not ASSETS.does_asset_exist(path):
                 raise RuntimeError("Missing " + path + ": run build_balloon.py")
         if not current(PATH, stamp):
@@ -415,6 +603,8 @@ def build(check=False):
     mat = material(C, look)
     body_mesh = build_mesh(MESH, C["triangles"], mat, look, C["palette"])
     basket_mesh = build_mesh(BASKET, basket_triangles(C["balloon"]), mat, look)
+    beer = C.get("beer")  # #3343: the bottles' colours after the balloon's in the material's palette
+    beer_mesh = build_mesh(BEER_MESH, beer["triangles"], mat, look, C["beerPalette"], len(C["palette"])) if beer else None
     cls = build_blueprint(stamp) if not check else ASSETS.load_asset(PATH).generated_class()
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
     if not world:
@@ -422,14 +612,15 @@ def build(check=False):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     present = [a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG)]
     owners = [a for a in present if a.actor_has_tag("balloon:controller")]
-    exact = len(owners) == 1 and owners[0].actor_has_tag(stamp) and owners[0].get_class() == cls and len(present) == 3
+    expected = 3 + 2 * len((C.get("beer") or {}).get("rows", []))  # (#3343: each beer and its grab box)
+    exact = len(owners) == 1 and owners[0].actor_has_tag(stamp) and owners[0].get_class() == cls and len(present) == expected
     if not exact:
         if check:
             raise RuntimeError("The world interaction level must hold the current balloon: run build_balloon.py")
         for actor in present:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the old balloon")
-        place(actors, cls, C, body_mesh, basket_mesh, stamp)
+        place(actors, cls, C, body_mesh, basket_mesh, stamp, beer_mesh)
         if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
             raise RuntimeError("Could not save the balloon")
     u.log(f"LUNDEN_BALLOON_OK triangles={len(C['triangles'])} stamp={stamp[:16]} check={check}")

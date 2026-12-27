@@ -11,6 +11,10 @@ build_balloon.py puts the balloon, its basket's collision and BP_LundenBalloon i
   * the start of the fade out with a visitor aboard: within a second the basket stops carrying and holding (the web's
     0.999), and the visitor falls;
   * out of the window: not drawn, no collision.
+  * #3343: a jump inside the basket lands in it again (Carries counts the carried frames in the air); the four beers ride on
+    their spots and can be taken while it is up; the first gulp of a basket beer in an appearance says the toast once
+    (BP_LundenBalloon.Toasts, main.js's badge), the next does not; one put down is back on its spot, full, at the next
+    appearance (Stock), with the toast cleared.
 Writes Saved/Balloon2356/result.json and pictures; logs LUNDEN_BALLOON_PIE_OK.
 """
 
@@ -194,6 +198,76 @@ def balloon_test():
         controller.set_control_rotation(u.Rotator(roll=0, pitch=-25, yaw=200))
         yield from frames(.3, 3)
         yield from shot("aboard")
+
+        # #3343: a jump inside the basket lands in it again, carried along in the air (Carries)
+        carries = prop("Carries")
+        before = offset()
+        pawn.jump()
+        airborne = False
+        trace = []
+        for _ in range(40):
+            yield from frames(.05, 1)
+            falling = pawn.character_movement.is_falling()
+            trace.append({"falling": falling, "offset": offset(), "carries": prop("Carries"), "aboard": prop("Aboard"), "inside": prop("Inside"),
+                          "v": xyz(pawn.character_movement.velocity)})
+            airborne = airborne or falling
+            if airborne and not falling:
+                break
+        yield from frames(.3, 3)
+        after = offset()
+        result["jump"] = {"airborne": airborne, "carries": prop("Carries") - carries, "aboard": prop("Aboard"), "before": before, "after": after,
+                          "trace": trace}
+        require(airborne and prop("Carries") > carries and prop("Aboard") and abs(after[0] - before[0]) + abs(after[1] - before[1]) < 25
+                and abs(after[2]) < 15, "a jump inside the basket must land in it again, carried along")
+
+        # #3343: the beers on the basket's floor (balloonbeer.js): riding the balloon, taken from it while it is up, the first
+        # gulp of the appearance says the toast once, and a new appearance puts a beer that is not in the hand back, full
+        hand = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C"][0]
+        drinks, = u.GameplayStatics.get_all_actors_of_class(world, u.load_class(None, "/Game/Lunden/Kitchen/BP_LundenDrinks.BP_LundenDrinks_C"))
+        beers, picks = list(prop("Beers")), list(prop("Picks"))
+        riding = [b.get_attach_parent_actor() == body and not b.get_editor_property("hidden") for b in beers]
+        spots = [round((b.get_actor_location() - u.MathLibrary.transform_location(body.get_actor_transform(), l)).length(), 1)
+                 for b, l in zip(beers, prop("SpotLoc"))]
+        open_ = [p.get_actor_enable_collision() for p in picks]
+        slot = [i for i, b in enumerate(drinks.get_editor_property("Beers")) if b == beers[0]]
+        result["beers"] = {"riding": riding, "spotErrorCm": spots, "pickable": open_, "drinksSlot": slot}
+        require(len(beers) == 4 and all(riding) and max(spots) < 1 and all(open_) and slot, "four beers must ride the basket, takeable")
+        tags = [str(t) for t in hand.get_editor_property("ItemTags")]
+        index = tags.index("furn_balloon_beer_0")
+        hand.call_method("Take", (index, beers[0], picks[0]))
+        yield from frames(.4, 4)
+        gulps, toasts = drinks.get_editor_property("BeerGulps"), prop("Toasts")
+
+        def click():
+            u.SystemLibrary.execute_console_command(world, "Input.+key LeftMouseButton 1", controller)
+            yield
+            u.SystemLibrary.execute_console_command(world, "Input.-key LeftMouseButton", controller)
+            yield from frames(1.0, 4)
+
+        yield from click()
+        ml = list(drinks.get_editor_property("BeerMl"))[slot[0]]
+        first = {"held": hand.get_editor_property("Held") == index, "gulps": drinks.get_editor_property("BeerGulps") - gulps,
+                 "toasts": prop("Toasts") - toasts, "toasted": prop("Toasted"), "ml": round(ml, 1)}
+        yield from click()
+        first["toastsAfterSecond"] = prop("Toasts") - toasts
+        result["beerGulp"] = first
+        require(first["held"] and first["gulps"] == 1 and first["toasts"] == 1 and first["toasted"] and first["toastsAfterSecond"] == 1
+                and abs(ml - C["beer"]["ml"] * .8) < 0.5, "the first gulp of a basket beer must say the toast once")
+        yield from shot("balloon-beer-in-hand")
+        # put down in the basket (the hand's release), then the next appearance: back on its spot, full, not toasted
+        hand.call_method("Release", (feet() + u.Vector(20, 0, 2), u.Rotator(0, 0, 0), False))
+        yield from frames(.3, 3)
+        stock = prop("Stock")
+        yield from board(mid + B["period"] + 20)
+        yield from frames(.5, 5)
+        result["restock"] = {"stock": prop("Stock") - stock, "home": beers[0].get_attach_parent_actor() == body,
+                             "ml": list(drinks.get_editor_property("BeerMl"))[slot[0]], "toasted": prop("Toasted"),
+                             "restocks": prop("Restocks"), "hidden": beers[0].get_editor_property("hidden")}
+        require(result["restock"]["stock"] == 1 and result["restock"]["home"] and abs(result["restock"]["ml"] - C["beer"]["ml"]) < .5
+                and not prop("Toasted") and not result["restock"]["hidden"], "a new appearance must put the beer back in the basket, full")
+        controller.set_control_rotation(u.Rotator(roll=0, pitch=-60, yaw=200))
+        yield from frames(.3, 3)
+        yield from shot("balloon-beers-in-basket")
 
         # the fade out: within a second the basket stops carrying and holding, and the visitor falls
         yield from board(BASE + B["window"] - B["fadeIn"] - 1)

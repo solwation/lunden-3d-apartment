@@ -12500,11 +12500,24 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   scale ≥ 0.999 (`Active`); `Aboard` is `basketCarries` then, with the feet moved on by the basket's step the based
   movement applies after the tick. Standing on its floor the character's based movement carries the player; aboard and
   in the air (a jump) the controller adds the basket's move (`Carries`). `Held` / `HeldT` hold the clock for tests.
-- **Differences.** The web's `hidden` (no balloon from the garage) is left out; no shadow, as on the web. Not ported:
-  the beers on the basket's floor (`balloonbeer.js`, #1770) and the toast badge.
+- **The basket's beers (#3343).** The contract's `beer` (`src/balloonbeer.js`, #1770): the bottle's one mesh
+  (`SM_LundenBalloonBeer`, its colours in the balloon material's palette after the balloon's), the four spots on the basket
+  floor and their carry rows (`balloon_hand.py` gives them to `BPC_LundenHand`: not pocketable, ✋, as the web's
+  `BalloonBeer`). `build_balloon.py` attaches the bottles to the balloon with their grab boxes `carry:furn_balloon_beer_<i>`;
+  `BeerFrame` draws a beer at home with the balloon, lets it be taken only while it is up (`Active`) and keeps it on its spot.
+  `BP_LundenDrinks` drinks them as the fridge's (`drinks_beer.py`, `BeerBalloon`: not saved, not put back by the fridge). A
+  new appearance (`Stock` = floor(t / period)) puts every beer not in the hand or a pocket place back on its spot, full, and
+  clears `Toasted`; the first gulp of a basket beer in an appearance says main.js's "🎈 Skål över molnen!" on the badge line.
+  Unreal difference: the hand's home of a beer is its level-start spot, not the moving basket.
+- **A jump in the basket (#3343).** Aboard, the character's movement imparts no base velocity (`bImpartBaseVelocityX/Y`
+  off while `Aboard`, set in `BeerFrame` when it changes): carried twice, by that velocity and by the controller, a jump
+  took the visitor out over the rim to fall 250 m. The frame of the jump itself is carried by neither the based movement
+  nor the controller, so the first frame in the air adds the basket's move twice (`AirLast`).
+- **Differences.** The web's `hidden` (no balloon from the garage) is left out; no shadow, as on the web.
 - **Test.** `tests/test_balloon.py` (`-WithRhi`): `ScaleAt` / `PosAt` against the web's answers, the balloon up and
   solid mid window, three seconds aboard at the same place in the basket, the fade out letting the visitor fall, and
-  gone out of its window. A jump inside the basket is not checked yet. Results: [#2356 verification](../verification/2356/balloon/README.md).
+  gone out of its window; #3343: a jump inside the basket lands in it again, the beers ride and are taken, the toast once, and
+  a beer put down is back full at the next appearance. Results: [#2356 verification](../verification/2356/balloon/README.md).
 
 ### The flashlight's click and other players' lamps (#2356, #2713)
 
@@ -12898,7 +12911,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
-| Hot-air balloon | `src/balloon.js`, `balloongeo.js`, `balloonbeer.js` | Over the quarter, 250 m up | Ported (#2356): schedule, circle, rainbow mesh, standing and riding in the basket, fade out; the basket's beers later |
+| Hot-air balloon | `src/balloon.js`, `balloongeo.js`, `balloonbeer.js` | Over the quarter, 250 m up | Ported (#2356): schedule, circle, rainbow mesh, standing and riding in the basket, fade out; the basket's beers and the toast (#3343) |
 | Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers and the swimmer's attacking shark (#2965, `river_shark_attack.py`); the suit's web (#3233) |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
