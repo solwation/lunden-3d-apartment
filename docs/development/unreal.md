@@ -11941,15 +11941,14 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   the body under it, with the capsule's top rather than the web's headroom.) **Known deviation (#3234):**
   the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 
-### Other players on bicycles and e-scooters (#2357, #2704)
+### Other players on bicycles and e-scooters (#2357, #2704, #3045)
 
 The web shares only the vehicle's heading on a rider's presence: `bk` while on a bicycle and `sc` while on an e-scooter
 (`main.js` state, `Math.atan2(-Math.cos(riding.yaw), Math.sin(riding.yaw))`, the camera-yaw convention of `r`; the room
 drops `sc` next to `bk`). `src/ghosts.js` puts a ghost bike or scooter under that figure (`setBike` / `bikeAt`) and poses
 the rider (`poseBike` / `poseScooter`). The vehicles themselves stay local to each client: a ride reserves no seat, moves
 no parked bike for the others and has no driver or passenger roles. Car passengers belong to the car (#3039), and the web
-has no moving street traffic besides the player's own car (`src/car.js`, also #3039). The bell (#1302, a `snd` event) is
-not ported yet.
+has no moving street traffic besides the player's own car (`src/car.js`, also #3039). The bell (#1302, a `snd` event) is ported by #3045 (below).
 
 - **Unreal → web:** `BPC_LundenNetwork.RideState` (`build_network.py`) finds the ride controller that ticks (only a ridden
   one does) among `bicycle:controller` and `scooter:controller`. It reads the heading off the controller's rotation
@@ -11969,7 +11968,23 @@ not ported yet.
   #3040: a scooter rider's hands reach for the grips (`poseScooter`'s targets, `scooter-contract.json` `peerHands`, in
   the figure's component space as the gym hands): `peer_gym.py` `SetGym`, which runs on every packet's `gx` row after
   `ReadRide`, takes row 9 of the gym hand arrays when the figure is not training and `RideKind` is 2. The upright
-  figure's arms stop about 20 cm over the grips; the web's lowered hips and forward lean that close the gap are #3045's.
+  figure's arms stop about 20 cm over the grips.
+- **The cyclist's pose and the turning bike (#3045).** `build_peer_rides.py` cuts the ghost bike as the parked bikes are
+  cut (`bicycle_parts.py`, #3033) into its frame (`peer-ride:bike`) and five turning parts (`peer-ride:bike:rear`,
+  `:front`, `:crank`, `:pedal-up`, `:pedal-down`; meshes in `/Game/Lunden/Generated/PeerRides`); the two orange rim
+  reflectors, off the hub, go with their wheel. `BP_LundenPeer` holds each part on a pivot under `RideBike`
+  (`RidePivot*`, `RidePart*`, the pedals on the crank's pivot). `RideParts` (from `RideStep`) is `bikeride.js`
+  `stepBikeRide` from the figure's speed and the heading's turn rate measured by `ShowRide` between packets: the wheels
+  roll, the crank turns at a cadence through the auto-shifting gear and stops when freewheeling, the pedals stay level,
+  and bike and rider roll into a curve by `atan(v * yawRate / g) * leanGain` (up to `leanMax`, eased), the figure about
+  the ground under the wheels. `SetGym` row 10 puts the cyclist's hands on the grips of the unturned bar
+  (`bicycle-contract.json` `peer.hands`, `bikeGrip(side, 0)` in the figure's component space).
+- **The bell (#3045, `peer_bell.py`).** `SW_LundenBikeBell` (versioned in `/Game/Lunden/Audio`) is `audio.js` `bell`
+  baked into a wave. B while riding a bicycle or an e-scooter (`yard_bicycle_ride.py` `RingBell`) rings it at once without
+  a position and sends the sound event `bell` through `BPC_LundenSharedRoom.SendMouth` (the sip / bite channel and its
+  `SOUNDS.every` pace; the launcher passes `bell` on since 2891811cf). `ReadMouth` sends another player's `bell` to
+  `BPC_LundenNetworkPeers.BellPeer`, which plays it at that figure's head with `distanceGain(d, SOUNDS.range.bell)` through
+  `ATT_LundenPeerStep`. Not applied: the web's voice cap and the one-shot occlusion.
 - **Test:** `tests/RideTests.cs` has a unit test of both conversions and a live test against `cloudflare/dev.mjs`. In
   the live test a web player (`tests/ride-web-client.mjs`, the web's own `bk`/`sc` and `Ghost.push` rules) and the
   launcher see each other get on a bike, turn, switch to a scooter and get off. Two riders take the same seat at once and
@@ -11980,9 +11995,11 @@ not ported yet.
   on, a turn, E off). #3040: a standing peer holding the screwdriver (`tool`), and the scooter rider's hands toward the
   grips; result images in [#3040 peers](../verification/3040/peers/README.md). `tests/peer-rides-web.cjs` takes the web's pictures at the same place. Results:
   [#2704 verification](../verification/2704/README.md).
-- **Not ported (#2704, #3045):** the web cyclist's pedalling, steering and hands on the grips, the lean into curves and
-  the turning wheels and crank (`poseBike`, `bikeshader.js`). The same goes for the scooter rider's planted feet, lowered
-  hips and forward lean (`poseScooter`, `SCOOTER_GHOST`) and the bell. A plain sit or stand pose stands in.
+  #3045 adds the hands on the grips, the turning parts, the lean in a right-hand curve and both bells; results in
+  [#3045 verification](../verification/3045/README.md).
+- **Not ported (figures polish, #3097):** the cyclist's feet following the pedals (the web's leg IK), the steered
+  handlebar and front wheel, the forward torso lean, the pitch on a slope and standing on a climb (`poseBike`), and the
+  scooter rider's lowered hips, planted feet and lean (`poseScooter`, `SCOOTER_GHOST`): a plain sit or stand pose stands in.
 
 ### The hot-air balloon (#2356)
 

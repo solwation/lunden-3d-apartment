@@ -3,7 +3,8 @@
 The other player comes through the production receiver (BPC_LundenNetworkPeers.ApplyPeers, the launcher's peers table with
 its "v" rows, unreal/Launcher/PlayerRoom.cs PeerRide) as the web sends a rider (main.js `bk` / `sc`):
   * an older launcher without "v" rows: standing as before, no vehicle;
-  * on a bicycle (kind 1): the ghost bike (src/ghostprops.js ghostBike, build_peer_rides.py's template) under it, bike and
+  * on a bicycle (kind 1): the ghost bike (src/ghostprops.js ghostBike, build_peer_rides.py's template; #3045: its frame
+    cut from the turning parts) under it, bike and
     body turned to the bike's heading, not the look; seated (pose 1) with the hips lifted to the saddle (bikeSeat 0.86 m
     over REST.avatarSeat, scaled with the figure); its legs do not walk while it moves;
   * turning: the bike follows the new heading; on an e-scooter (kind 2): the scooter model instead, standing on the deck,
@@ -11,6 +12,10 @@ its "v" rows, unreal/Launcher/PlayerRoom.cs PeerRide) as the web sends a rider (
     hands; the upright body leaves them some 20 cm over the grips until the lowered hips and lean of #3045);
   * off (kind 0): on its feet again, facing its look; a disconnect while riding drops the figure, the reconnect shows it on
     the bike at once.
+#3045 (ghosts.js poseBike, bikeride.js stepBikeRide, main.js ringBell): the cyclist's hands on the grips (peer_gym.py row
+10), the bike's wheels, crank and pedals turning while it rolls (peer_ride.py RideParts), bike and rider leaning into a
+right-hand curve (top toward the right), another player's bell at its head (shared room ReadMouth "snd ... bell" ->
+BPC_LundenNetworkPeers.BellPeer) and our own bell on B while riding (RingBell: heard and sent as "bell").
 #3040: a standing player holding the screwdriver ("i" row 'tool', held_kinds.py) shows the tool proxy in the hand.
 Our own player: the same scooter as a remote rider stands on (the web reserves no seat), E mounts it, the game's frame
 carries "s,<heading>" (main.js `sc`), turning changes it, E gets off and the row is empty again.
@@ -34,6 +39,9 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
+BIKE_HANDS = json.loads((REPO / "tools/unreal-engine/bicycle-contract.json").read_text(encoding="utf-8"))["peer"]["hands"]
+SHARED = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom.BPC_LundenSharedRoom_C"
+PIVOTS = ("RidePivotRear", "RidePivotFront", "RidePivotCrank", "RidePivotPedalUp", "RidePivotPedalDown")
 SCOOTER_HANDS = json.loads((REPO / "tools/unreal-engine/scooter-contract.json").read_text(encoding="utf-8"))["peerHands"]
 MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
 RIDES = MEASUREMENTS["interaction"]["peerRides"]
@@ -125,13 +133,21 @@ def run():
             pc.set_control_rotation(u.Rotator(yaw=math.degrees(math.atan2(d.y, d.x)),
                                               pitch=math.degrees(math.atan2(d.z, math.hypot(d.x, d.y))) + pitch_offset, roll=0))
 
-        def shot(name):
+        def shot(name, tick=None):
+            """`tick` (#3045): called every 0.2 s while the picture is taken, so a moving rider keeps moving."""
             if not RHI:
                 return
-            yield from wait(0.3)
+            if tick:
+                tick()
+            yield from wait(0.2 if tick else 0.3)
             path = OUT / (name + ".png")
             path.unlink(missing_ok=True)
             requested = viewport_capture.request(game, path, pc, (1280, 720))
+            if tick:
+                finish = time.monotonic() + 20
+                while not (path.is_file() and path.stat().st_size > 24) and time.monotonic() < finish:
+                    tick()
+                    yield from wait(0.2)
             yield from wait_for(lambda: path.is_file() and path.stat().st_size > 24, name, 20)
             result["shots"][name] = viewport_capture.verify(path, requested)
 
@@ -218,7 +234,14 @@ def run():
 
         def sample(name):
             a, peer = avatar(), figure["actor"]
-            s = {k: peer.get_editor_property(k) for k in ("RideKind", "RideYaw", "RideLift")}
+            s = {k: peer.get_editor_property(k) for k in ("RideKind", "RideYaw", "RideLift", "RideWheel", "RideCrank", "RideCrankRate", "RideRoll")}
+            s["pivots"] = {n: round(component(n).get_editor_property("relative_rotation").pitch, 2) for n in PIVOTS}
+            s["partsShown"] = all(component(n.replace("Pivot", "Part")).is_visible() for n in PIVOTS)
+            bike_up, bike_right = component("RideBike").get_up_vector(), component("RideBike").get_right_vector()
+            s["bikeTilt"] = round(bike_up.dot(u.Vector(-math.sin(math.radians(s["RideYaw"])), math.cos(math.radians(s["RideYaw"])), 0)), 4)  # (> 0: the top leans right)
+            s["pedalLevel"] = round(math.degrees(component("RidePivotPedalUp").get_world_rotation().quaternion().angular_distance(
+                component("RideBike").get_world_rotation().quaternion())), 2)  # (the pedals stay level on the turning crank)
+            s["figureRoll"] = round(component("Figure").get_world_rotation().roll, 2)
             s.update({"pose": a.get_editor_property("Pose"), "speed": a.get_editor_property("Speed"), "heightScale": a.get_editor_property("HeightScale"),
                       "figureZ": component("Figure").get_editor_property("relative_location").z,
                       "figureYaw": component("Figure").get_world_rotation().yaw, "actorYaw": peer.get_actor_rotation().yaw})
@@ -229,7 +252,7 @@ def run():
             look_ = next(c for c in a.get_components_by_class(u.ActorComponent) if c.get_name() == "Look")
             body = look_.get_editor_property("Figure")
             got = [body.get_socket_transform(b, u.RelativeTransformSpace.RTS_COMPONENT).translation for b in ("handL", "handR")]
-            want = [u.Vector(*SCOOTER_HANDS[k]) for k in ("left", "right")]
+            want = [u.Vector(*(BIKE_HANDS if s["RideKind"] == 1 else SCOOTER_HANDS)[k]) for k in ("left", "right")]
             s["gymAlpha"] = look_.get_editor_property("GymAlpha")
             s["gripError"] = [round((g - w).length(), 2) for g, w in zip(got, want)]
             s["hands"] = [[round(v, 1) for v in g.to_tuple()] for g in got]
@@ -265,14 +288,74 @@ def run():
         yield from run_for(1.4)
         s = sample("bike")
         lift = RIDES["bike"]["liftCm"] * s["heightScale"]
-        check("bike_shown", s["RideKind"] == 1 and s["RideBike"]["visible"] and s["RideBike"]["mesh"] == RIDES["bike"]["node"]
+        check("bike_shown", s["RideKind"] == 1 and s["RideBike"]["visible"] and s["RideBike"]["mesh"] == "SM_LundenPeerBike_fixed"
               and not s["RideScooter"]["visible"], **s)
         check("bike_heading", turn(s["RideBike"]["yaw"], row["yaw"] + 30.0) < 1 and turn(s["figureYaw"], row["yaw"] + 30.0) < 1, **s)
-        check("cyclist_seated", s["pose"] == 1 and abs(s["figureZ"] - lift) < 1 and s["speed"] < 1 and s["gymAlpha"] == 0, expectedLift=lift, **s)
+        check("cyclist_seated", s["pose"] == 1 and abs(s["figureZ"] - lift) < 1 and s["speed"] < 1, expectedLift=lift, **s)
+        # #3045: the hands on the grips (row 10), the wheels and crank turning as it rolls
+        check("cyclist_hands_on_grips", s["gymAlpha"] == 1 and max(s["gripError"]) < 15, want=BIKE_HANDS, **s)
+        yield from run_for(0.6)
+        s2 = sample("bike_rolling")
+        check("bike_parts_turn", s2["partsShown"] and s2["RideCrankRate"] > 0.5 and s2["RideWheel"] != s["RideWheel"]
+              and s2["pivots"]["RidePivotRear"] != s["pivots"]["RidePivotRear"] and s2["pivots"]["RidePivotCrank"] != s["pivots"]["RidePivotCrank"]
+              and s2["pedalLevel"] < 1.0, before=s, **s2)
         state["move"] = u.Vector(0, 0, 0)
         yield from run_for(0.4)
         yield from watch()
         yield from shot("unreal-sees-web-cycling")
+
+        # #3045: a closer look from beside and in front of the rider (our player moved there for the picture, then back)
+        home_spot = pawn.get_actor_location()
+
+        def stand_near(ahead, side):
+            yaw = math.radians(state["ride"][1])
+            f, r = u.Vector(math.cos(yaw), math.sin(yaw), 0), u.Vector(-math.sin(yaw), math.cos(yaw), 0)
+            spot = floor(figure["actor"].get_actor_location() + f * ahead + r * side)
+            pawn.set_actor_location(spot + u.Vector(0, 0, half + 12), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            look(figure["actor"].get_actor_location() + u.Vector(0, 0, 80))
+
+        stand_near(160.0, 260.0)
+        yield from run_for(0.6)
+        stand_near(160.0, 260.0)
+        yield from shot("unreal-cyclist-close")
+
+        # 3a. #3045: a right-hand curve at 3 m/s: bike and rider lean in, the top toward the right (Unreal's yaw grows);
+        # the picture from behind while it goes on curving
+        curve = {"heading": row["yaw"] + 30.0}
+
+        def curve_step():
+            curve["heading"] += 9.0  # (45 degrees a second at five packets a second)
+            state["ride"] = (1, curve["heading"])
+            state["move"] = u.Vector(math.cos(math.radians(curve["heading"])), math.sin(math.radians(curve["heading"])), 0) * 300.0
+            state["feet"] = state["feet"] + state["move"] * 0.2
+            feed()
+
+        finish = now() + 1.6
+        while now() < finish:
+            curve_step()
+            yield from wait(0.2)
+        s = sample("bike_curve")
+        check("bike_leans_into_curve", 0.05 < s["RideRoll"] < 0.46 and s["bikeTilt"] > 0.05 and abs(s["figureRoll"] - math.degrees(s["RideRoll"])) < 2, **s)
+
+        def curve_from_behind():
+            curve_step()
+            stand_near(-380.0, 0.0)
+
+        yield from shot("unreal-sees-cyclist-leaning", curve_from_behind)
+        state["move"] = u.Vector(0, 0, 0)
+        pawn.set_actor_location(home_spot, False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from run_for(1.0)
+
+        # 3b. #3045: another player's bell (the launcher's "snd" row through the shared room)
+        shared = pawn.get_component_by_class(u.load_class(None, SHARED))
+        heard = receiver.get_editor_property("BellsHeard")
+        shared.call_method("ReadMouth", (["1", "snd", "p-ride", "bell"],))
+        gain, at = receiver.get_editor_property("LastBellGain"), receiver.get_editor_property("LastBellAt")
+        near = (at - figure["actor"].get_actor_location()).length()
+        check("peer_bell_heard", receiver.get_editor_property("BellsHeard") == heard + 1 and 0.01 < gain <= 1 and 100 < near < 250,
+              gain=gain, headAbovePeer=near)
 
         # 3. turning: the bike follows the heading
         state["ride"] = (1, row["yaw"] - 60.0)
@@ -334,6 +417,18 @@ def run():
         sent = frame[12] if len(frame) >= 13 else ""
         heading = cycle.get_editor_property("Heading")
         check("own_ride_on_the_wire", ridden and sent.startswith("s,") and turn(float(sent[2:]), heading) < .5, sent=sent, heading=heading)
+        # #3045: B rings our own bell while riding: heard (BellsRung) and sent to the room as "bell"; a second ring within
+        # SOUNDS.every is not
+        rung = cycle.get_editor_property("BellsRung")
+        shared = pawn.get_component_by_class(u.load_class(None, SHARED))
+        sent_before = shared.get_editor_property("MouthsSent")
+        yield from press("B", .075)
+        yield from wait(0.1)
+        yield from press("B", .075)
+        yield from wait(0.3)
+        check("own_bell_rings", cycle.get_editor_property("BellsRung") == rung + 1 and shared.get_editor_property("MouthsSent") == sent_before + 1
+              and shared.get_editor_property("LastMouth") == "bell", rung=cycle.get_editor_property("BellsRung") - rung,
+              sent=shared.get_editor_property("MouthsSent") - sent_before, last=shared.get_editor_property("LastMouth"))
         # turning on the scooter changes the heading sent
         pc.set_control_rotation(u.Rotator(pitch=-10, yaw=heading))
         key("W", True)
@@ -359,7 +454,7 @@ def run():
         raise
     finally:
         if game and pc:
-            for name in ("W", "D", "E"):
+            for name in ("W", "D", "E", "B"):
                 u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
         LEVELS.editor_request_end_play()
         yield from save_isolation.restore_after_play(original, EDITOR)

@@ -16,7 +16,11 @@
   "stepBikeRide": "3e93536cb75855f6dccdc58e93090386adc413af3cca7ba47d508a0ac4d10b3a",
   "bikeVertexParts": "031a7204d9be5b7e8c7952fd77d9b3eae9cd3572b1f9123a6dfa37ca5ddf4d8d",
   "bikeVertexAt": "f6485493d5ca0cf303644ab21cfd61c3d45426d3e5e8652893a90c0933831f22",
-  "BIKE_RIDE": "4fe9461bf7557fb336a168de451fdf594cfe96f152e12a3d0feb8a1771548e44"
+  "BIKE_RIDE": "4fe9461bf7557fb336a168de451fdf594cfe96f152e12a3d0feb8a1771548e44",
+  "poseBike": "7630f1c989e5ce0721badf914f42a452c6be246a8764430808ee3be7d4d8774b",
+  "bikeGrip": "24da773aa9896670446b3037cb6e48bcfb7390e694d0dca44a15acdacb97ea93",
+  "ringBell": "0946caebdd4598c8a0d31d0a431d8464be3725dcdb5ec5bdd57689374e292be5",
+  "bell": "74b702c550e78862c03e3d7279b42772aabe99d7d381a676ff869a348d54f5a6"
  },
  "rideable": {
   "areas": [
@@ -80,7 +84,42 @@
   "freewheelSlope": 0.06,
   "accelTau": 0.25,
   "slopeTau": 0.25,
-  "pitchMax": 0.5
+  "pitchMax": 0.5,
+  "yawTau": 0.12,
+  "leanMax": 0.45,
+  "leanGain": 1.1,
+  "leanEase": 7
+ },
+ "peer": {
+  "hands": {
+   "left": [
+    25,
+    31,
+    54
+   ],
+   "poleL": [
+    120,
+    -50,
+    110
+   ],
+   "right": [
+    -25,
+    31,
+    54
+   ],
+   "poleR": [
+    -120,
+    -50,
+    110
+   ]
+  },
+  "liftCm": 41
+ },
+ "bell": {
+  "key": "B",
+  "every": 0.5,
+  "rangeCm": 4000,
+  "gain": 1
  },
  "dismount": {
   "standCm": [

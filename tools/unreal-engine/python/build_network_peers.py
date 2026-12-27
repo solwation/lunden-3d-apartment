@@ -17,6 +17,7 @@ import peer_phone  # #2348
 import peer_air
 import peer_reach  # #2348
 import peer_ride  # #2704
+import peer_bell  # #3045
 import peer_fishing  # #2698
 import peer_torch  # #2713
 import peer_suit  # #3233
@@ -118,7 +119,7 @@ def visual_components(bp, rig):
     cat.set_editor_property("visible", False)
     cat.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     cat.set_editor_property("animation_mode", u.AnimationMode.ANIMATION_SINGLE_NODE)
-    peer_ride.components(component)  # #2704: the vehicle under a rider
+    peer_ride.components(component, lambda name: existing[name])  # #2704: the vehicle under a rider; #3045: its turning parts
     peer_fishing.components(component)  # #2698: rod, float and line
     peer_torch.components(component, lambda name: existing[name])  # #2713: the flashlight in the hand
     peer_swim.components(component)  # #3036: the diving mask
@@ -610,6 +611,8 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":StartReact", figure, Kind=p["Kind"])
 
     # #3224: another player's sip / bite (MouthPeer: 0 sip, 1 bite)
+    peer_bell.receiver_variables(bp)  # #3045: another player's bicycle bell
+    peer_bell.receiver_graph(bp, PEER)
     g, p = pp.function(bp, "MouthPeer", [("Id", pp.STRING), ("Kind", pp.INT)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
     figure = pp.out(found, "Value")
@@ -715,7 +718,7 @@ def receiver_graphs(bp):
 def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
-    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_swim.river_frame.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
+    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_swim.river_frame.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + peer_ride.CONTRACT.read_bytes() + Path(peer_bell.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
                             Path(peer_torch.__file__).read_bytes() + str(peer_torch.spec()).encode() +
                             str(peer_ride.spec()).encode() +
                             peer_suit.stamp_bytes() +  # #3233
@@ -755,9 +758,10 @@ def main(argv):
         peer_knock.defaults(defaults)  # #2348
         peer_shot_hit.defaults(defaults)  # #2348
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", *peer_knock.RECEIVER_FUNCTIONS, "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
-                                                       "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
+                                                       "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", *peer_bell.FUNCTIONS, "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         peer_reach.defaults(u.get_default_object(receiver.generated_class()))  # #2348
+        peer_bell.receiver_defaults(u.get_default_object(receiver.generated_class()), u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))  # #3045
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)
             if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):

@@ -366,6 +366,7 @@ def build_class(spec, digest, check):
     tick = defaults.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
     defaults.set_editor_property("primary_actor_tick", tick)
+    ride.bell_defaults(defaults, u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))  # #3045
     if SCOOTER:
         scooter_ride.defaults(defaults, SCOOTER)  # #3040: the tool that tunes and its click
     ASSETS.set_metadata_tag(bp, STAMP, digest)
@@ -518,7 +519,7 @@ def build(check=False):
     parts = original_parts(actors, bikes)
     stamp = hashlib.sha256(json.dumps([spec, bikes], sort_keys=True).encode())
     stamp.update(CONTRACT.read_bytes().replace(b"\r\n", b"\n"))
-    for path in (Path(__file__), Path(ride.__file__), Path(cut.__file__)):
+    for path in (Path(__file__), Path(ride.__file__), Path(cut.__file__), Path(ride.peer_bell.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     for bike in bikes:
         for mesh, transform, materials in parts[bike["id"]]:

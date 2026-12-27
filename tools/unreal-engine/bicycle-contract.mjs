@@ -10,7 +10,8 @@
 //   node tools/unreal-engine/bicycle-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { BICYCLE as B, BIKE_RIDE as R, GARAGE as G } from '../../src/config.js';
+import { BICYCLE as B, BIKE_RIDE as R, GARAGE as G, REST, SOUNDS } from '../../src/config.js';
+import { bikeGrip, bikeSeat } from '../../src/bikeride.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -34,12 +35,26 @@ const TRANSCRIBED = {
   bikeVertexParts: hash(body(bikeride, 'const HUB_R = ', '\n}\n')),
   bikeVertexAt: hash(body(bikeride, 'export function bikeVertexAt(', '\n}\n')),
   BIKE_RIDE: hash(body(config, 'export const BIKE_RIDE = {', '\n};\n')),
+  // #3045: another player's bicycle (ghosts.js poseBike) and the bell (main.js ringBell, audio.js bell)
+  poseBike: hash(body(read('src/ghosts.js'), '  poseBike(dt, speed, turn = 0, vy = 0) {')),
+  bikeGrip: hash(body(bikeride, 'export function bikeGrip(', '\n}\n')),
+  ringBell: hash(body(read('src/main.js'), 'function ringBell() {', '\n}\n')),
+  bell: hash(body(read('src/audio.js'), '  bell(pos, gain = 1) {', '\n  },\n')),
 };
 // the words (main.js use / standUp)
 const texts = { ride: 'cykla', noStand: 'Här finns ingen säker plats att kliva av.', name: 'Cykeln' };
 for (const [key, file] of [['ride', 'src/garage.js'], ['noStand', 'src/main.js'], ['name', 'src/garage.js']])
   if (!read(file).includes(texts[key])) throw new Error(`${file} no longer says ${JSON.stringify(texts[key])}`);
 const cm = (m) => Math.round(m * 1000) / 10;
+// #3045: the hands of another player's cyclist on the grips of the unturned handlebar (ghosts.js poseBike: bikeGrip(side, steer),
+// the figure's frame x left, y up from the ground, z forward), in the figure's component space as scooter-contract.json's
+// peerHands (cm: X = the web's x, Y = its z, Z = its y over the figure's lifted feet, BP_LundenPeer's RideLift = the seated
+// hips' rise to the saddle). The elbow poles beside and behind the seated shoulder are a *guess* (the web's pole [s, 0, -0.5]).
+const peerLiftCm = cm(bikeSeat(0).hip[0] - REST.avatarSeat);
+const peerHands = Object.fromEntries([['left', 1], ['right', -1]].flatMap(([side, s]) => {
+  const [x, y, z] = bikeGrip(s, 0);
+  return [[side, [cm(x), cm(z), cm(y - peerLiftCm / 100)]], [`pole${side === 'left' ? 'L' : 'R'}`, [s * 120, -50, 110]]];
+}));
 const contract = {
   formatVersion: 1, what: '#2702: the web bicycles\' mount, held-item, ground-contact and dismount rules for the Unreal port',
   transcribed: TRANSCRIBED,
@@ -52,7 +67,13 @@ const contract = {
     minLiftCm: cm(B.motion.minLift), maxLiftCm: cm(B.motion.maxLift), contactGapCm: B.motion.contactGap * 100, airPitch: B.motion.airPitch, stepCm: cm(B.step) },
   // #3033 (bikeride.js stepBikeRide; the hubs, crank and pedal centres of bikeVertexParts / bikeVertexAt, transcribed in bicycle_parts.py)
   turn: { wheelRadiusCm: cm(R.wheelRadius), gear: R.gear, crankEase: R.crankEase, freewheelDecel: R.freewheelDecel, freewheelSlope: R.freewheelSlope,
-    accelTau: R.accelTau, slopeTau: R.slopeTau, pitchMax: R.pitchMax },
+    accelTau: R.accelTau, slopeTau: R.slopeTau, pitchMax: R.pitchMax,
+    // #3045: the lean into a curve (v * yawRate / g, times leanGain, up to leanMax; the yaw rate eased over yawTau)
+    yawTau: R.yawTau, leanMax: R.leanMax, leanGain: R.leanGain, leanEase: R.leanEase },
+  // #3045: another player's bicycle (ghosts.js poseBike) and the bell (#1302: B while riding, at most one every `every` s,
+  // heard by the players within `rangeCm` with a squared fade, audio.js bell)
+  peer: { hands: peerHands, liftCm: peerLiftCm },
+  bell: { key: SOUNDS.bellKey.replace('Key', ''), every: SOUNDS.every, rangeCm: cm(SOUNDS.range.bell), gain: SOUNDS.gain.bell },
   dismount: { standCm: B.stand.map(cm), standDropCm: cm(B.standDrop), stays: 'where it was left (a storage cage\'s bike: back in its cage)' },
   view: { eyeCm: cm(B.eye), cameraBackCm: cm(B.cameraBack), pitchDeg: Math.round(B.pitch * 180 / Math.PI * 1000) / 1000 },
   texts,

@@ -5,14 +5,18 @@ crest (bicycleTakeoff, Player.bikeStep: travel in BICYCLE.step substeps, a fligh
 flight), turns the wheels, the crank and the pedals (bikeride.js stepBikeRide) and says the web's line when there is no
 safe place to step off (main.js standUp).
 #3040: the e-scooters take off with their own launch speed and lift cap, and their jump's slow motion scales the step
-(scooter_ride.py)."""
+(scooter_ride.py).
+#3045: B rings the bicycle bell while riding (main.js ringBell, peer_bell.py): RingBell plays it without a position and
+sends the sound event "bell" to the room (shared_mouth.py)."""
 
 import math
 
 import unreal as u
 
+import peer_bell
 import player_parts as pp
 import say_hud
+import shared_mouth
 
 FOLDER = "/Game/Lunden/Generated/YardBicycle"
 BLUEPRINT = FOLDER + "/BP_LundenYardBicycle"
@@ -358,6 +362,9 @@ def bike_routing(bp, params, count_cycle):
         g.run(ME + "RecordScooterTravel", Centimetres=lget(g, "TravelledCm"))
     g.run(ME + "RideView")
     g.run(ME + "TurnParts", Delta=g.get("Step"))
+    # #3045 (main.js keydown SOUNDS.bellKey -> ringBell)
+    g.branch(g.pure(CONTROLLER + ":WasInputKeyJustPressed", g.get("Controller"), Key=peer_bell.spec()["key"]))
+    g.run(ME + "RingBell")
 
 
 def view_and_dismount(bp, params):
@@ -441,8 +448,31 @@ def turn_graph(bp, params):
           bSweep=False, bTeleport=True)
 
 
+def bell_graph(bp):
+    """#3045 RingBell (main.js ringBell): at most one every SOUNDS.every s, heard at once (sfx.bell(null)), sent to the room."""
+    pp.variables(bp, {"BellSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
+                      "BellEvery": pp.REAL, "BellAt": pp.REAL, "BellsRung": pp.INT})
+    pp.BP.set_blueprint_variable_instance_editable(bp, "BellsRung", True)  # (test_peer_rides reads it)
+    g, _ = pp.function(bp, "RingBell")
+    g.branch(g.get("Active"))
+    now = g.pure(GAME + "GetRealTimeSeconds")
+    g.branch(number(g, "GreaterEqual", minus(g, now, g.get("BellAt")), g.get("BellEvery")))
+    g.set("BellAt", g.pure(GAME + "GetRealTimeSeconds"))
+    g.set("BellsRung", g.op("Add_IntInt", A=g.get("BellsRung"), B=1))
+    g.run(GAME + "PlaySound2D", Sound=g.get("BellSound"))
+    shared_mouth.send(g, shared_mouth.BELL)
+
+
+def bell_defaults(defaults, project):
+    data = peer_bell.spec()
+    defaults.set_editor_property("BellSound", peer_bell.build(project))
+    defaults.set_editor_property("BellEvery", float(data["every"]))
+    defaults.set_editor_property("BellAt", -1.0e6)
+
+
 def install(bp, spec, *, count_cycle):
     params = spec["motion"]
+    bell_graph(bp)
     ground_and_collision(bp, params)
     speed_graph(bp, params)
     view_and_dismount(bp, params)
