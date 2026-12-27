@@ -18,6 +18,7 @@ import coffee_audio
 import coffee_brew
 import coffee_milk
 import coffee_save
+import coffee_share  # #2775
 import coffee_steam
 import player_parts as pp
 import shared_mouth  # #3224
@@ -39,7 +40,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
 FUNCTIONS = ("CountStat", "FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee",
              "DrinkHeldCoffee", "SoilCup", "RefuseDirtyCup", "PourOutCup", "RefreshCupRing", "RefillBroken") + SOUND_FUNCTIONS + \
-    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS + coffee_milk.FUNCTIONS
+    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS + coffee_steam.FUNCTIONS + coffee_milk.FUNCTIONS + coffee_share.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
         "JugCoffeeMesh", "TankWaterMesh", "FilterGrounds", "SwitchOff", "SwitchOn")
@@ -527,7 +528,7 @@ def build_blueprint(spec):
     assets, bp_lib = pp.ASSETS, pp.BP
     sip_amount, sip_seconds = cup_sip_spec()
     sources = (Path(__file__), Path(coffee_audio.__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__),
-               Path(coffee_steam.__file__), Path(coffee_milk.__file__), Path(pp.__file__))
+               Path(coffee_steam.__file__), Path(coffee_milk.__file__), Path(coffee_share.__file__), Path(pp.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"], sip_amount, sip_seconds, coffee_steam.spec(),
                   coffee_milk.spec()]
@@ -551,7 +552,7 @@ def build_blueprint(spec):
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = {**VARIABLES, **AUDIO, **coffee_steam.variables(pp), **coffee_milk.variables(pp, u)}
+    variables = {**VARIABLES, **AUDIO, **coffee_steam.variables(pp), **coffee_milk.variables(pp, u), **coffee_share.VARIABLES}
     for mesh in ("JugCoffeeMesh", "JugWaterMesh", "TankWaterMesh"):
         variables[mesh + "AtFull"] = pp.VEC
         for axis in "XYZ":
@@ -578,6 +579,7 @@ def build_blueprint(spec):
     refill_broken(bp)  # #3240 (before use_coffee, which calls it)
     use_coffee(bp, tap)
     drink_held_coffee(bp)
+    coffee_share.build_functions(bp, pp.class_path(PATH) + ":")  # #2775: the shared room's cups and jug
 
     me = pp.class_path(PATH)
     g = pp.events(bp)
@@ -736,7 +738,7 @@ def build_level(cls, spec):
         "SwitchOff": switch, "SwitchOn": light, "JarBox": jar_box, "JarLid": lid,
         "Scoop": scoop, "ScoopBox": scoop_box, "Jug": jug, "ScoopHome": u.Vector(*spec["scoop"]["position"]),
         "JugHome": u.Vector(*spec["jug"]["position"]), "CupBoxes": cup_boxes, "CupLiquids": cup_liquids,
-        "Cups": cups, "CupIds": cup_ids,
+        "Cups": cups, "CupIds": cup_ids, "CupDesigns": [row["design"] for row in spec["cups"]],  # #2775 (cups.js design)
         "CupHomes": cup_homes, "CupAmounts": [0.0] * len(cup_boxes),
         "SipAmount": sip_amount, "SipSeconds": sip_seconds, "NextSip": -1.0, "FoundCup": -1,
         "MachineSpot": u.Vector(*machine["position"]),

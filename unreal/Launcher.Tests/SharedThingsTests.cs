@@ -160,6 +160,31 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void FruitBitesTravelOnlyWithTheFruit()
+    {
+        var room = new SharedRoom();
+        string Put(string id, string data) => UnrealPut(id, new double[6]) + "\t" + PresencePacket.EncodeName(data);
+        // #2774: main.js fruitShare `q<i>`, src/fruit.js shareData: {b} bites, e eaten up, s (web only) where they were taken
+        foreach (var (id, data) in new[] { ("q0", "{\"b\":5}"), ("q0", "{\"e\":1}"), ("q0", "{\"b\":2,\"e\":2}"), ("q0", "{\"b\":x}"),
+            ("q16", "{\"b\":1}"), ("m0", "{\"b\":1,\"e\":1}"), ("q1", "{\"b\":2,\"s\":\"x\"}"),
+            ("q1", "{\"b\":2,\"s\":[[" + string.Join(',', Enumerable.Repeat("0.001", 64)) + "]]}") })
+            Assert.False(room.Offer(Put(id, data)));
+        foreach (var (id, data) in new[] { ("q6", "{\"b\":2}"), ("q4", "{\"b\":3,\"e\":1}"), ("q0", "{\"b\":4}") })
+        {
+            var one = new SharedRoom(); // (one put each: the launcher spaces a connection's thing messages)
+            Assert.True(one.Offer(Put(id, data)));
+            using var put = JsonDocument.Parse(one.Next()!.Json);
+            Assert.Equal(id, put.RootElement.GetProperty("i").GetString());
+            Assert.Equal(data, put.RootElement.GetProperty("d").GetString());
+        }
+        // a web player's apple, two bites taken where they looked from
+        using var m = JsonDocument.Parse("""{"i":"q2","m":"world","by":"web","p":[1,0,1],"q":[0,0,0,1],"d":"{\"b\":2,\"s\":[[0.012,0.034,-0.02],[-0.03,0.04,0.001]]}"}""");
+        room.Receive("th", m.RootElement, i => i);
+        string[] row = room.Snapshot("me").Split('\n').Single(r => r.StartsWith("th\tq2\t")).Split('\t');
+        Assert.Equal("{%22b%22:2,%22s%22:[[0.012,0.034,-0.02],[-0.03,0.04,0.001]]}", row[12]);
+    }
+
+    [Fact]
     public void GlassDrinkTravelsOnlyWithTheLooseThings()
     {
         var room = new SharedRoom();

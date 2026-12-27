@@ -23,6 +23,8 @@ has at home (or still says is ours) when it leaves its pack, and it keeps it unt
 finger goes to the view-only slot of that id. Such a slot (no hand item) is a mirror: Mirror shows what the room says and
 the oven's ShareMirror counts our pack. Taken over with E (the oven's TakeRoomFish), ours takes that slot's id in Report
 (FishTakeOver) and tells the take. A thing eaten goes home `used` (`\tused`, the room's `x`: 1; ShareUsed, USED).
+#2774: the fruit bowl's pieces ('q<i>', BP_LundenFruit) carry their bites, at home too (main.js fruitShare has no `plainHome`).
+#2775: the coffee cups ('u<i>') and the jug ('j0', BP_LundenCoffee, coffee_share.py) carry their drink where they stand.
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -55,7 +57,9 @@ CHICKEN = "/Game/Lunden/Kitchen/BP_LundenChickenPieces"  # #2341 (build_chicken_
 DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2341: the living room's glasses (build_drinks.py, drinks_share.py)
 # the things with contents: (their Blueprint, home keeps no contents = main.js `plainHome`)
 OVEN = "/Game/Lunden/Kitchen/BP_LundenOven"  # #2341: the bag of fries and its servings (build_oven.py, fryer_fries.py)
-CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False), (DRINKS, False), (OVEN, False))
+FRUIT = "/Game/Lunden/Generated/Fruit/BP_LundenFruit"  # #2774: the bowl's pieces carry their bites (build_fruit.py)
+COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"  # #2775: the cups and the jug (build_coffee.py, coffee_share.py)
+CONTENTS = ((popcorn_hand.PATH, True), (CHICKEN, False), (DRINKS, False), (OVEN, False), (FRUIT, False), (COFFEE, True))
 SPENT = (OVEN,)  # holders with ShareSpent(Thing): what they share is used up when the room has it at home (`usedUp`)
 USED = (OVEN,)  # holders with ShareUsed(Thing) -> Used: we sent it home because we used it up (ThingShare's `usedUp`)
 MIRROR = OVEN  # the holder of the view-only things: ShareMirror(Thing, Mode, Used, Data) (#2341, fish_share.py)
@@ -593,6 +597,9 @@ def main(argv):
     fries = m["interaction"].get("airFryer", {}).get("fries")
     if fries:  # #2341: the servings are carry items only through build_hand.py (fryer_fries.carry_items)
         m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + fryer_fries.carry_items(fries["bunch"], None)
+    coffee = m["interaction"].get("coffee")
+    if coffee:  # #2775: the jug and the cups are carry items only through build_hand.py (the scoop is not shared)
+        m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + [{"id": t["id"]} for t in (coffee["jug"], *coffee["cups"])]
     for weapon in (saber_hand, harpoon_hand, rifle_hand, spray_hand):  # #3343: carry items only through build_hand.py
         if weapon.present():
             m["interaction"]["carry"]["items"] = m["interaction"]["carry"]["items"] + weapon.items()
@@ -605,6 +612,8 @@ def main(argv):
                Path(__file__).with_name("drinks_share.py"),  # (#2341: the glasses' ShareData / ShareLoad / ShareOther)
                Path(fryer_fries.__file__),  # (#2341: the fries' ShareData / ShareLoad / ShareOther / ShareSpent)
                Path(fish_share.__file__),  # (#2341: the fish fingers' ShareUsed / ShareMirror and ids)
+               Path(__file__).with_name("build_fruit.py"),  # (#2774: the fruit's ShareData / ShareLoad / ShareOther)
+               Path(__file__).with_name("coffee_share.py"),  # (#2775: the cups' and the jug's ShareData / ShareLoad / ShareOther)
                shared_thing_ids.CONTRACT)  # (#3343: the rifle's room id)
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     assets = pp.ASSETS

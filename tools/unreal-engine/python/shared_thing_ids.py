@@ -2,7 +2,8 @@
 
 The ids follow src/main.js's thingShare.register calls, while the hand knows each thing by the exporter's node id
 (measurements.json interaction.carry.items). Things the web shares another way stay local: the watering can is a
-life item (src/lifeshare.js) and the coffee tools are #2615/#2616 follow-up work.
+life item (src/lifeshare.js). #2775: the coffee cups and the jug are main.js's `u<i>` (cups.cups: the first CUPS.n are the
+cabinet's, coffee-cup-1 ... -N) and `j0`; the scoop is not shared on the web either.
 #2341: some life items (src/items.js instances shared by src/lifeshare.js `li` batches, not thingShare) are carry items too,
 named by their stock place (`furn_life_<store>_<slot>`). The launcher shows the room's instance whose home is that place as
 the thing `z<i>` (unreal/Launcher/SharedLife.cs Items, the same table) and turns the hand's take / put / home into `li`
@@ -20,6 +21,8 @@ RULES = (
     (r"furn_flashlight_l1007", lambda m: "f0"),     # ['f', [toys.flashlight]]
     (r"furn_fruit_(\d+)", lambda m: f"q{m[1]}"),    # fruit.fruit.forEach((f, i) => register(`q${i}`)); slot = index
     (r"furn_popcorn_(\d+)", lambda m: f"m{m[1]}"),  # #2352: popcornTubs.forEach((t, i) => register(`m${i}`))
+    (r"coffee-cup-(\d+)", lambda m: f"u{int(m[1]) - 1}"),  # #2775: cups.cups.forEach((c, i) => register(`u${i}`, c, cupShare))
+    (r"coffee-jug", lambda m: "j0"),                     # #2775: thingShare.register('j0', cups.jug, …)
     (r"furn_fridge_chicken", lambda m: "i0"),       # #2341: if (chicken) thingShare.register('i0', chicken, …)
     (r"furn_freezer_fries", lambda m: "g0"),        # #2341: thingShare.register('g0', fries.bag, …)
     # #2341: register(`y${fries.bunches.indexOf(b)}`): a FriesBunch by its index in the pool; Unreal's servings by slot
@@ -43,7 +46,7 @@ LIFE = {  # #2341: export id -> the launcher's wire id (SharedLife.Items, in thi
     "furn_life_pantry_1": "z2",  # the hot-dog buns (['bunBag', 'pantry', 1])
     "furn_life_fridge_11": "z3",  # the sausage pack (['sausagePack', 'fridge', 11])
 }
-MAX = {"s": 4, "b": 8, "w": 8, "a": 1, "h": 1, "k": 2, "c": 12, "e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "i": 1, "t": 160, "g": 1, "y": 24, "z": len(LIFE)}  # src/config.js THING_SYNC.max for these groups
+MAX = {"s": 4, "b": 8, "w": 8, "a": 1, "h": 1, "k": 2, "c": 12, "e": 2, "o": 2, "f": 4, "q": 16, "m": 16, "u": 24, "j": 1, "i": 1, "t": 160, "g": 1, "y": 24, "z": len(LIFE)}  # src/config.js THING_SYNC.max for these groups
 
 
 def living_ids(measurements):

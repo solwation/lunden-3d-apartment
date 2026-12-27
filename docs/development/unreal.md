@@ -1597,9 +1597,9 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   accepts an optional contents field d (#2775) with a placed cup (u0 through u23) or jug (j0). The launcher
   appends it after roll in world rows (also on welcome) and accepts it after roll in put requests. Encode d as
   PresencePacket.EncodeName on the game side of the bridge. On the wire this is the original printable ASCII
-  string of at most 200 characters (src/thingsync.js cleanData). Validate the fields as in src/thingcontents.js
-  readCup and main.js's jug load when connecting the game. A held or home row has no contents. Contents Blueprints answer
-  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, the whole chicken `i0`, #2341,
+  string of at most 200 characters (src/thingsync.js cleanData). A held or home row has no contents. Contents Blueprints answer
+  `ShareData` / `ShareLoad` / `ShareOther` (`CONTENTS`: the popcorn tubs `mN`, #2352, the fruit `qN`, #2774, the coffee
+  cups `uN` (coffee-cup-N+1) and the jug `j0` in `BP_LundenCoffee`, #2775, the whole chicken `i0`, #2341,
   `BP_LundenDrinks` for the living room's glasses and `BP_LundenOven` for the bag of fries `g0`, its servings `yN` and
   the fish fingers `xN`, below);
   what a standing thing carries is told again when it changes, and the chicken, which has no `plainHome`, is also put at
@@ -1607,7 +1607,7 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
   down is moved there, a refused take leaves the hand, and a new welcome sends home what the room has at home. Before
   the welcome and offline the profile's save decides. Older games ignore the new rows; with an older launcher no `things` row comes, so the game keeps its save's state. Not shared yet (each a follow-up):
-  fruit bites, the in-game coffee tools and cups, the watering can (a life item on the web) and the other player's figure
+  the watering can (a life item on the web) and the other player's figure
   holding the thing. `xUnit SharedThingsTests` drives the launcher through a local Worker; `test_shared_things` drives
   the component in PIE with injected rows and E presses. Build after `build_hand.py` and `build_network_shared.py`,
   then `build_player.py`. The builder refuses an export older than its sharing (`stale_export`): one with the clubhouse
@@ -2220,7 +2220,11 @@ reads `DRINKS.milk`/`coffee`, `DRINKS.pour.cup.milk`, `DRINKS.ml.cup`, `COFFEE.c
   splash 7 cm towards the viewer in the drink's colour and takes `penalties.spill`. The cup keeps what it had, and the
   carton its milk (`milk.js` `pour` drains nothing). `test_coffee_kask` checks the bottle and the jug, `test_coffee_milk`
   the carton.
-- **Not ported:** shared cups (#2775; their contents `d` will carry the milk and whisky); the whisky bottle is not emptied by a splash (the web's bottles are not either).
+- **Shared cups (#2775, `coffee_share.py`):** in the shared room the cups are `u<i>` and the jug `j0`; standing out of
+  their home a cup carries `cupData` (coffee, milk and whisky, `u` while soiled, its heat in half steps and its pattern)
+  and the jug its coffee in tenths. *Deviation:* a cup keeps its own baked pattern when another player's cup data names
+  another, and drinks an Unreal cup cannot hold (water, wine, beer, champagne) are dropped. Test: `tests/test_coffee_share.py`.
+- **Not ported:** the whisky bottle is not emptied by a splash (the web's bottles are not either).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_coffee.py        (lock BP_LundenCoffee)
@@ -2338,9 +2342,15 @@ press. Half way to the mouth the held actor's mesh becomes the next shape (not a
 the chew (`SW_LundenHobChew`, 1.3 for apple and pear, 0.6 otherwise) and the room's `bite` go with it. The last bite
 of a pear, orange or clementine empties the hand and hides the piece; apple and banana leave their remains, tagged
 `waste:food` and `name:` on the root component for the food bin. Remains put back in the bowl stay there, as on the
-web; remains thrown into a bin (`BP_LundenWaste.LastThrown`, so `build_waste.py` comes first) are gone. Bites are KitchenValues `l1007.fruit.<slot>`; the statistic is `fruit`. Not
-ported: bites in the shared room (#2774), a prompt naming the click. Test: `tests/test_fruit.py` (PIE `-WithRhi`,
-`LUNDEN_FRUIT_CAPTURE`).
+web; remains thrown into a bin (`BP_LundenWaste.LastThrown`, so `build_waste.py` comes first) are gone. Bites are KitchenValues `l1007.fruit.<slot>`; the statistic is `fruit`.
+In the shared room (#2774) each piece is `q<slot>` with contents that its home keeps (main.js `fruitShare`, no
+`plainHome`): `ShareData` tells `{"b":N}`, with `"e":1` once eaten up, and `ShareLoad` shows another player's bites as
+the baked shape after that many bites (whole for none, hidden eaten up; nothing counted). *Deviation:* the web's bite
+places (`s`) are neither read nor sent, since Unreal's shapes are baked, so the web shows Unreal's bites where its
+`loadShare` puts placeless ones. `KeepGone` hides an eaten piece again (a welcome's home row shows every thing at home).
+The launcher passes `q<i>` contents as `FruitData` (`SharedRoom.cs`). Not ported: a prompt naming the click. Test:
+`tests/test_fruit.py` (PIE `-WithRhi`, `LUNDEN_FRUIT_CAPTURE`; its end drives the shared room), `xUnit
+FruitBitesTravelOnlyWithTheFruit`.
 
 ### Pieces off the chicken (#2341)
 

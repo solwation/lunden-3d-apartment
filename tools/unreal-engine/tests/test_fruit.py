@@ -1,6 +1,9 @@
 """PIE test of #2341: eating the fruit from the bowl (BP_LundenFruit, build_fruit.py).
 
 Run with -WithRhi. LUNDEN_FRUIT_CAPTURE=<folder> writes viewport pictures of the bites.
+#2774: after the restart, the shared room (BPC_LundenSharedThings fed the launcher's Shared rows by this script, as
+test_shared_things): our bites are told as src/fruit.js shareData, a web player's bitten pear shows the same bites, eaten up
+it is gone and sent home it is whole; a welcome's home row does not bring an eaten piece back; our bite is told as a put.
 """
 import json
 import os
@@ -192,6 +195,58 @@ def run():
               taken(0) == 5 and taken(4) == 3 and taken(6) == 2 and actor(0).get_editor_property("hidden")
               and actor(4).get_editor_property("hidden")
               and mesh(6) == state["control"].get_editor_property("Meshes")[state["control"].get_editor_property("Start")[6] + 1])
+
+        # #2774: the shared room
+        control, pawn = state["control"], state["pawn"]
+        share = next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenSharedThings_C")
+        while not share.get_editor_property("Ready"):
+            yield from settle(0.2)
+        u.SystemLibrary.clear_timer(share, "Sync")  # this script is the room now
+        told = {slot: str(control.call_method("ShareData", (actor(slot),))) for slot in (0, 1, 4, 6)}
+        out["told"] = told
+        check("our bites are told as the web's shareData", told == {0: "\t{%22b%22:4,%22e%22:1}", 1: "", 4: "\t{%22b%22:3,%22e%22:1}",
+                                                                   6: "\t{%22b%22:2}"})
+        header = "1\tme0000\t-1\t-1\t1\t"
+
+        def step(*rows):
+            share.call_method("Step", ("\n".join([header, "things\t1", *rows]),))
+            yield from settle(0.2)
+
+        def sent():
+            return [str(x) for x in share.get_editor_property("Sent")]
+
+        meshes, start = control.get_editor_property("Meshes"), control.get_editor_property("Start")
+        pear = mesh(3)
+        h = control.get_editor_property("Homes")[3]
+        where = f"{h.x + 30}\t{h.y}\t{h.z}\t0\t0\t0"
+        rows = [f"th\tq3\t1\tworld\t0\t0\t{where}\t{{%22b%22:2,%22s%22:[[0.01,0.03,0.02],[-0.02,0.03,0.01]]}}"]
+        yield from step(*rows)
+        yield from settle(1.0)
+        out["sentAfterWelcome"] = sent()
+        check("a web player's pear shows its two bites", taken(3) == 2 and mesh(3) == meshes[start[3] + 1]
+              and not actor(3).get_editor_property("hidden"))
+        check("a welcome's home row does not bring an eaten piece back",
+              actor(0).get_editor_property("hidden") and actor(4).get_editor_property("hidden"))
+        check("our bitten banana is told after the welcome", any(x.startswith("shared\tth\tq6\tput\t") and x.endswith("\t{%22b%22:2}")
+                                                                 for x in sent()))
+        cam = state["pc"].player_camera_manager
+        state["pc"].set_control_rotation(u.MathLibrary.find_look_at_rotation(cam.get_camera_location(), actor(3).get_actor_location()))
+        yield from settle(0.3)
+        yield from shot("shared-pear-two-bites")
+        rows.append(f"th\tq3\t2\tworld\t0\t0\t{where}\t{{%22b%22:4,%22e%22:1}}")
+        yield from step(*rows)
+        check("eaten up there, gone here", taken(3) == 5 and actor(3).get_editor_property("hidden"))
+        rows.append("th\tq3\t3\thome\t0\t0")
+        yield from step(*rows)
+        check("sent home it is whole again", taken(3) == 0 and mesh(3) == pear and not actor(3).get_editor_property("hidden"))
+        yield from take(5)
+        yield from bite()
+        state["hand"].call_method("Release", (control.get_editor_property("Homes")[5], u.Rotator(), True))
+        yield from settle(0.5)
+        yield from step(*rows)
+        out["sentAfterBite"] = sent()[-3:]
+        check("our bite is told as a put", taken(5) == 1 and sent()[-1].startswith("shared\tth\tq5\tput\t")
+              and sent()[-1].endswith("\t{%22b%22:1}"))
         u.log("LUNDEN_FRUIT_OK " + json.dumps(out, ensure_ascii=False))
     finally:
         levels.editor_request_end_play()

@@ -1,4 +1,6 @@
 [
+  {"id": 2421, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet delas kaffekopparna och kaffekannan med webbens spelare, med kaffet, mjölken och hur mycket som finns kvar.", "issues": [2775]},
+  {"id": 2420, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ser alla i det delade rummet samma bett i fruktskålens frukt, och uppäten frukt är borta för alla.", "issues": [2774]},
   {"id": 2419, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet hackar bilden inte längre varannan sekund när djurboken letar efter djur.", "issues": [3364]},
   {"id": 2418, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har varje dag sitt eget väder även utan väderdata, samma regn, snö, hagel och vind som på webben, med mjuka övergångar och morgondimma.", "issues": [2772], "group": "weather"},
   {"id": 2417, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet fladdrar gardinerna in i rummet när fönstret står öppet, mer ju blåsigare det är ute.", "issues": [2752]},

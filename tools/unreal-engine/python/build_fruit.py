@@ -11,7 +11,13 @@ web's shape after that many bites (export-fruit.js) and it turns to a fresh side
 clementine leaves nothing: the hand lets go and the piece is hidden. An apple leaves its core and a banana its peel,
 tagged for the food bin (BP_LundenWaste KindOf); thrown away it is gone. Bites are kept in the profile
 (KitchenValues `l1007.fruit.<slot>`; one past the fruit's bites = gone), so Återställ hemmet makes every piece whole.
-Not ported: bites in the shared room (#2774).
+#2774: in the shared room each piece is BPC_LundenSharedThings' `q<slot>` (build_shared_things.py CONTENTS, its home keeps
+contents as main.js fruitShare has no `plainHome`): ShareData tells its bites as src/fruit.js shareData, `{"b":N}` and `"e":1`
+once eaten up (a pear, an orange or a clementine eaten, a core or peel thrown away), with the quotes as %22 for the launcher's
+bridge. The web's bite places (`s`) are not sent: Unreal's shapes are baked (export-fruit.js), so a web player sees the
+bites where its loadShare puts them without places. ShareLoad shows another player's bites as the baked shape after that
+many bites (whole again for none), eaten up hidden; nothing is counted. KeepGone hides an eaten piece again twice a second
+(a welcome's home row shows every thing at home).
 """
 import hashlib
 import json
@@ -85,7 +91,8 @@ def hand_of(g):
 
 def build_blueprint():
     bp, fresh = blueprint(PATH, u.Actor)
-    names = ("Setup", "Show", "SaveFruit", "Restore", "CountStat", "Bite", "WatchWaste", "TickFruit")
+    names = ("Setup", "Show", "SaveFruit", "Restore", "CountStat", "Bite", "WatchWaste", "KeepGone", "ShareData", "ShareLoad",
+             "ShareOther", "TickFruit")
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
@@ -102,7 +109,10 @@ def build_blueprint():
               "ReachCm": pp.VEC, "Turns": pp.array(pp.REAL), "BiteSeconds": pp.REAL,
               "ChewSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
               "Loaded": pp.BOOL, "Profile": pp.STRING, "Age": pp.REAL, "Biting": pp.INT, "BiteT": pp.REAL, "BiteDone": pp.BOOL,
-              "BiteBase": pp.VEC, "Pending": pp.REAL, "Chews": pp.INT, "SeenThrows": pp.INT, "Thrown": pp.INT}
+              "BiteBase": pp.VEC, "Pending": pp.REAL, "Chews": pp.INT, "SeenThrows": pp.INT, "Thrown": pp.INT,
+              # #2774: each piece's whole mesh (Setup), the shared room's word, the next KeepGone
+              "Whole": pp.array(pp.BP.get_object_reference_type(u.StaticMesh.static_class())), "ShareIndex": pp.INT,
+              "ShareAt": pp.INT, "ShareTaken": pp.INT, "NextCheck": pp.REAL}
     pp.variables(bp, wanted)
     for name in wanted:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -186,6 +196,11 @@ def build_blueprint():
     g.branch(both(g, g.op("EqualEqual_IntInt", A=g.pure(AL + "Array_Length", TargetArray=g.get("Parts")), B=count),
                   g.op("EqualEqual_IntInt", A=g.pure(AL + "Array_Length", TargetArray=g.get("Actors")), B=count),
                   g.op("EqualEqual_IntInt", A=g.pure(AL + "Array_Length", TargetArray=g.get("Boxes")), B=count)))
+    # #2774: the whole shapes, before Restore bites them (ShareLoad makes a piece whole again)
+    g.run(AL + "Array_Clear", TargetArray=g.get("Whole"))
+    part, _, done = g.loop(g.get("Parts"))
+    g.run(AL + "Array_Add", TargetArray=g.get("Whole"), NewItem=g.get("StaticMesh", "/Script/Engine.StaticMeshComponent", part))
+    g.exec = done
     g.run(me + "Restore")
 
     # Bite(Index): the web's use: the chew, the mouth, the piece on its way to the lips
@@ -226,6 +241,8 @@ def build_blueprint():
     g.run(me + "Show", Index=g.get("Thrown"))
     g.run(me + "SaveFruit")
 
+    share_room(bp, me)
+
     g, p = pp.function(bp, "TickFruit", [("Delta", pp.REAL)])
     delta = p["Delta"]
     side, done = only_if(g, g.op("Not_PreBool", A=g.get("Loaded")))
@@ -233,6 +250,7 @@ def build_blueprint():
     done()
     g.branch(g.get("Loaded"))
     g.set("Age", g.op("Add_DoubleDouble", A=g.get("Age"), B=delta))
+    g.run(me + "KeepGone")
     hand = hand_of(g)
     holder = pp.class_path(HAND)
     g.branch(g.get("HomeReady", holder, hand))
@@ -318,6 +336,81 @@ def build_blueprint():
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)
     return bp.generated_class()
+
+
+def gone_at(g, i):
+    """Piece i is eaten up: past its bites (remains thrown away), or at them with no remains (Show's test)."""
+    taken, most = g.item(g.get("Taken"), i), g.item(g.get("Most"), i)
+    return g.op("BooleanOR", A=g.op("Greater_IntInt", A=taken, B=most),
+                B=both(g, g.op("GreaterEqual_IntInt", A=taken, B=most),
+                       g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("Remains"), i), B="")))
+
+
+def share_room(bp, me):
+    """#2774: the pieces in the shared room (main.js fruitShare `q<i>`, src/fruit.js shareData / loadShare)."""
+    q = "%22"  # a quote as the launcher's bridge carries it (PresencePacket.EncodeName)
+
+    # KeepGone(): an eaten piece stays hidden (BPC_LundenSharedThings' Place shows every thing a welcome has at home)
+    g, _ = pp.function(bp, "KeepGone")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Age"), B=g.get("NextCheck")))
+    g.set("NextCheck", g.op("Add_DoubleDouble", A=g.get("Age"), B=0.5))
+    _, index, _ = g.loop(g.get("Taken"))
+    g.branch(gone_at(g, index))
+    g.run(me + "Show", Index=index)
+
+    # ShareData(Thing) -> Data: `\t{"b":N}` (`,"e":1` eaten up), '' while whole and for anything that is not a piece
+    g, p = pp.function(bp, "ShareData", [("Thing", ACTOR)], [("Data", pp.STRING)])
+    g.set("ShareIndex", g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=p["Thing"]))
+    i = g.get("ShareIndex")
+    other = g.branch(both(g, g.get("Loaded"), g.op("GreaterEqual_IntInt", A=i, B=0)))
+    whole = g.branch(g.op("Greater_IntInt", A=g.item(g.get("Taken"), i), B=0))  # (after the index test: no Array_Get(-1))
+    bites = g.op("Min", A=g.item(g.get("Taken"), i), B=g.item(g.get("Most"), i))
+    text = g.pure(S + "Concat_StrStr", A=f"\t{{{q}b{q}:", B=g.pure(S + "Conv_IntToString", InInt=bites))
+    text = g.pure(S + "Concat_StrStr", A=text, B=g.op("SelectString", A=f",{q}e{q}:1}}", B="}", bPickA=gone_at(g, i)))
+    g.ret(Data=text)
+    g.fork(other, g.y + 400).ret(Data="")
+    g.fork(whole, g.y + 700).ret(Data="")
+
+    # ShareLoad(Thing, Data): another player's bites on our piece ('' : whole again, load(f, null)); nothing is counted
+    g, p = pp.function(bp, "ShareLoad", [("Thing", ACTOR), ("Data", pp.STRING)])
+    data = p["Data"]
+    g.set("ShareIndex", g.pure(AL + "Array_Find", TargetArray=g.get("Actors"), ItemToFind=p["Thing"]))
+    g.branch(both(g, g.get("Loaded"), g.op("GreaterEqual_IntInt", A=g.get("ShareIndex"), B=0)))
+    i = g.get("ShareIndex")
+    most = g.item(g.get("Most"), i)
+    g.set("ShareTaken", 0)
+    token = f"{q}b{q}:"
+    g.set("ShareAt", g.pure(S + "FindSubstring", SearchIn=data, Substring=token, bUseCase=True, bSearchFromEnd=False, StartPosition=-1))
+    side, done = only_if(g, g.op("GreaterEqual_IntInt", A=g.get("ShareAt"), B=0))
+    # (the number runs to the next `,` or `}`, where the conversion stops)
+    number = side.pure(S + "Conv_StringToInt", InString=side.pure(
+        S + "RightChop", SourceString=data, Count=side.op("Add_IntInt", A=side.get("ShareAt"), B=len(token))))
+    side.set("ShareTaken", side.op("Clamp", Value=number, Min=0, Max=side.item(side.get("Most"), side.get("ShareIndex"))))
+    done()
+    side, done = only_if(g, g.pure(S + "Contains", SearchIn=data, Substring=f"{q}e{q}:1", bUseCase=True, bSearchFromEnd=False))
+    side.set("ShareTaken", side.op("Add_IntInt", A=side.item(side.get("Most"), side.get("ShareIndex")), B=1))
+    done()
+    g.run(AL + "Array_Set", TargetArray=g.get("Taken"), Index=i, Item=g.get("ShareTaken"), bSizeToFit=False)
+    # not eaten up: takeable again (Show turns the collision off only); no remains: not for the food bin
+    side, done = only_if(g, g.op("Not_PreBool", A=gone_at(g, i)))
+    side.run("Actor:SetActorEnableCollision", side.item(side.get("Actors"), side.get("ShareIndex")), bNewActorEnableCollision=True)
+    done()
+    side, done = only_if(g, g.op("Less_IntInt", A=g.get("ShareTaken"), B=most))
+    root = side.pure("Actor:K2_GetRootComponent", target=side.item(side.get("Actors"), side.get("ShareIndex")))
+    tags = side.get("ComponentTags", "/Script/Engine.ActorComponent", root)
+    side.run(AL + "Array_RemoveItem", TargetArray=tags, Item=u.Name("waste:food"))
+    side.run(AL + "Array_RemoveItem", TargetArray=tags, Item=side.pure(S + "Conv_StringToName", InString=side.pure(
+        S + "Concat_StrStr", A="name:", B=side.item(side.get("Remains"), side.get("ShareIndex")))))
+    done()
+    side, done = only_if(g, g.op("EqualEqual_IntInt", A=g.get("ShareTaken"), B=0))
+    side.run("StaticMeshComponent:SetStaticMesh", side.item(side.get("Parts"), side.get("ShareIndex")),
+             NewMesh=side.item(side.get("Whole"), side.get("ShareIndex")))
+    done()
+    g.run(me + "Show", Index=i)
+    g.run(me + "SaveFruit")
+
+    # ShareOther(Thing, Other): nothing (a piece another player holds is hidden at its home by BPC_LundenSharedThings)
+    pp.function(bp, "ShareOther", [("Thing", ACTOR), ("Other", pp.BOOL)])
 
 
 def build_level(cls, spec, sound):
