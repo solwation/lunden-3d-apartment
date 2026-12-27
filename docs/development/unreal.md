@@ -11883,7 +11883,8 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
 The web's height movements: the courtyard slide ride (`src/slidemovement.js`, #1414), the jetpack (`src/jetpack.js`, #359),
 the spider suit's wall climbing, web swinging and flinging (`src/spidersuit.js`, `player.climb` / `swing` / `fling` in
 `src/player.js`, #597/#600/#636) and sliding down steep ground (`farwalk.js` `slideAt`, #1281). #2708 ports the slide ride;
-the jetpack is #3041 ([The jetpack](#the-jetpack-3041)) and the suit #3042 (below).
+the jetpack is #3041 ([The jetpack](#the-jetpack-3041)), the suit #3042 (below) and the slopes #3043
+([Sliding down steep ground](#sliding-down-steep-ground-in-höje-ådal-2358-3043)).
 
 - **Contract:** `slide-contract.mjs` runs the web's own `slideLayout` and `slideSample` on `COURTYARD.slide` and writes
   `slide-contract.json`: the path's nodes in web metres and Unreal cm, the two pick boxes (`slide-ladder`, `slide-top`), the
@@ -11905,6 +11906,39 @@ the jetpack is #3041 ([The jetpack](#the-jetpack-3041)) and the suit #3042 (belo
   [#2708 verification](../verification/2708/README.md).
 - **Not ported (#2708):** the 2D free-path checks from the feet to the ladder and from the run-out to the exit (the capsule
   check at the exit stands in for the last), `life.interrupt`, and a visible body on the slide for other players.
+### Sliding down steep ground in Höje ådal (#2358, #3043)
+
+The web's walker cannot climb ground steeper than `WALK.maxSlope` (0.7, about 35°) south of z 60 m or in the upstream
+river zone: it slides down the fall line (`src/farwalk.js` `slopeAt` / `slideAt`, `src/player.js` `Player.slideStep`,
+#1281). In Unreal:
+
+- **Contract:** `slope-contract.mjs` (`--check`) hashes those bodies, `WALK` and `upstreamRiverZone` and writes
+  `slope-contract.json`: maxSlope, slideOut, slideSpeed and slideAccel (also in cm), the 0.3 m sample and 0.25 m feet
+  margin, the zone (south of Y 6000, or east of X 19500 and south of the upstream zone's northern edge, one value per
+  metre of X), `walkableDeg` (84°, two over the steepest slide ground, 82°), 449 probes over the slide zone and candidate
+  spots in three bands of gradient (steep ≥ 1.02, between 0.76–0.95, gentle 0.45–0.62) with the web's slide from each
+  (slideStep on groundY with no input, every 0.05 s). `tests/slope-contract.test.mjs` checks it.
+- **Game:** `slope_slide.py` (called by `build_site.py`, in the site level) builds `BP_LundenSlopeSlide` (tag
+  `slope-slide:1281`). It ticks after the player's CharacterMovement. In the zone, over the site's ground collision
+  (tag `derived:site-collision`), it raises the walkable floor angle to `walkableDeg` and gives the player's own back
+  elsewhere. Unreal's default 44.8° made the 60 % of slide ground that is steeper an unwalkable wall that the player
+  fell down. On that ground, walking, with the feet within 0.25 m of it, four traces 0.3 m round the feet give
+  slopeAt's gradient. Over maxSlope (once sliding, over maxSlope × slideOut) the uphill part of this frame's walk is
+  taken back and the player slides down the fall line, easing up to slideSpeed. Off the slope the slide runs out at
+  twice slideAccel. The step is a swept move of the capsule, and walking puts the feet back on the ground.
+- **Deviations:** Unreal traces the drawn ground (the site collision), the web its `groundY`. They differ by up to some
+  decimetres in places. The PIE probes decide alike at 414 of 446 spots (93 %), and the bank of the first steep
+  candidates ends about 0.7 m higher in Unreal. The web's per-sub-step "no height gained" check is not ported
+  (taking back the uphill part does its work: W up the bank gains 0 cm), and neither is its `lastDry` bank memory (the
+  Unreal swim has its own exits). On ground in the zone the player can also step onto other objects' faces up to 84°
+  until the next frame gives the default angle back.
+- **Test:** `tests/test_slope_slide.py` (PIE, `-WithRhi -FixedFps 20`, stock `L_Lunden`) first runs the web's rule on
+  Unreal's own ground (traced) from each candidate and takes the first that slides at least 0.6 m (steep, gradient over
+  the default walkable floor) or 1 m (between) there, or stays in the gentle band. It then puts the player there with no
+  input and follows the feet for 3 s. The checks: the slide reaches slideSpeed, keeps to the rule's path and comes to
+  rest where the rule does, the gentle slope stays put, W up the steep bank gains no height, and the walkable angle is
+  84° in the valley and the player's own on the courtyard. Results: [#3043 verification](../verification/3043/README.md).
+
 ### The Spider-Man suit (#2358, #3042)
 
 The web's Spider-Man suit (`src/spidersuit.js`, #597 / #600 / #636) lies folded in the second drawer of the MALM in

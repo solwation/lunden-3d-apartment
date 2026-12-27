@@ -45,6 +45,7 @@ import river_habitat  # noqa: E402
 import river_swim  # noqa: E402
 import river_dive  # noqa: E402
 import slide_ride  # noqa: E402
+import slope_slide  # noqa: E402
 import courtyard_boule  # noqa: E402
 import pad_input  # noqa: E402
 import boule_physics  # noqa: E402
@@ -151,6 +152,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
                                "sharkBite": [text_sha(river_swim.river_shark_bite.__file__), text_sha(river_swim.river_shark_bite.CONTRACT_FILE),
                                              text_sha(river_swim.river_shark_attack.__file__)]}  # #2706, #3035, #2965
     wanted["slideRide"] = [text_sha(slide_ride.__file__), text_sha(slide_ride.CONTRACT_FILE)]  # #2708
+    wanted["slopeSlide"] = [text_sha(slope_slide.__file__), text_sha(slope_slide.CONTRACT_FILE)]  # #3043
     if ponies:
         wanted["paddockPonies"] = {
             "route": hashlib.sha256(json.dumps(ponies, sort_keys=True).encode()).hexdigest(),
@@ -264,6 +266,7 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
     if swim:
         river_swim.build(swim, spawner, fish)
     slide_ride.build(spawner)  # #2708
+    slope_slide.build(spawner)  # #3043
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
