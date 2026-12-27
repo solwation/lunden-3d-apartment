@@ -157,6 +157,7 @@ def main():
     import unreal as u
     import player_parts as pp
     import blind_light
+    import curtain_wind
     import window_coverings
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     measurements = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8"))
@@ -181,9 +182,11 @@ def main():
     by_id = {str(a.tags[0]): a for a in all_actors if a.tags}
     existing = {str(a.tags[1]): a for a in all_actors if len(a.tags) == 2 and str(a.tags[0]) == TAG}
     panels_by_source, changed = window_coverings.build(covering_rows, actors, by_id, alternates, covering_listener)
+    panels_by_row = {}
     for row in rows:
         panels = [by_id[node] for node in row["nodes"]]
         panels += [panels_by_source[node] for node in row["nodes"] if node in panels_by_source]
+        panels_by_row[row["id"]] = panels
         for panel in panels:
             materials = panel.static_mesh_component.get_materials()
             if len(materials) != 1 or not materials[0] or materials[0].get_name() != row["key"]:
@@ -201,6 +204,8 @@ def main():
             if (list(actual) if isinstance(expected, list) else actual) != expected:
                 a.set_editor_property(name, expected)
                 changed = True
+    # #2752: the draught (src/curtainwind.js) before the gardin choices, which are built under the panels' material
+    changed = curtain_wind.apply(rows, lambda row: panels_by_row[row["id"]], actors.get_all_level_actors(), actors) or changed
     if blind_cls:
         changed = blind_light.place(blind_rows, covering_rows, actors, blind_cls, measurements.get("lights", [])) or changed
     for old in existing.values():

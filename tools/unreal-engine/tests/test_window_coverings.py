@@ -116,6 +116,8 @@ def run():
                 mesh, other = panel(part[key]), panel(part["alternate" if key == "original" else "original"])
                 want = sample_box(row, index, t)
                 centre, half = mesh.get_actor_bounds(False, False)
+                # #2752: a curtain's bounds are scaled up for its draught's offset (culling only); compare the cloth's own box
+                half = half / mesh.static_mesh_component.get_editor_property("bounds_scale")
                 error = max(math.dist(xyz(centre), want["centre"]), math.dist(xyz(half), want["half"]))
                 if error > 1 or mesh.get_editor_property("hidden") or not other.get_editor_property("hidden"):
                     problems.append(f"{label} {ident} {part[key]}: off by {error:.3f} cm or wrong visibility at {t}")

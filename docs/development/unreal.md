@@ -5147,9 +5147,28 @@ while it moves; blinds are silent as on the web. Each stop writes the position t
 `KitchenValues` map under `l1007.window-covering.<web id>` (the web's `lunden.blinds` key; additive, no
 migration, #2336 owns any later move to a dedicated field), and BeginPlay restores it. `SetPosition(T)` places a
 covering without a run (tests, restore). Both printed poses follow the same room-lamp and weather glow. Light through
-the cloth is #2751 and the draught (`src/curtainwind.js`) #2752. `tests/test_window_coverings.py` checks every
+the cloth is #2751 and the draught (`src/curtainwind.js`) #2752 (below). `tests/test_window_coverings.py` checks every
 covering at 0.5, real held and tapped E, sounds, saving and a restart; `capture-web-views.cjs` accepts a view's
 `coverings` positions for the paired web pictures (`tests/coverings-views.json`).
+
+**Draught in the L1007 curtains (#2752).** `src/curtainwind.js` (#2198) is ported in `python/curtain_wind.py`, which
+`build_curtains.py` runs after the panels exist. `M_LundenCurtainWind` (Generated/Interaction/CurtainWind) is a copy of
+the curtains' own master (the common translucent `M_LundenGltfSurfaceForward`) whose World Position Offset is the web's
+`curtainWindOffset`: the hem swings up to `CURTAIN_WIND.amp` into the room, the top stays on the rail and the folds
+ripple; strength = openness x (`calm` + (1 - `calm`) x the site wind's power), the power from `MPC_LundenWeather`
+WindX/Y with `WIND.power` (src/windsim.js windPower), so a closed window is a still curtain. Each curtain key's
+imported instance gets a copy with the same name on that master, which every panel (rest and alternate) wears; the
+`gardin` choices and the curtain light's MIDs are made under it. The per-curtain values are custom primitive data on
+the panels (0 openness, 1 rail top cm, 2 drop cm, 3 room direction), so no instance or draw call is added and Unreal's
+shadow moves with the offset. One `BP_LundenCurtainDraught` per curtain (tags `lunden:curtain-draught`, `draught:<id>`) eases slot 0
+towards 1 while a feeding window sash or exterior door is open, at the opening's own speed (the web's linear Openable
+`t`). Which openings feed which curtain, the rail and the drop come from the web's own `windowsFor` and `CURTAINS` via
+`tools/unreal-engine/export-curtain-wind.mjs` → `tools/unreal-engine/curtain-wind-params.json` (`--check` reports a
+stale file). The panels' bounds scale keeps the swung hem from being culled. The clock is game time, not
+`siteWind.time`, so the phase differs from the web. `tests/curtain_wind_check.py` (no engine) checks the Python mirror
+against the web's `curtainSway`; `tests/test_curtain_wind.py` (PIE) checks the build, the easing and only the fed curtain
+moving, and takes the paired pictures of `tests/curtain-wind-views.json`
+([docs/verification/2752/](../verification/2752/README.md)).
 
 **Light through the L1007 blinds and curtains (#2751).** `Blinds.update` is ported as one `BP_LundenBlindLight`
 (`blind_light.py`, built by `build_curtains.py` into the interaction level, tag `lunden:blind-light`). Every 0.05 s it

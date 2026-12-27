@@ -1,0 +1,12 @@
+{
+  "description": "#2752: paired web and Windows views of a drawn curtain with its window closed and open (web metres and degrees, as coverings-views.json)",
+  "viewport": { "width": 1440, "height": 810 },
+  "verticalFovDeg": 72,
+  "standingEyeHeightM": 1.62,
+  "date": { "year": 2026, "month": 11, "day": 15 },
+  "hour": 14,
+  "views": [
+    { "id": "gardin-sovrum1-sida", "curtain": "f-curtain-bedroom1", "covering": "window-covering-curtain0", "webId": "curtain0",
+      "window": "window_l1_x385_z7", "x": 5.2, "z": 2.3, "feetY": 3.25, "yawDeg": 42, "pitchDeg": -6, "hemX": [3.3, 4.4] }
+  ]
+}
