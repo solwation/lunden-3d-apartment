@@ -116,7 +116,9 @@ def profile(bp):
     name = replace(g, name, [("\r", " "), ("\n", " "), ("\t", " ")])
     name = g.pure(S + "Left", SourceString=name, Count=20)
     g.set("DisplayName", replace(g, name, [("%", "%25"), ("\\", "%5C"), ("'", "%27"), ('"', "%22")]))
-    g.set("Appearance", g.pure(ME + "SafeAppearance", result="Appearance", Code=g.get("LookCode", SLOT, save)))
+    # #2837: the session's look (GetLookCode: the web's presenceAvatar, sessionStartLook), not only the saved one
+    look = g.pure(SAVE + ":GetLookCode", result="LookCode")
+    g.set("Appearance", g.pure(ME + "SafeAppearance", result="Appearance", Code=look))
     g.set("BodyScale", g.pure(ME + "LookScale", result="Scale", Code=g.get("Appearance")))
 
 

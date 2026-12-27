@@ -21,6 +21,9 @@ Assets (one owner, #2288):
                                                         (0 -> 1: PlayerId; 1 -> 2: home; 2 -> 3: inventory)
                           GetSetting(Key, Default) -> Value, Found;   SetSetting(Key, Value) -> Success
                           GetPlayerName / SetPlayerName, GetLookCode / SetLookCode, GetPlayerId
+                          #2837: GetLookCode gives this session's start look where the web's start rule picks one
+                          other than the saved (src/olofname.js sessionStartLook, decided at the first call and kept
+                          on BPC_LundenSave); SetLookCode (a look edit) ends it. The saved look is left untouched.
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
                           ResetHome() -> Success        #2625: the active player's home back to the start (RESET_KEEP)
                           CurrentVersion(), SlotName()  pure constants
@@ -41,6 +44,7 @@ A run whose script is unchanged (metadata Lunden.SpecHash on BPC_LundenSave) sav
 asset is missing or was built by another version of this script. Logs LUNDEN_SAVE_OK.
 """
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -100,6 +104,13 @@ RESET_SLOTS = ("LundenKlossar-",)  # per-player slots a reset deletes: Lime's be
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}
 COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
+# #2837: the session's start look (GetLookCode/SetLookCode) lives on the controller's component, so it lasts one session
+# (a player switch restarts the map, the web's reload): SessionLook ("" = the saved look) once SessionLookSet.
+COMPONENT_VARIABLES = (("SaveIntervalSeconds", REAL), ("RetrySeconds", REAL), ("Restored", BOOL),
+                       ("SessionLook", STRING), ("SessionLookSet", BOOL))
+REPO = Path(__file__).resolve().parents[3]
+START_LOOK = REPO / "tools/unreal-engine/olof-drive.json"  # the look code (and its summer code) the web's start rule gives
+START_RULE = REPO / "src/olofname.js"
 
 
 def pins(node, find):
@@ -481,6 +492,9 @@ def library(save_bp, players_bp):
         return node
 
     for field in ("PlayerName", "LookCode", "PlayerId"):
+        if field == "LookCode":
+            session_look_functions(bp, sg_path, lib)
+            continue
         g, _, result = function(bp, "Get" + field, [], [(field, STRING)])
         load = loaded_save(g)
         read = g.get(field, sg_path, 500, 200)
@@ -516,6 +530,83 @@ def library(save_bp, players_bp):
     reset_function(bp, save_bp, lib)
 
     compiled(bp, LIBRARY_FUNCTIONS)
+    return bp
+
+
+def start_look():
+    """(the name part, code, summer code, first and last summer month) of the web's start rule: src/olofname.js gives a
+    player whose name holds the part (any case, a substring) src/olof.js seasonalOlofLook(month) for the session."""
+    rule = START_RULE.read_text(encoding="utf-8")
+    if "const OLOF_NAME = /olof/i;" not in rule or "nameGetsOlofLook(name) ? seasonalOlofLook(month)" not in rule:
+        raise RuntimeError("src/olofname.js changed: update build_save.py start_look (#2837)")
+    look = json.loads(START_LOOK.read_text(encoding="utf-8"))["look"]
+    first, last = look["summer"]
+    return "olof", look["code"], look["summerCode"], int(first), int(last)
+
+
+def session_look_functions(bp, sg_path, lib):
+    """#2837: GetLookCode() -> LookCode and SetLookCode(LookCode) -> Success over the session's start look (src/olofname.js
+    sessionStartLook, src/main.js presenceAvatar / ghosts.myLook): the first call in a session decides it from the saved
+    name and this month (KismetMathLibrary Now, the web's day.month) and keeps it on the player controller's
+    BPC_LundenSave; SetLookCode writes the save and ends it, so an edit holds for the rest of the session. Without a
+    player controller (the editor) both are the saved look's plain getter and setter."""
+    import player_parts as pp
+    part, code, summer_code, first, last = start_look()
+    me = class_path(COMPONENT)
+
+    def session(g):
+        """In the chain: the player controller's BPC_LundenSave; returns (it, the exec when there is none)."""
+        pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+        no_pc = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+        found = g.pure("Actor:GetComponentByClass", target=pc, ComponentClass=me)
+        none = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        merged = g.g.add_branch_node()  # both "none" execs to one place (a Branch with a true Condition)
+        pp.feed(merged, "Condition", True)
+        link(no_pc, inp(merged, "execute"))
+        link(none, inp(merged, "execute"))
+        return pp.cast_component(g, found, COMPONENT), out(merged, "then")
+
+    g, _ = pp.function(bp, "GetLookCode", [], [("LookCode", STRING)])
+    save = g.pure(lib + ":LoadSave", result="Save")
+    saved = g.get("LookCode", sg_path, save)
+    comp, none = session(g)
+    known = g.branch(g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp)))
+    month = g.pure("KismetMathLibrary:GetMonth", A=g.pure("KismetMathLibrary:Now"))
+    summer = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=month, B=first), B=g.op("LessEqual_IntInt", A=month, B=last))
+    named = g.pure("KismetStringLibrary:Contains", SearchIn=g.get("PlayerName", sg_path, save), Substring=part, bUseCase=False)
+    look = g.op("SelectString", A=g.op("SelectString", A=summer_code, B=code, bPickA=summer), B="", bPickA=named)
+    g.set("SessionLook", look, me, comp)
+    g.set("SessionLookSet", True, me, comp)
+    use = g.g.add_branch_node()  # decided now or earlier in the session
+    pp.feed(use, "Condition", True)
+    link(g.exec, inp(use, "execute"))
+    link(known, inp(use, "execute"))
+    g.exec = out(use, "then")
+    kept = g.get("SessionLook", me, comp)
+    plain = g.branch(g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=kept), B=0))
+    g.ret(LookCode=kept)
+    g.fork(plain, 600).ret(LookCode=saved)
+    g.fork(none, 900).ret(LookCode=saved)
+
+    g, p = pp.function(bp, "SetLookCode", [("LookCode", STRING)], [("Success", BOOL)])
+    save = g.pure(lib + ":LoadSave", result="Save")
+    g.set("LookCode", p["LookCode"], sg_path, save)
+    written = g.pure(lib + ":WriteSave", result="Success", Save=save)
+    comp, none = session(g)
+    g.set("SessionLook", "", me, comp)
+    g.set("SessionLookSet", True, me, comp)
+    g.ret(Success=written)
+    g.fork(none, 600).ret(Success=written)
+
+
+def component_shell():
+    """BPC_LundenSave with its variables, before BFL_LundenSave's look functions refer to them (#2837)."""
+    bp = blueprint(COMPONENT, u.ActorComponent)
+    have = {str(n) for n in BP.list_member_variable_names(bp)}
+    for name, kind in COMPONENT_VARIABLES:
+        if name not in have and not BP.add_member_variable(bp, name, kind):
+            raise RuntimeError("Could not add the variable " + name)
+    BP.compile_blueprint(bp)
     return bp
 
 
@@ -703,7 +794,7 @@ def component(save_bp):
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, COMPONENT_FUNCTIONS)  # also clears the event graph, including a new Blueprint's ghost events
     have = {str(n) for n in BP.list_member_variable_names(bp)}
-    for name, kind in (("SaveIntervalSeconds", REAL), ("RetrySeconds", REAL), ("Restored", BOOL)):
+    for name, kind in COMPONENT_VARIABLES:
         if name not in have and not BP.add_member_variable(bp, name, kind):
             raise RuntimeError("Could not add the variable " + name)
     BP.compile_blueprint(bp)
@@ -859,6 +950,8 @@ def component(save_bp):
     default.set_editor_property("SaveIntervalSeconds", SAVE_INTERVAL)
     default.set_editor_property("RetrySeconds", RETRY)
     default.set_editor_property("Restored", False)
+    default.set_editor_property("SessionLook", "")
+    default.set_editor_property("SessionLookSet", False)
     return bp
 
 
@@ -894,7 +987,7 @@ def main(argv):
         v0_fixture(argv[argv.index("--v0-fixture") + 1])
         u.log("LUNDEN_SAVE_OK")
         return
-    sources = (Path(__file__), Path(__file__).with_name("bestiary_store.py"))
+    sources = (Path(__file__), Path(__file__).with_name("bestiary_store.py"), START_LOOK, START_RULE)
     spec = hashlib.sha256("".join(path.read_text(encoding="utf-8") for path in sources).encode()).hexdigest()
     present = all(ASSETS.does_asset_exist(p) for p in (SAVE, PLAYERS, LIBRARY, COMPONENT))
     stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
@@ -909,6 +1002,7 @@ def main(argv):
         save(save_bp)
         players_bp = players_class()
         save(players_bp)
+        component_shell()
         lib = library(save_bp, players_bp)
         save(lib)
         comp = component(save_bp)

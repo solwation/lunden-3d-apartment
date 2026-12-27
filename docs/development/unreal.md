@@ -2828,7 +2828,9 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
 - **`BFL_LundenSave`** (function library) is the interface for other areas: #2286 uses `GetSetting(Key, Default) →
   Value, Found` and `SetSetting(Key, Value)`, #2291 `GetLookCode`/`SetLookCode`, #2292 `GetPlayerName`/`SetPlayerName`
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
-  never overwrite each other. `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
+  never overwrite each other. `GetLookCode` gives the session's start look where the web's `sessionStartLook` picks one
+  other than the saved look (decided at the first call of a session and kept on the controller's `BPC_LundenSave`);
+  `SetLookCode` ends it, so a look edit holds, and the saved look is never changed by it (#2837). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
   a new id, written at once. Settings are strings under keys the owning area chooses (for example
   `mouse.sensitivity`); convert numbers with the string conversion nodes. `NewPlayerId()` makes a lower-case
   8-4-4-4-12 id like the web's.
