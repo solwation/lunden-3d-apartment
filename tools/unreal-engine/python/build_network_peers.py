@@ -583,6 +583,18 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":ShowSuit", figure, On=string_eq(g, g.item(fields, 2), "1"))
 
+    # #3233: "am", id, mode (0 on the ground, 1 flying, 2 swinging, 3 climbing): the figure's air pose (peer_air.py ShowAir)
+    g, p = pp.function(bp, "ReadAir", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=3),
+                  B=string_eq(g, g.item(fields, 0), "am")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    mode = g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2))
+    g.run(pp.class_path(PEER) + ":ShowAir", figure, Mode=g.op("SelectInt", A=mode, B=0, bPickA=g.op("BooleanAND",
+          A=g.op("GreaterEqual_IntInt", A=mode, B=0), B=g.op("LessEqual_IntInt", A=mode, B=3))))
+
     g, p = pp.function(bp, "PeerFigure", [("Id", pp.STRING)], [("Mesh", BP.get_object_reference_type(u.SceneComponent.static_class()))])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
     figure = pp.out(found, "Value")
@@ -643,8 +655,8 @@ def receiver_graphs(bp):
     figure = pp.out(found, "Value")
     known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     holding = g.get("Holding", pp.class_path(PEER), figure)
-    armed = string_eq(g, holding, peer_torch.ARMED[0])
-    for key in peer_torch.ARMED[1:]:  # #3079: any weapon the launcher passes (unreal/Launcher/PlayerRoom.cs PeerHeld.Weapons)
+    armed = string_eq(g, holding, peer_torch.FIGHTS[0])
+    for key in peer_torch.FIGHTS[1:]:  # #3233: and the suit's web; #3079: any weapon the launcher passes (unreal/Launcher/PlayerRoom.cs PeerHeld.Weapons)
         armed = g.op("BooleanOR", A=armed, B=string_eq(g, holding, key))
     g.ret(Armed=armed)
     g.fork(known, 400).ret(Armed=False)
@@ -701,6 +713,7 @@ def receiver_graphs(bp):
     g.run(own + "ReadDance", Fields=split(g,row,"\t"))
     g.run(own + "ReadJetpack", Fields=split(g,row,"\t"))
     g.run(own + "ReadSuit", Fields=split(g,row,"\t"))  # #3233
+    g.run(own + "ReadAir", Fields=split(g,row,"\t"))  # #3233
     g.run(own + "ReadTyping", Fields=split(g,row,"\t"))  # #2348
     g.run(own + "ReadReach", Fields=split(g,row,"\t"))  # #2348
     g.run(own + "ReadGym", Fields=split(g,row,"\t"))  # #3011
@@ -757,7 +770,7 @@ def main(argv):
         peer_held.defaults(defaults, meshes)  # #2348
         peer_knock.defaults(defaults)  # #2348
         peer_shot_hit.defaults(defaults)  # #2348
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadTyping", "ReadGym", "ReadPump", *peer_knock.RECEIVER_FUNCTIONS, "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadAir", "ReadTyping", "ReadGym", "ReadPump", *peer_knock.RECEIVER_FUNCTIONS, "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", *peer_bell.FUNCTIONS, "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         peer_reach.defaults(u.get_default_object(receiver.generated_class()))  # #2348

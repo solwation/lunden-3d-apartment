@@ -5910,8 +5910,12 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
 - **Before take-off** (`python/peer_air.py`): the web sees a jump coming in its delayed snapshots; here a figure whose
   new position leaves level ground waits 0.12 s (`HOLD`) with `TakeOff` set while it sinks and leans forwards.
 - **Jetpack** (`jp`): the wearer's figure gets no jump pose; in the air it takes the flying pose of `src/avatar.js`
-  `airFeet` (legs hanging and trailing, leaning forwards), from the thrust until the feet are down. The web's other air
-  poses (spider swing and climbing) and its `am` flag are not carried.
+  `airFeet` (legs hanging and trailing, leaning forwards), from the thrust until the feet are down.
+- **Air poses** (`am`, #3233): `BP_LundenAvatar.AirMode` (the room's `am`, set by `peer_air.py` `ShowAir`) blends in the
+  web's three air poses on their own at `AVATAR_AIR.ease`: flying (as the jetpack's), swinging (the same hanging legs with
+  `AVATAR_AIR.swing`) and climbing (the feet apart and against the wall, one lifted at a time on a phase that moves with the
+  figure's speed on the wall over `climb.stride`, the hips lower, a forward lean); no jump pose, walking clip or take-off
+  wait with one. Not carried: the climber's knee pole, the flyer's sideways leg angle and the eyes kept ahead on a wall.
 - A jump or a flight ends an idle arm gesture (`JumpOn`, `avatar_idle.py`).
 - **Lean sign** (deliberate difference): `poseOlof`'s `lean` tips the torso back, so the web renders the crouch and the
   landing leaning back and a heavy load leaning forwards, against what `config.js` says of them. Unreal follows the
@@ -7120,7 +7124,8 @@ faster, WASD steer across, and E with nothing else to use stands it down where y
   `BPC_LundenNetworkPeers.Packs`; `DrawPeers` attaches one of eight hidden packs and flames to each wearer's `torso` bone
   (`PeerFigure`) at `ghostJetpack`'s offset and size, shows the flames in mode 2, and plays `SW_LundenJetpackPeerJet`
   every 0.35 s from the two nearest thrusting ones within 35 m, with the web's squared fade. The figure's legs keep
-  their ordinary air pose; the web's flying pose (`am`) is not ported. Test: `tests/test_jetpack_peers.py`.
+  the flying pose in the air (`avatar_turn.py`; since #3233 also from the room's `am` 1, which the game sends while the
+  pack thrusts or is worn off the ground). Test: `tests/test_jetpack_peers.py`.
 - **Smoke, glow and the saved place (#3232, `jetpack_smoke.py`).** `Smoke` writes two puffs every 0.035 s into the
   60 instances of the component `Puff` (place, first velocity, birth and life as custom data); `M_LundenJetpackSmoke` moves
   them in closed form at the component's clock, turns them to the view and draws the web's grey and opacity, lit and
@@ -12248,7 +12253,9 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   hats and jewellery are clipped, as the web collapses them. It reads the pieces' own data: `avatar-parts.mjs` puts the
   web's `suitRole` in the vertex colour (r torso, g hands, knees and feet; the head is in UV2.y already) and the atlas
   mapping in `avatar-parts.json` `suit`. `build_avatar_looks.py --pieces-only` imports just the pieces anew.
-  Not carried: the web's flattened nose and the climbing, swinging and flying poses of another player (`am`).
+  #3233: under the mask the nose lies flat as on the web: `SuitStep` sets the pieces' morph `suit_nose` (avatar-parts.mjs:
+  the nose's height `noseBlend · maxProjection` back into the face) to 1 and the nose's slider and form morphs to 0, and
+  `ShapeLook` puts the look's own back when the suit comes off.
   Test: `tests/test_spider_peers.py` (PIE, `-WithRhi`); web pictures: `capture-avatar-looks.cjs … CODE:suit`.
   Results: [docs/verification/3233/peers/](../verification/3233/peers/README.md).
 - **Laying it down and its saved place (#3233, `spider_keep.py`).** The folds and the E button hang on one empty root
@@ -12276,7 +12283,14 @@ Sovrum 2; with it on, `src/player.js` climbs façades (`climb`, `grab`, `climbSt
   against live hand.js fixtures (web shot, recoil, climbing still, up, sideways, swinging); `test_spider_suit` checks the
   colours, the poses and the look after laying it down in PIE. `build_hand.py --reuse-art` adds the web hand and the
   glove finish once (`hand_arm.suit_art`) without rewriting the other hand assets.
-- **Not ported (#3233):** other players' climbing and swinging poses (`am`). (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
+- **Air poses and the web as a weapon (#3233).** `SendSuit` also sets `BPC_LundenNetwork.SuitAir` (3 on a wall, 2 on a
+  strand, 1 flung off one), and `FormatFrame` writes it, or 1 while the jetpack thrusts or is worn off the ground, as
+  presence row 22 (rows 17-21 then written out). The launcher sends it as `am` and gives every shown peer an `am id mode`
+  row; `ReadAir` passes it to `BP_LundenPeer.ShowAir` and the figure takes the web's air pose
+  ([the jump pose](#avatars-turn-steps-leans-and-the-jump-pose-2348)). Empty hands in the suit are the weapon `web` in shared
+  fights ([the other weapons](#nerf-blasters-darts-and-the-nerf-target-2356-2714)). Tests: `PlayerBridgeTests` (`am` both ways through the
+  local Worker), `test_spider_peers` (the poses, the nose, our row 22) and `test_weapons_shared` (step 6).
+- (The loggia slab over the head while climbing: `ClimbFrame`'s overhead trace stops
   the body under it, with the capsule's top rather than the web's headroom.) **Known deviation (#3234):**
   the strand shows as a thick grey rod and the splat barely shows, where the web draws a thin white line and a clear web.
 
@@ -12470,8 +12484,12 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   badge and the splat, `sfx.playerHit` only for the blaster. *Unreal differences:* every straight weapon meets the capsule (the
   web takes the rifle's body hits on the avatar's mesh and sends head boxes, `hc`, so here every hit is a body hit, as the darts);
   the ball's prediction leaves out `Basket.cast`'s radius, floor and hoop checks; the saber takes the first foe in its cone, not
-  the nearest; the props are simplified shapes; the Spider-Man suit's `web` is not a weapon here yet. Launcher:
-  `WeaponsSharedTests` (each weapon both ways with a web player through the local `cloudflare/dev.mjs`); game:
+  the nearest; the props are simplified shapes. #3233: the Spider-Man suit's empty-handed `web` is a weapon too: `HeldState`
+  gives `web` with the suit on and nothing in the hand, the launcher passes it, `peer_torch.FIGHTS` counts a figure with it as a
+  foe (`Foes`, `PeerArmed`, `OwnArmed`); a strand (`BPC_LundenHand.SuitShots`) is `ShareShot('web')` along the view with the
+  straight aim, another player's a white streak from its hand with the web's life (`nerf-params.json`
+  `combat.streaks.web`). Its figure holds the arm forward (`HoldArms`), not the web's one-handed aim. Launcher:
+  `WeaponsSharedTests` (each weapon, since #3233 the suit's `web` too, both ways with a web player through the local `cloudflare/dev.mjs`); game:
   `tests/test_weapons_shared.py` (`-WithRhi`); web side: `tests/weapons-shared-web.cjs`. Results:
   [#3079 verification](../verification/3079/README.md).
 - **Paint splashes (#3061).** `nerf-params.json` `marks` carries `MARKS.kinds.splash` (size, life), `MARKS.fade`,
@@ -12735,7 +12753,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
 | Spray cans and graffiti | `src/spraycan.js`, `graffiti*` | Grey electrical cabinet on the street | Shared paint shown and stored (#2992); the cabinet door and the six cans spray it, a point a second (#3078) |
 | Paper balls | `src/paperball.js` | Thrown drawings | Ported (#3068): reading panel, crumple, throw, bounces, shrink |
 | Hot-air balloon | `src/balloon.js`, `balloongeo.js`, `balloonbeer.js` | Over the quarter, 250 m up | Ported (#2356): schedule, circle, rainbow mesh, standing and riding in the basket, fade out; the basket's beers later |
-| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers and the swimmer's attacking shark (#2965, `river_shark_attack.py`); the suit's web later (#3233) |
+| Combat, shark | `src/combat*`, `shark*` | Shared fights, the river | Nerf fights (#2715); wand, saber, bow, ball and rifle fights (#3079); the weekly shark's bite on swimmers and the swimmer's attacking shark (#2965, `river_shark_attack.py`); the suit's web (#3233) |
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

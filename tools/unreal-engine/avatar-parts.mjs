@@ -401,6 +401,7 @@ function faceOffsets(out, i, p, anc, fp, nose, n, outN) {
     const q = [p[0] - HEAD_BIND.x, p[1] - HEAD_BIND.y, p[2] - HEAD_BIND.z];
     const x = q[2] > 0 ? NOSE.noseSlideOffset(q[0], q[1], 0, [2, 1, 1]) : [0, 0, 0], yz = q[2] > 0 ? NOSE.noseSlideOffset(q[0], q[1], 0, [1, 2, 2]) : [0, 0, 0];
     put('face_nose_x', ...x); put('face_nose_yz', yz[0], yz[1], yz[2] + nose * C.AVATAR_NOSE.maxProjection);
+    put('suit_nose', 0, 0, -nose * C.AVATAR_NOSE.maxProjection); // #3233: under the Spider mask the nose lies flat (noseVertexGLSL's `- uSuit`)
     if (q[2] > 0) { // #2348 the nose's forms (noseVertexGLSL's noseFormAt at the middle sliders) and their turned normals (noseNormalGLSL)
       const H = nose * C.AVATAR_NOSE.maxProjection, [bx, y0, y1] = NOSE_NORMAL_BOX, turn = Math.abs(q[0]) < bx && q[1] > y0 && q[1] < y1;
       for (const [name, k] of NOSE_FORMS) {
@@ -429,7 +430,7 @@ function faceOffsets(out, i, p, anc, fp, nose, n, outN) {
 }
 const NORMALS = Symbol('normals');
 const SHAPE_MORPHS = [...SHAPES.flatMap((s) => [`build_${s.key}`, `build_${s.key}_slim`, `build_${s.key}_heavy`]), 'hair_long', 'hair_short', 'hair_hat', ...SKIRT_MORPHS,
-  ...FACE_MORPHS.map((m) => m[0]), ...NOSE_FORMS.map((m) => m[0]), ...GENDER_MORPHS];
+  ...FACE_MORPHS.map((m) => m[0]), ...NOSE_FORMS.map((m) => m[0]), ...GENDER_MORPHS, 'suit_nose'];
 /** Per vertex of a part (bind positions `pos`, bind normals `nor`): the delta of every shape morph (name -> Float32Array k · 3);
  * `.normals` the normal deltas (zero but for the nose's forms). */
 function shapeMorphs(g, pos, nor) {

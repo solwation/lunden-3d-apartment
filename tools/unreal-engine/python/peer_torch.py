@@ -48,6 +48,8 @@ VARIABLES = {"Holding": pp.STRING, "SwingT": pp.REAL, "SwingStamp": pp.REAL}
 FUNCTIONS = ("ShowHeld", "TorchStep", "SwingProp")
 # #3079: the weapons another player can hold (the launcher's PeerHeld.Weapons: COMBAT.weapons but the suit's web)
 ARMED = ("nerf", "wand", "saber", "bow", "rifle", "ball")
+# #3233: and the Spider-Man suit's empty-handed web: armed in a fight (Foes, PeerArmed), but nothing to show in the hand
+FIGHTS = ARMED + ("web",)
 SPHERE = "/Engine/BasicShapes/Sphere"  # 100 cm across, centred
 SWING = 0.35  # s, src/ghosts.js SWING (the saber's cut)
 # #3079: the other weapons held out at AIM_CM (name, shape, ahead, up, (length, width, height) cm, colour, glow); src/ghostprops.js

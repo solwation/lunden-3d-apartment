@@ -221,6 +221,38 @@
     0.9
    ],
    "leg": 0.85
+  },
+  "swing": {
+   "back": 0.12,
+   "perSpeed": 0.09,
+   "max": 0.9,
+   "side": 0.09,
+   "vertical": 0.04,
+   "sway": 0.03,
+   "swayHz": 0.5,
+   "lean": -0.04,
+   "ease": 6,
+   "share": [
+    0.97,
+    0.9
+   ],
+   "leg": 0.85
+  },
+  "climb": {
+   "hipDrop": 0.08,
+   "feetZ": 0.2,
+   "feetX": 0.15,
+   "footY": 0.12,
+   "lift": 0.26,
+   "stride": 0.55,
+   "knees": [
+    0.9,
+    0.15,
+    0.7
+   ],
+   "lean": -0.06,
+   "ease": 6,
+   "feetX_hang": 0.1
   }
  },
  "footIK": {

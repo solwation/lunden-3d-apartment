@@ -110,6 +110,9 @@ const contract = {
     jump: (({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land, lead, anticipateVy, crouchEase, crouch }) => ({ airHeight, takeoffVy, ease, extendVy, tuck, extend, arms, flail, land, lead, anticipateVy, crouchEase, crouch }))(C.AVATAR_JUMP),
     // the jetpack flyer's pose (src/avatar.js airFeet; `leg` the web's THIGH + SHIN, `share` AVATAR_AIR.reach)
     fly: { ...C.AVATAR_AIR.fly, ease: C.AVATAR_AIR.ease, share: C.AVATAR_AIR.reach, leg: O.THIGH + O.SHIN },
+    // #3233: the spider suit's swing and climb (airFeet's other two poses, the room's `am` 2 and 3; `feetX_hang` the hanging feet's)
+    swing: { ...C.AVATAR_AIR.swing, ease: C.AVATAR_AIR.ease, share: C.AVATAR_AIR.reach, leg: O.THIGH + O.SHIN },
+    climb: { ...C.AVATAR_AIR.climb, ease: C.AVATAR_AIR.ease, feetX_hang: C.AVATAR_AIR.feetX },
   },
   // #2669: the feet on the real ground (src/avatarfootik.js footGround)
   footIK: (({ reach, maxRise, maxDrop, rate, rateStance, hipFollow, heel, toe, edgeSlope, lineTol, lineShare, maxPitch, edgeTol }) =>

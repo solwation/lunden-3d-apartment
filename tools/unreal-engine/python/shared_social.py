@@ -174,8 +174,8 @@ def build(bp, me):
     g, _ = pp.function(bp, "OwnArmed", outputs=[("Armed", pp.BOOL)])
     transport = net.component(g, g.pure("ActorComponent:GetOwner"), net.COMPONENT)
     held = local_value(g, "Held", pp.STRING, pp.out(g.node_of(pp.class_path(net.COMPONENT) + ":HeldState", transport), "Held"))
-    armed = string_eq(g, held, peer_torch.ARMED[0])
-    for key in peer_torch.ARMED[1:]:
+    armed = string_eq(g, held, peer_torch.FIGHTS[0])
+    for key in peer_torch.FIGHTS[1:]:  # (#3233: the suit's empty-handed web too: main.js weaponKey)
         armed = g.op("BooleanOR", A=armed, B=string_eq(g, held, key))
     g.ret(Armed=armed)
 

@@ -85,7 +85,7 @@ function remoteLooks() {
   const ball = need(/new THREE\.SphereGeometry\(([\d.]+), 12, 8\), ballMat = new THREE\.MeshLambertMaterial\(\{ color: 0x([0-9a-f]+) \}\)/, 'combat.js', 'remote balls');
   const speed = need(/b\.v\.copy\(d\)\.multiplyScalar\(m\.s \|\| ([\d.]+)\)/, 'combat.js', 'remote ball speed');
   const lift = need(/o\.clone\(\)\.addScaledVector\(d, ([\d.]+)\)\.setY\(o\.y - ([\d.]+)\)/, 'combat.js', 'remote rifle streak start');
-  return { streaks: { wand: { color: parseInt(c[2], 16), life: Number(c[5]) }, rifle: { color: parseInt(c[3], 16), life: Number(c[6]) },
+  return { streaks: { web: { color: parseInt(c[1], 16), life: Number(c[4]) } /* #3233 */, wand: { color: parseInt(c[2], 16), life: Number(c[5]) }, rifle: { color: parseInt(c[3], 16), life: Number(c[6]) },
     rifleFrom: { ahead: Number(lift[1]), down: Number(lift[2]) } },
     ball: { r: Number(ball[1]), color: parseInt(ball[2], 16), speed: Number(speed[1]) } };
 }

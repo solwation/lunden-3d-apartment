@@ -835,6 +835,10 @@
   "lines": 16,
   "balls": 3,
   "streaks": {
+   "web": {
+    "color": 16053492,
+    "life": 0.6
+   },
    "wand": {
     "color": 12611839,
     "life": 0.35

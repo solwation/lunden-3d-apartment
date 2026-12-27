@@ -8,8 +8,10 @@ jewellery) collapses. Here:
 
   * M_LundenPeerSuit (masked, beside BP_LundenPeer) draws that from what the pieces carry (avatar-parts.mjs): the vertex
     colour's r / g (torso / red), UV2.y (facePart and the head's role) and the bind position (UV0.y, UV3). The mapping is
-    avatar-parts.json "suit". Not carried: the web's flattened nose (its bulge stays under the mask) and the clothing's
-    WPO (breathing, mouth) of M_LundenLook;
+    avatar-parts.json "suit". Not carried: the clothing's WPO (breathing, mouth) of M_LundenLook;
+  * #3233: the web's flattened nose (noseVertexGLSL: under uSuit the nose's sliders and form are off and its height goes
+    back into the face): while on, the morph suit_nose (avatar-parts.mjs) at 1 and the nose's slider and form morphs at 0;
+    once off, the look's ShapeLook puts its own back;
   * BP_LundenPeer ShowSuit(On) and SuitStep() (every tick): while on, the figure's pieces wear the suit's material (the
     look puts its own back whenever it dresses anew: weather's outerwear, a changed appearance); once off, its own again;
   * BPC_LundenNetworkPeers ReadSuit (build_network_peers.py).
@@ -48,6 +50,19 @@ return VC.g > 0.5 ? float3({red}) : float3({blue});"""
 MASK = """float m = floor(UV2.y + 0.001);
 float part = m - 256.0 * floor(m / 256.0);
 return (part > 0.5 && part < 99.5 && abs(part - 1.0) > 0.5 && abs(part - 2.0) > 0.5) ? 0.0 : 1.0;"""
+
+
+NOSE_MORPH = "suit_nose"
+
+
+def nose_morphs():
+    """#3233: (morph, weight) while the suit is on: suit_nose 1, the nose's sliders (face_nose_*) and forms 0."""
+    shape = json.loads(PARTS_FILE.read_text(encoding="utf-8"))["shape"]
+    sliders = [m["name"] for m in shape["face"]["morphs"] if m["name"].startswith("face_nose")]
+    forms = [m["name"] for m in shape["forms"]["nose"]["morphs"]]
+    if len(sliders) != 2 or not forms:
+        raise RuntimeError("avatar-parts.json: the nose's morphs changed")
+    return [(NOSE_MORPH, 1.0)] + [(name, 0.0) for name in sliders + forms]
 
 
 def spec():
@@ -101,6 +116,7 @@ def material():
     else:
         mel.delete_all_material_expressions(mat)
     mat.set_editor_property("used_with_skeletal_mesh", True)
+    mat.set_editor_property("used_with_morph_targets", True)  # #3233: the core piece's morphs (the build, the face, suit_nose)
     mat.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
     s = spec()
     values = {"width": s["torsoWidth"], "torsoY": s["torsoY"], "torsoTop": s["torsoTop"], "mask": s["mask"],
@@ -178,7 +194,14 @@ def install(bp, peer_path, rig, rig_path, look_path, child_actor):
     off = g.branch(g.get("SuitOn"))
     own = pp.class_path(peer_path) + ":WearPieces"
     g.run(own, Material=g.get("SuitMaterial"))
+    for name, value in nose_morphs():
+        avatar = child_actor(g, rig)
+        figure = g.get("Figure", pp.class_path(look_path), g.get("Look", pp.class_path(rig_path), avatar))
+        g.run("SkeletalMeshComponent:SetMorphTarget", figure, MorphTargetName=name, Value=value, bRemoveZeroWeight=False)
     plain = g.fork(off, 400)
     avatar = child_actor(plain, rig)
     clothing = plain.get("Look", pp.class_path(rig_path), avatar)
     plain.run(own, Material=plain.get("Mat", pp.class_path(look_path), clothing))
+    plain.run("SkeletalMeshComponent:SetMorphTarget", plain.get("Figure", pp.class_path(look_path), clothing),
+              MorphTargetName=NOSE_MORPH, Value=0.0, bRemoveZeroWeight=False)
+    plain.run(pp.class_path(look_path) + ":ShapeLook", clothing)

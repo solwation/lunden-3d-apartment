@@ -191,6 +191,20 @@ def exchange(bp):
     g.set("LastPeersPacket", "")
 
 
+def _falling(g):
+    """#3233: the player character's movement is falling (IsFalling, declared on a different base class across engine
+    versions, as build_jetpack.py is_mode); false without a player character."""
+    who = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    move = g.get("CharacterMovement", "/Script/Engine.Character", who)
+    for owner in ("NavMovementComponent", "PawnMovementComponent", "MovementComponent", "CharacterMovementComponent"):
+        node = g.g.add_call_function_node(f"/Script/Engine.{owner}:IsFalling")
+        if node:
+            g.at(node)
+            pp.link(move, pp.inp(node, "self"))
+            return g.op("BooleanAND", A=pp.out(node, "ReturnValue"), B=g.pure("KismetSystemLibrary:IsValid", Object=who))
+    raise RuntimeError("No IsFalling")
+
+
 def player(bp, held_rules):
     # #2355: HeldWire (a picnic glass or bottle) when the hand shows nothing.
     # #2713: main.js `hi`: "flashlight" while the flashlight is in the hand (not pocketed: src/holdable.js detach leaves the
@@ -227,6 +241,8 @@ def player(bp, held_rules):
                     bPickA=g.pure(pp.class_path(HAND) + ":IsFlashlightHeld", target=hand, result="Active"))
         # #2355: a thing held by its own Blueprint, not the hand (HeldWire, e.g. the roof picnic's glass), while the hand is empty
         base = g.op("SelectString", A=g.get("HeldWire"), B=base, bPickA=empty(g, base))
+        # #3233: empty hands in the Spider-Man suit are the weapon 'web' (main.js weaponIs.web: `!h && suit.worn`)
+        base = g.op("SelectString", A="web", B=base, bPickA=g.op("BooleanAND", A=empty(g, base), B=g.get("SuitOn")))
         nuts = u.load_class(None, pp.class_path(NUTS))
         if nuts:
             # #2947: a room nut in the hand (BP_LundenSharedNuts.HeldSlot, confirmed by the room's `sq-held`) is
@@ -284,6 +300,16 @@ def player(bp, held_rules):
     pumped = g.op("Greater_DoubleDouble", A=g.get("PumpNow"), B=0.0)
     full = join(g, [gym, "\n", g.pure(S + "Conv_DoubleToString", InDouble=g.get("PumpNow"))])
     dance = g.op("SelectString", A=full, B=dance, bPickA=pumped)
+    # #3233: the twenty-second row, the air mode (main.js `am: player.climb ? 3 : player.swing ? 2 : player.flying ||
+    # player.fling ? 1 : 0`), only while it is not 0 (rows 17-21 then written out, the pump empty when 0): SuitAir from
+    # BP_LundenSpiderSuit (climbing, swinging, flung), else 1 while the jetpack thrusts or is worn off the ground
+    jet_air = g.op("BooleanAND", A=g.op("Greater_IntInt", A=g.get("JetCode"), B=0),
+                   B=g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=g.get("JetCode"), B=2), B=_falling(g)))
+    air = g.op("SelectInt", A=g.get("SuitAir"), B=g.op("SelectInt", A=1, B=0, bPickA=jet_air),
+               bPickA=g.op("Greater_IntInt", A=g.get("SuitAir"), B=0))
+    pump = g.op("SelectString", A=g.pure(S + "Conv_DoubleToString", InDouble=g.get("PumpNow")), B="", bPickA=pumped)
+    aloft = join(g, [gym, "\n", pump, "\n", g.pure(S + "Conv_IntToString", InInt=air)])
+    dance = g.op("SelectString", A=aloft, B=dance, bPickA=g.op("Greater_IntInt", A=air, B=0))
     cat = u.load_class(None, pp.class_path(CAT))
     if cat:
         # #2656: the carried cat's look, src/ghostcat.js heldCatState ("breed,coat,kitten" or empty); the launcher sends `cat`
@@ -396,6 +422,8 @@ def build(rest, hz, listener, held_rules):
                       "JetCode": pp.INT,
                       # #3233: the Spider-Man suit is on: set by BP_LundenSpiderSuit (build_spider_suit.py), the web's `sp`
                       "SuitOn": pp.BOOL,
+                      # #3233: 0, 3 climbing, 2 swinging, 1 flung off a strand: set by BP_LundenSpiderSuit (SendSuit), the web's `am`
+                      "SuitAir": pp.INT,
                       # #3011: "" or "kind,phase" while exercising at the outdoor gym, with the figure's root (cm) and the
                       # apparatus heading (Unreal yaw): set by BP_LundenOutdoorGym (build_outdoor_gym.py SendPose), the web's `gx`
                       "GymWire": pp.STRING, "GymRoot": pp.VEC, "GymYaw": pp.REAL,

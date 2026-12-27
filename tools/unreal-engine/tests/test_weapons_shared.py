@@ -11,6 +11,9 @@ weapon (its "i" row) and the room's Shared rows; what the game sends is read fro
 4. The room's rows with the weapon: the wand's streak and sparkles, the rifle's streak, the bow's arrow (ARemote: no score),
    the ball, the saber's cut (SwingProp); a `hit` with the weapon gives "Träff!" and its points without sfx.playerHit; a hurt.
 5. E hangs the wand back: HeldState "".
+6. #3233: the Spider-Man suit on with empty hands is the weapon "web" (HeldState); a figure armed with it is a foe; a strand
+   (the suit's Shots, fed to BPC_LundenHand.SuitShots) sends ONE `shared a web ...` with `to`; the room's web shot is a
+   white streak with the web's life (0.6 s, longer than the wand's).
 Run:  copy tools\\unreal-engine\\tests\\test_weapons_shared.py unreal\\Lunden\\Content\\Python\\
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_weapons_shared
 Writes Saved/WeaponsShared3079/result.json and pictures; logs LUNDEN_WEAPONS_SHARED_OK.
@@ -404,6 +407,38 @@ def run():
             result["injectedKeyRetries"] = result.get("injectedKeyRetries", 0) + 1
         held_state = network.call_method("HeldState")
         check("hung_back_no_weapon", hand.get_editor_property("Held") == -1 and held_state == "", f"held {hand.get_editor_property('Held')}, {held_state!r}")
+
+        # 6. #3233: the suit's web
+        suit = (yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(game, "spidersuit:controller"), "No suit"))[0]
+        suit.call_method("Wear")
+        yield from frames(.3)
+        held_state = network.call_method("HeldState")
+        check("suit_hands_are_web", held_state == "web", f"HeldState {held_state!r}")
+        room["i"] = "web"
+        room["peer"] = (feet, best[1] + 180)
+        yield from stand(u.Vector(eye.x, eye.y, floor_z), feet + u.Vector(0, 0, 120))
+        yield from feed(1.0)
+        check("web_foe", ctrl.call_method("Foes") == 1, f"Foes {ctrl.call_method('Foes')}")
+        look_at(feet + u.Vector(0, 0, 120))
+        yield from feed(.3)
+        n = len(sent_shots())
+        suit.set_editor_property("Shots", suit.get_editor_property("Shots") + 1)
+        yield from feed(.6)
+        s = sent_shots()
+        got = s[-1] if len(s) > n else []
+        check("web_hit_sent_once", len(s) == n + 1 and len(got) == 11 and got[2] == "web" and got[10] == "p-web", f"{len(s) - n} new, last {got}")
+        result["sent"]["web"] = got
+        look_at((muzzle + centre) * 0.5)
+        yield from feed(.3)
+        n = prop("RemoteWeapons")
+        remote("web", 0, aside)
+        yield from frames(.05)
+        lives = [x for x in prop("StreakLife") if x > 0]
+        check("remote_web_streak", prop("RemoteWeapons") == n + 1 and prop("LastRemoteWeapon") == "web" and lives and max(lives) > 0.45,
+              f"remote {prop('RemoteWeapons') - n}, lives {[round(x, 2) for x in lives]}, end {xyz(prop('LastStreakEnd'))}")
+        yield from shot("unreal-sees-web-web-streak")
+        suit.call_method("LayDown", (pawn.get_nav_agent_location() + u.Vector(50, 0, 0), 0.0))
+        yield from frames(.3)
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
         if failures:
             raise RuntimeError("; ".join(failures))

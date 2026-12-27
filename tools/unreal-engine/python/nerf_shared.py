@@ -73,8 +73,8 @@ def graphs(bp, base):
     actor, _, done = g.loop(figures)
     typed = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, peer))
     holding = g.get("Holding", peer, typed)
-    armed = string_eq(g, holding, peer_torch.ARMED[0])
-    for key in peer_torch.ARMED[1:]:  # #3079: any weapon
+    armed = string_eq(g, holding, peer_torch.FIGHTS[0])
+    for key in peer_torch.FIGHTS[1:]:  # #3079: any weapon (#3233: and the suit's web)
         armed = g.op("BooleanOR", A=armed, B=string_eq(g, holding, key))
     g.branch(g.op("BooleanAND", A=armed, B=g.op("Not_PreBool", A=g.get("Away", peer, typed))))
     g.run(A + "Array_Add", TargetArray=g.get("FoeList"), NewItem=actor)

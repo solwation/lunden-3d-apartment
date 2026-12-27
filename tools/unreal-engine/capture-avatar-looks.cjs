@@ -1,7 +1,8 @@
 // #2291: the web side of the look picture pairs (tools/unreal-engine/avatar-looks.html), one PNG per code.
 //   python3 -m http.server 8291 &   (from the repository root)
 //   PLAYWRIGHT_MODULE=… tools/browsertest.sh node tools/unreal-engine/capture-avatar-looks.cjs http://localhost:8291 OUT CODE…
-// CODE:walk shows the figure walking; CODE:suit in the Spider-Man suit; mirror:CODE the game itself in the hall, 0.8 m in front of the mirror
+// CODE:walk shows the figure walking; CODE:suit in the Spider-Man suit (#3233: CODE:suitface its head close up, CODE:air1 / air2 /
+// air3 flying / swinging / climbing); mirror:CODE the game itself in the hall, 0.8 m in front of the mirror
 // (avatar-looks.json mirror.view.webAt) with the look saved as the player's (localStorage lunden.avatar), 1280 × 720.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -34,8 +35,8 @@ const [base, out, ...codes] = process.argv.slice(2);
         await game.close();
         continue;
       }
-      const [code, mode] = entry.split(':'), walk = mode === 'walk', suit = mode === 'suit', face = mode === 'face', hands = mode === 'hands', side = mode === 'side', sit = mode === 'sit' || mode === 'sitfront'; // (#2348: CODE:face, the head close up; CODE:hands; CODE:side, the head in profile; CODE:sit / CODE:sitfront seated)
-      await page.goto(`${base}/tools/unreal-engine/avatar-looks.html?code=${encodeURIComponent(code)}${walk ? '&walk=1' : ''}${suit ? '&suit=1' : ''}${face ? '&face=1' : ''}${hands ? '&hands=1' : ''}${side ? '&side=1' : ''}${sit ? (mode === 'sit' ? '&sit=1' : '&sit=front') : ''}`);
+      const [code, mode] = entry.split(':'), walk = mode === 'walk', suit = mode === 'suit' || mode === 'suitface', face = mode === 'face' || mode === 'suitface', air = /^air[123]$/.test(mode ?? '') ? mode.slice(3) : '', hands = mode === 'hands', side = mode === 'side', sit = mode === 'sit' || mode === 'sitfront'; // (#2348: CODE:face, the head close up; CODE:hands; CODE:side, the head in profile; CODE:sit / CODE:sitfront seated)
+      await page.goto(`${base}/tools/unreal-engine/avatar-looks.html?code=${encodeURIComponent(code)}${walk ? '&walk=1' : ''}${suit ? '&suit=1' : ''}${air ? '&air=' + air : ''}${face ? '&face=1' : ''}${hands ? '&hands=1' : ''}${side ? '&side=1' : ''}${sit ? (mode === 'sit' ? '&sit=1' : '&sit=front') : ''}`);
       await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
       await page.evaluate(() => window.__shot());
       const file = path.join(out, `web-${code}${mode ? '-' + mode : ''}.png`);

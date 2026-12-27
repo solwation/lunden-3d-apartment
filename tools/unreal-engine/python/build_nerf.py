@@ -1259,6 +1259,7 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "BallSpeed": Cb["ball"]["speed"] * 100, "BallSeenShot": -10.0, "ArcGravity": 981.0,  # (the ball's g: basket-contract.json)
         "WandStreakColor": hex_linear(Cb["streaks"]["wand"]["color"]), "RifleStreakColor": hex_linear(Cb["streaks"]["rifle"]["color"]),
         "WandStreakLife": Cb["streaks"]["wand"]["life"], "RifleStreakLife": Cb["streaks"]["rifle"]["life"],
+        "WebStreakColor": hex_linear(Cb["streaks"]["web"]["color"]), "WebStreakLife": Cb["streaks"]["web"]["life"],  # #3233
         "RifleAhead": Cb["streaks"]["rifleFrom"]["ahead"] * 100, "RifleDown": Cb["streaks"]["rifleFrom"]["down"] * 100,
         "StreakGlow": wand_magic.SPARK_GLOW,
     })

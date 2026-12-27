@@ -3,8 +3,11 @@
 Three players arrive through the production receiver (BPC_LundenNetworkPeers.ApplyPeers) with the launcher's `sp` rows:
 1. sp 1: every piece of the figure wears M_LundenPeerSuit, the others keep their own material; it stays when the look is
    changed (dressed anew); sp 0: its own material again;
-2. our own: the suit worn (BP_LundenSpiderSuit Wear) writes the frame's eighteenth row "1", with a dance beside it nineteen
-   rows; laid down it is gone.
+   #3233: while suited the head's nose lies flat (morph suit_nose 1, the nose's sliders 0), its own shape again after;
+2. #3233: the `am` rows: a climber (3, rising), a swinger (2) and a flyer (1) blend in their air poses (ABP ClimbAmt,
+   SwingAmt, FlyAmt; the climbing phase moves only while it rises), and back on the ground at 0;
+3. our own: the suit worn (BP_LundenSpiderSuit Wear) writes the frame's eighteenth row "1", with a dance beside it nineteen
+   rows, and its hands are the weapon "web" (row 15); on a wall (Climbing) row 22 says 3; laid down it is gone.
 Run:  copy tools\\unreal-engine\\tests\\test_spider_peers.py unreal\\Lunden\\Content\\Python\\   (untracked copy)
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_spider_peers
 Writes Saved/SuitPeers3233/result.json and pictures; logs LUNDEN_SUIT_PEERS_TEST_OK.
@@ -119,8 +122,24 @@ def run():
         def names():
             return {p: worn(p) for p in figures}
 
+        def look_mesh(pid):
+            child = figures[pid].get_editor_property("Figure").get_editor_property("child_actor")
+            return child.get_editor_property("Look").get_editor_property("Figure")
+
+        def nose(pid):
+            fig = look_mesh(pid)
+            return {n: round(fig.get_morph_target(n), 3) for n in ("suit_nose", "face_nose_x", "face_nose_yz")}
+
+        def air(pid):  # (ABP_LundenAvatar on the figure's body mesh; the look's pieces follow it through ABP_LundenLook)
+            child = figures[pid].get_editor_property("Figure").get_editor_property("child_actor")
+            anim = [a for a in (c.get_anim_instance() for c in child.get_components_by_class(u.SkeletalMeshComponent))
+                    if a and "ABP_LundenAvatar" in a.get_class().get_name()][0]
+            return {n: round(float(anim.get_editor_property(n)), 3) for n in ("FlyAmt", "SwingAmt", "ClimbAmt", "ClimbPhase")}
+
         own = names()
         result["own"] = own
+        bare_nose = nose("p-dressed")
+        result["nose_bare"] = bare_nose
         check("own_clothes_first", all(n > 3 and "M_LundenPeerSuit" not in m for n, m in own.values()), json.dumps(own))
         yield from shot("clothes")
         send({"p-suit": 1, "p-dressed": 1, "p-own": 0})
@@ -128,6 +147,10 @@ def run():
         now = names()
         result["suited"] = now
         check("suit_on_two", now["p-suit"][1] == now["p-dressed"][1] == ["M_LundenPeerSuit"] and "M_LundenPeerSuit" not in now["p-own"][1], json.dumps(now))
+        flat = nose("p-dressed")
+        result["nose_suited"] = flat
+        check("nose_flat", flat["suit_nose"] == 1 and flat["face_nose_x"] == 0 and flat["face_nose_yz"] == 0 and nose("p-own")["suit_nose"] == 0,
+              json.dumps([bare_nose, flat]))
         yield from shot("suit-front")
         send({"p-suit": 1, "p-dressed": 1, "p-own": 0}, yaw=0.0)
         yield from seconds(1.5)
@@ -142,10 +165,46 @@ def run():
         control.set_control_rotation(u.Rotator(yaw=0, pitch=-8))
         yield from seconds(2.0)
         yield from shot("suit-close")
+        spots["p-dressed"] = feet + u.Vector(70, 0, 0)  # #3233: the masked face close up (the flat nose)
+        send({"p-suit": 1, "p-dressed": 1, "p-own": 0})
+        control.set_control_rotation(u.Rotator(yaw=0, pitch=-4))
+        yield from seconds(2.0)
+        yield from shot("suit-face")
+        spots["p-dressed"] = feet + u.Vector(210, 0, 0)
         send({p: 0 for p in spots})
         yield from seconds(1.5)
         now = names()
         check("own_again", all("M_LundenPeerSuit" not in m for _, m in now.values()) and now["p-dressed"][1] == own["p-dressed"][1], json.dumps(now))
+        check("nose_again", nose("p-dressed") == bare_nose, json.dumps([bare_nose, nose("p-dressed")]))
+
+        # the air poses (am): p-suit climbs (rising 20 cm a packet), p-dressed swings, p-own flies, all 1 m up
+        base = {p: feet + u.Vector(420, y, 0) for p, y in (("p-suit", -130), ("p-dressed", 0), ("p-own", 130))}
+        modes = {"p-suit": 3, "p-dressed": 2, "p-own": 1}
+
+        def send_air(lift, on=True):
+            rows = ["1\tself"]
+            for pid, spot in base.items():
+                at = spot + u.Vector(0, 0, 100 + (lift if pid == "p-suit" else 0) if on else 0)
+                rows.append("\t".join([pid, pid, looks[pid], *(f"{v:.2f}" for v in (at.x, at.y, at.z)), "180.00", "0", "0", "0", "0", "0"]))
+            rows += [f"sp\t{pid}\t{1 if pid == 'p-suit' else 0}" for pid in base]
+            rows += [f"am\t{pid}\t{modes[pid] if on else 0}" for pid in base]
+            receiver.call_method("ApplyPeers", ("\n".join(rows),))
+
+        for k in range(10):
+            send_air(k * 20)
+            yield from seconds(.2)
+        aloft = {p: air(p) for p in base}
+        result["air"] = aloft
+        check("air_poses", aloft["p-suit"]["ClimbAmt"] > .9 and aloft["p-dressed"]["SwingAmt"] > .9 and aloft["p-own"]["FlyAmt"] > .9
+              and aloft["p-suit"]["SwingAmt"] < .05 and aloft["p-dressed"]["ClimbAmt"] < .05, json.dumps(aloft))
+        check("climb_steps_while_rising", aloft["p-suit"]["ClimbPhase"] > 1.0 and aloft["p-dressed"]["ClimbPhase"] == 0, json.dumps(aloft))
+        control.set_control_rotation(u.Rotator(yaw=0, pitch=0))
+        yield from shot("air-poses")
+        send_air(180, on=False)
+        yield from seconds(1.5)
+        landed = {p: air(p) for p in base}
+        result["landed"] = landed
+        check("air_poses_off", all(max(a["FlyAmt"], a["SwingAmt"], a["ClimbAmt"]) < .05 for a in landed.values()), json.dumps(landed))
         receiver.call_method("ApplyPeers", ("1\tself",))
         yield from seconds(.5)
 
@@ -155,6 +214,17 @@ def run():
         suit.call_method("Wear")
         yield from seconds(.5)
         check("own_worn", bool(network.get_editor_property("SuitOn")) and len(rows()) == 18 and rows()[16:] == ["", "1"], str(rows()[11:]))
+        check("own_hands_web", rows()[14] == "web", str(rows()[11:]))
+        # (SendSuit's am, read in the same tick: the climb itself is test_spider_suit's, which a tick here would end)
+        aired = {}
+        for flag, mode in (("Climbing", "3"), ("Swinging", "2"), ("Flinging", "1")):
+            suit.set_editor_property(flag, True)
+            suit.call_method("SendSuit")
+            aired[flag] = rows()[11:]
+            suit.set_editor_property(flag, False)
+            suit.call_method("SendSuit")
+            check(f"own_{flag.lower()}_row22", len(aired[flag]) == 11 and aired[flag][10] == mode and aired[flag][5:7] == ["", "1"], str(aired[flag]))
+        check("own_landed_no_row22", len(rows()) == 18, str(rows()[11:]))
         try:  # a dance beside it (BP_LundenDj sets DanceCode; here set straight)
             network.set_editor_property("DanceCode", 2)
             check("with_a_dance", len(rows()) == 19 and rows()[16:] == ["", "1", "2"], str(rows()[11:]))

@@ -380,7 +380,7 @@
   { "name": "SKM_LundenLookPiece_101", "any": [
     { "watch": [ 6]}], "parts": 4, "vertices": 234, "morphs": [ "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy"], "sha256": "9898930f66a4031e1f7ecdc77fdb6c3251c4afd1ab993c3ebad9e51654943db1"},
   { "name": "SKM_LundenLookPiece_102", "any": [
-    {}], "parts": 47, "vertices": 17988, "morphs": [ "grip_cylinder", "grip_pistol", "grip_pinch", "grip_flat", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy", "face_eye_x", "face_eye_y", "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "gender_m", "gender_f"], "sha256": "dc6e63b8bff9e32b302f5a8d6edb0b8e4e6cfe9d9451af919277eb9c765a2b01"}
+    {}], "parts": 47, "vertices": 17988, "morphs": [ "grip_cylinder", "grip_pistol", "grip_pinch", "grip_flat", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy", "face_eye_x", "face_eye_y", "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "gender_m", "gender_f", "suit_nose"], "sha256": "b639d563d95e661c8003f8dafa1ea1f8792ee6c78e01bd68d59af08da14e0c53"}
  ],
  "suit": { "torsoWidth": 0.391, "torsoY": 0.9, "torsoTop": 0.71, "mask": 0.291667, "headMin": [ -0.09572, 1.518, -0.098], "headSize": [ 0.191439, 0.243, 0.233952], "headFront": 0.018976, "red": "#c8202a", "blue": "#1d3f9a", "roughness": 0.92
  },

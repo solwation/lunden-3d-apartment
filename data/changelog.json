@@ -1,4 +1,7 @@
 [
+  {"id": 2392, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet syns andra spelare i spindeldräkt klättra, svinga sig och flyga.", "issues": [3233]},
+  {"id": 2391, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet är spindeldräktens nät ett vapen mot andra spelare, och deras nätskott syns som vita strålar.", "issues": [3233]},
+  {"id": 2390, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet ligger andra spelares näsa platt under spindelmasken.", "issues": [3233]},
   {"id": 2389, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du välja YouTube på datorerna, och filmen syns på skärmen för alla i rummet.", "issues": [3221]},
   {"id": 2388, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet visar laptopen på sminkbordet korta klipp som på webben, och E sveper till nästa.", "issues": [3221]},
   {"id": 2386, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet vänder innekatten öronen mot ljud och dörrar, och svansen släpar efter när den vänder sig.", "issues": [3192], "group": "cats"},

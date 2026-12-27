@@ -107,7 +107,7 @@ public sealed partial class PlayerBridgeTests
         Assert.True(old.ChangedFrom(worn));
         Assert.False(worn.ChangedFrom(worn));
         Assert.Equal(old.Message, PresenceFrame.Read(JetpackFrame("") + "\n0")!.Message);
-        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n\n\n" })
+        foreach (string bad in new[] { "true", "2", "1\n3", "1\n\n\n\n\n" })
             Assert.Null(PresenceFrame.Read(JetpackFrame("") + "\n" + bad));
         foreach (string value in new[] { "", ",\"sp\":false", ",\"sp\":1", ",\"sp\":\"true\"" })
         {
@@ -152,7 +152,7 @@ public sealed partial class PlayerBridgeTests
         Assert.True(PresenceFrame.Read(GymFrame("1,0.005"))!.ChangedFrom(start));
         Assert.True(PresenceFrame.Read(GymFrame("2,0"))!.ChangedFrom(start));
         Assert.True(old.ChangedFrom(start));
-        foreach (string bad in new[] { "0,0", "9,1", "1.5,0", "2,-0.01", "3,1.01", "3,NaN", "4,Infinity", "5", "6,0,0", "7,0\n\n" })
+        foreach (string bad in new[] { "0,0", "9,1", "1.5,0", "2,-0.01", "3,1.01", "3,NaN", "4,Infinity", "5", "6,0,0", "7,0\n\n\n" })
             Assert.Null(PresenceFrame.Read(GymFrame(bad)));
 
         // Compare both directions with the web's actual rounding, including halfway values.
@@ -191,6 +191,35 @@ public sealed partial class PlayerBridgeTests
 
     static string PumpFrame(string pump, string gym = "") => GymFrame(gym) + "\n" + pump;
 
+    static string AirFrame(string air) => PumpFrame("") + "\n" + air;
+
+    [Fact]
+    public void AirModeChangesAtRestAndAcceptsOnlyTheWebModes()
+    {
+        var old = PresenceFrame.Read(Frame())!;
+        var climbing = PresenceFrame.Read(AirFrame("3"))!;
+        Assert.True(climbing.ChangedFrom(old));
+        Assert.True(PresenceFrame.Read(AirFrame("2"))!.ChangedFrom(climbing));
+        Assert.True(old.ChangedFrom(climbing));
+        Assert.False(climbing.ChangedFrom(climbing));
+        Assert.Contains("\"am\":3", climbing.Message);
+        foreach (string none in new[] { "", "0" })
+            Assert.Equal(old.Message, PresenceFrame.Read(AirFrame(none))!.Message);
+        foreach (string bad in new[] { "4", "-1", "1.5", "x", "1\n" })
+            Assert.Null(PresenceFrame.Read(AirFrame(bad)));
+        var flying = PresenceFrame.Read(PumpFrame("0.5", "6,0.25") + "\n1")!; // with the rows before it in use
+        using (var state = JsonDocument.Parse(flying.Message))
+        {
+            Assert.Equal(1, state.RootElement.GetProperty("am").GetInt32());
+            Assert.Equal("0.5", state.RootElement.GetProperty("bp").GetRawText());
+        }
+        foreach (var (value, expected) in new[] { ("", 0), (",\"am\":0", 0), (",\"am\":4", 0), (",\"am\":\"3\"", 0), (",\"am\":2.5", 0), (",\"am\":1", 1), (",\"am\":3", 3) })
+        {
+            using var state = JsonDocument.Parse("{\"p\":[0,0,0],\"r\":0" + value + "}");
+            Assert.Equal(expected, new RoomPeer(Air: 2).Update(state.RootElement).Air);
+        }
+    }
+
     [Fact]
     public void PumpUsesTheWebWireAndClearsWhenMissingOrMalformed()
     {
@@ -203,7 +232,7 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal(0, cleared.Pump);
         }
         Assert.Equal(old.Message, PresenceFrame.Read(GymFrame(""))!.Message); // a frame from before the pump
-        Assert.Null(PresenceFrame.Read(PumpFrame("0.5") + "\n")); // no twenty-second row
+        Assert.Null(PresenceFrame.Read(PumpFrame("0.5") + "\n\n")); // no twenty-third row
         Assert.Null(PresenceFrame.Read(PumpFrame("0.5", "9,0"))); // row 20 is still checked
         var both = PresenceFrame.Read(PumpFrame("0.5", "6,0.25"))!;
         using (var state = JsonDocument.Parse(both.Message))
@@ -246,7 +275,7 @@ public sealed partial class PlayerBridgeTests
     // #2720: name-tag rows ("b\t…") and #2656's carried-cat rows ("k\t…") follow the header and figure rows.
     static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal) && !r.StartsWith("k\t", StringComparison.Ordinal) &&
         !r.StartsWith("v\t", StringComparison.Ordinal) && !r.StartsWith("fl\t", StringComparison.Ordinal) && !r.StartsWith("i\t", StringComparison.Ordinal) &&
-        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal) && !r.StartsWith("gx\t", StringComparison.Ordinal) && !r.StartsWith("bp\t", StringComparison.Ordinal) && !r.StartsWith("ty\t", StringComparison.Ordinal) && !r.StartsWith("rc\t", StringComparison.Ordinal) && !r.StartsWith("lv\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit, #3026 dance, #3011 gym and pump, #2348 typing and lives rows)
+        !r.StartsWith("cq\t", StringComparison.Ordinal) && !r.StartsWith("jp\t", StringComparison.Ordinal) && !r.StartsWith("sp\t", StringComparison.Ordinal) && !r.StartsWith("dn\t", StringComparison.Ordinal) && !r.StartsWith("gx\t", StringComparison.Ordinal) && !r.StartsWith("bp\t", StringComparison.Ordinal) && !r.StartsWith("am\t", StringComparison.Ordinal) && !r.StartsWith("ty\t", StringComparison.Ordinal) && !r.StartsWith("rc\t", StringComparison.Ordinal) && !r.StartsWith("lv\t", StringComparison.Ordinal)); // (#2704: ridden-vehicle rows, #2698 fishing rows, #2713 held rows, #3002 cue, #3232 jetpack, #3233 suit, #3026 dance, #3011 gym and pump, #2348 typing and lives rows)
 
     /// <summary>The game has stopped sending frames: waits until the launcher has left the room (MissingGameMs after the last
     /// frame it read). A fixed wait failed when a loaded machine read that frame late: the web's next change then came over
@@ -481,6 +510,16 @@ public sealed partial class PlayerBridgeTests
                     await Until(() => Sync(bridge, frame), r => r.Contains($"bp\t{webId}\t{expected}"), ct);
                     await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
                         (m.TryGetProperty("bp", out var bp) ? bp.GetRawText() == expected : pump == ""), ct);
+                }
+                // #3233: both peers climb, swing, fly and land, then go back to legacy frames.
+                foreach (int air in new[] { 3, 2, 1, 0 })
+                {
+                    string frame = air == 0 ? Frame() : AirFrame(air.ToString(CultureInfo.InvariantCulture));
+                    string state = air == 0 ? """{"p":[1,0.45,1],"r":3.14}""" : $$"""{"p":[1,0.45,1],"r":3.14,"am":{{air}}}""";
+                    await web.SendAsync(Encoding.UTF8.GetBytes(state).AsMemory(), WebSocketMessageType.Text, true, ct);
+                    await Until(() => Sync(bridge, frame), r => r.Contains($"am\t{webId}\t{air}"), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        (m.TryGetProperty("am", out var am) ? am.GetInt32() == air : air == 0), ct);
                 }
                 // The published browser welcome and tm messages stay the real room v2 contract.
                 var initialClock = welcome.GetProperty("tm");

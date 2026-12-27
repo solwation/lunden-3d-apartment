@@ -22,6 +22,11 @@ the launcher's unreal/Launcher/SharedRoom.cs NerfShot passes them all).
   WeaponsFrame(Dt)           the streaks fade, the balls fly and go after COMBAT.shotLife s, the basketball's throws are shared.
 Rows `a` and `hit` with the weapon as one more field come from ReadShared (nerf_shared.py).
 
+#3233: the Spider-Man suit's web (`web` in COMBAT.weapons, main.js weaponIs: empty hands in the suit, sent as BPC_LundenNetwork
+HeldState's "web"): a shot (BPC_LundenHand.SuitShots, which BP_LundenSpiderSuit feeds on every strand) is ShareShot('web') along the
+view with AimStraight (combat.js straightContact), another player's is a white streak from the figure's hand (remote's colour and
+life for 'web') without the wand's sparkles. The figure's arms: the generic held pose, not aimPose's one-handed 'web'.
+
 Unreal differences (src/combat.js): the straight weapons' body is the capsule for every weapon (the web takes the rifle's hits on the
 avatar's mesh below the neck and its head boxes; no `hc`, so the room counts every hit as a body hit, as #2715's darts); the ball's
 prediction leaves out Basket.cast's radius, floor and hoop checks; the saber takes the first foe in its cone, not the nearest.
@@ -43,7 +48,8 @@ S, A, K = "KismetStringLibrary:", "KismetArrayLibrary:", "KismetSystemLibrary:"
 STEP_CM = 25.0  # the straight ray's pieces, each sampled by Meets (nerf_shared.SAMPLES) against the bodies
 ARC_DT = 0.02  # s, combat.js's 20 ms prediction steps
 ARC_STEPS = 150  # at most 3 s of an arc (BOW.flight is less; a ball is down long before)
-WEAPONS = ("saber", "wand", "rifle", "ball", "bow")  # (and "nerf", nerf_shared.py)
+WEAPONS = ("saber", "wand", "rifle", "ball", "bow", "web")  # (and "nerf", nerf_shared.py)
+HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #3233: SuitShots, the suit's strands (versioned; hand_motion.py)
 AIM_CM = (40.0, 10.0, 136.0)  # peer_torch.AIM_CM: where the figure holds a weapon (the wand's streak starts there)
 
 
@@ -52,6 +58,7 @@ def variables(obj, colour):
     return {"WeaponKeys": pp.array(pp.STRING), "WeaponRanges": pp.array(pp.REAL), "SaberCone": pp.REAL,
             "Streaks": pp.array(obj), "StreakMids": pp.array(mid), "StreakLife": pp.array(pp.REAL), "StreakNext": pp.INT,
             "WandStreakColor": colour, "RifleStreakColor": colour, "WandStreakLife": pp.REAL, "RifleStreakLife": pp.REAL,
+            "WebStreakColor": colour, "WebStreakLife": pp.REAL, "SeenWebShots": pp.INT,  # #3233
             "RifleAhead": pp.REAL, "RifleDown": pp.REAL, "StreakGlow": pp.REAL,
             "RemoteBalls": pp.array(obj), "RBPos": pp.array(pp.VEC), "RBVel": pp.array(pp.VEC), "RBLife": pp.array(pp.REAL),
             "RBFlying": pp.array(pp.BOOL), "RBNext": pp.INT, "BallRadius": pp.REAL, "BallSpeed": pp.REAL, "BallSeenShot": pp.REAL,
@@ -170,6 +177,7 @@ def aim_graphs(bp, base):
     picks = [("saber", lambda h: pp.out(h.node_of(base + "AimSaber", Eye=p["From"], Dir=p["Dir"], Range=rng), "Id")),
              ("wand", lambda h: pp.out(h.node_of(base + "AimStraight", Eye=p["From"], Dir=p["Dir"], Range=rng), "Id")),
              ("rifle", lambda h: pp.out(h.node_of(base + "AimStraight", Eye=p["From"], Dir=p["Dir"], Range=rng), "Id")),
+             ("web", lambda h: pp.out(h.node_of(base + "AimStraight", Eye=p["From"], Dir=p["Dir"], Range=rng), "Id")),  # #3233
              ("bow", lambda h: pp.out(h.node_of(base + "AimArc", From=p["From"], Vel=vel, Gravity=h.get("BowGravity"), Range=rng,
                                                 Tip=h.get("ArrowLen"), Time=h.get("ArrowFlight")), "Id")),
              ("ball", lambda h: pp.out(h.node_of(base + "AimArc", From=p["From"], Vel=vel, Gravity=h.get("ArcGravity"), Range=rng,
@@ -268,13 +276,14 @@ def remote_graphs(bp, base):
     typed = h.cast(lget(h, "Figure"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, peer))
     h.run(peer + ":SwingProp", target=typed)
     h.set("RemoteSwings", h.op("Add_IntInt", A=h.get("RemoteSwings"), B=1))
-    # wand and rifle: a streak to the first wall within range
+    # wand, web and rifle: a streak to the first wall within range
     h = h.fork(not_saber, h.y + 300)
     wand = local_value(h, "IsWand", pp.BOOL, string_eq(h, p["W"], "wand"))
+    web = local_value(h, "IsWeb", pp.BOOL, string_eq(h, p["W"], "web"))  # #3233
     rng = h.pure(base + "RangeOf", result="Cm", W=p["W"])
     _, end = _reach(h, p["From"], v.add(h, p["From"], v.mul(h, d, rng)), _skip(h, "PassR"))
     end = local_value(h, "End", pp.VEC, end)
-    # the start: the wand from the figure's hand (where peer_torch holds it), the rifle 0.5 m ahead and 0.15 m down
+    # the start: the wand and the web from the figure's hand (where peer_torch holds it), the rifle 0.5 m ahead and 0.15 m down
     rifle_from = v.sub(h, v.add(h, p["From"], v.mul(h, d, h.get("RifleAhead"))), v.vec(h, 0, 0, h.get("RifleDown")))
     figure_ok = h.pure(K + "IsValid", Object=lget(h, "Figure"))
     local(h, "Hand", pp.VEC)
@@ -282,14 +291,16 @@ def remote_graphs(bp, base):
     hs = h.named("Utilities|FlowControl|Sequence")
     h.step(hs, exec_out="then_1")
     w2 = h.fork(pp.out(hs, "then_0"), h.y + 300)
-    w2.branch(w2.op("BooleanAND", A=wand, B=figure_ok))
+    w2.branch(w2.op("BooleanAND", A=w2.op("BooleanOR", A=wand, B=web), B=figure_ok))
     typed = w2.cast(lget(w2, "Figure"), ["CastToActor"], u.Actor.static_class(), u.load_class(None, peer))
     body = w2.get("Figure", peer, typed)
     lset(w2, "Hand", w2.op("TransformLocation", T=w2.pure("SceneComponent:K2_GetComponentToWorld", body),
                            Location=v.vec(w2, *AIM_CM)))
+    colour = h.op("SelectColor", A=h.get("WandStreakColor"), B=h.get("RifleStreakColor"), bPickA=wand)
+    life = h.op("SelectFloat", A=h.get("WandStreakLife"), B=h.get("RifleStreakLife"), bPickA=wand)
     h.run(base + "Streak", From=lget(h, "Hand"), To=end,
-          Color=h.op("SelectColor", A=h.get("WandStreakColor"), B=h.get("RifleStreakColor"), bPickA=wand),
-          Life=h.op("SelectFloat", A=h.get("WandStreakLife"), B=h.get("RifleStreakLife"), bPickA=wand))
+          Color=h.op("SelectColor", A=h.get("WebStreakColor"), B=colour, bPickA=web),
+          Life=h.op("SelectFloat", A=h.get("WebStreakLife"), B=life, bPickA=web))
     h.branch(wand)
     h.run(base + "Burst", At=end, Color=h.get("WandStreakColor"), K=0.6)
 
@@ -363,6 +374,20 @@ def remote_graphs(bp, base):
         h.set(seen, count)
         direction = view if key == "saber" else h.get("LastDir", pp.class_path(path), typed)
         h.run(base + "ShareShot", W=key, From=eye, Dir=direction, Speed=0.0)
+    # #3233: our suit's strands (main.js wraps suit.onShot: fire('web')), counted by BPC_LundenHand.SuitShots
+    sq = g.named("Utilities|FlowControl|Sequence")
+    g.step(sq, exec_out="then_1")
+    h = g.fork(pp.out(sq, "then_0"), g.y + 2200)
+    pawn = h.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    h.branch(h.pure(K + "IsValid", Object=pawn))
+    hand = h.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    h.branch(h.pure(K + "IsValid", Object=hand))
+    shots = h.get("SuitShots", pp.class_path(HAND), pp.cast_component(h, hand, HAND))
+    h.branch(h.op("NotEqual_IntInt", A=shots, B=h.get("SeenWebShots")))
+    fresh = local_value(h, "WebFresh", pp.BOOL, h.op("Greater_IntInt", A=shots, B=h.get("SeenWebShots")))  # (before the set below)
+    h.set("SeenWebShots", shots)
+    h.branch(fresh)
+    h.run(base + "ShareShot", W="web", From=eye, Dir=view, Speed=0.0)
     # our basketball throws (Basketball.onUse wrapped by main.js: fire('ball', flight(ball.shotFrom, ball.v)); not a free throw)
     found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(BASKET))
     g.branch(g.pure(K + "IsValid", Object=found))

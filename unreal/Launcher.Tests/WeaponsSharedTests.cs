@@ -8,7 +8,7 @@ using Xunit;
 namespace Lunden.Launcher.Tests;
 
 // #3079: the fight with the other weapons (src/combat.js fire / remote / hit; cloudflare/players.js COMBAT.weapons) between the
-// game and a web player over the local Worker (cloudflare/dev.mjs): for the wand, the saber, the bow, the ball and the rifle the
+// game and a web player over the local Worker (cloudflare/dev.mjs): for the wand, the saber, the bow, the ball, the rifle and (#3233) the suit's web the
 // weapon travels as `h` both ways, our shot with `to` reaches the web player (drawn, a life off) and comes back to us as the
 // room's `hit` with the weapon, and the web player's shot with that weapon reaches us as an `a` row with the weapon and a hurt.
 public sealed partial class PlayerBridgeTests
@@ -19,7 +19,7 @@ public sealed partial class PlayerBridgeTests
     [Fact]
     public void WeaponShotsUseTheWebWire()
     {
-        foreach (string w in new[] { "wand", "saber", "bow", "ball", "rifle" })
+        foreach (string w in new[] { "wand", "saber", "bow", "ball", "rifle", "web" })
         {
             var armed = PresenceFrame.Read(WeaponFrame(w))!;
             using (var m = JsonDocument.Parse(armed.Message))
@@ -89,7 +89,7 @@ public sealed partial class PlayerBridgeTests
             string ownId = "";
             int ours = 10, theirs = 10;
             var speed = new Dictionary<string, string> { ["bow"] = "42", ["ball"] = "8" };
-            foreach (string w in new[] { "wand", "saber", "bow", "ball", "rifle" })
+            foreach (string w in new[] { "wand", "saber", "bow", "ball", "rifle", "web" })
             {
                 // both arm with w: the web sees our `h`, we see its weapon (i row) and its life on the tag
                 Volatile.Write(ref frame, WeaponFrame(w));

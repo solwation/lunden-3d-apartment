@@ -765,6 +765,8 @@ BP_VARS = {
     # #2348: set by the other player's figure (peer_air.py): held on the ground before a take-off, the jetpack worn
     # (0 none, 1 worn, 2 thrusting); JumpOn is written by ABP_LundenAvatar while the figure jumps or flies
     "TakeOff": BOOL, "Jetpack": INT, "JumpOn": BOOL,
+    # #3233: the room's `am` on another player's figure (peer_air.py ShowAir): 0 on the ground, 1 flying, 2 swinging, 3 climbing
+    "AirMode": INT,
     # #2348: another player's flinch and knocked-out collapse (peer_knock.py), added to the spine's and the head's lean
     # (Unreal degrees in component space: roll tips forwards, pitch to the figure's right)
     "HitTorso": ROTATOR, "HitHead": ROTATOR,

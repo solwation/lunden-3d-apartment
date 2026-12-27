@@ -729,13 +729,19 @@ EDITABLE = ("Worn", "Climbing", "Swinging", "Flinging", "WallN", "Anchor", "V", 
 
 
 def send(bp):
-    """SendSuit(): the web's `sp: suit.worn` (src/main.js), for the room: BPC_LundenNetwork.SuitOn, the frame's row 18."""
+    """SendSuit(): the web's `sp: suit.worn` (src/main.js), for the room: BPC_LundenNetwork.SuitOn, the frame's row 18, and
+    (#3233) the suit's share of `am` in SuitAir, row 22."""
     g, _ = pp.function(bp, "SendSuit")
     who = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
     g.branch(r.valid(g, who))
     wire = net.component(g, who, net.COMPONENT)
     g.branch(r.valid(g, wire))
     g.set("SuitOn", g.get("Worn"), pp.class_path(net.COMPONENT), wire)
+    # #3233: main.js `am`: 3 on a wall, 2 on a strand, 1 flung off one (until the landing), else 0
+    air = g.op("SelectInt", A=1, B=0, bPickA=g.get("Flinging"))
+    air = g.op("SelectInt", A=2, B=air, bPickA=g.get("Swinging"))
+    air = g.op("SelectInt", A=3, B=air, bPickA=g.get("Climbing"))
+    g.set("SuitAir", g.op("SelectInt", A=air, B=0, bPickA=g.get("Worn")), pp.class_path(net.COMPONENT), wire)
 
 
 def feed_hand(bp):
