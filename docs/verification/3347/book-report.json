@@ -1,0 +1,90 @@
+{
+  "checks": [
+    {
+      "label": "BPC_LundenBook on the player, not reading, no prompt",
+      "ok": true,
+      "reading": "False",
+      "shown": ""
+    },
+    {
+      "label": "the export's book is a carry item in the level",
+      "ok": true,
+      "ident": "furn_book_l0_x157_z817",
+      "found": "1"
+    },
+    {
+      "label": "the right mouse button with an empty hand opens nothing",
+      "ok": true
+    },
+    {
+      "label": "taking the book rustles and shows the prompt",
+      "ok": true,
+      "rustles": "1",
+      "shown": "Högerklick: läs"
+    },
+    {
+      "label": "the right mouse button opens the title page and counts read",
+      "ok": true,
+      "sides": "(0, 1)",
+      "info": "Uppslag 1 av 7",
+      "read": "1",
+      "rustles": "2"
+    },
+    {
+      "label": "▶ turns to pages 2 and 3",
+      "ok": true,
+      "spread": "1",
+      "sides": "(2, 3)"
+    },
+    {
+      "label": "past the last spread nothing turns",
+      "ok": true,
+      "spread": "6",
+      "sides": "(12, 13)",
+      "rustles": "8"
+    },
+    {
+      "label": "◀ turns back",
+      "ok": true,
+      "spread": "5"
+    },
+    {
+      "label": "× closes: the game's input and the prompt back",
+      "ok": true,
+      "reading": "False"
+    },
+    {
+      "label": "opened again at the same spread, read counted again",
+      "ok": true,
+      "spread": "5",
+      "read": "2"
+    },
+    {
+      "label": "put down: no prompt, the right mouse button opens nothing",
+      "ok": true,
+      "opens": "2",
+      "shown": ""
+    }
+  ],
+  "pictures": [
+    {
+      "name": "held",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Book3347\\held.png"
+    },
+    {
+      "name": "open-title",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Book3347\\open-title.png"
+    },
+    {
+      "name": "open-pages-2-3",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Book3347\\open-pages-2-3.png"
+    },
+    {
+      "name": "open-last",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Book3347\\open-last.png"
+    }
+  ],
+  "counters": {
+    "read": 2
+  }
+}
