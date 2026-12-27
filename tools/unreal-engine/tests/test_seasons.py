@@ -261,7 +261,9 @@ def seasons_test():
         seasons.call_method("ClockTick")
         yield
         state(BEERS, BEER_TIMES[-1]["beers"])
-        seasons.set_editor_property("ClockDriven", True)
+        # #3340: without NEVER the change reruns the controller's construction script, whose fresh components begin
+        # play inside it, where SpawnActor fails (BPC_LundenDrawings' desk sheet, the statistics listener)
+        seasons.set_editor_property("ClockDriven", True, u.PropertyAccessChangeNotifyMode.NEVER)
         seasons.call_method("ClockTick")
         yield
         now = datetime.datetime.now()

@@ -1201,7 +1201,11 @@ def desk_sheet(g, drawing_path):
     g.step(node)
     figure = pp.out(node, "ReturnValue")
     g.set("DeskSheet", figure)
+    # #3340: SpawnActor gives None inside a construction script (a component that begins play during its owner's rerun);
+    # the bridge timer after this still starts
+    spawned = g.branch(g.pure(K + "IsValid", Object=figure))
     g.run(image + "ShowTexture", target=figure, Texture=g.get("Desk"))  # #2854: the desk's own canvas
     g.run("Actor:K2_SetActorLocationAndRotation", target=figure, NewLocation=vec(g, DESK),
           NewRotation=g.op("MakeRotFromXZ", X=g.op("MakeVector", X=1, Y=0, Z=0), Z=g.op("MakeVector", X=0, Y=0, Z=1)),
           bSweep=False, bTeleport=True)
+    merge(g, spawned)
