@@ -1,12 +1,13 @@
 {
  "issue": 2710,
  "sources": {
+  "src/santalife.js": "1ffd00434298be27584a80f1e3136581f2a1e710e690b062eee5ba8fc1f9bc4f",
   "src/santaconfig.js": "21b0908ee6d40153ca8900d6e117e4dd69c91c59de24481d4fb879c7eb052768",
   "src/santagifts.js": "21bb94ed1855b2a7e1d542bc8dad19a8691996ed49a2ae07776b55ed1f951ab5",
   "src/santagiftconfig.js": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
   "src/santatv.js": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
   "src/santatvconfig.js": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
-  "tools/unreal-engine/santa-contract.mjs": "763047b571b83a3ccf71bba15b59525f34fe12f2ff8b7a70f04f200b0bfb108d"
+  "tools/unreal-engine/santa-contract.mjs": "b3d3d193e9d5feb75336efb7db779409fdafe71ab3b4fb7a6ba623f286552ed5"
  },
  "transcribed": {
   "santaState": "4241a6b9efe28bc6a23bdfd617067d6a76bee802e669ff6756dce8330d229390",
@@ -18,7 +19,16 @@
   "santaTv": "d4090146d3abb1d26587342ab247b429d3376e7672d45f7024fb8f2d35bdf725",
   "onInteract": "8b0f2ab9f8e3958f1a59570637e683909f8763c6fdcad6dabc0c8495ea82a2f0",
   "delivery": "c7eb60d642a726e10488f1c56e621f5cf2ec20d876bfb3e80f39fc7a7f0c799b",
-  "laugh": "f9f9215c88643eba091b5be33c3790ab9780302a836462028125f561c355fbf5"
+  "laugh": "f9f9215c88643eba091b5be33c3790ab9780302a836462028125f561c355fbf5",
+  "life": "1ffd00434298be27584a80f1e3136581f2a1e710e690b062eee5ba8fc1f9bc4f",
+  "lifeConfig": "f9df4b7cbffad4b543f24fa071dad2b9caa66440c61cc2fa5c4561f8b7cc7ad4",
+  "bodyShader": "0b7e5e998d40ebcf536a4eee48f28e32e9650b80f08f6dceee632ccf4f16c5a7",
+  "updateBlush": "e7b6eba3a0081a5d5ffe1dd2be04e1279591d323750376b6750d7a0701edcb16",
+  "keepState": "54c8dbeb061491ba23ba69c7e489891f084d2a3da3253a235746a0efc048000a",
+  "lookTarget": "38107e1572574ebe15e52286c98a983b0a4466b9808300825c790b0a15114442",
+  "updateHead": "20e8426c2ece4dacd29bc00c1bc12e715666ed1ade4d03c5898a52ca08bc7158",
+  "update": "54bf92e7bc6cdec76ee8e2b349a46ecb72c4baaf37c2a76ebc86b2310720e416",
+  "say": "65b94697c28134a979617ffd753e7792b600361487cade68c611bb7a79daadbc"
  },
  "schedule": {
   "month": 12,
@@ -316,5 +326,234 @@
    "hour": 22,
    "state": "away"
   }
- ]
+ ],
+ "life": {
+  "breath": {
+   "awake": {
+    "hz": 0.27,
+    "rest": 0.004,
+    "amp": 0.016
+   },
+   "asleep": {
+    "hz": 0.2,
+    "rest": 0.005,
+    "amp": 0.03
+   }
+  },
+  "head": {
+   "maxYaw": 1.05,
+   "maxPitch": 0.3,
+   "rate": 4.2,
+   "watchPause": 1.6,
+   "drift": 0.05
+  },
+  "sleep": {
+   "lean": 0.3,
+   "roll": -0.17,
+   "headDown": 0.3,
+   "sagDrop": 0.32,
+   "headRoll": -0.22,
+   "headYaw": 0.25,
+   "nodEvery": 11,
+   "nodSnap": 0.7
+  },
+  "laugh": {
+   "seconds": 0.8,
+   "hz": 7,
+   "bellyAmp": 0.03,
+   "bounce": 0.03
+  },
+  "region": {
+   "neckLow": 0.6,
+   "neckHigh": 0.7,
+   "bellyLow": 0.1,
+   "bellyRamp": 0.1,
+   "bellyHigh": 0.52,
+   "bellyZ0": -0.02,
+   "bellyZ1": 0.16
+  },
+  "pivot": [
+   0,
+   0.62,
+   0.02
+  ],
+  "sip": {
+   "every": 14,
+   "seconds": 3.2,
+   "arm": 1.9,
+   "inward": 0.5,
+   "glassRest": [
+    -0.28,
+    0.31,
+    0.4
+   ],
+   "glassMouth": [
+    -0.08,
+    0.78,
+    0.25
+   ],
+   "tilt": -0.8
+  },
+  "blush": {
+   "base": [
+    0.775822,
+    0.366253,
+    0.327778
+   ],
+   "red": [
+    0.520996,
+    0.036889,
+    0.043735
+   ],
+   "fullAfterSips": 10
+  },
+  "armRest": -0.6,
+  "wave": {
+   "x": -2.35,
+   "swing": 0.18,
+   "hz": 10
+  },
+  "headPoint": [
+   0,
+   0.84,
+   0.02
+  ],
+  "bellyCentre": [
+   0,
+   0.03
+  ],
+  "cheek": {
+   "at": [
+    0.092,
+    0.785,
+    0.132
+   ],
+   "radius": 0.045
+  },
+  "roughness": 0.88,
+  "bubble": {
+   "up": 0.42,
+   "fade": 0.4
+  },
+  "samples": [
+   {
+    "t": 0,
+    "breathAwake": 0.011185,
+    "breathAsleep": 0.018473,
+    "laugh": 0,
+    "sleep": {
+     "lean": 0.3,
+     "roll": -0.17,
+     "headPitch": 0.3,
+     "headRoll": -0.22,
+     "headYaw": 0.25,
+     "sag": 0
+    }
+   },
+   {
+    "t": 0.4,
+    "breathAwake": 0.017107,
+    "breathAsleep": 0.02699,
+    "laugh": 0.415627,
+    "sleep": {
+     "lean": 0.301855,
+     "roll": -0.17,
+     "headPitch": 0.306089,
+     "headRoll": -0.215406,
+     "headYaw": 0.25,
+     "sag": 0.001508
+    }
+   },
+   {
+    "t": 1.3,
+    "breathAwake": 0.016386,
+    "breathAsleep": 0.033506,
+    "laugh": -0.951057,
+    "sleep": {
+     "lean": 0.305883,
+     "roll": -0.17,
+     "headPitch": 0.322308,
+     "headRoll": -0.205272,
+     "headYaw": 0.25,
+     "sag": 0.01593
+    }
+   },
+   {
+    "t": 3.7,
+    "breathAwake": 0.011129,
+    "breathAsleep": 0.009524,
+    "laugh": -0.951057,
+    "sleep": {
+     "lean": 0.313673,
+     "roll": -0.17,
+     "headPitch": 0.37087,
+     "headRoll": -0.182403,
+     "headYaw": 0.25,
+     "sag": 0.129041
+    }
+   },
+   {
+    "t": 9.9,
+    "breathAwake": 0.007638,
+    "breathAsleep": 0.016424,
+    "laugh": -0.951057,
+    "sleep": {
+     "lean": 0.301088,
+     "roll": -0.17,
+     "headPitch": 0.565681,
+     "headRoll": -0.181958,
+     "headYaw": 0.25,
+     "sag": 0.923838
+    }
+   },
+   {
+    "t": 10.5,
+    "breathAwake": 0.005705,
+    "breathAsleep": 0.028878,
+    "laugh": -0.951057,
+    "sleep": {
+     "lean": 0.298303,
+     "roll": -0.17,
+     "headPitch": 0.497278,
+     "headRoll": -0.186784,
+     "headYaw": 0.25,
+     "sag": 0.707929
+    }
+   },
+   {
+    "t": 10.7,
+    "breathAwake": 0.006474,
+    "breathAsleep": 0.031953,
+    "laugh": -0.951057,
+    "sleep": {
+     "lean": 0.297382,
+     "roll": -0.17,
+     "headPitch": 0.360001,
+     "headRoll": -0.188537,
+     "headYaw": 0.25,
+     "sag": 0.276595
+    }
+   }
+  ],
+  "gaze": [
+   {
+    "local": [
+     0.5,
+     0.2,
+     2
+    ],
+    "yaw": 0.244979,
+    "pitch": 0.3
+   },
+   {
+    "local": [
+     -3,
+     1.5,
+     0.4
+    ],
+    "yaw": -1.05,
+    "pitch": -0.214709
+   }
+  ]
+ }
 }

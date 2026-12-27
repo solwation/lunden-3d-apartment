@@ -164,8 +164,10 @@ def santa_test():
         t = tv()
         row = {"label": label, "civil": v["civil"], "state": get("State"), "web": v["state"], "tvOn": t.get_editor_property("Powered"),
                "locked": get("TvLocked"), "words": get("TvWords"),
-               "sitShown": not get("SitActors")[0].get_editor_property("hidden"), "sleepShown": not get("SleepActors")[0].get_editor_property("hidden")}
-        ok = row["state"] == STATES[v["state"]] and row["sitShown"] == (row["state"] == 1) and row["sleepShown"] == (row["state"] == 2)
+               "shown": not get("Parts")[0].get_editor_property("hidden"), "glass": not get("GlassParts")[0].get_editor_property("hidden"),
+               "lean": round(get("TorsoX"), 3)}  # (#3239: one figure; the glass only while he sits, the torso leans back asleep)
+        ok = (row["state"] == STATES[v["state"]] and row["shown"] == (row["state"] > 0) and row["glass"] == (row["state"] == 1)
+              and (row["state"] == 0 or (row["lean"] < -0.2) == (row["state"] == 2)))
         result["visits"].append(row)
         check("visit_" + label, ok, **row)
         return row
@@ -347,7 +349,7 @@ def santa_test():
         check("asleep", row["state"] == 2 and not get("Zzz").get_editor_property("hidden_in_game"), zzz=str(get("Zzz").get_editor_property("text")))
         yield from photo("unreal-sleeping", SOFA)
         row = yield from visit("leaves")
-        check("after_visit", not row["tvOn"] and not row["sitShown"] and not row["sleepShown"] and get("SlotPlaced")[slot]
+        check("after_visit", not row["tvOn"] and not row["shown"] and get("SlotPlaced")[slot]
               and not anchor.get_editor_property("hidden") and get("SeatsMoved") == 0, seatsTaken=get("SeatsMoved"), **row)
         yield from photo("unreal-after", SOFA)
         screen = tv().get_editor_property("Screen").get_world_location()  # (#3057: E is the set's own again)

@@ -24,8 +24,11 @@ would sit), and the gifts are kept in the profile's KitchenValues (l1007.santa.g
 christmasGifts.saveState / loadState) and come back after a restart where they were, opened or not, or in the hand.
 #3057: the game shows only the clip's still (#3020: no web view, no licensed copy), so E on the locked TV opens the video
 in the player's own browser, where the web's wall clock is in it (as #3222 does for films): moving picture and sound.
-Not ported: the clip's moving picture and sound on the screen itself, Santa's
-breathing, head turns, waving, sipping and blush, the hand's five places for a gift, and E through the hand's shared use.
+#3239: his living figure (santa_life.py): the parts in their own frames on anchors moved every frame as Santa.update does
+(breathing, head turns towards the TV and the visitor, the wave, the sips from the glass and the blush, the sleeper's lean
+and nods), and the greeting in a white speech bubble over his head (greet.js say) instead of glowing words.
+Not ported: the clip's moving picture and sound on the screen itself, the hand's five places for a gift, and E through the
+hand's shared use.
     run-python.ps1 tools/unreal-engine/python/build_santa.py [--check]   (after import_world.py --zones santa and build_lounge_tv.py)
 Logs LUNDEN_SANTA_OK.
 """
@@ -48,6 +51,8 @@ import patio_glass_runtime as patio
 import player_parts as pp
 import sign_font
 import river_fishing_input as inputs
+import santa_life  # #3239
+import avatar_life  # (santa_life's FnExpr)
 from build_drawings import ensure_asset
 from build_network_peers import local_value
 from build_pilot_doors import blueprint
@@ -76,14 +81,15 @@ KINDS = ("wrapped",)  # + the pool, in the contract's order
 SETTLE = .25
 TINY = 1e-6
 MESSAGE_S = 3.0      # s a message stays under the crosshair (the web's badge; *guess*)
-SPEECH_UP = 30.0     # cm over the head where the greeting stands (the web's speech bubble over `head`; *guess*)
+SPEECH_UP = 42.0     # cm over the head where the bubble stands (greet.js: 0.42 × f.s over f.head, s = 1)
+BUBBLE_SIZE, BUBBLE_CHARS, BUBBLE_LINE = 7.0, 9, 9.0  # cm letters, characters ("HO HO HO"), line (*guess*: about the web bubble's size at a step)
 RATE = 48000
 SAVE_LIB = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE_CLASS = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 MAPS = "/Script/Engine.BlueprintMapLibrary:"
 SAVE_KEY = "l1007.santa.gift."  # + slot + "." + field, in KitchenValues (Återställ hemmet clears them, as the web's reset)
 SAVE_FIELDS = ("used", "opened", "placed", "kind", "held", "x", "y", "z", "yaw")
-FUNCTIONS = ("InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
+FUNCTIONS = ("LifeTick", "SaveSips", "InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
              "BookGreet", "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "AimTv", "WatchClip", "ShowLine", "Say", "TickSanta")
 
 
@@ -105,7 +111,7 @@ def source(path):
 
 def signature(spec):
     digest = hashlib.sha256(source(__file__).encode())
-    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__, bestiary_greet.__file__):
+    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__, bestiary_greet.__file__, santa_life.__file__, avatar_life.__file__):
         digest.update(source(path).encode())
     digest.update(json.dumps(spec, sort_keys=True).encode())
     stamp = PROJECT / "Content/Lunden/Generated/santa/import-stamp.json"
@@ -335,13 +341,14 @@ def apply_state(bp):
     g.set("Changes", g.op("Add_IntInt", A=g.get("Changes"), B=1))
     g.run("Actor:SetActorHiddenInGame", bNewHidden=ieq(g, g.get("State"), 0))  # #3183: the Djurbok only sees him while here
     g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=True, bPropagateToChildren=False)
-    actor, _, done = g.loop(g.get("SitActors"))
-    g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=g.op("NotEqual_IntInt", A=g.get("State"), B=1))
-    g.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=ieq(g, g.get("State"), 1))
+    g.run("Actor:SetActorHiddenInGame", g.get("Bubble"), bNewHidden=True)
+    # #3239: one figure in both poses (LifeTick places it); the glass is put away while he sleeps
+    actor, _, done = g.loop(g.get("Parts"))
+    g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=ieq(g, g.get("State"), 0))
+    g.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=g.op("Greater_IntInt", A=g.get("State"), B=0))
     s = g.fork(done, g.y + 300)
-    actor, _, _ = s.loop(s.get("SleepActors"))
-    s.run("Actor:SetActorHiddenInGame", actor, bNewHidden=s.op("NotEqual_IntInt", A=s.get("State"), B=2))
-    s.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=ieq(s, s.get("State"), 2))
+    actor, _, _ = s.loop(s.get("GlassParts"))
+    s.run("Actor:SetActorHiddenInGame", actor, bNewHidden=s.op("NotEqual_IntInt", A=s.get("State"), B=1))
 
 
 SEAT_AWAY = 100000.0  # cm a taken seat's aim point is moved down, out of BPC_LundenRest.PickSpot's reach (and back)
@@ -445,6 +452,7 @@ def restore_gifts(bp):
     saved = load_save(g)
     g.branch(inputs.valid(g, saved))
     g.set("Profile", g.get("PlayerId", SAVE_CLASS, saved))
+    santa_life.restore_sips(g, saved, SAVE_CLASS, MAPS)  # #3239: Santa.loadState
     _, i, done = g.loop(g.get("SlotUsed"))
 
     def field(name):
@@ -562,6 +570,7 @@ def greet(bp, C, R):
           Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=g.op("SelectString", A=words[0], B=words[1],
                                                                                 bPickA=num(g, g.op("RandomFloat"), "Less", .5))))
     g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=False, bPropagateToChildren=False)
+    g.run("Actor:SetActorHiddenInGame", g.get("Bubble"), bNewHidden=False)
     g.set("Delivering", True)
     g.set("Delivery", float(C["greeting"]["seconds"]))
     g.set("Laughed", False)
@@ -761,7 +770,9 @@ def tick(bp, C, R, laugh_s):
     g.branch(pp.out(g.node_of(ME + "ReadClock"), "Ok"))
     g.run(ME + "ApplyState")
     g.run(ME + "SeatTick")
+    g.set("PrevT", g.get("T"))
     g.set("T", add(g, g.get("T"), p["Dt"]))
+    g.run(ME + "LifeTick", Dt=p["Dt"])  # #3239
     g.run(ME + "TvTick")
     g.run(ME + "HoldTick")
     # the greeting: the laugh at its last SANTA.laugh.seconds, then the gift
@@ -773,26 +784,28 @@ def tick(bp, C, R, laugh_s):
     nolaugh = g.fork(g.branch(both(g, not_(g, g.get("Laughed")), num(g, g.get("Delivery"), "LessEqual", C["greeting"]["laughAtLeft"]))), g.y + 300)
     g.set("Laughed", True)
     g.set("Laughs", g.op("Add_IntInt", A=g.get("Laughs"), B=1))
-    head = g.op("SelectVector", A=g.get("SleepHead"), B=g.get("SitHead"), bPickA=ieq(g, g.get("State"), 2))
-    g.run("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("LaughSound"), Location=head, VolumeMultiplier=1.0, PitchMultiplier=1.0)
+    g.run("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("LaughSound"), Location=g.get("Head"), VolumeMultiplier=1.0, PitchMultiplier=1.0)
     join(g, nolaugh)
     g.branch(num(g, g.get("Delivery"), "LessEqual", 0))
     g.set("Delivering", False)
     g.run("SceneComponent:SetHiddenInGame", g.get("Speech"), NewHidden=True, bPropagateToChildren=False)
+    g.run("Actor:SetActorHiddenInGame", g.get("Bubble"), bNewHidden=True)
     g.run(ME + "Give")
     # then: the words over him, the sleeper's text, the keys and the prompt
     r = rest
-    head = r.op("SelectVector", A=r.get("SleepHead"), B=r.get("SitHead"), bPickA=ieq(r, r.get("State"), 2))
+    # (#3239: the bubble over his moving head, turned to the visitor; the words ride on its front)
+    head = r.get("Head")
     eye = inputs.eye(r)
-    face = r.pure("KismetMathLibrary:FindLookAtRotation", Start=head, Target=eye)
+    over = r.op("Add_VectorVector", A=head, B=r.op("MakeVector", Z=SPEECH_UP))
+    face = r.pure("KismetMathLibrary:FindLookAtRotation", Start=over, Target=eye)
     yaw = r.pure("KismetMathLibrary:BreakRotator", InRot=face, result="Yaw")
-    r.run("SceneComponent:K2_SetWorldLocationAndRotation", r.get("Speech"), NewLocation=r.op("Add_VectorVector", A=head, B=r.op("MakeVector", Z=SPEECH_UP)),
+    r.run("Actor:K2_SetActorLocationAndRotation", r.get("Bubble"), NewLocation=over,
           NewRotation=r.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw), bSweep=False, bTeleport=True)
     Z = R["sleepText"]
     rise = r.op("Fraction", A=r.op("Divide_DoubleDouble", A=r.get("T"), B=float(Z["seconds"])))  # (Santa.update: (t % textSeconds) / textSeconds)
     r.run("SceneComponent:K2_SetWorldLocationAndRotation", r.get("Zzz"),
-          NewLocation=r.op("Add_VectorVector", A=r.get("SleepHead"), B=r.op("MakeVector", Z=add(r, float(Z["overHeadCm"]), mul(r, rise, float(Z["riseCm"]))))),
-          NewRotation=r.op("MakeRotator", Roll=0, Pitch=0, Yaw=r.pure("KismetMathLibrary:BreakRotator", InRot=r.pure("KismetMathLibrary:FindLookAtRotation", Start=r.get("SleepHead"), Target=eye), result="Yaw")),
+          NewLocation=r.op("Add_VectorVector", A=r.get("Head"), B=r.op("MakeVector", Z=add(r, float(Z["overHeadCm"]), mul(r, rise, float(Z["riseCm"]))))),
+          NewRotation=r.op("MakeRotator", Roll=0, Pitch=0, Yaw=r.pure("KismetMathLibrary:BreakRotator", InRot=r.pure("KismetMathLibrary:FindLookAtRotation", Start=r.get("Head"), Target=eye), result="Yaw")),
           bSweep=False, bTeleport=True)
     r.run("SceneComponent:SetHiddenInGame", r.get("Zzz"), NewHidden=not_(r, both(r, ieq(r, r.get("State"), 2), not_(r, r.get("Delivering")))), bPropagateToChildren=False)
     # keys
@@ -844,7 +857,7 @@ def tick(bp, C, R, laugh_s):
     k.run(ME + "ShowLine", Text=line)
 
 
-def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kind):
+def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kind, body_mat):
     bp, fresh = blueprint(PATH, u.Actor)
     if not fresh:
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
@@ -858,7 +871,7 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
         raise RuntimeError("Build the L1007 TVs first (build_lounge_tv.py)")
     text = obj(u.TextRenderComponent.static_class())
     kinds = {
-        "SitActors": pp.array(inputs.ACTOR), "SleepActors": pp.array(inputs.ACTOR), "SitCentre": pp.VEC, "SleepCentre": pp.VEC,
+        "Parts": pp.array(inputs.ACTOR), "GlassParts": pp.array(inputs.ACTOR), "SitCentre": pp.VEC, "SleepCentre": pp.VEC,
         "PickExtent": pp.VEC, "PickYaw": pp.REAL, "SitHead": pp.VEC, "SleepHead": pp.VEC, "Reach": pp.REAL, "GiftSize": pp.REAL,
         "GiftAnchors": pp.array(inputs.ACTOR), "GiftParts": pp.array(inputs.ACTOR), "PartKind": pp.array(pp.INT), "ToyNames": pp.array(pp.STRING),
         "SlotUsed": pp.array(pp.BOOL), "SlotOpened": pp.array(pp.BOOL), "SlotPlaced": pp.array(pp.BOOL), "SlotKind": pp.array(pp.INT),
@@ -870,9 +883,16 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
         "SeatsMoved": pp.INT, "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
         "SofaItem": pp.STRING, "SeatSpot": pp.INT, "PlayerBlocked": pp.BOOL, "Loaded": pp.BOOL, "Profile": pp.STRING, "Saves": pp.INT,
         "Restored": pp.INT, "LastLink": pp.STRING, "NoBrowser": pp.BOOL, "Watches": pp.INT,
+        # #3239: the living figure (santa_life.py)
+        "Figure": inputs.ACTOR, "Torso": inputs.ACTOR, "LeftArm": inputs.ACTOR, "RightArm": inputs.ACTOR, "Glass": inputs.ACTOR,
+        "Bubble": inputs.ACTOR, "BodyMesh": obj(u.StaticMeshComponent.static_class()), "BodyBase": obj(u.MaterialInterface.static_class()),
+        "BodyMat": obj(u.MaterialInstanceDynamic.static_class()), "SitAt": pp.VEC, "SleepAt": pp.VEC, "SitYaw": pp.REAL, "SleepYaw": pp.REAL,
+        "TvGaze": pp.VEC, "Head": pp.VEC, "Sips": pp.INT, "SipsTaken": pp.INT, "VisitDate": pp.INT, "SipInProgress": pp.BOOL,
+        **{name: pp.REAL for name in santa_life.VARIABLES},
     }
     pp.variables(bp, kinds)
-    for name in ("SitActors", "SleepActors", "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
+    for name in ("Parts", "GlassParts", "Figure", "Torso", "LeftArm", "RightArm", "Glass", "Bubble", "BodyMesh", "BodyMat", "Head", "Sips",
+                 "SipsTaken", "VisitDate", "SipInProgress", *santa_life.VARIABLES, "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
                  "SlotPlaced", "SlotKind", "Greeted", "Laughs", "Given", "Opened", "Placed", "Delivering", "TvLocked", "TvWasOn", "TvStarts",
                  "Refusals", "TvWords", "SeatsMoved", "LastLine", "CivilHour", "CivilDate", "Changes", "Message", "SofaItem", "SeatSpot",
                  "PlayerBlocked", "Saves", "Restored", "Loaded", "LastLink", "NoBrowser", "Watches"):
@@ -889,7 +909,9 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     find_surface(bp)
     show_slot(bp, parts_per_slot)
     save_gifts(bp)
+    santa_life.save_sips(bp, SAVE_LIB, SAVE_CLASS, MAPS)
     restore_gifts(bp)
+    santa_life.life_tick(bp, C["life"], ME)
     say(bp)
     bestiary_greet.function(bp, "figure:santa")  # #3183
     greet(bp, C, R)
@@ -928,7 +950,10 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
                         ("Reach", float(R["gift"]["reachCm"])), ("GiftSize", float(max(R["gift"]["sizeCm"]))), ("PartKind", part_kind),
                         ("ToyNames", [R["gift"]["names"][k] for k in C["gifts"]["pool"]]), ("SlotUsed", [False] * SLOTS),
                         ("SlotOpened", [False] * SLOTS), ("SlotPlaced", [False] * SLOTS), ("SlotKind", [1] * SLOTS), ("Held", -1),
-                        ("SwitchedAt", -1e9), ("LaughSound", laugh), ("State", 0), ("SeatSpot", -1)):
+                        ("SwitchedAt", -1e9), ("LaughSound", laugh), ("State", 0), ("SeatSpot", -1),
+                        ("SitAt", u.Vector(*R["sitting"]["place"]["at"])), ("SleepAt", u.Vector(*R["sleeping"]["place"]["at"])),
+                        ("SitYaw", float(R["sitting"]["place"]["yaw"])), ("SleepYaw", float(R["sleeping"]["place"]["yaw"])),
+                        ("TvGaze", u.Vector(*R["parts"]["tvGaze"])), ("Head", u.Vector(*R["sitting"]["head"])), ("BodyBase", body_mat)):
         default.set_editor_property(name, value)
     save(bp, "pending")
     return bp.generated_class()
@@ -985,7 +1010,74 @@ def text_actor(actors, label, words, size, colour, material):
     return comp
 
 
-def build_level(cls, C, R, meshes, text_mat, kinds):
+def anchor(actors, label, parent=None, at=(0.0, 0.0, 0.0)):
+    """An empty movable actor (a StaticMeshActor without mesh, as the gift anchors) in the figure's hierarchy."""
+    a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector())
+    a.set_actor_label(label)
+    a.tags = [u.Name(PART)]
+    a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    if parent is not None:
+        a.attach_to_actor(parent, "", u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, False)
+    a.set_actor_relative_location(u.Vector(*at), False, True)
+    a.set_actor_relative_rotation(u.Rotator(), False, True)
+    return a
+
+
+def web_cm(v):
+    """Web metres in a parent's frame → that anchor's relative centimetres (x → X, z → Y, y → Z)."""
+    return (v[0] * 100.0, v[2] * 100.0, v[1] * 100.0)
+
+
+def build_figure(actors, R, meshes, body_mat):
+    """#3239: the web's hierarchy (figure → torso → shoulders, glass; legs on the figure) with each part's meshes at their
+    zone transform relative to their anchor; returns the anchors, the mesh actors, the glass's and the body's component."""
+    P = R["parts"]
+    F = P["frames"]
+    S = R["sitting"]["place"]
+    figure = anchor(actors, "Santa figure")
+    figure.set_actor_location_and_rotation(u.Vector(*S["at"]), u.Rotator(0, 0, S["yaw"]), False, True)
+    torso = anchor(actors, "Santa torso", figure, web_cm(F["torso"]))
+    left = anchor(actors, "Santa left shoulder", torso, web_cm(F["left"]))
+    right = anchor(actors, "Santa right shoulder", torso, web_cm(F["right"]))
+    glass = anchor(actors, "Santa glass", torso, web_cm(F["glass"]))
+    parts, glass_parts, body = [], [], None
+    for name, parent in (("body", torso), ("legs", figure), ("left", left), ("right", right), ("glass", glass)):
+        for n in P["nodes"][name]:
+            _, _, xf = meshes[n]
+            a = mesh_actor(actors, meshes, n, f"Santa {name} {n}", blocks_view=name != "glass")
+            a.attach_to_actor(parent, "", u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, False)
+            a.set_actor_relative_transform(xf, False, True)
+            (glass_parts if name == "glass" else parts).append(a)
+            if name == "body":
+                a.static_mesh_component.set_material(0, body_mat)
+                a.static_mesh_component.set_editor_property("bounds_scale", 1.2)  # (the bend reaches a few cm out)
+                body = a.static_mesh_component
+    return {"Figure": figure, "Torso": torso, "LeftArm": left, "RightArm": right, "Glass": glass, "Parts": parts + glass_parts,
+            "GlassParts": glass_parts, "BodyMesh": body}
+
+
+def bubble(actors, paper_mat, text_mat):
+    """greet.js say: a white bubble with dark words, turned to the visitor (as build_olof.py's), over his head."""
+    card = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -5000))
+    card.set_actor_label("Santa bubble")
+    card.tags = [u.Name(PART)]
+    comp = card.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(ASSETS.load_asset("/Engine/BasicShapes/Cube"))
+    comp.set_material(0, paper_mat)
+    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    comp.set_editor_property("cast_shadow", False)
+    card.set_actor_scale3d(u.Vector(.01, BUBBLE_CHARS * BUBBLE_SIZE * .56 / 100, (BUBBLE_LINE + 6) / 100))
+    card.set_actor_hidden_in_game(True)
+    words = text_actor(actors, "Santa greeting", "", BUBBLE_SIZE, u.Color(r=24, g=32, b=38, a=255), text_mat)
+    holder = words.get_owner()
+    holder.set_actor_location(u.Vector(1.2, 0, -5000), False, True)  # just in front of the card's +X face, at its own size
+    holder.attach_to_actor(card, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+    words.set_editor_property("cast_shadow", False)
+    return card, words
+
+
+def build_level(cls, C, R, meshes, text_mat, kinds, body_mat, paper_mat):
     loader = u.EditorLoadingAndSavingUtils
     world = loader.load_map(patio.LEVEL)
     if not world:
@@ -994,8 +1086,7 @@ def build_level(cls, C, R, meshes, text_mat, kinds):
     for a in list(actors.get_all_level_actors()):
         if a.actor_has_tag(PART) or a.actor_has_tag(TAG):
             actors.destroy_actor(a)
-    sit = [mesh_actor(actors, meshes, n, f"Santa sitting {n}", blocks_view=True) for n in R["sitting"]["nodes"]]
-    sleep = [mesh_actor(actors, meshes, n, f"Santa sleeping {n}", blocks_view=True) for n in R["sleeping"]["nodes"]]
+    figure = build_figure(actors, R, meshes, body_mat)
     anchors, parts = [], []
     for s in range(SLOTS):
         anchor = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -5000))
@@ -1010,7 +1101,7 @@ def build_level(cls, C, R, meshes, text_mat, kinds):
                 part.set_actor_relative_location(u.Vector(), False, True)
                 part.set_actor_relative_rotation(u.Rotator(), False, True)
                 parts.append(part)
-    speech = text_actor(actors, "Santa greeting", "", 14.0, u.Color(r=255, g=248, b=223, a=255), text_mat)
+    card, speech = bubble(actors, paper_mat, text_mat)
     zzz = text_actor(actors, "Santa asleep", R["sleepText"]["text"], 12.0, u.Color(r=255, g=248, b=223, a=255), text_mat)
     tv_class = u.load_class(None, TVC)
     lounge = [a for a in actors.get_all_level_actors() if a.get_class() == tv_class and str(a.get_editor_property("TvId")) == R["tv"]["mediaId"]]
@@ -1020,8 +1111,8 @@ def build_level(cls, C, R, meshes, text_mat, kinds):
     actor.set_actor_label("Santa")
     actor.set_actor_hidden_in_game(True)  # (ApplyState shows him)
     actor.tags = [u.Name(TAG)]
-    actor.set_editor_properties({"SitActors": sit, "SleepActors": sleep, "GiftAnchors": anchors, "GiftParts": parts, "Speech": speech, "Zzz": zzz,
-                                 "Tv": lounge[0]})
+    actor.set_editor_properties({**figure, "GiftAnchors": anchors, "GiftParts": parts, "Speech": speech, "Zzz": zzz,
+                                 "Tv": lounge[0], "Bubble": card})
     if not loader.save_map(world, patio.LEVEL):
         raise RuntimeError("Could not save " + patio.LEVEL)
 
@@ -1051,14 +1142,21 @@ def main(argv):
     kinds = ("wrapped", *C["gifts"]["pool"])
     part_kind = [i for i, kind in enumerate(kinds) for _ in R["gift"]["nodes"][kind]]
     meshes = zone_meshes()
-    missing = [n for n in [*R["sitting"]["nodes"], *R["sleeping"]["nodes"], *(n for k in kinds for n in R["gift"]["nodes"][k])] if n not in meshes]
+    figure_nodes = [n for part in R["parts"]["nodes"].values() for n in part]
+    missing = [n for n in [*figure_nodes, *(n for k in kinds for n in R["gift"]["nodes"][k])] if n not in meshes]
     if missing:
         raise RuntimeError(f"The santa zone lacks {missing}")
+    if len(R["parts"]["nodes"]["body"]) != 1:
+        raise RuntimeError("Expected the body as one node (one material)")
+    body_mat = santa_life.body_material(C["life"], meshes[R["parts"]["nodes"]["body"][0]][2])  # #3239
+    save(body_mat, stamp)
+    paper_mat = santa_life.paper()
+    save(paper_mat, stamp)
     laugh, laugh_s = laugh_wave(C, stamp)
     text_mat = text_material(stamp)
     board = prompt_widget(stamp)
-    cls = build_blueprint(C, R, stamp, board, laugh, laugh_s, len(part_kind), part_kind)
-    build_level(cls, C, R, meshes, text_mat, kinds)
+    cls = build_blueprint(C, R, stamp, board, laugh, laugh_s, len(part_kind), part_kind, body_mat)
+    build_level(cls, C, R, meshes, text_mat, kinds, body_mat, paper_mat)
     save(ASSETS.load_asset(PATH), stamp)
     u.log(f"LUNDEN_SANTA_OK parts={len(part_kind)} laugh={laugh_s:.2f}s {stamp[:16]}")
 

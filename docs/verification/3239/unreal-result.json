@@ -1,0 +1,130 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "breathing": {
+   "ok": true,
+   "worst": 0.0,
+   "bellies": [
+    0.0097,
+    0.0084,
+    0.0071,
+    0.006,
+    0.0057,
+    0.0069,
+    0.0097,
+    0.0135
+   ]
+  },
+  "body_material": {
+   "ok": true,
+   "mat": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_1163.StaticMeshComponent0.MID_M_LundenSantaBody_0' (0x0000018D88A76000) Class 'MaterialInstanceDynamic'>"
+  },
+  "looks_at_tv": {
+   "ok": true,
+   "yaw": -0.079,
+   "pitch": 0.118,
+   "want": [
+    -0.129,
+    0.116
+   ]
+  },
+  "sip": {
+   "ok": true,
+   "top": 0.916,
+   "sips": 2,
+   "rise": 43.0,
+   "arm": -2.34
+  },
+  "blush": {
+   "ok": true,
+   "blush": [
+    0.7249,
+    0.3004,
+    0.271
+   ],
+   "want": [
+    0.7249,
+    0.3004,
+    0.271
+   ]
+  },
+  "wave": {
+   "ok": true,
+   "greeting": 1.85,
+   "left": [
+    -2.35,
+    -0.164
+   ]
+  },
+  "looks_at_visitor": {
+   "ok": true,
+   "yaw": 0.019,
+   "want": -0.0
+  },
+  "bubble": {
+   "ok": true,
+   "above": "<Struct 'Vector' (0x0000018C49A3B850) {x: 0.000000, y: 0.000000, z: 42.000000}>",
+   "words": "HO HO HO"
+  },
+  "bubble_gone": {
+   "ok": true
+  },
+  "asleep_pose": {
+   "ok": true,
+   "torso": [
+    -0.285,
+    -0.17
+   ],
+   "pitches": [
+    0.342,
+    0.365,
+    0.385,
+    0.406,
+    0.43,
+    0.459,
+    0.496,
+    0.544,
+    0.402,
+    0.319,
+    0.308,
+    0.325
+   ]
+  },
+  "sips_kept": {
+   "ok": true,
+   "sips": 2,
+   "before": 2,
+   "blush": [
+    0.7249,
+    0.3004,
+    0.271
+   ]
+  }
+ },
+ "shots": {
+  "unreal-sitting": [
+   1280,
+   720
+  ],
+  "unreal-sip": [
+   1280,
+   720
+  ],
+  "unreal-greeting": [
+   1280,
+   720
+  ],
+  "unreal-sleeping": [
+   1280,
+   720
+  ]
+ },
+ "samples": [
+  {
+   "T": 15.250000227242708,
+   "belly": 0.023875983225300684,
+   "web": 0.023875983225300684
+  }
+ ]
+}

@@ -16,11 +16,13 @@ import { createHash } from 'node:crypto';
 import { SANTA, santaState } from '../../src/santaconfig.js';
 import { SANTA_GIFTS } from '../../src/santagiftconfig.js';
 import { SANTA_TV, SANTA_TV_SYNC, santaTvPosition, santaTvDrift } from '../../src/santatvconfig.js';
+import { breathing, sleepPose, laughShake, headYawToward, headPitchToward } from '../../src/santalife.js';
+import { Color } from 'three';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const body = (text, start, end) => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
-const config = read('src/santaconfig.js'), gifts = read('src/santagifts.js'), tv = read('src/santatv.js'), main = read('src/main.js'), audio = read('src/audio.js');
+const config = read('src/santaconfig.js'), santa = read('src/santa.js'), gifts = read('src/santagifts.js'), tv = read('src/santatv.js'), main = read('src/main.js'), audio = read('src/audio.js');
 const TRANSCRIBED = {
   santaState: hash(body(config, 'export function santaState(', '\n}\n')),
   schedule: hash(body(config, '  month: 12,', 'leaves: 21,')),
@@ -32,8 +34,18 @@ const TRANSCRIBED = {
   onInteract: hash(body(main, 'santa.onInteract = () => {', '};')),
   delivery: hash(body(main, '  if (santaDelivery) {', 'christmasGifts.give(); }')),
   laugh: hash(body(audio, '  santaLaugh(pos) {', '\n  },\n')),
+  // #3239: the living figure (src/santalife.js and Santa's per-frame pose, head and blush)
+  life: hash(read('src/santalife.js')),
+  lifeConfig: hash(body(config, '  blush: {', '\n  laugh: {')),
+  bodyShader: hash(body(santa, 'function livingBodyMaterial(base) {', '\n}\n')),
+  updateBlush: hash(body(santa, '  updateBlush() {', '\n  }\n')),
+  keepState: hash(body(santa, '  keepState() {', '\n  }\n')),
+  lookTarget: hash(body(santa, '  lookTarget() {', '\n  }\n')),
+  updateHead: hash(body(santa, '  updateHead(dt, sp) {', '\n  }\n')),
+  update: hash(body(santa, '  update(dt) {', '\n  }\n}\n')),
+  say: hash(body(read('src/greet.js'), '  say(f, line, voice, secs = G.bubble, avatar = null) {', '\n  }\n')),
 };
-const SOURCES = ['src/santaconfig.js', 'src/santagifts.js', 'src/santagiftconfig.js', 'src/santatv.js', 'src/santatvconfig.js', 'tools/unreal-engine/santa-contract.mjs'];
+const SOURCES = ['src/santalife.js', 'src/santaconfig.js', 'src/santagifts.js', 'src/santagiftconfig.js', 'src/santatv.js', 'src/santatvconfig.js', 'tools/unreal-engine/santa-contract.mjs'];
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
 const day = (y, mo, d, h, mi = 0, s = 0) => ({ year: y, month: mo, date: d, hour: h + mi / 60 + s / 3600 });
 const civil = (y, mo, d, h, mi = 0, s = 0) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -54,6 +66,20 @@ const watch = { url: 'https://www.youtube.com/watch?v=', seconds: 232, prompt: '
 const duration = 437;
 const clock = [0, 1, 436.5, 437, 1e12 + 0.25].map((ms) => ({ nowMs: ms * 1000, position: r6(santaTvPosition(ms * 1000, duration)) }));
 const drift = [[10, 9.5], [1, 436], [436, 1], [200, 10]].map(([target, current]) => ({ target, current, drift: r6(santaTvDrift(target, current, duration)) }));
+// #3239: Santa's living figure (src/santa.js update/updateHead/updateBlush, src/santalife.js, SANTA.life/sip/blush; all
+// visual guesses in the web). Colours are three's working (linear) colours, as updateBlush lerps them. `samples` are the
+// web's own curves at a few instants for the test; `gaze` checks headYawToward/headPitchToward on two points.
+const linear = (hex) => { const c = new Color(hex); return [r6(c.r), r6(c.g), r6(c.b)]; };
+const L = SANTA.life;
+const life = {
+  ...L, sip: SANTA.sip, blush: { base: linear(SANTA.blush.base), red: linear(SANTA.blush.red), fullAfterSips: SANTA.blush.fullAfterSips },
+  armRest: -0.6, wave: { x: -2.35, swing: 0.18, hz: 10 }, headPoint: [0, 0.84, 0.02], bellyCentre: [0, 0.03], cheek: { at: [0.092, 0.785, 0.132], radius: 0.045 },
+  roughness: 0.88, // the figure's MeshStandardMaterial (vertexColors)
+  bubble: { up: 0.42, fade: 0.4 }, // greet.js: the bubble 0.42 × f.s over f.head (s = 1), its opacity min(1, t / 0.4)
+  samples: [0, 0.4, 1.3, 3.7, 9.9, 10.5, 10.7].map((t) => ({ t, breathAwake: r6(breathing(t, false)), breathAsleep: r6(breathing(t, true)),
+    laugh: r6(laughShake(Math.min(t, 0.8) * 0.5)), sleep: Object.fromEntries(Object.entries(sleepPose(t)).map(([k, v]) => [k, r6(v)])) })),
+  gaze: [[0.5, 0.2, 2], [-3, 1.5, 0.4]].map(([x, y, z]) => ({ local: [x, y, z], yaw: r6(headYawToward({ x, z })), pitch: r6(headPitchToward(y - 0.84, Math.hypot(x, z))) })),
+};
 const contract = {
   issue: 2710,
   sources: Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))])),
@@ -70,6 +96,7 @@ const contract = {
     title: 'Kalle Anka – Toy Tinkers', clock, drift, duration, watch },
   visits,
   timeline,
+  life,
 };
 const json = JSON.stringify(contract, null, 1) + '\n';
 const file = new URL('./santa-contract.json', import.meta.url);

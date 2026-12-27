@@ -12049,8 +12049,9 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
 The web's Christmas Eve guest (`src/santa.js`, `src/santaconfig.js`, `src/santagifts.js`, `src/santatv.js`) also runs from
 the game's civil date and hour, so Unreal reads them from the ordinary Sky clock (#2349's shared world time), as New Year does.
 
-- **Export:** `export-santa.js` writes the zone `santa` (the web's own Santa posed on the real sofa, sitting and asleep, and
-  the gift wrapped and as each opened toy) and `measurements.interaction.santa` (nodes, pick boxes, head, the hand's pose
+- **Export:** `export-santa.js` writes the zone `santa` (the web's own Santa on the real sofa, his parts in their own frames
+  since #3239, and the gift wrapped and as each opened toy) and `measurements.interaction.santa` (nodes, places and pick
+  boxes of both poses, head, the hand's pose
   for a gift, the living-room TV's media id).
 - **Contract:** `santa-contract.mjs` runs the web's own `santaState`, `santaTvPosition` and `santaTvDrift` and writes
   `santa-contract.json`: the schedule (sitting 15–16, asleep 16–21 on 24 December), the greeting's words and length, the
@@ -12114,10 +12115,25 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   While he is there the set's `UseScreen` does nothing (`SantaHeld`, the web's `tvMedia.mediaLocked`): E, the wheel and
   the remote neither switch it, change the programme nor open the chooser, so E on it no longer asks a shared room to
   switch the TV off.
-- **Not ported:** Santa's breathing, head turns, waving, sipping and blush, and his speech bubble (the export bakes each
-  pose into fixed world-frame meshes; they need the figure's parts and region weights exported, #3239),
-  the hand's five places for a gift (the gift is held by `BP_LundenSanta`, not `BPC_LundenHand`), E through the hand's
-  shared use instead of his own key read, and a late-join test with a real second client.
+- **The living figure (#3239, `santa_life.py`).** `export-santa.js` writes his parts in their own frames (`parts`): the body
+  in the torso's frame, the legs in the figure's, each arm in its shoulder pivot's and the glass in its own, plus the
+  figure's place on the sofa for both poses (`sitting.place`, `sleeping.place`) and the TV point he looks at (`tvGaze`,
+  `main.js` `santa.tv`). `build_santa.py` hangs them on empty anchor actors in the web's hierarchy (figure → torso →
+  shoulders and glass; the legs on the figure) and `LifeTick` moves the anchors every frame as `Santa.update` does. A turn
+  by *a* about a web axis is a turn by −*a* about the same Unreal axis (x → X, y → Z, z → Y). `M_LundenSantaBody` is
+  `livingBodyMaterial` as World Position Offset: the region weights come from the rest position (`regionWeights`, equal
+  to the GLB's baked `_region` within 3·10⁻⁸), the head region turns about the neck pivot (Euler YXZ, with the normal
+  turned too), the belly breathes and shakes. The cheeks (`updateBlush`'s rule on the rest position) take the `Blush`
+  colour, one step per completed sip, kept per Christmas Eve in `KitchenValues` (`l1007.santa.sips`, `l1007.santa.visit`;
+  `keepState` / `loadState`). The material maps web metres to the mesh's local axes from the zone actor's transform, so
+  the import's axis correction is taken into account. `santa-contract.mjs` holds the constants (`life`), the web's
+  curves at a few instants and hashes of `santalife.js` and the per-frame bodies. The greeting stands in a white bubble
+  42 cm over his moving head (`greet.js` `say`: 0.42 × `f.s`), turned to the visitor, as Olof's; the web fades it over
+  its last 0.4 s, the game hides it at the end. `tests/test_santa_motion.py` (`-WithRhi -FixedFps 20`, test_santa.py's bridge marker) checks the breathing against
+  the web's curve, the gaze at the TV and at the visitor, a sip with its blush step, the wave, the bubble, the sleeper's
+  lean and nods and the sips over a restart. Results: [#3239 verification](../verification/3239/README.md).
+- **Not ported:** the hand's five places for a gift (the gift is held by `BP_LundenSanta`, not `BPC_LundenHand`), E
+  through the hand's shared use instead of his own key read, and a late-join test with a real second client (#3239).
 
 ### The courtyard slide ride (#2358, #2708)
 
