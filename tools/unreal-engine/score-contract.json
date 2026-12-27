@@ -130,7 +130,9 @@
   "sandwiches": 40,
   "sharkFin": 400,
   "fishQuest": 150,
-  "handBrew": 10
+  "handBrew": 10,
+  "secretKinds": 10,
+  "secretRare": 40
  },
  "again": {
   "doors": 0.1,
@@ -187,7 +189,9 @@
   "sandwiches": 4,
   "sharkFin": 0,
   "fishQuest": 0,
-  "handBrew": 0
+  "handBrew": 0,
+  "secretKinds": 0,
+  "secretRare": 0
  },
  "tasks": {
   "grillChicken": {
@@ -287,6 +291,11 @@
    "handwash": 3,
    "cleanRoom": 1,
    "greets": 2,
+   "secrets": 5,
+   "secretKinds": 5,
+   "things.secretKinds": 3,
+   "secretRare": 1,
+   "things.secretRare": 1,
    "duckFeeds": 30,
    "credited.duckFeeds": 20,
    "gymReps": 8,
@@ -305,8 +314,8 @@
    "bonusPoints": 15,
    "points": 53
   },
-  "raw": 342.64,
-  "total": 342
+  "raw": 417.64,
+  "total": 417
  },
  "transcribed": {
   "totalScore": "47337306bf9d65cc9db440518a0138d2fd54f70394282149307dd9ef7cb68600",

@@ -86,7 +86,7 @@ SHOWER_SPEED = 3000.0  # cm/s: a faster move in the weather is a teleport (*assu
 METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump", "BumpIf", "Grouped", "Clock", "MedalLine", "Describe", "Locate",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "RecordBest", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
-           "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals", "CatFound") + \
+           "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals", "CatFound", "SecretFound") + \
     medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS + place_visits.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
@@ -573,6 +573,23 @@ def cat_found(bp):
     g.run(ME + "BumpThing", Key="kittens", Id="kattunge")
 
 
+def secret_found(bp, save_class):
+    """#2837: SecretFound(Key, Rare) -> New on BPC_LundenStats: src/stats.js secretFound: `secrets` (SCORE.each), the kind
+    through BumpThing (`things.secretKinds`, SCORE.secrets.kinds once per kind) and a rare kind once more (`things.secretRare`,
+    SCORE.secrets.rare); New: the kind was not seen before (the badge's "(ny!)")."""
+    sg = save_class.get_path_name()
+    g, p = pp.function(bp, "SecretFound", [("Key", pp.STRING), ("Rare", pp.BOOL)], [("New", pp.BOOL)])
+    saved = pp.out(g.node_of(ME + "LoadStats"), "Stats")
+    local(g, "Fresh", pp.BOOL, "false")
+    lset(g, "Fresh", g.op("LessEqual_IntInt", A=found(g, g.get("Counters", sg, saved), cat(g, "seen.secretKinds.", p["Key"])), B=0))
+    g.run(ME + "Bump", Key="secrets", Amount=1)
+    g.run(ME + "BumpThing", Key="secretKinds", Id=p["Key"])
+    plain = g.branch(p["Rare"])
+    g.run(ME + "BumpThing", Key="secretRare", Id=p["Key"])
+    g.ret(New=lget(g, "Fresh"))
+    g.fork(plain, g.y + 300).ret(New=lget(g, "Fresh"))
+
+
 def thing_function(bp, name="CountThing"):
     """#2876: Name(Key, Id) in another feature's Blueprint: main.js bump(key, 1, id), BumpThing on the local player."""
     g, p = pp.function(bp, name, [("Key", pp.STRING), ("Id", pp.STRING)])
@@ -889,6 +906,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
     cat_found(bp)
+    secret_found(bp, save_class)  # #2837
     football_credits.functions(bp, types.SimpleNamespace(**globals()), save_class)
     gym_pump.functions(bp, types.SimpleNamespace(**globals()), save_class)
     place_visits.functions(bp, types.SimpleNamespace(**globals()), save_class)

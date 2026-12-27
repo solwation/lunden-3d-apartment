@@ -1529,7 +1529,9 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   carcass stops the ray. `tests/test_secretary.py` (`-WithRhi`) checks the out-of-reach trinket, opens and shuts the big
   drawer, the flap and the six inner drawers with E (their out, sounds and the flap's 103° sweep), takes and puts back
   every trinket and ends with all of them at home. Opening the flap or a drawer counts `appliances` in the statistics
-(`build_stats.py` `counter_of`), as the web's appliance use. *Not yet:* the open flap is no put-down surface and does not block the
+(`build_stats.py` `counter_of`), as the web's appliance use. #2837: the little drawer on the shelf is a storage row
+too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in the hand, `interaction.secretary.drawer`,
+`BPC_LundenStats.SecretFound`; `tests/test_secretary_finds.py`). *Not yet:* the open flap is no put-down surface and does not block the
   way (the web's `deskTop` and `segments`), the little lamp under the top does not light with the flap, the owl and the
   cactus on top stay still furniture, and the trinkets are not shared in the room (the web's `t<i>` things).
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,

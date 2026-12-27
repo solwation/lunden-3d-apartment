@@ -202,8 +202,9 @@ def build_core(bp, me):
     thing = g.pure("Actor:GetAttachParentActor", target=box)
     g.branch(valid(g, thing))
     spot, k, _ = g.loop(g.get("StoreWorld"))
+    # (#2837: only a slot that takes it, so things kept in one place, each in a slot of its own, find their own)
     g.branch(both(g, g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=thing), V2=spot), B=SETTLE),
-                  g.op("Less_IntInt", A=g.item(g.get("StoreOccupant"), k), B=0)))
+                  g.pure(me + ":Fits", result="Ok", Index=i, Slot=k)))
     g.run(me + ":Settle", Index=i, Thing=thing, Slot=k)
 
 

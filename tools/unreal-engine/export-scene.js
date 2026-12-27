@@ -756,6 +756,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // #3285: the trinkets in the secretary's drawers, each kept in a riding slot of its drawer (their carry rows after the bow's)
     const secretary = await exportSecretaryThings(world, new THREE.PerspectiveCamera());
     world.lifeStores.push(...secretary.stores);
+    loose.secretary = secretary.drawer; // #2837 (interaction.secretary)
     for (const [i, t] of secretary.things.entries()) {
       loose.root.attach(t.object);
       loose.holdables.push(t.holdable);
@@ -1519,7 +1520,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // ---- measurement data ----
   const measurements = measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts: extra.lifts ?? [],
     coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
-    storage, visitStorage, visitLights, interactionNodes, holdables: loose.holdables });
+    storage, visitStorage, visitLights, interactionNodes, holdables: loose.holdables, secretary: loose.secretary });
   if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
     atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, leafIds: wateringLeafIds, sillPots: loose.sillPots, taps: measurements.interaction.taps });
   if (loose.flashlight) measurements.interaction.flashlight = flashlightRow(loose.flashlight, lightsInfo.materialKeys);
@@ -2460,7 +2461,7 @@ function fixtureScene(W, D, unique) {
   return root;
 }
 
-function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, visitStorage, visitLights, interactionNodes, holdables = [] }) {
+function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, visitStorage, visitLights, interactionNodes, holdables = [], secretary = null }) {
   const P = (x, y, z) => ({ web: [r4(x), r4(y), r4(z)], unreal: webToUnrealRounded([x, y, z]) });
   const atomOf = new Map();
   for (const list of byZone.values()) for (const a of list) if (a.instance === undefined) atomOf.set(a.object, a);
@@ -2633,7 +2634,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     stair: { foot: P(C.STAIR.aX0, C.LEVELS[0].floor, (C.STAIR.aZ[0] + C.STAIR.aZ[1]) / 2), rise: r4(stairRise()), riser: r4(stairRiser()), treads: N_TREADS,
       flights: C.STAIR.treads, hole: C.STAIR.hole, railHeight: C.STAIR.railHeight, source: 'src/config.js#STAIR, src/stairs.js' },
     doors, windows, lights,
-    interaction: { ...interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, visitStorage, visitLights, interactionNodes }), ...(carry.items.length && { carry }) },
+    interaction: { ...interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, visitStorage, visitLights, interactionNodes }), ...(carry.items.length && { carry }), ...(secretary && { secretary: { drawer: secretary } }) },
     terrain: null, // filled in by tools/unreal-engine/export-world.mjs (a reference to data/elevation.json, not a copy)
     site: { sourceAmbient: sourceAmbientContract(), geo: C.SITE.geo, planNorthDeg: C.DAY?.planNorth ?? null, source: 'src/config.js#SITE.geo, DAY.planNorth',
       // #2283: the observer src/daycycle.js puts the sun and moon over (not the OSM anchor above), for Unreal's sun

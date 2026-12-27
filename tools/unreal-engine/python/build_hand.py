@@ -58,6 +58,7 @@ import tv_hand  # noqa: E402
 import waste_hand  # noqa: E402  #2898
 import squirrel_nut_hand  # noqa: E402  #2947
 import hall_hand  # noqa: E402  #2899
+import secretary_hand  # noqa: E402  #2837
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
 import fish_share  # noqa: E402  #2341: another player's fish finger taken over
@@ -100,7 +101,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -201,7 +202,7 @@ def front_first(n, door_cls, answer):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
-          materials=None, contract=None, binoculars=None, hall=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False):
+          materials=None, contract=None, binoculars=None, hall=None, drawer=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
@@ -782,6 +783,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     binoculars_hand.build(bp, me)  # #2897: the binoculars' scope (right mouse, wheel)
     if hall:
         hall_hand.build(bp, me)  # #2899: the hall's jacket and shoes (shown once tidyHall is known, the hook's pose, the task)
+    if drawer:
+        secretary_hand.build(bp, me)  # #2837
     if laundry:
         laundry_hand.build_cleanup(bp, me)
     if hall or laundry:
@@ -797,6 +800,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         ev.run(me + ":EnsureSharedNuts")
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
     binoculars_hand.begin(ev)  # #2897: ticks when paused, only to lower the scope in the menu
+    if drawer:
+        secretary_hand.begin(ev)  # #2837
     if hall:
         hall_hand.begin(ev)  # #2899
     tick_ev = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
@@ -844,6 +849,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     binoculars_hand.defaults(u.get_default_object(bp.generated_class()), carry["items"], binoculars)
     if hall:
         hall_hand.defaults(u.get_default_object(bp.generated_class()), carry, hall)  # #2899
+    if drawer:
+        secretary_hand.defaults(u.get_default_object(bp.generated_class()), carry, drawer)  # #2837
     if laundry:
         laundry_hand.defaults(u.get_default_object(bp.generated_class()), carry, laundry)
     return bp
@@ -1039,6 +1046,11 @@ def main(argv):
     hall = m["interaction"].get("hallCare")  # #2899
     if hall:
         sources += (Path(hall_hand.__file__),)
+    drawer = m["interaction"].get("secretary", {}).get("drawer")  # #2837
+    if drawer:
+        sources += (Path(secretary_hand.__file__),)
+        import tasks_audio  # (the pling it plays: built here when build_tasks.py has not run yet)
+        tasks_audio.build(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())))
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
@@ -1078,7 +1090,7 @@ def main(argv):
             ghost = hand_place.ghost_material()
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, ghost, hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
-              materials=materials, contract=contract, binoculars=binoculars, hall=hall, sausages=sausages, frozen=frozen, chicken=chicken, toaster=toaster,
+              materials=materials, contract=contract, binoculars=binoculars, hall=hall, drawer=drawer, sausages=sausages, frozen=frozen, chicken=chicken, toaster=toaster,
               popcorn=popcorn)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

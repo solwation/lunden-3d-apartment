@@ -785,6 +785,14 @@
       "description": "#2285: room switches, taps and lift buttons for Unreal's interaction builder (tools/unreal-engine/python/build_interaction.py). #2332 adds optional L1007 storage and switch rocker poses.",
       "required": ["switches", "taps", "source"],
       "properties": {
+        "secretary": {
+          "type": "object", "description": "#2837: the secretary's little drawer behind the shelf (src/secret.js SecretDrawer, export-secretary.js): its finds (carry ids, SECRET keys, names, weights, rare), the index of the first one shown and SECRET.keep",
+          "required": ["drawer"], "additionalProperties": false,
+          "properties": { "drawer": { "type": "object", "required": ["finds", "first", "keep", "source"], "additionalProperties": false,
+            "properties": { "finds": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["id", "key", "name", "weight"], "additionalProperties": false,
+              "properties": { "id": { "type": "string" }, "key": { "type": "string" }, "name": { "type": "string" }, "weight": { "type": "number", "exclusiveMinimum": 0 }, "rare": { "type": "boolean" } } } },
+              "first": { "type": "integer", "minimum": 0 }, "keep": { "type": "integer", "minimum": 0 }, "source": { "type": "string" } } } }
+        },
         "changelogNote": {
           "type": "object", "description": "#2361: changelog note fitted to the north-facing L1007 freezer door.",
           "required": ["centreCm", "widthCm", "angleDeg", "limit"], "additionalProperties": false,

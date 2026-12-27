@@ -47,6 +47,10 @@ for (const k of Object.keys(daily)) {
 for (const [sp, pts] of Object.entries(FISHING.points)) each[`fishBySpecies.${sp}`] = pts; // #2876: rawScore's caught species
 for (const [b, pts] of Object.entries(SCORE.breeds)) each[`byBreed.${b}`] = pts; // #2876: rawScore's found breeds
 const first = Object.fromEntries(Object.entries(SCORE.first).filter(([k]) => !SPECIAL.has(k)));
+// #2837: rawScore's SCORE.secrets: each kind found once (stats.secretKinds) and each rare kind once more (secretRare), which
+// Unreal keeps as the distinct things of BumpThing('secretKinds' / 'secretRare', key): paid once, never again
+const KIND_MAPS = { secretKinds: SCORE.secrets.kinds, secretRare: SCORE.secrets.rare };
+Object.assign(first, KIND_MAPS);
 const again = Object.fromEntries(Object.keys(first).map(k => [k, SCORE.again[k] ?? 0]));
 const words = /const PENALTY_TEXT = (\{[^}]*\})/.exec(statsJs);
 if (!words) throw new Error('src/stats.js has no PENALTY_TEXT');
@@ -65,6 +69,7 @@ for (const [k, v] of Object.entries(SCORE.penalties)) {
 // the fixture: counters as Unreal keeps them (things.<key> = distinct things), and the same state in the web's stats
 const counters = { doors: 3, 'things.doors': 2, taps: 1, 'things.taps': 1, steps: 1234, stairs: 5, pvpHits: 2, pvpRangePoints: 3,
   washed: 4, brews: 2, sat: 3, lay: 1, turbo: 1, magic: 4, cucumberSlices: 7, sandwiches: 2, handwash: 3, cleanRoom: 1, greets: 2,
+  secrets: 5, secretKinds: 5, 'things.secretKinds': 3, secretRare: 1, 'things.secretRare': 1,
   duckFeeds: 30, 'credited.duckFeeds': 20, gymReps: 8, 'credited.gymReps': 8, fishCaught: 3, 'fishBySpecies.gädda': 1, 'fishBySpecies.mört': 2 };
 const targetScore = 12.5;
 // #2343: a first day of makeBed, washDish and snackClean (the whole set: the day bonus) and makeBed again on the next day, as
@@ -73,6 +78,7 @@ const taskFixture = { counts: { makeBed: 2, washDish: 1, snackClean: 1 }, bonusP
 const st = S.stats;
 for (const [k, v] of Object.entries(counters)) {
   if (k.startsWith('fishBySpecies.')) (st.fishBySpecies ??= {})[k.split('.')[1]] = v;
+  else if (k in KIND_MAPS || k.slice(7) in KIND_MAPS) { if (k.startsWith('things.')) st[k.slice(7)] = Object.fromEntries(Array.from({ length: v }, (_, i) => [`k${i}`, 1])); }
   else if (!k.startsWith('things.') && !k.startsWith('credited.')) st[k] = v;
 }
 for (const k of Object.keys(first)) {

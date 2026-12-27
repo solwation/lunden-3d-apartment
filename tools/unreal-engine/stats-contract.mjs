@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
-import { BICYCLE, CAT_TAIL_UP, CORE, CORE_A, CORE_B, CORE_C, FISHING, GARAGE, PLAYER, SCORE, SWIM, WEATHER } from '../../src/config.js';
+import { BICYCLE, CAT_TAIL_UP, CORE, CORE_A, CORE_B, CORE_C, FISHING, GARAGE, PLAYER, SCORE, SECRET, SWIM, WEATHER } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -80,7 +80,11 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['🐾', 'Kattungar hittade', 'kittens', { sub: { counter: 'kittenPets', unit: 'klappade', optional: true },
     literal: "['🐾 Kattungar hittade', `${stats.kittens}`, stats.kittenPets ? `${stats.kittenPets} klappade` : '']" }],
   ['💖', 'Miele hittad', 'miele', { sub: { counter: 'mieleHugs', unit: 'kramar', optional: true },
-    literal: "['💖 Miele hittad', `${stats.miele}`, stats.mieleHugs ? `${stats.mieleHugs} kramar` : '']" }], ['🚪', 'Dörrar öppnade', 'doors'],
+    literal: "['💖 Miele hittad', `${stats.miele}`, stats.mieleHugs ? `${stats.mieleHugs} kramar` : '']" }],
+  // #2837: src/stats.js secretFound (BPC_LundenStats.SecretFound): every find, and the kinds found (`things.secretKinds`)
+  ['🤫', 'Hemligheter hittade', 'secrets', { sub: { counter: 'things.secretKinds', unit: `av ${SECRET.items.length} olika`, optional: false },
+    literal: "['🤫 Hemligheter hittade', `${stats.secrets}`, `${Object.keys(stats.secretKinds).length} av ${SECRET.items.length} olika`]" }],
+  ['🚪', 'Dörrar öppnade', 'doors'],
   ['🖼', 'Gardiner dragna', 'blinds', { addCounter: 'curtains', literal: "['🖼 Gardiner dragna', `${(stats.blinds ?? 0) + (stats.curtains ?? 0)}`]" }],
   ['🧼', 'Tvättat händerna', 'handwash'],
   ['💕', 'Kärlek', 'love', { unit: 'pussar', sub: { counter: 'love', unit: 'poäng', optional: false, factor: SCORE.each.love },
