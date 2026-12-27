@@ -6874,7 +6874,8 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   one atlas per clip, with `clips.json` (the order for the laptop's seed, each clip's page colour, the sizes);
   `--check` fails when the layout or `src/laptop.js` changed. `lime_clips.py` (Station `laptop-home`) draws the browser
   window round the column as `Feed.draw` does and the clip's frame from its atlas, the next clip sliding up under it;
-  `FeedUse` / `FeedPower` / `FeedTick` follow `Feed.swipe` / `step` and count each clip with `CountThing('clips', key)`.
+  `FeedUse` / `FeedPower` / `FeedTick` follow `Feed.swipe` / `step` and count each clip with `CountThing('clips', key)`;
+  the stats window's row "Klipp sedda på laptopen" comes from `stats-contract.mjs` (`test_stats` seeds and reads it).
   `home_computers.py` gives Laptopen a second button and pick on its keyboard base (`laptop-home-keys`); through the
   room it switches the computer's power (`ComputerHub.power`). Off, the laptop's monitor is dark (the web's `offMat`),
   no longer the local Klossar computer (`tests/laptop-feed-web.cjs` takes the web's views). *Not ported:* each clip's

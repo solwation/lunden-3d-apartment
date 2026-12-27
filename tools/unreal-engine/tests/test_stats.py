@@ -81,7 +81,8 @@ result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
 # #2876: the counters of other features and their rows in the web's order (src/stats.js statRows)
 COUNTED = (("ponyPets", 1), ("squirrelFeeds", 2), ("love", 2), ("greets", 3), ("jetpackMetres", 12), ("flights", 2), ("gymReps", 5), ("catFishFeeds", 1), ("magic", 4),
            ("car", 2), ("target", 30), ("danceSeconds", 7), ("splashes", 4), ("cuts", 3), ("shattered", 2), ("shatterRange", 5), ("falls", 1), ("nest", 2),
-           ("fruit", 2), ("toaster", 1), ("chicken", 3))  # #2876: build_fruit.py, build_toaster.py, build_chicken_pieces.py
+           ("fruit", 2), ("toaster", 1), ("chicken", 3),  # #2876: build_fruit.py, build_toaster.py, build_chicken_pieces.py
+           ("clips", 3))  # #3221: Laptopen's Klipp feed (lime_clips.py)
 FOOD = {"fried": 1, "burnt": 1, "airfried": 3, "friesBurnt": 1, "fish": 1, "catFish": 1, "fries": 1, "petted": 2, "mieleHugs": 1}
 FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vädret   4  ·  regn 1, snö 1, hagel 1, åska 1", "Fiskpinnar uppätna   1", "Fiskpinnar stekta   1  ·  1 brända",
              "Omgångar i airfryern   3", "Pommes frites uppätna   1  ·  1 brända omgångar", "Fiskpinnar katten ätit   1",
@@ -89,7 +90,7 @@ FOOD_ROWS = ("Klappade katter   2", "Miele hittad   1  ·  1 kramar", "Ute i vä
 COUNTED_ROWS = ("Klappade hästar   1", "Matade ekorrar   2", "Kärlek   2 pussar  ·  200 poäng", "Hälsat   3", "Jetpack uppåt   12 höjdmeter", "Jetpackturer   2",
                 "Danstid   7 sekunder", "Repetitioner på utegymmet   5", "Råa fiskar katten ätit   1", "Bilen kallad   2",
                 "Trollstavsträffar   4", "Måltavlepoäng   30", "Nerf-pilar som träffat   4", "Lightsaber-hugg   3", "Saker sönderskjutna   2  ·  5 avståndspoäng",
-                "Frågat de smarta högtalarna   2", "Fall   1")
+                "Klipp sedda på laptopen   3", "Frågat de smarta högtalarna   2", "Fall   1")
 
 
 def call(name, *args):
