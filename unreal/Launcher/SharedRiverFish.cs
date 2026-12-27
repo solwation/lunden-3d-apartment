@@ -15,6 +15,9 @@ namespace Lunden.Launcher;
 //     web players too;
 //   - the room's 'L' (clock offset, gone list) and 'g' (one more catch) become one row:
 //       rfg + Count x (seconds until the fish is back, 0 when it is in the river)
+//   - #3343: the room's answer to a catch ('ok' / 'no' { f, b }) becomes `rf-verdict <seq> <fish> <1|0>`. A 'no' is a slip (0)
+//     only while the room lists that fish as caught (somebody else had it first, the harpoon's "Fisken slet sig från
+//     harpunen"); a 'no' for the reach check, which the baked loop need not pass, is believed (1), as the game always did.
 // Separate shark state and catch receipt. The game still needs to draw the shark and request a catch.
 internal sealed class SharedRiverFish
 {
@@ -34,6 +37,8 @@ internal sealed class SharedRiverFish
     int sequence;
     long sentAt;
     string answer = "-";
+    int verdictSeq, verdictFish;
+    bool verdictOk;
 
     void LeaveRiver()
     {
@@ -128,6 +133,12 @@ internal sealed class SharedRiverFish
         if (kind != "rf" || !m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
         switch (k.GetString())
         {
+            case "ok" or "no" when m.TryGetProperty("f", out var vf) && vf.ValueKind == JsonValueKind.Number
+                && vf.TryGetInt32(out int answered) && answered >= 0 && answered < Count:
+                verdictSeq = verdictSeq == int.MaxValue ? 1 : verdictSeq + 1;
+                verdictFish = answered;
+                verdictOk = k.GetString() == "ok" || gone[answered].Until <= RoomMs;
+                break;
             case "S" when on:
                 if (ReadShark(m) is { } caught) shark = caught;
                 break;
@@ -166,6 +177,7 @@ internal sealed class SharedRiverFish
         var cells = new List<string>(Count + 1) { "rfg" };
         for (int i = 0; i < Count; i++) cells.Add(Math.Round(Left(i), 1).ToString("0.#", CultureInfo.InvariantCulture));
         yield return string.Join('\t', cells);
+        if (verdictSeq > 0) yield return FormattableString.Invariant($"rf-verdict\t{verdictSeq}\t{verdictFish}\t{(verdictOk ? 1 : 0)}");
         if (seed is not { } roomSeed) yield break;
         long ms = RoomMs;
         yield return FormattableString.Invariant($"rf-shark\t{roomSeed}\t{(testSchedule ? 1 : 0)}\t{ms}\t{sequence}\t{Status}");

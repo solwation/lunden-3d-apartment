@@ -35,9 +35,16 @@ is on its way (Harpoon.collect, sharkHunt.target: phase warn and its fin more th
 line at its place, radius hit.shark). Struck (HunterStruck, SharkHunt.harpooned) the attack is over: it sinks away (AttackPhase
 2) with the usual pause before the next one (attack.again, test.again with AttackTest); no room is asked, and back in the gun
 the fin lies at the feet as the weekly shark's harpooned fin does (BP_LundenRiverFishing.LandSpearedShark).
-Not ported: the room's refusal of a catch ("Fisken slet sig"
-and HARPOON.verdict: the catch is believed as the rod's, river_fish_catch.py), the bank spot for a swimmer (Fishing.spearSpot:
-no swimming reach by the box in Unreal), the second fish target just over the surface (the web draws its fish there; Unreal
+#3343: the room's verdict (Harpoon.landed, HARPOON.verdict): river_fish_catch.py asks the room for our catch and the launcher
+writes its answer as `rf-verdict <seq> <fish> <1|0>` (SharedRiverFish.cs). Back in the gun a fish catch waits (Waiting, Step
+asks again) while joined and no answer is heard, up to VerdictWait s from the strike; a slip (0) says "Fisken slet sig från
+harpunen" and lays nothing. Intended deviation: the launcher calls a refusal a slip only while the room lists that fish as
+caught (somebody else had it first); a refusal by the room's reach check (the baked fish need not swim where the web's do),
+no answer within the wait and offline play are believed, where the web calls the catch lost. A swimmer's catch (BP_LundenRiverSwim
+Phase not dry) lies ashore (Fishing.spearSpot, BankSpot): on the swim chain's dry exit straight across their side of the river
+(river_frame's BankNeg / BankPos, where the climb out goes) when it is within HARPOON.bank and its ground (FloorAt) is more than
+0.3 m over the water, "Den ligger på stranden."; else at the feet. (The web searches that line outward in 0.5 m steps.)
+Not ported: the second fish target just over the surface (the web draws its fish there; Unreal
 draws them where they swim, #2952) and the box as a seat or a put-down surface.
 """
 import hashlib
@@ -83,6 +90,7 @@ LINE_RADIUS = 0.15  # cm: the line's thickness (the web draws a 1 px line; *gues
 BUBBLE_LEVEL = 0.5  # Harpoon.shoot: sfx.bubbles(3, 0.5)
 SHARK_HIT = -2  # #2355: BestFish / Catch for the weekly shark's fin (a fish is its index, none -1)
 HUNTER_HIT = -3  # #2355: BestFish / Catch for the swimmer's attacking shark (#1947)
+ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #3343: the launcher's Shared table (rf-verdict)
 SWIM = "/Game/Lunden/Generated/SiteWorld/BP_LundenRiverSwim"  # river_swim.py (built by build_site.py): the attacking shark's state
 SHARK_FILE = PROJECT.parents[1] / "tools/unreal-engine/shark-contract.json"  # attack.again / attack.test.again
 WARN = 1  # river_shark_attack.py AttackPhase: 0 idle, 1 on its way (the web's 'warn'), 2 leaving
@@ -248,6 +256,11 @@ def variables(hand_class, fishing_class, door_class, swim_class):
         "Held": pp.BOOL, "Shown": pp.BOOL, "Phase": pp.INT, "P": pp.VEC, "Vel": pp.VEC, "PT": pp.REAL, "FiredAt": pp.REAL,
         "Catch": pp.INT, "BestFish": pp.INT, "BestK": pp.REAL, "SharkHits": pp.INT, "HunterHits": pp.INT,
         "Swim": BP.get_object_reference_type(swim_class),
+        # #3343: the room's verdict on a fish catch (rf-verdict) and the swimmer's bank spot (Fishing.spearSpot)
+        "Room": BP.get_object_reference_type(u.load_class(None, pp.class_path(ROOM))), "VerdictSeen": pp.INT, "StruckAt": pp.REAL,
+        "Waiting": pp.BOOL, "VerdictWait": pp.REAL, "Bank": pp.REAL, "AshoreLift": pp.REAL, "SayLost": pp.STRING,
+        "SayFeet": pp.STRING, "SayShore": pp.STRING, "VSeq": pp.INT, "VFish": pp.INT, "VOk": pp.BOOL, "VFound": pp.BOOL,
+        "SpotAshore": pp.BOOL, "SpotAt": pp.VEC, "SpotYaw": pp.REAL, "Slips": pp.INT, "Ashores": pp.INT, "LastSpot": pp.VEC,
         # test log
         "Shots": pp.INT, "Hits": pp.INT, "Sticks": pp.INT, "Landings": pp.INT, "Takes": pp.INT, "Puts": pp.INT, "Asks": pp.INT,
         "Wets": pp.INT, "LastStick": pp.VEC, "LastCatchCm": pp.INT,
@@ -317,6 +330,79 @@ def hunter_graphs(bp, base):
     g.ret(Struck=True)
 
 
+def _rejoin(g, *pins):
+    """g's chain goes on from a Branch (always true) that the other exec pins also reach."""
+    node = g.at(g.g.add_branch_node())
+    pp.feed(node, "Condition", True)
+    for pin in (g.exec, *pins):
+        pp.link(pin, pp.inp(node, "execute"))
+    g.exec = pp.out(node, "then")
+
+
+def verdict_graphs(bp, base):
+    """#3343: the room's verdict on a speared fish (Harpoon.landed: "Fisken slet sig från harpunen") and the swimmer's bank spot
+    (Fishing.spearSpot)."""
+    room_cp, swim_cp, S = pp.class_path(ROOM), pp.class_path(SWIM), "KismetStringLibrary:"
+    # FindRoom(): the player's shared-room component (the launcher's Shared table)
+    g, _ = pp.function(bp, "FindRoom")
+    g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Room"))))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure(K + "IsValid", Object=pawn))
+    g.set("Room", pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=room_cp), ROOM))
+
+    # ReadVerdict(): the launcher's `rf-verdict <seq> <fish> <1|0>` row (SharedRiverFish.cs) into VFound / VSeq / VFish / VOk
+    g, _ = pp.function(bp, "ReadVerdict")
+    g.set("VFound", False)
+    g.run(base + "FindRoom")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Room")))
+    g.branch(g.get("Joined", room_cp, g.get("Room")))
+    packet = local_value(g, "Packet", pp.STRING, g.get("Previous", room_cp, g.get("Room")))
+    at = local_value(g, "At", pp.INT, g.pure(S + "FindSubstring", SearchIn=packet, Substring="\nrf-verdict\t", bUseCase=True,
+                                                bSearchFromEnd=False, StartPosition=0))
+    g.branch(g.op("GreaterEqual_IntInt", A=at, B=0))
+    first = g.op("Add_IntInt", A=at, B=1)
+    end = g.pure(S + "FindSubstring", SearchIn=packet, Substring="\n", bUseCase=True, bSearchFromEnd=False, StartPosition=first)
+    total = g.pure(S + "Len", S=packet)
+    length = g.op("Subtract_IntInt", A=g.op("SelectInt", A=total, B=end, bPickA=g.op("Less_IntInt", A=end, B=0)), B=first)
+    row = local_value(g, "Row", pp.array(pp.STRING), g.pure(S + "ParseIntoArray", SourceString=g.pure(
+        S + "GetSubstring", SourceString=packet, StartIndex=first, Length=length), Delimiter="\t", CullEmptyStrings=False))
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=row), B=4))
+    g.set("VSeq", g.pure(S + "Conv_StringToInt", InString=g.item(row, 1)))
+    g.set("VFish", g.pure(S + "Conv_StringToInt", InString=g.item(row, 2)))
+    g.set("VOk", g.pure(S + "EqualEqual_StrStr", A=g.item(row, 3), B="1"))
+    g.set("VFound", True)
+
+    # BankSpot(): Fishing.spearSpot: a swimmer's catch lies ashore, on the dry exit straight across their side of the river
+    # (river_frame's BankNeg / BankPos, the swim's own climb-out spot) when it is within Bank of them and its ground is more
+    # than AshoreLift over the water; else (SpotAshore false) at the feet as before
+    g, _ = pp.function(bp, "BankSpot")
+    g.set("SpotAshore", False)
+    g.run(base + "FindSwim")
+    g.branch(g.pure(K + "IsValid", Object=g.get("Swim")))
+    swim = g.get("Swim")
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Phase", swim_cp, swim), B=0))  # (river_swim DRY)
+    who = g.cast(g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), ["CastToCharacter"], u.Character.static_class())
+    frame = g.node_of(swim_cp + ":WaterFrame", target=g.get("Swim"), Point=g.pure("Actor:K2_GetActorLocation", target=who))
+    g.branch(pp.out(frame, "Found"))
+    across = pp.out(frame, "Across")
+    right = g.op("GreaterEqual_DoubleDouble", A=across, B=0.0)
+    bank = local_value(g, "Exit", pp.REAL, g.op("SelectFloat", A=pp.out(frame, "BankPos"), B=pp.out(frame, "BankNeg"), bPickA=right))
+    g.branch(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=bank, B=0.0),
+                  B=g.op("LessEqual_DoubleDouble", A=v.f(g, "Subtract", A=bank, B=g.op("Abs", A=across)), B=g.get("Bank"))))
+    signed = g.op("SelectFloat", A=bank, B=v.f(g, "Multiply", A=bank, B=-1.0), bPickA=right)
+    spot = local_value(g, "Ashore", pp.VEC, v.add(g, v.add(g, pp.out(frame, "Origin"), v.mul(g, pp.out(frame, "Down"), pp.out(frame, "Along"))),
+                                                  v.mul(g, pp.out(frame, "Cross"), signed)))
+    water = pp.out(frame, "Water")
+    floor = g.node_of(swim_cp + ":FloorAt", target=g.get("Swim"), Pawn=who, Point=spot, Water=water)
+    g.branch(g.op("BooleanAND", A=pp.out(floor, "Found"),
+                  B=g.op("Greater_DoubleDouble", A=pp.out(floor, "Height"), B=v.f(g, "Add", A=water, B=g.get("AshoreLift")))))
+    x, y, _ = v.brk(g, spot)
+    g.set("SpotAt", v.vec(g, x, y, v.f(g, "Add", A=pp.out(floor, "Height"), B=4.0)))  # (LandNearPlayer's 4 cm over the ground)
+    # (along the bank, as LandNearPlayer lays a catch for a player facing downstream)
+    g.set("SpotYaw", v.f(g, "Add", A=g.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=g.op("MakeRotFromX", X=pp.out(frame, "Down"))), B=90.0))
+    g.set("SpotAshore", True)
+
+
 def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     # FindHand(): the local player's hand, and this controller ticks after it (the gun is where the hand holds it)
     g, _ = pp.function(bp, "FindHand")
@@ -335,6 +421,7 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     g.set("Fishing", g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, fishing_cp)))
 
     hunter_graphs(bp, base)
+    verdict_graphs(bp, base)  # #3343
 
     # MuzzleAt() -> At: where the line is tied (Harpoon.muzzle)
     g, _ = pp.function(bp, "MuzzleAt", [], [("At", pp.VEC)])
@@ -379,6 +466,7 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     out.set("Phase", READY)
     out.run(base + "Dock")
     g.set("Catch", -1)
+    g.set("Waiting", False)  # (#3343: a catch waiting for the room's verdict is given up)
 
     # Shoot() -> Shot: Harpoon.shoot and fireSpear
     g, _ = pp.function(bp, "Shoot", [], [("Shot", pp.BOOL)])
@@ -512,6 +600,10 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     g.set("Phase", BACK)
     g.set("PT", 0.0)
     g.set("Catch", p["Index"])
+    # #3343: the room's verdict on this catch is the first rf-verdict row after this one
+    g.set("StruckAt", g.pure("GameplayStatics:GetTimeSeconds"))
+    g.run(base + "ReadVerdict")
+    g.set("VerdictSeen", g.op("SelectInt", A=g.get("VSeq"), B=g.get("VerdictSeen"), bPickA=g.get("VFound")))
     fishing = g.get("Fishing")
     species = g.item(g.get("FishSpecies", fishing_cp, fishing), p["Index"])
     cm = g.item(g.get("FishCm", fishing_cp, g.get("Fishing")), p["Index"])
@@ -546,13 +638,51 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
     s_.run(fishing_cp + ":SpearSharkBack", target=s_.get("Fishing"))
     g.branch(g.op("GreaterEqual_IntInt", A=g.get("Catch"), B=0))
     g.branch(g.pure(K + "IsValid", Object=g.get("Fishing")))
+    # #3343: Harpoon.landed: the room's verdict. A slip (the launcher's 0: the room lists that fish as somebody else's catch)
+    # says so and lays nothing; no verdict yet while joined: wait (Waiting, Step asks again) up to VerdictWait s from the
+    # strike; then, or offline, the catch is believed as before (the web gives up and calls it lost)
+    g.run(base + "ReadVerdict")
+    fresh = g.op("BooleanAND", A=g.get("VFound"), B=g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=g.get("VSeq"), B=g.get("VerdictSeen")),
+                                                           B=g.op("EqualEqual_IntInt", A=g.get("VFish"), B=g.get("Catch"))))
+    unheard = g.branch(fresh)
+    g.set("VerdictSeen", g.get("VSeq"))
+    believed = g.branch(g.op("Not_PreBool", A=g.get("VOk")))
+    g.set("Waiting", False)
+    g.set("Catch", -1)
+    g.set("Slips", g.op("Add_IntInt", A=g.get("Slips"), B=1))
+    g.set("Landings", g.op("Add_IntInt", A=g.get("Landings"), B=1))
+    g.run(fishing_cp + ":Say", target=g.get("Fishing"), Words=g.get("SayLost"))
+    g.ret()
+    w = g.fork(unheard, g.y + 300)
+    no_room = w.branch(w.pure(K + "IsValid", Object=w.get("Room")))
+    offline = w.branch(w.get("Joined", pp.class_path(ROOM), w.get("Room")))
+    over = w.branch(w.op("Less_DoubleDouble", A=v.f(w, "Subtract", A=w.pure("GameplayStatics:GetTimeSeconds"), B=w.get("StruckAt")),
+                         B=w.get("VerdictWait")))
+    w.set("Waiting", True)
+    w.ret()
+    # (the room believed it, or no wait: no room, not joined, the wait over)
+    g.exec = believed
+    _rejoin(g, no_room, offline, over)
+    g.set("Waiting", False)
+    g.run(base + "BankSpot")
     fishing = g.get("Fishing")
     g.run(fishing_cp + ":KeepLaid", target=fishing, Hooked=g.get("Catch"))
+    # #3343: a swimmer's catch is moved to the bank spot (and saved there)
+    ashore = g.fork(g.branch(g.op("Not_PreBool", A=g.get("SpotAshore"))), g.y + 300)
+    kept = ashore.item(ashore.get("Kept", fishing_cp, ashore.get("Fishing")), ashore.get("KeepIndex", fishing_cp, ashore.get("Fishing")))
+    ashore.run("Actor:K2_SetActorLocationAndRotation", target=kept, NewLocation=ashore.get("SpotAt"),
+               NewRotation=ashore.op("MakeRotator", Roll=0.0, Pitch=0.0, Yaw=ashore.get("SpotYaw")), bSweep=False, bTeleport=True)
+    ashore.run(fishing_cp + ":SaveKeep", target=ashore.get("Fishing"))
+    ashore.set("Ashores", ashore.op("Add_IntInt", A=ashore.get("Ashores"), B=1))
+    ashore.set("LastSpot", ashore.get("SpotAt"))
+    _rejoin(g, ashore.exec)
     g.set("Catches", g.op("Add_IntInt", A=g.get("Catches", fishing_cp, g.get("Fishing")), B=1), fishing_cp, g.get("Fishing"))
     word = g.item(g.get("SpeciesWord", fishing_cp, g.get("Fishing")), g.item(g.get("FishSpecies", fishing_cp, g.get("Fishing")), g.get("Catch")))
     cm = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("FishCm", fishing_cp, g.get("Fishing")), g.get("Catch")))
     words = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=g.get("SayFirst"), B=word),
-                   B=g.pure("KismetStringLibrary:Concat_StrStr", A=", ", B=g.pure("KismetStringLibrary:Concat_StrStr", A=cm, B=g.get("SayLast"))))
+                   B=g.pure("KismetStringLibrary:Concat_StrStr", A=", ", B=g.pure("KismetStringLibrary:Concat_StrStr", A=cm, B=g.pure(
+                       "KismetStringLibrary:Concat_StrStr", A=g.get("SayLast"),
+                       B=g.op("SelectString", A=g.get("SayShore"), B=g.get("SayFeet"), bPickA=g.get("SpotAshore"))))))
     g.run(fishing_cp + ":Say", target=g.get("Fishing"), Words=words)
     # #2355: Fishing.landSpeared -> main.js onCatch, as the rod's catch: counted (fishCaught, the species), the quest's rod and
     # catch, its Djurbok card (catches and the longest catch)
@@ -610,6 +740,9 @@ def graphs(bp, base, hand_cp, fishing_cp, door_cp):
 
     # Step(Dt): Harpoon.step, held (the spear out, stuck or on its way back; the line)
     g, p = pp.function(bp, "Step", [("Dt", pp.REAL)])
+    wait = side(g, g.y + 150)  # #3343: back in the gun, waiting for the room's verdict
+    wait.branch(wait.op("BooleanAND", A=wait.get("Waiting"), B=phase_is(wait, READY)))
+    wait.run(base + "Landed")
     g.branch(g.op("NotEqual_IntInt", A=g.get("Phase"), B=READY))
     m = local_value(g, "M", pp.VEC, g.pure(base + "MuzzleAt", result="At"))
     out = side(g, g.y + 300)
@@ -806,7 +939,9 @@ def place(actors, cls, C, door_cls, mats, made, sounds_, digest):
         "SpearLen": H["spear"], "Speed": H["speed"], "Drag": H["drag"], "Sink": H["sink"], "Gravity": H["gravity"],
         "LineLen": H["line"], "FlightMax": H["flight"], "StuckTime": H["stuck"], "Reel": H["reel"], "HitFish": H["hitFish"],
         "HitLen": H["hitLen"], "HitShark": H["hitShark"], "Ahead": H["ahead"], "Down": H["down"], "UseGap": H["useGap"], "Depth": H["depth"],
-        "LineRadius": LINE_RADIUS, "SayFirst": "Du harpunerade en ", "SayLast": " cm! Den ligger vid dina fötter.",
+        "LineRadius": LINE_RADIUS, "SayFirst": "Du harpunerade en ", "SayLast": " cm! ",
+        "SayFeet": texts["feet"], "SayShore": texts["shore"], "SayLost": texts["lost"], "VerdictWait": H["verdict"],
+        "Bank": H["bank"], "AshoreLift": H["ashore"],
         "ClickSound": sounds_["Click"], "ThwipSound": sounds_["Thwip"], "BubblesSound": sounds_["Bubbles"],
         "SplashSound": sounds_["Splash"], "SplatSound": sounds_["Splat"], "Volume": master,
         "Attenuation": ASSETS.load_asset(ATTENUATION), "FiredAt": -10.0, "Catch": -1, "Shown": True,

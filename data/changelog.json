@@ -1,4 +1,5 @@
 [
+  {"id": 2403, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan en harpunerad fisk slita sig om någon annan redan fångat den, och simmar du hamnar fångsten på stranden.", "issues": [3343]},
   {"id": 2402, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet ser och kan andra spelare ta vapen och redskap som du lagt ifrån dig: sabeln, blastrarna, trollstavarna, bågen, harpunen, kikaren, sprayburkarna och geväret.", "issues": [3343]},
   {"id": 2401, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet reser du dig till en ledig plats bredvid möbeln igen.", "issues": [3351]},
   {"id": 2400, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet bär du tomtens julklapp i handen som andra saker, i en av de fem platserna.", "issues": [3239]},

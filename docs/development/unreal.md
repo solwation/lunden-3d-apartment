@@ -12705,9 +12705,14 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   statistics' `fishCaught` and species, the fishing quest's `rod` and `catch`, the species' Djurbok card with its catches and
   longest catch). Put down,
   back or pocketed with the spear out, it is simply back (`Abort`). Where it differs: the harpoon strikes the weekly
-  shark's fin since #2355 (above), not the swimmer's attacking shark (not ported); the room's refusal ("Fisken slet sig från harpunen", the 3 s
-  verdict) is not asked, the catch is believed as the rod's; Unreal's river has no swimming reach by the box, so the web's
-  bank spot for a swimmer's catch is not needed; only the fish's own place is a target (the web also tests the shape it
+  shark's fin since #2355 (above), not the swimmer's attacking shark (not ported); #3343: the room's verdict is heard (`rf-verdict <seq> <fish> <1|0>`, `SharedRiverFish.cs`):
+  joined, a fish catch back in the gun waits up to `HARPOON.verdict` (3 s) from the strike, and a slip says "Fisken slet sig
+  från harpunen" and lays nothing. Intended deviation: only a refusal of a fish the room lists as caught (somebody else had it
+  first) is a slip; a refusal by the room's reach check (the baked fish need not swim where the web's do), no answer in time
+  and offline play are believed, where the web calls the catch lost. A swimmer's catch lies ashore ("Den ligger på stranden.",
+  `Fishing.spearSpot`): on the swim chain's dry exit straight across their side (`river_frame` `BankNeg` / `BankPos`) within
+  `HARPOON.bank` (25 m), its ground over 0.3 m above the water, else at the feet (the web searches that line in 0.5 m steps);
+  only the fish's own place is a target (the web also tests the shape it
   draws just over the surface: Unreal draws its fish where they swim, #2952); the box is not a seat or a put-down surface.
   Like the saber's (#3249), the builder makes its assets before it opens the level and ends with a blank map and a garbage
   collection; since #3269 it first drops every Python reference to the level, its actors, the classes and the rebuilt

@@ -1,0 +1,52 @@
+{
+ "issue": 3343,
+ "steps": [
+  {
+   "step": "waits for the room",
+   "waiting": true,
+   "catch": 0,
+   "seen": 5,
+   "landings": 0
+  },
+  {
+   "step": "slip",
+   "waiting": false,
+   "catch": -1,
+   "slips": 1,
+   "notice": "Fisken slet sig från harpunen",
+   "landings": 1,
+   "kept": 0,
+   "catches": 0
+  },
+  {
+   "step": "believed",
+   "waiting": false,
+   "slips": 1,
+   "kept": 1,
+   "notice": "Du harpunerade en braxen, 29 cm! Den ligger vid dina fötter."
+  },
+  {
+   "step": "swimmer's catch ashore",
+   "swimPhase": 1,
+   "ashore": true,
+   "ashores": 1,
+   "spot": [
+    -13213.4,
+    21025.7,
+    -563.8
+   ],
+   "kept": [
+    -13213.4,
+    21025.7,
+    -563.8
+   ],
+   "pawn": [
+    -13237.9,
+    20723.7,
+    -746.7
+   ],
+   "notice": "Du harpunerade en gädda, 55 cm! Den ligger på stranden.",
+   "away": 303.0
+  }
+ ]
+}

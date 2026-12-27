@@ -20,6 +20,8 @@ PIE on L_Lunden at 13:00 (the sky's clock stopped, so the river's fish stand sti
    attack is over (it leaves, with attack.again's pause) and its fin lies at the feet the same way; a spear meeting it after
    that changes nothing.
 5. E aimed at its home puts the gun back; E on the lid shuts it and the gun is hidden again.
+#3343 (4d, 4e): joined, a catch back in the gun waits for the room's verdict; the launcher's slip says "Fisken slet sig från
+harpunen" and lays nothing, a believed one lies at the feet; a swimmer's catch lies ashore (Fishing.spearSpot) with the web's words.
 #3299: SolidHit (and the rifle's ShotHit) through a blocking part without a material (a bare box the test puts 100 m up) hits
 it without a script error, and from 2 m over the stuck spear both still pass Höje å's surface down to the bed.
 Pictures under Saved/Harpoon3066 when rendering.
@@ -474,6 +476,79 @@ def harpoon():
         if late["hits"] != 1 or late["catch"] != -1 or late["hunterHits"] != 0 or late["landed"] != 0:
             raise RuntimeError(f"A spear meeting the attacking shark after the attack must bring nothing: {late}")
         yield from photo("attacking-shark-fin-at-feet")
+
+        # 4d. #3343: the room's verdict (Harpoon.landed). The launcher's table is this script now (rows injected into the
+        # player's shared-room component): joined and no answer yet, the spear back in the gun waits; the launcher's slip
+        # (`rf-verdict <seq> <fish> 0`: the room lists that fish as somebody else's catch) then says "Fisken slet sig från
+        # harpunen" and lays nothing.
+        room = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenSharedRoom_C"][0]
+        u.SystemLibrary.clear_timer(room, "RefreshShared")
+        header = "1\tX\t10\t10\t7\t"
+        fish_actors = list(fishing.get_editor_property("FishActors"))
+        shown = [j for j, f in enumerate(fish_actors) if f and f.get_component_by_class(u.StaticMeshComponent).is_visible()]
+        j = shown[0]
+        room.call_method("ReceiveShared", (f"{header}\nrfg\nrf-verdict\t5\t{(j + 1) % 18}\t1",))
+        kept_before = sum(1 for k in fishing.get_editor_property("KeptUsed") if k)
+        landings, catches = prop("Landings"), fishing.get_editor_property("Catches")
+        ctrl.set_editor_property("P", ctrl.call_method("MuzzleAt"))  # (back at once: the wait runs from the strike)
+        ctrl.call_method("Strike", (j,))
+        yield from until_ready(4)
+        yield from frames(.3)
+        waiting = {"step": "waits for the room", "waiting": prop("Waiting"), "catch": prop("Catch"), "seen": prop("VerdictSeen"),
+                   "landings": prop("Landings") - landings}
+        room.call_method("ReceiveShared", (f"{header}\nrfg\nrf-verdict\t6\t{j}\t0",))
+        yield from frames(.3)
+        slipped = {"step": "slip", "waiting": prop("Waiting"), "catch": prop("Catch"), "slips": prop("Slips"),
+                   "notice": str(fishing.get_editor_property("Notice")), "landings": prop("Landings") - landings,
+                   "kept": sum(1 for k in fishing.get_editor_property("KeptUsed") if k) - kept_before,
+                   "catches": fishing.get_editor_property("Catches") - catches}
+        result["play"] += [waiting, slipped]
+        if not waiting["waiting"] or waiting["catch"] != j or waiting["seen"] != 5 or waiting["landings"] != 0 \
+                or slipped["waiting"] or slipped["catch"] != -1 or slipped["slips"] != 1 or slipped["notice"] != C["texts"]["lost"] \
+                or slipped["kept"] != 0 or slipped["catches"] != 0 or slipped["landings"] != 1:
+            raise RuntimeError(f"Joined, the catch must wait for the room and a slip lay nothing: {waiting} {slipped}")
+        # the room believed the next one (rf-verdict 1): laid as before
+        k2 = shown[1]
+        ctrl.set_editor_property("P", ctrl.call_method("MuzzleAt"))
+        ctrl.call_method("Strike", (k2,))
+        room.call_method("ReceiveShared", (f"{header}\nrfg\nrf-verdict\t7\t{k2}\t1",))
+        yield from until_ready(4)
+        yield from frames(.3)
+        believed = {"step": "believed", "waiting": prop("Waiting"), "slips": prop("Slips"),
+                    "kept": sum(1 for k in fishing.get_editor_property("KeptUsed") if k) - kept_before,
+                    "notice": str(fishing.get_editor_property("Notice"))}
+        result["play"].append(believed)
+        if believed["waiting"] or believed["slips"] != 1 or believed["kept"] != 1 or not believed["notice"].endswith(C["texts"]["feet"]):
+            raise RuntimeError(f"A catch the room believed must lie at the feet: {believed}")
+        room.call_method("ReceiveShared", ("1\t\t-1\t-1\t7\t",))  # offline again: believed at once
+
+        # 4e. #3343: a swimmer's catch lies ashore (Fishing.spearSpot): in the river over a fish, swimming, the catch is laid
+        # on the dry exit across their side of the river and the words say so
+        k3 = [x for x in shown if x not in (j, k2)][0]
+        over = fish_actors[k3].get_actor_location()
+        _, _, water_z = fishing.call_method("RiverProject", (over,))
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_FALLING)
+        pawn.set_actor_location(u.Vector(over.x, over.y, water_z + half + 20), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from frames(2.0)
+        swimming = swim.get_editor_property("Phase")
+        ctrl.set_editor_property("P", ctrl.call_method("MuzzleAt"))
+        ctrl.call_method("Strike", (k3,))
+        yield from until_ready(4)
+        yield from frames(.3)
+        spot = prop("SpotAt")
+        kept = list(fishing.get_editor_property("Kept"))[fishing.get_editor_property("KeepIndex")]
+        ashore = {"step": "swimmer's catch ashore", "swimPhase": swimming, "ashore": prop("SpotAshore"), "ashores": prop("Ashores"),
+                  "spot": xyz(spot), "kept": xyz(kept.get_actor_location()), "pawn": xyz(pawn.get_actor_location()),
+                  "notice": str(fishing.get_editor_property("Notice"))}
+        ashore["away"] = round(((spot - pawn.get_actor_location()) * u.Vector(1, 1, 0)).length(), 1)
+        result["play"].append(ashore)
+        if swimming == 0 or not ashore["ashore"] or ashore["ashores"] != 1 or (kept.get_actor_location() - spot).length() > 1 \
+                or not ashore["notice"].endswith(C["texts"]["shore"]) or ashore["away"] > C["harpoon"]["bank"] + 2000:
+            raise RuntimeError(f"A swimmer's harpooned fish must lie on the bank: {ashore}")
+        look_at(spot)
+        yield from frames(.3)
+        yield from photo("swimmer-catch-ashore")
 
         # 5. back to the box: E at its home puts it back, E on the lid shuts it
         pawn.set_actor_location(u.Vector(stand.x, stand.y, box["location"][2] + half + 40), False, True)

@@ -28,6 +28,10 @@ const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url)
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 const body = (text, start, end) => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
 const harpoonJs = read('src/harpoon.js'), flight = read('src/harpoonflight.js'), audio = read('src/audio.js'), patio = read('src/patio.js');
+// #3343: the words and the ashore test the port follows (Fishing.landSpeared / spearSpot)
+for (const line of ["${spot.ashore ? 'Den ligger på stranden.' : 'Den ligger vid dina fötter.'}", "if (Number.isFinite(y) && y > water + 0.3) return { at: new THREE.Vector3(x, y, z), yaw, ashore: true };",
+  "else if (!c.ok) this.say(c.kind === 'shark' ? 'Hajen slet sig från harpunen!' : 'Fisken slet sig från harpunen');"])
+  if (!(read('src/fishing.js') + harpoonJs).includes(line)) throw new Error(`fishing.js / harpoon.js changed: ${line}`);
 const TRANSCRIBED = {
   harpoonGeometry: hash(body(harpoonJs, 'export function harpoonGeometry() {', '\n}\n')),
   spearGeometry: hash(body(harpoonJs, 'export function spearGeometry() {', '\n}\n')),
@@ -142,6 +146,8 @@ const contract = {
   harpoon: { spear: HARPOON.spear * 100, speed: HARPOON.speed * 100, drag: HARPOON.drag, sink: HARPOON.sink * 100,
     gravity: HARPOON.gravity * 100, line: HARPOON.line * 100, flight: HARPOON.flight, stuck: HARPOON.stuck, reel: HARPOON.reel * 100,
     hitFish: HARPOON.hit.fish * 100, hitLen: HARPOON.hit.len, hitShark: HARPOON.hit.shark * 100, verdict: HARPOON.verdict,
+    // #3343: Fishing.spearSpot: a swimmer's catch lies on the nearest dry bank spot on their side within `bank`, ground `ashore` over the water
+    bank: HARPOON.bank * 100, ashore: 30,
     // Harpoon.shoot: from 0.35 m in front of the eye and 0.1 m lower; Harpoon.use: a click within 0.4 s of a shot is not another;
     // Harpoon.step: a stuck spear sits 0.05 m deep (its tail H.spear − 0.05 m back along the flight)
     ahead: 35, down: 10, useGap: 0.4, depth: 5,
@@ -152,7 +158,8 @@ const contract = {
   model: { gun, spear: spearParts, look, docked, muzzle },
   home,
   carry,
-  texts: { name: harpoon.name, use: harpoon.useLabel, back: `${harpoon.backVerb} ${harpoon.backName}`, lost: 'Fisken slet sig från harpunen' },
+  texts: { name: harpoon.name, use: harpoon.useLabel, back: `${harpoon.backVerb} ${harpoon.backName}`, lost: 'Fisken slet sig från harpunen',
+    feet: 'Den ligger vid dina fötter.', shore: 'Den ligger på stranden.' }, // (#3343: Fishing.landSpeared, spot.ashore)
 };
 const file = new URL('./harpoon-contract.json', import.meta.url);
 const text = JSON.stringify(contract) + '\n';

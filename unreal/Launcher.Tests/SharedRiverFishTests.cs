@@ -135,6 +135,35 @@ public sealed partial class PlayerBridgeTests
         Assert.Single(rf.Rows());
     }
 
+    // #3343: the room's 'ok' / 'no' to a catch: a slip only while the room lists that fish as caught
+    [Fact]
+    public void SharedRiverFishVerdictSlipsOnlyAFishTheRoomHasGone()
+    {
+        long now = 0;
+        var rf = new SharedRiverFish { Clock = () => now };
+        void Receive(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            rf.Receive("rf", doc.RootElement);
+        }
+        Assert.DoesNotContain(rf.Rows(), r => r.StartsWith("rf-verdict"));
+        Assert.True(rf.Offer(["shared", "rf", "1"]));
+        Assert.NotNull(rf.Next());
+        Receive("""{"k":"L","s":1754,"now":1000,"g":[[4,2,500000]]}""");
+        Receive("""{"k":"ok","f":2,"b":0}""");
+        Assert.Contains("rf-verdict\t1\t2\t1", rf.Rows());
+        Receive("""{"k":"no","f":3,"b":0}"""); // the reach check (the baked loop's fish need not be where the web's is): believed
+        Assert.Contains("rf-verdict\t2\t3\t1", rf.Rows());
+        Receive("""{"k":"no","f":4,"b":2}"""); // somebody else had it first
+        Assert.Contains("rf-verdict\t3\t4\t0", rf.Rows());
+        Receive("""{"k":"no","f":18,"b":0}""");
+        Receive("""{"k":"no"}""");
+        Assert.Contains("rf-verdict\t3\t4\t0", rf.Rows());
+        now += 600000; // fish 4 is back: a refusal of it now is the reach's
+        Receive("""{"k":"no","f":4,"b":3}""");
+        Assert.Contains("rf-verdict\t4\t4\t1", rf.Rows());
+    }
+
     // A web player (tools/unreal-engine/tests/river-fish-web-client.mjs: the web's own RiverFishSync) and the Windows launcher in
     // one private local Worker (cloudflare/dev.mjs on a loopback port): a web catch is gone in the Windows row, a Windows catch
     // (standing where the web's fish swims) is gone for the web player, and the gone list comes back after a reconnection.
@@ -234,6 +263,10 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal(1, g.GetProperty("b").GetInt32());
             row = await Row(r => Left(r, 5) > 0);
             Assert.InRange(Left(row, 3), 280, 600);
+            // #3343: the room believed it (rf-verdict 1); a catch of fish 3, which the web player has, is a slip (0)
+            await Row(_ => shark.Contains("rf-verdict\t1\t5\t1"));
+            await Task.Delay(2200, ct); // (the room's catchEvery between one connection's catches)
+            await Row(_ => shark.Contains("rf-verdict\t2\t3\t0"), "shared\trf\tc\t3");
             // 3. A network interruption: the Windows player reconnects and reads the gone list again.
             await Sync(bridge, "away");
             await Until(() => Sync(bridge, "away", "Shared"), r => !r.Any(s => s.StartsWith("rfg\t")), ct);
