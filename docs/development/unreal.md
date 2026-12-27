@@ -1964,7 +1964,9 @@ place and the tap. The oven (#2872, [below](#oven-and-oven-tray-2872)), the gril
   by the sausages each tick): no egg is cracked, no fish finger goes in, the pan does not go home with food in it.
   Deviation: the sausage lies along the pan's own axis (the web's anchor has no turn either) and the web's
   `sausageGrilled` event has no listener in Unreal.
-- **Not ported** (#3156): F (Unreal has no F reset yet). The caught fish goes into the pan and fries there since #2697
+- **Deviation** (#3156): no F. The web's F (`src/main.js` `toggleFurniture`, the empty flat) also switches the hob off
+  and leaves the pan and its food; Windows has no empty-flat toggle (the same decision as in #2356), so there is
+  nothing to port. The caught fish goes into the pan and fries there since #2697
   ([river fishing](#river-fishing-2355-2696-2697-2698): `UseCatch`, `test_river_catch`). The fried egg goes on the bread since #3156 ([the sandwich](#the-sandwich-2916)). The fish finger and the chicken at the
   pan are under the oven (#2874).
 - **Refusal line in the other kitchen Blueprints (#2874).** The microwave, the dishes, the dishwasher, the laundry, the
@@ -2474,6 +2476,19 @@ The second cooking appliance of G13 (#2341, child of #2642): L1007's oven as `sr
   plates and the toaster), `SharedBoardAndBreadTests.cs` (loose slices and buns on the board, rows, reports and a round
   trip), PIE `tests/test_life_share.py` (rows into the production Blueprint, a push told as one report, a loose slice on
   the worktop taken with a click, a bun on the board taken with E).
+- **Cheese and cucumber slices in the shared room (#3156,** `SharedLife.cs` `OfferPieces`, `build_sandwich.py`
+  `piece_share_functions`). The web's `cheeseSlice` / `cucumberSlice` instances (src/cooking.js `slice` / `cut` lay them on
+  the board's result spots or beside the block, `pushSlices` onto a plate, `addTopping` moves one into a slice's parts).
+  `BP_LundenSandwich` tells its eight `Q*` pieces after every change (SaveSandwich → SharePieces, `shared tp <rev>` then
+  `\tk,w,s,p,x,y,z,yaw` per piece: k 1 cheese, 2 cucumber; w 0 the board's spot s, 1 the plate of row p, 2 lying loose at x y z
+  yaw, 3 in our hand) and the launcher shows the room's as `tp-rev <rev>` and `tp k w s p x y z yaw` rows (at most eight; one
+  held by somebody else or on what they hold is out of sight). A new rev rebuilds the pieces (ApplySharedPieces; the one in
+  our hand is `HeldPiece`). Reports become records by matching: unchanged, the same kind (moved), one left over is new (an
+  id from the launcher's range, ITEMS' default amount), one missing went onto a slice of bread or was eaten (`x`; the
+  bread's own report adds the part, 12 g / 10 g). The room's amount of a matched piece is kept. The blocks themselves are not
+  shared (as before: the game's own grams).
+  Tests: launcher `SharedPiecesTests.cs` (rows, reports, refusals; a round trip with the web's `Items`/`LifeShare` incl. a
+  plate), PIE `tests/test_life_share.py` (rows into the production Blueprint, a take told as a report).
 - **Grill sausages and the pack's and bun bag's counts in the shared room (#2341,** `SharedLife.cs` `OfferSausages`,
   `build_sausages.py` `share_functions`). The web's sausages are `sausage` instances: cooking as `machine.cook`/`cooked`,
   bites as the amount (thirds), in the hand, on a kettle's grate (`grillGrate` the courtyard's, `kettleGrate` the
@@ -3437,7 +3452,8 @@ and `tests/test_sandwich.py`.
   först"); the tool and the board get dirty. The empty hand takes a cheese or cucumber slice; with it E at a slice of bread
   puts it on (`addTopping`), at the board onto a free result spot, at a worktop loose. The butter knife takes a dab at the
   butter and spreads it at a slice; the board in the hand at a plate pushes its slices over; the fried egg goes onto a slice
-  (#3156). The empty hand at a slice of bread takes it (it rides in front of the camera). A click (the pad's RT, the web's use)
+  (#3156). A cheese or cucumber slice in the hand goes onto a plate's first free spot with E too (#3156, `putOn`; the plate
+  used). The empty hand at a slice of bread takes it (it rides in front of the camera). A click (the pad's RT, the web's use)
   with the slice in the hand bites it, four bites (#2939: a plain slice in the hand also feeds the mallards, `FeedBite`).
   While a slice or a cheese / cucumber slice is in the hand, a carry thing aimed at is not taken ("Lägg ifrån dig
   brödskivan först", `Busy` / `Name`, the web's names); doors and lights still answer. Each tool is made dirty through
@@ -3453,9 +3469,19 @@ and `tests/test_sandwich.py`.
   slice taken off a plate remembers it (`From`); its bites leave the plate dirty. Slices ride their board or plate. The shapes
   are shown by their mesh components' visibility, since the hand unhides a carried thing's attached actors.
 - **Cheese and cucumber slices (#2341).** Eight of them at once (`Q*` arrays: kind 1 cheese, 2 cucumber; where 0 a board spot,
-  2 loose, 3 in the hand), drawn as the layers' shapes with their own pick boxes; on the board they ride it. The blocks do
-  not ride the board: they count as on it where they lie (`OnBoard`, the board's frame) and take the spot they lie on
-  (`BlockAt`). Saved as `.q<i>.<k w s lx ly lz lyaw>`; one saved in the hand lies on a free result spot after a restart.
+  1 a plate's spot (`QPlate` its row, #3156), 2 loose, 3 in the hand), drawn as the layers' shapes with their own pick boxes;
+  on the board or a plate they ride it. The board pushing its bread onto a plate (`Push`) pushes the cheese and cucumber
+  slices on its result spots too, after the bread (#3156, `pushSlices`: the board's children); the plate's grab box stands for
+  the slice or piece on it nearest the view's line (`Retarget`, within 7 cm). Saved as `.q<i>.<k w s p lx ly lz lyaw>`; one
+  saved in the hand lies on a free result spot after a restart. A piece is always its own size (#3156: an unused one hangs
+  under the sandwich actor, whose X scale shows its bites, and kept a quarter width when it was cut). The station check
+  (`Station`) reads the board's own state (not attached to the view, its grab box on), since the hand's `HeldActor` still
+  names the board after it is put down (#3118).
+- **The blocks ride the board (#3156).** The web's cheese and cucumber lying on the board are its children and move with it.
+  `FollowBoard` (a 0.1 s timer) attaches a block lying on the board (`OnBoard`, the board's frame) to it; the hand's take
+  attaches it to the view and its put-down detaches it. While the board is carried (attached to the view, or its grab box off: in the
+  hand or a pocket) a riding block's grab box is off too; once the board lies again, a block it moved is saved where it is
+  (`BPC_LundenHand.RememberHome`, `BlockSaves`). A block still takes the spot it lies on (`BlockAt`).
 - **Look.** Engine shapes in `MI_Clubhouse_<colour>` (bread, butter layer, cheese slice, up to six cucumber slices; the web's
   colours, sizes are *assumptions*), a Visibility pick box; the sandwich rides with the board and is drawn shorter as it is
   bitten.
@@ -3477,9 +3503,8 @@ and `tests/test_sandwich.py`.
 - **Not yet (deviations).** A slice on a plate's outer spot is not turned to face the middle; one slice in the toaster,
   and while it is there (or in the hand) the other slices cannot be swapped in, nor a new one taken from the bag ("Ta ut
   brödet ur brödrosten först"); a pocketed plate does not hide its slices; E cuts one cucumber slice (the web's "skära tre
-  skivor" is a second row of its menu); cheese and cucumber slices stay on the board when it pushes its bread onto a plate,
-  cannot lie on a plate and are not shared with the room; the blocks do not ride the board; any carry surface counts as a
-  worktop; the bag is opened without a first E, and a bag with slices left that lies outside the pantry cannot be taken
+  skivor" is a second row of its menu); a block riding the board goes with it wherever it goes (into the rack too, as the
+  web's children); any carry surface counts as a worktop; the bag is opened without a first E, and a bag with slices left that lies outside the pantry cannot be taken
   with E (the web's "ta brödpåsen" is a row of its menu; as the sausage pack outside the fridge); no chop sounds or
   animations, no end-of-cucumber waste.
 - **The board gets dirty (#2341).** A slice of bread laid on it leaves it used, a cheese or cucumber slice dirty with three

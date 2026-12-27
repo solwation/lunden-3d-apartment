@@ -12,6 +12,8 @@ production BP_LundenSandwich.ApplySharedSlices): the room's three sandwiches lie
 toppings, toast and bites and the bread bag's count; our push of the board's slices onto the plate is told as one
 `shared sl` report; the room's slice in our hand and an empty kitchen rebuild the slices; a buttered slice the web laid
 loose on the worktop lies there and our E takes it, told as one report; offline nothing changes.
+Cheese and cucumber slices (#3156, SharedLife `tp` rows fed to ApplySharedPieces): on the board, loose on the worktop and on
+a plate; the report says so; our take of the loose one is told; a rev without rows takes them away; offline they stay.
 Sausages (#2341, SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): the room's sausages lie on
 the grate, the plate, the worktop and in the pan with their cooking and bites, the pack's and the bag's counts and opened;
 our take of the one on the worktop is told as a `shared sg` report; the room eats everything up but the one in our hand;
@@ -331,6 +333,42 @@ def run():
         yield from slices("sl-rev\t10\t8", "sl\t0\t0\t0\t0\t4\t0\t0\t0\t0\t0")
         yield from slices()
         say("offline the slices stay", not sv("SliceLive") and sv("Exists") and sv("Spot") == 0 and sv("SliceRevText") == "10")
+        # 7b. #3156: the cheese and cucumber slices (SharedLife `tp` rows fed to ApplySharedPieces): a cheese slice on the board's
+        # spot 3, a cucumber slice lying loose where the web laid it, one on the plate of row 0; the report says so; we take the
+        # loose one (E at it), told as one report; a new rev without rows takes them away; offline they stay
+        u.SystemLibrary.clear_timer(sandwich, "FollowBoard")  # (the board lies where the room says; nothing rides it here)
+
+        def pieces(*lines):
+            sandwich.call_method("ApplySharedPieces", ("\n".join([HEADER, "things\t1", *lines]),))
+            yield
+
+        yield from pieces("tp-rev\t4", "tp\t1\t0\t3\t0\t0\t0\t0\t0", f"tp\t2\t2\t0\t0\t{lx}\t{ly}\t{lz}\t30",
+                          "tp\t2\t1\t1\t0\t0\t0\t0\t0")
+        roots = list(sv("QRoot"))
+        here = roots[1].get_actor_location()
+        say("the room's cheese and cucumber slices are shown", sv("PieceLive") and sv("PieceRevText") == "4"
+            and list(sv("QKind"))[:4] == [1, 2, 2, 0] and list(sv("QWhere"))[:3] == [0, 2, 1] and list(sv("QSpot"))[0] == 3
+            and roots[0].get_attach_parent_actor() == actor["z0"] and roots[2].get_attach_parent_actor() not in (None, actor["z0"])
+            and math.dist((here.x, here.y), (lx, ly)) < 0.6 and sv("HeldPiece") == -1 and sv("PieceApplied") >= 1,
+            kinds=list(sv("QKind")), where=list(sv("QWhere")), at=loc(roots[1]))
+        report = str(sandwich.call_method("PieceReport"))
+        say("the pieces are reported where they lie", str(sv("PieceSent")) == report
+            and report.split("\t")[1:] == ["1,0,3,0,0,0,0,0", f"2,2,0,0,{lx},{ly},{lz},30", "2,1,1,0,0,0,0,0"], report=report)
+        if RHI:
+            yield from stand(*feet, actor["z0"].get_actor_location())
+            picture(game, "pieces-laid-by-web")
+        sandwich.call_method("Use", (None, False, list(sv("QPick"))[1], False))  # (the take is the E)
+        sandwich.call_method("SharePieces")
+        yield
+        command = str(sv("PieceCommand")).split("\t")
+        say("our take of the loose cucumber slice is told", sv("HeldPiece") == 1 and command[:3] == ["shared", "tp", "4"]
+            and command[3] == "1,0,3,0,0,0,0,0" and command[4].startswith("2,3,") and command[5] == "2,1,1,0,0,0,0,0",
+            command=command)
+        yield from pieces("tp-rev\t5")
+        say("a rev without rows takes them away", all(k == 0 for k in sv("QKind")) and sv("HeldPiece") == -1)
+        yield from pieces("tp-rev\t6", "tp\t1\t0\t4\t0\t0\t0\t0\t0")
+        yield from pieces()
+        say("offline the pieces stay", not sv("PieceLive") and list(sv("QKind"))[0] == 1 and sv("PieceRevText") == "6")
         # 8. #2341: the grill sausages (SharedLife `sg` rows fed to the production BP_LundenSausages.ApplySharedSausages): on the
         # courtyard's grate, on the plate, lying on the worktop where the web laid one, in the frying pan; the pack and the bag
         # with their counts and opened

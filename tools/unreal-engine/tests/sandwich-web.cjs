@@ -24,7 +24,7 @@ const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
     await p.waitForFunction(() => !!window.__app?.renderer && !!window.__app.life?.items, null, { polling: 500, timeout: 600000 });
     await p.evaluate(() => window.__app.renderer.setAnimationLoop(null));
     await p.waitForLoadState('load', { timeout: 120000 });
-    const r = await p.evaluate(([plateView, piecesView]) => {
+    const r = await p.evaluate(([plateView, piecesView, cheeseView]) => {
       const A = __app, { camera, player, renderer, scene, step, frame } = A, I = A.life.items;
       const board = [...I.items.values()].find((it) => it.type === 'board');
       // the board stands in its rack: laid flat on the worktop in front of it first (cooking.js stationReason), as the Unreal test
@@ -89,14 +89,33 @@ const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
         renderer.render(scene, camera);
         piecesPng = renderer.domElement.toDataURL('image/png').split(',')[1];
       }
-      return { png, platePng, piecesPng, plateEye, board: flat, eye: eye.toArray(), target: target.toArray(), name: I.name(bread) };
-    }, [result.plateView ?? null, result.piecesView ?? null]);
+      // #3156: a cheese slice alone on the plate's middle (life.js putOn), where the Unreal plate stood (cheesePlateView)
+      let cheesePng = null;
+      if (cheeseView) {
+        const plate = [...I.items.values()].find((it) => it.type === 'plate');
+        for (const it of [...I.children(plate)]) I.remove(it, { cascade: true });
+        const at = cheeseView.plate;
+        I.move(plate, { at: 'world', pos: [at[0] / 100, at[2] / 100, at[1] / 100], yaw: 0 }, { force: true });
+        I.create('cheeseSlice', { at: 'on', parent: plate.id, slot: 0 });
+        for (let i = 0; i < 3; i++) frame(1 / 60);
+        const pe = new V(cheeseView.eye[0] / 100, cheeseView.eye[2] / 100, cheeseView.eye[1] / 100);
+        const pt = new V(at[0] / 100, at[2] / 100, at[1] / 100);
+        player.spawn(pe.x, pe.z, 0); step(0); step(0);
+        const look4 = () => { camera.position.copy(pe); camera.lookAt(pt); camera.updateProjectionMatrix(); };
+        look4(); frame(1 / 60); frame(1 / 60); look4();
+        renderer.render(scene, camera);
+        cheesePng = renderer.domElement.toDataURL('image/png').split(',')[1];
+      }
+      return { png, platePng, piecesPng, cheesePng, plateEye, board: flat, eye: eye.toArray(), target: target.toArray(), name: I.name(bread) };
+    }, [result.plateView ?? null, result.piecesView ?? null, result.cheesePlateView ?? null]);
     fs.writeFileSync(`${out}/web-sandwich-on-board.png`, Buffer.from(r.png, 'base64'));
     if (r.platePng) fs.writeFileSync(`${out}/web-sandwich-on-plate.png`, Buffer.from(r.platePng, 'base64'));
     if (r.piecesPng) fs.writeFileSync(`${out}/web-pieces-on-board.png`, Buffer.from(r.piecesPng, 'base64'));
     delete r.png;
     delete r.platePng;
+    if (r.cheesePng) fs.writeFileSync(`${out}/web-cheese-slice-on-plate.png`, Buffer.from(r.cheesePng, 'base64'));
     delete r.piecesPng;
+    delete r.cheesePng;
     fs.writeFileSync(`${out}/web-summary.json`, JSON.stringify({ unrealSandwichAt: result.sandwichAt, ...r }, null, 2) + '\n');
     console.log('SANDWICH_WEB_OK ' + JSON.stringify(r));
   } finally { await browser.close(); }

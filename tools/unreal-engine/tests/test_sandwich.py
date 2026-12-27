@@ -249,7 +249,7 @@ def run():
         yield from press()
         check(f"normal E takes {role}", held() == box.get_attach_parent_actor(), held=str(held()))
 
-    def put_down(role):
+    def put_down(role, shifts=(0, -45, -90, 45)):
         """Use E from the aisle and verify the actual placement, including the height (#3153).
         #3167: E puts a held thing back home when the view ray passes its home (BPC_LundenHand.AimsHome: within the grab
         radius + 6 cm across the ray and at most that far beyond the hit). The board's rack stands against the splashback
@@ -261,7 +261,7 @@ def run():
         y0, y1 = surface["min"]["unreal"][1] + 15, surface["max"]["unreal"][1] - 15
         hand = st["hand"]
         target = base
-        for shift in (0, -45, -90, 45):
+        for shift in shifts:
             target = u.Vector(base.x, min(y1, max(y0, base.y + shift)), base.z)
             # A drawer under the counter can take the first E (#3134). Once open, its box moves
             # out of the way. Aim again from further back without disabling collision.
@@ -312,6 +312,11 @@ def run():
 
     def kinds():
         return list(sw("QKind"))
+
+    def saved_values_homes():
+        saved = u.GameplayStatics.load_game_from_slot(profile_call("SlotName"), 0)
+        need(saved, "The profile slot was not written")
+        return list(dict(saved.get_editor_property("HomeTransforms")).values())
 
     def dirt(role):
         return saved_values().get("l1007.dishes." + IDS[role], 0)
@@ -481,26 +486,59 @@ def run():
         eye = st["pc"].player_camera_manager.get_camera_location()
         report["view"] = {"eye": [eye.x, eye.y, eye.z]}
         report["sandwichAt"] = [bread.x, bread.y, bread.z]
-        # 6. #2341: the board's slices pushed onto a plate (src/cooking.js pushSlices)
+        # 6. #2341: the board's slices pushed onto a plate (src/cooking.js pushSlices); #3156: a cheese slice on the board
+        # goes along, and the blocks ride the board
+        yield from take("slicer")
+        yield from use_at(cheese, role_hit("cheese"), "the cheese on the board with the slicer again")
+        check("#3156: a second cheese slice lies on the board's free result spot 1", kinds()[0] == 1 and list(sw("QWhere"))[0] == 0
+              and list(sw("QSpot"))[0] == 1, refusal=sw("LastRefusal"), kinds=kinds(), spots=list(sw("QSpot")))
+        yield from put_down("slicer")
+        check("#3156: the cheese and the cucumber lying on the board ride it (FollowBoard)",
+              cheese.get_attach_parent_actor() == board and cucumber.get_attach_parent_actor() == board and sw("BlockRides") >= 2,
+              rides=sw("BlockRides"))
         yield from take("plate")
         yield from put_down("plate")
         plate = grab("plate").get_attach_parent_actor()
         yield from take("board")
+        yield from seconds(st["world"], .3)
         check("#2341: the slices ride the board in the hand", st["sw"].get_attach_parent_actor() == board
               and list(sw("XRoot"))[0].get_attach_parent_actor() == board)
+        check("#3156: the blocks ride the board in the hand, their grab boxes off", cheese.get_attach_parent_actor() == board
+              and cucumber.get_attach_parent_actor() == board and not grab("cheese").get_actor_enable_collision()
+              and not grab("cucumber").get_actor_enable_collision())
         plate_box = grab("plate")
         yield from use_at(plate_box, lambda h: h == plate_box, "the plate with the board")
         check("#2341: the board at the plate pushes both slices onto the plate", sw("Pushed") == 1 and sw("Where") == 1
               and sw("PlateI") == st["plateRow"] and st["sw"].get_attach_parent_actor() == plate and list(sw("XWhere"))[0] == 1,
               refusal=sw("LastRefusal"), where=sw("Where"), spares=list(sw("XWhere")))
+        check("#3156: the cheese slice is pushed onto the plate too", list(sw("QWhere"))[0] == 1
+              and list(sw("QPlate"))[0] == st["plateRow"] and list(sw("QRoot"))[0].get_attach_parent_actor() == plate
+              and sw("PiecesPushed") == 1, where=list(sw("QWhere")), plates=list(sw("QPlate")))
         check("#2341: the plate is used", dirt("plate") == 1, level=dirt("plate"))
-        # (the cheese and the cucumber stay where the board lay (they do not ride it in Unreal), so the board goes back to its
-        # rack by the hand's own Release, a shortcut)
-        hand, index = st["hand"], st["hand"].get_editor_property("Held")
-        hand.call_method("Release", (list(hand.get_editor_property("HomeLocation"))[index],
-                                     list(hand.get_editor_property("HomeRotation"))[index], True))
-        yield from seconds(st["world"], .3)
-        check("the board is back in its rack", held() is None)
+        # #3156: the board put down again: the blocks come along and are saved where they now lie
+        saves0, was = sw("BlockSaves"), cheese.get_actor_location()
+        yield from put_down("board", (45, 90, -135))  # (somewhere else than before: the blocks really move)
+        yield from seconds(st["world"], .4)
+        poses = [t.translation for t in saved_values_homes()]
+        check("#3156: the blocks put down with the board ride it and are saved where they lie",
+              cheese.get_attach_parent_actor() == board and cucumber.get_attach_parent_actor() == board
+              and (cheese.get_actor_location() - was).length() > 5
+              and sw("BlockSaves") >= saves0 + 2 and grab("cheese").get_actor_enable_collision()
+              and all(any((p - b.get_actor_location()).length() < 1 for p in poses) for b in (cheese, cucumber)),
+              saves=sw("BlockSaves"), moved=(cheese.get_actor_location() - was).length(),
+              boardParent=str(board.get_attach_parent_actor()), boardBox=sw("BoardBox").get_actor_enable_collision(),
+              boardBoxIs=str(sw("BoardBox")), handBox=str(st["hand"].get_editor_property("HeldBox")),
+              last=[list(v.to_tuple()) for v in sw("BlockLast")], blocks=[str(b) for b in sw("Blocks")],
+              cheeseParent=str(cheese.get_attach_parent_actor()))
+        st["cheeseAt"] = cheese.get_actor_location()
+        # #3156: the cheese slice off the plate with the empty hand (the plate's box stands for it) and onto the board
+        q = piece(0)
+        yield from use_at(q, lambda h: h == q or h == plate_box, "the cheese slice on the plate", (55, 70, 90, 110))
+        check("#3156: E takes the cheese slice off the plate", sw("HeldPiece") == 0 and list(sw("QWhere"))[0] == 3,
+              refusal=sw("LastRefusal"))
+        yield from use_at(grab("board"), board_hit, "the board with the cheese slice")
+        check("#3156: E at the board lays the cheese slice on it", sw("HeldPiece") == -1 and list(sw("QWhere"))[0] == 0,
+              refusal=sw("LastRefusal"))
         on_plate = sw("Bread").get_actor_location()
         yield from look((on_plate.x - 55, on_plate.y + 25), on_plate)
         yield from picture("sandwich-on-plate")
@@ -551,6 +589,25 @@ def run():
         loose = sw("Bread").get_actor_location()
         yield from look((loose.x - 55, loose.y - 10), loose)
         yield from picture("slice-laid-loose")
+        # 8b. #3156: the cheese slice from the board onto the empty plate (life.js putOn)
+        q = piece(0)
+        yield from use_at(q, lambda h: h == q, "the cheese slice on the board")
+        check("#3156: E takes the cheese slice off the board", sw("HeldPiece") == 0, refusal=sw("LastRefusal"))
+        yield from use_at(plate_box, lambda h: h == plate_box, "the plate with the cheese slice")
+        check("#3156: E at the plate lays the cheese slice on it", sw("HeldPiece") == -1 and list(sw("QWhere"))[0] == 1
+              and list(sw("QPlate"))[0] == st["plateRow"] and sw("PiecesPlated") == 1
+              and list(sw("QRoot"))[0].get_attach_parent_actor() == plate, refusal=sw("LastRefusal"), where=list(sw("QWhere")))
+        pl = plate.get_actor_location()
+        yield from look((pl.x - 50, pl.y - 10), pl)
+        yield from picture("cheese-slice-on-plate")
+        eye = st["pc"].player_camera_manager.get_camera_location()
+        root = list(sw("QRoot"))[0]
+        report["cheesePlateView"] = {"eye": [eye.x, eye.y, eye.z], "plate": [pl.x, pl.y, pl.z],
+                                     "root": [list(root.get_actor_location().to_tuple()), str(root.get_actor_rotation()),
+                                              list(root.get_actor_scale3d().to_tuple())],
+                                     "shape": [str(list(sw("QCheeseL"))[0].get_actor_rotation()),
+                                               list(list(sw("QCheeseL"))[0].get_actor_scale3d().to_tuple())],
+                                     "plateRot": str(plate.get_actor_rotation())}
         LEVELS.editor_request_end_play()
         yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
         yield from play()
@@ -558,8 +615,17 @@ def run():
         check("after a restart: the plain slice lies loose where it was, the portions left kept", sw("Exists") and sw("Where") == 2
               and not sw("InHand") and abs(sw("LooseZ") - loose_spot.z) < 2
               and all(w < 0 for w in sw("XWhere")) and sw("BagLeft") == c["bag"]["slices"] - 2
-              and sw("ButterG") == c["butter"]["g"] - c["butter"]["dab"] and sw("CheeseG") == c["cheese"]["g"] - c["cheese"]["slice"]
-              and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and all(k == 0 for k in kinds()))
+              and sw("ButterG") == c["butter"]["g"] - c["butter"]["dab"] and sw("CheeseG") == c["cheese"]["g"] - 2 * c["cheese"]["slice"]
+              and sw("CucumberG") == c["cucumber"]["g"] - 2 * c["cucumber"]["cut"] and kinds()[0] == 1
+              and all(k == 0 for k in kinds()[1:]), kinds=kinds())
+        check("#3156: after a restart the cheese slice is on the plate and the cheese rides the board where it was saved",
+              list(sw("QWhere"))[0] == 1 and list(sw("QPlate"))[0] == st["plateRow"]
+              and grab("cheese").get_attach_parent_actor().get_attach_parent_actor() == grab("board").get_attach_parent_actor()
+              and (grab("cheese").get_attach_parent_actor().get_actor_location() - st["cheeseAt"]).length() < 1,
+              where=list(sw("QWhere")), plates=list(sw("QPlate")), row=st["plateRow"],
+              parent=str(grab("cheese").get_attach_parent_actor().get_attach_parent_actor()),
+              at=list(grab("cheese").get_attach_parent_actor().get_actor_location().to_tuple()), was=list(st["cheeseAt"].to_tuple()),
+              board=list(grab("board").get_attach_parent_actor().get_actor_location().to_tuple()), rides=sw("BlockRides"))
         check("after a restart: the tools still dirty and both goals kept",
               dirt("butterKnife") == 2 and dirt("slicer") == 2 and dirt("knife") == 2
               and {"makeSandwich.prep", "makeSandwich.eat"} <= set(goals()))

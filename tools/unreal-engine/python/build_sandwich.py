@@ -74,6 +74,7 @@ DISHES = pp.class_path("/Game/Lunden/Dishes/BPC_LundenDishes")
 TASKS = pp.class_path("/Game/Lunden/Tasks/BPC_LundenTasks")
 MESS = pp.class_path("/Game/Lunden/Kitchen/BP_LundenMess")
 HOB = pp.class_path("/Game/Lunden/Kitchen/BP_LundenHob")  # #3156: the fried egg (build_hob.py, built before this)
+HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #3156: the blocks riding the board are saved as placed things (RememberHome)
 ROOM_PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # #2341: the shared room's table and commands
 ROOM = pp.class_path(ROOM_PATH)
 MAP = "/Script/Engine.BlueprintMapLibrary:"
@@ -108,9 +109,9 @@ CUCUMBER_SPOTS = [(-2.6, -2.4), (2.6, -2.4), (-2.6, 2.4), (2.6, 2.4), (0.0, 0.0)
 COLOURS = {"bread": 0xe8d3a8, "butter": 0xf5e27a, "cheese": 0xf6dc7e, "cucumber": 0x9cc46a}  # lifemodels.js M
 # #2341: cheese and cucumber slices as things of their own (src/cooking.js slice / cut lay them on the board's result spots
 # or beside the block on the worktop; the hand moves them onto the bread, addTopping). PIECES of them at once, the board's
-# eight result spots. Where: 0 on the board's spot, 2 lying loose, 3 in the hand.
+# eight result spots. Where: 0 on the board's spot, 1 on a plate's spot (#3156), 2 lying loose, 3 in the hand.
 PIECES = 8
-PIECE_LOOSE, PIECE_HAND = 2, 3
+PIECE_PLATE, PIECE_LOOSE, PIECE_HAND = 1, 2, 3  # (#3156: 1 on the plate of its QPlate row, as pushSlices lays it)
 PIECE_HAND_AT = (30.0, 8.0, -12.0)  # cm, camera frame (*assumption*, as HAND_AT)
 PIECE_HAND_PITCH = 55.0  # degrees: the held slice tipped towards the eye (*assumption*)
 CHEESE_SLICE = (BREAD[0] * 0.86, BREAD[1] * 0.84, 0.3)  # the shapes of the layers on the bread
@@ -168,12 +169,24 @@ VARIABLES = {
     "BagHome": pp.VEC, "SurfMin": pp.array(pp.VEC), "SurfMax": pp.array(pp.VEC), "Reach": pp.REAL,
     "AimAt": pp.VEC, "AimOk": pp.BOOL, "AimBest": pp.REAL, "QFound": pp.INT, "QSpotFound": pp.INT,
     "Cuts": pp.INT, "Dispensed": pp.INT, "LaidLoose": pp.INT, "PiecesTaken": pp.INT,
+    # #3156: a cheese / cucumber slice on a plate (QWhere 1) is on the plate of this PlateIds row; pieces pushed or laid on a
+    # plate (counts)
+    "QPlate": pp.array(pp.INT), "PiecesPushed": pp.INT, "PiecesPlated": pp.INT,
+    # #3156: the cheese and cucumber slices in the shared room (SharedLife.cs OfferPieces): as the bread slices' Slice*
+    "PieceLive": pp.BOOL, "PieceRevText": pp.STRING, "PieceSent": pp.STRING, "PieceCommand": pp.STRING, "PiecePacket": pp.STRING,
+    "PieceText": pp.STRING, "PieceRows": pp.array(pp.STRING), "PieceRevRow": pp.INT, "PieceApplied": pp.INT, "PieceShared": pp.INT,
+    # #3156: the cheese and the cucumber ride the cutting board (src/items.js: what lies on the board is its child): the
+    # blocks, their grab boxes and export ids, where each was last saved, and how often one was laid on the board / saved
+    "Blocks": pp.array(ACTOR), "BlockBoxes": pp.array(ACTOR), "BlockIds": pp.array(pp.NAME), "BlockLast": pp.array(pp.VEC),
+    "BlockRides": pp.INT, "BlockSaves": pp.INT,
+    "PlateBest": pp.REAL, "PlateTarget": ACTOR,  # (#3156: Retarget's nearest on the plate)
 }
 FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "PlateActor", "Carrier", "SpotAt",
              "BoardRel", "OnBoard", "BlockAt", "OnSurface", "Occupied", "FreeSpot",
              "FreePiece", "FreePieceSpot", "PlacePiece", "ShowPiece", "Busy", "Name", "Station", "SurfaceAim",
              "FreeSpare", "CanPark", "Place", "PlaceSpare", "ShowSpare", "Park", "Swap", "Aim", "SoilPlate",
              "SliceReport", "ShareSlices", "ApplySharedSlices", "SyncSharedSlices", "SaveSandwich",
+             "PieceReport", "SharePieces", "ApplySharedPieces", "FollowBoard",
              "Setup", "Soil", "Goal", "Crumb", "BiteCrumb", "Lay", "LayLoose", "Push", "Bite", "FeedBite", "Retarget",
              "MakePiece", "Use", "Click")
 CONTRACT_TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
@@ -191,7 +204,7 @@ FIELDS = (("bag", "BagLeft", None), ("butter", "ButterG", None), ("cheese", "Che
           ("h", "InHand", "bool"),
           ("lx", "LooseX", None), ("ly", "LooseY", None), ("lz", "LooseZ", None), ("lyaw", "LooseYaw", None))  # (#2341)
 # #2341: a cheese or cucumber slice's values: l1007.sandwich.q<i>.<key>
-PIECE_SAVE = (("k", "QKind", "int"), ("w", "QWhere", "int"), ("s", "QSpot", "int"),
+PIECE_SAVE = (("k", "QKind", "int"), ("w", "QWhere", "int"), ("s", "QSpot", "int"), ("p", "QPlate", "int"),  # (#3156: p)
               ("lx", "QLooseX", None), ("ly", "QLooseY", None), ("lz", "QLooseZ", None), ("lyaw", "QLooseYaw", None))
 # #2341: a spare's values: l1007.sandwich.x<i>.<key>
 SPARE_SAVE = (("w", "XWhere", "shift"), ("s", "XSpot", "int"), ("p", "XPlate", "int"), ("b", "XBites", "int"),
@@ -434,6 +447,8 @@ def share_functions(bp, me):
     g.run(me + "ShowSpare", I=k)
     g.fork(offline, 900).set("SliceLive", False)
 
+    piece_share_functions(bp, me, room)
+
     # SyncSharedSlices(): the shared room's table, five times a second (BeginPlay's timer); then what changed here
     g, _ = pp.function(bp, "SyncSharedSlices")
     g.branch(g.get("Loaded"))
@@ -441,7 +456,131 @@ def share_functions(bp, me):
     offline = g.branch(g.get("Joined", ROOM, shared))
     g.run(me + "ApplySharedSlices", Packet=g.get("Previous", ROOM, shared))
     g.run(me + "ShareSlices")
-    merge(g, [missing, offline], 400).set("SliceLive", False)
+    g.run(me + "ApplySharedPieces", Packet=g.get("Previous", ROOM, shared))  # (#3156)
+    g.run(me + "SharePieces")
+    g = merge(g, [missing, offline], 400)
+    g.set("SliceLive", False)
+    g.set("PieceLive", False)
+
+
+def piece_share_functions(bp, me, room):
+    """#3156: the cheese and cucumber slices in the shared room (unreal/Launcher/SharedLife.cs OfferPieces, its comment has the
+    wire), as the bread slices: the game tells its Q* rows after every change (`shared tp <rev>` and `\tk,w,s,p,x,y,z,yaw` per
+    piece) and rebuilds them from the room's `tp-rev <rev>` and `tp k w s p x y z yaw` rows whenever the rev is new."""
+    # PieceReport() -> Text: `\t<piece>` for each piece there is
+    g, _ = pp.function(bp, "PieceReport", [], [("Text", pp.STRING)])
+    g.set("PieceText", "")
+    kind, i, done = g.loop(g.get("QKind"))
+    g.branch(g.op("Greater_IntInt", A=kind, B=0))
+    q = lambda name: g.item(g.get(name), i)  # noqa: E731
+    ints = [kind, q("QWhere"), g.op("Max", A=0, B=q("QSpot")), g.op("Max", A=0, B=q("QPlate"))]
+    ints += [g.op("Round", A=q(v)) for v in ("QLooseX", "QLooseY", "QLooseZ", "QLooseYaw")]
+    g.set("PieceText", join(g, [g.get("PieceText"), join(g, [g.pure(S + "Conv_IntToString", InInt=v) for v in ints], ",")], "\t"))
+    g.exec = done
+    g.ret(Text=g.get("PieceText"))
+
+    # SharePieces(): what we have now, told once (`shared tp <rev><report>`) while the room's pieces are live
+    g, _ = pp.function(bp, "SharePieces")
+    g.branch(g.get("Loaded"))
+    g.branch(g.get("PieceLive"))
+    report = local_value(g, "Report", pp.STRING, pp.out(g.run(me + "PieceReport"), "Text"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=report, B=g.get("PieceSent")))
+    g.set("PieceCommand", g.pure(S + "Concat_StrStr", A=join(g, ["shared\ttp", g.get("PieceRevText")], "\t"), B=report))
+    shared, _ = room(g)
+    g.branch(pp.out(g.run(ROOM + ":SendShared", target=shared, Command=g.get("PieceCommand")), "Sent"))
+    g.set("PieceSent", report)
+    inc(g, "PieceShared")
+
+    # ApplySharedPieces(Packet): the Shared table's `tp-rev <rev>` and `tp k w s p x y z yaw` rows; a new rev rebuilds the
+    # pieces from them (the one in our hand is HeldPiece)
+    g, p = pp.function(bp, "ApplySharedPieces", [("Packet", pp.STRING)])
+    g.branch(g.pure(S + "NotEqual_StrStr", A=p["Packet"], B=g.get("PiecePacket")))
+    g.set("PiecePacket", p["Packet"])
+    rows = local_value(g, "Rows", pp.array(pp.STRING), split_text(g, p["Packet"], "\n"))
+    g.set("PieceRevRow", -1)
+    g.run(A + "Array_Clear", TargetArray=g.get("PieceRows"))
+    row, i, done = g.loop(rows)
+    fields = local_value(g, "Fields", pp.array(pp.STRING), split_text(g, row, "\t"))
+    count = g.pure(A + "Array_Length", TargetArray=fields)
+    not_rev = g.branch(both(g, ieq(g, count, 2), string_eq(g, g.item(fields, 0), "tp-rev")))
+    g.set("PieceRevRow", i)
+    g = g.fork(not_rev, 300)
+    g.branch(both(g, ieq(g, count, 9), string_eq(g, g.item(fields, 0), "tp")))
+    g.run(A + "Array_Add", TargetArray=g.get("PieceRows"), NewItem=row)
+    g.exec = done
+    offline = g.branch(g.op("GreaterEqual_IntInt", A=g.get("PieceRevRow"), B=0))
+    g.set("PieceLive", True)
+    head = local_value(g, "Head", pp.array(pp.STRING), split_text(g, g.item(rows, g.get("PieceRevRow")), "\t"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(head, 1), B=g.get("PieceRevText")))
+    g.set("PieceRevText", g.item(head, 1))
+    k, done = g.count(0, PIECES - 1)
+    put(g, "QKind", k, 0)
+    g.exec = done
+    g.set("HeldPiece", -1)
+    row, i, done = g.loop(g.get("PieceRows"))
+    g.branch(g.op("Less_IntInt", A=i, B=PIECES))
+    f = local_value(g, "F", pp.array(pp.STRING), split_text(g, row, "\t"))
+    n = [g.pure(S + "Conv_StringToInt", InString=g.item(f, j)) for j in range(1, 9)]
+    for var, v in zip(("QKind", "QWhere", "QSpot", "QPlate"), n[:4]):
+        put(g, var, i, v)
+    for var, v in zip(("QLooseX", "QLooseY", "QLooseZ", "QLooseYaw"), n[4:]):
+        put(g, var, i, g.op("Conv_IntToDouble", InInt=v))
+    g.branch(ieq(g, n[1], PIECE_HAND))
+    g.set("HeldPiece", i)
+    g.exec = done
+    k, done = g.count(0, PIECES - 1)
+    g.run(me + "PlacePiece", I=k)
+    g.run(me + "ShowPiece", I=k)
+    g.exec = done
+    g.set("PieceSent", pp.out(g.run(me + "PieceReport"), "Text"))  # (what the room says is no news to tell it)
+    inc(g, "PieceApplied")
+    g.run(K + "PrintString", InString=join(g, ["LUNDEN_SANDWICH_PIECES_SHARED ", g.get("PieceRevText")]), bPrintToScreen=False,
+          bPrintToLog=True)
+    g.fork(offline, 900).set("PieceLive", False)
+
+
+def follow_function(bp, me):
+    """#3156: FollowBoard(), a timer: the cheese and the cucumber ride the cutting board (src/items.js: what lies on the board
+    is its child and moves with it). A block lying on the board (OnBoard), not in the hand or a pocket, is attached to it;
+    the hand's take attaches it to the view instead and its put-down detaches it. While the board is carried (attached to
+    the view, or its grab box off: in the hand or a pocket) a riding block's grab box is off too; once the board lies again,
+    a block it moved is saved where it is now (BPC_LundenHand.RememberHome, as a placed thing)."""
+    g, _ = pp.function(bp, "FollowBoard")
+    g.branch(g.get("Loaded"))
+    g.branch(valid(g, g.get("Board")))
+    carried = local_value(g, "Carried", pp.BOOL, either(
+        g, g.op("EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Board")),
+                B=g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)),
+        g.op("Not_PreBool", A=g.pure("Actor:GetActorEnableCollision", target=g.get("BoardBox")))))
+    block, k, _ = g.loop(g.get("Blocks"))
+    g.branch(valid(g, block))
+    at = g.pure("Actor:K2_GetActorLocation", target=block)
+    parent = g.pure("Actor:GetAttachParentActor", target=block)
+    loose = g.branch(g.op("EqualEqual_ObjectObject", A=parent, B=g.get("Board")))
+    g.run("Actor:SetActorEnableCollision", target=g.item(g.get("BlockBoxes"), k), bNewActorEnableCollision=g.op("Not_PreBool", A=carried))
+    g.branch(g.op("Not_PreBool", A=carried))
+    g.branch(g.op("Greater_DoubleDouble", A=g.op("Vector_Distance", V1=at, V2=g.item(g.get("BlockLast"), k)), B=0.5))
+    g.run(A + "Array_Set", TargetArray=g.get("BlockLast"), Index=k, Item=at, bSizeToFit=False)
+    inc(g, "BlockSaves")
+    hand_cls = u.load_class(None, pp.class_path(HAND))
+    if hand_cls:
+        hand_path = pp.class_path(HAND)
+        found = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=hand_path)
+        g.branch(valid(g, found))
+        hand = pp.cast_component(g, found, HAND)
+        index = local_value(g, "Index", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("ItemTags", hand_path, hand),
+                                                       ItemToFind=g.item(g.get("BlockIds"), k)))
+        g.branch(g.op("GreaterEqual_IntInt", A=index, B=0))
+        g.run(hand_path + ":RememberHome", target=hand, Placed=True, Index=index, Thing=block, Returned=False)
+    f = g.fork(loose, 600)
+    # (not in the hand (the view) or a pocket (its grab box off); a block the level loaded hangs under its export root)
+    f.branch(both(f, f.op("NotEqual_ObjectObject", A=parent, B=f.pure(G + "GetPlayerCameraManager", PlayerIndex=0)),
+                  f.pure("Actor:GetActorEnableCollision", target=f.item(f.get("BlockBoxes"), k)), f.op("Not_PreBool", A=carried)))
+    f.branch(pp.out(f.run(me + "OnBoard", Thing=block), "Yes"))
+    f.run("Actor:K2_AttachToActor", target=block, ParentActor=f.get("Board"), LocationRule="KeepWorld", RotationRule="KeepWorld",
+          ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    f.run(A + "Array_Set", TargetArray=f.get("BlockLast"), Index=k, Item=at, bSizeToFit=False)
+    inc(f, "BlockRides")
 
 
 def build_functions(bp, me):
@@ -604,15 +743,16 @@ def build_functions(bp, me):
     g.ret(Yes=True)
     g.fork(done, 400).ret(Yes=False)
 
-    # Occupied(Kind, Plate, Spot) -> Yes (#2341): a slice lies there (the worked one or a spare); src/items.js check; on the
-    # board also a cheese or cucumber slice or the block itself
+    # Occupied(Kind, Plate, Spot) -> Yes (#2341): a slice lies there (the worked one or a spare); src/items.js check; also a
+    # cheese or cucumber slice (#3156: on a plate too), on the board the block itself
     g, p = pp.function(bp, "Occupied", [("Kind", pp.INT), ("Plate", pp.INT), ("Spot", pp.INT)], [("Yes", pp.BOOL)])
-    plate = g.branch(ieq(g, p["Kind"], 0))
     kind, i, done = g.loop(g.get("QKind"))
-    g.branch(both(g, g.op("Greater_IntInt", A=kind, B=0), ieq(g, g.item(g.get("QWhere"), i), 0),
-                  ieq(g, g.item(g.get("QSpot"), i), p["Spot"])))
+    g.branch(both(g, g.op("Greater_IntInt", A=kind, B=0), ieq(g, g.item(g.get("QWhere"), i), p["Kind"]),
+                  ieq(g, g.item(g.get("QSpot"), i), p["Spot"]),
+                  either(g, ieq(g, p["Kind"], 0), ieq(g, g.item(g.get("QPlate"), i), p["Plate"]))))
     g.ret(Yes=True)
     g = g.fork(done, 250)
+    plate = g.branch(ieq(g, p["Kind"], 0))
     block = g.branch(g.op("Not_PreBool", A=pp.out(g.run(me + "BlockAt", Spot=p["Spot"]), "Yes")))
     g.fork(block, 300).ret(Yes=True)
     g = merge(g, [g.exec, plate], 400)
@@ -661,12 +801,16 @@ def build_functions(bp, me):
     g.ret(Spot=k)
     g.fork(done, 300).ret(Spot=-1)
 
-    # PlacePiece(I) (#2341): a cheese / cucumber slice in the hand, loose where it was laid, or on its board spot (riding it)
+    # PlacePiece(I) (#2341): a cheese / cucumber slice in the hand, loose where it was laid, or on its spot of the board or
+    # (#3156) a plate, riding it
     g, p = pp.function(bp, "PlacePiece", [("I", pp.INT)])
     root = g.item(g.get("QRoot"), p["I"])
     where = g.item(g.get("QWhere"), p["I"])
     g.branch(g.op("Greater_IntInt", A=g.item(g.get("QKind"), p["I"]), B=0))
     g.run("Actor:K2_DetachFromActor", target=root, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    # (#3156: an unused piece hangs under the sandwich actor, whose X scale shows its bites (0.25 with no sandwich), so a new
+    # piece kept that squeezed width when it was detached; a piece is always its own size)
+    g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=1.0, Y=1.0, Z=1.0))
     held = g.branch(ieq(g, where, PIECE_HAND))
     g.run("Actor:K2_AttachToActor", target=root, ParentActor=g.pure(G + "GetPlayerCameraManager", PlayerIndex=0),
           LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
@@ -681,11 +825,12 @@ def build_functions(bp, me):
           NewRotation=b.op("MakeRotator", Roll=0, Pitch=0, Yaw=b.item(b.get("QLooseYaw"), p["I"])))
     unhide(b, root)
     c = b.fork(on, 600)
-    c.branch(valid(c, c.get("Board")))
-    c.run("Actor:K2_AttachToActor", target=root, ParentActor=c.get("Board"), LocationRule="KeepWorld", RotationRule="KeepWorld",
+    carrier = c.pure(me + "Carrier", result="Thing", Kind=where, Plate=c.item(c.get("QPlate"), p["I"]))
+    c.branch(valid(c, carrier))
+    c.run("Actor:K2_AttachToActor", target=root, ParentActor=carrier, LocationRule="KeepWorld", RotationRule="KeepWorld",
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     c.run("Actor:K2_SetActorRelativeLocation", target=root, bSweep=False, bTeleport=True,
-          NewRelativeLocation=c.pure(me + "SpotAt", result="At", Kind=0, Spot=c.item(c.get("QSpot"), p["I"])))
+          NewRelativeLocation=c.pure(me + "SpotAt", result="At", Kind=where, Spot=c.item(c.get("QSpot"), p["I"])))
     c.run("Actor:K2_SetActorRelativeRotation", target=root, NewRelativeRotation=c.op("MakeRotator", Roll=0, Pitch=0, Yaw=0),
           bSweep=False, bTeleport=True)
 
@@ -713,13 +858,18 @@ def build_functions(bp, me):
     piece = sel("ostskivan", "gurkskivan", ieq(g, g.item(g.get("QKind"), g.op("Max", A=0, B=g.get("HeldPiece"))), 1))
     g.ret(Text=sel(piece, bread, g.op("GreaterEqual_IntInt", A=g.get("HeldPiece"), B=0)))
 
-    # Station(Held) -> Ok (#2341, cooking.js stationReason): the board lies flat (on a worktop), not in the hand
+    # Station(Held) -> Ok (#2341, cooking.js stationReason): the board lies flat (on a worktop), not in the hand. #3156: the
+    # board's own state decides (not attached to the view (the level loads it under its export root), its grab box on): the
+    # hand's HeldActor still names the board
+    # after it is put down (#3118), so a cheese slice laid on the board right after it was refused
     g, p = pp.function(bp, "Station", [("Held", ACTOR)], [("Ok", pp.BOOL)])
     none = g.branch(valid(g, g.get("Board")))
     up = g.call(M_BREAK)
     pp.link(g.pure("Actor:GetActorUpVector", target=g.get("Board")), pp.inp(up, "InVec"))
     g.ret(Ok=both(g, g.op("Greater_DoubleDouble", A=pp.out(up, "Z"), B=0.9),
-                  g.op("NotEqual_ObjectObject", A=p["Held"], B=g.get("Board"))))
+                  g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Board")),
+                       B=g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)),
+                  g.pure("Actor:GetActorEnableCollision", target=g.get("BoardBox"))))
     g.fork(none, 300).ret(Ok=False)
 
     # SurfaceAim() -> sets AimOk / AimAt (#2341): the nearest carry surface (worktops, tables) the view's ray meets within the
@@ -870,11 +1020,13 @@ def build_functions(bp, me):
     merge(g, [none, no, gone, busy], 900).ret(Yes=False)
 
     share_functions(bp, me)
+    follow_function(bp, me)  # #3156
 
     # SaveSandwich(): read the profile right before writing, so its other keys survive; #2341: in a shared room every
-    # change is told (ShareSlices)
+    # change is told (ShareSlices; #3156 SharePieces)
     g, _ = pp.function(bp, "SaveSandwich")
     g.run(me + "ShareSlices")
+    g.run(me + "SharePieces")
     g.branch(g.get("Loaded"))
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
     g.branch(valid(g, saved))
@@ -910,12 +1062,19 @@ def build_functions(bp, me):
     g.run(A + "Array_Add", TargetArray=g.get("PlateBoxes"), NewItem=g.item(found, 0))
     g.exec = done
     g.branch(ieq(g, g.pure(A + "Array_Length", TargetArray=g.get("PlateBoxes")), g.pure(A + "Array_Length", TargetArray=g.get("PlateTags"))))
-    # (#2341: the cheese, the cucumber and the bread bag as things: where they lie decides slicing and the bag's slices)
+    # (#2341: the cheese, the cucumber and the bread bag as things: where they lie decides slicing and the bag's slices;
+    # #3156: the blocks, their grab boxes and ids for FollowBoard)
+    for var in ("Blocks", "BlockBoxes", "BlockIds", "BlockLast"):
+        g.run(A + "Array_Clear", TargetArray=g.get(var))
     for var, id_var in (("CheeseThing", "CheeseId"), ("CucumberThing", "CucumberId"), ("BagThing", "BagId")):
         found = g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=g.pure(S + "Conv_StringToName", InString=g.pure(
             S + "Concat_StrStr", A="carry:", B=g.pure(S + "Conv_NameToString", InName=g.get(id_var)))))
         g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=found), B=0))
         g.set(var, g.pure("Actor:GetAttachParentActor", target=g.item(found, 0)))
+        if var != "BagThing":
+            for array, value in (("Blocks", g.get(var)), ("BlockBoxes", g.item(found, 0)), ("BlockIds", g.get(id_var)),
+                                 ("BlockLast", g.pure("Actor:K2_GetActorLocation", target=g.get(var)))):
+                g.run(A + "Array_Add", TargetArray=g.get(array), NewItem=value)
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
     g.branch(valid(g, saved))
     g.set("Profile", g.get("PlayerId", SAVE, saved))
@@ -988,7 +1147,8 @@ def build_functions(bp, me):
     f.run(me + "Refuse", Text=f.op("SelectString", A=text(f, "boardFull"), B=text(f, "plateFull"), bPickA=ieq(f, p["Kind"], 0)))
 
     # Push(Plate) (#2341, src/cooking.js pushSlices): the board in the hand, at a plate: the slices on the board's result
-    # spots (1-8; spot 0 is the workpiece) onto the plate's free spots, as many as fit
+    # spots (1-8; spot 0 is the workpiece) onto the plate's free spots, as many as fit; #3156: the cheese and cucumber
+    # slices too, after the bread
     g, p = pp.function(bp, "Push", [("Plate", pp.INT)])
 
     def result_spot(h, where, spot):
@@ -999,6 +1159,10 @@ def build_functions(bp, me):
     g = merge(g, [g.exec, no], 200)
     where, i, done = g.loop(g.get("XWhere"))
     g.branch(result_spot(g, where, g.item(g.get("XSpot"), i)))
+    inc(g, "Found")
+    g.exec = done
+    kind, i, done = g.loop(g.get("QKind"))  # (#3156: the cheese and cucumber slices on it too: the board's children)
+    g.branch(both(g, g.op("Greater_IntInt", A=kind, B=0), result_spot(g, g.item(g.get("QWhere"), i), g.item(g.get("QSpot"), i))))
     inc(g, "Found")
     g.exec = done
     none = g.branch(g.op("Greater_IntInt", A=g.get("Found"), B=0))
@@ -1022,6 +1186,17 @@ def build_functions(bp, me):
     put(g, "XSpot", i, g.get("TSpot"))
     g.run(me + "PlaceSpare", I=i)
     inc(g, "Moved")
+    g.exec = done
+    kind, i, done = g.loop(g.get("QKind"))  # (#3156)
+    g.branch(both(g, g.op("Greater_IntInt", A=kind, B=0), result_spot(g, g.item(g.get("QWhere"), i), g.item(g.get("QSpot"), i))))
+    g.set("TSpot", g.pure(me + "FreeSpot", result="Spot", Kind=1, Plate=p["Plate"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("TSpot"), B=0))
+    put(g, "QWhere", i, PIECE_PLATE)
+    put(g, "QPlate", i, p["Plate"])
+    put(g, "QSpot", i, g.get("TSpot"))
+    g.run(me + "PlacePiece", I=i)
+    inc(g, "Moved")
+    inc(g, "PiecesPushed")
     g.exec = done
     g.run(me + "SoilPlate", Index=p["Plate"], Level=USED)
     inc(g, "Pushed")
@@ -1082,8 +1257,8 @@ def build_functions(bp, me):
     g.fork(held, 600).ret(Given=False)
 
     # Retarget(Hit, Held, HasHeld) -> Target (#2341): the hand's aim at a plate lands on its grab box, which covers what lies
-    # on it; a slice on that plate within PLATE_AIM of the view's line is meant instead (as build_sausages.py), unless a
-    # slice is held (laid on the plate) or the board is (pushed onto it)
+    # on it; the slice (#3156: or cheese / cucumber slice) on that plate nearest the view's line, within PLATE_AIM, is meant
+    # instead (as build_sausages.py), unless a slice is held (laid on the plate) or the board is (pushed onto it)
     g, p = pp.function(bp, "Retarget", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)], [("Target", ACTOR)])
     g.set("Found", g.pure(A + "Array_Find", TargetArray=g.get("PlateBoxes"), ItemToFind=p["Hit"]))
     skip = [g.branch(g.op("GreaterEqual_IntInt", A=g.get("Found"), B=0))]
@@ -1098,16 +1273,32 @@ def build_functions(bp, me):
                    B=h.pure("PlayerCameraManager:GetCameraLocation", target=cam))
         return h.op("VSize", A=h.op("Subtract_VectorVector", A=rel, B=h.op("Multiply_VectorFloat", A=ahead,
                                                                            B=h.op("Dot_VectorVector", A=rel, B=ahead))))
-    other = g.branch(both(g, lying(g), ieq(g, g.get("Where"), 1), ieq(g, g.get("PlateI"), g.get("Found")),
-                          g.op("Less_DoubleDouble", A=across(g, g.get("Bread")), B=PLATE_AIM)))
-    g.ret(Target=g.get("Pick"))
-    g = g.fork(other, 300)
+    # (#3156: the nearest of the slices and the cheese / cucumber slices on that plate, a piece only while none is held)
+    g.set("PlateBest", PLATE_AIM)
+    g.set("PlateTarget", p["Hit"])
+
+    names = iter(("AcrossA", "AcrossB", "AcrossC"))
+
+    def nearer(h, thing, pick):
+        d = local_value(h, next(names), pp.REAL, across(h, thing))
+        far = h.branch(h.op("Less_DoubleDouble", A=d, B=h.get("PlateBest")))
+        h.set("PlateBest", d)
+        h.set("PlateTarget", pick)
+        return far
+    worked = g.branch(both(g, lying(g), ieq(g, g.get("Where"), 1), ieq(g, g.get("PlateI"), g.get("Found"))))
+    far = nearer(g, g.get("Bread"), g.get("Pick"))
+    g = merge(g, [g.exec, worked, far], 300)
     where, i, done = g.loop(g.get("XWhere"))
     g.branch(both(g, ieq(g, where, 1), ieq(g, g.item(g.get("XPlate"), i), g.get("Found"))))
-    g.branch(g.op("Less_DoubleDouble", A=across(g, g.item(g.get("XBread"), i)), B=PLATE_AIM))
-    g.ret(Target=g.item(g.get("XPick"), i))
+    nearer(g, g.item(g.get("XBread"), i), g.item(g.get("XPick"), i))
     g = g.fork(done, 600)
-    g.ret(Target=p["Hit"])
+    held = g.branch(g.op("Less_IntInt", A=g.get("HeldPiece"), B=0))
+    kind, i, done = g.loop(g.get("QKind"))
+    g.branch(both(g, g.op("Greater_IntInt", A=kind, B=0), ieq(g, g.item(g.get("QWhere"), i), PIECE_PLATE),
+                  ieq(g, g.item(g.get("QPlate"), i), g.get("Found"))))
+    nearer(g, g.item(g.get("QRoot"), i), g.item(g.get("QPick"), i))
+    g = merge(g, [done, held], 800)
+    g.ret(Target=g.get("PlateTarget"))
     merge(g, skip, 900).ret(Target=p["Hit"])
 
 
@@ -1205,7 +1396,20 @@ def build_functions(bp, me):
     put(b, "QSpot", b.get("HeldPiece"), b.get("QSpotFound"))
     piece_done(b)
     y += 500
+    # #3156: onto a plate's first free spot (life.js putOn; food on a clean plate leaves it used)
     c = b.fork(no_board, y)
+    c.set("Found", plate_hit(c))
+    no_plate = c.branch(c.op("GreaterEqual_IntInt", A=c.get("Found"), B=0))
+    c.set("QSpotFound", c.pure(me + "FreeSpot", result="Spot", Kind=1, Plate=c.get("Found")))
+    refuse(c, me, "plateFull", y + 150)(c.branch(c.op("GreaterEqual_IntInt", A=c.get("QSpotFound"), B=0)))
+    put(c, "QWhere", c.get("HeldPiece"), PIECE_PLATE)
+    put(c, "QPlate", c.get("HeldPiece"), c.get("Found"))
+    put(c, "QSpot", c.get("HeldPiece"), c.get("QSpotFound"))
+    inc(c, "PiecesPlated")
+    c.run(me + "SoilPlate", Index=c.get("Found"), Level=USED)
+    piece_done(c)
+    y += 500
+    c = c.fork(no_plate, y)
     c.run(me + "SurfaceAim")
     nowhere = c.branch(both(c, c.get("AimOk"), c.op("Not_PreBool", A=p["Carry"])))
     aim = c.call(M_BREAK)
@@ -1461,6 +1665,7 @@ def build_blueprint():
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
     g.run(K + "K2_SetTimer", FunctionName="SyncSharedSlices", Time=0.2, bLooping=True)  # #2341
+    g.run(K + "K2_SetTimer", FunctionName="FollowBoard", Time=0.1, bLooping=True)  # #3156
     pp.compiled(bp)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -1597,6 +1802,7 @@ def build_level(cls, spec, contract):
         # #2341: the cheese and cucumber slices, the bag's home, the carry surfaces and the hand's reach
         "QRoot": [x["root"] for x in pieces], "QCheeseL": [x["cheese"] for x in pieces], "QCucL": [x["cucumber"] for x in pieces],
         "QPick": [x["pick"] for x in pieces], "QKind": [0] * PIECES, "QWhere": [0] * PIECES, "QSpot": [0] * PIECES,
+        "QPlate": [0] * PIECES,  # (#3156)
         **{var: [0.0] * PIECES for var in ("QLooseX", "QLooseY", "QLooseZ", "QLooseYaw")},
         "HeldPiece": -1, "PieceHandAt": u.Vector(*PIECE_HAND_AT), "BagHome": u.Vector(*spec["bagHome"]),
         "SurfMin": [u.Vector(*lo) for lo, _ in spec["surfaces"]], "SurfMax": [u.Vector(*hi) for _, hi in spec["surfaces"]],
