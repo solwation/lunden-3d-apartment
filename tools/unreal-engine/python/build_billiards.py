@@ -489,6 +489,11 @@ def play_graphs(bp, base, c, texts):
     g.set("Acc", g.op("FMin", A=physics.f(g, "Add", A=g.get("Acc"), B=dt), B=c["maxFrame"]))
     g.set("Steps", g.op("FFloor", A=physics.f(g, "Divide", A=g.get("Acc"), B=c["step"])))
     _, stepped = g.count(1, g.get("Steps"))
+    # #3318: a step with every ball at rest and the cue ball on the table changes nothing (velocities under stopSpeed are
+    # zeroed by the step itself), but it is 2 substeps x 2 passes x 120 pairs of Blueprint calls, 120 times a second:
+    # about 100 ms a frame in PIE. So the fixed-step clock runs on as before and only the empty steps are skipped.
+    g.branch(g.op("BooleanOR", A=g.pure(base + "IsMoving", result="Moving"),
+                  B=g.op("Not_PreBool", A=g.item(g.get("Active"), 0))))
     g.run(base + "PhysicsStep")
     h = g.fork(stepped, 500)
     h.set("Acc", physics.f(h, "Subtract", A=h.get("Acc"), B=physics.f(h, "Multiply", A=h.op("Conv_IntToDouble", InInt=h.get("Steps")), B=c["step"])))

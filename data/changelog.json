@@ -1,4 +1,5 @@
 [
+  {"id": 2405, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet går det jämnare, eftersom biljardbordet inte längre räknar på kulorna när de ligger still.", "issues": [3318]},
   {"id": 2404, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet fäller du upp toalettlocket, spolar och river av toapapper som du kan spola ner.", "issues": [3346]},
   {"id": 2403, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan en harpunerad fisk slita sig om någon annan redan fångat den, och simmar du hamnar fångsten på stranden.", "issues": [3343]},
   {"id": 2402, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet ser och kan andra spelare ta vapen och redskap som du lagt ifrån dig: sabeln, blastrarna, trollstavarna, bågen, harpunen, kikaren, sprayburkarna och geväret.", "issues": [3343]},

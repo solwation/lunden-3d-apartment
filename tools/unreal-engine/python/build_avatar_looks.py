@@ -1898,6 +1898,8 @@ def build_mirror(looks):
                    "ActiveFallback": BP.get_object_reference_type(u.MaterialInterface),
                    "BestScore": REAL, "BestIndex": INT, "BestCentre": VECTOR, "BestNormal": VECTOR,
                    "ActiveIndex": INT, "Burst": INT, "SinceResolve": REAL,
+                   # #3317: where the last capture was taken from, and the frame parity of a still view
+                   "CapturedAt": VECTOR, "CapturedDir": VECTOR, "CaptureOdd": BOOL,
                    # #3137: the capture's target, fitted by FitTarget
                    "MirrorTarget": BP.get_object_reference_type(u.TextureRenderTarget2D)})
     BP.compile_blueprint(bp)
@@ -2097,6 +2099,16 @@ def build_mirror(looks):
     seen, _ = fn.branch(fn.any(fn.f("PrimitiveComponent:WasRecentlyRendered", self_=fn.get("ActiveGlass"), Tolerance=0.25),
                                fn.f(M + "Greater_IntInt", A=fn.get("Burst"), B=0)))
     fn.cur = seen  # only while the glass in use is on screen (or just became the one in use): one extra scene render
+    # #3317: the capture is a whole second scene render (5-6 ms GPU at Hög in PIE, most of it per view, not per pixel: a half
+    # size target saved under 2 ms, every other frame about half). While the reflected eye stands still (no move, no turn,
+    # no burst) every other frame is captured; any movement captures every frame, so the picture never lags a step.
+    still = fn.all(fn.f(M + "Less_DoubleDouble", A=fn.f(M + "Vector_Distance", V1=fn.get("CapturedAt"), V2=where), B=0.1),
+                   fn.f(M + "Greater_DoubleDouble", A=fn.f(M + "Dot_VectorVector", A=fn.get("CapturedDir"), B=forward), B=0.999999),
+                   fn.f(M + "LessEqual_IntInt", A=fn.get("Burst"), B=0))
+    fn.set("CaptureOdd", fn.f(M + "Not_PreBool", A=fn.get("CaptureOdd")))
+    fn.cur, _ = fn.branch(fn.any(fn.f(M + "Not_PreBool", A=still), fn.get("CaptureOdd")))
+    fn.set("CapturedAt", where)
+    fn.set("CapturedDir", forward)
     fn.exec_call(me + "FitTarget")
     fn.exec_call("SceneCaptureComponent2D:CaptureScene", self_=fn.get("Capture"))
     fn.finish()

@@ -123,6 +123,9 @@ tools/unreal-engine/python/lamp_emissive.py    BP_LundenLamp drives its exported
 tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade slots, fade, power cut and late geometry (#2460); the late
                                    node binds within 1.5 game seconds (#3318); run with -WithRhi in real time: its fade
                                    deadline is in wall-clock seconds, so -FixedFps 20 on a slow GPU fails LIVE_FADE_DID_NOT_COMPLETE
+tools/unreal-engine/tests/measure_frame_cost.py (#3317, #3318) PIE frame-cost A/B with the CSV profiler (mode in
+                                   Saved/Perf3317/mode.txt: `all` mirror/post passes/clouds/light functions/ticks/figure,
+                                   `mirror` capture size and rate, `ticks` TickActors per class group); results in Saved/Perf3317
 tools/unreal-engine/export-clubhouse.js       export (#2352, #2675): the clubhouse shell, rooms (hall, BIO, BILJARD with DJ podium,
                                    SPEL), furniture, posters, lights, signs and both portals as `interaction.clubhouse` boxes
 tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text signs and the local door portals into the Interaction level;
@@ -159,6 +162,9 @@ tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_L
                                    16 balls, a table cue, the board with mode/rack buttons and four picks; --check. #3000: the
                                    held cue, the impact sounds, WBP_LundenCuePower and the table's blocked prompt (see "Billiards:
                                    numerals, the cue in the hand, sounds and the power meter")
+                                   #3318: `Advance` keeps the web's fixed-step clock but skips `PhysicsStep` while no ball moves
+                                   and the cue ball is on the table (such a step changes nothing); the empty steps cost about
+                                   90 ms a frame of TickActors in PIE (`tests/measure_frame_cost.py`, mode `ticks`)
 tools/unreal-engine/python/billiard_look.py (#3000) M_LundenBilliardBall: the web's numerals and stripes from the sphere-local normal,
                                    the numeral atlas T_LundenBilliardNumbers (clubhouse-textures/BilliardNumbers.png, baked by
                                    export-clubhouse-textures.mjs from the web's own canvas); colour, number and stripe as custom data;
@@ -5722,6 +5728,12 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   requires the refit. **Cost:** one extra scene render at the target's size while the mirror is seen, and
   `r.AllowGlobalClipPlane=True` (#2291's own commented section in `DefaultEngine.ini`), which adds the clip-plane test
   to every base-pass vertex shader; without it the wall behind the glass would hide the reflection.
+  **Rate (#3317):** measured with `tests/measure_frame_cost.py` (PIE, Hög, 672 x 470, eye 1 m before the hall glass), the
+  capture cost 5.7 ms GPU of 13.6 ms; driving the same capture at 3/4 or half size saved under 2 ms (within the shared
+  GPU's noise: the cost is mostly per view, shadows, Nanite and sky light, not per pixel), every other frame about half.
+  So the size stays as #3137 set it, and while the reflected eye stands still (under 0.1 cm and no turn since the last
+  capture, no burst) `Update` captures every other frame (`CapturedAt`, `CapturedDir`, `CaptureOdd`); any movement
+  captures every frame.
 - **The room's light in the mirror (#2904, #2948).** The glasses were black indoors because the ambient and window
   light is a post-process material (`M_LundenWindowDaylight` on the sky's `Weather` component), not light in the scene;
   the game uses no Lumen at any graphics level. A capture's default source (`SCS_SceneColorHDR`) is copied before
