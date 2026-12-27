@@ -72,6 +72,7 @@ import player_parts as pp
 import cat_audio
 import cat_care
 import cat_fade  # #3192
+import cat_life  # #3192
 import cat_keep  # #2344
 import cat_lure  # #2344
 import cat_toy  # #3183
@@ -178,13 +179,13 @@ STATE = {
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE, **cat_care.VARIABLES, **cat_keep.VARIABLES,
              **cat_weapons.variables(ACTOR), **cat_lure.variables(ACTOR, V),
-             **cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class()))}
+             **cat_toy.variables(ACTOR, BP.get_object_reference_type(u.DecalComponent.static_class())), **cat_life.variables(ACTOR)}
 FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "StartLeaveFrom", "LeaveStep", "Step",
              "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy",
              "PlayStep", "SitStep", "CheckMiele", "Adopt", "OutdoorState", "Release",
              "Meow", "MeowWithSpread", "MeowEvery", "ReleasedMeow", "FishLying", "FishTurn", "FishChew", "FishStep",
              "Purr", "StopPurr", "CarryPurr", "TailStep", "GroomStep", "Hurt", "HurtStep", "Scare", "Say", "PenalizeScore", "CountStat", "CountCat", "CountThing", "PhotoOnce", "PhotoDue", "CheckCatButt",
-             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS + cat_weapons.FUNCTIONS + cat_lure.FUNCTIONS
+             "LoadDaily", "KeepDaily", "MieleScore", "KittenPounce", "PounceStep", "FadeTo", "ClearFade") + cat_toy.FUNCTIONS + cat_life.FUNCTIONS + cat_care.FUNCTIONS + cat_keep.FUNCTIONS + cat_weapons.FUNCTIONS + cat_lure.FUNCTIONS
 EVENT = "OnInteractableChanged"
 
 
@@ -400,6 +401,7 @@ def on_changed(bp):
     entry = next(n for n in graph.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
     graph.remove_nodes([n for n in graph.list_all_nodes() if n != entry])
     g = pp.Graph(graph, pp.out(entry, "then"), bp)
+    g.run(ME + "HearDoor", Id=pp.out(entry, "Id"), IsOpen=pp.out(entry, "IsOpen"))  # #3192: src/cat.js onOpen, the ears to the door
     door = g.pure(ARRAY + "Array_Find", TargetArray=g.get("DoorIds"), ItemToFind=pp.out(entry, "Id"))
     g.branch(op(g, "BooleanAND", A=op(g, "GreaterEqual_IntInt", A=door, B=0), B=op(g, "Not_PreBool", A=g.get("Carried"))))  # (#2656: not from the arms)
     g.branch(op(g, "BooleanOR", A=g.get("Visible"), B=op(g, "LessEqual_DoubleDouble", A=g.get("AwayFor"), B=0.0)))  # #2938: hurt, it keeps away
@@ -797,6 +799,7 @@ def step(bp):
     z.branch(near)
     z.set("Waking", True)
     z.set("WakeT", 0.0)
+    z.run(ME + "Hear", At=player_location(z))  # #3192: restBehave's hear(eye)
     z.set("NextMeow", op(z, "Add_DoubleDouble", A=z.get("MeowWake0"),
                          B=op(z, "Multiply_DoubleDouble", A=op(z, "RandomFloat"), B=z.get("MeowWakeSpread"))))  # #2938
     z.set("Wakes", op(z, "Add_IntInt", A=z.get("Wakes"), B=1))
@@ -1419,7 +1422,7 @@ def hurt_step(bp):
 
 def control_class():
     signature = hashlib.sha256(b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n")
-                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_keep.__file__, cat_toy.__file__, cat_weapons.__file__, cat_lure.__file__))).hexdigest()  # #2956, #3192
+                                        for f in (__file__, cat_care.__file__, cat_fade.__file__, cat_life.__file__, cat_keep.__file__, cat_toy.__file__, cat_weapons.__file__, cat_lure.__file__))).hexdigest()  # #2956, #3192
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, "Lunden.IndoorCatGraph") == signature:
         return existing.generated_class()
@@ -1503,6 +1506,7 @@ def control_class():
     fish_step(bp, hob_class, oven_class)
     cat_toy.functions(bp, ME, {"op": op, "both": both, "split": split, "figure_location": figure_location, "figure_actor": figure_actor,
                                 "face_yaw": face_yaw, "ACTOR": ACTOR, "BP": BP, "WALK": WALK, "LOOK": LOOK, "BAT": PLAY_FIRST + 2})
+    cat_life.functions(bp, ME, {"op": op, "both": both, "figure_actor": figure_actor})  # #3192: the ears and the tail's spring
     step(bp)
     cat_keep.build(bp, ME, figure_actor, WASH)  # #2344: keep.js `cat`, the cat after a restart
     pp.compiled(bp)
@@ -1514,9 +1518,11 @@ def control_class():
     graph.set("Oven", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(OVEN)))
     graph.set("NerfActors", graph.pure("GameplayStatics:GetAllActorsWithTag", Tag=NERF_TAG, result="OutActors"))  # #2938
     cat_weapons.begin_play(graph)  # #2344
+    cat_life.begin_play(graph)  # #3192: the figures' post-process AnimBlueprints find the controller
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 400)
     graph.run(ME + "Step", Dt=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "KeepStep", Dt=pp.out(tick, "DeltaSeconds"))  # #2344
+    graph.run(ME + "LifeStep", Dt=pp.out(tick, "DeltaSeconds"))  # #3192
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, "Lunden.IndoorCatGraph", signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -1542,6 +1548,12 @@ def build(import_dir):
         rigs.append((rig, clips, want))
     clip_count = len(spec["kitten"]["clipNames"])  # #2937: the grown cats and Miele repeat Look in the kittens' game slots
     controller_class = control_class()
+    life_source = hashlib.sha256(Path(cat_life.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:16]
+    for cat, (rig, _, _) in zip(spec["cats"], rigs, strict=True):  # #3192: the ears and the tail over the clips
+        if "life" not in cat:
+            raise RuntimeError("measurements.json interaction.indoorCats has no life bones: re-export with this commit (#3192)")
+        bones = hashlib.sha256(json.dumps(cat["life"], sort_keys=True).encode()).hexdigest()[:16]
+        cat_life.anim_blueprint(cat["zone"], rig, cat["life"], CONTROL, f"{life_source}:{bones}")
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
     if not world:
@@ -1647,6 +1659,7 @@ def build(import_dir):
         # #3183
         "Pounce": float(kit.get("pounce", POUNCE)), "PounceT": -1.0, "Pling": pling,
         "FadeMaterial": cat_fade.build(), "FadeNow": 1.0, "FadeOn": False,  # #3192
+        **cat_life.values(spec),  # #3192
     }
     import paddock_ponies
     values.update(cat_care.place(actors, home, spec, paddock_ponies.heart_material()))  # #2956

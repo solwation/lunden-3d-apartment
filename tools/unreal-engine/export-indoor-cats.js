@@ -8,13 +8,17 @@
 // outdoor cats (catRig) with the clips the indoor cat needs.
 import * as THREE from 'three';
 import { BREEDS, CAT_NAMES, CatSpawner, shapeOf } from '../../src/cat.js';
-import { CAT_FISH, CAT_FURNITURE, CAT_HURT, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_TAIL_UP, CAT_WALK, KITTEN, MIELE } from '../../src/config.js';
+import { CAT_FISH, CAT_FURNITURE, CAT_HURT, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_SURFACE, CAT_TAIL_UP, CAT_WALK, KITTEN, MIELE } from '../../src/config.js';
+import { BEND_POW } from '../../src/catfur.js';
 import { midMonth, sunDirection } from '../../src/daycycle.js';
 import { inWarmZone, sunOnFloor, windowsOf } from '../../src/catrest.js';
 import { rugLift } from '../../src/rugs.js';
 import { catRig } from './export-courtyard-cat.js';
 import { CAT_CLIPS } from './export-outdoor-cats.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
+
+// #3192: the moods' order in the export (Unreal's Mood index)
+const LIFE_MOODS = ['calm', 'sleep', 'alert', 'stalk', 'play', 'cross', 'happy'];
 
 // The indoor cat's clips (the same puppet and samplers as the outdoor cats): sitting it washes (groom) or looks about
 // (the tail round the paws / looking, catlife sitChoice), it sleeps curled up where it rests, and walks off when left alone.
@@ -136,7 +140,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], // #2656: src/ghostcat.js heldCatState's [breed, coat] indices
         weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })), fur: rig.fur,
-        kitten: false, miele: false, ...soundOf(breed, coat, false) });
+        kitten: false, miele: false, ...soundOf(breed, coat, false), life: rig.life });
     }
   }
   const grown = cats.length, miele = BREEDS.find((b) => b.superRare);
@@ -154,7 +158,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       extra.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `indoor cat, ${label}` });
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare || !!breed.superRare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], weight, clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })),
-        fur: rig.fur, kitten, miele: !!breed.superRare, ...soundOf(breed, coat, kitten) });
+        fur: rig.fur, kitten, miele: !!breed.superRare, ...soundOf(breed, coat, kitten), life: rig.life });
     };
     add(miele, miele.coats[0], false, roundCm(miele.weight)); // drawn by her BREEDS weight among the grown cats
     for (const row of cats.slice(0, grown)) {
@@ -197,7 +201,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     }
   });
   return { models, extraModels, rows: {
-    version: 6, source: 'src/cat.js CatSpawner (onOpen, hurt, tailIdle, raiseTail, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
+    version: 7, source: 'src/cat.js CatSpawner (onOpen, hurt, tailIdle, raiseTail, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
     // #2656: petting, carrying and putting down (src/cat.js PET_TIME, src/miele.js MieleHeld with MIELE.held in the camera,
     // releasedBehave's MIELE.linger, CAT_OUTDOOR.stay for a cat put down outdoors), the soft places it may go down on
     carry: { petSeconds: PET_SECONDS, lingerSeconds: MIELE.linger, outdoorStay: CAT_OUTDOOR.stay,
@@ -240,6 +244,13 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     hug: { pullCm: MIELE.pull * 100, squash: MIELE.squash, seconds: MIELE.hugTime * 2.5, squeeze: 0.4, cooldown: MIELE.hugTime * 0.7,
       hearts: 14, heartCm: 4.5, heartLife: 1.6, heartStagger: 0.03 },
     stars: { count: 28, sizeCm: 9, cycle: 1.8 },
+    // #3192: the life layer over the clips (src/catlife.js TailMotion, earYaw; src/cat.js live, hear): the tail's spring and
+    // mood flicks (CAT_LIFE.tail; moods in catlife moodOf's names), the ears towards what it hears (CAT_LIFE.ears; the ear's
+    // rest rotation CAT_SURFACE.ear.rotation, side -1 then +1) and the tail bend's weight along it (catfur.js BEND_POW).
+    // Each cat row's `life` names its bones.
+    life: { tail: { stiff: CAT_LIFE.tail.stiff, damp: CAT_LIFE.tail.damp, follow: CAT_LIFE.tail.follow, max: CAT_LIFE.tail.max,
+      maxLift: CAT_LIFE.tail.maxLift, lift: CAT_LIFE.tail.lift, moods: LIFE_MOODS.map((m) => ({ name: m, ...CAT_LIFE.tail.moods[m] })) },
+    ears: { ...CAT_LIFE.ears, rotation: [...CAT_SURFACE.ear.rotation] }, bendPow: BEND_POW },
     refusal: { cat: 'Katten', kitten: 'Kattungen', miele: 'Miele', tail: ' får inte vara på bordet' },
   } };
 }

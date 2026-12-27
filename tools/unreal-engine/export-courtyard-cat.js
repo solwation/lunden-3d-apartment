@@ -254,8 +254,20 @@ export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, n
   root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([baseBone, ...bones]));
   const animations = clips.map(spec => clip(puppet, bones, matrices, spec, label, catalogue.name));
+  // #3192: the bones the life layer turns (src/cat.js live): the ears (p.ears' order, side -1 then +1), the head blob (the
+  // ears' stimulus is taken in its frame), the tail's rings (root to tip, u = ring / segments) and the tip
+  const partBones = new Map();
+  let at = 0;
+  for (const part of parts) {
+    const n = part === tail ? tailShape(part).tubularSegments + 1 : 1;
+    partBones.set(part, bones.slice(at, at + n).map(bone => bone.name));
+    at += n;
+  }
+  const headBlob = puppet.parts.head.children.find(child => child.isMesh);
+  const life = { ears: puppet.parts.ears.map(ear => partBones.get(ear)[0]), head: partBones.get(headBlob)[0],
+    tail: partBones.get(tail), tip: partBones.get(puppet.parts.tip)[0] };
   return { root, animations, triangles: geometry.index.count / 3, size: puppet.shape.size, source: mesh.userData.source,
-    fur: catFur(furSlots) };
+    fur: catFur(furSlots), life };
 }
 
 /** #2921: src/catfur.js for the Unreal coat master: CAT_LIFE.fur and, per material slot `<prefix>-material-<n>` (n - 1),

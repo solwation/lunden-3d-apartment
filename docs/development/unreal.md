@@ -11020,8 +11020,23 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters
   (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`). *Trade-off:* the coat
   shader's strands and sheen (#2921) are left out for that second.
-  *Unreal differences:* the ears follow the clips' twitch, not a sound or a door (`hear`), and the tail's spring and mood flicks are the clips' calm
-  ones, not driven by its turns (`TailMotion`); the X under the raised tail is not drawn; the dart flies on through the cat
+  #3192: the ears towards what it hears and the tail's spring (`cat_life.py`): each cat zone's rig gets a generated
+  post-process AnimBlueprint (`Generated/IndoorCats/Life/ABP_LundenCatLife_<zone>`, the rig's `post_process_anim_blueprint`),
+  so the clips keep playing in single-node mode. It reads the controller through the figure's owner (BeginPlay makes the
+  controller own every figure) and works on the shown figure only (`LifeOn`, `LifeActor`). `LifeStep` picks the mood
+  (catlife moodOf: asleep, happy, cross, alert, play, calm), hears (`Hear`: a door opening through `HearDoor` in
+  `OnInteractableChanged`, the visitor moving faster than `ears.moving` within `ears.reach` or waking it, the fish, the cup;
+  followed `ears.hold` s) and turns each ear by catlife `earYaw` of the angle in the head bone's frame, about the axis the
+  web's `ear.rotation.y` turns about (bone space). The figure's yaw rate drives `TailMotion`'s spring (1/60 s steps); the
+  other moods' flicks and sway are drawn per window (the same rate, length and share as catlife `bumps`, not hashed); the
+  lift and the posture's share (src/cat.js live: x mix(mix(0.35, 0.15, wrap), 1, stand) by clip) as on the web. The tail is
+  one rigid bone per ring under the rig root, so `LifeRings` turns each ring about ring 0 by bendPoint's yaw and lift at its
+  u (`u^BEND_POW`) in component space: it reads the shown pose and takes away last frame's move to get the clip's ring. The
+  export's `life` row and each cat's `life` bones (version 7). Test: `tests/test_cat_life.py`
+  ([#3192 verification](../verification/3192/README.md)); `tests/cat-life-web.cjs` renders the web halves.
+  *Unreal differences:* the clips already carry the calm flicks and the ears' twitch, so the calm mood adds only the spring
+  and the other moods add their flicks on top; the cross mood's flat ears are not drawn; the tail turns about the cat's up
+  and side axes, not the tail group's own (at most 0.3 rad apart); the X under the raised tail is not drawn; the dart flies on through the cat
   and any dart counts (also another player's); the hurt costs `catShot:dart` / `kittenShot:dart` off the score total (#3129).
   The running stick vacuum triggers `scare` as described under [Crumbs, dust and the stick vacuum](#crumbs-dust-and-the-stick-vacuum-2900).
 - **Petting, the hug, the ring and the words (#2956):** four care clips after the small motions (`CARE_CLIPS`, clips 13 – 16,
@@ -11060,9 +11075,8 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   *Differences:* an outdoor cat that became this one comes back as the ordinary cat (as on the web); the game looks once
   a second, so a change in the last second before quitting is lost. Test: `tests/test_cat_keep.py`
   ([#2344 verification](../verification/2344/keep/README.md)).
-- **Not ported (#2655, #2938):** the fade (a hide instead); the ears and tail life of `src/catlife.js` beyond the clips
-  (#2938's differences above). The coat's strands and sheen (`src/catfur.js`) are ported as
-  for the outdoor cats (#2921).
+- **Not ported (#2655, #2938):** the cross mood's flat ears (#3192's differences above). The fade, the ears and the tail's
+  spring came with #3192; the coat's strands and sheen (`src/catfur.js`) are ported as for the outdoor cats (#2921).
 
 ### Squirrels (#2345, #2663)
 

@@ -16,7 +16,7 @@ const F = CAT_LIFE.fur;
 const num = (x) => Number(x).toFixed(6);
 const vec3 = (a) => `vec3(${a.map(num).join(',')})`;
 export const TAIL_SLACK = 0.3;
-const BEND_POW = 1.6;
+export const BEND_POW = 1.6; // (#3192: also read by the Unreal export)
 
 const head = /* glsl */`
 uniform vec2 uCatFur;
