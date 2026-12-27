@@ -192,7 +192,10 @@ def main(check):
         if any(list(cdo.get_editor_property(name)) != value for name, value in wanted.items()):
             raise RuntimeError("Saved rest exit defaults do not match the export")
     elif check:
-        raise RuntimeError("Stock BPC_LundenRest is missing its current standing-location graph")
+        # #3351: build_player.py rebuilds StandUp without this script's call, but the stamp stays: committed that way, every
+        # later sync stopped here. Say which of the two it is.
+        why = "its stamp is of other inputs" if not current else "StandUp no longer calls ChooseStandingLocation (build_player.py ran after this script)"
+        raise RuntimeError(f"Stock BPC_LundenRest is missing its current standing-location graph: {why}; run build_rest_exit.py and commit the asset")
     else:
         # Disconnect only our old call before recreating the two generated helpers. Stock callers keep StandUp's entry.
         graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])

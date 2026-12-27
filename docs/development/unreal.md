@@ -1656,7 +1656,8 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   clamps the camera manager's view to the spot's yaw ± the kind's yaw and its pitch range (`Rest.clampLook`). E,
   Space or Ctrl get up facing the current view, with level pitch after lying down. Space and Ctrl are read with
   `WasInputKeyJustPressed`; E while resting first lets the hand use a thing in reach, then stands up. After a player rebuild, run
-  `build_rest_exit.py` from the same export or use the standard `sync-import.ps1`. Its independent `--check`
+  `build_rest_exit.py` from the same export or use the standard `sync-import.ps1` before committing the
+  component: a rebuilt `StandUp` has lost its call to `ChooseStandingLocation` (#3351). Its independent `--check`
   verifies the saved rest component. The L1007 sofa prefers a clear position toward the seated view. A safe bed entry
   stays the first choice, and a blocked entry can fall back to a checked nearby point. The original safe entry still
   works on other seats. The live standing capsule must reach walkable ground before enabling movement.
