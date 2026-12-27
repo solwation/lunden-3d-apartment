@@ -1,4 +1,5 @@
 [
+  {"id": 2383, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet ser de andra i rummet dina ost- och gurkskivor, och osten, gurkan och skivorna följer med skärbrädan till tallriken.", "issues": [3156], "group": "kitchen"},
   {"id": 2382, "date": "2026-12-27", "platform": "unreal", "group": "ducks", "text": "I en kommande version av spelet vaknar en sovande gräsand när du springer mot den, även strax efter att den har flugit upp.", "issues": [2345]},
   {"id": 2381, "date": "2026-12-27", "platform": "unreal", "group": "birds", "text": "I en kommande version av spelet skriar måsarna och kraxar kajorna, kråkorna och skatorna, och skrämda måsar larmar, som på webben.", "issues": [2345]},
   {"id": 2380, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken rummen och taken du besökt, och varje nytt rum ger poäng som i webbspelet.", "issues": [2876]},
