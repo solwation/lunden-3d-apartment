@@ -1,0 +1,136 @@
+{
+  "checks": [
+    {
+      "label": "furn_pingping is a carry item",
+      "ok": true,
+      "items": "211"
+    },
+    {
+      "label": "Pingping is in the level",
+      "ok": true,
+      "found": "1"
+    },
+    {
+      "label": "empty hand: no prompt, the right mouse button hugs nothing",
+      "ok": true,
+      "hugs": "0"
+    },
+    {
+      "label": "taken: the plush, the prompt and both arms round him",
+      "ok": true,
+      "plushes": "1",
+      "shown": "Högerklick: krama",
+      "mode": "8"
+    },
+    {
+      "label": "the right mouse button hugs him: pulled in and squashed, hearts rise",
+      "ok": true,
+      "hugs": "1",
+      "mid": "{'location': [34.99999999999999, 0.0, -54.999999999999964], 'scale': [1.077, 0.78, 0.956]}",
+      "held": "[45.00000000000003, 1.0, 1.0]"
+    },
+    {
+      "label": "after the hug: back in place, counted once, one squeak",
+      "ok": true,
+      "hugs": "1",
+      "end": "[45.00000000000003, 1.0]"
+    },
+    {
+      "label": "a press within the cooldown hugs nothing",
+      "ok": true,
+      "hugs": "2"
+    },
+    {
+      "label": "after the cooldown the next press hugs again",
+      "ok": true,
+      "hugs": "3",
+      "counted": "3"
+    },
+    {
+      "label": "put down: the plush, his own size, no prompt, no hug",
+      "ok": true,
+      "plushes": "2",
+      "hugs": "3",
+      "scale": "[1.0, 1.0]"
+    }
+  ],
+  "pictures": [
+    {
+      "name": "home",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Pingping3348\\home.png",
+      "camera": {
+        "location": [
+          391.00000381469727,
+          254.99999523162842,
+          486.9999939459684
+        ],
+        "rotation": [
+          -34.71742170116579,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "held",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Pingping3348\\held.png",
+      "camera": {
+        "location": [
+          391.00000381469727,
+          254.99999523162842,
+          486.9999939459684
+        ],
+        "rotation": [
+          -34.71742170116579,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "hug",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Pingping3348\\hug.png",
+      "camera": {
+        "location": [
+          391.00000381469727,
+          254.99999523162842,
+          486.9999939459684
+        ],
+        "rotation": [
+          -34.71742170116579,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "samples": {
+    "home": [
+      521.0000038146973,
+      254.99999523162842,
+      396.7104196548462
+    ],
+    "actors": [
+      [
+        "furn_pingping",
+        "BP_LundenCameraManager_C_0"
+      ]
+    ],
+    "held_actor": "furn_pingping",
+    "mid": {
+      "location": [
+        34.99999999999999,
+        0.0,
+        -54.999999999999964
+      ],
+      "scale": [
+        1.077,
+        0.78,
+        0.956
+      ]
+    }
+  },
+  "counters": {
+    "pingpingHugs": 3
+  }
+}
