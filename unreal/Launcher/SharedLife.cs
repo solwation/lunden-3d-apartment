@@ -64,7 +64,7 @@ internal sealed class SharedLife
     internal void Reset()
     {
         kitchen.Clear(); chosen.Clear(); states.Clear(); wanted.Clear(); order.Clear();
-        views.Clear(); outbox.Clear(); inflight.Clear(); retries.Clear(); sausageViews.Clear(); frozenViews.Clear();
+        views.Clear(); outbox.Clear(); inflight.Clear(); retries.Clear(); sausageViews.Clear(); frozenViews.Clear(); pieceViews.Clear();
         page = null;
         live = false;
     }
@@ -83,6 +83,7 @@ internal sealed class SharedLife
     }
 
     static bool Mapped(string? type) => Array.FindIndex(Items, i => i.Type == type) >= 0 || type is Slice or Plate or Sausage or Bun
+        || Array.IndexOf(PieceTypes, type) > 0
         || FrozenKind(type) >= 0 || Array.FindIndex(FrozenBoxes, f => f.Box == type) >= 0;
 
     void Read(JsonElement rows, Dictionary<string, Record> into, ISet<string> touched)
@@ -187,6 +188,7 @@ internal sealed class SharedLife
     {
         me = own;
         foreach (string row in SliceRows(own)) yield return row;
+        foreach (string row in PieceRows(own)) yield return row; // #3156: the cheese and cucumber slices
         foreach (string row in SausageRows(own)) yield return row; // #2341: the grill sausages
         foreach (string row in FrozenRows(own)) yield return row; // #2341: the frozen pizzas and pirogs
         foreach (var item in Items)
@@ -507,6 +509,153 @@ internal sealed class SharedLife
         if (parts.Any(x => Text(x, "type") != "butter")) e["prep"] = "assembled";
         else if (parts.Count > 0) e["prep"] = "spread";
         else e.Remove("prep");
+        return e;
+    }
+
+    // --- #3156: the cheese and cucumber slices -----------------------------------------------------------------------------
+    // The web's `cheeseSlice` / `cucumberSlice` instances (src/cooking.js slice / cut lay them on the board's free result
+    // spots or beside the block on the worktop; pushSlices moves them onto a plate; addTopping moves one into a slice of
+    // bread's parts). BP_LundenSandwich has eight of them without ids (its Q* arrays). It tells them as kinds and places
+    // (`shared tp <rev> k,w,s,p,x,y,z,yaw …`) and shows the room's as `tp-rev <rev>` and `tp k w s p x y z yaw` rows: k 1
+    // cheese, 2 cucumber; w 0 on the board's spot s, 1 on the plate of row p (spot s), 2 lying loose at x y z (Unreal cm of
+    // the surface under it) turned yaw degrees, 3 in our hand. As for the slices: a new rev rebuilds the game's, its report
+    // names the rev it has, the same kind and place is unchanged, the same kind moved, one left over is new (an id of our
+    // own range) and one missing went onto a slice of bread or was eaten (`x`; the bread's report adds the part).
+    internal static readonly string?[] PieceTypes = [null, "cheeseSlice", "cucumberSlice"]; // (by kind)
+    internal const int PieceCount = 8; // BP_LundenSandwich PIECES
+    internal readonly record struct PieceState(int K, int W, int S, int P, int X = 0, int Y = 0, int Z = 0, int Yaw = 0)
+    {
+        internal string Row => FormattableString.Invariant($"tp\t{K}\t{W}\t{S}\t{P}\t{X}\t{Y}\t{Z}\t{Yaw}");
+    }
+    sealed record PieceView(List<(string Id, PieceState S)> Pieces)
+    {
+        internal string Sig => string.Join('|', Pieces.Select(v => v.S.Row).Order(StringComparer.Ordinal));
+    }
+    readonly Dictionary<long, PieceView> pieceViews = new();
+    long pieceRev;
+
+    PieceView PieceRoomView(string own)
+    {
+        var all = Effective(own);
+        string? board = BoardId(all);
+        var plates = PlateIds(all);
+        bool Seen(string? carrier) => carrier != null && all.TryGetValue(carrier, out var c)
+            && (Text(c.E["place"], "at") != "hand" || Mine(c.Holder ?? "", own));
+        var list = new List<(string, PieceState)>();
+        bool hand = false;
+        foreach (var (id, r) in all.Where(p => Array.IndexOf(PieceTypes, Text(p.Value.E, "type")) > 0).OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            if (list.Count >= PieceCount) break;
+            int kind = Array.IndexOf(PieceTypes, Text(r.E, "type"));
+            var place = r.E["place"] as JsonObject;
+            string at = Text(place, "at") ?? "";
+            int w, spot = 0, p = 0, x = 0, y = 0, z = 0, yaw = 0;
+            if (at == "hand") { if (hand || !Mine(r.Holder ?? "", own)) continue; hand = true; w = 3; }
+            else if (at == "on" && Number(place, "slot") is double k && k >= 0 && k == Math.Floor(k))
+            {
+                string? parent = Text(place, "parent");
+                int plate = Array.IndexOf(plates, parent);
+                if (parent != null && parent == board && k < BoardSpots && Seen(board)) { w = 0; spot = (int)k; }
+                else if (plate >= 0 && k < PlateSpots && Seen(parent)) { w = 1; spot = (int)k; p = plate; }
+                else continue;
+            }
+            else if (at == "world" && Loose(place, out x, out y, out z, out yaw)) w = 2;
+            else continue; // (in a pocket, on something else: not where the game can show it)
+            list.Add((id, new(kind, w, spot, p, x, y, z, yaw)));
+        }
+        return new(list);
+    }
+
+    IEnumerable<string> PieceRows(string own)
+    {
+        if (!live) yield break;
+        var view = PieceRoomView(own);
+        if (!pieceViews.TryGetValue(pieceRev, out var had) || had.Sig != view.Sig)
+        {
+            pieceViews[++pieceRev] = view;
+            foreach (long old in pieceViews.Keys.Where(r => r < pieceRev - 16).ToArray()) pieceViews.Remove(old);
+        }
+        yield return FormattableString.Invariant($"tp-rev\t{pieceRev}");
+        foreach (var (_, s) in pieceViews[pieceRev].Pieces) yield return s.Row;
+    }
+
+    static bool ParsePiece(string text, out PieceState s)
+    {
+        s = default;
+        var v = text.Split(',');
+        if (v.Length != 8) return false;
+        var n = new int[8];
+        for (int k = 0; k < 4; k++)
+            if (!int.TryParse(v[k], NumberStyles.None, CultureInfo.InvariantCulture, out n[k]) || n[k] > 9) return false;
+        for (int k = 4; k < 8; k++)
+            if (!int.TryParse(v[k], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out n[k]) || Math.Abs(n[k]) > 200000) return false;
+        s = new(n[0], n[1], n[2], n[3], n[4], n[5], n[6], (int)Math.Round(Math.IEEERemainder(n[7], 360)));
+        bool place = s.W switch
+        {
+            0 => s.S < BoardSpots,
+            1 => s.S < PlateSpots && s.P < Plates,
+            2 => s.X / 100.0 >= Bounds[0].Min && s.X / 100.0 <= Bounds[0].Max && s.Z / 100.0 >= Bounds[1].Min
+                && s.Z / 100.0 <= Bounds[1].Max && s.Y / 100.0 >= Bounds[2].Min && s.Y / 100.0 <= Bounds[2].Max,
+            3 => true,
+            _ => false,
+        };
+        if (s.W != 2) s = s with { X = 0, Y = 0, Z = 0, Yaw = 0 };
+        if (s.W is 2 or 3) s = s with { S = 0, P = 0 };
+        else if (s.W == 0) s = s with { P = 0 };
+        return place && s.K is 1 or 2;
+    }
+
+    /// <summary>The game's `shared tp <rev> <piece>…`: what differs from what it was shown becomes records (Next).</summary>
+    internal bool OfferPieces(string[] f, string own)
+    {
+        me = own;
+        if (!live || f.Length < 3 || f.Length > 3 + PieceCount) return false;
+        if (!long.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out long seen)) return false;
+        var game = new List<PieceState>();
+        foreach (string text in f.Skip(3)) { if (!ParsePiece(text, out var s)) return false; game.Add(s); }
+        if (game.Count(s => s.W == 3) > 1 || game.Where(s => s.W is 0 or 1).GroupBy(s => (s.W, s.S, s.P)).Any(g => g.Count() > 1)) return false;
+        if (!pieceViews.TryGetValue(seen, out var was) && !pieceViews.TryGetValue(pieceRev, out was)) return false;
+        var all = Effective(own);
+        string? board = BoardId(all);
+        var plates = PlateIds(all);
+        var left = was.Pieces.ToList();
+        var shown = new List<(string, PieceState)>();
+        var rest = new List<PieceState>();
+        foreach (var s in game)
+        {
+            int k = left.FindIndex(v => v.S == s);
+            if (k >= 0) { shown.Add((left[k].Id, s)); left.RemoveAt(k); } else rest.Add(s);
+        }
+        foreach (var s in rest.ToArray()) // (the same kind somewhere else: moved)
+        {
+            int k = left.FindIndex(v => v.S.K == s.K);
+            if (k < 0) continue;
+            if (all.TryGetValue(left[k].Id, out var now) && PieceRecord(now.E, left[k].Id, s, board, plates) is { } e)
+            { outbox[left[k].Id] = e; shown.Add((left[k].Id, s)); }
+            left.RemoveAt(k); rest.Remove(s);
+        }
+        foreach (var s in rest)
+        {
+            string id;
+            do id = FormattableString.Invariant($"{PieceTypes[s.K]}#{tag + ++serial}"); while (all.ContainsKey(id));
+            if (PieceRecord(null, id, s, board, plates) is not { } e) continue;
+            outbox[id] = e; all[id] = new(e, null); shown.Add((id, s));
+        }
+        foreach (var (id, _) in left) if (all.ContainsKey(id)) outbox[id] = null; // onto a slice of bread (or eaten) here
+        if (seen == pieceRev) pieceViews[pieceRev] = new(shown);
+        return true;
+    }
+
+    /// <summary>Piece `id` as `s` says: its place (a new one is a whole slice: ITEMS' default amount, left out).</summary>
+    static JsonObject? PieceRecord(JsonObject? was, string id, PieceState s, string? board, string?[] plates)
+    {
+        var e = was?.DeepClone() as JsonObject ?? new JsonObject { ["id"] = id, ["type"] = PieceTypes[s.K] };
+        JsonObject place;
+        if (s.W == 3) place = new() { ["at"] = "hand" };
+        else if (s.W == 2) place = World(s.X, s.Y, s.Z, s.Yaw);
+        else if ((s.W == 0 ? board : plates[s.P]) is { } parent) place = new() { ["at"] = "on", ["parent"] = parent, ["slot"] = s.S };
+        else return null; // (the room has no such carrier: the game's own)
+        e["place"] = place;
         return e;
     }
 
