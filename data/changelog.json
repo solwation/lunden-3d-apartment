@@ -1,4 +1,5 @@
 [
+  {"id": 2377, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet har rutschkanans och bänkarnas trä ådring som på webben, och du kommer inte upp på stegen om något står i vägen.", "issues": [3044]},
   {"id": 2376, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du kliva av cykeln eller elsparkcykeln även i en trång gång: du hamnar där du klev på.", "issues": [2357]},
   {"id": 2375, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet glider du nedför branta slänter i Höje ådal, som på webben.", "issues": [3043]},
   {"id": 2374, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du dyka efter blåmusslor i Höje å, slå upp dem mot botten och lägga ner dem eller tillbaka.", "issues": [2969]},
