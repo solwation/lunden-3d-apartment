@@ -74,6 +74,9 @@
                 "preserveEntry": { "type": "boolean" }, "candidates": { "type": "array", "items": { "$ref": "#/$defs/vec3" } }
               } } }
           } },
+        "roofs": { "type": "object", "description": "#2876: the roofs that count as visited (src/roofs.js standingOn, `visit` not false, the OSM backdrop roofs left out): per surface its roof id, plan box and height range in Unreal cm (a disk also its radius)", "required": ["source", "band", "rows"],
+          "properties": { "source": { "type": "string" }, "band": { "type": "number" }, "rows": { "type": "array", "items": { "type": "object", "required": ["id", "min", "max"],
+            "properties": { "id": { "type": "string" }, "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "radius": { "type": "number" } } } } } },
         "respawn": { "type": "object", "description": "#2300: the wake points a death may use (src/respawn.js grid candidates the web accepts), the wake yaw and the src/fall.js blackout timings", "required": ["yaw", "points", "blackout", "source"] }
       }
     },

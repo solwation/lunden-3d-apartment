@@ -16,7 +16,10 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
    Moving to Övre plan and back counts two stair trips (a rest that glides over a level counts its trips too). A rest begun on the sofa counts `sat`, on a bed's lie spot
    `lay`, on a playground swing nothing. The window "Statistik" from the pause menu shows the rows (Steg with its
    metres, Trappturer, Tid i lägenheten, Satt ner, Lagt sig; no Tvättat händerna or Vardagsuppdrag klara at zero)
-   and "0 av 40 medaljer".
+   and "0 av 40 medaljer". #2876: the living room and an upper room count once each in `visited`, then the garage's
+   hall ("g:Garage") and Hus L's lift car ("g:Hiss"); a roof from the export's spawn.roofs counts once in `things.roofs`
+   and twice in `roofs` (on it, on it again, down to the street and back up); the rows "Tak besökta" and
+   "Rum besökta N av 33" show in the web's places.
 2. Byt spelare → B (the map restarts as B): B starts at zero, a tap counts in taps; B's doors stand at 499 (seeded
    through Bump) and one real door opening reaches 500 = Dörrvakt level 1 with today's day; the window shows it.
    #2876: Mackor and Diskat för hand at 0, no Soppåsar utburna; BP_LundenDishwasher.Finish counts dishwasher, a cheese
@@ -336,6 +339,36 @@ def run():
         yield from place(*HALL, 0)
         c3 = yield from flush()
         check("up and down count two stair trips", c3.get("stairs", 0) - c2.get("stairs", 0) == 2, counters=c3)
+        # #2876: rooms visited (src/main.js visitRoom) and roofs (bump('roofs', 1, roof.id)), place_visits.py
+        flat = [k for k in c3 if k.startswith("seen.visited.")]
+        check("#2876: the living room and the upper room count once each", "seen.visited.0:Vardagsrum" in c3
+              and any(k.startswith("seen.visited.1:") for k in c3) and c3.get("things.visited") == len(flat)
+              and c3.get("visited") == len(flat), rooms=flat)
+        yield from place(-30.0, 23.0, -3.0)  # the garage's west hall (GARAGE.rects hallW)
+        yield from place(-18.2, 11.0, 0.0)  # Hus L's lift car at the entrance floor (CORE.lift)
+        yield from place(*HALL, 0)
+        c4 = counters(stats)[0]
+        places = sorted(k[len("seen.visited."):] for k in c4 if k.startswith("seen.visited."))
+        result["rooms"] = places
+        check("#2876: the garage and the lift count as rooms, the living room not again", "g:Garage" in places and "g:Hiss" in places
+              and c4.get("things.visited") == len(places) == c4.get("visited") and len(places) == len(flat) + 2, rooms=places)
+        ids, low, high = (list(stats.get_editor_property(k)) for k in ("RoofIds", "RoofMin", "RoofMax"))
+        roof = next(i for i in range(len(ids)) if high[i].z - low[i].z < 25 and min(high[i].x - low[i].x, high[i].y - low[i].y) > 200)
+        on_roof = u.Vector((low[roof].x + high[roof].x) / 2, (low[roof].y + high[roof].y) / 2, (low[roof].z + high[roof].z) / 2 + half)
+        r0 = counters(stats)[0]
+        for _ in range(2):  # on it twice in a row: one visit; off (on the ground) and on again: a second visit, still one roof
+            pawn.set_actor_location(on_roof, False, True)
+            yield from wait(40)
+        pawn.set_actor_location(u.Vector(287.5, -1200, half), False, True)
+        yield from wait(30)
+        pawn.set_actor_location(on_roof, False, True)
+        yield from wait(40)
+        r1 = counters(stats)[0]
+        result["roof"] = {"id": ids[roof], "at": [on_roof.x, on_roof.y, on_roof.z], "before": r0.get("roofs", 0), "after": r1.get("roofs", 0)}
+        check("#2876: standing on a roof counts it once as a roof, each new stand as a visit", f"seen.roofs.{ids[roof]}" in r1
+              and r1.get("things.roofs", 0) - r0.get("things.roofs", 0) == (0 if f"seen.roofs.{ids[roof]}" in r0 else 1)
+              and r1.get("roofs", 0) - r0.get("roofs", 0) == 2, roof=result["roof"], counters=r1)
+        yield from place(*HALL, 0)
         def at_home():  # the slot's seconds and the ones the next Flush writes (its 2 s timer runs meanwhile)
             return counters(stats)[0].get("seconds", 0) + stats.get_editor_property("PendingSeconds")
 
@@ -371,6 +404,10 @@ def run():
               and f"Trappturer   {c.get('stairs', 0)}" in rows and "Satt ner   1" in rows and "Lagt sig   1" in rows
               and f"Tid i lägenheten   {clock}" in rows and "Tvättat händerna" not in rows
               and "Vardagsuppdrag klara" not in rows, rows=rows, clock=clock)
+        visit_rows = [f"Tak besökta   {c.get('things.roofs', 0)}", f"Rum besökta   {c.get('things.visited', 0)} av 33"]
+        check("#2876: A's window shows the roofs and rooms visited in the web's places", all(line + "\n" in rows for line in visit_rows)
+              and rows.index(visit_rows[0]) < rows.index("Cyklat") and rows.index("Fall") < rows.index(visit_rows[1]) < rows.index("Tid i lägenheten"),
+              rows=rows, want=visit_rows)
         check("A's window medals", count == "0 av 40 medaljer" and "Dörrvakt  ·  Låst" in medals
               and "2 / 500 dörrar öppnade" in medals and medals.rstrip().endswith("Hemlig medalj"), count=count)
         yield from picture(game, "stats-a.png")

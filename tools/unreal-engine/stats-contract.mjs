@@ -6,12 +6,12 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
-import { BICYCLE, CAT_TAIL_UP, FISHING, PLAYER, SCORE, SWIM, WEATHER } from '../../src/config.js';
+import { BICYCLE, CAT_TAIL_UP, CORE, CORE_A, CORE_B, CORE_C, FISHING, GARAGE, PLAYER, SCORE, SWIM, WEATHER } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
-const files = ['src/medalcatalog.js', 'src/stats.js', 'src/boardcatalog.js', 'src/footballcredit.js', 'tools/unreal-engine/stats-contract.mjs']; // (src/main.js and src/player.js: by their rules below)
+const files = ['src/medalcatalog.js', 'src/stats.js', 'src/boardcatalog.js', 'src/footballcredit.js', 'tools/unreal-engine/stats-contract.mjs', 'tools/unreal-engine/room-sound.json']; // (src/main.js and src/player.js: by their rules below)
 const sources = Object.fromEntries(files.map(path => [path, hash(read(path))]));
 
 const medals = MEDALS.map(m => {
@@ -54,6 +54,20 @@ const PENALTY_ROWS = Function(`return ${penaltyRows[1]}`)();
 // Cats found (src/stats.js catFound, BPC_LundenStats.CatFound): `kinds` lists the saved counters that start with
 // `prefix` as "name N" (`sorted`: the largest first, as the web's byVariant); `count` makes the row's value their number.
 const BREEDS = Object.keys(SCORE.breeds).length;
+// #2876: the places that count as rooms (src/main.js visitRoom keys): the flat's rooms per level from the web's own room raster
+// (room-sound.json, src/rooms.js RoomMap.at), the garage's and förråd's (GARAGE.rects, src/garage.js roomAt), and the
+// stairwell and the lift (src/core.js roomAt: 'Trapphus', 'Hiss'); `roomTotal` is main.js setRoomTotal's sum of them.
+const roomSound = JSON.parse(read('tools/unreal-engine/room-sound.json'));
+const flatRooms = roomSound.grids.map(grid => [...new Set([...grid].map(c => c.charCodeAt(0) - 48).filter(c => c > 0))].map(c => roomSound.rooms[c - 1]));
+const garageRooms = [...new Set(GARAGE.rects.map(r => r.room))];
+const ROOM_TOTAL = flatRooms.reduce((n, names) => n + names.length, 0) + garageRooms.length + 2;
+const cm = v => Math.round(v * 1000) / 10;
+const box = (x0, x1, z0, z1) => ({ min: [cm(x0), cm(z0)], max: [cm(x1), cm(z1)] }); // Unreal X, Y in cm
+const visits = { roomTotal: ROOM_TOTAL, flatRooms, core: ['Trapphus', 'Hiss'],
+  // under the courtyard below GARAGE.floor + exposure.feetAboveFloor (player.below), the first rect that holds the feet
+  garageTop: cm(GARAGE.floor + GARAGE.exposure.feetAboveFloor), garage: GARAGE.rects.map(r => ({ room: r.room, ...box(r.x0, r.x1, r.z0, r.z1) })),
+  // the lift's car: Hus L's shaft (CORE.lift), Hus A/B/C's car 2 cm round (src/corehouse.js this.car)
+  lifts: [box(CORE.lift.x0, CORE.lift.x1, CORE.lift.z0, CORE.lift.z1), ...[CORE_A, CORE_B, CORE_C].map(({ car: c }) => box(c.x0 - 0.02, c.x1 + 0.02, c.z0 - 0.02, c.z1 + 0.02))] };
 const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.', sorted: true },
     literal: "['🐈 Katter hittade', `${stats.cats}`, kinds]" }],
   ['✨', 'Ovanliga katter', 'rare'],
@@ -75,6 +89,8 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['🌦', 'Ute i vädret', 'walkRain', { sumParts: true, literal: "['🌦 Ute i vädret', `${['walkRain', 'walkSnow', 'walkHail', 'walkStorm'].reduce(",
     rest: ["[['regn', 'walkRain'], ['snö', 'walkSnow'], ['hagel', 'walkHail'], ['åska', 'walkStorm']]"],
     parts: [['regn', ['walkRain']], ['snö', ['walkSnow']], ['hagel', ['walkHail']], ['åska', ['walkStorm']]] }],
+  // #2876: the roofs stood on, each once (seen.roofs; Unreal's `things.roofs`, place_visits.py)
+  ['🏠', 'Tak besökta', 'things.roofs', { literal: "['🏠 Tak besökta', `${Object.keys(stats.seen.roofs ?? {}).length}`]" }],
   ['🚲', 'Cyklat', 'cycleMetres', { format: 'distance', literal: "['🚲 Cyklat', `${Math.round(stats.cycleMetres)} m`]" }],
   ['🏊', 'Simmat', 'swimMetres', { format: 'distance', literal: "['🏊 Simmat', `${Math.round(stats.swimMetres)} m`" }],
   ['🤿', 'Tid under ytan', 'diveSeconds', { format: 'time', literal: "['🤿 Tid under ytan', fmtTime(stats.diveSeconds)]" }],
@@ -142,6 +158,9 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['🔼', 'Trappturer', 'stairs'],
   ['⚔️', 'Dödade spelare', 'pvpKills'],
   ['🤕', 'Fall', 'falls', { literal: "['🤕 Fall', `${stats.falls ?? 0}`]" }],
+  // #2876: the rooms visited (stats.visited; Unreal's `things.visited`, place_visits.py) of the web's roomTotal
+  ['🏠', 'Rum besökta', 'things.visited', { unit: `av ${ROOM_TOTAL}`, condition: 'stats.visited',
+    literal: "['🏠 Rum besökta', `${Object.keys(stats.visited).length}${roomTotal ? ` av ${roomTotal}` : ''}`]" }],
   ['⏱', 'Tid i lägenheten', 'seconds', { format: 'time', literal: "['⏱ Tid i lägenheten', fmtTime(stats.seconds)]" }],
   ['😬', 'Avdrag', 'penaltyPoints', { prefix: '−', literal: "['😬 Avdrag', `−${Math.round(stats.penaltyPoints ?? 0)}`, PENALTY_ROWS.map(",
     parts: PENALTY_ROWS.map(([word, keys]) => [word, PENALTIES.filter(k => keys.includes(k.split(':')[0])).map(k => `penalties.${k}`)]) }]];
@@ -185,7 +204,13 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "airFryer.onDone = () => { if (vesselContents('airfryer').length) bump('airfried', 1, 'airfryer'); };",
   "fish.onCatEaten = () => bump('catFish');",
   "toaster.onToast = () => bump('toaster', 1, 'toaster');", "fruit.onEaten = (f) => bump('fruit', 1, f.kind);",
-  "chicken.onEaten = () => { bump('chicken');", "else if (thing.kind === 'hood') { thing.toggle(); if (thing.on) bump('hood'); }", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
+  "chicken.onEaten = () => { bump('chicken');",
+  "if (roof && roof.visit !== false && roof.id !== lastRoof && active()) bump('roofs', 1, roof.id);", "if (roof || !player.fall) lastRoof = roof?.id ?? null;",
+  "const roof = outside && player.aloft && !player.fall ? world.roofs.standingOn(player.pos.x, player.pos.z, player.pos.y) : null;",
+  "const under = player.inCore ? `${core.houseAt(player.pos.x, player.pos.z, player.pos.y)} · ${core.roomAt(player.pos.x, player.pos.z, player.pos.y)}`",
+  ": player.below ? `Under gården · ${garage.roomAt(player.pos.x, player.pos.z)}` : player.inPlayroom ? 'Lekstugan · Klubbhuset' : null;",
+  "if (room && active()) visitRoom(`${lvl}:${room}`);", "if (under && !player.inPlayroom && active()) visitRoom(`g:${under.split(' · ')[1]}`);",
+  "setRoomTotal(world.roomMaps.reduce((n, m) => n + new Set(m.rooms.map((r) => r.name)).size, 0) + garage.roomNames.length + 2);", "else if (thing.kind === 'hood') { thing.toggle(); if (thing.on) bump('hood'); }", "if (first) bump(b.kind === 'curtain' ? 'curtains' : 'blinds', 1, b.id);"])
   if (!main.includes(rule)) throw new Error(`src/main.js no longer counts with: ${rule}`);
 if (!main.includes("if (j) { const cm = jumpCm(j.height); bump('scooterJumps'); if (recordBest('scooterJumpCm', cm) && cm >= 50) badge(`🛴 Nytt rekordhopp: ${cm} cm`, false); }"))
   throw new Error('src/main.js no longer counts the scooter jumps as scooter_ride.py does');
@@ -229,12 +254,15 @@ const bumps = {
     "export const catLabel = (breed, coat) => (breed.name === 'huskatt' ? coat.name : `${breed.name} (${coat.name})`);",
     "if (!this.photoTaken && this.petPhase >= 0.7) { this.photoTaken = true; this.photoOnce(); }"],
   'src/outdoorcats.js': ["k.onFound?.(catLabel(c.breed, c.coat), !!c.breed.rare, c.breed.name, false);"],
-  'src/stats.js': ["stats.cats += 1;", "stats.pvpKills = (stats.pvpKills ?? 0) + 1;", "if (rare) stats.rare += 1;", "stats.byBreed[breed] = (stats.byBreed[breed] ?? 0) + 1;",
+  'src/stats.js': ["if (stats.visited[key]) return;\n  stats.visited[key] = true;", "stats.cats += 1;", "stats.pvpKills = (stats.pvpKills ?? 0) + 1;", "if (rare) stats.rare += 1;", "stats.byBreed[breed] = (stats.byBreed[breed] ?? 0) + 1;",
     "stats.byVariant[variantName] = (stats.byVariant[variantName] ?? 0) + 1;",
     "const kinds = Object.entries(stats.byVariant).sort((a, b) => b[1] - a[1])"],
   'src/dishes.js': ["life.bump('washed', 1);"], 'src/dishwasher.js': ["this.life.bump('dishwasher', 1);"],
   'src/blinds.js': ["if (b) b.moved = false;", "if (b.t !== before)", "const first = !b.moved;", "this.onMove?.(b, first);"],
-  'src/waste.js': ["life.bump('rubbishOut', 1);"] };
+  'src/waste.js': ["life.bump('rubbishOut', 1);"],
+  'src/garage.js': ["const rectAt = (x, z) => RECTS.find((r) => inRect(r, x, z)) ?? null;", "roomAt(x, z) { return rectAt(x, z)?.room ?? null; }"],
+  'src/core.js': ["if (x > L.x0 && x < L.x1 && between(z, L.z0, L.z1)) return 'Hiss';", "return `Trapphus · våning ${LABELS[n]}`;"],
+  'src/corehouse.js': ["this.car = [car.x0 - 0.02, car.x1 + 0.02, car.z0 - 0.02, car.z1 + 0.02];", "if (inR(this.car, x, z)) return 'Hiss';"] };
 for (const [path, rules] of Object.entries(bumps))
   for (const rule of rules) if (!read(path).includes(rule)) throw new Error(`${path} no longer counts with: ${rule}`);
 const player = read('src/player.js');
@@ -264,7 +292,7 @@ const catButt = { dist: CAT_TAIL_UP.dist, cone: CAT_TAIL_UP.cone, tailSeconds: 0
   up: Math.round((+ROOT[1] + +BUTT[1]) * 1e4) / 1e4, back: -Math.round((+ROOT[2] + +BUTT[2]) * 1e4) / 1e4 };
 if (main.includes("bump('cooked'")) throw new Error("src/main.js now counts `cooked`: port it to the oven and grill");
 
-const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters };
+const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters, visits };
 const output = new URL('./stats-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

@@ -1,0 +1,103 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "pawn has the shared room and network",
+   "ok": true
+  },
+  {
+   "check": "DOOR_B has a shared-room id",
+   "ok": true,
+   "id": "door_l0_x215_z525"
+  },
+  {
+   "check": "the room's snapshot opened DOOR_B",
+   "ok": true
+  },
+  {
+   "check": "ApplyingDoors is cleared after the room's doors",
+   "ok": true
+  },
+  {
+   "check": "the room's door is not echoed to the room",
+   "ok": true
+  },
+  {
+   "check": "the room's snapshot closed DOOR_B",
+   "ok": true
+  },
+  {
+   "check": "A's own door opening is sent to the room",
+   "ok": true,
+   "wire": "w2"
+  },
+  {
+   "check": "the room's echo of A's door counts nothing",
+   "ok": true
+  },
+  {
+   "check": "A left the room",
+   "ok": true
+  },
+  {
+   "check": "#2876: the living room and the upper room count once each",
+   "ok": true,
+   "rooms": [
+    "seen.visited.0:Vardagsrum",
+    "seen.visited.1:Sovrum 3"
+   ]
+  },
+  {
+   "check": "#2876: the garage and the lift count as rooms, the living room not again",
+   "ok": true,
+   "rooms": [
+    "0:Vardagsrum",
+    "1:Sovrum 3",
+    "g:Garage",
+    "g:Hiss"
+   ]
+  },
+  {
+   "check": "#2876: standing on a roof counts it once as a roof, each new stand as a visit",
+   "ok": true,
+   "roof": {
+    "id": "L-roof",
+    "at": [
+     -1508.75,
+     618.45,
+     1370.5
+    ],
+    "before": 0,
+    "after": 2
+   }
+  },
+  {
+   "check": "#2876: A's window shows the roofs and rooms visited in the web's places",
+   "ok": true,
+   "want": [
+    "Tak besökta   1",
+    "Rum besökta   6 av 33"
+   ]
+  }
+ ],
+ "rooms": [
+  "0:Vardagsrum",
+  "1:Sovrum 3",
+  "g:Garage",
+  "g:Hiss"
+ ],
+ "roof": {
+  "id": "L-roof",
+  "at": [
+   -1508.75,
+   618.45,
+   1370.5
+  ],
+  "before": 0,
+  "after": 2
+ },
+ "total": [
+  77,
+  77
+ ]
+}

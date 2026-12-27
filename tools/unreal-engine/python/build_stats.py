@@ -49,6 +49,7 @@ import medal_pop  # #2877: the spinning medal
 import score_total  # #3252: the score total
 import football_credits  # #2876: per-profile football goal credits from the shared room
 import gym_pump  # #3011: the outdoor gym's arm pump
+import place_visits  # #2876: the rooms and roofs visited
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Stats"
@@ -86,7 +87,7 @@ METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "RecordBest", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
            "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals", "CatFound") + \
-    medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS
+    medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS + place_visits.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 
@@ -830,6 +831,7 @@ def component_lifecycle(bp):
     g.run(SYS + "K2_SetTimer", FunctionName="Flush", Time=FLUSH_SECONDS, bLooping=True)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
     g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
+    g.run(ME + "Visit")  # #2876 (place_visits.py: after Track's Feet and Level)
     g.run(ME + "TickPop", Delta=pp.out(tick, "DeltaSeconds"))  # #2877
     g.run(ME + "TickScore", Delta=pp.out(tick, "DeltaSeconds"))  # #3252
     g.run(ME + "SyncFootballCredits")  # #2876
@@ -851,7 +853,7 @@ def component_lifecycle(bp):
         path.run("Actor:K2_DestroyActor", actor)
 
 
-def build_component(save_class, contract, ids, moves, swings, score, score_widget):
+def build_component(save_class, contract, ids, moves, swings, score, score_widget, visits):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"MedalIds": STRINGS, "MedalNames": STRINGS, "MedalUnits": STRINGS, "MedalCounters": STRINGS,
                       "MedalSecret": pp.array(pp.BOOL), "MedalThresholds": pp.array(pp.INT), "MaxLevel": pp.INT,
@@ -882,11 +884,13 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     score_total.variables(bp, score_widget.generated_class())  # #3252
     football_credits.variables(bp)  # #2876
     gym_pump.variables(bp)  # #3011
+    place_visits.variables(bp)  # #2876
     component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
     cat_found(bp)
     football_credits.functions(bp, types.SimpleNamespace(**globals()), save_class)
     gym_pump.functions(bp, types.SimpleNamespace(**globals()), save_class)
+    place_visits.functions(bp, types.SimpleNamespace(**globals()), save_class)
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
     pp.compiled(bp)
@@ -929,6 +933,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     defaults.set_editor_property("MedalSound", medal_pop.build_sound(PROJECT))  # #2877
     score_total.defaults(defaults, score)  # #3252
     gym_pump.defaults(defaults)  # #3011
+    place_visits.defaults(defaults, visits)  # #2876
     defaults.set_editor_property("BoardsTable", u.StringTableLibrary.get_table_id(table))
     return bp
 
@@ -1087,12 +1092,13 @@ def main(argv):
     if contract["formatVersion"] != 2 or "boardCounters" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
         raise RuntimeError("Invalid stats contract")
     moves, swings = movement_of(m, contract), swings_of(m)
+    visits = place_visits.data(m, contract)  # #2876
     score = json.loads(SCORE_CONTRACT.read_text(encoding="utf-8"))
     if score.get("formatVersion") != 1 or score.get("kind") != "lunden-score-contract":
         raise RuntimeError("Invalid score contract (run score-contract.mjs)")
-    digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings, "score": score}, sort_keys=True).encode())
+    digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings, "score": score, "visits": visits}, sort_keys=True).encode())
     digest.update(json.dumps(gym_pump.constants(), sort_keys=True).encode())  # #3011: src/config.js GYM_PUMP
-    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py", "gym_pump.py"):
+    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py", "gym_pump.py", "place_visits.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
     paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP, score_total.WIDGET)
@@ -1112,7 +1118,7 @@ def main(argv):
         save(pop)
         score_widget = score_total.build_widget(ensure_asset)  # #3252: before the component, as the pop
         save(score_widget)
-        bp = build_component(save_class, contract, ids, moves, swings, score, score_widget)
+        bp = build_component(save_class, contract, ids, moves, swings, score, score_widget, visits)
         save(bp)
         listener = build_listener()
         widget = build_widget()

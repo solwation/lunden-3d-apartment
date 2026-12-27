@@ -3,7 +3,7 @@
 //   * `each`: points per count (SCORE.each); duckFeeds, gymReps and danceSeconds score only their `credited.<key>` counts;
 //   * `daily`: how many of those counts a local day credits (#3011: scorePerDay over the points per count);
 //   * `first` / `again`: points for each distinct thing the first time and for every time after (SCORE.first / again;
-//     less `tasks`, paid per task below, and `visited`, counted as rooms, which Unreal has none of);
+//     less `tasks`, paid per task below; #2876: `visited` is Unreal's `things.visited`, the rooms place_visits.py counts);
 //   * `tasks`: SCORE.tasks' first / again per daily task (#2343): rawScore pays a task's paid completions (taskCounts, Unreal's
 //     SG_LundenTasks Counts) as first + (count - 1) x again, plus taskBonusPoints (Unreal's BonusPoints);
 //   * `penalties`: the deductions and their words (src/stats.js PENALTY_TEXT), by the id penalize counts them under
@@ -37,7 +37,7 @@ const TRANSCRIBED = {
   targetScoreOf: hash(body(read('src/targetscore.js'), 'export function targetScoreOf(s) {', '\n}\n')),
   taskReward: hash(body(statsJs, 'export function taskReward(id) {', '\n}\n')),
 };
-const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks', 'visited']);
+const OTHER = new Set(['duckFeeds', 'gymReps', 'danceSeconds']), SPECIAL = new Set(['tasks']);
 const each = Object.fromEntries(Object.entries(SCORE.each).filter(([k]) => !OTHER.has(k)));
 const daily = { duckFeeds: DUCKS.scorePerDay, gymReps: OUTDOOR_GYM.scorePerDay, danceSeconds: DANCE.scorePerDay };
 for (const k of Object.keys(daily)) {

@@ -516,6 +516,30 @@ export function restExitData(player, rest, idOf = () => null) {
   return { source: 'src/main.js standSpot / standFree; src/player.js isFree / obstacles', rows };
 }
 
+/** #2876: the roofs that count as visited (src/main.js: world.roofs.standingOn, `visit !== false`, bump('roofs', 1, roof.id)),
+ *  as boxes in Unreal cm: the plan box (a disk keeps its centre and radius) and the height range its surface spans
+ *  (sampled 5 x 5, as volumes() does) widened by ROOF_BAND. The OSM backdrop roofs (ids bld-…) are left out: their
+ *  buildings are not in the Unreal world. */
+const ROOF_BAND = 0.1; // m: our choice, the feet's distance from the roof surface that still stands on it (the web: 0.03)
+export function roofVisitData(world) {
+  const rows = [];
+  for (const s of world.roofs?.surfaces ?? []) {
+    const id = String(s.id ?? '');
+    if (!id || id.startsWith('bld-') || s.visit === false) continue;
+    const b = s.r != null ? { x0: s.cx - s.r, x1: s.cx + s.r, z0: s.cz - s.r, z1: s.cz + s.r } : { x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1 };
+    if (![b.x0, b.x1, b.z0, b.z1].every(Number.isFinite)) continue;
+    const ys = [];
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+      const y = typeof s.y === 'function' ? s.y(b.x0 + (b.x1 - b.x0) * i / 4, b.z0 + (b.z1 - b.z0) * j / 4) : s.y;
+      if (Number.isFinite(y)) ys.push(y);
+    }
+    if (!ys.length) continue;
+    rows.push({ id, min: webToUnrealRounded([b.x0, Math.min(...ys) - ROOF_BAND, b.z0]), max: webToUnrealRounded([b.x1, Math.max(...ys) + ROOF_BAND, b.z1]),
+      ...(s.r != null ? { radius: roundCm(s.r * 100) } : {}), ...(s.poly ? { poly: s.poly.map(([x, z]) => webToUnrealRounded([x, 0, z]).slice(0, 2)) } : {}) });
+  }
+  return { source: 'src/roofs.js Roofs.standingOn; src/main.js bump(\'roofs\', 1, roof.id)', band: roundCm(ROOF_BAND * 100), rows };
+}
+
 export function playerData({ world, core, garage, idOf, byZone }) {
   const pw = { ...world, core, garage };
   const player = new Player(pw, new THREE.PerspectiveCamera());
@@ -525,5 +549,5 @@ export function playerData({ world, core, garage, idOf, byZone }) {
   const rest = restData(world, idOf, byZone, legs);
   const restLegsUp = { source: 'src/furniture.js, src/outdoorseats.js spot.legsUp; src/remote-pose.js restState pose 3 (#1237)', legsUp: legs };
   const respawn = respawnData(player);
-  return { surface, rest, restLegsUp, restExit: restExitData(player, rest, idOf), respawn, report: S.report };
+  return { surface, rest, restLegsUp, restExit: restExitData(player, rest, idOf), respawn, roofs: roofVisitData(world), report: S.report };
 }

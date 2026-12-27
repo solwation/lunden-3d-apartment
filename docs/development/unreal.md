@@ -3025,8 +3025,24 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `football-credits` row from `BPC_LundenSharedRoom` every tick, remembers each profile's own connection ids
   (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
   only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
-  (`test_football_credits.py`). Not counted yet: fed river fish, roofs and rooms visited, the secret
-  drawer, the book, Pingping's hugs and laptop clips.
+  (`test_football_credits.py`). Not counted yet, because the feature itself is not in Unreal: the
+  secret drawer (#3285), the laptop's clips (#3221), the toilet's lid, flush and paper (#3346), the book (#3347) and
+  Pingping's hugs (#3348). The web's "Hela kycklingar stekta" (`cooked`) stays at 0: only old web saves have it.
+- **Rooms and roofs visited (#2876, `place_visits.py`).** `VisitRoom` (every tick after `Track`, from `Visit`) is `src/main.js`
+  `visitRoom`: `PlaceAt` gives the web's key with `under` before `lvl`, so a core (the step sensor's core bit, the
+  web's `player.inCore`) is `g:Hiss` in a lift car (contract `visits.lifts`: Hus L's shaft, Hus A/B/C's car) and
+  `g:Trapphus` elsewhere, below `visits.garageTop` (−150 cm) the first `GARAGE.rects` rect that holds the feet is
+  `g:<its room>`, and in the flat the web's room raster (`room-sound.json`) gives `<level>:<room>`. A place the slot has
+  never seen counts `BumpThing("visited", key)`, so `visited` and `things.visited` are the number of rooms and the score
+  pays `SCORE.first.visited` per room, as `rawScore`. `VisitRoof` is the roof count: outdoors (`StepInfo.Outdoor`), on the
+  ground and outside the flat, the first exported roof (`measurements.json` `spawn.roofs`, `export-player.js`
+  `roofVisitData`: each walkable roof surface's id, plan box, a disk's radius and the height range its surface spans,
+  widened by 10 cm) that holds the feet counts `BumpThing("roofs", id)` when it differs from `LastRoof`, which a fall keeps
+  (`lastRoof`). The rows are "Tak besökta" (`things.roofs`, after "Ute i vädret") and "Rum besökta N av 33"
+  (`things.visited` of the contract's `roomTotal`, main.js `setRoomTotal`: 13 flat rooms, 18 garage rooms, Trapphus and
+  Hiss). *Approximations:* a roof is its box and height range, not the surface within 3 cm of the feet; the stairwell is the
+  step sensor's sampled core volume. The OSM backdrop roofs (`bld-…`) are not in the Unreal world and count nothing, and
+  the web's badge line ("Nytt rum: …") is left out. `test_stats` checks two flat rooms, the garage, the lift and a roof.
 - **Fruit, toasts, chicken pieces and the hood (#2876).** `build_fruit.py` (`fruit`), `build_toaster.py` (`toaster`) and
   `build_chicken_pieces.py` (`chicken`) already counted through `CountStat`; their rows "Frukt uppäten", "Rostningar i
   brödrosten" and "Kycklingbitar uppätna" now show, always, in the web's places. `oven_hood.py` `UseHood` counts `hood` when
@@ -3096,15 +3112,15 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only the rows above are counted; the web's other rows (roofs, rooms …;
-  see "Other features' counters" and #2876)
-  are not shown until their events are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets,
+  the toilet, the book, Pingping and the laptop's clips; see "Other features' counters") are not shown until their
+  features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
   progress bar and no medal bonus points yet (#3160). A removed player's board row
   stays on the server, as on the web.
 - **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
-  (`each`; `first` / `again`, less `tasks`, paid per task below, and `visited`, which Unreal has none of; the
+  (`each`; `first` / `again`, less `tasks`, paid per task below; `visited` is the rooms of `place_visits.py`; the
   flat `penalties` and their words) and runs the web's own `rawScore` / `totalScore` on a fixture. On `BPC_LundenStats`:
   `RawScore(Stats)` is `rawScore` for the saved counters: each counter × `each`, for each `first` key the distinct things
   × `first` and the later times × `again`, `pvpRangePoints`, and `SG_LundenNerfTarget.TargetScore` (#3062's daily-capped
