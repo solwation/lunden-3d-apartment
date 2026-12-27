@@ -248,6 +248,23 @@
             "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
             "haunchCm": { "type": "number", "exclusiveMinimum": 0 },
             "snowMonths": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+            "seasons": { "type": "array", "minItems": 1, "description": "#3350: the baked days, summer (each animal's day) first, then its seasonDays in this order; months are SQUIRREL_LIFE.seasons", "items": { "type": "object", "additionalProperties": false, "required": ["name", "start", "month", "months"], "properties": { "name": { "type": "string" }, "start": { "type": "string" }, "month": { "type": "integer", "minimum": 1, "maximum": 12 }, "months": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } } } } },
+            "nuts": {
+              "type": "object", "additionalProperties": false,
+              "description": "#3350: the game's own NutField (squirrelbrain.js NutField, pickNutSpot, nutpaths.js): its places in Unreal cm with the ground's height, and SQUIRRELS.maxNuts, life, respawn, heap, heapRadius, nutNearPlayer and nutBias.",
+              "required": ["preferred", "spots", "maxNuts", "lifeSeconds", "respawnSeconds", "heap", "heapRadiusCm", "nearPlayerCm", "bias"],
+              "properties": {
+                "preferred": { "type": "array", "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } },
+                "spots": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } },
+                "maxNuts": { "type": "integer", "minimum": 1 },
+                "lifeSeconds": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "respawnSeconds": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "heap": { "type": "number" },
+                "heapRadiusCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "nearPlayerCm": { "type": "number" },
+                "bias": { "type": "number" }
+              }
+            },
             "scare": {
               "type": "object", "additionalProperties": false,
               "description": "#2947: the scare (squirrelbrain.js scared / frighten, #1698) for squirrel_scare.py: SQUIRRELS.touch, scareReach, scareSpeed, roseFor, scareTime, flee and run, and each look's speed, shy range and calm, in the animals' order.",
@@ -293,6 +310,7 @@
                   "clips": { "type": "array", "items": { "type": "object", "required": ["name", "seconds"], "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "exclusiveMinimum": 0 } } } },
                   "seconds": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
                   "fullKeys": { "type": "integer", "minimum": 1, "description": "Keys of the whole reduced web day before the loop" },
+                  "seasonDays": { "type": "array", "description": "#3350: each season's day after summer (site.squirrels.seasons), as `day`", "items": { "type": "object", "required": ["times", "cm", "yaw", "roll", "clip", "rate"] } },
                   "day": {
                     "type": "object", "additionalProperties": false,
                     "required": ["times", "cm", "yaw", "roll", "clip", "rate"],

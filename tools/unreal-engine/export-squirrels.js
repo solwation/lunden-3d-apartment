@@ -1,5 +1,5 @@
 // The web's ten squirrels for Unreal (#2663, part of #2345): each squirrel's look on the web's rigged model with its five
-// clips, and a whole summer day of the web's own Squirrels (src/squirrels.js: the tree graph with every tree's climbing
+// clips, and a whole summer day (#3350: and one day for each other season, SEASON_DAYS) of the web's own Squirrels (src/squirrels.js: the tree graph with every tree's climbing
 // frame from src/squirrelclimb.js, the NutField and each animal's SquirrelBrain) baked on the site the export builds, with
 // nobody near. The game plays the day by the shared sky hour (squirrels.py), so every Windows player sees the same
 // squirrel climbing the same trunk at the same hour.
@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Squirrels, squirrelRigGeometry } from '../../src/squirrels.js';
-import { SQUIRRELS as C, SEASON } from '../../src/config.js';
+import { SQUIRRELS as C, SEASON, SQUIRREL_LIFE } from '../../src/config.js';
+import { pickNutSpot } from '../../src/squirrelbrain.js';
 import { treeFeet, southTreeFeet, treeForms, aoTrees, parkGround, renderedTerrainY } from '../../src/surroundings.js';
 import { onRoad, onVehicle, onWalk } from '../../src/roads.js';
 import { onParkPath } from '../../src/riverpark.js';
@@ -21,6 +22,18 @@ const HAUNCH = 0.065; // m: squirrels.js HAUNCH, the group's origin behind the b
 // The baked day: 15 July 2027 from local midnight (Europe/Stockholm, UTC+2), so the brains' wall clock (homeS) is that
 // day's and the hour is the time of day. Warm from 22:00 the day before: midnight finds every squirrel asleep in its drey.
 export const BAKE_DAY = { start: Date.UTC(2027, 6, 14, 22) / 1000, month: 7 };
+// #3350: one baked day per season of SQUIRREL_LIFE.seasons (the month sets the brains' caching, scanning and digging, and the
+// date drifts the home ranges): the 15th of a middle month, from local midnight (CEST UTC+2, CET UTC+1 in January). Summer
+// (BAKE_DAY) first, so the game's clock for July is the day as before; the others follow in the game's arrays.
+export const SEASON_DAYS = [
+  { name: 'summer', ...BAKE_DAY },
+  { name: 'autumn', start: Date.UTC(2027, 9, 14, 22) / 1000, month: 10 },
+  { name: 'winter', start: Date.UTC(2027, 0, 14, 23) / 1000, month: 1 },
+  { name: 'spring', start: Date.UTC(2027, 3, 14, 22) / 1000, month: 4 },
+];
+// #3350: the NutField's places for the game's own nuts (squirrel nuts without the room): per tree of the field up to
+// NUT_SPOTS.perTree places from pickNutSpot's rule (1.5 ... spread m from the trunk where the nut rule agrees), seeded
+const NUT_SPOTS = { perTree: 4, tries: 12, seed: 3350, max: 2400 };
 const DAY = 86400, SIM = 1 / 20, STEP = 0.1, WARM = 2 * 3600, TOL_CM = 4, TOL_DEG = 8, BLIP = 0.45;
 const SLUG = { ö: 'o', ä: 'a', å: 'a', é: 'e' };
 export const squirrelZone = (name) => 'squirrel-' + name.toLowerCase().replace(/[öäåé]/g, (c) => SLUG[c]).replace(/[^a-z0-9]+/g, '-');
@@ -68,7 +81,7 @@ export function squirrelDay(where = site(), day = BAKE_DAY, stopAt = null) {
   const env = S.animals[0].brain.env;
   env.now = () => now;
   Object.assign(S, { month: day.month, winter: false });
-  S.nuts.setActive(true);
+  S.nuts.setActive(!SEASON.snowMonths.includes(day.month)); // (#3350: the web's NutField rests while snow lies)
   const hourAt = () => (((now - day.start) / 3600) % 24 + 24) % 24;
   const tick = () => {
     S.hour = hourAt();
@@ -245,6 +258,25 @@ export function lureRows() {
     hearts: C.hearts, heartScale: C.heartScale, chirp: { ...C.chirp } };
 }
 
+/** #3350: the places of the game's own NutField (squirrelbrain.js NutField: `preferred` the path pairs of #1831 per slot,
+ *  `spots` pickNutSpot's places round the field's trees) in Unreal cm with the ground's height, and its numbers. */
+export function nutSpots(where = site()) {
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(1e5, 0, 1e5);
+  const S = new Squirrels({ scene: new THREE.Scene(), camera, player: { crouched: false }, ...where, onFeed: () => {}, rnd: seeded(NUT_SPOTS.seed) });
+  const F = S.nuts, rnd = seeded(NUT_SPOTS.seed), cm = (x, z) => webToUnrealRounded([x, F.ground(x, z), z]);
+  const spots = [];
+  for (const tree of F.trees) {
+    for (let k = 0; k < NUT_SPOTS.perTree && spots.length < NUT_SPOTS.max; k++) {
+      const at = pickNutSpot([tree], rnd, F.ok, NUT_SPOTS.tries);
+      if (at) spots.push(cm(at.x, at.z));
+    }
+  }
+  return { preferred: F.preferred.map((p) => cm(p.x, p.z)), spots, maxNuts: C.maxNuts, lifeSeconds: [...C.life],
+    respawnSeconds: [...C.respawn], heap: C.heap, heapRadiusCm: C.heapRadius.map((r) => Math.round(r * 100)),
+    nearPlayerCm: C.nutNearPlayer * 100, bias: C.nutBias };
+}
+
 export async function squirrelExport(formatVersion) {
   const response = await fetch(RIG);
   if (!response.ok) throw Error(`The source squirrel rig could not be loaded (HTTP ${response.status})`);
@@ -253,13 +285,17 @@ export async function squirrelExport(formatVersion) {
   for (const spec of C.animals) models.push(await squirrelModel(bytes, spec, formatVersion));
   const t0 = performance.now();
   const days = squirrelDay();
+  const more = SEASON_DAYS.slice(1).map((day) => squirrelDay(site(), day)); // #3350
   const bakeSeconds = Math.round((performance.now() - t0) / 100) / 10;
   return { models, rows: {
     version: 2, source: 'src/squirrels.js Squirrels (pose, setupRigged, squirrelRigGeometry); src/squirrelbrain.js SquirrelBrain, NutField, linkTrees; src/squirrelclimb.js climbFrame; src/config.js SQUIRRELS',
     clipNames: SQUIRREL_CLIPS, stepSeconds: STEP, daySeconds: DAY, toleranceCm: TOL_CM, toleranceDeg: TOL_DEG, bakeSeconds,
     bakeDay: { start: new Date(BAKE_DAY.start * 1000).toISOString(), month: BAKE_DAY.month },
     drawDistanceCm: C.drawDist * 100, haunchCm: HAUNCH * 100, snowMonths: [...SEASON.snowMonths], scare: scareRows(),
+    seasons: SEASON_DAYS.map(({ name, start, month }) => ({ name, start: new Date(start * 1000).toISOString(), month,
+      months: [...SQUIRREL_LIFE.seasons[name]] })), nuts: nutSpots(),
     animals: C.animals.map((spec, i) => ({ name: spec.name, zone: models[i].zone, scale: spec.scale, home: spec.home ?? 'valley',
-      clips: models[i].clips, seconds: days[i].seconds, fullKeys: days[i].fullKeys, day: days[i].day })),
+      clips: models[i].clips, seconds: days[i].seconds, fullKeys: days[i].fullKeys, day: days[i].day,
+      seasonDays: more.map((d) => d[i].day) })),
   } };
 }
