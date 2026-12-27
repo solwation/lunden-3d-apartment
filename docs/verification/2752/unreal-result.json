@@ -1,0 +1,272 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "curtains": {
+    "f-curtain-bedroom1": {
+      "panels": 4,
+      "openings": [
+        "interact:window_l1_x385_z7"
+      ],
+      "rate": 1.6,
+      "bounds": [
+        19.59000015258789,
+        20.209999084472656,
+        26.920000076293945,
+        27.770000457763672
+      ]
+    },
+    "f-curtain-bedroom2": {
+      "panels": 4,
+      "openings": [
+        "interact:window_l1_x385_z1263"
+      ],
+      "rate": 1.6,
+      "bounds": [
+        19.40999984741211,
+        19.420000076293945,
+        26.65999984741211,
+        26.68000030517578
+      ]
+    },
+    "f-curtain-bedroom3": {
+      "panels": 4,
+      "openings": [
+        "interact:window_l1_x179_z7"
+      ],
+      "rate": 1.6,
+      "bounds": [
+        20.190000534057617,
+        20.59000015258789,
+        27.739999771118164,
+        28.309999465942383
+      ]
+    },
+    "f-curtain-bedroom4": {
+      "panels": 4,
+      "openings": [
+        "interact:window_l1_x146_z1263"
+      ],
+      "rate": 1.6,
+      "bounds": [
+        19.190000534057617,
+        19.450000762939453,
+        26.360000610351562,
+        26.719999313354492
+      ]
+    },
+    "f-curtain-kitchen": {
+      "panels": 2,
+      "openings": [
+        "interact:window_l0_x385_z7"
+      ],
+      "rate": 1.6,
+      "bounds": [
+        27.260000228881836,
+        19.84000015258789
+      ]
+    },
+    "f-curtain-living-room": {
+      "panels": 6,
+      "openings": [
+        "interact:window_l0_x318_z1263"
+      ],
+      "rate": 1.6,
+      "bounds": [
+        19.950000762939453,
+        19.979999542236328,
+        19.469999313354492,
+        27.420000076293945,
+        27.459999084472656,
+        26.739999771118164
+      ]
+    }
+  },
+  "shots": {
+    "gardin-sovrum1-sida-closed-0": {
+      "time": 3.5461020208895206,
+      "open": 0.0,
+      "wind": [
+        0.6696683168411255,
+        2.791550874710083
+      ],
+      "strength": 0.0,
+      "hemOffsetCm": [
+        0.0,
+        0.0
+      ],
+      "hemX": [
+        3.3,
+        4.4
+      ],
+      "png": [
+        1014,
+        550
+      ]
+    },
+    "gardin-sovrum1-sida-closed-1": {
+      "time": 5.317166335880756,
+      "open": 0.0,
+      "wind": [
+        0.6696683168411255,
+        2.791550874710083
+      ],
+      "strength": 0.0,
+      "hemOffsetCm": [
+        0.0,
+        0.0
+      ],
+      "hemX": [
+        3.3,
+        4.4
+      ],
+      "png": [
+        1014,
+        550
+      ]
+    },
+    "gardin-sovrum1-sida-open-0": {
+      "time": 7.683736424893141,
+      "open": 1.0,
+      "wind": [
+        0.6696683168411255,
+        2.791550874710083
+      ],
+      "strength": 0.4797815044342996,
+      "hemOffsetCm": [
+        8.87,
+        6.2
+      ],
+      "hemX": [
+        3.3,
+        4.4
+      ],
+      "png": [
+        1014,
+        550
+      ]
+    },
+    "gardin-sovrum1-sida-open-1": {
+      "time": 9.264456305652857,
+      "open": 1.0,
+      "wind": [
+        0.6696683168411255,
+        2.791550874710083
+      ],
+      "strength": 0.4797815044342996,
+      "hemOffsetCm": [
+        12.5,
+        14.54
+      ],
+      "hemX": [
+        3.3,
+        4.4
+      ],
+      "png": [
+        1014,
+        550
+      ]
+    }
+  },
+  "states": {
+    "closed": {
+      "f-curtain-bedroom1": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom2": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom3": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom4": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-kitchen": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-living-room": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      }
+    },
+    "window open": {
+      "f-curtain-bedroom1": {
+        "open": 1.0,
+        "applied": 1.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom2": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom3": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom4": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-kitchen": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-living-room": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      }
+    },
+    "window closed again": {
+      "f-curtain-bedroom1": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom2": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom3": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-bedroom4": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-kitchen": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      },
+      "f-curtain-living-room": {
+        "open": 0.0,
+        "applied": 0.0,
+        "slot0": []
+      }
+    }
+  },
+  "midway": {
+    "open": 0.6400000095367432,
+    "after": 0.25
+  },
+  "problems": []
+}
