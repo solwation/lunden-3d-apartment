@@ -1,4 +1,5 @@
 [
+  {"id": 2380, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet räknar statistiken rummen och taken du besökt, och varje nytt rum ger poäng som i webbspelet.", "issues": [2876]},
   {"id": 2379, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet ser du ljusa bubblor och mörkt slam driva med strömmen när du dyker i Höje å.", "issues": [2969]},
   {"id": 2378, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du mata fiskarna i Höje å med en knäckt blåmussla när du simmar stilla, och ett simtag skrämmer dem.", "issues": [2969]},
   {"id": 2377, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet har rutschkanans och bänkarnas trä ådring som på webben, och du kommer inte upp på stegen om något står i vägen.", "issues": [3044]},
