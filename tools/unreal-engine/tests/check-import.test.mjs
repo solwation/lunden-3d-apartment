@@ -98,6 +98,44 @@ test('a full sync builds the generated world levels before compose-check', (t) =
   assert.ok(scripts.indexOf('build_mess.py') < scripts.indexOf('build_sandwich.py'), 'sandwich needs mess');
 });
 
+// #3339: a clone may never have built the later step, so a generated sound must be baked in or before the step that names it.
+// Read from the sources, so it also runs without PowerShell.
+test('no sync step reads a generated sound that only a later step bakes', () => {
+  const dir = new URL('../python/', import.meta.url);
+  const code = (name) => fs.readFileSync(new URL(name, dir), 'utf8');
+  const sync = fs.readFileSync(new URL('../sync-import.ps1', import.meta.url), 'utf8');
+  const loop = sync.match(/foreach \(\$b in ([^)]*)\)/)[1];
+  const steps = ['build_hand_classes.py', ...[...loop.matchAll(/'(build_\w+)'/g)].map((m) => `${m[1]}.py`)];
+  assert.ok(steps.indexOf('build_indoor_cats.py') > 0 && steps.includes('build_dishwasher.py'));
+  const bakers = fs.readdirSync(dir).filter((f) => /_audio\.py$/.test(f)).flatMap((file) => {
+    const folder = code(file).match(/^FOLDER = "(\/Game\/Lunden\/Generated\/[^"]+)"/m)?.[1];
+    return folder ? [{ folder, call: `${file.slice(0, -3)}.build(` }] : [];
+  });
+  assert.ok(bakers.some((b) => b.folder.endsWith('/Dishwasher/Audio')), 'the dishwasher sounds must be covered');
+  // a step bakes through the modules it imports (build_site.py -> river_dive.py -> dive_audio.build), but importing another
+  // builder does not run it
+  const files = new Set(fs.readdirSync(dir));
+  const calls = (step) => {
+    const seen = new Set([step]);
+    for (const file of seen) {
+      for (const [, name] of code(file).matchAll(/^\s*(?:import|from) (\w+)/gm)) {
+        if (!name.startsWith('build_') && files.has(`${name}.py`)) seen.add(`${name}.py`);
+      }
+    }
+    return [...seen].map(code).join('\n');
+  };
+  const made = steps.map(calls);
+  const missing = [];
+  steps.forEach((step, i) => {
+    for (const { folder, call } of bakers) {
+      if (code(step).includes(`"${folder}/`) && !made.slice(0, i + 1).some((s) => s.includes(call))) {
+        missing.push(`${step} reads ${folder} before anything calls ${call}…)`);
+      }
+    }
+  });
+  assert.deepEqual(missing, []);
+});
+
 test('a Python hedge stamp passes JS and rejects missing, old, changed-helper and changed-profile signatures', (t) => {
   const g = fs.mkdtempSync(path.join(os.tmpdir(), 'hedge-gate-'));
   t.after(() => fs.rmSync(g, { recursive: true, force: true }));

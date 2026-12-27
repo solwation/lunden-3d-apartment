@@ -721,7 +721,9 @@ also clears it on its own levels and classes, and removes a leftover package fil
 built the later one. `build_new_year.py` compiles the flute toast against `BP_LundenOlof`, which `build_car.py` creates
 (through `build_olof.py`), so it runs after `build_car`. Where the order cannot move, the earlier step makes the asset
 itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billiard_audio.build`) long before
-`build_billiards.py`, which keeps the current ones. Load such assets so that a missing one stops the builder; a
+`build_billiards.py`, which keeps the current ones, and `build_hand_classes.py` bakes the dishwasher's sounds
+(`dishwasher_audio.build`) because `build_indoor_cats.py` plays its pling long before `build_dishwasher.py` can run
+(#3339; `check-import.test.mjs` checks this order for generated sounds). Load such assets so that a missing one stops the builder; a
 `load_asset` of a path that does not exist only logs an error, and the step then fails after it has saved its stamp.
 
 A versioned Blueprint (the shared room, the hand) can also read a member that a later step's generated class does not
