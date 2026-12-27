@@ -13,3 +13,20 @@
   (`aheadCm` 130, `upCm` 141), the whole body shown. The first run of the check put the camera over our own head
   (`aheadCm` 0): `Multiply_VectorFloat`'s literal 130 and 25 were dropped (#3208); they are `MakeLiteralDouble` now.
   Our own figure has no hair in this view yet (open in #3210). `test_player_react.py` passed completely.
+
+## Voice and hair (`voice-hair/`, the last slice)
+
+`test_player_react.py` (PIE with RHI, `-WithSound` silent mixer, fixed 20 fps, OLW-B-W11) passed all 19 checks, among
+them the new ones:
+
+- `voice_waves`: `ReactVoices` are `SW_LundenReactVoiceCry` / `Laugh` / `Scream`, 1.165 / 1.266 / 0.954 s, the lengths
+  of the baked `tools/unreal-engine/voice/react-<id>.wav` (Microsoft Bengt, sv-SE, pitch 0.9 / 1.2 / 1.4, rate 1.05).
+- `own_voice`: a submix recording across our laugh has RMS 0.0267 (peak 0.47) against 0.0011 in the BIO's quiet the
+  second before.
+- `own_hair`: in the reaction camera our first-person body wears the mirror image's eleven pieces, the hair piece
+  `SKM_LundenLookPiece_091` among them, all shown, the head bone neither hidden nor scaled, the hair morphs as the
+  mirror's.
+
+Pictures through the reaction camera: `unreal-react-hair-cry.jpg` (the head bowed: the blond hair on top),
+`unreal-react-hair-scream.jpg` and `unreal-react-hair-laugh.jpg` (the head tipped back, seen from below the eyes: little
+of the short style shows, which is what looked bald before).
