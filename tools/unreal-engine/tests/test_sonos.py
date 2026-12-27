@@ -59,6 +59,18 @@ def until(get, wait, name):
     raise RuntimeError(f"Timed out: {name}")
 
 
+def aim_line(world, sonos, starts=""):
+    """#3292: the speaker's aim line once it shows (starting with `starts`), else whatever it is after 3 s on both the game's
+    and the wall clock: at real time a whole-map frame is 0.24-0.4 s, so a fixed wait can end before the line is updated.
+    (No -FixedFps here: the test records sound in real time.)"""
+    now = lambda: u.GameplayStatics.get_time_seconds(world)  # noqa: E731
+    line = lambda: str(sonos.get_editor_property("Line"))  # noqa: E731
+    game_end, wall_end = now() + 3, time.monotonic() + 3
+    while not (line() and line().startswith(starts)) and (now() < game_end or time.monotonic() < wall_end):
+        yield
+    return line()
+
+
 def at_time(world, seconds):
     deadline = u.GameplayStatics.get_time_seconds(world) + seconds
     yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= deadline, seconds + 30, "game time")
@@ -188,8 +200,9 @@ def run():
         lamp = sonos.get_editor_property("SpeakerAt")[2]
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), lamp))
         yield from at_time(world, .3)
-        line = str(sonos.get_editor_property("Line"))
-        check(line.startswith(C["texts"]["play"] + " · E"), f"aim line: {line!r}")
+        wanted = C["texts"]["play"] + " · E"
+        line = yield from aim_line(world, sonos, wanted)
+        check(line.startswith(wanted), f"aim line: {line!r}")
         yield from shot(world, pc, "aim")
         # #3018: the speaker's E is its own: no use prompt beside its line, and the blind behind it stays (also at its glass)
         hud = next(w for w in u.ObjectIterator(u.load_class(None, HUD)) if w.get_world() == world and w.is_in_viewport())
@@ -270,8 +283,9 @@ def run():
         yield from stand_with_eye_at(world, pawn, eye_of(living))
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), lamp))
         yield from at_time(world, .3)
+        yield from aim_line(world, sonos)  # (the player is back at the speaker: E goes to it)
         yield from press(world, pc, "E")
-        yield from until(lambda: sonos.get_editor_property("Open"), 2, "panel again")
+        yield from until(lambda: sonos.get_editor_property("Open"), 5, "panel again")
         yield from press(world, pc, "SpaceBar")
         yield from until(lambda: not sonos.get_editor_property("Playing"), 2, "Space pauses")
         paused = yield from record(world, submix, "paused", 1.0)

@@ -7370,7 +7370,8 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
 - **Not ported.** The laptop duck (no source). The web's E on the lamp speaker's glass is the lamp; here the whole lamp speaker
   plays music.
 - **Verification.** `tests/test_sonos.py` runs with `run-tests.ps1 -WithRhi -WithSound`. `-WithSound` is the silent
-  mixer of "Listening without the speakers" (#2320). The test records `SM_LundenSonos` alone:
+  mixer of "Listening without the speakers" (#2320). It records in real time, so never add `-FixedFps`; it waits for the
+  aim line itself instead of a fixed time (#3292). The test records `SM_LundenSonos` alone:
   - every volume gain and every room factor of the five rooms equal the web's;
   - real E, D, S and W: Bossa Antigua on Jazz, the voices' levels as the web's;
   - the recorded level from volume 2 to 8 rises about 18 dB, as the web's law says;
