@@ -1,7 +1,8 @@
 """Use ordinary input to brew L1007 coffee, restart PIE, and serve it; #2875: the dust puff and the cup's steam.
 
-Copy to Content/Python and run run-tests.ps1 -WithRhi with filter
-Editor.Python.Lunden.test_coffee on the composed map. The test owns a temporary
+Copy to Content/Python and run run-tests.ps1 -WithRhi -FixedFps 20 with filter
+Editor.Python.Lunden.test_coffee on the composed map. #3342: at real time a whole-map frame on a loaded PC is longer than
+the waits after E and the 0.7 s puff allow, so the test stops at once on a frame over MAX_FRAME_S. The test owns a temporary
 save profile and puts the previous local save files back even on failure.
 """
 
@@ -27,7 +28,8 @@ world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
 if not world:
     raise RuntimeError("Compose L_Lunden with the kitchen before testing coffee")
 capture_enabled = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
-u.AutomationScheduler.set_latent_command_timeout(300)
+MAX_FRAME_S = 0.1  # #3342: the longest frame the timing checks allow (-FixedFps 20: 0.05 s)
+u.AutomationScheduler.set_latent_command_timeout(1000)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -36,7 +38,7 @@ def run():
     out = project / "Saved" / "Coffee2341"
     out.mkdir(parents=True, exist_ok=True)
     original = save_isolation.isolate()
-    deadline = time.monotonic() + 260
+    deadline = time.monotonic() + 900  # (wall clock: at a fixed step a slow GPU plays slower than real time)
     state = {}
 
     def wait():
@@ -162,6 +164,12 @@ def run():
 
     try:
         yield from play()
+        yield from seconds(0.5)  # (past the frames that stream the map in)
+        frame = u.GameplayStatics.get_world_delta_seconds(state["game"])
+        result["frameSeconds"] = round(frame, 4)
+        if frame > MAX_FRAME_S:
+            raise RuntimeError(f"A frame of {frame:.3f} s is longer than the coffee's timing checks allow ({MAX_FRAME_S} s): "
+                               "run with -FixedFps 20")
         check("fresh pot cannot start", not brew("Brewing"))
         yield from pressed("coffee:switch")
         check("empty brewer refuses to start via normal input",

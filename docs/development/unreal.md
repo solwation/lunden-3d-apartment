@@ -5105,7 +5105,7 @@ filter calls `StartPuff`: `SM_LundenCoffeePuff`'s 24 grains (`M_LundenCoffeePuff
 `river_material.display_gain()` (`STEAM_GLOW` 0.6, *guess*; `PUFF_GLOW` 1), so the steam reads in the evening kitchen. Their
 actors use the `NoCollision` profile (the hand's trace once hit the puff). The rest geometry is tiny, so the placement ghost of a carried cup shows nothing of it. Milk in a cup cools
 the coffee and weakens its steam as the web's milk term ([Milk in coffee cups](#milk-in-coffee-cups-2913)). `TRANSCRIBED` holds the SHA-256 of the six web bodies;
-`python3 tools/unreal-engine/python/coffee_steam.py` fails when they change. `test_coffee` checks the puff, no steam over
+`python3 tools/unreal-engine/python/coffee_steam.py` fails when they change. `test_coffee` (`-WithRhi -FixedFps 20`, #3342) checks the puff, no steam over
 empty cups, full steam over fresh coffee, the cooling rate, the restored cup's steam and the lean while walking with it
 ([docs/verification/2875/](../verification/2875/README.md)).
 
