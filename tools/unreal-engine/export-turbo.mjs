@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { register } from 'node:module';
 import path from 'node:path';
+import { settleSources } from './contract-sources.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -273,13 +274,13 @@ const data = {
   },
 };
 
-const jsonText = JSON.stringify(data, null, 1) + '\n';
+const existing = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
+const jsonText = JSON.stringify(settleSources(data, existing, 'tools/unreal-engine/export-turbo.mjs'), null, 1) + '\n';
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(OUT)) {
     console.error(`export-turbo: missing ${OUT}`);
     process.exit(1);
   }
-  const existing = fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n');
   if (existing !== jsonText) {
     console.error(`export-turbo: ${OUT} is stale (run: node tools/unreal-engine/export-turbo.mjs)`);
     process.exit(1);

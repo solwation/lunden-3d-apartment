@@ -4,6 +4,7 @@
 // `node tools/unreal-engine/billiard-contract.mjs [--check]` writes or checks billiard-contract.json.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { PLAYROOM as R } from '../../src/config.js';
 import { BilliardPhysics } from '../../src/billiardphysics.js';
 import { BilliardRules, MODE_NAMES } from '../../src/billiardrules.js';
@@ -209,9 +210,10 @@ export function contract() {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('billiard-contract.mjs')) {
   const output = new URL('./billiard-contract.json', import.meta.url);
-  const bytes = JSON.stringify(contract(), null, 1) + '\n';
+  const stored = fs.existsSync(output) ? fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') : '';
+  const bytes = JSON.stringify(settleSources(contract(), stored, 'tools/unreal-engine/billiard-contract.mjs'), null, 1) + '\n';
   if (process.argv.includes('--check')) {
-    if (fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== bytes) throw new Error('Billiard contract is out of date: run node tools/unreal-engine/billiard-contract.mjs');
+    if (stored !== bytes) throw new Error('Billiard contract is out of date: run node tools/unreal-engine/billiard-contract.mjs');
   } else fs.writeFileSync(output, bytes);
   console.log('billiard-contract: physics fixtures and a scripted 8-ball round from the real web game');
 }

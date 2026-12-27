@@ -741,6 +741,11 @@ the sync's first derived step, `build_hand_classes.py`, rebuilds both in one edi
 places the actor). Both skip themselves when unchanged. A new generated class that the hand reads belongs there too
 (`strings -n 8 BPC_LundenHand.uasset | grep /Game/Lunden/Generated/` lists the hand's generated references).
 
+#3341: a `*-contract.json` written from the web code is out of date only when a value or a transcribed web source differs.
+The hashes of `src/config.js`, `audio-params.json` and the contract's own script are kept while the rest is equal
+(`contract-sources.mjs`), so an unrelated edit there neither fails `--check` nor makes the built assets stale. A
+new contract that hashes whole shared files should go through `settleSources` too.
+
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
 a Python script raises or cannot be loaded, and 255 when an Automation Test fails. A builder that recreates a Blueprint's

@@ -116,7 +116,8 @@ const contract = {
     ({ reach, maxRise, maxDrop, rate, rateStance, hipFollow, heel, toe, edgeSlope, lineTol, lineShare, maxPitch, edgeTol }))(C.AVATAR_FOOT_IK),
   // #2348: another player's flinch when hit (src/avatarhit.js) and the knocked-out collapse (src/avatarknock.js), used by peer_knock.py
   hit: C.AVATAR_HIT,
-  knock: C.AVATAR_KNOCK,
+  // without `pair` (#3319): Unreal pairs the lives and the teleport with its own KNOCK_PAIR, the same 2 s
+  knock: (({ pair, ...knock }) => knock)(C.AVATAR_KNOCK),
   seed,
   samples,
 };

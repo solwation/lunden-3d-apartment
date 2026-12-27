@@ -8,6 +8,7 @@
 //   node tools/unreal-engine/dj-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { DANCE, MUSIC, PLAYROOM as R, PLAYROOM_TRACKS, SONOS as S } from '../../src/config.js';
 import { freshDJ, cleanDJ, applyDJ, snapshotDJ, djLevel } from '../../src/djstate.js';
 
@@ -105,9 +106,10 @@ const contract = {
   crossfadeMs: MUSIC.crossfade * 1000, // (Launcher SharedDj.Crossfade)
   room: { every: 0.4, refuseMs: 320 }, fixtures: { sequence, setAt },
 };
-const text = JSON.stringify(contract, null, 1) + '\n';
 const out = new URL('./dj-contract.json', import.meta.url);
+const stored = fs.existsSync(out) ? fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') : '';
+const text = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/dj-contract.mjs'), null, 1) + '\n';
 if (process.argv.includes('--check')) {
-  if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') !== text) { console.error('dj-contract.json is stale: run node tools/unreal-engine/dj-contract.mjs'); process.exit(1); }
+  if (stored !== text) { console.error('dj-contract.json is stale: run node tools/unreal-engine/dj-contract.mjs'); process.exit(1); }
   console.log('dj-contract.json is current');
 } else { fs.writeFileSync(out, text); console.log(`wrote dj-contract.json: ${tracks.length} tracks (${tracks.filter((t) => t.sonos).length} from Sonos), ${controls.length} controls`); }

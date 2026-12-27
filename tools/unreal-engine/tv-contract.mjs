@@ -5,6 +5,7 @@
 //   node tools/unreal-engine/tv-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 
 // src/screens.js draws on canvases: a minimal page for Node
 const image = { data: new Uint8ClampedArray(4) };
@@ -57,9 +58,10 @@ export function contract() {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('tv-contract.mjs')) {
   const output = new URL('./tv-contract.json', import.meta.url);
-  const bytes = JSON.stringify(contract(), null, 1) + '\n';
+  const stored = fs.existsSync(output) ? fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') : '';
+  const bytes = JSON.stringify(settleSources(contract(), stored, 'tools/unreal-engine/tv-contract.mjs'), null, 1) + '\n';
   if (process.argv.includes('--check')) {
-    if (fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== bytes) { console.error('TV contract is out of date: run node tools/unreal-engine/tv-contract.mjs'); process.exit(1); }
+    if (stored !== bytes) { console.error('TV contract is out of date: run node tools/unreal-engine/tv-contract.mjs'); process.exit(1); }
   } else fs.writeFileSync(output, bytes);
   const c = JSON.parse(bytes);
   console.log('tv-contract:', c.programmes.map((p) => p.name).join(', '), '|', c.tvs.map((t) => `${t.id} ${t.px.join('x')}`).join(', '));

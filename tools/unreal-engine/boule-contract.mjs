@@ -1,6 +1,7 @@
 // Constants and repeatable fixtures from the real courtyard game (#2350).
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { BOULE, COURTYARD, HOLD, PLAYROOM } from '../../src/config.js';
 import { BouleRules } from '../../src/boulerules.js';
 import { BoulePhysics } from '../../src/boulephysics.js';
@@ -86,8 +87,9 @@ const sound = { impactGain: PLAYROOM.sound.impactGain, minGain: PLAYROOM.sound.m
 const contract = { formatVersion: 1, texts, sound, sources, court: rectToUnreal(court), circle: position(circle.x, circle.z),
   desk: planToUnreal(desk.x, desk.z, desk.h), deskTiltDeg: desk.tilt * (180 / Math.PI), lectern, constants, physics, end };
 const output = new URL('./boule-contract.json', import.meta.url);
-const bytes = JSON.stringify(contract, null, 2) + '\n';
+const stored = fs.existsSync(output) ? fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') : '';
+const bytes = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/boule-contract.mjs'), null, 2) + '\n';
 if (process.argv.includes('--check')) {
-  if (fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== bytes) throw new Error('Boule contract is out of date');
+  if (stored !== bytes) throw new Error('Boule contract is out of date');
 } else fs.writeFileSync(output, bytes);
 console.log(`boule-contract: ${physics.length} physics fixtures and ${end.length} throws from the real web game`);

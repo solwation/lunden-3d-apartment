@@ -5,6 +5,7 @@
 //   node tools/unreal-engine/football-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { FOOTBALL as C, HOLD } from '../../src/config.js';
 import { advanceFootball, footballCommand, footballWorld, initialFootball } from '../../src/footballphysics.js';
 
@@ -108,9 +109,10 @@ const fountain = { at: [cm(fu), cm(fv)], base: cm(F.base), height: cm(F.height),
 const contract = { formatVersion: 1, sources, frame: 'pitch-local cm: u = pitch.side, v = pitch.forward, h up; seconds',
   homes: [[-cm(C.reserveSpacing), 0], [cm(C.reserveSpacing), 0]], constants, fountain, kicks, physics };
 const file = new URL('./football-contract.json', import.meta.url);
-const text = JSON.stringify(contract, null, 1) + '\n';
+const stored = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : '';
+const text = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/football-contract.mjs'), null, 1) + '\n';
 if (process.argv.includes('--check')) {
-  if (fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) throw new Error('football-contract.json is stale: run node tools/unreal-engine/football-contract.mjs');
+  if (stored !== text) throw new Error('football-contract.json is stale: run node tools/unreal-engine/football-contract.mjs');
   console.log(`football-contract: current, ${physics.length} fixtures and ${kicks.length} kicks from the real web game`);
 } else {
   fs.writeFileSync(file, text);

@@ -6,6 +6,7 @@
 //   node tools/unreal-engine/basket-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import * as THREE from 'three';
 import { webToUnreal } from './coordinates.mjs';
 
@@ -239,9 +240,10 @@ export function contract() {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('basket-contract.mjs')) {
   const output = new URL('./basket-contract.json', import.meta.url);
-  const bytes = JSON.stringify(contract(), null, 1) + '\n';
+  const stored = fs.existsSync(output) ? fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') : '';
+  const bytes = JSON.stringify(settleSources(contract(), stored, 'tools/unreal-engine/basket-contract.mjs'), null, 1) + '\n';
   if (process.argv.includes('--check')) {
-    if (fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== bytes) { console.error('Basket contract is out of date: run node tools/unreal-engine/basket-contract.mjs'); process.exit(1); }
+    if (stored !== bytes) { console.error('Basket contract is out of date: run node tools/unreal-engine/basket-contract.mjs'); process.exit(1); }
   } else fs.writeFileSync(output, bytes);
   const c = JSON.parse(bytes);
   console.log('basket-contract:', c.fixtures.shots.map((s) => `${s.name}: ${s.scored.map((x) => x.points).join(',') || 'no basket'} at ${s.scoredAt}`).join('; '),

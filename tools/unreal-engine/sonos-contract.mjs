@@ -11,6 +11,7 @@
 //   node tools/unreal-engine/sonos-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { EXTRA_WALLS, FURNITURE, HUS_L, L1201, LEVELS, NEST, OPTIONS, ROOFS, SONOS as S, STAIR, SYMFONISK, UNIT_TOP, VISIT_UNITS, storeyFloor } from '../../src/config.js';
 import { L1201_PLAN } from '../../src/l1201plan.js';
 import { groundY } from '../../src/surroundings.js';
@@ -268,7 +269,7 @@ for (const row of volumes) {
   const saved = previous?.[row.volume]?.gain;
   if (Number.isFinite(saved) && Math.abs(row.gain - saved) <= Number.EPSILON * row.gain) row.gain = saved;
 }
-const text = JSON.stringify(contract, null, 1) + '\n';
+const text = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/sonos-contract.mjs'), null, 1) + '\n';
 if (process.argv.includes('--check')) {
   if (stored !== text) throw new Error('sonos-contract.json is stale: run node tools/unreal-engine/sonos-contract.mjs');
   console.log(`sonos-contract: current, ${channels.length} channels, ${speakers.length} speakers, ${fixtures.length} rooms`);
