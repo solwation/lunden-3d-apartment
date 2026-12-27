@@ -12145,9 +12145,28 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
   42 cm over his moving head (`greet.js` `say`: 0.42 × `f.s`), turned to the visitor, as Olof's; the web fades it over
   its last 0.4 s, the game hides it at the end. `tests/test_santa_motion.py` (`-WithRhi -FixedFps 20`, test_santa.py's bridge marker) checks the breathing against
   the web's curve, the gaze at the TV and at the visitor, a sip with its blush step, the wave, the bubble, the sleeper's
-  lean and nods and the sips over a restart. Results: [#3239 verification](../verification/3239/README.md).
-- **Not ported:** the hand's five places for a gift (the gift is held by `BP_LundenSanta`, not `BPC_LundenHand`), E
-  through the hand's shared use instead of his own key read, and a late-join test with a real second client (#3239).
+  lean and nods, the sips over a restart and the late joiner's game. Results: [#3239 verification](../verification/3239/README.md).
+- **The gifts in the hand and E through it (#3239, `santa_hand.py`).** The gift is an ordinary carry item of
+  `BPC_LundenHand`, as the web's `ChristmasGift` is a `Holdable`: `santa_hand.items()` adds the slots `santa-gift-0`…`5`
+  from `santa-contract.json`'s `carry` row (`carryData` for the web's gift: the held pose with the hand round it, how it
+  lies put down, its grab box; not pocketable, the ✋ icon, as the web's). Each slot's anchor has its grab box
+  (`carry:santa-gift-<n>`). `Give` sets the gift's home on the floor `handReach` ahead (the web's `give`) and puts it
+  straight into the hand with the hand's `TakeThing`; from then on the hand carries it in one of its five places, puts it
+  down (left button, E on a surface), takes it up again and keeps it over a restart in its own save (where it lies, the
+  one in the hand). `BP_LundenSanta` keeps only which slots hold a gift, opened or not, and the toy (`KitchenValues`),
+  shows the parcel or the toy, and reads the hand to know which gift is held. Santa never reads E himself: while E has a
+  use here (greet him, open the parcel in the hand, the clip on the locked TV) his marker tagged `lunden:use-claim-e` has
+  its collision flag on, and the hand's `TryUse` ends the press there (right after `Look`, before every other use, but
+  not a left click) and counts it in `ClaimUses` / `ClaimMarker`, which Santa acts on in the same frame. The right button
+  still opens a held parcel (the web's right click). *Not ported:* stacking parcels on each other (`stackHit`); an
+  opened toy keeps the parcel's grab box and hand pose.
+- **Late join (#3239).** Santa follows the room's shared clock, so a player who joins later must get the same visit.
+  `unreal/Launcher.Tests/SantaLateJoinTests.cs` joins two real launcher `PlayerRoom`s 1.5 s apart to one room whose welcome
+  carries its running clock (`tm`, v2) at Christmas Eve 18:00; both world-time packets read the same civil time, in
+  Santa's sleeping hours. With `LUNDEN_SANTA_LATE_JOIN=<dir>` it writes the late player's packet as `late-join.csv`;
+  `test_santa_motion.py` then starts a fresh game from that packet alone and finds him asleep with the TV locked. Two
+  real game clients cannot run on the development PC (Smart App Control blocks the locally built launcher DLLs on
+  Windows), so the launcher half runs with Linux `dotnet` and the game half in PIE.
 
 ### The courtyard slide ride (#2358, #2708)
 

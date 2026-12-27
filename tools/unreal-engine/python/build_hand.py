@@ -51,6 +51,7 @@ import saber_hand  # noqa: E402
 import harpoon_hand  # noqa: E402
 import rifle_hand  # noqa: E402
 import spray_hand  # noqa: E402
+import santa_hand  # noqa: E402  #3239
 import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
 import fishing_hand  # noqa: E402
@@ -101,7 +102,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + santa_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -202,9 +203,11 @@ def front_first(n, door_cls, answer):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
           microwave=None, oven=None, laundry=False, dishwasher=False, cat=False, pony=False, peer=False, basket=False, remote=False, fish=False, nerf=False, saber=False, harpoon=False, rifle=False, spray=False,
-          materials=None, contract=None, binoculars=None, hall=None, drawer=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False):
+          materials=None, contract=None, binoculars=None, hall=None, drawer=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False,
+          santa=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
+                      **(santa_hand.VARIABLES if santa else {}),
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
     hand_bite.build(bp, me)  # #2341: our own bite
@@ -384,6 +387,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     if squirrel_nut_hand.present():
         squirrel_nut_hand.build_helpers(bp)
     inventory.build(bp, me, camera)
+    if santa:
+        santa_hand.build(bp, me)  # #3239: TakeThing, christmasGifts.give's take
     inventory.widget_functions(bp, me, hud_class.get_path_name())
     hand_arm.build(bp, me, camera, contract)
     if remote:
@@ -515,6 +520,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     answer(g, True)
     h = g.fork(fresh, 700)
     h.run(me + ":Look")
+    if santa:
+        h = santa_hand.try_use(h, acted)  # #3239: Santa's E (greet, open the parcel, the clip), counted for BP_LundenSanta
     if picnic_hand.present():
         h = picnic_hand.try_use(h, acted)  # #3029: the roof picnic has a use for E (its claim marker): its press
     if waste_hand.present():
@@ -955,6 +962,9 @@ def main(argv):
     spray = spray_hand.present()
     if spray:
         carry["items"].extend(spray_hand.items())  # #3078: the spray cans (Level_l1007_interaction, build_spray.py)
+    santa = santa_hand.present(m)
+    if santa:
+        carry["items"].extend(santa_hand.items())  # #3239: the gifts Santa hands out (Level_l1007_interaction, build_santa.py)
     oven = None
     if m["interaction"].get("oven"):
         oven = u.load_class(None, pp.class_path(OVEN))  # #2872
@@ -1019,6 +1029,8 @@ def main(argv):
         sources += (Path(rifle_hand.__file__), rifle_hand.CONTRACT)
     if spray:  # #3078
         sources += (Path(spray_hand.__file__), spray_hand.CONTRACT)
+    if santa:
+        sources += (Path(santa_hand.__file__),)  # (its carry rows are in `carry` below)
     sources += (Path(binoculars_hand.__file__),)  # #2897
     if mess_hand.present():  # #2900
         sources += (Path(mess_hand.__file__),)
@@ -1091,7 +1103,7 @@ def main(argv):
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, ghost, hob, handwash=handwash, dishes=dishes,
               drinks=drinks, microwave=microwave, oven=oven, laundry=laundry, dishwasher=dishwasher, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote, fish=fish, nerf=nerf, saber=saber, harpoon=harpoon, rifle=rifle, spray=spray,
               materials=materials, contract=contract, binoculars=binoculars, hall=hall, drawer=drawer, sausages=sausages, frozen=frozen, chicken=chicken, toaster=toaster,
-              popcorn=popcorn)
+              popcorn=popcorn, santa=santa)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

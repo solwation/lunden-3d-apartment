@@ -163,7 +163,8 @@ def santa_motion_test():
         u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", pc)
         while not pc.is_input_key_down(bound):
             yield from wait(name + " down")
-        yield from seconds(.1)
+        # (#3239: released at once, as test_use_once.py: a console key held over several frames reaches the hand's
+        # use more than once, so a gift put down was taken straight up again)
         u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
         while pc.is_input_key_down(bound):
             yield from wait(name + " up")
@@ -282,6 +283,28 @@ def santa_motion_test():
         yield from reach("sleeping")
         yield from frames(10)
         check("sips_kept", get("Sips") == sips and sips >= 1 and blush() is not None, sips=get("Sips"), before=sips, blush=blush())
+        # a late joiner (#3239): the room's clock as a second launcher got it on joining (SantaLateJoinTests writes
+        # late-join.csv, the bridge's world-time.csv), a fresh game started from it alone
+        late = bridge / "late-join.csv"
+        if late.is_file():
+            LEVELS.editor_request_end_play()
+            while EDITOR.get_game_world():
+                yield from wait("closing the second game")
+            packet.write_bytes(late.read_bytes())
+            yield from play()
+            t0 = time.monotonic()
+            while get("State") != 2 and time.monotonic() - t0 < 60:
+                yield from wait("the late joiner's clock")
+            yield from seconds(1.0)
+            fields = late.read_text(encoding="utf-8-sig").split('"')[3].split("\\t")
+            stamp = datetime.fromtimestamp(int(fields[2]) / 1000, timezone.utc)
+            check("late_join", get("State") == 2 and get("CivilDate") == 20261224 and 16 <= get("CivilHour") < 21 and get("TvLocked")
+                  and not get("Parts")[0].get_editor_property("hidden") and get("GlassParts")[0].get_editor_property("hidden")
+                  and abs(get("TorsoX") + Z["lean"]) < .03, state=get("State"), civil=[get("CivilDate"), round(get("CivilHour"), 3)],
+                  room=stamp.isoformat(), packet=fields)
+            yield from photo("unreal-late-join", SOFA)
+        else:
+            result["lateJoin"] = "no late-join.csv in the bridge directory (SantaLateJoinTests writes it)"
     except Exception as e:
         failures.append(f"exception: {e!r}")
         raise

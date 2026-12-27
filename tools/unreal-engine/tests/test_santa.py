@@ -192,7 +192,8 @@ def santa_test():
         u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", pc)
         while not pc.is_input_key_down(bound):
             yield from wait(name + " down")
-        yield from seconds(.1)
+        # (#3239: released at once, as test_use_once.py: a console key held over several frames reaches the hand's
+        # use more than once, so a gift put down was taken straight up again)
         u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
         while pc.is_input_key_down(bound):
             yield from wait(name + " up")
@@ -310,6 +311,16 @@ def santa_test():
         anchor = get("GiftAnchors")[slot]
         eye = state["pc"].player_camera_manager.get_camera_location()
         check("gift_in_hand", (anchor.get_actor_location() - eye).length() < 60, distance=(anchor.get_actor_location() - eye).length())
+        # #3239: the gift is one of the hand's carry items, in one of its five places, and E came through the hand
+        hand = state["pawn"].get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"))
+        tags = [str(t) for t in hand.get_editor_property("ItemTags")]
+        item = tags.index(f"santa-gift-{slot}") if f"santa-gift-{slot}" in tags else -1
+        places = list(hand.get_editor_property("SlotItems"))
+        check("gift_in_hand_place", item >= 0 and hand.get_editor_property("Held") == item and hand.get_editor_property("HeldActor") == anchor
+              and places[hand.get_editor_property("ActiveSlot")] == item and len(places) == 5,
+              item=item, held=hand.get_editor_property("Held"), places=places, active=hand.get_editor_property("ActiveSlot"))
+        check("e_through_hand", get("HandPresses") >= 1 and hand.get_editor_property("ClaimUses") >= 1
+              and hand.get_editor_property("ClaimMarker") == get("Claim"), presses=get("HandPresses"), uses=hand.get_editor_property("ClaimUses"))
         yield from photo("unreal-gift")
         # open it: E looking away from him
         state["pc"].set_control_rotation(u.Rotator(yaw=0, pitch=10, roll=0))
@@ -320,11 +331,14 @@ def santa_test():
         check("opened", get("Opened") == 1 and get("SlotOpened")[slot] and get("Message") == f"Du fick {name}!", message=get("Message"), kind=kind)
         yield from photo("unreal-opened")
         # put it down on the floor, take it up, put it down again
-        view(((330, 1000, 150), 90, -55))
+        view(((330, 1000, 150), 90, -80))  # (#3239: the hand puts it on the floor within its reach)
         yield from frames(3)
         yield from key("LeftMouseButton")
         placed_at = anchor.get_actor_location()
-        check("placed", get("Held") == -1 and get("SlotPlaced")[slot] and placed_at.z < 60, at=str(placed_at))  # (the floor or the coffee table)
+        hd = state["pawn"].get_component_by_class(u.load_class(None, "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"))
+        check("placed", get("Held") == -1 and get("SlotPlaced")[slot] and placed_at.z < 60, at=str(placed_at),  # (the floor or the coffee table)
+              hand={k: str(hd.get_editor_property(k)) for k in ("Held", "PlaceValid", "PlaceLocation", "ClaimUses", "LastUse", "HomeReady", "HitActor")},
+              uses=state["pc"].get_editor_property("HandUses"))
         look_at(placed_at + u.Vector(0, 0, 4))
         yield from frames(3)
         yield from key("E")
@@ -338,7 +352,7 @@ def santa_test():
         yield from key("E")
         yield from seconds(3.0)
         check("busy_hands", get("Given") == 1 and get("Message") == C["gifts"]["words"]["busy"] and get("Greeted") == 2, message=get("Message"), greeted=get("Greeted"), before=before)
-        view(((330, 1000, 150), 90, -55))
+        view(((330, 1000, 150), 90, -80))  # (#3239: the hand puts it on the floor within its reach)
         yield from frames(3)
         yield from key("LeftMouseButton")
         check("placed_again", get("Held") == -1 and get("Placed") == 2)

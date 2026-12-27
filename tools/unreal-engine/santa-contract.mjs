@@ -17,7 +17,10 @@ import { SANTA, santaState } from '../../src/santaconfig.js';
 import { SANTA_GIFTS } from '../../src/santagiftconfig.js';
 import { SANTA_TV, SANTA_TV_SYNC, santaTvPosition, santaTvDrift } from '../../src/santatvconfig.js';
 import { breathing, sleepPose, laughShake, headYawToward, headPitchToward } from '../../src/santalife.js';
-import { Color } from 'three';
+import * as THREE from 'three';
+import { Holdable, pocketable, restPose } from '../../src/holdable.js';
+import { inventoryIcon } from '../../src/inventoryhud.js';
+import { handPose } from './export-hand.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -44,6 +47,9 @@ const TRANSCRIBED = {
   updateHead: hash(body(santa, '  updateHead(dt, sp) {', '\n  }\n')),
   update: hash(body(santa, '  update(dt) {', '\n  }\n}\n')),
   say: hash(body(read('src/greet.js'), '  say(f, line, voice, secs = G.bubble, avatar = null) {', '\n  }\n')),
+  // #3239: the gift as an ordinary Holdable in the hand (transcribed below for its carry row: santagifts.js pulls in the DOM)
+  wrapping: hash(body(gifts, 'function wrapping() {', '\n}\n')),
+  giftConstructor: hash(body(gifts, 'class ChristmasGift extends Holdable {', '\n  rebuild(opened) {')),
 };
 const SOURCES = ['src/santalife.js', 'src/santaconfig.js', 'src/santagifts.js', 'src/santagiftconfig.js', 'src/santatv.js', 'src/santatvconfig.js', 'tools/unreal-engine/santa-contract.mjs'];
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -69,7 +75,7 @@ const drift = [[10, 9.5], [1, 436], [436, 1], [200, 10]].map(([target, current])
 // #3239: Santa's living figure (src/santa.js update/updateHead/updateBlush, src/santalife.js, SANTA.life/sip/blush; all
 // visual guesses in the web). Colours are three's working (linear) colours, as updateBlush lerps them. `samples` are the
 // web's own curves at a few instants for the test; `gaze` checks headYawToward/headPitchToward on two points.
-const linear = (hex) => { const c = new Color(hex); return [r6(c.r), r6(c.g), r6(c.b)]; };
+const linear = (hex) => { const c = new THREE.Color(hex); return [r6(c.r), r6(c.g), r6(c.b)]; };
 const L = SANTA.life;
 const life = {
   ...L, sip: SANTA.sip, blush: { base: linear(SANTA.blush.base), red: linear(SANTA.blush.red), fullAfterSips: SANTA.blush.fullAfterSips },
@@ -80,6 +86,37 @@ const life = {
     laugh: r6(laughShake(Math.min(t, 0.8) * 0.5)), sleep: Object.fromEntries(Object.entries(sleepPose(t)).map(([k, v]) => [k, r6(v)])) })),
   gaze: [[0.5, 0.2, 2], [-3, 1.5, 0.4]].map(([x, y, z]) => ({ local: [x, y, z], yaw: r6(headYawToward({ x, z })), pitch: r6(headPitchToward(y - 0.84, Math.hypot(x, z))) })),
 };
+// #3239: the carry row of one gift (export-scene.js carryData for a Holdable): the web's ChristmasGift with its wrapping,
+// transcribed (hashed above) so this runs without a DOM; the class name keeps pocketable() and inventoryIcon() the web's.
+const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
+const view = (v) => [-v.z, v.x, v.y], swap = (v) => [v.x, v.z, v.y];
+const axes = (q, map) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z', [0, 1, 0]]]
+  .map(([k, e]) => [k, map(new THREE.Vector3(...e).applyQuaternion(q)).map(r4)]));
+function wrapping() {
+  const model = new THREE.Group(), G = SANTA_GIFTS;
+  const add = (size) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size)); mesh.position.y = G.size[1] / 2; model.add(mesh); };
+  add(G.size);
+  add([G.ribbon, G.size[1] + G.floorLift, G.size[2] + G.floorLift]);
+  add([G.size[0] + G.floorLift, G.size[1] + G.floorLift, G.ribbon]);
+  return model;
+}
+class ChristmasGift extends Holdable {}
+const giftModel = new THREE.Group();
+giftModel.add(wrapping());
+const gift = new ChristmasGift(new THREE.Scene(), new THREE.PerspectiveCamera(), { name: 'julklappen', model: giftModel,
+  home: { pos: new THREE.Vector3(), rot: new THREE.Euler() }, heldPose: { pos: new THREE.Vector3(...SANTA_GIFTS.held), rot: new THREE.Euler(...SANTA_GIFTS.heldRotation) },
+  pick: { pos: new THREE.Vector3(), size: SANTA_GIFTS.size } });
+const giftRest = restPose(giftModel);
+giftModel.removeFromParent(); giftModel.position.set(0, 0, 0); giftModel.quaternion.identity(); giftModel.updateMatrixWorld(true);
+const giftBox = new THREE.Box3().setFromObject(giftModel), c100 = (v) => v.map((x) => r4(100 * x));
+const viewQ = new THREE.Quaternion().setFromEuler(gift.heldPose.rot);
+const giftCarry = { name: gift.name, pocketable: pocketable(gift), icon: inventoryIcon(gift),
+  held: { location: c100(view(gift.heldPose.pos)), axes: axes(viewQ, view) },
+  rest: { lift: r4(100 * giftRest.lift), axes: axes(giftRest.q, swap) },
+  grab: { centre: c100(swap(giftBox.getCenter(new THREE.Vector3()))), half: c100(swap(giftBox.getSize(new THREE.Vector3()).multiplyScalar(0.5))) },
+  hand: handPose(gift, gift.heldPose.pos, viewQ, giftModel.scale),
+  // ChristmasGifts.give: the floor 0.7 m ahead of the eye is the gift's home until it is put down somewhere
+  homeAhead: r4(SANTA_GIFTS.handReach * 100), floorLift: r4(SANTA_GIFTS.floorLift * 100) };
 const contract = {
   issue: 2710,
   sources: Object.fromEntries(SOURCES.map((p) => [p, hash(read(p))])),
@@ -97,6 +134,7 @@ const contract = {
   visits,
   timeline,
   life,
+  carry: giftCarry,
 };
 const json = JSON.stringify(contract, null, 1) + '\n';
 const file = new URL('./santa-contract.json', import.meta.url);

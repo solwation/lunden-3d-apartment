@@ -6,24 +6,24 @@
    "ok": true,
    "worst": 0.0,
    "bellies": [
-    0.0097,
-    0.0084,
-    0.0071,
-    0.006,
+    0.0089,
+    0.0076,
+    0.0064,
     0.0057,
-    0.0069,
-    0.0097,
-    0.0135
+    0.0062,
+    0.0084,
+    0.0119,
+    0.0157
    ]
   },
   "body_material": {
    "ok": true,
-   "mat": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_1163.StaticMeshComponent0.MID_M_LundenSantaBody_0' (0x0000018D88A76000) Class 'MaterialInstanceDynamic'>"
+   "mat": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_1163.StaticMeshComponent0.MID_M_LundenSantaBody_0' (0x00000260907C5800) Class 'MaterialInstanceDynamic'>"
   },
   "looks_at_tv": {
    "ok": true,
    "yaw": -0.079,
-   "pitch": 0.118,
+   "pitch": 0.117,
    "want": [
     -0.129,
     0.116
@@ -31,10 +31,10 @@
   },
   "sip": {
    "ok": true,
-   "top": 0.916,
+   "top": 0.941,
    "sips": 2,
-   "rise": 43.0,
-   "arm": -2.34
+   "rise": 44.2,
+   "arm": -2.388
   },
   "blush": {
    "ok": true,
@@ -51,21 +51,21 @@
   },
   "wave": {
    "ok": true,
-   "greeting": 1.85,
+   "greeting": 1.95,
    "left": [
     -2.35,
-    -0.164
+    -0.026
    ]
   },
   "looks_at_visitor": {
    "ok": true,
-   "yaw": 0.019,
+   "yaw": 0.014,
    "want": -0.0
   },
   "bubble": {
    "ok": true,
-   "above": "<Struct 'Vector' (0x0000018C49A3B850) {x: 0.000000, y: 0.000000, z: 42.000000}>",
-   "words": "HO HO HO"
+   "above": "<Struct 'Vector' (0x0000025FCE23B8A0) {x: 0.000000, y: 0.000000, z: 42.000000}>",
+   "words": "God jul"
   },
   "bubble_gone": {
    "ok": true
@@ -100,6 +100,23 @@
     0.3004,
     0.271
    ]
+  },
+  "late_join": {
+   "ok": true,
+   "state": 2,
+   "civil": [
+    20261224,
+    18.054
+   ],
+   "room": "2026-12-24T18:00:01.785000+00:00",
+   "packet": [
+    "1",
+    "4",
+    "1798135201785",
+    "1798381829223",
+    "0",
+    "0"
+   ]
   }
  },
  "shots": {
@@ -116,6 +133,10 @@
    720
   ],
   "unreal-sleeping": [
+   1280,
+   720
+  ],
+  "unreal-late-join": [
    1280,
    720
   ]

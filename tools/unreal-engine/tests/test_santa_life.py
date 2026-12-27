@@ -168,7 +168,8 @@ def santa_life_test():
         u.SystemLibrary.execute_console_command(game, f"Input.+key {name} 1", pc)
         while not pc.is_input_key_down(bound):
             yield from wait(name + " down")
-        yield from seconds(.1)
+        # (#3239: released at once, as test_use_once.py: a console key held over several frames reaches the hand's
+        # use more than once, so a gift put down was taken straight up again)
         u.SystemLibrary.execute_console_command(game, f"Input.-key {name}", pc)
         while pc.is_input_key_down(bound):
             yield from wait(name + " up")

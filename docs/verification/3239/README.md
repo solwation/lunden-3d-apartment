@@ -29,3 +29,24 @@ gåva, tv-lås, omstarter) och `test_santa_life.py` (`-WithSound`, 13 kontroller
 
 Medvetna skillnader: webbens bubbla tonar ut sina sista 0,4 s, spelets försvinner när hälsningen är slut; bubblan är ett
 kort i världen (som Olofs), inte en skärmbubbla. Ljusnivån i rummet skiljer sig som i tidigare jämförelser (#3095).
+
+## Gåvan i handen, E via handen och sen anslutning
+
+| Bild | Visar |
+|---|---|
+| `unreal3239-gift-in-hand.jpg` | gåvan i handen direkt efter hälsningen: en av handens bärsaker, i plats F1 av de fem |
+| `unreal3239-late-join.jpg` | ett nytt spel startat enbart från den sent anslutnas klockpaket: tomten sover, tv:n låst |
+
+- `test_santa.py` (`-FixedFps 20`): 38/38. Nya: `gift_in_hand_place` (gåvan är `BPC_LundenHand`s sak `santa-gift-0`,
+  `Held` och aktiv plats av fem) och `e_through_hand` (E räknas i handens `ClaimUses` på tomtens markör, tomten läser
+  inte E själv). Öppna (E), lägg ner (vänsterklick, handens `Release`), ta upp (E, handens `TryTake`) och upptagen hand går
+  via handen.
+- `test_santa_life.py` (`-WithSound`): 13/13, gåvorna tillbaka efter omstart genom handens egen sparning.
+- `test_santa_motion.py`: 12/12 med `late_join`: `unreal/Launcher.Tests/SantaLateJoinTests.cs` (Linux `dotnet`,
+  10.0.116) kopplar två riktiga `PlayerRoom` 1,5 s isär till ett rum vars välkomnande bär rummets klocka (julafton 18:00);
+  båda läser samma civila tid (inom 250 ms), i tomtens sovtimmar, och den senares paket (`late-join.csv`) startar spelet:
+  tillstånd 2, 18:03, tv:n låst, glaset undanlagt. Två riktiga spelklienter går inte att köra på utvecklingsdatorn (Smart
+  App Control stoppar de lokalt byggda launcher-DLL:erna i Windows), så launcherdelen körs i Linux och spelet i PIE.
+- Testernas tangenttryck släpps nu direkt (som `test_use_once.py`): en konsoltangent som hölls över flera bildrutor nådde
+  handens användning flera gånger, så en gåva som lagts ner togs genast upp igen. Tomten handlar ändå bara en gång per
+  tryck (`SETTLE`).

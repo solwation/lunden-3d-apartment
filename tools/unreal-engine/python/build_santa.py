@@ -27,8 +27,10 @@ in the player's own browser, where the web's wall clock is in it (as #3222 does 
 #3239: his living figure (santa_life.py): the parts in their own frames on anchors moved every frame as Santa.update does
 (breathing, head turns towards the TV and the visitor, the wave, the sips from the glass and the blush, the sleeper's lean
 and nods), and the greeting in a white speech bubble over his head (greet.js say) instead of glowing words.
-Not ported: the clip's moving picture and sound on the screen itself, the hand's five places for a gift, and E through the
-hand's shared use.
+#3239: the gifts are BPC_LundenHand's carry items (santa_hand.py: given straight into the hand, put down, taken up, in one
+of its five places, kept in its save) and E reaches him only through the hand's shared use (the `lunden:use-claim-e`
+marker, counted in the hand's ClaimUses).
+Not ported: the clip's moving picture and sound on the screen itself, parcels stacked on each other.
     run-python.ps1 tools/unreal-engine/python/build_santa.py [--check]   (after import_world.py --zones santa and build_lounge_tv.py)
 Logs LUNDEN_SANTA_OK.
 """
@@ -52,6 +54,8 @@ import player_parts as pp
 import sign_font
 import river_fishing_input as inputs
 import santa_life  # #3239
+import santa_hand  # #3239: the gifts in BPC_LundenHand and its shared E
+from build_interaction import GRAB_MIN, visibility_pick
 import avatar_life  # (santa_life's FnExpr)
 from build_drawings import ensure_asset
 from build_network_peers import local_value
@@ -76,7 +80,7 @@ TVC = pp.class_path(TV)
 TVF = TVC + ":"
 UMG = "/Script/UMG."
 ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
-SLOTS = 6            # gifts the game can hand out in one session (*guess*: the web has no limit; each greeting gives one)
+SLOTS = santa_hand.SLOTS  # gifts the game can hand out in one session (*guess*: the web has no limit; each greeting gives one)
 KINDS = ("wrapped",)  # + the pool, in the contract's order
 SETTLE = .25
 TINY = 1e-6
@@ -88,8 +92,8 @@ SAVE_LIB = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
 SAVE_CLASS = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 MAPS = "/Script/Engine.BlueprintMapLibrary:"
 SAVE_KEY = "l1007.santa.gift."  # + slot + "." + field, in KitchenValues (Återställ hemmet clears them, as the web's reset)
-SAVE_FIELDS = ("used", "opened", "placed", "kind", "held", "x", "y", "z", "yaw")
-FUNCTIONS = ("LifeTick", "SaveSips", "InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot",
+SAVE_FIELDS = ("used", "opened", "kind")  # (#3239: where it lies and whether it is in the hand: BPC_LundenHand's save)
+FUNCTIONS = ("LifeTick", "SaveSips", "InputAllowed", "ClearSight", "ReadClock", "PlayerBlocks", "SaveGifts", "RestoreGifts", "ApplyState", "SeatTick", "AimBox", "AimSanta", "AimGift", "FindSurface", "ShowSlot", "HandTick",
              "BookGreet", "Greet", "Give", "Open", "Place", "TakeGift", "HoldTick", "TvTick", "AimTv", "WatchClip", "ShowLine", "Say", "TickSanta")
 
 
@@ -111,7 +115,7 @@ def source(path):
 
 def signature(spec):
     digest = hashlib.sha256(source(__file__).encode())
-    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__, bestiary_greet.__file__, santa_life.__file__, avatar_life.__file__):
+    for path in (CONTRACT_FILE, pp.__file__, inputs.__file__, bestiary_greet.__file__, santa_life.__file__, avatar_life.__file__, santa_hand.__file__):
         digest.update(source(path).encode())
     digest.update(json.dumps(spec, sort_keys=True).encode())
     stamp = PROJECT / "Content/Lunden/Generated/santa/import-stamp.json"
@@ -431,13 +435,9 @@ def save_gifts(bp):
     g.branch(inputs.valid(g, saved))
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerId", SAVE_CLASS, saved), B=g.get("Profile")))
     used, i, done = g.loop(g.get("SlotUsed"))
-    anchor = g.item(g.get("GiftAnchors"), i)
-    x, y, z = split(g, g.pure("Actor:K2_GetActorLocation", anchor))
-    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", anchor), result="Yaw")
     flag = lambda v: g.op("SelectFloat", A=1.0, B=0.0, bPickA=v)  # noqa: E731
-    values = {"used": flag(used), "opened": flag(g.item(g.get("SlotOpened"), i)), "placed": flag(g.item(g.get("SlotPlaced"), i)),
-              "kind": g.op("Conv_IntToDouble", InInt=g.item(g.get("SlotKind"), i)), "held": flag(ieq(g, g.get("Held"), i)),
-              "x": x, "y": y, "z": z, "yaw": yaw}
+    values = {"used": flag(used), "opened": flag(g.item(g.get("SlotOpened"), i)),
+              "kind": g.op("Conv_IntToDouble", InInt=g.item(g.get("SlotKind"), i))}
     for field in SAVE_FIELDS:
         g.run(MAPS + "Map_Add", TargetMap=g.get("KitchenValues", SAVE_CLASS, saved), Key=save_key(g, i, field), Value=values[field])
     t = g.fork(done, g.y + 600)
@@ -446,7 +446,8 @@ def save_gifts(bp):
 
 
 def restore_gifts(bp):
-    """RestoreGifts(): christmasGifts.loadState: each kept gift where it was (opened or not), the one held back in the hand."""
+    """RestoreGifts(): christmasGifts.loadState: which slots hold a gift, opened or not, and its toy. Where each lies and the
+    one in the hand come back with BPC_LundenHand's own save (#3239: the gifts are its carry items)."""
     g, _ = pp.function(bp, "RestoreGifts")
     g.set("Loaded", True)
     saved = load_save(g)
@@ -465,15 +466,8 @@ def restore_gifts(bp):
     set_item(g, "SlotUsed", i, True)
     set_item(g, "SlotKind", i, kind)
     set_item(g, "SlotOpened", i, num(g, field("opened"), "Greater", .5))
-    held = local_value(g, "WasHeld", pp.BOOL, both(g, num(g, field("held"), "Greater", .5), g.op("Less_IntInt", A=g.get("Held"), B=0)))
-    set_item(g, "SlotPlaced", i, not_(g, held))
-    g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), i),
-          NewLocation=g.op("MakeVector", X=field("x"), Y=field("y"), Z=field("z")),
-          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=field("yaw")), bSweep=False, bTeleport=True)
     g.set("Restored", g.op("Add_IntInt", A=g.get("Restored"), B=1))
     g.run(ME + "ShowSlot", Slot=i)
-    g.branch(held)
-    g.set("Held", i)
 
 
 def aim_box(bp):
@@ -506,41 +500,6 @@ def aim_santa(bp):
     node = g.node_of(ME + "AimBox", Centre=g.op("SelectVector", A=g.get("SleepCentre"), B=g.get("SitCentre"), bPickA=sleeping),
                      Extent=g.get("PickExtent"), Yaw=g.get("PickYaw"))
     g.ret(Hit=pp.out(node, "Hit"))
-
-
-def aim_gift(bp):
-    """AimGift() -> Index: the nearest gift put down whose box the view ray enters (-1 none)."""
-    g, _ = pp.function(bp, "AimGift", [], [("Index", pp.INT)])
-    g.set("Best", -1)
-    g.set("BestAlong", 1e9)
-    anchor, i, done = g.loop(g.get("GiftAnchors"))
-    g.branch(both(g, g.item(g.get("SlotPlaced"), i), g.op("NotEqual_IntInt", A=i, B=g.get("Held"))))
-    centre = g.op("Add_VectorVector", A=g.pure("Actor:K2_GetActorLocation", anchor), B=g.op("MakeVector", Z=mul(g, g.get("GiftSize"), .5)))
-    node = g.node_of(ME + "AimBox", Centre=centre, Extent=g.op("MakeVector", X=g.get("GiftSize"), Y=g.get("GiftSize"), Z=mul(g, g.get("GiftSize"), .5)),
-                     Yaw=0.0)  # (a square parcel: its turn does not matter to the aim)
-    g.branch(both(g, pp.out(node, "Hit"), num(g, pp.out(node, "Along"), "Less", g.get("BestAlong"))))
-    g.set("Best", i)
-    g.set("BestAlong", pp.out(node, "Along"))
-    tail = g.fork(done, g.y + 500)
-    tail.ret(Index=tail.get("Best"))
-
-
-def find_surface(bp):
-    """FindSurface() -> Found, Point: a level surface under the view within the reach (the web puts a held thing down on the
-    surface it is aimed at; GroundPlacement's slope)."""
-    g, _ = pp.function(bp, "FindSurface", [], [("Found", pp.BOOL), ("Point", pp.VEC)])
-    eye, ray = inputs.eye(g), inputs.forward(g)
-    if not g.g.add_local_variable("Ignore", pp.array(inputs.ACTOR), ""):
-        raise RuntimeError("Could not add the surface ignore list")
-    ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignore")), "Ignore")
-    g.run("KismetArrayLibrary:Array_Add", TargetArray=ignored, NewItem=inputs.pawn(g))
-    g.run("KismetArrayLibrary:Array_Append", TargetArray=ignored, SourceArray=g.get("GiftParts"))
-    trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=eye, End=g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ray, B=g.get("Reach"))),
-                      TraceChannel="TraceTypeQuery1", bTraceComplex=True, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
-    g.fork(g.branch(pp.out(trace, "ReturnValue")), g.y + 300).ret(Found=False, Point=g.op("MakeVector"))
-    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
-    _, _, nz = split(g, pp.out(hit, "ImpactNormal"))
-    g.ret(Found=num(g, nz, "GreaterEqual", .7), Point=pp.out(hit, "ImpactPoint"))
 
 
 def show_slot(bp, parts_per_slot):
@@ -578,12 +537,20 @@ def greet(bp, C, R):
     g.run(pp.class_path(PATH) + ":BookGreet")  # #3183: src/santa.js discoverCreature
 
 
+def hand(g):
+    return inputs.typed_component(g, inputs.pawn(g), inputs.HAND)
+
+
 def give(bp, C, R, parts_per_slot):
-    """Give(): christmasGifts.give: busy hands get the web's words; else a wrapped parcel with a toy drawn once, into the hand."""
+    """Give(): christmasGifts.give: with anything in the hand (handBusy) the web's words; else a wrapped parcel with a toy
+    drawn once, its home on the floor SANTA_GIFTS.handReach ahead, taken straight into the hand (#3239: BPC_LundenHand's
+    TakeThing; it is one of the hand's carry items from then on)."""
+    K = santa_hand.row()
     g, _ = pp.function(bp, "Give")
+    h = local_value(g, "Hand", pp.BP.get_object_reference_type(u.load_class(None, inputs.HAND)), hand(g))
     hand_free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
-    drawing = g.get("SheetHeld", inputs.HAND, inputs.typed_component(g, inputs.pawn(g), inputs.HAND))  # #2340: handBusy()
-    busy = g.fork(g.branch(both(g, hand_free, g.op("Less_IntInt", A=g.get("Held"), B=0), not_(g, drawing))), g.y + 300)
+    busy = g.fork(g.branch(both(g, hand_free, g.op("Less_IntInt", A=g.get("Held", inputs.HAND, h), B=0),
+                                not_(g, g.get("SheetHeld", inputs.HAND, h)))), g.y + 300)  # (#2340: handBusy())
     busy.run(ME + "Say", Words=C["gifts"]["words"]["busy"])
     g.set("Free", -1)
     used, i, done = g.loop(g.get("SlotUsed"))
@@ -592,14 +559,36 @@ def give(bp, C, R, parts_per_slot):
     t = g.fork(done, g.y + 400)
     t.branch(t.op("GreaterEqual_IntInt", A=t.get("Free"), B=0))
     slot = t.get("Free")
+    # the floor SANTA_GIFTS.handReach ahead of the eye (give: camera position + flat direction × handReach, on the floor)
+    eye = inputs.eye(t)
+    fx, fy, _ = split(t, inputs.forward(t))
+    flat = t.op("Normal", A=t.op("MakeVector", X=fx, Y=fy), Tolerance=0.0001)
+    ahead = t.op("Add_VectorVector", A=eye, B=t.op("Multiply_VectorFloat", A=flat, B=t.pure("KismetSystemLibrary:MakeLiteralDouble", Value=float(K["homeAhead"]))))
+    trace = t.node_of("KismetSystemLibrary:LineTraceSingle", Start=ahead, End=t.op("Subtract_VectorVector", A=ahead, B=t.op("MakeVector", Z=400.0)),
+                      TraceChannel="TraceTypeQuery1", bTraceComplex=True, DrawDebugType="None", bIgnoreSelf=True)
+    hit = t.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    _, _, hz = split(t, pp.out(hit, "ImpactPoint"))
+    ax, ay, az = split(t, ahead)
+    floor = t.op("SelectFloat", A=hz, B=t.op("Subtract_DoubleDouble", A=az, B=170.0), bPickA=pp.out(trace, "ReturnValue"))
+    home = t.op("MakeVector", X=ax, Y=ay, Z=t.op("Add_DoubleDouble", A=floor, B=float(K["floorLift"])))
+    anchor = t.item(t.get("GiftAnchors"), slot)
+    t.run("Actor:K2_SetActorLocationAndRotation", anchor, NewLocation=home, NewRotation=t.op("MakeRotator", Roll=0, Pitch=0, Yaw=0),
+          bSweep=False, bTeleport=True)
+    index = local_value(t, "Item", pp.INT, t.pure("KismetArrayLibrary:Array_Find", TargetArray=t.get("ItemTags", inputs.HAND, h),
+                                                   ItemToFind=t.pure("KismetStringLibrary:Conv_StringToName", InString=t.pure(
+                                                       "KismetStringLibrary:Concat_StrStr", A=santa_hand.ITEM, B=t.pure("KismetStringLibrary:Conv_IntToString", InInt=slot)))))
+    t.branch(t.op("GreaterEqual_IntInt", A=index, B=0))
+    for array, value in (("HomeLocation", home), ("HomeRotation", t.op("MakeRotator", Roll=0, Pitch=0, Yaw=0)), ("HomeKnown", True)):
+        t.run("KismetArrayLibrary:Array_Set", TargetArray=t.get(array, inputs.HAND, h), Index=index, Item=value, bSizeToFit=False)
     set_item(t, "SlotUsed", slot, True)
     set_item(t, "SlotOpened", slot, False)
-    set_item(t, "SlotPlaced", slot, False)
     set_item(t, "SlotKind", slot, t.op("RandomIntegerInRange", Min=1, Max=len(C["gifts"]["pool"])))
-    t.set("Held", slot)
+    took = t.node_of(inputs.HAND + ":TakeThing", h, Thing=anchor, Box=t.item(t.get("GiftBoxes"), slot), Index=index)
+    refused = t.fork(t.branch(pp.out(took, "Taken")), t.y + 300)
+    set_item(refused, "SlotUsed", refused.get("Free"), False)
+    refused.run(ME + "Say", Words=C["gifts"]["words"]["busy"])
     t.set("Given", t.op("Add_IntInt", A=t.get("Given"), B=1))
-    t.run(ME + "ShowSlot", Slot=slot)
-    t.run(ME + "HoldTick")
+    t.run(ME + "HandTick")
     t.run(ME + "SaveGifts")
 
 
@@ -616,46 +605,29 @@ def open_gift(bp, R):
     g.run(ME + "SaveGifts")
 
 
-def place(bp):
-    """Place(): the held gift down on the surface looked at (turned as one looks), where it stays."""
-    g, _ = pp.function(bp, "Place")
-    held = g.get("Held")
-    g.branch(g.op("GreaterEqual_IntInt", A=held, B=0))
-    node = g.node_of(ME + "FindSurface")
-    g.branch(pp.out(node, "Found"))
-    yaw = g.pure("KismetMathLibrary:BreakRotator", InRot=g.pure("PlayerCameraManager:GetCameraRotation", camera(g)), result="Yaw")
-    g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), held), NewLocation=pp.out(node, "Point"),
-          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw), bSweep=False, bTeleport=True)
-    set_item(g, "SlotPlaced", held, True)
-    g.set("Held", -1)
-    g.set("Placed", g.op("Add_IntInt", A=g.get("Placed"), B=1))
-    g.run(ME + "SaveGifts")
-
-
-def take_gift(bp):
-    g, p = pp.function(bp, "TakeGift", [("Slot", pp.INT)])
-    g.branch(not_(g, g.get("SheetHeld", inputs.HAND, inputs.typed_component(g, inputs.pawn(g), inputs.HAND))))  # #2340: handBusy()
-    set_item(g, "SlotPlaced", p["Slot"], False)
-    g.set("Held", p["Slot"])
-    g.run(ME + "HoldTick")
-    g.run(ME + "SaveGifts")
-
-
-def hold_tick(bp, R):
-    """HoldTick(): the held gift in front of the view (SANTA_GIFTS.held, heldRotation, in the camera's frame)."""
-    g, _ = pp.function(bp, "HoldTick")
-    held = g.get("Held")
-    g.branch(g.op("GreaterEqual_IntInt", A=held, B=0))
-    cam = camera(g)
-    eye = g.pure("PlayerCameraManager:GetCameraLocation", cam)
-    rot = g.pure("PlayerCameraManager:GetCameraRotation", cam)
-    H = R["gift"]["held"]
-    # (the offset in the camera's frame, turned by its rotation: a literal on Multiply_VectorFloat's promotable B is lost)
-    local = g.op("MakeVector", X=float(H["forwardCm"]), Y=float(H["rightCm"]), Z=float(H["upCm"]))
-    at = g.op("Add_VectorVector", A=eye, B=g.op("GreaterGreater_VectorRotator", A=local, B=rot))
-    tilt = R["gift"]["heldRotationDeg"]
-    turn = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=0, Pitch=tilt[0], Yaw=-tilt[1]), B=rot)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.item(g.get("GiftAnchors"), held), NewLocation=at, NewRotation=turn, bSweep=False, bTeleport=True)
+def hand_tick(bp, parts_per_slot):
+    """HandTick(): the gifts as BPC_LundenHand has them (#3239): Held is the slot of the gift in the hand; a gift that leaves
+    the hand is counted as put down and saved; each used slot shows its parcel or toy (the hand shows all of a thing's
+    parts when it takes it)."""
+    g, _ = pp.function(bp, "HandTick")
+    h = hand(g)
+    g.branch(inputs.valid(g, h))
+    g.set("Free", -1)
+    anchor, i, done = g.loop(g.get("GiftAnchors"))
+    g.branch(both(g, g.op("GreaterEqual_IntInt", A=g.get("Held", inputs.HAND, h), B=0),
+                  g.op("EqualEqual_ObjectObject", A=g.get("HeldActor", inputs.HAND, h), B=anchor)))
+    g.set("Free", i)
+    t = g.fork(done, g.y + 400)
+    was = local_value(t, "WasHeld", pp.INT, t.get("Held"))
+    t.set("Held", t.get("Free"))
+    _, i2, shown = t.loop(t.get("SlotUsed"))
+    set_item(t, "SlotPlaced", i2, both(t, t.item(t.get("SlotUsed"), i2), t.op("NotEqual_IntInt", A=i2, B=t.get("Held"))))
+    used = t.branch(t.item(t.get("SlotUsed"), i2))
+    t.run(ME + "ShowSlot", Slot=i2)
+    e = t.fork(shown, t.y + 400)
+    e.branch(both(e, e.op("GreaterEqual_IntInt", A=was, B=0), e.op("NotEqual_IntInt", A=was, B=e.get("Held"))))
+    e.set("Placed", e.op("Add_IntInt", A=e.get("Placed"), B=1))
+    e.run(ME + "SaveGifts")
 
 
 def tv_tick(bp, C):
@@ -774,7 +746,7 @@ def tick(bp, C, R, laugh_s):
     g.set("T", add(g, g.get("T"), p["Dt"]))
     g.run(ME + "LifeTick", Dt=p["Dt"])  # #3239
     g.run(ME + "TvTick")
-    g.run(ME + "HoldTick")
+    g.run(ME + "HandTick")
     # the greeting: the laugh at its last SANTA.laugh.seconds, then the gift
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_0")
@@ -808,35 +780,47 @@ def tick(bp, C, R, laugh_s):
           NewRotation=r.op("MakeRotator", Roll=0, Pitch=0, Yaw=r.pure("KismetMathLibrary:BreakRotator", InRot=r.pure("KismetMathLibrary:FindLookAtRotation", Start=r.get("Head"), Target=eye), result="Yaw")),
           bSweep=False, bTeleport=True)
     r.run("SceneComponent:SetHiddenInGame", r.get("Zzz"), NewHidden=not_(r, both(r, ieq(r, r.get("State"), 2), not_(r, r.get("Delivering")))), bPropagateToChildren=False)
-    # keys
+    # keys (#3239: E comes through BPC_LundenHand's shared use: while E has a use here the claim marker's flag is on, the
+    # hand ends the press there and counts it in ClaimUses; the gifts lying about are the hand's own carry items)
     pc = inputs.controller(r)
-    e_key = both(r, pressed(r, ("E", "Gamepad_FaceButton_Left")), settled(r))
     aim_santa_ = pp.out(r.node_of(ME + "AimSanta"), "Hit")
     santa_hit = local_value(r, "SantaHit", pp.BOOL, aim_santa_)
-    gift_hit = local_value(r, "GiftHit", pp.INT, pp.out(r.node_of(ME + "AimGift"), "Index"))
     tv_hit = local_value(r, "TvHit", pp.BOOL, pp.out(r.node_of(ME + "AimTv"), "Hit"))
     holding = r.op("GreaterEqual_IntInt", A=r.get("Held"), B=0)
     wrapped_held = both(r, holding, not_(r, r.item(r.get("SlotOpened"), r.op("Max", A=r.get("Held"), B=0))))
-    # E: Santa (greet), else open a held parcel, else take a gift that lies there
+    h = local_value(r, "TheHand", pp.BP.get_object_reference_type(u.load_class(None, inputs.HAND)), hand(r))
+    r.branch(inputs.valid(r, h))
+    hand_empty = both(r, r.op("Less_IntInt", A=r.get("Held", inputs.HAND, h), B=0), not_(r, r.get("SheetHeld", inputs.HAND, h)))
+    uses = local_value(r, "Uses", pp.INT, r.get("ClaimUses", inputs.HAND, h))
+    pressed_e = both(r, r.op("NotEqual_IntInt", A=uses, B=r.get("SeenUses")),
+                     r.op("EqualEqual_ObjectObject", A=r.get("ClaimMarker", inputs.HAND, h), B=r.get("Claim")))
+    first = r.op("Less_IntInt", A=r.get("SeenUses"), B=0)
+    seq = r.named("Utilities|FlowControl|Sequence")
+    r.step(seq, exec_out="then_0")
+    noe = r.fork(pp.out(seq, "then_1"), r.y + 1400)
     s = r
-    noe = s.fork(s.branch(e_key), s.y + 400)
+    s.branch(both(s, pressed_e, not_(s, first)))
+    s.set("SeenUses", uses)
+    s.branch(settled(s))  # (one act per press: a press that reaches the hand twice within SETTLE s counts once)
     s.set("SwitchedAt", inputs.game_time(s))
-    other = s.fork(s.branch(santa_hit), s.y + 300)
+    s.set("HandPresses", s.op("Add_IntInt", A=s.get("HandPresses"), B=1))
+    other = s.fork(s.branch(s.get("WasSanta")), s.y + 300)
     s.run(ME + "Greet")
     o = other
-    notopen = o.fork(o.branch(wrapped_held), o.y + 300)
+    notopen = o.fork(o.branch(o.get("WasWrapped")), o.y + 300)
     o.run(ME + "Open")
     t = notopen
-    notake = t.fork(t.branch(both(t, not_(t, holding), t.op("GreaterEqual_IntInt", A=gift_hit, B=0))), t.y + 300)
-    t.run(ME + "TakeGift", Slot=gift_hit)
-    notake.branch(both(notake, not_(notake, holding), tv_hit))
-    notake.run(ME + "WatchClip")
-    # the buttons: left puts a held gift down, right opens it (the web's right click: useLabel)
+    t.branch(t.get("WasTv"))
+    t.run(ME + "WatchClip")
     k = noe
-    left = both(k, holding, k.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="LeftMouseButton"))
-    noleft = k.fork(k.branch(left), k.y + 300)
-    k.run(ME + "Place")
-    join(k, noleft)
+    k.set("SeenUses", uses)
+    # what E would do now: the claim for the next press (the hand reads it before this tick)
+    k.set("WasSanta", santa_hit)
+    k.set("WasWrapped", wrapped_held)
+    k.set("WasTv", both(k, tv_hit, hand_empty))
+    claim = k.op("BooleanOR", A=k.get("WasSanta"), B=k.op("BooleanOR", A=k.get("WasWrapped"), B=k.get("WasTv")))
+    k.run("Actor:SetActorEnableCollision", k.get("Claim"), bNewActorEnableCollision=claim)
+    # the right button opens a held parcel (the web's right click: useLabel); the left one is the hand's (put it down)
     right = both(k, wrapped_held, k.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="RightMouseButton"))
     noright = k.fork(k.branch(right), k.y + 300)
     k.run(ME + "Open")
@@ -844,14 +828,8 @@ def tick(bp, C, R, laugh_s):
     # the line under the crosshair: a message, else what E does here
     now = inputs.game_time(k)
     message = num(k, now, "Less", k.get("MessageUntil"))
-    toy = k.item(k.get("ToyNames"), k.op("Subtract_IntInt", A=k.item(k.get("SlotKind"), k.op("Max", A=gift_hit, B=0)), B=1))
-    gift_name = k.op("SelectString", A=toy, B=R["gift"]["words"]["wrapped"], bPickA=k.item(k.get("SlotOpened"), k.op("Max", A=gift_hit, B=0)))
-    line = k.op("SelectString", A=k.pure("KismetStringLibrary:Concat_StrStr", A=k.pure("KismetStringLibrary:Concat_StrStr", A="Ta ", B=gift_name), B=" · E"), B="",
-                bPickA=both(k, not_(k, holding), k.op("GreaterEqual_IntInt", A=gift_hit, B=0)))
-    line = k.op("SelectString", A=f"{C['tv']['watch']['prompt']} · E", B=line,
-                bPickA=both(k, tv_hit, not_(k, holding), k.op("Less_IntInt", A=gift_hit, B=0)))
+    line = k.op("SelectString", A=f"{C['tv']['watch']['prompt']} · E", B="", bPickA=k.get("WasTv"))
     line = k.op("SelectString", A=f"{C['gifts']['words']['open']} · E · klicka: lägg ner", B=line, bPickA=wrapped_held)
-    line = k.op("SelectString", A="Klicka: lägg ner", B=line, bPickA=both(k, holding, not_(k, wrapped_held)))
     line = k.op("SelectString", A=f"{R['greeting']['verb'].capitalize()} {R['greeting']['name']} · E", B=line, bPickA=santa_hit)
     line = k.op("SelectString", A=k.get("Message"), B=line, bPickA=message)
     k.run(ME + "ShowLine", Text=line)
@@ -883,6 +861,8 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
         "SeatsMoved": pp.INT, "TvLocked": pp.BOOL, "TvWasOn": pp.BOOL, "TvChannel": pp.INT, "TvStarts": pp.INT, "Refusals": pp.INT, "TvWords": pp.STRING,
         "SofaItem": pp.STRING, "SeatSpot": pp.INT, "PlayerBlocked": pp.BOOL, "Loaded": pp.BOOL, "Profile": pp.STRING, "Saves": pp.INT,
         "Restored": pp.INT, "LastLink": pp.STRING, "NoBrowser": pp.BOOL, "Watches": pp.INT,
+        "GiftBoxes": pp.array(inputs.ACTOR), "Claim": inputs.ACTOR, "SeenUses": pp.INT, "HandPresses": pp.INT,
+        "WasSanta": pp.BOOL, "WasWrapped": pp.BOOL, "WasTv": pp.BOOL,
         # #3239: the living figure (santa_life.py)
         "Figure": inputs.ACTOR, "Torso": inputs.ACTOR, "LeftArm": inputs.ACTOR, "RightArm": inputs.ACTOR, "Glass": inputs.ACTOR,
         "Bubble": inputs.ACTOR, "BodyMesh": obj(u.StaticMeshComponent.static_class()), "BodyBase": obj(u.MaterialInterface.static_class()),
@@ -892,7 +872,7 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     }
     pp.variables(bp, kinds)
     for name in ("Parts", "GlassParts", "Figure", "Torso", "LeftArm", "RightArm", "Glass", "Bubble", "BodyMesh", "BodyMat", "Head", "Sips",
-                 "SipsTaken", "VisitDate", "SipInProgress", *santa_life.VARIABLES, "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
+                 "SipsTaken", "VisitDate", "SipInProgress", *santa_life.VARIABLES, "GiftBoxes", "Claim", "SeenUses", "HandPresses", "GiftAnchors", "GiftParts", "Speech", "Zzz", "Tv", "State", "Held", "SlotUsed", "SlotOpened",
                  "SlotPlaced", "SlotKind", "Greeted", "Laughs", "Given", "Opened", "Placed", "Delivering", "TvLocked", "TvWasOn", "TvStarts",
                  "Refusals", "TvWords", "SeatsMoved", "LastLine", "CivilHour", "CivilDate", "Changes", "Message", "SofaItem", "SeatSpot",
                  "PlayerBlocked", "Saves", "Restored", "Loaded", "LastLink", "NoBrowser", "Watches"):
@@ -905,8 +885,6 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     seat_tick(bp)
     aim_box(bp)
     aim_santa(bp)
-    aim_gift(bp)
-    find_surface(bp)
     show_slot(bp, parts_per_slot)
     save_gifts(bp)
     santa_life.save_sips(bp, SAVE_LIB, SAVE_CLASS, MAPS)
@@ -915,11 +893,9 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
     say(bp)
     bestiary_greet.function(bp, "figure:santa")  # #3183
     greet(bp, C, R)
-    hold_tick(bp, R)
+    hand_tick(bp, parts_per_slot)
     give(bp, C, R, parts_per_slot)
     open_gift(bp, R)
-    place(bp)
-    take_gift(bp)
     tv_tick(bp, C)
     aim_tv(bp)
     watch_clip(bp, C)
@@ -950,7 +926,7 @@ def build_blueprint(C, R, stamp, board, laugh, laugh_s, parts_per_slot, part_kin
                         ("Reach", float(R["gift"]["reachCm"])), ("GiftSize", float(max(R["gift"]["sizeCm"]))), ("PartKind", part_kind),
                         ("ToyNames", [R["gift"]["names"][k] for k in C["gifts"]["pool"]]), ("SlotUsed", [False] * SLOTS),
                         ("SlotOpened", [False] * SLOTS), ("SlotPlaced", [False] * SLOTS), ("SlotKind", [1] * SLOTS), ("Held", -1),
-                        ("SwitchedAt", -1e9), ("LaughSound", laugh), ("State", 0), ("SeatSpot", -1),
+                        ("SwitchedAt", -1e9), ("SeenUses", -1), ("LaughSound", laugh), ("State", 0), ("SeatSpot", -1),
                         ("SitAt", u.Vector(*R["sitting"]["place"]["at"])), ("SleepAt", u.Vector(*R["sleeping"]["place"]["at"])),
                         ("SitYaw", float(R["sitting"]["place"]["yaw"])), ("SleepYaw", float(R["sleeping"]["place"]["yaw"])),
                         ("TvGaze", u.Vector(*R["parts"]["tvGaze"])), ("Head", u.Vector(*R["sitting"]["head"])), ("BodyBase", body_mat)):
@@ -1087,7 +1063,7 @@ def build_level(cls, C, R, meshes, text_mat, kinds, body_mat, paper_mat):
         if a.actor_has_tag(PART) or a.actor_has_tag(TAG):
             actors.destroy_actor(a)
     figure = build_figure(actors, R, meshes, body_mat)
-    anchors, parts = [], []
+    anchors, parts, boxes = [], [], []
     for s in range(SLOTS):
         anchor = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -5000))
         anchor.set_actor_label(f"Santa gift {s}")
@@ -1101,6 +1077,15 @@ def build_level(cls, C, R, meshes, text_mat, kinds, body_mat, paper_mat):
                 part.set_actor_relative_location(u.Vector(), False, True)
                 part.set_actor_relative_rotation(u.Rotator(), False, True)
                 parts.append(part)
+        # #3239: the hand's grab box for this gift (santa_hand.items: carry item santa-gift-<s>)
+        grab = santa_hand.row()["grab"]
+        boxes.append(visibility_pick(actors, anchor, f"Santa gift {s} grab", "carry:" + santa_hand.ITEM + str(s),
+                                     tuple(c + o for c, o in zip(grab["centre"], (0, 0, -5000))), [max(h, GRAB_MIN) for h in grab["half"]], u.Rotator()))
+        boxes[-1].tags = [u.Name("carry:" + santa_hand.ITEM + str(s)), u.Name(PART)]
+    claim = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(0, 0, -5000))  # the E claim (santa_hand.TAG), flag off
+    claim.set_actor_label("Santa E claim")
+    claim.tags = [u.Name(santa_hand.TAG), u.Name(PART)]
+    claim.set_actor_enable_collision(False)
     card, speech = bubble(actors, paper_mat, text_mat)
     zzz = text_actor(actors, "Santa asleep", R["sleepText"]["text"], 12.0, u.Color(r=255, g=248, b=223, a=255), text_mat)
     tv_class = u.load_class(None, TVC)
@@ -1112,7 +1097,8 @@ def build_level(cls, C, R, meshes, text_mat, kinds, body_mat, paper_mat):
     actor.set_actor_hidden_in_game(True)  # (ApplyState shows him)
     actor.tags = [u.Name(TAG)]
     actor.set_editor_properties({**figure, "GiftAnchors": anchors, "GiftParts": parts, "Speech": speech, "Zzz": zzz,
-                                 "Tv": lounge[0], "Bubble": card})
+                                 "Tv": lounge[0], "Bubble": card,
+                                 "GiftBoxes": boxes, "Claim": claim})
     if not loader.save_map(world, patio.LEVEL):
         raise RuntimeError("Could not save " + patio.LEVEL)
 
