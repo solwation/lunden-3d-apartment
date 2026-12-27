@@ -335,7 +335,7 @@ tools/unreal-engine/tests/test_squirrel_scare.py PIE: no scare when still, touch
 tools/unreal-engine/python/squirrel_feed.py   (#2947) BP_LundenSquirrel: a crouched, still player with a room nut in the hand lures a
                                    ground squirrel to the hand; it takes the nut (`shared sq f`), chirps, hearts, squirrelFeeds
 tools/unreal-engine/tests/test_squirrel_feed.py PIE: no lure standing, lure when crouched, getting up ends it, take, fed once, frame `nut`; Saved/SquirrelFeed2947
-tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk; Saved/SquirrelTrees3199
+tools/unreal-engine/tests/test_squirrel_trees.py PIE (#3199): every squirrel's baked climbs start at a drawn trunk (#3350: each off one's season; #3362); Saved/SquirrelTrees3199
 tools/unreal-engine/python/clip_fade.py      (#3194) clip times on the controller + a per-skeleton AnimBlueprint that cross-fades them
                                    (and eases an overlay clip); used by river_ducks.py (ABP_LundenRiverDuck_<zone>)
 tools/unreal-engine/python/squirrel_motion.py (#2954) BP_LundenSquirrel's clip times and life layer, ABP_LundenSquirrel_<zone>:
@@ -11278,7 +11278,10 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   `southTreeFeet`, `treeForms` with every tree's climbing frame from `src/squirrelclimb.js`, `squirrelWalk`, the nut rule,
   `onVehicle`, `farWalls`) with a seeded random source and nobody near, and drives it as a solo leader's
   `Squirrels.update` does (the NutField out, `focus` then `SquirrelBrain.update` at 20 Hz) from 22:00 the day before
-  through 15 July 2027 (`BAKE_DAY`; the brains' wall clock, which drifts the home ranges, is that day's). Sampled every
+  through 15 July 2027 (`BAKE_DAY`; the brains' wall clock, which drifts the home ranges, is that day's), and since #3350 the
+  same for one day of each other season (`SEASON_DAYS`: 15 October, 15 January, 15 April; the month sets the brains'
+  burying, digging and scanning, `SQUIRREL_LIFE`; the NutField stays out in every bake, as in the summer's; each bake's
+  `Squirrels` is released after it, as seasons.js keeps every instance and four held the renderer's heap full). Sampled every
   0.1 s: the haunch's place and the body's turn as `pose` computes them (yaw, and nose-up pitch plus sitting-up `rise`
   × 1.05 as roll about the nose axis), the clip `pose` would pick (eat/take → eat, on a trunk → climb, running → run at
   `max(0.6, run × speed)` in 0.5 steps, else idle; the drey → −1, hidden). A dash's wary stop or rate step shorter than
@@ -11292,6 +11295,14 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   (`start`, `length`, `until`, `source`, `eveningSource`) maps a clock: as is before `start`, `start` + (t − `start`) mod
   `length` until `until` (a whole number of loops after `start`, nearest the evening's real start), shifted back after it.
   `BP_LundenSquirrel.loop_clock` applies it before the key search. Unreal need not replay the web's day key for key.
+- **Seasons (#3350):** the export writes `site.squirrels.seasons` (name, bake date, month, `SQUIRREL_LIFE.seasons`' months)
+  and each animal's `seasonDays` after its summer `day`. `squirrels.py season_days` puts the days one after the other in
+  the controller's arrays (season k's times shifted by k × 86 400 s, its loop shifted alike: `LoopStarts`, `LoopLengths`,
+  `LoopUntils`) and `SeasonOfMonth` maps the month to its season. `AdvanceDay` reads `BP_LundenSky.Month`, sets `Season`
+  and `DayBase` and adds `DayBase` to the hour's clock before the loop clock. The scare's and the lure's trunks are the
+  season's own climbs (`squirrel_scare.py in_season`). Check: `tests/test_squirrels.py` (each other season's month plays
+  that day's key and place at 13:00; pictures `4-season-*`). *Deviation:* one day per season, not one per date; within a
+  season every day is the same.
 - **Game:** `BP_LundenSquirrel` (one per animal) plays the day at `BP_LundenSky.Hour`, as `BP_LundenRiverDuck` does:
   the loop's clock, binary search for the key, interpolated place and rotation, the key's clip at its rate and at the clip time the hour
   gives (#2954: the controller keeps the clip times, see below), hidden in the drey and while `MPC_LundenVegetation` `SnowLies` is set
@@ -11411,7 +11422,8 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - *Deviations:*
     - A peer's speed is its ghost's step speed (`SpeedCm`, 0 once it has arrived), not the web's smoothed `vh`.
     - The flight runs straight, with no walkable rule.
-    - The trunk is one of the squirrel's own baked climbs.
+    - The trunk is one of the squirrel's own baked climbs (#3350: of the season's day, and only a climb whose first key stands
+      on the site's ground, traced at build time; one that starts on a limb after a run along it is left out).
     - The way back can end with a jump when the day has climbed a trunk meanwhile.
   - **Test:** `tests/test_squirrel_scare.py` (PIE on a long ground stretch):
     - A still player 3 m off does nothing; a touch frightens the squirrel.
@@ -11489,8 +11501,31 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   - **Test:** `tests/test_squirrel_motion.py` (PIE, a shared `sq` row puts a squirrel in front of the player): the tail
     waves and the head jerks while it stands still, it flicks, idle to eat fades over several frames and the paws come
     to the mouth, the run bounces, the tail waves on a climb; pictures in `Saved/SquirrelMotion2954`.
-- **Not ported (#2663):** nuts without the room, the squirrels' own nut field (foraging, burying), and every day other
-  than the baked July day (#3350). The birds of `birdflock.js`: see
+- **The player's own nuts (#3350).** The web's `NutField` puts nuts under the squirrels' trees while no snow lies and the
+  player can pick them up and feed them without anybody else; Unreal's nuts used to come only from the room.
+  `unreal/Launcher/SquirrelNutField.cs` now keeps the player's own twenty slots in the launcher beside the room's, so
+  `BP_LundenSharedNuts` draws, takes, puts and feeds them through the same rows (`sq-nut`, `sq-held`, `sq-reply`,
+  `sq-fed`). The export's `site.squirrels.nuts` gives the places (`nutSpots`: the #1831 path pairs per slot, then up to
+  four `pickNutSpot` places per tree under the nut rule, Unreal cm). The first squirrel's `TellNear` sends them as
+  `shared sq nf active preferred x y z ...` every 30 s and when the snow comes or goes (`NutsText`, set by `squirrels.py`),
+  and the player's feet with the near flag (`shared sq 1|0 x y`, the field's anchor). The field follows `NutField.update`:
+  the wait, the path spot, a heap beside a nut already out (45 %), else a place, mostly (75 %) within 65 m of the player;
+  acorn 55 %; `life` 360-900 s, `respawn` 4-12 s; born numbers above the room's floor; nothing while snow lies; a slot a
+  room drop holds is the drop's.
+  - **Without the room** (the player not in the squirrels' room, not `on`): the take, put and feed are the launcher's
+    own, answered at once (`sq-reply ... ok`); a put nut lies where it was put, a fed one comes back after `respawn`.
+  - **In the room as its leader**: the take goes through the room with the nut's place (`h`), as the web's leader
+    does, so the feed (`f`) is the room's as before. Leading for others, `Next` sends the field's nuts lying out
+    (`n`, when they changed, at most every 0.4 s); the room's `t` (somebody else holds one: hidden), `x` (its holder left:
+    gone), `p` (put down again) and `F` keep it in step, and a new lead's claims (`c`) are nuts others hold.
+  - **Following a web leader:** the leader's nuts, as before; the own field rests (the web's `!follow`).
+  - *Deviations:* a heap nut is not checked against the nut rule (the game traces its ground); the bias reads only this
+    player; a game with no launcher connection has no nuts (as every shared row).
+  - Checks: `SharedSquirrelsOwnNutFieldWithoutTheRoomAndAsLeader` (the web's numbers, spawn, local take/put/feed and
+    respawn, the leader's `n`, the room's `t` and `x`, the room take with `h`, out of season) and the local Worker test
+    (a web follower hears the Windows leader's nut at its place).
+- **Not ported (#2663):** the squirrels' own foraging of the player's nuts (the baked day does not see them; they take a
+  nut from the player's hand), and a day per date (one per season, #3350). The birds of `birdflock.js`: see
   below (#2945).
 
 ### Small birds, corvids and gulls (#2945)

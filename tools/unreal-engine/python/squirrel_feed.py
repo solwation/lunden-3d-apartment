@@ -40,6 +40,7 @@ from pathlib import Path
 import unreal as u
 
 import player_parts as pp
+import squirrel_scare
 from build_stats import count_function
 from lift_audio import Mix, write
 
@@ -212,6 +213,7 @@ def start_flight(bp):
     g.set("Pick", 0)
     g.set("Best", 1e12)
     item, index, _ = g.loop(g.get("ClimbFrom"))
+    g.branch(squirrel_scare.in_season(g, item))  # #3350: a trunk of this season's day
     d = g.op("Vector_Distance2D", V1=g.item(g.get("Positions"), item), V2=g.get("Here"))
     g.branch(g.op("Less_DoubleDouble", A=d, B=g.get("Best")))
     g.set("Best", d)

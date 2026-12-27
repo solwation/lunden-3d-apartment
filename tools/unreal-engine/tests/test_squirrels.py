@@ -168,8 +168,10 @@ def run():
             need(day_actor and day_actor.get_editor_property("Animal") == animal, f"Squirrel {name} is missing its day controller")
             rig = animal.skeletal_mesh_component.get_editor_property("skeletal_mesh_asset")
             need(rig and row["zone"] in rig.get_path_name(), f"Squirrel {name} carries another look's rig")
-            need(len(day_actor.get_editor_property("Times")) == len(row["day"]["times"]), f"Squirrel {name} lost day keys")
-            need(len(row["day"]["times"]) < 25000, f"Squirrel {name} carries {len(row['day']['times'])} keys: the loop is missing")
+            days = [row["day"]] + list(row.get("seasonDays") or [])  # (#3350: a day per season, one after the other)
+            need(len(day_actor.get_editor_property("Times")) == sum(len(d["times"]) for d in days), f"Squirrel {name} lost day keys")
+            for d in days:
+                need(len(d["times"]) < 25000, f"Squirrel {name} carries {len(d['times'])} keys in a day: the loop is missing")
             animal.skeletal_mesh_component.set_editor_property(
                 "visibility_based_anim_tick_option", u.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
             result["animals"].append({"name": name, "rig": rig.get_name(), "keys": len(row["day"]["times"]),
@@ -256,6 +258,43 @@ def run():
         need(top["cm"][2] > ground["cm"][2] + 200, "The squirrel did not end up in the crown")
         result["climb"] = {"squirrel": focal["name"], "fromHour": round(t[r] / 3600, 4), "toHour": round(t[j] / 3600, 4),
                            "riseCm": round(top["cm"][2] - ground["cm"][2], 1)}
+        # #3350: the sky's month picks the season's own baked day: in each other season's repeated stretch the focal squirrel is where
+        # that day puts it (its keys follow the summer's in the arrays), and back in July where the summer day does.
+        seasons = spec.get("seasons") or []
+        result["seasons"] = []
+        offset = len(day["times"])
+        for k, (season, sday) in enumerate(zip(seasons[1:], focal.get("seasonDays") or []), start=1):
+            # (a key out of the drey inside the repeated stretch: the compressed day's clock is not the hour)
+            # (eating on the ground first, for a clear picture; at about noon, laps of the stretch later)
+            sloop = sday.get("loop") or {"start": 13 * 3600, "length": 0}
+            start = sloop["start"]
+            keys = [(t, c) for t, c in zip(sday["times"], sday["clip"]) if start + 60 <= t < start + sloop["length"]]
+            clock = next((t + .05 for t, c in keys if c == names.index("eat")), None) or next((t + .05 for t, c in keys if c >= 0), None)
+            need(clock is not None, f"{focal['name']} is never out in {season['name']}'s repeated stretch")
+            laps = max(0, int((12 * 3600 - clock) // sloop["length"])) if sloop["length"] else 0
+            key, where, yaw = baked(sday, clock)
+            sky_now = one(world, "lunden:sky")
+            sky_now.set_editor_properties({"Month": season["month"]})
+            yield from look_at(where)
+            set_hour(world, real_of(sday, clock, laps) / 3600)
+            yield from seconds(world, .25)
+            actor = one(world, f"squirrel-day:{focal['name']}")
+            here = one(world, f"squirrel:{focal['name']}").get_actor_location()
+            got = actor.get_editor_property("Key")
+            out = {"season": season["name"], "month": season["month"], "seasonIndex": actor.get_editor_property("Season"),
+                   "key": got, "expectedKey": offset + key, "offBakedCm": round((here - where).length(), 2), "cm": [here.x, here.y, here.z]}
+            hit = u.SystemLibrary.line_trace_single(world, here + u.Vector(0, 0, 3000), here - u.Vector(0, 0, 3000),
+                                                    u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn], u.DrawDebugTrace.NONE, True)
+            out["groundZ"] = hit.to_tuple()[4].z if hit and hit.to_tuple()[0] else None  # (the first surface from 30 m up)
+            result["seasons"].append(out)
+            u.log("LUNDEN_SQUIRRELS_SEASON " + json.dumps(out))
+            need(actor.get_editor_property("Season") == k, f"{season['name']}: the month {season['month']} plays season {out['seasonIndex']}")
+            need(got == offset + key, f"{season['name']}: key {got}, not {offset + key}")
+            need((here - where).length() < 4, f"{season['name']}: {(here - where).length():.1f} cm from its baked day")
+            if RHI:
+                out["camera"] = picture(world, here, yaw, f"4-season-{season['name']}", -100)  # (1.4 m up: a bank beside it)
+            offset += len(sday["times"])
+        one(world, "lunden:sky").set_editor_properties({"Month": 7})
         # The night: every squirrel is in its drey at 03:00 (SQUIRRELS.day sleep to wake), hidden.
         for row in spec["animals"]:
             yield from scene(row, 3 * 3600, None, f"nest-{row['name']}", False)

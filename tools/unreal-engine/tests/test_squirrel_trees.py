@@ -121,6 +121,7 @@ def run():
         yield from seconds(world, 1.0)
         feet = trunk_feet(world)
         result["trunkInstances"] = len(feet)
+        result["trunkFeet"] = [[round(f.x), round(f.y), round(f.z)] for f in feet]  # (#3350: for checking a climb offline)
         for row in spec["animals"]:
             day = one(world, f"squirrel-day:{row['name']}")
             if not day:
@@ -137,6 +138,11 @@ def run():
             ok = sum(at_trunk(p) for p in starts)
             result["trunks"][row["name"]] = {"home": row["home"], "withTrunk": ok, "climbs": len(starts),
                                              "worstCm": round(max(near), 1) if near else None}
+            times = day.get_editor_property("Times")
+            off = [{"cm": [round(p.x), round(p.y), round(p.z)], "season": int(times[k] // 86400), "hour": round(times[k] % 86400 / 3600, 3),
+                    "nearestCm": round(n)} for k, p, n in zip(day.get_editor_property("ClimbFrom"), starts, near) if not at_trunk(p)]
+            if off:
+                result["trunks"][row["name"]]["off"] = off  # (#3350: the season of each one, as squirrels.py lays the days out)
             if not starts or ok < len(starts):
                 problems.append(f"{row['name']} ({row['home']}): {ok}/{len(starts)} climbs at a trunk, worst {max(near, default=0):.0f} cm")
         u.log("LUNDEN_SQUIRREL_TREES " + json.dumps(result["trunks"], ensure_ascii=False))

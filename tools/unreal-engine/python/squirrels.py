@@ -13,7 +13,12 @@ squirrel on the same trunk. In the drey and while snow lies (MPC_LundenVegetatio
 squirrel is hidden. #2946: near a web player who leads the room's shared squirrels the actor follows that player's
 squirrels instead (squirrel_share.py). #2947: a player who runs or rises near one on the ground frightens it up a trunk
 (squirrel_scare.py); a crouched, still player with a nut lures one to the hand and it takes the nut
-(squirrel_feed.py); a squirrel carrying a nut shows it in its mouth or paws (squirrel_carry.py). Logs LUNDEN_SQUIRRELS_OK.
+(squirrel_feed.py); a squirrel carrying a nut shows it in its mouth or paws (squirrel_carry.py).
+#3350: one baked day per season (site.squirrels.seasons: summer's `day`, then each animal's seasonDays), one after the
+other in the same arrays, season k's times shifted by k x DAY; AdvanceDay picks the season of the sky's month
+(SeasonOfMonth), adds its DayBase to the hour's clock and takes its loop (LoopStarts / LoopLengths / LoopUntils, shifted
+as the times). The scare's and the lure's trunks are the season's own climbs (squirrel_scare.py InSeason).
+Logs LUNDEN_SQUIRRELS_OK.
 """
 
 import hashlib
@@ -40,6 +45,7 @@ ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 NAME = "BP_LundenSquirrel"
 ARRAY = "KismetArrayLibrary:"
+DAY = 86400.0  # s: export-squirrels.js DAY; season k's keys start at k x DAY (#3350)
 SEARCH_STEPS = 18  # 2^18 keys: far above a squirrel's baked day
 VARS = {
     "Animal": ACTOR, "Figure": FIGURE, "Sky": ACTOR, "Clips": pp.array(CLIP),
@@ -47,6 +53,8 @@ VARS = {
     "Rates": pp.array(pp.REAL), "Lengths": pp.array(pp.REAL), "ActiveClip": pp.INT, "Clock": pp.REAL, "Lo": pp.INT, "Hi": pp.INT,
     "Mid": pp.INT, "Hit": pp.BOOL, "Key": pp.INT, "Want": pp.INT, "Out": pp.BOOL, "Snow": pp.BOOL,
     "LoopStart": pp.REAL, "LoopLength": pp.REAL, "LoopUntil": pp.REAL,
+    "LoopStarts": pp.array(pp.REAL), "LoopLengths": pp.array(pp.REAL), "LoopUntils": pp.array(pp.REAL),
+    "SeasonOfMonth": pp.array(pp.INT), "Season": pp.INT, "DayBase": pp.REAL,
 }
 FUNCTIONS = ("FindKey", "AdvanceDay", "UpdateWeather") + squirrel_scare.FUNCTIONS + squirrel_feed.FUNCTIONS + squirrel_share.FUNCTIONS + \
     squirrel_motion.FUNCTIONS + squirrel_carry.FUNCTIONS
@@ -161,7 +169,15 @@ def advance_graph(bp, me, sky_class):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky")))
     sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
     hour = g.op("FClamp", Value=g.get("Hour", SKY, sky), Min=0.0, Max=23.9999)
-    g.set("Clock", g.op("Multiply_DoubleDouble", A=hour, B=3600.0))
+    # #3350: the season of the sky's month, its day's place in the arrays and its loop
+    month = g.op("Clamp", Value=g.op("Subtract_IntInt", A=g.get("Month", SKY, sky), B=1), Min=0, Max=11)
+    g.set("Season", g.op("Clamp", Value=g.item(g.get("SeasonOfMonth"), month), Min=0,
+                         Max=g.op("Subtract_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("LoopStarts")), B=1)))
+    g.set("DayBase", g.op("Multiply_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Season")), B=DAY))
+    g.set("LoopStart", g.item(g.get("LoopStarts"), g.get("Season")))
+    g.set("LoopLength", g.item(g.get("LoopLengths"), g.get("Season")))
+    g.set("LoopUntil", g.item(g.get("LoopUntils"), g.get("Season")))
+    g.set("Clock", g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=hour, B=3600.0), B=g.get("DayBase")))
     loop_clock(g)
     g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Times")), B=1))
     g.run(me + "FindKey")
@@ -239,6 +255,58 @@ def control_class(folder):
     return bp.generated_class()
 
 
+def nuts_text(spec):
+    """#3350: `preferred x y z ...` (Unreal cm, whole) of site.squirrels.nuts for the launcher's SquirrelNutField; empty
+    without it (an older export: no own nuts)."""
+    nuts = spec.get("nuts")
+    if not nuts:
+        return ""
+    cells = [str(len(nuts["preferred"]))] + [str(round(v)) for p in nuts["preferred"] + nuts["spots"] for v in p]
+    return "\t".join(cells)
+
+
+def season_days(spec, row):
+    """#3350: the animal's days one after the other (summer's `day`, then seasonDays in site.squirrels.seasons' order),
+    season k's times shifted by k x DAY, and each season's loop shifted as its times; SeasonOfMonth maps a month (1-12) to
+    its season's index. An export without seasons: the summer day alone, every month on it."""
+    days = [row["day"]] + list(row.get("seasonDays") or [])
+    seasons = spec.get("seasons") or [{"months": list(range(1, 13))}]
+    if len(days) != len(seasons):
+        raise RuntimeError(f"Squirrel {row['name']} has {len(days)} baked days for {len(seasons)} seasons: export again")
+    merged = {k: [] for k in ("times", "cm", "yaw", "roll", "clip", "rate")}
+    loops = []
+    for k, day in enumerate(days):
+        base = k * DAY
+        if day["times"][-1] >= DAY:
+            raise RuntimeError(f"Squirrel {row['name']}'s day {k} runs past {DAY} s")
+        merged["times"] += [base + t for t in day["times"]]
+        for key in ("cm", "yaw", "roll", "clip", "rate"):
+            merged[key] += day[key]
+        loop = day.get("loop")
+        loops.append((base + loop["start"], loop["length"], base + loop["until"]) if loop else (base, 0.0, base))
+    of_month = [0] * 12
+    for k, season in enumerate(seasons):
+        for m in season["months"]:
+            of_month[m - 1] = k
+    return merged, loops, of_month
+
+
+def ground_trace():
+    """#3350: whether a baked place stands on the site's ground (the collision build_site.py spawned before the animals):
+    the first surface from 60 cm above to 400 cm below within squirrel_scare.GROUND_CM; no surface at all: None, unknown
+    (the home block has no ground collision; squirrel_scare.on_ground_at then asks the day's eating keys)."""
+    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+
+    def grounded(cm):
+        x, y, z = cm
+        hit = u.SystemLibrary.line_trace_single(world, u.Vector(x, y, z + 60), u.Vector(x, y, z - 400),
+                                                u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], u.DrawDebugTrace.NONE, True)
+        if hit is None or not hit.to_tuple()[0]:
+            return None
+        return abs(hit.to_tuple()[4].z - z) < squirrel_scare.GROUND_CM
+    return grounded
+
+
 def build(spec, folder, spawner):
     if not spec:
         return
@@ -250,10 +318,11 @@ def build(spec, folder, spawner):
     sounds = squirrel_feed.chirp_sounds(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), lure["chirp"], len(spec["animals"])) if lure else None
     control_path = folder + "/" + NAME
     keys = 0
+    grounded = ground_trace()  # #3350
     for index, row in enumerate(spec["animals"]):
         rig, clips = clips_in("/Game/Lunden/Generated/" + row["zone"], names)
-        day = row["day"]
-        loop = day.get("loop")
+        day, loops, of_month = season_days(spec, row)  # #3350
+        row = {**row, "day": day}
         points = [u.Vector(*cm) for cm in day["cm"]]
         # Interchange points the web's source nose (+z) along local Unreal +Y (river_ducks.py); the body's nose-up turn
         # is roll about that axis.
@@ -283,9 +352,11 @@ def build(spec, folder, spawner):
             "Lengths": [clips[name].get_play_length() for name in names],
             "Times": [float(t) for t in day["times"]], "Positions": points, "Rotations": turns,
             "ClipIds": [int(c) for c in day["clip"]], "Rates": [float(r) for r in day["rate"]], "ActiveClip": -1,
-            "LoopStart": float(loop["start"]) if loop else 0.0, "LoopLength": float(loop["length"]) if loop else 0.0,
-            "LoopUntil": float(loop["until"]) if loop else 0.0, "Index": index, **squirrel_scare.defaults(spec, row, index),
+            "LoopStart": loops[0][0], "LoopLength": loops[0][1], "LoopUntil": loops[0][2],
+            "LoopStarts": [float(a) for a, _, _ in loops], "LoopLengths": [float(b) for _, b, _ in loops],
+            "LoopUntils": [float(c) for _, _, c in loops], "SeasonOfMonth": of_month, "Index": index, **squirrel_scare.defaults(spec, row, index, grounded),
             **squirrel_feed.defaults(spec, row, index, sounds),
-            **squirrel_motion.defaults(spec, row, index), **squirrel_carry.defaults(row, index)})
+            **squirrel_motion.defaults(spec, row, index), **squirrel_carry.defaults(row, index),
+            "NutsText": nuts_text(spec) if index == 0 else ""})  # #3350: the own nuts' places (squirrel_share.py TellNear)
         keys += len(day["times"])
     u.log(f"LUNDEN_SQUIRRELS_OK {len(spec['animals'])} squirrels, {keys} day keys, {len(names)} clips")

@@ -41,6 +41,7 @@ K = "KismetSystemLibrary:"
 A = "KismetArrayLibrary:"
 GROUND_CM = 40.0  # the squirrel counts as on the ground with the surface this close under its haunch (*guess*)
 CLIMB_CM = 150.0  # a baked climb that rises this much is a trunk to flee up (*guess*)
+ESTIMATE_CM, ABOVE_CM = 600.0, 100.0  # #3350: without a traced surface, a climb from more than ABOVE_CM over the lowest eating key within ESTIMATE_CM starts on a limb (*guess*)
 TRUNK_SAME_CM = 100.0  # climbs starting this close together are the same trunk
 CHECK_EVERY = 0.1
 IDLE, RUN, FLICK, CLIMB, EAT = 0, 1, 2, 3, 4  # export-squirrels.js SQUIRREL_CLIPS
@@ -62,8 +63,11 @@ def now(g):
     return g.pure(K + "GetGameTimeInSeconds")
 
 
-def climbs(day):
-    """The first and last key of each baked climb that starts on the ground and rises CLIMB_CM, one per trunk."""
+def climbs(day, grounded=None):
+    """The first and last key of each baked climb that starts on the ground and rises CLIMB_CM, one per trunk.
+    #3350: `grounded(cm)` (squirrels.py: a trace in the site's collision) leaves out a climb that starts on a limb after a
+    run along it (the run clip before it is not the ground). Where the trace finds no surface (None: the home block has no
+    ground collision) the lowest eating key within ESTIMATE_CM stands for the ground (squirrels eat on the ground)."""
     times, clip, cm = day["times"], day["clip"], day["cm"]
     out, i, n = [], 0, len(times)
     while i < n:
@@ -73,21 +77,31 @@ def climbs(day):
         j = i
         while j + 1 < n and clip[j + 1] == CLIMB:
             j += 1
-        grounded = i > 0 and clip[i - 1] in (IDLE, RUN, FLICK, EAT)
-        if grounded and cm[j][2] - cm[i][2] >= CLIMB_CM and times[j] > times[i]:
+        from_ground = i > 0 and clip[i - 1] in (IDLE, RUN, FLICK, EAT) and (grounded is None or on_ground_at(day, i, grounded))
+        if from_ground and cm[j][2] - cm[i][2] >= CLIMB_CM and times[j] > times[i]:
             if all((cm[i][0] - cm[a][0]) ** 2 + (cm[i][1] - cm[a][1]) ** 2 > TRUNK_SAME_CM ** 2 for a, _ in out):
                 out.append((i, j))
         i = j + 1
     return out
 
 
-def defaults(spec, row, index):
+def on_ground_at(day, i, grounded):
+    """#3350: whether key i stands on the ground: the trace, else the lowest eating key near it (see climbs)."""
+    found = grounded(day["cm"][i])
+    if found is not None:
+        return found
+    x, y, z = day["cm"][i]
+    near = [c[2] for c, k in zip(day["cm"], day["clip"]) if k == EAT and (c[0] - x) ** 2 + (c[1] - y) ** 2 < ESTIMATE_CM ** 2]
+    return not near or z - min(near) < ABOVE_CM
+
+
+def defaults(spec, row, index, grounded=None):
     """The instance values of one squirrel's scare layer."""
     scare = spec["scare"]
     look = scare["animals"][index]
     if look["name"] != row["name"]:
         raise RuntimeError("measurements.json site.squirrels.scare lists another squirrel order: export again")
-    pairs = climbs(row["day"])
+    pairs = climbs(row["day"], grounded)
     if not pairs:
         raise RuntimeError(f"Squirrel {row['name']} climbs no trunk in its baked day to flee up")
     return {"ClimbFrom": [a for a, _ in pairs], "ClimbTo": [b for _, b in pairs], "Speed": float(look["speed"]),
@@ -96,6 +110,13 @@ def defaults(spec, row, index):
             "RoseSeconds": float(scare["roseSeconds"]), "CalmMin": float(scare["calmSeconds"][0]),
             "CalmMax": float(scare["calmSeconds"][1]), "FleeCm": float(scare["fleeCmPerSec"]),
             "RunCm": float(scare["runCmPerSec"]), "DiscoveryId": f"squirrel:{row['name']}"}
+
+
+def in_season(g, key):
+    """#3350: whether the baked key lies in the season's day (squirrels.py DayBase ... + DAY)."""
+    t = g.item(g.get("Times"), key)
+    return g.op("BooleanAND", A=g.op("GreaterEqual_DoubleDouble", A=t, B=g.get("DayBase")),
+                B=g.op("Less_DoubleDouble", A=t, B=g.op("Add_DoubleDouble", A=g.get("DayBase"), B=86400.0)))
 
 
 def ground_under(bp):
@@ -174,6 +195,7 @@ def start_scare(bp, me):
     g.set("Pick", 0)
     g.set("Best", 1e12)
     item, index, done = g.loop(g.get("ClimbFrom"))
+    g.branch(in_season(g, item))  # #3350: a trunk of this season's day
     d = g.op("Vector_Distance2D", V1=g.item(g.get("Positions"), item), V2=g.get("BakedAt"))
     g.branch(g.op("Less_DoubleDouble", A=d, B=g.get("Best")))
     g.set("Best", d)
