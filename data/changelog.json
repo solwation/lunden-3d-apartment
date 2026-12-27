@@ -1,4 +1,5 @@
 [
+  {"id": 2386, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet vänder innekatten öronen mot ljud och dörrar, och svansen släpar efter när den vänder sig.", "issues": [3192], "group": "cats"},
   {"id": 2385, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet hörs gråten, skrattet och skriket i bion med en svensk röst, både dina egna och andras.", "issues": [3210]},
   {"id": 2384, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet öppnas sekretärens klaff och lådor med E, och småsakerna i lådorna kan tas och läggas tillbaka.", "issues": [3285]},
   {"id": 2383, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet ser de andra i rummet dina ost- och gurkskivor, och osten, gurkan och skivorna följer med skärbrädan till tallriken.", "issues": [3156], "group": "kitchen"},
