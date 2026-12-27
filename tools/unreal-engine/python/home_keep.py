@@ -25,7 +25,6 @@ SAVE_MAP = "KitchenValues"
 MAP, KS, ARRAY = "BlueprintMapLibrary:", "KismetStringLibrary:", "KismetArrayLibrary:"
 INTERVAL = 0.25  # s between two comparisons (*guess*: a quit right after a press may lose that press)
 KIND_MOVE, KIND_SWITCH = 0, 1
-OBJ = pp.BP.get_object_reference_type
 
 
 def key(g, prefix, name):
@@ -44,7 +43,10 @@ def lamp_at(bp):
     """LampAt(Index, Tag): the home lamp of Lamps[Index], kept in LampActors once found (#3360). Each step compared every
     lamp, and each lamp was a GetAllActorsWithTag over the whole world: about 50 world scans every INTERVAL, 50-100 ms of
     one frame in four in PIE. A lamp that streams out (no longer valid) is looked up again."""
-    g, p = pp.function(bp, "LampAt", [("Index", pp.INT), ("Tag", pp.NAME)], [("Lamp", OBJ(u.Actor))])
+    # #3368: the method is called here, never kept in a module global: a module-level reference to a wrapped engine method
+    # (OBJ = pp.BP.get_object_reference_type) made the editor crash in python311.dll when Python shut down at exit.
+    actor = pp.BP.get_object_reference_type(u.Actor)
+    g, p = pp.function(bp, "LampAt", [("Index", pp.INT), ("Tag", pp.NAME)], [("Lamp", actor)])
     g.run(ARRAY + "Array_Resize", TargetArray=g.get("LampActors"), Size=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Lamps")))
     kept = lambda h: h.item(h.get("LampActors"), p["Index"])  # noqa: E731
     look = g.fork(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=kept(g))), 500)

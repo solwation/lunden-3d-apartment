@@ -46,17 +46,39 @@ def module_level(body):
             yield from module_level(getattr(node, field, []) or [])
 
 
+def imported_modules(tree):
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names |= {a.asname or a.name.split(".")[0] for a in node.names}
+    return names
+
+
+def is_class_ref(node, roots, modules, classes):
+    """`unreal.Class`, a module-level alias of one (`BP = unreal.BlueprintEditorLibrary`), or another module's such
+    alias (`pp.BP`, #3368: home_keep.py's `OBJ = pp.BP.get_object_reference_type` crashed build_interaction at exit)."""
+    if isinstance(node, ast.Name):
+        return node.id in classes
+    return isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.attr[:1].isupper() \
+        and (node.value.id in roots or node.value.id in modules)
+
+
 def bound_method_aliases(source, filename="<source>"):
     tree = ast.parse(source, filename)
     roots = unreal_names(tree)
+    modules = imported_modules(tree) - roots
+    classes = set()
     found = []
     for node in module_level(tree.body):
         value = node.value if isinstance(node, (ast.Assign, ast.AnnAssign)) else None
+        if isinstance(value, ast.Attribute) and isinstance(value.value, ast.Name) and value.value.id in roots \
+                and value.attr[:1].isupper():
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            classes |= {t.id for t in targets if isinstance(t, ast.Name)}
+            continue
         if not isinstance(value, ast.Attribute) or not value.attr[:1].islower():
             continue
-        owner = value.value
-        if isinstance(owner, ast.Attribute) and isinstance(owner.value, ast.Name) and owner.value.id in roots \
-                and owner.attr[:1].isupper():
+        if is_class_ref(value.value, roots, modules, classes):
             found.append((node.lineno, ast.unparse(value)))
     return found
 
@@ -66,9 +88,16 @@ class ClosureAliasTest(unittest.TestCase):
         src = "import unreal as u\nload = u.EditorAssetLibrary.load_asset\nif True:\n    x = u.A.b\n"
         self.assertEqual(bound_method_aliases(src), [(2, "u.EditorAssetLibrary.load_asset"), (4, "u.A.b")])
 
+    def test_detects_class_aliases(self):
+        src = ("import unreal as u\nimport player_parts as pp\nBP = u.BlueprintEditorLibrary\n"
+               "REF = BP.get_object_reference_type\nOBJ = pp.BP.get_object_reference_type\n")
+        self.assertEqual(bound_method_aliases(src), [(4, "BP.get_object_reference_type"),
+                                                     (5, "pp.BP.get_object_reference_type")])
+
     def test_allows_calls_enums_and_locals(self):
         src = ("import unreal\nK = unreal.AttachmentRule.KEEP_WORLD\nlog = unreal.log\n"
                "a = unreal.EditorAssetLibrary.load_asset('/Game/X')\n"
+               "import player_parts as pp\nBP = unreal.BlueprintEditorLibrary\nINT = pp.INT\nREF = BP.get_array_type(INT)\n"
                "def f():\n    load = unreal.EditorAssetLibrary.load_asset\n    return load\n")
         self.assertEqual(bound_method_aliases(src), [])
 

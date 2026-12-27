@@ -994,8 +994,10 @@ bound Unreal method in module globals, or in anything else that may outlive a te
 that calls it instead. `test_audio.py`'s module-level `load = u.EditorAssetLibrary.load_asset` crashed
 `test_window_audio` while it loaded `L_Lunden` in the same process. A memory probe found that object's weak-reference
 slot full of stale bytes, and the minidump put the crash in the weak-reference loop.
-`python3 tools/unreal-engine/tests/closure_alias_test.py` flags module-level `<unreal>.<Class>.<method>` aliases. It
-cannot tell a method alias on a wrapped object (`f = actor.some_method`) from a property, so do not write one of those
+The same happens to a build script's module globals when Python shuts down at the editor's exit: `home_keep.py`'s
+`OBJ = pp.BP.get_object_reference_type` let `build_interaction.py` finish and then crash on exit (#3368).
+`python3 tools/unreal-engine/tests/closure_alias_test.py` flags module-level `<unreal>.<Class>.<method>` aliases, also
+through a class alias (`BP.<method>`) or another module's one (`pp.BP.<method>`). It cannot tell a method alias on a wrapped object (`f = actor.some_method`) from a property, so do not write one of those
 either.
 
 For local Shipping archives, see [Build location](#build-location-decision-2244).
