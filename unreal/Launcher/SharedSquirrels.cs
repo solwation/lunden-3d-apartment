@@ -25,6 +25,12 @@ namespace Lunden.Launcher;
 //     follow 1 while a snapshot came within SQUIRRELS.sync.follow s (else the game plays its baked day again), and per
 //     animal the pose squirrels.js `pose` would show in Unreal cm and degrees (the haunch, the actor's yaw, the nose-up roll,
 //     the clip index of export-squirrels.js SQUIRREL_CLIPS and its rate), or seven `-` for an animal never in a snapshot.
+// #3350: the player's own nuts (SquirrelNutField.cs, the web's NutField) while no web leader is followed: drawn by the same
+// rows; a take, put or feed of one is the launcher's own when the player is not in the squirrels' room (not 'on'), and goes
+// through the room as the web's leader does when it is (the take with the nut's place `h`, so the room knows the nut).
+// Leading for others, Next sends the field's nuts lying out ('n', SquirrelSync.tick: when they changed, at most every
+// NutEveryMs); the room's 't' / 'x' / 'p' / 'F' to the leader keep the field in step (somebody else holds it, its holder
+// left, put down, fed), and a new lead's claims (`c`) are nuts other players hold.
 // #2947: shared nuts. The room confirms takes and puts. A feed comes from the leader: the web leader, or a Windows player
 // alone near the squirrels (the silent solo leader), whose baked squirrel takes the nut from its hand (squirrel_feed.py:
 // `shared sq f slot born animal`, the room's 'f' { s, b, to, an }; its committed 'F' completes the request).
@@ -37,7 +43,7 @@ internal sealed class SharedSquirrels
     internal const int MaxNuts = 20, MaxDrops = 18; // SQUIRRELS.maxNuts, NUT_DROPS.max
     const double Haunch = .065; // src/squirrels.js HAUNCH (m)
     internal const long YieldMs = 3000, MaxYieldMs = 60_000;
-    internal const long EveryMs = 500, ReportMs = 3000; // SQUIRRELS.sync.every; #3350: a leader's game must report within this
+    internal const long EveryMs = 500, ReportMs = 3000, NutEveryMs = 400; // (NutEveryMs: SQUIRRELS.sync.nutEvery) // SQUIRRELS.sync.every; #3350: a leader's game must report within this
     internal const int ReportCells = 9; // x y z yaw roll clip rate ground nearM
     const double DrawDist = 150; // SQUIRRELS.drawDist (m): snapshotAnimals leaves out an animal nobody is this near
     const int Bytes = 480; // SQUIRRELS.sync.bytes
@@ -55,7 +61,10 @@ internal sealed class SharedSquirrels
     bool wanted, on, lead, yieldNow, nutsSent;
     int others;
     readonly double[]?[] reports = new double[]?[Animals.Length];
-    long reportAt = long.MinValue / 2, leadAt = long.MinValue / 2, lastSent = long.MinValue / 2;
+    long reportAt = long.MinValue / 2, leadAt = long.MinValue / 2, lastSent = long.MinValue / 2, nutSentAt = long.MinValue / 2;
+    internal readonly SquirrelNutField Field = new(); // #3350: kept across welcomes (the game sends the places once)
+    int nutVersion = -1;
+    bool heldLocal; // the nut in the hand is the field's, taken without the room
     long lastSnap = long.MinValue / 2, yieldUntil = long.MinValue / 2, lastYield = long.MinValue / 2, backoff = YieldMs;
     internal Func<long> Clock = () => Environment.TickCount64; // (tests)
 
@@ -69,7 +78,8 @@ internal sealed class SharedSquirrels
 
     internal void Reset()
     {
-        on = lead = yieldNow = nutsSent = false;
+        on = lead = yieldNow = nutsSent = heldLocal = false;
+        for (int i = 0; i < MaxNuts; i++) if (Field.All[i].Held || Field.All[i].Other) Field.Remove(i, Clock());
         others = 0;
         Array.Clear(reports);
         reportAt = leadAt = lastSent = long.MinValue / 2;
@@ -88,11 +98,19 @@ internal sealed class SharedSquirrels
     // One nut in hand at most. Keep the last receipt for the game across snapshot rewrites.
     internal bool Offer(string[] f)
     {
-        if (f.Length == 3 && f[2] is "1" or "0")
+        if ((f.Length == 3 || f.Length == 5) && f[2] is "1" or "0")
         {
+            // (#3350: with the player's feet, the own nuts' bias)
+            if (f.Length == 5)
+            {
+                if (!double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double x) || !double.IsFinite(x) ||
+                    !double.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double y) || !double.IsFinite(y)) return false;
+                Field.Anchor(x, y);
+            }
             wanted = f[2] == "1";
             return true;
         }
+        if (f[2] == "nf") return Field.Offer(f, Clock()); // #3350
         if (f.Length == 3 + Animals.Length * ReportCells && f[2] == "s") return Report(f);
         if (!(f.Length == 5 && f[2] == "t" || f.Length == 11 && f[2] == "p" || f.Length == 6 && f[2] == "f") ||
             !int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int s) || s >= MaxNuts ||
@@ -103,8 +121,28 @@ internal sealed class SharedSquirrels
         if (f[2] == "t")
         {
             var nut = drops[s] ?? (Following ? ground[s] : null);
-            if (held != null || nut?.Row == null || nut.Born != b) return false;
-            wire = JsonSerializer.Serialize(new { t = "sq", k = "t", s, b, n });
+            if (held != null) return false;
+            if (nut?.Row == null && !Following && drops[s] == null && Field.Lying(s, b) is { } mine)
+            {
+                // #3350: one of the player's own nuts: its own outside the squirrels' room, else the room's as the web's leader
+                if (!(on && lead)) return Local(n, "t", s, b, () => { held = (s, b); heldLocal = true; mine.Held = true; });
+                wire = JsonSerializer.Serialize(new { t = "sq", k = "t", s, b, n, h = new[] { mine.Kind, mine.X / 100, mine.Z / 100, mine.Y / 100 } });
+            }
+            else
+            {
+                if (nut?.Row == null || nut.Born != b) return false;
+                wire = JsonSerializer.Serialize(new { t = "sq", k = "t", s, b, n });
+            }
+        }
+        else if (f[2] == "f" && heldLocal && held == (s, b))
+        {
+            if (!int.TryParse(f[5], NumberStyles.None, CultureInfo.InvariantCulture, out int an) || an >= Animals.Length) return false;
+            return Local(n, "f", s, b, () => // #3350: the player's own nut, no room to ask
+            {
+                held = null; heldLocal = false;
+                fed = FormattableString.Invariant($"sq-fed\t{s}\t{b}\t{an}");
+                Field.Remove(s, Clock());
+            });
         }
         else if (f[2] == "f")
         {
@@ -120,6 +158,12 @@ internal sealed class SharedSquirrels
             for (int j = 0; j < v.Length; j++)
                 if (!double.TryParse(f[5 + j], NumberStyles.Float, CultureInfo.InvariantCulture, out v[j]) ||
                     !double.IsFinite(v[j]) || Math.Abs(v[j]) > (j < 3 ? 500000 : 3600)) return false;
+            if (heldLocal) // #3350: the player's own nut lies where it was put, for a whole life
+                return Local(n, "p", s, b, () =>
+                {
+                    held = null; heldLocal = false;
+                    Field.Put(s, b, Field.All[s].Kind, v[0], v[1], v[2], v, Clock());
+                });
             var p = ThingSpace.WebPlace(v[0], v[1], v[2]);
             var q = ThingSpace.WebTurn(v[3], v[4], v[5]);
             wire = JsonSerializer.Serialize(new { t = "sq", k = "p", s, b, n, p, q, x = p[0], z = p[2] });
@@ -133,6 +177,18 @@ internal sealed class SharedSquirrels
     }
 
     bool Pending => result == "pending" && request != null && Clock() - request.At < 6000;
+
+    /// <summary>#3350: a take, put or feed of the player's own nut, answered here at once (`sq-reply ... ok`).</summary>
+    bool Local(int n, string action, int s, int b, Action apply)
+    {
+        serial = n;
+        request = new(n, action, s, b, "", Clock());
+        result = "ok";
+        sent = true;
+        fed = null;
+        apply();
+        return true;
+    }
 
     /// <summary>#3350: the game's own squirrels as it plays them (`shared sq s` + 10 x ReportCells); an empty first cell: not
     /// reported. Taken only while the row asks for it (leading for somebody).</summary>
@@ -225,14 +281,20 @@ internal sealed class SharedSquirrels
         {
             held = (r.Slot, r.Born);
             ChangeNut("g", m);
+            if (Field.Lying(r.Slot, r.Born) is { } mine) mine.Held = true; // #3350: the room let us take our own nut
         }
-        else held = null;
+        else
+        {
+            held = null;
+            if (Field.All[r.Slot] is { Held: true } mine && mine.Born == r.Born) Field.Remove(r.Slot, Clock()); // (put: a room drop now)
+        }
     }
 
     /// <summary>The room's next squirrel message from us, if one is due.</summary>
     internal string? Next()
     {
         long now = Clock();
+        if (!Following) Field.Update(now, i => drops[i] != null, i => floors[i]); // #3350
         if (on && (!wanted || yieldNow))
         {
             on = lead = false;
@@ -267,10 +329,15 @@ internal sealed class SharedSquirrels
                 yieldNow = true;
                 return Next();
             }
-            if (!nutsSent)
+            if (!nutsSent || Field.Version != nutVersion && now - nutSentAt >= NutEveryMs)
             {
+                // #3350: our own nuts lying out (none out of season or before the game gave the places)
                 nutsSent = true;
-                return "{\"t\":\"sq\",\"k\":\"n\",\"v\":[]}";
+                nutVersion = Field.Version;
+                nutSentAt = now;
+                var v = Field.Encode();
+                for (int i = v.Count - 4; i >= 0; i -= 4) if (drops[v[i] & 63] != null) v.RemoveRange(i, 4);
+                return JsonSerializer.Serialize(new { t = "sq", k = "n", v });
             }
             if (now - lastSent >= EveryMs && now - reportAt <= ReportMs && Snapshot() is { } snapshot)
             {
@@ -301,6 +368,11 @@ internal sealed class SharedSquirrels
                 bool was = LeadsOthers;
                 lead = !off && m.TryGetProperty("lead", out var l) && l.ValueKind == JsonValueKind.True;
                 others = lead && m.TryGetProperty("n", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out int count) ? Math.Max(0, count) : 0;
+                if (lead && m.TryGetProperty("c", out var claims) && claims.ValueKind == JsonValueKind.Array)
+                    foreach (var c in claims.EnumerateArray()) // #3350: nuts other players hold now
+                        if (c.ValueKind == JsonValueKind.Array && c.GetArrayLength() == 4 && Integer(c[0], 0, MaxNuts - 1, out int cs) &&
+                            Integer(c[1], 0, 1_000_000_000, out int cb) && Integer(c[3], 0, 1, out int ck) && held != (cs, cb))
+                            Field.Other(cs, cb, ck);
                 if (LeadsOthers && !was)
                 {
                     // #3350: from now on the game has ReportMs to report its squirrels; the followers' nuts once
@@ -322,6 +394,18 @@ internal sealed class SharedSquirrels
             case "F":
             case "p" when on && !lead:
                 ChangeNut(k.GetString()!, m);
+                break;
+            case "t" when lead && Identity(m, out int ts, out int tb) && Field.Lying(ts, tb) is { } other: // #3350: somebody else has it
+                Field.Other(ts, tb, other.Kind);
+                break;
+            case "x" when lead && Identity(m, out int xs, out int xb) && Field.All[xs].Born == xb && Field.All[xs].Other: // its holder left
+                Field.Remove(xs, Clock());
+                break;
+            case "p" when lead && Identity(m, out int ps, out int pb) && Field.All[ps].Born == pb && Field.All[ps].Other: // put down again
+                if (m.TryGetProperty("p", out _)) Field.Remove(ps, Clock()); // (a room drop now: it holds the slot)
+                else if (m.TryGetProperty("x", out var px) && px.TryGetDouble(out double wx) && m.TryGetProperty("z", out var pz) &&
+                         pz.TryGetDouble(out double wz) && m.TryGetProperty("kd", out var pk) && Integer(pk, 0, 1, out int pkind))
+                    Field.Put(ps, pb, pkind, wx * 100, wz * 100, Field.All[ps].Z, null, Clock());
                 break;
         }
     }
@@ -444,6 +528,7 @@ internal sealed class SharedSquirrels
             }
         }
         else taken[slot] = born;
+        if (action == "F" && Field.All[slot].Born == born && (Field.All[slot].Alive || Field.All[slot].Held)) Field.Remove(slot, Clock()); // #3350
         if (ground[slot]?.Born == born) ground[slot] = null;
         if (drops[slot]?.Born == born) drops[slot] = action == "F" ? null : new(born, null);
     }
@@ -522,7 +607,8 @@ internal sealed class SharedSquirrels
             for (int i = 0; i < poses.Length; i++)
                 if (poses[i] is { HasNut: true } p)
                     yield return FormattableString.Invariant($"sq-carry\t{i}\t{(States[p.State] == "eat" ? "paws" : "mouth")}");
+        if (!follow) Field.Update(now, i => drops[i] != null, i => floors[i]); // #3350
         for (int i = 0; i < MaxNuts; i++)
-            if ((drops[i] ?? (follow ? ground[i] : null))?.Row is { } row) yield return row;
+            if (((drops[i] ?? (follow ? ground[i] : null))?.Row ?? (!follow && drops[i] == null ? Field.Row(i) : null)) is { } row) yield return row;
     }
 }

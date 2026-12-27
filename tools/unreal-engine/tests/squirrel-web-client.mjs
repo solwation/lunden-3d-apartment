@@ -5,7 +5,7 @@
 // of one animal, web metres and radians, state a name of STATES), `nut`, `take`, `put`, `feed` (one hazelnut near
 // this player), `quit`. stdout: one JSON line per event:
 //   {ev:'welcome', i}, {ev:'L', lead, n} (the room's word on leading), {ev:'s', a} (a leader's snapshot this client
-//   adopted as a follower), {ev:'sent', n} (snapshots sent as the leader so far, every 10th).
+//   adopted as a follower), {ev:'n', v} (a leader's nuts lying out, #3350), {ev:'sent', n} (snapshots sent as the leader so far, every 10th).
 // Used by unreal/Launcher.Tests SharedSquirrelsTests against cloudflare/dev.mjs (a private local Worker, never production).
 import readline from 'node:readline';
 import { NutField } from '../../../src/squirrelbrain.js';
@@ -38,6 +38,7 @@ ws.addEventListener('message', (e) => {
   }
   if (m.k === 'L') say({ ev: 'L', lead: sync.lead, n: sync.n, off: !!m.off });
   if (m.k === 's' && !sync.lead) say({ ev: 's', a: m.a });
+  if (m.k === 'n' && !sync.lead) say({ ev: 'n', v: m.v }); // (#3350: a leader's nuts lying out)
 });
 ws.addEventListener('close', () => { open = false; say({ ev: 'closed' }); process.exit(0); });
 let last = performance.now();

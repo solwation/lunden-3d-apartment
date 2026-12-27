@@ -236,6 +236,13 @@ def run():
                       for _, a in days)
         say("the first squirrel says the player is near", day0.get_editor_property("Near") and abs(near_cm - nearest) < 60,
             nearCm=near_cm, nearestCm=nearest)
+        # #3350: it also offers the launcher the places of the player's own nuts (site.squirrels.nuts), out of snow
+        text = str(day0.get_editor_property("NutsText"))
+        cells = text.split("\t") if text else []
+        nuts = spec.get("nuts") or {}
+        say("the first squirrel offers its own nuts' places", len(cells) == 1 + 3 * (len(nuts.get("preferred", [])) + len(nuts.get("spots", [])))
+            and cells[0] == str(len(nuts.get("preferred", []))) and day0.get_editor_property("NutsSent") >= 1
+            and day0.get_editor_property("NutsActive"), places=(len(cells) - 1) // 3, sent=day0.get_editor_property("NutsSent"))
         # 5. The leader is gone (follow 0): the baked day again, at the hour's place and clip.
         packet(HEADER + "\n" + row({0: run_pose}, follow=0))
         yield from seconds(world, .5)

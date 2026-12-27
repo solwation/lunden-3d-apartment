@@ -217,6 +217,94 @@ public sealed partial class PlayerBridgeTests
         Assert.Equal("""{"t":"sq","k":"off"}""", room.Next()!.Json);
     }
 
+    // #3350: the player's own nuts (SquirrelNutField.cs, the web's NutField) without the room and as the leader
+    [Fact]
+    public void SharedSquirrelsOwnNutFieldWithoutTheRoomAndAsLeader()
+    {
+        using (var web = JsonDocument.Parse(Node("""
+            import { SQUIRRELS as C } from './src/config.js';
+            console.log(JSON.stringify([C.life, C.respawn, C.heap, C.heapRadius, C.nutNearPlayer, C.nutBias, C.spread, C.maxNuts]));
+            """)))
+        {
+            var c = web.RootElement;
+            Assert.Equal([SquirrelNutField.LifeMin, SquirrelNutField.LifeMax], c[0].EnumerateArray().Select(v => v.GetDouble()));
+            Assert.Equal([SquirrelNutField.RespawnMin, SquirrelNutField.RespawnMax], c[1].EnumerateArray().Select(v => v.GetDouble()));
+            Assert.Equal(SquirrelNutField.Heap, c[2].GetDouble());
+            Assert.Equal([SquirrelNutField.HeapMin, SquirrelNutField.HeapMax], c[3].EnumerateArray().Select(v => v.GetDouble() * 100));
+            Assert.Equal(SquirrelNutField.NearCm, c[4].GetDouble() * 100);
+            Assert.Equal(SquirrelNutField.Bias, c[5].GetDouble());
+            Assert.Equal(SquirrelNutField.SpreadCm, c[6].GetDouble() * 100);
+            Assert.Equal(SquirrelNutField.Slots, c[7].GetInt32());
+        }
+        long now = 1000;
+        var room = new SharedRoom();
+        room.Squirrels.Clock = () => now;
+        room.Squirrels.Field.Random = () => .99; // (no heap, the last place, hazelnuts, long lives)
+        void Receive(string text)
+        {
+            using var message = JsonDocument.Parse(text);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+        string[] Rows() => room.Snapshot("me").Split('\n').Where(r => r.StartsWith("sq-", StringComparison.Ordinal)).ToArray();
+        Receive("""{"t":"w","i":"me"}""");
+        // the game's places: one path spot (slot 0), then two places round the trees; the player near the second
+        Assert.True(room.Offer("shared\tsq\tnf\t1\t1\t100\t200\t10\t5000\t6000\t20\t-7000\t8000\t30"));
+        Assert.True(room.Offer("shared\tsq\t0\t-7000\t8000"));
+        Assert.Empty(Rows()); // (each slot waits 1 + 0.5 i s first)
+        now += 1000;
+        Assert.Equal(["sq-nut\t0\t1\t1\t100\t200"], Rows());
+        now += 500;
+        Assert.Contains("sq-nut\t1\t1\t1\t-7000\t8000", Rows());
+        // not in the squirrels' room: the take, the put and the feed are answered here
+        Assert.True(room.Offer("shared\tsq\tt\t0\t1"));
+        Assert.Null(room.Next());
+        Assert.Contains("sq-held\t0\t1", Rows());
+        Assert.Contains(Rows(), r => r.StartsWith("sq-reply\t") && r.EndsWith("\tt\t0\t1\tok"));
+        Assert.DoesNotContain(Rows(), r => r.StartsWith("sq-nut\t0\t"));
+        Assert.True(room.Offer("shared\tsq\tp\t0\t1\t110\t210\t12.5\t0\t45\t68.75"));
+        Assert.Contains("sq-nut\t0\t1\t1\t110\t210\t12.5\t0\t45\t68.75", Rows());
+        Assert.True(room.Offer("shared\tsq\tt\t0\t1"));
+        Assert.True(room.Offer("shared\tsq\tf\t0\t1\t3"));
+        Assert.Contains("sq-fed\t0\t1\t3", Rows());
+        Assert.DoesNotContain(Rows(), r => r.StartsWith("sq-held") || r.StartsWith("sq-nut\t0\t"));
+        now += 12_001; // a new nut after `respawn` s, with a new born
+        Assert.Contains("sq-nut\t0\t2\t1\t100\t200", Rows());
+        // as the leader for somebody: the field goes to the followers ('n'), the room's word keeps it in step
+        Assert.True(room.Offer("shared\tsq\t1\t-7000\t8000"));
+        Assert.Equal("""{"t":"sq","k":"on"}""", room.Next()!.Json);
+        Receive("""{"t":"sq","k":"L","lead":true,"n":1}""");
+        using (var n = JsonDocument.Parse(room.Next()!.Json))
+        {
+            Assert.Equal("n", n.RootElement.GetProperty("k").GetString());
+            var v = n.RootElement.GetProperty("v").EnumerateArray().Select(x => x.GetInt32()).ToArray();
+            Assert.Equal([0 + 64, 100, 200, 2], v[..4]);
+            Assert.Contains(1 + 64, v);
+        }
+        Receive("""{"t":"sq","k":"t","s":1,"b":1,"i":"web"}"""); // a web follower took slot 1
+        Assert.DoesNotContain(Rows(), r => r.StartsWith("sq-nut\t1\t"));
+        now += SharedSquirrels.NutEveryMs;
+        using (var n = JsonDocument.Parse(room.Next()!.Json))
+            Assert.DoesNotContain(1 + 64, n.RootElement.GetProperty("v").EnumerateArray().Select(x => x.GetInt32()));
+        Receive("""{"t":"sq","k":"x","s":1,"b":1}"""); // its holder left: gone, a new one later
+        Assert.DoesNotContain(Rows(), r => r.StartsWith("sq-nut\t1\t"));
+        // in the room as its leader our own take goes through the room with the nut's place (web metres)
+        Assert.True(room.Offer("shared\tsq\tt\t0\t2"));
+        int sequence;
+        using (var t = JsonDocument.Parse(room.Next()!.Json))
+        {
+            sequence = t.RootElement.GetProperty("n").GetInt32();
+            Assert.Equal("t", t.RootElement.GetProperty("k").GetString());
+            Assert.Equal([1, 1, .1, 2], t.RootElement.GetProperty("h").EnumerateArray().Select(x => x.GetDouble()));
+        }
+        Receive("""{"t":"sq","k":"ok","s":0,"b":2,"n":""" + sequence + "}");
+        Assert.Contains("sq-held\t0\t2", Rows());
+        Assert.DoesNotContain(Rows(), r => r.StartsWith("sq-nut\t0\t"));
+        // out of season: the field is empty
+        Assert.True(room.Offer("shared\tsq\tnf\t0\t1\t100\t200\t10\t5000\t6000\t20"));
+        now += 60_000;
+        Assert.DoesNotContain(Rows(), r => r.StartsWith("sq-nut"));
+    }
+
     [Fact]
     public void SharedSquirrelsKeepRoomDropsSeparateFromTheLeadersGroundNuts()
     {
@@ -479,7 +567,13 @@ public sealed partial class PlayerBridgeTests
             web.StandardInput.WriteLine("near 1");
             await Heard(inbox, m => Ev(m, "L") && !m.GetProperty("lead").GetBoolean());
             double[] climb = [1000, -2000, 350, 30, -70, 3, 1, 0, 5], eat = [-150, 720, 6, 170, -40, 4, 1, 1, 2];
+            // (#3350: and its own nuts: one path spot by the web player, sent to the follower as the leader's 'n')
+            await Sync(bridge, "shared\tsq\tnf\t1\t1\t-450\t725\t0");
             reporting = Report((1, climb), (4, eat));
+            var lying = (await Heard(inbox, m => Ev(m, "n") && m.GetProperty("v").GetArrayLength() >= 4)).GetProperty("v");
+            Assert.Equal([-450, 725], new[] { lying[1].GetInt32(), lying[2].GetInt32() });
+            Assert.Equal(0, lying[0].GetInt32() & 63);
+            await Sync(bridge, "shared\tsq\tnf\t0\t1\t-450\t725\t0"); // (out of season again: the rest of the test has the web's nuts)
             var adopted = (await Heard(inbox, m => Ev(m, "s") && m.GetProperty("a")[1].ValueKind == JsonValueKind.Array)).GetProperty("a");
             Assert.Equal(JsonValueKind.Null, adopted[0].ValueKind);
             foreach (var (animal, pose) in new[] { (1, climb), (4, eat) })

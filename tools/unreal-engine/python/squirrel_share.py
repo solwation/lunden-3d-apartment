@@ -11,6 +11,10 @@ snapshot came within SQUIRRELS.sync.follow s.
 - TellNear (every second, the first squirrel only): the nearest squirrel's ground distance from the player decides, with
   the web's hysteresis (squirrels.js update: within SQUIRRELS.sync.enter m to join, beyond `leave` m to leave), never
   while snow lies (the web's winter has no squirrels out); the launcher tells the room 'on' / 'off'.
+- #3350: TellNear also gives the player's feet (`shared sq 1|0 x y`, the own nuts' bias) and, every NUTS_EVERY s or when
+  the snow comes or goes, the places of the player's own nuts (`shared sq nf active preferred x y z ...`, NutsText from
+  the export's site.squirrels.nuts, set by squirrels.py on the first squirrel): the launcher's SquirrelNutField keeps them
+  (none while snow lies).
 - ReadShare (every 0.1 s): the `sq` row from BPC_LundenSharedRoom's last packet; Shared while it follows and the row has
   this animal's pose.
 - FollowPose (each tick while Shared): SquirrelSync.tick's glide, 1 - exp(-8 dt) of the way to the row's place (which
@@ -44,6 +48,7 @@ FIELDS = 4 + 10 * 7
 TAG = "lunden:squirrel"  # every squirrel actor (squirrels.py), for the nearest one
 REPORT_EVERY = 0.5  # src/config.js SQUIRRELS.sync.every (#3350)
 CELLS, ANIMALS = 9, 10  # SharedSquirrels.cs ReportCells, SQUIRRELS.animals
+NUTS_EVERY = 30.0  # s: the own nuts' places again (the launcher keeps them; a lost packet costs at most this)
 GROUND_CM = 40.0  # squirrel_scare.py GROUND_CM: on the ground with the surface this close under it
 PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 
@@ -54,7 +59,7 @@ def variables():
             "SharedAt": pp.VEC, "SharedYaw": pp.REAL, "SharedRoll": pp.REAL, "SharedClip": pp.INT, "SharedRate": pp.REAL,
             "ReadAt": pp.REAL, "Near": pp.BOOL, "NearCm": pp.REAL, "Follows": pp.INT,
             "Report": pp.array(pp.STRING), "ReportBase": pp.INT, "ReportAt": pp.VEC, "Reports": pp.INT,
-            "Cells8": pp.array(pp.STRING)}
+            "Cells8": pp.array(pp.STRING), "NutsText": pp.STRING, "NutsAt": pp.REAL, "NutsActive": pp.BOOL, "NutsSent": pp.INT}
 
 
 FUNCTIONS = ("FindRoom", "ReadShare", "TellNear", "ReportCells", "ReportLead", "FollowPose", "Step")
@@ -127,7 +132,23 @@ def tell_near(bp, me):
     t = g.fork(done, g.y + 500)
     reach = t.op("SelectFloat", A=LEAVE_CM, B=ENTER_CM, bPickA=t.get("Near"))
     t.set("Near", t.op("BooleanAND", A=t.op("Not_PreBool", A=t.get("Snow")), B=t.op("Less_DoubleDouble", A=t.get("NearCm"), B=reach)))
-    t.run(RC + ":SendShared", t.get("Room"), Command=t.op("SelectString", A="shared\tsq\t1", B="shared\tsq\t0", bPickA=t.get("Near")))
+    feet = t.pure("Actor:K2_GetActorLocation", target=t.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0))
+    at = t.node_of("KismetMathLibrary:BreakVector", InVec=feet)
+    where = t.pure(S + "Concat_StrStr", A=t.pure(S + "Conv_DoubleToString", InDouble=pp.out(at, "X")), B=t.pure(
+        S + "Concat_StrStr", A="\t", B=t.pure(S + "Conv_DoubleToString", InDouble=pp.out(at, "Y"))))
+    t.run(RC + ":SendShared", t.get("Room"), Command=t.pure(S + "Concat_StrStr", A=t.op(
+        "SelectString", A="shared\tsq\t1\t", B="shared\tsq\t0\t", bPickA=t.get("Near")), B=where))
+    # #3350: the own nuts' places (SquirrelNutField.cs), again every NUTS_EVERY s and when the snow comes or goes
+    t.branch(t.pure(S + "NotEqual_StrStr", A=t.get("NutsText"), B=""))
+    active = t.op("Not_PreBool", A=t.get("Snow"))
+    now = t.pure("KismetSystemLibrary:GetGameTimeInSeconds")
+    t.branch(t.op("BooleanOR", A=t.op("GreaterEqual_DoubleDouble", A=now, B=t.get("NutsAt")),
+                  B=t.op("NotEqual_BoolBool", A=active, B=t.get("NutsActive"))))
+    t.set("NutsActive", t.op("Not_PreBool", A=t.get("Snow")))
+    t.set("NutsAt", t.op("Add_DoubleDouble", A=t.pure("KismetSystemLibrary:GetGameTimeInSeconds"), B=NUTS_EVERY))
+    head = t.op("SelectString", A="shared\tsq\tnf\t1\t", B="shared\tsq\tnf\t0\t", bPickA=t.get("NutsActive"))
+    t.run(RC + ":SendShared", t.get("Room"), Command=t.pure(S + "Concat_StrStr", A=head, B=t.get("NutsText")))
+    t.set("NutsSent", t.op("Add_IntInt", A=t.get("NutsSent"), B=1))
 
 
 def report_cells(bp, me):
