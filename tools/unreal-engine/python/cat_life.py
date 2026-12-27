@@ -1,8 +1,8 @@
 """#3192: the indoor cat's ears towards what it hears and its tail's spring (src/catlife.js TailMotion, earYaw; src/cat.js
 live, hear, onOpen), on top of the clips, which keep playing in single-node mode.
 
-Each cat zone's rig gets a post-process AnimBlueprint (ABP_LundenCatLife_<zone>, generated, set as the skeletal mesh's
-post_process_anim_blueprint): it reads BP_LundenIndoorCat through the figure actor's owner (BeginPlay makes the
+Each cat zone has a post-process AnimBlueprint (ABP_LundenCatLife_<zone>, generated), which BeginPlay puts on the placed
+figure's component (SetOverridePostProcessAnimBP, from the controller's LifeAnims; #3357): it reads BP_LundenIndoorCat through the figure actor's owner (BeginPlay makes the
 controller own every figure) and, on the figure being shown only (LifeOn and LifeActor), turns
   - each ear in its bone space about the axis the web's ear.rotation.y turns about (the Euler XYZ y after the ear's rest
     z tilt: Rz(s * rot[2])^-1 y), by the controller's EarRotL / EarRotR;
@@ -63,6 +63,8 @@ def variables(actor):
         "TailX": R, "TailV": R, "TailBend": R, "TailLift": R, "PostBend": R, "PostLift": R, "BendNow": R, "LiftNow": R,
         "BumpWin": I, "BumpMood": I, "BumpOn": B, "BumpStart": R, "BumpSign": R, "Phase": R, "Turn": R,
         "TailRot": pp.array(pp.ROT), "TailMove": pp.array(V), "RingQ": V, "RingD": V, "RingRot": pp.ROT, "RootP": V,
+        # #3357: each figure's ABP_LundenCatLife class (the component's override is transient, so BeginPlay sets it)
+        "LifeAnims": pp.array(u.BlueprintEditorLibrary.get_class_reference_type(u.AnimInstance.static_class())),
     }
 
 
@@ -346,7 +348,8 @@ def _input_pose(ed):
 
 def anim_blueprint(zone, rig, life, control_path, signature):
     """ABP_LundenCatLife_<zone>: the input pose with the ears and the tail rings turned by the controller (on the shown figure
-    only). Rebuilt when missing or of another signature; set as the rig's post-process AnimBlueprint."""
+    only). Rebuilt when missing or of another signature. #3357: the rig itself is left alone: it belongs to the zone's import,
+    whose stamp covers every file, so saving it here made import_world.py --check fail and every sync import all cats again."""
     name = "ABP_LundenCatLife_" + zone.replace("-", "_")
     path = f"{FOLDER}/{name}"
     tag = f"{VERSION}:{signature}"
@@ -354,27 +357,25 @@ def anim_blueprint(zone, rig, life, control_path, signature):
     if existing and ASSETS.get_metadata_tag(existing, TAG) == tag:
         abp = existing
     else:
-        if existing and not ASSETS.delete_asset(path):
-            raise RuntimeError("Could not replace " + path)
-        abp = _build(name, rig, life, control_path)
+        # #3357: rebuilt in place (its graphs emptied), as build_olof.py's: a deleted AnimBlueprint stays loaded, so
+        # create_asset refused its name the first time the signature changed
+        abp = _build(name, rig, life, control_path, existing if isinstance(existing, u.AnimBlueprint) else None)
         ASSETS.set_metadata_tag(abp, TAG, tag)
         if not ASSETS.save_loaded_asset(abp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + name)
-    cls = abp.generated_class()
-    if rig.get_editor_property("post_process_anim_blueprint") != cls:
-        rig.set_editor_property("post_process_anim_blueprint", cls)
-        if not ASSETS.save_loaded_asset(rig, only_if_is_dirty=False):
-            raise RuntimeError(f"Could not save {zone}'s rig with its post-process AnimBlueprint")
-    return cls
+    return abp.generated_class()
 
 
-def _build(name, rig, life, control_path):
+def _build(name, rig, life, control_path, abp=None):
     rings = len(life["tail"]) - 1  # (ring 0, the root, is never moved; the tip is the last)
-    factory = u.AnimBlueprintFactory()
-    factory.set_editor_property("target_skeleton", rig.get_editor_property("skeleton"))
-    factory.set_editor_property("parent_class", u.AnimInstance)
-    factory.set_editor_property("preview_skeletal_mesh", rig)
-    abp = TOOLS.create_asset(name, FOLDER, u.AnimBlueprint, factory)
+    if abp is None:
+        if ASSETS.does_asset_exist(f"{FOLDER}/{name}") and not ASSETS.delete_asset(f"{FOLDER}/{name}"):
+            raise RuntimeError(f"Could not replace {FOLDER}/{name}")  # (another class at the path)
+        factory = u.AnimBlueprintFactory()
+        factory.set_editor_property("target_skeleton", rig.get_editor_property("skeleton"))
+        factory.set_editor_property("parent_class", u.AnimInstance)
+        factory.set_editor_property("preview_skeletal_mesh", rig)
+        abp = TOOLS.create_asset(name, FOLDER, u.AnimBlueprint, factory)
     if not abp:
         raise RuntimeError("Could not create " + name)
     moved = [*life["tail"][1:], life["tip"]]
@@ -435,8 +436,12 @@ def _build(name, rig, life, control_path):
 
 
 def begin_play(graph):
-    """BeginPlay: the controller owns every figure, so each figure's post-process AnimBlueprint finds it (GetOwner)."""
+    """BeginPlay: the controller owns every figure, so each figure's post-process AnimBlueprint finds it (GetOwner), and each
+    figure's component gets its AnimBlueprint (#3357: SetOverridePostProcessAnimBP, a transient property the level cannot keep;
+    the imported rig is never changed)."""
     me = graph.pure("ActorComponent:GetOwner", target=graph.pure("Actor:K2_GetRootComponent"))
-    actor, _, done = graph.loop(graph.get("FigureActors"))
+    actor, index, done = graph.loop(graph.get("FigureActors"))
     graph.run("Actor:SetOwner", actor, NewOwner=me)
+    graph.run("SkeletalMeshComponent:SetOverridePostProcessAnimBP", graph.item(graph.get("Figures"), index),
+              InPostProcessAnimBlueprint=graph.item(graph.get("LifeAnims"), index), ReinitAnimInstances=True)
     graph.exec = done

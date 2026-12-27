@@ -1549,11 +1549,12 @@ def build(import_dir):
     clip_count = len(spec["kitten"]["clipNames"])  # #2937: the grown cats and Miele repeat Look in the kittens' game slots
     controller_class = control_class()
     life_source = hashlib.sha256(Path(cat_life.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:16]
+    lives = []
     for cat, (rig, _, _) in zip(spec["cats"], rigs, strict=True):  # #3192: the ears and the tail over the clips
         if "life" not in cat:
             raise RuntimeError("measurements.json interaction.indoorCats has no life bones: re-export with this commit (#3192)")
         bones = hashlib.sha256(json.dumps(cat["life"], sort_keys=True).encode()).hexdigest()[:16]
-        cat_life.anim_blueprint(cat["zone"], rig, cat["life"], CONTROL, f"{life_source}:{bones}")
+        lives.append(cat_life.anim_blueprint(cat["zone"], rig, cat["life"], CONTROL, f"{life_source}:{bones}"))
     levels = u.EditorLoadingAndSavingUtils
     world = levels.load_map(LEVEL)
     if not world:
@@ -1660,6 +1661,7 @@ def build(import_dir):
         "Pounce": float(kit.get("pounce", POUNCE)), "PounceT": -1.0, "Pling": pling,
         "FadeMaterial": cat_fade.build(), "FadeNow": 1.0, "FadeOn": False,  # #3192
         **cat_life.values(spec),  # #3192
+        "LifeAnims": lives,  # #3357: set on each figure at BeginPlay, never on the imported rig
     }
     import paddock_ponies
     values.update(cat_care.place(actors, home, spec, paddock_ponies.heart_material()))  # #2956

@@ -11203,8 +11203,11 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   glTF vertex-colour master whose opacity mask is a per-pixel dither of `CatFade`, each copying its slot's parameters
   (colours, Miele's maps); `HideCat` puts the slots' own materials back (`ClearFade`, `FadeKept`). *Trade-off:* the coat
   shader's strands and sheen (#2921) are left out for that second.
-  #3192: the ears towards what it hears and the tail's spring (`cat_life.py`): each cat zone's rig gets a generated
-  post-process AnimBlueprint (`Generated/IndoorCats/Life/ABP_LundenCatLife_<zone>`, the rig's `post_process_anim_blueprint`),
+  #3192: the ears towards what it hears and the tail's spring (`cat_life.py`): each cat zone has a generated
+  post-process AnimBlueprint (`Generated/IndoorCats/Life/ABP_LundenCatLife_<zone>`, set on each placed figure's component at BeginPlay
+  through `SetOverridePostProcessAnimBP` from the controller's `LifeAnims`, as the override is transient and a level cannot
+  keep it; the rig belongs to the import and is never saved by a builder, #3357; a changed signature rebuilds the
+  AnimBlueprint in place, as a deleted one stays loaded and blocks its name),
   so the clips keep playing in single-node mode. It reads the controller through the figure's owner (BeginPlay makes the
   controller own every figure) and works on the shown figure only (`LifeOn`, `LifeActor`). `LifeStep` picks the mood
   (catlife moodOf: asleep, happy, cross, alert, play, calm), hears (`Hear`: a door opening through `HearDoor` in

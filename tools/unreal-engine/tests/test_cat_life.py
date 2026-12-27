@@ -173,8 +173,10 @@ def cat_life():
         fig = figures[get("Figure")]
         mesh = fig.skeletal_mesh_component
         bones = spec["cats"][get("Figure")]["life"]
-        need(mesh.get_skeletal_mesh_asset().get_editor_property("post_process_anim_blueprint") is not None and mesh.get_post_process_instance(),
-             "the rig runs its post-process AnimBlueprint")
+        post = mesh.get_post_process_instance()
+        need(post is not None and post.get_class().get_name().startswith("ABP_LundenCatLife_")
+             and mesh.get_skeletal_mesh_asset().get_editor_property("post_process_anim_blueprint") is None,
+             "the figure runs its post-process AnimBlueprint, the imported rig has none (#3357)")
         sitting = fig.get_actor_location()
         doorway = u.Vector(c[0] + n[0] * 90 * sign, c[1] + n[1] * 90 * sign, c[2])
         back = doorway - u.Vector(sitting.x, sitting.y, doorway.z)
