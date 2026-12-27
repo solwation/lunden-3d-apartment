@@ -1494,7 +1494,7 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   tap or on the towel (`BPC_LundenHandWash` keeps the job and the wetness, `SetWet` the darker, glossier skin and the
   drops), 6 the reach: E with a free hand on a tap, door, cabinet, switch or appliance sends the hand out and back in
   `HAND.reachTime` (`StartReach`). `SyncLook` reads the saved look code: skin tone, top colour, short or long sleeves,
-  ring, metal, bracelet and watch. Between 4 and 5 comes 7, the Spider-Man suit's arms (#3233, below). `test_hand_motions`
+  ring, metal, bracelet and watch. Between 4 and 5 comes 7, the Spider-Man suit's arms (#3233, below). Between 2 and 3 comes 8, both arms round Pingping while he is held (#3348). `test_hand_motions`
   (`-WithRhi`) presses E through every motion and takes the pictures that
   `docs/verification/2823/web-shots.cjs` repeats on the web; `test_hand`, `test_handwash` and `test_storage` check the held
   and washing poses.
@@ -3110,6 +3110,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   ("  ·  N gurkskivor" above zero), "Diskat för hand   N" ("  ·  N omgångar i diskmaskinen" above zero) and "Soppåsar
   utburna" above zero. `test_dishes`, `test_waste` and `test_sandwich` check their counters; `test_stats` the dishwasher,
   the sandwich and the rows.
+- **Pingping (#3348).** `BPC_LundenPingping` counts `pingpingHugs` per hug (main.js `pingping.onHug`); the row
+  "Kramar till Pingping" follows "Boken läst", and the secret medal Pingpings bästis reads the same counter.
+  `test_stats` seeds it, `test_pingping` counts it.
 - **The book (#3347).** `BPC_LundenBook` counts `read` per opening of the reading panel (main.js `showBook(true)`); the
   row "Boken läst" follows "Låtar i bilen". `test_stats` seeds it, `test_book` counts it.
 - **The toilets (#3346).** `BPC_LundenToilet` counts `lids` when E opens a lid and `flushes` per flush (`CountThing` with
@@ -3144,8 +3147,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
   only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
   (`test_football_credits.py`). Not counted yet, because the feature itself is not in Unreal: the
-  secret drawer (#3285), the laptop's clips (#3221) and
-  Pingping's hugs (#3348). The web's "Hela kycklingar stekta" (`cooked`) stays at 0: only old web saves have it.
+  secret drawer (#3285) and the laptop's clips (#3221). The web's "Hela kycklingar stekta" (`cooked`) stays at 0: only old web saves have it.
 - **Rooms and roofs visited (#2876, `place_visits.py`).** `VisitRoom` (every tick after `Track`, from `Visit`) is `src/main.js`
   `visitRoom`: `PlaceAt` gives the web's key with `under` before `lvl`, so a core (the step sensor's core bit, the
   web's `player.inCore`) is `g:Hiss` in a lift car (contract `visits.lifts`: Hus L's shaft, Hus A/B/C's car) and
@@ -3230,8 +3232,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
 - **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
-- **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets,
-  Pingping and the laptop's clips; see "Other features' counters") are not shown until their
+- **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets
+  and the laptop's clips; see "Other features' counters") are not shown until their
   features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
@@ -4044,6 +4046,41 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 then build_stats.py (the row) and build_player.py (the Book row)
 copy tools\unreal-engine\tests\test_book.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_book -WithRhi -FixedFps 20
+```
+
+## Pingping: carried and hugged (#3348)
+
+Pingping, the penguin cushion between the pillows of the big bed (`src/pingping.js` #269, `main.js` `pingping.onHug`).
+#3348 owns `/Game/Lunden/Pingping/`, `pingping-contract.mjs` and its JSON, `python/build_pingping.py`,
+`tests/test_pingping.py`, the `Pingping` row of `player-extensions.json` and the `pingpingHug` block of
+`hand-contract.mjs`.
+
+- **Export.** The world's GLBs had no Pingping: the bed's things are not part of its node. `export-home-things.js`
+  builds him as main.js does (`buildThings(world.things)` from the bed's entry) with `models/pingping.glb`'s meshes,
+  on its own seed, as the carry item `furn_pingping` of the l1007 zone. `export-scene.js` puts his carry row after
+  every other (`last`), so no other carry index moves. His Holdable has `handPose: 'hug'`, so the carry row has no
+  one-hand pose (`export-hand.js`).
+- **Arms.** `hand_motion.py` gives him mode 8: while the hand's held carry id is `furn_pingping`, both arms go round him
+  at `PINGPING.grips` in his held pose (`hand-contract.mjs` `pingpingHug`, the same hug hand as the carried cat's).
+- **Hug.** `BPC_LundenPingping` (character row `Pingping`) watches the hand. Taking him and putting him down play
+  `sfx.plush` (`onTake`, `onPut`). With him in the hand, not paused and no cursor, the right mouse button or LT hugs him
+  (`Holdable.use`, `useLabel` 'Krama', a new hug after `hugTime` × 0.7 s): over `hugTime` s he moves 10 cm in and 2 cm up
+  and scales (1 + 0.35 s k, 1 − s k, 1 − 0.2 s k) across, front to back and up with k = sin(π t) (`Pingping.tick`), he
+  squeaks (`sfx.squeak`, baked with the middle of its pitch range) and `PINGPING.hearts` hearts rise from 0.75 of his
+  height (`BP_LundenPingpingHearts`: the kiss's heart planes and graphs, `kiss_effects.py`, at the hug's scale). Each
+  hug counts `pingpingHugs`. `WBP_LundenPingpingPrompt` shows "Högerklick: krama" (pad: "LT: krama") while he is held.
+- **Deviations / not ported.** The arms stay at his held grips while he is squashed (the web's grips follow the
+  model); Djurboken's discovery on the first hug (`discoverCreature('figure:pingping')`) and his card; a hug seen by the
+  other players in the shared room; putting him down on a soft surface (a bed or a sofa: the carry export leaves soft
+  tops out). A left click with nothing in focus does what it does for any held thing in Unreal, not a hug.
+
+```text
+node tools/unreal-engine/pingping-contract.mjs [--check]
+the export (export-world.mjs) and sync-import.ps1, then build_hand.py (mode 8) and
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_pingping.py [--force | --check]
+then build_stats.py (the row) and build_player.py (the Pingping row)
+copy tools\unreal-engine\tests\test_pingping.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_pingping -WithRhi -FixedFps 20
 ```
 
 ## Menu, settings and compass (#2286)
@@ -13135,7 +13172,8 @@ processes) reads Kanel's photo from the album.
 - **Figures (#3183):** Santa (`santa:l1007`, hidden while he is away; his body parts do not block the sight line) and
   Olof (`car:olof`) have their web cards (`figure:santa`, `figure:olof`), seen by sight as the animals; their greetings
   count `greet` (`bestiary_greet.py`: `BookGreet` in their Blueprints calls the book's `Record`, so the versioned book
-  never refers to a generated class). Pingping is not a figure in Unreal and has no card.
+  never refers to a generated class). Pingping is a carry item in Unreal since #3348 but not yet a figure with a card
+  (his first hug does not discover him).
 
 ### Backdrop houses (#2323)
 

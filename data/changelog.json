@@ -1,4 +1,5 @@
 [
+  {"id": 2415, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet sitter Pingping i sängen: ta honom i famnen och högerklicka för att krama honom.", "issues": [3348]},
   {"id": 2414, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet går det jämnare i lägenheten, eftersom spelet inte längre letar igenom hela världen efter lamporna fyra gånger i sekunden.", "issues": [3360]},
   {"id": 2413, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet flyr en skrämd ekorre alltid upp för en riktig stam, aldrig upp i tomma luften under en trädkrona.", "issues": [3362], "group": "squirrels"},
   {"id": 2412, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet lever ekorrarna olika dagar på hösten, vintern och våren, som på webben.", "issues": [3350], "group": "squirrels"},

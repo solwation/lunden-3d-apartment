@@ -1,0 +1,100 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/pingping.js": "34d188168dc1d7be7c49f0c43c7439b08c07c00ee51acb7eb25f371fee0979ed",
+    "src/main.js": "983ffbba02e0e66246dad9cdd726f02340c296fcfcddbbdc29481ca022b92b8f",
+    "src/things.js": "8ed2fdffb64cfba47af5b23e2d81219f54183bbda2fa86d8395027a00965ea71",
+    "src/audio.js": "68c7835eba80198313cb294863548111903b96bdb65c3e094116e1aee1f8e9ae",
+    "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
+    "tools/unreal-engine/pingping-contract.mjs": "b9a56fa09f82d4adc80cad173cdd215cef4e6cea2e5880d9683ba4ae1b45f990"
+  },
+  "id": "furn_pingping",
+  "hug": {
+    "time": 0.7,
+    "cooldown": 0.49,
+    "pull": 0.1,
+    "lift": 0.02,
+    "squash": 0.22,
+    "across": 0.35,
+    "up": 0.2,
+    "depth": 1
+  },
+  "held": {
+    "x": 0,
+    "y": -0.57,
+    "z": -0.45,
+    "tilt": -0.45
+  },
+  "height": 0.38,
+  "hearts": {
+    "count": 14,
+    "at": 0.75,
+    "scale": 1,
+    "life": 1.6,
+    "stagger": 0.03,
+    "heartCm": 3.269441
+  },
+  "sounds": {
+    "squeak": {
+      "gain": 0.9,
+      "noise": {
+        "duration": 0.3,
+        "type": "lowpass",
+        "freq": 700,
+        "gain": 0.16,
+        "attack": 0.08
+      },
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "tones": [
+        {
+          "at": 0.12,
+          "duration": 0.11,
+          "from": 950,
+          "to": 1500,
+          "gain": 0.09
+        },
+        {
+          "at": 0.26,
+          "duration": 0.16,
+          "from": 1150,
+          "to": 1900,
+          "gain": 0.08
+        }
+      ]
+    },
+    "plush": {
+      "gain": 0.8,
+      "noise": {
+        "duration": 0.16,
+        "type": "lowpass",
+        "freq": 900,
+        "gain": 0.18,
+        "attack": 0.02
+      },
+      "tones": [
+        {
+          "at": 0,
+          "duration": 0.1,
+          "from": 140,
+          "to": 80,
+          "gain": 0.08,
+          "type": "sine"
+        }
+      ]
+    }
+  },
+  "texts": {
+    "prompt": "Högerklick: krama",
+    "padPrompt": "LT: krama"
+  },
+  "open": {
+    "key": "RightMouseButton",
+    "pad": "Gamepad_LeftTrigger"
+  },
+  "stats": {
+    "hugs": "pingpingHugs"
+  }
+}

@@ -23,6 +23,7 @@ POSE_RELAXED = 0
 POSE_PET = 1
 POSE_RUB = 2
 POSE_HUG = 3
+PINGPING_ID = "furn_pingping"  # #3348: export-home-things.js's carry id for Pingping
 POSE_BIKE = 4
 POSE_SPREAD = 5
 POSE_WEB = 6  # #3233: the web shooter's hand (no ring under the suit's gloves: its ring rows are the spread pose's)
@@ -491,6 +492,21 @@ def build(bp, me, camera, contract):
         pp.link(no_cat_h, pp.inp(m_h, "execute"))
         pp.link(not_hug, pp.inp(m_h, "execute"))
         g = g.fork(pp.out(m_h, "then"), 850)
+
+    # #3348: Pingping in the hand: both arms round him (src/pingping.js handPose 'hug', hugGrips; src/hand.js), mode 8
+    ping_hug = K.get("pingpingHug")
+    if ping_hug:
+        held_tag = g.item(g.get("ItemTags"), g.op("Max", A=g.get("Held"), B=0))
+        not_ping = g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
+                                 B=g.op("EqualEqual_NameName", A=held_tag, B=PINGPING_ID)))
+        g.set("ReachT", 1.0)
+        g.set("ActiveHandMode", 8)
+        g.run(me + ":PoseSide", At=_vec_str(ping_hug["rightAt"]), Mode=1, Mirrored=False,
+              HandMesh=g.item(g.get("HandPoseMeshes"), POSE_HUG), RingPoseIdx=POSE_HUG)
+        g.run(me + ":PoseSide", At=_vec_str(ping_hug["leftAt"]), Mode=1, Mirrored=True,
+              HandMesh=g.item(g.get("HandPoseMeshes"), POSE_HUG), RingPoseIdx=POSE_HUG)
+        g.ret()
+        g = g.fork(not_ping, 900)
 
     # Priority 3: Held carry item (right arm at exported pose, respecting avatar look/sleeves/accessories/wetness)
     not_held = g.branch(g.op("GreaterEqual_IntInt", A=_get(g, "PoseItem"), B=0))

@@ -103,6 +103,13 @@
     },
     {
       "target": "character",
+      "name": "Pingping",
+      "class": "/Game/Lunden/Pingping/BPC_LundenPingping.BPC_LundenPingping_C",
+      "owner": "#3348",
+      "what": "Pingping hugged in the arms: the right mouse button or LT squashes him, he squeaks and hearts rise, counted as a hug (src/pingping.js, build_pingping.py)"
+    },
+    {
+      "target": "character",
       "name": "Dishes",
       "class": "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C",
       "owner": "#2651",

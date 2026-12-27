@@ -34,7 +34,7 @@ const medals = MEDALS.map(m => {
 // `turbo` when the coffee turbo starts (turbo.onStart), `brews` when the coffee maker finishes a jug (mocca.onBrewed),
 // and the row of `duckFeeds`, which the ducks already counted (#2939), and of `squirrelFeeds`, which the squirrels' feed counts (#2947), and of `fishFeeds`, which a river fish eating a cracked mussel from a swimmer's hand counts (#2969, river_fish_feed.py FeedTook). `grill` counts lighting either kettle. #3077: `pvpHits` per hit on another player and the award over its base in
 // `pvpRangePoints` (BPC_LundenCombat from the Nerf's confirmed hits). #2876: `car` per press of the car key (build_car.py), `splashes` per dart splash off the target's face (build_nerf.py Impact), `cuts` per lightsaber burn mark (saber_burn.py), `shattered` and
-// `shatterRange` per cup broken by a dart or the blade (nerf_break.py BreakCup), `danceSeconds` from the disco floor (dj_dance.py), #3221: `clips` per clip that comes up on Laptopen's Klipp feed (lime_clips.py), #3346: `lids` when a toilet's lid opens, `flushes` per flush (the button, or the paper thrown in) and `toiletPaper` when the thrown paper has swirled away (build_toilet.py), #3347: `read` per opening of the book's reading panel (build_book.py). A row is `optional` when the web shows
+// `shatterRange` per cup broken by a dart or the blade (nerf_break.py BreakCup), `danceSeconds` from the disco floor (dj_dance.py), #3221: `clips` per clip that comes up on Laptopen's Klipp feed (lime_clips.py), #3346: `lids` when a toilet's lid opens, `flushes` per flush (the button, or the paper thrown in) and `toiletPaper` when the thrown paper has swirled away (build_toilet.py), #3347: `read` per opening of the book's reading panel (build_book.py), #3348: `pingpingHugs` per hug of Pingping (build_pingping.py). A row is `optional` when the web shows
 // it only above zero, `format` 'time' is fmtTime, and `sub` is a second counter shown after the value (the steps'
 // metres; `optional` when the web shows it only above zero). `addCounter` contributes to the same value (blinds + curtains and tv + pc). The TV counter follows a direct switch-on. The PC side of the row is reserved for the web’s local PC toggle.
 // #3217: `points` is a counter shown after the value as " (N p)" above zero, `more` the optional parts after it, each
@@ -140,6 +140,7 @@ const ROWS = [['🐈', 'Katter hittade', 'cats', { kinds: { prefix: 'byVariant.'
   ['🎵', 'Musik spelad', 'songs'], // #3017: the speakers' plays; #3229: the car's
   ['🚗', 'Låtar i bilen', 'carMusic', { literal: "['🚗 Låtar i bilen', `${stats.carMusic ?? 0}`]" }],
   ['📖', 'Boken läst', 'read'], // #3347: build_book.py
+  ['🐧', 'Kramar till Pingping', 'pingpingHugs', { literal: "['🐧 Kramar till Pingping', `${stats.pingpingHugs ?? 0}`]" }], // #3348: build_pingping.py
   ['🚗', 'Bilen kallad', 'car'],
   ['✨', 'Trollstavsträffar', 'magic'], ['🎯', 'Måltavlepoäng', 'target'],
   ['⚽', 'Fotbollsmål', 'footballGoals', { literal: "['⚽ Fotbollsmål', `${stats.footballGoals ?? 0}`]" }],
@@ -204,7 +205,7 @@ for (const rule of ["if (opening) bump('doors', 1, idOf(door));", "if (thing.isO
   "sonos.onPlay = (ch) => bump('songs', 1, ch);", "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);",
   "ducks.onFeed = () => bump('duckFeeds');", "for (const l of laptops) l.onClip = (key) => bump('clips', 1, key);",
   "else if (thing.kind === 'flush') { if (thing.toggle()) bump('flushes', 1, idOf(thing)); }", "if (thing.isOpen) bump('lids', 1, idOf(thing));",
-  "Object.assign(toiletPaper, { onFlush: (f) => bump('flushes', 1, idOf(f)), onThrown: () => bump('toiletPaper') });", "if (show) bump('read'); // statistics and points (#197)", "thing.toggle(); bump('nest', 1, idOf(thing)); } // a smart speaker answers", "onFeed: () => bump('squirrelFeeds') });", "if (f) discoverCreature(`fish:${f.f.spec.name}`, 'feed'); bump('fishFeeds'); } };", "cat.onPet = () => { bump('petted'); if (cat.kitten) bump('kittenPets');",
+  "Object.assign(toiletPaper, { onFlush: (f) => bump('flushes', 1, idOf(f)), onThrown: () => bump('toiletPaper') });", "if (show) bump('read'); // statistics and points (#197)", "if (pingping) pingping.onHug = () => bump('pingpingHugs');", "thing.toggle(); bump('nest', 1, idOf(thing)); } // a smart speaker answers", "onFeed: () => bump('squirrelFeeds') });", "if (f) discoverCreature(`fish:${f.f.spec.name}`, 'feed'); bump('fishFeeds'); } };", "cat.onPet = () => { bump('petted'); if (cat.kitten) bump('kittenPets');",
   "cat.onFound = (label, rare, breed, kitten) => { catFound(label, rare, breed); if (kitten) bump('kittens', 1, 'kattunge'); };",
   "bump('catPhotos');", "bump('catButts', 1, key);", "chicken.onCooked = () => bump('grilledChicken');",
   "if (buttCounted === `${key}#${cat.tailPeriod}` || !cat.buttFacing(camera.position)) return;", "if (paddock) paddock.onPet = () => bump('ponyPets');", "toys.darts.onSplash = () => bump('splashes');", "car.call(); bump('car');", "saber.onBurn = () => bump('cuts');", "bump('shattered', 1, kind);", "if (pts > 0) bump('shatterRange', pts);",
