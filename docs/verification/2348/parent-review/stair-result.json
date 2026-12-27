@@ -1,0 +1,138 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "on_the_floor_no_hand_on_a_rail_and_level_soles": {
+   "ok": true,
+   "z": 0,
+   "x": 250,
+   "y": 713,
+   "headAhead": 9.1,
+   "StairC": 0.0,
+   "StairRoll": 0.0,
+   "RailW": 0.0,
+   "RailAlphaL": 0.0,
+   "RailAlphaR": 0.0,
+   "SoleL": 0.0,
+   "SoleR": 0.0,
+   "gap_l": 92.5,
+   "hand_l": 86.7,
+   "gap_r": 91.4,
+   "hand_r": 87.7
+  },
+  "the_walk_climbs_the_stair": {
+   "ok": true,
+   "rise": 325
+  },
+  "a_hand_slides_along_the_handrail": {
+   "ok": true,
+   "samples": 49,
+   "median": 0.5,
+   "best": {
+    "z": 61,
+    "x": 424,
+    "y": 712,
+    "headAhead": 24.2,
+    "StairC": 0.638,
+    "StairRoll": 15.47,
+    "RailW": 0.999,
+    "RailAlphaL": 0.999,
+    "RailAlphaR": 0.0,
+    "SoleL": -0.0,
+    "SoleR": 0.0,
+    "gap_l": 0.0,
+    "hand_l": 121.0,
+    "gap_r": 74.9,
+    "hand_r": 84.8
+   }
+  },
+  "climbing_leans_forwards": {
+   "ok": true,
+   "flat": 9.1,
+   "z": 244,
+   "x": 475,
+   "y": 623,
+   "headAhead": 25.3,
+   "StairC": 1.156,
+   "StairRoll": 15.47,
+   "RailW": 0.599,
+   "RailAlphaL": 0.0,
+   "RailAlphaR": 0.599,
+   "SoleL": -0.0,
+   "SoleR": 0.0,
+   "gap_l": 109.9,
+   "hand_l": 89.1,
+   "gap_r": 11.0,
+   "hand_r": 110.5
+  },
+  "soles_stay_level_on_the_treads": {
+   "ok": true,
+   "tilted": 1,
+   "samples": 108
+  },
+  "and_lets_go_on_the_floor": {
+   "ok": true,
+   "z": 325,
+   "x": 264,
+   "y": 618,
+   "headAhead": 8.8,
+   "StairC": 0.003,
+   "StairRoll": 0.0,
+   "RailW": 0.0,
+   "RailAlphaL": 0.0,
+   "RailAlphaR": 0.0,
+   "SoleL": 0.0,
+   "SoleR": 0.0,
+   "gap_l": 33.8,
+   "hand_l": 88.0,
+   "gap_r": 71.8,
+   "hand_r": 87.4
+  },
+  "descending_leans_back_with_a_hand_on_the_rail": {
+   "ok": true,
+   "flat": 9.1,
+   "held": 67,
+   "z": 96,
+   "x": 470,
+   "y": 704,
+   "headAhead": 0.3,
+   "StairC": -1.458,
+   "StairRoll": -7.448,
+   "RailW": 1.0,
+   "RailAlphaL": 0.0,
+   "RailAlphaR": 1.0,
+   "SoleL": 0.0,
+   "SoleR": 0.0,
+   "gap_l": 50.9,
+   "hand_l": 100.4,
+   "gap_r": 16.8,
+   "hand_r": 82.9
+  },
+  "the_soles_follow_a_slope": {
+   "ok": true,
+   "ground": -15.5,
+   "z": -555,
+   "x": 3103,
+   "y": 11684,
+   "headAhead": 8.7,
+   "StairC": 0.0,
+   "StairRoll": 0.0,
+   "RailW": 0.0,
+   "RailAlphaL": 0.0,
+   "RailAlphaR": 0.0,
+   "SoleL": -17.588,
+   "SoleR": -0.0,
+   "gap_l": 34.4,
+   "hand_l": 88.0,
+   "gap_r": 78.3,
+   "hand_r": 87.7
+  }
+ },
+ "samples": {},
+ "shots": {
+  "unreal-stair-rail": [
+   1014,
+   550
+  ]
+ }
+}

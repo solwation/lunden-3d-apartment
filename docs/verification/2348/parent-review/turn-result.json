@@ -1,0 +1,197 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": {
+  "stands_at_rest": {
+   "ok": true,
+   "foot_l": [
+    3113.4139353307255,
+    11689.459347049005,
+    13.738765958192971
+   ],
+   "foot_l_local": [
+    10.7,
+    -19.9,
+    13.7
+   ],
+   "foot_r": [
+    3083.8300728103854,
+    11719.377058157437,
+    7.599711179609244
+   ],
+   "foot_r_local": [
+    -18.9,
+    10.0,
+    7.6
+   ],
+   "hand_l": [
+    3118.308672771651,
+    11682.367919916689,
+    87.03176337281673
+   ],
+   "hand_l_local": [
+    15.6,
+    -27.0,
+    87.0
+   ],
+   "hand_r": [
+    3098.7099194071475,
+    11734.208708317112,
+    87.89109491194449
+   ],
+   "hand_r_local": [
+    -4.0,
+    24.8,
+    87.9
+   ],
+   "head": [
+    3111.1659474743738,
+    11710.419512200242,
+    155.60768189352348
+   ],
+   "head_local": [
+    8.4,
+    1.0,
+    155.6
+   ],
+   "pelvis": [
+    3101.5702731153933,
+    11707.865916758185,
+    91.72950952824135
+   ],
+   "pelvis_local": [
+    -1.2,
+    -1.5,
+    91.7
+   ],
+   "TurnStep": -1,
+   "TurnSteps": 0,
+   "TurnRest": true,
+   "LeanRate": 0.0,
+   "LeanHead": 0.0,
+   "LeanTorso": 0.0,
+   "LeanRoll": 0.0,
+   "AccX": 0.0,
+   "StabPitch": -0.0,
+   "StabCounter": -0.0,
+   "JumpUp": false,
+   "JumpAir": 0.0,
+   "JumpHeight": -0.008937524414062637,
+   "yaw": 0.0
+  },
+  "a_small_turn_keeps_the_feet_planted": {
+   "ok": true,
+   "yaw": 5.0,
+   "left": 0.01,
+   "right": 0.08
+  },
+  "a_larger_turn_steps_one_foot_at_a_time": {
+   "ok": true,
+   "lifted": {
+    "foot_l": 4.0,
+    "foot_r": 5.3
+   },
+   "both": 0,
+   "order": [
+    0,
+    1
+   ]
+  },
+  "and_the_feet_end_under_the_hips": {
+   "ok": true,
+   "under": {
+    "foot_l": 0.5,
+    "foot_r": 0.3
+   }
+  },
+  "running_on_the_ground_is_no_jump": {
+   "ok": true,
+   "heights": [
+    0.0,
+    0.0,
+    -0.0,
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  "setting_off_leans_forwards": {
+   "ok": true,
+   "pitch": 0.121,
+   "head": 6.7
+  },
+  "in_a_curve_the_head_leads_and_the_body_leans_inwards": {
+   "ok": true,
+   "head": -0.3,
+   "torso": -0.139,
+   "roll": -0.135,
+   "head_right_cm": 18.8,
+   "pelvis_right_cm": 3.8
+  },
+  "stopping_leans_back": {
+   "ok": true,
+   "pitch": -0.134,
+   "head": -8.8
+  },
+  "and_throws_the_arms_forward": {
+   "ok": true,
+   "ahead": {
+    "hand_l": 19.2,
+    "hand_r": 17.4
+   }
+  },
+  "the_head_is_steadied_against_the_stride": {
+   "ok": true,
+   "pitch": 0.0311,
+   "roll": 0.0235
+  },
+  "and_stands_upright_again": {
+   "ok": true,
+   "roll": -0.0,
+   "pitch": 0.0003
+  },
+  "the_long_sit_keeps_left_on_the_left": {
+   "ok": true,
+   "footL": [
+    84.0,
+    -11.1,
+    0.9
+   ],
+   "footR": [
+    84.0,
+    11.1,
+    0.9
+   ],
+   "handL": [
+    26.6,
+    -15.0,
+    8.6
+   ],
+   "handR": [
+    28.3,
+    15.1,
+    10.8
+   ],
+   "head": [
+    -6.7,
+    -0.0,
+    64.4
+   ]
+  }
+ },
+ "samples": {},
+ "shots": {
+  "unreal-turn-step": [
+   1014,
+   550
+  ],
+  "unreal-lean-curve": [
+   1014,
+   550
+  ],
+  "unreal-sit-long": [
+   1014,
+   550
+  ]
+ }
+}

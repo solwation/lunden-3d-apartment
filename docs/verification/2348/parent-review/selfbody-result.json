@@ -1,0 +1,121 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "look": "495374113",
+  "standing": {
+    "hidden": false,
+    "pose": 0,
+    "lookCode": "495374113",
+    "backCm": 20.0,
+    "heightScale": 1.0,
+    "sideCm": 0.0
+  },
+  "walking": {
+    "hidden": false,
+    "speed": 160.0,
+    "moving": true,
+    "stairC": 0.0,
+    "mirrorSpeed": 160.0
+  },
+  "sitAttempts": 1,
+  "sitting": {
+    "spot": 18,
+    "item": "furn_bed_l1_x446_z257",
+    "want": 3,
+    "hidden": false,
+    "pose": 3,
+    "mirrorPose": 3,
+    "framePose": "3",
+    "legsCm": {
+      "hips": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "footL": [
+        83.1,
+        -11.0,
+        0.9
+      ],
+      "footR": [
+        83.1,
+        11.0,
+        0.9
+      ]
+    },
+    "longSitSpots": [
+      3,
+      18,
+      19,
+      108,
+      109,
+      114,
+      122,
+      127,
+      131,
+      132
+    ],
+    "toMirrorCm": 0.0
+  },
+  "leaveAttempts": [
+    {
+      "before": {
+        "spot": 18,
+        "alpha": 1.0,
+        "pitch": -55.0,
+        "handUses": 1,
+        "handHit": "TriggerBox_162",
+        "held": -1,
+        "handLastUse": -1.0,
+        "doorTrace": "TriggerBox_161",
+        "doorTraceParent": "BP_LundenSwingDoor_C_71",
+        "doorTraceParentClass": "BP_LundenSwingDoor_C"
+      },
+      "after": {
+        "spot": 18,
+        "alpha": 1.0,
+        "pitch": -55.0,
+        "handUses": 2,
+        "handHit": "TriggerBox_161",
+        "held": -1,
+        "handLastUse": -1.0,
+        "doorTrace": "StaticMeshActor_37",
+        "doorTraceParent": null,
+        "doorTraceParentClass": null
+      }
+    },
+    {
+      "before": {
+        "spot": 18,
+        "alpha": 1.0,
+        "pitch": -55.0,
+        "handUses": 2,
+        "handHit": "TriggerBox_161",
+        "held": -1,
+        "handLastUse": -1.0,
+        "doorTrace": "StaticMeshActor_37",
+        "doorTraceParent": null,
+        "doorTraceParentClass": null
+      },
+      "after": {
+        "spot": -1,
+        "alpha": 1.0,
+        "pitch": -55.0,
+        "handUses": 3,
+        "handHit": "StaticMeshActor_37",
+        "held": -1,
+        "handLastUse": -1.0,
+        "doorTrace": "StaticMeshActor_37",
+        "doorTraceParent": null,
+        "doorTraceParentClass": null
+      }
+    }
+  ],
+  "standUp": {
+    "seatedHipsOverFeet": 64.3,
+    "midHipsOverFeet": 87.0,
+    "standingHipsOverFeet": 87.1,
+    "hidden": false,
+    "pose": 0
+  }
+}

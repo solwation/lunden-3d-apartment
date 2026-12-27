@@ -1,0 +1,132 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "look": "012340100177",
+ "checks": {
+  "look_saved": {
+   "ok": true,
+   "detail": ""
+  },
+  "poses_over_receiver": {
+   "ok": true,
+   "detail": "poses={'p-stand': 0, 'p-sit': 1, 'p-lie': 2}"
+  },
+  "same_look_code": {
+   "ok": true,
+   "detail": "codes={'p-stand': '012340100177', 'p-sit': '012340100177', 'p-lie': '012340100177'}"
+  },
+  "wave_started": {
+   "ok": true,
+   "detail": "waveT=2.5"
+  },
+  "only_the_greeter_waves": {
+   "ok": true,
+   "detail": "{'p-sit': 0.0, 'p-lie': 0.0}"
+  },
+  "hand_reaches_wave_target": {
+   "ok": true,
+   "detail": "miss=0.00 cm"
+  },
+  "hand_up_beside_head": {
+   "ok": true,
+   "detail": "hand z 172.3 over head 153.8, x -38.4"
+  },
+  "greeter_smiles_and_talks": {
+   "ok": true,
+   "detail": "smile=0.90 mouth=0.98"
+  },
+  "greeting_line_in_chat": {
+   "ok": true,
+   "detail": "last='Avatarprov: Hej Anonym!' want='Avatarprov: Hej Anonym!'"
+  },
+  "wave_ends": {
+   "ok": true,
+   "detail": "alpha=0.0"
+  },
+  "e_greets_the_player": {
+   "ok": true,
+   "detail": "used=True files=1 greet=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tg\\\\tp-stand\\\\t4\",\"\"\\n']"
+  },
+  "own_line_in_chat": {
+   "ok": true,
+   "detail": "new=['Anonym: Hej hej!']"
+  }
+ },
+ "frame": [
+  "1",
+  "",
+  "012340100177",
+  "125.7",
+  "111.5",
+  "2.149999",
+  "0.0",
+  "0.0",
+  "0",
+  "0",
+  "0.0"
+ ],
+ "standCm": {
+  "clear": 79.95999908447266,
+  "stand": 80.0
+ },
+ "wave": {
+  "hand": [
+   192.51756529607772,
+   72.68625758267669,
+   172.33478579722305
+  ],
+  "head": [
+   195.6615945319231,
+   109.33827235608497,
+   153.80308306530827
+  ],
+  "target": [
+   192.48733108445714,
+   70.32860574116626,
+   172.333048803864
+  ],
+  "missCm": 0.0,
+  "samples": [
+   [
+    0.0,
+    0.97,
+    0.97
+   ],
+   [
+    0.0,
+    2.78,
+    2.78
+   ],
+   [
+    0.0,
+    3.74,
+    3.74
+   ],
+   [
+    0.0,
+    3.6,
+    3.6
+   ],
+   [
+    0.0,
+    2.36,
+    2.36
+   ]
+  ],
+  "handComponent": [
+   -38.38,
+   13.03,
+   168.26
+  ],
+  "alpha": 1.0,
+  "smile": 0.8998573848259908,
+  "mouth": 0.975636736905285
+ },
+ "outgoing": {
+  "hit": "BP_LundenPeer_C_0",
+  "files": 1,
+  "greet": [
+   "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tg\\tp-stand\\t4\",\"\"\n"
+  ]
+ }
+}
