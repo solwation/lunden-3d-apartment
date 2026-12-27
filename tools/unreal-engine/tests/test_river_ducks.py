@@ -327,6 +327,36 @@ def run():
         between = [w for _, w in weights if .3 < w < .95]
         need(weights[-1][1] < weights[0][1] and len(between) >= 3 and weights[-1][1] > .3, f"The sleep pose did not ease out: {ease}")
 
+        # #2345: a rush wakes a roosting bird even while no take-off can start (ducks.js restAlert on every disturbance):
+        # at 04:54 the focal bird sleeps on its roost ashore; with the take-off held back by its cooldown, running at it
+        # keeps it awake (idle) for alertSeconds and starts no take-off
+        take = spec["takeoff"]
+        patrol, bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")
+        set_hour(world, 4.9)
+        patrol.set_editor_property("Alert", 0.0)
+        patrol.set_editor_property("Cooldown", 20.0)
+        yield from await_value(lambda: names[patrol.get_editor_property("ActiveClip")] == "sleep", 3, "The mallard did not roost at 04:54")
+        here = bird.get_actor_location()
+        for side in ((-160, 0), (0, 160), (0, -160), (160, 0)):  # from the dry side: a swimmer is moved without a velocity (#3349)
+            pawn.set_actor_location(here + u.Vector(side[0], side[1], 90), False, True)
+            yield from seconds(world, .2)
+            if pawn.character_movement.movement_mode != u.MovementMode.MOVE_NONE:
+                break
+        need(pawn.character_movement.movement_mode != u.MovementMode.MOVE_NONE, "No dry place beside the roosting mallard")
+        control.set_control_rotation(u.Rotator(pitch=-20, yaw=0))
+        patrol.set_editor_property("Alert", 0.0)
+        pawn.launch_character(u.Vector(-side[0], -side[1], 0) * (take["disturbCmPerSec"] * 1.8 / 160), True, True)
+        yield from await_value(lambda: patrol.get_editor_property("Alert") > 0, 2, "Running at the roosting mallard did not wake it")
+        yield from seconds(world, .3)
+        takeoffs = patrol.get_editor_property("Takeoffs")
+        woke = {"scene": "rush-wakes", "duck": focal["id"], "clip": names[patrol.get_editor_property("ActiveClip")],
+                "alert": round(patrol.get_editor_property("Alert"), 2), "takeoffs": takeoffs}
+        u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(woke))
+        need(woke["clip"] != "sleep" and takeoffs == 0, f"The rush during the cooldown did not wake the mallard, or took off: {woke}")
+        result["scenes"].append(woke)
+        patrol.set_editor_property("Alert", 0.0)
+        patrol.set_editor_property("Cooldown", 0.0)
+
         # The take-off: run at a swimming duck (DUCK_MOTION.takeoff): slow does nothing, fast starts the clip and lift.
         i = span_of(day, clip("stroke"), 8)
         clock = day["times"][i] + 1

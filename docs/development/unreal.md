@@ -10700,7 +10700,10 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   at the same moment of the same behaviour as everyone else at that hour. **Take-off** (live, `Startle`): the player
   pawn within 2.6 m, moving toward the bird faster than 2.2 m/s (below 15 m/s, within 3 m height) starts the take-off
   clip, not while a resting behaviour runs (as `DuckActivity`), with the 25 s cooldown; the bird then stays awake 15 s
-  (idle instead of the roost's sleep, `restAlert`). It is local, as on the web: nothing goes over the wire.
+  (idle instead of the roost's sleep, `restAlert`). #2345: every such rush keeps the bird awake for those 15 s, also
+  while no take-off can start (the cooldown, a resting behaviour), as `ducks.js` sets `restAlert` on every disturbance:
+  a roosting bird wakes. Bread wakes it too (the lure, #3179). It is local, as on the web: nothing goes over the wire.
+  The pawn's velocity is the rush's speed, so a swimmer startles nothing yet (#3349).
 - **Clip fades (#3194).** The birds play through `ABP_LundenRiverDuck_<zone>` (one per skeleton, generated in
   `SiteWorld` by `clip_fade.py`, the squirrels' pattern of #2954 made reusable), no longer single-node clips. The
   controller keeps every clip's time (`ClipTimes`, advanced by `ClipRates`; the take-off stops at its end) and says which

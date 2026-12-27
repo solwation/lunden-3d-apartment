@@ -265,8 +265,8 @@ def advance_graph(bp, me, sky_class):
 
 
 def startle_graph(bp):
-    """Startle: ducks.js update's rush test against the player pawn, then DuckActivity's take-off (none while a resting
-    behaviour or the last take-off's cooldown runs)."""
+    """Startle: ducks.js update's rush test against the player pawn: the bird is alert (awake) for alertSeconds, then
+    DuckActivity's take-off (none while a resting behaviour or the last take-off's cooldown runs)."""
     g, _ = pp.function(bp, "Startle")
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
@@ -276,8 +276,6 @@ def startle_graph(bp):
     resting = g.op("BooleanAND", A=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=base, B=g.get("FirstPoseClip")),
                                         B=g.op("NotEqual_IntInt", A=base, B=g.get("SleepClip"))),
                    B=g.op("NotEqual_IntInt", A=base, B=g.get("StrokeClip")))  # #2943: the stroke is swimming
-    g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=idle, B=g.op("Not_PreBool", A=resting)),
-                  B=g.op("Not_PreBool", A=g.get("Luring"))))  # #3179: the web's rush needs no bread (`!food`)
     player = g.pure("Actor:K2_GetActorLocation", target=pawn)
     bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
     d = g.node_of("KismetMathLibrary:BreakVector", InVec=g.op("Subtract_VectorVector", A=bird, B=player))
@@ -291,7 +289,12 @@ def startle_graph(bp):
                 B=g.op("Less_DoubleDouble", A=g.op("Abs", A=pp.out(d, "Z")), B=g.get("Height")))
     rush = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=toward, B=g.get("DisturbSpeed")),
                 B=g.op("Less_DoubleDouble", A=toward, B=g.get("MaxSpeed")))
-    g.branch(g.op("BooleanAND", A=near, B=rush))
+    g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=near, B=rush),
+                  B=g.op("Not_PreBool", A=g.get("Luring"))))  # #3179: the web's rush needs no bread (`!food`)
+    # #2345: a rush wakes the bird even when no take-off can start (ducks.js: restAlert = DUCK_LIFE.alert on every
+    # disturbance, before DuckActivity decides on the take-off), so a roosting bird stays up for alertSeconds
+    g.set("Alert", g.op("FMax", A=g.get("Alert"), B=g.get("AlertSeconds")))
+    g.branch(g.op("BooleanAND", A=idle, B=g.op("Not_PreBool", A=resting)))
     g.set("Takeoff", g.get("TakeoffSeconds"))
     g.set("Cooldown", g.get("CooldownSeconds"))
     g.set("Alert", g.op("Add_DoubleDouble", A=g.get("TakeoffSeconds"), B=g.get("AlertSeconds")))
