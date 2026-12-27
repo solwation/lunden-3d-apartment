@@ -282,6 +282,12 @@ tools/unreal-engine/tests/test_river_fish_catch.py PIE: injected `rfg` rows and 
 tools/unreal-engine/tests/river-fish-web-client.mjs a web player on RiverFishSync for unreal/Launcher.Tests/SharedRiverFishTests.cs
 tools/unreal-engine/shark-contract.mjs      (#2965) shark-contract.json: the weekly shark's bite on swimmers and its catch on the rod
                                    (SHARK, FISHING, SCORE and the web lines followed; --check)
+tools/unreal-engine/mussel-contract.mjs     (#2969) mussel-contract.json: the blue mussels' carry row, MUSSELS and the transcribed
+                                   web functions (src/mussels.js, src/musselfield.js; --check)
+tools/unreal-engine/python/river_mussels.py (#2969) BP_LundenRiverFishing: a swimmer takes, knocks open, puts down and puts back
+                                   the bed's mussels (MusselUse from UseCatch); taken spots regrow; SW_LundenMusselKnock / Crack
+tools/unreal-engine/tests/test_river_mussels.py PIE: take, three knocks, put down, take again, put back, the pool, regrow; Saved/RiverMussels2969
+tools/unreal-engine/tests/mussels-web.cjs   the web pictures for test_river_mussels.py's clump
 tools/unreal-engine/python/river_frame.py (#3335) the whole river's swim chain (site.riverSwim.chain) as Blueprint defaults and WaterFrame
                                    (BP_LundenRiverSwim) / RiverFrame (BP_LundenPeer): the nearest piece's frame
 tools/unreal-engine/tests/test_river_swim_chain.py PIE: swim, dive and climb out at three places along the river; Saved/RiverSwimChain3335
@@ -11520,8 +11526,50 @@ level (`river_habitat.build`, called by `build_site.py`):
   top, the drift from the GC bridge) the picture with and without the habitat, the lilies gone in January, the flecks moved
   three seconds of the clock later and the same at the same hour. The web pictures come from `tests/river-habitat-web.cjs`
   ([#2665 verification](../verification/2665/README.md)).
-- **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`) and taking, putting down and cracking
-  mussels: both need diving (#2969). The web's butterflies exist only as the outdoor cats' chase (ported with them, #2926).
+- **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`, #2969). Taking, putting down and
+  cracking the mussels: the next section (#2969). The web's butterflies exist only as the outdoor cats' chase (ported with
+  them, #2926).
+
+### Blue mussels to take and crack (#2969)
+
+The web's #1945 / #1950 (`src/mussels.js` `Mussels` / `Mussel`, `src/musselfield.js` `MusselField`, `bedSpot`, `strike`) are
+`river_mussels.py`, part of `BP_LundenRiverFishing` (`build_river_fishing.py`, built in `build_hand_classes.py`, so the hand
+compiles against it). Numbers and the carry row: `tools/unreal-engine/mussel-contract.json` (`node
+tools/unreal-engine/mussel-contract.mjs [--check]`: `--check` fails when `MUSSELS` or the transcribed web functions change).
+
+- **The bed** is the habitat's foliage instances of `river-habitat-mussel` (above, one per `musselSpots` spot). `MusselFind`
+  finds that instanced component on `SiteWorld` the first time a swimmer presses E and keeps every instance's transform.
+  A taken spot's instance is drawn as nothing (`UpdateInstanceTransform` to a zero scale) until it grows back.
+- **Swimming and diving** (`MusselState`) are read from the player, not from `BP_LundenRiverSwim` (built later, on the site):
+  not on the ground, the eye over the river (`RiverProject`, within its half width + 0.5 m) and at most `SWIM.eye` + 0.4 m
+  over its water line; diving with the eye `SWIM.dive.under` under the water line (`swim.js isDiving`).
+- **E** reaches the mussels through `UseCatch`, which asks `MusselUse` first: swimming, a bed mussel on the look ray within
+  `MUSSELS.reach` (a `pick` ball, `Mussels.aimed`) is taken: one of `MUSSELS.loose` pooled mussels on `Level_RiverFishing`
+  (`river_mussel_<n>`, carry items of `BPC_LundenHand` from the contract's carry row through `fishing_hand.py`: pocketable,
+  the web's held pose, the 🦪 icon) appears at the spot's place, turn and size and goes into the hand; with all of them out
+  the one put down longest ago (neither in the hand nor in a place) goes back to the river. The first take says
+  `MUSSELS.crack.hint` on the badge line. With a mussel in the hand while swimming: aimed at its own empty spot (closed) it
+  goes back into the bed; a closed one held by a diver with the bed within `crack.reach` on the look ray is knocked
+  (`gap` s apart; the `hits`th cracks it, which loses its spot); otherwise it is put down where the look ray meets the bed
+  (`BedSpot`, the web's `bedSpot`: the first hit within reach, else the bed under the ray at min(0.6 reach, 1 m)), lying on
+  its side at `size × thick / 2 − sink` over it. On land the hand puts it down as any thing.
+- **In the hand** (`TickMussels`): the cracked shell swaps to `river-habitat-mussel-open` (`crackedGeometry`, exported
+  with the habitat) and its own held turn (`crack.held.rot`); a knock plays the web's strike (`crack.swing`: down, forward
+  and tipped, the blow at `at`), and at the blow the baked `sfx.musselKnock` (`SW_LundenMusselKnock`, or
+  `SW_LundenMusselCrack` for the last), 2D in the Effects class, muffled under the water like every sound.
+- **Regrow:** a taken spot comes back after `MUSSELS.regrow` s once the swimmer is `regrowFar` away or out of the water;
+  a loose mussel of that spot can then only be put down, not back.
+- **Save:** `KitchenValues` keep `river.mussel.<n>.{used, cracked, size}`; the hand keeps where each lies or which place
+  holds it. The bed is the same for everybody and who took what is not shared, as on the web.
+- *Deviations:* the web draws the bed only for a swimmer (the water is opaque from above, so nothing differs); a loose
+  mussel lying on the bed is taken with the hand's ordinary reach, not `MUSSELS.reach`; the knock sounds at the hand in 2D
+  at the blow (the web's sound is placed at the bed point); the crack's triangle voice is a sine; another player's held
+  mussel is not shown (the held wire has no `mussel` yet).
+- **Test:** `tests/test_river_mussels.py` (PIE, `-WithRhi -FixedFps 20`): into the water at the reference reach, down at the
+  clump nearest it, E on a mussel (in the hand, the instance gone, the hint), three knocks (the open shell, three blows, no
+  spot), down on the bed, taken again and down again, a second mussel put back on its spot (drawn again, the pool slot
+  free), the pool's oldest put-down mussel reused, and the regrow held while near and done `regrowFar` away. The web
+  pictures come from `tests/mussels-web.cjs` at the same clump. Results: [#2969 verification](../verification/2969/mussels/README.md).
 
 ### Diving and air in Höje å (#2358, #2706)
 

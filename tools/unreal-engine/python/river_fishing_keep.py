@@ -483,6 +483,10 @@ def keep(bp, name="Keep", take=True):
 def use_catch(bp, words):
     g, p = pp.function(bp, "UseCatch", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
                        [("Used", pp.BOOL), ("Place", pp.BOOL), ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT)])
+    # #2969: a swimmer's E on the bed's blue mussels or with one in the hand (river_mussels.py MusselUse) comes first
+    mussel = g.node_of(ME + "MusselUse", Hit=p["Hit"], Held=p["Held"], HasHeld=p["HasHeld"])
+    g.fork(g.branch(g.op("Not_PreBool", A=pp.out(mussel, "Handled"))), 120).ret(
+        **{name: pp.out(mussel, name) for name in ("Used", "Place", "PlaceLocation", "PlaceRotation")})
     g.fork(g.branch(p["HasHeld"]), 250).ret(Used=False, Place=False)
     g.set("KeepIndex", g.pure(ARRAY + "Array_Find", TargetArray=g.get("Kept"), ItemToFind=p["Held"]))
     # #2355: no catch: the shark fin's landing press (river_fishing_fin.py FinSwallow) is swallowed, anything else is the hand's

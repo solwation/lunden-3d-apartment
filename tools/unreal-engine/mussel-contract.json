@@ -1,0 +1,224 @@
+{
+ "version": 1,
+ "source": "src/mussels.js Mussel / Mussels, src/musselfield.js MusselField / bedSpot / strike, src/main.js outdoorSpot / updateFocus, src/config.js MUSSELS",
+ "transcribed": {
+  "take": "0e156bf9e8e68970f9516ff002a3e0a99c1ac467ba820e660ec3383f294eb7fe",
+  "aimed": "f75bc70b664588e6c04f37bd2cd2549d91f0a37fd02fec6b35ca40e633c740fa",
+  "strikeTarget": "92af6aabf287a6f3537fc293d9a773c6c53f9eb062eaeffafbfc527df161c4b0",
+  "strike": "c87b7dbade46d6d51147b6c3e5ee14d08edcc42aa7d1783417c3e97e55f304bd",
+  "update": "d21ecf7108b4e2e61ec5f758b3b27c05cc171750d2fd7e6281b43c0c96ffb44b",
+  "tick": "c42014eac99132d737da6dfe493781b7300d01c410df41c771dc84861249dbfe",
+  "look": "dcc078d4118415c39d196892c2678c41baf523d6472c1a894cae009aaeedbb35",
+  "field": "3cddcac9bdef005963ba709adf2fd8933190606b714476a626d1562f3f4bc588",
+  "bedSpot": "2aabd99328b5ba3e846cd7e4d831d9921a5714a1acbdb564f48b090bafea592f",
+  "shell": "1eaff730894340f37f6c9092ca3c2ebb44ba5635e9d55952daed2e1b259c9ba8",
+  "config": "f577d1b93c0792486035811f1150af2af8bee482c5905a3bd1de5a9e024aeecb"
+ },
+ "carry": {
+  "ids": [
+   "river_mussel_0",
+   "river_mussel_1",
+   "river_mussel_2"
+  ],
+  "name": "en blåmussla",
+  "pocketable": true,
+  "icon": "🦪",
+  "held": {
+   "location": [
+    37,
+    10,
+    -11.5
+   ],
+   "axes": {
+    "x": [
+     -0.6148,
+     0.5938,
+     0.519
+    ],
+    "y": [
+     -0.4333,
+     0.2955,
+     -0.8514
+    ],
+    "z": [
+     -0.659,
+     -0.7483,
+     0.0757
+    ]
+   }
+  },
+  "crackedHeld": {
+   "axes": {
+    "x": [
+     -0.6095,
+     0.4064,
+     -0.6807
+    ],
+    "y": [
+     -0.2376,
+     -0.9128,
+     -0.3323
+    ],
+    "z": [
+     -0.7563,
+     -0.0408,
+     0.6529
+    ]
+   }
+  },
+  "rest": {
+   "lift": 1.8551,
+   "axes": {
+    "x": [
+     1,
+     0,
+     0
+    ],
+    "y": [
+     0,
+     1,
+     0
+    ],
+    "z": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "grab": {
+   "centre": [
+    0,
+    0,
+    0
+   ],
+   "half": [
+    11,
+    11,
+    11
+   ]
+  },
+  "hand": {
+   "curl": 0.75,
+   "mode": "grip",
+   "parts": {
+    "hand": {
+     "location": [
+      32.6708,
+      14.9588,
+      -15.3995
+     ],
+     "axes": {
+      "x": [
+       -0.3548,
+       -0.9349,
+       0
+      ],
+      "y": [
+       0.7667,
+       -0.2909,
+       0.5723
+      ],
+      "z": [
+       -0.5351,
+       0.2031,
+       0.82
+      ]
+     },
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "cuff": {
+     "location": [
+      26.4799,
+      17.308,
+      -20.0211
+     ],
+     "axes": {
+      "x": [
+       -0.3548,
+       -0.9349,
+       0
+      ],
+      "y": [
+       0.7667,
+       -0.2909,
+       0.5723
+      ],
+      "z": [
+       -0.5351,
+       0.2031,
+       0.82
+      ]
+     },
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "arm": {
+     "location": [
+      -15,
+      30,
+      -50
+     ],
+     "axes": {
+      "x": [
+       -0.2926,
+       -0.9562,
+       0
+      ],
+      "y": [
+       0.7867,
+       -0.2407,
+       0.5685
+      ],
+      "z": [
+       -0.5437,
+       0.1663,
+       0.8227
+      ]
+     },
+     "scale": [
+      1,
+      0.5153,
+      1
+     ]
+    }
+   }
+  },
+  "size": 0.12
+ },
+ "reachCm": 110,
+ "pickCm": 11,
+ "regrow": [
+  45,
+  120
+ ],
+ "regrowFarCm": 700,
+ "loose": 3,
+ "thickHalf": 0.17,
+ "sinkCm": 1.2,
+ "crack": {
+  "hits": 3,
+  "reachCm": 110,
+  "gap": 0.38,
+  "swing": {
+   "time": 0.34,
+   "downCm": 20,
+   "forwardCm": 10,
+   "tiltDeg": 40.107,
+   "at": 0.4
+  },
+  "hint": "Slå musslan mot botten för att öppna den"
+ },
+ "dive": {
+  "underCm": 10,
+  "eyeCm": 12
+ },
+ "settle": 0.5
+}

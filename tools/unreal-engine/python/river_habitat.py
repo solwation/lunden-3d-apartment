@@ -42,7 +42,8 @@ MEL = u.MaterialEditingLibrary
 ZONE = "river-habitat"
 KINDS = {"stones": "stone", "weeds": "weed", "lilies": "lily", "flowers": "flower"}
 MATERIALS = {"stone": "M_LundenRiverStone", "weed": "M_LundenRiverWeed", "lily": "M_LundenRiverLily",
-             "flower": "M_LundenRiverLilyFlower", "mussel": "M_LundenRiverMussel", "drift": "M_LundenRiverDrift"}
+             "flower": "M_LundenRiverLilyFlower", "mussel": "M_LundenRiverMussel", "drift": "M_LundenRiverDrift",
+             "musselOpen": "M_LundenRiverMussel"}  # #2969: the cracked shell, only on a picked mussel (river_mussels.py)
 TINTED = ("stone", "weed")  # per-instance tone (custom data 0-2; the weed's sway phase in 3)
 SKY_FILL = 0.35  # *guess*: the share of a fleck's colour the open sky lights it with, matched by eye to the web's pale flecks in shade
 CLOCK = "MPC_LundenRiverHabitat"  # Seconds: the shared sky hour x 3600, which carries the drift
@@ -327,6 +328,8 @@ def import_model(glb, folder, model, overrides=None):
     materials["lily"] = season_material(folder, "lily", model["season"]["leaves"])
     materials["flower"] = season_material(folder, "flower", model["season"]["bloom"])
     materials["mussel"] = mussel_material(folder, model)
+    if "musselOpen" in model["nodes"]:
+        materials["musselOpen"] = materials["mussel"]
     materials["drift"] = drift_material(folder, model)
     editor = static_mesh_editor()
     for kind, mesh in found.items():

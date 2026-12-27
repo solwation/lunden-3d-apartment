@@ -997,7 +997,7 @@ def main(argv):
     if peer:
         sources += (Path(peer_hand.__file__),)
     if fish:
-        sources += (Path(fishing_hand.__file__), fishing_hand.SHARK)  # (#2355: the fins' carry row)
+        sources += (Path(fishing_hand.__file__), fishing_hand.SHARK, fishing_hand.MUSSELS)  # (#2355: the fins' carry row; #2969: the mussels')
     basket = basket_hand.present()  # #2685
     if basket:
         sources += (Path(basket_hand.__file__),)

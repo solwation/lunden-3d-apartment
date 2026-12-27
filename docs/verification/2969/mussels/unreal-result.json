@@ -1,0 +1,282 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "the contract's numbers on the station",
+      "pass": true,
+      "reach": 110.0,
+      "hits": 3
+    },
+    {
+      "name": "the bed's mussels found",
+      "pass": true,
+      "count": 343
+    },
+    {
+      "name": "swimming and diving",
+      "pass": true
+    },
+    {
+      "name": "E on a bed mussel takes it into the hand",
+      "pass": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_27' (0x000001C8CFE9C300) Class 'StaticMeshActor'>",
+      "taken": 1,
+      "aimSpot": 155,
+      "best": 48.208583835053204,
+      "swim": true,
+      "dive": true,
+      "eyeToSpot": 47.87759399466411,
+      "spot": 155,
+      "eye": [
+        4149.421568605423,
+        12004.547453041903,
+        -805.4065863398134
+      ],
+      "stationEye": [
+        4151.158318530934,
+        12004.3325116836,
+        -805.4961307833985
+      ],
+      "ahead": [
+        -0.7063999830905479,
+        0.08741988626257839,
+        -0.7023936413262235
+      ],
+      "handUses": 1,
+      "lastUse": 6.600000098347664,
+      "hit": "<Object '/Game/Lunden/Generated/SiteWorld/UEDPIE_0_Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_21' (0x000001C805F37D00) Class 'StaticMeshActor'>"
+    },
+    {
+      "name": "the taken mussel is gone from the bed's instances",
+      "pass": true,
+      "scale": [
+        0.00010000000000000003,
+        0.00010000000000000003,
+        0.0001
+      ]
+    },
+    {
+      "name": "closed, at its spot's size, the hint said",
+      "pass": true,
+      "size": 0.10760000348091128,
+      "spot": 0.10760000348091128
+    },
+    {
+      "name": "the held pose of the web (camera space)",
+      "pass": true,
+      "relative": [
+        37.00000000000005,
+        10.000000000000048,
+        -11.49999999999995
+      ]
+    },
+    {
+      "name": "knock 1",
+      "pass": true,
+      "knocks": 1,
+      "hits": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "knock 2",
+      "pass": true,
+      "knocks": 2,
+      "hits": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "knock 3",
+      "pass": true,
+      "knocks": 3,
+      "hits": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "the third knock cracks it: no spot to go back to, the open shell, three blows heard",
+      "pass": true,
+      "blows": 3
+    },
+    {
+      "name": "E on the bed puts the cracked mussel down there",
+      "pass": true,
+      "at": [
+        3504.964388477393,
+        12093.780612945427,
+        -862.050794695201
+      ]
+    },
+    {
+      "name": "E on it takes it again",
+      "pass": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_27' (0x000001C8CFE9C300) Class 'StaticMeshActor'>"
+    },
+    {
+      "name": "and down again",
+      "pass": true,
+      "held": "None",
+      "swim": true,
+      "dive": true
+    },
+    {
+      "name": "a second bed mussel in the hand",
+      "pass": true
+    },
+    {
+      "name": "E on its own spot puts it back: in the bed again, drawn, the pool slot free",
+      "pass": true,
+      "scale": 0.11339999735355376
+    },
+    {
+      "name": "all mussels out: one in a place of the hand, one in the hand, one lying",
+      "pass": true
+    },
+    {
+      "name": "one more take sends the one put down longest ago back to the river and reuses it",
+      "pass": true,
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_27' (0x000001C8CFE9C300) Class 'StaticMeshActor'>"
+    },
+    {
+      "name": "near the swimmer the taken spots stay empty past their time",
+      "pass": true,
+      "out": [
+        154,
+        152
+      ],
+      "near": [
+        154,
+        152
+      ],
+      "metres": [
+        5.9,
+        0.48
+      ]
+    },
+    {
+      "name": "a bed spot away from the taken ones to swim to",
+      "pass": true,
+      "candidates": 24
+    },
+    {
+      "name": "grown back: drawn again, and the held mussel can no longer go back",
+      "pass": true,
+      "regrown": 4
+    }
+  ],
+  "shots": {
+    "unreal-bed": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4145.948068754402,
+        12004.977335758509,
+        -807.6250575722722
+      ],
+      "rotation": [
+        7.247082294270513e-07,
+        -31.853572845458984,
+        177.27059936523438
+      ]
+    },
+    "unreal-held-closed": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4123.370319722762,
+        12007.771573416447,
+        -810.8762712009467
+      ],
+      "rotation": [
+        0.0,
+        -10.0,
+        172.94528198242188
+      ]
+    },
+    "unreal-held-cracked": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        4111.213070244188,
+        12009.276162924567,
+        -808.4046017763465
+      ],
+      "rotation": [
+        0.0,
+        -10.0,
+        172.94528198242188
+      ]
+    },
+    "unreal-cracked-on-bed": {
+      "size": [
+        1280,
+        720
+      ],
+      "eye": [
+        3476.717069648275,
+        12097.276632058143,
+        -821.102298830539
+      ],
+      "rotation": [
+        360.0,
+        276.9211120605469,
+        352.9420471191406
+      ]
+    }
+  },
+  "measured": {
+    "clump": [
+      [
+        4127.34,
+        12007.28,
+        -847.8
+      ],
+      [
+        4187.97,
+        12076.73,
+        -839.64
+      ],
+      [
+        3478.95,
+        12097.0,
+        -858.02
+      ],
+      [
+        4820.51,
+        12003.75,
+        -836.39
+      ],
+      [
+        4843.8,
+        11982.54,
+        -843.33
+      ]
+    ],
+    "taken": 5,
+    "knocks": 3,
+    "cracks": 1,
+    "backs": 1,
+    "regrown": 4,
+    "spot": 155,
+    "spotCm": [
+      4127.34,
+      12007.28,
+      -847.8
+    ],
+    "size": 0.10760000348091128
+  },
+  "retries": []
+}
