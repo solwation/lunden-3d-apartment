@@ -20,6 +20,7 @@ calls it.
 """
 import unreal as u
 
+import asset_reuse
 import player_parts as pp
 import river_material
 
@@ -47,12 +48,7 @@ VARIABLES = {"MinUp": pp.REAL, "Tolerance": pp.REAL, "WalkMin": pp.VEC, "WalkMax
 def ghost_material():
     """M_LundenPlaceGhost: translucent, unlit white at the web's opacity, shown at the game's locked exposure."""
     assets, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
-    folder, name = GHOST_MATERIAL.rsplit("/", 1)
-    if assets.does_asset_exist(GHOST_MATERIAL):
-        assets.delete_asset(GHOST_MATERIAL)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Could not create " + GHOST_MATERIAL)
+    m = asset_reuse.fresh_material(GHOST_MATERIAL)  # #3161: emptied in place, BPC_LundenHand keeps its reference
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     k = river_material.display_gain()

@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import unreal as u
 
+import asset_reuse
 import player_parts as pp
 import river_material
 import hand_look
@@ -77,30 +78,17 @@ def save(asset):
 
 
 def _fresh_material(name):
+    """#3161, #3233: the material rebuilt inside the same asset, so the hand meshes and BPC_LundenHand that use it keep
+    their reference (deleting it made the commandlet load every referencer; the suit's art is added without rewriting
+    the meshes, build_hand.py --reuse-art)."""
     path = DIR + "/" + name
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, DIR, u.Material, u.MaterialFactoryNew())
-    if not m:
-        raise RuntimeError("Could not create " + path)
-    return m, path
-
-
-def _material_in_place(name):
-    """#3233: the material rebuilt inside the same asset, so the hand meshes that use it keep their reference (the
-    suit's art is added without rewriting them, build_hand.py --reuse-art)."""
-    path = DIR + "/" + name
-    if not ASSETS.does_asset_exist(path):
-        return _fresh_material(name)
-    m = ASSETS.load_asset(path)
-    MEL.delete_all_material_expressions(m)
-    return m, path
+    return asset_reuse.fresh_material(path), path
 
 
 def skin_material(contract):
     """Dynamic skin material: SkinColor (lerped x0.88 by Wet) x VertexColor shade, Roughness 0.62 -> 0.24 by Wet, SkinGlow.
     #3233: Glove 1 = the suit's gloves, a uniform finish without the creases' shade (hand.js suitHands: no vertexColors)."""
-    m, path = _material_in_place("M_LundenHandSkin")
+    m, path = _fresh_material("M_LundenHandSkin")
     defs = contract["colours"]["defaults"]
     wet_k = contract["constants"]["wet"]
     gain = river_material.display_gain()
@@ -293,7 +281,7 @@ def mesh(name, data, mat, curl=None):
     """A single-material StaticMesh from exported vertices/normals/shades/triangles."""
     path = DIR + "/" + name
     if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
+        ASSETS.delete_asset(path)  # (#3161: rebuilding these meshes in place crashed a background worker, as New Year's)
     sm = u.EditorAssetLibrary.duplicate_asset(TEMPLATE, path)
     if not sm:
         raise RuntimeError("Could not create " + path)
@@ -312,7 +300,7 @@ def multi_mesh(name, parts, materials_by_role):
     """A StaticMesh from multiple [role, mesh_data] parts (e.g. braided bracelet or 3-material watch)."""
     path = DIR + "/" + name
     if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
+        ASSETS.delete_asset(path)  # (#3161: rebuilding these meshes in place crashed a background worker, as New Year's)
     sm = u.EditorAssetLibrary.duplicate_asset(TEMPLATE, path)
     if not sm:
         raise RuntimeError("Could not create " + path)
