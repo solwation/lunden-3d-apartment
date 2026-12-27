@@ -3085,6 +3085,8 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   ("  ·  N gurkskivor" above zero), "Diskat för hand   N" ("  ·  N omgångar i diskmaskinen" above zero) and "Soppåsar
   utburna" above zero. `test_dishes`, `test_waste` and `test_sandwich` check their counters; `test_stats` the dishwasher,
   the sandwich and the rows.
+- **The book (#3347).** `BPC_LundenBook` counts `read` per opening of the reading panel (main.js `showBook(true)`); the
+  row "Boken läst" follows "Låtar i bilen". `test_stats` seeds it, `test_book` counts it.
 - **The toilets (#3346).** `BPC_LundenToilet` counts `lids` when E opens a lid and `flushes` per flush (`CountThing` with
   the toilet's id, as main.js's `bump(key, 1, idOf(thing))`), the paper thrown in flushing too; `BP_LundenToilet` counts
   `toiletPaper` when the wad has swirled away (`onThrown`). The rows are "Toalettlock" after "Dörrar öppnade",
@@ -3117,7 +3119,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (`FootballEpoch`, `FootballOwnIds`, `FootballCounts` on `SG_LundenStats`, capped at 32) and bumps `footballGoals`
   only by the positive delta per own id (`src/footballcredit.js`), resetting cleanly on a new match epoch
   (`test_football_credits.py`). Not counted yet, because the feature itself is not in Unreal: the
-  secret drawer (#3285), the laptop's clips (#3221), the book (#3347) and
+  secret drawer (#3285), the laptop's clips (#3221) and
   Pingping's hugs (#3348). The web's "Hela kycklingar stekta" (`cooked`) stays at 0: only old web saves have it.
 - **Rooms and roofs visited (#2876, `place_visits.py`).** `VisitRoom` (every tick after `Track`, from `Visit`) is `src/main.js`
   `visitRoom`: `PlaceAt` gives the web's key with `under` before `lvl`, so a core (the step sensor's core bit, the
@@ -3204,7 +3206,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
 - **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets,
-  the book, Pingping and the laptop's clips; see "Other features' counters") are not shown until their
+  Pingping and the laptop's clips; see "Other features' counters") are not shown until their
   features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
@@ -3980,6 +3982,43 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 then build_hand.py (the hook) and build_player.py (the Toilet row)
 copy tools\unreal-engine\tests\test_toilet.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_toilet -WithRhi -FixedFps 20
+```
+
+## The book: reading it (#3347)
+
+The book on the RANDERS tray table by the armchair (`src/book.js` #140, `main.js` `showBook`; the object itself is #2595's
+carry item `furn_book_*`). #3347 owns `/Game/Lunden/Book/`, `book-contract.mjs` and its JSON, `python/build_book.py`,
+`tests/test_book.py` and the `Book` row of `player-extensions.json`.
+
+- **Data.** `book-contract.mjs` (`--check`) reads `TITLE`, `AUTHOR` and `PAGES` out of `src/book.js` as data and turns each
+  page's HTML into a heading and paragraphs (the italic and the centred ones marked); it fails on markup it does not read
+  and when the lines of `src/book.js`, `src/main.js` and `index.html`'s `#book-panel` it follows change. It also writes
+  the controls, the words, the panel's CSS sizes and colours and the stats key `read`.
+- **Panel.** `WBP_LundenBook` is built anew from the contract each time: the dimmed view, the card with × in its corner
+  (`.dialog-close`), the 820 × 540 spread in the cloth edge with the rule between the pages, and the row ‹ › (`hudicons.js`
+  turns the web's ◀ ▶ into chevrons on 48 px glass buttons) "Uppslag N av 7" … "A D bläddrar · E stänger". Each side is a `WidgetSwitcher` with every page built once (the title page, the twelve
+  pages with their numbers, a blank one), so `SetSpread` only switches them. The text is Gelasio (`menu_look.py`'s
+  Georgia stand-in), whose single face has no bold or italic: the chapter headings are regular and the italic line is
+  sheared 12°; the chevrons are Selawik's ‹ › rather than the web's drawn icon. The same widget shows the prompt "Högerklick:
+  läs" (pad: "LT: läs", main.js's ` · högerklick: läs`) above the inventory while the book is in the hand.
+- **Use.** `BPC_LundenBook` (character row `Book`) reads the hand's `Held` against the book's carry id every tick. With
+  the book in the hand, not paused and no mouse cursor, the right mouse button or the pad's LT opens the panel
+  (Holdable.use, `useLabel` 'Läs') at the spread where it was left, with UI-only input and the cursor shown (as the
+  poster panel, #3068); opening counts `read` (`CountStat`) and rustles (`SW_LundenPaperRustle`, sfx.paper in 2D: the
+  book is in the hand), and taking the book rustles too (`onTake`). The panel takes its own keys (`OnPreviewKeyDown`):
+  A, ←, the D-pad or left stick left and LB turn back; D, →, right, RB, RT and a left click anywhere but a button turn on
+  (main.js `click`); E, Esc, the pad's X, B or Start and × close. A turn that changes the spread rustles (`Book.turn`).
+  The pause menu taking the mouse or the book leaving the hand closes it (`onPut`).
+- **Deviations / not ported.** The spread's drop shadow and the pages' shading towards the spine (`linear-gradient`),
+  the hover look of the buttons and the touch layout's single page are not built. The panel follows Unreal's UI scale,
+  so in a small window (the editor's PIE) it is drawn smaller than the web's CSS pixels.
+
+```text
+node tools/unreal-engine/book-contract.mjs [--check]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_book.py [--force | --check]
+then build_stats.py (the row) and build_player.py (the Book row)
+copy tools\unreal-engine\tests\test_book.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_book -WithRhi -FixedFps 20
 ```
 
 ## Menu, settings and compass (#2286)

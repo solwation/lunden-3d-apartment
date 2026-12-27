@@ -1,0 +1,237 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/book.js": "2a550a65a2639d5886841c49729a75723b619b42b7bc2a1a1503d9c5f3b3e696",
+    "src/main.js": "983ffbba02e0e66246dad9cdd726f02340c296fcfcddbbdc29481ca022b92b8f",
+    "index.html": "46dcd858ffa3e050c09332b0d631c2438e4497155759e998b0c7f2fe3fae6f93",
+    "src/hudicons.js": "81a4296d685d00f9a5a1e4241c9daf7be9a52c4572d532832c43ba79153aa6be",
+    "src/hudicons.css": "143512ace7ca7abddf6a00dbbad40d1dccd6f553aa30410b5fa22d2db781413c",
+    "tools/unreal-engine/book-contract.mjs": "9a7389023db58201a657de2f4efa3fe069f81d6ae3f4760772b3e319fadd9327"
+  },
+  "title": "Katten på Karpvägen",
+  "author": "Agnes Lund",
+  "pages": [
+    {
+      "heading": "1. Flyttlådorna",
+      "paragraphs": [
+        {
+          "text": "Det var första gången de bodde alla sju under samma tak – Olof med Tilly, Kian och Tuva, Sarah med Walter och Livia. Och det första katten gjorde när de två familjerna flyttade ihop var att försvinna. Ena stunden satt den på en flyttlåda märkt KÖK – ÖMTÅLIGT, nästa stund fanns där bara ett par vita hår kvar."
+        },
+        {
+          "text": "– Den kommer tillbaka, sa Olof. Katter gör alltid det."
+        }
+      ]
+    },
+    {
+      "heading": "",
+      "paragraphs": [
+        {
+          "text": "Men katten kom inte tillbaka den kvällen, och inte nästa morgon heller. Så barnen letade tillsammans, för första gången. Tilly letade under sängarna. Walter och Kian letade i garderoberna, och Livia och Tuva ritade en efterlysning med kritor som de satte upp på kylskåpet."
+        },
+        {
+          "text": "SAKNAS: KATT. RANDIG. SVARAR INTE PÅ NAMN.",
+          "italic": true
+        }
+      ]
+    },
+    {
+      "heading": "2. Ljud i väggarna",
+      "paragraphs": [
+        {
+          "text": "Den andra natten vaknade Tilly av att något tassade. Inte på golvet, utan någonstans bakom väggen, där trappan svängde runt."
+        },
+        {
+          "text": "Hon smög upp och tände ficklampan. Ljuset föll på det vita trappräcket, på ekstegen, på en dörr som stod på glänt."
+        }
+      ]
+    },
+    {
+      "heading": "",
+      "paragraphs": [
+        {
+          "text": "Bakom dörren satt katten. Fast det var inte samma katt. Den här var svart som natten utanför och hade ögon som två små måndiskar."
+        },
+        {
+          "text": "– Vem är du? viskade Tilly."
+        },
+        {
+          "text": "Katten blinkade långsamt, så som katter gör när de tycker om någon, och gick därifrån."
+        }
+      ]
+    },
+    {
+      "heading": "3. Fler katter",
+      "paragraphs": [
+        {
+          "text": "Efter det dök det upp katter överallt. En grå i tvättstugan. En vit med en svart fläck över ena ögat bakom badrumsdörren. En lurvig rödaktig en som låg och sov i klädkammaren som om den alltid hade bott där."
+        }
+      ]
+    },
+    {
+      "heading": "",
+      "paragraphs": [
+        {
+          "text": "Ingen visste var de kom ifrån. Och när man stängde dörren och öppnade den igen var de ofta borta – eller så satt de någon helt annanstans och tvättade tassarna som om ingenting hade hänt."
+        },
+        {
+          "text": "– Det är huset, sa Sarah. Nya hus är fulla av hemligheter."
+        }
+      ]
+    },
+    {
+      "heading": "4. Tavlan i köket",
+      "paragraphs": [
+        {
+          "text": "Tuva var den som kom på idén. Varje gång någon fick klappa en katt tog de ett foto och satte upp det på korktavlan under köksklockan. Snart var tavlan full av katter med namn som Smulan, Doris och Herr Knut."
+        }
+      ]
+    },
+    {
+      "heading": "",
+      "paragraphs": [
+        {
+          "text": "Det var något märkligt med fotona. Ingen av katterna tittade någonsin in i kameran. De tittade alltid lite åt sidan, mot fönstret, som om de väntade på någon."
+        },
+        {
+          "text": "– På vem då? sa Livia."
+        },
+        {
+          "text": "Det visste ingen."
+        }
+      ]
+    },
+    {
+      "heading": "5. Den randiga",
+      "paragraphs": [
+        {
+          "text": "En kväll i oktober, när löven på andra sidan gatan hade blivit gula och röda, satt någon på uteplatsen och tittade in genom altandörren."
+        },
+        {
+          "text": "Den var randig. Den svarade inte på namn. Den hade varit borta i nästan en månad."
+        }
+      ]
+    },
+    {
+      "heading": "",
+      "paragraphs": [
+        {
+          "text": "Tilly öppnade dörren och katten gick rakt in, förbi soffan, förbi fåtöljen med den lilla blomman bredvid, och upp för trappan som om den alltid hade vetat vägen."
+        },
+        {
+          "text": "Bakom den, en efter en, kom de andra."
+        }
+      ]
+    },
+    {
+      "heading": "6. Hemma",
+      "paragraphs": [
+        {
+          "text": "Det blev trångt i sängarna den natten. Den svarta låg i kojen, den grå hos Walter, den vita med fläcken hos Kian och den lurviga på Tillys kudde. Den randiga gick runt och nosade på var och en, som för att räkna dem."
+        }
+      ]
+    },
+    {
+      "heading": "",
+      "paragraphs": [
+        {
+          "text": "Sedan gick den in till Sarah och Olof och lade sig vid fotänden av den stora sängen, hos Olof, som alltid hade sagt att katter kommer tillbaka."
+        },
+        {
+          "text": "– Ser man på, sa han. Du hade visst bara gått och hämtat dina vänner."
+        },
+        {
+          "text": "– Precis som vi, sa Sarah. Nu är vi en familj allihop."
+        },
+        {
+          "text": "Katten blinkade långsamt."
+        },
+        {
+          "text": "SLUT",
+          "centre": true
+        }
+      ]
+    }
+  ],
+  "spreads": 7,
+  "keys": {
+    "previous": [
+      "A",
+      "Left",
+      "Gamepad_DPad_Left",
+      "Gamepad_LeftStick_Left",
+      "Gamepad_LeftShoulder"
+    ],
+    "next": [
+      "D",
+      "Right",
+      "Gamepad_DPad_Right",
+      "Gamepad_LeftStick_Right",
+      "Gamepad_RightShoulder",
+      "Gamepad_RightTrigger"
+    ],
+    "close": [
+      "E",
+      "Escape",
+      "Gamepad_FaceButton_Left",
+      "Gamepad_FaceButton_Right",
+      "Gamepad_Special_Right"
+    ]
+  },
+  "open": {
+    "key": "RightMouseButton",
+    "pad": "Gamepad_LeftTrigger"
+  },
+  "texts": {
+    "info": "Uppslag {n} av {m}",
+    "keys": "A D bläddrar · E stänger",
+    "prompt": "Högerklick: läs",
+    "padPrompt": "LT: läs",
+    "previous": "‹",
+    "next": "›",
+    "close": "×"
+  },
+  "look": {
+    "dim": [
+      20,
+      35,
+      45,
+      0.35
+    ],
+    "paper": "f6f0de",
+    "shade": "e8dfc6",
+    "rule": "d8ceb3",
+    "ink": "2a2a2a",
+    "cloth": "2f4f6b",
+    "clothWidth": 6,
+    "width": 820,
+    "height": 540,
+    "padding": [
+      30,
+      30,
+      34,
+      30
+    ],
+    "text": 16,
+    "lineHeight": 1.5,
+    "heading": 18,
+    "title": 30,
+    "number": 12,
+    "numberOpacity": 0.6,
+    "paragraphGap": 0.8,
+    "headingGap": 0.6,
+    "indent": 1,
+    "button": {
+      "size": 48,
+      "glass": [
+        24,
+        30,
+        36,
+        0.68
+      ],
+      "icon": 22
+    }
+  },
+  "stats": {
+    "read": "read"
+  }
+}

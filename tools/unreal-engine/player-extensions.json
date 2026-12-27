@@ -96,6 +96,13 @@
     },
     {
       "target": "character",
+      "name": "Book",
+      "class": "/Game/Lunden/Book/BPC_LundenBook.BPC_LundenBook_C",
+      "owner": "#3347",
+      "what": "the book from the tray table read in the hand: the right mouse button or LT opens its two-page spread, A D turn, E closes (src/book.js, build_book.py)"
+    },
+    {
+      "target": "character",
       "name": "Dishes",
       "class": "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C",
       "owner": "#2651",
