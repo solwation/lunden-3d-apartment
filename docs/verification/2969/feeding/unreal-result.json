@@ -21,7 +21,7 @@
     {
       "name": "the mussel of spot 155 in the hand",
       "pass": true,
-      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_24' (0x000001F38C267D00) Class 'StaticMeshActor'>"
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_24' (0x0000028D830B8700) Class 'StaticMeshActor'>"
     },
     {
       "name": "the mussel of spot 155 knocked open",
@@ -99,6 +99,12 @@
       "pass": true
     },
     {
+      "name": "counted in the statistics (Matade fiskar, fishFeeds)",
+      "pass": true,
+      "before": 0,
+      "after": 1
+    },
+    {
       "name": "it eats at the hand (its nose at the mussel, the hand drifting on)",
       "pass": true,
       "cm": 44.26582600540279,
@@ -107,7 +113,7 @@
     {
       "name": "the mussel of spot 154 in the hand",
       "pass": true,
-      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_24' (0x000001F38C267D00) Class 'StaticMeshActor'>"
+      "held": "<Object '/Game/Lunden/Generated/RiverFishing/UEDPIE_0_Level_RiverFishing.Level_RiverFishing:PersistentLevel.StaticMeshActor_24' (0x0000028D830B8700) Class 'StaticMeshActor'>"
     },
     {
       "name": "the mussel of spot 154 knocked open",
@@ -153,7 +159,7 @@
     {
       "name": "a stroke within `scare` m scares a free fish",
       "pass": true,
-      "near": 237.3804991899412,
+      "near": 237.40705919639927,
       "mode": 4
     }
   ],
@@ -180,8 +186,8 @@
         720
       ],
       "eye": [
-        3749.9681282493693,
-        12053.976228015392,
+        3751.704883741674,
+        12053.761331642183,
         -831.5276980040032
       ],
       "rotation": [
@@ -210,7 +216,7 @@
   "measured": {
     "fed": 1,
     "lureTrack": 34,
-    "nearFree": 237.3804991899412
+    "nearFree": 237.40705919639927
   },
   "tracks": {
     "lure": [

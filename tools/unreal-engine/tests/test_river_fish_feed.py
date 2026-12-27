@@ -145,6 +145,11 @@ def run():
         def camera():
             return pc.player_camera_manager.get_camera_location()
 
+        def stat_counters():
+            """the player's stats slot (BPC_LundenStats.LoadStats) as {counter: value} (test_indoor_cats.py)."""
+            stats = next(c for c in pc.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenStats_C")
+            return {str(k): int(v) for k, v in stats.call_method("LoadStats").get_editor_property("Counters").items()}
+
         def held():
             return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
 
@@ -233,7 +238,7 @@ def run():
               sinceSurface=game_time() - still0)
         yield from until(lambda: fget(fid, "FeedMode") != NONE, 3, "the fish takes up the lure")
         check("the lured fish leaves its shared place", fget(fid, "FeedMode") == LURE and fget(fid, "FeedLures") == 1, mode=fget(fid, "FeedMode"))
-        track, fed0, feeds0 = [], get("FeedFed"), fget(fid, "FeedFeeds")
+        track, fed0, feeds0, stats0 = [], get("FeedFed"), fget(fid, "FeedFeeds"), stat_counters()
         shot_taken = False
         deadline = game_time() + 90
         while game_time() < deadline and fget(fid, "FeedMode") == LURE:
@@ -257,6 +262,9 @@ def run():
               held() != m0 and not get("MusselUsed")[i0] and get("FeedLure") == -1 and get("FeedHeld") == -1,
               held=str(held()), used=get("MusselUsed")[i0], lure=get("FeedLure"))
         check("the hearts burst", hearts.get_editor_property("HeartsLive"))
+        stats1 = stat_counters()
+        check("counted in the statistics (Matade fiskar, fishFeeds)", stats1.get("fishFeeds", 0) == stats0.get("fishFeeds", 0) + 1,
+              before=stats0.get("fishFeeds", 0), after=stats1.get("fishFeeds", 0))
         at_hand = full(drawn(fid) - get("FeedHand"))
         reach = fget(fid, "FeedLen") / 2 + C["takeCm"] + C["grabCm"]
         look_at(drawn(fid))

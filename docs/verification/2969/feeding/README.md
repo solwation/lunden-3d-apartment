@@ -26,6 +26,7 @@ Båda versionerna lockar samma fisk, nummer 12, från drygt 40 m bort. Den komme
   är inte lockad längre, pilar från 6,1 m till 10,9 m bort och är efter `calm` + `back` s den delade fisken igen
   (ingen förskjutning).
 - Ett simtag inom `scare` m (2,4 m) skrämmer också en fri fisk.
+- Matningen räknas i statistiken (`fishFeeds`, raden "Matade fiskar" som på webben, från 0 till 1).
 
 Fullständiga värden: [unreal-result.json](unreal-result.json), [web-fish-feed.json](web-fish-feed.json).
 

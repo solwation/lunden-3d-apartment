@@ -11594,8 +11594,9 @@ local drawing layer: nothing is sent, and each fish is drawn at its baked shared
   web's `swimV.sx, sy, sz`). `TickFeed` (in `TickFishing`) keeps the web's `W`: the eye, `moving` (a stroke faster than
   `scareSpeed`), the bait (a cracked mussel in the hand: river_mussels.py's actor), `still` and, after `wait` s of it, the
   lure: the nearest free fish within `radius` that is not on the rod's hook (`FeedBusy`: the bite waiting for the strike or the
-  fish reeled in). `FeedTook` releases the eaten mussel from the hand into the pool (`MusselVanish`), counts `fishFeeds` and
-  records the bestiary's `feed` on `fish:<species>`.
+  fish reeled in). `FeedTook` releases the eaten mussel from the hand into the pool (`MusselVanish`), counts `fishFeeds` (the
+  statistics' row "Matade fiskar", `stats-contract.mjs`, shown above zero as on the web) and records the bestiary's `feed` on
+  `fish:<species>`.
 - **Each fish** (`BP_LundenRiverFish.FeedStep`, called in `Advance` after the loop's key) keeps its own `FishFeed` entry: the
   stroke's scare within `scare` m (or wherever, when lured or eating), the dart `flee` m away along the channel (`FeedFleeTo`
   in the river frame of `RiverAt` and `FeedProject`, the web's `riverPoint` / `riverProject` on `site.riverFish.shark.river`),

@@ -5,7 +5,7 @@
     "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
     "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "dd099633b1688d670f972aee864022b8f0a25042219959e5f2082b748a239f27"
+    "tools/unreal-engine/stats-contract.mjs": "a2933b1bb4bc2147974a4ab1ca690e3e715d331e8aa31c315a79c9c407410f65"
   },
   "maxLevel": 10,
   "medals": [
@@ -819,6 +819,12 @@
     {
       "label": "Matade ekorrar",
       "counter": "squirrelFeeds",
+      "format": "count",
+      "optional": true
+    },
+    {
+      "label": "Matade fiskar",
+      "counter": "fishFeeds",
       "format": "count",
       "optional": true
     },
