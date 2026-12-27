@@ -2504,13 +2504,12 @@ def main(argv):
     # in one editor start (material, then the pieces on it, then the component's functions and the menu)
     partial = [f for f in ("--material-only", "--pieces-only", "--choices-only") if f in argv]
     if partial:
-        if [p for p in missing if (p != MENU or "--choices-only" not in partial) and (p != LENS_MATERIAL or "--material-only" not in partial)]:  # (the menu itself is made when missing)
+        if [p for p in missing if (p != MENU or "--choices-only" not in partial) and (p not in (LENS_MATERIAL, avatar_life.PUFF_MATERIAL) or "--material-only" not in partial)]:  # (the menu itself is made when missing)
             raise RuntimeError(f"Build the existing avatar looks before updating {', '.join(partial)}: {missing}")
         saves = []  # (package, only if dirty)
-        if "--material-only" in partial:  # M_LundenLook alone, filled anew in place
-            avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
-            avatar_life.build_lens_material(LENS_MATERIAL)
-            saves += [(MATERIAL, False), (LENS_MATERIAL, False)]
+        if "--material-only" in partial:  # the looks' materials alone, each filled anew in place (#3161: the puff too)
+            build_material(life, social)
+            saves += [(MATERIAL, False), (LENS_MATERIAL, False), (avatar_life.PUFF_MATERIAL, False)]
         if "--pieces-only" in partial:  # only the pieces' GLBs changed (their data), the rest of the looks as it is
             import_pieces(parts, ASSETS.load_asset(MATERIAL))
             # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)

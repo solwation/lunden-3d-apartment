@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 
 import unreal as u
+import asset_reuse
 
 M = "KismetMathLibrary:"
 S = "KismetStringLibrary:"
@@ -1128,10 +1129,7 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
 
 def build_puff_material(life):
     """M_LundenBreathPuff: soft wispy vapour disc for cold outdoor exhales (src/avatarbreath.js BreathPuffs)."""
-    if ASSETS.does_asset_exist(PUFF_MATERIAL):
-        ASSETS.delete_asset(PUFF_MATERIAL)
-    folder, name = PUFF_MATERIAL.rsplit("/", 1)
-    mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    mat = asset_reuse.fresh_material(PUFF_MATERIAL)  # #3161: emptied in place, BPC_LundenLook keeps its reference
     mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     mat.set_editor_property("two_sided", True)
