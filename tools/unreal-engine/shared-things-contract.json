@@ -15,5 +15,20 @@
   "thing": 61,
   "room": "t61"
  },
+ "secretary": {
+  "furn_secretary_trinket_0_0": "t18",
+  "furn_secretary_trinket_0_1": "t19",
+  "furn_secretary_trinket_1_0": "t20",
+  "furn_secretary_trinket_1_1": "t21",
+  "furn_secretary_trinket_2_0": "t22",
+  "furn_secretary_trinket_2_1": "t23",
+  "furn_secretary_trinket_3_0": "t24",
+  "furn_secretary_trinket_3_1": "t25",
+  "furn_secretary_trinket_4_0": "t26",
+  "furn_secretary_trinket_5_0": "t27",
+  "furn_secretary_trinket_6_0": "t28",
+  "furn_secretary_owl": "t47",
+  "furn_secretary_cactus": "t48"
+ },
  "things": 65
 }

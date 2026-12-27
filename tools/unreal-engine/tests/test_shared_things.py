@@ -6,7 +6,9 @@ presses for the hand. Checks: a welcome lays the remote where the room has it; o
 ids; a thing another player holds is hidden and cannot be taken; one they put down lies there and can be taken; a refused
 take leaves our hand; home again; a second welcome (reconnect) keeps the room's place; after a later welcome with
 Joined flapping (#3091) another player's first take of the remote hides it; #3343: the weapons follow the web's ids, one held by
-another is gone, ones put down lie there and can be taken, and the rifle riding its opened drawer stays home. Run: copy this file to
+another is gone, ones put down lie there and can be taken, and the rifle riding its opened drawer stays home; #3352: the
+secretary's trinkets and its owl and cactus follow the web's t<i>, one held by another is gone, one put down lies there, and
+home again they are back in their drawer and on the top (the hidden drawer's finds stay local). Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_shared_things
 Writes Saved/SharedThings2616/result.json; logs LUNDEN_SHARED_THINGS_TEST_OK.
@@ -269,6 +271,27 @@ def run():
             front.set_actor_location(start, False, True)
         else:
             say("rifle in its opened drawer stays home", False, slot=slot)
+        # 12. #3352: the secretary's trinkets, owl and cactus (world.things t<i>, shared-things-contract.json `secretary`)
+        contract = json.loads((PROJECT.parents[1] / "tools/unreal-engine/shared-things-contract.json").read_text(encoding="utf-8"))
+        want = contract["secretary"]
+        wrong = {i: (result["ids"].get(i), w) for i, w in want.items() if result["ids"].get(i) != w}
+        say("secretary ids follow the web", not wrong and not any(i.startswith("furn_secretary_find_") for i in result["ids"]), wrong=wrong)
+        car, owl = want["furn_secretary_trinket_0_0"], want["furn_secretary_owl"]
+        for w in (car, owl):
+            k[w] = wires.index(w)
+            actor[w], box[w], index[w] = things[k[w]], boxes[k[w]], tags.index(items[k[w]])
+            homes[w] = actor[w].get_actor_location()
+        rows = [f"th\t{owl}\t1\theld\t0\t0", f"th\t{car}\t2\tworld\t0\t0\t405\t1000\t0.1\t0\t0\t0"]
+        yield from step(*rows, welcome=6)
+        say("owl held by another is gone", not visible(owl) and share.get_editor_property("HeldByOther")[k[owl]])
+        say("toy car lies where they put it", visible(car) and math.dist(loc(actor[car]), (405, 1000, 0.1)) < 0.2, at=loc(actor[car]))
+        if RHI:
+            yield from stand(398, 920, 0, actor[car].get_actor_location())
+            picture(game, "secretary-car-put-by-web")
+        rows += [f"th\t{owl}\t3\thome\t0\t0", f"th\t{car}\t4\thome\t0\t0"]
+        yield from step(*rows, welcome=6)
+        home = {w: math.dist(loc(actor[w]), [homes[w].x, homes[w].y, homes[w].z]) for w in (car, owl)}
+        say("car and owl home again", visible(owl) and all(d < 0.2 for d in home.values()), home=home)
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_SHARED_THINGS_TEST " + json.dumps(result))

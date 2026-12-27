@@ -62,6 +62,7 @@ import waste_hand  # noqa: E402  #2898
 import squirrel_nut_hand  # noqa: E402  #2947
 import hall_hand  # noqa: E402  #2899
 import secretary_hand  # noqa: E402  #2837
+import hand_tops  # noqa: E402  #3352
 import mess_hand  # noqa: E402  #2900
 import sandwich_hand  # noqa: E402  #2916
 import fish_share  # noqa: E402  #2341: another player's fish finger taken over
@@ -103,7 +104,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
-              pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS
+              pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_tops.FUNCTIONS + hand_place.FUNCTIONS
              + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + santa_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
@@ -138,6 +139,7 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, cont
     hand_arm.defaults(d, cue_hand.with_cue(items), meshes, rotator, materials, contract)  # #3000: + the cue's arm
     cue_hand.defaults(d, items)
     hand_stores.defaults(d, c, rotator)
+    hand_tops.defaults(d, c)  # #3352
     hand_place.defaults(d, c, ghost)
 
 
@@ -208,12 +210,13 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           materials=None, contract=None, binoculars=None, hall=None, drawer=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False,
           santa=False):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_tops.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
                       **(santa_hand.VARIABLES if santa else {}),
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
     hand_bite.build(bp, me)  # #2341: our own bite
     say_hud.build(bp)  # #3000: Say(Text), the badge line (TryTake's refusal while the cue is held)
+    hand_tops.build(bp, me)  # #3352: gated tops (the open flap's desk), before FindSpot and TryUse
 
     def camera(g):
         return g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
@@ -256,6 +259,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     none = g.op("Less_DoubleDouble", A=g.get("SpotDistance"), B=0)
     nearer = g.op("BooleanOR", A=none, B=g.op("Less_DoubleDouble", A=along, B=g.get("SpotDistance")))
     g.branch(both(g, inside(g, along, 0, g.get("Reach")), inside(g, px, x0, x1), inside(g, py, y0, y1), nearer))
+    g.branch(g.pure(me + ":TopShown", result="Shown", Top=index))  # #3352: a gated top only while its front rests in its state
     g.set("SpotDistance", along)
     g.set("SpotTop", index)
 
@@ -522,6 +526,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     answer(g, True)
     h = g.fork(fresh, 700)
     h.run(me + ":Look")
+    h = hand_tops.try_use(h, me, acted)  # #3352: E on an open flap with something on it: its refusal
     if santa:
         h = santa_hand.try_use(h, acted)  # #3239: Santa's E (greet, open the parcel, the clip), counted for BP_LundenSanta
     if picnic_hand.present():
@@ -991,7 +996,7 @@ def main(argv):
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
                Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
                Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__),
-               Path(say_hud.__file__), Path(hand_bite.__file__))
+               Path(say_hud.__file__), Path(hand_bite.__file__), Path(hand_tops.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     handwash = pp.ASSETS.does_asset_exist(handwash_hand.COMPONENT)

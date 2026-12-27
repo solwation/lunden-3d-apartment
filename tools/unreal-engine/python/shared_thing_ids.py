@@ -34,7 +34,8 @@ RULES = (
     (r"furn_harpoon", lambda m: "h0"),                  # harpoon-contract.json (harpoon_hand.items)
     (r"furn_binoculars", lambda m: "k0"),
     (r"furn_spray_(\d+)", lambda m: f"c{m[1]}"),        # spray-contract.mjs: SPRAY.cans order = elCabinet.cans (spray_hand.items)
-    # the rifle is one of world.things (#1976 register(`t${i}`)): shared-things-contract.json `rifle` (thing_ids)
+    # the rifle is one of world.things (#1976 register(`t${i}`)): shared-things-contract.json `rifle` (thing_ids), and so are
+    # the secretary's trinkets (#3352: `secretary`, export id -> t<index>)
 )
 LIFE = {  # #2341: export id -> the launcher's wire id (SharedLife.Items, in this order)
     "furn_life_boardRack_0": "z0",  # the cutting board (LIFE_TOOLS.stock ['board', 'boardRack', 0])
@@ -57,8 +58,10 @@ def thing_ids(measurements):
     """{export id: room id} for every carry item that the web shares as a thing."""
     found = {}
     living = living_ids(measurements)
-    rifle = json.loads(CONTRACT.read_text(encoding="utf-8"))["rifle"]  # #3343: the rifle is t<its index in world.things>
+    contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    rifle = contract["rifle"]  # #3343: the rifle is t<its index in world.things>
     living[rifle["id"]] = f"t{rifle['thing']}"
+    living.update(contract.get("secretary", {}))  # #3352: the secretary's trinkets and the owl and cactus on its top, t<index>
     for item in measurements["interaction"]["carry"]["items"]:
         for pattern, wire in RULES + ((r".*", lambda m: LIFE.get(m[0]) or living.get(m[0])),):
             m = re.fullmatch(pattern, item["id"])

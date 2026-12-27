@@ -266,9 +266,12 @@ tools/unreal-engine/python/build_rifle.py     (#3069) the AK-47 in the NORDLI ch
 tools/unreal-engine/tests/test_rifle.py       PIE: the rifle in the shut drawer, E opens and takes, one shot makes a hole, held it fires at
                                    RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts; Saved/Rifle3069
 tools/unreal-engine/export-secretary.js       (#3285) the secretary's flap and its seven drawers as storage rows, their eleven trinkets as carry
-                                   things kept in a riding slot of their drawer (one store per drawer, `needsOpen`)
+                                   things kept in a riding slot of their drawer (one store per drawer, `needsOpen`); #3352: the owl and
+                                   the cactus on top as carry things, the flap's `blocks`, `secretaryThingIds` (the shared t<i>)
+tools/unreal-engine/python/hand_tops.py       (#3352) BPC_LundenHand's gated tops: TopShown (the open flap's desk), TopRefuse
 tools/unreal-engine/tests/test_secretary.py   PIE: a trinket in a shut drawer out of reach, E opens the big drawer, the flap and the inner
-                                   drawers, takes and puts back every trinket, shuts them all; Saved/Secretary3285
+                                   drawers, takes and puts back every trinket, shuts them all; #3352: walking at the open flap
+                                   stops at its edge, the cactus onto the desk, the flap's refusal, owl and cactus back; Saved/Secretary3285
 tools/unreal-engine/python/drawing_panel.py   (#2854) WBP_LundenDrawPanel for BPC_LundenDrawings' drawing mode: the nine crayons,
                                    Sudda allt, Ta teckningen, Klar; a click sets `Action` (the component reads it)
 tools/drawingpaper2854browser.cjs             a fresh browser reads the desk paper test_drawings left on a loopback Worker
@@ -1548,9 +1551,17 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   every trinket and ends with all of them at home. Opening the flap or a drawer counts `appliances` in the statistics
 (`build_stats.py` `counter_of`), as the web's appliance use. #2837: the little drawer on the shelf is a storage row
 too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in the hand, `interaction.secretary.drawer`,
-`BPC_LundenStats.SecretFound`; `tests/test_secretary_finds.py`). *Not yet:* the open flap is no put-down surface and does not block the
-  way (the web's `deskTop` and `segments`), the little lamp under the top does not light with the flap, the owl and the
-  cactus on top stay still furniture, and the trinkets are not shared in the room (the web's `t<i>` things).
+`BPC_LundenStats.SecretFound`; `tests/test_secretary_finds.py`). #3352: the owl and the cactus on the top are carry things
+  too (`furn_secretary_owl`, `furn_secretary_cactus`, the web's own `Trinket`s with no drawer: their rows after the finds), taken
+  from the top and put back onto it with E. The open flap stops the player: its storage row has `blocks` (the web's
+  `segments`; the Berdi desk's flap has them too), and `build_interaction.py` gives such a front a second box with its use
+  box's pose that blocks only pawns (`storage-block:<id>`, riding the pivot; the furniture's own meshes have no simple
+  collision, so they stop no one). The flap's desk (`deskTop`, a gated top, #447) is a `carry.surfaces` row with `front`,
+  `open` and `blockedText`; `hand_tops.py` makes `FindSpot` take such a top only while its front rests in that state
+  (`TopShown`: `TargetOpen` and the pivot at its stop), and E with an empty hand on the front while something stands on the
+  top says the refusal ("Ta bort det som står på skivan först") and uses the press (`TopRefuse`). The HUD's prompt still names
+  the flap's E (the swing door's `Blocked()` knows only its `Blockers`). The drawer trinkets, the owl and the cactus are
+  shared in the room as the web's `t<i>` (below). *Not yet:* the little lamp under the top does not light with the flap.
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
@@ -1560,6 +1571,9 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   own order): the saber `s0`, the Nerf blasters `b0`–`b2`, the wands `w0`–`w2`, the bow `a0`, the harpoon `h0`, the
   binoculars `k0` and the spray cans `c0`–`c5` (`furn_spray_<i>`), and the rifle is `t61`, its index in `world.things`
   (`shared-things-contract.mjs` builds `buildFurniture` in Node and checks the group line; `shared_thing_ids.CONTRACT`).
+  #3352: the secretary's eleven drawer trinkets and its owl and cactus are `t<i>` the same way (the contract's `secretary`,
+  from `export-secretary.js` `secretaryThingIds`); the hidden drawer's finds stay local, since `secretary_hand.py` shows one
+  find at a time.
   The saber, harpoon, rifle and cans are carry items only through `build_hand.py`, so the builder adds their contract rows
   the same way. A thing lying in its own store slot (`ItemPlaces` = `ItemHomeSlots`) is `home` wherever its front has taken it:
   the rifle rides its drawer out and back without a put. The launcher's `SharedRoom` keeps the room's state of every thing heard of since the

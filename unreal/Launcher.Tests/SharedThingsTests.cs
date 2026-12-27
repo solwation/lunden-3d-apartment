@@ -440,6 +440,15 @@ public sealed partial class PlayerBridgeTests
                 var weapon = await Thing(id, m => m.GetProperty("m").GetString() == "world", FromGame(UnrealPut(id, table)));
                 Assert.Equal(new[] { -4.3, 0.75, 7.6 }, weapon.GetProperty("p").EnumerateArray().Select(v => v.GetDouble()));
             }
+            // #3352: the secretary's toy car (world.things' t18) taken by the web, put on the table; its owl (t47) taken by Windows
+            await Thing("t18", m => m.GetProperty("m").GetString() == "held", FromWeb("""{"t":"th","i":"t18","k":"take","n":12}"""));
+            await Things(t => Row(t, "t18") is [_, _, _, "held", "0", "0"]);
+            await Thing("t18", m => m.GetProperty("m").GetString() == "world",
+                FromWeb("""{"t":"th","i":"t18","k":"put","n":13,"p":[-4.2,0.76,7.5],"q":[0,0,0,1]}"""));
+            await Things(t => Row(t, "t18") is [_, _, _, "world", "0", "0", ..]);
+            await Thing("t47", m => m.GetProperty("m").GetString() == "held" && m.GetProperty("by").GetString() == nativeId,
+                FromGame("shared\tth\tt47\ttake"));
+            await Thing("t47", m => m.GetProperty("m").GetString() == "home", FromGame("shared\tth\tt47\thome"));
             // 6. Both reconnect: the room keeps where the remote lies and who holds the ball, and both see the same.
             await web.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", ct);
             await pump;

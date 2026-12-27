@@ -1,4 +1,5 @@
 [
+  {"id": 2410, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du ställa saker på sekretärens nedfällda klaff, och ugglan, kaktusen och småsakerna i lådorna delas med de andra i rummet.", "issues": [3352]},
   {"id": 2409, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan Windows-spelet leda ekorrarna för dem som är nära, och andra spelare kan skrämma upp dem i träden.", "issues": [3350], "group": "squirrels"},
   {"id": 2408, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet kan du läsa boken på brickbordet: högerklicka med den i handen och bläddra med A och D.", "issues": [3347]},
   {"id": 2407, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet står det öl i luftballongens korg att skåla med, och ett hopp i korgen får dig inte längre att falla ur den.", "issues": [3343]},

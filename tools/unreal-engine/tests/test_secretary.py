@@ -10,6 +10,9 @@ PIE on L_Lunden, real input (E aimed with the view) where the web has one:
 3. The flap: E folds it down into a desk (the cupboard's sound) and opens the cavity.
 4. Every drawer behind it opens with E, each by the web's out, its trinkets riding out; E takes a trinket from an open
    drawer and puts it back; every drawer and the flap shut again with E.
+5. #3352: the open flap stops the player (walking at it from the room ends at its edge) and is a put-down top only while
+   it rests open (the hand's TopShown); the cactus is taken from the secretary's top, put down on the open desk, and E on
+   the flap then says the web's refusal and leaves it open; the owl and the cactus go back onto the top with E.
 Pictures under Saved/Secretary3285 when rendering.
 """
 
@@ -33,11 +36,14 @@ M = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"
 NAMES = ("sekretären", "lådan", "den lilla lådan", "den pyttelilla lådan")
 CARRY = M["interaction"]["carry"]
 ITEMS = [i for i in CARRY["items"] if i["id"].startswith("furn_secretary_trinket_")]
+TOPS = {i["id"]: i for i in CARRY["items"] if i["id"] in ("furn_secretary_owl", "furn_secretary_cactus")}  # #3352
 FRONTS = {i["store"]["front"] for i in ITEMS}
 ROWS = {r["id"]: r for r in M["interaction"]["storage"] if r["id"] in FRONTS or (r["name"] == "sekretären" and r["id"].startswith("furn_secretary_"))}
 FLAP = next(k for k, r in ROWS.items() if r["name"] == "sekretären")
 BIG = next(k for k, r in ROWS.items() if r["name"] == "lådan")
 INNER = [k for k, r in ROWS.items() if r["name"] in NAMES[2:]]
+DESK = next((k for k, s in enumerate(CARRY["surfaces"]) if s.get("front") == FLAP), -1)  # #3352: the open flap's top
+REFUSAL = "Ta bort det som står på skivan först"  # src/furniture.js secretary: flap.blockedText
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -62,6 +68,8 @@ def vec(p):
 def secretary():
     if len(ITEMS) != 11 or len(INNER) != 6 or len(ROWS) != 8:
         raise RuntimeError(f"The export must give the flap, seven drawers and eleven trinkets: {len(ROWS)} rows, {len(ITEMS)} items")
+    if len(TOPS) != 2 or DESK < 0 or not ROWS[FLAP].get("blocks") or CARRY["surfaces"][DESK].get("blockedText") != REFUSAL:
+        raise RuntimeError("Export again (#3352): the owl and the cactus as carry things, the flap's desk top and its block")
     world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
     if not world:
         raise RuntimeError("The composed map is required")
@@ -113,9 +121,9 @@ def secretary():
     def tagged(tag):
         return u.GameplayStatics.get_all_actors_with_tag(game, tag)
 
-    def stand(back):
+    def stand(back, side=0.0):
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
-        spot = vec(ROWS[BIG]["closed"]) + outward * back
+        spot = vec(ROWS[BIG]["closed"]) + outward * back + u.Vector(outward.y, -outward.x, 0) * side
         pawn.set_actor_location(u.Vector(spot.x, spot.y, half + 5), False, True)  # (L1007's floor at 0)
         pawn.character_movement.stop_movement_immediately()
         yield from frames(1.0)
@@ -207,9 +215,10 @@ def secretary():
         tags = [str(t) for t in hand.get_editor_property("ItemTags")]
         pivots = {k: tagged("interact:" + k)[0] for k in ROWS}
         uses = {k: tagged("storage-use:" + k)[0] for k in ROWS}
-        things = {i["id"]: tagged("carry:" + i["id"])[0].get_attach_parent_actor() for i in ITEMS}
+        things = {i["id"]: tagged("carry:" + i["id"])[0].get_attach_parent_actor() for i in [*ITEMS, *TOPS.values()]}
         homes = {k: a.get_actor_location() for k, a in things.items()}
         half = pawn.capsule_component.get_scaled_capsule_half_height()
+        radius = pawn.capsule_component.get_scaled_capsule_radius()
         outward = (vec(ROWS[BIG]["open"]) - vec(ROWS[BIG]["closed"])).normal()
 
         # 1. all shut, every trinket on its drawer; one in a shut drawer is out of reach through the top
@@ -248,13 +257,53 @@ def secretary():
 
         # 4. every drawer behind it, one at a time (an open drawer above another would stand in the way of the view, as on
         # the web): open, take and put back its trinkets, shut; then all open at once, lowest first, for the picture
-        yield from stand(66)  # (at the open flap's edge, where the web's flap stops the player)
+        # #3352: the open flap stops the player: walking at it from the room ends at its edge (the web's segments)
+        block = tagged("storage-block:" + FLAP)
+        require(len(block) == 1, "The flap needs its pawn block (build_interaction.py, storage row `blocks`)")
+        box = block[0].get_component_by_class(u.BoxComponent)
+        frame, half_box = box.get_world_transform(), box.get_unscaled_box_extent()
+        base = vec(ROWS[BIG]["closed"])
+        edge = max((u.MathLibrary.transform_location(frame, u.Vector(sx * half_box.x, sy * half_box.y, sz * half_box.z)) - base).dot(outward)
+                   for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1))
+        yield from stand(edge + radius + 40)
+        start = (pawn.get_actor_location() - base).dot(outward)
+        inward = u.Vector(-outward.x, -outward.y, -outward.z)  # (not -outward: unary minus negates the Vector in place here)
+        player.set_control_rotation(u.Rotator(roll=0, pitch=0, yaw=u.MathLibrary.make_rot_from_x(inward).yaw))
+        yield from frames(.3)
+        u.SystemLibrary.execute_console_command(game, "Input.+key W 1", player)  # (the real walk key, about 2 s)
+        yield from frames(2.0)
+        u.SystemLibrary.execute_console_command(game, "Input.-key W", player)
+        yield from frames(.5)
+        stop = (pawn.get_actor_location() - base).dot(outward)
+        cap = pawn.capsule_component
+        result["play"].append({"step": "walk at the open flap", "start": round(start, 1), "stop": round(stop, 1), "edge": round(edge, 1),
+                               "radius": round(radius, 1), "base": xyz(base), "at": xyz(pawn.get_actor_location()), "outward": xyz(outward),
+                               "boxAt": xyz(box.get_world_transform().translation), "boxHalf": xyz(half_box),
+                               "boxCollision": str(box.get_collision_enabled()), "boxType": str(box.get_collision_object_type()),
+                               "boxPawn": str(box.get_collision_response_to_channel(u.CollisionChannel.ECC_PAWN)),
+                               "capCollision": str(cap.get_collision_enabled()), "capType": str(cap.get_collision_object_type()),
+                               "capProfile": str(cap.get_collision_profile_name()), "pawnCollides": pawn.get_actor_enable_collision(),
+                               "blockCollides": block[0].get_actor_enable_collision(), "mode": str(pawn.character_movement.movement_mode)})
+        require(edge + radius - 3 < stop < edge + radius + 20, "Walking at the open flap must stop at its edge")
+        shown = {"open": hand.call_method("TopShown", (DESK,))}
+        # (from in front the open flap now keeps the player too far out to see into the tiny drawers over their tall fronts,
+        # on the web as here: each drawer is used from beside the flap, on its side, just clear of it)
+        front = (vec(ROWS[FLAP]["closed"]) - base).dot(outward)
+        lateral = u.Vector(outward.y, -outward.x, 0)
+
+        right = (vec(ROWS[next(k for k in INNER if ROWS[k]["name"] == NAMES[2])]["closed"]) - base).dot(lateral) > 0
+
+        def beside(row_id):  # (the right column's side for its drawers, the other side for the tiny ones under the shelf)
+            column = ROWS[row_id]["name"] == NAMES[2]
+            yield from stand(front + 3 + radius, (1 if column == right else -1) * (half_box.x + radius + 4))
         low_first = sorted(INNER, key=lambda k: vec(ROWS[k]["closed"]).z)
         for row_id in low_first:
+            yield from beside(row_id)
             yield from use_front(row_id, True)
             for item in (i for i in ITEMS if i["store"]["front"] == row_id):
                 yield from take_and_put_back(item)
             yield from use_front(row_id, False)
+        yield from stand(edge + radius + 2)  # (at the open flap's edge, where the flap stops the player)
         for row_id in low_first:
             yield from use_front(row_id, True)
         yield from frames(.5)
@@ -263,7 +312,54 @@ def secretary():
         yield from photo("drawers-open")
         for row_id in reversed(low_first):
             yield from use_front(row_id, False)
+
+        # 5. #3352: the cactus from the top onto the open desk; the flap then refuses to shut
+        cactus = TOPS["furn_secretary_cactus"]
+        top_home = {k: a.get_actor_location() for k, a in things.items() if k in TOPS}
+
+        def grab_point(item):
+            return u.MathLibrary.transform_location(things[item["id"]].get_actor_transform(), u.Vector(*item["grab"]["centre"]))
+        look_at(grab_point(cactus))
+        yield from frames(.3)
+        yield from key("E", .5)
+        taken = held()
+        desk = CARRY["surfaces"][DESK]
+        middle = (vec(desk["min"]) + vec(desk["max"])) * 0.5
+        look_at(middle)
+        yield from frames(.5)
+        yield from key("E", .8)
+        on_desk = things[cactus["id"]].get_actor_location()
+        step = {"step": "cactus onto the open desk", "taken": taken, "want": tags.index(cactus["id"]), "after": held(),
+                "at": xyz(on_desk), "deskZ": round(middle.z, 1), "shown": shown}
+        result["play"].append(step)
+        require(taken == step["want"] and held() == -1 and abs(on_desk.z - middle.z) < 3 and shown["open"],
+                "The cactus must be taken from the top and put down on the open flap")
+        yield from photo("cactus-on-desk")
+        refusals = hand.get_editor_property("TopRefusals")
+        look_at(uses[FLAP].get_actor_location() + u.Vector(outward.y, -outward.x, 0) * 20)  # (the flap's use box, beside the cactus)
+        yield from frames(.3)
+        yield from key("E", 1.0)
+        step = {"step": "flap refuses while the cactus stands on it", "open": pivots[FLAP].get_editor_property("TargetOpen"),
+                "said": hand.get_editor_property("TopSaid"), "refusals": hand.get_editor_property("TopRefusals") - refusals, "hit": hit_name()}
+        result["play"].append(step)
+        require(step["open"] and step["said"] == REFUSAL and step["refusals"] == 1, "E on the flap must say the refusal and leave it open")
+
+        # the owl and the cactus go back onto the top with E (the cactus from the desk)
+        for item in TOPS.values():
+            look_at(grab_point(item))
+            yield from frames(.3)
+            yield from key("E", .5)
+            taken = held()
+            look_at(top_home[item["id"]] + u.Vector(0, 0, 5))
+            yield from frames(.3)
+            yield from key("E", .8)
+            back = (things[item["id"]].get_actor_location() - top_home[item["id"]]).length()
+            result["play"].append({"step": "take and put back " + item["name"], "taken": taken, "after": held(), "back": round(back, 2)})
+            require(taken == tags.index(item["id"]) and held() == -1 and back < 1, f"{item['name']} must be taken and put back on the top")
         yield from use_front(FLAP, False)
+        yield from frames(.5)
+        result["play"].append({"step": "desk gone with the flap shut", "shown": hand.call_method("TopShown", (DESK,))})
+        require(not result["play"][-1]["shown"], "The flap's top must be gone while it is shut")
         left = {i["name"]: round((things[i["id"]].get_actor_location() - homes[i["id"]]).length(), 2) for i in ITEMS}
         result["play"].append({"step": "all shut again", "fromHome": left})
         require(all(d < 1 for d in left.values()), "Every trinket must be back at home in its shut drawer")

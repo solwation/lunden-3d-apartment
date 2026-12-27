@@ -726,6 +726,16 @@ def visibility_pick(actors, parent, label, tag, centre, extent, rotation):
     return proxy
 
 
+def pawn_block(actors, parent, label, tag, centre, extent, rotation):
+    """#3352: a box that stops only pawns (the player's capsule), not the view ray, riding with its parent."""
+    proxy = box(actors, parent, label, tag, centre, extent, rotation)
+    comp = proxy.get_component_by_class(u.BoxComponent)
+    comp.set_collision_enabled(u.CollisionEnabled.QUERY_AND_PHYSICS)
+    comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+    comp.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN, u.CollisionResponseType.ECR_BLOCK)
+    return proxy
+
+
 def rotation_stops(actor, delta, initially_open):
     """Convert the source world-space rotation delta relative to the imported actor's current pose."""
     base = actor.get_actor_rotation().quaternion()
@@ -838,6 +848,9 @@ def build_storage(actors, cls, by_id, rows, spots=(), tops=()):
         pick = row["pick"]
         visibility_pick(actors, pivot, ident + " use", "storage-use:" + ident, pick["centre"]["unreal"],
                         pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
+        if row.get("blocks"):  # #3352: the open flap stops the player (the web's `segments`); the same box, pawns only
+            pawn_block(actors, pivot, ident + " block", "storage-block:" + ident, pick["centre"]["unreal"],
+                       pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
         # #2977: furniture has no collision for the view ray, so E at a bed's edge opened the drawer through the mattress;
         # a plate over the closed drawer stops the ray as the web's mattress does (the pulled-out part stays free)
         # #3134: likewise a plate over a closed drawer under a placement top (the kitchen worktop's drawers: E with a thing

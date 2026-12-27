@@ -2864,9 +2864,15 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
       rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) },
       ...(h.store && { store: storeOf(h.store) }), ...(hand && { hand }) }];
   });
+  // #3352: a gated top (src/furniture.js surfaces `gate`, #447: the secretary's and the Berdi desk's open flap) is there only while
+  // its door rests in the state it has with the gate shown: the export has every front shut, so a hidden gate means open (main.js
+  // `shown`); `blockedText` is the door's refusal to leave that state while something stands on it (its `blocked`)
   const surfaces = world.cupSurfaces.filter((m) => !m.userData.soft).map((m) => {
     const b = new THREE.Box3().setFromObject(m), y = m.userData.surface;
-    return { min: P(b.min.x, y, b.min.z), max: P(b.max.x, y, b.max.z) };
+    const door = m.userData.gate ? m.userData.door : null, front = door && interactionNodes?.get(door.object);
+    if (front && (door.isOpen || door.t)) throw Error(`The gated top's front ${front} is expected shut in the export`);
+    return { min: P(b.min.x, y, b.min.z), max: P(b.max.x, y, b.max.z),
+      ...(front && { front, open: !m.parent.visible, ...(door.blockedText && { blockedText: door.blockedText }) }) };
   });
   const G = C.LIFE.place, hole = C.STAIR.hole;
   const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
