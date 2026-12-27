@@ -337,7 +337,7 @@ def run():
         patrol.set_editor_property("Cooldown", 20.0)
         yield from await_value(lambda: names[patrol.get_editor_property("ActiveClip")] == "sleep", 3, "The mallard did not roost at 04:54")
         here = bird.get_actor_location()
-        for side in ((-160, 0), (0, 160), (0, -160), (160, 0)):  # from the dry side: a swimmer is moved without a velocity (#3349)
+        for side in ((-160, 0), (0, 160), (0, -160), (160, 0)):  # from the dry side: a land rush (the swimmer is below, #3349)
             pawn.set_actor_location(here + u.Vector(side[0], side[1], 90), False, True)
             yield from seconds(world, .2)
             if pawn.character_movement.movement_mode != u.MovementMode.MOVE_NONE:
@@ -365,16 +365,46 @@ def run():
         need(patrol.get_editor_property("Takeoffs") == 0, "A take-off happened before the rush")
         take = spec["takeoff"]
 
-        def rush(speed):
+        # #3349: the rush is the eye's displacement per tick (ducks.js lastPlayer): a swimmer is moved by the river swim with
+        # MOVE_NONE and no velocity. Swim at the swimming bird from upstream: the plain stroke (SWIM.speed with the current)
+        # is too slow, the jump button's stroke (SWIM.kick) on top of it is a rush. The land rush is the roost scene above.
+        swim = one(world, "river-swim:local")
+        need(swim, "The river swim is missing")
+
+        def key(name, down):
+            u.SystemLibrary.execute_console_command(world, f"Input.+key {name} 1" if down else f"Input.-key {name}", control)
+
+        def swim_at(fast, back=150):
             here = bird.get_actor_location()
-            pawn.set_actor_location(here + u.Vector(-160, 0, 90), False, True)
-            control.set_control_rotation(u.Rotator(pitch=-20, yaw=0))
-            pawn.launch_character(u.Vector(speed, 0, 0), True, True)
-        rush(take["disturbCmPerSec"] * .4)
-        yield from seconds(world, .15)
-        need(patrol.get_editor_property("Takeoffs") == 0, "A slow walk startled the mallard")
-        rush(take["disturbCmPerSec"] * 1.8)
-        yield from await_value(lambda: patrol.get_editor_property("Takeoffs") == 1, 3, "Running at the mallard did not startle it")
+            lift = pawn.get_actor_location().z - here.z if swim.get_editor_property("Phase") == 1 else 90
+            pawn.set_actor_location(here + u.Vector(-back, 0, lift), False, True)
+            yield from await_value(lambda: swim.get_editor_property("Phase") == 1, 3, "The player did not swim beside the mallard")
+            down = swim.get_editor_property("Down")
+            here = bird.get_actor_location()
+            spot = here - u.Vector(down.x, down.y, 0) * back
+            pawn.set_actor_location(u.Vector(spot.x, spot.y, pawn.get_actor_location().z), False, True)
+            control.set_control_rotation(u.Rotator(pitch=0, yaw=math.degrees(math.atan2(here.y - spot.y, here.x - spot.x)), roll=0))
+            yield from seconds(world, .15)
+            gap = bird.get_actor_location() - pawn.get_actor_location()
+            row = {"phase": swim.get_editor_property("Phase"), "mode": str(pawn.character_movement.movement_mode),
+                   "gapCm": [round(gap.x), round(gap.y), round(gap.z)], "fast": fast}
+            start = pawn.get_actor_location()
+            key("W", True)
+            if fast:
+                key("SpaceBar", True)
+            yield from seconds(world, .1)
+            key("SpaceBar", False)
+            yield from seconds(world, .25)
+            key("W", False)
+            row["cmIn.35s"] = round((pawn.get_actor_location() - start).length())
+            u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps({"scene": "swim-rush", **row}))
+            return row
+        slow = yield from swim_at(False)
+        need(slow["phase"] == 1 and abs(slow["gapCm"][2]) < take["heightCm"], f"The player did not swim beside the mallard: {slow}")
+        need(patrol.get_editor_property("Takeoffs") == 0, f"A swimmer's plain stroke startled the mallard: {slow}")
+        fast = yield from swim_at(True)
+        yield from await_value(lambda: patrol.get_editor_property("Takeoffs") == 1, 3, f"Swimming at the mallard did not startle it: {fast}")
+        result["scenes"].append({"scene": "swim-rush", "slow": slow, "fast": fast})
         yield from await_value(lambda: patrol.get_editor_property("Wingbeats") == 1, 2, "The take-off made no wing sound")  # #2943
         need(names[patrol.get_editor_property("ActiveClip")] == "takeoff", "The startled mallard did not play its take-off")
         yield from seconds(world, .9)
@@ -383,8 +413,7 @@ def run():
         need(lifted > 29 + 40, f"The startled mallard did not lift off: body {lifted:.1f} cm over its feet")
         if RHI:
             flight["camera"] = picture(world, bird.get_actor_location(), baked(day, clock)[2], "takeoff")
-        rush(take["disturbCmPerSec"] * 1.8)
-        yield from seconds(world, .3)
+        yield from swim_at(True)
         need(patrol.get_editor_property("Takeoffs") == 1, "The cooldown did not hold a second take-off back")
         yield from seconds(world, take["seconds"])
         need(names[patrol.get_editor_property("ActiveClip")] != "takeoff", "The take-off did not end")

@@ -10912,7 +10912,10 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   (idle instead of the roost's sleep, `restAlert`). #2345: every such rush keeps the bird awake for those 15 s, also
   while no take-off can start (the cooldown, a resting behaviour), as `ducks.js` sets `restAlert` on every disturbance:
   a roosting bird wakes. Bread wakes it too (the lure, #3179). It is local, as on the web: nothing goes over the wire.
-  The pawn's velocity is the rush's speed, so a swimmer startles nothing yet (#3349).
+  #3349: the rush's speed is the pawn's displacement per tick (`LastPlayer`, ducks.js `lastPlayer`), not its velocity:
+  the river swim moves a swimmer with `MOVE_NONE` and no velocity, so a swimmer startles a bird too (the jump button's
+  stroke on top of the plain stroke is fast enough; the plain stroke with the current is not). A teleport or the first
+  tick is above the 15 m/s cap.
 - **Clip fades (#3194).** The birds play through `ABP_LundenRiverDuck_<zone>` (one per skeleton, generated in
   `SiteWorld` by `clip_fade.py`, the squirrels' pattern of #2954 made reusable), no longer single-node clips. The
   controller keeps every clip's time (`ClipTimes`, advanced by `ClipRates`; the take-off stops at its end) and says which
@@ -10925,7 +10928,8 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   the controller's clip times never stall.
 - **Test:** `tests/test_river_ducks.py` (PIE in L_Lunden): swim, dabble, preen and shake joined mid-behaviour at the
   baked place and clip time (the controller's `ClipTimes`), the stroke-to-eat fade over several frames (slow motion), all
-  four asleep before dawn with the sleep pose easing in, and the take-off from a run (not from a walk, cooldown). The
+  four asleep before dawn with the sleep pose easing in, a land rush waking the roosting bird, and the take-off from a
+  swimmer's stroke at the swimming bird (not from the plain stroke; cooldown, #3349). The
   clip time it expects is timed from the PIE frame that restarted the clip, not from setting the hour: that first frame
   can be a 0.4 s hitch the restarted clip never plays (#3181). The
   web pictures come from the web's own `tools/duckmotion2126browser.cjs` and `tools/ducklife2202browser.cjs`

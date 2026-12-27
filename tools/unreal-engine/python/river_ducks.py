@@ -73,6 +73,7 @@ VARS = {
     "Disturb": pp.REAL, "DisturbSpeed": pp.REAL, "MaxSpeed": pp.REAL, "Height": pp.REAL,
     "CooldownSeconds": pp.REAL, "TakeoffSeconds": pp.REAL, "AlertSeconds": pp.REAL,
     "Takeoff": pp.REAL, "Cooldown": pp.REAL, "Alert": pp.REAL, "Takeoffs": pp.INT,
+    "LastPlayer": pp.VEC, "PlayerVel": pp.VEC,  # #3349: the rush measured on the eye's displacement per tick
     **clip_fade.VARS,  # #3194: the clips' times, the shown clip and the sleep overlay for the AnimBlueprint
     # #2939: feeding (src/ducks.js feed, DuckBrain.feed)
     "EatClip": pp.INT, "Eating": pp.REAL, "FeedCooldown": pp.REAL, "QuackCooldown": pp.REAL, "Feeds": pp.INT, "Quacks": pp.INT,
@@ -277,9 +278,14 @@ def startle_graph(bp):
                                         B=g.op("NotEqual_IntInt", A=base, B=g.get("SleepClip"))),
                    B=g.op("NotEqual_IntInt", A=base, B=g.get("StrokeClip")))  # #2943: the stroke is swimming
     player = g.pure("Actor:K2_GetActorLocation", target=pawn)
+    # #3349: the eye's own displacement per tick, as ducks.js (lastPlayer), not the pawn's velocity: a swimmer is moved by
+    # the river swim with MOVE_NONE and no velocity. The first tick (from the origin) and a teleport exceed MaxSpeed.
+    step = g.op("Subtract_VectorVector", A=player, B=g.get("LastPlayer"))
+    g.set("PlayerVel", g.op("Divide_VectorFloat", A=step, B=g.op("FMax", A=g.pure("GameplayStatics:GetWorldDeltaSeconds"), B=0.0001)))
+    g.set("LastPlayer", player)
     bird = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
     d = g.node_of("KismetMathLibrary:BreakVector", InVec=g.op("Subtract_VectorVector", A=bird, B=player))
-    v = g.node_of("KismetMathLibrary:BreakVector", InVec=g.pure("Actor:GetVelocity", target=pawn))
+    v = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("PlayerVel"))
     flat = g.op("FMax", A=g.op("Sqrt", A=g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=pp.out(d, "X"), B=pp.out(d, "X")),
                                                 B=g.op("Multiply_DoubleDouble", A=pp.out(d, "Y"), B=pp.out(d, "Y")))), B=0.001)
     dot = g.op("Add_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=pp.out(v, "X"), B=pp.out(d, "X")),
