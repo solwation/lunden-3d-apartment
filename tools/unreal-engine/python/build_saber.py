@@ -21,8 +21,9 @@ the hooks hangs it back. BP_LundenSaber follows the web:
     baked at four strengths);
   - out of the hand (put down, hung back or pocketed; Saber.onPut): the hum fades out over 0.2 s, the falling hiss
     (sfx.saberOff), the blade goes.
-Not ported here (later issues): the burn marks, sizzle, cut target and the cat's hiss (#96, #179, #288), cutting glass
-(#263), the lawn target rising for the saber, and other players seeing the saber (#3246). Ends with LUNDEN_SABER_OK.
+#3246 (saber_burn.py): the burn marks with their hot edge, smoke puff and sizzle, `cuts`, the lawn target rising for the
+saber and scoring its cuts (#96, #179), and cups, glasses and bottles breaking (#263, #3240). The cat's hiss is
+cat_weapons.py's (#2344) and other players see the saber through peer_torch.py (#3079). Ends with LUNDEN_SABER_OK.
 """
 
 import hashlib
@@ -503,6 +504,7 @@ def graphs(bp, base, hand_class, nerf_class):
     events.set("GlowMID", events.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=comp, ElementIndex=0))
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
     events.run(base + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
+    events.run(base + "SmokeFrame", Dt=pp.out(tick, "DeltaSeconds"))  # #3246: the puffs' clock
 
 
 def make_controller(digest):
@@ -528,6 +530,8 @@ def make_controller(digest):
     nerf_class = u.load_class(None, pp.class_path(NERF))
     if not nerf_class:
         raise RuntimeError("BP_LundenNerf is required (build_nerf.py)")
+    # #3246: the smoke puffs' instances (saber_burn.py), before the graphs that use them
+    saber_burn.smoke_component(bp, saber_burn.smoke_material(GEN + "/M_LundenSaberSmoke", fresh_material, _save, digest, _stamped))
     vars_ = variables(hand_class, nerf_class)
     pp.variables(bp, vars_)
     for name in vars_:

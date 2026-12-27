@@ -10,7 +10,11 @@ living MARKS.kinds.burn.life s and fading over the last MARKS.fade s, and the ho
 TEXTURES.glow, orange, glowing, MARKS.kinds.glow.size, fading over its life), the sizzle (sfx.sizzle,
 SW_LundenSaberSizzle), the statistics counter `cuts` (main.js saber.onBurn), and on the Nerf target (#179) the burn
 decals ride with TargetRoot (added to TargetMarks so they drop when it sinks) and score via BP_LundenNerf.HitTarget.
-Not ported here (#3246): the smoke puff, the cat's hiss and wine glasses/bottles.
+The smoke puff (Marks.burn -> Smoke.puff, MARKS.smoke): eight soft grey puffs out of the mark, as jetpack_smoke.py's way:
+instances of the controller's `Puff` (MARKS.smoke.n, one draw call), each with its first velocity (along the normal
+0.06-0.11 m/s, sideways +-0.04, up rise x 0.6-1.2), its birth and life (life x 0.6-1); M_LundenSaberSmoke moves them in
+closed form (v *= 1 - 0.8 dt), turns them to the view at the Points' size and fades them as the web (alpha = left / life x
+0.5 x the blob's 0.8 ... 0). The cat's hiss is cat_weapons.py's (#2344); the glasses and bottles are #3240's.
 MARKS and SABER.touchEvery are copied from src/config.js.
 """
 import math
@@ -31,6 +35,19 @@ FADE, GAP, EVERY = 3.0, 0.06, 0.15  # MARKS.fade s, MARKS.gap m, MARKS.every s
 TOUCH_EVERY = 0.25  # SABER.touchEvery s
 DEPTH = 3.0  # cm: half the decals' box along the normal (as the Nerf splashes)
 HOT = 6.0  # the hot edge's glow (the web's additive orange; *guess* for Unreal's exposure, like the wands' sparks)
+SMOKE = {"n": 40, "life": 1.6, "rise": 0.25}  # MARKS.smoke
+PER_PUFF = 8  # Smoke.puff's puffs
+SMOKE_SIZE = 14 * math.tan(math.radians(72 / 2))  # cm: PointsMaterial size 0.14 as drawn at PLAYER.fov 72 (jetpack_smoke.py)
+SMOKE_GREY = (0.45, 0.43, 0.42)  # Smoke.update's vertex colour
+SMOKE_GLOW = 0.6  # *guess*, as jetpack_smoke.SMOKE_GLOW (lit translucency alone reads darker than the web's unlit grey)
+SMOKE_MOVE = """float t = Now - Birth;
+if (t < 0 || t >= Life) return float3(0, 0, 0);
+float gone = (1 - exp(-0.8 * t)) / 0.8;
+return float3(VX, VY, VZ) * gone + ((UV.x - 0.5) * ResolvedView.ViewRight + (0.5 - UV.y) * ResolvedView.ViewUp) * %.4f;""" % SMOKE_SIZE
+SMOKE_ALPHA = """float t = Now - Birth;
+if (t < 0 || t >= Life) return 0;
+float r = saturate(length(UV - 0.5) * 2);
+return 0.8 * (1 - r) * 0.5 * saturate((Life - t) / %.4f);""" % SMOKE["life"]
 
 
 def _png(path, n, rgba):
@@ -139,11 +156,51 @@ def sizzle(seed=3246):
     return [x * 0.9 for x in m.out]
 
 
+def smoke_material(path, fresh_material, save, stamp, current):
+    """M_LundenSaberSmoke: the puffs' way, opacity and grey (jetpack_smoke.materials' smoke with Smoke.update's motion)."""
+    from river_fish import custom, expr, primitive
+    mel, kinds = u.MaterialEditingLibrary, u.CustomMaterialOutputType
+    if not current(path, stamp):
+        m = fresh_material(path)
+        m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+        m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT)
+        m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+        m.set_editor_property("two_sided", True)
+        m.set_editor_property("used_with_instanced_static_meshes", True)
+        m.set_editor_property("max_world_position_offset_displacement", 100.0)
+        pins = {"UV": (expr(m, u.MaterialExpressionTextureCoordinate, -1200, -100, coordinate_index=0), ""),
+                "Now": (primitive(m, "Now", 0, -1200, 0), "")}
+        for i, name in enumerate(("VX", "VY", "VZ", "Birth", "Life")):
+            pins[name] = (expr(m, u.MaterialExpressionPerInstanceCustomData, -1200, 100 + 90 * i, data_index=i, const_default_value=0.0), "")
+        clock = {k: pins[k] for k in ("UV", "Now", "Birth", "Life")}
+        import river_material
+        grey = u.LinearColor(*SMOKE_GREY, 1)
+        nodes = ((custom(m, "Lunden saber puff's way", SMOKE_MOVE, pins, -600, 0, kinds.CMOT_FLOAT3), u.MaterialProperty.MP_WORLD_POSITION_OFFSET),
+                 (custom(m, "Lunden saber puff's opacity", SMOKE_ALPHA, clock, -600, 300, kinds.CMOT_FLOAT1), u.MaterialProperty.MP_OPACITY),
+                 (expr(m, u.MaterialExpressionConstant3Vector, -600, 500, constant=grey), u.MaterialProperty.MP_BASE_COLOR),
+                 (expr(m, u.MaterialExpressionConstant3Vector, -600, 600, constant=u.LinearColor(
+                     *[c * SMOKE_GLOW * river_material.display_gain() for c in SMOKE_GREY], 1)), u.MaterialProperty.MP_EMISSIVE_COLOR),
+                 (expr(m, u.MaterialExpressionConstant, -600, 700, r=1.0), u.MaterialProperty.MP_ROUGHNESS))
+        for node, prop in nodes:
+            if not mel.connect_material_property(node, "", prop):
+                raise RuntimeError(f"Cannot wire {prop} of {path}")
+        mel.recompile_material(m)
+        save(m, stamp)
+    return u.EditorAssetLibrary.load_asset(path)
+
+
+def smoke_component(bp, material):
+    """The controller's `Puff` instances (the controller stays put at the saber's home; the instances are in world space)."""
+    import jetpack_smoke
+    jetpack_smoke.component(bp, material)
+
+
 def variables(obj):
     mat = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
     snd = pp.BP.get_object_reference_type(u.SoundBase.static_class())
     return {"BurnMaterial": mat, "HotMaterial": mat, "SizzleSound": snd, "TipLocal": pp.VEC, "TouchT": pp.REAL,
-            "LastMarkT": pp.REAL, "LastMarkAt": pp.VEC, "Burns": pp.INT, "BurnIgnore": pp.array(obj), "LastBurn": pp.BP.get_object_reference_type(u.DecalComponent.static_class())}
+            "LastMarkT": pp.REAL, "LastMarkAt": pp.VEC, "Burns": pp.INT, "BurnIgnore": pp.array(obj), "LastBurn": pp.BP.get_object_reference_type(u.DecalComponent.static_class()),
+            "SmokeT": pp.REAL, "SmokeUntil": pp.REAL, "PuffI": pp.INT, "Puffs": pp.INT}
 
 
 def graphs(bp, base, nerf_cp):
@@ -191,6 +248,41 @@ def graphs(bp, base, nerf_cp):
           Duration=p["Fade"], DestroyOwnerAfterFade=g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=p["On"])))
     g.run("DecalComponent:SetFadeScreenSize", target=out, NewFadeScreenSize=0.0)
     g.ret(Mark=out)
+
+    # SmokePuff(At, N): Smoke.puff, eight puffs 2 cm out of the mark
+    g, p = pp.function(bp, "SmokePuff", [("At", pp.VEC), ("N", pp.VEC)])
+    ism = "InstancedStaticMeshComponent:"
+    tiny = v.vec(g, 0.001, 0.001, 0.001)  # (the material lays the quad out)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    first = g.fork(pp.out(seq, "then_0"), g.y + 700)  # all of them once, unborn
+    first.branch(first.op("Less_IntInt", A=first.pure(ism + "GetInstanceCount", target=first.get("Puff")), B=SMOKE["n"]))
+    first.count(1, SMOKE["n"])
+    first.run(ism + "AddInstance", target=first.get("Puff"), InstanceTransform=first.op(
+        "MakeTransform", Location=p["At"], Scale=v.vec(first, 0.001, 0.001, 0.001)), bWorldSpace=True)
+    g.set("SmokeUntil", v.f(g, "Add", A=g.get("SmokeT"), B=SMOKE["life"] + 0.1))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Puff"), DataIndex=0, Value=g.get("SmokeT"))
+    g.count(1, PER_PUFF)
+    g.set("PuffI", g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("PuffI"), B=1), B=SMOKE["n"]))
+    g.set("Puffs", g.op("Add_IntInt", A=g.get("Puffs"), B=1))
+    rnd = lambda lo, hi: g.op("RandomFloatInRange", Min=lo, Max=hi)  # noqa: E731
+    rise = SMOKE["rise"] * 100
+    vel = local_value(g, "V", pp.VEC, v.add(g, v.mul(g, p["N"], rnd(6.0, 11.0)), v.vec(g, rnd(-4.0, 4.0), rnd(-4.0, 4.0), rnd(rise * .6, rise * 1.2))))
+    g.run(ism + "UpdateInstanceTransform", target=g.get("Puff"), InstanceIndex=g.get("PuffI"), NewInstanceTransform=g.op(
+        "MakeTransform", Location=v.add(g, p["At"], v.mul(g, p["N"], 2.0)), Scale=tiny), bWorldSpace=True,
+        bMarkRenderStateDirty=False, bTeleport=True)
+    parts = g.node_of("KismetMathLibrary:BreakVector", InVec=vel)
+    data = (pp.out(parts, "X"), pp.out(parts, "Y"), pp.out(parts, "Z"), g.get("SmokeT"),
+            rnd(SMOKE["life"] * .6, SMOKE["life"]))
+    for k, value in enumerate(data):
+        g.run(ism + "SetCustomDataValue", target=g.get("Puff"), InstanceIndex=g.get("PuffI"), CustomDataIndex=k, CustomDataValue=value,
+              bMarkRenderStateDirty=k == len(data) - 1)
+
+    # SmokeFrame(Dt): Smoke.update's clock, while puffs live (also once the saber is out of the hand)
+    g, p = pp.function(bp, "SmokeFrame", [("Dt", pp.REAL)])
+    g.set("SmokeT", v.f(g, "Add", A=g.get("SmokeT"), B=p["Dt"]))
+    g.branch(g.op("Less_DoubleDouble", A=g.get("SmokeT"), B=g.get("SmokeUntil")))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Puff"), DataIndex=0, Value=g.get("SmokeT"))
 
     # BurnCheck(): Saber.burnCheck
     g, _ = pp.function(bp, "BurnCheck")
@@ -248,6 +340,7 @@ def graphs(bp, base, nerf_cp):
     g.set("Burns", g.op("Add_IntInt", A=g.get("Burns"), B=1))
     g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("SizzleSound"), Location=at, VolumeMultiplier=g.get("Volume"),
           AttenuationSettings=g.get("Attenuation"))
+    g.run(base + "SmokePuff", At=at, N=n)  # (Marks.burn: this.smoke.puff(hit.point, hit.normal))
     g.run(base + "CountStat", Key="cuts", Amount=1)  # (main.js: saber.onBurn = () => bump('cuts'))
     # #179, #3246: a cut on the target scores (Target.hit) and its decals ride with TargetRoot (Marks.dropUnder)
     g.branch(on_target)

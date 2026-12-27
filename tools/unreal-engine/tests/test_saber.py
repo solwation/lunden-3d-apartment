@@ -225,7 +225,7 @@ def saber():
             yield from wait("waiting for fast look swing to settle")
 
         # 4b. #3246: close to the pegboard the blade burns it (Saber.burnCheck): a soot mark, the hot edge, the sizzle, `cuts`
-        burns = prop("Burns")
+        burns, puffs0 = prop("Burns"), prop("Puffs")
         pawn.set_actor_location(u.Vector(at.x + 55, at.y + 40, floor + half + 3), False, True)
         pawn.character_movement.stop_movement_immediately()
         yield from frames(.4)
@@ -242,6 +242,21 @@ def saber():
         side = 9.0
         if burn["burns"] < 1 or not mark or not (0.75 * side - 0.05 <= burn["side"] <= 1.25 * side + 0.05):
             raise RuntimeError(f"The blade must burn the pegboard close by: {burn}")
+        # the smoke puff (Marks.burn -> Smoke.puff): eight puffs per mark, MARKS.smoke.n instances, the web's ranges
+        puff = ctrl.get_component_by_class(u.InstancedStaticMeshComponent)
+        data = list(puff.get_editor_property("per_instance_sm_custom_data")) if puff else []
+        last = prop("PuffI")
+        vx, vy, vz, born, life = (data[last * 5 + k] for k in range(5)) if len(data) >= 200 else (None,) * 5
+        smoke = {"step": "smoke", "puffs": prop("Puffs") - puffs0, "instances": puff.get_instance_count() if puff else 0,
+                 "v": [round(x, 1) for x in (vx, vy, vz)] if vz is not None else None, "life": round(life, 2) if life else None,
+                 "age": round(prop("SmokeT") - born, 2) if born is not None else None}
+        result["play"].append(smoke)
+        if (smoke["puffs"] != 8 * burn["burns"] or smoke["instances"] != 40 or life is None or not .96 - 1e-3 <= life <= 1.6 + 1e-3
+                or not 15 - 11 <= vz <= 30 + 11 or math.hypot(vx, vy, vz) > 45):
+            raise RuntimeError(f"A burn must puff the web's smoke: {smoke}")
+        cam = player.player_camera_manager
+        smoke["eye"], smoke["rot"] = xyz(cam.get_camera_location()), [round(x, 2) for x in (cam.get_camera_rotation().pitch, cam.get_camera_rotation().yaw)]
+        yield from photo("smoke")  # (the puff while it still rises, for the web pair)
         player.set_control_rotation(u.MathLibrary.find_look_at_rotation(player.player_camera_manager.get_camera_location(), mark.get_world_location()))
         yield from frames(.2)
         yield from photo("burn")

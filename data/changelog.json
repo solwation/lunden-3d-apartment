@@ -1,4 +1,5 @@
 [
+  {"id": 2394, "date": "2026-12-27", "platform": "unreal", "group": "nerf", "text": "I en kommande version av spelet ryker det ur ljussabelns brännmärken.", "issues": [3246]},
   {"id": 2393, "date": "2026-12-27", "platform": "unreal", "group": "nerf", "text": "I en kommande version av spelet krossar AK:n, trollstavarna och ljussabeln glas, vin-, champagne- och whiskyflaskor och kaffekannan, som kommer tillbaka efter en stund.", "issues": [3240]},
   {"id": 2392, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet syns andra spelare i spindeldräkt klättra, svinga sig och flyga.", "issues": [3233]},
   {"id": 2391, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet är spindeldräktens nät ett vapen mot andra spelare, och deras nätskott syns som vita strålar.", "issues": [3233]},

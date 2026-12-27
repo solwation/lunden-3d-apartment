@@ -12577,8 +12577,11 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   `BreakCup(..., Saber=True)`: slower shards and `BREAK.saberBonus` points, #263). While held, the saber joins the Nerf
   target's `Raisers` (`FindNerf`), so the lawn target rises as for a blaster (#179); a cut on its face is exempt from the
   no-moving-things rule, its decals ride on `TargetRoot` and join `TargetMarks` (dropped when it sinks), and
-  `HitTarget` scores it. Not ported yet: the smoke puff, the cat's hiss (#288), and other players seeing the saber
-  (#3246). The blade's line breaks a glass, a bottle or the coffee jug as well as a cup (#3240: `BP_LundenNerf.ShotCup` with
+  `HitTarget` scores it. Each mark puffs smoke (`Marks.burn` → `Smoke.puff`): eight of the controller's 40 `Puff`
+  instances (`M_LundenSaberSmoke`, `jetpack_smoke.py`'s closed-form way with `Smoke.update`'s `v *= 1 − 0.8 dt`, the
+  Points' 0.14 size at 72°, grey 0.45 fading from 0.5 over `MARKS.smoke.life`; lit with a 0.6 glow, a *guess* as the
+  jetpack's). The cat's hiss (#288) is `cat_weapons.py`'s (#2344) and other players see the saber through `peer_torch.py`
+  (#3079). The blade's line breaks a glass, a bottle or the coffee jug as well as a cup (#3240: `BP_LundenNerf.ShotCup` with
   `ShotSaber`, "Darts break cups"). Test: `tests/test_saber.py`
   (`-WithRhi`). Results: [#3064 verification](../verification/3064/README.md).
   The builder makes the saber's meshes, materials and sounds before it opens the level, and after placing the saber again
@@ -12758,7 +12761,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
 | Nerf blasters, darts, target | `src/toys.js`, `nerf.js`, `target.js`, `targetmove.js`, `targetscore.js` | Pegboard in Sovrum 2; target on the lawn | Ported (#2714), shared darts, hits and lives (#2715), splashes (#3061), move and daily score (#3062), hearts and PvP points (#3077), the shared room's move (#3242) |
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking cups, glasses, bottles and the jug (#3240) |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies (#3245) |
-| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks, target and cups (#3246), the cat (#2344); glasses, bottles and the jug (#3240); smoke puff #3246 |
+| Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks, target and cups (#3246), the cat (#2344); glasses, bottles and the jug (#3240); smoke puff (#3246); seen by others (#3079) |
 | Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights (#3079); the draw towards the eye and the right-click tap shot (#2356); the box as a seat left |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the weekly shark and the swimmer's attacking shark (#2355); the room's verdict ("Fisken slet sig") left |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat (#2344), cups (#3240), fights (#3079); glasses, bottles and the jug (#3240); F not in Windows (the web's empty flat) |
