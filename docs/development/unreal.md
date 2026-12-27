@@ -102,6 +102,7 @@ tools/unreal-engine/export-player.js          the player data of the export (#23
 tools/unreal-engine/sources.mjs               the export's source list (import closure, data, models) and hashes
 tools/unreal-engine/check-export.mjs          staleness + schema check of an export, no Unreal or browser needed
 tools/unreal-engine/check-import.mjs          release gate (#2305): the local import against the export (zone stamps, sync stamp)
+tools/unreal-engine/check-peers.py            CI (#3361): BP_LundenPeer's and BPC_LundenNetworkPeers' build stamp against the export, no Unreal
 tools/unreal-engine/export-ci.mjs             export workflow helpers (#2305): export key, zone-by-zone comparison, tracking issue
 tools/unreal-engine/bake-react-voice.ps1      bakes the BIO reaction lines' voice with Windows' Swedish voice into tools/unreal-engine/voice/ (#3210)
 tools/unreal-engine/check-lfs.ps1             lists Unreal assets still left as Git LFS pointers, with the fix; -Fix opts in and pulls (#2795)
@@ -9417,6 +9418,12 @@ Canvas text is baked into the textures with the exporting machine's fonts: the w
    cached exports and pushes that only change a Blueprint or Python file. The small measurements cache is keyed by the
    full export source hash. A cold cache reads `measurements.json` from the matching full artifact. The workflow
    uploads newly exported inputs before this check, so they are available for a Windows rebuild on a failed run;
+   then `check-peers.py` (#3361) does the same for `BP_LundenPeer` and `BPC_LundenNetworkPeers`: it runs
+   `build_network_peers.py`'s own `digest()` with a stand-in `unreal` module against the export's measurements and
+   compares it with both packages' `Lunden.NetworkPeerBuild` tag. The stamp hashes the export's door centres and
+   shared thing ids (`peer_reach.py`), so a change to `shared_thing_ids.py` or the exported things stales it too
+   (#3343's weapons did, and every later `build_player.py` wanted to rewrite the pair). A failure names the rebuild:
+   lock both, run `build_network_peers.py` with the current export in `unreal/Lunden/Import`, commit both;
 6. `export-ci.mjs report` keeps **one tracking issue** (marker `<!-- unreal-export-ci -->`, `bug`, `priority: medium`,
    title `Bugg: Unreal-exporten i Actions misslyckas eller avviker`). A failed step or a deviation opens it, or comments
    on it while it is open; the first green run afterwards notes that once. Closing it stays with whoever fixes the

@@ -105,20 +105,21 @@ class PackageReader(io.BytesIO):
         return names[index] if number == 0 else f"{names[index]}_{number - 1}"
 
 
-def blueprint_signature(blob):
+def blueprint_signature(blob, package=PACKAGE, tag="Lunden.SpecHash"):
     # FPackageFileSummary, FLinkerLoad::SerializeSoftObjectPathList and SerializePackageMetaData.
     # The tag belongs to the Blueprint itself; arbitrary hashes or tags on other objects are irrelevant.
+    # check-peers.py (#3361) reads BP_LundenPeer's and BPC_LundenNetworkPeers' Lunden.NetworkPeerBuild the same way.
     r = PackageReader(blob)
     if r.read(4) != bytes.fromhex("c1832a9e") or r.integer() != -9:
-        raise ValueError("expected an Unreal 5.8 editor package (git lfs pull the sky Blueprint)")
+        raise ValueError(f"expected an Unreal 5.8 editor package (git lfs pull {package})")
     r.seek(16)
     if r.integer() != 1018:
         raise ValueError("unsupported Unreal package version (expected UE 5.8)")
     r.seek(48)
     versions = r.count()
     r.seek(20 * versions, 1)
-    if r.string() != PACKAGE or r.integer() & 0x80000000:
-        raise ValueError(f"expected the uncooked {PACKAGE} editor asset")
+    if r.string() != package or r.integer() & 0x80000000:
+        raise ValueError(f"expected the uncooked {package} editor asset")
     name_count, name_offset = r.count(), r.integer()
     path_count, path_offset = r.count(), r.integer()
     r.string()  # localization ID
@@ -137,17 +138,17 @@ def blueprint_signature(blob):
     objects = r.count()
     r.count()  # number of root metadata entries, following the per-object entries
     found = []
-    target = (PACKAGE, PACKAGE.rsplit("/", 1)[1], "")
+    target = (package, package.rsplit("/", 1)[1], "")
     for _ in range(objects):
         index = r.integer()
         if not 0 <= index < len(paths):
             raise ValueError("invalid object metadata path")
         for _ in range(r.count()):
             name, value = r.name(names), r.string()
-            if paths[index] == target and name == "Lunden.SpecHash":
+            if paths[index] == target and name == tag:
                 found.append(value)
     if len(found) != 1 or not re.fullmatch(r"[0-9a-f]{64}", found[0]):
-        raise ValueError(f"{PACKAGE} needs exactly one valid Lunden.SpecHash")
+        raise ValueError(f"{package} needs exactly one valid {tag}")
     return found[0]
 
 

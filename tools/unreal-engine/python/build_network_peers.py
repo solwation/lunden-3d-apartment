@@ -728,10 +728,11 @@ def receiver_graphs(bp):
     pp.compiled(bp)
 
 
-def main(argv):
-    rig, look = ref(RIG), ref(LOOK)
+def digest(rig, look, cat):
+    """The stamp (TAG) of both assets: these sources, the export's parts they read and which avatar/cat classes exist.
+    tools/unreal-engine/check-peers.py computes it offline for CI (#3361); keep it free of loaded-asset state."""
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
-    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_swim.river_frame.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + peer_ride.CONTRACT.read_bytes() + Path(peer_bell.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
+    return hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_swim.river_frame.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + peer_ride.CONTRACT.read_bytes() + Path(peer_bell.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
                             Path(peer_torch.__file__).read_bytes() + str(peer_torch.spec()).encode() +
                             str(peer_ride.spec()).encode() +
                             peer_suit.stamp_bytes() +  # #3233
@@ -743,9 +744,14 @@ def main(argv):
                             Path(peer_air.__file__).read_bytes() +  # #2348
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
-                            bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
+                            bytes((bool(rig), bool(look), bool(cat)))).hexdigest()
+
+
+def main(argv):
+    rig, look = ref(RIG), ref(LOOK)
+    stamp = digest(rig, look, ref(CAT))
     paths = (PEER, RECEIVER)
-    current = all(ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), TAG) == digest
+    current = all(ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), TAG) == stamp
                   for path in paths)
     if "--check" in argv:
         if not current:
@@ -776,7 +782,7 @@ def main(argv):
         peer_reach.defaults(u.get_default_object(receiver.generated_class()))  # #2348
         peer_bell.receiver_defaults(u.get_default_object(receiver.generated_class()), u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))  # #3045
         for asset in (figure, receiver):
-            ASSETS.set_metadata_tag(asset, TAG, digest)
+            ASSETS.set_metadata_tag(asset, TAG, stamp)
             if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
                 raise RuntimeError("Could not save " + asset.get_path_name())
     u.log("LUNDEN_NETWORK_PEERS_OK")

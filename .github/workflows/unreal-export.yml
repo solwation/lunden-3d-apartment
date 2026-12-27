@@ -154,10 +154,18 @@ jobs:
             --include='unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset' --exclude='' origin
           python3 tools/unreal-engine/check-lighting.py "$RUNNER_TEMP/export/measurements.json"
           python3 tools/unreal-engine/tests/lighting-freshness.py "$RUNNER_TEMP/export/measurements.json"
+      - name: Check the versioned remote player assets against the export
+        id: peers
+        # #3361: a stale BP_LundenPeer stops every later build_player.py run; catch it on the push that caused it
+        if: ${{ !cancelled() && (steps.lighting.outcome == 'success' || steps.lighting.outcome == 'failure') }}
+        run: |
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' lfs pull \
+            --include='unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset,unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset' --exclude='' origin
+          python3 tools/unreal-engine/check-peers.py "$RUNNER_TEMP/export/measurements.json"
       - name: Report a failure or deviation in the tracking issue
         if: ${{ !cancelled() }}
         env:
-          FAILED: ${{ steps.tests.outcome == 'failure' && 'tool tests' || steps.key.outcome == 'failure' && 'export key' || steps.existing.outcome == 'failure' && 'look for an existing export' || steps.prev.outcome == 'failure' && 'previous export manifest' || steps.install.outcome == 'failure' && 'install Playwright' || steps.export.outcome == 'failure' && 'export' || steps.check.outcome == 'failure' && 'check-export' || steps.compare.outcome == 'failure' && 'compare' || steps.upload.outcome == 'failure' && 'upload' || steps.recover.outcome == 'failure' && 'recover lighting measurements' || steps.lighting.outcome == 'failure' && 'versioned Lighting (rebuild build_lighting.py on Windows)' || '' }}
+          FAILED: ${{ steps.tests.outcome == 'failure' && 'tool tests' || steps.key.outcome == 'failure' && 'export key' || steps.existing.outcome == 'failure' && 'look for an existing export' || steps.prev.outcome == 'failure' && 'previous export manifest' || steps.install.outcome == 'failure' && 'install Playwright' || steps.export.outcome == 'failure' && 'export' || steps.check.outcome == 'failure' && 'check-export' || steps.compare.outcome == 'failure' && 'compare' || steps.upload.outcome == 'failure' && 'upload' || steps.recover.outcome == 'failure' && 'recover lighting measurements' || steps.lighting.outcome == 'failure' && 'versioned Lighting (rebuild build_lighting.py on Windows)' || steps.peers.outcome == 'failure' && 'versioned remote players (rebuild build_network_peers.py on Windows)' || '' }}
         run: |
           outcome=success
           [ -n "$FAILED" ] && outcome=failure
