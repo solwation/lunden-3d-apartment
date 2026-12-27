@@ -6,7 +6,7 @@ Web sources: index.html #overlay (start menu) and #settings-dialog, src/menusett
 
 Assets (one owner, #2286):
   UI/BFL_LundenSettings  Function library: reads the settings from the #2288 save slot (BFL_LundenSave.GetSetting) and
-                         applies them: ApplyGraphics (scalability level, window mode, resolution), ApplyMouse(Controller) (look
+                         applies them: ApplyGraphics (scalability level, window mode, resolution, VSync #3317), ApplyMouse(Controller) (look
                          speed on BP_LundenPlayer, inverted pitch through IMC_LundenInvertY), ApplyVolumes (sound-mix
                          overrides from ui-extensions.json `volumes`); ReadNumber, ReadFlag, QualityName,
                          ResolutionAfter, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
@@ -815,6 +815,9 @@ def library(values, extensions):
     clamped = g.pure("KismetMathLibrary:Clamp", Value=g.pure("KismetMathLibrary:Round", A=out(level, "Value")), Min=0,
                      Max=top)
     g.run("GameUserSettings:SetOverallScalabilityLevel", target=gus, Value=clamped)
+    # #3317: frames follow the display like the web's requestAnimationFrame; uncapped, menus and pause ran hundreds of FPS
+    # (heat and throttling on laptops). Both ApplySettings calls below apply it.
+    g.run("GameUserSettings:SetVSyncEnabled", target=gus, bEnable=True)
     stored = g.call(save_lib + ":GetSetting")
     g.step(stored)
     feed(stored, "Key", "graphics.resolution")

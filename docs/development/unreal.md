@@ -3990,6 +3990,10 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   | one key per `volumes` row | 0–1 (default 1) | a SoundMix override in `SM_LundenVolumes` for the row's sound class and its children |
 
   The game also keeps Unreal's own `GameUserSettings.ini`, but the save slot is the source: every start re-applies it.
+  #3317: `ApplyGraphics` also turns VSync on (`SetVSyncEnabled`), so the game, the menus and the pause follow the
+  display's refresh rate like the web's `requestAnimationFrame`; before, nothing capped the frame rate and the menus ran
+  hundreds of frames a second (heat and throttling on laptops). `graphics.fps` stays Auto's load budget, not a cap.
+  `test_ui` turns VSync off in the editor before its restart and checks that the start turns it on again.
 - **Auto graphics and frame target (#2525).** Grafik is the web's row of buttons Auto, Lägsta, Låg, Medel, Hög, Ultra (`ChooseQuality`,
   `src/qualitysetting.js`) with "Auto: just nu Hög. …" under it; Bildmål is 30 or 60 FPS (`ChooseTarget`). Auto uses the
   engine's own overall scalability levels and stays within Lägsta–Hög (Ultra is a manual choice, as #1512).

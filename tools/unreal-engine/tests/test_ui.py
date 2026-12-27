@@ -23,7 +23,8 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    measuring state without activating the existing use target.
 8. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
 9. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
-   saved settings (the manual level Låg, the 30 FPS target and Fönster among them) are applied again at start.
+   saved settings (the manual level Låg, the 30 FPS target and Fönster among them) are applied again at start; #3317:
+   VSync, turned off in the editor first, is on again.
 #3136 (in 4): Skärm switches Fönster -> Helskärm -> Fönster through its buttons (GetFullscreenMode, graphics.window and
 graphics.resolution, the marked button); ResolutionAfter picks from the full-screen modes in Helskärm and from the
 window sizes in Fönster, and Upplösning in Fönster steps through the window sizes; a window changed outside the menu
@@ -155,6 +156,7 @@ if CAPTURE_MEASURE or CAPTURE_VISITORS:
     sky.light_component.set_editor_property("real_time_capture", True)
 settings_gus = u.GameUserSettings.get_game_user_settings()
 original_level = settings_gus.get_overall_scalability_level()
+original_vsync = settings_gus.is_v_sync_enabled()  # #3317: ApplyGraphics turns VSync on
 original_window_mode = settings_gus.get_fullscreen_mode()
 saved_slot = save_isolation.isolate()
 
@@ -989,6 +991,7 @@ def ui_test():
         other_size = (800, 600) if (resolution.x, resolution.y) == (1024, 768) else (1024, 768)
         gus.set_screen_resolution(u.IntPoint(*other_size))
         gus.set_fullscreen_mode(u.WindowMode.WINDOWED_FULLSCREEN)  # #3136: only the save brings Fönster back
+        gus.set_v_sync_enabled(False)  # #3317: only ApplyGraphics brings the frame cap back
         gus.apply_settings(False)
         yield from session()
         pawn, hud = state["pawn"], state["hud"]
@@ -999,7 +1002,7 @@ def ui_test():
         back = {"quality": gus.get_overall_scalability_level(), "autoOn": hud.get_editor_property("AutoOn"),
                 "autoBudget": hud.get_editor_property("AutoBudget"), "resolution": [gus.get_screen_resolution().x,
                 gus.get_screen_resolution().y], "lookDegrees": pawn.get_editor_property("LookDegrees"),
-                "windowMode": str(gus.get_fullscreen_mode()),
+                "windowMode": str(gus.get_fullscreen_mode()), "vsync": gus.is_v_sync_enabled(),
                 "desktopResolution": [desktop_after_restart.x, desktop_after_restart.y],
                 "invertContext": state["input"].has_mapping_context(u.load_object(None, IMC_INVERT)),
                 "showMap": hud.get_editor_property("ShowMap"),
@@ -1026,7 +1029,7 @@ def ui_test():
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
                 or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \
-                or abs(back["autoBudget"] - 1 / 30) > 1e-9 or back["windowMode"] != want["windowMode"]:
+                or abs(back["autoBudget"] - 1 / 30) > 1e-9 or back["windowMode"] != want["windowMode"] or not back["vsync"]:
             raise RuntimeError(f"Settings after the restart: {back}, want {want}")
         yield from stop()
         (SAVED / "ui-result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1035,4 +1038,5 @@ def ui_test():
         levels.editor_request_end_play()
         yield from save_isolation.restore_after_play(saved_slot, editor)
         settings_gus.set_overall_scalability_level(original_level)
+        settings_gus.set_v_sync_enabled(original_vsync)
         settings_gus.set_fullscreen_mode(original_window_mode)
