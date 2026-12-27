@@ -12,7 +12,10 @@ namespace Lunden.Launcher;
 // the controlling player changes the app; power is anybody's in reach while nobody else controls (RoomCinema.handle).
 // The game sends `shared pc screen k q [on | app]` (claim, release, get, power 0|1, app name) and reads one row per
 // computer the room has told it about, plus a refusal of its own command as an event:
-//   pc screen q owner power app name             (owner 0 nobody / 1 us / 2 somebody else; power 0 / 1)
+//   pc screen q owner power app name video playing position   (owner 0 nobody / 1 us / 2 somebody else; power 0 / 1)
+// #3221: the YouTube app's film as the home TVs' (SharedHomeTv.cs): `shared pc screen select q v`, `play`, `pause p`,
+// `seek p` and `stop` from the controller; the row's video ('' none), playing 0 / 1 and the position in seconds now
+// (CinemaPlayer.position). The room makes a selected film the computer's app (RoomCinema.handle: select -> app youtube).
 //   seq pcno screen why
 // The controller's Klossar picture: the game offers `shared scr screen blocks cells piece turn x y next score lines level mode`
 // (cells: rows × cols digits, 0 empty or 1 + the piece's index in src/blocks.js SHAPES order; piece / next -1 for none;
@@ -32,7 +35,8 @@ internal sealed partial class SharedComputers
         new("pc-olof", 3.25, .18, 2.75, 7.8, 12.52)];
     const double FloorTolerance = .7;                                   // COMPUTER_MEDIA.floorTolerance
     static readonly string[] Apps = ["menu", "youtube", "snake", "blocks", "meteors", "nes"]; // cloudflare/cinema.js APPS
-    static readonly HashSet<string> Kinds = ["claim", "release", "get", "power", "app"];
+    static readonly HashSet<string> Kinds = ["claim", "release", "get", "power", "app", "select", "play", "pause", "seek", "stop"];
+    const double MaxPosition = 604800; // PLAYROOM.cinemaSync.maxPosition
     static readonly HashSet<string> Reasons = ["off", "owned", "owner", "stale", "away", "empty"];
     // SCREEN_SHARE
     const int Hz = 4, KeyMs = 2000, StaleMs = 4000, MaxFrame = 300;
@@ -46,7 +50,10 @@ internal sealed partial class SharedComputers
 
     internal static bool IsStation(string id) => Stations.Any(s => s.Id == id);
 
-    sealed record State(long Q, string? Owner, string Name, bool Power, string App);
+    sealed record State(long Q, string? Owner, string Name, bool Power, string App, string Video = "", bool Playing = false,
+        double Position = 0, double At = 0, double ServerNow = 0, long Received = 0);
+
+    [GeneratedRegex("^[A-Za-z0-9_-]{11}$")] private static partial Regex Video();
     readonly Dictionary<string, State> states = [];
     sealed record Feed(string From, string App, long N, long At, string Row);
     readonly Dictionary<string, Feed> feeds = [];
@@ -78,6 +85,12 @@ internal sealed partial class SharedComputers
             "claim" or "release" or "get" when f.Length == 5 => JsonSerializer.Serialize(new { t = "cinema", k = f[3], screen }),
             "power" when f.Length == 6 && f[5] is "0" or "1" => JsonSerializer.Serialize(new { t = "cinema", k = "power", q, screen, on = f[5] == "1" }),
             "app" when f.Length == 6 && Apps.Contains(f[5]) => JsonSerializer.Serialize(new { t = "cinema", k = "app", q, screen, app = f[5] }),
+            // #3221: the YouTube app's film (cleanCinema; SharedHomeTv.Offer)
+            "play" or "stop" when f.Length == 5 => JsonSerializer.Serialize(new { t = "cinema", k = f[3], q, screen }),
+            "select" when f.Length == 6 && Video().IsMatch(f[5]) => JsonSerializer.Serialize(new { t = "cinema", k = "select", q, screen, v = f[5] }),
+            "pause" or "seek" when f.Length == 6 && double.TryParse(f[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double p)
+                && double.IsFinite(p) && p >= 0 && p <= MaxPosition
+                => JsonSerializer.Serialize(new { t = "cinema", k = f[3], q, screen, p = Math.Round(p, 3) }),
             _ => null,
         };
     }
@@ -212,7 +225,16 @@ internal sealed partial class SharedComputers
             var owner = s.GetProperty("owner");
             string name = s.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String
                 ? new string(n.GetString()!.Where(c => !char.IsControl(c)).Take(20).ToArray()) : "";
-            states[screen] = new(q, owner.ValueKind == JsonValueKind.String ? owner.GetString() : null, name, power, app);
+            // #3221: the film (CinemaPlayer.receive's checks); a state without one is the start page or a game
+            string video = s.TryGetProperty("video", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+            if (video.Length != 0 && !Video().IsMatch(video)) return;
+            bool playing = s.TryGetProperty("playing", out var pl) && pl.ValueKind == JsonValueKind.True;
+            double position = s.TryGetProperty("position", out var ps) && ps.ValueKind == JsonValueKind.Number ? ps.GetDouble() : 0;
+            double at = s.TryGetProperty("at", out var av) && av.ValueKind == JsonValueKind.Number ? av.GetDouble() : 0;
+            double now = m.TryGetProperty("now", out var nw) && nw.ValueKind == JsonValueKind.Number ? nw.GetDouble() : at;
+            if (!double.IsFinite(position) || !double.IsFinite(at) || !double.IsFinite(now)) return;
+            states[screen] = new(q, owner.ValueKind == JsonValueKind.String ? owner.GetString() : null, name, power, app, video, playing,
+                position, at, now, Environment.TickCount64);
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException) { }
     }
@@ -243,8 +265,12 @@ internal sealed partial class SharedComputers
         {
             if (!states.TryGetValue(station.Id, out var s)) continue;
             int owner = Owner(s, own);
+            double position = s.Position;
+            if (s.Playing) position += Math.Max(0, (s.ServerNow - s.At) / 1000) + (now - s.Received) / 1000.0;
+            position = Math.Min(MaxPosition, position);
             yield return string.Join('\t', "pc", station.Id, s.Q.ToString(CultureInfo.InvariantCulture), owner.ToString(CultureInfo.InvariantCulture),
-                s.Power ? "1" : "0", s.App, PresencePacket.EncodeName(s.Name));
+                s.Power ? "1" : "0", s.App, PresencePacket.EncodeName(s.Name), s.Video, s.Playing ? "1" : "0",
+                (Math.Round(position, 1) + 0.0).ToString("0.#", CultureInfo.InvariantCulture));
             // ScreenFeed.current: only the owner's picture of its current app, while fresh, and never our own
             if (owner == 2 && s.Power && feeds.TryGetValue(station.Id, out var feed) && feed.From == s.Owner && feed.App == s.App
                 && now - feed.At <= StaleMs)

@@ -15,6 +15,12 @@ flap (not the computer) and folds the flap down (`flap-open-pc-olof`); then the 
 Its lights (web deskPower: screens, LED strip, fan rings, mouse mark) are lit only while it is on: our own session
 without the room; the room's power with it; dark in a power cut (`lights-*-pc-olof`, `case-*-pc-olof` behind the door).
 The fixed devices behind its fronts move with the secretary.
+#3221: Laptopen without the room is the web's Klipp feed (src/laptop.js): E on its screen switches it on and counts the
+first clip in the stats (`clips`), E again swipes to the next (counted), a clip slides on by itself after LAPTOP.swipe,
+E on its keyboard switches it off (dark) (`feed-*`). YouTube on Speldatorn through the room: in control 4 asks for
+YouTube, the film dialog opens titled with the computer's name, its search and pick go to the launcher's CinemaBridge
+and the room (select, then release on closing); the room's film covers the monitor with its picture, title and time
+(`tube-*`), also another player's.
 Writes Saved/HomeComputers3024/result.json and pictures; logs LUNDEN_HOME_COMPUTERS_OK.
 """
 
@@ -36,6 +42,10 @@ import viewport_capture
 MAP = "/Game/Lunden/Maps/L_Lunden"
 OUT = PROJECT / "Saved/HomeComputers3024"
 BRIDGE = OUT / "bridge"
+FILMS = OUT / "films"  # #3221: the CinemaBridge's request and answer files (tv_chooser / tv_shared, test_home_tv_chooser.py)
+PICTURE = REPO / "docs/verification/2687/web-lounge-undervattensvarld.png"  # (a stand-in for a film's thumbnail)
+FILM, OTHER = "aqz-KE-bpKQ", "YE7VzlLtp-4"
+STATS = "BPC_LundenStats_C"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 FLOOR = 325.0  # the upper storey's floor (measurements plan.levels[1].unreal.floorZ)
@@ -82,13 +92,17 @@ def run():
         u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
         yield from seconds(.3)
 
-    def capture(name):
+    def capture(name, ui=False, wait=1.2):
         if not RHI:
             return
-        yield from seconds(1.2)
+        yield from seconds(wait)
         target = OUT / (name + ".png")
         target.unlink(missing_ok=True)
-        expected = viewport_capture.request(game, target, pc, (1280, 720))
+        expected = None
+        if ui:  # (#3221: the film dialog is UMG: only "shot showui" draws it, as test_home_tv_chooser.py)
+            u.SystemLibrary.execute_console_command(game, f'shot showui filename="{target.as_posix()}" -nosuffix', pc)
+        else:
+            expected = viewport_capture.request(game, target, pc, (1280, 720))
         while not target.exists():
             yield from frames(1)
         yield from frames(3)
@@ -130,6 +144,33 @@ def run():
                 raise RuntimeError(f"{reason}: packets={packets()[-4:]} ahead={ahead()} at={pawn.get_actor_location()}")
             yield from frames(1)
 
+    def table(rows):
+        return "Key,SourceString\n" + "".join(f'"{k}","{esc(v)}"\n' for k, v in rows)
+
+    def answer(kind, rows):
+        """#3221: the launcher's CinemaBridge answer to the next request of `kind` (test_home_tv_chooser.py)."""
+        end = time.monotonic() + 12
+        while True:
+            for asked in FILMS.glob("cinema-*.csv"):
+                packet = asked.read_text(encoding="utf-8-sig", errors="replace").split('"Packet","')[1].split('"')[0].replace("\\t", "\t")
+                if packet.split("\t")[0] != kind:
+                    continue
+                ident = asked.stem[len("cinema-"):]
+                asked.unlink()
+                body = [("Packet", "ok" if rows else "no"), ("Kind", kind), ("Message", ""), ("Count", str(len(rows)))]
+                for i, (vid, title) in enumerate(rows):
+                    body.append((f"I{i}", "\t".join([vid, title, "Blender", str(PICTURE).replace("\\", "/"), title])))
+                (FILMS / f"result-{ident}.csv").write_text(table(body), encoding="utf-8-sig")
+                return packet
+            if time.monotonic() > end:
+                raise RuntimeError(f"No {kind} request reached the launcher")
+            yield from frames(1)
+
+    def clips():
+        """#3221: the stats' `clips` counter (BPC_LundenStats.LoadStats, as test_stats.py reads it)."""
+        stats = next(c for c in pc.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == STATS)
+        return int(stats.call_method("LoadStats").get_editor_property("Counters").get("clips", 0))
+
     def facing(surface):
         normal = surface.get_actor_up_vector()  # (the engine plane's face looks along its local +Z)
         return u.Vector(normal.x, normal.y, 0).normal(), normal
@@ -168,6 +209,19 @@ def run():
         yield from capture(name)
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
 
+    def close_up(ident, name, back=55, up=12):
+        """#3221: a picture of the station's screen from `back` cm in front of it (the pawn floats there while looking)."""
+        surface = parts[ident][1]
+        centre = surface.get_actor_location()
+        front, _ = facing(surface)
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_NONE)
+        eye = centre + front * back + u.Vector(0, 0, up)
+        pawn.set_actor_location(eye - u.Vector(0, 0, pawn.get_editor_property("base_eye_height")), False, True)
+        yield from seconds(.5)
+        yield from look(centre)
+        yield from capture(name, wait=.4)
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+
     def stand(ident, back=None):
         back = back or (135 if ident == "pc-olof" else 110)  # (out past the open writing flap)
         surface = parts[ident][1]
@@ -200,10 +254,120 @@ def run():
         result.setdefault("aimed", []).append({"ahead": ahead(), "pick": [round(v, 1) for v in (pick.get_actor_location().x, pick.get_actor_location().y, pick.get_actor_location().z)],
                                                "collision": str(box.get_collision_enabled()), "vis": str(box.get_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY))})
 
+    def laptop_feed(laptop):
+        """#3221: the web's Klipp feed without the room: E on, E next, the slide by itself, the keyboard off; every clip
+        that comes up counts once in the stats (`clips`)."""
+        before, seen = clips(), laptop.get_editor_property("ClipsSeen")
+        check("laptop: off, no feed, the dark screen", not laptop.get_editor_property("FeedOn"))
+        yield from capture("feed-off-laptop-home")
+        yield from press("E")
+        yield from until(lambda: laptop.get_editor_property("FeedOn"), "E did not switch the laptop's feed on")
+        check("laptop: E on the screen switches the feed on, no Klossar", not laptop.get_editor_property("Session"))
+        yield from until(lambda: clips() == before + 1, "the first clip did not count")
+        yield from capture("feed-laptop-home", wait=2.0)
+        yield from close_up("laptop-home", "feed-close-laptop-home")
+        yield from stand("laptop-home")
+        # (the swipe takes LAPTOP.slide 0.45 s, shorter than a press: E's own swipe is seen by the clip it brings)
+        yield from aim("laptop-home")
+        first = laptop.get_editor_property("FeedN")
+        yield from press("E")
+        yield from until(lambda: laptop.get_editor_property("FeedN") == first + 1, "E did not swipe to the next clip")
+        yield from close_up("laptop-home", "feed-close2-laptop-home")
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_NONE)  # (still at the close view)
+        laptop.call_method("FeedUse")  # (a picture half-way through a swipe: the same call as E's)
+        yield from capture("feed-swipe-laptop-home", wait=.2)
+        pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_WALKING)
+        yield from until(lambda: laptop.get_editor_property("FeedN") == first + 2, "the second swipe did not end")
+        yield from stand("laptop-home")
+        wait = spec["swipe"] + spec["slide"] + 1
+        yield from until(lambda: laptop.get_editor_property("FeedN") == first + 3, "the feed did not slide on by itself", wait=wait)
+        n = laptop.get_editor_property("ClipsSeen") - seen
+        yield from until(lambda: clips() == before + n, "the stats did not count every clip")
+        check("laptop: every clip that comes up counts once in the stats", n >= 4 and clips() - before == n,
+              clips=clips() - before, shown=n)
+        # the keyboard: E on the base switches it off
+        root = parts["laptop-home"][1].get_attach_parent_actor()
+        yield from look(root.get_actor_location() + u.Vector(0, 0, 1))
+        result["keysAhead"] = ahead()
+        check("laptop: the keyboard is ahead", "keys" in (result["keysAhead"] or ""), ahead=result["keysAhead"])
+        yield from press("E")
+        yield from until(lambda: not laptop.get_editor_property("FeedOn"), "E on the keyboard did not switch it off")
+        yield from stand("laptop-home")
+        yield from capture("feed-keys-off-laptop-home")
+        yield from look(root.get_actor_location() + u.Vector(0, 0, 1))
+        yield from press("E")
+        yield from until(lambda: laptop.get_editor_property("FeedOn"), "E on the keyboard did not switch it on")
+        yield from press("E")
+        yield from until(lambda: not laptop.get_editor_property("FeedOn"), "the keyboard's second E did not switch it off")
+        result["clips"] = clips() - before
+
+    def tube():
+        """#3221: YouTube on Speldatorn through the room (lime_youtube)."""
+        ident, q = "pc-home", 200
+        receiver, _ = parts[ident]
+        receiver.set_editor_property("Bridge", str(FILMS).replace("\\", "/"))
+        check("pc-home: the film dialog's title is the computer's name", receiver.get_editor_property("ScreenName") == "Speldatorn",
+              screen=receiver.get_editor_property("ScreenName"))
+        yield from stand(ident)
+        room([f"pc\t{ident}\t{q}\t0\t1\tmenu\t\t\t0\t0"])
+        yield from until(lambda: receiver.get_editor_property("RoomQ") == q, "pc-home tube row")
+        sent = len(packets())
+        yield from aim(ident)
+        yield from press("E")
+        yield from until(lambda: packets()[sent:] == [f"shared\tpc\t{ident}\tclaim\t{q}"], "E must claim")
+        room([f"pc\t{ident}\t{q + 1}\t1\t1\tmenu\tKlara\t\t0\t0"])
+        yield from until(lambda: receiver.get_editor_property("Session"), "in control")
+        yield from until(lambda: packets()[-1] == f"shared\tpc\t{ident}\tapp\t{q + 1}\tblocks", "control opens Klossar")
+        room([f"pc\t{ident}\t{q + 2}\t1\t1\tmenu\tKlara\t\t0\t0"])
+        yield from until(lambda: receiver.get_editor_property("RoomApp") == "menu", "the start page")
+        yield from capture("tube-keys-pc-home")
+        yield from press("Four")
+        yield from until(lambda: packets()[-1] == f"shared\tpc\t{ident}\tapp\t{q + 2}\tyoutube", "4 must ask for YouTube")
+        room([f"pc\t{ident}\t{q + 3}\t1\t1\tyoutube\tKlara\t\t0\t0"])
+        yield from until(lambda: receiver.get_editor_property("ChooserOpens") == 1, "YouTube must open the film dialog")
+        dialog = receiver.get_editor_property("Dialog")
+        title = dialog.get_editor_property("Title")
+        title = str((title.get_content() if isinstance(title, u.InvalidationBox) else title).get_text())
+        check("pc-home: the dialog is open, titled Speldatorn, out of the Klossar session",
+              dialog.get_editor_property("Open") and title == "Speldatorn" and not receiver.get_editor_property("Session")
+              and receiver.get_editor_property("WantsControl"), title=title)
+        search = yield from answer("search", [(FILM, "Big Buck Bunny"), (OTHER, "Sintel")])
+        check("pc-home: the suggestions go to the launcher's search", search == "search\tanimerad kortfilm", search=search)
+        yield from until(lambda: len(dialog.get_editor_property("ResultIds")) >= 1
+                         and dialog.get_editor_property("ResultIds")[0] == FILM, "the results did not reach the dialog")
+        status = dialog.get_editor_property("Status")
+        status = str((status.get_content() if isinstance(status, u.InvalidationBox) else status).get_text())
+        check("pc-home: the dialog says where the film shows", "datorskärmen" in status, status=status)
+        yield from capture("tube-dialog-pc-home", ui=True)
+        sent = len(packets())
+        dialog.call_method("Pick", (0,))
+        yield from until(lambda: len(packets()) >= sent + 2, "the pick did not go to the room")
+        check("pc-home: a picked film is selected, then control let go",
+              packets()[sent:sent + 2] == [f"shared\tpc\t{ident}\tselect\t{q + 3}\t{FILM}", f"shared\tpc\t{ident}\trelease\t{q + 3}"],
+              packets=packets()[sent:])
+        room([f"pc\t{ident}\t{q + 4}\t0\t1\tyoutube\t\t{FILM}\t1\t12.5"])
+        yield from answer("film", [(FILM, "Big Buck Bunny")])
+        yield from until(lambda: receiver.get_editor_property("FilmState") == 1, "the film's picture did not come")
+        yield from aim(ident)
+        yield from capture("tube-film-pc-home")
+        yield from close_up(ident, "tube-film-close-pc-home", back=75, up=5)
+        yield from stand(ident)
+        room([f"pc\t{ident}\t{q + 5}\t2\t1\tyoutube\tSara\t{OTHER}\t0\t61"])
+        yield from answer("film", [(OTHER, "Sintel")])
+        yield from until(lambda: receiver.get_editor_property("FilmState") == 1 and receiver.get_editor_property("RoomVideo") == OTHER,
+                         "another player's film did not show")
+        yield from close_up(ident, "tube-sara-pc-home", back=75, up=5)
+        yield from stand(ident)
+        result["tube"] = {"film": receiver.get_editor_property("FilmTitle"), "packets": packets()[-4:]}
+        room([f"pc\t{ident}\t{q + 6}\t0\t0\tmenu\t\t\t0\t0"])
+        yield from until(lambda: not receiver.get_editor_property("RoomPower"), "pc-home off")
+
     try:
-        BRIDGE.mkdir(parents=True, exist_ok=True)
-        for old in BRIDGE.glob("*.csv"):
-            old.unlink()
+        spec = json.loads((REPO / "tools/unreal-engine/laptop-clips/clips.json").read_text(encoding="utf-8"))
+        for folder in (BRIDGE, FILMS):
+            folder.mkdir(parents=True, exist_ok=True)
+            for old in folder.glob("*.csv"):
+                old.unlink()
         if not u.EditorLoadingAndSavingUtils.load_map(MAP):
             raise RuntimeError("Could not load L_Lunden")
         levels.editor_request_begin_play()
@@ -280,10 +444,13 @@ def run():
             yield from stand(ident)
             yield from capture("standing-" + ident)
 
-        # 2. local access: E opens this station alone
+        # 2. local access: E opens this station alone (#3221: Laptopen's Klipp feed instead)
         for ident in homes:
             receiver, _ = parts[ident]
             yield from stand(ident)
+            if ident == "laptop-home":
+                yield from laptop_feed(receiver)
+                continue
             result.setdefault("standAhead", []).append(ahead())
             yield from press("E")
             yield from until(lambda: receiver.get_editor_property("Session"), f"E did not open {ident}")
@@ -363,6 +530,8 @@ def run():
         yield from lights(True, "the power back")
         room(["pc\tpc-olof\t92\t0\t0\tmenu\t"])
         yield from lights(False, "switched off again")
+        room([])
+        yield from tube()  # 3c. #3221
         room([])
 
         # 4. the station rides on its furniture

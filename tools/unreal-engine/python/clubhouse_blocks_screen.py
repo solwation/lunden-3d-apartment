@@ -126,6 +126,16 @@ def install(bp, spec, method):
     blank = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=canvas))
     g.fork(blank, 500).run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     rectangle(g, canvas, 0, 0, w, h, color(0x0A1220))
+    # #3221: Laptopen without the room: the Klipp feed while it plays, else the dark screen (src/laptop.js offMat)
+    feed = g.op("BooleanAND", A=g.pure(method + "IsLaptop", result="Laptop"), B=g.op("Not_PreBool", A=g.get("Shared")))
+    clubhouse = g.branch(feed)
+    feeding = g.branch(g.get("FeedOn"))
+    g.run(method + "DrawFeed", Canvas=canvas)
+    g.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
+    dark = g.fork(feeding, g.y + 300)
+    rectangle(dark, canvas, 0, 0, w, h, color(0x07080A))
+    dark.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
+    g = g.fork(clubhouse, 600)
     # #2691: switched off through the room: the dark monitor glass (COMPUTER_MEDIA.offColor, ComputerHub.syncPower)
     lit = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("Shared"), B=g.op("Not_PreBool", A=g.get("RoomPower")))))
     dark = g.fork(lit, 700)
@@ -133,6 +143,15 @@ def install(bp, spec, method):
     notice(dark, canvas, w, h)
     dark.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     rectangle(g, canvas, 0, 0, w, max(4, h // 36), accent(g))
+    # #3221: the room's YouTube film over the monitor for everybody in the room (lime_youtube.DrawFilm), but the
+    # controller's own start page while it chooses
+    film = g.op("BooleanAND", A=g.op("BooleanAND", A=g.get("Shared"), B=g.op("Not_PreBool", A=g.get("Session"))),
+                B=g.op("BooleanAND", A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("RoomApp"), B="youtube"),
+                       B=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=g.get("RoomVideo")))))
+    tube = g.fork(g.branch(g.op("Not_PreBool", A=film)), 900)
+    tube.run(method + "DrawFilm", Canvas=canvas)
+    notice(tube, canvas, w, h)
+    tube.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     idle = g.branch(g.op("BooleanOR", A=g.get("Session"), B=g.get("Watching")))
     rested = g.fork(idle, 1100)
     # (shared: the room's app and who uses the computer, as drawComputerMenu / drawArcadeCard)
@@ -163,7 +182,7 @@ def install(bp, spec, method):
                                                 B=g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("RoomApp"), B="blocks"))))
     start = g.fork(menu, 1500)
     text(start, canvas, shared_title(start), round(w * .1), round(h * .12), 3.4, accent(start))
-    text(start, canvas, "Du styr datorn. Välj ett spel.", round(w * .1), round(h * .34), 1.9)
+    text(start, canvas, "Du styr datorn. Välj YouTube eller Spel.", round(w * .1), round(h * .3), 1.9)  # (ComputerHub's status)
     for row, keyboard, pad in lime_shared.KEYS:
         text(start, canvas, pad_input.words(start, method, keyboard, pad), round(w * .1), round(h * row), 1.8, SECONDARY_TEXT)
     notice(start, canvas, w, h)

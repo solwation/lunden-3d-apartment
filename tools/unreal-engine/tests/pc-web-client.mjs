@@ -85,7 +85,8 @@ const state = () => { stateDue = true; pump(); };
 const report = (screen, m) => {
   const { player } = sessions.get(screen);
   out({ screen, k: m.k, why: m.why ?? null, q: player.state?.q ?? null, owner: player.state?.owner ?? null, name: player.state?.name ?? '',
-    power: player.state?.power ?? null, app: player.state?.app ?? null, owns: player.owns, notice });
+    power: player.state?.power ?? null, app: player.state?.app ?? null, owns: player.owns, notice,
+    video: player.state?.video ?? null, playing: player.state?.playing ?? null }); // (#3221: the YouTube app's film)
 };
 ws.onmessage = (e) => {
   if (e.data === 'q') return;
@@ -127,6 +128,7 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   if (c.claim) { const { player } = session(c.claim); player.wantsControl = true; player.awaitingPresence = !player.state; player.command('claim'); }
   if (c.close) session(c.close).player.close();
   if (c.app) { const { player } = session(c.app[0]); if (player.owns) player.command('app', { app: c.app[1] }); }
+  if (c.select) { const { player } = session(c.select[0]); if (player.owns) player.command('select', { v: c.select[1] }); } // #3221: CinemaPlayer.choose
   if (c.start) { const s = session(c.start); s.app = 'blocks'; s.game = new BlocksGame(); s.game.start(); s.shared = null; }
   if (c.meteors) { const s = session(c.meteors); s.app = 'meteors'; s.t = 0; s.game = new MeteorsGame(); s.game.start(); s.shared = null; }
   if (c.top) { await boards.refresh(c.top, true); out({ top: c.top, rows: boards.top(c.top), global: boards.global(c.top) }); }

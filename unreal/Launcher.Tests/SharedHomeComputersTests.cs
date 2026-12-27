@@ -12,6 +12,8 @@ namespace Lunden.Launcher.Tests;
 // Windows game and a web player built from the web's own code (pc-web-client.mjs), over the local Worker (cloudflare/dev.mjs).
 public sealed partial class PlayerBridgeTests
 {
+    const string WebFilm = "aqz-KE-bpKQ", GameFilm = "YE7VzlLtp-4"; // #3221: two YouTube ids (the room checks only their form)
+
     [Fact]
     public async Task TheGameAndWebPlayersShareTheHomeComputersThroughTheLocalWorker()
     {
@@ -42,7 +44,7 @@ public sealed partial class PlayerBridgeTests
                 for (long until = Environment.TickCount64 + 10000; ; await Task.Delay(60, ct))
                 {
                     var all = (await Rows()).Where(r => r.StartsWith($"pc\t{screen}\t", StringComparison.Ordinal)).ToArray();
-                    if (all.Length == 1) { last = all[0].Split('\t'); if (last.Length == 7 && ready(last)) { log.Add(all[0]); return last; } }
+                    if (all.Length == 1) { last = all[0].Split('\t'); if (last.Length == 10 && ready(last)) { log.Add(all[0]); return last; } }
                     if (Environment.TickCount64 > until) throw new InvalidOperationException($"no {screen} row: {string.Join('|', last)}");
                 }
             }
@@ -76,16 +78,28 @@ public sealed partial class PlayerBridgeTests
                 var pictures = await Until(() => Sync(bridge, frame, "Shared"), r => r.Any(x => x.StartsWith($"pcscr\t{screen}\t", StringComparison.Ordinal)
                     && x.Split('\t')[3].Any(c => c != '0')), ct);
                 log.Add(pictures.First(x => x.StartsWith($"pcscr\t{screen}\t", StringComparison.Ordinal)));
+                // #3221: the web picks a film on YouTube: the game's row has the app, the film and its play state
+                await web.Do(new { select = new object[] { screen, WebFilm } });
+                row = await Pc(screen, r => r[5] == "youtube" && r[7] == WebFilm && r[8] == "1");
                 // 3. the web lets go; the game takes it, and the web sees the game's picture
                 await web.Do(new { close = screen });
                 row = await Pc(screen, r => r[3] == "0");
                 await Game(screen, "claim", row[2]);
                 row = await Pc(screen, r => r[3] == "1");
                 await web.State(screen, e => e.GetProperty("owner").GetString() == gameId, ct);
+                await Game(screen, "app", row[2], "blocks"); // (#3221: back from the web's film to Klossar)
+                row = await Pc(screen, r => r[5] == "blocks" && r[7] == "");
                 await Sync(bridge, $"shared\tscr\t{screen}\tblocks\t" + GameCells + "\t2\t1\t4\t5\t0\t120\t2\t1\tr");
                 var shown = await web.Next(e => e.TryGetProperty("scr", out _) && e.GetProperty("scr").GetString() == screen, ct);
                 Assert.Equal(GameFrame, shown.GetProperty("f").GetString());
                 log.Add($"web {screen} " + shown.GetProperty("f").GetString());
+                // #3221: the game picks a film in control and pauses it: the web's player has it
+                await Game(screen, "select", row[2], GameFilm);
+                await web.State(screen, e => e.GetProperty("video").GetString() == GameFilm && e.GetProperty("app").GetString() == "youtube", ct);
+                row = await Pc(screen, r => r[7] == GameFilm);
+                await Game(screen, "pause", row[2], "3");
+                await web.State(screen, e => e.GetProperty("video").GetString() == GameFilm && e.GetProperty("playing").ValueKind == JsonValueKind.False, ct);
+                row = await Pc(screen, r => r[8] == "0" && r[9] == "3");
                 // 4. the game lets go and switches it off: the web's is off
                 await Game(screen, "release", row[2]);
                 row = await Pc(screen, r => r[3] == "0");

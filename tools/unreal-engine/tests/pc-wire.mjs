@@ -1,4 +1,4 @@
-// #2691: the Lime computer's messages the game's player receives, played by the real room (cloudflare/cinema.js RoomCinema
+// #2691 (#3221: and its YouTube film): the Lime computer's messages the game's player receives, played by the real room (cloudflare/cinema.js RoomCinema
 // for COMPUTER_MEDIA station `pc-lime`, its relay of the web controller's Klossar picture made by src/screenshare.js from a
 // real BlocksGame) at fixed times, for tools/unreal-engine/wire/computers-shared.json (SharedComputersTests turns them into
 // the launcher's rows; test_computers_shared.py feeds those rows to the game).
@@ -46,7 +46,13 @@ act('self', { k: 'release' }); step(1000);                     // 12: the game l
 out.push({ t: 'w', i: 'self2' });                              // 13: the game reconnects (a new welcome)
 peers[0].a = { i: 'self2', n: 'Klara', s: near }; delete people.self["tv_pc-lime"];
 pc.presence('self', peers[0].a, true);                         // 14: Lime at once
-act('webb', { k: 'power', on: false });                        // 15: the web switches it off
+act('webb', { k: 'power', on: false }); step(300);             // 15: the web switches it off
+people.self = peers[0].a;                                      // (#3221: the game acts as its new connection)
+act('webb', { k: 'power', on: true }); step(300);              // 16: #3221: on again
+act('self', { k: 'claim' }); step(300);                        // 17: the game takes control
+act('self', { k: 'select', v: 'aqz-KE-bpKQ' }); step(4000);    // 18: and picks a film: YouTube, playing
+act('self', { k: 'pause', p: 4 }); step(300);                  // 19: paused at 0:04
+act('self', { k: 'release' });                                 // 20: the game leaves; the film stays
 Date.now = realNow;
 process.stdout.write(JSON.stringify({ formatVersion: 1, what: '#2691: the Lime computer messages the game receives from the real RoomCinema and its #2241 relay; rows = SharedComputers.cs rows after each',
   messages: out }, null, 2) + '\n');

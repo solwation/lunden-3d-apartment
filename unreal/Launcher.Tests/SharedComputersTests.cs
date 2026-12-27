@@ -26,13 +26,16 @@ public sealed partial class PlayerBridgeTests
             "shared\tpc\tpc-lime\tclaim\t1\t2", "shared\tscr\tpc-lime\tmeteors\t" + GameCells + "\t2\t1\t4\t5\t0\t120\t2\t1\tr",
             "shared\tscr\tpc-lime\tblocks\t" + GameCells[1..] + "\t2\t1\t4\t5\t0\t120\t2\t1\tr",
             "shared\tscr\tpc-lime\tblocks\t" + GameCells + "\t7\t1\t4\t5\t0\t120\t2\t1\tr",
-            "shared\tscr\tpc-lime\tblocks\t" + GameCells + "\t2\t1\t4\t5\t0\t120\t2\t1\tx" })
+            "shared\tscr\tpc-lime\tblocks\t" + GameCells + "\t2\t1\t4\t5\t0\t120\t2\t1\tx",
+            "shared\tpc\tpc-lime\tselect\t3\tnot-a-film", "shared\tpc\tpc-lime\tpause\t3\t-1", "shared\tpc\tpc-lime\tseek\t3\t999999999",
+            "shared\tpc\tpc-lime\tplay\t3\t1" })  // #3221: the film commands' own checks
             Assert.False(room.Offer(input), input);
         foreach (string input in new[] { "shared\tpc\tpc-lime\tclaim\t0", "shared\tpc\tpc-cyan\tpower\t4\t1", "shared\tpc\tpc-lime\tapp\t5\tblocks",
-            "shared\tpc\tpc-home\trelease\t7" })
-            Assert.True(room.Offer(input));
+            "shared\tpc\tpc-home\trelease\t7", "shared\tpc\tpc-olof\tselect\t8\taqz-KE-bpKQ", "shared\tpc\tpc-olof\tpause\t9\t12.5" })
+            Assert.True(room.Offer(input), input);
         string[] expected = ["""{"t":"cinema","k":"claim","screen":"pc-lime"}""", """{"t":"cinema","k":"power","q":4,"screen":"pc-cyan","on":true}""",
-            """{"t":"cinema","k":"app","q":5,"screen":"pc-lime","app":"blocks"}""", """{"t":"cinema","k":"release","screen":"pc-home"}"""];
+            """{"t":"cinema","k":"app","q":5,"screen":"pc-lime","app":"blocks"}""", """{"t":"cinema","k":"release","screen":"pc-home"}""",
+            """{"t":"cinema","k":"select","q":8,"screen":"pc-olof","v":"aqz-KE-bpKQ"}""", """{"t":"cinema","k":"pause","q":9,"screen":"pc-olof","p":12.5}"""];
         foreach (string json in expected)
             using (var d = JsonDocument.Parse(room.Next()!.Json)) Assert.Equal(json, d.RootElement.GetRawText());
     }
@@ -111,18 +114,24 @@ public sealed partial class PlayerBridgeTests
         Assert.Equal(node["rows"]!.ToJsonString(), made.ToJsonString());
         static string Pc(string[] r) => r.Single(x => x.StartsWith("pc\t", StringComparison.Ordinal));
         Assert.Empty(rows[0]);                                                     // the welcome alone says nothing
-        Assert.Equal("pc\tpc-lime\t0\t0\t0\tmenu\t", Pc(rows[1]));               // entering: off, nobody
-        Assert.Equal("pc\tpc-lime\t1\t0\t1\tmenu\t", Pc(rows[2]));               // switched on: the start page
-        Assert.Equal("pc\tpc-lime\t3\t2\t1\tblocks\tWebb", Pc(rows[4]));         // the web plays Klossar
+        Assert.Equal("pc\tpc-lime\t0\t0\t0\tmenu\t\t\t0\t0", Pc(rows[1]));               // entering: off, nobody
+        Assert.Equal("pc\tpc-lime\t1\t0\t1\tmenu\t\t\t0\t0", Pc(rows[2]));               // switched on: the start page
+        Assert.Equal("pc\tpc-lime\t3\t2\t1\tblocks\tWebb\t\t0\t0", Pc(rows[4]));         // the web plays Klossar
         Assert.Single(rows[5], x => x.StartsWith("pcscr\tpc-lime\t1001\t", StringComparison.Ordinal)); // its picture
         Assert.Single(rows[6], x => x.StartsWith("pcscr\tpc-lime\t1002\t", StringComparison.Ordinal)); // the newest only
         Assert.Contains(rows[7], r => r.EndsWith("\tpcno\tpc-lime\towned", StringComparison.Ordinal)); // refused while the web controls
         Assert.DoesNotContain(rows[9], x => x.StartsWith("pcscr\t", StringComparison.Ordinal)); // nobody controls: no picture
-        Assert.Equal("pc\tpc-lime\t5\t1\t1\tblocks\tKlara", Pc(rows[10]));       // the game in control
+        Assert.Equal("pc\tpc-lime\t5\t1\t1\tblocks\tKlara\t\t0\t0", Pc(rows[10]));       // the game in control
         Assert.Equal("menu", Pc(rows[11]).Split('\t')[5]);
         Assert.Empty(rows[14]);                                                    // a new welcome forgets the computer
-        Assert.Equal("pc\tpc-lime\t8\t0\t1\tblocks\t", Pc(rows[15]));            // ... until the room tells it again
-        Assert.Equal("pc\tpc-lime\t9\t0\t0\tmenu\t", Pc(rows[16]));              // switched off by the web
+        Assert.Equal("pc\tpc-lime\t8\t0\t1\tblocks\t\t\t0\t0", Pc(rows[15]));            // ... until the room tells it again
+        Assert.Equal("pc\tpc-lime\t9\t0\t0\tmenu\t\t\t0\t0", Pc(rows[16]));              // switched off by the web
+        // #3221: the game's film: YouTube with the video, playing from 0, then paused at 0:04 (the position moves on only
+        // while playing, so the paused row is exact); released, the film stays
+        string[] film = Pc(rows[19]).Split('\t');
+        Assert.Equal(["youtube", "Klara", "aqz-KE-bpKQ", "1"], film[5..9]);
+        Assert.Equal("pc\tpc-lime\t13\t1\t1\tyoutube\tKlara\taqz-KE-bpKQ\t0\t4", Pc(rows[20]));
+        Assert.Equal("pc\tpc-lime\t14\t0\t1\tyoutube\t\taqz-KE-bpKQ\t0\t4", Pc(rows[21]));
     }
 
     [Fact]
@@ -159,7 +168,7 @@ public sealed partial class PlayerBridgeTests
                 {
                     var all = (await Rows()).Where(r => r.StartsWith($"pc\t{screen}\t", StringComparison.Ordinal)).ToArray();
                     Assert.True(all.Length <= 1, $"one row per computer: {string.Join(" | ", all)}");
-                    if (all.Length == 1) { last = all[0].Split('\t'); if (last.Length == 7 && ready(last)) { log.Add(all[0]); return last; } }
+                    if (all.Length == 1) { last = all[0].Split('\t'); if (last.Length == 10 && ready(last)) { log.Add(all[0]); return last; } }
                     if (Environment.TickCount64 > until) throw new InvalidOperationException($"no {screen} row: {string.Join('|', last)}");
                 }
             }

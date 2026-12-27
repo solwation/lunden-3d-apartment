@@ -1,0 +1,64 @@
+{
+ "what": "#3221: the laptop Klipp feed baked from src/laptop.js (export-laptop-clips.mjs)",
+ "sourceHash": "e665792846c4d46e31220880ecfa8df423ce9135d53f969a5d1581dc15320a4d",
+ "fps": 6,
+ "cols": 7,
+ "rows": 6,
+ "frames": 42,
+ "swipe": 7,
+ "slide": 0.45,
+ "px": [
+  400,
+  250
+ ],
+ "column": {
+  "x": 135,
+  "y": 18,
+  "w": 131,
+  "h": 232
+ },
+ "order": [
+  "pov",
+  "smink",
+  "basket",
+  "kpop",
+  "slime",
+  "katt",
+  "mat",
+  "dans"
+ ],
+ "clips": [
+  {
+   "key": "dans",
+   "bg": "#3a1030"
+  },
+  {
+   "key": "katt",
+   "bg": "#2b2418"
+  },
+  {
+   "key": "smink",
+   "bg": "#30182a"
+  },
+  {
+   "key": "mat",
+   "bg": "#2b1e10"
+  },
+  {
+   "key": "pov",
+   "bg": "#101830"
+  },
+  {
+   "key": "basket",
+   "bg": "#2a1a10"
+  },
+  {
+   "key": "kpop",
+   "bg": "#120a24"
+  },
+  {
+   "key": "slime",
+   "bg": "#14202a"
+  }
+ ]
+}

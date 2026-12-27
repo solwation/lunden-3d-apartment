@@ -11,11 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store
 import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
+import build_stats
 import lime_catalogue
+import lime_clips
 import lime_lights
 import lime_meteors
 import lime_screens
 import lime_shared
+import lime_youtube
 import pad_input
 import player_parts as pp
 from build_clubhouse import LEVEL, PROJECT, rgb_linear, solid
@@ -37,10 +40,12 @@ ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 CONTROLS = tuple(keys + (pad_input.PAD[keys[0]],)
                  for keys in (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D"))) + (
     ("One", "Gamepad_DPad_Left"), ("Two", "Gamepad_DPad_Right"), ("Zero", "Gamepad_DPad_Up"),
-    ("Three", "Gamepad_DPad_Down"))  # #2694: Meteoriter (lime_catalogue)
-REPEATS = (False, True, False, True, True, False, False, False, False)
+    ("Three", "Gamepad_DPad_Down"),  # #2694: Meteoriter (lime_catalogue)
+    ("Four", lime_youtube.PAD_KEY))  # #3221: YouTube (lime_youtube)
+REPEATS = (False, True, False, True, True, False, False, False, False, False)
 ARCADE = FOLDER + "/SG_LundenArcade"  # #2694: the profile's finished rounds per top list (lime_catalogue)
 CATALOGUE = PROJECT.parents[1] / "tools/unreal-engine/game-catalogue.json"
+CLIPS = PROJECT.parents[1] / "tools/unreal-engine/laptop-clips"  # #3221: the laptop's baked Klipp feed (lime_clips)
 
 
 def objects(cls):
@@ -177,7 +182,8 @@ def input_graphs(bp, method):
     values = g.node_of(method + "ReadControls", DeltaSeconds=p["DeltaSeconds"])
     # #2691: the shared computer's app and power keys ask the room (lime_shared)
     for i, (action, args) in ((5, ("ChooseApp", {"App": "menu"})), (6, ("PickApp", {"App": "blocks"})), (7, ("PowerOff", {})),
-                              (8, ("PickApp", {"App": "meteors"}))):  # #2694: 2 / 3 choose the game, also off the room
+                              (8, ("PickApp", {"App": "meteors"})),  # #2694: 2 / 3 choose the game, also off the room
+                              (9, ("PickTube", {}))):  # #3221: 4 YouTube (lime_youtube)
         side = lime_shared._side(g)
         side.branch(pp.out(values, f"Button{i}"))
         side.run(method + action, **args)
@@ -242,7 +248,10 @@ def event_graphs(bp, method):
     entry = next(node for node in graph.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
     g = pp.Graph(graph, pp.out(entry, "then"), bp)
     source = pp.out(entry, "Source")
-    g.branch(string_eq(g, pp.out(entry, "Id"), g.get("Portal")))  # #2693: this station's own button
+    # #2693: this station's own button; #3221: or Laptopen's keyboard (lime_clips KeysPortal)
+    keys = g.op("BooleanAND", A=string_eq(g, pp.out(entry, "Id"), g.get("KeysPortal")),
+                B=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=g.get("KeysPortal"))))
+    g.branch(g.op("BooleanOR", A=string_eq(g, pp.out(entry, "Id"), g.get("Portal")), B=keys))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=source))
     g.branch(g.pure("Actor:ActorHasTag", source, Tag=TAG))
     # Keep one Lime toggle when the ordinary controller dispatches a rapid series of presses.
@@ -252,17 +261,23 @@ def event_graphs(bp, method):
     # #2693: and one per press: a long frame (the furnished clubhouse) let one held E pass the time guard twice
     g.branch(g.op("Not_PreBool", A=g.get("UseHeld")))
     g.set("UseHeld", True)
+    screen = g.branch(g.op("Not_PreBool", A=keys))
     g.run(method + "Use") # #2691: the local game, or the shared computer through the room
+    g.fork(screen, g.y + 300).run(method + "KeysUse")  # #3221
 
     events = pp.events(bp)
     pp.event(events, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
     events.run(method + "InitMonitor")
+    lime_youtube.begin_play(events, method)  # #3221
     events.run(method + "DrawMonitor")
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
     events.run(method + "ReadRoom") # #2691: the room's computer, every tick
     events.run(method + "ShowLights") # #3221
     events.run(method + "UseReleased") # #2693
     events.run(method + "NoticeTick")
+    for name in ("FilmPoll", "SearchPoll", "Relay", "ChooserFilm", "TubeTick"):  # #3221: YouTube (lime_youtube)
+        events.run(method + name)
+    events.run(method + "FeedTick", DeltaSeconds=pp.out(tick, "DeltaSeconds"))  # #3221: Laptopen's Klipp (lime_clips)
     events.branch(events.get("Session"))
     events.run(method + "FollowDevice")
     events.run(method + "ShareFrame")
@@ -283,7 +298,9 @@ def make_receiver(spec):
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__),
-                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), Path(lime_screens.__file__), Path(lime_lights.__file__), CATALOGUE):
+                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), Path(lime_screens.__file__), Path(lime_lights.__file__), CATALOGUE,
+                   *(Path(m.__file__) for m in (lime_youtube, lime_youtube.tv_chooser, lime_youtube.tv_shared, lime_youtube.tv_chooser.widget,
+                                                lime_clips)), CLIPS / "clips.json"):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -307,10 +324,11 @@ def make_receiver(spec):
         "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
         "Portal": pp.STRING, "Label": pp.STRING, "Accent": BP.get_struct_type(u.LinearColor.static_struct()),
         **lime_catalogue.variables(), **lime_meteors.variables(), **lime_screens.variables(),
-        **lime_lights.variables(),
+        **lime_lights.variables(), **lime_youtube.variables(), **lime_clips.variables(),
     })
     for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent",
-                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE, *lime_screens.EDITABLE, *lime_lights.EDITABLE):
+                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE, *lime_screens.EDITABLE, *lime_lights.EDITABLE,
+                 *lime_youtube.EDITABLE, *lime_clips.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
@@ -323,12 +341,18 @@ def make_receiver(spec):
     lime_catalogue.draw_rounds(bp, catalogue, method, screen.text, screen.rectangle, screen.color)
     lime_meteors.draw(bp, catalogue, method, w, h, screen.text, screen.rectangle, screen.color,
                       lambda g, canvas, x, y, bw, bh: g.run(method + "DrawRounds", Canvas=canvas, Board="meteoriter", X=x, Y=y, W=bw, H=bh))
+    lime_youtube.draw_graphs(bp, w, h, screen.text, screen.rectangle, screen.color)  # #3221 (DrawMonitor draws the film)
+    lime_clips.draw_graphs(bp, PROJECT.parents[1], w, h, screen.text, screen.rectangle, screen.color)  # #3221 (and the feed)
     screen.install(bp, spec, method)
     lime_shared.basic_graphs(bp, method)
+    lime_youtube.install(bp, method)  # #3221: the film check, the dialog and FilmApply (Apply calls it)
+    lime_youtube.input_graphs(bp, method)
+    lime_clips.install(bp, PROJECT.parents[1], method, lambda b: build_stats.thing_function(b))  # #3221: Laptopen's Klipp
     lime_catalogue.play_graphs(bp, method)
     lime_screens.install(bp, catalogue, method)  # #2695: Meteoriter for the onlookers
     input_graphs(bp, method)
     session_graphs(bp, method)
+    lime_youtube.tick_graphs(bp, method)  # #3221 (TubeBegin ends the session)
     for install_shared in (lime_shared.apply_graph, lime_shared.read_graph, lime_shared.frame_graph, lime_shared.use_graph,
                            lime_shared.notice_graph):
         install_shared(bp, method)
@@ -341,6 +365,11 @@ def make_receiver(spec):
     tick = defaults.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
     defaults.set_editor_property("primary_actor_tick", tick)
+    for key, value in lime_clips.defaults(PROJECT.parents[1], FOLDER + "/LaptopClips").items():  # #3221
+        defaults.set_editor_property(key, value)
+    film_table = lime_youtube.table(FOLDER)  # #3221: the launcher's film check and search
+    defaults.set_editor_property("TableAsset", film_table)
+    defaults.set_editor_property("TableId", u.StringTableLibrary.get_table_id(film_table))
     ASSETS.set_metadata_tag(bp, FLAG, digest.hexdigest())
     persist(bp)
     return bp.generated_class()

@@ -14,7 +14,7 @@ While a row has come (Shared):
     and starts Klossar there; another player's control is refused with the web's words; E again leaves and lets go
     (CinemaPlayer.close);
   * in control, 1 / 2 choose the start page or Klossar (the app buttons) and 0 switches the computer off ("Stäng av
-    datorn"); the room's answer, not the key, changes the monitor;
+    datorn"); the room's answer, not the key, changes the monitor; #3221: 4 YouTube and its film (lime_youtube.py);
   * while we play Klossar our picture goes out at most SCREEN_SHARE.hz a second (the launcher paces and numbers it).
 Without the launcher or the room Lime stays the local Klossar computer it was (#2353).
 """
@@ -41,9 +41,10 @@ TITLES = {"menu": "STARTSIDA", "youtube": "YOUTUBE", "snake": "ORMSTRIDEN", "blo
 
 
 # the in-control keys on the start page (row on the monitor, keyboard words, pad words; build_clubhouse_blocks.CONTROLS)
-KEYS = ((.46, "2 · Spel · Klossar", "Styrkors höger · Klossar"), (.55, "3 · Spel · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
-        (.64, "1 · Startsida", "Styrkors vänster · startsida"),
-        (.73, "0 · Stäng av datorn", "Styrkors upp · stäng av datorn"), (.82, "E · Lämna datorn", "X · lämna datorn"))
+KEYS = ((.43, "2 · Spel · Klossar", "Styrkors höger · Klossar"), (.51, "3 · Spel · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
+        (.59, "4 · YouTube · välj film", "Y · YouTube · välj film"),  # #3221 (lime_youtube)
+        (.67, "1 · Startsida", "Styrkors vänster · startsida"),
+        (.75, "0 · Stäng av datorn", "Styrkors upp · stäng av datorn"), (.83, "E · Lämna datorn", "X · lämna datorn"))
 
 
 def variables():
@@ -193,12 +194,15 @@ def apply_graph(bp, me):
     g.set("RoomPower", string_eq(g, g.item(f, 4), "1"))
     g.set("RoomApp", g.item(f, 5))
     g.set("RoomName", net.replace(g, g.item(f, 6), [("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")]))
+    g.run(me + "FilmApply", Fields=f)  # #3221: the YouTube app's film (lime_youtube)
     # our claim answered: in control we play (Lime opens Klossar); another player came first: the web's line
+    # (#3221: a computer showing YouTube keeps it: the start page offers its film dialog)
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.get("WantControl"), B=_owner(s, 1)))
     s.set("WantControl", False)
     s.set("ReleaseSent", False)
     s.run(me + "BeginSession")
+    s.branch(s.pure(S + "NotEqual_StrStr", A=s.get("RoomApp"), B="youtube"))
     s.run(me + "ChooseApp", App="blocks")
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.get("WantControl"), B=_owner(s, 2)))
@@ -216,7 +220,8 @@ def apply_graph(bp, me):
     s.run(me + "EndRound")
     # in control without playing (a reconnect, a refused start): let go once (CinemaPlayer.receive: owns && !wantsControl)
     s = _side(g)
-    keep = s.branch(s.op("BooleanAND", A=_owner(s, 1),
+    # (#3221: the film dialog keeps control while it is open: lime_youtube / tv_chooser.LetGo)
+    keep = s.branch(s.op("BooleanAND", A=s.op("BooleanAND", A=_owner(s, 1), B=s.op("Not_PreBool", A=s.get("WantsControl"))),
                          B=s.op("BooleanAND", A=s.op("Not_PreBool", A=s.get("Session")), B=s.op("Not_PreBool", A=s.get("WantControl")))))
     s.branch(s.op("Not_PreBool", A=s.get("ReleaseSent")))
     s.set("ReleaseSent", True)
@@ -255,13 +260,15 @@ def read_graph(bp, me):
     count = local_value(g, "Count", pp.INT, g.pure(A + "Array_Length", TargetArray=fields))
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pc\t", s.get("Station"), "\t"])),
-                  B=s.op("EqualEqual_IntInt", A=count, B=FIELDS)))
+                  B=s.op("GreaterEqual_IntInt", A=count, B=FIELDS)))
     s.set("SawRow", True)
     fresh = local_value(s, "Fresh", pp.BOOL, s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Shared")),
                                                     B=s.op("NotEqual_IntInt", A=_int(s, s.item(fields, 2)), B=s.get("RoomQ"))))
     s.set("Shared", True)
     s.branch(fresh)
-    s.run(me + "Apply", Fields=fields)
+    # #3221: the film's fields (video, playing, position) after the name; a row without them has no film
+    padded = local_value(s, "PcFields", STRINGS, split(s, s.pure(S + "Concat_StrStr", A=row, B="\t\t\t"), "\t"))
+    s.run(me + "Apply", Fields=padded)
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pcscr\t", s.get("Station"), "\t"])),
                   B=s.op("EqualEqual_IntInt", A=count, B=PICTURE)))
@@ -309,6 +316,9 @@ def use_graph(bp, me):
     """Use(): E at Lime (ComputerHub.show, the panel's claim, CinemaPlayer.close); without the room the local game."""
     g, _ = pp.function(bp, "Use")
     local = g.fork(g.branch(g.get("Shared")), g.y + 600)
+    # #3221: Laptopen without the room is the web's Klipp feed (lime_clips), not a local Klossar computer
+    laptop = local.fork(local.branch(local.op("Not_PreBool", A=local.pure(me + "IsLaptop", result="Laptop"))), local.y + 300)
+    laptop.run(me + "FeedUse")
     stop = local.fork(local.branch(local.get("Session")), local.y + 300)
     stop.run(me + "BeginSession")
     local.run(me + "EndSession")

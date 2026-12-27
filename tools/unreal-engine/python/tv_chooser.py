@@ -61,7 +61,9 @@ def _open(g):
     g.branch(g.get("Open", DIALOG, g.get("Dialog")))
 
 
-def install(bp, me):
+def install(bp, me, place=PLACE):
+    """#3221: `place` is CinemaPlayer's place: TV-skärmen for the home TVs, datorskärmen for the computers' YouTube."""
+    pick = f"Välj vad alla ska se på {place}."
     # ChooserControls(): the open dialog's status and buttons follow the room (CinemaPlayer.receive / controls)
     g, _ = pp.function(bp, "ChooserControls")
     _open(g)
@@ -71,7 +73,7 @@ def install(bp, me):
     other = net.join(g, [g.get("RoomName"), " styr ", g.get("ScreenName"), ". Du tittar på samma film."])
     nobody = net.join(g, ["Ingen styr ", g.get("ScreenName"), " just nu."])
     status = g.op("SelectString", A=other, B=nobody, bPickA=g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=2))
-    own = net.join(g, ["Du styr ", g.get("ScreenName"), f". Filmen visas på {PLACE}."])
+    own = net.join(g, ["Du styr ", g.get("ScreenName"), f". Filmen visas på {place}."])
     g.run(DIALOG + ":SetStatus", target=g.get("Dialog"), Words=g.op("SelectString", A=own, B=status, bPickA=mine))
 
     # ChooserSend(Packet) -> Sent: a search for the launcher's CinemaBridge (build_cinema.py Send)
@@ -97,7 +99,7 @@ def install(bp, me):
     ok = local_value(g, "SearchOk", pp.BOOL, g.op("BooleanAND", A=string_eq(g, entry("Packet"), "ok"), B=string_eq(g, entry("Kind"), "search")))
     n = local_value(g, "SearchCount", pp.INT, g.op("SelectInt", A=g.pure(S + "Conv_StringToInt", InString=entry("Count")), B=0, bPickA=ok))
     said = local_value(g, "SearchSaid", pp.STRING, entry("Message"))
-    words = g.op("SelectString", A=PICK, B=said, bPickA=g.op("BooleanAND", A=ok, B=g.op("Greater_IntInt", A=n, B=0)))
+    words = g.op("SelectString", A=pick, B=said, bPickA=g.op("BooleanAND", A=ok, B=g.op("Greater_IntInt", A=n, B=0)))
     words = local_value(g, "SearchWords", pp.STRING, g.op("SelectString", A=SEARCH_LOST, B=words, bPickA=net.empty(g, words)))
     for name in ("Ids", "Captions", "Thumbs"):
         g.run(A + "Array_Clear", TargetArray=g.get(name))

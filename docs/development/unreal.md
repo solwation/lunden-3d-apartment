@@ -366,6 +366,10 @@ tools/unreal-engine/tests/test_lime_catalogue.py  PIE (-WithRhi): Meteoriter's f
 unreal/Launcher/SharedMeteors.cs              (#2695) Meteoriter's onlooker picture both ways: encodeMeteors / decodeMeteors
 unreal/Launcher/SharedGames.cs                (#2695) the games' shared top lists (/games): post a round, read the list, `gtop` rows
 tools/unreal-engine/python/lime_lights.py    the lights that follow a computer's power, Olofs dator's (#3221)
+tools/unreal-engine/python/lime_youtube.py   YouTube on a computer: the film dialog and the room's film on the monitor (#3221)
+tools/unreal-engine/python/lime_clips.py     Laptopen's Klipp feed without the room, counted as `clips` (#3221)
+tools/unreal-engine/export-laptop-clips.mjs  bakes the Klipp clips from src/laptop.js into laptop-clips/ (--check; #3221)
+tools/unreal-engine/tests/laptop-feed-web.cjs  the web's views of Laptopen's feed (#3221)
 tools/unreal-engine/python/lime_screens.py    Meteoriter for onlookers, rounds posted, the shared lists on the card (#2695)
 tools/unreal-engine/tests/meteors-wire.mjs    the web's own Meteoriter frames for SharedScreensTests (#2695)
 tools/unreal-engine/tests/test_lime_screens.py  PIE (-WithRhi): watch, switch, records and reconnect on Lime (#2695)
@@ -6844,7 +6848,34 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes,
   `lime_lights.py` swaps their materials in `BP_LundenLime` (`ShowLights`; `LightParts` is empty on every other station).
   The web's soft wash plane on the cavity's back panel is not ported.
-- **Not ported.** YouTube on a computer, Ormstriden with its server-written list, and NES (#3221).
+- **YouTube on a computer (#3221).** The web's computers play YouTube in the same `CinemaPlayer` as the home TVs (place
+  `datorskärmen`); `select` also makes YouTube the computer's app (`RoomCinema.handle`). `SharedComputers.cs` takes
+  `shared pc screen select q v`, `play`, `pause p`, `seek p` and `stop` and adds the film to the computer's row:
+  `pc screen q owner power app name video playing position` (the position moves on while playing, as the home TVs').
+  `lime_youtube.py` (in `BP_LundenLime`, every station) reuses the home TVs' film parts: in control, the start page's
+  **4 · YouTube** (the pad's Y) asks for YouTube and, once the room shows it, ends the Klossar session and opens the BIO's
+  film dialog (`tv_chooser.install` with place `datorskärmen`) titled with the computer's name (its `Label`); search,
+  pick, Spela / Pausa / 10 s / Stäng av and **Titta i webbläsaren** (#3222) work as on a home TV, closing lets control go.
+  Taking control of a computer that shows YouTube keeps it (the start page offers the dialog) instead of opening Klossar.
+  The room's film covers the monitor for everybody in the room (`DrawFilm`): its picture from the launcher's CinemaBridge
+  (`tv_shared.film_graphs`, the string table `ST_LundenComputerFilm`), its title, playing or paused at the room's time
+  position and who controls, redrawn once a second; a film that cannot be shown says the web's YouTube error. As for the
+  TVs, the picture stays and the moving film is not played ([Film playback](#film-playback-the-picture-stays-3020)).
+  *Deviation:* the controller's own monitor shows the start page while it chooses; the web shows the film behind its panel.
+- **Laptopen's Klipp feed (#3221).** Without the room the web's laptop is its own short-video player (`src/laptop.js`
+  `Feed`): E on the screen switches it on, then swipes to the next clip; E on the keyboard switches it on or off; every
+  `LAPTOP.swipe` s it slides up to the next clip of its shuffled order, and every clip that comes up counts
+  (`bump('clips', 1, key)`, the stats row "Klipp sedda på laptopen"). `export-laptop-clips.mjs` bakes each clip's column
+  (the clip's own drawing with its user, caption, likes and progress bar) from the web's code at 6 frames a second into
+  one atlas per clip, with `clips.json` (the order for the laptop's seed, each clip's page colour, the sizes);
+  `--check` fails when the layout or `src/laptop.js` changed. `lime_clips.py` (Station `laptop-home`) draws the browser
+  window round the column as `Feed.draw` does and the clip's frame from its atlas, the next clip sliding up under it;
+  `FeedUse` / `FeedPower` / `FeedTick` follow `Feed.swipe` / `step` and count each clip with `CountThing('clips', key)`.
+  `home_computers.py` gives Laptopen a second button and pick on its keyboard base (`laptop-home-keys`); through the
+  room it switches the computer's power (`ComputerHub.power`). Off, the laptop's monitor is dark (the web's `offMat`),
+  no longer the local Klossar computer (`tests/laptop-feed-web.cjs` takes the web's views). *Not ported:* each clip's
+  quiet music (`MusicLoop`).
+- **Not ported.** Ormstriden with its server-written list, and NES (owner decision "later" in `game-catalogue.json`).
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
   `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live
   run against a local Worker with a web player on the web's own `CinemaPlayer` and `screenshare.js`
@@ -6861,7 +6892,10 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   picture on the game's rows, the game's control and picture on the web, release and power off. `tests/test_home_computers.py`
   (`-WithRhi`): each station's plane, aspect, facing and lean; E opens it alone, Space plays, E leaves; power, claim, app
   and release through the room naming that station only; another player's Klossar drawn on it; moving the furniture moves
-  the station. Results: [docs/verification/3024/](../verification/3024/README.md).
+  the station. Results: [docs/verification/3024/](../verification/3024/README.md). #3221: the live test also has each
+  computer's YouTube both ways (the web's pick on the game's row, the game's `select` and `pause` on the web player);
+  `test_home_computers.py` Laptopen's feed (on, swipe, slide, counted, keyboard off) and YouTube on Speldatorn (4, the
+  dialog, the pick, the film's picture, another player's film). Results: [docs/verification/3221/tube-feed/](../verification/3221/tube-feed/README.md).
 
 ## Rental e-scooters (#2703)
 

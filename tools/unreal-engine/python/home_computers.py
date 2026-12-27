@@ -34,6 +34,7 @@ from build_interaction import KIND_BUTTON, interactable, qmul, visibility_pick, 
 REPO = Path(__file__).resolve().parents[3]
 TAG = "home-computers:3024"
 LIGHTS = "/Game/Lunden/Generated/HomeComputers"  # #3221: the lit materials of Olof's computer
+KEYS_UP = 1.0    # cm: half the laptop base's pick height, over the base's 1.4 cm (LAPTOP.base; the pick sits on it)
 FRONT_GAP = 0.4  # cm in front of the glass (the curve's edges for the gaming monitor), so the picture never flickers
                  # through it (*guess*, like the clubhouse stations' 1 cm)
 
@@ -54,7 +55,7 @@ def web_sizes():
         raise RuntimeError("Could not read TILLY_DESK's light colours from src/config.js")
     if not (monitor and laptop and desk and bezel and len(stations) == 3 and len(colours) == 3):
         raise RuntimeError("Could not read the home computers' screens from src/furniture.js and src/config.js")
-    w, _, open_deg, px, py = (float(v) for v in laptop.groups())
+    w, d, open_deg, px, py = (float(v) for v in laptop.groups())
     sw = w - 0.026  # src/laptop.js: const sw = w - 0.026, shh = sw * L.px[1] / L.px[0]
     return {
         "pc-home": {"furniture": "f-gamingdesk-", "glass": "std_07080a_r12_m40_ds", "label": stations["pc-home"],
@@ -62,7 +63,9 @@ def web_sizes():
                     "lean": 0.0, "curved": True},
         "laptop-home": {"furniture": "f-laptop-", "glass": "std_07080a_r10_m50", "label": stations["laptop-home"],
                         "accent": int(colours["laptop-home"], 16), "screen": (100 * sw, 100 * sw * py / px),
-                        "lean": open_deg - 90, "curved": False},
+                        "lean": open_deg - 90, "curved": False,
+                        # #3221: the keyboard's own E (src/laptop.js powerT: the base), half its depth and width in cm
+                        "keys": (100 * d / 2, 100 * w / 2)},
         # #3221: the main monitor's glass in the secretary's frame (cabinet-local metres: x across, y up, z out of the
         # front; src/tillydesk.js upperDevices: the screen plane sits on the monitor's front face, inside its bezel)
         "pc-olof": {"furniture": "f-tillydesk-", "glass": "bas_000000_", "label": stations["pc-olof"],
@@ -247,13 +250,30 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
                 on.append(made_lit[kind])
                 off.append(dark)
             receiver.set_editor_properties({"LightParts": parts, "LightOn": on, "LightOff": off})
-        for actor in (face, button, receiver):  # (the pick hangs on the button)
+        extra = []
+        if "keys" in info:  # #3221: Laptopen's keyboard: on / off (lime_clips KeysPortal), the base under the open lid
+            keys_portal = f"{ident}-keys"
+            base = root.get_actor_location() + u.Vector(0, 0, KEYS_UP)
+            at = (base.x, base.y, base.z)
+            keys = interactable(actors, door, keys_portal, KIND_BUTTON, at, yaw(0), TargetOpen=False,
+                                OpenLocation=base, ClosedLocation=base, OpenRotation=yaw(0), ClosedRotation=yaw(0))
+            keys.tags = [*keys.tags, *tags]
+            keys_pick = visibility_pick(actors, keys, f"Dator {info['label']} keys", role + "keys", at,
+                                        (info["keys"][0], info["keys"][1], KEYS_UP), yaw(bearing))
+            keys_pick.tags = [*keys_pick.tags, *tags]
+            receiver.set_editor_property("KeysPortal", keys_portal)
+            extra.append(keys)
+        for actor in (face, button, receiver, *extra):  # (the pick hangs on the button)
             actor.attach_to_actor(root, "", keep, keep, keep, False)
         # the button puts itself at its Open/Closed pose as its parent's relative pose: on the furniture, that is its
         # place relative to the furniture's root (world values would send it, and its pick, far away at the first E)
         rel = button.root_component
         here, turn = rel.get_editor_property("relative_location"), rel.get_editor_property("relative_rotation")
         button.set_editor_properties({"OpenLocation": here, "ClosedLocation": here, "OpenRotation": turn, "ClosedRotation": turn})
+        for keys in extra:  # (the same for the keyboard's button)
+            rel = keys.root_component
+            here, turn = rel.get_editor_property("relative_location"), rel.get_editor_property("relative_rotation")
+            keys.set_editor_properties({"OpenLocation": here, "ClosedLocation": here, "OpenRotation": turn, "ClosedRotation": turn})
         made[ident] = receiver
     if not u.EditorLoadingAndSavingUtils.save_map(world, patio.LEVEL):
         raise RuntimeError("Could not save the home computers in the L1007 interaction level")
@@ -261,12 +281,14 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
 
 
 def check(actors):
-    """The saved level: four parts per home station (surface, button, pick, receiver), the station's own, on its furniture."""
+    """The saved level: four parts per home station (surface, button, pick, receiver; #3221: Laptopen's keyboard button and
+    pick too), the station's own, on its furniture."""
     live = list(actors.get_all_level_actors())
     for ident in web_sizes():
         parts = [a for a in live if a.actor_has_tag("computer:" + ident) and a.actor_has_tag(TAG)]
-        if len(parts) != 4:
-            raise RuntimeError(f"Expected the four parts of {ident}, found {len(parts)}")
+        want = 6 if "keys" in web_sizes()[ident] else 4  # (#3221: Laptopen's keyboard button and its pick)
+        if len(parts) != want:
+            raise RuntimeError(f"Expected the {want} parts of {ident}, found {len(parts)}")
         receiver = next((a for a in parts if a.actor_has_tag(f"clubhouse-blocks:{ident}:receiver")), None)
         if receiver is None or receiver.get_editor_property("Station") != ident or not receiver.get_attach_parent_actor():
             raise RuntimeError(f"{ident}: its receiver must be its own and ride on its furniture")
