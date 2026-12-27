@@ -1,4 +1,5 @@
 [
+  {"id": 2418, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har varje dag sitt eget väder även utan väderdata, samma regn, snö, hagel och vind som på webben, med mjuka övergångar och morgondimma.", "issues": [2772], "group": "weather"},
   {"id": 2417, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet fladdrar gardinerna in i rummet när fönstret står öppet, mer ju blåsigare det är ute.", "issues": [2752]},
   {"id": 2416, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet syns trapphuset jämnt upplyst genom den fasta glasrutan bredvid porten i Hus L:s portik, utan ett mörkt fält.", "issues": [2562]},
   {"id": 2415, "date": "2026-12-27", "platform": "unreal", "text": "I en kommande version av spelet sitter Pingping i sängen: ta honom i famnen och högerklicka för att krama honom.", "issues": [3348]},
