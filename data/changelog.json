@@ -1,4 +1,5 @@
 [
+  {"id": 2457, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan du ta med dig brödpåsen fast det finns skivor kvar: högerklicka på den.", "issues": [3380]},
   {"id": 2456, "date": "2026-12-28", "text": "Spelet visar inte längre bara blå himmel och hoppar tillbaka till startmenyn när du trycker på Spela på en långsammare dator.", "issues": [3386]},
   {"id": 2455, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet minns toaletterna lock och toapapper, en tom rulle kan bytas mot en reservrulle ur högskåpet och vattnet virvlar när du spolar.", "issues": [3382]},
   {"id": 2454, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet är tv:n och köksfläkten på eller av som du lämnade dem när du startar om.", "issues": [3381]},

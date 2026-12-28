@@ -16,7 +16,8 @@ slice taking its place, unless the worked one is in the hand or the toaster.
                  (sandwich_hand.py), which keeps the hand from taking a carry thing while a slice is held:
                  - the empty hand at the bread bag put down outside its pantry slot: a slice of bread into the hand
                    (dispense; crumbs by the bag, #388; the worked slice lying somewhere becomes a spare); an empty bag
-                   (or one at home) is taken instead;
+                   (or one at home) is taken instead; #3380: the right button (the pad's LT) takes a bag with slices left too (BagKeys, each tick;
+                   the web's menu row "ta brödpåsen");
                  - a slice of bread in the hand at the board or a plate: laid on its first free spot (life.js putOn, the
                    carrier used); at a carry surface (a worktop): put down loose there, turned as the view;
                  - the cheese or the cucumber in the hand at the board: put down on its first free spot (the cucumber
@@ -58,6 +59,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import shared_mouth  # noqa: E402
+import pad_input  # noqa: E402  #3380
 import say_hud  # noqa: E402  #2874
 from build_coffee import visibility_pick  # noqa: E402
 from build_clubhouse import material  # noqa: E402
@@ -166,7 +168,8 @@ VARIABLES = {
     "QLooseX": pp.array(pp.REAL), "QLooseY": pp.array(pp.REAL), "QLooseZ": pp.array(pp.REAL), "QLooseYaw": pp.array(pp.REAL),
     "QRoot": pp.array(ACTOR), "QCheeseL": pp.array(ACTOR), "QCucL": pp.array(ACTOR), "QPick": pp.array(ACTOR),
     "HeldPiece": pp.INT, "PieceHandAt": pp.VEC, "CheeseThing": ACTOR, "CucumberThing": ACTOR, "BagThing": ACTOR,
-    "BagHome": pp.VEC, "SurfMin": pp.array(pp.VEC), "SurfMax": pp.array(pp.VEC), "Reach": pp.REAL,
+    "BagHome": pp.VEC, "TakeBag": pp.BOOL, "BagTakes": pp.INT,  # (#3380: right-button tries at the bag)
+    "SurfMin": pp.array(pp.VEC), "SurfMax": pp.array(pp.VEC), "Reach": pp.REAL,
     "AimAt": pp.VEC, "AimOk": pp.BOOL, "AimBest": pp.REAL, "QFound": pp.INT, "QSpotFound": pp.INT,
     "Cuts": pp.INT, "Dispensed": pp.INT, "LaidLoose": pp.INT, "PiecesTaken": pp.INT,
     # #3156: a cheese / cucumber slice on a plate (QWhere 1) is on the plate of this PlateIds row; pieces pushed or laid on a
@@ -188,10 +191,12 @@ FUNCTIONS = ("CountStat", "Refuse", "Is", "LayerCount", "Show", "PlateActor", "C
              "SliceReport", "ShareSlices", "ApplySharedSlices", "SyncSharedSlices", "SaveSandwich",
              "PieceReport", "SharePieces", "ApplySharedPieces", "FollowBoard",
              "Setup", "Soil", "Goal", "Crumb", "BiteCrumb", "Lay", "LayLoose", "Push", "Bite", "FeedBite", "Retarget",
-             "MakePiece", "Use", "Click")
+             "MakePiece", "Use", "Click", "BagKeys", pad_input.FUNCTION)
 CONTRACT_TEXTS = ("bagEmpty", "butterEmpty", "cheeseEmpty", "cucumberEnd", "loaded", "unloaded", "buttered", "under", "full",
                   "noBread", "boardFull", "plateFull", "noSlices", "eggRaw")
 TEXTS = CONTRACT_TEXTS + tuple(EXTRA_TEXTS)
+# #3380: the web takes a bag with slices left from its menu's second row (src/life.js take); Unreal's E has no menu
+TAKE_HINT = ("Högerklick: ta brödpåsen", "LT: ta brödpåsen")
 
 _SPOTS = json.loads(CONTRACT.read_text(encoding="utf-8"))
 BOARD_SPOTS, PLATE_SPOTS = len(_SPOTS["board"]["spots"]), len(_SPOTS["plate"]["spots"])  # (#2341: 9 and 6)
@@ -1448,6 +1453,7 @@ def build_functions(bp, me):
     g = g.fork(not_slice, y)
     holding = g.branch(g.op("Not_PreBool", A=p["HasHeld"]))
     no_bag = g.branch(is_(g, hit(g0), "BagId"))
+    taking = g.branch(g.op("Not_PreBool", A=g.get("TakeBag")))  # (#3380: BagKeys: the bag itself, not a slice)
     home = g.branch(both(g, valid(g, g.get("BagThing")), g.op("Greater_DoubleDouble", B=HOME_NEAR, A=g.op("Vector_Distance", V1=g.pure(
         "Actor:K2_GetActorLocation", target=g.get("BagThing")), V2=g.get("BagHome")))))
     # (an empty bag gives nothing: E takes it, as the web's take is the first allowed row then; the bin takes it)
@@ -1469,9 +1475,10 @@ def build_functions(bp, me):
     g.run(me + "Place")
     g.run(me + "Show")
     g.run(me + "SaveSandwich")
+    say_hud.notice(g, pad_input.words(g, me, *TAKE_HINT))  # (#3380: names the key, as the sausage pack's notice)
     g.ret(Used=True)
     y += 900
-    g = merge(g, [no_bag, home, empty], y)
+    g = merge(g, [no_bag, taking, home, empty], y)
     no_piece = g.branch(both(g, g.op("GreaterEqual_IntInt", A=g.get("QFound"), B=0),
                              g.op("Greater_IntInt", A=g.item(g.get("QKind"), g.op("Max", A=0, B=g.get("QFound"))), B=0)))
     g.set("HeldPiece", g.get("QFound"))
@@ -1631,8 +1638,34 @@ def build_functions(bp, me):
     g.fork(idle, 400).ret(Used=False)
 
 
+def bag_keys(bp, me):
+    """#3380: src/life.js take, the second row of the web's menu at a bread bag that gives slices. BagKeys(): the right mouse
+    button (the pad's LT) just pressed with an empty hand, not paused or in a menu, aimed (the hand's own view ray, Look) at
+    the bag: the hand's ordinary E (TryUse) with TakeBag set, so Use leaves the bag to the hand, which takes it (and refuses
+    it while a slice is held)."""
+    g, _ = pp.function(bp, "BagKeys")
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    g.branch(both(g, pad_input.key(g, pc, "RightMouseButton"), g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
+                  g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(valid(g, pawn))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
+    g.branch(valid(g, found))
+    hand = pp.cast_component(g, found, HAND)
+    holder = pp.class_path(HAND)
+    g.branch(both(g, g.get("Loaded"), g.get("HomeReady", holder, hand), g.op("Less_IntInt", A=g.get("Held", holder, hand), B=0),
+                  valid(g, g.get("BagThing"))))
+    g.run(holder + ":Look", hand)
+    g.branch(g.pure(me + "Is", result="Yes", Thing=g.get("HitActor", holder, hand), Id=g.get("BagId")))
+    g.set("TakeBag", True)
+    g.run(holder + ":TryUse", hand)
+    g.set("TakeBag", False)
+    inc(g, "BagTakes")
+
+
 def build_blueprint():
-    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), CONTRACT)
+    sources = (Path(__file__), Path(pp.__file__), Path(__file__).with_name("say_hud.py"), Path(pad_input.__file__), CONTRACT)
     signature = hashlib.sha256(b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)).hexdigest()
     bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
     if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
@@ -1660,12 +1693,16 @@ def build_blueprint():
     for name in VARIABLES:
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH) + ":"
+    pad_input.add_pad_active(bp)  # #3380: the hint names the pad's button
     build_functions(bp, me)
+    bag_keys(bp, me)  # #3380
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Setup", Time=0.25, bLooping=True)
     g.run(K + "K2_SetTimer", FunctionName="SyncSharedSlices", Time=0.2, bLooping=True)  # #2341
     g.run(K + "K2_SetTimer", FunctionName="FollowBoard", Time=0.1, bLooping=True)  # #3156
+    pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)  # #3380
+    g.run(me + "BagKeys")
     pp.compiled(bp)
     pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
     if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):

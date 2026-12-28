@@ -7,6 +7,8 @@
 3. The bread bag put down on the worktop: E gives a slice of bread into the empty hand (dispense), E at the board lays it
    on the next free spot; a second slice the same way (the first kept as a spare). With a slice in the hand a carry thing
    is not taken ("Lägg ifrån dig brödskivan först").
+3b. #3380: between the two, the right button at the bag with the empty hand takes the bag itself, its slices kept (refused
+   with a slice in the hand); E puts it back in the pantry and takes it there again; on the worktop E gives a slice.
 4. The butter knife: E at the slice refused without butter; E at the butter in the fridge door a dab; E at the slice spreads.
 5. The empty hand: E takes the cheese slice off the board, E at the bread puts it on (addTopping); the same with a cucumber
    slice; the second cucumber slice put down loose on the worktop and taken again onto the bread.
@@ -396,10 +398,30 @@ def run():
         report["piecesView"] = {"eye": [eye.x, eye.y, eye.z], "board": [flat.x, flat.y, flat.z], "yaw": board.get_actor_rotation().yaw}
         # 3. the bread bag on the worktop: a slice into the hand, laid on the board; twice
         yield from take("bag")
+        # its home: its own store slot in the export (the bag is already in the hand here)
+        row = next(i["store"] for i in MEASURE["carry"]["items"] if i["id"] == IDS["bag"])
+        slot = next(s_ for s_ in MEASURE["carry"]["stores"] if s_["id"] == row["id"])["slots"][row["slot"]]
+        bag_home, bag_from = u.Vector(*slot["location"]["unreal"]), st["last"]
         yield from put_down("bag")
         bag = grab("bag")
         spots = []
         for k in range(2):
+            if k == 1:
+                # 3b. #3380: the right button takes the bag with slices left (the web's menu row "ta brödpåsen")
+                yield from aim(bag.get_actor_location(), lambda h: h == bag, "the bag for the right button")
+                left, given = sw("BagLeft"), sw("Dispensed")
+                yield from press("RightMouseButton")
+                check("#3380: the right button at the bag takes it, its slices kept",
+                      held() == bag.get_attach_parent_actor() and sw("BagLeft") == left and sw("Dispensed") == given
+                      and not sw("InHand"), held=str(held()), left=sw("BagLeft"))
+                yield from look(*bag_from)
+                yield from press()
+                at = bag.get_attach_parent_actor().get_actor_location()
+                check("#3380: E puts the bag back in the pantry", held() is None and (at - bag_home).length() < 1,
+                      off=(at - bag_home).length(), at=list(at.to_tuple()), home=list(bag_home.to_tuple()), held=str(held()))
+                yield from take("bag")  # (at home E takes the bag itself)
+                yield from put_down("bag")
+                bag = grab("bag")
             yield from use_at(bag, lambda h: h == bag, f"the bag with the empty hand {k + 1}")
             check(f"#2341: E at the bag on the worktop gives slice {k + 1} into the hand (dispense)", sw("InHand") and sw("Exists")
                   and sw("BagLeft") == c["bag"]["slices"] - 1 - k and sw("Dispensed") == k + 1 and held() is None,
@@ -412,6 +434,10 @@ def run():
                 yield from use_at(knife_box, lambda h: h == knife_box, "the knife with the slice in the hand")
                 check("#2341: with a slice in the hand the knife is not taken", held() is None and sw("InHand")
                       and sw("LastRefusal") == "Lägg ifrån dig brödskivan först", refusal=sw("LastRefusal"))
+                yield from aim(bag.get_actor_location(), lambda h: h == bag, "the bag with the slice in the hand")
+                yield from press("RightMouseButton")
+                check("#3380: with a slice in the hand the right button does not take the bag", held() is None
+                      and sw("InHand") and sw("BagTakes") == 1, held=str(held()), takes=sw("BagTakes"))
             yield from use_at(grab("board"), board_hit, f"the board with slice {k + 1}")
             check(f"#2341: E at the board lays slice {k + 1} on the next free spot", not sw("InHand") and sw("Where") == 0
                   and sw("Spot") == 5 + k and st["sw"].get_attach_parent_actor() == board, refusal=sw("LastRefusal"), spot=sw("Spot"))

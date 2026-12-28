@@ -3661,7 +3661,10 @@ and `tests/test_sandwich.py`.
 - **Input (#2341: the E).** `sandwich_hand.py` asks `Use(Held, HasHeld, Hit)` from `BPC_LundenHand.TryUse` (E, the web's
   first allowed action) after the toaster. E with the empty hand at the bread bag put down outside its pantry slot gives a
   slice of bread into the hand (`dispense`; crumbs by the bag); an empty bag is taken instead (the web's take is then the
-  first allowed row), for the bin. The slice in the hand goes onto the board or a plate with E
+  first allowed row), for the bin. A bag with slices left is taken from outside the pantry with the right mouse button (the
+  pad's LT) and an empty hand (#3380, `BagKeys` each tick; the web's menu row "ta brödpåsen", as the sausage pack's right
+  button is its menu row "stänga"): it sets `TakeBag` and runs the hand's `TryUse`, so `Use` leaves the bag to the hand,
+  which needs no rebuild. The notice of a slice names the key. The slice in the hand goes onto the board or a plate with E
   (`putOn`, the carrier's first free spot, the carrier used) or is put down loose where the view meets a carry surface
   (`Where` 2, turned as the view). The cheese and the cucumber are put on the board with E (the hand releases them on its
   first free spot; the cucumber only on spot 0). The cheese slicer at the cheese on the board (or the board) lays a 12 g
@@ -3723,8 +3726,8 @@ and `tests/test_sandwich.py`.
   and while it is there (or in the hand) the other slices cannot be swapped in, nor a new one taken from the bag ("Ta ut
   brödet ur brödrosten först"); a pocketed plate does not hide its slices; E cuts one cucumber slice (the web's "skära tre
   skivor" is a second row of its menu); a block riding the board goes with it wherever it goes (into the rack too, as the
-  web's children); any carry surface counts as a worktop; the bag is opened without a first E, and a bag with slices left that lies outside the pantry cannot be taken
-  with E (the web's "ta brödpåsen" is a row of its menu; as the sausage pack outside the fridge); no chop sounds or
+  web's children); any carry surface counts as a worktop; the bag is opened without a first E (so there is no closed bag that E takes, and no "stänga brödpåsen"); E never takes a
+  bag with slices left that lies outside the pantry (the right button does, #3380); no chop sounds or
   animations, no end-of-cucumber waste.
 - **The board gets dirty (#2341).** A slice of bread laid on it leaves it used, a cheese or cucumber slice dirty with three
   juice stains (`BPC_LundenDishes`, as `src/life.js` and `src/cooking.js` `cut` / `slice`); it is washed at the kitchen tap.
