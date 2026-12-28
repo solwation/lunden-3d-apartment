@@ -324,7 +324,7 @@ def run():
         c1 = yield from flush()
         check("a teleport into the flat counts no metres or steps", (c1.get("metres", 0), c1.get("steps", 0))
               == (c0.get("metres", 0), c0.get("steps", 0)), before=c0, after=c1)
-        start = time.monotonic()
+        start = u.GameplayStatics.get_time_seconds(game)  # (#3355: game time; -FixedFps runs it slower than the wall clock)
         for _ in range(150):
             pawn.add_movement_input(u.Vector(1, 0, 0), 1.0)
             yield
@@ -337,7 +337,7 @@ def run():
         result["walk"] = {"walked": walked, "metres": metres, "steps": steps, "seconds": c2.get("seconds", 0)}
         check("walking counts metres", abs(metres - walked) < 0.2 and metres > 0.8, walk=result["walk"])
         check("a step every stride", abs(steps - metres // STRIDE_WALK) <= 1 and steps >= 1, walk=result["walk"])
-        check("time in the flat", c2.get("seconds", 0) >= int(time.monotonic() - start) - 1, walk=result["walk"])
+        check("time in the flat", c2.get("seconds", 0) >= int(u.GameplayStatics.get_time_seconds(game) - start) - 1, walk=result["walk"])
         yield from wait(20)
         yield from place(*UPPER, 3.25)
         yield from place(*HALL, 0)
@@ -351,7 +351,7 @@ def run():
         yield from place(-30.0, 23.0, -3.0)  # the garage's west hall (GARAGE.rects hallW)
         yield from place(-18.2, 11.0, 0.0)  # Hus L's lift car at the entrance floor (CORE.lift)
         yield from place(*HALL, 0)
-        c4 = counters(stats)[0]
+        c4 = yield from flush()  # (#3355: the visits are saved at the next Flush, not at once)
         places = sorted(k[len("seen.visited."):] for k in c4 if k.startswith("seen.visited."))
         result["rooms"] = places
         check("#2876: the garage and the lift count as rooms, the living room not again", "g:Garage" in places and "g:Hiss" in places
