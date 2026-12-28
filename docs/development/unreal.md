@@ -3273,8 +3273,15 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   disc that turns 1440° about its upright axis over 2.6 s (an ease-out cubic for the web's cubic-bezier, drawn as the
   disc's width), "NIVÅ n" and the name, scaled in and faded out as `medal-in`, with `sfx.medal` baked with the web's
   numbers (`SW_LundenMedal`, in 2D). One that loses the screen goes back to the head of the queue. Levels from the server
-  (`TakeMedals`) never spin. The disc shows the level's number, not the medal's emoji (the UI font has none). There is no
-  bonus line, because Unreal has no score. A seventh queued level is dropped; the web puts it on the badge line.
+  (`TakeMedals`) never spin. The disc shows the level's number, not the medal's emoji (the UI font has none). A seventh
+  queued level is dropped (its points are still paid); the web puts it on the badge line.
+- **Medal bonus (#3160).** `stats-contract.mjs` writes each medal's `bonuses` from the web's `bonusFor(level, medal)` (10, 15,
+  23 … on the step curve; the Kattspårare medal 500 × the level). `ApplyBump` pays, before it writes a level it reaches, the
+  bonuses of every level from the stored level + 1 to the new one into the counter `medalPoints` (`SCORE.each.medalPoints`,
+  so the score total and its "+n" rise), as `src/medals.js` `evaluate` does through `bump('medalPoints', n)`: each level pays
+  once, a jump of two levels pays both, and a level from the server (`TakeMedals`) pays nothing, so only the levels above it
+  pay later. The spinning medal shows the paid points as the web's `.medal-bonus` line, "+n poäng" (grouped, bold, #ffd75e).
+  Test: `tests/test_score.py` step 7 (`-WithRhi`). Results: [#3160 verification](../verification/3160/README.md).
 - **Cats found (#2876).** `BPC_LundenStats.CatFound(Breed, Label, Rare, Kitten)` is `src/stats.js` `catFound`:
   `cats`, `byBreed.<breed>`, `byVariant.<label>` (`catLabel`: a huskatt's coat, else "breed (coat)"), `rare`,
   `things.coats` (for `SCORE.first.coats`) and `kittens`. The indoor cat calls it (`CountCat`) for every new cat that
@@ -3299,7 +3306,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   features are ported. Up to 2 s of walking and time since the last `Flush` is lost at a
   player switch (quitting flushes them); the metres row shows whole metres (the web rounds). The time in a visited flat, the stairwell or the
   playroom counts nothing (the web counts the playroom). No emoji (the UI font has none), no
-  progress bar and no medal bonus points yet (#3160). A removed player's board row
+  progress bar. A removed player's board row
   stays on the server, as on the web.
 - **Score total (#3252, `score_total.py`).** `score-contract.mjs` (`--check`) writes `score-contract.json` from `SCORE`
   (`each`; `first` / `again`, less `tasks`, paid per task below; `visited` is the rooms of `place_visits.py`; the
@@ -3317,8 +3324,9 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   as sv-SE), a rise as "+n" for 1.8 s (summed while it shows) and a penalty as "−n words" for 2.6 s. The
   ducks', the gym's and the dance's points have a ceiling per local day (#3011): `Bump` calls `CreditDaily`, which adds the
   counts still within `daily` to `credited.<key>`, and only those score (`creditDuckFeeds`, `creditGym`, `creditDance`);
-  counts from before it score nothing. `danceSeconds` comes from the clubhouse's dances (#3026). Found breeds score as `byBreed.<breed>` and coats as `first.coats` (#2876). *Not counted yet:* secrets,
-  the fish quest's 150 and the medal bonus (#3160); their features add them to this total.
+  counts from before it score nothing. `danceSeconds` comes from the clubhouse's dances (#3026). Found breeds score as `byBreed.<breed>` and coats as `first.coats` (#2876). The medal bonus
+  (`medalPoints`, #3160) is paid by `ApplyBump` (see the medal bonus above). *Not counted yet:* secrets and the fish
+  quest's 150; their features add them to this total.
   Test: `tests/test_score.py` (`-WithRhi`). Results: [#3252 verification](../verification/3252/README.md).
 - **Home deductions (#3129).** `build_stats.penalize_function(bp)` gives a feature's Blueprint `PenalizeScore(Key)`, which
   calls `Penalize` on the local player's component, as main.js calls `penalize`. The contract's `penalties` are keyed by

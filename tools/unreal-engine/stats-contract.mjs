@@ -1,11 +1,11 @@
 // The web's own statistics and medal tiers for the Windows game (#2644, part of #2343).
 // Writes stats-contract.json from src/medalcatalog.js (every medal, its counter and the counter value of each of its
-// MAX_LEVEL levels from thresholdOf), the stat rows of src/stats.js statRows that the Windows game can count today and
+// MAX_LEVEL levels from thresholdOf, and its bonus points per level from bonusFor), the stat rows of src/stats.js statRows that the Windows game can count today and
 // the movement rules of the counted footsteps, stairs and time at home (#2876).
 // build_stats.py reads the JSON; `node tools/unreal-engine/stats-contract.mjs --check` fails when the web changed.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { MEDALS, MAX_LEVEL, thresholdOf, levelOf } from '../../src/medalcatalog.js';
+import { MEDALS, MAX_LEVEL, thresholdOf, levelOf, bonusFor } from '../../src/medalcatalog.js';
 import { BICYCLE, CAT_TAIL_UP, CORE, CORE_A, CORE_B, CORE_C, FISHING, GARAGE, PLAYER, SCORE, SECRET, SWIM, WEATHER } from '../../src/config.js';
 import { COUNTERS } from '../../src/boardcatalog.js';
 
@@ -17,7 +17,9 @@ const sources = Object.fromEntries(files.map(path => [path, hash(read(path))]));
 const medals = MEDALS.map(m => {
   const thresholds = Array.from({ length: MAX_LEVEL }, (_, i) => thresholdOf(m, i + 1));
   thresholds.forEach((t, i) => { if (levelOf(m, t) !== i + 1) throw new Error(`${m.id}: level ${i + 1} is not reached at ${t}`); });
-  return { id: m.id, counter: m.counter, name: m.name, unit: m.unit, secret: !!m.secret, thresholds };
+  // #3160: bonusFor(level, medal), the points src/medals.js pays through stats.medalPoints for each level reached live
+  const bonuses = Array.from({ length: MAX_LEVEL }, (_, i) => bonusFor(i + 1, m));
+  return { id: m.id, counter: m.counter, name: m.name, unit: m.unit, secret: !!m.secret, thresholds, bonuses };
 });
 
 // The rows of src/stats.js statRows whose counters the Windows game counts (the label without its emoji), in the web's

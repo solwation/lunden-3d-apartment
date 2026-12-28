@@ -90,6 +90,7 @@ METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump",
     medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS + place_visits.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
+MEDAL_POINTS = "medalPoints"  # #3160: src/stats.js counter of the medal bonus (SCORE.each.medalPoints)
 
 
 def counter_of(m):
@@ -277,10 +278,19 @@ def component_functions(bp, save_class, contract):
     reached = g.pure(ME + "LevelOf", result="Level", Index=index, Value=lget(g, "Total"))
     have = found(g, g.get("MedalLevels", sg, p["Stats"]), medal)
     g.branch(g.op("Greater_IntInt", A=reached, B=have))
+    # #3160: src/medals.js evaluate pays bonusFor(l) for every level from have + 1 to reached through stats.medalPoints
+    # (SCORE.each), before the level is written, so each level pays once; a level from the server (TakeMedals) never pays.
+    # MedalBonusSums holds MaxLevel + 1 running sums per medal (from 0).
+    local(g, "Bonus", pp.INT, "0")
+    row = g.op("Multiply_IntInt", A=index, B=g.op("Add_IntInt", A=g.get("MaxLevel"), B=1))
+    paid = g.item(g.get("MedalBonusSums"), g.op("Add_IntInt", A=row, B=g.op("Min", A=have, B=g.get("MaxLevel"))))
+    lset(g, "Bonus", g.op("Subtract_IntInt", A=g.item(g.get("MedalBonusSums"), g.op("Add_IntInt", A=row, B=reached)), B=paid))
     g.run(MAP + "Map_Add", TargetMap=g.get("MedalLevels", sg, p["Stats"]), Key=medal, Value=reached)
     day = g.pure(ME + "Today", result="Day")
     g.run(MAP + "Map_Add", TargetMap=g.get("MedalDates", sg, p["Stats"]), Key=medal, Value=day)
-    g.run(ME + "QueuePop", Name=g.item(g.get("MedalNames"), index), Level=reached)  # #2877: reached live, it spins
+    g.run(MAP + "Map_Add", TargetMap=counters, Key=MEDAL_POINTS,
+          Value=g.op("Add_IntInt", A=found(g, counters, MEDAL_POINTS), B=lget(g, "Bonus")))
+    g.run(ME + "QueuePop", Name=g.item(g.get("MedalNames"), index), Level=reached, Bonus=lget(g, "Bonus"))  # #2877: reached live, it spins
 
     score_total.credit(bp, types.SimpleNamespace(**globals()), save_class)  # #3011: the daily ceilings, called by Bump
 
@@ -875,6 +885,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"MedalIds": STRINGS, "MedalNames": STRINGS, "MedalUnits": STRINGS, "MedalCounters": STRINGS,
                       "MedalSecret": pp.array(pp.BOOL), "MedalThresholds": pp.array(pp.INT), "MaxLevel": pp.INT,
+                      "MedalBonusSums": pp.array(pp.INT),  # #3160
                       "RowLabels": STRINGS, "RowCounters": STRINGS, "Months": STRINGS, "CounterOf": WORDS,
                       "Listener": pp.BP.get_object_reference_type(u.Actor.static_class()),
                       # #2876: the prefix before a row's value, its parts (PartRows: the row each belongs to) and the shower
@@ -898,13 +909,14 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                       "BoardsDeadline": pp.REAL, "StartedAs": pp.STRING})
     pp.BP.set_blueprint_variable_instance_editable(bp, "Moved", True)  # (test_stats sets a hitch's move)
     medal_pop.variables(bp)  # #2877
-    medal_pop.functions(bp)
+    medal_pop.queue_function(bp)  # (ApplyBump calls QueuePop)
     score_total.variables(bp, score_widget.generated_class())  # #3252
     football_credits.variables(bp)  # #2876
     gym_pump.variables(bp)  # #3011
     place_visits.variables(bp)  # #2876
     component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
+    medal_pop.tick_function(bp)  # (after Grouped, for its "+n poäng")
     cat_found(bp)
     secret_found(bp, save_class)  # #2837
     football_credits.functions(bp, types.SimpleNamespace(**globals()), save_class)
@@ -920,6 +932,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("MedalUnits", [m["unit"] for m in medals]), ("MedalCounters", [m["counter"] for m in medals]),
                        ("MedalSecret", [m["secret"] for m in medals]),
                        ("MedalThresholds", [t for m in medals for t in m["thresholds"]]), ("MaxLevel", contract["maxLevel"]),
+                       ("MedalBonusSums", [sum(m["bonuses"][:n]) for m in medals for n in range(contract["maxLevel"] + 1)]),  # #3160
                        ("RowLabels", [r["label"] for r in contract["rows"]]), ("RowCounters", [r["counter"] for r in contract["rows"]]),
                        ("RowFormats", [r["format"] for r in contract["rows"]]),
                        ("RowOptional", [r["optional"] for r in contract["rows"]]),
@@ -1108,7 +1121,7 @@ def main(argv):
     m = json.loads(path.read_text(encoding="utf-8"))
     ids = counter_of(m)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    if contract["formatVersion"] != 2 or "boardCounters" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] for m in contract["medals"]):
+    if contract["formatVersion"] != 2 or "boardCounters" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] or len(m.get("bonuses", [])) != contract["maxLevel"] for m in contract["medals"]):
         raise RuntimeError("Invalid stats contract")
     moves, swings = movement_of(m, contract), swings_of(m)
     visits = place_visits.data(m, contract)  # #2876

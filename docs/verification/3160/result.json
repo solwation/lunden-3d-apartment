@@ -1,0 +1,131 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "fixture_saved": {
+      "ok": true,
+      "detail": "LundenStats-4E4CF2C646E610553FF73BA050031CAB"
+    },
+    "raw_matches_web": {
+      "ok": true,
+      "detail": "Unreal 356.14, web 356.14 (target 4.0)"
+    },
+    "total_matches_web": {
+      "ok": true,
+      "detail": "Unreal 356, web 356"
+    },
+    "hud_line": {
+      "ok": true,
+      "detail": "'Poäng 356'"
+    },
+    "hit_adds": {
+      "ok": true,
+      "detail": "361, 'Poäng 361  +5'"
+    },
+    "penalty_taken": {
+      "ok": true,
+      "detail": "take 2, total 359, 'Poäng 359  −2 Träffad!'"
+    },
+    "distinct_things": {
+      "ok": true,
+      "detail": "doors 6, things 4"
+    },
+    "daily_ceilings": {
+      "ok": true,
+      "detail": "[5.0, 25.000000000000057, 0.0, 120.0, 0.0, 4.0]"
+    },
+    "tasks_pay_into_total": {
+      "ok": true,
+      "detail": "rises [15, 10, 25], repeat 0"
+    },
+    "tasks_match_web": {
+      "ok": true,
+      "detail": "53 vs web 53, {'makeBed': 2, 'washDish': 1, 'snackClean': 1}, 'Poäng 542  +15'"
+    },
+    "medal_start_clean": {
+      "ok": true,
+      "detail": "{'falls': 0, 'burnt': 0, 'rounds': 0}"
+    },
+    "medal_live_pays_once": {
+      "ok": true,
+      "detail": "{'paid': (10, 10.0), 'queued': [10], 'levels': 1}"
+    },
+    "medal_pop_bonus_line": {
+      "ok": true,
+      "detail": "'+10 poäng'"
+    },
+    "medal_no_double_pay": {
+      "ok": true,
+      "detail": "[(0, 0.0), (0, 0.0)]"
+    },
+    "medal_two_levels_pay_both": {
+      "ok": true,
+      "detail": "{'paid': (1500, 1500.0), 'queued': [1500]}"
+    },
+    "medal_server_level_never_pays": {
+      "ok": true,
+      "detail": "{'added': 1, 'level': 2, 'paid': 0, 'queued': 0, 'reach': (0, 0.0), 'next': (23, 23.0)}"
+    }
+  },
+  "shots": {
+    "unreal-score-plus": "Poäng 361  +5",
+    "unreal-score-minus": "Poäng 359  −2 Träffad!",
+    "unreal-score-task": "Poäng 542  +15",
+    "unreal-score-tasks-done": "Poäng 580  +53",
+    "unreal-medal-bonus": "Poäng 580"
+  },
+  "slot": "LundenStats-4E4CF2C646E610553FF73BA050031CAB",
+  "raw": 356.14,
+  "total": 356,
+  "credited": 4.0,
+  "want": 356.14,
+  "task_line": "Poäng 542  +15",
+  "tasks_done_line": "Poäng 580  +53",
+  "task_rises": [
+    15,
+    10,
+    25
+  ],
+  "task_repeat": 0,
+  "task_total": 53,
+  "task_counts": {
+    "makeBed": 2,
+    "washDish": 1,
+    "snackClean": 1
+  },
+  "task_bonus": 15,
+  "medal_live": {
+    "paid": [
+      10,
+      10.0
+    ],
+    "queued": [
+      10
+    ],
+    "levels": 1
+  },
+  "medal_pop_bonus": "+10 poäng",
+  "medal_jump": {
+    "paid": [
+      1500,
+      1500.0
+    ],
+    "queued": [
+      1500
+    ]
+  },
+  "medal_server": {
+    "added": 1,
+    "level": 2,
+    "paid": 0,
+    "queued": 0,
+    "reach": [
+      0,
+      0.0
+    ],
+    "next": [
+      23,
+      23.0
+    ]
+  }
+}

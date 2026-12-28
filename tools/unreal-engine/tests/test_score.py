@@ -10,6 +10,10 @@
 6. #2343: the daily tasks pay into the total through BPC_LundenTasks.CompleteGoal: a day of makeBed, washDish and
    snackClean (first rewards and the whole-set bonus), every goal again (nothing more), the next day makeBed again (again):
    the total rises by the fixture's `tasks.points`, the web's rawScore share for the same counts, and the line shows "+15".
+7. #3160: the medal bonus (src/medals.js evaluate, bonusFor from stats-contract.json `bonuses`): a level reached live pays
+   its bonus once into `medalPoints` and the total, and the spinning medal reads "+n poäng" (a picture); more of the
+   counter (the slot read again at every Bump) pays nothing more; a jump of two levels pays both; a level from the server
+   (TakeMedals) pays nothing and does not spin, and only the next level above it pays.
 Run:  copy tools\\unreal-engine\\tests\\test_score.py unreal\\Lunden\\Content\\Python\\
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_score
 Writes Saved/Score3252/result.json and pictures; logs LUNDEN_SCORE_TEST_OK.
@@ -29,6 +33,7 @@ import save_isolation  # noqa: E402
 MAP = "/Game/Lunden/Maps/L_Lunden"
 C = json.loads((TOOLS / "score-contract.json").read_text(encoding="utf-8"))
 STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
+MEDALS = {m["id"]: m for m in json.loads((TOOLS / "stats-contract.json").read_text(encoding="utf-8"))["medals"]}
 TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
 GOALS = {t["id"]: [g["id"] for g in t["goals"]] for t in json.loads((TOOLS / "tasks-contract.json").read_text(encoding="utf-8"))["tasks"]}
 OUT = PROJECT / "Saved/Score3252"
@@ -150,10 +155,11 @@ def run():
               and after.get("things.doors", 0) - before.get("things.doors", 0) == 2,
               f"doors {after.get('doors')}, things {after.get('things.doors')}")
         # 5. #3011: the day's ceilings: every repetition and feed counts, the score takes `daily` of them per day
-        def add(key, n):
-            old = stats().call_method("RawScore", (stats().call_method("LoadStats"),))
+        def add(key, n):  # (less a medal level's bonus the feeds reach, #3160: that is not under the ceiling)
+            old, bonus = stats().call_method("RawScore", (stats().call_method("LoadStats"),)), counters().get("medalPoints", 0)
             stats().call_method("Bump", (key, n))
-            return stats().call_method("RawScore", (stats().call_method("LoadStats"),)) - old
+            bonus = counters().get("medalPoints", 0) - bonus
+            return stats().call_method("RawScore", (stats().call_method("LoadStats"),)) - old - bonus
         before = counters()
         got = [add("gymReps", 5), add("gymReps", C["daily"]["gymReps"]), add("gymReps", 3), add("duckFeeds", 25), add("duckFeeds", 1)]
         sg = stats().call_method("LoadStats")
@@ -207,6 +213,53 @@ def run():
               f"rises {rises}, repeat {repeat}")
         check("tasks_match_web", counts == fx["counts"] and end - start == fx["points"]
               and f"+{firsts[0]}" in result["task_line"], f"{end - start} vs web {fx['points']}, {counts}, {result['task_line']!r}")
+
+        # 7. #3160: the medal bonus
+        def levels():
+            return {str(k): int(v) for k, v in stats().call_method("LoadStats").get_editor_property("MedalLevels").items()}
+
+        def raw():
+            return stats().call_method("RawScore", (stats().call_method("LoadStats"),))
+
+        def bump(counter, n):
+            old_points, old_raw = counters().get("medalPoints", 0), raw()
+            stats().call_method("Bump", (counter, n))
+            return counters().get("medalPoints", 0) - old_points, round(raw() - old_raw, 3)
+
+        falls, burnt, rounds = MEDALS["falls"], MEDALS["burnt"], MEDALS["outdoorcats"]
+        yield from frames(2.6)
+        start = {k: counters().get(m["counter"], 0) for k, m in (("falls", falls), ("burnt", burnt), ("rounds", rounds))}
+        check("medal_start_clean", start == {"falls": 0, "burnt": 0, "rounds": 0} and not levels().get("falls"), f"{start}")
+        live = bump("falls", falls["thresholds"][0])
+        queued = list(stats().get_editor_property("PopBonuses"))
+        result["medal_live"] = {"paid": live, "queued": queued, "levels": levels().get("falls")}
+        check("medal_live_pays_once", live == (falls["bonuses"][0], falls["bonuses"][0]) and levels().get("falls") == 1
+              and queued[-1:] == [falls["bonuses"][0]], f"{result['medal_live']}")
+        pop = yield from wait_for(lambda: stats().get_editor_property("Pop"), "The medal did not spin", 20)
+        words = str(pop.get_editor_property("Bonus").get_content().get_text())
+        result["medal_pop_bonus"] = words
+        check("medal_pop_bonus_line", words == f"+{falls['bonuses'][0]} poäng", repr(words))
+        u.SystemLibrary.execute_console_command(game, "slomo 0.05", pc)  # (hold it fully shown for the picture)
+        pop.call_method("Animate", (0.6,))
+        stats().set_editor_property("PopT", 0.6)
+        yield from shot("unreal-medal-bonus")
+        u.SystemLibrary.execute_console_command(game, "slomo 1", pc)
+        again = [bump("falls", 1), bump("falls", 2)]
+        check("medal_no_double_pay", again == [(0, 0), (0, 0)] and levels().get("falls") == 1, f"{again}")
+        jump = bump("outdoorCatRounds", 2)
+        want = rounds["bonuses"][0] + rounds["bonuses"][1]
+        result["medal_jump"] = {"paid": jump, "queued": list(stats().get_editor_property("PopBonuses"))}
+        check("medal_two_levels_pay_both", jump == (want, want) and levels().get("outdoorcats") == 2
+              and want in result["medal_jump"]["queued"], f"{result['medal_jump']}")
+        before, pops = counters().get("medalPoints", 0), len(stats().get_editor_property("PopNames"))
+        added = stats().call_method("TakeMedals", ("ok\tburnt:2:1 jan. 2026",))
+        server = {"added": added, "level": levels().get("burnt"), "paid": counters().get("medalPoints", 0) - before,
+                  "queued": len(stats().get_editor_property("PopNames")) - pops}
+        server["reach"] = bump("burnt", burnt["thresholds"][1])  # (the server's level 2: nothing to pay)
+        server["next"] = bump("burnt", burnt["thresholds"][2] - burnt["thresholds"][1])  # (level 3: only its own bonus)
+        result["medal_server"] = server
+        check("medal_server_level_never_pays", added >= 1 and server["level"] == 2 and server["paid"] == 0 and server["queued"] == 0
+              and server["reach"] == (0, 0) and server["next"] == (burnt["bonuses"][2], burnt["bonuses"][2]), f"{server}")
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
         if failures:
             raise RuntimeError("; ".join(failures))

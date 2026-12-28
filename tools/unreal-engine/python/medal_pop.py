@@ -4,17 +4,18 @@ src/audio.js sfx.medal). build_stats.py calls it; not run on its own.
 WBP_LundenMedalPop is the web's #medal-pop: a dark rounded box in the middle of the screen with a gold disc that turns about
 its upright axis (medal-spin: 1440 degrees over SHOW s, cubic-bezier(.3, .6, .3, 1), drawn as the disc's width, cos of the
 angle), "NIVÅ n" and the medal's name; the box comes in and goes (medal-in: scale .4 -> 1.06 -> 1 and opacity 0 -> 1 over
-the first 20 %, fading out over the last 15 %). Animate(T) poses it SHOW s long.
+the first 20 %, fading out over the last 15 %), and #3160's bonus line "+n poäng" (.medal-bonus). Animate(T) poses it
+SHOW s long.
 
 BPC_LundenStats:
-  QueuePop(Name, Level)  Bump's live level: one medal into the queue (at most MAX_QUEUE; the web puts a fuller queue's
-                         medal on the badge line instead, Unreal drops it: a deviation for a burst of seven levels).
+  QueuePop(Name, Level, Bonus)  Bump's live level and the points it paid (#3160): one medal into the queue (at most
+                         MAX_QUEUE; the web puts a fuller queue's medal on the badge line instead, Unreal drops it: a
+                         deviation for a burst of seven levels; its points are paid all the same).
   TickPop(Delta)         the web's tick: while nothing else holds the screen (no pause, no cursor: a menu or a window)
                          the next medal shows with sfx.medal; one that loses the screen goes back to the head of the queue,
                          and it is gone after SHOW s. Pops counts the medals shown (for the tests).
 Deviations: the web's disc carries the medal's emoji, which the UI font cannot draw; Unreal's shows the level's number.
-The bonus line ("+n poäng") is left out: the Windows game has no score yet, so it pays nothing. Levels restored from the
-server (TakeMedals) never spin, as on the web.
+Levels restored from the server (TakeMedals) never spin and never pay, as on the web.
 """
 import hashlib
 import math
@@ -27,6 +28,7 @@ from lift_audio import SAMPLE_RATE, Mix, write
 
 ROOT = "/Game/Lunden/Stats"
 POP = ROOT + "/WBP_LundenMedalPop"
+COMPONENT = ROOT + "/BPC_LundenStats"
 AUDIO = "/Game/Lunden/Generated/Stats/Audio"
 SOUND = "SW_LundenMedal"
 SPEC_TAG = "Lunden.MedalAudioSpec"
@@ -36,8 +38,10 @@ MAX_QUEUE = 6  # src/medals.js MAX_QUEUE
 UMG = "/Script/UMG."
 BOX = u.LinearColor(20 / 255, 35 / 255, 45 / 255, .78)  # #medal-pop .medal-box background
 GOLD = u.LinearColor(.76, .45, .045, 1)  # #e2b33c (the disc's radial gradient's middle) in linear
+BONUS = u.LinearColor(1, .680, .112, 1)  # #ffd75e (#medal-pop .medal-bonus) in linear
 VARIABLES = {"PopNames": pp.array(pp.STRING), "PopLevels": pp.array(pp.INT), "PopT": pp.REAL, "Pops": pp.INT,
-             "MedalSound": pp.BP.get_object_reference_type(u.SoundBase), "PopShown": pp.STRING, "PopShownLevel": pp.INT}
+             "MedalSound": pp.BP.get_object_reference_type(u.SoundBase), "PopShown": pp.STRING, "PopShownLevel": pp.INT,
+             "PopBonuses": pp.array(pp.INT), "PopShownBonus": pp.INT}  # #3160
 METHODS = ("QueuePop", "TickPop")
 
 
@@ -145,16 +149,18 @@ def build_widget(ensure_asset):
         text("Icon", "Disc", 44, bold=True, colour=u.LinearColor(.25, .13, .01, 1))
         text("Level", "Body", 13)
         text("Name", "Body", 18, bold=True)
+    if not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Bonus"):  # #3160 (also on a widget built before it)
+        text("Bonus", "Body", 15, bold=True, colour=BONUS)
 
     for method in ("Show", "Animate"):
         if pp.BP.find_graph(bp, method):
             pp.BP.remove_function_graph(bp, method)
-    # Show(Name, Level): the web's show() texts
-    g, p = pp.function(bp, "Show", [("Name", pp.STRING), ("Level", pp.INT)])
+    # Show(Name, Level, Bonus): the web's show() texts (Bonus: "+n poäng", grouped by the component)
+    g, p = pp.function(bp, "Show", [("Name", pp.STRING), ("Level", pp.INT), ("Bonus", pp.STRING)])
     for key, words in (("Icon", g.pure("KismetStringLibrary:Conv_IntToString", InInt=p["Level"])),
                        ("Level", g.pure("KismetStringLibrary:Concat_StrStr", A="NIVÅ ",
                                         B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=p["Level"]))),
-                       ("Name", p["Name"])):
+                       ("Name", p["Name"]), ("Bonus", p["Bonus"])):
         block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
         g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
 
@@ -187,14 +193,19 @@ def variables(bp):
     pp.BP.set_blueprint_variable_instance_editable(bp, "PopT", True)  # (the test holds a pose for its picture)
 
 
-def functions(bp):
-    """QueuePop and TickPop on BPC_LundenStats (after variables(bp))."""
-    pop = pp.class_path(POP)
-
-    g, p = pp.function(bp, "QueuePop", [("Name", pp.STRING), ("Level", pp.INT)])
-    full = g.branch(g.op("Less_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("PopNames")), B=MAX_QUEUE))
+def queue_function(bp):
+    """QueuePop on BPC_LundenStats (after variables(bp), before ApplyBump, which calls it)."""
+    g, p = pp.function(bp, "QueuePop", [("Name", pp.STRING), ("Level", pp.INT), ("Bonus", pp.INT)])
+    g.branch(g.op("Less_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("PopNames")), B=MAX_QUEUE))
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PopNames"), NewItem=p["Name"])
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PopLevels"), NewItem=p["Level"])
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PopBonuses"), NewItem=p["Bonus"])
+
+
+def tick_function(bp):
+    """TickPop on BPC_LundenStats (after the component's Grouped)."""
+    pop = pp.class_path(POP)
+    me = pp.class_path(COMPONENT) + ":"
 
     g, p = pp.function(bp, "TickPop", [("Delta", pp.REAL)])
     pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
@@ -215,20 +226,25 @@ def functions(bp):
     l.set("Pop", None)
     l.run("KismetArrayLibrary:Array_Insert", TargetArray=l.get("PopNames"), NewItem=l.get("PopShown"), Index=0)
     l.run("KismetArrayLibrary:Array_Insert", TargetArray=l.get("PopLevels"), NewItem=l.get("PopShownLevel"), Index=0)
+    l.run("KismetArrayLibrary:Array_Insert", TargetArray=l.get("PopBonuses"), NewItem=l.get("PopShownBonus"), Index=0)
     # nothing showing: the next one, while the screen is free
     n = g.fork(showing, 900)
     n.branch(n.op("BooleanAND", A=free, B=n.op("Greater_IntInt", A=n.pure("KismetArrayLibrary:Array_Length",
                                                                             TargetArray=n.get("PopNames")), B=0)))
     n.set("PopShown", n.item(n.get("PopNames"), 0))
     n.set("PopShownLevel", n.item(n.get("PopLevels"), 0))
+    n.set("PopShownBonus", n.item(n.get("PopBonuses"), 0))
     n.run("KismetArrayLibrary:Array_Remove", TargetArray=n.get("PopNames"), IndexToRemove=0)
     n.run("KismetArrayLibrary:Array_Remove", TargetArray=n.get("PopLevels"), IndexToRemove=0)
+    n.run("KismetArrayLibrary:Array_Remove", TargetArray=n.get("PopBonuses"), IndexToRemove=0)
     made = n.named("UserInterface|CreateWidget")
     pp.feed(made, "Class", pop)
     pp.feed(made, "OwningPlayer", pc)
     n.step(made)
     n.set("Pop", pp.out(made, "ReturnValue"))
-    n.run(pop + ":Show", n.get("Pop"), Name=n.get("PopShown"), Level=n.get("PopShownLevel"))
+    bonus = n.pure("KismetStringLibrary:Concat_StrStr", B=" poäng", A=n.pure(
+        "KismetStringLibrary:Concat_StrStr", A="+", B=n.pure(me + "Grouped", result="Text", Value=n.get("PopShownBonus"))))
+    n.run(pop + ":Show", n.get("Pop"), Name=n.get("PopShown"), Level=n.get("PopShownLevel"), Bonus=bonus)
     n.set("PopT", 0)
     n.run(pop + ":Animate", n.get("Pop"), T=0)
     n.run(UMG + "UserWidget:AddToViewport", n.get("Pop"), ZOrder=44)
