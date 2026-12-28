@@ -4187,14 +4187,26 @@ Pingping, the penguin cushion between the pillows of the big bed (`src/pingping.
   squeaks (`sfx.squeak`, baked with the middle of its pitch range) and `PINGPING.hearts` hearts rise from 0.75 of his
   height (`BP_LundenPingpingHearts`: the kiss's heart planes and graphs, `kiss_effects.py`, at the hug's scale). Each
   hug counts `pingpingHugs`. `WBP_LundenPingpingPrompt` shows "Högerklick: krama" (pad: "LT: krama") while he is held.
+- **Djurboken (#3383).** `export-bestiary.js` imports `src/pingping.js`, so his web card `figure:pingping` (no. 65,
+  family figures) is in the book's cards; `build_bestiary.py` watches the carry actor `furn_pingping` 12 cm over his
+  origin (`src/bestiaryworld.js`), so he is seen by sight. Every hug runs `Discover`: the controller's book's `Record`
+  (`figure:pingping`, `hug`, 1), as `discoverCreature(…, 'hug')`, so the first hug finds him and the card counts the hugs.
+- **Shared room (#3383).** `held_kinds.py` sends him as `hi: 'plush'` (`src/heldcategory.js`: `handPose` 'hug'), so
+  other players see the web ghost's soft toy in both arms (`avatar-held.json` `plush`, already shown by `BP_LundenPeer`
+  and passed by the launcher; no launcher release needed). As on the web, the hug itself (squash, squeak, hearts) stays
+  local.
+- **Soft tops (#3383).** As main.js (`item.soft || !h.object.userData.soft`), he may be put down on a bed or a sofa:
+  `hand_soft.py` appends the export's soft tops (`interaction.indoorCats.carry.soft`, the carried cat's) to the hand's
+  tops after the hard ones (`TopSoft`), marks the contract's `soft` item (`ItemSoft`), and `FindSpot` takes a soft top
+  only while a soft thing is held. *Deviation:* a soft top of a moved sofa stays where the export had it (FollowTops
+  moves the hard tops only).
 - **Deviations / not ported.** The arms stay at his held grips while he is squashed (the web's grips follow the
-  model); Djurboken's discovery on the first hug (`discoverCreature('figure:pingping')`) and his card; a hug seen by the
-  other players in the shared room; putting him down on a soft surface (a bed or a sofa: the carry export leaves soft
-  tops out). A left click with nothing in focus does what it does for any held thing in Unreal, not a hug.
+  model). A left click with nothing in focus does what it does for any held thing in Unreal, not a hug.
 
 ```text
 node tools/unreal-engine/pingping-contract.mjs [--check]
-the export (export-world.mjs) and sync-import.ps1, then build_hand.py (mode 8) and
+the export (export-world.mjs) and sync-import.ps1, then build_bestiary.py (#3383: the card), build_network.py (#3383:
+'plush'), build_hand.py (mode 8, the soft tops) and
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_pingping.py [--force | --check]
 then build_stats.py (the row) and build_player.py (the Pingping row)
 copy tools\unreal-engine\tests\test_pingping.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
@@ -13547,8 +13559,8 @@ processes) reads Kanel's photo from the album.
 - **Figures (#3183):** Santa (`santa:l1007`, hidden while he is away; his body parts do not block the sight line) and
   Olof (`car:olof`) have their web cards (`figure:santa`, `figure:olof`), seen by sight as the animals; their greetings
   count `greet` (`bestiary_greet.py`: `BookGreet` in their Blueprints calls the book's `Record`, so the versioned book
-  never refers to a generated class). Pingping is a carry item in Unreal since #3348 but not yet a figure with a card
-  (his first hug does not discover him).
+  never refers to a generated class). Pingping (`figure:pingping`, #3383) is seen by sight as his carry actor and
+  found by his first hug (`BPC_LundenPingping.Discover`, see [Pingping](#pingping-carried-and-hugged-3348)).
 
 ### Backdrop houses (#2323)
 

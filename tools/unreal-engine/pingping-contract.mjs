@@ -30,9 +30,12 @@ const LINES = {
     "if (this.hugT < 1) this.hugT = Math.min(1, this.hugT + dt / P.hugTime);",
     "this.hearts = new Hearts(scene, P.hearts);",
     "this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.045 * scale, map: heartTexture(), vertexColors: true, transparent: true,",
-    "const a = i * 2.39996, r = (0.05 + Math.random() * 0.1) * this.k;"],
+    "const a = i * 2.39996, r = (0.05 + Math.random() * 0.1) * this.k;",
+    "soft: true, // can go down on a bed or a sofa too",
+    "discoverCreature('figure:pingping', 'hug'); this.onHug?.();"],
   'src/main.js': [
     "if (pingping) pingping.onHug = () => bump('pingpingHugs');",
+    "&& (item.soft || !h.object.userData.soft)); // a bed / a sofa only for a plush toy (#269)",
     "const own = heldItem()?.useLabel && !heldItem().useAlt && !heldItem().clickIsUse ? ` · högerklick: ${heldItem().useLabel.toLowerCase()}` : ''; // (#443)"],
   'src/audio.js': [
     "  plush(pos) {\n    if (!ready()) return;\n    const t = ctx.currentTime, d = out(pos, 0.8);\n    noise(t, 0.16, d, { type: 'lowpass', freq: 900, gain: 0.18, attack: 0.02 });\n    tone(t, 0.1, d, { type: 'sine', from: 140, to: 80, gain: 0.08 });\n  },",
@@ -67,6 +70,11 @@ const contract = {
   texts: { prompt: 'Högerklick: krama', padPrompt: 'LT: krama' },
   open: { key: 'RightMouseButton', pad: 'Gamepad_LeftTrigger' },
   stats: { hugs: 'pingpingHugs' },
+  // #3383: every hug records the action on his Djurbok card (discoverCreature: seen and found, the hug counted)
+  card: { id: 'figure:pingping', action: 'hug' },
+  // #3383: `soft`: he may be put down on the soft tops (the beds and sofas among world.cupSurfaces, main.js), which the
+  // hard-top things skip; build_hand.py appends those tops (the export's indoorCats.carry.soft) to the hand's
+  soft: true,
 };
 
 const output = new URL('./pingping-contract.json', import.meta.url);

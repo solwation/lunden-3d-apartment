@@ -15,7 +15,7 @@ const card = (entry) => ({ id: entry.id, number: entry.no, name: entry.name, var
 export async function exportBestiary(courtyardCat) {
   await Promise.all([import('../../src/cat.js'), import('../../src/ducks.js'), import('../../src/squirrels.js'),
     import('../../src/paddock.js'), import('../../src/riverfish.js'), import('../../src/outdoorcats.js'), import('../../src/marks.js'),
-    import('../../src/santa.js'), import('../../src/olof.js')]); // #3183: figure:santa, figure:olof
+    import('../../src/santa.js'), import('../../src/olof.js'), import('../../src/pingping.js')]); // #3183: figure:santa, figure:olof; #3383: figure:pingping
   const id = catEntryId(courtyardCat.breed, courtyardCat.coat);
   const kanel = registry.get(id);
   if (!kanel) throw Error(`The courtyard cat has no Web bestiary card: ${id}`);
@@ -37,6 +37,6 @@ export async function exportBestiary(courtyardCat) {
     // Every web card of a ported family; build_bestiary.py shows those its watch list (the placed animals) can reach.
     cards: registry.list().filter((entry) => families.has(entry.family.id)).map(card),
     source: 'src/bestiaryworld.js BestiaryObserver; src/bestiarymetadata.js registerCats; src/ducks.js, src/squirrels.js, '
-      + 'src/paddock.js, src/riverfish.js, src/outdoorcats.js, src/marks.js, src/santa.js, src/olof.js creature(); src/catphoto.js CAT_PHOTO_FRAME; src/bestiaryphotos.js BestiaryPhotoQueue',
+      + 'src/paddock.js, src/riverfish.js, src/outdoorcats.js, src/marks.js, src/santa.js, src/olof.js, src/pingping.js creature(); src/catphoto.js CAT_PHOTO_FRAME; src/bestiaryphotos.js BestiaryPhotoQueue',
   };
 }

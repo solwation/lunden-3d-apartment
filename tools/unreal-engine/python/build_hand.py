@@ -33,6 +33,7 @@ import hand_bite  # noqa: E402  #2341
 import hand_look  # noqa: E402
 import hand_motion  # noqa: E402
 import hand_place  # noqa: E402
+import hand_soft  # noqa: E402  #3383
 import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
 import hand_stores  # noqa: E402
@@ -88,7 +89,7 @@ HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
 ACTOR = inventory.ACTOR
 VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "HeldRotation": pp.array(pp.ROT),
              "RestRotation": pp.array(pp.ROT), "RestLift": pp.array(pp.REAL), "GrabRadius": pp.array(pp.REAL),
-             "TopMin": pp.array(pp.VEC), "TopMax": pp.array(pp.VEC), "RugCentre": pp.array(pp.VEC), "RugHalf": pp.array(pp.VEC),
+             "TopMin": pp.array(pp.VEC), "TopMax": pp.array(pp.VEC), "TopSoft": pp.array(pp.BOOL), "ItemSoft": pp.array(pp.BOOL), "RugCentre": pp.array(pp.VEC), "RugHalf": pp.array(pp.VEC),
              "RugRound": pp.array(pp.BOOL), "Floors": pp.array(pp.REAL), "PlanMax": pp.VEC, "HoleMin": pp.VEC, "HoleMax": pp.VEC,
              "Reach": pp.REAL, "Grid": pp.REAL, "FloorGrid": pp.REAL, "Margin": pp.REAL, "Turn": pp.REAL,
              "Held": pp.INT, "HeldActor": ACTOR, "HeldBox": ACTOR, "HomeLocation": pp.array(pp.VEC),
@@ -135,7 +136,7 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, cont
             "FlashlightIndex": next((i for i, item in enumerate(items) if item["id"] == flashlight.get("id")), -1),
             "FlashlightCooldown": float(flashlight.get("cooldown", 0.0)), "LastFlashlightClick": -1.0,
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
-            "HomeKnown": [False] * n}.items():
+            "HomeKnown": [False] * n, **hand_soft.defaults(c)}.items():
         d.set_editor_property(name, v)
     # #3000: + the cue's arm; #3237: + the New Year flute's
     hand_arm.defaults(d, flute_hand.with_flute(cue_hand.with_cue(items)), meshes, rotator, materials, contract)
@@ -263,6 +264,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     nearer = g.op("BooleanOR", A=none, B=g.op("Less_DoubleDouble", A=along, B=g.get("SpotDistance")))
     g.branch(both(g, inside(g, along, 0, g.get("Reach")), inside(g, px, x0, x1), inside(g, py, y0, y1), nearer))
     g.branch(g.pure(me + ":TopShown", result="Shown", Top=index))  # #3352: a gated top only while its front rests in its state
+    soft = both(g, g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0), g.item(g.get("ItemSoft"), g.op("Max", A=g.get("Held"), B=0)))
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=g.item(g.get("TopSoft"), index)), B=soft))  # #3383: a bed / a sofa only for a soft thing
     g.set("SpotDistance", along)
     g.set("SpotTop", index)
 
@@ -878,7 +881,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
-    carry = m["interaction"]["carry"]
+    carry = hand_soft.extend(m["interaction"]["carry"], m)  # #3383: + the soft tops, after the hard ones
     flashlight = m["interaction"].get("flashlight", {})
     binoculars = m["interaction"].get("binoculars")  # #2897
     coffee = m["interaction"].get("coffee")
@@ -1001,7 +1004,7 @@ def main(argv):
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
                Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
                Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__), Path(flute_hand.__file__),
-               Path(say_hud.__file__), Path(hand_bite.__file__), Path(hand_tops.__file__))
+               Path(say_hud.__file__), Path(hand_bite.__file__), Path(hand_tops.__file__), Path(hand_soft.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     handwash = pp.ASSETS.does_asset_exist(handwash_hand.COMPONENT)

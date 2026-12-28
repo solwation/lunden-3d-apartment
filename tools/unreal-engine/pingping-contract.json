@@ -6,7 +6,7 @@
     "src/things.js": "8ed2fdffb64cfba47af5b23e2d81219f54183bbda2fa86d8395027a00965ea71",
     "src/audio.js": "68c7835eba80198313cb294863548111903b96bdb65c3e094116e1aee1f8e9ae",
     "src/config.js": "c851db169644d83b7faf02e87af1685721ea346ecec79f899124e64de0254e2b",
-    "tools/unreal-engine/pingping-contract.mjs": "b9a56fa09f82d4adc80cad173cdd215cef4e6cea2e5880d9683ba4ae1b45f990"
+    "tools/unreal-engine/pingping-contract.mjs": "a2f139d7e3bcd613fcfdf7141fe8c8d238483c55a00faec46ecd2ab68f6a40a1"
   },
   "id": "furn_pingping",
   "hug": {
@@ -96,5 +96,10 @@
   },
   "stats": {
     "hugs": "pingpingHugs"
-  }
+  },
+  "card": {
+    "id": "figure:pingping",
+    "action": "hug"
+  },
+  "soft": true
 }

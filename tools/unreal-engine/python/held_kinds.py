@@ -6,6 +6,7 @@ the ball travel as `h` and have no category; the flashlight is read from the han
 web's name in the export's carry items. An id no rule knows is the web's fallback, 'box'.
 #2355: a caught fish (river_fishing_kept_<n>) is 'fish' and a shark fin (river_fishing_fin_<n>, river_fishing_fin.py) is
 'sharkfin' (src/heldcategory.js isCaughtFish / isSharkFin), so other players see them in the hand.
+#3383: Pingping (furn_pingping, handPose 'hug') is 'plush': other players see a soft toy in both arms.
 """
 
 # (prefix, category); the first match wins. '' = nothing on `hi`.
@@ -15,7 +16,7 @@ RULES = (
     ("furn_remote_", "remote"), ("furn_book_", "book"), ("furn_watering_can", "tool"), ("furn_vacuum_", "tool"),
     ("furn_dishcloth", "tool"), ("furn_screwdriver_", "tool"), ("furn_binoculars", "binoculars"), ("furn_freezer_fries", "fries"),
     ("furn_fridge_chicken", "chicken"), ("furn_chickenpiece_", "drumstick"), ("furn_popcorn_", "popcorn"), ("furn_fridge_beer_", "bottle"), ("furn_harpoon", "harpoon"),
-    ("furn_spray_", "spray"),
+    ("furn_spray_", "spray"), ("furn_pingping", "plush"),  # #3383: src/heldcategory.js handPose 'hug' -> 'plush'
     ("furn_life_plates_", "plate"), ("furn_life_glasses_", "cup"), ("furn_life_utensils_", "tool"),
     ("furn_life_fridge_0", "food"), ("furn_life_fridge_1", "food"), ("furn_life_laundryBasket_", "bag"),
     ("furn_life_", "box"),  # (packages, the cutting board, jacket and shoes: no category of their own on the web)

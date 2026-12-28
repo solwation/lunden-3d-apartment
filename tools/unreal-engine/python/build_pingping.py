@@ -14,8 +14,9 @@ hugTime s he is pulled 10 cm in and 2 cm up and squashed (wider, lower, flatter 
 (sfx.squeak) and PINGPING.hearts hearts rise from 0.75 of his height (BP_LundenPingpingHearts: the kiss's hearts at the
 hug's scale 1). Each hug counts `pingpingHugs` (main.js), which the stats row "Kramar till Pingping" and the secret
 medal Pingpings bästis read. The prompt "Högerklick: krama" (pad "LT: krama") shows while he is held
-(WBP_LundenPingpingPrompt). Not ported: Djurboken's discovery on the first hug (discoverCreature 'figure:pingping'),
-a hug in the shared room, and the arms following the squash (they stay at his held grips).
+(WBP_LundenPingpingPrompt). #3383: every hug records 'hug' on his Djurbok card figure:pingping (discoverCreature: the
+first one finds him; BPC_LundenBestiary.Record on the controller's book, so the versioned book never names this class).
+Not ported: the arms following the squash (they stay at his held grips).
 """
 import hashlib
 import json
@@ -41,6 +42,7 @@ HEARTS = ROOT + "/BP_LundenPingpingHearts"
 PROMPT = ROOT + "/WBP_LundenPingpingPrompt"
 AUDIO = ROOT + "/Audio"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
+BOOK = "/Game/Lunden/Bestiary/BPC_LundenBestiary"  # #3383: the Djurbok (build_bestiary.py, versioned)
 TEXT_FONT = "/Game/Lunden/UI/Menu/F_LundenMenuRegular"
 REPO = Path(__file__).resolve().parents[3]
 PROJECT = REPO / "unreal/Lunden"
@@ -49,7 +51,7 @@ SPEC_TAG = "Lunden.PingpingSpec"
 UMG = "/Script/UMG."
 PC = "/Script/Engine.PlayerController"
 K, A, S, M = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "KismetMathLibrary:"
-C_FUNCTIONS = ("Holding", "Ensure", "Prompt", "Play", "Hug", "Squash", "Step", "CountStat", pad_input.FUNCTION)
+C_FUNCTIONS = ("Holding", "Ensure", "Prompt", "Play", "Hug", "Discover", "Squash", "Step", "CountStat", pad_input.FUNCTION)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 SOUND = pp.BP.get_object_reference_type(u.SoundBase.static_class())
 SAMPLE_RATE = 48000
@@ -119,13 +121,31 @@ def build_sounds(c):
 
 # --- BP_LundenPingpingHearts: the kiss's hearts (kiss_effects.py) with the hug's count and scale --------------------------
 
+HEARTS_TAG = "Lunden.PingpingHeartsSpec"
+
+
+def hearts_stamp(c):
+    return hashlib.sha256(json.dumps(c["hearts"], sort_keys=True).encode() + Path(kiss_effects.__file__).read_bytes().replace(b"\r\n", b"\n")
+                          + Path(paddock_ponies.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def build_hearts(c):
     h = c["hearts"]
     count = int(h["count"])
     material = pp.ASSETS.load_asset(kiss_effects.HEART)
     if not material:
         raise RuntimeError(f"Missing {kiss_effects.HEART} (build_network_shared.py)")
+    stamp = hearts_stamp(c)
     if pp.ASSETS.does_asset_exist(HEARTS):
+        # #3383: deleting the hearts while the loaded component still names their class crashes the editor (DEADCLASS):
+        # keep them when their own inputs are unchanged (an untagged #3348 build is adopted), else drop the component first
+        old = pp.ASSETS.load_asset(HEARTS)
+        if pp.ASSETS.get_metadata_tag(old, HEARTS_TAG) in ("", stamp):
+            pp.ASSETS.set_metadata_tag(old, HEARTS_TAG, stamp)
+            pp.compiled(old)
+            return old
+        if pp.ASSETS.does_asset_exist(COMPONENT):
+            pp.ASSETS.delete_asset(COMPONENT)
         pp.ASSETS.delete_asset(HEARTS)
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
@@ -178,6 +198,7 @@ def build_hearts(c):
     tick = d.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
     d.set_editor_property("primary_actor_tick", tick)
+    pp.ASSETS.set_metadata_tag(bp, HEARTS_TAG, stamp)
     save(bp)
     return bp
 
@@ -243,7 +264,7 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
                       "HugT": R, "LastHug": R, "Hugs": pp.INT, "Plushes": pp.INT, "Squeaks": pp.INT, "Ready": pp.BOOL,
                       "Shown": pp.STRING, "PromptWords": pp.STRING, "PadPromptWords": pp.STRING, "HugKey": pp.STRING,
                       "HugTime": R, "Cooldown": R, "PullCm": R, "LiftCm": R, "SquashBy": R, "Across": R, "Up": R, "Depth": R,
-                      "HeartUpCm": R, "SqueakSound": SOUND, "PlushSound": SOUND,
+                      "HeartUpCm": R, "SqueakSound": SOUND, "PlushSound": SOUND, "CardId": pp.STRING, "CardAction": pp.STRING,
                       "Hearts": pp.BP.get_object_reference_type(hearts_cls), "Prompter": pp.BP.get_object_reference_type(prompt_cls)})
     for name in ("Hugs", "Plushes", "Squeaks", "Ready", "HugT", "Shown", "Hearts", "Actor"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -294,6 +315,13 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
     g, p = pp.function(bp, "Play", [("Sound", SOUND)])
     g.run("GameplayStatics:PlaySound2D", Sound=p["Sound"])
 
+    # Discover(): #3383 discoverCreature('figure:pingping', 'hug') on the local player's book (the controller's component)
+    g, _ = pp.function(bp, "Discover")
+    book = pp.class_path(BOOK)
+    found = g.pure("Actor:GetComponentByClass", target=controller(g), ComponentClass=book)
+    g.branch(g.pure(K + "IsValid", Object=found))
+    g.run(book + ":Record", target=pp.cast_component(g, found, BOOK), Id=g.get("CardId"), Action=g.get("CardAction"), Times=1)
+
     # Hug(): Pingping.onUse: the squash starts, the squeak, the hearts from 0.75 of his height, bump('pingpingHugs')
     g, _ = pp.function(bp, "Hug")
     g.set("HugT", 0.0)
@@ -301,6 +329,7 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
     g.set("Hugs", g.op("Add_IntInt", A=g.get("Hugs"), B=1))
     g.set("Squeaks", g.op("Add_IntInt", A=g.get("Squeaks"), B=1))
     g.run(me + "Play", Sound=g.get("SqueakSound"))
+    g.run(me + "Discover")  # (discoverCreature before onHug, as Pingping.onUse)
     g.run(me + "CountStat", Key=g.get("HugKey"), Amount=1)
     g.branch(g.pure(K + "IsValid", Object=g.get("Actor")))
     have = g.branch(g.op("Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Hearts"))))
@@ -389,6 +418,7 @@ def build_component(c, sounds, hearts_bp, prompt_bp):
                         "Cooldown": float(hug["cooldown"]), "PullCm": 100 * float(hug["pull"]), "LiftCm": 100 * float(hug["lift"]),
                         "SquashBy": float(hug["squash"]), "Across": float(hug["across"]), "Up": float(hug["up"]), "Depth": float(hug["depth"]),
                         "HeartUpCm": 100 * float(c["hearts"]["at"]) * float(c["height"]),
+                        "CardId": c["card"]["id"], "CardAction": c["card"]["action"],
                         "PromptWords": c["texts"]["prompt"], "PadPromptWords": c["texts"]["padPrompt"], "HugKey": c["stats"]["hugs"],
                         "SqueakSound": sounds["squeak"], "PlushSound": sounds["plush"]}.items():
         d.set_editor_property(name, value)
@@ -402,9 +432,9 @@ def check_export(c):
 
 
 def build(c):
-    for path in (pp.class_path(HAND), pp.class_path("/Game/Lunden/Stats/BPC_LundenStats")):
+    for path in (pp.class_path(HAND), pp.class_path("/Game/Lunden/Stats/BPC_LundenStats"), pp.class_path(BOOK)):
         if not u.load_class(None, path):
-            raise RuntimeError(f"Build {path} first (build_hand.py, build_stats.py)")
+            raise RuntimeError(f"Build {path} first (build_hand.py, build_stats.py, build_bestiary.py)")
     for path in (ROOT, AUDIO):
         if not pp.ASSETS.does_directory_exist(path):
             pp.ASSETS.make_directory(path)

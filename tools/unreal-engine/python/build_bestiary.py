@@ -59,6 +59,7 @@ DUCK = pp.class_path("/Game/Lunden/Outdoor/BP_LundenRiverDuck")  # river_ducks.p
 WANDS = pp.class_path("/Game/Lunden/Nerf/BP_LundenNerf")  # wand_magic.py: FlyActors and successful Magics
 INDOOR_CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")  # build_indoor_cats.py: Pets, Figure, FigureActors (#2656)
 SANTA_TAG, SANTA_PARTS, OLOF_TAG = "santa:l1007", "santa:part", "car:olof"  # #3183: build_santa.py, build_olof.py
+PINGPING_TAG = "furn_pingping"  # #3383: the export's carry item (export-home-things.js)
 KEY_SEPARATOR = "|"  # ActionKeys rows are "<card id>|<action>" (the web keeps row.actions[action] per card)
 
 
@@ -731,6 +732,9 @@ def watch_rows(measurements, spec):
     # #3183: the figures (src/bestiaryworld.js figure:santa 0.6 m over him, figure:olof 0.8 m over his seat): tags of
     # build_santa.py's controller (at his head, hidden while he is away) and build_olof.py's figure (hidden until he comes)
     rows += [(SANTA_TAG, "figure:santa", 0), (OLOF_TAG, "figure:olof", 80)]
+    # #3383: Pingping (src/bestiaryworld.js figure:pingping 0.12 m over his model): the hand's carry item, tagged by its id
+    if any(i["id"] == PINGPING_TAG for i in interaction["carry"]["items"]):
+        rows.append((PINGPING_TAG, "figure:pingping", 12))
     known = {c["id"] for c in spec["cards"]}
     missing = sorted({row[1] for row in rows} - known)
     if missing:
