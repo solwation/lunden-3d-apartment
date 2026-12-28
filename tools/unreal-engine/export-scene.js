@@ -872,6 +872,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   world.doors.forEach((d, i) => doorOf.set(d.object, { kind: 'door', owner: d, index: i }));
   for (const l of world.lids ?? []) if (l?.object && !doorOf.has(l.object)) doorOf.set(l.object, { kind: l.name === 'fönstret' ? 'window' : 'interactive', owner: l });
   for (const targets of visitStorage.values()) for (const owner of targets) doorOf.set(owner.object, { kind: 'interactive', owner });
+  // #3387: the visited flats' toilets (their lids, with the flush in unit.lids) are one node each, as L1007's, not loose parts
+  for (const unit of visitStorage.keys()) for (const l of unit.lids) if (l?.object && l.kind === 'lid' && l.flush && !doorOf.has(l.object)) doorOf.set(l.object, { kind: 'interactive', owner: l });
   const furnitureOf = new Map();
   for (const m of world.furniture.movable ?? []) if (!furnitureOf.has(m.object)) furnitureOf.set(m.object, m);
   const furnitureRoots = new Set(world.furniture.object.children);
