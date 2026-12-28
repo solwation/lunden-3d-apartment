@@ -11,6 +11,10 @@ The progress is written after every check to unreal/Lunden/Saved/Lunden/check-ba
 ({"checks": [{"name", "script", "seconds", "ok", "error"}], "done": bool}); sync-import.ps1 reads it to name the
 failing check (or the one that was running when the editor died) and to print each check's time.
 Ends with LUNDEN_CHECKS_OK.
+
+#3388: with --survey first, the checks only say which builders are stale: none stops the chain or fails the step, nothing
+is logged as an error, and the progress goes to Saved/Lunden/check-survey.json. sync-import.ps1 then builds only those.
+Ends with LUNDEN_SURVEY_OK.
 """
 
 import json
@@ -35,7 +39,8 @@ def write(report):
 class ErrorWatch:
     """Notes a Python error the running check logs without raising (the separate step failed on it as well)."""
 
-    def __init__(self):
+    def __init__(self, quiet=False):
+        self.quiet = quiet  # (#3388: a survey notes the error without logging it as one)
         self.lines = []
         self._stderr = sys.stderr
         self._log_error = u.log_error
@@ -47,14 +52,14 @@ class ErrorWatch:
             def write(self, text):
                 if text.strip():
                     watch.lines.append(text.strip())
-                return watch._stderr.write(text)
+                return len(text) if watch.quiet else watch._stderr.write(text)
 
             def __getattr__(self, name):
                 return getattr(watch._stderr, name)
 
         def log_error(message, *args, **kwargs):
             watch.lines.append(str(message))
-            return watch._log_error(message, *args, **kwargs)
+            return u.log(message) if watch.quiet else watch._log_error(message, *args, **kwargs)
 
         sys.stderr = Stderr()
         u.log_error = log_error
@@ -66,14 +71,14 @@ class ErrorWatch:
         return False
 
 
-def run_one(name, script):
+def run_one(name, script, quiet=False):
     path = HERE / script
     if not path.is_file():
         raise FileNotFoundError(f"{script} not found in {HERE}")
     argv = sys.argv
     sys.argv = [str(path), "--check"]
     try:
-        with ErrorWatch() as watch:
+        with ErrorWatch(quiet) as watch:
             try:
                 runpy.run_path(str(path), run_name="__main__")
             except SystemExit as stop:
@@ -85,13 +90,40 @@ def run_one(name, script):
         sys.argv = argv
 
 
+def survey(checks):
+    """#3388: every check, none stops the chain; the report's `ok: false` rows are the stale builders."""
+    global REPORT
+    REPORT = REPORT.with_name("check-survey.json")
+    report = {"checks": [], "done": False}
+    write(report)
+    for name, script in checks:
+        row = {"name": name, "script": script, "seconds": None, "ok": None, "error": None}
+        report["checks"].append(row)
+        write(report)
+        start = time.monotonic()
+        try:
+            run_one(name, script, quiet=True)
+            row["ok"] = True
+        except BaseException as exc:  # noqa: BLE001 - any failure means: build it
+            row.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:300])
+        row["seconds"] = round(time.monotonic() - start, 1)
+        write(report)
+        u.log(f"LUNDEN_SURVEY {name} {'current' if row['ok'] else 'stale: ' + row['error']}")
+    report["done"] = True
+    write(report)
+    u.log(f"LUNDEN_SURVEY_OK {sum(not r['ok'] for r in report['checks'])} of {len(checks)} stale")
+
+
 def main(entries):
+    surveying = entries[:1] == ["--survey"]
     checks = []
-    for entry in entries:
+    for entry in entries[1:] if surveying else entries:
         name, sep, script = entry.partition("=")
         if not sep or not name or not script.endswith(".py"):
             raise ValueError(f"expected <name>=<script.py>, got {entry!r}")
         checks.append((name, script))
+    if surveying:
+        return survey(checks)
     report = {"checks": [], "done": False}
     write(report)
     total = time.monotonic()

@@ -51,6 +51,10 @@
 .PARAMETER ChecksOnly
   #2981: run only the final checks and import_world.py --check on an already synced checkout (no seasons, import or
   builders); writes no sync stamp and runs no release gate. Combines with -SeparateChecks and -DryRun.
+.PARAMETER AllBuilders
+  #3388: run every builder, one editor start each, as before. The default runs the builders' own --check in one editor
+  first and starts only the stale ones and those without a --check, then asks once more, as a build can make another
+  builder stale. A checkout without a sync stamp, or a survey that fails, runs every builder as well.
 .PARAMETER DryRun
   Print what would run; no export, no Unreal.
 .EXAMPLE
@@ -70,7 +74,9 @@ param(
     # #2981: run the final checks the old way, one editor start each (the default runs them in one editor)
     [switch]$SeparateChecks,
     # #2981: run only the final checks (steps 4b and 5) on an already synced checkout; no sync stamp, no release gate
-    [switch]$ChecksOnly
+    [switch]$ChecksOnly,
+    # #3388: start every builder's editor as before (the default first asks all of them in one editor which are stale)
+    [switch]$AllBuilders
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -205,6 +211,51 @@ function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs
     if ($run.Code -ne 0) { Fail $name "run-python.ps1 $script exited $($run.Code); see the log named above" }
 }
 
+function Get-StaleBuilders([string[]]$builders) {
+    # #3388: the builders whose own --check fails, asked in one editor (run_checks.py --survey); $null when the survey
+    # itself did not finish, so the caller builds everything
+    $report = Join-Path $project.Dir 'Saved\Lunden\check-survey.json'
+    Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+    if ((Test-StepFreeSpace 'survey' $project.Dir) -or (Wait-StepFreeMemory 'survey')) { return $null }
+    Write-Host "[survey] run-python.ps1 -Summary tools/unreal-engine/python/run_checks.py --survey ($($builders.Count) builders in one editor)"
+    $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), '-Summary', 'tools/unreal-engine/python/run_checks.py', '--survey') +
+        @($builders | ForEach-Object { "$_=$_.py" })
+    if ($EngineDir) { $runArgs += @('-EngineDir', $EngineDir) }
+    Push-Location $root
+    try { $run = Invoke-StepProcess $ps $runArgs ($StepTimeoutMinutes * 60 + (Get-FreeMemoryLimits).WaitSeconds) } finally { Pop-Location }
+    $times.Add("survey $(Format-Duration $run.Seconds)")
+    $parsed = $null
+    if (Test-Path -LiteralPath $report) { try { $parsed = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json } catch { $parsed = $null } }
+    if (-not $parsed -or -not $parsed.done) {
+        Write-Host "[survey] did not finish (exit $($run.Code)): every builder runs" -ForegroundColor Yellow
+        return $null
+    }
+    $stale = @($parsed.checks | Where-Object { $_.ok -ne $true } | ForEach-Object { $_.name })
+    Write-Host "[survey] finished in $(Format-Duration $run.Seconds): $($stale.Count) of $($builders.Count) stale$(if ($stale.Count) { ": $($stale -join ', ')" })"
+    return , $stale
+}
+
+function Invoke-Builders([string[]]$builders) {
+    # the derived levels, in this order; build_rest_exit keeps its step name
+    $stepName = { param($b) if ($b -eq 'build_rest_exit') { 'rest-exit' } else { $b } }
+    $stampFile = Join-Path $project.Dir 'Content\Lunden\Generated\sync-stamp.json'
+    if ($DryRun -or $AllBuilders -or -not (Test-Path -LiteralPath $stampFile)) {
+        foreach ($b in $builders) { Invoke-UnrealStep (& $stepName $b) "$b.py" }
+        return
+    }
+    $asks = @($builders | Where-Object { Select-String -LiteralPath (Join-Path $tools "python\$_.py") -Pattern '--check' -SimpleMatch -Quiet })
+    $stale = Get-StaleBuilders $asks
+    foreach ($b in $builders) {
+        if ($null -eq $stale -or $asks -notcontains $b -or $stale -contains $b) { Invoke-UnrealStep (& $stepName $b) "$b.py" }
+        else { $steps.Add((& $stepName $b)) } # (current: recorded as a step of this sync, no editor start)
+    }
+    if ($null -eq $stale -or -not $stale.Count) { return }
+    # a build can make another builder stale; what still says so after its own build is left to the final checks
+    $again = Get-StaleBuilders $asks
+    if ($null -eq $again) { return }
+    foreach ($b in $builders) { if ($again -contains $b -and $stale -notcontains $b) { Invoke-UnrealStep (& $stepName $b) "$b.py" } }
+}
+
 function Invoke-UnrealChecks([object[]]$checks) {
     # #2981: the final checks in one editor (run_checks.py runs each script --check as __main__, in this order) instead
     # of one editor start each. Every check keeps its own step name (stamp, step times); the first failing check stops
@@ -320,10 +371,7 @@ $build = {
         }
         if (-not $ChecksOnly) { Invoke-UnrealStep 'hand-classes' 'build_hand_classes.py' }
         # #3296: a builder that reads another's generated class runs after it (build_new_year reads build_car's Olof)
-        if (-not $ChecksOnly) { foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_indoor_cats', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_graffiti', 'build_wall_writing', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_saber', 'build_harpoon', 'build_rifle', 'build_spray', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_popcorn', 'build_waste', 'build_fruit', 'build_drinks', 'build_turbo', 'build_microwave', 'build_mess', 'build_sandwich', 'build_toaster', 'build_grill', 'build_oven', 'build_chicken_pieces', 'build_sausages', 'build_frozen_meals', 'build_laundry', 'build_dishwasher', 'build_lounge_tv', 'build_home_computers', 'build_santa', 'build_flashlight', 'build_spider_suit', 'build_outdoor_gym', 'build_nest', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_car', 'build_new_year', 'build_jetpack', 'build_balloon', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_task_note') {
-            Invoke-UnrealStep $b "$b.py"
-        } }
-        if (-not $ChecksOnly) { Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py' }
+        if (-not $ChecksOnly) { Invoke-Builders @('build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_indoor_cats', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_graffiti', 'build_wall_writing', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_nerf', 'build_saber', 'build_harpoon', 'build_rifle', 'build_spray', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_popcorn', 'build_waste', 'build_fruit', 'build_drinks', 'build_turbo', 'build_microwave', 'build_mess', 'build_sandwich', 'build_toaster', 'build_grill', 'build_oven', 'build_chicken_pieces', 'build_sausages', 'build_frozen_meals', 'build_laundry', 'build_dishwasher', 'build_lounge_tv', 'build_home_computers', 'build_santa', 'build_flashlight', 'build_spider_suit', 'build_outdoor_gym', 'build_nest', 'build_sonos', 'build_dj', 'build_yard_bicycle', 'build_scooters', 'build_car', 'build_new_year', 'build_jetpack', 'build_balloon', 'build_peer_rides', 'build_picnic', 'build_changelog_note', 'build_todo_notes', 'build_task_note', 'build_rest_exit') }
         # every class is current now: the put-off Blueprints must compile
         $env:LUNDEN_DEFER_CALLERS = $null
         if (-not $ChecksOnly -and -not $DryRun -and (Test-Path -LiteralPath $deferFile)) {

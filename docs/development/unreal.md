@@ -724,6 +724,12 @@ would have run.
 The Windows wrappers wait for the primary editor process. Trace and Zen services may keep running.
 `sync-import.ps1` uses `run-python.ps1 -Summary` to print selected lines from the editor log
 after each step and keep the live editor output out of the import pipeline.
+#3388: with a sync stamp from an earlier run, `sync-import.ps1` first asks the builders' own `--check` in one editor
+(`run_checks.py --survey`, `Saved/Lunden/check-survey.json`) and starts an editor only for the stale builders and the
+eleven without a `--check`; if anything was stale it asks once more, as a build can make another builder stale. The final
+checks and the release gate are unchanged. `-AllBuilders` runs every builder as before. Compare a stamp's inputs as they
+come back from JSON (lists, not tuples), or the builder is stale for ever.
+
 #2727: `sync-import.ps1` starts each step as its own process (`Invoke-StepProcess` in `common.ps1`) and waits for that
 process, not for a pipe or console handle its editor's services inherit. A step that runs past `-StepTimeoutMinutes`
 (default 60; the zone import three times that) is stopped with its editor (`Stop-OwnProcessTree` leaves the shared

@@ -104,7 +104,7 @@ test('no sync step reads a generated sound that only a later step bakes', () => 
   const dir = new URL('../python/', import.meta.url);
   const code = (name) => fs.readFileSync(new URL(name, dir), 'utf8');
   const sync = fs.readFileSync(new URL('../sync-import.ps1', import.meta.url), 'utf8');
-  const loop = sync.match(/foreach \(\$b in ([^)]*)\)/)[1];
+  const loop = sync.match(/Invoke-Builders @\(([^)]*)\)/)[1]; // (#3388)
   const steps = ['build_hand_classes.py', ...[...loop.matchAll(/'(build_\w+)'/g)].map((m) => `${m[1]}.py`)];
   assert.ok(steps.indexOf('build_indoor_cats.py') > 0 && steps.includes('build_dishwasher.py'));
   const bakers = fs.readdirSync(dir).filter((f) => /_audio\.py$/.test(f)).flatMap((file) => {

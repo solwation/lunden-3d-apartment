@@ -78,6 +78,15 @@ class RunChecks(unittest.TestCase):
                 self.assertTrue(any(k == "error" and m.startswith("LUNDEN_CHECK_FAILED middle") for k, m in LOG))
                 self.assertIn(("warning", "LUNDEN_CHECKS_NOT_RUN last"), LOG)
 
+    def test_survey_runs_every_check_and_names_the_stale_ones_quietly(self):
+        run_checks.main(["--survey", "first=a.py", "level=boom.py", "text=quiet.py", "trace=stderr.py", "last=b.py"])
+        self.assertTrue((self.dir / "b.py.argv").exists(), "a stale builder does not stop the survey")
+        r = json.loads((self.dir / "Saved" / "Lunden" / "check-survey.json").read_text())
+        self.assertTrue(r["done"])
+        self.assertEqual([c["name"] for c in r["checks"] if not c["ok"]], ["level", "text", "trace"])
+        self.assertFalse([m for k, m in LOG if k == "error"], "a stale builder is no error of the step")
+        self.assertIn(("log", "LUNDEN_SURVEY_OK 3 of 5 stale"), LOG)
+
     def test_bad_entries_fail_before_running(self):
         for entry in ("nameonly", "x=missing.py", "=a.py", "x=a.txt"):
             with self.subTest(entry=entry), self.assertRaises((ValueError, RuntimeError)):

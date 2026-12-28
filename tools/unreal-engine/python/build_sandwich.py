@@ -1871,7 +1871,7 @@ def read_spec(path, contract):
     # #2341: the bread bag's home (its store slot), the carry surfaces (life.worktopAt) and the hand's reach
     bag = by_type["breadBag"]["store"]
     slot = next(s for s in carry["stores"] if s["id"] == bag["id"])["slots"][bag["slot"]]
-    surfaces = [(t["min"]["unreal"], t["max"]["unreal"]) for t in carry["surfaces"]]
+    surfaces = [[t["min"]["unreal"], t["max"]["unreal"]] for t in carry["surfaces"]]  # (lists: the level stamp compares them with its JSON, #3388)
     return {"ids": ids, "boardAt": at, "boardTopCm": grab["centre"][2] + grab["half"][2], "plates": plates,
             "bagHome": slot["location"]["unreal"], "surfaces": surfaces, "reach": carry["reach"]}
 
