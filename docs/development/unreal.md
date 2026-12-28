@@ -305,6 +305,11 @@ tools/unreal-engine/python/pony_share.py      (#2962) BP_LundenPaddockPony follo
                                    unreal/Launcher/SharedPaddock.cs), reports its pony as leader (`shared pd s`) and sends pats
 tools/unreal-engine/tests/test_pony_share.py  PIE: injected `pd` rows: jump, glide, hay, own and remote pats, walk home, leading; Saved/PonyShare2962
 tools/unreal-engine/tests/paddock-web-client.mjs a web player on src/paddock.js's paddock messages for unreal/Launcher.Tests/SharedPaddockTests.cs
+tools/unreal-engine/python/pony_voice.py      (#2951) BP_LundenPaddockPony's voices (src/ponysound.js's schedule) and breath in the
+                                   cold (`Breath`, M_LundenPonyBreath); pony_voice_audio.py bakes the sounds from src/audio.js
+tools/unreal-engine/python/paddock_grass.py   (#2951) the paddock's long grass (BP_LundenPaddockGrass, M_LundenPaddockGrass) and the ponies' Graze
+tools/unreal-engine/tests/test_pony_voice.py  PIE: tearing, silence far off, hoof beats, the greeting nicker, the grass cropped, cold exhales; Saved/PonyVoice2951
+tools/unreal-engine/tests/pony-voice-browser.cjs + pony-voice-compare.py  the baked pony sounds against the web's (level, envelope, spectrum)
 tools/unreal-engine/python/river_fish_catch.py (#2965) BP_LundenRiverFish leaves the river while caught (the `rfg` row of
                                    unreal/Launcher/SharedRiverFish.cs, or the rod's own catch) and comes back; `shared rf 1|0|c`
 tools/unreal-engine/tests/test_river_fish_catch.py PIE: injected `rfg` rows and the rod's LandCatch: out, back, own catch; Saved/RiverFishCatch2965
@@ -10755,13 +10760,39 @@ grazing at its hay box, else its gait), and the launcher sends the snapshot once
 when both ponies have reported within 3 s. A pat the room forwards turns the pony to the patter's feet
 (`RemotePat`: it shows, but neither counts nor discovers, as the web's `pet(i, from)`). This player's own pat goes out as
 `shared pd pet <i>` (`SendPet`, the first step of `Pet`); the launcher sends it only while it does not lead (a leader's
-pats are in its snapshots). *Deviations:* the grass mask (`pkg` and the room's `need` for it) is not carried (#2951), nor
+pats are in its snapshots). *Deviations:* the grass mask (`pkg` and the room's `need` for it) is not carried (#2951 ports the grass, not its sharing), nor
 `gone` (the web never sets it now); a Windows leader shares the baked day. Checks: `dotnet test unreal/Launcher.Tests
 --filter FullyQualifiedName~Paddock` (the states, stale time and axes against the web, the follow/lead/pat state machine,
 and a private local Worker with `tests/paddock-web-client.mjs`: a late Windows arrival that follows and pats, a
 reconnection, the web player leaving and coming back to a Windows leader whose ponies it receives and whose pony it pats)
 and `tests/test_pony_share.py` (PIE with injected rows).
-Not ported here: voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
+**Voices and breath (#2951, `pony_voice.py`).** `export-paddock-ponies.js` `voiceRows` writes `site.paddockPonies.voice`:
+`PONY_VOICE` as it is and the puffs' rules from `AVATAR_BREATH` (`puff`). `StepVoice` (each tick after `StepMotion`) runs
+src/ponysound.js `stepPonyVoice` and `stepPonyBreath` line by line in `pony_motion.Seq` on the pony's web state (pet, watch,
+walk, graze or feed, idle; `pony_share.py`'s mapping), the camera's distance and `BP_LundenSky`'s `Temperature` and `Snow`
+(`breathCold`). The sound due plays at the muzzle: snort, step, shuffle and tear from src/audio.js `ponySound` and the
+nicker from `sfx.nicker`, baked per pony pitch by `pony_voice_audio.py` with `PONY_VOICE.gain` inside the wave (the whinny
+is the pat's own wave; the Effects class and the storage attenuation, as the whinny). `TRANSCRIBED` stops the bake when
+the web bodies change. `tests/pony-voice-browser.cjs` renders the web's sounds offline and `tests/pony-voice-compare.py`
+compares level, envelope and spectral centroid. *Deviation:* the web's two-voice cap covers both ponies; here each pony
+keeps one voice, which stays within two. In the cold each exhale emits the web's six puffs (two nostrils, the plume) at the
+muzzle, the web's point in the `Joint_Head` frame. They go into `Breath`, a ring of 24 instances of the engine plane (one
+draw call). `M_LundenPonyBreath` moves, grows and fades each puff in closed form from its custom data at the component's
+clock (custom primitive data 0) and turns it to the view. The vapour is lit translucency with a faint glow
+(`PUFF_GLOW`, *guess*) rather than the web's scene level (#2952). `tests/test_pony_voice.py` checks the tearing while
+grazing, the silence beyond `range`, the hoof beats, the greeting nicker and the cold exhales at the muzzle.
+**The long grass (#2951, `paddock_grass.py`).** `export-paddock-ponies.js` `grassRows` writes `site.paddockPonies.grass`:
+every tuft of the web's one instanced mesh (Unreal cm, yaw, scale) with the grass-length mask at the tuft (the web's
+linear filter) at the start of the day, and `PADDOCK.grass`'s look and bite. `build_site.py` places
+`BP_LundenPaddockGrass` (tag `paddock-grass`): the tufts are one hierarchical instanced mesh `Grass` of
+`SM_LundenPaddockTuft` (the web's two crossed quads) with the mask and the scale as custom data, and the mask per tuft is
+in `Len`. `M_LundenPaddockGrass` is the web's material: the colour from root to tip, the three rows of blades as the
+opacity mask, and the height (`short` to `long`) from the mask as world position offset. `BP_LundenPaddockPony.Graze`
+runs every 0.25 s. While its pony grazes (not at the hay, not petted), it crops the tufts within `bite` of the point
+`reach` ahead at `rate` with the web's falloff, and it hides the grass while snow lies. *Deviations:* the mask is kept
+per tuft (the web's cells are 1.5 m). It is neither saved nor regrown (the web takes 72 h to regrow it). The day's
+ponies graze where the baked day takes them, and the shared paddock's `pkg` mask is not carried.
+[Verification](../verification/2658/README.md), [#2951](../verification/2951/README.md).
 
 ### Vegetation: trees, shrubs and hedges (#2281)
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { HOLD, PADDOCK, PLAYER, PONY_MOTION, SITE_WIND, WIND } from '../../src/config.js';
+import { AVATAR_BREATH, HOLD, PADDOCK, PLAYER, PONY_MOTION, PONY_VOICE, SITE_WIND, WIND } from '../../src/config.js';
 import { Paddock } from '../../src/paddock.js';
 import { centre, insideFence } from '../../src/paddockgeo.js';
 import { parkGround, treeFeet } from '../../src/surroundings.js';
@@ -80,6 +80,7 @@ export function ponyPatrol() {
     camera.position.set(centre.x, parkGround(centre.x, centre.z) + 1.6, centre.z - 150); // seen from afar: no `curious` walks
     const paddock = new Paddock({ scene: new THREE.Scene(), camera, ground: parkGround, trees: treeFeet });
     const ponies = paddock.ponies.map((p) => ({ name: p.name, frames: [] }));
+    const grass = grassRows(paddock); // #2951: before the day grazes it
     const dt = 1 / (SAMPLE_HZ * STEPS_PER_SAMPLE);
     const states = new Map();
     for (let frame = 0; frame <= FORWARD_SECONDS * SAMPLE_HZ; frame++) {
@@ -110,6 +111,8 @@ export function ponyPatrol() {
       pet: petRows(),
       weather: weatherRows(paddock),
       motion: motionRows(paddock),
+      voice: voiceRows(),
+      grass,
       source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony, PaddockFeed) on parkGround/treeFeet; models/pony-rigged.glb',
     };
   }
@@ -263,6 +266,41 @@ export function weatherRows(paddock) {
  *  the head). `fadeSeconds`: the crossfade between clips (write(): fadeOut/fadeIn 0.2). `legs`: the slow grazing step's
  *  leg swing (ponyOffsets, animate: amp and phase from the step's speed). `pony`: PONY_MOTION (#2127, src/ponymotion.js).
  *  `wind`: src/sitewind.js siteWindOffset's sway and gust and src/windsim.js's power curve, for the tail. */
+/** #2951: the paddock's long grass (#1315, #1342): every tuft of src/paddock.js initGrass's one instanced mesh (Unreal cm, yaw,
+ *  scale) with the grass-length mask (0 grazed .. 1 long) its vertex shader samples at the tuft, linearly filtered as the
+ *  web's DataTexture, at the start of the day (its grazed patches and the trough and shelter); and the tuft's look and
+ *  the pony's bite (PADDOCK.grass). `tufts` is flat: x, y, z, yaw, scale, mask per tuft. */
+function grassRows(paddock) {
+  const G = PADDOCK.grass, g = paddock.gm, mesh = paddock.grass, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  const at = (i, j) => g.v[Math.min(g.H - 1, Math.max(0, j)) * g.W + Math.min(g.W - 1, Math.max(0, i))];
+  const sample = (x, z) => { // LinearFilter, ClampToEdge: texel centres
+    const tx = (x - g.x0) / G.cell - 0.5, tz = (z - g.z0) / G.cell - 0.5, i = Math.floor(tx), j = Math.floor(tz), fx = tx - i, fz = tz - j;
+    return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fz) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fz;
+  };
+  const tufts = [];
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m); m.decompose(p, q, sc);
+    const yaw = 2 * Math.atan2(q.y, q.w);
+    tufts.push(...webToUnrealRounded([p.x, p.y, p.z]), roundCm(webRotationYToUnrealYaw(yaw)), Math.round(sc.x * 1000) / 1000, Math.round(Math.round(sample(p.x, p.z) * 255) / 255 * 1000) / 1000);
+  }
+  return {
+    count: mesh.count, tufts, w: G.w, long: G.long, short: G.short, blades: G.blades, colors: G.colors, reach: G.reach, bite: G.bite,
+    rate: G.rate, cell: G.cell, drawDistanceCm: PADDOCK.viewDist * 100,
+    source: 'src/paddock.js grassGeometry/grassMaterial/initGrass/eatAt (#1315, #1342), PADDOCK.grass',
+  };
+}
+
+/** #2951: the ponies' voices and breath (#2188): src/ponysound.js's schedule (PONY_VOICE as it is) and the puffs of
+ *  src/avatarbreath.js BreathPuffs the paddock emits them as (effort 1: the second of each pair; m, s, m/s). */
+function voiceRows() {
+  const B = AVATAR_BREATH;
+  return {
+    ...PONY_VOICE,
+    puff: { speed: B.speed, rise: B.rise, drag: B.drag, buoyancy: B.buoyancy, life: B.life, size: B.size, grow: B.grow, fadeIn: B.fadeIn, color: B.color },
+    source: 'src/ponysound.js stepPonyVoice/stepPonyBreath/breathCold, src/paddock.js voices/muzzle, src/avatarbreath.js BreathPuffs (#2188)',
+  };
+}
+
 function motionRows(paddock) {
   const R = PADDOCK.pony, deg = (rad) => roundCm(rad * 180 / Math.PI);
   return {

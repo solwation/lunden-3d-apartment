@@ -34,6 +34,8 @@ import player_parts as pp
 import pony_audio
 import pony_motion
 import pony_share
+import pony_voice
+import paddock_grass
 import room_audio
 import snow_cover
 
@@ -57,7 +59,7 @@ SNOW = snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1]
 WEATHER_STEP = 0.25  # s between UpdateWeather runs (the web's RainWatch runs per frame; 0.25 s is far below its 20 s)
 STARTUP = 2.0  # s after BeginPlay in which snow lying puts the ponies straight into their stalls
 MODES = ("patrol", "to-cover", "in-cover", "back", "curious", "watch", "home")  # #2950: the visitor's curiosity
-SOURCES = (Path(__file__), Path(pony_audio.__file__), Path(pony_motion.__file__), Path(pony_share.__file__))
+SOURCES = (Path(__file__), Path(pony_audio.__file__), Path(pony_motion.__file__), Path(pony_share.__file__), Path(pony_voice.__file__), Path(paddock_grass.__file__))
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 CLIP = BP.get_object_reference_type(u.AnimationAsset.static_class())
@@ -88,11 +90,12 @@ VARS = {
     "Rug": ACTOR, "RugTag": pp.NAME, "RugYaw": R, "Decor": pp.array(ACTOR), "DecorTags": pp.array(pp.NAME),
     "HeartsLive": B, "HeartNow": R, "HeartDelay": pp.array(R), "HeartPhase": pp.array(R), "HeartFade": R, "HeartT": R, "HeartWobble": R, "HeartOut": R, "HeartDrift": R, "PickHalf": V, "PickLift": R, "PickAhead": R,
     **pony_motion.VARS, **pony_motion.seq_vars(),  # #2950
+    **pony_voice.VARS, **pony_voice.seq_vars(), **paddock_grass.VARS,  # #2951
 }
 FUNCTIONS = ("PlayGait", "AdvancePatrol", "StepHay", "ShowHay", "FindHay", "StepHearts", "Burst", "Pet", "PetStep", "ReturnStep",
              "Follow", "WrapCursor", "UpdateCursor", "ReadSky", "RainWatch", "WinterEdge", "Choose", "ReadOther",
              "ChooseSpot", "StartBack", "Rejoin", "CellOf", "RoutePoint", "WalkTo", "ShelterStep", "UpdateWeather",
-             "ShowWinter", "PlaceInStall", "Claim") + pony_motion.FUNCTIONS + pony_share.FUNCTIONS
+             "ShowWinter", "PlaceInStall", "Claim") + pony_motion.FUNCTIONS + pony_share.FUNCTIONS + pony_voice.FUNCTIONS + paddock_grass.FUNCTIONS
 HEART_CODE = """float2 p = (UV - 0.5) * 2.7;
 p.y = 0.2 - p.y;
 float a = p.x * p.x + p.y * p.y - 1.0;
@@ -884,6 +887,8 @@ def begin_play(graph):
     graph.run(ME + "UpdateWeather")
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=WEATHER_STEP, bLooping=True)
     graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="ReportShare", Time=pony_share.REPORT_EVERY, bLooping=True)  # #2962
+    graph.run(ME + "FindGrass")  # #2951
+    graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="Graze", Time=paddock_grass.GRAZE_STEP, bLooping=True)
 
 
 def pick_box(bp):
@@ -909,10 +914,10 @@ def pick_box(bp):
     box.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
 
 
-def patrol_class(motion):
+def patrol_class(motion, voice, grass):
     """#2950: `motion` (site.paddockPonies.motion without its waypoints) is folded into StepMotion's graph, so it is part
     of the signature."""
-    rows = json.dumps({k: v for k, v in motion.items() if k != "curious"}, sort_keys=True).encode()
+    rows = json.dumps({**{k: v for k, v in motion.items() if k != "curious"}, "voice": voice, "grass": {k: v for k, v in grass.items() if k != "tufts"}}, sort_keys=True).encode()
     signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in SOURCES) + rows).hexdigest()
     existing = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if existing and ASSETS.get_metadata_tag(existing, GRAPH_TAG) == signature:
@@ -930,6 +935,7 @@ def patrol_class(motion):
     if not bp:
         raise RuntimeError("Could not create the pony patrol")
     pick_box(bp)
+    pony_voice.component(bp, pony_voice.material(voice, voice["puff"]))  # #2951
     wanted = {**VARS, **pony_share.variables(pony_share.room_type())}  # #2962
     pp.variables(bp, wanted)
     for prop in wanted:
@@ -985,6 +991,8 @@ def patrol_class(motion):
     pony_share.follow_step(bp, ME, PET)
     pony_share.unshare(bp, ME, mode_is)
     pony_share.report_share(bp, ME, mode_is, GAITS)
+    pony_voice.functions(bp, ME, voice, SKY, sky_class, mode_is, GAITS)  # #2951
+    paddock_grass.functions(bp, ME, grass, mode_is, GAITS)
     update_weather(bp)
     install_tick(bp)
     graph = pp.events(bp)
@@ -994,6 +1002,7 @@ def patrol_class(motion):
     graph.run(ME + "AdvancePatrol", Delta=pp.out(tick, "DeltaSeconds"))
     graph.run(ME + "Follow")
     graph.run(ME + "StepMotion", Delta=pp.out(tick, "DeltaSeconds"))  # #2950
+    graph.run(ME + "StepVoice", Delta=pp.out(tick, "DeltaSeconds"))  # #2951
     pp.compiled(bp)
     ASSETS.set_metadata_tag(bp, GRAPH_TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -1085,11 +1094,19 @@ def build(spec, folder, spawner):
     motion = spec.get("motion")
     if not motion:
         raise RuntimeError("measurements.json site.paddockPonies lacks motion: re-export with this commit (#2950)")
-    control = patrol_class(motion)
+    voice = spec.get("voice")
+    if not voice:
+        raise RuntimeError("measurements.json site.paddockPonies lacks voice: re-export with this commit (#2951)")
+    grass = spec.get("grass")
+    if not grass:
+        raise RuntimeError("measurements.json site.paddockPonies lacks grass: re-export with this commit (#2951)")
+    paddock_grass.build(grass, spawner)  # (its class first: the patrol's Graze reads it)
+    control = patrol_class(motion, voice, grass)
     heart = heart_material()
     plane = ASSETS.load_asset(PLANE)
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     whinnies = pony_audio.build(project, pat["pitch"])
+    voices = pony_voice.build_sounds(project, pat["pitch"], voice["gain"], whinnies)  # #2951
     rigs = {model["name"]: clips_in("/Game/Lunden/Generated/" + model["zone"]) for model in spec["models"]}
     # #3202: the mane in the wind and the flies' skin twitch on each coat (pony_motion.py). #3270: the import puts it on
     # (import_model) and stamps it, so this only finds it current; a change here would leave the zone off its stamp.
@@ -1179,7 +1196,10 @@ def build(spec, folder, spawner):
             # #2950
             **pony_motion.defaults(motion, 7 + 12 * n), "ClearCells": [c == "1" for c in grid["clear"]],
             # #2962
-            "ShareSeq": -1, "LastSharedState": -1, "PetSeen": 0, "SharedHay": -1.0, "RemotePat": False, "ShareReadAt": 0.0})
+            "ShareSeq": -1, "LastSharedState": -1, "PetSeen": 0, "SharedHay": -1.0, "RemotePat": False, "ShareReadAt": 0.0,
+            # #2951
+            "VoiceSounds": voices[n], "HeadBone": u.Name(f"{zone}-Joint_Head"), **pony_voice.defaults(n),
+            **paddock_grass.defaults(grass)})
         patrols.append(patrol)
     for n, patrol in enumerate(patrols):
         patrol.set_editor_property("Other", patrols[1 - n] if len(patrols) == 2 else None)
