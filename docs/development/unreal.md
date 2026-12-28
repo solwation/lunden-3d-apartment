@@ -12144,7 +12144,10 @@ level (`river_habitat.build`, called by `build_site.py`):
   its material; the drift clock; for `site.riverHabitat.views` (a flowering lily patch from a park path and from the bank
   top, the drift from the GC bridge) the picture with and without the habitat, the lilies gone in January, the flecks moved
   three seconds of the clock later and the same at the same hour. The web pictures come from `tests/river-habitat-web.cjs`
-  ([#2665 verification](../verification/2665/README.md)).
+  ([#2665 verification](../verification/2665/README.md)). #2970: a capture at a new view first captures over 90 ticks, so
+  Nanite streams that view's pages; captured in one tick, only the root pages drew, and the paddock fence's rails and the
+  far bank's shape were all but gone from the footpath view (the game itself was right: the export, collision and the
+  streamed picture match the web) ([#2970 verification](../verification/2970/README.md)).
 - **Specks under the surface:** the diver's view, below (#2969). Taking, putting down and cracking the mussels: the next
   section (#2969). The web's butterflies exist only as the outdoor cats' chase (ported with
   them, #2926).

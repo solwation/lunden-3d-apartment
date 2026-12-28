@@ -108,6 +108,10 @@ def trace(world, start, end):
     return parts[5] if parts and parts[0] else None
 
 
+STREAMED = {}
+STREAM_TICKS = 90  # captures over this many ticks at a new view (the fence was whole after 90 in #2970)
+
+
 def capture(world, eye, look, name):
     view = one(world, "test:2665-camera")
     angle = u.MathLibrary.find_look_at_rotation(eye, look)
@@ -120,6 +124,13 @@ def capture(world, eye, look, name):
                                      "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view, pawn] + list(pawn.get_attached_actors()), "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
+    if STREAMED.get("view") != (eye.x, eye.y, eye.z, look.x, look.y, look.z):
+        # #2970: Nanite streams a mesh's pages for a view only while the engine ticks. Captured in one tick, a new view
+        # had only the root pages: the paddock fence's thin rails across the footpath view were all but missing.
+        STREAMED["view"] = (eye.x, eye.y, eye.z, look.x, look.y, look.z)
+        for _ in range(STREAM_TICKS):
+            component.capture_scene()
+            yield
     for _ in range(24):
         component.capture_scene()
     (OUT / (name + ".png")).unlink(missing_ok=True)
@@ -224,41 +235,41 @@ def run():
             if RHI:
                 set_hour(world, HOUR)
                 yield from seconds(world, .3)
-                row["camera"], shown = capture(world, eye, look, f"unreal-{v['kind']}")
+                row["camera"], shown = yield from capture(world, eye, look, f"unreal-{v['kind']}")
                 show(False)
-                _, bare = capture(world, eye, look, f"unreal-{v['kind']}-without")
+                _, bare = yield from capture(world, eye, look, f"unreal-{v['kind']}-without")
                 show(True)
                 row["habitatPixels"] = changed(shown, bare)
                 need(not shown or row["habitatPixels"] >= 40, f"{v['kind']}: the river's habitat does not show ({row['habitatPixels']} pixels change)")
                 if v["kind"] == "bank":
                     # the flora alone (the drift hidden): its pixels in July, none in January (floraSeason)
                     drift.static_mesh_component.set_visibility(False, False)
-                    _, flora = capture(world, eye, look, "unreal-bank-flora")
+                    _, flora = yield from capture(world, eye, look, "unreal-bank-flora")
                     set_month(world, 1)
                     yield from seconds(world, .2)
-                    _, winter = capture(world, eye, look, "unreal-bank-january-flora")
+                    _, winter = yield from capture(world, eye, look, "unreal-bank-january-flora")
                     show(False)
-                    _, winter_bare = capture(world, eye, look, "unreal-bank-january-without")
+                    _, winter_bare = yield from capture(world, eye, look, "unreal-bank-january-without")
                     set_month(world, 7)
                     yield from seconds(world, .2)
-                    _, summer_bare = capture(world, eye, look, "unreal-bank-flora-without")
+                    _, summer_bare = yield from capture(world, eye, look, "unreal-bank-flora-without")
                     show(True)
                     row["lilyPixels"], row["januaryPixels"] = changed(flora, summer_bare), changed(winter, winter_bare)
                     need(not flora or row["lilyPixels"] >= 40, f"No lily pads at the bank in July ({row['lilyPixels']} pixels)")
                     need(not winter or row["januaryPixels"] <= 10, f"The lily pads still show in January ({row['januaryPixels']} pixels)")
                     set_month(world, 1)
                     yield from seconds(world, .2)
-                    capture(world, eye, look, "unreal-bank-january")
+                    yield from capture(world, eye, look, "unreal-bank-january")
                     set_month(world, 7)
                     yield from seconds(world, .2)
                 if v["kind"] == "bridge":
                     # the same hour gives the same flecks; three seconds of the shared clock later they have moved downstream
                     set_hour(world, HOUR + 3 / 3600)
                     yield from seconds(world, .3)
-                    _, later = capture(world, eye, look, "unreal-bridge-later")
+                    _, later = yield from capture(world, eye, look, "unreal-bridge-later")
                     set_hour(world, HOUR)
                     yield from seconds(world, .3)
-                    _, again = capture(world, eye, look, "unreal-bridge-again")
+                    _, again = yield from capture(world, eye, look, "unreal-bridge-again")
                     row["movedPixels"], row["samePixels"] = changed(shown, later), changed(shown, again)
                     need(not shown or row["movedPixels"] >= 20, f"The flecks do not move with the clock ({row['movedPixels']} pixels)")
                     need(row["samePixels"] <= max(10, row["movedPixels"] // 5), f"The same hour shows other flecks ({row['samePixels']} pixels)")
