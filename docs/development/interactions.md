@@ -2821,7 +2821,8 @@ steering angle and where the hands sit on the turned handlebar (`bikeGrip`). `Gh
 from the interpolated heading and `vy`; the bike mesh uses Euler order `YZX` (heading, pitch about z, roll about the forward x), the avatar object `YXZ`.
 Wheels, crank (pedals stay level) and the fork/handlebar/front wheel turn in the vertex shader (`src/bikeshader.js`: `aBike` = part, steered; uniform `uBike` =
 wheel, crank, steer, one material per bicycle so three.js re-uploads it, one shared program, no extra draw call): the ghost bike (`ghostBike`, now with six spokes and a
-reflector per wheel so the turning shows), and the ridden garage bikes (`garage.js`, `place(p, yaw, pitch, ride)`). Courtyard rack bikes live in a merged batch, so
+reflector per wheel so the turning shows), the ridden garage bikes (`garage.js`, `place(p, yaw, pitch, ride)`) and the yard-rack bikes by Hus L (#3377: one
+InstancedMesh per part, so `turnableInstancedBikes` reads a per-instance `aBikeTurn` = wheel, crank, steer that `streetlife.js` `place()` writes). Courtyard rack bikes live in a merged batch, so
 `place()` rewrites their vertices on the CPU with the same classifier (`bikeVertexParts` / `bikeVertexAt`). The player keeps `riding.ride` (`Player.bikeStep`); an optional
 camera roll `BIKE_RIDE.cameraRoll` is 0 (off). Tests: `node --test tools/avatarbiketest.mjs` (helper), `tools/avatarbike.html` + `tools/avatarbiketest.cjs` (component page,
 before/after images in [`docs/verification/2148/`](https://github.com/solwation/lunden-3d-apartment/tree/f1373e6ee02316bae3b5d0b3608b0f279cb7ff11/docs/verification/2148)), `tools/ghostbiketest.cjs` (the real app, also checks the own bike's wheel turns).

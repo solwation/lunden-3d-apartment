@@ -14,6 +14,7 @@ import { carTypeFor, warpGeometry } from './carvariants.js';
 import { boxwood } from './boxwood.js';
 import { onRoad, onWalk } from './roads.js';
 import { freeCanvasAfterUpload, lowMemory } from './lowmemory.js';
+import { addBikeParts, turnableInstancedBikes } from './bikeshader.js';
 
 // Life on the street (#113, SITE.life): the car park (one row along the hedge, #208, #260) with parked cars (instanced: a body with a
 // colour per car, trim, glass, tyres — four draw calls; the bodies from carmodel.js, #251), its white stall lines, the low green strip
@@ -331,10 +332,14 @@ export function buildStreetLife({ entrances = [] } = {}) {
   }
   group.add(new THREE.Mesh(merge(rack), new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.4, metalness: 0.7 })));
   const [frame, tyres, metal, spokes] = bikeGeometry();
+  addBikeParts(frame, 'frame'); addBikeParts(tyres, 'tyres'); addBikeParts(metal, 'metal'); addBikeParts(spokes, 'spokes'); // #3377: turnable parts
   const components = [instanced(metal, new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.4, metalness: 0.7 }), bikes), instanced(frame, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.3 }), bikes, bikeColors),
     instanced(tyres, new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 }), bikes),
     instanced(spokes, new THREE.MeshStandardMaterial({ color: 0xb4b9bd, alphaMap: bikeSpokeTexture(), alphaTest: 0.35, side: THREE.DoubleSide, metalness: 0.35, roughness: 0.5 }), bikes)];
   for (const mesh of components) mesh.userData.moving = true; // culling follows changed batch bounds
+  // #3377: each yard bike's wheels, crank and handlebar turn in the vertex shader from one shared per-instance (wheel, crank, steer)
+  const bikeTurn = turnableInstancedBikes(components[0]);
+  for (const mesh of components.slice(1)) turnableInstancedBikes(mesh, bikeTurn);
   group.add(...components);
   // #2185: one contact-shadow decal for the street car park's cars and the yard's bikes (a ridden bike takes its strip off, see place())
   const vShadow = buildVehicleShadow([...itemsFromMatrices(cars, 'car', carTypes), ...itemsFromMatrices(bikes, 'bike')], () => 0, { phone: lowMemory, name: 'street-vehicle-shadow' });
@@ -350,7 +355,9 @@ export function buildStreetLife({ entrances = [] } = {}) {
     const yaw = new THREE.Euler().setFromQuaternion(q, 'YXZ').y;
     pick.position.copy(pos); pick.position.y += .525; pick.rotation.y = yaw;
     const bicycle = { ...record, position: pos, yaw, matrix: original.clone(), original, rackSegments: rackSegments[record.rack], atSource: true, ridden: false,
-      place(p, yaw, pitch = 0) {
+      place(p, yaw, pitch = 0, ride = null) { // `ride` (#2148, bikeride.js): wheel / crank / steer, turned in the vertex shader (#3377)
+        const t = this.index * 3, w = ride?.wheel ?? 0, c = ride?.crank ?? 0, st = ride?.steer ?? 0, a = bikeTurn.array;
+        if (a[t] !== w || a[t + 1] !== c || a[t + 2] !== st) { a[t] = w; a[t + 1] = c; a[t + 2] = st; bikeTurn.needsUpdate = true; }
         if (this.matrix && this.position.equals(p) && this.yaw === yaw && (this.pitch ?? 0) === pitch) return;
         this.position.copy(p); this.yaw = yaw; this.pitch = pitch;
         const matrix = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, pitch, 'YXZ')), scale);
