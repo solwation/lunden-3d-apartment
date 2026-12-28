@@ -1,4 +1,5 @@
 [
+  {"id": 2427, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet prasslar det i dynan när man sätter sig, lägger sig och reser sig.", "issues": [2830]},
   {"id": 2426, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet blir marken, åns slänter, häckarna och de avlägsna husen vita när snö ligger, och de parkerade bilarna får fläckig snö på huv och tak.", "issues": [2784], "group": "weather"},
   {"id": 2425, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet faller man inte längre ur hisskorgen i Hus L och Hus C när den åker upp från källaren.", "issues": [2789]},
   {"id": 2424, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet lägger sig ett tunt snötäcke på fönsterbleck, murkrön, räcken, pergolan och bänkarna när det snöar.", "issues": [2783], "group": "weather"},

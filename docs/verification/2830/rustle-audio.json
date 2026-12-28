@@ -1,0 +1,12 @@
+{
+ "rustle": {
+  "peakDb": -0.44,
+  "rmsDb": -0.13,
+  "envelopeCorrelation": 0.9711,
+  "envelopeMaxGapDb": 4.06,
+  "audibleEndS": 0.3,
+  "centroidWebHz": 1480,
+  "centroidOursHz": 1493
+ },
+ "problems": []
+}

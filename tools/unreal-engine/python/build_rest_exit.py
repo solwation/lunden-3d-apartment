@@ -1,4 +1,4 @@
-"""Update only the stock Rest component's standing location choice (#2363)."""
+"""Update only the stock Rest component's standing location choice (#2363) and its rustle (#2830, rest_rustle.py)."""
 
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import rest_rustle  # noqa: E402  #2830
 
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 CLASS = pp.class_path(REST)
@@ -17,7 +18,7 @@ PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
 STAMP = "Lunden.RestExit"
 FUNCTIONS = ("TestStandingLocation", "ChooseStandingLocation")
 VARIABLES = {"ExitCandidates": pp.array(pp.VEC), "ExitCandidateSpots": pp.array(pp.INT), "ExitKeepEntry": pp.array(pp.BOOL),
-             "ExitFound": pp.BOOL, "ExitScore": pp.REAL, "ExitPosition": pp.VEC}
+             "ExitFound": pp.BOOL, "ExitScore": pp.REAL, "ExitPosition": pp.VEC, **rest_rustle.variables(pp)}
 FLOOR_CLEARANCE = (1.9 + 2.4) / 2  # Same CharacterMovement floor band as build_player.py.
 FLOOR_PROBE = 12  # cm either side of the expected capsule centre on its current floor.
 TANGENT = cos(0.9)  # The outer turn of the web's preferred front ring.
@@ -147,6 +148,9 @@ def stand_up(bp):
     movement = g.get("CharacterMovement", "/Script/Engine.Character", target=pawn)
     g.run("CharacterMovementComponent:SetMovementMode", target=movement, NewMovementMode="MOVE_Walking", NewCustomMode=0)
     g.set("Spot", -1)
+    # #2830: sfx.rustle(camera.position) at the end of standUp: at the standing eye
+    eyes = g.node_of("Actor:GetActorEyesViewPoint", target=pawn)
+    g.run(CLASS + ":Rustle", At=pp.out(eyes, "OutLocation"))
 
 
 def defaults(bp, rows, spots):
@@ -176,7 +180,8 @@ def main(check):
     exits = spawn["restExit"]["rows"]
     spots = spawn["rest"]["spots"]
     radius, half_height = (100 * spawn["player"]["radius"], 50 * spawn["player"]["headroom"])
-    stamp = sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+    sound = rest_rustle.build_sound(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())), repo, check)  # #2830
+    stamp = sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + Path(rest_rustle.__file__).read_bytes().replace(b"\r\n", b"\n")
                    + json.dumps([exits, spots, radius, half_height], sort_keys=True).encode()).hexdigest()
     bp = pp.ASSETS.load_asset(REST)
     if not bp:
@@ -186,10 +191,12 @@ def main(check):
     helpers = {str(name) for name in pp.BP.list_graph_names(bp)}
     wired = all(name in helpers for name in FUNCTIONS) and any(
         str(pp.BP.get_node_title(node)).replace(" ", "").startswith("ChooseStandingLocation")
-        for node in graph.list_all_nodes())
+        for node in graph.list_all_nodes()) and rest_rustle.wired(pp, bp)
     if current and wired:
         cdo, wanted = defaults(bp, exits, spots)
-        if any(list(cdo.get_editor_property(name)) != value for name, value in wanted.items()):
+        wanted["RustleSound"] = sound
+        if any((list(cdo.get_editor_property(name)) if isinstance(value, list) else cdo.get_editor_property(name)) != value
+               for name, value in wanted.items()):
             raise RuntimeError("Saved rest exit defaults do not match the export")
     elif check:
         # #3351: build_player.py rebuilds StandUp without this script's call, but the stamp stays: committed that way, every
@@ -199,17 +206,21 @@ def main(check):
     else:
         # Disconnect only our old call before recreating the two generated helpers. Stock callers keep StandUp's entry.
         graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])
-        for name in FUNCTIONS:
+        rest_rustle.unsplice(pp, bp)
+        for name in FUNCTIONS + rest_rustle.FUNCTIONS:
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
         pp.variables(bp, VARIABLES)
         standing_probe(bp, radius, half_height)
         preferred_exit(bp, half_height)
+        rest_rustle.functions(pp, bp)
         # StandUp keeps its original entry instead of using pp.function(), which normally compiles the new callable.
         pp.BP.compile_blueprint(bp)
         stand_up(bp)
+        rest_rustle.splice_begin(pp, bp)
         pp.compiled(bp)
         cdo, wanted = defaults(bp, exits, spots)
+        wanted["RustleSound"] = sound
         for name, value in wanted.items():
             cdo.set_editor_property(name, value)
         pp.ASSETS.set_metadata_tag(bp, STAMP, stamp)

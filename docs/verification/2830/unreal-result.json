@@ -1,0 +1,94 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "actions": [
+  {
+   "case": "armchair",
+   "kind": "sit",
+   "action": "down",
+   "spot": 4,
+   "rustles": 1,
+   "at": [
+    72.3,
+    832.3,
+    116.0
+   ],
+   "want": [
+    72.3,
+    832.3,
+    116.0
+   ],
+   "bandDbQuiet": -62.1,
+   "bandDb": -49.4,
+   "stateOk": true
+  },
+  {
+   "case": "armchair",
+   "kind": "sit",
+   "action": "up",
+   "spot": 4,
+   "rustles": 1,
+   "at": [
+    197.9,
+    866.0,
+    162.0
+   ],
+   "want": [
+    197.9,
+    866.0,
+    162.0
+   ],
+   "bandDbQuiet": -65.6,
+   "bandDb": -44.7,
+   "stateOk": true
+  },
+  {
+   "case": "daybed",
+   "kind": "lie",
+   "action": "down",
+   "spot": 27,
+   "rustles": 1,
+   "at": [
+    66.0,
+    1176.4,
+    403.0
+   ],
+   "want": [
+    66.0,
+    1176.4,
+    403.0
+   ],
+   "bandDbQuiet": -65.2,
+   "bandDb": -40.5,
+   "stateOk": true
+  },
+  {
+   "case": "daybed",
+   "kind": "lie",
+   "action": "up",
+   "spot": 27,
+   "rustles": 1,
+   "at": [
+    143.9,
+    1131.4,
+    487.0
+   ],
+   "want": [
+    143.9,
+    1131.4,
+    487.0
+   ],
+   "bandDbQuiet": -65.8,
+   "bandDb": -44.6,
+   "stateOk": true
+  }
+ ],
+ "sound": "/Game/Lunden/Audio/Rest/SW_LundenRestRustle.SW_LundenRestRustle",
+ "picked": {
+  "armchair": -1,
+  "daybed": 27
+ },
+ "bandDbReference2d": -38.6,
+ "bandDbReference3dAtEar": -44.9,
+ "problems": []
+}

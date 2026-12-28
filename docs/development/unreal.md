@@ -470,6 +470,8 @@ tools/unreal-engine/python/player_parts.py    #2300 part of build_player.py: BPC
 tools/unreal-engine/python/rest_use.py        #2917 part of build_player.py: BPC_LundenRest's Use and Tick without its own E (UseDoor dispatches);
                                    #2352: with popcorn, Use() asks the tub for a bite (`SnackBite`) instead of standing up, and
                                    standing when no seat is in view
+tools/unreal-engine/python/rest_rustle.py     #2830 part of build_rest_exit.py: SW_LundenRestRustle (sfx.rustle) and its calls in BeginRest/StandUp
+tools/unreal-engine/tests/test_rest_rustle.py  PIE test (#2830, -WithSound -WithRhi): sitting, lying and getting up rustle, mixer takes
 tools/unreal-engine/tests/test_use_once.py    PIE test (#2917): one hand TryUse per E, pad X and mouse press; the sofa; a full hand rests
 tools/unreal-engine/tests/test_player.py      PIE test: eye heights, speeds (indoor/outdoor sprint), jump, fall damage, blackout and wake
 tools/unreal-engine/tests/test_player_world.py  PIE test on L_Lunden (#2300): surface classes at the web's control points, sprint, rest, death
@@ -1714,7 +1716,11 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   works on other seats. The live standing capsule must reach walkable ground before enabling movement.
   `test_rest_pieces` (#2363) sits in the L1007 armchair and lies on the upstairs daybed from the entries the web
   check `tools/restpieces2363browser.cjs` found, and checks that E gets up at that entry with no landing reaction.
-  *Not ported yet:* the rest prompts (#2829) and the rustle on sitting, lying and getting up (#2830).
+  Sitting down, lying down and getting up rustle (#2830, `rest_rustle.py`, wired by `build_rest_exit.py`): the web's
+  `sfx.rustle` baked into the versioned `Audio/Rest/SW_LundenRestRustle` (a SHA-256 guard on its `src/audio.js` body), played
+  at the spot's eye when `BeginRest` takes a spot and at the standing eye at the end of `StandUp` (`Rustles`/`RustleAt`
+  count it for tests). `tests/rustle-audio-browser.cjs` + `rustle-audio-compare.py` compare the wave with the web's offline
+  rendering and `test_rest_rustle` (with `-WithSound`) sits, lies and gets up. [Verification](../verification/2830/README.md).
   *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats and the outdoor gym are not
   included; the car's front seats are added at play by `BP_LundenCar` (#3039). Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
   and two cushion-box entries) have no exported node and are skipped (`spawn.rest.skipped`).
