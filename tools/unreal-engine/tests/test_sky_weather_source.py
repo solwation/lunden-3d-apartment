@@ -23,7 +23,9 @@ def constant_source(text, name):
 
 # Inputs LIGHT got after the fixture was recorded, at the value that leaves its recorded outputs alone: no real cloud cover
 # (#2608), no fill reflex (#2462), not under the garage (CameraUnder), no blinds drawn (#2751).
+MIST = constant_source(SOURCE.read_text(), "MIST")
 LATER = {"WeatherOvercast": -1.0, "FillOvercast": 0.0, "FillClear": 0.0, "CameraUnder": 0.0, "RoomDim": 0.0,
+         "CameraZ": 162.0, "CloudTopCm": MIST["cloudTopCm"], "CloudFadeCm": MIST["cloudFadeCm"], "MistNearCm": MIST["nearCm"],
          "Mist": 0.0, "MistFog": 0.03, "MistTint": 0.55}  # (#2772: no valley mist)
 
 
@@ -154,6 +156,15 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         self.assertAlmostEqual(full["fog"], row["MistFog"], places=12)
         self.assertAlmostEqual(half["fog"], math.sqrt(base["fog"] * row["MistFog"]), places=12)
         self.assertAlmostEqual(full["grey"], row["FogGrey"] * (0.12 + 0.88 * base["day"]) * 0.55, places=9)
+        source = """import {SKYLAYER, VALLEY_MIST} from './src/config.js';
+console.log(JSON.stringify([VALLEY_MIST.fog.near, SKYLAYER.top, SKYLAYER.fade]))"""
+        metres = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", source], cwd=ROOT, text=True))
+        self.assertEqual([MIST[k] for k in ("nearCm", "cloudTopCm", "cloudFadeCm")], [value * 100 for value in metres])
+        for height, reference in ((19000, full), (20500, half), (22000, base), (30000, base)):
+            high = run(Mist=1.0, CameraZ=height)
+            for key in ("fog", "grey", "fogStart"):
+                self.assertAlmostEqual(high[key], reference[key], places=9)
+        self.assertEqual(full["fogStart"], 600.0)
         rainy = run(Rain=1.0, Mist=1.0, FogOvercast=row["MistFog"])
         self.assertAlmostEqual(rainy["fog"], row["MistFog"], places=12)  # (already at 80 m under rain: no closer)
 

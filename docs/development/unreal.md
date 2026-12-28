@@ -5054,8 +5054,13 @@ sky's brightness and the locked exposure.
   `"weather": "fog"`. An unattended run (automation tests, off-screen captures) starts in the player's own weather
   (`Manual`), as the web's tests pass `&weather=`; a test of the fallback sets `Manual` false. Constants and the web's own
   answers: `tools/unreal-engine/weather-sim-params.json` from `node tools/unreal-engine/export-weather-sim.mjs [--check]`.
-  *Not ported:* the mist veils over Höje å (`ValleyVeils`), the mist's `above` cut for a high camera, and the seeded
-  calendar in the wet ground's catch-up history. Checks: `python3 -m unittest tools/unreal-engine/tests/test_weather_sim.py`
+  Full valley mist starts 6 m from the camera. The mist contribution to density, colour and start distance fades
+  across 190–220 m of camera altitude, following `daycycle.js` and `SKYLAYER`. The real weather's ground-level
+  `Mist` stays available when the camera descends. For forward shading, the sky assigns the highest directional-light
+  priority to the physical sun by day and the physical moon on its existing night branch. The atmosphere-only sun and
+  specular fill keep priority 0. [Windows game-world measurements and screenshots](../verification/3095/README.md).
+  The remaining weather work covers the mist veils over Höje å (`ValleyVeils`) and the seeded calendar in the wet
+  ground's catch-up history. Checks: `python3 -m unittest tools/unreal-engine/tests/test_weather_sim.py`
   (folded), `run-python.ps1 tools/unreal-engine/tests/weather_sim_check.py` (the Blueprint functions against every row, the sky,
   the fade, fog and mist) and, in PIE, `run-tests.ps1 -Filter Editor.Python.Lunden.test_weather_sim_live`. Results:
   [#2772 verification](../verification/2772/README.md).

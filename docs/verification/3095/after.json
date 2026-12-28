@@ -1,0 +1,322 @@
+{
+  "day": {
+    "hour": 14.0,
+    "mist": 0.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 2,
+        "intensity": 20.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 20.0,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 2.3333332538604736,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Sun"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      162.0
+    ],
+    "fogDensity": 0.004000000189989805,
+    "fogStartCm": 0.0
+  },
+  "fog": {
+    "hour": 14.0,
+    "mist": 1.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 2,
+        "intensity": 8.232000350952148,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 8.232000350952148,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 4.5333333015441895,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Sun"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      162.0
+    ],
+    "fogDensity": 0.20000000298023224,
+    "fogStartCm": 600.0
+  },
+  "fog-top": {
+    "hour": 14.0,
+    "mist": 1.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 2,
+        "intensity": 8.232000350952148,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 8.232000350952148,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 4.5333333015441895,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Sun"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      19000.0
+    ],
+    "fogDensity": 0.20000000298023224,
+    "fogStartCm": 600.0
+  },
+  "fog-middle": {
+    "hour": 14.0,
+    "mist": 1.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 2,
+        "intensity": 8.232000350952148,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 8.232000350952148,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 4.5333333015441895,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Sun"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      20500.0
+    ],
+    "fogDensity": 0.06260990351438522,
+    "fogStartCm": 300.0
+  },
+  "fog-above": {
+    "hour": 14.0,
+    "mist": 1.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 2,
+        "intensity": 8.232000350952148,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 8.232000350952148,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 4.5333333015441895,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Sun"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      22000.0
+    ],
+    "fogDensity": 0.019600000232458115,
+    "fogStartCm": 0.0
+  },
+  "night": {
+    "hour": 1.0,
+    "mist": 0.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 2,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 0.0,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 0.0,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Moon"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      162.0
+    ],
+    "fogDensity": 0.004000000189989805,
+    "fogStartCm": 0.0
+  },
+  "moonlit": {
+    "hour": 1.0,
+    "mist": 0.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 2,
+        "intensity": 1.5380924940109253,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 0.0,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 0.0,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Moon"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      162.0
+    ],
+    "fogDensity": 0.004000000189989805,
+    "fogStartCm": 0.0
+  },
+  "day-again": {
+    "hour": 14.0,
+    "mist": 0.0,
+    "lights": {
+      "Sun": {
+        "forward_shading_priority": 2,
+        "intensity": 20.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "Moon": {
+        "forward_shading_priority": 1,
+        "intensity": 0.0,
+        "cast_shadows": true,
+        "volumetric_scattering_intensity": 1.0
+      },
+      "SunAtmosphere": {
+        "forward_shading_priority": 0,
+        "intensity": 20.0,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      },
+      "Fill": {
+        "forward_shading_priority": 0,
+        "intensity": 2.3333332538604736,
+        "cast_shadows": false,
+        "volumetric_scattering_intensity": 0.0
+      }
+    },
+    "highestPriority": [
+      "Sun"
+    ],
+    "eyeCm": [
+      287.5,
+      -1200.0,
+      162.0
+    ],
+    "fogDensity": 0.004000000189989805,
+    "fogStartCm": 0.0
+  }
+}

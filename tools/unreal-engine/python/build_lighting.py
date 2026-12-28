@@ -103,6 +103,9 @@ FOG_GREY = 10.0
 AMBIENT_CUBE = DIR + "/T_LundenHemisphere"
 # #2391: keep the full daylight-normalised railing within 10%, including the sunlit top face.
 SUN_SPECULAR_SCALE = 0.50
+# UE chooses one directional for forward translucency, water and volumetric fog.
+# Start with the sun; UpdateSky swaps the two physical lights at the existing moon threshold.
+FORWARD_DAY_PRIORITY = {"Sun": 2, "Moon": 1, "SunAtmosphere": 0, "Fill": 0}
 # #2423: the web's sun shadow is a PCFSoft shadow map (4096 over about 28 m) with a fixed, texel-sized filter and no
 # disc penumbra, so winter stems and fences fall sharp and dark on the patio brick. Unreal's default 0.5357 deg sun disc
 # spreads virtual-shadow-map penumbrae over several cm at a few metres and left the stems' shadow at 0.73 x the web's
@@ -174,7 +177,8 @@ FOG = {"clear": 0.004, "overcast": 0.03}  # ExponentialHeightFog density (web: f
 # mist grey by Mist × VALLEY_MIST.tint. MistFog 0.2 is our *guess* for the web's 6–80 m linear fog: the engine divides the
 # density by 1000 per cm, so 0.2 hides ~55 % at 40 m, ~80 % at 80 m and ~95 % at 150 m (FOG overcast 0.03, #2283's rain
 # guess, hides only ~20 % at 80 m and would leave a full mist barely visible).
-MIST = {"fog": 0.2, "tint": 0.55}  # (tint: VALLEY_MIST.tint)
+# VALLEY_MIST.fog.near, SKYLAYER.top and SKYLAYER.fade from src/config.js, in Unreal centimetres.
+MIST = {"fog": 0.2, "tint": 0.55, "nearCm": 600.0, "cloudTopCm": 19000.0, "cloudFadeCm": 3000.0}
 
 
 # ------------------------------------------------------------------------------------------------------- data ----
@@ -574,7 +578,9 @@ sunOut = select(useMoon, 0, sunLux)
 moonOut = select(useMoon, moonLux, 0)
 fillLux = SunLux / SunClear * (FillOvercast + (FillClear - FillOvercast) * clear) * inDay
 fogBase = FogClear + (FogOvercast - FogClear) * oc
-fog = fogBase * pow(max(MistFog / fogBase, 1), Mist)   # #2772: valleymist.js mistFog (far → 80 m exponentially by the density)
+viewMist = Mist * (1 - smooth(CloudTopCm, CloudTopCm + CloudFadeCm, CameraZ))
+fogStart = MistNearCm * viewMist
+fog = fogBase * pow(max(MistFog / fogBase, 1), viewMist)   # #2772: valleymist.js mistFog (far → 80 m exponentially by the density)
 skyLum = SkyLuminance + (SkyOvercast - SkyLuminance) * oc
 hemi = ((HemiOvercast + (HemiClear - HemiOvercast) * clear) * inDay + NightAmbient) * (1 - 0.3 * oc) + FlashLight * flash
 expo = (1 + (ExpRatio - 1) * clear) / ExpRatio
@@ -583,7 +589,7 @@ windowSky = (RawHemiOvercast + (RawHemiClear - RawHemiOvercast) * clear) * day *
 windowSun = (sunOut + moonOut) * SunClear / max(SunLux, 0.0001)
 cameraRatio = expo * ExpRatio - (ExpRatio - 1) * clear * CameraUnder
 expoW = loge(cameraRatio) / loge(ExpRatio)
-grey = FogGrey * oc * (0.15 + 0.85 * day) + (FogGrey * (0.12 + 0.88 * day) - FogGrey * oc * (0.15 + 0.85 * day)) * Mist * MistTint   # #2772: daycycle.js mist grey
+grey = FogGrey * oc * (0.15 + 0.85 * day) + (FogGrey * (0.12 + 0.88 * day) - FogGrey * oc * (0.15 + 0.85 * day)) * viewMist * MistTint   # #2772: daycycle.js mist grey
 streak = 0.06 + 0.54 * day
 windX = 0 - WindSpeed * sind(WindFromDeg - PlanNorth)
 windY = WindSpeed * cosd(WindFromDeg - PlanNorth)
@@ -1132,6 +1138,21 @@ moving = (kNew - K) * (kNew - K) > 0.0000000001
     return bp
 
 
+def mist_camera_height(bp):
+    name = "MistCameraHeight"
+    if name in {str(n) for n in BP.list_graph_names(bp)}:
+        BP.remove_function_graph(bp, name)
+    graph, _ = pp.function(bp, name, outputs=[("HeightCm", pp.REAL)])
+    # Before a view exists, and in clear weather, use the ordinary ground-level fog.
+    dry = graph.branch(graph.op("Greater_DoubleDouble", A=graph.get("Mist"), B=0.0))
+    graph.fork(dry, 600).ret(HeightCm=0.0)
+    camera = graph.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    missing = graph.branch(graph.pure("KismetSystemLibrary:IsValid", Object=camera))
+    graph.fork(missing, 1000).ret(HeightCm=0.0)
+    eye = graph.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+    graph.ret(HeightCm=pp.out(graph.node_of("KismetMathLibrary:BreakVector", InVec=eye), "Z"))
+
+
 def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     bp = load_or_create_blueprint(SKY, u.Actor)
     comps = components(bp, {"Sun": u.DirectionalLightComponent, "SunAtmosphere": u.DirectionalLightComponent,
@@ -1139,6 +1160,8 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
                             "Atmosphere": u.SkyAtmosphereComponent, "SkyLight": u.SkyLightComponent,
                             "Fog": u.ExponentialHeightFogComponent, "Clouds": u.VolumetricCloudComponent,
                             "Weather": u.PostProcessComponent, "Ambient": u.PostProcessComponent, "Exposure": u.PostProcessComponent})
+    for name, priority in FORWARD_DAY_PRIORITY.items():
+        comps[name].set_editor_property("forward_shading_priority", priority)
     for name in ("Sun", "SunAtmosphere", "Moon"):
         c = comps[name]
         c.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
@@ -1250,6 +1273,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     })
     G = Graph(bp)
     garage = spec.get("garageExposure")
+    mist_camera_height(bp)
     garage_camera_exposure.rebuild(bp, garage)
     wet_ground.step_function(bp)  # #2611: StepWet, called from Tick below
     wet_ground.ripple_function(bp)  # #2799: StepRipple, called from Tick below
@@ -1281,7 +1305,10 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     constant(room_dim, "Collection", mpc.get_path_name())
     constant(room_dim, "ParameterName", "RoomDim")
     chain.then(room_dim)  # an impure call: it must run in UpdateSky's chain before its value is read
-    E = Expr(G, {**getters, "doy": (doy, "ReturnValue"), "days": (days, "ReturnValue"), "SnowOvercast": SNOW_OVERCAST,
+    view = G.call(bp.generated_class().get_path_name() + ":MistCameraHeight")
+    chain.then(view)
+    E = Expr(G, {**getters, "CameraZ": (view, "HeightCm"), "MistNearCm": MIST["nearCm"],
+                 "CloudTopCm": MIST["cloudTopCm"], "CloudFadeCm": MIST["cloudFadeCm"], "doy": (doy, "ReturnValue"), "days": (days, "ReturnValue"), "SnowOvercast": SNOW_OVERCAST,
                  "RoomDim": (room_dim, "ReturnValue"),
                  "ClearThr": float(clouds["clearThr"]), "ThrA": float(clouds["thr"][0]), "ThrB": float(clouds["thr"][1]),
                  "Ramp": float(clouds["ramp"]), "CloudLo": float(CLOUD_RANGE[0]), "CloudHi": float(CLOUD_RANGE[1]),
@@ -1337,6 +1364,13 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         connect(G.get(comp), comp, power, "self")
         E.feed(power, "NewIntensity", lux)
         chain.then(power)
+    for name, other in (("Sun", "Moon"), ("Moon", "Sun")):
+        priority = G.call("KismetMathLibrary:SelectInt", A=FORWARD_DAY_PRIORITY[other], B=FORWARD_DAY_PRIORITY[name])
+        E.feed(priority, "bPickA", env["useMoon"])
+        apply_priority = G.call("DirectionalLightComponent:SetForwardShadingPriority")
+        connect(G.get(name), name, apply_priority, "self")
+        connect(priority, "ReturnValue", apply_priority, "NewValue")
+        chain.then(apply_priority)
     fill_power = G.call("LightComponent:SetIntensity")
     connect(G.get("Fill"), "Fill", fill_power, "self")
     E.feed(fill_power, "NewIntensity", env["fillLux"])
@@ -1372,6 +1406,10 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     connect(G.get("Fog"), "Fog", density, "self")
     E.feed(density, "Value", env["fog"])
     chain.then(density)
+    fog_start = G.call("ExponentialHeightFogComponent:SetStartDistance")
+    connect(G.get("Fog"), "Fog", fog_start, "self")
+    E.feed(fog_start, "Value", env["fogStart"])
+    chain.then(fog_start)
     for name, value in (("CloudOffsetX", (G.get("CloudOffsetX"), "CloudOffsetX")),
                         ("CloudOffsetY", (G.get("CloudOffsetY"), "CloudOffsetY")),
                         ("Flash", env["flash"]), ("SkyThreshold", env["skyThr"]), ("Overcast", env["ocl"]), ("Rain", env["Rain"]), ("Snow", env["Snow"]), ("Wet", env["Wet"]), ("WetPool", env["Pool"]), ("Ripple", env["Ripple"]), ("WindX", env["windX"]),
@@ -1639,6 +1677,9 @@ def sky_lighting_matches(bp, material):
             templates[str(lib.get_variable_name(data))] = lib.get_object(data)
     if not all(templates.get(name) for name in ("Weather", "Ambient", "SkyLight", "Sun")):
         return False
+    for name, priority in FORWARD_DAY_PRIORITY.items():
+        if not templates.get(name) or templates[name].get_editor_property("forward_shading_priority") != priority:
+            return False
     weather = templates["Weather"].get_editor_property("settings")
     blends = weather.get_editor_property("weighted_blendables").array
     matches = [b for b in blends if b.object == material]
