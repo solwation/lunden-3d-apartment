@@ -103,7 +103,7 @@ def inventory(export, table):
                     colour_map = info.get('map')
                 if target:
                     treatment = 'rule'
-                elif colour_map and not textured:
+                elif colour_map and not textured and not info.get('mapMean'):
                     treatment = 'map missing'
                 elif changed:
                     treatment = 'override'

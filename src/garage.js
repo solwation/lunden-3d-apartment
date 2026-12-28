@@ -1461,7 +1461,7 @@ export class GarageDoor {
     this.sh = GD.h / N; this.xd = GD.x + 0.1;
     const panel = new THREE.BoxGeometry(0.045, this.sh - 0.004, w - 0.02).translate(0, this.sh / 2, 0);
     { const uv = panel.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i)); }
-    this.panels = new THREE.InstancedMesh(panel, new THREE.MeshStandardMaterial({ map: ribTexture(), roughness: 0.55, metalness: 0.25 }), N);
+    this.panels = new THREE.InstancedMesh(panel, new THREE.MeshStandardMaterial({ map: ribTexture(), roughness: 0.55, metalness: 0.25, userData: { exportMap: true } }), N); // exportMap: #2362
     this.panels.castShadow = this.panels.receiveShadow = true;
     this.object.add(this.panels);
     // the warning lights (outside over the door's north corner, inside the same) and the buttons

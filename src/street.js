@@ -307,7 +307,7 @@ export function buildStreet(groundY, pathGround = groundY, trees = []) {
     }
     const r = THREE.MathUtils.degToRad(yaw);
     for (const back of [0, Math.PI]) {
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, userData: { exportMap: true } })); // exportMap: the Unreal export keeps the picture (#2362)
       pl.position.set(x + Math.sin(r + back) * faceOffset, y + groundY(x, z), z + Math.cos(r + back) * faceOffset);
       pl.rotation.y = r + back;
       if(label){pl.name='street-bus-stop-sign';pl.userData.label=label;}

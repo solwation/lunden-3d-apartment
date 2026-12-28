@@ -96,7 +96,7 @@ export function buildStreetSigns(groundY) {
   fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   fg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const blades = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.05 }));
+  const blades = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.05, userData: { exportMap: true } })); // #2362
   blades.name = 'streetSignBlades';
   blades.receiveShadow = true;
   // the poles (capped) and each blade's thin aluminium body behind its faces

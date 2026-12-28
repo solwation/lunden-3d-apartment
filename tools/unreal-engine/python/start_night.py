@@ -9,7 +9,7 @@ WEATHER = "/Game/Lunden/Lighting/MPC_LundenWeather"
 SUFFIX = "_StartNight"
 PLASTER, ASPHALT = "plaster", "asphalt"
 SURFACES = {
-    "hus-l": ("mesh_l1_xm1509_z618_y940", "std_fffffe_r110_m0_vc_tex", PLASTER),
+    "hus-l": ("mesh_l1_xm1509_z618_y940", "std_f2efe7_r110_m0_vc_tex", PLASTER),
     "l1007-entre": ("mesh_site-asphalt_l0_x288_zm875_y1", "MI_LundenAsphalt", ASPHALT),
     "omgivning": ("mesh_site-asphalt_l0_xm11329_zm5273_y160", "MI_LundenAsphalt", ASPHALT),
 }

@@ -155,20 +155,20 @@ Ranked. Positions are web coordinates (x east, z south, y up, metres), derived f
 | 5 | `kvarteret` A-C light metal sheet and slatted rails | flat metal without the web's environment reflection | (-30, 1.7, 5), south, low sun |
 | 6 | `omgivning` concrete bridge | the web's bump relief is not exported | (40, -1.5, 130), west |
 
-## Missing treatment
+## Missing treatment: fixed in the export, not yet confirmed
 
-1. **White render is probably too bright** (`std_ffffff_r99_m0_vc_tex_ds` 28,452 triangles in `kvarteret`,
-   `std_fffffe_r110_m0_vc_tex` 5,338 in `hus-l`). `renderMaterial` (`src/rendersurface.js`) divides the colour by the
-   grain map's linear mean (about 0.81), and the export drops the map and clamps the colour to 1. The web therefore draws
-   about `frameColor` / `HUS_L.render` (linear about 0.87, 0.86, 0.80) and Unreal about white. Fix:
-   in `tools/unreal-engine/export-scene.js`, for a `render-albedo` material, write `m.color` times `renderAlbedoMean()`
-   (the grain itself is only a few percent). Line `#2779` in #3096 (a light, striped Hus L surface) may be related; not checked. The keys then change, so update the matching `instanceOverrides`,
-   `wetKinds` and `start_night.py` entries. Picture 1 confirms it first.
-2. **Road signs have no picture** (`omgivning`: bus stop sign, `street-bus-stop-sign`, `streetSignBlades` and other
-   sign faces, `std_ffffff_r50_m0_tex`, `r55_m5`, `r60_m0`; 128 triangles). Fix: mark those materials in
-   `src/surroundings.js` / `src/street.js` (`m.userData.exportMap = true`) and let `export-scene.js` take `tex` for
-   them as it does for furnishings and unlit labels.
-3. **Solar panel cells** (line `#2788`). Fix: add `solar-cell-colour` to `directMap` in `export-scene.js`; the existing
-   UVs are kept by the export. The roughness map can stay a constant.
-4. **Garage door panels lose their ribs** (`kvarteret`, `std_ffffff_r55_m25_tex`, `src/garage.js` `ribTexture`, five
-   panels). Fix: the same `exportMap` mark as for the signs.
+The four gaps found in part 1 are changed in the export and the map. The table above and the lists still describe the
+`90bac7150` export: no export with the change has been checked yet. Rerun the script on the next CI export; the
+affected `map missing` rows of `hus-l`, `kvarteret` and `omgivning` should become `GLB texture` or `flat factors`.
+
+1. **White render** (`hus-l`, `kvarteret`): `renderMaterial` (`src/rendersurface.js`) divides the colour by the grain
+   map's linear mean (about 0.81). The export now folds that mean back into the factor and marks the material
+   `mapMean`; the faint grain itself stays unexported. The keys changed to `std_f2efe7_r110_m0_vc_tex` and
+   `std_f1efe9_r99_m0_vc_tex_ds` (expected from `HUS_L.render` and the site frame colour), in
+   [material-map.json](../../tools/unreal-engine/material-map.json) and `start_night.py`. Line `#2779` in #3096 (a
+   light, striped Hus L surface) may be related; not checked.
+2. **Road signs** (`omgivning`): the sign materials in `src/street.js`, `src/busstop.js` and `src/streetsigns.js` carry
+   `userData.exportMap`, so their picture travels in the GLB (key suffix `_t<hash>`).
+3. **Solar panel cells** (line `#2788`): `solar-cell-colour` is a direct map (key suffix `_solar_cell_colour`); the
+   roughness map stays a constant.
+4. **Garage door ribs** (`kvarteret`): `src/garage.js` `ribTexture` is marked `userData.exportMap`.

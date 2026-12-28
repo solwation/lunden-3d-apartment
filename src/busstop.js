@@ -107,6 +107,6 @@ export function buildBusStop(ground) {
   for (const back of [0, Math.PI]) faces.push(face(S.panel[0], S.panel[1], back + yaw, sx, sy + S.h - S.panel[1] / 2 - 0.05, sz, 0, 0.5, 0, 1));
   const [cx, cz] = Y.at, cy = ground(cx, cz) + B.lift, ry = THREE.MathUtils.degToRad(Y.yaw); // the cycle sign: its own pole at the route, a panel facing the riders coming from the stop
   for (const back of [0, Math.PI]) faces.push(face(Y.panel[0], Y.panel[1], back + ry, cx, cy + Y.h - Y.panel[1] / 2 - 0.05, cz, 0.5, 1, 1 - 64 / 180, 1));
-  const sign = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 })); sign.name = 'bus-stop-sign'; group.add(sign);
+  const sign = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, userData: { exportMap: true } })); sign.name = 'bus-stop-sign'; group.add(sign);
   return group;
 }

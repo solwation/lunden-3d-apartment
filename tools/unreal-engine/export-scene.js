@@ -38,6 +38,7 @@ import { roadFrameAt } from '../../src/streetwear.js';
 import { bakeLitterDensity, litterRoads, leafShare } from '../../src/leaflitter.js';
 import { samples as roadSamples } from '../../src/roads.js';
 import { gravelData } from '../../src/gravelsurface.js';
+import { renderAlbedoMean } from '../../src/rendersurface.js';
 import { livingWallLight } from './export-living-wall.js';
 import { livingWallCeilingAO, livingWestWallCeilingAO } from './export-living-wall-ao.js';
 import { surfaceAO } from './export-surface-ao.js';
@@ -467,7 +468,10 @@ function webOnly(o) {
 function materialInfo(m) {
   const type = m.isMeshPhysicalMaterial ? 'phys' : m.isMeshStandardMaterial ? 'std' : m.isMeshLambertMaterial ? 'lam'
     : m.isMeshPhongMaterial ? 'pho' : m.isMeshBasicMaterial ? 'bas' : 'mat';
-  const color = m.color ? m.color.getHexString() : 'ffffff';
+  // #2362: renderMaterial (src/rendersurface.js) divides its colour by the grain map's linear mean; the export drops the
+  // faint grain, so the factor carries the mean back (else the white render clamps to 1, brighter than on the web)
+  const mapMean = m.map?.name === 'render-albedo' ? renderAlbedoMean() : null;
+  const color = mapMean ? m.color.clone().multiplyScalar(mapMean).getHexString() : m.color ? m.color.getHexString() : 'ffffff';
   const rough = m.roughness ?? 1, metal = m.metalness ?? 0;
   const transparent = !!m.transparent && (m.opacity ?? 1) < 1;
   const emissive = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0 && (m.emissiveIntensity ?? 1) > 0;
@@ -482,7 +486,7 @@ function materialInfo(m) {
   return { key, info: { type, color: '#' + color, roughness: r4(rough), metalness: r4(metal), opacity: transparent ? r4(m.opacity) : 1,
     emissive: emissive ? hex(m.emissive) : null,
     // #2460: source intensity in both the descriptor and GLB; import converts to the locked native exposure
-    ...(emissive ? { emissiveIntensity: r4(m.emissiveIntensity ?? 1) } : {}), vertexColors: !!m.vertexColors, textured, doubleSided: m.side === THREE.DoubleSide,
+    ...(emissive ? { emissiveIntensity: r4(m.emissiveIntensity ?? 1) } : {}), ...(mapMean ? { mapMean: true } : {}), vertexColors: !!m.vertexColors, textured, doubleSided: m.side === THREE.DoubleSide,
     hint: m.userData?.roomProbe ?? (m.userData?.skin ? 'tile' : null),
     map: m.map?.name || null, // #2308: the colour map's name (e.g. src/grass.js's 'shared-grass-detail' on the lawns)
     // #2318: the web's own surface class (its weather layers tag it: src/wetsurface.js 'brick', 'roof', 'render' …,
@@ -1143,13 +1147,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       || m.map?.name === 'garage-cage-mesh' // #2399: the storage cages' wire mesh
       || m.map?.name === 'site-opening-soldiers' // #2425: the A/B/C windows' soldier courses (openingTexture)
       || m.map?.name === 'worktop-stone' // #2813: the kitchen's and the laundry's stone worktop (interior.js M.counter)
+      || m.map?.name === 'solar-cell-colour' // #2362: the roof panels' cell grid (solarsurface.js)
       || m.map?.name === 'courtyard-wood-grain'; // #3044: the courtyard timber's grain (courtyard.js woodGrain): benches, swing, slide
     // #2400: an unlit web material (MeshBasicMaterial) with a colour map is a sign, label or pictogram whose image is its whole
     // look (the flats' number signs and name plates in Hus A, B, C and L, the garage's sign plates, exit pictograms and floor
     // markings, the stairwells' floor numbers): it keeps that image like a furnishing texture, one key per canvas, since each
     // house paints its own atlas under the same plain key
     const label = !!(m.isMeshBasicMaterial && m.map);
-    const tex = (furnish || label) && !hedge && !directMap ? furnishingTexture(m.map, textures, textureOfMap) : null;
+    // #2362: a lit sign or panel whose picture is its whole look (userData.exportMap in src/) travels like a label
+    const tex = (furnish || label || m.userData.exportMap) && !hedge && !directMap ? furnishingTexture(m.map, textures, textureOfMap) : null;
     // #2424/#2435: every Basic material stays unlit, including plain colours and vertex colours without a map.
     // Interchange receives KHR_materials_unlit; the importer retains display gain and the source power-cut share.
     const unlit = !!garageBake || !!m.isMeshBasicMaterial;
