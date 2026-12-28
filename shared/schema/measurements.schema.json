@@ -57,6 +57,8 @@
         "rest": { "type": "object", "description": "#2300 and #2604: rest spots of the exported furniture and outdoor seats (src/rest.js restTarget) with eye, aim, yaw and start view in Unreal terms, and the REST limits (degrees, cm)", "required": ["move", "reach", "limits", "spots", "source"],
           "properties": {
             "spots": { "type": "array", "items": { "type": "object", "properties": {
+              "blocked": { "type": "object", "description": "A storage lid that must be shut before this spot can be used, with its web prompt.", "required": ["by", "text"], "properties": {
+                "by": { "type": "string" }, "text": { "type": "string" } } },
               "outdoor": { "type": "object", "required": ["id", "type", "zone"], "properties": {
                 "id": { "type": "string" }, "type": { "enum": ["bench", "pergola-bench", "swing", "bus-bench", "patio", "terrace", "school-bench", "football-bench"] }, "zone": { "type": "string" } } }
             } } },

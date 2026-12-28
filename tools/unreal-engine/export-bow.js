@@ -38,5 +38,5 @@ export async function exportBow(world, camera) {
   box.add(arrow);
   box.updateWorldMatrix(true, true);
   root.attach(arrow);
-  return { root, box, lid: info.lid, bow, arrow, source: `src/bow.js#Bow; src/patio.js#dynbox; src/config.js#FURNITURE (inside: 'bow')` };
+  return { root, box, lid: info.lid, seat: piece.object.userData.interact, bow, arrow, source: `src/bow.js#Bow; src/patio.js#dynbox; src/config.js#FURNITURE (inside: 'bow')` };
 }

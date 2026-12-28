@@ -1673,7 +1673,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const atomIdOf = new Map(); // web object -> exported node id (furniture: the piece, whose parts carry parent:<id>)
     for (const list of byZone.values()) for (const a of list) if (a.instance === undefined && a.id) atomIdOf.set(a.object, a.id);
     const idOf = (o) => { for (; o; o = o.parent) if (atomIdOf.has(o)) return atomIdOf.get(o); return null; };
-    const p = playerData({ world, core: extra.core ?? null, garage: extra.garage ?? null, idOf, byZone });
+    // The exported cushion box at Hus C is a separate model. Bind its original web seat to its exported lid.
+    let lidSeat = null;
+    if (wanted.includes('l1007') && loose.bow) {
+      const { seat, box, lid } = loose.bow;
+      const item = idOf(box), by = interactionNodes.get(lid.object);
+      if (!item || !by || !seat) throw Error('Missing seat, exported box or lid for the Hus C cushion box');
+      lidSeat = { target: seat, item, blocked: { by, text: seat.blockedText } };
+    }
+    const p = playerData({ world, core: extra.core ?? null, garage: extra.garage ?? null, idOf, byZone, lidSeat });
     Object.assign(measurements.spawn, { surface: p.surface, rest: p.rest, restLegsUp: p.restLegsUp, restExit: p.restExit, respawn: p.respawn, roofs: p.roofs });
     playerReport = p.report;
   } catch (e) { playerReport = { error: String(e?.stack ?? e) }; }
