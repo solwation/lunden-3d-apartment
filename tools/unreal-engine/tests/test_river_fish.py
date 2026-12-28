@@ -303,6 +303,8 @@ def run():
             set_hour(world, best["hour"])
             yield from seconds(world, .3)
             loop.set_actor_tick_enabled(False)
+            # paused: the wind in the leaves' shadows, the water and the other fish stand still between the pictures
+            u.GameplayStatics.set_game_paused(world, True)
             body = fish.static_mesh_component
             curve = []
             others = [one(world, f"river-fish:{p['fish']}") for p in best["places"][1:]]
@@ -316,13 +318,15 @@ def run():
                     at = u.Vector(here.x, here.y, water - share * fade["columnCm"])
                     fish.set_actor_location(at, False, True)
                     body.set_custom_primitive_data_float(0, water)
-                    yield from seconds(world, .15)
+                    for _ in range(3):
+                        yield
                     _, shown = capture(world, eye, here, f"depth-{round(share * 100)}")
                     diff = sum(abs(a[c] - b[c]) for a, b in zip(shown, bare) for c in range(3))
                     x = min(1, max(0, (share - fade["clearDepth"]) / (1 - fade["clearDepth"])))
                     web = 1 - (1 - fade["deepOpacity"]) * x * x * (3 - 2 * x)
                     curve.append({"share": share, "zCm": round(at.z, 1), "difference": diff, "webOpacity": round(web, 4)})
             finally:
+                u.GameplayStatics.set_game_paused(world, False)
                 loop.set_actor_tick_enabled(True)
                 for f in others:
                     f.set_actor_hidden_in_game(False)
