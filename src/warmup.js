@@ -209,13 +209,14 @@ export class WarmUp {
     } catch (e) { this.log?.(`warm-up: compile failed: ${e?.message}`); j.i = j.items.length; }
     this.onSlowFrame();
     const last = j.i >= j.items.length;
+    if (!this.sliced) slice.forEach((m) => j.materials.add(m));
     if (!this.sliced && !j.target) { // #3386: behind the cover (the mirror's programs compile behind play and keep the pauses) desktops hand over the next slice at once, so the driver compiles in parallel, and wait for all programs at the end: a draw with unready ones blocks the page
-      slice.forEach((m) => j.materials.add(m));
       if (last) { j.waiting = true; this.whenReady(j.materials, WARM.desktop.timeout, (left) => { j.ready = 1 - left / j.materials.size; }, WARM.desktop.stall).then(() => { j.waiting = false; j.finish(); }); }
       return;
     }
     j.waiting = true;
-    this.whenReady(slice, last ? WARM.timeout : WARM.ready).then(() => { j.waiting = false; if (last) j.finish(); });
+    const all = last && !this.sliced; // (desktops: every mirror program before its first draw, #3386)
+    this.whenReady(all ? j.materials : slice, all ? WARM.desktop.timeout : last ? WARM.timeout : WARM.ready, null, all ? WARM.desktop.stall : Infinity).then(() => { j.waiting = false; if (last) j.finish(); });
   }
 
   /** Draw the initial view into `target` (null = the screen), in slices (phones, and desktops since #3386). */
