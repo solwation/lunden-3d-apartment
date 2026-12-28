@@ -254,7 +254,15 @@ def new_year_glasses():
                "on": [t.get_editor_property("Powered") for t in tvs]}
         check("mains_cut_no_tvs", not cut["powerOk"] and not cut["engaged"] and get("Phase") == 1 and not any(cut["on"]), **cut)
         power(True)
-        yield from frames(10)
+        # #3376: wait for NewYear's tick to see the mains (PowerOk) and switch the sets on, at most 2 s of play, instead of
+        # a fixed count of editor frames (with a slow start the actor ticked later than ten frames)
+        since = u.GameplayStatics.get_time_seconds(state["game"])
+        end = since + 2.0
+        while not (get("PowerOk") and get("Engaged") and all(t.get_editor_property("Powered") for t in tvs)) \
+                and u.GameplayStatics.get_time_seconds(state["game"]) < end:
+            yield from wait("the mains back on")
+        result["mainsBackAfter"] = round(u.GameplayStatics.get_time_seconds(state["game"]) - since, 3)
+        yield from frames(4)
         back = {"powerOk": get("PowerOk"), "engaged": get("Engaged"), "on": [t.get_editor_property("Powered") for t in tvs]}
         check("mains_back_tvs_on", back["powerOk"] and back["engaged"] and all(back["on"]) and get("Engagements") == 1, **back)
 
