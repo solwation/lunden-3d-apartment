@@ -993,6 +993,8 @@ def main(argv):
         raise RuntimeError("measurements.json interaction.carry.hand is missing: re-export with this commit (#2619, export-hand.js)")
     if "outdoor" not in carry:
         raise RuntimeError("measurements.json interaction.carry.outdoor is missing: re-export with this commit (#2623)")
+    # #2865: the walkable roofs' boxes, where a steeper support may take a thing (hand_place.py OnRoof)
+    carry["outdoor"]["roofs"] = [[r["min"], r["max"]] for r in m["spawn"]["roofs"]["rows"]]
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
                Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
                Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__),

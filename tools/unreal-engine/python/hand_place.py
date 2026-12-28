@@ -26,12 +26,15 @@ import river_material
 
 GHOST_MATERIAL = "/Game/Lunden/Player/Hand/M_LundenPlaceGhost"
 GHOST_OPACITY = 0.35   # src/main.js ghostMat
+OUTLINE_OPACITY = 0.85 # src/config.js LIFE.place.outlineOpacity (src/main.js ghostOutlineMat, #2865)
+OUTLINE_EXPONENT = 3.0 # the rim's falloff from the silhouette inwards (*guess*: a few pixels wide on the remote at 1 m)
 GHOST_PARTS = 32       # mesh components of one held thing shown as the ghost (the TV remote has more than 8: body, buttons)
 GHOST_SLOTS = 4        # material slots per component given the ghost material
 TURN_KEYS = ("R", "Gamepad_RightShoulder")  # src/main.js KeyR; RB is free in build_gamepad.py's scheme (#2334, #2816)
+WALK_ROOF_UP = 1e-5    # src/groundplacement.js valid: on a walkable roof only a face turned upwards at all is refused (#2865)
 REACH_SLACK = 5.0      # cm past the first hit an indoor spot may lie (build_hand.py's rule before #2623)
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"
-FUNCTIONS = ("IsWet", "OutdoorSpot", "PlaceSpot", "UpdatePlacement", "MakeGhost", "PoseGhost")
+FUNCTIONS = ("IsWet", "OnRoof", "OutdoorSpot", "PlaceSpot", "UpdatePlacement", "HomeGhost", "MakeGhost", "PoseGhost")
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 SCENE = pp.BP.get_object_reference_type(u.SceneComponent.static_class())
 PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
@@ -42,7 +45,10 @@ VARIABLES = {"MinUp": pp.REAL, "Tolerance": pp.REAL, "WalkMin": pp.VEC, "WalkMax
              "GhostParts": pp.array(PART), "GhostShow": pp.array(pp.BOOL), "GhostItem": pp.INT, "GhostOn": pp.BOOL,
              "GhostMaterial": MATERIAL, "RugYaw": pp.array(pp.REAL), "River": pp.array(pp.VEC),
              "RiverHalf": pp.array(pp.REAL), "RiverMin": pp.VEC, "RiverMax": pp.VEC, "WaterClearance": pp.REAL,
-             "GhostSources": pp.array(PART), "GhostActors": pp.array(ACTOR)}
+             "GhostSources": pp.array(PART), "GhostActors": pp.array(ACTOR),
+             # #2865: the walkable roofs' boxes (spawn.roofs) and the ghost at the thing's home or store slot
+             "RoofMin": pp.array(pp.VEC), "RoofMax": pp.array(pp.VEC), "GhostHome": pp.BOOL, "GhostLocation": pp.VEC,
+             "GhostRotation": pp.ROT}
 
 
 def ghost_material():
@@ -54,9 +60,19 @@ def ghost_material():
     k = river_material.display_gain()
     white = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, 0)
     white.set_editor_property("constant", u.LinearColor(k, k, k, 1))
-    alpha = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 200)
-    alpha.set_editor_property("r", GHOST_OPACITY)
-    if not (mel.connect_material_property(white, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+    # #2865: the web draws the ghost's edges as lines at LIFE.place.outlineOpacity over the 0.35 body; a translucent
+    # material has no edges, so the opacity rises towards the silhouette (a Fresnel rim) instead
+    body = mel.create_material_expression(m, u.MaterialExpressionConstant, -700, 200)
+    body.set_editor_property("r", GHOST_OPACITY)
+    edge = mel.create_material_expression(m, u.MaterialExpressionConstant, -700, 300)
+    edge.set_editor_property("r", OUTLINE_OPACITY)
+    rim = mel.create_material_expression(m, u.MaterialExpressionFresnel, -700, 400)
+    rim.set_editor_property("exponent", OUTLINE_EXPONENT)
+    rim.set_editor_property("base_reflect_fraction", 0.0)
+    alpha = mel.create_material_expression(m, u.MaterialExpressionLinearInterpolate, -400, 200)
+    if not (mel.connect_material_expressions(body, "", alpha, "A") and mel.connect_material_expressions(edge, "", alpha, "B")
+            and mel.connect_material_expressions(rim, "", alpha, "Alpha")
+            and mel.connect_material_property(white, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
             and mel.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)):
         raise RuntimeError("Could not wire " + GHOST_MATERIAL)
     mel.recompile_material(m)
@@ -79,7 +95,9 @@ def defaults(d, carry, material):
                     "RugYaw": [float(r["yaw"]) for r in carry["rugs"]], "WaterClearance": float(o["waterClearance"]),
                     "River": [u.Vector(*p[:3]) for p in o["river"]], "RiverHalf": [float(p[3]) for p in o["river"]],
                     "RiverMin": u.Vector(*(min(p[k] - (p[3] if k < 2 else 0) for p in o["river"]) for k in range(3))),
-                    "RiverMax": u.Vector(*(max(p[k] + (p[3] if k < 2 else 0) for p in o["river"]) for k in range(3)))}.items():
+                    "RiverMax": u.Vector(*(max(p[k] + (p[3] if k < 2 else 0) for p in o["river"]) for k in range(3))),
+                    "RoofMin": [u.Vector(*r[0]) for r in o.get("roofs", [])], "RoofMax": [u.Vector(*r[1]) for r in o.get("roofs", [])],
+                    "GhostHome": False}.items():
         d.set_editor_property(name, v)
 
 
@@ -152,6 +170,23 @@ def build(bp, me, camera, veto=None):
     g.ret(Wet=True)
     g.fork(done, 500).ret(Wet=False)
 
+    # OnRoof(Point) -> Up: the least upward normal a support at Point needs. GroundPlacement.valid's `walkRoof`: on a
+    # walkable roof (within `tolerance` of its surface) any upward face will do, else MinUp (WALK.maxSlope). Unreal knows
+    # a roof as its exported box (spawn.roofs: the plan box and the height range its surface spans), widened by Tolerance.
+    g, p = pp.function(bp, "OnRoof", [("Point", pp.VEC)], [("Up", pp.REAL)], pure=True)
+    px, py, pz = split(g, p["Point"])
+    low, k, done = g.loop(g.get("RoofMin"))
+    lx, ly, lz = split(g, low)
+    hx, hy, hz = split(g, g.item(g.get("RoofMax"), k))
+    tol = g.get("Tolerance")
+    g.branch(both(g, inside(g, px, lx, hx), inside(g, py, ly, hy),
+                  inside(g, pz, g.op("Subtract_DoubleDouble", A=lz, B=tol), g.op("Add_DoubleDouble", A=hz, B=tol))))
+    g.ret(Up=WALK_ROOF_UP)
+    g.fork(done, 500).ret(Up=g.get("MinUp"))
+
+    def up_at(point):
+        return g.pure(me + ":OnRoof", result="Up", Point=point)
+
     # OutdoorSpot() -> Outdoor (the player stands outdoors), Found (Spot / SpotDistance set)
     g, _ = pp.function(bp, "OutdoorSpot", [], [("Outdoor", pp.BOOL), ("Found", pp.BOOL)])
     who = pp.owner_character(g)
@@ -176,7 +211,7 @@ def build(bp, me, camera, veto=None):
                B=g.get("MaxStepHeight", "/Script/Engine.CharacterMovementComponent", target=movement))
     nope(g.branch(both(g, g.get("HitBlocked"), g.op("Less_DoubleDouble", A=az, B=-0.001),
                        g.op("Less_DoubleDouble", A=g.get("HitDistance"), B=g.get("Reach")),
-                       g.op("GreaterEqual_DoubleDouble", A=nz, B=g.get("MinUp")),
+                       g.op("GreaterEqual_DoubleDouble", A=nz, B=up_at(g.get("HitPoint"))),
                        inside(g, hx, wx0, wx1), inside(g, hy, wy0, wy1), g.op("LessEqual_DoubleDouble", A=hz, B=top))))
     g.set("Support", g.get("HitPoint"))
     g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("PlaceIgnore"))
@@ -200,12 +235,12 @@ def build(bp, me, camera, veto=None):
     low = g.op("MakeVector", X=px, Y=py, Z=g.op("Subtract_DoubleDouble", A=sz, B=g.get("Tolerance")))
     stand, ground = trace(g, high, low, False)
     _, _, gnz = split(g, pp.out(ground, "ImpactNormal"))
-    nope(g.branch(both(g, stand, g.op("GreaterEqual_DoubleDouble", A=gnz, B=g.get("MinUp")))))
+    nope(g.branch(both(g, stand, g.op("GreaterEqual_DoubleDouble", A=gnz, B=up_at(g.get("Spot"))))))
     _, _, gz = split(g, pp.out(ground, "ImpactPoint"))
     shown, surface = trace(g, high, low, True)
     _, _, cz = split(g, pp.out(surface, "ImpactPoint"))
     _, _, cnz = split(g, pp.out(surface, "ImpactNormal"))
-    nope(g.branch(both(g, shown, g.op("GreaterEqual_DoubleDouble", A=cnz, B=g.get("MinUp")),
+    nope(g.branch(both(g, shown, g.op("GreaterEqual_DoubleDouble", A=cnz, B=up_at(g.get("Spot"))),
                        g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=cz, B=gz)), B=g.get("Tolerance")))))
     g.set("Spot", g.op("MakeVector", X=px, Y=py, Z=cz))
     nope(g.branch(g.op("Not_PreBool", A=g.pure(me + ":IsWet", result="Wet", Point=g.get("Spot")))))  # main.js `dry`
@@ -258,6 +293,26 @@ def build(bp, me, camera, veto=None):
     g.set("PlaceTurn", g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("PlaceTurn"), B=1), B=whole))
     g.run(me + ":PlaceSpot")
 
+    # HomeGhost(): #2865, src/main.js showItemGhost's `home`: while E would put the held thing into a store slot (AimSlot,
+    # an open front) or back at its home (AimsHome, a thing that is not stored), the ghost stands there instead
+    g, _ = pp.function(bp, "HomeGhost")
+    g.set("GhostHome", False)
+    g.branch(both(g, g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)))
+    held = g.get("Held")
+    loose = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("ItemSizes"), held), B=0))
+    slot = g.pure(me + ":AimSlot", result="Slot")
+    g.branch(g.op("GreaterEqual_IntInt", A=slot, B=0))
+    g.branch(g.pure(me + ":FrontOpen", result="Open", Slot=slot))
+    pose = g.node_of(me + ":SlotPose", Slot=slot)
+    g.set("GhostLocation", pp.out(pose, "Location"))
+    g.set("GhostRotation", pp.out(pose, "Rotation"))
+    g.set("GhostHome", True)
+    h = g.fork(loose, 600)
+    h.branch(both(h, h.item(h.get("HomeKnown"), h.get("Held")), h.pure(me + ":AimsHome", result="Aims")))
+    h.set("GhostLocation", h.item(h.get("HomeLocation"), h.get("Held")))
+    h.set("GhostRotation", h.item(h.get("HomeRotation"), h.get("Held")))
+    h.set("GhostHome", True)
+
     # MakeGhost(): once, a free scene component and GHOST_PARTS hidden mesh components under it
     g, _ = pp.function(bp, "MakeGhost")
     g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get("GhostRoot"))))
@@ -283,9 +338,11 @@ def build(bp, me, camera, veto=None):
 
     # PoseGhost(): the held thing's meshes, see-through, at PlaceLocation / PlaceRotation while the spot is valid
     g, _ = pp.function(bp, "PoseGhost")
+    g.run(me + ":HomeGhost")
     g.run(me + ":MakeGhost")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("GhostRoot")))
-    shown = [g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0), g.get("PlaceValid"),
+    shown = [g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
+             g.op("BooleanOR", A=g.get("PlaceValid"), B=g.get("GhostHome")),
              g.pure("KismetSystemLibrary:IsValid", Object=g.get("HeldActor"))]
     if veto:  # #3220: e.g. the TV remote aimed at a TV shows no ghost (src/main.js remoteAim hides the place target)
         shown.append(g.op("Not_PreBool", A=pp.out(g.node_of(me + ":" + veto), "Veto")))
@@ -324,7 +381,9 @@ def build(bp, me, camera, veto=None):
     hidden = j.branch(j.get("GhostOn"))
     scale = j.pure("Actor:GetActorScale3D", target=j.get("HeldActor"))
     j.run("SceneComponent:K2_SetWorldTransform", target=j.get("GhostRoot"), bSweep=False, bTeleport=True,
-          NewTransform=j.op("MakeTransform", Location=j.get("PlaceLocation"), Rotation=j.get("PlaceRotation"), Scale=scale))
+          NewTransform=j.op("MakeTransform", Scale=scale,
+                            Location=j.op("SelectVector", A=j.get("GhostLocation"), B=j.get("PlaceLocation"), bPickA=j.get("GhostHome")),
+                            Rotation=j.op("SelectRotator", A=j.get("GhostRotation"), B=j.get("PlaceRotation"), bPickA=j.get("GhostHome"))))
     join(j, hidden)
     part, index, _ = j.loop(j.get("GhostParts"))
     j.run("SceneComponent:SetVisibility", target=part, bPropagateToChildren=False,

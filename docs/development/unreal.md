@@ -1479,10 +1479,17 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   0.35 as `ghostMat`) at the exact pose E puts it down with. #3220: while the TV remote aims at a home TV (any
   `BP_LundenLoungeTV`'s `Aimed` within the remote's reach, `tv_hand.py` `RemoteOnTv`) there is no ghost, as the web's
   `remoteAim` clears the place target; the ghost on the TV's foot had looked like a light spot. A turned rug (`yaw`) is
-  handled by `FindSpot`. *Not ported:* the
-  ghost's edge outline (`ghostOutlineMat`), the ghost at a home or store slot (`homeMatrix`, `preview`), steeper walkable
-  roofs (`walkRoof`), rugs moved at runtime (rearranging, #2339) and
-  the touch ⟳ button (no touch in Unreal). The web's prompt names no turn key, so no pad prompt is needed. `test_place`
+  handled by `FindSpot`. #2865: `HomeGhost()` (called by `PoseGhost`) puts the ghost where E would put the thing
+  instead of on a top or the ground, as `showItemGhost`'s `home`: a stored thing at the open slot `AimSlot` picks
+  (`SlotPose`), any other thing at its home while `AimsHome` (`HomeLocation` / `HomeRotation`, the web's `homeMatrix`);
+  `GhostHome`, `GhostLocation` and `GhostRotation` hold it, and `PlaceLocation` (also read by `FreeHands`) stays the
+  free spot. `OnRoof(Point)` is `walkRoof`: inside an exported roof box (`spawn.roofs`, which `build_hand.py` copies
+  into `interaction.carry.outdoor.roofs`) widened by the tolerance, any upward face (normal z over 1e-5) is a support,
+  elsewhere `MinUp`. The ghost's edge outline (`ghostOutlineMat`, lines at `LIFE.place.outlineOpacity` 0.85) is in
+  `M_LundenPlaceGhost` as a Fresnel rim: the opacity rises from 0.35 to 0.85 towards the silhouette (exponent 3,
+  *guess*); a translucent material has no mesh edges, so creases inside the outline show no line (a deviation).
+  *Not ported:* rugs moved at runtime (rearranging, #2339) and the touch ⟳ button (Unreal has no touch controls; R and
+  RB do its work). The web's prompt names no turn key, so no pad prompt is needed. `test_place`
   carries the remote to the patio, the grass, the courtyard gravel and START, turns it with R and RB and puts it down
   exactly at the ghost, and checks `IsWet` and that no place is offered towards the river.
 - **The arm and hand round the held thing (#2619, `hand_arm.py`).** The export poses the web's own `Hand` (`src/hand.js`)

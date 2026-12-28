@@ -10,6 +10,7 @@ nearest dry bank point (out of reach there, as on the web) and checks that no pl
 and calls IsWet (main.js `dry`) in the channel, under and just above the water and beside the channel. Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 [-WithRhi] -Filter Editor.Python.Lunden.test_place
+#2865: OnRoof gives any upward face on a walkable roof's box and MinUp elsewhere, and the remote goes down on a roof; looking at the remote's home on the coffee table shows the ghost there; E puts it back exactly there.
 Writes Saved/Place2623/result.json (and the pictures with -WithRhi); logs LUNDEN_PLACE_TEST_OK.
 """
 import json
@@ -104,6 +105,23 @@ def angle(a, b):
     qa, qb = a.quaternion(), b.quaternion()
     d = abs(qa.x * qb.x + qa.y * qb.y + qa.z * qb.z + qa.w * qb.w)
     return math.degrees(2 * math.acos(min(1.0, d)))
+
+
+def viewport_shot(game, pc, name):
+    """The game viewport itself (Shot showui) to Saved/Place2623/<name>.png: what the player sees, unlike the capture."""
+    shots = PROJECT / "Saved/Screenshots"
+    before = set(shots.rglob("*.png")) if shots.exists() else set()
+    u.SystemLibrary.execute_console_command(game, "Shot showui", pc)
+    for _ in range(60):
+        yield
+        new = (set(shots.rglob("*.png")) if shots.exists() else set()) - before
+        if new:
+            for _ in range(5):
+                yield
+            target = OUT / (name + ".png")
+            target.unlink(missing_ok=True)
+            max(new, key=lambda f: f.stat().st_mtime).replace(target)
+            return
 
 
 @u.AutomationScheduler.add_latent_command
@@ -279,6 +297,49 @@ def run():
                 result["view-river"] = picture(game, "river")
             yield from press()
             say("river: E keeps the remote", hand.get_editor_property("Held") == n)
+        # #2865: a walkable roof takes a support steeper than MinUp (GroundPlacement's walkRoof): OnRoof gives the least
+        # upward normal a support needs, any upward face on a roof box and MinUp elsewhere; the remote goes down on a roof.
+        min_up = hand.get_editor_property("MinUp")
+
+        def up_at(point):
+            answer = hand.call_method("OnRoof", (point,))
+            return float(answer[0] if isinstance(answer, tuple) else answer)
+        row = next(r for r in M["spawn"]["roofs"]["rows"] if r["max"][0] - r["min"][0] > 400 and r["max"][1] - r["min"][1] > 150)
+        lo, hi = row["min"], row["max"]
+        roof_at = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)
+        grass = CONTROLS["grass (south of the patio)"]
+        roofs = {"row": row["id"], "minUp": min_up, "upOnRoof": up_at(u.Vector(*roof_at)),
+                 "upOnGrass": up_at(u.Vector(grass[0], grass[1], grass[2])),
+                 "upAboveRoof": up_at(u.Vector(roof_at[0], roof_at[1], hi[2] + float(C["outdoor"]["tolerance"]) + 20))}
+        for d in OFFSETS:
+            yield from stand(roof_at[0], roof_at[1], roof_at[2] - 5, yaw=d)
+            s = state()
+            if s["valid"]:
+                break
+        roofs.update(valid=s["valid"], outdoors=s["outdoors"], location=s["location"], ghostShown=s["ghostShown"])
+        if RHI:
+            result["view-roof"] = picture(game, "roof")
+        say("roof: any upward face on a walkable roof, MinUp elsewhere, a place on the roof", roofs["upOnRoof"] < 0.001
+            and abs(roofs["upOnGrass"] - min_up) < 1e-6 and abs(roofs["upAboveRoof"] - min_up) < 1e-6 and roofs["valid"]
+            and roofs["outdoors"] and roofs["ghostShown"] > 0, **roofs)
+        # #2865: looking at the remote's home (the coffee table) the ghost stands there, as E puts it back
+        home_at = hand.get_editor_property("HomeLocation")[n]
+        home_rot = hand.get_editor_property("HomeRotation")[n]
+        home_at = u.Vector(home_at.x, home_at.y, home_at.z)
+        home_rot = u.Rotator(roll=home_rot.roll, pitch=home_rot.pitch, yaw=home_rot.yaw)
+        yield from stand(*TAKE, target=home_at)
+        s = state()
+        s["ghostHome"] = hand.get_editor_property("GhostHome")
+        say("home: the ghost at the remote's home", s["ghostHome"] and s["ghostShown"] == mesh_count and s["ghostAt"]
+            and math.dist(s["ghostAt"], vec(home_at)) < 0.5 and angle(hand.get_editor_property("GhostRoot").get_world_rotation(), home_rot) < 0.5,
+            home=vec(home_at), **s)
+        if RHI:
+            result["view-home-ghost"] = picture(game, "home-ghost")
+            yield from viewport_shot(game, pc, "home-ghost-viewport")  # (the player's own frame, HUD and all)
+        yield from press()
+        say("home: E puts it back where the ghost was", hand.get_editor_property("Held") == -1
+            and math.dist(vec(thing.get_actor_location()), vec(home_at)) < 0.5, at=vec(thing.get_actor_location()))
+
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_PLACE_TEST " + json.dumps(result))
