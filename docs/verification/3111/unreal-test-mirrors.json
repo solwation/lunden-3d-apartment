@@ -1,0 +1,293 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "mirrors": [
+  {
+   "id": "hall",
+   "picked": 0,
+   "want": 0,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    112.8,
+    111.5,
+    115.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "glass": 0.469,
+   "room": 0.4995,
+   "ratio": 0.939
+  },
+  {
+   "id": "furn_mirror_l1_x258_z1145__2",
+   "picked": 1,
+   "want": 1,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    169.2,
+    1145.0,
+    452.8
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.7449,
+   "room": 0.7329,
+   "ratio": 1.016
+  },
+  {
+   "id": "furn_mirror_l1_x440_z546__2",
+   "picked": 2,
+   "want": 2,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    440.1,
+    455.0,
+    471.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.6836,
+   "room": 0.6938,
+   "ratio": 0.985
+  },
+  {
+   "id": "furn_pineapple_l1_x22_z365__12",
+   "picked": 3,
+   "want": 3,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    111.5,
+    364.5,
+    470.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.7459,
+   "room": 0.7477,
+   "ratio": 0.998
+  },
+  {
+   "id": "int_spegelskapet_l1_x34_z655__2",
+   "picked": 4,
+   "want": 4,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    125.5,
+    655.3,
+    480.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.6868,
+   "room": 0.6936,
+   "ratio": 0.99
+  },
+  {
+   "id": "mesh_l0_x118_z783_y150",
+   "picked": 5,
+   "want": 5,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    117.7,
+    873.5,
+    150.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.7599,
+   "room": 0.693,
+   "ratio": 1.097
+  },
+  {
+   "id": "mesh_l0_x22_z555_y150",
+   "picked": 6,
+   "want": 6,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    111.9,
+    555.2,
+    150.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.7326,
+   "room": 0.6866,
+   "ratio": 1.067
+  },
+  {
+   "id": "mesh_l0_x548_z935_y165",
+   "picked": 7,
+   "want": 7,
+   "material": "M_LundenMirrorTint",
+   "tint": "mesh_l0_x548_z935_y165__1",
+   "eye": [
+    458.2,
+    935.0,
+    165.3
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "live": 1.0,
+   "afterwards": "M_LundenMirrorTint",
+   "afterwardsLive": 0.0,
+   "glass": 0.745,
+   "room": 0.7361,
+   "ratio": 1.012
+  },
+  {
+   "id": "mesh_l1_x157_z565_y440",
+   "picked": 8,
+   "want": 8,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    247.1,
+    565.4,
+    440.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.6882,
+   "room": 0.7216,
+   "ratio": 0.954
+  },
+  {
+   "id": "mesh_l0_xm2462_z555_y155",
+   "picked": 9,
+   "want": 9,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    -2371.2,
+    555.2,
+    155.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.8707,
+   "room": 0.6862,
+   "ratio": 1.269
+  },
+  {
+   "id": "mesh_l1_xm2462_z655_y480",
+   "picked": 10,
+   "want": 10,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    -2371.2,
+    655.3,
+    480.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.8691,
+   "room": 0.742,
+   "ratio": 1.171
+  },
+  {
+   "id": "mesh_l1_xm3593_z720_y1095",
+   "picked": 11,
+   "want": 11,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    -3683.3,
+    720.5,
+    1095.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.8698,
+   "room": 0.7286,
+   "ratio": 1.194
+  },
+  {
+   "id": "mesh_l1_xm3881_z543_y795",
+   "picked": 12,
+   "want": 12,
+   "material": "M_LundenMirror",
+   "tint": "",
+   "eye": [
+    -3971.3,
+    543.0,
+    795.0
+   ],
+   "recent": true,
+   "missCm": 0.0,
+   "target": [
+    507,
+    275
+   ],
+   "afterwards": "M_Default",
+   "glass": 0.6509,
+   "room": 0.6637,
+   "ratio": 0.981
+  }
+ ],
+ "failures": []
+}
