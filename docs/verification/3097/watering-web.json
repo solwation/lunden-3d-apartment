@@ -1,0 +1,26 @@
+{
+  "desktop": {
+    "focus": "kannans plats",
+    "store": "wateringCanRack",
+    "text": "lägga den tomma vattenkannan i kannans plats",
+    "hidden": true,
+    "button": "",
+    "buttonHidden": true,
+    "actionOptions": [
+      "lägga den tomma vattenkannan i kannans plats"
+    ],
+    "canHeld": true
+  },
+  "touch": {
+    "focus": "kannans plats",
+    "store": "wateringCanRack",
+    "text": "",
+    "hidden": true,
+    "button": "Lägga den tomma vattenkannan i kannans plats",
+    "buttonHidden": false,
+    "actionOptions": [
+      "lägga den tomma vattenkannan i kannans plats"
+    ],
+    "canHeld": true
+  }
+}

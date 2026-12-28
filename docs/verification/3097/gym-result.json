@@ -1,0 +1,123 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "plainRows": 16,
+ "sent": {
+  "rows": 20,
+  "row20": "6,0.979",
+  "level": 0.9789999996870756,
+  "scale": 1.0,
+  "feet": [
+   "-14540.41",
+   "2805.02",
+   "178.818"
+  ],
+  "yaw": "-45.0",
+  "rootError": 0.0
+ },
+ "rustles": {
+  "count": 2,
+  "entryErrorCm": 0.0,
+  "exitErrorCm": 0.0
+ },
+ "afterRows": 16,
+ "pullup": {
+  "kind": 6,
+  "phase": 0.5,
+  "alpha": 1.0,
+  "handError": [
+   0.0,
+   0.0
+  ],
+  "hands": [
+   [
+    20.0,
+    30.0,
+    159.0
+   ],
+   [
+    -20.0,
+    30.0,
+    159.0
+   ]
+  ]
+ },
+ "pictures": [
+  "remote-pullup.png",
+  "remote-press.png",
+  "own-press.png"
+ ],
+ "dips": {
+  "kind": 4,
+  "phase": 1.0,
+  "alpha": 1.0,
+  "handError": [
+   0.0,
+   0.0
+  ],
+  "hands": [
+   [
+    30.0,
+    20.0,
+    127.0
+   ],
+   [
+    -30.0,
+    20.0,
+    127.0
+   ]
+  ]
+ },
+ "released": {
+  "kind": 0,
+  "alpha": 0.0,
+  "fromRest": [
+   2.6,
+   2.92
+  ]
+ },
+ "log": {
+  "alone": {
+   "lift": 34.97,
+   "want": 34.97,
+   "scale": 1.1428571428571428,
+   "watched": "p-c"
+  },
+  "posture": {
+   "pose": 2,
+   "headAlong": -67.4,
+   "footAlong": 95.0,
+   "footRise": -3.1
+  },
+  "lowerId": {
+   "lift": 19.43,
+   "want": 19.43,
+   "scale": 1.1428571428571428,
+   "watched": "p-b"
+  },
+  "phaseZero": {
+   "lift": 0.0,
+   "want": 0.0,
+   "scale": 1.1428571428571428,
+   "watched": "p-b"
+  },
+  "kindZero": {
+   "lift": 0.0,
+   "want": 0.0,
+   "scale": 1.0,
+   "watched": ""
+  },
+  "far": {
+   "lift": 0.0,
+   "want": 0.0,
+   "scale": 1.0,
+   "watched": ""
+  },
+  "own": {
+   "lift": 38.04,
+   "level": 0.9789999996870756,
+   "want": 38.04,
+   "scale": 1.1428571428571428
+  }
+ },
+ "problems": []
+}
