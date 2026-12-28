@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const dir = new URL('../python/', import.meta.url);
-// drawing_hand.py builds under typed_literals, which turns every number into a Conv_StringToDouble pin first.
-const WRAPPED = new Set(['drawing_hand.py']);
+// These build under typed_literals (drawing_hand.py), which turns every number into a Conv_StringToDouble pin first:
+// drawing_hand.py in build(), build_board_portraits.py for its whole run in main() (#3385).
+const WRAPPED = new Set(['drawing_hand.py', 'build_board_portraits.py']);
 const OPERATOR = /"(?:[\w/.]+:)?\w+_(?:Vector|Vector2D|Rotator|LinearColor)(?:Float|Double)"/g;
 const BARE = /^[-+*/().\s\d]*(?:[A-Z][A-Z0-9_]*[-+*/().\s\d]*)*$/;
 
