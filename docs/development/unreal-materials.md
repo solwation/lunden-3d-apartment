@@ -164,7 +164,7 @@ affected `map missing` rows of `hus-l`, `kvarteret` and `omgivning` should becom
 1. **White render** (`hus-l`, `kvarteret`): `renderMaterial` (`src/rendersurface.js`) divides the colour by the grain
    map's linear mean (about 0.81). The export now folds that mean back into the factor and marks the material
    `mapMean`; the faint grain itself stays unexported. The keys changed to `std_f2efe7_r110_m0_vc_tex` and
-   `std_f1efe9_r99_m0_vc_tex_ds` (expected from `HUS_L.render` and the site frame colour), in
+   `std_f0efeb_r99_m0_vc_tex_ds` (expected from `HUS_L.render` and the site frame colour), in
    [material-map.json](../../tools/unreal-engine/material-map.json) and `start_night.py`. Line `#2779` in #3096 (a
    light, striped Hus L surface) may be related; not checked.
 2. **Road signs** (`omgivning`): the sign materials in `src/street.js`, `src/busstop.js` and `src/streetsigns.js` carry
