@@ -25,6 +25,8 @@ the oven's ShareMirror counts our pack. Taken over with E (the oven's TakeRoomFi
 (FishTakeOver) and tells the take. A thing eaten goes home `used` (`\tused`, the room's `x`: 1; ShareUsed, USED).
 #2774: the fruit bowl's pieces ('q<i>', BP_LundenFruit) carry their bites, at home too (main.js fruitShare has no `plainHome`).
 #2775: the coffee cups ('u<i>') and the jug ('j0', BP_LundenCoffee, coffee_share.py) carry their drink where they stand.
+#2781: after a map restart (a player switch) the launcher is still in the room: in the welcome our own put-down and home
+rows apply too, and what the room has as held by us but this hand does not carry is sent home (the room's leave).
 Build after build_hand.py and build_network_shared.py, then register with build_player.py.
 """
 import hashlib
@@ -407,7 +409,10 @@ def build(bp, hand_cls, room_cls):
     mirrored = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
     g.fork(mirrored, 2400).run(ME + "Mirror", K=k, Fields=f)
     local = local_value(g, "Here", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
-    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=mine, B=g.op("Not_PreBool", A=refused))))  # (our own change, echoed)
+    # (our own change, echoed; #2781: in a welcome our put-down and home rows are the room's word too, as ThingShare.apply
+    # skips them only for 'room': after a map restart, e.g. a player switch, this map never made them)
+    echo = both(g, mine, g.op("Not_PreBool", A=refused), g.op("BooleanOR", A=string_eq(g, mode, "held"), B=g.op("Not_PreBool", A=g.get("Welcoming"))))
+    g.branch(g.op("Not_PreBool", A=echo))
     h = g.item(g.get("HandIndex"), k)
     home_at, home_turn = g.item(hget(g, "HomeLocation"), h), g.item(hget(g, "HomeRotation"), h)
     not_held = g.branch(held)
@@ -490,6 +495,12 @@ def build(bp, hand_cls, room_cls):
     pp.link(present, pp.inp(after, "execute"))
     g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))  # (#2341: a view-only thing is only the room's)
     mode = local_value(g, "Carried", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
+    # #2781: the room still has as ours in a hand what this hand does not carry (the map restarted, e.g. a player switch,
+    # with the launcher still connected): home, as the room sends home what a leaving player held (cloudflare/things.js
+    # leave) and as a reload's welcome then has it
+    lost = both(g, string_eq(g, g.item(g.get("RoomMode"), k), "held"), g.item(g.get("RoomMine"), k),
+                g.pure(S + "NotEqual_StrStr", A=mode, B="held"))
+    kept = g.branch(g.op("Not_PreBool", A=lost))
     put(g, "LastMode", k, mode)
     put(g, "LastPlace", k, g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Things"), k)))
     put(g, "LastTurn", k, g.pure("Actor:K2_GetActorRotation", target=g.item(g.get("Things"), k)))
@@ -498,6 +509,11 @@ def build(bp, hand_cls, room_cls):
     ours = both(g, string_eq(g, g.item(g.get("RoomMode"), k), "held"), g.item(g.get("RoomMine"), k))
     g.branch(g.op("BooleanAND", A=string_eq(g, mode, "held"), B=g.op("Not_PreBool", A=ours)))
     g.run(ME + "Send", Command=join(g, ["shared\tth\t", g.item(g.get("WireIds"), k), "\ttake"]))
+    h = g.fork(kept, 1050)
+    rev = h.pure(S + "Conv_IntToString", InInt=h.op("Add_IntInt", A=h.item(h.get("SeenRev"), k), B=1))
+    h.run(ME + "Apply", Fields=split(h, join(h, ["th\t", h.item(h.get("WireIds"), k), "\t", rev, "\thome\t0\t0"]), "\t"))
+    h.run(ME + "Send", Command=join(h, ["shared\tth\t", h.item(h.get("WireIds"), k), "\thome"]))
+    put(h, "LastData", k, "")
     end = g.fork(done, 1200)
     end.set("Welcoming", False)
     end.set("Live", True)

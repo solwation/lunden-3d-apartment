@@ -1605,7 +1605,10 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   what a standing thing carries is told again when it changes, and the chicken, which has no `plainHome`, is also put at
   home when parts are gone and is loaded raw and whole when the room sends it home. The room
   stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
-  down is moved there, a refused take leaves the hand, and a new welcome sends home what the room has at home. Before
+  down is moved there, a refused take leaves the hand, and a new welcome sends home what the room has at home. #2781: a map
+  restart (a player switch, #2624) keeps the launcher in the room, so its rows about our own things are the room's word in
+  the welcome (as the web's welcome, which skips our echo only for `room` rows), and a thing the room has as held by us that
+  this hand does not carry is sent home (the room's `leave`); `test_shared_things` switches player and back. Before
   the welcome and offline the profile's save decides. Older games ignore the new rows; with an older launcher no `things` row comes, so the game keeps its save's state. Not shared yet (each a follow-up):
   the watering can (a life item on the web) and the other player's figure
   holding the thing. `xUnit SharedThingsTests` drives the launcher through a local Worker; `test_shared_things` drives

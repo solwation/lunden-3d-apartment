@@ -8,7 +8,8 @@ take leaves our hand; home again; a second welcome (reconnect) keeps the room's 
 Joined flapping (#3091) another player's first take of the remote hides it; #3343: the weapons follow the web's ids, one held by
 another is gone, ones put down lie there and can be taken, and the rifle riding its opened drawer stays home; #3352: the
 secretary's trinkets and its owl and cactus follow the web's t<i>, one held by another is gone, one put down lies there, and
-home again they are back in their drawer and on the top (the hidden drawer's finds stay local). Run: copy this file to
+home again they are back in their drawer and on the top (the hidden drawer's finds stay local); #2781: after a player
+switch and back (map restarts while the launcher stays in the room) our own and the others' things follow the room. Run: copy this file to
 unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_shared_things
 Writes Saved/SharedThings2616/result.json; logs LUNDEN_SHARED_THINGS_TEST_OK.
@@ -27,6 +28,7 @@ import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
+PLAYERS = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")  # #2781: the player switch
 OUT = PROJECT / "Saved/SharedThings2616"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 OUT.mkdir(parents=True, exist_ok=True)
@@ -45,6 +47,7 @@ eye.tags = [u.Name("test:things-capture")]
 eye.capture_component2d.set_editor_property("capture_every_frame", False)
 eye.capture_component2d.set_editor_property("capture_on_movement", False)
 saved_slot = save_isolation.isolate()
+u.AutomationScheduler.set_latent_command_timeout(900)
 levels.editor_request_begin_play()
 HEADER = "1\tme0000\t-1\t-1\t1\t"
 
@@ -72,7 +75,7 @@ def picture(game, name):
 def run():
     result, problems = {"engine": u.SystemLibrary.get_engine_version(), "steps": []}, []
     try:
-        deadline = time.monotonic() + 300
+        deadline = time.monotonic() + 540
         pawn = None
         while not pawn:
             if time.monotonic() > deadline:
@@ -292,6 +295,81 @@ def run():
         yield from step(*rows, welcome=6)
         home = {w: math.dist(loc(actor[w]), [homes[w].x, homes[w].y, homes[w].z]) for w in (car, owl)}
         say("car and owl home again", visible(owl) and all(d < 0.2 for d in home.values()), home=home)
+        # 13. #2781: a player switch restarts the map (WBP_LundenPlayers' Restart) while the launcher stays in the room, so
+        # its table still has as ours the remote we put on the coffee table and the can in our hand. The new player's
+        # map lays the remote where the room has it, shows what the others did, and sends home the can its hand does not
+        # carry; back as the first player, the same. The can is in that player's hand again and is ours again (a take).
+        k["c2"] = wires.index("c2")
+
+        def switch(how):
+            nonlocal game, pawn, pc, movement, comps, hand, share, things, boxes, half
+            old = game
+            # the pause menu's Byt spelare, as a player does (test_players)
+            ui = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenUI_C")
+            menu = ui.get_editor_property("Menu")
+            menu.call_method("Open", (False,))
+            yield
+            menu.get_editor_property("ExtPlayers").get_editor_property("on_clicked").broadcast()
+            for _ in range(3):
+                yield
+            made = [x for x in u.ObjectIterator(PLAYERS) if x.get_world() == game and x.is_in_viewport()]
+            if len(made) != 1:
+                raise RuntimeError(f"Byt spelare made {len(made)} windows")
+            how(made[0])
+            while True:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("the map did not restart")
+                game = editor.get_game_world()
+                pawn = u.GameplayStatics.get_player_character(game, 0) if game and game != old else None
+                if pawn:
+                    break
+                yield
+            pc, movement = pawn.get_controller(), pawn.character_movement
+            comps = {x.get_class().get_name(): x for x in pawn.get_components_by_class(u.ActorComponent)}
+            hand, share = comps["BPC_LundenHand_C"], comps["BPC_LundenSharedThings_C"]
+            while not share.get_editor_property("Ready"):
+                yield from seconds(0.2)
+            u.SystemLibrary.clear_timer(share, "Sync")
+            yield from seconds(1.0)  # (the hand's restore of the saved home and held thing)
+            things, boxes = list(share.get_editor_property("Things")), list(share.get_editor_property("Boxes"))
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            for w2 in k:
+                actor[w2], box[w2] = things[k[w2]], boxes[k[w2]]
+
+        put_at = f"{at[0]}\t{at[1]}\t{at[2]}\t0\t{rot.yaw}\t0"
+        table = [f"th\te0\t20\tworld\t1\t0\t{put_at}", "th\to0\t21\tworld\t0\t0\t170\t1050\t325.1\t0\t0\t0",
+                 "th\ts0\t22\theld\t0\t0", "th\tc2\t23\theld\t1\t0"]
+        yield from step(*table, welcome=7)
+        say("before the switch the can is ours in the hand", hand.get_editor_property("Held") == index["c2"])
+
+        def add(w):
+            w.get_editor_property("NameBox").set_text(u.Text("Byte"))
+            w.call_method("AddPlayer")
+
+        def back(w):
+            ids = [str(i) for i in w.get_editor_property("Ids")]
+            w.call_method("Pick", (next(n for n, i in enumerate(ids) if i != str(w.get_editor_property("Active"))),))
+
+        for label, how, rows in (("new player", add, table), ("back as the first", back, [*table[:3], "th\tc2\t24\thome\t1\t0"])):
+            yield from switch(how)
+            told = len(sent())
+            yield from step(*rows, welcome=7)
+            yield from step(*rows, welcome=7)
+            mine = sent()[told:]
+            say(f"{label}: the remote lies where the room says", visible("e0") and math.dist(loc(actor["e0"]), at) < 0.2,
+                at=loc(actor["e0"]), want=at, sent=mine)
+            say(f"{label}: the others' things follow the room", visible("o0") and math.dist(loc(actor["o0"]), (170, 1050, 325.1)) < 0.2
+                and not visible("s0") and share.get_editor_property("HeldByOther")[k["s0"]], ball=loc(actor["o0"]))
+            if how is add:
+                say(f"{label}: the can it does not carry goes home", mine == ["shared\tth\tc2\thome"] and visible("c2")
+                    and math.dist(loc(actor["c2"]), [homes["c2"].x, homes["c2"].y, homes["c2"].z]) < 0.2
+                    and hand.get_editor_property("Held") != index["c2"], sent=mine, can=loc(actor["c2"]))
+            else:
+                say(f"{label}: the can it carries is taken again", hand.get_editor_property("Held") == index["c2"]
+                    and mine == ["shared\tth\tc2\ttake"], sent=mine)
+                if RHI:
+                    yield from stand(398, 985, 0, actor["e0"].get_actor_location())
+                    picture(game, "remote-after-player-switch")
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         u.log("LUNDEN_SHARED_THINGS_TEST " + json.dumps(result))
