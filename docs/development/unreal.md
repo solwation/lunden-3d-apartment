@@ -4143,8 +4143,15 @@ The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, 
   the hand for the bin), a spare in the hand is not saved and goes back to its place when something else is taken
   (the web's Items hand keeps it), and the web's restocking of the rolls (`life.stock`) is only Återställ hemmet. The
   strip's perforation texture and the hand's grip round the wad are not built; the cleaning codes do not clear a wad in
-  the hand or the bowl. The visited flats' toilets (#574) are not usable: the export bakes them into Hus L's structure
-  meshes (`hus-l.glb`, source `src/world.js (visitFlatParts)`), so they need an export change first.
+  the hand or the bowl.
+- **The visited flats' toilets (#3387, #574).** The export makes each of L1004's and L1201's four toilets one
+  `int_toalettlocket_*` node in `hus-l.glb` too (`export-scene.js`: the units' `lid` lids with a `flush`, as L1007's;
+  before, their parts were loose `mesh_*` structure nodes; the mesh count stays 1,328). `build_toilet.py` reads them
+  after L1007's and gives them `Visit` (`Visits` in the component, `ForVisit` at `Init`). As main.js `visitUse`, E opens
+  and shuts the lid with its sound and E on the button flushes with its water, nothing counts, the wad is not thrown in
+  (toiletpaper.js aims only at `world.lids`' toilets) and nothing is kept: `Restore` is skipped, so `Loaded` stays false
+  and `Keep` never writes. They have no holder or roll on the web, so their holder parts are hidden and the roll and
+  strip boxes have no collision. `test_toilet` (9) uses L1004's downstairs toilet.
 
 ```text
 node tools/unreal-engine/toilet-contract.mjs [--check]

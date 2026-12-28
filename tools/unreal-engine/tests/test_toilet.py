@@ -15,6 +15,9 @@ src/toiletpaper.js), with real E presses through the production hand (BPC_Lunden
    först"); on the spent roll it is fitted (full again, the place stays empty); one taken and put back returns.
 8. #3382: after a restart of Play In Editor the lids, the rolls' sheets, the strip hanging and the fitted spare are as
    they were (the active player's save).
+9. #3387: the visited flats' four toilets (hus-l) have the same lid and flush (main.js visitUse): E opens the lid, E on
+   the button flushes and the water drains; nothing is counted, there is no holder or roll, and after the restart the
+   lid is shut again (nothing kept).
 
 Copy to Content/Python and run with run-tests.ps1 -WithRhi -FixedFps 20 -Filter Editor.Python.Lunden.test_toilet.
 Pictures and toilet-report.json go to Saved/Toilet3346. The save profile is temporary.
@@ -153,17 +156,22 @@ def run():
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
         yield from seconds(0.25)
 
-    def toilets_now():
+    def all_toilets():
         return sorted(u.GameplayStatics.get_all_actors_of_class(state["game"], u.load_class(None, TOILET)), key=lambda t: str(tv(t, "Id")))
+
+    def toilets_now():  # L1007's; #3387: the visited flats' carry Visit
+        return [t for t in all_toilets() if not tv(t, "Visit")]
 
     try:
         yield from session()
         game, pc = state["game"], state["pc"]
 
         # 1. the toilets and the export's parts
-        toilets = sorted(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, TOILET)), key=lambda t: str(tv(t, "Id")))
-        check("one BP_LundenToilet per exported toilet, on its actor", len(toilets) == 2
-              and all(t.get_attach_parent_actor() == tv(t, "Base") for t in toilets), ids=[str(tv(t, "Id")) for t in toilets])
+        everyone = all_toilets()
+        toilets, visits = toilets_now(), [t for t in everyone if tv(t, "Visit")]
+        check("one BP_LundenToilet per exported toilet, on its actor (#3387: L1007's two and the visited flats' four)",
+              len(toilets) == 2 and len(visits) == 4 and all(t.get_attach_parent_actor() == tv(t, "Base") for t in everyone),
+              ids=[str(tv(t, "Id")) for t in everyone])
         t0, t1 = toilets
         button = tv(t0, "Button").root_component.get_editor_property("relative_location")
         hinge = tv(t0, "Hinge").root_component.get_editor_property("relative_location")
@@ -286,6 +294,32 @@ def run():
         yield from picture("upstairs-lid-open")
         report["counters"] = {k: v for k, v in counters().items() if k in ("lids", "flushes", "toiletPaper", "things.lids", "things.flushes")}
 
+        # 9. #3387: a visited flat's toilet (L1004's downstairs): the lid and the flush, nothing counted, no roll, not kept
+        v = visits[0]
+        c0 = counters()
+        check("#3387: the visited flat's toilet has no holder or roll and keeps nothing",
+              not v.get_editor_property("Paper").is_visible() and not v.get_editor_property("Strip").is_visible()
+              and not tv(v, "Loaded"), id=tv(v, "Id"))
+        vlid = tv(v, "Lid")
+        vlid_z = vlid.get_actor_location().z
+        yield from stand(v, u.Vector(0, 38, 42), u.Vector(0, 95, 0))
+        yield from press()
+        yield from seconds(0.8)
+        check("#3387: E on it opens its lid, counting nothing", tv(v, "LidOpen") and vlid.get_actor_location().z > vlid_z + 10
+              and counters().get("lids", 0) == c0.get("lids", 0), lid_z=vlid_z, now=vlid.get_actor_location().z)
+        yield from picture("visit-lid-open")
+        vpool_z = tv(v, "Pool").get_actor_location().z
+        yield from stand(v, ue(T["flushBox"]["centre"]) + u.Vector(0, 0, 2), u.Vector(0, 80, 0))
+        yield from press(0.6)
+        check("#3387: E on its button flushes and the water drains, counting nothing", tv(v, "Flushes") == 1
+              and tv(v, "Pool").get_actor_location().z < vpool_z - 3 and counters().get("flushes", 0) == c0.get("flushes", 0),
+              flushes=tv(v, "Flushes"), pool=tv(v, "Pool").get_actor_location().z)
+        yield from stand(v, u.Vector(0, 36, 25), u.Vector(0, 95, 0), 0.1)
+        yield from picture("visit-flushing")
+        yield from seconds(T["refill"])
+        check("#3387: and nothing of it was written", tv(v, "Keeps") == 0)
+        visit_id = str(tv(v, "Id"))
+
         # 7. the spare rolls in the HAVBÄCK
         comp = state["comp"]
         spares = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SPARES))
@@ -347,6 +381,8 @@ def run():
         again = toilets_now()
         now = {str(tv(t, "Id")): {"lid": tv(t, "LidOpen"), "left": tv(t, "Left"), "len": round(tv(t, "Len"), 3)} for t in again}
         report["restored"] = now
+        shut = [t for t in all_toilets() if str(tv(t, "Id")) == visit_id]
+        check("#3387: after the restart the visited flat's lid is shut again (nothing kept)", len(shut) == 1 and not tv(shut[0], "LidOpen"))
         comp = state["comp"]
         spares = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SPARES))[0]
         check("#3382: after a restart the lids, the sheets and the strip are as they were", now == kept

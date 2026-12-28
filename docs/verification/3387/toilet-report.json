@@ -1,0 +1,497 @@
+{
+  "checks": [
+    {
+      "label": "one BP_LundenToilet per exported toilet, on its actor (#3387: L1007's two and the visited flats' four)",
+      "ok": true,
+      "ids": "['int_toalettlocket_l0_x53_z633', 'int_toalettlocket_l0_xm2430_z633', 'int_toalettlocket_l1_x108_z728', 'int_toalettlocket_l1_xm2374_z728', 'int_toalettlocket_l1_xm3624_z650', 'int_toalettlocket_l1_xm3912_z628']"
+    },
+    {
+      "label": "the parts sit in the web's frame (X along the wall, Y out of it, Z up)",
+      "ok": true,
+      "button": "<Struct 'Vector' (0x000001C69A6A4780) {x: -0.000000, y: 8.500000, z: 84.399998}>",
+      "want": "<Struct 'Vector' (0x000001C531B3AAE0) {x: 0.000000, y: 8.500000, z: 84.400000}>",
+      "hinge": "<Struct 'Vector' (0x000001C641460780) {x: -0.000000, y: 20.000000, z: 42.199999}>"
+    },
+    {
+      "label": "E on the toilet opens its lid and counts it",
+      "ok": true,
+      "lid_z": "42.1999990940094",
+      "now": "61.17396001625448",
+      "lids": "1"
+    },
+    {
+      "label": "E again shuts it, counting nothing",
+      "ok": true,
+      "now": "42.1999990940094"
+    },
+    {
+      "label": "E on the button flushes; the button dips",
+      "ok": true,
+      "button": "84.3999981880188",
+      "dipped": "83.9999981880188"
+    },
+    {
+      "label": "the water drains",
+      "ok": true,
+      "drop": "0.04166666728754839",
+      "pool": "20.333333748082318"
+    },
+    {
+      "label": "#3382: the water shows while it flushes: the swirl glows on the water, the sheet runs down the bowl",
+      "ok": true,
+      "glow": "0.4468749984633178",
+      "angle": "-4.882500067278741",
+      "run": "0.85",
+      "offset": "1.8520000257492069",
+      "swirlAt": "<Struct 'Vector' (0x000001C531B3AF90) {x: 54.430000, y: 632.770014, z: 20.405967}>",
+      "swirlScale": "<Struct 'Vector' (0x000001C531B3AF90) {x: 0.121666, y: 0.162792, z: 0.726330}>",
+      "pool": "<Struct 'Vector' (0x000001C531B3AF90) {x: 54.430000, y: 632.770014, z: 20.333334}>"
+    },
+    {
+      "label": "a second press while the tank fills does nothing",
+      "ok": true
+    },
+    {
+      "label": "the water is back and the tank full; one flush counted",
+      "ok": true,
+      "flushes": "1",
+      "drop": "0.0"
+    },
+    {
+      "label": "#3382: and the water is still again",
+      "ok": true,
+      "glow": "0.0"
+    },
+    {
+      "label": "E on the roll pulls a sheet at a time",
+      "ok": true,
+      "left": "116",
+      "length": "47.5"
+    },
+    {
+      "label": "no more than TOILET_PAPER.hang hang",
+      "ok": true
+    },
+    {
+      "label": "E on the strip tears it off into the hand",
+      "ok": true,
+      "tears": "1"
+    },
+    {
+      "label": "with the wad in the hand the roll refuses",
+      "ok": true
+    },
+    {
+      "label": "E on the shut toilet throws the wad in: the lid opens (uncounted) and it flushes",
+      "ok": true,
+      "state": "2",
+      "flushes": "2"
+    },
+    {
+      "label": "it is in the bowl at the water",
+      "ok": true,
+      "wad": "<Struct 'Vector' (0x000001C531B3B300) {x: 55.542424, y: 630.226857, z: 20.188272}>",
+      "visible": "True",
+      "scale": "<Struct 'Vector' (0x000001C531B3B300) {x: 0.495645, y: 0.495645, z: 0.495645}>",
+      "pool": "<Struct 'Vector' (0x000001C531B3B300) {x: 54.902222, y: 632.770014, z: 21.444445}>",
+      "sink": "0.5510000081956387"
+    },
+    {
+      "label": "the wad swirls away and counts toiletPaper",
+      "ok": true,
+      "thrown": "1",
+      "paper": "1"
+    },
+    {
+      "label": "the other toilet's lid counts as another one",
+      "ok": true,
+      "lids": "2",
+      "things": "2"
+    },
+    {
+      "label": "#3387: the visited flat's toilet has no holder or roll and keeps nothing",
+      "ok": true,
+      "id": "int_toalettlocket_l0_xm2430_z633"
+    },
+    {
+      "label": "#3387: E on it opens its lid, counting nothing",
+      "ok": true,
+      "lid_z": "42.1999990940094",
+      "now": "61.173960016254476"
+    },
+    {
+      "label": "#3387: E on its button flushes and the water drains, counting nothing",
+      "ok": true,
+      "flushes": "1",
+      "pool": "21.166667093833286"
+    },
+    {
+      "label": "#3387: and nothing of it was written",
+      "ok": true
+    },
+    {
+      "label": "#3382: one BP_LundenToiletSpares",
+      "ok": true
+    },
+    {
+      "label": "#3382: the spares stand in the HAVBÄCK",
+      "ok": true,
+      "cabinet": "<Struct 'Vector' (0x000001C531B3B5D0) {x: 204.999995, y: 724.599981, z: 119.500005}>",
+      "centres": "[<Struct 'Vector' (0x000001C531B3B3F0) {x: 197.000000, y: 751.400000, z: 28.500000}>, <Struct 'Vector' (0x000001C531B3B490) {x: 197.000000, y: 739.900000, z: 28.500000}>, <Struct 'Vector' (0x000001C531B3B530) {x: 185.500000, y: 751.400000, z: 28.500000}>, <Struct 'Vector' (0x000001C531B3B1C0) {x: 197.000000, y: 751.400000, z: 38.500000}>, <Struct 'Vector' (0x000001C531B3B580) {x: 197.000000, y: 739.900000, z: 38.500000}>]"
+    },
+    {
+      "label": "#3382: E on a spare takes it into the hand",
+      "ok": true,
+      "held": "4"
+    },
+    {
+      "label": "#3382: E on the cabinet's rolls with it puts it back",
+      "ok": true
+    },
+    {
+      "label": "#3382: and takes it again",
+      "ok": true
+    },
+    {
+      "label": "#3382: on a roll with paper left it is refused",
+      "ok": true
+    },
+    {
+      "label": "#3382: on the spent roll it is fitted: full again, its place in the cabinet empty",
+      "ok": true,
+      "left": "120",
+      "gone": "16"
+    },
+    {
+      "label": "#3382: the toilets wrote their state",
+      "ok": true,
+      "keeps": "[13, 2]",
+      "kept": "{'int_toalettlocket_l0_x53_z633': {'lid': True, 'left': 120, 'len': 3.5}, 'int_toalettlocket_l1_x108_z728': {'lid': True, 'left': 119, 'len': 14.5}}"
+    },
+    {
+      "label": "#3387: after the restart the visited flat's lid is shut again (nothing kept)",
+      "ok": true
+    },
+    {
+      "label": "#3382: after a restart the lids, the sheets and the strip are as they were",
+      "ok": true,
+      "kept": "{'int_toalettlocket_l0_x53_z633': {'lid': True, 'left': 120, 'len': 3.5}, 'int_toalettlocket_l1_x108_z728': {'lid': True, 'left': 119, 'len': 14.5}}",
+      "now": "{'int_toalettlocket_l0_x53_z633': {'lid': True, 'left': 120, 'len': 3.5}, 'int_toalettlocket_l1_x108_z728': {'lid': True, 'left': 119, 'len': 14.5}}"
+    },
+    {
+      "label": "#3382: and the fitted spare's place is still empty",
+      "ok": true,
+      "gone": "16"
+    }
+  ],
+  "pictures": [
+    {
+      "name": "lid-open",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\lid-open.png",
+      "camera": {
+        "location": [
+          115.18000036478045,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -64.56449652069091,
+          180.0,
+          1.2591911236611298e-06
+        ]
+      }
+    },
+    {
+      "name": "flushing",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\flushing.png",
+      "camera": {
+        "location": [
+          100.18000036478044,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -45.53582930892028,
+          180.0,
+          9.951288805862103e-07
+        ]
+      }
+    },
+    {
+      "name": "flushing-bowl",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\flushing-bowl.png",
+      "camera": {
+        "location": [
+          115.18000036478045,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -66.67772588323118,
+          180.0,
+          1.2804175491479636e-06
+        ]
+      }
+    },
+    {
+      "name": "flushing-close",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\flushing-close.png",
+      "camera": {
+        "location": [
+          80.18000036478044,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -80.05293617429682,
+          180.0,
+          1.3733858865895516e-06
+        ]
+      }
+    },
+    {
+      "name": "still-bowl",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\still-bowl.png",
+      "camera": {
+        "location": [
+          115.18000036478045,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -66.67772588323118,
+          180.0,
+          1.2804175491479636e-06
+        ]
+      }
+    },
+    {
+      "name": "paper-hanging",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\paper-hanging.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          601.2700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -58.44821726143414,
+          180.0,
+          1.1882164908792528e-06
+        ]
+      }
+    },
+    {
+      "name": "wad-in-hand",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\wad-in-hand.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          601.2700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -64.1932600882793,
+          180.0,
+          1.2552844989049113e-06
+        ]
+      }
+    },
+    {
+      "name": "wad-in-bowl",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\wad-in-bowl.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -75.54022029409424,
+          180.0,
+          1.350177547404521e-06
+        ]
+      }
+    },
+    {
+      "name": "upstairs-lid-open",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\upstairs-lid-open.png",
+      "camera": {
+        "location": [
+          108.3750009536743,
+          665.4199886322021,
+          486.8499984741211
+        ],
+        "rotation": [
+          -64.56449652069091,
+          89.99999999999999,
+          6.295955604196296e-07
+        ]
+      }
+    },
+    {
+      "name": "visit-lid-open",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\visit-lid-open.png",
+      "camera": {
+        "location": [
+          -2367.3199462890625,
+          632.7700138092041,
+          162.39999866485596
+        ],
+        "rotation": [
+          -64.66609884881609,
+          180.0,
+          1.2602511065823086e-06
+        ]
+      }
+    },
+    {
+      "name": "visit-flushing",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\visit-flushing.png",
+      "camera": {
+        "location": [
+          -2367.3199462890625,
+          632.7700138092041,
+          162.39999866485596
+        ],
+        "rotation": [
+          -66.76115935819867,
+          180.0,
+          1.281220044116845e-06
+        ]
+      }
+    },
+    {
+      "name": "havback-spares",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\havback-spares.png",
+      "camera": {
+        "location": [
+          172.0,
+          629.9,
+          161.8499984741211
+        ],
+        "rotation": [
+          -47.55668678874078,
+          77.19573393471325,
+          4.412813600101138e-07
+        ]
+      }
+    },
+    {
+      "name": "spare-in-hand",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\spare-in-hand.png",
+      "camera": {
+        "location": [
+          172.0,
+          629.9,
+          161.8499984741211
+        ],
+        "rotation": [
+          -47.55668678874078,
+          77.19573393471325,
+          4.412813600101138e-07
+        ]
+      }
+    },
+    {
+      "name": "roll-spent",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\roll-spent.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          601.2700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -58.44821726143414,
+          180.0,
+          1.1882164908792528e-06
+        ]
+      }
+    },
+    {
+      "name": "roll-fitted",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\roll-fitted.png",
+      "camera": {
+        "location": [
+          90.18000036478044,
+          601.2700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -58.44821726143414,
+          180.0,
+          1.1882164908792528e-06
+        ]
+      }
+    },
+    {
+      "name": "restored-lid-open",
+      "file": "C:\\LundenBuilds\\codex19-2898\\unreal\\Lunden\\Saved\\Toilet3346\\restored-lid-open.png",
+      "camera": {
+        "location": [
+          115.18000036478045,
+          632.7700138092041,
+          161.8499984741211
+        ],
+        "rotation": [
+          -64.56449652069091,
+          180.0,
+          1.2591911236611298e-06
+        ]
+      }
+    }
+  ],
+  "parts": {
+    "button": "<Struct 'Vector' (0x000001C69A6A4780) {x: -0.000000, y: 8.500000, z: 84.399998}>",
+    "hinge": "<Struct 'Vector' (0x000001C641460780) {x: -0.000000, y: 20.000000, z: 42.199999}>",
+    "pool": "<Struct 'Vector' (0x000001C69A6A5180) {x: 0.000000, y: 36.187500, z: 24.500000}>"
+  },
+  "water": {
+    "glow": 0.4468749984633178,
+    "angle": -4.882500067278741,
+    "run": 0.85,
+    "offset": 1.8520000257492069,
+    "swirlAt": "<Struct 'Vector' (0x000001C531B3AF90) {x: 54.430000, y: 632.770014, z: 20.405967}>",
+    "swirlScale": "<Struct 'Vector' (0x000001C531B3AF90) {x: 0.121666, y: 0.162792, z: 0.726330}>",
+    "pool": "<Struct 'Vector' (0x000001C531B3AF90) {x: 54.430000, y: 632.770014, z: 20.333334}>"
+  },
+  "wadInBowl": {
+    "wad": "<Struct 'Vector' (0x000001C531B3B300) {x: 55.542424, y: 630.226857, z: 20.188272}>",
+    "visible": true,
+    "scale": "<Struct 'Vector' (0x000001C531B3B300) {x: 0.495645, y: 0.495645, z: 0.495645}>",
+    "pool": "<Struct 'Vector' (0x000001C531B3B300) {x: 54.902222, y: 632.770014, z: 21.444445}>",
+    "sink": 0.5510000081956387
+  },
+  "counters": {
+    "things.lids": 2,
+    "lids": 2,
+    "things.flushes": 1,
+    "flushes": 2,
+    "toiletPaper": 1
+  },
+  "kept": {
+    "int_toalettlocket_l0_x53_z633": {
+      "lid": true,
+      "left": 120,
+      "len": 3.5
+    },
+    "int_toalettlocket_l1_x108_z728": {
+      "lid": true,
+      "left": 119,
+      "len": 14.5
+    }
+  },
+  "restored": {
+    "int_toalettlocket_l0_x53_z633": {
+      "lid": true,
+      "left": 120,
+      "len": 3.5
+    },
+    "int_toalettlocket_l1_x108_z728": {
+      "lid": true,
+      "left": 119,
+      "len": 14.5
+    }
+  }
+}

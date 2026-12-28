@@ -70,6 +70,7 @@ PROJECT = REPO / "unreal/Lunden"
 MEASUREMENTS = PROJECT / "Import/measurements.json"
 CONTRACT = REPO / "tools/unreal-engine/toilet-contract.json"
 GLB = PROJECT / "Import/l1007.glb"
+VISIT_GLB = PROJECT / "Import/hus-l.glb"  # #3387: the visited flats' toilets (L1004, L1201)
 SPEC_TAG = "Lunden.ToiletSpec"
 T_FUNCTIONS = ("Init", "Shape", "Hang", "ToggleLid", "Flush", "Pull", "Tear", "Aim", "TakeWad", "DropWad", "WadIntoBowl",
                "SetLevel", "WadScale", "Step", "CountStat", "CountThing", "Sig", "Restore", "Keep", "Refit", "Water")
@@ -95,8 +96,16 @@ def glb_json(path):
 
 
 def toilets(water):
-    """[{id, hinge, lid, button, pool}] from the export: the toilets and their parts' node ids."""
-    gltf = glb_json(GLB)
+    """[{id, hinge, lid, button, pool, visit}] from the export: the toilets and their parts' node ids, L1007's first, then
+    (#3387) the visited flats' in hus-l (`visit`: the lid and the flush only, nothing counted or kept, as main.js visitUse)."""
+    found = toilets_in(GLB, water, False)
+    if not found:
+        raise RuntimeError(f"No toilet (int_toalettlocket_*) in {GLB}")
+    return found + (toilets_in(VISIT_GLB, water, True) if VISIT_GLB.exists() else [])
+
+
+def toilets_in(glb, water, visit):
+    gltf = glb_json(glb)
     nodes, meshes, materials = gltf["nodes"], gltf.get("meshes", []), gltf.get("materials", [])
 
     def material(node):
@@ -117,9 +126,7 @@ def toilets(water):
         if len(hinge) != 1 or len(hinge[0]["children"]) != 1 or len(button) != 1 or len(pool) != 1:
             raise RuntimeError(f"{node['name']}: cannot tell its hinge, button and water apart (re-export, or update build_toilet.py)")
         found.append({"id": node["name"], "hinge": hinge[0]["name"], "lid": nodes[hinge[0]["children"][0]]["name"],
-                      "button": button[0]["name"], "pool": pool[0]["name"]})
-    if not found:
-        raise RuntimeError(f"No toilet (int_toalettlocket_*) in {GLB}")
+                      "button": button[0]["name"], "pool": pool[0]["name"], "visit": visit})
     return sorted(found, key=lambda t: t["id"])
 
 
@@ -580,12 +587,12 @@ def toilet_actor(spec, mats, sounds):
         "WadState": pp.INT, "Sink": pp.REAL, "WadSheets": pp.INT, "WadSize": pp.REAL, "WadUnit": pp.REAL, "Thrown": pp.INT,
         "PoolScales": pp.array(pp.REAL), "PoolShifts": pp.array(pp.REAL),
         "SwirlAngle": pp.REAL, "SwirlGlow": pp.REAL, "RunOffset": pp.REAL, "RunLevel": pp.REAL,
-        "Loaded": pp.BOOL, "SavedSig": pp.REAL, "Profile": pp.STRING, "Keeps": pp.INT, "Refits": pp.INT,
+        "Loaded": pp.BOOL, "Visit": pp.BOOL, "SavedSig": pp.REAL, "Profile": pp.STRING, "Keeps": pp.INT, "Refits": pp.INT,
         "FlushSound": SOUND, "LidOpenSound": SOUND, "LidCloseSound": SOUND, "RustleSound": SOUND, "CrumpleSound": SOUND,
         "SplatSound": SOUND})
     for name in ("LidOpen", "LidT", "Refill", "FlushT", "Flushes", "Drop", "Left", "Len", "Anim", "WadState", "Sink",
                  "WadSheets", "Thrown", "Pulls", "Tears", "Id", "SwirlGlow", "SwirlAngle", "RunLevel", "RunOffset", "Loaded",
-                 "Keeps", "Refits"):
+                 "Keeps", "Refits", "Visit"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # the test reads them
     me = pp.class_path(TOILET) + ":"
     install_toilet(bp, me, c)
@@ -691,10 +698,10 @@ def install_toilet(bp, me, c):
     g.set("Refits", iadd(g, g.get("Refits"), 1))
     sound_at(g, g.get("RustleSound"), world_of(g, g.get("Paper")))
 
-    # Init(Id, Base, Hinge, Lid, Button, Pool): the export's actors; the moving ones made movable, their rest poses kept
+    # Init(Id, Base, Hinge, Lid, Button, Pool, Visit): the export's actors; the moving ones made movable, their rest poses kept
     names = ("Id", "Base", "Hinge", "Lid", "Button", "Pool")
-    g, p = pp.function(bp, "Init", [("For" + n, pp.STRING if n == "Id" else ACTOR) for n in names])
-    for name in names:
+    g, p = pp.function(bp, "Init", [("For" + n, pp.STRING if n == "Id" else ACTOR) for n in names] + [("ForVisit", pp.BOOL)])
+    for name in names + ("Visit",):
         g.set(name, p["For" + name])
     for name in ("Hinge", "Lid", "Button", "Pool"):
         g.run("SceneComponent:SetMobility", target=g.pure("Actor:K2_GetRootComponent", target=p["For" + name]), NewMobility="Movable")
@@ -722,7 +729,15 @@ def install_toilet(bp, me, c):
     g.run("SceneComponent:SetRelativeScale3D", target=g.get("Swirl"), NewScale3D=vec(g, 2.0, 2.0, 1.0))
     for name in ("Swirl", "Run"):
         g.run("SceneComponent:SetVisibility", target=g.get(name), bNewVisibility=False, bPropagateToChildren=False)
+    # #3387: a visited flat's toilet has no holder or roll (toiletpaper.js holds only world.lids' toilets) and keeps nothing
+    # (main.js visitUse: the flat is shut and empty on every visit), so it is never Loaded and Keep never writes
+    visit = g.branch(no(g, g.get("Visit")))
     g.run(me + "Restore")
+    v = g.fork(visit, 900)
+    for name in [part["part"].capitalize() for part in P["holder"]] + ["Paper", "Core", "Hole", "Strip"]:
+        v.run("SceneComponent:SetVisibility", target=v.get(name), bNewVisibility=False, bPropagateToChildren=False)
+    for name in ("RollBox", "StripBox"):
+        v.run("PrimitiveComponent:SetCollisionEnabled", target=v.get(name), NewType="NoCollision")
 
     # ToggleLid() -> Opened: Toilet.toggle and main.js's sfx.lid (as it lands, 0.4 s on: baked into the wave)
     g, _ = pp.function(bp, "ToggleLid", outputs=[("Opened", pp.BOOL)])
@@ -1075,7 +1090,7 @@ def toilet_component(spec, toilet_bp, spares_bp):
     bp = fresh_blueprint(COMPONENT, u.ActorComponent, C_FUNCTIONS)
     pp.variables(bp, {"Ids": pp.array(pp.STRING), "BaseTags": pp.array(pp.NAME), "HingeTags": pp.array(pp.NAME),
                       "LidTags": pp.array(pp.NAME), "ButtonTags": pp.array(pp.NAME), "PoolTags": pp.array(pp.NAME),
-                      "Toilets": pp.array(tref), "Ready": pp.BOOL, "Wait": pp.REAL, "Uses": pp.INT,
+                      "Visits": pp.array(pp.BOOL), "Toilets": pp.array(tref), "Ready": pp.BOOL, "Wait": pp.REAL, "Uses": pp.INT,
                       "Spares": sref, "SpareReady": pp.BOOL, "SpareGone": pp.INT, "SpareHeld": pp.INT, "SpareProfile": pp.STRING,
                       "SpareSaves": pp.INT, "Bits": pp.array(pp.INT)})
     for name in ("Ready", "Uses", "Spares", "SpareReady", "SpareGone", "SpareHeld", "SpareSaves"):
@@ -1127,7 +1142,8 @@ def toilet_component(spec, toilet_bp, spares_bp):
     m.run("Actor:K2_AttachToActor", target=made, ParentActor=base, SocketName="None", LocationRule="SnapToTarget",
           RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     t_run(m, "Init", made, ForId=m.item(m.get("Ids"), j), ForBase=base, ForHinge=first(m, "HingeTags"),
-          ForLid=first(m, "LidTags"), ForButton=first(m, "ButtonTags"), ForPool=first(m, "PoolTags"))
+          ForLid=first(m, "LidTags"), ForButton=first(m, "ButtonTags"), ForPool=first(m, "PoolTags"),
+          ForVisit=m.item(m.get("Visits"), j))
     m.run(A + "Array_Add", TargetArray=m.get("Toilets"), NewItem=made)
     d2 = pp.Graph(m.g, done, bp)
     d2.x, d2.y = 300, 1300
@@ -1279,6 +1295,19 @@ def toilet_component(spec, toilet_bp, spares_bp):
     missed = h.branch(igeq(h, target, 1))
     h.set("Uses", iadd(h, h.get("Uses"), 1))
     b = local_value(h, "B", tref, h.item(h.get("Toilets"), at))
+    # #3387: a visited flat's toilet (main.js visitUse): E opens or shuts its lid, E on its button flushes, nothing counts
+    # and the wad in the hand is not thrown in (toiletpaper.js aims only at world.lids' toilets)
+    not_visit = h.branch(no(h, t_get(h, "Visit", b)))
+    vz = h.fork(not_visit, 3800)
+    vz.x = 300
+    far = vz.branch(iless(vz, target, 3))
+    on_button = vz.branch(ieq(vz, target, 1))
+    t_run(vz, "ToggleLid", b)
+    vz.ret(Used=True)
+    vf = vz.fork(on_button, 4000)
+    t_run(vf, "Flush", b)
+    vf.ret(Used=True)
+    vz.fork(far, 4200).ret(Used=False)
     # the wad in the hand at a toilet: in it goes, the lid up first, and it flushes (ToiletPaper.throwIn, main.js onFlush)
     not_throw = h.branch(both(h, igeq(h, held_by, 0), iless(h, target, 3)))
     sheets = local_value(h, "Sheets", pp.INT, t_get(h, "WadSheets", h.item(h.get("Toilets"), held_by)))
@@ -1347,7 +1376,7 @@ def toilet_component(spec, toilet_bp, spares_bp):
     rows = spec["toilets"]
     for name, value in {"Ids": [t["id"] for t in rows], "BaseTags": [u.Name(t["id"]) for t in rows],
                         "HingeTags": [u.Name(t["hinge"]) for t in rows], "LidTags": [u.Name(t["lid"]) for t in rows],
-                        "ButtonTags": [u.Name(t["button"]) for t in rows], "PoolTags": [u.Name(t["pool"]) for t in rows],
+                        "ButtonTags": [u.Name(t["button"]) for t in rows], "PoolTags": [u.Name(t["pool"]) for t in rows], "Visits": [bool(t["visit"]) for t in rows],
                         "Wait": 0.5, "SpareHeld": -1, "Bits": [1 << k for k in range(len(spec["spares"]))]}.items():
         dflt.set_editor_property(name, value)
     return bp
