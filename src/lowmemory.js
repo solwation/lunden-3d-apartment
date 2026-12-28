@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { LOW_MEMORY } from './config.js';
 // Phones and tablets get a smaller memory footprint (LOW_MEMORY, #585; lighter campus facades, #589): iOS otherwise
-// kills the tab after a few steps. iPadOS Safari says "Macintosh", so a Mac with a touch screen counts too.
-// `&lowmem` forces it on a desktop.
-export const lowMemory = typeof navigator !== 'undefined' && (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-  || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+// kills the tab after a few steps. iPadOS can report "Macintosh" when requesting desktop pages.
+export const appleTouch = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+// `&lowmem` also forces the phone budget on desktop.
+export const lowMemory = typeof navigator !== 'undefined' && (appleTouch || /Mobi|Android/i.test(navigator.userAgent)
   || (typeof location !== 'undefined' && /[?&]lowmem\b/.test(location.search)));
 
 /**
@@ -39,6 +40,15 @@ export function freeCanvasAfterUpload(tex) {
 }
 
 const GL_RELOAD_KEY = 'lunden.glReloadAt', GL_RELOAD_GAP = 60 * 1000;
+// #3390: a restored iPhone tab was rebuilding the same expensive framebuffers on reload.
+// Choose the limits before allocating them. The saved graphics settings still belong to the player.
+export function recentGraphicsReload() {
+  try {
+    const at = Number(sessionStorage.getItem(GL_RELOAD_KEY));
+    const age = Date.now() - at;
+    return at > 0 && age >= 0 && age < 10 * 60 * 1000;
+  } catch { return false; }
+}
 /**
  * Phone only (#628): once a lost WebGL context is restored, three re-uploads every texture from its source, but the canvases
  * freed by `freeCanvasAfterUpload` are 1×1, so curtains, rugs, signs and posters would turn blank. Reload the page instead

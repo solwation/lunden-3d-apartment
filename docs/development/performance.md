@@ -852,6 +852,10 @@ not proof of an iPhone crash fix: the aggregate estimate remains above the guess
 and landscape draw calls independently exceed the existing budget (#1361).
 See [commands, results and limits](../validation/issue-1359/README.md).
 
+## iOS graphics context recovery (#3390)
+
+On iPhone and touch iPadOS, the canvas and shared mirror use single-sample rendering. If the tab lost its context and automatically reloaded in the past ten minutes, the new renderer also caps the base pixel ratio at 1, the sun shadow at 512² and the mirror at 128². This decision happens on page load and preserves the player's saved quality selection. The existing one-minute automatic reload guard still applies. Build 943e91e reported a foreground loss after shader warm-up and a restore 41 ms later. The reports carry no GPU reset reason.
+
 ## Phone mirrors reuse the screen programs (#1561)
 
 iPhone 14 Pro crash reports (builds 52a03e4–8c5556e) lost the WebGL context 15–21 s after start, nearly always in

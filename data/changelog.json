@@ -1,5 +1,6 @@
 [
   {"id": 2463, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ser du tydligare gatan närmast dig i tät dimma. Flyger du över molnen tunnas dalgångsdimman ut.", "issues": [3095]},
+  {"id": 2462, "date": "2026-12-28", "text": "På iPhone och iPad använder spelet mindre grafikminne, särskilt när du återvänder efter ett grafikavbrott.", "issues": [3390]},
   {"id": 2461, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan du sitta på dynboxen vid hus C när locket är stängt.", "issues": [3359]},
   {"id": 2460, "date": "2026-12-28", "text": "När du sätter dig på dynboxen vid hus C eller stranden hamnar du på locket.", "issues": [3389]},
   {"id": 2459, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har vägskyltarna sin text, solpanelerna sitt rutnät och garageporten sina räfflor.", "issues": [2362]},

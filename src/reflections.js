@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { lowMemory } from './lowmemory.js';
+import { lowMemory, appleTouch } from './lowmemory.js';
 import { mistReflector } from './showermoisture.js';
 import { MIRROR_VIEW } from './config.js';
 
@@ -37,7 +37,7 @@ let shared = null;
 /** The one render target every mirror reflects into. */
 export function mirrorTarget() {
   if (!shared && SCREEN_OUTPUT_MIRROR) {
-    shared = new THREE.WebGLRenderTarget(RES, RES, { samples: 4, type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
+    shared = new THREE.WebGLRenderTarget(RES, RES, { samples: appleTouch ? 0 : 4, type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
     shared.isXRRenderTarget = true; // (three: screen tone mapping / output colour space for this target, and plain RGBA8 storage…)
     shared.texture.internalFormat = 'RGBA8'; // (…for its resolve texture too: an sRGB8 one does not match the RGBA8 MSAA buffer, the blit fails → black)
   }

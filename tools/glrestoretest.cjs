@@ -18,6 +18,13 @@ const poseOf = () => {
   const a = window.__app;
   return [a.player.pos.x, a.player.pos.z, a.camera.rotation.y, a.camera.rotation.x];
 };
+// Read the actual production allocations on either side of the reload (#3390).
+const buffers = async () => {
+  const { renderer } = window.__app;
+  const mirror = (await import('/src/reflections.js')).mirrorTarget();
+  return { antialias: renderer.getContextAttributes().antialias, samples: mirror.samples,
+    mirror: mirror.width, ratio: renderer.getPixelRatio() };
+};
 const diff = (p, q) => {
   if (p.length !== q.length) throw new Error('pixel sample sizes differ');
   let sum = 0;
@@ -75,7 +82,7 @@ const lose = () => {
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   const main = fs.readFileSync(path.join(__dirname, '../src/main.js'), 'utf8');
-  const hook = 'renderer.setAnimationLoop(() => frame(clock.getDelta()));';
+  const hook = 'renderer.setAnimationLoop(';
   if (main.split(hook).length !== 2) throw new Error('animation-loop harness hook changed');
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined,
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -83,7 +90,7 @@ const lose = () => {
     const tag = control ? 'control' : 'fix';
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: UA });
     await ctx.route('**/src/main.js*', (route) => route.fulfill({ contentType: 'application/javascript',
-      body: main.replace(hook, 'renderer.setAnimationLoop(null); // glrestoretest: probe renders only') }));
+      body: main.replace(hook, 'void (/* glrestoretest: leave the full scene loop unregistered */ ') }));
     const page = await ctx.newPage(), logs = [], navs = [];
     // Playwright evaluate has no timeout of its own; a stuck GPU readback must not hold the browser indefinitely.
     const evaluate = async (fn, arg) => {
@@ -104,6 +111,8 @@ const lose = () => {
     try {
       await page.goto(`${game}/?lowmem&shot&freeze&time=12&lights`, { waitUntil: 'commit' });
       await ready();
+      const initial = await evaluate(buffers);
+      check(!initial.antialias && initial.samples === 0, 'iPhone screen and mirror use single-sample rendering', JSON.stringify(initial));
       const asset = await evaluate(prepareProbe);
       check(asset.width > 1 && asset.height > 1 && asset.uploadHook, `${tag}: real production canvas and freeing hook exist before upload`, JSON.stringify(asset));
       if (asset.width <= 1 || !asset.uploadHook) throw new Error('cannot prove initial production canvas upload');
@@ -129,6 +138,9 @@ const lose = () => {
         check(navs.length === n0 + 1, 'fix: the real app reloaded exactly once', `${navs.length - n0} navigation(s)`);
         if (navs.length !== n0 + 1) throw new Error('reload did not occur');
         await ready();
+        const recovery = await evaluate(buffers);
+        check(recovery.mirror === 128 && recovery.ratio <= 1 && recovery.mirror < initial.mirror,
+          'iPhone reload uses a smaller mirror and a capped canvas', JSON.stringify(recovery));
         const pose2 = await evaluate(poseOf);
         check(pose.every((v, i) => Math.abs(v - pose2[i]) < 0.02), 'fix: resumed at the same place and view', JSON.stringify([pose, pose2]));
         const rebuilt = await evaluate(prepareProbe, asset.id);

@@ -48,7 +48,7 @@ import { cleanHome, cleanEverything } from './cheatclean.js';
 import { buildCheatNote } from './cheatnote.js';
 import { STAIR_DAYLIGHT, REPORTS, CHEAT_NOTE, LOW_MEMORY, QUALITY, CLOUD_SHADOW, WINDOW_LIGHT, STANDARD, SHADOW_BOX, STARTUP, KITCHEN_TOWEL_MATERIAL, LIGHTING, VIEW_LOD, VIEW_NEAR, BIRDS, WET_GROUND, LEAF_LITTER } from './config.js';
 import { fetchStartupJSON } from './startuprecovery.js';
-import { lowMemory, reloadOnContextRestore, freeSceneGeometryCopies } from './lowmemory.js';
+import { lowMemory, appleTouch, recentGraphicsReload, reloadOnContextRestore, freeSceneGeometryCopies } from './lowmemory.js';
 import { decideResourceProfile, resourceProfile, resourceProfileInfo } from './resourceprofile.js';
 import { addSceneShadowTiles, installShadowTiles } from './shadowtiles.js';
 import { addSceneCarLods, updateCarLods, carLodState } from './viewlod.js';
@@ -307,12 +307,14 @@ setupInstall({ force: new URLSearchParams(location.search).has('install') });
 
 const TEST = readTestMode(); // `&test` (#703, src/testmode.js): cheap drawing for headless tests, the game itself unchanged
 loadingStep('Startar 3D-grafiken', 0.1); // names a failed WebGL context in the startup error view (#1132)
-const renderer = new THREE.WebGLRenderer({ antialias: !TEST, alpha: true });
+const recoverGraphics = appleTouch && recentGraphicsReload();
+const shadowLimit = recoverGraphics ? 512 : (lowMemory ? LOW_MEMORY.shadowMapSize : 2048);
+const renderer = new THREE.WebGLRenderer({ antialias: !TEST && !appleTouch, alpha: true });
 // Phones and tablets get a smaller memory footprint (LOW_MEMORY, src/lowmemory.js): iOS otherwise kills the tab.
 if (lowMemory) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LOW_MEMORY.maxTextureSize);
 // #1511: the startup resource profile is fixed here, before the house's first fetch/build (src/resourceprofile.js).
 decideResourceProfile(renderer.capabilities.maxTextureSize);
-const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio, 1.5, lowMemory ? LOW_MEMORY.maxPixelRatio : Infinity);
+const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio, 1.5, recoverGraphics ? 1 : lowMemory ? LOW_MEMORY.maxPixelRatio : Infinity);
 renderer.setPixelRatio(MAX_PIXEL_RATIO);
 renderer.shadowMap.enabled = !TEST;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -391,7 +393,7 @@ const cx = world.size.x / 2, cz = world.size.z / 2;
 sun.position.set(cx - 10, 16, cz + 18);
 sun.target.position.set(cx, 0, cz);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(lowMemory ? LOW_MEMORY.shadowMapSize : 2048);
+sun.shadow.mapSize.setScalar(shadowLimit);
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
@@ -4233,14 +4235,14 @@ for (const m of reflectors()) hitch.timeMethod(m.r, 'onBeforeRender', 'mirror');
 // (`quality` and its resolution knob are set up before the house is built, below `params0`: #1160)
 quality.register('shadows', { // the sun's shadow map: size (reallocated on a change) and how often it is redrawn
   apply: (l) => {
-    const size = Math.min(QUALITY.shadowSize[l], lowMemory ? LOW_MEMORY.shadowMapSize : Infinity);
+    const size = Math.min(QUALITY.shadowSize[l], lowMemory ? shadowLimit : Infinity);
     if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.setScalar(size); sun.shadow.map?.dispose(); sun.shadow.map = null; renderer.shadowMap.needsUpdate = true; }
   },
   state: (l) => `${sun.shadow.mapSize.x}² every ${QUALITY.shadowInterval[l]} s`, cost: 'a second pass over every shadow caster' });
 quality.register('mirrors', { // the one mirror image (#50): the cap on its resolution (#3138: on-screen size × pixel ratio), off at the lowest level
   // #1359: an off phone mirror keeps a 1px warm-up target, not unused 512² MSAA buffers.
-  apply: (l) => { const n = QUALITY.mirror[l] || (lowMemory ? 1 : 0); if (n && mirrorTarget().width !== n) mirrorTarget().setSize(n, n); },
-  state: (l) => (QUALITY.mirror[l] ? `≤ ${QUALITY.mirror[l]}² every ${QUALITY.mirrorEvery[l]} frame(s)` : 'off'), cost: 'a third pass over the room in a mirror' });
+  apply: (l) => { const n = Math.min(QUALITY.mirror[l], recoverGraphics ? 128 : Infinity) || (lowMemory ? 1 : 0); if (n && mirrorTarget().width !== n) mirrorTarget().setSize(n, n); },
+  state: (l) => (QUALITY.mirror[l] ? `≤ ${mirrorTarget().width}² every ${QUALITY.mirrorEvery[l]} frame(s)` : 'off'), cost: 'a third pass over the room in a mirror' });
 quality.register('cloudShadows', { // #2102: the drifting cloud shadows' noise per lit fragment (off at the lowest level and on phones)
   apply: (l) => { day.cloudShadows = !lowMemory && l >= CLOUD_SHADOW.minLevel; }, state: () => (day.cloudShadows ? 'on' : 'off'), cost: 'two value-noise octaves per lit fragment under a partly cloudy sky' });
 quality.register('stairDetail', { // #2183: the stairwells' world-space detail texture (paint grain, wear band, polished treads); the daylight blend is always on
