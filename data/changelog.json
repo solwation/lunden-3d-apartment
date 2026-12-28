@@ -1,4 +1,5 @@
 [
+  {"id": 2430, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet går det inte längre att gå rakt igenom entréhäcken längs Hus L eller hörnet på uteplatsens häck.", "issues": [2882, 2883]},
   {"id": 2429, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet byter tipsen tillbaka till tangentbordet också när du trycker R, F, G, siffrorna eller rullar med musen efter handkontrollen.", "issues": [2866]},
   {"id": 2428, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet blir de parkerade bilarna, bänkarna, pergolan, räckena och plåten och bakgrundens vägar blöta och blanka när det regnar.", "issues": [2798], "group": "weather"},
   {"id": 2427, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet prasslar det i dynan när man sätter sig, lägger sig och reser sig.", "issues": [2830]},
