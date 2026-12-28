@@ -1049,10 +1049,12 @@ def focus_ring(wbp, tree, names):
 def rest_prompt(wbp):
     """#2829: RestPrompt() -> Words, the web's prompt at a seat, a sofa or a bed (src/main.js): what E does there, how to get
     up while resting, else empty. A rumpled bed is made instead of lain in (BPC_LundenBedCare.TryMake). #3154: the HUD
-    shows only the resting words (Resting); E's simple actions leave the crosshair clear."""
+    shows only the resting words (Resting); E's simple actions leave the crosshair clear. #3116: a seat, a sofa or a bed
+    whose every spot someone else has (BPC_LundenRest.PickBlocked) gives its BlockedText ("Upptaget") with Blocked, which
+    the HUD shows as the web shows a refusal."""
     array = "KismetArrayLibrary:"
     g, params, result = function(wbp, "RestPrompt", [("Aimed", BP.get_object_reference_type(u.Actor.static_class())), ("Distance", REAL)],
-                                 [("Words", STRING), ("Resting", BOOL)])
+                                 [("Words", STRING), ("Resting", BOOL), ("Blocked", BOOL)])
     misses = []
     none = g.g.add_return_node()
     g.at(none, 5200, 1500)
@@ -1158,7 +1160,12 @@ def rest_prompt(wbp):
         g.x, g.y = 4000, 600
     picked = g.run(class_path(REST) + ":PickSpot", target=rest)
     index = out(picked, "Index")
-    need(at_least(index, 0))
+    # #3116: no free spot in view: a piece whose every spot is taken says so (src/rest.js restTarget blocked / blockedText)
+    full = Graph(g.g, g.branch(at_least(index, 0)))
+    full.x, full.y = g.x, g.y + 900
+    taken = full.run(class_path(REST) + ":PickBlocked", target=rest)
+    misses.append(full.branch(at_least(out(taken, "Index"), 0)))
+    full.ret(full.g.add_return_node(), Words=own(REST, "BlockedText", rest), Resting=False, Blocked=True)
     need(g.pure("KismetMathLibrary:Less_IntInt", A=index, B=g.pure(array + "Array_Length", TargetArray=g.get("RestWords"))))
     plain = []
     if u.load_class(None, class_path(BED_CARE)):
@@ -1773,7 +1780,7 @@ def hud(values, maps):
     link(out(checked, "CastFailed"), inp(rest_call, "execute"))
     # #3154: a seat, a bed to make, the desk sheet or a thing to take is a simple action: only the dot shows. RestPrompt
     # still names E's action (Words) for tests and tools; the HUD shows it only while resting (the way up)
-    plain = r.branch(out(rest_call, "Resting"))
+    plain = r.branch(r.pure("KismetMathLibrary:BooleanOR", A=out(rest_call, "Resting"), B=out(rest_call, "Blocked")))  # (#3116: a refusal shows)
     link(plain, inp(hide_call, "execute"))
     set_label(r, "UsePromptLabel", out(rest_call, "Words"))
     r.run(me + ":SetUsePrompt", Show=True)

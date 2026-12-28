@@ -12,7 +12,8 @@ spots 4 and 27) from the web's entries and checks the Unreal answers:
   back at the standing BaseEyeHeight afterwards.
 
 - the HUD names what E does (#2829): the web's words at the seat, at the rumpled bed and while resting, for the keyboard
-  and for the gamepad.
+  and for the gamepad;
+- #3116: with the armchair's spot taken (BPC_LundenRest.SetTaken) E does not sit and the HUD says "Upptaget".
 
 Three viewport captures per seat: before E, resting and standing. Copy to Content/Python and run
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_rest_pieces (no sound is played by a rest, so -NoSound is fine).
@@ -253,6 +254,28 @@ def run():
         pc.set_control_rotation(u.Rotator(roll=0, pitch=60, yaw=0))
         yield from settle(0.3)
         assert prompt() is None, ("looking at the ceiling", prompt())
+        # #3116: someone else has the armchair's only spot (src/rest.js `taken`): PickSpot skips it, E does not sit down,
+        # and the HUD shows the piece's blockedText, "Upptaget", as the web shows a refusal (restTarget `blocked`)
+        armchair = results["cases"][0]["spot"]
+        rest.call_method("SetTaken", (armchair, True))
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pawn.get_actor_eyes_view_point()[0], aim))
+        yield from settle(0.3)
+        picked = rest.call_method("PickSpot")
+        blocked = rest.call_method("PickBlocked")
+        taken = {"pickSpot": picked[0] if isinstance(picked, tuple) else picked,
+                 "pickBlocked": blocked[0] if isinstance(blocked, tuple) else blocked,
+                 "restPrompt": [str(v) for v in hud.call_method("RestPrompt", (None, 220.0))],
+                 "hud": [prompt(), prompt("pad")]}
+        results["taken"] = taken
+        assert taken["pickSpot"] == -1 and taken["pickBlocked"] == armchair, taken
+        assert taken["restPrompt"] == ["Upptaget", "False", "True"] and taken["hud"] == ["Upptaget", "Upptaget"], taken
+        yield from capture("unreal-armchair-taken")
+        yield from press_e(0.5)
+        assert rest.get_editor_property("Spot") == -1, ("E sat down on a taken spot", rest.get_editor_property("Spot"))
+        rest.call_method("SetTaken", (armchair, False))
+        yield from settle(0.2)
+        expect("armchair free again", f'{spots[armchair]["verb"]} {spots[armchair]["name"]}')
+        prompts["armchair taken"] = taken["hud"]
         u.log("LUNDEN_REST_PIECES_OK " + json.dumps(prompts, ensure_ascii=False))
     finally:
         LEVELS.editor_request_end_play()

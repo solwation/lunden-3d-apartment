@@ -232,9 +232,20 @@ def santa_life_test():
         return [i for i, item in enumerate(items) if item == get("SofaItem")]
 
     def aims_moved():
-        """The sofa's spots parked out of reach (other areas park their own spots too, e.g. the car's)."""
-        aims, sofa = list(state["rest"].get_editor_property("SpotAim")), set(sofa_spots())
-        return [i for i, a in enumerate(aims) if a.z < -50000 and i in sofa]
+        """The sofa's spots someone else has (#3116: BPC_LundenRest.TakenSpots, rest.js `taken`)."""
+        sofa = set(sofa_spots())
+        return sorted(i for i in state["rest"].get_editor_property("TakenSpots") if i in sofa)
+
+    def pick(name):
+        """BPC_LundenRest.PickSpot / PickBlocked (#3116) where the view points."""
+        found = state["rest"].call_method(name)
+        return found[0] if isinstance(found, tuple) else found
+
+    def rest_prompt():
+        """#3116: the HUD's RestPrompt (Words, Resting, Blocked) where the view points."""
+        ui = next(c for c in state["pc"].get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenUI_C")
+        words, resting, blocked = ui.get_editor_property("Hud").call_method("RestPrompt", (None, 220.0))
+        return str(words), bool(resting), bool(blocked)
 
     def greet(centre):
         view(GREET)
@@ -263,6 +274,13 @@ def santa_life_test():
         yield from frames(6)
         check("sits_when_free", get("State") == 1 and not get("PlayerBlocked") and get("TvLocked") and aims_moved() == [seat],
               state=get("State"), moved=aims_moved(), tvOn=lounge.get_editor_property("Powered"))
+        # #3116: only his seat is taken, so the sofa is not blocked (restTarget `blocked` needs every spot taken)
+        view(GREET)
+        yield from frames(3)
+        look_at(state["rest"].get_editor_property("SpotAim")[seat])
+        yield from frames(4)
+        partial = pick("PickBlocked"), pick("PickSpot"), rest_prompt()
+        check("sofa_not_blocked_while_he_sits", partial[0] == -1 and partial[1] != seat and not partial[2][2], partial=partial)
 
         # another seat of the sofa: he still sits; asleep with the player there: away
         other = next(i for i in spots if i != seat)
@@ -275,11 +293,16 @@ def santa_life_test():
         yield from frames(6)
         check("whole_sofa_taken", get("State") == 2 and sorted(aims_moved()) == sorted(spots) and get("SeatsMoved") == len(spots),
               state=get("State"), moved=aims_moved(), spots=spots, seatsMoved=get("SeatsMoved"))
-        # E on a free-looking sofa seat while he sleeps does not sit down (the seats are out of PickSpot's reach)
+        # E on a free-looking sofa seat while he sleeps does not sit down (#3116: PickSpot skips taken seats), and the HUD
+        # says the sofa is taken (src/rest.js restTarget blocked / blockedText "Upptaget")
         view(GREET)
         yield from frames(3)
         look_at(u.Vector(505, 1169.5, 116))
         yield from frames(4)
+        picked, blocked = pick("PickSpot"), pick("PickBlocked")
+        prompt = rest_prompt()
+        check("sofa_upptaget_while_asleep", picked == -1 and blocked in spots and prompt == ("Upptaget", False, True),
+              picked=picked, blocked=blocked, prompt=prompt)
         yield from key("E")
         check("no_seat_while_asleep", rest_spot() < 0, spot=rest_spot())
         yield from photo("unreal-asleep", SOFA)

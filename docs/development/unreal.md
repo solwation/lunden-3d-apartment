@@ -473,6 +473,7 @@ tools/unreal-engine/python/build_player.py    the production player in /Game/Lun
 tools/unreal-engine/player-extensions.json    components other issues add to the player and its controller (#2284 owns the format)
 tools/unreal-engine/python/player_parts.py    #2300 part of build_player.py: BPC_LundenStepSurface, BPC_LundenRest, the sprint and death functions
 tools/unreal-engine/python/rest_use.py        #2917 part of build_player.py: BPC_LundenRest's Use and Tick without its own E (UseDoor dispatches);
+                                   #3116: PickSpot skips TakenSpots; PickTaken, PickBlocked and SetTaken ("Upptaget");
                                    #2352: with popcorn, Use() asks the tub for a bite (`SnackBite`) instead of standing up, and
                                    standing when no seat is in view
 tools/unreal-engine/python/rest_rustle.py     #2830 part of build_rest_exit.py: SW_LundenRestRustle (sfx.rustle) and its calls in BeginRest/StandUp
@@ -1728,6 +1729,16 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   works on other seats. The live standing capsule must reach walkable ground before enabling movement.
   `test_rest_pieces` (#2363) sits in the L1007 armchair and lies on the upstairs daybed from the entries the web
   check `tools/restpieces2363browser.cjs` found, and checks that E gets up at that entry with no landing reaction.
+  Taken spots (#3116, `src/rest.js` `taken`; `rest_use.py`, so the builders that hash `player_parts.py` are not
+  rebuilt): `TakenSpots` holds the spots someone else has (`SetTaken(Index, Taken)`;
+  Santa's seat or his whole sofa, `build_santa.py`). `PickSpot` skips them as `chooseSpot` does; `PickTaken` finds the
+  nearest taken one under the same rules, and `PickBlocked` returns it when every spot of its piece (`SpotItem`) is
+  taken (`restTarget`'s `blocked`). The HUD's `RestPrompt` then gives `BlockedText` ("Upptaget", rest.js's default;
+  no exported piece has its own) with `Blocked`, and the HUD shows it as a refusal (#3154). The picnic's cushions keep
+  their own room-held seats and text (#3029), and the car's front seats are left out while taken, as on the web
+  (`car.js` `targets`). The cushion box is not among the exported rest spots (`spawn.rest.skipped`), so its open-lid
+  rule has nothing to apply to. `test_rest_pieces` takes the armchair's spot; `test_santa_life` checks the sofa while
+  he sits (not blocked) and sleeps ("Upptaget").
   Sitting down, lying down and getting up rustle (#2830, `rest_rustle.py`, wired by `build_rest_exit.py`): the web's
   `sfx.rustle` baked into the versioned `Audio/Rest/SW_LundenRestRustle` (a SHA-256 guard on its `src/audio.js` body), played
   at the spot's eye when `BeginRest` takes a spot and at the standing eye at the end of `StandUp` (`Rustles`/`RustleAt`
@@ -7599,8 +7610,8 @@ announced to everybody. In Unreal:
   pick through `src/rest.js` `restTarget` at the roof: the seated eye, the way it faces, the start view toward
   `ROOF_PICNIC.look`, the network's sitting root by `restAnchor`), `REST.reach.sit` and the words ("sätta dig på",
   `rest.js`'s "Upptaget"). `BP_LundenPicnic.Inject` appends them to the player's `BPC_LundenRest` spots once per pawn, as
-  `BP_LundenClubhouseUse` does, with their aim points parked 1 km up, out of `PickSpot`'s reach (up, since
-  `build_santa.py`'s `SeatTick` moves aims parked below), so only the room seats anybody. E on the blanket with empty
+  `BP_LundenClubhouseUse` does, with their aim points parked 1 km up, out of `PickSpot`'s reach, so only the room
+  seats anybody. E on the blanket with empty
   hands asks `sit i` for the free cushion whose seated eye lies nearest the view ray (`chooseSpot`); the room's yes calls
   `BeginRest`. `Seating` keeps our rest and the room's `pks` rows together: getting up (E with nothing to use, Space,
   Ctrl) sends `stand` while the room still seats us, a seat the room gives us after a reconnect is taken again, and one
@@ -12559,9 +12570,10 @@ the game's civil date and hour, so Unreal reads them from the ordinary Sky clock
     Year does), so it reads the same civil hour the Sky shows.
   - His seat is taken while he sits, and the whole sofa while he sleeps (the web's `Santa.reserves`, #3057). His seat is
     the `BPC_LundenRest` spot whose aim point lies in his sitting pick box, and the sofa is that spot's `SpotItem`. The
-    taken spots' aim points are moved out of `PickSpot`'s reach while he is there. Only the sofa's spots are touched: before #3057
-    `SeatTick` also lifted spots that other areas park far below (the car's seats at −10 km) 1 km higher every frame (the car parked them again). The controller's E also reaches the rest,
-    so without this E on him also sat you down behind him.
+    taken spots are marked with `BPC_LundenRest.SetTaken` while he is there (#3116; before it their aim points were moved
+    out of `PickSpot`'s reach), so `PickSpot` skips them and, while he sleeps, the HUD says "Upptaget" at the sofa. Only
+    the sofa's spots are touched. The controller's E also reaches the rest, so without this E on him also sat you down
+    behind him.
   - While the player rests on his seat (when he would sit) or anywhere on the sofa (when he would sleep), he stays away
     and the TV is not his (`Santa.update`'s `rest.target === sofa` rule, `PlayerBlocks`, #3057). He comes when the
     player gets up.

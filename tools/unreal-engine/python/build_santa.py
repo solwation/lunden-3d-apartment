@@ -355,20 +355,14 @@ def apply_state(bp):
     s.run("Actor:SetActorHiddenInGame", actor, bNewHidden=s.op("NotEqual_IntInt", A=s.get("State"), B=1))
 
 
-SEAT_AWAY = 100000.0  # cm a taken seat's aim point is moved down, out of BPC_LundenRest.PickSpot's reach (and back)
-
-
-def unmoved(g, aim):
-    _, _, az = split(g, aim)
-    moved = num(g, az, "Less", -SEAT_AWAY / 2)
-    return moved, g.op("SelectVector", A=g.op("Add_VectorVector", A=aim, B=g.op("MakeVector", Z=SEAT_AWAY)), B=aim, bPickA=moved)
-
-
 def seat_tick(bp):
     """SeatTick(): Santa.reserves: his seat while he sits, every seat of the sofa while he sleeps. The web's raycast meets
     him before the sofa he is a child of, so E on him greets; here BPC_LundenRest.PickSpot reads E too (through the
     controller's UseDoor), so the taken seats' aim points are moved out of its reach while he is there, and back when he
-    leaves. His seat is the rest spot whose aim point lies in his sitting pick box; the sofa is that spot's item."""
+    leaves. His seat is the rest spot whose aim point lies in his sitting pick box; the sofa is that spot's item.
+    #3116: the taken seats are marked with BPC_LundenRest.SetTaken (src/rest.js `taken`) instead of having their aim
+    points moved away, so PickSpot skips them and the HUD says "Upptaget" at the sofa while he sleeps (restTarget's
+    `blocked`)."""
     g, _ = pp.function(bp, "SeatTick")
     who = inputs.pawn(g)
     g.branch(inputs.valid(g, who))
@@ -376,8 +370,7 @@ def seat_tick(bp):
     ex, ey, ez = split(g, g.get("PickExtent"))
     radius = local_value(g, "SeatRadius", pp.REAL, g.op("FMax", A=ex, B=ey))
     g.set("SeatSpot", -1)
-    aim, i, done = g.loop(g.get("SpotAim", inputs.REST, rest))
-    _, base = unmoved(g, aim)
+    base, i, done = g.loop(g.get("SpotAim", inputs.REST, rest))
     cx, cy, cz = split(g, g.get("SitCentre"))
     bx, by, bz = split(g, base)
     flat = g.op("VSize", A=g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=bx, B=cx), Y=g.op("Subtract_DoubleDouble", A=by, B=cy)))
@@ -387,16 +380,15 @@ def seat_tick(bp):
     g.set("SofaItem", g.item(g.get("SpotItem", inputs.REST, rest), i))
     s = g.fork(done, g.y + 600)
     rest2 = inputs.typed_component(s, inputs.pawn(s), inputs.REST)
-    aim, i, _ = s.loop(s.get("SpotAim", inputs.REST, rest2))
-    # (only the sofa's spots: other areas park their own spots far below, e.g. the car's at -10 km, and keep them there)
+    _, i, _ = s.loop(s.get("SpotAim", inputs.REST, rest2))
+    # (only the sofa's spots)
     s.branch(both(s, s.pure("KismetStringLibrary:EqualEqual_StrStr", A=s.item(s.get("SpotItem", inputs.REST, rest2), i), B=s.get("SofaItem")),
                   s.pure("KismetStringLibrary:NotEqual_StrStr", A=s.get("SofaItem"), B="")))
-    moved, base = unmoved(s, aim)
+    moved = s.pure("KismetArrayLibrary:Array_Contains", TargetArray=s.get("TakenSpots", inputs.REST, rest2), ItemToFind=i)
     mine = both(s, ieq(s, s.get("State"), 1), ieq(s, i, s.get("SeatSpot")))
     want = local_value(s, "SeatTaken", pp.BOOL, s.op("BooleanOR", A=mine, B=ieq(s, s.get("State"), 2)))
     s.branch(s.op("NotEqual_BoolBool", A=want, B=moved))
-    s.run("KismetArrayLibrary:Array_Set", TargetArray=s.get("SpotAim", inputs.REST, rest2), Index=i,
-          Item=s.op("SelectVector", A=s.op("Subtract_VectorVector", A=base, B=s.op("MakeVector", Z=SEAT_AWAY)), B=base, bPickA=want), bSizeToFit=False)
+    s.run(inputs.REST + ":SetTaken", target=rest2, Index=i, Taken=want)
     s.set("SeatsMoved", s.op("Add_IntInt", A=s.get("SeatsMoved"), B=s.op("SelectInt", A=1, B=-1, bPickA=want)))
 
 

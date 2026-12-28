@@ -19,6 +19,10 @@ shut tap with the dirty pan the tap opened and the pan was washed with one press
   same way: the press only gets here when nothing else took it (the hand, a door), which is the web's "nothing focused"
   before the held thing's useLabel (src/main.js keydown). With the tub empty it does nothing, as on the web.
 - Tick: Space and Ctrl stand up from a rest (WasInputKeyJustPressed), then the glide. E is not read here.
+- #3116 (src/rest.js `taken`): TakenSpots holds the spots someone else has (SetTaken(Index, Taken); Santa's seat or his
+  whole sofa, build_santa.py). PickSpot is rebuilt here to skip them as chooseSpot does; PickTaken finds the nearest taken
+  spot under the same rules, and PickBlocked returns it when every spot of its piece (SpotItem) is taken (restTarget's
+  `blocked`); the HUD's RestPrompt then shows BlockedText ("Upptaget", build_ui.py).
 
 A module of its own (not player_parts.py), since eleven builders hash player_parts.py into their specs.
 """
@@ -43,9 +47,83 @@ def clear_function(bp, name):
     return pp.Graph(graph, graph.find_graph_entry_pin(), bp)
 
 
+TAKEN_FUNCTIONS = ("PickSpot", "PickTaken", "PickBlocked", "SetTaken")
+BLOCKED_TEXT = "Upptaget"  # #3116: src/rest.js restTarget, R.blockedText ?? 'Upptaget' (no exported piece has its own)
+
+
+def pick_graph(bp, name, taken):
+    """#3116: PickSpot (a free spot) or PickTaken (a taken one): the spot whose aim point lies nearest the view ray
+    (chooseSpot), within Reach along the ray and PickRadius from it, and not behind the first thing the view hits.
+    player_parts.build_rest's PickSpot with the taken test (`if (sp.taken?.()) continue`)."""
+    g, _ = pp.function(bp, name, [], [("Index", pp.INT)])
+    owner = g.pure("ActorComponent:GetOwner")
+    view = g.node_of("Actor:GetActorEyesViewPoint", target=owner)
+    eye, rot = pp.out(view, "OutLocation"), pp.out(view, "OutRotation")
+    ahead = g.op("GetForwardVector", InRot=rot)
+    far = g.op("Add_DoubleDouble", A=g.get("Reach"), B=g.get("PickRadius"))
+    trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=eye,
+                      End=g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=ahead, B=far)),
+                      TraceChannel="TraceTypeQuery1", bTraceComplex=True, DrawDebugType="None", bIgnoreSelf=True)
+    split = g.call("GameplayStatics:BreakHitResult")
+    pp.link(pp.out(trace, "OutHit"), pp.inp(split, "Hit"))
+    blocked = g.op("Add_DoubleDouble", A=pp.out(split, "Distance"), B=g.get("PickRadius"))
+    far_again = g.op("Add_DoubleDouble", A=g.get("Reach"), B=g.get("PickRadius"))  # (one promotable output per use)
+    g.set("MaxAlong", g.op("SelectFloat", A=blocked, B=far_again, bPickA=pp.out(trace, "ReturnValue")))
+    g.set("BestIndex", -1)
+    g.set("BestDistance", g.get("PickRadius"))
+    element, index, done = g.loop(g.get("SpotAim"))
+    rel = g.op("Subtract_VectorVector", A=element, B=eye)
+    along = g.op("Dot_VectorVector", A=rel, B=ahead)
+    across = g.op("VSize", A=g.op("Subtract_VectorVector", A=rel, B=g.op("Multiply_VectorFloat", A=ahead, B=along)))
+    ok = g.op("BooleanAND", A=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=along, B=0),
+                                   B=g.op("LessEqual_DoubleDouble", A=along, B=g.get("MaxAlong"))),
+              B=g.op("Less_DoubleDouble", A=across, B=g.get("BestDistance")))
+    g.branch(ok)
+    held = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("TakenSpots"), ItemToFind=index)
+    g.branch(held if taken else g.op("Not_PreBool", A=held))
+    g.set("BestIndex", index)
+    g.set("BestDistance", across)
+    tail = g.fork(done, 700)
+    tail.ret(Index=tail.get("BestIndex"))
+
+
+def taken_spots(bp, me):
+    """#3116: TakenSpots, PickSpot / PickTaken, PickBlocked and SetTaken (see the module notes)."""
+    pp.variables(bp, {"TakenSpots": pp.array(pp.INT), "BlockedText": pp.STRING, "TakenItem": pp.STRING, "AllTaken": pp.BOOL})
+    clear_function(bp, "Use")  # (its call of the old PickSpot goes first; rewire builds Use again)
+    for name in TAKEN_FUNCTIONS:
+        if pp.BP.find_graph(bp, name):
+            pp.BP.remove_function_graph(bp, name)
+    pp.BP.compile_blueprint(bp)
+    for name, taken in (("PickSpot", False), ("PickTaken", True)):
+        pick_graph(bp, name, taken)
+
+    # PickBlocked() -> Index: the taken spot in view when every spot of its piece is taken (restTarget `blocked`), else -1
+    g, _ = pp.function(bp, "PickBlocked", [], [("Index", pp.INT)])
+    found = pp.out(g.run(me + ":PickTaken"), "Index")
+    g.fork(g.branch(g.op("GreaterEqual_IntInt", A=found, B=0)), 300).ret(Index=-1)
+    g.set("TakenItem", g.item(g.get("SpotItem"), found))
+    g.set("AllTaken", True)
+    element, index, done = g.loop(g.get("SpotItem"))
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=element, B=g.get("TakenItem")))
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("TakenSpots"), ItemToFind=index)))
+    g.set("AllTaken", False)
+    tail = g.fork(done, 700)
+    tail.ret(Index=tail.op("SelectInt", A=found, B=-1, bPickA=tail.get("AllTaken")))
+
+    # SetTaken(Index, Taken): someone else has the spot (src/santa.js reserves), or no longer
+    g, p = pp.function(bp, "SetTaken", [("Index", pp.INT), ("Taken", pp.BOOL)], [])
+    free = g.branch(p["Taken"])
+    g.run("KismetArrayLibrary:Array_AddUnique", TargetArray=g.get("TakenSpots"), NewItem=p["Index"])
+    g.fork(free, 300).run("KismetArrayLibrary:Array_RemoveItem", TargetArray=g.get("TakenSpots"), Item=p["Index"])
+    pp.BP.compile_blueprint(bp)
+    u.get_default_object(bp.generated_class()).set_editor_property("BlockedText", BLOCKED_TEXT)
+
+
 def rewire(bp, path):
     me = pp.class_path(path)
     pp.variables(bp, {BITE: pp.BOOL})
+    taken_spots(bp, me)  # #3116 (before Use, which calls the rebuilt PickSpot)
 
     # Use(): E and the pad's X, from the controller's UseDoor
     g = clear_function(bp, "Use")
