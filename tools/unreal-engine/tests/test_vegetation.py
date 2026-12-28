@@ -444,8 +444,13 @@ def vegetation_test():
                     perennial_instances += n
                 mats = [m.get_path_name().split(".")[0] for m in comp.get_materials() if m]
                 if role == "crown":
-                    result["crownMaterials"] = mats
-                    leaf_ok = leaf_ok and LEAF in mats
+                    result.setdefault("crownMaterials", {})[mesh.get_name()] = mats
+                    # #3370: crowns the web draws with a still leaf material (the south backdrop's crowns, #3199) get
+                    # MI_LundenVine as on the web; every other crown keeps the wind leaf
+                    if LEAF in mats:
+                        result["leafCrowns"] = result.get("leafCrowns", 0) + 1
+                    elif not ("stillLeafKeys" in VEG["look"] and VINE in mats):
+                        leaf_ok = False
                 # #2432: the season shrinks crown and vine lobes in the vertex shader, so their foliage evaluates the offset
                 if (role == "crown" or VINE in mats) and not comp.get_editor_property("evaluate_world_position_offset"):
                     raise RuntimeError(f"{mesh.get_name()} disabled world position offset: its lobes cannot follow the season")
@@ -470,8 +475,8 @@ def vegetation_test():
         result["perennialWindInstances"] = perennial_instances
         if "stillLeafKeys" in VEG["look"] and not result.get("vineInstances"):
             raise RuntimeError("The still vines lost MI_LundenVine (seasonal lobe size without sway, #2432)")
-        if not leaf_ok:
-            raise RuntimeError(f"The crown lobes do not use {LEAF}: {result.get('crownMaterials')}")
+        if not leaf_ok or not result.get("leafCrowns"):
+            raise RuntimeError(f"The crown lobes do not use {LEAF} (or {VINE} for still crowns): {result.get('crownMaterials')}")
         failures = []
 
         # ---------------------------------------------------------------- trees
