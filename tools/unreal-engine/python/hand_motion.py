@@ -522,10 +522,17 @@ def build(bp, me, camera, contract):
     # #3237: a flute out of its rest pose (a sip, a toast) carries the arm with it: the arm's camera-frame pose, taken to the
     # flute's rest frame (FluteRest) and back out at the flute's frame now; nothing else moves its pose (identity)
     on_flute = g.op("BooleanAND", A=_get(g, "FluteOn"), B=g.op("EqualEqual_IntInt", A=_get(g, "PoseItem"), B=g.get("FluteHandIndex")))
+    _local(g, "ItemMove", pp.BP.get_struct_type(u.Transform.static_struct()), g.op("MakeTransform", Scale="1,1,1"))
+    # #3379: the flute's transform is read only on the flute branch (a pure SelectTransform evaluates both inputs, so it
+    # read FluteHeld's transform with no flute in the hand: "Accessed None" on every pose of an ordinary carry item)
+    other = g.branch(on_flute)
     now = g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=g.get("FluteHeld")), RelativeTo=_get(g, "CamT"))
-    moved = g.op("ComposeTransforms", A=g.op("InvertTransform", T=g.get("FluteRest")), B=now)
-    _local(g, "ItemMove", pp.BP.get_struct_type(u.Transform.static_struct()),
-           g.op("SelectTransform", A=moved, B=g.op("MakeTransform", Scale="1,1,1"), bPickA=on_flute))
+    _set_local_v(g, "ItemMove", g.op("ComposeTransforms", A=g.op("InvertTransform", T=g.get("FluteRest")), B=now))
+    join = g.at(g.g.add_branch_node())
+    pp.feed(join, "Condition", True)
+    pp.link(other, pp.inp(join, "execute"))
+    pp.link(g.exec, pp.inp(join, "execute"))
+    g = g.fork(pp.out(join, "then"), g.y)
 
     def posed(index):
         return g.op("ComposeTransforms", A=g.item(g.get("HandPartTransforms"), index), B=_get(g, "ItemMove"))
