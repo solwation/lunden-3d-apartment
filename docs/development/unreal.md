@@ -3075,8 +3075,8 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   `home.open.<id>` and `home.lamp.lamp:<id>` (on + 2 × (Dusk + 1), so a lamp put out by hand stays out until the next dusk or
   dawn, as keep.js `dark`). A restore sets the end pose at once and raises no event, so nothing sounds, is counted or is sent
   to the shared room; online the room's doors win when its welcome arrives. Not kept: taps (as the web), the patio's strings
-  (they only follow the sky), the stairwell doors and the TV, computer and kitchen fan, which the web keeps. `test_home_keep` covers
-  restart, two players and the reset ([pictures](../verification/2840/README.md)). #3360: each lamp is looked up by its tag
+  (they only follow the sky) and the stairwell doors. `test_home_keep` covers
+  restart, two players and the reset, with the TVs and the hood (#3381) ([pictures](../verification/2840/README.md)). #3360: each lamp is looked up by its tag
   once and kept (`LampAt`, again only when it streams out); a `GetAllActorsWithTag` per lamp at every compare scanned the
   world 38 times every 0.25 s, about 45 ms of one PIE frame in four and 90 ms while the PC was busy.
 - **What the save covers (#2336).** Per player today: place, look, name, moved loose and stored things, the hand and
@@ -6918,7 +6918,10 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
 
 `oven_hood.py` on `BP_LundenOven` (`src/hood.js`; rows `interaction.hood` and `interaction.smokeAlarm` from
 `export-oven.js`). E on the hood switches the fan: a click, the air fryer's fan sound (both are the web's `sfx.fan`) and
-the green LED; it works with anything in the hand and is not saved. A running hood draws a smoking chicken carried under
+the green LED; it works with anything in the hand. Per player (#3381, `src/keep.js` `on`): the fan is in the oven's saved state
+(`KitchenValues` `l1007.oven.HoodOn`, restored without the click or the statistic), and each home TV saves whether it is on
+as `home.tv.<id>` (`KeepHome` in `build_lounge_tv.py`; not the programme; the shared room's state wins). The computers'
+power is the room's alone, as on the web, where `computerhub.js` `syncPower` overrides the restored value. A running hood draws a smoking chicken carried under
 it (within `SMOKE_ALARM.hoodReach`, up to 1.2 m below: the smoke material's custom data 1–4). The alarm in the ceiling is
 built by the oven (the web adds it to its scene, not to the exported building). It rings after `SMOKE_ALARM.delay` s of
 the air fryer's burnt-food smoke, takes `penalties.smokeAlarm` once per ringing, beeps and flashes red. As on the web the

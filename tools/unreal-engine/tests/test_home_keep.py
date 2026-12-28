@@ -2,6 +2,7 @@
 
 Session 1, from an empty save: an inner door, a kitchen window, a cupboard, the fridge with one of its drawers and the fuse box's
 cabinet are opened, the kitchen's light is switched on and the living room's floor lamp is put out by hand at dusk.
+#3381: the living room's and a bedroom's TV and the cooker hood are switched on too.
 Session 2 (the restart; only the file carries state): all of it stands as it was left, at once and without a change event;
 the window is shut. Session 3: a second player finds the start state and opens another cupboard. Session 4: the first player
 again: the window shut, the rest open. Then ResetHome (#2625), session 5: the start state.
@@ -31,6 +32,7 @@ LAMP = "furn_floorlamp_l0_x39_z882"
 ROOM_LAMPS = next(s["lamps"] for s in M["interaction"]["switches"] if s["id"] == SWITCH)
 THINGS = [DOOR, WINDOW, CUPBOARD, FRIDGE["id"], DRAWER, CABINET, SWITCH]
 OTHER = next(s["id"] for s in M["interaction"]["storage"] if s["id"] not in THINGS and not s.get("blockedBy") and s["mode"] == "hinge")
+TVS = ("tv:lounge", "tv:bedroom1")
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 LIBRARY = u.get_default_object(u.load_class(None, "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"))
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -86,7 +88,11 @@ def run():
                 break
             yield from tick()
         state.update(game=game, pawn=pawn, keep=u.GameplayStatics.get_all_actors_with_tag(game, "home-keep")[0])
-        while not state["keep"].get_editor_property("HomeLoaded"):
+        while not (state["keep"].get_editor_property("HomeLoaded")
+                   and all(u.GameplayStatics.get_all_actors_with_tag(game, t) for t in TVS)
+                   and all(one(t).get_editor_property("HomeLoaded") for t in TVS)
+                   and u.GameplayStatics.get_all_actors_with_tag(game, "lunden:oven")
+                   and oven().get_editor_property("OvenLoaded")):
             yield from tick()
 
     def stop():
@@ -109,6 +115,15 @@ def run():
 
     def lamps(ids):
         return [bool(one("lamp:" + i).get_editor_property("IsOn")) for i in ids]
+
+    def oven():
+        return one("lunden:oven")
+
+    def power():
+        """#3381: (the TVs on, the hood on with its LED shown)."""
+        hood = oven().get_editor_property("HoodOn")
+        assert oven().get_editor_property("HoodLed").get_editor_property("hidden") != hood
+        return [bool(one(t).get_editor_property("Powered")) for t in TVS], bool(hood)
 
     def look(label):
         row = {"atEnd": {i: at_end(i, thing(i).get_editor_property("TargetOpen")) for i in THINGS + [OTHER]},
@@ -145,11 +160,16 @@ def run():
         fresh["disk"] = disk()
         assert not fresh["open"] and fresh["saves"] == 0 and fresh["floorLamp"], fresh  # the floor lamp: lit by the dusk
         assert not disk(), disk()
+        assert power() == ([False, False], False), power()
         picture("start")
         for i in THINGS:
             thing(i).call_method("OpenDoor")
         one("lamp:" + LAMP).call_method("TurnOff")
+        for tag in TVS:
+            one(tag).call_method("Toggle")
+        oven().call_method("UseHood", (oven().get_editor_property("HoodBox"),))
         yield from seconds(2)
+        assert power() == ([True, True], True), power()
         left = look("left")
         assert sorted(left["open"]) == sorted(THINGS) and all(left["roomLamps"]) and not left["floorLamp"], left
         picture("left")
@@ -158,6 +178,8 @@ def run():
 
         yield from session()
         back = look("restart")
+        assert power() == ([True, True], True), power()
+        assert all(one(t).get_editor_property("TvClicks") == 0 for t in TVS)
         assert sorted(back["open"]) == sorted(THINGS) and all(back["atEnd"].values()) and back["changes"] == 0, back
         assert all(back["roomLamps"]) and not back["floorLamp"], back
         yield from seconds(1.5)
@@ -178,6 +200,7 @@ def run():
         yield from session()
         yield from seconds(1)
         other = look("secondPlayer")
+        assert power() == ([False, False], False), power()
         assert not other["open"] and not any(other["roomLamps"]) and other["floorLamp"], other
         thing(OTHER).call_method("OpenDoor")
         yield from seconds(1.5)
@@ -186,6 +209,7 @@ def run():
         assert call("SelectPlayer", first)
         yield from session()
         again = look("firstAgain")
+        assert power() == ([True, True], True), power()
         assert sorted(again["open"]) == sorted(i for i in THINGS if i != WINDOW) and all(again["atEnd"].values()), again
         yield from stop()
 
@@ -193,6 +217,7 @@ def run():
         yield from session()
         yield from seconds(1)
         reset = look("afterReset")
+        assert power() == ([False, False], False), power()
         assert not reset["open"] and not any(reset["roomLamps"]) and reset["floorLamp"], reset
         u.log("LUNDEN_HOME_KEEP_TEST_OK " + json.dumps(result["disk"]))
     finally:

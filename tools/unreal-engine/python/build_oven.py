@@ -72,7 +72,7 @@ CATCH_AIM = 10.0  # cm: likewise a caught fish (#2341, *guess*)
 FISH_AIM, CHICKEN_AIM = 5.0, 12.0  # cm: the view ray this close to the food on the tray takes the food, not the tray (*guess*)
 # ChickenGrill (#2873): the kettle the chicken lies on: 0 none, 1 the courtyard's (its saved grill), 2 the patio's
 STATE = {**fryer_fries.TRAY_STATE, "ChickenCook": pp.REAL, "ChickenOnTray": pp.BOOL, "FishCook": pp.REAL, "FishOnTray": pp.BOOL, "FishBitten": pp.INT,
-         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL, "ChickenGrillPlaced": pp.BOOL, **oven_airfryer.STATE}
+         "ChickenGrill": pp.INT, "FishInPan": pp.BOOL, "ChickenGrillPlaced": pp.BOOL, "HoodOn": pp.BOOL, **oven_airfryer.STATE}
 # ChickenGrillPlaced (#2888): the raw chicken was laid on a grill for the chicken task (src/tasks.js placedBird)
 # FishInPan (#2874): the fish finger lies in the frying pan's slot 0 (src/fishfingers.js intoPan) and fries on the lit hob
 TEXTS = ("tray", "open", "heldTray", "chickenBusy", "fishBusy", "egg", "fried", "closeChicken", "trayChicken", "grillOff",
@@ -1125,6 +1125,7 @@ def build_blueprint():
     g = pp.events(bp)
     pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
     g.run(me + ":RestoreOven")
+    g.run(me + ":RestoreHood")  # #3381
     # Set the serving's original pick state before the hand may restore it to the camera or a pocket.
     box, slot, _ = g.loop(g.get("FriesBunchBoxes"))
     g.run("Actor:SetActorEnableCollision", target=box,

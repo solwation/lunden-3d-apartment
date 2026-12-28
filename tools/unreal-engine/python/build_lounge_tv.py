@@ -65,7 +65,7 @@ ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEdit
 ME = pp.class_path(CONTROLLER) + ":"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 FUNCTIONS = ("HasInventory", "GlowAt", "Colour", "GlowNow", "RefreshScreen", "Tune", "Toggle", "Aimed", "UseScreen",
-             "Frame", "ShowLed", "TvClick", "TvStatic", "RemotePress", "RemoteShow", "CountTvStart") + tv_shared.FUNCTIONS
+             "Frame", "ShowLed", "TvClick", "TvStatic", "RemotePress", "RemoteShow", "CountTvStart", "KeepHome") + tv_shared.FUNCTIONS
 HOUSING_MATERIAL = "std_141518_r35_m20"  # the set's dark panel/back housing (src/furniture.js tv(): `dark`)
 USE_REACH = 330.0                        # cm, as #2354's E on the screen
 # Ambilight (*guess*: Philips' LED strips are not measured): three unshadowed spots per set behind the panel, aimed
@@ -541,6 +541,32 @@ def use_graph(bp, contract):
     local.run(ME + "CountTvStart")
 
 
+def keep_graph(bp):
+    """KeepHome(): #3381, src/keep.js `on`: whether the set is on, per player (KitchenValues `home.tv.<id>`; the programme
+    is not kept). The first call restores it through Toggle (no click, no statistic); later calls write a change. The
+    room's state, read after this, wins."""
+    library, save = pp.class_path("/Game/Lunden/Save/BFL_LundenSave"), pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+    g, _ = pp.function(bp, "KeepHome")
+    name = g.pure("KismetStringLibrary:Concat_StrStr", A="home.tv.",
+                  B=g.pure("KismetStringLibrary:Conv_NameToString", InName=g.get("TvId")))
+    first = g.branch(g.get("HomeLoaded"))
+    g.branch(g.op("NotEqual_BoolBool", A=g.get("Powered"), B=g.get("HomeWas")))
+    g.set("HomeWas", g.get("Powered"))
+    saved = g.pure(library + ":LoadSave", result="Save")
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerId", save, saved), B=g.get("Profile")))
+    g.run("BlueprintMapLibrary:Map_Add", TargetMap=g.get("KitchenValues", save, saved), Key=name,
+          Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("Powered")))
+    g.run(library + ":WriteSave", Save=saved)
+    f = g.fork(first, g.y + 600)
+    saved = f.pure(library + ":LoadSave", result="Save")
+    f.set("Profile", f.get("PlayerId", save, saved))
+    f.set("HomeLoaded", True)
+    hit = f.node_of("BlueprintMapLibrary:Map_Find", TargetMap=f.get("KitchenValues", save, saved), Key=name)
+    f.branch(f.op("BooleanAND", A=f.op("Greater_DoubleDouble", A=pp.out(hit, "Value"), B=0.5),
+                  B=f.op("Not_PreBool", A=f.get("Powered"))))
+    f.run(ME + "Toggle")
+
+
 def frame_graph(bp, contract):
     """Frame(Dt): at the set's frame rate the Ambilight moves a quarter of the way to the glow (furniture.js update)."""
     g, p = pp.function(bp, "Frame", [("Dt", pp.REAL)])
@@ -595,6 +621,7 @@ def control_class(stamp, check, contract):
                       "RemoteDynamic": OBJECT(u.MaterialInstanceDynamic.static_class()), "RemoteLit": pp.BOOL,
                       "BlinkEnd": pp.REAL, "LastPress": pp.REAL, "Presses": pp.INT, "TvClicks": pp.INT,
                       "TvStatics": pp.INT, "LastClickOn": pp.BOOL,
+                      "HomeLoaded": pp.BOOL, "HomeWas": pp.BOOL, "Profile": pp.STRING,
                       "TableAsset": OBJECT(u.Object.static_class()),
                       **tv_shared.variables(OBJECT(u.Texture2D.static_class()), OBJECT(u.TextRenderComponent.static_class()))})
     for name in (*bindings, "Powered", "Channel", "SantaHeld", "Shift", "SnowEnd", "TableAsset", *tv_shared.EDITABLE):
@@ -616,6 +643,7 @@ def control_class(stamp, check, contract):
     stats.run(build_stats.ME + "BumpThing", build_stats.local_stats(stats), Key="tv",
               Id=stats.pure("KismetStringLibrary:Conv_NameToString", InName=stats.get("TvId")))
     use_graph(bp, contract)
+    keep_graph(bp)  # #3381
     frame_graph(bp, contract)
     g = pp.events(bp)
     # #2688: the launcher's film check (build_cinema.py Setup: -LundenCinemaBridge=, unless a test set Bridge)
@@ -627,6 +655,7 @@ def control_class(stamp, check, contract):
         "KismetStringLibrary:Replace", SourceString=g.pure("KismetStringLibrary:Replace", SourceString=pp.out(parsed, "OutValue"),
                                                             From="%29", To=")"), From="%2C", To=","), From="%20", To=" "), From="%25", To="%"))
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    g.run(ME + "KeepHome")  # #3381 (before ReadRoom: the room wins)
     g.run(ME + "ReadRoom")
     g.run(ME + "FilmPoll")
     g.run(ME + "SearchPoll")  # #3016: the film chooser's search and requests

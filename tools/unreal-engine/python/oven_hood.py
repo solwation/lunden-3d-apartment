@@ -5,7 +5,7 @@ hood pulls in the smoke of a chicken carried under it (src/chicken.js `drawn`: w
 up to 1.2 m below). The alarm goes off after SMOKE_ALARM.delay s of the air fryer's burnt-food smoke (src/fishfingers.js
 fryerSmoke, src/fries.js smoke), deducting penalties.smokeAlarm once per ringing, with a beeping tone and a flashing red
 LED; the hood does not draw that smoke, as on the web. (The web's third source, a chicken burning in the frying pan,
-cannot happen: the pan refuses the bird.) The fan is not saved. Switched on, it counts `hood` in the statistics (#2876).
+cannot happen: the pan refuses the bird.) Whether the fan runs is saved per player with the oven's state (#3381). Switched on, it counts `hood` in the statistics (#2876).
 
 The export rows are export-oven.js hoodRows / smokeAlarmRows. The alarm's body and LED are built here (the web adds them
 to its scene, not to the exported building).
@@ -27,7 +27,7 @@ STAMP = "Lunden.HoodSpec"
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 SOUND = pp.BP.get_object_reference_type(u.SoundBase)
 VOICE = pp.BP.get_object_reference_type(u.AudioComponent)
-FUNCTIONS = ("UseHood", "HoodDraws", "TickAlarm")
+FUNCTIONS = ("UseHood", "RunHood", "RestoreHood", "HoodDraws", "TickAlarm")
 CLICK = "ClickSound"  # BP_LundenHob's (sfx.click)
 # src/audio.js alarm(): a 3150 Hz square gated by a 2.2 Hz square between 0 and 0.12, through out(pos, 1.2). Eleven gate
 # periods (5 s) hold a whole number of both waves, so the loop is seamless.
@@ -44,20 +44,34 @@ def variables():
     }
 
 
-def build(bp, me, names, oven):
-    g, p = pp.function(bp, "UseHood", [("Hit", ACTOR)], [("Used", pp.BOOL)])
-    other = g.branch(oven.both(g, g.pure("KismetSystemLibrary:IsValid", Object=g.get("HoodBox")),
-                               oven.same(g, p["Hit"], g.get("HoodBox"))))
-    g.set("HoodOn", g.op("Not_PreBool", A=g.get("HoodOn")))
-    g.run("GameplayStatics:PlaySoundAtLocation", Sound=names.hob_get(g, CLICK), Location=g.get("HoodIntake"))
-    g.run("Actor:SetActorHiddenInGame", target=g.get("HoodLed"), bNewHidden=g.op("Not_PreBool", A=g.get("HoodOn")))
-    off = g.branch(g.get("HoodOn"))
-    g.run(me + ":CountStat", Key="hood", Amount=1)  # #2876: main.js bump('hood') when the fan comes on
+def run_graph(bp):
+    """RunHood(): the running fan, without the switch's click or statistic."""
+    g, _ = pp.function(bp, "RunHood")
     g.set("HoodVoice", g.pure("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("HoodSound"),
                               Location=g.get("HoodIntake"), bAutoDestroy=True))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HoodVoice")))
     g.run("AudioComponent:FadeIn", target=g.get("HoodVoice"), FadeInDuration=fryer_audio.FAN_IN, FadeVolumeLevel=1.0,
           StartTime=0.0, FadeCurve="Linear")
+
+
+def build(bp, me, names, oven):
+    run_graph(bp)
+    # RestoreHood(): #3381, after RestoreOven read HoodOn (src/keep.js `on`): the LED and the fan, no click
+    g, _ = pp.function(bp, "RestoreHood")
+    g.branch(g.get("HoodOn"))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("HoodLed"), bNewHidden=False)
+    g.run(me + ":RunHood")
+
+    g, p = pp.function(bp, "UseHood", [("Hit", ACTOR)], [("Used", pp.BOOL)])
+    other = g.branch(oven.both(g, g.pure("KismetSystemLibrary:IsValid", Object=g.get("HoodBox")),
+                               oven.same(g, p["Hit"], g.get("HoodBox"))))
+    g.set("HoodOn", g.op("Not_PreBool", A=g.get("HoodOn")))
+    g.run(me + ":SaveOven")  # #3381: saved at once, also before a quit
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=names.hob_get(g, CLICK), Location=g.get("HoodIntake"))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("HoodLed"), bNewHidden=g.op("Not_PreBool", A=g.get("HoodOn")))
+    off = g.branch(g.get("HoodOn"))
+    g.run(me + ":CountStat", Key="hood", Amount=1)  # #2876: main.js bump('hood') when the fan comes on
+    g.run(me + ":RunHood")
     g.ret(Used=True)
     h = g.fork(off, 700)
     silent = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=h.get("HoodVoice")))
