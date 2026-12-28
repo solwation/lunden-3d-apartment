@@ -23,6 +23,9 @@ actor per object, ids as actor names and tags, the fixture within 0.000 cm, an i
 round trip ([Import into Unreal](#import-into-unreal-verified-2026-11-20)). The ~249 MB of generated assets are rebuilt
 locally, not versioned ([Generated assets](#generated-assets-rebuilt-not-versioned-decided)).
 
+Surface materials per exported zone, their Unreal treatment and the known gaps (#2362) are listed in
+[unreal-materials.md](unreal-materials.md).
+
 ## Web as source, Unreal may be better
 
 User decision 2026-12-07 (#2952): the Unreal version does not have to look 100 % like the web. The web stays the
