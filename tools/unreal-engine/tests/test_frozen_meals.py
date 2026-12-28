@@ -13,6 +13,9 @@ on its target.
 4. The door shut, 1:00 on the panel: the pizza warms (60 display seconds: "varm", not "het"), looks baked; one 'microwaved'.
 5. Restart: it still lies on the plate, unwrapped and warm.
 6. E takes it off the plate, four bites eat it; the next piece out of the box is the second pizza.
+#3172: out of the freezer the Billys box stands open (its lid turned by the web's angle) with its three wrapped pizzas in it
+(a picture); the Gorby's box in the freezer stays shut with none shown. Taking one rustles once and leaves two in the box; each
+bite chews once. The pizza's name follows the web's namer: wrapped, frozen, warm.
 """
 
 import json
@@ -207,6 +210,31 @@ def run():
         box.set_actor_location(u.Vector(turntable.x - 65, turntable.y - 35, FLOOR + 1), False, True)
         box.set_actor_rotation(u.Rotator(0, 0, 0), True)
         yield from seconds(0.3)
+        # #3172: open, with its three pizzas wrapped inside; the Gorby's box in the freezer shut
+        hinges = list(fm("Hinges"))
+        def turned(h, pitch):  # (the rotator may come back as an equal one, e.g. -108.9 as -71.1 with yaw and roll 180)
+            q, want = h.root_component.get_editor_property("relative_rotation").quaternion(), u.Rotator(0, pitch, 0).quaternion()
+            return abs(q.x * want.x + q.y * want.y + q.z * want.z + q.w * want.w) > 0.9999
+        lid = [[turned(h, fm("LidPitch")), turned(h, 0)] if h else None for h in hinges]
+        inside = [i for i, b in enumerate(fm("PInBox")) if b]
+        billys = [i for i, k in enumerate(fm("PKind")) if k == 0]
+        result["box"] = {"open": list(fm("BoxOpen")), "lid": lid, "inBox": inside, "pitch": fm("LidPitch")}
+        check("out of the freezer the Billys box is open with its pizzas wrapped in it; the Gorby's box shut",
+              list(fm("BoxOpen"))[:2] == [True, False] and lid[0] == [True, False] and lid[1] == [False, True]
+              and inside == billys and all(pieces[i].get_attach_parent_actor() == box for i in billys)
+              and all(not list(fm("Wraps"))[i].get_editor_property("hidden") for i in billys)
+              and not any(list(fm("PBoxes"))[i].get_actor_enable_collision() for i in billys), **result["box"])
+        if capture_enabled:  # (for the picture on the worktop beside the microwave: on the floor here it stands inside a bench)
+            floor_at = box.get_actor_location()
+            box.set_actor_location(u.Vector(turntable.x - 8, turntable.y + 110, FLOOR + 90.5), False, True)
+            yield from look()
+            pc = state["pc"]
+            pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(),
+                                                                         box.get_actor_location() + u.Vector(0, 0, 8)))
+            yield from seconds(0.4)
+            yield from picture("billys-box-open")
+            box.set_actor_location(floor_at, False, True)
+            yield from seconds(0.3)
         yield from use(list(fm("BoxBoxes"))[0].get_actor_location(), 385)
         grab = list(fm("BoxBoxes"))[0]
         check("E on the Billys box takes a wrapped pizza", held() == pieces[0] and arr("PState") == 1 and arr("POpen") == 0
@@ -214,9 +242,14 @@ def run():
               box=str(box.get_actor_location()), parent=str(box.get_attach_parent_actor()), grab=str(grab.get_actor_location()),
               collides=grab.get_actor_enable_collision(), refusal=fm("LastRefusal"), state=list(fm("PState")))
         check("frozen, it looks frosty", colour(0) != baked, colour=colour(0), baked=baked)
+        left = [i for i, b in enumerate(fm("PInBox")) if b]
+        check("taking it rustles once and leaves two in the box (#3172)", fm("Rustles") == 1 and left == billys[1:]
+              and state["fm"].call_method("PieceName", (0,)) == BILLYS["texts"]["wrapped"],
+              rustles=fm("Rustles"), left=left, name=state["fm"].call_method("PieceName", (0,)))
         yield from sky()
         check("E with no place unwraps it", arr("POpen") == 1 and fm("Unwraps") == 1 and list(fm("Wraps"))[0].get_editor_property("hidden")
-              and held() == pieces[0])
+              and held() == pieces[0] and state["fm"].call_method("PieceName", (0,)) == BILLYS["texts"]["frozen"],
+              name=state["fm"].call_method("PieceName", (0,)))
         yield from sky()
         check("frozen, it refuses to be eaten", fm("LastRefusal") == BILLYS["texts"]["cook"] and arr("PBites") == 0,
               refusal=fm("LastRefusal"))
@@ -240,8 +273,9 @@ def run():
         yield from seconds(full + 0.6)
         heat = arr("PHeat")
         check("60 display seconds warm it (varm, not het) and it looks baked", not mw("Running")
-              and SPEC["heat"]["warm"] <= heat < SPEC["heat"]["hot"] and fm("Microwaved") == 1 and colour(0) == baked,
-              heat=heat, microwaved=fm("Microwaved"), colour=colour(0))
+              and SPEC["heat"]["warm"] <= heat < SPEC["heat"]["hot"] and fm("Microwaved") == 1 and colour(0) == baked
+              and state["fm"].call_method("PieceName", (0,)) == BILLYS["texts"]["hot"],
+              heat=heat, microwaved=fm("Microwaved"), colour=colour(0), name=state["fm"].call_method("PieceName", (0,)))
         yield from use(actor(door_box).get_actor_location())
         yield from seconds(0.7)
         yield from look()
@@ -265,8 +299,10 @@ def run():
         check("E takes the pizza off the plate", held() == pieces[0] and arr("PState") == 1 and arr("PFrom") == state["plate"], hit=result["lastAim"],
               held=str(held()), cavity=mw("CavityBox").get_actor_enable_collision(), door=door.get_editor_property("TargetOpen"),
               plates=[str(p.get_attach_parent_actor()) for p in mw("Plates") if p])
+        chews = fm("Chews")
         for k in range(BILLYS["bites"]):
             yield from sky()
+        check("each bite chews once (#3172)", fm("Chews") - chews == BILLYS["bites"], chews=fm("Chews") - chews)
         bitten = state["hand"].get_editor_property("BiteCount")  # (#2341: the last bite has nothing left to move)
         check("the pizza goes to the mouth for each bite", bitten >= BILLYS["bites"] - 1, bitten=bitten)
         check("four bites eat it up", arr("PState") == 3 and arr("PBites") == BILLYS["bites"] and held() is None,

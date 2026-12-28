@@ -1,0 +1,60 @@
+{
+  "formatVersion": 1,
+  "kind": "lunden-frozen-box-contract",
+  "sources": {
+    "src/frozenmealmodels.js": "431d80dde1e2d05b47f64ebc1e065f7c3745339e0549f28ee68ca0897b78baa1",
+    "src/icecreammodels.js": "91e5227ee0e138be8d447c3b881ec432956ca0a0551e70c385d3dfea3b5cab9a",
+    "src/microwave.js": "9f18e7cfe122ad87b18c6d11751a04ccef2d7f97cd41a1d0c6e4f603db249d59",
+    "tools/unreal-engine/frozen-box-contract.mjs": "7b2f2bf1d23ad39e4baf850bd63d88956cde01ce10ad74fc3968104dbbad3d92"
+  },
+  "lidRadians": -1.9,
+  "boxes": {
+    "billys": {
+      "slots": [
+        [
+          0,
+          0,
+          0.3
+        ],
+        [
+          0,
+          0,
+          3.9
+        ],
+        [
+          0,
+          0,
+          7.5
+        ]
+      ]
+    },
+    "gorbys": {
+      "slots": [
+        [
+          0,
+          -3.8,
+          0.3
+        ],
+        [
+          0,
+          3.8,
+          0.3
+        ],
+        [
+          0,
+          -3.8,
+          4.9
+        ],
+        [
+          0,
+          3.8,
+          4.9
+        ]
+      ]
+    }
+  },
+  "heatWords": {
+    "hot": "het",
+    "burnt": "bränd"
+  }
+}

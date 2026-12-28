@@ -33,12 +33,18 @@ hand's own save keeps the places. Build after build_microwave.py, before build_h
 (in the hand, on a plate, lying loose; unwrapped, heat and bites) and the boxes' counts follow the room's rows; the game tells
 what it has five times a second when it changed (`shared fm`). A cone's flavour is its place among the cones (the export's
 CONE_TYPES in turn): on the wire it is kind 2 + flavour, so a room's chocolate cone takes one of the game's chocolate ones.
-Not ported: the boxes opening and showing their pieces, the rustle and chew sounds, the eating animation, the hint names
-("den inplastade pizzan", "(het)"), the crumbs on the surface under a bite (#2900's crumbs).
+#3172 (frozen-box-contract.json from frozen-box-contract.mjs): a box outside the freezer stands open as the web's box().show:
+its lid (the export's hinge part) turned by the web's angle, and the Billys / Gorby's pieces still in it shown wrapped at
+the web's slots inside (ShowBoxes, InBox; the ice cream box only opens its lid: the web's miniature stand-in cones are not
+exported). Taking one rustles (sfx.rustle, the waste's baked wave), a bite chews (sfx.chew at 0.7, the hob's baked wave).
+PieceName(Index) is the web's namer ("den inplastade pizzan", "den frysta pizzan", "den varma pizzan (het)").
+Not ported: the eating animation, the crumbs on the surface under a bite (#2900's crumbs); Unreal's HUD names no held piece
+(E's simple actions show no prompt, #3154), so PieceName has no place on screen yet.
 """
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -81,8 +87,12 @@ PLATE_LIFT = 0.7  # cm: src/lifemodels.js plate anchors[0] (the middle spot over
 PLATE_AIM = 6.0  # cm: the view ray this close to a piece on a plate takes the piece (*guess*, within the 13 cm piece)
 ON_TURNTABLE = 4.0  # cm: a plate this close to the turntable's spot stands in the microwave (build_microwave.py)
 SAVE_EVERY = 5.0  # s: heating is checkpointed this often (*guess*, as the sausages' grilling)
+CONTRACT = Path(__file__).resolve().parents[1] / "frozen-box-contract.json"  # #3172 (frozen-box-contract.mjs)
+RUSTLE = "/Game/Lunden/Generated/Kitchen/Audio/SW_LundenWasteRustle"  # #3172: sfx.rustle (waste_audio.py, build_waste.py)
+CHEW = "/Game/Lunden/Generated/Kitchen/HobAudio/SW_LundenHobChew"  # #3172: sfx.chew (hob_audio.py, build_hob.py)
+CHEW_K = 0.7  # src/cooking.js eat: sfx.chew(where, 0.7)
 FUNCTIONS = ("Refuse", "FindFixtures", "Held", "Inside", "PieceOf", "FirstIn", "PlateActor", "SoilPlate", "Ride", "SaveMeals",
-             "RestoreMeals", "UseFrozenMeals", "EatFrozenMeals", "TickMeals",
+             "RestoreMeals", "UseFrozenMeals", "EatFrozenMeals", "TickMeals", "ShowBoxes", "InBox", "Sound", "PieceName",
              "FrozenReport", "ShareFrozen", "ApplySharedFrozen", "SyncSharedFrozen")
 
 
@@ -113,6 +123,13 @@ def variables(micro):
         "ShareLive": pp.BOOL, "ShareRevText": pp.STRING, "ShareSent": pp.STRING, "ShareCommand": pp.STRING, "SharePacket": pp.STRING,
         "ShareText": pp.STRING, "ShareRows": pp.array(pp.STRING), "ShareRevRow": pp.INT, "ShareOrder": pp.array(pp.INT),
         "ShareW": pp.INT, "ShareAt": pp.INT, "ShareLeft": pp.array(pp.INT), "ShareApplied": pp.INT, "ShareShared": pp.INT,
+        # #3172: the boxes open (their hinges, the lid's turn), the pieces left shown in them, the rustle and the chew, the names
+        "HingeTags": pp.array(pp.NAME), "Hinges": pp.array(ACTOR), "LidPitch": pp.REAL, "BoxOpen": pp.array(pp.BOOL),
+        "SlotPos": pp.array(pp.VEC), "SlotFirst": pp.array(pp.INT), "SlotCount": pp.array(pp.INT), "BoxRank": pp.array(pp.INT),
+        "PInBox": pp.array(pp.BOOL), "RustleSound": pp.BP.get_object_reference_type(u.SoundBase),
+        "ChewSound": pp.BP.get_object_reference_type(u.SoundBase), "Rustles": pp.INT, "Chews": pp.INT,
+        "WrappedNames": pp.array(pp.STRING), "FrozenNames": pp.array(pp.STRING), "HotNames": pp.array(pp.STRING),
+        "HotWord": pp.STRING, "BurntWord": pp.STRING,
     }
 
 
@@ -196,6 +213,11 @@ def helpers(bp, me):
     found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
     g.run(AL + "Array_Add", TargetArray=g.get("PlateBoxes"), NewItem=g.item(found, 0))
     g.exec = done
+    g.run(AL + "Array_Clear", TargetArray=g.get("Hinges"))  # #3172: the lids' hinges (None where a box has none)
+    tag, _, done = g.loop(g.get("HingeTags"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
+    g.run(AL + "Array_Add", TargetArray=g.get("Hinges"), NewItem=g.item(found, 0))
+    g.exec = done
     g.set("Microwave", g.cast(g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MICROWAVE)), ["CastToActor"],
                               u.Actor.static_class(), microwave_class()))
     g.branch(ieq(g, g.pure(AL + "Array_Length", TargetArray=g.get("Mids")), 0))
@@ -263,6 +285,84 @@ def helpers(bp, me):
     join(g, g.exec, other)
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=p["Location"], bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=p["Rotation"], bSweep=False, bTeleport=True)
+
+
+def box_functions(bp, me):
+    """#3172: the boxes standing open (src/frozenmealmodels.js box().show), the rustle and the chew, the web's names."""
+    # Sound(Kind, At): 0 sfx.rustle (src/cooking.js dispense), 1 sfx.chew at CHEW_K (eat); counted for the tests
+    g, p = pp.function(bp, "Sound", [("Kind", pp.INT), ("At", pp.VEC)])
+    chew = g.branch(ieq(g, p["Kind"], 0))
+    g.set("Rustles", g.op("Add_IntInt", A=g.get("Rustles"), B=1))
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get("RustleSound"), Location=p["At"], VolumeMultiplier=1.0)
+    c = g.fork(chew, 300)
+    c.set("Chews", c.op("Add_IntInt", A=c.get("Chews"), B=1))
+    c.run("GameplayStatics:PlaySoundAtLocation", Sound=c.get("ChewSound"), Location=p["At"], VolumeMultiplier=CHEW_K)
+
+    # ShowBoxes(): a box outside the freezer is open (Unreal's rule for dispense): its lid turned up about the hinge
+    # (hinge.rotation.z = open ? -1.9 : 0, the web's z being Unreal's Y: a pitch), and its count of pieces shown restarts
+    g, _ = pp.function(bp, "ShowBoxes")
+    _, k, done = g.loop(g.get("Boxes"))
+    thing = g.item(g.get("Boxes"), k)
+    open_ = both(g, valid(g, thing), g.op("Not_PreBool", A=g.pure(me + ":Inside", result="Yes", Location=g.pure(
+        "Actor:K2_GetActorLocation", target=thing), Min=g.get("FreezerMin"), Max=g.get("FreezerMax"))))
+    put(g, "BoxOpen", k, open_)
+    put(g, "BoxRank", k, 0)
+    g.branch(g.op("Less_IntInt", A=k, B=g.pure(AL + "Array_Length", TargetArray=g.get("Hinges"))))
+    hinge = g.item(g.get("Hinges"), k)
+    g.branch(valid(g, hinge))
+    g.run("Actor:K2_SetActorRelativeRotation", target=hinge, NewRelativeRotation=g.op(
+        "MakeRotator", Roll=0, Yaw=0, Pitch=g.op("SelectFloat", A=g.get("LidPitch"), B=0, bPickA=g.item(g.get("BoxOpen"), k))),
+        bSweep=False, bTeleport=True)
+    g.exec = done
+
+    # InBox(Index): a piece still in an open, shown box lies wrapped at its slot in it (the web's piece i < amount, in order);
+    # out of it, or the box shut, it leaves the box (hidden in it, as before)
+    g, p = pp.function(bp, "InBox", [("Index", pp.INT)])
+    i = p["Index"]
+    kind = g.item(g.get("PKind"), i)
+    box = g.item(g.get("Boxes"), kind)
+    root = g.item(g.get("Pieces"), i)
+    shown = both(g, ieq(g, g.item(g.get("PState"), i), 0), g.item(g.get("BoxOpen"), kind),
+                 g.op("Greater_IntInt", A=g.item(g.get("SlotCount"), kind), B=0))
+    if pp.ASSETS.does_asset_exist(VISIBILITY):  # (a pocketed box is hidden: so are its pieces)
+        shown = both(g, shown, g.pure(pp.class_path(VISIBILITY) + ":IsLampVisible", result="Visible", Lamp=box))
+    out = g.branch(shown)
+    rank = g.item(g.get("BoxRank"), kind)
+    put(g, "BoxRank", kind, g.op("Add_IntInt", A=rank, B=1))
+    full = g.branch(g.op("Less_IntInt", A=g.op("Subtract_IntInt", A=g.item(g.get("BoxRank"), kind), B=1), B=g.item(g.get("SlotCount"), kind)))
+    put(g, "PInBox", i, True)
+    put(g, "PShown", i, True)
+    other = g.branch(g.op("NotEqual_ObjectObject", A=parent(g, root), B=box))
+    g.run("Actor:K2_AttachToActor", target=root, ParentActor=box, LocationRule="KeepWorld", RotationRule="KeepWorld",
+          ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    join(g, g.exec, other)
+    slot = g.item(g.get("SlotPos"), g.op("Add_IntInt", A=g.item(g.get("SlotFirst"), kind),
+                                          B=g.op("Subtract_IntInt", A=g.item(g.get("BoxRank"), kind), B=1)))
+    g.run("Actor:K2_SetActorRelativeLocation", target=root, NewRelativeLocation=slot, bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorRelativeRotation", target=root, NewRelativeRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=0),
+          bSweep=False, bTeleport=True)
+    # not in an open box: off it (KeepWorld), where it was
+    o = g.fork(out, 600)
+    join(o, o.exec, full)
+    put(o, "PInBox", i, False)
+    o.branch(both(o, valid(o, box), same(o, parent(o, root), box)))
+    o.run("Actor:K2_DetachFromActor", target=root, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+
+    # PieceName(Index) -> Name: the web's namer (src/cooking.js wrappedName / hotName / frozenName, src/microwave.js
+    # nameHeated: " (het)", " (bränd)" after the hot name); a cone has none here ("")
+    g, p = pp.function(bp, "PieceName", [("Index", pp.INT)], [("Name", pp.STRING)], pure=True)
+    i = p["Index"]
+    kind = g.item(g.get("PKind"), i)
+    heat = g.item(g.get("PHeat"), i)
+    warm = both(g, g.item(g.get("KindCooks"), kind), g.op("GreaterEqual_DoubleDouble", A=heat, B=g.get("Warm")))
+    word = g.op("SelectString", A=g.get("BurntWord"), B=g.op("SelectString", A=g.get("HotWord"), B="",
+                bPickA=g.op("GreaterEqual_DoubleDouble", A=heat, B=g.get("Hot"))), bPickA=g.op("GreaterEqual_DoubleDouble", A=heat, B=g.get("Burn")))
+    hot = g.op("SelectString", A=g.pure(KL + "Concat_StrStr", A=g.item(g.get("HotNames"), kind), B=g.pure(
+        KL + "Concat_StrStr", A=" (", B=g.pure(KL + "Concat_StrStr", A=word, B=")"))), B=g.item(g.get("HotNames"), kind),
+        bPickA=g.pure(KL + "NotEqual_StrStr", A=word, B=""))
+    name = g.op("SelectString", A=g.item(g.get("WrappedNames"), kind), B=g.op("SelectString", A=hot, B=g.item(g.get("FrozenNames"), kind),
+                bPickA=warm), bPickA=ieq(g, g.item(g.get("POpen"), i), 0))
+    g.ret(Name=name)
 
 
 FIELDS = (("PState", "state", pp.INT, 0), ("POpen", "open", pp.INT, 0), ("PHeat", "heat", pp.REAL, 0), ("PBites", "bites", pp.INT, 0),
@@ -347,6 +447,7 @@ def use(bp, me):
         g.run("Actor:K2_SetActorLocation", target=root, NewLocation=g.op("Add_VectorVector", A=g.pure(
             "Actor:K2_GetActorLocation", target=thing), B=g.op("MakeVector", X=0, Y=0, Z=LIFT_CM)), bSweep=False, bTeleport=True)
         g.run("Actor:SetActorScale3D", target=root, NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
+        g.run(me + ":Sound", Kind=0, At=g.pure("Actor:K2_GetActorLocation", target=thing))  # #3172: sfx.rustle
         g.run(me + ":SaveMeals")
         g.ret(Used=False, GrabOverride=g.item(g.get("PBoxes"), index))
         r = g.fork(left, y + 150)
@@ -388,6 +489,7 @@ def eat(bp, me):
                              g.op("Not_PreBool", A=g.item(g.get("KindCooks"), g.item(g.get("PKind"), i)))))  # (a cone is eaten cold)
     kind = g.item(g.get("PKind"), i)
     put(g, "PBites", i, g.op("Add_IntInt", A=g.item(g.get("PBites"), i), B=1))
+    g.run(me + ":Sound", Kind=1, At=g.pure("Actor:K2_GetActorLocation", target=p["Held"]))  # #3172: sfx.chew(where, 0.7)
     g = shared_mouth.send(g, "bite")  # #3224: src/cooking.js eat: sfx.mouth('bite')
     g.run(me + ":SoilPlate", Index=g.item(g.get("PFrom"), i), Level=2)  # (the plate it was taken from: crumbs, dirty)
     left = g.branch(g.op("Less_IntInt", A=g.item(g.get("PBites"), i), B=g.item(g.get("KindBites"), kind)))
@@ -421,6 +523,7 @@ def tick(bp, me, micro):
     f.run(me + ":FindFixtures")
     join(g, g.exec, f.exec, later)
     g.branch(ready(g))  # (the levels stream in their own order: nothing until all are there)
+    g.run(me + ":ShowBoxes")  # #3172
     g.set("Heating", False)
     live = g.get("Live", mp, g.get("Microwave"))
     root, i, done = g.loop(g.get("Pieces"))
@@ -434,6 +537,7 @@ def tick(bp, me, micro):
     join(g, g.exec, taken)
     state = g.item(g.get("PState"), i)
     put(g, "PShown", i, either(g, ieq(g, state, 1), ieq(g, state, 2)))
+    g.run(me + ":InBox", Index=i)  # #3172: or wrapped in its open box
     # on a plate: it lies on its middle (riding it into the microwave and round on the turntable); hidden with the plate
     # (a pocketed plate); on the running microwave's turntable an unwrapped piece warms (src/microwave.js heatOne)
     lying = g.branch(ieq(g, g.item(g.get("PState"), i), 2))
@@ -466,7 +570,8 @@ def tick(bp, me, micro):
     g.run("Actor:SetActorHiddenInGame", target=box, bNewHidden=True)
     on_held = g.pure(me + ":Held", result="Yes", Thing=parent(g, root))  # (on a plate in the hand: not in the hand's way)
     g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=both(g, shown, g.op("Not_PreBool", A=held),
-                                                                                  g.op("Not_PreBool", A=on_held)))
+                                                                                  g.op("Not_PreBool", A=on_held),
+                                                                                  g.op("Not_PreBool", A=g.item(g.get("PInBox"), i))))
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Wraps"), i),
           bNewHidden=g.op("Not_PreBool", A=both(g, shown, ieq(g, g.item(g.get("POpen"), i), 0))))
     # shorter by its bites (src/frozenmealmodels.js look: body.scale.x, at least 0.15)
@@ -719,6 +824,7 @@ def build_blueprint():
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(PATH)
     helpers(bp, me)
+    box_functions(bp, me)  # #3172
     save_functions(bp, me)
     use(bp, me)
     eat(bp, me)
@@ -742,6 +848,41 @@ def build_blueprint():
 
 def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
+
+
+def sound(path, builder):
+    found = u.load_asset(path)
+    if not found:
+        raise RuntimeError(f"Missing {path} ({builder})")
+    return found
+
+
+def box_contract():
+    """#3172: frozen-box-contract.json (node tools/unreal-engine/frozen-box-contract.mjs)."""
+    box = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    if box.get("kind") != "lunden-frozen-box-contract" or box.get("formatVersion") != 1:
+        raise RuntimeError("Invalid frozen box contract (run frozen-box-contract.mjs)")
+    return box
+
+
+def hinge_tags(spec):
+    """#3172: each box's lid hinge, the exported part of the box thing that carries the lid (src/frozenmealmodels.js box():
+    a group at the far top edge holding the lid and its print), found in the imported glTF the box came from: a part of the
+    box with children and no mesh. "" when a box has none."""
+    import struct
+    wanted, tags = {spec["kinds"][k]["box"] for k in KINDS}, {}
+    for glb in sorted((PROJECT / "Import").glob("*.glb")):
+        with glb.open("rb") as f:  # (only the JSON chunk)
+            head = f.read(20)
+            chunk = f.read(struct.unpack("<I", head[12:16])[0])
+        if not any(w.encode() in chunk for w in wanted):
+            continue
+        nodes = json.loads(chunk).get("nodes", [])
+        for node in nodes:
+            extras = node.get("extras") or {}
+            if extras.get("parent") in wanted and "mesh" not in node and node.get("children"):
+                tags.setdefault(extras["parent"], node["name"])
+    return [tags.get(spec["kinds"][k]["box"], "") for k in KINDS]
 
 
 def build_level(cls, spec):
@@ -796,6 +937,7 @@ def build_level(cls, spec):
         kinds.append(KINDS.index(row["kind"]))
     n = len(pieces)
     K_ = [spec["kinds"][k] for k in KINDS]
+    box = box_contract()
     values = {
         "Pieces": pieces, "PBoxes": boxes, "Wraps": wraps, "PKind": kinds, "Parts": parts, "PartOf": part_of, "PartTop": part_top,
         "PState": [0] * n, "POpen": [0] * n, "PHeat": [0.0] * n, "PBites": [0] * n, "PPlate": [-1] * n, "PFrom": [-1] * n,
@@ -810,6 +952,14 @@ def build_level(cls, spec):
         "Frost": float(spec["frost"]), "FrostColour": u.LinearColor(*spec["frostColour"], 1.0),
         "Warm": float(spec["heat"]["warm"]), "Hot": float(spec["heat"]["hot"]), "Burn": float(spec["heat"]["burn"]),
         "Clock": float(spec["clock"]),
+        # #3172
+        "HingeTags": [u.Name(t) for t in hinge_tags(spec)], "LidPitch": math.degrees(box["lidRadians"]), "BoxOpen": [False] * len(KINDS),
+        "SlotPos": [u.Vector(*v) for k in KINDS for v in box["boxes"].get(k, {}).get("slots", [])],
+        "SlotFirst": [sum(len(box["boxes"].get(j, {}).get("slots", [])) for j in KINDS[:n_]) for n_ in range(len(KINDS))],
+        "SlotCount": [len(box["boxes"].get(k, {}).get("slots", [])) for k in KINDS], "BoxRank": [0] * len(KINDS),
+        "PInBox": [False] * n, "RustleSound": sound(RUSTLE, "build_waste.py"), "ChewSound": sound(CHEW, "build_hob.py"),
+        "WrappedNames": [k["texts"].get("wrapped", "") for k in K_], "FrozenNames": [k["texts"].get("frozen", "") for k in K_],
+        "HotNames": [k["texts"].get("hot", "") for k in K_], "HotWord": box["heatWords"]["hot"], "BurntWord": box["heatWords"]["burnt"],
     }
     for name, value in values.items():
         control.set_editor_property(name, value)
@@ -827,7 +977,8 @@ def main(argv):
     level = generated / "Kitchen/Level_l1007_frozen_meals.umap"
     stamp = level.with_name("build-stamp-frozen-meals.json")
     inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
-              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+              "blueprint": signature, "engine": u.SystemLibrary.get_engine_version(), "recipe": spec,
+              "boxes": box_contract(), "hinges": hinge_tags(spec)}  # #3172
     if "--check" in argv:
         old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
         if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():

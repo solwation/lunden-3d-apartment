@@ -1,0 +1,263 @@
+{
+  "source": "c210ae3c4ed391655817b6c34bf9a1ae83a6dbb8",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "the pieces wait hidden in their boxes",
+      "ok": true,
+      "n": 13
+    },
+    {
+      "check": "a plate is taken from its cupboard",
+      "ok": true,
+      "hit": {
+        "target": [
+          539.3700122833252,
+          316.36900901794434,
+          149.10000286102294
+        ],
+        "handHit": "furn_life_plates_1 grab"
+      }
+    },
+    {
+      "check": "the plate stands on the turntable",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99,
+          149.3
+        ],
+        "handHit": "Microwave cavity"
+      }
+    },
+    {
+      "check": "out of the freezer the Billys box is open with its pizzas wrapped in it; the Gorby's box shut",
+      "ok": true,
+      "open": [
+        true,
+        false,
+        false
+      ],
+      "lid": [
+        [
+          true,
+          false
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "inBox": [
+        0,
+        1,
+        2
+      ],
+      "pitch": -108.8619810748564
+    },
+    {
+      "check": "E on the Billys box takes a wrapped pizza",
+      "ok": true,
+      "hit": {
+        "target": [
+          450.4,
+          34.99000000000001,
+          7.950000000000003
+        ],
+        "handHit": "furn_life_freezerDrawer4_0 grab"
+      },
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_frozen_meals.Level_l1007_frozen_meals:PersistentLevel.TargetPoint_0' (0x000002443E08B400) Class 'TargetPoint'>",
+      "box": "<Struct 'Vector' (0x00000243B95770D0) {x: 450.420000, y: 34.990000, z: 2.400000}>",
+      "parent": "None",
+      "grab": "<Struct 'Vector' (0x00000243B95770D0) {x: 450.400000, y: 34.990000, z: 7.950000}>",
+      "collides": true,
+      "refusal": "",
+      "state": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "check": "frozen, it looks frosty",
+      "ok": true,
+      "colour": [
+        0.6963,
+        0.4934,
+        0.3733
+      ],
+      "baked": [
+        0.5841,
+        0.2582,
+        0.0595
+      ]
+    },
+    {
+      "check": "taking it rustles once and leaves two in the box (#3172)",
+      "ok": true,
+      "rustles": 1,
+      "left": [
+        1,
+        2
+      ],
+      "name": "den inplastade pizzan"
+    },
+    {
+      "check": "E with no place unwraps it",
+      "ok": true,
+      "name": "den frysta pizzan"
+    },
+    {
+      "check": "frozen, it refuses to be eaten",
+      "ok": true,
+      "refusal": "Pizzan \u00e4r djupfryst \u2013 v\u00e4rm den f\u00f6rst"
+    },
+    {
+      "check": "E on the plate lays the pizza on it, riding it",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99,
+          145.4
+        ],
+        "handHit": "furn_life_plates_2 grab"
+      },
+      "state": 2,
+      "parent": "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_life_plates_2' (0x00000243BAD66E00) Class 'Actor'>"
+    },
+    {
+      "check": "the door is shut",
+      "ok": true
+    },
+    {
+      "check": "the microwave runs",
+      "ok": true,
+      "refusal": ""
+    },
+    {
+      "check": "60 display seconds warm it (varm, not het) and it looks baked",
+      "ok": true,
+      "heat": 59.75723813474178,
+      "microwaved": 1,
+      "colour": [
+        0.5841,
+        0.2582,
+        0.0595
+      ],
+      "name": "den varma pizzan"
+    },
+    {
+      "check": "after a restart it still lies on the plate, unwrapped and warm",
+      "ok": true,
+      "state": 2,
+      "heat": 59.75723813474178,
+      "held": "None",
+      "plate": "<Struct 'Vector' (0x00000243B9576C70) {x: 515.420000, y: 69.990000, z: 143.300000}>"
+    },
+    {
+      "check": "E takes the pizza off the plate",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99000000000001,
+          145.8
+        ],
+        "handHit": "furn_life_plates_2 grab"
+      },
+      "held": "<Object '/Game/Lunden/Generated/Kitchen/UEDPIE_0_Level_l1007_frozen_meals.Level_l1007_frozen_meals:PersistentLevel.TargetPoint_0' (0x0000024434C0E100) Class 'TargetPoint'>",
+      "cavity": false,
+      "door": true,
+      "plates": [
+        "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.l1007' (0x00000243C0896E00) Class 'Actor'>",
+        "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.l1007' (0x00000243C0896E00) Class 'Actor'>",
+        "<Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.l1007' (0x00000243C0896E00) Class 'Actor'>"
+      ]
+    },
+    {
+      "check": "each bite chews once (#3172)",
+      "ok": true,
+      "chews": 4
+    },
+    {
+      "check": "the pizza goes to the mouth for each bite",
+      "ok": true,
+      "bitten": 3
+    },
+    {
+      "check": "four bites eat it up",
+      "ok": true,
+      "state": 3,
+      "bites": 4
+    }
+  ],
+  "lastAim": {
+    "target": [
+      515.42,
+      69.99000000000001,
+      145.8
+    ],
+    "handHit": "furn_life_plates_2 grab"
+  },
+  "box": {
+    "open": [
+      true,
+      false,
+      false
+    ],
+    "lid": [
+      [
+        true,
+        false
+      ],
+      [
+        false,
+        true
+      ],
+      [
+        false,
+        true
+      ]
+    ],
+    "inBox": [
+      0,
+      1,
+      2
+    ],
+    "pitch": -108.8619810748564
+  },
+  "pictures": {
+    "billys-box-open.png": [
+      1014,
+      550
+    ],
+    "frozen-pizza-on-plate.png": [
+      1014,
+      550
+    ],
+    "warm-pizza-on-plate.png": [
+      1014,
+      550
+    ]
+  },
+  "beforeRestart": {
+    "held": "None",
+    "plate": "<Struct 'Vector' (0x00000243B9577580) {x: 515.420000, y: 69.990000, z: 143.300000}>"
+  }
+}

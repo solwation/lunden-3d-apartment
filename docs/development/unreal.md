@@ -2490,9 +2490,20 @@ in the top freezer drawer, unwrapped, laid on a plate, warmed in the microwave a
   hands out vanilla, strawberry and chocolate in turn (the web asks which; deviation). E with no place takes the paper off,
   then four bites eat it frozen: the export records what the web's `look` shows after each bite (`shapes`: visible, scale,
   position per part). The microwave leaves cones alone (no `heat`); a bite of one taken from a plate dirties the plate.
-- **Not ported:** the boxes opening and showing their pieces (the web's dispense opens the box first), the rustle and chew
-  sounds, the hint names ("den inplastade pizzan", "(het)"), the crumbs a bite drops on the surface
-  under it (#2900), and the microwave's "Lägg maten på en tallrik först" (the web's cavity pick box answers only a plate too).
+- **Open boxes, rustle, chew and names (#3172).** `frozen-box-contract.mjs` (`--check`) writes `frozen-box-contract.json`
+  from `src/frozenmealmodels.js` `box()` and `src/config.js` `FROZEN_MEALS`: the lid's turn (−1.9 rad about the web's z,
+  a pitch of −108.9° in Unreal) and each Billys / Gorby's piece's slot in its box (stacked along y, the pirogs two by two).
+  `ShowBoxes` opens a box standing outside the freezer (Unreal's rule for dispense) by turning its exported lid hinge (the
+  box's part with children and no mesh, found in the imported glTF at build time) and shuts it in the freezer; `InBox`
+  lays the pieces still in an open, visible box at the web's slots, wrapped and frosty, the first left at the bottom
+  (the web's `i < amount`), with no grab box of their own. The ice cream box only turns its lid: the web's miniature
+  stand-in cones are not exported. Taking one plays `sfx.rustle` (the waste's baked `SW_LundenWasteRustle`), each bite
+  `sfx.chew` at 0.7 (the hob's `SW_LundenHobChew`; `Rustles`, `Chews` count them). `PieceName(Index)` is the web's namer
+  ("den inplastade pizzan", "den frysta pizzan", "den varma pizzan", with " (het)" / " (bränd)" from `nameHeated`); Unreal's
+  HUD shows no name for a held piece yet (E's simple actions have no prompt, #3154). Test: `tests/test_frozen_meals.py`.
+  Results: [#3172 verification](../verification/3172/README.md).
+- **Not ported:** the crumbs a bite drops on the surface under it (#2900), and the microwave's "Lägg maten på en tallrik
+  först" (the web's cavity pick box answers only a plate too).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_microwave.py
