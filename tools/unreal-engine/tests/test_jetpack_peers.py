@@ -195,7 +195,8 @@ def run():
         yield from seconds(.7)
         up = [int(network.get_editor_property("JetCode")), rows()[16:], round(prop("K"), 2)]
         u.SystemLibrary.execute_console_command(game, "Input.-key SpaceBar", control)
-        check("own_thrusting", up[:2] == [2, ["2"]], str(up))
+        # (#3363: while thrusting the frame also carries row 22, the air state am = 1 of #3233, after rows 17-21 left empty)
+        check("own_thrusting", up[:2] == [2, ["2", "", "", "", "", "1"]], str(up))
         yield from seconds(3.0)
         check("own_landed", int(network.get_editor_property("JetCode")) == 1, str(network.get_editor_property("JetCode")))
         jet.call_method("GoHome")
