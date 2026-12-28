@@ -18,8 +18,16 @@ Desktops slice their compile stages too (#3314), with the larger `WARM.desktop` 
 loading cover until the screen's programs are compiled; the mirror variants then compile behind play.
 A crash report from a weak Windows laptop showed its first normal frame compiling 136 programs in 31 s
 (`pending`) and a 25 s mirror frame before the tab died in `compiling`. Forced warm-up in headless
-Chromium/SwiftShader (`?warm`, 1280×800): see #3314 for the before/after frame counts. The desktop
-draw stage stays one frame; SwiftShader draw times do not predict a real GPU.
+Chromium/SwiftShader (`?warm`, 1280×800): see #3314 for the before/after frame counts. SwiftShader draw
+times do not predict a real GPU.
+
+**#3386:** until 2026-12-28 `startupSceneReady` was still set at once on desktops, so the cover went away while only the sky
+was drawn: about 100 s of blue on Intel UHD (headless Chrome 1342×929, empty shader cache), then the whole first draw as one
+frame that hung for over 37 s. Desktops now keep the cover until the first complete render, hand over the compile slices
+without waiting in between (28 s instead of 100 s), wait for the programs at the end (`WARM.desktop.timeout` / `stall`) and
+draw the first view in slices. The bar follows `warm.progress`, and the start's 120 s limit counts from the last progress.
+Headless Chrome skips the warm-up unless the user agent hides `HeadlessChrome` or `&warm` is given: use one of them when
+checking the start.
 
 Run `node tools/warmviewtest.mjs` with Three r170 installed or `THREE_DIR` pointing to its unpacked
 package. The test checks layer and frustum selection, hidden parent groups, mirror passes and failure

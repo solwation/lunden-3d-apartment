@@ -1185,6 +1185,12 @@
           if (Number.isFinite(fraction)) api.fraction = Math.max(api.fraction, Math.min(1, fraction));
           nameEl.textContent = name;
           bar.style.width = `${Math.round(api.fraction * 100)}%`;
+        },
+        // #3386: progress within a step (the graphics warm-up takes a minute or more on a weak computer)
+        advance(fraction) {
+          if (!(fraction > api.fraction + 0.001)) return;
+          api.fraction = Math.min(1, fraction); api.last = api.progress = performance.now();
+          bar.style.width = `${Math.round(api.fraction * 100)}%`;
         } };
       api.step('Startar', 0.02);
       const tick = (t) => {
@@ -2135,7 +2141,9 @@
       };
       window.__lundenStartupRecovery = { fail };
       observer.observe(loading, { attributes: true, attributeFilter: ['hidden', 'class'] });
-      const arm = () => { if (!finished()) timer = setTimeout(fail, 120000); };
+      // #3386: while the warm-up still makes progress the deadline moves along
+      const due = () => { const p = window.__lundenLoading?.progress, left = p ? 120000 - (performance.now() - p) : 0; if (left > 0) timer = setTimeout(due, left); else fail(); };
+      const arm = () => { if (!finished()) timer = setTimeout(due, 120000); };
       if (window.__lundenSplash) window.__lundenSplash.then(arm); else arm(); // #2802: not while the splash waits
       if (finished()) stop();
     })();

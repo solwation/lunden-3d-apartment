@@ -287,7 +287,7 @@ const beerParams = new URLSearchParams(location.search);
 const beerShelfData = loadBeerShelf({ endpoint: beerParams.get('beers') || undefined, refresh: !beerParams.has('life') || beerParams.has('beers'), persist: !beerParams.has('life') });
 const loadingEl = document.getElementById('loading');
 const skipWarmUp = (/HeadlessChrome/.test(navigator.userAgent) || readTestMode() !== null) && !new URLSearchParams(location.search).has('warm'); // `&test` (#703) skips it too
-let startupSceneReady = !lowMemory || skipWarmUp; // phones release their cover after a complete visible render (#697)
+let startupSceneReady = skipWarmUp; // the loading cover stays until a complete visible render: phones (#697) and desktops (#3386: #3314 compiles in slices, nothing but the sky is drawn meanwhile)
 function hideLoading() {
   if (!startupSceneReady) return;
   finishWelcome();
@@ -4340,6 +4340,7 @@ function frame(raw) {
     : lowMemory && (reading || portraitCover.matches) ? 'covered' : null;
   if (hold) quality.pause(hold);
   else quality.update(raw, lastFrameMs);
+  if (!startupSceneReady && warm.blocksView) window.__lundenLoading?.advance?.(0.9 + 0.1 * warm.progress); // #3386: the bar moves and the start's time limits count from the last progress
   if (!warm.done && warm.tick()) hitch.frameInfo.warm = true;
   else if (warm.done) warm.lateSlice(); // #1514: late drawings' programs, a few per frame
   hitch.phase('adapt');

@@ -19,8 +19,9 @@ import { WARM } from './config.js';
 //     report from a weak Windows laptop (Chrome, 1366×768) showed the whole-scene compile as ONE frame of 31 s and the
 //     mirror compile as one of 25 s, and the tab died still `compiling`; Chrome's GPU watchdog kills a GPU process that
 //     hangs that long. Desktops keep the loading cover while the screen's programs compile (their first normal frame compiled
-//     every visible program at once: the report's 31 s `pending` frame); the mirror stage compiles behind play. The desktop
-//     draw stage stays whole (`sliced` only).
+//     every visible program at once: the report's 31 s `pending` frame); the mirror stage compiles behind play.
+// #3386: desktops slice the draw stage too (as one frame it hung for over 37 s on Intel UHD), behind the cover, and
+//     compile without waiting between slices.
 // #697: phones start immediately and keep the loading cover until all slices finish; main.js then draws the real view.
 // Headless test browsers skip it (minutes of SwiftShader, nobody looks), `&warm` forces it.
 export class WarmUp {
@@ -41,10 +42,18 @@ export class WarmUp {
   // Sliced draws only contain part of the scene: keep them behind the loading/resume cover.
   // #3314: desktops too, but only until the screen's programs are compiled. Their first normal frame compiled every visible
   // program at once (31 s on a weak laptop, `pending` in its crash report); the mirror compile then runs behind play.
-  // The desktop draw stage stays one frame: it also preloads the hidden mirror avatar (#1558), which the sliced draw skips.
   get blocksView() {
     if (this.done) return false;
-    return this.sliced || (this.slicedCompile && (this.state === 'pending' || (this.state === 'compiling' && !this.job?.target)));
+    if (this.sliced) return true;
+    // #3386: the first draw too, now in slices: as one frame it hung a weak laptop's page for over half a minute
+    return this.slicedCompile && (this.state === 'pending' || this.state === 'draw' || ((this.state === 'compiling' || this.state === 'drawing') && !this.job?.target));
+  }
+
+  /** 0…1 while the view is blocked (#3386), for the loading bar: handing over the programs, waiting for them, the first draw. */
+  get progress() {
+    const j = this.job, part = j?.n ? j.i / j.n : 0;
+    if (this.state === 'compiling') return this.sliced ? part * 0.8 : part * 0.4 + (j?.ready ?? 0) * 0.4;
+    return this.state === 'draw' ? 0.8 : this.state === 'drawing' ? 0.8 + part * 0.2 : this.state === 'pending' ? 0 : 1;
   }
 
   /** What the crash report shows besides `state`: where the sliced stages are (`compiling 12/113`, `drawing 3/20 mirror`). */
@@ -152,14 +161,17 @@ export class WarmUp {
 
   /** Resolves when every program of `materials` is ready, after `maxMs`, or when one cannot be read (a disposed material,
    *  a lost context): never rejects, never waits for ever (three's compileAsync does, see #669 above). */
-  whenReady(materials, maxMs) {
+  whenReady(materials, maxMs, onLeft = null, stallMs = Infinity) { // (`stallMs`, #3386: also when no further program got ready for that long)
     const r = this.renderer, left = new Set(materials), end = performance.now() + maxMs;
+    let count = left.size, moved = performance.now();
     return new Promise((resolve) => {
       const check = () => {
         try {
           for (const m of left) { const p = r.properties.get(m).currentProgram; if (!p || p.isReady()) left.delete(m); }
         } catch { left.clear(); }
-        if (!left.size || performance.now() > end) return resolve();
+        onLeft?.(left.size);
+        if (left.size !== count) { count = left.size; moved = performance.now(); }
+        if (!left.size || performance.now() > end || performance.now() - moved > stallMs) { if (left.size) this.log?.(`warm-up: ${left.size} materials not reported ready`); return resolve(); }
         setTimeout(check, 10);
       };
       if (!left.size) resolve(); else setTimeout(check, 10);
@@ -174,7 +186,7 @@ export class WarmUp {
     const finish = () => { this.job = null; this.state = next; this.log?.(`warm-up: programs${target ? ' (mirror)' : ''} ${Math.round(performance.now() - t)} ms, ${r.info.programs.length} in all`); };
     if (this.slicedCompile) {
       const items = this.renderables();
-      this.job = { target, items, i: 0, n: items.length, waiting: false, finish };
+      this.job = { target, items, i: 0, n: items.length, waiting: false, finish, materials: new Set() };
       return;
     }
     try {
@@ -197,21 +209,26 @@ export class WarmUp {
     } catch (e) { this.log?.(`warm-up: compile failed: ${e?.message}`); j.i = j.items.length; }
     this.onSlowFrame();
     const last = j.i >= j.items.length;
+    if (!this.sliced) { // #3386: desktops hand over the next slice at once, so the driver compiles in parallel, and wait for all programs at the end: a draw with unready ones blocks the page
+      slice.forEach((m) => j.materials.add(m));
+      if (last) { j.waiting = true; this.whenReady(j.materials, WARM.desktop.timeout, (left) => { j.ready = 1 - left / j.materials.size; }, WARM.desktop.stall).then(() => { j.waiting = false; j.finish(); }); }
+      return;
+    }
     j.waiting = true;
     this.whenReady(slice, last ? WARM.timeout : WARM.ready).then(() => { j.waiting = false; if (last) j.finish(); });
   }
 
-  /** Draw the initial view into `target` (null = the screen), in slices on phones. */
+  /** Draw the initial view into `target` (null = the screen), in slices (phones, and desktops since #3386). */
   startDraw(target, next) {
     this.prepare();
-    if (!this.sliced) { this.drawView(target); this.state = next; return true; }
+    if (!this.slicedCompile) { this.drawView(target); this.state = next; return true; }
     const items = [], ranges = [];
     // The game has already selected the active detail layers. Keep hidden parents out of the
     // slice count as well. A shadow caster outside the view may still be in the light's frustum.
     for (const o of this.renderables()) {
       if ((!o.visible && !o.userData.warmDraw) || !o.layers.test(this.camera.layers)) continue;
       let parent = o.parent;
-      while (parent?.visible) parent = parent.parent;
+      while (parent && (parent.visible || (!this.sliced && parent.userData.warmDraw))) parent = parent.parent; // (desktops: the hidden mirror avatar's parts too, #1558)
       if (!parent) items.push(o);
     }
     let a = 0, verts = 0;
@@ -242,7 +259,7 @@ export class WarmUp {
     const masks = items.map(o => o.layers.mask);
     for (let k = 0; k < items.length; k++) if (k < a || k >= b) items[k].layers.mask = 0;
     try {
-      this.drawView(target, items.slice(a, b));
+      this.drawView(target, this.sliced ? items.slice(a, b) : null); // (desktops: show every preload; the masks keep it to this slice)
     } finally {
       items.forEach((o, k) => { o.layers.mask = masks[k]; });
     }

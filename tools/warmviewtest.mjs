@@ -44,6 +44,7 @@ for (const sliced of [true, false]) {
   for (let n = 0; n < 100 && !warm.done; n++) { (covered[warm.state + (warm.job?.target ? ' mirror' : '')] ??= warm.blocksView); warm.tick(); await Promise.resolve(); }
   assert.equal(covered.pending, true);
   assert.equal(covered.compiling, true); // the screen's programs compile behind the cover on every device
+  assert.equal(covered.draw, true); // #3386: the first draw as well, in slices on every device
   if (!sliced) assert.equal(covered['compiling mirror'], false); // desktops play while the mirror variants compile
   assert.ok(warm.done);
   assert.equal(compiled.includes(mirror), !sliced);
