@@ -1,0 +1,20 @@
+{
+ "grass": {
+  "place": true,
+  "ghost": true
+ },
+ "home": {
+  "focusIsHome": true,
+  "ghost": true,
+  "ghostAt": [
+   3.98,
+   0.484,
+   10.72
+  ],
+  "home": [
+   3.98,
+   0.484,
+   10.72
+  ]
+ }
+}
