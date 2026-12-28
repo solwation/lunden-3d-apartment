@@ -40,7 +40,13 @@ PAD_KEYS = tuple("Gamepad_" + k for k in (
     "LeftThumbstick", "RightThumbstick"))
 # the keyboard and mouse keys the game binds (build_player.py, build_pilot_doors.py, build_ui.py, chat)
 KEYBOARD_KEYS = ("W", "A", "S", "D", "E", "Q", "K", "SpaceBar", "LeftShift", "LeftControl", "Escape", "Enter",
-                 "Up", "Down", "Left", "Right", "LeftMouseButton", "RightMouseButton")
+                 "Up", "Down", "Left", "Right", "LeftMouseButton", "RightMouseButton",
+                 # #2866: the keys features read on their own (hand_place.py R turn, build_outdoor_gym.py F,
+                 # dj_dance.py G, build_jetpack.py C / RightControl, poster_panel.py T, shared_social.py BackSpace,
+                 # drawing_panel.py and shared_social.py numbers, the wheel for binoculars, TV and choices)
+                 "R", "F", "G", "C", "T", "RightControl", "BackSpace",
+                 "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                 "MouseScrollUp", "MouseScrollDown")
 MOUSE_SWITCH = 1.0        # summed |mouse delta| in a frame that counts as using the mouse (*guess*: ignores a still mouse)
 SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(pp.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
 

@@ -4266,7 +4266,9 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   midnight and a daylight jump (`docs/verification/2673/`). The launcher drops a player that has not moved for
   `StillnessMs` (120 s) to away, so the KeyShot steps nudge A/D between 45 s cue holds while slow web captures run.
   Prompts follow the last input device (#2816): the component's `Device` tags it `Lunden.Pad` after a pad button or a
-  stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. The HUD's
+  stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. #2866: the
+  keys features read on their own count too (`KEYBOARD_KEYS`: R's turn, F, G, C, T, BackSpace, the number keys and the
+  wheel); `test_gamepad_prompts`' last step taps each of a sample after the pad and checks the tag is gone. The HUD's
   `PadActive` and `BP_LundenPower`'s `PadActive` read the tag, so the use prompt says "X · Använd", the fuse box "Håll X
   för att laga" and measuring "Tryck RT på … · Styrkors höger avslutar" (re-read every frame while measuring).
   `test_gamepad_prompts` reads each prompt with the keyboard, after a pad key and after a keyboard key

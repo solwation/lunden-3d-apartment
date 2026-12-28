@@ -6,7 +6,8 @@ after a bound keyboard key, a mouse button or mouse movement. The prompts read i
    action leaves the crosshair clear), while the device tag still follows the pad and the keyboard;
 2. the fuse box repair (BP_LundenPower's Feedback text): "Håll E för att laga" / "Håll X för att laga";
 3. measuring (WBP_LundenHud MeasureLabel): "Klicka på ... · Q avslutar" / "Tryck RT på ... · Styrkors höger avslutar",
-   also when the device changes while measuring.
+   also when the device changes while measuring;
+4. #2866: R (the turn before putting down) and the other keys features read on their own drop the pad tag.
 Each prompt is read with the keyboard, after a pad key and again after a keyboard key. The switching keys are harmless:
 the unbound D-pad left for the pad and Left Shift (run) for the keyboard; the actions use X, D-pad right, RT and Q.
 
@@ -230,6 +231,20 @@ def run():
             problems.append(f"measuring: {measure}")
         result["measure"] = measure
         u.log("LUNDEN_GAMEPAD_PROMPTS measure " + json.dumps(measure, ensure_ascii=False))
+
+        # 4. #2866: the keys features read on their own switch back to the keyboard too (R turns a held thing) -----
+        switch = {}
+        for name in ("R", "F", "G", "T", "BackSpace", "One", "MouseScrollUp"):
+            yield from tap(PAD_KEY)
+            yield from frames(2)
+            padded = pad_tagged()
+            yield from tap(name)
+            yield from frames(2)
+            switch[name] = {"padBefore": padded, "padAfter": pad_tagged()}
+            if not padded or switch[name]["padAfter"]:
+                problems.append(f"{name} after the pad: {switch[name]}")
+        result["switch"] = switch
+        u.log("LUNDEN_GAMEPAD_PROMPTS switch " + json.dumps(switch))
 
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
