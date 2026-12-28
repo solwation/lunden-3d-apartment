@@ -31,6 +31,10 @@ shared meshes); that level belongs to the importer and is never edited here. Thi
    outside the home block, a diamond of half-width WALK.trunk[kind] round the foot) gets a hidden BlockAll engine cube
    in the same level, turned 45 degrees so its corners lie on the diamond's, from the foot up to the tree's height.
    Trunks inside the home block do not block, as on the web.
+   #2882, #2883: every hedge blocks with the web's own plan rectangles (`vegetation.hedges[].collision`: L1007's and the
+   neighbours' patio hedges, the entrance hedge's runs between its doorway gaps), one hidden BlockAll cube each from the
+   hedge's foot to its top. The entrance boxwood is foliage without collision and L1007's hedge copy has none; the
+   rounded, dented hedge meshes would let the capsule through their corners where the web stops it.
 3. `vegetation-index.json` next to the level: each mesh copy's role (trunk, crown, hedge, other) and instance count, read
    by tests/test_vegetation.py.
 
@@ -715,6 +719,7 @@ def build(veg, found, copied):
         actor.set_actor_transform(transform, False, False)
     index["copies"] = [{"id": h["id"], "zone": h["zone"]} for h, _, _ in copied]
     index["trunkCollision"] = trunk_collision(veg, spawner)
+    index["hedgeCollision"] = hedge_collision(veg, spawner)
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
@@ -782,6 +787,30 @@ def trunk_collision(veg, spawner):
     return counts
 
 
+def hedge_collision(veg, spawner):
+    """#2882, #2883: the web's hedge rectangles (src/world.js, src/exterior.js, src/boxwood.js segments) as hidden BlockAll
+    cubes, from the hedge's foot to its top. Returns the box count per hedge id."""
+    if not any("collision" in h for h in veg["hedges"]):
+        u.log_warning("LUNDEN_VEGETATION measurements.json has no vegetation.hedges[].collision (export before #2882): no hedge collision")
+        return {}
+    cube = eal.load_asset("/Engine/BasicShapes/Cube.Cube")  # 100 cm, simple box collision
+    counts = {}
+    for h in veg["hedges"]:
+        for i, b in enumerate(h.get("collision", [])):
+            c, size = b["unreal"]["centre"], b["unreal"]["size"]
+            actor = spawner.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*c))
+            actor.set_actor_label(f"Hedge collision {h['id']} {i}")
+            comp = actor.static_mesh_component
+            comp.set_static_mesh(cube)
+            comp.set_collision_profile_name("BlockAll")
+            comp.set_cast_shadow(False)
+            actor.set_actor_scale3d(u.Vector(*(v / 100 for v in size)))
+            actor.set_actor_hidden_in_game(True)
+            actor.tags = [u.Name(n) for n in ("kind:collision", "derived:hedge-collision", "hedge:" + h["id"], f"box:{i}")]
+            counts[h["id"]] = counts.get(h["id"], 0) + 1
+    return counts
+
+
 def foliage_usage():
     """#2550: the importer persists the usage on the zone's materials and the leaf master sets it; this builder only
     checks, since Generated/vegetation/ belongs to import_world.py (its stamp hashes every package)."""
@@ -824,6 +853,7 @@ def main(argv):
         counts = {k: v["instances"] for k, v in index["meshes"].items()}
         u.log(f"LUNDEN_VEGETATION_BUILD {TARGET}: {len(found)} instances in {len(index['meshes'])} foliage types {counts}; "
               f"{len(copied)} hedge copies {[h['id'] for h, _, _ in copied]}; trunk collision {index.get('trunkCollision')}; "
+              f"hedge collision {sum(index.get('hedgeCollision', {}).values())} boxes; "
               f"{len(files)} packages")
     foliage_usage()
     u.log("LUNDEN_VEGETATION_BUILD_OK")

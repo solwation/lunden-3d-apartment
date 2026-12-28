@@ -10802,6 +10802,17 @@ grew to 4,298 nodes and 344,434 triangles (2.7 MB). `build_vegetation.py` gives 
   corners are the diamond's, up to the tree's height (448 of 507 trees at 8750af3c; tagged `derived:trunk-collision`,
   `tree:<id>`). `test_vegetation.py` checks every cube against the export and walks the character diagonally at a
   sample of trunks (the first blocking trunk of each kind and two home-block trunks).
+- **Hedge collision (#2882, #2883).** The web stops the walker at each hedge's plan rectangle, not at the rounded,
+  dented mesh: `site.hedge` and the neighbours' patio hedges (`src/world.js`, `src/exterior.js`) and the entrance
+  hedge's runs between its doorway gaps (`src/boxwood.js`, #2881). The export finds those rectangles among
+  `world.levels[0].segments` (four segments in a row forming an axis-aligned rectangle inside the hedge's box plus
+  15 cm) and lists them as `vegetation.hedges[].collision` (web box, foot to top, `webTop` where the segment carries
+  one, Unreal centre and size); a hedge without one fails the export. The builder puts one hidden `BlockAll` engine cube
+  on each (tagged `derived:hedge-collision`, `hedge:<id>`, `box:<i>`; 17 at the #2882 export: nine entrance runs and
+  eight patio hedges). Before, the entrance boxwood was foliage without collision, Hus L's seven patio hedges were
+  `NoCollision` copies and L1007's own mesh let the capsule through its rounded corner. `test_vegetation.py` checks
+  every cube against the export, walks into the middle of every box (stop within 5 cm of face plus capsule radius),
+  walks south along x 1.4 m from L1007's patio (web stop z 16.58) and through the gaps at L1004 and the portik.
 - The builder regenerates this level from the import under `Generated/VegetationWorld/`. The four assets under
   `/Game/Lunden/Vegetation/` are versioned. Lock the individual packages a rebuild needs to write.
 - **Instanced material usage (#2550).** Foliage instances need the InstancedStaticMeshes usage saved on every slot

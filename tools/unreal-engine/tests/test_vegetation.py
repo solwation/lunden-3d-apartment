@@ -19,6 +19,12 @@ Every tree and hedge that the export lists in measurements.json `vegetation` mus
    (diagonally) towards a point 1.5 m past the foot. A blocking trunk must stop the capsule centre at the face's
    distance plus the capsule radius (5 cm); a home-block trunk must let it pass. Any of the four diagonals may serve
    (a neighbouring trunk, bench or slope can block one approach).
+5. Hedge collision (#2882, #2883), as the web (its plan rectangles, measurements.json `vegetation.hedges[].collision`):
+   every box has exactly one hidden blocking cube (centre and size within 1 cm). The character walks at the middle of
+   every box's long side (from the lawn or street side first, then the other) and must stop with its capsule centre
+   the capsule radius before the face (5 cm); it walks south along x 1.4 m from L1007's patio and must stop at the
+   patio hedge's corner (#2883: web z 16.58), and walks through the entrance hedge's gaps at L1004 (x -23.5) and the
+   portik (x -15) (#2881), which the web leaves open.
 
 Run like the other world tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_vegetation
@@ -203,6 +209,150 @@ def trunk_checks(world, result, failures):
               f"{last}, want {'stop at ' + format(want, '.1f') + ' cm' if want else 'pass'}")
         if not ok:
             failures.append(f"trunk walk {t['id']} ({t['kind']}): {tries}")
+
+
+HEDGE_STOP_TOLERANCE = 5.0  # cm: the capsule centre against the web's stop line (face plus capsule radius)
+# #2882 / #2883 walks along a line (web metres): (label, x, z from, z to, the box face z the web stops at or None = pass)
+HEDGE_LINES = [("patio-corner x1.4 (#2883)", 1.4, 14.8, 18.5, "patio"),
+               ("L1004 gap x-23.5 (#2881)", -23.5, -4.8, -2.6, None),
+               ("portik gap x-15 (#2881)", -15.0, -4.8, -2.6, None)]
+
+
+def hedge_checks(world, result, failures):
+    """#2882, #2883: the hedge cubes against the web's rectangles, then walks into every box and through the gaps."""
+    if not any("collision" in h for h in VEG["hedges"]):
+        failures.append("measurements.json has no vegetation.hedges[].collision: export again (#2882)")
+        return
+    cubes = {}
+    for a in u.GameplayStatics.get_all_actors_with_tag(world, "derived:hedge-collision"):
+        tags = {str(t) for t in a.tags}
+        hedge = next((t[6:] for t in tags if t.startswith("hedge:")), None)
+        box = next((int(t[4:]) for t in tags if t.startswith("box:")), None)
+        cubes.setdefault((hedge, box), []).append(a)
+    bad, boxes = [], []
+    for h in VEG["hedges"]:
+        for i, b in enumerate(h["collision"]):
+            boxes.append((h, b))
+            mine = cubes.pop((h["id"], i), [])
+            if len(mine) != 1:
+                bad.append(f"{h['id']} box {i}: {len(mine)} cubes")
+                continue
+            loc, scale = mine[0].get_actor_location(), mine[0].get_actor_scale3d()
+            want_c, want_s = b["unreal"]["centre"], b["unreal"]["size"]
+            got_c, got_s = (loc.x, loc.y, loc.z), (scale.x * 100, scale.y * 100, scale.z * 100)
+            if any(abs(g - w) > 1 for g, w in zip(got_c + got_s, want_c + want_s)):
+                bad.append(f"{h['id']} box {i}: cube {got_c} {got_s}, want {want_c} {want_s}")
+            comp = mine[0].static_mesh_component
+            if str(comp.get_collision_profile_name()) != "BlockAll" or not mine[0].get_editor_property("hidden"):
+                bad.append(f"{h['id']} box {i}: not a hidden BlockAll cube")
+    bad += [f"hedge cube for unknown box {k}" for k in cubes]
+    failures.extend(bad)
+    result["hedgeCubes"] = {"boxes": len(boxes), "problems": len(bad)}
+    u.log(f"LUNDEN_VEGETATION_HEDGE_CUBES {len(boxes)} hedge boxes as the web's rectangles, {len(bad)} problems")
+
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    pc = pawn.get_controller()
+    capsule = pawn.get_component_by_class(u.CapsuleComponent)
+    cap_r, cap_h = capsule.get_scaled_capsule_radius(), capsule.get_scaled_capsule_half_height()
+
+    def press(key, down):
+        u.SystemLibrary.execute_console_command(world, ("Input.+key " + key + " 1") if down else ("Input.-key " + key), pc)
+
+    def wait(seconds):
+        now = u.GameplayStatics.get_time_seconds(world)
+        while u.GameplayStatics.get_time_seconds(world) - now < seconds:
+            yield
+
+    def ground(x, y, top):
+        hit = u.SystemLibrary.line_trace_single(world, u.Vector(x, y, top), u.Vector(x, y, top - 2000),
+                                                u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn], u.DrawDebugTrace.NONE, True)
+        if isinstance(hit, tuple):
+            hit = hit[-1] if hit[0] else None
+        parts = hit.to_tuple() if hit else None
+        return parts[5].z if parts and parts[0] else None
+
+    def walk(sx, sy, tx, ty, top):
+        """Walk from (sx, sy) towards (tx, ty) (cm); returns (reached, final location) or None without ground."""
+        floor = ground(sx, sy, top)
+        if floor is None:
+            return None
+        pawn.set_actor_location(u.Vector(sx, sy, floor + cap_h + 5), False, True)
+        pawn.get_movement_component().stop_movement_immediately()
+        pc.set_control_rotation(u.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(ty - sy, tx - sx))))
+        yield from wait(0.3)
+        press("W", True)
+        began = u.GameplayStatics.get_time_seconds(world)
+        nearest, progress, reached = float("inf"), began, False
+        try:
+            while True:
+                p = pawn.get_actor_location()
+                dist = math.hypot(tx - p.x, ty - p.y)
+                now = u.GameplayStatics.get_time_seconds(world)
+                if dist <= 10:
+                    reached = True
+                    break
+                if dist < nearest - 1:
+                    nearest, progress = dist, now
+                if now - progress > 0.6 or now - began > 8:
+                    break
+                pc.set_control_rotation(u.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(ty - p.y, tx - p.x))))
+                yield
+        finally:
+            press("W", False)
+        return reached, pawn.get_actor_location()
+
+    result["hedgeWalks"] = []
+
+    def record(row, ok, detail):
+        row["ok"] = ok
+        result["hedgeWalks"].append(row)
+        u.log(f"LUNDEN_VEGETATION_HEDGE_WALK {row['label']}: {detail}")
+        if not ok:
+            failures.append(f"hedge walk {row['label']}: {row}")
+
+    # into the middle of every box's long side; the side away from the house first (lawn, street)
+    for h, b in boxes:
+        along_x = b["x1"] - b["x0"] >= b["z1"] - b["z0"]
+        top = b["y1"] * 100 + 200
+        tries = []
+        for side in ((1, -1) if b["z0"] > 0 else (-1, 1)):  # south of Hus L: the lawn (+z) first; north: the street (-z)
+            if along_x:
+                x = (b["x0"] + b["x1"]) / 2 * 100
+                face = (b["z1"] if side > 0 else b["z0"]) * 100
+                sx, sy, tx, ty = x, face + side * (cap_r + 120), x, face - side * 150
+            else:
+                y = (b["z0"] + b["z1"]) / 2 * 100
+                face = (b["x1"] if side > 0 else b["x0"]) * 100
+                sx, sy, tx, ty = face + side * (cap_r + 120), y, face - side * 150, y
+            out = yield from walk(sx, sy, tx, ty, top)
+            if out is None:
+                tries.append({"side": side, "outcome": "no ground"})
+                continue
+            reached, p = out
+            stop = (p.y if along_x else p.x) - face  # signed: + outside on the +side
+            ok = not reached and abs(side * stop - cap_r) <= HEDGE_STOP_TOLERANCE
+            tries.append({"side": side, "reached": reached, "outsideFaceCm": round(side * stop, 2), "ok": ok})
+            if ok:
+                break
+        ok = any(t.get("ok") for t in tries)
+        record({"label": f"{h['id']} box {h['collision'].index(b)}", "wantCm": round(cap_r, 2), "tries": tries}, ok,
+               f"{tries}, want the capsule {cap_r:.1f} cm outside the face")
+
+    patio = next(h for h in VEG["hedges"] if h["zone"] == "l1007-uteplats")["collision"][0]
+    for label, x, z0, z1, stop in HEDGE_LINES:
+        out = yield from walk(x * 100, z0 * 100, x * 100, z1 * 100, 500)
+        if out is None:
+            record({"label": label, "outcome": "no ground"}, False, "no ground")
+            continue
+        reached, p = out
+        if stop == "patio":
+            want = patio["z0"] * 100 - cap_r
+            ok = not reached and abs(p.y - want) <= HEDGE_STOP_TOLERANCE
+            record({"label": label, "reached": reached, "stopZ": round(p.y / 100, 4), "wantZ": round(want / 100, 4)}, ok,
+                   f"stopped at z {p.y / 100:.3f} m, web {want / 100:.3f} m")
+        else:
+            record({"label": label, "reached": reached, "at": [round(p.x / 100, 3), round(p.y / 100, 3)]}, reached,
+                   f"{'passed' if reached else 'stopped'} at ({p.x / 100:.2f}, {p.y / 100:.2f}), web passes")
 
 
 def vegetation_parameters(world):
@@ -407,6 +557,7 @@ def vegetation_test():
             u.log(f"LUNDEN_VEGETATION_HEDGE {h['id']} ({where}): {row}")
 
         yield from trunk_checks(world, result, failures)
+        yield from hedge_checks(world, result, failures)
 
         out = Path(u.Paths.project_saved_dir()) / "vegetation-result.json"
         result["failures"] = failures

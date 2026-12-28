@@ -1507,7 +1507,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     }
   }
   const vegetation = roots.vegetation
-    ? vegetationData(roots, hedgeIds, [...leafKeys].sort(), [...stillLeafKeys].sort(), lobeSeeds, perennialColors)
+    ? vegetationData(roots, hedgeIds, [...leafKeys].sort(), [...stillLeafKeys].sort(), lobeSeeds, perennialColors, world.levels[0].segments ?? [])
     : null;
 
   // ---- GLB per zone ----
@@ -2229,7 +2229,7 @@ function isHedge(o) {
   for (let q = o; q; q = q.parent) if (HEDGE_NAME.test(q.name ?? '')) return true;
   return [o.material ?? []].flat().some((m) => HEDGE_NAME.test(m?.name ?? ''));
 }
-function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, perennialColors) {
+function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, perennialColors, outdoorSegments) {
   const P = (v) => ({ web: [r4(v.x), r4(v.y), r4(v.z)], unreal: webToUnrealRounded([v.x, v.y, v.z]) });
   const boxOf = (n) => new THREE.Box3().setFromObject(n);
   const nodes = roots.vegetation.root.children.filter((n) => n.userData.kind !== 'collision-group');
@@ -2265,8 +2265,10 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, per
     if (!hedgeIds.has(n.userData.id)) continue;
     const b = boxOf(n), c = b.getCenter(new THREE.Vector3()), h = b.max.y - b.min.y;
     hedges.push({ id: n.userData.id, zone, name: n.userData.name, centre: P(c), size: [r4(b.max.x - b.min.x), r4(h), r4(b.max.z - b.min.z)],
-      height: r4(h), heightClass: Math.round(h / HEDGE_CLASS_M) });
+      height: r4(h), heightClass: Math.round(h / HEDGE_CLASS_M), collision: hedgeBoxes(b, outdoorSegments) });
   }
+  const unboxed = hedges.filter((h) => !h.collision.length).map((h) => h.id);
+  if (unboxed.length) throw new Error(`hedges without a web collision rectangle: ${unboxed.join(', ')}`);
   return {
     source: 'tools/unreal-engine/export-scene.js vegetationData; src/surroundings.js treeFeet, aoTrees, southTreeFeet (trees, #3199), hedge/boxwood nodes',
     lobeReach: LOBE_REACH, treeClassM: TREE_CLASS_M, hedgeClassM: HEDGE_CLASS_M, byWebName: byWeb, look: vegetationLook(leafKeys, stillLeafKeys),
@@ -2356,6 +2358,32 @@ function gravelSurfaceData() {
     size: width, colorHash: bytesHash(color), surfaceHash: bytesHash(surface),
     colorPng: pngBase64(color, width, height, 4), surfacePng: pngBase64(surface, width, height, 4),
   };
+}
+
+/** #2882, #2883: the rectangles the web stops the walker at for one hedge, as boxes. The web collides with the hedge's
+ *  plan rectangle (src/world.js rectSegments(site.hedge), src/exterior.js the neighbours' patio hedges, src/boxwood.js
+ *  the entrance hedge's runs: four segments each, pushed in a row onto world.levels[0].segments), not with the rounded,
+ *  dented mesh; Unreal blocks with these boxes (build_vegetation.py), so its corners and the entrance runs match. A
+ *  rectangle belongs to the hedge whose box holds it (15 cm slack: the mesh is narrowed inside the rectangle). The box
+ *  runs from the hedge's foot to its top; `webTop` is the segment's own top (src/player.js `clears`) where it has one. */
+const HEDGE_RECT_SLACK = 0.15;
+function hedgeBoxes(b, segments) {
+  const boxes = [], eq = (a, c) => Math.abs(a - c) < 1e-6;
+  for (let i = 0; i + 3 < segments.length; i++) {
+    const [s0, s1, s2, s3] = segments.slice(i, i + 4);
+    const [x0, z0, x1] = s0, z1 = s1[3];
+    if (!(eq(s0[1], z0) && eq(s0[3], z0) && eq(s1[0], x1) && eq(s1[1], z0) && eq(s1[2], x1) && eq(s2[0], x1) && eq(s2[1], z1)
+      && eq(s2[2], x0) && eq(s2[3], z1) && eq(s3[0], x0) && eq(s3[1], z1) && eq(s3[2], x0) && eq(s3[3], z0)) || eq(x0, x1) || eq(z0, z1)) continue;
+    const r = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) }, k = HEDGE_RECT_SLACK;
+    if (r.x0 < b.min.x - k || r.x1 > b.max.x + k || r.z0 < b.min.z - k || r.z1 > b.max.z + k) continue;
+    const box = { x0: r4(r.x0), x1: r4(r.x1), z0: r4(r.z0), z1: r4(r.z1), y0: r4(b.min.y), y1: r4(b.max.y) };
+    if (s0.length > 4) box.webTop = r4(Math.max(s0[4], s1[4], s2[4], s3[4]));
+    box.unreal = { centre: webToUnrealRounded([(r.x0 + r.x1) / 2, (b.min.y + b.max.y) / 2, (r.z0 + r.z1) / 2]),
+      size: webToUnrealRounded([r.x1 - r.x0, b.max.y - b.min.y, r.z1 - r.z0]) };
+    boxes.push(box);
+    i += 3;
+  }
+  return boxes;
 }
 
 /** #2308: how the web stops the walker at a trunk (src/farwalk.js): outside the home block (OUTDOOR) and within WALK,
