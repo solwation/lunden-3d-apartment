@@ -10,7 +10,7 @@ fs.writeFileSync(`${out}/sources.json`,JSON.stringify({base:cp.execFileSync('git
  for(const mobile of [false,true]){
   const mode=mobile?'mobile':'desktop';const ctx=await b.newContext({viewport:mobile?{width:844,height:390}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile});const p=await ctx.newPage();const errors=[],failed=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('requestfailed',r=>failed.push({url:r.url(),error:r.failure()}));
-  await p.goto(`${base}/?test=lazy&freeze&at=2.8,9,90,0${mobile?'&phone':''}`,{waitUntil:'domcontentloaded'});
+  await p.addInitScript(()=>sessionStorage.setItem('lunden.nameSkipped','1')); /* #3378: the first-visit name dialog covers the start buttons */ await p.goto(`${base}/?test=lazy&freeze&at=2.8,9,90,0${mobile?'&phone':''}`,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.__app,null,{timeout:90000,polling:250});
   if(mobile)await p.locator('#start-go').tap();else await p.locator('#start-mouse').click();
   await p.waitForFunction(m=>m?__app.touch.enabled:document.pointerLockElement===__app.renderer.domElement,mobile,{timeout:10000,polling:100});

@@ -35,7 +35,7 @@ function check(ok, message) {
     let releasePlan;
     const gate = new Promise(resolve => { releasePlan = resolve; });
     await page.route('**/data/plan.json', async route => { await gate; await route.continue(); });
-    await page.goto(`${base}/?life&cloud=`, { waitUntil: 'commit' });
+    await page.addInitScript(()=>sessionStorage.setItem('lunden.nameSkipped','1')); /* #3378: the first-visit name dialog covers the start buttons */ await page.goto(`${base}/?life&cloud=`, { waitUntil: 'commit' });
     await page.waitForSelector('#game-canvas', { timeout: 60000 });
     async function matchesSurface(loaded = false) {
       try { await page.waitForFunction(loaded => {

@@ -1580,6 +1580,12 @@ and900×600 DOM captures with the canvas explicitly `display:none`; they are
 not composites. Existing four batches retain nine instances each; the invisible
 interaction pick helper adds no rendered bike model.
 
+#3378 brought `--app` back to green after later app changes: it sets `lunden.nameSkipped` before load
+(the #441 name dialog otherwise covers `#start-go`), pulls the touch stick past the scaled stick travel
+(`TOUCH.stickTravel`), and judges the touch drive like the #2228 fixture check: 1.5 s in 0.1 s steps must go farther
+than 1.5× walking, within the checked route (4.72 m of 6 m). Source anchors are read with CRLF normalised to LF,
+so the test also runs from a Windows (`core.autocrlf`) checkout.
+
 Two earlier app attempts exited1: Touch→E was a fixture mode mismatch, then
 calling showOverlay directly missed the actual pause handler's touch shutdown.
 Their logs/images remain under `/tmp/lunden-priority-903`; early “hud” images
