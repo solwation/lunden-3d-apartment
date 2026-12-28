@@ -8771,8 +8771,30 @@ For leaderboard portraits (#2836) the transient `BoardsBridge` result keeps the 
 `Packet`. On success, two more string-table keys, `TaskLooks` and `MedalLooks`, list the corresponding
 appearance codes in each board's displayed rank order, one per line. A dash means a neutral silhouette
 (missing or invalid code) or an empty list. Ignore absent keys on older launchers. These codes come from
-the same public board response, without another request or player ids. The game still needs portrait rendering
-in `WBP_LundenBoards`. `BoardsBridgeTests` checks the web's validator and both rankings with a local Worker.
+the same public board response, without another request or player ids. `BoardsBridgeTests` checks the web's validator
+and both rankings with a local Worker.
+
+`WBP_LundenBoards` draws them (#2836, `python/build_board_portraits.py`, which builds the whole panel from
+`build_boards.py`'s pieces; `build_boards.py` itself is left unchanged because `build_ui.py` hashes its text, and alone it
+still makes the panel without portraits). A list that starts "1. " is shown as up to ten rows, each a 22 px face and the
+line, as the web's `.lb-who`; anything else (waiting, offline, "Inga resultat ännu.") stays the old text. A row's face is
+`M_LundenPortraitUI` (a square with round corners, `drawPortraitThumb`): a dash gives the web's neutral silhouette, a
+code its portrait from `BP_LundenPortraits`, and an absent key (an older launcher) no face. `BP_LundenPortraits` is one
+actor spawned on first use 600 m under the map. `Portrait(Code)` returns the code's 128 px render target at once (cached
+per code, at most 48 as the web's `THUMB_CACHE`; a full cache starts again) and queues it; its Tick, which runs while the
+menu pauses the game, spawns a `BP_LundenAvatar`, `ApplyLook`s each queued code, waits 4 frames for the pose and takes
+the head and shoulders with a 10° `SceneCaptureComponent2D` in base colour (show-only list: the figure and a flat
+`M_LundenPortraitBack` backdrop, the web preview's #22313f), takes each portrait once more 3 s later (a look material
+still compiling in the editor, or a pipeline state not yet ready, draws a grey stand-in on the first take) and removes
+the figure when both queues are empty. Every part
+of that figure is visible to scene captures only. **Deviation:** the web's portrait is its look editor's 2D drawing;
+Unreal shows its own figure for the same code, unlit, so it matches what players see in the game. Rows added to a kept
+widget tree from Python are no Blueprint variables, so `FillRow` reaches each row through the tree, and a panel without
+rows is made anew with `build_board_portraits.py --fresh` and a second run. After the builder run
+`build_menu_views.py --force Boards`. `tests/test_board_portraits.py` (`-WithRhi -ExtraArgs "-LundenBoardsBridge=<empty
+dir>"`, `LUNDEN_TEST_PORTRAITS_EVIDENCE=<dir>`) answers the bridge itself with `BoardsBridgeTests`' two profiles and checks
+the rows, the shared cached portrait, the silhouettes, the pause and the rendered picture;
+`tests/capture-board-portraits-web.cjs` draws the web side. Results: [docs/verification/2836/](../verification/2836/).
 
 ### The fridge's issue post-its (#2717)
 
