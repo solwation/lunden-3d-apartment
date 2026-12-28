@@ -30,7 +30,9 @@ with its top towards the viewer, at most DRAWING.maxPosted are up ("Det får int
 först"), and the drawing's level is the one it is on. A change the Worker cannot take now is sent again by the
 launcher's DrawingBridge (local first, src/cloud.js).
 """
+import json
 import math
+from pathlib import Path
 
 import unreal as u
 
@@ -105,9 +107,17 @@ FUNCTIONS = ("Paint", "Prepare", "Now", "Look", "AimedDesk", "AimedDrawing", "Pr
              "TakeSheet", "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse", "OnWall", "LevelAt", "ClearDesk",
              "DeskFrom", "CopyToSheet", "IsBlank", "PixelAt", "Stroke", "PickColour", "SavePaper", "SaveLocalPaper", "CountStat", "BeginDraw", "EndDraw",
              "TakeDrawing", "DrawTick", "ApplyPaper", "LoadLocalPaper", "Rehang", "OpenPoster", "ClosePoster", "PosterTick", "ThrowPoster",
-             "WhenText", "Preview", "HidePreview", "Say", "MarkHand")
+             "WhenText", "Preview", "HidePreview", "Say", "MarkHand", "OverNote")
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec "  # main.js MONTHS, four characters apart
 FULL_TEXT = "Det får inte plats fler teckningar – släng en först"  # main.js posterSpot.full
+# #3074: the areas Posters.overNote keeps free, (actor tag, half width and height in cm, only while collision is on).
+# The changelog note has no `area` on the web (0.1 x 0.13 m half). The post-its' plane is TODO_NOTES' block
+# (src/todo.js buildTodoNotes); the web shrinks it to the notes shown, here it is the full 3 x 4 block (our pick: with
+# 12 or more open issues, the usual case, they are the same).
+_NOTES = json.loads((Path(__file__).resolve().parents[1] / "todo-contract.json").read_text(encoding="utf-8"))["notesConfig"]
+RESERVED = (("changelog-note:paper", (10.0, 13.0), False),
+            ("todo-notes:pick", tuple(50 * (_NOTES[n] * _NOTES["size"] + (_NOTES[n] - 1) * _NOTES["gap"] + 2 * _NOTES["margin"])
+                                      for n in ("cols", "rows")), True))
 
 
 def linear(hex_colour):
@@ -154,7 +164,7 @@ def variables(drawing_type, panel_class, poster_class=None, ball_class=None):
             "CeilingKeys": pp.array(pp.STRING), "LevelFloors": pp.array(pp.REAL), "Ceiling": pp.BOOL, "Top": pp.VEC,
             "Ghost": drawing_type, "PreviewShown": pp.BOOL, "FullSaidAt": pp.REAL,
             "GhostMaterial": pp.BP.get_object_reference_type(u.MaterialInterface.static_class()),
-            "SpotLevel": pp.INT, "Full": pp.BOOL, "Refusal": pp.STRING, "Near": pp.BOOL,
+            "SpotLevel": pp.INT, "Full": pp.BOOL, "Refusal": pp.STRING, "Near": pp.BOOL, "Over": pp.BOOL,
             # #3068: the reading panel and the thrown drawings' paper balls
             "Viewing": pp.STRING, "PosterAction": pp.INT, "Throws": pp.INT,
             "PosterPanel": pp.BP.get_object_reference_type(poster_class or u.UserWidget.static_class()),
@@ -368,6 +378,29 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
     g.set("Near", True)
     g.fork(done, 1400).ret(Yes=g.get("Near"))
 
+    # OverNote() -> Over: a sheet at Spot (facing Normal) would cover the changelog note on the freezer door or the
+    # fridge's issue post-its (#3074, Posters.overNote with its `reserved` area): within 8 cm in depth and overlapping
+    # the area's rectangle (the web's default half size 0.1 x 0.13 m for the note, the post-it plane's size for the
+    # post-its). The post-its count only while they are up: their pick box is on only while there are notes.
+    g, _ = pp.function(bp, "OverNote", [], [("Over", pp.BOOL)])
+    g.set("Over", False)
+    actor_list = pp.array(pp.BP.get_object_reference_type(u.Actor.static_class()))
+    for k, (tag, (hw, hh), shown_only) in enumerate(RESERVED):
+        found = local_value(g, "Reserved" + str(k), actor_list,
+                            g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag))
+        piece, _, done = g.loop(found)
+        d = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=piece), B=g.get("Spot"))
+        _, _, dz = xyz(g, d)
+        near = [g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=g.op("Dot_VectorVector", A=d, B=g.get("Normal"))), B=8.0),
+                g.op("Less_DoubleDouble", A=g.op("Abs", A=g.op("Dot_VectorVector", A=d, B=g.get("Right"))), B=SHEET[0] / 2 + hw),
+                g.op("Less_DoubleDouble", A=g.op("Abs", A=dz), B=SHEET[1] / 2 + hh)]
+        if shown_only:
+            near.append(g.pure("Actor:GetActorEnableCollision", target=piece))
+        g.branch(both(g, *near))
+        g.set("Over", True)
+        g = g.fork(done, 300 + 400 * k)
+    g.ret(Over=g.get("Over"))
+
     # FindSpot() -> Valid: Look() hit an upright, flat surface that is not a door, window or switch.
     g, _ = pp.function(bp, "FindSpot", [], [("Valid", pp.BOOL)])
     g.run(me + "Look")
@@ -453,6 +486,9 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
             flat = probe if flat is None else g.op("BooleanAND", A=flat, B=probe)
     crooked = g.branch(flat)
     g.fork(crooked, 2300).ret(Valid=False)
+    # #3074: never over the changelog note or the post-its (posters.js: `ceiling || !this.overNote(...)`)
+    clear_of_notes = g.branch(g.op("BooleanOR", A=g.get("Ceiling"), B=g.op("Not_PreBool", A=g.pure(me + "OverNote", result="Over"))))
+    g.fork(clear_of_notes, 2400).ret(Valid=False)
     room = g.branch(g.op("Not_PreBool", A=g.get("Full")))  # posters.js: `full` is a valid spot with no room left
     r = g.fork(room, 2500)
     r.set("Refusal", FULL_TEXT)

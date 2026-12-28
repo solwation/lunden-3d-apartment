@@ -1866,8 +1866,15 @@ wood). A wall spot must lie within `wallGap` of an outline of its level facing t
 is no wall), the top bunk's underside takes a drawing with its top towards the viewer (`up` in the record), the
 thirty-first is refused with the web's text and a drawing carries its level. The launcher's `DrawingBridge` keeps a
 change the Worker cannot take now (no network, 429, 5xx) and sends it again (2 s, doubling to 60 s, while the launcher
-runs), later changes waiting behind it, reads answered meanwhile (src/cloud.js local first). Not ported yet: keeping
-clear of the changelog note on the freezer door (`overNote`). A move sends a new `time`, so web clients redraw
+runs), later changes waiting behind it, reads answered meanwhile (src/cloud.js local first). #3074: `OverNote` keeps
+a sheet clear of the changelog note on the freezer door and of the fridge's issue post-its while they are up (the web's
+`overNote` and its `reserved` area): after the flat probes, a spot within 8 cm of the paper's (`changelog-note:paper`, half
+10 × 13 cm) or the post-its' pick box's (`todo-notes:pick`, only while its collision is on) depth whose rectangle overlaps
+is refused (not on the bunk's underside, as on the web). The post-its' area is their full 3 × 4 block (`RESERVED` in
+`drawing_hand.py`); the web shrinks it to the notes shown, the same with 12 or more open issues.
+`tests/test_drawing_notes.py` (-WithRhi, `-ExtraArgs "-LundenTodoBridge=<private dir>"`, it writes its own 12-note table)
+checks a spot just under the post-its, one further down, one under the changelog note and the first again with no notes
+([#3074 verification](../verification/3074/README.md)). A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
 The launcher also keeps the drawings on its own disk (#2340, `unreal/Launcher/DrawingLocal.cs`, the web's IndexedDB and
 kept queue), per Worker address under `Drawings/Local/` in its user data. Every change the game writes goes into an
@@ -8834,8 +8841,8 @@ Escape give the game back. The web has no reading view (its notes are only a tea
 to read them up close. `tests/test_todo_notes.py` (-WithRhi, `run-tests.ps1 -ExtraArgs "-LundenTodoBridge=<dir>"` with the
 tables `TodoBridgeTests.WritesTheGameFixture` writes) checks no table, a table arriving during the visit, a publication
 while the list is open, the links, Stäng and walking, and the door emptying without a table; `tests/todo-web.cjs` takes
-the web's pictures of the same lists. Not ported: keeping taped drawings clear of the notes (the web's `posters.js`
-`reserved` area, like the changelog note's `overNote`), the web's handwriting font and paper curl.
+the web's pictures of the same lists. Taped drawings keep clear of the notes since #3074 (`OverNote`, under Shared
+drawings). Not ported: the web's handwriting font and paper curl.
 
 ### The BIO's film choice (#2677)
 
