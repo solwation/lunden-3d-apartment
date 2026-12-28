@@ -25,3 +25,11 @@ The earlier observation of a seated remote player came from a test sending the s
 ## Watering-can prompt
 
 An additional check focused the kitchen rack while holding the existing empty watering can in a fresh Chromium session. The desktop game with pointer lock offered the rack action and kept the simple action banner hidden. On the touch interface, the visible action button read “Lägga den tomma vattenkannan i kannans plats”. In the earlier Windows PIE test, pressing E at the rack returned the can to its home with its remaining water. The web desktop reference therefore requires no visible “kannans plats” prompt. This check covers the watering-can part of the combined #3348, #3239 and #2894 report. [Desktop and touch observations](watering-web.json) · [Windows return-to-rack check](../2894/README.md).
+
+## Clubhouse billiards
+
+In the same Windows PIE session, `Editor.Python.Lunden.test_billiards` passed. The test entered the clubhouse through its normal E interaction, took a cue, played free play and a complete scripted 8-ball round, checked the five web physics fixtures and started a new round. Free play showed its single total. In 8-ball the two equally wide columns showed each player's name, group and score. Every row fit within its available width. The score text is still dim under the clubhouse lights in this first picture.
+
+![Two player columns on the wall board after the eighth ball was sunk](billiards-eight.png)
+
+The refusal badge in the same game now has the dark rounded background and white text from #3055. The current native vertical position differs from the web's 16 px top inset. The earlier badge report for #2350 therefore still applies to position. [Actual HUD](billiards-hud.png) · [PIE results](billiards-result.json) · [Web scoreboard](../2350/acceptance/web-billiards-end.png).

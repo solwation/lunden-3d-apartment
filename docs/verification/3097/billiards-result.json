@@ -1,0 +1,381 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "walk": [
+    {
+      "waypoint": "hall centre",
+      "fromCm": [
+        -150000.0,
+        -149555.0,
+        2.15
+      ],
+      "toCm": [
+        -150000.0,
+        -149648.12,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "BILJARD passage",
+      "fromCm": [
+        -150000.0,
+        -149648.12,
+        2.15
+      ],
+      "toCm": [
+        -150000.0,
+        -149893.24,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "BILJARD east",
+      "fromCm": [
+        -150000.0,
+        -149893.24,
+        2.15
+      ],
+      "toCm": [
+        -149796.254,
+        -149916.945,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "cue rack",
+      "fromCm": [
+        -149796.254,
+        -149916.945,
+        2.15
+      ],
+      "toCm": [
+        -149771.894,
+        -150249.173,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "west of the table",
+      "fromCm": [
+        -149961.145,
+        -150039.791,
+        3.0
+      ],
+      "toCm": [
+        -150129.073,
+        -150050.331,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "board",
+      "fromCm": [
+        -150129.073,
+        -150050.331,
+        2.15
+      ],
+      "toCm": [
+        -150188.063,
+        -150160.672,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "south of the table",
+      "fromCm": [
+        -149890.0,
+        -150183.0,
+        2.15
+      ],
+      "toCm": [
+        -149854.741,
+        -150021.689,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "south-west",
+      "fromCm": [
+        -149854.741,
+        -150021.689,
+        2.15
+      ],
+      "toCm": [
+        -150123.138,
+        -150001.973,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "board again",
+      "fromCm": [
+        -150123.138,
+        -150001.973,
+        2.15
+      ],
+      "toCm": [
+        -150190.797,
+        -150161.324,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "south for a new round",
+      "fromCm": [
+        -150035.167,
+        -150029.875,
+        2.15
+      ],
+      "toCm": [
+        -150125.287,
+        -150006.429,
+        2.15
+      ]
+    },
+    {
+      "waypoint": "board for a new round",
+      "fromCm": [
+        -150125.287,
+        -150006.429,
+        2.15
+      ],
+      "toCm": [
+        -150189.632,
+        -150158.496,
+        2.15
+      ]
+    }
+  ],
+  "shots": {
+    "held-cue": [
+      1014,
+      550
+    ],
+    "balls": [
+      1014,
+      550
+    ],
+    "charging": [
+      1280,
+      720
+    ],
+    "break": [
+      1014,
+      550
+    ],
+    "board-free": [
+      1014,
+      550
+    ],
+    "groups-chosen": [
+      1014,
+      550
+    ],
+    "round-over": [
+      1014,
+      550
+    ],
+    "refused-badge": [
+      1280,
+      720
+    ],
+    "new-round": [
+      1014,
+      550
+    ]
+  },
+  "fixtures": [
+    {
+      "name": "roll",
+      "steps": 60,
+      "maxDifference": 4.6203986961423915e-07
+    },
+    {
+      "name": "cushion",
+      "steps": 120,
+      "maxDifference": 4.5647691293559944e-07
+    },
+    {
+      "name": "pair",
+      "steps": 90,
+      "maxDifference": 3.419823907946373e-07
+    },
+    {
+      "name": "pocket",
+      "steps": 60,
+      "maxDifference": 6.250000006424727e-08
+    },
+    {
+      "name": "corner",
+      "steps": 60,
+      "maxDifference": 0
+    }
+  ],
+  "strokes": [
+    {
+      "about": "solid 1 into the side pocket: groups, keeps the turn",
+      "power": 0.69,
+      "message": "Spelare 1 har hela bollar, fortsätter",
+      "turn": 0,
+      "groups": [
+        1,
+        2
+      ],
+      "over": false,
+      "winner": -1,
+      "players": [
+        1,
+        0
+      ],
+      "total": 1,
+      "firstHit": 1
+    },
+    {
+      "about": "touches nothing: foul, turn passes",
+      "power": 0.76,
+      "message": "Foul: ingen boll träffades, Spelare 2 skjuter",
+      "turn": 1,
+      "groups": [
+        1,
+        2
+      ],
+      "over": false,
+      "winner": -1,
+      "players": [
+        1,
+        0
+      ],
+      "total": 1,
+      "firstHit": -1
+    },
+    {
+      "about": "stripe 9: keeps the turn",
+      "power": 0.83,
+      "message": "Spelare 2 fortsätter",
+      "turn": 1,
+      "groups": [
+        1,
+        2
+      ],
+      "over": false,
+      "winner": -1,
+      "players": [
+        1,
+        1
+      ],
+      "total": 2,
+      "firstHit": 9
+    },
+    {
+      "about": "the 8 too early: the round is over, Spelare 1 wins",
+      "power": 0.9,
+      "message": "Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner",
+      "turn": 1,
+      "groups": [
+        1,
+        2
+      ],
+      "over": true,
+      "winner": 0,
+      "players": [
+        1,
+        1
+      ],
+      "total": 3,
+      "firstHit": 8
+    }
+  ],
+  "soundFixtures": {
+    "cushion": [
+      [
+        "rail",
+        1.939327
+      ]
+    ],
+    "pair": [
+      [
+        "ball",
+        1.89685
+      ]
+    ],
+    "pocket": [
+      [
+        "pocket",
+        1.16625
+      ]
+    ]
+  },
+  "roll": {
+    "topTowardsMotion": 0.4794,
+    "expected": 0.4794
+  },
+  "blockedPrompt": "Hämta en kö i stället först",
+  "heldCue": {
+    "centreInViewCm": [
+      101.326,
+      22.0,
+      -23.034
+    ],
+    "hand": {
+      "cueHeld": true,
+      "index": 213,
+      "visible": [
+        true,
+        true,
+        true
+      ],
+      "offCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "meshes": [
+        "SM_LundenHand_075",
+        "SM_LundenHandCuff",
+        "SM_LundenHandArm"
+      ]
+    }
+  },
+  "meter": {
+    "percent": 73
+  },
+  "breakSounds": {
+    "calls": 33,
+    "played": 9,
+    "kinds": [
+      0,
+      1,
+      2
+    ]
+  },
+  "break": {
+    "power": 0.8,
+    "sunk": 0,
+    "firstHit": 1
+  },
+  "boardFree": [
+    "Biljard · Fri lek",
+    "Fri lek · välj 8-boll för turer och vinnare",
+    "",
+    "",
+    "",
+    "",
+    "Sänkta bollar: 0 / 15",
+    "Skjut fritt",
+    "Stöt genom att sikta på biljardbordet"
+  ],
+  "boardEight": [
+    "Spelare 1 vinner!",
+    "Omgången är slut",
+    "Spelare 1",
+    "Spelare 2",
+    "Poäng: 1 / 7 hela",
+    "Poäng: 1 / 7 halva",
+    "",
+    "Spelare 2 sänkte åttan för tidigt, Spelare 1 vinner",
+    "Stöt genom att sikta på biljardbordet"
+  ],
+  "newRound": {
+    "message": "Spelare 1 inleder",
+    "mode": 1
+  }
+}

@@ -1,5 +1,6 @@
 [
   {"id": 2465, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har cykelgården vid hus L större stenplattor, med en ljusare nyans under cykelställen.", "issues": [3096, 3034, 3225]},
+  {"id": 2464, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet följer bänkpressens stock din längd, det prasslar när du börjar och slutar träna och på biljardtavlan syns spelarnas poäng i var sin kolumn.", "issues": [3097]},
   {"id": 2463, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ser du tydligare gatan närmast dig i tät dimma. Flyger du över molnen tunnas dalgångsdimman ut.", "issues": [3095]},
   {"id": 2462, "date": "2026-12-28", "text": "På iPhone och iPad använder spelet mindre grafikminne, särskilt när du återvänder efter ett grafikavbrott.", "issues": [3390]},
   {"id": 2461, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan du sitta på dynboxen vid hus C när locket är stängt.", "issues": [3359]},
