@@ -10680,7 +10680,7 @@ vertices where the web's terrain is `data/elevation.json` itself (src/surroundin
 nodes and writes `ground` into `measurements.json` with the elevation value, the web's `groundY` and drawn terrain.
 `tests/test_site.py` (PIE on `L_Lunden`) traces the same points against the collision level (5 cm against the
 elevation grid or the drawn terrain, and against the export's own hit on the same node), checks each collision copy's
-bounds against its visible actor, and walks the route START → street → ramp → courtyard → back → Sankt Lars väg → park
+bounds against its visible actor, and walks the route START → street → ramp → courtyard (south round the pergola's solid table and benches, #3120) → back → Sankt Lars väg → park
 level → shore path → Höje å valley, each checkpoint within 20 cm of the web's surface. The drawn terrain lies 1 cm under
 the elevation grid on purpose (src/surroundings.js `terrainSurface`). Results: [#2280 verification](../verification/2280/README.md).
 

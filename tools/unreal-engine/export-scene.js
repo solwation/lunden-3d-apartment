@@ -354,10 +354,13 @@ export function groundProbes() {
     ['river_bed', 'Höje å: the river bed under the water surface', 1.16, 125.14],
   ].map(([id, what, x, z]) => ({ id, what, x, z, reference: 'terrain' }));
   // START → the street → up the ramp onto the courtyard (SITE.terrain.ramp, landing) → back down → Sankt Lars väg south
-  // to the park level → the shore path down into the Höje å valley (SITE.riverPark path 44447963), east of the bridges
+  // to the park level → the shore path down into the Höje å valley (SITE.riverPark path 44447963), east of the bridges.
+  // #3120: on the courtyard the route passes south of the pergola (COURTYARD.pergolas[0], on the walk from the portik): its
+  // table and benches are solid (courtyard.js solid(), exported as outdoor rest blockers) right across the straight line.
   const route = [['START', 2.875, -12], ['street east', 10, -6], ['east leg', 16, 4], ['ramp foot', 12.5, 9], ['ramp', 12.5, 11.6],
-    ['ramp top', 12.5, 24], ['landing', 12.5, 26], ['courtyard edge', 8, 26], ['courtyard east', 0, 20], ['courtyard', -20, 22],
-    ['back to courtyard edge', 8, 26], ['back to landing', 12.5, 26], ['down the ramp', 12.5, 12], ['east leg again', 16, 6],
+    ['ramp top', 12.5, 24], ['landing', 12.5, 26], ['courtyard edge', 8, 26], ['courtyard east', 0, 20],
+    ['south of the pergola', -15, 18.6], ['courtyard', -20, 22], ['back south of the pergola', -15, 18.6],
+    ['back to courtyard east', 0, 20], ['back to courtyard edge', 8, 26], ['back to landing', 12.5, 26], ['down the ramp', 12.5, 12], ['east leg again', 16, 6],
     ['Sankt Lars väg', 22, 30], ['park level', 20, 60], ['before the bridge', 20, 90], ['across the road', 35, 93],
     ['shore path top', 48, 95], ['shore path', 44, 101], ['shore path lower', 40, 104], ['river valley', 36, 110], ['by the water', 38, 116]]
     .map(([label, x, z]) => ({ label, x, z }));

@@ -184,6 +184,26 @@ def site_test():
             p = pawn.get_actor_location()
             pc.set_control_rotation(u.Rotator(roll=0, pitch=0, yaw=math.degrees(math.atan2(y - p.y, x - p.x))))
 
+        def blockers(p, x, y):
+            """What stands in the way: the first hits of the player's capsule swept 60 cm on towards the goal."""
+            yaw = math.atan2(y - p.y, x - p.x)
+            end = u.Vector(p.x + 60 * math.cos(yaw), p.y + 60 * math.sin(yaw), p.z)
+            capsule = pawn.capsule_component
+            hits = u.SystemLibrary.capsule_trace_multi(world, p, end, capsule.get_scaled_capsule_radius(),
+                                                       capsule.get_scaled_capsule_half_height() - 5,
+                                                       u.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [pawn],
+                                                       u.DrawDebugTrace.NONE, True) or []
+            rows = []
+            for hit in hits[:4]:
+                t = hit.to_tuple()
+                other = next((v for v in t if isinstance(v, u.Actor)), None)
+                part = next((v for v in t if isinstance(v, u.PrimitiveComponent)), None)
+                at = t[5]
+                rows.append({"actor": other.get_actor_label() if other else None,
+                             "tags": sorted(tags(other))[:4] if other else [], "component": part.get_name() if part else None,
+                             "atCm": [round(at.x), round(at.y), round(at.z)]})
+            return rows
+
         def move(name, x, y, want, tolerance=25):
             aim(x, y)
             yield
@@ -203,7 +223,8 @@ def site_test():
                         nearest, last_progress = distance, now
                     if now - last_progress > 1.0:
                         report(name + " BLOCKED")
-                        raise RuntimeError(f"Character could not reach {name} ({x},{y}), remaining {distance:.2f} cm")
+                        raise RuntimeError(f"Character could not reach {name} ({x},{y}), remaining {distance:.2f} cm; "
+                                           f"ahead: {blockers(p, x, y)}")
                     aim(x, y)
                     yield
             finally:
