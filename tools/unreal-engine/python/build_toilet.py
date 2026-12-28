@@ -22,10 +22,17 @@ and takes E through BPC_LundenHand.TryUse (toilet_hand.py):
   ToiletPaper.throwIn), it lands on the water (the Nerf's splat) and the toilet flushes (counted as a flush); as the
   flush runs it swirls away in TOILET_PAPER.swirl s and counts `toiletPaper`. E on a roll or strip with the wad in the
   hand says "Släng pappret i toaletten först". Taking anything else into the hand drops the wad (setHeld), as the web.
-Not saved, as on the web's lid; the roll's sheets left start full every game (the web keeps them as a life item and
-swaps a spent roll for a spare from the HAVBÄCK, #557, which is not in Unreal). Not built: the flush's swirl on the
-water and the water running down the bowl (#321's emissive swirl and the sheet of runlets), the strip's perforation
-texture and the hand's grip on the wad.
+#3382: kept in the active player's save (KitchenValues `l1007.toilet.<id>.lid|used|hang`, as keep.js keeps the lid and
+Items the roll's sheets and the strip hanging; written when they change and the strip is still): a restore sets the end
+pose at once, with no sound and nothing counted. The flush shows its water (#321): the swirl's bright arms turn on the
+water (M_LundenToiletSwirl on a disc on the water's own actor, swirl()'s canvas in a shader) and the water runs down the
+bowl from under the rim (SM_LundenToiletRun, bowlGeo's inset rings, with runlets()' streaks scrolling down in
+M_LundenToiletRun), each faded as Flush.update fades it. BP_LundenToiletSpares holds the HAVBÄCK's five spare rolls (#557,
+interior.js door.toiletRolls): E on one takes it into the hand, E on the empty roll with it fits it (refused as the web's
+replaceTarget: "Använd upp rullen först", "Riv av pappret först", "Vänta tills pappret dragits ut"), E on the cabinet's
+rolls with it puts it back. The fitted ones stay gone (`l1007.toilet.spares`, a bit per place) until Återställ hemmet.
+Not built: the strip's perforation texture and the hand's grip on the wad; the spent core does not come into the hand
+(the web's exchangeHand gives it to the hand for the bin), and taking something else drops the spare back on its place.
 """
 import hashlib
 import json
@@ -40,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
 import asset_reuse  # noqa: E402
 import build_stats  # noqa: E402
+import river_material  # noqa: E402
 import say_hud  # noqa: E402
 import toilet_audio  # noqa: E402
 from build_network_peers import local_value  # noqa: E402
@@ -52,14 +60,22 @@ STATS = "/Game/Lunden/Stats/BPC_LundenStats"
 WAD_MESH = "/Game/Lunden/Drawings/SM_LundenPaperBall"  # paper_ball.py: the drawings' crumpled ball (the web's wad is the same lumpy ball)
 SOUNDS = {"Rustle": "/Game/Lunden/Drawings/SW_LundenPaperRustle", "Crumple": "/Game/Lunden/Drawings/SW_LundenPaperCrumple",
           "Splat": "/Game/Lunden/Nerf/Audio/SW_LundenNerfSplat"}  # sfx.paper, sfx.crumple (paper_ball.py), sfx.splat (nerf_audio.py)
+SPARES = ROOT + "/BP_LundenToiletSpares"  # #3382: the HAVBÄCK's spare rolls
+RUN_MESH = ROOT + "/SM_LundenToiletRun"  # #3382: the water running down the bowl
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+MAP = "/Script/Engine.BlueprintMapLibrary:"
 REPO = Path(__file__).resolve().parents[3]
 PROJECT = REPO / "unreal/Lunden"
+MEASUREMENTS = PROJECT / "Import/measurements.json"
 CONTRACT = REPO / "tools/unreal-engine/toilet-contract.json"
 GLB = PROJECT / "Import/l1007.glb"
 SPEC_TAG = "Lunden.ToiletSpec"
 T_FUNCTIONS = ("Init", "Shape", "Hang", "ToggleLid", "Flush", "Pull", "Tear", "Aim", "TakeWad", "DropWad", "WadIntoBowl",
-               "SetLevel", "WadScale", "Step", "CountStat", "CountThing")
-C_FUNCTIONS = ("Setup", "TryUse", "Step", "HandBusy", "Say", "CountStat", "CountThing")
+               "SetLevel", "WadScale", "Step", "CountStat", "CountThing", "Sig", "Restore", "Keep", "Refit", "Water")
+C_FUNCTIONS = ("Setup", "TryUse", "Step", "HandBusy", "Say", "CountStat", "CountThing", "SpareSetup", "SaveSpares", "UseSpares",
+               "FitSpare")
+S_FUNCTIONS = ("Show", "Slot", "Step")
 K, A, S, G, M = "KismetSystemLibrary:", "KismetArrayLibrary:", "KismetStringLibrary:", "GameplayStatics:", "KismetMathLibrary:"
 TOL = 1.0  # cm round each E box when the hit point is sorted (the trace stops on the box's face)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
@@ -107,10 +123,23 @@ def toilets(water):
     return sorted(found, key=lambda t: t["id"])
 
 
+def spare_places(contract):
+    """#3382: the spare rolls' bottom centres in Unreal world cm, from the HAVBÄCK door's hinge in measurements.json
+    (toilet-contract.mjs `spares`: web = (x - lx, y0 + ly, z - lz) round the front's middle (x, y0, z))."""
+    S = contract["spares"]
+    rows = json.loads(MEASUREMENTS.read_text(encoding="utf-8"))["interaction"]["storage"]
+    found = [r for r in rows if r.get("name") == S["cabinet"]]
+    if len(found) != 1:
+        raise RuntimeError(f"measurements.json has {len(found)} storage rows named {S['cabinet']}")
+    hinge = found[0]["closed"]["web"]
+    ox, oy, oz = (hinge[k] + S["fromHinge"][k] for k in range(3))
+    return [[round(100 * (ox - lx), 3), round(100 * (oz - lz), 3), round(100 * (oy + ly), 3)] for lx, ly, lz in S["at"]]
+
+
 def read_spec():
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
     water = "%06x" % 0x3fa7d6
-    return {"contract": contract, "toilets": toilets(water)}
+    return {"contract": contract, "toilets": toilets(water), "spares": spare_places(contract)}
 
 
 # --- web metres in the toilet's frame -> Unreal centimetres in its actor's frame ------------------------------------------
@@ -280,6 +309,180 @@ def plain_material(name, hex_, roughness, metallic=0.0, two_sided=False):
     return mat
 
 
+def linear(hex_):
+    srgb = [int(hex_[k:k + 2], 16) / 255 for k in (0, 2, 4)]
+    return [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in srgb]
+
+
+def expression(mat, kind, x, y, **props):
+    node = u.MaterialEditingLibrary.create_material_expression(mat, kind, x, y)
+    for key, value in props.items():
+        node.set_editor_property(key, value)
+    return node
+
+
+def custom(mat, label, code, inputs, x, y):
+    """A Custom HLSL node (float1) fed by `inputs` {name: expression}."""
+    node = expression(mat, u.MaterialExpressionCustom, x, y, description=label, code=code,
+                      output_type=u.CustomMaterialOutputType.CMOT_FLOAT1)
+    pins = []
+    for name in inputs:
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    for name, source in inputs.items():
+        if not u.MaterialEditingLibrary.connect_material_expressions(source, "", node, name):
+            raise RuntimeError(f"{label}: cannot connect {name}")
+    return node
+
+
+def primitive_data(mat, name, index, x, y):
+    return expression(mat, u.MaterialExpressionScalarParameter, x, y, parameter_name=name, use_custom_primitive_data=True,
+                      primitive_data_index=index)
+
+
+def swirl_code(W):
+    """swirl() (toilet.js): 5 arms of 60 arcs each, arc k at radius first + step k px of the 256 px canvas, from
+    arm * 2 pi / 5 + k * turn over `arc` rad, `width` px wide, alpha 0.75 (1 - k / 60), drawn over each other. P is the
+    disc's local position (the engine plane: +-50 = the water's edge); Angle is the web's emissiveMap.rotation."""
+    S = W["swirl"]
+    half = S["canvas"] / 2
+    return f"""float2 q = P.xy / 50.0 * {half:.1f};
+float r = length(q);
+float th = atan2(q.y, q.x) + Angle;
+float per = 6.2831853 / {S['arms']}.0;
+float L = 0.0;
+float kf = (r - {S['first']:.1f}) / {S['step']:.1f};
+for (int dk = -3; dk <= 3; dk++) {{
+  float k = floor(kf) + dk;
+  if (k < 0.0 || k > {S['strokes'] - 1}.0) continue;
+  float rk = {S['first']:.1f} + {S['step']:.1f} * k;
+  float lw = {S['width'][0]:.3f} + {S['width'][1]:.3f} * k;
+  float dr = abs(r - rk);
+  float d = th - (k * {S['turn']} + {S['arc'] / 2});
+  d = d - per * floor(d / per + 0.5);
+  float halfArc = {S['arc'] / 2} + 0.5 * lw / max(rk, 1.0);
+  float cover = saturate(0.5 * lw + 0.5 - dr) * saturate((halfArc - abs(d)) * rk + 0.5);
+  float a = {S['alpha']} * (1.0 - k / {S['strokes']}.0) * cover;
+  L = a + L * (1.0 - a);
+}}
+return L * Glow * {river_material.display_gain():.6f};"""
+
+
+def run_code(W):
+    """runlets() (toilet.js): the 128 px canvas, black, 40 streaks of white with a vertical gradient (0 at y, `a` at 0.3,
+    0 at y + len, cut at the canvas' bottom), then a 0.12 film; repeated 4 x 1 and offset by Offset (alphaMap.offset.y),
+    flipY as three's CanvasTexture."""
+    R = W["run"]
+    rows = ",".join(f"{x:.4f},{y:.4f},{n:.4f},{w:.4f},{a:.4f}" for x, y, n, w, a in R["streaks"])
+    size = float(R["canvas"])
+    return f"""float S[{5 * len(R['streaks'])}] = {{{rows}}};
+float px = frac(Uv.x * {R['repeat']}.0) * {size};
+float py = (1.0 - frac(Uv.y + Offset)) * {size};
+float L = 0.0;
+for (int i = 0; i < {len(R['streaks'])}; i++) {{
+  float x = S[5 * i], y = S[5 * i + 1], n = S[5 * i + 2], w = S[5 * i + 3], a = S[5 * i + 4];
+  float cx = saturate(min(px - x, x + w - px) + 0.5);
+  float s = (py - y) / n;
+  if (cx <= 0.0 || s < 0.0 || s > 1.0) continue;
+  float g = (s < 0.3 ? a * s / 0.3 : a * (1.0 - s) / 0.7) * cx;
+  L = g + L * (1.0 - g);
+}}
+L = {R['film']} + (1.0 - {R['film']}) * L;
+return L * Opacity;"""
+
+
+def water_materials(W):
+    """#3382: the flush's swirl (additive light on the water, as the web's emissive map) and the running water (lit,
+    translucent, two-sided, the runlets as its opacity). Custom primitive data: 0 = Glow / Opacity, 1 = Angle / Offset.
+    Emission is the web's times river_material.display_gain() (the locked exposure's bias, #2410), so it shows as there."""
+    made = {}
+    gain = river_material.display_gain()
+    for name, key in (("swirl", swirl_code(W)), ("run", run_code(W) + json.dumps(W["run"], sort_keys=True) + f"{gain} volumetric")):
+        path = f"{ROOT}/M_LundenToilet{name.capitalize()}"
+        mat = pp.ASSETS.load_asset(path) if pp.ASSETS.does_asset_exist(path) else None
+        if mat and pp.ASSETS.get_metadata_tag(mat, SPEC_TAG) == hashlib.sha256(key.encode()).hexdigest():
+            made[name] = mat
+            continue
+        mat = asset_reuse.fresh_material(path)
+        edit = u.MaterialEditingLibrary
+        if name == "swirl":
+            mat.set_editor_property("blend_mode", u.BlendMode.BLEND_ADDITIVE)
+            mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+            node = custom(mat, "swirl()", swirl_code(W), {"P": expression(mat, u.MaterialExpressionLocalPosition, -900, 0),
+                                                         "Glow": primitive_data(mat, "Glow", 0, -900, 150),
+                                                         "Angle": primitive_data(mat, "Angle", 1, -900, 300)}, -500, 0)
+            ok = edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+        else:
+            R = W["run"]
+            mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+            mat.set_editor_property("two_sided", True)
+            # (lit without its normal: the thin film is seen from either side of its two-sided rings)
+            mat.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+            node = custom(mat, "runlets()", run_code(W), {"Uv": expression(mat, u.MaterialExpressionTextureCoordinate, -900, 0),
+                                                         "Opacity": primitive_data(mat, "Opacity", 0, -900, 150),
+                                                         "Offset": primitive_data(mat, "Offset", 1, -900, 300)}, -500, 0)
+            base = expression(mat, u.MaterialExpressionConstant3Vector, -500, -300, constant=u.LinearColor(*linear(R["colour"]), 1.0))
+            glow = expression(mat, u.MaterialExpressionConstant3Vector, -500, -150,
+                              constant=u.LinearColor(*(v * gain for v in linear(R["emissive"])), 1.0))
+            rough = expression(mat, u.MaterialExpressionConstant, -500, 300, r=float(R["roughness"]))
+            ok = all((edit.connect_material_property(node, "", u.MaterialProperty.MP_OPACITY),
+                      edit.connect_material_property(base, "", u.MaterialProperty.MP_BASE_COLOR),
+                      edit.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR),
+                      edit.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)))
+        if not ok:
+            raise RuntimeError("Could not wire " + path)
+        errors = edit.recompile_material(mat)
+        if errors:
+            raise RuntimeError(f"{path} failed to compile: {list(errors)}")
+        pp.ASSETS.set_metadata_tag(mat, SPEC_TAG, hashlib.sha256(key.encode()).hexdigest())
+        save(mat)
+        made[name] = mat
+    return made
+
+
+def run_mesh(W, material):
+    """#3382: toilet.js bowlGeo(ha, hb, 0.003, waterDy - 0.02) at (0, rimY, bowlZ) in the toilet actor's cm (X along the
+    wall, Y out of it, Z up): 48 segments round each ring, uv (j / 48, the ring's v)."""
+    R = W["run"]
+    key = hashlib.sha256(json.dumps(R["rings"] + [R["centre"], R["segments"]]).encode()).hexdigest()
+    have = pp.ASSETS.load_asset(RUN_MESH) if pp.ASSETS.does_asset_exist(RUN_MESH) else None
+    if have and pp.ASSETS.get_metadata_tag(have, SPEC_TAG) == key:
+        sm = have  # (rebuilding a mesh in place once crashed the editor: coffee_steam.py)
+    else:
+        sm = asset_reuse.fresh_mesh(RUN_MESH)
+        desc = u.StaticMesh.create_static_mesh_description(sm)
+        group = desc.create_polygon_group()
+        desc.set_polygon_group_material_slot_name(group, sm.get_editor_property("static_materials")[0].get_editor_property("material_slot_name"))
+        cx, cy, cz = R["centre"]
+        n = R["segments"]
+
+        def point(ring, j):
+            dy, rx, rz, dz, v = ring
+            th = 2 * math.pi * j / n
+            x, y, z = math.cos(th) * rx, cy + dy, cz + dz + math.sin(th) * rz
+            return (100 * x, 100 * z, 100 * y), (j / n, v), (-math.cos(th), -math.sin(th), 0.0)
+        for a, b in zip(R["rings"], R["rings"][1:]):
+            for j in range(n):
+                made = []
+                for position, uv, normal in (point(a, j), point(a, j + 1), point(b, j + 1), point(b, j)):
+                    vertex = desc.create_vertex()
+                    desc.set_vertex_position(vertex, u.Vector(*position))
+                    instance = desc.create_vertex_instance(vertex)
+                    if hasattr(desc, "set_vertex_instance_normal"):
+                        desc.set_vertex_instance_normal(instance, u.Vector(*normal))
+                    desc.set_vertex_instance_uv(instance, u.Vector2D(*uv))
+                    made.append(instance)
+                desc.create_triangle(group, [made[0], made[1], made[2]])
+                desc.create_triangle(group, [made[0], made[2], made[3]])
+        sm.build_from_static_mesh_descriptions([desc], False, False)
+        pp.ASSETS.set_metadata_tag(sm, SPEC_TAG, key)
+    sm.set_material(0, material)
+    save(sm)
+    return sm
+
+
 def save(asset):
     if not pp.ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
         raise RuntimeError(f"Could not save {asset.get_name()}")
@@ -358,6 +561,11 @@ def toilet_actor(spec, mats, sounds):
     wad_mesh = u.load_asset(WAD_MESH)
     wad = mesh("Wad", wad_mesh, (0, 0, 0), u.Rotator(), (1, 1, 1), mats["paper"])
     wad.set_editor_property("visible", False)
+    # #3382: the flush's water: the swirl's disc (laid on the water's actor at Init) and the sheet running down the bowl
+    for name, shape in (("Swirl", "plane"), ("Run", mats["runMesh"])):
+        part = mesh(name, shape, (0, 0, 0), u.Rotator(), (1, 1, 1), mats[name.lower()], False)
+        part.set_editor_property("visible", False)
+        part.set_editor_property("translucency_sort_priority", 2)
     box("BodyBox", ue(T["bodyBox"]["centre"]), extent(T["bodyBox"]["size"]))
     box("FlushBox", ue(T["flushBox"]["centre"]), extent(T["flushBox"]["size"]))
     box("RollBox", ue(P["rollBox"]["centre"]), extent(P["rollBox"]["size"]))
@@ -371,10 +579,13 @@ def toilet_actor(spec, mats, sounds):
         "Pulls": pp.INT, "Tears": pp.INT, "StripCentre": pp.VEC, "StripExtent": pp.VEC,
         "WadState": pp.INT, "Sink": pp.REAL, "WadSheets": pp.INT, "WadSize": pp.REAL, "WadUnit": pp.REAL, "Thrown": pp.INT,
         "PoolScales": pp.array(pp.REAL), "PoolShifts": pp.array(pp.REAL),
+        "SwirlAngle": pp.REAL, "SwirlGlow": pp.REAL, "RunOffset": pp.REAL, "RunLevel": pp.REAL,
+        "Loaded": pp.BOOL, "SavedSig": pp.REAL, "Profile": pp.STRING, "Keeps": pp.INT, "Refits": pp.INT,
         "FlushSound": SOUND, "LidOpenSound": SOUND, "LidCloseSound": SOUND, "RustleSound": SOUND, "CrumpleSound": SOUND,
         "SplatSound": SOUND})
     for name in ("LidOpen", "LidT", "Refill", "FlushT", "Flushes", "Drop", "Left", "Len", "Anim", "WadState", "Sink",
-                 "WadSheets", "Thrown", "Pulls", "Tears", "Id"):
+                 "WadSheets", "Thrown", "Pulls", "Tears", "Id", "SwirlGlow", "SwirlAngle", "RunLevel", "RunOffset", "Loaded",
+                 "Keeps", "Refits"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # the test reads them
     me = pp.class_path(TOILET) + ":"
     install_toilet(bp, me, c)
@@ -423,6 +634,63 @@ def install_toilet(bp, me, c):
     g.run("SceneComponent:K2_SetRelativeLocation", target=g.get("StripBox"), NewLocation=g.get("StripCentre"), bSweep=False, bTeleport=True)
     g.run("/Script/Engine.BoxComponent:SetBoxExtent", target=g.get("StripBox"), InBoxExtent=g.get("StripExtent"), bUpdateOverlaps=False)
 
+    # #3382: Sig() -> S: what the save keeps, as one number (the lid, the sheets hanging, the sheets left)
+    g, _ = pp.function(bp, "Sig", outputs=[("S", pp.REAL)])
+    g.ret(S=add(g, g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("LidOpen")),
+                add(g, mul(g, g.op("Conv_IntToDouble", InInt=g.pure(me + "Hang", result="N")), 2.0),
+                    mul(g, g.op("Conv_IntToDouble", InInt=g.get("Left")), 100.0))))
+
+    SV = c["save"]
+
+    def key(h, name):
+        return h.pure(S + "Concat_StrStr", A=h.pure(S + "Concat_StrStr", A=SV["prefix"], B=h.get("Id")), B="." + SV[name])
+
+    # Restore(): the active player's kept lid and roll (keep.js restores an open lid at once; Items the roll's sheets and
+    # its strip, toiletpaper.js sync()); missing rows read 0: the lid down, the roll full, nothing hanging
+    g, _ = pp.function(bp, "Restore")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    row = g.get("KitchenValues", SAVE, saved)
+
+    def found(name):
+        return pp.out(g.node_of(MAP + "Map_Find", TargetMap=row, Key=key(g, name)), "Value")
+    g.set("LidOpen", greater(g, found("lid"), 0.5))
+    g.set("LidT", g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("LidOpen")))
+    g.set("Left", g.op("Clamp", Value=g.op("Subtract_IntInt", A=inum(g, sheets), B=g.op("Round", A=found("used"))), Min=0, Max=sheets))
+    hung = g.op("Clamp", Value=g.op("Round", A=found("hang")), Min=0, Max=hang)
+    for name in ("Len", "From", "To"):
+        g.set(name, add(g, tail, mul(g, g.op("Conv_IntToDouble", InInt=hung), sheet)))
+    g.set("Anim", 0.0)
+    g.run(me + "Shape")
+    g.set("SavedSig", g.pure(me + "Sig", result="S"))
+    g.set("Loaded", True)
+
+    # Keep(): written when the lid or the roll changed and the strip is still (keep.js / Items save on change)
+    g, _ = pp.function(bp, "Keep")
+    g.branch(both(g, g.get("Loaded"), lesseq(g, g.get("Anim"), 0.0)))
+    now = local_value(g, "Now", pp.REAL, g.pure(me + "Sig", result="S"))
+    g.branch(g.op("NotEqual_DoubleDouble", A=now, B=g.get("SavedSig")))
+    g.set("SavedSig", now)
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    row = g.get("KitchenValues", SAVE, saved)
+    for name, value in (("lid", g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.get("LidOpen"))),
+                        ("used", g.op("Conv_IntToDouble", InInt=g.op("Subtract_IntInt", A=inum(g, sheets), B=g.get("Left")))),
+                        ("hang", g.op("Conv_IntToDouble", InInt=g.pure(me + "Hang", result="N")))):
+        g.run(MAP + "Map_Add", TargetMap=row, Key=key(g, name), Value=value)
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+    g.set("Keeps", iadd(g, g.get("Keeps"), 1))
+
+    # Refit(): a spare on the empty holder (toiletpaper.js replaceTarget: exchangeHand, Holder.reset, sfx.click)
+    g, _ = pp.function(bp, "Refit")
+    g.set("Left", sheets)
+    for name in ("Len", "From", "To"):
+        g.set(name, tail)
+    g.set("Anim", 0.0)
+    g.run(me + "Shape")
+    g.set("Refits", iadd(g, g.get("Refits"), 1))
+    sound_at(g, g.get("RustleSound"), world_of(g, g.get("Paper")))
+
     # Init(Id, Base, Hinge, Lid, Button, Pool): the export's actors; the moving ones made movable, their rest poses kept
     names = ("Id", "Base", "Hinge", "Lid", "Button", "Pool")
     g, p = pp.function(bp, "Init", [("For" + n, pp.STRING if n == "Id" else ACTOR) for n in names])
@@ -445,6 +713,16 @@ def install_toilet(bp, me, c):
         g.set(name, value)
     g.run(me + "Shape")
     g.run("SceneComponent:SetVisibility", target=g.get("Wad"), bNewVisibility=False, bPropagateToChildren=False)
+    # #3382: the swirl lies on the water and moves and scales with it: the engine plane (100 cm) over the water's unit
+    # disc (the export's CircleGeometry, radius 1 m, scaled by setLevel), a millimetre over it
+    pool_root = g.pure("Actor:K2_GetRootComponent", target=p["ForPool"])
+    g.run("SceneComponent:K2_AttachToComponent", target=g.get("Swirl"), Parent=pool_root, SocketName="None",
+          LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
+    g.run("SceneComponent:K2_SetRelativeLocation", target=g.get("Swirl"), NewLocation=vec(g, 0.0, 0.0, 0.1), bSweep=False, bTeleport=True)
+    g.run("SceneComponent:SetRelativeScale3D", target=g.get("Swirl"), NewScale3D=vec(g, 2.0, 2.0, 1.0))
+    for name in ("Swirl", "Run"):
+        g.run("SceneComponent:SetVisibility", target=g.get(name), bNewVisibility=False, bPropagateToChildren=False)
+    g.run(me + "Restore")
 
     # ToggleLid() -> Opened: Toilet.toggle and main.js's sfx.lid (as it lands, 0.4 s on: baked into the wave)
     g, _ = pp.function(bp, "ToggleLid", outputs=[("Opened", pp.BOOL)])
@@ -581,6 +859,30 @@ def install_toilet(bp, me, c):
     g.run("Actor:SetActorRelativeScale3D", target=g.get("Pool"),
           NewRelativeScale=g.op("Multiply_VectorVector", A=g.get("PoolScaleRest"), B=vec(g, scale, scale, scale)))
 
+    # Water(Delta): Flush.update's water (#321): the sheet runs in fast, a while, then thins out, its streaks scrolling
+    # down; the swirl's arms turn, slowing and dying out over `swirl` s; nothing shows once the tank is full
+    W = c["water"]
+    RW, SW = W["run"], W["swirl"]
+    g, p = pp.function(bp, "Water", [("Delta", pp.REAL)])
+    dt = p["Delta"]
+    secs = local_value(g, "Secs", pp.REAL, mul(g, g.get("FlushT"), float(T["refill"])))
+    on = local_value(g, "On", pp.BOOL, less(g, g.get("FlushT"), 1.0))
+    run = local_value(g, "RunK", pp.REAL, g.op("SelectFloat", A=div(g, secs, float(RW["rise"])),
+                                                B=g.op("FMax", A=0.0, B=sub(g, 1.0, div(g, sub(g, secs, float(RW["run"])), float(RW["fade"])))),
+                                                bPickA=less(g, secs, float(RW["rise"]))))
+    g.set("RunLevel", g.op("SelectFloat", A=mul(g, float(RW["opacity"]), g.op("FMin", A=1.0, B=run)), B=0.0, bPickA=on))
+    g.set("RunOffset", add(g, g.get("RunOffset"), mul(g, dt, mul(g, float(RW["speed"]), add(g, 0.4, mul(g, 0.6, run))))))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Run"), DataIndex=0, Value=g.get("RunLevel"))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Run"), DataIndex=1, Value=g.get("RunOffset"))
+    g.run("SceneComponent:SetVisibility", target=g.get("Run"), bNewVisibility=both(g, greater(g, run, 0.0), on), bPropagateToChildren=False)
+    sw = local_value(g, "Sw", pp.REAL, g.op("FMax", A=0.0, B=sub(g, 1.0, div(g, secs, float(SW["swirl"])))))
+    g.set("SwirlAngle", sub(g, g.get("SwirlAngle"), mul(g, dt, mul(g, float(SW["spin"]), add(g, 0.3, mul(g, 0.7, sw))))))
+    g.set("SwirlGlow", g.op("SelectFloat", A=mul(g, mul(g, float(SW["glow"]), g.op("FMin", A=1.0, B=div(g, secs, float(SW["rise"])))), sw),
+                           B=0.0, bPickA=on))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Swirl"), DataIndex=0, Value=g.get("SwirlGlow"))
+    g.run("PrimitiveComponent:SetCustomPrimitiveDataFloat", target=g.get("Swirl"), DataIndex=1, Value=g.get("SwirlAngle"))
+    g.run("SceneComponent:SetVisibility", target=g.get("Swirl"), bNewVisibility=on, bPropagateToChildren=False)
+
     # Step(Delta): Toilet.update, Flush.update, Holder.update and Wad.update
     g, p = pp.function(bp, "Step", [("Delta", pp.REAL)])
     dt = p["Delta"]
@@ -591,6 +893,7 @@ def install_toilet(bp, me, c):
     g.run("Actor:K2_SetActorRelativeRotation", target=g.get("Hinge"), bSweep=False, bTeleport=True,
           NewRelativeRotation=g.op("ComposeRotators", A=turn, B=g.get("HingeRest")))
     g.set("Refill", g.op("FMax", A=0.0, B=sub(g, g.get("Refill"), dt)))
+    g.run(me + "Keep")
     seq = g.named("Utilities|FlowControl|Sequence")
     g.step(seq, exec_out="then_0")
     then = [pp.out(seq, "then_1")]
@@ -605,6 +908,7 @@ def install_toilet(bp, me, c):
     split = float(T["flush"]["drainUntil"])
     k = g.op("SelectFloat", A=div(g, t, split), B=sub(g, 1.0, div(g, sub(g, t, split), 1.0 - split)), bPickA=less(g, t, split))
     g.run(me + "SetLevel", DropM=mul(g, float(T["flush"]["drop"]), g.op("FMax", A=0.0, B=k)))
+    g.run(me + "Water", Delta=dt)
     # the paper coming off the roll (Holder.update)
     h = pp.Graph(g.g, then[0], bp)
     h.x, h.y = 300, 900
@@ -662,18 +966,119 @@ def install_toilet(bp, me, c):
     ev.run(me + "Step", Delta=pp.out(tick, "DeltaSeconds"))
 
 
+# --- BP_LundenToiletSpares (#3382) ------------------------------------------------------------------------------------------
+
+def spares_actor(spec, mats):
+    """The HAVBÄCK's five spare rolls (interior.js door.toiletRolls, toiletpaper.js toiletRoll(): an upright paper
+    cylinder round its card core and hole), each with an E box, and the one in the hand (ITEMS.toiletRoll.held). Spawned
+    at the world's origin, so its parts' places are world cm."""
+    c = spec["contract"]
+    R, H = c["paper"]["roll"], c["spares"]["held"]
+    bp = fresh_blueprint(SPARES, u.Actor, S_FUNCTIONS)
+    width = 100 * R["width"]
+    cylinder = u.load_asset("/Engine/BasicShapes/Cylinder")
+    looks = (("Roll", R["radius"], R["width"], "paper", True), ("Core", R["core"], R["width"] + 0.001, "card", True),
+             ("Hole", R["hole"], R["width"] + 0.002, "hole", False))
+
+    def mesh(name, at, radius, length, material, shadow):
+        comp = component(bp, name, u.StaticMeshComponent)
+        comp.set_editor_property("static_mesh", cylinder)
+        comp.set_material(0, mats[material])
+        comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        comp.set_editor_property("cast_shadow", shadow)
+        comp.set_editor_property("relative_location", u.Vector(*at))
+        comp.set_editor_property("relative_scale3d", u.Vector(2 * radius, 2 * radius, length))
+        return comp
+    centres = []
+    for i, (x, y, z) in enumerate(spec["spares"]):
+        at = (x, y, z + width / 2)
+        centres.append(at)
+        for name, radius, length, material, shadow in looks:
+            mesh(f"{name}{i}", at, radius, length, material, shadow)
+        box = component(bp, f"Box{i}", u.BoxComponent)
+        box.set_editor_property("relative_location", u.Vector(*at))
+        box.set_editor_property("box_extent", u.Vector(100 * R["radius"] + 1, 100 * R["radius"] + 1, width / 2 + 1))
+        box.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+        box.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+        box.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+        box.set_editor_property("generate_overlap_events", False)
+        box.set_editor_property("hidden_in_game", True)
+    for name, radius, length, material, shadow in looks:
+        mesh("Held" + name, (0, 0, 0), radius, length, material, False).set_editor_property("visible", False)
+    pp.compiled(bp)
+    pp.variables(bp, {"Centres": pp.array(pp.VEC), "Gone": pp.INT, "HeldSlot": pp.INT})
+    for name in ("Gone", "HeldSlot", "Centres"):
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    me = pp.class_path(SPARES) + ":"
+    count = len(centres)
+
+    # Show(Gone, Held): the rolls still in the cabinet (not fitted, not in the hand) and the one in the hand
+    g, p = pp.function(bp, "Show", [("ForGone", pp.INT), ("Held", pp.INT)])
+    g.set("Gone", p["ForGone"])
+    g.set("HeldSlot", p["Held"])
+    for i in range(count):
+        there = both(g, ieq(g, g.op("And_IntInt", A=p["ForGone"], B=inum(g, 1 << i)), 0), no(g, ieq(g, p["Held"], i)))
+        for name, *_ in looks:
+            g.run("SceneComponent:SetVisibility", target=g.get(f"{name}{i}"), bNewVisibility=there, bPropagateToChildren=False)
+    for name, *_ in looks:
+        g.run("SceneComponent:SetVisibility", target=g.get("Held" + name), bNewVisibility=igeq(g, p["Held"], 0), bPropagateToChildren=False)
+
+    # Slot(Point) -> Index: the place whose box the E trace hit (the nearest centre), -1 for none
+    g, p = pp.function(bp, "Slot", [("Point", pp.VEC)], [("Index", pp.INT)])
+    best = local_value(g, "Best", pp.INT, -1)
+    best_d = local_value(g, "BestD", pp.REAL, 1.0e9)
+    centre, j, done = g.loop(g.get("Centres"))
+    dist = g.op("Vector_Distance", V1=centre, V2=p["Point"])
+    g.branch(less(g, dist, best_d))
+    lset(g, "Best", j)
+    lset(g, "BestD", g.op("Vector_Distance", V1=centre, V2=p["Point"]))
+    d2 = pp.Graph(g.g, done, bp)
+    d2.x, d2.y = 300, 500
+    near = d2.branch(less(d2, best_d, 100 * R["radius"] + 100 * R["width"]))
+    d2.ret(Index=best)
+    d2.fork(near, 700).ret(Index=-1)
+
+    # Step(): the roll in the hand rides on the camera (ITEMS.toiletRoll.held: pos, rot in the web camera's frame)
+    g, _ = pp.function(bp, "Step")
+    g.branch(igeq(g, g.get("HeldSlot"), 0))
+    cam = g.pure(G + "GetPlayerCameraManager", PlayerIndex=0)
+    g.branch(valid(g, cam))
+    frame = g.op("MakeTransform", Location=g.pure("PlayerCameraManager:GetCameraLocation", target=cam),
+                 Rotation=g.pure("PlayerCameraManager:GetCameraRotation", target=cam), Scale="1,1,1")
+    hx, hy, hz = H["at"]  # x right, y up, -z ahead; the roll's origin is its bottom, its middle width / 2 over it
+    rx, ry, rz = (math.degrees(a) for a in H["rotation"])
+    for name, *_ in looks:
+        g.run("SceneComponent:K2_SetWorldLocationAndRotation", target=g.get("Held" + name), bSweep=False, bTeleport=True,
+              NewLocation=g.op("TransformLocation", T=frame, Location=text_vec((-100 * hz, 100 * hx, 100 * hy + width / 2))),
+              NewRotation=g.op("ComposeRotators", A=f"(Pitch={rx:.3f},Yaw={-ry:.3f},Roll={rz:.3f})",
+                               B=g.pure("PlayerCameraManager:GetCameraRotation", target=cam)))
+    ev = pp.events(bp)
+    tick = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    ev.run(me + "Step")
+    pp.compiled(bp)
+    dflt = u.get_default_object(bp.generated_class())
+    dflt.set_editor_property("Centres", [u.Vector(*at) for at in centres])
+    dflt.set_editor_property("HeldSlot", -1)
+    return bp
+
+
 # --- BPC_LundenToilet -------------------------------------------------------------------------------------------------------
 
-def toilet_component(spec, toilet_bp):
+def toilet_component(spec, toilet_bp, spares_bp):
     c = spec["contract"]
     tclass = toilet_bp.generated_class()
     tpath = tclass.get_path_name()
     tref = pp.BP.get_object_reference_type(tclass)
+    sclass = spares_bp.generated_class()
+    spath = sclass.get_path_name()
+    sref = pp.BP.get_object_reference_type(sclass)
     bp = fresh_blueprint(COMPONENT, u.ActorComponent, C_FUNCTIONS)
     pp.variables(bp, {"Ids": pp.array(pp.STRING), "BaseTags": pp.array(pp.NAME), "HingeTags": pp.array(pp.NAME),
                       "LidTags": pp.array(pp.NAME), "ButtonTags": pp.array(pp.NAME), "PoolTags": pp.array(pp.NAME),
-                      "Toilets": pp.array(tref), "Ready": pp.BOOL, "Wait": pp.REAL, "Uses": pp.INT})
-    for name in ("Ready", "Uses"):
+                      "Toilets": pp.array(tref), "Ready": pp.BOOL, "Wait": pp.REAL, "Uses": pp.INT,
+                      "Spares": sref, "SpareReady": pp.BOOL, "SpareGone": pp.INT, "SpareHeld": pp.INT, "SpareProfile": pp.STRING,
+                      "SpareSaves": pp.INT, "Bits": pp.array(pp.INT)})
+    for name in ("Ready", "Uses", "Spares", "SpareReady", "SpareGone", "SpareHeld", "SpareSaves"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     me = pp.class_path(COMPONENT) + ":"
     hand = pp.class_path(HAND)
@@ -736,6 +1141,90 @@ def toilet_component(spec, toilet_bp):
     g.ret(Busy=either(g, igeq(g, g.get("Held", hand, typed), 0), g.get("SheetHeld", hand, typed)))
     g.fork(none, 300).ret(Busy=False)
 
+    # #3382: the spare rolls in the HAVBÄCK (toiletpaper.js initLife: the store `toiletRollSpare`, its five rolls)
+    SV, texts = c["save"], c["texts"]
+    spare_key = SV["prefix"] + SV["spares"]
+
+    def show(h, held):
+        h.run(spath + ":Show", target=h.get("Spares"), ForGone=h.get("SpareGone"), Held=held)
+
+    # SpareSetup(): the spares' actor (one, reused after a respawn) and the places the player has fitted from (the save)
+    g, _ = pp.function(bp, "SpareSetup")
+    have = g.pure(G + "GetAllActorsOfClass", result="OutActors", ActorClass=spath)
+    spawned = g.branch(g.op("Less_IntInt", A=g.pure(A + "Array_Length", TargetArray=have), B=inum(g, 1)))
+    action = next(str(n) for n in g.g.list_available_nodes([]) if str(n).replace(" ", "").lower().endswith("spawnactorfromclass"))
+    spawn = g.named(action)
+    pp.feed(spawn, "Class", spath)
+    pp.feed(spawn, "SpawnTransform", g.op("MakeTransform", Location="0,0,0", Rotation="0,0,0", Scale="1,1,1"))
+    pp.feed(spawn, "CollisionHandlingOverride", "AlwaysSpawn")
+    g.step(spawn)
+    g.set("Spares", pp.out(spawn, "ReturnValue"))
+    f = pp.Graph(g.g, spawned, bp)
+    f.x, f.y = g.x, 300
+    f.set("Spares", f.cast(f.item(have, 0), ["CastToActor"], u.Actor.static_class(), sclass))
+    after = pp.Graph(g.g, None, bp)
+    after.x, after.y = g.x + 600, 0
+    node = merge(after, g.exec, f.exec)
+    saved = after.pure(LIBRARY + ":LoadSave", result="Save")
+    after.set("SpareProfile", after.get("PlayerId", SAVE, saved))
+    kept = pp.out(after.node_of(MAP + "Map_Find", TargetMap=after.get("KitchenValues", SAVE, saved), Key=spare_key), "Value")
+    after.set("SpareGone", after.op("Clamp", Value=after.op("Round", A=kept), Min=0, Max=(1 << len(spec["spares"])) - 1))
+    after.set("SpareHeld", -1)
+    show(after, -1)
+    after.set("SpareReady", True)
+
+    # SaveSpares(): the places fitted from, in the active player's save
+    g, _ = pp.function(bp, "SaveSpares")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("SpareProfile")))
+    g.run(MAP + "Map_Add", TargetMap=g.get("KitchenValues", SAVE, saved), Key=spare_key,
+          Value=g.op("Conv_IntToDouble", InInt=g.get("SpareGone")))
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+    g.set("SpareSaves", iadd(g, g.get("SpareSaves"), 1))
+
+    # UseSpares(HasHeld, WadHeld, Point) -> Used: E on the cabinet's rolls: one into the hand, or the one in the hand
+    # back (the store accepts toiletRoll); the wad in the hand says so first
+    g, p = pp.function(bp, "UseSpares", [("HasHeld", pp.BOOL), ("WadHeld", pp.BOOL), ("Point", pp.VEC)], [("Used", pp.BOOL)])
+    wad = g.branch(no(g, p["WadHeld"]))
+    holding = g.branch(iless(g, g.get("SpareHeld"), 0))
+    busy = g.branch(no(g, p["HasHeld"]))
+    slot = local_value(g, "Place", pp.INT, g.pure(spath + ":Slot", target=g.get("Spares"), result="Index", Point=p["Point"]))
+    none = g.branch(igeq(g, slot, 0))
+    gone = g.branch(ieq(g, g.op("And_IntInt", A=g.get("SpareGone"), B=g.item(g.get("Bits"), slot)), 0))
+    g.set("SpareHeld", slot)
+    show(g, slot)
+    sound_at(g, SOUNDS["Rustle"] + ".SW_LundenPaperRustle", g.pure("Actor:K2_GetActorLocation", target=g.pure("ActorComponent:GetOwner")))
+    g.ret(Used=True)
+    g.fork(gone, 300).ret(Used=True)
+    g.fork(none, 500).ret(Used=True)
+    g.fork(busy, 700).ret(Used=False)
+    back = g.fork(holding, 900)
+    back.set("SpareHeld", -1)
+    show(back, -1)
+    back.ret(Used=True)
+    w = g.fork(wad, 1100)
+    w.run(me + "Say", Text=texts["wadFirst"])
+    w.ret(Used=True)
+
+    # FitSpare(Toilet) -> Used: the spare in the hand on the toilet's roll (toiletpaper.js replaceTarget and why())
+    g, p = pp.function(bp, "FitSpare", [("Toilet", tref)], [("Used", pp.BOOL)])
+    b = p["Toilet"]
+    refusals = (("useUp", iless(g, t_get(g, "Left", b), 1)), ("tearFirst", iless(g, g.pure(tpath + ":Hang", target=b, result="N"), 1)),
+                ("waitPull", lesseq(g, t_get(g, "Anim", b), 0.0)))
+    elses = []
+    for name, ok in refusals:
+        elses.append((name, g.branch(ok)))
+    t_run(g, "Refit", b)
+    g.set("SpareGone", g.op("Or_IntInt", A=g.get("SpareGone"), B=g.item(g.get("Bits"), g.get("SpareHeld"))))
+    g.set("SpareHeld", -1)
+    show(g, -1)
+    g.run(me + "SaveSpares")
+    g.ret(Used=True)
+    for k, (name, pin) in enumerate(elses):
+        r = g.fork(pin, 300 + 200 * k)
+        r.run(me + "Say", Text=texts[name])
+        r.ret(Used=True)
+
     # Step(Delta): find the toilets; a wad in the hand is gone once something else is taken (Wad.hide on setHeld)
     g, p = pp.function(bp, "Step", [("Delta", pp.REAL)])
     ready = g.branch(no(g, g.get("Ready")))
@@ -744,7 +1233,21 @@ def toilet_component(spec, toilet_bp):
     g.set("Wait", 1.0)
     g.run(me + "Setup")
     r = g.fork(ready, 400)
+    seq = r.named("Utilities|FlowControl|Sequence")
+    r.step(seq, exec_out="then_0")
+    r.branch(no(r, r.get("SpareReady")))
+    r.run(me + "SpareSetup")
+    r = pp.Graph(r.g, pp.out(seq, "then_1"), bp)
+    r.x, r.y = 600, 700
     r.branch(r.pure(me + "HandBusy", result="Busy"))
+    # a spare in the hand goes back to its place once something else is taken (a deviation: the web's Items hand keeps one)
+    seq2 = r.named("Utilities|FlowControl|Sequence")
+    r.step(seq2, exec_out="then_0")
+    r.branch(igeq(r, r.get("SpareHeld"), 0))
+    r.set("SpareHeld", -1)
+    show(r, -1)
+    r = pp.Graph(r.g, pp.out(seq2, "then_1"), bp)
+    r.x, r.y = 900, 1000
     toilet, _, _ = r.loop(r.get("Toilets"))
     r.branch(ieq(r, t_get(r, "WadState", toilet), 1))
     t_run(r, "DropWad", toilet)
@@ -769,6 +1272,10 @@ def toilet_component(spec, toilet_bp):
     lset(a, "At", idx)
     h = pp.Graph(g.g, done, bp)
     h.x, h.y = 300, 700
+    not_spare = h.branch(both(h, valid(h, h.get("Spares")), h.op("EqualEqual_ObjectObject", A=p["HitActor"], B=h.get("Spares"))))
+    h.ret(Used=h.pure(me + "UseSpares", result="Used", HasHeld=p["HasHeld"], WadHeld=igeq(h, held_by, 0), Point=p["HitPoint"]))
+    h = h.fork(not_spare, 500)
+    h.x = 300
     missed = h.branch(igeq(h, target, 1))
     h.set("Uses", iadd(h, h.get("Uses"), 1))
     b = local_value(h, "B", tref, h.item(h.get("Toilets"), at))
@@ -791,6 +1298,13 @@ def toilet_component(spec, toilet_bp):
     q = h.fork(not_throw, 1300)
     q.x = 300
     lid_or_button = q.branch(igeq(q, target, 3))
+    # #3382: a spare in the hand: on the roll it is fitted (or refused); the strip is blocked while it is held
+    no_spare = q.branch(igeq(q, q.get("SpareHeld"), 0))
+    on_strip = q.branch(ieq(q, target, 3))
+    q.ret(Used=q.pure(me + "FitSpare", result="Used", Toilet=b))
+    q.fork(on_strip, 1450).ret(Used=True)
+    q = q.fork(no_spare, 1500)
+    q.x = 300
     wad = q.branch(igeq(q, held_by, 0))
     q.run(me + "Say", Text=c["texts"]["wadFirst"])
     q.ret(Used=True)
@@ -834,7 +1348,7 @@ def toilet_component(spec, toilet_bp):
     for name, value in {"Ids": [t["id"] for t in rows], "BaseTags": [u.Name(t["id"]) for t in rows],
                         "HingeTags": [u.Name(t["hinge"]) for t in rows], "LidTags": [u.Name(t["lid"]) for t in rows],
                         "ButtonTags": [u.Name(t["button"]) for t in rows], "PoolTags": [u.Name(t["pool"]) for t in rows],
-                        "Wait": 0.5}.items():
+                        "Wait": 0.5, "SpareHeld": -1, "Bits": [1 << k for k in range(len(spec["spares"]))]}.items():
         dflt.set_editor_property(name, value)
     return bp
 
@@ -855,18 +1369,22 @@ def build(spec):
             "card": plain_material("M_LundenToiletCard", col["card"], col["cardRoughness"]),
             "hole": plain_material("M_LundenToiletHole", col["hole"], col["holeRoughness"])}
     sounds = toilet_audio.build(PROJECT, spec["contract"]["toilet"]["refill"])
+    water = water_materials(spec["contract"]["water"])
+    mats.update(water, runMesh=run_mesh(spec["contract"]["water"], water["run"]))
     actor = toilet_actor(spec, mats, sounds)
     save(actor)
-    comp = toilet_component(spec, actor)
+    spares = spares_actor(spec, mats)
+    save(spares)
+    comp = toilet_component(spec, actor, spares)
     save(comp)
-    return actor, comp
+    return actor, spares, comp
 
 
 def main(argv):
     spec = read_spec()
     stamp = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + toilet_audio.SPEC.encode()
                            + json.dumps(spec, sort_keys=True).encode()).hexdigest()
-    have = [pp.ASSETS.load_asset(p) if pp.ASSETS.does_asset_exist(p) else None for p in (TOILET, COMPONENT)]
+    have = [pp.ASSETS.load_asset(p) if pp.ASSETS.does_asset_exist(p) else None for p in (TOILET, SPARES, COMPONENT)]
     if all(have) and all(pp.ASSETS.get_metadata_tag(a, SPEC_TAG) == stamp for a in have) and "--force" not in argv:
         for a in have:
             pp.compiled(a)
@@ -877,7 +1395,7 @@ def main(argv):
         for a in built:
             pp.ASSETS.set_metadata_tag(a, SPEC_TAG, stamp)
             save(a)
-    u.log(f"LUNDEN_TOILET_OK toilets={len(spec['toilets'])} ids={[t['id'] for t in spec['toilets']]} spec={stamp[:16]}")
+    u.log(f"LUNDEN_TOILET_OK toilets={len(spec['toilets'])} ids={[t['id'] for t in spec['toilets']]} spares={len(spec['spares'])} spec={stamp[:16]}")
 
 
 if __name__ == "__main__":

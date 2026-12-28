@@ -3080,7 +3080,7 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   once and kept (`LampAt`, again only when it streams out); a `GetAllActorsWithTag` per lamp at every compare scanned the
   world 38 times every 0.25 s, about 45 ms of one PIE frame in four and 90 ms while the PC was busy.
 - **What the save covers (#2336).** Per player today: place, look, name, moved loose and stored things, the hand and
-  inventory (#2626, #2614, #2615), coffee, plants, curtains, lifts and L1007's doors, windows, fronts, light switches and lamps (`KitchenValues`), the bestiary
+  inventory (#2626, #2614, #2615), coffee, plants, curtains, lifts, L1007's doors, windows, fronts, light switches and lamps and the toilets' lids, rolls and spares (#3382) (`KitchenValues`), the bestiary
   (`LundenBestiary-<id>` with its album photos `LundenBestiaryPhoto-<id>-<n>`, #2668) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. A ported feature
   with player state (the fridge #2814, life #2341–#2342, quests, score and statistics #2343, photos #2347) saves it in
   the active player's slot, or in a `<Name>-<id>` slot added to `RESET_SLOTS` when a reset drops it. The signed
@@ -4089,7 +4089,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 ## The toilets: lid, flush and paper (#3346)
 
 The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, `src/toiletpaper.js` #426).
-#3346 owns `/Game/Lunden/Toilet/`, `toilet-contract.mjs` and its JSON, `python/build_toilet.py`, `python/toilet_audio.py`,
+#3346 (with #3382's save, water and spares) owns `/Game/Lunden/Toilet/`, `toilet-contract.mjs` and its JSON, `python/build_toilet.py`, `python/toilet_audio.py`,
 `python/toilet_hand.py`, `tests/test_toilet.py` and the `Toilet` row of `player-extensions.json`.
 
 - **Data.** The export already makes each toilet one node (`int_toalettlocket_<level>_<x>_<z>`, kind `interactive`) with
@@ -4115,11 +4115,33 @@ The two toilets' lid, flush button and toilet paper (`src/toilet.js` #155/#321, 
   away over `TOILET_PAPER.swirl` s and counts `toiletPaper`. The roll and strip refuse "Släng pappret i toaletten först"
   while it is in the hand, and taking anything else into the hand drops it, as the web's `setHeld`. The sounds are
   baked by `toilet_audio.py` (flush, lid up, lid down); the paper's rustle and crumple are the drawings' waves.
-- **Deviations / not ported.** Nothing is saved: the lid starts shut and the roll full every game (the web keeps the
-  roll's sheets as a life item and swaps a spent roll for a HAVBÄCK spare, #557, which is not in Unreal; a spent roll stays
-  empty until the next game). The flush's swirl on the water and the water running down the bowl (#321), the strip's
-  perforation texture and the hand's grip round the wad are not built; the cleaning codes do not clear a wad in the
-  hand or the bowl. The visited flats' toilets (#574) are not ported.
+- **Kept (#3382).** `BP_LundenToilet.Restore` (at `Init`) reads the active player's `KitchenValues`
+  `l1007.toilet.<id>.lid` (1 open), `.used` (sheets taken off the roll) and `.hang` (sheets hanging) and sets the end pose
+  at once: no sound, nothing counted, as keep.js restores an open lid and the web's Items the roll and its strip
+  (`machine.hang`). Missing rows read 0: the lid down, the roll full. `Keep` (each `Step`) writes the three rows when
+  `Sig` (lid + 2 × hanging + 100 × left) changed and the strip is still. Återställ hemmet clears them.
+- **The flush's water (#3382, #321).** While `FlushT` < 1 `Water` runs `Flush.update`'s water: `Swirl`, the engine
+  plane attached to the water's own actor at `Init` (scale 2 over its unit disc, 1 mm up, so it drains and shrinks with
+  it), carries `M_LundenToiletSwirl` (additive, unlit): `swirl()`'s 256 px canvas (5 arms of 60 arcs) computed in a Custom
+  node from the plane's local position, custom primitive data 0 = glow (`0.55 × min(1, secs / 0.2) × sw`), 1 = the web's
+  `emissiveMap.rotation` (`-= dt × spin × (0.3 + 0.7 sw)`). `Run` shows `SM_LundenToiletRun` (`bowlGeo(ha, hb, 0.003,
+  waterDy − 0.02)`'s five rings, 48 segments, built from the contract's `water.run.rings`) in `M_LundenToiletRun`
+  (translucent, lit, two-sided, `6fc0e4` with emissive `2a6f90`): its opacity is `runlets()`, the same 40 seeded streaks
+  and 0.12 film, repeated 4 × 1 and scrolled down by data 1 (`offset.y += dt × runSpeed × (0.4 + 0.6 run)`), times data 0
+  (`0.85 × min(1, run)`). Both hide when the tank is full.
+- **Spare rolls (#3382, #557).** `BP_LundenToiletSpares` (spawned once at the world origin by `SpareSetup`) holds the
+  HAVBÄCK's five rolls (`interior.js` `door.toiletRolls`: the contract's `spares.at` in the cabinet's `frameMatrix('n')`,
+  placed from the door's hinge in `measurements.json` `interaction.storage` `högskåpet`) as `toiletRoll()`'s upright roll
+  with an E box each. With the door open, E on one takes it into the hand (`HeldRoll`, `ITEMS.toiletRoll.held`); E on
+  the cabinet's rolls with it puts it back; E on a toilet's roll with it fits it as `replaceTarget`, refused with
+  "Använd upp rullen först", "Riv av pappret först" or "Vänta tills pappret dragits ut"; the strip is blocked meanwhile.
+  A fitted place stays empty: `l1007.toilet.spares` keeps a bit per place until Återställ hemmet.
+- **Deviations / not ported.** The spent card core does not come into the hand (the web's `exchangeHand` gives it to
+  the hand for the bin), a spare in the hand is not saved and goes back to its place when something else is taken
+  (the web's Items hand keeps it), and the web's restocking of the rolls (`life.stock`) is only Återställ hemmet. The
+  strip's perforation texture and the hand's grip round the wad are not built; the cleaning codes do not clear a wad in
+  the hand or the bowl. The visited flats' toilets (#574) are not usable: the export bakes them into Hus L's structure
+  meshes (`hus-l.glb`, source `src/world.js (visitFlatParts)`), so they need an export change first.
 
 ```text
 node tools/unreal-engine/toilet-contract.mjs [--check]

@@ -7,12 +7,12 @@
 // when the web changed.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { TOILET as T, TOILET_PAPER as C, TOWEL_HOOKS } from '../../src/config.js';
+import { TOILET as T, TOILET_PAPER as C, TOWEL_HOOKS, HAVBACK, ITEMS } from '../../src/config.js';
 import { settleSources } from './contract-sources.mjs';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
-const files = ['src/toilet.js', 'src/toiletpaper.js', 'src/config.js', 'tools/unreal-engine/toilet-contract.mjs'];
+const files = ['src/toilet.js', 'src/toiletpaper.js', 'src/config.js', 'src/interior.js', 'src/keep.js', 'tools/unreal-engine/toilet-contract.mjs'];
 const sources = Object.fromEntries(files.map(path => [path, hash(read(path))]));
 
 // The lines the port follows; a change there must be looked at again.
@@ -25,7 +25,17 @@ const LINES = {
     'this.button.position.y = this.buttonY - (secs < 0.35 ? 0.004 : 0); // the button stays down a moment',
     'const k = this.t < 0.15 ? this.t / 0.15 : 1 - (this.t - 0.15) / 0.85;',
     'this.setLevel(F.drop * Math.max(0, k));',
-    'this.pool.scale.set(a * s * 1.02, 1, b * s * 1.02);'],
+    'this.pool.scale.set(a * s * 1.02, 1, b * s * 1.02);',
+    // #3382: the water seen while it flushes (#321): the swirl on the surface and the sheet running down the bowl
+    'const sheet = at(new THREE.Mesh(bowlGeo(ha, hb, 0.003, T.bowl.waterDy - 0.02), run), 0, rimY, bowlZ);',
+    'const run = secs < 0.25 ? secs / 0.25 : Math.max(0, 1 - (secs - F.run) / 1.2);',
+    'rm.opacity = 0.85 * Math.min(1, run);',
+    'rm.alphaMap.offset.y += dt * F.runSpeed * (0.4 + 0.6 * run);',
+    'this.sheet.visible = run > 0 && this.t < 1;',
+    'wm.emissiveMap.rotation -= dt * F.spin * (0.3 + 0.7 * sw);',
+    'wm.emissiveIntensity = this.t < 1 ? 0.55 * Math.min(1, secs / 0.2) * sw : 0;',
+    "const r = 8 + k * 2, th = arm * (Math.PI * 2 / 5) + k * 0.075;",
+    'const x = rnd() * w, len = h * (0.4 + rnd() * 0.6), y = rnd() * h, lw = 2 + rnd() * 4;'],
   'src/toiletpaper.js': [
     "get blocked() { return !!heldItem() || self.left <= 0 || self.hang >= C.hang; },",
     "get blockedText() { return heldItem() ? pack.busyText() : self.left <= 0 ? 'Rullen är slut' : 'Riv av pappret först'; },",
@@ -41,7 +51,15 @@ const LINES = {
     'this.model.scale.setScalar(Math.max(0.001, this.model.scale.x * (1 - dt * 1.2)));',
     'if (k >= 1) { this.hide(); this.pack.onThrown?.(this.sheets); }',
     "this.model.position.copy(t.flush.pool.getWorldPosition(new THREE.Vector3())).y += this.model.scale.x * 0.4;",
-    'this.model.scale.setScalar(C.wad[0] + (C.wad[1] - C.wad[0]) * Math.min(1, (sheets - 1) / (C.hang - 1)));'],
+    'this.model.scale.setScalar(C.wad[0] + (C.wad[1] - C.wad[0]) * Math.min(1, (sheets - 1) / (C.hang - 1)));',
+    // #3382: the spare rolls in the HAVBÄCK and swapping a spent roll for one (#557)
+    "const why=h=>{const spare=I.held();return spare?.type!=='toiletRoll'?'Hämta en reservrulle i högskåpet':spare.amount<=0?'Papphylsan är tom':h.left>0?'Använd upp rullen först':h.hang>0?'Riv av pappret först':h.anim>0?'Vänta tills pappret dragits ut':null;};"],
+  'src/interior.js': [
+    'const F = frame(B, r, \'n\'), yb = y0 + H.bottom, yt = yb + H.h, t = 0.016;',
+    'const hw=H.w/2-t-.004,zb=-H.d+.012;',
+    'door.toiletRolls={matrix:frameMatrix(F.dir,new THREE.Vector3(x,y0,z)),positions:[[-hw+.06,levels[0][0],zb+.07],[-hw+.06,levels[0][0],zb+.185],[-hw+.175,levels[0][0],zb+.07],[-hw+.06,levels[0][0]+.1,zb+.07],[-hw+.06,levels[0][0]+.1,zb+.185]]};'],
+  'src/keep.js': [
+    "const NOT_OPENABLE = new Set(['coffee', 'hob', 'hood', 'flush', 'grill', 'microwave']); // on/off things in world.lids: their own parts"],
   'src/main.js': [
     "else if (thing.kind === 'flush') { if (thing.toggle()) bump('flushes', 1, idOf(thing)); } // the toilet's flush button (#155)",
     "if (thing.isOpen) bump('lids', 1, idOf(thing));",
@@ -87,6 +105,29 @@ const holder = [
   { part: 'tip', shape: 'cylinder', axis: 'x', radius: 0.0075, length: 0.006, at: v3(s + C.dir * (C.rod - 0.003), C.y, az), material: 'steel' },
 ];
 
+// #3382: the flush's water (#321) in the toilet's frame. The sheet running down the bowl is toilet.js bowlGeo(ha, hb,
+// 0.003, waterDy - 0.02) at (0, rimY, bowlZ): rings [dy, x half axis, z half axis, dz, v] (48 segments, uv u = j / 48);
+// its alpha map is runlets(): 40 streaks drawn from the same seeded random numbers as the web's canvas (128 px square,
+// repeated 4 x 1 and scrolled down), then a 0.12 film. The swirl is swirl()'s 256 px canvas on the water's unit disc.
+const bowlZ = T.tankDepth + (T.depth - T.tankDepth) / 2 - 0.02, rimY = T.seatHeight - 0.06;
+const ha = (T.width / 2) * 0.72, hb = ((T.depth - T.tankDepth) / 2 + 0.01) * 0.72 * 0.95, inset = 0.003;
+const runRings = T.bowl.profile.filter(r => r[0] >= T.bowl.waterDy - 0.02 - 1e-6);
+const rings = runRings.map(([dy, sc, dz], i) => [r6(dy), r6(Math.max(0, ha * sc - inset)), r6(Math.max(0, hb * sc - inset)), r6(dz),
+  r6(1 - i / (runRings.length - 1))]);
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const streaks = Array.from({ length: 40 }, () => {
+  const x = rnd() * 128, len = 128 * (0.4 + rnd() * 0.6), y = rnd() * 128, lw = 2 + rnd() * 4, a = 0.7 + rnd() * 0.3;
+  return [r6(x), r6(y), r6(len), r6(lw), r6(a)];
+});
+// #3382: the spare rolls (#557): interior.js havback() puts five ITEMS.toiletRoll on the HAVBÄCK's bottom at
+// door.toiletRolls.positions, in frameMatrix('n', (x, y0, z)): web = (x - lx, y0 + ly, z - lz). (x, z) is the middle of the
+// front plane, which is where the door's hinge (measurements.json interaction.storage `högskåpet`, `closed`) stands
+// H.w / 2 to the east, and y0 is H.bottom + H.h / 2 under the hinge.
+const HT = 0.016, hw = HAVBACK.w / 2 - HT - 0.004, zb = -HAVBACK.d + 0.012, bottom = HAVBACK.bottom + HT;
+const spareAt = [[-hw + 0.06, bottom, zb + 0.07], [-hw + 0.06, bottom, zb + 0.185], [-hw + 0.175, bottom, zb + 0.07],
+  [-hw + 0.06, bottom + 0.1, zb + 0.07], [-hw + 0.06, bottom + 0.1, zb + 0.185]].map(p => v3(...p));
+
 const hex = n => n.toString(16).padStart(6, '0');
 const contract = {
   formatVersion: 1, sources,
@@ -116,7 +157,19 @@ const contract = {
     colours: { steel: hex(TOWEL_HOOKS.hook.color), steelMetalness: TOWEL_HOOKS.hook.metalness, steelRoughness: TOWEL_HOOKS.hook.roughness,
       paper: 'fbfaf6', paperRoughness: 0.95, card: 'b38b5d', cardRoughness: 0.9, hole: '2a2520', holeRoughness: 1 },
   },
-  texts: { wadFirst: 'Släng pappret i toaletten först', empty: 'Rullen är slut', tearFirst: 'Riv av pappret först' },
+  // #3382: the flush's water
+  water: {
+    run: { centre: v3(0, rimY, bowlZ), segments: 48, rings, repeat: 4, canvas: 128, streaks, film: 0.12,
+      colour: '6fc0e4', emissive: '2a6f90', roughness: 0.03, opacity: 0.85, rise: 0.25, fade: 1.2, run: F.run, speed: F.runSpeed },
+    swirl: { canvas: 256, arms: 5, strokes: 60, step: 2, first: 8, turn: 0.075, arc: 0.12, alpha: 0.75, width: [2, 0.12],
+      glow: 0.55, rise: 0.2, swirl: F.swirl, spin: F.spin },
+  },
+  spares: { cabinet: 'högskåpet', fromHinge: v3(-HAVBACK.w / 2, -(HAVBACK.bottom + HAVBACK.h / 2), 0), at: spareAt,
+    held: { at: [...ITEMS.toiletRoll.held.pos], rotation: [...ITEMS.toiletRoll.held.rot] } },
+  // #3382: kept in the player's save, as keep.js keeps the lid (an openable world.lids entry) and Items the rolls
+  save: { prefix: 'l1007.toilet.', lid: 'lid', used: 'used', hang: 'hang', spares: 'spares' },
+  texts: { wadFirst: 'Släng pappret i toaletten först', empty: 'Rullen är slut', tearFirst: 'Riv av pappret först',
+    useUp: 'Använd upp rullen först', waitPull: 'Vänta tills pappret dragits ut' },
   // main.js: `lids` when E opens a lid, `flushes` per flush (E on the button, or the paper thrown in), `toiletPaper` when
   // the thrown paper has swirled away
   stats: { lid: 'lids', flush: 'flushes', paper: 'toiletPaper' },
@@ -129,4 +182,4 @@ const bytes = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engin
 if (process.argv.includes('--check')) {
   if (stored !== bytes) throw new Error('Toilet contract is out of date: run node tools/unreal-engine/toilet-contract.mjs');
 } else fs.writeFileSync(output, bytes);
-console.log(`toilet-contract: refill ${T.refill} s, ${poolSamples.length} water samples, ${C.sheets} sheets of ${C.sheet} m, ${holder.length} holder parts`);
+console.log(`toilet-contract: refill ${T.refill} s, ${poolSamples.length} water samples, ${C.sheets} sheets of ${C.sheet} m, ${holder.length} holder parts, ${rings.length} run rings, ${spareAt.length} spares`);

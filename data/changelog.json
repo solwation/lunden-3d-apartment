@@ -1,4 +1,5 @@
 [
+  {"id": 2455, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet minns toaletterna lock och toapapper, en tom rulle kan bytas mot en reservrulle ur högskåpet och vattnet virvlar när du spolar.", "issues": [3382]},
   {"id": 2454, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet är tv:n och köksfläkten på eller av som du lämnade dem när du startar om.", "issues": [3381]},
   {"id": 2453, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet hittar du Pingping i djurboken när du kramar honom, andra spelare ser honom i dina armar och du kan sätta honom i sängen eller soffan.", "issues": [3383]},
   {"id": 2452, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ser skärmbilden i en felanmälan ut som det du ser på skärmen, utan svarta skuggor.", "issues": [3050]},

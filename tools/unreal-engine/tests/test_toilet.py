@@ -9,6 +9,12 @@ src/toiletpaper.js), with real E presses through the production hand (BPC_Lunden
    off into the hand as a wad; E on the roll with the wad in the hand is refused.
 5. E on the shut toilet with the wad throws it in: the lid opens (not counted), it flushes (`flushes` +1) and the wad
    swirls away (`toiletPaper` +1). The other toilet's lid counts as another thing (`things.lids` 2).
+6. #3382: while it flushes the water shows: the swirl's disc glows on the water and the sheet runs down the bowl; both
+   are gone once the tank is full.
+7. #3382: a spare roll from the open HAVBÄCK into the hand; on a roll with paper left it is refused ("Använd upp rullen
+   först"); on the spent roll it is fitted (full again, the place stays empty); one taken and put back returns.
+8. #3382: after a restart of Play In Editor the lids, the rolls' sheets, the strip hanging and the fitted spare are as
+   they were (the active player's save).
 
 Copy to Content/Python and run with run-tests.ps1 -WithRhi -FixedFps 20 -Filter Editor.Python.Lunden.test_toilet.
 Pictures and toilet-report.json go to Saved/Toilet3346. The save profile is temporary.
@@ -33,7 +39,9 @@ STATS = "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Toilet3346"
 BATH_SWITCH = "interact:light_fixture_l0_x204_z628"  # Badrum (measurements.json interaction.switches)
-u.AutomationScheduler.set_latent_command_timeout(600)
+SPARES = "/Game/Lunden/Toilet/BP_LundenToiletSpares.BP_LundenToiletSpares_C"
+CABINET = "interact:int_hogskapet_l0_x185_z724"  # the HAVBÄCK (measurements.json interaction.storage `högskåpet`)
+u.AutomationScheduler.set_latent_command_timeout(900)
 
 
 def ue(p):
@@ -48,7 +56,7 @@ def run():
         raise RuntimeError("Compose L_Lunden first")
     isolated = save_isolation.isolate()
     state, report = {}, {"checks": [], "pictures": []}
-    deadline = time.monotonic() + 540
+    deadline = time.monotonic() + 840
     OUT.mkdir(parents=True, exist_ok=True)
 
     def wait():
@@ -112,7 +120,7 @@ def run():
         report["pictures"].append({"name": name, "file": str(target), "camera": {"location": [loc.x, loc.y, loc.z],
                                    "rotation": [rot.pitch, rot.yaw, rot.roll]}})
 
-    try:
+    def session():
         levels.editor_request_begin_play()
         while True:
             game = editor.get_game_world()
@@ -120,7 +128,8 @@ def run():
             if pawn:
                 hands = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C"]
                 toil = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenToilet_C"]
-                if hands and hands[0].get_editor_property("HomeReady") and toil and toil[0].get_editor_property("Ready"):
+                if (hands and hands[0].get_editor_property("HomeReady") and toil and toil[0].get_editor_property("Ready")
+                        and toil[0].get_editor_property("SpareReady")):
                     break
             yield from wait()
         pc = pawn.get_controller()
@@ -134,6 +143,22 @@ def run():
             sky[0].call_method("UpdateSky")
         for switch in u.GameplayStatics.get_all_actors_with_tag(game, BATH_SWITCH):
             switch.call_method("OpenDoor")
+
+    def stand_world(feet, target, settle=0.4):
+        pawn, pc = state["pawn"], state["pc"]
+        height = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(feet.x, feet.y, feet.z + height + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from seconds(settle)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), target))
+        yield from seconds(0.25)
+
+    def toilets_now():
+        return sorted(u.GameplayStatics.get_all_actors_of_class(state["game"], u.load_class(None, TOILET)), key=lambda t: str(tv(t, "Id")))
+
+    try:
+        yield from session()
+        game, pc = state["game"], state["pc"]
 
         # 1. the toilets and the export's parts
         toilets = sorted(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, TOILET)), key=lambda t: str(tv(t, "Id")))
@@ -165,7 +190,8 @@ def run():
         check("E again shuts it, counting nothing", not tv(t0, "LidOpen") and abs(lid.get_actor_location().z - lid_z) < 0.5
               and counters().get("lids", 0) == before.get("lids", 0) + 1, now=lid.get_actor_location().z)
 
-        # 3. the flush
+        # 3. the flush (#3382: with the lid up, uncounted, so the picture shows the water)
+        t0.call_method("ToggleLid")
         button_z = tv(t0, "Button").get_actor_location().z
         pool_z = tv(t0, "Pool").get_actor_location().z
         yield from stand(t0, ue(T["flushBox"]["centre"]) + u.Vector(0, 0, 2), u.Vector(0, 80, 0))
@@ -179,7 +205,20 @@ def run():
         yield from seconds(0.6)
         check("the water drains", tv(t0, "Drop") > 0.03 and tv(t0, "Pool").get_actor_location().z < pool_z - 3,
               drop=tv(t0, "Drop"), pool=tv(t0, "Pool").get_actor_location().z)
+        swirl, run_sheet = t0.get_editor_property("Swirl"), t0.get_editor_property("Run")
+        report["water"] = {"glow": tv(t0, "SwirlGlow"), "angle": tv(t0, "SwirlAngle"), "run": tv(t0, "RunLevel"),
+                           "offset": tv(t0, "RunOffset"), "swirlAt": str(swirl.get_world_location()), "swirlScale": str(swirl.get_world_scale()),
+                           "pool": str(tv(t0, "Pool").get_actor_location())}
+        check("#3382: the water shows while it flushes: the swirl glows on the water, the sheet runs down the bowl",
+              swirl.is_visible() and tv(t0, "SwirlGlow") > 0.1 and tv(t0, "SwirlAngle") < 0 and run_sheet.is_visible()
+              and tv(t0, "RunLevel") > 0.5 and tv(t0, "RunOffset") > 0
+              and abs(swirl.get_world_location().z - tv(t0, "Pool").get_actor_location().z) < 1.0, **report["water"])
         yield from picture("flushing")
+        yield from stand(t0, u.Vector(0, 36, 25), u.Vector(0, 95, 0), 0.1)
+        yield from picture("flushing-bowl")
+        yield from stand(t0, u.Vector(0, 36, 25), u.Vector(0, 60, 0), 0.1)
+        yield from picture("flushing-close")
+        yield from stand(t0, ue(T["flushBox"]["centre"]) + u.Vector(0, 0, 2), u.Vector(0, 80, 0), 0.1)
         yield from press()
         check("a second press while the tank fills does nothing", tv(t0, "Flushes") == 1)
         yield from seconds(T["refill"])
@@ -187,6 +226,12 @@ def run():
         check("the water is back and the tank full; one flush counted", tv(t0, "Refill") == 0 and tv(t0, "Drop") < 1e-4
               and abs(tv(t0, "Pool").get_actor_location().z - pool_z) < 0.05 and c.get("flushes", 0) == before.get("flushes", 0) + 1,
               flushes=c.get("flushes"), drop=tv(t0, "Drop"))
+        check("#3382: and the water is still again", not swirl.is_visible() and not run_sheet.is_visible() and tv(t0, "SwirlGlow") == 0,
+              glow=tv(t0, "SwirlGlow"))
+        yield from stand(t0, u.Vector(0, 36, 25), u.Vector(0, 95, 0))
+        yield from picture("still-bowl")
+        t0.call_method("ToggleLid")
+        yield from seconds(0.8)
 
         # 4. the roll and the strip
         roll = ue(P["roll"]["axis"])
@@ -240,6 +285,78 @@ def run():
               and c.get("things.lids", 0) >= 2, lids=c.get("lids"), things=c.get("things.lids"))
         yield from picture("upstairs-lid-open")
         report["counters"] = {k: v for k, v in counters().items() if k in ("lids", "flushes", "toiletPaper", "things.lids", "things.flushes")}
+
+        # 7. the spare rolls in the HAVBÄCK
+        comp = state["comp"]
+        spares = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SPARES))
+        check("#3382: one BP_LundenToiletSpares", len(spares) == 1 and comp.get_editor_property("SpareGone") == 0)
+        spares = spares[0]
+        centres = list(spares.get_editor_property("Centres"))
+        cabinet = u.GameplayStatics.get_all_actors_with_tag(game, CABINET)
+        check("#3382: the spares stand in the HAVBÄCK", len(cabinet) == 1 and len(centres) == 5
+              and all((cc - cabinet[0].get_actor_location()).length() < 120 for cc in centres),
+              cabinet=cabinet[0].get_actor_location() if cabinet else None, centres=centres)
+        cabinet[0].call_method("OpenDoor")
+        yield from seconds(1.0)
+        floor = t0.get_actor_location().z
+        top = centres[4]  # the front roll on top (interior.js door.toiletRolls[4])
+        yield from stand_world(u.Vector(top.x - 25, top.y - 110, floor), top)
+        yield from picture("havback-spares")
+        yield from press()
+        check("#3382: E on a spare takes it into the hand", comp.get_editor_property("SpareHeld") == 4
+              and not spares.get_editor_property("Roll4").is_visible() and spares.get_editor_property("HeldRoll").is_visible(),
+              held=comp.get_editor_property("SpareHeld"))
+        yield from picture("spare-in-hand")
+        yield from stand_world(u.Vector(top.x - 25, top.y - 110, floor), top)
+        yield from press()
+        check("#3382: E on the cabinet's rolls with it puts it back", comp.get_editor_property("SpareHeld") == -1
+              and spares.get_editor_property("Roll4").is_visible())
+        yield from stand_world(u.Vector(top.x - 25, top.y - 110, floor), top)
+        yield from press()
+        check("#3382: and takes it again", comp.get_editor_property("SpareHeld") == 4)
+        t0.set_editor_property("Left", 1)
+        t0.call_method("Shape")
+        yield from stand(t0, roll_front, front + u.Vector(0, 70, 0), 0.2)
+        yield from press()
+        check("#3382: on a roll with paper left it is refused", comp.get_editor_property("SpareHeld") == 4 and tv(t0, "Refits") == 0
+              and tv(t0, "Left") == 1)
+        t0.set_editor_property("Left", 0)
+        t0.call_method("Shape")
+        yield from picture("roll-spent")
+        yield from stand(t0, roll_front, front + u.Vector(0, 70, 0), 0.2)
+        yield from press()
+        check("#3382: on the spent roll it is fitted: full again, its place in the cabinet empty", tv(t0, "Refits") == 1
+              and tv(t0, "Left") == P["sheets"] and comp.get_editor_property("SpareHeld") == -1
+              and comp.get_editor_property("SpareGone") == 16 and not spares.get_editor_property("Roll4").is_visible()
+              and comp.get_editor_property("SpareSaves") >= 1, left=tv(t0, "Left"), gone=comp.get_editor_property("SpareGone"))
+        yield from picture("roll-fitted")
+
+        # 8. kept over a restart: t0's lid open (the wad's throw), t1's lid open, t1 with a sheet hanging and paper used
+        yield from stand(t1, roll_front, front + u.Vector(0, 70, 0), 0.2)
+        yield from press()
+        yield from seconds(P["pullTime"] + 0.4)
+        kept = {str(tv(t, "Id")): {"lid": tv(t, "LidOpen"), "left": tv(t, "Left"), "len": round(tv(t, "Len"), 3)} for t in (t0, t1)}
+        report["kept"] = kept
+        check("#3382: the toilets wrote their state", tv(t0, "Keeps") >= 1 and tv(t1, "Keeps") >= 1 and kept[str(tv(t1, "Id"))]["left"] == P["sheets"] - 1,
+              keeps=[tv(t0, "Keeps"), tv(t1, "Keeps")], kept=kept)
+        levels.editor_request_end_play()
+        while editor.get_game_world():
+            yield from wait()
+        yield from session()
+        game = state["game"]
+        again = toilets_now()
+        now = {str(tv(t, "Id")): {"lid": tv(t, "LidOpen"), "left": tv(t, "Left"), "len": round(tv(t, "Len"), 3)} for t in again}
+        report["restored"] = now
+        comp = state["comp"]
+        spares = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SPARES))[0]
+        check("#3382: after a restart the lids, the sheets and the strip are as they were", now == kept
+              and all(tv(t, "Loaded") and abs(tv(t, "LidT") - (1 if tv(t, "LidOpen") else 0)) < 1e-6 for t in again), kept=kept, now=now)
+        check("#3382: and the fitted spare's place is still empty", comp.get_editor_property("SpareGone") == 16
+              and not spares.get_editor_property("Roll4").is_visible() and spares.get_editor_property("Roll0").is_visible(),
+              gone=comp.get_editor_property("SpareGone"))
+        state["pawn"] = u.GameplayStatics.get_player_character(game, 0)
+        yield from stand(again[0], u.Vector(0, 38, 42), u.Vector(0, 95, 0))
+        yield from picture("restored-lid-open")
         u.log("LUNDEN_TOILET_OK")
     finally:
         (OUT / "toilet-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
