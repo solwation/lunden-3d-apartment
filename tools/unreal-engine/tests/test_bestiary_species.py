@@ -264,7 +264,20 @@ def run():
 
         world_wall.set_actor_location(FAR, False, True)
         looked = time.monotonic()
-        yield from wait_for(lambda: duck_id in seen_ids(book), 4, "the mallard in plain sight to be recorded")
+        placed = duck.get_actor_location()
+        try:
+            # #3119: counted in game time (several observeSeconds ticks), so a slow, hitching PIE frame rate on a shared GPU
+            # does not run out the wait before the book's timer has had its turns; the wall clock only stops a hang.
+            until = u.GameplayStatics.get_time_seconds(world) + 4
+            yield from wait_for(lambda: duck_id in seen_ids(book) or u.GameplayStatics.get_time_seconds(world) > until,
+                                40, "the mallard in plain sight to be recorded")
+            need(duck_id in seen_ids(book), "Timed out waiting for the mallard in plain sight to be recorded")
+        except RuntimeError as error:
+            now = book.call_method("Visible", (duck, float(aims["river-duck:0"])))
+            moved = duck.get_actor_location()
+            raise RuntimeError(f"{error}: visible {list(now[:2])}, candidate {duck in list(book.get_editor_property('Actors'))}, "
+                               f"duck moved {[round(moved.x - placed.x), round(moved.y - placed.y), round(moved.z - placed.z)]} cm, "
+                               f"eye {list(map(round, [eye.x, eye.y, eye.z]))}, game time {u.GameplayStatics.get_time_seconds(world):.2f}")
         result["mallard"]["seenAfterMs"] = round((time.monotonic() - looked) * 1000)
         for other in same:
             other.set_actor_hidden_in_game(False)
