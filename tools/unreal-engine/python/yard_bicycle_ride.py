@@ -388,6 +388,17 @@ def view_and_dismount(bp, params):
     point = vector(g, "Add", g.get("Feet"), scale(g, side, p["Distance"]))
     ground = g.run(ME + "RideGround", Feet=point, Up=params["standDrop"], Down=params["standDrop"])
     require_safe(g, pp.out(ground, "Safe"))
+    # #3113 (Player.bikeStanding): the web also tries the way from the rider to the spot (bikeClear every BICYCLE.step),
+    # so a railing between them refuses the spot even where the ground beyond it is free. Here the standing capsule is
+    # traced along that way, its bottom lifted by the stand drop so a kerb the spot may stand on does not count.
+    capsule = g.get("CapsuleComponent", CHARACTER, g.get("Rider"))
+    lift = params["standDrop"] / 2
+    start = vector(g, "Add", position(g), xyz((0, 0, lift)))
+    end = vector(g, "Add", pp.out(ground, "Ground"), vertical(g, number(g, "Add", g.get("CentreHeight"), lift)))
+    way = g.run(TRACE + "CapsuleTraceSingle", Start=start, End=end,
+                Radius=g.pure("CapsuleComponent:GetScaledCapsuleRadius", capsule),
+                HalfHeight=minus(g, g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", capsule), lift), **options(g))
+    require_safe(g, g.op("Not_PreBool", A=pp.out(way, "ReturnValue")))
     move = g.run(ME + "RideReposition", Ground=pp.out(ground, "Ground"))
     g.ret(Safe=pp.out(move, "Safe"))
 

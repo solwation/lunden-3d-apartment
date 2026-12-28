@@ -7506,7 +7506,8 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   rack to the measured exit (only that bike's parts move); a held thing leaves the hand while riding and is back after
   the dismount (`HideHeld`, then `Take` of the same item); W/S, A/D ride as #2357; each step traces the ground under
   both wheels (`wheelRear` / `wheelFront`) and pitches the frame between them up to `maxTilt`; E puts the rider down at
-  `BICYCLE.stand` either side where the ground is safe, else (#2357, `bicycleSavePlace`) back where they stood to get on
+  `BICYCLE.stand` either side where the ground is safe and (#3113, `bikeStanding`'s way there) the standing capsule,
+  its bottom lifted by `standDrop`, can be traced from the rider to the spot, so a railing between refuses it; else (#2357, `bicycleSavePlace`) back where they stood to get on
   (`MountFrom`, Mount's `riding.lastStanding`) when that spot still has its ground and room for the standing capsule
   (`TrySaved`); the bike stays where it was left until the level loads again. Bicycles and scooters share it.
 - **Turning parts, crests and the line (#3033).** `bicycle_parts.py` cuts each bike's ride copy at build time: the
@@ -7535,7 +7536,8 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   `tests/test_bicycles.py` (`-WithRhi`): three other yard bikes (one with the basketball in the hand, one also taken
   down the courtyard ramp): the stock pick and E, the measured exit, only that bike moving, the ride with both wheels'
   ground gap measured against a trace, the pitch on the ramp, the refused dismount between the ramp's walls (the saved
-  place moved away for the check), the
+  place moved away for the check), at the ramp's foot (#3113: the spots east beyond the railing refused along its
+  lowest 1.7 m, in the middle and beside the railing, and E keeping the rider on in the middle), the
   dismount distance, walking again, the held thing stowed and back, and a restart putting every ridden bike back.
   `tests/test_yard_bicycle.py` (#2357) keeps the Hus L bike's route. Results:
   [docs/verification/2702/](../verification/2702/README.md). `tests/test_bicycle_motion.py` (#3033, `-WithRhi`): the

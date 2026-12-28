@@ -298,6 +298,45 @@ def bicycles_test():
             row["slope"]["dismountRefusedOnRamp"] = bool(get("Active"))
             row["slope"]["riderAfterE"] = xyz(rider.get_actor_location())
             require(get("Active"), f"{area}: E between the ramp's walls must keep the rider on the bike")
+            # #3113: along the ramp's lowest metres the ground east of its railing is free and within the stand drop, but the
+            # railing stands between: the web's bikeStanding tries the way there step by step and refuses every spot beyond
+            # it. In the ramp's middle no side is safe, so E keeps the rider on (the saved place taken away again); close
+            # beside the railing (where the bike can roll as well) the spots east are refused, the west ones are open ramp.
+            foot = row["slope"]["foot"] = []
+            for fx, y in [(x, y) for y in (1330.0, 1292.0, 1250.0, 1210.0, 1170.0)] + [(1300.0, y) for y in (1339.0, 1270.0, 1190.0)]:
+                top = u.Vector(fx, y, 300)
+                response = u.SystemLibrary.line_trace_single(world, top, top - u.Vector(0, 0, 600), u.TraceTypeQuery.ECC_VISIBILITY,
+                                                            False, list(get("TraceIgnore")) + [get("Bike")], u.DrawDebugTrace.NONE, True)
+                response = response[-1] if isinstance(response, tuple) and response[0] else (response if not isinstance(response, tuple) else None)
+                at = response.to_tuple()[4]
+                rider.set_actor_location(at + u.Vector(0, 0, get("CentreHeight")), False, True)
+                placed = cycle.call_method("TryRideStep", (at, -90.0, 0.0))
+                require(placed, f"{area}: the bike could not stand at the ramp's foot {xyz(at)}")
+                controller.set_control_rotation(u.Rotator(pitch=-12, yaw=-90))
+                cycle.set_editor_property("Heading", -90.0)  # (down the ramp: its sides are east and west)
+                cycle.set_editor_property("Speed", 0.0)
+                yield from frames(.1, 2)
+                cycle.set_editor_property("Speed", 0.0)
+                spot = {"x": fx, "y": y, "feet": xyz(get("Feet")), "east": {}}
+                foot.append(spot)
+                for d in CONTRACT["dismount"]["standCm"]:
+                    before = rider.get_actor_location()
+                    safe = cycle.call_method("TryStand", (float(d),))
+                    safe = safe[0] if isinstance(safe, tuple) else safe
+                    spot["east"][str(d)] = [bool(safe), xyz(rider.get_actor_location())]
+                    require(not safe and (rider.get_actor_location() - before).length() < 1,
+                            f"{area}: the spot {d} cm east, beyond the ramp's railing, must be refused: {spot}")
+                if fx != x:
+                    continue
+                cycle.set_editor_property("MountFrom", u.Vector(saved.x, saved.y, saved.z + 5000))
+                yield from input_key("E", .075)
+                cycle.set_editor_property("MountFrom", saved)
+                spot["kept"], spot["riderAfterE"] = bool(get("Active")), xyz(rider.get_actor_location())
+                require(get("Active"), f"{area}: E at the ramp's foot by its railing must keep the rider on the bike: {spot}")
+                if y == 1250.0:
+                    controller.set_control_rotation(u.Rotator(pitch=-8, yaw=-20))  # (toward the railing and the free ground beyond)
+                    yield from frames(.15)
+                    yield from shot(f"{area}-ramp-foot-refused")
             controller.set_control_rotation(u.Rotator(pitch=-12, yaw=-90))
             yield from input_key("W", 1.0, 4)
             row["slope"]["after"] = xyz(get("Feet"))

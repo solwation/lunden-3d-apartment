@@ -1,4 +1,5 @@
 [
+  {"id": 2438, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan man inte längre kliva av cykeln genom räcket längst ned på innergårdens ramp.", "issues": [3113]},
   {"id": 2437, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet syns hjärtat framför livet på en beväpnad medspelares namnskylt.", "issues": [3081]},
   {"id": 2436, "date": "2026-12-28", "platform": "unreal", "group": "ponies", "text": "I en kommande version av spelet frustar, gnäggar och trampar ponnyerna i hagen, deras andedräkt syns när det är kallt och de betar ner det höga gräset i hagen.", "issues": [2951]},
   {"id": 2435, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet hamnar en teckning som du tejpar på kylskåpet eller frysen aldrig över lapparna där.", "issues": [3074]},
