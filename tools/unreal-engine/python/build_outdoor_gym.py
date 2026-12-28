@@ -54,6 +54,7 @@ CAMERA = "/Script/Engine.PlayerCameraManager"
 CHARACTER = "/Script/Engine.Character"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
+SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"  # #3011: GymWire, GymRoot, GymYaw (build_network.py: row 20, `gx`)
 PEER = "/Game/Lunden/Network/BP_LundenPeer"  # #3011: PeerId, GymKind, GymPhase (peer_gym.py), its drawn body (Figure)
 RIG = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar"  # (HeightScale: the web's avatar.object.scale.y)
@@ -71,7 +72,7 @@ METHODS = ("InputAllowed", "ClearSight", "AimStation", "Rustle", "Begin", "Glide
 EPS_CM = 1e-6  # (the web's 1e-8 m of a finished round, in cm)
 STATE = {"Station": pp.INT, "Alpha": pp.REAL, "FromLocation": pp.VEC, "FromRotation": pp.ROT, "StandLocation": pp.VEC,
          "SavedPitchMin": pp.REAL, "SavedPitchMax": pp.REAL, "SavedYawMin": pp.REAL, "SavedYawMax": pp.REAL,
-         "Level": pp.REAL, "Peaked": pp.BOOL, "Cooldown": pp.REAL, "Reps": pp.INT, "Counted": pp.INT, "Sessions": pp.INT,
+         "Level": pp.REAL, "LifterScale": pp.REAL, "Peaked": pp.BOOL, "Cooldown": pp.REAL, "Reps": pp.INT, "Counted": pp.INT, "Sessions": pp.INT,
          "LogBase": pp.VEC, "LastLine": pp.STRING, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL, "BestIndex": pp.INT, "BestAlong": pp.REAL,
          "Distance": pp.REAL, "Intent": pp.REAL, "CurrentYaw": pp.REAL,  # (#3011: the walk along a route, cm; the view's yaw)
          "Watched": pp.BOOL, "WatchedId": pp.STRING, "WatchedPhase": pp.REAL, "WatchedScale": pp.REAL}  # (#3011: Observe's presser)
@@ -262,6 +263,14 @@ def begin(bp):
     g.set("Station", p["Index"])
     first_eye = g.op("Multiply_IntInt", A=p["Index"], B=SAMPLES)
     g.run(ME + "Rustle", At=g.item(g.get("Eyes"), first_eye))
+    # RefreshProfile only updates the network's cached scale while connected to a launcher bridge.
+    # Rest captures the figure's scale when settling in, also when playing alone.
+    g.set("LifterScale", 1.0)
+    network = g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(NETWORK))
+    g.branch(inputs.valid(g, network))
+    wire = pp.cast_component(g, network, NETWORK)
+    code = g.pure(SAVE + ":GetLookCode", result="LookCode")
+    g.set("LifterScale", g.pure(pp.class_path(NETWORK) + ":LookScale", wire, result="Scale", Code=code))
 
 
 def limits(bp):
@@ -437,11 +446,7 @@ def pose(bp):
           NewLocation=g.op("Subtract_VectorVector", A=eye, B=g.op("MakeVector", X=0, Y=0, Z=g.get("BaseEyeHeight", "/Script/Engine.Pawn", who))))
     g.branch(g.op("EqualEqual_IntInt", A=g.get("Station"), B=g.get("LogStation")))
     g.branch(inputs.valid(g, g.get("Log")))
-    network = g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(NETWORK))
-    unscaled = g.fork(g.branch(inputs.valid(g, network)), 550)
-    move_log(unscaled, unscaled.get("Level"), 1.0)
-    wire = pp.cast_component(g, network, NETWORK)
-    move_log(g, g.get("Level"), g.get("BodyScale", pp.class_path(NETWORK), wire))
+    move_log(g, g.get("Level"), g.get("LifterScale"))
 
 
 def move_log(g, phase, scale):
@@ -601,7 +606,7 @@ def send_pose(bp):
     idle.set("GymWire", "", net, wire)
     st = g.get("Station")
     level = g.op("FClamp", Value=g.get("Level"), Min=0, Max=1)
-    scale = g.get("BodyScale", net, wire)
+    scale = g.get("LifterScale")
     vec = lambda name, k: g.op("Multiply_VectorFloat", A=g.item(g.get(name), st), B=k)  # noqa: E731
     fixed = g.op("Add_VectorVector", A=g.op("Add_VectorVector", A=g.item(g.get("RootBase"), st), B=vec("RootCycle", level)),
                  B=g.op("Add_VectorVector", A=vec("RootScale", scale), B=vec("RootBoth", g.op("Multiply_DoubleDouble", A=level, B=scale))))
@@ -724,7 +729,7 @@ def build_blueprint(spec, contract, rest_limits, board):
              "ObserverReach": pp.REAL,
              **{f"Root{k}": pp.array(pp.VEC) for k in ("Base", "Cycle", "Scale", "Both")}}
     pp.variables(bp, {**kinds, **STATE, "Log": inputs.ACTOR, "Board": pp.BP.get_object_reference_type(board)})
-    for name in ("Log", "Station", "Level", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw",
+    for name in ("Log", "Station", "Level", "LifterScale", "Peaked", "Cooldown", "Reps", "Counted", "Sessions", "Alpha", "Distance", "Intent", "CurrentYaw",
                  "LogBase", "LogLift", "Watched", "WatchedId", "WatchedPhase", "WatchedScale"):
         pp.BP.set_blueprint_variable_instance_editable(bp, name, True)  # (the PIE test reads and plays the state)
     pad_input.add_pad_active(bp)

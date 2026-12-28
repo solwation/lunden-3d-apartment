@@ -7,8 +7,8 @@
    the look's GymAlpha 1 and both hands of the drawn figure on the web's targets (halfway up, gym-contract.json hands);
    "gx id 4 1" moves them to the dips' bars; "gx id 0 0" lets go and the hands drop back.
 3. The shared bench-press log (src/outdoorgym.js observe): a remote presser ("gx id 7 phase") at the press's root lifts
-   the log to LogBase + phase × LogLift × its height scale (the local press's Pose at that level, LogBase + level ×
-   LogLift, for a figure of scale 1; within 0.5 cm); of two pressers the lower id (as JavaScript's string <) wins, even
+   the log to LogBase + phase × LogLift × its height scale (within 0.5 cm). A tall presser lies with their head back
+   and feet forward, and a local press with the same profile uses that scale offline. Of two pressers the lower id wins even
    when it came later; phase 0 and kind 0 leave the log at rest, so does a presser 3 m from the log; and the own press
    wins over a remote one.
 Writes Saved/GymPose3011/result.json and (with an RHI) pictures; logs LUNDEN_GYM_POSE_TEST_OK.
@@ -122,7 +122,6 @@ def run():
         gym = yield from until(lambda: (u.GameplayStatics.get_all_actors_with_tag(world, "lunden:outdoor-gym") or [None])[0], 20, "gym")
         store = u.get_default_object(u.load_class(None, SAVE))
         store.call_method("SetLookCode", (LOOK, world))
-        network.call_method("RefreshProfile")
         sky = (u.GameplayStatics.get_all_actors_with_tag(world, "lunden:sky") or [None])[0]
         if sky:
             sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 15, "Hour": 14, "TimeScale": 0,
@@ -151,7 +150,7 @@ def run():
             yield from press(world, pc, "F")
         sent = network.call_method("LocalFrame").split("\n")
         level = gym.get_editor_property("Level")
-        scale = network.get_editor_property("BodyScale")
+        scale = gym.get_editor_property("LifterScale")
         result["sent"] = {"rows": len(sent), "row20": sent[-1] if sent else None, "level": level, "scale": scale,
                           "feet": sent[3:6] if len(sent) > 6 else None, "yaw": sent[6] if len(sent) > 6 else None}
         if check(len(sent) == 20, f"training sends 20 rows ({len(sent)})"):
@@ -236,8 +235,7 @@ def run():
         lift = gym.get_editor_property("LogLift")
         reach = CONTRACT["observer"]["reachCm"]
         store.call_method("SetLookCode", (BENCH_LOOK, world))
-        network.call_method("RefreshProfile")
-        local_scale = network.get_editor_property("BodyScale")
+        local_scale = 200 / 175  # expected from the selected 200 cm profile, without a launcher connection
         lying = root_of(CONTRACT["poses"]["press"], .5, local_scale)
         yield from place(world, pawn, u.Vector(*bench["entry"]))
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), base))
@@ -307,6 +305,7 @@ def run():
         yield from until(lambda: gym.get_editor_property("Station") == press_station and gym.get_editor_property("Alpha") >= 1, 4, "bänkpress")
         for _ in range(5):
             yield from press(world, pc, "F")
+        check(abs(gym.get_editor_property("LifterScale") - local_scale) < .001, "the offline gym reads the chosen profile height")
         own = log.get_actor_location().z - base.z
         level = gym.get_editor_property("Level")
         want = level * lift * local_scale
