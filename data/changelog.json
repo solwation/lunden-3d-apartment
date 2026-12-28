@@ -1,4 +1,5 @@
 [
+  {"id": 2459, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har vägskyltarna sin text, solpanelerna sitt rutnät och garageporten sina räfflor.", "issues": [2362]},
   {"id": 2458, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet går toaletterna i grannlägenheterna att använda: du kan fälla upp locket och spola.", "issues": [3387]},
   {"id": 2457, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan du ta med dig brödpåsen fast det finns skivor kvar: högerklicka på den.", "issues": [3380]},
   {"id": 2456, "date": "2026-12-28", "text": "Spelet visar inte längre bara blå himmel och hoppar tillbaka till startmenyn när du trycker på Spela på en långsammare dator.", "issues": [3386]},

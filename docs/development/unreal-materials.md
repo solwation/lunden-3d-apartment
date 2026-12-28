@@ -1,8 +1,8 @@
 # Surface materials per exported zone (#2362)
 
-Part 1 of [#2362](https://github.com/solwation/lunden-3d-apartment/issues/2362): what the web export of
-`90bac7150` draws and how the Unreal import treats it. Read from the export and the code only; no editor, browser or
-picture comparison was run, so "covered" means a treatment exists, not that it looks like the web.
+[#2362](https://github.com/solwation/lunden-3d-apartment/issues/2362): what the web export of `6bf2a5e2c` draws and
+how the Unreal import treats it. The table is read from the export and the code, so "covered" means a treatment exists;
+the ten views under "Compared pictures" were also looked at, web and Unreal from the same eye (editor, not a package).
 
 Regenerate the table with
 
@@ -48,10 +48,10 @@ Cells: material keys / triangles.
 | l1007-entre | grass | 1 / 7 |  |  |  |  | GrassTerrain |
 | l1007-entre | paving/asphalt | 2 / 36 |  |  |  |  | Asphalt, SitePaving |
 | l1007-entre | plain |  |  |  | 1 / 91 |  |  |
-| hus-l | solar |  |  |  |  | 1 / 144 |  |
+| hus-l | solar |  |  | 1 / 144 |  |  |  |
 | hus-l | roof felt/tile | 1 / 24 |  |  |  |  | RoofFeltHusL |
 | hus-l | brick | 1 / 1430 | 1 / 120 |  |  |  | FacadeBrick |
-| hus-l | render |  |  |  |  | 1 / 5338 |  |
+| hus-l | render |  | 1 / 5338 |  |  |  |  |
 | hus-l | paving/asphalt | 1 / 260 |  |  |  |  | ExposedPatioPaving, PatioPaving |
 | hus-l | wood |  |  | 1 / 68 |  |  |  |
 | hus-l | mirror |  |  |  | 1 / 48 |  |  |
@@ -65,12 +65,12 @@ Cells: material keys / triangles.
 | hus-l | plain | 5 / 35440 |  |  | 28 / 46092 |  | CeilingPaint, DoorPaint, FramePaint, RiserPaint, WallPaint |
 | kvarteret | roof felt/tile | 1 / 198 |  |  |  |  | RoofFeltAHus |
 | kvarteret | brick | 2 / 1059 |  |  |  |  | BrickHistoric, FacadeBrickAHus |
-| kvarteret | render |  |  |  |  | 1 / 28452 |  |
+| kvarteret | render |  | 1 / 28452 |  |  |  |  |
 | kvarteret | paving/asphalt |  |  |  | 1 / 6 |  |  |
 | kvarteret | glass/translucent | 2 / 2496 |  | 1 / 182 | 1 / 84 |  | SiteGlass, StairwellGlass |
 | kvarteret | metal |  | 3 / 4168 |  | 16 / 108540 |  |  |
 | kvarteret | unlit sign/lamp | 2 / 33092 |  | 47 / 17844 | 30 / 101684 |  | StairwellLight |
-| kvarteret | textured (other) |  | 1 / 10 | 1 / 792 |  | 1 / 60 |  |
+| kvarteret | textured (other) |  | 1 / 10 | 2 / 852 |  |  |  |
 | kvarteret | vertex-coloured (other) |  |  |  | 1 / 576 |  |  |
 | kvarteret | plain |  |  |  | 8 / 19052 |  |  |
 | gard | gravel | 1 / 6 | 1 / 6346 |  |  |  | GravelCourtyard |
@@ -91,7 +91,7 @@ Cells: material keys / triangles.
 | omgivning | wood |  | 1 / 228 |  | 1 / 384 |  |  |
 | omgivning | glass/translucent |  |  |  | 2 / 18 |  |  |
 | omgivning | metal |  | 11 / 233636 | 1 / 16 | 10 / 52576 |  |  |
-| omgivning | textured (other) |  |  |  | 1 / 288 | 3 / 128 |  |
+| omgivning | textured (other) |  |  | 7 / 128 | 1 / 288 |  |  |
 | omgivning | plain | 1 / 60 |  |  | 10 / 5033 |  | StreetZebra |
 | vegetation | textured (other) |  |  | 3 / 138950 |  | 3 / 199992 |  |
 | vegetation | plain |  |  |  | 2 / 5492 |  |  |
@@ -116,7 +116,7 @@ Cells: material keys / triangles.
 
 Two `map missing` rows are handled after the import: the `vegetation` leaf cards (`build_vegetation.py` samples the
 source atlas) and the lit mirror glass `std_ffffff_r30_m10_e262626_tex` in `l1007` (`mirror_glass.py`). The others
-are listed under "Already an open line or issue" or "Missing treatment".
+are listed under "Already an open line or issue".
 
 ## Covered
 
@@ -132,39 +132,37 @@ A treatment exists and was delivered by an earlier issue (not re-photographed he
 
 ## Already an open line or issue
 
-- Solar panels without their cell grid: line `#2788` in [#3096](https://github.com/solwation/lunden-3d-apartment/issues/3096).
-  The cause is visible here: `solar-cell-colour` is a `map missing` surface in `hus-l`.
-- The sign by the park path is blank: line `#3244` in #3096 (one of the signs under "Missing treatment").
-- Miele display without its picture (`std_ffffff_r20_m0_effffff_tex`): line `#2582` in #3096.
+- Miele display without its picture (`std_ffffff_r20_m0_effffff_tex`): line `#2582` in
+  [#3096](https://github.com/solwation/lunden-3d-apartment/issues/3096).
 - Comments on #2362 itself: stair wood, entrance bench grain, palm trunk bark (bump maps are not exported: tree trunks
-  in `vegetation` too), campus window glass, L1004/L1201 taps, sinks and windows. Their current state was not checked.
+  in `vegetation` too), campus window glass, L1004/L1201 taps, sinks and windows. Their current state was not checked; they are a line in #3096.
 - River tree shadows [#2718](https://github.com/solwation/lunden-3d-apartment/issues/2718); round living-room mirror
   `#2770`, puddle cover `#2797`, steel room reflections and the black neighbour roof's stripes (rows in
   [#3095](https://github.com/solwation/lunden-3d-apartment/issues/3095) and #3096).
 
-## Uncertain: needs a web and Unreal picture
+## Compared pictures
 
-Ranked. Positions are web coordinates (x east, z south, y up, metres), derived from mesh bounds and not tried.
+15 July 13:00, clear, 960 x 600: `tests/surface-views.json`, `tests/surface-views-web.cjs` (web half and the camera
+poses; `&warm`, or the first view hangs on a weak GPU) and `tests/test_surface_views.py` (Unreal half, `-WithRhi`).
+Pictures: `docs/verification/2362/`, web to the left.
 
-| # | Zone and object | Question | Eye (x, y, z), view |
-| --- | --- | --- | --- |
-| 1 | `hus-l` upper white render; `kvarteret` A-C slabs and sills | is Unreal whiter than the web (see below) | (-14, 1.7, -14), south and up, day |
-| 2 | `omgivning` standing-seam roof (6 triangles) | do the seams and dull metal read | (-35, 1.7, 75), west and up |
-| 3 | `utegym` gravel, timber, padding, steel | textured and vertex-coloured Interchange surfaces, no earlier pair known | (-128, 1.7, 33), west |
-| 4 | `gard` gravel and boule court | grain and relief close up | (-18, 1.7, 24), west, 25 degrees down |
-| 5 | `kvarteret` A-C light metal sheet and slatted rails | flat metal without the web's environment reflection | (-30, 1.7, 5), south, low sun |
-| 6 | `omgivning` concrete bridge | the web's bump relief is not exported | (40, -1.5, 130), west |
+| View | Result |
+| --- | --- |
+| `white-render-l`, `white-render-abc` | the white render and the sills match the web |
+| `street-sign`, `cycle-sign` | the signs have their pictures |
+| `solar-roof` | the panels have their cell grid, slightly fainter; the roof felt's seams are dark lines, light ridges on the web (line in #3096) |
+| `garage-door` | the ribs are there; the door is brighter (line in #3095) |
+| `standing-seam` | the seam roof is not visible from this eye, so it is not judged; the villa's brick is redder with darker bands (#3096) |
+| `gym` | timber, steel and path match; the gravel is less speckled (#3096) |
+| `yard-gravel` | the gravel matches; the brick paving lacks the web's varied stones (#3096) |
+| `bridge` | matches; the missing concrete relief is not noticeable at this distance |
 
-## Missing treatment: fixed in the export, not yet confirmed
-
-The four gaps found in part 1 are changed in the export and the map. The table above and the lists still describe the
-`90bac7150` export: no export with the change has been checked yet. Rerun the script on the next CI export; the
-affected `map missing` rows of `hus-l`, `kvarteret` and `omgivning` should become `GLB texture` or `flat factors`.
+## Fixed in the export (#2362, 2026-12-28)
 
 1. **White render** (`hus-l`, `kvarteret`): `renderMaterial` (`src/rendersurface.js`) divides the colour by the grain
    map's linear mean (about 0.81). The export now folds that mean back into the factor and marks the material
    `mapMean`; the faint grain itself stays unexported. The keys changed to `std_f2efe7_r110_m0_vc_tex` and
-   `std_f0efeb_r99_m0_vc_tex_ds` (expected from `HUS_L.render` and the site frame colour), in
+   `std_f0efeb_r99_m0_vc_tex_ds`, in
    [material-map.json](../../tools/unreal-engine/material-map.json) and `start_night.py`. Line `#2779` in #3096 (a
    light, striped Hus L surface) may be related; not checked.
 2. **Road signs** (`omgivning`): the sign materials in `src/street.js`, `src/busstop.js` and `src/streetsigns.js` carry
