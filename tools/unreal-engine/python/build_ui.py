@@ -1937,15 +1937,22 @@ def menu(extensions, privacy, help_spec):
     side.x, side.y = 600, 500
     side.run("/Script/UMG.Button:SetStyle", target=p["Button"], InStyle=side.get("SegmentOff"))
 
-    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns
+    # ShowBoards(Status, Tasks, Medals): the start page's top list, the launcher's lines "1. Namn  ·  12" in two columns.
+    # An answer with neither rows nor a status is the web's empty list (src/welcome.js `empty`).
     g, p, _ = function(wbp, "ShowBoards", [(name, STRING) for name in ("Status", "Tasks", "Medals")])
     some = g.pure(maths + "Not_PreBool", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Tasks"]))
-    set_label(g, "BoardStatus", select_string(g, some, "Flest klara vardagsuppdrag", p["Status"]))
+    status = select_string(g, g.pure("KismetStringLibrary:IsEmpty", InString=p["Status"]),
+                           "Inga resultat ännu. Bli en av de första!", p["Status"])
+    set_label(g, "BoardStatus", select_string(g, some, "Flest klara vardagsuppdrag", status))
     lines = g.pure("KismetStringLibrary:ParseIntoArray", SourceString=p["Tasks"], Delimiter="\n", CullEmptyStrings=True)
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=lines)
+    there = [g.pure(maths + "Greater_IntInt", A=count, B=i) for i in range(menu_look.BOARD_ROWS)]
     for i in range(menu_look.BOARD_ROWS):
-        there = g.pure(maths + "Greater_IntInt", A=count, B=i)
-        visibility(g, g.get(f"BoardRow{i}"), there)
+        visibility(g, g.get(f"BoardRow{i}"), there[i])
+    # #3144: the rows are filled in order and the chain ends at the first row past the list, so an empty or short
+    # answer (waiting, offline, unavailable) never reads past the end of the array
+    for i in range(menu_look.BOARD_ROWS):
+        g.branch(there[i])
         item = g.call("KismetArrayLibrary:Array_Get")
         feed(item, "TargetArray", lines)
         feed(item, "Index", i)
@@ -1955,8 +1962,9 @@ def menu(extensions, privacy, help_spec):
         split = out(parts, "ReturnValue")
         set_label(g, f"BoardName{i}", select_string(g, split, out(parts, "LeftS"), out(item, "Item")))
         set_label(g, f"BoardValue{i}", select_string(g, split, out(parts, "RightS"), ""))
-    build_boards.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …", "failed": "Topplistan kunde inte hämtas.",
-                                                  "offline": "Topplistan är avstängd för det här besöket."})  # (src/leaderboard.js)
+    build_boards.bridge_functions(wbp, me + ":", {"waiting": "Hämtar topplistan …",
+                                                  "failed": "Topplistan kan inte hämtas just nu. Du kan besöka Lunden ändå.",
+                                                  "offline": "Topplistan är avstängd för det här besöket."})  # (src/welcome.js)
 
     # RefreshLabels(): every settings line shows its current value
     g, _, _ = function(wbp, "RefreshLabels")

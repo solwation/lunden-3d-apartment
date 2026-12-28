@@ -4174,6 +4174,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is a neutral
   portrait; icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
   all ten rows in a scroll box 310 px high with the thin bar 12 px right of the values (#3186, `BoardScrollHolder`).
+  Without rows it shows the web's status words (`src/welcome.js`: empty, unavailable, off) and fills no row past the
+  list's end, so a waiting, offline or failed bridge logs no array warning (#3144).
   **Views opened from the menu** keep their own builders and layouts; `build_menu_views.py [--check]` gives them the same typeface,
   card, buttons and inputs. Run it after a builder that has made its widget anew.
 - **Menu** (`WBP_LundenMenu`). `Open(Start)` shows the web's introduction (#2716: kicker, "Välkommen till Lunden.",
