@@ -14,7 +14,8 @@ src/config.js (SNOW_COVER, SEASON.snowMonths, SEASON.snow) and checks without --
   roughness. The map is the export's measurements.json site.snowShelter (src/snowground.js shelterData), imported as
   T_LundenSnowShelter (linear, uncompressed, clamped, bilinear, no mips: the web's DataTexture). Instance parameter `SnowHold` (the class's
   SNOW_COVER.hold; below 0: no snow) and `SnowRoof` (1: the web's whole-material roof switch, SEASON.snow.roof while snow
-  lies, the canvas pattern gone, roughness kept).
+  lies, the canvas pattern gone, roughness kept), `SnowWhole` (1: the same switch to SEASON.snow.ground: #2784, the web's
+  main terrain, src/grass.js's `bed` lawn variant with the river banks) and `SnowCap` (1: the thin cap of #2783 instead).
 """
 import base64
 import json
@@ -27,7 +28,7 @@ REPO = Path(__file__).resolve().parents[3]
 PARAMS = json.loads((REPO / "tools/unreal-engine/snow-params.json").read_text(encoding="utf-8"))
 COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 NAMES = ("SnowCover", "SnowLies")
-INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof", "ShelterMap", "SnowCap")
+INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof", "ShelterMap", "SnowCap", "SnowWhole")
 # #2783: the thin snow cap (src/snowcap.js) as its own node on generated glTF copies, with the amount as an extra output
 CAP_INPUTS = ("Base", "WorldCm", "Normal", "SnowCover")
 CAP_DESCRIPTION = "LundenSnowCap"
@@ -50,13 +51,20 @@ def f(x):
     return f"{float(x):.4f}"
 
 
-def hlsl():
-    """The LundenSnow node's code (float4 Base = rgb + roughness in, the same out)."""
+def hlsl(cls=None):
+    """The LundenSnow node's code (float4 Base = rgb + roughness in, the same out). `cls` (#2784: car) takes that class's
+    SNOW_COVER.upBy slope range instead of SNOW_COVER.up."""
     p = PARAMS
+    up = p.get("upBy", {}).get(cls, p["up"]) if cls else p["up"]
     snow, roof, ridge, box = linear(p["color"]), linear(p["roof"]), linear(p["ridge"]["color"]), p["shelterMap"]
+    ground = linear(p["ground"])
     return f"""float4 o = Base;
 if (SnowRoof > 0.5) {{
   if (SnowLies > 0.5) o.rgb = float3({', '.join(map(f, roof))});
+  return o;
+}}
+if (SnowWhole > 0.5) {{
+  if (SnowLies > 0.5) o.rgb = float3({', '.join(map(f, ground))});
   return o;
 }}
 if (SnowCap > 0.5) {{
@@ -64,7 +72,7 @@ if (SnowCap > 0.5) {{
   return o;
 }}
 if (SnowHold < 0.0 || SnowCover <= 0.0) return o;
-float snowUp = smoothstep({f(p['up'][0])}, {f(p['up'][1])}, normalize(Normal).z);
+float snowUp = smoothstep({f(up[0])}, {f(up[1])}, normalize(Normal).z);
 if (snowUp <= 0.0) return o;
 float2 snowW = WorldCm.xy * 0.01;
 float snowNz = 0.0;

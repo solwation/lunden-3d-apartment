@@ -25,10 +25,17 @@
   0.6,
   0.9
  ],
+ "upBy": {
+  "car": [
+   0.3,
+   0.7
+  ]
+ },
  "color": "#eef3f7",
  "rough": 0.9,
  "roof": "#f4f7fa",
  "ground": "#eef3f7",
+ "hedge": "#dfe8ec",
  "shelter": 0.3,
  "ridge": {
   "hold": 0.1,

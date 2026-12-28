@@ -68,7 +68,7 @@ MASTER_PARAMS = {
     "glass": {"BaseColor", "Opacity", "Roughness", "Specular"},
     "grass": {"Color", "Ground", "BladeRange", "BladeLength", "Cell", "StrokeWidth", "StrawTint", "BladeTint",
               "VertexColorWeight", "Roughness", "Tile", "PatchCells", "PatchContrast", "Dry", "Lush", "TuftCount", "TuftRadius",
-              "TuftShade", "BedColor", "BedWeight", "SnowHold", "SnowRoof"},
+              "TuftShade", "BedColor", "BedWeight", "SnowHold", "SnowRoof", "SnowWhole"},  # #2784 SnowWhole
     "gravel": {"Color", "VertexColorWeight", "SnowHold", "SnowRoof", "WetKind"},
 }
 GLTF_VC = "gltf-vertex-color"  # #2321: build_materials.py's copy of an Interchange glTF master times the vertex colour
@@ -596,8 +596,8 @@ def main(argv):
                           f"with a frost kind {FROST_KINDS}")
         if spec.get("graph") == GLTF_CAP and (not path.startswith("/Game/Lunden/Generated/") or not spec.get("from")):
             errors.append(f"{path}: a {GLTF_CAP} master is generated (under /Game/Lunden/Generated/) from a `from` master")
-        if spec.get("graph") == GLTF_SNOW and (not path.startswith("/Game/Lunden/Generated/") or spec.get("snow") != "ground" or not spec.get("from")):
-            errors.append(f"{path}: a {GLTF_SNOW} master is generated (under /Game/Lunden/Generated/) from a `from` master with snow \"ground\"")
+        if spec.get("graph") == GLTF_SNOW and (not path.startswith("/Game/Lunden/Generated/") or spec.get("snow") not in ("ground", "roof") or not spec.get("from")):
+            errors.append(f"{path}: a {GLTF_SNOW} master is generated (under /Game/Lunden/Generated/) from a `from` master with snow \"ground\" or \"roof\" (#2784)")
         if "opacityScale" in spec:
             profile = spec["opacityScale"]
             if (spec.get("graph") != GLTF_FORWARD or not isinstance(profile, dict)

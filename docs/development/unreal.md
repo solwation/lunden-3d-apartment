@@ -4913,9 +4913,17 @@ sky's brightness and the locked exposure.
   uncompressed, clamped, bilinear, no mips) and `LundenSnow` samples it with the box in `snow-params.json`
   `shelterMap`: R lowers the hold by `shelter` under crowns and in the north bands, G by `ridge.hold` along the kerbs
   and greys the snow towards `ridge.color` (`ridge.mix`). *Not ported (follow-ups):* the frost step's use of the same
-  map (`FROST.shelter`), the far `edge-houses` and `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt, the old seam roofs and the backdrop roofs switch), the parked cars (`car` hold) and the web's continuous stepping between data refreshes (Unreal shows
+  map (`FROST.shelter`) and the web's continuous stepping between data refreshes (Unreal shows
   the spin-up value each hour; they differ only when snow older than 14 days still lies). The web's GPU hash noise and
   Unreal's agree in formula but not bit for bit, so the patches lie in other places at the same cover.
+  The rest of the web's whole-material switch follows since #2784: the site terrain (`src/grass.js`'s `bed` lawn, the
+  river banks included; key `std_609548_r100_m0_tex` on `mesh_site-terrain-*`) has its own `MI_LundenGrassTerrain` with
+  `SnowWhole` 1 (`SEASON.snow.ground` while `SnowLies`), while the plain lawns sharing the key keep the patchy step; the
+  patio hedge (`std_78a64b_r95_m0_vc_tex`, `M.hedge`) lerps its generated clump colour (`hedge_material.py`) to
+  `SEASON.snow.hedge` by `SnowLies`; the far `edge-houses` wear the generated `gltf-season-snow` copy
+  `M_LundenGltfVertexColorSnowRoof` (`SEASON.snow.roof`, mesh-scoped `instanceOverrides`), and `edge-land` already turned
+  white in `M_LundenRiverEdge` (by the calendar). The parked cars' paint and glass outdoors (`M_LundenGltfFrostCar`,
+  `M_LundenGltfFrostGlass`, `"snowGround": "car"`, as `src/carfinish.js` `weathered`) run the ground step of class `car` (hold 0.34, slope range `upBy.car`, the shelter map) before its frost.
   The thin snow cap (#2783, `src/snowcap.js`: sills, flashings, cappings, copings, rails, benches, slabs) is
   `snow_cover.cap_body`: on = min(1, `SnowCover` × `cap.gain`) (the web's `snowCapOn`, 4: full at a quarter of the cover;
   the calendar's cover 1 in the snow months stands in for the web's switch without a driver), the world normal's up share

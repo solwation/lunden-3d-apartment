@@ -3,7 +3,9 @@
 The former mirrored two-tile bake repeated every1.92m on patio hedges. Keep the
 source leaf atlas and evaluate the source rule at unbounded UVs instead. As in the
 old bake this is the side reference (low=up=0); normal relief/stems are not added.
-No tint, PBR parameter, geometry, seasonal rule or exposure calibration changes.
+No tint, PBR parameter, geometry or exposure calibration changes.
+#2784: the patio hedge (src/world.js M.hedge, registerSnow(M.hedge, SEASON.snow.hedge)) turns SEASON.snow.hedge as a whole
+while snow lies (MPC_LundenVegetation.SnowLies), the web's whole-material switch; the boxwood keeps its own caps.
 """
 import hashlib
 import json
@@ -16,6 +18,18 @@ DIR = '/Game/Lunden/Generated/HedgeMaterials'
 KEY = re.compile(r'^std_(78a64b_r95|48733c_r92)_m0_vc_tex$')
 SOURCE_TAG = 'Lunden.HedgeOriginal'
 SIGNATURE_TAG = 'Lunden.HedgeSignature'
+SNOW_KEY = re.compile(r'^std_78a64b_r95_m0_vc_tex$')  # #2784: the patio hedge (src/patio.js patioHedgeMaterial, M.hedge)
+SNOW_COLLECTION = '/Game/Lunden/Seasons/MPC_LundenVegetation'
+
+
+def snow_colour():
+    """SEASON.snow.hedge as linear RGB (tools/unreal-engine/snow-params.json `hedge`)."""
+    text = json.loads((Path(__file__).resolve().parents[1] / 'snow-params.json').read_text(encoding='utf-8'))['hedge']
+    out = []
+    for i in (1, 3, 5):
+        c = int(text[i:i + 2], 16) / 255.0
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return out
 
 
 def entries(materials):
@@ -25,7 +39,7 @@ def entries(materials):
             continue
         profile = material.get('hedgeClump')
         validate(profile)
-        result[key] = profile
+        result[key] = {**profile, 'snow': snow_colour()} if SNOW_KEY.fullmatch(key) else profile
     return result
 
 
@@ -119,7 +133,13 @@ float k = ({n(profile['creviceDark'])} + (1.0-{n(profile['creviceDark'])})*ridge
 float2 fw = abs(ddx(q)) + abs(ddy(q));
 float amp = (1.0-smoothstep({n(profile['fade'][0])},{n(profile['fade'][1])},distance(CameraWS,PositionWS)*.01))
           * (1.0-smoothstep({n(profile['aa'][0])},{n(profile['aa'][1])},max(fw.x,fw.y)));
-return Colour * lerp(1.0,k/{n(profile['mean'])},amp);'''
+return {"lerp(" if profile.get('snow') else ""}Colour * lerp(1.0,k/{n(profile['mean'])},amp){snow_tail(profile)};'''
+
+
+def snow_tail(profile):
+    """#2784: `, snow, SnowLies)` closing the whole-material snow lerp of a hedge with a snow colour, else nothing."""
+    snow = profile.get('snow')
+    return f", float3({', '.join(format(float(c), '.17g') for c in snow)}), SnowLies)" if snow else ""
 
 
 def graph_ok(material, profile):
@@ -129,7 +149,8 @@ def graph_ok(material, profile):
     if not isinstance(node, u.MaterialExpressionCustom) or node.get_editor_property('code') != shader(profile):
         return False
     names = {str(pin.get_editor_property('input_name')) for pin in node.get_editor_property('inputs')}
-    return names == {'Colour','UV','CameraWS','PositionWS'} and len(edit.get_inputs_for_material_expression(material,node)) == 4
+    want = {'Colour','UV','CameraWS','PositionWS'} | ({'SnowLies'} if profile.get('snow') else set())
+    return names == want and len(edit.get_inputs_for_material_expression(material,node)) == len(want)
 
 
 def copied_parent(parent, profile, check_only=False):
@@ -181,6 +202,11 @@ def copied_parent(parent, profile, check_only=False):
                  'UV':edit.create_material_expression(current,u.MaterialExpressionTextureCoordinate,0,500),
                  'CameraWS':edit.create_material_expression(current,u.MaterialExpressionCameraPositionWS,0,650),
                  'PositionWS':edit.create_material_expression(current,u.MaterialExpressionWorldPosition,0,800)}
+        if profile.get('snow'):  # #2784
+            lies = edit.create_material_expression(current,u.MaterialExpressionCollectionParameter,0,950)
+            lies.set_editor_property('collection',assets.load_asset(SNOW_COLLECTION))
+            lies.set_editor_property('parameter_name','SnowLies')
+            nodes['SnowLies'] = lies
         custom = edit.create_material_expression(current,u.MaterialExpressionCustom,400,0)
         pins=[]
         for name in nodes:

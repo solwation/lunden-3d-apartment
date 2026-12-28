@@ -329,7 +329,8 @@ def collection_reads(spec):
     """#2408: {collection: parameter names} the entry's graph reads through CollectionParameter expressions."""
     frost = frost_cover.NAMES if spec.get("graph") in frost_cover.MASTERS else ()  # #2610
     if spec.get("graph") == GLTF_FROST:  # #2792 (#2783: and the cap's cover)
-        return {CALENDAR: frost_cover.NAMES + (snow_cover.NAMES[:1] if spec.get("snowCap") else ())}
+        return {CALENDAR: frost_cover.NAMES + (snow_cover.NAMES if spec.get("snowGround")
+                                               else snow_cover.NAMES[:1] if spec.get("snowCap") else ())}
     if spec.get("graph") == GLTF_CAP:  # #2783
         return {CALENDAR: snow_cover.NAMES[:1]}
     if spec.get("graph") == GLTF_SNOW:  # #2963
@@ -401,6 +402,8 @@ def spec_hash(path, spec):
         parts.extend([unreal.SystemLibrary.get_engine_version(), screen_strand_hlsl(spec["screenStrand"])])
     if spec.get("graph") == GLTF_FROST:  # #2792: the frost step of the copy's kind
         parts.extend([unreal.SystemLibrary.get_engine_version(), gltf_frost_hlsl(), {"roughnessMask": "a"}])  # #2783: alpha only
+    if spec.get("graph") == GLTF_FROST and spec.get("snowGround"):  # #2784: the ground snow step of the class
+        parts.append({"snowGround": snow_cover.hlsl(spec["snowGround"])})
     if spec.get("graph") in (GLTF_FROST, GLTF_CAP) and (spec.get("snowCap") or spec.get("graph") == GLTF_CAP):  # #2783
         parts.extend([unreal.SystemLibrary.get_engine_version(), snow_cover.cap_hlsl()])
     if spec.get("graph") == GLTF_SNOW:
@@ -646,6 +649,7 @@ def snow_step(m, custom, graph):
                "SnowHold": scalar_param(m, "SnowHold", snow_cover.MASTER_HOLD[graph], -700, 900),
                "SnowRoof": scalar_param(m, "SnowRoof", 0.0, -700, 1000),
                "SnowCap": scalar_param(m, "SnowCap", 0.0, -700, 1200),  # #2783: the thin cap instead (brick copings, sills)
+               "SnowWhole": scalar_param(m, "SnowWhole", 0.0, -700, 1300),  # #2784: the whole-material switch to the ground snow
                "ShelterMap": mel.create_material_expression(m, unreal.MaterialExpressionTextureObject, -700, 1100)}  # #2782
     shelter = eal.load_asset(snow_cover.SHELTER)
     if not isinstance(shelter, unreal.Texture2D):
@@ -826,7 +830,7 @@ def ground_shader(material):
         if not (isinstance(node, unreal.MaterialExpressionCollectionParameter) and node.get_editor_property("collection") == calendar
                 and str(node.get_editor_property("parameter_name")) == name):
             return None
-    for name in ("SnowHold", "SnowRoof", "SnowCap"):
+    for name in ("SnowHold", "SnowRoof", "SnowCap", "SnowWhole"):
         if not isinstance(pins.get(name), unreal.MaterialExpressionScalarParameter):
             return None
     tex = pins.get("ShelterMap")  # #2782
@@ -1428,6 +1432,70 @@ def gltf_cap(m):
         raise RuntimeError(f"{m.get_path_name()}: could not connect the snow cap to BaseColor, Roughness and Metallic")
 
 
+def gltf_snow_ground(m, cls):
+    """#2784: put the LundenSnow ground step of class `cls` (snow_cover.hlsl(cls): the hold SNOW_COVER.hold[cls], its slope
+    range upBy, the shelter map) between a glTF master copy's colour / roughness and its outputs; the web's snowGround(m,
+    'car') on the parked cars' paint. Metallic stays the copy's own (the web's step leaves it)."""
+    P = unreal.MaterialProperty
+    colour, colour_out = mel.get_material_property_input_node(m, P.MP_BASE_COLOR), mel.get_material_property_input_node_output_name(m, P.MP_BASE_COLOR)
+    rough, rough_out = mel.get_material_property_input_node(m, P.MP_ROUGHNESS), mel.get_material_property_input_node_output_name(m, P.MP_ROUGHNESS)
+    calendar, shelter = eal.load_asset(CALENDAR), eal.load_asset(snow_cover.SHELTER)
+    if colour is None or rough is None or calendar is None or not isinstance(shelter, unreal.Texture2D):
+        raise RuntimeError(f"{m.get_path_name()}: the snow step needs the glTF colour, roughness, {CALENDAR} and {snow_cover.SHELTER}")
+    x = 0
+    rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x, 1400)
+    for c in ("r", "g", "b"):
+        rgb.set_editor_property(c, True)
+    base = mel.create_material_expression(m, unreal.MaterialExpressionAppendVector, x + 150, 1450)
+    node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x + 350, 1500)
+    pins = []
+    for name in snow_cover.INPUTS:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    node.set_editor_property("description", snow_cover.DESCRIPTION)
+    node.set_editor_property("code", snow_cover.hlsl(cls))
+    sources = {"WorldCm": mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, x, 1600),
+               "Normal": mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, x, 1660),
+               "ShelterMap": mel.create_material_expression(m, unreal.MaterialExpressionTextureObject, x, 1720)}
+    sources["ShelterMap"].set_editor_property("texture", shelter)
+    sources["ShelterMap"].set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    for i, (name, value) in enumerate((("SnowHold", float(snow_cover.PARAMS["hold"][cls])), ("SnowRoof", 0.0), ("SnowCap", 0.0), ("SnowWhole", 0.0))):
+        k = mel.create_material_expression(m, unreal.MaterialExpressionConstant, x, 1800 + 60 * i)
+        k.set_editor_property("r", value)
+        sources[name] = k
+    for i, name in enumerate(snow_cover.NAMES):
+        c = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, x, 2100 + 60 * i)
+        c.set_editor_property("collection", calendar)
+        c.set_editor_property("parameter_name", name)
+        sources[name] = c
+    out_rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 1450)
+    for c in ("r", "g", "b"):
+        out_rgb.set_editor_property(c, True)
+    out_a = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 1550)
+    for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):
+        out_a.set_editor_property(c, on)
+    links = [(colour, colour_out, rgb, ""), (rgb, "", base, "A"), (rough, rough_out, base, "B"), (base, "", node, "Base"),
+             (node, "", out_rgb, ""), (node, "", out_a, "")] + [(v, "", node, k) for k, v in sources.items()]
+    for link in links:
+        if not mel.connect_material_expressions(*link):
+            raise RuntimeError(f"{m.get_path_name()}: could not wire the snow step ({link[3] or 'input'} of {link[2].get_class().get_name()})")
+    if not (mel.connect_material_property(out_rgb, "", P.MP_BASE_COLOR) and mel.connect_material_property(out_a, "", P.MP_ROUGHNESS)):
+        raise RuntimeError(f"{m.get_path_name()}: could not connect the snow step to BaseColor and Roughness")
+
+
+def behind_base(m, node):
+    """The Custom node feeding another Custom node's Base through its append(rgb mask, roughness), or None."""
+    pins = dict(zip(mel.get_material_expression_input_names(node), mel.get_inputs_for_material_expression(m, node)))
+    append = pins.get("Base")
+    inner = next(iter(mel.get_inputs_for_material_expression(m, append)), None) if isinstance(append, unreal.MaterialExpressionAppendVector) else None
+    while isinstance(inner, unreal.MaterialExpressionComponentMask):  # the step's own rgb mask, then the earlier step's output mask
+        inner = next(iter(mel.get_inputs_for_material_expression(m, inner)), None)
+    return inner if isinstance(inner, unreal.MaterialExpressionCustom) else None
+
+
 def gltf_cap_node(m, mask):
     """The LundenSnowCap node behind a BaseColor component mask with the current code, or None (#2783)."""
     node = next(iter(mel.get_inputs_for_material_expression(m, mask)), None) if isinstance(mask, unreal.MaterialExpressionComponentMask) else None
@@ -1482,6 +1550,8 @@ def build_gltf_frost(path, spec, existing):
     m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
     if m is None:
         raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    if spec.get("snowGround"):  # #2784: the web's snowGround(m, 'car') before its frost
+        gltf_snow_ground(m, spec["snowGround"])
     if spec.get("snowCap"):  # #2783: the cap first, the frost on top (the web's chain)
         gltf_cap(m)
     gltf_frost(m, spec["frost"])
@@ -1505,11 +1575,15 @@ def gltf_frost_ok(m, spec):
         return False
     pins = dict(zip(mel.get_material_expression_input_names(node), mel.get_inputs_for_material_expression(m, node)))
     kind, cover = pins.get("Kind"), pins.get("FrostCover")
+    inner = behind_base(m, node)
     if spec.get("snowCap"):  # #2783: Base = append(rgb mask of the cap's output, ...)
-        append = pins.get("Base")
-        mask = next(iter(mel.get_inputs_for_material_expression(m, append)), None) if isinstance(append, unreal.MaterialExpressionAppendVector) else None
-        inner = next(iter(mel.get_inputs_for_material_expression(m, mask)), None) if isinstance(mask, unreal.MaterialExpressionComponentMask) else None
-        if gltf_cap_node(m, inner) is None:
+        if inner is None or inner.get_editor_property("description") != snow_cover.CAP_DESCRIPTION \
+                or inner.get_editor_property("code") != snow_cover.cap_hlsl():
+            return False
+        inner = behind_base(m, inner)
+    if spec.get("snowGround"):  # #2784: the ground snow step of its class behind the cap / frost
+        if inner is None or inner.get_editor_property("description") != snow_cover.DESCRIPTION \
+                or inner.get_editor_property("code") != snow_cover.hlsl(spec["snowGround"]):
             return False
     return (isinstance(kind, unreal.MaterialExpressionConstant)
             and kind.get_editor_property("r") == float(frost_cover.GLTF_KINDS.index(spec["frost"]) + 1)
