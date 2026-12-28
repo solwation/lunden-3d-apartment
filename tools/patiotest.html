@@ -61,6 +61,20 @@ f.onload = async () => {
     pass &= check(cushs.length === 1 && july.length === 1 && july.every(Boolean) && !jan.some(Boolean) && !rain.some(Boolean) && before && hidden,
       `cushions: July ${july}, January ${jan}, rain ${rain}, shown ${before}, hidden with F ${hidden}`);
   }
+  // #3389: both seats and their front-face aim points follow each box to its actual elevation.
+  {
+    const { REST } = await import('../src/config.js');
+    const boxes = world.furniture.movable.filter((piece) => piece.item.type === 'dynbox');
+    pass &= check(boxes.some(({ item }) => item.y < 0), 'includes a cushion box below the floor');
+    for (const { object } of boxes) {
+      const base = object.getWorldPosition(new camera.position.constructor()).y;
+      const spots = object.userData.interact.spots;
+      const onBox = spots.length === 2 && spots.every((spot) =>
+        Math.abs(spot.pos.y - REST.sitEye - base - object.userData.box.H) < 1e-5 &&
+        Math.abs(spot.aimPos.y - base - object.userData.box.hb / 2) < 1e-5);
+      pass &= check(onBox, `both eyes above the lid and both aim points on the front at box base y=${base.toFixed(3)}`);
+    }
+  }
   // the cushion box (#400): west of the patio door by the west screen wall; E opens / shuts its lid; in January the
   // cushions lie in it (drawn while the lid is open), in July only the blanket
   {
