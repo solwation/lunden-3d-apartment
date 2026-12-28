@@ -11323,7 +11323,11 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   post-process AnimBlueprint (`Generated/IndoorCats/Life/ABP_LundenCatLife_<zone>`, set on each placed figure's component at BeginPlay
   through `SetOverridePostProcessAnimBP` from the controller's `LifeAnims`, as the override is transient and a level cannot
   keep it; the rig belongs to the import and is never saved by a builder, #3357; a changed signature rebuilds the
-  AnimBlueprint in place, as a deleted one stays loaded and blocks its name),
+  AnimBlueprint in place, as a deleted one stays loaded and blocks its name; `LifeAnims` lives in the generated
+  interaction level, so a checkout that pulled #3357 without rebuilding it logs `array 'LifeAnims' of length 0` at every
+  BeginPlay, map restarts included, and its cat zones imported before #3357 still carry the AnimBlueprint on the rig:
+  a sync, or `build_indoor_cats.py` plus the cat zones' import, repairs both; #3369, whose `test_cat_life` step checks
+  every figure and a map restart through Byt spelare),
   so the clips keep playing in single-node mode. It reads the controller through the figure's owner (BeginPlay makes the
   controller own every figure) and works on the shown figure only (`LifeOn`, `LifeActor`). `LifeStep` picks the mood
   (catlife moodOf: asleep, happy, cross, alert, play, calm), hears (`Hear`: a door opening through `HearDoor` in

@@ -9,6 +9,8 @@ clip frozen: play rate 0, so the clip's own pose stands still and every change i
   - tail: the figure turned at a steady 90 deg/s for 1.6 s; TailX follows catlife TailMotion's spring (simulated here with
     the same frames) and settles at -turn x follow; the tail lags the turn: every ring is the clip's ring turned about ring 0
     by -BendNow x u^BEND_POW about the cat's up (bendPoint, the mirror to Unreal); stopped, it swings back to the clip.
+  - #3369: after a map restart (the pause menu's Byt spelare: WBP_LundenPlayers' Restart, an OpenLevel) every figure has its
+    ABP_LundenCatLife class (LifeAnims) and post-process instance again, and a heard sound still turns the shown cat's ear.
 Photographs of both (RHI runs) go to Saved/CatLife3192.
 """
 
@@ -27,6 +29,7 @@ import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
 
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+PLAYERS = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")  # #3369: the player switch's restart
 WORLD = "/Game/Lunden/Maps/L_Lunden"
 RESULTS = PROJECT / "Saved/CatLife3192"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
@@ -70,11 +73,12 @@ def cat_life():
     start_world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
     if not start_world:
         raise RuntimeError("The composed world is required")
+    sky_values = {"UseClock": False, "Hour": 14.0, "Month": 7, "Day": 15, "TimeScale": 0.0,
+                  "Rain": 0.0, "Snow": 0.0, "Wet": 0.0, "WeatherOvercast": 0.0}
     authored_sky, = u.GameplayStatics.get_all_actors_of_class(start_world, u.load_class(None, SKY))
-    authored_sky.set_editor_properties({"UseClock": False, "Hour": 14.0, "Month": 7, "Day": 15, "TimeScale": 0.0,
-                                       "Rain": 0.0, "Snow": 0.0, "Wet": 0.0, "WeatherOvercast": 0.0})
+    authored_sky.set_editor_properties(sky_values)
     saved = save_isolation.isolate()
-    until = time.monotonic() + 480
+    until = time.monotonic() + 720
 
     def wait():
         if time.monotonic() > until:
@@ -146,17 +150,31 @@ def cat_life():
         d = doors[sc["door"]]
         c, n = d["centreCm"], d["normal"]
         sign = 1 if sc["side"] == 0 else -1
-        leaf, = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + sc["door"])
-        leaf.call_method("CloseDoor")
-        yield from frames(0.2)
-        stand(u.Vector(c[0] + n[0] * 90 * sign, c[1] + n[1] * 90 * sign, c[2]), u.Vector(c[0], c[1], c[2] + 40))
-        yield from frames(0.3)
-        cat.set_editor_properties({"ForceRoll": 0.0, "ForceSet": sc["set"], "ForceSpot": sc["spot"], "ForceFigure": sc["figure"],
-                                   "ForceKitten": False, "ForceMiele": False, "KittenChance": 0.0})
-        leaf.call_method("OpenDoor")
-        yield from frames(0.5)
-        need(get("Visible") and get("Rest") == 0 and get("Figure") == sc["figure"], "a cat sitting behind the door",
-             visible=get("Visible"), rest=get("Rest"), figure=get("Figure"))
+
+        def behind_door():
+            leaf, = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + sc["door"])
+            leaf.call_method("CloseDoor")
+            yield from frames(0.2)
+            stand(u.Vector(c[0] + n[0] * 90 * sign, c[1] + n[1] * 90 * sign, c[2]), u.Vector(c[0], c[1], c[2] + 40))
+            yield from frames(0.3)
+            cat.set_editor_properties({"ForceRoll": 0.0, "ForceSet": sc["set"], "ForceSpot": sc["spot"], "ForceFigure": sc["figure"],
+                                       "ForceKitten": False, "ForceMiele": False, "KittenChance": 0.0})
+            leaf.call_method("OpenDoor")
+            yield from frames(0.5)
+            need(get("Visible") and get("Rest") == 0 and get("Figure") == sc["figure"], "a cat sitting behind the door",
+                 visible=get("Visible"), rest=get("Rest"), figure=get("Figure"))
+
+        def lives():
+            """#3357/#3369: every figure has its ABP_LundenCatLife class (LifeAnims) and runs it as its post-process instance"""
+            anims = list(get("LifeAnims"))
+            posts = [f.skeletal_mesh_component.get_post_process_instance() for f in figures]
+            bad = [i for i, p in enumerate(posts) if p is None or not p.get_class().get_name().startswith("ABP_LundenCatLife_")]
+            need(len(anims) == len(figures) and not bad, "every figure runs its post-process AnimBlueprint (LifeAnims)",
+                 anims=len(anims), figures=len(figures), without=bad[:5])
+            return len(anims)
+
+        result["lifeAnims"] = lives()
+        yield from behind_door()
         # another door opening is heard (src/cat.js onOpen: a shown cat's ears to the door; a high roll: the cat stays)
         other = next(i for i in spec["doors"] if i["id"] != sc["door"])
         other_leaf, = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + other["id"])
@@ -303,8 +321,61 @@ def cat_life():
              post=get("PostBend"))
         result["tail"]["standing"] = yield from turn("standing")
         standing[0] = False
-        result["shots"] = {k: v for k, v in shots.items() if v}
         mesh.set_play_rate(1.0)
+
+        # #3369: a map restart as the pause menu's Byt spelare does it (WBP_LundenPlayers' Restart: OpenLevel, as test_players)
+        old = game
+        ui = next(x for x in control.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenUI_C")
+        menu = ui.get_editor_property("Menu")
+        menu.call_method("Open", (False,))
+        yield from wait()
+        menu.get_editor_property("ExtPlayers").get_editor_property("on_clicked").broadcast()
+        for _ in range(3):
+            yield from wait()
+        made = [x for x in u.ObjectIterator(PLAYERS) if x.get_world() == game and x.is_in_viewport()]
+        need(len(made) == 1, "Byt spelare opens one players window", windows=len(made))
+        made[0].call_method("Restart")
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game and game != old else None
+            if pawn and u.GameplayStatics.get_all_actors_with_tag(game, "indoor-cat"):
+                break
+            yield from wait()
+        control = pawn.get_controller()
+        camera = control.player_camera_manager
+        cat, = u.GameplayStatics.get_all_actors_with_tag(game, "indoor-cat")
+        figures = cat.get_editor_property("FigureActors")
+        sky, = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SKY))
+        sky.set_editor_properties(sky_values)
+        standing[0] = False
+        yield from frames(0.5)
+        restart = {"lifeAnims": lives()}
+        yield from behind_door()
+        fig = figures[get("Figure")]
+        mesh = fig.skeletal_mesh_component
+        sitting = fig.get_actor_location()
+        stand(u.Vector(sitting.x, sitting.y, doorway.z) + back * (85.0 / back.length()), sitting + u.Vector(0, 0, 18))
+        yield from frames(1.0)
+        need(get("Clip") == LOOK and get("LifeOn") and get("LifeActor") == fig, "after the restart it sits and looks about, its life layer on",
+             clip=get("Clip"), on=get("LifeOn"))
+        mesh.set_play_rate(0.0)
+        yield from frames(spec["life"]["ears"]["hold"] + 0.6)
+        head = mesh.get_socket_transform(bones["head"], u.RelativeTransformSpace.RTS_WORLD)
+        control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), head.translation))
+        yield from frames(0.2)
+        rest = [mesh.get_socket_transform(b, u.RelativeTransformSpace.RTS_WORLD) for b in ears]
+        side = head.transform_direction(u.Vector(1, 0, 0))
+        cat.call_method("Hear", (head.translation + side * (120.0 / side.length()),))
+        yield from frames(0.5)
+        turned = [mesh.get_socket_transform(b, u.RelativeTransformSpace.RTS_WORLD) for b in ears]
+        angles = [(r.rotation.inversed() * t.rotation).get_angle() for r, t in zip(rest, turned)]
+        need(abs(get("EarCurR") - e["max"]) < 1e-3 and abs(angles[1] - e["max"]) < 0.02,
+             "after the restart a sound still turns the ear (the post-process AnimBlueprint runs)", cur=get("EarCurR"), angles=angles)
+        restart["earRad"] = [round(a, 4) for a in angles]
+        shots["earsAfterRestart"] = yield from photograph("ears-turned-after-restart", 12.0)
+        mesh.set_play_rate(1.0)
+        result["restart"] = restart
+        result["shots"] = {k: v for k, v in shots.items() if v}
         RESULTS.mkdir(parents=True, exist_ok=True)
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_CAT_LIFE_PIE_OK " + json.dumps({k: v for k, v in result.items() if k != "shots"}))
