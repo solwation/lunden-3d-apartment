@@ -1,4 +1,6 @@
 [
+  {"id": 2441, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet speglar badrumsspeglarna hos grannarna i L1004 och L1201 rummet och dig.", "issues": [3110]},
+  {"id": 2440, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet speglar den kopparfärgade spegeln ovanför sekretären rummet genom sin toning.", "issues": [3111]},
   {"id": 2439, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet syns fiskarna i Höje å allt svagare ju djupare de simmar, och en fisk vid botten nästan försvinner.", "issues": [2967]},
   {"id": 2438, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan man inte längre kliva av cykeln genom räcket längst ned på innergårdens ramp.", "issues": [3113]},
   {"id": 2437, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet syns hjärtat framför livet på en beväpnad medspelares namnskylt.", "issues": [3081]},

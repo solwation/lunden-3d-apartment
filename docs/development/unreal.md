@@ -1226,7 +1226,7 @@ open the map (see [Parallel work](#parallel-work-levels-and-blueprints)).
 | `/Game/Lunden/Generated/Lighting/Level_lighting` | #2283 | `build_lighting.py` | `BP_LundenSky` (sun, moon, sky, fog, clouds, weather) and 36 `BP_LundenLamp`s tagged `lamp:<id>` ([Lighting](#lighting-sky-and-weather-2283)) |
 | `/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage` | #2281 | `build_vegetation.py` | the site's trees, shrubs, courtyard plantings and vines, river bank growth and entrance boxwood as foliage instances with wind; a copy of L1007's patio hedge |
 | `/Game/Lunden/Generated/Interaction/Level_lift_buttons` | #2285 | `build_interaction.py` | the four lifts' 49 car and call buttons as interactables (they call the lifts of #2329) |
-| `/Game/Lunden/Avatar/Looks/Level_LundenMirror` | #2291 | `build_avatar_looks.py` | the hall mirror `BP_LundenMirror` at the glass of `HALL_WALL.tall`: the player's own figure in the current look; it also serves the flat's other mirrors (#2904) |
+| `/Game/Lunden/Avatar/Looks/Level_LundenMirror` | #2291 | `build_avatar_looks.py` | the hall mirror `BP_LundenMirror` at the glass of `HALL_WALL.tall`: the player's own figure in the current look; it also serves the flat's other mirrors (#2904), SKOGSGRÄNSEN through its tint (#3111) and the visited flats' bathroom mirrors (#3110) |
 
 `Level_site_collision` also holds the web's outer wall (`src/config.js` WALK, #2927): four unseen boxes tagged `derived:walk-edge` that
 only stop pawns. Outside them the drawn land (`edge-land`) has no ground collision, so the player would fall through the
@@ -5993,16 +5993,28 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 - **The flat's other mirrors (#2904).** The web hides every `Reflector` but the one in use, so the export carries only
   the pale glints glass under it, and Unreal had a live picture in the hall alone. The same actor now serves them all
   with its one capture and one render target, as the web's shared target does. `mirror_glass.py` finds the glasses in
-  `Import/l1007.glb` by material key: the downstairs bathroom's oval, the bathroom cabinet upstairs, LINDBYN, the
+  `Import/l1007.glb` (and #3110 `Import/hus-l.glb`, `all_rows`) by material key: the downstairs bathroom's oval, the bathroom cabinet upstairs, LINDBYN, the
   upstairs NISSEDAL, the closet, the vanity and the pineapple. Each frame `PickMirror` takes the best glass in front of
   the eye (within 4 m, the web's `MAX_DIST`; near and head-on wins; within 2 m in height, a *guess*, for the web's level
   rule). `Activate` puts `M_LundenMirror` on that imported mesh, so the picture keeps the glass' shape and follows the
   cabinet door and moved furniture, and gives the previous glass its own material back. Still at most one extra scene
-  render per frame. SKOGSGRÄNSEN keeps its tint without a picture (#2490, #3111). The visitable flats' mirrors are plain metal on the web too
-  (`src/standardinterior.js`, #3110), and houses A, B and C have none in the export. Not carried: the web's dimmer picture in
+  render per frame. Missing glasses are looked up once a second while the eye is within 30 m of them (`MIRROR_HOME`,
+  `MirrorCentres`; it used to be 30 m from the hall mirror).
+  **SKOGSGRÄNSEN (#3111)** shows the picture through its tint: its row names the tint node over the glass (`tint`,
+  `MirrorTintTags`/`MirrorTint`), and while it is the glass in use `Activate` sets `Live` 1 on the tint's own dynamic
+  instance of `M_LundenMirrorTint` (`build_materials.py` `mirror_tint_hlsl`, `MIRROR_TINT_OVERLAY`) and points its
+  `Reflection` at the capture's target. The tint stays opaque and lit (#2490's base colour, no specular, so the white
+  sheen cannot return); its emissive becomes (1 − alpha) × the live picture under the web reflector's `blendOverlay` of
+  `SKOGSGRANSEN.reflect` (applied to the displayed colour, an approximation of the web's linear overlay), instead of
+  #2490's still copper stand-in, which returns with `Live` 0. The tint is then the component whose rendering decides the
+  capture. **The visited flats' bathroom mirrors (#3110)** in `Import/hus-l.glb` (L1004 and L1201, two each,
+  `src/standardinterior.js` `M.mirror`, key `std_c6d0d4_r6_m90`) are 7 mm boxes on a west or east wall: their row faces
+  the flat's own basin mixer under the glass (`measurements.json` `interaction.visits` taps `blandaren`, nearest within
+  0.5 m), so L1004's face +x and L1201's −x, as the web's `mirrorImage`. Houses A, B and C have no mirrors in the export. Not carried: the web's dimmer picture in
   the lit mirrors and the fog after a shower. `tests/mirror_glass_test.py <export>` checks the table without Unreal;
   `tests/test_mirrors.py` (`-WithRhi`) checks each glass in play and fails unless its middle is 0.6–1.6 times as bright as the
-  player's whole own view of the room from the same eye (*guess*; a true copy is about 1). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
+  player's whole own view of the room from the same eye (*guess*; a true copy is about 1; SKOGSGRÄNSEN's tinted middle
+  0.25–1.6, with `Live` 1 in use and 0 afterwards). After an import that changes a mirror, run `build_avatar_looks.py --mirror-only`.
 - **Body build, hair length and age (#2348).** The web shapes the first two in its vertex shader; here they are morph
   targets on the pieces (`avatar-parts.mjs` `shapeMorphs`): `build_f` / `build_m` (the figure's base shape at the
   middle step), `build_<f|m>_slim` / `_heavy` (to the slider's ends) and `hair_long` / `hair_short`. The web's offsets

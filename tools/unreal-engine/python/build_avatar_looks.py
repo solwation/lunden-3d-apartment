@@ -1490,7 +1490,7 @@ def mirror_on_nanite(mat):
 # updateReflections): the best glass within MIRROR_REACH wears the live picture, the others keep their imported glass.
 MIRROR_REACH = 400.0  # cm: src/reflections.js MAX_DIST
 MIRROR_STOREY = 200.0  # cm between eye and glass centre: the web compares levels (*guess*: under a storey, over a standing eye)
-MIRROR_HOME = 3000.0  # cm from the hall mirror within which missing glasses are looked up (*guess*: the flat, its patio)
+MIRROR_HOME = 3000.0  # cm from a glass within which it is looked up when missing (*guess*: its flat, its patio)
 MIRROR_BURST = 30  # frames captured whatever WasRecentlyRendered says, after a new glass or a jump (*guess*)
 MIRROR_PICK = ("ResolveGlasses", "ResolveWhenDue", "Consider", "PickMirror", "Activate")
 # #3137: the capture's size, fitted to the viewport each frame it renders (FitTarget). At BeginPlay a packaged game's viewport
@@ -1508,25 +1508,36 @@ def build_mirror_pick(bp):
     me = MIRROR_CLASS + ":"
     smc = u.StaticMeshComponent.static_class()
 
-    # ResolveGlasses(): the streamed actors' mesh components; a missing or unloaded one is looked up again
-    fn = Fn(bp, "ResolveGlasses", [])
+    # ResolveGlasses(Eye): the streamed actors' mesh components; a missing or unloaded one is looked up again while the eye
+    # is within MIRROR_HOME of it (#3110: the visited flats lie 25-40 m from L1007); #3111: and its tint, if it has one
+    fn = Fn(bp, "ResolveGlasses", [("Eye", VECTOR)])
     loop = fn.macro("ForEachLoop", Array=fn.get("MirrorTags"))
     index = out(loop, "Array Index")
     fn.cur = out(loop, "LoopBody")
-    _, fn.cur = fn.branch(fn.f(VALID, Object=get_at(fn, fn.get("MirrorGlass"), index)))
-    found = out(fn.exec_call("GameplayStatics:GetAllActorsWithTag", Tag=out(loop, "Array Element")), "OutActors")
-    fn.cur, _ = fn.branch(fn.f(A + "Array_IsValidIndex", TargetArray=found, IndexToTest=0))
-    comp = cast(fn, fn.f("Actor:GetComponentByClass", self_=get_at(fn, found, 0), ComponentClass="/Script/Engine.StaticMeshComponent"), smc)
-    fn.exec_call(A + "Array_Set", TargetArray=fn.get("MirrorGlass"), Index=index, Item=comp, bSizeToFit=True)
+    near = fn.f(M + "Less_DoubleDouble", A=fn.f(M + "Vector_Distance", V1=fn.params["Eye"], V2=get_at(fn, fn.get("MirrorCentres"), index)),
+                B=MIRROR_HOME)
+    fn.cur, _ = fn.branch(near)
+    steps = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(steps))
+    for then, tags, comps, wanted in (("Then_0", "MirrorTags", "MirrorGlass", None), ("Then_1", "MirrorTintTags", "MirrorTint", True)):
+        fn.cur = out(steps, then)
+        tag = out(loop, "Array Element") if wanted is None else get_at(fn, fn.get(tags), index)
+        missing = fn.f(M + "Not_PreBool", A=fn.f(VALID, Object=get_at(fn, fn.get(comps), index)))
+        if wanted:
+            missing = fn.all(missing, fn.f(M + "NotEqual_NameName", A=tag, B="None"))
+        fn.cur, _ = fn.branch(missing)
+        found = out(fn.exec_call("GameplayStatics:GetAllActorsWithTag", Tag=tag), "OutActors")
+        fn.cur, _ = fn.branch(fn.f(A + "Array_IsValidIndex", TargetArray=found, IndexToTest=0))
+        comp = cast(fn, fn.f("Actor:GetComponentByClass", self_=get_at(fn, found, 0), ComponentClass="/Script/Engine.StaticMeshComponent"), smc)
+        fn.exec_call(A + "Array_Set", TargetArray=fn.get(comps), Index=index, Item=comp, bSizeToFit=True)
     BP.compile_blueprint(bp)
 
-    # ResolveWhenDue(Delta, Eye): once a second, at home
+    # ResolveWhenDue(Delta, Eye): once a second
     fn = Fn(bp, "ResolveWhenDue", [("Delta", REAL), ("Eye", VECTOR)])
     fn.set("SinceResolve", fn.f(M + "Add_DoubleDouble", A=fn.get("SinceResolve"), B=fn.params["Delta"]))
-    near = fn.f(M + "Less_DoubleDouble", A=fn.f(M + "Vector_Distance", V1=fn.params["Eye"], V2=fn.f("Actor:K2_GetActorLocation")), B=MIRROR_HOME)
-    fn.cur, _ = fn.branch(fn.all(near, fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("SinceResolve"), B=1.0)))
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("SinceResolve"), B=1.0))
     fn.set("SinceResolve", 0.0)
-    fn.exec_call(me + "ResolveGlasses")
+    fn.exec_call(me + "ResolveGlasses", Eye=fn.params["Eye"])
     fn.finish()
     BP.compile_blueprint(bp)
 
@@ -1567,7 +1578,9 @@ def build_mirror_pick(bp):
                  Normal=fn.f(M + "TransformDirection", T=place, Direction=get_at(fn, fn.get("MirrorNormals"), index)), **view)
     BP.compile_blueprint(bp)
 
-    # Activate(): hand the live picture to BestIndex, and the previous imported glass its own material back
+    # Activate(): hand the live picture to BestIndex, and the previous imported glass its own material back. #3111: a tinted
+    # glass (SKOGSGRÄNSEN) keeps its own material; its tint (M_LundenMirrorTint, build_materials.py) shows the picture
+    # through it while its Live parameter is 1, and the tint is the component whose rendering decides the capture.
     fn = Fn(bp, "Activate", [])
     fn.cur, _ = fn.branch(fn.f(M + "NotEqual_IntInt", A=fn.get("BestIndex"), B=fn.get("ActiveIndex")))
     steps = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
@@ -1575,14 +1588,30 @@ def build_mirror_pick(bp):
     fn.cur = out(steps, "Then_0")
     fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.get("ActiveIndex"), B=0))
     fn.cur, _ = fn.branch(fn.f(VALID, Object=fn.get("ActiveGlass")))
+    tinted, plain = fn.branch(fn.get("ActiveTinted"))
+    fn.cur = tinted
+    mid = out(fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=fn.get("ActiveGlass"), ElementIndex=0, OptionalName="None"))
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=mid, ParameterName="Live", Value=0.0)
+    fn.cur = plain
     fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.get("ActiveGlass"), ElementIndex=0, Material=fn.get("ActiveFallback"))
     fn.cur = out(steps, "Then_1")
     fn.set("ActiveIndex", fn.get("BestIndex"))
     fn.set("Burst", MIRROR_BURST)
     fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("Glass"), bNewVisibility=fn.f(M + "EqualEqual_IntInt", A=fn.get("BestIndex"), B=0))
     fn.set("ActiveGlass", fn.get("Glass"))
+    fn.set("ActiveTinted", False)
     fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.get("BestIndex"), B=0))
-    fn.set("ActiveGlass", get_at(fn, fn.get("MirrorGlass"), fn.f(M + "Subtract_IntInt", A=fn.get("BestIndex"), B=1)))
+    row = fn.f(M + "Subtract_IntInt", A=fn.get("BestIndex"), B=1)
+    tint = get_at(fn, fn.get("MirrorTint"), row)
+    tinted, plain = fn.branch(fn.f(VALID, Object=tint))
+    fn.cur = tinted
+    fn.set("ActiveGlass", tint)
+    fn.set("ActiveTinted", True)
+    mid = out(fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=tint, ElementIndex=0, OptionalName="None"))
+    fn.exec_call("MaterialInstanceDynamic:SetTextureParameterValue", self_=mid, ParameterName="Reflection", Value=fn.get("MirrorTarget"))
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=mid, ParameterName="Live", Value=1.0)
+    fn.cur = plain
+    fn.set("ActiveGlass", get_at(fn, fn.get("MirrorGlass"), row))
     fn.set("ActiveFallback", fn.f("PrimitiveComponent:GetMaterial", self_=fn.get("ActiveGlass"), ElementIndex=0))
     fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.get("ActiveGlass"), ElementIndex=0, Material=fn.get("MirrorMid"))
     compiled(bp, MIRROR_PICK)
@@ -1893,6 +1922,9 @@ def build_mirror(looks):
                    "MirrorTags": BP.get_array_type(BP.get_basic_type_by_name("name")), "MirrorFronts": BP.get_array_type(VECTOR),
                    "MirrorNormals": BP.get_array_type(VECTOR),
                    "MirrorGlass": BP.get_array_type(BP.get_object_reference_type(u.StaticMeshComponent)),
+                   # #3110: each glass' world centre (looked up near it); #3111: a tinted glass' tint ("None": none) and the one in use
+                   "MirrorCentres": BP.get_array_type(VECTOR), "MirrorTintTags": BP.get_array_type(BP.get_basic_type_by_name("name")),
+                   "MirrorTint": BP.get_array_type(BP.get_object_reference_type(u.StaticMeshComponent)), "ActiveTinted": BOOL,
                    "MirrorMid": BP.get_object_reference_type(u.MaterialInstanceDynamic),
                    "ActiveGlass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "ActiveFallback": BP.get_object_reference_type(u.MaterialInterface),
@@ -1969,6 +2001,7 @@ def build_mirror(looks):
     fn.set("ActiveIndex", -2)  # (none yet: the first Update picks)
     fn.set("SinceResolve", 1.0)
     fn.exec_call(A + "Array_Resize", TargetArray=fn.get("MirrorGlass"), Size=fn.f(A + "Array_Length", TargetArray=fn.get("MirrorTags")))
+    fn.exec_call(A + "Array_Resize", TargetArray=fn.get("MirrorTint"), Size=fn.f(A + "Array_Length", TargetArray=fn.get("MirrorTags")))
     add2 = fn.exec_call("Actor:AddComponentByClass", Class="/Script/Engine.SceneCaptureComponent2D", bManualAttachment=False,
                         RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
     cap = cast(fn, out(add2, "ReturnValue"), u.SceneCaptureComponent2D.static_class())
@@ -2128,6 +2161,8 @@ def build_mirror(looks):
     d.set_editor_property("MirrorTags", [u.Name(r["id"]) for r in glasses])
     d.set_editor_property("MirrorFronts", [u.Vector(*r["front"]) for r in glasses])
     d.set_editor_property("MirrorNormals", [u.Vector(*r["normal"]) for r in glasses])
+    d.set_editor_property("MirrorCentres", [u.Vector(*r["centre"]) for r in glasses])
+    d.set_editor_property("MirrorTintTags", [u.Name(r["tint"] or "None") for r in glasses])
     u.log(f"LUNDEN_MIRROR_GLASSES {len(glasses)}: " + ", ".join(r["id"] for r in glasses))
     return bp
 
@@ -2446,8 +2481,8 @@ def rest_legs_up():
 
 
 def mirror_rows(looks):
-    """#2904: the flat's mirror glasses besides the hall's, from the imported export."""
-    return mirror_glass.rows(PROJECT / "Import/l1007.glb", looks["mirror"]["centre"])
+    """#2904: the flat's mirror glasses besides the hall's, and the visited flats' (#3110), from the imported export."""
+    return mirror_glass.all_rows(PROJECT / "Import", looks["mirror"]["centre"])
 
 
 def spec_hash(data_text, parts_text, life_text, social_text):

@@ -31,7 +31,9 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
                          master's emissive adds the game's diffuse light (#2810, translucent_light.MASTERS);
   - "graph": "gltf-mirror-tint"  (#2490) a copy of Interchange's glTF master `from` for a tinted mirror's opaque tint
                          (`mirrorTint`: lit tint x alpha x the tint gain plus (1 - alpha) x the reflector colour x the reflected
-                         room's level by MPC_LundenWeather.Daylight as emissive; Specular 0). Generated like the forward copies;
+                         room's level by MPC_LundenWeather.Daylight as emissive; Specular 0). #3111: with `Live` 1 (set by
+                         BP_LundenMirror while this glass is the one in use) the emissive is (1 - alpha) x the live picture
+                         (`Reflection`, as M_LundenMirror) under the web reflector's overlay colour. Generated like the forward copies;
   - "graph": "gltf-frost"  (#2792) a copy of Interchange's glTF master `from` (M_Default, or the project's vertex-colour
                          copy of it) with the #2610 frost step of kind `frost` (car, glass, wood) on its BaseColor and
                          Roughness and its Metallic lerped to 0 by the frost amount: the parked cars' paint and glass and the
@@ -92,6 +94,7 @@ import screen_wall  # noqa: E402
 import site_glass  # noqa: E402
 import stair_daylight  # noqa: E402
 import translucent_light  # noqa: E402  #2810
+import mirror_glass  # noqa: E402  #3111: the live picture through a tinted mirror
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -1252,22 +1255,45 @@ def gltf_forward_ok(m, spec):
         and node.get_editor_property("collection") == eal.load_asset(river_material.WEATHER) for node in inputs)
 
 
+# #3111: the web reflector's own colour over SKOGSGRÄNSEN's picture (src/config.js SKOGSGRANSEN.reflect, keycabinet.js
+# addReflector color). A constant here rather than in material-map.json's mirrorTint: a material-map change re-imports
+# every zone (import_world.py stamps its hash), and its #2490 entry describes the still half of this graph.
+MIRROR_TINT_OVERLAY = "#d6c2b6"
+
+
 def mirror_tint_hlsl(profile):
     """#2490: Base / Emissive of a tinted mirror. The web draws the tint (texture alpha a) over its Reflector, an unlit
-    picture of the room overlaid with the reflector colour; Unreal has no live planar picture here, so the tint stays
-    opaque: lit tint x a x lerp(tintNight, tintDay, Daylight), plus (1 - a) x the reflected picture's colour x its level
-    (web units, lerp(reflectNight, reflectDay, Daylight)) x the display gain. Specular 0: no lamp lobe or Lumen
-    reflection on the tint."""
+    picture of the room overlaid with the reflector colour; the tint stays opaque: lit tint x a x lerp(tintNight, tintDay,
+    Daylight), plus (1 - a) x the reflected picture. #3111: while BP_LundenMirror's capture serves this glass (`Live` 1)
+    that picture is the live one (`Shown`, the capture's displayed colour, as M_LundenMirror reads it) with the web's
+    blendOverlay of the reflector colour (MIRROR_TINT_OVERLAY, src/reflections.js addReflector, on the linear picture), taken back to
+    scene light (mirror_glass.SCENE_HLSL) and the inverse exposure; otherwise (#2490) a still stand-in: the reflected
+    picture's colour x its level (web units, lerp(reflectNight, reflectDay, Daylight)) x the display gain. Specular 0: no
+    lamp lobe or Lumen reflection on the tint."""
     c = linear(profile["reflect"])
     r, g, b = c.r, c.g, c.b
+    o = linear(MIRROR_TINT_OVERLAY)
     gain = river_material.display_gain()
+    decode = "float3 color = lerp(pow((v + 0.055) / 1.055, 2.4), v / 12.92, float3(v <= 0.04045));\n"
+    scene = mirror_glass.SCENE_HLSL
+    if decode not in scene or "\nreturn " not in scene:
+        raise RuntimeError("mirror_glass.SCENE_HLSL changed shape: update mirror_tint_hlsl")
+    overlay = (f"const float3 Overlay = float3({o.r:.5f}, {o.g:.5f}, {o.b:.5f});\n"
+               "color = lerp(2 * color * Overlay, 1 - 2 * (1 - color) * (1 - Overlay), float3(color >= 0.5));\n")
+    head, tail = scene.split("\nreturn ", 1)
+    live = head.replace(decode, decode + overlay) + "\nfloat3 picture = " + tail.strip().rstrip(";") + ";\n"
+    still = (f'float3 still = (1 - Alpha) * float3({r:.5f}, {g:.5f}, {b:.5f}) * {gain:.5f} * '
+             f'lerp({profile["reflectNight"]:g}, {profile["reflectDay"]:g}, saturate(Daylight));\n')
     return {"base": f'return Alpha * Imported * lerp({profile["tintNight"]:g}, {profile["tintDay"]:g}, saturate(Daylight));',
-            "emit": (f'return (1 - Alpha) * float3({r:.5f}, {g:.5f}, {b:.5f}) * {gain:.5f} * '
-                     f'lerp({profile["reflectNight"]:g}, {profile["reflectDay"]:g}, saturate(Daylight));')}
+            "emit": still + "if (Live < 0.5) return still;" + live + "return (1 - Alpha) * picture * Inverse;"}
+
+
+MIRROR_TINT_PINS = {"base": ("Alpha", "Imported", "Daylight"), "emit": ("Alpha", "Daylight", "Live", "Shown", "Inverse")}
 
 
 def mirror_tint(m, profile):
-    """#2490: rewire a copy of the glTF master's BaseColor, EmissiveColor and Specular (see mirror_tint_hlsl)."""
+    """#2490: rewire a copy of the glTF master's BaseColor, EmissiveColor and Specular (see mirror_tint_hlsl); #3111: the
+    `Live` switch and the `Reflection` picture at the mirrored screen position (as M_LundenMirror)."""
     weather = eal.load_asset(river_material.WEATHER)
     P = unreal.MaterialProperty
     colour, colour_out = mel.get_material_property_input_node(m, P.MP_BASE_COLOR), mel.get_material_property_input_node_output_name(m, P.MP_BASE_COLOR)
@@ -1279,10 +1305,10 @@ def mirror_tint(m, profile):
     daylight.set_editor_property("collection", weather)
     daylight.set_editor_property("parameter_name", "Daylight")
     nodes = {}
-    for key, pins, y in (("base", ("Alpha", "Imported", "Daylight"), 600), ("emit", ("Alpha", "Daylight"), 800)):
+    for key, y in (("base", 600), ("emit", 800)):
         node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, 300, y)
         inputs = []
-        for name in pins:
+        for name in MIRROR_TINT_PINS[key]:
             pin = unreal.CustomInput()
             pin.set_editor_property("input_name", name)
             inputs.append(pin)
@@ -1292,9 +1318,25 @@ def mirror_tint(m, profile):
         node.set_editor_property("code", code[key])
         nodes[key] = node
     zero = mel.create_material_expression(m, unreal.MaterialExpressionConstant, 300, 1000)
+    live = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -300, 1100)
+    live.set_editor_property("parameter_name", "Live")
+    live.set_editor_property("default_value", 0.0)
+    screen = mel.create_material_expression(m, unreal.MaterialExpressionScreenPosition, -900, 1250)
+    flip = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -650, 1250)
+    flip.set_editor_property("code", "return float2(1.0 - UV.x, UV.y);")  # the reflected camera's picture, mirrored
+    flip.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    uv = unreal.CustomInput()
+    uv.set_editor_property("input_name", "UV")
+    flip.set_editor_property("inputs", [uv])
+    picture = mel.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -400, 1250)
+    picture.set_editor_property("parameter_name", "Reflection")
+    picture.set_editor_property("texture", eal.load_asset("/Engine/EngineResources/DefaultTexture"))
+    inverse = mel.create_material_expression(m, unreal.MaterialExpressionEyeAdaptationInverse, -150, 1450)
     links = ((alpha, alpha_out, nodes["base"], "Alpha"), (colour, colour_out, nodes["base"], "Imported"),
              (daylight, "", nodes["base"], "Daylight"), (alpha, alpha_out, nodes["emit"], "Alpha"),
-             (daylight, "", nodes["emit"], "Daylight"))
+             (daylight, "", nodes["emit"], "Daylight"), (live, "", nodes["emit"], "Live"),
+             (screen, "ViewportUV", flip, "UV"), (flip, "", picture, "UVs"), (picture, "RGB", nodes["emit"], "Shown"),
+             (inverse, "", nodes["emit"], "Inverse"))
     if not (all(mel.connect_material_expressions(*link) for link in links)
             and mel.connect_material_property(nodes["base"], "", P.MP_BASE_COLOR)
             and mel.connect_material_property(nodes["emit"], "", P.MP_EMISSIVE_COLOR)

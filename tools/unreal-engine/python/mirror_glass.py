@@ -4,14 +4,22 @@ The web puts a planar Reflector over every mirror (src/reflections.js addReflect
 use, so the export carries only the glints glass under it. BP_LundenMirror (build_avatar_looks.py) had a live picture for
 the hall's NISSEDAL alone. This module finds the rest by the glass' material key in l1007.glb: one row per node with its
 id (the imported actor's first tag) and the middle and normal of its front face in the actor's own space (Unreal cm).
+#3111: SKOGSGRÄNSEN's row names its tint (`tint`, the child node over the glass), which then shows the picture through it.
+#3110: the visited flats' bathroom mirrors in hus-l.glb (src/standardinterior.js, a plain 7 mm metal box on a west or east
+wall): the box has a front on both sides, so the row faces the flat's own basin mixer under it (measurements.json
+interaction.visits taps `blandaren`, the mixer stands out from the same wall).
 """
 import json
+import math
 import re
 import struct
 
 # src/mirror.js mirrorMaterial and litMirrorMaterial (with and without the glints texture in the key)
 GLASS = re.compile(r"^std_ffffff_(r5_m10_e4a4a4a|r30_m10_e262626)_tex(_t[0-9a-f]+)?$")
-TINTED = re.compile(r"^std_ffffff_r15_m0_tex_t[0-9a-f]+$")  # SKOGSGRÄNSEN's tint over its glass: no live picture (#2490)
+TINTED = re.compile(r"^std_ffffff_r15_m0_tex_t[0-9a-f]+$")  # SKOGSGRÄNSEN's tint over its glass (#2490, #3111)
+VISIT = re.compile(r"^std_c6d0d4_r6_m90$")  # src/standardinterior.js M.mirror: the visited flats' bathroom mirrors (#3110)
+VISIT_TAP = "blandaren"  # the basin mixer under a visited flat's mirror (standardinterior.js bathroom / wetRoom)
+VISIT_REACH = 0.5  # m (horizontal) from the glass' middle to its mixer (0.06 m out from the wall, under the glass; the next basin is 0.8 m off)
 # The displayed colour (sRGB, tone-mapped) back to exposed linear light: the inverse of neutral_tonemap.py's OETF_HLSL and
 # NEUTRAL_HLSL, with the same constants. White is held at .995 (12 x paper white): the curve only reaches 1 at infinity.
 SCENE_HLSL = """
@@ -53,8 +61,16 @@ def unreal(v, scale=100.0):
     return [round(v[0] * scale, 4) + 0.0, round(v[2] * scale, 4) + 0.0, round(v[1] * scale, 4) + 0.0]
 
 
-def rows(path, hall):
-    """`hall`: the hall glass' centre (Unreal cm, avatar-looks.json mirror.centre), which BP_LundenMirror's own plane covers."""
+def visit_taps(measurements):
+    """#3110: the visited flats' basin mixers (web metres, world) from an export's measurements.json."""
+    doc = json.loads(open(measurements, encoding="utf-8").read())
+    visits = doc.get("interaction", {}).get("visits") or {}
+    return [t["outlet"]["web"] for unit in visits.values() for t in unit.get("taps", []) if t.get("name") == VISIT_TAP]
+
+
+def rows(path, hall, taps=()):
+    """`hall`: the hall glass' centre (Unreal cm, avatar-looks.json mirror.centre), which BP_LundenMirror's own plane covers;
+    None for a zone without it (hus-l). `taps`: visit_taps, to face the visited flats' mirrors (#3110)."""
     doc = gltf(path)
     nodes, parent = doc["nodes"], {}
     for i, node in enumerate(nodes):
@@ -71,35 +87,57 @@ def rows(path, hall):
             i = parent.get(i)
         return point, direction
 
+    def keys_of(node):
+        if "mesh" not in node:
+            return []
+        return [doc["materials"][p["material"]].get("name", "") if "material" in p else "" for p in doc["meshes"][node["mesh"]]["primitives"]]
+
     found, own = [], 0
     for i, node in enumerate(nodes):
-        if "mesh" not in node:
-            continue
-        primitives = doc["meshes"][node["mesh"]]["primitives"]
-        keys = [doc["materials"][p["material"]].get("name", "") if "material" in p else "" for p in primitives]
-        if not any(GLASS.match(k) for k in keys):
+        keys = keys_of(node)
+        visit = any(VISIT.match(k) for k in keys)
+        if not visit and not any(GLASS.match(k) for k in keys):
             continue
         ident = node.get("extras", {}).get("id")
-        if any(TINTED.match(k) for k in node["extras"].get("materialKeys", [])):
-            continue
-        if len(primitives) != 1 or not ident:
+        if len(keys) != 1 or not ident:
             raise RuntimeError(f"{node.get('name')}: a mirror glass must be a node of its own with an id")
-        box = doc["accessors"][primitives[0]["attributes"]["POSITION"]]
+        # #3111: a tinted glass (SKOGSGRÄNSEN) carries its tint as a child node; the picture shows through the tint
+        tints = [nodes[c].get("extras", {}).get("id") for c in node.get("children", []) if any(TINTED.match(k) for k in keys_of(nodes[c]))]
+        if len(tints) > 1 or (tints and not tints[0]):
+            raise RuntimeError(f"{ident}: more than one tint, or a tint without an id")
+        box = doc["accessors"][doc["meshes"][node["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
         lo, hi = box["min"], box["max"]
-        # every glass is built facing its own +x or +z (ovalMirror, openFront 'e'; the others' planes and shapes)
+        # every glass is built facing its own +x or +z (ovalMirror, openFront 'e'; the others' planes and shapes); a
+        # visited flat's 7 mm box faces either way along its thin axis
         axis = min((0, 2), key=lambda k: hi[k] - lo[k])
         if hi[axis] - lo[axis] > 0.01:
             raise RuntimeError(f"{ident}: no flat front: {lo} {hi}")
         face = [(a + b) / 2 for a, b in zip(lo, hi)]
         face[axis] = hi[axis] + OUT / 100
         normal = [float(k == axis) for k in range(3)]
+        if visit:
+            middle, out = world(i, [(a + b) / 2 for a, b in zip(lo, hi)], normal)
+            near = sorted((math.hypot(t[0] - middle[0], t[2] - middle[2]), t) for t in taps if t[1] < middle[1])
+            near = [t for d, t in near[:1] if d < VISIT_REACH]
+            if not near:
+                raise RuntimeError(f"{ident}: no basin mixer under this visited flat's mirror")
+            if sum((a - b) * c for a, b, c in zip(near[0], middle, out)) < 0:
+                face[axis], normal[axis] = lo[axis] - OUT / 100, -1.0
         at, out = world(i, face, normal)
         at = unreal(at)
-        if sum((a - b) ** 2 for a, b in zip(at, hall)) < 1:
+        if hall is not None and sum((a - b) ** 2 for a, b in zip(at, hall)) < 1:
             own += 1
             continue
         found.append({"id": ident, "front": unreal(face), "normal": unreal(normal, 1.0), "centre": at, "facing": unreal(out, 1.0),
-                      "size": [round((hi[2 - axis] - lo[2 - axis]) * 100, 1), round((hi[1] - lo[1]) * 100, 1)]})
-    if own != 1 or not found:
+                      "size": [round((hi[2 - axis] - lo[2 - axis]) * 100, 1), round((hi[1] - lo[1]) * 100, 1)],
+                      "tint": tints[0] if tints else ""})
+    if (hall is not None and own != 1) or not found:
         raise RuntimeError(f"{path}: the hall glass matched {own} nodes and {len(found)} other mirror glasses were found")
     return sorted(found, key=lambda r: r["id"])
+
+
+def all_rows(folder, hall):
+    """Every mirror glass BP_LundenMirror serves besides the hall's: L1007's, then the visited flats' (#3110)."""
+    from pathlib import Path
+    folder = Path(folder)
+    return rows(folder / "l1007.glb", hall) + rows(folder / "hus-l.glb", None, visit_taps(folder / "measurements.json"))
