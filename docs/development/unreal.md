@@ -9842,7 +9842,14 @@ asset unchanged, so an ordinary clone rebuilds its levels without locks and its 
 only when built from the committed scripts (its stamp then matches in every clone); a `LUNDEN_STALE_TRACKED` line in a
 sync means someone has to rebuild it with the lock. #3198: the oven, the drinks and the mallards do the same,
 and the tap water's and the oven lamp's materials are stamped with what they are made of, so a new level or a changed
-script no longer writes them again. An export made on another graphics card can name a rendered lamp texture differently;
+script no longer writes them again. #3287: `keep_committed` is also true when the stamp matches (unless the run has
+`--force`), so a builder that calls it without its own match test (`build_chicken_pieces.py`, `build_popcorn.py`) no
+longer re-saves its current committed class whenever its level is rebuilt; a full sync makes every versioned package
+writable (#2991), so that used to leave the class changed in the worktree. The other re-saves reported in #3287 were stale
+committed assets (a shared script changed without the rebuilt asset): `BP_LundenOven` (`build_stats.py`, `240a53565`) and
+`BP_LundenPopcorn` (`player_parts.py`, `d238d043f`) were rebuilt and committed; the saber's sounds, mess and waste hash only
+the parts they use since #3334, and a full sync on `00619362f` left them, `BPC_LundenRest` and the dishwasher unchanged. The popcorn's and chicken pieces' `--check` read
+their level stamp only, not the class's own stamp, so a stale committed class passes it until a level rebuild. An export made on another graphics card can name a rendered lamp texture differently;
 `build_lighting.py` then rebuilds the `Lighting/` assets in a writable clone: restore those, do not commit them. `build_lighting.py` is left as it is: its own bytes are part of
 the lighting signature (#3087), and CI's lighting freshness check keeps the committed `BP_LundenSky` current, so it saves
 nothing in a clone of `main`.

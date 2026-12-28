@@ -9,6 +9,7 @@ With the lock (the file writable) the builder rebuilds and saves as before.
 """
 import os
 import stat
+import sys
 from pathlib import Path
 
 import unreal as u
@@ -28,9 +29,15 @@ def locked_out(path):
 
 
 def keep_committed(path, have, want, what):
-    """True when the committed asset at `path` (stamp `have`) is to be used unchanged although the builder's signature is
-    `want`: its file is read-only. Logs why, so a sync shows which asset still needs a locked rebuild."""
-    if have == want or not locked_out(path):
+    """True when the committed asset at `path` (stamp `have`) is to be used unchanged: its stamp is the builder's
+    signature `want` (unless the run has --force), or it differs but the file is read-only. The latter logs why, so a
+    sync shows which asset still needs a locked rebuild.
+    #3287: a matching stamp used to give False, so a builder without its own `have == want` test before this call
+    (build_chicken_pieces.py, build_popcorn.py) rebuilt and re-saved its current committed class on every run, and a full
+    sync, which makes every versioned package writable (#2991), left it changed in the worktree."""
+    if have == want:
+        return "--force" not in sys.argv
+    if not locked_out(path):
         return False
     u.log_warning(f"LUNDEN_STALE_TRACKED {what}: {path} is stamped {str(have)[:16] or 'nothing'}, its builder gives "
                   f"{want[:16]}; kept unchanged (read-only without its LFS lock). Rebuild it with the lock and commit it.")
