@@ -1,0 +1,142 @@
+{
+ "about": "#2798: parked cars, the courtyard benches and rails, the A-houses' loggias: dry and wet (film 1, puddles 0.5), 21 June 14:00, clear",
+ "views": [
+  {
+   "id": "wet-cars",
+   "x": -36,
+   "z": -6.5,
+   "feetY": 0,
+   "yawDeg": -40.5,
+   "pitchDeg": -13.8,
+   "lighting": "day"
+  },
+  {
+   "id": "wet-courtyard",
+   "x": -22,
+   "z": 27,
+   "feetY": 0,
+   "yawDeg": 120,
+   "pitchDeg": -12,
+   "lighting": "day"
+  },
+  {
+   "id": "wet-bench",
+   "x": -16.2,
+   "z": 29.4,
+   "feetY": 0,
+   "yawDeg": 180,
+   "pitchDeg": -30,
+   "lighting": "day"
+  }
+ ],
+ "shots": [
+  {
+   "name": "wet-cars-dry",
+   "camera": "wet-cars",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear",
+   "snow": 0,
+   "frost": 0,
+   "wet": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "wet-cars-wet",
+   "camera": "wet-cars",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear",
+   "snow": 0,
+   "frost": 0,
+   "wet": [
+    1,
+    0.5
+   ]
+  },
+  {
+   "name": "wet-courtyard-dry",
+   "camera": "wet-courtyard",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear",
+   "snow": 0,
+   "frost": 0,
+   "wet": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "wet-courtyard-wet",
+   "camera": "wet-courtyard",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear",
+   "snow": 0,
+   "frost": 0,
+   "wet": [
+    1,
+    0.5
+   ]
+  },
+  {
+   "name": "wet-bench-dry",
+   "camera": "wet-bench",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear",
+   "snow": 0,
+   "frost": 0,
+   "wet": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "wet-bench-wet",
+   "camera": "wet-bench",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear",
+   "snow": 0,
+   "frost": 0,
+   "wet": [
+    1,
+    0.5
+   ]
+  }
+ ]
+}
