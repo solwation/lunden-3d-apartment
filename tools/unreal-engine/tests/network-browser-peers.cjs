@@ -74,6 +74,13 @@ async function capturePeer(page, filename, touch) {
         || others.some(g => g.away || !g.root.visible || !g.avatar.object.visible)) {
       throw new Error('Capture requires two visible, connected peers.');
     }
+    const { decodeAvatarLook } = await import('/src/config.js');
+    const native = others.find(g => g.name === 'Klara');
+    const expected = decodeAvatarLook('120310101175u1', native.id);
+    for (const part of ['skin', 'top', 'pants', 'shoes', 'hair', 'height']) {
+      if (native.avatar.look[part] !== expected[part])
+        throw new Error('The rendered Windows player has the wrong ' + part);
+    }
     const [left, right] = others.map(g => g.feet);
     const center = left.clone().lerp(right, .5);
     center.y += 1.05;
