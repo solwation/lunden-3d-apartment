@@ -1187,12 +1187,18 @@
                 "yaw": { "type": "number" }, "colour": { "$ref": "#/$defs/clubhouseColor" }
               }
             } },
-            "panels": { "type": "array", "description": "#2988: the web's posters and neon signs as textured planes (tools/unreal-engine/clubhouse-textures/<texture>.png).", "items": {
+            "floorBoards": { "type": "object", "additionalProperties": false, "required": ["originCm", "plankWidth", "plankLength", "seam", "grainScale", "strength", "roughness"],
+              "description": "#3209: src/clubhousematerials.js's board floor (PLAYROOM.appearance; metres, origin the room centre in Unreal cm).",
+              "properties": { "originCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "plankWidth": { "type": "number", "minimum": 0.01 }, "plankLength": { "type": "number", "minimum": 0.01 }, "seam": { "type": "number", "minimum": 0 },
+                "grainScale": { "type": "number" }, "strength": { "type": "number" }, "roughness": { "type": "number" } } },
+            "panels": { "type": "array", "description": "#2988: the web's posters and neon signs as textured planes (tools/unreal-engine/clubhouse-textures/<texture>.png); #3205/#3209 kind baked: SPEL's baked pictures (export-spel-textures.mjs, alpha = glow).", "items": {
               "type": "object", "additionalProperties": false, "required": ["kind", "texture", "centre", "yaw", "sizeCm"],
               "properties": {
-                "kind": { "enum": ["poster", "neon"] }, "texture": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+                "kind": { "enum": ["poster", "neon", "baked"] }, "texture": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
                 "centre": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number" }, "sizeCm": { "$ref": "#/$defs/clubhouseSize2" },
-                "zone": { "enum": ["hall", "biljard", "spel"] }, "glow": { "$ref": "#/$defs/clubhouseColor" }
+                "zone": { "enum": ["hall", "biljard", "spel"] }, "glow": { "$ref": "#/$defs/clubhouseColor" },
+                "flat": { "type": "boolean", "description": "#3209: lies on the floor facing up (image top west, image right north)." }
               }
             } },
             "disco": { "type": "object", "additionalProperties": false, "required": ["centre", "yawDegreesPerSecond", "spot", "rays", "source"],
@@ -1700,8 +1706,10 @@
       "properties": {
         "role": { "type": "string" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
         "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" },
-        "emissive": { "type": "boolean" }, "shape": { "enum": ["box", "cylinder", "sphere"] },
-        "yaw": { "type": "number" }
+        "emissive": { "type": "boolean" }, "shape": { "enum": ["box", "cylinder", "sphere", "frustum", "hexagon"] },
+        "yaw": { "type": "number" },
+        "radii": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "description": "#3209: a frustum's bottom and top radius as shares of its half width (the larger is 1)." }
       }
     },
     "clubhouseSize2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.001 } },

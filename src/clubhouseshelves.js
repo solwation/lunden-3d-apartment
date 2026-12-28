@@ -19,7 +19,7 @@ const led = (hue, sat = 1, light = .56, gain = 2.1) => new THREE.Color().setHSL(
 const hueOf = hex => { const o = {}; new THREE.Color(hex).getHSL(o); return o.h; };
 
 /** Collects everything as one non-indexed vertex-coloured geometry (position, normal, colour, finish). */
-class Acc {
+export class Acc {
   constructor() { this.parts = []; this.p = []; this.n = []; this.c = []; this.f = []; }
   geom(g, hex, finish = FINISH.paint) {
     const q = g.index ? g.toNonIndexed() : g, col = hex.isColor ? hex : new THREE.Color(hex), pos = q.attributes.position, nor = q.attributes.normal;
@@ -41,7 +41,7 @@ class Acc {
 }
 
 /** A wall seen from inside SPEL: `u` runs along the wall (world z), y up, `w` out from the wall face into the room. */
-function wallFrame(acc, side, face) {
+export function wallFrame(acc, side, face) {
   const X = w => face + (side < 0 ? w : -w), out = [side < 0 ? 1 : -1, 0, 0];
   const box = (u0, u1, y0, y1, w0, w1, hex, finish = FINISH.paint) => {
     const xa = Math.min(X(w0), X(w1)), xb = Math.max(X(w0), X(w1));
@@ -124,7 +124,7 @@ const ITEMS = {
 const ORDER = ['robot', 'game', 'ctrl', 'wizard', 'headset', 'game', 'blob', 'trophy', 'ctrl', 'game', 'astro', 'robot', 'headset'];
 
 /** An original framed game poster (about .5 x .66 m): a night sky, a glowing sun, jagged mountains, stars and a block-pixel title strip. */
-function poster(F, u, hex) {
+export function poster(F, u, hex) {
   const [pw, ph] = SHELF.poster, y0 = SHELF.posterY - ph / 2, y1 = y0 + ph, hw = pw / 2, s = hueOf(hex);
   F.box(u - hw - .02, u + hw + .02, y0 - .02, y1 + .02, 0, .018, 0x15171d, FINISH.wood);
   const sky = [0x120b3a, 0x2a1166, 0x5a1a7a, 0xa02a82, 0xe2506a, 0xff9a4f];
@@ -144,9 +144,10 @@ function poster(F, u, hex) {
   F.poly([[u - .04, y1 - .02], [u, y1 - .06], [u + .04, y1 - .02]], .021, led(s, 1, .58, 2));            // a neon chevron over the picture
 }
 
-/** The wall decor of one SPEL side: `side` -1 west, +1 east; `stations` are that side's, `face` the wall's x. */
-function wallDecor(acc, side, face, stations) {
-  const F = wallFrame(acc, side, face), { y, thick, depth, inset } = SHELF, span = [];
+/** The wall decor of one SPEL side: `side` -1 west, +1 east; `stations` are that side's, `face` the wall's x. `frame` and `drawPoster`
+ *  default to the merged geometry; the Unreal export (#3209) passes its own to read the same shelves, items and posters. */
+export function wallDecor(acc, side, face, stations, frame = wallFrame, drawPoster = poster) {
+  const F = frame(acc, side, face), { y, thick, depth, inset } = SHELF, span = [];
   const iv = stations.map(s => { const [, , z0, z1] = pcPedestalRect(s), a = s.z - C.desk.width / 2; return { s, lo: Math.min(a, z0), hi: Math.max(s.z + C.desk.width / 2, z1) }; }).sort((p, q) => p.lo - q.lo);
   iv.forEach((q, i) => { span.push({ lo: q.lo + inset, hi: q.hi - inset, hex: q.s.color }); if (iv[i + 1]) { const g0 = q.hi, g1 = iv[i + 1].lo; span.push({ lo: g0 + .1, hi: g1 - .1, hex: '#9ad7ff', gap: [g0, g1] }); } });
   let k = side < 0 ? 0 : 5;
@@ -161,12 +162,12 @@ function wallDecor(acc, side, face, stations) {
       ITEMS[name](F, u + w / 2, y, k + n); u += w + .05;
     }
     k += 3;
-    if (sp.gap) poster(F, (sp.gap[0] + sp.gap[1]) / 2, sp.hex);
+    if (sp.gap) drawPoster(F, (sp.gap[0] + sp.gap[1]) / 2, sp.hex);
   }
 }
 
 /** The big pattern rug (flat quads a few mm above the floor): a woven border, a lattice of the four station colours and a centre medallion. */
-function rug(acc, stations) {
+export function rug(acc, stations) {
   const { x, z, hx, hz, base, step, tile } = SHELF.rug, up = [0, 1, 0], hues = stations.map(s => new THREE.Color(s.color).multiplyScalar(.55));
   const quad = (pts, lvl, hex) => { const col = hex.isColor ? hex : new THREE.Color(hex), pp = pts.map(([a, b]) => [x + a, base + lvl * step, z + b]); acc.tri(pp[0], pp[1], pp[2], col, FINISH.fabric, up); acc.tri(pp[0], pp[2], pp[3], col, FINISH.fabric, up); };
   const rect = (x0, x1, z0, z1, lvl, hex) => quad([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], lvl, hex);

@@ -12,7 +12,7 @@ const hueOf = hex => { const o = {}; new THREE.Color(hex).getHSL(o); return o.h;
  * (arc extruded up, `thick` deep behind the front); true: the picture sheet, a coarse grid whose vertex colours (LED values
  * above 1.0, so it glows without a light) form a cheap static city-at-night image in the station's colour. Faces +z, centred.
  */
-function curvedPanel(w,h,thick,radius,face,base=0,side=1) {
+export function curvedPanel(w,h,thick,radius,face,base=0,side=1) {
   const half=w/2/radius,arc=t=>[radius*Math.sin(t),radius-radius*Math.cos(t)];
   if(!face){
     const front=[],back=[],steps=6;

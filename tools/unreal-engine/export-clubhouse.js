@@ -4,6 +4,7 @@ import { exitSignSpots } from '../../src/clubhouseexit.js';
 import { clubhouseLayout, clubhouseSkirting, clubhouseWallBoxes } from '../../src/clubhousefinish.js';
 import { POSTER_WALLS, posterLayout } from '../../src/posterlayout.js';
 import { webRotationYToUnrealYaw, webToUnrealRounded as unreal } from './coordinates.mjs';
+import { spelPictures, spelShelfParts } from './clubhouse-spel.js';
 import { Color } from 'three';
 
 const hexNum = (value) => (typeof value === 'number' ? value : Number.parseInt(String(value).replace(/^#/, ''), 16));
@@ -48,6 +49,7 @@ export function clubhouseMeasurements() {
     if (opts.emissive) out.emissive = true;
     if (opts.shape && opts.shape !== 'box') out.shape = opts.shape;
     if (opts.yaw !== undefined && opts.yaw !== 0) out.yaw = Math.round(opts.yaw * 10) / 10;
+    if (opts.radii) out.radii = opts.radii.map(r => Math.round(r * 100) / 100); // #3209: a frustum's bottom and top share
     return out;
   };
   const cyl = (role, colour, cx, low, high, cz, rx, rz = rx, blocks = false, opts = {}) =>
@@ -372,18 +374,15 @@ export function clubhouseMeasurements() {
         stationBox(s, 'gamingMouse', 0x15171d, [.062, .028, .108], [.36, H + .022, D.depth / 3], false),
         stationBox(s, 'gamingHeadset', 0x23252d, [.14, .25, .11], [-.57, H + .13, -.2], false),
       );
-      // Angled side wing monitors with glowing accent faces
+      // Angled side wing monitors (their city-at-night pictures are baked panels below)
       for (const side of [-1, 1]) {
         const lcx = side * (D.monitorWidth / 2 + .016 + ww / 2 * Math.cos(wa));
         const lcz = ww / 2 * Math.sin(wa);
         const wx = ox + lcx * cos + lcz * sin, wz = oz - lcx * sin + lcz * cos;
         const wingYaw = webRotationYToUnrealYaw(s.yaw - side * wa);
-        const rad = (wingYaw * Math.PI) / 180;
-        const gx = wx + Math.cos(rad) * .013, gz = wz + Math.sin(rad) * .013;
         boxes.push(
           box('gamingWing', 0x15171d, [wx - .012, wx + .012, M - wh / 2 - .01, M + wh / 2 + .01, wz - ww / 2, wz + ww / 2], false, { yaw: wingYaw }),
-          box('gamingWingGlow', accent, [gx - .003, gx + .003, M - wh / 2 + .01, M + wh / 2 - .01, gz - ww / 2 + .02, gz + ww / 2 - .02], false, { yaw: wingYaw, emissive: true }),
-        );
+        ); // #3209: its picture is a baked panel (clubhouse-spel.js SpelWing_*)
       }
       // Drawer pedestal & dual-chamber RGB gaming PC right of each desk (pcPedestalRect)
       const px = D.width / 2 + PC.gap + pw / 2;
@@ -391,9 +390,7 @@ export function clubhouseMeasurements() {
         stationBox(s, 'pcPedestal', 0x2a2c33, [pw, ph, pd], [px, ph / 2, PC.z], true),
         stationBox(s, 'pcPedestalLed', accent, [pw - .04, .008, .008], [px, ph - .025, PC.z + pd / 2 + .004], false, { emissive: true }),
         stationBox(s, 'pcCase', 0x15171c, [cw, ch, cd], [px, ph + ch / 2, PC.z], true),
-        stationBox(s, 'pcRgb', accent, [cw * .55, ch * .78, .01], [px + .04, ph + ch / 2, PC.z + cd / 2 + .004], false, { emissive: true }),
-        stationBox(s, 'pcRgb', accent, [.01, ch * .65, cd * .72], [px + cw / 2 + .004, ph + ch / 2, PC.z], false, { emissive: true }),
-      );
+      ); // #3209: the fans, board and cards behind its front and side glass are baked panels (SpelPc_*)
       // Racing gaming chair (pc-lime keeps non-blocking so #2353/#2818 close-up & walk tests stay unobstructed)
       const cz = D.seatOffset, sy = D.seat, cW = D.chair[0], cD = D.chair[2], chairBlocks = !isLime;
       boxes.push(
@@ -406,71 +403,41 @@ export function clubhouseMeasurements() {
       );
     }
 
-    // Big geometric pattern rug under SPEL (src/clubhouseshelves.js)
-    const rg = { x: 6, z: -1.8, hx: 2.5, hz: 3.0 };
-    boxes.push(
-      box('spelRug', 0x10142a, [rg.x - rg.hx, rg.x + rg.hx, 0, .006, rg.z - rg.hz, rg.z + rg.hz], false),
-      box('spelRugBorder', 0x7a1d46, [rg.x - rg.hx + .08, rg.x + rg.hx - .08, .006, .008, rg.z - rg.hz + .08, rg.z + rg.hz - .08], false),
-      box('spelRugInner', 0x1b2b5c, [rg.x - rg.hx + .24, rg.x + rg.hx - .24, .008, .010, rg.z - rg.hz + .24, rg.z + rg.hz - .24], false),
-      box('spelRugCenter', 0x2a1166, [rg.x - .85, rg.x + .85, .010, .012, rg.z - .85, rg.z + .85], false, { yaw: 45 }),
-      box('spelRugCenter', 0x58d9ec, [rg.x - .55, rg.x + .55, .012, .014, rg.z - .55, rg.z + .55], false, { yaw: 45 }),
-      box('spelRugCenter', 0xc9356b, [rg.x - .28, rg.x + .28, .014, .016, rg.z - .28, rg.z + .28], false, { yaw: 45 }),
-    );
-
-    // Floating shelves, glowing underside strips & framed gap posters on SPEL west and east walls (src/clubhouseshelves.js)
-    const shelfY = 1.3, shelfT = .03, shelfD = .15, gapPosterY = .9, [gpw, gph] = [.5, .66];
-    const figures = [0x5fb4ff, 0xff8f5a, 0x9be564, 0xc99bff, 0xffd34f, 0xff6f91];
-    for (const side of [-1, 1]) {
-      const mine = stations.filter(s => (s.yaw > 0 ? -1 : 1) === side);
-      const face = (side < 0 ? mine[0].bounds[0] : mine[0].bounds[1]) - room.x;
-      const toX = (w) => face + (side < 0 ? w : -w);
-      const iv = mine.map(s => {
-        const lx = D.width / 2 + PC.gap + pw / 2, cz = (s.z - room.z) - lx * Math.sin(s.yaw);
-        return { s, lo: Math.min((s.z - room.z) - D.width / 2, cz - pw / 2), hi: Math.max((s.z - room.z) + D.width / 2, cz + pw / 2) };
-      }).sort((p, q) => p.lo - q.lo);
-      const spans = [];
-      iv.forEach((q, i) => {
-        spans.push({ lo: q.lo + .05, hi: q.hi - .05, col: hexNum(q.s.color) });
-        if (iv[i + 1]) spans.push({ lo: q.hi + .1, hi: iv[i + 1].lo - .1, col: 0x9ad7ff, gap: [q.hi, iv[i + 1].lo] });
-      });
-      spans.forEach((sp, si) => {
-        boxes.push(
-          box('spelShelf', 0x1b1d24, [toX(0), toX(shelfD), shelfY - shelfT, shelfY, sp.lo, sp.hi], false),
-          box('spelShelfLed', sp.col, [toX(shelfD - .02), toX(shelfD), shelfY - shelfT - .006, shelfY - shelfT, sp.lo + .02, sp.hi - .02], false, { emissive: true }),
-        );
-        // Representative collectibles on each shelf
-        for (let k = 0; k < 3; k++) {
-          const u = sp.lo + (sp.hi - sp.lo) * ((k + .5) / 3);
-          boxes.push(box('spelShelfItem', figures[(si * 3 + k + (side > 0 ? 2 : 0)) % figures.length],
-            [toX(.04), toX(.12), shelfY, shelfY + .13, u - .04, u + .04], false));
-        }
-        if (sp.gap) {
-          const mid = (sp.gap[0] + sp.gap[1]) / 2;
-          boxes.push(
-            box('spelGapPosterFrame', 0x15171d, [toX(0), toX(.018), gapPosterY - gph / 2 - .02, gapPosterY + gph / 2 + .02, mid - gpw / 2 - .02, mid + gpw / 2 + .02], false),
-            box('spelGapPosterArt', 0xa02a82, [toX(.018), toX(.023), gapPosterY - gph / 2, gapPosterY + gph / 2, mid - gpw / 2, mid + gpw / 2], false),
-            box('spelGapPosterSun', 0xff9a4f, [toX(.023), toX(.027), gapPosterY - .04, gapPosterY + .12, mid - .08, mid + .08], false, { emissive: true }),
-          );
-        }
-      });
+    // #3209: the shelves with the web's figures, controllers, headsets, game boxes and trophy, and the gap posters' frames, recorded
+    // from src/clubhouseshelves.js wallDecor (clubhouse-spel.js); the gap posters (#3205), the rug, the PCs' glass and the wing
+    // pictures are baked panels (export-spel-textures.mjs)
+    for (const q of spelShelfParts().parts) {
+      const [x0, x1, y0, y1, z0, z1] = q.bounds;
+      boxes.push(box(q.role, q.colour, [x0 - room.x, x1 - room.x, y0, y1, z0 - room.z, z1 - room.z], false,
+        { emissive: q.emissive, shape: q.shape, radii: q.radii }));
+    }
+    for (const p of spelPictures()) {
+      panels.push({ kind: 'baked', texture: p.name, centre: unreal(p.centre), yaw: Math.round(p.yaw * 10) / 10,
+        sizeCm: p.size.map(v => Math.round(v * 1000) / 10), zone: 'spel', ...(p.flat ? { flat: true } : {}) });
     }
 
     // SPEL north-wall hexagon acoustic & LED clusters, south-wall LED lines, corner floor lamps (src/clubhouseleds.js)
     const leds = room.posters.leds, Hx = leds.hex;
     const pitch = Math.sqrt(3) * Hx.r + Hx.gap, rowPitch = 1.5 * Hx.r + Hx.gap * Math.sqrt(3) / 2;
+    // #3209: src/clubhouseleds.js: each cell a six-sided slab (pointy side up) with its face; a glowing cell's face carries a dim
+    // wash of its colour (halo) under a coloured inset and a bright core (the colour toward white)
+    const hexRow = (role, colour, a, cy, r, d0, d1, emissive) =>
+      box(role, colour, [a - r * Math.sqrt(3) / 2, a + r * Math.sqrt(3) / 2, cy - r, cy + r, north + d0, north + d1], false, { shape: 'hexagon', emissive });
+    const linearHex = (c) => new Color(c);
     for (const cluster of leds.clusters) {
-      const nrows = cluster.rows.length;
       cluster.rows.forEach((rowStr, j) => {
         [...rowStr].forEach((key, i) => {
           const a = cluster.x + (i - (rowStr.length - 1) / 2) * pitch;
-          const cy = cluster.y + ((nrows - 1) / 2 - j) * rowPitch;
-          const half = Hx.r * .78;
-          boxes.push(box('spelHexPanel', Hx.face, [a - half, a + half, cy - half, cy + half, north, north + Hx.depth], false));
-          if (key !== 'x' && Hx.colors[key]) {
-            const inner = half * .76;
-            boxes.push(box('spelHexLed', Hx.colors[key], [a - inner, a + inner, cy - inner, cy + inner,
-              north + Hx.depth, north + Hx.depth + Hx.glowDepth], false, { emissive: true }));
-          }
+          const cy = cluster.y + ((cluster.rows.length - 1) / 2 - j) * rowPitch;
+          const glow = key !== 'x' && Hx.colors[key];
+          boxes.push(hexRow('spelHexPanel', Hx.side, a, cy, Hx.r, 0, Hx.depth, false));
+          boxes.push(glow
+            ? hexRow('spelHexHalo', linearHex(Hx.colors[key]).multiplyScalar(Hx.halo).getHex(), a, cy, Hx.r, Hx.depth, Hx.depth + .001, true)
+            : hexRow('spelHexFace', Hx.face, a, cy, Hx.r, Hx.depth, Hx.depth + .001, false));
+          if (glow) boxes.push(
+            hexRow('spelHexLed', Hx.colors[key], a, cy, Hx.r * Hx.inset, Hx.depth + .001, Hx.depth + Hx.glowDepth, true),
+            hexRow('spelHexLed', linearHex(Hx.colors[key]).lerp(new Color(0xffffff), .55).getHex(), a, cy, Hx.r * Hx.core,
+              Hx.depth + Hx.glowDepth, Hx.depth + Hx.glowDepth + .002, true));
         });
       });
     }
@@ -602,8 +569,13 @@ export function clubhouseMeasurements() {
     }
   }
 
+  // #3209: the board floor of src/clubhousematerials.js (every room's floor; finish `floor`)
+  const A = room.appearance;
+  const floorBoards = { originCm: unreal([room.x, 0, room.z]).filter((_, i) => i !== 2), plankWidth: A.plankWidth, plankLength: A.plankLength,
+    seam: A.plankSeam, grainScale: A.grainScale, strength: A.textureStrength, roughness: A.floorRoughness };
+
   return {
-    version: 1, boxes, ceilingLights, signs, panels, disco: discoSpots(point),
+    version: 1, boxes, ceilingLights, signs, panels, floorBoards, disco: discoSpots(point),
     arrived: point(0, 0, z - room.standOff),
     outside: unreal([doorX, 0, z0 - room.outside]),
     entrance: { center: unreal([doorX, ridge / 2, z0 - .12]), extent: unreal([(x1 - x0) / 2, ridge / 2, .15]) },

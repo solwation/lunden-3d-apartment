@@ -12,6 +12,7 @@ import player_parts as pp
 import asset_reuse  # #3161
 import sign_font
 import clubhouse_panels  # #2988
+import clubhouse_shapes  # #3209
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
 
@@ -33,6 +34,7 @@ SHAPES = {
     "sphere": "/Engine/BasicShapes/Sphere",
 }
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
+GENERATED = {}  # #3209: the generated shapes of this run (clubhouse_shapes.mesh_for)
 
 
 def colour(rgb):
@@ -194,7 +196,8 @@ def solid(actors, cube, row, index, shared_mats, meshes=None, masters=None):
                  f"Clubhouse {row['role']} {index:03d}", "clubhouse:" + row["role"])
     component = actor.static_mesh_component
     shape = row.get("shape", "box")
-    mesh = cube if shape == "box" else (meshes[shape] if meshes and shape in meshes else ASSETS.load_asset(SHAPES[shape]))
+    made = clubhouse_shapes.mesh_for(row, GENERATED)  # #3209: hexagon, frustum
+    mesh = made or (cube if shape == "box" else (meshes[shape] if meshes and shape in meshes else ASSETS.load_asset(SHAPES[shape])))
     component.set_static_mesh(mesh)
     actor.set_actor_scale3d((hi - lo) / 100)
     lit = not row.get("emissive", False)
@@ -292,8 +295,12 @@ def build(check):
         meshes = {name: ASSETS.load_asset(path) for name, path in SHAPES.items()}
         masters = {True: master_material(True), False: master_material(False)}
         shared_mats = {}
+        floors = []
         for i, row in enumerate(spec["boxes"]):
-            solid(actors, meshes["box"], row, i, shared_mats, meshes=meshes, masters=masters)
+            actor = solid(actors, meshes["box"], row, i, shared_mats, meshes=meshes, masters=masters)
+            if row["role"] == "floor":
+                floors.append(actor)
+        clubhouse_panels.floor_boards(spec, floors)  # #3209: the web's plank floor
         lights(actors, spec, meshes["box"], shared_mats, masters)
         signage(actors, spec)
         clubhouse_panels.install(actors, spec, mark)  # #2988: posters, neon signs, disco spots

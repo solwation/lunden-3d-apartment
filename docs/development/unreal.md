@@ -141,6 +141,11 @@ tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text 
 tools/unreal-engine/export-clubhouse-textures.mjs (#2988) bakes the web's own clubhouse canvases into tools/unreal-engine/
                                    clubhouse-textures/: the 28 poster designs (src/posterdesigns.js), the three wall neon
                                    signs (neonSignCell) and the hall's four sign rows (src/clubhouse.js clubhouseSigns); --check
+tools/unreal-engine/clubhouse-spel.js         (#3205, #3209) SPEL's shelves, figures and gap-poster frames recorded from src/clubhouseshelves.js
+                                   wallDecor, and the places and sources of SPEL's baked pictures (export-clubhouse.js uses both)
+tools/unreal-engine/export-spel-textures.mjs  (#3205, #3209) plain Node: rasterises the web's own SPEL geometry (gap posters, rug, PC glass,
+                                   wing monitor pictures) into clubhouse-textures/Spel*.png, alpha = glow mask; --check compares pixels
+tools/unreal-engine/python/clubhouse_shapes.py (#3209) generated `hexagon` and `frustum` meshes for clubhouse rows (build_clubhouse.py)
 tools/unreal-engine/python/clubhouse_panels.py (#2988, from build_clubhouse.py) the posters as lit paper planes, the neon
                                    signs as bright unlit planes with a small coloured rect light each, and BP_LundenDiscoSpots:
                                    one small spot light per web disco ray, traced each tick to the first surface the turning ray meets
@@ -7928,6 +7933,31 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   spots are hidden with the disco off and shown again with it on. `build_clubhouse.py --check` counts the panels and
   the spots actor. Both PIE tests can overshoot a walking waypoint at a low frame rate (#3206).
   [#2988 verification](../verification/2988/)
+
+## SPEL's details and the board floor (#3205, #3209)
+
+- **Baked pictures.** `export-spel-textures.mjs` draws the web's own triangles, seen straight on, into
+  `clubhouse-textures/Spel*.png` with a small z-buffered rasteriser in Node (3 x 3 supersampled, power-of-two sides so
+  Unreal builds mips). The pictures are the framed game posters between the stations (`SpelGapPosterW/E`, src/clubhouseshelves.js
+  `poster`), the pattern rug (`SpelRug`, `rug`), each PC's front and side glass (`SpelPc_<id>_Front/Side`, src/computerfurniture.js
+  `gamingPc`: fans, board, pump, RAM, card) and the wing monitors' city pictures (`SpelWing_<id>_L/R`, `curvedPanel`). RGB is
+  the colour (3-D parts get a small facing shade, *our choice*); alpha marks the web's LED colours above 1.0. The panels are
+  `kind: "baked"` rows (`clubhouse-spel.js` `spelPictures`); `clubhouse_panels.py` puts them on planes with
+  `M_LundenClubBaked`: lit, emissive = picture x alpha x 2 (`BAKED_GLOW`, as the clubhouse's emissive rows). The rug is a
+  `flat` row lying on the floor. Run the script after a change to those web modules; `--check` fails when the pictures differ.
+- **Shelves and figures.** `clubhouse-spel.js` runs src/clubhouseshelves.js `wallDecor` with a recording frame, so every
+  shelf, LED strip, robot, wizard, blob, astronaut, trophy, controller, headset and game box is a clubhouse row
+  (`spelShelfDecor`): boxes, cylinders, ellipsoids and, for the cones and tapered parts, generated `frustum` meshes
+  (`clubhouse_shapes.py`, the row's `radii`). LED colours above 1.0 are emissive rows. The game boxes' small emblem
+  polygons are left out.
+- **Hexagon panels.** Each src/clubhouseleds.js cell is a generated six-sided `hexagon` slab, pointy side up, with its face;
+  a glowing cell's face carries the dim wash of its colour under the coloured inset and the bright core.
+- **Board floor.** `interaction.clubhouse.floorBoards` (PLAYROOM.appearance) gives `M_Clubhouse_FloorBoards`, a Custom node
+  with src/clubhousematerials.js's plank code on the world position: rows along X staggered by the same hash, seams to
+  0.64, 0.94 to 1.06 per plank and the grain. It covers every room's floor.
+- **Deviations.** The baked PC interiors and posters are flat pictures (no parallax behind the glass); the web's room shader
+  and unlit hexagons are lit surfaces here (#2952).
+  [#3209 verification](../verification/3209/)
 
 ## Billiards: numerals, the cue in the hand, sounds and the power meter (#3000)
 

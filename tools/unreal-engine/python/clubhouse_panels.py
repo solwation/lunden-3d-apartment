@@ -13,6 +13,12 @@
   (walls, floor, furniture, people) and puts a small real spot light of its hue just in front of that point, its cone the
   web's spot size; its short reach keeps it off the far side of a wall. BP_LundenClubhouseUse hides the actor with the
   disco light off (build_clubhouse_use.py).
+- Baked SPEL pictures (#3205, #3209): the gap posters between the stations, the pattern rug, each PC's front and side glass
+  and the wing monitors' pictures (export-spel-textures.mjs, from the web's own geometry). Lit (M_LundenClubBaked); the
+  picture's alpha marks the web's glowing LED colours, which also glow here (emissive x `BAKED_GLOW`). A `flat` row (the rug)
+  lies on the floor facing up.
+- Board floor (#3209): src/clubhousematerials.js's planks (staggered rows, dark seams, a little per-plank shade and grain)
+  as M_Clubhouse_FloorBoards on the clubhouse's floor, computed from the world position like the web's shader.
 """
 import hashlib
 import math
@@ -25,6 +31,8 @@ FOLDER = "/Game/Lunden/Generated/Clubhouse/Panels"
 TEXTURES = Path(__file__).resolve().parents[1] / "clubhouse-textures"
 POSTER_MATERIAL = FOLDER + "/M_LundenClubPoster"
 NEON_MATERIAL = FOLDER + "/M_LundenClubNeon"
+BAKED_MATERIAL = FOLDER + "/M_LundenClubBaked"
+FLOOR_MATERIAL = FOLDER + "/M_Clubhouse_FloorBoards"
 SPOTS = FOLDER + "/BP_LundenDiscoSpots"
 FLAG = "Lunden.ClubhousePanels"
 VERSION = "1"
@@ -36,6 +44,7 @@ SPOTS_TAG = "clubhouse:discoSpots"
 UV_CODE = "return float2(0.5 - Local.y / 100.0, 0.5 + Local.x / 100.0);"
 OUT_CM = 0.3  # the plane in front of its slab or board face (Unreal only: the web draws on the face itself)
 POSTER_ROUGHNESS = 0.75  # matt printed paper (*guess*)
+BAKED_GLOW = 2.0  # a baked picture's LED parts: emissive scale (as the clubhouse rows' M_Clubhouse_Emissive_Master Boost)
 NEON_BOOST = 3.0  # the baked tubes' emissive scale, so the bloom glows round them (*guess*, by eye against the web's halo)
 NEON_LIGHT = {"candela": 6.0, "radius": 150.0, "out": 6.0}  # the tube colour's spill in front of a sign (*guess*, #2952); no
 # shadow: it faces away from its own wall and reaches no other within its radius
@@ -89,8 +98,8 @@ def wire(material, source, output, target, name):
         raise RuntimeError(f"Could not wire {name} in {material.get_name()}")
 
 
-def master(path, lit, default):
-    stamp = f"{VERSION}:{lit}:{POSTER_ROUGHNESS}:{NEON_BOOST}"
+def master(path, lit, default, glow=False):
+    stamp = f"{VERSION}:{lit}:{POSTER_ROUGHNESS}:{NEON_BOOST}" + (f":glow{BAKED_GLOW}" if glow else "")
     material = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
     if isinstance(material, u.Material) and ASSETS.get_metadata_tag(material, FLAG) == stamp:
         return material
@@ -122,6 +131,17 @@ def master(path, lit, default):
         rough.set_editor_property("default_value", POSTER_ROUGHNESS)
         ok = (MEL.connect_material_property(picture, "RGB", u.MaterialProperty.MP_BASE_COLOR)
               and MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS))
+        if glow:  # #3205/#3209: emissive = picture x alpha (the glow mask) x Glow
+            boost = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -500, 450)
+            boost.set_editor_property("parameter_name", "Glow")
+            boost.set_editor_property("default_value", BAKED_GLOW)
+            masked = MEL.create_material_expression(material, u.MaterialExpressionMultiply, -250, 300)
+            wire(material, picture, "RGB", masked, "A")
+            wire(material, picture, "A", masked, "B")
+            mul = MEL.create_material_expression(material, u.MaterialExpressionMultiply, -100, 350)
+            wire(material, masked, "", mul, "A")
+            wire(material, boost, "", mul, "B")
+            ok = ok and MEL.connect_material_property(mul, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
     else:
         boost = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -500, 300)
         boost.set_editor_property("parameter_name", "Boost")
@@ -174,14 +194,17 @@ def panels(actors, spec, mark):
         return 0
     first = texture(rows[0]["texture"])
     masters = {"poster": master(POSTER_MATERIAL, True, first), "neon": master(NEON_MATERIAL, False, first)}
+    if any(r["kind"] == "baked" for r in rows):
+        masters["baked"] = master(BAKED_MATERIAL, True, first, glow=True)
     plane = ASSETS.load_asset("/Engine/BasicShapes/Plane")
     made = {}
     for i, row in enumerate(rows):
         key = (row["kind"], row["texture"])
         if key not in made:
             made[key] = instance(masters[row["kind"]], row["texture"], texture(row["texture"]))
-        at = u.Vector(*row["centre"]) + facing(row["yaw"]) * OUT_CM
-        actor = mark(actors.spawn_actor_from_class(u.StaticMeshActor, at, u.Rotator(pitch=-90, yaw=row["yaw"], roll=0)),
+        flat = row.get("flat", False)  # #3209: on the floor, facing up (image top -X, image right -Y)
+        at = u.Vector(*row["centre"]) + (u.Vector(0, 0, OUT_CM) if flat else facing(row["yaw"]) * OUT_CM)
+        actor = mark(actors.spawn_actor_from_class(u.StaticMeshActor, at, u.Rotator(pitch=0 if flat else -90, yaw=row["yaw"], roll=0)),
                      f"Clubhouse {row['kind']} {row['texture']} {i:03d}", PANEL_TAG, "clubhouse:" + row["kind"])
         component = actor.static_mesh_component
         component.set_static_mesh(plane)
@@ -313,6 +336,76 @@ def disco_spots(actors, spec, mark, ball_radius_cm):
         "Base": float(disco["spot"]["base"]), "PerMetre": float(disco["spot"]["perMetre"])})
     u.log(f"LUNDEN_CLUBHOUSE_DISCO_SPOTS rays={len(disco['rays'])} spin={disco['yawDegreesPerSecond']}")
     return actor
+
+
+FLOOR_CODE = """
+float2 q = (W.xy - float2({ox}, {oy})) / 100.0;
+float2 pl = float2(q.x / {length}, q.y / {width});
+float row = floor(pl.y);
+pl.x += frac(sin(dot(float2(row, 0.0), float2(127.1, 311.7))) * 43758.5453);
+float2 cell = frac(pl);
+float2 dist = min(cell, 1.0 - cell) * float2({length}, {width});
+float2 aa = max(fwidth(dist), float2(0.0001, 0.0001));
+float2 s = smoothstep(float2(0.0, 0.0), float2({seam}, {seam}) + aa, dist);
+float v = lerp(0.64, 1.0, min(s.x, s.y)) * (0.94 + 0.12 * frac(sin(dot(floor(pl), float2(127.1, 311.7))) * 43758.5453));
+v *= 1.0 + {strength} * sin(q.y * {grain} + 1.8 * sin(q.x * 2.7) + 0.7 * sin(q.x * 7.1));
+return Tint * v;
+"""
+
+
+def floor_material(boards, rgb):
+    """#3209: src/clubhousematerials.js's plank floor (finish `floor`): the web's room-local x / z are Unreal X / Y here, so
+    the rows run along X, staggered by the same hash; seams darken to 0.64, each plank's shade varies 0.94 to 1.06 and the
+    grain adds +-strength."""
+    code = FLOOR_CODE.format(ox=boards["originCm"][0], oy=boards["originCm"][1], length=boards["plankLength"],
+                             width=boards["plankWidth"], seam=boards["seam"], strength=boards["strength"],
+                             grain=boards["grainScale"])
+    stamp = hashlib.sha256(repr((VERSION, code, rgb, boards["roughness"])).encode()).hexdigest()
+    material = ASSETS.load_asset(FLOOR_MATERIAL) if ASSETS.does_asset_exist(FLOOR_MATERIAL) else None
+    if isinstance(material, u.Material) and ASSETS.get_metadata_tag(material, FLAG) == stamp:
+        return material
+    if material is None:
+        folder, name = FLOOR_MATERIAL.rsplit("/", 1)
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    else:
+        MEL.delete_all_material_expressions(material)
+    world = MEL.create_material_expression(material, u.MaterialExpressionWorldPosition, -900, 0)
+    tint = MEL.create_material_expression(material, u.MaterialExpressionVectorParameter, -900, 200)
+    tint.set_editor_property("parameter_name", "Tint")
+    tint.set_editor_property("default_value", colour(rgb))
+    custom = MEL.create_material_expression(material, u.MaterialExpressionCustom, -500, 0)
+    custom.set_editor_property("code", code)
+    custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    pins = []
+    for name in ("W", "Tint"):
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    custom.set_editor_property("inputs", pins)
+    wire(material, world, "", custom, "W")
+    wire(material, tint, "", custom, "Tint")
+    rough = MEL.create_material_expression(material, u.MaterialExpressionConstant, -500, 250)
+    rough.set_editor_property("r", boards["roughness"])
+    if not (MEL.connect_material_property(custom, "", u.MaterialProperty.MP_BASE_COLOR)
+            and MEL.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)):
+        raise RuntimeError("Could not wire " + FLOOR_MATERIAL)
+    MEL.recompile_material(material)
+    ASSETS.set_metadata_tag(material, FLAG, stamp)
+    save(material)
+    return material
+
+
+def floor_boards(spec, floors):
+    """Put the board floor on the clubhouse's floor rows (`floors`: their actors)."""
+    boards = spec.get("floorBoards")
+    if not boards or not floors:
+        return 0
+    rgb = next(r["colour"] for r in spec["boxes"] if r["role"] == "floor")
+    material = floor_material(boards, rgb)
+    for actor in floors:
+        actor.static_mesh_component.set_material(0, material)
+    u.log(f"LUNDEN_CLUBHOUSE_FLOOR_BOARDS floors={len(floors)} plank={boards['plankWidth']}x{boards['plankLength']}")
+    return len(floors)
 
 
 def install(actors, spec, mark):
