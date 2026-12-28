@@ -37,5 +37,5 @@ scooters on the shared ride.
 - The crank turns the way the wheels do (pedalling forward); the web turns it backwards (#3223).
 - The line is on the badge; the web says it in the rider's speech bubble.
 - A drop beyond `maxDrop` without a take-off still stops the bike; the web rides off and falls.
-- Not ported: the steered fork and handlebar, the lean into curves and the standing climb (#3226).
+- The steered fork and handlebar came with #3226 ([docs/verification/3226/](../3226/README.md)); the own bike's lean and standing climb are not on the web either.
 - The yard's paving near the rack differs (#3225).

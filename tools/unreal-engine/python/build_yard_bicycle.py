@@ -15,6 +15,9 @@ there is safe ground (Player.bikeStanding); the bike stays where it was left unt
 crank and two pedals, each on a pivot at its hub / axle / pedal centre; meshes under YardBicycle/Parts), which the ride
 turns every frame (yard_bicycle_ride.py TurnParts); the ride takes off over crests and lands (bicycleTakeoff), and E
 with no safe side, or in the air, says "Här finns ingen säker plats att kliva av.".
+#3226: the pieces forward of the head tube (fork, handlebar and grips, front fender, lamp) and the front wheel hang on a
+steering pivot at BIKE_RIDE.steerPivotX, which the ride turns by stepBikeRide's steer (yard_bicycle_ride.py TurnSteer);
+the first-person hands hold the turned grips (hand_motion.py SetBike is given the steered frame, SteerFrame).
 #2357: the storage cages' bikes (interaction.bicycles area "storage", garage.storageBicycles) are taken out only while
 their cage door stands open (Player.mountBicycle: the door wanted open and at least DOOR_OPEN rad from shut), leave
 through it to their measured exit, and go back into the cage, parked as before, when the rider gets off
@@ -205,14 +208,25 @@ def mount_graph(bp, spec):
     g.run("Controller:SetIgnoreMoveInput", owner, bNewMoveInput=True)
     g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading"), PITCH))
     g.set("Speed", 0)
+    g.set("SteerHeading", g.get("Heading"))  # #3226: the yaw rate is measured from here (bikeride.js: r.lastYaw ??= r.yaw)
     g.set("Active", True)
     if SCOOTER:
         g.run(ME + "ScooterMount")  # #3040: the standing rider's eye
     if TAG == "yard-bicycle:2357":
         # #2823: show both hands gripping the bicycle handlebar (src/hand.js bikeArms; scooters stay hand-free)
-        g.run(hand_path + ":SetBike", g.get("Hand"), Bike=g.get("Bike"))
+        # #3226: on the steered frame, so the hands stay on the turned grips
+        g.run(hand_path + ":SetBike", g.get("Hand"), Bike=g.get("SteerFrame"))
     g.run("Actor:SetActorTickEnabled", bEnabled=True)
     g.run(ME + "RideView")
+
+
+def steer_reset_graph(bp):
+    """#3226 StraightenSteer: a bike left behind stands with its handlebar straight (the web places it without `anim`)."""
+    g, _ = pp.function(bp, "StraightenSteer")
+    g.set("SteerAngle", 0)
+    g.set("RideYawRate", 0)
+    g.branch(ride.valid(g, g.get("Steer")))
+    g.run("Actor:K2_SetActorRelativeRotation", g.get("Steer"), NewRelativeRotation=ride.rotation(g, 0), bSweep=False, bTeleport=True)
 
 
 def end_ride(bp):
@@ -225,6 +239,7 @@ def end_ride(bp):
     # #3033: a new ride starts on the ground with the crank at rest
     for name, value in (("Airborne", False), ("Vy", 0), ("GroundVy", 0), ("CrankRate", 0), ("RideAccel", 0), ("Clear", 0)):
         g.set(name, value)
+    g.run(ME + "StraightenSteer")
     g.run("Actor:SetActorTickEnabled", bEnabled=False)
     parked = ride.vector(g, "Add", g.get("Feet"), ride.xyz((0, 0, 55)))
     g.run("Actor:K2_SetActorLocation", g.get("Pick"), NewLocation=parked, bSweep=False, bTeleport=True)
@@ -330,19 +345,25 @@ def build_class(spec, digest, check):
         "CrankAngle": pp.REAL, "CrankRate": pp.REAL, "CrankWant": pp.REAL, "RideAccel": pp.REAL, "RideSlope": pp.REAL,
         "UseId": pp.STRING, "RearGround": pp.REAL, "FrontGround": pp.REAL, "Hand": obj(u.load_class(None, pp.class_path(pp.HAND))), "Stowed": pp.BOOL, "Pitch": pp.REAL, "StowIndex": pp.INT, "StowThing": obj(u.Actor.static_class()), "StowBox": obj(u.Actor.static_class()),
         "Clear": pp.REAL, "StepClear": pp.REAL,  # #3040
+        # #3226: the steering pivot, the bike's frame turned with it (the hands' grips), the eased steer and yaw rate
+        "Steer": obj(u.Actor.static_class()), "SteerFrame": obj(u.Actor.static_class()), "SteerAngle": pp.REAL,
+        "RideYawRate": pp.REAL, "SteerHeading": pp.REAL,
         # #2357: a storage cage's bike: its door, and its home to go back to
         "CageDoorId": pp.STRING, "Restore": pp.BOOL, "Home": pp.VEC, "HomeHeading": pp.REAL, "HomePick": pp.VEC, "MountFrom": pp.VEC,
     })
     for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active",
-                 "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed",
+                 "Airborne", "Wheels", "Crank", "Pedals", "WheelAngle", "CrankAngle", "Speed", "Steer", "SteerFrame", "SteerAngle", "SteerHeading",
                  "CageDoorId", "Restore", "Home", "HomeHeading", "HomePick", "MountFrom"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     if SCOOTER:
         scooter_ride.install(bp, SCOOTER, scooter_ride.make_widget(SCOOTER))
     cage_door(bp)
     restore_graph(bp)
+    steer_reset_graph(bp)
     end_ride(bp)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    if (contract["turn"]["steerPivotXCm"], contract["turn"]["steerXCm"]) != (cut.STEER_PIVOT[0], cut.STEER_X):
+        raise RuntimeError("bicycle_parts.py's steering axis no longer matches BIKE_RIDE.steerPivotX / bikeVertexParts")
     ground, motion = contract["ground"], contract["motion"]
     extra = {"wheelRear": ground["wheelRearCm"], "wheelFront": ground["wheelFrontCm"], "maxTilt": ground["maxTiltDeg"],
              "gravity": motion["gravityCm"], "still": motion["stillCm"], "airDrag": motion["airDrag"], "step": motion["stepCm"],
@@ -417,14 +438,24 @@ def place(actors, bike, motion, cls, parts, pieces, digest):
     parking_shape.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
     parking_shape.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN, u.CollisionResponseType.ECR_BLOCK)
     parking.set_actor_enable_collision(False)
-    # #3033: pivots at the hubs, the crank axle and the pedal centres (bicycle_parts.PIVOTS); the pedals hang on the crank
-    pivots = {}
+    # #3226: the steering pivot on the fork's vertical axis, and the bike's frame turned with it (the grips for the hands)
+    steer = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], cut.STEER_PIVOT), yaw(bike["yaw"])),
+                   f"{label} steer", tag("pivot-steer"))
+    steer_frame = marked(actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*bike["home"]), yaw(bike["yaw"])),
+                         f"{label} steered frame", tag("steer-frame"))
+    for actor, parent in ((steer, pose), (steer_frame, steer)):
+        actor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+        actor.set_actor_enable_collision(False)
+        attach(actor, parent)
+    # #3033: pivots at the hubs, the crank axle and the pedal centres (bicycle_parts.PIVOTS); the pedals hang on the crank,
+    # #3226: the front wheel on the steering pivot
+    pivots = {"steer": steer}
     for name, at in cut.PIVOTS.items():
         pivot = marked(actors.spawn_actor_from_class(u.TriggerBox, cut.world(bike["home"], bike["yaw"], at), yaw(bike["yaw"])),
                        f"{label} {name}", tag("pivot-" + name))
         pivot.root_component.set_mobility(u.ComponentMobility.MOVABLE)
         pivot.set_actor_enable_collision(False)
-        attach(pivot, pivots["crank"] if name.startswith("pedal") else pose)
+        attach(pivot, pivots["crank"] if name.startswith("pedal") else steer if name == "front" else pose)
         pivots[name] = pivot
     clones = []
     for index, ((_, transform, materials), split) in enumerate(zip(parts, pieces)):
@@ -455,15 +486,16 @@ def place(actors, bike, motion, cls, parts, pieces, digest):
                                  "Feet": u.Vector(*bike["home"]), "Heading": bike["yaw"], "UseId": bike["id"],
                                  "Departure": u.Vector(*bike["departure"]),
                                  "Wheels": [pivots["rear"], pivots["front"]], "Crank": pivots["crank"],
-                                 "Pedals": [pivots["pedal-up"], pivots["pedal-down"]],
+                                 "Pedals": [pivots["pedal-up"], pivots["pedal-down"]], "Steer": steer, "SteerFrame": steer_frame,
                                  "CageDoorId": bike.get("cageDoor") or "", "Restore": bool(bike.get("restore")),
                                  "Home": u.Vector(*bike["home"]), "HomeHeading": bike["yaw"], "HomePick": u.Vector(*bike["pick"])})
     return actor_count(pieces)
 
 
 def actor_count(pieces):
-    """pose, parking, use, pick and controller, the pivots and one copy per piece of every part"""
-    return 5 + len(cut.PIVOTS) + sum(len(split) for split in pieces)
+    """pose, parking, use, pick and controller, the pivots (#3226: and the steering pivot and its frame) and one copy per
+    piece of every part"""
+    return 7 + len(cut.PIVOTS) + sum(len(split) for split in pieces)
 
 
 def cut_parts(bikes, parts, check):
@@ -497,6 +529,7 @@ def cut_parts(bikes, parts, check):
         if not ({"rear", "front"} if bike.get("partial") else {"rear", "front", "crank"}) <= turning:
             raise RuntimeError(f"{bike['id']}: no wheels or crank found in its parts ({sorted(turning)})")
         out[bike["id"]] = rows
+    u.log(f"LUNDEN_YARD_BICYCLE_STEER " + json.dumps({b: sum(1 for row in rows for kind, _ in row if kind == "steer") for b, rows in out.items()}))
     return out
 
 

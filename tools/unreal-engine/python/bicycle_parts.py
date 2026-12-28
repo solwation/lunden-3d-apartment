@@ -9,6 +9,12 @@ position and every welded piece (a tyre's torus, a rim, a hub, a spoke card, a c
 class, as the web's position rules place it (bike frame: x forward, y up, z right; the hubs at x -0.50 / 0.42 and
 y 0.34, the crank axle at (-0.05, 0.36), the pedals on the right, z > 0.05, BIKE_RIDE / bikeride.js HUB_R, HUB_F, CRANK).
 A whole piece never stretches between a turning and a fixed vertex as a per-vertex cut would.
+
+#3226: the own bike's steered pieces (bikeVertexParts `steered`: the vertices forward of x 0.28) turn about the vertical
+axis at BIKE_RIDE.steerPivotX. By whole piece, a fixed piece lying wholly forward of x 0.28 (the fork legs, the stem, the
+handlebar and its grips, the front fender and the lamp) is "steer"; the front wheel's pieces hang on their hub pivot under
+the steering pivot. The frame itself (its tubes welded into one piece reaching the head tube) stays fixed, as on a real
+bike; the web's per-vertex rule bends the tubes' front ends with the bar.
 """
 
 import math
@@ -27,7 +33,9 @@ WHEEL_SPAN = 37.0  # a wheel piece's half extent: the tyre's outer radius 0.35 m
 CENTRED = 3.0  # a wheel piece is centred on its hub (the fenders and the lamp are not)
 CRANK_REACH = 20.0  # bikeVertexParts: within 0.2 m of the crank axle and |z| > 0.05 (the bike rooms' bikes have a left arm and pedal too)
 PEDAL_OFF = 12.0  # a pedal's centre is 0.17 m from the axle, an arm's 0.085 m
-CLASSES = ("fixed", "rear", "front", "crank", "pedal-up", "pedal-down")
+STEER_X = 28.0  # bikeVertexParts: steered = x > 0.28 (bicycle-contract.json turn.steerXCm)
+STEER_PIVOT = (37.5, 0.0, HUB_Y)  # BIKE_RIDE.steerPivotX (turn.steerPivotXCm), on the vertical axis through the fork
+CLASSES = ("fixed", "rear", "front", "crank", "pedal-up", "pedal-down", "steer")
 PIVOTS = {"rear": (HUBS["rear"], 0.0, HUB_Y), "front": (HUBS["front"], 0.0, HUB_Y), "crank": (CRANK[0], 0.0, CRANK[1]),
           "pedal-up": (CRANK[0], PEDAL_Z, PEDAL_Y["pedal-up"]), "pedal-down": (CRANK[0], PEDAL_Z, PEDAL_Y["pedal-down"])}
 
@@ -103,8 +111,14 @@ def classify_piece(points):
     return "fixed"
 
 
+def steered(points):
+    """#3226: a fixed piece wholly forward of STEER_X turns with the handlebar."""
+    return min(p[0] for p in points) > STEER_X
+
+
 def split(mesh, transform, home, yaw_deg):
-    """{class: [triangle index]} for one imported part at its world transform, the bike at `home` turned `yaw_deg`."""
+    """{class: [triangle index]} for one imported part at its world transform, the bike at `home` turned `yaw_deg`
+    (#3226: a fixed piece forward of the head tube is "steer")."""
     desc = mesh.get_static_mesh_description(0)
     local = frame(home, yaw_deg)
     positions = [local(transform.transform_location(desc.get_vertex_position(u.VertexID(i))))
@@ -113,7 +127,11 @@ def split(mesh, transform, home, yaw_deg):
     out = {}
     for tris in groups.values():
         corner_ids = {c for t in tris for c in triangles[t]}
-        out.setdefault(classify_piece([points[c] for c in corner_ids]), []).extend(tris)
+        corners = [points[c] for c in corner_ids]
+        kind = classify_piece(corners)
+        if kind == "fixed" and steered(corners):
+            kind = "steer"
+        out.setdefault(kind, []).extend(tris)
     return out
 
 

@@ -9,7 +9,12 @@ away faster than gravity and the bike takes off (bicycleTakeoff: at launchSpeed 
 more, with the last ground speed up, capped at maxLift), flies with the frame turning toward its path and lands on the
 deck beyond; E in the air keeps the rider on and says "Här finns ingen säker plats att kliva av."; E on the narrow deck
 (no ground either side) says it too and keeps the rider on when the place it was mounted from is gone; with that
-place back (#2357, Player.bicycleSavePlace) E puts the rider down there, at the yard rack. Writes Saved/BicycleMotion3033/result.json and pictures;
+place back (#2357, Player.bicycleSavePlace) E puts the rider down there, at the yard rack.
+#3226: the steering. In the yard, with the bike's tick held, the steering pivot turned to steerMax right: the steered pieces
+and the front wheel turn on it and the first-person hands stay on the turned grips (fixed in the steered frame, moved in
+the bike's), pictured from above behind and from the saddle. On the test strip, D and then A turning on the spot steer the fork
+to +steerMax and -steerMax (stepBikeRide: atan(wheelbase * yawRate / max(1.5, v)), never past steerMax), the pivot and
+the front wheel showing SteerAngle, and back to straight once the turn stops. Writes Saved/BicycleMotion3033/result.json and pictures;
 logs LUNDEN_BICYCLE_MOTION_PIE_OK.
 """
 
@@ -220,6 +225,59 @@ def bicycle_motion_test():
             controller.set_view_target_with_blend(camera, 0)
             yield from frames(.2, 3)
             yield from shot("unreal-yard-bike-side")
+            # #3226: the handlebar turned to steerMax right with the ride's tick held (a still pose for the pictures and the
+            # hands' check): the steered pieces and the front wheel on the steering pivot, the hands on the turned grips
+            most = math.degrees(CONTRACT["turn"]["steerMax"])
+            steer_pivot, steer_frame = get("Steer"), get("SteerFrame")
+            require(steer_pivot and steer_frame, "the bike has no steering pivot or steered frame")
+            on_steer = sorted(str(a.get_actor_label()) for a in copies if a.get_attach_parent_actor() == steer_pivot)
+            front_wheel = wheels[1]
+            result["steerPieces"] = {"onSteer": on_steer, "frontWheelParent": str(front_wheel.get_attach_parent_actor().get_actor_label())}
+            require(on_steer and front_wheel.get_attach_parent_actor() == steer_pivot,
+                    f"the steered pieces and the front wheel must hang on the steering pivot: {result['steerPieces']}")
+            hand = next(c for c in rider.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C")
+            right_hand = list(hand.get_editor_property("HandParts"))[0]
+
+            def hand_in(actor):
+                return xyz(actor.get_actor_transform().inverse_transform_location(right_hand.get_world_location()))
+            cycle.set_actor_tick_enabled(False)
+            controller.set_view_target_with_blend(rider, 0)
+            rider.set_actor_hidden_in_game(False)
+            yield from frames(.2, 3)
+            straight = {"inSteered": hand_in(steer_frame), "inBike": hand_in(pose)}
+            steer_pivot.set_actor_relative_rotation(u.Rotator(roll=0, pitch=0, yaw=most), False, True)
+            yield from frames(.2, 3)
+            turned = {"inSteered": hand_in(steer_frame), "inBike": hand_in(pose)}
+            front_turn = (front_wheel.get_actor_rotation().yaw - pose.get_actor_rotation().yaw + 180) % 360 - 180
+            moved = lambda a, b: round(math.dist(a, b), 2)
+            result["steerHands"] = {"straight": straight, "turned": turned, "mode": hand.get_editor_property("ActiveHandMode"),
+                                    "inSteeredMovedCm": moved(straight["inSteered"], turned["inSteered"]),
+                                    "inBikeMovedCm": moved(straight["inBike"], turned["inBike"]), "frontWheelYawDeg": round(front_turn, 2)}
+            h3226 = result["steerHands"]
+            require(abs(front_turn - most) < .5, f"the front wheel must turn with the steering pivot: {h3226}")
+            require(h3226["mode"] == 1 and h3226["inSteeredMovedCm"] < 1.0 and h3226["inBikeMovedCm"] > 6.0,
+                    f"the hands must stay on the turned grips: {h3226}")
+            cm_ = controller.player_camera_manager
+            look = cm_.get_camera_rotation()
+            # (the web halves of the pictures: docs/verification/3226/web-shots.cjs)
+            result["steerViews"] = {"bike": {"at": xyz(pose.get_actor_location()), "heading": round(get("Heading"), 3),
+                                             "pitch": round(get("Pitch"), 3), "steerDeg": round(most, 3)},
+                                    "riding": {"camera": xyz(cm_.get_camera_location()), "pitch": round(look.pitch, 3),
+                                               "yaw": round(look.yaw, 3), "fov": round(cm_.get_fov_angle(), 2)}}
+            yield from shot("unreal-steer-riding")
+            rider.set_actor_hidden_in_game(True)
+            # (from behind on the left and above: the yard bike faces Hus L's wall)
+            ahead = u.Vector(feet.x - math.cos(h) * 140 + math.sin(h) * 120, feet.y - math.sin(h) * 140 - math.cos(h) * 120, feet.z + 190)
+            camera.set_actor_location_and_rotation(ahead, u.MathLibrary.find_look_at_rotation(
+                ahead, u.Vector(feet.x + math.cos(h) * 35, feet.y + math.sin(h) * 35, feet.z + 55)), False, True)
+            controller.set_view_target_with_blend(camera, 0)
+            yield from frames(.2, 3)
+            look = camera.get_actor_rotation()
+            result["steerViews"]["above"] = {"camera": xyz(ahead), "pitch": round(look.pitch, 3), "yaw": round(look.yaw, 3),
+                                             "fov": camera.camera_component.get_editor_property("field_of_view")}
+            yield from shot("unreal-steer-above")
+            cycle.call_method("StraightenSteer")
+            cycle.set_actor_tick_enabled(True)
             controller.set_view_target_with_blend(rider, 0)
             camera.set_actor_location_and_rotation(u.Vector(RAMP[0] + 250, 520, STRIP.z + 120), u.Rotator(pitch=-6, yaw=-90), False, True)
             unwrap = lambda a, b: (b - a + math.pi) % (2 * math.pi) - math.pi
@@ -241,8 +299,46 @@ def bicycle_motion_test():
             require(max(max(s["wheelPivotOffDeg"]) for s in samples) < .5,
                     f"the wheel pivots must turn by WheelAngle: {last}")
 
-            # 2. the test strip: a crest jump
+            # 1b. #3226: steering on the test strip (open all round): D, then A, turning on the spot, then straight again
             top = STRIP.z
+            start = u.Vector(DECK[0] + 150, 0, top)
+            rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
+            require(cycle.call_method("TryRideStep", (start, 0.0, 0.0)), "the bike could not stand on the test deck")
+            cycle.set_editor_property("Speed", 0.0)
+            cycle.set_editor_property("SteerHeading", get("Heading"))
+            controller.set_control_rotation(u.Rotator(pitch=-30, yaw=0))
+            yield from frames(.3)
+            steering = []
+
+            def watch_steer():
+                rel = steer_pivot.root_component.get_editor_property("relative_rotation").yaw
+                front_yaw = (front_wheel.get_actor_rotation().yaw - pose.get_actor_rotation().yaw + 180) % 360 - 180
+                steering.append({"t": round(u.GameplayStatics.get_time_seconds(world), 3), "steer": round(get("SteerAngle"), 3),
+                                 "pivotYaw": round(rel, 3), "frontYaw": round(front_yaw, 3), "heading": round(get("Heading"), 2),
+                                 "speed": round(get("Speed"), 1)})
+            phases = {}
+            for key, label in (("D", "right"), ("A", "left")):
+                steering.clear()
+                yield from input_key(key, 1.0, 6, watch_steer)
+                phases[label] = {"final": steering[-1], "maxAbsSteer": max(abs(s["steer"]) for s in steering),
+                                 "maxPivotOff": max(abs(s["pivotYaw"] - s["steer"]) for s in steering),
+                                 "maxFrontOff": max(abs(s["frontYaw"] - s["steer"]) for s in steering),
+                                 "turnedDeg": round((steering[-1]["heading"] - steering[0]["heading"] + 180) % 360 - 180, 2),
+                                 "samples": steering[::3]}
+            steering.clear()
+            yield from frames(.8, 6)
+            watch_steer()
+            phases["released"] = steering[-1]
+            result["steering"] = {"steerMaxDeg": round(most, 3), **phases}
+            for label, sign in (("right", 1), ("left", -1)):
+                p3226 = phases[label]
+                require(p3226["maxAbsSteer"] <= most + .01 and abs(p3226["final"]["steer"] - sign * most) < 1.0 and sign * p3226["turnedDeg"] > 45,
+                        f"turning {label} on the spot must steer the fork to {sign * most:.1f} deg and no further: {json.dumps(p3226)[:1200]}")
+                require(p3226["maxPivotOff"] < .1 and p3226["maxFrontOff"] < .5,
+                        f"the steering pivot and the front wheel must show SteerAngle: {json.dumps(p3226)[:1200]}")
+            require(abs(phases["released"]["steer"]) < 1.0, f"the fork must come back straight once the turn stops: {phases['released']}")
+
+            # 2. the test strip: a crest jump
             start = u.Vector(DECK[0] + 150, 0, top)
             rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
             require(cycle.call_method("TryRideStep", (start, 0.0, 0.0)), "the bike could not stand on the test deck")

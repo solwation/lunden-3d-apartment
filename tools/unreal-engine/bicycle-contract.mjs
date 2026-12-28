@@ -71,7 +71,10 @@ const contract = {
   turn: { wheelRadiusCm: cm(R.wheelRadius), gear: R.gear, crankEase: R.crankEase, freewheelDecel: R.freewheelDecel, freewheelSlope: R.freewheelSlope,
     accelTau: R.accelTau, slopeTau: R.slopeTau, pitchMax: R.pitchMax,
     // #3045: the lean into a curve (v * yawRate / g, times leanGain, up to leanMax; the yaw rate eased over yawTau)
-    yawTau: R.yawTau, leanMax: R.leanMax, leanGain: R.leanGain, leanEase: R.leanEase },
+    yawTau: R.yawTau, leanMax: R.leanMax, leanGain: R.leanGain, leanEase: R.leanEase,
+    // #3226: the own bike's steered fork, front wheel and handlebar (atan(wheelbase * yawRate / max(1.5, v)) up to steerMax,
+    // eased by steerEase, about the vertical axis at steerPivotX; the pieces wholly forward of steerX turn with it)
+    steerMax: R.steerMax, steerEase: R.steerEase, wheelbaseCm: cm(R.wheelbase), steerPivotXCm: cm(R.steerPivotX), steerXCm: 28 },
   // #3045: another player's bicycle (ghosts.js poseBike) and the bell (#1302: B while riding, at most one every `every` s,
   // heard by the players within `rangeCm` with a squared fade, audio.js bell)
   peer: { hands: peerHands, liftCm: peerLiftCm },

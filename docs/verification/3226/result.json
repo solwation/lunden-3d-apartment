@@ -1,0 +1,227 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "steerPieces": {
+  "onSteer": [
+   "Cykel yard-0-2 mesh 2 steer",
+   "Cykel yard-0-2 mesh 3 steer"
+  ],
+  "frontWheelParent": "Cykel yard-0-2 steer"
+ },
+ "steerHands": {
+  "straight": {
+   "inSteered": [
+    24.35,
+    25.19,
+    97.85
+   ],
+   "inBike": [
+    24.35,
+    25.19,
+    97.85
+   ]
+  },
+  "turned": {
+   "inSteered": [
+    24.35,
+    25.19,
+    97.85
+   ],
+   "inBike": [
+    14.7,
+    16.96,
+    97.85
+   ]
+  },
+  "mode": 1,
+  "inSteeredMovedCm": 0.0,
+  "inBikeMovedCm": 12.68,
+  "frontWheelYawDeg": 25.78
+ },
+ "steerViews": {
+  "bike": {
+   "at": [
+    -5637.0,
+    1179.66,
+    -1.0
+   ],
+   "heading": -270.0,
+   "pitch": 0.0,
+   "steerDeg": 25.783
+  },
+  "riding": {
+   "camera": [
+    -5637.0,
+    1179.66,
+    161.35
+   ],
+   "pitch": -55.0,
+   "yaw": 90.0,
+   "fov": 104.5
+  },
+  "above": {
+   "camera": [
+    -5517.0,
+    1039.66,
+    189.0
+   ],
+   "pitch": -32.465,
+   "yaw": 124.439,
+   "fov": 70.0
+  }
+ },
+ "steering": {
+  "steerMaxDeg": 25.783,
+  "right": {
+   "final": {
+    "t": 6.55,
+    "steer": 25.779,
+    "pivotYaw": 25.779,
+    "frontYaw": 25.779,
+    "heading": 82.51,
+    "speed": 0.0
+   },
+   "maxAbsSteer": 25.779,
+   "maxPivotOff": 0.0,
+   "maxFrontOff": 0.0,
+   "turnedDeg": 82.51,
+   "samples": [
+    {
+     "t": 5.6,
+     "steer": 0.0,
+     "pivotYaw": 0.0,
+     "frontYaw": 0.0,
+     "heading": 0.0,
+     "speed": 0.0
+    },
+    {
+     "t": 5.75,
+     "steer": 14.557,
+     "pivotYaw": 14.557,
+     "frontYaw": 14.557,
+     "heading": 9.17,
+     "speed": 0.0
+    },
+    {
+     "t": 5.9,
+     "steer": 23.278,
+     "pivotYaw": 23.278,
+     "frontYaw": 23.278,
+     "heading": 22.92,
+     "speed": 0.0
+    },
+    {
+     "t": 6.05,
+     "steer": 25.224,
+     "pivotYaw": 25.224,
+     "frontYaw": 25.224,
+     "heading": 36.67,
+     "speed": 0.0
+    },
+    {
+     "t": 6.2,
+     "steer": 25.658,
+     "pivotYaw": 25.658,
+     "frontYaw": 25.658,
+     "heading": 50.42,
+     "speed": 0.0
+    },
+    {
+     "t": 6.35,
+     "steer": 25.755,
+     "pivotYaw": 25.755,
+     "frontYaw": 25.755,
+     "heading": 64.17,
+     "speed": 0.0
+    },
+    {
+     "t": 6.5,
+     "steer": 25.777,
+     "pivotYaw": 25.777,
+     "frontYaw": 25.777,
+     "heading": 77.92,
+     "speed": 0.0
+    }
+   ]
+  },
+  "left": {
+   "final": {
+    "t": 7.65,
+    "steer": -25.776,
+    "pivotYaw": -25.776,
+    "frontYaw": -25.776,
+    "heading": 4.58,
+    "speed": 0.0
+   },
+   "maxAbsSteer": 25.776,
+   "maxPivotOff": 0.0,
+   "maxFrontOff": 0.0,
+   "turnedDeg": -82.51,
+   "samples": [
+    {
+     "t": 6.7,
+     "steer": 24.723,
+     "pivotYaw": 24.723,
+     "frontYaw": 24.723,
+     "heading": 87.09,
+     "speed": 0.0
+    },
+    {
+     "t": 6.85,
+     "steer": -3.442,
+     "pivotYaw": -3.442,
+     "frontYaw": -3.442,
+     "heading": 77.92,
+     "speed": 0.0
+    },
+    {
+     "t": 7.0,
+     "steer": -20.798,
+     "pivotYaw": -20.798,
+     "frontYaw": -20.798,
+     "heading": 64.17,
+     "speed": 0.0
+    },
+    {
+     "t": 7.15,
+     "steer": -24.671,
+     "pivotYaw": -24.671,
+     "frontYaw": -24.671,
+     "heading": 50.42,
+     "speed": 0.0
+    },
+    {
+     "t": 7.3,
+     "steer": -25.535,
+     "pivotYaw": -25.535,
+     "frontYaw": -25.535,
+     "heading": 36.67,
+     "speed": 0.0
+    },
+    {
+     "t": 7.45,
+     "steer": -25.728,
+     "pivotYaw": -25.728,
+     "frontYaw": -25.728,
+     "heading": 22.92,
+     "speed": 0.0
+    },
+    {
+     "t": 7.6,
+     "steer": -25.771,
+     "pivotYaw": -25.771,
+     "frontYaw": -25.771,
+     "heading": 9.17,
+     "speed": 0.0
+    }
+   ]
+  },
+  "released": {
+   "t": 8.6,
+   "steer": -0.121,
+   "pivotYaw": -0.121,
+   "frontYaw": -0.121,
+   "heading": -0.0,
+   "speed": 0.0
+  }
+ }
+}

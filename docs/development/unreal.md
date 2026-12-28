@@ -7569,13 +7569,24 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   still stops the bike, as before (the web lets it fall). E in the air, or with no safe side and no saved place, keeps the rider on and puts
   "Här finns ingen säker plats att kliva av." on the badge (the web says it in the rider's bubble). The scooters share
   the substeps, the speed terms and (#3040) the take-off.
+- **Steering (#3226).** `bicycle_parts.py` also gives every fixed piece lying wholly forward of x 0.28 (bikeVertexParts
+  `steered`: the fork legs, the stem, the handlebar and its grips, the front fender, the lamp) its own "steer" mesh; they
+  and the front wheel's pivot hang on a steering pivot on the fork's vertical axis (`BIKE_RIDE.steerPivotX`), which
+  `TurnSteer` (`yard_bicycle_ride.py`) turns once a frame as `stepBikeRide`'s `steer`: the heading's turn rate eased over
+  `yawTau`, atan(wheelbase × yawRate / max(1.5, |v|)) up to `steerMax`, eased by `steerEase` (`bicycle-contract.json`
+  `turn`). A bike left behind stands with its bar straight (`StraightenSteer`). The frame's own tubes stay fixed (one
+  welded piece reaching the head tube, as on a real bike); the web bends their front ends with the bar. The first-person
+  hands hold the turned grips: `SetBike` is given `SteerFrame`, the bike's frame turned with the bar (the web's hands stay
+  on the unturned bar). Every bound bike steers; on the web the yard racks' instanced bikes, the Hus L one among them, do
+  not (`streetlife.js` place() takes no `anim`), the courtyard and bike-room bikes do. Like the web's own bike, the ridden
+  bike does not lean into a curve or rise from the saddle: `roll` and `stand` pose only another player's bike
+  (`ghosts.js` poseBike; #3045 ports the lean), and the own camera's `cameraRoll` is 0.
 - **Storage cages (#2357).** A storage bike's controller has `CageDoorId`, `Restore` and its home (`Home`,
   `HomeHeading`, `HomePick`). `CageDoorOpen` finds the door by its `interact:<id>` tag and lets `Mount` go on only while
   the door is wanted open and stands at least 0.2 rad from shut (`mountBicycle`); `EndRide` calls `RestoreHome`
   (`bike.restore`): the parked parts show again, the ride copy hides, and the pose, feet, heading and pick go back to
   the cage. Our cage's half-drawn bike has no crank, so only its wheels turn.
-- **Not ported.** The steered fork and handlebar, the lean and standing climb (#3226), the bell, other players'
-  bikes (#3045).
+- **Not ported.** Other players' bikes' steering and standing climb (#3045, figures polish #3097).
 - **Verification.** `tests/bicycles-export.test.mjs` (the exit and pick against a rack, the contract current) and
   `tests/test_bicycles.py` (`-WithRhi`): three other yard bikes (one with the basketball in the hand, one also taken
   down the courtyard ramp): the stock pick and E, the measured exit, only that bike moving, the ride with both wheels'
@@ -7589,7 +7600,10 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   aisle, then a jump off a kicker on a test strip above the map (take-off at the ramp's top, the flight's clearance and
   landing), E in the air and E on the narrow strip without a saved place both refused with the line, then E there with
   it puts the rider down at the yard rack. Results:
-  [docs/verification/3033/](../verification/3033/README.md). `tests/test_storage_bicycle.py` (#2357, `-WithRhi`): a storage
+  [docs/verification/3033/](../verification/3033/README.md). The same test (#3226) holds the Hus L bike's tick with the
+  steering pivot at `steerMax`: the steered pieces and the front wheel on it, the hands fixed in the steered frame and
+  12.7 cm moved in the bike's; then D and A turning on the spot on the strip steer to +25.8° and −25.8° (never past) and
+  back straight. Results: [docs/verification/3226/](../verification/3226/README.md). `tests/test_storage_bicycle.py` (#2357, `-WithRhi`): a storage
   bike and our cage's half-drawn one: no mount with the door shut, E opens the door, the stock pick and E take the bike
   out to its exit, a short ride east in the aisle (1.6 m, no safe side) where E puts the rider back where they got on and
   the bike back in its cage (#2357 `bicycleSavePlace`; [docs/verification/2357/dismount/](../verification/2357/dismount/README.md)),

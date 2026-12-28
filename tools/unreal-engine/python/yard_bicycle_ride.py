@@ -7,7 +7,10 @@ safe place to step off (main.js standUp).
 #3040: the e-scooters take off with their own launch speed and lift cap, and their jump's slow motion scales the step
 (scooter_ride.py).
 #3045: B rings the bicycle bell while riding (main.js ringBell, peer_bell.py): RingBell plays it without a position and
-sends the sound event "bell" to the room (shared_mouth.py)."""
+sends the sound event "bell" to the room (shared_mouth.py).
+#3226: the fork, front wheel and handlebar steer with the turn (bikeride.js stepBikeRide `steer`; TurnSteer). The own bike
+does not lean or rise from the saddle, as on the web (bikeride.js `roll` / `stand` pose only another player's bike,
+ghosts.js poseBike; the own camera's cameraRoll is 0)."""
 
 import math
 
@@ -363,6 +366,7 @@ def bike_routing(bp, params, count_cycle):
         g.run(ME + "RecordScooterTravel", Centimetres=lget(g, "TravelledCm"))
     g.run(ME + "RideView")
     g.run(ME + "TurnParts", Delta=g.get("Step"))
+    g.run(ME + "TurnSteer", Delta=g.get("Step"))
     # #3045 (main.js keydown SOUNDS.bellKey -> ringBell)
     g.branch(g.pure(CONTROLLER + ":WasInputKeyJustPressed", g.get("Controller"), Key=peer_bell.spec()["key"]))
     g.run(ME + "RingBell")
@@ -481,6 +485,33 @@ def turn_graph(bp, params):
           bSweep=False, bTeleport=True)
 
 
+def steer_graph(bp, params):
+    """#3226 TurnSteer (bikeride.js stepBikeRide, once a frame): the heading's turn rate, eased over yawTau, steers the
+    fork by atan(wheelbase * yawRate / max(1.5, |v|)) up to steerMax, eased by steerEase. Unreal's yaw turns right where
+    the web's steer turns left, so the angle is kept in Unreal's sense (right positive) throughout. Steer is the pivot
+    build_yard_bicycle.py hangs the steered pieces and the front wheel on; a vehicle without one steers nothing."""
+    T = params["turnParts"]
+    g, p = pp.function(bp, "TurnSteer", [("Delta", pp.REAL)])
+    h = p["Delta"]
+    g.branch(number(g, "Greater", h, 0))
+    g.branch(valid(g, g.get("Steer")))
+    limit = math.degrees(6)  # stepBikeRide: yawRate clamped to 6 rad/s
+    rate = g.op("FClamp", Value=number(g, "Divide", g.op("NormalizeAxis", Angle=minus(g, g.get("Heading"), g.get("SteerHeading"))), h),
+                Min=-limit, Max=limit)
+    # (the pure rate reads SteerHeading when RideYawRate is set: the heading is kept only after that)
+    g.set("RideYawRate", number(g, "Add", g.get("RideYawRate"),
+                                number(g, "Multiply", minus(g, rate, g.get("RideYawRate")), ease(g, number(g, "Divide", h, T["yawTau"])))))
+    g.set("SteerHeading", g.get("Heading"))
+    v = g.op("Abs", A=g.op("FClamp", Value=number(g, "Divide", g.get("Speed"), 100.0), Min=-3.0, Max=14.0))
+    turn = number(g, "Multiply", T["wheelbaseCm"] / 100, g.op("DegreesToRadians", A=g.get("RideYawRate")))
+    most = math.degrees(T["steerMax"])
+    want = g.op("FClamp", Value=g.op("DegAtan2", Y=turn, X=g.op("FMax", A=1.5, B=v)), Min=-most, Max=most)
+    g.set("SteerAngle", number(g, "Add", g.get("SteerAngle"),
+                               number(g, "Multiply", minus(g, want, g.get("SteerAngle")), ease(g, number(g, "Multiply", T["steerEase"], h)))))
+    g.run("Actor:K2_SetActorRelativeRotation", g.get("Steer"), NewRelativeRotation=rotation(g, g.get("SteerAngle")),
+          bSweep=False, bTeleport=True)
+
+
 def bell_graph(bp):
     """#3045 RingBell (main.js ringBell): at most one every SOUNDS.every s, heard at once (sfx.bell(null)), sent to the room."""
     pp.variables(bp, {"BellSound": pp.BP.get_object_reference_type(u.SoundBase.static_class()),
@@ -510,4 +541,5 @@ def install(bp, spec, *, count_cycle):
     speed_graph(bp, params)
     view_and_dismount(bp, params)
     turn_graph(bp, params)
+    steer_graph(bp, params)
     bike_routing(bp, params, count_cycle)

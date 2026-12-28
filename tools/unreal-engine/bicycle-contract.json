@@ -89,7 +89,12 @@
   "yawTau": 0.12,
   "leanMax": 0.45,
   "leanGain": 1.1,
-  "leanEase": 7
+  "leanEase": 7,
+  "steerMax": 0.45,
+  "steerEase": 10,
+  "wheelbaseCm": 92,
+  "steerPivotXCm": 37.5,
+  "steerXCm": 28
  },
  "peer": {
   "hands": {
