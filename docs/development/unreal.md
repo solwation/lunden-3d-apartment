@@ -4913,10 +4913,20 @@ sky's brightness and the locked exposure.
   uncompressed, clamped, bilinear, no mips) and `LundenSnow` samples it with the box in `snow-params.json`
   `shelterMap`: R lowers the hold by `shelter` under crowns and in the north bands, G by `ridge.hold` along the kerbs
   and greys the snow towards `ridge.color` (`ridge.mix`). *Not ported (follow-ups):* the frost step's use of the same
-  map (`FROST.shelter`), the narrow snow caps (`src/snowcap.js`: sills, copings, rails, benches; mostly on Interchange's own
-  instances), the far `edge-houses` and `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt, the old seam roofs and the backdrop roofs switch), the parked cars (`car` hold) and the web's continuous stepping between data refreshes (Unreal shows
+  map (`FROST.shelter`), the far `edge-houses` and `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt, the old seam roofs and the backdrop roofs switch), the parked cars (`car` hold) and the web's continuous stepping between data refreshes (Unreal shows
   the spin-up value each hour; they differ only when snow older than 14 days still lies). The web's GPU hash noise and
   Unreal's agree in formula but not bit for bit, so the patches lie in other places at the same cover.
+  The thin snow cap (#2783, `src/snowcap.js`: sills, flashings, cappings, copings, rails, benches, slabs) is
+  `snow_cover.cap_body`: on = min(1, `SnowCover` × `cap.gain`) (the web's `snowCapOn`, 4: full at a quarter of the cover;
+  the calendar's cover 1 in the snow months stands in for the web's switch without a driver), the world normal's up share
+  (`cap.up`) and one octave of world-xz noise (`cap.scale`, `cap.patch`), mixing in `cap.color` and `cap.rough` (numbers
+  in `snow-params.json` `cap`). The export marks each capped key (`measurements.json` `materials[].snowCap`: true, or the
+  capped nodes when a key is shared). On M_LundenTiled the brick instances set `SnowCap` 1 (Hus L, Hus A/B/C and the
+  historic brick, which also caps the school wall's top, uncapped on the web); Interchange's own instances of the capped
+  metal, render, wood and letter keys in `hus-l`, `kvarteret` and `gard` are re-parented (`instanceOverrides`) onto the
+  generated `gltf-snowcap` copies `M_LundenGltfSnowCap` / `M_LundenGltfVertexColorSnowCap` (the cap's amount `CapA` also
+  lerps the metallic to 0, as the web), and the two frosted wood copies (courtyard timber, bus stop) carry `"snowCap": true`,
+  which runs the cap before their frost.
   The south backdrop's land, with the pony paddock, follows the web's whole-material switch since #2963: an
   `instanceOverrides` entry puts `mesh_south-land_*` in `fond` on the generated `gltf-season-snow` copy
   `M_LundenGltfVertexColorSnow`, whose colour is `SEASON.snow.ground` while `SnowLies` is 1.

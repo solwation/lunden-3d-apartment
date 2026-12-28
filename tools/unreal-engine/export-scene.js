@@ -1108,7 +1108,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const byLook = looks.get(key) ?? looks.set(key, new Map()).get(key);
     const nodes = byLook.get(look) ?? byLook.set(look, new Set()).get(look);
     if (lookAtom) nodes.add(lookAtom);
+    // #2783: which of the key's nodes wear the thin snow cap (src/snowcap.js); the key itself does not tell
+    const caps = snowCaps.get(key) ?? snowCaps.set(key, { on: new Set(), off: new Set() }).get(key);
+    caps[m.userData?.snowCap ? 'on' : 'off'].add(lookAtom ?? '');
   };
+  const snowCaps = new Map();
   // `furnish` (#2289): a furniture/appliance/lamp/curtain mesh keeps its base-colour image (FURNISH_KINDS)
   const curtains = wanted.includes('l1007') ? curtainProfiles(world.blinds) : new Map();
   const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
@@ -1420,6 +1424,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!materialTable[key]) continue;
     const list = [...byLook].map(([l, nodes]) => ({ ...JSON.parse(l), ...(byLook.size > 1 ? { nodes: [...nodes].sort() } : {}) }));
     materialTable[key].looks = list.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  }
+  for (const [key, { on, off }] of snowCaps) { // #2783: true when every user is capped, else the capped nodes
+    if (!materialTable[key] || !on.size) continue;
+    materialTable[key].snowCap = off.size ? [...on].filter(Boolean).sort() : true;
   }
   if (wanted.includes('fixture')) roots.fixture = { root: fixtureScene(W, D, unique), triangles: 0 };
 

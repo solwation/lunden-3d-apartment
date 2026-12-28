@@ -1,4 +1,5 @@
 [
+  {"id": 2424, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet lägger sig ett tunt snötäcke på fönsterbleck, murkrön, räcken, pergolan och bänkarna när det snöar.", "issues": [2783], "group": "weather"},
   {"id": 2423, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ligger snön kvar längst under träden och längs husens norra fasader, och plogvallen längs trottoarkanten är grå.", "issues": [2782], "group": "weather"},
   {"id": 2422, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ligger de delade sakerna kvar där rummet säger även efter ett spelarbyte.", "issues": [2781]},
   {"id": 2421, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet delas kaffekopparna och kaffekannan med webbens spelare, med kaffet, mjölken och hur mycket som finns kvar.", "issues": [2775]},

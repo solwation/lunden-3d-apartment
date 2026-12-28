@@ -558,8 +558,8 @@ def check_vertex_color(zone, table, checked_garage, start_night_sources):
     rx, masters = vertex_color_masters(table)
     wanted, bad, seen = set(masters.values()), [], set()
     vc_sources = {v.split(".")[0] for v in wanted}
-    wanted |= {f"{path}.{path.rsplit('/', 1)[-1]}" for path, spec in table["materials"].items()  # #2792, #2963: their frost and snow copies
-               if spec.get("graph") in ("gltf-frost", "gltf-season-snow") and str(spec.get("from")).split(".")[0] in vc_sources}
+    wanted |= {f"{path}.{path.rsplit('/', 1)[-1]}" for path, spec in table["materials"].items()  # #2792, #2963, #2783: their frost, snow and snow-cap copies
+               if spec.get("graph") in ("gltf-frost", "gltf-season-snow", "gltf-snowcap") and str(spec.get("from")).split(".")[0] in vc_sources}
     for _, mesh in zone_meshes(zone):
         for slot in mesh.static_materials:
             mi = slot.material_interface

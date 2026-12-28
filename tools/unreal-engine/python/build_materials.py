@@ -37,6 +37,11 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
                          Roughness and its Metallic lerped to 0 by the frost amount: the parked cars' paint and glass and the
                          benches, whose instances import_world.py re-parents onto it (`instanceOverrides`). Generated like the
                          forward copies;
+  - "graph": "gltf-snowcap"  (#2783) a copy of a glTF master `from` with the thin snow cap (src/snowcap.js,
+                         snow_cover.cap_hlsl) on its BaseColor and Roughness and its Metallic lerped to 0 by the cap amount:
+                         sills, copings, cappings, rails and benches outdoors (material-map.json `instanceOverrides`). A
+                         gltf-frost entry with `"snowCap": true` runs the cap before its frost step. Generated like the
+                         forward copies;
   - "graph": "gltf-season-snow"  (#2963) a copy of a glTF master `from` whose BaseColor, vertex colour included, turns the
                          web's snow colour `snow` (ground) while snow lies (MPC_LundenVegetation.SnowLies): the web's
                          whole-material switch registerSnow without a ground class. Generated like the forward copies;
@@ -323,8 +328,10 @@ def vector(value):
 def collection_reads(spec):
     """#2408: {collection: parameter names} the entry's graph reads through CollectionParameter expressions."""
     frost = frost_cover.NAMES if spec.get("graph") in frost_cover.MASTERS else ()  # #2610
-    if spec.get("graph") == GLTF_FROST:  # #2792
-        return {CALENDAR: frost_cover.NAMES}
+    if spec.get("graph") == GLTF_FROST:  # #2792 (#2783: and the cap's cover)
+        return {CALENDAR: frost_cover.NAMES + (snow_cover.NAMES[:1] if spec.get("snowCap") else ())}
+    if spec.get("graph") == GLTF_CAP:  # #2783
+        return {CALENDAR: snow_cover.NAMES[:1]}
     if spec.get("graph") == GLTF_SNOW:  # #2963
         return {CALENDAR: (SNOW_LIES,)}
     if spec.get("graph") == backdrop_material.GRAPH and backdrop_material.snows(spec):  # #2331: the roofs' snow switch
@@ -393,7 +400,9 @@ def spec_hash(path, spec):
     if spec.get("graph") == GLTF_STRAND:
         parts.extend([unreal.SystemLibrary.get_engine_version(), screen_strand_hlsl(spec["screenStrand"])])
     if spec.get("graph") == GLTF_FROST:  # #2792: the frost step of the copy's kind
-        parts.extend([unreal.SystemLibrary.get_engine_version(), gltf_frost_hlsl()])
+        parts.extend([unreal.SystemLibrary.get_engine_version(), gltf_frost_hlsl(), {"roughnessMask": "a"}])  # #2783: alpha only
+    if spec.get("graph") in (GLTF_FROST, GLTF_CAP) and (spec.get("snowCap") or spec.get("graph") == GLTF_CAP):  # #2783
+        parts.extend([unreal.SystemLibrary.get_engine_version(), snow_cover.cap_hlsl()])
     if spec.get("graph") == GLTF_SNOW:
         parts.extend([unreal.SystemLibrary.get_engine_version(), snow_cover.PARAMS[spec["snow"]]])
     if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT):  # a copy of an engine material: a new engine version rebuilds it
@@ -636,6 +645,7 @@ def snow_step(m, custom, graph):
                "Normal": mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -700, 660),
                "SnowHold": scalar_param(m, "SnowHold", snow_cover.MASTER_HOLD[graph], -700, 900),
                "SnowRoof": scalar_param(m, "SnowRoof", 0.0, -700, 1000),
+               "SnowCap": scalar_param(m, "SnowCap", 0.0, -700, 1200),  # #2783: the thin cap instead (brick copings, sills)
                "ShelterMap": mel.create_material_expression(m, unreal.MaterialExpressionTextureObject, -700, 1100)}  # #2782
     shelter = eal.load_asset(snow_cover.SHELTER)
     if not isinstance(shelter, unreal.Texture2D):
@@ -816,7 +826,7 @@ def ground_shader(material):
         if not (isinstance(node, unreal.MaterialExpressionCollectionParameter) and node.get_editor_property("collection") == calendar
                 and str(node.get_editor_property("parameter_name")) == name):
             return None
-    for name in ("SnowHold", "SnowRoof"):
+    for name in ("SnowHold", "SnowRoof", "SnowCap"):
         if not isinstance(pins.get(name), unreal.MaterialExpressionScalarParameter):
             return None
     tex = pins.get("ShelterMap")  # #2782
@@ -1028,6 +1038,7 @@ GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: a mirror's opaque tint over the 
 GLTF_STRAND = "gltf-screen-strand"  # #2630: thin strands (the goal nets) at least about a pixel wide, generated at import
 GLTF_FROST = "gltf-frost"  # #2792: Interchange's master (or its vertex-colour copy) with the frost step, generated at import
 SNOW_LIES = snow_cover.NAMES[1]
+GLTF_CAP = "gltf-snowcap"  # #2783: a glTF master copy with the thin snow cap, generated at import
 GLTF_SNOW = "gltf-season-snow"  # #2963: a glTF master copy that turns all snow while snow lies, generated at import
 GLTF_LABEL = "gltf-unlit-label"  # #2435: Interchange's unlit master x display gain x power, also generated at import time
 POWER_CUT = "PowerCut"  # #2435: the share of an unlit label's colour a power cut leaves (the instance's scalar parameter)
@@ -1349,7 +1360,8 @@ def gltf_frost(m, kind):
     for c in ("r", "g", "b"):
         out_rgb.set_editor_property(c, True)
     out_a = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 550)
-    out_a.set_editor_property("a", True)
+    for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):  # #2783: a new mask starts with R and G on
+        out_a.set_editor_property(c, on)
     bare = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, x + 600, 650)
     bare.set_editor_property("const_b", 0.0)
     links = ((colour, colour_out, rgb, ""), (rgb, "", base, "A"), (rough, rough_out, base, "B"), (base, "", node, "Base"),
@@ -1361,6 +1373,101 @@ def gltf_frost(m, kind):
     if not (mel.connect_material_property(out_rgb, "", P.MP_BASE_COLOR) and mel.connect_material_property(out_a, "", P.MP_ROUGHNESS)
             and mel.connect_material_property(bare, "", P.MP_METALLIC)):
         raise RuntimeError(f"{m.get_path_name()}: could not connect the frost step to BaseColor, Roughness and Metallic")
+
+
+def gltf_cap(m):
+    """#2783: put the LundenSnowCap step (snow_cover.cap_hlsl) between a glTF master copy's colour / roughness / metallic and
+    its outputs, as gltf_frost does with the frost step: Metallic x (1 - CapA). A later gltf_frost reads its outputs."""
+    P = unreal.MaterialProperty
+    colour, colour_out = mel.get_material_property_input_node(m, P.MP_BASE_COLOR), mel.get_material_property_input_node_output_name(m, P.MP_BASE_COLOR)
+    rough, rough_out = mel.get_material_property_input_node(m, P.MP_ROUGHNESS), mel.get_material_property_input_node_output_name(m, P.MP_ROUGHNESS)
+    metal, metal_out = mel.get_material_property_input_node(m, P.MP_METALLIC), mel.get_material_property_input_node_output_name(m, P.MP_METALLIC)
+    calendar = eal.load_asset(CALENDAR)
+    if colour is None or rough is None or metal is None or calendar is None:
+        raise RuntimeError(f"{m.get_path_name()}: the snow cap needs the glTF colour, roughness, metallic and {CALENDAR}")
+    x = 300
+    rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x, 900)
+    for c in ("r", "g", "b"):
+        rgb.set_editor_property(c, True)
+    base = mel.create_material_expression(m, unreal.MaterialExpressionAppendVector, x + 150, 950)
+    node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x + 350, 1000)
+    pins = []
+    for name in snow_cover.CAP_INPUTS:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    amount = unreal.CustomOutput()
+    amount.set_editor_property("output_name", snow_cover.CAP_AMOUNT)
+    amount.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    node.set_editor_property("additional_outputs", [amount])
+    node.set_editor_property("description", snow_cover.CAP_DESCRIPTION)
+    node.set_editor_property("code", snow_cover.cap_hlsl())
+    world = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, x, 1100)
+    normal = mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, x, 1160)
+    cover = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, x, 1220)
+    cover.set_editor_property("collection", calendar)
+    cover.set_editor_property("parameter_name", snow_cover.NAMES[0])
+    out_rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 950)
+    for c in ("r", "g", "b"):
+        out_rgb.set_editor_property(c, True)
+    out_a = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 1050)
+    for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):  # a new mask starts with R and G on
+        out_a.set_editor_property(c, on)
+    bare = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, x + 600, 1150)
+    bare.set_editor_property("const_b", 0.0)
+    links = ((colour, colour_out, rgb, ""), (rgb, "", base, "A"), (rough, rough_out, base, "B"), (base, "", node, "Base"),
+             (world, "", node, "WorldCm"), (normal, "", node, "Normal"), (cover, "", node, "SnowCover"),
+             (node, "", out_rgb, ""), (node, "", out_a, ""), (metal, metal_out, bare, "A"), (node, snow_cover.CAP_AMOUNT, bare, "Alpha"))
+    for link in links:
+        if not mel.connect_material_expressions(*link):
+            raise RuntimeError(f"{m.get_path_name()}: could not wire the snow cap ({link[3] or 'input'} of {link[2].get_class().get_name()})")
+    if not (mel.connect_material_property(out_rgb, "", P.MP_BASE_COLOR) and mel.connect_material_property(out_a, "", P.MP_ROUGHNESS)
+            and mel.connect_material_property(bare, "", P.MP_METALLIC)):
+        raise RuntimeError(f"{m.get_path_name()}: could not connect the snow cap to BaseColor, Roughness and Metallic")
+
+
+def gltf_cap_node(m, mask):
+    """The LundenSnowCap node behind a BaseColor component mask with the current code, or None (#2783)."""
+    node = next(iter(mel.get_inputs_for_material_expression(m, mask)), None) if isinstance(mask, unreal.MaterialExpressionComponentMask) else None
+    if not isinstance(node, unreal.MaterialExpressionCustom) or node.get_editor_property("description") != snow_cover.CAP_DESCRIPTION \
+            or node.get_editor_property("code") != snow_cover.cap_hlsl():
+        return None
+    pins = dict(zip(mel.get_material_expression_input_names(node), mel.get_inputs_for_material_expression(m, node)))
+    cover = pins.get("SnowCover")
+    ok = (isinstance(cover, unreal.MaterialExpressionCollectionParameter) and cover.get_editor_property("collection") == eal.load_asset(CALENDAR)
+          and str(cover.get_editor_property("parameter_name")) == snow_cover.NAMES[0])
+    return node if ok else None
+
+
+def build_gltf_cap(path, spec, existing):
+    """#2783: duplicate the glTF master `from` (parameter names kept, as build_gltf_frost) with the thin snow cap."""
+    folder, name = path.rsplit("/", 1)
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([spec["from"].rsplit("/", 1)[0]], True)
+    source = eal.load_asset(spec["from"])
+    if not isinstance(source, unreal.Material):
+        raise RuntimeError(f"{path}: source master {spec['from']} does not exist")
+    if existing is not None and not eal.delete_asset(path):
+        raise RuntimeError(f"could not delete {path} to rebuild it")
+    m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
+    if m is None:
+        raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    gltf_cap(m)
+    mel.set_base_material_usage(m, NANITE, True)
+    errors = list(mel.recompile_material(m) or [])
+    if errors:
+        raise RuntimeError(f"{path}: material compile failed: {errors}")
+    return m
+
+
+def gltf_cap_ok(m, spec):
+    """The saved copy: BaseColor straight from the current snow cap step, Metallic through its lerp."""
+    if not isinstance(m, unreal.Material):
+        return False
+    P = unreal.MaterialProperty
+    return (gltf_cap_node(m, mel.get_material_property_input_node(m, P.MP_BASE_COLOR)) is not None
+            and isinstance(mel.get_material_property_input_node(m, P.MP_METALLIC), unreal.MaterialExpressionLinearInterpolate))
 
 
 def build_gltf_frost(path, spec, existing):
@@ -1375,6 +1482,8 @@ def build_gltf_frost(path, spec, existing):
     m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
     if m is None:
         raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    if spec.get("snowCap"):  # #2783: the cap first, the frost on top (the web's chain)
+        gltf_cap(m)
     gltf_frost(m, spec["frost"])
     mel.set_base_material_usage(m, NANITE, True)
     errors = list(mel.recompile_material(m) or [])
@@ -1396,6 +1505,12 @@ def gltf_frost_ok(m, spec):
         return False
     pins = dict(zip(mel.get_material_expression_input_names(node), mel.get_inputs_for_material_expression(m, node)))
     kind, cover = pins.get("Kind"), pins.get("FrostCover")
+    if spec.get("snowCap"):  # #2783: Base = append(rgb mask of the cap's output, ...)
+        append = pins.get("Base")
+        mask = next(iter(mel.get_inputs_for_material_expression(m, append)), None) if isinstance(append, unreal.MaterialExpressionAppendVector) else None
+        inner = next(iter(mel.get_inputs_for_material_expression(m, mask)), None) if isinstance(mask, unreal.MaterialExpressionComponentMask) else None
+        if gltf_cap_node(m, inner) is None:
+            return False
     return (isinstance(kind, unreal.MaterialExpressionConstant)
             and kind.get_editor_property("r") == float(frost_cover.GLTF_KINDS.index(spec["frost"]) + 1)
             and isinstance(cover, unreal.MaterialExpressionCollectionParameter)
@@ -1836,6 +1951,8 @@ def check(table):
             problems.append(f"{path}: incorrect mirror tint colour, emissive or specular wiring")
         if spec.get("graph") == GLTF_FROST and not gltf_frost_ok(asset, spec):
             problems.append(f"{path}: BaseColor / Roughness / Metallic not through the current frost step of {spec.get('frost')}")
+        if spec.get("graph") == GLTF_CAP and not gltf_cap_ok(asset, spec):
+            problems.append(f"{path}: BaseColor / Roughness / Metallic not through the current snow cap step")
         if spec.get("graph") == GLTF_SNOW and not gltf_snow_ok(asset, spec):
             problems.append(f"{path}: BaseColor not lerped to the snow colour by {SNOW_LIES}")
         if spec.get("graph") == GLTF_STRAND and not screen_strand_ok(asset, spec):
@@ -1892,6 +2009,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") != GLTF_STRAND or screen_strand_ok(existing, spec))
                 and (spec.get("graph") != GLTF_FROST or gltf_frost_ok(existing, spec))
                 and (spec.get("graph") != GLTF_SNOW or gltf_snow_ok(existing, spec))
+                and (spec.get("graph") != GLTF_CAP or gltf_cap_ok(existing, spec))
                 and (spec.get("graph") != "glass" or glass_ok(existing))
                 and not (isinstance(existing, unreal.Material) and collection_ids.unresolved(existing))):
             unreal.log(f"LUNDEN_MATERIAL {path}: kept (spec {want})")
@@ -1903,6 +2021,7 @@ def build_entries(materials, force=False):
                  else build_gltf_mirror_tint if spec.get("graph") == GLTF_MIRROR_TINT
                  else build_gltf_frost if spec.get("graph") == GLTF_FROST
                  else build_gltf_snow if spec.get("graph") == GLTF_SNOW
+                 else build_gltf_cap if spec.get("graph") == GLTF_CAP
                  else build_gltf_screen_strand if spec.get("graph") == GLTF_STRAND else build_master)
         asset = build(path, spec, existing)
         stamp(asset, path, spec)
@@ -1940,7 +2059,7 @@ def prepare_generated_materials(table, check_only):
     These masters live under /Game/Lunden/Generated/ (Git-ignored). The importer makes them on
     each machine and keeps already current assets.
     """
-    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, GLTF_FROST, GLTF_SNOW, screen_wall.GRAPH)
+    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, GLTF_FROST, GLTF_SNOW, GLTF_CAP, screen_wall.GRAPH)
     subset = {path: spec for path, spec in table["materials"].items()
               if spec.get("graph") in graphs or (spec.get("graph") == site_glass.GRAPH and "siteGlass" in spec)}
     if not subset:

@@ -27,7 +27,11 @@ REPO = Path(__file__).resolve().parents[3]
 PARAMS = json.loads((REPO / "tools/unreal-engine/snow-params.json").read_text(encoding="utf-8"))
 COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 NAMES = ("SnowCover", "SnowLies")
-INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof", "ShelterMap")
+INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof", "ShelterMap", "SnowCap")
+# #2783: the thin snow cap (src/snowcap.js) as its own node on generated glTF copies, with the amount as an extra output
+CAP_INPUTS = ("Base", "WorldCm", "Normal", "SnowCover")
+CAP_DESCRIPTION = "LundenSnowCap"
+CAP_AMOUNT = "CapA"
 SHELTER = "/Game/Lunden/Materials/Textures/T_LundenSnowShelter"
 DESCRIPTION = "LundenSnow"
 MASTER_HOLD = {"tiled": -1.0, "grass": PARAMS["hold"]["grass"], "gravel": PARAMS["hold"]["gravel"]}
@@ -55,6 +59,10 @@ if (SnowRoof > 0.5) {{
   if (SnowLies > 0.5) o.rgb = float3({', '.join(map(f, roof))});
   return o;
 }}
+if (SnowCap > 0.5) {{
+{cap_body()}
+  return o;
+}}
 if (SnowHold < 0.0 || SnowCover <= 0.0) return o;
 float snowUp = smoothstep({f(p['up'][0])}, {f(p['up'][1])}, normalize(Normal).z);
 if (snowUp <= 0.0) return o;
@@ -78,6 +86,34 @@ float3 snowC = lerp(float3({', '.join(map(f, snow))}), float3({', '.join(map(f, 
 o.rgb = lerp(o.rgb, snowC, snowA);
 o.a = lerp(o.a, {f(p['rough'])}, snowA);
 return o;"""
+
+
+def cap_body(amount=False):
+    """#2783: src/snowcap.js snowCapGLSL on `o` (rgb + roughness): on = min(1, SnowCover x gain) (snowCapOn; the calendar's
+    cover is 1 in the snow months, as the web's switch without a cover driver), the world normal's up share, a world-xz
+    noise thinning it; with `amount` the mix amount goes to CAP_AMOUNT (the web mixes the metalness to 0 under it)."""
+    c = PARAMS["cap"]
+    out = f"\n  {CAP_AMOUNT} = capA;" if amount else ""
+    code = f"""float capOn = saturate(SnowCover * {f(c['gain'])});
+float capUp = smoothstep({f(c['up'][0])}, {f(c['up'][1])}, normalize(Normal).z);
+if (capOn > 0.0 && capUp > 0.0) {{
+  float2 q = WorldCm.xy * 0.01 / {f(c['scale'])};
+  float2 cc = floor(q), t = frac(q);
+  t = t * t * (3.0 - 2.0 * t);
+  float a = frac(sin(dot(cc, float2(127.1, 311.7))) * 43758.5453);
+  float b = frac(sin(dot(cc + float2(1.0, 0.0), float2(127.1, 311.7))) * 43758.5453);
+  float d = frac(sin(dot(cc + float2(0.0, 1.0), float2(127.1, 311.7))) * 43758.5453);
+  float e = frac(sin(dot(cc + float2(1.0, 1.0), float2(127.1, 311.7))) * 43758.5453);
+  float capA = capOn * capUp * {f(c['strength'])} * (1.0 - {f(c['patch'])} * (1.0 - lerp(lerp(a, b, t.x), lerp(d, e, t.x), t.y)));
+  o.rgb = lerp(o.rgb, float3({', '.join(map(f, linear(c['color'])))}), capA);
+  o.a = lerp(o.a, {f(c['rough'])}, capA);{out}
+}}"""
+    return "\n".join("  " + line for line in code.splitlines())
+
+
+def cap_hlsl():
+    """The LundenSnowCap node's code (#2783, generated glTF copies): float4 Base in and out, CapA the amount."""
+    return f"{CAP_AMOUNT} = 0.0;\nfloat4 o = Base;\n" + cap_body(True) + "\nreturn o;"
 
 
 def instance_params(surface):
