@@ -439,8 +439,13 @@ def build(bp, me, camera, contract):
     g.set("HandNear", 1.0)  # (#3233: only the suit's arms on a wall or a strand draw nearer)
     # #3000: a billiard cue in the hand (BP_LundenBilliards sets CueHeld) is held like a carry item, at its own pose
     # (cue_hand.py, the entry CueHandIndex after the carry items')
+    # #3237: the New Year flute in the hand (BP_LundenNewYear sets FluteHeld; flute_hand.py, the entry FluteHandIndex)
+    flute = g.op("BooleanAND", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get("FluteHeld")),
+                 B=g.op("GreaterEqual_IntInt", A=g.get("FluteHandIndex"), B=0))
+    _local(g, "FluteOn", pp.BOOL, flute)
     _local(g, "PoseItem", pp.INT, g.op("SelectInt", A=g.get("Held"), B=g.op(
-        "SelectInt", A=g.get("CueHandIndex"), B=-1, bPickA=g.get("CueHeld")), bPickA=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)))
+        "SelectInt", A=g.get("CueHandIndex"), B=g.op("SelectInt", A=g.get("FluteHandIndex"), B=-1, bPickA=_get(g, "FluteOn")),
+        bPickA=g.get("CueHeld")), bPickA=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)))
     no_held = _local(g, "NoHeld", pp.BOOL, g.op("Less_IntInt", A=_get(g, "PoseItem"), B=0))
 
     # Cache IndoorCat and HandWashComp lazily if assets exist
@@ -514,24 +519,34 @@ def build(bp, me, camera, contract):
     g.set("ActiveHandMode", 3)
     g.run(me + ":HideSide", Mirrored=True)
     base3 = _local(g, "Base3", pp.INT, g.op("Multiply_IntInt", A=_get(g, "PoseItem"), B=3))
+    # #3237: a flute out of its rest pose (a sip, a toast) carries the arm with it: the arm's camera-frame pose, taken to the
+    # flute's rest frame (FluteRest) and back out at the flute's frame now; nothing else moves its pose (identity)
+    on_flute = g.op("BooleanAND", A=_get(g, "FluteOn"), B=g.op("EqualEqual_IntInt", A=_get(g, "PoseItem"), B=g.get("FluteHandIndex")))
+    now = g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=g.get("FluteHeld")), RelativeTo=_get(g, "CamT"))
+    moved = g.op("ComposeTransforms", A=g.op("InvertTransform", T=g.get("FluteRest")), B=now)
+    _local(g, "ItemMove", pp.BP.get_struct_type(u.Transform.static_struct()),
+           g.op("SelectTransform", A=moved, B=g.op("MakeTransform", Scale="1,1,1"), bPickA=on_flute))
+
+    def posed(index):
+        return g.op("ComposeTransforms", A=g.item(g.get("HandPartTransforms"), index), B=_get(g, "ItemMove"))
     rh = g.item(g.get("HandParts"), 0)
     rc = g.item(g.get("HandParts"), 1)
     ra = g.item(g.get("HandParts"), 2)
     g.run("StaticMeshComponent:SetStaticMesh", target=rh, NewMesh=g.item(g.get("HandPartMeshes"), base3))
     g.run("PrimitiveComponent:SetMaterial", target=rh, ElementIndex=0, Material=g.get("SkinMID"))
     g.run("SceneComponent:K2_SetRelativeTransform", target=rh,
-          NewTransform=g.item(g.get("HandPartTransforms"), _get(g, "Base3")), bSweep=False, bTeleport=True)
+          NewTransform=posed(_get(g, "Base3")), bSweep=False, bTeleport=True)
     g.run("SceneComponent:SetVisibility", target=rh, bNewVisibility=True, bPropagateToChildren=False)
 
     g.run("StaticMeshComponent:SetStaticMesh", target=rc, NewMesh=g.item(g.get("HandPartMeshes"), g.op("Add_IntInt", A=_get(g, "Base3"), B=1)))
     g.run("PrimitiveComponent:SetMaterial", target=rc, ElementIndex=0, Material=g.get("SleeveMID"))
     g.run("SceneComponent:K2_SetRelativeTransform", target=rc,
-          NewTransform=g.item(g.get("HandPartTransforms"), g.op("Add_IntInt", A=_get(g, "Base3"), B=1)), bSweep=False, bTeleport=True)
+          NewTransform=posed(g.op("Add_IntInt", A=_get(g, "Base3"), B=1)), bSweep=False, bTeleport=True)
     g.run("SceneComponent:SetVisibility", target=rc, bNewVisibility=g.get("LookSleeved"), bPropagateToChildren=False)
 
     # Arm mesh & material already set by RefreshAccessories() (sleeved vs bare); update transform & visibility
     g.run("SceneComponent:K2_SetRelativeTransform", target=ra,
-          NewTransform=g.item(g.get("HandPartTransforms"), g.op("Add_IntInt", A=_get(g, "Base3"), B=2)), bSweep=False, bTeleport=True)
+          NewTransform=posed(g.op("Add_IntInt", A=_get(g, "Base3"), B=2)), bSweep=False, bTeleport=True)
     g.run("SceneComponent:SetVisibility", target=ra, bNewVisibility=True, bPropagateToChildren=False)
 
     for part in (rh, rc, ra):  # #2341: the arm follows the food to the mouth (hand_bite.py)

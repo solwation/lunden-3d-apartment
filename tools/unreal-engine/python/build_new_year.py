@@ -230,14 +230,30 @@ def spark_material(C, stamp):
     return m
 
 
-def glass_material(path, spec, stamp, two_sided):
+# #3237: the flute's glass shows its rim and silhouette as real glass does: its opacity rises towards EDGE_OPACITY where
+# the surface turns away from the eye (a Fresnel-like weight (1 - |N.V|)^EDGE_EXPONENT, as build_materials.py's crystal
+# edge, #3146); *guess*, chosen by eye against the web's flute at midnight
+EDGE_OPACITY, EDGE_EXPONENT = 0.8, 3.0
+GLASS_METALLIC = 0.1  # src/newyear.js fluteShapes: the glass material's metalness
+
+
+def glass_material(path, spec, stamp, two_sided, edge=False):
+    """#3237: lit per pixel (Surface ForwardShading: the lamps' and the TV's highlights and the reflection captures; the
+    translucency volume's surface lighting left the glass and the champagne nearly black in the dark living room)."""
     m = fresh_material(path)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("two_sided", two_sided)
-    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     c = linear(spec["colour"])
     connect(expr(m, u.MaterialExpressionConstant3Vector, -400, 0, constant=u.LinearColor(c.r, c.g, c.b, 1)), u.MaterialProperty.MP_BASE_COLOR)
-    connect(expr(m, u.MaterialExpressionConstant, -400, 200, r=float(spec["opacity"])), u.MaterialProperty.MP_OPACITY)
+    if edge:
+        weight = ("pow(1.0 - saturate(abs(dot(normalize(Parameters.WorldNormal), normalize(Parameters.CameraVector)))), "
+                  f"{EDGE_EXPONENT:g})")
+        connect(custom(m, "Glass edge opacity", f"return lerp({float(spec['opacity']):g}, {EDGE_OPACITY:g}, {weight});", {}, -400, 200,
+                       u.CustomMaterialOutputType.CMOT_FLOAT1), u.MaterialProperty.MP_OPACITY)
+        connect(expr(m, u.MaterialExpressionConstant, -400, 400, r=GLASS_METALLIC), u.MaterialProperty.MP_METALLIC)
+    else:
+        connect(expr(m, u.MaterialExpressionConstant, -400, 200, r=float(spec["opacity"])), u.MaterialProperty.MP_OPACITY)
     connect(expr(m, u.MaterialExpressionConstant, -400, 300, r=float(spec["roughness"])), u.MaterialProperty.MP_ROUGHNESS)
     MEL.recompile_material(m)
     save(m, stamp)
@@ -819,7 +835,7 @@ def main(argv):
     spark = spark_material(C, stamp)
     assets = {"screen": screen_material(C, stamp), "text": text_material(stamp), "spark": spark, "shell": shell_mesh(C, stamp, spark)}
     fl = C["flutes"]
-    glass = glass_material(GLASS, fl["glass"], stamp, True)
+    glass = glass_material(GLASS, fl["glass"], stamp, True, edge=True)
     wine = glass_material(WINE, fl["champagne"], stamp, False)
     assets["flute"] = lathe(FLUTE, fl["outer"], fl["segments"], glass, stamp, False)
     # #3048: one champagne lathe per level after each sip (the first, full, is the old SM_LundenFluteChampagne)

@@ -12550,6 +12550,17 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   home, full again (the web pockets it; Unreal's pockets hold only carry items, and the web's flute sent home is a fresh
   full flute). Flutes at home show only while the glasses are out and are full again when they come out; one put down
   stays where it is. The flutes are not saved, as on the web.
+- **The hand round the flute and the glass in the dark (#3237).** `FluteShow` sets `BPC_LundenHand.FluteHeld` to the flute
+  in the hand. The hand holds it like a carry item at one more pose entry (`flute_hand.py`, `FluteHandIndex` after the
+  carry items' and the cue's): `newyear-contract.json` `flutes.held.hand`, `export-hand.js` `handPose` for the flute's
+  lathe at `HELD.glass` (the fingers round the stem, `Hand.gripOf`). For a sip or a toast the arm goes with the glass:
+  `PoseHand` takes each part's pose into the flute's rest frame (`FluteRest`) and out at the flute's frame now, as the
+  lightsaber's hand (#3064) does, so the shoulder moves with it (the web re-reaches from a fixed shoulder). `M_LundenFluteGlass`
+  and `M_LundenFluteChampagne` are lit per pixel (Surface ForwardShading: the lamps', the TV's and the reflection captures'
+  light). The translucency volume's surface lighting left both nearly black at midnight. The glass's opacity rises to 0.8
+  at its silhouette (Fresnel-like (1 − |N·V|)³, *guess*, as #3146's crystal edge), with the web's metalness 0.1.
+  `test_new_year_glasses` checks that the hand is shown and fixed on the flute when held, at the top of the sip and at the
+  top of the toast, and gone once the flute is put down. Results: [#3237](../verification/3237/README.md).
 - **Fireworks' sounds (#3048, `fireworks_audio.py`).** Each launch plays `sfx.firework(…, 'launch')` and each burst
   `'bang'` or, for a crackling shell, `'crackle'` (the web's 14 random cracks as one seeded draw). `QueueSound` runs
   `fireworks.js` `soundPos`: the sound stands at most `FIREWORKS.soundDistance` m from the camera in the shell's

@@ -16,6 +16,8 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { NEW_YEAR, FIREWORKS, DRINKS, TOAST } from '../../src/config.js';
 import { webToUnrealRounded } from './coordinates.mjs';
+import * as THREE from 'three';
+import { handPose } from './export-hand.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = (text) => createHash('sha256').update(text).digest('hex');
@@ -41,6 +43,8 @@ const TRANSCRIBED = {
   flute: hash(body(ny, 'export class Flute extends Glass {', '\n}\n') + body(ny, '  updateFlutes() {', '\n  }\n')),
   toastHandler: hash(body(main, 'toastHandler.fn = (glass', '\n};\n')),
   TOAST: hash(body(config, 'export const TOAST =', ';\n')),
+  // #3237: the hand round the held flute (Hand.gripOf for a thing without `grip`)
+  gripOf: hash(body(read('src/hand.js'), '  gripOf(item) {', '\n  }\n')),
 };
 const SOURCES = ['src/newyear.js', 'src/fireworks.js', 'tools/unreal-engine/newyear-contract.mjs'];  // (#3048: audio.js, things.js and main.js by their transcribed bodies only)
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -85,6 +89,10 @@ const levels = [];
 for (let f = fill; f > 0.01; f = Math.max(0, f - DRINKS.sip)) levels.push(r6(f));
 // things.js HELD.glass (a Thing of kind 'glass': the flute's held pose in the camera's frame, m and rad)
 const HELD = new Function(`${body(things, 'const HELD = {', '\n};\n')}\nreturn HELD;`)();
+// #3237: the arm round the held flute: src/hand.js Hand.update for a held thing without `grip` (gripOf: the fingers round the
+// right edge of its box, low: on the stem), at HELD.glass, as export-hand.js handPose gives every carry item
+const fluteModel = new THREE.Mesh(new THREE.LatheGeometry(outer.map(([x, y]) => new THREE.Vector2(x, y)), 16));
+const heldHand = handPose({ model: fluteModel }, new THREE.Vector3(...HELD.glass.pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...HELD.glass.rot)));
 const TABLE = 0.47; // src/newyear.js TABLE: the ILVA coffee table's top
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -110,7 +118,7 @@ const contract = {
     // #3048: real glasses: a sip takes DRINKS.sip of the glass (the level meshes, full first), at most one per the
     // glass's cooldown; held at HELD.glass; Glass.tick's sip and toast motions; the take / put words
     fill, sip: DRINKS.sip, levels, levelProfiles: levels.map((f) => liquidAt(f).map(([r, y]) => [r6(r * 100), r6(y * 100)])),
-    held: { pos: HELD.glass.pos, rot: HELD.glass.rot }, cooldown: 0.6, name: 'champagneglaset', stat: 'champagne',
+    held: { pos: HELD.glass.pos, rot: HELD.glass.rot, hand: heldHand }, cooldown: 0.6, name: 'champagneglaset', stat: 'champagne',
     motion: { sipFall: 1.6, sipOffset: [-0.14, 0.15, 0.16], sipTip: 1.1, toastOffset: [0.04, 0.1, -0.14], toastJerk: 0.02,
       toastJerkFrom: 0.4, toastJerkTo: 0.55, toastRoll: 0.25 },
   },

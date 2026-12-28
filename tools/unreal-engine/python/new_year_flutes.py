@@ -21,6 +21,7 @@ and put down anywhere. Here BP_LundenNewYear keeps them itself, as BP_LundenPicn
 The fireworks' sounds (fireworks.js launch / update: sfx.firework at soundPos): QueueSound(Kind, From) puts the sound
 at most FIREWORKS.soundDistance m from the camera in the shell's direction, with gain 25 / (25 + 0.6 d) (at most 1),
 x 0.45 indoors (BPC_LundenStepSurface.FeetInfo), after d / 340 s (at most 0.5); PlaySounds plays the due ones.
+#3237: the hand's arm holds the flute in the hand (flute_hand.py: FluteShow sets BPC_LundenHand.FluteHeld).
 Not here: the room's toast (others hear it and toast back, Olof's answer), pouring champagne from a bottle, breaking a
 flute, the dishes' "used" glass (the flutes are not washed in Unreal), F (no furniture toggle in Unreal).
 """
@@ -63,7 +64,7 @@ def variables():
             "NextSip": pp.REAL, "FullFill": pp.REAL, "SipAmount": pp.REAL, "Cooldown": pp.REAL, "RaiseSeconds": pp.REAL,
             "Keys": pp.array(pp.BOOL), "Hint": pp.STRING, "Marker": actor,
             "HintWidget": OBJ(u.load_class(None, pp.class_path(drinks_motion.WIDGET))),  # (build_drinks.py makes the widget)
-            "Claim": pp.BOOL, "Takes": pp.INT, "Puts": pp.INT, "Sips": pp.INT, "Toasts": pp.INT, "SentHome": pp.INT,
+            "Claim": pp.BOOL, "NoFlute": actor, "Takes": pp.INT, "Puts": pp.INT, "Sips": pp.INT, "Toasts": pp.INT, "SentHome": pp.INT,
             "LastToast": pp.STRING, "ToastLines": pp.array(pp.STRING), "PlainLines": pp.INT, "NewYearEnd": pp.INT,
             "LastToastIndex": pp.INT, "LastToastBack": pp.BOOL, "SeenToastSeq": pp.INT,
             "PeerToastsSeen": pp.INT, "PeerToastReplies": pp.INT, "PeerToastClinks": pp.INT,
@@ -496,6 +497,12 @@ def show_function(bp, C):
     g.run("StaticMeshComponent:SetStaticMesh", wine, NewMesh=g.item(meshes, level))
     g.run("SceneComponent:SetHiddenInGame", wine, NewHidden=g.op("Not_PreBool", A=g.op("BooleanAND", A=shown, B=_num(g, fill, "Greater", .01))),
           bPropagateToChildren=False)
+    # #3237: the hand's arm round the flute in the hand (flute_hand.py: BPC_LundenHand.FluteHeld, none otherwise)
+    g = g.fork(done, g.y + 400)
+    hand = _hand(g)
+    none = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Holding"), B=0)), g.y + 300)
+    g.set("FluteHeld", g.item(g.get("Glasses"), g.get("Holding")), owner=HAND, target=hand)
+    none.set("FluteHeld", none.get("NoFlute"), owner=HAND, target=hand)  # (NoFlute: never set, none)
 
 
 def hint_function(bp):

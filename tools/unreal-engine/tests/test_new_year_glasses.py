@@ -11,6 +11,8 @@ Run with -LundenPlayersBridge=<an empty private directory holding the new-year-2
   with sound: the silent mixer recorded with the ambience class at 0: nothing before midnight, the fireworks after it,
       and nothing again with the settings' Ljudeffekter at 0 (SC_LundenEffects through SM_LundenVolumes);
   after 04:00: the flutes at home are gone, the one put down stays; taken again, its toast says TOAST.lines.
+#3237: the hand's arm round the flute in the hand (flute_hand.py): the hand shown (ActiveHandMode 3) and fixed on the flute
+  (its place in the flute's frame the same held, at the top of the sip and of the toast), gone once it is put down.
 Pictures: the flute in the hand, the sip, the toast, put down, the flutes after 04:00. Writes
 Saved/NewYearGlasses3048/result.json (and the WAVs); logs LUNDEN_NEW_YEAR_GLASSES_OK.
 """
@@ -214,8 +216,20 @@ def new_year_glasses():
         u.GameplayStatics.set_global_time_dilation(state["game"], 0.0001)
         state["ny"].set_editor_property(name, value)
         yield from frames(4)
+        grip(label)
         yield from photo(label)
         u.GameplayStatics.set_global_time_dilation(state["game"], 1.0)
+
+    def grip(label):
+        """#3237: where the right hand is in the held flute's frame, and whether it is shown."""
+        hand = state.get("hand")
+        if not hand:
+            return
+        part = list(hand.get_editor_property("HandParts"))[0]
+        glass = list(get("Glasses"))[0]
+        at = glass.get_actor_transform().inverse_transform_location(part.get_world_location())
+        result.setdefault("grips", {})[label] = {"inFlute": [round(v, 2) for v in (at.x, at.y, at.z)], "visible": part.is_visible(),
+                                                 "mode": hand.get_editor_property("ActiveHandMode")}
 
     def power(on):
         u.MaterialLibrary.set_scalar_parameter_value(state["game"], u.load_asset(MPC), "PowerAvailable", 1.0 if on else 0.0)
@@ -261,6 +275,8 @@ def new_year_glasses():
         state["pc"].set_control_rotation(u.Rotator(yaw=state["pc"].get_control_rotation().yaw, pitch=-5, roll=0))
         yield from frames(8)
         check("hint_held", "dricka" in str(get("Hint")) and "skåla" in str(get("Hint")), hint=str(get("Hint")))
+        state["hand"] = hand
+        grip("unreal-flute-held")
         yield from photo("unreal-flute-held")
         full = list(get("FluteFill"))[0]
         sipped = yield from press("LeftMouseButton", "Sips", "a sip")
@@ -292,6 +308,12 @@ def new_year_glasses():
         placed = list(get("FlutePos"))[0]
         check("put_down", put and get("Holding") == -1 and list(get("FluteState"))[0] == 2, placed=str(placed), feet=feet)
         yield from frames(6)
+        grip("unreal-flute-put")
+        g3237 = result.get("grips", {})
+        held = [g3237.get(k) for k in ("unreal-flute-held", "unreal-flute-sip", "unreal-flute-toast")]
+        spread = max((math.dist(a["inFlute"], b["inFlute"]) for a in held for b in held if a and b), default=None)
+        check("hand_round_flute", all(h and h["visible"] and h["mode"] == 3 for h in held) and spread is not None and spread < 1.0
+              and g3237["unreal-flute-put"]["mode"] != 3, spreadCm=spread, grips=g3237)
         yield from photo("unreal-flute-put")
 
         # over midnight: the launches and bursts queue their sounds (soundPos) and they play

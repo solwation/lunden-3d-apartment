@@ -72,6 +72,7 @@ import toaster_hand  # noqa: E402  #2341
 import chicken_hand  # noqa: E402  #2341
 import popcorn_hand  # noqa: E402  #2352
 import cue_hand  # noqa: E402  #3000
+import flute_hand  # noqa: E402  #3237
 import say_hud  # noqa: E402  #3000
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
@@ -136,8 +137,10 @@ def defaults(bp, c, plan, icons, flashlight, meshes, ghost, materials=None, cont
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
-    hand_arm.defaults(d, cue_hand.with_cue(items), meshes, rotator, materials, contract)  # #3000: + the cue's arm
+    # #3000: + the cue's arm; #3237: + the New Year flute's
+    hand_arm.defaults(d, flute_hand.with_flute(cue_hand.with_cue(items)), meshes, rotator, materials, contract)
     cue_hand.defaults(d, items)
+    flute_hand.defaults(d, cue_hand.with_cue(items))
     hand_stores.defaults(d, c, rotator)
     hand_tops.defaults(d, c)  # #3352
     hand_place.defaults(d, c, ghost)
@@ -210,7 +213,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           materials=None, contract=None, binoculars=None, hall=None, drawer=None, sausages=None, frozen=False, chicken=False, toaster=False, popcorn=False,
           santa=False):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_tops.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_tops.VARIABLES, **hand_place.VARIABLES, **cue_hand.VARIABLES, **flute_hand.VARIABLES, **hand_bite.VARIABLES, **sandwich_hand.VARIABLES,
                       **(santa_hand.VARIABLES if santa else {}),
                       "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -997,7 +1000,7 @@ def main(argv):
     carry["outdoor"]["roofs"] = [[r["min"], r["max"]] for r in m["spawn"]["roofs"]["rows"]]
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__),
                Path(hand_look.__file__), Path(hand_motion.__file__), hand_arm.CONTRACT_PATH,
-               Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__),
+               Path(pad_input.__file__), Path(hand_stores.__file__), Path(hand_place.__file__), Path(cue_hand.__file__), Path(flute_hand.__file__),
                Path(say_hud.__file__), Path(hand_bite.__file__), Path(hand_tops.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
@@ -1084,14 +1087,14 @@ def main(argv):
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
-                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars, cue_hand.pose_item()]
+                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight, binoculars, cue_hand.pose_item(), flute_hand.pose_item()]
                                                       + ([hall] if hall else []) + ([laundry] if laundry else []), sort_keys=True).encode()).hexdigest()
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET, binoculars_hand.HUD))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
     reuse_art = "--reuse-art" in argv
     icons = inventory.icon_textures(files, check)  # (#2355: --reuse-art imports a new item's icon texture too; the widget stays)
-    curls = hand_arm.curls_of(cue_hand.with_cue(carry["items"]))
+    curls = hand_arm.curls_of(flute_hand.with_flute(cue_hand.with_cue(carry["items"])))
     if check:
         if stored != spec:
             raise RuntimeError(f"{PATH} is not built from these inputs (stored {stored[:16]}, want {spec[:16]})")

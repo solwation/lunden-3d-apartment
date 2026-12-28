@@ -7,7 +7,7 @@
  "sources": {
   "src/newyear.js": "e7ff0155fb20b4870b319af483f2a0da9160bc9da9b989fb463c972b17db3d09",
   "src/fireworks.js": "012479a517a6062621b7855d3e1d8d1d6dd49565f0b39e9cc00db276200c9e15",
-  "tools/unreal-engine/newyear-contract.mjs": "3d981540712d334faeaa00c81eb2711ff5e5010d92195eb88103fa8e68fdbf2c"
+  "tools/unreal-engine/newyear-contract.mjs": "3f80ee6f5048c3225237cb9f0e9ec60ff577821984c8d181ba148461929a45f5"
  },
  "transcribed": {
   "newYearPhase": "3aef827877fa57974fb0cf8fb5632ef14bf0ea4f19108c05978a2acd7982848d",
@@ -25,7 +25,8 @@
   "glass": "e802932356ad3d7014562f8d9f13947b667c9a41cba5edab0c352db8ef213959",
   "flute": "ad46ffd51ecd5d055f6bcd30e0bb1a34fab4aae08f915665b88d3c65c0554992",
   "toastHandler": "eb24b49ab1bd548f198e53d18f304b1920f8be82cfb45500954732528e458827",
-  "TOAST": "299e10e923f1495c4c4c6522faada4d202035c524ede017e3d574c5e63843d79"
+  "TOAST": "299e10e923f1495c4c4c6522faada4d202035c524ede017e3d574c5e63843d79",
+  "gripOf": "b5911b81610bc77c16b78851c38b48a353abc9479c3453b746c036561e9ece83"
  },
  "newYear": {
   "count": 10,
@@ -392,7 +393,100 @@
     0.05,
     0,
     0
-   ]
+   ],
+   "hand": {
+    "curl": 0.75,
+    "mode": "grip",
+    "parts": {
+     "hand": {
+      "location": [
+       33.9585,
+       22.4139,
+       -16.2796
+      ],
+      "axes": {
+       "x": [
+        -0.2097,
+        -0.9778,
+        0
+       ],
+       "y": [
+        0.8061,
+        -0.1729,
+        0.5659
+       ],
+       "z": [
+        -0.5533,
+        0.1187,
+        0.8245
+       ]
+      },
+      "scale": [
+       1,
+       1,
+       1
+      ]
+     },
+     "cuff": {
+      "location": [
+       27.4491,
+       23.8101,
+       -20.8495
+      ],
+      "axes": {
+       "x": [
+        -0.2097,
+        -0.9778,
+        0
+       ],
+       "y": [
+        0.8061,
+        -0.1729,
+        0.5659
+       ],
+       "z": [
+        -0.5533,
+        0.1187,
+        0.8245
+       ]
+      },
+      "scale": [
+       1,
+       1,
+       1
+      ]
+     },
+     "arm": {
+      "location": [
+       -15,
+       30,
+       -50
+      ],
+      "axes": {
+       "x": [
+        -0.1443,
+        -0.9895,
+        0
+       ],
+       "y": [
+        0.8185,
+        -0.1193,
+        0.562
+       ],
+       "z": [
+        -0.5562,
+        0.0811,
+        0.8271
+       ]
+      },
+      "scale": [
+       1,
+       0.5067,
+       1
+      ]
+     }
+    }
+   }
   },
   "cooldown": 0.6,
   "name": "champagneglaset",
