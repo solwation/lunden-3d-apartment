@@ -1,4 +1,5 @@
 [
+  {"id": 2445, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet står frysmatskartongerna öppna med pizzorna och pirogerna synliga när de tagits ut ur frysen, och det prasslar när man tar en och hörs när man tuggar.", "issues": [3172]},
   {"id": 2444, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ger en ny medaljnivå bonuspoäng i poängen, och den snurrande medaljen visar hur många.", "issues": [3160]},
   {"id": 2443, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet säger startmenyns topplista som på webben när den inte kan hämtas eller ännu är tom.", "issues": [3144]},
   {"id": 2442, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet sätter man sig inte på en plats som någon annan har, och soffan säger Upptaget när tomten sover där.", "issues": [3116]},
