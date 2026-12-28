@@ -11850,8 +11850,11 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   it swims: `M_LundenRiverFish` is translucent and lit with its own depth test against the scene depth. Seen from above it
   shows the fish where the first opaque thing along the view ray is the water surface (within 10 cm) or further, so banks,
   bridges and piers still hide it; Schlick's Fresnel for water and the path through the water (1/e over 120 cm, *guess*
-  for a turbid lowland stream) fade it and shift it toward the water colour. From under the water it is depth-tested as
-  usual. The fish therefore look deeper and dimmer than the web's, and fade at grazing angles from far banks.
+  for a turbid lowland stream) fade it and shift it toward the water colour. #2967: on top of that the web's depth rule
+  (riverfish.js, `RIVER_FISH.look`) as `site.riverFish.depthFade`: seen from above, each pixel's share of the swim column
+  (water line to bed, `columnCm`) fades it by `smoothstep(clearDepth, 1, share)` toward the darkened water tone (`deepTint`,
+  `deepTone`) and down to `deepOpacity` of its opacity, so a fish at the bed nearly disappears. From under the water it is
+  depth-tested as usual. The fish therefore look deeper and dimmer than the web's, and fade at grazing angles from far banks.
 - **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
   their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
   same fish for all Windows players, not the web's places at the same instant).
@@ -11993,7 +11996,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   of the loop showing; PIE started again (a late joiner) with the fish at the same places. From the park paths the near
   bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
   web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
-  ([#2664 verification](../verification/2664/README.md)). #3326: the fish's cull distance (`drawDistanceCm`, 45 m) is
+  ([#2664 verification](../verification/2664/README.md)). #2967: the best seen view's fish, its loop paused, is drawn at
+  10, 50 and 95 % of the column under the same water line from the same eye against the picture without it; the difference
+  must fall with depth and at the bed be at most the web's opacity share plus 0.05 (`result.json` `depth`, `depth-*.png`). #3326: the fish's cull distance (`drawDistanceCm`, 45 m) is
   scaled by the engine's `r.ViewDistanceScale`; at Lägsta (0.4) it is 18 m, short of the bridge pike's 20.7 m, and the
   editor's scalability (shared by every checkout on the PC) is often Lägsta, so the test pins the overall level at Medel
   and puts the previous one back.

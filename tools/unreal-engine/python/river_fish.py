@@ -17,7 +17,8 @@ shape painted on the water): a translucent lit material without the depth test t
 depth. Seen from above the water it shows the fish wherever the first opaque thing along the view ray is the water surface
 (or something further away), so the banks and the bridges still hide it; the light lost through the surface (Schlick's
 Fresnel for water) and through the water on the way (`VISIBILITY_CM`, *guess* for a turbid lowland stream) fade it and
-shift it toward the water's own colour. From under the water (a diver) it is an ordinary depth-tested fish. The tail's
+shift it toward the water's own colour. #2967: on top of that, as on the web (riverfish.js), a fish fades with its share of
+the swim column (site.riverFish.depthFade) toward the darkened water tone, nearly gone at the bed. From under the water (a diver) it is an ordinary depth-tested fish. The tail's
 flex is the web's (src/riverfishmodel.js fishSpeciesMaterial) as a World Position Offset. Logs LUNDEN_RIVER_FISH_OK.
 """
 
@@ -90,7 +91,11 @@ if (eye.z > WaterZ && under > 0.0 && dir.z < -0.0001) {{
 }}
 float clear = exp(-path / {VISIBILITY_CM});
 float3 colour = lerp(Skin.rgb, Water, (1.0 - clear) * Murk);
-return float4(colour, vis * clear);"""
+// #2967: the web's depth rule (riverfish.js): from above the water a fish fades with its share of the swim column toward
+// the darkened water tone, nearly gone at the bed (less light reaches it down there and more scattered light veils it)
+float fade = eye.z > WaterZ ? smoothstep(ClearDepth, 1.0, saturate(under / ColumnCm)) : 0.0;
+colour = lerp(colour, Deep, DeepTint * fade);
+return float4(colour, vis * clear * (1.0 - (1.0 - DeepOpacity) * fade));"""
 # The web's flex (riverfishmodel.js): x += amplitude * tail^2 * sin(time * frequency + phase - tail * waves), in the fish's own frame.
 FISH_FLEX = """float tail = Tail.x;
 return float3(Tail.y * 100.0 * tail * tail * sin(Time * Frequency + Phase - tail * Waves), 0.0, 0.0);"""
@@ -152,6 +157,12 @@ def fish_material(folder, spec):
     m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     m.set_editor_property("disable_depth_test", True)
     water = linear(spec["water"])
+    fade = spec.get("depthFade")
+    if not fade:
+        raise RuntimeError("Export site.riverFish again with the depth fade (#2967)")
+    # riverfish.js deepTone: THREE.Color(COLORS.water) (linear, three.js colour management) x look.deepTone
+    k = float(fade["deepTone"])
+    deep = u.LinearColor(water.r * k, water.g * k, water.b * k, 1.0)
     shade = custom(m, "Lunden river fish under the water surface (#2664)", FISH_SHADE, {
         "EyeCm": (expr(m, u.MaterialExpressionCameraPositionWS, -1100, 0), ""),
         "WorldCm": (expr(m, u.MaterialExpressionWorldPosition, -1100, 100), ""),
@@ -161,6 +172,11 @@ def fish_material(folder, spec):
         "Skin": (expr(m, u.MaterialExpressionVertexColor, -1100, 500), ""),
         "Water": (expr(m, u.MaterialExpressionConstant3Vector, -1100, 600, constant=u.LinearColor(water.r, water.g, water.b, 1.0)), ""),
         "Murk": (expr(m, u.MaterialExpressionConstant, -1100, 700, r=float(spec["murk"]) + 0.3), ""),
+        "ColumnCm": (expr(m, u.MaterialExpressionConstant, -1400, 0, r=float(fade["columnCm"])), ""),
+        "ClearDepth": (expr(m, u.MaterialExpressionConstant, -1400, 100, r=float(fade["clearDepth"])), ""),
+        "DeepTint": (expr(m, u.MaterialExpressionConstant, -1400, 200, r=float(fade["deepTint"])), ""),
+        "DeepOpacity": (expr(m, u.MaterialExpressionConstant, -1400, 300, r=float(fade["deepOpacity"])), ""),
+        "Deep": (expr(m, u.MaterialExpressionConstant3Vector, -1400, 400, constant=u.LinearColor(deep.r, deep.g, deep.b, 1.0)), ""),
     }, -600, 200, u.CustomMaterialOutputType.CMOT_FLOAT4)
     flex = custom(m, "Lunden river fish tail flex (riverfishmodel.js)", FISH_FLEX, {
         "Tail": (expr(m, u.MaterialExpressionTextureCoordinate, -1100, 900, coordinate_index=0), ""),

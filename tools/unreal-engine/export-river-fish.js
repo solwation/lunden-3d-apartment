@@ -9,6 +9,7 @@ import { RiverFlora } from '../../src/riverfloraview.js';
 import { swimBedY, swimWater } from '../../src/farwalk.js';
 import { COLORS, FISH_SURFACE, RIVER_FISH as C, RIVER_FISH_SCHOOL as SC } from '../../src/config.js';
 import { fishLoop } from './river-fish-day.mjs';
+import { bedAt, waterAt } from '../../src/riverfishswim.js';
 import { sharkParts } from './export-river-shark.js';
 
 export const FISH_ZONE = 'river-fish';
@@ -67,6 +68,10 @@ export async function riverFishExport(formatVersion) {
     count: C.count, seed: C.seed, drawDistanceCm: C.drawDist * 100, cover: { stones: flora.cover.stones.length, lilies: flora.cover.lilies.length },
     wag: { radians: C.wag[0], rate: C.wag[1] }, flex: { frequency: FISH_SURFACE.flex.frequency, waves: FISH_SURFACE.flex.waves },
     ring: { night: C.ring.night, glow: C.ring.glow }, water: COLORS.water, murk: C.murk, schools: SC.kinds, ...loop,
+    // #2967: riverfish.js fades a fish toward the darkened water tone with its depth share of the swim column (water - bed,
+    // the same everywhere along the river): smoothstep(clearDepth, 1, deep) of the colour (deepTint) and the opacity (to deepOpacity)
+    depthFade: { clearDepth: C.look.clearDepth, deepTint: C.look.deepTint, deepOpacity: C.look.deepOpacity, deepTone: C.look.deepTone,
+      columnCm: Math.round((waterAt(0) - bedAt(0)) * 1000) / 10 },
     shark: shark.rows,
   };
   return { model, rows, triangles, nodes: species.length + 2 + shark.nodes };

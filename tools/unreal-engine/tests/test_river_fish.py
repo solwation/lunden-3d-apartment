@@ -1,6 +1,7 @@
 """#2664: the fish in Höje å by the sky hour: the web's 18 fish with their species, at the loop's place under the water
 surface and inside the banks, seen from a park path (the picture with the fish against the same view without them), the
-same places one loop later and for a player who joins later (PIE started again), and the rings of a rise."""
+same places one loop later and for a player who joins later (PIE started again), and the rings of a rise; #2967: the same
+fish from the same eye near the surface, halfway down and at the bed, fading with depth at least as the web's."""
 
 import json
 import math
@@ -285,6 +286,57 @@ def run():
 
         seen = [r for r in result["views"] if "places" in r]
         need(len(seen) >= 2, f"Only {len(seen)} footpath views see the fish's water")
+        if RHI:
+            # #2967: a fish deep in the swim column is harder to see than one near the surface, from the same eye. The fish of
+            # the best seen view is held (its loop controller paused) at shares of the column under its water line; each
+            # picture is compared with the same view without it (summed channel difference). The web's riverfish.js keeps
+            # 1 - (1 - deepOpacity) * smoothstep(clearDepth, 1, deep) of the opacity; Unreal also loses light along the
+            # slanted path through the water (#2952), so its curve must fall at least as fast (with a little slack).
+            fade = spec["depthFade"]
+            best = max((r for r in seen if r.get("fishPixels")), key=lambda r: r["fishPixels"])
+            i = best["places"][0]["fish"]
+            fish, loop = one(world, f"river-fish:{i}"), one(world, f"river-fish-loop:{i}")
+            here = u.Vector(*best["places"][0]["cm"])
+            water = here.z + best["places"][0]["underWaterCm"]
+            eye = u.Vector(*best["eyeCm"])
+            yield from stand(world, pawn, eye, here)
+            set_hour(world, best["hour"])
+            yield from seconds(world, .3)
+            loop.set_actor_tick_enabled(False)
+            body = fish.static_mesh_component
+            curve = []
+            others = [one(world, f"river-fish:{p['fish']}") for p in best["places"][1:]]
+            for f in others:
+                f.set_actor_hidden_in_game(True)
+            try:
+                fish.set_actor_hidden_in_game(True)
+                _, bare = capture(world, eye, here, "depth-without-fish")
+                fish.set_actor_hidden_in_game(False)
+                for share in (0.1, 0.5, 0.95):
+                    at = u.Vector(here.x, here.y, water - share * fade["columnCm"])
+                    fish.set_actor_location(at, False, True)
+                    body.set_custom_primitive_data_float(0, water)
+                    yield from seconds(world, .15)
+                    _, shown = capture(world, eye, here, f"depth-{round(share * 100)}")
+                    diff = sum(abs(a[c] - b[c]) for a, b in zip(shown, bare) for c in range(3))
+                    x = min(1, max(0, (share - fade["clearDepth"]) / (1 - fade["clearDepth"])))
+                    web = 1 - (1 - fade["deepOpacity"]) * x * x * (3 - 2 * x)
+                    curve.append({"share": share, "zCm": round(at.z, 1), "difference": diff, "webOpacity": round(web, 4)})
+            finally:
+                loop.set_actor_tick_enabled(True)
+                for f in others:
+                    f.set_actor_hidden_in_game(False)
+            top = max(curve[0]["difference"], 1)
+            for c in curve:
+                c["relative"] = round(c["difference"] / top, 4)
+                c["webRelative"] = round(c["webOpacity"] / curve[0]["webOpacity"], 4)
+            u.log("LUNDEN_RIVER_FISH_DEPTH " + json.dumps(curve))
+            result["depth"] = {"view": best["view"], "fish": i, "species": best["places"][0]["species"], "curve": curve}
+            need(curve[0]["difference"] > 0, "#2967: the shallow fish does not show")
+            need(curve[0]["difference"] > curve[1]["difference"] > curve[2]["difference"],
+                 f"#2967: the fish does not fade with depth: {[c['difference'] for c in curve]}")
+            need(curve[2]["relative"] <= curve[2]["webRelative"] + 0.05,
+                 f"#2967: the fish at the bed keeps {curve[2]['relative']:.3f} of the shallow fish's contrast (web {curve[2]['webRelative']:.3f})")
         first = next(i for i, r in enumerate(result["views"]) if "places" in r)
         # a ring of the loop alive near the first view that sees the water
         v = spec["views"][first]
