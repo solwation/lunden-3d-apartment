@@ -11,7 +11,8 @@ M_LundenGravel, WetKind on the instances). In the generated lighting level (not 
    the hours with the web's (the time course of the drying);
 3. publish: UpdateSky writes the sky's Wet and Pool to MPC_LundenWeather's Wet and WetPool;
 4. kinds: every wet instance carries the WetKind of its web class (material-map.json), the sheltered patio paving and the
-   indoor tiles none, and the two ground masters end in the current LundenWet step;
+   indoor tiles none, and the two ground masters end in the current LundenWet step; #2798: the glTF copies with the rain
+   (gltf-wet and the frost and snow-cap copies with `wet`) carry the current python/wet_surface.py step of their kind;
 5. ripple (#2799): runs the sky's StepRipple over the fixture's `ripple` steps (src/wetground.js rippleStep: a shower eases
    in, eases out to exactly 0, hail and snow ring nothing, dry ground stops it at once, no time no change, seeded random
    steps) and checks that UpdateSky publishes Ripple and that the masters' normal is the current LundenWetRipple (with
@@ -126,6 +127,15 @@ for path, spec in sorted(TABLE["materials"].items()):
 check(kinds.get("MI_LundenPatioPaving") == 0 and kinds.get("MI_LundenExposedPatioPaving") == 2,
       f"the sheltered patio paving must stay dry and the exposed one get wet: {kinds}")
 check(sum(v > 0 for v in kinds.values()) >= 12, f"too few wet instances: {kinds}")
+# #2798: the glTF copies with the rain (gltf-wet, and the frost copies with `wet`): built with the current wet step and kind
+import build_materials  # noqa: E402
+wet_copies = {}
+for path, spec in sorted(TABLE["materials"].items()):
+    if spec.get("graph") in (build_materials.GLTF_WET, build_materials.GLTF_FROST, build_materials.GLTF_CAP) and spec.get("wet"):
+        m = u.load_asset(path)
+        check(m is not None and build_materials.gltf_wet_ok(m, spec), f"{path}: no current LundenWet step of {spec['wet']}")
+        wet_copies[path.rsplit("/", 1)[1]] = spec["wet"]
+check(len(wet_copies) >= 7, f"too few glTF wet copies: {wet_copies}")
 for path in ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_LundenGravel"):
     m = u.load_asset(path)
     rgb = u.MaterialEditingLibrary.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
@@ -226,7 +236,7 @@ check(any(wet_ground.CLOCK_FUNCTION in t for t in flat) and not any(wet_ground.F
       f"the sky's Tick does not call WetClock: {len(titles)} nodes, {[t for t in titles if 'Wet' in t]}")
 
 out = PROJECT / "Saved/wet-ground-result.json"
-out.write_text(json.dumps({"course": course, "webCourse": FIXTURE["course"], "kinds": kinds, "steps": rows, "ripple": ripple_rows,
+out.write_text(json.dumps({"course": course, "webCourse": FIXTURE["course"], "kinds": kinds, "wetCopies": wet_copies, "steps": rows, "ripple": ripple_rows,
                           "jump": jump_rows, "failures": failures},
                           indent=1), encoding="utf-8")
 u.log(f"LUNDEN_WET_GROUND_TEST steps={len(rows)} pooled={pooled} damp={damp} worst={worst:.2e} "

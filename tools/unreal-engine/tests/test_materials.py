@@ -77,6 +77,8 @@ GLTF_FORWARD = "gltf-surface-forward"  # #2440: build_materials.py's copy of an 
 GLTF_CAP = "gltf-snowcap"  # #2783: build_materials.py's copy of a glTF master with the thin snow cap
 GLTF_SNOW = "gltf-season-snow"  # #2963: build_materials.py's copy of a glTF master that turns all snow while snow lies
 GLTF_FROST = "gltf-frost"  # #2792: build_materials.py's copy of a glTF master with the hoar-frost step (python/frost_cover.py)
+GLTF_WET = "gltf-wet"  # #2798: build_materials.py's copy of a glTF master with the web's rain (python/wet_surface.py)
+WET_KINDS = ("asphalt", "paving", "gravel", "paint", "brick", "render", "roof", "car", "wood", "metal")  # #2798: wet_surface.KINDS
 GLTF_STRAND = "gltf-screen-strand"  # #2630: build_materials.py's copy of a glTF master that widens thin strands on screen
 FROST_KINDS = ("car", "glass", "wood")  # #2792: frost_cover.GLTF_KINDS
 OPAQUE_MIN = 0.85  # #2440: a translucent key drawn opaque loses at most this much see-through
@@ -323,8 +325,8 @@ def instance_override_check(export_dir, table, rule_rx, errors):
             errors.append(f"instanceOverrides {e['match']}: blend {e['blend']!r} is not supported (only \"opaque\")")
         for src, dst in (e.get("masters") or {}).items():
             spec = mats.get(dst.split(".")[0])
-            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST, GLTF_SNOW, GLTF_CAP, GLTF_STRAND) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
-                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT}, {GLTF_FROST}, {GLTF_SNOW}, {GLTF_CAP} or {GLTF_STRAND} copy of {src}")
+            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST, GLTF_SNOW, GLTF_CAP, GLTF_STRAND, GLTF_WET) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
+                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT}, {GLTF_FROST}, {GLTF_SNOW}, {GLTF_CAP}, {GLTF_STRAND} or {GLTF_WET} copy of {src}")
         if e.get("mesh"):  # #2792: the entry changes a copy of the instance for the meshes it names; they must exist
             mx, named = re.compile(e["mesh"]), set()
             for name in sorted(os.listdir(export_dir)):
@@ -350,6 +352,35 @@ def instance_override_check(export_dir, table, rule_rx, errors):
                               "translucency volume lit the patio beer at about 0.3 of an opaque surface (#2440); add an "
                               "instanceOverrides entry or a rule")
     return hits
+
+
+def wet_kinds_check(export_dir, table, errors):
+    """#2798: `instanceOverrides.wetKinds`: a known kind, a key of the export in its zones (and a mesh, when it names one), and
+    each such key's first instanceOverrides entry puts it on a copy with the wet step (gltf-wet, or `wet` on a frost / snow-cap copy) (import_world.py sets WetKind there). Returns the
+    number of (zone, key, mesh) slots."""
+    mats = table["materials"]
+    entries = (table.get("instanceOverrides") or {}).get("entries", [])
+    n = 0
+    for w in (table.get("instanceOverrides") or {}).get("wetKinds", []):
+        rx, mx = re.compile(w["match"]), re.compile(w["mesh"]) if w.get("mesh") else None
+        if w.get("kind") not in WET_KINDS:
+            errors.append(f"wetKinds {w['match']}: kind {w.get('kind')!r} is not one of {WET_KINDS}")
+        slots = []
+        for name in sorted(os.listdir(export_dir)):
+            zone = name[:-4]
+            if not name.endswith(".glb") or name == "fixture.glb" or (w.get("zones") and zone not in w["zones"]):
+                continue
+            slots += [(zone, k, mesh) for k, mesh in mesh_keys(os.path.join(export_dir, name)) if rx.search(k) and (mx is None or mx.search(mesh))]
+        if not slots:
+            errors.append(f"wetKinds {w['match']} matches no key{' and mesh' if mx else ''} of the export in {w.get('zones') or 'any zone'}")
+        for zone, key, mesh in slots:
+            n += 1
+            first = next((e for e in entries if (not e.get("zones") or zone in e["zones"]) and re.search(e["match"], key)
+                          and (not e.get("mesh") or re.search(e["mesh"], mesh))), None)
+            targets = [mats.get(t.split(".")[0], {}) for t in ((first or {}).get("masters") or {}).values()]
+            if not targets or any(not t.get("wet") for t in targets):
+                errors.append(f"wetKinds {w['match']}: {zone}/{key} on {mesh} is not put on a copy with the wet step (`wet`) by its instanceOverrides entry")
+    return n
 
 
 def two_sided(mats, path):
@@ -581,7 +612,7 @@ def main(argv):
                 errors.append(f"{path}: FilterJoint (#2497) is the non-brick joint filter and needs the web canvas TexelBlur")
             if unknown:
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
-        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, GLTF_SNOW, GLTF_CAP, GLTF_STRAND, *MASTER_PARAMS):
+        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, GLTF_SNOW, GLTF_CAP, GLTF_STRAND, GLTF_WET, *MASTER_PARAMS):
             errors.append(f"{path}: unknown graph {spec.get('graph')}")
         if spec.get("graph") == GLTF_STRAND:  # #2630: build_materials.py screen_strand_ok reads the same three numbers
             strand = spec.get("screenStrand")
@@ -596,6 +627,10 @@ def main(argv):
                           f"with a frost kind {FROST_KINDS}")
         if spec.get("graph") == GLTF_CAP and (not path.startswith("/Game/Lunden/Generated/") or not spec.get("from")):
             errors.append(f"{path}: a {GLTF_CAP} master is generated (under /Game/Lunden/Generated/) from a `from` master")
+        if spec.get("graph") in (GLTF_FROST, GLTF_CAP, GLTF_WET) and "wet" in spec and spec["wet"] is not True and spec["wet"] not in WET_KINDS:
+            errors.append(f"{path}: wet {spec['wet']!r} is not one of {WET_KINDS} (#2798)")
+        if spec.get("graph") == GLTF_WET and (not path.startswith("/Game/Lunden/Generated/") or not spec.get("wet") or not spec.get("from")):
+            errors.append(f"{path}: a {GLTF_WET} master is generated (under /Game/Lunden/Generated/) from a `from` master with a wet kind")
         if spec.get("graph") == GLTF_SNOW and (not path.startswith("/Game/Lunden/Generated/") or spec.get("snow") not in ("ground", "roof") or not spec.get("from")):
             errors.append(f"{path}: a {GLTF_SNOW} master is generated (under /Game/Lunden/Generated/) from a `from` master with snow \"ground\" or \"roof\" (#2784)")
         if "opacityScale" in spec:
@@ -755,6 +790,7 @@ def main(argv):
     # 12. #2440: overrides on Interchange's own instances
     overridden = instance_override_check(export_dir, table, rule_rx, errors)
     print(f"instance overrides (#2440): {len(overridden)} key(s) changed on Interchange's instance ({', '.join(sorted(overridden))})")
+    print(f"wet kinds (#2798): {wet_kinds_check(export_dir, table, errors)} zone/key/mesh slot(s), each on a copy with the wet step")
 
     # #2459: the shared rule must point to a generated copy of the lit standard glTF master.
     forward_target = (table.get("gltfTranslucency") or {}).get("master", "")

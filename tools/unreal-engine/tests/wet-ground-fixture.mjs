@@ -125,8 +125,13 @@ const params = { source: 'src/config.js WET_GROUND and WET_SURFACE (#2099, #2175
 const fixture = { source: 'src/wetground.js wetStep (#2099, #2611), rippleStep (#2119, #2799) and GroundWetness.update after a clock jump (#2800)',
   course, steps, ripple, jump };
 const paramsFile = path.join(root, 'tools/unreal-engine/wet-params.json');
+// #2798: the wetSurface kinds on the imported glTF copies (car paint, wood, metal; python/wet_surface.py) and the car paint's
+// beads. A file of its own, so wet-params.json (hashed into the lighting receipt) stays as it is.
+const surfaceParams = { source: 'src/config.js WET_SURFACE (#2175, #2798); written by tools/unreal-engine/tests/wet-ground-fixture.mjs',
+  kinds: WET_SURFACE.kinds, drops: WET_SURFACE.drops };
 const files = { [path.join(root, 'tools/unreal-engine/tests/fixtures/wet-2611.json')]: JSON.stringify(fixture, null, 1) + '\n',
-  [paramsFile]: JSON.stringify(params, null, 1) + '\n' };
+  [paramsFile]: JSON.stringify(params, null, 1) + '\n',
+  [path.join(root, 'tools/unreal-engine/wet-surface-params.json')]: JSON.stringify(surfaceParams, null, 1) + '\n' };
 
 function paramsMatch(text) {
   const { palette: actualPalette, ...actualParams } = JSON.parse(text);
@@ -144,7 +149,7 @@ function paramsMatch(text) {
 const pooled = steps.filter((x) => x.pool > 0).length, damp = steps.filter((x) => x.wet > 0 && x.wet < 1).length;
 if (process.argv.includes('--write')) {
   for (const [file, text] of Object.entries(files)) writeFileSync(file, text);
-  console.log(`wrote wet-2611.json and wet-params.json (${steps.length} steps, ${pooled} with puddles, ${damp} damp; dry in ${course.sunHours} h sun / ${course.nightHours} h night; ${jump.length} jump rows)`);
+  console.log(`wrote wet-2611.json, wet-params.json and wet-surface-params.json (${steps.length} steps, ${pooled} with puddles, ${damp} damp; dry in ${course.sunHours} h sun / ${course.nightHours} h night; ${jump.length} jump rows)`);
 } else {
   const stale = Object.entries(files).filter(([file, expected]) => {
     try {

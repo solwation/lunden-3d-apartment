@@ -139,7 +139,11 @@ def check_graph(master, source, kind):
 def signature(zone):
     """#2799: the build_materials spec hash of the versioned master an asphalt START copy duplicates, for the zone's import
     stamp: a changed master (the wet step, the rain rings) re-imports the zone, so its copy is made again and never keeps
-    an older graph (or a weather parameter the collection no longer has). None for the plaster copy and other zones."""
+    an older graph (or a weather parameter the collection no longer has). #2798: for the plaster copy, the spec hashes of
+    the generated glTF master copies material-map.json `instanceOverrides` puts its key on (the #2783 snow cap and the
+    #2798 rain); None without such an entry and for other zones."""
+    if zone in SURFACES and SURFACES[zone][2] == PLASTER:
+        return _plaster_signature(zone, SURFACES[zone][1])
     if zone not in SURFACES or SURFACES[zone][2] != ASPHALT:
         return None
     original = ASSETS.load_asset(f"/Game/Lunden/Materials/{SURFACES[zone][1]}")
@@ -147,6 +151,23 @@ def signature(zone):
         raise RuntimeError(f"{zone}: missing the versioned START night source {SURFACES[zone][1]}: run build_materials.py")
     master = original.get_base_material()
     return ASSETS.get_metadata_tag(master, "Lunden.SpecHash") or master.get_path_name()
+
+
+def _plaster_signature(zone, key):
+    import json
+    import re
+    from pathlib import Path
+    table = json.loads((Path(__file__).resolve().parents[1] / "material-map.json").read_text(encoding="utf-8"))
+    entry = next((e for e in (table.get("instanceOverrides") or {}).get("entries", [])
+                  if (not e.get("zones") or zone in e["zones"]) and not e.get("mesh") and re.search(e["match"], key)), None)
+    masters = sorted((entry or {}).get("masters", {}).values())
+    if not masters:
+        return None
+    tags = []
+    for path in masters:
+        master = ASSETS.load_asset(path)
+        tags.append(ASSETS.get_metadata_tag(master, "Lunden.SpecHash") if master else path)
+    return "|".join(t or p for t, p in zip(tags, masters))
 
 
 def apply(zone, by_id, generated_root, *, check_only=False):

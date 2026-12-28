@@ -558,8 +558,8 @@ def check_vertex_color(zone, table, checked_garage, start_night_sources):
     rx, masters = vertex_color_masters(table)
     wanted, bad, seen = set(masters.values()), [], set()
     vc_sources = {v.split(".")[0] for v in wanted}
-    wanted |= {f"{path}.{path.rsplit('/', 1)[-1]}" for path, spec in table["materials"].items()  # #2792, #2963, #2783: their frost, snow and snow-cap copies
-               if spec.get("graph") in ("gltf-frost", "gltf-season-snow", "gltf-snowcap") and str(spec.get("from")).split(".")[0] in vc_sources}
+    wanted |= {f"{path}.{path.rsplit('/', 1)[-1]}" for path, spec in table["materials"].items()  # #2792, #2963, #2783, #2798: their frost, snow, snow-cap and wet copies
+               if spec.get("graph") in ("gltf-frost", "gltf-season-snow", "gltf-snowcap", "gltf-wet") and str(spec.get("from")).split(".")[0] in vc_sources}
     for _, mesh in zone_meshes(zone):
         for slot in mesh.static_materials:
             mi = slot.material_interface
@@ -878,7 +878,8 @@ def apply_instance_overrides(zone, table):
     for mesh, i, entry in list(mesh_overrides(zone, table)):
         slots = list(mesh.static_materials)
         mi = slots[i].material_interface
-        if mi.get_path_name() not in copies:
+        own = (mi.get_path_name(), entry["match"], entry["mesh"])  # #2798: one copy per entry (two entries may share a key)
+        if own not in copies:
             folder, n = mi.get_path_name().rsplit("/", 1)[0], len(copies) + 1
             copy = eal.duplicate_asset(mi.get_path_name(), f"{folder}/{mi.get_name()}{MESH_COPY}{n}")
             if copy is None:
@@ -897,12 +898,69 @@ def apply_instance_overrides(zone, table):
             unreal.MaterialEditingLibrary.update_material_instance(copy)
             if copy.get_blend_mode() != mi.get_blend_mode():
                 raise RuntimeError(f"{copy.get_path_name()}: blend mode {copy.get_blend_mode()} after the override, wanted {mi.get_blend_mode()}")
-            copies[mi.get_path_name()] = copy
-        slots[i].material_interface = copies[mi.get_path_name()]
+            copies[own] = copy
+        slots[i].material_interface = copies[own]
         mesh.set_editor_property("static_materials", slots)
         done += 1
     unreal.log(f"LUNDEN_IMPORT_INSTANCE_OVERRIDES zone {zone}: {done} imported instances or mesh slots changed")
     return done
+
+
+WET_KIND = "WetKind"  # #2798: the gltf-wet copies' scalar parameter (python/wet_surface.py PARAMETER)
+
+
+def wet_kind_slots(zone, table):
+    """#2798: yield (instance, entry) for each imported instance (or #2792 mesh copy) of the zone that a material-map.json
+    `instanceOverrides.wetKinds` entry names: `match` on the instance key, optional `mesh` on the mesh asset name."""
+    rows = [(re.compile(e["match"]), re.compile(e["mesh"]) if e.get("mesh") else None, e)
+            for e in (table.get("instanceOverrides") or {}).get("wetKinds", []) if not e.get("zones") or zone in e["zones"]]
+    if not rows:
+        return
+    seen = set()
+    for _, mesh in zone_meshes(zone):
+        for slot in mesh.static_materials:
+            mi = slot.material_interface
+            if not isinstance(mi, unreal.MaterialInstanceConstant) or not mi.get_path_name().startswith(f"{GENERATED_ROOT}/{zone}/"):
+                continue
+            key = re.sub(MESH_COPY + r"\d+$", "", mi.get_name()).removesuffix(start_night.SUFFIX)  # (a START copy keeps the kind)
+            entry = next((e for rx, mx, e in rows if rx.search(key) and (mx is None or mx.search(mesh.get_name()))), None)
+            if entry is not None and mi.get_path_name() not in seen:
+                seen.add(mi.get_path_name())
+                yield mi, entry
+
+
+def wet_kind_value(mi):
+    names = {str(n) for n in unreal.MaterialEditingLibrary.get_scalar_parameter_names(mi.get_base_material())}
+    return unreal.MaterialEditingLibrary.get_material_instance_scalar_parameter_value(mi, WET_KIND) if WET_KIND in names else None
+
+
+def apply_wet_kinds(zone, table):
+    """#2798: set each listed instance's WetKind (the web's wetSurface / wetGround class of its key) on its wet copy."""
+    import wet_surface
+    done = 0
+    for mi, entry in wet_kind_slots(zone, table):
+        if wet_kind_value(mi) is None:
+            raise RuntimeError(f"{mi.get_path_name()}: instanceOverrides.wetKinds {entry['match']} needs a wet master (it is on "
+                               f"{mi.get_base_material().get_path_name()}, which has no {WET_KIND})")
+        unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(mi, WET_KIND, wet_surface.kind_index(entry["kind"]))
+        unreal.MaterialEditingLibrary.update_material_instance(mi)
+        done += 1
+    unreal.log(f"LUNDEN_IMPORT_WET_KINDS zone {zone}: {done} instances wet by their kind")
+    return done
+
+
+def check_wet_kinds(zone, table):
+    """--check (#2798): every listed instance is on a wet master with its kind's WetKind."""
+    import wet_surface
+    bad, n = [], 0
+    for mi, entry in wet_kind_slots(zone, table):
+        n += 1
+        got, want = wet_kind_value(mi), wet_surface.kind_index(entry["kind"])
+        if got is None or abs(got - want) > 1e-6:
+            bad.append(f"{mi.get_name()} WetKind {got} on {mi.get_base_material().get_name()}, wanted {want} ({entry['kind']})")
+    if bad:
+        raise RuntimeError(f"{zone}: {len(bad)} instances without their wet kind, e.g. {bad[:3]}: run import_world.py")
+    unreal.log(f"LUNDEN_IMPORT_WET_KINDS zone {zone}: {n} instances, each with its wet kind")
 
 
 def check_instance_overrides(zone, table):
@@ -1031,6 +1089,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     apply_unlit_labels(zone, table, labels)  # #2424/#2435: plain, vertex-coloured and textured Basic
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
     apply_instance_overrides(zone, table)  # #2440: beer becomes opaque before the translucent master selection
+    apply_wet_kinds(zone, table)  # #2798: after the overrides (the wet copies and the mesh copies exist now)
     hedge_material.process(zone, hedges or {}, glb_path)
     apply_emissive(zone, emissives or {}, glb_path)
     apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
@@ -1383,6 +1442,7 @@ def main(argv):
         if zone in stair_daylight.SOURCE_BY_ZONE:
             check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)
+        check_wet_kinds(zone, table)  # #2798
         hedge_material.process(zone, hedges, glb_path, check_only=True)
         if zone in instanced_materials.ZONES:
             instanced_materials.prepare_zone(zone, instanced_skip, check_only=True)

@@ -1,0 +1,46 @@
+{
+ "source": "src/config.js WET_SURFACE (#2175, #2798); written by tools/unreal-engine/tests/wet-ground-fixture.mjs",
+ "kinds": {
+  "brick": {
+   "dark": 0.6,
+   "rough": 0.5,
+   "streak": 0.4,
+   "shine": 0.14
+  },
+  "render": {
+   "dark": 0.72,
+   "rough": 0.55,
+   "streak": 0.42,
+   "shine": 0.12
+  },
+  "roof": {
+   "dark": 0.55,
+   "rough": 0.16,
+   "streak": 0,
+   "shine": 0.55
+  },
+  "car": {
+   "dark": 0.72,
+   "rough": 0.1,
+   "streak": 0,
+   "shine": 0.3,
+   "drops": 0.4
+  },
+  "wood": {
+   "dark": 0.68,
+   "rough": 0.5,
+   "streak": 0,
+   "shine": 0.1
+  },
+  "metal": {
+   "dark": 0.75,
+   "rough": 0.25,
+   "streak": 0,
+   "shine": 0.25
+  }
+ },
+ "drops": {
+  "scale": 0.045,
+  "rough": 0.12
+ }
+}

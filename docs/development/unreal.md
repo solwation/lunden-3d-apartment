@@ -4825,7 +4825,24 @@ sky's brightness and the locked exposure.
   without real data still integrates the weather now, `HistBase` −2). Check: the fixture's 103 `jump` rows
   (`GroundWetness.update` on the launcher's fixture month: three hours of rain, jumps of 2, 3, 6, 12 and 20 h, back
   5 h, on after a jump, from before the rain to after it, the player's clear or rainy weather) in `wet_ground_check.py`. Results:
-  [#2800 verification](../verification/2800/README.md). *Not ported (follow-up):* car paint, wood and metal, and the backdrops.
+  [#2800 verification](../verification/2800/README.md). **Wet imported surfaces (#2798).** What the web wets with a glTF
+  material that keeps Interchange's instance now gets the same step: `python/wet_surface.py` writes `LundenWet` over
+  WetKind 1…10 (the ground masters' seven kinds and the web's `car`, `wood` and `metal`, `WET_SURFACE` in
+  `tools/unreal-engine/wet-surface-params.json`, written by `tests/wet-ground-fixture.mjs` beside an unchanged
+  `wet-params.json`), with the car paint's dropwise beads, and `LundenWetSky` added to the copy's own emissive. It sits
+  last on generated glTF master copies (`build_materials.py` `gltf_wet`): `gltf-wet` (`M_LundenGltfWet`,
+  `M_LundenGltfVertexColorWet`), and the `wet` option of the #2792 frost copies (the parked cars' paint: `car`; the
+  courtyard benches and the bus stop's furniture: `wood`) and the #2783 snow-cap copies (rails, cappings, sheet metal,
+  render, brick pilasters and the pergola in `hus-l`, `kvarteret` and `gard`). A kind string is the copy's WetKind
+  default; `"wet": true` copies are dry (0) unless `material-map.json` `instanceOverrides.wetKinds` names the key
+  (and mesh), so the house letters that share the snow-cap copy stay dry as on the web; `import_world.py` sets it on the
+  instance after the overrides and checks it. New `instanceOverrides` entries put the cars' trim (`metal`), the river
+  park's asphalt paths and concrete edges, the street drains, the bus stop's platform, the courtyard's plain gravel strip
+  and the backdrops' access roads and paths (`mesh_(east|north|west)-access_`, `paving`) on the gltf-wet copies. Not
+  carried on the copies: the rain rings and splashes (#2799; the vertex normal, a glTF normal map stays unbent). The car
+  glass stays dry (the web has no wet glass); the backdrops' facades and roofs stay dry, as on the web. Checks:
+  `test_materials.py` (every `wetKinds` slot reaches a copy with the wet step), `import_world.py --check`, and
+  `wet_ground_check.py` (each copy carries the current step and kind). Results: [#2798 verification](../verification/2798/README.md).
   `capture-web-views.cjs` takes `&wet=film,puddles[,rain]` and `&weather=`, `capture_streamed.py` a shot's `wet`, and a
   `rain` shot sets `Ripple` 1 in `capture_lighting.py` (the streamed ticked picture keeps the sky dry: falling rain never
   lets it settle).
