@@ -144,7 +144,8 @@ def run():
         yield from until(lambda: gym.get_editor_property("Station") == i and gym.get_editor_property("Alpha") >= 1, 4, "räckhäv")
         arrival = resting.get_editor_property("RustleAt")
         entry_eye = u.Vector(*pull["eyes"][0])
-        check(resting.get_editor_property("Rustles") == rustles_before + 1 and (arrival - entry_eye).length() < 1,
+        entry_error = (arrival - entry_eye).length()  # RustleAt is a live Unreal property, updated again on exit.
+        check(resting.get_editor_property("Rustles") == rustles_before + 1 and entry_error < 1,
               f"entering the gym rustles once at the station eye ({arrival})")
         for _ in range(4):
             yield from press(world, pc, "F")
@@ -168,7 +169,7 @@ def run():
         departure = resting.get_editor_property("RustleAt")
         stand_eye = gym.get_editor_property("StandLocation") + u.Vector(0, 0, pawn.get_editor_property("base_eye_height"))
         result["rustles"] = {"count": resting.get_editor_property("Rustles") - rustles_before,
-                             "entryErrorCm": round((arrival - entry_eye).length(), 2), "exitErrorCm": round((departure - stand_eye).length(), 2)}
+                             "entryErrorCm": round(entry_error, 2), "exitErrorCm": round((departure - stand_eye).length(), 2)}
         check(result["rustles"]["count"] == 2 and result["rustles"]["exitErrorCm"] < 1,
               f"leaving the gym rustles once at the standing eye: {result['rustles']}")
         after = network.call_method("LocalFrame").split("\n")
@@ -272,8 +273,7 @@ def run():
             check(gym.get_editor_property("WatchedId") == (want_id or ""), f"{label}: the log follows {want_id or 'nobody'}")
 
         yield from log_at("alone", [("p-c", lying, "7\t0.9")], .9, "p-c")
-        yield from log_at("lowerId", [("p-c", lying, "7\t0.9"), ("p-b", lying, "7\t0.5")], .5, "p-b")
-        presser = figure_of("p-b").get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor")
+        presser = figure_of("p-c").get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor")
         mesh = presser.get_editor_property("Look").get_editor_property("Figure")
         hips = mesh.get_socket_location("hips")
         head = mesh.get_socket_location("head") - hips
@@ -283,7 +283,12 @@ def run():
                                      "footAlong": round(foot.dot(facing), 1), "footRise": round(foot.z, 1)}
         check(presser.get_editor_property("Pose") == 2 and head.dot(facing) < -36 and foot.dot(facing) > 60 and abs(foot.z) < 27,
               f"the remote presser lies along the bench: {result['log']['posture']}")
+        # Look across the bench from normal standing height; a view from its end hides the body behind the log.
+        yield from place(world, pawn, lying + presser.get_actor_right_vector() * 210 - facing * 45)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), hips))
+        yield from at_time(world, .3)
         yield from picture(world, pc, "remote-press")
+        yield from log_at("lowerId", [("p-c", lying, "7\t0.9"), ("p-b", lying, "7\t0.5")], .5, "p-b")
         yield from log_at("phaseZero", [("p-c", lying, "0\t0"), ("p-b", lying, "7\t0")], 0, "p-b")
         yield from log_at("kindZero", [("p-c", lying, "0\t0"), ("p-b", lying, "0\t0")], 0, None)
         far = u.Vector(base.x + 300, base.y, lying.z)
@@ -312,6 +317,10 @@ def run():
         result["log"]["own"] = {"lift": round(own, 2), "level": level, "want": round(want, 2), "scale": local_scale}
         check(abs(want - level * lift) > 1 and abs(own - want) < .5,
               f"the local log rises {own:.2f} cm, expected {want:.2f} for the lifter's height")
+        # Precedence has been measured. Show the local player's view on an otherwise empty bench.
+        receiver.call_method("ApplyPeers", ("1\tself",))
+        yield from at_time(world, .3)
+        yield from press(world, pc, "F")
         yield from picture(world, pc, "own-press")
         yield from press(world, pc, "E")
         yield from until(lambda: gym.get_editor_property("Station") == -1, 3, "E ends the press")
