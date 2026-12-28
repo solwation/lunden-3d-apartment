@@ -209,7 +209,7 @@ export class WarmUp {
     } catch (e) { this.log?.(`warm-up: compile failed: ${e?.message}`); j.i = j.items.length; }
     this.onSlowFrame();
     const last = j.i >= j.items.length;
-    if (!this.sliced) { // #3386: desktops hand over the next slice at once, so the driver compiles in parallel, and wait for all programs at the end: a draw with unready ones blocks the page
+    if (!this.sliced && !j.target) { // #3386: behind the cover (the mirror's programs compile behind play and keep the pauses) desktops hand over the next slice at once, so the driver compiles in parallel, and wait for all programs at the end: a draw with unready ones blocks the page
       slice.forEach((m) => j.materials.add(m));
       if (last) { j.waiting = true; this.whenReady(j.materials, WARM.desktop.timeout, (left) => { j.ready = 1 - left / j.materials.size; }, WARM.desktop.stall).then(() => { j.waiting = false; j.finish(); }); }
       return;
