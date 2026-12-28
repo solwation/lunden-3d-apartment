@@ -28,8 +28,8 @@ const HOUSE = [[[180, 520], [180, 300]], [[180, 300], [460, 300]], [[460, 300], 
       window.__app.heldDrawing.take(c.toDataURL('image/png'), null, { silent: true });
     }, HOUSE);
     await page.waitForTimeout(3000);
-    // The web's own texture keeps the size of its first, empty canvas (three.js allocates WebGL2 storage once), so the
-    // held sheet renders black there; a fresh upload shows the picture HeldDrawing paints (paintPoster(img, 1)).
+    // Before #3371 the texture kept the size of its first, empty canvas (three.js allocates WebGL2 storage once), so the
+    // held sheet rendered black; HELD_FRESH_UPLOAD forced a fresh upload. Since #3371 it is not needed.
     if (process.env.HELD_FRESH_UPLOAD) await page.evaluate(() => { const t = window.__app.heldDrawing.tex; t.dispose(); t.needsUpdate = true; });
     await page.waitForTimeout(3000);
     await page.screenshot({ path: out });

@@ -334,9 +334,11 @@ export class Posters {
 export class HeldDrawing {
   constructor(scene, camera, drawing) {
     Object.assign(this, { scene, camera, drawing, held: false, image: null, name: 'teckningen' });
-    this.tex = new THREE.CanvasTexture(document.createElement('canvas'));
+    // #3371: start from a canvas of the final TW × TH size (a blank taped sheet): WebGL2 keeps a texture's first
+    // size, so a later, bigger canvas would never upload and the sheet stayed black. The margin is transparent.
+    this.tex = new THREE.CanvasTexture(paintPoster(null, 1));
     this.tex.colorSpace = THREE.SRGBColorSpace;
-    this.model = new THREE.Mesh(new THREE.PlaneGeometry(D.w * 0.62, D.h * 0.62), new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.95, side: THREE.DoubleSide }));
+    this.model = new THREE.Mesh(new THREE.PlaneGeometry(D.w * 0.62, D.h * 0.62), new THREE.MeshStandardMaterial({ map: this.tex, transparent: true, alphaTest: 0.04, roughness: 0.95, side: THREE.DoubleSide }));
     this.model.position.set(D.held.x, D.held.y, D.held.z);
     this.model.rotation.set(-0.35, 0, 0.06);
     this.model.raycast = () => {};

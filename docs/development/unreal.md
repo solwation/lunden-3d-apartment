@@ -1857,8 +1857,8 @@ strips' overhang (alpha 0.62) is dithered (masked material). On the desk only th
 the hand the web's `HeldDrawing` shows `paintPoster(img, 1)` stretched over a plane 0.62 of the sheet's size, so the held
 figure shows the taped canvas with tape seed 1 (as the preview), scaled to that plane per axis (`HELD_CANVAS`), at
 `DRAWING.held` and turned by the web's `rotation.set(-0.35, 0, 0.06)` (`held_axes()`: the tilt, then the 0.06 rad roll).
-Deviation: the web draws the canvas's transparent margin black (its material ignores alpha) and currently its held sheet
-renders black altogether (a texture kept at its first, empty canvas's size); Unreal shows the margin transparent.
+Both show the margin transparent: #3371 gave the web's held sheet a first canvas of the final size (it rendered black before)
+and an alpha-tested, transparent material.
 `tests/test_held_drawing.py` (-WithRhi, `LUNDEN_HELD_DRAWING_CAPTURE=<png>`) checks the pose, scale, tape seed and
 picture and writes the view; `tests/capture-held-drawing-web.cjs` the web's. Results: [docs/verification/2858/](../verification/2858/). #2855 ported the rest of `Posters.spot`: the export's `interaction.drawings` carries each level's wall
 outlines, `DRAWING.wallGap`, `maxPosted` and the top bunk base's own material key (`_posterceiling`: it looks like white
