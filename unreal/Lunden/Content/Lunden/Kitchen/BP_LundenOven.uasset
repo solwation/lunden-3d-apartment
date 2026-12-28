@@ -1,8 +1,3 @@
 version https://git-lfs.github.com/spec/v1
-<<<<<<< HEAD
 oid sha256:0eb3654ba5078998779ef397a134e8124856f563ed2be7489e3335c813906386
 size 7615634
-=======
-oid sha256:00816c04294af90d2d320d502b39e4df65d36a0a6f4da7ef77f415ecb27bf84f
-size 7649820
->>>>>>> fcb95747e (Unreal: the TVs and the cooker hood stay on or off per player after a restart, as src/keep.js (Refs #3381))
