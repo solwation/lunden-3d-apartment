@@ -13,3 +13,5 @@
 | `web-visit-lid-open.png` | the web: L1004's downstairs toilet with its lid open (`visitUse`) |
 | `unreal-visit-lid-open.png` | Unreal: the same toilet after E, lid open |
 | `unreal-visit-flushing.png` | Unreal: the same toilet flushing (the swirl on the water), uncounted |
+
+Completion comment: https://github.com/solwation/lunden-3d-apartment/issues/3387#issuecomment-8155115543
