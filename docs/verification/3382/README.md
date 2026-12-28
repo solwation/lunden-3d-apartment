@@ -24,3 +24,5 @@ opened in the page, `Flush.toggle()`, shot at the given flush second, `&time=14&
 
 Not usable yet: the visited flats' toilets (#574); the export bakes them into Hus L's structure meshes, so they need an
 export change first (documented in `docs/development/unreal.md`, "The toilets").
+
+Completion comment with the pinned pictures: https://github.com/solwation/lunden-3d-apartment/issues/3382#issuecomment-8152012836
