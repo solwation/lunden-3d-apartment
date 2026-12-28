@@ -23,6 +23,7 @@ TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png  # noqa: E402
+import capture_warm  # noqa: E402
 import save_isolation  # noqa: E402
 
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SquirrelTrees3199"
@@ -82,8 +83,7 @@ def picture(world, location, name, offset):
     component.set_editor_properties({"texture_target": target, "fov_angle": 55, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view, pawn], "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
-    for _ in range(24):
-        component.capture_scene()
+    yield from capture_warm.capture(component)  # #3372: a new view streams its Nanite pages first
     (OUT / (name + ".png")).unlink(missing_ok=True)
     export_png(u.RenderingLibrary.export_render_target, world, target, OUT, name, 960, 600)
 
@@ -151,8 +151,8 @@ def run():
             yield from seconds(world, 1.0)
             at = animal.get_actor_location()
             result["southAt"] = [round(at.x), round(at.y), round(at.z)]
-            picture(world, at, "rodpalsen-on-its-trunk", u.Vector(420, -300, 60))
-            picture(world, at, "rodpalsen-grove", u.Vector(1500, -1100, 350))
+            yield from picture(world, at, "rodpalsen-on-its-trunk", u.Vector(420, -300, 60))
+            yield from picture(world, at, "rodpalsen-grove", u.Vector(1500, -1100, 350))
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         if problems:

@@ -16,6 +16,7 @@ TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png
+import capture_warm  # noqa: E402
 import save_isolation
 
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Gulls2945"
@@ -77,8 +78,7 @@ def picture(world, eye, target, name, fov=30):
     component.set_editor_properties({"texture_target": rt, "fov_angle": fov, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view, pawn], "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
-    for _ in range(24):
-        component.capture_scene()
+    yield from capture_warm.capture(component)  # #3372: a new view streams its Nanite pages first
     (OUT / (name + ".png")).unlink(missing_ok=True)
     export_png(u.RenderingLibrary.export_render_target, world, rt, OUT, name, 960, 600)
     return {"eyeCm": [eye.x, eye.y, eye.z], "targetCm": [target.x, target.y, target.z], "horizontalFov": fov}
@@ -179,7 +179,7 @@ def run():
                 # (the roof from in front and a little above; the bank from above, under the park's crowns)
                 eye = at + (u.Vector(look.x * 600 - look.y * 300, look.y * 600 + look.x * 300, 150) if kind == "roof"
                             else u.Vector(look.x * 160, look.y * 160, 260))
-                shot = picture(world, eye, at, f"{'1' if kind == 'roof' else '2'}-standing-{kind}", 25 if kind == "roof" else 45)
+                shot = yield from picture(world, eye, at, f"{'1' if kind == 'roof' else '2'}-standing-{kind}", 25 if kind == "roof" else 45)
                 result["scenes"].append({"scene": f"standing-{kind}", "gull": c["gull"], "t": c["t"], "camera": shot})
             t = 13 * 3600 + 7
             set_clock(t)
@@ -189,7 +189,7 @@ def run():
             i, at = min(((i, bird(i).get_actor_location()) for i, g in enumerate(spec["gulls"])
                          if not g["high"] and not day(i).get_editor_property("InCycle")), key=lambda q: q[1].z)
             eye = at + u.Vector(-1200, -1200, 500)
-            shot = picture(world, eye, at, "3-circling", 30)
+            shot = yield from picture(world, eye, at, "3-circling", 30)
             result["scenes"].append({"scene": "circling", "gull": i, "t": t, "camera": shot})
 
         # 3. the flush: the player walks up to a gull standing on the bank; it rises away and back into its circle

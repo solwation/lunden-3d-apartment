@@ -23,6 +23,7 @@ TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png  # noqa: E402
+import capture_warm  # noqa: E402
 import save_isolation  # noqa: E402
 
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "PaddockPonies2658"
@@ -87,8 +88,7 @@ def picture(world, location, yaw, name, ignore):
                                      "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view] + ignore, "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
-    for _ in range(24):
-        component.capture_scene()
+    yield from capture_warm.capture(component)  # #3372: a new view streams its Nanite pages first
     (OUT / (name + ".png")).unlink(missing_ok=True)
     export_png(u.RenderingLibrary.export_render_target, world, target, OUT, name, WIDTH, HEIGHT)
     return {"eyeCm": [eye.x, eye.y, eye.z], "yaw": angle.yaw, "pitch": angle.pitch, "horizontalFov": FOV,
@@ -175,7 +175,7 @@ def curiosity(world, pawn, actors, spec):
     out.update({"headYawDeg": math.degrees(yaw), "headSideCm": lateral, "watchLeft": patrol.get_editor_property("WatchLeft")})
     need(yaw > 0.15 and lateral > 2, f"The head did not turn to the player's side: yaw {math.degrees(yaw):.1f} deg, {lateral:.1f} cm")
     if RHI:
-        out["camera"] = picture(world, pony.get_actor_location(), pony.get_actor_rotation().yaw + 90 - 60, "zoey-watching", [pawn])
+        out["camera"] = yield from picture(world, pony.get_actor_location(), pony.get_actor_rotation().yaw + 90 - 60, "zoey-watching", [pawn])
     # a pat at a slowed clock: the clip change crossfades over several frames
     u.GameplayStatics.set_global_time_dilation(world, 0.1)
     snout = lambda: bone_at(figure, "Joint_Snout") - pony.get_actor_location()
@@ -293,7 +293,7 @@ def run():
             if RHI:
                 patrol.set_editor_property("Rate", 0.0)
                 yield from seconds(world, .1)
-                row["camera"] = picture(world, pony.get_actor_location(), frame["yaw"], f"{name.lower()}-{gait}", [pawn])
+                row["camera"] = yield from picture(world, pony.get_actor_location(), frame["yaw"], f"{name.lower()}-{gait}", [pawn])
                 row["pictureCursor"] = patrol.get_editor_property("Cursor")
             result["stretches"].append(row)
             u.log(f"LUNDEN_PADDOCK_PONY {json.dumps(row)}")

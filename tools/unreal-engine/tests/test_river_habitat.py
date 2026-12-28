@@ -17,6 +17,7 @@ TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png
+import capture_warm
 import save_isolation
 
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "RiverHabitat2665"
@@ -108,10 +109,6 @@ def trace(world, start, end):
     return parts[5] if parts and parts[0] else None
 
 
-STREAMED = {}
-STREAM_TICKS = 90  # captures over this many ticks at a new view (the fence was whole after 90 in #2970)
-
-
 def capture(world, eye, look, name):
     view = one(world, "test:2665-camera")
     angle = u.MathLibrary.find_look_at_rotation(eye, look)
@@ -124,15 +121,9 @@ def capture(world, eye, look, name):
                                      "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view, pawn] + list(pawn.get_attached_actors()), "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
-    if STREAMED.get("view") != (eye.x, eye.y, eye.z, look.x, look.y, look.z):
-        # #2970: Nanite streams a mesh's pages for a view only while the engine ticks. Captured in one tick, a new view
-        # had only the root pages: the paddock fence's thin rails across the footpath view were all but missing.
-        STREAMED["view"] = (eye.x, eye.y, eye.z, look.x, look.y, look.z)
-        for _ in range(STREAM_TICKS):
-            component.capture_scene()
-            yield
-    for _ in range(24):
-        component.capture_scene()
+    # #2970/#3372: a new view first streams its Nanite pages over some ticks (captured in one tick, only the root pages
+    # drew: the paddock fence's thin rails across the footpath view were all but missing); the same view again does not
+    yield from capture_warm.capture(component)
     (OUT / (name + ".png")).unlink(missing_ok=True)
     export_png(u.RenderingLibrary.export_render_target, world, target, OUT, name, W, H)
     pixels = u.RenderingLibrary.read_render_target(world, target)

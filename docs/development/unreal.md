@@ -506,6 +506,7 @@ tools/unreal-engine/tests/test_reset.py       editor + PIE test: a reset empties
 tools/unreal-engine/tests/save-v0.sav         frozen version-0 save (no SaveVersion, no PlayerId) for the migration test
 tools/unreal-engine/tests/save_isolation.py   the other PIE tests start without the save slot and put it back (#2311);
                                    save_isolation_test.py checks it without Unreal (plain python3)
+tools/unreal-engine/tests/capture_warm.py     a PIE capture streams a new view's Nanite pages over 20 paused ticks first (#3372)
 tools/unreal-engine/tests/closure_alias_test.py  plain python3: no editor Python file keeps a bound Unreal method in its
                                    module globals (#2401, see "Bound Unreal methods and the cycle collector")
 unreal/Lunden/Content/Lunden/Save/            SG_LundenSave, BFL_LundenSave, BPC_LundenSave (LFS; made by build_save.py)
@@ -3112,6 +3113,25 @@ an editor that stopped mid-test is kept as the user's file at the next start. Th
 `tools/unreal-engine/tests/` through `sys.path` (only the `test_*.py` file is copied into `Content/Python/`);
 `python3 tools/unreal-engine/tests/save_isolation_test.py` checks the file handling. `test_save.py` keeps its own
 handling and still rewrites the slot on purpose. The game's save behaviour is unchanged.
+
+**Captures and Nanite streaming (#3372).** A PIE test's `SceneCaptureComponent2D.capture_scene()` from a view the player
+is not looking at draws every Nanite mesh with only the pages that view has streamed. Nanite streams at most once per
+render frame (`FStreamingManager::BeginAsyncUpdate` skips a second update in the same frame) and gets its page requests
+back from the GPU some frames later, so 24 captures within one tick show the coarse root pages: in #2970 the paddock
+fence all but vanished and the far bank became a plateau. `tools/unreal-engine/tests/capture_warm.py` streams first:
+`yield from capture_warm.capture(component)` (or `stream(component)` before a test's own loop), after the view, target
+and field of view are set, renders a new view once per tick for `STREAM_TICKS` (20) ticks with the PIE world paused, so
+a pose or a moving actor stays where it was, and then the usual 24 captures. The same view again (place, rotation, field
+of view, target size, kept in a component tag) streams nothing; `ticks=0` keeps an instant capture. Both are generators,
+so the test's capture function and its callers use `yield from`. Measured on the footpath view with the streaming pool
+reset to root pages (`r.Nanite.Streaming.ResetStreamingPool` just before the capture; `r.Nanite.Streaming.Debug.GPURequests`
+has no effect in 5.8.4): the fence drew 4 283 pixels at once and 28 422 from the 3rd tick on, and the whole picture did
+not change again up to 120 ticks ([#3372 verification](../verification/3372/README.md)). Each streamed view logs
+`LUNDEN_CAPTURE_WARM` with its seconds: 0.25–0.6 s per view, about 1 s per test. Using it: `test_river_habitat`,
+`test_river_fish`, `test_gulls`, `test_small_birds`, `test_squirrel_trees` and `test_paddock_ponies` (outdoor views
+compared with the web or checked for geometry). Close-ups of single objects and figures indoors keep their one-tick
+capture; a new capture of a distant or outdoor view should use the helper. `capture_streamed.py` (#2547) has its own
+convergence loop for the lighting views.
 
 ## Own statistics and medals (#2644)
 
@@ -12307,8 +12327,8 @@ level (`river_habitat.build`, called by `build_site.py`):
   its material; the drift clock; for `site.riverHabitat.views` (a flowering lily patch from a park path and from the bank
   top, the drift from the GC bridge) the picture with and without the habitat, the lilies gone in January, the flecks moved
   three seconds of the clock later and the same at the same hour. The web pictures come from `tests/river-habitat-web.cjs`
-  ([#2665 verification](../verification/2665/README.md)). #2970: a capture at a new view first captures over 90 ticks, so
-  Nanite streams that view's pages; captured in one tick, only the root pages drew, and the paddock fence's rails and the
+  ([#2665 verification](../verification/2665/README.md)). #2970: a capture at a new view first streams over some ticks
+  (`capture_warm.py`, #3372), so Nanite streams that view's pages; captured in one tick, only the root pages drew, and the paddock fence's rails and the
   far bank's shape were all but gone from the footpath view (the game itself was right: the export, collision and the
   streamed picture match the web) ([#2970 verification](../verification/2970/README.md)).
 - **Specks under the surface:** the diver's view, below (#2969). Taking, putting down and cracking the mussels: the next

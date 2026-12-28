@@ -15,6 +15,7 @@ TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png
+import capture_warm  # noqa: E402
 import save_isolation
 
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SmallBirds2945"
@@ -76,8 +77,7 @@ def picture(world, eye, target, name, fov=30):
     component.set_editor_properties({"texture_target": rt, "fov_angle": fov, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view, pawn], "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
-    for _ in range(24):
-        component.capture_scene()
+    yield from capture_warm.capture(component)  # #3372: a new view streams its Nanite pages first
     (OUT / (name + ".png")).unlink(missing_ok=True)
     export_png(u.RenderingLibrary.export_render_target, world, rt, OUT, name, 960, 600)
     return {"eyeCm": [eye.x, eye.y, eye.z], "targetCm": [target.x, target.y, target.z], "yaw": angle.yaw, "pitch": angle.pitch, "horizontalFov": fov}
@@ -152,7 +152,7 @@ def run():
             out = {"scene": label, "flock": f"{f['name']} {f['kind']}", "clock": round(clock, 2), "hour": round(sky.get_editor_property("Hour"), 6),
                    "offBakedCm": round(off, 2), "sitting": sitting, "birds": poses}
             if RHI and eye is not None:
-                out["camera"] = picture(world, eye, look, label, fov)
+                out["camera"] = yield from picture(world, eye, look, label, fov)
             u.log("LUNDEN_SMALL_BIRDS_SCENE " + json.dumps(out))
             result["scenes"].append(out)
             return out
@@ -211,7 +211,7 @@ def run():
         shot = None
         if RHI:  # the take-off, a second after the flush
             c = u.Vector(sum(p.x for p in rising) / len(rising), sum(p.y for p in rising) / len(rising), sum(p.z for p in rising) / len(rising))
-            shot = picture(world, eye, c, "4-flushed", 40)
+            shot = yield from picture(world, eye, c, "4-flushed", 40)
         yield from seconds(world, 2)
         risen = [b.get_actor_location() for b, _ in birds_of(court)]
         moved = sorted((r - s).length() for r, s in zip(risen, seated))

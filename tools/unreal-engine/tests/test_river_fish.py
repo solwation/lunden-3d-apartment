@@ -16,6 +16,7 @@ TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
 sys.path.insert(0, str(TOOLS / "python"))
 from png_export import export_png
+import capture_warm  # noqa: E402
 import save_isolation
 
 OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "RiverFish2664"
@@ -111,8 +112,7 @@ def capture(world, eye, look, name):
                                      "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [view, pawn] + list(pawn.get_attached_actors()), "always_persist_rendering_state": True})
     u.AutomationLibrary.finish_loading_before_screenshot()
-    for _ in range(24):
-        component.capture_scene()
+    yield from capture_warm.capture(component)  # #3372: a new view streams its Nanite pages first
     (OUT / (name + ".png")).unlink(missing_ok=True)
     export_png(u.RenderingLibrary.export_render_target, world, target, OUT, name, W, H)
     pixels = u.RenderingLibrary.read_render_target(world, target)
@@ -260,10 +260,10 @@ def run():
 
                 def pair(at, name):
                     yield from stand(world, pawn, at, look)
-                    camera, shown = capture(world, at, look, name)
+                    camera, shown = yield from capture(world, at, look, name)
                     for f in hidden_fish:
                         f.set_actor_hidden_in_game(True)
-                    _, bare = capture(world, at, look, name + "-without-fish")
+                    _, bare = yield from capture(world, at, look, name + "-without-fish")
                     for f in hidden_fish:
                         f.set_actor_hidden_in_game(False)
                     return camera, sum(1 for a, b in zip(shown, bare) if max(abs(a[c] - b[c]) for c in range(3)) > 6), bool(shown)
@@ -312,7 +312,7 @@ def run():
                 f.set_actor_hidden_in_game(True)
             try:
                 fish.set_actor_hidden_in_game(True)
-                _, bare = capture(world, eye, here, "depth-without-fish")
+                _, bare = yield from capture(world, eye, here, "depth-without-fish")
                 fish.set_actor_hidden_in_game(False)
                 for share in (0.1, 0.5, 0.95):
                     at = u.Vector(here.x, here.y, water - share * fade["columnCm"])
@@ -320,7 +320,7 @@ def run():
                     body.set_custom_primitive_data_float(0, water)
                     for _ in range(3):
                         yield
-                    _, shown = capture(world, eye, here, f"depth-{round(share * 100)}")
+                    _, shown = yield from capture(world, eye, here, f"depth-{round(share * 100)}")
                     diff = sum(abs(a[c] - b[c]) for a, b in zip(shown, bare) for c in range(3))
                     x = min(1, max(0, (share - fade["clearDepth"]) / (1 - fade["clearDepth"])))
                     web = 1 - (1 - fade["deepOpacity"]) * x * x * (3 - 2 * x)
