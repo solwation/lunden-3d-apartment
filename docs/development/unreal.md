@@ -1752,11 +1752,12 @@ elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHa
   rebuilt): `TakenSpots` holds the spots someone else has (`SetTaken(Index, Taken)`;
   Santa's seat or his whole sofa, `build_santa.py`). `PickSpot` skips them as `chooseSpot` does; `PickTaken` finds the
   nearest taken one under the same rules, and `PickBlocked` returns it when every spot of its piece (`SpotItem`) is
-  taken (`restTarget`'s `blocked`). The HUD's `RestPrompt` then gives `BlockedText` ("Upptaget", rest.js's default;
-  no exported piece has its own) with `Blocked`, and the HUD shows it as a refusal (#3154). The picnic's cushions keep
-  their own room-held seats and text (#3029), and the car's front seats are left out while taken, as on the web
-  (`car.js` `targets`). The cushion box is not among the exported rest spots (`spawn.rest.skipped`), so its open-lid
-  rule has nothing to apply to. `test_rest_pieces` takes the armchair's spot; `test_santa_life` checks the sofa while
+  taken (`restTarget`'s `blocked`). The HUD shows "Upptaget" for an occupied piece (#3154). The two places on
+  the cushion box by Hus C share an exported lid ID and the refusal "Stäng locket först" (#3359). The four rigid
+  sides stop the use ray at the box. While seated, the player's own lid drops out of focus. `test_box_seats.py`
+  exercises both positions, their seated eye heights, the visible refusal and sitting again after closing the lid.
+  The picnic's cushions keep their own room-held seats and text (#3029), and the car's front seats are left out
+  while taken, as on the web (`car.js` `targets`). `test_rest_pieces` takes the armchair's spot; `test_santa_life` checks the sofa while
   he sits (not blocked) and sleeps ("Upptaget").
   Sitting down, lying down and getting up rustle (#2830, `rest_rustle.py`, wired by `build_rest_exit.py`): the web's
   `sfx.rustle` baked into the versioned `Audio/Rest/SW_LundenRestRustle` (a SHA-256 guard on its `src/audio.js` body), played
@@ -1764,8 +1765,8 @@ elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHa
   count it for tests). `tests/rustle-audio-browser.cjs` + `rustle-audio-compare.py` compare the wave with the web's offline
   rendering and `test_rest_rustle` (with `-WithSound`) sits, lies and gets up. [Verification](../verification/2830/README.md).
   *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats and the outdoor gym are not
-  included; the car's front seats are added at play by `BP_LundenCar` (#3039). Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
-  and two cushion-box entries) have no exported node and are skipped (`spawn.rest.skipped`).
+  included; the car's front seats are added at play by `BP_LundenCar` (#3039). The export has 161 spots (7 for lying) on 37 pieces. Two café chairs and the other outdoor cushion box
+  are listed in `spawn.rest.skipped`.
   The clubhouse's twelve chairs (8 BIO, 4 computer; #2676) are not in `spawn.rest`: `BP_LundenClubhouseUse`
   (`build_clubhouse_use.py`) appends them to these arrays at play, item `clubhouse:<web name>`, so the player Blueprint
   is not rebuilt; the network anchors are appended only while `RootBases` lines up with the spots.
@@ -13346,8 +13347,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   `bow.toEye` (Bow.setString's 0.04 m) × draw towards the eye from the place on the camera the hand gave it, and goes back
   there when the draw ends; a right click (the pad's LT) with the bow held and not drawing calls `BowUse` (`Bow.use`: one
   arrow at `BOW.tap`, not within `tapGuard` s of the last loose); results under
-  [#2356 bow](../verification/2356/bow/README.md). Not ported: the box as a seat (export-player.js skips its rest spots:
-  the world's box is not an exported piece, and new spots reach the player, the network and the hand's builders). Arrows in
+  [#2356 bow](../verification/2356/bow/README.md). The closed box has two seats (#3359). Arrows in
   shared fights: #3079.
 - **Harpoon gun (#3066).** `harpoon-contract.mjs` (`--check`; `tests/harpoon-contract.test.mjs`) builds the web's own
   `Harpoon` in the cushion box FURNITURE places on Höje å's south shore (`dynbox` with `inside: 'harpoon'`, yaw `rot` + π on
@@ -13501,7 +13501,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
 | Paint splashes and breaking | `src/marks.js`, `breaking.js`, `hitmarker.js` | Every dart (the web's balls and arrows make none) | Darts' splashes ported (#3061); breaking cups, glasses, bottles and the jug (#3240) |
 | Magic wands and sparkles | `src/toys.js` `Wand` | Wall rack in Sovrum 3 | Ported (#3063): take, sparkles, pling, wave, stars, target, `magic`; butterflies (#3245) |
 | Lightsaber | `src/saber.js` | On the Nerf pegboard | Ported (#3064): take, hum, swing, hang back; burn marks, target and cups (#3246), the cat (#2344); glasses, bottles and the jug (#3240); smoke puff (#3246); seen by others (#3079) |
-| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights (#3079); the draw towards the eye and the right-click tap shot (#2356); the box as a seat left |
+| Bow and arrows | `src/bow.js`, `bowflight.js` | Cushion box by Hus C's NW stair | Ported (#3065): box lid, take, draw, loose, flight, sticking, target; fights (#3079); the draw towards the eye and the right-click tap shot (#2356); two seats on the closed lid (#3359) |
 | Harpoon gun | `src/harpoon.js`, `harpoonflight.js` | Höje å south shore | Ported (#3066): box and lid, take, shoot, line, reel, fish catch; the weekly shark and the swimmer's attacking shark (#2355); the room's verdict ("Fisken slet sig") left |
 | AK rifle | `src/rifle.js` | NORDLI chest in Sovrum 1 | Ported (#3069): drawer, take, shots, automatic fire, reload with dropped magazines, holes, target; the cat (#2344), cups (#3240), fights (#3079); glasses, bottles and the jug (#3240); F not in Windows (the web's empty flat) |
 | Binoculars | `src/binoculars.js` | The yellow letterbox (`mailbox.js`) | Ported (#2897, confirmed in #3067): hatch, take, zoom with mask, wheel steps, lowered in menu and on death |

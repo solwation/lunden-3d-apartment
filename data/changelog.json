@@ -1,4 +1,5 @@
 [
+  {"id": 2461, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet kan du sitta på dynboxen vid hus C när locket är stängt.", "issues": [3359]},
   {"id": 2460, "date": "2026-12-28", "text": "När du sätter dig på dynboxen vid hus C eller stranden hamnar du på locket.", "issues": [3389]},
   {"id": 2459, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har vägskyltarna sin text, solpanelerna sitt rutnät och garageporten sina räfflor.", "issues": [2362]},
   {"id": 2458, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet går toaletterna i grannlägenheterna att använda: du kan fälla upp locket och spola.", "issues": [3387]},

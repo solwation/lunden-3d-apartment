@@ -299,10 +299,10 @@ def check():
     problems = []
     graphs_for = {LISTENER: [EVENT], DOOR: ["EventGraph", "Blocked"]}
     measurements = PROJECT / "Import/measurements.json"
-    lifts = measurements.is_file() and json.loads(measurements.read_text(encoding="utf-8"))["interaction"].get("lifts")
-    if lifts:
+    data = json.loads(measurements.read_text(encoding="utf-8")) if measurements.is_file() else {}
+    if data.get("interaction", {}).get("lifts"):
         graphs_for[lift_control.PATH] = ["EventGraph", EVENT, *lift_control.FUNCTIONS]
-    if measurements.is_file() and any(d.get("control") for d in json.loads(measurements.read_text(encoding="utf-8"))["doors"]):
+    if any(d.get("control") for d in data.get("doors", [])):
         graphs_for[garage_control.PATH] = ["EventGraph", garage_control.VEHICLE, garage_control.STEP, garage_control.VISITOR]
     for path, graphs in graphs_for.items():
         bp = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -326,6 +326,14 @@ def check():
                          and {"Id", "IsOpen", "Source"} <= {str(p.get_pin_name()) for p in BP.list_input_pins(n)}]
                 if len(calls) != 1:
                     problems.append(f"{path} {name}: {len(calls)} calls of {EVENT} (expected 1)")
+    # Incremental sync checks the generated map as well as the versioned classes. An older copy has no seat walls.
+    seat_lids = {s["blocked"]["by"] for s in data.get("spawn", {}).get("rest", {}).get("spots", []) if s.get("blocked")}
+    if seat_lids:
+        world = u.EditorLoadingAndSavingUtils.load_map(TARGET) if ASSETS.does_asset_exist(TARGET) else None
+        for lid in seat_lids:
+            walls = u.GameplayStatics.get_all_actors_with_tag(world, "seat-wall:" + lid) if world else []
+            if len(walls) != 4:
+                problems.append(f"{TARGET}: {lid} has {len(walls)} of its four seat walls")
     if problems:
         raise RuntimeError("LUNDEN_INTERACTION_CHECK failed: " + "; ".join(problems))
     u.log(f"LUNDEN_INTERACTION_CHECK_OK spec {SPEC[:12]}")
@@ -818,12 +826,38 @@ def sound_of(row, opening):
     return "CupboardOpen" if opening else "CupboardClose"
 
 
+def seat_box_walls(actors, body, lid):
+    """Stop the use ray at the four rigid sides, leaving the open top accessible (#3359)."""
+    height = lid["closed"]["unreal"][2] - body.get_actor_location().z
+    depth_half = min(lid["pick"]["halfCm"][:2])
+    walls = []
+    for part in body.get_attached_actors():
+        comp = part.get_component_by_class(u.StaticMeshComponent)
+        if not comp or not comp.static_mesh:
+            continue
+        bounds = comp.static_mesh.get_bounding_box()
+        scale = comp.get_world_scale()
+        half = [abs(getattr(bounds.max - bounds.min, k) * getattr(scale, k)) / 2 for k in "xyz"]
+        # The four body panels span a full side and most of its height. Trim, rails and feet do not.
+        if half[2] * 2 > height / 2 and max(half[:2]) * 2 > depth_half:
+            center = u.MathLibrary.transform_location(comp.get_world_transform(), (bounds.min + bounds.max) * .5)
+            walls.append((part, center, half, comp.get_world_rotation()))
+    if len(walls) != 4:
+        raise RuntimeError(f'{lid["id"]}: expected four cushion-box walls, found {len(walls)}')
+    for part, center, half, rotation in walls:
+        visibility_pick(actors, part, part.get_actor_label() + " seat wall", "seat-wall:" + lid["id"],
+                        center.to_tuple(), half, rotation)
+
+
 def build_storage(actors, cls, by_id, rows, spots=(), tops=()):
     pivots = {}
     sounds = storage_audio.build(PROJECT) if rows else {}
+    seat_boxes = {s["blocked"]["by"]: s["item"] for s in spots if s.get("blocked")}
     for row in rows:
         ident = row["id"]
         leaf = by_id[ident]
+        if ident in seat_boxes:
+            seat_box_walls(actors, by_id[seat_boxes[ident]], row)
         closed, opened = (u.Vector(*row[key]["unreal"]) for key in ("closed", "open"))
         current = leaf.get_actor_location()
         expected = opened if row["initiallyOpen"] else closed

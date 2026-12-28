@@ -29,6 +29,7 @@ A module of its own (not player_parts.py), since eleven builders hash player_par
 import unreal as u
 
 import player_parts as pp
+from build_pilot_doors import DOOR
 
 BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
 DRAWINGS = "/Game/Lunden/Drawings/BPC_LundenDrawings"  # #3135: the controller's desk sheet (build_drawings.py)
@@ -47,11 +48,69 @@ def clear_function(bp, name):
     return pp.Graph(graph, graph.find_graph_entry_pin(), bp)
 
 
-TAKEN_FUNCTIONS = ("PickSpot", "PickTaken", "PickBlocked", "SetTaken")
-BLOCKED_TEXT = "Upptaget"  # #3116: src/rest.js restTarget, R.blockedText ?? 'Upptaget' (no exported piece has its own)
+TAKEN_FUNCTIONS = ("PickSpot", "PickTaken", "PickBlocked", "SetTaken", "SeatLidReason", "FindSeatLid", "IgnoresSeatLid")
+BLOCKED_TEXT = "Upptaget"  # #3116: src/rest.js restTarget, R.blockedText ?? 'Upptaget'
 
 
-def pick_graph(bp, name, taken):
+def lid_row(g, index):
+    return g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("LidSpots"), ItemToFind=index)
+
+
+def seat_lids(bp, me, hinge):
+    """#3359: resolve the exported blocker by tag, including after its level streams back in."""
+    lid_type = pp.BP.get_object_reference_type(hinge)
+    g, p = pp.function(bp, "FindSeatLid", [("Tag", pp.NAME)], [("Lid", lid_type)])
+    cached = g.get("CachedSeatLid")
+    absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=cached))
+    different = g.branch(g.pure("Actor:ActorHasTag", target=cached, Tag=p["Tag"]))
+    g.ret(Lid=cached)
+    lookup = g.fork(absent, 400)
+    actors = lookup.node_of("GameplayStatics:GetAllActorsOfClassWithTag", ActorClass=DOOR, Tag=p["Tag"])
+    pp.link(different, pp.inp(actors, "execute"))
+    found = pp.out(actors, "OutActors")
+    empty = lookup.branch(lookup.op("Greater_IntInt", A=lookup.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+    # GetAllActorsOfClassWithTag types OutActors from ActorClass, so each element is already a hinge.
+    lookup.fork(empty, 700).ret()  # explicitly return a null Lid after a miss
+    lid = lookup.item(found, 0)
+    lookup.set("CachedSeatLid", lid)
+    lookup.ret(Lid=lid)
+
+    g, p = pp.function(bp, "SeatLidReason", [("Index", pp.INT)], [("Words", pp.STRING)])
+    row = lid_row(g, p["Index"])
+    g.fork(g.branch(g.op("GreaterEqual_IntInt", A=row, B=0)), 250).ret(Words="")
+    reason = g.item(g.get("LidTexts"), row)
+    lid = g.pure(me + ":FindSeatLid", result="Lid", Tag=g.item(g.get("LidTags"), row))
+    g.fork(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=lid)), 500).ret(Words=reason)
+    shutting = g.branch(g.get("TargetOpen", DOOR, lid))
+    g.ret(Words=reason)
+    k = g.fork(shutting, 750)
+    root = k.pure("Actor:K2_GetRootComponent", target=lid)
+    closed = k.op("Conv_RotatorToQuaternion", InRot=k.get("ClosedRotation", DOOR, lid))
+    current = k.op("Conv_RotatorToQuaternion", InRot=k.get("RelativeRotation", "/Script/Engine.SceneComponent", root))
+    opened = k.op("Conv_RotatorToQuaternion", InRot=k.get("OpenRotation", DOOR, lid))
+    remaining = k.op("Quat_AngularDistance", A=current, B=closed)
+    travel = k.op("Quat_AngularDistance", A=opened, B=closed)
+    # src/rest.js: a closing lid still blocks the spot while more than 1% open.
+    moving = k.op("Greater_DoubleDouble", A=remaining, B=k.op("Multiply_DoubleDouble", A=travel, B=0.01))
+    k.ret(Words=k.op("SelectString", A=reason, B="", bPickA=moving))
+
+    g, p = pp.function(bp, "IgnoresSeatLid", [("Hinge", pp.BP.get_object_reference_type(u.Actor.static_class()))], [("Ignore", pp.BOOL)])
+    row = lid_row(g, g.get("Spot"))
+    other_seat = g.branch(g.op("GreaterEqual_IntInt", A=row, B=0))
+    no_hinge = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=p["Hinge"]))
+    g.ret(Ignore=g.pure("Actor:ActorHasTag", target=p["Hinge"], Tag=g.item(g.get("LidTags"), row)))
+    keep = g.fork(other_seat, 300).ret(Ignore=False)
+    pp.link(no_hinge, pp.inp(keep, "execute"))
+
+
+def spot_taken(g, me, index):
+    held = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("TakenSpots"), ItemToFind=index)
+    reason = g.pure(me + ":SeatLidReason", result="Words", Index=index)
+    blocked = g.pure("KismetStringLibrary:NotEqual_StrStr", A=reason, B="")
+    return g.op("BooleanOR", A=held, B=blocked)
+
+
+def pick_graph(bp, me, name, taken):
     """#3116: PickSpot (a free spot) or PickTaken (a taken one): the spot whose aim point lies nearest the view ray
     (chooseSpot), within Reach along the ray and PickRadius from it, and not behind the first thing the view hits.
     player_parts.build_rest's PickSpot with the taken test (`if (sp.taken?.()) continue`)."""
@@ -79,7 +138,7 @@ def pick_graph(bp, name, taken):
                                    B=g.op("LessEqual_DoubleDouble", A=along, B=g.get("MaxAlong"))),
               B=g.op("Less_DoubleDouble", A=across, B=g.get("BestDistance")))
     g.branch(ok)
-    held = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("TakenSpots"), ItemToFind=index)
+    held = spot_taken(g, me, index)
     g.branch(held if taken else g.op("Not_PreBool", A=held))
     g.set("BestIndex", index)
     g.set("BestDistance", across)
@@ -87,26 +146,33 @@ def pick_graph(bp, name, taken):
     tail.ret(Index=tail.get("BestIndex"))
 
 
-def taken_spots(bp, me):
+def taken_spots(bp, me, spots):
     """#3116: TakenSpots, PickSpot / PickTaken, PickBlocked and SetTaken (see the module notes)."""
     pp.variables(bp, {"TakenSpots": pp.array(pp.INT), "BlockedText": pp.STRING, "TakenItem": pp.STRING, "AllTaken": pp.BOOL})
+    hinge = u.load_class(None, DOOR)
+    pp.variables(bp, {"LidSpots": pp.array(pp.INT), "LidTags": pp.array(pp.NAME), "LidTexts": pp.array(pp.STRING),
+                      "CachedSeatLid": pp.BP.get_object_reference_type(hinge)})
     clear_function(bp, "Use")  # (its call of the old PickSpot goes first; rewire builds Use again)
     for name in TAKEN_FUNCTIONS:
         if pp.BP.find_graph(bp, name):
             pp.BP.remove_function_graph(bp, name)
     pp.BP.compile_blueprint(bp)
+    seat_lids(bp, me, hinge)
     for name, taken in (("PickSpot", False), ("PickTaken", True)):
-        pick_graph(bp, name, taken)
+        pick_graph(bp, me, name, taken)
 
     # PickBlocked() -> Index: the taken spot in view when every spot of its piece is taken (restTarget `blocked`), else -1
     g, _ = pp.function(bp, "PickBlocked", [], [("Index", pp.INT)])
     found = pp.out(g.run(me + ":PickTaken"), "Index")
     g.fork(g.branch(g.op("GreaterEqual_IntInt", A=found, B=0)), 300).ret(Index=-1)
+    reason = g.pure(me + ":SeatLidReason", result="Words", Index=found)
+    g.set("BlockedText", g.op("SelectString", A=reason, B=BLOCKED_TEXT,
+                              bPickA=g.pure("KismetStringLibrary:NotEqual_StrStr", A=reason, B="")))
     g.set("TakenItem", g.item(g.get("SpotItem"), found))
     g.set("AllTaken", True)
     element, index, done = g.loop(g.get("SpotItem"))
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=element, B=g.get("TakenItem")))
-    g.branch(g.op("Not_PreBool", A=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("TakenSpots"), ItemToFind=index)))
+    g.branch(g.op("Not_PreBool", A=spot_taken(g, me, index)))
     g.set("AllTaken", False)
     tail = g.fork(done, 700)
     tail.ret(Index=tail.op("SelectInt", A=found, B=-1, bPickA=tail.get("AllTaken")))
@@ -117,13 +183,18 @@ def taken_spots(bp, me):
     g.run("KismetArrayLibrary:Array_AddUnique", TargetArray=g.get("TakenSpots"), NewItem=p["Index"])
     g.fork(free, 300).run("KismetArrayLibrary:Array_RemoveItem", TargetArray=g.get("TakenSpots"), Item=p["Index"])
     pp.BP.compile_blueprint(bp)
-    u.get_default_object(bp.generated_class()).set_editor_property("BlockedText", BLOCKED_TEXT)
+    defaults = u.get_default_object(bp.generated_class())
+    defaults.set_editor_property("BlockedText", BLOCKED_TEXT)
+    gated = [(i, s["blocked"]) for i, s in enumerate(spots) if s.get("blocked")]
+    defaults.set_editor_property("LidSpots", [i for i, _ in gated])
+    defaults.set_editor_property("LidTags", [u.Name("interact:" + b["by"]) for _, b in gated])
+    defaults.set_editor_property("LidTexts", [b["text"] for _, b in gated])
 
 
-def rewire(bp, path):
+def rewire(bp, path, spots):
     me = pp.class_path(path)
     pp.variables(bp, {BITE: pp.BOOL})
-    taken_spots(bp, me)  # #3116 (before Use, which calls the rebuilt PickSpot)
+    taken_spots(bp, me, spots)  # #3116 (before Use, which calls the rebuilt PickSpot)
 
     # Use(): E and the pad's X, from the controller's UseDoor
     g = clear_function(bp, "Use")

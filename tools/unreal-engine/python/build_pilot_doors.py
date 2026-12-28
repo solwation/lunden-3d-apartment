@@ -51,7 +51,7 @@ def compile_save(bp, graph):
         raise RuntimeError("Failed to compile/save " + bp.get_name())
 
 
-def interaction_target(graph, entry, door, controller=None):
+def interaction_target(graph, entry, door, controller=None, seat_lid=False):
     """Build the same view trace and cast for UseDoor and the HUD's read-only prompt."""
     trace = call(graph, "KismetSystemLibrary:LineTraceSingle", 850, 0)
     if not entry.try_create_connection(BP.find_input_pin(trace, "execute")):
@@ -88,9 +88,34 @@ def interaction_target(graph, entry, door, controller=None):
     cast = graph.create_node_from_name("Utilities|Casting|CastToActor", u.Vector2D(1580, 0), [])
     if not cast or not graph.retarget_node_class(cast, u.Actor, door):
         raise RuntimeError("Could not configure the pilot door cast")
-    connect(blocked, "then", cast, "execute")
     connect(owner, "ReturnValue", cast, "Object")
-    return cast, BP.find_output_pin(blocked, "else")
+    missed = BP.find_output_pin(blocked, "else")
+    if not seat_lid:
+        connect(blocked, "then", cast, "execute")
+        return cast, missed
+
+    # #3359: the lid directly under the seated player drops out of focus (src/main.js updateFocus).
+    # All other hinges keep their ordinary priority, including when the pawn has no rest component.
+    import player_parts as pp
+    g = pp.Graph(graph, pp.out(blocked, "then"))
+    g.x, g.y = 1350, 620
+    player = pp.out(pawn, "ReturnValue")
+    no_pawn = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=player))
+    comp = g.pure("Actor:GetComponentByClass", target=player, ComponentClass=REST)
+    as_rest = g.named("Utilities|Casting|CastToActorComponent")
+    if not graph.retarget_node_class(as_rest, u.ActorComponent.static_class(), u.load_class(None, REST)):
+        raise RuntimeError("Could not configure the seat lid check")
+    g.step(as_rest)
+    pp.link(comp, pp.inp(as_rest, "Object"))
+    other = g.branch(g.pure(REST + ":IgnoresSeatLid", target=pp.cast_out(as_rest), result="Ignore",
+                            Hinge=pp.out(owner, "ReturnValue")))
+    for use in (no_pawn, pp.out(as_rest, "CastFailed"), other):
+        pp.link(use, pp.inp(cast, "execute"))
+    no_focus = graph.add_branch_node()
+    value(no_focus, "Condition", "true")
+    g.step(no_focus)
+    pp.link(missed, pp.inp(no_focus, "execute"))
+    return cast, pp.out(no_focus, "then")
 
 
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"  # #2613, build_hand.py
@@ -100,7 +125,7 @@ FURNITURE = "/Game/Lunden/Furniture/BP_LundenFurnitureLayout.BP_LundenFurnitureL
 FURNITURE_TAG = "Lunden.FurnitureGate"
 REST = "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"  # #2300, player_parts.py; built before the controller
 REST_TAG = "Lunden.RestGate"  # #2917: UseDoor calls Rest.Use, the one use dispatcher
-REST_GATE = "1"
+REST_GATE = "2"
 
 
 def furniture_input(graph, entry, furniture):
@@ -179,7 +204,7 @@ def bind_use_events(bp, events, mouse):
         connect(pressed, "Pressed", use, "execute")
 
 
-def use_function(bp, name, door, hand, furniture, rest):
+def use_function(bp, name, door, hand, furniture, rest, seat_lid):
     """One use dispatcher (#2917): the furniture editor, then BPC_LundenHand.TryUse (its Used ends the press), then the
     door the view trace hits, and with `rest` BPC_LundenRest.Use when no door is hit (stand up while resting, else a
     rumpled bed's TryMake or a rest spot; src/main.js's E: a focused thing first, then standUp). Nothing else calls
@@ -217,7 +242,7 @@ def use_function(bp, name, door, hand, furniture, rest):
         connect(as_hand, "CastFailed", merge, "execute")
         pp.link(unused, BP.find_input_pin(merge, "execute"))
         entry = BP.find_output_pin(merge, "then")
-    cast, missed = interaction_target(graph, entry, door)
+    cast, missed = interaction_target(graph, entry, door, seat_lid=seat_lid)
     toggle = call(graph, door.get_path_name() + ":ToggleDoor", 1860, 0)
     connect(cast, "then", toggle, "execute")
     result, = [str(pin.get_pin_name()) for pin in BP.list_output_pins(cast) if str(pin.get_pin_name()).startswith("As")]
@@ -247,7 +272,8 @@ def controller_class(door, path):
     gated = ASSETS.get_metadata_tag(bp, HAND_TAG) == "1"
     gate_version = "2" if furniture else "0"
     saved_version = ASSETS.get_metadata_tag(bp, FURNITURE_TAG) or "0"
-    rest_version = REST_GATE if rest else "0"
+    seat_lid = bool(rest and BP.find_graph(ASSETS.load_asset(REST.split(".")[0]), "IgnoresSeatLid"))
+    rest_version = REST_GATE if seat_lid else ("1" if rest else "0")
     saved_rest = ASSETS.get_metadata_tag(bp, REST_TAG) or "0"
     wired = ASSETS.get_metadata_tag(bp, FLASHLIGHT_TAG) == "1"
     hand_bp = ASSETS.load_asset(HAND.split(".")[0]) if hand else None
@@ -258,8 +284,8 @@ def controller_class(door, path):
     import player_parts as pp
     pp.variables(bp, {"HandUses": pp.INT})
     BP.compile_blueprint(bp)
-    graph = use_function(bp, "UseDoor", door, hand, furniture, rest)
-    use_function(bp, "UseClick", door, hand, furniture, None)
+    graph = use_function(bp, "UseDoor", door, hand, furniture, rest, seat_lid)
+    use_function(bp, "UseClick", door, hand, furniture, None, seat_lid)
     BP.compile_blueprint(bp)
     if hand:
         ASSETS.set_metadata_tag(bp, HAND_TAG, "1")

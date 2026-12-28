@@ -791,7 +791,7 @@ def main(argv):
             continue
         part = build(path)
         if path == REST:
-            rest_use.rewire(part, REST)
+            rest_use.rewire(part, REST, data["spots"])
         player_parts.component_defaults(path, part, data, values)
         ASSETS.set_metadata_tag(part, SPEC_TAG, part_spec)
         save(part)

@@ -1751,7 +1751,7 @@ def hud(values, maps):
     can_trace = g.pure("KismetMathLibrary:BooleanAND", A=g.pure("KismetSystemLibrary:IsValid", Object=player),
                        B=g.pure("KismetMathLibrary:Not_PreBool", A=busy))
     unavailable = g.branch(can_trace)
-    checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player)
+    checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player, seat_lid=True)
     g.exec = out(checked, "then")
     g.x = 2150
     rest_at = g.run(me + ":RestPrompt")  # (#2829: while resting the prompt at a door also says how to get up)
