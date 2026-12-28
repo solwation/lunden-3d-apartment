@@ -8384,10 +8384,11 @@ export builds it the same way:
   `GymKind` is the press's exercise (`PoseKind` of the log's station, 7) within `gym-contract.json` `observer.reachCm`
   (the web's `OUTDOOR_GYM.use.observerReach`, 250 cm) of `LogBase` horizontally, the one with the lowest `PeerId`
   (`IdBefore`: JavaScript's string `<`, code unit by code unit). The log goes to `LogBase` + phase × `LogLift` × that
-  figure's `HeightScale` (the web's `avatar.object.scale.y`), or back to `LogBase` when nobody presses. *Deviations:* the
-  web also requires the ghost to be visible (`root.visible`); Unreal's remote figures have no hidden state, so every
-  shown figure counts. The own press's `Pose` lifts the log by level × `LogLift` without the own height scale (the web
-  multiplies by `rest.scale`), so a figure of another scale lifts it differently locally and remotely.
+  figure's `HeightScale` (the web's `avatar.object.scale.y`), or back to `LogBase` when nobody presses. The local
+  lifter gets the same displacement from the profile's `BPC_LundenNetwork.BodyScale` (web `rest.scale`). The web
+  also checks `root.visible`; Unreal considers all displayed remote figures.
+- **Gym entry and exit (#3097).** The gym calls the player's existing `BPC_LundenRest.Rustle` once at the station's
+  starting eye when settling in and once at the standing eye when leaving (`main.js` `sitOrLie` / `standUp`).
 - **Not ported.** The touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.
 - **Verification.** `tests/test_outdoor_gym.py` (`-WithRhi`, real keyboard input in `L_Lunden`) replays the contract's
   sequences through the actor's `Push` and `Decay`; walks at the gym and into the step-up's collision; does räckhäv
@@ -8407,7 +8408,8 @@ export builds it the same way:
   heading; an ordinary frame again after E), then gives a remote figure `gx` rows through `ApplyPeers` (räckhäv
   halfway, dips at the top: both hands on the web's targets; kind 0: back to the plain pose),
   and moves the bench press's log with remote pressers (the lowest id within reach wins; phase 0, kind 0 or 3 m away leave
-  it at rest; the own press wins).
+  it at rest; the own press wins). It checks the remote lifter’s head and foot positions against the hips, the local
+  log travel for a chosen 200 cm figure and both positioned rustles when entering and leaving the gym.
 
 ## Rug textiles in the shared home (#2339, #2648)
 

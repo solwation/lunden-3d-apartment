@@ -53,6 +53,7 @@ UMG = "/Script/UMG."
 CAMERA = "/Script/Engine.PlayerCameraManager"
 CHARACTER = "/Script/Engine.Character"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
+REST = "/Game/Lunden/Player/BPC_LundenRest"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"  # #3011: GymWire, GymRoot, GymYaw (build_network.py: row 20, `gx`)
 PEER = "/Game/Lunden/Network/BP_LundenPeer"  # #3011: PeerId, GymKind, GymPhase (peer_gym.py), its drawn body (Figure)
 RIG = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar"  # (HeightScale: the web's avatar.object.scale.y)
@@ -65,7 +66,7 @@ STAMP = DISK / "outdoor-gym-stamp.json"
 SAMPLES = 5  # eyes per station along a cycle (export-outdoor-gym.js CYCLE)
 SETTLE = .25  # s between a start and an end (*guess*: longer than a key's double read, shorter than a deliberate press)
 TINY = 1e-6  # (a ray parallel to a pick box face: its slab interval becomes huge instead of a division by zero)
-METHODS = ("InputAllowed", "ClearSight", "AimStation", "Begin", "Glide", "ApplyLimits", "End", "Advance", "Push", "Decay",
+METHODS = ("InputAllowed", "ClearSight", "AimStation", "Rustle", "Begin", "Glide", "ApplyLimits", "End", "Advance", "Push", "Decay",
            "Course", "RouteEye", "Pose", "Status", "ShowBoard", "TickGym", "SendPose", "IdBefore", "Observe", pad_input.FUNCTION)
 EPS_CM = 1e-6  # (the web's 1e-8 m of a finished round, in cm)
 STATE = {"Station": pp.INT, "Alpha": pp.REAL, "FromLocation": pp.VEC, "FromRotation": pp.ROT, "StandLocation": pp.VEC,
@@ -225,6 +226,15 @@ def aim_station(bp):
     tail.ret(Index=tail.get("BestIndex"))
 
 
+def rustle(bp):
+    """Use the ordinary rest sound at the chosen eye position (main.js sitOrLie / standUp)."""
+    g, p = pp.function(bp, "Rustle", [("At", pp.VEC)])
+    target = g.pure("Actor:GetComponentByClass", target=inputs.pawn(g), ComponentClass=pp.class_path(REST))
+    g.branch(inputs.valid(g, target))
+    rest = pp.cast_component(g, target, REST)
+    g.run(pp.class_path(REST) + ":Rustle", rest, At=p["At"])
+
+
 def begin(bp):
     """Begin(Index): Rest.begin through BPC_LundenRest.BeginRest's steps: walking and collision stop, where you stood
     is kept, the view's limits are saved, the eye starts its glide; the effort starts empty (OutdoorGym.update)."""
@@ -250,6 +260,8 @@ def begin(bp):
     g.set("Sessions", g.op("Add_IntInt", A=g.get("Sessions"), B=1))
     g.set("SwitchedAt", inputs.game_time(g))
     g.set("Station", p["Index"])
+    first_eye = g.op("Multiply_IntInt", A=p["Index"], B=SAMPLES)
+    g.run(ME + "Rustle", At=g.item(g.get("Eyes"), first_eye))
 
 
 def limits(bp):
@@ -313,6 +325,9 @@ def end(bp):
     for name, value in (("Station", -1), ("Level", 0.0), ("Peaked", False), ("Cooldown", 0.0), ("Distance", 0.0), ("Intent", 0.0)):
         g.set(name, value)
     g.set("SwitchedAt", inputs.game_time(g))
+    eye_height = g.get("BaseEyeHeight", "/Script/Engine.Pawn", who)
+    eye = g.op("Add_VectorVector", A=g.get("StandLocation"), B=g.op("MakeVector", X=0, Y=0, Z=eye_height))
+    g.run(ME + "Rustle", At=eye)
     g.branch(inputs.valid(g, g.get("Log")))
     g.run("Actor:K2_SetActorLocation", target=g.get("Log"), NewLocation=g.get("LogBase"), bSweep=False, bTeleport=True)
 
@@ -422,7 +437,17 @@ def pose(bp):
           NewLocation=g.op("Subtract_VectorVector", A=eye, B=g.op("MakeVector", X=0, Y=0, Z=g.get("BaseEyeHeight", "/Script/Engine.Pawn", who))))
     g.branch(g.op("EqualEqual_IntInt", A=g.get("Station"), B=g.get("LogStation")))
     g.branch(inputs.valid(g, g.get("Log")))
-    lift = g.op("MakeVector", X=0, Y=0, Z=g.op("Multiply_DoubleDouble", A=g.get("Level"), B=g.get("LogLift")))
+    network = g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(NETWORK))
+    unscaled = g.fork(g.branch(inputs.valid(g, network)), 550)
+    move_log(unscaled, unscaled.get("Level"), 1.0)
+    wire = pp.cast_component(g, network, NETWORK)
+    move_log(g, g.get("Level"), g.get("BodyScale", pp.class_path(NETWORK), wire))
+
+
+def move_log(g, phase, scale):
+    """The local lifter and observers move the same log by the same height-scaled distance."""
+    distance = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=phase, B=g.get("LogLift")), B=scale)
+    lift = g.op("MakeVector", X=0, Y=0, Z=distance)
     g.run("Actor:K2_SetActorLocation", target=g.get("Log"), NewLocation=g.op("Add_VectorVector", A=g.get("LogBase"), B=lift),
           bSweep=False, bTeleport=True)
 
@@ -639,10 +664,7 @@ def observe(bp):
     drawn = g.cast(body, ["CastToActor", "Cast To Actor"], u.Actor.static_class(), rig_class)
     g.set("WatchedScale", g.get("HeightScale", rig_class.get_path_name(), drawn))
     g = g.fork(done, 900)
-    lift = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=g.get("WatchedPhase"), B=g.get("LogLift")), B=g.get("WatchedScale"))
-    lift = g.op("SelectFloat", A=lift, B=0.0, bPickA=g.get("Watched"))
-    g.run("Actor:K2_SetActorLocation", target=g.get("Log"), NewLocation=g.op("Add_VectorVector", A=g.get("LogBase"),
-          B=g.op("MakeVector", X=0, Y=0, Z=lift)), bSweep=False, bTeleport=True)
+    move_log(g, g.get("WatchedPhase"), g.get("WatchedScale"))
 
 
 def build_blueprint(spec, contract, rest_limits, board):
@@ -713,6 +735,7 @@ def build_blueprint(spec, contract, rest_limits, board):
     texts["exitPad"] = "X / A / B: avsluta träningen"
     texts["routePressPad"] = texts["routePress"].replace("Tryck F", "Tryck RT").replace("E avslutar", "X avslutar")
     aim_station(bp)
+    rustle(bp)
     begin(bp)
     limits(bp)
     glide(bp)
