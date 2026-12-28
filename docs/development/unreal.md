@@ -9272,6 +9272,11 @@ sees the game's reports like the web's.
   player's camera without menus, 1280 × 720, written by the game as a JPEG beside the request (quality 60, a *guess*
   that keeps it under the receiver's 200 KiB). The launcher checks it against the receiver's JPEG rules and sends it as
   the web's `image` field. The web's own photo uploads (`photos`) are not part of the Windows dialog.
+  #3050: the capture keeps a view state (`bAlwaysPersistRenderingState`), since Unreal gives the post-process light and tone
+  mapping only to such a view (black shadows before); its target is `RTF_RGBA8`, because `SCS_FinalColorLDR` is already
+  display encoded (an sRGB target washed it out); it captures twice, as the sky reads the previous frame's exposure (a
+  first frame had a dark sky); and the mirror's copy of the player, which stands round the camera and
+  only scene captures see, is hidden. `tests/test_report_shot.py` compares the picture with the game view in daylight.
 - **Retry.** A failed send keeps the text; sending the same text and picture choice again keeps the report id (and the
   picture), so the receiver stores it once (`200` for the identical retry). Changed text or picture choice is a new report.
 - **Origin.** The receiver only accepts writes that name an allowed `Origin` (its browser CSRF guard). The launcher

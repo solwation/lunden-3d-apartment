@@ -28,6 +28,8 @@ FOLDER = "/Game/Lunden/UI/Report"
 WIDGET = FOLDER + "/WBP_LundenReport"
 TABLE_PATH = FOLDER + "/ST_LundenReport"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
+AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
+LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
 ME = pp.class_path(WIDGET) + ":"
 UMG = "/Script/UMG."
 SYS = "KismetSystemLibrary:"
@@ -308,6 +310,23 @@ def functions(bp, network):
     for name, value in (("TextureTarget", g.get("Shot")), ("FOVAngle", g.pure("PlayerCameraManager:GetFOVAngle", camera)),
                         ("CaptureSource", "SCS_FinalColorLDR"), ("bCaptureEveryFrame", False), ("bCaptureOnMovement", False)):
         g.set(name, value, sc, capture)
+    # #3050: the game's ambient light, daylight, weather and tone mapping are post-process materials, which Unreal gives only
+    # to a view with a view state; a capture taken once has one only with this flag (as the bestiary's lens, #3303). Without
+    # it every shadow in the report's picture was black.
+    g.set("bAlwaysPersistRenderingState", True, "/Script/Engine.SceneCaptureComponent", capture)
+    # #3050: the mirror's copy of the player stands round the camera and only scene captures see it (LOOK's CaptureOnly):
+    # hide it, as the bestiary's photo does (build_bestiary.py hide_player). What the hand holds stays, as on the screen.
+    avatars = g.node_of("GameplayStatics:GetAllActorsOfClass", ActorClass=AVATAR)
+    figure, _, done = g.loop(pp.out(avatars, "OutActors"))
+    avatar = g.cast(figure, ["CastToActor"], u.Actor.static_class(), u.load_class(None, AVATAR))
+    look = g.get("Look", AVATAR, avatar)
+    g.branch(g.pure(SYS + "IsValid", Object=look))
+    g.branch(g.get("CaptureOnly", LOOK, look))
+    g.run("SceneCaptureComponent:HideActorComponents", capture, InActor=avatar, bIncludeFromChildActors=True)
+    g = g.fork(done, 400)
+    # (#3050: twice; the sky's materials read the exposure of the view's previous frame, which a first frame does not have:
+    # its sky came out dark. The second picture is the one written)
+    g.run("SceneCaptureComponent2D:CaptureScene", capture)
     g.run("SceneCaptureComponent2D:CaptureScene", capture)
     g.run("/Script/ImageWriteQueue.ImageWriteBlueprintLibrary:ExportToDisk", Texture=g.get("Shot"), Filename=file,
           Options=g.get("WriteOptions"))
@@ -379,7 +398,8 @@ def events(bp):
                     if n.get_name() not in before and n.get_class().get_name() == "K2Node_CustomEvent"]
         g.fork(pp.out(handler, "then"), 400).run(ME + method)
         pp.BP.compile_blueprint(bp)
-    g.set("Shot", g.pure(R + "CreateRenderTarget2D", Width=SHOT[0], Height=SHOT[1], Format="RTF_RGBA8_SRGB"))
+    # (#3050: the final colour is already display encoded; an sRGB target encoded it again and washed the picture out)
+    g.set("Shot", g.pure(R + "CreateRenderTarget2D", Width=SHOT[0], Height=SHOT[1], Format="RTF_RGBA8"))
     # the state is asked on the first tick, so a test can set BridgePath right after the menu opens the dialog
     g.set("NeedsState", True)
     g.run(ME + "Show", Words=WORDS["wait"])
