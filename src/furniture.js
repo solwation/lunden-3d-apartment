@@ -4436,7 +4436,7 @@ export function* furnitureParts() {
       m.userData.supportArea = r.supportArea;
       obj.add(m);
     }
-    if (obj.userData.rest) obj.userData.interact = restTarget(obj, item, floor); // sit / lie (#71/#72)
+    if (obj.userData.rest) obj.userData.interact = restTarget(obj, item, obj.position.y); // local seats follow the placed piece, including outdoor offsets
     if (obj.userData.interact) { // E targets among the furniture (the TV, seats, beds)
       obj.traverse((m) => { m.userData.door ??= obj.userData.interact; }); // drawers in a bed keep their own (#103)
       interactives.push(obj.userData.interact);
