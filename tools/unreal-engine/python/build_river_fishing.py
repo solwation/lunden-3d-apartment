@@ -345,7 +345,11 @@ def main(argv):
     exact = state.get("signature") == signature and state.get("files") == packages()
     if "--check" in argv:
         if not exact:
-            raise RuntimeError("River fishing assets are missing or stale")
+            # #3373: name what differs (the sources' signature or which package), so a sync log shows the cause
+            files, kept = packages(), state.get("files") or {}
+            changed = sorted(name for name in set(files) | set(kept) if files.get(name) != kept.get(name))
+            raise RuntimeError(f"River fishing assets are missing or stale (stamp signature {str(state.get('signature'))[:16]}, "
+                               f"sources {signature[:16]}; packages differing from the stamp: {changed or 'none'})")
         validate_level()
     elif "--force" in argv or not exact:
         build_level(spec, appliances)

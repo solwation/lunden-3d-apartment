@@ -9789,6 +9789,11 @@ non-zero or logs a Python error stops the chain (`LUNDEN_CHECK_FAILED <name>`); 
 gate. `-SeparateChecks` keeps the old one-editor-per-check path; `-ChecksOnly` runs only the checks on an already synced
 checkout (no seasons, import or builders, no stamp, no gate), for timing or re-checking. `-ImportOnly`/`-Zones` keep
 their separate `import_world.py --check`.
+#3373: the builders' stamps hash their own scripts, so an edit to `tools/unreal-engine` in the same checkout while its sync
+runs (another agent working there) makes a later `--check` call the assets just built stale: a failing sync then adds a
+`NOTE (#3373)` naming the changed files; do not edit a checkout during its sync. `build_river_fishing.py --check` says
+whether the sources' signature or which package differs from its stamp. The fishing assets are generated and not
+versioned (`Content/Lunden/Generated/` is ignored), so no CI stamp check like `check-peers.py` applies to them.
 #3059: the builders of committed assets `BP_LundenCoffee` (`build_coffee.py`), `BP_LundenHob` (`build_hob.py`),
 `BP_LundenBasketball` and `WBP_LundenBasketBadge` (`build_basketball.py`) stamp them with the signature of their scripts
 and save only when it differs. Without the asset's LFS lock (the file read-only) a differing stamp does not stop the

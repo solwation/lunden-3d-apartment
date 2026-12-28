@@ -88,11 +88,27 @@ function Write-StepTimes {
     if ($times.Count) { Write-Host "Step times: $($times -join ', '); total $(Format-Duration $clock.Elapsed.TotalSeconds)" }
 }
 
+# #3373: the builders' stamps hash their own scripts; an edit to tools/unreal-engine in this checkout while the sync runs
+# (another agent working here) makes a later --check call fresh assets stale. Note the state at the start and name it.
+function Get-ToolsState {
+    try {
+        $head = & git -C $root rev-parse HEAD 2>$null
+        $diff = (& git -C $root diff HEAD --no-ext-diff --no-color -- tools/unreal-engine 2>$null) -join "`n"
+        return "$head`n$diff"
+    } catch { return $null }
+}
+
 function Fail([string]$step, [string]$message) {
     Write-StepTimes
+    if ($script:toolsAtStart -and (Get-ToolsState) -ne $script:toolsAtStart) {
+        $names = (& git -C $root diff HEAD --name-only -- tools/unreal-engine 2>$null) -join ', '
+        $message += "`n  NOTE (#3373): tools/unreal-engine in this checkout changed while the sync ran (HEAD or uncommitted: $names); " +
+            "a builder's stamp then no longer matches what it built. Do not edit a checkout during its sync; run the sync again."
+    }
     Write-Host "SYNC-IMPORT FAILED in step '$step': $message" -ForegroundColor Red
     exit $UnrealExit.Failed
 }
+$script:toolsAtStart = Get-ToolsState
 
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) { Fail 'prerequisites' 'Node.js is not on PATH (https://nodejs.org); the export checks need it.' }
