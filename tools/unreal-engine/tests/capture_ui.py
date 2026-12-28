@@ -121,12 +121,20 @@ def capture():
             result = {"textBlocks": len(expected)}
             if end > 1:
                 def confirm_visible(widget):
-                    # Slate's IntoView arranges the child and moves only if either edge is clipped.
-                    before = scroll.get_scroll_offset()
-                    scroll.scroll_widget_into_view(widget, False)
-                    yield from frames(20)
-                    if abs(scroll.get_scroll_offset() - before) > 1.0:
-                        raise RuntimeError(f"The notice still clipped {widget.get_name()} at {before:.1f}")
+                    # Slate's IntoView arranges the child and moves only if either edge is clipped. #3114: paragraphs
+                    # that only just came into view may still rewrap and grow the list; a move while the end offset
+                    # grew is that layout settling, so measure again. Only a move with a settled layout is a clip.
+                    for _ in range(4):
+                        before, end_before = scroll.get_scroll_offset(), scroll.get_scroll_offset_of_end()
+                        scroll.scroll_widget_into_view(widget, False)
+                        yield from frames(20)
+                        if abs(scroll.get_scroll_offset() - before) <= 1.0:
+                            return
+                        if abs(scroll.get_scroll_offset_of_end() - end_before) <= 1.0:
+                            break
+                        u.log(f"LUNDEN_UI_CAPTURE notice still laying out at {widget.get_name()}: end {end_before:.1f} -> "
+                              f"{scroll.get_scroll_offset_of_end():.1f}")
+                    raise RuntimeError(f"The notice still clipped {widget.get_name()} at {before:.1f}")
 
                 if bridge:
                     heading = expected.index("Flerspelarläget i Windows")
@@ -135,13 +143,15 @@ def capture():
                     yield from confirm_visible(children[heading + 1])
                     yield from shot("unreal-privacy-multiplayer")
                 # Page Down uses 240 Slate units. Newly visible paragraphs wrap as the layout updates.
-                for _ in range(len(children)):
+                last_end = None
+                for _ in range(len(children) + 4):
                     menu.call_method("ScrollPrivacy", (240.0,))
                     yield from frames(20)
                     offset = scroll.get_scroll_offset()
                     end = scroll.get_scroll_offset_of_end()
-                    if abs(offset - end) <= 1.0:
-                        break
+                    if abs(offset - end) <= 1.0 and last_end is not None and abs(end - last_end) <= 1.0:
+                        break  # #3114: at the end twice with the same end offset, so the paragraphs have wrapped
+                    last_end = end if abs(offset - end) <= 1.0 else None
                 else:
                     raise RuntimeError("Page Down never reached the end of the privacy notice")
                 yield from confirm_visible(children[-2])
@@ -253,10 +263,17 @@ def capture():
                 yield from frames(10)
                 yield from shot(picture)
             ring = menu.get_editor_property("FocusRing")
-            place, want = ring.get_editor_property("slot"), widget.get_desired_size()
+            # #3140: ShowFocusRing frames the widget's arranged box (its cached geometry, which Python cannot read), not
+            # its desired size: the settings link's desired 30 px fills a 44 px SizeBox (menu_look.py box(height=44), the
+            # web's min-height), and the web's outline frames that 44 px link too. So compare with the SizeBox round it.
+            holder = widget.get_parent()
+            place = ring.get_editor_property("slot")
+            want = (holder if isinstance(holder, u.SizeBox) else widget).get_desired_size()
             at, size = place.get_position(), place.get_size()
             u.log(f"LUNDEN_UI_CAPTURE ring {name} at {at.x:.0f},{at.y:.0f} size {size.x:.0f}x{size.y:.0f}, widget {want.x:.0f}x{want.y:.0f}")
-            if ring.get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE or at.y <= 0 or size.x < 180 or not 0 <= size.y - want.y <= 14:
+            frame = 2 * (3 + 3)  # build_ui.py RING + RING_GAP on each side
+            if (ring.get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE or at.y <= 0 or size.x < 180 or want.y < 10
+                    or size.x < want.x + frame - 1 or abs(size.y - want.y - frame) > 1):  # (a slider fills its row's width)
                 raise RuntimeError(f"The focus ring does not frame {name}")
 
         menu.call_method("Open", (True,))
