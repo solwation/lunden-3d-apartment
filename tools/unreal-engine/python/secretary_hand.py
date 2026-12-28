@@ -10,8 +10,10 @@ DrawerWatch() (a 0.1 s timer, *assumption*) adds SecretDrawer:
     (pick, reveal), and shown; src/stats.js secretFound counts it (BPC_LundenStats.SecretFound) and its badge line says
     what it was ("(ny!)" the first time); a rare one plings (sfx.pling(where, 1.3): the task's pling, 1.2, played 1.3/1.2
     higher);
-  - the first find shown is SECRET.items' first (the web's star). Not ported: SECRET.keep (at most three finds left lying
-    elsewhere, the oldest sent home); every find put down elsewhere stays there.
+  - the first find shown is SECRET.items' first (the web's star);
+  - at most `keep` (SECRET.keep) finds lie elsewhere, put down outside their slots: one more sends the one left out longest
+    back to its slot (BPC_LundenHand.SendHome), where it goes out of sight unless it is the current find (SecretDrawer
+    leftOut, #3354). DrawerKeepOut keeps that order; a find taken back into the hand leaves it.
 """
 import unreal as u
 
@@ -30,8 +32,9 @@ VARIABLES = {"DrawerItems": pp.array(pp.INT), "DrawerKeys": pp.array(pp.STRING),
              "DrawerThings": pp.array(ACTOR), "DrawerBoxes": pp.array(ACTOR), "DrawerReady": pp.BOOL, "DrawerCurrent": pp.INT,
              "DrawerWasOpen": pp.BOOL, "DrawerTotal": pp.REAL, "DrawerRoll": pp.REAL, "DrawerPicked": pp.INT,
              "DrawerPling": pp.BP.get_object_reference_type(u.SoundBase.static_class()), "DrawerFinds": pp.INT,
-             "DrawerPlings": pp.INT, "DrawerLastSaid": pp.STRING}
-FUNCTIONS = ("DrawerCache", "DrawerHome", "DrawerShow", "DrawerPick", "DrawerReveal", "DrawerWatch")
+             "DrawerPlings": pp.INT, "DrawerLastSaid": pp.STRING, "DrawerKeep": pp.INT, "DrawerOut": pp.array(pp.INT),
+             "DrawerOldest": pp.INT}
+FUNCTIONS = ("DrawerCache", "DrawerHome", "DrawerShow", "DrawerPick", "DrawerReveal", "DrawerKeepOut", "DrawerWatch")
 
 
 def present(m):
@@ -44,6 +47,7 @@ def defaults(d, carry, row):
     for name, v in {"DrawerItems": [ids.index(f["id"]) for f in finds], "DrawerKeys": [f["key"] for f in finds],
                     "DrawerNames": [f["name"] for f in finds], "DrawerWeights": [float(f["weight"]) for f in finds],
                     "DrawerRare": [bool(f.get("rare")) for f in finds], "DrawerFirst": int(row["first"]), "DrawerSlot": -1,
+                    "DrawerKeep": int(row["keep"]), "DrawerOut": [], "DrawerOldest": -1,
                     "DrawerReady": False, "DrawerCurrent": -1, "DrawerWasOpen": False, "DrawerFinds": 0, "DrawerPlings": 0,
                     "DrawerPling": u.EditorAssetLibrary.load_asset(PLING)}.items():
         d.set_editor_property(name, v)
@@ -142,6 +146,26 @@ def build(bp, me):
                                    B=g.op("SelectString", A=" (ny!)", B="", bPickA=new)))
     g.run(me + ":Say", Text=g.get("DrawerLastSaid"))
 
+    # DrawerKeepOut(): the finds lying elsewhere (not in their slot, the hand or the inventory) in the order they were left
+    # there; beyond DrawerKeep the oldest goes back to its slot (SecretDrawer.leftOut: goHome)
+    g, _ = pp.function(bp, "DrawerKeepOut")
+    item, j, listed = g.loop(g.get("DrawerItems"))
+    out = both(g, both(g, g.op("Not_PreBool", A=g.pure(me + ":DrawerHome", result="Home", Find=j)),
+                       g.op("NotEqual_IntInt", A=item, B=g.get("Held"))),
+               g.op("Not_PreBool", A=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("SlotItems"), ItemToFind=item)))
+    known = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("DrawerOut"), ItemToFind=j)
+    now_out = g.branch(out)
+    g.branch(g.op("Not_PreBool", A=known))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("DrawerOut"), NewItem=j)
+    back = g.fork(now_out, g.y + 300)
+    back.branch(known)
+    back.run("KismetArrayLibrary:Array_RemoveItem", TargetArray=back.get("DrawerOut"), Item=j)
+    g = g.fork(listed, g.y + 600)
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("DrawerOut")), B=g.get("DrawerKeep")))
+    g.set("DrawerOldest", g.item(g.get("DrawerOut"), 0))
+    g.run("KismetArrayLibrary:Array_Remove", TargetArray=g.get("DrawerOut"), IndexToRemove=0)
+    g.run(me + ":SendHome", Item=g.item(g.get("ItemTags"), g.item(g.get("DrawerItems"), g.get("DrawerOldest"))))
+
     # DrawerWatch(): once the hand's homes and stores are ready: the finds at home, and a new find on each opening
     g, _ = pp.function(bp, "DrawerWatch")
     g.branch(both(g, g.get("HomeReady"), g.get("StoresReady")))
@@ -154,6 +178,7 @@ def build(bp, me):
     o.branch(both(o, is_open, o.op("Not_PreBool", A=o.get("DrawerWasOpen"))))
     o.run(me + ":DrawerReveal")
     g.set("DrawerWasOpen", g.pure(me + ":FrontOpen", result="Open", Slot=g.get("DrawerSlot")))
+    g.run(me + ":DrawerKeepOut")  # #3354
     g.run(me + ":DrawerShow")
 
 

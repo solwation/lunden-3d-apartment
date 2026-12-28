@@ -29,9 +29,10 @@ VARIABLES = {"StoreFronts": pp.array(pp.NAME), "StoreRides": pp.array(pp.BOOL), 
              "StoreOccupant": pp.array(pp.INT), "ItemSizes": pp.array(pp.INT), "ItemTypes": pp.array(pp.NAME),
              "ItemHomeSlots": pp.array(pp.INT), "ItemPlaces": pp.array(pp.INT), "ItemNeedsOpen": pp.array(pp.BOOL), "StoresReady": pp.BOOL,
              "AimedSlot": pp.INT, "AimedAcross": pp.REAL, "HitFront": ACTOR, "SlotSpot": pp.VEC, "SlotTurn": pp.ROT,
-             "SlotAlong": pp.REAL, "SlotRel": pp.VEC, "SlotHome": pp.BOOL}
+             "SlotAlong": pp.REAL, "SlotRel": pp.VEC, "SlotHome": pp.BOOL,
+             "SendItem": pp.INT, "SendSlot": pp.INT, "SendThing": ACTOR, "SendBox": ACTOR}  # (the last four: SendHome, #3354)
 FUNCTIONS = ("CacheStores", "FrontOpen", "SlotPose", "Fits", "AimSlot", "Settle", "Unsettle", "SettleAll", "RememberSlot",
-             "PutInSlot")
+             "PutInSlot", "SendHome")
 
 
 def slots_of(carry):
@@ -237,3 +238,45 @@ def build_put(bp, me):
     g.ret(Used=True)
     g.fork(home, 500).ret(Used=True)
     g.fork(shut, 800).ret(Used=False)
+
+    # SendHome(Item) -> Sent (#3354): the stored thing to its own slot from wherever it is: the hand, the inventory or where
+    # it was put down, behind a shut front too (the web's putBack / goHome, items.js move with ignoreShut). False: no
+    # home slot, the slot is taken (also by the thing itself) or the thing is not in the level.
+    g, p = pp.function(bp, "SendHome", [("Item", pp.NAME)], [("Sent", pp.BOOL)])
+    g.set("SendItem", g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("ItemTags"), ItemToFind=p["Item"]))
+    unknown = g.branch(g.op("GreaterEqual_IntInt", A=g.get("SendItem"), B=0))
+    g.set("SendSlot", g.item(g.get("ItemHomeSlots"), g.get("SendItem")))
+    homeless = g.branch(g.op("GreaterEqual_IntInt", A=g.get("SendSlot"), B=0))
+    taken = g.branch(g.pure(me + ":Fits", result="Ok", Index=g.get("SendItem"), Slot=g.get("SendSlot")))
+    pose = g.node_of(me + ":SlotPose", Slot=g.get("SendSlot"))
+    g.set("SlotSpot", pp.out(pose, "Location"))
+    g.set("SlotTurn", pp.out(pose, "Rotation"))
+    elsewhere = g.branch(g.op("EqualEqual_IntInt", A=g.get("SendItem"), B=g.get("Held")))
+    g.run(me + ":Release", Location=g.get("SlotSpot"), Rotation=g.get("SlotTurn"), Returned=True)
+    g.run(me + ":Settle", Index=g.get("ReleaseItem"), Thing=g.get("HeldActor"), Slot=g.get("SendSlot"))
+    g.ret(Sent=True)
+    h = g.fork(elsewhere, 900)
+    boxes = h.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=inventory.item_tag(h, p["Item"]))
+    none = h.branch(h.op("Greater_IntInt", A=h.pure("KismetArrayLibrary:Array_Length", TargetArray=boxes), B=0))
+    h.set("SendBox", h.item(boxes, 0))
+    h.set("SendThing", h.pure("Actor:GetAttachParentActor", target=h.get("SendBox")))
+    missing = h.branch(valid(h, h.get("SendThing")))
+    move = h.named("Utilities|FlowControl|Sequence")
+    h.step(move, exec_out="then_1")
+    pocket = h.fork(pp.out(move, "then_0"), h.y + 300)  # out of the inventory first (as the pan's own way home, build_hob.py)
+    at = pocket.pure("KismetArrayLibrary:Array_Find", TargetArray=pocket.get("SlotItems"), ItemToFind=pocket.get("SendItem"))
+    pocket.branch(pocket.op("GreaterEqual_IntInt", A=at, B=0))
+    put(pocket, "SlotItems", at, -1)
+    pocket.set("InventoryDirty", True)
+    h.run(me + ":Unsettle", Index=h.get("SendItem"))
+    h.run("Actor:K2_DetachFromActor", target=h.get("SendThing"), LocationRule="KeepWorld", RotationRule="KeepWorld",
+          ScaleRule="KeepWorld")
+    h.run("Actor:K2_SetActorLocationAndRotation", target=h.get("SendThing"), NewLocation=h.get("SlotSpot"),
+          NewRotation=h.get("SlotTurn"), bSweep=False, bTeleport=True)
+    h.run(me + ":SetCarryHidden", Thing=h.get("SendThing"), GrabBox=h.get("SendBox"), Hidden=False)
+    h.run("Actor:SetActorEnableCollision", target=h.get("SendBox"), bNewActorEnableCollision=True)
+    h.run(me + ":Settle", Index=h.get("SendItem"), Thing=h.get("SendThing"), Slot=h.get("SendSlot"))
+    h.run(me + ":RememberHome", Placed=True, Index=h.get("SendItem"), Thing=h.get("SendThing"), Returned=True)
+    h.ret(Sent=True)
+    for n, pin in enumerate((unknown, homeless, taken, none, missing)):
+        g.fork(pin, 1500 + 200 * n).ret(Sent=False)

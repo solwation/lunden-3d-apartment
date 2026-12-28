@@ -24,6 +24,8 @@ ON = "Spindelmannendräkten på. Gå in i en yttervägg utomhus för att klättr
 WORN = "Spindelmannendräkten är redan på."
 JET = "Jetpacken på. Mellanslag ger lyft."  # outdoors, at the start
 UNKNOWN = "Okänt kommando."
+FREED = "Föremålet undanlagt. Händerna fria."
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
 
 u.AutomationScheduler.set_latent_command_timeout(300)
 
@@ -80,6 +82,33 @@ def chat_local_lines_test():
         check("gone from its drawer", all(a.get_editor_property("hidden") for a in suit.get_editor_property("Model")))
         sent, notice = say("spiderman")
         check("a second time says so", sent and notice == WORN, notice)
+
+        # #3354: a held thing is put away as on the web: a stored one into its own slot, a loose one at the feet
+        hand = pawn.get_component_by_class(u.load_class(None, HAND))
+        while not (hand.get_editor_property("HomeReady") and hand.get_editor_property("StoresReady")):
+            yield from wait("the hand's homes and stores")
+        tags = [str(t) for t in hand.get_editor_property("ItemTags")]
+        sizes, homes, places = (list(hand.get_editor_property(n)) for n in ("ItemSizes", "ItemHomeSlots", "ItemPlaces"))
+        stored = next(i for i, t in enumerate(tags) if homes[i] >= 0 and places[i] == homes[i] and t.startswith("furn_life_plates_"))
+        loose = next(i for i, t in enumerate(tags) if sizes[i] < 0 and i != hand.get_editor_property("FlashlightIndex")
+                     and t.startswith("furn_fruit_") and u.GameplayStatics.get_all_actors_with_tag(UWS.get_game_world(), "carry:" + t))
+        for i in (stored, loose):
+            box = u.GameplayStatics.get_all_actors_with_tag(UWS.get_game_world(), "carry:" + tags[i])[0]
+            thing = box.get_attach_parent_actor()
+            hand.call_method("Take", (i, thing, box))
+            for _ in range(5):
+                yield from wait("holding it")
+            sent, notice = say("handsfree")
+            places = list(hand.get_editor_property("ItemPlaces"))
+            at = thing.get_actor_location()
+            feet = pawn.get_actor_location().z - pawn.capsule_component.get_scaled_capsule_half_height()
+            if i == stored:
+                check("a stored thing goes into its own slot", sent and notice == FREED and hand.get_editor_property("Held") == -1
+                      and places[i] == homes[i], [notice, places[i], homes[i]])
+            else:
+                check("a loose thing lies at the feet", sent and notice == FREED and hand.get_editor_property("Held") == -1
+                      and abs(at.z - feet) < 2 and (at - pawn.get_actor_location()).length() < 120,
+                      [notice, str(at), feet])
         u.log(f"LUNDEN_CHAT_LOCAL_LINES_OK {len(checks)}")
     finally:
         LEVELS.editor_request_end_play()

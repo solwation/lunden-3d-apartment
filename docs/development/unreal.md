@@ -1591,7 +1591,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   every trinket and ends with all of them at home. Opening the flap or a drawer counts `appliances` in the statistics
 (`build_stats.py` `counter_of`), as the web's appliance use. #2837: the little drawer on the shelf is a storage row
 too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in the hand, `interaction.secretary.drawer`,
-`BPC_LundenStats.SecretFound`; `tests/test_secretary_finds.py`). #3352: the owl and the cactus on the top are carry things
+`BPC_LundenStats.SecretFound`; `tests/test_secretary_finds.py`), including the web's limit on how many may lie
+elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHand.SendHome`). #3352: the owl and the cactus on the top are carry things
   too (`furn_secretary_owl`, `furn_secretary_cactus`, the web's own `Trinket`s with no drawer: their rows after the finds), taken
   from the top and put back onto it with E. The open flap stops the player: its storage row has `blocks` (the web's
   `segments`; the Berdi desk's flap has them too), and `build_interaction.py` gives such a front a second box with its use
@@ -6687,6 +6688,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   it sends: what the web runs at home (`src/cheats.js isCommand`), and every line that starts with `/`, is answered as the
   chat's notice and never reaches the other players. An hour for the clock goes to the room as `shared tm <hour>`; the launcher
   (`RoomClock.Set`) asks for it on the room's present date, as `src/timesync.js`. Lines whose feature Unreal lacks say so.
+  A held thing put away from there goes into its own slot when it has one and lies at the feet otherwise (#3354).
   The chat's own `/tysta namn` and `/prata namn` (src/chat.js `command`) work as on the web: `MuteLine` keeps the names
   (lowercase, until the game restarts; nothing is sent or stored), `ReadRoomEvent` drops a muted player's line and figure
   talk (`IsMuted`), and `ShownTyping` leaves them out of "skriver…".
@@ -6699,9 +6701,11 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   (a running or paused programme stopped, nothing washed: `dishProg.cancel()`, #2892). The larger code
   also: `BP_LundenLaundry` (the machines idle, every garment clean, dry and folded) and `BPC_LundenBedCare` (every bed
   made but the one lain in). A shared Blueprint interface was the plan, but the editor's Python cannot make a Blueprint
-  implement one and the project has no C++ module, so the casts sit in that one list. *Not ported (deviations):* the
-  cups (no dirt in Unreal), washed things sent home (needs the hand to move things), and the web's spills,
-  broken glass and toilet paper have no Unreal counterpart. `test_cleanup` makes mess in every system in PIE on
+  implement one and the project has no C++ module, so the casts sit in that one list. What was just washed goes back to its own free
+  slot through `BPC_LundenHand.SendHome` (#3354, `hand_stores.py`: from the hand, the inventory or wherever it lies,
+  behind a shut front too): the dishes, a glass that was not full and the pan; a glass that kept its drink stays.
+  *Not ported (deviations):* the cups keep their place (their contents live in the coffee system), a dish with food on
+  it is not told apart, and the web's spills, broken glass and toilet paper have no Unreal counterpart. `test_cleanup` makes mess in every system in PIE on
   `L_Lunden` and runs both codes through `RunLine`.
 - **The east bike room's wall (#2837).** `build_wall_writing.py` writes the web's lines on the east bike room's back wall
   onto `Level_kvarteret_interaction` (TextRender in the sign font, from the web's own sources, at the web's position), and E

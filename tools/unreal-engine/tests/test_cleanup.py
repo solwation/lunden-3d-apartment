@@ -5,7 +5,8 @@
    glass and an empty carton (BP_LundenDrinks), dirty laundry in a running washer (BP_LundenLaundry), a rumpled bed
    (BPC_LundenBedCare).
 2. The smaller code: everything but the laundry and the beds is clean, the full glass keeps its milk; the answer is the
-   web's; the profile holds the cleaned values.
+   web's; the profile holds the cleaned values; the washed dish and the emptied glass, left on the floor, are back in
+   their slots, the full glass stays (#3354).
 3. The larger code: the laundry clean, dry and folded with the machines idle, clothes go on available
    wardrobe shelves in order and stay there in the save, every bed made.
 Logs LUNDEN_CLEANUP_TEST_OK.
@@ -238,6 +239,15 @@ def run():
             laundry.set_editor_property("Phase", [1] + list(laundry.get_editor_property("Phase"))[1:])
             laundry.set_editor_property("Left", [999.0] + list(laundry.get_editor_property("Left"))[1:])
             beds.call_method("Rumple", (0,))
+            # #3354: the dirty dish and both glasses lie away from their slots (on the floor by the player)
+            names = [str(t) for t in hand.get_editor_property("ItemTags")]
+            for n, ident in enumerate((dish, *[str(g) for g in list(drinks.get_editor_property("GlassIds"))[:2]])):
+                i = names.index(ident)
+                thing = actor("carry:" + ident).get_attach_parent_actor()
+                hand.call_method("Unsettle", (i,))
+                thing.detach_from_actor(u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD, u.DetachmentRule.KEEP_WORLD)
+                spot = pawn.get_actor_location() + u.Vector(60, -30 + 30 * n, -pawn.capsule_component.get_scaled_capsule_half_height())
+                thing.set_actor_location(spot, False, True)
             return dish, cap
 
         dish, cap = make_mess()
@@ -250,6 +260,10 @@ def run():
         check("vacuum emptied and full notice rearmed", mess.get_editor_property("DustBin") == 0
               and not mess.get_editor_property("FullSaid") and mess.get_editor_property("MeterPercent") == 0)
         check("the dishes clean", set(dishes.get_editor_property("Levels")) == {0}, levels=list(dishes.get_editor_property("Levels")))
+        names = [str(t) for t in hand.get_editor_property("ItemTags")]
+        places, homes = hand.get_editor_property("ItemPlaces"), hand.get_editor_property("ItemHomeSlots")
+        home = [places[names.index(t)] == homes[names.index(t)] for t in (dish, *[str(g) for g in list(drinks.get_editor_property("GlassIds"))[:2]])]
+        check("the washed dish and the emptied glass back in their slots, the full glass left", home == [True, True, False], home=home)
         check("the pan clean", not hob.get_editor_property("Dirty"))
         check("the bins empty with bags, no tied bag", list(waste.get_editor_property("Amount")) == [0, 0, 0]
               and not any(waste.get_editor_property("BagAmount")) and not any(waste.get_editor_property("NoBag")))

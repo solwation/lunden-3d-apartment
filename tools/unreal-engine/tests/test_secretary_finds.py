@@ -10,6 +10,7 @@ PIE on L_Lunden, real input (E aimed with the view):
 4. E takes the find and puts it down on the floor; shut and opened again, another shows; the first, taken from the floor
    and put back into the open drawer, goes out of sight (it is not the current find); the statistics row "Hemligheter
    hittade" shows the count and the kinds.
+5. (#3354) keep + 1 finds put down one after another: the first goes back to its slot, out of sight; the rest stay.
 Results (no pictures) under Saved/SecretaryFinds.
 """
 
@@ -190,6 +191,38 @@ def secretary_finds():
         result["play"].append(back)
         require(other != taken and back["held"] == -1 and back["hidden"] and back["shown"] == [other],
                 "The next opening must show another find, and the one put back must go out of sight")
+
+        # 5. (#3354) put down keep + 1 finds one after another: the first one put down goes back to its slot, out of sight
+        side = outward.cross(u.Vector(0, 0, 1)).normal()
+        left = []
+        for n in range(ROW["keep"] + 1):
+            now = hand.get_editor_property("DrawerCurrent")
+            t = things[FINDS[now]["id"]]
+            look_at(u.MathLibrary.transform_location(t.get_actor_transform(), u.Vector(*CARRY[FINDS[now]["id"]]["grab"]["centre"])))
+            yield from frames(.3)
+            yield from key("E", .5)
+            require(hand.get_editor_property("Held") == tags.index(FINDS[now]["id"]), "E must take the new find")
+            spot = pawn.get_actor_location() + outward * 80 + side * (20 * n - 30)
+            look_at(u.Vector(spot.x, spot.y, 2))
+            yield from frames(.3)
+            yield from key("E", .6)
+            require(hand.get_editor_property("Held") == -1 and t.get_actor_location().z < 20, "E must put the new find down")
+            left.append(now)
+            yield from frames(.5)
+            yield from use(DRAWER, False)
+            yield from use(DRAWER, True)
+        places, homes = hand.get_editor_property("ItemPlaces"), hand.get_editor_property("ItemHomeSlots")
+
+        def at_home(j):
+            i = tags.index(FINDS[j]["id"])
+            return places[i] == homes[i]
+        first = things[FINDS[left[0]]["id"]]
+        kept = {"step": "kept out", "left": left, "keep": ROW["keep"], "firstHome": at_home(left[0]),
+                "firstHidden": first.get_editor_property("hidden"), "othersOut": [not at_home(j) for j in left[1:]],
+                "out": list(hand.get_editor_property("DrawerOut"))}
+        result["play"].append(kept)
+        require(kept["firstHome"] and kept["firstHidden"] and all(kept["othersOut"]) and len(kept["out"]) == ROW["keep"],
+                "Only keep finds may lie elsewhere: the oldest goes back to its slot, out of sight")
         yield from use(DRAWER, False)
         yield from use(FLAP, False)
         described = stats.call_method("Describe")

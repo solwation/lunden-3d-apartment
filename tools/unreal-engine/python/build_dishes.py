@@ -476,12 +476,27 @@ def build_functions(bp):
 
 def clean_up(bp):
     """#2837: CleanUp(Everything): the chat's cleaning codes (src/cheatclean.js cleanHome): every used or dirty thing
-    clean, saved (Commit). The web also sends the things it just washed back home: not here yet."""
+    clean, saved (Commit), and sent back to its own free slot (BPC_LundenHand.SendHome; #3354: the web's dirtyDishes go
+    home). A glass that kept its drink (build_drinks.py's CleanUp, before this one, empties every other) stays where it
+    is, as the web's full glass; the cups keep their place."""
+    hand_class = pp.class_path(HAND)
     g, _ = pp.function(bp, "CleanUp", [("Everything", pp.BOOL)])
     g.branch(g.get("Ready"))
+    hand = g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"), ComponentClass=hand_class)
+    g.branch(is_valid(g, hand))
+    typed_hand = pp.cast_component(g, hand, HAND)
+    saved = g.pure(PROFILE + ":LoadSave", result="Save")
+    g.branch(is_valid(g, saved))
     level, i, _ = g.loop(g.get("Levels"))
     g.branch(g.op("Greater_IntInt", A=level, B=0))
     g.run(ME + "Commit", Index=i, Level=0)
+    g.branch(g.op("Not_PreBool", A=g.pure(A + "Array_Contains", TargetArray=g.get("CupIndices"), ItemToFind=i)))
+    tag = g.item(g.get("ItemTags"), i)
+    drink = g.node_of(MAP + "Map_Find", TargetMap=g.get(SAVE_MAP, DATA, saved),
+                      Key=g.pure(S + "Concat_StrStr", A=MILK_KEY, B=g.pure(S + "Conv_NameToString", InName=tag)))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=pp.out(drink, "ReturnValue"),
+                                         B=g.op("Greater_DoubleDouble", A=pp.out(drink, "Value"), B=0.5))))
+    g.run(hand_class + ":SendHome", target=typed_hand, Item=tag)
 
 
 def build(spec):

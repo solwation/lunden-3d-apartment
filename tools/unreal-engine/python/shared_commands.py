@@ -5,7 +5,8 @@ RunLine(Line) -> Local: a line that starts with "/" or is one of CODES never rea
 answer is shown as the chat's notice:
 - the clock: the room's clock through the launcher (`shared tm <hour>`, RoomClock.Set), as the web's timeSync.local;
 - the home's lamps: every switch and small lamp in L1007 (src/lights.js setAll); the visited flats keep theirs;
-- the held thing: at the spot E would put it down, else back home (a stored thing always to its slot).
+- the held thing: a stored one back into its own slot (BPC_LundenHand.SendHome), a loose one, or one whose slot is
+  taken, at the feet (#3354).
 - the chat's own commands (src/chat.js `command`): `/tysta namn` hides that player's lines, figure talk and "skriver…" here
   until the game restarts (by name, lowercase; "Anonym" hides every nameless one), `/tysta` lists, `/prata namn` / `/prata`
   undoes one / all. Nothing is sent or stored (MuteLine, IsMuted, ShownTyping; ReadRoomEvent asks IsMuted).
@@ -16,8 +17,8 @@ answer is shown as the chat's notice:
   plan, but the editor's Python cannot make a Blueprint implement one and the project has no C++ module; the casts sit
   here, in one list.) The smaller code: crumbs and dust, the dishcloth, the dishes and glasses, the pan, the bins and bags,
   the glasses' drinks and the empty milk carton, and both stop the dishwasher's programme (cleanHome's dishProg.cancel,
-  #2892, before the dishes); the larger one also the laundry and the beds, and puts the hall's floor items away. Not yet: the cups
-  (no dirt in Unreal) and sending washed things home.
+  #2892, before the dishes); the larger one also the laundry and the beds, and puts the hall's floor items away. What was just
+  washed goes back to its own free slot (#3354: dishes, glasses and the pan; cups keep their place).
 - `jetpack` and `spiderman` (src/main.js cheats): the feature's own Cheat() puts it on and gives the answer (WORN;
   #3232, #2837).
 A code whose feature is not built says so (NOT_YET), and anything else gets the web's own refusal.
@@ -135,13 +136,18 @@ def build(bp, me, with_hand):
         held = g.get("Held", hc, hand)
         empty = g.branch(g.op("GreaterEqual_IntInt", A=held, B=0))
         g.fork(empty, 450).ret(Answer="Händerna är redan fria.")
-        loose = g.op("Less_IntInt", A=g.item(g.get("ItemSizes", hc, hand), held), B=0)
-        home = g.branch(g.op("BooleanAND", A=loose, B=g.get("PlaceValid", hc, hand)))
-        g.run(hc + ":Release", hand, Location=g.get("PlaceLocation", hc, hand), Rotation=g.get("PlaceRotation", hc, hand), Returned=False)
+        # #3354: a stored thing back into its own slot (life items' putBack); a loose one, or one whose slot is taken, at
+        # the feet (placeAt / putBack({feet})), turned as the player
+        loose = g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("ItemSizes", hc, hand), held), B=0))
+        sent = g.node_of(hc + ":SendHome", hand, Item=g.item(g.get("ItemTags", hc, hand), held))
+        taken = g.branch(pp.out(sent, "Sent"))
         g.ret(Answer="Föremålet undanlagt. Händerna fria.")
-        g = g.fork(home, 900)
-        g.run(hc + ":Release", hand, Location=g.item(g.get("HomeLocation", hc, hand), held),
-              Rotation=g.item(g.get("HomeRotation", hc, hand), held), Returned=True)
+        g = merge(g, [loose, taken], 900)
+        who = pp.owner_character(g)
+        half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=g.get("CapsuleComponent", "/Script/Engine.Character", target=who))
+        feet = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=who),
+                    B=g.op("MakeVector", X=0.0, Y=0.0, Z=half))
+        g.run(hc + ":Release", hand, Location=feet, Rotation=g.pure("Actor:K2_GetActorRotation", target=who), Returned=False)
         g.ret(Answer="Föremålet undanlagt. Händerna fria.")
     else:
         g.ret(Answer=NOT_YET)
