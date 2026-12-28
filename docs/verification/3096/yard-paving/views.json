@@ -1,0 +1,46 @@
+[
+  {
+    "id": "yard-aisle",
+    "label": "Cykelställets ljusare plattor",
+    "x": -55.86,
+    "z": 4.71,
+    "yawDeg": 66,
+    "pitchDeg": -36,
+    "feetY": 0,
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "unreal": {
+      "eyeCm": [
+        -5586,
+        471,
+        162
+      ],
+      "yaw": -156,
+      "pitch": -36
+    }
+  },
+  {
+    "id": "yard-boundary",
+    "label": "Gårdsgången och gränsen till cykelställen",
+    "x": -55.52,
+    "z": -0.62,
+    "yawDeg": 163,
+    "pitchDeg": -36,
+    "feetY": 0,
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "unreal": {
+      "eyeCm": [
+        -5552,
+        -62,
+        162
+      ],
+      "yaw": 107,
+      "pitch": -36
+    }
+  }
+]
