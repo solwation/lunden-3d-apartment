@@ -8085,7 +8085,9 @@ The rest of the web's table (`src/billiards.js`, `src/playroomcues.js`, `src/pla
   door, open while `HasCue` is false), so the HUD shows "Hämta en kö i stället först" (`build_ui.py` UpdateUsePrompt) and E
   does nothing, as the web's blocked target. Otherwise the table is a simple action (#3154: only the dot). A refused stroke
   and the room's refusal show on the web's badge (`WBP_LundenBasketBadge`, `Notice`, 2.6 s). The board's last line is the
-  web's again: the seat or "Stöt genom att sikta på biljardbordet".
+  web's again: the seat or "Stöt genom att sikta på biljardbordet". The board uses the web's row positions, larger
+  headings and amber scores. Free play centres the total; 8-ball puts each score under its player's name. Long labels
+  fit the available width, including names supplied by the room (#3097).
 - **The power meter.** `WBP_LundenCuePower` shows "Kraft", the bar, "NN %" and "E stöt · Esc avbryt" low in the middle
   while a stroke charges, and goes when it is struck or cancelled. The controller ticks while the game is paused only
   to cancel a charge (the web's Esc frees the mouse and cancels) and keep the HUD right. *Deviations:* one amber fill instead

@@ -84,7 +84,7 @@ def games_live():
                 "winner": get("Winner"), "message": str(get("Message")), "seats": list(get("Seats")), "rolling": get("InShot"),
                 "hasCue": get("HasCue"), "cue": get("CueIndex"), "taken": [bool(x) for x in get("CueTaken")],
                 "active": [bool(x) for x in get("Active")], "positions": [[p.x, p.y] for p in get("Positions")],
-                "board": str(get("BoardText").get_editor_property("text"))}
+                "board": "\n".join(str(row.get_editor_property("text")) for row in get("BoardRows"))}
 
     def photo(name):
         target = OUT / (name + ".png")

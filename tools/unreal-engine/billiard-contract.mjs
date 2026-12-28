@@ -189,7 +189,7 @@ export function contract() {
       return out; })(),
     pockets: base.pockets,
     colours: [0xf3f0e5, 0xe8b72b, 0x265bb6, 0xb92528, 0x643d83, 0xdf762a, 0x247046, 0x7e292e, 0x17191a],
-    board: { face, size: [cm(D.width), cm(D.height)], buttons: { mode: button(-1), rack: button(1) },
+    board: { face, ui: D.ui, size: [cm(D.width), cm(D.height)], buttons: { mode: button(-1), rack: button(1) },
       buttonSize: [cm(D.width / 2 - D.rim), cm(D.height * D.buttonHeight)] },
     cueRack: { center: webToUnreal([R.x + CR.x - 0.045, CR.y, R.z + CR.z]), size: [cm(0.09), cm(CR.w), cm(CR.h)] },
     texts: { modes: MODE_NAMES, noCue: 'Hämta en kö i stället först', over: 'Spelet är slut – ställ upp en ny omgång på tavlan',

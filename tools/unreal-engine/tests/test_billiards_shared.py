@@ -200,7 +200,7 @@ def billiards_shared():
         return worst
 
     def board():
-        return str(ctrl.get_editor_property("BoardText").get_editor_property("text"))
+        return "\n".join(str(row.get_editor_property("text")) for row in prop("BoardRows"))
 
     def packets():
         out = []

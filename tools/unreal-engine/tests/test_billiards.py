@@ -135,6 +135,28 @@ def billiards():
     def prop(name):
         return ctrl.get_editor_property(name)
 
+    def check_board(eight):
+        ui, width = CONTRACT["board"]["ui"], CONTRACT["board"]["size"][0]
+        rows = list(prop("BoardRows"))
+        title, mode, left_name, right_name, left_score, right_score, total, message, seat = rows
+        column_width = width * (.5 - 2 * ui["pad"])
+        title_width = width * (1 - 2 * ui["pad"])
+        for row in rows:
+            limit = column_width if row in (left_name, right_name, left_score, right_score) else title_width
+            if row.get_text_local_size().y > limit + .02:
+                raise RuntimeError(f"Billiard board row wider than its space: {row.get_editor_property('text')}")
+        for left, right in ((left_name, right_name), (left_score, right_score)):
+            a, b = left.get_world_location(), right.get_world_location()
+            if abs(a.y - b.y - width / 2) > .05 or abs(a.z - b.z) > .05:
+                raise RuntimeError(f"Player columns misplaced: {a}, {b}")
+        labels = [str(row.get_editor_property("text")) for row in rows]
+        if eight:
+            if not all(labels[2:6]) or labels[6] or title.get_editor_property("world_size") <= mode.get_editor_property("world_size"):
+                raise RuntimeError(f"Expected two named player scores and a prominent title: {labels}")
+        elif any(labels[2:6]) or not labels[6].startswith("Sänkta bollar:"):
+            raise RuntimeError(f"Expected the free-play total: {labels}")
+        return labels
+
     def vec2(v):
         return [v.x, v.y]
 
@@ -396,6 +418,9 @@ def billiards():
         # 4. E on the board's left half: 8-boll
         for label, point in (("west of the table", pt(-150, -60)), ("board", pt(-200, -183))):
             yield from reach(point, label)
+        result["boardFree"] = check_board(False)
+        yield from face(u.Vector(*CONTRACT["board"]["face"]))
+        yield from photo("board-free")
         yield from face(picks["mode"].get_actor_location())
         yield from use(picks["mode"])
         if prop("Mode") != 1 or prop("Message") != "Spelare 1 inleder" or not all(prop("Active")):
@@ -423,6 +448,7 @@ def billiards():
             yield from reach(point, label)
         yield from face(pt(-288, -183, 125))
         yield from frames(.2)
+        result["boardEight"] = check_board(True)
         yield from photo("round-over")
 
         # 6. The finished table refuses a stroke; "Ny omgång" racks a new round

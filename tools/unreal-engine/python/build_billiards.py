@@ -65,7 +65,7 @@ VARIABLES = {
     # the table in the world
     "Centre": pp.VEC, "AxisX": pp.VEC, "AxisZ": pp.VEC, "BallActors": pp.array(objects(u.Actor)), "Cue": objects(u.Actor),
     "TablePick": objects(u.Actor),
-    "BoardText": objects(u.TextRenderComponent), "ModeText": objects(u.TextRenderComponent),
+    "BoardRows": pp.array(objects(u.TextRenderComponent)), "ModeText": objects(u.TextRenderComponent),
     # play
     "InShot": pp.BOOL, "Acc": pp.REAL, "StrokeT": pp.REAL, "StrokePull": pp.REAL, "StrokeOrigin": pp.VEC, "StrokeDir": pp.VEC,
     "AimDir": pp.VEC, "Charging": pp.BOOL, "ChargeT": pp.REAL, "ChargeOff": pp.REAL, "HasCue": pp.BOOL, "LastPower": pp.REAL,
@@ -76,7 +76,7 @@ VARIABLES = {
     "BadgeT": pp.REAL, "BadgeText": pp.STRING, "MeterShown": pp.INT,
     **rules.VARIABLES, **share.VARIABLES,
 }
-EDITABLE = ("Rack", "RespotSpots", "Pockets", "Centre", "AxisX", "AxisZ", "BallActors", "Cue", "TablePick", "BoardText",
+EDITABLE = ("Rack", "RespotSpots", "Pockets", "Centre", "AxisX", "AxisZ", "BallActors", "Cue", "TablePick", "BoardRows",
             "ModeText", "NoGroups", "AllRemaining", "NoScores", "Groups", "Remaining", "PlayerScores", "Winner", "Message")
 
 
@@ -359,7 +359,30 @@ def cue_graph(bp, base, c, table):
     g.run(base + "PlaceCue", Target=g.get("Cue"), Origin=origin, Dir=d, Back=back)  # (billiard_peers.py, #3002)
 
 
-def board_graph(bp, base, texts):
+# Keys match the rows assembled by DrawBoard. Positions and type sizes come from the web canvas.
+BOARD_ROWS = (
+    ("title", .5, "titleY", "titleSize", (243, 240, 229)),
+    ("mode", .5, "modeY", "textSize", (184, 216, 211)),
+    ("name1", .25, "nameY", "textSize", (184, 216, 211)),
+    ("name2", .75, "nameY", "textSize", (184, 216, 211)),
+    ("score1", .25, "scoreY", "scoreSize", (255, 229, 161)),
+    ("score2", .75, "scoreY", "scoreSize", (255, 229, 161)),
+    ("total", .5, "scoreY", "scoreSize", (255, 229, 161)),
+    ("message", .5, "messageY", "textSize", (184, 216, 211)),
+    ("seat", .5, "seatY", "textSize", (184, 216, 211)),
+)
+
+
+def board_graph(bp, base, texts, board):
+    g, p = pp.function(bp, "DrawLine", [("Row", objects(u.TextRenderComponent)), ("Label", pp.STRING), ("Width", pp.REAL)])
+    g.run("TextRenderComponent:K2_SetText", p["Row"], Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Label"]))
+    g.run("TextRenderComponent:SetXScale", p["Row"], Value=1)
+    bounds = g.pure("TextRenderComponent:GetTextLocalSize", p["Row"])
+    natural_width = pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=bounds), "Y")
+    fit = physics.f(g, "Divide", A=p["Width"], B=g.op("FMax", A=natural_width, B=1))
+    g.run("TextRenderComponent:SetXScale", p["Row"], Value=g.op("FMin", A=1, B=fit))
+
+
     g, _ = pp.function(bp, "DrawBoard")
     g.set("Dirty", False)
     g.run(base + "Score")
@@ -378,17 +401,19 @@ def board_graph(bp, base, texts):
         points = join(g, "Poäng: ", rules.num(g, g.item(g.get("PlayerScores"), i)), " / 7 ", label)
         return rules.pick(g, "Grupp ej vald", points, rules.eq(g, group, 0))
 
-    players = join(g, seat(0), ": ", score(0), "    ", seat(1), ": ", score(1))
     total = join(g, "Sänkta bollar: ", rules.num(g, g.get("Total")), " / 15")
-    seat = share.seat_hint(g)
-    idle = rules.pick(g, join(g, texts["seat"], rules.num(g, g.op("Add_IntInt", A=seat, B=1))),
-                      "Stöt genom att sikta på biljardbordet", g.op("GreaterEqual_IntInt", A=seat, B=0))
-    # #3000: the web's last line (drawBoard): the charge is the HUD's meter and a refusal the badge
-    text = join(g, title, "\n", mode_line, "\n", rules.pick(g, players, total, eight), "\n", g.get("Message"), "\n", idle)
-    g.run("TextRenderComponent:K2_SetText", g.get("BoardText"), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=text))
+    mine = share.seat_hint(g)
+    idle = rules.pick(g, join(g, texts["seat"], rules.num(g, g.op("Add_IntInt", A=mine, B=1))),
+                      "Stöt genom att sikta på biljardbordet", g.op("GreaterEqual_IntInt", A=mine, B=0))
+    labels = {"title": title, "mode": mode_line, "message": g.get("Message"), "seat": idle, "total": rules.pick(g, "", total, eight)}
+    for i in range(2):
+        labels[f"name{i+1}"] = rules.pick(g, seat(i), "", eight)
+        labels[f"score{i+1}"] = rules.pick(g, score(i), "", eight)
+    for i, (key, x, *_) in enumerate(BOARD_ROWS):
+        width = board["size"][0] * ((1 if x == .5 else .5) - 2 * board["ui"]["pad"])
+        g.run(base + "DrawLine", Row=g.item(g.get("BoardRows"), i), Label=labels[key], Width=width)
     modes = rules.pick(g, texts["modes"]["eight"], texts["modes"]["free"], eight)
-    g.run("TextRenderComponent:K2_SetText", g.get("ModeText"),
-          Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=join(g, "Läge: ", modes)))
+    g.run(base + "DrawLine", Row=g.get("ModeText"), Label=join(g, "Läge: ", modes), Width=board["buttonSize"][0])
 
 
 def play_graphs(bp, base, c, texts):
@@ -663,7 +688,7 @@ def make_controller(contract):
     aim_graph(bp, c["reach"] * 100)
     billiard_peers.install(bp, base, c, table)  # #3002 (before DrawCue, which calls PlaceCue and SendCue)
     cue_graph(bp, base, c, table)
-    board_graph(bp, base, texts)
+    board_graph(bp, base, texts, contract["board"])
     play_graphs(bp, base, c, texts)
     advance_tail(bp, base)
     hud_graphs(bp, base, contract, door)
@@ -745,7 +770,12 @@ def install(world, actors, contract, cls, door, sounds):
     # the board (facing east into BILJARD) and its two buttons
     face = u.Vector(*board["face"])
     east = yaw(0)
-    main = text(actors, (face.x, face.y, face.z + 7), east, 3.6, "Billiard board")
+    width, height = board["size"]
+    ui = board["ui"]
+    rows = []
+    for key, x, y_key, size_key, colour in BOARD_ROWS:
+        at = (face.x, face.y + (.5 - x) * width, face.z + (.5 - ui[y_key]) * height)
+        rows.append(text(actors, at, east, height * ui[size_key], "Billiard board " + key, colour))
     for key, colour in (("mode", 0x375b51), ("rack", 0x375b51)):
         at = u.Vector(*board["buttons"][key])
         plate = actors.spawn_actor_from_class(u.StaticMeshActor, at - u.Vector(0.3, 0, 0))
@@ -755,8 +785,8 @@ def install(world, actors, contract, cls, door, sounds):
         plate.static_mesh_component.set_material(0, material(colour))
         plate.static_mesh_component.set_collision_profile_name("NoCollision")
         plate.set_actor_scale3d(u.Vector(.004, board["buttonSize"][0] / 100, board["buttonSize"][1] / 100))
-    mode_text = text(actors, board["buttons"]["mode"], east, 3.4, "Billiard board mode")
-    rack_text = text(actors, board["buttons"]["rack"], east, 3.4, "Billiard board rack")
+    mode_text = text(actors, board["buttons"]["mode"], east, height * ui["textSize"], "Billiard mode button", (255, 255, 255))
+    rack_text = text(actors, board["buttons"]["rack"], east, height * ui["textSize"], "Billiard rack button", (255, 255, 255))
     rack_text.set_text(u.Text("Starta / Ny omgång"))
     # the ordinary E targets: the table top, the board's two halves and the cue rack
     rail = table["railCm"]
@@ -794,7 +824,7 @@ def install(world, actors, contract, cls, door, sounds):
     controller.set_editor_properties({
         "Rack": [u.Vector(x, z, 0) for x, z in contract["rack"]], "RespotSpots": [u.Vector(x, z, 0) for x, z in contract["respot"]],
         "Pockets": [u.Vector(x, z, 0) for x, z in contract["pockets"]], "Centre": centre, "AxisX": ax, "AxisZ": az,
-        "BallActors": balls, "Cue": cue, "TablePick": proxies["table"], "BoardText": main, "ModeText": mode_text,
+        "BallActors": balls, "Cue": cue, "TablePick": proxies["table"], "BoardRows": rows, "ModeText": mode_text,
         "Sounds": sounds, "HitTimes": [-1e9] * len(sounds), "HeldCue": held, "TableDoor": doors["table"], "CueState": state,
         "RemoteCues": remote, "RemotePulls": [0.0] * billiard_peers.REMOTE,
         "NoGroups": [0, 0], "AllRemaining": [False] + [True] * 15, "NoScores": [0, 0], "Groups": [0, 0],
@@ -814,6 +844,8 @@ def validate(actors, contract, cls):
         raise RuntimeError(f"Expected one billiards controller, 16 balls and 4 picks, found {len(controllers)}, {len(balls)}, {len(picks)}")
     if len(controllers[0].get_editor_property("Rack")) != 16 or len(controllers[0].get_editor_property("Pockets")) != 6:
         raise RuntimeError("The billiards controller differs from the contract")
+    if len(controllers[0].get_editor_property("BoardRows")) != len(BOARD_ROWS):
+        raise RuntimeError("The billiards scoreboard is missing text rows")
     u.log(f"LUNDEN_BILLIARDS_OK balls=16 picks=4 respot={len(contract['respot'])} fixtures={len(contract['physics'])}")
 
 
