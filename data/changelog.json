@@ -1,4 +1,5 @@
 [
+  {"id": 2452, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ser skärmbilden i en felanmälan ut som det du ser på skärmen, utan svarta skuggor.", "issues": [3050]},
   {"id": 2451, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet ser klubbhusets spelrum ut som på webben, med spelaffischer, mönstrad matta, datorer med fläktar bakom glaset, figurer på hyllorna och sexkantiga lyspaneler, och golven har brädor.", "issues": [3205, 3209]},
   {"id": 2450, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet bäddar E den obäddade sängen igen i stället för att lägga dig i den.", "issues": [3375]},
   {"id": 2449, "date": "2026-12-28", "text": "Cyklarna i gårdens ställ svänger nu styre och framhjul när du cyklar på dem.", "issues": [3377]},
