@@ -1,0 +1,75 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "pony": "Zoey",
+ "checks": [
+  {
+   "check": "the paddock grass stands in the field",
+   "ok": true,
+   "tufts": 8502
+  },
+  {
+   "check": "grazing crops the tufts at her muzzle",
+   "ok": true,
+   "tufts": 11,
+   "before": 11.0,
+   "after": 0.0
+  },
+  {
+   "check": "grazing tears the grass now and then",
+   "ok": true,
+   "tears": 5,
+   "heard": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "check": "no vapour on a mild day",
+   "ok": true,
+   "puffs": 0
+  },
+  {
+   "check": "silent beyond the range",
+   "ok": true,
+   "heard": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "check": "hoof beats while walking",
+   "ok": true,
+   "steps": 8
+  },
+  {
+   "check": "a greeting nicker when she looks up",
+   "ok": true,
+   "nickers": 1,
+   "greet": 45.0
+  },
+  {
+   "check": "an exhale is six puffs at the muzzle",
+   "ok": true,
+   "emitted": 6,
+   "cmFromHeadBone": 53.8,
+   "cmAheadOfBody": 135.2,
+   "alpha": 0.86
+  },
+  {
+   "check": "she breathes out every few seconds",
+   "ok": true,
+   "exhales": 3
+  }
+ ],
+ "problems": []
+}

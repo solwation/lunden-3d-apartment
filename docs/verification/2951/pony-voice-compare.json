@@ -1,0 +1,48 @@
+{
+ "snort": {
+  "peakDb": -0.45,
+  "rmsDb": 0.23,
+  "envelopeCorrelation": 0.9974,
+  "envelopeMaxGapDb": 1.8,
+  "audibleEndS": 0.4,
+  "centroidWebHz": 1684,
+  "centroidOursHz": 1656
+ },
+ "nicker": {
+  "peakDb": 1.6,
+  "rmsDb": 1.28,
+  "envelopeCorrelation": 0.9963,
+  "envelopeMaxGapDb": 2.38,
+  "audibleEndS": 0.73,
+  "centroidWebHz": 774,
+  "centroidOursHz": 745
+ },
+ "step": {
+  "peakDb": 0.67,
+  "rmsDb": 0.11,
+  "envelopeCorrelation": 0.9995,
+  "envelopeMaxGapDb": 0.25,
+  "audibleEndS": 0.07,
+  "centroidWebHz": 112,
+  "centroidOursHz": 113
+ },
+ "shuffle": {
+  "peakDb": 1.08,
+  "rmsDb": 0.09,
+  "envelopeCorrelation": 0.999,
+  "envelopeMaxGapDb": 0.87,
+  "audibleEndS": 0.38,
+  "centroidWebHz": 116,
+  "centroidOursHz": 120
+ },
+ "tear": {
+  "peakDb": -2.87,
+  "rmsDb": -0.53,
+  "envelopeCorrelation": 0.9825,
+  "envelopeMaxGapDb": 1.64,
+  "audibleEndS": 0.07,
+  "centroidWebHz": 2808,
+  "centroidOursHz": 2751
+ },
+ "problems": []
+}
