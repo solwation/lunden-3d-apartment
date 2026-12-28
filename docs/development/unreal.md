@@ -1699,7 +1699,9 @@ too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in t
   at the world origin) and maps every lie spot of `spawn.rest` to its unit (a bunk's berth by the spot's index, as
   `rest.onBegin`). At BeginPlay `Restore()` waits for the nodes' actors and the profile, adds a hidden overlay
   StaticMeshComponent (world identity, no collision) to each node's actor and reads the profile's rumpled units
-  (`KitchenValues` `l1007.bed.rumpled.<unit id>`, as the web keeps `x.beds` in the home record). `Apply()` hides a
+  (`KitchenValues` `l1007.bed.rumpled.<unit id>`, as the web keeps `x.beds` in the home record). Until every duvet node's actor
+  is there the component is not `Ready`: no rest rumples and E always lies down, so rebuild it whenever a new export renumbers
+  the beds' nodes (#3375: the asset waited for `__28`, the level had `__23`). `Apply()` hides a
   rumpled unit's nodes and shows their overlays with the node's material of the moment. `Watch()` (0.1 s) rumples the
   unit whose lie spot a rest begins on. `BPC_LundenRest.Use()` asks `TryMake(Index)` with the picked spot before lying
   down: on a rumpled unit with an empty hand E starts the web's makeBed (1.4 s, further presses ignored), and
