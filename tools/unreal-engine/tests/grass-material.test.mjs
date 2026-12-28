@@ -42,11 +42,15 @@ for (const [name, spec] of instances) {
 }
 const lawn = table.materials['/Game/Lunden/Materials/MI_LundenGrassLawn'];
 assert.equal(lawn.params.Color.toLowerCase(), '#' + GRASS.summer.toString(16).padStart(6, '0'), 'the lawn colour is GRASS.summer');
-// #2441: the site terrain's river-bed mud (src/grass.js grassMaterial's bed variant) on the lawn instance only, with the
+// #2441: the site terrain's river-bed mud (src/grass.js grassMaterial's bed variant) on the lawn and terrain instances only, with the
 // web's own bedTone patches in the master's code (the export's COLOR_0 red = 1 - bedMud)
-assert.equal(lawn.params.BedColor?.toLowerCase(), '#' + MUSSELS.bed.color.toString(16).padStart(6, '0'), 'the lawn instance mixes MUSSELS.bed.color in');
-assert.equal(lawn.params.BedWeight, 1, 'the lawn instance reads the terrain\'s bed share');
-for (const [name, spec] of instances) if (spec !== lawn) assert.ok(!spec.params.BedWeight, `${name} has no river bed`);
+// #2784: the site terrain has its own instance (its snow is the old whole-material switch), with the same bed
+const beds = [lawn, table.materials['/Game/Lunden/Materials/MI_LundenGrassTerrain']];
+for (const spec of beds) {
+  assert.equal(spec.params.BedColor?.toLowerCase(), '#' + MUSSELS.bed.color.toString(16).padStart(6, '0'), 'the instance mixes MUSSELS.bed.color in');
+  assert.equal(spec.params.BedWeight, 1, 'the instance reads the terrain\'s bed share');
+}
+for (const [name, spec] of instances) if (!beds.includes(spec)) assert.ok(!spec.params.BedWeight, `${name} has no river bed`);
 const tone = fs.readFileSync(path.join(here, '../../../src/grass.js'), 'utf8').match(/float bedTone = ([^;]+);/)?.[1];
 assert.ok(tone, 'src/grass.js has its bedTone');
 const hlsl = fs.readFileSync(path.join(here, '../python/build_materials.py'), 'utf8');
