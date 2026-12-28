@@ -1,0 +1,31 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "phase": "discover",
+  "frameMsWithoutPhoto": {
+    "frames": 32,
+    "medianMs": 47.0,
+    "maxMs": 110.0
+  },
+  "lookToSavedPhotoMs": 3546.9999999913853,
+  "profileA": "7f7d43a8-42da-d5e8-3b0a-25a19e1cfdb5",
+  "profileB": "2618e59a-4bad-e376-e3d5-b697e590c6f4",
+  "photo": {
+    "size": [
+      320,
+      240
+    ],
+    "bytes": 307254,
+    "sampledColours": 1045,
+    "sha256": "a408d42435be57a32fe47042d72cdce1dae3472dc3e52143243f54c39eb3b51f"
+  },
+  "maxObservedFrameMs": 125.0,
+  "frameMsDuringPhoto": {
+    "frames": 51,
+    "medianMs": 63.0,
+    "maxMs": 125.0
+  },
+  "viewport": [
+    1280,
+    720
+  ]
+}

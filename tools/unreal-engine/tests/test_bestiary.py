@@ -41,6 +41,12 @@ def wait_for(predicate, seconds, what):
     raise RuntimeError(f"Timed out waiting for {what}")
 
 
+def frame_stats(ticks):
+    """#2972: the frame intervals between successive ticks (ms): count, median and longest."""
+    gaps = sorted((b - a) * 1000 for a, b in zip(ticks, ticks[1:]))
+    return {"frames": len(gaps), "medianMs": round(gaps[len(gaps) // 2], 1), "maxMs": round(gaps[-1], 1)} if gaps else None
+
+
 def advance(world, seconds):
     until = u.GameplayStatics.get_time_seconds(world) + seconds
     yield from wait_for(lambda: u.GameplayStatics.get_time_seconds(world) >= until, seconds + 15, "PIE observation ticks")
@@ -198,7 +204,12 @@ def run():
             hidden = yield from settle(world, lambda: cat.get_editor_property("hidden"), 3.5)  # (UpdateWeather runs once a second)
             assert hidden, f"Kanel not hidden in rain: sky Rain {sky.get_editor_property('Rain')}, cat {cat.get_name()}"
             aim(pawn, pc, cat)
-            yield from advance(world, 1.7)
+            # #2972: the frame time with the book watching but no photo, to tell a photo hitch from a slow editor
+            ticks, until = [], u.GameplayStatics.get_time_seconds(world) + 1.7
+            while u.GameplayStatics.get_time_seconds(world) < until:
+                ticks.append(time.monotonic())
+                yield
+            result["frameMsWithoutPhoto"] = frame_stats(ticks)
             assert not kanel_seen(profile), "Kanel should not be discovered while hidden in rain"
 
             aim(pawn, pc, cat, away=True)
@@ -237,6 +248,7 @@ def run():
             assert is_seen(panel) and has_photo(panel)
             result.update(profileA=profile, profileB=active_call("CreatePlayer", "Djurbok test B"), photo=proof)
             result["maxObservedFrameMs"] = max((b - a) * 1000 for a, b in zip(samples, samples[1:])) if len(samples) > 1 else None
+            result["frameMsDuringPhoto"] = frame_stats(samples)
             result["viewport"] = yield from capture(world, pc, "profile-a-discover")
         else:
             assert profile == before["profileA"] and is_seen(panel), "A's discovery did not survive process restart"
