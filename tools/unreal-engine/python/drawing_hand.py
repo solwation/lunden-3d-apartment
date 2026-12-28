@@ -30,6 +30,8 @@ with its top towards the viewer, at most DRAWING.maxPosted are up ("Det får int
 först"), and the drawing's level is the one it is on. A change the Worker cannot take now is sent again by the
 launcher's DrawingBridge (local first, src/cloud.js).
 """
+import math
+
 import unreal as u
 
 import player_parts as pp
@@ -75,6 +77,22 @@ GHOST_LIFT = LIFT + STEP * 10  # posters.js showGhost: D.lift + D.step * 10
 SAY_FULL_EVERY = 2.4  # the web keeps the full-wall text while aimed; said again just inside the badge line's 2.6 s (our pick)
 HELD = (42.0, 5.0, -17.0)  # DRAWING.held (x right .05, y up -.17, z -.42 forward) in the camera's X forward frame
 HELD_SCALE = 0.62  # HeldDrawing's plane is 0.62 of the sheet
+HELD_TURN = (-0.35, 0.06)  # HeldDrawing model.rotation.set(-0.35, 0, 0.06): the tilt about the view's x, then the roll
+
+
+def held_axes():
+    """#2858: HeldDrawing's plane axes in the camera's X forward, Y right, Z up frame. three.js Euler XYZ (tilt, 0, roll)
+    turns the plane by Rx(tilt) Rz(roll); its width (x) and normal (z), from the web's x right, y up, z back."""
+    tilt, roll = HELD_TURN
+    width = (math.cos(roll), math.sin(roll) * math.cos(tilt), math.sin(roll) * math.sin(tilt))
+    normal = (0.0, -math.sin(tilt), math.cos(tilt))
+    ours = lambda v: (-v[2], v[0], v[1])  # noqa: E731
+    return ours(width), ours(normal)
+
+
+# #2858: in the hand the web shows its poster canvas, paintPoster(img, 1) (the sheet, its edge and four strips of tape
+# seeded 1), stretched over the 0.62 plane of the sheet's size: the taped canvas, scaled to the sheet per axis.
+HELD_CANVAS = (HELD_SCALE * 600 / 652, HELD_SCALE * 424 / 476, HELD_SCALE)  # build_drawings PAPER_PX / (PAPER_PX + 2 MARGIN_PX)
 CRAYONS = ["#d8312e", "#f08a24", "#f2cf2b", "#43a047", "#2f6fd6", "#7b4bc4", "#f27bb3", "#8a5a3c", "#222222"]  # D.colors
 CRAYON_WIDTH = 9  # DRAWING.width
 PAPER = "#fbfaf5"  # Drawing.clear()
@@ -645,10 +663,11 @@ def _build(bp, me, drawing_path, door_tags, panel_path, poster_path=None, ball_p
         h.run("Actor:K2_AttachToActor", target=figure, ParentActor=camera(h), LocationRule="SnapToTarget",
               RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
         h.run("Actor:K2_SetActorRelativeLocation", target=figure, NewRelativeLocation=vec(h, HELD), bSweep=False, bTeleport=True)
-        facing = h.op("MakeRotFromXZ", X=h.op("MakeVector", X=0, Y=1, Z=0), Z=h.op("MakeVector", X=-1, Y=0, Z=0.35))
+        width, normal = held_axes()
+        facing = h.op("MakeRotFromXZ", X=vec(h, width), Z=vec(h, normal))
         h.run("Actor:K2_SetActorRelativeRotation", target=figure, NewRelativeRotation=facing, bSweep=False, bTeleport=True)
-        h.run("Actor:SetActorScale3D", target=figure, NewScale3D=vec(h, (HELD_SCALE,) * 3))
-        h.run(image + "SetTaped", target=figure, Taped=False, Seed=0.0)  # #2638: the tape stays behind
+        h.run("Actor:SetActorScale3D", target=figure, NewScale3D=vec(h, HELD_CANVAS))
+        h.run(image + "SetTaped", target=figure, Taped=True, Seed=1.0)  # #2858: paintPoster(img, 1), as the preview
         h.run("Actor:SetActorHiddenInGame", target=figure, bNewHidden=False)
         h.set("HeldFigure", figure)
         h.set("Holding", True)

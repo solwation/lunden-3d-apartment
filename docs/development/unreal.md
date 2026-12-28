@@ -1853,8 +1853,14 @@ with the door, and detaches a drawing moved back to a wall. A row for a door tha
 the web. A taped drawing is the web's poster canvas (`paintPoster`): `M_LundenDrawing` draws the paper, its thin edge
 and the four strips of tape from the web's seeded generator (Park-Miller seeded by `time`, so the strips match the
 web's) on a plane `TW × TH` = 652 × 476 px at `PPM` = 600 / `DRAWING.w`, blending in sRGB as the canvas does; the
-strips' overhang (alpha 0.62) is dithered (masked material). In the hand and on the desk only the sheet shows
-(`SetTaped`). #2855 ported the rest of `Posters.spot`: the export's `interaction.drawings` carries each level's wall
+strips' overhang (alpha 0.62) is dithered (masked material). On the desk only the sheet shows (`SetTaped`). #2858: in
+the hand the web's `HeldDrawing` shows `paintPoster(img, 1)` stretched over a plane 0.62 of the sheet's size, so the held
+figure shows the taped canvas with tape seed 1 (as the preview), scaled to that plane per axis (`HELD_CANVAS`), at
+`DRAWING.held` and turned by the web's `rotation.set(-0.35, 0, 0.06)` (`held_axes()`: the tilt, then the 0.06 rad roll).
+Deviation: the web draws the canvas's transparent margin black (its material ignores alpha) and currently its held sheet
+renders black altogether (a texture kept at its first, empty canvas's size); Unreal shows the margin transparent.
+`tests/test_held_drawing.py` (-WithRhi, `LUNDEN_HELD_DRAWING_CAPTURE=<png>`) checks the pose, scale, tape seed and
+picture and writes the view; `tests/capture-held-drawing-web.cjs` the web's. Results: [docs/verification/2858/](../verification/2858/). #2855 ported the rest of `Posters.spot`: the export's `interaction.drawings` carries each level's wall
 outlines, `DRAWING.wallGap`, `maxPosted` and the top bunk base's own material key (`_posterceiling`: it looks like white
 wood). A wall spot must lie within `wallGap` of an outline of its level facing that way (`OnWall`; a flat cupboard side
 is no wall), the top bunk's underside takes a drawing with its top towards the viewer (`up` in the record), the
