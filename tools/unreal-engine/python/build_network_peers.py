@@ -15,6 +15,7 @@ import peer_swim  # #2707
 import peer_held  # #2348
 import peer_phone  # #2348
 import peer_air
+import life_font  # #3081
 import peer_reach  # #2348
 import peer_ride  # #2704
 import peer_bell  # #3045
@@ -148,6 +149,8 @@ def visual_components(bp, rig):
         line.set_editor_property("world_size", BADGE_SIZE_CM)
         line.set_editor_property("text_render_color", u.Color(r=colour[0], g=colour[1], b=colour[2], a=255))
         line.set_editor_property("text", u.Text(""))
+        if name == "LifeTag" and life_font.font():  # #3081: the engine font has no heart
+            line.set_editor_property("font", life_font.font())
 
 
 def child_actor(g, rig):
@@ -185,7 +188,9 @@ def figure_graphs(bp, rig, look):
     g.branch(g.op("Not_PreBool", A=same))
     g.set("ShownLife", p["Life"])
     g.set("ShownScore", p["Score"])
-    for line, value in (("ScoreTag", p["Score"]), ("LifeTag", p["Life"])):
+    # #3081: the life row's font draws its heart on ¤ (life_font.py)
+    life = g.pure(S + "Replace", SourceString=p["Life"], From=life_font.HEART, To=life_font.STAND_IN, SearchCase="CaseSensitive")
+    for line, value in (("ScoreTag", p["Score"]), ("LifeTag", life)):
         g.run("TextRenderComponent:K2_SetText", g.get(line), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=value))
 
     # #2957: the avatar's arms round a carried cat (src/ghostcat.js GhostCat.hands): BPC_LundenLook's CarryCat and the cat's
@@ -742,6 +747,7 @@ def digest(rig, look, cat):
                             peer_knock.stamp_bytes() +  # #2348
                             peer_shot_hit.stamp_bytes() +  # #2348
                             Path(peer_air.__file__).read_bytes() +  # #2348
+                            Path(life_font.__file__).read_bytes() +  # #3081
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
                             bytes((bool(rig), bool(look), bool(cat)))).hexdigest()

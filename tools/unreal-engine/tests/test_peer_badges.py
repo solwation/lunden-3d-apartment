@@ -25,7 +25,7 @@ PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 NBSP = "\u00a0"
-u.AutomationScheduler.set_latent_command_timeout(120)
+u.AutomationScheduler.set_latent_command_timeout(170)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -43,7 +43,7 @@ def peer_badges():
     peer_class = u.load_class(None, PEER)
     RESULTS.mkdir(parents=True, exist_ok=True)
     saved = save_isolation.isolate()
-    deadline = time.monotonic() + 100
+    deadline = time.monotonic() + 150
     report = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "shots": {}, "tags": {}}
 
     def wait(reason):
@@ -149,6 +149,19 @@ def peer_badges():
         report["tags"]["reconnected"] = tags()
         yield from settle()
         yield from photo("03-reconnected")
+
+        # #3081: an armed encounter's life row ("❤ 10", PlayerRoom.cs PeerBadge) shows its heart: the row's own font has it
+        heart = "\u2764 10"  # (the row's font draws the heart on ¤, life_font.py)
+        write(snapshot([asa, bo], [("asa", heart, "20 p"), ("bo", "", "3 p")]))
+        yield from until({"asa": ["\u00a4 10", "Åsa", "20 p"], "bo": ["", "Bo", "3 p"]}, "showing Åsa's life row")
+        life, = [c for c in figures()["asa"].get_components_by_class(u.TextRenderComponent) if c.get_name() == "LifeTag"]
+        font = life.get_editor_property("font")
+        report["lifeFont"] = font.get_path_name() if font else None
+        if not font or font.get_name() != "F_LundenPeerLife":
+            raise RuntimeError(f"The life row does not use the heart font: {report['lifeFont']}")
+        report["tags"]["life"] = tags()
+        yield from settle()
+        yield from photo("04-life")
 
         # A launcher from before #2720 sends no tag rows: name and away only, as before.
         write("1\tself\n" + row("old", "Cia", 0))

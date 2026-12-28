@@ -5388,7 +5388,14 @@ above the capitals: Å lost its ring and Ä and Ö most of their dots. `sign_fon
 `Generated/Fonts` from the engine's own `Roboto-Bold.ttf` (Windows only, through GDI; elsewhere the engine's font stays, with
 a warning in the log). A builder that spawns a TextRender calls
 `sign_font.use(component)`; `tests/sign_font_test.py` (offline) fails for one that does not. The versioned
-name tags over other players (`build_network_peers.py`) and the Nerf score board (`build_nerf.py`) still use the engine's font.
+name tags over other players (`build_network_peers.py`) and the Nerf score board (`build_nerf.py`) still use the engine's font,
+except the name tag's life row (#3081): neither Roboto font has the heart of "❤ 10", and UE 5.8's offline import drew
+no glyph for U+2764 (nor U+2212) from any font that has it, while Latin-1 and U+0100/U+2022 came out. So `life_font.py`
+copies DejaVu Sans Bold (`tools/unreal-engine/ui-art/fonts`, Bitstream Vera licence) as "Lunden Heart" with ¤ (U+00A4)
+mapped to its heart (`heart_ttf`: only the cmap and name tables change), makes the versioned `Network/F_LundenPeerLife`
+from it the same way, and `build_network_peers.py` gives it to `LifeTag` and writes ¤ for ❤ in `ShowBadge`.
+`tests/test_peer_badges.py` shows an armed player's row and checks the font
+([#3081 verification](../verification/3081/README.md)).
 
 **Saved lifts (#2599).** As the web keeps each lift's `saveState` (stop, height, goal, open doors) in the home (`keep.js`
 part `lift`, `lunden.playerWorld`), `BP_LundenLift` keeps it in the active player's save: `lift.<house>.at`, `.height`
