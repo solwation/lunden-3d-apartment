@@ -1,0 +1,23 @@
+{
+  "tasks": [
+    "1. Åva  ·  26",
+    "2. Bosse  ·  21"
+  ],
+  "medals": [
+    "1. Bosse  ·  3",
+    "2. Åva  ·  1"
+  ],
+  "ava": "120310101175u1",
+  "corner": [
+    34,
+    49,
+    63
+  ],
+  "middle": [
+    219,
+    167,
+    132
+  ],
+  "portraitPx": 128,
+  "paused": true
+}
