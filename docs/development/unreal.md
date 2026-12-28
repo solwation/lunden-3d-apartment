@@ -4899,14 +4899,19 @@ sky's brightness and the locked exposure.
   player's `BPC_LundenAudio.UseSky` is on, its `SnowCover` and `Temperature` (the real temperature, else 10 °C), so
   `PickStep` gives `snow` / `snowCold` on outdoor ground as `src/footsteps.js` does. The ground masters
   (`M_LundenTiled`, `M_LundenGrass`, `M_LundenGravel`) end in `LundenSnow` (`python/snow_cover.py`, numbers in
-  `tools/unreal-engine/snow-params.json` from `src/config.js`): the web's `snowGround` step in its phone (`lite`) form —
+  `tools/unreal-engine/snow-params.json` from `src/config.js`): the web's `snowGround` step in its desktop form —
   the class's hold (`SnowHold`: asphalt 0.62, paving 0.48, gravel 0.4, grass 0.3; −1 = none) spread by two octaves of
-  world-xz noise against the cover on upward faces — and the roof switch (`SnowRoof` 1: `SEASON.snow.roof` while snow
+  world-xz noise and lowered by the shelter map against the cover on upward faces — and the roof switch (`SnowRoof` 1: `SEASON.snow.roof` while snow
   lies, the felt or seam pattern gone). The collection already held `Month` for these masters, and `M_LundenTiled`
   reads two collections (the engine's limit), so the cover could not get a collection of its own; `build_materials.py`
-  adds the two parameters (`snow_cover.ensure_collection`, Month's GUID kept). *Not ported (follow-ups):* the shelter
-  texture (lower hold under crowns and along north facades, the ploughed kerb ridge, `src/snowground.js` desktop
-  form), the narrow snow caps (`src/snowcap.js`: sills, copings, rails, benches; mostly on Interchange's own
+  adds the two parameters (`snow_cover.ensure_collection`, Month's GUID kept). The shelter map (#2782) is the
+  web's own `shelterData` (`src/snowground.js`, as `main.js` `buildSnowShelter` builds it on desktops from the registered
+  crowns, `weatherBoxes` and the road frames): the export writes it as `measurements.json` `site.snowShelter` (256 × 256
+  RGBA PNG over `SNOW_COVER.shelterMap`, texel hash), `build_materials.py` imports it as `T_LundenSnowShelter` (linear,
+  uncompressed, clamped, bilinear, no mips) and `LundenSnow` samples it with the box in `snow-params.json`
+  `shelterMap`: R lowers the hold by `shelter` under crowns and in the north bands, G by `ridge.hold` along the kerbs
+  and greys the snow towards `ridge.color` (`ridge.mix`). *Not ported (follow-ups):* the frost step's use of the same
+  map (`FROST.shelter`), the narrow snow caps (`src/snowcap.js`: sills, copings, rails, benches; mostly on Interchange's own
   instances), the far `edge-houses` and `edge-land` and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt, the old seam roofs and the backdrop roofs switch), the parked cars (`car` hold) and the web's continuous stepping between data refreshes (Unreal shows
   the spin-up value each hour; they differ only when snow older than 14 days still lies). The web's GPU hash noise and
   Unreal's agree in formula but not bit for bit, so the patches lie in other places at the same cover.

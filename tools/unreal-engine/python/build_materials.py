@@ -635,7 +635,13 @@ def snow_step(m, custom, graph):
                "WorldCm": mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -700, 600),
                "Normal": mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -700, 660),
                "SnowHold": scalar_param(m, "SnowHold", snow_cover.MASTER_HOLD[graph], -700, 900),
-               "SnowRoof": scalar_param(m, "SnowRoof", 0.0, -700, 1000)}
+               "SnowRoof": scalar_param(m, "SnowRoof", 0.0, -700, 1000),
+               "ShelterMap": mel.create_material_expression(m, unreal.MaterialExpressionTextureObject, -700, 1100)}  # #2782
+    shelter = eal.load_asset(snow_cover.SHELTER)
+    if not isinstance(shelter, unreal.Texture2D):
+        raise RuntimeError(f"{snow_cover.SHELTER} is missing: build_materials.main imports it from measurements.json first")
+    sources["ShelterMap"].set_editor_property("texture", shelter)
+    sources["ShelterMap"].set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
     for i, name in enumerate(snow_cover.NAMES):
         node = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -700, 720 + 90 * i)
         node.set_editor_property("collection", calendar)
@@ -813,6 +819,10 @@ def ground_shader(material):
     for name in ("SnowHold", "SnowRoof"):
         if not isinstance(pins.get(name), unreal.MaterialExpressionScalarParameter):
             return None
+    tex = pins.get("ShelterMap")  # #2782
+    if not isinstance(tex, unreal.MaterialExpressionTextureObject) or not tex.get_editor_property("texture") \
+            or tex.get_editor_property("texture").get_path_name().split(".")[0] != snow_cover.SHELTER:
+        return None
     base = pins.get("Base")
     return base if isinstance(base, unreal.MaterialExpressionCustom) else None
 
@@ -1974,7 +1984,8 @@ def main(argv):
     snow_cover.ensure_collection("--check" in argv)  # #2609: SnowCover / SnowLies on the season collection
     frost_cover.ensure_collection("--check" in argv)  # #2610: FrostCover on the season collection
     if "--check" in argv:
-        problems = ground_litter.check_textures(measurements)
+        problems = ground_litter.check_textures(measurements) + ground_litter.check_textures(
+            measurements, snow_cover.texture_specs(measurements))  # #2782
         for p in problems:
             unreal.log_error("LUNDEN_MATERIAL_CHECK " + p)
         if problems:
@@ -1982,6 +1993,8 @@ def main(argv):
         return check(table)
     scratch = os.path.join(repo_root(), "unreal", "Lunden", "Saved", "ground-textures")
     for path, what in ground_litter.build_textures(measurements, scratch).items():
+        unreal.log(f"LUNDEN_MATERIAL {path}: {what}")
+    for path, what in ground_litter.build_textures(measurements, scratch, snow_cover.texture_specs(measurements)).items():  # #2782
         unreal.log(f"LUNDEN_MATERIAL {path}: {what}")
     build_entries(table["materials"], "--force" in argv)
 

@@ -8,12 +8,15 @@ src/config.js (SNOW_COVER, SEASON.snowMonths, SEASON.snow) and checks without --
   BP_LundenRealWeather (build_real_weather.py) writes both every tick. `ensure_collection` adds the two parameters to the
   committed collection without touching Month's GUID (#2408).
 - `LundenSnow`, a Custom node after each ground master's own (M_LundenTiled, M_LundenGrass, M_LundenGravel), is the web's
-  snowGround step in its phone (`lite`) form: the class's hold spread by two octaves of world-xz value noise (no shelter
-  texture: no lower hold under crowns or against north facades, and no plough ridge) against the cover, on faces whose
-  normal points up (SNOW_COVER.up), mixing in the snow colour and roughness. Instance parameter `SnowHold` (the class's
+  snowGround step in its desktop form: the class's hold spread by two octaves of world-xz value noise and lowered by the
+  shelter map (#2782: R under the crowns and along the north facades, G the plough ridge along the road edges, which also
+  greys the snow) against the cover, on faces whose normal points up (SNOW_COVER.up), mixing in the snow colour and
+  roughness. The map is the export's measurements.json site.snowShelter (src/snowground.js shelterData), imported as
+  T_LundenSnowShelter (linear, uncompressed, clamped, bilinear, no mips: the web's DataTexture). Instance parameter `SnowHold` (the class's
   SNOW_COVER.hold; below 0: no snow) and `SnowRoof` (1: the web's whole-material roof switch, SEASON.snow.roof while snow
   lies, the canvas pattern gone, roughness kept).
 """
+import base64
 import json
 import re
 from pathlib import Path
@@ -24,7 +27,8 @@ REPO = Path(__file__).resolve().parents[3]
 PARAMS = json.loads((REPO / "tools/unreal-engine/snow-params.json").read_text(encoding="utf-8"))
 COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 NAMES = ("SnowCover", "SnowLies")
-INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof")
+INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof", "ShelterMap")
+SHELTER = "/Game/Lunden/Materials/Textures/T_LundenSnowShelter"
 DESCRIPTION = "LundenSnow"
 MASTER_HOLD = {"tiled": -1.0, "grass": PARAMS["hold"]["grass"], "gravel": PARAMS["hold"]["gravel"]}
 
@@ -45,7 +49,7 @@ def f(x):
 def hlsl():
     """The LundenSnow node's code (float4 Base = rgb + roughness in, the same out)."""
     p = PARAMS
-    snow, roof = linear(p["color"]), linear(p["roof"])
+    snow, roof, ridge, box = linear(p["color"]), linear(p["roof"]), linear(p["ridge"]["color"]), p["shelterMap"]
     return f"""float4 o = Base;
 if (SnowRoof > 0.5) {{
   if (SnowLies > 0.5) o.rgb = float3({', '.join(map(f, roof))});
@@ -66,9 +70,12 @@ for (int i = 0; i < 2; i++) {{
   float e = frac(sin(dot(c + float2(1.0, 1.0), float2(127.1, 311.7))) * 43758.5453);
   snowNz += lerp(lerp(a, b, t.x), lerp(d, e, t.x), t.y) * (i == 0 ? 0.6 : 0.4);
 }}
-float snowHold = clamp(SnowHold + (snowNz - 0.5) * {f(p['noise'])}, 0.0, 0.9);
+float2 snowUV = (snowW - float2({f(box['x0'])}, {f(box['z0'])})) / {f(box['width'])};
+float2 snowSh = Texture2DSampleLevel(ShelterMap, ShelterMapSampler, snowUV, 0.0).rg;
+float snowHold = clamp(SnowHold + (snowNz - 0.5) * {f(p['noise'])} - snowSh.x * {f(p['shelter'])} - snowSh.y * {f(p['ridge']['hold'])}, 0.0, 0.9);
 float snowA = smoothstep(snowHold - 0.04, snowHold + 0.05, SnowCover) * snowUp;
-o.rgb = lerp(o.rgb, float3({', '.join(map(f, snow))}), snowA);
+float3 snowC = lerp(float3({', '.join(map(f, snow))}), float3({', '.join(map(f, ridge))}), snowSh.y * {f(p['ridge']['mix'])});
+o.rgb = lerp(o.rgb, snowC, snowA);
 o.a = lerp(o.a, {f(p['rough'])}, snowA);
 return o;"""
 
@@ -80,6 +87,20 @@ def instance_params(surface):
     if surface in PARAMS["hold"]:
         return {"SnowHold": float(PARAMS["hold"][surface])}
     return {}
+
+
+def texture_specs(measurements):
+    """{T_LundenSnowShelter: (png bytes, texel hash, sRGB, clamp, mips, compression)} for ground_litter.build_textures (#2782)."""
+    sh = measurements.get("site", {}).get("snowShelter")
+    if not sh:
+        raise RuntimeError("Re-export the world: measurements.json has no site.snowShelter (#2782)")
+    box, want = sh["box"], PARAMS["shelterMap"]
+    if sh["size"] != want["size"] or abs(box["x0"] - want["x0"]) > 1e-6 or abs(box["z0"] - want["z0"]) > 1e-6 \
+            or abs(box["x1"] - box["x0"] - want["width"]) > 1e-6:
+        raise RuntimeError(f"site.snowShelter's box {box} / size {sh['size']} differs from snow-params.json {want}: re-run the "
+                           "snow fixture (--write) and the export")
+    return {SHELTER: (base64.b64decode(sh["png"]), sh["hash"], False, True, False,
+                      u.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)}
 
 
 def _ids(asset):

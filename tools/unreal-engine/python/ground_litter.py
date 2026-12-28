@@ -60,11 +60,11 @@ def _settings_ok(asset, srgb, clamp, mips, compression):
             and all(asset.get_editor_property(a) == wrap for a in ("address_x", "address_y")))
 
 
-def build_textures(measurements, scratch):
-    """Import or keep the three textures; returns {path: 'kept' | 'imported'}."""
+def build_textures(measurements, scratch, specs=None):
+    """Import or keep the three textures (or `specs`', #2782); returns {path: 'kept' | 'imported'}."""
     os.makedirs(scratch, exist_ok=True)
     out = {}
-    for path, (data, digest, srgb, clamp, mips, compression) in texture_specs(measurements).items():
+    for path, (data, digest, srgb, clamp, mips, compression) in (specs or texture_specs(measurements)).items():
         asset = eal.load_asset(path) if eal.does_asset_exist(path) else None
         if asset is not None and eal.get_metadata_tag(asset, TAG) == digest and _settings_ok(asset, srgb, clamp, mips, compression):
             out[path] = "kept"
@@ -101,9 +101,9 @@ def build_textures(measurements, scratch):
     return out
 
 
-def check_textures(measurements):
+def check_textures(measurements, specs=None):
     problems = []
-    for path, (data, digest, srgb, clamp, mips, compression) in texture_specs(measurements).items():
+    for path, (data, digest, srgb, clamp, mips, compression) in (specs or texture_specs(measurements)).items():
         asset = eal.load_asset(path) if eal.does_asset_exist(path) else None
         if asset is None:
             problems.append(f"{path}: missing")

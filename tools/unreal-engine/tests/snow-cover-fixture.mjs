@@ -85,7 +85,10 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const params = { source: 'src/config.js SNOW_COVER, SEASON.snowMonths and SEASON.snow (#2176, #2609); written by tools/unreal-engine/tests/snow-cover-fixture.mjs',
   snowMonths: SEASON.snowMonths, full: SNOW_COVER.full, lies: SNOW_COVER.lies, gone: SNOW_COVER.gone, ease: SNOW_COVER.ease,
   hold: SNOW_COVER.hold, noise: SNOW_COVER.noise, scale: SNOW_COVER.scale, up: SNOW_COVER.up, color: hex(SNOW_COVER.color), rough: SNOW_COVER.rough,
-  roof: hex(SEASON.snow.roof), ground: hex(SEASON.snow.ground) };
+  roof: hex(SEASON.snow.roof), ground: hex(SEASON.snow.ground), shelter: SNOW_COVER.shelter, // #2782: the shelter map's lowered hold and kerb ridge
+  ridge: { hold: SNOW_COVER.ridge.hold, color: hex(SNOW_COVER.ridge.color), mix: SNOW_COVER.ridge.mix },
+  shelterMap: { size: SNOW_COVER.shelterMap.size, x0: SNOW_COVER.shelterMap.centre[0] - SNOW_COVER.shelterMap.extent,
+    z0: SNOW_COVER.shelterMap.centre[1] - SNOW_COVER.shelterMap.extent, width: 2 * SNOW_COVER.shelterMap.extent } };
 const files = { 'open-meteo-2026-01.json': JSON.stringify(bodies[1]) + '\n', 'open-meteo-2026-02.json': JSON.stringify(bodies[2]) + '\n',
   'expected.json': JSON.stringify(expected, null, 1) + '\n', '../../../../tools/unreal-engine/snow-params.json': JSON.stringify(params, null, 1) + '\n' };
 const peak = Math.max(...covers.map((c) => c.cover)), some = covers.filter((c) => c.cover > 0 && c.cover < 1).length;

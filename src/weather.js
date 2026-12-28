@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { WEATHER as W, RAIN_SURFACE as RS, VALLEY_MIST as VM, UNIT_TOP, CAR } from './config.js';
+import { WEATHER as W, RAIN_SURFACE as RS, VALLEY_MIST as VM, CAR } from './config.js';
 import { groundY } from './surroundings.js';
-import { occluders } from './greet.js';
+import { weatherBoxes } from './greet.js';
 import { sfx, audioParts } from './audio.js';
 import { simWind, fallSlant } from './windsim.js';
 import { mistDensity } from './valleymist.js';
@@ -124,7 +124,7 @@ export class Weather {
     Object.assign(this, { scene, camera, day, force, rain: 0, overcast: 0, storm: false, kind: null, id: null, flashT: 9, flash: 0, flashK: 0,
       strikes: 0, temp: null, real: null, forceTemp: null, particleScale: 1, sound: null, walked: {}, done: {}, wind: null, slant: { x: -W.wind, z: 0 }, drift: { x: 0, z: 0 } }); // particleScale: the quality level's share of the particles (#592)
     // the houses (greet.js) and our own unit, which greet.js leaves to the flat's walls: nothing falls inside them
-    this.boxes = [...occluders(), { x0: 0, x1: 5.75, z0: 0.05, z1: 12.65, y0: 0, y1: UNIT_TOP }];
+    this.boxes = weatherBoxes();
     // rain: streaks (one LineSegments)
     const n = W.drops;
     this.pos = new Float32Array(n * 6);

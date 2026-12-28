@@ -28,5 +28,17 @@
  "color": "#eef3f7",
  "rough": 0.9,
  "roof": "#f4f7fa",
- "ground": "#eef3f7"
+ "ground": "#eef3f7",
+ "shelter": 0.3,
+ "ridge": {
+  "hold": 0.1,
+  "color": "#8f9296",
+  "mix": 0.7
+ },
+ "shelterMap": {
+  "size": 256,
+  "x0": -190,
+  "z0": -180,
+  "width": 300
+ }
 }

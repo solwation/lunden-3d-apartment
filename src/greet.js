@@ -28,6 +28,12 @@ export function occluders() {
   return boxes;
 }
 
+/** The weather's boxes (weather.js: nothing falls inside them; #2176 and the Unreal export #2782: the snow shelter's north
+ * bands): `occluders` plus our own unit's two lower storeys. */
+export function weatherBoxes() {
+  return [...occluders(), { x0: 0, x1: 5.75, z0: 0.05, z1: 12.65, y0: 0, y1: UNIT_TOP }];
+}
+
 export class Greetings {
   /** `layer`: the element the bubbles go in; `camera`: places the bubbles over the speakers' heads. */
   constructor(camera, layer) {

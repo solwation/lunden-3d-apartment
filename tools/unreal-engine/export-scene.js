@@ -31,7 +31,10 @@ import { gridGround } from '../../src/elevation.js';
 import { leafAtlas, leafMaterial, windLeafMaterial } from '../../src/foliage.js';
 import { skyGradientPalette, sourceAmbientContract } from '../../src/daycycle.js';
 import { sourceAmbientMaterial, recordSourceAmbientVariant } from './export-source-ambient.js';
-import { crownSeeds } from '../../src/seasons.js';
+import { crownSeeds, registeredTrees } from '../../src/seasons.js';
+import { shelterData } from '../../src/snowground.js';
+import { weatherBoxes } from '../../src/greet.js';
+import { roadFrameAt } from '../../src/streetwear.js';
 import { bakeLitterDensity, litterRoads, leafShare } from '../../src/leaflitter.js';
 import { samples as roadSamples } from '../../src/roads.js';
 import { gravelData } from '../../src/gravelsurface.js';
@@ -1621,6 +1624,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   measurements.site.riverSurface = riverMaterialData();
   measurements.site.leafLitter = leafLitterData(); // #2433
   measurements.site.gravelSurface = gravelSurfaceData(); // #2433
+  measurements.site.snowShelter = snowShelterData(); // #2782
   measurements.buildings = buildings;
   if (wanted.includes('hus-l') || wanted.includes('kvarteret') || wanted.includes('gard')) measurements.site.facadeLighting = facadeLightingData(world, wanted);
   if (ground) measurements.ground = ground;
@@ -2322,6 +2326,16 @@ function leafLitterData() {
     density: { box: { x0: density.box.x0, x1: density.box.x1, z0: density.box.z0, z1: density.box.z1 }, cell: L.cell,
       width: density.nx, height: density.nz, hash: bytesHash(density.data), png: pngBase64(density.data, density.nx, density.nz, 1) },
   };
+}
+
+/** #2782: the snow shelter map (src/snowground.js shelterData, as main.js buildSnowShelter builds it on desktops): R the
+ *  shelter under the registered crowns and along the houses' north faces (weather.boxes), G the plough ridge along the
+ *  road edges, as a lossless RGBA PNG (row j = z0 + j cell, column i = x0 + i cell) with its texel hash and box. */
+function snowShelterData() {
+  const M = C.SNOW_COVER.shelterMap, n = M.size, x0 = M.centre[0] - M.extent, z0 = M.centre[1] - M.extent;
+  const data = shelterData({ trees: registeredTrees(), boxes: weatherBoxes(), roadAt: (x, z) => roadFrameAt(x, z) }, M);
+  return { source: 'src/snowground.js shelterData (buildSnowShelter); src/config.js SNOW_COVER.shelterMap',
+    box: { x0, z0, x1: x0 + 2 * M.extent, z1: z0 + 2 * M.extent }, size: n, hash: bytesHash(data), png: pngBase64(data, n, n, 4) };
 }
 
 /** #2433: the shared gravel map (src/gravelsurface.js gravelData, GRAVEL_SURFACE): its sRGB colour and its linear
