@@ -5277,6 +5277,10 @@ and every door panel hangs on its own box. `build_exterior.py` leaves these node
 functions transcribe the web's `update`, `rescue` and `place`: close, accelerate, brake, open and wait; the doors never
 shut on a visitor in the doorway; with `PowerAvailable` 0 the car creeps down to the stop below and stays open. The
 player rides on the car's floor box as a movement base. Each client runs its own lifts, as each web client does.
+The ground's collision copies are cut away inside each shaft (#2789, `lift_shafts.py` in `build_site.py`): the web's
+lawn plate under Hus L and the courtyard terrain under Hus C lie 1 cm below the ground floor across the shafts, and a car
+rising from the basement used to hold the player's head there until the player fell out. `test_lift_audio` rides Hus L,
+A and C up from the basement and fails when the feet leave the car's floor.
 
 Their 49 buttons (`interaction.liftButtons`, `src/liftpanel.js` targets) are interactables in their own sub-level
 `/Game/Lunden/Generated/Interaction/Level_lift_buttons` (an additive `world-levels.json` row), `Kind` 3, ids
@@ -10551,7 +10555,8 @@ Landscape-specific Python. #2281 reads the ground height by tracing the collisio
 `l1007-entre`, `gard` and `omgivning`: terrain, asphalt, paving, asphalt patches, the cobbled corner, park paths, the
 road bridge's asphalt, the timber bridge, the bus platform and world.js's level ground plates under Hus L and its
 portik; 31 nodes) and writes `Generated/SiteWorld/Level_site_collision`: a complex-as-simple, double-sided copy of
-each mesh with Nanite off (so neither #2298 nor #2299 applies), hidden in game on the imported actor's transform.
+each mesh with Nanite off (so neither #2298 nor #2299 applies), hidden in game on the imported actor's transform,
+with the lift shafts cut out (#2789: the car footprints from `interaction.lifts`, `lift_shafts.py`).
 The water surface, kerbs, street furniture and parked cars get none. It replaced the provisional street ground of
 `build_l1007.py` (#2278) and `build_exterior.py` (#2279). The façades of Hus L and Hus A/B/C are `build_exterior.py`'s
 since #2302.

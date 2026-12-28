@@ -14,7 +14,8 @@ zones: for every walkable node that the export lists in measurements.json `groun
 paving, park paths, the road bridge's asphalt, the timber bridge, the bus platform) a copy of its imported mesh with
 Nanite off (the full mesh), complex-as-simple and double-sided collision, placed with the imported actor's transform
 and hidden in game. #2604 adds simple blockers around courtyard seating, the swing frame and the two bus shelters
-from `spawn.rest.outdoorBlockers`. The water surface, kerbs and parked cars get no collision here.
+from `spawn.rest.outdoorBlockers`. The water surface, kerbs and parked cars get no collision here. #2789: the lift
+shafts are cut out of these copies (lift_shafts.py), so a car rising from the basement does not meet the ground.
 
 The folder is SiteWorld, next to L1007World: Generated/<zone>/ belongs to the importer. Nothing here is versioned
 (Content/Lunden/Generated/ is ignored). The build is skipped when the zones' import fingerprints, the collision list,
@@ -34,7 +35,8 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from import_world import clear_zone, node_extras  # noqa: E402
+from import_world import clear_zone, glb_json, node_extras  # noqa: E402
+import lift_shafts  # noqa: E402  #2789
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 import river_ducks  # noqa: E402
 import paddock_ponies  # noqa: E402
@@ -209,7 +211,8 @@ def walk_edge(box):
             "north": ((cx, y0 - t, z), (long_x, t, height)), "south": ((cx, y1 + t, z), (long_x, t, height))}
 
 
-def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None):
+def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, fish=None, habitat=None, edge=None, birds=None,
+          shafts=None):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     clear_zone("SiteWorld")
@@ -227,6 +230,9 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None, f
         if nanite.get_editor_property("enabled"):  # the full mesh, not the Nanite fallback (#2298)
             nanite.set_editor_property("enabled", False)
             static_mesh_editor().set_nanite_settings(mesh, nanite, True)  # rebuilds the render data now
+        cut = lift_shafts.carve(mesh, transform, shafts)  # #2789
+        if cut:
+            u.log(f"LUNDEN_SITE_SHAFT {node}: {cut} triangles clipped")
         body = mesh.get_editor_property("body_setup")
         body.set_editor_property("collision_trace_flag", u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         body.set_editor_property("double_sided_geometry", True)  # not dependent on the import's winding (#2299)
@@ -288,6 +294,9 @@ def main(argv):
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
     collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds = collision_rows(export_dir)
     wanted = inputs(collision, blockers, ducks, swim, ponies, animals, fish, habitat, edge, birds)
+    lifts = json.loads((Path(export_dir) / "measurements.json").read_text(encoding="utf-8")).get("interaction", {}).get("lifts")
+    shafts = lift_shafts.shafts(lifts, lambda zone: glb_json(Path(export_dir) / f"{zone}.glb"))  # #2789
+    wanted["liftShafts"] = {"boxes": shafts, "builder": text_sha(lift_shafts.__file__)}
     if "--force" not in argv and unchanged(wanted):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
@@ -296,7 +305,7 @@ def main(argv):
                       if extras.get("name") == "boule-scoreboard"]
         if len(scoreboard) != 1:
             raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
-        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge, birds)
+        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals, fish, habitat, edge, birds, shafts)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")

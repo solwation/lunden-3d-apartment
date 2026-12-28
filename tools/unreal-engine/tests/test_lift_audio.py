@@ -1,12 +1,14 @@
 """#2598: the lifts' sounds in Play In Editor on L_Lunden, with a live but silent mixer.
 
-For Hus L and A: the player stands in the car at the bottom stop and presses the top stop's car button (the
+For Hus L, A and C: the player stands in the car at the bottom stop and presses the top stop's car button (the
 interactable's ToggleDoor, as the player's E). The lift's log (Heard/HeardAt/HeardTime) must then hold, in this order:
 a click at the pressed button, a quiet up-tick at each stop passed, the up-chime at the top, and the doors' slide at the
 top landing's doorway; the hum and whirr voices exist only while the car drives, and every frame's HumHz/WhirrGain is
 recorded with the car's V for the comparison with the web's move() (tests/lift-audio-compare.py). Then the doors close
 (a slide), a press on the bottom stop rides down (down-ticks, the down-chime), and a power cut half-way up stops the hum
-at once and lowers the car without a tick or chime but with the doors' slide when they open.
+at once and lowers the car without a tick or chime but with the doors' slide when they open. #2789: on every ride up the
+player must stay on the car's floor (feet within RIDE_TOLERANCE of it), past the ground floor where the ground's collision
+once closed Hus L's and C's shafts.
 
 Hus A's ride up is recorded from the main submix (ride_up.wav), and each one-shot is played on its own as a 2D sound
 (oneshot_<name>.wav) for the waveform comparison. Like test_audio_render.py, it needs an audio device and refuses to
@@ -43,6 +45,7 @@ M = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"
 LIFTS = {r["house"]: r for r in M["interaction"]["lifts"]}
 BUTTONS = M["interaction"]["liftButtons"]
 EAR = 110.0
+RIDE_TOLERANCE = 15.0  # cm the feet may part from the car's floor while it drives (#2789)
 RECORD = "a"  # the ride recorded from the submix (the player rides in Hus A's car; see docs/verification/2598)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -111,7 +114,8 @@ def run():
                               "at": lift.get_editor_property("At"), "humHz": lift.get_editor_property("HumHz"),
                               "whirr": lift.get_editor_property("WhirrGain"), "hum": bool(hum),
                               "pitch": hum.get_editor_property("pitch_multiplier") if hum else None,
-                              "earToCar": round(pawn.get_actor_location().distance(lift.get_actor_location()), 1)})
+                              "earToCar": round(pawn.get_actor_location().distance(lift.get_actor_location()), 1),
+                              "feet": round(pawn.get_actor_location().z - half - lift.get_editor_property("Height"), 1)})
                 yield
 
         def doorway(row, z):
@@ -121,7 +125,7 @@ def run():
         def near(a, b, tol=2.0):
             return all(abs(x - y) <= tol for x, y in zip(a, b))
 
-        for house in ("l", "a"):
+        for house in ("l", "a", "c"):
             row = LIFTS[house]
             lift = one(game, "lift-control:" + house)
             stops = [p["unreal"][2] for p in row["stops"]]
@@ -169,6 +173,10 @@ def run():
                 if not near(up[top]["at"], doorway(row, stops[top])) or not near(up[top + 1]["at"], doorway(row, stops[top])):
                     problems.append(f"{house}: chime/door {up[top:]} not at {doorway(row, stops[top])}")
             moving = [f for f in track if f["at"] < 0]
+            off = max((abs(f["feet"]) for f in track), default=None)
+            h["up"]["feetOffCar"] = off
+            if off is None or off > RIDE_TOLERANCE:
+                problems.append(f"{house}: the player left the car's floor on the ride up ({off} cm)")
             if not moving or not all(f["hum"] for f in moving[1:]):
                 problems.append(f"{house}: no hum voice while driving")
             if h["up"]["humAfterArrival"]:
