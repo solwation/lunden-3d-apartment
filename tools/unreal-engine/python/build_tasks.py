@@ -65,6 +65,8 @@ import bestiary_store as store
 import fish_quest  # #2699
 import build_task_note as note_place  # #2888
 import tasks_audio  # #2888: the pling
+import asset_reuse  # #3158: the note's lit paper
+import build_task_card_font as font_maker  # #3158: the note's font (made in the whole editor)
 from menu_look import box_brush, css, picture_brush, texture_settings  # #3055: the cards' look (the web's CSS colours)
 import player_parts as pp
 from build_drawings import ensure_asset, save
@@ -113,13 +115,23 @@ ART = REPO / "tools/unreal-engine/ui-art"
 ART_TAG = "Lunden.TaskArtHash"
 ART_FOLDER = "/Game/Lunden/Generated/Tasks/Art"  # (generated, like the pling: not versioned)
 MARKS = {"BoxOff": "marks/box-off.png", "BoxOn": "marks/box-on.png", "Tick": "marks/tick.png",
-         "Fishing": "icons/fishing.png", "Hint": "icons/hint.png"}
+         "Fishing": "icons/fishing.png", "Hint": "icons/hint.png",
+         "Clipboard": "icons/tasks.png"}  # #3158: the note's 📋 (the menu's tasks icon, Noto Emoji)
 STRIKE = "/Engine/EngineResources/WhiteSquareTexture.WhiteSquareTexture"  # the strike-through's brush (tinted by the text)
 CARD_FILL, CARD_EDGE = "#fffdf5", "#e2dac2"  # .task-card background and border
 DONE_FILL, DONE_EDGE = "#edf7ed", "#c3e6cb"  # .task-card.done
 DONE_INK = "#2e7d32"  # .task-badge
 HINT_FILL, HINT_INK = "#fff4d1", "#6a5837"  # .task-hint
 DONE_OPACITY = 0.65  # .task-goals li.goal-done opacity
+# #3158: the note's paper (src/tasks.js build3DCard drawCard): the canvas's ink, fill and edge, its fonts in canvas pixels turned
+# to Slate points (x 72/96), a lit material (the web's MeshStandardMaterial, roughness 0.8) and the rich text styles of its lines
+NOTE_INK, NOTE_FILL, NOTE_EDGE = "#23324a", "#fffdf0", "#c2baa2"
+NOTE_SIZES = {"title": 36 * .75, "top": 20 * .75, "task": 27 * .75, "goal": 22 * .75}  # bold 36px, 20px, bold 27px, 22px
+NOTE_ROUGHNESS = 0.8
+PAPER_MATERIAL = ROOT + "/M_LundenTaskPaper"
+NOTE_STYLES = ROOT + "/DT_LundenTaskCardStyles"
+CARD_TREE = "Lunden.TaskCardTree"
+CARD_TREE_VERSION = "2"  # #3158: the paper's edge, 📋 and the rich text lines
 
 
 def bed_items(m):
@@ -777,12 +789,13 @@ def note_functions(g, bp, sg, ref, field, tasks):
     due = g.op("SelectInt", A=g.item(g.get("TaskAgain"), i), B=g.item(g.get("TaskFirst"), i),
                bPickA=g.op("Greater_IntInt", A=count, B=0))
     points = g.op("SelectInt", A=found(g, field(g, "Points", tasks(g)), picked), B=due, bPickA=finished)
-    badge = g.op("SelectString", A="   Utfört", B="", bPickA=finished)
-    lset(g, "Text", cat(g, lget(g, "Text"), g.item(g.get("TaskTitles"), i), SEP, "+", num(g, points), badge, "\n"))
+    # (#3158: drawCard's bold task line, "✓ " before a done one; the card's rich text draws <Task> bold and larger)
+    tick = g.op("SelectString", A="✓ ", B="", bPickA=finished)
+    lset(g, "Text", cat(g, lget(g, "Text"), "<Task>", tick, g.item(g.get("TaskTitles"), i), SEP, "+", num(g, points), "</>\n"))
     goal, j, inner = g.loop(g.get("GoalKeys"))
     card_end = g.fork(inner, 900)
     g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("GoalTasks"), j), B=picked))
-    box = g.op("SelectString", A="[x] ", B="[  ] ", bPickA=has(g, field(g, "Goals", tasks(g)), goal))
+    box = g.op("SelectString", A="☑ ", B="☐ ", bPickA=has(g, field(g, "Goals", tasks(g)), goal))  # (#3158: as drawn)
     lset(g, "Text", cat(g, lget(g, "Text"), box, g.item(g.get("GoalLabels"), j), "\n"))
     g = card_end
     lset(g, "Text", cat(g, lget(g, "Text"), "\n"))
@@ -1218,9 +1231,68 @@ def subobjects(bp, tree):
     return templates
 
 
+def card_font():
+    """#3158: F_LundenTaskCard (build_task_card_font.py, run in the whole editor: importing a font needs Slate)."""
+    font = pp.ASSETS.load_asset(font_maker.PATH) if pp.ASSETS.does_asset_exist(font_maker.PATH) else None
+    if not isinstance(font, u.Font) or pp.ASSETS.get_metadata_tag(font, font_maker.TAG) != font_maker.signature():
+        raise RuntimeError(f"{font_maker.PATH} is missing or made from other fonts: run build_task_card_font.py")
+    return font
+
+
+def note_styles(font):
+    """#3158: the card's rich text styles: Default (a goal line, drawCard's 22px) and Task (a task line, bold 27px)."""
+    table = pp.ASSETS.load_asset(NOTE_STYLES) if pp.ASSETS.does_asset_exist(NOTE_STYLES) else None
+    if not isinstance(table, u.DataTable):
+        if table:
+            pp.ASSETS.delete_asset(NOTE_STYLES)
+        factory = u.DataTableFactory()
+        factory.set_editor_property("struct", u.RichTextStyleRow.static_struct())
+        table = u.AssetToolsHelpers.get_asset_tools().create_asset(NOTE_STYLES.rsplit("/", 1)[1], ROOT, u.DataTable, factory)
+    ink = css(NOTE_INK)
+    colour = {"SpecifiedColor": {"R": ink.r, "G": ink.g, "B": ink.b, "A": 1.0}, "ColorUseRule": "UseColor_Specified"}
+    rows = [{"Name": name, "TextStyle": {"Font": {"FontObject": font.get_path_name(), "TypefaceFontName": face, "Size": NOTE_SIZES[size]},
+                                         "ColorAndOpacity": colour}}
+            for name, face, size in (("Default", "Regular", "goal"), ("Task", "Bold", "task"))]
+    if not u.DataTableFunctionLibrary.fill_data_table_from_json_string(table, json.dumps(rows)):
+        raise RuntimeError("Could not fill " + NOTE_STYLES)
+    got = [str(n) for n in u.DataTableFunctionLibrary.get_data_table_row_names(table)]
+    if got != ["Default", "Task"]:
+        raise RuntimeError(f"{NOTE_STYLES} has the rows {got}")
+    save(table)
+    return table
+
+
+def paper_material():
+    """#3158: the note's paper lit by the room, as the web's MeshStandardMaterial({ map, roughness: 0.8 }): the widget's picture
+    (UWidgetComponent puts it in SlateUI) as the base colour of an opaque default-lit surface, not the engine's unlit pass-through."""
+    m = asset_reuse.fresh_material(PAPER_MATERIAL)
+    lib = u.MaterialEditingLibrary
+    picture = lib.create_material_expression(m, u.MaterialExpressionTextureSampleParameter2D, -500, 0)
+    picture.set_editor_property("parameter_name", "SlateUI")
+    picture.set_editor_property("texture", u.load_asset("/Engine/EngineResources/DefaultTexture"))
+    lib.connect_material_property(picture, "RGB", u.MaterialProperty.MP_BASE_COLOR)
+    rough = lib.create_material_expression(m, u.MaterialExpressionConstant, -300, 200)
+    rough.set_editor_property("r", NOTE_ROUGHNESS)
+    lib.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
+    lib.recompile_material(m)
+    save(m)
+    return m
+
+
 def build_card(note):
-    """#2888: WBP_LundenTaskCard, the note's paper (build3DCard's canvas): the title, the day or bonus line, the tasks."""
+    """#2888: WBP_LundenTaskCard, the note's paper (build3DCard's canvas): 📋 and the title, the day or bonus line, the tasks.
+    #3158: in the web's sans-serif (F_LundenTaskCard, with ☐ / ☑ / ✓), the edge drawCard strokes, the task lines bold."""
+    font = card_font()
+    styles = note_styles(font)
+    marks = mark_textures()
+    if pp.ASSETS.does_asset_exist(note_place.CARD):
+        old = pp.ASSETS.load_asset(note_place.CARD)
+        if pp.ASSETS.get_metadata_tag(old, CARD_TREE) != CARD_TREE_VERSION:
+            # (a widget tree cannot be cleared from Python: the older card goes; build_note gives the note the new class)
+            if not pp.ASSETS.delete_asset(note_place.CARD):
+                raise RuntimeError("Could not replace " + note_place.CARD)
     bp = ensure_asset(note_place.CARD, u.WidgetBlueprint, u.WidgetBlueprintFactory())
+    ink = u.SlateColor(specified_color=css(NOTE_INK))
 
     def add(cls, key, parent=""):
         widget = u.EditorUtilityLibrary.add_source_widget(bp, cls, key, parent)
@@ -1233,11 +1305,12 @@ def build_card(note):
         holder.set_editor_property("can_cache", False)
         block = add(u.TextBlock, key + "Text", key)
         block.set_text(u.Text(words))
-        font = block.get_editor_property("font")
-        font.set_editor_property("size", size)
-        font.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
-        block.set_editor_property("font", font)
-        block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=INK))
+        look = block.get_editor_property("font")
+        look.set_editor_property("font_object", font)
+        look.set_editor_property("size", size)
+        look.set_editor_property("typeface_font_name", "Bold" if bold else "Regular")
+        block.set_editor_property("font", look)
+        block.set_editor_property("color_and_opacity", ink)
         block.set_editor_property("auto_wrap_text", True)
         return holder
 
@@ -1246,20 +1319,40 @@ def build_card(note):
         root = u.EditorUtilityLibrary.find_source_widget_by_name(bp, "Root")
         root.set_width_override(note_place.CARD_PX[0])
         root.set_height_override(note_place.CARD_PX[1])
-        paper = add(u.Border, "Paper", "Root")
-        paper.set_brush_color(u.LinearColor(1, .992, .941, 1))  # #fffdf0, drawCard's fill
-        paper.set_padding(u.Margin(24, 18, 24, 18))
+        # drawCard: the fill, then a 4 px #c2baa2 stroke centred 4 px in (2 to 6 px from the edge)
+        outer = add(u.Border, "Sheet", "Root")
+        outer.set_brush_color(css(NOTE_FILL))
+        outer.set_padding(u.Margin(2, 2, 2, 2))
+        edge = add(u.Border, "Edge", "Sheet")
+        edge.set_brush_color(css(NOTE_EDGE))
+        edge.set_padding(u.Margin(4, 4, 4, 4))
+        paper = add(u.Border, "Paper", "Edge")
+        paper.set_brush_color(css(NOTE_FILL))
+        paper.set_padding(u.Margin(18, 14, 18, 14))  # (the canvas's text starts 24 px in)
         add(u.VerticalBox, "Lines", "Paper")
-        text("Title", "Lines", note["title"], 27, True).get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 2))
-        text("Top", "Lines", "", 15, False).get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 10))
-        text("Body", "Lines", "", 16, False)
+        row = add(u.HorizontalBox, "TitleRow", "Lines")
+        row.get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 2))
+        clip = add(u.Image, "Clipboard", "TitleRow")
+        clip.set_editor_property("brush", picture_brush(marks["Clipboard"], 36, 36))
+        clip.get_editor_property("slot").set_padding(u.Margin(0, 0, 10, 0))
+        clip.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+        title = text("Title", "TitleRow", note["title"], NOTE_SIZES["title"], True)
+        title.get_editor_property("slot").set_vertical_alignment(u.VerticalAlignment.V_ALIGN_CENTER)
+        text("Top", "Lines", "", NOTE_SIZES["top"], False).get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 8))
+        holder = add(u.InvalidationBox, "Body", "Lines")
+        holder.set_editor_property("can_cache", False)
+        body = add(u.RichTextBlock, "BodyText", "Body")
+        body.set_editor_property("text_style_set", styles)
+        body.set_editor_property("auto_wrap_text", True)
+        pp.ASSETS.set_metadata_tag(bp, CARD_TREE, CARD_TREE_VERSION)
     for method in ("Show",):
         if pp.BP.find_graph(bp, method):
             pp.BP.remove_function_graph(bp, method)
     g, p = pp.function(bp, "Show", [("Top", pp.STRING), ("Body", pp.STRING)])
-    for key in ("Top", "Body"):
-        block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
-        g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p[key]))
+    block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Top")), ["CastToTextBlock"], u.TextBlock.static_class())
+    g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Top"]))
+    rich = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("Body")), ["CastToRichTextBlock"], u.RichTextBlock.static_class())
+    g.run(UMG + "RichTextBlock:SetText", rich, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Body"]))
     pp.compiled(bp)
     return bp
 
@@ -1288,6 +1381,8 @@ def build_note(card, note):
     paper.set_editor_property("relative_scale3d", u.Vector(1, scale, scale))
     paper.set_collision_profile_name("NoCollision")
     paper.set_editor_property("cast_shadow", False)
+    paper.set_editor_property("blend_mode", u.WidgetBlendMode.OPAQUE)  # #3158: lit by the room (paper_material)
+    paper.set_editor_property("override_materials", [paper_material()])
     pp.variables(bp, {"Seen": pp.INT, "PaperSound": pp.BP.get_object_reference_type(u.SoundBase), "Papers": pp.INT})
     me = pp.class_path(path) + ":"
     cp = pp.class_path(note_place.CARD)

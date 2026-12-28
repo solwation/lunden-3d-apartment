@@ -312,8 +312,15 @@ def run():
             card = note.get_component_by_class(u.WidgetComponent).get_user_widget_object()
             lines = {"top": text(card, "Top"), "body": text(card, "Body")}
             report["card"] = lines
-            check("the card shows the day's set", lines["top"] == day and "Bädda efter vilan · +3   Utfört" in lines["body"]
-                  and lines["body"].count(" · +") == 3, card=lines)
+            # (#3158: drawCard's lines: the bold task line with ✓ when done, its goals ☑ / ☐)
+            check("the card shows the day's set", lines["top"] == day and "<Task>✓ Bädda efter vilan · +3</>" in lines["body"]
+                  and "☑ Vila i en säng" in lines["body"] and lines["body"].count(" · +") == 3, card=lines)
+            paper = note.get_component_by_class(u.WidgetComponent)
+            check("the card is lit by the room in the web's font (#3158)",
+                  paper.get_material(0).get_path_name().startswith("/Game/Lunden/Tasks/M_LundenTaskPaper")
+                  and paper.get_material(0).get_editor_property("shading_model") == u.MaterialShadingModel.MSM_DEFAULT_LIT
+                  and card.get_editor_property("Title").get_content().get_editor_property("font").get_editor_property("font_object").get_name() == "F_LundenTaskCard",
+                  material=paper.get_material(0).get_path_name())
             pawn = pc.get_controlled_pawn()
             if kitchen.get_editor_property("CabinetOpen"):
                 raise RuntimeError("the cup cabinet is open at the start")

@@ -518,6 +518,7 @@ tools/unreal-engine/tests/capture_avatar_looks.py  PIE pictures of looks, front 
 tools/unreal-engine/python/build_ui.py        the menu, settings, compass and frame rate /Game/Lunden/UI/ (#2286)
 tools/unreal-engine/python/menu_look.py       the web menu's look in UMG: fonts, colours, boxes, pages (#3122)
 tools/unreal-engine/python/build_menu_fonts.py   the menu's fonts from ui-art/fonts (the whole editor: it needs Slate, #3122)
+tools/unreal-engine/python/build_task_card_font.py the task note's font F_LundenTaskCard (Selawik + DejaVu Sans Bold fallback; the whole editor, #3158)
 tools/unreal-engine/python/build_menu_views.py   the same look for the views the menu opens (#3122)
 tools/unreal-engine/ui-art/                   the menu's fonts, icons and pictures; menu-art.cjs draws the pictures from the web's files (#3122)
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
@@ -3415,7 +3416,13 @@ ports the day, the selection and the goal and reward rules for the active local 
   read; `tests/task_cards.py` reads the cards as drawn.
 - **The note in the cup cabinet (#2888).** `BP_LundenTaskNote` (built by `build_tasks.py`, an interaction listener) carries
   `WBP_LundenTaskCard` as a world-space widget, the web's `build3DCard` canvas: "DAGENS UPPDRAG", the day (or "Alla uppdrag
-  avklarade · +N"), each selected task as "title · +points" ("   Utfört" when done) with its goals as `[x]` / `[  ]`. It
+  avklarade · +N"), each selected task as "title · +points" with its goals. #3158: as drawCard draws it, in the web's
+  sans-serif (`F_LundenTaskCard`, made by `build_task_card_font.py` in the whole editor: the menu's Selawik with DejaVu Sans
+  Bold as the composite font's fallback typeface, so ☐ / ☑ / ✓ come from it), "📋" as the menu's Noto Emoji tasks icon before
+  "DAGENS UPPDRAG", the stroked #c2baa2 edge, each task line bold and larger with "✓ " when done (a `RichTextBlock` with
+  `DT_LundenTaskCardStyles`: `NoteCard` writes `<Task>…</>`) and its goals ☑ / ☐. The widget component draws with
+  `M_LundenTaskPaper`, the picture as the base colour of an opaque default-lit surface (roughness 0.8, the web's
+  MeshStandardMaterial), so the paper takes the room's light and shadow instead of the engine's unlit pass-through. It
   redraws when `BPC_LundenTasks.Revision` (raised by every `Store`) changed, looked at every 0.5 s (*assumption*).
   `build_task_note.py` (sync-import, after `build_coffee.py`; `--check`) puts it, a use target and a Visibility pick box
   into the generated coffee level, attached to "Coffee cupboard door" so they swing with it: `TASK_NOTE.inset` off the
@@ -3466,8 +3473,7 @@ ports the day, the selection and the goal and reward rules for the active local 
   it is no longer the placed bird); and when the hand had already put the bird at a saved place before the oven's level
   streamed in, its home is unknown and the burnt bird is renewed raw where it lies.
 - **Not yet (deviations).** The web's `available` check for the hall is the record's `HallTidy` (#2899). Reading the note plays the web's `sfx.paper` at it (#2888: `SW_LundenTaskPaper`, one seeded draw of its rustles, with the
-  storage attenuation; `BP_LundenTaskNote.Papers` counts it). The note is drawn unlit in the
-  ordinary UI font, not the web's handwriting. No emoji or ☐/☑ glyphs (the UI font has none), no paper badge when a task is done, no score
+  storage attenuation; `BP_LundenTaskNote.Papers` counts it). No paper badge when a task is done, no score
   (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"
   in Statistik. The game's day rolls over at the next `LoadTasks` (the window, a goal or a restart), not at midnight
   while it stands still. `Choose(Ids)` (today's set from outside, accepted only before the day's first goal) lets the
