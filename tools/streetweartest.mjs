@@ -72,3 +72,24 @@ test('paint: own key, chained under wet; the patches lie on street-level asphalt
     assert.ok(x1 < cr.x0 || x0 > cr.x1 || z1 < cr.z0 || z0 > cr.z1, 'clear of the zebra');
   }
 });
+
+test('all nine road repairs follow the asphalt, including the downhill stretch outside HepCat (#3427)', async () => {
+  const { asphaltPatchGeometry } = await import('../src/street.js');
+  const { groundY, renderedTerrainY } = await import('../src/surroundings.js');
+  const roadGround = (x, z) => Math.max(groundY(x, z), renderedTerrainY(x, z));
+  const repairs = [...SITE.street.patches, ...SW.patches];
+  assert.ok(repairs.some(([x, z]) => x === 24.6 && z === -4), 'reported repair present');
+  for (const rect of repairs) {
+    const [x, z, w, d] = rect;
+    const mesh = new THREE.Mesh(asphaltPatchGeometry(rect, roadGround));
+    assert.equal(mesh.geometry.attributes.position.count, 6, 'same two triangles per repair');
+    for (const u of [-0.49, 0, 0.49]) for (const v of [-0.49, 0, 0.49]) {
+      const px = x + w * u, pz = z + d * v;
+      const ray = new THREE.Raycaster(new THREE.Vector3(px, 2, pz), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObject(mesh)[0];
+      const asphalt = roadGround(px, pz) + 0.012;
+      assert.ok(hit && Math.abs(hit.point.y - asphalt - 0.004) < 1e-6, `repair at ${px}, ${pz} follows the road`);
+    }
+    mesh.geometry.dispose(); mesh.material.dispose();
+  }
+});

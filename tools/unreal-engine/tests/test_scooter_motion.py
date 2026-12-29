@@ -1,6 +1,8 @@
 """#3040: the e-scooter's standing eye, speedometer, take-off, jump slow motion and chase camera on the ordinary L_Lunden
 (-WithRhi).
 
+Set LUNDEN_SCOOTER_ROAD=1 for the #3427 road crossing at HepCat Store instead of the test strip.
+
 A pavement scooter (build_scooters.py, scooter_ride.py) is mounted through the stock pick and E: the eye stands
 SCOOTER.eye over the ground (scooter-contract.json view.eyeCm) and the speedometer shows whole km/h of the ride's speed
 with the untuned line ("MAX 20"). Then it is set on a test strip high above the map (an upper deck ending in a kicker
@@ -102,7 +104,8 @@ def scooter_motion_test():
                                "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
     RESULTS.mkdir(parents=True, exist_ok=True)
     isolation = save_isolation.isolate()
-    test_actors = strip()
+    road = os.environ.get("LUNDEN_SCOOTER_ROAD") == "1"
+    test_actors = [] if road else strip()
     deadline = time.monotonic() + 400
     J, C = CONTRACT["jump"], CONTRACT["chase"]
     result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}, "statistics": [],
@@ -251,6 +254,40 @@ def scooter_motion_test():
             yield from frames(.15)
             require(get("Active"), "E did not mount the scooter")
             distance_check("Mounting and waiting record no distance", 0)
+
+            if road:
+                # #3427. Actual road in front of HepCat Store, in cm (web x=24.6, z=-4).
+                # Exercise the same swept steps as RideFrame without billing test travel.
+                result["road"] = []
+                for tuned in (False, True):
+                    for sign in (1, -1):
+                        yaw = 90.0 * sign
+                        cycle.set_editor_property("Tuned", tuned)
+                        cycle.set_editor_property("Speed", 0.0)
+                        start = u.Vector(2460, -400 - sign * 225, -25)
+                        rider.set_actor_location(start + u.Vector(0, 0, get("CentreHeight")), False, True)
+                        require(cycle.call_method("TryRideStep", (start, yaw, 0.0)), f"start blocked at {start}")
+                        controller.set_control_rotation(u.Rotator(yaw=yaw, pitch=-27))
+                        yield from frames(.15, 4)
+                        if sign == 1 and not tuned:
+                            yield from shot("approach")
+                        speed = 2500.0 if tuned else 555.6
+                        cycle.set_editor_property("Speed", speed)
+                        heights = []
+                        for i in range(90):
+                            at = get("Feet")
+                            if not cycle.call_method("TryRideStep", (at + u.Vector(0, sign * 5, 0), yaw, 5 / speed)):
+                                break
+                            heights.append(round(get("Feet").z, 3))
+                        cycle.set_editor_property("Speed", 0.0)
+                        entry = dict(tuned=tuned, sign=sign, steps=len(heights), end=xyz(get("Feet")), heights=heights)
+                        result["road"].append(entry)
+                        u.log(f"LUNDEN_ROAD tuned={tuned} sign={sign} steps={len(heights)} end={entry['end']}")
+                        if sign == 1 and not tuned:
+                            yield from shot("end")
+                require(all(r["steps"] == 90 for r in result["road"]), "scooter stopped at an asphalt patch")
+                u.log("LUNDEN_SCOOTER_ROAD_OK")
+                return
 
             # 1. the standing eye and the speedometer on the pavement
             controller.set_control_rotation(u.Rotator(pitch=CONTRACT["view"]["pitchDeg"], yaw=get("Heading")))

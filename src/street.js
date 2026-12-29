@@ -194,19 +194,24 @@ function shelterPaving(groundY) {
   return out;
 }
 
+/** Each repair lies on one planar stretch of road. Keep one quad per patch, 4 mm above the asphalt (+12 mm). */
+export function asphaltPatchGeometry([x, z, w, d], roadGround) {
+  return groundRect(x - w / 2, x + w / 2, z - d / 2, z + d / 2, 0.016, roadGround, Math.max(w, d));
+}
+
 export function buildStreet(groundY, pathGround = groundY, trees = []) {
   const group = new THREE.Group(); group.name='street-details';
   const grey = wetGround(new THREE.MeshStandardMaterial({ color: 0xa9a7a2, roughness: 0.85 }), 'paving'); // #2099: kerbs and slabs wet in rain
   const curbs = curbGeometries(groundY);
   const island = bridgeheadIsland(pathGround); // #1554: the road's own surface follows the rendered terrain (pathGround), not the analytic groundY
   group.add(merged([...curbs, ...shelterPaving(groundY), island.kerb], grey, false)); // #1534: the shelter's slabs, pillar and stones share the curbs' grey
-  // patched asphalt: darker, smoother rectangles a hair above the road (#2103: with the asphalt's own aggregate, a few more)
-  const patches = merged([...S.patches, ...STREET_WEAR.patches].map(([x, z, w, d]) => flatRect(x - w / 2, x + w / 2, z - d / 2, z + d / 2, 0.016)),
+  // #3427: use the same road height as the drains. A fixed world height left the HepCat repair floating over the slope.
+  const roadGround = (x, z) => Math.max(groundY(x, z), pathGround(x, z));
+  const patches = merged([...S.patches, ...STREET_WEAR.patches].map(rect => asphaltPatchGeometry(rect, roadGround)),
     wetGround(patchMaterial(), 'asphalt'), false);
   asphaltUV(patches.geometry); patches.name = 'street-asphalt-patches';
   group.add(patches);
   // #2121: manhole covers, gully grates by the kerbs and the courtyard's drain grates (one flat vertex-coloured mesh)
-  const roadGround = (x, z) => Math.max(groundY(x, z), pathGround(x, z));
   group.add(buildDrains(roadGround, groundY));
   // zebra crossing: 50 cm white bars along the traffic, across the road
   const cr = S.crossing, bars = [];
