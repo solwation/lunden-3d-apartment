@@ -234,6 +234,10 @@ The final checks use a signed, installed Windows build and the published desktop
 a shared session, saved progress across an update, and representative visual, audio and interaction comparisons.
 The tracker records the tested revisions, outstanding differences and any agreed platform exceptions.
 
+[Published web checks and Windows comparison route (#3393)](../verification/3393/README.md)
+cover the desktop and touch-emulated web profiles. The installed Windows, update and shared-session
+checks remain with #2327.
+
 ## Coverage of player behaviour (#2327)
 
 The initial reconciliation covered the closing or latest comments for #2243–#2369. The [2026-11-21 matrix](https://github.com/solwation/lunden-3d-apartment/blob/db15bd0c0a94b7de757c4a2966da1b69d750d2fa/docs/development/unreal-inventory.md) is the previous broad audit. The 2026-12-28 update reads the closing comments of the groups under #2327 and the web sources through [a79dff25](https://github.com/solwation/lunden-3d-apartment/commit/a79dff253). **D** records delivery of the listed behaviour, **D+O** a delivered part with work still open or unported, **O** an open behaviour and **P** a deliberate platform difference. Of the 69 behaviours, 57 are delivered, 11 have both a delivery and an open remainder, and 1 is open. "No open issue" marks a remainder stated in a closing comment or topic file that had no open issue or collector line at that date. A delivery rests on a closing comment and tests in the editor; "not tested in a packaged game" rows await the signed build. The representative full-world routes, published desktop and mobile web and joint session remain the final play test in #2327 item 3.
