@@ -217,7 +217,7 @@ function splitMesh(mesh, zoneFor, cuts) {
   const vi = (t, k) => (idx ? idx.getX(t * 3 + k) : t * 3 + k);
   const multi = Array.isArray(mesh.material) && g.groups.length;
   const groups = multi ? g.groups : [{ start: 0, count: n * 3, materialIndex: 0 }];
-  const names = ['position', 'normal', 'uv', 'color', 'riverFlow', 'riverShore', 'bedMud'].filter((k) => g.getAttribute(k));
+  const names = ['position', 'normal', 'uv', 'color', 'riverFlow', 'riverShore', 'bedMud', 'roadFrame'].filter((k) => g.getAttribute(k));
   const attrs = names.map((k) => g.getAttribute(k)), sizes = attrs.map((at) => at.itemSize);
   const m = mesh.matrixWorld, w = new THREE.Vector3();
   // a vertex: { v: original index or -1, a: [attribute arrays] (cut vertices), p: world position }
@@ -524,6 +524,14 @@ function plainGeometry(g, keepColor, keepUv1 = false) {
     out.setAttribute('uv', floatCopy(uv, 2));
   }
   if (keepUv1) out.setAttribute('uv1', floatCopy(g.getAttribute('uv1'), 2)); // #2860
+  // #2868, #2571: the road's lane frame (src/streetwear.js: metres across the centre line, half width) as TEXCOORD_1; the zebra
+  // has no map, so it gets an empty TEXCOORD_0 before it
+  const frame = g.getAttribute('roadFrame');
+  if (frame) {
+    if (keepUv1) throw Error('A road mesh has no room for a second pattern channel');
+    if (!uv) out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
+    out.setAttribute('uv1', floatCopy(frame, 2));
+  }
   if (keepColor && g.getAttribute('color')) out.setAttribute('color', floatCopy(g.getAttribute('color'), Math.min(3, g.getAttribute('color').itemSize)));
   if (g.index) out.setIndex(new THREE.BufferAttribute(Uint32Array.from(g.index.array.slice(0, g.index.count)), 1));
   if (!out.getAttribute('normal')) out.computeVertexNormals();

@@ -113,7 +113,8 @@ sky.call_method("UpdateSky")
 
 # 4. the kinds on the instances and the masters' wet step
 kinds = {}
-tiled = ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_LundenAsphalt")
+tiled = ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_LundenAsphalt",
+         "/Game/Lunden/Materials/M_LundenCourtBrick")
 for path, spec in sorted(TABLE["materials"].items()):
     if spec.get("parent") not in tiled:
         continue

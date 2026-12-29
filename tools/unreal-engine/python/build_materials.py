@@ -83,6 +83,7 @@ import unreal
 
 sys.path.insert(0, str(Path(__file__).parent))
 import asphalt_surface  # noqa: E402
+import court_brick  # noqa: E402
 import backdrop_material  # noqa: E402
 import ground_litter  # noqa: E402
 import river_material  # noqa: E402
@@ -357,7 +358,7 @@ def collection_reads(spec):
         return {CALENDAR: ("Month",) + snow_cover.NAMES, river_material.WEATHER: wet_ground.WEATHER_NAMES}
     if spec.get("graph") == "tiled":
         weather = wet_ground.WEATHER_NAMES
-        if not spec.get("asphalt"):
+        if not baked_surface(spec):
             weather = BRICK_WEATHER + tuple(n for n in weather if n not in BRICK_WEATHER)
         return {river_material.WEATHER: weather,
                 CALENDAR: ("Month",) + snow_cover.NAMES + frost}
@@ -382,8 +383,15 @@ def collection_reads(spec):
     return {}
 
 
+def baked_surface(spec):
+    """The module that draws a tiled master from the web's own baked texture, or None (the procedural tiles)."""
+    return asphalt_surface if spec.get("asphalt") else court_brick if spec.get("courtBrick") else None
+
+
 def spec_hash(path, spec):
     parts = [path, spec, TILED_GRID + TILED_FINISH] + ([GRASS_HLSL] if spec.get("graph") == "grass" else [])  # other hashes unchanged
+    if baked_surface(spec) is court_brick:
+        parts.extend([court_brick.base_code(), {k: v[1] for k, v in court_brick.texture_specs().items()}])
     if spec.get("asphalt"):
         parts.extend([asphalt_surface.base_code(), {k: v[1] for k, v in asphalt_surface.texture_specs().items()}])
     if spec.get("graph") == screen_wall.GRAPH:
@@ -483,8 +491,8 @@ def tiled_code(spec):
     if TILED_FACE not in TILED_FINISH:
         raise RuntimeError("TILED_FINISH lost its face line")
     code = (TILED_GRID + BRICK_FILTER + TILED_FINISH.replace(TILED_FACE, TILED_FACE + TILED_HSL)).strip()
-    if spec.get("asphalt"):
-        code = asphalt_surface.base_code()
+    if baked_surface(spec):
+        code = baked_surface(spec).base_code()
     body, result = code.rsplit("return ", 1)
     data = ground_data(spec)
     kind = spec["litter"]
@@ -503,10 +511,11 @@ def tiled_code(spec):
 def tiled_graph(m, spec):
     custom = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 0)
     asphalt = spec.get("asphalt")
-    vectors = {} if asphalt else TILED_VECTORS
-    defaults = {"AsphaltPatch": 0.0} if asphalt else TILED_SCALARS
+    baked = baked_surface(spec)
+    vectors = {} if baked else TILED_VECTORS
+    defaults = baked.PARAMETERS if baked else TILED_SCALARS
     textures = ground_textures(spec)
-    names = ["UV", "Month", "LitterShare", *vectors, *defaults, *GROUND_PINS, *textures]
+    names = ["UV", *(["RoadFrame"] if asphalt else []), "Month", "LitterShare", *vectors, *defaults, *GROUND_PINS, *textures]
     inputs = []
     for name in names:
         ci = unreal.CustomInput()
@@ -519,6 +528,11 @@ def tiled_graph(m, spec):
     uv = mel.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -900, -200)
     if not mel.connect_material_expressions(uv, "", custom, "UV"):
         raise RuntimeError("could not connect UV")
+    if asphalt:  # #2868: the lane frame (src/streetwear.js roadFrame)
+        frame = mel.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -900, -130)
+        frame.set_editor_property("coordinate_index", 1)
+        if not mel.connect_material_expressions(frame, "", custom, "RoadFrame"):
+            raise RuntimeError("could not connect the road's lane frame")
     y = 0
     for name, value in vectors.items():
         if not mel.connect_material_expressions(vector_param(m, name, value, -900, y), "", custom, name):
@@ -541,7 +555,7 @@ def tiled_graph(m, spec):
     if not mel.connect_material_expressions(month, "", custom, "Month"):
         raise RuntimeError("could not connect the tiled litter month")
     ground_pins(m, custom, textures)
-    if not asphalt:
+    if not baked:
         brick_ao(m, scalars["FilterBrick"])
     tiled_outputs(m, custom)
 
@@ -618,7 +632,7 @@ GROUND_TEXTURES = {"grass": {"LitterMap": ground_litter.LITTER}, "tiled": {"Litt
 
 def ground_textures(spec):
     textures = GROUND_TEXTURES[spec["graph"]]
-    return {**textures, **asphalt_surface.TEXTURES} if spec.get("asphalt") else textures
+    return {**textures, **baked_surface(spec).TEXTURES} if baked_surface(spec) else textures
 
 
 def seasonal_ground(material, spec):
@@ -2409,7 +2423,7 @@ def main(argv):
     snow_cover.ensure_collection("--check" in argv)  # #2609: SnowCover / SnowLies on the season collection
     frost_cover.ensure_collection("--check" in argv)  # #2610: FrostCover on the season collection
     textures = {**ground_litter.texture_specs(measurements), **snow_cover.texture_specs(measurements),
-                **asphalt_surface.texture_specs()}
+                **asphalt_surface.texture_specs(), **court_brick.texture_specs()}
     if "--check" in argv:
         problems = ground_litter.check_textures(measurements, textures)
         for p in problems:

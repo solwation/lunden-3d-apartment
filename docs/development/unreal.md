@@ -10579,11 +10579,25 @@ unused. After changing `asphaltData()`, `ASPHALT_SURFACE` or `STREET_WEAR.patch`
 profile with `node tools/unreal-engine/export-asphalt-textures.mjs` (Three r170), then rebuild the materials.
 Add `--check` to compare with the stored pixels and profile. [Windows checks and pictures](../verification/3096/asphalt/).
 
+**Street wear (#3096, #2571, #2868).** `asphalt_surface.py` ports `src/streetwear.js` into `M_LundenAsphalt`. `RoadWear=1`
+(`MI_LundenAsphalt`) draws the wheel tracks, the open and sealed cracks and the crack along the road's edge;
+`ZebraPaint=1` (`MI_LundenStreetZebra`) lets the asphalt show where a crossing's paint has flaked. Both read the web's
+`roadFrame` attribute (metres from the road's middle, half width), which `export-scene.js` writes as TEXCOORD_1. The
+cracks' places come from `asphalt-textures/Cracks.png`, one texel per 8 m cell, worked out in double precision by
+`export-asphalt-textures.mjs`. The web hashes them in the shader, where the result depends on the graphics card's
+rounding, so a crack can lie elsewhere on the web: an intended deviation, like the exact outline of the flaking.
+The START street draws a copy of `M_LundenAsphalt` made at import (`start_night.py`): after a change to the master,
+import `l1007-entre` and `omgivning` again, or the START street keeps the old look.
+
+**Courtyard brick (#3096).** `M_LundenCourtBrick` samples the web's own 256 × 256 herringbone canvas, stored by
+`node tools/unreal-engine/export-court-brick.mjs` (`--check` compares) in `court-brick/Colour.png`.
+Compare streets, yard and kitchen with the web through `tests/street-wear-views.json` (passed to
+`surface-views-web.cjs` as its third argument; `test_surface_views` then takes Unreal's half from `poses.json`).
+
 `M_LundenTiled` draws in UV units, so these instances give `Size` and `Joint` in the web's own UV units (a Hus L brick is
 0.25 × 0.125 units, the 8 px joint 0.0156), which keeps the web's brick and joint proportions on every surface. Colours
 are the canvases' (a roof's face and seam are its key colour times the roof map's linear face 0.613 and seam 0.300).
-The courtyard pavers' per-brick jitter, the herringbone (drawn as running bond), the cobbles' round stones (square setts), bump relief, moss,
-the asphalt's tracks and cracks, and roof mottle are not drawn: *guess* in each entry's `assumption`. Left on the
+The cobbles' round stones (square setts), bump relief, moss and roof mottle are not drawn: *guess* in each entry's `assumption`. Left on the
 import default: the old S:t Lars bays' painted window grid (`std_ffffff_r95_m0_tex`, no class) and the school façade.
 The three running-bond brick instances use `FilterBrick` to integrate mortar over the pixel footprint. Close up, two
 more parameters give the web's softer joints (#2393). The web's 256 px canvases (512 px on Hus L) box-filter their 1.5-2 px

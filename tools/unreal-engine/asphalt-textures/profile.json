@@ -8,5 +8,48 @@
     -0.31
   ],
   "patchTone": 0.62,
-  "patchRoughness": 0.75
+  "patchRoughness": 0.75,
+  "wear": {
+    "tracks": {
+      "gauge": 0.78,
+      "sigma": 0.26,
+      "dark": 0.2,
+      "polish": 0.12,
+      "twoLanes": 5.6,
+      "oil": 0.06,
+      "oilSigma": 0.28,
+      "vary": 0.45,
+      "scale": 7
+    },
+    "cracks": {
+      "cell": 8,
+      "share": 0.42,
+      "length": [
+        1.4,
+        3.6
+      ],
+      "width": 0.009,
+      "dark": 0.55,
+      "sealed": 0.4,
+      "sealWidth": 0.035,
+      "sealDark": 0.42,
+      "sealRough": 0.55,
+      "seed": 2103
+    },
+    "edge": {
+      "inset": 0.32,
+      "share": 0.38,
+      "width": 0.008,
+      "dark": 0.5,
+      "wave": 0.12
+    },
+    "paint": {
+      "base": 0.07,
+      "track": 0.55,
+      "sigma": 0.32,
+      "edge": 0.05,
+      "rough": 0.92
+    }
+  },
+  "crackCells": 64
 }
