@@ -5555,6 +5555,12 @@ from it the same way, and `build_network_peers.py` gives it to `LifeTag` and wri
 `tests/test_peer_badges.py` shows an armed player's row and checks the font
 ([#3081 verification](../verification/3081/README.md)).
 
+**Peer nameplate (#2826).** `peer_badge.py` adds a collision-free plane behind the text, attached to
+`NameTag`. Changing the label, score or life count runs `FitBadge` once. The plate grows upwards for the life
+row. Lock both peer Blueprints and `Network/M_LundenPeerBadge` when changing the badge module. The material
+has its own stamp, so unrelated peer changes only rebuild the two Blueprints. Check all three with
+`check-peers.py` and the export's measurements file.
+
 **Saved lifts (#2599).** As the web keeps each lift's `saveState` (stop, height, goal, open doors) in the home (`keep.js`
 part `lift`, `lunden.playerWorld`), `BP_LundenLift` keeps it in the active player's save: `lift.<house>.at`, `.height`
 (cm), `.target` and `.open` in the additive real map `KitchenValues` (no migration). `RestoreLift` (BeginPlay) puts the

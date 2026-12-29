@@ -1,6 +1,6 @@
-"""Verify BP_LundenPeer and BPC_LundenNetworkPeers against their builder's stamp, without loading Unreal (#3361).
+"""Verify the peer Blueprints and badge material against their build stamps, without loading Unreal (#3361).
 
-build_network_peers.py tags both assets with Lunden.NetworkPeerBuild: a hash of its sources, the peer modules, their
+build_network_peers.py tags both Blueprints with Lunden.NetworkPeerBuild: a hash of its sources, the peer modules, their
 contracts and the parts of measurements.json they read (door centres, shared thing ids, rides, swim, torch, fishing).
 A change to any of those that is pushed without the rebuilt assets makes every later build_player.py run want to
 rewrite them. This runs the builder's real digest() with a stand-in `unreal` module and reads the tag from the
@@ -66,19 +66,20 @@ def main():
     peers, expected = peer_signature(args.measurements)
     reader = lighting_reader()
     stale = []
-    for package in (peers.PEER, peers.RECEIVER):
+    for package, stamp in ((peers.PEER, expected), (peers.RECEIVER, expected),
+                           (peers.peer_badge.MATERIAL, peers.peer_badge.stamp())):
         blob = asset_file(package).read_bytes()
         if blob.startswith(b"version https://git-lfs.github.com/spec/v1\n"):
             raise ValueError(f"{asset_file(package)} is an LFS pointer: git lfs pull it first")
         actual = reader.blueprint_signature(blob, package, peers.TAG)
-        if actual != expected:
-            stale.append(f"{package} has {actual}")
+        if actual != stamp:
+            stale.append(f"{package} has {actual}, expected {stamp}")
     if stale:
-        raise ValueError("stale remote player assets: " + "; ".join(stale) + f", current peer sources require {expected}. "
-                         "On Windows lock BP_LundenPeer and BPC_LundenNetworkPeers, run tools/unreal-engine/run-python.ps1 "
+        raise ValueError("stale remote player assets: " + "; ".join(stale) + ". "
+                         "On Windows lock both peer Blueprints and M_LundenPeerBadge, run tools/unreal-engine/run-python.ps1 "
                          "tools/unreal-engine/python/build_network_peers.py with the current export in unreal/Lunden/Import, "
-                         "and commit both rebuilt assets.")
-    print(f"BP_LundenPeer and BPC_LundenNetworkPeers {peers.TAG} match the current peer sources: {expected}")
+                         "and commit the rebuilt assets.")
+    print(f"Peer Blueprints and badge material {peers.TAG} match the current peer sources: {expected}")
 
 
 if __name__ == "__main__":
