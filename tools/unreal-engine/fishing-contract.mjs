@@ -6,6 +6,7 @@
 //   node tools/unreal-engine/fishing-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { webToUnreal } from './coordinates.mjs';
 
 // src/fishing.js pulls in the page's audio and stats: a minimal page for Node
@@ -144,9 +145,10 @@ export function contract() {
 
 const out = new URL('./fishing-contract.json', import.meta.url);
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const text = JSON.stringify(contract(), null, 1) + '\n';
+  const stored = fs.existsSync(out) ? fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') : '';
+  const text = JSON.stringify(settleSources(contract(), stored, 'tools/unreal-engine/fishing-contract.mjs'), null, 1) + '\n';
   if (process.argv.includes('--check')) {
-    if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') !== text) { console.error('fishing-contract.json is stale: run node tools/unreal-engine/fishing-contract.mjs'); process.exit(1); }
+    if (stored !== text) { console.error('fishing-contract.json is stale: run node tools/unreal-engine/fishing-contract.mjs'); process.exit(1); }
     console.log('fishing-contract.json is current');
   } else { fs.writeFileSync(out, text); console.log('wrote', out.pathname); }
 }

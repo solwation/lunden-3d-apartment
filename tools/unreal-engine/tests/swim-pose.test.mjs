@@ -8,7 +8,7 @@ import fs from 'node:fs';
 const C = JSON.parse(fs.readFileSync(new URL('../swim-pose.json', import.meta.url), 'utf8'));
 
 test('the contract is current', () => {
-  execFileSync(process.execPath, [new URL('../swim-pose.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
+  execFileSync(process.execPath, [new URL('../swim-pose-check.mjs', import.meta.url).pathname], { stdio: 'pipe' });
 });
 
 test('four looping clips, each a whole number of its motions long', () => {

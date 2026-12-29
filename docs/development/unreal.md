@@ -828,6 +828,9 @@ places the actor). Both skip themselves when unchanged. A new generated class th
 The hashes of `src/config.js`, `audio-params.json` and the contract's own script are kept while the rest is equal
 (`contract-sources.mjs`), so an unrelated edit there neither fails `--check` nor makes the built assets stale. A
 new contract that hashes whole shared files should go through `settleSources` too.
+#3411: a big shared file (`src/main.js`, `index.html`, `src/furniture.js`) may be named in `followed` as well, but only when the
+generator itself stops if a line or value the port uses there is gone (`followLines`). The swimming figure has its own check,
+`swim-pose-check.mjs`: a digest of each clip plus the followed lines, so new heads or hair do not count as new swimming.
 
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when

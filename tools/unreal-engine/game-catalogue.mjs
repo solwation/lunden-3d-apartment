@@ -11,6 +11,7 @@
 //   node tools/unreal-engine/game-catalogue.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { METEORS, GAME_BOARDS, BLOCKS, COMPUTER_MEDIA } from '../../src/config.js';
 import { NES_TITLES } from '../../src/nestitles.js';
 import { MeteorsGame } from '../../src/meteors.js';
@@ -99,10 +100,11 @@ const contract = {
 };
 for (const t of ['Mellanslag: spela igen', 'Starta med mellanslag', 'Pilar: sväng och gasa', 'Inga resultat än']) if (!view.includes(t)) throw new Error(`arcadeview.js no longer says ${t}`);
 
-const text = JSON.stringify(contract, null, 1) + '\n';
 const out = new URL('./game-catalogue.json', import.meta.url);
+const stored = fs.existsSync(out) ? fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') : '';
+const text = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/game-catalogue.mjs'), null, 1) + '\n';
 if (process.argv.includes('--check')) {
-  if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8').replaceAll('\r\n', '\n') !== text) { console.error('game-catalogue.json is stale: run node tools/unreal-engine/game-catalogue.mjs'); process.exit(1); }
+  if (stored !== text) { console.error('game-catalogue.json is stale: run node tools/unreal-engine/game-catalogue.mjs'); process.exit(1); }
   console.log('game-catalogue.json is current');
 } else {
   fs.writeFileSync(out, text);
