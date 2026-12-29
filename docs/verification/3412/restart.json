@@ -1,0 +1,34 @@
+{
+  "cafeRestart": {
+    "furn_aborgchair_l0_x328_zm27": [
+      true,
+      false
+    ],
+    "furn_aborgchair_l0_x442_zm27": [
+      true,
+      false
+    ],
+    "furn_aborgtable_l0_x385_zm33": [
+      true,
+      false
+    ]
+  },
+  "cafeAfterEdit": {
+    "furn_aborgchair_l0_x328_zm27": [
+      false,
+      true
+    ],
+    "furn_aborgchair_l0_x442_zm27": [
+      false,
+      true
+    ],
+    "furn_aborgtable_l0_x385_zm33": [
+      false,
+      true
+    ]
+  },
+  "editRestored": true,
+  "missing": [],
+  "stillActive": {},
+  "affectedActors": 2751
+}

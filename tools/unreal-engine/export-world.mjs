@@ -123,7 +123,7 @@ async function main() {
     if (args.includes('--furniture-only')) {
       const manifest = await page.evaluate(async () => {
         const { exportWorld } = await import('/tools/unreal-engine/export-scene.js');
-        return exportWorld({ zones: ['l1007', 'l1007-uteplats'], furnitureOnly: true });
+        return exportWorld({ zones: ['l1007', 'l1007-uteplats', 'l1007-entre'], furnitureOnly: true });
       });
       if (errors.length || !manifest.roots.length || !manifest.parts.length) throw Error('Furniture export failed ' + errors.join(', '));
       fs.mkdirSync(outDir, { recursive: true });

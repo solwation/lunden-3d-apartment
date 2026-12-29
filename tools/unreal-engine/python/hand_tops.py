@@ -21,7 +21,7 @@ DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"
 REST = 0.02  # rad: the front rests in its state within this angle of its stop (MoveComponentTo ends on it exactly)
 BELOW, ABOVE = 3.0, 40.0  # cm under / over a top a thing's origin may lie and still stand on it (*assumption*)
 ACTOR = inventory.ACTOR
-VARIABLES = {"TopFronts": pp.array(pp.NAME), "TopOpen": pp.array(pp.BOOL), "TopBlockedTexts": pp.array(pp.STRING),
+VARIABLES = {"LooseTops": pp.array(pp.BOOL), "TopFronts": pp.array(pp.NAME), "TopOpen": pp.array(pp.BOOL), "TopBlockedTexts": pp.array(pp.STRING),
              "TopFrontActors": pp.array(ACTOR), "TopThings": pp.array(ACTOR), "TopsReady": pp.BOOL,
              "TopSaid": pp.STRING, "TopRefusals": pp.INT}  # (the last refusal and their count, for tests/test_secretary.py)
 FUNCTIONS = ("CacheTops", "TopFront", "TopShown", "TopThing", "TopOccupied", "TopRefuse")
@@ -29,6 +29,7 @@ FUNCTIONS = ("CacheTops", "TopFront", "TopShown", "TopThing", "TopOccupied", "To
 
 def defaults(d, carry):
     tops = carry["surfaces"]
+    d.set_editor_property("LooseTops", carry["looseTops"])
     for name, v in {"TopFronts": [u.Name("interact:" + s["front"]) if s.get("front") else u.Name("None") for s in tops],
                     "TopOpen": [bool(s.get("open")) for s in tops], "TopBlockedTexts": [s.get("blockedText", "") for s in tops],
                     "TopsReady": False, "TopSaid": "", "TopRefusals": 0}.items():
@@ -80,6 +81,10 @@ def build(bp, me):
 
     # TopShown(Top) -> Shown: no front, or the front rests in the top's state
     g, p = pp.function(bp, "TopShown", [("Top", pp.INT)], [("Shown", pp.BOOL)])
+    # Like PickSpot, geometric placement must also ignore a hidden parent (#3409, #3412).
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    off = g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")
+    g.branch(g.op("Not_PreBool", A=both(g, off, g.item(g.get("LooseTops"), p["Top"]))))
     front = g.pure(me + ":TopFront", result="Front", Top=p["Top"])
     plain = g.branch(valid(g, front))
     typed = g.cast(front, ["CastToActor"], u.Actor.static_class(), door)

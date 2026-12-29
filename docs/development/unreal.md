@@ -5958,6 +5958,13 @@ item at the picnic and controls exercise at the outdoor gym. Both input mappings
 - `rest_use.py` filters geometric aim points on the local controller's `lunden:furniture-off` tag. After its changes
   run `build_player.py` and then `build_rest_exit.py` before rebuilding the menu. Use each builder's `--check`
   mode as well. See the [PIE and web checks](../verification/3409/README.md).
+- The [kitchen window café set](../verification/3412/README.md) (#3412) belongs to `l1007-entre`.
+  Only the two ABORG types from the apartment builder can enter that zone. Export the apartment too for
+  the common daylight material. The two chair spots follow all earlier seats so existing room indices stay
+  stable. Check `build_avatar_looks.py` after changing the length of `restLegsUp`.
+- `hand_tops.py` filters geometric placement by the same controller tag as the seats. The furniture manifest's
+  `topMask` follows the hard tops in export order, then the soft tops appended by `hand_soft.py`.
+  Refresh the manifest and rebuild both the hand and UI when loose surfaces change.
 
 ## Rearranging furniture (#2339, #2647)
 

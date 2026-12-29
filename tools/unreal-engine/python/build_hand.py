@@ -900,6 +900,11 @@ def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     carry = hand_soft.extend(m["interaction"]["carry"], m)  # #3383: + the soft tops, after the hard ones
+    # #3412: preserve the indices read by the hand, cats and mess. Stamp only the surface mask.
+    mask = json.loads((REPO / "tools/unreal-engine/furniture-visibility.json").read_text(encoding="utf-8"))["topMask"]
+    if len(mask) != len(carry["surfaces"]) or not all(isinstance(value, bool) for value in mask):
+        raise RuntimeError("Re-export furniture-visibility.json and the matching hard and soft tops")
+    carry["looseTops"] = mask
     flashlight = m["interaction"].get("flashlight", {})
     binoculars = m["interaction"].get("binoculars")  # #2897
     coffee = m["interaction"].get("coffee")

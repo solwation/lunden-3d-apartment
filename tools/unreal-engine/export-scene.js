@@ -96,7 +96,7 @@ export function zoneTable(W, D, patio, husL = husLLayout(W)) {
     { id: 'fixture', what: 'axis/position test fixture: corner and START markers, north and east arrows (phase B position test)', status: 'exported' },
     // #2279: the buildings round L1007. Boxes are generous guards round each builder's content; `from` does the sorting.
     // The export report lists anything of these builders that no zone took (it must stay empty).
-    { id: 'l1007-entre', what: 'street and entrance in front of L1007 incl. START: the street, pavement and terrain pieces of the surroundings (#2279)',
+    { id: 'l1007-entre', what: 'street and entrance in front of L1007 incl. START, pavement, terrain and the kitchen window café set (#2279, #3412)',
       status: 'exported', split: true, from: ['surroundings', 'surroundings-site', 'basket-court'],
       box: { x0: 0, x1: W, z0: C.OUTDOOR.z0, z1: 0, y0: -4, y1: 8 } },
     { id: 'hus-l', what: 'Hus L: façades, loftgång, roofs and terraces, the neighbours\' patios, the portik, the stairwell/lift core, visitable flats L1004/L1201 (#2279)',
@@ -144,7 +144,10 @@ export function zoneTable(W, D, patio, husL = husLLayout(W)) {
 
 /** Builders whose objects only split zones with a matching `from` may take (main.js adds them; the l1007 zones never). */
 const EXTRA_GROUPS = new Set(['garage', 'core-l', 'core-abc', 'basket-court']);
-const accepts = (z, group, atom) => (z.from ? z.from.includes(group) : !EXTRA_GROUPS.has(group)) && !(z.skip && atom && z.skip.test(atom))
+// The three ABORG pieces are the only apartment furniture in front of the kitchen window.
+// Do not admit the whole world group to the entrance or split the merged site meshes differently.
+const entranceCafe = (z, atom) => z.id === 'l1007-entre' && ['aborgtable', 'aborgchair'].includes(atom?.movable?.item.type);
+const accepts = (z, group, atom) => entranceCafe(z, atom) || (z.from ? z.from.includes(group) : !EXTRA_GROUPS.has(group)) && !(z.skip && atom && z.skip.test(atom))
   && !(z.only && !(atom && z.only.test(atom))); // #2281: a zone with `only` takes nothing else
 /** `source` of the buildings' static geometry (#2279): the builder module, as no single data row describes a merged mesh. */
 const GROUP_SOURCE = { exterior: 'src/exterior.js', visit: 'src/world.js (visitFlatParts)', 'core-l': 'src/core.js', 'core-abc': 'src/corehouse.js',
@@ -1472,15 +1475,18 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (furnitureOnly && loose.error) throw Error(loose.error);
   if (furnitureOnly) {
     const footprints = world.furniture.footprints.flat();
-    // The entrance café set is outside the imported zones. build_harpoon.py owns the shore box
-    // and its existing BlockAll hull. export-bow.js supplies the other external box in l1007.
-    const outside = atoms.filter(a => !a.zone && a.movable && (['aborgchair', 'aborgtable'].includes(a.movable.item.type)
-      || a.movable.item.inside === 'harpoon')).flatMap(a => a.object.userData.footprint ?? []);
+    // The shore box has a separate BlockAll hull from build_harpoon.py.
+    const outside = atoms.filter(a => !a.zone && a.movable?.item.inside === 'harpoon')
+      .flatMap(a => a.object.userData.footprint ?? []);
     if (boxes.length + outside.length !== footprints.length || boxes.some(b => !looseNodes.has(b.root))
       || footprints.filter(f => f.top !== undefined).length !== boxes.filter(b => b.half[2] < 100).length) {
       throw Error('Imported furniture does not cover the web footprints and platforms');
     }
-    return { roots: [...looseNodes].sort(), parts: [...looseParts].sort(), boxes };
+    // Match carry.surfaces order (hard) followed by hand_soft.extend (beds and sofas).
+    // Only the web's loose roots hide. Kitchen, window and courtyard surfaces stay usable.
+    const topMask = [false, true].flatMap(soft => world.cupSurfaces
+      .filter(m => !!m.userData.soft === soft).map(belongs));
+    return { roots: [...looseNodes].sort(), parts: [...looseParts].sort(), boxes, topMask };
   }
   lookAtom = null;
   for (const [key, byLook] of looks) {

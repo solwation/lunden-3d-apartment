@@ -98,7 +98,7 @@ def hide_graphs(bp, me):
     tag(g, True)
     # One world scan per imported zone rather than one per piece. The four door signs
     # and kitchen towel have only part tags; their fixed parents must never disappear.
-    for n, zone in enumerate(("l1007", "l1007-uteplats")):
+    for n, zone in enumerate(("l1007", "l1007-uteplats", "l1007-entre")):
         actor, _, done = g.loop(g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag="zone:" + zone))
         node = g.item(g.get("Tags", "/Script/Engine.Actor", actor), 0)
         g.branch(g.pure(ARRAY + "Contains", TargetArray=g.get("FurnitureRoots"), ItemToFind=node))
@@ -155,10 +155,11 @@ def build(bp, me, settings, save):
     g.run(me + ":RestoreFurniture")
     g.run(save + ":SetSetting", Key=KEY, Value="true")
 
-    # The interaction map (including the layout hub) and patio stream independently.
+    # The interaction map (including the layout hub), entrance and patio stream independently.
     g, _ = pp.function(bp, "FurnitureLevelsReady", outputs=[("Ready", pp.BOOL)])
     packages = ("Interaction/Level_l1007_interaction", "Interaction/Level_kvarteret_interaction",
-                "l1007-uteplats/Level_l1007-uteplats", "Nest/Level_Nest", "Sonos/Level_Sonos",
+                "l1007-entre/Level_l1007-entre", "l1007-uteplats/Level_l1007-uteplats",
+                "Nest/Level_Nest", "Sonos/Level_Sonos",
                 "RiverFishing/Level_RiverFishing", "Laundry/Level_l1007_laundry",
                 "Dishwasher/Level_l1007_dishwasher", "Lighting/Level_lighting",
                 *("Kitchen/Level_l1007_" + name for name in (

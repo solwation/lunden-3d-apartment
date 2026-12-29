@@ -1,5 +1,8 @@
 {
   "roots": [
+    "furn_aborgchair_l0_x328_zm27",
+    "furn_aborgchair_l0_x442_zm27",
+    "furn_aborgtable_l0_x385_zm33",
     "furn_airfryer",
     "furn_airfryer_basket",
     "furn_alex_l1_x193_z84",
@@ -1256,6 +1259,85 @@
         100
       ],
       "yaw": 0
+    },
+    {
+      "root": "furn_aborgtable_l0_x385_zm33",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        30,
+        30,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_aborgchair_l0_x328_zm27",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        21,
+        24,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_aborgchair_l0_x442_zm27",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        21,
+        24,
+        100
+      ],
+      "yaw": 0
     }
+  ],
+  "topMask": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true
   ]
 }

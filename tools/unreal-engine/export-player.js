@@ -416,8 +416,11 @@ function restData(world, idOf, byZone, legs, lidSeat) {
   const outdoorTargets = outdoorRestTargets(world, byZone);
   const indoorTargets = (world.furnitureTargets ?? []).filter((t) => t.kind === 'rest' && t !== lidSeat?.target)
     .map((target) => ({ target, item: idOf(target.pickable) }));
-  const targets = [...indoorTargets, ...outdoorTargets];
+  // Append newly exported chairs after the existing seats: their indices identify occupied spots in the room.
+  const cafeChair = item => item?.startsWith('furn_aborgchair_');
+  const targets = [...indoorTargets.filter(row => !cafeChair(row.item)), ...outdoorTargets];
   if (lidSeat) targets.push(lidSeat); // Keep the indices of existing spots, including the outdoor seats.
+  targets.push(...indoorTargets.filter(row => cafeChair(row.item)));
   for (const { target: t, item, outdoor, blocked } of targets) {
     if (!item) { skipped.push(outdoor?.id ?? t.name); continue; }
     t.spots.forEach((sp, index) => {
@@ -428,7 +431,7 @@ function restData(world, idOf, byZone, legs, lidSeat) {
       const startPitch = sp.kind === 'lie' ? lim.startPitch : look ? Math.atan2(look.y - eye.y, Math.hypot(dx, dz)) : 0;
       const pitchDeg = webPitchToUnrealPitch(deg(startPitch));
       // The web's invisible pick bounds are at the furniture. When they have no aim point, use the seat top for the native sight ray.
-      const aim = sp.aimPos ?? (outdoor ? { x: eye.x, y: eye.y - C.REST.sitEye, z: eye.z } : eye);
+      const aim = sp.aimPos ?? (outdoor || cafeChair(item) ? { x: eye.x, y: eye.y - C.REST.sitEye, z: eye.z } : eye);
       legs.push(!!sp.legsUp); // #2669: pose 3, the long sit (#1237), kept beside spawn.rest so its consumers' hashes stay
       spots.push({ networkRoot: networkRestRoot(sp), item, ...(blocked && { blocked }), ...(outdoor ? { outdoor } : {}), name: t.name, verb: t.verbText ?? null, index, kind: sp.kind, eye: P(eye.x, eye.y, eye.z), aim: P(aim.x, aim.y, aim.z),
         yaw: roundCm(webYawToUnrealYaw(deg(sp.yaw))), startYaw: roundCm(webYawToUnrealYaw(deg(startYaw))),

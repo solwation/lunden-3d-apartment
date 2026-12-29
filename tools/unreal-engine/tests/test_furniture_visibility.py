@@ -252,7 +252,7 @@ def run():
             menu = ui.get_editor_property("Menu")
             p = menu.get_editor_property
             index = list(rest.get_editor_property("SpotItem")).index(CHAIR)
-            actors = {str(a.tags[0]): a for z in ("l1007", "l1007-uteplats")
+            actors = {str(a.tags[0]): a for z in ("l1007", "l1007-uteplats", "l1007-entre")
                       for a in u.GameplayStatics.get_all_actors_with_tag(game, "zone:" + z)}
             assert p("FurnitureReady")
             assert p("FurnitureOff") == restart, "Wrong startup preference"
@@ -267,13 +267,16 @@ def run():
             u.log("LUNDEN_FURNITURE_MISSING " + str(missing))
             for part in MANIFEST["parts"]:
                 actors[part], = u.GameplayStatics.get_all_actors_with_tag(game, part)
-            tracked = [CHAIR, SOFA, TABLE, *MANIFEST["parts"],
+            cafe = [key for key in MANIFEST["roots"] if key.startswith("furn_aborg")]
+            assert len(cafe) == 3
+            tracked = [CHAIR, SOFA, TABLE, *cafe, *MANIFEST["parts"],
                        *(tag for tag in MANIFEST["roots"] if tag.startswith("mesh_cabinet-stock-"))]
             assert all(actors[b["root"]].actor_has_tag("lunden:furniture-box-" + str(i))
                        for i, b in enumerate(MANIFEST["boxes"]))
             if restart:
                 assert preference() == "false" and state(actors[SOFA]) == [True, False]
-                # This is the dispatch made on an accepted /möblera unlock.
+                result["cafeRestart"] = {key: state(actors[key]) for key in cafe}
+                assert all(disabled(actors[key]) for key in cafe)
                 hub = p("FurnitureHub")
                 # Exercise the same invalidation event used on unloading a level.
                 # FurnitureHub is a read-only reference on the live widget.
@@ -282,10 +285,14 @@ def run():
                 yield from settle(0.7)
                 assert p("FurnitureReady") and p("FurnitureOff") and p("FurnitureHub") == hub
                 assert state(actors[SOFA]) == [True, False]
+                assert all(disabled(actors[key]) for key in cafe)
+                # This is the dispatch made on an accepted /möblera unlock.
                 hub.call_method("AcceptEdit", ("unlocked",))
                 yield from settle(0.7)
                 result["editRestored"] = not p("FurnitureOff") and preference() == "true"
                 assert result["editRestored"] and state(actors[SOFA]) == baseline[SOFA]
+                result["cafeAfterEdit"] = {key: state(actors[key]) for key in cafe}
+                assert all(state(actors[key]) == baseline[key] for key in cafe)
                 yield from picture("unreal-restart-edit")
                 # The Christmas tree and chair occupy nearly the same spot.
                 # A surviving or duplicated blocker after reload would spoil the summer layout.
