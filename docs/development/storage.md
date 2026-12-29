@@ -386,7 +386,9 @@ src/crashlog.js        crash reports (#629), inert without the cloud (same switc
                        WebGL loss/recovery pairs carry an episode number and recovery duration; each episode and abrupt ending has its
                        own dedup signature. Caps: 12 per page, 20 per day; ordinary errors still once per signature/day (CRASHLOG in config). Keys: lunden.crash.pid
                        (random id), .sent, .out kept by Återställ (RESET_KEEP), .beat dropped. main.js: the import (first) and one
-                       `crashlog.attach({...})` line. A later GPU-memory counter (#628) should replace `gpuMB()` rather than duplicate it
+                       `crashlog.attach({...})` line. A later GPU-memory counter (#628) should replace `gpuMB()` rather than duplicate it.
+                       #3404: `gpuMB.buffers` and the history's `bufMB` are the live WebGL buffer bytes (`countBufferBytes` in lowmemory.js),
+                       beside the legacy `total`, which still omits them
 src/ghosts.js          other players as ghosts with a name tag (#666), inert without the cloud, GHOSTS.enabled false or ?mp=0: a WebSocket
                        to `/players` while playing (overlay hidden, tab visible, moved within GHOSTS.idleMs); sends { p: feet, r: yaw, score }
                        at most GHOSTS.hz and only on a change, plus the last state once more GHOSTS.resendMs after it settles (#1759: the room's

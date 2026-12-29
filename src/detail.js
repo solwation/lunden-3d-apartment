@@ -445,7 +445,7 @@ function shownInScene(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
 }
-const versionOf = (g) => Object.values(g.attributes).reduce((v, a) => v + a.version, g.index?.version ?? 0);
+const versionOf = (g) => Object.values(g.attributes).reduce((v, a) => v + (a.data ?? a).version, g.index?.version ?? 0);
 function relativeMatrix(o, root, out) {
   return out.multiplyMatrices(proxyInv.copy(root.matrixWorld).invert(), o.matrixWorld);
 }

@@ -151,9 +151,10 @@ class CrashLog {
     out.mirror = mt ? mt.width * mt.height * (8 + (mt.samples || 0) * 12) / MB : 0;
     out.tex = this.tex.mb;
     out.total = out.canvas + out.shadow + out.mirror + out.tex;
+    if (this.ctx?.bufferBytes) out.buffers = this.ctx.bufferBytes() / MB; // #3404: vertices and indices, exact; beside the legacy total, not in it
     for (const k in out) out[k] = round(out[k]);
     // Image dimensions are source sizes, potentially larger than the GPU upload cap. This sum omits
-    // geometry buffers and CPU memory; retain the legacy numbers but make their basis explicit.
+    // geometry buffers (reported beside it as `buffers`) and CPU memory; retain the legacy numbers but make their basis explicit.
     out.basis = 'source-images';
     out.complete = false;
     out.textureAgeSec = Number.isFinite(this.tex.at) ? round((performance.now() - this.tex.at) / 1000) : null;
@@ -211,7 +212,7 @@ class CrashLog {
       if (fd) { fd.ms = 0; fd.passes = 0; fd.held = 0; }
       this.history.push({ up: s.up, phase: s.phase, warm: s.warm, worst, frame: s.frame, q: s.q?.lvl, px: s.px,
         fps: s.fps, geo: s.gl3?.geo, tex: s.gl3?.tex, prog: s.gl3?.prog, calls: s.gl3?.calls, sf: s.gl3?.sf,
-        tris: s.gl3?.tris, sourceTexMB: s.gpuMB?.tex, jsMB: s.jsMB?.[0], lagMs, sh, shHold, panel: s.panel,
+        tris: s.gl3?.tris, sourceTexMB: s.gpuMB?.tex, bufMB: s.gpuMB?.buffers, jsMB: s.jsMB?.[0], lagMs, sh, shHold, panel: s.panel,
         gl: this.glLost ? 'lost' : 'ok' });
       if (this.history.length > C.historySamples) this.history.shift();
       s.history = this.history.slice();

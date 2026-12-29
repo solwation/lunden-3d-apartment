@@ -123,10 +123,10 @@ function canary() {
  */
 export function freeGeometryAfterUpload(geo, names = GEO_FREE) {
   if (KEEP_GEO || !geo?.attributes || geo.attributes.bedCare || geo.userData.keepCpu) return geo;
-  if (Object.values(geo.attributes).some((a) => a.usage !== 35044)) return geo; // a dynamic attribute: the geometry is rewritten while playing
+  if (Object.values(geo.attributes).some((a) => usageOf(a) !== 35044)) return geo; // a dynamic attribute: the geometry is rewritten while playing
   canary();
   for (const n of names) {
-    const a = geo.attributes[n];
+    const own = geo.attributes[n], a = own?.data?.packedColor ? own.data : own; // (#3404: a packed colour's array lives on its own buffer)
     if (!a || a.isInterleavedBufferAttribute || !a.array?.length) continue;
     a.onUpload(() => {
       a.array = new a.array.constructor(0); a.cpuFreed = true; a.onUploadCallback = noop;
@@ -135,6 +135,9 @@ export function freeGeometryAfterUpload(geo, names = GEO_FREE) {
   }
   return geo;
 }
+
+/** An attribute's usage; a packed colour (#3404) keeps it on its buffer. Other interleaved attributes have none, as before. */
+const usageOf = (a) => (a.data?.packedColor ? a.data.usage : a.usage);
 
 const handled = new WeakSet();
 /**
@@ -185,4 +188,75 @@ function packNormals(geo) {
     packed.set(a, q);
   }
   geo.setAttribute('normal', q);
+}
+
+const packedData = new WeakMap(); // source attribute → its packed copy (null = left alone), so shared attributes stay shared
+/**
+ * Phone only (#3404): the other data only the shader reads, in fewer bytes per vertex. Same rules as `packNormals`: before the
+ * first upload, never dynamic, `keepCpu` or `bedCare` geometry. Every size stays a multiple of 4 bytes.
+ * - vertex colours 12 → 8: normalized 16-bit, padded with stride 4 but still three components (a four-component colour would
+ *   switch on vertex alpha and double the shader programs). Left alone outside 0…1.
+ * - uv / uv1 8 → 4: half floats, only within ±1, where the error (2⁻¹²) is an eighth of a texel in the phones' 512 px textures.
+ * - plantWind 16 → 8: half floats.
+ * Call it after `DetailCuller.buildProxies`, which merges the plain float arrays. A packed attribute keeps its source's version,
+ * which the proxies compare.
+ */
+export function packSceneShaderData(root, renderer) {
+  if (!lowMemory || KEEP_GEO || (renderer && renderer.info.memory.geometries !== 0)) return;
+  root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && !Object.keys(o.geometry.morphAttributes ?? {}).length) packShaderData(o.geometry); });
+}
+function packShaderData(geo) {
+  if (geo.userData.keepCpu || geo.attributes.bedCare || Object.values(geo.attributes).some((x) => usageOf(x) !== 35044)) return;
+  for (const [name, make] of [['color', packColor], ['uv', packUnitHalf], ['uv1', packUnitHalf], ['plantWind', packHalf]]) {
+    const a = geo.attributes[name];
+    if (!a || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || !(a.array instanceof Float32Array)) continue;
+    if (!packedData.has(a)) packedData.set(a, make(a));
+    const q = packedData.get(a);
+    if (!q) continue;
+    (q.data ?? q).version = a.version;
+    geo.setAttribute(name, q);
+    freeGeometryAfterUpload(geo, [name]);
+  }
+}
+function packColor(a) {
+  if (a.itemSize !== 3 || a.array.some((v) => !(v >= 0 && v <= 1))) return null;
+  const out = new Uint16Array(a.count * 4);
+  for (let i = 0, n = a.count; i < n; i++) for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.round(a.array[i * 3 + k] * 65535);
+  const data = new THREE.InterleavedBuffer(out, 4);
+  data.packedColor = true;
+  return new THREE.InterleavedBufferAttribute(data, 3, 0, true);
+}
+function packHalf(a) {
+  if (a.itemSize % 2) return null;
+  // toHalfFloat cuts the 13 mantissa bits a half lacks: add half a step first, so it rounds to the nearest (0 and 1 stay exact)
+  const rounded = Float32Array.from(a.array), bits = new Uint32Array(rounded.buffer);
+  for (let i = 0; i < bits.length; i++) bits[i] += 0x1000;
+  return new THREE.Float16BufferAttribute(Uint16Array.from(rounded, THREE.DataUtils.toHalfFloat), a.itemSize);
+}
+function packUnitHalf(a) { return a.array.some((v) => !(Math.abs(v) <= 1)) ? null : packHalf(a); }
+
+/**
+ * Live size of the WebGL buffers (vertices, indices, instances) in bytes, for the crash report (#3404): three has no such
+ * number and `gpuMB` counted textures only, while a walk through the flat and the yard fills more than 100 MB of buffers on
+ * a phone. Wraps this one context's calls; call it before the first upload. Returns a function giving the current sum.
+ */
+export function countBufferBytes(gl) {
+  const size = new WeakMap(), bound = new Map(), { bindBuffer, bufferData, deleteBuffer, bindVertexArray } = gl;
+  let live = 0;
+  gl.bindBuffer = (target, buffer) => { bound.set(target, buffer); return bindBuffer.call(gl, target, buffer); };
+  // (the index binding belongs to the vertex array: unknown after a switch until it is bound again, as three always does)
+  gl.bindVertexArray = (vao) => { bound.delete(gl.ELEMENT_ARRAY_BUFFER); return bindVertexArray.call(gl, vao); };
+  gl.bufferData = (target, data, ...rest) => {
+    const buffer = bound.get(target);
+    if (buffer) {
+      const n = typeof data === 'number' ? data : data?.byteLength ?? 0;
+      live += n - (size.get(buffer) ?? 0); size.set(buffer, n);
+    }
+    return bufferData.call(gl, target, data, ...rest);
+  };
+  gl.deleteBuffer = (buffer) => {
+    if (buffer) { live -= size.get(buffer) ?? 0; size.delete(buffer); }
+    return deleteBuffer.call(gl, buffer);
+  };
+  return () => live;
 }
