@@ -130,7 +130,7 @@ def capture():
             yield from tick(.5, 12)  # the viewport, Lumen and exposure settle after moving the camera
             target = OUTPUT / (name + ".png")
             expected = viewport_capture.request(game, target, pc)
-            limit = time.monotonic() + (90 if expected else 30)  # Linux native redraw may compile shaders first.
+            limit = time.monotonic() + (90 if expected else 30)  # Native redraw may compile shaders first.
             while time.monotonic() < limit:
                 yield
                 if target.is_file() and target.stat().st_size > 32:

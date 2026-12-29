@@ -15,23 +15,28 @@ const sha = data => createHash('sha256').update(data).digest('hex');
 const prefix = '/repos/solwation/lunden-3d-apartment/releases';
 const candidate = { id: 37, tag_name: tag, draft: false, prerelease: false, published_at: '2026-11-20T12:00:00Z' };
 
+// Legacy asset contents must never be requested, even if they are missing or invalid.
+const retired = ['lunden-manifest-linux-x64.json', 'lunden-manifest-linux-x64-test.json']
+  .flatMap(name => [name, name + '.sig']).concat('Lunden-linux-x64');
+function seedHistory(state) {
+  for (const name of retired)
+    state.previousAssets.set(name, { name, id: state.previousAssets.size + 1, size: 12, state: 'uploaded' });
+}
+
 function fixture(t) {
   const state = { previous: { ...candidate, id: 51, tag_name: 'content-70' }, target: { ...candidate },
     requests: [], candidateAssets: new Map(), previousAssets: new Map(), bodies: new Map(), previousBodies: new Map(),
     objects: new Map(), redirects: new Map() };
-  function seedChannel(channel, previous = false, launcherUrl, platform = 'win-x64', sharedFile) {
-    const linux = platform === 'linux-x64';
-    const name = linux ? `lunden-manifest-linux-x64${channel === 'test' ? '-test' : ''}.json`
-      : channel === 'stable' ? 'lunden-manifest.json' : 'lunden-manifest-test.json';
+  function seedChannel(channel, previous = false, launcherUrl, sharedFile, platform) {
+    const name = channel === 'stable' ? 'lunden-manifest.json' : 'lunden-manifest-test.json';
     const data = Buffer.from('fixture-' + channel);
-    const url = 'https://fixture.invalid/' + (linux ? 'linux-' : '') + channel;
+    const url = 'https://fixture.invalid/' + channel;
     state.objects.set(url, data);
     const file = sharedFile ?? { url, size: data.length, sha256: sha(data) };
-    const manifest = Buffer.from(JSON.stringify({ formatVersion: 1, channel, ...(linux ? {platform} : {}), published: '2026-11-20T12:00:00Z',
-      app: { version: '1.0', minLauncher: '1.0', contentAbi: 'x', files: [{ path: linux
-        ? 'Engine/Binaries/Linux/UnrealGame-Linux-Shipping' : 'Lunden/Binaries/Win64/Lunden-Win64-Shipping.exe',
-      ...(linux ? {executable:true} : {}), ...file }] },
-      content: { version: 72, requiresAbi: 'x', packages: linux ? [{id:'base',files:[{path:'Lunden/Content/Paks/Lunden-Linux.pak',...file}]}] : [] },
+    const manifest = Buffer.from(JSON.stringify({ formatVersion: 1, channel, platform, published: '2026-11-20T12:00:00Z',
+      app: { version: '1.0', minLauncher: '1.0', contentAbi: 'x', files: [
+        { path: 'Lunden/Binaries/Win64/Lunden-Win64-Shipping.exe', ...file }] },
+      content: { version: 72, requiresAbi: 'x', packages: [] },
       launcher: { ...file, version: launcherUrl ? '1.2.3' : '1.0', url: launcherUrl ?? file.url } }));
     const sig = sign('sha256', manifest, { key: privateKey, dsaEncoding: 'ieee-p1363' });
     const inventory = previous ? state.previousAssets : state.candidateAssets;
@@ -105,23 +110,21 @@ test('each promotion fetches a shared URL once and verifies different URLs even 
   const { state, seedChannel, dispatch, writes } = fixture(t);
   const data = Buffer.from('identical but independently hosted');
   const common = { size: data.length, sha256: sha(data) };
-  const windows = 'https://fixture.invalid/windows', linux = 'https://fixture.invalid/linux';
-  for (const channel of ['stable', 'test']) {
-    seedChannel(channel, false, undefined, 'win-x64', { url: windows, ...common });
-    seedChannel(channel, false, undefined, 'linux-x64', { url: linux, ...common });
-  }
+  const windows = 'https://fixture.invalid/windows', launcher = 'https://fixture.invalid/launcher';
+  for (const channel of ['stable', 'test'])
+    seedChannel(channel, false, launcher, { url: windows, ...common });
   state.objects.set(windows, data);
-  state.objects.set(linux, data);
+  state.objects.set(launcher, data);
   const payloads = () => state.requests.filter(([, url]) => url.startsWith('https://fixture.invalid/'));
 
   await dispatch();
-  assert.deepEqual(payloads(), [['GET', windows], ['GET', linux]]);
+  assert.deepEqual(payloads(), [['GET', windows], ['GET', launcher]]);
   assert.equal(writes().length, 1);
 
   // A later check starts from scratch and must notice that the other URL is now wrong.
-  state.objects.set(linux, Buffer.alloc(data.length));
+  state.objects.set(launcher, Buffer.alloc(data.length));
   await assert.rejects(dispatch(), /SHA-256 mismatch/);
-  assert.deepEqual(payloads(), [['GET', windows], ['GET', linux], ['GET', windows], ['GET', linux]]);
+  assert.deepEqual(payloads(), [['GET', windows], ['GET', launcher], ['GET', windows], ['GET', launcher]]);
   assert.equal(writes().length, 1);
 });
 
@@ -131,8 +134,8 @@ for (const [field, conflict] of [['sha256', 'e'.repeat(64)], ['size', 1000]]) {
     const data = Buffer.from('shared');
     const url = 'https://fixture.invalid/shared';
     const shared = { url, sha256: sha(data), size: data.length };
-    seedChannel('stable', false, undefined, 'win-x64', shared);
-    seedChannel('test', false, undefined, 'linux-x64', {
+    seedChannel('stable', false, undefined, shared);
+    seedChannel('test', false, undefined, {
       ...shared, url: 'https://fixture.invalid:443/shared', [field]: conflict
     });
     state.objects.set(url, data);
@@ -147,8 +150,8 @@ test('every signed manifest is checked before common payloads can be downloaded'
   const url = 'https://fixture.invalid/shared';
   const data = Buffer.from('shared');
   const shared = { url, sha256: sha(data), size: data.length };
-  seedChannel('stable', false, undefined, 'win-x64', shared);
-  const name = seedChannel('test', false, undefined, 'linux-x64', shared) + '.sig';
+  seedChannel('stable', false, undefined, shared);
+  const name = seedChannel('test', false, undefined, shared) + '.sig';
   const invalid = Buffer.alloc(64);
   state.bodies.set(name, invalid);
   state.candidateAssets.get(name).digest = 'sha256:' + sha(invalid);
@@ -164,12 +167,12 @@ test('the combined plan requires public HTTPS URLs and applies the same rule to 
   const size = 5, sha256 = sha('local');
   const local = 'http://127.0.0.1:8080/payload';
   const publicUrl = 'https://fixture.invalid/public';
-  seedChannel('stable', false, undefined, 'win-x64', { url: publicUrl, sha256, size });
-  seedChannel('test', false, undefined, 'linux-x64', { url: local, sha256, size });
+  seedChannel('stable', false, undefined, { url: publicUrl, sha256, size });
+  seedChannel('test', false, undefined, { url: local, sha256, size });
   await assert.rejects(dispatch(), /require public HTTPS/);
   assert(!state.requests.some(([, requested]) => requested === publicUrl || requested === local));
 
-  seedChannel('test', false, undefined, 'linux-x64', { url: publicUrl, sha256, size });
+  seedChannel('test', false, undefined, { url: publicUrl, sha256, size });
   state.redirects.set(publicUrl, local);
   await assert.rejects(dispatch(), /require public HTTPS/);
   assert.deepEqual(state.requests.filter(([, requested]) => requested === publicUrl), [['GET', publicUrl]]);
@@ -185,16 +188,27 @@ test('first release may publish the test channel alone', async t => {
   assert.equal(writes().length, 1);
 });
 
-test('promotion verifies Linux separately and cannot drop an existing Linux channel', async t => {
+test('advance from a mixed latest release without fetching or preserving retired assets', async t => {
   const { seedChannel, dispatch, writes, state } = fixture(t);
-  seedChannel('stable');
-  seedChannel('stable',true,undefined,'linux-x64');
-  await assert.rejects(dispatch(),/Missing published asset lunden-manifest-linux-x64/);
-  assert.equal(writes().length,0);
-  seedChannel('stable',false,undefined,'linux-x64');
+  for (const channel of ['stable', 'test']) {
+    seedChannel(channel, true);
+    seedChannel(channel);
+  }
+  seedHistory(state);
   await dispatch();
-  assert.equal(writes().length,1);
-  assert(state.requests.some(([,url])=>url==='https://fixture.invalid/linux-stable'));
+  assert.equal(writes().length, 1);
+  assert(!state.requests.some(([, url]) => /linux/i.test(url)));
+});
+
+test('reject retired assets on the candidate before promotion', async t => {
+  const { seedChannel, dispatch, writes, state } = fixture(t);
+  seedChannel('test');
+  for (const name of retired) {
+    state.candidateAssets.set(name, { name, id: 8, size: 25, state: 'uploaded' });
+    await assert.rejects(dispatch(), /retired Linux assets/);
+    state.candidateAssets.delete(name);
+  }
+  assert.deepEqual(writes(), []);
 });
 
 for (const channel of ['stable', 'test']) {
@@ -301,23 +315,21 @@ async function carryFixture(t) {
   await writeFile(publicKey, pem);
   const stage = replace => stageUnchangedManifests({ replace, publicKey, out });
   const seedAll = () => {
-    for (const channel of ['stable', 'test']) {
-      seedChannel(channel, true);
-      seedChannel(channel, true, undefined, 'linux-x64');
-    }
+    for (const channel of ['stable', 'test']) seedChannel(channel, true);
+    seedHistory(state);
   };
   return { state, seedChannel, seedAll, root, out, stage, writes };
 }
 
-for (const [replace, skipped] of [
-  [['test'], ['lunden-manifest-test.json']],
-  [['stable', 'linux-stable'], ['lunden-manifest.json', 'lunden-manifest-linux-x64.json']]
+for (const [replace, retained] of [
+  [['test'], 'lunden-manifest.json'],
+  [['stable'], 'lunden-manifest-test.json'],
+  [['stable', 'test'], null]
 ]) {
   test('stage the exact unchanged signed pairs when updating ' + replace.join(', '), async t => {
     const { state, seedAll, out, stage, writes } = await carryFixture(t);
     seedAll();
-    const expected = [...state.previousBodies.keys()].filter(name =>
-      !skipped.some(excluded => name === excluded || name === excluded + '.sig')).sort();
+    const expected = retained ? [retained, retained + '.sig'] : [];
     const result = await stage(replace);
     assert.equal(result.sourceTag, 'content-70');
     assert.equal(result.directory, out);
@@ -340,9 +352,9 @@ test('carry a test-only release forward and leave an existing output directory u
 });
 
 test('invalid or incomplete unchanged pairs never leave staging files', async t => {
-  const { state, seedAll, root, stage } = await carryFixture(t);
+  const { state, seedAll, seedChannel, root, stage } = await carryFixture(t);
   seedAll();
-  const name = 'lunden-manifest-linux-x64-test.json';
+  const name = 'lunden-manifest-test.json';
   const signature = state.previousAssets.get(name + '.sig');
   state.previousAssets.delete(name + '.sig');
   await assert.rejects(stage(['stable']), /Missing published asset/);
@@ -354,28 +366,30 @@ test('invalid or incomplete unchanged pairs never leave staging files', async t 
   await assert.rejects(stage(['stable']), /Invalid P-256/);
   assert.deepEqual(await readdir(root), ['public.pem']);
 
-  for (const [source, problem] of [['lunden-manifest-test.json', /Wrong release platform/],
-    ['lunden-manifest-linux-x64.json', /Wrong release channel/]]) {
-    for (const suffix of ['', '.sig']) {
-      const bytes = state.previousBodies.get(source + suffix);
-      state.previousAssets.set(name + suffix, { ...state.previousAssets.get(source + suffix), name: name + suffix });
-      state.previousBodies.set(name + suffix, bytes);
-    }
-    await assert.rejects(stage(['stable']), problem);
-    assert.deepEqual(await readdir(root), ['public.pem']);
+  seedChannel('test', true, undefined, undefined, 'linux-x64');
+  await assert.rejects(stage(['stable']), /platform/i);
+  assert.deepEqual(await readdir(root), ['public.pem']);
+
+  for (const suffix of ['', '.sig']) {
+    const source = 'lunden-manifest.json' + suffix;
+    state.previousAssets.set(name + suffix, { ...state.previousAssets.get(source), name: name + suffix });
+    state.previousBodies.set(name + suffix, state.previousBodies.get(source));
   }
+  await assert.rejects(stage(['stable']), /Wrong release channel/);
+  assert.deepEqual(await readdir(root), ['public.pem']);
 });
 
 test('a changed latest release during download stops before staging', async t => {
   const { state, seedAll, root, stage } = await carryFixture(t);
   seedAll();
   state.afterPreviousDownload = () => { state.previous = state.target; };
-  await assert.rejects(stage(['linux-test']), /Latest release changed/);
+  await assert.rejects(stage(['test']), /Latest release changed/);
   assert.deepEqual(await readdir(root), ['public.pem']);
 });
 
 test('reject an unknown channel before reading release metadata', async t => {
   const { state, stage } = await carryFixture(t);
-  await assert.rejects(stage(['win-test']), /Specify --replace/);
+  for (const channel of ['win-test', 'linux-test', 'linux-stable'])
+    await assert.rejects(stage([channel]), /Specify --replace/);
   assert.deepEqual(state.requests, []);
 });

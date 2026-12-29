@@ -1,0 +1,18 @@
+{
+  "platform": "Linux x86_64",
+  "start": {
+    "x": 2.875,
+    "z": -12,
+    "level": 1,
+    "triangles": 1027534,
+    "lost": false
+  },
+  "end": {
+    "x": 2.875,
+    "z": -11.840000000000003,
+    "level": 1,
+    "triangles": 1025630,
+    "lost": false
+  },
+  "errors": []
+}

@@ -7,8 +7,8 @@ Allt i webbläsaren, utan installation.
 
 ### ▶ [Spela nu](https://solwation.github.io/lunden-3d-apartment/)
 
-Fungerar på dator, surfplatta och mobil, och finns som beta för
-[Windows](#windowsversionen-av-lunden) och [Linux](#linuxversionen-av-lunden).
+Spela i webbläsaren på dator, surfplatta eller mobil. På Linux väljer du **Spela online**.
+För Windows finns också en [nedladdningsbar betaversion](#windowsversionen-av-lunden).
 
 ## Det här kan du göra
 
@@ -62,25 +62,11 @@ utgivaren skiljer sig eller Windows fortsätter att blockera filen. [Microsofts 
 I [0.2.31](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.31) kan du simma och dyka längs hela
 Höje å. I köket ser andra spelare när du äter frukt eller använder kaffekannan. Nya medaljnivåer ger bonuspoäng.
 
-## Linuxversionen av Lunden
-
-**Beta för Linux x86_64.** [Ladda ned startprogrammet](https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/Lunden-linux-x64).
-Öppna en terminal i mappen där du sparade filen och kör
-
-```sh
-chmod +x Lunden-linux-x64
-./Lunden-linux-x64
-```
-
-Startprogrammet hämtar spelet och installerar signerade uppdateringar.
-[Läs versionsinformationen för Linux-betan](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.0).
-
 ## För utvecklare
 
 Kör lokalt med `python3 -m http.server 8137` och öppna http://localhost:8137/. Hur projektet är byggt
 står i [CLAUDE.md](CLAUDE.md) och [docs/development/](docs/development/); den tidigare, långa README:n
 finns i [docs/development/readme-archive.md](docs/development/readme-archive.md).
-För lokalt Unreal-arbete i WSL finns en separat [Linuxprofil med enklare grafik](docs/development/unreal.md#linux-development-in-wsl-2467).
 
 Väderdata från [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Musiken har CC BY 4.0-licens;
 musiker och källor finns under *Om musiken* i spelets meny.

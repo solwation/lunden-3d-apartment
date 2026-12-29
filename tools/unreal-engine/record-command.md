@@ -1,10 +1,8 @@
 # Record a Linux command's status (#2503)
 
-`record-command.py` is an opt-in observer around one command, such as the Linux
-Unreal runner. It records that direct command's status. The native Unreal result,
-this wrapper's actual exit, and the outer terminal/tool status remain separate.
-It does not change `run-linux.py`, Windows/product settings, process groups,
-signal forwarding, time limits or engine cleanup.
+`record-command.py` is an opt-in observer around one command, such as a WSL export check.
+It records the direct command's status separately from the outer terminal.
+It leaves process groups, signal forwarding and time limits unchanged.
 
 Choose fresh log/result names in an existing private Linux directory:
 
@@ -13,9 +11,7 @@ python3 tools/unreal-engine/record-command.py \
   --cwd /absolute/project/checkout \
   --log /private/run-unique/outer.log \
   --result /private/run-unique/outer.json \
-  -- python3 tools/unreal-engine/run-linux.py \
-    --engine-root /absolute/UnrealEngine/5.8.4 \
-    --data-dir /private/linux-data --timeout 600 python /absolute/check.py
+  -- node --test tools/unreal-engine/tests/export-ci.test.mjs
 ```
 
 The recorder reserves fresh paths and publishes a flushed incomplete receipt

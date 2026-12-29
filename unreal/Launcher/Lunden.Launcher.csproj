@@ -2,8 +2,7 @@
   <PropertyGroup>
     <!-- #2420: a Windows program, so no console window opens from the Start menu (Ui.cs attaches to a terminal). -->
     <OutputType>WinExe</OutputType>
-    <OutputType Condition="'$(RuntimeIdentifier)' == 'linux-x64'">Exe</OutputType>
-    <ApplicationManifest Condition="'$(RuntimeIdentifier)' != 'linux-x64'">app.manifest</ApplicationManifest>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -15,6 +14,10 @@
     <AssemblyTitle>Kv. Lunden Unreal L1007</AssemblyTitle>
     <Company>Svep Design Center AB</Company>
   </PropertyGroup>
+  <!-- Unit tests run on any .NET host. Only the Windows launcher can ship. -->
+  <Target Name="CheckPublishTarget" BeforeTargets="PrepareForPublish" Condition="'$(RuntimeIdentifier)' != 'win-x64'">
+    <Error Text="Publish Lunden for Windows with -r win-x64." />
+  </Target>
   <Target Name="CheckManifestPublicKey" BeforeTargets="PrepareForBuild" Condition="'$(LundenManifestKey)' != ''">
     <PropertyGroup>
       <_PublicKeyFile>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(LundenManifestKey)'))</_PublicKeyFile>

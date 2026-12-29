@@ -78,6 +78,48 @@ public sealed class UpdateStoreTests : IAsyncLifetime
     Task<Installation> Apply((ReleaseManifest Manifest, byte[] Bytes, byte[] Signature) r, bool dryRun = false)
         => store.Apply(r.Manifest, r.Bytes, r.Signature, store.Load("test"), dryRun, default);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void WindowsFilesCannotDeclareAUnixMode(bool? mode)
+    {
+        var legacy = Release(1, "app", "abi", "z1", "z2");
+        var json = System.Text.Json.Nodes.JsonNode.Parse(legacy.Bytes)!;
+        var file = json["app"]!["files"]![0]!.AsObject();
+        Assert.False(file.ContainsKey("executable"));
+        file["executable"] = mode;
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(json);
+        byte[] signature = key.SignData(bytes, HashAlgorithmName.SHA256);
+        Assert.Throws<InvalidDataException>(() => ReleaseManifest.Read(bytes, signature, key, "test"));
+    }
+
+    [Fact]
+    public async Task OnlyWindowsManifestsCanReachTheDownloadStep()
+    {
+        var legacy = Release(1, "app", "abi", "z1", "z2");
+        Assert.Null(legacy.Manifest.Platform);
+        var windows = legacy.Manifest with { Platform = "win-x64" };
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(windows, ReleaseManifest.Json);
+        byte[] signature = key.SignData(bytes, HashAlgorithmName.SHA256);
+        Assert.Equal(ReleaseManifest.GameExe, ReleaseManifest.Read(bytes, signature, key, "test").EntryPoint);
+        Assert.Throws<InvalidDataException>(() => ReleaseManifest.Read(bytes, legacy.Signature, key, "test"));
+
+        var file = windows.App.Files.Single();
+        foreach (var other in new[] {
+            windows with { Platform = "win-arm64" },
+            windows with { Platform = "linux-x64" },
+            windows with { App = windows.App with { Files = [file, file with { Path = "Engine/Binaries/Linux/foreign" }] } }
+        }) {
+            byte[] data = JsonSerializer.SerializeToUtf8Bytes(other, ReleaseManifest.Json);
+            byte[] sig = key.SignData(data, HashAlgorithmName.SHA256);
+            Assert.Throws<InvalidDataException>(() => ReleaseManifest.Read(data, sig, key, "test"));
+            await Assert.ThrowsAsync<InvalidDataException>(() => Apply((other, data, sig)));
+        }
+        Assert.Empty(requests);
+        Assert.Null(store.Load("test").Active);
+    }
+
     [Fact]
     public async Task ChangedFilesOnlyAndAtomicRecovery()
     {

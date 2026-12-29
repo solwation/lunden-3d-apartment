@@ -10,7 +10,6 @@ const schema = JSON.parse(await readFile(new URL('../../shared/schema/release-ma
 const stockInventory = JSON.parse(await readFile(new URL('../../unreal/Launcher/Unreal-5.8.4-win64.json', import.meta.url)));
 const projectExe = 'Lunden/Binaries/Win64/Lunden-Win64-Shipping.exe';
 const stockExe = 'Engine/Binaries/Win64/UnrealGame-Win64-Shipping.exe';
-const linuxEntries = ['Engine/Binaries/Linux/UnrealGame-Linux-Shipping', 'Lunden/Binaries/Linux/Lunden-Linux-Shipping'];
 
 function parseManifest(bytes) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -77,7 +76,7 @@ function releaseObjects(manifest, channel, platform = 'win-x64') {
   const errors = validate(manifest, schema);
   if (errors.length) throw Error(errors[0]);
   if (manifest.channel !== channel) throw Error('Wrong release channel.');
-  if (!['win-x64', 'linux-x64'].includes(platform) || (manifest.platform ?? 'win-x64') !== platform)
+  if (platform !== 'win-x64' || (manifest.platform ?? 'win-x64') !== platform)
     throw Error('Wrong release platform.');
   const { app, content, launcher } = manifest;
   if (app.contentAbi !== content.requiresAbi) throw Error('Incompatible content ABI.');
@@ -94,9 +93,7 @@ function releaseObjects(manifest, channel, platform = 'win-x64') {
   if (new Set(content.packages.map(p => p.id)).size !== content.packages.length) throw Error('Duplicate content package ID.');
 
   const files = [...app.files, ...content.packages.flatMap(p => p.files)];
-  if (platform === 'linux-x64' && files.some(f => f.authenticode || /\.(exe|dll)$/i.test(f.path)
-      || f.path.split('/').some(p => ['Windows', 'Win64'].includes(p)))) throw Error('Windows files in Linux package.');
-  if (platform === 'win-x64' && files.some(f => f.executable || f.path.split('/').includes('Linux')))
+  if (files.some(f => Object.hasOwn(f, 'executable') || f.path.split('/').some(part => /^linux$/i.test(part))))
     throw Error('Linux files in Windows package.');
   const paths = new Set();
   for (const { path } of files) {
@@ -111,10 +108,7 @@ function releaseObjects(manifest, channel, platform = 'win-x64') {
     }
   }
   const appFiles = new Map(app.files.map(f => [f.path, f]));
-  if (platform === 'linux-x64') {
-    if (!linuxEntries.some(p => appFiles.get(p)?.executable)) throw Error('Invalid Linux game entry point.');
-    if (!files.some(f => /^Lunden\/Content\/Paks\/.+\.pak$/.test(f.path))) throw Error('Missing Linux project pak.');
-  } else if (!appFiles.has(projectExe)) {
+  if (!appFiles.has(projectExe)) {
     if (!appFiles.has(stockExe) || paths.has(projectExe.toLowerCase())) throw Error('Invalid game entry point.');
     checkStock(appFiles, files);
   }
@@ -222,7 +216,7 @@ export async function verifyPublicReleaseManifests(manifests, pem) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { values } = parseArgs({ options: {
-      channel: { type: 'string' }, platform: { type: 'string' }, manifest: { type: 'string' },
+      channel: { type: 'string' }, manifest: { type: 'string' },
       signature: { type: 'string' }, 'public-key': { type: 'string' }
     } });
     if (!values.manifest || !values.signature || !values['public-key'])

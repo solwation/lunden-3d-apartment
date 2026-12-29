@@ -30,6 +30,15 @@ function records() {
   return files.sort((a,b) => a.path < b.path ? -1 : 1);
 }
 
+test('refuse retired platform settings, previous manifests and executable flags', () => {
+  const files = records();
+  const platform = 'linux-x64';
+  assert.throws(() => draft(files, launcher, { ...release, platform }), /platform/);
+  assert.throws(() => draft(files, launcher, release, { platform }), /platform/);
+  files[0].executable = true;
+  assert.throws(() => draft(files, launcher, release), /executable/);
+});
+
 test('deterministic schema-checked draft deduplicates identical files and C# reads the same signed bytes', async () => {
   const first = draft(records(), launcher, release);
   assert.deepEqual(first, draft(records().reverse(), launcher, release));
@@ -107,10 +116,13 @@ test('archives reject unreviewed program files, unsafe Windows paths, links and 
 test('the native publisher check accepts a timestamped Windows fixture and rejects another identity',
   { skip: process.platform !== 'win32' }, async t => {
     const { execFileSync } = await import('node:child_process');
-    const { copyFile } = await import('node:fs/promises');
+    const { copyFile, lstat } = await import('node:fs/promises');
     const root = await mkdtemp(path.join(tmpdir(),'signed-fixture-'));
     t.after(() => rm(root,{recursive:true,force:true}));
-    const shell = path.join(process.env.ProgramFiles,'PowerShell','7','pwsh.exe');
+    // Match verifyWindowsPublisher on hosts with only Windows PowerShell.
+    const pwsh = path.join(process.env.ProgramFiles, 'PowerShell', '7', 'pwsh.exe');
+    const shell = await lstat(pwsh).then(stat => stat.isFile(), () => false)
+      ? pwsh : path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     const file = execFileSync(shell,['-NoProfile','-NonInteractive','-Command',
       '(Get-Command dotnet.exe -CommandType Application | Select-Object -First 1).Source'],{encoding:'utf8'}).trim();
     const sha = hash(await readFile(file));

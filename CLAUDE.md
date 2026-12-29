@@ -35,8 +35,7 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   (G22, G23) need nothing. Report the Unreal outcome in the completion comment, like the public transfer. This rule
   and the Unreal version are original-only: nothing of it transfers to `solwation/kvarteret-lunden`.
 - **Decide the target versions of every new feature (user, 2026-12-07; #2968).** When creating an issue or planning a
-  feature, state which of the three versions it belongs in — the original web version, the Unreal version (Windows and
-  Linux) and the public downstream `solwation/kvarteret-lunden` — one, two or all three, with a one-line reason
+  feature, state which of the three versions it belongs in — the original web version, the Unreal version (Windows only) and the public downstream `solwation/kvarteret-lunden` — one, two or all three, with a one-line reason
   (`Versioner:` in the issue body). Apply the existing limits: the Unreal inventory's R1/Later groups, the downstream's
   exclusions (personal content, gameplay, Cloudflare services) and #2952. A web-only or Unreal-only decision is valid,
   but it is made explicitly, not by omission; the carry-over rules below still govern how the work moves between them.
@@ -51,9 +50,12 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   `python3 tools/unreal-engine/prune-buildroot.py --apply` at startup and each idle check, and with `--if-below 50`
   before each heavy build, sync, export or release step; it finds the `LundenBuilds` roots itself and never deletes
   checkouts, claimed folders, release roots or `_keep.txt` entries. Details: [build-root cleanup](.orchestra/project.md#build-root-cleanup).
-- **Unreal releases (user, 2026-11-28; #2510, #2513).** The conductor checks the
-  [release cadence](.orchestra/project.md#unreal-release-cadence) separately for Windows
-  and Linux x86_64 at startup, after Unreal deliveries, on queue drain and during the
+- **Unreal scope (user, 2026-12-29, #3420).** Windows x64 is the only Unreal target. Players on Linux use
+  the web version. This supersedes older platform lists in issues and plans. Do not schedule Linux Unreal
+  ports, editor installations, tests, builds, signing, updates or releases. WSL and Ubuntu remain development
+  hosts for the web and Windows tooling. Historical Linux results and published releases remain as records.
+- **Unreal releases (user, 2026-11-28, #2510, #2513).** The conductor checks the
+  [release cadence](.orchestra/project.md#unreal-release-cadence) for Windows only at startup, after Unreal deliveries, on queue drain and during the
   idle watch. A release owner builds the original project's installed update from a
   fixed `main` revision while development continues.
 - **Original backlog priority order (user, 2026-12-05).** Priority labels in this repository follow three tiers:

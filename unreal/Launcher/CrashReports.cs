@@ -13,7 +13,7 @@ namespace Lunden.Launcher;
 // file path, dump, exit code, hardware or free text. `sig` is a fresh random 32-hex value per event; a retry sends the same
 // one, so the Worker counts it once. The consent path (decided here, overturnable): clear notice in the Windows privacy
 // text before Play, technical fields only, never sent with --offline (kept and sent on the next online start), and
-// --no-crash-reports turns recording and sending off. Linux launchers do not report: the contract is Windows-only.
+// --no-crash-reports turns recording and sending off.
 internal sealed record CrashReport(string Kind, string Build, string Sig, int UptimeSec, int Attempts = 0)
 {
     internal const string Client = "unreal-windows";

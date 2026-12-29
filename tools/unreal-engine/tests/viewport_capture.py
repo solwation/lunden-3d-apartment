@@ -1,6 +1,6 @@
 """Native captures from the active PIE game viewport, with no image resampling.
 
-The opt-in Linux runner supplies LUNDEN_VIEWPORT_SIZE. HighResShot then redraws
+Set LUNDEN_VIEWPORT_SIZE for a fixed-size capture. HighResShot then redraws
 that same live viewport at the explicit target size. It does not resize ongoing
 PIE frames. Without that opt-in, the existing Windows shot command is preserved.
 """
