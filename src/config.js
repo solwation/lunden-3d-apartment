@@ -3813,6 +3813,11 @@ export const LOW_MEMORY = { maxTextureSize: 512, shadowMapSize: 1536, maxPixelRa
 // quality levels 0–1 stay at 1024 through QUALITY.shadowSize). maxTextureSize 768 was measured and NOT taken (+42 MB).
 // To go back: maxPixelRatio 1.0, shadowMapSize 1024. The 600 MB iOS budget is a *guess*; the adaptive levels still step down.
 
+// #3418 (phones, src/idlegpu.js): vertex data not drawn for `bufferMs` and textures not drawn for `textureMs` leave the GPU until they are
+// drawn again; looked for every `sweepMs`. Attributes under `minBytes` are left alone. All *guess*: long enough to turn round in a room
+// without uploading anything, short enough that the flat is gone a little while after leaving it.
+export const IDLE_GPU = { bufferMs: 12000, textureMs: 20000, sweepMs: 1000, minBytes: 2048 };
+
 // Startup resource profile (#1511, src/resourceprofile.js): chosen once before the house is built. `light` fetches the
 // copies in textures/light/ of the listed photographed pictures instead of the full files. `max` = their longest side,
 // equal to LOW_MEMORY.maxTextureSize, so on a phone the GPU texture is the same size as before (three used to shrink the

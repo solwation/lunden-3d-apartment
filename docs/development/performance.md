@@ -1402,6 +1402,17 @@ colours above 1, `keepCpu`, `bedCare` and dynamic geometry stay as they were; de
 `tools/lowmempacktest.mjs`. Crash reports now carry the live buffer size (`gpuMB.buffers`, `bufMB` per heartbeat). Measured
 in desktop Chrome with an iPhone profile; that memory is what ends the context on a real iPhone is a suspicion, not shown.
 
+**What is not drawn leaves the GPU on phones (#3418).** An iPhone on `5dd9a78`, with #3404 in place, lost the context with the
+jetpack on Hus A's roof, 112.9 MB of buffers up. three keeps every buffer and texture on the GPU from its first draw, so the
+whole flat was still there. `IdleGpu` (`src/idlegpu.js`, `IDLE_GPU`) gives back vertex data not drawn for 12 s when its CPU
+array still exists (positions, the figures' own attributes) and textures not drawn for 20 s when their source is intact. Both
+come back in the draw that needs them: it hooks the flag three r170 reads right before using an attribute or a texture
+(`isGLBufferAttribute`, `isVideoTexture`), so check those two reads when three is upgraded. Freed normals, colours and uv (#628) and
+one-time canvases stay on the GPU. Same route to the roof: 240 → 158 MB, the same draw calls and triangles, identical
+pictures there and back home. Desktops are untouched; `&noidlegpu` turns it off. Tests: `tools/idlegputest.mjs`. Only measured in
+Chromium with an iPhone profile; that memory ends the context on a real iPhone is still a suspicion. In a crash report,
+`bufMB` now falls again a little after leaving home.
+
 **Courtyard bicycle re-upload (#1047).** The two merged bike batches in
 `src/courtyard.js` now declare their rewritten position/normal attributes as
 `DynamicDrawUsage` before the low-memory pass. `Player.mountBicycle → bikePose →
