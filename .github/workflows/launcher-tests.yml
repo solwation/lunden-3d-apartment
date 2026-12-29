@@ -7,6 +7,8 @@ on:
       - 'unreal/Launcher/**'
       - 'unreal/Launcher.Tests/**'
       - 'tools/unreal-engine/wire/players.json'
+      - 'tools/unreal-engine/wire/avatar-room.json'
+      - 'tools/unreal-engine/wire/shared-avatar-poses.json'
       - 'tools/unreal-engine/make-manifest.mjs'
       - 'tools/unreal-engine/check-chunks.mjs'
       - 'tools/unreal-engine/tests/check-chunks.test.mjs'

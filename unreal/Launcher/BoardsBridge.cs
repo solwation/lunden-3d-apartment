@@ -179,12 +179,7 @@ internal sealed class BoardsBridge : IAsyncDisposable
     internal static string Day(DateTimeOffset at) =>
         $"{at.Day.ToString(CultureInfo.InvariantCulture)} {Months[at.Month - 1]} {at.Year.ToString(CultureInfo.InvariantCulture)}";
 
-    // cloudflare/games.js cleanLook and src/config.js avatarCodeValid, including legacy 7 and 9 digit looks.
-    static readonly Regex Look = new(@"\A[0-4][0-9][0-5][0-3][0-7][0-4][01](?:[01][0-3](?:1[0-9]{2}|200)?)?(?:[a-z][0-9]{1,3})*\z",
-        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
-
-    internal static string Portrait(string? code) =>
-        code is { Length: <= 72 } && Look.IsMatch(code) && code.Length - code.TakeWhile(char.IsAsciiDigit).Count() <= 60 ? code : "-";
+    internal static string Portrait(string? code) => AvatarWire.Valid(code) ? code! : "-";
 
     static (string Text, string Looks) Lines(JsonElement lists, string key)
     {

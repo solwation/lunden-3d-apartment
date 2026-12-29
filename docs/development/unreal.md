@@ -6151,7 +6151,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   `tests/test_olof.py` and `tests/test_session_start_look.py`. The personal assets stay in the original project.
 
 - **The code, bit for bit.** `avatar-looks.mjs` imports `src/config.js` and writes `avatar-looks.json`: the digit
-  ranges, the extension tags in the encoder's order (the wire tags `d`, `s` are read, never written) and a field table
+  ranges, the extension tags in the encoder's order (the save omits wire tags `d` and `s`) and a field table
   (digit or tag, multiplier, radix, value when absent; 56 fields), checked against the web's own `decodeAvatarLook` /
   `encodeAvatarLook` for 4000 random looks, 16 fixed samples, 34 boundary cases and 14 compact codes.
   For extensions longer than 60 characters the encoder packs several controls into shared tags on a copy
@@ -6159,6 +6159,12 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   and the raw tag values, so `ParseLook` + `EncodeLook` give the web's re-encoding exactly (a 7-digit code gains `00`);
   `LookField(Name)` reads one field. Exact for every code a web client writes; a hand-written extension the web's
   decoder would normalise (a zero or out-of-range tag value) is kept as written.
+- **Appearance sent to the room (#3417).** The launcher adds the mirror's build and scale to the outgoing
+  `ax` in `PresenceFrame.Read`. Without explicit choices the mirror shows build step 4 (`d1`) and scale 1 (`s2`).
+  An explicit `k` also gets its nearest legacy `d`, height in centimetres takes precedence, and `s9` stays last.
+  `AvatarWire.cs` uses the web's compact slider and accessory forms to fit 60 characters and 28 tags.
+  If the extra fields would put a previously valid movement packet over 256 bytes the original fields travel
+  unchanged. See [the room and mirror checks](../verification/3417/README.md).
 - **The web's own figure, in pieces.** `avatar-parts.mjs` runs the web's figure builder (`avatarModelGeometry`, three.js
   in Node) for 809 looks and records every part it merges (a loader hook wraps `mergeGeometries`; nothing in `src/`
   changes). A part's rule is the set of looks it is built for (style, sleeves, gender, facial hair and its cut, trouser

@@ -110,6 +110,10 @@ Build `build_network_shared.py <measurements.json>` after the interaction and pr
 `build_player.py <measurements.json>`. Run `Editor.Python.Lunden.test_network_shared` for the
 HUD, a real door and two measured landings in PIE. The launcher and the Blueprint use the same
 fixtures in `shared-avatar-poses.json` for standing, crouched, seated and older avatar packets.
+The web entries carry the neutral build `d1` for the specified heights. In `avatar-room.json` the
+launcher, Chromium and Unreal compare the mirror code with the room fields `av` and `ax` (#3417).
+The launcher adds any missing build and scale to the outgoing extension. A filled extension
+that cannot be packed or a frame that would exceed 256 bytes retains the original extension.
 
 ## Shared things (#2616)
 
