@@ -38,3 +38,19 @@ Read [.orchestra/project.md](.orchestra/project.md) and its shared core/coordina
 Reading these files alone starts no work; this rule acts within an active agent
 session and installs no external issue listener that starts a new agent.
 The core is maintained in [dirigenten-och-orkestern](https://github.com/solwation/dirigenten-och-orkestern).
+
+## Realism Foundry 3D
+
+At startup, resume, before touching a shared asset and on a stable release notification,
+check [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
+and the latest official stable release. Review its provenance, code, license and host impact.
+Use one issue per update or reuse the pending adoption issue. Adopt compatible stable
+releases promptly after checks pass. Use the reviewed tag and Node 24 with Foundry's
+`tools/sync.js` and verify the host lock. For initial selection follow
+[UPSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/UPSTREAM.md).
+No module is installed yet. Pending adoptions are body shape and foot placement (#3428)
+and the mug (#3429). Retain private measurements, scene bindings, textures and gameplay
+in this host. Compare the avatar on stairs and slopes and the mug in the kitchen against
+the pre-import references. Run `node --test tools/{avatarbuild,avatarfootik,avatarbody}test.mjs`
+for the avatar and the cup checks for the mug, plus scoped browser and Windows checks.
+Record selected modules, adapters, commands and input versions here on adoption.
