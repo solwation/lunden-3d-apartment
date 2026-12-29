@@ -232,8 +232,11 @@ def build():
     setc = ed.add_set_member_variable_node("Confirm", "")
     pp.link(cur, pp.BP.find_execute_pin(setc))
     pp.value(setc, "Confirm", -1)
-    refresh = ed.add_call_function_node(me + "Refresh")
-    pp.link(pp.BP.find_then_pin(setc), pp.BP.find_execute_pin(refresh))
+    # Rebuilding Construct clears the old focus node even when the menu style is unchanged.
+    g = pp.Graph(ed, pp.BP.find_then_pin(setc), wbp)
+    g.x, g.y = 4000, 0
+    g.run(me + "Refresh")
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnPick0"))
     pp.compiled(wbp)
     return wbp
 

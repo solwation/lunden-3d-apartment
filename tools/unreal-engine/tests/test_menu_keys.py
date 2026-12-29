@@ -7,6 +7,7 @@ packaged-furniture/KeyShot.cs against the running game, docs/verification/3125/R
 Run: copy to unreal/Lunden/Content/Python/ (untracked) and run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_menu_keys.
 #3408: also presses the HUD button via OnClicked and uses virtual Slate users for the keyboard and D-pad
 (as test_gamepad_play.py). Captures the HUD and the two settings sections in Saved/Pause3408.
+#3426: open Byt spelare with Enter and gamepad A, close with Esc and B, and capture the first focused row.
 Logs LUNDEN_MENU_KEYS_OK.
 """
 import json
@@ -188,6 +189,22 @@ def run():
         u.log("LUNDEN_PAUSE_OK")
         yield from frames(5)
         menu.call_method("UseKeys", (True,))
+        players = w("ExtPlayers")
+        for accept, back in (("Enter", "Escape"), ("Gamepad_FaceButton_Bottom", "Gamepad_FaceButton_Right")):
+            players.set_keyboard_focus()
+            pad.set_focus(players)
+            yield from frames(3)
+            yield from press(accept)
+            view = w("Extension")
+            assert view and view.is_in_viewport(), accept
+            first = view.get_editor_property("BtnPick0")
+            assert first.has_keyboard_focus(), accept
+            if accept == "Enter":
+                yield from shot("players")
+            pad.set_focus(first)
+            yield from press(back)
+            assert not w("Extension") and players.has_keyboard_focus(), back
+            u.log("LUNDEN_PLAYERS_FOCUS_OK " + accept + " " + back)
         seen = {}
         for row in sorted(ROWS, key=lambda row: row["place"] == "settings"):
             if row["place"] == "settings":

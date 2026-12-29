@@ -1,4 +1,5 @@
 [
+  {"id": 2499, "date": "2026-12-29", "platform": "unreal", "text": "När du öppnar Spelare med tangentbord eller handkontroll får den första spelaren fokus direkt.", "issues": [3426]},
   {"id": 2498, "date": "2026-12-29", "platform": "unreal", "text": "Hissdörrarna har en synlig mittfog, och plattorna i passagen genom Hus L ser släta ut på håll.", "issues": [3096]},
   {"id": 2497, "date": "2026-12-29", "text": "Klossar är nu det enda spelet på datorerna. Du kan fortfarande välja YouTube och se när andra spelar.", "issues": [3356]},
   {"id": 2496, "date": "2026-12-29", "platform": "unreal", "text": "Kökets kopparlampor är släta utan vita fläckar, och pingvinen i sovrummet är mörkblå igen.", "issues": [3423, 3096]},

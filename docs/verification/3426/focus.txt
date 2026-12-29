@@ -1,0 +1,11 @@
+Before (#3416)
+[2026.12.29-18.29.38:652][764]LogPython: LUNDEN_MENU_KEYS {"Look": true, "Look back": true, "Players": false, "Players back": true, "Boards": true, "Boards back": true, "Tasks": true, "Tasks back": true, "Bestiary": true, "Bestiary back": true, "Stats": true, "Stats back": true, "ResetHome": true, "ResetHome back": true, "Report": true, "Report back": true}
+
+After (#3426)
+[2026.12.29-18.32.02:542][  0]LogPython: LUNDEN_PLAYERS_OK
+[2026.12.29-18.32.42:781][  0]LogPython: LUNDEN_MENU_VIEWS_OK
+[2026.12.29-18.34.54:714][556]LogPython: LUNDEN_PLAYERS_FOCUS_OK Enter Escape
+[2026.12.29-18.34.54:840][570]LogPython: LUNDEN_PLAYERS_FOCUS_OK Gamepad_FaceButton_Bottom Gamepad_FaceButton_Right
+[2026.12.29-18.34.56:678][717]LogPython: LUNDEN_MENU_KEYS {"Look": true, "Look back": true, "Players": true, "Players back": true, "Boards": true, "Boards back": true, "Tasks": true, "Tasks back": true, "Bestiary": true, "Bestiary back": true, "Stats": true, "Stats back": true, "ResetHome": true, "ResetHome back": true, "Report": true, "Report back": true}
+[2026.12.29-18.34.56:678][717]LogPython: LUNDEN_MENU_KEYS_OK
+[2026.12.29-18.34.58:450][720]LogAutomationController: Display: Test Completed. Result={Success} Name={test_menu_keys} Path={Editor.Python.Lunden.test_menu_keys}
