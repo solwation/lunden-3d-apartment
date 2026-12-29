@@ -52,6 +52,15 @@ function mult(tag, set) {
   const lk = decode('012340100'); Object.assign(lk, set);
   return tagOf(lk)[tag];
 }
+const facePack = mult(S.fields.headWidth.tag, { face: 1 }) - S.mid;
+const steps = Array.from({ length: S.steps }, (_, i) => i);
+// Map raw slider steps to the steps actually drawn, including clipping at both ends.
+const faceSteps = Object.fromEntries(shapeNames.map((key) => {
+  const values = steps.map((step) => C.avatarShape(key, step));
+  const table = steps.flatMap((face) => steps.map((step) => values.indexOf(C.faceShapeValue({ face, [key]: step }, key))));
+  if (table.includes(-1)) throw new Error('Unrepresentable face offset for ' + key);
+  return [key, table];
+}));
 const L = C.AVATAR_MAKEUP.lips.names.length, E = C.AVATAR_MAKEUP.eyes.names.length;
 const fields = [
   ...digits.map((d, i) => ({ name: d.name, at: i, mult: 1, radix: 10, none: 0 })),
@@ -64,7 +73,8 @@ const fields = [
   { name: 'uTop', at: 'u', mult: 1, radix: mult('u', { top: C.TOPS[0], skin: C.SKIN_TONES[C.SKIN.length].c }), none: -1 },
   { name: 'skinExt', at: 'u', mult: mult('u', { top: C.TOPS[0], skin: C.SKIN_TONES[C.SKIN.length].c }), radix: 0, none: 0 },
   { name: 'bodyBuild', at: C.AVATAR_BUILD.tag, mult: 1, radix: 0, none: -1 },
-  ...shapeNames.filter((n) => n !== 'noseSize').map((n) => ({ name: n, at: S.fields[n].tag, mult: 1, radix: 0, none: S.mid })),
+  ...shapeNames.filter((n) => n !== 'noseSize').map((n) => ({ name: n, at: S.fields[n].tag, mult: 1, radix: n === 'headWidth' ? facePack : 0, none: S.mid })),
+  { name: 'face', at: S.fields.headWidth.tag, mult: facePack, radix: 0, none: 0 },
   { name: 'noseSize', at: S.fields.noseSize.tag, mult: 1, radix: mult(S.fields.noseSize.tag, { noseForm: 1 }) - S.mid, none: S.mid },
   { name: 'noseForm', at: S.fields.noseSize.tag, mult: mult(S.fields.noseSize.tag, { noseForm: 1 }) - S.mid, radix: 0, none: 0 },
   { name: 'glasses', at: C.AVATAR_GLASSES.tag, mult: 1, radix: mult(C.AVATAR_GLASSES.tag, { earrings: 1 }), none: 0 },
@@ -100,12 +110,53 @@ if (mult(C.AVATAR_CLOTHES.legs.tag, { legs: 0, lipstick: 1 }) !== C.AVATAR_MAKEU
 const tags = [...tagOrder, 'd', 's'].map((tag) => ({ tag, encode: tagOrder.includes(tag) }));
 
 // The reader Unreal implements: digits and one value per tag, then field = floor(value / mult) mod radix.
+const sliderGroups = ['eol', 'jbr', 'tyh'];
+function expand(tags, tag, value) {
+  const packed = value - 100, group = sliderGroups.find((s) => s[0] === tag);
+  if (group) {
+    if (packed < 729) [...group].forEach((key, i) => { tags[key] = Math.floor(packed / 9 ** i) % 9; });
+  } else if (tag === 'g') {
+    if (packed < 625) {
+      tags.g = packed % 5 + 10 * (Math.floor(packed / 5) % 5);
+      const x = Math.floor(packed / 25);
+      if (x % 10 < 5) tags.x = x;
+    }
+  } else if (tag === 'i') {
+    if (packed >= 8 && packed < 88) { tags.i = Math.floor(packed / 8); tags.v = packed % 8; }
+  } else tags[tag] = value;
+}
+function extension(values) {
+  return tags.filter((t) => t.encode && t.tag in values).map((t) => t.tag + values[t.tag]).join('');
+}
+function compact(values) {
+  const v = { ...values };
+  for (const [a, b, c] of sliderGroups) if (a in v && b in v && c in v) {
+    v[a] = 100 + v[a] + 9 * v[b] + 81 * v[c];
+    delete v[b]; delete v[c];
+  }
+  if ('g' in v && 'x' in v) {
+    v.g = 100 + v.g % 10 + 5 * Math.floor(v.g / 10) + 25 * v.x;
+    delete v.x;
+  }
+  if ('i' in v && 'v' in v) { v.i = 100 + 8 * v.i + v.v; delete v.v; }
+  return extension(v);
+}
 function parse(code) {
   const m = /^([0-9]+)([a-z].*)?$/.exec(code);
   if (!m || !valid(m[1])) return null;
   const ext = m[2] ?? '', tagv = {};
   if (ext.length <= C.AVATAR_LOOK_EXT_MAX && /^(?:[a-z][0-9]{1,3}){0,28}$/.test(ext))
-    for (const [, t, v] of ext.matchAll(/([a-z])([0-9]{1,3})/g)) if (tags.some((x) => x.tag === t)) tagv[t] = Number(v);
+    for (const [, t, v] of ext.matchAll(/([a-z])([0-9]{1,3})/g)) if (tags.some((x) => x.tag === t)) {
+      if (v >= 100 && t !== 'w') expand(tagv, t, Number(v));
+      else if (t !== 'w') tagv[t] = Number(v);
+      else if (v % facePack < S.steps && v < facePack * S.steps) {
+        const face = Math.floor((v < facePack ? tagv[t] ?? 0 : v) / facePack);
+        tagv[t] = face * facePack + v % facePack;
+        if (tagv[t] === S.mid) delete tagv[t];
+      }
+    }
+  for (const t of 'eoljbrtyh') if (tagv[t] === 4) delete tagv[t];
+  for (const t of 'gx') if (tagv[t] === 0) delete tagv[t];
   return { digits: m[1], tagv };
 }
 function field(p, f) {
@@ -117,7 +168,8 @@ function field(p, f) {
 }
 function unrealEncode(p) {
   const d = p.digits.length === 7 ? p.digits + '00' : p.digits;
-  return d + tags.filter((t) => t.encode && t.tag in p.tagv).map((t) => t.tag + p.tagv[t.tag]).join('');
+  const ext = extension(p.tagv);
+  return d + (ext.length > C.AVATAR_LOOK_EXT_MAX ? compact(p.tagv) : ext);
 }
 // What the look's colours and choices resolve to (BPC_LundenLook's Apply reads the same).
 function resolved(p) {
@@ -138,7 +190,7 @@ function web(code) {
     hair: idx(C.HAIR, lk.hair), style: lk.style, sleeves: lk.sleeves, gender: lk.gender, facial: lk.facial,
     height: Number.isInteger(lk.height) ? lk.height : -1, eyes: idx(C.EYES, lk.eyes),
     freckles: lk.freckles ?? 0, marks: lk.marks ?? 0, blotch: lk.blotch ?? 0, skinSeed: lk.skinSeed ?? 0,
-    bodyBuild: Number.isInteger(lk.bodyBuild) ? lk.bodyBuild : -1, ...shape, noseForm: C.noseFormOf(lk),
+    bodyBuild: Number.isInteger(lk.bodyBuild) ? lk.bodyBuild : -1, ...shape, face: C.faceOf(lk), noseForm: C.noseFormOf(lk),
     glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), phones: lk.phones,
     shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), necklace: lk.necklace, beardCut: lk.beardCut ?? 0, ring: lk.ring,
     metal: lk.metal, bracelet: lk.bracelet, watch: lk.watch, brows: lk.brows == null ? -1 : idx(C.HAIR, lk.brows),
@@ -177,7 +229,7 @@ for (let i = 0; i < RANDOM; i++) {
     beardCut: r(C.AVATAR_BEARD_CUT.names.length), ring: r(11), metal: r(C.AVATAR_RING.metals.length), bracelet: r(7), watch: r(7),
     brows: pick(4) ? undefined : C.HAIR[pick(C.HAIR.length)], legs: r(C.AVATAR_CLOTHES.legs.names.length), lipstick: r(L),
     eyeMakeup: r(E), blush: r(C.AVATAR_MAKEUP.blush.names.length), cut: r(3), outer: r(3), outerMode: r(2),
-    pattern: r(C.AVATAR_PATTERN.names.length), noseForm: r(C.AVATAR_NOSE_FORMS.names.length),
+    face: r(S.steps), pattern: r(C.AVATAR_PATTERN.names.length), noseForm: r(C.AVATAR_NOSE_FORMS.names.length),
     ...Object.fromEntries(shapeNames.map((n) => [n, r(S.steps)])),
   };
   for (const [k, v] of Object.entries(extra)) if (v !== undefined) lk[k] = v;
@@ -217,8 +269,46 @@ for (const s of samples) {
   s.resolved = resolved(p);
 }
 // Malformed codes and extensions: the web refuses the whole code (its seed look) or drops only the extension.
-const edgeCodes = ['', '12345', '1234567890', '512340100', '0123401001', '012340100099', '012340100201', 'abc', '01234a100',
-  '012340100,c1', '0123-0100', 'O12340100', '012340100C1', '012340100c1234', '012340100c', '012340100c1x'];
+const faceCases = steps.flatMap((face) => steps.map((headWidth) => {
+  const code = encode({ ...decode('012340100'), face, headWidth });
+  if (compare(code).length) failures.push('face case ' + code);
+  return code;
+}));
+const freshLooks = Object.fromEntries(['', 'Klara', 'Arne', 'Östen', 'Åsa', '☕🌲'].map((name) => [name, encode(C.newPlayerLook(name))]));
+// Exercise all five packed groups together, missing groups, and a wire-only overflow.
+const { keepOlofFace } = await import(pathToFileURL(path.join(root, 'src/olofname.js')).href);
+const dense = { ...decode('312340103177c473u74k8n38g44q102f132x24i10z193v7p330m4'), face: 8,
+  ...Object.fromEntries(shapeNames.map((name) => [name, 8])) };
+const compactCases = [];
+for (const changes of [{}, { eyeSize: 1, eyeShape: 2, headLength: 3, jaw: 5, noseWidth: 6, ears: 7,
+  browThick: 0, browY: 3, hairLength: 5, earrings: 2, glasses: 3, ring: 7 }, { eyeSize: 4 }, { ring: 0 }, { necklace: 0, beardCut: 0 }, { jaw: 4, browY: 4 },
+  { height: undefined, eyeShape: 4, noseWidth: 4, hairLength: 4, hat: 0, age: 0, cut: 0, outer: 0, pattern: 0 }]) {
+  const lk = { ...dense, ...changes };
+  for (const code of new Set([encode(lk), C.encodeAvatarWireLook(lk)])) {
+    const p = parse(code), encoded = encode(decode(code)), expanded = extension(p.tagv);
+    const bad = compare(code);
+    if (bad.length) failures.push('compact ' + code + ': ' + bad.join(', '));
+    const selected = fields.filter((f) => typeof f.at === 'string' && 'eoljbrtyhgxiv'.includes(f.at));
+    compactCases.push({ code, encoded, expandedLength: expanded.length, edited: webSet(code, 'jaw', 4),
+      fields: Object.fromEntries(selected.map((f) => [f.name, field(p, f)])),
+      kept: encode(keepOlofFace('Olof', decode(code))) + 's9' });
+  }
+}
+if (compactCases[0].expandedLength <= C.AVATAR_LOOK_EXT_MAX) throw new Error('Missing long look fixture');
+for (const group of sliderGroups) for (let i = 0; i < 729; i++) {
+  const code = '012340100' + group[0] + (100 + i);
+  if (compare(code).length) failures.push('packed slider ' + code);
+}
+for (let i = 108; i < 188; i++) {
+  const code = '012340100i' + i;
+  if (compare(code).length) failures.push('packed ring ' + code);
+}
+for (let g = 0; g < 25; g++) for (const x of [0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21, 22, 23, 24]) {
+  const code = (x >= 20 ? '012340103' : '012340100') + 'g' + (100 + g + 25 * x);
+  if (compare(code).length) failures.push('packed glasses ' + code);
+}
+const edgeCodes = ['g249', 'e829', 'j999', 't900', 'g725', 'i107', 'i188', 'e464', 'g100', 'i108', 'w4', 'w9', 'w19', 'w89', 'w90', 'w999', 'w62w3', 'w62w90'].map((tag) => '012340100' + tag).concat(['', '12345', '1234567890', '512340100', '0123401001', '012340100099', '012340100201', 'abc', '01234a100',
+  '012340100,c1', '0123-0100', 'O12340100', '012340100C1', '012340100c1234', '012340100c', '012340100c1x']);
 const edgeCases = edgeCodes.map((code) => {
   const m = /^([0-9]+)([a-z].*)?$/.exec(code), ok = !!m && valid(m[1]);
   const p = parse(code);
@@ -301,7 +391,9 @@ const choices = [
   { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
-  ...['eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth'].map(faceChoice), // #2348
+  ...['eyeSize', 'eyeShape'].map(faceChoice),
+  { key: 'face', group: 'Ansikte', title: 'Huvudform', values: listed(steps.map((i) => i ? String(i) : 'Neutral')) },
+  ...['headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth'].map(faceChoice), // #2348
   { key: 'noseForm', group: 'Ansikte', title: C.AVATAR_NOSE_FORMS.label, values: listed(C.AVATAR_NOSE_FORMS.names) }, // #2348: morph targets (avatar-parts.mjs)
   ...['ears', 'browThick', 'browY'].map(faceChoice),
   { key: 'lipstick', group: 'Ansikte', title: 'Läppfärg', values: listed(C.AVATAR_MAKEUP.lips.names, 'Ingen läppfärg') },
@@ -406,7 +498,9 @@ let choiceEdits = 0;
 for (let i = 0; i < 600; i++) {
   const base = i < samples.length ? samples[i].code : encode(decode(String(pick(5)) + pick(10) + pick(6) + pick(4) + pick(8) + pick(5) + pick(2) + pick(2) + pick(4) + (pick(2) ? String(100 + pick(101)) : ''), 'x'));
   const code = encode(decode(base, 'avatar-looks'));
-  const start = i < samples.length ? code : setChoice(setChoice(setChoice(code, 'ring', pick(11)), 'top', pick(11)), 'skin', pick(10));
+  let start = i < samples.length ? code : setChoice(setChoice(setChoice(code, 'ring', pick(11)), 'top', pick(11)), 'skin', pick(10));
+  if (i >= samples.length && i < samples.length + compactCases.length) start = compactCases[i - samples.length].code;
+  else if (i >= samples.length) start = setChoice(setChoice(start, 'face', pick(S.steps)), 'headWidth', pick(S.steps));
   for (const c of choices) for (const { value } of c.values) {
     const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
     choiceEdits++;
@@ -417,7 +511,8 @@ for (let i = 0; i < 600; i++) {
 // Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.
 let chain = samples.find((s) => s.what === 'everything at once').encoded;
 for (const [i, c] of choices.entries()) {
-  const v = c.values[(i * 7 + 3) % c.values.length].value, result = setChoice(chain, c.key, v);
+  const oldIndex = i > choices.findIndex((choice) => choice.key === 'face') ? i - 1 : i;
+  const v = c.key === 'face' ? 8 : c.values[(oldIndex * 7 + 3) % c.values.length].value, result = setChoice(chain, c.key, v);
   choiceSamples.push({ code: chain, choice: c.key, value: v, result });
   chain = result;
 }
@@ -441,11 +536,11 @@ const looks = {
   },
   randomLooksChecked: RANDOM,
   samples,
-  edgeCases,
+  edgeCases, compactCases, faceCases, faceSteps, freshLooks,
   mirror,
   choices, choiceRule: rule, choiceEditsChecked: choiceEdits, choiceSamples,
 };
-const text = JSON.stringify(looks, (k, v) => (k === 'fields' && Array.isArray(v) ? v.map((f) => `@@${JSON.stringify(f)}@@`) : v), 1)
+const text = JSON.stringify(looks, (k, v) => Array.isArray(v) && v.length === 81 ? `@@${JSON.stringify(v)}@@` : (k === 'fields' && Array.isArray(v) ? v.map((f) => `@@${JSON.stringify(f)}@@`) : v), 1)
   .replace(/"@@(.*?)@@"/g, (m, r) => JSON.parse(`"${r}"`)) + '\n';
 if (process.argv.includes('--check')) {
   const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';

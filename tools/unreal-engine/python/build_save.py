@@ -89,6 +89,7 @@ SAVE_VARIABLES = {
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode", "OlofDefault", "KeepOlofFace",
+                     "LookNameHash", "NextLookSeed", "NewPlayerLook",
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
                      "RemoveBestiary", "RemovePlayer", "RenameInRegistry", "ResetHome")
 # #2625: what "Återställ hemmet" keeps of the active player's save (src/config.js RESET_KEEP: lunden.name, lunden.playerId,
@@ -107,7 +108,7 @@ COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
 # #2837: the session's start look (GetLookCode/SetLookCode) lives on the controller's component, so it lasts one session
 # (a player switch restarts the map, the web's reload): SessionLook ("" = the saved look) once SessionLookSet.
 COMPONENT_VARIABLES = (("SaveIntervalSeconds", REAL), ("RetrySeconds", REAL), ("Restored", BOOL),
-                       ("SessionLook", STRING), ("SessionLookSet", BOOL))
+                       ("SessionLook", STRING), ("SessionSeed", STRING), ("SessionLookSet", BOOL))
 REPO = Path(__file__).resolve().parents[3]
 START_LOOK = REPO / "tools/unreal-engine/olof-drive.json"  # the look code (and its summer code) the web's start rule gives
 START_RULE = REPO / "src/olofname.js"
@@ -548,6 +549,79 @@ def start_look():
     return "olof", look["code"], look["summerCode"], int(first), int(last)
 
 
+def fresh_look_functions(bp, pp, lib):
+    """#3399: src/config.js hash, defaultAvatarLook and newPlayerLook. Keep unsigned JS values on int64 pins."""
+    from wind_sim import Ops, imul
+
+    integer = BP.get_basic_type_by_name("int64")
+    string = "KismetStringLibrary:"
+    g, p = pp.function(bp, "LookNameHash", [("Seed", STRING)], [("Hash", integer)])
+    if not g.g.add_local_variable("State", integer, "2166136261"):
+        raise RuntimeError("Could not add LookNameHash.State")
+    state = pp.out(g.at(g.g.add_get_local_variable_node("State")), "State")
+    last = g.op("Subtract_IntInt", A=g.pure(string + "Len", S=p["Seed"]), B=1)
+    i, done = g.count(0, last)
+
+    # FString on Windows is UTF-16. The web iterates code points, so combine pairs and skip their second unit.
+    def unit(index):
+        return g.pure(string + "GetCharacterAsNumber", SourceString=p["Seed"], Index=index)
+
+    def within(value, start):
+        return g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=value, B=start), B=g.op("Less_IntInt", A=value, B=start + 1024))
+
+    prev = unit(g.op("Max", A=g.op("Subtract_IntInt", A=i, B=1), B=0))
+    ch = unit(i)
+    tail = unit(g.op("Min", A=g.op("Add_IntInt", A=i, B=1), B=last))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=within(prev, 0xD800), B=within(ch, 0xDC00))))
+    pair = g.op("BooleanAND", A=within(ch, 0xD800), B=within(tail, 0xDC00))
+    head = g.op("Multiply_IntInt", A=g.op("Subtract_IntInt", A=ch, B=0xD800), B=1024)
+    point = g.op("Add_IntInt", A=head, B=g.op("Add_IntInt", A=tail, B=0x10000 - 0xDC00))
+    code = g.op("Conv_IntToInt64", InInt=g.op("SelectInt", A=point, B=ch, bPickA=pair))
+    o = Ops(g)
+    hashed = o.mod(o.mul(o.xor(state, code), 16777619), 1 << 32)
+    setter = g.g.add_set_local_variable_node("State")
+    g.step(setter)
+    pp.feed(setter, "State", hashed)
+    g.exec = done
+    g.ret(Hash=state)
+
+    # Impure call boundaries keep each draw evaluated once, despite the shared inputs to imul.
+    g, p = pp.function(bp, "NextLookSeed", [("Seed", integer)], [("Next", integer)])
+    o = Ops(g)
+    g.ret(Next=imul(o, o.xor(p["Seed"], o.div(p["Seed"], 32768)), 2246822519)["R"])
+
+    g, p = pp.function(bp, "NewPlayerLook", [("Name", STRING)], [("Code", STRING)])
+    o = Ops(g)
+    seed = g.op("SelectString", A=p["Name"], B="anon", bPickA=g.op("Greater_IntInt", A=g.pure(string + "Len", S=p["Name"]), B=0))
+
+    def append(a, b):
+        return g.pure(string + "Concat_StrStr", A=a, B=b)
+
+    def text(n):
+        return g.pure(string + "Conv_Int64ToString", InInt=n)
+
+    h = g.pure(lib + ":LookNameHash", result="Hash", Seed=seed)
+    # The build and tall draws advance the seed but are wire-only.
+    digits = []
+    for index, count in enumerate((4, 2, 5, 8, 10, 6, 4, None, None, 2)):
+        if index:
+            h = g.pure(lib + ":NextLookSeed", result="Next", Seed=h)
+        digits.append(text(o.mod(h, count)) if count else None)
+    result = ""
+    for index in (2, 4, 5, 6, 3, 0, 1, 9):
+        result = append(result, digits[index])
+    result = append(result, "0")
+    h = g.pure(lib + ":LookNameHash", result="Hash", Seed=append("face:", seed))
+    for tag, shift, count, offset, mult, base, absent in (
+            ("c", 8, 8, 0, 1, 0, 0), ("w", 0, 8, 1, 10, 4, 4), ("n", 12, 4, 0, 10, 4, 4),
+            ("r", 24, 5, 2, 1, 0, 4), ("y", 21, 5, 2, 1, 0, 4), ("q", 16, 11, 0, 10, 0, 0)):
+        field = o.add(o.mod(o.div(h, 1 << shift), count), offset)
+        packed = o.add(o.mul(field, mult), base)
+        present = g.op("NotEqual_Int64Int64", A=packed, B=absent)
+        result = append(result, g.op("SelectString", A=append(tag, text(packed)), B="", bPickA=present))
+    g.ret(Code=result)
+
+
 def session_look_functions(bp, sg_path, lib):
     """#2837: GetLookCode() -> LookCode and SetLookCode(LookCode) -> Success over the session's start look (src/olofname.js
     sessionStartLook, src/main.js presenceAvatar / ghosts.myLook): the first call in a session decides it from the saved
@@ -577,16 +651,30 @@ def session_look_functions(bp, sg_path, lib):
     named = g.pure("KismetStringLibrary:Contains", SearchIn=p["Name"], Substring=part, bUseCase=False)
     g.ret(Code=g.op("SelectString", A=g.op("SelectString", A=summer_code, B=code, bPickA=summer), B="", bPickA=named))
     keep_olof_face(bp, pp, code)
+    fresh_look_functions(bp, pp, lib)
 
     g, _ = pp.function(bp, "GetLookCode", [], [("LookCode", STRING)])
     save = g.pure(lib + ":LoadSave", result="Save")
     saved = g.get("LookCode", sg_path, save)
     comp, none = session(g)
-    look = g.pure(lib + ":OlofDefault", result="Code", Name=g.get("PlayerName", sg_path, save))
+    name = g.get("PlayerName", sg_path, save)
+    look = g.pure(lib + ":OlofDefault", result="Code", Name=name)
     # A name entered after the mirror spawned must still get the portrait. Never reset edited clothes on a read.
-    needs_face = g.op("BooleanAND", A=g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=look), B=0),
-                      B=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:Contains", SearchIn=g.get("SessionLook", me, comp), Substring="s9")))
-    known = g.branch(g.op("BooleanOR", A=needs_face, B=g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp))))
+    portrait = g.pure("KismetStringLibrary:Contains", SearchIn=g.get("SessionLook", me, comp), Substring="s9")
+    named = g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=look), B=0)
+    empty = g.op("EqualEqual_IntInt", A=g.pure("KismetStringLibrary:Len", S=saved), B=0)
+    renamed = g.pure("KismetStringLibrary:NotEqual_StrStr", A=name, B=g.get("SessionSeed", me, comp))
+    update = g.op("BooleanAND", A=g.op("Not_PreBool", A=portrait),
+                  B=g.op("BooleanOR", A=named, B=g.op("BooleanAND", A=empty, B=renamed)))
+    known = g.branch(g.op("BooleanOR", A=update, B=g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp))))
+    # A fresh look is session state only. Never replace a legacy code, even when it lacks a face.
+    established = g.branch(g.op("BooleanAND", A=empty, B=g.op("Not_PreBool", A=named)))
+    fresh = g.pure(lib + ":NewPlayerLook", result="Code", Name=name)
+    g.set("SessionSeed", name, me, comp)
+    g.set("SessionLook", fresh, me, comp)
+    g.set("SessionLookSet", True, me, comp)
+    g.ret(LookCode=fresh)
+    g.exec = established
     g.set("SessionLook", look, me, comp)
     g.set("SessionLookSet", True, me, comp)
     use = g.g.add_branch_node()  # decided now or earlier in the session
@@ -643,6 +731,21 @@ def keep_olof_face(bp, pp, winter):
         digits = part(g.op("Add_IntInt", A=at, B=1), 3)
         number = g.pure(string + "Conv_StringToInt", InString=digits)
         value = g.op("SelectInt", A=number, B=0, bPickA=g.op("GreaterEqual_IntInt", A=at, B=0))
+        # #3399: packed g carries both g and x, packed i includes the brow colour (locked).
+        # ParseLook has already validated and canonicalised the input before the menu saves it.
+        if tag == "g":
+            packed_g = g.op("GreaterEqual_IntInt", A=value, B=100)
+            group = g.op("Subtract_IntInt", A=value, B=100)
+            necklace = g.op("Divide_IntInt", A=group, B=25)
+            earrings = g.op("Percent_IntInt", A=g.op("Divide_IntInt", A=group, B=5), B=5)
+            glasses = g.op("Add_IntInt", A=g.op("Percent_IntInt", A=group, B=5),
+                           B=g.op("Multiply_IntInt", A=earrings, B=10))
+            value = g.op("SelectInt", A=glasses, B=value, bPickA=packed_g)
+        elif tag == "x":
+            value = g.op("SelectInt", A=necklace, B=value, bPickA=packed_g)
+        elif tag == "i":
+            ring = g.op("Divide_IntInt", A=g.op("Subtract_IntInt", A=value, B=100), B=8)
+            value = g.op("SelectInt", A=ring, B=value, bPickA=g.op("GreaterEqual_IntInt", A=value, B=108))
         if tag in "uqxp":
             value = g.op("Percent_IntInt", A=value, B=16 if tag == "u" else 10)
         if tag == "q":
@@ -1006,6 +1109,7 @@ def component(save_bp):
     default.set_editor_property("RetrySeconds", RETRY)
     default.set_editor_property("Restored", False)
     default.set_editor_property("SessionLook", "")
+    default.set_editor_property("SessionSeed", "")
     default.set_editor_property("SessionLookSet", False)
     return bp
 
@@ -1042,7 +1146,8 @@ def main(argv):
         v0_fixture(argv[argv.index("--v0-fixture") + 1])
         u.log("LUNDEN_SAVE_OK")
         return
-    sources = (Path(__file__), Path(__file__).with_name("bestiary_store.py"), START_LOOK, START_RULE)
+    sources = (Path(__file__), Path(__file__).with_name("bestiary_store.py"),
+               Path(__file__).with_name("wind_sim.py"), START_LOOK, START_RULE)
     spec = hashlib.sha256("".join(path.read_text(encoding="utf-8") for path in sources).encode()).hexdigest()
     present = all(ASSETS.does_asset_exist(p) for p in (SAVE, PLAYERS, LIBRARY, COMPONENT))
     stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""

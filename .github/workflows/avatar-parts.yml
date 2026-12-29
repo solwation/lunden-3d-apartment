@@ -8,11 +8,14 @@ on:
       - 'src/config.js'
       - 'src/olof.js'
       - 'models/avatar-rigged.glb'
+      - 'models/avatar-head-desktop.bin'
       - 'tools/unreal-engine/avatar-life.json'
       - 'tools/unreal-engine/avatar-life.mjs'
       - 'tools/unreal-engine/avatar-looks.json'
       - 'tools/unreal-engine/avatar-parts.json'
       - 'tools/unreal-engine/avatar-parts.mjs'
+      - 'tools/unreal-engine/avatar-portrait-codes.json'
+      - 'tools/unreal-engine/avatar-portrait.mjs'
       - '.github/workflows/avatar-parts.yml'
   workflow_dispatch:
 
@@ -41,10 +44,13 @@ jobs:
           sparse-checkout: |
             /src/
             /models/avatar-rigged.glb
+            /models/avatar-head-desktop.bin
             /tools/unreal-engine/avatar-life.json
             /tools/unreal-engine/avatar-looks.json
             /tools/unreal-engine/avatar-parts.json
             /tools/unreal-engine/avatar-parts.mjs
+            /tools/unreal-engine/avatar-portrait-codes.json
+            /tools/unreal-engine/avatar-portrait.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}

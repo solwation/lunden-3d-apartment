@@ -6050,10 +6050,22 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 `capture-avatar-looks.cjs`, `tests/test_avatar_looks.py`, `tests/capture_avatar_looks.py` and the `Look` row of
 `avatar-extensions.json`.
 
+- **Player portraits (#3399).** `avatar-portrait.mjs` fits the web head and accessories to the same skeleton.
+  The packed `w` tag stores both the face and the original width step. `FaceStep` applies a preset only when
+  shaping the mesh. The 11 template deltas use age, build and gender, independently of skin colour.
+  `WearPortrait` assigns both material slots on every change, including switches to and from Olof.
+  `ShapeLook` sets the iris, lip and skin colours, the atlas tile, reflection and strength, and the same
+  skin variation and makeup controls as the body. See [measurements and codes](../verification/3399/geometry.md).
+  For a rebuild, regenerate `avatar-looks.json` first. Run `node tools/unreal-engine/avatar-parts.mjs --out DIR`
+  and `node tools/unreal-engine/export-avatar-skin.mjs DIR` (Playwright, Chromium) with `DIR` pointing to the
+  editor project's `Saved/avatar-parts`. The latter decodes the desktop WebP into a linear mask for Interchange.
+  Lock changed pieces, portraits, materials, textures, skeleton, component, menu and save packages.
+  Run `build_save.py` before `build_avatar_looks.py --portrait-only`. Run `test_avatar_looks`,
+  `test_session_start_look` (with RHI for the six paired views under `Saved/SessionStartLook2837`) and `test_olof`.
 - **Olof's portrait (#3324).** The driver's seasonal codes and the matching player's session look end in `s9`.
   Mirrors and peers keep that tag. For a case-insensitive “olof” substring (#3401), `WBP_LundenLookMenu`
   offers the 23 editable fields, shuffle and a seasonal reset. `BFL_LundenSave.KeepOlofFace` enforces the
-  portrait even for a pasted code or preset. Other names keep all 50 choices. To rebuild this change run
+  portrait even for a pasted code or preset. Other names keep all 51 choices. To rebuild this change run
   `build_save.py` followed by `build_avatar_looks.py --choices-only`. See [the mirror test](../verification/3401/README.md).
   `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
   installs the texture and vertex-colour materials. `WearPortrait` follows the figure's pose and collapses the
@@ -6064,18 +6076,20 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 
 - **The code, bit for bit.** `avatar-looks.mjs` imports `src/config.js` and writes `avatar-looks.json`: the digit
   ranges, the extension tags in the encoder's order (the wire tags `d`, `s` are read, never written) and a field table
-  (digit or tag, multiplier, radix, value when absent; 55 fields), checked against the web's own `decodeAvatarLook` /
-  `encodeAvatarLook` for 4000 random looks, 16 fixed samples and 16 malformed codes. `BPC_LundenLook` keeps the digits
+  (digit or tag, multiplier, radix, value when absent; 56 fields), checked against the web's own `decodeAvatarLook` /
+  `encodeAvatarLook` for 4000 random looks, 16 fixed samples, 34 boundary cases and 14 compact codes.
+  For extensions longer than 60 characters the encoder packs several controls into shared tags on a copy
+  of the tag map. Parsing expands these before any edit, including Olof's face lock. `BPC_LundenLook` keeps the digits
   and the raw tag values, so `ParseLook` + `EncodeLook` give the web's re-encoding exactly (a 7-digit code gains `00`);
   `LookField(Name)` reads one field. Exact for every code a web client writes; a hand-written extension the web's
   decoder would normalise (a zero or out-of-range tag value) is kept as written.
 - **The web's own figure, in pieces.** `avatar-parts.mjs` runs the web's figure builder (`avatarModelGeometry`, three.js
-  in Node) for 735 looks and records every part it merges (a loader hook wraps `mergeGeometries`; nothing in `src/`
+  in Node) for 809 looks and records every part it merges (a loader hook wraps `mergeGeometries`; nothing in `src/`
   changes). A part's rule is the set of looks it is built for (style, sleeves, gender, facial hair and its cut, trouser
   and top model, shoe model, socks), found from every pair of choices plus a counter-check of each value a part was not
-  seen with, and verified to reproduce the builder's part list for all 735 looks; the accessory a vertex shader keeps
+  seen with, and verified to reproduce the builder's part list for all 809 looks; the accessory a vertex shader keeps
   (glasses, earrings, hat, headphones, necklace, ring, bracelet, watch) mirrors `faceShape` in `src/avatar.js`.
-  Parts with one rule form a piece: 97 GLBs (164k vertices, 14 MB) on the bones and bind of `models/avatar-rigged.glb`,
+  Parts with one rule form a piece: 103 GLBs (181,938 vertices) on the bones and bind of `models/avatar-rigged.glb`,
   UV0 = (colour region, shade), UV1/UV2 = a fixed colour. `avatar-parts.json` keeps the rules, the GLB hashes and,
   per sample, the web's pieces, region colours (read back from the builder's output), scale and bind-pose height.
 - **Assets.** `BP_LundenMirror`, `M_LundenMirror`, `WBP_LundenLookMenu`, `Level_LundenMirror`, `Pieces/SKM_LundenLookPiece_NNN` on `SK_LundenLook` (the looks' own skeleton: `Rig/Web/` stays
@@ -6092,8 +6106,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 - **The player's own figure, the menu and the save.** `SelfAvatar()` (in `BP_LundenMirror` and the menu) finds or
   makes the player's `BP_LundenAvatar`: its `Look.CaptureOnly` makes the figure (and the hidden Body) visible to scene
   captures only, so the first-person view never sees it; no collision; it wears `BFL_LundenSave.GetLookCode()` (#2288),
-  or the samples' plain look `012340100` without one (*assumption*: the web seeds a missing look from the player's
-  name or id). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
+  seeded from the name for a new player. A rename updates an unsaved appearance in the mirror (#3399). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
   `WBP_LundenLookMenu`: a code field (a pasted web code works), Föregående/Nästa through the 16 sample looks,
   **Slumpa** for the editable choices, **Återställ till Olof** for a matching name, **Använd koden**
   (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it, reapplying the portrait

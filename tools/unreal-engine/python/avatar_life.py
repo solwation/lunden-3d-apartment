@@ -267,7 +267,7 @@ float agK = {_f(W['width'])} * (1.0 - {_f(W['narrow'])} * {fall} * smoothstep({_
 float3 agL = float3(agR.x / agK, agR.y, agR.z);"""
 
 
-def skin_color_code(hb, fp):
+def skin_color_code(hb, fp, portrait=False):
     """#2348 the skin's details on the base colour, in the web's order (src/avatar.js: the eyeliner in the vertex colour,
     then skinShading's blush, the mascara, skinVarColor). SkinVar = (skin seed, skin tone, freckles, marks),
     SkinMake = (blotch, eye make-up, blush); Liner the eyeliner's weight per vertex (LundenAvatarLiner). Out-of-range
@@ -276,7 +276,11 @@ def skin_color_code(hb, fp):
     K = _skin()
     B, L, MS, SL = K["blush"], K["liner"], K["mascara"], K["slots"]
     rows = K["spots"]
-    shade_before, shade_after = skin_shading_code(hb)
+    if portrait:  # The atlas mesh carries its own lid, socket, lip and nostril masks.
+        lip_edge = shade_before = shade_after = ""
+    else:
+        shade_before, shade_after = skin_shading_code(hb)
+        lip_edge = lip_blend_code(hb, fp)
     n = len(rows) * len(rows[0]) // 4
     table = ",\n".join(", ".join(f"float4({_f(row[i])}, {_f(row[i + 1])}, {_f(row[i + 2])}, {_f(row[i + 3])})"
                                   for i in range(0, len(row), 4)) for row in rows)
@@ -292,7 +296,7 @@ int svBlush = (int)round(SkinMake.z);
 svBlush = svBlush > 0 && svBlush < {len(B['strength'])} ? svBlush : 0;
 float3 svQ = bindPos - {_f3(hb)};
 if (svEye >= 2 && r == 0) c *= 1.0 - Liner * {_f(1 - L['colour'])}; // the eyeliner (src/avatarmakeup.js linerShade)
-{lip_blend_code(hb, fp)}
+{lip_edge}
 {shade_before}
 if (svBlush > 0 && bare > 0.5 && headRole > 0.5) {{ // src/avatarmakeup.js blushGLSL
   static const float svStrength[{len(B['strength'])}] = {{{strength}}};
@@ -948,7 +952,9 @@ return facePart > {MT['parts'][0] - 0.5:.1f} && facePart < {MT['parts'][1] + 0.5
     sh_x, sh_y, sh_r = C["shoulderAt"]
     wpo_code = f"""{unpack_meta}
 // Collapse only the procedural head triangles onto the camera's near-clipped centre.
-if (OlofPortrait > 0.5 && (facePart == 1 || (facePart >= 3 && facePart <= 7) || facePart == 11 || facePart == 26)) return CamRel;
+bool fixedHead = OlofPortrait < 1.5;
+if (OlofPortrait > 0.5 && (facePart == 1 || (facePart >= 3 && facePart <= 6) || facePart == 26 ||
+    (facePart == 7 && fixedHead) || (facePart == 11 && (fixedHead || round(UV0.x) != 8)))) return CamRel;
 float3 p0 = bindPos;
 float3 dHead = float3(0.0, 0.0, 0.0);
 float3 dTorso = float3(0.0, 0.0, 0.0);
@@ -2313,10 +2319,8 @@ def _build_push_material(bp, life, helpers):
     fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0))
     present, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("PortraitMesh")))
     fn.cur = present
-    marker = fn.call("BlueprintMapLibrary:Map_Find", TargetMap=fn.get("Tags"), Key="s")
     normal = fn.f(M + "EqualEqual_ObjectObject", A=fn.f("PrimitiveComponent:GetMaterial", self_=fn.get("Figure"), ElementIndex=0), B=fn.get("Mat"))
-    visible = fn.all(normal, fn.f(M + "EqualEqual_IntInt", A=helpers["out"](marker, "Value"), B=9))
-    fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("PortraitMesh"), bNewVisibility=visible, bPropagateToChildren=False)
+    fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("PortraitMesh"), bNewVisibility=normal, bPropagateToChildren=False)
     for target, weight in (("speech", fn.get("MouthValue")), ("smile", fn.get("ExprSmile")), ("blink", fn.get("BlinkValue")),
                            ("gaze_right", fn.f(M + "Divide_DoubleDouble", A=fn.get("GazeX"), B=.0042)),
                            ("gaze_up", fn.f(M + "Divide_DoubleDouble", A=fn.get("GazeY"), B=.0026))):
