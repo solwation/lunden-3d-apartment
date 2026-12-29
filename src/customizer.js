@@ -31,6 +31,8 @@ let callbacks = {
   getLook: null,
   setLook: null,
   getDefaultLook: null,
+  keepLook: null, // #3401: (look) => look with what the player's name decides put back
+  fixedFields: null, // #3401: () => Set of look fields that name decides, or null
   onOpen: null,
   onClose: null,
 };
@@ -602,11 +604,9 @@ function updateBuildSlider() {
 }
 
 /** Refresh the preview canvas and apply current look live. */
-const portraitFeatures = ['skin','skinSeed','freckles','marks','blotch','hair','style','brows','eyes','age','beard','facial','beardCut','gender','noseForm','lipstick','eyeMakeup','blush', ...Object.keys(AVATAR_SHAPE.fields).filter(key => key !== 'neck')];
-let portraitStart;
 function applyAndRefresh() {
   if (!currentLook) return;
-  if (currentLook.olofPortrait && portraitFeatures.some(key => currentLook[key] !== portraitStart?.[key])) delete currentLook.olofPortrait;
+  currentLook = callbacks.keepLook?.(currentLook) ?? currentLook;
   refreshPreview();
   updateActiveSwatches();
   updateHeightSlider();
@@ -676,7 +676,7 @@ function organizeControls() {
   tabs.addEventListener('keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
     e.preventDefault();
-    const all = [...tabs.children], at = all.indexOf(document.activeElement);
+    const all = [...tabs.children].filter(tab => !tab.hidden), at = all.indexOf(document.activeElement);
     const next = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
     selectCategory(all[next].dataset.category); all[next].focus();
   });
@@ -722,6 +722,26 @@ function organizeControls() {
   selectCategory('body');
 }
 
+/** #3401: hide the choices the player's name decides (Olof's head), so every control left has an effect. */
+function showFreeControls() {
+  const fixed = callbacks.fixedFields?.() ?? null;
+  const fieldOf = (el) => el.id === 'avatar-age' ? 'age' : el.id === 'avatar-skin-seed' ? 'skinSeed' : el.dataset.shape ?? el.dataset.type;
+  for (const panel of customizerEl.querySelectorAll('[data-panel]')) {
+    let any = false;
+    for (const section of panel.children) {
+      const inputs = [...section.querySelectorAll('[data-type], [data-shape], #avatar-age, #avatar-skin-seed')];
+      for (const input of inputs) if (input.dataset.shape) input.closest('label').hidden = !!fixed?.has(input.dataset.shape);
+      section.hidden = !!fixed && inputs.length > 0 && inputs.every(el => fixed.has(fieldOf(el)));
+      any ||= !section.hidden;
+    }
+    const tab = customizerEl.querySelector(`[data-category="${panel.dataset.panel}"]`);
+    tab.hidden = !any;
+    if (!any && !panel.hidden) customizerEl.querySelector('[data-category="body"]').click();
+  }
+  customizerEl.querySelector('.customizer-sub').textContent = fixed ? 'Ansikte, hår och hud är alltid Olofs' : 'Välj en del och se ändringen direkt';
+  customizerEl.querySelector('#avatar-reset-btn').textContent = fixed ? 'Återställ till Olof' : 'Återställ';
+}
+
 function setCloseup(value) {
   previewCloseup = value;
   customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.previewView === 'face') === value)));
@@ -736,8 +756,8 @@ export function openAvatarCustomizer() {
 
   const look = callbacks.getLook?.() ?? avatarLook('anon');
   currentLook = { ...look };
-  portraitStart = look.olofPortrait ? { ...look } : null;
 
+  showFreeControls();
   customizerEl.hidden = false;
   document.body?.classList?.add('avatar-customizer-open');
   applyAndRefresh();

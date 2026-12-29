@@ -57,8 +57,8 @@ import { BeerShelf } from './beershelf.js';
 import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setWeatherIcon, formatTemp } from './hudicons.js';
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
-import { sessionStartLook } from './olofname.js';
-import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarWireLook, decodeAvatarLook, avatarLook, avatarBody, avatarHeightCm } from './config.js';
+import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
+import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarWireLook, decodeAvatarLook, avatarBody, avatarHeightCm } from './config.js';
 import { wetEnv } from './avatarweather.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
 import { AVATAR_LIGHT, SCOOTER } from './config.js';
@@ -3875,9 +3875,12 @@ const setMyLook = (lk) => { ghosts.setMyLook(lk); applyBody(lk); handLook(lk); p
 presenceAvatar = ghosts.avatarCode;
 leaderboard.renderAvatar(presenceAvatar);
 applyBody(ghosts.myLook); handLook(ghosts.myLook);
+leaderboard.onNamed = (name) => { if (nameGetsOlofLook(name)) setMyLook(resetLook(name, day.month)); }; // #3401: an anonymous player who types the name
 setupAvatarCustomizer({
   getLook: () => ghosts.myLook,
-  getDefaultLook: () => avatarLook(leaderboard.name || 'anon'),
+  getDefaultLook: () => resetLook(leaderboard.name, day.month),
+  keepLook: (lk) => keepOlofFace(leaderboard.name, lk), // #3401
+  fixedFields: () => fixedLookFields(leaderboard.name),
   setLook: setMyLook,
   onOpen: () => {
     reading = true;

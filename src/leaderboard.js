@@ -154,6 +154,7 @@ export class Leaderboard {
     set(NAME, name); // the same id: the anonymous row (if any) is renamed, not duplicated (#677)
     this.input.value = name;
     this.renderIdentity();
+    this.onNamed?.(name); // #3401: before the look goes out with the score
     this.input.blur();
     this.closeDialog();
     this.send();

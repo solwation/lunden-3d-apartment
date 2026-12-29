@@ -28,9 +28,10 @@ const dir = mode === 'before' ? out + '/before' : out;
  if(mode==='after'){
   assert(info.hoodie&&info.hair,'start look is Olof\'s'); assert.equal(info.saved,'301240110','saved look untouched');
   // edit in the mirror, close, check the session keeps it, then a fresh session is Olof again
-  await page.locator('button[data-type=style][data-index="4"]').first().click().catch(()=>{});
+  await page.evaluate(()=>document.querySelector('[data-category=clothes]').click()); // #3401: his hair is not a choice, his clothes are
+  await page.locator('button[data-type=top][data-index="4"]').first().click();
   await page.evaluate(async()=>{const U=await import('/src/customizer.js'); U.closeAvatarCustomizer('test');});
-  const edited=await page.evaluate(()=>({style:window.__app.ghosts.myLook.style}));
+  const edited=await page.evaluate(()=>({style:window.__app.ghosts.myLook.style,top:window.__app.ghosts.myLook.top}));
   console.log('after edit',JSON.stringify(edited));
   await page.close();
   ({page,errors}=await open());
