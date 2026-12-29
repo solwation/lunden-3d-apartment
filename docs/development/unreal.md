@@ -2907,10 +2907,11 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   Value, Found` and `SetSetting(Key, Value)`, #2291 `GetLookCode`/`SetLookCode`, #2292 `GetPlayerName`/`SetPlayerName`
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
   never overwrite each other. `GetLookCode` gives the session's start look where the web's `sessionStartLook` picks one
-  other than the saved look (decided at the first call of a session and kept on the controller's `BPC_LundenSave`);
-  starting play leaves the saved look untouched (#2837). Entering a matching name during play also applies the
-  seasonal look. `SetLookCode` keeps edits for the session, enforces the named portrait and saves the result
-  without the portrait marker (#3401). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
+  other than the saved look. The controller's `BPC_LundenSave` caches it for the current name. Starting play
+  leaves the saved look untouched (#2837). A matching name gets the seasonal portrait unless both the exact
+  name and saved code match the player's previous ordinary face choice (#3421). `WriteMirrorLook` records this
+  pair in `FaceChoiceName` and `FaceChoiceCode` on the player's save. `SetLookCode` retains that choice during
+  further edits. Selecting the portrait clears the pair. The stored appearance always omits the portrait marker. `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
   a new id, written at once. Settings are strings under keys the owning area chooses (for example
   `mouse.sensitivity`); convert numbers with the string conversion nodes. `NewPlayerId()` makes a lower-case
   8-4-4-4-12 id like the web's.
@@ -5998,11 +5999,18 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Lock changed pieces, portraits, materials, textures, skeleton, component, menu and save packages.
   Run `build_save.py` before `build_avatar_looks.py --portrait-only`. Run `test_avatar_looks`,
   `test_session_start_look` (with RHI for the six paired views under `Saved/SessionStartLook2837`) and `test_olof`.
-- **Olof's portrait (#3324).** The driver's seasonal codes and the matching player's session look end in `s9`.
-  Mirrors and peers keep that tag. For a case-insensitive “olof” substring (#3401), `WBP_LundenLookMenu`
-  offers the 23 editable fields, shuffle and a seasonal reset. `BFL_LundenSave.KeepOlofFace` enforces the
-  portrait even for a pasted code or preset. Other names keep all 51 choices. To rebuild this change run
-  `build_save.py` followed by `build_avatar_looks.py --choices-only`. See [the mirror test](../verification/3401/README.md).
+- **Face selection and Olof's portrait (#3324, #3401, #3421).** `WBP_LundenLookMenu` lists the nine face
+  presets above the other 50 controls. A case-insensitive “olof” substring adds the portrait and seasonal
+  reset. *Slumpa nytt ansikte* adds a random offset from 1 to the last available index, wrapping within the
+  list so the current face cannot repeat. The separate *Slumpa utseende* rolls the editable fields.
+  While the portrait is active, 23 fields remain editable and `BFL_LundenSave.KeepOlofFace` enforces its
+  features after a paste or preset. Only the portrait carries `s9` to mirrors and peers. Ordinary presets use
+  the existing face field. `ApplyLook` calls `ShapeLook` before assigning the pieces. While the menu
+  pauses gameplay, the local mirror can retain the previous head's hair, beard and glasses fit.
+  For an ordinary face the mirror refreshes each active piece's leader. For the portrait it clears
+  the pooled meshes before reassigning them so the glasses use their original portrait fit.
+  To rebuild run `build_save.py` then `build_avatar_looks.py --choices-only`.
+  See [the mirror test](../verification/3421/unreal.md).
   `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
   installs the texture and vertex-colour materials. `WearPortrait` follows the figure's pose and collapses the
   procedural head triangles in the look material, keeping the clothing and glasses. `PushLifeMaterial` drives

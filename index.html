@@ -736,6 +736,15 @@
     #avatar-preview-status { max-width: 220px; font: 12px system-ui; color: #b8cde0; }
     .customizer-select { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 13px system-ui; }
     .customizer-select select { min-width: 0; width: 100%; min-height: 44px; background: #263747; color: white; border: 1px solid #7f99b0; border-radius: 6px; font: 14px system-ui; padding: 6px; }
+    .customizer-face-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .customizer-face-heading h3 { margin: 0; }
+    #avatar-face-random { min-height: 44px; padding: 6px 12px; background: #254567; border: 1px solid #6fa4d7; color: white; border-radius: 8px; font: 600 14px system-ui; cursor: pointer; touch-action: manipulation; }
+    #avatar-face-random:hover { background: #305985; }
+    #avatar-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 6px; }
+    #avatar-faces label { display: flex; align-items: center; gap: 7px; padding: 5px 8px; min-height: 44px; box-sizing: border-box; border: 1px solid #ffffff30; border-radius: 8px; background: #ffffff0d; font: 500 13px system-ui; cursor: pointer; touch-action: manipulation; }
+    #avatar-faces label:hover { background: #ffffff1a; }
+    #avatar-faces label:has(:checked) { background: #244e78; border-color: #83c4ff; color: white; }
+    #avatar-faces input { flex: none; margin: 0; accent-color: #3894e6; cursor: pointer; }
     .customizer-hint { font: 12px/1.4 system-ui; color: #b8cde0; margin: 4px 0 0; }
     .customizer-section .swatches button { width: 36px; height: 36px; }
     .customizer-section .btn-group button { min-height: 38px; }
@@ -1775,6 +1784,14 @@
           <small id="avatar-preview-status" role="status"></small>
         </div>
         <div class="customizer-controls">
+          <section class="customizer-section" data-face-section>
+            <div class="customizer-face-heading">
+              <h3 id="avatar-face-label">Ansiktsform</h3>
+              <button id="avatar-face-random" type="button">Slumpa nytt ansikte</button>
+            </div>
+            <div id="avatar-faces" role="radiogroup" aria-labelledby="avatar-face-label"></div>
+          </section>
+
           <section class="customizer-section">
             <h3>Längd <output id="avatar-height-value" for="avatar-height">175 cm</output></h3>
             <input id="avatar-height" type="range" min="100" max="200" step="1" value="175" aria-label="Längd i centimeter">
@@ -1928,7 +1945,7 @@
       </div>
       <div class="customizer-footer">
         <button id="avatar-reset-btn" type="button" class="btn-secondary">Återställ</button>
-        <button id="avatar-random-btn" type="button" class="btn-secondary">Slumpa</button>
+        <button id="avatar-random-btn" type="button" class="btn-secondary" title="Slumpa utseende">Slumpa</button>
         <button id="avatar-save-btn" type="button" class="btn-primary">Klar</button>
       </div>
     </div>

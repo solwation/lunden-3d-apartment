@@ -23,7 +23,7 @@ Assets (one owner, #2288):
                           GetPlayerName / SetPlayerName, GetLookCode / SetLookCode, GetPlayerId
                           #2837: GetLookCode gives this session's start look where the web's start rule picks one
                           other than the saved (src/olofname.js sessionStartLook, decided at the first call and kept
-                          on BPC_LundenSave); SetLookCode keeps the named portrait on edits. The saved look is left untouched.
+                          on BPC_LundenSave); Only an explicit regular face overrides the seasonal portrait.
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
                           ResetHome() -> Success        #2625: the active player's home back to the start (RESET_KEEP)
                           CurrentVersion(), SlotName()  pure constants
@@ -77,6 +77,8 @@ STRING = BP.get_basic_type_by_name("string")
 NAME = BP.get_basic_type_by_name("name")
 SAVE_VARIABLES = {
     "SaveVersion": INT, "PlayerName": STRING, "PlayerId": STRING, "LookCode": STRING, "PlaceMap": STRING,
+    # #3421: per-player opt-out, empty on older saves. Neither field is part of the shared code.
+    "FaceChoiceName": STRING, "FaceChoiceCode": STRING,
     "PlaceLocation": BP.get_struct_type(u.Vector.static_struct()),
     "PlaceRotation": BP.get_struct_type(u.Rotator.static_struct()),
     "Settings": BP.get_map_type(STRING, STRING),
@@ -88,7 +90,7 @@ SAVE_VARIABLES = {
     "KitchenValues": BP.get_map_type(STRING, REAL),
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
-                     "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode", "OlofDefault", "KeepOlofFace",
+                     "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode", "WriteMirrorLook", "OlofDefault", "KeepOlofFace",
                      "LookNameHash", "NextLookSeed", "NewPlayerLook",
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
                      "RemoveBestiary", "RemovePlayer", "RenameInRegistry", "ResetHome")
@@ -97,7 +99,7 @@ LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "
 # defaults, so a field added later is reset unless it is listed here. The bestiary slot is kept (lunden.bestiary).
 FURNITURE = "furniture"
 MAP = "/Script/Engine.BlueprintMapLibrary:"
-RESET_KEEP = ("SaveVersion", "PlayerName", "PlayerId", "LookCode", "Settings")
+RESET_KEEP = ("SaveVersion", "PlayerName", "PlayerId", "LookCode", "FaceChoiceName", "FaceChoiceCode", "Settings")
 # #2877: per-player slots RemovePlayer deletes with the player: the statistics (build_stats.py), the daily tasks
 # (build_tasks.py; the web keeps them in lunden.stats, a PERSONAL key) and the clubhouse games' best rounds (Klossar,
 # build_clubhouse_blocks.py; the Lime's top lists, lime_catalogue.py). The web keeps lunden.gameBest.* for the device, not
@@ -108,7 +110,7 @@ PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_typ
                      "Settings": BP.get_map_type(STRING, STRING)}
 COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
 # #2837: the session's start look (GetLookCode/SetLookCode) lives on the controller's component, so it lasts one session
-# (a player switch restarts the map, the web's reload): SessionLook ("" = the saved look) once SessionLookSet.
+# (a player switch restarts the map, the web's reload): SessionLook is valid for SessionSeed once SessionLookSet.
 COMPONENT_VARIABLES = (("SaveIntervalSeconds", REAL), ("RetrySeconds", REAL), ("Restored", BOOL),
                        ("SessionLook", STRING), ("SessionSeed", STRING), ("SessionLookSet", BOOL))
 REPO = Path(__file__).resolve().parents[3]
@@ -544,7 +546,7 @@ def start_look():
     """(the name part, code, summer code, first and last summer month) of the web's start rule: src/olofname.js gives a
     player whose name holds the part (any case, a substring) src/olof.js seasonalOlofLook(month) for the session."""
     rule = START_RULE.read_text(encoding="utf-8")
-    if "const OLOF_NAME = /olof/i;" not in rule or "nameGetsOlofLook(name) ? seasonalOlofLook(month)" not in rule:
+    if "const OLOF_NAME = /olof/i;" not in rule or "return seasonalOlofLook(month);" not in rule:
         raise RuntimeError("src/olofname.js changed: update build_save.py start_look (#2837)")
     look = json.loads(START_LOOK.read_text(encoding="utf-8"))["look"]
     first, last = look["summer"]
@@ -661,47 +663,57 @@ def session_look_functions(bp, sg_path, lib):
     comp, none = session(g)
     name = g.get("PlayerName", sg_path, save)
     look = g.pure(lib + ":OlofDefault", result="Code", Name=name)
-    # A name entered after the mirror spawned must still get the portrait. Never reset edited clothes on a read.
-    portrait = g.pure("KismetStringLibrary:Contains", SearchIn=g.get("SessionLook", me, comp), Substring="s9")
+    # #3421: keep the current mirror edit until the name changes. Re-evaluate the exact
+    # name/code pair then, and on a new session. Never grant a portrait from a saved marker.
+    renamed = g.pure("KismetStringLibrary:NotEqual_StrStr", A=name, B=g.get("SessionSeed", me, comp))
+    known = g.branch(g.op("BooleanOR", A=renamed, B=g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp))))
+    g.fork(known, 600).ret(LookCode=g.get("SessionLook", me, comp))
     named = g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=look), B=0)
     empty = g.op("EqualEqual_IntInt", A=g.pure("KismetStringLibrary:Len", S=saved), B=0)
-    renamed = g.pure("KismetStringLibrary:NotEqual_StrStr", A=name, B=g.get("SessionSeed", me, comp))
-    update = g.op("BooleanAND", A=g.op("Not_PreBool", A=portrait),
-                  B=g.op("BooleanOR", A=named, B=g.op("BooleanAND", A=empty, B=renamed)))
-    known = g.branch(g.op("BooleanOR", A=update, B=g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp))))
-    # A fresh look is session state only. Never replace a legacy code, even when it lacks a face.
+    g.set("SessionSeed", name, me, comp)
+    g.set("SessionLookSet", True, me, comp)
     established = g.branch(g.op("BooleanAND", A=empty, B=g.op("Not_PreBool", A=named)))
     fresh = g.pure(lib + ":NewPlayerLook", result="Code", Name=name)
-    g.set("SessionSeed", name, me, comp)
     g.set("SessionLook", fresh, me, comp)
-    g.set("SessionLookSet", True, me, comp)
     g.ret(LookCode=fresh)
     g.exec = established
-    g.set("SessionLook", look, me, comp)
-    g.set("SessionLookSet", True, me, comp)
-    use = g.g.add_branch_node()  # decided now or earlier in the session
-    pp.feed(use, "Condition", True)
-    link(g.exec, inp(use, "execute"))
-    link(known, inp(use, "execute"))
-    g.exec = out(use, "then")
-    kept = g.get("SessionLook", me, comp)
-    plain = g.branch(g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=kept), B=0))
-    g.ret(LookCode=kept)
-    g.fork(plain, 600).ret(LookCode=saved)
+    match = g.op("BooleanAND",
+                 A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=name, B=g.get("FaceChoiceName", sg_path, save)),
+                 B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=saved, B=g.get("FaceChoiceCode", sg_path, save)))
+    default = g.op("BooleanAND", A=named, B=g.op("BooleanOR", A=empty, B=g.op("Not_PreBool", A=match)))
+    plain = g.pure("KismetStringLibrary:Replace", SourceString=saved, From="s9", To="")
+    g.set("SessionLook", g.op("SelectString", A=look, B=plain, bPickA=default), me, comp)
+    g.ret(LookCode=g.get("SessionLook", me, comp))
     g.fork(none, 900).ret(LookCode=saved)
 
-    g, p = pp.function(bp, "SetLookCode", [("LookCode", STRING)], [("Success", BOOL)])
+    # Only the face list, its shuffle and the reset can switch portrait mode.
+    # A preset, pasted code or clothing edit keeps the player's current mode.
+    g, p = pp.function(bp, "WriteMirrorLook", [("Code", STRING), ("FaceSelected", BOOL)], [("Success", BOOL)])
     save = g.pure(lib + ":LoadSave", result="Save")
     comp, none = session(g)
-    # The marker is session-only. The editor (no player controller) still reads and writes raw fixtures.
-    plain = g.pure("KismetStringLibrary:Replace", SourceString=p["LookCode"], From="s9", To="")
-    named = g.pure("KismetStringLibrary:Contains", SearchIn=g.get("PlayerName", sg_path, save), Substring=part, bUseCase=False)
-    edited = g.pure(lib + ":KeepOlofFace", result="Kept", Code=plain, Named=named)
+    plain = g.pure("KismetStringLibrary:Replace", SourceString=p["Code"], From="s9", To="")
+    name = g.get("PlayerName", sg_path, save)
+    named = g.pure("KismetStringLibrary:Contains", SearchIn=name, Substring=part, bUseCase=False)
+    current = g.pure(lib + ":GetLookCode", result="LookCode")
+    mode = g.op("SelectString", A=p["Code"], B=current, bPickA=p["FaceSelected"])
+    portrait = g.op("BooleanAND", A=named, B=g.pure("KismetStringLibrary:Contains", SearchIn=mode, Substring="s9"))
+    edited = g.pure(lib + ":KeepOlofFace", result="Kept", Code=plain, Named=portrait)
     g.set("SessionLook", edited, me, comp)
-    g.set("SessionLookSet", True, me, comp)
-    for branch, value in ((g, edited), (g.fork(none, 600), plain)):
-        branch.set("LookCode", branch.pure("KismetStringLibrary:Replace", SourceString=value, From="s9", To=""), sg_path, save)
-        branch.ret(Success=branch.pure(lib + ":WriteSave", result="Success", Save=save))
+    stored = g.pure("KismetStringLibrary:Replace", SourceString=edited, From="s9", To="")
+    regular = g.op("BooleanAND", A=named, B=g.op("Not_PreBool", A=portrait))
+    g.set("FaceChoiceName", g.op("SelectString", A=name, B="", bPickA=regular), sg_path, save)
+    g.set("FaceChoiceCode", g.op("SelectString", A=stored, B="", bPickA=regular), sg_path, save)
+    g.set("LookCode", stored, sg_path, save)
+    g.ret(Success=g.pure(lib + ":WriteSave", result="Success", Save=save))
+    # No player controller in editor fixtures. A raw write invalidates any old opt-out.
+    g.exec = none
+    for field in ("FaceChoiceName", "FaceChoiceCode"):
+        g.set(field, "", sg_path, save)
+    g.set("LookCode", plain, sg_path, save)
+    g.ret(Success=g.pure(lib + ":WriteSave", result="Success", Save=save))
+
+    g, p = pp.function(bp, "SetLookCode", [("LookCode", STRING)], [("Success", BOOL)])
+    g.ret(Success=g.pure(lib + ":WriteMirrorLook", result="Success", Code=p["LookCode"], FaceSelected=False))
 
 
 def keep_olof_face(bp, pp, winter):

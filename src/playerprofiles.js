@@ -1,6 +1,6 @@
 // Each loaded page pins its player: another tab changing player cannot redirect its writes.
 export const PROFILE_KEY = 'lunden.players.v1';
-const PERSONAL = new Set(['name', 'playerId', 'stats', 'avatar', 'life', 'blinds', 'paddockGrass',
+const PERSONAL = new Set(['name', 'playerId', 'stats', 'avatar', 'avatar.faceChoice', 'life', 'blinds', 'paddockGrass',
   'furniture', 'furniture.layout', 'furniture.unlocked', 'catCards.migrated', 'bestiary', 'taskHints',
   'target', 'resume', 'session', 'nameSkipped', 'resetDone', 'resetHideMenu', 'playerWorld']);
 const personal = key => PERSONAL.has(String(key).replace(/^lunden\./, '')) && String(key).startsWith('lunden.');
@@ -42,7 +42,7 @@ export function createProfiles(local, session, uuid = () => globalThis.crypto?.r
   if (!localView.getItem('lunden.playerId')) localView.setItem('lunden.playerId', id);
   return {
     id, local: localView, session: sessionView,
-    list: () => read().players.map(p => ({ ...p, avatar: local.getItem(keyFor(p, 'lunden.avatar')) })),
+    list: () => read().players.map(p => ({ ...p, avatar: local.getItem(keyFor(p, 'lunden.avatar')), faceChoice: local.getItem(keyFor(p, 'lunden.avatar.faceChoice')) })),
     select(target) { const r = read(); if (!r.players.some(p => p.id === target)) throw new Error('Spelaren finns inte kvar.'); r.active = target; local.setItem(PROFILE_KEY, JSON.stringify(r)); },
     create(name) {
       const r = read(), existing = r.players.find(p => p.name.toLocaleLowerCase('sv') === name.toLocaleLowerCase('sv'));

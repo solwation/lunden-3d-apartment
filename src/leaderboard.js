@@ -1,9 +1,10 @@
 import { drawPlayerPortrait, portraitThumb } from './playerportraits.js';
+import { nameGetsOlofLook, hasMirrorChoice, resetLook } from './olofname.js';
 import { rowKey } from './rowkey.js';
 import { profiles } from './playerprofiles.js';
 import { deletePlayerPhotos } from './idb.js';
 import { playerLocalStorage as localStorage, playerSessionStorage as sessionStorage } from './playerprofiles.js';
-import { LEADERBOARD as L } from './config.js';
+import { LEADERBOARD as L, encodeAvatarWireLook } from './config.js';
 
 // The global leaderboard (#198): with the shared world on (cloud.js's address) the start screen asks for a name
 // (optional — skipping it never holds up the start) and shows the top list (the start menu's "Topplista" dialog; #1585
@@ -75,7 +76,7 @@ export class Leaderboard {
     this.renderAvatar();
   }
 
-  renderAvatar(code = get('lunden.avatar')) {
+  renderAvatar(code = savedPortrait(this.name, get('lunden.avatar'), get('lunden.avatar.faceChoice'))) {
     this.lookCode = typeof code === 'string' ? code : ''; // #1585: sent with the score (the Worker validates it)
     drawPlayerPortrait(this.badge?.querySelector('#player-avatar'), code, this.name);
   }
@@ -182,7 +183,7 @@ export class Leaderboard {
       const row = document.createElement('li');
       const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'player-pick';
       const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
-      drawPlayerPortrait(canvas, p.avatar, p.name);
+      drawPlayerPortrait(canvas, savedPortrait(p.name, p.avatar, p.faceChoice), p.name);
       const label = document.createElement('span'); label.textContent = `${p.name || ANON_NAME}${p.id === profiles.id ? ' (du)' : ''}`;
       pick.append(canvas, label); pick.addEventListener('click', async () => {
         if (p.id === profiles.id) { this.handleSkip(); return; }
@@ -293,4 +294,11 @@ export class Leaderboard {
   getActiveNames() {
     return typeof this.activePlayers === 'function' ? this.activePlayers() : (this.activePlayers || []);
   }
+}
+
+// A stored code never includes s9. Reconstruct the default portrait for
+// each local profile without reading another player's mirror preference.
+function savedPortrait(name, code, choice) {
+  return nameGetsOlofLook(name) && !hasMirrorChoice(name, code, choice)
+    ? encodeAvatarWireLook(resetLook(name)) : code;
 }

@@ -2648,35 +2648,35 @@
     },
     {
      "value": 1,
-     "name": "1"
+     "name": "Smalt"
     },
     {
      "value": 2,
-     "name": "2"
+     "name": "Brett"
     },
     {
      "value": 3,
-     "name": "3"
+     "name": "Markerad käke"
     },
     {
      "value": 4,
-     "name": "4"
+     "name": "Spetsig haka"
     },
     {
      "value": 5,
-     "name": "5"
+     "name": "Kantigt"
     },
     {
      "value": 6,
-     "name": "6"
+     "name": "Avlångt"
     },
     {
      "value": 7,
-     "name": "7"
+     "name": "Kort"
     },
     {
      "value": 8,
-     "name": "8"
+     "name": "Hjärtformat"
     }
    ]
   },

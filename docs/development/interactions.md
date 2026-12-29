@@ -411,19 +411,22 @@ med produktens riktiga HTML, huvudappens spegelval och riktiga bildpunkter.
 Se [kontroller, före-/resultatbilder och begränsningar](../verification/1994/README.md).
 Detta är personligt avatarinnehåll/gameplay och förs inte till den publika versionen.
 
-## Olof-utseende efter namn (#2218)
+## Ansikten i spegeln (#2218, #3401, #3421)
 
-Heter spelaren något med "olof" (skiftlägesokänslig delsträng, så Olof, olof w och Olofsson räknas; ingen diakritikvikning)
-börjar varje session med `olofLook()` (bilens Olof, `src/olof.js`) i stället för det sparade utseendet. Regeln och valet
-av startutseende ligger i `src/olofname.js` (`nameGetsOlofLook`, `sessionStartLook`), anropade en gång vid start från
-`Ghosts` (spegeln, bilden till rummet) och `main.js` (menyns närvaro). Det sparade `lunden.avatar` skrivs inte över vid
-start; ändringar i spegeln sparas som vanligt och gäller resten av sessionen, men nästa start väljer Olof-utseendet igen.
-Ansiktet hör till namnet (#3401): `keepOlofFace` lägger tillbaka allt i `fixedLookFields` (hår, skägg, hud, ålder, kön, smink och
-ansiktsdrag) efter varje ändring i spegeln. Spegelns reglage för dem döljs, liksom fliken Hår. Kläder, tillbehör, längd,
-kroppsbyggnad och hals är fria. ”Återställ till Olof” (`resetLook`) ger hela Olof-utseendet och ”Slumpa” byter bara det fria.
-En anonym spelare som skriver in ett Olof-namn blir Olof direkt (`Leaderboard.onNamed`). På nätet följer porträttet med som `s9` i `encodeAvatarWireLook`, utanför de fem
-storlekskoderna. Det vanliga sparformatet `encodeAvatarLook` saknar markören. På nätet används
-de vanliga palettfärgerna och skäggets egna färg saknas som tidigare.
+Under **Ansikte** väljer spelaren mellan den neutrala formen och åtta andra huvudformer.
+**Slumpa nytt ansikte** väljer bland alla tillgängliga alternativ utom det aktuella.
+Kläder, längd, kroppsbyggnad, hals och tillbehör följer med vid bytet.
+
+Spelare med ”olof” någonstans i namnet får även välja Olofs porträtt. Det är deras standard
+och används vid återställning. Regeln skiljer inte på stora och små bokstäver. Olofsson räknas,
+Ólof gör det inte. Med porträttet valt styr `keepOlofFace` hår, skägg, hud, ålder, kön, smink
+och ansiktsdrag. När spelaren väljer en vanlig form blir reglagen för de dragen tillgängliga igen.
+
+`src/olofname.js` sparar en vanlig form i `lunden.avatar` som förut. Om en spelare med Olof i namnet
+väljer en sådan form sparar spegeln dessutom namn och kod i profilens `lunden.avatar.faceChoice`.
+När de stämmer med sparningen använder `sessionStartLook` spelarens val även efter omstart.
+Val av porträtt eller återställning tar bort undantaget och ger säsongens Olof vid nästa start.
+På nätet markerar `s9` i `encodeAvatarWireLook` ett valt porträtt. Mottagaren kontrollerar namnet.
 
 `src/olofportrait.js` (#3324) läser porträttet från Untappdbolagets bar första gången figuren ritas. Modellen sitter på
 huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
