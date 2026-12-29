@@ -21,7 +21,7 @@ function check(ok, name, data) { checks.push({ ok: !!ok, name, data }); console.
     await page.evaluate(() => { __app.renderer.setAnimationLoop(null); clearInterval(__app.medals.timer); });
     check(await page.evaluate(() => __app.testMode === null && __app.touch.enabled && __app.world.bicycles.length > 0), 'actual whole World, ordinary touch play, no partial test scene');
     for (const f of files) { const response = await page.request.get(base + '/' + f); check(response.ok() && hash(await response.body()) === source[f], 'served source matches frozen checkout ' + f); }
-    await page.locator('#stats-btn').tap();
+    await page.evaluate(() => document.getElementById('stats-btn').click()); // #3407: a row in the settings
     check(await page.evaluate(() => !document.getElementById('stats').hidden && ['Cyklat', 'Simmat', 'Tid under ytan'].every(s => document.getElementById('stats-body').textContent.includes(s))), 'native stats button opens all three new rows at zero');
     await page.screenshot({ path: path.join(out, 'stats-before.png') });
     await page.locator('#stats-close').click();
@@ -33,7 +33,7 @@ function check(ok, name, data) { checks.push({ ok: !!ok, name, data }); console.
       return { mounted, before, after: a.stats.cycleMetres, pos: p.pos.toArray() };
     });
     check(cycle.mounted && cycle.after > cycle.before && cycle.after - cycle.before < 6, 'real World bicycle producer reaches actual stats binding', cycle);
-    await page.locator('#stats-btn').tap();
+    await page.evaluate(() => document.getElementById('stats-btn').click()); // #3407: a row in the settings
     const paused = await page.evaluate(() => {
       const a = __app, before = [a.stats.cycleMetres, a.stats.swimMetres, a.stats.diveSeconds], pos = a.player.pos.toArray();
       a.player.keys.add('KeyW'); a.step(.05); a.player.keys.clear();
@@ -65,7 +65,7 @@ function check(ok, name, data) { checks.push({ ok: !!ok, name, data }); console.
         saved: [saved.cycleMetres, saved.swimMetres, saved.diveSeconds] };
     });
     check(medals.levels.every(l => l === 1) && medals.paid === medals.again && JSON.stringify(medals.saved) === '[1250,140,75]', 'all three real medal levels advance once and actual statistics save retains aggregate totals', medals);
-    await page.locator('#stats-btn').tap();
+    await page.evaluate(() => document.getElementById('stats-btn').click()); // #3407: a row in the settings
     check(await page.evaluate(() => { const rows = [...document.querySelectorAll('#stats-body .stat-row')]; return ['Cyklat', 'Simmat', 'Tid under ytan'].every(t => rows.some(r => r.textContent.includes(t) && r.getBoundingClientRect().bottom < innerHeight)); }), 'new statistics rows visible inside native viewport');
     await page.screenshot({ path: path.join(out, 'stats-after.png') });
     await page.locator('#stats-close').click();

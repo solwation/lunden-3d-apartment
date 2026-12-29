@@ -27,6 +27,7 @@ export class MenuSettings {
     document.addEventListener('keydown', e => {
       if (dialog.hidden) return;
       const child = children.find(el => el && !el.hidden);
+      if (child?.id === 'stats') return; // #3407: the statistics panel has its own keys, Tab included (statspanel.js)
       if (e.key === 'Tab') {
         const list = this.focusables(child ?? dialog), current = list.indexOf(document.activeElement);
         if (current < 0 || (e.shiftKey ? current === 0 : current === list.length - 1)) {

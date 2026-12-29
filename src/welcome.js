@@ -9,7 +9,7 @@ export function welcomeSettings() {
   const dialog = document.getElementById('settings-dialog');
   settings = new MenuSettings({ dialog, trigger: document.getElementById('menu-settings'),
     menu: document.getElementById('overlay'), backgrounds: [document.getElementById('loading')],
-    children: [document.getElementById('reset-confirm'), document.getElementById('privacy-dialog')],
+    children: [document.getElementById('stats'), document.getElementById('reset-confirm'), document.getElementById('privacy-dialog')],
     onClose: restoreFocus => {
       const playerDialog = document.getElementById('player-dialog');
       if (restoreFocus && playerDialog && !playerDialog.hidden) document.getElementById('player-name')?.focus({ preventScroll: true });

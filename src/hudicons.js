@@ -76,6 +76,13 @@ export function setPressed(button,on) {
  if(!button)return;
  if(button?.getAttribute('aria-pressed')!==String(!!on)){button.setAttribute('aria-pressed',!!on);button.classList.toggle('on',!!on)}
 }
+/** #3407: an on/off row in the settings: its label ends in PÅ or AV, like the chat's. */
+export function setMenuSwitch(button,label,on) {
+ if(!button)return;
+ const text=button.querySelector('b'),words=`${label}: ${on?'PÅ':'AV'}`;
+ if(text&&text.textContent!==words)text.textContent=words;
+ button.setAttribute('aria-pressed',String(!!on));
+}
 /** #1116: touch choice buttons wrap only between words. A long Swedish compound ("spegelbelysningen") that does not fit
  * its grid column first steps the font down by up to TOUCH.choiceFit.shrink px, then takes the full width of the band
  * (both columns) at its own size, and only then shrinks further to TOUCH.choiceFit.minFont; the CSS overflow-wrap
@@ -95,7 +102,7 @@ export function fitChoiceLabels(container) {
 export function initHudIcons() {
  // Close corners delegate to the panel's existing cancel/finish action.
  document.querySelectorAll('[data-close-target]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.closeTarget)?.click()));
- const ids={'furniture-btn':'sofa','measure-btn':'ruler','crouch-btn':'crouch','stats-btn':'stats','power-btn':'power','turn-btn':'rotate','bell-btn':'bell','jet-up':'up','jet-down':'down','jump-btn':'jump','web-btn':'web',pause:'pause',mute:'volume','terminal-btn':'terminal'};
+ const ids={'measure-btn':'ruler','crouch-btn':'crouch','power-btn':'power','turn-btn':'rotate','bell-btn':'bell','jet-up':'up','jet-down':'down','jump-btn':'jump','web-btn':'web',pause:'pause','terminal-btn':'terminal'};
  for(const [id,icon] of Object.entries(ids))setIcon(document.getElementById(id),icon);
  // #1612: the touch help shows the buttons' own icons (the 🧎 emoji is Unicode 12 and an empty box on older phones)
  document.querySelectorAll('[data-help-icon]').forEach(el=>{el.innerHTML=iconSvg(el.dataset.helpIcon);});

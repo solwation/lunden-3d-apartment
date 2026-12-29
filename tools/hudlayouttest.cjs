@@ -86,7 +86,7 @@ const sizes = [[844,390],[667,375],[932,430],[568,320],[1280,720]];
         check(near(right.left-compass.right,4),'compass not directly beside right badge with 4px gap');
         for(const letter of document.querySelectorAll('.compass-letter')){const b=letter.getBoundingClientRect();check(parseFloat(getComputedStyle(letter).fontSize)>=10,'compass letters smaller than 10px');check(b.left>=compass.left-.1&&b.right<=compass.right+.1&&b.top>=compass.top-.1&&b.bottom<=compass.bottom+.1,'compass letter outside its surface');}
         check(!overlaps(left,right),'badges overlap');check(!overlaps(compass,left)&&!overlaps(compass,right),'compass overlaps badge');
-        const cell=parseFloat(css('#furniture-btn').width),unit=cell/2;
+        const cell=parseFloat(css('#pause').width),unit=cell/2;
         const cells=['#weather','#temp','#level','.score-main','#presence',...(width<1000?['#terminal-btn']:[])];
         for(const selector of cells){const box=bounds(selector);check(near(box.height,['#weather','#temp','#level'].includes(selector)?unit:cell),'cell height '+selector);if(width>600&&!['#temp','#level'].includes(selector))check(near(box.width/unit,Math.round(box.width/unit)),'nonmodular width '+selector);check(document.querySelector(selector).scrollWidth<=document.querySelector(selector).clientWidth,'cell text clipped '+selector);check(box.left>=left.left&&box.right<=left.right+.1,'cell outside shell '+selector);}
         check(near(bounds('#weather').right,bounds('#temp').left)&&css('#temp').borderLeftWidth==='0px','weather/temperature pair divided');
@@ -106,7 +106,7 @@ const sizes = [[844,390],[667,375],[932,430],[568,320],[1280,720]];
           updates.push({kind,time:document.querySelector('#level').textContent,temperature:document.querySelector('#temp').textContent});
         }
         for(const selector of ['#temp','#level','#presence'])check(parseFloat(css('.score-val').fontSize)>parseFloat(css(selector).fontSize),'score not prominent '+selector);
-        for(const selector of ['#furniture-btn','#stats-btn','#mute','#pause',...(width<1000?['#terminal-btn']:[])]){
+        for(const selector of ['#pause',...(width<1000?['#terminal-btn']:[])]){
           const b=bounds(selector);check(near(b.width,cell)&&near(b.height,cell)&&cell>=44,'button cell '+selector);
           const button=document.querySelector(selector),icon=button.querySelector('.hud-icon');
           check(Boolean(button.getAttribute('aria-label')&&button.title&&icon),'icon/accessibility '+selector);
@@ -137,7 +137,7 @@ const sizes = [[844,390],[667,375],[932,430],[568,320],[1280,720]];
           for(const id of ['jet-up','jet-down','web-btn'])document.getElementById(id).hidden=true;
         }else check(!overlaps(bounds('#corner-qr'),left),'QR overlaps badge');
         document.body.classList.add('hud-no-blur');check(css('#score').backdropFilter==='none'&&css('#hud-top').backdropFilter==='none','blur fallback');document.body.classList.remove('hud-no-blur');
-        const button=document.getElementById('furniture-btn');button.disabled=true;check(Number(getComputedStyle(button).opacity)<.5,'disabled state');button.disabled=false;
+        const button=document.getElementById('pause');button.disabled=true;check(Number(getComputedStyle(button).opacity)<.5,'disabled state');button.disabled=false;
         const normal=getComputedStyle(button).backgroundColor;button.setAttribute('aria-pressed','true');check(getComputedStyle(button).backgroundColor!==normal,'pressed state');button.removeAttribute('aria-pressed');
         // #896: test the actual current weapon and life policy, not merely a disconnected armed player.
         const lifeStates=[],lifeState=label=>lifeStates.push({label,weapon:window.testWeapon,connected:window.testCombat.ghosts.connected,lives:window.testCombat.lives,hidden:document.getElementById('lives').hidden,text:document.getElementById('lives').textContent});

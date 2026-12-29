@@ -748,7 +748,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        not selectable. Pieces it hides (`userData.seasonHidden`, src/christmas.js) are not selectable either and
                        keep their poses; `apply` reveals them while poses change, `refresh` skips them; tools/christmastest.html.
                        Worker tests: cloudflare/layout.test.mjs. Development: cloudflare/dev.mjs and ?cloud=http://localhost:8145.
-src/statspanel.js      Tab holds the full-width statistics panel open. T and 📊 toggle it. Esc closes it.
+src/statspanel.js      Tab holds the full-width statistics panel open. T toggles it, and so does Paus → Inställningar → Statistik (#3407), which gets the focus back; `#stats` therefore lies outside `#hud`, hidden while paused. Esc closes it.
 src/measure.js         tape measure mode (Q / 📏), two surface clicks/taps, distance label
 src/rest.js            sitting / lying down (REST): seat & bed spots from furniture userData.rest, look clamp
 src/playroom.js        eight individual cinema seats use the same `restTarget` / E / touch / stand-up flow, with a clear walk-up aisle
@@ -1105,7 +1105,7 @@ src/statspanel.js      interactive statistics (#886): Tab opens while held; rele
                        without opening the pause menu or disconnecting the room. Mouse return requires the existing
                        return affordance (click or Enter/Space); touch resumes its existing mode.
 src/stats.js           visitor statistics (localStorage), "+1" badges per event, the HUD panel
-                       (hidden; Tab held / T / 📊 shows it; touch, #245: narrower than the right-hand controls, scrolls with a
+                       (hidden; Tab held / T / the settings row shows it; touch, #245: narrower than the right-hand controls, scrolls with a
                        finger — touch.js ignores #stats — ⤢ full screen in columns, ✕ closes; rows go into #stats-body)
                        The score (#197/#198): `totalScore()` from SCORE in config shows top left (#score, `renderScore` after
                        every count) with a "+N" when it grows. Balanced (the user): you can grind for ever, but easy repeats give
@@ -1222,7 +1222,7 @@ Interaction target highlight (#513, corrected by #531): src/interactionoutline.j
 
 HUD controls (#525): src/hudicons.js supplies own 24 px/1.7-stroke SVGs and idempotent setIcon/setPressed helpers. initHudIcons inventories fixed HUD shortcuts, relevant panel controls/close icons and jet/vacuum indicator symbols. main.js keeps text actions and maps the held basketball alternate action separately; Sonos/ClockPanel/BlindPanel render current state/direction icons; the cat binder panel (#1255, was BoardPanel; photo menu with Spara / Kasta / enlarged view #1257) uses plain labelled text buttons and dynamic calendar/task buttons share the same surfaces. CSS vars in src/hudicons.css control neutral glass/edge/2 px blur; text/icon opacity stays 1, >=48 px icon targets, distinct pressed/active/disabled/focus states, @supports and hud-no-blur fallback. SVGs never intercept pointers. No renderer passes or icon library. Drawing palette represents real ink colors. docs/validation/issue-525/README.md inventories controls and day/night/snow/mobile/desktop before/after. hudiconstest checks accessibility, touch area, real button/alternate actions, state icons and fallback draw counts; touchtest/clocktest/blindtest/sonostest/bindertest/calendartest/taskstest guard existing behavior.
 
-Top-right segmented badge (#582, unified by #707): index.html groups furniture, stats, mute and pause in `#hud-top`, in that order. src/hudicons.css gives touch and desktop the same fixed shell and square transparent segments, dividers and pressed/active/focus states. touch.js ignores look drags starting on the group. Shared badge variables and responsive layout are described under #707 below; hudiconstest covers actual button handlers, and hudlayouttest checks layout without the game renderer.
+Top-right segmented badge (#582, unified by #707): `#hud-top` holds only the pause button (#3407, the user); statistics, sound and furniture are rows in Inställningar (`#stats-btn`, `#mute`, `#furniture-btn`, `setMenuSwitch` in hudicons.js), and the keys Tab / T, M and F still work. src/hudicons.css gives touch and desktop the same fixed shell and square transparent segments, dividers and pressed/active/focus states. touch.js ignores look drags starting on the group. Shared badge variables and responsive layout are described under #707 below; hudiconstest covers actual button handlers, and hudlayouttest checks layout without the game renderer.
 
 ## Input notes
 
