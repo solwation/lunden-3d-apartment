@@ -3780,6 +3780,11 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
 
 ## Crumbs, dust and the stick vacuum (#2900)
 
+- **Furniture preference (#3414).** The local controller tag `lunden:furniture-off` hides the spot planes, suction
+  particles and charging LED. `Redraw` keeps the local and room data intact and draws the latest view when furniture
+  returns. A bite skips loose hard tops using the hard prefix of the hand's `topMask` in `furniture-visibility.json`.
+  `tests/test_furniture_mess.py` checks both surface kinds, restart with furniture hidden, and room updates with
+  fixture packets. Run `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_mess` after rebuilding Mess.
 - **Shared room view.** The Launcher reads the existing `lm` snapshot and updates from the browser room. Windows draws
   its crumb and dust positions using the same pool as solo dirt and keeps that view through short reconnects. A complete
   empty room still selects the shared view. Going offline or closing the Launcher bridge shows the local spots again.

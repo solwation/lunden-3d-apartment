@@ -157,6 +157,7 @@ VARIABLES = {**{"Shared" + name: pp.array(kind) for name, kind in SHARED_SPOT},
              "Level1Z": pp.REAL, "Left": pp.REAL, "WallSkips": pp.INT,
              # #2900: the hard tops a bite's crumb lands on (BiteCrumb): each top's box (its height in both Z) and Surf
              "TopMin": pp.array(pp.VEC), "TopMax": pp.array(pp.VEC), "TopSurfs": pp.array(pp.INT), "TopZ": pp.REAL,
+             "LooseTops": pp.array(pp.BOOL), "FurnitureOff": pp.BOOL,
              "TopSurf": pp.INT, "BiteAmount": pp.REAL, "Bites": pp.INT}
 FUNCTIONS = ("Say", "LedTick", "Burst", "BitTick", "RoomCheck", "VacuumSound", "DrawSpot", "Redraw", "ApplySharedMess", "SyncSharedMess", "RoomNameAt", "BesideOnTop", "SendSharedCrumb",
              "SendSharedDust", "SaveMess", "AddMess", "BiteCrumb", "Crosses",
@@ -276,6 +277,12 @@ def web_guard():
         raise RuntimeError("src/cat.js changed the scared cat's speed")
 
 
+def furniture_off(g):
+    # #3414: the local controller owns this preference, even in a shared room.
+    pc = g.pure(G + "GetPlayerController", PlayerIndex=0)
+    return g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")
+
+
 def look_functions(bp, me):
     """#2900: the charging LED, the slurp bits and the clean-room badge (src/vacuum.js)."""
     # LedTick(): the LED lights while the vacuum stands in its dock (src/vacuum.js goHome / onTake / onPut: led.visible)
@@ -284,7 +291,7 @@ def look_functions(bp, me):
     g.branch(valid(g, g.get("Vacuum")))
     docked = g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=g.get("Vacuum")),
                                                  V2=g.get("DockLoc")), B=5.0)
-    g.set("LedOn", docked)
+    g.set("LedOn", both(g, docked, g.op("Not_PreBool", A=furniture_off(g))))
     g.run("Actor:SetActorHiddenInGame", target=g.get("Led"), bNewHidden=g.op("Not_PreBool", A=g.get("LedOn")))
 
     # Burst(At): eight bits round the head, drawn into it (src/vacuum.js SlurpParticles.burst)
@@ -316,7 +323,8 @@ def look_functions(bp, me):
     size = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=g.get("BitCm"), B=100.0),
                 B=g.op("Add_DoubleDouble", A=0.4, B=g.op("Multiply_DoubleDouble", A=0.6, B=g.get("BitT"))))
     g.run("Actor:SetActorScale3D", target=bit, NewScale3D=g.op("MakeVector", X=size, Y=size, Z=size))
-    g.run("Actor:SetActorHiddenInGame", target=bit, bNewHidden=g.op("LessEqual_DoubleDouble", A=g.get("BitT"), B=0))
+    g.run("Actor:SetActorHiddenInGame", target=bit, bNewHidden=g.op(
+        "BooleanOR", A=furniture_off(g), B=g.op("LessEqual_DoubleDouble", A=g.get("BitT"), B=0)))
     g.fork(dead, 500).run("Actor:SetActorHiddenInGame", target=bit, bNewHidden=True)
 
     # RoomCheck(): a room the vacuum took spots from, with no spot left, is announced once (src/vacuum.js hadMessRooms)
@@ -505,7 +513,10 @@ def bite_crumb(bp, me):
     g.set("Bites", g.op("Add_IntInt", A=g.get("Bites"), B=1))
     g.set("TopZ", -1e9)
     g.set("TopSurf", 0)
+    off = local_value(g, "SkipLoose", pp.BOOL, furniture_off(g))
     low, k, scanned = g.loop(g.get("TopMin"))
+    # src/mess.js surfaceUnder filters hidden parents before choosing the highest hit.
+    g.branch(g.op("Not_PreBool", A=both(g, off, at(g, "LooseTops", k))))
     hx, hy, hz = split(g, p["Held"])
     lx, ly, lz = split(g, low)
     ux, uy, _ = split(g, at(g, "TopMax", k))
@@ -646,10 +657,11 @@ def build_functions(bp, me, shared_crumb):
     g, p = pp.function(bp, "DrawSpot", [("Kind", pp.INT), ("Location", pp.VEC), ("Amount", pp.REAL),
                                         ("Rotation", pp.REAL), ("Surface", pp.INT)])
     kind = p["Kind"]
-    g.set("At", at(g, "Used", kind))
-    g.branch(g.op("Less_IntInt", A=g.get("At"), B=at(g, "Max", kind)))
-    plane = g.item(g.get("Pool"), g.op("Add_IntInt", A=at(g, "PoolStart", kind), B=g.get("At")))
-    put(g, "Used", kind, g.op("Add_IntInt", A=g.get("At"), B=1))
+    # Drawing must not overwrite AddMess.At. Its return index is independent of visibility and kind.
+    slot = local_value(g, "PoolSlot", pp.INT, at(g, "Used", kind))
+    g.branch(g.op("Less_IntInt", A=slot, B=at(g, "Max", kind)))
+    plane = g.item(g.get("Pool"), g.op("Add_IntInt", A=at(g, "PoolStart", kind), B=slot))
+    put(g, "Used", kind, g.op("Add_IntInt", A=slot, B=1))
     grow = g.op("Add_DoubleDouble", A=0.45, B=g.op("Multiply_DoubleDouble", A=0.55, B=g.op("Sqrt", A=p["Amount"])))
     w = g.op("Multiply_DoubleDouble", A=g.op("Divide_DoubleDouble", A=at(g, "SizeCm", kind), B=100.0), B=grow)
     lift = g.op("SelectFloat", A=g.get("FloorLiftCm"), B=0.15, bPickA=g.op("EqualEqual_IntInt", A=p["Surface"], B=0))
@@ -665,6 +677,9 @@ def build_functions(bp, me, shared_crumb):
     g = g.fork(done, 300)
     put(g, "Used", 0, 0)
     put(g, "Used", 1, 0)
+    # #3414: keep accepting spots and room snapshots. Hide only their pooled planes.
+    g.set("FurnitureOff", furniture_off(g))
+    g.branch(g.op("Not_PreBool", A=g.get("FurnitureOff")))
     solo = g.branch(g.get("SharedMessActive"))
     for draw, prefix in ((g, "Shared"), (g.fork(solo, 650), "")):
         loc, i, _ = draw.loop(draw.get(prefix + "Locs"))
@@ -1226,6 +1241,8 @@ def build_blueprint(shared_crumb):
     g.run(me + "LedTick")  # #2900: the charging LED
     g.run(me + "BitTick", Dt=pp.out(tick, "DeltaSeconds"))  # #2900: the slurp bits
     g.run(me + "MeterTick")  # #2900: the dust-bin meter
+    g.branch(g.op("NotEqual_BoolBool", A=g.get("FurnitureOff"), B=furniture_off(g)))
+    g.run(me + "Redraw")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name, value in {"Near": -1, "Any": -1, "At": -1, "Auto": True, "Used": [0, 0]}.items():
@@ -1456,6 +1473,7 @@ def build_level(cls, spec):
         "WallB": [u.Vector(s[2], s[3], level) for level, segs in enumerate(spec["walls"]) for s in segs],
         # #2900: the hard tops under a bite (BiteCrumb)
         "TopMin": [u.Vector(*t["min"]) for t in spec["tops"]], "TopMax": [u.Vector(*t["max"]) for t in spec["tops"]],
+        "LooseTops": spec["looseTops"],
         "TopSurfs": [int(t["surf"]) for t in spec["tops"]], "BiteAmount": float(spec["per"]["bite"]),
         **{e + "Sound": sound for e, sound in mess_audio.build(PROJECT).items()},  # #2900
     }
@@ -1498,6 +1516,12 @@ def read_spec(path):
     spec["level1Z"] = whole["plan"]["levels"][1]["unreal"]["floorZ"]
     spec["washTapIds"] = [t["id"] for t in interaction["taps"] if t["name"] in cloth["taps"] and not t["shower"]]
     spec["tops"] = tops(interaction["carry"]["surfaces"], cloth["worktops"])
+    # The hand appends soft tops after the hard tops. Only stamp the part used here.
+    mask = json.loads((REPO / "tools/unreal-engine/furniture-visibility.json").read_text(encoding="utf-8"))["topMask"]
+    n = len(spec["tops"])
+    if len(mask) != n + len(interaction["indoorCats"]["carry"]["soft"]) or not all(isinstance(v, bool) for v in mask):
+        raise RuntimeError("Re-export furniture-visibility.json and the matching hard and soft tops")
+    spec["looseTops"] = mask[:n]
     if not spec["washTapIds"]:
         raise RuntimeError(f"The export has no wash tap {cloth['taps']}")
     return spec

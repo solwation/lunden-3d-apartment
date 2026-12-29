@@ -1,0 +1,173 @@
+{
+  "on": {
+    "on": true,
+    "led": true,
+    "crumb": true,
+    "dust": true,
+    "table": {
+      "y": 0.4839999998882413,
+      "surf": "table"
+    },
+    "counter": {
+      "y": 0.93,
+      "surf": "worktop"
+    },
+    "save": {
+      "v": 1,
+      "s": [
+        [
+          "crumb",
+          0,
+          3.64,
+          0.484,
+          10.68,
+          "table",
+          "Vardagsrum",
+          0.25,
+          0.947
+        ],
+        [
+          "dust",
+          0,
+          3.84,
+          0,
+          9.45,
+          "floor",
+          "Vardagsrum",
+          0.8,
+          4.5
+        ],
+        [
+          "crumb",
+          0,
+          3.64,
+          0,
+          9.62,
+          "floor",
+          "Vardagsrum",
+          0.7,
+          0.97
+        ]
+      ]
+    },
+    "bite": "table",
+    "position": [
+      3.98,
+      0.484,
+      10.56
+    ]
+  },
+  "off": {
+    "on": false,
+    "led": false,
+    "crumb": false,
+    "dust": false,
+    "table": null,
+    "counter": {
+      "y": 0.93,
+      "surf": "worktop"
+    },
+    "save": {
+      "v": 1,
+      "s": [
+        [
+          "crumb",
+          0,
+          3.64,
+          0.484,
+          10.68,
+          "table",
+          "Vardagsrum",
+          0.25,
+          0.947
+        ],
+        [
+          "dust",
+          0,
+          3.84,
+          0,
+          9.45,
+          "floor",
+          "Vardagsrum",
+          0.8,
+          4.5
+        ],
+        [
+          "crumb",
+          0,
+          3.64,
+          0,
+          9.62,
+          "floor",
+          "Vardagsrum",
+          0.7,
+          0.97
+        ]
+      ]
+    },
+    "bite": "floor",
+    "position": [
+      4.3,
+      0,
+      10.56
+    ]
+  },
+  "restored": {
+    "on": true,
+    "led": true,
+    "crumb": true,
+    "dust": true,
+    "table": {
+      "y": 0.4839999998882413,
+      "surf": "table"
+    },
+    "counter": {
+      "y": 0.93,
+      "surf": "worktop"
+    },
+    "save": {
+      "v": 1,
+      "s": [
+        [
+          "crumb",
+          0,
+          3.64,
+          0.484,
+          10.68,
+          "table",
+          "Vardagsrum",
+          0.25,
+          0.947
+        ],
+        [
+          "dust",
+          0,
+          3.84,
+          0,
+          9.45,
+          "floor",
+          "Vardagsrum",
+          0.8,
+          4.5
+        ],
+        [
+          "crumb",
+          0,
+          3.64,
+          0,
+          9.62,
+          "floor",
+          "Vardagsrum",
+          0.7,
+          0.97
+        ]
+      ]
+    },
+    "bite": "table",
+    "position": [
+      3.98,
+      0.484,
+      10.56
+    ]
+  }
+}
