@@ -112,7 +112,7 @@ const contract = {
 const output = new URL('./book-contract.json', import.meta.url);
 let stored = '';
 try { stored = fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n'); } catch {}
-const bytes = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/book-contract.mjs', ['src/main.js', 'index.html']), null, 2) + '\n';
+const bytes = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/book-contract.mjs', ['src/main.js', 'index.html', 'src/hudicons.js', 'src/hudicons.css']), null, 2) + '\n';
 if (process.argv.includes('--check')) {
   if (stored !== bytes) throw new Error('Book contract is out of date: run node tools/unreal-engine/book-contract.mjs');
 } else fs.writeFileSync(output, bytes);
