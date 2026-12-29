@@ -5683,7 +5683,9 @@ the export and the pictures section of `notices.mjs`.
   `DAY_GAIN=(5.65,5.2125,4.75)` is a quarter of #2508's `(22.6,20.85,19.0)`. That gain predates the room's diffuse light on
   translucent cloth (#2810); the two together bleached the prints at midday (#3096). A quarter was measured best of six
   strengths against the web in the kitchen, the living room and bedroom 1 (`tests/curtain-pint-views.json`).
-  `blind_light.py` keeps its own copy of the old gain (not measured again). Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
+  `blind_light.py` keeps its own copy of the old gain (not measured again).
+  A panel that still wears the draught copy of a renamed print gets its imported cloth back first (#3431,
+  `curtain_wind.renew`): the key holds a hash of the browser's PNG bytes and changes with the browser build. Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
   violet evening gain `(80,130,180)`. The living-room print supplies the common reference; four other
   fabrics use an unmeasured shared conversion. The violet gain was selected from five actual fixed-pose trials;
   the selected value was subsequently confirmed in the actual saved-source three-view Linux run. Warm Blueprint rebuilds

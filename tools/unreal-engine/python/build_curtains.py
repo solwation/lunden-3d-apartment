@@ -190,6 +190,9 @@ def main():
         panels = [by_id[node] for node in row["nodes"]]
         panels += [panels_by_source[node] for node in row["nodes"] if node in panels_by_source]
         panels_by_row[row["id"]] = panels
+        sources = [by_id[node] for node in row["nodes"]] + [by_id[node] for node in row["nodes"] if node in panels_by_source]
+        for panel, source in zip(panels, sources):
+            changed = curtain_wind.renew(panel, source, row["key"]) or changed
         for panel in panels:
             materials = panel.static_mesh_component.get_materials()
             if len(materials) != 1 or not materials[0] or materials[0].get_name() != row["key"]:

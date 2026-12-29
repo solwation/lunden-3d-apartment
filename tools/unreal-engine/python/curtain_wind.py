@@ -241,6 +241,22 @@ def imported(material):
     return material
 
 
+def renew(panel, source, key):
+    """#3431: a new export may rename a print (its key holds a hash of the browser's PNG bytes) while the level's panel still
+    wears the draught copy of the old one. Give the panel the imported instance of `source` (the panel itself, or the one an
+    alternate gardin replaces) when that is the exported `key`; anything else is left for the caller to refuse."""
+    comp = panel.static_mesh_component
+    worn = comp.get_material(0)
+    if worn is None or worn.get_name() == key or not worn.get_path_name().startswith(FOLDER + "/"):
+        return False
+    slots = source.static_mesh_component.static_mesh.static_materials
+    fresh = slots[0].material_interface if len(slots) == 1 else None
+    if fresh is None or fresh.get_name() != key:
+        return False
+    comp.set_material(0, fresh)
+    return True
+
+
 def controller():
     """BP_LundenCurtainDraught: Update(Delta) eases Open towards 1 while an opening is open and writes slot 0 on change."""
     import unreal as u
