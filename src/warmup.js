@@ -26,11 +26,12 @@ import { WARM } from './config.js';
 // Headless test browsers skip it (minutes of SwiftShader, nobody looks), `&warm` forces it.
 export class WarmUp {
   /** `mirrorTarget()` → the render target mirrors draw into (or null); `log(text)` for `&perf`; `sliced` = phones (#669). */
-  constructor({ renderer, scene, camera, mirrorTarget = () => null, prepare = () => {}, compileExtras = null, skip = false, lazyHidden = false, sliced = false, slicedCompile = true, log = null, onSlowFrame = () => {} }) {
-    Object.assign(this, { renderer, scene, camera, mirrorTarget, prepare, compileExtras, lazyHidden, sliced, slicedCompile: sliced || slicedCompile, log, onSlowFrame });
+  constructor({ renderer, scene, camera, mirrorTarget = () => null, prepare = () => {}, compileExtras = null, skip = false, lazyHidden = false, compileActiveOnly = false, sliced = false, slicedCompile = true, log = null, onSlowFrame = () => {} }) {
+    Object.assign(this, { renderer, scene, camera, mirrorTarget, prepare, compileExtras, lazyHidden, compileActiveOnly, sliced, slicedCompile: sliced || slicedCompile, log, onSlowFrame });
     this.budget = sliced ? { programs: WARM.programs, compileMs: WARM.compileMs } : WARM.desktop; // new programs / ms per frame (#3314)
     this.state = skip ? 'skipped' : 'pending'; // → compiling → draw (→ drawing) → mirror → compiling → mirror-draw (→ drawing) → textures → uploading → done
-    this.wait = this.slicedCompile ? 1 : WARM.frames; // compile before the first normal render (#697 phones, #3314 desktops)
+    // #3391: step() runs after tick(). Let it pick the active layers before collecting the first batch.
+    this.wait = compileActiveOnly ? 2 : this.slicedCompile ? 1 : WARM.frames; // compile before the first normal render (#697 phones, #3314 desktops)
     this.textures = null;
     this.job = null;
     this.targets = []; // #1514: render targets whose compile stage has started (null = the screen)
@@ -185,7 +186,7 @@ export class WarmUp {
     if (!this.targets.includes(target)) this.targets.push(target); // (#1514: objects added from now on are queued for it)
     const finish = () => { this.job = null; this.state = next; this.log?.(`warm-up: programs${target ? ' (mirror)' : ''} ${Math.round(performance.now() - t)} ms, ${r.info.programs.length} in all`); };
     if (this.slicedCompile) {
-      const items = this.renderables();
+      const items = this.compileActiveOnly ? this.activeRenderables(true) : this.renderables();
       this.job = { target, items, i: 0, n: items.length, waiting: false, finish, materials: new Set() };
       return;
     }
@@ -219,19 +220,28 @@ export class WarmUp {
     this.whenReady(all ? j.materials : slice, all ? WARM.desktop.timeout : last ? WARM.timeout : WARM.ready, null, all ? WARM.desktop.stall : Infinity).then(() => { j.waiting = false; if (last) j.finish(); });
   }
 
-  /** Draw the initial view into `target` (null = the screen), in slices (phones, and desktops since #3386). */
-  startDraw(target, next) {
-    this.prepare();
-    if (!this.slicedCompile) { this.drawView(target); this.state = next; return true; }
-    const items = [], ranges = [];
+  // #3391: Apple touch devices compile this same set, including first-focus variants. Offscreen
+  // objects on active layers still matter for shadows and turns. Recheck visibility at draw time.
+  activeRenderables(compiling = false) {
+    const items = [];
     // The game has already selected the active detail layers. Keep hidden parents out of the
     // slice count as well. A shadow caster outside the view may still be in the light's frustum.
     for (const o of this.renderables()) {
       if ((!o.visible && !o.userData.warmDraw) || !o.layers.test(this.camera.layers)) continue;
       let parent = o.parent;
-      while (parent && (parent.visible || (!this.sliced && parent.userData.warmDraw))) parent = parent.parent; // (desktops: the hidden mirror avatar's parts too, #1558)
+      // The hidden avatar can enter a mirror on the first turn. Compile its parts on phones too,
+      // but keep the extra geometry upload for desktops (#1558).
+      while (parent && (parent.visible || ((compiling || !this.sliced) && parent.userData.warmDraw))) parent = parent.parent;
       if (!parent) items.push(o);
     }
+    return items;
+  }
+
+  /** Draw the initial view into `target` (null = the screen), in slices (phones, and desktops since #3386). */
+  startDraw(target, next) {
+    this.prepare();
+    if (!this.slicedCompile) { this.drawView(target); this.state = next; return true; }
+    const items = this.activeRenderables(), ranges = [];
     let a = 0, verts = 0;
     for (let k = 0; k < items.length; k++) {
       const v = items[k].geometry?.attributes?.position?.count ?? 0;

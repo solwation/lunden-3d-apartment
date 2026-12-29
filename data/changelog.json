@@ -1,4 +1,5 @@
 [
+  {"id": 2468, "date": "2026-12-29", "text": "På iPhone och iPad väntar spelet med att förbereda grafiken för dolda föremål tills de behövs.", "issues": [3391]},
   {"id": 2467, "date": "2026-12-29", "platform": "unreal", "text": "I en kommande version av spelet får asfalten och lagningarna på gatan finare korn.", "issues": [3096, 2843]},
   {"id": 2466, "date": "2026-12-29", "platform": "unreal", "text": "Hajens kölvatten syns svagare på natten vid Höje å.", "issues": [3095]},
   {"id": 2465, "date": "2026-12-28", "platform": "unreal", "text": "I en kommande version av spelet har cykelgården vid hus L större stenplattor, med en ljusare nyans under cykelställen.", "issues": [3096, 3034, 3225]},

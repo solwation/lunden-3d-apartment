@@ -4298,7 +4298,7 @@ const siteInstances = lowMemory ? null : installSiteInstanceBatch(renderer, scen
 const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   compileExtras: skipWarmUp ? null : interactionOutline.warmCompiler(renderer, scene), // #1508: first-focus variants share the existing compile/readiness budget
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
-  skip: skipWarmUp, lazyHidden: true, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
+  skip: skipWarmUp, lazyHidden: true, compileActiveOnly: appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)

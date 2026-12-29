@@ -5,7 +5,11 @@ import { WARM } from '../src/config.js';
 import { WarmUp } from '../src/warmup.js';
 const T = await import(process.env.THREE_DIR ? pathToFileURL(process.env.THREE_DIR + '/build/three.module.js') : 'three');
 
-for (const sliced of [true, false]) {
+for (const { sliced, compileActiveOnly = false } of [
+  { sliced: true, compileActiveOnly: true }, // iPhone and touch iPadOS
+  { sliced: true }, // other phones
+  { sliced: false }, // desktop
+]) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera();
   const mesh = () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial());
   const near = mesh(), far = mesh(), background = mesh(), hidden = mesh();
@@ -21,16 +25,19 @@ for (const sliced of [true, false]) {
   avatar.visible = false;
   avatar.userData.warmDraw = true;
   avatar.add(body);
-  scene.add(near, far, background, closed, avatar);
+  const preload = mesh(), focus = mesh();
+  preload.visible = false;
+  preload.userData.warmDraw = true;
+  scene.add(near, far, background, closed, avatar, preload);
   scene.updateMatrixWorld();
   const frustum = new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
   let target = null;
-  const draws = [], compiled = [], inputs = [];
+  const draws = [], compiled = [], inputs = [], prepared = new Set();
   const mirror = { isXRRenderTarget: sliced };
   const renderer = {
     info: { programs: [], memory: { textures: 0 } }, shadowMap: {},
     getRenderTarget: () => target, setRenderTarget: value => { target = value; },
-    compile(input) { compiled.push(target); inputs.push(input); return new Set(); },
+    compile(input) { compiled.push(target); inputs.push(input); input.traverse(o => prepared.add(o)); return new Set(); },
     render() {
       const shown = [];
       scene.traverseVisible(o => {
@@ -39,7 +46,14 @@ for (const sliced of [true, false]) {
       draws.push({ target, shown });
     },
   };
-  const warm = new WarmUp({ renderer, scene, camera, sliced, lazyHidden: true, mirrorTarget: () => mirror });
+  const warm = new WarmUp({ renderer, scene, camera, sliced, compileActiveOnly, lazyHidden: true,
+    compileExtras: o => o === near ? [focus] : [], mirrorTarget: () => mirror });
+  if (compileActiveOnly) {
+    // The first step after tick() selects the detail layers, before the compile list is built.
+    background.layers.enable(0);
+    warm.tick();
+    background.layers.disable(0);
+  }
   const covered = {}; // #3314: which states keep the view (and loading cover) blocked
   for (let n = 0; n < 100 && !warm.done; n++) { (covered[warm.state + (warm.job?.target ? ' mirror' : '')] ??= warm.blocksView); warm.tick(); await Promise.resolve(); }
   assert.equal(covered.pending, true);
@@ -48,10 +62,13 @@ for (const sliced of [true, false]) {
   if (!sliced) assert.equal(covered['compiling mirror'], false); // desktops play while the mirror variants compile
   assert.ok(warm.done);
   assert.equal(compiled.includes(mirror), !sliced);
+  for (const o of [near, far, focus, preload, body]) assert.ok(prepared.has(o));
+  for (const o of [background, hidden]) assert.equal(prepared.has(o), !compileActiveOnly);
   // #3314: desktops slice the compile too; no stage hands the whole scene to one renderer.compile.
   assert.ok(warm.slicedCompile && inputs.length > 0 && !inputs.includes(scene));
   assert.deepEqual(draws.map(d => d.target), sliced ? [null] : [null, mirror]);
-  for (const d of draws) assert.deepEqual(d.shown.map(o => o.id), sliced ? [near.id] : [near.id, body.id]);
+  for (const d of draws) assert.deepEqual(d.shown.map(o => o.id), sliced ? [near.id, preload.id] : [near.id, body.id, preload.id]);
+  assert.equal(preload.visible, false);
   assert.equal(avatar.visible, false);
   assert.equal(body.frustumCulled, true);
   assert.equal(background.layers.mask, 1 << 7);

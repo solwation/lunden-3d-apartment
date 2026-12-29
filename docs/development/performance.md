@@ -9,6 +9,14 @@ current slice has active layers during each render. The phone mirror uses the sc
 program variants and the explicit mirror-avatar preload (#1558). Both devices leave hidden textures
 for first use. A newly visited area may therefore pay an upload cost when it first appears.
 
+On iPhone and touch iPadOS (#3391), the sliced shader compile uses the same visibility and layer
+rules as the draw list. The first simulation step selects the layers behind the loading cover.
+Offscreen objects on those layers keep their program and first-focus preparation for turns.
+Explicit preloads include the hidden mirror avatar's shaders. Its geometry still waits for first use.
+Objects in hidden branches or on inactive layers may compile on first use. Check both the starting
+view and a move to a new area when changing this filter. A lower program count measures less
+preparation and retention. The browser does not report the driver's shader memory or reset cause.
+
 The three pile rugs make more than 400,000 translucent tuft draws. Their colour canvases request
 a CPU-backed 2D context and use the selected resource profile's bitmap dimensions. All seeds, logical
 coordinates, UVs and roughness maps stay unchanged. The light profile uses 709,120 colour pixels in
