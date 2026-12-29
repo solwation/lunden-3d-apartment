@@ -54,7 +54,8 @@
 .PARAMETER AllBuilders
   #3388: run every builder, one editor start each, as before. The default runs the builders' own --check in one editor
   first and starts only the stale ones and those without a --check, then asks once more, as a build can make another
-  builder stale. A checkout without a sync stamp, or a survey that fails, runs every builder as well.
+  builder stale. Rebuilding Interaction also reruns all later builders on the replaced levels.
+  A checkout without a sync stamp, or a survey that fails, runs every builder as well.
 .PARAMETER DryRun
   Print what would run; no export, no Unreal.
 .EXAMPLE
@@ -245,15 +246,26 @@ function Invoke-Builders([string[]]$builders) {
     }
     $asks = @($builders | Where-Object { Select-String -LiteralPath (Join-Path $tools "python\$_.py") -Pattern '--check' -SimpleMatch -Quiet })
     $stale = Get-StaleBuilders $asks
-    foreach ($b in $builders) {
-        if ($null -eq $stale -or $asks -notcontains $b -or $stale -contains $b) { Invoke-UnrealStep (& $stepName $b) "$b.py" }
-        else { $steps.Add((& $stepName $b)) } # (current: recorded as a step of this sync, no editor start)
+    $pending = $stale
+    foreach ($pass in 1, 2) {
+        $replacedLevels = $false
+        foreach ($b in $builders) {
+            if ($replacedLevels -or $pending -contains $b -or ($pass -eq 1 -and ($null -eq $stale -or $asks -notcontains $b))) {
+                Invoke-UnrealStep (& $stepName $b) "$b.py"
+                # #3402: Interaction replaces the levels holding later builders' actors. Even a current clock
+                # is now gone and must be restored before the clubhouse, not after the next survey.
+                if ($b -eq 'build_interaction') {
+                    $replacedLevels = $true
+                    Write-Host '[survey] Interaction levels replaced: running all subsequent builders in order'
+                }
+            } elseif ($pass -eq 1) { $steps.Add((& $stepName $b)) }
+        }
+        if ($pass -eq 2 -or $null -eq $stale -or -not $stale.Count) { return }
+        # A build can make another builder stale. Leave persistently stale builders to the final checks.
+        $again = Get-StaleBuilders $asks
+        if ($null -eq $again) { return }
+        $pending = @($again | Where-Object { $stale -notcontains $_ })
     }
-    if ($null -eq $stale -or -not $stale.Count) { return }
-    # a build can make another builder stale; what still says so after its own build is left to the final checks
-    $again = Get-StaleBuilders $asks
-    if ($null -eq $again) { return }
-    foreach ($b in $builders) { if ($again -contains $b -and $stale -notcontains $b) { Invoke-UnrealStep (& $stepName $b) "$b.py" } }
 }
 
 function Invoke-UnrealChecks([object[]]$checks) {

@@ -73,14 +73,24 @@ test('the checkout facts and builder-input hash are read from the repository', (
   assert.match(builderInputs(), /^[0-9a-f]{64}$/);
 });
 
+function runPowerShell(t, script, ...args) {
+  const run = spawnSync(process.platform === 'win32' ? 'powershell.exe' : 'pwsh',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, ...args], { cwd: ROOT, encoding: 'utf8' });
+  if (run.error?.code === 'ENOENT' && !process.env.GITHUB_ACTIONS) { t.skip('PowerShell unavailable'); return; }
+  assert.ifError(run.error);
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  return run;
+}
+
+test('rebuilding Interaction invalidates subsequent builders on either survey pass', (t) => {
+  runPowerShell(t, 'tools/unreal-engine/tests/survey-test.ps1');
+});
+
 // #3149: a developer's existing generated maps can hide a missing step until a clean release build.
 test('a full sync builds the generated world levels before compose-check', (t) => {
   const script = 'tools/unreal-engine/sync-import.ps1';
-  const run = spawnSync(process.platform === 'win32' ? 'powershell.exe' : 'pwsh',
-    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-DryRun'], { cwd: ROOT, encoding: 'utf8' });
-  if (run.error?.code === 'ENOENT' && !process.env.GITHUB_ACTIONS) return t.skip('PowerShell unavailable');
-  assert.ifError(run.error);
-  assert.equal(run.status, 0, run.stderr || run.stdout);
+  const run = runPowerShell(t, script, '-DryRun');
+  if (!run) return;
   const compose = run.stdout.indexOf('DRY-RUN [compose-check]');
   assert.ok(compose > 0, 'full sync must check the composed world');
   const steps = run.stdout.slice(0, compose).match(/(?<=python\/)(?:build_\w+|import_world)\.py/g) ?? [];

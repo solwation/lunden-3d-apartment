@@ -726,7 +726,10 @@ The Windows wrappers wait for the primary editor process. Trace and Zen services
 after each step and keep the live editor output out of the import pipeline.
 #3388: with a sync stamp from an earlier run, `sync-import.ps1` first asks the builders' own `--check` in one editor
 (`run_checks.py --survey`, `Saved/Lunden/check-survey.json`) and starts an editor only for the stale builders and the
-eleven without a `--check`; if anything was stale it asks once more, as a build can make another builder stale. The final
+builders without a `--check`. If anything was stale it asks once more, as a build can make another builder stale.
+On either pass, rebuilding Interaction replaces the levels and removes actors placed by later builders (#3402).
+Run the remaining builders in order even if the survey passed them, including the shared clock before the clubhouse.
+Run `tools/unreal-engine/tests/survey-test.ps1` in PowerShell to check the order without launching Unreal. The final
 checks and the release gate are unchanged. `-AllBuilders` runs every builder as before. Compare a stamp's inputs as they
 come back from JSON (lists, not tuples), or the builder is stale for ever.
 
