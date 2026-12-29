@@ -2326,6 +2326,10 @@ no package waste, and neither the fridge nor the cleaning codes touch it. `nerf_
 opaque material is `M_LundenGlassBeer`; the glass is `M_LundenTankardGlass`, nearly clear straight on, since a denser
 near-white glass blended in linear light turns the beer pale. Web pictures: `tests/lounge-beer-web.cjs`. Test: `tests/test_lounge_beer.py` (PIE `-WithRhi`, `LUNDEN_LOUNGE_BEER_CAPTURE`).
 
+The controller's `Pints` also gives the two summer pints on the slat table (`season:patioBeers`) the tankard's kind of clear
+glass (`M_LundenPintGlass`), once their level is in (#3096): blended in linear light, the imported 24 % near-white crystal
+turned their amber beer peach. The other drinking glasses keep the crystal.
+
 ### Wine glasses and bottles (#2341)
 
 `python/drinks_wine.py`, part of `BP_LundenDrinks`. The living room's glasses (BESTÅ's wine, champagne and whisky
@@ -5667,8 +5671,10 @@ the export and the pictures section of `notices.mjs`.
 
   `build_curtains.py` changes only each room's real panel MIDs through its existing controller. It reads actual
   `Daylight` and `DuskLight`, gates lamp emission at `PowerAvailable > 0.5`, and checks visible room lamps' `IsOn`.
-  `DAY_GAIN=(22.6,20.85,19.0)` is the Linux diagnostic gain `(19.32,17.41,15.04)` divided by the living-room print's
-  Windows shortfall in the #2508 fruit-bowl view. Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
+  `DAY_GAIN=(5.65,5.2125,4.75)` is a quarter of #2508's `(22.6,20.85,19.0)`. That gain predates the room's diffuse light on
+  translucent cloth (#2810); the two together bleached the prints at midday (#3096). A quarter was measured best of six
+  strengths against the web in the kitchen, the living room and bedroom 1 (`tests/curtain-pint-views.json`).
+  `blind_light.py` keeps its own copy of the old gain (not measured again). Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
   violet evening gain `(80,130,180)`. The living-room print supplies the common reference; four other
   fabrics use an unmeasured shared conversion. The violet gain was selected from five actual fixed-pose trials;
   the selected value was subsequently confirmed in the actual saved-source three-view Linux run. Warm Blueprint rebuilds

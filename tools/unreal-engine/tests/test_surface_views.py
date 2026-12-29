@@ -3,7 +3,11 @@
 Reads Saved/SurfaceViews2362/poses.json, written by tests/surface-views-web.cjs for tests/surface-views.json (copy its
 output folder there first), and takes the same ten clear July afternoon views on the normal map in Play In Editor as
 <name>-unreal.png beside the web's <name>-web.png. The pictures are compared by eye; the test only fails when a view
-comes out empty. Needs -WithRhi."""
+comes out empty. Needs -WithRhi.
+
+A scene capture has the SeparateTranslucency show flag off by default, unlike the game: the window light's post process
+(BL_SCENE_COLOR_BEFORE_DOF) then lights the wall through translucent cloth, and the curtains came out bleached to the
+wall (#3096). Turned on here, so the pictures show what the player sees."""
 
 import json
 import math
@@ -70,6 +74,9 @@ def run():
         yield from seconds(game, 8.0)
         camera, pawn = one(game, "test:2362-camera"), u.GameplayStatics.get_player_character(game, 0)
         component = camera.capture_component2d
+        flags = [f for f in component.get_editor_property("show_flag_settings") if f.show_flag_name != "SeparateTranslucency"]
+        flags.append(u.EngineShowFlagsSetting(show_flag_name="SeparateTranslucency", enabled=True))
+        component.set_editor_property("show_flag_settings", flags, u.PropertyAccessChangeNotifyMode.ALWAYS)
         target = u.RenderingLibrary.create_render_target2d(game, width, height, u.TextureRenderTargetFormat.RTF_RGBA8)
         target.set_editor_property("target_gamma", 2.2)
         for pose in data["poses"]:

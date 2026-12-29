@@ -14,6 +14,8 @@ click drinks a gulp (BP_LundenDrinks, drinks_beer.py BeerLounge) and it shatters
   Frame()       every frame: BPC_LundenRest.Spot turning into one of the sofa's seats serves; back home refills; the beer and
                 the foam follow the level (Beer.setLevel); hidden until served and while the furniture is switched off
                 (main.js toggleFurniture: `beer.show(false)`, else `beer.show(beer.out)`).
+  Pints()       the two summer pints on the slat table (`season:patioBeers`, their level streams in on its own) get the same
+                clear glass once found (#3096): the imported 24 % near-white crystal bleached their beer to peach.
 Seated at the start (a saved seat) it is served only when it was out (sitAt `now && beer.out`).
 Unreal differences: the glass is a material of its own (glass_material) and the beer BP_LundenDrinks' opaque one (the
 imported translucent beer of the summer glasses reads pale peach in the sun); the serving after a reload starts at the last served seat's saved pose.
@@ -40,6 +42,8 @@ FOLDER = "/Game/Lunden/Generated/LoungeBeer"
 PATH = FOLDER + "/BP_LundenLoungeBeer"
 MESHES = {"glass": FOLDER + "/SM_LundenTankard", "beer": FOLDER + "/SM_LundenTankardBeer", "foam": FOLDER + "/SM_LundenTankardFoam"}
 GLASS = FOLDER + "/M_LundenTankardGlass"
+PINT_GLASS = FOLDER + "/M_LundenPintGlass"  # the same without the handle's opacity (the pints' UV 0 runs around the wall)
+PINT_TAG, PINT_KEY = "season:patioBeers", "phys_f5fafb"  # the summer pints' actors and their imported glass (src/patio.js glassMat)
 GLASS_FACING, GLASS_EDGE, GLASS_HANDLE = 0.09, 0.7, 0.32  # the wall's opacity straight on and at its edges, the handle's (*guess*, matched to the web's picture)
 MATERIALS = {"glass": GLASS,
              "beer": "/Game/Lunden/Kitchen/M_LundenGlassBeer",  # (build_drinks.py: opaque, the web's 0xd99a1e)
@@ -52,7 +56,7 @@ TAG, STAMP = "loungebeer:3413", "Lunden.LoungeBeer"
 ME = pp.class_path(PATH) + ":"
 A, S, K, G = "KismetArrayLibrary:", "KismetStringLibrary:", "KismetSystemLibrary:", "GameplayStatics:"
 ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
-FUNCTIONS = ("Find", "Refill", "Serve", "Frame")
+FUNCTIONS = ("Find", "Refill", "Serve", "Frame", "Pints")
 UNSET = -2  # LastSpot before the first frame
 
 
@@ -79,18 +83,18 @@ def current(path, stamp):
     return ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), STAMP) == stamp
 
 
-def glass_material(colour, stamp):
+def glass_material(path, colour, stamp, with_handle):
     """The tankard's clear glass. The web lays its 32 % near-white glass over the beer in display values; Unreal blends in
     linear light, where even the crystal glasses' 24 % turns the amber beer pale peach. So it is almost clear straight on
     and denser towards its edges (Fresnel), as glass is; the handle, with no beer behind
     it, keeps the web's 32 % (UV 0 x is 1 on it, build_mesh)."""
-    if current(GLASS, stamp):
-        return ASSETS.load_asset(GLASS)
-    if ASSETS.does_asset_exist(GLASS):
-        m = ASSETS.load_asset(GLASS)
+    if current(path, stamp):
+        return ASSETS.load_asset(path)
+    if ASSETS.does_asset_exist(path):
+        m = ASSETS.load_asset(path)
         MEL.delete_all_material_expressions(m)
     else:
-        folder, name = GLASS.rsplit("/", 1)
+        folder, name = path.rsplit("/", 1)
         m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)
@@ -100,11 +104,15 @@ def glass_material(colour, stamp):
     rough = expr(m, u.MaterialExpressionConstant, -500, 150, r=0.05)
     rim = expr(m, u.MaterialExpressionFresnel, -700, 300, exponent=2.0, base_reflect_fraction=0.0)
     wall = expr(m, u.MaterialExpressionLinearInterpolate, -500, 300, const_a=GLASS_FACING, const_b=GLASS_EDGE)
-    uv = expr(m, u.MaterialExpressionTextureCoordinate, -700, 500, coordinate_index=0)
-    handle = expr(m, u.MaterialExpressionComponentMask, -550, 500, r=True, g=False, b=False, a=False)
-    alpha = expr(m, u.MaterialExpressionLinearInterpolate, -300, 350, const_b=GLASS_HANDLE)
-    if not all(MEL.connect_material_expressions(*w) for w in ((rim, "", wall, "Alpha"), (uv, "", handle, ""), (wall, "", alpha, "A"), (handle, "", alpha, "Alpha"))):
-        raise RuntimeError("Cannot wire the tankard's glass")
+    if not MEL.connect_material_expressions(rim, "", wall, "Alpha"):
+        raise RuntimeError("Cannot wire the glass wall")
+    alpha = wall
+    if with_handle:
+        uv = expr(m, u.MaterialExpressionTextureCoordinate, -700, 500, coordinate_index=0)
+        handle = expr(m, u.MaterialExpressionComponentMask, -550, 500, r=True, g=False, b=False, a=False)
+        alpha = expr(m, u.MaterialExpressionLinearInterpolate, -300, 350, const_b=GLASS_HANDLE)
+        if not all(MEL.connect_material_expressions(*w) for w in ((uv, "", handle, ""), (wall, "", alpha, "A"), (handle, "", alpha, "Alpha"))):
+            raise RuntimeError("Cannot wire the tankard's handle")
     for source, prop in ((base, u.MaterialProperty.MP_BASE_COLOR), (rough, u.MaterialProperty.MP_ROUGHNESS), (alpha, u.MaterialProperty.MP_OPACITY)):
         if not MEL.connect_material_property(source, "", prop):
             raise RuntimeError(f"Cannot wire {prop}")
@@ -260,8 +268,23 @@ def build_functions(bp):
     g.branch(g.get("WasAway"))  # (`if (!this.out) sfx.click`)
     g.run(G + "PlaySoundAtLocation", Sound=g.get("ClickSound"), Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Glass")))
 
+    # Pints(): the summer pints' clear glass; tried every frame until their level is in (PintsDone)
+    g, _ = pp.function(bp, "Pints")
+    g.branch(no(g, g.get("PintsDone")))
+    part, _, _ = g.loop(g.pure(G + "GetAllActorsWithTag", Tag=PINT_TAG, result="OutActors"))
+    g.set("PintPart", part)
+    raw = g.pure("Actor:GetComponentByClass", target=g.get("PintPart"), ComponentClass=u.StaticMeshComponent.static_class())
+    g.branch(valid(g, raw))
+    mesh = g.cast(raw, ["CastToStaticMeshComponent"], u.StaticMeshComponent.static_class())
+    g.set("PintMesh", mesh)
+    name = g.pure(K + "GetObjectName", Object=g.pure("PrimitiveComponent:GetMaterial", target=g.get("PintMesh"), ElementIndex=0))
+    g.branch(g.pure(S + "Contains", SearchIn=name, Substring=PINT_KEY))
+    g.run("PrimitiveComponent:SetMaterial", target=g.get("PintMesh"), ElementIndex=0, Material=g.get("PintGlass"))
+    g.set("PintsDone", True)
+
     # Frame()
     g, _ = pp.function(bp, "Frame")
+    g.run(ME + "Pints")
     g.run(ME + "Find")
     g.branch(g.get("Ready"))
     spot = g.get("Spot", rest_cp, g.get("Rest"))
@@ -324,9 +347,9 @@ def build_blueprint(stamp):
     actor = ref(u.Actor.static_class())
     values = {"Glass": actor, "Beer": actor, "Foam": actor, "Pick": actor, "Id": pp.NAME, "CarryTag": pp.NAME, "SeatSpots": pp.array(pp.INT),
               "SeatLocation": pp.array(pp.VEC), "SeatRotation": pp.array(pp.ROT), "FullHeight": pp.REAL, "Bottom": pp.REAL,
-              "FoamLift": pp.REAL, "ClickSound": ref(u.SoundBase.static_class()), "LastSpot": pp.INT}
+              "FoamLift": pp.REAL, "PintGlass": ref(u.MaterialInterface.static_class()), "ClickSound": ref(u.SoundBase.static_class()), "LastSpot": pp.INT}
     state = {"Ready": pp.BOOL, "HandIndex": pp.INT, "Slot": pp.INT, "Seat": pp.INT, "First": pp.BOOL, "WasHome": pp.BOOL, "WasAway": pp.BOOL,
-             "Level": pp.REAL, "Shown": pp.BOOL, "LastShown": pp.BOOL, "Dry": pp.BOOL, "Serves": pp.INT, "Refills": pp.INT,
+             "Level": pp.REAL, "Shown": pp.BOOL, "LastShown": pp.BOOL, "Dry": pp.BOOL, "PintsDone": pp.BOOL, "PintPart": actor, "PintMesh": ref(u.StaticMeshComponent.static_class()), "Serves": pp.INT, "Refills": pp.INT,
              "Drinks": ref(u.load_class(None, pp.class_path(DRINKS))), "Hand": ref(u.load_class(None, pp.class_path(HAND))),
              "Rest": ref(u.load_class(None, pp.class_path(REST)))}
     pp.variables(bp, {**values, **state})
@@ -379,7 +402,7 @@ def place(actors, cls, C, meshes, seats, digest):
                         "CarryTag": u.Name("carry:" + carry["id"]), "SeatSpots": seats,
                         "SeatLocation": [u.Vector(*s["home"]["location"]) for s in C["seats"]],
                         "SeatRotation": [rotator(s["home"]["axes"]) for s in C["seats"]], "FullHeight": top["height"], "Bottom": bottom,
-                        "FoamLift": top["foamZ"] - bottom - top["height"], "ClickSound": hob_audio.build(PROJECT)["Click"], "LastSpot": UNSET}.items():
+                        "FoamLift": top["foamZ"] - bottom - top["height"], "PintGlass": ASSETS.load_asset(PINT_GLASS), "ClickSound": hob_audio.build(PROJECT)["Click"], "LastSpot": UNSET}.items():
         controller.set_editor_property(name, value)
 
 
@@ -388,14 +411,15 @@ def build(check=False):
     seats = seat_spots(C)
     source = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
     stamp = hashlib.sha256(source + json.dumps([C, seats], sort_keys=True).encode()).hexdigest()
-    look = hashlib.sha256(json.dumps([C["parts"], MATERIALS, C["colours"], GLASS_FACING, GLASS_EDGE, GLASS_HANDLE], sort_keys=True).encode() + b"look-3").hexdigest()
+    look = hashlib.sha256(json.dumps([C["parts"], MATERIALS, C["colours"], GLASS_FACING, GLASS_EDGE, GLASS_HANDLE], sort_keys=True).encode() + b"look-4").hexdigest()
     for path in (DRINKS, HAND, REST, NERF, VISIBILITY):
         if not u.load_class(None, pp.class_path(path)):
             raise RuntimeError(f"{path} is required for the lounge beer")
-    if check and not (current(PATH, stamp) and all(current(p, look) for p in (GLASS, *MESHES.values()))):
+    if check and not (current(PATH, stamp) and all(current(p, look) for p in (GLASS, PINT_GLASS, *MESHES.values()))):
         raise RuntimeError("BP_LundenLoungeBeer is missing or stale: run build_lounge_beer.py")
     if not check:
-        glass_material(C["colours"]["glass"], look)
+        glass_material(GLASS, C["colours"]["glass"], look, True)
+        glass_material(PINT_GLASS, C["colours"]["glass"], look, False)
     meshes = {part: build_mesh(part, C["parts"][part], C["beer"]["radius"], look) for part in MESHES}
     cls = build_blueprint(stamp)
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
