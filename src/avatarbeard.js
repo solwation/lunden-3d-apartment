@@ -255,7 +255,7 @@ vec2 bdHairs(vec2 ae, float mode, float kind, float px, float dHere) { // dHere:
 /** Fragment colour, after the surface colour (diffuseColor = the beard's colour). Declares `beardCov` at main scope. `hb` = the head
  * bone's bind position (Vector3), `region` = the beard's palette region, `skinTone` = GLSL that sets `vec3 beardTone` from `q` (head-frame
  * bind position): the skin shading there (avatar.js skinShading), so the no-MSAA fallback's skin matches the real skin round the beard. */
-export function beardColor({ hb, region, skinTone = 'vec3 beardTone = vec3(1.0);' }) {
+export function beardColor({ hb, region, stubbleMask, skinTone = 'vec3 beardTone = vec3(1.0);' }) {
   const W = FACE.warp, c = B.centre;
   return `float beardCov = 1.0; // #2051
     if (uSuit < 0.5 && uBeard > 0.5 && vFly.x < 0.5 && abs(vSurface.x - ${f(region)}) < 0.5) {
@@ -279,14 +279,14 @@ export function beardColor({ hb, region, skinTone = 'vec3 beardTone = vec3(1.0);
       diffuseColor.rgb *= mix(${f(Hr.baseShade)}, bh.y, bh.x / max(beardCov, 0.0001));
       if (uFly.y > 0.5) diffuseColor.a *= beardCov;
       else { vec3 q = vSuitAt - vec3(${f(hb.x)}, ${f(hb.y)}, ${f(hb.z)}); ${skinTone} diffuseColor.rgb = mix(uBeardSkin * beardTone, diffuseColor.rgb, beardCov); }
-    }${stubbleGLSL(hb)}`;
+    }${stubbleGLSL(hb,stubbleMask)}`;
 }
 
 /** #2166: the stubble's fragment code (after the beard's): skin region only, `hb` the head bone's bind position. */
-function stubbleGLSL(hb) {
+export function stubbleGLSL(hb, mask='true') {
   const W = FACE.warp, c = B.centre;
   return `
-    if (uStubble > 0.5 && uSuit < 0.5 && vFly.x < 0.5 && abs(vSurface.x) < 0.5) { // #2166: stubble: darker skin and fine dots in the beard's zone (shader only; no shell)
+    if (uStubble > 0.5 && ${mask} && uSuit < 0.5 && vFly.x < 0.5 && abs(vSurface.x) < 0.5) { // #2166: stubble: darker skin and fine dots in the beard's zone (shader only; no shell)
       vec3 sq = vSuitAt - vec3(${f(hb.x)}, ${f(hb.y)}, ${f(hb.z)}), sfw = fwidth(vSuitAt);
       sq.x /= ${f(W.width)} * (1.0 - ${f(W.narrow)} * bdS(${f(W.y[0])}, ${f(W.y[1])}, sq.y) * bdS(${f(W.z[0])}, ${f(W.z[1])}, sq.z));
       vec3 sc = sq - vec3(${f(c[0])}, ${f(c[1])}, ${f(c[2])});

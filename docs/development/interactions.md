@@ -432,7 +432,8 @@ Personligt innehåll, förs inte till den publika versionen.
 Med `?heads` (#3396) får övriga figurer ett [gemensamt grundhuvud](../../models/ATTRIBUTION.md#gemensamma-avatarhuvuden).
 `src/avatarhead.js` blandar former efter spegelns värden. Rörelser och infästning går genom `src/olofportrait.js`.
 `?heads&lowmem` väljer den mindre modellen. Utan `heads` hämtas varken modulen eller grundhuvudet.
-Huddetaljer hör till #3397 och hår, skägg, hattar och allmän aktivering till #3398.
+Med samma provval läggs [huddetaljer från åtta källor](../verification/3397/) ovanpå den valda hudtonen (#3397).
+Hår, skägg, hattar och allmän aktivering hör till #3398.
 Se [bilder och mätningar](../verification/3396/).
 
 Den vanliga figuren använder `avatarVisualShape` för smalare huvud, kortare huvudform och smalare käke.

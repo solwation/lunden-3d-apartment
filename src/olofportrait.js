@@ -66,6 +66,7 @@ export function showPortrait(avatar) {
   const p = avatar.portrait;
   if (!p) return;
   p.root.visible = !avatar.suit;
+  avatar.material.userData.u.uSharedHead.value = p.root.visible && !p.lids ? 1 : 0;
   avatar.mesh.geometry.setIndex(p.root.visible ? p.bodyIndex : p.originalIndex);
 }
 

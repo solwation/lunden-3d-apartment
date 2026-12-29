@@ -1,8 +1,10 @@
 // #3396: the shared CC0 hm08 head, enabled by ?heads until hair and hats are fitted.
 // The downloaded template is immutable. Only the mix and expression buffers belong to the wearer.
 import * as T from 'three';
-import { AVATAR_AGE, AVATAR_BUILD, ageStepOf, avatarBuildStep, avatarShape } from './config.js';
+import { AVATAR_CONTOUR, AVATAR_FACE, AVATAR_AGE, AVATAR_BUILD, ageStepOf, avatarBuildStep, avatarShape } from './config.js';
 import { lowMemory } from './lowmemory.js';
+import { lipColour, makeupOf } from './avatarmakeup.js';
+import { loadSkin, headMaterial } from './avatarheadskin.js';
 import { modelURL } from './modelurl.js';
 
 let template;
@@ -76,7 +78,7 @@ function eyeCap(iris) {
   return geo;
 }
 
-export function assembleHead(data, look) {
+export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial) {
   const shape = mixHead(data,look);
   const [eyeX,noseY,noseZ,mouthY,mouthZ] = shape;
   const value = k => avatarShape(k,look[k]);
@@ -84,7 +86,8 @@ export function assembleHead(data, look) {
   const eyeSize = value('eyeSize'), aperture = value('eyeShape');
   const ears = value('ears'), nose = value('noseSize'), noseWidth = value('noseWidth');
   const skin = new T.Color(look.skin), brow = new T.Color(look.brows ?? look.hair);
-  const positions = [], colors = [], index = Array.from(data.index);
+  const positions = [], colors = [], index = Array.from(data.index), complexion = [];
+  const makeup = makeupOf(look), tint = lipColour(skin,look);
   const moves = {speech:[],smile:[],kiss:[],blink:[]};
   // Work in millimetres around the eyes until writing the metre-scale buffers.
   for (let i=5; i<shape.length; i+=3) {
@@ -122,8 +125,21 @@ export function assembleHead(data, look) {
       z = (z+6)*k-6;
     }
     positions.push(x/1000,y/1000,z/1000);
-    const shade = (1-.16*socket-.4*seam-.18*ear)*(1-.91*inner);
+    const liner = makeup.eye>=2 ? .72 : 0, mascara = makeup.eye%2 ? .54 : 0;
+    const eyelid = bump(ax-eyeX,13)*bump(shape[i+1]-2.9,1.65)*ease(shape[i+2],7,13);
+    const shade = (1-.16*socket-.4*seam-.13*ear)*(1-.91*inner)*(1-Math.min(.94,liner+mascara)*eyelid);
+    const u = .5+Math.atan2(data.poses[i],data.poses[i+2]+76*20)/3.2;
+    const v = .52+data.poses[i+1]/4800;
+    const fade = ease(z,22,55)*(1-ease(ax,60,78))*ease(y,-120,-84);
+    complexion.push(T.MathUtils.clamp(u,.01,.99),T.MathUtils.clamp(v,.01,.99),lips,fade);
     colors.push(skin.r*shade*(1+.07*lips),skin.g*shade*(1-.5*lips),skin.b*shade*(1-.38*lips));
+    if (makeup.lip) {
+      const w = ease(lips,.24,.68);
+      for (let k=0;k<3;k++) {
+        const c = colors.length-3+k;
+        colors[c] += ([tint.r,tint.g,tint.b][k]*shade-colors[c])*w;
+      }
+    }
     const open = ease(-ry,.15,1.15)*ease(z,44,84)*(1-ease(ax,8,31));
     moves.speech.push(0,-.007*open,-.002*open);
     const smile = bump(ax-24,18)*bump(y/length-mouthY,21)*ease(z,55,86);
@@ -177,16 +193,28 @@ export function assembleHead(data, look) {
     }
   }
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  while (complexion.length/4 < positions.length/3) complexion.push(0,0,-1,0);
+  geo.setAttribute('complexion',new T.Float32BufferAttribute(complexion,4));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(index);
   geo.computeVertexNormals();
-  // Match the neck cylinder's radial normals where the cut enters it.
+  // The head enters the sloping neck rings. Match their normals throughout
+  // the overlap, then ease back to the jaw and skull over the next 16 mm.
   const normals = geo.attributes.normal, n = new T.Vector3(), radial = new T.Vector3();
+  const rings = AVATAR_CONTOUR.neck.rings;
   for (let i=0; i<normals.count; i++) {
-    const x = positions[3*i], y = positions[3*i+1], z = positions[3*i+2]+.006;
-    const blend = ease(-y,.038,.078)*(1-ease(Math.hypot(x,z),.046,.066));
+    const x = positions[3*i], y = positions[3*i+1]+AVATAR_FACE.eye.at[1], z = positions[3*i+2];
+    if (y > rings[0][0]+.01) continue;
+    let r = 1;
+    while (r < rings.length-1 && y < rings[r][0]) r++;
+    const [y0,a,b,c] = rings[r-1], [y1,d,e,f] = rings[r];
+    const t = T.MathUtils.clamp((y0-y)/(y0-y1),0,1);
+    const rx = a+(d-a)*t, rz = b+(e-b)*t, dz = z-c-(f-c)*t;
+    const blend = (1-ease(Math.hypot(x/rx,dz/rz),1.08,1.42))*(1-ease(y,.05,.08));
     if (blend>0) {
-      n.fromBufferAttribute(normals,i).lerp(radial.set(x,0,z).normalize(),blend).normalize();
+      radial.set(x/rx,0,dz/rz).normalize();
+      radial.y = ((d-a)*radial.x**2+(e-b)*radial.z**2+(f-c)*radial.z)/(y0-y1);
+      n.fromBufferAttribute(normals,i).lerp(radial.normalize(),blend).normalize();
       normals.setXYZ(i,n.x,n.y,n.z);
     }
   }
@@ -196,11 +224,11 @@ export function assembleHead(data, look) {
     a.name = name;
     return a;
   });
-  const face = new T.Mesh(geo,material), root = new T.Group();
+  const face = new T.Mesh(geo,faceMat), root = new T.Group();
   root.add(face);
   const cap = eyeCap(look.eyes ?? 0x684d3c);
   const eyes = [-1,1].map(side=>{
-    const eye = new T.Mesh(cap,eyeMaterial);
+    const eye = new T.Mesh(cap,eyesMat);
     eye.position.set(side*eyeX*width/1000,0,.076);
     eye.scale.set(eyeSize*width,eyeSize*length,1);
     root.add(eye);
@@ -211,6 +239,11 @@ export function assembleHead(data, look) {
 
 export async function makeHead(avatar) {
   template ??= load().catch(e=>{template=undefined;throw e;});
-  const data = await template;
-  if (!avatar.disposed) return assembleHead(data,avatar.look);
+  const [data,texture] = await Promise.all([template,loadSkin()]);
+  if (avatar.disposed) return;
+  const face = headMaterial(avatar,texture), eyes = headMaterial(avatar,texture,true);
+  const p = assembleHead(data,avatar.look,face,eyes);
+  const dispose = p.dispose;
+  p.dispose = () => { dispose(); face.dispose(); eyes.dispose(); };
+  return p;
 }

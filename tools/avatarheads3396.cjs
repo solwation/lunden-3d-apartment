@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const kit = require('./testkit.cjs');
 const [, , origin, out, mode] = process.argv;
-fs.mkdirSync(out,{recursive:true});
+if (require.main===module) fs.mkdirSync(out,{recursive:true});
 const results = {};
 async function benchmark(page,enabled) {
   return page.evaluate(async enabled=>{
@@ -37,7 +37,7 @@ async function benchmark(page,enabled) {
     const sorted=samples.slice().sort((a,b)=>a-b);
     const head = H.avatars[0].portrait;
     const headTriangles = head ? head.root.children.reduce((sum,m)=>sum+m.geometry.index.count/3,0) : 0;
-    const downloads=performance.getEntriesByType('resource').filter(e=>/avatar-head-.*bin|avatarhead\.js|fflate\.module/.test(e.name))
+    const downloads=performance.getEntriesByType('resource').filter(e=>/avatar-head-.*bin|avatarhead(skin)?\.js|avatar-skin-.*webp|fflate\.module/.test(e.name))
       .map(e=>[new URL(e.name).pathname,e.encodedBodySize]);
     return {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       headTriangles,downloads,medianMs:(sorted[7]+sorted[8])/2,samples,frame:'640x216, eight figures, WebGL readback',gpu:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)};
@@ -86,7 +86,8 @@ async function expressions(page,out,tier) {
 }
 
 
-(async()=>{
+module.exports = { benchmark };
+if (require.main===module) (async()=>{
   const browser = await kit.launch();
   try {
     for (const tier of ['desktop','phone']) {
@@ -124,7 +125,7 @@ async function expressions(page,out,tier) {
         H.setLooks(H.examples);
         H.draw('front',false,.32);
       });
-      await page.waitForFunction(()=>H.avatars.every(a=>a.portrait),null,{timeout:10000});
+      await page.waitForFunction(()=>H.avatars.every(a=>a.portrait),null,{timeout:90000});
       for (const angle of ['front','profile','quarter']) {
         await page.evaluate(angle=>H.draw(angle,false,angle==='profile' ? .425 : .32),angle);
         await page.screenshot({path:out+'/'+tier+'-'+angle+'.png'});

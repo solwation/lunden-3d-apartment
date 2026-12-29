@@ -23,13 +23,18 @@ async function source(file) {
 }
 
 // All variants use the exact same hm08 vertex numbers, including at the lids and lips.
-const base = [], groups = {};
+const base = [], groups = {}, tex = [], uv = new Map();
 let group;
 for (const line of (await source('3dobjs/base.obj')).split('\n')) {
   const [type, ...values] = line.trim().split(/\s+/);
   if (type === 'v') base.push(values.map(Number));
   if (type === 'g') group = groups[values[0]] ??= [];
-  if (type === 'f') group.push(values.map(s => parseInt(s, 10) - 1));
+  if (type === 'vt') tex.push(values.map(Number));
+  if (type === 'f') {
+    const face = values.map(s => parseInt(s, 10) - 1);
+    group.push(face);
+    uv.set(face,values.map(s=>tex[Number(s.split('/')[1])-1]));
+  }
 }
 const eyeIds = ['l','r'].map(side => [...new Set(groups['helper-' + side + '-eye'].flat())]);
 const targets = new Map();
@@ -92,4 +97,9 @@ for (const [tier,triangles] of [['desktop',full],['phone',simple]]) {
     if (!(await readFile(file)).equals(result)) throw Error('Stale ' + file.pathname);
   } else await writeFile(file,result);
   console.log(tier, ids.length, 'vertices', index.length/3, 'triangles', result.length, 'bytes');
+}
+
+if (process.argv.includes('--skin')) {
+  const { buildSkin } = await import('./build-avatar-skin.mjs');
+  await buildSkin(ref,groups.body,uv);
 }

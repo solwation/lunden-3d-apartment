@@ -47,3 +47,45 @@ NO_NETWORK=1 node tools/build-avatar-heads.mjs --check
 Bygget hämtar saknade filer från den låsta versionen och sparar dem under
 `$XDG_CACHE_HOME/untappdbolaget/makehuman/<commit>` (normalt i `~/.cache`).
 `HM_DATA` kan peka direkt på en lokal kopia av `makehuman/data`. `--check` jämför filerna utan att skriva över dem.
+
+### Huddetaljer på avatarhuvuden
+
+`textures/avatar-skin-{desktop,phone}.webp` (#3397) innehåller lokal ljushetskontrast
+från åtta MakeHuman-bilder. Varje motsvarande rad i [paket 01](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)
+och [paket 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html)
+har kontrollerats separat. Bygget kräver att namn, skapare, nod och CC0 fortfarande
+stämmer och verifierar arkivets SHA-256 innan någon bild packas upp.
+
+| Paket | Nod | Skapare | Bildkälla i paketet | Licens |
+|---|---:|---|---|---|
+| 01 | 1578 | OnlyTheGhosts | onlytheghosts_young_eurasian_female | CC0 |
+| 01 | 1133 | MargaretToigo | toigo_light_skin_female_bronze | CC0 |
+| 01 | 1579 | OnlyTheGhosts | onlytheghosts_middle_aged_eurasian_female | CC0 |
+| 01 | 1580 | OnlyTheGhosts | onlytheghosts_old_eurasian_female | CC0 |
+| 02 | 1136 | MargaretToigo | toigo_light_skin_male_bronze | CC0 |
+| 02 | 850 | Mindfront | mindfront_aksel_skin | CC0 |
+| 02 | 526 | Mindfront | mindfront_skin_male_african_middleage | CC0 |
+| 02 | 1581 | OnlyTheGhosts | onlytheghosts_old_eurasian_male | CC0 |
+
+Källarkiven publiceras som zip-filer. [Byggskriptet](../tools/build-avatar-skin.mjs)
+anger exakta PNG-filer och låser följande utgåvor.
+
+- [skins01_cc0.zip](https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip) `7495ab99287053bd19ff1636114e64b608994d9f7437fea6cc75ea387f96dba9`
+- [skins02_cc0.zip](https://files.makehumancommunity.org/asset_packs/skins02/skins02_cc0.zip) `1613f1ef3afca53094511d26620ed7cf1d2dedc29ed3d384d60bdebe250698ae`
+
+Metoden att skilja detalj från grundton är inspirerad av Untappdbolagets
+`scripts/build-bar-faces.ts` vid `a37565aea9a5388d0638641841a003a692da4a83`.
+Bygget läser UV-koordinater ur samma hm08-version som ovan, projicerar på
+grundhuvudet och sparar förhållandet till en lokalt utjämnad gråbild.
+Hårfästen tonas bort och endast gemensam kontrast från ansiktets två sidor
+används för Aksel, som har påmålade skador. Inga källbilder följer med spelet.
+
+Kör som ovan med curl och Python 3 (zipfile). Licenssidorna och paketen
+sparas under `~/.cache/lunden/skins` eller i `HM_SKINS`.
+
+```sh
+npm install --prefix /tmp/lunden-heads --no-save meshoptimizer@1.1.1 sharp@0.33.5
+export NODE_PATH=/tmp/lunden-heads/node_modules
+node tools/build-avatar-heads.mjs --skin
+NO_NETWORK=1 node tools/build-avatar-heads.mjs --skin --check
+```
