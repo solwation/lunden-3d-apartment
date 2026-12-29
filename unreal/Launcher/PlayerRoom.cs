@@ -467,7 +467,12 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     internal int BusiestSecond { get { lock (gate) return busiest; } }
     // #3089: the last connection steps (tick ms), so a test that waits for a reconnect can say what happened instead
     readonly System.Collections.Concurrent.ConcurrentQueue<string> history = new();
-    void Note(string what) { history.Enqueue($"{Environment.TickCount64} {what}"); while (history.Count > 32) history.TryDequeue(out _); }
+    void Note(string what)
+    {
+        if (awayToken != null) what = what.Replace(awayToken, "[redacted]");
+        history.Enqueue($"{Environment.TickCount64} {what}");
+        while (history.Count > 32) history.TryDequeue(out _);
+    }
     internal string History => string.Join(" | ", history);
     void Sent(long now)
     {
@@ -488,7 +493,9 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     }
 
     readonly CancellationTokenSource stop = new();
-    readonly string awayToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
+    readonly AwayReturn restart = new(Path.GetDirectoryName(Path.GetFullPath(capFile))!, endpoint);
+    string? awayToken;
+    (string name, long stamp)? confirmedAway;
     static readonly int[] RetrySeconds = [2, 5, 15, 30, 60, 300];
     PresenceFrame? frame;
     Task? pump;
@@ -702,6 +709,9 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
         using var ws = new ClientWebSocket();
         using var session = CancellationTokenSource.CreateLinkedTokenSource(ct);
         session.CancelAfter(TimeSpan.FromSeconds(10));
+        confirmedAway = null;
+        awayToken ??= restart.Take(first.Name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+            ?? Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
         var uri = new UriBuilder(endpoint) { Query = "n=" + Uri.EscapeDataString(first.Name) + "&a=" + awayToken };
         await ws.ConnectAsync(uri.Uri, session.Token);
         session.CancelAfter(Timeout.Infinite);
@@ -719,8 +729,12 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                     Note(current == null ? "game missing: away close" : $"g{Interlocked.Read(ref generation)} replaces g{startingGeneration}: close");
                     using var closing = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     closing.CancelAfter(TimeSpan.FromSeconds(2));
-                    await ws.CloseOutputAsync((WebSocketCloseStatus)(current?.Name == first.Name || current == null ? 4100 : 1000), "", closing.Token);
-                    return await receiver.WaitAsync(closing.Token);
+                    int code = current?.Name == first.Name || current == null ? 4100 : 1000;
+                    long stamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    await ws.CloseOutputAsync((WebSocketCloseStatus)code, "", closing.Token);
+                    int reply = await receiver.WaitAsync(closing.Token);
+                    if (code == 4100 && reply == 4100 && last != null) confirmedAway = (first.Name, stamp);
+                    return reply;
                 }
                 long now = Environment.TickCount64;
                 bool fresh = current.Message != last;
@@ -795,6 +809,8 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     {
         stop.Cancel();
         if (pump != null) await pump;
+        if (confirmedAway is { } away && awayToken != null)
+            restart.Save(away.name, awayToken, away.stamp, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         await games.DisposeAsync();
         lock (gate) shared.Graffiti.Flush(); // #2992 (as the web's pagehide save)
         stop.Dispose();
