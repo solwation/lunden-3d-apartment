@@ -142,6 +142,8 @@ def billiards():
         column_width = width * (.5 - 2 * ui["pad"])
         title_width = width * (1 - 2 * ui["pad"])
         for row in rows:
+            if row.get_material(0).get_name() != "M_BilliardText":
+                raise RuntimeError("The scoreboard must stay legible in the dark clubhouse")
             limit = column_width if row in (left_name, right_name, left_score, right_score) else title_width
             if row.get_text_local_size().y > limit + .02:
                 raise RuntimeError(f"Billiard board row wider than its space: {row.get_editor_property('text')}")
@@ -450,6 +452,15 @@ def billiards():
         yield from frames(.2)
         result["boardEight"] = check_board(True)
         yield from photo("round-over")
+        if RHI:
+            # From the other end of the table, as in the original readability report.
+            board_face = u.Vector(*CONTRACT["board"]["face"])
+            near_table = table_world(0, 1.65, half + 3)
+            pawn.set_actor_location(near_table, False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from frames(.35)
+            yield from face(board_face)
+            yield from photo("board-from-table")
 
         # 6. The finished table refuses a stroke; "Ny omgång" racks a new round
         yield from stand_and_aim((1, 0), "after the round")
@@ -458,6 +469,13 @@ def billiards():
             raise RuntimeError(f"The finished round must refuse: {prop('BlockReason')}")
         if prop("BadgeT") <= 0 or prop("BadgeText") != CONTRACT["texts"]["over"] or prop("Badge").get_visibility() != u.SlateVisibility.HIT_TEST_INVISIBLE:
             raise RuntimeError(f"The refusal must show as the web's badge: {prop('BadgeText')} {prop('BadgeT')}")
+        if RHI:
+            badge_panel = prop("Badge").get_editor_property("Line").get_parent()
+            top = badge_panel.get_editor_property("slot").get_position().y
+            pixel_top = top * u.WidgetLayoutLibrary.get_viewport_scale(game)
+            result["badgeTopPx"] = round(pixel_top, 2)
+            if abs(pixel_top - 16) > 1:
+                raise RuntimeError(f"The visible verdict badge must start 16 px below the viewport top: {pixel_top}")
         yield from photo("refused-badge", ui=True)
         for label, point in (("south for a new round", pt(-150, 0)), ("board for a new round", pt(-200, -183))):
             yield from reach(point, label)

@@ -3495,7 +3495,7 @@ ports the day, the selection and the goal and reward rules for the active local 
   #3055: it also says `awardTask`'s badge "Uppdrag klart: title · +points" (`PaidWords`; the web's 📋 is left out, the
   badge line has no emoji) and, when the whole day is done, "Alla uppdrag avklarade · +15" after it. The badge line
   (`WBP_LundenBasketBadge`, `build_basketball.py`) has the web's `#badges` look: a dark rounded pill (rgba(20, 35, 45, .7),
-  radius 16) with white bold text.
+  radius 16) with white bold text. The desktop badge starts 16 screen pixels below the viewport top, using its current UMG scale (#3097).
   The chicken task's goals come from the oven too (`ChickenGoal`, `src/tasks.js` `handleEvent`): a kettle lit
   (`grillLit`: `fire`, a grill already burning when the grills are first seen after a restart is no new lighting), the
   raw bird laid on a grate (`fire` and `place`; `ChickenGrillPlaced`, saved, is the web's `placedBird`) and that bird
@@ -8087,7 +8087,8 @@ The rest of the web's table (`src/billiards.js`, `src/playroomcues.js`, `src/pla
   and the room's refusal show on the web's badge (`WBP_LundenBasketBadge`, `Notice`, 2.6 s). The board's last line is the
   web's again: the seat or "Stöt genom att sikta på biljardbordet". The board uses the web's row positions, larger
   headings and amber scores. Free play centres the total; 8-ball puts each score under its player's name. Long labels
-  fit the available width, including names supplied by the room (#3097).
+  fit the available width, including names supplied by the room. Unlit glyphs, a dark green face, a turquoise border and
+  the two button fields keep the board readable under the clubhouse lights (#3097).
 - **The power meter.** `WBP_LundenCuePower` shows "Kraft", the bar, "NN %" and "E stöt · Esc avbryt" low in the middle
   while a stroke charges, and goes when it is struck or cancelled. The controller ticks while the game is paused only
   to cancel a charge (the web's Esc frees the mouse and cancels) and keep the HUD right. *Deviations:* one amber fill instead
@@ -8116,7 +8117,7 @@ The rest of the web's shared table (#1637, #1355, #1495; `src/billiards.js` cueS
 - **A new table's notice.** A `T` that is not the first (a new rack, a mode, a reconnect) shows the table's message on the
   badge, as the web's onEvent.
 - *Deviation:* the other figures' arms do not hold their cue while they aim (`src/ghosts.js` cueRig drives the ghost's arms);
-  their figure keeps its own pose. The board keeps one line for both seats' scores where the web has two columns.
+  their figure keeps its own pose.
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Cue` (the wire both ways over a local
   Worker with `tests/cue-web-client.mjs`, the web's own presence rules) and `tests/test_billiards_shared.py` (PIE through the
   real receiver).

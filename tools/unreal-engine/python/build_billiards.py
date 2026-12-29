@@ -23,6 +23,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_reuse
 import billiard_audio
 import billiard_cues
 import billiard_look
@@ -32,6 +33,7 @@ import billiard_rules as rules
 import billiard_shared as share
 import inspect
 import player_parts as pp
+import river_material
 import sign_font
 from build_clubhouse import LEVEL, PROJECT, material, rgb_linear
 from build_drawings import ensure_asset
@@ -382,7 +384,6 @@ def board_graph(bp, base, texts, board):
     fit = physics.f(g, "Divide", A=p["Width"], B=g.op("FMax", A=natural_width, B=1))
     g.run("TextRenderComponent:SetXScale", p["Row"], Value=g.op("FMin", A=1, B=fit))
 
-
     g, _ = pp.function(bp, "DrawBoard")
     g.set("Dirty", False)
     g.run(base + "Score")
@@ -413,7 +414,8 @@ def board_graph(bp, base, texts, board):
         width = board["size"][0] * ((1 if x == .5 else .5) - 2 * board["ui"]["pad"])
         g.run(base + "DrawLine", Row=g.item(g.get("BoardRows"), i), Label=labels[key], Width=width)
     modes = rules.pick(g, texts["modes"]["eight"], texts["modes"]["free"], eight)
-    g.run(base + "DrawLine", Row=g.get("ModeText"), Label=join(g, "Läge: ", modes), Width=board["buttonSize"][0])
+    g.run(base + "DrawLine", Row=g.get("ModeText"), Label=join(g, "Läge: ", modes),
+          Width=board["size"][0] * (.5 - 3 * board["ui"]["pad"]))
 
 
 def play_graphs(bp, base, c, texts):
@@ -705,7 +707,33 @@ def make_controller(contract):
     return bp.generated_class()
 
 
-def text(actors, at, rotation, size, label, colour=(243, 240, 229)):
+def board_ink():
+    """Compensate for the game's fixed exposure so the canvas letters remain white across the table."""
+    path = FOLDER + "/M_BilliardText"
+    ink = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+    gain = river_material.display_gain()
+    tag = "Lunden.BoardGain"
+    if ink and ASSETS.get_metadata_tag(ink, tag) == str(gain):
+        return ink
+    ink = asset_reuse.unlit_text_material(path)
+    edit, emissive = u.MaterialEditingLibrary, u.MaterialProperty.MP_EMISSIVE_COLOR
+    colour = edit.get_material_property_input_node(ink, emissive)
+    if ASSETS.get_metadata_tag(ink, tag):
+        boost = colour
+    else:
+        boost = edit.create_material_expression(ink, u.MaterialExpressionMultiply, -240, -340)
+        if not (edit.connect_material_expressions(colour, "", boost, "A")
+                and edit.connect_material_property(boost, "", emissive)):
+            raise RuntimeError("Cannot connect billiard text exposure")
+    boost.set_editor_property("const_b", gain)
+    edit.recompile_material(ink)
+    ASSETS.set_metadata_tag(ink, tag, str(gain))
+    if not ASSETS.save_loaded_asset(ink, only_if_is_dirty=False):
+        raise RuntimeError("Cannot save " + path)
+    return ink
+
+
+def text(actors, ink, at, rotation, size, label, colour):
     actor = actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*at), rotation)
     actor.set_actor_label(label)
     actor.tags = [u.Name(TAG)]
@@ -713,6 +741,8 @@ def text(actors, at, rotation, size, label, colour=(243, 240, 229)):
     component.set_editor_properties({"world_size": size, "text_render_color": u.Color(b=colour[2], g=colour[1], r=colour[0], a=255),
                                      "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                      "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
+    # The web canvas uses MeshBasicMaterial, independent of the clubhouse lights.
+    component.set_text_material(ink)
     return sign_font.use(component)
 
 
@@ -772,21 +802,33 @@ def install(world, actors, contract, cls, door, sounds):
     east = yaw(0)
     width, height = board["size"]
     ui = board["ui"]
+    ink = board_ink()
     rows = []
     for key, x, y_key, size_key, colour in BOARD_ROWS:
         at = (face.x, face.y + (.5 - x) * width, face.z + (.5 - ui[y_key]) * height)
-        rows.append(text(actors, at, east, height * ui[size_key], "Billiard board " + key, colour))
-    for key, colour in (("mode", 0x375b51), ("rack", 0x375b51)):
-        at = u.Vector(*board["buttons"][key])
-        plate = actors.spawn_actor_from_class(u.StaticMeshActor, at - u.Vector(0.3, 0, 0))
-        plate.set_actor_label(f"Billiard board {key} button")
-        plate.tags = [u.Name(TAG)]
-        plate.static_mesh_component.set_static_mesh(cube)
-        plate.static_mesh_component.set_material(0, material(colour))
-        plate.static_mesh_component.set_collision_profile_name("NoCollision")
-        plate.set_actor_scale3d(u.Vector(.004, board["buttonSize"][0] / 100, board["buttonSize"][1] / 100))
-    mode_text = text(actors, board["buttons"]["mode"], east, height * ui["textSize"], "Billiard mode button", (255, 255, 255))
-    rack_text = text(actors, board["buttons"]["rack"], east, height * ui["textSize"], "Billiard rack button", (255, 255, 255))
+        rows.append(text(actors, ink, at, east, height * ui[size_key], "Billiard board " + key, colour))
+    # Web canvas fillRect / strokeRect, followed by its two buttons. Keep the physical E targets below.
+    def plate(label, at, w, h, colour, depth):
+        actor = actors.spawn_actor_from_class(u.StaticMeshActor, at - u.Vector(depth, 0, 0))
+        actor.set_actor_label("Billiard board " + label)
+        actor.tags = [u.Name(TAG)]
+        component = actor.static_mesh_component
+        component.set_static_mesh(cube)
+        component.set_material(0, material(colour, lit=False))
+        component.set_collision_profile_name("NoCollision")
+        actor.set_actor_scale3d(u.Vector(.0004, w / 100, h / 100))
+
+    pad = width * ui["pad"]
+    stroke = pad / 4
+    plate("border", face, width - pad + stroke, height - pad + stroke, 0x78eee2, .28)
+    plate("face", face, width - pad - stroke, height - pad - stroke, 0x142b29, .20)
+    button_y = ui["buttonTop"] + ui["buttonH"] / 2
+    buttons = []
+    for key, x in (("mode", .25), ("rack", .75)):
+        at = face + u.Vector(0, (.5 - x) * width, (.5 - button_y) * height)
+        plate(key + " button", at, width / 2 - 2 * pad, height * ui["buttonH"], 0x375b51, .10)
+        buttons.append(text(actors, ink, (at.x, at.y, at.z), east, height * ui["textSize"], "Billiard " + key + " button", (255, 255, 255)))
+    mode_text, rack_text = buttons
     rack_text.set_text(u.Text("Starta / Ny omgång"))
     # the ordinary E targets: the table top, the board's two halves and the cue rack
     rail = table["railCm"]

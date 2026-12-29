@@ -105,7 +105,7 @@ def badge_widget():
         slot = frame.get_editor_property("slot")
         slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, 0), maximum=u.Vector2D(.5, 0)))
         slot.set_alignment(u.Vector2D(.5, 0))
-        slot.set_position(u.Vector2D(0, 110))
+        slot.set_position(u.Vector2D(0, 16))
         slot.set_auto_size(True)
         frame.set_padding(u.Margin(18, 8, 18, 8))
         frame.set_brush_color(u.LinearColor(.05, .03, .015, .88))
@@ -139,6 +139,12 @@ def badge_widget():
         g, p = pp.Graph(editor, pp.out(entry, "then"), bp), {"Text": pp.out(entry, "Text")}
     else:
         g, p = pp.function(bp, "ShowLine", [("Text", pp.STRING)])
+    # index.html #badges: the top inset stays 16 screen pixels when the viewport's UMG scale changes.
+    panel = g.pure(UMG + "Widget:GetParent", g.get("Line"))
+    slot = g.pure(UMG + "WidgetLayoutLibrary:SlotAsCanvasSlot", Widget=panel)
+    scale = g.op("FMax", A=g.pure(UMG + "WidgetLayoutLibrary:GetViewportScale"), B=.1)
+    top = g.op("Divide_DoubleDouble", A=16, B=scale)
+    g.run(UMG + "CanvasPanelSlot:SetPosition", slot, InPosition=g.op("MakeVector2D", X=0, Y=top))
     block = g.pure(UMG + "ContentWidget:GetContent", g.get("Line"))
     text = g.cast(block, ["CastToTextBlock"], u.TextBlock.static_class())
     g.run(UMG + "TextBlock:SetText", text, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=p["Text"]))
