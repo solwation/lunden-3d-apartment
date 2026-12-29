@@ -25,14 +25,14 @@ läggs den tillbaka på hyllan inför nästa steg.
 
 ### Före ändringen
 
-[Kontrollerna](before/checks.json) i `Editor.Python.Lunden.test_furniture_task_note`
+[Kontrollerna](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/43337d04965506bd15db77c92f7896035a365033/docs/verification/3419/before/checks.json) i `Editor.Python.Lunden.test_furniture_task_note`
 visar att både menyn och bryggaren var klara. När spelaren dolde prylarna med öppen
 lucka doldes alla tolv koppdelar. Kollisionen stängdes av för de tre kopparna och
 deras tre träffytor. E stängde luckan.
 
 Vid nästa öppning, utan omstart, gick `Refilled` från 0 till 3. Alla sex
-kollisioner var åter aktiva. [Alla tre kopparna](before/off-cups.png)
-syntes som [före avstängningen](before/visible-cups.png), fast prylarna var av.
+kollisioner var åter aktiva. [Alla tre kopparna](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/43337d04965506bd15db77c92f7896035a365033/docs/verification/3419/before/off-cups.png)
+syntes som [före avstängningen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/43337d04965506bd15db77c92f7896035a365033/docs/verification/3419/before/visible-cups.png), fast prylarna var av.
 Handen var tom efter E riktat mot första koppen. Föreprovet läste handens
 `HitActor`. Efterprovet kontrollerar även siktlinjen direkt, eftersom handen
 kan ha kvar det tidigare målet.
