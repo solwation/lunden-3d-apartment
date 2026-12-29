@@ -3032,7 +3032,9 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
   never overwrite each other. `GetLookCode` gives the session's start look where the web's `sessionStartLook` picks one
   other than the saved look (decided at the first call of a session and kept on the controller's `BPC_LundenSave`);
-  `SetLookCode` ends it, so a look edit holds, and the saved look is never changed by it (#2837). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
+  starting play leaves the saved look untouched (#2837). Entering a matching name during play also applies the
+  seasonal look. `SetLookCode` keeps edits for the session, enforces the named portrait and saves the result
+  without the portrait marker (#3401). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
   a new id, written at once. Settings are strings under keys the owning area chooses (for example
   `mouse.sensitivity`); convert numbers with the string conversion nodes. `NewPlayerId()` makes a lower-case
   8-4-4-4-12 id like the web's.
@@ -6049,8 +6051,11 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 `avatar-extensions.json`.
 
 - **Olof's portrait (#3324).** The driver's seasonal codes and the matching player's session look end in `s9`.
-  Mirrors and peers keep that tag. A change to a facial feature removes it. `SetLookCode` leaves it out of the
-  save. `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
+  Mirrors and peers keep that tag. For a case-insensitive “olof” substring (#3401), `WBP_LundenLookMenu`
+  offers the 23 editable fields, shuffle and a seasonal reset. `BFL_LundenSave.KeepOlofFace` enforces the
+  portrait even for a pasted code or preset. Other names keep all 50 choices. To rebuild this change run
+  `build_save.py` followed by `build_avatar_looks.py --choices-only`. See [the mirror test](../verification/3401/README.md).
+  `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
   installs the texture and vertex-colour materials. `WearPortrait` follows the figure's pose and collapses the
   procedural head triangles in the look material, keeping the clothing and glasses. `PushLifeMaterial` drives
   speech, smile, blink and gaze. To update a built project, run `build_avatar_looks.py --portrait-only`,
@@ -6090,8 +6095,9 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   or the samples' plain look `012340100` without one (*assumption*: the web seeds a missing look from the player's
   name or id). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
   `WBP_LundenLookMenu`: a code field (a pasted web code works), Föregående/Nästa through the 16 sample looks,
-  **Använd koden** (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it; an invalid code
-  changes nothing) and **Klar**. Under the code box two rows step through the **choices** (#2670): `‹ Del ›` (for
+  **Slumpa** for the editable choices, **Återställ till Olof** for a matching name, **Använd koden**
+  (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it, reapplying the portrait
+  when needed) and **Klar**. An invalid code changes nothing. Under the code box two rows step through the **choices** (#2670): `‹ Del ›` (for
   example "Hår – Frisyr") and `‹ Värde ›` (for example "Långt (2 av 5)"); clicking the words steps forward too. See
   [Avatars: look choices (#2670)](#avatars-look-choices-2670). The web's sliders and colour pickers themselves are not
   ported.

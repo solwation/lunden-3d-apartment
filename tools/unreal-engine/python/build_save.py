@@ -23,7 +23,7 @@ Assets (one owner, #2288):
                           GetPlayerName / SetPlayerName, GetLookCode / SetLookCode, GetPlayerId
                           #2837: GetLookCode gives this session's start look where the web's start rule picks one
                           other than the saved (src/olofname.js sessionStartLook, decided at the first call and kept
-                          on BPC_LundenSave); SetLookCode (a look edit) ends it. The saved look is left untouched.
+                          on BPC_LundenSave); SetLookCode keeps the named portrait on edits. The saved look is left untouched.
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
                           ResetHome() -> Success        #2625: the active player's home back to the start (RESET_KEEP)
                           CurrentVersion(), SlotName()  pure constants
@@ -88,7 +88,7 @@ SAVE_VARIABLES = {
     "KitchenValues": BP.get_map_type(STRING, REAL),
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
-                     "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",
+                     "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode", "OlofDefault", "KeepOlofFace",
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
                      "RemoveBestiary", "RemovePlayer", "RenameInRegistry", "ResetHome")
 # #2625: what "Återställ hemmet" keeps of the active player's save (src/config.js RESET_KEEP: lunden.name, lunden.playerId,
@@ -491,9 +491,10 @@ def library(save_bp, players_bp):
         link(start(g), inp(node, "execute"))
         return node
 
-    for field in ("PlayerName", "LookCode", "PlayerId"):
+    for field in ("LookCode", "PlayerName", "PlayerId"):
         if field == "LookCode":
             session_look_functions(bp, sg_path, lib)
+            BP.compile_blueprint(bp)
             continue
         g, _, result = function(bp, "Get" + field, [], [(field, STRING)])
         load = loaded_save(g)
@@ -521,7 +522,10 @@ def library(save_bp, players_bp):
             link(out(load, "Save"), inp(ident, "self"))
             link(out(ident, "PlayerId"), inp(rename, "Id"))
             link(p[field], inp(rename, "Name"))
-            link(out(rename, "then"), inp(result, "execute"))
+            # A newly named player may already have a mirror figure. Prime its session immediately.
+            refresh = g.call(lib + ":GetLookCode", 1350, 0)
+            link(out(rename, "then"), inp(refresh, "execute"))
+            link(out(refresh, "then"), inp(result, "execute"))
         else:
             link(out(write, "then"), inp(result, "execute"))
         link(out(write, "Success"), inp(result, "Success"))
@@ -566,15 +570,23 @@ def session_look_functions(bp, sg_path, lib):
         link(none, inp(merged, "execute"))
         return pp.cast_component(g, found, COMPONENT), out(merged, "then")
 
+    # #3401: the mirror reset and the session start use the same local calendar and substring rule.
+    g, p = pp.function(bp, "OlofDefault", [("Name", STRING)], [("Code", STRING)])
+    month = g.pure("KismetMathLibrary:GetMonth", A=g.pure("KismetMathLibrary:Now"))
+    summer = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=month, B=first), B=g.op("LessEqual_IntInt", A=month, B=last))
+    named = g.pure("KismetStringLibrary:Contains", SearchIn=p["Name"], Substring=part, bUseCase=False)
+    g.ret(Code=g.op("SelectString", A=g.op("SelectString", A=summer_code, B=code, bPickA=summer), B="", bPickA=named))
+    keep_olof_face(bp, pp, code)
+
     g, _ = pp.function(bp, "GetLookCode", [], [("LookCode", STRING)])
     save = g.pure(lib + ":LoadSave", result="Save")
     saved = g.get("LookCode", sg_path, save)
     comp, none = session(g)
-    known = g.branch(g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp)))
-    month = g.pure("KismetMathLibrary:GetMonth", A=g.pure("KismetMathLibrary:Now"))
-    summer = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=month, B=first), B=g.op("LessEqual_IntInt", A=month, B=last))
-    named = g.pure("KismetStringLibrary:Contains", SearchIn=g.get("PlayerName", sg_path, save), Substring=part, bUseCase=False)
-    look = g.op("SelectString", A=g.op("SelectString", A=summer_code, B=code, bPickA=summer), B="", bPickA=named)
+    look = g.pure(lib + ":OlofDefault", result="Code", Name=g.get("PlayerName", sg_path, save))
+    # A name entered after the mirror spawned must still get the portrait. Never reset edited clothes on a read.
+    needs_face = g.op("BooleanAND", A=g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=look), B=0),
+                      B=g.op("Not_PreBool", A=g.pure("KismetStringLibrary:Contains", SearchIn=g.get("SessionLook", me, comp), Substring="s9")))
+    known = g.branch(g.op("BooleanOR", A=needs_face, B=g.op("Not_PreBool", A=g.get("SessionLookSet", me, comp))))
     g.set("SessionLook", look, me, comp)
     g.set("SessionLookSet", True, me, comp)
     use = g.g.add_branch_node()  # decided now or earlier in the session
@@ -590,14 +602,56 @@ def session_look_functions(bp, sg_path, lib):
 
     g, p = pp.function(bp, "SetLookCode", [("LookCode", STRING)], [("Success", BOOL)])
     save = g.pure(lib + ":LoadSave", result="Save")
-    plain_code = g.pure("KismetStringLibrary:Replace", SourceString=p["LookCode"], From="s9", To="")
-    g.set("LookCode", plain_code, sg_path, save)
-    written = g.pure(lib + ":WriteSave", result="Success", Save=save)
     comp, none = session(g)
-    g.set("SessionLook", p["LookCode"], me, comp)
+    # The marker is session-only. The editor (no player controller) still reads and writes raw fixtures.
+    plain = g.pure("KismetStringLibrary:Replace", SourceString=p["LookCode"], From="s9", To="")
+    named = g.pure("KismetStringLibrary:Contains", SearchIn=g.get("PlayerName", sg_path, save), Substring=part, bUseCase=False)
+    edited = g.pure(lib + ":KeepOlofFace", result="Kept", Code=plain, Named=named)
+    g.set("SessionLook", edited, me, comp)
     g.set("SessionLookSet", True, me, comp)
-    g.ret(Success=written)
-    g.fork(none, 600).ret(Success=written)
+    for branch, value in ((g, edited), (g.fork(none, 600), plain)):
+        branch.set("LookCode", branch.pure("KismetStringLibrary:Replace", SourceString=value, From="s9", To=""), sg_path, save)
+        branch.ret(Success=branch.pure(lib + ":WriteSave", result="Success", Save=save))
+
+
+def keep_olof_face(bp, pp, winter):
+    """#3401: merge a validated, canonical web code with the portrait, without linking Save to avatar assets.
+    See avatar-looks.json fields. u packs top/skin, q hat/age, x necklace/beard, p legs/makeup.
+    Read only editable parts and rebuild in encoder order so hidden choices cannot leak in from a preset."""
+    if winter != "011000103186c1u10q40s9":
+        raise RuntimeError("Update the portrait digits and shared tags to match olof-drive.json")
+    g, p = pp.function(bp, "KeepOlofFace", [("Code", STRING), ("Named", BOOL)], [("Kept", STRING)])
+    src = p["Code"]
+    other = g.branch(p["Named"])
+    g.fork(other, 600).ret(Kept=src)
+    string = "KismetStringLibrary:"
+
+    def part(start, length):
+        return g.pure(string + "GetSubstring", SourceString=src, StartIndex=start, Length=length)
+
+    def append(a, b):
+        return g.pure(string + "Concat_StrStr", A=a, B=b)
+
+    # Seven- and nine-digit codes may omit height. Tags begin with a letter, which converts to zero.
+    height = part(9, 3)
+    cm = g.pure(string + "Conv_StringToInt", InString=height)
+    keep_height = g.op("SelectString", A=height, B="", bPickA=g.op("GreaterEqual_IntInt", A=cm, B=100))
+    result = append(append(append(append("0", part(1, 3)), "00"), part(6, 1)), append("03", append(keep_height, "c1")))
+    for tag in "ukagqfxizpm":
+        at = g.pure(string + "FindSubstring", SearchIn=src, Substring=tag, bUseCase=True, bSearchFromEnd=True, StartPosition=-1)
+        # Conv_StringToInt reads up to the next tag. Body build and neck accept explicit zero.
+        digits = part(g.op("Add_IntInt", A=at, B=1), 3)
+        number = g.pure(string + "Conv_StringToInt", InString=digits)
+        value = g.op("SelectInt", A=number, B=0, bPickA=g.op("GreaterEqual_IntInt", A=at, B=0))
+        if tag in "uqxp":
+            value = g.op("Percent_IntInt", A=value, B=16 if tag == "u" else 10)
+        if tag == "q":
+            value = g.op("Add_IntInt", A=value, B=40)
+        text = append(tag, g.pure(string + "Conv_IntToString", InInt=value))
+        include = (g.op("GreaterEqual_IntInt", A=at, B=0) if tag in "ka" else
+                   g.op("GreaterEqual_IntInt", A=value, B=10 if tag == "u" else 1))
+        result = append(result, g.op("SelectString", A=text, B="", bPickA=include))
+    g.ret(Kept=append(result, "s9"))
 
 
 def component_shell():
