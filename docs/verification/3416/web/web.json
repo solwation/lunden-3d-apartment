@@ -1,0 +1,29 @@
+{
+  "a-off": {
+    "name": "Spelare A",
+    "on": false,
+    "key": "0"
+  },
+  "b-on": {
+    "name": "Spelare B",
+    "on": true,
+    "key": null
+  },
+  "a-return": {
+    "name": "Spelare A",
+    "on": false,
+    "key": "0",
+    "edit": [
+      true,
+      true,
+      "1"
+    ],
+    "removed": true
+  },
+  "a-reset": {
+    "name": "Spelare A",
+    "on": true,
+    "key": null,
+    "other": "1"
+  }
+}

@@ -8,6 +8,11 @@ The Unreal Engine 5 version of Lunden for Windows (#2242) lives in the **same re
 next to the unchanged web version. Parent plan and order of work: #2242. Project foundation and automation: #2243.
 Shared data/export from the web scene: #2245. Packaging and updates: #2248, #2249, #2250.
 
+**Windows x64 is the only Unreal target (#3420, 2026-12-29).** Linux players use the web version.
+WSL and Ubuntu can run export, tooling and protocol checks for Windows. References to Linux captures
+below document earlier measurements. They do not require a Linux editor or a new Linux release.
+Previously published releases remain in history. New releases carry only the Windows test and stable channels.
+
 **Only the original repository.** The public downstream `solwation/kvarteret-lunden` does not receive the Unreal
 version, its scripts or this document (no transfer, no downstream issue; #2242).
 
@@ -66,12 +71,8 @@ tools/unreal-engine/check-environment.ps1         environment report and check (
 tools/unreal-engine/build-editor.ps1              compatibility entry point; reports that the installed editor is ready
 tools/unreal-engine/run-python.ps1                runs a Python script headless (UnrealEditor-Cmd -run=pythonscript)
 tools/unreal-engine/run-tests.ps1                 runs Automation Tests headless and reads the exported report
-tools/unreal-engine/run-linux.py                  opt-in Linux/WSL editor runner: version check, Python and Automation
-tools/unreal-engine/linux-low.ini                 local SM5 low-quality overrides, never loaded by Windows scripts
-tools/unreal-engine/tests/test_linux_runner.py    rejects wrong versions, Python errors and empty/incomplete reports
+tools/unreal-engine/tests/test_viewport_capture.py checks Windows screenshot commands and native PNG dimensions
 tools/unreal-engine/tests/test_builder_imports.py imports every python/build_*.py with an `unreal` stand-in; fails on import cycles (#3336, CI: unreal-export.yml)
-tools/unreal-engine/python/probe_linux.py         reads low-profile CVars inside the real engine, logs success or fails
-tools/unreal-engine/python/smoke_render_linux.py  captures a 640x360 fixture with project material and a bright control
 tools/unreal-engine/release.ps1                     runs a clean Win64 Shipping build, archives it with build-info.json and keeps the log
 tools/unreal-engine/sign-manifest.mjs             signs/fetches/uploads a release manifest's 64-byte P-256 .sig (.github/workflows/sign-manifest.yml)
 tools/unreal-engine/create-manifest-key.sh        one-time admin script: manifest key pair → signing secret + public variable, never on disk
@@ -695,7 +696,6 @@ look for a project-specific editor receipt.
 ## Scripts (`tools/unreal-engine/`)
 
 The Windows entry points use PowerShell (Windows PowerShell 5.1 or PowerShell 7) and are callable from WSL.
-For a local Linux development engine, use the [separate Linux runner](#linux-development-in-wsl-2467).
 
 ```text
 powershell.exe -NoProfile -File tools/unreal-engine/check-environment.ps1
@@ -862,176 +862,6 @@ With the material removed from that copy, the same test reported one failure
 and exit 255. The check produced no project DLL and no new Code Integrity
 3033/3077 events for Lunden DLLs. These command lines ran directly through
 the installed editor on the Smart App Control host.
-
-### Linux development in WSL (#2467)
-
-The user also develops on `olw-win10`, away from the Windows Unreal workstation.
-Use Epic's [precompiled Linux archive](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-quickstart-for-unreal-engine)
-at the **same exact version as `ENGINE_VERSION`**. The Linux runner refuses a missing or
-different engine. This is a local development setup, not the Linux release requested in
-#2422 or a replacement for Windows packaging and visual acceptance.
-
-`tools/unreal-engine/run-linux.py` reads local, untracked settings from
-`~/.config/lunden-unreal/linux.json`:
-
-```json
-{
-  "engineRoot": "/mnt/d/UnrealEngine/5.8.4",
-  "dataDir": "/mnt/d/LundenLinux",
-  "vulkanIcd": "/usr/share/vulkan/icd.d/lvp_icd.json",
-  "allowCpuDevice": true
-}
-```
-
-`engineRoot` and `dataDir` can also be supplied as `--engine-root` and `--data-dir`;
-`LUNDEN_UNREAL_LINUX_ROOT` overrides the local engine setting. The Vulkan fields are
-optional and apply only to a rendered invocation. Keep the source checkout on ext4.
-`allowCpuDevice` explicitly allows a software Vulkan device; it does not emulate
-unsupported Vulkan features. Optional `libraryPath` supplies per-process driver
-libraries when an isolated runtime needs them.
-On this host the WSL virtual disk is on C:, which has little physical free space;
-its advertised virtual capacity is not free host storage. The engine and caches use
-D: instead. This avoids moving or shutting down the running WSL distribution.
-
-```sh
-python3 tools/unreal-engine/run-linux.py check
-python3 tools/unreal-engine/run-linux.py python tools/unreal-engine/python/smoke_create_asset.py
-python3 tools/unreal-engine/run-linux.py tests Editor.Python.Lunden.test_fixture_material
-# Explicit, reduced offscreen renderer/profile probe:
-python3 tools/unreal-engine/run-linux.py --render --timeout 1800 python tools/unreal-engine/python/probe_linux.py
-# Explicit CPU renderer (slow; no GPU acceleration):
-python3 tools/unreal-engine/run-linux.py --render --allow-cpu-device --timeout 1800 --vulkan-icd /usr/share/vulkan/icd.d/lvp_icd.json python tools/unreal-engine/python/smoke_render_linux.py /absolute/output/path
-# CPU Automation capture with a 30-second interactive-framerate wait (#2472):
-python3 tools/unreal-engine/run-linux.py --render --allow-cpu-device --cpu-automation-wait 30 --timeout 1800 tests Editor.Python.Lunden.test_door_groups_capture
-# Reserve 17 of 20 logical threads from shader compilation on the example host (#2518):
-python3 tools/unreal-engine/run-linux.py --render --allow-cpu-device --shader-reserved-threads 17 --timeout 1800 python tools/unreal-engine/python/smoke_render_linux.py /absolute/output/path
-```
-
-Python and Automation use NullRHI by default, so functional checks need no GPU.
-`--render` explicitly allows commandlet rendering and selects offscreen Vulkan SM5
-with a 640×360 window-size hint and the low profile: no Lumen,
-Nanite, ray tracing, virtual shadows, volumetric fog/clouds or expensive post effects.
-These quality values are **guesses for local development**, not equivalent image
-acceptance settings. The hint does not resize the embedded live PIE viewport:
-`LevelEditorSubsystem.editor_request_begin_play()` uses the active editor viewport,
-regardless of the floating-window PIE settings. Use `tests/viewport_capture.py` for
-native captures from that same live view: the Linux runner supplies the explicit
-`--render-size WIDTHxHEIGHT` (default 640×360), and the helper asks Unreal's
-`HighResShot` to redraw it at that size. It does not use SceneCapture or resample a
-saved image. The running editor viewport may remain larger; this does not establish
-lower ongoing PIE/CPU cost. The Windows `shot` path is unchanged without the Linux
-runner's process-local environment opt-in.
-
-The runner reads original PNG IHDR dimensions for native screenshot traces from
-this invocation and fails on a mismatch, preserving the native exit code, original
-file, actual/expected dimensions and path in `result.json`. Old unchanged PNGs cannot
-supply evidence. Runs that produce no screenshots record `no-screenshots` and can
-still pass their functional checks. Additional screenshot locations outside the
-project's `Saved` tree require `--screenshot-dir PATH`; arbitrary render-target
-exports are separate from native viewport screenshots.
-
-Capture scripts that create their own render targets must also
-choose a reduced target size; the viewport flags cannot change those targets. The
-runner appends `linux-low.ini` to a per-run copy of the
-current `DefaultEngine.ini` and selects it with `-DefEngineIni`; it does not edit the
-project's defaults. The opt-in Linux profile disables anti-aliasing
-(`r.AntiAliasingMethod=0`): FXAA produced colored pixels at the constrained scene
-boundary on the tested CPU Vulkan device. Disabling it removes that observed
-artifact at the cost of more jagged geometry edges; this is a development quality
-tradeoff, not a Windows profile change. The configuration-startup and AA0/AA1/AA0
-proof, original images and device/source limits are in [#2470 verification](../verification/2470/README.md).
-This preserves the base config hierarchy and supports the RHI
-array, unlike individual command-line property overrides
-([Epic's configuration rules](https://dev.epicgames.com/documentation/unreal-engine/configuration-files-in-unreal-engine)).
-For rendered Automation tests with the CPU device explicitly allowed,
-`--cpu-automation-wait SECONDS` sets Unreal's
-`DefaultInteractiveFramerateWaitTime` in that per-run config. The runner records
-the requested wait in `result.json`. The framerate threshold, its required
-duration, and the fixture's assertions and timeouts retain their normal values.
-Regular invocations and Windows retain the engine's existing wait.
-
-For a rendered run with a cold shader cache, `--shader-reserved-threads COUNT`
-sets the engine's `NumUnusedShaderCompilingThreads` and
-`NumUnusedShaderCompilingThreadsDuringGame` in the per-run config and records
-the reservation in `result.json`. The value is the number of threads to
-reserve. A larger value requests less local shader parallelism. Use a smaller
-value on a host with more memory available per shader worker, or omit the flag
-to use the ordinary engine settings. With the flag, the per-run config also
-raises `ShaderCompilerCoreCountThreshold` to the largest signed 32-bit value:
-otherwise UE 5.8.4's interactive Automation editor replaces the absolute reserve
-with its percentage rule above 12 logical CPUs. Commandlets already use the
-absolute reserve. The Unreal log reports how many workers
-the engine actually chose. The editor slot, process time limit and result
-checks also apply with the reservation. The [cold Automation verification](../verification/2518/README.md)
-records three workers, a completed fixture image and separate native/runner/outer results.
-
-Use `python tools/unreal-engine/python/probe_linux.py` through the runner to check
-the applied quality settings inside the engine. `--vulkan-icd /absolute/path.json`
-can select a different installed driver for one rendered run; the recorded result
-includes the selected ICD, source revision and effective INI hash.
-
-Per-run logs, the effective INI, Automation report and `result.json` are under
-`dataDir/runs/`; caches use `dataDir/DerivedDataCache` and `dataDir/Zen`. A zero exit without a log or with
-a Python traceback fails. Shader source `error:` diagnostics and material compile failures
-also fail, even when Unreal logs them as warnings and exits 0 after selecting a fallback
-material (#2496). `result.json` retains that actual native `exitCode: 0`, records the
-matching `logErrors`, and sets `passed: false`; the runner itself returns 1. Ordinary
-shader-cache misses/recompile warnings are allowed. Automation additionally needs a report with at least one
-pass, no failures and no unrun tests. Timeouts terminate this invocation's process
-tree, including detached shader workers: the Linux runner acts as their child
-subreaper. It lets the editor shut down normally, gives orphaned workers a short
-exit grace, then kills/reaps remaining workers without invoking orphan signal handlers.
-Existing children are preserved. Trace/Zen services are left to their own owner/sponsor
-lifetime only when their actual executable path and this editor's owner/sponsor arguments
-match; process names alone grant no exception. The runner records an incomplete failed
-`result.json` before launch and atomically replaces it after completion, timeout, cleanup
-failure or SIGTERM/SIGINT cancellation. Cancellation remains failed with exit 143/130;
-an uncatchable hard kill leaves `completed: false`, never a successful result (#2471).
-On WSL, the runner takes the same PC-wide editor slots and checks free Windows
-memory immediately before launch, as required by the orchestra policy.
-The Linux development runner and Shipping cook also share an atomic
-`/tmp/lunden-unreal-zen-8558.lock` directory (#2528). Different checkouts, data
-directories and user homes in the same Linux filesystem must serialize: UE's
-separate Zen data paths otherwise still compete for port 8558. A competing call
-fails before taking a PC slot or starting an editor; it never stops the holder.
-`--wait-zen SECONDS` (#2589) queues FIFO instead: each waiter takes a ticket in
-`/tmp/lunden-unreal-zen-8558.lock.queue` (arrival time, PID and start ticks), polls
-every second and only the oldest live ticket may take the guard, so no waiter starves.
-Tickets of dead owners are removed; the guard itself is never removed. A call
-without `--wait-zen` still fails at once and does not pass a live queue.
-The receipt records the guard, owner, data path and cleanup outcome. Normal,
-timeout and handled cancellation cleanup releases only the invocation's own
-guard. A hard-killed supervisor or unconfirmed native cleanup leaves the guard
-in place. Do not automatically remove it because its wrapper PID ended: first
-check that owner's editor, descendants and Zen have ended, then manually recover
-the exact owned guard. Unmodified/manual launches and other Linux filesystems or
-WSL distributions do not participate in this serialization.
-The default timeout is 300 seconds; first-time shader compilation can exceed ten
-minutes on this host, so the first rendered probe above allows 1,800 seconds.
-
-The standard Ubuntu Mesa packages on this host expose only llvmpipe (CPU). A private
-Mesa Dozen 26.1.8 runtime in `~/.local/share/lunden-unreal/vulkan` exposes the actual
-Intel UHD 630 through D3D12. Its GPU buffer, 16×16 render-target clear/readback and shader-based
-triangle/pixel-readback probes pass. However, actual Unreal SM5 startup crashes in
-the Intel D3D12 driver during early timestamp-query-pool reset; no supported
-workaround was verified. Keep this driver experimental and use the explicit CPU
-fallback for the local renderer. Dozen reports Vulkan 1.2.354,
-dynamic rendering and synchronization2, but no descriptor indexing or buffer device
-address. The headless build has no window/swapchain support. Never raise advertised
-API versions or bypass profile checks to call it compatible with Unreal. Select it
-per process; no system driver or global loader configuration is replaced. Exact local
-source versions/hashes are in the runtime's `provenance.json`; the investigation and
-engine verification are tracked in #2467.
-The actual CPU Vulkan fixture render passes; [results and limitations](../verification/2467/README.md).
-
-The local installation contains the prebuilt x86-64 editor/runtime (about 31 GiB).
-Source, intermediate files, debug symbols, templates, Extras and LinuxArm64 were
-omitted to save space; the original Epic archive is retained on D: for restoration.
-This content-only setup does not establish C++ compilation, cooking or packaging
-support. The prepared source/assets checkout is `/home/devcontainers/lunden-linux`;
-generated world/lighting assets still require their documented build steps.
-Git LFS is installed in the user's `~/.local/bin`; the prepared checkout contains
-the real committed assets, rather than LFS pointer text.
 
 ### Python test collector caveat
 
@@ -2481,6 +2311,25 @@ claim has no launcher request yet, so a beer gives no life there), a portion fin
 The web's "Lägg maten på en tallrik först" is never shown (its cavity pick box answers only a plate), so there is nothing
 to port for the microwave. Test: `tests/test_beer.py` (PIE `-WithRhi`, `LUNDEN_BEER_CAPTURE`).
 
+### The beer in the lounge sofa (#3413)
+
+`python/build_lounge_beer.py` (`BP_LundenLoungeBeer`, in `Level_l1007_interaction`): sitting down in the patio's lounge sofa
+puts a 50 cl tankard on the table in front of the seat, as `src/beer.js` (#117, #472). `lounge-beer-contract.mjs` runs the
+web's own `Beer` for the tankard's triangles, its place for each of the seven seats, its carry row and its level heights
+(`--check`; `tests/lounge-beer-contract.test.mjs`). `Frame` watches `BPC_LundenRest.Spot`: `Serve` moves the hand's home to
+the seat's place and serves a full one unless it is in the hand or put down elsewhere; standing at its home it is refilled.
+The tankard is the last row of `BP_LundenDrinks`' beers (`BeerLounge`, `drinks_beer.py`): five gulps, the `beer` statistic and
+one life for a whole serving. `BeerAway` means "not served yet" for it, saved like the fridge beers'. It is a glass, so it is
+no package waste, and neither the fridge nor the cleaning codes touch it. `nerf_break.py` `BreakBeer` shatters it
+(`BREAK.kinds.beer`); it is back after 45 s, or at once when you sit down again. It hides with the furniture switched off
+(#3409), and one in the hand goes home first. Not shared in a room, as on the web (`Beer` is not in `thingShare`). The beer's
+opaque material is `M_LundenGlassBeer`; the glass is `M_LundenTankardGlass`, nearly clear straight on, since a denser
+near-white glass blended in linear light turns the beer pale. Web pictures: `tests/lounge-beer-web.cjs`. Test: `tests/test_lounge_beer.py` (PIE `-WithRhi`, `LUNDEN_LOUNGE_BEER_CAPTURE`).
+
+The controller's `Pints` also gives the two summer pints on the slat table (`season:patioBeers`) the tankard's kind of clear
+glass (`M_LundenPintGlass`), once their level is in (#3096): blended in linear light, the imported 24 % near-white crystal
+turned their amber beer peach. The other drinking glasses keep the crystal.
+
 ### Wine glasses and bottles (#2341)
 
 `python/drinks_wine.py`, part of `BP_LundenDrinks`. The living room's glasses (BESTÅ's wine, champagne and whisky
@@ -3058,10 +2907,11 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   Value, Found` and `SetSetting(Key, Value)`, #2291 `GetLookCode`/`SetLookCode`, #2292 `GetPlayerName`/`SetPlayerName`
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
   never overwrite each other. `GetLookCode` gives the session's start look where the web's `sessionStartLook` picks one
-  other than the saved look (decided at the first call of a session and kept on the controller's `BPC_LundenSave`);
-  starting play leaves the saved look untouched (#2837). Entering a matching name during play also applies the
-  seasonal look. `SetLookCode` keeps edits for the session, enforces the named portrait and saves the result
-  without the portrait marker (#3401). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
+  other than the saved look. The controller's `BPC_LundenSave` caches it for the current name. Starting play
+  leaves the saved look untouched (#2837). A matching name gets the seasonal portrait unless both the exact
+  name and saved code match the player's previous ordinary face choice (#3421). `WriteMirrorLook` records this
+  pair in `FaceChoiceName` and `FaceChoiceCode` on the player's save. `SetLookCode` retains that choice during
+  further edits. Selecting the portrait clears the pair. The stored appearance always omits the portrait marker. `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
   a new id, written at once. Settings are strings under keys the owning area chooses (for example
   `mouse.sensitivity`); convert numbers with the string conversion nodes. `NewPlayerId()` makes a lower-case
   8-4-4-4-12 id like the web's.
@@ -3080,9 +2930,13 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   launcher rollback) is read as far as this build knows it; fields it does not know are dropped at its next write.
 - **Several players (#2624).** `SG_LundenPlayers` in the slot `LundenPlayers` is the web's `lunden.players.v1`: the
   active id, every id and name, `Legacy` (the first player, whose save keeps the slot `LundenSave`, as the web's legacy
-  profile keeps its keys) and the settings, which every player shares as on the web. The other players' saves are
+  profile keeps its keys) and device-wide settings such as sound. The other players' saves are
   `LundenSave-<id>`. `SlotName()` reads the list, so `LoadSave`, `WriteSave` and every getter and setter work on the
-  active player. `LoadPlayers()` makes the list from the existing save on first use (its settings move into the list).
+  active player. `LoadPlayers()` makes the list from the existing save on first use, copying only shared settings.
+  The `furniture` flag lives in the active `SG_LundenSave.Settings` map (#3416). On upgrade `LoadPlayers()` moves
+  the former shared value once to the player active before the first switch. An existing personal value wins.
+  Selection and reset wait for a successful migration. A missing flag means visible. See the
+  [profile checks](../verification/3416/README.md).
   `ListPlayers`, `SelectPlayer(Id)`, `CreatePlayer(Name)` (a name already there, any case, gives that player),
   `RemovePlayer(Id)` (not the active one; deletes its slot) and `SetPlayerName` (also renames in the list).
   `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players;
@@ -3096,7 +2950,7 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   A legacy profile starts with the authored placements and an empty hand.
 - **Återställ hemmet (#2625).** The web's reset (`src/reset.js`, `RESET_KEEP`) as `BFL_LundenSave.ResetHome()`: the
   active player's slot becomes a new save with only `RESET_KEEP` in `build_save.py` (version, name, id, look code and
-  the legacy settings field); everything else (place, moved things, hand and inventory, `KitchenValues` with coffee,
+  the legacy settings field except `furniture`); everything else (place, moved things, hand and inventory, `KitchenValues` with coffee,
   plants and curtains) starts from the class defaults, so a field added later is reset unless it is listed there. The
   player's `RESET_SLOTS` (`LundenKlossar-<id>`, Lime's best score, as the web drops `lunden.gameBest.*`) are deleted.
   The player list with the shared settings, the bestiary slot and the other players' saves are not touched.
@@ -5818,8 +5672,10 @@ the export and the pictures section of `notices.mjs`.
 
   `build_curtains.py` changes only each room's real panel MIDs through its existing controller. It reads actual
   `Daylight` and `DuskLight`, gates lamp emission at `PowerAvailable > 0.5`, and checks visible room lamps' `IsOn`.
-  `DAY_GAIN=(22.6,20.85,19.0)` is the Linux diagnostic gain `(19.32,17.41,15.04)` divided by the living-room print's
-  Windows shortfall in the #2508 fruit-bowl view. Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
+  `DAY_GAIN=(5.65,5.2125,4.75)` is a quarter of #2508's `(22.6,20.85,19.0)`. That gain predates the room's diffuse light on
+  translucent cloth (#2810); the two together bleached the prints at midday (#3096). A quarter was measured best of six
+  strengths against the web in the kitchen, the living room and bedroom 1 (`tests/curtain-pint-views.json`).
+  `blind_light.py` keeps its own copy of the old gain (not measured again). Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
   violet evening gain `(80,130,180)`. The living-room print supplies the common reference; four other
   fabrics use an unmeasured shared conversion. The violet gain was selected from five actual fixed-pose trials;
   the selected value was subsequently confirmed in the actual saved-source three-view Linux run. Warm Blueprint rebuilds
@@ -5851,7 +5707,7 @@ the export and the pictures section of `notices.mjs`.
   guards, the cabinet's three spotlight fields and whole-image floor/ceiling inspection. Keep all raw originals,
   source/export bindings, actual MID/controller values and process/log results. A Python commandlet result 0
   does not override a Blueprint compiler error or nonzero native exit. An interrupted outer wrapper such as
-  #2473 is reported separately from the durable native result; never infer wrapper success. Current Linux work uses CPU
+  #2473 is reported separately from the durable native result; never infer wrapper success. The historical Linux run used CPU
   Vulkan, 640 × 360, conventional shadows 3/1024/three cascades, Lumen off and actual FXAA method 1.
   `r.PostProcessAAQuality` is unavailable to the queried getter: its returned zero is a fallback, not a measured
   quality setting. The final source `c1de028d` passed all eleven primary crops and three existing cabinet spots,
@@ -5946,7 +5802,7 @@ mesh must be off Nanite. Results: [docs/verification/2289/](../verification/2289
 
 ## Local furniture switch (#3409)
 
-**Paus → Inställningar → Spel → Möbler och prylar** toggles loose furniture on this device. F already returns an
+**Paus → Inställningar → Spel → Möbler och prylar** toggles loose furniture for the active player. F already returns an
 item at the picnic and controls exercise at the outdoor gym. Both input mappings stay in place.
 
 - Run `tools/browsertest.sh node tools/unreal-engine/export-world.mjs --furniture-only --out tools/unreal-engine`
@@ -5966,6 +5822,11 @@ item at the picnic and controls exercise at the outdoor gym. Both input mappings
 - `rest_use.py` filters geometric aim points on the local controller's `lunden:furniture-off` tag. After its changes
   run `build_player.py` and then `build_rest_exit.py` before rebuilding the menu. Use each builder's `--check`
   mode as well. See the [PIE and web checks](../verification/3409/README.md).
+- The fixed cupboard can still open with furniture off. In that state, all three coffee cups lack
+  collision. `BP_LundenCoffee.RefillBroken` checks the controller's `lunden:furniture-off` tag first
+  so opening the door leaves the hidden cups alone. The local reset in `furniture_kitchen.py` runs
+  before the menu adds this tag. After rebuilding `build_coffee.py`, run `build_task_note.py` again
+  to attach the note to the new door. See the [cupboard and serving checks](../verification/3419/README.md).
 - The [kitchen window café set](../verification/3412/README.md) (#3412) belongs to `l1007-entre`.
   Only the two ABORG types from the apartment builder can enter that zone. Export the apartment too for
   the common daylight material. The two chair spots follow all earlier seats so existing room indices stay
@@ -6138,11 +5999,18 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Lock changed pieces, portraits, materials, textures, skeleton, component, menu and save packages.
   Run `build_save.py` before `build_avatar_looks.py --portrait-only`. Run `test_avatar_looks`,
   `test_session_start_look` (with RHI for the six paired views under `Saved/SessionStartLook2837`) and `test_olof`.
-- **Olof's portrait (#3324).** The driver's seasonal codes and the matching player's session look end in `s9`.
-  Mirrors and peers keep that tag. For a case-insensitive “olof” substring (#3401), `WBP_LundenLookMenu`
-  offers the 23 editable fields, shuffle and a seasonal reset. `BFL_LundenSave.KeepOlofFace` enforces the
-  portrait even for a pasted code or preset. Other names keep all 51 choices. To rebuild this change run
-  `build_save.py` followed by `build_avatar_looks.py --choices-only`. See [the mirror test](../verification/3401/README.md).
+- **Face selection and Olof's portrait (#3324, #3401, #3421).** `WBP_LundenLookMenu` lists the nine face
+  presets above the other 50 controls. A case-insensitive “olof” substring adds the portrait and seasonal
+  reset. *Slumpa nytt ansikte* adds a random offset from 1 to the last available index, wrapping within the
+  list so the current face cannot repeat. The separate *Slumpa utseende* rolls the editable fields.
+  While the portrait is active, 23 fields remain editable and `BFL_LundenSave.KeepOlofFace` enforces its
+  features after a paste or preset. Only the portrait carries `s9` to mirrors and peers. Ordinary presets use
+  the existing face field. `ApplyLook` calls `ShapeLook` before assigning the pieces. While the menu
+  pauses gameplay, the local mirror can retain the previous head's hair, beard and glasses fit.
+  For an ordinary face the mirror refreshes each active piece's leader. For the portrait it clears
+  the pooled meshes before reassigning them so the glasses use their original portrait fit.
+  To rebuild run `build_save.py` then `build_avatar_looks.py --choices-only`.
+  See [the mirror test](../verification/3421/unreal.md).
   `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
   installs the texture and vertex-colour materials. `WearPortrait` follows the figure's pose and collapses the
   procedural head triangles in the look material, keeping the clothing and glasses. `PushLifeMaterial` drives
@@ -7060,7 +6928,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   script again), imports them as `SW_LundenReactVoice<Id>` (Effects class, no attenuation) and `SendReact` / `ReadReact`
   play the kind's wave 2D with the line, ours and another player's, as the browser speaks without a position.
   *Decision (reversible):* baked waves rather than the engine's Experimental TextToSpeech plugin, which speaks through
-  the PC's desktop SAPI voices (English only on this PC) and has no Linux backend. *Deviations:* one voice for all
+  the PC's desktop SAPI voices (English only on this PC). *Deviations:* one voice for all
   players (the web's `voice` index picks among the browser's Swedish voices; Windows has one), the mouth keeps its text
   estimate instead of the voice's word boundaries, and another player's line is heard also behind a wall (as its chat
   line shows; the web skips both).
@@ -8933,10 +8801,6 @@ brought the import up to the current export (55 min, 43 of 43 checks). The full 
   (690 MB). Engine files (226 MB) and the global container are reused.
 - Every content change also changes chunk 0's 11.7 MB PAK, because its `AssetRegistry.bin` lists all packages.
 
-The same `DefaultGame.ini` applies to the Linux cook, and `make-linux-manifest.mjs` already accepts `pakchunkN-Linux`
-groups, but no Linux cook has been made with it yet (`release-linux.py` needs a Linux editor, #2586). The signed
-launcher has not yet installed a chunked release.
-
 #### Verify published package files before promoting a manifest
 
 After uploading immutable versioned assets, check the proposed manifest and its detached
@@ -8975,13 +8839,14 @@ versioned release, either as a draft or published without **Set as latest releas
 **Sign an Unreal release manifest** ([workflow](../../.github/workflows/sign-manifest.yml)).
 The `signing` environment only deploys from tags matching `v*`. A `workflow_dispatch` run
 deploys from the ref it was started on, so the run must start from a `vMAJOR.MINOR.PATCH`
-launcher tag whose commit contains the workflow. The release to sign is an input:
+launcher tag whose commit contains the Windows-only workflow (#3420). Select the new launcher
+tag for the first release after the transition. The release to sign is an input:
 
 ```sh
-gh workflow run sign-manifest.yml --ref v0.2.1 -f tag=content-13 -f asset=lunden-manifest-test.json
+gh workflow run sign-manifest.yml --ref "$launcherTag" -f tag="$releaseTag" -f asset=lunden-manifest-test.json
 ```
 
-The tag, release and asset names above are examples. Starting from a branch fails in the
+Set `launcherTag` and `releaseTag` to the verified tags. Starting from a branch fails in the
 unprivileged preflight job, before the environment is requested. Only tagged code ever sees
 the key. The protected job has three steps:
 
@@ -9023,7 +8888,8 @@ exact `app-vMAJOR.MINOR.PATCH` or `content-N` tag. The manually dispatched workf
 variable (the launcher's public SPKI key). The candidate must be a published full release.
 
 GitHub maintains one global latest pointer. The workflow checks every manifest pair on
-the candidate and preserves every channel present on the current latest release. A first
+the candidate and preserves both Windows channels from the current latest release. Older Linux
+assets stay on their original release. Do not copy them onto the candidate. A first
 test-only release can carry `lunden-manifest-test.json` and its `.sig`; once stable and
 test are both published, every promotion needs both signed pairs. Each manifest and
 payload must be available through anonymous HTTPS. The gate verifies all signed manifests
@@ -9227,9 +9093,9 @@ content-only stock runtime:
 | --- | --- |
 | Plugin | The Web Browser widget (`Engine/Plugins/Runtime/WebBrowserWidget`, on top of the engine's `WebBrowser` module and CEF 128) has `"EnabledByDefault": false`; the project enables only Python, editor scripting, MCP and the default `AndroidFileServer`. |
 | Stock runtime | Epic's `UnrealGame-Win64-Shipping.exe` is built without it: its receipt lists no CEF3 dependency and the executable contains no `WebBrowser` or `libcef` symbol names. The editor has `UnrealEditor-WebBrowserWidget.dll`, so a widget would work in PIE and fail only in the packaged game. |
-| Code build | UnrealBuildTool treats a content-only project that enables a non-default code plugin as a code project (`NativeProjects.cs` `RequiresTempTargetForCodePlugin`: "WebBrowserWidget plugin is enabled"), so `release.ps1` / `release-linux.py` with `-nocompile -skipbuild` could no longer use the stock runtime. A custom `UnrealGame` target needs Visual Studio and a Linux toolchain on the build PCs and its own signing under `publisher-identity.json`. |
+| Code build | UnrealBuildTool treats a content-only project that enables a non-default code plugin as a code project (`NativeProjects.cs` `RequiresTempTargetForCodePlugin`: "WebBrowserWidget plugin is enabled"), so `release.ps1` with `-nocompile -skipbuild` could no longer use the stock runtime. A custom `UnrealGame` target needs Visual Studio on the build PC and its own signing under `publisher-identity.json`. |
 | Launcher | `StockRuntime.cs` accepts only the pinned Epic files of `Unreal-5.8.4-win64.json` and rejects any other program file outside `Lunden/` ("Okänd programfil i Unreal-paketet"), so `libcef.dll` and its helpers would need a new reviewed inventory. |
-| Size | `Engine/Binaries/ThirdParty/CEF3/Win64` is 334 MB unpacked (`libcef.dll`, the Chromium `.pak` and ICU data, SwiftShader, ANGLE); Linux needs its own CEF build, which this Windows engine install has only as libraries. |
+| Size | `Engine/Binaries/ThirdParty/CEF3/Win64` is 334 MB unpacked (`libcef.dll`, the Chromium `.pak` and ICU data, SwiftShader, ANGLE). |
 | Performance | An off-screen Chromium per visible screen (the BIO and up to three home TVs) decodes video on the CPU and copies each frame into a texture, beside the game's own rendering. |
 | Licence | CEF and Chromium are BSD-style and Epic ships them with the engine; YouTube allows its IFrame player in apps when it is shown unmodified, so the embed itself is allowed. Fetching the stream directly (for the stock Media Framework, which the runtime does have) is against YouTube's terms and is not an option. |
 
@@ -9430,7 +9296,7 @@ is `text/plain` without a User-Agent or cookies.
 - **Consent path (decided in #2711, overturnable).** The Windows privacy text before Play gives clear notice of exactly
   these fields. Reports are on by default, like the web's anonymised crash reports. `--offline` never sends: the
   report waits in `%LOCALAPPDATA%\Lunden[-Test]\crash-reports.json` until an online start. `--no-crash-reports` neither
-  keeps nor sends a report. Linux launchers do not report, because the contract is Windows-only. A clean exit (0)
+  keeps nor sends a report. A clean exit (0)
   sends nothing.
 - **Delivery.** The launcher sends once right after the game ends. Earlier waiting reports go out at start, beside
   the update check, with their original `sig`, so the Worker counts a retry once (`dup: true`). A report the receiver
@@ -9641,9 +9507,9 @@ Instead, use the concrete two-step bridge rollover plan below if a planned non-c
 **Why a live test-channel rotation and dormant dual-key code are rejected now:**
 
 1. **Shared channel/key state:** `LUNDEN_MANIFEST_PRIVATE_KEY` (environment `signing`) and `LUNDEN_MANIFEST_PUBLIC_KEY`
-   (repository variable) are shared across both `test` and `stable` channels and both Windows and Linux (`sign-manifest.yml`,
+   (repository variable) are shared across both `test` and `stable` channels for Windows (`sign-manifest.yml`,
    `promote-unreal-release.yml`, `release.yml`, `carry-release-manifests.mjs`). Running `create-manifest-key.sh --rotate` for
-   a `test`-channel drill immediately invalidates existing installed `stable` Windows and Linux launchers unless dual-key
+   a `test`-channel drill immediately invalidates existing installed `stable` Windows launchers unless dual-key
    verification has already shipped to `stable` first.
 2. **Protected Azure profile boundary:** Switching `SIGNING_PROFILE`, `SIGNING_ACCOUNT` or `SIGNING_EXPECTED_SUBJECT` in the
    `signing` environment requires repository-owner/tenant administration outside agent scope ("agents must not query or change
@@ -9664,9 +9530,7 @@ Instead, use the concrete two-step bridge rollover plan below if a planned non-c
   `.sig` via `SignatureSource`), and `Program.cs` (`RunInstalled`) calls `UpdateStore.VerifyInstalled` on **every** launch
   to re-verify the cached `versions/<id>/manifest.json` and `manifest.sig` for `state.Active` (and `state.Previous` on
   rollback). Even a launcher signed by the old key that embedded *only* a new key would fail to start or roll back the
-  already-installed game version whose cached `manifest.sig` was signed by the old key. On Linux x86_64, `Program.cs`
-  explicitly forbids launcher self-update (`app.minLauncher` higher than the binary prints a manual-download error), so
-  Linux users always replace `Lunden-linux-x64` manually across a launcher-minimum bump.
+  already-installed game version whose cached `manifest.sig` was signed by the old key.
 - **Authenticode identity (`SignerIdentity.cs`, `SelfUpdate.cs`, `launcher-release-inputs.mjs`, `package-signed-launcher.ps1`):**
   `Program.cs`, `SelfUpdate.Start` and `SelfUpdate.Activate` pass a single `SignerIdentity.Compiled` to `Authenticode.Verify`
   for **both** the running/previous executable (`oldHash`) and the replacement (`newHash`), and `StockRuntime.Verify` uses it
@@ -9691,12 +9555,10 @@ Instead, use the concrete two-step bridge rollover plan below if a planned non-c
      `NEW` during `SelfUpdate.Start`/`SelfUpdate.Activate` and `StockRuntime.Verify`, while `release.yml` still checks the
      tagged build against the currently configured `SIGNING_EXPECTED_SUBJECT`.
    - Publish `vBridge` and raise `app.minLauncher` to `vBridge` in manifests signed by `OLD` on `test` first, then `stable`.
-     Existing Windows installs auto-update to `vBridge` and keep launching their cached `OLD`-signed game versions. (Linux
-     users upgrade `Lunden-linux-x64` manually once `minLauncher` rises.)
+     Existing Windows installs auto-update to `vBridge` and keep launching their cached `OLD`-signed game versions.
 2. **Step 2 — Cut over signing to `NEW`:**
    - *Manifest key:* Switch `LUNDEN_MANIFEST_PRIVATE_KEY` / `LUNDEN_MANIFEST_PUBLIC_KEY` (and `sign-manifest.mjs`,
-     `verify-published.mjs`, `promote-release.mjs`, `carry-release-manifests.mjs`, `make-manifest.mjs`,
-     `make-linux-manifest.mjs`) to `NEW`, re-signing carried manifests if needed so all four channel pairs on `latest` verify
+     `verify-published.mjs`, `promote-release.mjs`, `carry-release-manifests.mjs`, `make-manifest.mjs`) to `NEW`, re-signing carried manifests if needed so both channel pairs on `latest` verify
      under `NEW`. `vBridge` clients accept `NEW`-signed manifests, update `state.Active` to a `NEW`-signed `manifest.sig`, and
      can still roll back to an `OLD`-signed `state.Previous`.
    - *Signing profile:* Update `SIGNING_ACCOUNT`, `SIGNING_PROFILE`, `SIGNING_EXPECTED_SUBJECT` (and Azure credentials if the
@@ -9726,11 +9588,11 @@ post-release-1 under the content-only stock-runtime architecture.
 
 | Dimension | Existing launcher + P-256 manifest verification | Unreal `bEnablePakSigning` |
 | --- | --- | --- |
-| **Runtime binary model** | `unreal/Lunden/` has no `Source/` directory; `DefaultGame.ini` (`bUsePakFile=True`, `bUseIoStore=True`) packages content-only archives run by Epic's stock `UnrealGame-Win64-Shipping.exe` / `UnrealGame-Linux-Shipping` (`release.ps1`, `release-linux.py`, `-nocompileuat -nocompile -skipbuild`). | Authentic runtime verification of `.pak`/IoStore `.sig` files requires embedding the RSA public key into a **compiled native C++ game binary**; in a content-only stock-runtime build, `.ini` config sits in the same content tree as the `.pak` files and cannot act as an independent trust anchor. |
+| **Runtime binary model** | `unreal/Lunden/` has no `Source/` directory; `DefaultGame.ini` (`bUsePakFile=True`, `bUseIoStore=True`) packages content-only archives run by Epic's stock `UnrealGame-Win64-Shipping.exe` (`release.ps1`, `-nocompileuat -nocompile -skipbuild`). | Authentic runtime verification of `.pak`/IoStore `.sig` files requires embedding the RSA public key into a **compiled native C++ game binary**; in a content-only stock-runtime build, `.ini` config sits in the same content tree as the `.pak` files and cannot act as an independent trust anchor. |
 | **Stock runtime pin (`StockRuntime.cs`)** | `StockRuntime.cs`, `Unreal-5.8.4-win64.json` and `verify-published.mjs` explicitly require Epic's 14 signed stock binaries on Windows and reject custom game executables (preserving Windows Smart App Control compatibility via Epic's Authenticode signature). | Compiling a custom `Lunden-Win64-Shipping.exe` to hold embedded crypto keys breaks the stock-runtime invariant and would require signing the UE executable itself with `publisher-identity.json` plus shipping a non-stock engine build. |
 | **What is verified and when** | Every file in `Lunden/Content/Paks/` (`.pak`, `.utoc`, `.ucas`, `global.utoc`/`global.ucas`) has its exact byte size and full-file **SHA-256** inside the ECDSA P-256 signed manifest (`ReleaseManifest.Read`). `UpdateStore.Apply` verifies on download/reuse and `UpdateStore.VerifyInstalled` + `CheckTree` re-verify every file (and forbid stray files or reparse points) immediately before **every** online and offline launch. | Verifies per-block RSA signatures inside `FPakPlatformFile`/IoStore at runtime read time. That adds protection only if `.pak` files were shipped without a verifying launcher or tampered with on disk *after* launcher verification — which under `%LOCALAPPDATA%\Programs\Lunden` requires write access to the user's own account anyway. |
-| **Build-PC key boundary (`#2244`)** | All signing secrets stay exclusively in GitHub Actions' `signing` environment (`sign-manifest.yml`, `release.yml`); build PCs hold zero signing keys. | `BuildCookRun` signs `.pak`/IoStore containers during local packaging, which would put a third private signing key (RSA pak key) on the Windows/Linux build PCs or force full Shipping cooks into a protected signing runner. |
-| **Manifest compatibility** | `make-manifest.mjs` and `make-linux-manifest.mjs` already match `\.(?:pak\|sig\|utoc\|ucas)` in `groupFor()`, so the manifest tooling does not block `.sig` sidecars if architecture ever changes. | Adds `.sig` sidecar assets and a third key lifecycle (generation, custody, rotation) for no additional security in the launcher-verified stock-runtime model. |
+| **Build-PC key boundary (`#2244`)** | All signing secrets stay exclusively in GitHub Actions' `signing` environment (`sign-manifest.yml`, `release.yml`); build PCs hold zero signing keys. | `BuildCookRun` signs `.pak`/IoStore containers during local packaging, which would put a third private signing key (RSA pak key) on the Windows build PCs or force full Shipping cooks into a protected signing runner. |
+| **Manifest compatibility** | `make-manifest.mjs` already matches `\.(?:pak\|sig\|utoc\|ucas)` in `groupFor()`, so the manifest tooling does not block `.sig` sidecars if architecture ever changes. | Adds `.sig` sidecar assets and a third key lifecycle (generation, custody, rotation) for no additional security in the launcher-verified stock-runtime model. |
 
 **When to revisit:** Only reconsider enabling `bEnablePakSigning` if Lunden transitions away from Epic's stock `UnrealGame`
 runtime to a custom C++ Shipping target (signed under `publisher-identity.json` with packaging or pak-signing moved into a
@@ -10484,7 +10346,7 @@ invalidates this one master; the builder and `--check` also inspect the actual t
 so a current metadata stamp cannot hide the old volume setting. Rebuild/save only this master under its LFS lock;
 there is no geometry or material-map change requiring reimport.
 
-The no-save mode comparison on the current Linux CPU profile brought the locked patio door and living-room window
+The no-save mode comparison on the former Linux CPU profile brought the locked patio door and living-room window
 regions within ±15% of the web in luminance and mean pixel HSV saturation. The upper-window region still failed
 saturation (1.332 of the web, luminance 1.011), so this candidate alone is **not full #2388 acceptance**. This is a
 surface-lighting change, with no RGB/exposure fit and no claim to implement the web's room-probe reflection or the
@@ -10741,10 +10603,9 @@ The material and Blueprint share `MPC_LundenWeather.Night`, `Hour` and
 To compare the material code in WSL run `python3 tools/unreal-engine/tests/facade-shaders.py <export>/measurements.json`
 with `glslangValidator`, `vkrunner` and a Vulkan device, including Mesa lavapipe. Add `--dxc <path>` to compile
 the same functions as Direct3D SM6 pixel shaders.
-For native verification, rebuild the lighting and facade with NullRHI (#2504). On Windows use
-`tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_facade.py`; on Linux use
-`python3 tools/unreal-engine/run-linux.py python tools/unreal-engine/python/build_facade.py`.
-Both commands default to NullRHI. Rebuilding existing glow meshes with RHI can crash Unreal 5.8.4
+For native verification, rebuild the lighting and facade with NullRHI (#2504). Use
+`tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_facade.py`.
+Rebuilding existing glow meshes with RHI can crash Unreal 5.8.4
 while replacing `SM_doorLampWash` render resources. After the successful build, compose the map under
 its asset lock when needed. Run `test_facade_lighting.py` in a fresh editor to check the serialized
 faces, wash/pool meshes and controller. Use a separate render process to capture the saved map.
@@ -13896,134 +13757,3 @@ Pure checks: `THREE_DIR=<pinned three package> node --test tools/unreal-engine/t
 DayCycle/WebGLLights inputs; `python3 tools/unreal-engine/tests/test_source_ambient.py` checks standalone parameter math,
 primitive/source identity, variant equivalence/rejection, saved-copy lifecycle and unconditional activation refusal.
 These original-only Unreal support changes require no public downstream transfer or new disabled-behaviour image.
-
-### Linux Shipping and platform-bound updates (#2422)
-
-Current stable Linux is **0.3.4 / content 24**, built from
-`a04d9cdefd9ca370f8314a712ffed885f82189c4` and promoted on 2026-11-30.
-The optional official Linux launcher is 0.3.3, with minimum 0.3.0 so existing
-launchers keep ordinary game updates. Windows 0.2.5/content7 signed channels
-are carried unchanged. See the [release and installed-update evidence](../verification/2534/README.md),
-including actual private-Xvfb Shipping start, preserved user files, offline
-updater restart and all four verified channels. Historical 0.3.0 examples below
-describe the original Linux build workflow.
-
-The native Linux route uses Epic's installed Linux **5.8.4** engine. It does not
-require Linux support on the unavailable `solwation-w11` machine. The opt-in WSL
-editor runner (#2467) remains a development tool: its CPU Vulkan, SM5, low graphics
-and offscreen flags are **not** Shipping defaults or ordinary Linux-desktop proof.
-`Config/Linux/LinuxEngine.ini` adds Vulkan SM6 while retaining the engine's SM5
-fallback; Windows continues to use its DX12/SM6 settings.
-
-From a **clean, completely synced** Linux checkout, with Node and the installed
-Epic engine, first inspect the command without starting Unreal:
-
-```sh
-python3 tools/unreal-engine/release-linux.py \
-  --engine-root /mnt/d/UnrealEngine/5.8.4 --version 0.3.0 --content 20 \
-  --output /mnt/d/LundenBuilds/linux-0.3.0 --plan
-```
-
-The version/content/output above are examples, not an announced release. After
-Root reserves the engine, omit `--plan` to run the actual Linux `BuildCookRun`
-Shipping cook. It uses the normal import-freshness gate and shared editor slots;
-there is no skip-gate switch or forced reimport. Output must be a new directory
-outside the checkout/engine. `result.json` records the actual UAT exit and known
-shader-failure diagnostics. `archive/Linux/build-info.json` appears only after
-successful cooking, unchanged source/export, and a Shipping runtime byte match
-against the installed engine. Failure leaves logs, not a completion marker. The
-content-only cook uses the stock `Engine/Binaries/Linux/UnrealGame-Linux-Shipping`.
-No signing or network publication occurs here.
-
-Build the self-contained Linux launcher, embedding **only the public** P-256 key:
-
-```sh
-python3 tools/unreal-engine/publish-linux-launcher.py \
-  --public-key /secure/public/manifest-public.pem --version 0.3.0 \
-  --out /mnt/d/LundenBuilds/launcher-linux-0.3.0
-```
-
-This compiles a console Linux executable `Lunden` and writes
-`launcher-build-linux.json` binding its hash, clean source commit and public-key
-hash. This is a local build record, not a signature or evidence that Shipping
-started. Linux uses the manifest's P-256 signature and per-file SHA256; Windows
-continues its existing Authenticode/vendor checks. The Linux launcher is offered
-as `Lunden-linux-x64` at the version-pinned distribution URL in its manifest.
-Initial acquisition must be from the reviewed official release, just as the
-Windows setup is; a checksum alone is not a trust anchor.
-
-See [Linux manifest generation](../../tools/unreal-engine/manifests.md#linux-x86_64-2422)
-for the draft/upload plan and protected signing steps. Linux uses distinct
-`lunden-manifest-linux-x64.json` / `lunden-manifest-linux-x64-test.json` assets and
-requires explicit `platform: "linux-x64"` inside the signed bytes. Missing platform
-means the already published Windows v1 format only. New readers reject the other
-platform before payload downloads, activation or offline launch. Windows assets
-and Linux assets cannot be mixed by content-only manifest reuse. Release promotion
-must carry every previously published platform/channel pair, so introducing Linux
-cannot silently remove Windows (or a later Windows release remove Linux).
-
-Linux installs under the platform-specific `Programs/Lunden-linux-x64` (or test)
-subdirectory of .NET's local application-data directory. `Saved`/user data remains
-outside versioned game trees. The updater retains the existing atomic complete-tree
-activation, retries, SHA256 checks, pending-start rollback and previous version.
-ELF x86_64 executables get signed-manifest-declared Unix execute bits; offline
-verification checks hashes and those bits before launch. A release requiring a
-newer Linux launcher stops before game activation and requests the official new
-launcher; Windows' Authenticode self-update/helper path is never invoked on Linux.
-Linux setup dialogs, desktop registration and automatic launcher self-replacement
-are not supplied by this implementation.
-
-**Actual build and startup (2026-11-28):** clean published source
-`84e35c47e5b358cea4eedc4e37d77fbd0cd42948` produced app0.3.0/content20:
-5807 cooked packages,6496 shader jobs, successful Shipping archive and UAT/outer0.
-The content-only build required no separately installed native compiler SDK.
-The editor-only installation first needed43 exact original Epic ZIP
-`Engine/Intermediate/ScriptModules` records restored for UAT. During staging on
-DrvFS, one readonly supplier `TessellationTable.bin` temporarily needed owner-write;
-its original bytes and555 mode were restored after the same build completed.
-See the [build and raw client evidence](../verification/2422/README.md).
-
-The actual packaged client rendered the START pilot and Swedish welcome menu
-under WSLg with explicitly selected CPU Vulkan/SM5, then closed with game/outer0.
-A normal `GameUserSettings.ini` using `FullscreenMode=2` produced an actual640×360
-window; the existing borderless mode1 instead used2560×1440 even with `-nohighdpi`.
-The test profile also used `sg.ResolutionQuality=50`; this is an own-window size
-proof, not a full-resolution measurement of every internal rendering stage.
-Software Vulkan, SM5 and reduced graphics are diagnostic development settings;
-they do not establish ordinary-GPU performance or VulkanSM6/Lumen/VSM parity.
-A normal physical Linux GPU and the current Windows build remain untested here.
-The required graphics/driver features must be present; WSL software Vulkan success
-is not a statement of minimum game requirements.
-
-Local source-bound protocol/fixture checks cover official-format signatures,
-wrong platforms, bad payloads, execute bits, rollback/saves, archive validation
-and Node-to-C# manifests. Linux CI passed; an unchanged Windows process fixture
-failed after memory-resource errors, separately tracked in#2501, with no proven
-Linux-caused regression. The existing Windows installer and signed manifests are
-retained byte-exact fromv0.2.0 in the Linux release.
-This is original-only Unreal work; no public web/downstream port applies.
-
-**Published Linux beta0.3.0:** [official release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.0).
-Download `Lunden-linux-x64`, make it executable and run it (a new Linux release updates the link in README and in
-the web splash in `index.html`, #2802; `tools/splashtest.cjs` checks that they match):
-
-```sh
-chmod +x Lunden-linux-x64
-./Lunden-linux-x64
-```
-
-The launcher installs the signed Linux game; players need neither Unreal Engine
-nor .NET installed. Linux stable/test manifests were signed in protected signing
-runs46120371458/46120373175. Promotion run46121486570 verified the complete
-Windows/Linux stable/test channel union and every declared downloadable object's
-size/hash before marking the release latest. The original Windows0.2.0 installer,
-launcher and signed manifests remain unchanged. Actual reduced-graphics WSLg
-images and the official-key launcher dry-run are recorded in the verification
-directory; no ordinary physical-GPU or current Windows runtime pass is claimed.
-
-The actual public-production updater subsequently downloaded and activated all13
-Linux file mappings (847641647 bytes), verified every hash/mode and preserved a
-save sentinel when applying the same release again without network. Its private
-harness explicitly called Confirm; game-start confirmation and a second real
-release rollback were not simulated as successful. See the
-[actual installation evidence](../verification/2422/production-install/proof.json).

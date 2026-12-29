@@ -8,8 +8,7 @@ import { readVerifiedManifest, verifyPublicReleaseManifests } from './verify-pub
 const repo = 'solwation/lunden-3d-apartment';
 const api = 'https://api.github.com/repos/' + repo + '/releases';
 const tags = /^(?:(?:app-)?v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)|content-(?:0|[1-9]\d*))$/;
-const channels = { stable: 'lunden-manifest.json', test: 'lunden-manifest-test.json',
-  'linux-stable': 'lunden-manifest-linux-x64.json', 'linux-test': 'lunden-manifest-linux-x64-test.json' };
+const channels = { stable: 'lunden-manifest.json', test: 'lunden-manifest-test.json' };
 
 async function metadata(endpoint, optional = false) {
   const response = await fetch(api + endpoint, { headers: { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' }, redirect: 'error', credentials: 'omit' });
@@ -42,6 +41,9 @@ async function snapshot(tag) {
       candidate.draft !== false || candidate.prerelease !== false || !candidate.published_at)
     throw Error('The selected tag must identify an already published full release.');
   const files = await assets(candidate.id);
+  // Older releases may have additional channels. Never publish them again via latest.
+  if ([...files.keys()].some(name => /^lunden-(?:manifest-linux-x64(?:-test)?\.json(?:\.sig)?|linux-x64)$/i.test(name)))
+    throw Error('Cannot promote a release containing retired Linux assets.');
   const previous = latest?.id === candidate.id ? files : latest ? await assets(latest.id) : new Map();
   const required = [];
   for (const [channel, name] of Object.entries(channels)) {
@@ -103,11 +105,6 @@ async function latestFullRelease() {
   return latest;
 }
 
-function manifestTarget(entry) {
-  if (entry.startsWith('linux-')) return { channel: entry.slice(6), platform: 'linux-x64' };
-  return { channel: entry, platform: 'win-x64' };
-}
-
 async function downloadPair(tag, files, name, missing = 'Missing published asset ') {
   for (const required of [name, name + '.sig']) {
     if (files.get(required)?.state !== 'uploaded') throw Error(missing + required);
@@ -128,15 +125,14 @@ export async function currentStableManifest(publicKey) {
 /** Download exact signed pairs to carry from a single public release, without fetching payloads. */
 export async function fetchUnchangedManifests(replace, publicKey) {
   if (!replace.length || replace.some(channel => !Object.hasOwn(channels, channel)))
-    throw Error('Specify --replace stable, test, linux-stable or linux-test for each channel being updated.');
+    throw Error('Specify --replace stable or test for each channel being updated.');
   const latest = await latestFullRelease();
   const files = await assets(latest.id);
   const pairs = new Map();
   for (const [key, name] of Object.entries(channels)) {
     if (replace.includes(key) || !hasChannel(files, name)) continue;
     const { manifest, signature } = await downloadPair(latest.tag_name, files, name);
-    const { channel, platform } = manifestTarget(key);
-    readVerifiedManifest(manifest, signature, publicKey, channel, platform);
+    readVerifiedManifest(manifest, signature, publicKey, key);
     pairs.set(name, manifest);
     pairs.set(name + '.sig', signature);
   }
@@ -151,7 +147,7 @@ export async function checkRelease(tag, publicKey) {
   const manifests = [];
   for (const key of state.required) {
     const { manifest: bytes, signature } = await downloadPair(tag, state.files, channels[key]);
-    manifests.push({ bytes, signature, ...manifestTarget(key) });
+    manifests.push({ bytes, signature, channel: key });
   }
   const result = await verifyPublicReleaseManifests(manifests, publicKey);
   console.log(`Verified ${tag} (${state.required.join(', ')}): ${result.objects} unique objects, ${result.bytes} bytes.`);

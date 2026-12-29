@@ -96,7 +96,7 @@ def capture():
             name = v["id"] + (f"-{shot['name']}" if shot["name"] else "")
             target = OUTPUT / (name + ".png")
             expected = viewport_capture.request(game, target, pc)
-            limit = time.monotonic() + (90 if expected else 30)  # Linux native redraw may compile shaders first.
+            limit = time.monotonic() + (90 if expected else 30)  # Native redraw may compile shaders first.
             while time.monotonic() < limit:
                 yield
                 if target.is_file() and target.stat().st_size > 32:

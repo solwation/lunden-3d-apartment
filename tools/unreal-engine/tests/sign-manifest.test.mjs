@@ -26,6 +26,21 @@ const manifestFor = channel => Buffer.from(JSON.stringify({ formatVersion: 1, ch
   launcher: { version: '0.1.0', ...file } }));
 const manifest = manifestFor('test');
 
+test('only Windows manifests can be signed, including older v1 manifests without platform', () => {
+  const explicit = platform => Buffer.from(JSON.stringify({ ...JSON.parse(manifest), platform }));
+  assert.equal(signManifest(explicit('win-x64'), privatePem, pem, 'test').length, 64);
+  assert.throws(() => signManifest(explicit('linux-x64'), privatePem, pem, 'test'), /platform/i);
+  assert.throws(() => signManifest(manifest, privatePem, pem, 'test', 'linux-x64'), /platform/i);
+  const mixed = JSON.parse(manifest);
+  mixed.content.packages[0].files[0].path = 'Lunden/Binaries/linux/program';
+  assert.throws(() => signManifest(Buffer.from(JSON.stringify(mixed)), privatePem, pem, 'test'), /Linux files/);
+  for (const executable of [true, false, null]) {
+    const hybrid = JSON.parse(manifest);
+    hybrid.app.files[0].executable = executable;
+    assert.throws(() => signManifest(Buffer.from(JSON.stringify(hybrid)), privatePem, pem, 'test'), /executable|Linux/);
+  }
+});
+
 test('produce the launcher format: 64 raw P1363 bytes over the exact manifest bytes', () => {
   const signature = signManifest(manifest, privatePem, pem, 'test');
   assert.equal(signature.length, 64);
@@ -160,6 +175,14 @@ test('refuse the latest release, an existing .sig, a changed asset, a foreign si
     await assert.rejects(uploadSignature({ ...fetched, signature, publicKey: pem, token }), /changed after it was fetched/);
     assert.deepEqual(writes(), []);
   });
+  await t.test('channel mismatch between the fetched bytes and the upload target', async t => {
+    const { writes } = api(t);
+    const fetched = await fetchManifest({ tag: 'content-13', asset: 'lunden-manifest-test.json', token });
+    const signature = signManifest(fetched.bytes, privatePem, pem, 'test');
+    fetched.state.asset = 'lunden-manifest.json';
+    await assert.rejects(uploadSignature({ ...fetched, signature, publicKey: pem, token }), /Wrong release channel/);
+    assert.deepEqual(writes(), []);
+  });
   await t.test('signature from another key', async t => {
     const { writes } = api(t);
     const fetched = await fetchManifest({ tag: 'content-13', asset: 'lunden-manifest-test.json', token });
@@ -169,7 +192,8 @@ test('refuse the latest release, an existing .sig, a changed asset, a foreign si
   });
   await t.test('asset name, tag and duplicate drafts', async t => {
     const { state } = api(t);
-    await assert.rejects(fetchManifest({ tag: 'content-13', asset: 'other.json', token }), /manifest asset/);
+    for (const asset of ['other.json', 'lunden-manifest-linux-x64.json', 'lunden-manifest-linux-x64-test.json'])
+      await assert.rejects(fetchManifest({ tag: 'content-13', asset, token }), /manifest asset/);
     await assert.rejects(fetchManifest({ tag: 'main', asset: 'lunden-manifest-test.json', token }), /content-N/);
     state.releases.push({ id: 9, tag_name: 'content-13', draft: true });
     await assert.rejects(fetchManifest({ tag: 'content-13', asset: 'lunden-manifest-test.json', token }), /exactly one release/);

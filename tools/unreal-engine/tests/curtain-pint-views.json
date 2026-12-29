@@ -1,0 +1,10 @@
+{
+ "note": "#3096: L1007's printed curtains and the summer pints by day, as surface-views.json: at = [x, z], to = [x, height over the eye's ground, z] in web metres, feet = the floor's height.",
+ "size": [960, 600],
+ "views": [
+  {"name": "curtain-kitchen", "at": [3.9, 3.0], "to": [3.9, 2.4, 0.5]},
+  {"name": "curtain-living", "at": [2.9, 8.8], "to": [3.4, 1.2, 12.1]},
+  {"name": "curtain-bedroom1", "at": [3.9, 3.4], "feet": 3.25, "to": [3.9, 1.5, 0.6]},
+  {"name": "summer-pints", "at": [4.14, 13.4], "to": [4.14, 0.45, 14.24]}
+ ]
+}

@@ -1,6 +1,6 @@
 """#2469: real PIE native screenshot dimensions (stage in Content/Python).
 
-Run through run-linux.py --render; only engine basic shapes are needed.
+Run with run-tests.ps1 -WithRhi and LUNDEN_VIEWPORT_SIZE=640x360.
 LUNDEN_VIEWPORT_FIXTURE_OUTPUT optionally selects a new empty evidence directory.
 """
 import json

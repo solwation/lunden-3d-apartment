@@ -84,6 +84,16 @@ async function main() {
           if (name === 'desktop') await dialog.locator('.card').screenshot({path: path.join(out, 'desktop-menu.png')});
         }
         preview = true;
+        // #3420: the splash must pick up the same next-release link as Settings.
+        if (name === 'desktop') {
+          const splash = new URL(base);
+          splash.searchParams.set('splash', '');
+          await page.goto(splash.href, {waitUntil: 'domcontentloaded'});
+          const download = page.locator('[data-splash-get]');
+          assert.ok(await download.isVisible());
+          assert.equal(await download.getAttribute('href'), example);
+          assert.equal(await page.locator('[data-splash-help]').getAttribute('href'), helpUrl);
+        }
         const ready = new URL(base);
         ready.searchParams.set('test', 'lazy'); // Keep the normal settings UI; skip continuous drawing behind its opaque card.
         await page.goto(ready.href, {waitUntil: 'domcontentloaded'});

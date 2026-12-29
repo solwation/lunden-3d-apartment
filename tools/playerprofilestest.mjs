@@ -81,3 +81,17 @@ test('early reload cover reads only the selected profile resume record', async (
   open().session.setItem('lunden.session', JSON.stringify({mode:'touch',ts:Date.now()}));
   assert.equal(run(),true,'new player own session is found before imports');
 });
+
+test('#3421 the mirror preference follows the avatar, including deletion', async () => {
+  const { local, open } = setup();
+  const a = open(), id = a.create('Olof W');
+  a.local.setItem('lunden.avatar.faceChoice', 'legacy');
+  a.select(id);
+  const b = open();
+  assert.equal(b.local.getItem('lunden.avatar.faceChoice'), null);
+  b.local.setItem('lunden.avatar.faceChoice', 'second');
+  assert.equal(a.list().find(p => p.id === id).faceChoice, 'second');
+  await a.remove(id, async () => {});
+  assert.equal(local.getItem('lunden.player.' + id + '.avatar.faceChoice'), null);
+  assert.equal(a.local.getItem('lunden.avatar.faceChoice'), 'legacy');
+});

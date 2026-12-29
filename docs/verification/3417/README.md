@@ -13,7 +13,7 @@ Till vänster visas den första anslutningen från välkomstmeddelandet. Till h�
 visas den andra, där en uppdatering kommer efter välkomstmeddelandet. Kameran
 följer huvudet så att det går att jämföra ansiktet. Längden mäts separat.
 
-![Anna före ändringen](before/anna.png)
+![Anna före ändringen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/5ab9ba545fd8969e683bb6efefa3bd08b3ee08a1/docs/verification/3417/before/anna.png)
 ![Anna efter ändringen](portrait-0.png)
 
 ## Samma fyra profiler i Windows och på webben

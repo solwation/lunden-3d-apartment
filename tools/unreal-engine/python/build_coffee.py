@@ -253,6 +253,10 @@ def refill_broken(bp):
     collision): opening the cabinet brings it back to its shelf spot, empty and shown (the web takes a spare cup)."""
     me = pp.class_path(PATH)
     g, _ = pp.function(bp, "RefillBroken")
+    # #3419. The furniture switch temporarily disables collision on every
+    # cup. While it is off, opening the fixed cupboard must leave them alone.
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.op("Not_PreBool", A=g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")))
     cup, index, _ = g.loop(g.get("Cups"))
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=cup))
     g.branch(g.op("Not_PreBool", A=g.pure("Actor:GetActorEnableCollision", target=cup)))

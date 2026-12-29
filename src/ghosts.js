@@ -19,8 +19,8 @@ import { AVATAR_GAZE, SCOOTER, SCOOTER_GHOST } from './config.js';
 import { makesSteps, strideFor } from './spatialsound.js';
 import { newPlayback, receive, playStep } from './ghostinterp.js'; // #2139
 import { GHOST_PLAYBACK as PLAY } from './config.js';
-import { sessionStartLook } from './olofname.js';
-import { GHOSTS as G, COMBAT, AVATAR, AVATAR_CROUCH, AVATAR_MOTION as MOTION, CHAT, SWIM, encodeAvatarLook, outerValue, encodeAvatarWireLook, decodeAvatarLook, splitAvatarCode, playerBodySegment } from './config.js';
+import { sessionStartLook, playerLook } from './olofname.js';
+import { GHOSTS as G, COMBAT, AVATAR, AVATAR_CROUCH, AVATAR_MOTION as MOTION, CHAT, SWIM, encodeAvatarLook, outerValue, encodeAvatarWireLook, splitAvatarCode, playerBodySegment } from './config.js';
 import { Avatar, armTarget, swimLineFar } from './avatar.js';
 import { aheadSample } from './avatarjump.js'; // #2140
 const finiteOr = (h) => (Number.isFinite(h) ? h : NaN); // (no ground under the feet, e.g. in the stairwell: unknown, not infinitely high)
@@ -179,7 +179,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     if (av && typeof ax === 'string') av += ax; // #1138: the face extension beside the digits
     if (av && av !== this.avatarCode) {
       this.avatarCode = av;
-      this.setAvatarLook(decodeAvatarLook(av, this.id));
+      this.setAvatarLook(playerLook(this.name, av, this.id));
     }
     this.pump = pumpWire(bp); this.avatar.setPump(this.pump);
     this.score = badgeScore(score);
@@ -686,7 +686,7 @@ export class Ghosts {
     Object.assign(this, { scene, camera, name, state, active, weapon, score, onHit, onHurt, mirrored, mine: null, myGhost: null, rules: null, ws: null, me: null, others: new Map(), sent: null, prev: null,
       lastSent: 0, lastBeat: 0, outbox: [], shots: 0, dropped: 0, greetAt: -1e9, greetsSeen: 0, lastMove: -Infinity, retryAt: 0, backoff: 0, openedAt: 0, connects: 0, messages: 0, resends: 0, resent: null, stateAt: 0 });
     const savedAv = (() => { try { return localStorage.getItem('lunden.avatar'); } catch { return null; } })();
-    this.myLook = sessionStartLook(this.name(), savedAv, this.name(), month); // #2218: an "Olof" name starts as Olof's look
+    this.myLook = sessionStartLook(this.name(), savedAv, this.name(), month); // #2218: an explicit mirror choice can override Olof's default
     if (!savedAv && this.name()) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(this.myLook)); } catch { /* visit-only */ } }
     this.avatarCode = encodeAvatarWireLook(this.myLook);
     this.sentAv = null;
@@ -823,7 +823,7 @@ export class Ghosts {
     if (id === this.me) return null;
     let g = this.others.get(id);
     if (!g && this.others.size < G.max) {
-      const look = av ? decodeAvatarLook(av, id) : null;
+      const look = av ? playerLook(name, av, id) : null;
       g = new Ghost(this.group, id, name, false, look); g.ground = this.ground; g.seatFloor = this.seatFloor; // #2015: the feet follow the stairs / slope; #2158 a seat's floor
       g.shooterAt = (me, at) => this.shooterFor(me, at); // #2167
       g.onAvatar = (av) => (this.far ??= new GhostFar(this.group)).adopt(av); g.onAvatar(g.avatar); // #1966: its body fades into the shared far figure
@@ -831,7 +831,7 @@ export class Ghosts {
       this.others.set(id, g);
     } else if (g && av && av !== g.avatarCode) {
       g.avatarCode = av;
-      g.setAvatarLook(decodeAvatarLook(av, id));
+      g.setAvatarLook(playerLook(g.name, av, id));
     }
     return g ?? null;
   }

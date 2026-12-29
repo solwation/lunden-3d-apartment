@@ -4,7 +4,7 @@
    the web customizer's own setter and encoder, avatar-looks.mjs), and ChoiceValue reads every chosen value back.
 2. Play (PIE on L_Lunden, save slot set aside by save_isolation): the Utseende menu opens through the UI's own
    OpenExtension; from the samples' "everything at once" code, every one of the 51 choices is stepped with the menu's
-   own PartNext and ValueNext (what the › buttons call) to the sample's value. After each choice the player's figure wears exactly
+   own face list or PartNext and ValueNext (what the › buttons call) to the sample's value. After each choice the player's figure wears exactly
    the web-checked code of that step, and the save holds it. StepPart wraps round the list. #2348: the final look's jacket
    (worn by the weather) is on the mirror figure while the menu is open, indoors too, and off takeOffDelay s after Klar.
 3. The final code on every figure: the own first-person body (BP_LundenMirror.FirstPersonRest), the mirror's figure,
@@ -131,7 +131,7 @@ def peer_row(frame, feet, yaw):
     f = list(frame)
     f[3:6] = [f"{v:.2f}" for v in (feet.x, feet.y, feet.z)]
     f[6] = f"{yaw:.2f}"
-    return "1\tself\n" + "\t".join(["other", "Avatarprov", *f[2:9], "0", *f[9:]])
+    return "1\tself\n" + "\t".join(["other", "Olofprov", *f[2:9], "0", *f[9:]])
 
 
 def menu_picture(game, controller):
@@ -232,19 +232,26 @@ def run():
         menu.get_editor_property("CodeBox").set_text(samples[0]["code"])
         require(menu.call_method("Apply") and look.get_editor_property("LookCode") == samples[0]["code"], "The start code was not applied")
         keys = menu.get_editor_property("ChoiceKeys")
-        require(list(keys) == [c["key"] for c in LOOKS["choices"]], f"The menu's choices are not avatar-looks.json's: {list(keys)}")
+        require(list(keys) == [c["key"] for c in LOOKS["choices"] if c["key"] != "face"], f"The menu's choices are not avatar-looks.json's: {list(keys)}")
         steps, texts = [], []
         for i, s in enumerate(samples):
-            if i:
-                menu.call_method("PartNext")  # the › of the part row
-            require(menu.get_editor_property("Choice") == i, f"PartNext did not reach choice {i}")
-            count = len(LOOKS["choices"][i]["values"])
-            clicks = 0
-            while look.call_method("ChoiceValue", (s["choice"],)) != s["value"] and clicks <= count + 1:
-                menu.call_method("ValueNext")
-                clicks += 1
+            if s["choice"] == "face":
+                button = menu.get_editor_property("BtnFace" + str(s["value"]))
+                button.get_editor_property("on_clicked").broadcast()
+                clicks = 1
+                part, value = "Ansikte", str(button.get_content().get_text())
+            else:
+                index = list(keys).index(s["choice"])
+                for _ in range(index - menu.get_editor_property("Choice")):
+                    menu.call_method("PartNext")
+                require(menu.get_editor_property("Choice") == index, f"PartNext did not reach choice {index}")
+                count = len(LOOKS["choices"][i]["values"])
+                clicks = 0
+                while look.call_method("ChoiceValue", (s["choice"],)) != s["value"] and clicks <= count + 1:
+                    menu.call_method("ValueNext")
+                    clicks += 1
+                part, value = (str(menu.get_editor_property(n).get_content().get_text()) for n in ("BtnPartText", "BtnValueText"))
             code = look.get_editor_property("LookCode")
-            part, value = (str(menu.get_editor_property(n).get_content().get_text()) for n in ("BtnPartText", "BtnValueText"))
             texts.append(f"{part}: {value}")
             steps.append({"choice": s["choice"], "value": s["value"], "clicks": clicks, "code": code, "want": s["result"], "label": value})
             require(code == s["result"], f"After {s['choice']} = {s['value']} ({clicks} clicks) the figure wears {code}, the web {s['result']}")
@@ -289,6 +296,9 @@ def run():
                                      "The stock peer receiver did not spawn a figure")
         peer = remote.get_component_by_class(u.ChildActorComponent).get_editor_property("child_actor")
         yield from wait(game, .8)
+        # #3421: a peer called Olofprov chose an ordinary face. The name alone cannot force a portrait.
+        head = look_of(peer).get_editor_property("PortraitMesh").get_skeletal_mesh_asset()
+        require("s9" not in final and head.get_name() == "SKM_LundenAvatarPortrait", "Olofprov lost the selected face")
         bodies = {"ownBody": state(first), "mirror": state(mirrored), "peer": state(peer)}
         bodies["rules"] = rule_pieces(look)
         result["final"] = {"code": final, "frameCode": frame[2], **bodies}

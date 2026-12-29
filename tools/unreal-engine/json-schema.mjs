@@ -1,5 +1,5 @@
 // A small JSON Schema validator for the shared/schema/*.json contracts (#2245), so checks run with plain Node and no
-// dependencies. Supports exactly the keywords those schemas use: type (incl. arrays and "integer"), const, enum,
+// dependencies. Supports boolean schemas and the keywords those schemas use: type (incl. arrays and "integer"), const, enum,
 // required, properties, additionalProperties (boolean or schema), items, minItems, maxItems, minimum, maximum,
 // pattern, maxLength and local $ref ("#/$defs/…"). Unknown keywords (title, description, $id …) are ignored.
 
@@ -8,9 +8,13 @@ const isType = (v, t) => (t === 'integer' ? Number.isInteger(v) : t === 'number'
 
 /** Errors of `value` against `schema` (root schema `root` for $ref), as ["<path>: <message>", …]; [] = valid. */
 export function validate(value, schema, root = schema, at = '$', errors = []) {
+  if (typeof schema === 'boolean') {
+    if (!schema) errors.push(`${at}: forbidden by schema`);
+    return errors;
+  }
   if (schema.$ref) {
     const target = schema.$ref.replace(/^#\//, '').split('/').reduce((o, k) => o?.[k], root);
-    if (!target) { errors.push(`${at}: unresolved $ref ${schema.$ref}`); return errors; }
+    if (target === undefined) { errors.push(`${at}: unresolved $ref ${schema.$ref}`); return errors; }
     return validate(value, target, root, at, errors);
   }
   if (schema.type) {
@@ -30,13 +34,13 @@ export function validate(value, schema, root = schema, at = '$', errors = []) {
   if (Array.isArray(value)) {
     if (schema.minItems !== undefined && value.length < schema.minItems) errors.push(`${at}: fewer than ${schema.minItems} items`);
     if (schema.maxItems !== undefined && value.length > schema.maxItems) errors.push(`${at}: more than ${schema.maxItems} items`);
-    if (schema.items) value.forEach((v, i) => validate(v, schema.items, root, `${at}[${i}]`, errors));
+    if (schema.items !== undefined) value.forEach((v, i) => validate(v, schema.items, root, `${at}[${i}]`, errors));
   }
   if (typeOf(value) === 'object') {
     for (const k of schema.required ?? []) if (!(k in value)) errors.push(`${at}: missing required "${k}"`);
     const props = schema.properties ?? {};
     for (const [k, v] of Object.entries(value)) {
-      if (props[k]) validate(v, props[k], root, `${at}.${k}`, errors);
+      if (Object.hasOwn(props, k)) validate(v, props[k], root, `${at}.${k}`, errors);
       else if (schema.additionalProperties === false) errors.push(`${at}: unexpected property "${k}"`);
       else if (typeof schema.additionalProperties === 'object') validate(v, schema.additionalProperties, root, `${at}.${k}`, errors);
     }

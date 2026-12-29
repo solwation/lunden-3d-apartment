@@ -21,6 +21,7 @@ import player_parts as pp  # noqa: E402
 PATH = "/Game/Lunden/Save/WBP_LundenPlayers"
 LIB = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SPEC_TAG = "Lunden.SpecHash"
+NOTE = "Bytet startar om spelet. Varje spelare väljer själv om möblerna ska synas. Ljudet delas."
 ROWS = 8  # players shown (*guess*: the web lists every profile; a ninth is still kept and can be switched to after removal)
 FUNCTIONS = ("Refresh", "Pick", "Remove", "AddPlayer", "Done", "Restart")
 SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(pp.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
@@ -75,7 +76,7 @@ def tree(wbp):
         b = add(u.Button, name, "Panel")
         b.get_editor_property("slot").set_padding(u.Margin(0, 6, 0, 0))
         text(name + "Label", name, words)
-    text("Note", "Panel", "Ett byte startar om spelet som den valda spelaren. Inställningarna gäller alla.", 12).get_editor_property(
+    text("Note", "Panel", NOTE, 12).get_editor_property(
         "slot").set_padding(u.Margin(0, 10, 0, 0))
 
 
@@ -87,6 +88,10 @@ def build():
     if fresh:
         tree(wbp)
     else:  # Python cannot clear a widget tree: an existing one is kept, its graphs rebuilt
+        note = u.find_object(None, wbp.get_path_name() + ":WidgetTree.Note")
+        if not note:
+            raise RuntimeError("WBP_LundenPlayers: missing Note")
+        note.set_text(u.Text(NOTE))
         events = pp.GRAPH.get_graph_editor_by_name(wbp, "EventGraph")
         events.remove_nodes(list(events.list_all_nodes()))
         for f in FUNCTIONS:
@@ -187,7 +192,7 @@ def build():
         "KismetTextLibrary:Conv_TextToString", InText=g.pure("/Script/UMG.EditableTextBox:GetText", target=g.get("NameBox")))))
     named = g.op("SelectString", A="Anonym", B=typed, bPickA=g.pure("KismetStringLibrary:IsEmpty", InString=typed))
     made = g.node_of(LIB + ":CreatePlayer", Name=named)
-    g.run(LIB + ":SelectPlayer", Id=pp.out(made, "Id"))
+    g.branch(g.pure(LIB + ":SelectPlayer", result="Done", Id=pp.out(made, "Id")))
     g.run(me + "Restart")
 
     g, _ = pp.function(wbp, "Done")

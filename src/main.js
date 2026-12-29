@@ -3881,8 +3881,8 @@ applyBody(ghosts.myLook); handLook(ghosts.myLook);
 leaderboard.onNamed = (name) => {
   let saved;
   try { saved = localStorage.getItem('lunden.avatar'); } catch { /* storage blocked */ }
-  if (!saved || nameGetsOlofLook(name)) {
-    const look = resetLook(name, day.month);
+  if (!saved || nameGetsOlofLook(name) || ghosts.myLook.olofPortrait || ghosts.myLook.faceChoice != null) {
+    const look = saved ? sessionStartLook(name, saved, name, day.month) : resetLook(name, day.month);
     setMyLook(look);
     if (!saved) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(look)); } catch { /* visit-only */ } }
   }
@@ -3891,7 +3891,8 @@ setupAvatarCustomizer({
   getLook: () => ghosts.myLook,
   getDefaultLook: () => resetLook(leaderboard.name, day.month),
   keepLook: (lk) => keepOlofFace(leaderboard.name, lk), // #3401
-  fixedFields: () => fixedLookFields(leaderboard.name),
+  getName: () => leaderboard.name,
+  fixedFields: (lk) => fixedLookFields(leaderboard.name, lk),
   setLook: setMyLook,
   onOpen: () => {
     reading = true;

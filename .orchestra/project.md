@@ -265,44 +265,43 @@ filing more. The collectors are low priority and do not block #2327.
 
 ## Unreal release cadence
 
-This policy applies to the original project's signed stable channels for installed
-Unreal launchers on Windows and Linux x86_64 (#2510, #2513, user decisions 2026-11-28).
-After the Windows 0.2.14 release (#2657), batch verified, unreleased Unreal
-changes on `main` for a regular release roughly once a day per platform,
-measured from that platform's last stable promotion (user direction 2026-12-04).
+Only the original project's signed Windows x64 launcher and game are in scope.
+Linux players use the web version (user, 2026-12-29, #3420). Supersede older Linux
+Unreal instructions in open issues, including release checks and platform carry-forward.
+Keep WSL and Ubuntu available as hosts for development and CI.
+
+Batch verified, unreleased Unreal changes on `main` for a regular Windows release
+roughly once a day after the last stable promotion (#2657, user direction 2026-12-04).
 Publish when the daily update is due and a verified candidate is available.
 A verified critical bug fix can trigger an earlier release.
 
 At session start or resume, after an Unreal delivery, whenever the implementation queue
-drains, and at idle polls, the conductor compares each platform's installed stable channel
-with the verified Unreal changes on `main`. Read `lunden-manifest.json` for Windows and
-`lunden-manifest-linux-x64.json` for Linux on GitHub latest. Find each payload's promotion
-time and exact source revision in its release record. Carrying a platform's payload into
-a newer GitHub release leaves its daily check tied to the last update of that payload.
+drains, and at idle polls, the conductor compares the installed Windows stable channel
+with verified Unreal changes on `main`. Read `lunden-manifest.json` on GitHub latest.
+Find the payload's promotion time and exact source revision in its release record.
+Carrying the Windows payload into a newer GitHub release leaves its daily check tied to the last update of that payload.
 Check existing release issues and conductor status for an active candidate. Review
 the delivered issues or changelog for unreleased changes and any critical bug fix.
 Record the last published revision, why a release is due or what blocks it, and the
-next action per platform in session status. Run these checks inside active sessions
+next action in session status. Run these checks inside active sessions
 on the existing polls.
 
-When due, create or reuse an original release issue covering the platform or platforms
-being updated. Start it when a release owner and slot are available. Record the
-owner/session, trigger, exact candidate SHA, and links in the issue and session status.
+When due, create or reuse an original release issue for Windows. Start it when a release owner
+and slot are available. Record the owner/session, trigger, exact candidate SHA, and links in the issue and session status.
 Re-read both before starting. If two sessions claim a release for the same platform
 concurrently, the earliest valid claim owns it. A waiting release keeps its concrete
 blocker visible and is checked again at the next poll or delivery. A due, startable
 release counts as work before idle or final exit. Respect an explicit session scope
 or deferral.
 
-Pin a green `main` SHA in a separate release checkout. Build and sign each platform's
-candidate from its pinned checkout. On both platforms, reuse an export from a successful
+Pin a green `main` SHA in a separate release checkout. Build and sign the Windows
+candidate from its pinned checkout. Reuse an export from a successful
 CI run on an earlier revision when [`check-export.mjs`](../tools/unreal-engine/check-export.mjs)
 validates the export and confirms that its canonical source hash matches the pinned
 checkout. Otherwise regenerate the export. Verify each built release in the matching
-signed test channel before promoting it to that platform's signed stable channel.
+signed test channel before promoting it to the signed stable channel.
 End the trial start's game by closing its window, not by killing it: a forced end sends a
 `game-exit` crash report ([#3316](../docs/development/unreal.md#crash-reports-from-the-launcher-2360-2711)).
-Release platforms together when both are ready, or release a ready platform independently.
 Development and integration can continue on other revisions while a release runs.
 
 The release issue provides a single release owner from build through publication or a
@@ -312,15 +311,15 @@ release the slot when the engine process ends so other work can use it during up
 signing and promotion. `release.ps1` serializes shared Windows staging with its existing
 `Local\Lunden-release-BuildCookRun` mutex.
 
-GitHub has one latest pointer across both platforms and all channels. The release owner
+GitHub has one latest pointer for the Windows test and stable channels. The release owner
 follows the [existing signing and promotion procedure](../docs/development/unreal.md#promote-an-existing-release-to-latest)
 and its GitHub Actions concurrency group. For each promotion, retain the exact signed
-manifest and signature bytes for every unchanged platform and channel using the
+manifest and signature bytes for each unchanged Windows channel using the
 [channel carry-forward tool](../tools/unreal-engine/manifests.md#carry-unchanged-channels-into-a-new-release-2511).
 Use the current latest release as the baseline. If another release becomes latest
 before promotion, recheck the baseline, carry forward the current unchanged pairs and
 verify the candidate again. Record the promoted revision, version, time, verification
-and release link for each updated platform.
+and release link for Windows.
 
 ## Integration handoffs
 
@@ -413,7 +412,7 @@ the marker leaves with the checkout.
 
 Old build folders are pruned as routine, not when the disk is already full (user, 2026-12-26; #3337).
 Every orchestra on every computer does this, including other sessions' conductors and workers on
-the Surface, the Linux build PC and cloud sessions, with
+the Surface, WSL and cloud sessions, with
 [`tools/unreal-engine/prune-buildroot.py`](../tools/unreal-engine/prune-buildroot.py). The script finds the build roots itself
 (`/mnt/c/LundenBuilds`, `/mnt/d/LundenBuilds`, `~/LundenBuilds`, or `LUNDEN_BUILD_ROOTS`), prints the free
 space per root, and says "nothing to do" where no root exists.

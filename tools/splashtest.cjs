@@ -1,7 +1,7 @@
 // #2802: the splash before the web game. Checks, on the real index.html with ?splash (a plain visit shows it too; any
 // other URL parameter goes straight to loading): nothing of the game (main.js, config.js) is fetched before
-// "Spela online"; the download suggested follows the platform (Windows setup / Linux launcher, the other one linked);
-// the Linux link matches README; the graphics choice is saved in src/quality.js's keys and preselected on the next
+// "Spela online". Only Windows offers a download (#3420), matching the stable setup in README and Settings.
+// The graphics choice is saved in src/quality.js's keys and preselected on the next
 // visit; another URL parameter goes straight to loading. Optional OUTDIR gets screenshots. Usage:
 //   tools/browsertest.sh node tools/splashtest.cjs [http://localhost:8137 | http://lunden.test (served from disk)] [OUTDIR]
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
@@ -25,7 +25,9 @@ const UA = {
 (async () => {
   if (out) fs.mkdirSync(out, { recursive: true });
   const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
-  const readmeLinux = readme.match(/\(https:\/\/[^)]*\/Lunden-linux-x64\)/)?.[0].slice(1, -1);
+  const setup = readme.match(/\]\((https:\/\/github\.com\/solwation\/lunden-3d-apartment\/releases\/download\/[^)]+-win-x64\.exe)\)/)?.[1];
+  assert.ok(setup, 'README links to the stable Windows setup');
+  assert.doesNotMatch(readme, /Lunden-linux-x64|#linuxversionen-av-lunden/i);
   const browser = await kit.launch();
   try {
     for (const os of ['windows', 'linux', 'mac']) {
@@ -38,16 +40,21 @@ const UA = {
       await page.waitForTimeout(600);
       assert.ok(await page.isVisible('#splash'), `${os}: splash visible`);
       assert.deepEqual(game, [], `${os}: no game module before Spela online`);
-      const get = await page.$eval('[data-splash-get]', a => ({ href: a.href, text: a.textContent }));
-      const alt = await page.$$eval('[data-splash-alt] a', as => as.map(a => a.href));
-      const linux = [get.href, ...alt].find(h => h.endsWith('Lunden-linux-x64'));
-      assert.equal(linux, readmeLinux, `${os}: Linux link matches README`);
-      if (os === 'windows') { assert.match(get.href, /-win-x64\.exe$/); assert.match(get.text, /Windows/); assert.ok(alt.some(h => h.endsWith('Lunden-linux-x64'))); }
-      if (os === 'linux') { assert.match(get.href, /Lunden-linux-x64$/); assert.match(get.text, /Linux/); assert.ok(alt.some(h => /-win-x64\.exe$/.test(h))); }
-      if (os === 'mac') assert.ok(alt.some(h => /-win-x64\.exe$/.test(h)) && alt.some(h => h.endsWith('Lunden-linux-x64')), 'mac: both offered');
+      assert.ok(await page.isVisible('[data-splash-play]'), os + ': Spela online');
+      assert.equal(await page.getAttribute('[data-q="auto"]', 'aria-checked'), 'true', 'Auto by default');
+      assert.equal(await page.isVisible('.splash-dl'), os === 'windows', os + ': Windows-only download');
+      assert.equal(await page.locator('a[href*="linux" i]').count(), 0, 'no Linux download or help link');
+      assert.doesNotMatch(await page.innerText('#splash'), /Linux/i);
+      if (out) await page.screenshot({ path: `${out}/splash-${os}.png` });
       if (os === 'windows') {
-        assert.equal(await page.getAttribute('[data-q="auto"]', 'aria-checked'), 'true', 'Auto by default');
-        if (out) await page.screenshot({ path: `${out}/splash-windows.png` });
+        const get = page.locator('[data-splash-get]');
+        assert.equal(await get.getAttribute('href'), setup);
+        assert.equal(await page.getAttribute('a.menu-btn.windows-only', 'href'), setup);
+        assert.match(await get.innerText(), /Windows/);
+        const help = page.locator('[data-splash-help]');
+        assert.equal(await help.getAttribute('href'), 'https://github.com/solwation/lunden-3d-apartment#windowsversionen-av-lunden');
+        assert.equal(await help.getAttribute('target'), '_blank');
+        assert.match(await help.getAttribute('rel'), /\bnoopener\b/);
         await page.click('[data-q="1"]');
         await page.click('[data-splash-play]');
         await page.waitForFunction(() => !document.documentElement.classList.contains('splash'));
@@ -83,12 +90,19 @@ const UA = {
         await page.evaluate(() => sessionStorage.clear());
         await page.goto(`${base}/?v=abc1234&_update=1`);
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'the update reload (?v=&_update=) still shows the splash');
+      } else {
+        assert.doesNotMatch(await page.innerText('#splash'), /ladda ned|Windows/i);
+        assert.equal(await page.locator('#splash a[href]').count(), 0);
+        const loading = page.waitForRequest(r => /src\/config\.js/.test(r.url()));
+        await page.click('[data-splash-play]');
+        await loading;
+        assert.equal(await page.isVisible('#splash'), false, os + ': online play starts');
       }
-      if (os === 'linux' && out) await page.screenshot({ path: `${out}/splash-linux.png` });
       assert.deepEqual(errors, [], `${os}: page errors`);
       await context.close();
     }
-    const phone = await browser.newContext({ viewport: { width: 412, height: 860 }, hasTouch: true, isMobile: true });
+    const phone = await browser.newContext({ viewport: { width: 412, height: 860 }, hasTouch: true, isMobile: true,
+      userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36' });
     await serve(phone);
     const p = await phone.newPage();
     await p.goto(`${base}/?splash&phone`);
@@ -96,7 +110,12 @@ const UA = {
     assert.equal(await p.isVisible('.splash-dl'), false, 'phone: no download');
     assert.ok(await p.isVisible('[data-splash-play]'), 'phone: Spela online');
     if (out) await p.screenshot({ path: `${out}/splash-phone.png` });
-    await p.close();
+    assert.doesNotMatch(await p.innerText('#splash'), /ladda ned|Windows|Linux/i);
+    assert.equal(await p.locator('#splash a[href]').count(), 0);
+    const loading = p.waitForRequest(r => /src\/config\.js/.test(r.url()));
+    await p.tap('[data-splash-play]');
+    await loading;
+    await phone.close();
     // #2806: an iPhone gets no Hög on the splash, and a saved Hög is lowered to Medel on Spela online
     const iphone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });

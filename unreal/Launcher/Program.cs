@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -16,7 +17,8 @@ internal static class Program
         var assembly = typeof(Program).Assembly;
         TaskDialog.Progress? window = null;
         try {
-            string platform = ReleasePlatform.Current;
+            if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
+                throw new PlatformNotSupportedException("Lunden kräver Windows x64.");
             var signer = SignerIdentity.Compiled;
             if (SelfUpdate.IsHelper(args)) return SelfUpdate.Finish(args, signer);
             string image = Environment.ProcessPath ?? throw new IOException("Startprogrammets sökväg saknas.");
@@ -37,14 +39,14 @@ internal static class Program
 
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string name = options.Channel == "test" ? "Lunden-Test" : "Lunden";
-            string root = Path.Combine(local, "Programs", platform == "linux-x64" ? name + "-linux-x64" : name);
+            string root = Path.Combine(local, "Programs", name);
             string userData = Path.Combine(local, name);
-            // #2711: bounded diagnostics when the game ends with an error (CrashReports.cs); none on Linux or when turned off
-            var crashes = options.NoCrashReports || !OperatingSystem.IsWindows() || options.DryRun ? null : new CrashReports(userData, options.Worker);
+            // #2711: bounded diagnostics when the game ends with an error (CrashReports.cs)
+            var crashes = options.NoCrashReports || options.DryRun ? null : new CrashReports(userData, options.Worker);
             // reports kept from an earlier offline or unreachable start go out now, beside the update check
             var earlier = crashes != null && !options.Offline ? crashes.Flush(TimeSpan.FromSeconds(10)) : null;
             using var http = new HttpClient {Timeout = TimeSpan.FromSeconds(20)};
-            var store = new UpdateStore(root, http, (path, file, stock) => StockRuntime.Verify(path, file, stock, signer), platform);
+            var store = new UpdateStore(root, http, (path, file, stock) => StockRuntime.Verify(path, file, stock, signer));
             // #2420: one progress dialog from the update check until the game window appears.
             if (Ui.Windowed && !options.DryRun) window = new TaskDialog.Progress("Startar " + SetupLayout.ProductName);
             var rate = new Ui.Rate();
@@ -52,7 +54,7 @@ internal static class Program
             store.Progress = (done, total) => window?.Set(fetching, rate.Describe(done, total, DateTime.UtcNow),
                 total > 0 ? done / (double)total : null);
             var cancelled = window?.Cancelled ?? default;
-            using var maintenance = options.DryRun || !OperatingSystem.IsWindows() ? null : SetupLayout.Current(options.Channel).MaintenanceLock();
+            using var maintenance = options.DryRun ? null : SetupLayout.Current(options.Channel).MaintenanceLock();
             using var lease = options.DryRun ? null : store.Lock();
             if (maintenance != null && image.Equals(SetupLayout.Current(options.Channel).Target, StringComparison.OrdinalIgnoreCase)) {
                 try {
@@ -68,14 +70,12 @@ internal static class Program
                         window?.Set("Söker efter uppdateringar", "", null);
                         byte[] bytes = await ReadManifestFile(http, options.Source, options.Channel, 4 * 1024 * 1024);
                         byte[] sig = await ReadManifestFile(http, SignatureSource(options.Source), options.Channel, 64);
-                        var release = ReleaseManifest.Read(bytes, sig, key, options.Channel, platform);
+                        var release = ReleaseManifest.Read(bytes, sig, key, options.Channel);
                         if (Version.Parse(release.App.MinLauncher) > Current) {
                             if (Version.Parse(release.Launcher.Version) < Version.Parse(release.App.MinLauncher))
                                 throw new InvalidDataException("Det annonserade startprogrammet är för gammalt.");
                             Console.WriteLine($"Nytt startprogram krävs: {release.Launcher.Version}.");
                             if (options.DryRun) return 0;
-                            if (platform == "linux-x64")
-                                throw new InvalidDataException("Hämta det nya Linux-startprogrammet från den officiella releasen innan spelet uppdateras.");
                             var launcher = new ReleaseFile("Lunden.exe", release.Launcher.Url, release.Launcher.Size,
                                 release.Launcher.Sha256, true);
                             string dir = Path.Combine(root, "staging", "launcher");
@@ -227,7 +227,7 @@ internal static class Program
                 var gameWindow = Task.CompletedTask;
                 Task? gameExit = null;
                 bool hasBridges = bridge != null || drawings != null || boards != null || news != null || todo != null || weather != null || cinema != null || reports != null;
-                if (result == 0 && game != null && (hasBridges || OperatingSystem.IsWindows())) {
+                if (result == 0 && game != null) {
                     gameExit = game.WaitForExitAsync();
                     gameWindow = WindowsGameWindow.Watch(game.Id, gameExit);
                 }
@@ -396,7 +396,7 @@ internal static class Program
             }
             if (channel is not ("test" or "stable")) throw new ArgumentException("Okänd uppdateringskanal.");
             if (worker != null && channel != "test") throw new ArgumentException("--worker gäller bara testkanalen.");
-            return new(source ?? Assets + ReleasePlatform.ManifestName(ReleasePlatform.Current, channel), channel, dry, offline, noCrash, worker);
+            return new(source ?? Assets + (channel == "test" ? "lunden-manifest-test.json" : "lunden-manifest.json"), channel, dry, offline, noCrash, worker);
         }
     }
 }

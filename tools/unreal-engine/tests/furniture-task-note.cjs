@@ -22,7 +22,7 @@ async function main() {
       return file?.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()
         ? route.fulfill({ path: file }) : route.abort();
     });
-    const results = [];
+    const results = [], shelf = [];
     for (const phase of ['start', 'off', 'restart', 'on']) {
       if (phase === 'start' || phase === 'restart') {
         await page.goto(origin + '/?test=lazy&shot&month=6&day=15&freeze&weather=clear&mess=0&time=14&at=4.1,8.5,0,0,0', { waitUntil: 'domcontentloaded' });
@@ -60,11 +60,43 @@ async function main() {
       fs.writeFileSync(path.join(output, 'web-' + phase + '.png'), Buffer.from(png.split(',')[1], 'base64'));
       results.push(info);
       console.log(info);
+      // #3419. A door cycle with the furniture already off must leave the shelf empty.
+      const cupView = await page.evaluate(phase => {
+        const { cups, camera, player, step, focus, use, testMode, renderer } = window.__app;
+        const door = cups.cabinet;
+        if (!door.isOpen) door.toggle();
+        door.update(1);
+        const row = cups.cups.filter(c => c.state === 'cabinet');
+        const point = cups.slots[1].clone();
+        point.y += .045;
+        player.spawn(4.3, point.z, 0);
+        step(0);
+        camera.lookAt(point);
+        camera.updateMatrixWorld(true);
+        step(0);
+        const target = focus().focused;
+        testMode.draw();
+        const png = renderer.domElement.toDataURL();
+        const visible = row.filter(c => c.model.visible).length;
+        if (target?.kind === 'cup') use(target);
+        const held = cups.cups.find(c => c.held);
+        if (held) held.goHome();
+        return { phase, visible, slots: row.map(c => c.slot).sort(), focus: target?.kind, held: !!held, png };
+      }, phase);
+      const { png: cupPng, ...sample } = cupView;
+      fs.writeFileSync(path.join(output, 'cups-' + phase + '.png'), Buffer.from(cupPng.split(',')[1], 'base64'));
+      shelf.push(sample);
+      console.log(sample);
     }
     fs.writeFileSync(path.join(output, 'web.json'), JSON.stringify(results, null, 2) + '\n');
     for (const key of ['visible', 'modal', 'open', 'furniture']) assert.deepEqual(results.map(r => r[key]), [true, false, false, true], key);
     assert.deepEqual(results.map(r => r.focus), ['taskNote', 'appliance', 'appliance', 'taskNote']);
     assert.deepEqual(results.slice(1).map(r => r.preference), ['0', '0', '1']);
+    fs.writeFileSync(path.join(output, 'cups.json'), JSON.stringify(shelf, null, 2) + '\n');
+    for (const phase of shelf) assert.deepEqual(phase.slots, [0, 1, 2]);
+    assert.deepEqual(shelf.map(s => s.visible), [3, 0, 0, 3]);
+    assert.deepEqual(shelf.map(s => s.focus === 'cup'), [true, false, false, true]);
+    assert.deepEqual(shelf.map(s => s.held), [true, false, false, true]);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 }

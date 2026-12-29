@@ -60,10 +60,9 @@ den installerade hemskärmsappen. `?splash` tvingar fram den. Uppdateringsomladd
 stora `config.js`), och 120-sekundersvakten och "tar ovanligt lång tid"-notisen startar när spelaren går vidare
 (`__lundenLoading.restart()` nollställer även sekundräknaren).
 
-- **Nedladdning** (bara på dator, inte `body.phone`): Windows föreslår installationen från det markerade
-  `stable-windows-download`-området (som `tools/unreal-engine/stable-download.mjs` skriver), Linux föreslår
-  startprogrammet och den andra plattformen länkas. Övriga datorer (macOS) får båda. Linuxlänken står i
-  splash-skriptet och ska följa README:s "Linuxversionen av Lunden"; `tools/splashtest.cjs` jämför dem.
+- **Nedladdning** visas på Windowsdatorer. `tools/unreal-engine/stable-download.mjs` uppdaterar
+  installationslänken i `stable-windows-download`. På Linux, macOS och telefoner går spelaren direkt
+  vidare med Spela online. `tools/splashtest.cjs` kontrollerar alternativen för varje plattform (#3420).
 - **Grafiknivå:** Auto/Låg/Medel/Hög (nivå 1–3 i `QUALITY.names`) skrivs till samma nycklar som Inställningar →
   Grafik (`lunden.quality.mode`, `lunden.quality.manual`) och är förvald nästa gång. Valet skrivs bara om spelaren
   ändrar det, så ett sparat Lägsta/Ultra står kvar.

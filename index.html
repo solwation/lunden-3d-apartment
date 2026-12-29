@@ -571,8 +571,6 @@
     #splash .splash-q-note { color: #6c7662; font-size: 12px; line-height: 1.5; margin: 4px 0 0; min-height: 3em; }
     /* desktop only: no download on a touch-only device (body.phone) */
     body.phone #splash .splash-dl { display: none; }
-    #splash .splash-phone { display: none; color: #6c7662; font-size: 12px; line-height: 1.5; }
-    body.phone #splash .splash-phone { display: block; }
     @media (pointer: coarse) { .windows-signature-help { display: inline-flex; align-items: center; min-height: 44px; } }
     .resume .linkish { margin: 0 0 0 6px; }
     .linkish { border: 0; background: none; color: #6a7c84; font: 13px system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 12px; }
@@ -738,6 +736,15 @@
     #avatar-preview-status { max-width: 220px; font: 12px system-ui; color: #b8cde0; }
     .customizer-select { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 13px system-ui; }
     .customizer-select select { min-width: 0; width: 100%; min-height: 44px; background: #263747; color: white; border: 1px solid #7f99b0; border-radius: 6px; font: 14px system-ui; padding: 6px; }
+    .customizer-face-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .customizer-face-heading h3 { margin: 0; }
+    #avatar-face-random { min-height: 44px; padding: 6px 12px; background: #254567; border: 1px solid #6fa4d7; color: white; border-radius: 8px; font: 600 14px system-ui; cursor: pointer; touch-action: manipulation; }
+    #avatar-face-random:hover { background: #305985; }
+    #avatar-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 6px; }
+    #avatar-faces label { display: flex; align-items: center; gap: 7px; padding: 5px 8px; min-height: 44px; box-sizing: border-box; border: 1px solid #ffffff30; border-radius: 8px; background: #ffffff0d; font: 500 13px system-ui; cursor: pointer; touch-action: manipulation; }
+    #avatar-faces label:hover { background: #ffffff1a; }
+    #avatar-faces label:has(:checked) { background: #244e78; border-color: #83c4ff; color: white; }
+    #avatar-faces input { flex: none; margin: 0; accent-color: #3894e6; cursor: pointer; }
     .customizer-hint { font: 12px/1.4 system-ui; color: #b8cde0; margin: 4px 0 0; }
     .customizer-section .swatches button { width: 36px; height: 36px; }
     .customizer-section .btn-group button { min-height: 38px; }
@@ -1114,14 +1121,13 @@
       <div class="welcome-copy">
         <div class="kicker">KV. LUNDEN · ETT HEM ATT UPPTÄCKA</div>
         <h1 id="splash-title">Välkommen till<br>Lunden.</h1>
-        <p>Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Spela direkt i webbläsaren eller ladda ned spelet till datorn.</p>
-        <div class="splash-dl">
-          <h2>Bäst upplevelse: spelet på datorn</h2>
-          <p>Datorversionen är byggd i Unreal Engine och har bättre grafik: mjukare ljus och skuggor, skarpare material och fler detaljer. Den går ofta jämnare än webben och uppdaterar sig själv.</p>
-          <a class="splash-get" data-splash-get href="https://github.com/solwation/lunden-3d-apartment#windowsversionen-av-lunden">Ladda ned</a>
-          <p class="splash-alt" data-splash-alt></p>
+        <p>Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Spela direkt i webbläsaren utan att installera något.</p>
+        <div class="splash-dl windows-only" hidden>
+          <h2>Betaversion för Windows</h2>
+          <p>Windowsversionen är byggd i Unreal Engine och har mjukare ljus och skuggor, skarpare material och fler detaljer. Den uppdaterar sig själv.</p>
+          <a class="splash-get" data-splash-get>Ladda ned för Windows (64 bitar)</a>
+          <p class="splash-alt"><a data-splash-help target="_blank" rel="noopener">Hjälp med installationen</a></p>
         </div>
-        <p class="splash-phone">Det finns också en datorversion med bättre grafik, för Windows och Linux.</p>
       </div>
       <aside class="welcome-board" aria-labelledby="splash-web-title">
         <span class="welcome-board-kicker">DIREKT I WEBBLÄSAREN</span>
@@ -1778,6 +1784,14 @@
           <small id="avatar-preview-status" role="status"></small>
         </div>
         <div class="customizer-controls">
+          <section class="customizer-section" data-face-section>
+            <div class="customizer-face-heading">
+              <h3 id="avatar-face-label">Ansiktsform</h3>
+              <button id="avatar-face-random" type="button">Slumpa nytt ansikte</button>
+            </div>
+            <div id="avatar-faces" role="radiogroup" aria-labelledby="avatar-face-label"></div>
+          </section>
+
           <section class="customizer-section">
             <h3>Längd <output id="avatar-height-value" for="avatar-height">175 cm</output></h3>
             <input id="avatar-height" type="range" min="100" max="200" step="1" value="175" aria-label="Längd i centimeter">
@@ -1931,7 +1945,7 @@
       </div>
       <div class="customizer-footer">
         <button id="avatar-reset-btn" type="button" class="btn-secondary">Återställ</button>
-        <button id="avatar-random-btn" type="button" class="btn-secondary">Slumpa</button>
+        <button id="avatar-random-btn" type="button" class="btn-secondary" title="Slumpa utseende">Slumpa</button>
         <button id="avatar-save-btn" type="button" class="btn-primary">Klar</button>
       </div>
     </div>
@@ -2023,26 +2037,13 @@
       const html = document.documentElement;
       if (!html.classList.contains('splash')) return;
       const root = document.getElementById('splash'), ua = navigator.userAgent;
-      // Download links. Windows: the signed setup in the stable-download block (tools/unreal-engine/stable-download.mjs
-      // writes it). Linux: keep in step with README's "Linuxversionen av Lunden" (tools/splashtest.cjs compares them).
-      const windows = document.querySelector('a.menu-btn.windows-only')?.href;
-      const linux = 'https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/Lunden-linux-x64';
-      const help = { windows: 'https://github.com/solwation/lunden-3d-apartment#windowsversionen-av-lunden',
-        linux: 'https://github.com/solwation/lunden-3d-apartment#linuxversionen-av-lunden' };
-      const os = /Windows/.test(ua) ? 'windows' : /Linux|X11/.test(ua) && !/Android|CrOS/.test(ua) ? 'linux' : 'other';
-      const get = root.querySelector('[data-splash-get]'), alt = root.querySelector('[data-splash-alt]');
-      const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-      if (os === 'windows' && windows) {
-        Object.assign(get, { href: windows, textContent: 'Ladda ned för Windows' });
-        alt.innerHTML = `Installationsprogram för Windows (64 bitar). ${link(help.windows, 'Hjälp med installationen')}.<br>Använder du Linux? ${link(linux, 'Ladda ned Linux-betan')}.`;
-      } else if (os === 'linux') {
-        Object.assign(get, { href: linux, textContent: 'Ladda ned för Linux (beta)' });
-        alt.innerHTML = `Startprogram för Linux x86_64. ${link(help.linux, 'Så startar du det')}.` + (windows ? `<br>Använder du Windows? ${link(windows, 'Ladda ned för Windows')}.` : '');
-      } else {
-        // macOS and others: no build of their own, so both platforms are offered side by side
-        Object.assign(get, { href: help.windows, textContent: 'Datorversionen finns för Windows och Linux' });
-        get.target = '_blank'; get.rel = 'noopener';
-        alt.innerHTML = [windows && link(windows, 'Ladda ned för Windows'), link(linux, 'Ladda ned för Linux (beta)')].filter(Boolean).join(' · ');
+      // #3420: stable-download.mjs writes the signed Windows setup and help links in Settings.
+      const setup = document.querySelector('a.menu-btn.windows-only');
+      const help = document.querySelector('a.windows-signature-help');
+      if (!html.classList.contains('not-windows') && setup && help) {
+        root.querySelector('[data-splash-get]').href = setup.href;
+        root.querySelector('[data-splash-help]').href = help.href;
+        root.querySelector('.splash-dl').hidden = false;
       }
       // Graphics level: the same saved choice as Settings → Grafik (src/quality.js keys; levels from QUALITY.names in
       // src/config.js: 1 Låg, 2 Medel, 3 Hög). Written only when changed here, so a Lägsta/Ultra choice survives.

@@ -1546,11 +1546,30 @@ def apply_look(bp, avatar_cls):
     fig = fn.exec_call(mine("EnsureFigure"))
     has, _ = fn.branch(out(fig, "Ok"))
     fn.cur = has
-    fn.exec_call(mine("ChoosePieces"))
     fn.exec_call(mine("WearPortrait"))
     fn.exec_call(mine("ColourLook"))
     fn.exec_call(mine("ScaleLook"))
     fn.exec_call(mine("ShapeLook"))  # #2348
+    # In a paused mirror, pooled accessories can keep the previous head's curves.
+    # Fit newly assigned pieces to this head. The portrait uses its original mesh
+    # initialization, including the dedicated glasses calibration.
+    marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
+    fixed = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
+    loop = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
+    fn.cur = out(loop, "LoopBody")
+    fn.cur, _ = fn.branch(fn.all(fn.get("IsSelfMirror"), fixed))
+    fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=out(loop, "Array Element"), NewMesh=None)
+    fn.cur = out(loop, "Completed")
+    fn.exec_call(mine("ChoosePieces"))
+    loop = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
+    fn.cur = out(loop, "LoopBody")
+    comp = out(loop, "Array Element")
+    mesh = fn.f("SkeletalMeshComponent:GetSkeletalMeshAsset", self_=comp)
+    fn.cur, _ = fn.branch(fn.all(fn.get("IsSelfMirror"), fn.f(M + "Not_PreBool", A=fixed),
+                                 fn.f("KismetSystemLibrary:IsValid", Object=mesh)))
+    fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
+                 bForceUpdate=True, bInFollowerShouldTickPose=False)
+    fn.cur = out(loop, "Completed")
     avatar = cast(fn, fn.f("ActorComponent:GetOwner"), avatar_cls)
     other_set(fn, avatar, "LookCode", AVATAR_CLASS, fn.get("LookCode"))
     scale = fn.get("FigureScale")
@@ -2431,9 +2450,11 @@ def build_mirror_level(looks):
         raise RuntimeError("Could not save " + MIRROR_LEVEL)
 
 
-MENU_TREE = "3401.1"
+# Increment when changing the tree. Python cannot clear an existing UMG hierarchy.
+MENU_TREE = "3421.2"
 MENU_FUNCTIONS = ("SelfAvatar", "ShowChoice", "Refresh", "Apply", "Next", "Prev", "StepPart", "StepValue", "PartNext", "PartPrev",
-                  "ValueNext", "ValuePrev", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook")  # the widget tree's version (metadata Lunden.MenuTree): an older tree is made again
+                  "ValueNext", "ValuePrev", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook",
+                  "AcceptFace", "PickFace", "RandomFace")
 
 
 def choice_rows(add):
@@ -2549,9 +2570,9 @@ def choice_steps(wbp):
         BP.compile_blueprint(wbp)
 
 
-def choice_defaults(data):
+def choice_defaults(choices):
     keys, titles, starts, counts, values, names = [], [], [], [], [], []
-    for c in data["choices"]:
+    for c in choices:
         keys.append(c["key"])
         titles.append(f'{c["group"]} – {c["title"]}')
         starts.append(len(values))
@@ -2578,18 +2599,37 @@ def menu_tree(wbp, add):
     title.set_text(u.Text("Utseende – din utseendekod (fungerar också från webben)"))
     codebox = add(u.EditableTextBox, "CodeBox", "Panel")
     codebox.set_editor_property("minimum_desired_width", 520.0)
+    style = codebox.get_editor_property("widget_style")
+    ink = u.SlateColor()
+    ink.set_editor_property("specified_color", u.LinearColor(.02, .04, .06, 1))
+    for prop in ("foreground_color", "focused_foreground_color", "read_only_foreground_color"):
+        style.set_editor_property(prop, ink)
+    codebox.set_editor_property("widget_style", style)
+    # Reserve room for the selection dot, especially on Markerad käke and Spetsig haka.
+    widths = (.9, .8, .8, 1.3, 1.2, 1, 1, .8, 1.3, .9)
+    for row in range(2):
+        box = "Faces" + str(row)
+        add(u.HorizontalBox, box, "Panel").get_editor_property("slot").set_padding(u.Margin(0, 5, 0, 0))
+        for i in range(row * 5, row * 5 + 5):
+            n = "BtnFace" + str(i)
+            b = add(u.Button, n, box)
+            b.set_background_color(u.LinearColor(.04, .26, .30, 1))
+            b.get_editor_property("slot").set_padding(u.Margin(2, 0, 2, 0))
+            b.get_editor_property("slot").set_size(u.SlateChildSize(widths[i], u.SlateSizeRule.FILL))
+            t = add(u.TextBlock, n + "Label", n)
+            font = t.get_editor_property("font")
+            font.set_editor_property("size", 16)
+            t.set_editor_property("font", font)
     choice_rows(add)
     add(u.HorizontalBox, "Samples", "Panel")
     add(u.HorizontalBox, "OlofRow", "Panel")
-    hint = add(u.TextBlock, "OlofHint", "OlofRow")
-    hint.set_text(u.Text("  Namnet Olof ger ett fast ansikte.  "))
-    hint.get_editor_property("slot").set_padding(u.Margin(0, 6, 0, 0))
     for n, words, row in (("BtnPrev", "Föregående", "Samples"), ("BtnNext", "Nästa", "Samples"),
-                          ("BtnRandom", "Slumpa", "Samples"), ("BtnReset", "Återställ till Olof", "OlofRow"),
+                          ("BtnRandom", "Slumpa utseende", "Samples"), ("BtnRandomFace", "Slumpa nytt ansikte", "OlofRow"),
+                          ("BtnReset", "Återställ till Olof", "OlofRow"),
                           ("BtnApply", "Använd koden", "Panel"), ("BtnClose", "Klar", "Panel")):
         b = add(u.Button, n, row)
         b.set_background_color(u.LinearColor(.04, .26, .30, 1) if n == "BtnReset" else u.LinearColor(.08, .14, .21, 1))
-        if row == "Samples":
+        if row in ("Samples", "OlofRow"):
             b.get_editor_property("slot").set_size(u.SlateChildSize(1.0, u.SlateSizeRule.FILL))
             b.get_editor_property("slot").set_padding(u.Margin(2, 0, 2, 0))
         t = add(u.TextBlock, n + "Label", n)
@@ -2615,7 +2655,10 @@ def build_menu(parts, data):
     if fresh:
         menu_tree(wbp, add)
     restricted = {"ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS, "ChoiceCount": INTS}
-    variables(wbp, {"OlofCode": STRING, **{"Free" + key: kind for key, kind in restricted.items()}, "Presets": STRINGS, "Index": INT, "ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS,
+    menu_choices = [c for c in data["choices"] if c["key"] != "face"]
+    faces = [v["name"] for c in data["choices"] if c["key"] == "face" for v in c["values"]] + ["Olof"]
+    variables(wbp, {"CurrentFace": INT, **{"All" + key: kind for key, kind in restricted.items()},
+                    "OlofCode": STRING, **{"Free" + key: kind for key, kind in restricted.items()}, "Presets": STRINGS, "Index": INT, "ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS,
                     "ChoiceCount": INTS, "ValueList": INTS, "ValueNames": STRINGS, "Choice": INT})
     BP.compile_blueprint(wbp)
     self_avatar(wbp)
@@ -2627,23 +2670,33 @@ def build_menu(parts, data):
     fn = Fn(wbp, "SetupLook", [])
     name = out(fn.exec_call(SAVE_LIB + ":GetPlayerName"), "PlayerName")
     fn.set("OlofCode", out(fn.exec_call(SAVE_LIB + ":OlofDefault", Name=name), "Code"))
-    named, ordinary = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0))
-    fn.cur = ordinary
-    fn.exec_call("/Script/UMG.Widget:SetVisibility", self_=fn.f("/Script/UMG.Widget:GetParent", self_=fn.get("BtnReset")),
-                 InVisibility="Collapsed")
-    fn.finish()
-    fn.cur = named
-    for key in restricted:
-        fn.set(key, fn.get("Free" + key))
-    fn.finish()
+    look = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
+    portrait = fn.f(S + "Contains", SearchIn=other_get(fn, look, "LookCode", COMPONENT_CLASS), Substring="s9")
+    fn.set("CurrentFace", fn.f(M + "SelectInt", A=9, B=other_get(fn, look, "Face", COMPONENT_CLASS), bPickA=portrait))
+    for i, face in enumerate(faces):
+        active = fn.f(M + "EqualEqual_IntInt", A=fn.get("CurrentFace"), B=i)
+        title = fn.f(M + "SelectString", A="• " + face, B=face, bPickA=active)
+        fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "BtnFace" + str(i)), InText=text_of(fn, title))
+    locked, free = fn.branch(portrait)
+    for pin, prefix in ((locked, "Free"), (free, "All")):
+        fn.cur = pin
+        for key in restricted:
+            fn.set(key, fn.get(prefix + key))
+        fn.finish()
     BP.compile_blueprint(wbp)
 
     fn = Fn(wbp, "Refresh", [])  # the figure's current code in the box
     avatar = out(fn.exec_call(me + "SelfAvatar"), "Avatar")
     code = other_get(fn, other_get(fn, avatar, "Look", AVATAR_CLASS), "LookCode", COMPONENT_CLASS)
     fn.exec_call("/Script/UMG.EditableTextBox:SetText", self_=fn.get("CodeBox"), InText=text_of(fn, code))
+    fn.exec_call(me + "SetupLook")
     fn.exec_call(me + "ShowChoice")
-    fn.finish()
+    named, ordinary = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0))
+    for pin, visibility in ((named, "Visible"), (ordinary, "Collapsed")):
+        fn.cur = pin
+        for button in ("BtnReset", "BtnFace9"):
+            fn.exec_call("/Script/UMG.Widget:SetVisibility", self_=fn.get(button), InVisibility=visibility)
+        fn.finish()
     BP.compile_blueprint(wbp)
 
     fn = Fn(wbp, "Apply", [], [("Applied", BOOL)])  # a valid code dresses the figure and is saved as the web writes it
@@ -2657,7 +2710,7 @@ def build_menu(parts, data):
     fn.exec_call(me + "Refresh")
     fn.finish(Applied=False)
     fn.cur = good
-    # ApplyLook has validated and canonicalised the typed code. The save layer enforces the name rule
+    # ApplyLook has validated and canonicalised the typed code. The save layer enforces the active portrait
     # for edits from every origin. Dress the figure again only when a pasted code or preset needed repair.
     actual = other_get(fn, look, "LookCode", COMPONENT_CLASS)
     fn.exec_call(SAVE_LIB + ":SetLookCode", LookCode=actual)
@@ -2685,16 +2738,56 @@ def build_menu(parts, data):
 
     choice_steps(wbp)
 
-    fn = Fn(wbp, "ResetOlof", [])
-    fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0))
-    fn.exec_call("/Script/UMG.EditableTextBox:SetText", self_=fn.get("CodeBox"), InText=text_of(fn, fn.get("OlofCode")))
-    fn.exec_call(me + "Apply")
+    fn = Fn(wbp, "AcceptFace", [("Code", STRING)])
+    fn.exec_call(SAVE_LIB + ":WriteMirrorLook", Code=fn.params["Code"], FaceSelected=True)
+    look = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
+    fn.exec_call(COMPONENT_CLASS + ":ApplyLook", self_=look, Code=out(fn.exec_call(SAVE_LIB + ":GetLookCode"), "LookCode"))
+    fn.set("Choice", 0)
+    fn.exec_call(me + "Refresh")
     fn.finish()
     BP.compile_blueprint(wbp)
 
-    # Roll only the choices offered to this player. Dress and save once, not once per field.
+    def max_face(fn):
+        named = fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0)
+        return fn.f(M + "SelectInt", A=9, B=8, bPickA=named)
+
+    fn = Fn(wbp, "PickFace", [("Number", INT)])
+    number = fn.params["Number"]
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "GreaterEqual_IntInt", A=number, B=0),
+                                 fn.f(M + "LessEqual_IntInt", A=number, B=max_face(fn))))
+    current = out(fn.exec_call(SAVE_LIB + ":GetLookCode"), "LookCode")
+    plain = fn.f(S + "Replace", SourceString=current, From="s9", To="")
+    portrait, ordinary = fn.branch(fn.f(M + "EqualEqual_IntInt", A=number, B=9))
+    fn.cur = portrait
+    fn.exec_call(me + "AcceptFace", Code=fn.f(S + "Concat_StrStr", A=plain, B="s9"))
+    fn.finish()
+    fn.cur = ordinary
+    look = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
+    made = fn.exec_call(COMPONENT_CLASS + ":SetChoice", self_=look, Code=plain, Choice="face", Value=number)
+    fn.exec_call(me + "AcceptFace", Code=out(made, "Result"))
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+    fn = Fn(wbp, "RandomFace", [])
+    last = max_face(fn)
+    delta = fn.f(M + "RandomIntegerInRange", Min=1, Max=last)
+    number = fn.f(M + "Percent_IntInt", A=fn.f(M + "Add_IntInt", A=fn.get("CurrentFace"), B=delta),
+                  B=fn.f(M + "Add_IntInt", A=last, B=1))
+    fn.exec_call(me + "PickFace", Number=number)
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+    fn = Fn(wbp, "ResetOlof", [])
+    fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0))
+    fn.exec_call(me + "AcceptFace", Code=fn.get("OlofCode"))
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+    # Roll a full ordinary look. The save layer restores locked features when wearing the portrait.
     fn = Fn(wbp, "RandomLook", [])
     look = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
+    fn.exec_call(COMPONENT_CLASS + ":SetChoice", self_=look, Code=other_get(fn, look, "LookCode", COMPONENT_CLASS),
+                 Choice="face", Value=fn.f(M + "RandomIntegerInRange", Min=0, Max=8))
     loop = fn.macro("ForEachLoop", Array=fn.get("ChoiceKeys"))
     fn.cur = out(loop, "LoopBody")
     i = out(loop, "Array Index")
@@ -2740,7 +2833,8 @@ def build_menu(parts, data):
     BP.compile_blueprint(wbp)
     for button, call in (("BtnRandom", "RandomLook"), ("BtnReset", "ResetOlof"), ("BtnPrev", "Prev"), ("BtnNext", "Next"), ("BtnApply", "Apply"), ("BtnClose", "Done"),
                          ("BtnPartPrev", "PartPrev"), ("BtnPartNext", "PartNext"), ("BtnValuePrev", "ValuePrev"), ("BtnValueNext", "ValueNext"),
-                         ("BtnPartText", "PartNext"), ("BtnValueText", "ValueNext")):
+                         ("BtnPartText", "PartNext"), ("BtnValueText", "ValueNext"), ("BtnRandomFace", "RandomFace"),
+                         *(("BtnFace" + str(i), "PickFace") for i in range(len(faces)))):
         widget = out(ed.add_get_member_variable_node(button, ""), button)
         choices = [str(c) for c in ed.list_available_nodes([widget]) if str(c).endswith("|AssignOnClicked")]
         before = {nd.get_name() for nd in ed.list_all_nodes()}
@@ -2755,15 +2849,14 @@ def build_menu(parts, data):
             raise RuntimeError(f"AssignOnClicked for {button} made {len(handler)} events")
         BP.set_node_pos(handler[0], u.IntPoint(0, y))
         c = ed.add_call_function_node(me + call)
+        if call == "PickFace" and not inp(c, "Number").set_pin_value(button[-1]):
+            raise RuntimeError("Could not bind " + button)
         BP.set_node_pos(c, u.IntPoint(300, y))
         link(BP.find_then_pin(handler[0]), BP.find_execute_pin(c))
         x, y = x + 300, y + 250
         BP.compile_blueprint(wbp)
     refresh = ed.add_call_function_node(me + "Refresh")
-    setup = ed.add_call_function_node(me + "SetupLook")
-    BP.set_node_pos(setup, u.IntPoint(x - 300, 240))
-    link(cur, BP.find_execute_pin(setup))
-    link(BP.find_then_pin(setup), BP.find_execute_pin(refresh))
+    link(cur, BP.find_execute_pin(refresh))
     # #2348: the chosen outer layer on the mirror figure while the menu is open, off again when it closes
     preview = ed.add_call_function_node(me + "PreviewOuter")
     BP.set_node_pos(preview, u.IntPoint(x + 300, 0))
@@ -2779,10 +2872,11 @@ def build_menu(parts, data):
     compiled(wbp, list(MENU_FUNCTIONS) + ["EventGraph"])
     default = u.get_default_object(wbp.generated_class())
     default.set_editor_property("Presets", [smp["code"] for smp in parts["samples"]])
-    for key, value in choice_defaults(data).items():
+    for key, value in choice_defaults(menu_choices).items():
         default.set_editor_property(key, value)
         if key in restricted:
-            default.set_editor_property("Free" + key, [v for v, c in zip(value, data["choices"]) if c["key"] not in FIXED_CHOICES])
+            default.set_editor_property("All" + key, value)
+            default.set_editor_property("Free" + key, [v for v, c in zip(value, menu_choices) if c["key"] not in FIXED_CHOICES])
     ASSETS.set_metadata_tag(wbp, "Lunden.MenuTree", MENU_TREE)
     return wbp
 

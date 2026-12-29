@@ -3710,6 +3710,7 @@ export const RESET_KEEP = [
   'lunden.bestiary', 'lunden.catCards.migrated', // the old board photos were copied into the cat binder (#1249): a reset must not copy thrown-away ones back
   'lunden.stats', 'lunden.name', 'lunden.playerId', // the score and the leaderboard
   'lunden.avatar', // the character's chosen look incl. its height (#1148); "Ny spelare" still drops it (main.js onNewPlayer)
+  'lunden.avatar.faceChoice', // #3421: a named player's explicit mirror choice follows the saved look
   'lunden.scoreQueue', // completed players awaiting upload, including offline player changes
   'lunden.crash.pid', 'lunden.crash.sent', 'lunden.crash.out', // crash reports (#629): the random id, the daily send counter (a reset is no way round the cap) and unsent reports; lunden.crash.beat is dropped: a reset's reload is no crash
   'lunden.changelogSeen', 'lunden.changelogSeenT', 'lunden.installSkipped', 'lunden.mapShown', // conveniences

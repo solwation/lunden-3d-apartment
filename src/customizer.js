@@ -1,8 +1,8 @@
-import { playerLocalStorage as localStorage } from './playerprofiles.js';
+import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook } from './olofname.js';
 import { BUILD } from './version.js';
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, encodeAvatarLook, decodeAvatarLook, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -28,11 +28,12 @@ let previewFrame = null;
 let previewCloseup = false;
 let isOpen = false;
 let callbacks = {
+  getName: null,
   getLook: null,
   setLook: null,
   getDefaultLook: null,
   keepLook: null, // #3401: (look) => look with what the player's name decides put back
-  fixedFields: null, // #3401: () => Set of look fields that name decides, or null
+  fixedFields: null, // #3401: (look) => Set of fields fixed by the active portrait, or null
   onOpen: null,
   onClose: null,
 };
@@ -520,6 +521,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
   lk.tall = lk.height / H.base;
   lk.brows = rnd() < 0.25 ? HAIR[pick(HAIR.length)] : null; // #1220: mostly brows like the hair
   lk.face = pick(AVATAR_SHAPE.steps);
+  if (!lk.olofPortrait && Number.isInteger(lk.faceChoice)) lk.faceChoice = lk.face;
   lk.noseForm = pick(AVATAR_NOSE_FORMS.names.length); // #2049
   return lk;
 }
@@ -559,9 +561,12 @@ function updateActiveSwatches() {
   const sv = skinVarOf(currentLook); // #2111
   groups.push({ type: 'freckles', value: sv.freckles }, { type: 'marks', value: sv.marks }, { type: 'blotch', value: sv.blotch });
   groups.push({ type: 'eyes', value: EYES.includes(currentLook.eyes) ? currentLook.eyes : EYES[0], list: EYES });
-  for (const name of ['face', ...Object.keys(AVATAR_SHAPE.fields)]) { // #1138: the face sliders
+  const selected = currentLook.olofPortrait ? 9 : faceOf(currentLook);
+  const radio = customizerEl.querySelector(`#avatar-faces input[value="${selected}"]`);
+  if (radio) radio.checked = true;
+  for (const name of Object.keys(AVATAR_SHAPE.fields)) { // #1138: the face sliders
     const input = customizerEl.querySelector(`input[data-shape="${name}"]`);
-    if (input) input.value = String(name === 'face' ? faceOf(currentLook) : Number.isInteger(currentLook[name]) ? currentLook[name] : AVATAR_SHAPE.mid);
+    if (input) input.value = String(Number.isInteger(currentLook[name]) ? currentLook[name] : AVATAR_SHAPE.mid);
   }
   for (const g of groups) {
     for (const select of customizerEl.querySelectorAll(`select[data-type="${g.type}"]`)) select.value = String(g.value);
@@ -723,9 +728,29 @@ function organizeControls() {
   selectCategory('body');
 }
 
-/** #3401: hide the choices the player's name decides (Olof's head), so every control left has an effect. */
+// #3421: a name can change between visits. Rebuild only on opening so arrow keys keep focus.
+function populateFaces() {
+  const group = customizerEl.querySelector('#avatar-faces');
+  group.replaceChildren();
+  faceChoices(callbacks.getName?.()).forEach((face, index) => {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'avatar-face';
+    radio.value = String(index);
+    radio.addEventListener('change', () => {
+      currentLook = chooseFace(callbacks.getName?.(), currentLook, index);
+      applyAndRefresh();
+      showFreeControls();
+    });
+    label.append(radio, face);
+    group.append(label);
+  });
+}
+
+/** #3401: hide only the fields fixed by an active portrait, keeping the face picker available. */
 function showFreeControls() {
-  const fixed = callbacks.fixedFields?.() ?? null;
+  const fixed = callbacks.fixedFields?.(currentLook) ?? null;
   const fieldOf = (el) => el.id === 'avatar-age' ? 'age' : el.id === 'avatar-skin-seed' ? 'skinSeed' : el.dataset.shape ?? el.dataset.type;
   for (const panel of customizerEl.querySelectorAll('[data-panel]')) {
     let any = false;
@@ -739,8 +764,8 @@ function showFreeControls() {
     tab.hidden = !any;
     if (!any && !panel.hidden) customizerEl.querySelector('[data-category="body"]').click();
   }
-  customizerEl.querySelector('.customizer-sub').textContent = fixed ? 'Ansikte, hår och hud är alltid Olofs' : 'Välj en del och se ändringen direkt';
-  customizerEl.querySelector('#avatar-reset-btn').textContent = fixed ? 'Återställ till Olof' : 'Återställ';
+  customizerEl.querySelector('.customizer-sub').textContent = fixed ? 'Byt ansiktsform för att ändra hår och hud' : 'Välj en del och se ändringen direkt';
+  customizerEl.querySelector('#avatar-reset-btn').textContent = nameGetsOlofLook(callbacks.getName?.()) ? 'Återställ till Olof' : 'Återställ';
 }
 
 function setCloseup(value) {
@@ -758,10 +783,11 @@ export function openAvatarCustomizer() {
   const look = callbacks.getLook?.() ?? avatarLook('anon');
   currentLook = { ...look };
 
-  showFreeControls();
+  populateFaces();
   customizerEl.hidden = false;
   document.body?.classList?.add('avatar-customizer-open');
   applyAndRefresh();
+  showFreeControls();
   callbacks.onOpen?.();
 
   const firstBtn = customizerEl.querySelector('[data-category][aria-selected="true"]');
@@ -780,7 +806,7 @@ export function closeAvatarCustomizer(byKey = 'close') {
 
   if (currentLook) {
     try {
-      localStorage.setItem('lunden.avatar', encodeAvatarLook(currentLook));
+      saveMirrorLook(callbacks.getName?.(), currentLook);
     } catch {}
     callbacks.setLook?.(currentLook);
   }
@@ -908,6 +934,11 @@ function initCustomizerDOM() {
       const def = callbacks.getDefaultLook?.() ?? avatarLook('anon');
       currentLook = { ...def };
       applyAndRefresh();
+      showFreeControls();
+    } else if (btn.id === 'avatar-face-random') {
+      currentLook = randomFace(callbacks.getName?.(), currentLook);
+      applyAndRefresh();
+      showFreeControls();
     } else if (btn.id === 'avatar-random-btn') {
       currentLook = randomAvatarLook(currentLook);
       applyAndRefresh();
@@ -936,7 +967,7 @@ function initCustomizerDOM() {
   // #1138: the face sliders change the look as they move
   customizerEl.addEventListener('input', (e) => {
     const name = e.target?.dataset?.shape;
-    if (!name || (name !== 'face' && !AVATAR_SHAPE.fields[name]) || !currentLook) return;
+    if (!name || !AVATAR_SHAPE.fields[name] || !currentLook) return;
     const v = Number(e.target.value);
     if (!Number.isInteger(v) || v < 0 || v >= AVATAR_SHAPE.steps) return;
     currentLook[name] = v;
@@ -958,14 +989,14 @@ function initCustomizerDOM() {
  * figure's sections: swatches for the eye colour, a 0 … steps − 1 slider per field (the middle is the plain face). */
 const FACE_SECTIONS = [
   ['Ögon', ['eyeSize', 'eyeShape'], true],
-  ['Huvudform', ['face', 'headWidth', 'headLength', 'jaw', 'neck']],
+  ['Huvudform', ['headWidth', 'headLength', 'jaw', 'neck']],
   ['Näsa & öron', ['noseSize', 'noseWidth', 'ears'], false, false, false, true], // #2049: the nose's shape variant
   ['Ögonbryn', ['browThick', 'browY'], false, false, true], // #1220: their colour
   ['Hår och glasögon', ['hairLength'], false, true], // #1165
 ];
 const EYE_NAMES = ['Bruna', 'Mörkbruna', 'Hasselbruna', 'Gröna', 'Gröngrå', 'Blå', 'Ljusblå', 'Grå'];
 function addFaceSections(controls) {
-  if (!controls || controls.querySelector?.('[data-face-section]')) return;
+  if (!controls || controls.querySelector?.('[data-shape="eyeSize"]')) return;
   for (const [title, fields, eyes, glasses, brows, noseForm] of FACE_SECTIONS) {
     const sec = document.createElement('section');
     sec.className = 'customizer-section';
@@ -1033,7 +1064,7 @@ function addFaceSections(controls) {
       const label = document.createElement('label');
       label.className = 'customizer-slider';
       const span = document.createElement('span');
-      span.textContent = name === 'face' ? 'Ansikte' : AVATAR_SHAPE.fields[name].label;
+      span.textContent = AVATAR_SHAPE.fields[name].label;
       const input = document.createElement('input');
       Object.assign(input, { type: 'range', min: '0', max: String(AVATAR_SHAPE.steps - 1), step: '1', value: String(AVATAR_SHAPE.mid) });
       input.dataset.shape = name;

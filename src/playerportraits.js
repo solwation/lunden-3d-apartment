@@ -1,6 +1,6 @@
 import { drawAvatarPreview } from './customizer.js';
 import { BUILD } from './version.js';
-import { keepOlofFace, sessionStartLook } from './olofname.js';
+import { playerLook, sessionStartLook } from './olofname.js';
 import { decodeAvatarLook, avatarCodeValid } from './config.js';
 
 // A single on-demand renderer serves all cards. The 2D preview stays
@@ -39,7 +39,7 @@ export function drawPlayerPortrait(canvas, code, name = '') {
   if (!canvas) return;
   const key = JSON.stringify([code || '', name]);
   if (canvas.dataset.avatar === key) return;
-  const look = code ? keepOlofFace(name,decodeAvatarLook(code,name)) : sessionStartLook(name,null,name);
+  const look = code ? playerLook(name, code) : sessionStartLook(name,null,name);
   drawAvatarPreview(canvas,look);
   canvas.dataset.avatar = key;
   const finish=()=>card(key,look)?.then(image=>{

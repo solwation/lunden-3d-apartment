@@ -32,7 +32,7 @@ def held_item(g):
     h.branch(h.item(h.get("HomeKnown", H, hand), index))
     name = h.item(h.get("ItemTags", H, hand), index)
     h.branch(matches(h, name, "kitchen-", "coffee-", "furn_freezer_", "furn_fridge_", "furn_oven_tray",
-                     "furn_chickenpiece_", "furn_balloon_beer_"))
+                     "furn_chickenpiece_", "furn_balloon_beer_", "furn_lounge_beer"))  # (#3413: the lounge sofa's)
     release(h, hand, index, name)
 
 

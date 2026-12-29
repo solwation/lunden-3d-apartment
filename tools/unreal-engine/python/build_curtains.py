@@ -20,7 +20,10 @@ VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 # unmeasured; source-transcribed window irradiance on translucent cloth is absent.
 # #2508: on Windows D3D12/SM6 the Linux gain (19.32, 17.41, 15.04) left the living-room print 0.85/0.84/0.79
 # times the web (mean of three locked fruit-bowl crops); the gain is divided by that, still a guess.
-DAY_GAIN = (22.6, 20.85, 19.0)
+# #3096: a quarter of that. The gain was set before the translucent master got the room's diffuse light (#2810), and the two
+# together bleached the prints. Measured at 1, 0.5, 0.35, 0.25, 0.1 and 0 on 15 July 13:00 in the kitchen, the living room and
+# bedroom 1 (docs/verification/3096/): a quarter gives the web's luminance and contrast within 3 and 8 of 255.
+DAY_GAIN = (5.65, 5.2125, 4.75)
 LAMP_GAIN = (13.37, 16.89, 24.68)
 # Native upper-floor profile guess with the exported warm room light (#2384).
 VIOLET_LAMP_GAIN = (80.0, 140.0, 220.0)

@@ -1,0 +1,97 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "before": false,
+  "legacy": {
+    "fixture": "save-v0.sav",
+    "singleKeptLocal": true,
+    "migratedTo": "B",
+    "AUnchanged": true,
+    "retryKeptB": true,
+    "B": {
+      "placementX": 320.0,
+      "inventory2": "q1",
+      "coffee": 0.25
+    },
+    "resetA": "default",
+    "audio.master": "0.35"
+  },
+  "a-off": {
+    "player": "Spelare A",
+    "off": true,
+    "sofaHidden": true,
+    "sofaCollision": false,
+    "personal": "false",
+    "shared": null,
+    "audio.muted": "true",
+    "audio.master": "0.35"
+  },
+  "b-on": {
+    "player": "Spelare B",
+    "off": false,
+    "sofaHidden": false,
+    "sofaCollision": true,
+    "personal": null,
+    "shared": null,
+    "audio.muted": "true",
+    "audio.master": "0.35"
+  },
+  "b-saved": {
+    "player": "Spelare B",
+    "off": false,
+    "sofaHidden": false,
+    "sofaCollision": true,
+    "personal": "true",
+    "shared": null,
+    "audio.muted": "false",
+    "audio.master": "0.65"
+  },
+  "a-return": {
+    "player": "Spelare A",
+    "off": true,
+    "sofaHidden": true,
+    "sofaCollision": false,
+    "personal": "false",
+    "shared": null,
+    "audio.muted": "false",
+    "audio.master": "0.65"
+  },
+  "a-edit": {
+    "player": "Spelare A",
+    "off": false,
+    "sofaHidden": false,
+    "sofaCollision": true,
+    "personal": "true",
+    "shared": null,
+    "audio.muted": "false",
+    "audio.master": "0.65"
+  },
+  "a-reset": {
+    "player": "Spelare A",
+    "off": false,
+    "sofaHidden": false,
+    "sofaCollision": true,
+    "personal": null,
+    "shared": null,
+    "audio.muted": "false",
+    "audio.master": "0.65"
+  },
+  "inactiveFilesUnchanged": true,
+  "window": [
+    1280,
+    720
+  ],
+  "b-picked": {
+    "player": "Spelare B",
+    "off": false,
+    "sofaHidden": false,
+    "sofaCollision": true,
+    "personal": "true",
+    "shared": null,
+    "audio.muted": "false",
+    "audio.master": "0.65"
+  },
+  "pickedXY": [
+    410.0,
+    850.0
+  ]
+}

@@ -23,6 +23,10 @@ Deviation: a beer partly poured into a glass and drunk there never finishes its 
 the fridge beers in these arrays (BeerBalloon): drunk, emptied, thrown and cleaned the same way, but not saved (keep.js skips
 isBalloonBeer) and not put back by the fridge: BP_LundenBalloon restocks them on the balloon's next appearance and registers
 one whose level streamed in after Setup.
+#3413: the big beer served in the patio's lounge sofa (src/beer.js, #117; lounge-beer-contract.json, build_lounge_beer.py)
+is the last row (BeerLounge): five gulps of its glass, the statistic and the life portion as the others, its own sip
+movement and no lift (Beer.tick). `BeerAway` is "not served yet" for it (Beer.out), saved like the fridge's; it is a glass,
+never package waste, and neither the fridge nor the cleaning codes touch it: BP_LundenLoungeBeer serves and refills it.
 """
 import json
 from pathlib import Path
@@ -50,7 +54,8 @@ VARIABLES = {"BeerTags": pp.array(pp.NAME), "Beers": pp.array(ACTOR), "BeerBoxes
              # #2341: the life portion, the lighter beer, the cleaning codes (and test log: Portions, Lifted, Cleaned)
              "BeerDrunk": pp.array(pp.REAL), "BeerFinishes": pp.BOOL, "PortionLife": pp.INT, "BeerLiftCm": pp.REAL,
              "BeerPortions": pp.INT, "BeerLifted": pp.REAL, "BeerCleaned": pp.INT,
-             "BeerBalloon": pp.array(pp.BOOL)}  # #3343
+             "BeerBalloon": pp.array(pp.BOOL),  # #3343
+             "BeerLounge": pp.array(pp.BOOL)}  # #3413
 FUNCTIONS = ("CountStat", "ShowBeer", "DrinkBeer", "ClaimBeer", "TickBeers", "CleanBeers")
 PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
 COMBAT = "/Game/Lunden/Combat/BPC_LundenCombat"
@@ -67,6 +72,23 @@ def balloon_rows():
     return [{"id": r["carry"]["id"], "ml": float(beer["ml"]), "bottle": bool(beer["bottle"])} for r in beer["rows"]] if beer else []
 
 
+LOUNGE = Path(__file__).resolve().parents[1] / "lounge-beer-contract.json"  # #3413
+LOUNGE_ML = 500.0  # "a 50 cl tankard" (src/beer.js)
+# Beer.tick, k = sin(sip * pi): position -0.16 x, +0.17 y, +0.18 z (m, camera frame); rotation.x 0.9, rotation.y +0.3 (rad)
+LOUNGE_OFFSET_CM = (-18.0, -16.0, 17.0)
+LOUNGE_TIP_DEGREES, LOUNGE_ROLL_DEGREES = 51.566, 0.0  # (its 0.3 rad turn about the glass's own axis is left out)
+
+
+def lounge_rows():
+    """#3413: the lounge sofa's beer from its contract, [] without it."""
+    if not LOUNGE.is_file():
+        return []
+    contract = json.loads(LOUNGE.read_text(encoding="utf-8"))
+    if abs(contract["beer"]["gulp"] - 0.2) > 1e-6 or contract["beer"]["cooldown"] != 0.6:
+        raise RuntimeError("The lounge beer no longer drinks as BEER_CAN (#3413)")
+    return [contract["carry"]["id"]]
+
+
 def data(repo, items):
     """The level's values: the beers in the export's carry order with their millilitres and kind, and BEER_CAN."""
     shelf = json.loads((repo / "data/beer-shelf-default.json").read_text(encoding="utf-8"))["beers"]
@@ -78,18 +100,21 @@ def data(repo, items):
     if not can or not life or not rows or any(r["name"] not in by_name for r in rows):
         raise RuntimeError("The beers differ from data/beer-shelf-default.json or src/config.js BEER_CAN (#2341)")
     up = balloon_rows()  # #3343: after the fridge's, so their saved keys keep their indices
-    return {"ids": [r["id"] for r in rows] + [b["id"] for b in up], "ml": [float(by_name[r["name"]]["ml"]) for r in rows] + [b["ml"] for b in up],
-            "bottle": [by_name[r["name"]]["type"] != "can" for r in rows] + [b["bottle"] for b in up],
-            "balloon": [False] * len(rows) + [True] * len(up), "sips": int(can.group(1)),
+    lounge = lounge_rows()  # #3413: last
+    return {"ids": [r["id"] for r in rows] + [b["id"] for b in up] + lounge,
+            "ml": [float(by_name[r["name"]]["ml"]) for r in rows] + [b["ml"] for b in up] + [LOUNGE_ML] * len(lounge),
+            "bottle": [by_name[r["name"]]["type"] != "can" for r in rows] + [b["bottle"] for b in up] + [True] * len(lounge),
+            "balloon": [False] * len(rows) + [True] * len(up) + [False] * len(lounge),
+            "lounge": [False] * (len(rows) + len(up)) + [True] * len(lounge), "sips": int(can.group(1)),
             "lift": float(can.group(2)), "cooldown": float(can.group(3)), "portionLife": int(life.group(1))}
 
 
 def values(beers):
     n = len(beers["ids"])
     return {"BeerTags": [u.Name("carry:" + i) for i in beers["ids"]], "BeerMl": beers["ml"], "BeerFull": beers["ml"],
-            "BeerBottle": beers["bottle"], "BeerAway": [False] * n, "BeerWas": [False] * n,
+            "BeerBottle": beers["bottle"], "BeerAway": list(beers["lounge"]), "BeerWas": [False] * n,
             "BeerSips": beers["sips"], "BeerCooldown": beers["cooldown"], "BeerDrunk": [0.0] * n,
-            "PortionLife": beers["portionLife"], "BeerLiftCm": beers["lift"] * 100, "BeerBalloon": beers["balloon"]}
+            "PortionLife": beers["portionLife"], "BeerLiftCm": beers["lift"] * 100, "BeerBalloon": beers["balloon"], "BeerLounge": beers["lounge"]}
 
 
 def _valid(g, thing):
@@ -135,7 +160,7 @@ def setup(g):
     g.run(A + "Array_Add", TargetArray=g.get("Beers"), NewItem=g.pure("Actor:GetAttachParentActor", target=g.item(boxes, 0)))
     # #3343: a balloon beer not there yet (its level streams in later) keeps its place empty: BP_LundenBalloon registers it
     m = g.fork(missing, g.y + 300)
-    m.branch(_at(m, "BeerBalloon", index))
+    m.branch(m.op("BooleanOR", A=_at(m, "BeerBalloon", index), B=_at(m, "BeerLounge", index)))  # (#3413 likewise)
     m.run(A + "Array_Add", TargetArray=m.get("BeerBoxes"))  # (None)
     m.run(A + "Array_Add", TargetArray=m.get("Beers"))
     g.exec = done
@@ -151,7 +176,8 @@ def restore(g, me, values_pin):
     _put(g, "BeerMl", index, g.op("FClamp", Value=g.op("SelectFloat", A=pp.out(found, "Value"), B=_at(g, "BeerFull", index),
                                                         bPickA=pp.out(found, "ReturnValue")), Min=0, Max=_at(g, "BeerFull", index)))
     away = g.node_of(MAP + "Map_Find", TargetMap=values_pin, Key=_key(g, index, ".away"))
-    _put(g, "BeerAway", index, g.op("Greater_DoubleDouble", A=pp.out(away, "Value"), B=0.5))
+    _put(g, "BeerAway", index, g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=pp.out(away, "Value"), B=0.5), B=_all(
+        g, _at(g, "BeerLounge", index), g.op("Not_PreBool", A=pp.out(away, "ReturnValue")))))  # (#3413: not served yet)
     _put(g, "BeerWas", index, pp.out(g.run(me + "FridgeOpen"), "Open"))
     drunk = g.node_of(MAP + "Map_Find", TargetMap=values_pin, Key=_key(g, index, ".drunk"))
     full = _at(g, "BeerFull", index)
@@ -232,9 +258,11 @@ def build_drink(bp, me, waste):
     g.set("SipStart", g.pure(G + "GetTimeSeconds"))
     g.set("Gulped", False)
     g.set("SipDuration", ANIM_SECONDS)
-    g.set("SipVector", g.op("MakeVector", X=OFFSET_CM[0], Y=OFFSET_CM[1], Z=OFFSET_CM[2]))
-    g.set("SipPitch", TIP_DEGREES)
-    g.set("SipRoll", ROLL_DEGREES)
+    big = _at(g, "BeerLounge", g.get("Beer"))  # #3413
+    g.set("SipVector", g.op("SelectVector", A=g.op("MakeVector", X=LOUNGE_OFFSET_CM[0], Y=LOUNGE_OFFSET_CM[1], Z=LOUNGE_OFFSET_CM[2]),
+                            B=g.op("MakeVector", X=OFFSET_CM[0], Y=OFFSET_CM[1], Z=OFFSET_CM[2]), bPickA=big))
+    g.set("SipPitch", g.op("SelectFloat", A=LOUNGE_TIP_DEGREES, B=TIP_DEGREES, bPickA=big))
+    g.set("SipRoll", g.op("SelectFloat", A=LOUNGE_ROLL_DEGREES, B=ROLL_DEGREES, bPickA=big))
     g.run(me + "CountStat", Key="beer", Amount=1)
     g.run(me + "SaveDrinks")
     unfinished = g.branch(g.get("BeerFinishes"))
@@ -255,6 +283,7 @@ def build_drink(bp, me, waste):
     thing = g.get("HeldActor", HAND, hand)
     g.set("Beer", g.pure(A + "Array_Find", TargetArray=g.get("Beers"), ItemToFind=thing))
     g.branch(g.op("GreaterEqual_IntInt", A=g.get("Beer"), B=0))
+    g.branch(g.op("Not_PreBool", A=_at(g, "BeerLounge", g.get("Beer"))))  # (#3413: Beer.tick lifts nothing)
     g.set("BeerLifted", g.op("Multiply_DoubleDouble", A=g.get("BeerLiftCm"), B=g.op("Subtract_DoubleDouble", A=1.0, B=g.op(
         "Divide_DoubleDouble", A=_at(g, "BeerMl", g.get("Beer")), B=g.op("FMax", A=_at(g, "BeerFull", g.get("Beer")), B=1.0)))))
     sipping = _all(g, g.op("GreaterEqual_IntInt", A=g.get("SipIndex"), B=0), g.op("EqualEqual_ObjectObject", A=g.get("SipThing"), B=thing))
@@ -270,7 +299,8 @@ def build_drink(bp, me, waste):
     value, index, done = g.loop(g.get("BeerMl"))
     g.branch(_valid(g, _at(g, "Beers", index)))  # (#3343: a balloon beer not registered yet)
     root = g.pure("Actor:K2_GetRootComponent", target=_at(g, "Beers", index))
-    empty = _all(g, g.op("LessEqual_DoubleDouble", A=value, B=0.5), g.op("Not_PreBool", A=_at(g, "BeerAway", index)))
+    empty = _all(g, g.op("LessEqual_DoubleDouble", A=value, B=0.5), g.op("Not_PreBool", A=_at(g, "BeerAway", index)),
+                 g.op("Not_PreBool", A=_at(g, "BeerLounge", index)))  # (#3413: a glass is no waste)
     full = g.branch(empty)
     name = g.op("SelectString", A="name:den tomma flaskan", B="name:den tomma burken", bPickA=_at(g, "BeerBottle", index))
     g.run(A + "Array_AddUnique", TargetArray=g.get("ComponentTags", TAGS, root), NewItem=PACKAGE)
@@ -301,7 +331,8 @@ def build_drink(bp, me, waste):
     g.exec = pp.out(node, "then")
     # back on the shelf the next time the fridge is opened after being shut (idle)
     value, index, done = g.loop(g.get("BeerAway"))
-    g.branch(_all(g, value, g.op("Not_PreBool", A=_at(g, "BeerBalloon", index))))  # (#3343: the balloon restocks its own)
+    g.branch(_all(g, value, g.op("Not_PreBool", A=_at(g, "BeerBalloon", index)),  # (#3343: the balloon restocks its own)
+                  g.op("Not_PreBool", A=_at(g, "BeerLounge", index))))  # (#3413: served in the sofa)
     g.run(me + "ShowBeer", Index=index)
     open_ = pp.out(g.run(me + "FridgeOpen"), "Open")
     later = g.branch(_all(g, open_, g.op("Not_PreBool", A=_at(g, "BeerWas", index))))
@@ -318,7 +349,7 @@ def build_drink(bp, me, waste):
     g, _ = pp.function(bp, "CleanBeers")
     value, index, done = g.loop(g.get("BeerMl"))
     g.branch(_all(g, g.op("LessEqual_DoubleDouble", A=value, B=0.5), g.op("Not_PreBool", A=_at(g, "BeerAway", index)),
-                  _valid(g, _at(g, "Beers", index))))
+                  _valid(g, _at(g, "Beers", index)), g.op("Not_PreBool", A=_at(g, "BeerLounge", index))))
     hand = g.pure("Actor:GetComponentByClass", target=g.pure(G + "GetPlayerPawn", PlayerIndex=0), ComponentClass=HAND)
     no_hand = g.branch(_valid(g, hand))
     typed = pp.cast_component(g, hand, HAND.rsplit(".", 1)[0])

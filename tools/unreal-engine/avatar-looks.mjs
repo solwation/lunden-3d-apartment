@@ -276,7 +276,7 @@ const faceCases = steps.flatMap((face) => steps.map((headWidth) => {
 }));
 const freshLooks = Object.fromEntries(['', 'Klara', 'Arne', 'Östen', 'Åsa', '☕🌲'].map((name) => [name, encode(C.newPlayerLook(name))]));
 // Exercise all five packed groups together, missing groups, and a wire-only overflow.
-const { keepOlofFace } = await import(pathToFileURL(path.join(root, 'src/olofname.js')).href);
+const { keepOlofFace, faceChoices } = await import(pathToFileURL(path.join(root, 'src/olofname.js')).href);
 const dense = { ...decode('312340103177c473u74k8n38g44q102f132x24i10z193v7p330m4'), face: 8,
   ...Object.fromEntries(shapeNames.map((name) => [name, 8])) };
 const compactCases = [];
@@ -392,7 +392,7 @@ const choices = [
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
   ...['eyeSize', 'eyeShape'].map(faceChoice),
-  { key: 'face', group: 'Ansikte', title: 'Huvudform', values: listed(steps.map((i) => i ? String(i) : 'Neutral')) },
+  { key: 'face', group: 'Ansikte', title: 'Huvudform', values: listed(faceChoices('')) },
   ...['headWidth', 'headLength', 'jaw', 'neck', 'noseSize', 'noseWidth'].map(faceChoice), // #2348
   { key: 'noseForm', group: 'Ansikte', title: C.AVATAR_NOSE_FORMS.label, values: listed(C.AVATAR_NOSE_FORMS.names) }, // #2348: morph targets (avatar-parts.mjs)
   ...['ears', 'browThick', 'browY'].map(faceChoice),
