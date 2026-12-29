@@ -1,4 +1,5 @@
 [
+  {"id": 2489, "date": "2026-12-29", "platform": "unreal", "text": "Varje spelare kan nu välja om möbler och prylar ska synas utan att ändra någon annans val.", "issues": [3416]},
   {"id": 2488, "date": "2026-12-29", "platform": "unreal", "text": "Andra spelare ser samma ansikte och kroppsmått när du ansluter igen.", "group": "avatars", "issues": [3417]},
   {"id": 2487, "date": "2026-12-29", "text": "När du döljer möbler och prylar försvinner uppdragslappen och du kan använda hela skåpdörren.", "issues": [3415]},
   {"id": 2486, "date": "2026-12-29", "platform": "unreal", "group": "kitchen", "text": "När du döljer möblerna döljs också smulor, damm och dammsugarens laddlampa.", "issues": [3414]},

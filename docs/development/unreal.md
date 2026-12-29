@@ -3080,9 +3080,13 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   launcher rollback) is read as far as this build knows it; fields it does not know are dropped at its next write.
 - **Several players (#2624).** `SG_LundenPlayers` in the slot `LundenPlayers` is the web's `lunden.players.v1`: the
   active id, every id and name, `Legacy` (the first player, whose save keeps the slot `LundenSave`, as the web's legacy
-  profile keeps its keys) and the settings, which every player shares as on the web. The other players' saves are
+  profile keeps its keys) and device-wide settings such as sound. The other players' saves are
   `LundenSave-<id>`. `SlotName()` reads the list, so `LoadSave`, `WriteSave` and every getter and setter work on the
-  active player. `LoadPlayers()` makes the list from the existing save on first use (its settings move into the list).
+  active player. `LoadPlayers()` makes the list from the existing save on first use, copying only shared settings.
+  The `furniture` flag lives in the active `SG_LundenSave.Settings` map (#3416). On upgrade `LoadPlayers()` moves
+  the former shared value once to the player active before the first switch. An existing personal value wins.
+  Selection and reset wait for a successful migration. A missing flag means visible. See the
+  [profile checks](../verification/3416/README.md).
   `ListPlayers`, `SelectPlayer(Id)`, `CreatePlayer(Name)` (a name already there, any case, gives that player),
   `RemovePlayer(Id)` (not the active one; deletes its slot) and `SetPlayerName` (also renames in the list).
   `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players;
@@ -3096,7 +3100,7 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   A legacy profile starts with the authored placements and an empty hand.
 - **Återställ hemmet (#2625).** The web's reset (`src/reset.js`, `RESET_KEEP`) as `BFL_LundenSave.ResetHome()`: the
   active player's slot becomes a new save with only `RESET_KEEP` in `build_save.py` (version, name, id, look code and
-  the legacy settings field); everything else (place, moved things, hand and inventory, `KitchenValues` with coffee,
+  the legacy settings field except `furniture`); everything else (place, moved things, hand and inventory, `KitchenValues` with coffee,
   plants and curtains) starts from the class defaults, so a field added later is reset unless it is listed there. The
   player's `RESET_SLOTS` (`LundenKlossar-<id>`, Lime's best score, as the web drops `lunden.gameBest.*`) are deleted.
   The player list with the shared settings, the bestiary slot and the other players' saves are not touched.
@@ -5946,7 +5950,7 @@ mesh must be off Nanite. Results: [docs/verification/2289/](../verification/2289
 
 ## Local furniture switch (#3409)
 
-**Paus → Inställningar → Spel → Möbler och prylar** toggles loose furniture on this device. F already returns an
+**Paus → Inställningar → Spel → Möbler och prylar** toggles loose furniture for the active player. F already returns an
 item at the picnic and controls exercise at the outdoor gym. Both input mappings stay in place.
 
 - Run `tools/browsertest.sh node tools/unreal-engine/export-world.mjs --furniture-only --out tools/unreal-engine`

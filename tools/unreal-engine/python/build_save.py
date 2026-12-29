@@ -93,8 +93,10 @@ LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
                      "RemoveBestiary", "RemovePlayer", "RenameInRegistry", "ResetHome")
 # #2625: what "Återställ hemmet" keeps of the active player's save (src/config.js RESET_KEEP: lunden.name, lunden.playerId,
-# lunden.avatar; settings are shared). Everything else in SG_LundenSave is the home and starts again from the class
+# lunden.avatar; retain legacy settings except furniture). Everything else in SG_LundenSave is the home and starts again from the class
 # defaults, so a field added later is reset unless it is listed here. The bestiary slot is kept (lunden.bestiary).
+FURNITURE = "furniture"
+MAP = "/Script/Engine.BlueprintMapLibrary:"
 RESET_KEEP = ("SaveVersion", "PlayerName", "PlayerId", "LookCode", "Settings")
 # #2877: per-player slots RemovePlayer deletes with the player: the statistics (build_stats.py), the daily tasks
 # (build_tasks.py; the web keeps them in lunden.stats, a PERSONAL key) and the clubhouse games' best rounds (Klossar,
@@ -279,7 +281,7 @@ def save_class():
 def players_class():
     """#2624: SG_LundenPlayers, the list of players on this computer (src/playerprofiles.js lunden.players.v1): the active
     id, every id and name, the id of the first player whose save keeps the old slot name LundenSave (the web's legacy
-    profile keeps its old keys) and the settings, shared by every player as on the web."""
+    profile keeps its old keys) and shared settings such as sound."""
     bp = blueprint(PLAYERS, u.SaveGame)
     have = {str(n) for n in BP.list_member_variable_names(bp)}
     for name, kind in PLAYERS_VARIABLES.items():
@@ -531,8 +533,8 @@ def library(save_bp, players_bp):
             link(out(write, "then"), inp(result, "execute"))
         link(out(write, "Success"), inp(result, "Success"))
 
-    settings_functions(bp, pl_path, lib)
-    reset_function(bp, save_bp, lib)
+    settings_functions(bp, sg_path, pl_path, lib)
+    reset_function(bp, save_bp, pl_path, lib)
 
     compiled(bp, LIBRARY_FUNCTIONS)
     return bp
@@ -816,7 +818,27 @@ def registry_functions(bp, save_bp, players_bp, lib):
     g.g.retarget_node_class(cast, u.SaveGame.static_class(), pl)
     g.step(cast)
     pp.link(pp.out(node, "ReturnValue"), pp.inp(cast, "Object"))
-    g.ret(Players=pp.cast_out(cast))
+    # #3416: a pre-profile preference in the registry belongs only to the player active at upgrade.
+    # This runs even if SelectPlayer is the first call. LoadSave/WriteSave use SlotName directly.
+    current = pp.cast_out(cast)
+    shared = g.get("Settings", pp_path, current)
+    old_pref = g.node_of(MAP + "Map_Find", TargetMap=shared, Key=FURNITURE)
+    g.fork(g.branch(pp.out(old_pref, "ReturnValue")), -400).ret(Players=current)
+    active = pp.out(g.node_of(lib + ":LoadSave"), "Save")
+    personal = g.get("Settings", sp, active)
+    already = g.branch(g.op("Not_PreBool", A=g.pure(MAP + "Map_Contains", TargetMap=personal, Key=FURNITURE)))
+    g.run(MAP + "Map_Add", TargetMap=personal, Key=FURNITURE, Value=pp.out(old_pref, "Value"))
+    written = g.pure(lib + ":WriteSave", result="Success", Save=active)
+    g.fork(g.branch(written), -400).ret(Players=current)
+    remove = g.run(MAP + "Map_Remove", TargetMap=shared, Key=FURNITURE)
+    pp.link(already, pp.inp(remove, "execute"))
+    cleared = g.pure(lib + ":WritePlayers", result="Success", Players=current)
+    retry = g.fork(g.branch(cleared), -400)
+    # Keep SelectPlayer and ResetHome from committing if the registry could not be cleared.
+    pref = retry.pure(MAP + "Map_Find", result="Value", TargetMap=personal, Key=FURNITURE)
+    retry.run(MAP + "Map_Add", TargetMap=shared, Key=FURNITURE, Value=pref)
+    retry.ret(Players=current)
+    g.ret(Players=current)
     h = pp.Graph(g.g, none)
     h.y = 600
     merge = h.named("Utilities|FlowControl|Sequence")
@@ -829,6 +851,8 @@ def registry_functions(bp, save_bp, players_bp, lib):
     ident = h.get("PlayerId", sp, first)
     for field, src in (("Active", ident), ("Legacy", ident), ("Settings", h.get("Settings", sp, first))):
         h.set(field, src, pp_path, fresh)
+    # The single-player slot already owns any personal key. Copy only shared settings into the list.
+    h.run(MAP + "Map_Remove", TargetMap=h.get("Settings", pp_path, fresh), Key=FURNITURE)
     h.run("KismetArrayLibrary:Array_Add", TargetArray=h.get("Ids", pp_path, fresh), NewItem=h.get("PlayerId", sp, first))
     h.run("KismetArrayLibrary:Array_Add", TargetArray=h.get("Names", pp_path, fresh), NewItem=h.get("PlayerName", sp, first))
     h.run(lib + ":WritePlayers", Players=fresh)
@@ -845,9 +869,11 @@ def registry_functions(bp, save_bp, players_bp, lib):
     g, p = pg(bp, "SelectPlayer", [("Id", STRING)], [("Done", BOOL)])
     them = players(g)
     missing = g.branch(g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("Ids", pp_path, them), ItemToFind=p["Id"]))
+    # If writing the old player's preference failed, keep that player active for the retry.
+    pending = g.pure(MAP + "Map_Contains", TargetMap=g.get("Settings", pp_path, them), Key=FURNITURE)
+    g.fork(g.branch(g.op("Not_PreBool", A=pending)), -400).ret(Done=False)
     g.set("Active", p["Id"], pp_path, them)
-    g.run(lib + ":WritePlayers", Players=them)
-    g.ret(Done=True)
+    g.ret(Done=g.pure(lib + ":WritePlayers", result="Success", Players=them))
     pp.Graph(g.g, missing).ret(Done=False)
 
     g, p = pg(bp, "RenameInRegistry", [("Id", STRING), ("Name", STRING)])
@@ -901,28 +927,29 @@ def registry_functions(bp, save_bp, players_bp, lib):
     BP.compile_blueprint(bp)
 
 
-def settings_functions(bp, pl_path, lib):
-    """GetSetting(Key, Default) -> Value, Found and SetSetting(Key, Value) -> Success on the player list: the settings
-    are shared by every player, as the web keeps them outside a profile (src/playerprofiles.js PERSONAL)."""
+def settings_functions(bp, sg_path, pl_path, lib):
+    """Keep the settings API. Furniture is personal (src/playerprofiles.js), sound stays shared."""
     import player_parts as pp
+
+    def stores(g, key):
+        players = pp.out(g.node_of(lib + ":LoadPlayers"), "Players")
+        shared = g.fork(g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=key, B=FURNITURE)), 600)
+        save = pp.out(g.node_of(lib + ":LoadSave"), "Save")
+        yield g, g.get("Settings", sg_path, save), "WriteSave", {"Save": save}
+        yield shared, shared.get("Settings", pl_path, players), "WritePlayers", {"Players": players}
+
     g, p = pg(bp, "GetSetting", [("Key", STRING), ("Default", STRING)], [("Value", STRING), ("Found", BOOL)])
-    them = pp.out(g.node_of(lib + ":LoadPlayers"), "Players")
-    find = g.call("/Script/Engine.BlueprintMapLibrary:Map_Find")
-    pp.link(g.get("Settings", pl_path, them), pp.inp(find, "TargetMap"))
-    pp.link(p["Key"], pp.inp(find, "Key"))
-    g.ret(Value=g.op("SelectString", A=pp.out(find, "Value"), B=p["Default"], bPickA=pp.out(find, "ReturnValue")),
-          Found=pp.out(find, "ReturnValue"))
+    for h, settings, _, _args in stores(g, p["Key"]):
+        find = h.node_of(MAP + "Map_Find", TargetMap=settings, Key=p["Key"])
+        h.ret(Value=h.op("SelectString", A=pp.out(find, "Value"), B=p["Default"], bPickA=pp.out(find, "ReturnValue")),
+              Found=pp.out(find, "ReturnValue"))
     g, p = pg(bp, "SetSetting", [("Key", STRING), ("Value", STRING)], [("Success", BOOL)])
-    them = pp.out(g.node_of(lib + ":LoadPlayers"), "Players")
-    add = g.call("/Script/Engine.BlueprintMapLibrary:Map_Add")
-    g.step(add)
-    pp.link(g.get("Settings", pl_path, them), pp.inp(add, "TargetMap"))
-    pp.link(p["Key"], pp.inp(add, "Key"))
-    pp.link(p["Value"], pp.inp(add, "Value"))
-    g.ret(Success=pp.out(g.node_of(lib + ":WritePlayers", Players=them), "Success"))
+    for h, settings, writer, args in stores(g, p["Key"]):
+        h.run(MAP + "Map_Add", TargetMap=settings, Key=p["Key"], Value=p["Value"])
+        h.ret(Success=h.pure(lib + ":" + writer, result="Success", **args))
 
 
-def reset_function(bp, save_bp, lib):
+def reset_function(bp, save_bp, pl_path, lib):
     """ResetHome() -> Success (#2625, the web's src/reset.js clearLocalHome): the active player's slot becomes a new save
     with only the RESET_KEEP fields of the old one, and the player's RESET_SLOTS go. Other players' slots, the player
     list (shared settings) and the bestiary are not touched. The caller restarts the map (the web reloads)."""
@@ -931,11 +958,16 @@ def reset_function(bp, save_bp, lib):
     sg = save_bp.generated_class()
     sp = sg.get_path_name()
     g, _ = pg(bp, "ResetHome", [], [("Success", BOOL)])
+    # Consume any registry preference before reset, even when the menu has not read it yet.
+    players = pp.out(g.node_of(lib + ":LoadPlayers"), "Players")
+    pending = g.pure(MAP + "Map_Contains", TargetMap=g.get("Settings", pl_path, players), Key=FURNITURE)
+    g.fork(g.branch(g.op("Not_PreBool", A=pending)), -400).ret(Success=False)
     old = pp.out(g.node_of(lib + ":LoadSave"), "Save")
     made = g.node_of("GameplayStatics:CreateSaveGameObject", SaveGameClass=sp)
     fresh = g.cast(pp.out(made, "ReturnValue"), ["CastToSaveGame"], u.SaveGame.static_class(), sg)
     for field in RESET_KEEP:
         g.set(field, g.get(field, sp, old), sp, fresh)
+    g.run(MAP + "Map_Remove", TargetMap=g.get("Settings", sp, fresh), Key=FURNITURE)
     written = pp.out(g.node_of(lib + ":WriteSave", Save=fresh), "Success")
     profile, valid = canonical_profile(g, g.get("PlayerId", sp, old))
     skip = g.branch(valid)  # a legacy id that is no GUID has no such slots
