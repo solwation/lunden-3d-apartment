@@ -15,21 +15,29 @@ function portraitScene() {
   return loading;
 }
 
+async function portrait(avatar) {
+  if (!avatar.look.olofPortrait) return (await import(modelURL('./avatarhead.js', import.meta.url).href)).makeHead(avatar);
+  const scene = await portraitScene();
+  if (avatar.disposed) return;
+  const root = scene.clone(true), face = root.getObjectByName('OlofFace'), lids = root.getObjectByName('OlofLids');
+  const eyes = ['OlofEyeL','OlofEyeR'].map(name => root.getObjectByName(name));
+  return {root, face, lids, eyes};
+}
+
 export function preparePortrait(avatar, replaceParts, eyeHeight) {
   const mesh = avatar.mesh, before = mesh.onBeforeRender;
   mesh.onBeforeRender = function (...args) {
     before.apply(this, args);
     if (avatar.portraitPending || avatar.suit || performance.now() < (avatar.portraitRetry || 0)) return;
-    avatar.portraitPending = portraitScene().then(scene => {
-      if (avatar.disposed) return;
-      const root = scene.clone(true), face = root.getObjectByName('OlofFace'), lids = root.getObjectByName('OlofLids');
+    avatar.portraitPending = portrait(avatar).then(p => {
+      if (avatar.disposed) { p?.dispose?.(); return; }
+      const {root} = p;
       const geometry = mesh.geometry, parts = geometry.attributes.facePart;
       const kept = [];
       for (let i = 0; i < parts.count; i += 3) {
         if (!replaceParts.has(parts.getX(i))) kept.push(i, i + 1, i + 2);
       }
-      const eyes = ['OlofEyeL','OlofEyeR'].map(name => root.getObjectByName(name));
-      avatar.portrait = {root, face, lids, eyes, originalIndex:geometry.index, bodyIndex:null};
+      avatar.portrait = {...p, originalIndex:geometry.index, bodyIndex:null};
       geometry.setIndex(kept);
       avatar.portrait.bodyIndex = geometry.index;
       // Combat raycasts the skinned mesh directly. Keep its original head and
@@ -41,14 +49,14 @@ export function preparePortrait(avatar, replaceParts, eyeHeight) {
         try { raycast.call(this, ray, hits); }
         finally { geometry.setIndex(drawn); }
       };
-      root.position.y = eyeHeight;
+      root.position.y = eyeHeight + (p.neck ?? 0);
       avatar.bones.head.add(root);
       mesh.onBeforeRender = before;
       showPortrait(avatar);
       updatePortrait(avatar);
       avatar.portraitReady?.();
     }).catch(error => {
-      console.warn('Olofs ansikte kunde inte laddas', error);
+      console.warn('Ansiktet kunde inte laddas', error);
       avatar.portraitRetry = performance.now() + 30000;
     }).finally(() => { avatar.portraitPending = null; });
   };
@@ -65,10 +73,16 @@ export function updatePortrait(avatar) {
   const p = avatar.portrait;
   if (!p || !p.root.visible) return;
   const u = avatar.material.userData.u, shut = u.uBlink.value;
-  p.lids.visible = shut > 0.02;
-  p.lids.scale.y = shut;
-  p.lids.position.y = (1 - shut) * p.lids.userData.hinge;
   const weights = p.face.morphTargetInfluences, target = p.face.morphTargetDictionary;
+  if (p.lids) {
+    p.lids.visible = shut > 0.02;
+    p.lids.scale.y = shut;
+    p.lids.position.y = (1 - shut) * p.lids.userData.hinge;
+  } else {
+    weights[target.blink] = shut;
+    weights[target.kiss] = u.uKiss.value;
+    for (const eye of p.eyes) eye.visible = shut < .93;
+  }
   weights[target.speech] = u.uMouth.value;
   weights[target.smile] = Math.max(avatar.greetingSmile || 0, u.uExpr.value.x);
   for (const eye of p.eyes) {

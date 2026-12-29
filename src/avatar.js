@@ -1916,7 +1916,9 @@ export class Avatar {
         if (gltf) this.setupRigged(gltf);
       }).catch(() => {});
     }
-    if (lk.olofPortrait && typeof window !== 'undefined') preparePortrait(this, portraitParts, FACE.eye.at[1]);
+    if (typeof window !== 'undefined' && (lk.olofPortrait || new URLSearchParams(window.location?.search).has('heads'))) {
+      preparePortrait(this, portraitParts, FACE.eye.at[1]);
+    }
   }
 
   setupProcedural(lk, rim) {
@@ -2382,6 +2384,7 @@ export class Avatar {
 
   dispose() {
     this.disposed = true;
+    this.portrait?.dispose?.();
     this.mask?.removeFromParent(); // (#1944: shared geometry / material, not disposed)
     if (this.suit) releaseSuitTexture();
     this.material?.dispose();

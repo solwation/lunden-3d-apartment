@@ -1,0 +1,216 @@
+// #3396: the shared CC0 hm08 head, enabled by ?heads until hair and hats are fitted.
+// The downloaded template is immutable. Only the mix and expression buffers belong to the wearer.
+import * as T from 'three';
+import { AVATAR_AGE, AVATAR_BUILD, ageStepOf, avatarBuildStep, avatarShape } from './config.js';
+import { lowMemory } from './lowmemory.js';
+import { modelURL } from './modelurl.js';
+
+let template;
+async function load() {
+  const path = lowMemory ? '../models/avatar-head-phone.bin' : '../models/avatar-head-desktop.bin';
+  const response = await fetch(modelURL(path, import.meta.url));
+  if (!response.ok) throw Error(path + ' ' + response.status);
+  if (typeof DecompressionStream !== 'undefined' && response.body) {
+    const raw = response.body.pipeThrough(new DecompressionStream('gzip'));
+    return decodeHead(new Uint8Array(await new Response(raw).arrayBuffer()));
+  }
+  const { gunzipSync } = await import('three/addons/libs/fflate.module.js');
+  return decodeHead(gunzipSync(new Uint8Array(await response.arrayBuffer())));
+}
+
+export function decodeHead(bytes) {
+  if (new TextDecoder().decode(bytes.subarray(0,4)) !== 'LHD1') throw Error('Unknown head format');
+  const data = new Uint16Array(bytes.buffer, bytes.byteOffset + 4, (bytes.length-4)/2);
+  const [count, length] = data, stride = count*3 + 5;
+  if (data.length !== 2 + length + stride*12) throw Error('Incomplete head');
+  const poses = new Int16Array(bytes.buffer, bytes.byteOffset + 8 + length*2, stride*12);
+  return { index:data.subarray(2,2+length), poses, stride };
+}
+
+// Two sexes × two ages × three builds. Shape is a function of existing,
+// networked mirror steps only. In particular gender 0 is male; it is not a missing value.
+export function mixHead({poses,stride}, look) {
+  const female = Number(look.gender ?? look.figure) === 1;
+  const age = ageStepOf(look)/(AVATAR_AGE.steps-1);
+  const mass = (avatarBuildStep(look)-AVATAR_BUILD.mid)/AVATAR_BUILD.mid;
+  const shape = new Float32Array(stride);
+  for (const [old,a] of [[0,1-age],[1,age]]) {
+    for (const [build,w] of [[0,1-Math.abs(mass)],[mass<0?1:2,Math.abs(mass)]]) {
+      if (!a || !w) continue;
+      const offset = ((female ? 6 : 0) + old*3 + build)*stride;
+      for (let i=0; i<(offset ? stride : 5); i++) shape[i] += poses[offset+i]*a*w/20;
+    }
+  }
+  // Coordinates after the five absolute landmarks are deltas from young male.
+  for (let i=5; i<stride; i++) shape[i] += poses[i]/20;
+  return shape;
+}
+
+const ease = T.MathUtils.smoothstep;
+const bump = (n,r) => Math.exp(-(n*n)/(r*r));
+const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.74});
+const eyeMaterial = new T.MeshStandardMaterial({vertexColors:true, roughness:.34});
+
+// Spherical caps rotate about the socket. Concentric rings give the pupil and
+// limbal edge a sharp boundary at both resolutions, without a separate draw.
+function eyeCap(iris) {
+  const steps = lowMemory ? 16 : 24;
+  const pos = [], colors = [], indices = [];
+  const rings = [[0,0x211c1a],[2.25,0x211c1a],[2.5,iris],[4.9,iris],[5.5,0x372f2b],
+    [5.8,0xe6ded4],[8,0xe6ded4],[11,0xd4ccbf],[14,0xbfb4a6],[15.4,0xa58475]];
+  for (const [row,[r,color]] of rings.entries()) {
+    const c = new T.Color(color);
+    for (let i=0; i<steps; i++) {
+      const t = i*Math.PI*2/steps;
+      pos.push(r*Math.cos(t)/1000,r*Math.sin(t)/1000,Math.sqrt(15.4**2-r*r)/1000);
+      colors.push(c.r,c.g,c.b);
+      const a = row*steps+i, b = row*steps+(i+1)%steps;
+      if (row) indices.push(a-steps,a,b,b,b-steps,a-steps);
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map(v=>v/.0154),3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);
+  return geo;
+}
+
+export function assembleHead(data, look) {
+  const shape = mixHead(data,look);
+  const [eyeX,noseY,noseZ,mouthY,mouthZ] = shape;
+  const value = k => avatarShape(k,look[k]);
+  const width = value('headWidth'), length = value('headLength'), jaw = value('jaw');
+  const eyeSize = value('eyeSize'), aperture = value('eyeShape');
+  const ears = value('ears'), nose = value('noseSize'), noseWidth = value('noseWidth');
+  const skin = new T.Color(look.skin), brow = new T.Color(look.brows ?? look.hair);
+  const positions = [], colors = [], index = Array.from(data.index);
+  const moves = {speech:[],smile:[],kiss:[],blink:[]};
+  // Work in millimetres around the eyes until writing the metre-scale buffers.
+  for (let i=5; i<shape.length; i+=3) {
+    let x = shape[i], y = shape[i+1], z = shape[i+2];
+    const ax = Math.abs(x), side = Math.sign(x);
+    const socket = (1-ease(Math.abs(ax-eyeX),11,23))*(1-ease(Math.abs(y),7,19))*ease(z,-7,7);
+    const ear = ease(ax,61,72)*bump(y+11,40)*bump(z+71,32);
+    const lower = ease(-y,27,84)*ease(z,-78,0);
+    const tip = bump(ax,16)*bump(y-noseY,14)*ease(z,noseZ-24,noseZ-8);
+    const bridge = bump(ax,10)*bump(y-noseY*.58,16)*ease(z,10,26);
+    const lips = bump(ax,21)*bump(y-mouthY,8)*ease(z,mouthZ-10,mouthZ-2);
+    // Use the rest lip seam for every profile, so the opening follows the
+    // same vertices when the mouth moves with age. The inner lining stays dark.
+    const rx = Math.abs(data.poses[i]/20), ry = (data.poses[i+1]-data.poses[3])/20;
+    const rz = (data.poses[i+2]-data.poses[4])/20;
+    const inner = (1-ease(rx,13,22))*(1-ease(Math.abs(ry),6,17))*(1-ease(rz+.016*rx*rx,-2,1))*ease(rz,-32,-18);
+    const seam = bump(ax,20)*bump(y-mouthY,1.35)*ease(z,mouthZ-10,mouthZ-1);
+    const blink = socket*ease(z,5,12);
+    x += socket*(x-side*eyeX)*(eyeSize-1) + ear*(x-side*63)*(ears-1);
+    y += socket*(y*(eyeSize*aperture*.93-1)+2) + ear*(y+10)*(ears-1);
+    z += ear*(z+71)*(ears-1);
+    x *= (1+jaw*lower)*(1+tip*(noseWidth-1+(look.noseForm===3 ? .18 : 0)));
+    z += tip*21*(nose-1) + bridge*(look.noseForm===1?4:look.noseForm===2?-2:0);
+    y += tip*(look.noseForm===2?5:look.noseForm===1?-3:0);
+    // Align the eye socket with the web head bone. Keep the open cut inside
+    // the existing neck, independent of slider width, without pulling the chin in.
+    z += 76;
+    x *= width;
+    y *= length;
+    const tuck = ease(-y/length,65,123)*(1-ease(z,31,71));
+    const radius = Math.hypot(x/38,(z+6)/38);
+    if (radius>1) {
+      const k = 1+tuck*(1/radius-1);
+      x *= k;
+      z = (z+6)*k-6;
+    }
+    positions.push(x/1000,y/1000,z/1000);
+    const shade = (1-.16*socket-.4*seam-.18*ear)*(1-.91*inner);
+    colors.push(skin.r*shade*(1+.07*lips),skin.g*shade*(1-.5*lips),skin.b*shade*(1-.38*lips));
+    const open = ease(-ry,.15,1.15)*ease(z,44,84)*(1-ease(ax,8,31));
+    moves.speech.push(0,-.007*open,-.002*open);
+    const smile = bump(ax-24,18)*bump(y/length-mouthY,21)*ease(z,55,86);
+    moves.smile.push(side*.003*smile,.005*smile,0);
+    const pucker = bump(ax,26)*bump(y/length-mouthY,12)*ease(z,67,90);
+    moves.kiss.push(-x*.00035*pucker,(mouthY*length-y)*.0004*pucker,.010*pucker);
+    moves.blink.push(0,(-1-y)*blink/1000,.001*blink);
+  }
+  // There are no teeth or tongue in the bare skin mesh. Close the gap just
+  // behind the lips so the underside of the head cannot show through in speech.
+  const lining = positions.length/3;
+  for (let i=-8; i<=8; i++) {
+    const x = 2.5*i, z = mouthZ+74.5-.018*x*x;
+    for (const y of [-6,4]) {
+      positions.push(x*width/1000,(mouthY+y)*length/1000,z/1000);
+      colors.push(.034,.009,.006);
+      moves.speech.push(0,y<0 ? -.007 : 0,0);
+      moves.smile.push(0,.003,0);
+      moves.kiss.push(0,0,.003);
+      moves.blink.push(0,0,0);
+    }
+    const a = lining+(i+8)*2;
+    if (i>-8) index.push(a-2,a,a+1,a+1,a-1,a-2);
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  const browTriangles = [];
+  for (let i=0; i<index.length; i+=3) {
+    const tri = index.slice(i,i+3);
+    if (tri.some(n=>positions[3*n+1]>.002 && positions[3*n+1]<.032 && positions[3*n+2]>.055)) browTriangles.push(...tri);
+  }
+  geo.setIndex(browTriangles);
+  // Follow the fitted forehead with a tapered brow on either side.
+  const surface = new T.Mesh(geo,material), ray = new T.Raycaster();
+  for (const sign of [-1,1]) {
+    const start = positions.length/3;
+    for (let i=0; i<=12; i++) {
+      const t = i/12;
+      const x = sign*width*(eyeX-14+36*t)/1000;
+      const centre = (.014+.005*Math.sin(t*Math.PI)-.004*t)*length + value('browY');
+      const half = .0024*value('browThick')*(1-.8*t*t)*(.45+.55*ease(t,0,.2));
+      for (const y of [centre-half,centre+half]) {
+        ray.set(new T.Vector3(x,y,.2),new T.Vector3(0,0,-1));
+        const hit = ray.intersectObject(surface,false)[0];
+        positions.push(x,y,(hit?.point.z ?? .085)+.0014);
+        colors.push(brow.r,brow.g,brow.b);
+        for (const a of Object.values(moves)) a.push(0,0,0);
+      }
+      const a = start+i*2;
+      if (i) index.push(...(sign===1?[a-2,a,a+1,a+1,a-1,a-2]:[a-2,a+1,a,a+1,a-2,a-1]));
+    }
+  }
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  // Match the neck cylinder's radial normals where the cut enters it.
+  const normals = geo.attributes.normal, n = new T.Vector3(), radial = new T.Vector3();
+  for (let i=0; i<normals.count; i++) {
+    const x = positions[3*i], y = positions[3*i+1], z = positions[3*i+2]+.006;
+    const blend = ease(-y,.038,.078)*(1-ease(Math.hypot(x,z),.046,.066));
+    if (blend>0) {
+      n.fromBufferAttribute(normals,i).lerp(radial.set(x,0,z).normalize(),blend).normalize();
+      normals.setXYZ(i,n.x,n.y,n.z);
+    }
+  }
+  geo.morphTargetsRelative = true;
+  geo.morphAttributes.position = Object.entries(moves).map(([name,array])=>{
+    const a = new T.Float32BufferAttribute(array,3);
+    a.name = name;
+    return a;
+  });
+  const face = new T.Mesh(geo,material), root = new T.Group();
+  root.add(face);
+  const cap = eyeCap(look.eyes ?? 0x684d3c);
+  const eyes = [-1,1].map(side=>{
+    const eye = new T.Mesh(cap,eyeMaterial);
+    eye.position.set(side*eyeX*width/1000,0,.076);
+    eye.scale.set(eyeSize*width,eyeSize*length,1);
+    root.add(eye);
+    return eye;
+  });
+  return {root,face,eyes,neck:value('neck'),dispose(){ geo.dispose(); cap.dispose(); }};
+}
+
+export async function makeHead(avatar) {
+  template ??= load().catch(e=>{template=undefined;throw e;});
+  const data = await template;
+  if (!avatar.disposed) return assembleHead(data,avatar.look);
+}

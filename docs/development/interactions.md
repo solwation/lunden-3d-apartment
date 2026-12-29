@@ -429,6 +429,12 @@ huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen an
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
 
+Med `?heads` (#3396) får övriga figurer ett [gemensamt grundhuvud](../../models/ATTRIBUTION.md#gemensamma-avatarhuvuden).
+`src/avatarhead.js` blandar former efter spegelns värden. Rörelser och infästning går genom `src/olofportrait.js`.
+`?heads&lowmem` väljer den mindre modellen. Utan `heads` hämtas varken modulen eller grundhuvudet.
+Huddetaljer hör till #3397 och hår, skägg, hattar och allmän aktivering till #3398.
+Se [bilder och mätningar](../verification/3396/).
+
 Den vanliga figuren använder `avatarVisualShape` för smalare huvud, kortare huvudform och smalare käke.
 De två översta övergångarna mot halsen dras in i `AVATAR_SURFACE`. Måtten är uppskattningar från jämförelsen i #3321.
 Sparade reglage, ögonhöjd och träffytor är desamma som tidigare.

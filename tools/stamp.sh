@@ -8,7 +8,7 @@ V=${2:?version}
 # images, docs, tests, CLAUDE.md …). tools/ (test pages, #745: not published at all), the PDF and README are not loaded by visitors; stamp.sh is
 # in it because it shapes what they load.
 C=$({ find index.html manifest.webmanifest icons src data textures music tools/stamp.sh tools/changelog_stamp.py -type f ! -path data/todo.json;
-  find models -type f -name '*.glb'; } | LC_ALL=C sort \
+  find models -type f \( -name '*.glb' -o -name 'avatar-head-*.bin' \); } | LC_ALL=C sort \
   | xargs sha256sum | sha256sum | cut -c1-12)
 rm -rf "$OUT"
 mkdir -p "$OUT"

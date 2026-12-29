@@ -1,0 +1,156 @@
+{
+  "desktop": {
+    "before": {
+      "triangles": 141392,
+      "calls": 8,
+      "headTriangles": 0,
+      "downloads": [],
+      "medianMs": 1517.8,
+      "samples": [
+        1497.7,
+        1495.4,
+        1641.6,
+        1532.8,
+        1582.8,
+        1442.9,
+        1560,
+        1875.5,
+        1646.4,
+        1480.6,
+        1502.8,
+        1582.8,
+        1616.3,
+        1474.6,
+        1347.6,
+        1306.7
+      ],
+      "frame": "640x216, eight figures, WebGL readback",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "expressions": {
+      "skull": true,
+      "suit": true,
+      "restored": true,
+      "olof": true,
+      "blink": true,
+      "gaze": true,
+      "speech": true,
+      "smile": true,
+      "kiss": true,
+      "tilt": true
+    },
+    "after": {
+      "triangles": 161200,
+      "calls": 32,
+      "headTriangles": 9368,
+      "downloads": [
+        [
+          "/src/avatarhead.js",
+          10565
+        ],
+        [
+          "/models/avatar-head-desktop.bin",
+          132871
+        ]
+      ],
+      "medianMs": 1008.5,
+      "samples": [
+        1139.9,
+        1223.5,
+        1134.7,
+        926.8,
+        916.3,
+        926.3,
+        926.5,
+        1078.4,
+        953.3,
+        1087.1,
+        1010.9,
+        949.5,
+        1015.8,
+        1006.1,
+        958.2,
+        1020.5
+      ],
+      "frame": "640x216, eight figures, WebGL readback",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+  },
+  "phone": {
+    "before": {
+      "triangles": 141392,
+      "calls": 8,
+      "headTriangles": 0,
+      "downloads": [],
+      "medianMs": 1505.85,
+      "samples": [
+        1943.7,
+        1767.7,
+        1954.5,
+        1569.6,
+        1334.5,
+        1474.7,
+        1778.3,
+        1747.5,
+        1522.5,
+        1249.5,
+        1295,
+        1489.2,
+        1525.1,
+        1444.6,
+        1363.3,
+        1407.4
+      ],
+      "frame": "640x216, eight figures, WebGL readback",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "expressions": {
+      "skull": true,
+      "suit": true,
+      "restored": true,
+      "olof": true,
+      "blink": true,
+      "gaze": true,
+      "speech": true,
+      "smile": true,
+      "kiss": true,
+      "tilt": true
+    },
+    "after": {
+      "triangles": 133104,
+      "calls": 32,
+      "headTriangles": 5856,
+      "downloads": [
+        [
+          "/src/avatarhead.js",
+          10565
+        ],
+        [
+          "/models/avatar-head-phone.bin",
+          86213
+        ]
+      ],
+      "medianMs": 1051.15,
+      "samples": [
+        1128.9,
+        1185.7,
+        1094.7,
+        956.4,
+        863.2,
+        831,
+        759.1,
+        853.3,
+        889.9,
+        896.9,
+        1016.2,
+        1716.2,
+        1134.1,
+        1086.1,
+        1092,
+        1109.3
+      ],
+      "frame": "640x216, eight figures, WebGL readback",
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+  }
+}

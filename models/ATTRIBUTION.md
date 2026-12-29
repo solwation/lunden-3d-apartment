@@ -23,3 +23,27 @@ performance recommendation is superseded by
 ### Olofs porträtt
 
 `olof-portrait-desktop.glb` och `olof-portrait-phone.glb` använder Olofs figur från Untappdbolagets bar med ägarens tillstånd. Den anpassade modellen, de målade detaljerna, ansiktsrörelserna och den bearbetade hudtexturen kommer från Untappdbolaget vid `e57b847c7d1ca51a0e27b324b35154901ca63d88`. Grundmeshen är MakeHumans hm08 (CC0 1.0). Exportören finns i `tools/build-olof-portrait.mjs`.
+
+### Gemensamma avatarhuvuden
+
+`avatar-head-desktop.bin` och `avatar-head-phone.bin` (#3396) bygger på
+[MakeHumans data vid a8bc2d54ff0ac92e78ff71431b1023eda42bf482](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data).
+Grundformen hm08 i `3dobjs/base.obj`, formerna i `targets/macrodetails/` och
+`targets/head/head-fat-{incr,decr}.target` är CC0 1.0 enligt
+[licensen, avsnitt C](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md).
+Bygget läser datafilerna direkt. Ingen programkod från MakeHuman eller personmodell från baren ingår.
+Metoden att klippa ut huvudet och använda ögonens hjälppunkter bygger på Untappdbolagets
+`scripts/lib/people-build.ts` och `scripts/build-fitted-heads.ts` vid `a37565aea9a5388d0638641841a003a692da4a83`.
+
+Kör från projektroten med Node 24.18.1 på Linux. Mobilens förenkling använder meshoptimizer 1.1.1.
+
+```sh
+npm install --prefix /tmp/lunden-heads --no-save meshoptimizer@1.1.1
+export NODE_PATH=/tmp/lunden-heads/node_modules
+node tools/build-avatar-heads.mjs
+NO_NETWORK=1 node tools/build-avatar-heads.mjs --check
+```
+
+Bygget hämtar saknade filer från den låsta versionen och sparar dem under
+`$XDG_CACHE_HOME/untappdbolaget/makehuman/<commit>` (normalt i `~/.cache`).
+`HM_DATA` kan peka direkt på en lokal kopia av `makehuman/data`. `--check` jämför filerna utan att skriva över dem.

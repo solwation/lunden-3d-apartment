@@ -29,9 +29,10 @@ with tempfile.TemporaryDirectory(prefix='lunden-model-package-') as temp:
         return json.loads((dest / 'version.json').read_text())
     base = build(out, '1913-local')
     models = sorted((root / 'models').glob('*.glb'))
-    assert len(models) == 12
+    assert len(models) == 14  # includes the two Olof portraits
+    heads = [root / 'models' / f'avatar-head-{tier}.bin' for tier in ('desktop', 'phone')]
     hashes = {}
-    for p in models:
+    for p in models + heads:
         assert p.read_bytes() == (out / 'models' / p.name).read_bytes(), p.name
         hashes[p.name] = {'bytes': p.stat().st_size, 'sha256': sha(p)}
     assert not (out / 'tools').exists()
@@ -51,6 +52,12 @@ with tempfile.TemporaryDirectory(prefix='lunden-model-package-') as temp:
     asset = build(changed, '1913-model')
     assert asset['content'] != base['content'], (base, asset)
     assert (changed / 'models' / model.name).read_bytes() == model.read_bytes()
-    result = {'version': base, 'models': hashes, 'docsOnlyContent': docs['content'], 'mutatedModelContent': asset['content'], 'optionalTodoFeed': 'isolated, outside content hash'}
+    # A head-only update must invalidate a running game too.
+    head = source / 'models' / heads[0].name
+    with head.open('ab') as f: f.write(b'head-byte-change')
+    updated = build(changed, '3396-head')
+    assert updated['content'] != asset['content'], (asset, updated)
+    assert (changed / 'models' / head.name).read_bytes() == head.read_bytes()
+    result = {'version': base, 'mutatedHeadContent': updated['content'], 'models': hashes, 'docsOnlyContent': docs['content'], 'mutatedModelContent': asset['content'], 'optionalTodoFeed': 'isolated, outside content hash'}
     (out.parent / 'model-package.json').write_text(json.dumps(result, indent=2) + '\n')
-    print('PASS: all 12 exact model bytes; model mutation changes CONTENT; docs/build-only changes keep CONTENT; tools excluded.')
+    print('PASS: all 16 exact model files; GLB or head mutation changes CONTENT; docs/build-only changes keep CONTENT; tools excluded.')
