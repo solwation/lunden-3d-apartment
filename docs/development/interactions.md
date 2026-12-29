@@ -431,16 +431,23 @@ huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen an
 Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
 
-Med `?heads` (#3396) får övriga figurer ett [gemensamt grundhuvud](../../models/ATTRIBUTION.md#gemensamma-avatarhuvuden).
-`src/avatarhead.js` blandar former efter spegelns värden. Rörelser och infästning går genom `src/olofportrait.js`.
-`?heads&lowmem` väljer den mindre modellen. Utan `heads` hämtas varken modulen eller grundhuvudet.
-Med samma provval läggs [huddetaljer från åtta källor](../verification/3397/) ovanpå den valda hudtonen (#3397).
-Hår, skägg, hattar och allmän aktivering hör till #3398.
-Se [bilder och mätningar](../verification/3396/).
+## Spelarnas ansikten (#3396–3398)
 
-Den vanliga figuren använder `avatarVisualShape` för smalare huvud, kortare huvudform och smalare käke.
-De två översta övergångarna mot halsen dras in i `AVATAR_SURFACE`. Måtten är uppskattningar från jämförelsen i #3321.
-Sparade reglage, ögonhöjd och träffytor är desamma som tidigare.
+Övriga spelare använder ett [gemensamt grundhuvud](../../models/ATTRIBUTION.md#gemensamma-avatarhuvuden).
+`src/avatarhead.js` blandar former efter ålder, kroppsbyggnad, figur och spegelns reglage. Hudton påverkar aldrig
+formen. [Huddetaljer från åtta källor](../verification/3397/) läggs ovanpå den valda hudtonen. Rörelser och
+infästning går genom `src/olofportrait.js`. Första visningen hämtar huvud och hud. Lågminnesläget använder mindre filer.
+`src/avatarheadfit.js` mäter avståndet från den gamla skallen till hår och skägg och överför det till det nya huvudet.
+Den gamla geometrin behövs för träffytor, spindeldräkten och som reserv under laddning. Ögonhöjden är oförändrad.
+Samma figur visas i spegeln, för medspelare och i spelarporträtten. Kort och topplistor delar en tillfällig 3D-visning
+och använder 2D-bilden medan de väntar eller om WebGL saknas.
+
+Nya spelare får ansikte och drag från namnet. I spegeln finns **Ansikte** under **Huvudform**.
+`w` bär huvudbredden i entalet och ansiktet i tiotalet. Äldre utseenden behåller sina reglage med ansikte 0.
+En äldre klient hoppar över ett kombinerat `w`. Överstiger tilläggen rummets 60 tecken, packar `compactLookExt`
+också tre grupper av reglage och två tillbehörspar. Äldre klienter kan då hoppa över även dessa grupper.
+Se [grundform och rörelser](../verification/3396/) och [inpassning, spegel och mätningar](../verification/3398/).
+Windowsversionen följs upp i #3399. Den publika promenaden har inga spelare eller spegelval.
 
 ## Olofs längd och ålder (#2233)
 

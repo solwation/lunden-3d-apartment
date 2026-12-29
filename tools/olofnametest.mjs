@@ -5,7 +5,7 @@ import { nameGetsOlofLook, sessionStartLook, keepOlofFace, fixedLookFields, rese
 import { randomAvatarLook } from '../src/customizer.js';
 import { Group } from 'three';
 import { olofLook, OlofDriver } from '../src/olof.js';
-import { avatarLook, encodeAvatarLook, decodeAvatarLook, encodeAvatarWireLook } from '../src/config.js';
+import { newPlayerLook, avatarLook, encodeAvatarLook, decodeAvatarLook, encodeAvatarWireLook } from '../src/config.js';
 
 test('name rule: case-insensitive substring', () => {
   for (const n of ['Olof', 'olof', 'OLOF', 'Olof W', 'Olofsson', 'Wolof', 'Super-Olof 2']) assert.equal(nameGetsOlofLook(n), true, n);
@@ -42,8 +42,8 @@ test('#3401: an Olof name keeps the face through every mirror choice; clothes, h
 test('#3401: reset gives the whole Olof, and other names are left alone', () => {
   assert.deepEqual(resetLook('Olof', 1), olofLook());
   assert.equal(resetLook('Olof', 7).glasses, 4);
-  assert.deepEqual(resetLook('Kim', 1), avatarLook('Kim'));
-  assert.deepEqual(resetLook('', 1), avatarLook('anon'));
+  assert.deepEqual(resetLook('Kim', 1), newPlayerLook('Kim'));
+  assert.deepEqual(resetLook('', 1), newPlayerLook('anon'));
   const kim = avatarLook('Kim');
   assert.equal(keepOlofFace('Kim', kim), kim);
   assert.equal(fixedLookFields('Kim'), null);
@@ -52,7 +52,7 @@ test('#3401: reset gives the whole Olof, and other names are left alone', () => 
 test('other names use the saved look or the seeded default', () => {
   const own = encodeAvatarLook(avatarLook('Kim'));
   assert.deepEqual(sessionStartLook('Kim', own, 'Kim'), decodeAvatarLook(own, 'Kim'));
-  assert.deepEqual(sessionStartLook('Kim', null, 'Kim'), decodeAvatarLook(null, 'Kim'));
+  assert.deepEqual(sessionStartLook('Kim', null, 'Kim'), newPlayerLook('Kim'));
 });
 
 test('Olof look on the wire: the code stays valid and keeps the encodable parts', () => {

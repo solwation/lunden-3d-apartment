@@ -24,17 +24,23 @@ async function portrait(avatar) {
   return {root, face, lids, eyes};
 }
 
-export function preparePortrait(avatar, replaceParts, eyeHeight) {
+export function preparePortrait(avatar, replaceParts, eyeHeight, headY, partIDs) {
   const mesh = avatar.mesh, before = mesh.onBeforeRender;
   mesh.onBeforeRender = function (...args) {
     before.apply(this, args);
-    if (avatar.portraitPending || avatar.suit || performance.now() < (avatar.portraitRetry || 0)) return;
+    if (!avatar.material.userData.u.uSelfView.value.x) avatar.ensurePortrait();
+  };
+  // Cards need the same face before their single paint. In the world, keep
+  // loading lazy: a hidden character never asks for a head.
+  avatar.ensurePortrait = () => {
+    if (avatar.portrait || avatar.disposed || avatar.suit || performance.now() < (avatar.portraitRetry || 0)) return;
+    if (avatar.portraitPending) return avatar.portraitPending;
     avatar.portraitPending = portrait(avatar).then(p => {
       if (avatar.disposed) { p?.dispose?.(); return; }
       const {root} = p;
       const geometry = mesh.geometry, parts = geometry.attributes.facePart;
-      const kept = [];
-      for (let i = 0; i < parts.count; i += 3) {
+      const kept = p.fit ? p.fit(headY+eyeHeight,partIDs) : [];
+      if (!p.fit) for (let i = 0; i < parts.count; i += 3) {
         if (!replaceParts.has(parts.getX(i))) kept.push(i, i + 1, i + 2);
       }
       avatar.portrait = {...p, originalIndex:geometry.index, bodyIndex:null};
@@ -49,7 +55,7 @@ export function preparePortrait(avatar, replaceParts, eyeHeight) {
         try { raycast.call(this, ray, hits); }
         finally { geometry.setIndex(drawn); }
       };
-      root.position.y = eyeHeight + (p.neck ?? 0);
+      root.position.y = eyeHeight + avatar.material.userData.u.uNeck.value;
       avatar.bones.head.add(root);
       mesh.onBeforeRender = before;
       showPortrait(avatar);
@@ -59,6 +65,7 @@ export function preparePortrait(avatar, replaceParts, eyeHeight) {
       console.warn('Ansiktet kunde inte laddas', error);
       avatar.portraitRetry = performance.now() + 30000;
     }).finally(() => { avatar.portraitPending = null; });
+    return avatar.portraitPending;
   };
 }
 
@@ -66,6 +73,7 @@ export function showPortrait(avatar) {
   const p = avatar.portrait;
   if (!p) return;
   p.root.visible = !avatar.suit;
+  avatar.material.userData.u.uOlofHead.value = p.root.visible && p.lids ? 1 : 0;
   avatar.material.userData.u.uSharedHead.value = p.root.visible && !p.lids ? 1 : 0;
   avatar.mesh.geometry.setIndex(p.root.visible ? p.bodyIndex : p.originalIndex);
 }

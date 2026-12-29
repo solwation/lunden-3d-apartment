@@ -1,0 +1,98 @@
+{
+  "desktop": {
+    "triangles": 145968,
+    "calls": 32,
+    "headTriangles": 9368,
+    "downloads": [
+      [
+        "/src/avatarhead.js",
+        0
+      ],
+      [
+        "/src/avatarheadskin.js",
+        0
+      ],
+      [
+        "/src/avatarheadfit.js",
+        0
+      ],
+      [
+        "/models/avatar-head-desktop.bin",
+        132871
+      ],
+      [
+        "/textures/avatar-skin-desktop.webp",
+        113898
+      ]
+    ],
+    "medianMs": 1140.9,
+    "samples": [
+      1348.9,
+      1085.5,
+      1161,
+      1082.8,
+      1120.8,
+      1026,
+      1068.3,
+      1223.7,
+      1332.2,
+      1391.3,
+      1581.3,
+      997.7,
+      1107,
+      1285,
+      1258.5,
+      883.7
+    ],
+    "frame": "640x216, eight figures, WebGL readback",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "phone": {
+    "triangles": 117872,
+    "calls": 32,
+    "headTriangles": 5856,
+    "downloads": [
+      [
+        "/src/avatarhead.js",
+        0
+      ],
+      [
+        "/src/avatarheadskin.js",
+        0
+      ],
+      [
+        "/src/avatarheadfit.js",
+        0
+      ],
+      [
+        "/models/avatar-head-phone.bin",
+        86213
+      ],
+      [
+        "/textures/avatar-skin-phone.webp",
+        32096
+      ]
+    ],
+    "medianMs": 821.65,
+    "samples": [
+      939.6,
+      815.3,
+      892,
+      889.7,
+      793,
+      864.9,
+      828,
+      787.6,
+      909.7,
+      813.5,
+      746.9,
+      738.6,
+      765.3,
+      761.1,
+      1138.2,
+      839.8
+    ],
+    "frame": "640x216, eight figures, WebGL readback",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  }
+}

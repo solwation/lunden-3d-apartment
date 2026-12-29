@@ -2,8 +2,6 @@ import { drawPlayerPortrait, portraitThumb } from './playerportraits.js';
 import { rowKey } from './rowkey.js';
 import { profiles } from './playerprofiles.js';
 import { deletePlayerPhotos } from './idb.js';
-import { drawAvatarPreview } from './customizer.js';
-import { decodeAvatarLook } from './config.js';
 import { playerLocalStorage as localStorage, playerSessionStorage as sessionStorage } from './playerprofiles.js';
 import { LEADERBOARD as L } from './config.js';
 
@@ -184,7 +182,7 @@ export class Leaderboard {
       const row = document.createElement('li');
       const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'player-pick';
       const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
-      drawAvatarPreview(canvas, decodeAvatarLook(p.avatar, p.name));
+      drawPlayerPortrait(canvas, p.avatar, p.name);
       const label = document.createElement('span'); label.textContent = `${p.name || ANON_NAME}${p.id === profiles.id ? ' (du)' : ''}`;
       pick.append(canvas, label); pick.addEventListener('click', async () => {
         if (p.id === profiles.id) { this.handleSkip(); return; }

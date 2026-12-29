@@ -109,7 +109,7 @@ async function portraits(page,tier) {
         if (msg.type()==='error' && !msg.text().includes('404')) errors.push(msg.text().slice(0,600));
         if(msg.type()==='warning') console.log(msg.text().slice(0,400));
       });
-      await page.goto(origin+'/tools/verify-avatar-head.html?heads'+(tier==='phone'?'&lowmem':''));
+      await page.goto(origin+'/tools/verify-avatar-head.html?test'+(tier==='phone'?'&lowmem':''));
       await page.waitForFunction(()=>window.__ready,null,{timeout:90000});
       const stats=results[tier]=await portraits(page,tier);
       if(!mode) stats.after=await benchmark(page,true);

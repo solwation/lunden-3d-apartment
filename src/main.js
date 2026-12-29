@@ -58,7 +58,7 @@ import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setWeatherIcon, for
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
-import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarWireLook, decodeAvatarLook, avatarBody, avatarHeightCm } from './config.js';
+import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, avatarHeightCm } from './config.js';
 import { wetEnv } from './avatarweather.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
 import { AVATAR_LIGHT, SCOOTER } from './config.js';
@@ -3875,7 +3875,15 @@ const setMyLook = (lk) => { ghosts.setMyLook(lk); applyBody(lk); handLook(lk); p
 presenceAvatar = ghosts.avatarCode;
 leaderboard.renderAvatar(presenceAvatar);
 applyBody(ghosts.myLook); handLook(ghosts.myLook);
-leaderboard.onNamed = (name) => { if (nameGetsOlofLook(name)) setMyLook(resetLook(name, day.month)); }; // #3401: an anonymous player who types the name
+leaderboard.onNamed = (name) => {
+  let saved;
+  try { saved = localStorage.getItem('lunden.avatar'); } catch { /* storage blocked */ }
+  if (!saved || nameGetsOlofLook(name)) {
+    const look = resetLook(name, day.month);
+    setMyLook(look);
+    if (!saved) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(look)); } catch { /* visit-only */ } }
+  }
+};
 setupAvatarCustomizer({
   getLook: () => ghosts.myLook,
   getDefaultLook: () => resetLook(leaderboard.name, day.month),

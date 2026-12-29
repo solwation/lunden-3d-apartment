@@ -687,7 +687,7 @@ export class Ghosts {
       lastSent: 0, lastBeat: 0, outbox: [], shots: 0, dropped: 0, greetAt: -1e9, greetsSeen: 0, lastMove: -Infinity, retryAt: 0, backoff: 0, openedAt: 0, connects: 0, messages: 0, resends: 0, resent: null, stateAt: 0 });
     const savedAv = (() => { try { return localStorage.getItem('lunden.avatar'); } catch { return null; } })();
     this.myLook = sessionStartLook(this.name(), savedAv, this.name(), month); // #2218: an "Olof" name starts as Olof's look
-    if (!savedAv) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(this.myLook)); } catch { /* visit-only */ } }
+    if (!savedAv && this.name()) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(this.myLook)); } catch { /* visit-only */ } }
     this.avatarCode = encodeAvatarWireLook(this.myLook);
     this.sentAv = null;
     this.on = !!url && G.enabled && params.get('mp') !== '0';
