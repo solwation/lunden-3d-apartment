@@ -396,15 +396,28 @@ Hårlängden ligger vid frisyren. Vald kategori kan bytas med piltangenter samt
 Home/End. Klädernas ärmval visas när vald tröjmodell tillåter dem; värdet bevaras.
 Alla utseendefält, koder, Slumpa, Återställ och spelarens sparande finns kvar.
 
-`avatarpreview.js` laddas först när dialogen öppnas och ritar den riktiga `Avatar`
-med samma geometri, material, huvudform och proportioner som spegelbilden.
-Hela/Närbild och vridreglaget gör små detaljer och hårets sidor/baksida synliga.
-Hår/Ansikte väljer närbild automatiskt; övriga kategorier visar hela kroppen.
-En egen 220×310 WebGL-yta med DPR högst 1,5 kopieras till dialogens 2D-canvas.
+Editorn fyller hela skärmen (#3424): figuren till vänster och valen till höger, i stående läge figuren överst.
+Kategorierna och knapparna längst ned ligger alltid framme; bara valen rullar. Alla mått finns i CSS under
+`#avatar-customizer` i `index.html`, även för liggande och stående telefon.
+
+`AVATAR_EDITOR` i `src/config.js` anger vyerna i meter av figuren, vilken vy varje kategori börjar i och vilken vy
+varje ändrat fält flyttar till. Närbilden är 0,35 m hög, så huvudet fyller omkring två tredjedelar och hatt eller knut
+får plats. Hår och ansikte visar huvudet, skor visar fötterna, halsband bysten, ring och klocka rätt hand vänd
+mot tittaren, resten hela kroppen. Väljer spelaren själv Hela eller Närbild gäller det tills nästa kategori väljs.
+Figuren vrids genom att dra på den eller med reglaget.
+
+**Ångra** (även Ctrl+Z) tar tillbaka högst 50 steg, också efter Slumpa och Återställ. Ett drag i ett reglage är ett steg.
+Historiken börjar om varje gång editorn öppnas.
+
+`avatarpreview.js` laddas först när dialogen öppnas och ritar den riktiga `Avatar` med samma geometri, material,
+huvudform och proportioner som spegelbilden. `resize` och `show` används av editorn: bildytan är lika stor som sin plats på
+skärmen (pixeltäthet högst 2, högst 1,6 miljoner bildpunkter), och figuren byggs bara om när utseendet ändras, inte när
+den vrids eller vyn byts. `draw` har kvar sitt fasta utsnitt på 220×310 för listornas porträtt och provsidorna.
 Den ritas bara vid ändringar, högst en gång per bildruta. Stängning frigör avataren,
 renderaren och dess kontext. Inga ljus eller renderinställningar i världen ändras.
-Porträtten i menyer/topplistor använder fortsatt den befintliga 2D-hjälparen.
 
+`tools/avatareditor3424browser.cjs` provar utsnitt, vyer, vridning, Ångra och att allt får plats på dator, telefon
+och de minsta skärmarna i båda riktningarna ([bilder](../verification/3424/README.md)).
 `tools/avatarcustomizertest.mjs` kontrollerar koder och bakåtkompatibilitet.
 `tools/avatarcustomizer1994browser.cjs` ersätter den gamla handskrivna DOM-mocken
 med produktens riktiga HTML, huvudappens spegelval och riktiga bildpunkter.
