@@ -10,9 +10,10 @@
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 localStorage.removeItem('lunden.stats');
+sessionStorage.setItem('lunden.nameSkipped', '1'); // the name dialog pauses observation and photography
 const f = document.createElement('iframe');
 f.width = 900; f.height = 600;
-f.src = '../index.html';
+f.src = '../index.html?test=lazy&cloud=&mp=0&cat=2.8,9.8,180&catb=0';
 document.body.append(f);
 f.onload = async () => {
   const w = f.contentWindow, d = f.contentDocument;
@@ -20,20 +21,20 @@ f.onload = async () => {
   const { player, camera, cat, step, hand } = w.__app;
   const lines = [];
   const check = (ok, name) => { lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}`); return ok; };
+  // The first sighting can take the photograph before the pat and throttle another for 30 s.
+  await w.__app.catCardsLoaded;
+  const { catEntryId } = await import('../src/bestiary.js');
+  const id = catEntryId(cat.breed, cat.variant, cat.kitten);
+  const album = () => w.__app.bestiary.get(id);
+  const before = album();
   d.getElementById('start-touch').click();
   await wait(50);
   player.spawn(2.8, 9.0, Math.PI); // facing south
-  cat.object.position.set(2.8, 0, 9.8);
-  cat.object.rotation.y = Math.PI;
-  cat.object.visible = true;
   cat.object.updateMatrixWorld(true); // normally done by the next render
   camera.rotation.x = Math.atan2(0.3 - player.eyeY, 0.8);
   for (let i = 0; i < 5; i++) step(1 / 60);
   const btn = d.querySelector('#choices button');
   let pass = check(!btn.hidden && /klappa katten/i.test(btn.textContent), `action button "${btn.textContent}"`);
-  const breed = cat.breed.name; // the photo becomes a card in the cat binder (#1255)
-  await w.__app.catCardsLoaded;
-  const before = w.__app.catCards.of(breed).length;
   btn.click();
   for (let i = 0; i < 40; i++) step(1 / 60);
   pass &= check(cat.petting, 'cat is being petted');
@@ -55,11 +56,17 @@ f.onload = async () => {
   pass &= check(!!cat.leaving && d1 > d0 + 0.2, `it walks off, away from the visitor (${d0.toFixed(2)} → ${d1.toFixed(2)} m)`);
   for (let i = 0; i < 100 && cat.visible; i++) step(0.1);
   pass &= check(!cat.visible && !cat.leaving, 'and is gone after a few seconds');
-  // the photo is taken 0.7 s into the pat; rendering it + IndexedDB can take a while in SwiftShader
-  for (let i = 0; i < 100 && w.__app.catCards.of(breed).length === before && before < 5; i++) await wait(100);
-  const after = w.__app.catCards.of(breed).length, last = w.__app.catCards.of(breed).at(-1);
-  pass &= check((after === before + 1 || (before === 5 && after === 5)) && /^data:image\/jpeg/.test(last?.data ?? ''),
-    `card in the binder (${breed}: ${before} → ${after}, "${last?.name}")`);
+  // A full album replaces the oldest photo, so compare IDs, not counts.
+  await w.__app.bestiary.photoQueue.get(id);
+  const after = album(), last = after.photos[0];
+  pass &= check(after.actions.pet === (before.actions.pet ?? 0) + 1, 'one new pat in the album');
+  const photo = new Image();
+  if (last?.data.startsWith('data:image/jpeg;base64,')) {
+    photo.src = last.data;
+    await photo.decode().catch(() => {});
+  }
+  pass &= check(photo.naturalWidth > 0 && !before.photos.some(p => p.id === last.id),
+    `new JPEG in the album (${id}, ${photo.naturalWidth} × ${photo.naturalHeight})`);
   pass &= check(d.getElementById('stats').hidden, 'stats panel hidden by default');
   d.getElementById('stats-btn').click();
   await wait(400); // panel refreshes 4×/s
@@ -73,7 +80,7 @@ f.onload = async () => {
 async function rareCat(lines, check) {
   const g = document.createElement('iframe');
   g.width = 900; g.height = 600;
-  g.src = '../index.html?cat=2.8,9.8,180&catb=6';
+  g.src = '../index.html?test=lazy&cloud=&mp=0&cat=2.8,9.8,180&catb=6';
   document.body.append(g);
   await new Promise((r) => { g.onload = r; });
   const w = g.contentWindow, d = g.contentDocument;
