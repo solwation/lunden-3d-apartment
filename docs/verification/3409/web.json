@@ -1,0 +1,62 @@
+{
+  "on": {
+    "on": true,
+    "preference": null,
+    "eye": [
+      4.1,
+      1.62,
+      8.5
+    ],
+    "fov": 72,
+    "platforms": 25,
+    "courtyard": 17,
+    "footprints": [
+      63,
+      24
+    ],
+    "segments": [
+      1296,
+      252
+    ]
+  },
+  "off": {
+    "on": false,
+    "preference": "0",
+    "eye": [
+      4.1,
+      1.62,
+      8.5
+    ],
+    "fov": 72,
+    "platforms": 12,
+    "courtyard": 17,
+    "footprints": [
+      14,
+      0
+    ],
+    "segments": [
+      1100,
+      156
+    ]
+  },
+  "restored": {
+    "on": true,
+    "preference": "1",
+    "eye": [
+      4.1,
+      1.62,
+      8.5
+    ],
+    "fov": 72,
+    "platforms": 25,
+    "courtyard": 17,
+    "footprints": [
+      63,
+      24
+    ],
+    "segments": [
+      1296,
+      252
+    ]
+  }
+}

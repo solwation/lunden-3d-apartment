@@ -1,0 +1,15 @@
+{
+ "note": "#3096: the street wear (cracks, wheel tracks, flaking crossings), the courtyard's brick and the kitchen and sofa table, as surface-views.json: at = [x, z], to = [x, height over the eye's ground, z] in web metres.",
+ "size": [960, 600],
+ "views": [
+  { "name": "crack-open", "at": [13.8, -23.6], "to": [13.8, 0, -26.1] },
+  { "name": "crack-sealed", "at": [-19.1, -25.2], "to": [-19.1, 0, -27.9] },
+  { "name": "road", "at": [6, -25], "to": [-14, 0, -27.5] },
+  { "name": "crossing", "at": [22.8, 87.5], "to": [22.8, 0, 81] },
+  { "name": "yard-brick", "at": [-14.2, 21.0], "to": [-16.6, 0, 24.0] },
+  { "name": "yard-brick-wide", "at": [-11.5, 17.5], "to": [-17, 0, 25] },
+  { "name": "kitchen", "at": [3.9, 3.9], "to": [3.4, 1.6, 0.3] },
+  { "name": "oven", "at": [3.7, 2.5], "to": [5.4, 0.9, 0.9] },
+  { "name": "sofa-table", "at": [2.9, 8.8], "to": [3.0, 0.4, 9.9] }
+ ]
+}

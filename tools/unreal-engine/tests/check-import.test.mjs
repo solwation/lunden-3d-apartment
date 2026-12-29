@@ -126,6 +126,19 @@ test('a full sync builds the generated world levels before compose-check', (t) =
   assert.ok(scripts.indexOf('build_mess.py') < scripts.indexOf('build_sandwich.py'), 'sandwich needs mess');
 });
 
+test('the furniture listener compiles after the classes it calls (#3409)', () => {
+  const sync = fs.readFileSync(new URL('../sync-import.ps1', import.meta.url), 'utf8');
+  const loop = sync.match(/Invoke-Builders @\(([^)]*)\)/)[1];
+  const order = [...loop.matchAll(/'build_(\w+)'/g)].map((m) => m[1]);
+  const before = order.slice(0, order.indexOf('new_year'));
+  assert.ok(order.includes('new_year'));
+  for (const dep of ['billiards', 'clubhouse_blocks', 'home_computers', 'lounge_tv', 'nest', 'sonos',
+    'car', 'spider_suit', 'jetpack', 'balloon']) assert.ok(before.includes(dep), dep);
+  assert.match(sync, /Invoke-UnrealStep 'hand-classes' 'build_hand_classes.py'[\s\S]*Invoke-Builders @\(/);
+  const hand = fs.readFileSync(new URL('../python/build_hand_classes.py', import.meta.url), 'utf8');
+  assert.match(hand, /build_river_fishing\.main\(\[\]\)/);
+});
+
 // #3339: a clone may never have built the later step, so a generated sound must be baked in or before the step that names it.
 // Read from the sources, so it also runs without PowerShell.
 test('no sync step reads a generated sound that only a later step bakes', () => {

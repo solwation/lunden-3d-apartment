@@ -1,0 +1,17 @@
+{
+  "unchanged": [
+    "mesh_basket-court-lines_l0_x463_zm837_y2",
+    "mesh_site-terrain-remainder_l0_x288_zm1200_ym1",
+    "mesh_site-asphalt_l0_x288_zm875_y1",
+    "mesh_site-paving_l0_x288_zm175_y1"
+  ],
+  "added": [
+    "furn_aborgtable_l0_x385_zm33__1",
+    "furn_aborgchair_l0_x328_zm27__1",
+    "furn_aborgchair_l0_x442_zm27__1"
+  ],
+  "chairs": [
+    "furn_aborgchair_l0_x328_zm27",
+    "furn_aborgchair_l0_x442_zm27"
+  ]
+}

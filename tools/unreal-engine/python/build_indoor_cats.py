@@ -401,6 +401,11 @@ def on_changed(bp):
     entry = next(n for n in graph.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
     graph.remove_nodes([n for n in graph.list_all_nodes() if n != entry])
     g = pp.Graph(graph, pp.out(entry, "then"), bp)
+    # #3409: no new cat behind a door while furniture is hidden. A released
+    # cat still needs Step to finish walking off, so keep its controller ticking.
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    g.branch(op(g, "Not_PreBool", A=g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")))
     g.run(ME + "HearDoor", Id=pp.out(entry, "Id"), IsOpen=pp.out(entry, "IsOpen"))  # #3192: src/cat.js onOpen, the ears to the door
     door = g.pure(ARRAY + "Array_Find", TargetArray=g.get("DoorIds"), ItemToFind=pp.out(entry, "Id"))
     g.branch(op(g, "BooleanAND", A=op(g, "GreaterEqual_IntInt", A=door, B=0), B=op(g, "Not_PreBool", A=g.get("Carried"))))  # (#2656: not from the arms)

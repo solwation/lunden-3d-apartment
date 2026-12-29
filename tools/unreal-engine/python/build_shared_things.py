@@ -367,7 +367,9 @@ def build(bp, hand_cls, room_cls):
     g.run(HC + ":CacheHome", hand(g), Index=g.item(g.get("HandIndex"), k), Thing=thing)
     g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=p["Location"], NewRotation=p["Rotation"], bSweep=False, bTeleport=True)
     g.run(HC + ":SetCarryHidden", hand(g), Thing=thing, GrabBox=box, Hidden=p["Hidden"])
-    g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=g.op("Not_PreBool", A=p["Hidden"]))
+    # #3409: SetCarryHidden also applies the local furniture setting.
+    g.run("Actor:SetActorEnableCollision", target=box,
+          bNewActorEnableCollision=g.op("Not_PreBool", A=g.get("bHidden", "/Script/Engine.Actor", thing)))
     if pp.ASSETS.does_asset_exist(BASKET):  # #3007: the basketball stops where the room puts it
         ball = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(BASKET))
         g.branch(g.pure("KismetSystemLibrary:IsValid", Object=ball))
@@ -450,8 +452,12 @@ def build(bp, hand_cls, room_cls):
     put(g, "LastTurn", k, turn)
     g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=False)
     # the contents field (12: after roll), '' when the row has none (an empty tub, a raw whole bird)
-    full = g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=13)
-    g.run(ME + "LoadContents", K=k, Home=False, Data=g.op("SelectString", A=g.item(f, 12), B="", bPickA=full))
+    # SelectString evaluates both inputs. A world row can end at roll.
+    count = g.pure(A + "Array_Length", TargetArray=f)
+    last = g.op("Subtract_IntInt", A=count, B=1)
+    data = g.op("SelectString", A=g.item(f, g.op("Min", A=12, B=last)), B="",
+                bPickA=g.op("GreaterEqual_IntInt", A=count, B=13))
+    g.run(ME + "LoadContents", K=k, Home=False, Data=data)
     # home: unless it is in our hand and our take is on its way
     g = g.fork(lying, 1500)
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=string_eq(g, local, "held"), B=g.op("Not_PreBool", A=refused))))

@@ -782,7 +782,9 @@ also clears it on its own levels and classes, and removes a leftover package fil
 
 #3296: the order of the derived steps follows what each builder reads from another, because a clone may never have
 built the later one. `build_new_year.py` compiles the flute toast against `BP_LundenOlof`, which `build_car.py` creates
-(through `build_olof.py`), so it runs after `build_car`. Where the order cannot move, the earlier step makes the asset
+(through `build_olof.py`). It also builds the furniture listener (#3409), which calls the jetpack and balloon controllers,
+so it runs after `build_balloon`. The hand step has already built the river fishing class the listener checks for fish
+in the pan. Where the order cannot move, the earlier step makes the asset
 itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billiard_audio.build`) long before
 `build_billiards.py`, which keeps the current ones, and `build_hand_classes.py` bakes the dishwasher's sounds
 (`dishwasher_audio.build`) because `build_indoor_cats.py` plays its pling long before `build_dishwasher.py` can run
@@ -1894,7 +1896,7 @@ drawings up (`python/drawing_hand.py`). The component polls E and the pad's X it
   `BPC_LundenHand.SheetHeld` when the sheet comes into the view and clears it when it is taped up, put back on the desk
   or hung back. While it is set nothing else is taken or selected (`can_stow`: "Lägg ifrån dig det du håller först",
   `SelectSlot` says "Lägg ned det du håller först", the wheel does nothing) and `UseCat` counts the hand as full. The
-  web's F (hide the furniture), which also puts the sheet back, has no counterpart: Unreal has no F toggle. The
+  local furniture switch (#3409) puts back a new sheet or rehangs a previously taped one. The
   fixed things that only looked at `Held` ask `SheetHeld` too where the web asks `heldItem()`/`handBusy()`: the billiard
   cue, the courtyard boule, picking up a cat, making a bed, the christmas parcel and gift, the picnic, the outdoor gym,
   the slide, washing and drying hands, taking a shared waste bag or nut, and the spider suit's click. Putting on the
@@ -4071,9 +4073,8 @@ The web's dishwasher (`src/dishwasher.js` `buildRacks` and `DishProgramme`, the 
   stop a running or paused programme (idle, no time, nothing washed by it, saved); a finished one stays done. It sits in
   `shared_commands.py` `CLEANERS` before `BPC_LundenDishes`. `test_dishwasher` step 6 runs `clean` through `RunLine`.
 - **Deviations.** The refusals and say() lines show on the badge line (#2874). No
-  coffee cups in the upper rack (wash them by hand), no F to stop it (Unreal has no F
-  furniture toggle; the cleaning codes stop it), no "Fäll ner luckan först" text (the shut door simply covers the racks)
-  and the wrong-rack hints only at the tray.
+  coffee cups in the upper rack (wash them by hand), no "Fäll ner luckan först" text (the shut door simply covers the racks)
+  and the wrong-rack hints only at the tray. Changing the furniture setting also cancels a running programme (#3409).
 
 ```text
 PLAYWRIGHT_MODULE=… BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out DIR   (then sync-import.ps1 -ExportFrom DIR)
@@ -5934,6 +5935,36 @@ notices. Since #2395 it also checks every `material-map.json` rule whose `mesh` 
 fruit bowl's copper wire). In every level that mesh must wear the rule's material, not the key's generic instance. The
 material's colour, roughness, metalness and two-sided setting must equal the export key's, and a `raster` material's
 mesh must be off Nanite. Results: [docs/verification/2289/](../verification/2289/README.md).
+
+## Local furniture switch (#3409)
+
+**Paus → Inställningar → Spel → Möbler och prylar** toggles loose furniture on this device. F already returns an
+item at the picnic and controls exercise at the outdoor gym. Both input mappings stay in place.
+
+- Run `tools/browsertest.sh node tools/unreal-engine/export-world.mjs --furniture-only --out tools/unreal-engine`
+  with the usual web export dependencies. This refreshes `furniture-visibility.json` from the web scene's loose
+  objects. The manifest includes single parts whose parents must stay visible. The menu attaches
+  Pawn-only collision boxes to the exported furniture roots. Their local transforms follow a layout move.
+  The generated harpoon box already has a solid hull and a separate lid.
+- `build_ui.py` calls `furniture_visibility.py` and `furniture_interrupt.py` on WBP_LundenMenu. The local preference
+  is the save library's boolean setting `furniture`. Level visibility and the layout hub gate its first application.
+  The menu records only actors whose visibility or collision changed, in two independent lists.
+  It never writes shared furniture poses. Accepted edit mode restores the furniture. When a level unloads,
+  `ForgetFurniture` drops stale references and restores surviving actors without changing the saved choice.
+- Build the hand, shared things and indoor cat before the UI. `furniture_items.py` and `furniture_kitchen.py`
+  call the owners of the held object and equipment. For generated classes, `furniture_media.py` broadcasts
+  synchronously to an interaction listener installed by `build_new_year.py` after the jetpack and balloon.
+  Follow the order in `sync-import.ps1`. Rebuild that listener after changing `furniture_media_listener.py`.
+- `rest_use.py` filters geometric aim points on the local controller's `lunden:furniture-off` tag. After its changes
+  run `build_player.py` and then `build_rest_exit.py` before rebuilding the menu. Use each builder's `--check`
+  mode as well. See the [PIE and web checks](../verification/3409/README.md).
+- The [kitchen window café set](../verification/3412/README.md) (#3412) belongs to `l1007-entre`.
+  Only the two ABORG types from the apartment builder can enter that zone. Export the apartment too for
+  the common daylight material. The two chair spots follow all earlier seats so existing room indices stay
+  stable. Check `build_avatar_looks.py` after changing the length of `restLegsUp`.
+- `hand_tops.py` filters geometric placement by the same controller tag as the seats. The furniture manifest's
+  `topMask` follows the hard tops in export order, then the soft tops appended by `hand_soft.py`.
+  Refresh the manifest and rebuild both the hand and UI when loose surfaces change.
 
 ## Rearranging furniture (#2339, #2647)
 
@@ -7829,8 +7860,7 @@ announced to everybody. In Unreal:
   statistics' `wine` (#2355, `main.js` glass `onSip`: `bump(drink)`; the room refuses an empty glass's sip).
 - **F, the toast and the held category (#2355).** F with a picnic thing in the hand asks the room `put i` at its home
   (`main.js` `toggleFurniture` → `putBack`, which `PicnicClient.attach` turns into a `put` at `picnicHome(i)` turned as
-  laid, yaw 0; the room refuses it beyond its reach); with empty hands F asks nothing (Unreal has no furniture toggle;
-  the web's pad has no F). The right button (pad LT) with a picnic glass toasts as `Glass.useAlt`: `BP_LundenPicnic.Toast`
+  laid, yaw 0; the room refuses it beyond its reach); with empty hands F asks nothing. The local furniture switch lives in Settings (#3409). The right button (pad LT) with a picnic glass toasts as `Glass.useAlt`: `BP_LundenPicnic.Toast`
   calls `BP_LundenNewYear.ToastAt` (`new_year_flutes.py`: the line, the clink at the glass, the badge, the room's
   `toast`, Olof's answer), so `build_new_year.py` must have run first, and raises the held glass for `TOAST.raise` 0.9 s
   (`Glass.tick`: sin(π toastT) of (+4, +10, −14) cm in the camera's frame, +2 cm while toastT is between 0.4 and 0.55,
@@ -10556,11 +10586,25 @@ unused. After changing `asphaltData()`, `ASPHALT_SURFACE` or `STREET_WEAR.patch`
 profile with `node tools/unreal-engine/export-asphalt-textures.mjs` (Three r170), then rebuild the materials.
 Add `--check` to compare with the stored pixels and profile. [Windows checks and pictures](../verification/3096/asphalt/).
 
+**Street wear (#3096, #2571, #2868).** `asphalt_surface.py` ports `src/streetwear.js` into `M_LundenAsphalt`. `RoadWear=1`
+(`MI_LundenAsphalt`) draws the wheel tracks, the open and sealed cracks and the crack along the road's edge;
+`ZebraPaint=1` (`MI_LundenStreetZebra`) lets the asphalt show where a crossing's paint has flaked. Both read the web's
+`roadFrame` attribute (metres from the road's middle, half width), which `export-scene.js` writes as TEXCOORD_1. The
+cracks' places come from `asphalt-textures/Cracks.png`, one texel per 8 m cell, worked out in double precision by
+`export-asphalt-textures.mjs`. The web hashes them in the shader, where the result depends on the graphics card's
+rounding, so a crack can lie elsewhere on the web: an intended deviation, like the exact outline of the flaking.
+The START street draws a copy of `M_LundenAsphalt` made at import (`start_night.py`): after a change to the master,
+import `l1007-entre` and `omgivning` again, or the START street keeps the old look.
+
+**Courtyard brick (#3096).** `M_LundenCourtBrick` samples the web's own 256 × 256 herringbone canvas, stored by
+`node tools/unreal-engine/export-court-brick.mjs` (`--check` compares) in `court-brick/Colour.png`.
+Compare streets, yard and kitchen with the web through `tests/street-wear-views.json` (passed to
+`surface-views-web.cjs` as its third argument; `test_surface_views` then takes Unreal's half from `poses.json`).
+
 `M_LundenTiled` draws in UV units, so these instances give `Size` and `Joint` in the web's own UV units (a Hus L brick is
 0.25 × 0.125 units, the 8 px joint 0.0156), which keeps the web's brick and joint proportions on every surface. Colours
 are the canvases' (a roof's face and seam are its key colour times the roof map's linear face 0.613 and seam 0.300).
-The courtyard pavers' per-brick jitter, the herringbone (drawn as running bond), the cobbles' round stones (square setts), bump relief, moss,
-the asphalt's tracks and cracks, and roof mottle are not drawn: *guess* in each entry's `assumption`. Left on the
+The cobbles' round stones (square setts), bump relief, moss and roof mottle are not drawn: *guess* in each entry's `assumption`. Left on the
 import default: the old S:t Lars bays' painted window grid (`std_ffffff_r95_m0_tex`, no class) and the school façade.
 The three running-bond brick instances use `FilterBrick` to integrate mortar over the pixel footprint. Close up, two
 more parameters give the web's softer joints (#2393). The web's 256 px canvases (512 px on Hus L) box-filter their 1.5-2 px
@@ -12791,8 +12835,8 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   storage attenuation (`out()`'s inverse panner within 1.2 m).
 - **Mains (#3048).** The sets switch on for New Year only while `MPC_LundenWeather` `PowerAvailable` is over 0.5 (the
   web's `allowed`: `power.on`). The check is retried while the phase lasts, so mains back on during the countdown still
-  switch them on (#1239). The web's other half, `world.furnitureOn` (F hides the furniture and the flutes), has no
-  counterpart: Unreal has no F toggle.
+  switch them on (#1239). The local furniture switch (#3409) also gates the screens and flutes.
+  Fireworks still use the clock while furniture is hidden.
 - **Test (#3048):** `tests/test_new_year_glasses.py` (PIE `-WithRhi -WithSound`, the same bridge marker as
   `test_new_year.py`, `FIXED_FPS=0` for the recordings). It checks the mains gate in the countdown, then E on a flute
   with the claim on, a sip (the level and the lift), a `TOAST.newYear` toast, six sips to empty and a refused seventh, and
@@ -13513,7 +13557,8 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   (`sfx.magIn`, the magazine full); the rifle tips down, up and over (sin of the reload) and no shot is fired. The two square
   blips in `magOut` / `magIn` are baked as squares. A shot breaks a standing cup, glass, bottle or the coffee
   jug (#263, `breaking.js`: #3240, "Darts break cups" below). Where it differs: the cat's hiss and flight (`cat.hurt`)
-  is not ported (the room's shared copy of the rifle is, #3343: `t61`, `BPC_LundenSharedThings`); Unreal has no F reset of the dropped magazines; a rifle put away mid-reload
+  is not ported (the room's shared copy of the rifle is, #3343: `t61`, `BPC_LundenSharedThings`). Hiding furniture from
+  the pause menu clears the dropped magazines and refills the rifle (#3409). A rifle put away mid-reload
   is reloaded at once (the web pauses its reload until it is held again); a dropped magazine finds its floor by a trace (the
   web takes the level's floor). Test: `tests/test_rifle.py` (`-WithRhi`). Results: [#3069 verification](../verification/3069/README.md).
 - **Hearts and PvP points (#3077).** `BPC_LundenCombat` (`build_combat.py`, player-extensions.json row `Combat` on the
@@ -13561,9 +13606,10 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   `BREAK.saberBonus`). The spill's ground is a complex trace (the Moccamaster's plate under the jug has no simple shape), and
   with nothing under the thing the sound, points and line still follow. Shared room: the broken thing is at its home at once,
   so `BPC_LundenSharedThings` tells the room it went home, as the web's `shatter` (`placed` false) makes `ThingShare` send
-  'home'; neither shares shards or sound. Not ported: the patio's big beer (`beer.js` is not in Unreal) and F's reset (no
-  F in Unreal). Where it differs: the bottles' shards wear the crystal glasses' material, not their green or clear glass
-  colour (#3096). Tests: `tests/test_nerf_cups.py`, `tests/test_nerf_glasses.py` and `tests/test_nerf_bottles.py`
+  'home'. Neither shares shards or sound. Hiding furniture from the pause menu clears shards and finishes
+  pending repairs (#3409). The glass served at the patio sofa is missing in Unreal
+  ([#3413](https://github.com/solwation/lunden-3d-apartment/issues/3413)). The bottles' shards use the crystal
+  glasses' material even for green bottles (#3096). Tests: `tests/test_nerf_cups.py`, `tests/test_nerf_glasses.py` and `tests/test_nerf_bottles.py`
   (`-WithRhi`), results [#3240 verification](../verification/3240/guns-wands/README.md), [glasses](../verification/3240/glasses/README.md)
   and [bottles and the jug](../verification/3240/bottles/README.md).
 - **Not ported yet.** The cat's reaction,

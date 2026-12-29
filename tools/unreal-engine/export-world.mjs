@@ -120,6 +120,17 @@ async function main() {
       if (process.env.CI) throw new Error(message);
       console.warn(`WARNING: ${message}`);
     }
+    if (args.includes('--furniture-only')) {
+      const manifest = await page.evaluate(async () => {
+        const { exportWorld } = await import('/tools/unreal-engine/export-scene.js');
+        return exportWorld({ zones: ['l1007', 'l1007-uteplats', 'l1007-entre'], furnitureOnly: true });
+      });
+      if (errors.length || !manifest.roots.length || !manifest.parts.length) throw Error('Furniture export failed ' + errors.join(', '));
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, 'furniture-visibility.json'), JSON.stringify(manifest, null, 2) + '\n');
+      console.log('Furniture roots', manifest.roots.length, 'parts', manifest.parts.length);
+      return;
+    }
     // #2928: the measurements come back as one JSON string: Playwright hands a returned object over value by value, and the
     // outdoor cats' varied days (millions of numbers) made that too large for the page ("Execution context was destroyed")
     // #2938: and the GLBs (base64) one evaluate each: all of them in one hand-over outgrew the page's largest string

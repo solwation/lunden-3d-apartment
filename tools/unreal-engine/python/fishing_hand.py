@@ -102,3 +102,75 @@ def eat(n, me, acted, return_home):
     acted(n.fork(whole, n.y + 200))
     n = n.fork(none, n.y + 300)
     return _rejoin(n, missing)
+
+
+def guard_pick(g):
+    """#3409: main.js omits the loose holdable targets from E when furniture is off.
+    Keep direct TryTake calls from landing a new catch or diving for a mussel.
+    """
+    gate = g.named("Utilities|FlowControl|Sequence")
+    g.step(gate, exec_out="then_1")
+    h = g.fork(pp.out(gate, "then_0"), g.y + 400)
+    h.branch(h.op("Greater_IntInt", A=h.pure("KismetArrayLibrary:Array_Length", TargetArray=h.get("FurnitureMask")), B=0))
+    h.branch(h.pure("KismetSystemLibrary:IsValid", Object=h.get("HitActor")))
+    actor = h.pure("Actor:GetAttachParentActor", h.get("HitActor"))
+    h.branch(h.pure("KismetSystemLibrary:IsValid", Object=actor))
+    for n, tag in enumerate(("river-fishing:kept", "river-fishing:fin", "river-mussel")):
+        other = h.branch(h.pure("Actor:ActorHasTag", actor, Tag=tag))
+        h.ret(Used=False)
+        h = h.fork(other, h.y + 250)
+
+
+def return_river_items(bp, me, present):
+    """#3409: CaughtFish and SharkFin have no home. Land only the held one.
+    Mussels have their own return to the bed. The fishing controller already
+    handles that transition and a replacement that may have regrown there.
+    """
+    g, _ = pp.function(bp, "ReturnRiverItems")
+    if not present:
+        return
+    ctl, _ = _controller(g)
+    cls = pp.class_path(CONTROL)
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    rod = g.fork(pp.out(seq, "then_0"), 500)
+    rod.branch(rod.op("Greater_IntInt", A=rod.get("Phase", cls, ctl), B=0))
+    rod.run(cls + ":PutRod", ctl)
+    # A mussel in a pocket stays in its pocket. For a held or placed one
+    # mark the same release path as MusselUse; TickMussels restores its spot.
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    m = g.fork(pp.out(seq, "then_0"), 950)
+    shell, i, _ = m.loop(m.get("Mussels", cls, ctl))
+    m.branch(m.item(m.get("MusselUsed", cls, ctl), i))
+    in_hand = m.op("BooleanAND", A=m.op("GreaterEqual_IntInt", A=m.get("Held"), B=0),
+                   B=m.op("EqualEqual_ObjectObject", A=m.get("HeldActor"), B=shell))
+    carried = m.pure(cls + ":MusselInHand", ctl, Index=i, result="Yes")
+    m.branch(m.op("BooleanOR", A=in_hand, B=m.op("Not_PreBool", A=carried)))
+    box = m.item(m.get("MusselBoxes", cls, ctl), i)
+    tag = m.item(m.get("Tags", "/Script/Engine.Actor", box), 0)
+    name = m.pure("KismetStringLibrary:RightChop", SourceString=m.pure("KismetStringLibrary:Conv_NameToString", InName=tag), Count=6)
+    index = m.pure("KismetArrayLibrary:Array_Find", TargetArray=m.get("ItemTags"),
+                   ItemToFind=m.pure("KismetStringLibrary:Conv_StringToName", InString=name))
+    m.branch(m.op("GreaterEqual_IntInt", A=index, B=0))
+    for field in ("MusselBack", "MusselWasHeld"):
+        m.run("KismetArrayLibrary:Array_Set", TargetArray=m.get(field, cls, ctl), Index=i, Item=True, bSizeToFit=False)
+    placed = m.branch(in_hand)
+    m.run(me + ":Release", Location=m.item(m.get("HomeLocation"), index), Rotation=m.item(m.get("HomeRotation"), index), Returned=True)
+    b = m.fork(placed, 1450)
+    b.run(me + ":RememberHome", Placed=True, Index=index, Thing=shell, Returned=True)
+
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0))
+    thing = g.get("HeldActor")
+    fin = g.pure("Actor:ActorHasTag", thing, Tag="river-fishing:fin")
+    g.branch(g.op("BooleanOR", A=fin, B=g.pure("Actor:ActorHasTag", thing, Tag="river-fishing:kept")))
+    g.run(cls + ":LandNearPlayer", ctl, Item=thing, Side=50)
+    at = g.pure("Actor:K2_GetActorLocation", thing)
+    turn = g.pure("Actor:K2_GetActorRotation", thing)
+    # river_fishing_fin.AddFin lays the fin on its side, correcting the
+    # 4 cm LandNearPlayer lift to its own rest height.
+    fish = g.branch(fin)
+    lift = g.op("Subtract_DoubleDouble", A=g.get("FinLift", cls, ctl), B=4.)
+    g.run(me + ":Release", Location=g.op("Add_VectorVector", A=at, B=g.op("MakeVector", X=0., Y=0., Z=lift)),
+          Rotation=g.op("ComposeRotators", A=g.get("FinRest", cls, ctl), B=turn), Returned=False)
+    g.fork(fish, 2050).run(me + ":Release", Location=at, Rotation=turn, Returned=False)

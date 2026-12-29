@@ -28,7 +28,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 STRING = pp.BP.get_basic_type_by_name("string")
 TEXTURE = pp.BP.get_object_reference_type(u.Texture2D.static_class())
 SAVE_REF = pp.BP.get_object_reference_type(u.load_class(None, SAVE))
-FUNCTIONS = ("SetCarryHidden", "HideHeld", "ShowActive", "WriteInventory", "RememberHome", "FindSavedSlot",
+FUNCTIONS = ("IsFurnitureMasked", "SetCarryHidden", "HideHeld", "ShowActive", "WriteInventory", "RememberHome", "FindSavedSlot",
              "RestoreHome", "SelectSlot", "CycleSlot", "TryTake", "UpdateInventoryHud")
 
 
@@ -56,15 +56,57 @@ def slot_taken(g, index, actor, box, slot):
     store(g, "SlotBoxes", slot, box, grow=True)
 
 
+def masked(g, thing):
+    return g.pure(pp.class_path(pp.HAND) + ":IsFurnitureMasked", result="Masked", Thing=thing)
+
+
+def hide_released(g, me):
+    # A pocket may be selected while furniture is off (main.js pickSlot).
+    # If put down, the object is part of the hidden world again.
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    h = g.fork(pp.out(seq, "then_0"), g.y + 400)
+    h.branch(masked(h, h.get("HeldActor")))
+    h.run(me + ":SetCarryHidden", Thing=h.get("HeldActor"), GrabBox=h.get("HeldBox"), Hidden=False)
+    h.run("Actor:SetActorEnableCollision", h.get("HeldBox"), bNewActorEnableCollision=False)
+
+
 def visibility_function(bp):
+    # #3409: same first root tag that HideFurniture uses. Only in preview
+    # and only for the local flat, never e.g. a held catch from the river.
+    g, p = pp.function(bp, "IsFurnitureMasked", [("Thing", ACTOR)], [("Masked", pp.BOOL)], pure=True)
+    # Generated props have subsystem tags first. Match the exact actors
+    # discovered by their carry boxes rather than masking every controller.
+    extra = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("FurnitureExtras"), ItemToFind=p["Thing"])
+    g.fork(g.branch(g.op("Not_PreBool", A=extra)), 1100).ret(Masked=True)
+    for n, names in enumerate((g.get("FurnitureMask"), g.get("Tags", "/Script/Engine.Actor", p["Thing"]))):
+        empty = g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=names), B=0))
+        g.fork(empty, 400 * (n + 1)).ret(Masked=False)
+    g.ret(Masked=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("FurnitureMask"), ItemToFind=g.item(names, 0)))
+
     # Interchange imports some loose items as a root actor with separate mesh actors.
     g, p = pp.function(bp, "SetCarryHidden", [("Thing", ACTOR), ("GrabBox", ACTOR), ("Hidden", pp.BOOL)])
-    g.run("Actor:SetActorHiddenInGame", target=p["Thing"], bNewHidden=p["Hidden"])
+    # While the menu masks the world, keep the latest visibility requested
+    # by the room or pocket for each box. The original snapshot is stale then.
+    thing, box = p["Thing"], p["GrabBox"]
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    h = g.fork(pp.out(seq, "then_0"), 700)
+    h.branch(masked(h, thing))
+    h.run("KismetArrayLibrary:Array_AddUnique", TargetArray=h.get("FurnitureUpdates"), NewItem=box)
+    visible = h.branch(p["Hidden"])
+    h.run("KismetArrayLibrary:Array_AddUnique", TargetArray=h.get("FurnitureInvisible"), NewItem=box)
+    v = h.fork(visible, 1100)
+    v.run("KismetArrayLibrary:Array_RemoveItem", TargetArray=v.get("FurnitureInvisible"), Item=box)
+    equipped = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
+                    B=g.op("EqualEqual_ObjectObject", A=thing, B=g.get("HeldActor")))
+    hidden = g.op("BooleanOR", A=p["Hidden"], B=g.op("BooleanAND", A=masked(g, thing), B=g.op("Not_PreBool", A=equipped)))
+    g.run("Actor:SetActorHiddenInGame", target=p["Thing"], bNewHidden=hidden)
     attachments = g.pure("Actor:GetAttachedActors", target=p["Thing"], result="OutActors",
                          bResetArray=True, bRecursivelyIncludeAttachedActors=True)
     part, _, _ = g.loop(attachments)
     g.branch(g.op("NotEqual_ObjectObject", A=part, B=p["GrabBox"]))
-    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=p["Hidden"])
+    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=hidden)
 
 
 def build(bp, me, camera):
@@ -163,6 +205,8 @@ def build(bp, me, camera):
     miss = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HitActor")))
     thing = g.pure("Actor:GetAttachParentActor", target=g.get("HitActor"))
     orphan = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    # Also reject an E trace cached just before furniture was hidden.
+    g.fork(g.branch(g.op("Not_PreBool", A=masked(g, thing))), 1950).ret(Targeted=False)
     item, index, not_carry = g.loop(g.get("ItemTags"))
     g.branch(g.pure("Actor:ActorHasTag", target=g.get("HitActor"), Tag=item_tag(g, item)))
     # #3285: a needsOpen thing (hand_stores.py) in its riding slot is out of reach while that slot's front is shut

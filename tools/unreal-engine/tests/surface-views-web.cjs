@@ -1,8 +1,8 @@
-// #2362: the web half of tests/surface-views.json. node surface-views-web.cjs BASE_URL OUT_DIR ; writes <name>-web.png and
+// #2362: the web half of tests/surface-views.json. node surface-views-web.cjs BASE_URL OUT_DIR [VIEWS.json] ; writes <name>-web.png and
 // poses.json (the web camera's own eye and turn) for test_surface_views.py. PLAYWRIGHT_MODULE and CHROME_PATH as elsewhere.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path');
-const [, , base, out] = process.argv, spec = JSON.parse(fs.readFileSync(path.join(__dirname, 'surface-views.json')));
+const [, , base, out, views = 'surface-views.json'] = process.argv, spec = JSON.parse(fs.readFileSync(path.join(__dirname, views)));
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });

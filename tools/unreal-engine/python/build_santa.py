@@ -327,7 +327,10 @@ def read_clock(bp, C):
     # (Santa.update: away while the player rests on the sofa he would sleep on, or on the seat he would sit on)
     blocked = local_value(g, "Blocked", pp.BOOL, pp.out(g.node_of(ME + "PlayerBlocks", State=raw), "Yes"))
     g.set("PlayerBlocked", blocked)
-    g.set("StateNow", g.op("SelectInt", A=0, B=raw, bPickA=blocked))
+    # src/santa.js parents the visitor to the sofa. Hiding it interrupts
+    # a greeting and removes the visitor's body, text and geometric aim.
+    off = g.pure("Actor:ActorHasTag", inputs.controller(g), Tag="lunden:furniture-off")
+    g.set("StateNow", g.op("SelectInt", A=0, B=raw, bPickA=g.op("BooleanOR", A=blocked, B=off)))
     g.set("CivilHour", hour)
     year = g.get("Year", SKY, sky)
     g.set("CivilDate", g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=year, B=10000),
@@ -349,7 +352,17 @@ def apply_state(bp):
     # #3239: one figure in both poses (LifeTick places it); the glass is put away while he sleeps
     actor, _, done = g.loop(g.get("Parts"))
     g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=ieq(g, g.get("State"), 0))
-    g.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=g.op("Greater_IntInt", A=g.get("State"), B=0))
+    # #3409: start with a saved NoCollision profile on every part. Only
+    # a visible body may take the E trace, never a glass or a walking pawn.
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("GlassParts"), ItemToFind=actor)))
+    visible = g.op("Greater_IntInt", A=g.get("State"), B=0)
+    g.run("Actor:SetActorEnableCollision", actor, bNewActorEnableCollision=visible)
+    g.branch(visible)
+    part = g.cast(g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent"),
+                  ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
+    g.run("PrimitiveComponent:SetCollisionEnabled", target=part, NewType="QueryOnly")
+    g.run("PrimitiveComponent:SetCollisionResponseToAllChannels", target=part, NewResponse="ECR_Ignore")
+    g.run("PrimitiveComponent:SetCollisionResponseToChannel", target=part, Channel="ECC_Visibility", NewResponse="ECR_Block")
     s = g.fork(done, g.y + 300)
     actor, _, _ = s.loop(s.get("GlassParts"))
     s.run("Actor:SetActorHiddenInGame", actor, bNewHidden=s.op("NotEqual_IntInt", A=s.get("State"), B=1))
@@ -502,6 +515,9 @@ def show_slot(bp, parts_per_slot):
     k, _ = g.count(0, parts_per_slot - 1)
     part_kind = g.item(g.get("PartKind"), k)
     shown = both(g, used, g.op("BooleanOR", A=both(g, ieq(g, part_kind, 0), not_(g, opened)), B=both(g, opened, ieq(g, part_kind, kind))))
+    # HandTick redraws every used slot each frame, even after the menu hid its anchor.
+    off = g.pure("Actor:ActorHasTag", inputs.controller(g), Tag="lunden:furniture-off")
+    shown = both(g, shown, not_(g, off))
     actor = g.item(g.get("GiftParts"), g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=s, B=parts_per_slot), B=k))
     g.run("Actor:SetActorHiddenInGame", actor, bNewHidden=not_(g, shown))
 
@@ -539,6 +555,9 @@ def give(bp, C, R, parts_per_slot):
     TakeThing; it is one of the hand's carry items from then on)."""
     K = santa_hand.row()
     g, _ = pp.function(bp, "Give")
+    # A greeting may have started before the toggle. Do not spend a slot
+    # or put an invisible parcel in the hand. A new greeting can give it later.
+    g.branch(not_(g, g.pure("Actor:ActorHasTag", inputs.controller(g), Tag="lunden:furniture-off")))
     h = local_value(g, "Hand", pp.BP.get_object_reference_type(u.load_class(None, inputs.HAND)), hand(g))
     hand_free = pp.out(g.node_of(ME + "InputAllowed", CheckHandUse=False), "Allowed")
     busy = g.fork(g.branch(both(g, hand_free, g.op("Less_IntInt", A=g.get("Held", inputs.HAND, h), B=0),
@@ -628,7 +647,9 @@ def tv_tick(bp, C):
     g, _ = pp.function(bp, "TvTick")
     tv = g.get("Tv")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=tv))
-    locked = g.op("Greater_IntInt", A=g.get("State"), B=0)
+    # #3409: SantaTV is unavailable with the furniture off.
+    off = g.pure("Actor:ActorHasTag", inputs.controller(g), Tag="lunden:furniture-off")
+    locked = both(g, g.op("Greater_IntInt", A=g.get("State"), B=0), not_(g, off))
     W = C["tv"]["words"]
     # the end of the visit: everything back
     stop = g.fork(g.branch(locked), g.y + 300)
@@ -942,7 +963,7 @@ def zone_meshes():
     return found
 
 
-def mesh_actor(actors, meshes, node, label, transform=None, blocks_view=False):
+def mesh_actor(actors, meshes, node, label, transform=None):
     mesh, materials, xf = meshes[node]
     a = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector())
     a.set_actor_label(label)
@@ -952,12 +973,11 @@ def mesh_actor(actors, meshes, node, label, transform=None, blocks_view=False):
     comp.set_static_mesh(mesh)
     for i, m in enumerate(materials):
         comp.set_material(i, m)
+    # #3409: save the profile too. Otherwise the engine restores BlockAll
+    # on load, even for an invisible part of the figure behind the sofa.
+    comp.set_collision_profile_name("NoCollision")
     comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-    if blocks_view:  # Santa's body stops the view trace (not the walker): E on him is not a rest spot on the sofa behind him
-        comp.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
-        comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
-        comp.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
-        a.set_actor_enable_collision(False)  # (ApplyState: only while the pose is shown)
+    a.set_actor_enable_collision(False)  # ApplyState enables only the body during a visit.
     a.set_actor_transform(transform or xf, False, True)
     a.set_actor_hidden_in_game(True)
     return a
@@ -984,6 +1004,8 @@ def anchor(actors, label, parent=None, at=(0.0, 0.0, 0.0)):
     a.set_actor_label(label)
     a.tags = [u.Name(PART)]
     a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    a.static_mesh_component.set_collision_profile_name("NoCollision")
+    a.set_actor_enable_collision(False)
     if parent is not None:
         a.attach_to_actor(parent, "", u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, False)
     a.set_actor_relative_location(u.Vector(*at), False, True)
@@ -1012,7 +1034,7 @@ def build_figure(actors, R, meshes, body_mat):
     for name, parent in (("body", torso), ("legs", figure), ("left", left), ("right", right), ("glass", glass)):
         for n in P["nodes"][name]:
             _, _, xf = meshes[n]
-            a = mesh_actor(actors, meshes, n, f"Santa {name} {n}", blocks_view=name != "glass")
+            a = mesh_actor(actors, meshes, n, f"Santa {name} {n}")
             a.attach_to_actor(parent, "", u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, u.AttachmentRule.KEEP_RELATIVE, False)
             a.set_actor_relative_transform(xf, False, True)
             (glass_parts if name == "glass" else parts).append(a)
@@ -1033,6 +1055,7 @@ def bubble(actors, paper_mat, text_mat):
     comp.set_mobility(u.ComponentMobility.MOVABLE)
     comp.set_static_mesh(ASSETS.load_asset("/Engine/BasicShapes/Cube"))
     comp.set_material(0, paper_mat)
+    comp.set_collision_profile_name("NoCollision")
     comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     comp.set_editor_property("cast_shadow", False)
     card.set_actor_scale3d(u.Vector(.01, BUBBLE_CHARS * BUBBLE_SIZE * .56 / 100, (BUBBLE_LINE + 6) / 100))
@@ -1061,6 +1084,8 @@ def build_level(cls, C, R, meshes, text_mat, kinds, body_mat, paper_mat):
         anchor.set_actor_label(f"Santa gift {s}")
         anchor.tags = [u.Name(PART)]
         anchor.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+        anchor.static_mesh_component.set_collision_profile_name("NoCollision")
+        anchor.set_actor_enable_collision(False)
         anchors.append(anchor)
         for kind in kinds:
             for n in R["gift"]["nodes"][kind]:

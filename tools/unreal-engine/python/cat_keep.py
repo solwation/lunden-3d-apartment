@@ -107,6 +107,10 @@ def build(bp, me, figure_actor, wash):
     # RestoreCat: keep.js load()
     g, _ = pp.function(bp, "RestoreCat")
     g.set("KeepLoaded", True)
+    # #3409: the saved switch may already have run before the cat's first tick.
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(valid(g, pc))
+    g.branch(op(g, "Not_PreBool", A=g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")))
     saved = load(g)
     g.branch(valid(g, saved))
 

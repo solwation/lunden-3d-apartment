@@ -75,7 +75,7 @@ const table = read(path.join(here, '../material-map.json'));
 const masters = Object.entries(table.materials).filter(([, s]) => s.litter);
 assert.deepEqual(Object.fromEntries(masters.map(([p, s]) => [p.split('/').pop(), [s.graph, s.litter]])),
   { M_LundenGrass: ['grass', 'grass'], M_LundenGravel: ['gravel', 'gravel'], M_LundenTiled: ['tiled', 'paving'],
-    M_LundenAsphalt: ['tiled', 'asphalt'] });
+    M_LundenAsphalt: ['tiled', 'asphalt'], M_LundenCourtBrick: ['tiled', 'paving'] });
 for (const [, s] of masters) assert.ok(s.litter in LEAF_LITTER.kinds, s.litter);
 const ruled = (key) => {
   const rule = table.rules.find((r) => new RegExp(r.match).test(key) && !r.mesh);

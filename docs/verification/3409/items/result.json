@@ -1,0 +1,539 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "apple-bitten": [
+      1014,
+      550
+    ],
+    "catch-held": [
+      1014,
+      550
+    ],
+    "catch-held-next": [
+      1014,
+      550
+    ],
+    "catch-landed": [
+      1014,
+      550
+    ],
+    "sheet-held": [
+      1014,
+      550
+    ],
+    "sheet-held-next": [
+      1014,
+      550
+    ],
+    "room-before": [
+      1014,
+      550
+    ],
+    "room-hidden": [
+      1014,
+      550
+    ],
+    "room-after": [
+      1014,
+      550
+    ]
+  },
+  "rolls": [
+    119,
+    1,
+    0
+  ],
+  "towelParts": 24,
+  "local": {
+    "off": false,
+    "held": 0,
+    "slots": [
+      14,
+      0,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {
+        "0": "furn_screwdriver_l1007",
+        "1": "furn_basketball_l1_x33_z1108"
+      },
+      "placed": [
+        "L_Lunden:furn_remote_l0_x398_z1072"
+      ]
+    },
+    "remote": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        420.0,
+        990.0,
+        0.1
+      ]
+    },
+    "ball": {
+      "hidden": false,
+      "pick": false,
+      "at": [
+        383.33,
+        930.02,
+        109.44
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        378.87,
+        922.5,
+        120.95
+      ]
+    }
+  },
+  "denied": {
+    "off": false,
+    "held": 0,
+    "slots": [
+      14,
+      0,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {
+        "0": "furn_screwdriver_l1007",
+        "1": "furn_basketball_l1_x33_z1108"
+      },
+      "placed": [
+        "L_Lunden:furn_remote_l0_x398_z1072"
+      ]
+    },
+    "remote": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        420.0,
+        990.0,
+        0.1
+      ]
+    },
+    "ball": {
+      "hidden": false,
+      "pick": false,
+      "at": [
+        383.33,
+        930.02,
+        109.44
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        378.87,
+        922.5,
+        120.95
+      ]
+    }
+  },
+  "returned": {
+    "off": true,
+    "held": -1,
+    "slots": [
+      14,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {
+        "0": "furn_screwdriver_l1007"
+      },
+      "placed": []
+    },
+    "remote": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        398.0,
+        1072.0,
+        48.4
+      ]
+    },
+    "ball": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        32.9,
+        1107.87,
+        475.0
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        378.87,
+        922.5,
+        120.95
+      ]
+    }
+  },
+  "equipped": {
+    "off": true,
+    "held": 14,
+    "slots": [
+      14,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {
+        "0": "furn_screwdriver_l1007"
+      },
+      "placed": []
+    },
+    "remote": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        398.0,
+        1072.0,
+        48.4
+      ]
+    },
+    "ball": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        32.9,
+        1107.87,
+        475.0
+      ]
+    },
+    "tool": {
+      "hidden": false,
+      "pick": false,
+      "at": [
+        378.87,
+        922.5,
+        120.95
+      ]
+    }
+  },
+  "stowed": {
+    "off": true,
+    "held": -1,
+    "slots": [
+      14,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {
+        "0": "furn_screwdriver_l1007"
+      },
+      "placed": []
+    },
+    "remote": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        398.0,
+        1072.0,
+        48.4
+      ]
+    },
+    "ball": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        32.9,
+        1107.87,
+        475.0
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        378.87,
+        922.5,
+        120.95
+      ]
+    }
+  },
+  "restored": {
+    "off": false,
+    "held": -1,
+    "slots": [
+      14,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {
+        "0": "furn_screwdriver_l1007"
+      },
+      "placed": []
+    },
+    "remote": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        398.0,
+        1072.0,
+        48.4
+      ]
+    },
+    "ball": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        32.9,
+        1107.87,
+        475.0
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        378.87,
+        922.5,
+        120.95
+      ]
+    }
+  },
+  "fruit": {
+    "bites": 0,
+    "whole": true,
+    "homeCm": 0.0
+  },
+  "fish": [
+    1,
+    23,
+    0.0,
+    0,
+    1,
+    "9c6ba60e46c5a1e3a3ee7887909376c4"
+  ],
+  "dropCm": 109.28139054305854,
+  "finCm": 110.16226164273758,
+  "returnedSheetBytes": 25887,
+  "cueTested": true,
+  "parcelTested": true,
+  "parcelVisibleParts": 3,
+  "freeLineTested": true,
+  "maskedTargets": 8,
+  "shards": 14,
+  "harpoonHomeCm": 0.0,
+  "jetHomeCm": 0.0,
+  "suitHomeCm": 0.0,
+  "beerMl": 165.0,
+  "picnicPut": [
+    "shared",
+    "pk",
+    "put",
+    "2",
+    "-15625.6",
+    "11510.21",
+    "1314.39",
+    "0"
+  ],
+  "room": {
+    "off": false,
+    "held": -1,
+    "slots": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {},
+      "placed": [
+        "L_Lunden:furn_remote_l0_x398_z1072",
+        "L_Lunden:river_fishing_fin_0",
+        "L_Lunden:river_fishing_kept_0"
+      ]
+    },
+    "remote": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        420.0,
+        990.0,
+        0.1
+      ]
+    },
+    "ball": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        32.9,
+        1107.87,
+        475.0
+      ]
+    },
+    "tool": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        27.0,
+        90.0,
+        176.8
+      ]
+    }
+  },
+  "masked": {
+    "off": true,
+    "held": -1,
+    "slots": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {},
+      "placed": [
+        "L_Lunden:furn_remote_l0_x398_z1072",
+        "L_Lunden:river_fishing_fin_0",
+        "L_Lunden:river_fishing_kept_0"
+      ]
+    },
+    "remote": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        420.0,
+        990.0,
+        0.1
+      ]
+    },
+    "ball": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        32.9,
+        1107.87,
+        475.0
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        27.0,
+        90.0,
+        176.8
+      ]
+    }
+  },
+  "moved": {
+    "off": true,
+    "held": -1,
+    "slots": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {},
+      "placed": [
+        "L_Lunden:furn_basketball_l1_x33_z1108",
+        "L_Lunden:furn_remote_l0_x398_z1072",
+        "L_Lunden:river_fishing_fin_0",
+        "L_Lunden:river_fishing_kept_0"
+      ]
+    },
+    "remote": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        398.0,
+        1072.0,
+        48.4
+      ]
+    },
+    "ball": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        420.0,
+        990.0,
+        11.5
+      ]
+    },
+    "tool": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        27.0,
+        90.0,
+        176.8
+      ]
+    }
+  },
+  "latest": {
+    "off": false,
+    "held": -1,
+    "slots": [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+    ],
+    "disk": {
+      "slots": {},
+      "placed": [
+        "L_Lunden:furn_basketball_l1_x33_z1108",
+        "L_Lunden:furn_remote_l0_x398_z1072",
+        "L_Lunden:river_fishing_fin_0",
+        "L_Lunden:river_fishing_kept_0"
+      ]
+    },
+    "remote": {
+      "hidden": true,
+      "pick": false,
+      "at": [
+        398.0,
+        1072.0,
+        48.4
+      ]
+    },
+    "ball": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        420.0,
+        990.0,
+        11.5
+      ]
+    },
+    "tool": {
+      "hidden": false,
+      "pick": true,
+      "at": [
+        27.0,
+        90.0,
+        176.8
+      ]
+    }
+  }
+}

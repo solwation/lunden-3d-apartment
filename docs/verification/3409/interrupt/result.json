@@ -1,0 +1,484 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "bike-before": [
+      1014,
+      550
+    ],
+    "bike-denied": [
+      1014,
+      550
+    ],
+    "bike-after": [
+      1014,
+      550
+    ],
+    "seat-before": [
+      1014,
+      550
+    ],
+    "seat-after": [
+      1014,
+      550
+    ],
+    "egg-before": [
+      1014,
+      550
+    ],
+    "egg-after": [
+      1014,
+      550
+    ]
+  },
+  "airborne": {
+    "off": false,
+    "riding": true,
+    "airborne": true,
+    "seated": -1,
+    "ground": false,
+    "collision": true,
+    "ignored": true,
+    "position": [
+      -5637.0,
+      310.0,
+      96.60000002384186
+    ],
+    "laundry": [
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        15.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      2,
+      1,
+      14.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "denied": {
+    "off": false,
+    "riding": true,
+    "airborne": true,
+    "seated": -1,
+    "ground": false,
+    "collision": true,
+    "ignored": true,
+    "position": [
+      -5637.0,
+      310.0,
+      96.60000002384186
+    ],
+    "laundry": [
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        15.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      2,
+      1,
+      14.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "dismounted": {
+    "off": true,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      -5636.999997809767,
+      220.00000000000003,
+      96.24999868869781
+    ],
+    "laundry": [
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "beforeEnable": {
+    "off": true,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      -5636.999997809767,
+      220.00000000000003,
+      96.24999868869781
+    ],
+    "laundry": [
+      [
+        2,
+        1
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      1,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "enabled": {
+    "off": false,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      -5636.999997809767,
+      220.00000000000003,
+      96.24999868869781
+    ],
+    "laundry": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "seated": {
+    "off": false,
+    "riding": false,
+    "airborne": false,
+    "seated": 4,
+    "ground": false,
+    "collision": false,
+    "ignored": false,
+    "position": [
+      72.34,
+      832.34,
+      48.650001525878906
+    ],
+    "laundry": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "standing": {
+    "off": true,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      166.32242464455675,
+      926.3224260495747,
+      94.65000343322754
+    ],
+    "laundry": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      false,
+      0
+    ],
+    "holdingEgg": false
+  },
+  "cracking": {
+    "off": false,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      430.0,
+      359.45000000000005,
+      94.64999713897706
+    ],
+    "laundry": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      1,
+      0,
+      true,
+      1
+    ],
+    "holdingEgg": true
+  },
+  "unconsumed": {
+    "off": true,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      430.0,
+      359.45000000000005,
+      94.64999713897706
+    ],
+    "laundry": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      true,
+      1
+    ],
+    "holdingEgg": false
+  },
+  "playing": {
+    "off": false,
+    "riding": false,
+    "airborne": false,
+    "seated": -1,
+    "ground": true,
+    "collision": true,
+    "ignored": false,
+    "position": [
+      430.0,
+      359.45000000000005,
+      94.64999713897706
+    ],
+    "laundry": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "clothes": [
+      0,
+      0,
+      0
+    ],
+    "dishwasher": [
+      0,
+      0,
+      0.0
+    ],
+    "egg": [
+      0,
+      0,
+      true,
+      1
+    ],
+    "holdingEgg": false
+  },
+  "walkedCm": 19.15097748514114
+}

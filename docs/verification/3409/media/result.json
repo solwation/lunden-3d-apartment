@@ -1,0 +1,379 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "countdown": [
+      1014,
+      550
+    ],
+    "hidden-still": [
+      1014,
+      550
+    ],
+    "hidden": [
+      1014,
+      550
+    ],
+    "restored": [
+      1014,
+      550
+    ]
+  },
+  "playing": {
+    "hiddenLamps": [
+      "lamp:furn_xmastree_l0_x82_z846"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      true,
+      true,
+      true
+    ],
+    "feed": true,
+    "session": false,
+    "radio": true,
+    "sonos": true,
+    "channel": 0,
+    "volume": 5,
+    "open": true,
+    "talking": false,
+    "mode": 5,
+    "picks": 10,
+    "phase": 0,
+    "glasses": 0,
+    "glassPicks": 0,
+    "cat": [
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hidden": {
+    "hiddenLamps": [
+      "lamp:furn_floorlamp_l0_x39_z882",
+      "lamp:furn_besta_l0_x42_z1055",
+      "lamp:furn_xmastree_l0_x82_z846",
+      "lamp:furn_tubelamp_l0_x539_z796",
+      "lamp:furn_dani_l1_x366_z689",
+      "lamp:furn_huego_l1_x314_z30",
+      "lamp:furn_symfonisk_l0_x455_z1230",
+      "lamp:furn_worklamp_l1_x530_z146",
+      "lamp:furn_worklamp_l1_x530_z364",
+      "lamp:furn_mirror_l1_x440_z546",
+      "lamp:furn_walllamp_l1_x28_z94",
+      "lamp:furn_walllamp_l1_x28_z94_2",
+      "lamp:furn_walllamp_l1_x547_z1176",
+      "lamp:furn_walllamp_l1_x547_z1176_2",
+      "lamp:furn_malm_l1_x70_z283",
+      "lamp:furn_malm_l1_x505_z979",
+      "lamp:furn_mirror_l1_x258_z1145",
+      "lamp:lamp_spegelns-nattlampa_l0_x202_z112"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      false,
+      false,
+      false
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 0,
+    "phase": 0,
+    "glasses": 0,
+    "glassPicks": 0,
+    "cat": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "restored": {
+    "hiddenLamps": [
+      "lamp:furn_xmastree_l0_x82_z846"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      false,
+      false,
+      false
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 10,
+    "phase": 0,
+    "glasses": 0,
+    "glassPicks": 0,
+    "cat": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "released": {
+    "hiddenLamps": [
+      "lamp:furn_floorlamp_l0_x39_z882",
+      "lamp:furn_besta_l0_x42_z1055",
+      "lamp:furn_xmastree_l0_x82_z846",
+      "lamp:furn_tubelamp_l0_x539_z796",
+      "lamp:furn_dani_l1_x366_z689",
+      "lamp:furn_huego_l1_x314_z30",
+      "lamp:furn_symfonisk_l0_x455_z1230",
+      "lamp:furn_worklamp_l1_x530_z146",
+      "lamp:furn_worklamp_l1_x530_z364",
+      "lamp:furn_mirror_l1_x440_z546",
+      "lamp:furn_walllamp_l1_x28_z94",
+      "lamp:furn_walllamp_l1_x28_z94_2",
+      "lamp:furn_walllamp_l1_x547_z1176",
+      "lamp:furn_walllamp_l1_x547_z1176_2",
+      "lamp:furn_malm_l1_x70_z283",
+      "lamp:furn_malm_l1_x505_z979",
+      "lamp:furn_mirror_l1_x258_z1145",
+      "lamp:lamp_spegelns-nattlampa_l0_x202_z112"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      false,
+      false,
+      false
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 0,
+    "phase": 0,
+    "glasses": 0,
+    "glassPicks": 0,
+    "cat": [
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "countdown": {
+    "hiddenLamps": [
+      "lamp:furn_floorlamp_l0_x39_z882"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      true,
+      true,
+      true
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 10,
+    "phase": 1,
+    "glasses": 4,
+    "glassPicks": 4,
+    "cat": [
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "nonBlockingMeshes": 30,
+  "offAtMidnight": {
+    "hiddenLamps": [
+      "lamp:furn_floorlamp_l0_x39_z882",
+      "lamp:furn_besta_l0_x42_z1055",
+      "lamp:furn_xmastree_l0_x82_z846",
+      "lamp:furn_tubelamp_l0_x539_z796",
+      "lamp:furn_dani_l1_x366_z689",
+      "lamp:furn_huego_l1_x314_z30",
+      "lamp:furn_symfonisk_l0_x455_z1230",
+      "lamp:furn_worklamp_l1_x530_z146",
+      "lamp:furn_worklamp_l1_x530_z364",
+      "lamp:furn_mirror_l1_x440_z546",
+      "lamp:furn_walllamp_l1_x28_z94",
+      "lamp:furn_walllamp_l1_x28_z94_2",
+      "lamp:furn_walllamp_l1_x547_z1176",
+      "lamp:furn_walllamp_l1_x547_z1176_2",
+      "lamp:furn_malm_l1_x70_z283",
+      "lamp:furn_malm_l1_x505_z979",
+      "lamp:furn_mirror_l1_x258_z1145",
+      "lamp:lamp_spegelns-nattlampa_l0_x202_z112"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      false,
+      false,
+      false
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 0,
+    "phase": 1,
+    "glasses": 0,
+    "glassPicks": 0,
+    "cat": [
+      true,
+      false,
+      false,
+      true
+    ]
+  },
+  "fireworks": {
+    "hiddenLamps": [
+      "lamp:furn_floorlamp_l0_x39_z882",
+      "lamp:furn_besta_l0_x42_z1055",
+      "lamp:furn_xmastree_l0_x82_z846",
+      "lamp:furn_tubelamp_l0_x539_z796",
+      "lamp:furn_dani_l1_x366_z689",
+      "lamp:furn_huego_l1_x314_z30",
+      "lamp:furn_symfonisk_l0_x455_z1230",
+      "lamp:furn_worklamp_l1_x530_z146",
+      "lamp:furn_worklamp_l1_x530_z364",
+      "lamp:furn_mirror_l1_x440_z546",
+      "lamp:furn_walllamp_l1_x28_z94",
+      "lamp:furn_walllamp_l1_x28_z94_2",
+      "lamp:furn_walllamp_l1_x547_z1176",
+      "lamp:furn_walllamp_l1_x547_z1176_2",
+      "lamp:furn_malm_l1_x70_z283",
+      "lamp:furn_malm_l1_x505_z979",
+      "lamp:furn_mirror_l1_x258_z1145",
+      "lamp:lamp_spegelns-nattlampa_l0_x202_z112"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      false,
+      false,
+      false
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 0,
+    "phase": 2,
+    "glasses": 0,
+    "glassPicks": 0,
+    "cat": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "glassesBack": {
+    "hiddenLamps": [
+      "lamp:furn_floorlamp_l0_x39_z882"
+    ],
+    "fixedHidden": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "tv": [
+      false,
+      false,
+      false
+    ],
+    "feed": false,
+    "session": false,
+    "radio": false,
+    "sonos": false,
+    "channel": 0,
+    "volume": 5,
+    "open": false,
+    "talking": false,
+    "mode": -1,
+    "picks": 10,
+    "phase": 2,
+    "glasses": 4,
+    "glassPicks": 4,
+    "cat": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "santaParts": 114
+}

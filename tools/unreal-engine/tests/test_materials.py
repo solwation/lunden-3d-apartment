@@ -602,8 +602,9 @@ def main(argv):
             if parent is None or "parent" in parent:
                 errors.append(f"{path}: parent {spec['parent']} is not a listed master")
                 continue
-            supported = ({"AsphaltPatch", "LitterShare", "SnowHold", "SnowCap", "SnowRoof", "WetKind"}
-                         if parent.get("asphalt") else MASTER_PARAMS.get(parent.get("graph"), set()))
+            supported = ({"AsphaltPatch", "RoadWear", "ZebraPaint", "LitterShare", "SnowHold", "SnowCap", "SnowRoof", "WetKind"}
+                         if parent.get("asphalt") else {"Roughness", "LitterShare", "SnowHold", "SnowCap", "SnowRoof", "WetKind"}
+                         if parent.get("courtBrick") else MASTER_PARAMS.get(parent.get("graph"), set()))
             unknown = set(spec.get("params", {})) - supported
             params = spec.get("params", {})
             if parent.get("graph") == "tiled" and bool(params.get("FilterBrick")) != (spec.get("surface") == "brick"):
