@@ -350,7 +350,10 @@
     #stats .stats-header-acts { display: flex; align-items: center; gap: 10px; }
     #stats .stats-header button { border: 0; border-radius: 6px; padding: 6px 14px; min-height: 38px; cursor: pointer; font: 600 13px system-ui, sans-serif; background: rgba(255,255,255,.15); color: #fff; }
     #stats .stats-header button:hover { background: rgba(255,255,255,.25); }
-    #stats-body { flex: 1 1 0; min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-content: start; gap: 0 36px; padding-right: 4px; }
+    .stats-content { display: flex; flex: 1 1 0; min-height: 0; gap: clamp(12px, 2vw, 36px); }
+    .stats-content #minimap { position: static; flex: none; width: auto; height: 100%; max-width: 27%; max-height: 460px;
+      object-fit: contain; object-position: center top; background: transparent; pointer-events: auto; }
+    #stats-body { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-content: start; gap: 0 36px; padding-right: 4px; }
     #stats-body:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
     #stats-body > div { break-inside: avoid; margin-bottom: 6px; }
     /* Badge layout and shared shell live in src/hudicons.css (#707). Existing score IDs stay intact. */
@@ -1949,7 +1952,9 @@
           <button id="stats-close" aria-label="Stäng" class="dialog-close">✕</button>
         </div>
       </div>
-      <div id="stats-body"></div>
+      <div class="stats-content">
+        <div id="stats-body"></div>
+      </div>
     </div>
     <div id="badges" aria-live="polite"></div>
     <div id="score" aria-live="off" title="Poäng"><span id="presence" aria-label="Besökare online"></span></div>

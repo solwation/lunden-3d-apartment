@@ -732,8 +732,9 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        not selectable. Pieces it hides (`userData.seasonHidden`, src/christmas.js) are not selectable either and
                        keep their poses; `apply` reveals them while poses change, `refresh` skips them; tools/christmastest.html.
                        Worker tests: cloudflare/layout.test.mjs. Development: cloudflare/dev.mjs and ?cloud=http://localhost:8145.
-src/minimap.js         plan view with the visitor's arrow, current room highlighted (top right, under the HUD buttons); hidden, shown with the
-                       stats (Tab / T / 📊, #85), K shows it alone
+src/minimap.js         plan view with the visitor's arrow and current room highlighted. Tab / T / 📊 move the same canvas
+                       beside the scrollable statistics (#85, #3394). K independently pins it below the HUD buttons
+                       at top right during play. Closing statistics restores that choice.
 src/measure.js         tape measure mode (Q / 📏), two surface clicks/taps, distance label
 src/rest.js            sitting / lying down (REST): seat & bed spots from furniture userData.rest, look clamp
 src/playroom.js        eight individual cinema seats use the same `restTarget` / E / touch / stand-up flow, with a clear walk-up aisle

@@ -3905,6 +3905,14 @@ setupAvatarCustomizer({
 });
 // the minimap is part of the same "extra HUD" (#85): shown with the stats; K shows the map on its own
 let mapPinned = false;
+const mapEl = document.getElementById('minimap');
+const mapNext = mapEl.nextElementSibling; // restore the HUD paint order after closing
+const statsContent = statsEl.querySelector('.stats-content');
+function toggleMap() { // K: the map alone (Tab / T / 📊 show it with the stats)
+  mapPinned = !mapPinned;
+  mapEl.hidden = !(mapPinned || !statsEl.hidden);
+}
+mapEl.hidden = true; // hidden by default (#85); the old saved 'lunden.mapShown' is ignored
 const statsPanel = new StatsPanel({ el: statsEl, body: statsBody, render: () => renderStats(statsBody),
   opened: () => {
     statsOpen = true;
@@ -3918,7 +3926,12 @@ const statsPanel = new StatsPanel({ el: statsEl, body: statsBody, render: () => 
     statsOpen = false;
     if (statsFreed && !touch.enabled) { armEl.hidden = false; armEl.focus({ preventScroll: true }); }
   },
-  changed: show => { document.getElementById('minimap').hidden = !(show || mapPinned); },
+  changed: show => {
+    // Keep the live canvas beside the scrolling rows, above the panel backdrop (#3394).
+    const parent = show ? statsContent : hud;
+    if (mapEl.parentElement !== parent) parent.insertBefore(mapEl, show ? null : mapNext);
+    mapEl.hidden = !(show || mapPinned);
+  },
 });
 function showStats(show) { if (show) statsPanel.show(true); else statsPanel.close(); }
 function toggleStats() { statsPanel.toggle(); }
@@ -3933,14 +3946,8 @@ setInterval(() => { if (!statsEl.hidden) renderStats(statsBody); }, 250);
 // --- loop ----------------------------------------------------------------
 const clock = new THREE.Clock();
 let lastLevel = -1, lastRoom = null, mapTimer = 0, lastRoof = null, roofName = null;
-const mapEl = document.getElementById('minimap');
 const minimap = new Minimap(mapEl, world.roomMaps);
 setRoomTotal(world.roomMaps.reduce((n, m) => n + new Set(m.rooms.map((r) => r.name)).size, 0) + garage.roomNames.length + 2); // + the garage's (#357), Trapphus and Hiss (#415)
-function toggleMap() { // K: the map alone (Tab / T / 📊 show it with the stats)
-  mapPinned = !mapPinned;
-  mapEl.hidden = !(mapPinned || !statsEl.hidden);
-}
-mapEl.hidden = true; // hidden by default (#85); the old saved 'lunden.mapShown' is ignored
 let detail = null; // small-detail culling (#189), set up once everything is built (below)
 let lastHeld = null;
 const tmpV = new THREE.Vector3();
