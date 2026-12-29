@@ -83,7 +83,21 @@ def peer_badges():
         while time.monotonic() < until_at:
             yield from wait("letting the changed tags settle")
 
+    def plate_size(actor):
+        plate, = [c for c in actor.get_components_by_class(u.StaticMeshComponent) if c.get_name() == "BadgeBacking"]
+        assert plate.get_collision_enabled() == u.CollisionEnabled.NO_COLLISION
+        assert plate.get_attach_parent().get_name() == "NameTag"
+        scale = plate.get_editor_property("relative_scale3d")
+        centre = plate.get_editor_property("relative_location")
+        height, width = scale.x * 100, scale.y * 100
+        assert 120 * 16/22 - .01 <= width <= 248 * 16/22 + .01, width
+        for line in actor.get_components_by_class(u.TextRenderComponent):
+            if line.get_name() in ("LifeTag", "NameTag", "ScoreTag"):
+                assert line.get_text_local_size().y < width, (line.get_name(), width)
+        return {"height": height, "width": width, "bottom": centre.z - height/2}
+
     def photo(name):
+        report.setdefault("plates", {})[name] = {key: plate_size(a) for key, a in figures().items()}
         if "-nullrhi" in args.lower():
             return
         target = RESULTS / (name + ".png")
@@ -120,8 +134,8 @@ def peer_badges():
         ahead = u.Vector(math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0)
         side = u.Vector(-ahead.y, ahead.x, 0)
 
-        def row(key, name, offset, away=0):
-            at = feet + ahead * 320 + side * offset
+        def row(key, name, offset, away=0, distance=320):
+            at = feet + ahead * distance + side * offset
             return "\t".join(map(str, (key, name, "", at.x, at.y, at.z, yaw + 180, 0, 0, away, 0, 0)))
 
         def snapshot(rows, badges):
@@ -167,6 +181,33 @@ def peer_badges():
         write("1\tself\n" + row("old", "Cia", 0))
         yield from until({"old": ["", "Cia", ""]}, "showing an older launcher's name-only tag")
         report["tags"]["olderLauncher"] = tags()
+        yield from settle()
+        yield from photo("05-name-only")
+
+        # #2826: face the opening to the left of the brick facade. One very wide name and one short one.
+        yaw -= 52
+        player.set_control_rotation(u.Rotator(yaw=yaw, pitch=10.0, roll=0.0))
+        ahead = u.Vector(math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0)
+        side = u.Vector(-ahead.y, ahead.x, 0)
+        wide = "Maximilian Wilhelm"
+        write(snapshot([row("long", wide, -95, away=1), row("bo", "Bo", 95)],
+                       [("long", "", "123 p"), ("bo", heart, "3 p")]))
+        yield from until({"long": ["", wide + " (borta)", "123 p"], "bo": ["\u00a4 10", "Bo", "3 p"]},
+                         "showing a long name against the sky")
+        report["tags"]["sky"] = tags()
+        yield from settle()
+        yield from photo("06-sky")
+        # Above the roofline as well as over the white gable.
+        write(snapshot([row("sky", "Siv", -35, distance=165)], [("sky", heart, "5 p")]))
+        yield from until({"sky": ["\u00a4 10", "Siv", "5 p"]}, "showing all three rows against the sky")
+        yield from settle()
+        yield from photo("07-near")
+        two = report["plates"]["03-reconnected"]["asa"]
+        three = report["plates"]["04-life"]["asa"]
+        assert abs(three["bottom"] - two["bottom"]) < .01
+        assert abs(three["height"] - two["height"] - 32 * 16/22) < .01
+        assert report["plates"]["05-name-only"]["old"]["height"] < two["height"]
+        assert report["plates"]["06-sky"]["long"]["width"] > two["width"]
         (RESULTS / "peer-badges.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_PEER_BADGES_PIE_OK " + json.dumps(report, ensure_ascii=False))
     finally:

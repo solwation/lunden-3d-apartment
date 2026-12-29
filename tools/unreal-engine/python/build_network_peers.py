@@ -1,6 +1,6 @@
 """Build #2292's remote figures and snapshot receiver. Run before build_network.py.
 run-python.ps1 tools/unreal-engine/python/build_network_peers.py [--check | --force]
-Only /Game/Lunden/Network/BP_LundenPeer and BPC_LundenNetworkPeers are written.
+Writes BP_LundenPeer, BPC_LundenNetworkPeers and M_LundenPeerBadge in /Game/Lunden/Network.
 """
 import hashlib
 import json
@@ -15,6 +15,7 @@ import peer_swim  # #2707
 import peer_held  # #2348
 import peer_phone  # #2348
 import peer_air
+import peer_badge
 import life_font  # #3081
 import peer_reach  # #2348
 import peer_ride  # #2704
@@ -79,7 +80,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", *peer_air.FUNCTIONS, "ShowName", "ShowBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", *peer_air.FUNCTIONS, "ShowName", "ShowBadge", "FitBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
                                          *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS,
                                          *peer_reach.FUNCTIONS, *peer_knock.FUNCTIONS, *peer_shot_hit.FUNCTIONS))
@@ -139,6 +140,7 @@ def visual_components(bp, rig):
     tag.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
     tag.set_editor_property("world_size", 16.0)
     tag.set_editor_property("text", u.Text(""))
+    peer_badge.background(component("BadgeBacking", u.StaticMeshComponent, existing["NameTag"]))
     # Children of the name, so they follow its avatar height and its turn towards the camera.
     for name, z, align, colour in (("ScoreTag", -SCORE_BELOW_CM, u.VerticalTextAligment.EVRTA_TEXT_TOP, SCORE_COLOUR),
                                    ("LifeTag", LIFE_ABOVE_CM, u.VerticalTextAligment.EVRTA_TEXT_BOTTOM, LIFE_COLOUR)):
@@ -170,6 +172,7 @@ def figure_graphs(bp, rig, look):
     pp.variables(bp, peer_ride.VARIABLES)  # #2704 (Motion reads RideKind)
     pp.variables(bp, peer_knock.VARIABLES)  # #2348 (Motion reads KnockOn, KnockSink)
     own = pp.class_path(PEER) + ":"
+    peer_badge.layout(bp, local_value, string_eq)
     g, p = pp.function(bp, "ShowName", [("Encoded", pp.STRING)])
     text = p["Encoded"]
     for key, char in (("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")):
@@ -181,6 +184,7 @@ def figure_graphs(bp, rig, look):
     g.branch(g.op("Not_PreBool", A=string_eq(g, label, g.get("ShownLabel"))))
     g.set("ShownLabel", label)
     g.run("TextRenderComponent:K2_SetText", g.get("NameTag"), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=label))
+    g.run(own + "FitBadge")
 
     # #2720: the launcher formats both lines (unreal/Launcher/PlayerRoom.cs PeerBadge); empty hides a line.
     g, p = pp.function(bp, "ShowBadge", [("Life", pp.STRING), ("Score", pp.STRING)])
@@ -192,6 +196,7 @@ def figure_graphs(bp, rig, look):
     life = g.pure(S + "Replace", SourceString=p["Life"], From=life_font.HEART, To=life_font.STAND_IN, SearchCase="CaseSensitive")
     for line, value in (("ScoreTag", p["Score"]), ("LifeTag", life)):
         g.run("TextRenderComponent:K2_SetText", g.get(line), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=value))
+    g.run(own + "FitBadge")
 
     # #2957: the avatar's arms round a carried cat (src/ghostcat.js GhostCat.hands): BPC_LundenLook's CarryCat and the cat's
     # size for the cradle's width (avatar_social.py StepCarryCat)
@@ -734,7 +739,7 @@ def receiver_graphs(bp):
 
 
 def digest(rig, look, cat):
-    """The stamp (TAG) of both assets: these sources, the export's parts they read and which avatar/cat classes exist.
+    """The stamp (TAG) of both Blueprints: these sources, the export's parts they read and which avatar/cat classes exist.
     tools/unreal-engine/check-peers.py computes it offline for CI (#3361); keep it free of loaded-asset state."""
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
     return hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + Path(peer_swim.__file__).read_bytes() + Path(peer_swim.river_frame.__file__).read_bytes() + Path(peer_ride.__file__).read_bytes() + peer_ride.CONTRACT.read_bytes() + Path(peer_bell.__file__).read_bytes() + Path(peer_fishing.__file__).read_bytes() + str(peer_fishing.spec()).encode() +
@@ -746,7 +751,7 @@ def digest(rig, look, cat):
                             peer_reach.stamp_bytes() +  # #2348
                             peer_knock.stamp_bytes() +  # #2348
                             peer_shot_hit.stamp_bytes() +  # #2348
-                            Path(peer_air.__file__).read_bytes() +  # #2348
+                            Path(peer_badge.__file__).read_bytes() + Path(peer_air.__file__).read_bytes() +  # #2348
                             Path(life_font.__file__).read_bytes() +  # #3081
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
                             peer_swim.POSE_FILE.read_bytes() + str(peer_swim.reach()).encode() +
@@ -757,12 +762,20 @@ def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     stamp = digest(rig, look, ref(CAT))
     paths = (PEER, RECEIVER)
+    plate_stamp = peer_badge.stamp()
+    plate_current = (ASSETS.does_asset_exist(peer_badge.MATERIAL)
+                     and ASSETS.get_metadata_tag(ASSETS.load_asset(peer_badge.MATERIAL), TAG) == plate_stamp)
     current = all(ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), TAG) == stamp
-                  for path in paths)
+                  for path in paths) and plate_current
     if "--check" in argv:
         if not current:
             raise RuntimeError("Remote player assets missing or stale. Run build_network_peers.py.")
     elif "--force" in argv or not current:
+        if not plate_current:
+            mat = peer_badge.material()
+            ASSETS.set_metadata_tag(mat, TAG, plate_stamp)
+            if not ASSETS.save_loaded_asset(mat, only_if_is_dirty=False):
+                raise RuntimeError("Could not save " + peer_badge.MATERIAL)
         meshes = peer_held.import_meshes()  # #2348
         figure = new_figure()
         visual_components(figure, rig)

@@ -260,7 +260,7 @@ def ui_test():
 
         def labels():
             m = state["menu"]
-            names = ["QualityNote", "BtnResolutionLabel", "BtnFpsLabel", "SensLabel", "BtnInvertLabel"] + \
+            names = ["QualityNote", "BtnResolutionLabel", "BtnFpsLabel", "SensLabel", "BtnInvertLabel", "BtnMuteLabel"] + \
                 [f"VolumeLabel{i}" for i in range(len(EXTENSIONS["volumes"]))]
             return {n: label(m.get_editor_property(n)) for n in names}
 
@@ -785,7 +785,7 @@ def ui_test():
         yield from press_escape()
         esc_closed = menu_state()
         bound = {n: menu.get_editor_property(n).get_editor_property("on_clicked").is_bound()
-                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnResolution", "BtnFps", "BtnInvert", "BtnBack")}
+                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnResolution", "BtnFps", "BtnInvert", "BtnMute", "ExtStats", "BtnBack")}
         result["menu"] = {"open": opened, "privacy": privacy_state, "privacyTextBlocks": len(words), "settings": on_settings, "back": back_main, "play": played, "savedName": saved_name,
                           "escOpens": esc_open, "escFromSettings": esc_back, "escCloses": esc_closed, "clickBound": bound}
         u.log(f"LUNDEN_UI_TEST menu {json.dumps(result['menu'], ensure_ascii=False)}")
@@ -875,6 +875,7 @@ def ui_test():
         fps_visible = str(hud.get_editor_property("Fps").get_visibility())
         menu.get_editor_property("SensSlider").get_editor_property("on_value_changed").broadcast(SENSITIVITY)
         click("BtnInvert")
+        click("BtnMute")  # #3408: change the gains even while muted and keep the switch across a restart
         for i, row in enumerate(EXTENSIONS["volumes"]):
             if row["key"] in ("audio.master", "audio.music"):
                 menu.get_editor_property(f"VolumeSlider{i}").get_editor_property("on_value_changed").broadcast(
@@ -883,7 +884,7 @@ def ui_test():
         look = state["pawn"].get_editor_property("LookDegrees")
         invert = state["input"].has_mapping_context(u.load_object(None, IMC_INVERT))
         stored = {k: setting(k) for k in ("graphics.mode", "graphics.quality", "graphics.fps", "graphics.resolution", "graphics.window", "hud.fps", "mouse.sensitivity",
-                                          "mouse.invertY", "audio.master", "audio.music", "audio.effects")}
+                                          "mouse.invertY", "audio.master", "audio.music", "audio.effects", "audio.muted")}
         result["settings"] = {"qualityBefore": before, "qualityAfterOneClick": after_click, "quality": quality,
                               "resolution": [resolution.x, resolution.y], "windowMode": str(window_mode),
                               "desktopResolution": [desktop_after_click.x, desktop_after_click.y],
@@ -902,6 +903,8 @@ def ui_test():
             problems.append(f"mouse speed {look} (want {BASE_LOOK * SENSITIVITY})")
         if stored["mouse.invertY"] != "true" or not invert:
             problems.append("the inverted mouse is not on")
+        if stored["audio.muted"] != "true" or labels()["BtnMuteLabel"] != "Ljud: AV":
+            problems.append("mute was not saved")
         if abs(float(stored["audio.master"]) - MASTER) > 1e-6 or abs(float(stored["audio.music"]) - MUSIC) > 1e-6 \
                 or stored["audio.effects"] != "missing":
             problems.append("the volumes were not saved")
@@ -932,6 +935,11 @@ def ui_test():
         state["menu"].call_method("Open", (False,))
         state["menu"].call_method("ShowSettings")
         back["labels"] = labels()
+        if setting("audio.muted") != "true":
+            raise RuntimeError("The restart lost mute")
+        click("BtnMute")
+        if setting("audio.muted") != "false" or labels() != dict(back["labels"], BtnMuteLabel="Ljud: PÅ"):
+            raise RuntimeError("Unmuting after restart changed the gains")
         state["menu"].call_method("Close")
         result["restart"] = back
         u.log(f"LUNDEN_UI_TEST restart {json.dumps(back, ensure_ascii=False)}")

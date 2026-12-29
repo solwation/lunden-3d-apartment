@@ -160,7 +160,7 @@ jobs:
         if: ${{ !cancelled() && (steps.lighting.outcome == 'success' || steps.lighting.outcome == 'failure') }}
         run: |
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' lfs pull \
-            --include='unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset,unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset' --exclude='' origin
+            --include='unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset,unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset,unreal/Lunden/Content/Lunden/Network/M_LundenPeerBadge.uasset' --exclude='' origin
           python3 tools/unreal-engine/check-peers.py "$RUNNER_TEMP/export/measurements.json"
       - name: Report a failure or deviation in the tracking issue
         if: ${{ !cancelled() }}

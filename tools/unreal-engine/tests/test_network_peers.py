@@ -15,7 +15,7 @@ import time
 def reflected_nodes(engine):
     """Verify the Blueprint calls against the installed headers and generated Win64 UFUNCTION declarations."""
     source = Path(__file__).resolve().parents[1] / "python/build_network_peers.py"
-    tree = ast.parse(source.read_text())
+    tree = ast.parse(source.read_text() + "\n" + source.with_name("peer_badge.py").read_text())
     prefix = {"S":"KismetStringLibrary", "MAP":"BlueprintMapLibrary", "A":"KismetArrayLibrary"}
     functions = set()
     for n in ast.walk(tree):

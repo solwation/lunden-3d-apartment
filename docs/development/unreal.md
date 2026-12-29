@@ -3378,7 +3378,7 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   `pvpKills` ("Dödade spelare"). "Hela kycklingar stekta" shows `cooked`, which nothing has counted on the web since
   `onCooked` moved to `grilledChicken`, so only an old web save has it; Unreal counts neither (`grilledChicken`'s points
   are not ported).
-- **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
+- **Window.** Meny → Inställningar → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
   (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
   Esc or Stäng closes it.
 - **Not yet (deviations).** Only the rows above are counted; the web's other rows (the secrets
@@ -4356,6 +4356,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   | `hud.fps` | `true`/`false` (default true, the web always shows it) | the FPS text, 0.5 s windows (`HUD_FPS.everyMs`) |
   | `mouse.sensitivity` | factor 0.25–3 (default 1) | `BP_LundenPlayer.LookDegrees` = the export's `mouseSens` in degrees × factor (*assumption*: the web has no speed setting) |
   | `mouse.invertY` | `true`/`false` | `IMC_LundenInvertY` (MouseY → #2284's `IA_LundenLookY`, negated) at priority 1; it consumes MouseY before `IMC_LundenPlayer` |
+  | `audio.muted` (#3408) | `true`/`false` (default false) | Ljud sets the effective volume of `SC_LundenMaster` and its children to zero while muted. The three slider values remain editable and the mix uses the current levels again when unmuted. |
   | one key per `volumes` row | 0–1 (default 1) | a SoundMix override in `SM_LundenVolumes` for the row's sound class and its children |
 
   The game also keeps Unreal's own `GameUserSettings.ini`, but the save slot is the source: every start re-applies it.
@@ -4376,6 +4377,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   ported. Under automation (`BFL_LundenSettings.Automated`, the start menu's `SUPPRESS` words) the regulator stays
   idle and the start level is not capped, so other tests and captures keep their own scalability level; `test_ui`
   turns it on with `SetAutoLive` and feeds synthetic frame times.
+- **Pause button** (#3408). `WBP_LundenHud.BtnPause` sits to the left of the compass. With the pointer free the
+  button's click and the Esc / Start action follow the same path in `BPC_LundenUI`: leave measuring and open
+  the pause menu. `SetPlayIndicators` hides the button and aim dot on both menu screens. Under Inställningar,
+  Spel opens Statistik through the existing `ExtStats` view. Closing the view restores the settings page and
+  keyboard focus. `tests/test_menu_keys.py` exercises the clicks and Slate keyboard and pad navigation in PIE.
 - **Compass** (`WBP_LundenHud`, top right, 64 px). Bearing = `PlanNorth` + 90 + control yaw, normalised to 0–360: the
   web's `DAY.planNorth − yaw` with the web yaw = −90 − Unreal yaw (`coordinates.mjs`). `PlanNorth` is the export's
   `site.planNorthDeg`. The rose (red north needle) turns by −bearing and the upright letters N, Ö, S, V sit at
@@ -4385,7 +4391,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   `{name, label, desc, icon, place, widget, owner, what}`: a button `Ext<name>` that
   creates `widget` (a UserWidget class) with the menu's player as owner at Z 20 over the open menu; the widget removes
   itself when done and the menu keeps the input. `place` (#3122): `start` beside Spela, `player` in the player's row,
-  `more` (default) under Fler val, `settings` in the settings' last section; `icon` is a picture in `ui-art/icons`.
+  `more` (default) under Fler val, `settings` in Spel (`section: play`) or the last settings section (default); `icon` is a picture in `ui-art/icons`.
   The page and its dialogs (`Front`) are hidden while the widget is in the viewport (`Extension`, `RestoreCard` on Tick, #2971). #2291 adds its appearance button here. The `Privacy` row uses
   `page: Privacy` in place of `widget`. It opens a scrollable page in the start/pause widget, with Page Up, Page Down
   and Back. The UI builder reads the shared room description directly from the static web dialog in `index.html`
@@ -5551,6 +5557,12 @@ mapped to its heart (`heart_ttf`: only the cmap and name tables change), makes t
 from it the same way, and `build_network_peers.py` gives it to `LifeTag` and writes ¤ for ❤ in `ShowBadge`.
 `tests/test_peer_badges.py` shows an armed player's row and checks the font
 ([#3081 verification](../verification/3081/README.md)).
+
+**Peer nameplate (#2826).** `peer_badge.py` adds a collision-free plane behind the text, attached to
+`NameTag`. Changing the label, score or life count runs `FitBadge` once. The plate grows upwards for the life
+row. Lock both peer Blueprints and `Network/M_LundenPeerBadge` when changing the badge module. The material
+has its own stamp, so unrelated peer changes only rebuild the two Blueprints. Check all three with
+`check-peers.py` and the export's measurements file.
 
 **Saved lifts (#2599).** As the web keeps each lift's `saveState` (stop, height, goal, open doors) in the home (`keep.js`
 part `lift`, `lunden.playerWorld`), `BP_LundenLift` keeps it in the active player's save: `lift.<house>.at`, `.height`

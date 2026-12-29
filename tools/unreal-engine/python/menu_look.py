@@ -570,7 +570,15 @@ class Look:
     def settings_page(self, rows, volumes, sensitivity, qualities, targets):
         body = self.dialog("SettingsPage", "SPELETS INSTÄLLNINGAR", "Inställningar", "BtnBack")
         options = self.scroll("SettingsScroll", body, 16)
-        self.section(options, "Grafik", (0, 0, 0, 2))
+
+        def settings_rows(section):
+            for row in rows:
+                if row.get("place") == "settings" and row.get("section") == section:
+                    self.menu_button("Ext" + row["name"], options, row["label"], row["desc"], "icon-" + row["icon"])
+
+        self.section(options, "Spel", (0, 0, 0, 2))
+        settings_rows("play")
+        self.section(options, "Grafik", (0, 12, 0, 2))
         self.segments(options, [(f"BtnQuality{i}", words, share) for i, (words, share) in enumerate(zip(["Auto", *qualities], QUALITY_SHARE, strict=True))])
         self.section(options, "Bildmål", (0, 6, 0, 2))
         self.segments(options, [(f"BtnTarget{fps}", f"{fps} FPS", 1) for fps in sorted(targets)])
@@ -583,14 +591,13 @@ class Look:
         self.slider("SensSlider", "SensLabel", "Musens känslighet", options, *sensitivity)
         self.menu_button("BtnInvert", options, "Invertera musens höjdled", "Dra musen framåt för att titta nedåt")
         self.section(options, "Ljud", (0, 12, 0, 2))
+        self.menu_button("BtnMute", options, "Ljud", "Slå av eller på allt ljud utan att ändra volymerna")
         for i, row in enumerate(volumes):
             self.slider(f"VolumeSlider{i}", f"VolumeLabel{i}", row["label"], options, 0.0, 1.0, 0.05)
         self.section(options, "Kontroller", (0, 12, 0, 2))
         self.menu_button("BtnControls", options, "Visa instruktioner", "Kontroller för tangentbord, mus och handkontroll", "icon-keys")
         self.section(options, "Återställning & data", (0, 12, 0, 2))
-        for row in rows:
-            if row.get("place") == "settings":
-                self.menu_button("Ext" + row["name"], options, row["label"], row["desc"], "icon-" + row["icon"])
+        settings_rows(None)
 
     def privacy_page(self, blocks):
         body = self.dialog("PrivacyPage", "INTEGRITET", "Integritet och cookies", "BtnPrivacyBack")

@@ -1,0 +1,190 @@
+{
+  "01-welcome": {
+    "unarmed": [
+      {
+        "name": "Åsa",
+        "away": false,
+        "score": 12,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 12,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Bo",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      }
+    ],
+    "armed": [
+      {
+        "name": "Åsa",
+        "away": false,
+        "score": 12,
+        "lives": 10,
+        "lifeShown": 10,
+        "badgeScore": 12,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Bo",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Klara",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      }
+    ]
+  },
+  "02-score-and-away": {
+    "unarmed": [
+      {
+        "name": "Åsa",
+        "away": false,
+        "score": 1234,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 1234,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Bo",
+        "away": true,
+        "score": 3,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 3,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Dator",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      }
+    ],
+    "armed": [
+      {
+        "name": "Åsa",
+        "away": false,
+        "score": 1234,
+        "lives": 10,
+        "lifeShown": 10,
+        "badgeScore": 1234,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Bo",
+        "away": true,
+        "score": 3,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 3,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Klara",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      }
+    ]
+  },
+  "03-reconnected": {
+    "unarmed": [
+      {
+        "name": "Åsa",
+        "away": false,
+        "score": 20,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 20,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Bo",
+        "away": true,
+        "score": 3,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 3,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Dator",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      }
+    ],
+    "armed": [
+      {
+        "name": "Åsa",
+        "away": false,
+        "score": 20,
+        "lives": 10,
+        "lifeShown": 10,
+        "badgeScore": 20,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Bo",
+        "away": true,
+        "score": 3,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 3,
+        "tag": true,
+        "visible": true
+      },
+      {
+        "name": "Klara",
+        "away": false,
+        "score": 0,
+        "lives": 10,
+        "lifeShown": null,
+        "badgeScore": 0,
+        "tag": true,
+        "visible": true
+      }
+    ]
+  }
+}
