@@ -275,7 +275,7 @@ const data = {
 };
 
 const existing = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
-const jsonText = JSON.stringify(settleSources(data, existing, 'tools/unreal-engine/export-turbo.mjs'), null, 1) + '\n';
+const jsonText = JSON.stringify(settleSources(data, existing, 'tools/unreal-engine/export-turbo.mjs', ['index.html']), null, 1) + '\n';
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(OUT)) {
     console.error(`export-turbo: missing ${OUT}`);

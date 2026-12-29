@@ -10,6 +10,7 @@
 //   node tools/unreal-engine/gym-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { settleSources } from './contract-sources.mjs';
 import { roundCm, webToUnreal, webToUnrealRounded, webYawToUnrealYaw } from './coordinates.mjs';
 
 // src/outdoorgym.js pulls in the wood grain's canvas: a minimal page for Node (as fishing-contract.mjs)
@@ -142,8 +143,10 @@ if (Object.keys(poses).length !== 10 || Object.values(poses).some((p) => !(p.kin
 const observer = { reachCm: roundCm(C.use.observerReach * 100) };
 const contract = { formatVersion: 2, sources, effort: C.effort, texts, sequences, course, routes, poses, hands, observer };
 const file = new URL('./gym-contract.json', import.meta.url);
-const text = JSON.stringify(contract, null, 1) + '\n';
+const stored = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : '';
+// (src/main.js: only its aim label, checked above)
+const text = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/gym-contract.mjs', ['src/main.js']), null, 1) + '\n';
 if (process.argv.includes('--check')) {
-  if (fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) throw new Error('gym-contract.json is stale: run node tools/unreal-engine/gym-contract.mjs');
+  if (stored !== text) throw new Error('gym-contract.json is stale: run node tools/unreal-engine/gym-contract.mjs');
   console.log(`gym-contract: current, ${sequences.length} effort sequences and ${routes.length} routes from the real web game`);
 } else { fs.writeFileSync(file, text); console.log(`gym-contract: ${sequences.length} effort sequences and ${routes.length} routes from the real web game`); }

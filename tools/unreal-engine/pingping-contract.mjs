@@ -80,7 +80,7 @@ const contract = {
 const output = new URL('./pingping-contract.json', import.meta.url);
 let stored = '';
 try { stored = fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n'); } catch {}
-const bytes = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/pingping-contract.mjs'), null, 2) + '\n';
+const bytes = JSON.stringify(settleSources(contract, stored, 'tools/unreal-engine/pingping-contract.mjs', ['src/main.js']), null, 2) + '\n';
 if (process.argv.includes('--check')) {
   if (stored !== bytes) throw new Error('Pingping contract is out of date: run node tools/unreal-engine/pingping-contract.mjs');
 } else fs.writeFileSync(output, bytes);

@@ -49,7 +49,10 @@ test('#3048: the flutes as glasses, the toast and the sounds', () => {
   assert.equal(f.levelProfiles.length, f.levels.length);
   assert.deepEqual(f.levelProfiles[0], f.liquid); // the full flute is the table's champagne
   for (let k = 1; k < f.levels.length; k++) assert.ok(f.levelProfiles[k].at(-1)[1] < f.levelProfiles[k - 1].at(-1)[1]);
-  assert.deepEqual(f.held, { pos: [0.17, -0.2, -0.4], rot: [0.05, 0, 0] }); // things.js HELD.glass
+  const { hand, ...held } = f.held;
+  assert.deepEqual(held, { pos: [0.17, -0.2, -0.4], rot: [0.05, 0, 0] }); // things.js HELD.glass
+  assert.equal(hand.mode, 'grip'); // #3237: the hand round the stem (handview.js)
+  for (const part of Object.values(hand.parts)) for (const axis of Object.values(part.axes)) assert.ok(Math.abs(Math.hypot(...axis) - 1) < 2e-3);
   assert.deepEqual(C.toast.newYear, ['Skål! Gott nytt år!', 'Gott nytt år!']);
   assert.deepEqual(C.toast.lines, ['Skål!']);
   assert.equal(C.sound.distance, C.fireworks.soundDistance);

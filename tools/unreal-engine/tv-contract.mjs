@@ -5,7 +5,7 @@
 //   node tools/unreal-engine/tv-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { settleSources } from './contract-sources.mjs';
+import { followLines, settleSources } from './contract-sources.mjs';
 
 // src/screens.js draws on canvases: a minimal page for Node
 const image = { data: new Uint8ClampedArray(4) };
@@ -21,6 +21,18 @@ const { PROGRAMS, Screen } = await import('../../src/screens.js');
 
 const hash = (input) => createHash('sha256').update(input).digest('hex');
 export const SOURCES = ['src/config.js', 'src/screens.js', 'src/furniture.js', 'tools/unreal-engine/tv-contract.mjs'];
+// What build_lounge_tv.py follows in the big src/furniture.js: tv()'s picture rate, glow, power LED and channel button.
+const LINES = [
+  "if (on) { scr.tune(); shine(scr.draw(0)); glowMat.color.copy(target);",
+  "led.material.color.setHex(on ? 0xf4f4f4 : 0xff2a2a);",
+  "mains(v) { supplied=v;led.material.color.setHex(!v ? 0x1a0a0a : on||interact.videoActive ? 0xf4f4f4 : 0xff2a2a); },",
+  "channel() { if (!on) return false; scr.tune(); return true; },",
+  "if (acc < 1 / item.fps) return;",
+  "glowMat.color.lerp(target, 0.25);",
+  "new THREE.PlaneGeometry(w * 1.9, h * 2.1), glowMat);",
+  "glow.position.set(0, y0 + h / 2 + (wall ? h * 0.08 : 0), glowZ);",
+  "glow.visible = item.ambilight !== false;",
+];
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
 
 /** CSS hsl() -> sRGB 0..1 (the colour the web's unlit, untone-mapped glow shows). */
@@ -38,6 +50,7 @@ function tuned(from, r) {
 }
 
 export function contract() {
+  followLines('src/furniture.js', fs.readFileSync(new URL('../../src/furniture.js', import.meta.url), 'utf8').replaceAll('\r\n', '\n'), LINES, 'tv-contract.mjs and build_lounge_tv.py');
   const snowy = new Screen();
   snowy.tune(0);
   const snowGlow = snowy.draw(0.01);
@@ -59,7 +72,7 @@ export function contract() {
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('tv-contract.mjs')) {
   const output = new URL('./tv-contract.json', import.meta.url);
   const stored = fs.existsSync(output) ? fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') : '';
-  const bytes = JSON.stringify(settleSources(contract(), stored, 'tools/unreal-engine/tv-contract.mjs'), null, 1) + '\n';
+  const bytes = JSON.stringify(settleSources(contract(), stored, 'tools/unreal-engine/tv-contract.mjs', ['src/furniture.js']), null, 1) + '\n';
   if (process.argv.includes('--check')) {
     if (stored !== bytes) { console.error('TV contract is out of date: run node tools/unreal-engine/tv-contract.mjs'); process.exit(1); }
   } else fs.writeFileSync(output, bytes);
