@@ -2481,6 +2481,21 @@ claim has no launcher request yet, so a beer gives no life there), a portion fin
 The web's "Lägg maten på en tallrik först" is never shown (its cavity pick box answers only a plate), so there is nothing
 to port for the microwave. Test: `tests/test_beer.py` (PIE `-WithRhi`, `LUNDEN_BEER_CAPTURE`).
 
+### The beer in the lounge sofa (#3413)
+
+`python/build_lounge_beer.py` (`BP_LundenLoungeBeer`, in `Level_l1007_interaction`): sitting down in the patio's lounge sofa
+puts a 50 cl tankard on the table in front of the seat, as `src/beer.js` (#117, #472). `lounge-beer-contract.mjs` runs the
+web's own `Beer` for the tankard's triangles, its place for each of the seven seats, its carry row and its level heights
+(`--check`; `tests/lounge-beer-contract.test.mjs`). `Frame` watches `BPC_LundenRest.Spot`: `Serve` moves the hand's home to
+the seat's place and serves a full one unless it is in the hand or put down elsewhere; standing at its home it is refilled.
+The tankard is the last row of `BP_LundenDrinks`' beers (`BeerLounge`, `drinks_beer.py`): five gulps, the `beer` statistic and
+one life for a whole serving. `BeerAway` means "not served yet" for it, saved like the fridge beers'. It is a glass, so it is
+no package waste, and neither the fridge nor the cleaning codes touch it. `nerf_break.py` `BreakBeer` shatters it
+(`BREAK.kinds.beer`); it is back after 45 s, or at once when you sit down again. It hides with the furniture switched off
+(#3409), and one in the hand goes home first. Not shared in a room, as on the web (`Beer` is not in `thingShare`). The beer's
+opaque material is `M_LundenGlassBeer`; the glass is `M_LundenTankardGlass`, nearly clear straight on, since a denser
+near-white glass blended in linear light turns the beer pale. Web pictures: `tests/lounge-beer-web.cjs`. Test: `tests/test_lounge_beer.py` (PIE `-WithRhi`, `LUNDEN_LOUNGE_BEER_CAPTURE`).
+
 ### Wine glasses and bottles (#2341)
 
 `python/drinks_wine.py`, part of `BP_LundenDrinks`. The living room's glasses (BESTÅ's wine, champagne and whisky

@@ -1,4 +1,5 @@
 [
+  {"id": 2491, "date": "2026-12-29", "platform": "unreal", "text": "Sätt dig i loungesoffan på uteplatsen så står en stor öl framför dig, att dricka, ställa ifrån dig eller skjuta sönder.", "issues": [3413]},
   {"id": 2490, "date": "2026-12-29", "platform": "unreal", "group": "kitchen", "text": "Kopparna förblir dolda när du öppnar skåpet med möbler och prylar avstängda.", "issues": [3419]},
   {"id": 2489, "date": "2026-12-29", "platform": "unreal", "text": "Varje spelare kan nu välja om möbler och prylar ska synas utan att ändra någon annans val.", "issues": [3416]},
   {"id": 2488, "date": "2026-12-29", "platform": "unreal", "text": "Andra spelare ser samma ansikte och kroppsmått när du ansluter igen.", "group": "avatars", "issues": [3417]},

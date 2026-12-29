@@ -122,7 +122,7 @@ def run():
         full = beer("BeerMl")
         out["full"] = full
         # (#3343: the balloon's basket beers follow the fridge's four in the same arrays)
-        fridge = [i for i, up in enumerate(beer("BeerBalloon")) if not up]
+        fridge = [i for i, (up, lounge) in enumerate(zip(beer("BeerBalloon"), beer("BeerLounge"))) if not up and not lounge]  # (#3413)
         check("four full beers", fridge == [0, 1, 2, 3] and min(full) > 100 and full == beer("BeerFull"))
 
         # a life short first: a 4.5 m fall onto the Nerf target's lawn costs ceil(max / 2) (test_combat's way; Lives

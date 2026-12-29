@@ -54,6 +54,7 @@ import harpoon_hand  # noqa: E402
 import rifle_hand  # noqa: E402
 import spray_hand  # noqa: E402
 import balloon_hand  # noqa: E402  #3343: the balloon's basket beers
+import lounge_beer_hand  # noqa: E402  #3413: the lounge sofa's big beer
 import santa_hand  # noqa: E402  #3239
 import binoculars_hand  # noqa: E402
 import grill_hand  # noqa: E402  #2873
@@ -1003,6 +1004,9 @@ def main(argv):
     balloon = balloon_hand.present()
     if balloon:
         carry["items"].extend(balloon_hand.items())  # #3343: the balloon's basket beers (Level_kvarteret_interaction, build_balloon.py)
+    lounge = lounge_beer_hand.present()
+    if lounge:
+        carry["items"].extend(lounge_beer_hand.items())  # #3413 (Level_l1007_interaction, build_lounge_beer.py)
     santa = santa_hand.present(m)
     if santa:
         carry["items"].extend(santa_hand.items())  # #3239: the gifts Santa hands out (Level_l1007_interaction, build_santa.py)
@@ -1078,6 +1082,8 @@ def main(argv):
         sources += (Path(santa_hand.__file__),)  # (its carry rows are in `carry` below)
     if balloon:  # #3343 (its carry rows are in `carry` below)
         sources += (Path(balloon_hand.__file__),)
+    if lounge:  # #3413
+        sources += (Path(lounge_beer_hand.__file__),)
     sources += (Path(binoculars_hand.__file__),)  # #2897
     if mess_hand.present():  # #2900
         sources += (Path(mess_hand.__file__),)

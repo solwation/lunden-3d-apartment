@@ -45,10 +45,15 @@ The AK-47, the lightsaber and the wands (#3240, `can`: any kind) break the glass
 A weapon's line meets the nearest: each OnPath stops at the first Visibility hit, which is another breakable's grab box.
 The shared room: a broken thing is at its home at once (hidden here), so BPC_LundenSharedThings tells the room it is home,
 as the web's shatter (`placed` false) makes ThingShare send 'home'; the web shares no shards or sound either.
-Not ported: the patio's big beer (beer.js, not in Unreal), F's reset (no F in Unreal).
+  BreakBeer                      #3413: the lounge sofa's big beer (BREAK.kinds.beer), the same way: it spills its beer while
+                                 there is any (Breaker.spill), and sitting down in the sofa again serves a new one at once
+                                 (build_lounge_beer.py Serve).
+Not ported: F's reset (no F in Unreal).
 BREAK and DRINKS.coffee are copied from src/config.js (nerf-params.json does not carry them).
 """
+import json
 import math
+from pathlib import Path
 
 import unreal as u
 
@@ -86,6 +91,10 @@ THINGS = {1: ("Wine", {"name": "vinflaskan", "shards": 18, "color": 0x1f4a2a, "s
           2: ("Champagne", {"name": "champagneflaskan", "shards": 18, "color": 0x2c4d22, "size": 0.03, "splash": 0.3}),
           3: ("Whisky", {"name": "whiskyflaskan", "shards": 18, "color": 0xd8e2e0, "size": 0.03, "splash": 0.28}),
           JUG: ("Jug", {"name": "kaffekannan", "shards": 16, "color": 0xdfe6e8, "size": 0.028, "splash": 0.26})}
+BEER = 4  # #3413: DRINK_COLORS' beer
+LOUNGE_BEER = Path(__file__).resolve().parents[1] / "lounge-beer-contract.json"
+if LOUNGE_BEER.is_file():
+    THINGS[BEER] = ("Beer", json.loads(LOUNGE_BEER.read_text(encoding="utf-8"))["break"])
 BOTTLE_KINDS = {"wine": 1, "champagne": 2, "whisky": 3}
 JUG_FULL = 0.05  # Breaker.spill: the jug spills coffee above this fill
 COFFEE_COLOR = 0x1b0f08  # src/config.js COFFEE.color (DRINKS.coffee.color)
@@ -135,7 +144,7 @@ def variables(obj, snd, colour):
             "GlassBackAt": pp.array(pp.REAL), "GlassBack": pp.REAL, "ShatterGlassSound": snd, "GlassShattered": pp.INT,
             "GlassMended": pp.INT,
             # #3240: the bottles and the jug (heavy weapons only), and the lightsaber through ShotCup
-            "ThingTags": pp.array(pp.NAME), "ThingKinds": pp.array(pp.INT), "ThingBackAt": pp.array(pp.REAL),
+            "ThingTags": pp.array(pp.NAME), "ThingKinds": pp.array(pp.INT), "ThingBackAt": pp.array(pp.REAL), "HeldNumber": pp.INT,
             "ThingShattered": pp.INT, "ThingMended": pp.INT, "ShotSaber": pp.BOOL}
 
 
@@ -251,6 +260,7 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     hand = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND)), HAND)
     held = local_value(g, "HeldNow", pp.BP.get_object_reference_type(u.Actor.static_class()),
                        g.get("HeldActor", pp.class_path(HAND), hand))
+    g.set("HeldNumber", g.get("Held", pp.class_path(HAND), hand))  # (#3413: HeldActor keeps the last thing put down)
     # (the trace passes the player, what the hand holds and what hangs on it: the lightsaber's hilt and blade, #3246)
     skip = local_value(g, "Skip", pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())), g.get("Ignore"))
     g.run(A + "Array_Add", TargetArray=skip, NewItem=pawn)  # (and the player's own arm along the blade's line)
@@ -273,7 +283,8 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     g.branch(g.op("Less_IntInt", A=g.get("CupFound"), B=0))
     g.branch(g.pure(K + "IsValid", Object=cup))
     g.branch(g.pure("Actor:GetActorEnableCollision", target=cup))  # (a broken cup has none)
-    g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=cup, B=held)))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("HeldNumber"), B=0),
+                                             B=g.op("EqualEqual_ObjectObject", A=cup, B=held))))
     mid = v.add(g, g.pure("Actor:K2_GetActorLocation", target=cup), v.vec(g, 0, 0, CUP_MID))
     along = local_value(g, "Along", pp.REAL, g.op("FClamp", Value=v.f(g, "Divide", A=v.dot(g, v.sub(g, mid, p["Old"]), seg), B=span),
                                                   Min=0, Max=span))
@@ -325,9 +336,11 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     g.run(A + "Array_Add", TargetArray=skip, NewItem=pawn)
     for name in ("Glasses", "GlassBoxes"):
         g.run(A + "Array_Append", TargetArray=skip, SourceArray=g.get(name, D, dr))
+    g.set("HeldNumber", -1)
     hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
     no_hand = g.branch(g.pure(K + "IsValid", Object=hand))
     typed = pp.cast_component(g, hand, HAND)
+    g.set("HeldNumber", g.get("Held", pp.class_path(HAND), typed))
     held = local_value(g, "HeldNow", OBJ, g.get("HeldActor", pp.class_path(HAND), typed))
     none_held = g.branch(g.pure(K + "IsValid", Object=held))
     g.run(A + "Array_Add", TargetArray=skip, NewItem=held)
@@ -348,7 +361,8 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     g.branch(g.op("GreaterEqual_IntInt", A=i, B=g.get("LivingStart", D, dr)))
     g.branch(g.pure(K + "IsValid", Object=box))
     g.branch(g.pure("Actor:GetActorEnableCollision", target=box))
-    g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=g.item(g.get("Glasses", D, dr), i), B=held)))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("HeldNumber"), B=0),
+                                             B=g.op("EqualEqual_ObjectObject", A=g.item(g.get("Glasses", D, dr), i), B=held))))
     bounds = g.node_of("Actor:GetActorBounds", target=box, bOnlyCollidingComponents=True, bIncludeFromChildActors=False)
     mid = local_value(g, "Mid", pp.VEC, pp.out(bounds, "Origin"))
     ex, ey, _ = v.brk(g, pp.out(bounds, "BoxExtent"))
@@ -442,9 +456,11 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     g.run(A + "Array_Add", TargetArray=skip, NewItem=g.item(boxes, 0))
     g.run(A + "Array_Add", TargetArray=skip, NewItem=g.pure("Actor:GetAttachParentActor", target=g.item(boxes, 0)))
     g = g.fork(listed, g.y + 300)
+    g.set("HeldNumber", -1)
     hand = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(HAND))
     no_hand = g.branch(g.pure(K + "IsValid", Object=hand))
     typed = pp.cast_component(g, hand, HAND)
+    g.set("HeldNumber", g.get("Held", pp.class_path(HAND), typed))
     held = local_value(g, "HeldNow", OBJ, g.get("HeldActor", pp.class_path(HAND), typed))
     none_held = g.branch(g.pure(K + "IsValid", Object=held))
     g.run(A + "Array_Add", TargetArray=skip, NewItem=held)
@@ -466,7 +482,8 @@ def graphs(bp, base, decal_ref, aget, aset, play):
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=boxes), B=0))
     box = local_value(g, "Box", OBJ, g.item(boxes, 0))
     g.branch(g.pure("Actor:GetActorEnableCollision", target=box))
-    g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=box), B=held)))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=g.get("HeldNumber"), B=0),  # (#3413: HeldActor keeps the last thing put down)
+                                             B=g.op("EqualEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=box), B=held))))
     bounds = g.node_of("Actor:GetActorBounds", target=box, bOnlyCollidingComponents=True, bIncludeFromChildActors=False)
     mid = local_value(g, "Mid", pp.VEC, pp.out(bounds, "Origin"))
     ex, ey, _ = v.brk(g, pp.out(bounds, "BoxExtent"))
@@ -505,6 +522,16 @@ def graphs(bp, base, decal_ref, aget, aset, play):
             g.step(join, exec_out="then_0")
             pp.link(no_coffee, pp.inp(join, "execute"))
             g.set("SpillColor", g.get("CupSpill"))
+        elif kind == BEER:  # (Breaker.spill: the tankard's beer while there is some)
+            found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(DRINKS))
+            no_drinks = g.branch(g.pure(K + "IsValid", Object=found))
+            drinks = g.cast(found, ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(DRINKS)))
+            row = g.pure(A + "Array_Find", TargetArray=g.get("BeerTags", pp.class_path(DRINKS), drinks), ItemToFind=tag)
+            full = local_value(g, "Full", pp.BOOL, g.op("Greater_DoubleDouble", A=g.item(g.get("BeerMl", pp.class_path(DRINKS), drinks), row), B=5.0))
+            join = g.named("Utilities|FlowControl|Sequence")
+            g.step(join, exec_out="then_0")
+            pp.link(no_drinks, pp.inp(join, "execute"))
+            g.set("SpillColor", g.item(g.get("DrinkSpills"), kind))
         else:  # (a bottle never runs dry)
             full = True
             g.set("SpillColor", g.item(g.get("DrinkSpills"), kind))
@@ -657,10 +684,10 @@ def defaults(linear):
 def things():
     """The bottles' (measurements.json interaction.drinks.bottles, export-drinks.js) and the jug's (interaction.coffee.jug)
     carry tags and their ThingKinds."""
-    import json
-    from pathlib import Path
     measured = json.loads((Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / "Import/measurements.json")
                           .read_text(encoding="utf-8"))["interaction"]
     rows = [("carry:" + b["id"], BOTTLE_KINDS[b["kind"]]) for b in measured["drinks"]["bottles"]]
     rows.append(("carry:" + measured["coffee"]["jug"]["id"], JUG))
+    if BEER in THINGS:  # #3413
+        rows.append(("carry:" + json.loads(LOUNGE_BEER.read_text(encoding="utf-8"))["carry"]["id"], BEER))
     return [t for t, _ in rows], [k for _, k in rows]
