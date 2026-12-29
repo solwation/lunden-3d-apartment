@@ -42,6 +42,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
 import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
+import avatar_portrait
 import avatar_idle  # noqa: E402  #2348
 import avatar_sleep  # noqa: E402  #2348
 import avatar_social  # noqa: E402  #2672: the greeter's wave
@@ -294,14 +295,14 @@ VARS = {
     "BuildSeeded": INTS, "BuildMid": INT,
 }
 FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
-             "ShapeLook", "ApplyLook") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
+             "ShapeLook", "WearPortrait", "ApplyLook") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
 
 
 def figure_vars():
     mesh = BP.get_object_reference_type(u.SkeletalMesh)
     comp = BP.get_object_reference_type(u.SkeletalMeshComponent)
     out = {
-        "Figure": comp, "PieceComps": BP.get_array_type(comp), "Mat": BP.get_object_reference_type(u.MaterialInstanceDynamic),
+        "PortraitMesh": comp, "Figure": comp, "PieceComps": BP.get_array_type(comp), "Mat": BP.get_object_reference_type(u.MaterialInstanceDynamic),
         "PieceMeshes": BP.get_array_type(mesh), "CoreMesh": mesh, "BoxPiece": INTS, "BoxAllowed": BOOLS, "SlotCount": INT,
         "AxisFields": STRINGS, "AxisMax": INTS, "AxisOffset": INTS, "BeardCutAxis": INT,
         "SkinColours": COLOURS, "TopColours": COLOURS, "PantsColours": COLOURS, "ShoeColours": COLOURS, "HairColours": COLOURS,
@@ -482,7 +483,11 @@ def encode_look(bp):
     piece = fn.f(S + "Concat_StrStr", A=tag, B=fn.f(S + "Conv_IntToString", InInt=out(find, "Value")))
     fn.set("Text", fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=piece), local=True)
     fn.cur = out(loop, "Completed")
-    fn.finish(Code=fn.f(M + "SelectString", A=fn.lget("Text"), B="", bPickA=fn.get("LookValid")))
+    # The other seeded-scale values are transport-only. Keep Olof's session identity on mirrors and peers.
+    marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
+    portrait = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
+    text = fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=fn.f(M + "SelectString", A="s9", B="", bPickA=portrait))
+    fn.finish(Code=fn.f(M + "SelectString", A=text, B="", bPickA=fn.get("LookValid")))
 
 
 def look_field(bp, ndigits):
@@ -632,7 +637,16 @@ def set_choice(bp):
     name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit", B=key, bPickA=is_top), bPickA=is_skin)
     v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
              A=clamp("BeardFacial"), B=value, bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
-    fn.exec_call(mine("SetField"), Name=name, Value=v)
+    # A change to a feature supplied by the photographed face returns to the editable face.
+    face_choices = ("gender", "age", "skin", "style", "hairLength", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
+                    "headWidth", "headLength", "jaw", "noseSize", "noseWidth", "noseForm", "ears", "browThick", "browY",
+                    "lipstick", "eyeMakeup", "blush", "freckles", "marks", "blotch", "skinSeed")
+    face_change = fn.all(fn.any(*(eq_s(key, field) for field in face_choices)),
+                         fn.f(M + "NotEqual_IntInt", A=fn.f(mine("ChoiceValue"), pin="Value", Choice=key), B=value))
+    clear, keep = fn.branch(face_change)
+    fn.cur = clear
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key="s")
+    join(fn, [fn.cur, keep], mine("SetField"), Name=name, Value=v)
     # #2348: the skin seed is written only with a skin variation (config.js skinVarCode)
     look = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
     plain = fn.all(eq(look("freckles"), 0), eq(look("marks"), 0), eq(look("blotch"), 0))
@@ -692,7 +706,7 @@ def build_component(data, parts, life, social):
     BP.compile_blueprint(bp)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     # each compiled before the next, which calls it
-    for step in (look_values, ensure_figure, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls), shape_look):
+    for step in (look_values, ensure_figure, wear_portrait, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls), shape_look):
         step(bp)
         BP.compile_blueprint(bp)
     apply_look(bp, avatar_cls)
@@ -804,7 +818,7 @@ def import_pieces(parts, mat):
             slot.set_editor_property("material_interface", ASSETS.load_asset(LENS_MATERIAL) if lens else mat)
         mesh.set_editor_property("materials", slots)
         ASSETS.set_metadata_tag(mesh, GLB_TAG, piece["sha256"])
-    wanted = set(made)
+    wanted = set(made) | {avatar_portrait.MESH}
     for path in [str(d.package_name) for d in REG.get_assets_by_path(PIECES, recursive=True)]:
         if path not in wanted:
             ASSETS.delete_asset(path)
@@ -1063,6 +1077,39 @@ def ensure_figure(bp):
     fn.finish(Ok=True)
 
 
+def wear_portrait(bp):
+    """Reuse the figure's head bone, preserving the clothing, glasses and hand IK."""
+    fn = Fn(bp, "WearPortrait", [])
+    marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
+    on = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("Mat"), ParameterName="OlofPortrait",
+                 Value=fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=on))
+    existing, need = fn.branch(fn.f("KismetSystemLibrary:IsValid", Object=fn.get("PortraitMesh")))
+    fn.cur = need
+    create, _ = fn.branch(on)
+    fn.cur = create
+    owner = fn.f("ActorComponent:GetOwner")
+    added = fn.exec_call("Actor:AddComponentByClass", self_=owner, Class="/Script/Engine.SkeletalMeshComponent",
+                        bManualAttachment=True, RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
+    comp = cast(fn, out(added), u.SkeletalMeshComponent.static_class())
+    fn.set("PortraitMesh", comp)
+    fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=comp, NewMesh=avatar_portrait.MESH + ".SKM_LundenOlofPortrait")
+    # Interchange can retain WorldGridMaterial on the imported mesh. Bind the authored slots on the component.
+    for index, material in enumerate((avatar_portrait.SKIN, avatar_portrait.PLAIN)):
+        fn.exec_call("PrimitiveComponent:SetMaterial", self_=comp, ElementIndex=index,
+                     Material=material + "." + material.rsplit("/", 1)[1])
+    fn.exec_call("SceneComponent:K2_AttachToComponent", self_=comp, Parent=fn.get("Figure"), SocketName="None",
+                 LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
+    fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
+                 bForceUpdate=True, bInFollowerShouldTickPose=False)
+    fn.exec_call("PrimitiveComponent:SetCollisionEnabled", self_=comp, NewType="NoCollision")
+    fn.exec_call("PrimitiveComponent:SetBoundsScale", self_=comp, NewBoundsScale=PIECE_BOUNDS)
+    fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=comp, bValue=fn.get("CaptureOnly"))
+    visible = fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("PortraitMesh"), bNewVisibility=on, bPropagateToChildren=False)
+    link(existing, BP.find_execute_pin(visible))
+    fn.finish()
+
+
 def choose_pieces(bp):
     """ChoosePieces(): the pieces the look's rules pick (BoxAllowed: per alternative of a piece, one flag per slot).
     The piece components are a pool (a component may only destroy components of its own): each look reuses them in
@@ -1198,7 +1245,9 @@ def scale_look(bp, avatar_cls):
     ti = field("tallIndex")
     tall_known = fn.all(fn.f(M + "GreaterEqual_IntInt", A=ti, B=0),
                         fn.f(M + "Less_IntInt", A=ti, B=fn.f(A + "Array_Length", TargetArray=fn.get("SeededTall"))))
-    tall = fn.f(M + "SelectFloat", A=get_at(fn, fn.get("SeededTall"), fn.f(M + "Max", A=ti, B=0)), B=1.0, bPickA=tall_known)
+    # SelectFloat evaluates both inputs. Keep the portrait marker s9 out of the five seeded heights.
+    safe_ti = fn.f(M + "SelectInt", A=ti, B=0, bPickA=tall_known)
+    tall = fn.f(M + "SelectFloat", A=get_at(fn, fn.get("SeededTall"), safe_ti), B=1.0, bPickA=tall_known)
     sx = fn.f(M + "SelectFloat", A=body, B=1.0, bPickA=has)
     sz = fn.f(M + "SelectFloat", A=body, B=tall, bPickA=has)
     fn.set("FigureScale", fn.f(M + "MakeVector", X=sx, Y=sx, Z=sz))
@@ -1303,6 +1352,7 @@ def apply_look(bp, avatar_cls):
     has, _ = fn.branch(out(fig, "Ok"))
     fn.cur = has
     fn.exec_call(mine("ChoosePieces"))
+    fn.exec_call(mine("WearPortrait"))
     fn.exec_call(mine("ColourLook"))
     fn.exec_call(mine("ScaleLook"))
     fn.exec_call(mine("ShapeLook"))  # #2348
@@ -2489,6 +2539,9 @@ def spec_hash(data_text, parts_text, life_text, social_text):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 Path(avatar_portrait.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 Path(avatar_portrait.olof_portrait.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 (REPO / "models/olof-portrait-desktop.glb").read_bytes(),
                  Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(mirror_glass.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
@@ -2519,8 +2572,23 @@ def main(argv):
     social = json.loads(social_text)  # #2672
     spec = spec_hash(data_text, parts_text, life_text, social_text)
     assets = [COMPONENT, MATERIAL, LENS_MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
+    portraits = [avatar_portrait.MESH, avatar_portrait.TEXTURE, avatar_portrait.SKIN, avatar_portrait.PLAIN]
+    assets += portraits
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
+    if "--portrait-only" in argv:
+        if any(path not in portraits for path in missing):
+            raise RuntimeError(f"Build the existing avatar before importing the portrait: {missing}")
+        mat = avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
+        import_pieces(parts, mat)
+        avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb)
+        bp = build_component(data, parts, life, social)
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+        for path in [MATERIAL, COMPONENT] + [PIECES + "/" + piece["name"] for piece in parts["pieces"]]:
+            if not ASSETS.save_asset(path, only_if_is_dirty=path not in (MATERIAL, COMPONENT)):
+                raise RuntimeError("Could not save " + path)
+        u.log("LUNDEN_AVATAR_PORTRAIT_BUILD_OK")
+        return
     if "--mirror-only" in argv:
         if missing:
             raise RuntimeError(f"Build the existing avatar looks before updating the mirror: {missing}")
@@ -2559,6 +2627,7 @@ def main(argv):
             saves += [(MATERIAL, False), (LENS_MATERIAL, False), (avatar_life.PUFF_MATERIAL, False)]
         if "--pieces-only" in partial:  # only the pieces' GLBs changed (their data), the rest of the looks as it is
             import_pieces(parts, ASSETS.load_asset(MATERIAL))
+            avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb)
             # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)
             saves += [(PIECES + "/" + p["name"], True) for p in parts["pieces"]]
         if "--choices-only" in partial:  # the component's code functions and the look menu, from the existing pieces
@@ -2586,6 +2655,7 @@ def main(argv):
         return
     mat = build_material(life, social)
     import_pieces(parts, mat)
+    avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb)
     core = ASSETS.load_asset(PIECES + "/" + parts["core"])
     build_ik_rig(core)
     rtg = build_retargeter(core)

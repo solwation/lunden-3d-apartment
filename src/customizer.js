@@ -602,8 +602,11 @@ function updateBuildSlider() {
 }
 
 /** Refresh the preview canvas and apply current look live. */
+const portraitFeatures = ['skin','skinSeed','freckles','marks','blotch','hair','style','brows','eyes','age','beard','facial','beardCut','gender','noseForm','lipstick','eyeMakeup','blush', ...Object.keys(AVATAR_SHAPE.fields).filter(key => key !== 'neck')];
+let portraitStart;
 function applyAndRefresh() {
   if (!currentLook) return;
+  if (currentLook.olofPortrait && portraitFeatures.some(key => currentLook[key] !== portraitStart?.[key])) delete currentLook.olofPortrait;
   refreshPreview();
   updateActiveSwatches();
   updateHeightSlider();
@@ -733,6 +736,7 @@ export function openAvatarCustomizer() {
 
   const look = callbacks.getLook?.() ?? avatarLook('anon');
   currentLook = { ...look };
+  portraitStart = look.olofPortrait ? { ...look } : null;
 
   customizerEl.hidden = false;
   document.body?.classList?.add('avatar-customizer-open');

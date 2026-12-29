@@ -548,7 +548,7 @@ def session_look_functions(bp, sg_path, lib):
     """#2837: GetLookCode() -> LookCode and SetLookCode(LookCode) -> Success over the session's start look (src/olofname.js
     sessionStartLook, src/main.js presenceAvatar / ghosts.myLook): the first call in a session decides it from the saved
     name and this month (KismetMathLibrary Now, the web's day.month) and keeps it on the player controller's
-    BPC_LundenSave; SetLookCode writes the save and ends it, so an edit holds for the rest of the session. Without a
+    BPC_LundenSave; SetLookCode saves the editable look and keeps the full session code, including the portrait. Without a
     player controller (the editor) both are the saved look's plain getter and setter."""
     import player_parts as pp
     part, code, summer_code, first, last = start_look()
@@ -590,10 +590,11 @@ def session_look_functions(bp, sg_path, lib):
 
     g, p = pp.function(bp, "SetLookCode", [("LookCode", STRING)], [("Success", BOOL)])
     save = g.pure(lib + ":LoadSave", result="Save")
-    g.set("LookCode", p["LookCode"], sg_path, save)
+    plain_code = g.pure("KismetStringLibrary:Replace", SourceString=p["LookCode"], From="s9", To="")
+    g.set("LookCode", plain_code, sg_path, save)
     written = g.pure(lib + ":WriteSave", result="Success", Save=save)
     comp, none = session(g)
-    g.set("SessionLook", "", me, comp)
+    g.set("SessionLook", p["LookCode"], me, comp)
     g.set("SessionLookSet", True, me, comp)
     g.ret(Success=written)
     g.fork(none, 600).ret(Success=written)

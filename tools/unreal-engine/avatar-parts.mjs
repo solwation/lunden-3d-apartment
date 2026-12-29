@@ -477,7 +477,7 @@ const shapeTable = {
     short: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => { const h = C.avatarShape('hairLength', k); return r6(h < 1 ? (1 - h) / (1 - HL.min) : 0); }) },
   // #2348: the face and head sliders: every field's value per step (config.js avatarShape) and each morph's rule (FACE_MORPHS)
   face: { steps: C.AVATAR_SHAPE.steps, mid: C.AVATAR_SHAPE.mid,
-    fields: [...new Set(FACE_MORPHS.flatMap((m) => [m[1], m[2]]).filter(Boolean))].map((f) => ({ field: f, values: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => r6(C.avatarShape(f, k))) })),
+    fields: [...new Set(FACE_MORPHS.flatMap((m) => [m[1], m[2]]).filter(Boolean))].map((f) => ({ field: f, values: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => r6(C.avatarVisualShape(f, k))) })),
     morphs: FACE_MORPHS.map(([name, a, b, minus, div]) => ({ name, a, b, minus, div })) },
   // #2348: the nose's form (a morph per variant, weighted by the nose size's value when the look's noseForm is its value) and
   // the gender's face form (gender_m 1 − g, gender_f g, g the gender field clamped to 0 … 1, as applyFaceShape's uGender)
@@ -797,7 +797,7 @@ function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d th
   }
   if (!buildKnown) for (const name of Object.keys(morphs)) delete morphs[name];
   Object.assign(morphs, { hair_long: h > 1 ? r6((h - 1) / (HL.max - 1)) : 0, hair_short: h < 1 ? r6((1 - h) / (1 - HL.min)) : 0 });
-  for (const [name, a, b, minus, div] of FACE_MORPHS) morphs[name] = r6((C.avatarShape(a, lk[a]) * (b ? C.avatarShape(b, lk[b]) : 1) - minus) / div); // #2348
+  for (const [name, a, b, minus, div] of FACE_MORPHS) morphs[name] = r6((C.avatarVisualShape(a, lk[a]) * (b ? C.avatarVisualShape(b, lk[b]) : 1) - minus) / div); // #2348
   const nw = NOSE.noseFormWeights(lk), ns = C.avatarShape('noseSize', lk.noseSize); // #2348: noseFormAt · uNose.y, applyFaceShape's uGender
   for (const [name, k] of NOSE_FORMS) morphs[name] = r6(nw[k - 1] * ns);
   const gw = Math.min(1, Math.max(0, Number(lk.gender ?? lk.figure) || 0));

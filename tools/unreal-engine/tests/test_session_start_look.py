@@ -109,6 +109,26 @@ def session_start_look_test():
         check("the saved look is untouched", seen["first"]["saved"] == SAVED, seen["first"])
         check("the mirror's figure wears it", seen["first"]["mirror"] == want, seen["first"])
         check("the presence frame carries it", seen["first"]["frame"] == want, seen["first"])
+        portrait = look.get_editor_property("PortraitMesh")
+        mesh = portrait.get_skeletal_mesh_asset() if portrait else None
+        check("the mirror wears Olof's portrait", mesh and mesh.get_name() == "SKM_LundenOlofPortrait" and portrait.is_visible())
+        check("the mirror uses the portrait materials", [portrait.get_material(i).get_name() for i in range(2)]
+              == ["M_OlofPortraitSkin", "M_OlofPortraitPlain"])
+        weights = {"speech": .6, "smile": .2, "blink": 1., "gaze_right": -.5, "gaze_up": .5}
+        if hasattr(mesh, "get_all_morph_target_names"):
+            check("all five portrait morphs imported", set(weights) <= set(map(str, mesh.get_all_morph_target_names())))
+        pose = {"MouthValue": .6, "ExprSmile": .2, "BlinkValue": 1., "GazeX": -.0021, "GazeY": .0013}
+        previous = {k: look.get_editor_property(k) for k in pose}
+        for values in (pose, previous):
+            for key, value in values.items():
+                look.set_editor_property(key, value, u.PropertyAccessChangeNotifyMode.NEVER)
+            look.call_method("PushLifeMaterial", ())
+            if values is pose:
+                got = {name: portrait.get_morph_target(name) for name in weights}
+                check("the head follows speech, smile, blink and gaze", all(abs(got[k] - v) < 1e-5 for k, v in weights.items()), got)
+        check("a session edit keeps the portrait out of the save",
+              store.call_method("SetLookCode", (want, game)) and saved_look(game) == want.removesuffix("s9")
+              and store.call_method("GetLookCode", (game,)) == want)
         store.call_method("SetPlayerName", (RENAMED, game))
         check("a rename keeps it for the session", store.call_method("GetLookCode", (game,)) == want)
         ui = [c for c in controller.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenUI_C"]
@@ -127,6 +147,7 @@ def session_start_look_test():
                         "mirror": look.get_editor_property("LookCode"), "want": EDITED}
         check("a look edit holds and is saved", applied and seen["edit"]["get"] == seen["edit"]["saved"] == seen["edit"]["mirror"] == EDITED,
               seen["edit"])
+        check("an ordinary look hides the portrait", not portrait.is_visible())
         menu.call_method("Done")
         yield from stop()
 

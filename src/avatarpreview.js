@@ -39,6 +39,11 @@ export class AvatarPreview {
     this.camera.position.copy(target).add(new THREE.Vector3(0, 0, 4));
     this.camera.lookAt(target);
     this.camera.updateProjectionMatrix();
+    avatar.portraitReady = () => { if (this.avatar === avatar) this.paint(); };
+    this.paint();
+  }
+
+  paint() {
     this.renderer.render(this.scene, this.camera);
     const source = this.renderer.domElement;
     this.canvas.width = source.width;

@@ -128,6 +128,10 @@ def olof_test():
         car.call_method("Call")
         yield from until(lambda: driver.get_editor_property("Shown"), "Olof at the wheel", 5)
         yield from until(lambda: driver.get_editor_property("ShoulderK") > .8, "the look over the shoulder", 10)
+        portrait = avatar.get_editor_property("Look").get_editor_property("PortraitMesh")
+        mesh = portrait.get_skeletal_mesh_asset() if portrait else None
+        result["portrait"] = mesh.get_name() if mesh else None
+        require(result["portrait"] == "SKM_LundenOlofPortrait" and portrait.is_visible(), "The driver wears Olof's portrait")
         yaw = driver.get_editor_property("Figure").get_socket_rotation("head").yaw - car.get_actor_rotation().yaw
         result["reversing"] = {"shoulderK": round(driver.get_editor_property("ShoulderK"), 2), "bones": bones(), "headYaw": round(yaw, 1)}
 

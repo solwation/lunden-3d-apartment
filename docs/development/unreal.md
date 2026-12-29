@@ -6045,6 +6045,15 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 `capture-avatar-looks.cjs`, `tests/test_avatar_looks.py`, `tests/capture_avatar_looks.py` and the `Look` row of
 `avatar-extensions.json`.
 
+- **Olof's portrait (#3324).** The driver's seasonal codes and the matching player's session look end in `s9`.
+  Mirrors and peers keep that tag. A change to a facial feature removes it. `SetLookCode` leaves it out of the
+  save. `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
+  installs the texture and vertex-colour materials. `WearPortrait` follows the figure's pose and collapses the
+  procedural head triangles in the look material, keeping the clothing and glasses. `PushLifeMaterial` drives
+  speech, smile, blink and gaze. To update a built project, run `build_avatar_looks.py --portrait-only`,
+  `build_save.py` and `build_car.py`. Check the driver and the mirror with
+  `tests/test_olof.py` and `tests/test_session_start_look.py`. The personal assets stay in the original project.
+
 - **The code, bit for bit.** `avatar-looks.mjs` imports `src/config.js` and writes `avatar-looks.json`: the digit
   ranges, the extension tags in the encoder's order (the wire tags `d`, `s` are read, never written) and a field table
   (digit or tag, multiplier, radix, value when absent; 55 fields), checked against the web's own `decodeAvatarLook` /

@@ -14,7 +14,7 @@ test('name rule: case-insensitive substring', () => {
 test('session flow: start -> Olof look, mirror edit kept in session, next start -> Olof look again', () => {
   const own = encodeAvatarLook(avatarLook('Kim'));
   let storage = own; // lunden.avatar
-  const start = (name) => sessionStartLook(name, storage, name);
+  const start = (name) => sessionStartLook(name, storage, name, 1);
   let look = start('Olof W');
   assert.deepEqual(look, olofLook());
   assert.equal(storage, own, 'starting does not overwrite the saved look');
@@ -33,6 +33,8 @@ test('other names use the saved look or the seeded default', () => {
 
 test('Olof look on the wire: the code stays valid and keeps the encodable parts', () => {
   const l = olofLook(), d = decodeAvatarLook(encodeAvatarWireLook(l), 'x');
+  assert.equal(d.olofPortrait, true);
+  assert.equal(decodeAvatarLook(encodeAvatarLook(l), 'Kim').olofPortrait, undefined);
   for (const k of ['top', 'pants', 'shoes', 'style', 'sleeves', 'gender', 'facial']) assert.equal(d[k], l[k], k);
   // known loss (reported in #2218): skin/hair colours snap to the nearest palette entry; the beard colour is not on the wire
   assert.notEqual(d.skin, l.skin);

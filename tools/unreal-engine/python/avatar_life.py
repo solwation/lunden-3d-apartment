@@ -947,6 +947,8 @@ return facePart > {MT['parts'][0] - 0.5:.1f} && facePart < {MT['parts'][1] + 0.5
     be_y, be_x, be_r = C["bellyAt"]
     sh_x, sh_y, sh_r = C["shoulderAt"]
     wpo_code = f"""{unpack_meta}
+// Collapse only the procedural head triangles onto the camera's near-clipped centre.
+if (OlofPortrait > 0.5 && (facePart == 1 || (facePart >= 3 && facePart <= 7) || facePart == 11 || facePart == 26)) return CamRel;
 float3 p0 = bindPos;
 float3 dHead = float3(0.0, 0.0, 0.0);
 float3 dTorso = float3(0.0, 0.0, 0.0);
@@ -1056,7 +1058,7 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
     w_node.set_editor_property("description", "LundenAvatarWPO")
     w_node.set_editor_property("code", wpo_code)
     w_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
-    w_inputs = ["UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
+    w_inputs = ["OlofPortrait", "UV0", "UV2", "UV3", "Blink", "GazeX", "GazeY", "Mouth",
                 "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
                 "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ", "Kiss", "Pout",
                 "Time", "WindState", "WindHead", "WindTorso", "Hem", "SwayHair", "SwayBun", "SwayHem",
@@ -1064,6 +1066,8 @@ return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
                 "EyeScale",  # #2348: the eye sliders (BPC_LundenLook ShapeLook: eyeSize, eyeSize · eyeShape, 1)
                 "SkinMake"]  # #2348: mascara (its y: the eye make-up)
     _custom_inputs(w_node, w_inputs)
+    portrait = _scalar_param(mat, "OlofPortrait", 0.0, -1000, 2830)
+    MATS.connect_material_expressions(portrait, "", w_node, "OlofPortrait")
     # #2348 the flyaways: the camera from the vertex (world cm, before any offset) and the strand's tangent (its normal)
     fly_on = _scalar_param(mat, "FlyOn", 1.0, -1000, 2800)
     cam = MATS.create_material_expression(mat, u.MaterialExpressionCameraPositionWS, -1400, 2900)
@@ -2307,6 +2311,17 @@ def _build_push_material(bp, life, helpers):
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("AimLeanDeg"))  # #2348
         roll = fn.f(M + "Add_DoubleDouble", A=roll, B=fn.get("CarryLeanDeg"))  # #2348
     fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=roll, Pitch=0.0, Yaw=0.0))
+    present, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("PortraitMesh")))
+    fn.cur = present
+    marker = fn.call("BlueprintMapLibrary:Map_Find", TargetMap=fn.get("Tags"), Key="s")
+    normal = fn.f(M + "EqualEqual_ObjectObject", A=fn.f("PrimitiveComponent:GetMaterial", self_=fn.get("Figure"), ElementIndex=0), B=fn.get("Mat"))
+    visible = fn.all(normal, fn.f(M + "EqualEqual_IntInt", A=helpers["out"](marker, "Value"), B=9))
+    fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("PortraitMesh"), bNewVisibility=visible, bPropagateToChildren=False)
+    for target, weight in (("speech", fn.get("MouthValue")), ("smile", fn.get("ExprSmile")), ("blink", fn.get("BlinkValue")),
+                           ("gaze_right", fn.f(M + "Divide_DoubleDouble", A=fn.get("GazeX"), B=.0042)),
+                           ("gaze_up", fn.f(M + "Divide_DoubleDouble", A=fn.get("GazeY"), B=.0026))):
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fn.get("PortraitMesh"), MorphTargetName=target,
+                     Value=weight, bRemoveZeroWeight=True)
     fn.finish()
     BP.compile_blueprint(bp)
 

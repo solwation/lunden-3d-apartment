@@ -4,13 +4,14 @@ import { lipPoint } from './avatarlips.js'; // #2065
 import { teethStrip } from './avatarteeth.js'; // #2150
 import { AVATAR_LIP_VOLUME } from './config.js';
 import { groundMotion } from './avatarmotion.js';
+import { preparePortrait, showPortrait, updatePortrait } from './olofportrait.js';
 import { modelURL } from './modelurl.js';
 import { armPumpShape, pumpWire } from './gympump.js';
 import { GYM_PUMP } from './config.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { KISS, AVATAR as A, AVATAR_BEARD as BEARD, AVATAR_HAIR as HAIR, AVATAR_FACE as FACE, AVATAR_GLASSES as GLASSES, AVATAR_EARRINGS as EARR, AVATAR_HAT as HAT, AVATAR_PHONES as PHONES, AVATAR_NECKLACE as NECK_L, AVATAR_RING as RING, AVATAR_WRIST as WRIST, wristValue, AVATAR_CLOTHES, AVATAR_SURFACE as SURFACE, AVATAR_SKIN as SK, AVATAR_MOUTH as MOUTH, SPIDER, avatarLook, avatarProportions, avatarBuildWidth, EYES, avatarShape, PVP_RIFLE_HEAD as RH, AVATAR_CROUCH as CR, AVATAR_GAIT as GAIT, AVATAR_MOTION as MOTION, DANCE, AVATAR_AIR as AIR, SWIM, rifleHeadRegion, rifleNoseRegion, rifleNoseExtraRegion, rifleNoseBandRegion, rifleNoseDepthRegion, rifleNoseSideRegion, rifleJawRegion, rifleJawFrontSideRegion, AVATAR_JUMP as JUMP, AVATAR_BLINK, AVATAR_GAZE, AVATAR_LIDS, AVATAR_NOSE as NOSE, AVATAR_SHOES, shoeModelOf, socksOf } from './config.js';
+import { KISS, AVATAR as A, AVATAR_BEARD as BEARD, AVATAR_HAIR as HAIR, AVATAR_FACE as FACE, AVATAR_GLASSES as GLASSES, AVATAR_EARRINGS as EARR, AVATAR_HAT as HAT, AVATAR_PHONES as PHONES, AVATAR_NECKLACE as NECK_L, AVATAR_RING as RING, AVATAR_WRIST as WRIST, wristValue, AVATAR_CLOTHES, AVATAR_SURFACE as SURFACE, AVATAR_SKIN as SK, AVATAR_MOUTH as MOUTH, SPIDER, avatarLook, avatarProportions, avatarBuildWidth, EYES, avatarVisualShape, PVP_RIFLE_HEAD as RH, AVATAR_CROUCH as CR, AVATAR_GAIT as GAIT, AVATAR_MOTION as MOTION, DANCE, AVATAR_AIR as AIR, SWIM, rifleHeadRegion, rifleNoseRegion, rifleNoseExtraRegion, rifleNoseBandRegion, rifleNoseDepthRegion, rifleNoseSideRegion, rifleJawRegion, rifleJawFrontSideRegion, AVATAR_JUMP as JUMP, AVATAR_BLINK, AVATAR_GAZE, AVATAR_LIDS, AVATAR_NOSE as NOSE, AVATAR_SHOES, shoeModelOf, socksOf } from './config.js';
 import { leatherShoe, sandal } from './avatarshoes.js';
 import { newBlink, stepBlink, solveGaze, stepSaccade } from './avatargaze.js';
 import { armFixShader, installArmFix } from './avatararmfix.js'; // #2022
@@ -99,6 +100,7 @@ const FACE_PART = { head: 1, neck: 2, eye: 3, nose: 4, ear: 5, brow: 6, hair: 7,
   chain: 30, pearls: 31, pendant: 32, goldChain: 33,
   finger: 100, /* #2016: 100 + side * 10 + finger * 2 + segment (src/avatargrip.js) */ ring: 40, braceletBase: 50, watchCase: 60, watchStrap: 70, watchDial: 80, watchFace: 90, phone: PHONE_PART.body, phoneScreen: PHONE_PART.screen, phoneIsland: PHONE_PART.island }; // (#2217: 96-98 the smartphone) // 50-55 #1334 bracelets, 60-95 watches (case / strap / dial / glass, + side * 3 + model - 1)
   // 40 + 0-9: #1324 a ring on one of the ten fingers (the look's `ring` - 1) // #1323: necklaces (on the torso bone, not warped with the head)
+const portraitParts = new Set(['head','eye','nose','ear','brow','hair','cowlHide','iris'].map(name => FACE_PART[name]));
 const H = 0.1; // The head bone's eye-height reference (ears, hair, moustache).
 
 // --- the geometry (built once per variant) -----------------------------------------------------------------------------
@@ -1583,7 +1585,7 @@ function faceShape() {
 }
 /** Sets an avatar material's face uniforms from a look's face fields (missing ones: the middle, config.js avatarShape). */
 function applyFaceShape(u, lk) {
-  const v = (name) => avatarShape(name, lk[name]);
+  const v = (name) => avatarVisualShape(name, lk[name]);
   u.uEye.value.set(v('eyeSize'), v('eyeSize') * v('eyeShape'), 1); // #2063: larger openings do not project the globe out of its socket
   u.uNose.value.set(v('noseSize') * v('noseWidth'), v('noseSize'), v('noseSize'));
   u.uEar.value = v('ears');
@@ -1914,6 +1916,7 @@ export class Avatar {
         if (gltf) this.setupRigged(gltf);
       }).catch(() => {});
     }
+    if (lk.olofPortrait && typeof window !== 'undefined') preparePortrait(this, portraitParts, FACE.eye.at[1]);
   }
 
   setupProcedural(lk, rim) {
@@ -2088,6 +2091,7 @@ export class Avatar {
     on = on === true;
     if (on === !!this.suit) return;
     this.suit = on;
+    showPortrait(this);
     this.material.userData.u.uSuit.value = on ? 1 : 0;
     this.material.userData.u.uSuitTexture.value = on ? acquireSuitTexture() : null;
     if (on) this.material.userData.u.uSuitMaskBand.value = suitTexture.userData.avatarMaskBand;
@@ -2338,6 +2342,7 @@ export class Avatar {
     this.mouth += (this.mouthTarget(performance.now() / 1000) - this.mouth) * Math.min(1, dt * MOUTH.follow);
     if (this.mouth < 0.002) this.mouth = 0;
     this.material.userData.u.uMouth.value = this.mouth;
+    updatePortrait(this);
   }
 
   /** #2016: which grip a hand closes into (src/avatargrip.js: 'relaxed', 'cylinder', 'pistol', 'pinch', 'flat'); `category` / `weapon` pick it as

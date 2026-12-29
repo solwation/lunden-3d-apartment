@@ -4493,12 +4493,13 @@ export const AVATAR_SURFACE = {
     // kept below the pivot, faded over ±`blend` m) to the shoulder bone, and re-blends the sewn shoulder rows' torso share τ as (1-τ)^rows,
     // `rows` = [below, above, height m from the pivot, blend m]. Hanging, forward and rifle-hold arms keep the plain rig weights.
     armFix: { lift: [-.6, -.2], share: .13, radius: [.05, .21], tall: .6, low: .33, blend: .17, rows: [1.03, .96, -.09, .034] },
+    // Narrow the upper trapezius toward the collar while keeping the armhole and sleeve rings joined (#3324).
     male: [[-.025,.174,.119],[-.012,.174,.119],[.045,.166,.117],[.12,.155,.11],
       [.25,.145,.102],[.34,.163,.112],[.40,.179,.119],[.475,.187,.122],[.55,.166,.102],
-      [.578,.12,.076],[.596,.071,.060],[.607,.056,.055]],
+      [.578,.105,.076],[.596,.067,.060],[.607,.056,.055]],
     female: [[-.025,.177,.123],[-.012,.177,.123],[.045,.169,.120],[.12,.149,.106],
       [.25,.132,.095],[.34,.153,.111],[.40,.169,.12],[.475,.176,.119],[.55,.156,.098],
-      [.578,.114,.074],[.596,.069,.060],[.607,.056,.055]] },
+      [.578,.101,.074],[.596,.065,.060],[.607,.056,.055]] },
   leg: [[0.04, 0.042, 0.052], [0.015, 0.066, 0.076], [-0.04, 0.079, 0.083], [-0.12, 0.077, 0.079],
     [-0.22, 0.07, 0.071], [-0.31, 0.061, 0.061], [-0.375, 0.052, 0.054], [-0.41, 0.049, 0.052],
     [-0.44, 0.05, 0.052], [-0.47, 0.049, 0.051], [-0.51, 0.052, 0.053], [-0.57, 0.055, 0.059],
@@ -8196,6 +8197,18 @@ export function avatarShape(name, v) {
   const k = Number.isInteger(v) && v >= 0 && v <= n ? v : AVATAR_SHAPE.mid, mid = AVATAR_SHAPE.mid, zero = f.zero ?? 1;
   return k <= mid ? f.min + ((zero - f.min) * k) / mid : zero + ((f.max - zero) * (k - mid)) / (n - mid); // the middle: unchanged
 }
+// #3324: calibrate the rendered head and its attachments together. Keep the saved slider
+// values and the established gameplay dimensions independent of the visual proportions.
+export function avatarVisualShape(name, step) {
+  const value = avatarShape(name, step);
+  switch (name) {
+    case 'headWidth': return value * 0.94;
+    case 'headLength': return value * 0.96;
+    case 'jaw': return value - 0.03;
+    case 'neck': return value + 0.005;
+    default: return value;
+  }
+}
 // The look code's extension (#1138): after the digits (nine, or twelve with the height, #1136), tagged fields `[a-z]` + 1–3 digits, only those that differ from
 // the default, so an untouched look keeps only its digits. Unknown tags are skipped (newer clients may add fields), and the
 // Worker only checks the form (cloudflare/players.js cleanAvatarExt, sent as `ax` beside the digits `av` so older
@@ -8327,6 +8340,7 @@ function decodeLookExt(ext, lk) {
       continue;
     }
     // #1173: wire-only seeded scale; explicit chosen cm always take precedence.
+    if (tag === 's' && v === 9) { lk.olofPortrait = true; continue; } // #3324: the named player's session portrait, outside the five seeded scales
     if (tag === 's') { if (!Number.isInteger(lk.height) && v < AVATAR_SEEDED_TALL.length) lk.tall = AVATAR_SEEDED_TALL[v]; continue; }
     if (tag === AVATAR_SHAPE.fields.noseSize.tag) { // #2049: the size in the units, the shape variant in the tens
       if (v % 10 < AVATAR_SHAPE.steps && Math.floor(v / 10) < AVATAR_NOSE_FORMS.names.length) { lk.noseSize = v % 10; lk.noseForm = Math.floor(v / 10); }
@@ -8701,6 +8715,7 @@ export function encodeAvatarLook(look) {
 export function encodeAvatarWireLook(look) {
   let code = encodeAvatarLook(look);
   if (!code) return code;
+  if (look.olofPortrait) code += 's9'; // Session-only: never stored as another name’s default.
   if (Number.isInteger(look.bodyBuild)) code += `d${nearestSeededBuild(look)}`; // (#1139: older clients' nearest)
   else if (Number.isInteger(look.build) && look.build >= 0 && look.build <= 2) code += `d${look.build}`;
   if (Number.isInteger(look.height)) return code;

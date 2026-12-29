@@ -50,7 +50,7 @@ export function attachSkeleton(mesh) {
 /** Olof's look (#1156): the Avatar look made from OLOF.look and his colours (the top is TOPS[10], his hoodie's colour). */
 export function olofLook(now = new Date()) {
   const C = O.colors; // #2233: 186 cm (OLOF.look.height) and the age step from his birth date (OLOF.born) on the real local date `now`
-  return { ...defaultFaceLook(), ...O.look, age: ageStepFromYears(ageInYears(O.born, now)), skin: C.skin, hair: C.hair, beard: C.beard, top: C.hoodie, pants: C.jeans, shoes: C.shoe };
+  return { ...defaultFaceLook(), ...O.look, olofPortrait: true, age: ageStepFromYears(ageInYears(O.born, now)), skin: C.skin, hair: C.hair, beard: C.beard, top: C.hoodie, pants: C.jeans, shoes: C.shoe };
 }
 
 // #2234: June through August on the same simulated calendar as the game's trees.
@@ -336,6 +336,7 @@ export class OlofDriver {
       if (!this.said && this.t > 0.6) { this.said = true; this.onSay?.(O.car.jokes[Math.floor(Math.random() * O.car.jokes.length)], O.car.jokeTime); }
       if (this.t >= 0.6 + O.car.jokeTime) { this.state = 'drive'; this.t = 0; } // he sits on (#658)
     }
+    this.fig.avatar.greetingSmile = this.waveK;
     this.fig.avatar.updateMouth(dt); // (#1156: his mouth goes with the joke)
     this.pose();
   }
