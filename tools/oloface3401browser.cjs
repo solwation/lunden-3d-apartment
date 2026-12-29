@@ -15,7 +15,7 @@ const three = path.join(__dirname, '../node_modules/three/');
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/src/avatarpreview.js*', async r => { // expose the preview: its portrait loads after the first draw
       const response = await r.fetch();
-      await r.fulfill({ response, body: (await response.text()).replace('this.canvas = canvas;', 'this.canvas = canvas; window.__preview = this;') });
+      await r.fulfill({ response, body: (await response.text()).replace('this.canvas = canvas;', 'this.canvas = canvas; if (canvas.id) window.__preview = this;') });
     });
     await page.goto(origin + '/?test=lazy&time=12&month=1&freeze&cloud=', { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__app?.avatarCustomizer, null, { timeout: 300000 });
@@ -32,9 +32,21 @@ const three = path.join(__dirname, '../node_modules/three/');
     await page.evaluate(() => __app.openAvatarCustomizer());
     assert.deepEqual(await tabs(), ['Kropp', 'Hår', 'Ansikte', 'Kläder', 'Tillbehör']);
     assert.equal(await page.locator('#avatar-reset-btn').textContent(), 'Återställ');
+    await page.locator('[data-category=face]').click();
+    await page.locator('[data-preview-view=face]').click();
+    const id = (await look()).face === 7 ? 2 : 7;
+    await page.locator('[data-shape=face]').fill(String(id));
+    assert.equal((await look()).face,id);
+    await page.waitForFunction(id=>window.__preview?.avatar?.portrait && __preview.avatar.look.face===id,id,{timeout:90000});
+    await page.locator('[data-shape=face]').scrollIntoViewIfNeeded();
+    await page.screenshot({path:out+'/mirror.png'});
     await page.locator('[data-category=hair]').click(); // left open: the tab an Olof does not have
     await page.locator('#avatar-save-btn').click();
 
+    assert.equal(await page.evaluate(async()=>{
+      const {decodeAvatarLook}=await import('/src/config.js');
+      return decodeAvatarLook(localStorage.getItem('lunden.avatar')).face;
+    }),id);
     // The anonymous player types the name.
     await page.evaluate(() => { __app.leaderboard.input.value = 'Olof'; __app.leaderboard.confirmName(); });
     const olof = await look();
@@ -62,6 +74,11 @@ const three = path.join(__dirname, '../node_modules/three/');
     assert.notEqual(edited.top, olof.top);
     await page.locator('[data-preview-view=face]').click();
     await face();
+    const delta=await page.evaluate(()=>{
+      const a=__preview.avatar;
+      return a.portrait.root.position.y-a.material.userData.u.uNeck.value;
+    });
+    assert.ok(Math.abs(delta-.107)<.00001,'Olof follows the neck slider together with his glasses');
     await page.waitForTimeout(400);
     await page.screenshot({ path: out + '/edited-desktop.png' });
 

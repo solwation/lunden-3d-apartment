@@ -197,6 +197,17 @@ def rifle():
         ctrl.set_editor_property("FlashT", 5.0)  # (for the picture only: the web's flash lasts 0.045 s)
         yield from frames(1.5)  # (the flash's material compiles on its first frame in the editor)
         yield from photo("flash")
+        if RHI:
+            # #3253: same star, camera and sunlight at the old emissive strength. No random shot or recoil between frames.
+            surfaces = [part.static_mesh_component for part in prop("FlashParts")]
+            materials = [mesh.get_material(0) for mesh in surfaces]
+            for mesh in surfaces:
+                mesh.create_dynamic_material_instance(0).set_scalar_parameter_value("FlashGlow", 4.0)
+            ctrl.set_editor_property("FlashT", 5.0)
+            yield from frames(1.5)
+            yield from photo("flash-before")
+            for mesh, material in zip(surfaces, materials):
+                mesh.set_material(0, material)
         ctrl.set_editor_property("FlashT", 0.0)
         yield from frames(.2)
         before = {k: nerf.get_editor_property(k) for k in ("Total", "TargetHits")}

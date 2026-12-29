@@ -1,0 +1,334 @@
+{
+ "checks": [
+  {
+   "name": "rest-exit-check",
+   "script": "build_rest_exit.py",
+   "seconds": 27.6,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "indoor-halo-check",
+   "script": "build_indoor_halos.py",
+   "seconds": 20.6,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "surface-ao-check",
+   "script": "build_surface_ao.py",
+   "seconds": 9.7,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "compose-check",
+   "script": "compose_world.py",
+   "seconds": 22.6,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "clubhouse-check",
+   "script": "build_clubhouse.py",
+   "seconds": 4.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "clubhouse-blocks-check",
+   "script": "build_clubhouse_blocks.py",
+   "seconds": 4.3,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "clubhouse-use-check",
+   "script": "build_clubhouse_use.py",
+   "seconds": 4.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "billiards-check",
+   "script": "build_billiards.py",
+   "seconds": 1.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "cinema-check",
+   "script": "build_cinema.py",
+   "seconds": 4.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "basketball-check",
+   "script": "build_basketball.py",
+   "seconds": 4.6,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "nerf-check",
+   "script": "build_nerf.py",
+   "seconds": 4.3,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "saber-check",
+   "script": "build_saber.py",
+   "seconds": 1.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "harpoon-check",
+   "script": "build_harpoon.py",
+   "seconds": 1.3,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "rifle-check",
+   "script": "build_rifle.py",
+   "seconds": 4.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "spray-check",
+   "script": "build_spray.py",
+   "seconds": 0.9,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "world-clock-check",
+   "script": "build_world_clock.py",
+   "seconds": 5.7,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "real-weather-check",
+   "script": "build_real_weather.py",
+   "seconds": 1.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "room-notices-check",
+   "script": "build_room_notices.py",
+   "seconds": 1.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "graffiti-check",
+   "script": "build_graffiti.py",
+   "seconds": 1.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "wall-writing-check",
+   "script": "build_wall_writing.py",
+   "seconds": 1.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "lounge-tv-check",
+   "script": "build_lounge_tv.py",
+   "seconds": 4.7,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "home-computers-check",
+   "script": "build_home_computers.py",
+   "seconds": 4.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "new-year-check",
+   "script": "build_new_year.py",
+   "seconds": 1.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "santa-check",
+   "script": "build_santa.py",
+   "seconds": 4.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "silvia-check",
+   "script": "build_silvia.py",
+   "seconds": 4.3,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "flashlight-check",
+   "script": "build_flashlight.py",
+   "seconds": 4.4,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "river-fishing-check",
+   "script": "build_river_fishing.py",
+   "seconds": 3.5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "outdoor-gym-check",
+   "script": "build_outdoor_gym.py",
+   "seconds": 3.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "nest-check",
+   "script": "build_nest.py",
+   "seconds": 3.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "sonos-check",
+   "script": "build_sonos.py",
+   "seconds": 4.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "dj-check",
+   "script": "build_dj.py",
+   "seconds": 1.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "yard-bicycle-check",
+   "script": "build_yard_bicycle.py",
+   "seconds": 8.6,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "scooters-check",
+   "script": "build_scooters.py",
+   "seconds": 4.4,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "spider-suit-check",
+   "script": "build_spider_suit.py",
+   "seconds": 4.8,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "car-check",
+   "script": "build_car.py",
+   "seconds": 5.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "jetpack-check",
+   "script": "build_jetpack.py",
+   "seconds": 1.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "balloon-check",
+   "script": "build_balloon.py",
+   "seconds": 1.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "peer-rides-check",
+   "script": "build_peer_rides.py",
+   "seconds": 4.8,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "picnic-check",
+   "script": "build_picnic.py",
+   "seconds": 0.0,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "changelog-note-check",
+   "script": "build_changelog_note.py",
+   "seconds": 5.6,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "todo-notes-check",
+   "script": "build_todo_notes.py",
+   "seconds": 4.3,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "task-note-check",
+   "script": "build_task_note.py",
+   "seconds": 3.4,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "turbo-check",
+   "script": "build_turbo.py",
+   "seconds": 0.9,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "fruit-check",
+   "script": "build_fruit.py",
+   "seconds": 3.4,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "chicken-pieces-check",
+   "script": "build_chicken_pieces.py",
+   "seconds": 3.2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "popcorn-check",
+   "script": "build_popcorn.py",
+   "seconds": 3.1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "name": "import-check",
+   "script": "import_world.py",
+   "seconds": 54.0,
+   "ok": true,
+   "error": null
+  }
+ ],
+ "done": true
+}

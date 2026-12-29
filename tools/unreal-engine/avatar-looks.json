@@ -174,7 +174,7 @@
   {"name":"bodyBuild","at":"k","mult":1,"radix":0,"none":-1},
   {"name":"eyeSize","at":"e","mult":1,"radix":0,"none":4},
   {"name":"eyeShape","at":"o","mult":1,"radix":0,"none":4},
-  {"name":"headWidth","at":"w","mult":1,"radix":0,"none":4},
+  {"name":"headWidth","at":"w","mult":1,"radix":10,"none":4},
   {"name":"headLength","at":"l","mult":1,"radix":0,"none":4},
   {"name":"jaw","at":"j","mult":1,"radix":0,"none":4},
   {"name":"noseWidth","at":"b","mult":1,"radix":0,"none":4},
@@ -183,6 +183,7 @@
   {"name":"browY","at":"y","mult":1,"radix":0,"none":4},
   {"name":"hairLength","at":"h","mult":1,"radix":0,"none":4},
   {"name":"neck","at":"a","mult":1,"radix":0,"none":4},
+  {"name":"face","at":"w","mult":10,"radix":0,"none":0},
   {"name":"noseSize","at":"n","mult":1,"radix":10,"none":4},
   {"name":"noseForm","at":"n","mult":10,"radix":0,"none":0},
   {"name":"glasses","at":"g","mult":1,"radix":10,"none":0},
@@ -350,6 +351,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -424,6 +426,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -498,6 +501,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -572,6 +576,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -646,6 +651,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -720,6 +726,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -794,6 +801,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -868,6 +876,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -942,6 +951,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 2,
     "noseForm": 2,
     "glasses": 0,
@@ -1016,6 +1026,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 4,
@@ -1090,6 +1101,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -1164,6 +1176,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -1238,6 +1251,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -1312,6 +1326,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -1386,6 +1401,7 @@
     "browY": 2,
     "hairLength": 2,
     "neck": 2,
+    "face": 0,
     "noseSize": 2,
     "noseForm": 1,
     "glasses": 2,
@@ -1460,6 +1476,7 @@
     "browY": 4,
     "hairLength": 4,
     "neck": 4,
+    "face": 0,
     "noseSize": 4,
     "noseForm": 0,
     "glasses": 0,
@@ -1502,6 +1519,96 @@
   }
  ],
  "edgeCases": [
+  {
+   "code": "012340100g249",
+   "valid": true,
+   "encoded": "012340100g44"
+  },
+  {
+   "code": "012340100e829",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100j999",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100t900",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100g725",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100i107",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100i188",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100e464",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100g100",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100i108",
+   "valid": true,
+   "encoded": "012340100i1v0"
+  },
+  {
+   "code": "012340100w4",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100w9",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100w19",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100w89",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100w90",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100w999",
+   "valid": true,
+   "encoded": "012340100"
+  },
+  {
+   "code": "012340100w62w3",
+   "valid": true,
+   "encoded": "012340100w63"
+  },
+  {
+   "code": "012340100w62w90",
+   "valid": true,
+   "encoded": "012340100w62"
+  },
   {
    "code": "",
    "valid": false,
@@ -1583,6 +1690,367 @@
    "encoded": "012340100"
   }
  ],
+ "compactCases": [
+  {
+   "code": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132i187z193p330m4",
+   "encoded": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132i187z193p330m4",
+   "expandedLength": 64,
+   "edited": "312340103177c473u74k8e828w88n38b8r8t828a8g724q102f132i187z193p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132i187z193p330m4d2",
+   "encoded": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132i187z193p330m4",
+   "expandedLength": 64,
+   "edited": "312340103177c473u74k8e828w88n38b8r8t828a8g724q102f132i187z193p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e362w88j726n38t532a8g713q102f132i163z193p330m4",
+   "encoded": "312340103177c473u74k8e362w88j726n38t532a8g713q102f132i163z193p330m4",
+   "expandedLength": 63,
+   "edited": "312340103177c473u74k8e362w88n38b6r7t532a8g713q102f132i163z193p330m4",
+   "fields": {
+    "eyeSize": 1,
+    "eyeShape": 2,
+    "headLength": 3,
+    "jaw": 5,
+    "noseWidth": 6,
+    "ears": 7,
+    "browThick": 0,
+    "browY": 3,
+    "hairLength": 5,
+    "glasses": 3,
+    "earrings": 2,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 7,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g23q42f132x4i7z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e362w88j726n38t532a8g713q102f132i163z193p330m4d2",
+   "encoded": "312340103177c473u74k8e362w88j726n38t532a8g713q102f132i163z193p330m4",
+   "expandedLength": 63,
+   "edited": "312340103177c473u74k8e362w88n38b6r7t532a8g713q102f132i163z193p330m4",
+   "fields": {
+    "eyeSize": 1,
+    "eyeShape": 2,
+    "headLength": 3,
+    "jaw": 5,
+    "noseWidth": 6,
+    "ears": 7,
+    "browThick": 0,
+    "browY": 3,
+    "hairLength": 5,
+    "glasses": 3,
+    "earrings": 2,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 7,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g23q42f132x4i7z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8o8w88l8j828n38t828a8g724q102f132i187z193p330m4",
+   "encoded": "312340103177c473u74k8o8w88l8j828n38t828a8g724q102f132i187z193p330m4",
+   "expandedLength": 62,
+   "edited": "312340103177c473u74k8o8w88l8n38b8r8t8y8h8a8g44q102f132x24i10z193v7p330m4",
+   "fields": {
+    "eyeSize": 4,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8o8w88l8j828n38t828a8g724q102f132i187z193p330m4d2",
+   "encoded": "312340103177c473u74k8o8w88l8j828n38t828a8g724q102f132i187z193p330m4",
+   "expandedLength": 62,
+   "edited": "312340103177c473u74k8o8w88l8n38b8r8t8y8h8a8g44q102f132x24i10z193v7p330m4",
+   "fields": {
+    "eyeSize": 4,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132z193v7p330m4",
+   "encoded": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132z193v7p330m4",
+   "expandedLength": 61,
+   "edited": "312340103177c473u74k8e8o8w88l8n38b8r8t8y8h8a8g44q102f132x24z193v7p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 0,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132z193v7p330m4d2",
+   "encoded": "312340103177c473u74k8e828w88j828n38t828a8g724q102f132z193v7p330m4",
+   "expandedLength": 61,
+   "edited": "312340103177c473u74k8e8o8w88l8n38b8r8t8y8h8a8g44q102f132x24z193v7p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 0,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e828w88j828n38t828a8g44q102f132i187z193p330m4",
+   "encoded": "312340103177c473u74k8e828w88j828n38t828a8g44q102f132i187z193p330m4",
+   "expandedLength": 61,
+   "edited": "312340103177c473u74k8e8o8w88l8n38b8r8t8y8h8a8g44q102f132i10z193v7p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 0,
+    "beardCut": 0,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e828w88j828n38t828a8g44q102f132i187z193p330m4d2",
+   "encoded": "312340103177c473u74k8e828w88j828n38t828a8g44q102f132i187z193p330m4",
+   "expandedLength": 61,
+   "edited": "312340103177c473u74k8e8o8w88l8n38b8r8t8y8h8a8g44q102f132i10z193v7p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 0,
+    "beardCut": 0,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e8o8w88l8n38b8r8t8h8a8g44q102f132x24i10z193v7p330m4",
+   "encoded": "312340103177c473u74k8e8o8w88l8n38b8r8t8h8a8g44q102f132x24i10z193v7p330m4",
+   "expandedLength": 60,
+   "edited": "312340103177c473u74k8e8o8w88l8n38b8r8t8h8a8g44q102f132x24i10z193v7p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 4,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 4,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4i10z193m4s9"
+  },
+  {
+   "code": "312340103177c473u74k8e828w88n38b8r8t8h8a8g724q102f132i187z193p330m4d2",
+   "encoded": "312340103177c473u74k8e8o8w88l8n38b8r8t8h8a8g44q102f132x24i10z193v7p330m4",
+   "expandedLength": 60,
+   "edited": "312340103177c473u74k8e8o8w88l8n38b8r8t8h8a8g44q102f132x24i10z193v7p330m4",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 8,
+    "headLength": 8,
+    "jaw": 4,
+    "noseWidth": 8,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 4,
+    "hairLength": 8,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103177c1u10k8a8g44q42f132x4i10z193m4s9"
+  },
+  {
+   "code": "312340103c473u74k8e8w88l8j8n38r8t8y8a8g44f132x24i10z193v7p330",
+   "encoded": "312340103c473u74k8e8w88l8j8n38r8t8y8a8g44f132x24i10z193v7p330",
+   "expandedLength": 52,
+   "edited": "312340103c473u74k8e8w88l8n38r8t8y8a8g44f132x24i10z193v7p330",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 4,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 4,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 4,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103c1u10k8a8g44q40f132x4i10z193s9"
+  },
+  {
+   "code": "312340103c473u74k8e8w88l8j8n38r8t8y8a8g44f132x24i10z193v7p330d2",
+   "encoded": "312340103c473u74k8e8w88l8j8n38r8t8y8a8g44f132x24i10z193v7p330",
+   "expandedLength": 52,
+   "edited": "312340103c473u74k8e8w88l8n38r8t8y8a8g44f132x24i10z193v7p330",
+   "fields": {
+    "eyeSize": 8,
+    "eyeShape": 4,
+    "headLength": 8,
+    "jaw": 8,
+    "noseWidth": 4,
+    "ears": 8,
+    "browThick": 8,
+    "browY": 8,
+    "hairLength": 4,
+    "glasses": 4,
+    "earrings": 4,
+    "necklace": 4,
+    "beardCut": 2,
+    "ring": 10,
+    "brows": 7
+   },
+   "kept": "012300103c1u10k8a8g44q40f132x4i10z193s9"
+  }
+ ],
+ "faceCases": ["012340100w0","012340100w1","012340100w2","012340100w3","012340100","012340100w5","012340100w6","012340100w7","012340100w8","012340100w10","012340100w11","012340100w12","012340100w13","012340100w14","012340100w15","012340100w16","012340100w17","012340100w18","012340100w20","012340100w21","012340100w22","012340100w23","012340100w24","012340100w25","012340100w26","012340100w27","012340100w28","012340100w30","012340100w31","012340100w32","012340100w33","012340100w34","012340100w35","012340100w36","012340100w37","012340100w38","012340100w40","012340100w41","012340100w42","012340100w43","012340100w44","012340100w45","012340100w46","012340100w47","012340100w48","012340100w50","012340100w51","012340100w52","012340100w53","012340100w54","012340100w55","012340100w56","012340100w57","012340100w58","012340100w60","012340100w61","012340100w62","012340100w63","012340100w64","012340100w65","012340100w66","012340100w67","012340100w68","012340100w70","012340100w71","012340100w72","012340100w73","012340100w74","012340100w75","012340100w76","012340100w77","012340100w78","012340100w80","012340100w81","012340100w82","012340100w83","012340100w84","012340100w85","012340100w86","012340100w87","012340100w88"],
+ "faceSteps": {
+  "eyeSize": [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8,8,0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,1,2,3,4,5,6,7,8,0,0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8],
+  "eyeShape": [0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8],
+  "headWidth": [0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6,2,3,4,5,6,7,8,8,8,0,1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8,8,0,0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,8,0,0,1,2,3,4,5,6,7,2,3,4,5,6,7,8,8,8],
+  "headLength": [0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,0,0,1,2,3,4,5,6,1,2,3,4,5,6,7,8,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,3,4,5,6,7,8,8,8,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8],
+  "jaw": [0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6,1,2,3,4,5,6,7,8,8,3,4,5,6,7,8,8,8,8,0,0,0,0,1,2,3,4,5,2,3,4,5,6,7,8,8,8,1,2,3,4,5,6,7,8,8,0,0,1,2,3,4,5,6,7,0,0,0,1,2,3,4,5,6],
+  "noseSize": [0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6,1,2,3,4,5,6,7,8,8],
+  "noseWidth": [0,1,2,3,4,5,6,7,8,0,0,1,2,3,4,5,6,7,2,3,4,5,6,7,8,8,8,2,3,4,5,6,7,8,8,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8,8,0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8],
+  "ears": [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8],
+  "browThick": [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8],
+  "browY": [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,2,3,4,5,6,7,8,8,8,0,0,0,1,2,3,4,5,6,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,0,0,1,2,3,4,5,6],
+  "hairLength": [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8],
+  "neck": [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8]
+ },
+ "freshLooks": {
+  "": "253203000c5w14n14r5y3q80",
+  "Klara": "150100100w24n24y3",
+  "Arne": "014273010c3w14n24r5y3q90",
+  "Östen": "000101100c6w54n14r3y6q100",
+  "Åsa": "234010110c7w24n14r5y6",
+  "☕🌲": "400022110c5w64n24r5y2q70"
+ },
  "mirror": {
   "what": "the hall mirror (src/config.js HALL_WALL.tall): glass centre and outward normal in Unreal cm, glass size in cm",
   "centre": [
@@ -2166,6 +2634,49 @@
     {
      "value": 8,
      "name": "Mycket runda"
+    }
+   ]
+  },
+  {
+   "key": "face",
+   "group": "Ansikte",
+   "title": "Huvudform",
+   "values": [
+    {
+     "value": 0,
+     "name": "Neutral"
+    },
+    {
+     "value": 1,
+     "name": "1"
+    },
+    {
+     "value": 2,
+     "name": "2"
+    },
+    {
+     "value": 3,
+     "name": "3"
+    },
+    {
+     "value": 4,
+     "name": "4"
+    },
+    {
+     "value": 5,
+     "name": "5"
+    },
+    {
+     "value": 6,
+     "name": "6"
+    },
+    {
+     "value": 7,
+     "name": "7"
+    },
+    {
+     "value": 8,
+     "name": "8"
     }
    ]
   },
@@ -3361,7 +3872,7 @@
   ],
   "buildMid": 4
  },
- "choiceEditsChecked": 197400,
+ "choiceEditsChecked": 202800,
  "choiceSamples": [
   {
    "code": "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
@@ -3443,225 +3954,231 @@
   },
   {
    "code": "012343113150c265u10k8e8o6w2l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "choice": "face",
+   "value": 8,
+   "result": "012343113150c265u10k8e8o6w82l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+  },
+  {
+   "code": "012343113150c265u10k8e8o6w82l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
    "choice": "headWidth",
    "value": 4,
-   "result": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
    "choice": "headLength",
    "value": 2,
-   "result": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j2n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
    "choice": "jaw",
    "value": 0,
-   "result": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n12b2r2t2y2h0a2g12q21f51x21i2z33v2p11m22",
    "choice": "neck",
    "value": 7,
-   "result": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n12b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "noseSize",
    "value": 5,
-   "result": "012343113150c265u10k8e8o6l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n15b2r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "noseWidth",
    "value": 3,
-   "result": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n15b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "noseForm",
    "value": 0,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r2t2y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "ears",
    "value": 8,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t2y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "browThick",
    "value": 6,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6y2h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "browY",
    "value": 4,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p11m22",
    "choice": "lipstick",
    "value": 4,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p41m22",
    "choice": "eyeMakeup",
    "value": 3,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p191m22",
    "choice": "blush",
    "value": 1,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "freckles",
    "value": 1,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "marks",
    "value": 0,
-   "result": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c265u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "012343113150c265u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "blotch",
    "value": 1,
-   "result": "012343113150c329u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "012343113150c329u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c329u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "012343113150c329u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "skinSeed",
    "value": 3,
-   "result": "012343113150c457u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "012343113150c457u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "012343113150c457u10k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "012343113150c457u10k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "top",
    "value": 4,
-   "result": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "042343113150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "042343113150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "cut",
    "value": 1,
-   "result": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
+   "result": "042343113150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22"
   },
   {
-   "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
+   "code": "042343113150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m22",
    "choice": "pattern",
    "value": 2,
-   "result": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+   "result": "042343113150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "042343113150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "code": "042343113150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
    "choice": "sleeves",
    "value": 0,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+   "result": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "code": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
    "choice": "outer",
    "value": 1,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+   "result": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "code": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
    "choice": "outerMode",
    "value": 0,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
+   "result": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40"
   },
   {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
+   "code": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p391m40",
    "choice": "legs",
    "value": 0,
-   "result": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
+   "result": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
   },
   {
-   "code": "042343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "code": "042343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
    "choice": "pants",
    "value": 4,
-   "result": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
+   "result": "044343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
   },
   {
-   "code": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "code": "044343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
    "choice": "shoeModel",
    "value": 1,
-   "result": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
+   "result": "044343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
   },
   {
-   "code": "044343013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "code": "044343013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
    "choice": "shoes",
    "value": 0,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f51x21i2z33v2p390m40",
    "choice": "socks",
    "value": 3,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q21f131x21i2z33v2p390m40",
    "choice": "hat",
    "value": 0,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
    "choice": "glasses",
    "value": 2,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g12q20f131x21i2z33v2p390m40",
    "choice": "earrings",
    "value": 4,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f131x21i2z33v2p390m40",
    "choice": "phones",
    "value": 2,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x21i2z33v2p390m40",
    "choice": "necklace",
    "value": 3,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i2z33v2p390m40",
    "choice": "ring",
    "value": 6,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z33v2p390m40",
    "choice": "bracelet",
    "value": 3,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z41v2p390m40",
    "choice": "watch",
    "value": 3,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40"
   },
   {
-   "code": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40",
+   "code": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z97v2p390m40",
    "choice": "metal",
    "value": 2,
-   "result": "044043013150c457k8e8o6l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40"
+   "result": "044043013150c457k8e8o6w84l2j0n5b3r8t6h0a7g42q20f132x23i6z98v2p390m40"
   }
  ]
 }

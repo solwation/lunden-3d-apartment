@@ -124,14 +124,14 @@ function stateView(b) {
   if (warm !== undefined) o.warm = warm;
   if (Array.isArray(b.history)) o.history = b.history.slice(-12).map((v) => {
     const row = v && typeof v === 'object' ? v : {};
-    return { ...Object.fromEntries(['up', 'frame', 'q', 'px', 'fps', 'geo', 'tex', 'prog', 'calls', 'tris', 'sourceTexMB', 'jsMB', 'lagMs', 'sh', 'shHold'].map(k => [k, nm(row[k])])),
+    return { ...Object.fromEntries(['up', 'frame', 'q', 'px', 'fps', 'geo', 'tex', 'prog', 'calls', 'tris', 'sourceTexMB', 'bufMB', 'jsMB', 'lagMs', 'sh', 'shHold'].map(k => [k, nm(row[k])])),
       phase: ['load', 'scene', 'pending', 'compiling', 'draw', 'mirror', 'mirror-draw', 'textures', 'uploading', 'done', 'drawn', 'skipped'].includes(row.phase) ? row.phase : null,
       gl: row.gl === 'lost' ? 'lost' : row.gl === 'ok' ? 'ok' : null, panel: panelView(row.panel), ...historyDiagnostics(row) };
   });
   if (b.at) o.at = { room: txt(b.at.room, 40), lvl: nm(b.at.lvl), x: nm(b.at.x), y: nm(b.at.y), z: nm(b.at.z) };
   if (b.q) o.q = { lvl: nm(b.q.lvl), max: nm(b.q.max) };
   if (b.gl3) o.gl3 = Object.fromEntries(['geo', 'tex', 'prog', 'calls', 'tris'].map((k) => [k, nm(b.gl3[k])]));
-  if (b.gpuMB) o.gpuMB = Object.fromEntries(['canvas', 'shadow', 'mirror', 'tex', 'total'].map((k) => [k, nm(b.gpuMB[k])]));
+  if (b.gpuMB) o.gpuMB = Object.fromEntries(['canvas', 'shadow', 'mirror', 'tex', 'buffers', 'total'].map((k) => [k, nm(b.gpuMB[k])]));
   if (b.gpuMB?.basis === 'source-images') Object.assign(o.gpuMB, { basis: 'source-images', complete: false, textureAgeSec: nm(b.gpuMB.textureAgeSec) });
   if (Array.isArray(b.acts)) o.acts = b.acts.slice(-12).map((a) => [nm(a?.[0]), txt(a?.[1], 24)]);
   if (Array.isArray(b.errs)) o.errs = b.errs.slice(-5).map((e) => txt(e, 100));

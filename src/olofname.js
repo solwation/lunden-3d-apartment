@@ -1,5 +1,5 @@
 import { seasonalOlofLook } from './olof.js';
-import { decodeAvatarLook, avatarLook, AVATAR_SHAPE } from './config.js';
+import { decodeAvatarLook, newPlayerLook, AVATAR_SHAPE } from './config.js';
 
 // #2218: a player whose name contains "Olof" starts every session looking like Olof in the car (olofLook, #1156/#2146).
 //
@@ -15,13 +15,13 @@ export const nameGetsOlofLook = (name) => typeof name === 'string' && OLOF_NAME.
  * session (and are then saved as ever, replaced by Olof's look again at the next start).
  */
 export function sessionStartLook(name, savedCode, seed = name, month) {
-  return nameGetsOlofLook(name) ? seasonalOlofLook(month) : decodeAvatarLook(savedCode, seed);
+  return nameGetsOlofLook(name) ? seasonalOlofLook(month) : savedCode ? decodeAvatarLook(savedCode, seed) : newPlayerLook(seed);
 }
 
 // #3401: what the portrait (src/olofportrait.js) shows or must match (the hands' skin, the figure). These always stay
 // Olof's for an Olof name; height, build, neck, clothes and accessories remain the player's choice.
 const OLOF_FIXED = new Set(['skin', 'skinSeed', 'freckles', 'marks', 'blotch', 'hair', 'style', 'brows', 'eyes', 'age', 'beard', 'facial', 'beardCut',
-  'gender', 'noseForm', 'lipstick', 'eyeMakeup', 'blush', ...Object.keys(AVATAR_SHAPE.fields).filter(key => key !== 'neck')]);
+  'gender', 'face', 'noseForm', 'lipstick', 'eyeMakeup', 'blush', ...Object.keys(AVATAR_SHAPE.fields).filter(key => key !== 'neck')]);
 
 /** The look fields the mirror may not change for this name (null = all are free). */
 export const fixedLookFields = (name) => nameGetsOlofLook(name) ? OLOF_FIXED : null;
@@ -35,4 +35,4 @@ export function keepOlofFace(name, look) {
 }
 
 /** The mirror's reset: the whole Olof for an Olof name, else the name's seeded look. */
-export const resetLook = (name, month) => nameGetsOlofLook(name) ? seasonalOlofLook(month) : avatarLook(name || 'anon');
+export const resetLook = (name, month) => nameGetsOlofLook(name) ? seasonalOlofLook(month) : newPlayerLook(name || 'anon');

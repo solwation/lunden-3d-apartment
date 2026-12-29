@@ -1392,6 +1392,16 @@ threw `WebGLAttributes … Resizing buffer attributes is not supported` in rende
 `userData.keepCpu` and marks position/normal `DynamicDrawUsage`. `tools/cinema1688lowmemtest.cjs` runs `&lowmem`, starts a
 film and draws while the curtains move (`CURTAINS_FILE=… EXPECT_CRASH=1` reproduces the error with an older file).
 
+**Packed colours, uv and wind on phones (#3404).** An iPhone on `c2d0faf`, with #3390 and #3391 in place, lost the WebGL
+context in the kitchen seconds after Möbler av/på. The button itself is cleared: four presses upload 2.4 MB in all and no new geometry after the first. What grows is the vertex data the report never counted: 76 MB after a start in
+the kitchen, 131 MB after a walk through both floors, the street and the yard. `packSceneShaderData` (after
+`buildProxies`, before the first upload) now stores static vertex colours as 16-bit normalized values (12 → 8 bytes, still
+three components so no vertex-alpha programs), uv within ±1 as half floats (8 → 4) and `plantWind` as half floats
+(16 → 8). Same walk, same 1,834 geometries and 235 textures: 67 MB at the start and 114 MB at the end (−13 %). Tiled uv,
+colours above 1, `keepCpu`, `bedCare` and dynamic geometry stay as they were; desktops are untouched. Tests:
+`tools/lowmempacktest.mjs`. Crash reports now carry the live buffer size (`gpuMB.buffers`, `bufMB` per heartbeat). Measured
+in desktop Chrome with an iPhone profile; that memory is what ends the context on a real iPhone is a suspicion, not shown.
+
 **Courtyard bicycle re-upload (#1047).** The two merged bike batches in
 `src/courtyard.js` now declare their rewritten position/normal attributes as
 `DynamicDrawUsage` before the low-memory pass. `Player.mountBicycle → bikePose →

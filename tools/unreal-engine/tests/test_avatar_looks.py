@@ -58,6 +58,40 @@ for case in DATA["edgeCases"]:
     result["edgeCases"].append({**case, "unrealValid": ok, "unrealEncoded": got})
     if ok != case["valid"] or got != case["encoded"]:
         failures.append(f"{case['code']!r}: Unreal valid {ok} {got!r}, web valid {case['valid']} {case['encoded']!r}")
+for index, expected in enumerate(DATA["faceCases"]):
+    face, width = divmod(index, 9)
+    look.call_method("ParseLook", (expected,))
+    if (look.get_editor_property("Face") != face or look.call_method("LookField", ("headWidth",)) != width
+            or look.call_method("EncodeLook") != expected):
+        failures.append(f"face {face} width {width}: failed to read {expected}")
+    for key, table in DATA["faceSteps"].items():
+        raw = width if key == "headWidth" else 4
+        if look.call_method("FaceStep", (key,)) != table[9 * face + raw]:
+            failures.append(f"{expected}: wrong adjusted step for {key}")
+    for keys in ((("face", face), ("headWidth", width)), (("headWidth", width), ("face", face))):
+        edited = "012340100"
+        for key, value in keys:
+            edited = look.call_method("SetChoice", (edited, key, value))
+        if edited != expected or look.get_editor_property("Face") != face:
+            failures.append(f"{keys}: {edited}, expected {expected}")
+result["faceCases"] = len(DATA["faceCases"])
+# Both the persisted and wire encoders pack complete groups if the extension would exceed 60.
+# Editing one packed step may move back to the uncompressed format.
+store = u.get_default_object(u.load_class(None, "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"))
+world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+result["compactCases"] = []
+for case in DATA["compactCases"]:
+    code = case["code"]
+    ok = look.call_method("ParseLook", (code,))
+    encoded = look.call_method("EncodeLook")
+    fields = {name: look.call_method("LookField", (name,)) for name in case["fields"]}
+    edited = look.call_method("SetChoice", (code, "jaw", 4))
+    kept = store.call_method("KeepOlofFace", (encoded, True, world))
+    entry = {"code": code, "encoded": encoded, "fields": fields, "edited": edited, "kept": kept}
+    result["compactCases"].append(entry)
+    if not ok or any(value != case[key] for key, value in entry.items()):
+        failures.append(f"compact: {entry}, expected {case}")
+del world, store
 holder.destroy_actor()
 
 PARTS = json.loads((PROJECT.parents[1] / "tools/unreal-engine/avatar-parts.json").read_text(encoding="utf-8"))
@@ -103,6 +137,45 @@ else:
               f"{'ok' if not wrong else wrong}")
         if wrong:
             failures.append(f"figure {s['code']}: {wrong}")
+    # #3399. A valid mesh is insufficient: an unbound section renders as
+    # WorldGridMaterial. Check the actual overrides after every appearance change.
+    result["portraits"] = []
+    for case in PARTS["portrait"]["skin"]:
+        code = case["code"]
+        wrong = [] if look.call_method("ApplyLook", (code,)) else ["not applied"]
+        head = look.get_editor_property("PortraitMesh")
+        mesh = head.get_skeletal_mesh_asset()
+        if mesh.get_name() != PARTS["portrait"]["name"] or not head.is_visible():
+            wrong.append("missing common portrait")
+        if hasattr(mesh, "get_all_morph_target_names"):
+            missing = set(PARTS["portrait"]["morphs"]) - set(map(str, mesh.get_all_morph_target_names()))
+            if missing:
+                wrong.append(f"missing head morphs {sorted(missing)}")
+        slots = [head.get_material(i) for i in range(2)]
+        names_on_head = [m.get_base_material().get_name() if m else None for m in slots]
+        if names_on_head != ["M_AvatarPortraitSkin", "M_AvatarPortraitEyes"] or not all(
+                isinstance(m, u.MaterialInstanceDynamic) and m.get_base_material().get_editor_property("used_with_morph_targets")
+                for m in slots):
+            wrong.append(f"portrait material fallback {names_on_head}")
+        else:
+            body = look.get_editor_property("Mat")
+            for key in ("Skin", "Brow", "Lips", "SkinMake", "SkinVar", "AgeA", "AgeB", "Iris"):
+                actual = slots[int(key == "Iris")].get_vector_parameter_value(key)
+                if actual != body.get_vector_parameter_value(key):
+                    wrong.append(f"wrong portrait {key} {actual}")
+            tile = slots[0].get_vector_parameter_value("Tile")
+            if max(abs(x-y) for x, y in zip([tile.r, tile.g, tile.b, tile.a],
+                   [case["tile"] % 4, case["tile"] // 4, case["flip"], case["strength"]])) > 1e-4:
+                wrong.append(f"wrong skin atlas {tile} vs {case}")
+        for key, v in (("MouthValue", .6), ("ExprSmile", .2), ("BlinkValue", 1.), ("GazeX", -.0021), ("GazeY", .0013)):
+            look.set_editor_property(key, v, u.PropertyAccessChangeNotifyMode.NEVER)
+        look.call_method("PushLifeMaterial", ())
+        for name, v in (("speech", .6), ("smile", .2), ("blink", 1.), ("gaze_right", -.5), ("gaze_up", .5)):
+            if abs(head.get_morph_target(name) - v) > 1e-5:
+                wrong.append(f"portrait did not animate {name}")
+        result["portraits"].append({"code": code, "materials": names_on_head, "wrong": wrong})
+        if wrong:
+            failures.append(f"portrait {code}: {wrong}")
     # #2348: body build and hair length (the figure's morph targets, which the pieces follow) and age (the material)
     result["shapes"] = []
     for case in [{"code": x["code"], **x["shape"]} for x in PARTS["samples"]] + PARTS["shapeCases"]:
@@ -254,7 +327,7 @@ def finish():
     if failures:
         raise RuntimeError(f"{len(failures)} failures, first: {failures[:5]}")
     u.log(f"LUNDEN_AVATAR_LOOKS_TEST_OK {len(DATA['samples'])} codes round-trip with {len(names)} fields each, "
-          f"{len(DATA['edgeCases'])} malformed codes answered as the web, {len(result['figures'])} figures as the web's, "
+          f"{len(DATA['edgeCases'])} boundary cases answered as the web, {len(result['figures'])} figures as the web's, "
           f"menu, mirror and a restart in play; result {out}")
 
 
@@ -268,7 +341,7 @@ def in_play():
         check(avatar is not None and look_of(avatar).get_editor_property("CaptureOnly"), "the player's own capture-only figure")
         if avatar:
             look = look_of(avatar)
-            check(look.get_editor_property("LookCode") == "012340100", "a fresh save wears the plain look")
+            check(look.get_editor_property("LookCode") == DATA["freshLooks"][""], "a fresh save matches the web")
             pc = u.GameplayStatics.get_player_controller(game, 0)
             # through the menu's own button path (ui-extensions.json row "Look": WBP_LundenMenu.OpenExtension)
             ui = [c for c in pc.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenUI_C"]

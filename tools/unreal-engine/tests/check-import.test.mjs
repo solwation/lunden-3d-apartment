@@ -56,11 +56,29 @@ test('the sync stamp must cover this export manifest, completely, with the curre
   assert.match(syncProblems('M1', g, 'B1')[0], /no completed sync-import\.ps1 run/);
   const write = (s) => fs.writeFileSync(path.join(g, SYNC_STAMP), JSON.stringify(s));
   write({ exportManifestSha256: 'M1', complete: true, builderInputs: 'B1', sourceCommit: 'a'.repeat(40) });
+  const dependencies = Object.values(JSON.parse(fs.readFileSync(new URL('../generated-dependencies.json', import.meta.url), 'utf8'))).flat();
+  assert.equal(syncProblems('M1', g, 'B1').length, 12);
+  for (const name of dependencies) {
+    const file = path.join(g, name + '.uasset');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, name);
+  }
   assert.deepEqual(syncProblems('M1', g, 'B1'), []);
+  const lost = 'Tasks/Audio/SW_LundenTaskPling';
+  fs.unlinkSync(path.join(g, lost + '.uasset'));
+  assert.deepEqual(syncProblems('M1', g, 'B1'), ['missing generated Blueprint dependency /Game/Lunden/Generated/' + lost]);
   assert.match(syncProblems('M2', g, 'B1')[0], /ran for another export \(aaaaaaaa\)/);
   assert.match(syncProblems('M1', g, 'B2')[0], /builder scripts.*changed/);
   write({ exportManifestSha256: 'M1', complete: false, steps: ['import'], builderInputs: 'B1' });
   assert.match(syncProblems('M1', g, 'B1')[0], /was partial \(import\)/);
+});
+
+test('the full sync restores versioned Blueprint dependencies before the survey and checks them in both modes', () => {
+  const script = fs.readFileSync(new URL('../sync-import.ps1', import.meta.url), 'utf8');
+  const step = script.indexOf("if (-not $ChecksOnly) { Invoke-UnrealStep 'hand-classes' 'build_hand_classes.py' }");
+  assert.ok(step > 0 && step < script.indexOf('Invoke-Builders @('));
+  assert.match(script, /\$checks = @\(\s*@\('generated-dependencies-check', 'generated_dependencies.py'\)/);
+  execFileSync('python3', ['tools/unreal-engine/tests/generated-dependencies.test.py'], { cwd: ROOT, stdio: 'pipe' });
 });
 
 test('the checkout facts and builder-input hash are read from the repository', () => {

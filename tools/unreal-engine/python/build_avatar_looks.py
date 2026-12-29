@@ -285,6 +285,7 @@ def compiled(bp, graphs):
 
 VARS = {
     "Letters": STRINGS, "DigitMax": INTS, "HeightMin": INT, "HeightMax": INT, "ExtMax": INT, "ExtMaxTags": INT,
+    "Face": INT, "FaceKeys": STRINGS, "FaceSteps": INTS, "LastLookSeed": STRING,
     "KnownTags": STRINGS, "EncodeTags": STRINGS,
     "FieldNames": STRINGS, "FieldDigit": INTS, "FieldTag": STRINGS, "FieldMult": INTS, "FieldRadix": INTS, "FieldNone": INTS,
     "LookCode": STRING, "LookValid": BOOL, "Digits": STRING, "Tags": TAGMAP,
@@ -294,8 +295,8 @@ VARS = {
     # #2348: the body build's seeded steps (the wire's old build d) and middle, as the web's avatarBuildStep
     "BuildSeeded": INTS, "BuildMid": INT,
 }
-FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
-             "ShapeLook", "WearPortrait", "ApplyLook") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
+FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "FaceStep", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
+             "ShapeLook", "WearPortrait", "ApplyLook", "TickFigure") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
 
 
 def figure_vars():
@@ -370,6 +371,7 @@ def data_defaults(data):
         "HeightMin": data["height"]["min"], "HeightMax": data["height"]["max"],
         "ExtMax": data["extMax"], "ExtMaxTags": data["extMaxTags"],
         "KnownTags": [t["tag"] for t in data["tags"]], "EncodeTags": [t["tag"] for t in data["tags"] if t["encode"]],
+        "FaceKeys": list(data["faceSteps"]), "FaceSteps": [v for table in data["faceSteps"].values() for v in table],
         "FieldNames": [f["name"] for f in fields],
         "FieldDigit": [f["at"] if isinstance(f["at"], int) else (len(data["digits"]) if f["at"] == "height" else -1) for f in fields],
         "FieldTag": [f["at"] if isinstance(f["at"], str) and f["at"] != "height" else "" for f in fields],
@@ -382,6 +384,35 @@ def data_defaults(data):
         "BeardFacial": data["choiceRule"]["beardFacial"], "BeardCuts": data["choiceRule"]["beardCut"],
         "BuildSeeded": data["choiceRule"]["buildSeeded"], "BuildMid": data["choiceRule"]["buildMid"],
     }
+
+
+SLIDER_GROUPS = ("eol", "jbr", "tyh")
+
+
+def expand_tags(fn, tag, value):
+    """Expand compact groups directly into Found, in token order. Leave fn.cur on the ordinary tag path."""
+    for group in (*SLIDER_GROUPS, "gx", "iv"):
+        match = fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B=group[0]), fn.f(M + "GreaterEqual_IntInt", A=value, B=100))
+        fn.cur, ordinary = fn.branch(match)
+        packed = fn.f(M + "Subtract_IntInt", A=value, B=100)
+        if group in SLIDER_GROUPS:
+            valid = fn.f(M + "Less_IntInt", A=packed, B=729)
+            values = [fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=packed, B=d), B=9) for d in (1, 9, 81)]
+        elif group == "gx":
+            valid = fn.f(M + "Less_IntInt", A=packed, B=625)
+            earrings = fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=packed, B=5), B=5)
+            glasses = fn.f(M + "Add_IntInt", A=fn.f(M + "Percent_IntInt", A=packed, B=5),
+                           B=fn.f(M + "Multiply_IntInt", A=earrings, B=10))
+            values = [glasses, fn.f(M + "Divide_IntInt", A=packed, B=25)]
+        else:
+            valid = fn.all(fn.f(M + "GreaterEqual_IntInt", A=packed, B=8), fn.f(M + "Less_IntInt", A=packed, B=88))
+            values = [fn.f(M + "Divide_IntInt", A=packed, B=8), fn.f(M + "Percent_IntInt", A=packed, B=8)]
+        fn.cur, _ = fn.branch(valid)
+        for key, item in zip(group, values):
+            if key == "x":  # The web validates the expanded necklace independently of the glasses.
+                fn.cur, _ = fn.branch(fn.f(M + "Less_IntInt", A=fn.f(M + "Percent_IntInt", A=item, B=10), B=5))
+            fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key=key, Value=item)
+        fn.cur = ordinary
 
 
 def parse_look(bp, ndigits):
@@ -424,6 +455,7 @@ def parse_look(bp, ndigits):
     # Invalid: no look (the web falls back to the player's seed look).
     fn.cur = bad
     fn.set("LookValid", False)
+    fn.set("Face", 0)
     fn.set("Digits", "")
     fn.exec_call(MAP + "Map_Clear", TargetMap=fn.get("Tags"))
     fn.set("LookCode", "")
@@ -448,8 +480,18 @@ def parse_look(bp, ndigits):
     tag = fn.f(S + "Left", SourceString=token, Count=1)
     known, _ = fn.branch(fn.all(token_ok, fn.f(A + "Array_Contains", TargetArray=fn.get("KnownTags"), ItemToFind=tag)))
     fn.cur = known
-    fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key=tag,
-                 Value=fn.f(S + "Conv_StringToInt", InString=rest))  # a repeated tag: the last one counts, as on the web
+    # w0..8 set width only. w10..88 set face and width. A bad w does not invalidate other tags.
+    value = fn.f(S + "Conv_StringToInt", InString=rest)
+    expand_tags(fn, tag, value)
+    is_w = fn.f(S + "EqualEqual_StrStr", A=tag, B="w")
+    width_ok = fn.f(M + "Less_IntInt", A=fn.f(M + "Percent_IntInt", A=value, B=10), B=9)
+    fn.cur, _ = fn.branch(fn.any(fn.f(M + "Not_PreBool", A=is_w),
+                                 fn.all(width_ok, fn.f(M + "Less_IntInt", A=value, B=90))))
+    previous = fn.call(MAP + "Map_Find", TargetMap=fn.lget("Found"), Key="w")
+    tens = fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=out(previous, "Value"), B=10), B=10)
+    legacy = fn.all(is_w, fn.f(M + "Less_IntInt", A=value, B=10), out(previous, "ReturnValue"))
+    packed = fn.f(M + "Add_IntInt", A=value, B=fn.f(M + "SelectInt", A=tens, B=0, bPickA=legacy))
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key=tag, Value=packed)
     fn.cur = out(tokens, "Completed")
     fn.set("Digits", digits)
     fn.set("LookValid", True)
@@ -465,35 +507,88 @@ def parse_look(bp, ndigits):
     link(fn.cur, BP.find_execute_pin(encode))
     fn.cur = BP.find_then_pin(encode)
     fn.set("LookCode", out(encode, "Code"))
+    fn.set("Face", fn.f(mine("LookField"), pin="Value", Name="face"))
     fn.finish(Valid=fn.get("LookValid"))
 
 
 def encode_look(bp):
     fn = Fn(bp, "EncodeLook", [], [("Code", STRING)])
     fn.local("Text", STRING)
+    fn.local("Packed", TAGMAP)
     seven = fn.f(M + "EqualEqual_IntInt", A=fn.f(S + "Len", S=fn.get("Digits")), B=7)
-    fn.set("Text", fn.f(S + "Concat_StrStr", A=fn.get("Digits"), B=fn.f(M + "SelectString", A="00", B="", bPickA=seven)),
-           local=True)
-    loop = fn.macro("ForEachLoop", Array=fn.get("EncodeTags"))
-    fn.cur = out(loop, "LoopBody")
-    tag = out(loop, "Array Element")
-    find = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key=tag)
-    has, _ = fn.branch(out(find, "ReturnValue"))
-    fn.cur = has
-    piece = fn.f(S + "Concat_StrStr", A=tag, B=fn.f(S + "Conv_IntToString", InInt=out(find, "Value")))
-    fn.set("Text", fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=piece), local=True)
-    fn.cur = out(loop, "Completed")
+    digits = fn.f(S + "Concat_StrStr", A=fn.get("Digits"), B=fn.f(M + "SelectString", A="00", B="", bPickA=seven))
     # The other seeded-scale values are transport-only. Keep Olof's session identity on mirrors and peers.
     marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
     portrait = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
-    text = fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=fn.f(M + "SelectString", A="s9", B="", bPickA=portrait))
-    fn.finish(Code=fn.f(M + "SelectString", A=text, B="", bPickA=fn.get("LookValid")))
+    suffix = fn.f(M + "SelectString", A="s9", B="", bPickA=portrait)
+
+    def present(key, find):
+        # Even a packed triple of middle steps must re-encode as no sliders.
+        v = out(find, "Value")
+        if isinstance(key, str):  # Fixed group members while building the compact map.
+            if key in "iv":
+                return out(find, "ReturnValue")
+            return fn.all(out(find, "ReturnValue"), fn.f(M + "NotEqual_IntInt", A=v, B=0 if key in "gx" else 4))
+        slider = fn.f(S + "Contains", SearchIn="weoljbrtyh", Substring=key)
+        accessory = fn.f(S + "Contains", SearchIn="gx", Substring=key)
+        neutral = fn.any(fn.all(slider, fn.f(M + "EqualEqual_IntInt", A=v, B=4)),
+                         fn.all(accessory, fn.f(M + "EqualEqual_IntInt", A=v, B=0)))
+        return fn.all(out(find, "ReturnValue"), fn.f(M + "Not_PreBool", A=neutral))
+
+    def write_ext(values):
+        fn.set("Text", "", local=True)
+        loop = fn.macro("ForEachLoop", Array=fn.get("EncodeTags"))
+        fn.cur = out(loop, "LoopBody")
+        tag = out(loop, "Array Element")
+        find = fn.call(MAP + "Map_Find", TargetMap=values, Key=tag)
+        fn.cur, _ = fn.branch(present(tag, find))
+        piece = fn.f(S + "Concat_StrStr", A=tag, B=fn.f(S + "Conv_IntToString", InInt=out(find, "Value")))
+        fn.set("Text", fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=piece), local=True)
+        fn.cur = out(loop, "Completed")
+        return fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=suffix)
+
+    def finish(ext, fresh=False):
+        code = fn.f(S + "Concat_StrStr", A=digits, B=ext)
+        fn.finish(fresh=fresh, Code=fn.f(M + "SelectString", A=code, B="", bPickA=fn.get("LookValid")))
+
+    ext = write_ext(fn.get("Tags"))
+    fn.cur, long_code = fn.branch(fn.f(M + "LessEqual_IntInt", A=fn.f(S + "Len", S=ext), B=fn.get("ExtMax")))
+    finish(ext)
+    fn.cur = long_code
+    # compactLookExt folds every complete group, even after the first reaches the length limit.
+    # Work on a copy so LookField and later edits keep reading the individual values.
+    fn.set("Packed", fn.get("Tags"), local=True)
+    for group in (*SLIDER_GROUPS, "gx", "iv"):
+        found = [fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key=k) for k in group]
+        fn.cur, missing = fn.branch(fn.all(*(present(k, f) for k, f in zip(group, found))))
+        a, b, *rest = [out(f, "Value") for f in found]
+        if group in SLIDER_GROUPS:
+            v = fn.f(M + "Add_IntInt", A=a, B=fn.f(M + "Multiply_IntInt", A=b, B=9))
+            v = fn.f(M + "Add_IntInt", A=v, B=fn.f(M + "Multiply_IntInt", A=rest[0], B=81))
+        elif group == "gx":
+            earrings = fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=a, B=10), B=5)
+            v = fn.f(M + "Add_IntInt", A=fn.f(M + "Percent_IntInt", A=a, B=10), B=earrings)
+            v = fn.f(M + "Add_IntInt", A=v, B=fn.f(M + "Multiply_IntInt", A=b, B=25))
+        else:
+            v = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=a, B=8), B=b)
+        fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Packed"), Key=group[0], Value=fn.f(M + "Add_IntInt", A=v, B=100))
+        for key in group[1:]:
+            fn.exec_call(MAP + "Map_Remove", TargetMap=fn.lget("Packed"), Key=key)
+        join_at = fn.place(fn.g.add_branch_node())
+        fn.wire(join_at, {"Condition": True})
+        link(fn.cur, BP.find_execute_pin(join_at))
+        link(missing, BP.find_execute_pin(join_at))
+        fn.cur = out(join_at, "then")
+    finish(write_ext(fn.lget("Packed")), fresh=True)
 
 
 def look_field(bp, ndigits):
     fn = Fn(bp, "LookField", [("Name", STRING)], [("Value", INT)], pure=True)
     i = fn.f(A + "Array_Find", TargetArray=fn.get("FieldNames"), ItemToFind=fn.params["Name"])
-    at = lambda arr: fn.f(A + "Array_Get", pin="Item", TargetArray=fn.get(arr), Index=i)  # noqa: E731
+    # SelectInt evaluates both inputs. Menu aliases (top, skin) are not field names. Keep the
+    # fallback read in bounds, then return -1 for an unknown name as before.
+    safe = fn.f(M + "Max", A=i, B=0)
+    at = lambda arr: fn.f(A + "Array_Get", pin="Item", TargetArray=fn.get(arr), Index=safe)  # noqa: E731
     digit, tag, mult, radix, none = at("FieldDigit"), at("FieldTag"), at("FieldMult"), at("FieldRadix"), at("FieldNone")
     digits = fn.get("Digits")
     count = fn.f(S + "Len", S=digits)
@@ -512,6 +607,23 @@ def look_field(bp, ndigits):
     ret = fn.result
     fn.wire(ret, {"Value": fn.f(M + "SelectInt", A=value, B=-1, bPickA=known)})
     link(fn.cur, BP.find_execute_pin(ret))
+
+
+def face_step(bp):
+    """The web's faceShapeValue in slider steps. The menu and code still use the raw LookField."""
+    fn = Fn(bp, "FaceStep", [("Name", STRING)], [("Value", INT)], pure=True)
+    name = fn.params["Name"]
+    i = fn.f(A + "Array_Find", TargetArray=fn.get("FaceKeys"), ItemToFind=name)
+    raw = fn.f(mine("LookField"), pin="Value", Name=name)
+    valid = fn.all(fn.f(M + "GreaterEqual_IntInt", A=raw, B=0), fn.f(M + "Less_IntInt", A=raw, B=9))
+    step = fn.f(M + "SelectInt", A=raw, B=4, bPickA=valid)
+    base = fn.f(M + "Multiply_IntInt", A=fn.f(M + "Max", A=i, B=0), B=81)
+    row = fn.f(M + "Multiply_IntInt", A=fn.get("Face"), B=9)
+    index = fn.f(M + "Add_IntInt", A=base, B=fn.f(M + "Add_IntInt", A=row, B=step))
+    mapped = get_at(fn, fn.get("FaceSteps"), index)
+    known = fn.f(M + "GreaterEqual_IntInt", A=i, B=0)
+    fn.wire(fn.result, {"Value": fn.f(M + "SelectInt", A=mapped, B=raw, bPickA=known)})
+    link(fn.cur, BP.find_execute_pin(fn.result))
 
 
 def join(fn, pins, path, **ins):
@@ -610,6 +722,12 @@ def choice_value(bp):
     link(fn.cur, BP.find_execute_pin(ret))
 
 
+# #3401: the mirror controls in src/olofname.js fixedLookFields, in the order of avatar-looks.json.
+FIXED_CHOICES = ("gender", "age", "skin", "style", "hairLength", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
+                 "face", "headWidth", "headLength", "jaw", "noseSize", "noseWidth", "noseForm", "ears", "browThick", "browY",
+                 "lipstick", "eyeMakeup", "blush", "freckles", "marks", "blotch", "skinSeed")
+
+
 def set_choice(bp):
     """#2670 SetChoice(Code, Choice, Value) -> Result: the code with one menu choice set as the web's customizer sets it
     (avatar-looks.mjs setChoice, checked there against the web's setters and encoder): parse, write the field (the skin
@@ -637,11 +755,8 @@ def set_choice(bp):
     name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit", B=key, bPickA=is_top), bPickA=is_skin)
     v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
              A=clamp("BeardFacial"), B=value, bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
-    # A change to a feature supplied by the photographed face returns to the editable face.
-    face_choices = ("gender", "age", "skin", "style", "hairLength", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
-                    "headWidth", "headLength", "jaw", "noseSize", "noseWidth", "noseForm", "ears", "browThick", "browY",
-                    "lipstick", "eyeMakeup", "blush", "freckles", "marks", "blotch", "skinSeed")
-    face_change = fn.all(fn.any(*(eq_s(key, field) for field in face_choices)),
+    # Generic figures still accept every field. The named menu filters these choices before editing.
+    face_change = fn.all(fn.any(*(eq_s(key, field) for field in FIXED_CHOICES)),
                          fn.f(M + "NotEqual_IntInt", A=fn.f(mine("ChoiceValue"), pin="Value", Choice=key), B=value))
     clear, keep = fn.branch(face_change)
     fn.cur = clear
@@ -681,6 +796,7 @@ def set_choice(bp):
     fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key="z")
     encode = join(fn, [fn.cur, out(branch, "else")], mine("EncodeLook"))
     fn.set("LookCode", out(encode, "Code"))
+    fn.set("Face", fn.f(mine("LookField"), pin="Value", Name="face"))
     fn.finish(fresh=True, Result=fn.get("LookCode"))
 
 
@@ -698,6 +814,7 @@ def build_component(data, parts, life, social):
     encode_look(bp)
     look_field(bp, ndigits)
     BP.compile_blueprint(bp)
+    face_step(bp)
     parse_look(bp, ndigits)
     set_field(bp, ndigits)  # #2670: the menu's choices
     choice_value(bp)
@@ -717,7 +834,26 @@ def build_component(data, parts, life, social):
         "AVATAR_CLASS": AVATAR_CLASS, "COMPONENT_CLASS": COMPONENT_CLASS,
         "BOOL": BOOL, "INT": INT, "REAL": REAL, "STRING": STRING, "VECTOR": VECTOR,
     }, social)
-    events_graph(bp, [("ReceiveTick", mine("StepLife"), "DeltaSeconds")])
+    BP.compile_blueprint(bp)
+    # A name may be entered after spawn. Refresh a seeded appearance once per name change,
+    # leaving menu previews alone. Read only the controller's session cache on the own mirror.
+    fn = Fn(bp, "TickFigure", [("Delta", REAL)])
+    fn.exec_call(mine("StepLife"), Delta=fn.params["Delta"])
+    fn.cur, _ = fn.branch(fn.get("IsSelfMirror"))
+    owner = "/Game/Lunden/Save/BPC_LundenSave.BPC_LundenSave_C"
+    pc = fn.f("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    fn.cur, _ = fn.branch(fn.f("KismetSystemLibrary:IsValid", Object=pc))
+    cache = cast(fn, fn.f("Actor:GetComponentByClass", self_=pc, ComponentClass=owner), u.load_class(None, owner))
+    current = other_get(fn, cache, "SessionLook", owner)
+    seed = other_get(fn, cache, "SessionSeed", owner)
+    renamed = fn.f(S + "NotEqual_StrStr", A=seed, B=fn.get("LastLookSeed"))
+    fn.cur, _ = fn.branch(fn.any(renamed, fn.f(S + "Contains", SearchIn=current, Substring="s9")))
+    fn.set("LastLookSeed", seed)
+    fn.cur, _ = fn.branch(fn.f(S + "NotEqual_StrStr", A=current, B=fn.get("LookCode")))
+    fn.exec_call(mine("ApplyLook"), Code=current)
+    fn.finish()
+    BP.compile_blueprint(bp)
+    events_graph(bp, [("ReceiveTick", mine("TickFigure"), "DeltaSeconds")])
     compiled(bp, list(FUNCTIONS) + ["EventGraph"])
     default = u.get_default_object(bp.generated_class())
     tick = default.get_editor_property("primary_component_tick")
@@ -818,7 +954,7 @@ def import_pieces(parts, mat):
             slot.set_editor_property("material_interface", ASSETS.load_asset(LENS_MATERIAL) if lens else mat)
         mesh.set_editor_property("materials", slots)
         ASSETS.set_metadata_tag(mesh, GLB_TAG, piece["sha256"])
-    wanted = set(made) | {avatar_portrait.MESH}
+    wanted = set(made) | {avatar_portrait.MESH, avatar_portrait.HEAD}
     for path in [str(d.package_name) for d in REG.get_assets_by_path(PIECES, recursive=True)]:
         if path not in wanted:
             ASSETS.delete_asset(path)
@@ -1083,30 +1219,32 @@ def wear_portrait(bp):
     marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
     on = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
     fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("Mat"), ParameterName="OlofPortrait",
-                 Value=fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=on))
+                 Value=fn.f(M + "SelectFloat", A=1.0, B=2.0, bPickA=on))
     existing, need = fn.branch(fn.f("KismetSystemLibrary:IsValid", Object=fn.get("PortraitMesh")))
     fn.cur = need
-    create, _ = fn.branch(on)
-    fn.cur = create
     owner = fn.f("ActorComponent:GetOwner")
     added = fn.exec_call("Actor:AddComponentByClass", self_=owner, Class="/Script/Engine.SkeletalMeshComponent",
                         bManualAttachment=True, RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
     comp = cast(fn, out(added), u.SkeletalMeshComponent.static_class())
     fn.set("PortraitMesh", comp)
-    fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=comp, NewMesh=avatar_portrait.MESH + ".SKM_LundenOlofPortrait")
-    # Interchange can retain WorldGridMaterial on the imported mesh. Bind the authored slots on the component.
-    for index, material in enumerate((avatar_portrait.SKIN, avatar_portrait.PLAIN)):
-        fn.exec_call("PrimitiveComponent:SetMaterial", self_=comp, ElementIndex=index,
-                     Material=material + "." + material.rsplit("/", 1)[1])
     fn.exec_call("SceneComponent:K2_AttachToComponent", self_=comp, Parent=fn.get("Figure"), SocketName="None",
                  LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
-    fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
-                 bForceUpdate=True, bInFollowerShouldTickPose=False)
     fn.exec_call("PrimitiveComponent:SetCollisionEnabled", self_=comp, NewType="NoCollision")
     fn.exec_call("PrimitiveComponent:SetBoundsScale", self_=comp, NewBoundsScale=PIECE_BOUNDS)
     fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=comp, bValue=fn.get("CaptureOnly"))
-    visible = fn.exec_call("SceneComponent:SetVisibility", self_=fn.get("PortraitMesh"), bNewVisibility=on, bPropagateToChildren=False)
-    link(existing, BP.find_execute_pin(visible))
+    comp = fn.get("PortraitMesh")
+    join(fn, (existing, fn.cur), "SceneComponent:SetVisibility", self_=comp, bNewVisibility=True, bPropagateToChildren=False)
+    fixed, custom = fn.branch(on)
+    for pin, mesh, materials in ((fixed, avatar_portrait.MESH, (avatar_portrait.SKIN, avatar_portrait.PLAIN)),
+                                 (custom, avatar_portrait.HEAD, (avatar_portrait.FACE, avatar_portrait.EYES))):
+        fn.cur = pin
+        fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=comp, NewMesh=mesh + "." + mesh.rsplit("/", 1)[1])
+        # Never rely on Interchange slot fallback. Reset both overrides even on a reused component.
+        for index, material in enumerate(materials):
+            fn.exec_call("PrimitiveComponent:SetMaterial", self_=comp, ElementIndex=index,
+                         Material=material + "." + material.rsplit("/", 1)[1])
+        fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
+                     bForceUpdate=True, bInFollowerShouldTickPose=False)
     fn.finish()
 
 
@@ -1219,7 +1357,8 @@ def colour_look(bp):
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="SkinVar",
                  Value=fn.f(M + "MakeColor", R=num(field("skinSeed")), G=num(skin_i), B=num(field("freckles")), A=num(field("marks"))))
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="SkinMake",
-                 Value=fn.f(M + "MakeColor", R=num(field("blotch")), G=num(field("eyeMakeup")), B=num(field("blush")), A=0.0))
+                 Value=fn.f(M + "MakeColor", R=num(field("blotch")), G=num(field("eyeMakeup")), B=num(field("blush")),
+                            A=fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=has_stick)))
     # #2348 ClothMetal = (the top's pattern, the metal): src/avatarpattern.js effectivePattern (none under a worn jacket or
     # coat) and AVATAR_RING.colours[metal]; M_LundenLook treats out-of-range values as the web (plain, the first metal)
     worn = fn.all(fn.get("OuterWorn"), fn.f(M + "Greater_IntInt", A=outer, B=0))
@@ -1291,19 +1430,26 @@ def shape_look(bp):
     names, n = [f["field"] for f in face["fields"]], face["steps"]
     value = {}
     for i, name in enumerate(names):
-        k = field(name)
+        k = fn.f(mine("FaceStep"), pin="Value", Name=name)
         k_ok = fn.all(fn.f(M + "GreaterEqual_IntInt", A=k, B=0), fn.f(M + "Less_IntInt", A=k, B=n))
         value[name] = get_at(fn, fn.get("FaceValues"), fn.f(M + "Add_IntInt", A=i * n, B=fn.f(M + "SelectInt", A=k, B=face["mid"], bPickA=k_ok)))
+    marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
+    fixed = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
+    weights = {}
     for m in face["morphs"]:
         v = value[m["a"]] if not m["b"] else fn.f(M + "Multiply_DoubleDouble", A=value[m["a"]], B=value[m["b"]])
         w = fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "Subtract_DoubleDouble", A=v, B=float(m["minus"])), B=float(m["div"]))
+        if m["name"] != "neck":
+            w = fn.f(M + "SelectFloat", A=0.0, B=w, bPickA=fixed)
+        weights[m["name"]] = w
         fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=m["name"], Value=w, bRemoveZeroWeight=False)
-    # #2348 the nose's form: its variant's morph by the nose size's value (the web's noseFormAt · uNose.y; an unknown form is
+    # #2348 the nose's form: one full variant on the portrait (an unknown form is
     # straight, as noseFormOf), and the gender's face form: gender_m 1 − g, gender_f g (applyFaceShape's uGender)
     forms = json.loads(PARTS_FILE.read_text(encoding="utf-8"))["shape"]["forms"]
     nose_form = field(forms["nose"]["field"])
     for m in forms["nose"]["morphs"]:
-        w = fn.f(M + "SelectFloat", A=value[forms["nose"]["scale"]], B=0.0, bPickA=fn.f(M + "EqualEqual_IntInt", A=nose_form, B=m["value"]))
+        w = fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=fn.f(M + "EqualEqual_IntInt", A=nose_form, B=m["value"]))
+        weights[m["name"]] = w
         fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=m["name"], Value=w, bRemoveZeroWeight=False)
     g = fn.f(M + "FClamp", Value=fn.f(M + "Conv_IntToDouble", InInt=field(forms["gender"]["field"])), Min=0.0, Max=1.0)
     for name, w in zip(forms["gender"]["morphs"], (fn.f(M + "Subtract_DoubleDouble", A=1.0, B=g), g)):
@@ -1334,6 +1480,55 @@ def shape_look(bp):
     seed = fn.f(M + "Fraction", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Conv_IntToDouble", InInt=mix), B=0.618034))
     fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("Mat"), ParameterName="AgeSeed",
                  Value=fn.f(M + "SelectFloat", A=seed, B=0.0, bPickA=fn.f(M + "Greater_IntInt", A=a_s, B=0)))
+    # #3399. The 12 web templates are mixed along three axes. The base is
+    # already in the mesh, so the exporter writes deltas for 1 through 11.
+    fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="olof_specs",
+                 Value=fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=fixed), bRemoveZeroWeight=False)
+    head = fn.get("PortraitMesh")
+    num = lambda v: fn.f(M + "Conv_IntToDouble", InInt=v)  # noqa: E731
+    age = fn.f(M + "Divide_DoubleDouble", A=num(a_s), B=10.0)
+    young = fn.f(M + "Subtract_DoubleDouble", A=1.0, B=age)
+    normal = fn.f(M + "Subtract_DoubleDouble", A=1.0, B=fn.f(M + "Add_DoubleDouble", A=slim, B=heavy))
+    for i in range(1, 12):
+        amount = fn.f(M + "Multiply_DoubleDouble", A=(normal, slim, heavy)[i % 3], B=(young, age)[(i // 3) % 2])
+        w = fn.f(M + "SelectFloat", A=amount if i >= 6 else 0.0, B=0.0 if i >= 6 else amount, bPickA=female)
+        w = fn.f(M + "SelectFloat", A=0.0, B=w, bPickA=fixed)
+        weights[f"portrait_{i}"] = w
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=f"portrait_{i}", Value=w, bRemoveZeroWeight=False)
+    _, custom = fn.branch(fixed)
+    fn.cur = custom
+    for name, w in weights.items():
+        fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=head, MorphTargetName=name, Value=w, bRemoveZeroWeight=False)
+
+    def material(index):
+        return out(fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=head,
+                                ElementIndex=index, OptionalName="None"))
+
+    def vector(mid, key, v):
+        fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=mid, ParameterName=key, Value=v)
+
+    skin, eyes = material(0), material(1)
+    vector(eyes, "Iris", fn.get("ColourIris"))
+    for name in ("Skin", "Brow", "Lips", "SkinMake", "SkinVar", "AgeA", "AgeB"):
+        vector(skin, name, out(fn.exec_call("MaterialInstanceDynamic:K2_GetVectorParameterValue", self_=fn.get("Mat"), ParameterName=name)))
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=skin, ParameterName="AgeSeed", Value=seed)
+    # src/avatarheadskin.js skinDetail uses the persisted fields, before FaceStep.
+    def rem(v, mod):
+        return fn.f(M + "Percent_IntInt", A=v, B=mod)
+
+    def div(v, divisor):
+        return fn.f(M + "Divide_IntInt", A=v, B=divisor)
+
+    detail = fn.f(M + "Add_IntInt", A=step, B=fn.f(M + "Multiply_IntInt", A=fn.get("Face"), B=11))
+    for key in ("eyeShape", "headWidth", "headLength", "noseSize", "noseWidth", "ears", "jaw"):
+        detail = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=detail, B=3), B=field(key))
+    # (seed ^ (seed >> 2)) & 1
+    variant = rem(fn.f(M + "Add_IntInt", A=detail, B=div(detail, 4)), 2)
+    tile = fn.f(M + "SelectInt", A=3, B=fn.f(M + "SelectInt", A=2, B=variant,
+                bPickA=fn.f(M + "GreaterEqual_IntInt", A=a_s, B=5)), bPickA=fn.f(M + "GreaterEqual_IntInt", A=a_s, B=8))
+    strength = fn.f(M + "Add_DoubleDouble", A=0.85, B=fn.f(M + "Multiply_DoubleDouble", A=0.03, B=num(rem(detail, 11))))
+    vector(skin, "Tile", fn.f(M + "MakeColor", R=num(tile), G=fn.f(M + "SelectFloat", A=0.0, B=1.0, bPickA=female),
+                              B=num(rem(div(detail, 2), 2)), A=strength))
     fn.finish()
 
 
@@ -1391,7 +1586,7 @@ REACT_CAM_EASE = 0.35
 REACT_CAM_END = float(_REACT["duration"]) - REACT_CAM_EASE
 MENU = LOOKS + "/WBP_LundenLookMenu"
 MENU_CLASS = MENU + ".WBP_LundenLookMenu_C"
-PLAIN_LOOK = "012340100"  # *assumption*: a player without a saved code (the web seeds one from the name/id) wears the samples' plain look
+PLAIN_LOOK = "012340100"  # Fallback for missing or invalid codes only. BFL_LundenSave seeds new players by name.
 
 
 def events_graph(bp, wired):
@@ -2236,9 +2431,9 @@ def build_mirror_level(looks):
         raise RuntimeError("Could not save " + MIRROR_LEVEL)
 
 
-MENU_TREE = "2670"
+MENU_TREE = "3401.1"
 MENU_FUNCTIONS = ("SelfAvatar", "ShowChoice", "Refresh", "Apply", "Next", "Prev", "StepPart", "StepValue", "PartNext", "PartPrev",
-                  "ValueNext", "ValuePrev", "Done", "PreviewOuter")  # the widget tree's version (metadata Lunden.MenuTree): an older tree is made again
+                  "ValueNext", "ValuePrev", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook")  # the widget tree's version (metadata Lunden.MenuTree): an older tree is made again
 
 
 def choice_rows(add):
@@ -2250,6 +2445,7 @@ def choice_rows(add):
         box.get_editor_property("slot").set_padding(u.Margin(0, 6, 0, 0))
         for name, words in ((prev, "‹"), (mid, ""), (nxt, "›")):
             b = add(u.Button, name, row)
+            b.set_background_color(u.LinearColor(.08, .14, .21, 1))
             t = add(u.TextBlock, name + "Label", name)
             t.set_text(u.Text(words))
             if name == mid:
@@ -2383,8 +2579,19 @@ def menu_tree(wbp, add):
     codebox = add(u.EditableTextBox, "CodeBox", "Panel")
     codebox.set_editor_property("minimum_desired_width", 520.0)
     choice_rows(add)
-    for n, words in (("BtnPrev", "Föregående"), ("BtnNext", "Nästa"), ("BtnApply", "Använd koden"), ("BtnClose", "Klar")):
-        b = add(u.Button, n, "Panel")
+    add(u.HorizontalBox, "Samples", "Panel")
+    add(u.HorizontalBox, "OlofRow", "Panel")
+    hint = add(u.TextBlock, "OlofHint", "OlofRow")
+    hint.set_text(u.Text("  Namnet Olof ger ett fast ansikte.  "))
+    hint.get_editor_property("slot").set_padding(u.Margin(0, 6, 0, 0))
+    for n, words, row in (("BtnPrev", "Föregående", "Samples"), ("BtnNext", "Nästa", "Samples"),
+                          ("BtnRandom", "Slumpa", "Samples"), ("BtnReset", "Återställ till Olof", "OlofRow"),
+                          ("BtnApply", "Använd koden", "Panel"), ("BtnClose", "Klar", "Panel")):
+        b = add(u.Button, n, row)
+        b.set_background_color(u.LinearColor(.04, .26, .30, 1) if n == "BtnReset" else u.LinearColor(.08, .14, .21, 1))
+        if row == "Samples":
+            b.get_editor_property("slot").set_size(u.SlateChildSize(1.0, u.SlateSizeRule.FILL))
+            b.get_editor_property("slot").set_padding(u.Margin(2, 0, 2, 0))
         t = add(u.TextBlock, n + "Label", n)
         t.set_text(u.Text(words))
         b.get_editor_property("slot").set_padding(u.Margin(0, 4, 0, 4))
@@ -2407,7 +2614,8 @@ def build_menu(parts, data):
     add = lambda cls, n, parent: W.add_source_widget(wbp, cls, n, parent)  # noqa: E731
     if fresh:
         menu_tree(wbp, add)
-    variables(wbp, {"Presets": STRINGS, "Index": INT, "ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS,
+    restricted = {"ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS, "ChoiceCount": INTS}
+    variables(wbp, {"OlofCode": STRING, **{"Free" + key: kind for key, kind in restricted.items()}, "Presets": STRINGS, "Index": INT, "ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS,
                     "ChoiceCount": INTS, "ValueList": INTS, "ValueNames": STRINGS, "Choice": INT})
     BP.compile_blueprint(wbp)
     self_avatar(wbp)
@@ -2415,6 +2623,20 @@ def build_menu(parts, data):
     show_choice(wbp)
     me = MENU_CLASS + ":"
     text_of = lambda fn, s: fn.f("KismetTextLibrary:Conv_StringToText", InString=s)  # noqa: E731
+
+    fn = Fn(wbp, "SetupLook", [])
+    name = out(fn.exec_call(SAVE_LIB + ":GetPlayerName"), "PlayerName")
+    fn.set("OlofCode", out(fn.exec_call(SAVE_LIB + ":OlofDefault", Name=name), "Code"))
+    named, ordinary = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0))
+    fn.cur = ordinary
+    fn.exec_call("/Script/UMG.Widget:SetVisibility", self_=fn.f("/Script/UMG.Widget:GetParent", self_=fn.get("BtnReset")),
+                 InVisibility="Collapsed")
+    fn.finish()
+    fn.cur = named
+    for key in restricted:
+        fn.set(key, fn.get("Free" + key))
+    fn.finish()
+    BP.compile_blueprint(wbp)
 
     fn = Fn(wbp, "Refresh", [])  # the figure's current code in the box
     avatar = out(fn.exec_call(me + "SelfAvatar"), "Avatar")
@@ -2435,7 +2657,17 @@ def build_menu(parts, data):
     fn.exec_call(me + "Refresh")
     fn.finish(Applied=False)
     fn.cur = good
-    fn.exec_call(SAVE_LIB + ":SetLookCode", LookCode=other_get(fn, look, "LookCode", COMPONENT_CLASS))
+    # ApplyLook has validated and canonicalised the typed code. The save layer enforces the name rule
+    # for edits from every origin. Dress the figure again only when a pasted code or preset needed repair.
+    actual = other_get(fn, look, "LookCode", COMPONENT_CLASS)
+    fn.exec_call(SAVE_LIB + ":SetLookCode", LookCode=actual)
+    kept = out(fn.exec_call(SAVE_LIB + ":GetLookCode"), "LookCode")
+    changed, unchanged = fn.branch(fn.f(S + "NotEqual_StrStr", A=kept, B=actual))
+    fn.cur = changed
+    fn.exec_call(COMPONENT_CLASS + ":ApplyLook", self_=look, Code=kept)
+    fn.exec_call(me + "Refresh")
+    fn.finish(fresh=True, Applied=True)
+    fn.cur = unchanged
     fn.exec_call(me + "Refresh")
     fn.finish(fresh=True, Applied=True)
     BP.compile_blueprint(wbp)
@@ -2452,6 +2684,32 @@ def build_menu(parts, data):
         BP.compile_blueprint(wbp)
 
     choice_steps(wbp)
+
+    fn = Fn(wbp, "ResetOlof", [])
+    fn.cur, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=fn.get("OlofCode")), B=0))
+    fn.exec_call("/Script/UMG.EditableTextBox:SetText", self_=fn.get("CodeBox"), InText=text_of(fn, fn.get("OlofCode")))
+    fn.exec_call(me + "Apply")
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+    # Roll only the choices offered to this player. Dress and save once, not once per field.
+    fn = Fn(wbp, "RandomLook", [])
+    look = other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)
+    loop = fn.macro("ForEachLoop", Array=fn.get("ChoiceKeys"))
+    fn.cur = out(loop, "LoopBody")
+    i = out(loop, "Array Index")
+    start = get_at(fn, fn.get("ChoiceStart"), i)
+    count = get_at(fn, fn.get("ChoiceCount"), i)
+    roll = fn.f(M + "RandomIntegerInRange", Min=0, Max=fn.f(M + "Subtract_IntInt", A=count, B=1))
+    value = get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=roll))
+    fn.exec_call(COMPONENT_CLASS + ":SetChoice", self_=look, Code=other_get(fn, look, "LookCode", COMPONENT_CLASS),
+                 Choice=out(loop, "Array Element"), Value=value)
+    fn.cur = out(loop, "Completed")
+    fn.exec_call("/Script/UMG.EditableTextBox:SetText", self_=fn.get("CodeBox"),
+                 InText=text_of(fn, other_get(fn, look, "LookCode", COMPONENT_CLASS)))
+    fn.exec_call(me + "Apply")
+    fn.finish()
+    BP.compile_blueprint(wbp)
 
     # #2348 PreviewOuter(On): while the menu is open the own mirror figure wears the chosen outer layer (src/main.js
     # Ghost.outerPreview → stepOuter's preview). It looks the figure up as SelfAvatar does but makes none (also from Destruct).
@@ -2480,7 +2738,7 @@ def build_menu(parts, data):
         raise RuntimeError("WBP_LundenLookMenu: no Construct event")
     cur, x, y = BP.find_then_pin(construct), 300, 400
     BP.compile_blueprint(wbp)
-    for button, call in (("BtnPrev", "Prev"), ("BtnNext", "Next"), ("BtnApply", "Apply"), ("BtnClose", "Done"),
+    for button, call in (("BtnRandom", "RandomLook"), ("BtnReset", "ResetOlof"), ("BtnPrev", "Prev"), ("BtnNext", "Next"), ("BtnApply", "Apply"), ("BtnClose", "Done"),
                          ("BtnPartPrev", "PartPrev"), ("BtnPartNext", "PartNext"), ("BtnValuePrev", "ValuePrev"), ("BtnValueNext", "ValueNext"),
                          ("BtnPartText", "PartNext"), ("BtnValueText", "ValueNext")):
         widget = out(ed.add_get_member_variable_node(button, ""), button)
@@ -2502,7 +2760,10 @@ def build_menu(parts, data):
         x, y = x + 300, y + 250
         BP.compile_blueprint(wbp)
     refresh = ed.add_call_function_node(me + "Refresh")
-    link(cur, BP.find_execute_pin(refresh))
+    setup = ed.add_call_function_node(me + "SetupLook")
+    BP.set_node_pos(setup, u.IntPoint(x - 300, 240))
+    link(cur, BP.find_execute_pin(setup))
+    link(BP.find_then_pin(setup), BP.find_execute_pin(refresh))
     # #2348: the chosen outer layer on the mirror figure while the menu is open, off again when it closes
     preview = ed.add_call_function_node(me + "PreviewOuter")
     BP.set_node_pos(preview, u.IntPoint(x + 300, 0))
@@ -2520,6 +2781,8 @@ def build_menu(parts, data):
     default.set_editor_property("Presets", [smp["code"] for smp in parts["samples"]])
     for key, value in choice_defaults(data).items():
         default.set_editor_property(key, value)
+        if key in restricted:
+            default.set_editor_property("Free" + key, [v for v, c in zip(value, data["choices"]) if c["key"] not in FIXED_CHOICES])
     ASSETS.set_metadata_tag(wbp, "Lunden.MenuTree", MENU_TREE)
     return wbp
 
@@ -2541,7 +2804,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_portrait.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_portrait.olof_portrait.__file__).read_bytes().replace(b"\r\n", b"\n"),
-                 (REPO / "models/olof-portrait-desktop.glb").read_bytes(),
+                 (REPO / "models/olof-portrait-desktop.glb").read_bytes(), avatar_portrait.WEB_ATLAS.read_bytes(),
                  Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(mirror_glass.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
@@ -2572,7 +2835,7 @@ def main(argv):
     social = json.loads(social_text)  # #2672
     spec = spec_hash(data_text, parts_text, life_text, social_text)
     assets = [COMPONENT, MATERIAL, LENS_MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
-    portraits = [avatar_portrait.MESH, avatar_portrait.TEXTURE, avatar_portrait.SKIN, avatar_portrait.PLAIN]
+    portraits = avatar_portrait.PACKAGES
     assets += portraits
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
@@ -2581,11 +2844,12 @@ def main(argv):
             raise RuntimeError(f"Build the existing avatar before importing the portrait: {missing}")
         mat = avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life, social["kiss"])
         import_pieces(parts, mat)
-        avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb)
+        avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb, parts)
         bp = build_component(data, parts, life, social)
+        build_menu(parts, data)
         ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
-        for path in [MATERIAL, COMPONENT] + [PIECES + "/" + piece["name"] for piece in parts["pieces"]]:
-            if not ASSETS.save_asset(path, only_if_is_dirty=path not in (MATERIAL, COMPONENT)):
+        for path in [MATERIAL, COMPONENT, MENU, LOOK_SKELETON] + [PIECES + "/" + piece["name"] for piece in parts["pieces"]]:
+            if not ASSETS.save_asset(path, only_if_is_dirty=path not in (MATERIAL, COMPONENT, MENU)):
                 raise RuntimeError("Could not save " + path)
         u.log("LUNDEN_AVATAR_PORTRAIT_BUILD_OK")
         return
@@ -2627,7 +2891,7 @@ def main(argv):
             saves += [(MATERIAL, False), (LENS_MATERIAL, False), (avatar_life.PUFF_MATERIAL, False)]
         if "--pieces-only" in partial:  # only the pieces' GLBs changed (their data), the rest of the looks as it is
             import_pieces(parts, ASSETS.load_asset(MATERIAL))
-            avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb)
+            avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb, parts)
             # (only the imported pieces are dirty: the others stay as committed, without their LFS locks)
             saves += [(PIECES + "/" + p["name"], True) for p in parts["pieces"]]
         if "--choices-only" in partial:  # the component's code functions and the look menu, from the existing pieces
@@ -2655,7 +2919,7 @@ def main(argv):
         return
     mat = build_material(life, social)
     import_pieces(parts, mat)
-    avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb)
+    avatar_portrait.install(GLB_DIR, ASSETS.load_asset(LOOK_SKELETON), import_glb, parts)
     core = ASSETS.load_asset(PIECES + "/" + parts["core"])
     build_ik_rig(core)
     rtg = build_retargeter(core)

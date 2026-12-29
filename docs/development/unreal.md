@@ -280,7 +280,9 @@ tools/unreal-engine/python/build_rifle.py     (#3069) the AK-47 in the NORDLI ch
                                    fires, held it fires automatically, empty it reloads and drops the magazine, holes and the target;
                                    build after build_interaction.py and build_nerf.py, before build_hand.py. Content/Lunden/Rifle is versioned
 tools/unreal-engine/tests/test_rifle.py       PIE: the rifle in the shut drawer, E opens and takes, one shot makes a hole, held it fires at
-                                   RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts; Saved/Rifle3069
+                                   RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts. With RHI,
+                                   Saved/Rifle3069 has flash.png at default strength and flash-before.png at the old FlashGlow of 4 (#3253).
+                                   Both use the same camera at 13:00 before recoil. Only the test holds the 45 ms flash for a photo.
 tools/unreal-engine/export-secretary.js       (#3285) the secretary's flap and its seven drawers as storage rows, their eleven trinkets as carry
                                    things kept in a riding slot of their drawer (one store per drawer, `needsOpen`); #3352: the owl and
                                    the cactus on top as carry things, the flap's `blocks`, `secretaryThingIds` (the shared t<i>)
@@ -786,6 +788,26 @@ itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billia
 (`dishwasher_audio.build`) because `build_indoor_cats.py` plays its pling long before `build_dishwasher.py` can run
 (#3339; `check-import.test.mjs` checks this order for generated sounds). Load such assets so that a missing one stops the builder; a
 `load_asset` of a path that does not exist only logs an error, and the step then fails after it has saved its stamp.
+
+#3405: a versioned Blueprint can already be current when the generated files it reads are missing. The hand step
+runs `python/generated_dependencies.py` before the builder survey on every full sync, including `-AllBuilders`.
+It restores missing entries in `generated-dependencies.json` using the asset generators for the task pictures and
+sounds, dishwashing sound, pony breath and saber smoke. It leaves the versioned owners alone. The first final check
+loads these packages from disk, including under `-ChecksOnly`. The release gate checks for missing or empty files
+again in case something was removed after sync.
+
+To reproduce the loss, use a separate Windows checkout with its LFS assets and current export, before the first
+full sync. The following commands run from `tools/unreal-engine` in PowerShell. The first check must fail and
+leave the missing files absent. The repair prints `restored=12` on a clean copy. The reference test in a new
+editor must find 13 references to 12 packages. The second repair prints `restored=0` and leaves timestamps unchanged.
+For the full pipeline, substitute `./sync-import.ps1` for the two repair commands.
+
+```powershell
+./run-python.ps1 python/generated_dependencies.py --check
+./run-python.ps1 python/generated_dependencies.py
+./run-python.ps1 tests/check_generated_dependencies.py
+./run-python.ps1 python/generated_dependencies.py
+```
 
 A versioned Blueprint (the shared room, the hand) can also read a member that a later step's generated class does not
 have yet in a warm clone, such as the shared room's `Cheat` on an older spider suit. #2867's recheck cannot pass then.
@@ -3032,7 +3054,9 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
   never overwrite each other. `GetLookCode` gives the session's start look where the web's `sessionStartLook` picks one
   other than the saved look (decided at the first call of a session and kept on the controller's `BPC_LundenSave`);
-  `SetLookCode` ends it, so a look edit holds, and the saved look is never changed by it (#2837). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
+  starting play leaves the saved look untouched (#2837). Entering a matching name during play also applies the
+  seasonal look. `SetLookCode` keeps edits for the session, enforces the named portrait and saves the result
+  without the portrait marker (#3401). `LoadSave()` always returns a save: a missing or unreadable slot becomes a new save with
   a new id, written at once. Settings are strings under keys the owning area chooses (for example
   `mouse.sensitivity`); convert numbers with the string conversion nodes. `NewPlayerId()` makes a lower-case
   8-4-4-4-12 id like the web's.
@@ -6048,9 +6072,24 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 `capture-avatar-looks.cjs`, `tests/test_avatar_looks.py`, `tests/capture_avatar_looks.py` and the `Look` row of
 `avatar-extensions.json`.
 
+- **Player portraits (#3399).** `avatar-portrait.mjs` fits the web head and accessories to the same skeleton.
+  The packed `w` tag stores both the face and the original width step. `FaceStep` applies a preset only when
+  shaping the mesh. The 11 template deltas use age, build and gender, independently of skin colour.
+  `WearPortrait` assigns both material slots on every change, including switches to and from Olof.
+  `ShapeLook` sets the iris, lip and skin colours, the atlas tile, reflection and strength, and the same
+  skin variation and makeup controls as the body. See [measurements and codes](../verification/3399/geometry.md).
+  For a rebuild, regenerate `avatar-looks.json` first. Run `node tools/unreal-engine/avatar-parts.mjs --out DIR`
+  and `node tools/unreal-engine/export-avatar-skin.mjs DIR` (Playwright, Chromium) with `DIR` pointing to the
+  editor project's `Saved/avatar-parts`. The latter decodes the desktop WebP into a linear mask for Interchange.
+  Lock changed pieces, portraits, materials, textures, skeleton, component, menu and save packages.
+  Run `build_save.py` before `build_avatar_looks.py --portrait-only`. Run `test_avatar_looks`,
+  `test_session_start_look` (with RHI for the six paired views under `Saved/SessionStartLook2837`) and `test_olof`.
 - **Olof's portrait (#3324).** The driver's seasonal codes and the matching player's session look end in `s9`.
-  Mirrors and peers keep that tag. A change to a facial feature removes it. `SetLookCode` leaves it out of the
-  save. `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
+  Mirrors and peers keep that tag. For a case-insensitive “olof” substring (#3401), `WBP_LundenLookMenu`
+  offers the 23 editable fields, shuffle and a seasonal reset. `BFL_LundenSave.KeepOlofFace` enforces the
+  portrait even for a pasted code or preset. Other names keep all 51 choices. To rebuild this change run
+  `build_save.py` followed by `build_avatar_looks.py --choices-only`. See [the mirror test](../verification/3401/README.md).
+  `olof_portrait.py` converts the desktop GLB to the existing skeleton, and `python/avatar_portrait.py`
   installs the texture and vertex-colour materials. `WearPortrait` follows the figure's pose and collapses the
   procedural head triangles in the look material, keeping the clothing and glasses. `PushLifeMaterial` drives
   speech, smile, blink and gaze. To update a built project, run `build_avatar_looks.py --portrait-only`,
@@ -6059,18 +6098,20 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 
 - **The code, bit for bit.** `avatar-looks.mjs` imports `src/config.js` and writes `avatar-looks.json`: the digit
   ranges, the extension tags in the encoder's order (the wire tags `d`, `s` are read, never written) and a field table
-  (digit or tag, multiplier, radix, value when absent; 55 fields), checked against the web's own `decodeAvatarLook` /
-  `encodeAvatarLook` for 4000 random looks, 16 fixed samples and 16 malformed codes. `BPC_LundenLook` keeps the digits
+  (digit or tag, multiplier, radix, value when absent; 56 fields), checked against the web's own `decodeAvatarLook` /
+  `encodeAvatarLook` for 4000 random looks, 16 fixed samples, 34 boundary cases and 14 compact codes.
+  For extensions longer than 60 characters the encoder packs several controls into shared tags on a copy
+  of the tag map. Parsing expands these before any edit, including Olof's face lock. `BPC_LundenLook` keeps the digits
   and the raw tag values, so `ParseLook` + `EncodeLook` give the web's re-encoding exactly (a 7-digit code gains `00`);
   `LookField(Name)` reads one field. Exact for every code a web client writes; a hand-written extension the web's
   decoder would normalise (a zero or out-of-range tag value) is kept as written.
 - **The web's own figure, in pieces.** `avatar-parts.mjs` runs the web's figure builder (`avatarModelGeometry`, three.js
-  in Node) for 735 looks and records every part it merges (a loader hook wraps `mergeGeometries`; nothing in `src/`
+  in Node) for 809 looks and records every part it merges (a loader hook wraps `mergeGeometries`; nothing in `src/`
   changes). A part's rule is the set of looks it is built for (style, sleeves, gender, facial hair and its cut, trouser
   and top model, shoe model, socks), found from every pair of choices plus a counter-check of each value a part was not
-  seen with, and verified to reproduce the builder's part list for all 735 looks; the accessory a vertex shader keeps
+  seen with, and verified to reproduce the builder's part list for all 809 looks; the accessory a vertex shader keeps
   (glasses, earrings, hat, headphones, necklace, ring, bracelet, watch) mirrors `faceShape` in `src/avatar.js`.
-  Parts with one rule form a piece: 97 GLBs (164k vertices, 14 MB) on the bones and bind of `models/avatar-rigged.glb`,
+  Parts with one rule form a piece: 103 GLBs (181,938 vertices) on the bones and bind of `models/avatar-rigged.glb`,
   UV0 = (colour region, shade), UV1/UV2 = a fixed colour. `avatar-parts.json` keeps the rules, the GLB hashes and,
   per sample, the web's pieces, region colours (read back from the builder's output), scale and bind-pose height.
 - **Assets.** `BP_LundenMirror`, `M_LundenMirror`, `WBP_LundenLookMenu`, `Level_LundenMirror`, `Pieces/SKM_LundenLookPiece_NNN` on `SK_LundenLook` (the looks' own skeleton: `Rig/Web/` stays
@@ -6087,11 +6128,11 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
 - **The player's own figure, the menu and the save.** `SelfAvatar()` (in `BP_LundenMirror` and the menu) finds or
   makes the player's `BP_LundenAvatar`: its `Look.CaptureOnly` makes the figure (and the hidden Body) visible to scene
   captures only, so the first-person view never sees it; no collision; it wears `BFL_LundenSave.GetLookCode()` (#2288),
-  or the samples' plain look `012340100` without one (*assumption*: the web seeds a missing look from the player's
-  name or id). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
+  seeded from the name for a new player. A rename updates an unsaved appearance in the mirror (#3399). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
   `WBP_LundenLookMenu`: a code field (a pasted web code works), Föregående/Nästa through the 16 sample looks,
-  **Använd koden** (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it; an invalid code
-  changes nothing) and **Klar**. Under the code box two rows step through the **choices** (#2670): `‹ Del ›` (for
+  **Slumpa** for the editable choices, **Återställ till Olof** for a matching name, **Använd koden**
+  (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it, reapplying the portrait
+  when needed) and **Klar**. An invalid code changes nothing. Under the code box two rows step through the **choices** (#2670): `‹ Del ›` (for
   example "Hår – Frisyr") and `‹ Värde ›` (for example "Långt (2 av 5)"); clicking the words steps forward too. See
   [Avatars: look choices (#2670)](#avatars-look-choices-2670). The web's sliders and colour pickers themselves are not
   ported.

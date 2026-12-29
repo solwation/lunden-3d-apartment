@@ -82,7 +82,7 @@ FLAG = "Lunden.Rifle"
 TAG = "rifle:3069"
 ITEM = "furn_rifle"
 FRONT_DEPTH = 3.0  # cm of the drawer's own E box kept at its front (export-scene.js frontDepth 0.03 for the drawers with things)
-FLASH_GLOW = 4.0  # the flash's emissive scale (the web's additive MeshBasicMaterial at 1; *guess*: Unreal's daylight exposure dims 1)
+FLASH_GLOW = 256.0  # #3253: keep the star's tips and white centre visible in daylight (test_rifle at 13:00)
 SHOT_PASSES = 3  # traces past Höje å's surface per shot (the web's ray test leaves the water out)
 FLOOR_PROBE = 400.0  # cm below a dropped magazine its floor is looked for (the web takes the level's floor)
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
@@ -337,7 +337,9 @@ def materials(C, stamp):
         times = expr(m, u.MaterialExpressionMultiply, -400, 0)
         MEL.connect_material_expressions(sample, "RGB", times, "A")
         MEL.connect_material_expressions(sample, "A", times, "B")
-        glow = expr(m, u.MaterialExpressionMultiply, -200, 0, const_b=FLASH_GLOW)
+        strength = expr(m, u.MaterialExpressionScalarParameter, -400, 200, parameter_name="FlashGlow", default_value=FLASH_GLOW)
+        glow = expr(m, u.MaterialExpressionMultiply, -200, 0)
+        MEL.connect_material_expressions(strength, "", glow, "B")
         MEL.connect_material_expressions(times, "", glow, "A")
         wire(glow, u.MaterialProperty.MP_EMISSIVE_COLOR)
         MEL.recompile_material(m)

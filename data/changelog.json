@@ -1,4 +1,10 @@
 [
+  {"id": 2479, "date": "2026-12-29", "platform": "unreal", "group": "nerf", "text": "Nu syns den vitgula flamman vid gevärets mynning tydligare i dagsljus.", "issues": [3095, 3253]},
+  {"id": 2478, "date": "2026-12-29", "platform": "unreal", "text": "Din förra figur skymmer inte längre sikten när du startar om spelet direkt.", "group": "avatars", "issues": [3406]},
+  {"id": 2477, "date": "2026-12-29", "platform": "unreal", "text": "I Windowsversion 0.2.31 kan du simma och dyka längs hela Höje å och få bonuspoäng för nya medaljnivåer.", "issues": [3392]},
+  {"id": 2476, "date": "2026-12-29", "platform": "unreal", "text": "I spegeln kan du välja samma ansikten som på webben. Dina sparade utseendekoder fungerar också med de nya ansiktena.", "group": "avatars", "issues": [3399]},
+  {"id": 2475, "date": "2026-12-29", "text": "På mobiler använder spelet mindre grafikminne, så att det ska krascha mer sällan på iPhone.", "issues": [3404]},
+  {"id": 2474, "date": "2026-12-29", "text": "Spelarna har fått egna ansikten med fler huddetaljer. I spegeln kan du välja ansikte och finjustera dragen.", "group": "avatars", "issues": [3396, 3397, 3398]},
   {"id": 2473, "date": "2026-12-29", "text": "Heter du Olof behåller du alltid Olofs ansikte i spegeln, och du kan återställa hela figuren till Olof.", "group": "avatars", "issues": [3401]},
   {"id": 2472, "date": "2026-12-29", "text": "Minikartan är borttagen och på webben får statistiken hela bredden igen.", "issues": [3400]},
   {"id": 2471, "date": "2026-12-29", "text": "Nu ser du kartan bredvid statistiken även när du rullar i listan.", "issues": [3394]},

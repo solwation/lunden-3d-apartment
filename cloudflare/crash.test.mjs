@@ -214,13 +214,13 @@ test('GET /crash/public shows a layout report\'s measures', async () => {
 test('v2 context episodes survive retries and public grouping; bounded history is whitelisted', async () => {
   const env = { LUNDEN: kv(), ADMIN_TOKEN: 'tok' };
   const sample = { up: 4, frame: 10, q: 0, px: 0.6, fps: 20, geo: 2, tex: 3, prog: 4,
-    calls: 5, tris: 6, sourceTexMB: 7, jsMB: 8, lagMs: 250, sh: 9, shHold: 4, phase: 'done', gl: 'ok',
+    calls: 5, tris: 6, sourceTexMB: 7, bufMB: 110, jsMB: 8, lagMs: 250, sh: 9, shHold: 4, phase: 'done', gl: 'ok',
     secret: 'must-not-leak', pid: 'private', ua: 'private', nested: { private: true } };
   const report = (episode, kind) => ({ v: 2, typ: 'fel', kind, pid: 'private-phone', sid: 'private-tab',
     sig: `fel:${kind}:private-tab:${episode}`, ts: 1777777777123,
     context: { episode, lossUp: 25, durationMs: kind.endsWith('restored') ? 300 : null, status: '<lost>', missingLoss: false, secret: 'private' },
     snap: { up: 25, phase: 'done', frame: 120, buffer: [512, 256], maxTextureSize: 512, hidden: 0, standalone: 1,
-      history: Array.from({ length: 20 }, () => sample), gpuMB: { tex: 7, total: 8, basis: 'source-images', complete: true, textureAgeSec: 2 } } });
+      history: Array.from({ length: 20 }, () => sample), gpuMB: { tex: 7, buffers: 111.5, total: 8, basis: 'source-images', complete: true, textureAgeSec: 2 } } });
   for (const episode of [1, 2]) for (const kind of ['webglcontextlost', 'webglcontextrestored']) {
     const r = report(episode, kind);
     assert.equal((await post(env, r, 'v2-test')).status, 200);
@@ -237,6 +237,7 @@ test('v2 context episodes survive retries and public grouping; bounded history i
   assert.deepEqual([restored.state.history[0].sh, restored.state.history[0].shHold], [9, 4], 'shadow redraw counts are public numbers (#1100)');
   assert.equal(restored.state.gpuMB.basis, 'source-images');
   assert.equal(restored.state.gpuMB.complete, false, 'never accept a claim of complete GPU accounting');
+  assert.deepEqual([restored.state.gpuMB.buffers, restored.state.history[0].bufMB], [111.5, 110], 'geometry buffers are public numbers (#3404)');
   assert.equal(restored.state.standalone, 1);
   assert.deepEqual(restored.state.buffer, [512, 256]);
   const text = JSON.stringify(rows);

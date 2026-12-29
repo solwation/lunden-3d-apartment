@@ -21,7 +21,7 @@ const kit = require('./testkit.cjs');
       });
       assert.deepEqual(portraits, [], 'hidden figures load no portrait');
       await page.evaluate(() => H.draw('front'));
-      await page.waitForFunction(() => H.avatars.slice(1).every(a => a.portrait));
+      await page.waitForFunction(() => H.avatars.every(a => a.portrait), null, {timeout:90000});
       const result = await page.evaluate(async () => {
         const { updatePortrait } = await import('/src/olofportrait.js');
         const [other, a, b] = H.avatars;
@@ -41,7 +41,7 @@ const kit = require('./testkit.cjs');
         const ray = new H.T.Raycaster(origin, direction);
         const hits = () => ray.intersectObject(a.mesh, false).map(h => h.face.a);
         const visibleHits = hits();
-        const ordinaryIntact = () => !other.portrait && other.mesh.geometry.index === originalIndex &&
+        const ordinaryIntact = () => other.portrait.face !== face && other.mesh.geometry.index === other.portrait.bodyIndex &&
           other.mesh.geometry.attributes.position === a.mesh.geometry.attributes.position;
         const before = ordinaryIntact();
         a.setSuit(true);

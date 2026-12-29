@@ -1366,6 +1366,7 @@ function makeMaterial(rim, headProjection) {
   Object.assign(u, beardUniforms()); // #2051
   Object.assign(u, curlUniforms()); // #2054
   Object.assign(u, shortHairUniforms()); // #2055
+  u.uOlofHead = { value: 0 };
   u.uSharedHead = { value: 0 }; // #3397: only the fitted head and its neck use the new lighting
   Object.assign(u, skinVarUniforms()); // #2111
   Object.assign(u, ageUniforms()); // #2155
@@ -1386,13 +1387,19 @@ function makeMaterial(rim, headProjection) {
     const skin = avatarSkinGLSL({ head: bindAt('head'), hand: bindAt('handL'), part: FACE_PART, nose: NOSE_SKIN }); // #2032 (#2048: the nose's own skin)
     const hand = handFragmentGLSL({ bindL: bindAt('handL'), bindR: bindAt('handR'), part: FACE_PART }); // #2106
     sh.vertexShader = sh.vertexShader.replace('#include <skinbase_vertex>', fix.base).replace('#include <skinnormal_vertex>', fix.normal).replace('#include <skinning_vertex>', fix.skin)
-      .replace('#include <common>', '#include <common>\nattribute float region; attribute float suitRole; varying float vSuitRole; attribute float noseBlend; varying float vNose; varying vec2 vSurface; attribute vec4 armPump; uniform float uPump; varying vec3 vSuitAt; attribute float bare; varying float vBare; varying float vRing; attribute float mouth; uniform float uMouth; attribute float pucker; uniform float uKiss;\n' + WET_DECL + '\n' + FACE_SHAPE_DECL() + '\n' + fix.decl + '\n' + EYE_VDECL + '\n' + makeupDecl() + '\n' + FLY_VDECL + '\n' + CHEST_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float region; attribute float suitRole; varying float vSuitRole; attribute float noseBlend; varying float vNose; varying vec2 vSurface; attribute vec4 armPump; uniform float uPump, uSharedHead, uOlofHead; varying vec3 vSuitAt; attribute float bare; varying float vBare; varying float vRing; attribute float mouth; uniform float uMouth; attribute float pucker; uniform float uKiss;\n' + WET_DECL + '\n' + FACE_SHAPE_DECL() + '\n' + fix.decl + '\n' + EYE_VDECL + '\n' + makeupDecl() + '\n' + FLY_VDECL + '\n' + CHEST_DECL)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
 ${noseNormalGLSL(bindAt('head'), FACE_PART.head)}
-float pumpF = 1.0 + uPump * ${GYM_PUMP.circumference} * armPump.z;
-float pumpD = uPump * ${GYM_PUMP.circumference} * armPump.w;
+float pumpF = 1.0 + (suitRole == 2.0 ? 0.0 : uPump) * ${GYM_PUMP.circumference} * armPump.z;
+float pumpD = (suitRole == 2.0 ? 0.0 : uPump) * ${GYM_PUMP.circumference} * armPump.w;
 objectNormal = normalize(vec3(objectNormal.x / pumpF, objectNormal.y - pumpD / pumpF * dot(position.xz - armPump.xy, objectNormal.xz), objectNormal.z / pumpF));`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.xz = armPump.xy + (transformed.xz - armPump.xy) * (1.0 + uPump * ${GYM_PUMP.circumference} * armPump.z);\nvSuitRole = suitRole; ${wetVertex()} vSurface = vec2(region, facePart); vNose = noseBlend; vSuitAt = position; vBare = bare; vRing = step(${FACE_PART.ring}.0 - 0.5, facePart) * step(facePart, ${FACE_PART.watchStrap}.0 - 0.5); // (#1334: the rings, bracelets and watch cases are metal)\n${faceShape()}${swayShader()}${chestGLSL()}\n${flyBind(FACE_PART, bindAt('head').add(new THREE.Vector3(...HAIR.centre)))}\ntransformed.x *= 1.0 - uKiss * pucker * ${KISS.narrow.toFixed(5)};\ntransformed.z += uKiss * pucker * ${KISS.pucker.toFixed(5)};\ntransformed.y -= uMouth * mouth * ${MOUTH.drop.toFixed(5)}; // #1122: the jaw while talking`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nif (suitRole != 2.0) transformed.xz = armPump.xy + (transformed.xz - armPump.xy) * (1.0 + uPump * ${GYM_PUMP.circumference} * armPump.z);\nvSuitRole = suitRole; ${wetVertex()} vSurface = vec2(region, facePart); vNose = noseBlend; vSuitAt = position; vBare = bare; vRing = step(${FACE_PART.ring}.0 - 0.5, facePart) * step(facePart, ${FACE_PART.watchStrap}.0 - 0.5); // (#1334: the rings, bracelets and watch cases are metal)\nif (uSharedHead > 0.5 && suitRole == 2.0 && armPump.w == 1.0) transformed = armPump.xyz + vec3(0., uNeck, 0.); else { ${faceShape()} }
+if (uOlofHead > .5 && ((facePart >= ${FACE_PART.rimRound}. && facePart <= ${FACE_PART.specs}.) || facePart == ${FACE_PART.lens}. || (facePart >= ${FACE_PART.lensRound}. && facePart <= ${FACE_PART.aviator}.))) {
+  float front = smoothstep(.03, .112, position.z);
+  transformed.y -= .004 * front;
+  transformed.z -= .021;
+}
+${swayShader()}${chestGLSL()}\n${flyBind(FACE_PART, bindAt('head').add(new THREE.Vector3(...HAIR.centre)))}\ntransformed.x *= 1.0 - uKiss * pucker * ${KISS.narrow.toFixed(5)};\ntransformed.z += uKiss * pucker * ${KISS.pucker.toFixed(5)};\ntransformed.y -= uMouth * mouth * ${MOUTH.drop.toFixed(5)}; // #1122: the jaw while talking`);
     sh.vertexShader = faceExprShader(sh.vertexShader, { hb: bindAt('head'), chinY: CHIN_Y, P: FACE_PART }); // #2031
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${SKIRT_VDECL}`).replace('#include <skinning_vertex>', `${skirtGLSL({ hipY: bindAt('hips').y })}\n#include <skinning_vertex>`); // #2157: the skirt's drape and hem sway, before the build's offsets
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${BUILD_DECL}`).replace('#include <skinning_vertex>', `${buildGLSL()}\n#include <skinning_vertex>`); // #2141: after the face shape and breathing, before skinning
@@ -1919,8 +1926,8 @@ export class Avatar {
         if (gltf) this.setupRigged(gltf);
       }).catch(() => {});
     }
-    if (typeof window !== 'undefined' && (lk.olofPortrait || new URLSearchParams(window.location?.search).has('heads'))) {
-      preparePortrait(this, portraitParts, FACE.eye.at[1]);
+    if (typeof window !== 'undefined') {
+      preparePortrait(this, portraitParts, FACE.eye.at[1], bindAt('head').y, FACE_PART);
     }
   }
 

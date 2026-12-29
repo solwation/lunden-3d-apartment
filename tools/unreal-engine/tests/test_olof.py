@@ -105,12 +105,17 @@ def olof_test():
         for _ in range(40):
             car.call_method("Place")
     try:
+        # A partial world rebuild can leave the car mesh without its driver.
+        # Avoid waiting through the full driving-test timeout for an absent actor.
         LEVELS.editor_request_begin_play()
+        start_limit = time.monotonic() + 90
         while True:
             game = EDITOR.get_game_world()
             pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
             if pawn and u.GameplayStatics.get_all_actors_with_tag(game, "car:olof-driver"):
                 break
+            if pawn and time.monotonic() > start_limit:
+                raise RuntimeError("Missing car:olof-driver on L_Lunden. Run build_car.py after build_interaction.py")
             yield from wait("starting the ordinary map")
         controller = pawn.get_controller()
         car, = u.GameplayStatics.get_all_actors_with_tag(game, "car:controller")

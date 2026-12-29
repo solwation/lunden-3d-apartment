@@ -1,0 +1,99 @@
+{
+  "profile": "mobile",
+  "viewport": {
+    "width": 852,
+    "height": 393
+  },
+  "game": "https://solwation.github.io/lunden-3d-apartment/?splash&cloud=&mp=0&time=12&month=7&freeze&weather=clear",
+  "visits": [
+    {
+      "restart": false,
+      "browser": "156.0.8078.4",
+      "stamp": {
+        "version": "6c75d95",
+        "content": "5cfa9316d9d7",
+        "built": "2026-12-29T09:00:53Z"
+      },
+      "client": {
+        "BUILD": "6c75d95",
+        "CONTENT": "5cfa9316d9d7",
+        "cloud": false,
+        "warm": "done",
+        "phone": true
+      }
+    },
+    {
+      "restart": true,
+      "browser": "156.0.8078.4",
+      "stamp": {
+        "version": "6c75d95",
+        "content": "5cfa9316d9d7",
+        "built": "2026-12-29T09:00:53Z"
+      },
+      "client": {
+        "BUILD": "6c75d95",
+        "CONTENT": "5cfa9316d9d7",
+        "cloud": false,
+        "warm": "done",
+        "phone": true
+      }
+    }
+  ],
+  "errors": [],
+  "blocked": 2,
+  "start": {
+    "x": 2.875,
+    "z": -12,
+    "y": 0,
+    "yaw": 3.141592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 0,
+    "quality": 1,
+    "triangles": 840606,
+    "lost": false
+  },
+  "sound": {
+    "state": "running",
+    "muted": false,
+    "gain": 0.800000011920929,
+    "peak": 0.06804922968149185,
+    "walkPeak": 0.06804922968149185
+  },
+  "muted": {
+    "state": "running",
+    "muted": true,
+    "gain": 0.800000011920929,
+    "peak": 0.05696102976799011
+  },
+  "unmuted": {
+    "state": "running",
+    "muted": false,
+    "gain": 0.5030379891395569,
+    "peak": 0.05696102976799011
+  },
+  "statsView": {
+    "stepRow": "👣 Steg\n2\n2 m"
+  },
+  "saved": {
+    "x": 2.875,
+    "z": -9.839999999999998,
+    "y": 0,
+    "yaw": 2.916592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 2,
+    "quality": 1,
+    "triangles": 852462,
+    "lost": false
+  },
+  "restored": {
+    "x": 2.875,
+    "z": -9.839999999999998,
+    "y": 0,
+    "yaw": 2.916592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 2,
+    "quality": 1,
+    "triangles": 840554,
+    "lost": false
+  }
+}

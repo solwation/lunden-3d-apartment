@@ -37,7 +37,7 @@ async function benchmark(page,enabled) {
     const sorted=samples.slice().sort((a,b)=>a-b);
     const head = H.avatars[0].portrait;
     const headTriangles = head ? head.root.children.reduce((sum,m)=>sum+m.geometry.index.count/3,0) : 0;
-    const downloads=performance.getEntriesByType('resource').filter(e=>/avatar-head-.*bin|avatarhead(skin)?\.js|avatar-skin-.*webp|fflate\.module/.test(e.name))
+    const downloads=performance.getEntriesByType('resource').filter(e=>/avatar-head-.*bin|avatarhead(skin|fit)?\.js|avatar-skin-.*webp|fflate\.module/.test(e.name))
       .map(e=>[new URL(e.name).pathname,e.encodedBodySize]);
     return {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
       headTriangles,downloads,medianMs:(sorted[7]+sorted[8])/2,samples,frame:'640x216, eight figures, WebGL readback',gpu:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)};
@@ -94,20 +94,12 @@ if (require.main===module) (async()=>{
       const suffix = tier==='phone'?'&lowmem':'';
       const url = origin+'/tools/verify-avatar-head.html?test'+suffix;
       const stats = results[tier] = {};
-      if (!mode) {
-        const baseline = await browser.newPage();
-        await baseline.goto(url);
-        await baseline.waitForFunction(()=>window.__ready);
-        stats.before = await benchmark(baseline,false);
-        assert.equal(stats.before.downloads.some(([url])=>url.includes('avatar-head-')||url.includes('avatarhead.js')),false);
-        await baseline.close();
-      }
       const page = await browser.newPage({viewport:{width:1680,height:370}});
       const requests = [], errors = [];
       page.on('request',req=>{ if (/avatar-head-.*bin/.test(req.url())) requests.push(req.url()); });
       page.on('pageerror',err=>{errors.push(err.message);console.error(err);});
       page.on('console',msg=>{ if (['warning','error'].includes(msg.type())) console.log(msg.text().slice(0,250)); });
-      await page.goto(url+'&heads');
+      await page.goto(url);
       await page.waitForFunction(()=>window.__ready);
       await page.evaluate(async()=>{
         const { sessionStartLook } = await import('/src/olofname.js');

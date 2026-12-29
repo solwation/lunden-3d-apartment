@@ -1,13 +1,63 @@
 import { drawAvatarPreview } from './customizer.js';
+import { BUILD } from './version.js';
+import { keepOlofFace, sessionStartLook } from './olofname.js';
 import { decodeAvatarLook, avatarCodeValid } from './config.js';
+
+// A single on-demand renderer serves all cards. The 2D preview stays
+// available during loading and on devices where another context is denied.
+const CARDS = new Map(), CARD_LIMIT = 48;
+let preview, release, queue = Promise.resolve();
+function card(key,look,closeup=false) {
+  if(typeof WebGL2RenderingContext==='undefined')return;
+  if(CARDS.has(key))return CARDS.get(key);
+  const pending=queue=queue.then(async()=>{
+    if(!CARDS.has(key))return;
+    if(!preview) {
+      const {AvatarPreview}=await import(BUILD==='dev'?'./avatarpreview.js':`./avatarpreview.js?v=${encodeURIComponent(BUILD)}`);
+      preview=new AvatarPreview(document.createElement('canvas'));
+    }
+    clearTimeout(release);
+    const ok=await preview.draw(look,{closeup,card:true});
+    if(!ok)return;
+    const c=document.createElement('canvas');
+    c.width=closeup?96:108;
+    c.height=closeup?96:168;
+    const source=preview.canvas;
+    const h=closeup?source.height*.60:source.height,w=h*c.width/c.height;
+    c.getContext('2d').drawImage(source,(source.width-w)/2,(source.height-h)/2,w,h,0,0,c.width,c.height);
+    return c;
+  }).catch(()=>undefined).finally(()=>{
+    release=setTimeout(()=>{preview?.dispose();preview=null;},3000);
+  });
+  CARDS.set(key,pending);
+  if(CARDS.size>CARD_LIMIT)CARDS.delete(CARDS.keys().next().value);
+  return pending;
+}
 
 /** Reuse the avatar editor's preview; redraw only when appearance or seed changes. */
 export function drawPlayerPortrait(canvas, code, name = '') {
   if (!canvas) return;
   const key = JSON.stringify([code || '', name]);
   if (canvas.dataset.avatar === key) return;
-  drawAvatarPreview(canvas, decodeAvatarLook(code, name));
+  const look = code ? keepOlofFace(name,decodeAvatarLook(code,name)) : sessionStartLook(name,null,name);
+  drawAvatarPreview(canvas,look);
   canvas.dataset.avatar = key;
+  const finish=()=>card(key,look)?.then(image=>{
+    if(!image||canvas.dataset.avatar!==key)return;
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    canvas.dataset.rendered=key;
+  });
+  // Mirror edits can produce several new codes per second while the menu
+  // is closed. Only request the final badge when the player opens it.
+  if(canvas.id==='player-avatar' && typeof IntersectionObserver!=='undefined'){
+    canvas.pendingBadge?.disconnect();
+    canvas.pendingBadge=new IntersectionObserver((entries,observer)=>{
+      if(!entries.some(entry=>entry.isIntersecting))return;
+      observer.disconnect();
+      if(canvas.dataset.avatar===key)finish();
+    });
+    canvas.pendingBadge.observe(canvas);
+  } else finish();
 }
 
 export function renderPlayingNow(container, list) {
@@ -27,7 +77,7 @@ export function renderPlayingNow(container, list) {
 }
 
 // #1585: small head-and-shoulders thumbnails for the top lists. Each look code is drawn once with the customizer's
-// Canvas2D preview into an offscreen canvas (a bounded cache), then cropped with drawImage — 2D UI only, no WebGL.
+// Canvas2D fallback, then refreshed from the cached close-up when ready.
 // A row without a (valid) look gets a neutral silhouette, never a seeded stranger's face or a broken image.
 const THUMBS = new Map(), THUMB_CACHE = 48;
 const CROP = { x: 40, y: 10, s: 100 }; // in the 180 × 280 preview: the head (centre ≈ 90, 59) with a little shoulder
@@ -38,7 +88,13 @@ function thumbSource(code) {
   let c = THUMBS.get(code);
   if (c) { THUMBS.delete(code); THUMBS.set(code, c); return c; } // most recently used last
   c = document.createElement('canvas');
-  drawAvatarPreview(c, decodeAvatarLook(code, ''));
+  const look=decodeAvatarLook(code,'');
+  drawAvatarPreview(c,look);
+  card(code,look,true)?.then(image=>{
+    if(!image)return;
+    const k=c.width/180;
+    c.getContext('2d').drawImage(image,CROP.x*k,CROP.y*k,CROP.s*k,CROP.s*k);
+  });
   THUMBS.set(code, c);
   if (THUMBS.size > THUMB_CACHE) THUMBS.delete(THUMBS.keys().next().value);
   return c;
@@ -66,6 +122,8 @@ export function portraitThumb(code, px = 22) {
   const c = document.createElement('canvas'), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
   c.className = 'lb-face'; c.setAttribute('aria-hidden', 'true');
   c.width = c.height = Math.round(px * dpr);
-  drawPortraitThumb(c.getContext('2d'), code, 0, 0, c.width);
+  const draw=()=>drawPortraitThumb(c.getContext('2d'), code, 0, 0, c.width);
+  draw();
+  CARDS.get(code)?.then(draw);
   return c;
 }

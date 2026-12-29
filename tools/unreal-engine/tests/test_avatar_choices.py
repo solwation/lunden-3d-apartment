@@ -3,7 +3,7 @@
 1. SetChoice on a fresh BPC_LundenLook gives avatar-looks.json `choiceSamples` exactly (each edit checked in Node against
    the web customizer's own setter and encoder, avatar-looks.mjs), and ChoiceValue reads every chosen value back.
 2. Play (PIE on L_Lunden, save slot set aside by save_isolation): the Utseende menu opens through the UI's own
-   OpenExtension; from the samples' "everything at once" code, every one of the 25 choices is stepped with the menu's
+   OpenExtension; from the samples' "everything at once" code, every one of the 51 choices is stepped with the menu's
    own PartNext and ValueNext (what the › buttons call) to the sample's value. After each choice the player's figure wears exactly
    the web-checked code of that step, and the save holds it. StepPart wraps round the list. #2348: the final look's jacket
    (worn by the weather) is on the mirror figure while the menu is open, indoors too, and off takeOffDelay s after Klar.
@@ -81,7 +81,15 @@ def state(avatar):
                                                     if c.get_editor_property("skeletal_mesh_asset")]
     colours = {r: [round(v, 4) for v in (c.r, c.g, c.b)] for r in REGIONS for c in [look.get_editor_property("Colour" + r)]}
     s = look.get_editor_property("FigureScale")
-    return {"code": look.get_editor_property("LookCode"),
+    head = look.get_editor_property("PortraitMesh")
+    require(head and head.get_skeletal_mesh_asset().get_name() == PARTS["portrait"]["name"], "Missing player portrait")
+    materials = [head.get_material(i) for i in range(2)]
+    require([m.get_base_material().get_name() if m else None for m in materials] ==
+            ["M_AvatarPortraitSkin", "M_AvatarPortraitEyes"], "Portrait material fallback")
+    face = {k: [round(v, 4) for v in (c.r, c.g, c.b, c.a)] for k in ("Tile", "Skin", "Lips", "Iris")
+            for c in [materials[int(k == "Iris")].get_vector_parameter_value(k)]}
+    face["preset"] = look.get_editor_property("Face")
+    return {"code": look.get_editor_property("LookCode"), "portrait": face,
             "pieces": sorted(c.get_editor_property("skeletal_mesh_asset").get_name() for c in comps),
             "colours": colours, "scale": [round(s.x, 4), round(s.z, 4), round(look.get_editor_property("HeadScale"), 4)]}
 

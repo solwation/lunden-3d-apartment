@@ -19,7 +19,7 @@ export class AvatarPreview {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
   }
 
-  draw(look, { closeup = false, yaw = 0, grip = '' } = {}) { // #2016: `grip` shows a hand shape (avatargrip.js) in the right hand
+  draw(look, { closeup = false, yaw = 0, grip = '', card = false } = {}) { // #2016: `grip` shows a hand shape (avatargrip.js) in the right hand
     this.avatar?.object.removeFromParent();
     this.avatar?.dispose();
     const avatar = this.avatar = new Avatar(wornLook(look, true)); // #2147: the preview wears the chosen outer layer
@@ -39,6 +39,11 @@ export class AvatarPreview {
     this.camera.position.copy(target).add(new THREE.Vector3(0, 0, 4));
     this.camera.lookAt(target);
     this.camera.updateProjectionMatrix();
+    if (card) return avatar.ensurePortrait().then(()=>{
+      if (this.avatar !== avatar || !avatar.portrait) return false;
+      this.paint();
+      return true;
+    });
     avatar.portraitReady = () => { if (this.avatar === avatar) this.paint(); };
     this.paint();
   }

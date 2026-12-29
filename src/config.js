@@ -5016,7 +5016,7 @@ export const AVATAR_HAIR_GLOSS = {
 // curtain shares up to `torso[2]` with the torso bone between heights `torso` [from, to] m (it rests on the back and shoulders when the head
 // nods or turns). Budget: the head's triangles grow by at most +10 % (#2042).
 export const AVATAR_LONGHAIR = {
-  perCol: 2, rows: 8, rowPower: 0.8, overlap: 0.5, overlapAt: [0.06, 0.3], taper: [0.68, 0.86], tip: 0.1, bend: 0.5, edgeShade: 0.86,
+  perCol: 2, rows: 8, rowPower: 0.7, overlap: 0.5, overlapAt: [0.06, 0.3], taper: [0.68, 0.86], tip: 0.1, bend: 0.5, edgeShade: 0.86,
   air: [0.0012, 0.0045], outerShort: 0.018, jag: 0.03, stop: [2, 0.012], clear: 0.007, backRows: 3, torso: [-0.02, -0.14, 0.85],
   under: { length: 0.9, inset: 0.0025, rows: 4, shade: 0.74, depth: 0.012 },
   front: { n: 2, root: [71, 8], end: [52, -0.175], step: [5, -0.03], width: 0.026, rows: 8, lift: 0.0025, torso: [-0.03, -0.09] },
@@ -8213,9 +8213,44 @@ export function avatarVisualShape(name, step) {
 // the default, so an untouched look keeps only its digits. Unknown tags are skipped (newer clients may add fields), and the
 // Worker only checks the form (cloudflare/players.js cleanAvatarExt, sent as `ax` beside the digits `av` so older
 // clients keep reading `av`). `c` the eye colour (EYES), `u` a top beyond the digit (#1156), then AVATAR_SHAPE's tags.
-// (#1220: up to 24 tags; every tag at once, `u10` and the wire's `d` / `s` included, is 20 tags / 39 characters, within the 48)
+// Including the wire-only scale and build, the room accepts 28 tags and 60 characters.
 const LOOK_EXT = /^(?:[a-z][0-9]{1,3}){0,28}$/;
 export const AVATAR_LOOK_EXT_MAX = 60;
+// Only a fully accessorised look with many sliders off-centre needs this.
+// Fold triples of 0..8 sliders and accessory pairs into unused 3-digit
+// values. Keep w, height, neck, build and the session bits readable as usual.
+// The room still receives at most 60 characters; older readers skip the
+// unknown values instead of dropping the entire extension.
+const sliderGroups = ['eol', 'jbr', 'tyh'];
+function compactLookExt(ext) {
+  if (ext.length <= AVATAR_LOOK_EXT_MAX) return ext;
+  const tags = new Map(Array.from(ext.matchAll(/([a-z])(\d+)/g), ([,k,v])=>[k, Number(v)]));
+  for (const [a,b,c] of sliderGroups) {
+    if (![a,b,c].every(k=>tags.has(k))) continue;
+    tags.set(a, 100 + tags.get(a) + 9*tags.get(b) + 81*tags.get(c));
+    tags.delete(b);
+    tags.delete(c);
+  }
+  if (tags.has('g') && tags.has('x')) {
+    const g = tags.get('g');
+    tags.set('g', 100 + g%10 + 5*Math.floor(g/10) + 25*tags.get('x'));
+    tags.delete('x');
+  }
+  if (tags.has('i') && tags.has('v')) {
+    tags.set('i', 100 + 8*tags.get('i') + tags.get('v'));
+    tags.delete('v');
+  }
+  return Array.from(tags, ([tag,n])=>tag+n).join('');
+}
+function expandLookTag(raw, tag, digits) {
+  const packed = Number(digits) - 100;
+  if (packed < 0) return raw;
+  const group = sliderGroups.find(s=>s[0]===tag);
+  if (group && packed<729) return group[0]+packed%9 + group[1]+Math.floor(packed/9)%9 + group[2]+Math.floor(packed/81);
+  if (tag==='g' && packed<625) return 'g'+(packed%5 + 10*(Math.floor(packed/5)%5)) + 'x'+Math.floor(packed/25);
+  if (tag==='i' && packed>=8 && packed<88) return 'i'+Math.floor(packed/8) + 'v'+packed%8;
+  return raw;
+}
 function encodeLookExt(look) {
   let out = '';
   const eyes = Math.max(0, EYES.indexOf(look.eyes)), skinVar = skinVarCode(look); // #2111: the skin variation above the eye colour
@@ -8227,7 +8262,10 @@ function encodeLookExt(look) {
   const form = noseFormOf(look); // #2049: shares the nose size's tag, see AVATAR_NOSE_FORMS
   for (const [name, f] of Object.entries(AVATAR_SHAPE.fields)) {
     const v = look[name], ok = Number.isInteger(v) && v >= 0 && v < AVATAR_SHAPE.steps;
-    if (name === 'noseSize' && form) out += `${f.tag}${(ok ? v : AVATAR_SHAPE.mid) + 10 * form}`;
+    // #3398: w = width in the units, face in the tens. An older client
+    // skips a packed w outside its nine width steps.
+    if (name === 'headWidth' && faceOf(look)) out += `${f.tag}${(ok ? v : AVATAR_SHAPE.mid) + 10 * faceOf(look)}`;
+    else if (name === 'noseSize' && form) out += `${f.tag}${(ok ? v : AVATAR_SHAPE.mid) + 10 * form}`;
     else if (ok && v !== AVATAR_SHAPE.mid) out += `${f.tag}${v}`;
   }
   const gl = Number.isInteger(look.glasses) && look.glasses > 0 && look.glasses < AVATAR_GLASSES.names.length ? look.glasses : 0;
@@ -8286,6 +8324,7 @@ export function noseFormOf(look) {
 }
 function decodeLookExt(ext, lk) {
   if (!ext || ext.length > AVATAR_LOOK_EXT_MAX || !LOOK_EXT.test(ext)) return;
+  ext = ext.replace(/([a-z])(\d{3})/g, expandLookTag);
   for (const [, tag, digits] of ext.matchAll(/([a-z])([0-9]{1,3})/g)) {
     const v = Number(digits);
     if (tag === 'c') { // #2111: the skin variation in the eights (an old client reads only 0-7)
@@ -8342,6 +8381,13 @@ function decodeLookExt(ext, lk) {
     // #1173: wire-only seeded scale; explicit chosen cm always take precedence.
     if (tag === 's' && v === 9) { lk.olofPortrait = true; continue; } // #3324: the named player's session portrait, outside the five seeded scales
     if (tag === 's') { if (!Number.isInteger(lk.height) && v < AVATAR_SEEDED_TALL.length) lk.tall = AVATAR_SEEDED_TALL[v]; continue; }
+    if (tag === AVATAR_SHAPE.fields.headWidth.tag && v >= 10) {
+      if (v % 10 < AVATAR_SHAPE.steps && Math.floor(v / 10) < FACE_STEPS.length) {
+        lk.headWidth = v % 10;
+        lk.face = Math.floor(v / 10);
+      }
+      continue;
+    }
     if (tag === AVATAR_SHAPE.fields.noseSize.tag) { // #2049: the size in the units, the shape variant in the tens
       if (v % 10 < AVATAR_SHAPE.steps && Math.floor(v / 10) < AVATAR_NOSE_FORMS.names.length) { lk.noseSize = v % 10; lk.noseForm = Math.floor(v / 10); }
       continue;
@@ -8708,7 +8754,7 @@ export function encodeAvatarLook(look) {
   const f = Math.min(3, Math.max(0, Number(look.facial ?? look.facialHair) || 0));
   const ht = look.height;
   const cm = Number.isInteger(ht) && ht >= AVATAR_HEIGHT.min && ht <= AVATAR_HEIGHT.max ? String(ht).padStart(3, '0') : '';
-  return `${s}${t}${p}${sh}${h}${st}${sl}${g}${f}${cm}${encodeLookExt(look)}`;
+  return `${s}${t}${p}${sh}${h}${st}${sl}${g}${f}${cm}${compactLookExt(encodeLookExt(look))}`;
 }
 /** Network appearance (#1173/#1175): transmit actual build and seeded scale without migrating saved codes or
  * converting it to whole-cm proportions. Older clients ignore the optional extension tag. */
@@ -8718,9 +8764,12 @@ export function encodeAvatarWireLook(look) {
   if (look.olofPortrait) code += 's9'; // Session-only: never stored as another name’s default.
   if (Number.isInteger(look.bodyBuild)) code += `d${nearestSeededBuild(look)}`; // (#1139: older clients' nearest)
   else if (Number.isInteger(look.build) && look.build >= 0 && look.build <= 2) code += `d${look.build}`;
-  if (Number.isInteger(look.height)) return code;
-  const scale = AVATAR_SEEDED_TALL.indexOf(look.tall);
-  return scale < 0 ? code : `${code}s${scale}`;
+  if (!Number.isInteger(look.height)) {
+    const scale = AVATAR_SEEDED_TALL.indexOf(look.tall);
+    if (scale >= 0) code += `s${scale}`;
+  }
+  const { av, ax } = splitAvatarCode(code);
+  return av + compactLookExt(ax);
 }
 /** A look code split for the players' room (#1138): `av` its digits (nine, or twelve with #1136's height; every client
  * since #1136 reads them), `ax` the tagged face extension (or ''). */
@@ -8761,6 +8810,43 @@ function hash(seed) {
   let h = 2166136261;
   for (const ch of String(seed)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
   return h;
+}
+
+// #3398: eight combinations of proportions in addition to the original
+// neutral. Offsets in slider steps, shared by the fitted head and 2D fallback.
+const FACE_STEPS = [
+  {},
+  {headWidth:-2,headLength:2,jaw:-2,eyeShape:2,noseSize:2,noseWidth:-1},
+  {headWidth:2,headLength:-2,jaw:1,eyeSize:1,noseSize:-2,noseWidth:2},
+  {jaw:3,eyeShape:-2,browThick:2,noseWidth:2,headLength:1},
+  {jaw:-3,eyeSize:2,browY:2,noseWidth:-2,headWidth:1},
+  {headWidth:-1,jaw:2,browY:-2,eyeShape:2,noseSize:-1},
+  {headLength:3,jaw:1,browThick:-2,eyeSize:-1,noseWidth:1},
+  {headLength:-2,headWidth:-1,eyeShape:-2,jaw:-1,noseSize:-2},
+  {headWidth:2,jaw:-2,browY:-2,browThick:2,noseSize:1,noseWidth:2}
+];
+export const faceOf = look => Number.isInteger(look?.face) && FACE_STEPS[look.face] ? look.face : 0;
+export function faceShapeValue(look,key) {
+  const offset = FACE_STEPS[faceOf(look)][key];
+  const value = look[key];
+  if (!offset) return avatarShape(key,value);
+  const mid = AVATAR_SHAPE.mid;
+  const step = Number.isInteger(value) && value>=0 && value<AVATAR_SHAPE.steps ? value : mid;
+  return avatarShape(key, Math.max(0,Math.min(AVATAR_SHAPE.steps-1,step+offset)));
+}
+
+// Apply defaults only when the player starts afresh. A saved legacy code
+// retains its original neutral proportions even after a change of name.
+export function newPlayerLook(seed) {
+  const look = defaultAvatarLook(seed);
+  const h = hash('face:' + (seed || 'anon'));
+  look.face = 1 + h % (FACE_STEPS.length-1);
+  look.eyes = EYES[(h >>> 8) % EYES.length];
+  look.noseForm = (h >>> 12) % AVATAR_NOSE_FORMS.names.length;
+  look.age = (h >>> 16) % AVATAR_AGE.steps;
+  look.browY = 2 + (h >>> 21) % 5;
+  look.ears = 2 + (h >>> 24) % 5;
+  return look;
 }
 
 function defaultAvatarLook(seed) {

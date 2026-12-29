@@ -1,0 +1,18 @@
+{
+  "taskArt": [
+    "Tasks/Art/T_LundenTaskBoxOff",
+    "Tasks/Art/T_LundenTaskBoxOn",
+    "Tasks/Art/T_LundenTaskClipboard",
+    "Tasks/Art/T_LundenTaskFishing",
+    "Tasks/Art/T_LundenTaskHint",
+    "Tasks/Art/T_LundenTaskTick"
+  ],
+  "taskAudio": [
+    "Tasks/Audio/SW_LundenQuestPling",
+    "Tasks/Audio/SW_LundenTaskPaper",
+    "Tasks/Audio/SW_LundenTaskPling"
+  ],
+  "dishes": ["Kitchen/DishesAudio/SW_LundenDishesScrub"],
+  "pony": ["PaddockPonies/M_LundenPonyBreath"],
+  "saber": ["Saber/M_LundenSaberSmoke"]
+}

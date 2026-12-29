@@ -48,7 +48,7 @@ import { cleanHome, cleanEverything } from './cheatclean.js';
 import { buildCheatNote } from './cheatnote.js';
 import { STAIR_DAYLIGHT, REPORTS, CHEAT_NOTE, LOW_MEMORY, QUALITY, CLOUD_SHADOW, WINDOW_LIGHT, STANDARD, SHADOW_BOX, STARTUP, KITCHEN_TOWEL_MATERIAL, LIGHTING, VIEW_LOD, VIEW_NEAR, BIRDS, WET_GROUND, LEAF_LITTER } from './config.js';
 import { fetchStartupJSON } from './startuprecovery.js';
-import { lowMemory, appleTouch, recentGraphicsReload, reloadOnContextRestore, freeSceneGeometryCopies } from './lowmemory.js';
+import { lowMemory, appleTouch, recentGraphicsReload, reloadOnContextRestore, freeSceneGeometryCopies, packSceneShaderData, countBufferBytes } from './lowmemory.js';
 import { decideResourceProfile, resourceProfile, resourceProfileInfo } from './resourceprofile.js';
 import { addSceneShadowTiles, installShadowTiles } from './shadowtiles.js';
 import { addSceneCarLods, updateCarLods, carLodState } from './viewlod.js';
@@ -58,7 +58,7 @@ import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setWeatherIcon, for
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
-import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarWireLook, decodeAvatarLook, avatarBody, avatarHeightCm } from './config.js';
+import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, avatarHeightCm } from './config.js';
 import { wetEnv } from './avatarweather.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
 import { AVATAR_LIGHT, SCOOTER } from './config.js';
@@ -314,6 +314,7 @@ if (lowMemory) renderer.capabilities.maxTextureSize = Math.min(renderer.capabili
 // #1511: the startup resource profile is fixed here, before the house's first fetch/build (src/resourceprofile.js).
 decideResourceProfile(renderer.capabilities.maxTextureSize);
 const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio, 1.5, recoverGraphics ? 1 : lowMemory ? LOW_MEMORY.maxPixelRatio : Infinity);
+const bufferBytes = countBufferBytes(renderer.getContext()); // for the crash report (#3404)
 renderer.setPixelRatio(MAX_PIXEL_RATIO);
 renderer.shadowMap.enabled = !TEST;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3875,7 +3876,15 @@ const setMyLook = (lk) => { ghosts.setMyLook(lk); applyBody(lk); handLook(lk); p
 presenceAvatar = ghosts.avatarCode;
 leaderboard.renderAvatar(presenceAvatar);
 applyBody(ghosts.myLook); handLook(ghosts.myLook);
-leaderboard.onNamed = (name) => { if (nameGetsOlofLook(name)) setMyLook(resetLook(name, day.month)); }; // #3401: an anonymous player who types the name
+leaderboard.onNamed = (name) => {
+  let saved;
+  try { saved = localStorage.getItem('lunden.avatar'); } catch { /* storage blocked */ }
+  if (!saved || nameGetsOlofLook(name)) {
+    const look = resetLook(name, day.month);
+    setMyLook(look);
+    if (!saved) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(look)); } catch { /* visit-only */ } }
+  }
+};
 setupAvatarCustomizer({
   getLook: () => ghosts.myLook,
   getDefaultLook: () => resetLook(leaderboard.name, day.month),
@@ -4289,6 +4298,7 @@ const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
 detail.buildProxies(scene, things, blinds.curtains); // phone (#1540, #1545): whole furnishings, the bottles / glasses at home and each curtain seen from outside, merged; before the first upload
+packSceneShaderData(scene, renderer); // phone (#3404): colours, uv and plant wind in fewer bytes per vertex; after the merging above, before the first upload
 // #2151: glossy surfaces indoors reflect the room — a small cube-map probe per room zone, drawn at load (after the warm-up),
 // on entering a zone without a fresh map and when the light changes; never every frame (src/roomprobe.js, ROOM_PROBE).
 // The tagged materials get their env map now, before the warm-up compiles them. `&noprobe`: none at all (the old look).
@@ -4726,6 +4736,6 @@ const openPanel = () => !overlay.hidden ? 'menu' : !reading ? (lowMemory && port
   : !noteEl.hidden ? 'note' : !terminal.hidden ? 'terminal' : !tasks.modalEl.hidden ? 'tasks' : !binderEl.hidden ? 'binder'
   : clockPanel.open ? 'clock' : sonos.open ? 'sonos' : calPanel.open ? 'calendar' : blindPanel.open ? 'blind' : book.reading ? 'book'
   : viewing ? 'poster' : isAvatarCustomizerOpen() ? 'avatar' : cinema.open || computerHub.open || tvMedia.open ? 'video' : 'other';
-crashlog.attach({ renderer, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
+crashlog.attach({ renderer, bufferBytes, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
 // handle for tests/debugging (tools/touchtest.html, tools/perfcount.html)
 window.__app = { scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };

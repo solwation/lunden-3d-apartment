@@ -14,30 +14,13 @@
 // avatar-looks.json samples) and, with --out, the pieces' GLBs (build inputs for build_avatar_looks.py, not committed;
 // the JSON records their SHA-256). --check fails when the JSON no longer matches the web.
 //
-// Not carried (the web shapes them in its vertex shader, Unreal keeps the bind shape): the nose's form, the gender's
-// face form, tucking the hair under a hat, cloth. Freckles, birthmarks, uneven tone, blush, mascara, eyeliner and
-// age's folds are M_LundenLook's (#2348, `skin` and `shape.ageLook` below), and so are the top's pattern and the metal of
-// rings, bracelets and watch cases (`look` below); the clear lenses are their rim piece's second section (M_LundenLookLens).
-//
-// Face and head sliders (#2348): eye size and shape, nose size and width, ears, brow thickness and height, head width,
-// length and jaw, and the neck are morph targets too (`faceMorphs` below). Each is the web's faceShape offset for one
-// unit of its weight (a part scaled about its anchor, the head widened / lengthened from the chin, the neck raised), so
-// one morph per direction and BPC_LundenLook computes the weight from the sliders' values (`shape.face`). Exact at the
-// bind pose for one slider at a time; with several at once the web applies them one after the other (the head's
-// width also widens a scaled eye), which the sum leaves out: the product of two slider deltas, well under a millimetre.
-//
-// Body build and hair length (#2348): morph targets on every piece they move (`shapeMorphs` below), so BPC_LundenLook
-// sets them by weight from the `shape` table. Both are exact at the bind pose: the web's offsets are piecewise linear in
-// the slider (a break at the middle), so each side is one morph. The build (src/avatarbuild.js bodyOffset plus the
-// shoulder and thigh spread of spreadBones, as a bind-space shift) has a base morph per figure and a slim and a heavy
-// one; hair length (src/avatar.js faceShape, facePart hair) a long and a short one. Age is the material's (M_LundenLook). The smartphone in
-// the hand is left out.
-//
-// The nose's form and the gender's face form (#2348): src/avatarnose.js noseFormOffset and src/avatarfacegender.js
-// genderFaceOffset are linear in their weights, so a morph per nose variant and one per gender end (`NOSE_FORMS` below).
-// Exact at the bind pose with the sliders in the middle; with sliders the web applies the gender's field after their warp.
-// The hair tucked under a hat (#2348, faceShape's #1513 branch): one morph, hair_hat, as the tuck acts only above the hair's
-// centre where the length moves nothing (checked for both ends of the length).
+// #3399: avatar-portrait.mjs samples the web head, eyes, brows and fitted attachments. It emits
+// one extra skeletal mesh with two material slots and the same face shape, age and build basis as
+// the pieces. The original skull remains for the suit. Its nose and gender offsets below belong
+// to that skull. The common portrait takes its own nose width and form directly from assembleHead.
+// Body build, finger poses and drape remain bind-space morphs. The skin tables below still drive
+// spots and age on the body. The portrait also has complexion coordinates and a lid mask derived
+// from the web's liner colour. The second section of a clear rim piece remains M_LundenLookLens.
 //
 // Fingers (#2348, src/avatargrip.js): the web bends the finger capsules in its vertex shader. Here the exported bind
 // shape is the free hand (the relaxed grip with the figure's mean rest curl), and the right hand has one morph target
@@ -71,12 +54,13 @@ export async function load(url, ctx, next) {
   const text = String(r.source), from = 'const bases = new Map();';
   if (!text.includes(from)) throw new Error('avatar-parts: src/avatar.js has no ' + from);
   // #2348: the brow height's slide along the forehead (faceShape's browSlide(headFront)), from the module's own head
-  return { ...r, source: text.replace(from, 'const bases = globalThis.__avatarBases = new Map();') + '\\nexport const __browSlide = () => browSlide(headFront);' };
+  return { ...r, source: text.replace(from, 'const bases = globalThis.__avatarBases = new Map();') + '\\nexport const __browSlide = () => browSlide(headFront); export { FACE_PART };' };
 }`;
 register('data:text/javascript,' + encodeURIComponent(hooks), import.meta.url);
 globalThis.self ??= globalThis;
 const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const A = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
+const portrait = await import('./avatar-portrait.mjs');
 const G = await import(pathToFileURL(path.join(ROOT, 'src/avatargrip.js')).href);
 const { PHONE_PART } = await import(pathToFileURL(path.join(ROOT, 'src/avatarphone.js')).href);
 const BUILD = await import(pathToFileURL(path.join(ROOT, 'src/avatarbuild.js')).href);
@@ -288,7 +272,6 @@ function flyawayOf(g) {
 const isRightFinger = (g) => g.attributes.facePart.array[0] >= FINGER_PART + 10;
 
 // --- body build and hair length as morph targets (#2348) ------------------------------------------------------------------
-const HAIR_PART = 7; // src/avatar.js FACE_PART.hair
 const HEAD_BIND = OLOF.bindAt('head');
 const HL = C.AVATAR_SHAPE.fields.hairLength;
 const BUILD_LAST = C.AVATAR_BUILD.steps - 1;
@@ -307,29 +290,6 @@ function buildOffset(p, index, weight, sh) {
     o[0] += x * f * (wl - wr);
   }
   return o;
-}
-/** The hair-length offset of one hair vertex at slider value `h` (src/avatar.js faceShape's hair branch). */
-function hairOffset(pos, anc, h) {
-  const hp = anc[1] > 0.5 && anc[2] < 0.5 ? anc : pos, hb = HEAD_BIND;
-  const hy = hp[1] - hb.y - C.AVATAR_HAIR.centre[1], t = Math.min(1, Math.max(0, hy / 0.03 + 1)), lowK = 1 - t * t * (3 - 2 * t);
-  const k = (h > 1 ? 0.4 : 0.55) * (h - 1) * Math.min(1, Math.max(0, -hy / 0.3));
-  return [(hp[0] - hb.x) * k, (h - 1) * hy * lowK, (hp[2] - hb.z) * k];
-}
-/** #2348 the hair tucked under headwear (src/avatar.js faceShape's #1513 branch): the offset a hat adds to a hair vertex
- * at slider value `h`, after the length's own offset; zero without a hat. */
-function hairTuck(pos, anc, h) {
-  const hb = HEAD_BIND, hp = anc[1] > 0.5 && anc[2] < 0.5 ? anc : pos, hy = hp[1] - hb.y - C.AVATAR_HAIR.centre[1];
-  const tuck = 0.2 * smoothstep(0.02, 0.06, hy);
-  if (tuck <= 0) return [0, 0, 0];
-  const o = hairOffset(pos, anc, h), t = [pos[0] + o[0], pos[1] + o[1], pos[2] + o[2]];
-  const hc = [hb.x, hb.y + C.AVATAR_HAIR.centre[1], hb.z], hd = [t[0] - hc[0], t[1] - hc[1], t[2] - hc[2]];
-  const S = C.PVP_RIFLE_HEAD.skull, radii = S.scale.map((v) => v * S.radius), sc = [hb.x + S.centre[0], hb.y + S.centre[1], hb.z + S.centre[2]];
-  const origin = [0, 1, 2].map((c) => (hc[c] - sc[c]) / radii[c]), ray = [0, 1, 2].map((c) => hd[c] / radii[c]);
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const qa = dot(ray, ray), qb = dot(origin, ray), qc = dot(origin, origin) - 1, len = Math.max(Math.hypot(...hd), 1e-6);
-  const skin = (-qb + Math.sqrt(Math.max(0, qb * qb - qa * qc))) / Math.max(qa, 1e-6), minimum = skin + C.AVATAR_HAT.hairGap / len;
-  const k = Math.min(1, Math.max(1 - tuck, minimum)) - 1;
-  return hd.map((v) => v * k);
 }
 // #2348 the skirt / dress on the lap (src/avatarskirt.js skirtGLSL, before skinning): with a thigh's forward swing the cloth
 // narrows towards its drape target (faceAnchor), a fully flexed thigh shortens the front and, with both thighs flexed and
@@ -378,18 +338,18 @@ const BROW_SLIDE = A.__browSlide(), SF = C.AVATAR_SHAPE.fields, BROW_UNIT = SF.b
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 /** One morph per direction: [name, field a, field b or '', minus, divisor]; the weight is (a · (b or 1) − minus) / divisor
  * with the fields' values (config.js avatarShape), as faceShape uses them: uEye = (eyeSize, eyeSize · eyeShape, 1),
- * uNose = (noseSize · noseWidth, noseSize, noseSize), uEar, uBrow = (browThick, browY), uHead = (headWidth, headLength,
+ * separate noseWidth and noseSize, uEar, uBrow = (browThick, browY), uHead = (headWidth, headLength,
  * jaw) with the lower face widened by headWidth · jaw, uNeck. */
 // #2348 the nose's form (src/avatarnose.js noseFormOffset, #2049) and the gender's face form (src/avatarfacegender.js, #2142):
-// both are linear in their weights, so one morph per variant: nose_<form> for a one-unit variant (BPC_LundenLook weights it
-// by the nose size, as the web's `noseFormAt · uNose.y`), gender_m / gender_f the field at g 0 / 1 (weights 1 − g and g).
+// both are linear in their weights, so one morph per variant: nose_<form> for a one-unit variant,
+// gender_m / gender_f the field at g 0 / 1 (weights 1 − g and g).
 // The nose forms carry the web's turned normal (noseNormalTurn) as their normal delta; the gender's form turns none, as on the web.
 const NOSE_FORMS = [['nose_convex', 1], ['nose_upturned', 2], ['nose_broad', 3]], GENDER_MORPHS = ['gender_m', 'gender_f'];
 const NF = C.AVATAR_NOSE_FORMS, NM = C.AVATAR_NOSE.mask, NW_ = C.AVATAR_NOSE_WIDTH;
 const NOSE_NORMAL_BOX = [Math.max(NF.box[0], NM.x[1], NM.x[2], ...NW_.reach), Math.min(NF.box[1], NM.y[0]), Math.max(NF.box[2], NM.y[3])]; // noseNormalGLSL's
 const GENDER_KIND = { [1]: 'head', [11]: 'lip', [6]: 'brow' }; // src/avatar.js faceShape: head 0, cowlHide (lips, beard) 1, brow 2
 if (NOSE_FORMS.some(([, k]) => !NF.names[k]) || NF.names.length !== NOSE_FORMS.length + 1) throw new Error('avatar-parts: the nose forms changed');
-const FACE_MORPHS = [['face_eye_x', 'eyeSize', '', 1, 1], ['face_eye_y', 'eyeSize', 'eyeShape', 1, 1], ['face_nose_x', 'noseSize', 'noseWidth', 1, 1],
+const FACE_MORPHS = [['face_eye_x', 'eyeSize', '', 1, 1], ['face_eye_y', 'eyeSize', 'eyeShape', 1, 1], ['face_nose_x', 'noseWidth', '', 1, 1],
   ['face_nose_yz', 'noseSize', '', 1, 1], ['face_ears', 'ears', '', 1, 1], ['face_brow_size', 'browThick', '', 1, 1], ['face_brow_up', 'browY', '', 0, BROW_UNIT],
   ['head_width', 'headWidth', '', 1, 1], ['head_jaw', 'headWidth', 'jaw', 0, 1], ['head_length', 'headLength', '', 1, 1], ['neck', 'neck', '', 0, NECK_UNIT]];
 /** The face morphs' deltas of one vertex (bind position `p`, anchor `anc`, rounded facePart `fp`, the nose's height
@@ -451,15 +411,6 @@ function shapeMorphs(g, pos, nor) {
     const fp = Math.round(at.facePart.array[i]), anc = [at.faceAnchor.array[i * 3], at.faceAnchor.array[i * 3 + 1], at.faceAnchor.array[i * 3 + 2]];
     if (fp === 0 && anc[0] ** 2 + anc[1] ** 2 + anc[2] ** 2 > 0) { skirtOffsets(out, i, p, anc); checkSkirt(out, i, p, anc); } // #2348 (the skirt's vertices: a drape target)
     faceOffsets(out, i, p, anc, fp, at.noseBlend ? at.noseBlend.getX(i) : 0, [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]], outN); // #2348
-    if (fp === HAIR_PART) {
-      const long = hairOffset(p, anc, HL.max), short = hairOffset(p, anc, HL.min);
-      for (let c = 0; c < 3; c++) { out.hair_long[i * 3 + c] = long[c]; out.hair_short[i * 3 + c] = short[c]; }
-      // #2348 under a hat: the tuck acts above the hair's centre (hy > 2 cm), where the length moves nothing, so one morph
-      // serves every length (checked here at both ends)
-      const tm = hairTuck(p, anc, 1), tl = hairTuck(p, anc, HL.max), ts = hairTuck(p, anc, HL.min);
-      if ([0, 1, 2].some((c) => Math.abs(tl[c] - tm[c]) > 1e-6 || Math.abs(ts[c] - tm[c]) > 1e-6)) failures.push('hair under a hat: the tuck now depends on the length');
-      for (let c = 0; c < 3; c++) out.hair_hat[i * 3 + c] = tm[c];
-    }
   }
   return Object.assign(out, { [NORMALS]: outN });
 }
@@ -477,11 +428,11 @@ const shapeTable = {
     short: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => { const h = C.avatarShape('hairLength', k); return r6(h < 1 ? (1 - h) / (1 - HL.min) : 0); }) },
   // #2348: the face and head sliders: every field's value per step (config.js avatarShape) and each morph's rule (FACE_MORPHS)
   face: { steps: C.AVATAR_SHAPE.steps, mid: C.AVATAR_SHAPE.mid,
-    fields: [...new Set(FACE_MORPHS.flatMap((m) => [m[1], m[2]]).filter(Boolean))].map((f) => ({ field: f, values: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => r6(C.avatarVisualShape(f, k))) })),
+    fields: [...new Set(FACE_MORPHS.flatMap((m) => [m[1], m[2]]).filter(Boolean))].map((f) => ({ field: f, values: Array.from({ length: C.AVATAR_SHAPE.steps }, (_, k) => r6(f === 'neck' ? C.avatarVisualShape(f, k) : C.avatarShape(f, k))) })),
     morphs: FACE_MORPHS.map(([name, a, b, minus, div]) => ({ name, a, b, minus, div })) },
-  // #2348: the nose's form (a morph per variant, weighted by the nose size's value when the look's noseForm is its value) and
+  // #3399: the nose's form (one full morph for the chosen variant) and
   // the gender's face form (gender_m 1 − g, gender_f g, g the gender field clamped to 0 … 1, as applyFaceShape's uGender)
-  forms: { nose: { field: 'noseForm', scale: 'noseSize', morphs: NOSE_FORMS.map(([name, value]) => ({ name, value })) }, gender: { field: 'gender', morphs: GENDER_MORPHS },
+  forms: { nose: { field: 'noseForm', scale: null, morphs: NOSE_FORMS.map(([name, value]) => ({ name, value })) }, gender: { field: 'gender', morphs: GENDER_MORPHS },
     // #2348 the hair tucked under headwear: hair_hat 1 with any hat (1 … count − 1, as applyFaceShape's uHat)
     hat: { field: 'hat', count: C.AVATAR_HAT.names.length, morph: 'hair_hat' },
     // #2348 the skirt on the lap: the pose signal (src/avatarcloth.js clothSignal: the knee's offset from the thigh in the hips'
@@ -654,16 +605,23 @@ function glb(piece) {
   if (squareRims || lensFirst < geos.length) geos.sort((a, b) => isLens(a) - isLens(b) || (squareRims ? a.attributes.position.getX(0) - b.attributes.position.getX(0) : 0));
   const lensFrom = geos.slice(0, lensFirst).reduce((t, g) => t + g.attributes.position.count, 0);
   const gripped = geos.some(isRightFinger) ? GRIP_MORPHS.map((name) => ({ name: `grip_${name}`, angles: G.gripAngles(name), pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) })) : [];
-  const shaped = SHAPE_MORPHS.map((name) => ({ name, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) })); // #2348 (kept only where they move something)
+  const names = new Set(SHAPE_MORPHS);
+  for (const g of geos) for (const key of Object.keys(fits.get(g) ?? {})) if (key !== 'portrait_0') names.add(key);
+  const shaped = [...names].map((name) => ({ name, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3) })); // #2348 (kept only where they move something)
   let o = 0;
   for (const g of geos) {
     const k = g.attributes.position.count, at = g.attributes;
     const free = isFinger(g) ? bent(g, freeAngles) : { position: at.position.array, normal: at.normal.array };
-    pos.set(free.position, o * 3);
+    const fit = fits.get(g);
+    pos.set(fit?.portrait_0 ?? free.position, o * 3);
     const fly = flyawayOf(g);
     if (fly) for (let i = 0; i < k; i++) for (let c = 0; c < 3; c++) pos[(o + i) * 3 + c] += fly.offset[i * 3 + c]; nor.set(free.normal, o * 3); we.set(at.skinWeight.array, o * 4);
-    const sm = shapeMorphs(g, free.position, free.normal);
-    for (const t of shaped) { t.pos.set(sm[t.name], o * 3); t.nor.set(sm[NORMALS][t.name], o * 3); }
+    const sm = fit ?? shapeMorphs(g, free.position, free.normal);
+    for (const t of shaped) {
+      if (!sm[t.name]) continue;
+      t.pos.set(sm[t.name], o * 3);
+      if (!fit) t.nor.set(sm[NORMALS][t.name], o * 3);
+    }
     if (isRightFinger(g)) for (const t of gripped) {
       const to = bent(g, t.angles);
       for (let i = 0; i < k * 3; i++) { t.pos[o * 3 + i] = to.position[i] - free.position[i]; t.nor[o * 3 + i] = to.normal[i] - free.normal[i]; }
@@ -703,6 +661,19 @@ function glb(piece) {
   if (squareRims) {
     for (let i = 0; i < nor.length; i++) if (Math.abs(nor[i]) < 1e-10) nor[i] = 0;
   }
+  // InterchangeGenericMeshPipeline.MorphThresholdPosition = 0.015 cm.
+  // Keep the manifest in sync with what Unreal actually imports (#3399).
+  const morphs = [...gripped, ...shaped.filter(({pos}) => {
+    for (let i = 0; i < pos.length; i += 3)
+      if (pos[i] ** 2 + pos[i+1] ** 2 + pos[i+2] ** 2 > .00015 ** 2) return true;
+    return false;
+  })];
+  return writeGlb({ name: piece.name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom, morphs });
+}
+
+// The portrait and ordinary pieces share the exact rig, attribute layout,
+// morph writer and two-section import path used for the glasses.
+function writeGlb({ name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom, morphs, index, slots }) {
   const min = [0, 1, 2].map((c) => Math.min(...pos.filter((_, i) => i % 3 === c))), max = [0, 1, 2].map((c) => Math.max(...pos.filter((_, i) => i % 3 === c)));
   const chunks = [], views = [], accessors = [];
   const add = (arr, type, ctype, extra = {}) => {
@@ -716,19 +687,18 @@ function glb(piece) {
     TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126),
     TEXCOORD_3: add(uv3, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
   const bounds = (a) => ({ min: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v < t ? v : t, 0)), max: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v > t ? v : t, 0)) });
-  // #2348: a shape morph moving nothing in this piece (under a tenth of a millimetre) is left out
-  const morphs = [...gripped, ...shaped.filter((t) => t.pos.some((v) => Math.abs(v) > 1e-4))];
   const targets = morphs.map((t) => ({ POSITION: add(t.pos, 'VEC3', 5126, bounds(t.pos)), NORMAL: add(t.nor, 'VEC3', 5126) }));
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
   // #2348: a piece with clear lenses has two primitives over the same vertices (the triangle list split by index); others one, unindexed
   const range = (a, b) => Uint32Array.from({ length: b - a }, (_, i) => a + i);
-  const prims = lensFrom < n ? [{ indices: add(range(0, lensFrom), 'SCALAR', 5125), material: 0 }, { indices: add(range(lensFrom, n), 'SCALAR', 5125), material: 1 }] : [{ material: 0 }];
+  const prims = index ? [index.slice(0, lensFrom), index.slice(lensFrom)].map((ids, material) =>
+    ({ indices: add(ids, 'SCALAR', 5125), material })) : lensFrom < n ? [{ indices: add(range(0, lensFrom), 'SCALAR', 5125), material: 0 }, { indices: add(range(lensFrom, n), 'SCALAR', 5125), material: 1 }] : [{ material: 0 }];
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];
-  nodes[rootIdx] = { ...nodes[rootIdx], name: piece.name, mesh: 0, skin: 0 };
+  nodes[rootIdx] = { ...nodes[rootIdx], name, mesh: 0, skin: 0 };
   const json = { asset: { version: '2.0', generator: 'lunden avatar-parts.mjs (#2291)' }, scene: 0, scenes: [{ nodes: [rootIdx] }], nodes,
-    meshes: [{ name: piece.name, primitives: prims.map((p) => ({ attributes, ...p, ...(targets.length ? { targets } : {}) })), ...(targets.length ? { extras: { targetNames: morphs.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }],
-    materials: [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }, ...(lensFrom < n ? [{ name: 'M_LundenLookLens', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.1 } }] : [])],
+    meshes: [{ name, primitives: prims.map((p) => ({ attributes, ...p, ...(targets.length ? { targets } : {}) })), ...(targets.length ? { extras: { targetNames: morphs.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }],
+    materials: slots ? slots.map(name => ({ name })) : [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }, ...(lensFrom < n ? [{ name: 'M_LundenLookLens', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.1 } }] : [])],
     skins: [{ joints: skin.joints, inverseBindMatrices: inv, skeleton: skin.skeleton }], accessors, bufferViews: views, buffers: [{ byteLength: chunks.reduce((t, b) => t + b.length, 0) }] };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const bin = Buffer.concat(chunks), head = Buffer.alloc(12);
@@ -797,9 +767,9 @@ function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d th
   }
   if (!buildKnown) for (const name of Object.keys(morphs)) delete morphs[name];
   Object.assign(morphs, { hair_long: h > 1 ? r6((h - 1) / (HL.max - 1)) : 0, hair_short: h < 1 ? r6((1 - h) / (1 - HL.min)) : 0 });
-  for (const [name, a, b, minus, div] of FACE_MORPHS) morphs[name] = r6((C.avatarVisualShape(a, lk[a]) * (b ? C.avatarVisualShape(b, lk[b]) : 1) - minus) / div); // #2348
-  const nw = NOSE.noseFormWeights(lk), ns = C.avatarShape('noseSize', lk.noseSize); // #2348: noseFormAt · uNose.y, applyFaceShape's uGender
-  for (const [name, k] of NOSE_FORMS) morphs[name] = r6(nw[k - 1] * ns);
+  const value = k => k === 'neck' ? C.avatarVisualShape(k, lk[k]) : C.faceShapeValue(lk, k);
+  for (const [name, a, b, minus, div] of FACE_MORPHS) morphs[name] = r6((value(a) * (b ? value(b) : 1) - minus) / div);
+  for (const [name, k] of NOSE_FORMS) morphs[name] = Number(lk.noseForm === k);
   const gw = Math.min(1, Math.max(0, Number(lk.gender ?? lk.figure) || 0));
   Object.assign(morphs, { gender_m: r6(1 - gw), gender_f: r6(gw) });
   const hat = Number.isInteger(lk.hat) && lk.hat > 0 && lk.hat < C.AVATAR_HAT.names.length ? 1 : 0; // #2348: the tuck under a hat
@@ -839,6 +809,11 @@ function suitOf() {
     headMin: b.min.toArray().map(round), headSize: b.max.clone().sub(b.min).toArray().map(round), headFront: round((b.min.z + b.max.z) / 2),
     red: hex(C.SPIDER.colors.red), blue: hex(C.SPIDER.colors.blue), roughness: C.AVATAR_SURFACE?.finish?.cloth ?? null };
 }
+const portraitMesh = portrait.portrait(FACE_MORPHS, NOSE_FORMS, jointOf.head);
+portrait.checkPortrait(portraitMesh, shapeOf);
+const head = writeGlb(portraitMesh);
+const fits = portrait.fitting(pieces.map(piece => ({piece, geos: piece.parts.map(s => partsSeen.get(s).geo)})),
+  A.avatarModelGeometry(lookOf({})), A.FACE_PART, FACE_MORPHS, NOSE_FORMS);
 const glbs = pieces.map((p) => ({ ...p, ...glb(p) }));
 shapeTable.forms.skirt.checked = skirtChecked; // #2348
 if (!skirtChecked) failures.push('skirt: no vertex checked against drapePoint');
@@ -853,6 +828,8 @@ const out = {
   brows: C.HAIR.map(hex),
   core: pieces.find((p) => p.any.length === 1 && !Object.keys(p.any[0]).length)?.name,
   looksChecked: variants.size, partsFound: partsSeen.size,
+  portrait: { name: portrait.name, slots: portrait.slots, vertices: head.vertices, morphs: head.morphs,
+    sha256: crypto.createHash('sha256').update(head.buf).digest('hex'), codes: portrait.codes, skin: portrait.cases() },
   shape: shapeTable,
   skin: skinTable,
   look: lookTable,
@@ -896,6 +873,7 @@ if (check) {
 }
 if (outDir) {
   fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, portrait.name + '.glb'), head.buf);
   for (const p of glbs) fs.writeFileSync(path.join(outDir, p.name + '.glb'), p.buf);
-  console.log(`avatar-parts: ${glbs.length} GLBs in ${outDir} (${glbs.reduce((t, p) => t + p.buf.length, 0) >> 10} KiB)`);
+  console.log(`avatar-parts: ${glbs.length} pieces and one portrait in ${outDir} (${glbs.reduce((t, p) => t + p.buf.length, head.buf.length) >> 10} KiB)`);
 }

@@ -1,10 +1,11 @@
-// #3396: the shared CC0 hm08 head, enabled by ?heads until hair and hats are fitted.
+// #3396: the shared CC0 hm08 head.
 // The downloaded template is immutable. Only the mix and expression buffers belong to the wearer.
 import * as T from 'three';
-import { AVATAR_CONTOUR, AVATAR_FACE, AVATAR_AGE, AVATAR_BUILD, ageStepOf, avatarBuildStep, avatarShape } from './config.js';
+import { AVATAR_CONTOUR, AVATAR_FACE, AVATAR_AGE, AVATAR_BUILD, ageStepOf, avatarBuildStep, faceShapeValue } from './config.js';
 import { lowMemory } from './lowmemory.js';
 import { lipColour, makeupOf } from './avatarmakeup.js';
 import { loadSkin, headMaterial } from './avatarheadskin.js';
+import { fitHeadwear } from './avatarheadfit.js';
 import { modelURL } from './modelurl.js';
 
 let template;
@@ -81,7 +82,7 @@ function eyeCap(iris) {
 export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial) {
   const shape = mixHead(data,look);
   const [eyeX,noseY,noseZ,mouthY,mouthZ] = shape;
-  const value = k => avatarShape(k,look[k]);
+  const value = k => faceShapeValue(look,k);
   const width = value('headWidth'), length = value('headLength'), jaw = value('jaw');
   const eyeSize = value('eyeSize'), aperture = value('eyeShape');
   const ears = value('ears'), nose = value('noseSize'), noseWidth = value('noseWidth');
@@ -234,7 +235,7 @@ export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial) 
     root.add(eye);
     return eye;
   });
-  return {root,face,eyes,neck:value('neck'),dispose(){ geo.dispose(); cap.dispose(); }};
+  return {root,face,eyes,mouth:mouthY*length,neck:value('neck'),dispose(){ geo.dispose(); cap.dispose(); }};
 }
 
 export async function makeHead(avatar) {
@@ -243,6 +244,7 @@ export async function makeHead(avatar) {
   if (avatar.disposed) return;
   const face = headMaterial(avatar,texture), eyes = headMaterial(avatar,texture,true);
   const p = assembleHead(data,avatar.look,face,eyes);
+  p.fit = (origin,parts)=>fitHeadwear(avatar,p,origin,parts,data.index.length);
   const dispose = p.dispose;
   p.dispose = () => { dispose(); face.dispose(); eyes.dispose(); };
   return p;

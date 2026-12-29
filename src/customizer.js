@@ -2,7 +2,7 @@ import { playerLocalStorage as localStorage } from './playerprofiles.js';
 import { BUILD } from './version.js';
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, encodeAvatarLook, decodeAvatarLook, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, encodeAvatarLook, decodeAvatarLook, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -82,7 +82,7 @@ export function drawAvatarPreview(canvas, look) {
   const gender = Number(look.gender ?? look.figure) || 0;
   const facial = Number(look.facial ?? look.facialHair) || 0;
   // #1138: the face and head sliders (the middle draws the plain face)
-  const sh = (name) => avatarShape(name, look[name]);
+  const sh = (name) => faceShapeValue(look,name);
   const headW = sh('headWidth'), headL = sh('headLength'), jaw = sh('jaw'), eyeS = sh('eyeSize'), eyeO = sh('eyeShape');
   const noseS = sh('noseSize'), noseW = sh('noseWidth'), earS = sh('ears'), browT = sh('browThick'), browY = sh('browY') * 1000;
   const neck = sh('neck'), neckPx = Math.round(neck * 200);
@@ -519,6 +519,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
   lk.height = Math.max(H.min, Math.min(H.max, Math.round(lo + rnd() * (hi - lo))));
   lk.tall = lk.height / H.base;
   lk.brows = rnd() < 0.25 ? HAIR[pick(HAIR.length)] : null; // #1220: mostly brows like the hair
+  lk.face = pick(AVATAR_SHAPE.steps);
   lk.noseForm = pick(AVATAR_NOSE_FORMS.names.length); // #2049
   return lk;
 }
@@ -558,9 +559,9 @@ function updateActiveSwatches() {
   const sv = skinVarOf(currentLook); // #2111
   groups.push({ type: 'freckles', value: sv.freckles }, { type: 'marks', value: sv.marks }, { type: 'blotch', value: sv.blotch });
   groups.push({ type: 'eyes', value: EYES.includes(currentLook.eyes) ? currentLook.eyes : EYES[0], list: EYES });
-  for (const name of Object.keys(AVATAR_SHAPE.fields)) { // #1138: the face sliders
+  for (const name of ['face', ...Object.keys(AVATAR_SHAPE.fields)]) { // #1138: the face sliders
     const input = customizerEl.querySelector(`input[data-shape="${name}"]`);
-    if (input) input.value = String(Number.isInteger(currentLook[name]) ? currentLook[name] : AVATAR_SHAPE.mid);
+    if (input) input.value = String(name === 'face' ? faceOf(currentLook) : Number.isInteger(currentLook[name]) ? currentLook[name] : AVATAR_SHAPE.mid);
   }
   for (const g of groups) {
     for (const select of customizerEl.querySelectorAll(`select[data-type="${g.type}"]`)) select.value = String(g.value);
@@ -935,7 +936,7 @@ function initCustomizerDOM() {
   // #1138: the face sliders change the look as they move
   customizerEl.addEventListener('input', (e) => {
     const name = e.target?.dataset?.shape;
-    if (!name || !AVATAR_SHAPE.fields[name] || !currentLook) return;
+    if (!name || (name !== 'face' && !AVATAR_SHAPE.fields[name]) || !currentLook) return;
     const v = Number(e.target.value);
     if (!Number.isInteger(v) || v < 0 || v >= AVATAR_SHAPE.steps) return;
     currentLook[name] = v;
@@ -957,7 +958,7 @@ function initCustomizerDOM() {
  * figure's sections: swatches for the eye colour, a 0 … steps − 1 slider per field (the middle is the plain face). */
 const FACE_SECTIONS = [
   ['Ögon', ['eyeSize', 'eyeShape'], true],
-  ['Huvudform', ['headWidth', 'headLength', 'jaw', 'neck']],
+  ['Huvudform', ['face', 'headWidth', 'headLength', 'jaw', 'neck']],
   ['Näsa & öron', ['noseSize', 'noseWidth', 'ears'], false, false, false, true], // #2049: the nose's shape variant
   ['Ögonbryn', ['browThick', 'browY'], false, false, true], // #1220: their colour
   ['Hår och glasögon', ['hairLength'], false, true], // #1165
@@ -1032,7 +1033,7 @@ function addFaceSections(controls) {
       const label = document.createElement('label');
       label.className = 'customizer-slider';
       const span = document.createElement('span');
-      span.textContent = AVATAR_SHAPE.fields[name].label;
+      span.textContent = name === 'face' ? 'Ansikte' : AVATAR_SHAPE.fields[name].label;
       const input = document.createElement('input');
       Object.assign(input, { type: 'range', min: '0', max: String(AVATAR_SHAPE.steps - 1), step: '1', value: String(AVATAR_SHAPE.mid) });
       input.dataset.shape = name;

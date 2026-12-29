@@ -1,11 +1,12 @@
 """#2837: the session's start look on the ordinary L_Lunden (BFL_LundenSave.GetLookCode / SetLookCode, the web's
 src/olofname.js sessionStartLook as src/main.js and src/ghosts.js use it at start).
 
-Two Play sessions on the stock map, the save slots set aside by save_isolation:
+Three Play sessions on the stock map, the save slots set aside by save_isolation:
 1. A saved name that holds the rule's part in another case starts in the start look (olof-drive.json's code for this
    month) on every own figure (GetLookCode, the mirror's figure, the presence frame), the saved look stays untouched, a
    rename keeps the look for the session, and a code applied in the look menu (Utseende, its own Apply) holds and is saved.
 2. A name without the part (an accented letter does not count, as on the web) starts in the saved look.
+   #3401: enter the name during play, edit, shuffle, and restore the seasonal portrait in the mirror menu.
 Logs LUNDEN_SESSION_START_LOOK_OK <checks>.
 """
 import datetime
@@ -19,7 +20,12 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
 sys.path.insert(0, str(TOOLS / "tests"))
+sys.path.insert(0, str(TOOLS / "python"))
 import save_isolation
+import viewport_capture
+from png_export import export_png
+
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 
 UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -29,7 +35,8 @@ MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror.BP_LundenMirror_C"
 MENU = "/Game/Lunden/Avatar/Looks/WBP_LundenLookMenu.WBP_LundenLookMenu_C"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 START = json.loads((TOOLS / "olof-drive.json").read_text(encoding="utf-8"))["look"]
-SAMPLES = json.loads((TOOLS / "avatar-looks.json").read_text(encoding="utf-8"))["choiceSamples"]
+LOOKS = json.loads((TOOLS / "avatar-looks.json").read_text(encoding="utf-8"))
+SAMPLES = LOOKS["choiceSamples"]
 SAVED, EDITED = SAMPLES[0]["code"], SAMPLES[-1]["result"]
 FIRST_NAME, OTHER_NAME, RENAMED = "wOLOFsson", "Ólof", "Klara"
 OUT = PROJECT / "Saved/SessionStartLook2837"
@@ -46,6 +53,13 @@ def start_code():
 def session_start_look_test():
     if not u.EditorLoadingAndSavingUtils.load_map(MAP):
         raise RuntimeError("The composed map is required")
+    if RHI:
+        # Repeatable daylight for the web comparison. Change only the unsaved test world.
+        sky, = u.GameplayStatics.get_all_actors_with_tag(UWS.get_editor_world(), "lunden:sky")
+        sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 15, "Hour": 14.0, "TimeScale": 0.0,
+                                   "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+        view = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
+        view.set_editor_property("tags", ["test:3401-camera"])
     OUT.mkdir(parents=True, exist_ok=True)
     isolation = save_isolation.isolate()
     store = u.get_default_object(u.load_class(None, SAVE))
@@ -77,8 +91,9 @@ def session_start_look_test():
             if avatar:
                 break
             yield from wait("starting the ordinary map and its mirror")
-        for _ in range(30):
-            yield from wait("settling")
+        # #3279: streaming can hold the world still for the first hundred frames.
+        while u.GameplayStatics.get_time_seconds(game) < 1.5:
+            yield from wait("waiting for the mirror to tick")
         network = pawn.get_component_by_class(u.load_class(None, NETWORK))
         return game, pawn.get_controller(), avatar.get_editor_property("Look"), network
 
@@ -89,12 +104,103 @@ def session_start_look_test():
         frame = network.call_method("LocalFrame").rstrip("\n").split("\n")
         return frame[2] if len(frame) > 2 else f"<{frame}>"
 
+    def main_menu(controller):
+        ui = [c for c in controller.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenUI_C"]
+        if len(ui) != 1:
+            raise RuntimeError("No BPC_LundenUI on the player controller")
+        return ui[0].get_editor_property("Menu")
+
+    def open_menu(controller):
+        main_menu(controller).call_method("OpenExtension", (u.load_class(None, MENU),))
+        menu = None
+        while menu is None:
+            menu = next((w for w in u.ObjectIterator(u.load_class(None, MENU))
+                         if not w.get_name().startswith("Default__") and w.get_world() == game), None)
+            if menu is None:
+                yield from wait("opening Utseende")
+        return menu
+
+    def has_reset(menu):
+        return menu.get_editor_property("BtnReset").get_parent().get_visibility() != u.SlateVisibility.COLLAPSED
+
     def stop():
         LEVELS.editor_request_end_play()
         while UWS.get_game_world():
             yield from wait("ending play")
 
+    def ordinary_portrait(figure):
+        component = figure.get_editor_property("PortraitMesh")
+        mesh = component.get_skeletal_mesh_asset() if component else None
+        return mesh and mesh.get_name() == "SKM_LundenAvatarPortrait" and component.is_visible()
+
+    def portraits():
+        # #3399. Exercise the menu -> mirror -> peer frame path before taking
+        # the two views from tools/verify-avatar-head.html on the same codes.
+        menu = yield from open_menu(controller)
+        cases = json.loads((TOOLS / "avatar-parts.json").read_text(encoding="utf-8"))["portrait"]["codes"]
+        if RHI:
+            view, = u.GameplayStatics.get_all_actors_with_tag(game, "test:3401-camera")
+            capture = view.capture_component2d
+            target = u.RenderingLibrary.create_render_target2d(game, 360, 360, u.TextureRenderTargetFormat.RTF_RGBA8)
+            target.set_editor_property("target_gamma", 2.2)
+            capture.set_editor_properties({"texture_target": target, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
+                                           "capture_every_frame": False, "capture_on_movement": False,
+                                           "hidden_actors": [u.GameplayStatics.get_player_pawn(game, 0)],
+                                           "projection_type": u.CameraProjectionMode.ORTHOGRAPHIC, "ortho_width": 36.0,
+                                           "always_persist_rendering_state": True})
+        for i, code in enumerate(cases):
+            menu.get_editor_property("CodeBox").set_text(code)
+            check("apply web face " + code, menu.call_method("Apply"))
+            for _ in range(5):
+                yield from wait("applying web portrait")
+            sent = frame_look(network, f"portrait-{i}")
+            # All six wire fixtures include an explicit build k. The web's encodeAvatarLook
+            # drops the redundant d (nearest build for old clients) when saving the menu code.
+            check("explicit build and legacy fallback " + code, "k" in code and code[-2:] in ("d0", "d1", "d2"))
+            saved = code[:-2]
+            check("mirror and peer code " + code, ordinary_portrait(look) and
+                  look.get_editor_property("LookCode") == sent == saved_look(game) == saved, sent)
+            if RHI:
+                figure = look.get_editor_property("Figure")
+                u.AutomationLibrary.finish_loading_before_screenshot()
+                for angle in ("front", "profile"):
+                    name = f"portrait-{angle}-{i}"
+                    (OUT / (name + ".png")).unlink(missing_ok=True)
+                    for _ in range(10):
+                        bone = figure.get_socket_transform("head", u.RelativeTransformSpace.RTS_WORLD)
+                        center = bone.translation + u.Vector(0, 0, 9.6)
+                        direction = u.Vector(0, 1, 0) if angle == "front" else u.Vector(1, -.02, 0)
+                        eye = center + bone.rotation.rotate_vector(direction) * 55
+                        view.set_actor_location_and_rotation(eye, u.MathLibrary.find_look_at_rotation(eye, center), False, True)
+                        capture.capture_scene()
+                        yield from wait(name)
+                    export_png(u.RenderingLibrary.export_render_target, game, target, OUT, name, 360, 360)
+        menu.call_method("Done")
+
     try:
+        # #3399: same fresh appearance as the web. A name entered after spawn changes the seed,
+        # while reads and renames alone never write an appearance to the save.
+        editor = UWS.get_editor_world()
+        check("blank appearance", store.call_method("SetPlayerName", ("", editor)) and store.call_method("SetLookCode", ("", editor)))
+        game, controller, look, network = yield from play()
+        seen["fresh"] = {}
+        for name, code in LOOKS["freshLooks"].items():
+            if name:
+                check("enter name " + name, store.call_method("SetPlayerName", (name, game)))
+            got = store.call_method("GetLookCode", (game,))
+            seen["fresh"][name] = got
+            check("same start as web " + name, got == code and saved_look(game) == "", (got, code))
+            until = u.GameplayStatics.get_time_seconds(game) + 1.0
+            while look.get_editor_property("LookCode") != code and u.GameplayStatics.get_time_seconds(game) < until:
+                yield from wait("refreshing the new player's mirror")
+            cache = controller.get_component_by_class(u.load_class(None, "/Game/Lunden/Save/BPC_LundenSave.BPC_LundenSave_C"))
+            check("new player wears the generated portrait " + name,
+                  ordinary_portrait(look) and look.get_editor_property("LookCode") == code,
+                  [look.get_editor_property(k) for k in ("LookCode", "IsSelfMirror", "LastLookSeed")] +
+                  [cache.get_editor_property(k) for k in ("SessionSeed", "SessionLook")])
+        yield from portraits()
+        yield from stop()
+
         editor = UWS.get_editor_world()
         if not (store.call_method("SetPlayerName", (FIRST_NAME, editor)) and store.call_method("SetLookCode", (SAVED, editor))):
             raise RuntimeError("Could not prepare the save")
@@ -131,23 +237,19 @@ def session_start_look_test():
               and store.call_method("GetLookCode", (game,)) == want)
         store.call_method("SetPlayerName", (RENAMED, game))
         check("a rename keeps it for the session", store.call_method("GetLookCode", (game,)) == want)
-        ui = [c for c in controller.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenUI_C"]
-        if len(ui) != 1:
-            raise RuntimeError("No BPC_LundenUI on the player controller")
-        ui[0].get_editor_property("Menu").call_method("OpenExtension", (u.load_class(None, MENU),))
-        menu = None
-        while menu is None:
-            menu = next((w for w in u.ObjectIterator(u.load_class(None, MENU))
-                         if not w.get_name().startswith("Default__") and w.get_world() == game), None)
-            if menu is None:
-                yield from wait("opening Utseende")
+        menu = yield from open_menu(controller)
+        check("ordinary choices", len(menu.get_editor_property("ChoiceKeys")) == 51 and "face" in menu.get_editor_property("ChoiceKeys") and not has_reset(menu))
+        menu.get_editor_property("BtnRandom").get_editor_property("on_clicked").broadcast()
+        shuffled = store.call_method("GetLookCode", (game,))
+        check("ordinary shuffle is editable", shuffled and shuffled == look.get_editor_property("LookCode") == saved_look(game)
+              and not shuffled.endswith("s9") and ordinary_portrait(look), shuffled)
         menu.get_editor_property("CodeBox").set_text(EDITED)
         applied = menu.call_method("Apply")
         seen["edit"] = {"applied": applied, "get": store.call_method("GetLookCode", (game,)), "saved": saved_look(game),
                         "mirror": look.get_editor_property("LookCode"), "want": EDITED}
         check("a look edit holds and is saved", applied and seen["edit"]["get"] == seen["edit"]["saved"] == seen["edit"]["mirror"] == EDITED,
               seen["edit"])
-        check("an ordinary look hides the portrait", not portrait.is_visible())
+        check("an ordinary look wears the selected face", ordinary_portrait(look) and look.get_editor_property("Face") == 8)
         menu.call_method("Done")
         yield from stop()
 
@@ -159,6 +261,99 @@ def session_start_look_test():
                          "frame": frame_look(network, "other"), "want": EDITED}
         check("another name starts in the saved look", seen["other"]["get"] == seen["other"]["mirror"] == EDITED, seen["other"])
         check("its presence frame carries the saved look", seen["other"]["frame"] == EDITED, seen["other"])
+        store.call_method("SetPlayerName", ("", game))
+        main = main_menu(controller)
+        main.get_editor_property("NameBox").set_text(u.Text(FIRST_NAME))
+        main.get_editor_property("BtnPlay").get_editor_property("on_clicked").broadcast()
+        for _ in range(8):
+            yield from wait("updating the mirror on name entry")
+
+        def verify(label, expected=None):
+            code = store.call_method("GetLookCode", (game,))
+            portrait = look.get_editor_property("PortraitMesh")
+            mirror = look.get_editor_property("LookCode")
+            frame = frame_look(network, "second")
+            seen[label] = {"get": code, "mirror": mirror, "frame": frame, "saved": saved_look(game)}
+            check(label, (expected is None or code == expected) and code.endswith("s9")
+                  and code == mirror == frame and portrait and portrait.is_visible()
+                  and portrait.get_skeletal_mesh_asset().get_name() == "SKM_LundenOlofPortrait", seen[label])
+            return code
+
+        verify("entering the name dresses the mirror immediately", want)
+        if RHI:
+            sky, = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky")
+            sky.set_editor_properties({"UseClock": False, "Year": 2026, "Month": 6, "Day": 15, "Hour": 14,
+                                       "TimeScale": 0, "Rain": 0, "Snow": 0, "Wet": 0})
+            sky.call_method("UpdateSky")
+            pawn = u.GameplayStatics.get_player_character(game, 0)
+            v = LOOKS["mirror"]["view"]
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(*v["unreal"]) + u.Vector(0, 0, half + 3), False, True)
+            controller.set_control_rotation(u.Rotator(yaw=v["unrealYaw"], pitch=-5))
+            for _ in range(24):
+                yield from wait("settling at the mirror")
+
+        main.call_method("Open", (False,))
+        menu = yield from open_menu(controller)
+        free = ("height bodyBuild neck top cut pattern sleeves outer outerMode legs pants shoeModel shoes socks "
+                "hat glasses earrings phones necklace ring bracelet watch metal")
+        keys = list(menu.get_editor_property("ChoiceKeys"))
+        check("only the free choices and reset", keys == free.split() and has_reset(menu), keys)
+        def face_fields():
+            return {c["key"]: look.call_method("ChoiceValue", (c["key"],)) for c in LOOKS["choices"] if c["key"] not in keys}
+
+        face = face_fields()
+        check("portrait locks the face preset", face["face"] == 0, face)
+        # Expected values from encodeAvatarLook(keepOlofFace(name, decodeAvatarLook(code, name))) + "s9".
+        for code, expected in ((SAVED, "012300103177c1u10k6a2g12q41f51x1i2z33p1m22s9"),
+                               ("1233541", "023300103c1q40s9"),
+                               ("422334111160c33u18k0a0g2q13f21x23i2z33v1p21m22", "022300103160c1k0a0g2q43f21x3i2z33p1m22s9"),
+                               (EDITED, "044000003150c1k8a7g42q40f132x3i6z98m40s9")):
+            menu.get_editor_property("CodeBox").set_text(code)
+            check("apply " + code, menu.call_method("Apply"))
+            verify("keep face " + code, expected)
+            check("save without portrait marker", saved_look(game) == expected[:-2], saved_look(game))
+        menu.get_editor_property("CodeBox").set_text("invalid")
+        check("bad code rejected", not menu.call_method("Apply"))
+        verify("bad code keeps the portrait", expected)
+        if RHI:
+            target = OUT / "menu.png"
+            target.unlink(missing_ok=True)
+            u.SystemLibrary.execute_console_command(game, f'shot showui filename="{target.as_posix()}" -nosuffix', controller)
+            while not target.is_file() or target.stat().st_size < 32:
+                yield from wait("capturing the look menu")
+            viewport_capture.verify(target, None)
+
+        def picture(name):
+            if not RHI:
+                return
+            view, = u.GameplayStatics.get_all_actors_with_tag(game, "test:3401-camera")
+            capture = view.capture_component2d
+            target = u.RenderingLibrary.create_render_target2d(game, 680, 740, u.TextureRenderTargetFormat.RTF_RGBA8)
+            target.set_editor_property("target_gamma", 2.2)
+            capture.set_editor_properties({"texture_target": target, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
+                                           "capture_every_frame": False, "capture_on_movement": False, "hidden_actors": [pawn],
+                                           "always_persist_rendering_state": True, "fov_angle": 60})
+            head = look.get_editor_property("Figure").get_socket_location("head")
+            eye = head + look.get_owner().get_actor_forward_vector() * 73 + u.Vector(0, 0, 2)
+            view.set_actor_location_and_rotation(eye, u.MathLibrary.find_look_at_rotation(eye, head - u.Vector(0, 0, 12)), False, True)
+            (OUT / (name + ".png")).unlink(missing_ok=True)
+            u.AutomationLibrary.finish_loading_before_screenshot()
+            for _ in range(8):
+                capture.capture_scene()
+                yield
+            export_png(u.RenderingLibrary.export_render_target, game, target, OUT, name, 680, 740)
+
+        yield from picture("edited")
+        for action in ("Next", "Prev", "PartNext", "ValueNext", "Random", "Reset"):
+            previous = store.call_method("GetLookCode", (game,))
+            menu.get_editor_property("Btn" + action).get_editor_property("on_clicked").broadcast()
+            code = verify(action, want if action == "Reset" else None)
+            check(action + " keeps every portrait field", face_fields() == face, face_fields())
+            if action in ("ValueNext", "Random"):
+                check(action + " changes the code", code != previous, code)
+        yield from picture("reset")
+        menu.call_method("Done")
         (OUT / "result.json").write_text(json.dumps({"checks": checks, "seen": seen}, ensure_ascii=False, indent=1), encoding="utf-8")
         u.log(f"LUNDEN_SESSION_START_LOOK_OK {len(checks)}")
     finally:
