@@ -4,7 +4,7 @@ Installerad signerad Windows-testversion 0.2.31 (`004615237`), ny anonym profil 
 
 | Händelse | Tid till nästa spelbild | Eget rums-id | Andra figurer |
 | --- | ---: | --- | --- |
-| [Före ändringen](before/omstart.png) | 27,1 s | a5d2cf18 → 31add846 | a5d2cf18 på samma plats med frånvaroflagga, Prata och Krama |
+| [Före ändringen](https://github.com/solwation/lunden-3d-apartment/blob/9b615d563e756a29f463aa9f00c1f4de1c3a815b/docs/verification/3406/before/omstart.png) | 27,1 s | a5d2cf18 → 31add846 | a5d2cf18 på samma plats med frånvaroflagga, Prata och Krama |
 | [Efter aktiv stängning](omstart.png) | 18,6 s | 75b62f80 → 75b62f80 | Inga |
 | Efter stängning i [pausmenyn](paus.png) och [ny start](efter-paus.png) | 19,6 s | 75b62f80 → 75b62f80 | Inga |
 
