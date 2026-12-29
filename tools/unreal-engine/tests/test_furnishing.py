@@ -337,7 +337,7 @@ for f in files:
     where = sorted(mid for mid, r in shown.items() if f in r["images"])
     result["pictures"][f] = {"meshes": where, "inNotices": f"`{f}`" in notices}
     log(f"picture {f}: {where}, notice {f'`{f}`' in notices}")
-    if not where:
+    if not where and not f.startswith("textures/avatar-skin-"):  # (#3397: the figures' skin detail hangs on no wall)
         errors.append(f"{f} is on no mesh in Unreal")
     if f"`{f}`" not in notices:
         errors.append(f"{f} is not named in THIRD_PARTY_NOTICES.md: run node tools/unreal-engine/notices.mjs")

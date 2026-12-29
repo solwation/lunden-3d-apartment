@@ -493,8 +493,45 @@ makers' work. Not part of the public web copy.
 - `textures/teckning-till-mamma.jpg`: the framed home drawing "Till mamma" in the kitchen. Source: a family home drawing, drawn 2 Oct 2026 (#618, #1099, #1883).
 - `textures/the-gulag-sovrum2.jpg`: poster "THE GULAG" in Sovrum 2. Source: the owner's photo docs/tavla-sovrum2-the-gulag.jpg, cropped and straightened (#694).
 
+## Figures' heads and skin: MakeHuman (CC0 1.0)
+
+The players' heads, Olof's portrait and the skin detail in `textures/avatar-skin-desktop.webp` and `textures/avatar-skin-phone.webp` are adapted from
+MakeHuman's CC0 1.0 data (https://creativecommons.org/publicdomain/zero/1.0/). Verbatim from `models/ATTRIBUTION.md`:
+
+#### Olofs porträtt
+
+`olof-portrait-desktop.glb` och `olof-portrait-phone.glb` använder Olofs figur från Untappdbolagets bar med ägarens tillstånd. Den anpassade modellen, de målade detaljerna, ansiktsrörelserna och den bearbetade hudtexturen kommer från Untappdbolaget vid `e57b847c7d1ca51a0e27b324b35154901ca63d88`. Grundmeshen är MakeHumans hm08 (CC0 1.0). Exportören finns i `tools/build-olof-portrait.mjs`.
+
+#### Gemensamma avatarhuvuden
+
+`avatar-head-desktop.bin` och `avatar-head-phone.bin` (#3396) bygger på
+[MakeHumans data vid a8bc2d54ff0ac92e78ff71431b1023eda42bf482](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data).
+Grundformen hm08 i `3dobjs/base.obj`, formerna i `targets/macrodetails/` och
+`targets/head/head-fat-{incr,decr}.target` är CC0 1.0 enligt
+[licensen, avsnitt C](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md).
+Bygget läser datafilerna direkt. Ingen programkod från MakeHuman eller personmodell från baren ingår.
+
+#### Huddetaljer på avatarhuvuden
+
+`textures/avatar-skin-{desktop,phone}.webp` (#3397) innehåller lokal ljushetskontrast
+från åtta MakeHuman-bilder. Varje motsvarande rad i [paket 01](https://static.makehumancommunity.org/assets/assetpacks/skins01.html)
+och [paket 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html)
+har kontrollerats separat. Bygget kräver att namn, skapare, nod och CC0 fortfarande
+stämmer och verifierar arkivets SHA-256 innan någon bild packas upp.
+
+| Paket | Nod | Skapare | Bildkälla i paketet | Licens |
+|---|---:|---|---|---|
+| 01 | 1578 | OnlyTheGhosts | onlytheghosts_young_eurasian_female | CC0 |
+| 01 | 1133 | MargaretToigo | toigo_light_skin_female_bronze | CC0 |
+| 01 | 1579 | OnlyTheGhosts | onlytheghosts_middle_aged_eurasian_female | CC0 |
+| 01 | 1580 | OnlyTheGhosts | onlytheghosts_old_eurasian_female | CC0 |
+| 02 | 1136 | MargaretToigo | toigo_light_skin_male_bronze | CC0 |
+| 02 | 850 | Mindfront | mindfront_aksel_skin | CC0 |
+| 02 | 526 | Mindfront | mindfront_skin_male_african_middleage | CC0 |
+| 02 | 1581 | OnlyTheGhosts | onlytheghosts_old_eurasian_male | CC0 |
+
 ## 3D models
 
-Every model file (`avatar-rigged.glb`, `bicycle.glb`, `car-megane.glb`, `car-parked.glb`, `cat-rigged.glb`, `duck-rigged.glb`, `fish-generic.glb`, `pingping.glb`, `pony-rigged.glb`, `santa.glb`, `shark.glb`, `squirrel-rigged.glb`) and all generated geometry are the project's own work,
-exported from its JavaScript recipes (`models/ATTRIBUTION.md`). No third-party model, texture pack, Fab/Marketplace or
-Starter Content asset is included.
+Apart from the figures' heads above, every model file (`avatar-rigged.glb`, `bicycle.glb`, `car-megane.glb`, `car-parked.glb`, `cat-rigged.glb`, `duck-rigged.glb`, `fish-generic.glb`, `pingping.glb`, `pony-rigged.glb`, `santa.glb`, `shark.glb`, `squirrel-rigged.glb`)
+and all generated geometry are the project's own work, exported from its JavaScript recipes (`models/ATTRIBUTION.md`).
+No other third-party model, texture pack, Fab/Marketplace or Starter Content asset is included.
