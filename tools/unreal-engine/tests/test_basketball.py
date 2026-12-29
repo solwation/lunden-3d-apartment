@@ -419,7 +419,7 @@ def basketball():
             yield from key("LeftMouseButton")
             yield from frames(.15)
             landing = u.Vector(spot.x, spot.y + 200, ground_under(spot.x, spot.y + 200) + CONTRACT["constants"]["ballR"])
-            shared.call_method("Place", (wire, landing, u.Rotator(), False))
+            shared.call_method("Place", (wire, landing, u.Rotator(), False, False))
             yield from frames(.3)
             laid = {"flying": prop("Flying"), "at": xyz(ball.get_actor_location()), "mode": shared.call_method("LocalMode", (wire,))}
             result["play"].append({"step": "room put", **laid})

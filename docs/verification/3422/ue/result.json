@@ -1,0 +1,566 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "piece": "f-secretary-0-5.5-9.35-0-0",
+  "checks": [
+    {
+      "check": "no bridge at launch",
+      "ok": true
+    },
+    {
+      "check": "at export",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0071,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "the isolated bridge opens",
+      "ok": true
+    },
+    {
+      "check": "layout applied",
+      "ok": true,
+      "revision": 12
+    },
+    {
+      "check": "after move",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0071,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "top, after move",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        293.0,
+        896.0,
+        116.8
+      ]
+    },
+    {
+      "check": "no loose drawer contents, after move",
+      "ok": true,
+      "placements": {
+        "L_Lunden:furn_secretary_owl": [
+          340.0,
+          896.88,
+          105.0
+        ],
+        "L_Lunden:furn_secretary_cactus": [
+          325.0,
+          896.84,
+          105.0
+        ]
+      }
+    },
+    {
+      "check": "first welcome",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0071,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "top, first welcome",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        293.0,
+        896.0,
+        116.8
+      ]
+    },
+    {
+      "check": "layout applied",
+      "ok": true,
+      "revision": 13
+    },
+    {
+      "check": "short move",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0071,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "layout applied",
+      "ok": true,
+      "revision": 14
+    },
+    {
+      "check": "no loose drawer contents, short move",
+      "ok": true,
+      "placements": {
+        "L_Lunden:furn_secretary_owl": [
+          340.0,
+          896.88,
+          105.0
+        ],
+        "L_Lunden:furn_secretary_cactus": [
+          325.0,
+          896.84,
+          105.0
+        ]
+      }
+    },
+    {
+      "check": "no bridge at launch",
+      "ok": true
+    },
+    {
+      "check": "layout applied",
+      "ok": true,
+      "revision": 14
+    },
+    {
+      "check": "from cache",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0071,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "top, from cache",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        293.0,
+        896.0,
+        116.8
+      ]
+    },
+    {
+      "check": "no loose drawer contents, from cache",
+      "ok": true,
+      "placements": {
+        "L_Lunden:furn_secretary_owl": [
+          340.0,
+          896.88,
+          105.0
+        ],
+        "L_Lunden:furn_secretary_cactus": [
+          325.0,
+          896.84,
+          105.0
+        ]
+      }
+    },
+    {
+      "check": "legacy placements",
+      "ok": true
+    },
+    {
+      "check": "no bridge at launch",
+      "ok": true
+    },
+    {
+      "check": "layout applied",
+      "ok": true,
+      "revision": 14
+    },
+    {
+      "check": "second offline start",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0001,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "top, second offline start",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        293.0,
+        896.0,
+        116.8
+      ]
+    },
+    {
+      "check": "no loose drawer contents, second offline start",
+      "ok": true,
+      "placements": {
+        "L_Lunden:furn_secretary_owl": [
+          340.0,
+          896.88,
+          105.0
+        ],
+        "L_Lunden:furn_secretary_cactus": [
+          325.0,
+          896.84,
+          105.0
+        ]
+      }
+    },
+    {
+      "check": "after welcome",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0001,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "top, after welcome",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        293.0,
+        896.0,
+        116.8
+      ]
+    },
+    {
+      "check": "no loose drawer contents, after welcome",
+      "ok": true,
+      "placements": {}
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "car in open drawer",
+      "ok": true,
+      "y": 918.4999866709113
+    },
+    {
+      "check": "taken",
+      "ok": true
+    },
+    {
+      "check": "put back",
+      "ok": true,
+      "errorCm": 4.04161054448944e-05
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer1 rides out",
+      "ok": true,
+      "distanceCm": 14.02,
+      "count": 2
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer2 rides out",
+      "ok": true,
+      "distanceCm": 14.02,
+      "count": 2
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer3 rides out",
+      "ok": true,
+      "distanceCm": 14.02,
+      "count": 2
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer4 rides out",
+      "ok": true,
+      "distanceCm": 10.0,
+      "count": 1
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer5 rides out",
+      "ok": true,
+      "distanceCm": 10.0,
+      "count": 1
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer6 rides out",
+      "ok": true,
+      "distanceCm": 10.0,
+      "count": 1
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "secretaryDrawer7 rides out",
+      "ok": true,
+      "distanceCm": 7.0,
+      "count": 18
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "after opening",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0034,
+      "maxAxisError": 0,
+      "wrong": []
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "closed drawer refuses a return",
+      "ok": true
+    },
+    {
+      "check": "the isolated bridge opens",
+      "ok": true
+    },
+    {
+      "check": "layout applied",
+      "ok": true,
+      "revision": 15
+    },
+    {
+      "check": "second move",
+      "ok": true,
+      "count": 27,
+      "maxErrorCm": 0.0034,
+      "maxAxisError": 0.0,
+      "wrong": []
+    },
+    {
+      "check": "still held",
+      "ok": true
+    },
+    {
+      "check": "held by another player",
+      "ok": true
+    },
+    {
+      "check": "top, room returns the owl",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        272.222,
+        833.335,
+        116.8
+      ]
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": true
+    },
+    {
+      "check": "front",
+      "ok": true,
+      "opened": false
+    },
+    {
+      "check": "left outside",
+      "ok": true
+    },
+    {
+      "check": "room return",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0034,
+      "maxAxisError": 0.0,
+      "wrong": []
+    },
+    {
+      "check": "taken remotely",
+      "ok": true
+    },
+    {
+      "check": "back from other hand",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0034,
+      "maxAxisError": 0.0,
+      "wrong": []
+    },
+    {
+      "check": "top, after second move",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        272.222,
+        833.335,
+        116.8
+      ]
+    },
+    {
+      "check": "no loose drawer contents, after second move",
+      "ok": true,
+      "placements": {
+        "L_Lunden:furn_secretary_cactus": [
+          295.45,
+          811.3,
+          105.0
+        ]
+      }
+    },
+    {
+      "check": "peer holds car and owl",
+      "ok": true
+    },
+    {
+      "check": "both visible on disconnect",
+      "ok": true
+    },
+    {
+      "check": "disconnected",
+      "ok": true,
+      "count": 29,
+      "maxErrorCm": 0.0034,
+      "maxAxisError": 0.0,
+      "wrong": []
+    },
+    {
+      "check": "top, disconnect",
+      "ok": true,
+      "errorsCm": {
+        "furn_secretary_cactus": 0.0,
+        "furn_secretary_owl": 0.0,
+        "yucca": 0.0,
+        "wateringTarget": 0.0,
+        "waterStream": 0.0,
+        "otherPots": 0.0
+      },
+      "streamCm": [
+        272.222,
+        833.335,
+        116.8
+      ]
+    }
+  ]
+}

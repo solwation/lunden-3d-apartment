@@ -360,12 +360,28 @@ def build(bp, hand_cls, room_cls):
     command = local_value(w, "Put", pp.STRING, join(w, [w.pure(S + "Concat_StrStr", A=head, B="put"), *numbers], "\t"))
     w.run(ME + "Send", Command=w.pure(S + "Concat_StrStr", A=command, B=data))  # (#2352 a tub's bites, #2341 the chicken's state)
 
-    # Place(K, Location, Rotation, Hidden): move the real thing (its home is cached first) and show or hide it
-    g, p = pp.function(bp, "Place", [("K", pp.INT), ("Location", pp.VEC), ("Rotation", pp.ROT), ("Hidden", pp.BOOL)])
+    # Place: move the real thing (its home is cached first) and show or hide it
+    g, p = pp.function(bp, "Place", [("K", pp.INT), ("Location", pp.VEC), ("Rotation", pp.ROT),
+                                     ("Hidden", pp.BOOL), ("Returned", pp.BOOL)])
     k = p["K"]
     thing, box = g.item(g.get("Things"), k), g.item(g.get("Boxes"), k)
-    g.run(HC + ":CacheHome", hand(g), Index=g.item(g.get("HandIndex"), k), Thing=thing)
-    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=p["Location"], NewRotation=p["Rotation"], bSweep=False, bTeleport=True)
+    h = g.item(g.get("HandIndex"), k)
+    g.run(HC + ":CacheHome", hand(g), Index=h, Thing=thing)
+    # #3422: the secretary's drawer things have exclusive riding slots (export-secretary.js).
+    # A world/held row takes one out, a home row puts it into the drawer where it now stands.
+    slot = g.item(hget(g, "ItemHomeSlots"), h)
+    ordinary = g.branch(both(g, g.item(hget(g, "ItemNeedsOpen"), h), g.op("GreaterEqual_IntInt", A=slot, B=0)))
+    g.run(HC + ":Unsettle", hand(g), Index=h)
+    g.run("Actor:K2_DetachFromActor", target=thing, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    outside = g.branch(p["Returned"])
+    pose = g.node_of(HC + ":SlotPose", hand(g), Slot=slot)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=pp.out(pose, "Location"),
+          NewRotation=pp.out(pose, "Rotation"), bSweep=False, bTeleport=True)
+    g.run(HC + ":Settle", hand(g), Index=h, Thing=thing, Slot=slot)
+    world = g.fork(ordinary, 750)
+    rejoin(world, outside)
+    world.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=p["Location"], NewRotation=p["Rotation"], bSweep=False, bTeleport=True)
+    rejoin(g, world.exec)
     g.run(HC + ":SetCarryHidden", hand(g), Thing=thing, GrabBox=box, Hidden=p["Hidden"])
     # #3409: SetCarryHidden also applies the local furniture setting.
     g.run("Actor:SetActorEnableCollision", target=box,
@@ -421,7 +437,7 @@ def build(bp, hand_cls, room_cls):
     # held by somebody else: gone here (hidden at its home, not takeable); we lose it if both took it at once
     g.branch(g.op("Not_PreBool", A=mine))
     g.run(ME + "Evict", K=k)
-    g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=True)
+    g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=True, Returned=False)
     put(g, "LastMode", k, "home")
     contents_other(g, k, True)
     # #2341: our pool thing (fish finger) is theirs now: its id goes to the view-only slot of that id, which shows it
@@ -446,7 +462,7 @@ def build(bp, hand_cls, room_cls):
     num = [g.pure(S + "Conv_StringToDouble", InString=g.item(f, i)) for i in range(6, 12)]
     at = local_value(g, "At", pp.VEC, g.op("MakeVector", X=num[0], Y=num[1], Z=num[2]))
     turn = local_value(g, "Turned", pp.ROT, g.op("MakeRotator", Pitch=num[3], Yaw=num[4], Roll=num[5]))
-    g.run(ME + "Place", K=k, Location=at, Rotation=turn, Hidden=False)
+    g.run(ME + "Place", K=k, Location=at, Rotation=turn, Hidden=False, Returned=False)
     put(g, "LastMode", k, "world")
     put(g, "LastPlace", k, at)
     put(g, "LastTurn", k, turn)
@@ -462,7 +478,7 @@ def build(bp, hand_cls, room_cls):
     g = g.fork(lying, 1500)
     g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=string_eq(g, local, "held"), B=g.op("Not_PreBool", A=refused))))
     g.run(ME + "Evict", K=k)
-    g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=False)
+    g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=False, Returned=True)
     put(g, "LastMode", k, "home")
     g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=True)
     g.run(ME + "SpentContents", K=k)  # #2341: a serving of fries at home is eaten, after the welcome's 'home' too
@@ -565,7 +581,7 @@ def build(bp, hand_cls, room_cls):
     put(v, "RoomMode", k, "home")
     v.run(ME + "Mirror", K=k, Fields=split(v, join(v, ["th\t", v.item(v.get("WireIds"), k), "\t0\thome\t0\t0"]), "\t"))
     h = g.item(g.get("HandIndex"), k)
-    g.run(ME + "Place", K=k, Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Hidden=False)
+    g.run(ME + "Place", K=k, Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Hidden=False, Returned=True)
     contents_other(g, k, False)
 
     # Sync(): 5 Hz, from the room component's last Shared snapshot

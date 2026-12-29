@@ -1,5 +1,6 @@
 [
-  {"id": 2495, "date": "2026-12-29", "text": "På mobiler släpper spelet grafikminnet för det du har lämnat bakom dig, så att det ska krascha mer sällan.", "issues": [3418]},
+  {"id": 2496, "date": "2026-12-29", "text": "På mobiler släpper spelet grafikminnet för det du har lämnat bakom dig, så att det ska krascha mer sällan.", "issues": [3418]},
+  {"id": 2495, "date": "2026-12-29", "platform": "unreal", "text": "Småsakerna följer med i lådorna när du flyttar eller vrider sekretären.", "issues": [3422]},
   {"id": 2494, "date": "2026-12-29", "text": "Välj ett ansikte i spegeln eller slumpa fram ett nytt. Har du Olof i namnet kan du också välja Olofs ansikte.", "issues": [3421]},
   {"id": 2493, "date": "2026-12-29", "platform": "unreal", "text": "Gardinernas mönster syns tydligt mitt på dagen och sommarölen på uteplatsen är bärnstensgula.", "issues": [3096]},
   {"id": 2492, "date": "2026-12-29", "text": "På Linux spelar du i webbläsaren och på Windows kan du även ladda ned spelet.", "issues": [3420]},

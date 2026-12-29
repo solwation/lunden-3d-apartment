@@ -170,6 +170,19 @@ def tops(bp, write):
     piece = g.get("FurnitureActor")
     frame = g.pure("Actor:GetTransform", target=piece)
     yaw = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=g.pure("Actor:K2_GetActorRotation", target=piece)), "Yaw")
+    # #3422: PlantCentres (FollowSeats) is where to aim. The water stream
+    # instead ends at SoilPoints, a different point inside the same pot.
+    # Convert it before LastFrame is replaced, even on a move without tops.
+    steps = g.named("Utilities|FlowControl|Sequence")
+    g.step(steps, exec_out="then_1")
+    soil = g.fork(pp.out(steps, "then_0"), g.y + 600)
+    soil.branch(soil.op("Greater_IntInt", A=soil.pure(ARRAY + "Array_Length", TargetArray=soil.get("PlantIndex")), B=0))
+    water = pp.cast_component(soil, soil.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(WATERING)), WATERING)
+    plant, _, _ = soil.loop(soil.get("PlantIndex"))
+    old = soil.item(soil.get("SoilPoints", pp.class_path(WATERING), water), plant)
+    local = soil.op("InverseTransformLocation", T=soil.get("LastFrame"), Location=old)
+    write(water, WATERING, "SoilPoints", soil.op("TransformLocation", T=frame, Location=local), soil, plant)
+
     decor, _, after = g.loop(g.get("Decor"))
     g.run("Actor:K2_SetActorTransform", target=decor, bSweep=False, bTeleport=True, NewTransform=g.op(
         "ComposeTransforms", A=g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=decor), RelativeTo=g.get("LastFrame")), B=frame))
@@ -187,22 +200,32 @@ def tops(bp, write):
     bare = g.branch(any_items)
     g.fork(bare, 1100).set("LastFrame", frame)
 
-    def thing_of(g, item, index, also):
+    def thing_of(g, item, index, also, recover=False):
         """(thing, its pose relative to LastFrame) of a loose thing of the hand (not held, not in a slot), else the chain stops."""
         loose = g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=g.get("Held", H, hand), B=index),
                      B=g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=g.get("SlotItems", H, hand), ItemToFind=index)))
-        g.branch(g.op("BooleanAND", A=loose, B=also))
+        # #3422: a thing in a drawer already moved with its front. Even after a short
+        # move it can still be within the old bounds, so never carry it a second time.
+        free = g.op("Less_IntInt", A=g.item(g.get("ItemPlaces", H, hand), index), B=0)
+        g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=loose, B=free), B=also))
         tag = g.pure("KismetStringLibrary:Conv_StringToName", InString=g.pure("KismetStringLibrary:Concat_StrStr", A="carry:",
                      B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item)))
         boxes = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag)
         g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=boxes), B=0))
+        if recover:
+            # Place disables a peer-held thing's grab box. Only local finds
+            # can be hidden like that in their drawer without a remote owner.
+            local = g.pure(ARRAY + "Array_Contains", TargetArray=g.get("DrawerItems", H, hand), ItemToFind=index)
+            g.branch(g.op("BooleanOR", A=local, B=g.pure("Actor:GetActorEnableCollision", target=g.item(boxes, 0))))
         thing = g.pure("Actor:GetAttachParentActor", target=g.item(boxes, 0))
         g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
         return thing, g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=thing), RelativeTo=g.get("LastFrame"))
 
-    def carry(g, index, thing, rel):
-        g.run("Actor:K2_SetActorTransform", target=thing, NewTransform=g.op("ComposeTransforms", A=rel, B=frame), bSweep=False, bTeleport=True)
-        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
+    def on_secretary(g, tag):
+        return g.op("BooleanOR", A=g.op("EqualEqual_NameName", A=tag, B="furn_secretary_cactus"),
+                    B=g.op("EqualEqual_NameName", A=tag, B="furn_secretary_owl"))
+
+    def move_home(g, index):
         g.branch(g.item(g.get("HomeKnown", H, hand), index))
         moved = lambda v: g.op("TransformLocation", T=frame, Location=g.op("InverseTransformLocation", T=g.get("LastFrame"), Location=v))  # noqa: E731
         write(hand, HAND, "HomeLocation", moved(g.item(g.get("HomeLocation", H, hand), index)), g, index)
@@ -211,9 +234,17 @@ def tops(bp, write):
                           g.node_of("KismetMathLibrary:BreakRotator", InRot=g.op("TransformRotation", T=g.get("LastFrame"), Rotation="0,0,0")), "Yaw"))))
         write(hand, HAND, "HomeRotation", turned, g, index)
 
+    def carry(g, index, thing, rel):
+        g.run("Actor:K2_SetActorTransform", target=thing, NewTransform=g.op("ComposeTransforms", A=rel, B=frame), bSweep=False, bTeleport=True)
+        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
+        g.branch(g.op("Not_PreBool", A=on_secretary(g, g.item(g.get("ItemTags", H, hand), index))))
+        move_home(g, index)
+
     # the things whose home is in the piece (src/furnituregroups.js looseOn: furnitureHome within it), while still inside it
     index, _, after = g.loop(g.get("HomeItems"))
-    thing, rel = thing_of(g, g.item(g.get("ItemTags", H, hand), index), index, True)
+    # A drawer item outside its slot is not fixed decoration inside the box.
+    thing, rel = thing_of(g, g.item(g.get("ItemTags", H, hand), index), index,
+                          g.op("Not_PreBool", A=g.item(g.get("ItemNeedsOpen", H, hand), index)))
     p = pp.out(g.node_of("KismetMathLibrary:BreakTransform", InTransform=rel), "Location")
     q = g.node_of("KismetMathLibrary:BreakVector", InVec=p)
     lo = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("BoxLow"))
@@ -225,6 +256,27 @@ def tops(bp, write):
     g = g.fork(after, 1300)
     # and the others lying on its tops (onTop)
     item, index, done = g.loop(g.get("ItemTags", H, hand))
+    # #3422: a restored owl or cactus may already be on the new top, in someone's
+    # hand or on another table. Its home still follows the secretary (and only it).
+    steps = g.named("Utilities|FlowControl|Sequence")
+    g.step(steps, exec_out="then_1")
+    homes = g.fork(pp.out(steps, "then_0"), g.y + 600)
+    homes.branch(homes.pure("KismetStringLibrary:EqualEqual_StrStr", A=homes.get("FurnitureId"), B="f-secretary-0-5.5-9.35-0-0"))
+    drawer = homes.branch(on_secretary(homes, item))
+    move_home(homes, index)
+
+    # Original offline replays sometimes saved drawer contents as loose things
+    # at their moved slot. Recover only there, during cache replay, never on a
+    # live move. SendHome checks Fits and drops just that stale placement.
+    r = homes.fork(drawer, homes.y + 600)
+    r.branch(r.get("RestoringLayout"))
+    r.branch(r.item(r.get("ItemNeedsOpen", H, hand), index))
+    slot = r.item(r.get("ItemHomeSlots", H, hand), index)
+    loose, _ = thing_of(r, item, index, r.op("GreaterEqual_IntInt", A=slot, B=0), recover=True)
+    pose = r.node_of(H + ":SlotPose", target=hand, Slot=slot)
+    distance = r.op("Vector_Distance", V1=r.pure("Actor:K2_GetActorLocation", target=loose), V2=pp.out(pose, "Location"))
+    r.branch(r.op("Less_DoubleDouble", A=distance, B=1.0))  # hand_stores.SETTLE, cm
+    r.run(H + ":SendHome", target=hand, Item=item)
     thing, rel = thing_of(g, item, index, g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=g.get("HomeItems"), ItemToFind=index)))
     p = g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(g.node_of("KismetMathLibrary:BreakTransform", InTransform=rel), "Location"))
     top, t, _ = g.loop(g.get("TopAt"))
