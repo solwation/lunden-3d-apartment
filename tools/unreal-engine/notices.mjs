@@ -3,7 +3,7 @@
 // music/CREDITS.md (CC BY 4.0, verbatim), data/fonts/README.md + Kalam-OFL.txt (SIL OFL 1.1, verbatim), the
 // terrain licence string in data/elevation.json (Copernicus DEM), Lantmäteriet's elevation points (CC BY 4.0, via
 // kart-api.se; docs/references/elevation-hoje-a/) OpenStreetMap (ODbL) for the mapped site, Open-Meteo's weather data (CC BY 4.0, #2608), and the statement in
-// models/ATTRIBUTION.md that every model is project-authored, and the owner's pictures in textures/ (#2289, PICTURES). --check exits 1 when the committed file is out of date.
+// models/ATTRIBUTION.md on the models (the figures' heads and skin detail are adapted from MakeHuman, CC0, #3410), and the owner's pictures in textures/ (#2289, PICTURES). --check exits 1 when the committed file is out of date.
 // Packaging (#2248) copies the file next to the game executable. Add a section here for every new third-party source.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,9 +29,21 @@ export const PICTURES = [
   ['the-gulag-sovrum2.jpg', 'poster "THE GULAG" in Sovrum 2', 'the owner\'s photo docs/tavla-sovrum2-the-gulag.jpg, cropped and straightened (#694)'],
 ];
 
+/** #3410: pictures in textures/ that are no wall pictures: the figures' skin detail, credited with the heads (ATTRIBUTION.md). */
+export const FIGURE_TEXTURES = ['avatar-skin-desktop.webp', 'avatar-skin-phone.webp'];
+
+/** One `### heading` section of models/ATTRIBUTION.md, verbatim up to `end` (its build instructions are not notices). */
+function attribution(heading, end) {
+  const [, rest] = read('models/ATTRIBUTION.md').split(`### ${heading}\n`);
+  if (!rest) throw new Error(`models/ATTRIBUTION.md has no section "${heading}" (update notices.mjs)`);
+  const text = rest.split('\n### ')[0], at = end ? text.indexOf(end) : text.length;
+  if (at < 0) throw new Error(`models/ATTRIBUTION.md, "${heading}", no longer says "${end}" (update notices.mjs)`);
+  return text.slice(0, at).trim().replaceAll('](../', '](https://github.com/solwation/lunden-3d-apartment/blob/main/');
+}
+
 export function notices() {
   const pictureFiles = fs.readdirSync(path.join(ROOT, 'textures')).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort();
-  const unlisted = pictureFiles.filter((f) => !PICTURES.some(([name]) => name === f));
+  const unlisted = pictureFiles.filter((f) => !FIGURE_TEXTURES.includes(f) && !PICTURES.some(([name]) => name === f));
   if (unlisted.length) throw new Error(`textures/ has pictures without a notice entry in PICTURES: ${unlisted.join(', ')}`);
   const elevation = JSON.parse(read('data/elevation.json'));
   const models = fs.readdirSync(path.join(ROOT, 'models')).filter((f) => f.endsWith('.glb')).sort();
@@ -113,11 +125,28 @@ makers' work. Not part of the public web copy.
 
 ${PICTURES.map(([file, what, origin]) => `- \`textures/${file}\`: ${what}. Source: ${origin}.`).join('\n')}
 
+## Figures' heads and skin: MakeHuman (CC0 1.0)
+
+The players' heads, Olof's portrait and the skin detail in ${FIGURE_TEXTURES.map((f) => `\`textures/${f}\``).join(' and ')} are adapted from
+MakeHuman's CC0 1.0 data (https://creativecommons.org/publicdomain/zero/1.0/). Verbatim from \`models/ATTRIBUTION.md\`:
+
+#### Olofs porträtt
+
+${attribution('Olofs porträtt')}
+
+#### Gemensamma avatarhuvuden
+
+${attribution('Gemensamma avatarhuvuden', 'Metoden att klippa ut huvudet')}
+
+#### Huddetaljer på avatarhuvuden
+
+${attribution('Huddetaljer på avatarhuvuden', 'Källarkiven publiceras')}
+
 ## 3D models
 
-Every model file (${models.map((m) => `\`${m}\``).join(', ')}) and all generated geometry are the project's own work,
-exported from its JavaScript recipes (\`models/ATTRIBUTION.md\`). No third-party model, texture pack, Fab/Marketplace or
-Starter Content asset is included.
+Apart from the figures' heads above, every model file (${models.filter((m) => !m.startsWith('olof-portrait')).map((m) => `\`${m}\``).join(', ')})
+and all generated geometry are the project's own work, exported from its JavaScript recipes (\`models/ATTRIBUTION.md\`).
+No other third-party model, texture pack, Fab/Marketplace or Starter Content asset is included.
 `;
 }
 

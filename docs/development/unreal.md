@@ -112,7 +112,7 @@ tools/unreal-engine/check-lfs.ps1             lists Unreal assets still left as 
 tools/unreal-engine/sync-import.ps1           Windows helper (#2305): export → build_seasons.py → import_world.py → derived levels → compose --check → checks
 .github/workflows/unreal-export.yml           checks versioned Lighting on every main push and exports when the source changes (#2305, #2385)
 tools/unreal-engine/json-schema.mjs            small dependency-free JSON Schema validator for shared/schema/ (and GLB JSON reader)
-tools/unreal-engine/notices.mjs               writes/checks unreal/Lunden/THIRD_PARTY_NOTICES.md from the web's attribution files
+tools/unreal-engine/notices.mjs               writes/checks unreal/Lunden/THIRD_PARTY_NOTICES.md from the web's attribution files (test: tests/notices.test.mjs, #3410)
 tools/unreal-engine/python/import_world.py    Interchange scene import of the export into Content/Lunden/Generated/<zone>/
                                    (level + actors with id names/tags), stamp-based idempotency; --check = headless checks
 tools/unreal-engine/python/build_materials.py        builds the hand-made materials that material-map.json lists (#2282);
