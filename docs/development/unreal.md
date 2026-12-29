@@ -1458,7 +1458,19 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
 (`build_stats.py` `counter_of`), as the web's appliance use. #2837: the little drawer on the shelf is a storage row
 too, and its contents follow the web's `src/secret.js` (`secretary_hand.py` in the hand, `interaction.secretary.drawer`,
 `BPC_LundenStats.SecretFound`; `tests/test_secretary_finds.py`), including the web's limit on how many may lie
-elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHand.SendHome`). #3352: the owl and the cactus on the top are carry things
+elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHand.SendHome`).
+  #3422: `SyncFurnitureLayout` waits for `BPC_LundenHand.HomeReady` before applying either the saved layout
+  or a room snapshot. `CacheStores` needs the fronts in the exported pose to obtain the local frame of each slot.
+  `FollowTops` skips occupied store slots because their drawers already carry the contents. For a secretary trinket
+  with its own `needsOpen` slot, `BPC_LundenSharedThings.Place` detaches it on a room take or placement, and
+  uses `SlotPose` and `Settle` on return, including after a disconnect. When replaying the local layout,
+  a loose trinket within 1 cm of its own moved slot can rejoin it via `SendHome`. This clears stale placements
+  written by older offline replays. The owl and cactus keep a return point on the moving secretary even when a
+  previous placement was loaded there or a peer holds the item. The moving plant's `SoilPoints` (where the stream
+  lands) move with the pot before `LastFrame` changes, separately from `PlantCentres` (the aim target).
+  See `tests/test_secretary_layout.py`
+  and [the Windows comparison](../verification/3422/ue/README.md).
+  #3352: the owl and the cactus on the top are carry things
   too (`furn_secretary_owl`, `furn_secretary_cactus`, the web's own `Trinket`s with no drawer: their rows after the finds), taken
   from the top and put back onto it with E. The open flap stops the player: its storage row has `blocks` (the web's
   `segments`; the Berdi desk's flap has them too), and `build_interaction.py` gives such a front a second box with its use

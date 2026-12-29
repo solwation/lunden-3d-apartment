@@ -137,7 +137,7 @@ def build_graphs(bp):
     pp.variables(bp, {
         "FurnitureId": pp.STRING, "FurnitureActor": ACTOR_REF, "LayoutAsset": OBJECT_REF,
         "LayoutTable": pp.NAME, "LastPacket": pp.STRING, "PieceRevision": REVISION,
-        "LayoutCacheRead": pp.BOOL, "LastFabricCache": pp.STRING,
+        "LayoutCacheRead": pp.BOOL, "RestoringLayout": pp.BOOL, "LastFabricCache": pp.STRING,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES, **seats.VARIABLES,
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
@@ -146,7 +146,7 @@ def build_graphs(bp):
         BP.set_blueprint_variable_instance_editable(bp, field, True)
     edits.build_access(bp)
     seats.build(bp)
-    g, p = pp.function(bp, "ApplyLayoutRow", [("Row", pp.STRING)])
+    g, p = pp.function(bp, "ApplyLayoutRow", [("Row", pp.STRING), ("FromCache", pp.BOOL)])
     fields = split(g, p["Row"], "\t")
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields)
     g.branch(g.op("EqualEqual_IntInt", A=count, B=9))
@@ -164,15 +164,17 @@ def build_graphs(bp):
     g.branch(pp.out(change, "ReturnValue"))
     g.set("PieceRevision", revision)
     g.run(ME + "FollowCat")  # #2845
+    g.set("RestoringLayout", p["FromCache"])
     g.run(ME + "FollowTops")
+    g.set("RestoringLayout", False)
     g.run(ME + "FollowLamps")
     g.run(ME + "FollowSeats")
 
-    g, p = pp.function(bp, "ApplyLayoutPacket", [("Packet", pp.STRING)])
+    g, p = pp.function(bp, "ApplyLayoutPacket", [("Packet", pp.STRING), ("FromCache", pp.BOOL)])
     row, _, _ = g.loop(split(g, p["Packet"], "\n"))
     # The hub reads the launcher's snapshot once and offers every row to every piece (#2647).
     receiver, _, _ = g.loop(g.get("Receivers"))
-    g.run(ME + "ApplyLayoutRow", target=receiver, Row=row)
+    g.run(ME + "ApplyLayoutRow", target=receiver, Row=row, FromCache=p["FromCache"])
 
     # #2885: once, before the bridge's snapshot, the cached one; each row still applies only when its revision is newer.
     g, _ = pp.function(bp, "RestoreLayoutCache")
@@ -181,7 +183,7 @@ def build_graphs(bp):
     cached = g.node_of(fabric.SAVE_LIBRARY + "GetSetting", Key=LAYOUT_CACHE)
     g.branch(pp.out(cached, "Found"))
     g.set("LastPacket", pp.out(cached, "Value"))
-    g.run(ME + "ApplyLayoutPacket", Packet=pp.out(cached, "Value"))
+    g.run(ME + "ApplyLayoutPacket", Packet=pp.out(cached, "Value"), FromCache=True)
 
     # #2885: the hub also keeps the launcher's accepted material packet (the receivers apply it, SyncFabric).
     g, p = pp.function(bp, "CacheFabricPacket", [("Folder", pp.STRING)])
@@ -197,6 +199,11 @@ def build_graphs(bp):
     g, _ = pp.function(bp, "SyncFurnitureLayout")
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
     g.branch(g.pure(K + "IsValid", Object=pawn))
+    # #3422: CacheStores measures riding slots against their fronts in the exported pose.
+    # Wait before moving the fronts, not just before FollowTops. The timer retries without
+    # consuming either the offline cache or the latest room packet.
+    hand = network.component(g, pawn, seats.HAND)
+    g.branch(g.get("HomeReady", pp.class_path(seats.HAND), hand))
     g.run(ME + "RestoreLayoutCache")
     connection = network.component(g, pawn, network.COMPONENT)
     folder = g.get("SessionPath", pp.class_path(network.COMPONENT), connection)
@@ -211,7 +218,7 @@ def build_graphs(bp):
     g.branch(g.op("Not_PreBool", A=string_eq(g, packet, g.get("LastPacket"))))
     g.set("LastPacket", packet)
     g.run(fabric.SAVE_LIBRARY + "SetSetting", Key=LAYOUT_CACHE, Value=packet)
-    g.run(ME + "ApplyLayoutPacket", Packet=packet)
+    g.run(ME + "ApplyLayoutPacket", Packet=packet, FromCache=False)
 
     edits.build_request(bp)
     preview.visibility(bp)

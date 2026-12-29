@@ -127,6 +127,8 @@ tools/secretarytest.html headless test: the secretary's flap (desk) and its 8 dr
                        its place blocked while the drawer is closed, the crayons, the owl, F sends them home;
                        the secret drawer (#183): 10 seeded opens never repeat, a surprise left on the table stays, SECRET.keep
                        #447: a cup down on the open desk (none on the shut flap), the flap does not close under it
+tools/secretarymove3422.cjs checks the rotated secretary after loading a local layout, every drawer item and its return target,
+                       the closed drawer and the car left out across a reset. See docs/verification/3422/web/README.md.
 tools/opentest.html    headless test (#384: the dishwasher's racks with their door down, behind the front while in): every Openable front (kitchen + furniture) opens/closes with the button; open, none
                        overlaps a closed neighbour or goes through a wall (#154); every kitchen front is stocked (or own/empty)
                        and its contents are hidden when shut and never out through the front (#229); the same for every
