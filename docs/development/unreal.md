@@ -280,7 +280,9 @@ tools/unreal-engine/python/build_rifle.py     (#3069) the AK-47 in the NORDLI ch
                                    fires, held it fires automatically, empty it reloads and drops the magazine, holes and the target;
                                    build after build_interaction.py and build_nerf.py, before build_hand.py. Content/Lunden/Rifle is versioned
 tools/unreal-engine/tests/test_rifle.py       PIE: the rifle in the shut drawer, E opens and takes, one shot makes a hole, held it fires at
-                                   RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts; Saved/Rifle3069
+                                   RIFLE.rpm until empty and reloads, a shot scores on the target, E puts back, E shuts. With RHI,
+                                   Saved/Rifle3069 has flash.png at default strength and flash-before.png at the old FlashGlow of 4 (#3253).
+                                   Both use the same camera at 13:00 before recoil. Only the test holds the 45 ms flash for a photo.
 tools/unreal-engine/export-secretary.js       (#3285) the secretary's flap and its seven drawers as storage rows, their eleven trinkets as carry
                                    things kept in a riding slot of their drawer (one store per drawer, `needsOpen`); #3352: the owl and
                                    the cactus on top as carry things, the flap's `blocks`, `secretaryThingIds` (the shared t<i>)
