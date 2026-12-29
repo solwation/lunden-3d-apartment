@@ -75,6 +75,7 @@ import { changelogNoteMeasurements } from './export-changelog-note.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
 export const FORMAT_VERSION = 1;
+const LIFT_SEAM = 0.005; // m between the lift doors' leaves (#3096)
 const SHOWER_ZONE = 'l1007-showers';
 const TAP_LEVER_ZONE = 'l1007-tap-levers';
 const TAP_WATER_ZONE = 'l1007-tap-water';
@@ -613,6 +614,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     for (const [, lift] of extra.lifts) {
       if (!lift) continue;
       for (const pl of lift.panel.plates) extra.labelPower.set(pl.mat, C.LIFT_PANEL.darkPlate);
+      // #3096: the two leaves touch; the web's seam is an edge line drawn over them (architectureEdges), which is not
+      // exported. A real gap (LIFT_SEAM, *guess*) shows it in Unreal; each leaf keeps its centre, so ids and travel stay.
+      for (const m of [...lift.carDoors, ...lift.landing.flat()]) {
+        const { width } = m.geometry.parameters;
+        m.geometry.scale((width - LIFT_SEAM) / width, 1, 1);
+      }
       extra.labelPower.set(lift.lamp, r4(new THREE.Color(0x2a2a28).r / new THREE.Color(0xfffcf0).r)); // (linear, as three stores colours)
     }
     for (const a of Object.values(garage.areas)) {

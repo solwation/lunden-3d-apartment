@@ -10270,6 +10270,9 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   bread bag and its print, the textured curtains, the Snorlampan shade, the taps' water, the coffee jar, the
   shower glass and the untextured glass. The portico pane (`M_LundenPorticoGlass`, not in `translucent_light.MASTERS`)
   keeps its #2454 calibration. An existing master gets the term in place, so the imported instances keep their parent.
+- **Edge lines are web only (#3096).** The web draws thin lines along edges (`architectureEdges`); they are not exported, so
+  two touching parts read as one in Unreal. The lift doors' leaves therefore get a real `LIFT_SEAM` gap in
+  `export-scene.js`, in all four houses (`tests/test_lifts.py`).
 - **Lamp insides and cut-out pictures (#3423, #3096).** glTF has no BackSide and the exporter copies what it is told. The
   lamps with a white inside on the copper's own surface (Silvia, the kitchen's three pendants) have that inside turned
   inwards (`export-silvia.js` `isInnerShade`, `silviaBackFaces`); unflipped, white and copper fight over the same depth and
