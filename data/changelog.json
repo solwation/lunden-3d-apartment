@@ -1,4 +1,5 @@
 [
+  {"id": 2472, "date": "2026-12-29", "text": "Heter du Olof behåller du alltid Olofs ansikte i spegeln, och du kan återställa hela figuren till Olof.", "group": "avatars", "issues": [3401]},
   {"id": 2471, "date": "2026-12-29", "text": "Nu ser du kartan bredvid statistiken även när du rullar i listan.", "issues": [3394]},
   {"id": 2470, "date": "2026-12-29", "text": "Figurerna har fått smalare huvuden och Olof har fått ett nytt ansikte i bilen och när du spelar med hans namn.", "group": "avatars", "issues": [3324]},
   {"id": 2469, "date": "2026-12-29", "platform": "unreal", "text": "Biljardtavlan är lättare att läsa och resultatet visas högre upp på skärmen.", "issues": [3097]},

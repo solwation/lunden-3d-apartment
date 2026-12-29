@@ -418,15 +418,17 @@ börjar varje session med `olofLook()` (bilens Olof, `src/olof.js`) i stället f
 av startutseende ligger i `src/olofname.js` (`nameGetsOlofLook`, `sessionStartLook`), anropade en gång vid start från
 `Ghosts` (spegeln, bilden till rummet) och `main.js` (menyns närvaro). Det sparade `lunden.avatar` skrivs inte över vid
 start; ändringar i spegeln sparas som vanligt och gäller resten av sessionen, men nästa start väljer Olof-utseendet igen.
-Namnbyte under sessionen ändrar inget. På nätet följer porträttet med som `s9` i `encodeAvatarWireLook`, utanför de fem
-storlekskoderna. Det vanliga sparformatet `encodeAvatarLook` saknar markören. Kläder och glasögon kan ändras med
-porträttet kvar. Ett ändrat ansiktsdrag ger tillbaka det redigerbara ansiktet. Då används de vanliga palettfärgerna
-på nätet och skäggets egna färg saknas som tidigare.
+Ansiktet hör till namnet (#3401): `keepOlofFace` lägger tillbaka allt i `fixedLookFields` (hår, skägg, hud, ålder, kön, smink och
+ansiktsdrag) efter varje ändring i spegeln. Spegelns reglage för dem döljs, liksom fliken Hår. Kläder, tillbehör, längd,
+kroppsbyggnad och hals är fria. ”Återställ till Olof” (`resetLook`) ger hela Olof-utseendet och ”Slumpa” byter bara det fria.
+En anonym spelare som skriver in ett Olof-namn blir Olof direkt (`Leaderboard.onNamed`). På nätet följer porträttet med som `s9` i `encodeAvatarWireLook`, utanför de fem
+storlekskoderna. Det vanliga sparformatet `encodeAvatarLook` saknar markören. På nätet används
+de vanliga palettfärgerna och skäggets egna färg saknas som tidigare.
 
 `src/olofportrait.js` (#3324) läser porträttet från Untappdbolagets bar första gången figuren ritas. Modellen sitter på
 huvudbenet i Lundens kropp. Blinkning, blick och mun styrs per figur. Mobilen använder en mindre modell. Se
 [modellens ursprung](../../models/ATTRIBUTION.md#olofs-porträtt) och [bilderna](../verification/3324/).
-Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs` och `tools/olofname2218browser.cjs`.
+Testerna finns i `tools/olofnametest.mjs`, `tools/olofportrait3324browser.cjs`, `tools/oloface3401browser.cjs` och `tools/olofname2218browser.cjs`.
 Personligt innehåll, förs inte till den publika versionen.
 
 Den vanliga figuren använder `avatarVisualShape` för smalare huvud, kortare huvudform och smalare käke.
