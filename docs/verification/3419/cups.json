@@ -1,0 +1,44 @@
+[
+  {
+    "phase": "start",
+    "visible": 3,
+    "slots": [
+      0,
+      1,
+      2
+    ],
+    "focus": "cup",
+    "held": true
+  },
+  {
+    "phase": "off",
+    "visible": 0,
+    "slots": [
+      0,
+      1,
+      2
+    ],
+    "held": false
+  },
+  {
+    "phase": "restart",
+    "visible": 0,
+    "slots": [
+      0,
+      1,
+      2
+    ],
+    "held": false
+  },
+  {
+    "phase": "on",
+    "visible": 3,
+    "slots": [
+      0,
+      1,
+      2
+    ],
+    "focus": "cup",
+    "held": true
+  }
+]

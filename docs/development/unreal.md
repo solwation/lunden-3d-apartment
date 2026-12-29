@@ -5970,6 +5970,11 @@ item at the picnic and controls exercise at the outdoor gym. Both input mappings
 - `rest_use.py` filters geometric aim points on the local controller's `lunden:furniture-off` tag. After its changes
   run `build_player.py` and then `build_rest_exit.py` before rebuilding the menu. Use each builder's `--check`
   mode as well. See the [PIE and web checks](../verification/3409/README.md).
+- The fixed cupboard can still open with furniture off. In that state, all three coffee cups lack
+  collision. `BP_LundenCoffee.RefillBroken` checks the controller's `lunden:furniture-off` tag first
+  so opening the door leaves the hidden cups alone. The local reset in `furniture_kitchen.py` runs
+  before the menu adds this tag. After rebuilding `build_coffee.py`, run `build_task_note.py` again
+  to attach the note to the new door. See the [cupboard and serving checks](../verification/3419/README.md).
 - The [kitchen window café set](../verification/3412/README.md) (#3412) belongs to `l1007-entre`.
   Only the two ABORG types from the apartment builder can enter that zone. Export the apartment too for
   the common daylight material. The two chair spots follow all earlier seats so existing room indices stay

@@ -1,7 +1,9 @@
-"""#3415. Editor.Python.Lunden.test_furniture_task_note -WithRhi.
+"""#3415, #3419. Editor.Python.Lunden.test_furniture_task_note -WithRhi.
 
 Aim and press E through the same screen point before/after hiding furniture
-and after restarting PIE. Use a private profile for both visits.
+and after restarting PIE. Check the cup shelf, including the first door
+cycle without a restart, serving coffee and replacing one broken cup.
+Use a private profile for both visits.
 """
 import json
 from pathlib import Path
@@ -39,6 +41,7 @@ def run():
     (OUT / "result.json").unlink(missing_ok=True)
     deadline = time.monotonic() + 555
     result = {"engine": u.SystemLibrary.get_engine_version(), "shots": {}, "checks": []}
+    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["coffee"]
     saved = save_isolation.isolate()
 
     def frame():
@@ -137,6 +140,114 @@ def run():
             yield from wait(.3)
         return state
 
+    # #3419. A cup and its carry box should both stay disabled when the
+    # cupboard opens. Probe the same spot both with and without a restart.
+    def shelf(name, off):
+        # The movable TargetPoint itself is normally hidden. Check the
+        # exported cup meshes, excluding the separate liquid and stain.
+        hidden = [get(a, "hidden") for c, row in zip(cups, spec["cups"])
+                  for a in c.get_attached_actors() if a.get_actor_label() in row["parts"]]
+        enabled = [a.get_actor_enable_collision() for a in cups + boxes]
+        check(name, get(coffee, "CoffeeLoaded") and get(menu, "FurnitureReady")
+              and len(hidden) == sum(len(row["parts"]) for row in spec["cups"])
+              and all(value == off for value in hidden) and enabled == [not off] * 6,
+              hidden=hidden, enabled=enabled, replacements=get(coffee, "Refilled"),
+              loaded=get(coffee, "CoffeeLoaded"), ready=get(menu, "FurnitureReady"),
+              open=get(coffee, "CabinetOpen"))
+
+    def stand(at):
+        height = pawn.capsule_component.get_scaled_capsule_half_height()
+        assert pawn.set_actor_location(u.Vector(430, at.y, 1.4 + height + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from wait(.35)
+        eye = pc.player_camera_manager.get_camera_location()
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, at))
+        yield from wait(.25)
+
+    def open_shelf():
+        assert not get(coffee, "CabinetOpen")
+        assert (yield from aim(False)) == grip
+        yield from press()
+        assert get(coffee, "CabinetOpen")
+
+    def empty_shelf(name):
+        before = get(coffee, "Refilled")
+        yield from open_shelf()
+        yield from stand(boxes[1].get_actor_location())
+        yield from shot(name)
+        yield from stand(boxes[0].get_actor_location())
+        eye = pc.player_camera_manager.get_camera_location()
+        hit = trace(eye, eye + (boxes[0].get_actor_location() - eye) * 1.3)
+        target = hit[9] if hit else None
+        yield from press()
+        added = get(coffee, "Refilled") - before
+        check(name + " E misses cups", get(hand, "Held") < 0 and target not in boxes and added == 0,
+              target=target.get_actor_label() if target else None, held=get(hand, "Held"),
+              replacements=added, cupCollision=[c.get_actor_enable_collision() for c in cups],
+              pickCollision=[b.get_actor_enable_collision() for b in boxes])
+        shelf(name + " after E", True)
+        # Close again so the next opening is also tested.
+        if get(coffee, "CabinetOpen"):
+            assert (yield from aim(True)) == grip
+            yield from press()
+        assert not get(coffee, "CabinetOpen")
+
+    def full_shelf(name):
+        shelf(name, False)
+        ids = list(get(coffee, "CupIds"))
+        homes = list(get(coffee, "CupHomes"))
+        check(name + " three distinct cups at home", len(set(ids)) == 3 and len(ids) == 3
+              and all(actor(key) == cups[i] and actor("carry:" + key) == boxes[i]
+                      and (cups[i].get_actor_location() - homes[i]).length() < 1 for i, key in enumerate(ids)),
+              ids=ids, amounts=list(get(coffee, "CupAmounts")))
+        yield from stand(boxes[1].get_actor_location())
+        yield from shot(name)
+
+    def serve():
+        # Use the brewer's own transfer and fill curves, then E to pick,
+        # place and pour as in test_coffee. No inventory or fill overrides.
+        coffee.call_method("FillJug", (True,))
+        coffee.call_method("PourWater")
+        coffee.call_method("FillScoop")
+        coffee.call_method("AddGrounds")
+        coffee.call_method("ToggleBrew", (True, True))
+        coffee.call_method("TickBrew", (get(coffee, "BrewSeconds") + 1., True, True))
+        check("brewed", get(coffee, "JugCoffee") > .99)
+        yield from stand(boxes[0].get_actor_location())
+        yield from press()
+        check("take restored cup", get(hand, "Held") >= 0 and get(hand, "HeldActor") == cups[0])
+        yield from stand(u.Vector(*spec["counter"]))
+        yield from press()
+        check("cup on counter", get(hand, "Held") < 0)
+        yield from stand(actor("carry:coffee-jug").get_actor_location())
+        yield from press()
+        check("take jug", get(hand, "HeldActor") == get(coffee, "Jug"))
+        yield from stand(boxes[0].get_actor_location())
+        yield from press()
+        check("one serving", abs(get(coffee, "JugCoffee") - .75) < .001 and get(coffee, "CupAmounts")[0] > .99,
+              jug=get(coffee, "JugCoffee"), cups=list(get(coffee, "CupAmounts")))
+        yield from shot("filled")
+        toggle(True)
+        yield from wait(.6)
+        shelf("reset", True)
+        toggle(False)
+        yield from wait(.6)
+        check("empty cups, jug kept", max(get(coffee, "CupAmounts")) == 0 and abs(get(coffee, "JugCoffee") - .75) < .001)
+        yield from full_shelf("reset-cups")
+
+    def replace_one():
+        # Use the real BreakCup graph after the switch is back on.
+        coffee.call_method("UseCoffee", (grip, None, False))
+        assert not get(coffee, "CabinetOpen")
+        nerf = actor("nerf:controller")
+        before = get(coffee, "Refilled")
+        nerf.call_method("BreakCup", (0, boxes[0].get_actor_location(), pc.player_camera_manager.get_camera_location(), 0, False))
+        check("one broken", get(cups[0], "hidden") and not boxes[0].get_actor_enable_collision())
+        yield from open_shelf()
+        added = get(coffee, "Refilled") - before
+        check("one replacement", added == 1, replacements=added)
+        yield from full_shelf("replaced")
+
     try:
         for replay in (False, True):
             u.log("LUNDEN_FURNITURE_TASK_NOTE_START replay=" + str(replay))
@@ -162,17 +273,28 @@ def run():
             coffee, grip = actor("lunden:coffee"), actor("coffee:cabinet")
             pieces = {key: actor("task-note:" + key) for key in ("note", "pick", "use")}
             note, pick = pieces["note"], pieces["pick"]
+            cups, boxes = list(get(coffee, "Cups")), list(get(coffee, "CupBoxes"))
+            assert len(cups) == len(boxes) == 3
             if replay:
+                shelf("loaded before opening", True)
                 yield from probe("restart", True)
+                yield from empty_shelf("restart-cups")
                 toggle(False)
                 yield from wait(.8)
                 restored = yield from probe("restored", False)
                 check("all original flags restored", restored == initial)
+                yield from full_shelf("restored-cups")
+                yield from serve()
+                yield from replace_one()
             else:
                 initial = yield from probe("visible", False)
+                yield from full_shelf("visible-cups")
                 toggle(True)
                 yield from wait(.8)
+                shelf("off before any door cycle", True)
                 yield from probe("off", True)
+                yield from empty_shelf("off-cups")
+                yield from empty_shelf("off-again")
             LEVELS.editor_request_end_play()
             while EDITOR.get_game_world():
                 yield from frame()

@@ -1,0 +1,156 @@
+[
+  {
+    "check": "startup off=False"
+  },
+  {
+    "check": "visible shut door",
+    "hit": "Coffee cupboard grip"
+  },
+  {
+    "check": "visible open"
+  },
+  {
+    "check": "visible E",
+    "state": {
+      "note": [
+        false,
+        true
+      ],
+      "pick": [
+        true,
+        true
+      ],
+      "use": [
+        false,
+        true
+      ]
+    },
+    "hit": "Läs uppdragslappen",
+    "read": true,
+    "papers": 1,
+    "cabinetOpen": true
+  },
+  {
+    "check": "visible visible"
+  },
+  {
+    "check": "visible-cups",
+    "hidden": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "enabled": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "replacements": 0,
+    "loaded": true,
+    "ready": true,
+    "open": true
+  },
+  {
+    "check": "visible-cups three distinct cups at home",
+    "ids": [
+      "coffee-cup-1",
+      "coffee-cup-2",
+      "coffee-cup-3"
+    ],
+    "amounts": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "check": "menu off=True"
+  },
+  {
+    "check": "off before any door cycle",
+    "hidden": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "enabled": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "replacements": 0,
+    "loaded": true,
+    "ready": true,
+    "open": true
+  },
+  {
+    "check": "off open"
+  },
+  {
+    "check": "off E",
+    "state": {
+      "note": [
+        true,
+        false
+      ],
+      "pick": [
+        true,
+        false
+      ],
+      "use": [
+        true,
+        false
+      ]
+    },
+    "hit": "Coffee cupboard grip",
+    "read": false,
+    "papers": 0,
+    "cabinetOpen": false
+  },
+  {
+    "check": "off all parts disabled"
+  },
+  {
+    "check": "off E closes door"
+  },
+  {
+    "check": "off-cups E misses cups",
+    "target": "Coffee cupboard grip",
+    "held": -1,
+    "replacements": 3,
+    "cupCollision": [
+      true,
+      true,
+      true
+    ],
+    "pickCollision": [
+      true,
+      true,
+      true
+    ]
+  }
+]
