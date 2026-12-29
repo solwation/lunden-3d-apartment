@@ -1,0 +1,28 @@
+{
+  "material": "/Game/Lunden/Generated/river-fish/M_LundenRiverSharkWake.M_LundenRiverSharkWake",
+  "visibleInterface": "Material",
+  "eyeCm": [
+    -18529.796266823632,
+    21065.84001503807,
+    -562.46112280701
+  ],
+  "lookCm": [
+    -19267.43526807202,
+    21157.429882585096,
+    -722.46112280701
+  ],
+  "cases": {
+    "day": {
+      "hour": 12.0,
+      "daylight": 1.0,
+      "nightShare": 0.15,
+      "opacity": 1.0
+    },
+    "night": {
+      "hour": 3.283333333333333,
+      "daylight": 0.0,
+      "nightShare": 0.15,
+      "opacity": 0.15
+    }
+  }
+}

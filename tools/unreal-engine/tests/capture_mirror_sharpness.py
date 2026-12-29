@@ -7,7 +7,8 @@ unreal/Lunden/Content/Python/test_mirror_sharpness.py and run with a GPU (off sc
 For the hall NISSEDAL and the round LINDBYN: the eye about 1 m in front of the glass, the figure shown, one picture as
 the game draws it, and one after the capture's target was shrunk to 64 x 64 px, the size a packaged game's BeginPlay gave
 it while the viewport was still 0 x 0 (BP_LundenMirror FitTarget must take it back to the viewport's size). The frame
-rate (at Medel; the editor unthrottled, see above) is counted over a few seconds with the mirror rendering and with its tick switched off (no capture). The label in
+rate is counted at Medel with the mirror rendering, with its tick switched off, and with the camera looking away
+while the normal controller keeps running. The label in
 Saved/Mirror3137/label.txt (before/after) names the pictures; results in Saved/Mirror3137/<label>.json."""
 import json
 from pathlib import Path
@@ -106,8 +107,9 @@ def sharpness():
                 yield from wait(game, 1.5)
                 capture = mirror.get_editor_property("Capture")
                 target = capture.get_editor_property("texture_target")
+                glass = mirror.get_editor_property("ActiveGlass")
                 info = {"id": row["id"], "picked": mirror.get_editor_property("BestIndex"),
-                        "recent": mirror.get_editor_property("ActiveGlass").was_recently_rendered(.25),
+                        "recent": glass.was_recently_rendered(.25),
                         "target": [target.size_x, target.size_y]}
                 yield from picture(game, controller, row["id"])
                 # GPU time: ProfileGPU writes the frame's passes (the scene capture's among them) to the log
@@ -123,6 +125,17 @@ def sharpness():
                 yield from wait(game, .5)
                 info["targetAfter64"] = [target.size_x, target.size_y]
                 yield from picture(game, controller, row["id"] + "-from64")
+                # #2536: measure the real out-of-view case, keeping the runtime controller enabled.
+                controller.set_control_rotation(u.MathLibrary.conv_vector_to_rotator(normal))
+                yield from wait(game, 1)
+                info["awayPicked"] = mirror.get_editor_property("BestIndex")
+                info["awayGlassRecentlyRendered"] = glass.was_recently_rendered(.25)
+                yield from picture(game, controller, row["id"] + "-away")
+                u.log(f"LUNDEN_MIRROR_PROFILE {LABEL} {row['id']} looking away")
+                u.SystemLibrary.execute_console_command(game, "ProfileGPU")
+                yield from wait(game, .5)
+                info["fpsLookingAway"] = yield from fps(game)
+                info["awayPickedAfter"] = mirror.get_editor_property("BestIndex")
                 result["mirrors"].append(info)
                 u.log("LUNDEN_MIRROR_SHARPNESS " + json.dumps(info))
     finally:

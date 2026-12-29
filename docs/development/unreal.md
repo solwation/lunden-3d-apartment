@@ -12130,7 +12130,8 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   the sideways offset, the heading from u ∓ 0.5 s, the 20 s rise and sink. The fin stands with its base 4 cm under the
   surface and sways as `Shark.place`; where the web paints a flat dark shadow, Unreal draws the body itself under the
   water with the fish's material (#2952), its back at the fin's base where the web's intact dorsal stands; the wake
-  (`M_LundenRiverSharkWake`, additive) and up to three rings (the fish's ring mesh and material, one per
+  (`M_LundenRiverSharkWake`, additive, opacity following the fish rings’ daylight curve from 0.15 to 1)
+  and up to three rings (the fish's ring mesh and material, one per
   `SHARK.ring.every` s at the shark's place then) on the surface. `ReadLanded` reads the launcher's `rf-landed` row every
   0.5 s: while it names the current window the shark no longer swims, and the carcass (body phase) or the skeleton (bones
   phase) lies at the landing pose, the carcass rolled with its grey back towards the land. Cull distance `SHARK.drawDist`.
@@ -12139,6 +12140,9 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   `tests/test_river_shark.py` (PIE, `-WithRhi -FixedFps 20 -ExtraArgs -d3d12`: the fin at the web's place in a winter and a
   summer window, base under and tip over the water, open water at the fin, the body under it, wake and ring; no shark
   outside a window; injected rows: carcass, skeleton, swimming again; [#2965 verification](../verification/2965/README.md)).
+  [#3095](../verification/3095/README.md) intentionally dims the wake at night in Unreal. The web uses a constant
+  additive V. `tests/test_river_wake_light.py` compares the same fin and water at noon and 03:17. The river-fish
+  importer checks the saved wake’s opacity input against the weather collection and exported night share.
   #3291: at real time a whole-map frame (0.24-0.4 s) is longer than the attacking shark's timing checks allow, so the test
   stops at once on a frame over 0.1 s; its waits count game time as well as wall time (#3289), and the calm before the
   attacking shark surfaces is measured on the game clock with one frame's slack. *Deviations:* the room's own seed and its test schedule (`rf-shark` seed

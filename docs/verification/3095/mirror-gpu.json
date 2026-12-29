@@ -1,0 +1,43 @@
+{
+  "hall": {
+    "mirrorRenderMs": {
+      "Compute": 0.03,
+      "Graphics": 10.076
+    },
+    "profiledPipelines": [
+      "Copy",
+      "Compute",
+      "Graphics"
+    ]
+  },
+  "hall looking away": {
+    "mirrorRenderMs": {},
+    "profiledPipelines": [
+      "Copy",
+      "Compute",
+      "Graphics",
+      "Graphics"
+    ]
+  },
+  "mesh_l0_x118_z783_y150": {
+    "mirrorRenderMs": {
+      "Compute": 0.024,
+      "Graphics": 6.124
+    },
+    "profiledPipelines": [
+      "Copy",
+      "Compute",
+      "Graphics",
+      "Graphics"
+    ]
+  },
+  "mesh_l0_x118_z783_y150 looking away": {
+    "mirrorRenderMs": {},
+    "profiledPipelines": [
+      "Copy",
+      "Compute",
+      "Graphics",
+      "Graphics"
+    ]
+  }
+}

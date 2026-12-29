@@ -1,0 +1,41 @@
+{
+  "camera": "docs/verification/2597/views.json, cut, 1280x720",
+  "sampleRectXYXYExclusive": [
+    666,
+    268,
+    690,
+    282
+  ],
+  "pixelsPerView": 336,
+  "metric": "Mean Rec.709 luma of displayed 8-bit RGB",
+  "requirement": [
+    0.9,
+    1.1
+  ],
+  "houses": {
+    "l": {
+      "web": 25.5668,
+      "unreal": 23.9336,
+      "ratio": 0.9361
+    },
+    "a": {
+      "web": 23.639,
+      "unreal": 23.9336,
+      "ratio": 1.0125
+    }
+  },
+  "materialCheck": {
+    "export": 0.0232,
+    "instances": {
+      "l": {
+        "material": "/Game/Lunden/Generated/hus-l/Materials/bas_fffcf0_r100_m0",
+        "powerCut": 0.02319999970495701
+      },
+      "a": {
+        "material": "/Game/Lunden/Generated/kvarteret/Materials/bas_fffcf0_r100_m0",
+        "powerCut": 0.02319999970495701
+      }
+    }
+  },
+  "lastFullSyncUtc": "2026-12-28T15:17:42.929Z"
+}

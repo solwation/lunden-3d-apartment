@@ -258,6 +258,9 @@ def fingerprint(folder, spec):
             want = river_shark.material_name(spec["shark"], node, FISH_MATERIAL)
         if not material or material.get_name() != want:
             raise RuntimeError(f"{mesh.get_name()} lost {want}")
+        if (spec.get("shark") and node == spec["shark"]["nodes"]["wake"]
+                and not river_shark.wake_light_matches(material, spec["ring"]["night"])):
+            raise RuntimeError(f"{mesh.get_name()}: the wake lost the water's daylight opacity")
         data["meshes"][node] = [mesh.get_path_name(), material.get_path_name()]
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(), 0, len(data["packages"])
 
@@ -291,7 +294,7 @@ def import_model(glb, folder, model, overrides=None):
     fish = fish_material(folder, model)
     ring = ring_material(folder, model)
     shark = model.get("shark")
-    opaque, wake = river_shark.materials(folder) if shark else (None, None)
+    opaque, wake = river_shark.materials(folder, model["ring"]["night"]) if shark else (None, None)
     for node, mesh in found.items():
         nanite = mesh.get_editor_property("nanite_settings")
         if nanite.get_editor_property("enabled"):

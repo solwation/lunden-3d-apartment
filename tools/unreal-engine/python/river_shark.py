@@ -84,9 +84,24 @@ def _expr(m, kind, x, y, **props):
     return node
 
 
-def materials(folder):
+def wake_light_matches(material, night):
+    """The imported V keeps its colour at full daylight and takes the water's night share at midnight."""
+    if not material:
+        return False
+    weight = MEL.get_material_property_input_node(material, u.MaterialProperty.MP_OPACITY)
+    if not isinstance(weight, u.MaterialExpressionLinearInterpolate):
+        return False
+    inputs = MEL.get_inputs_for_material_expression(material, weight)
+    return (abs(weight.get_editor_property("const_a") - night) < 1e-6
+            and weight.get_editor_property("const_b") == 1.0 and len(inputs) == 3
+            and inputs[0] is None and inputs[1] is None and isinstance(inputs[2], u.MaterialExpressionCollectionParameter)
+            and str(inputs[2].get_editor_property("parameter_name")) == "Daylight"
+            and inputs[2].get_editor_property("collection") == ASSETS.load_asset(river_material.WEATHER))
+
+
+def materials(folder, night):
     """M_LundenRiverShark: the fin, the carcass and the skeleton, lit, their vertex colours (the web's Lambert, roughness 1).
-    M_LundenRiverSharkWake: the wake's V, unlit and additive, its vertex colours at the river's display gain."""
+    M_LundenRiverSharkWake: the wake's additive V, its daylight opacity follows the surface rings."""
     m = asset_reuse.fresh_material(f"{folder}/{SHARK_MATERIAL}")
     m.set_editor_property("two_sided", True)  # (the web's carcass is double-sided)
     colour = _expr(m, u.MaterialExpressionVertexColor, -500, 0)
@@ -107,6 +122,14 @@ def materials(folder):
     MEL.connect_material_expressions(_expr(w, u.MaterialExpressionConstant, -600, 200, r=river_material.display_gain()), "", glow, "B")
     if not MEL.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Cannot wire the shark's wake")
+    weather = ASSETS.load_asset(river_material.WEATHER)
+    if not weather:
+        raise RuntimeError("The wake needs MPC_LundenWeather (run build_lighting.py)")
+    day = _expr(w, u.MaterialExpressionCollectionParameter, -620, 420, collection=weather, parameter_name="Daylight")
+    weight = _expr(w, u.MaterialExpressionLinearInterpolate, -300, 360, const_a=float(night), const_b=1.0)
+    if not (MEL.connect_material_expressions(day, "", weight, "Alpha")
+            and MEL.connect_material_property(weight, "", u.MaterialProperty.MP_OPACITY)):
+        raise RuntimeError("Cannot connect the water's daylight share to the wake")
     MEL.recompile_material(w)
     if not ASSETS.save_loaded_asset(w, only_if_is_dirty=False):
         raise RuntimeError("Cannot save " + WAKE_MATERIAL)

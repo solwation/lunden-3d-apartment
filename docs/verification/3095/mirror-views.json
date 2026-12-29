@@ -1,0 +1,49 @@
+{
+ "label": "run",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "mirrors": [
+  {
+   "id": "hall",
+   "picked": 0,
+   "recent": true,
+   "target": [
+    1014,
+    550
+   ],
+   "fps": 13.6,
+   "fpsNoCapture": 13.6,
+   "targetAfter64": [
+    1014,
+    550
+   ],
+   "awayPicked": -1,
+   "awayGlassRecentlyRendered": false,
+   "fpsLookingAway": 13.5,
+   "awayPickedAfter": -1
+  },
+  {
+   "id": "mesh_l0_x118_z783_y150",
+   "picked": 5,
+   "recent": true,
+   "target": [
+    1014,
+    550
+   ],
+   "fps": 13.9,
+   "fpsNoCapture": 14.7,
+   "targetAfter64": [
+    1014,
+    550
+   ],
+   "awayPicked": -1,
+   "awayGlassRecentlyRendered": false,
+   "fpsLookingAway": 16.4,
+   "awayPickedAfter": -1
+  }
+ ],
+ "viewport": [
+  1014.0,
+  550.0
+ ],
+ "overallScalability": 2
+}
