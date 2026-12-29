@@ -82,6 +82,7 @@ import sys
 import unreal
 
 sys.path.insert(0, str(Path(__file__).parent))
+import asphalt_surface  # noqa: E402
 import backdrop_material  # noqa: E402
 import ground_litter  # noqa: E402
 import river_material  # noqa: E402
@@ -355,7 +356,10 @@ def collection_reads(spec):
     if spec.get("graph") == "gravel":  # #2611: the wet step reads the weather collection too
         return {CALENDAR: ("Month",) + snow_cover.NAMES, river_material.WEATHER: wet_ground.WEATHER_NAMES}
     if spec.get("graph") == "tiled":
-        return {river_material.WEATHER: BRICK_WEATHER + tuple(n for n in wet_ground.WEATHER_NAMES if n not in BRICK_WEATHER),
+        weather = wet_ground.WEATHER_NAMES
+        if not spec.get("asphalt"):
+            weather = BRICK_WEATHER + tuple(n for n in weather if n not in BRICK_WEATHER)
+        return {river_material.WEATHER: weather,
                 CALENDAR: ("Month",) + snow_cover.NAMES + frost}
     if spec.get("graph") == "river":
         return river_material.reads(spec)
@@ -380,6 +384,8 @@ def collection_reads(spec):
 
 def spec_hash(path, spec):
     parts = [path, spec, TILED_GRID + TILED_FINISH] + ([GRASS_HLSL] if spec.get("graph") == "grass" else [])  # other hashes unchanged
+    if spec.get("asphalt"):
+        parts.extend([asphalt_surface.base_code(), {k: v[1] for k, v in asphalt_surface.texture_specs().items()}])
     if spec.get("graph") == screen_wall.GRAPH:
         parts.extend([screen_wall.hashes(), Path(screen_wall.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == "glass":
@@ -477,6 +483,8 @@ def tiled_code(spec):
     if TILED_FACE not in TILED_FINISH:
         raise RuntimeError("TILED_FINISH lost its face line")
     code = (TILED_GRID + BRICK_FILTER + TILED_FINISH.replace(TILED_FACE, TILED_FACE + TILED_HSL)).strip()
+    if spec.get("asphalt"):
+        code = asphalt_surface.base_code()
     body, result = code.rsplit("return ", 1)
     data = ground_data(spec)
     kind = spec["litter"]
@@ -494,8 +502,11 @@ def tiled_code(spec):
 
 def tiled_graph(m, spec):
     custom = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 0)
-    names = (["UV", "Month", "LitterShare"] + list(TILED_VECTORS) + list(TILED_SCALARS)
-             + GROUND_PINS + list(GROUND_TEXTURES["tiled"]))
+    asphalt = spec.get("asphalt")
+    vectors = {} if asphalt else TILED_VECTORS
+    defaults = {"AsphaltPatch": 0.0} if asphalt else TILED_SCALARS
+    textures = ground_textures(spec)
+    names = ["UV", "Month", "LitterShare", *vectors, *defaults, *GROUND_PINS, *textures]
     inputs = []
     for name in names:
         ci = unreal.CustomInput()
@@ -509,12 +520,12 @@ def tiled_graph(m, spec):
     if not mel.connect_material_expressions(uv, "", custom, "UV"):
         raise RuntimeError("could not connect UV")
     y = 0
-    for name, value in TILED_VECTORS.items():
+    for name, value in vectors.items():
         if not mel.connect_material_expressions(vector_param(m, name, value, -900, y), "", custom, name):
             raise RuntimeError("could not connect " + name)
         y += 150
     scalars = {name: scalar_param(m, name, value, -900, y + 100 * i)
-               for i, (name, value) in enumerate(TILED_SCALARS.items())}
+               for i, (name, value) in enumerate(defaults.items())}
     for name, node in scalars.items():
         if not mel.connect_material_expressions(node, "", custom, name):
             raise RuntimeError("could not connect " + name)
@@ -529,7 +540,13 @@ def tiled_graph(m, spec):
     month.set_editor_property("parameter_name", "Month")
     if not mel.connect_material_expressions(month, "", custom, "Month"):
         raise RuntimeError("could not connect the tiled litter month")
-    ground_pins(m, custom, "tiled")
+    ground_pins(m, custom, textures)
+    if not asphalt:
+        brick_ao(m, scalars["FilterBrick"])
+    tiled_outputs(m, custom)
+
+
+def brick_ao(m, filter_brick):
     weather = eal.load_asset(river_material.WEATHER)
     if not weather:
         raise RuntimeError("Run build_lighting.py before rebuilding the tiled master")
@@ -543,7 +560,7 @@ def tiled_graph(m, spec):
     ao.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     ao.set_editor_property("description", "LundenBrickAmbientOcclusion")
     ao.set_editor_property("code", BRICK_AO)
-    if not mel.connect_material_expressions(scalars["FilterBrick"], "", ao, "FilterBrick"):
+    if not mel.connect_material_expressions(filter_brick, "", ao, "FilterBrick"):
         raise RuntimeError("could not connect brick AO filter")
     for i, name in enumerate(BRICK_WEATHER):
         param = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -900, -450 + i * 100)
@@ -553,6 +570,9 @@ def tiled_graph(m, spec):
             raise RuntimeError("could not connect brick AO " + name)
     if not mel.connect_material_property(ao, "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION):
         raise RuntimeError("could not connect brick ambient occlusion")
+
+
+def tiled_outputs(m, custom):
     rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 0)
     for c, on in (("r", True), ("g", True), ("b", True), ("a", False)):
         rgb.set_editor_property(c, on)
@@ -596,6 +616,11 @@ GROUND_TEXTURES = {"grass": {"LitterMap": ground_litter.LITTER}, "tiled": {"Litt
                               "GravelSurface": ground_litter.GRAVEL_SURFACE}}
 
 
+def ground_textures(spec):
+    textures = GROUND_TEXTURES[spec["graph"]]
+    return {**textures, **asphalt_surface.TEXTURES} if spec.get("asphalt") else textures
+
+
 def seasonal_ground(material, spec):
     """The saved base-colour path reads the current code, calendar and litter textures (and the #2609 snow step)."""
     shader = ground_shader(material)
@@ -604,7 +629,7 @@ def seasonal_ground(material, spec):
     if shader.get_editor_property("code").splitlines() != GROUND_CODE[spec["graph"]](spec).splitlines():
         return False
     pins = dict(zip(mel.get_material_expression_input_names(shader), mel.get_inputs_for_material_expression(material, shader)))
-    for name, path in GROUND_TEXTURES[spec["graph"]].items():
+    for name, path in ground_textures(spec).items():
         tex = pins.get(name)
         if not isinstance(tex, unreal.MaterialExpressionTextureObject) or not tex.get_editor_property("texture") \
                 or tex.get_editor_property("texture").get_path_name().split(".")[0] != path:
@@ -857,19 +882,21 @@ def ground_shader(material):
     return base if isinstance(base, unreal.MaterialExpressionCustom) else None
 
 
-def ground_pins(m, custom, graph):
+def ground_pins(m, custom, textures):
     """#2433: the litter step's inputs: world position, vertex normal and the texture objects (Month is wired by the graph)."""
     pos = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -900, -700)
     normal = mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -900, -640)
     if not mel.connect_material_expressions(pos, "", custom, "WorldCm") or not mel.connect_material_expressions(normal, "", custom, "Normal"):
         raise RuntimeError("could not connect WorldCm / Normal")
     y = -1000
-    for name, path in GROUND_TEXTURES[graph].items():
+    for name, path in textures.items():
         tex = eal.load_asset(path)
         if not isinstance(tex, unreal.Texture2D):
             raise RuntimeError(f"{path} is missing: build_materials.main imports it from measurements.json first")
         obj = mel.create_material_expression(m, unreal.MaterialExpressionTextureObject, -900, y)
         obj.set_editor_property("texture", tex)
+        if name == "AggregateSurface":
+            obj.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         if not mel.connect_material_expressions(obj, "", custom, name):
             raise RuntimeError("could not connect " + name)
         y += 100
@@ -903,7 +930,7 @@ def gravel_graph(m, spec):
     for src, pin in ((month, "Month"), (uv, "UV"), (vc, "VertexColor")):
         if not mel.connect_material_expressions(src, "", custom, pin):
             raise RuntimeError("could not connect " + pin)
-    ground_pins(m, custom, "gravel")
+    ground_pins(m, custom, GROUND_TEXTURES["gravel"])
     y = 0
     for name, value in GRAVEL_VECTORS.items():
         if not mel.connect_material_expressions(vector_param(m, name, value, -900, y), "", custom, name):
@@ -950,7 +977,7 @@ def grass_graph(m, spec):
     autumn = vector_param(m, "Autumn", spec["autumn"], -900, -430)
     if not mel.connect_material_expressions(month, "", custom, "Month") or not mel.connect_material_expressions(autumn, "", custom, "Autumn"):
         raise RuntimeError("Could not connect the grass month and autumn tint")
-    ground_pins(m, custom, "grass")
+    ground_pins(m, custom, GROUND_TEXTURES["grass"])
     uv = mel.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -900, -300)
     vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -900, -200)
     if not mel.connect_material_expressions(uv, "", custom, "UV") or not mel.connect_material_expressions(vc, "", custom, "VertexColor"):
@@ -2381,18 +2408,17 @@ def main(argv):
     site_glass.set_source(table["materials"], measurements)
     snow_cover.ensure_collection("--check" in argv)  # #2609: SnowCover / SnowLies on the season collection
     frost_cover.ensure_collection("--check" in argv)  # #2610: FrostCover on the season collection
+    textures = {**ground_litter.texture_specs(measurements), **snow_cover.texture_specs(measurements),
+                **asphalt_surface.texture_specs()}
     if "--check" in argv:
-        problems = ground_litter.check_textures(measurements) + ground_litter.check_textures(
-            measurements, snow_cover.texture_specs(measurements))  # #2782
+        problems = ground_litter.check_textures(measurements, textures)
         for p in problems:
             unreal.log_error("LUNDEN_MATERIAL_CHECK " + p)
         if problems:
             raise RuntimeError(f"{len(problems)} ground texture problems")
         return check(table)
     scratch = os.path.join(repo_root(), "unreal", "Lunden", "Saved", "ground-textures")
-    for path, what in ground_litter.build_textures(measurements, scratch).items():
-        unreal.log(f"LUNDEN_MATERIAL {path}: {what}")
-    for path, what in ground_litter.build_textures(measurements, scratch, snow_cover.texture_specs(measurements)).items():  # #2782
+    for path, what in ground_litter.build_textures(measurements, scratch, textures).items():
         unreal.log(f"LUNDEN_MATERIAL {path}: {what}")
     build_entries(table["materials"], "--force" in argv)
 

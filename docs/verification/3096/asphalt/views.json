@@ -1,0 +1,415 @@
+[
+  {
+    "id": "june-dry-before",
+    "label": "june-dry",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0,
+      0,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    },
+    "before": true
+  },
+  {
+    "id": "june-soaked-before",
+    "label": "june-soaked",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      1,
+      1,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    },
+    "before": true
+  },
+  {
+    "id": "june-rain-before",
+    "label": "june-rain",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "rain",
+    "wet": [
+      1,
+      1,
+      1
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    },
+    "before": true
+  },
+  {
+    "id": "jan-dry-before",
+    "label": "jan-dry",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      1,
+      14
+    ],
+    "lighting": {
+      "hour": 11,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0,
+      0,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    },
+    "before": true
+  },
+  {
+    "id": "jan-damp-before",
+    "label": "jan-damp",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      1,
+      14
+    ],
+    "lighting": {
+      "hour": 11,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0.4037,
+      0.7248,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    },
+    "before": true
+  },
+  {
+    "id": "june-dry",
+    "label": "june-dry",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0,
+      0,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    }
+  },
+  {
+    "id": "june-soaked",
+    "label": "june-soaked",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      1,
+      1,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    }
+  },
+  {
+    "id": "june-rain",
+    "label": "june-rain",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "rain",
+    "wet": [
+      1,
+      1,
+      1
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    }
+  },
+  {
+    "id": "jan-dry",
+    "label": "jan-dry",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      1,
+      14
+    ],
+    "lighting": {
+      "hour": 11,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0,
+      0,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    }
+  },
+  {
+    "id": "jan-damp",
+    "label": "jan-damp",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      1,
+      14
+    ],
+    "lighting": {
+      "hour": 11,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0.4037,
+      0.7248,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    }
+  },
+  {
+    "id": "patch",
+    "label": "Lagningen vid Sankt Lars v\u00e4g",
+    "x": -31,
+    "z": -30.6,
+    "yawDeg": 180,
+    "pitchDeg": -38,
+    "feetY": 0,
+    "snow": 0,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0,
+      0,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        -3100,
+        -3060,
+        162
+      ],
+      "pitch": -38,
+      "yaw": 90
+    }
+  },
+  {
+    "id": "june-snow",
+    "label": "Sn\u00f6t\u00e4ckt asfalt framf\u00f6r L1007",
+    "x": 2.875,
+    "z": -12,
+    "yawDeg": 180,
+    "pitchDeg": -30,
+    "feetY": 0,
+    "snow": 1,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "lighting": {
+      "hour": 14,
+      "lampsOn": false
+    },
+    "weather": "clear",
+    "wet": [
+      0,
+      0,
+      0
+    ],
+    "unreal": {
+      "eyeCm": [
+        287.5,
+        -1200,
+        162
+      ],
+      "pitch": -30,
+      "yaw": 90
+    }
+  }
+]

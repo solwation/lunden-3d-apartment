@@ -602,7 +602,9 @@ def main(argv):
             if parent is None or "parent" in parent:
                 errors.append(f"{path}: parent {spec['parent']} is not a listed master")
                 continue
-            unknown = set(spec.get("params", {})) - MASTER_PARAMS.get(parent.get("graph"), set())
+            supported = ({"AsphaltPatch", "LitterShare", "SnowHold", "SnowCap", "SnowRoof", "WetKind"}
+                         if parent.get("asphalt") else MASTER_PARAMS.get(parent.get("graph"), set()))
+            unknown = set(spec.get("params", {})) - supported
             params = spec.get("params", {})
             if parent.get("graph") == "tiled" and bool(params.get("FilterBrick")) != (spec.get("surface") == "brick"):
                 errors.append(f"{path}: only running-bond brick surfaces should enable the mortar footprint filter")
@@ -724,6 +726,11 @@ def main(argv):
                     if got != cls:
                         errors.append(f"{cls} look of key {key} on {zone}/{mesh_name} reaches "
                                       f"{hit['material'].split('.')[-1] if hit else 'the import default'} (draws {got or 'no ' + cls})")
+                    if look.get("map") == "asphalt-aggregate-colour":
+                        parent = mats.get(target["parent"], {}) if target and "parent" in target else {}
+                        repair = mesh_name.startswith("mesh_street-asphalt-patches_")
+                        if not parent.get("asphalt") or target.get("params", {}).get("AsphaltPatch") != int(repair):
+                            errors.append(f"{zone}/{mesh_name}: expected the aggregate material with AsphaltPatch={int(repair)}")
                     checked.setdefault(cls, set()).add((zone, mesh_name, key))
         print("patterned surfaces (#2318): " + ", ".join(f"{c} {len(checked.get(c, ()))} mesh(es)" for c in PATTERNED)
               + f" from {len(patterned)} look(s); each on a material that draws its surface")

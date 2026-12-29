@@ -4953,7 +4953,7 @@ sky's brightness and the locked exposure.
   when it does not rain, so dry pixels are unchanged), and `LundenWetSky` reflects the sky in it (`Bent`). Not carried:
   the splashes' lower roughness. Cost: ALU in the two ground masters only while `Ripple` > 0 and near the eye; no
   draws, textures or particles. `wet_ground_check.py` also runs `StepRipple` over the fixture's 190 `ripple` steps
-  (the web's answers), `UpdateSky`'s `Ripple` and the masters' inputs. The START asphalt copies of `M_LundenTiled`
+  (the web's answers), `UpdateSky`'s `Ripple` and the masters' inputs. The START asphalt copies of `M_LundenAsphalt`
   (`start_night.py`, made at zone import) follow their master: the `l1007-entre` and `omgivning` import stamps carry its
   `Lunden.SpecHash` (`startNight`), so a changed master re-imports those two zones in the next `sync-import.ps1` instead
   of leaving the street at START on the old graph. **Catch-up after a clock jump (#2800).** Tick calls `WetClock`, the
@@ -10261,9 +10261,10 @@ Verification: [#2460](../verification/2460/README.md).
 The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus suffixes).
 `tools/unreal-engine/material-map.json` holds three lists that map these keys to Unreal materials:
 
-- `materials`: every hand-made asset in `/Game/Lunden/Materials/`. Three masters cover the building and ground
+- `materials`: every hand-made asset in `/Game/Lunden/Materials/`. Four masters cover the building and ground
   surfaces: `M_LundenSurface` (plain opaque PBR), `M_LundenTiled` (tiles, slabs, planks, boards, bricks and fine
-  aggregate drawn by one Custom HLSL node in the export's metre UVs) and `M_LundenGlass` (translucent glazing, so its
+  aggregate drawn by one Custom HLSL node in the export's metre UVs), `M_LundenAsphalt` (roads and repairs)
+  and `M_LundenGlass` (translucent glazing, so its
   meshes use the raster path, #2276). Since #2308 `M_LundenGrass` draws the lawns (see [Vegetation](#vegetation-trees-shrubs-and-hedges-2281)). The `MI_Lunden*` instances take their sizes and colours from the web's
   `COLORS`, `FINISH`, `PATIO.paving` and `SCREEN_WALL`. `MI_LundenFacadeBrick`, `MI_LundenAsphalt` and
   `MI_LundenRoofSeam` were prepared for the exterior and ground zones and are wired since #2318 (see below).
@@ -10477,6 +10478,14 @@ path) is drawn in full by Interchange's instance and may stay. The wiring at `7e
 | courtyard brick pavers (herringbone) | `std_ffffff_r90_m0_tex` | `MI_LundenCourtBrickPaving` | 1 m |
 | cobbled corner | `std_ffffff_r80_m0_tex` | `MI_LundenCobbles` | 1 m |
 | street yard and bike place | `std_(f3efe6\|fdfcf8)_r85_m0_tex` | `MI_LundenStreetPaving` | 2.4 m |
+
+**Road aggregate (#3096, #2843).** `M_LundenAsphalt` samples the web's two mipmapped 512 × 512 textures at
+one repeat per 1.6 m of UV0. Colour is sRGB and roughness uses the linear surface map's green channel. The
+road receives the web's broad tone modulation. `AsphaltPatch=1` selects the repair's darker pigment and
+roughness multiplier. Both keep the tiled graph's litter, snow, frost and wet stages. The height channel is
+unused. After changing `asphaltData()`, `ASPHALT_SURFACE` or `STREET_WEAR.patch`, regenerate the maps and
+profile with `node tools/unreal-engine/export-asphalt-textures.mjs` (Three r170), then rebuild the materials.
+Add `--check` to compare with the stored pixels and profile. [Windows checks and pictures](../verification/3096/asphalt/).
 
 `M_LundenTiled` draws in UV units, so these instances give `Size` and `Joint` in the web's own UV units (a Hus L brick is
 0.25 × 0.125 units, the 8 px joint 0.0156), which keeps the web's brick and joint proportions on every surface. Colours
@@ -11197,8 +11206,8 @@ Y / 100), read with `MPC_LundenVegetation.Month`, so the leaves lie where they l
 leaves runs only the month lookup. `M_LundenGravel` draws the stone map in world-metre UVs times `Color / mean` (the web's
 `gravelColor`; the export key's own colour is clipped at 1), the vertex colour (`MI_LundenGravelCourtyard`: the boule
 court's sand tone, `BOULE_TINT`) and the broad tone; the park paths use `MI_LundenGravelPark`. #2457 applies the same
-scatter through `M_LundenTiled` to exposed courtyard and patio paving, site sidewalks, street kerbs, cobbles, asphalt
-and zebra crossings. `LitterShare` uses the web's paving (0.9), asphalt (0.55) and paint (0.45) shares and defaults to
+scatter through `M_LundenTiled` to exposed courtyard and patio paving, site sidewalks, street kerbs, cobbles and zebra
+crossings. Road asphalt and patches use the same scatter step in `M_LundenAsphalt`. `LitterShare` uses the web's paving (0.9), asphalt (0.55) and paint (0.45) shares and defaults to
 zero for other tiles. The material rules keep indoor floors, the sheltered portico and the street bike yard on their
 original instances. See [#2457 verification](../verification/2457/README.md).
 `tests/leaf-litter.test.mjs <export>` checks months, tones, the map and material assignments against `src/config.js`.

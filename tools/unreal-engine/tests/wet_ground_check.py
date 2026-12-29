@@ -2,7 +2,7 @@
 
     run-python.ps1 tools/unreal-engine/tests/wet_ground_check.py
 
-Needs build_lighting.py (StepWet, MPC_LundenWeather.WetPool) and build_materials.py (LundenWet on M_LundenTiled and
+Needs build_lighting.py (StepWet, MPC_LundenWeather.WetPool) and build_materials.py (LundenWet on M_LundenTiled, M_LundenAsphalt and
 M_LundenGravel, WetKind on the instances). In the generated lighting level (not saved):
 1. steps: runs the sky's StepWet over every step of tools/unreal-engine/tests/fixtures/wet-2611.json (a downpour, light rain,
    drying at night, in the sun and in warmth, a short shower, a cold afternoon, tiny steps, seeded random weather) from a dry
@@ -11,7 +11,7 @@ M_LundenGravel, WetKind on the instances). In the generated lighting level (not 
    the hours with the web's (the time course of the drying);
 3. publish: UpdateSky writes the sky's Wet and Pool to MPC_LundenWeather's Wet and WetPool;
 4. kinds: every wet instance carries the WetKind of its web class (material-map.json), the sheltered patio paving and the
-   indoor tiles none, and the two ground masters end in the current LundenWet step; #2798: the glTF copies with the rain
+   indoor tiles none, and the three ground masters end in the current LundenWet step; #2798: the glTF copies with the rain
    (gltf-wet and the frost and snow-cap copies with `wet`) carry the current python/wet_surface.py step of their kind;
 5. ripple (#2799): runs the sky's StepRipple over the fixture's `ripple` steps (src/wetground.js rippleStep: a shower eases
    in, eases out to exactly 0, hail and snow ring nothing, dry ground stops it at once, no time no change, seeded random
@@ -113,8 +113,9 @@ sky.call_method("UpdateSky")
 
 # 4. the kinds on the instances and the masters' wet step
 kinds = {}
+tiled = ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_LundenAsphalt")
 for path, spec in sorted(TABLE["materials"].items()):
-    if spec.get("parent") != "/Game/Lunden/Materials/M_LundenTiled":
+    if spec.get("parent") not in tiled:
         continue
     mi = u.load_asset(path)
     check(mi is not None, f"{path} is not built")
@@ -136,7 +137,7 @@ for path, spec in sorted(TABLE["materials"].items()):
         check(m is not None and build_materials.gltf_wet_ok(m, spec), f"{path}: no current LundenWet step of {spec['wet']}")
         wet_copies[path.rsplit("/", 1)[1]] = spec["wet"]
 check(len(wet_copies) >= 7, f"too few glTF wet copies: {wet_copies}")
-for path in ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_LundenGravel"):
+for path in (*tiled, "/Game/Lunden/Materials/M_LundenGravel"):
     m = u.load_asset(path)
     rgb = u.MaterialEditingLibrary.get_material_property_input_node(m, u.MaterialProperty.MP_BASE_COLOR)
     src = (u.MaterialEditingLibrary.get_inputs_for_material_expression(m, rgb) or [None])[0]
@@ -153,7 +154,7 @@ for i, r in enumerate(FIXTURE["ripple"]):
     ripple_worst = max(ripple_worst, abs(ripple - r["ripple"]))
     ripple_rows.append({"i": i, **r, "unreal": ripple})
 check(any(r["ripple"] == 0 and r["on"] and r["kind"] is None and r["dt"] > 0 for r in FIXTURE["ripple"][20:100]), "the fixture never eases out to 0")
-for path in ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_LundenGravel"):
+for path in (*tiled, "/Game/Lunden/Materials/M_LundenGravel"):
     m = u.load_asset(path)
     mel = u.MaterialEditingLibrary
     shown = mel.get_material_property_input_node(m, u.MaterialProperty.MP_EMISSIVE_COLOR)

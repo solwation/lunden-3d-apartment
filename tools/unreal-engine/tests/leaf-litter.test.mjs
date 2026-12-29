@@ -74,7 +74,8 @@ for (const k of ['colorPng', 'surfacePng']) { const p = png(G[k]); assert.deepEq
 const table = read(path.join(here, '../material-map.json'));
 const masters = Object.entries(table.materials).filter(([, s]) => s.litter);
 assert.deepEqual(Object.fromEntries(masters.map(([p, s]) => [p.split('/').pop(), [s.graph, s.litter]])),
-  { M_LundenGrass: ['grass', 'grass'], M_LundenGravel: ['gravel', 'gravel'], M_LundenTiled: ['tiled', 'paving'] });
+  { M_LundenGrass: ['grass', 'grass'], M_LundenGravel: ['gravel', 'gravel'], M_LundenTiled: ['tiled', 'paving'],
+    M_LundenAsphalt: ['tiled', 'asphalt'] });
 for (const [, s] of masters) assert.ok(s.litter in LEAF_LITTER.kinds, s.litter);
 const ruled = (key) => {
   const rule = table.rules.find((r) => new RegExp(r.match).test(key) && !r.mesh);
@@ -84,14 +85,13 @@ const ruled = (key) => {
 const keys = Object.entries(materials).filter(([, m]) => m.map === 'shared-grass-detail' || m.map === 'gravel-stones-colour');
 assert.ok(keys.length >= 4, `lawn and gravel keys: ${keys.length}`);
 for (const [key, m] of keys) assert.equal(ruled(key), m.map === 'gravel-stones-colour' ? 'gravel' : 'grass', key);
-const tiled = '/Game/Lunden/Materials/M_LundenTiled';
 const hardSurfaces = {
   MI_LundenExposedPatioPaving: 'paving', MI_LundenCourtBrickPaving: 'paving', MI_LundenCobbles: 'paving',
   MI_LundenSitePaving: 'paving', MI_LundenStreetKerb: 'paving',
   MI_LundenAsphalt: 'asphalt', MI_LundenAsphaltPatch: 'asphalt', MI_LundenStreetZebra: 'paint',
 };
 const shares = Object.fromEntries(Object.entries(table.materials)
-  .filter(([, spec]) => spec.parent === tiled && spec.params?.LitterShare !== undefined)
+  .filter(([, spec]) => table.materials[spec.parent]?.graph === 'tiled' && spec.params?.LitterShare !== undefined)
   .map(([asset, spec]) => [asset.split('/').pop(), spec.params.LitterShare]));
 assert.deepEqual(shares, Object.fromEntries(Object.entries(hardSurfaces).map(([asset, kind]) => [asset, L.kinds[kind]])));
 const materialFor = (key, mesh) => table.rules.find(rule =>
