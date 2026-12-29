@@ -1,4 +1,5 @@
 [
+  {"id": 2480, "date": "2026-12-29", "platform": "unreal", "text": "Pausa med knappen bredvid kompassen och öppna Inställningar för att se din statistik eller slå av och på ljudet.", "issues": [3408]},
   {"id": 2479, "date": "2026-12-29", "platform": "unreal", "group": "nerf", "text": "Nu syns den vitgula flamman vid gevärets mynning tydligare i dagsljus.", "issues": [3095, 3253]},
   {"id": 2478, "date": "2026-12-29", "platform": "unreal", "text": "Din förra figur skymmer inte längre sikten när du startar om spelet direkt.", "group": "avatars", "issues": [3406]},
   {"id": 2477, "date": "2026-12-29", "platform": "unreal", "text": "I Windowsversion 0.2.31 kan du simma och dyka längs hela Höje å och få bonuspoäng för nya medaljnivåer.", "issues": [3392]},
