@@ -9,7 +9,7 @@ Assets (one owner, #2286):
                          applies them: ApplyGraphics (scalability level, window mode, resolution, VSync #3317), ApplyMouse(Controller) (look
                          speed on BP_LundenPlayer, inverted pitch through IMC_LundenInvertY), ApplyVolumes (sound-mix
                          overrides from ui-extensions.json `volumes`); ReadNumber, ReadFlag, QualityName,
-                         ResolutionAfter, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
+                         ResolutionOptions, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
   UI/WBP_LundenHud       Aim dot, compass, frame rate, online visitors, interaction prompt, and measuring.
                         Bearing = PlanNorth + 90 + control yaw: the
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
@@ -525,6 +525,83 @@ def input_assets():
 
 # BFL_LundenSettings -----------------------------------------------------------------------------------------------------
 
+def resolution_options(bp, lib, point):
+    """#3430. Keep native order within each group. Never turn a list refresh into a mode switch."""
+    mathlib = "KismetMathLibrary:"
+    arrays = "KismetArrayLibrary:"
+    sizes = BP.get_array_type(point)
+    strings = BP.get_array_type(STRING)
+    g, p, result = function(bp, "ResolutionOptions", [("Current", point), ("Desktop", point), ("Windowed", BOOL),
+                                                      ("Full", sizes), ("Window", sizes)], [("Options", strings)])
+
+    def local(name, kind):
+        if not g.g.add_local_variable(name, kind, ""):
+            raise RuntimeError(f"Could not create {name}")
+        return out(g.at(g.g.add_get_local_variable_node(name)), name)
+
+    modes = local("Modes", sizes)
+    preferred = local("Preferred", strings)
+    other = local("Other", strings)
+    index = local("Index", INT)
+    empty = g.pure(mathlib + "EqualEqual_IntInt", A=g.pure(arrays + "Array_Length", TargetArray=p["Full"]), B=0)
+    window = g.branch(p["Windowed"])
+    h = Graph(g.g, window)
+    h.y = 600
+    h.run(arrays + "Array_Add", TargetArray=modes, NewItem=p["Desktop"])
+    full = h.branch(empty)
+    link(h.exec, inp(g.run(arrays + "Array_Append", TargetArray=modes, SourceArray=p["Window"]), "execute"))
+    h.exec = full
+    h.run(arrays + "Array_Append", TargetArray=modes, SourceArray=p["Full"])
+    link(h.exec, inp(g.run(arrays + "Array_AddUnique", TargetArray=modes, NewItem=p["Current"]), "execute"))
+
+    def xy(size):
+        split = g.named("Utilities|Struct|BreakIntPoint")
+        link(size, either(split, ("IntPoint", "InIntPoint"), BP.find_input_pin))
+        return out(split, "X"), out(split, "Y")
+
+    dx, dy = xy(p["Desktop"])
+    desktop = g.pure(lib + ":ResolutionText", Resolution=p["Desktop"], result="Text")
+    desktop_in_list = g.pure(mathlib + "GreaterEqual_IntInt",
+                             A=g.pure(arrays + "Array_Find", TargetArray=modes, ItemToFind=p["Desktop"]), B=0)
+    def valid(x, y):
+        return g.pure(mathlib + "BooleanAND", A=g.pure(mathlib + "Greater_IntInt", A=x, B=0),
+                      B=g.pure(mathlib + "Greater_IntInt", A=y, B=0))
+
+    skip = g.branch(g.pure(mathlib + "BooleanAND", A=valid(dx, dy), B=desktop_in_list))
+    g.run(arrays + "Array_Add", TargetArray=preferred, NewItem=concat(g, desktop, "  (rekommenderad)"))
+    loop = g.step(g.g.add_branch_node())
+    link(skip, inp(loop, "execute"))
+    feed(loop, "Condition", g.pure(mathlib + "Less_IntInt", A=index, B=g.pure(arrays + "Array_Length", TargetArray=modes)))
+    mode = g.pure(arrays + "Array_Get", TargetArray=modes, Index=index, result="Item")
+    x, y = xy(mode)
+    words = g.pure(lib + ":ResolutionText", Resolution=mode, result="Text")
+    invalid = g.branch(valid(x, y))
+    # ApplyWindowMode falls back to borderless for larger sizes. Hide those choices, keeping
+    # the current value for display and leaving windowed sizes to the platform.
+    current = g.pure(lib + ":ResolutionText", Resolution=p["Current"], result="Text")
+    fits = g.pure(mathlib + "BooleanAND", A=g.pure(mathlib + "LessEqual_IntInt", A=x, B=dx),
+                  B=g.pure(mathlib + "LessEqual_IntInt", A=y, B=dy))
+    exempt = g.pure(mathlib + "BooleanOR", A=p["Windowed"], B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=words, B=current))
+    large = g.branch(g.pure(mathlib + "BooleanOR", A=fits, B=exempt))
+    native = g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=words, B=desktop))
+    # Integer cross products distinguish e.g. 16:9 and 16:10 without rounding.
+    same = g.pure(mathlib + "EqualEqual_IntInt", A=g.pure(mathlib + "Multiply_IntInt", A=x, B=dy),
+                  B=g.pure(mathlib + "Multiply_IntInt", A=y, B=dx))
+    different = g.branch(g.pure(mathlib + "BooleanAND", A=valid(dx, dy), B=same))
+    g.run(arrays + "Array_AddUnique", TargetArray=preferred, NewItem=concat(g, words, "  (samma format)"))
+    h = Graph(g.g, different)
+    h.y = 600
+    h.run(arrays + "Array_AddUnique", TargetArray=other, NewItem=words)
+    advance = g.step(g.g.add_set_local_variable_node("Index"))
+    feed(advance, "Index", g.pure(mathlib + "Add_IntInt", A=index, B=1))
+    for pin in (invalid, large, native, h.exec):
+        link(pin, inp(advance, "execute"))
+    link(g.exec, inp(loop, "execute"))
+    g.exec = out(loop, "else")
+    g.run(arrays + "Array_Append", TargetArray=preferred, SourceArray=other)
+    g.ret(result, Options=preferred)
+
+
 def library(values, extensions):
     bp = create(LIBRARY, u.Blueprint, u.BlueprintFunctionLibraryFactory())
     lib = class_path(LIBRARY)
@@ -608,35 +685,7 @@ def library(values, extensions):
     height = g.pure("KismetStringLibrary:Conv_IntToString", InInt=out(split, "Y"))
     g.ret(result, Text=concat(g, width, "x", height))
 
-    # ResolutionAfter(Current, Windowed) -> Next: the next of the monitor's full-screen modes (#3136: in Fönster, or
-    # without any full-screen mode, the convenient window sizes) after the current one, wrapping round; the current one
-    # when the list is empty.
-    g, p, result = function(bp, "ResolutionAfter", [("Current", point), ("Windowed", BOOL)], [("Next", point)])
-    full = g.run("KismetSystemLibrary:GetSupportedFullscreenResolutions")
-    window = g.run("KismetSystemLibrary:GetConvenientWindowedResolutions")
-    count_full = g.pure("KismetArrayLibrary:Array_Length", TargetArray=out(full, "Resolutions"))
-    use_full = g.pure("KismetMathLibrary:BooleanAND", A=g.pure("KismetMathLibrary:Greater_IntInt", A=count_full, B=0),
-                      B=g.pure("KismetMathLibrary:Not_PreBool", A=p["Windowed"]))
-    empty_window = g.pure("KismetMathLibrary:EqualEqual_IntInt",
-                          A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=out(window, "Resolutions")), B=0)
-    nothing = g.pure("KismetMathLibrary:BooleanAND", A=g.pure("KismetMathLibrary:Not_PreBool", A=use_full), B=empty_window)
-    keep = g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=nothing))
-    same = g.g.add_return_node()
-    g.at(same, 1200, 500)
-    link(keep, inp(same, "execute"))
-    feed(same, "Next", p["Current"])
-    which = g.branch(use_full)
-    for idx, (source, exec_pin) in enumerate(((out(full, "Resolutions"), g.exec), (out(window, "Resolutions"), which))):
-        h = Graph(g.g, exec_pin)
-        h.x, h.y = 2000, idx * 700
-        found = h.pure("KismetArrayLibrary:Array_Find", TargetArray=source, ItemToFind=p["Current"])
-        length = h.pure("KismetArrayLibrary:Array_Length", TargetArray=source)
-        nxt = h.pure("KismetMathLibrary:Percent_IntInt", A=h.pure("KismetMathLibrary:Add_IntInt", A=found, B=1), B=length)
-        get = h.call("KismetArrayLibrary:Array_Get")
-        feed(get, "TargetArray", source)
-        feed(get, "Index", nxt)
-        done = h.g.add_return_node()
-        h.ret(done, Next=out(get, "Item"))
+    resolution_options(bp, lib, point)
 
     # Borderless Windows uses the desktop-sized viewport. Choose a real window for a smaller pixel size.
     g, p, _ = function(bp, "ApplyWindowsResolutionMode", [("Width", INT), ("Height", INT)])
@@ -692,11 +741,11 @@ def library(values, extensions):
     feed(largest, "Index", h.pure("KismetMathLibrary:Subtract_IntInt", A=count, B=1))
     h.ret(h.g.add_return_node(), Size=out(largest, "Item"))
 
-    # ApplyWindowMode(Width, Height, Guess): sets (does not apply) the window for the saved choice. Fönster: a window of
+    # ApplyWindowMode(Width, Height, Guess, Desktop): sets (does not apply) the window for the saved choice. Fönster: a window of
     # that size when it is a convenient one, else the largest convenient one. Helskärm: borderless at the desktop size;
     # a smaller full-screen mode from Upplösning is exclusive full screen at that mode (borderless always covers the
     # desktop at its own size). Nothing saved: the old guess when Guess, else nothing.
-    g, p, _ = function(bp, "ApplyWindowMode", [("Width", INT), ("Height", INT), ("Guess", BOOL)])
+    g, p, _ = function(bp, "ApplyWindowMode", [("Width", INT), ("Height", INT), ("Guess", BOOL), ("Desktop", point)])
     gus = g.pure("GameUserSettings:GetGameUserSettings")
     choice = g.call(lib + ":WindowChoice")
     legacy = g.branch(out(choice, "Saved"))
@@ -714,7 +763,7 @@ def library(values, extensions):
     g.run("GameUserSettings:SetScreenResolution", target=gus, Resolution=out(fitted, "Size"))
     f = Graph(g.g, full)
     f.x, f.y = g.x, 600
-    desktop_point = f.pure("GameUserSettings:GetDesktopResolution", target=gus)
+    desktop_point = p["Desktop"]
     desktop = f.named("Utilities|Struct|BreakIntPoint")
     link(desktop_point, either(desktop, ("IntPoint", "InIntPoint"), BP.find_input_pin))
     m = "KismetMathLibrary:"
@@ -761,7 +810,7 @@ def library(values, extensions):
     # ApplyGraphics(): the saved scalability level (else the current one) and the saved resolution, applied at once.
     # #2525: in Auto the level is the one Auto chose last (graphics.auto), at most AUTO_TOP outside automation; in manual
     # mode the saved manual level (graphics.quality).
-    g, _, _ = function(bp, "ApplyGraphics")
+    g, screen, _ = function(bp, "ApplyGraphicsForDisplay", [("Desktop", point)])
     gus = g.pure("GameUserSettings:GetGameUserSettings")
     current = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus)
     auto = g.call(lib + ":AutoGraphics")
@@ -794,14 +843,18 @@ def library(values, extensions):
     feed(make, "X", width)
     feed(make, "Y", height)
     g.run("GameUserSettings:SetScreenResolution", target=gus, Resolution=either(make, ("IntPoint", "ReturnValue"), BP.find_output_pin))
-    g.run(lib + ":ApplyWindowMode", Width=width, Height=height, Guess=True)  # #3136: the saved Skärm choice first
+    g.run(lib + ":ApplyWindowMode", Width=width, Height=height, Guess=True, Desktop=screen["Desktop"])  # #3136: the saved Skärm choice first
     g.run("GameUserSettings:ApplySettings", target=gus, bCheckForCommandLineOverrides=False)
     skip = Graph(g.g, no_resolution)
     skip.x, skip.y = g.x - 300, 500
     now = skip.named("Utilities|Struct|BreakIntPoint")
     link(skip.pure("GameUserSettings:GetScreenResolution", target=gus), either(now, ("IntPoint", "InIntPoint"), BP.find_input_pin))
-    skip.run(lib + ":ApplyWindowMode", Width=out(now, "X"), Height=out(now, "Y"), Guess=False)
+    skip.run(lib + ":ApplyWindowMode", Width=out(now, "X"), Height=out(now, "Y"), Guess=False, Desktop=screen["Desktop"])
     skip.run("GameUserSettings:ApplySettings", target=gus, bCheckForCommandLineOverrides=False)
+
+    g, _, _ = function(bp, "ApplyGraphics")
+    g.run(lib + ":ApplyGraphicsForDisplay", Desktop=g.pure("GameUserSettings:GetDesktopResolution",
+                                                          target=g.pure("GameUserSettings:GetGameUserSettings")))
 
     # Menu and controller graphs call this signature. Its typed player cast is added once the UI exists,
     # because loading the player also loads the shared room and its references to BPC_LundenUI.Hud.Fps.
@@ -1763,7 +1816,8 @@ def menu(extensions, privacy, help_spec):
 
     hud_bp = ASSETS.load_asset(HUD)
     style = BP.get_struct_type(u.ButtonStyle.static_struct())
-    variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL,
+    variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL, "UpdatingResolutions": BOOL,
+                    "ResolutionDesktop": BP.get_struct_type(u.IntPoint.static_struct()),
                     "LastFocus": BP.get_object_reference_type(u.Widget.static_class()), "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
                     "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES, **furniture_visibility.variables()})
     me = class_path(MENU)
@@ -1802,7 +1856,7 @@ def menu(extensions, privacy, help_spec):
     target_buttons = [f"BtnTarget{fps}" for fps in FPS_TARGETS]
     window_buttons = ["BtnWindow0", "BtnWindow1"]  # #3136 Skärm: Helskärm, Fönster
     focus_ring(wbp, tree, ["BtnPlay", "BtnSettings", "BtnMore", *("Ext" + row["name"] for row in extensions["menuButtons"]), "BtnQuit", "NameBox",
-                           "ExtFurniture", "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, *window_buttons, "BtnResolution", "BtnFps", "SensSlider", "BtnInvert", "BtnMute",
+                           "ExtFurniture", "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, *window_buttons, "ResolutionCombo", "BtnFps", "SensSlider", "BtnInvert", "BtnMute",
                            *(f"VolumeSlider{i}" for i in range(len(extensions["volumes"]))), "BtnControls", "BtnBack", "BtnPrivacyBack", "BtnControlsBack"])
     button_ref = BP.get_object_reference_type(u.Button.static_class())
 
@@ -1892,6 +1946,50 @@ def menu(extensions, privacy, help_spec):
                                                   "failed": "Topplistan kan inte hämtas just nu. Du kan besöka Lunden ändå.",
                                                   "offline": "Topplistan är avstängd för det här besöket."})  # (src/welcome.js)
 
+    # #3430. UComboBoxString also sends selection events for ClearOptions and SetSelectedOption.
+    # Suppress those while rebuilding, but allow a confirmed gamepad selection (also Direct).
+    combo = "/Script/UMG.ComboBoxString:"
+    def pixels(g, option):
+        parts = g.call("KismetStringLibrary:Split")
+        feed(parts, "SourceString", option)
+        feed(parts, "InStr", " ")
+        return select_string(g, out(parts, "ReturnValue"), out(parts, "LeftS"), option)
+
+    g, _, _ = function(wbp, "RefreshResolutions")
+    g.set("UpdatingResolutions", True)
+    widget = g.get("ResolutionCombo")
+    g.run(combo + "ClearOptions", target=widget)
+    current = g.pure("GameUserSettings:GetScreenResolution", target=gus(g))
+    # An exclusive mode can change the desktop metrics themselves. Retain the pre-switch
+    # size so it stays recommended and reachable. Resample in windowed and borderless modes.
+    exclusive = g.branch(g.pure("KismetMathLibrary:NotEqual_ByteByte",
+                                A=g.pure("GameUserSettings:GetFullscreenMode", target=gus(g)), B=0))
+    g.set("ResolutionDesktop", g.pure("GameUserSettings:GetDesktopResolution", target=gus(g)))
+    desktop = g.get("ResolutionDesktop")
+    query = g.run("KismetSystemLibrary:GetSupportedFullscreenResolutions")
+    link(exclusive, inp(query, "execute"))
+    full = out(query, "Resolutions")
+    window = out(g.run("KismetSystemLibrary:GetConvenientWindowedResolutions"), "Resolutions")
+    options = out(g.run(lib + ":ResolutionOptions", Current=current, Desktop=desktop,
+                        Windowed=g.pure(lib + ":IsWindowed", result="Windowed"), Full=full, Window=window), "Options")
+    if not g.g.add_local_variable("Index", INT, ""):
+        raise RuntimeError("Could not create option index")
+    index = out(g.at(g.g.add_get_local_variable_node("Index")), "Index")
+    loop = g.step(g.g.add_branch_node())
+    feed(loop, "Condition", g.pure("KismetMathLibrary:Less_IntInt", A=index,
+                                  B=g.pure("KismetArrayLibrary:Array_Length", TargetArray=options)))
+    option = g.pure("KismetArrayLibrary:Array_Get", TargetArray=options, Index=index, result="Item")
+    g.run(combo + "AddOption", target=widget, Option=option)
+    skip = g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=pixels(g, option),
+                          B=g.pure(lib + ":ResolutionText", Resolution=current, result="Text")))
+    g.run(combo + "SetSelectedOption", target=widget, Option=option)
+    advance = g.step(g.g.add_set_local_variable_node("Index"))
+    link(skip, inp(advance, "execute"))
+    feed(advance, "Index", g.pure("KismetMathLibrary:Add_IntInt", A=index, B=1))
+    link(g.exec, inp(loop, "execute"))
+    g.exec = out(loop, "else")
+    g.set("UpdatingResolutions", False)
+
     # RefreshLabels(): every settings line shows its current value
     g, _, _ = function(wbp, "RefreshLabels")
     level = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus(g))
@@ -1913,9 +2011,7 @@ def menu(extensions, privacy, help_spec):
     windowed = g.pure(lib + ":IsWindowed", result="Windowed")  # #3136: the window as it is, also after F11
     g.run(me + ":MarkSegment", Button=g.get("BtnWindow0"), On=g.pure("KismetMathLibrary:Not_PreBool", A=windowed))
     g.run(me + ":MarkSegment", Button=g.get("BtnWindow1"), On=windowed)
-    res = g.call(lib + ":ResolutionText")
-    feed(res, "Resolution", g.pure("GameUserSettings:GetScreenResolution", target=gus(g)))
-    set_label(g, "BtnResolutionLabel", concat(g, "Upplösning: ", out(res, "Text")))
+    g.run(me + ":RefreshResolutions")
     set_label(g, "BtnFpsLabel", concat(g, "Visa bildfrekvens: ", on_off(g, read_flag(g, "hud.fps", True))))
     sens = g.pure("KismetMathLibrary:FClamp", Value=read_number(g, "mouse.sensitivity", "1.0"), Min=SENSITIVITY[0], Max=SENSITIVITY[1])
     set_label(g, "SensLabel", concat(g, "Musens känslighet: ", number_text(g, sens, 2), "×"))
@@ -2080,7 +2176,7 @@ def menu(extensions, privacy, help_spec):
     g, p, _ = function(wbp, "ChooseQuality", [("Choice", INT)])
     manual = g.branch(g.pure("KismetMathLibrary:EqualEqual_IntInt", A=p["Choice"], B=0))
     store(g, "graphics.mode", "auto")
-    apply = g.run(lib + ":ApplyGraphics")
+    apply = g.run(lib + ":ApplyGraphicsForDisplay", Desktop=g.get("ResolutionDesktop"))
     g.run(hud_class + ":ResetAuto", target=g.get("Hud"))
     g.run(me + ":RefreshLabels")
     m = Graph(g.g, manual)
@@ -2101,7 +2197,7 @@ def menu(extensions, privacy, help_spec):
     g, p, _ = function(wbp, "ChooseWindow", [("Windowed", BOOL)])
     store(g, "graphics.window", select_string(g, p["Windowed"], "windowed", "fullscreen"))
     to_full = g.branch(p["Windowed"])
-    apply = g.run(lib + ":ApplyGraphics")
+    apply = g.run(lib + ":ApplyGraphicsForDisplay", Desktop=g.get("ResolutionDesktop"))
     words = g.call(lib + ":ResolutionText")
     feed(words, "Resolution", g.pure("GameUserSettings:GetScreenResolution", target=gus(g)))
     store(g, "graphics.resolution", out(words, "Text"))
@@ -2109,7 +2205,7 @@ def menu(extensions, privacy, help_spec):
     m = Graph(g.g, to_full)
     m.x, m.y = 300, 500
     desk = m.call(lib + ":ResolutionText")
-    feed(desk, "Resolution", m.pure("GameUserSettings:GetDesktopResolution", target=gus(m)))
+    feed(desk, "Resolution", m.get("ResolutionDesktop"))
     store(m, "graphics.resolution", out(desk, "Text"))
     link(m.exec, inp(apply, "execute"))
 
@@ -2118,14 +2214,13 @@ def menu(extensions, privacy, help_spec):
     g.branch(out(g.run(lib + ":SyncWindowChoice", Watch=True), "Changed"))
     g.run(me + ":RefreshLabels")
 
-    g, _, _ = function(wbp, "CycleResolution")
-    g.run(lib + ":SyncWindowChoice", Watch=False)  # (an older save gets its Skärm choice from the window it has)
-    after = g.run(lib + ":ResolutionAfter", Current=g.pure("GameUserSettings:GetScreenResolution", target=gus(g)),
-                  Windowed=g.pure(lib + ":IsWindowed", result="Windowed"))
-    words = g.call(lib + ":ResolutionText")
-    feed(words, "Resolution", out(after, "Next"))
-    store(g, "graphics.resolution", out(words, "Text"))
-    g.run(lib + ":ApplyGraphics")
+    g, p, _ = function(wbp, "ChooseResolution", [("Value", STRING)])
+    g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=g.get("UpdatingResolutions")))
+    size = pixels(g, p["Value"])
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=size, B=""))
+    g.run(lib + ":SyncWindowChoice", Watch=False)
+    store(g, "graphics.resolution", size)
+    g.run(lib + ":ApplyGraphicsForDisplay", Desktop=g.get("ResolutionDesktop"))
     g.run(me + ":RefreshLabels")
 
     g, _, _ = function(wbp, "ToggleFps")
@@ -2249,6 +2344,16 @@ def menu(extensions, privacy, help_spec):
         editor.remove_nodes([n for n in editor.list_all_nodes() if n != entry])
         g = Graph(editor, out(entry, "then"))
         g.set("KeyNav", by_keys)
+        if by_keys:
+            # SComboBox releases controller capture on Back but leaves its menu open.
+            # Restore the committed item and let Slate dismiss the dropdown before Back reaches the page.
+            key_down = g.pure("KismetInputLibrary:GetKey", Input=out(entry, "InKeyEvent"))
+            cancel = g.pure("KismetInputLibrary:EqualEqual_KeyKey", A=key_down, B="Gamepad_FaceButton_Right")
+            opened = g.pure(combo + "IsOpen", target=g.get("ResolutionCombo"))
+            normal = g.branch(g.pure("KismetMathLibrary:BooleanAND", A=cancel, B=opened))
+            g.run(me + ":RefreshResolutions")
+            g.ret(editor.add_return_node(), ReturnValue=g.pure("/Script/UMG.WidgetBlueprintLibrary:Handled"))
+            g = Graph(editor, normal)
         g.ret(editor.add_return_node(), ReturnValue=g.pure("/Script/UMG.WidgetBlueprintLibrary:Unhandled"))
 
     g, p, _ = function(wbp, "UseKeys", [("On", BOOL)])  # (the pad's player and the tests: the ring without a key press)
@@ -2272,7 +2377,6 @@ def menu(extensions, privacy, help_spec):
               *((f"BtnTarget{fps}", me + ":ChooseTarget", {"Fps": fps}) for fps in FPS_TARGETS), ("BtnMore", me + ":ToggleMore", {}),
               *((name, me + ":ChooseWindow", {"Windowed": i == 1}) for i, name in enumerate(window_buttons)),
               *((name, "KismetSystemLibrary:LaunchURL", {"URL": url}) for name, url in LINKS.items()),
-              ("BtnResolution", me + ":CycleResolution", {}),
               ("BtnFps", me + ":ToggleFps", {}), ("BtnMute", me + ":ToggleMute", {}),
               ("ExtFurniture", me + ":ToggleFurniture", {}), ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
     clicks.append(("BtnPrivacyBack", me + ":ClosePrivacy", {}))
@@ -2286,6 +2390,7 @@ def menu(extensions, privacy, help_spec):
             raise RuntimeError(f"ui-extensions.json: cannot load the widget {row['widget']} ({row['owner']})")
         clicks.append(("Ext" + row["name"], me + ":OpenExtension", {"Widget": row["widget"]}))
     handlers = [(name, "AssignOnClicked", call, args, None) for name, call, args in clicks]
+    handlers.append(("ResolutionCombo", "AssignOnSelectionChanged", me + ":ChooseResolution", {}, "SelectedItem"))
     handlers.append(("SensSlider", "AssignOnValueChanged", me + ":SetSensitivity", {}, "Value"))
     for i, row in enumerate(extensions["volumes"]):
         handlers.append((f"VolumeSlider{i}", "AssignOnValueChanged", me + ":SetVolume", {"Key": row["key"]}, "Value"))
@@ -2403,6 +2508,8 @@ def component(hud_bp, menu_bp):
     ev.set("InputSubsystem", out(subsystem, "ReturnValue"))  # the player's input subsystem, also for tests (Python cannot reach it)
     ev.run("/Script/EnhancedInput.EnhancedInputSubsystemInterface:AddMappingContext", target=out(subsystem, "ReturnValue"),
            MappingContext=IMC_UI + "." + IMC_UI.rsplit("/", 1)[1], Priority=UI_PRIORITY)
+    ev.set("ResolutionDesktop", ev.pure("GameUserSettings:GetDesktopResolution", target=ev.pure("GameUserSettings:GetGameUserSettings")),
+           owner=menu_class, target=ev.get("Menu"))
     ev.run(lib + ":ApplyGraphics")
     ev.run(hud_class + ":ResetAuto", target=made["Hud"])  # #2525: after the saved level is applied
     ev.run(lib + ":ApplyVolumes")

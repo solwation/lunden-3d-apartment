@@ -1,0 +1,314 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "selectedResolution": "1280x720",
+  "window": {
+    "desktop": [
+      1333,
+      999
+    ],
+    "windowSizes": [
+      [
+        1280,
+        720
+      ]
+    ],
+    "fullscreenModes": [
+      [
+        1024,
+        768
+      ],
+      [
+        1152,
+        864
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        1280,
+        768
+      ],
+      [
+        1280,
+        800
+      ],
+      [
+        1280,
+        960
+      ],
+      [
+        1280,
+        1024
+      ],
+      [
+        1280,
+        1440
+      ],
+      [
+        1360,
+        768
+      ],
+      [
+        1366,
+        768
+      ],
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        1080
+      ],
+      [
+        1600,
+        900
+      ],
+      [
+        1600,
+        1024
+      ],
+      [
+        1600,
+        1200
+      ],
+      [
+        1680,
+        1050
+      ],
+      [
+        1920,
+        1080
+      ],
+      [
+        1920,
+        1200
+      ],
+      [
+        1920,
+        1440
+      ],
+      [
+        2560,
+        1440
+      ]
+    ],
+    "rows": [
+      {
+        "button": "BtnWindow1",
+        "desktop": [
+          1920,
+          1080
+        ],
+        "windowSizes": [
+          [
+            1280,
+            720
+          ],
+          [
+            1280,
+            800
+          ],
+          [
+            1280,
+            960
+          ],
+          [
+            1440,
+            810
+          ],
+          [
+            1440,
+            900
+          ],
+          [
+            1600,
+            900
+          ],
+          [
+            1600,
+            1000
+          ]
+        ],
+        "mode": "<WindowMode.WINDOWED: 2>",
+        "resolution": [
+          1600,
+          1000
+        ],
+        "saved": [
+          "windowed",
+          "1600x1000"
+        ],
+        "marks": [
+          "BtnWindow1"
+        ],
+        "label": "1600x1000  (rekommenderad)",
+        "choices": [
+          "1600x1000  (rekommenderad)",
+          "1333x749",
+          "1333x833",
+          "1333x999"
+        ]
+      },
+      {
+        "button": "BtnWindow0",
+        "desktop": [
+          1600,
+          1000
+        ],
+        "windowSizes": [
+          [
+            1333,
+            749
+          ],
+          [
+            1333,
+            833
+          ],
+          [
+            1333,
+            999
+          ]
+        ],
+        "mode": "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+        "resolution": [
+          1600,
+          1000
+        ],
+        "saved": [
+          "fullscreen",
+          "1600x1000"
+        ],
+        "marks": [
+          "BtnWindow0"
+        ],
+        "label": "1600x1000  (rekommenderad)",
+        "choices": [
+          "1600x1000  (rekommenderad)",
+          "1280x800  (samma format)",
+          "1440x900  (samma format)",
+          "1024x768",
+          "1152x864",
+          "1280x720",
+          "1280x768",
+          "1280x960",
+          "1360x768",
+          "1366x768",
+          "1600x900"
+        ]
+      },
+      {
+        "button": "BtnWindow1",
+        "desktop": [
+          1600,
+          1000
+        ],
+        "windowSizes": [
+          [
+            1333,
+            749
+          ],
+          [
+            1333,
+            833
+          ],
+          [
+            1333,
+            999
+          ]
+        ],
+        "mode": "<WindowMode.WINDOWED: 2>",
+        "resolution": [
+          1333,
+          999
+        ],
+        "saved": [
+          "windowed",
+          "1333x999"
+        ],
+        "marks": [
+          "BtnWindow1"
+        ],
+        "label": "1333x999  (rekommenderad)",
+        "choices": [
+          "1333x999  (rekommenderad)",
+          "1280x720"
+        ]
+      }
+    ],
+    "sampleFull": [
+      "1920x1080  (rekommenderad)",
+      "1280x720  (samma format)",
+      "1024x768",
+      "1152x864"
+    ],
+    "sampleWindow": [
+      "1600x900  (samma format)",
+      "800x600",
+      "1152x864"
+    ],
+    "sync": [
+      true,
+      "fullscreen",
+      [
+        "BtnWindow0"
+      ],
+      false,
+      true,
+      "windowed",
+      [
+        "BtnWindow1"
+      ]
+    ]
+  },
+  "restart": {
+    "quality": 1,
+    "autoOn": false,
+    "autoBudget": 0.03333333333333333,
+    "resolution": [
+      853,
+      640
+    ],
+    "lookDegrees": 0.14896902673401402,
+    "windowMode": "<WindowMode.WINDOWED: 2>",
+    "vsync": true,
+    "desktopResolution": [
+      853,
+      640
+    ],
+    "invertContext": 1,
+    "showFps": false,
+    "fpsVisibility": "<SlateVisibility.COLLAPSED: 1>",
+    "name": "Testspelare 2286",
+    "labels": {
+      "QualityNote": "Fast nivå: Låg. Auto ändrar den inte.",
+      "BtnFpsLabel": "Visa bildfrekvens: AV",
+      "SensLabel": "Musens känslighet: 2,00×",
+      "BtnInvertLabel": "Invertera musens höjdled: PÅ",
+      "BtnMuteLabel": "Ljud: AV",
+      "VolumeLabel0": "Huvudvolym: 40 %",
+      "VolumeLabel1": "Musik: 65 %",
+      "VolumeLabel2": "Ljudeffekter: 100 %",
+      "resolution": "853x640"
+    }
+  },
+  "restartOtherDesktop": {
+    "saved": [
+      "1280x720",
+      "windowed"
+    ],
+    "kept": [
+      "1280x720",
+      "windowed"
+    ],
+    "desktop": [
+      853,
+      640
+    ],
+    "applied": [
+      853,
+      640
+    ]
+  }
+}

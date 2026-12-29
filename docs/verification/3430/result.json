@@ -1,0 +1,345 @@
+{
+  "start": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "start-open": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "start-chosen": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "pause-after-start": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "pause-restored": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "keyboard": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ],
+    "options": [
+      "1920x1080  (rekommenderad)",
+      "1280x720  (samma format)",
+      "1600x900  (samma format)",
+      "1024x768",
+      "1152x864",
+      "1280x768",
+      "1280x800",
+      "1280x960",
+      "1280x1024",
+      "1360x768",
+      "1366x768",
+      "1440x900",
+      "1440x1080",
+      "1600x1024",
+      "1680x1050"
+    ]
+  },
+  "keyboard-cancel-open": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "keyboard-cancel-move": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "keyboard-cancel": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "keyboard-choose-open": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "keyboard-choose-move": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "keyboard-choose": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "keyboard-reduced": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "keyboard-return-move": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "keyboard-restored": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pad": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ],
+    "options": [
+      "1920x1080  (rekommenderad)",
+      "1280x720  (samma format)",
+      "1600x900  (samma format)",
+      "1024x768",
+      "1152x864",
+      "1280x768",
+      "1280x800",
+      "1280x960",
+      "1280x1024",
+      "1360x768",
+      "1366x768",
+      "1440x900",
+      "1440x1080",
+      "1600x1024",
+      "1680x1050"
+    ]
+  },
+  "pad-cancel-open": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pad-cancel-move": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pad-cancel": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pad-choose-open": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pad-choose-move": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pad-choose": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "pad-reduced": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "pad-return-move": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  },
+  "pad-restored": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pointer": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ]
+  },
+  "pointer-open": {
+    "open": true,
+    "page": 1,
+    "state": [
+      "1920x1080",
+      "1920x1080  (rekommenderad)",
+      "<WindowMode.WINDOWED_FULLSCREEN: 1>",
+      "1920x1080",
+      "fullscreen"
+    ],
+    "openingEvents": 1
+  },
+  "pointer-choose": {
+    "open": false,
+    "page": 1,
+    "state": [
+      "1280x720",
+      "1280x720  (samma format)",
+      "<WindowMode.FULLSCREEN: 0>",
+      "1280x720",
+      "fullscreen"
+    ]
+  }
+}

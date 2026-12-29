@@ -24,8 +24,8 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    saved settings (the manual level Låg, the 30 FPS target and Fönster among them) are applied again at start; #3317:
    VSync, turned off in the editor first, is on again.
 #3136 (in 4): Skärm switches Fönster -> Helskärm -> Fönster through its buttons (GetFullscreenMode, graphics.window and
-graphics.resolution, the marked button); ResolutionAfter picks from the full-screen modes in Helskärm and from the
-window sizes in Fönster, and Upplösning in Fönster steps through the window sizes; a window changed outside the menu
+graphics.resolution, the marked button). #3430: Upplösning lists the choices for that mode; selecting one through the
+combo box applies it, and refreshing the menu does not change it. A window changed outside the menu
 (as F11 / Alt+Enter, set on GameUserSettings here) is saved by SyncWindowChoice and shown by RefreshLabels.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
@@ -260,9 +260,10 @@ def ui_test():
 
         def labels():
             m = state["menu"]
-            names = ["QualityNote", "BtnResolutionLabel", "BtnFpsLabel", "SensLabel", "BtnInvertLabel", "BtnMuteLabel"] + \
+            names = ["QualityNote", "BtnFpsLabel", "SensLabel", "BtnInvertLabel", "BtnMuteLabel"] + \
                 [f"VolumeLabel{i}" for i in range(len(EXTENSIONS["volumes"]))]
-            return {n: label(m.get_editor_property(n)) for n in names}
+            return {**{n: label(m.get_editor_property(n)) for n in names},
+                    "resolution": m.get_editor_property("ResolutionCombo").get_selected_option().split("  ")[0]}
 
         def chosen():
             """#3122: the marked buttons of the two .seg rows (their style is the menu's SegmentOn)."""
@@ -293,7 +294,8 @@ def ui_test():
                 return [n for n in ("BtnWindow0", "BtnWindow1") if fill(m.get_editor_property(n).get_editor_property("widget_style")) == on]
 
             # #3260: PIE can report the resized viewport as the new desktop. Sample the same
-            # inputs as ChooseWindow just before each click, then again for ResolutionAfter.
+            # inputs as ChooseWindow just before each click, then again when refreshing the combo.
+            combo = m.get_editor_property("ResolutionCombo")
             rows = []
             for name in ("BtnWindow1", "BtnWindow0", "BtnWindow1"):
                 desktop = gus.get_desktop_resolution()
@@ -304,12 +306,30 @@ def ui_test():
                 rows.append({"button": name, "desktop": [desktop.x, desktop.y], "windowSizes": windows,
                              "mode": str(gus.get_fullscreen_mode()), "resolution": [size.x, size.y],
                              "saved": [setting("graphics.window"), setting("graphics.resolution")], "marks": marks(),
-                             "label": label(m.get_editor_property("BtnResolutionLabel"))})
+                             "label": combo.get_selected_option(), "choices": [combo.get_option_at_index(i) for i in range(combo.get_option_count())]})
             desktop = gus.get_desktop_resolution()
             windows = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
             fulls = listed(u.SystemLibrary.get_supported_fullscreen_resolutions())
-            after_full = only(lib.call_method("ResolutionAfter", (desktop, False, state["game"])))
-            after_window = only(lib.call_method("ResolutionAfter", (desktop, True, state["game"])))
+
+            # #3430: exercise both modes even on PIE desktops too small to report alternatives.
+            def options(windowed, full, window, current=(1152, 864)):
+                answer = lib.call_method("ResolutionOptions", (u.IntPoint(*current), u.IntPoint(1920, 1080), windowed,
+                                                               [u.IntPoint(*v) for v in full], [u.IntPoint(*v) for v in window], state["game"]))
+                # Python also returns the two array reference parameters before the output array.
+                return list(answer[-1] if isinstance(answer, tuple) else answer)
+
+            modes = [(1024, 768), (1280, 720), (1280, 720), (2560, 1440), (0, 0)]
+            sizes = [(800, 600), (1600, 900)]
+            full = options(False, modes, sizes)
+            window = options(True, modes, sizes)
+            larger = options(False, [], [], current=(2560, 1440))
+            native = options(True, modes, [(1920, 1080)], current=(1920, 1080))
+            for actual, expected in ((larger, ["1920x1080  (rekommenderad)", "2560x1440  (samma format)"]),
+                                     (native, ["1920x1080  (rekommenderad)"]),
+                                     (full, ["1920x1080  (rekommenderad)", "1280x720  (samma format)", "1024x768", "1152x864"]),
+                                     (window, ["1600x900  (samma format)", "800x600", "1152x864"])):
+                if sorted(actual) != sorted(expected) or actual[0] != expected[0]:
+                    raise RuntimeError(f"Resolution choices: {actual}, want {expected} with {expected[0]} first")
             gus.set_fullscreen_mode(u.WindowMode.WINDOWED_FULLSCREEN)  # as F11 leaves it
             synced = [only(lib.call_method("SyncWindowChoice", (False, state["game"]))), setting("graphics.window")]
             m.call_method("RefreshLabels")
@@ -319,7 +339,7 @@ def ui_test():
             m.call_method("RefreshLabels")
             synced.append(marks())
             out = {"desktop": [desktop.x, desktop.y], "windowSizes": windows, "fullscreenModes": fulls, "rows": rows,
-                   "nextFull": [after_full.x, after_full.y], "nextWindow": [after_window.x, after_window.y], "sync": synced}
+                   "sampleFull": full, "sampleWindow": window, "sync": synced}
             u.log("LUNDEN_UI_TEST window " + json.dumps(out, ensure_ascii=False))
             problems = []
             want = [("WINDOWED", "windowed", ["BtnWindow1"]), ("WINDOWED_FULLSCREEN", "fullscreen", ["BtnWindow0"]),
@@ -327,16 +347,12 @@ def ui_test():
             for row, (mode, saved, marked) in zip(rows, want):
                 text = f"{row['resolution'][0]}x{row['resolution'][1]}"
                 if mode not in row["mode"].upper() or row["saved"] != [saved, text] or row["marks"] != marked \
-                        or not row["label"].endswith(text):
+                        or row["label"].split("  ")[0] != text or row["label"] not in row["choices"]:
                     problems.append(f"{row['button']}: {row}, want {mode}/{saved}/{marked}")
                 if saved == "windowed" and row["windowSizes"] and row["resolution"] not in row["windowSizes"]:
                     problems.append(f"Fönster: {row['resolution']} not in {row['windowSizes']}")
                 if saved == "fullscreen" and row["resolution"] != row["desktop"]:
                     problems.append(f"Helskärm: {row['resolution']} does not match desktop {row['desktop']}")
-            if fulls and [after_full.x, after_full.y] not in fulls:
-                problems.append(f"Helskärm's next resolution {after_full} is not a full-screen mode")
-            if windows and [after_window.x, after_window.y] not in windows:
-                problems.append(f"Fönster's next resolution {after_window} is not a window size")
             if synced != [True, "fullscreen", ["BtnWindow0"], False, True, "windowed", ["BtnWindow1"]]:
                 problems.append(f"the window changed outside the menu was not saved and shown: {synced}")
             if problems:
@@ -785,7 +801,8 @@ def ui_test():
         yield from press_escape()
         esc_closed = menu_state()
         bound = {n: menu.get_editor_property(n).get_editor_property("on_clicked").is_bound()
-                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnResolution", "BtnFps", "BtnInvert", "BtnMute", "ExtStats", "BtnBack")}
+                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnFps", "BtnInvert", "BtnMute", "ExtStats", "BtnBack")}
+        bound["ResolutionCombo"] = menu.get_editor_property("ResolutionCombo").get_editor_property("on_selection_changed").is_bound()
         result["menu"] = {"open": opened, "privacy": privacy_state, "privacyTextBlocks": len(words), "settings": on_settings, "back": back_main, "play": played, "savedName": saved_name,
                           "escOpens": esc_open, "escFromSettings": esc_back, "escCloses": esc_closed, "clickBound": bound}
         u.log(f"LUNDEN_UI_TEST menu {json.dumps(result['menu'], ensure_ascii=False)}")
@@ -864,8 +881,18 @@ def ui_test():
                 u.log("LUNDEN_UI_TEST windows resolution modes passed")
         result["window"] = yield from window_choice(gus)
         window_sizes = listed(u.SystemLibrary.get_convenient_windowed_resolutions())
-        click("BtnResolution")
+        combo = menu.get_editor_property("ResolutionCombo")
+        before = setting("graphics.resolution"), combo.get_selected_option()
+        menu.call_method("RefreshLabels")
+        if before != (setting("graphics.resolution"), combo.get_selected_option()):
+            raise RuntimeError(f"Refreshing the choice changed {before}")
+        choices = [combo.get_option_at_index(i) for i in range(combo.get_option_count())]
+        selected = next((v for v in choices if v != before[1]), before[1])
+        combo.set_selected_option(selected)
+        result["selectedResolution"] = selected
         resolution = gus.get_screen_resolution()
+        if selected.split("  ")[0] != f"{resolution.x}x{resolution.y}":
+            raise RuntimeError(f"Selecting {selected} gave {resolution}")
         window_mode = gus.get_fullscreen_mode()
         if window_mode != u.WindowMode.WINDOWED or (window_sizes and [resolution.x, resolution.y] not in window_sizes):
             raise RuntimeError(f"Upplösning in Fönster: {resolution}, {window_mode} (want one of {window_sizes})")
@@ -946,7 +973,7 @@ def ui_test():
         want = dict(result["settings"])
         # #3281: PIE reports its viewport as the desktop, and the second session's viewport need not be the first one's
         # (a run saw 355x221 then 853x640, another 492x370 then 853x640); there the window cannot take the saved size.
-        # On another desktop: the save still holds the saved size and Fönster, and the button names the size in use.
+        # On another desktop: the save still holds the saved size and Fönster, and the combo shows the size in use.
         if back["desktopResolution"] != want["desktopResolution"] and "WINDOWED:" in want["windowMode"].upper():
             kept = setting("graphics.resolution"), setting("graphics.window")
             saved = want["saved"]["graphics.resolution"], want["saved"]["graphics.window"]
@@ -954,7 +981,7 @@ def ui_test():
             if kept != saved:
                 raise RuntimeError(f"The restart changed the saved window {saved} to {kept}")
             want["resolution"] = back["resolution"]
-            want["labels"] = dict(want["labels"], BtnResolutionLabel=f"Upplösning: {back['resolution'][0]}x{back['resolution'][1]}")
+            want["labels"] = dict(want["labels"], resolution=f"{back['resolution'][0]}x{back['resolution'][1]}")
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
                 or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \

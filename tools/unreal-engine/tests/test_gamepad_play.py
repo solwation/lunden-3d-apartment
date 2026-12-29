@@ -348,7 +348,7 @@ def run():
             return path
 
         main_names = ["BtnPlay", "NameBox", "BtnSettings", "BtnMore", "BtnQuit"]
-        settings_names = [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnResolution", "BtnFps", "BtnInvert",
+        settings_names = [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "ResolutionCombo", "BtnFps", "BtnInvert",
                           "SensSlider", "BtnBack"]
         main_names = [n for n in main_names if w(n)]
         nav["userFocusOnOpen"] = bool(w("BtnPlay").has_keyboard_focus())
