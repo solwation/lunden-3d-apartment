@@ -787,6 +787,26 @@ itself: `build_site.py`'s boules court bakes the billiard impact sounds (`billia
 (#3339; `check-import.test.mjs` checks this order for generated sounds). Load such assets so that a missing one stops the builder; a
 `load_asset` of a path that does not exist only logs an error, and the step then fails after it has saved its stamp.
 
+#3405: a versioned Blueprint can already be current when the generated files it reads are missing. The hand step
+runs `python/generated_dependencies.py` before the builder survey on every full sync, including `-AllBuilders`.
+It restores missing entries in `generated-dependencies.json` using the asset generators for the task pictures and
+sounds, dishwashing sound, pony breath and saber smoke. It leaves the versioned owners alone. The first final check
+loads these packages from disk, including under `-ChecksOnly`. The release gate checks for missing or empty files
+again in case something was removed after sync.
+
+To reproduce the loss, use a separate Windows checkout with its LFS assets and current export, before the first
+full sync. The following commands run from `tools/unreal-engine` in PowerShell. The first check must fail and
+leave the missing files absent. The repair prints `restored=12` on a clean copy. The reference test in a new
+editor must find 13 references to 12 packages. The second repair prints `restored=0` and leaves timestamps unchanged.
+For the full pipeline, substitute `./sync-import.ps1` for the two repair commands.
+
+```powershell
+./run-python.ps1 python/generated_dependencies.py --check
+./run-python.ps1 python/generated_dependencies.py
+./run-python.ps1 tests/check_generated_dependencies.py
+./run-python.ps1 python/generated_dependencies.py
+```
+
 A versioned Blueprint (the shared room, the hand) can also read a member that a later step's generated class does not
 have yet in a warm clone, such as the shared room's `Cheat` on an older spider suit. #2867's recheck cannot pass then.
 So the sync's build steps only note such callers (`LUNDEN_DEFER_CALLERS`, `Saved/Lunden/deferred-callers.txt`), and the

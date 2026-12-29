@@ -36,7 +36,7 @@ export function builderInputs(root = ROOT) {
     // #2568: every facade shader, as build_facade.py hashes facade.SHADERS/*.hlsl (band, display_wash, pergola, site_glass,
     // window_display were missing, so a change to one alone kept an old sync stamp)
     ...fs.readdirSync(path.join(root, facade)).filter((f) => f.endsWith('.hlsl')).map((f) => `${facade}/${f}`),
-    'tools/unreal-engine/world-levels.json', 'tools/unreal-engine/material-map.json', 'tools/unreal-engine/boule-contract.json',
+    'tools/unreal-engine/generated-dependencies.json', 'tools/unreal-engine/world-levels.json', 'tools/unreal-engine/material-map.json', 'tools/unreal-engine/boule-contract.json',
     'data/changelog.json', // the standalone freezer note bakes a readable local fallback from this file
   ].filter((p) => fs.existsSync(path.join(root, p))).sort();
   return sha256(files.map((p) => {
@@ -146,6 +146,14 @@ export function syncProblems(manifestSha, generated, inputs) {
   if (s.exportManifestSha256 !== manifestSha) out.push(`the last sync-import ran for another export (${s.sourceCommit?.slice(0, 8) ?? '?'}): derived levels and checks are older than the export`);
   else if (!s.complete) out.push(`the last sync-import for this export was partial (${(s.steps ?? []).join(', ')}): derived levels and checks did not all run`);
   if (s.builderInputs !== inputs) out.push('the importer/builder scripts, world-levels.json or material-map.json changed since the last sync-import');
+  // #3405: packages outside the zone stamps can disappear even after a successful sync.
+  if (s.complete) {
+    const groups = JSON.parse(fs.readFileSync(new URL('./generated-dependencies.json', import.meta.url), 'utf8'));
+    for (const packageName of Object.values(groups).flat()) {
+      const file = fs.statSync(path.join(generated, packageName + '.uasset'), { throwIfNoEntry: false });
+      if (!file?.isFile() || !file.size) out.push('missing generated Blueprint dependency /Game/Lunden/Generated/' + packageName);
+    }
+  }
   return out;
 }
 

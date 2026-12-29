@@ -392,6 +392,7 @@ $build = {
         }
         # 4b. the final checks (#2981: in one editor, in this order; -SeparateChecks starts one editor each)
         $checks = @(
+            @('generated-dependencies-check', 'generated_dependencies.py'),
             @('rest-exit-check', 'build_rest_exit.py'), @('indoor-halo-check', 'build_indoor_halos.py'), @('surface-ao-check', 'build_surface_ao.py'),
             @('compose-check', 'compose_world.py'), @('clubhouse-check', 'build_clubhouse.py'), @('clubhouse-blocks-check', 'build_clubhouse_blocks.py'),
             @('clubhouse-use-check', 'build_clubhouse_use.py'), @('billiards-check', 'build_billiards.py'), @('cinema-check', 'build_cinema.py'),

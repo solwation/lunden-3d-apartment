@@ -26,9 +26,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_river_fishing  # noqa: E402
 import build_turbo  # noqa: E402
 import dishwasher_audio  # noqa: E402
+import generated_dependencies  # noqa: E402
 
 
 def main():
+    # #3405: restore packages before any generated class can load the hand, even on a warm sync.
+    generated_dependencies.ensure(build_turbo.PROJECT)
     build_river_fishing.main([])
     build_turbo.main(["--class-only"])
     dishwasher_audio.build(build_turbo.PROJECT)
