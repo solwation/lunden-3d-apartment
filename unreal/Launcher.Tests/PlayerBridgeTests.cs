@@ -443,7 +443,7 @@ public sealed partial class PlayerBridgeTests
                 var other = await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId, ct);
                 Assert.Equal(new[] { -4.5, 1.2, 7.25 }, other.GetProperty("p").EnumerateArray().Select(n => n.GetDouble()));
                 Assert.Equal("120310101175", other.GetProperty("av").GetString());
-                Assert.Equal("u1", other.GetProperty("ax").GetString());
+                Assert.Equal("u1d1", other.GetProperty("ax").GetString());
                 await web.SendAsync(Encoding.UTF8.GetBytes("""{"p":[1,0.45,1],"r":3.14,"pose":1,"look":[0.4,-0.3],"av":"1203101"}""").AsMemory(), WebSocketMessageType.Text, true, ct);
                 rows = await Until(() => Sync(bridge, Frame()), r => Figures(r) == 2, ct);
                 var peer = rows[1].Split('\t');
@@ -458,6 +458,19 @@ public sealed partial class PlayerBridgeTests
                     Assert.Equal("1203101", payload.RootElement.GetProperty("av").GetString());
                 }
                 Assert.InRange(double.Parse(peer[11], CultureInfo.InvariantCulture), -22.93, -22.90);
+                // #3417: change only the appearance. Check the real Worker and
+                // the row passed to the Unreal receiver in the opposite direction.
+                foreach (var sample in AvatarCases())
+                {
+                    string code = (string)sample[0], ext = (string)sample[1];
+                    string av = new(code.TakeWhile(char.IsAsciiDigit).ToArray());
+                    var state = JsonSerializer.SerializeToUtf8Bytes(new { p = new[] {1, 0.45, 1}, r = 3.14, av, ax = ext });
+                    await web.SendAsync(state.AsMemory(), WebSocketMessageType.Text, true, ct);
+                    await Until(() => Sync(bridge, Frame(appearance: code)),
+                        r => r.Any(line => line.StartsWith(webId + "\t") && line.Split('\t')[2] == av + ext), ct);
+                    await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == nativeId &&
+                        m.TryGetProperty("av", out var a) && a.GetString() == av && m.GetProperty("ax").GetString() == ext, ct);
+                }
                 // #3232: both peers change only the pack, then return to the previous frame format.
                 foreach (int mode in new[] { 1, 2, 0 })
                 {

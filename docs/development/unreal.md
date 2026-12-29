@@ -3502,6 +3502,9 @@ ports the day, the selection and the goal and reward rules for the active local 
   with the cursor and the keys (`SetInputMode_UIOnlyEx`), and closing gives the game back. A held E's key repeats do not
   close it. Because `build_coffee.py` keeps the coffee level's hash in its stamp, `build_task_note.py` writes the new hash
   there after placing the note, so the next sync does not copy the level afresh.
+  When the player hides loose items, `furniture_kitchen.py` disables the three actors tagged `task-note` and
+  leaves the fixed cupboard grip usable. On the web the sheet itself is the pick target, so `shown` checks
+  its own visibility and `use` rejects a stale target after the switch. See the [door and restart checks](../verification/3415/README.md).
 - **Tips På/Av (#2888).** The row "Tips:" and a button På (blue) / Av (`ToggleHints` → `SetHints`, `HintsOn`): the web's
   `lunden.taskHints`, per player, kept in the record (`HintsOff`; a record from before has the tips on).
 - **Hidden tasks (#2888).** `Read()` is `TasksManager.read`: the hidden tasks without a discovery event (today the hall,
@@ -3780,6 +3783,11 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_sandwich
 
 ## Crumbs, dust and the stick vacuum (#2900)
 
+- **Furniture preference (#3414).** The local controller tag `lunden:furniture-off` hides the spot planes, suction
+  particles and charging LED. `Redraw` keeps the local and room data intact and draws the latest view when furniture
+  returns. A bite skips loose hard tops using the hard prefix of the hand's `topMask` in `furniture-visibility.json`.
+  `tests/test_furniture_mess.py` checks both surface kinds, restart with furniture hidden, and room updates with
+  fixture packets. Run `run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_mess` after rebuilding Mess.
 - **Shared room view.** The Launcher reads the existing `lm` snapshot and updates from the browser room. Windows draws
   its crumb and dust positions using the same pool as solo dirt and keeps that view through short reconnects. A complete
   empty room still selects the shared view. Going offline or closing the Launcher bridge shows the local spots again.
@@ -6143,7 +6151,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   `tests/test_olof.py` and `tests/test_session_start_look.py`. The personal assets stay in the original project.
 
 - **The code, bit for bit.** `avatar-looks.mjs` imports `src/config.js` and writes `avatar-looks.json`: the digit
-  ranges, the extension tags in the encoder's order (the wire tags `d`, `s` are read, never written) and a field table
+  ranges, the extension tags in the encoder's order (the save omits wire tags `d` and `s`) and a field table
   (digit or tag, multiplier, radix, value when absent; 56 fields), checked against the web's own `decodeAvatarLook` /
   `encodeAvatarLook` for 4000 random looks, 16 fixed samples, 34 boundary cases and 14 compact codes.
   For extensions longer than 60 characters the encoder packs several controls into shared tags on a copy
@@ -6151,6 +6159,12 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   and the raw tag values, so `ParseLook` + `EncodeLook` give the web's re-encoding exactly (a 7-digit code gains `00`);
   `LookField(Name)` reads one field. Exact for every code a web client writes; a hand-written extension the web's
   decoder would normalise (a zero or out-of-range tag value) is kept as written.
+- **Appearance sent to the room (#3417).** The launcher adds the mirror's build and scale to the outgoing
+  `ax` in `PresenceFrame.Read`. Without explicit choices the mirror shows build step 4 (`d1`) and scale 1 (`s2`).
+  An explicit `k` also gets its nearest legacy `d`, height in centimetres takes precedence, and `s9` stays last.
+  `AvatarWire.cs` uses the web's compact slider and accessory forms to fit 60 characters and 28 tags.
+  If the extra fields would put a previously valid movement packet over 256 bytes the original fields travel
+  unchanged. See [the room and mirror checks](../verification/3417/README.md).
 - **The web's own figure, in pieces.** `avatar-parts.mjs` runs the web's figure builder (`avatarModelGeometry`, three.js
   in Node) for 809 looks and records every part it merges (a loader hook wraps `mergeGeometries`; nothing in `src/`
   changes). A part's rule is the set of looks it is built for (style, sleeves, gender, facial hair and its cut, trouser

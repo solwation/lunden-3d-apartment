@@ -1,4 +1,7 @@
 [
+  {"id": 2488, "date": "2026-12-29", "platform": "unreal", "text": "Andra spelare ser samma ansikte och kroppsmått när du ansluter igen.", "group": "avatars", "issues": [3417]},
+  {"id": 2487, "date": "2026-12-29", "text": "När du döljer möbler och prylar försvinner uppdragslappen och du kan använda hela skåpdörren.", "issues": [3415]},
+  {"id": 2486, "date": "2026-12-29", "platform": "unreal", "group": "kitchen", "text": "När du döljer möblerna döljs också smulor, damm och dammsugarens laddlampa.", "issues": [3414]},
   {"id": 2485, "date": "2026-12-29", "platform": "unreal", "text": "Du kan sitta vid kafébordet utanför köksfönstret och lägga saker på bordet.", "issues": [3412]},
   {"id": 2484, "date": "2026-12-29", "platform": "unreal", "text": "Gatorna har fått hjulspår, sprickor och slitna övergångsställen, och gårdens tegelgolv har samma mönster som på webben.", "issues": [3096]},
   {"id": 2483, "date": "2026-12-29", "platform": "unreal", "text": "Du kan dölja möbler och prylar under Inställningar och spelet minns ditt val.", "issues": [3409]},

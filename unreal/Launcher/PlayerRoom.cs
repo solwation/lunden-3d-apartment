@@ -107,9 +107,18 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (digits > 0)
         {
             state["av"] = look[..digits];
-            if (digits < look.Length) state["ax"] = look[digits..];
+            string extension = AvatarWire.Extension(look, digits);
+            if (extension.Length != 0) state["ax"] = extension;
         }
         string json = JsonSerializer.Serialize(state);
+        // Preserve movement even when the extra dimensions would push a
+        // previously valid packet over the room limit.
+        if (digits > 0 && Encoding.UTF8.GetByteCount(json) > 256)
+        {
+            if (digits == look.Length) state.Remove("ax");
+            else state["ax"] = look[digits..];
+            json = JsonSerializer.Serialize(state);
+        }
         return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, (crouched ? "1" : "0") + pose, position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat), ride, fishing, held, cueText, jetpack, suit == "1", dance, gym, pump, air) : null;
     }
 }

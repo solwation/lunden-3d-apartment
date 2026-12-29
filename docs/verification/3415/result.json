@@ -1,0 +1,164 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "visible": [
+      1014,
+      550
+    ],
+    "off": [
+      1014,
+      550
+    ],
+    "restart": [
+      1014,
+      550
+    ],
+    "restored": [
+      1014,
+      550
+    ]
+  },
+  "checks": [
+    {
+      "check": "startup off=False"
+    },
+    {
+      "check": "visible shut door",
+      "hit": "Coffee cupboard grip"
+    },
+    {
+      "check": "visible open"
+    },
+    {
+      "check": "visible E",
+      "state": {
+        "note": [
+          false,
+          true
+        ],
+        "pick": [
+          true,
+          true
+        ],
+        "use": [
+          false,
+          true
+        ]
+      },
+      "hit": "L\u00e4s uppdragslappen",
+      "read": true,
+      "papers": 1,
+      "cabinetOpen": true
+    },
+    {
+      "check": "visible visible"
+    },
+    {
+      "check": "menu off=True"
+    },
+    {
+      "check": "off open"
+    },
+    {
+      "check": "off E",
+      "state": {
+        "note": [
+          true,
+          false
+        ],
+        "pick": [
+          true,
+          false
+        ],
+        "use": [
+          true,
+          false
+        ]
+      },
+      "hit": "Coffee cupboard grip",
+      "read": false,
+      "papers": 0,
+      "cabinetOpen": false
+    },
+    {
+      "check": "off all parts disabled"
+    },
+    {
+      "check": "off E closes door"
+    },
+    {
+      "check": "startup off=True"
+    },
+    {
+      "check": "restart shut door",
+      "hit": "Coffee cupboard grip"
+    },
+    {
+      "check": "restart open"
+    },
+    {
+      "check": "restart E",
+      "state": {
+        "note": [
+          true,
+          false
+        ],
+        "pick": [
+          true,
+          false
+        ],
+        "use": [
+          true,
+          false
+        ]
+      },
+      "hit": "Coffee cupboard grip",
+      "read": false,
+      "papers": 0,
+      "cabinetOpen": false
+    },
+    {
+      "check": "restart all parts disabled"
+    },
+    {
+      "check": "restart E closes door"
+    },
+    {
+      "check": "menu off=False"
+    },
+    {
+      "check": "restored shut door",
+      "hit": "Coffee cupboard grip"
+    },
+    {
+      "check": "restored open"
+    },
+    {
+      "check": "restored E",
+      "state": {
+        "note": [
+          false,
+          true
+        ],
+        "pick": [
+          true,
+          true
+        ],
+        "use": [
+          false,
+          true
+        ]
+      },
+      "hit": "L\u00e4s uppdragslappen",
+      "read": true,
+      "papers": 1,
+      "cabinetOpen": true
+    },
+    {
+      "check": "restored visible"
+    },
+    {
+      "check": "all original flags restored"
+    }
+  ]
+}
