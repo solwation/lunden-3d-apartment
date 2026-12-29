@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { LIGHTING } from '../../../src/config.js';
 import { ceilingAt, Pendant } from '../../../src/pendants.js';
-import { silviaBackFaces, silviaReflection, silviaSource } from '../export-silvia.js';
+import { isInnerShade, silviaBackFaces, silviaReflection, silviaSource } from '../export-silvia.js';
 import { validate } from '../json-schema.mjs';
 
 // Let roomEnv create its same Three texture without allocating a browser or canvas renderer.
@@ -54,4 +54,18 @@ assert.deepEqual([node, materialKey, lamp], ['silvia-copper', 'silvia-pbr', 'sil
 const schema = JSON.parse(readFileSync(new URL('../../../shared/schema/measurements.schema.json', import.meta.url)));
 assert.deepEqual(validate(row, schema.properties.site.properties.silviaReflection, schema), []);
 assert.throws(() => silviaReflection({ ...lights, materialNodes: new Map([[material, ['a', 'b']]]) }), /Missing unique Silvia/);
-console.log('Silvia: actual shade geometry and nested pendant source binding PASS');
+
+// #3423: the kitchen's copper pendants: one white inside on the copper's own surface, turned inwards by the export
+const three = LIGHTING.pendants.find(item => item.style === 'copper3'), kitchen = new THREE.Group();
+Lights.prototype.copperPendants.call({ copper: [] }, kitchen, { mats: [], lamps: [] }, three, ceilingAt(three.level, three.x, three.z), new THREE.MeshStandardMaterial());
+const shades = kitchen.children.filter(mesh => isInnerShade(mesh.name, mesh.material));
+assert.equal(shades.length, 1);
+const back = silviaBackFaces(shades[0].geometry), at = back.attributes.position, up = back.attributes.normal;
+let inward = 0, outward = 0;
+for (let i = 0; i < at.count; i++) { // the shades hang in a row along z: which side of its own shade's axis does a normal point to?
+  const side = Math.round((at.getZ(i) - three.z) / three.arm), dx = at.getX(i) - three.x, dz = at.getZ(i) - three.z - side * three.arm;
+  const facing = dx * up.getX(i) + dz * up.getZ(i);
+  if (facing < -1e-6) inward++; else if (facing > 1e-6) outward++;
+}
+assert.ok(inward > 200 && outward < inward * 0.05, `${inward} normals point inwards, ${outward} outwards`);
+console.log('Silvia: actual shade geometry and nested pendant source binding PASS; copper pendants: insides face inwards PASS');

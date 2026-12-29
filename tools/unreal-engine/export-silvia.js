@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { LIGHTING } from '../../src/config.js';
 import { wateringRandom } from './export-watering.js';
 
@@ -8,7 +9,11 @@ export function silviaSource(copper, group) {
   return sources.length === 1 ? sources[0] : null;
 }
 
-/** glTF has no BackSide flag. Export Silvia's existing inner petals as front-facing geometry. */
+/** The lamps that draw a white inside (BackSide) on the copper outside's own surface: Silvia's petals (#2591) and the
+ * kitchen's three pendants (#3423). Exported unflipped, both face outwards and fight over the same depth: white blotches. */
+export const isInnerShade = (name, material) => ['silvialampan', 'kopparlamporna'].includes(name) && material.side === THREE.BackSide;
+
+/** glTF has no BackSide flag. Export Silvia's existing inner petals, and the copper pendants' insides (#3423), as front-facing geometry. */
 export function silviaBackFaces(source) {
   const sceneRandom = Math.random;
   let geometry;

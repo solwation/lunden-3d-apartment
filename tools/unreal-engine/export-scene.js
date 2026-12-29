@@ -70,7 +70,7 @@ import { facadeLightingData } from './export-facade-lighting.js';
 import { windowDaylight } from './export-window-light.js';
 import { blindLight } from './export-blind-light.js';
 import { patioGlassData } from './export-patio-glass.js';
-import { silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
+import { isInnerShade, silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
 import { changelogNoteMeasurements } from './export-changelog-note.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
@@ -1221,7 +1221,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         // Original trunk maps from foliage.js/barksurface.js. glTF reads roughness from G and metalness from B (zero).
         em.map = m.map;
         em.roughnessMap = em.metalnessMap = m.roughnessMap;
-      } else if (tex) { em.map = tex.out; em.userData.texture = tex.id; }
+      } else if (tex) {
+        em.map = tex.out; em.userData.texture = tex.id;
+        em.alphaTest = m.alphaTest; // #3096: a cut-out picture (Pingping's face) keeps its holes; without this they came out black
+      }
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
       // #2605/#2487: the grayscale canvas already supplies glTF's green roughness channel. The zero metalness
@@ -1276,7 +1279,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       g = g.clone();
       for (let i = 0; i < g.getAttribute('uv').count; i++) g.getAttribute('uv').setY(i, set);
     }
-    if (mesh.name === 'silvialampan' && ms.length === 1 && ms[0].side === THREE.BackSide) g = silviaBackFaces(g);
+    if (ms.length === 1 && isInnerShade(mesh.name, ms[0])) g = silviaBackFaces(g);
     if (mesh.material.userData?.riverSurface) g = riverGeometry(mesh, g.clone(), mesh.material.userData.riverSurface);
     else if (mesh.geometry.getAttribute('bedMud')) g = riverBedGeometry(mesh, g); // #2441: the terrain's river-bed mud
     const cloth = furnish || !!mesh.userData?.door;

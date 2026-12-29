@@ -10319,6 +10319,13 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   bread bag and its print, the textured curtains, the Snorlampan shade, the taps' water, the coffee jar, the
   shower glass and the untextured glass. The portico pane (`M_LundenPorticoGlass`, not in `translucent_light.MASTERS`)
   keeps its #2454 calibration. An existing master gets the term in place, so the imported instances keep their parent.
+- **Lamp insides and cut-out pictures (#3423, #3096).** glTF has no BackSide and the exporter copies what it is told. The
+  lamps with a white inside on the copper's own surface (Silvia, the kitchen's three pendants) have that inside turned
+  inwards (`export-silvia.js` `isInnerShade`, `silviaBackFaces`); unflipped, white and copper fight over the same depth and
+  the shades look blotched. A new lamp built that way must be added there. A furnishing or label picture also keeps the
+  web material's `alphaTest` (Pingping's face); without it the empty parts are drawn black. Interchange drops the cutoff
+  of unlit materials, so the far gym sign (`nordic-wellness-lettering`) still shows its black backing (#3096).
+  Test: `tests/silvia-export.test.mjs`.
 - **Patio beer (#2440).** `instanceOverrides.entries` keeps the beer's own glTF properties and intentionally
   draws it opaque. The web material is 88% opaque. The two glasses stay translucent through the shared master.
   The importer applies the beer rule before the common master selection and the Nanite step. The export
