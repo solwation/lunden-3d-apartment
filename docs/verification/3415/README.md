@@ -30,10 +30,10 @@ mot lappens mitt och skickar E via `Input.+key` och `Input.-key`. Det kontroller
 uppdragsfönstrets ursprung, räknaren för pappersljudet och luckans öppningsläge.
 `state` visar för varje aktör paret [dold, kollision aktiverad].
 
-Före ändringen var lappen synlig både [med kopparna](before/visible.png)
-och [när kopparna försvunnit](before/off.png). E stängde luckan vid den testade
+Före ändringen var lappen synlig både [med kopparna](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0200722c6b0ae3041775f0362502274492a2b2c6/docs/verification/3415/before/visible.png)
+och [när kopparna försvunnit](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0200722c6b0ae3041775f0362502274492a2b2c6/docs/verification/3415/before/off.png). E stängde luckan vid den testade
 punkten efter att spelaren först läst lappen och sedan dolt prylarna.
-[Kontrollerna](before/checks.json) visar att alla tre aktörerna hade kvar kollisionen.
+[Kontrollerna](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0200722c6b0ae3041775f0362502274492a2b2c6/docs/verification/3415/before/checks.json) visar att alla tre aktörerna hade kvar kollisionen.
 Provet avbröts på kontrollen `off all parts disabled`.
 
 Efter ändringen passerade [22 kontroller](result.json). Bilderna visar den öppna
@@ -56,7 +56,7 @@ men kördes inte separat. Den publika visningen saknar uppdragen.
 
 ### Separat observation
 
-Två vita koppar syns åter på hyllan i [omstartsbilden](restart.png) trots
+[Två vita koppar](https://github.com/solwation/lunden-3d-apartment/issues/3419) syns åter på hyllan i [omstartsbilden](restart.png) trots
 sparat Av. De saknas på [bilden direkt efter avstängning](off.png).
 Lappen förblev dold i båda lägena. Provet mäter bara lappens och luckans
 funktion, så det avgör inte om kopparna gick att plocka upp.
