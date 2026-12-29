@@ -1,0 +1,111 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "old app falls back to start page",
+      "pass": true,
+      "app": "meteors",
+      "state": {
+        "Shared": true,
+        "RoomOwner": 2,
+        "RoomApp": "menu",
+        "Session": false,
+        "Watching": false,
+        "FeedN": 0,
+        "Score": 0,
+        "Running": false,
+        "RoundsPosted": 0,
+        "TopsAsked": 0
+      }
+    },
+    {
+      "name": "old app falls back to start page",
+      "pass": true,
+      "app": "snake",
+      "state": {
+        "Shared": true,
+        "RoomOwner": 2,
+        "RoomApp": "menu",
+        "Session": false,
+        "Watching": false,
+        "FeedN": 0,
+        "Score": 0,
+        "Running": false,
+        "RoundsPosted": 0,
+        "TopsAsked": 0
+      }
+    },
+    {
+      "name": "old app falls back to start page",
+      "pass": true,
+      "app": "nes",
+      "state": {
+        "Shared": true,
+        "RoomOwner": 2,
+        "RoomApp": "menu",
+        "Session": false,
+        "Watching": false,
+        "FeedN": 0,
+        "Score": 0,
+        "Running": false,
+        "RoundsPosted": 0,
+        "TopsAsked": 0
+      }
+    },
+    {
+      "name": "their Klossar is drawn",
+      "pass": true
+    },
+    {
+      "name": "the lists are asked for with our profile",
+      "pass": true,
+      "asks": [
+        "shared\tgame\tget\tklossar\t6ACA1D974E20354009E6A5ACAB0FB2DA"
+      ]
+    },
+    {
+      "name": "no stale app request",
+      "pass": true
+    },
+    {
+      "name": "the shared list: names, scores, our row",
+      "pass": true
+    },
+    {
+      "name": "second row redrawn without any new app command",
+      "pass": true,
+      "lit": [
+        470,
+        0,
+        470
+      ]
+    },
+    {
+      "name": "all pictures are Klossar",
+      "pass": true
+    },
+    {
+      "name": "one post for the round",
+      "pass": true,
+      "posted": [
+        "shared\tgame\tput\tklossar\t6ACA1D974E20354009E6A5ACAB0FB2DA\t36\t948\t0"
+      ]
+    },
+    {
+      "name": "no duplicate command across the reconnect",
+      "pass": true
+    }
+  ],
+  "state": {
+    "Shared": true,
+    "RoomOwner": 2,
+    "RoomApp": "blocks",
+    "Session": false,
+    "Watching": true,
+    "FeedN": 1001,
+    "Score": 38,
+    "Running": true,
+    "RoundsPosted": 1,
+    "TopsAsked": 1
+  }
+}

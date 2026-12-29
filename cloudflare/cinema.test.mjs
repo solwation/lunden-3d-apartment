@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installRuntime, fakeNamespace } from './devws.mjs';
 import worker, { PlayerRoom } from './worker.js';
-import { cleanCinema } from './cinema.js';
+import { cleanCinema, RoomCinema } from './cinema.js';
 import { PLAYROOM as R } from '../src/config.js';
 installRuntime();
 let now=Date.UTC(2026,9,21,12);Date.now=()=>now;
@@ -131,7 +131,20 @@ test('shared seek preserves play/pause, rejects stale/foreign writes and bounds 
  await act(env,a,'seek',{p:R.cinemaSync.maxPosition});assert.equal(b.state().position,R.cinemaSync.maxPosition);assert.equal(b.state().playing,false);
 });
 
-test('#2237: a computer accepts the NES app id; unknown app ids and a TV are refused',()=>{
- assert.deepEqual(cleanCinema(JSON.stringify({t:'cinema',screen:'pc-home',k:'app',app:'nes',q:3})),{k:'app',q:3,screen:'pc-home',app:'nes'});
- for(const m of [{screen:'pc-home',app:'doom'},{screen:'pc-home',app:'NES'},{screen:'lounge',app:'nes'}])assert.equal(cleanCinema(JSON.stringify({t:'cinema',k:'app',q:3,...m})),null);
+test('#3356: only the desktop, films and Klossar are available',()=>{
+ const appMessage=(app,screen='pc-home')=>cleanCinema(JSON.stringify({t:'cinema',k:'app',q:3,screen,app}));
+ for(const app of ['menu','youtube','blocks'])assert.equal(appMessage(app).app,app);
+ for(const app of ['doom','nes','NES','snake','meteors'])assert.equal(appMessage(app),null);
+ assert.equal(appMessage('blocks','lounge'),null);
+});
+
+test('#3356: reopening a retired app returns to the desktop without losing the paused film',async()=>{
+ for(const app of ['nes','snake','meteors']){
+  const old={q:7,owner:'owner',name:'Liv',video:'123456789ab',playing:false,position:30,at:now,app,power:true};
+  let saved;
+  const ctx={storage:{get:async()=>old,put:async(k,v)=>{saved=v;}}};
+  const room=new RoomCinema(ctx,()=>[{ws:{},a:{'tv_pc-home':true,i:'owner'}}],()=>{},'pc-home');
+  await room.load();
+  assert.deepEqual(saved,{...old,app:'menu'});
+ }
 });

@@ -1,16 +1,4 @@
-"""#2694: the clubhouse computer's game catalogue on the physical Lime monitor, in normal PIE on L_Lunden (-WithRhi).
-
-1. Meteoriter's rules against the web: tools/unreal-engine/game-catalogue.json's seeded game (MeteorsGame with the
-   contract's LCG under scripted input), replayed tick by tick in BP_LundenLime; every sample until game over matches.
-2. The ordinary E opens Lime; 3 chooses Meteoriter (the start card with the profile's rounds), Space plays, the held
-   keys turn, thrust and fire, the score rises.
-3. 2 switches to Klossar: the running Meteoriter round ends and is kept in the profile's rounds (ComputerHub.arcadeEnd /
-   GameBoards.submit); Klossar plays; 3 switches back.
-4. Reopening: E leaves, the play session ends, a new one starts, E opens Lime again for the same profile: its rounds are
-   read back and Meteoriter's card lists the kept round.
-Writes Saved/LimeCatalogue2694/result.json and pictures; logs LUNDEN_LIME_CATALOGUE_OK.
-"""
-
+"""#3356: Klossar is Lime's only game. Old scores survive a round and a new PIE session."""
 import json
 from pathlib import Path
 import sys
@@ -26,17 +14,10 @@ import viewport_capture
 
 WORLD = "/Game/Lunden/Maps/L_Lunden"
 RESULTS = PROJECT / "Saved/LimeCatalogue2694"
-CATALOGUE = json.loads((REPO / "tools/unreal-engine/game-catalogue.json").read_text(encoding="utf-8"))
-METEORS = CATALOGUE["meteors"]
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 u.AutomationScheduler.set_latent_command_timeout(420)
-
-
-def script(t):
-    """game-catalogue.mjs's scripted input."""
-    return {"MLeft": t % 240 < 60, "MRight": 150 <= t % 240 < 180, "MThrust": t % 120 < 30, "MFireHeld": t % 20 < 2}
 
 
 @u.AutomationScheduler.add_latent_command
@@ -73,8 +54,7 @@ def lime_catalogue():
         end = u.GameplayStatics.get_time_seconds(state["game"]) + seconds
         while not test():
             if u.GameplayStatics.get_time_seconds(state["game"]) > end:
-                raise RuntimeError(message + f": app={get('LocalApp')} session={get('Session')} running={get('MRunning')} "
-                                   f"score={get('MScore')} rounds={list(zip(get('RoundBoards'), get('RoundScores')))}")
+                raise RuntimeError(message + f": session={get('Session')} running={get('Running')} score={get('Score')} rounds={list(zip(get('RoundBoards'), get('RoundScores')))}")
             yield from wait(message)
 
     def frames_seen(seconds, minimum, seen):
@@ -94,9 +74,6 @@ def lime_catalogue():
         finally:
             u.SystemLibrary.execute_console_command(state["game"], f"Input.-key {name}", state["player"])
         yield from frames_seen(.12, 2, seen)
-
-    def hold(name, down):
-        u.SystemLibrary.execute_console_command(state["game"], f"Input.{'+' if down else '-'}key {name}{' 1' if down else ''}", state["player"])
 
     def photo(name):
         if not RHI:
@@ -160,67 +137,25 @@ def lime_catalogue():
 
     try:
         yield from start_play()
-        receiver = state["receiver"]
-        check("the catalogue's Unreal games", [a["app"] for a in CATALOGUE["apps"] if a["unreal"] == "ported" and a["kind"] == "game"] == ["blocks", "meteors"])
-
-        # 1. Meteoriter's rules: the contract's seeded game, tick by tick
-        receiver.set_editor_properties({"MSeeded": True, "MSeed": 2694})
-        receiver.call_method("MStart")
-        samples = {s["t"]: s for s in METEORS["samples"]}
-        worst, compared = 0.0, 0
-        for t in range(1, max(samples) + 1):
-            receiver.set_editor_properties(script(t))
-            receiver.call_method("MTick", (METEORS["step"],))
-            want = samples.get(t)
-            if not want:
-                continue
-            if want.get("over"):
-                check("Meteoriter's game over as the web's", not get("MRunning") and get("MScore") == want["score"] and get("MWave") == want["wave"],
-                      t=t, score=get("MScore"), want=want)
-                break
-            got = {"rocks": len(get("MRX")), "bullets": len(get("MBX")), "score": get("MScore"), "lives": get("MLives"), "wave": get("MWave"),
-                   "running": get("MRunning"), "alive": get("MAlive")}
-            same = {k: want[k] for k in ("rocks", "bullets", "score", "lives", "wave", "running")} == {k: got[k] for k in ("rocks", "bullets", "score", "lives", "wave", "running")}
-            off = max(abs(get("MSX") - want["ship"]["x"]), abs(get("MSY") - want["ship"]["y"]), abs(get("MSA") - want["ship"]["a"]))
-            worst = max(worst, off)
-            compared += 1
-            check(f"Meteoriter tick {t} as the web's", same and got["alive"] == want["ship"]["alive"] and off < 1e-3, got=got, want=want, off=off)
-        results["meteorsFixture"] = {"samples": compared, "worstShipOff": worst}
-        receiver.set_editor_properties({"MSeeded": False})
-        receiver.call_method("MReset")
-
-        # 2. E opens Lime; 3 chooses Meteoriter; Space plays
         yield from open_lime(True, "E did not open Lime")
-        check("Klossar is the computer's first game", get("LocalApp") == "blocks")
-        yield from key("Three")
-        yield from until(lambda: get("LocalApp") == "meteors", "3 must choose Meteoriter")
-        yield from photo("unreal-lime-meteoriter-start")
+        yield from photo("unreal-klossar-start")
+        # A profile with a historical row. The next normal save must preserve it.
+        receiver = state["receiver"]
+        receiver.set_editor_properties({"RoundBoards": ["meteoriter"], "RoundScores": [901]})
+        receiver.call_method("SubmitRound", ("meteoriter", 902))
+        check("no new obsolete round", list(get("RoundScores")) == [901] and not get("RoundsSaved"))
         yield from key("SpaceBar")
-        yield from until(lambda: get("MRunning"), "Space must start a Meteoriter round")
-        hold("SpaceBar", True)
-        hold("A", True)
-        yield from until(lambda: get("MScore") > 0, "turning and firing must hit a meteor", 20)
-        hold("A", False)
-        yield from frames(.4)
-        yield from photo("unreal-lime-meteoriter-playing")
-        hold("SpaceBar", False)
-        scored = get("MScore")
-        check("Meteoriter scores", scored > 0, score=scored)
-
-        # 3. 2 switches to Klossar: the running round is kept for the profile
-        yield from key("Two")
-        yield from until(lambda: get("LocalApp") == "blocks", "2 must choose Klossar")
-        kept = list(zip(get("RoundBoards"), get("RoundScores")))
-        check("the switched-away round is kept", ("meteoriter", get("MScore")) in kept and get("RoundsSaved") >= 1 and not get("MRunning"), kept=kept)
-        yield from key("SpaceBar")
-        yield from until(lambda: get("Running"), "Space must start Klossar after the switch")
-        yield from photo("unreal-lime-klossar-after-switch")
+        yield from until(lambda: get("Running"), "Space must start Klossar")
         yield from key("Three")
-        yield from until(lambda: get("LocalApp") == "meteors" and not get("Running"), "3 must leave Klossar for Meteoriter")
-        results["kept"] = list(zip(get("RoundBoards"), get("RoundScores")))
-
-        # 4. leave, end the play session, play again: the same profile reads its rounds back
+        check("former game key leaves Klossar running", get("Running") and not get("RoundsSaved"))
+        yield from key("SpaceBar")
+        yield from until(lambda: get("Score") > 0, "hard drop must score")
+        yield from photo("unreal-klossar-playing")
+        score = get("Score")
         yield from open_lime(False, "E did not leave Lime")
+        results["kept"] = list(zip(get("RoundBoards"), get("RoundScores")))
+        check("only Klossar updated", results["kept"] == [("meteoriter", 901), ("klossar", score)] and get("RoundsSaved") == 1,
+              rounds=results["kept"])
         levels.editor_request_end_play()
         while editor.get_game_world():
             yield from wait("ending PIE")
@@ -228,9 +163,7 @@ def lime_catalogue():
         check("a new play session starts without rounds", not list(get("RoundBoards")))
         yield from open_lime(True, "E did not open Lime again")
         yield from until(lambda: list(zip(get("RoundBoards"), get("RoundScores"))) == results["kept"], "the profile's rounds were not read back")
-        yield from key("Three")
-        yield from until(lambda: get("LocalApp") == "meteors", "3 must choose Meteoriter again")
-        yield from photo("unreal-lime-meteoriter-reopened")
+        yield from photo("unreal-klossar-reopened")
         check("reopened: the same rounds", list(zip(get("RoundBoards"), get("RoundScores"))) == results["kept"], rounds=results["kept"])
         yield from open_lime(False, "E did not leave Lime at the end")
         u.log("LUNDEN_LIME_CATALOGUE_OK")

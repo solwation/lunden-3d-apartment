@@ -3662,8 +3662,7 @@ if (squirrels) { // #1686
 if (paddock) { paddock.net = { ready: () => ghosts.connected, send: (m) => ghosts.paddock(m) }; ghosts.onPaddock = (m) => paddock.onNet(m); } // #1644: the ponies and the grass shared with the players near the paddock
 cinema.net = { ready: () => ghosts.connected, send: m => ghosts.cinema(m), id: () => ghosts.me };
 tvMedia.connect(cinema.net);
-computerHub.connect({...cinema.net,snake:m=>ghosts.snake(m),screen:m=>ghosts.screen(m),watchers:id=>ghosts.near(p=>computerViewer(id,p))}); // #2241: screen pictures only while someone else is in the computer's room
-ghosts.onSnake=m=>computerHub.receiveSnake(m);
+computerHub.connect({...cinema.net,screen:m=>ghosts.screen(m),watchers:id=>ghosts.near(p=>computerViewer(id,p))}); // #2241: screen pictures only while someone else is in the computer's room
 ghosts.onScreen=m=>computerHub.receiveScreen(m);
 ghosts.onCinema = m => m.screen?(computerHub.receive(m)||tvMedia.receive(m)):cinema.receive(m);
 ghosts.keepConnected = () => (player.inPlayroom && !!cinema.state?.video)||tvMedia.watching||computerHub.watching||fishing.state !== 'idle'||clockPanel.open||calPanel.open||bouleSync.interest||!!football?.interest||!!sharedFish?.interest||!!picnicSync.interest||!!(heldItem()?.isSquirrelNut&&squirrels?.sync.dropVersion===2); // (#1753: an angler waiting for a bite stands still for minutes; the others keep seeing the float)

@@ -18,10 +18,10 @@ const [base='http://localhost:8249',out='/tmp/canvasprofile',baseline]=process.a
  });
  await page.goto(base+'/');
  const result=await page.evaluate(async()=>{
-  const R=await import('/src/resourceprofile.js'),{FURNITURE,SNAKE}=await import('/src/config.js');
+  const R=await import('/src/resourceprofile.js'),{FURNITURE,COMPUTER_MEDIA}=await import('/src/config.js');
   const A=await import('/src/ao.js'),F=await import('/src/furniture.js'),M=await import('/src/frozenmealmodels.js');
   const B=await import('/src/ao.js?before'),BF=await import('/src/furniture.js?before'),BM=await import('/src/frozenmealmodels.js?before');
-  const {drawComputerMenu,drawSnake}=await import('/src/snakeview.js');
+  const {drawComputerMenu}=await import('/src/arcadeview.js');
   document.head.querySelectorAll('style,link[rel=stylesheet]').forEach(e=>e.remove());
   document.body.replaceChildren();document.body.style.cssText='margin:16px;background:#eee;color:#111;font:18px sans-serif';
   const THREE=await import('three'),fingerprints=[];
@@ -41,7 +41,7 @@ rows.push({name,before:[a.width,a.height],after:[b.width,b.height],mae:sum/x.len
   const fullSizes=[[720,920],[512,563],[512,192],[256,320],[1024,600]].map(([w,h])=>R.profileCanvasSize(w,h));
   history.replaceState(null,'','?lowmem&res=light');R.decideResourceProfile(512);
   compare('light AO',ao(B.aoTexture),ao(A.aoTexture));compare('light painted',paint(BF.paintedPicture),paint(F.paintedPicture));compare('light meal',meal(BM),meal(M));
-  for(const draw of [drawComputerMenu,drawSnake]){const c=document.createElement('canvas');c.width=SNAKE.screenWidth;c.height=288;draw(c,draw===drawComputerMenu?{color:'#def',name:'Dator'}:null);const d=R.profileCanvasSize(c.width,c.height),n=document.createElement('canvas');n.width=d.width;n.height=d.height;draw(n,draw===drawComputerMenu?{color:'#def',name:'Dator'}:null);compare(draw.name,c,n,true);}
+  {const draw=drawComputerMenu;const c=document.createElement('canvas');c.width=COMPUTER_MEDIA.screenWidth;c.height=288;draw(c,{color:'#def',name:'Dator'});const d=R.profileCanvasSize(c.width,c.height),n=document.createElement('canvas');n.width=d.width;n.height=d.height;draw(n,{color:'#def',name:'Dator'});compare(draw.name,c,n,true);}
   for(const key of ['billysBox','gorbysBox']){const before=BM.FROZEN_MEAL_BUILDERS[key]({}),after=M.FROZEN_MEAL_BUILDERS[key]({});for(const pkg of ['closed','open']){before.show({pkg,amount:2});after.show({pkg,amount:2});sameGeometry(key+' '+pkg,before.object,after.object);}}
   sameGeometry('AO',B.buildAO({x:9,z:20},0,3,[],[]),A.buildAO({x:9,z:20},0,3,[],[]));
   return {rows,fullSizes,fingerprints,lightSizes:[[720,920],[512,563],[512,192],[256,320],[1024,600]].map(([w,h])=>R.profileCanvasSize(w,h))};
@@ -51,6 +51,6 @@ rows.push({name,before:[a.width,a.height],after:[b.width,b.height],mae:sum/x.len
  for(const row of result.rows){assert(row.exact?row.changed===0:row.mae<2,JSON.stringify(row));assert(row.exact||Math.max(...row.after)<=512);console.log('PASS',JSON.stringify(row));}
  assert.deepEqual(result.fullSizes.map(x=>[x.width,x.height]),[[720,920],[512,563],[512,192],[256,320],[1024,600]]);assert.deepEqual(result.lightSizes.map(x=>[x.width,x.height]),[[400,512],[465,512],[512,192],[256,320],[512,300]]);assert.equal(errors.length,0,errors.join('\n'));
  assert(result.fingerprints.every(x=>x.equal),JSON.stringify(result.fingerprints));
- console.log('PASS dimensions, full unchanged, dynamic menu and snake repaint');
+ console.log('PASS dimensions, full unchanged, dynamic menu repaint');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

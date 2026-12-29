@@ -3,23 +3,25 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
 const [game,worker,out]=process.argv.slice(2);
 (async()=>{fs.mkdirSync(out,{recursive:true});const b=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errors=[];let page;
 try{
- page=await b.newPage({viewport:{width:1100,height:760},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));await page.route('**/src/bootstrap.js*',r=>r.fulfill({contentType:'text/javascript',body:''}));await page.goto(game,{waitUntil:'domcontentloaded'});
+ page=await b.newPage({viewport:{width:1100,height:760},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));await page.route('**/src/bootstrap.js*',r=>r.fulfill({contentType:'text/javascript',body:''}));await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>r.fulfill({path:require('node:path').join(__dirname,'../node_modules/three',r.request().url().split('0.170.0/')[1])}));
+ await page.goto(game,{waitUntil:'domcontentloaded'});
  const component=await page.evaluate(async()=>{
   const T=await import('three'),{ComputerHub}=await import('/src/computerhub.js'),{COMPUTER_MEDIA:C,LEVELS}=await import('/src/config.js');
   const canvas=document.createElement('canvas');document.body.append(canvas);let opened=0,connected=true;const sent=[];
   const targets=C.stations.map(info=>{let on=false;const t={kind:'pc',mediaId:info.id,mesh:new T.Mesh(new T.PlaneGeometry(.65,.38),new T.MeshBasicMaterial()),get isOpen(){return on;},toggle(){return on=!on;},media(){}};if(info.id==='laptop-home'){t.kind='laptop';t.laptop={set(v){on=v;}};}return t;});
-  const hub=new ComputerHub({canvas,targets,template:document.getElementById('cinema-player'),onClose:()=>{},onOpen:()=>opened++});hub.connect({ready:()=>connected,id:()=> 'me',send:m=>{sent.push(m);return true;},snake:()=>true});
+  const hub=new ComputerHub({canvas,targets,template:document.getElementById('cinema-player'),onClose:()=>{},onOpen:()=>opened++});hub.connect({ready:()=>connected,id:()=> 'me',send:m=>{sent.push(m);return true;}});
   const initial=[...hub.sessions.values()].every(s=>!s.target.isOpen&&s.target.mesh.material===hub.offMaterial);
   const results=[];for(const s of hub.sessions.values()){
    const pos=new T.Vector3(s.info.x,s.info.clubhouse?0:LEVELS[s.info.level].floor,s.info.z);hub.update({pos},null,null,true);
    const receive=(q,power,extra={})=>hub.receive({screen:s.info.id,k:'state',now:Date.now(),s:{q,power,app:'menu',owner:null,name:'',video:'',position:0,playing:false,at:Date.now(),...extra}});
    receive(0,false);const passive=!s.target.isOpen&&!s.player.open;const before=opened;hub.show(s.target);const startup=sent.at(-1).k==='power'&&sent.at(-1).on&&!s.player.open&&opened===before;receive(1,true);const on=s.target.isOpen&&s.target.mesh.material===s.material;hub.show(s.target);const choice=s.player.open&&sent.at(-1).k==='claim';receive(2,true,{owner:'me'});
-   s.joining=true;hub.playing=s;hub.requestPower(s,false);receive(3,false);const off=!s.target.isOpen&&!s.player.open&&hub.playing===null&&s.target.mesh.material===hub.offMaterial;
+   receive(3,true,{owner:'me',app:'blocks'});s.arcadeStart.click();const playing=s.run.game.running;
+   hub.requestPower(s,false);receive(4,false);const off=!s.target.isOpen&&!s.player.open&&playing&&!s.run.game.running&&s.target.mesh.material===hub.offMaterial;
    connected=false;hub.update({pos},null,null,true);const disconnected=s.target.mesh.material===hub.offMaterial;connected=true;hub.update({pos},null,null,true);
    results.push({id:s.info.id,passive,startup,on,choice,off,disconnected});
   }return{initial,results};
  });assert(component.initial);for(const s of component.results)for(const [k,v]of Object.entries(s))if(k!=='id')assert(v,`${s.id} ${k}`);console.log('PASS actual seven-station component: dark startup, passive presence, explicit power, chooser, shutdown and disconnect',component);
- await page.close();if(process.env.COMPONENT_ONLY)return;
+ assert.deepEqual(errors,[]);await page.close();if(process.env.COMPONENT_ONLY)return;
  page=await b.newPage({viewport:{width:1100,height:760},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{localStorage.setItem('lunden.name','Starttest');sessionStorage.setItem('lunden.nameSkipped','1');});await page.goto(`${game}/?shot&test=lazy&cloud=${encodeURIComponent(worker)}&freeze&time=12&month=6`,{waitUntil:'commit'});await page.waitForFunction(()=>window.__app?.computerHub,null,{timeout:180000});await page.evaluate(()=>{__app.showOverlay(false);__app.touch.enabled=true;document.body.classList.add('touch');});
  assert(await page.evaluate(()=>[...__app.computerHub.sessions.values()].every(s=>!s.target.isOpen&&!s.player.open)));const results=[];
  for(const id of ['pc-home','laptop-home','pc-lime','pc-cyan','pc-rose','pc-amber','pc-olof']){

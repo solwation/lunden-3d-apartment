@@ -14,49 +14,43 @@ const [game,worker,out]=process.argv.slice(2),log=(s,v)=>console.log('PASS',s,v?
    await pose(p,id);await p.evaluate(id=>__app.computerHub.show(__app.computerHub.sessions.get(id).target),id);
    await p.waitForFunction(id=>__app.computerHub.sessions.get(id).player.owns,id);
    const initial=await p.evaluate(()=>({pos:__app.player.pos.toArray(),camera:__app.camera.position.toArray()}));
-   await p.locator(`#computer-${id} [data-app=snake]`).click();
+   await p.locator(`#computer-${id} [data-app=blocks]`).click();
    await p.waitForFunction(id=>__app.computerHub.sessions.get(id).inWorld,id);
    assert.equal(await p.locator(`#computer-${id} canvas:not(.lb-face)`).count(),0); // #2260: top-list portraits (#1585) are canvases too
    assert(!await p.evaluate(id=>document.getElementById(`computer-${id}`).matches(':modal'),id));
-   await p.locator(`#computer-${id} [data-snake=join]`).click();
-   await p.waitForFunction(()=>__app.computerHub.arena?.snakes.some(s=>s.id===__ghosts.me&&s.alive));
-   await p.keyboard.press('KeyW');assert.equal(await p.evaluate(()=>__app.computerHub.angle),-Math.PI/2);
+   await p.locator(`#computer-${id} [data-arcade=start]`).click();
+   await p.waitForFunction(id=>__app.computerHub.sessions.get(id).run?.game.running,id);
+   const x=await p.evaluate(id=>__app.computerHub.sessions.get(id).run.game.piece.x,id);
+   if(id==='pc-home')await p.keyboard.press('KeyA');else await p.locator(`#computer-${id} [data-pad=left]`).tap();
+   assert.equal(await p.evaluate(id=>__app.computerHub.sessions.get(id).run.game.piece.x,id),x-1);
    assert.deepEqual(await p.evaluate(()=>__app.player.pos.toArray()),initial.pos);
-   const screen=await p.evaluate(async id=>{const a=__app,s=a.computerHub.sessions.get(id),T=await import('three'),g=s.target.mesh.geometry.parameters;
-    const point=new T.Vector3(g.width*.3,0,0).applyMatrix4(s.target.mesh.matrixWorld).project(a.camera),r=a.renderer.domElement.getBoundingClientRect();
-    const mine=a.computerHub.arena.snakes.find(s=>s.id===__ghosts.me),before=a.computerHub.angle;
-    return{x:r.left+(point.x+1)*r.width/2,y:r.top+(1-point.y)*r.height/2,before,head:mine.points[0],physical:s.target.mesh.material===s.material};},id);
-   assert(screen.physical);
-   if(id==='pc-home')await p.mouse.move(screen.x,screen.y);else await p.touchscreen.tap(screen.x,screen.y);
-   assert.notEqual(await p.evaluate(()=>__app.computerHub.angle),screen.before);
+   assert(await p.evaluate(id=>{const s=__app.computerHub.sessions.get(id);return s.target.mesh.material===s.material;},id));
    await p.evaluate(()=>{__app.testMode.setFull(true);__app.step(0);__app.testMode.draw();});
    await p.screenshot({path:`${out}/${id}.png`,timeout:240000});/* #2259: SwiftShader font wait exceeds the 30 s default */await p.evaluate(()=>__app.testMode.setFull(false));
    if(id==='pc-home')await p.keyboard.press('Escape');else await p.locator(`#computer-${id} [data-cinema=close]`).tap();await p.waitForFunction(()=>!__app.computerHub.open);
    {const after=await p.evaluate(()=>__app.camera.position.toArray());assert(after.every((v,i)=>Math.abs(v-initial.camera[i])<1e-3),`${id} camera ${JSON.stringify(initial.camera)} -> ${JSON.stringify(after)}`);}
-   log(`physical game, native steering, frozen avatar and Escape restore: ${id}`);
+   log(`physical game, native controls, frozen avatar and Escape restore: ${id}`);
   }
-  // Simultaneous physical screens retain the shared arena and exclusive controller.
+  // Simultaneous physical screens retain independent rounds and exclusive controllers.
   const join=async(p,id)=>{
    await pose(p,id);await p.evaluate(id=>__app.computerHub.show(__app.computerHub.sessions.get(id).target),id);
    await p.waitForFunction(id=>__app.computerHub.sessions.get(id).player.owns,id);
-   if(!await p.evaluate(id=>__app.computerHub.sessions.get(id).inWorld,id))await p.locator(`#computer-${id} [data-app=snake]`).click();
-   await p.locator(`#computer-${id} [data-snake=join]`).click();
-   await p.waitForFunction(()=>__app.computerHub.arena?.snakes.some(s=>s.id===__ghosts.me&&s.alive));
-   await p.evaluate(()=>{window.orbit=setInterval(()=>{const h=__app.computerHub,s=h.arena?.snakes.find(s=>s.id===__ghosts.me&&s.alive);if(s?.points[0]){const angle=Math.atan2(10-s.points[0][1],16-s.points[0][0])+.9;h.angle=Math.atan2(Math.sin(angle),Math.cos(angle));}},100);});
+   if(!await p.evaluate(id=>__app.computerHub.sessions.get(id).inWorld,id))await p.locator(`#computer-${id} [data-app=blocks]`).click();
+   await p.locator(`#computer-${id} [data-arcade=start]`).click();
+   await p.waitForFunction(id=>__app.computerHub.sessions.get(id).run?.game.running,id);
   };
   await join(A,'pc-home');await join(B,'pc-lime');
-  await Promise.all([A,B].map(p=>p.waitForFunction(()=>__app.computerHub.arena?.snakes.filter(s=>s.alive).length===2)));
   await A.locator('#computer-pc-home [data-app=menu]').click();
   await A.waitForFunction(()=>!__app.computerHub.worldSession&&document.getElementById('computer-pc-home').matches(':modal'));
-  await B.waitForFunction(()=>__app.computerHub.arena.snakes.length===1);
-  await A.locator('#computer-pc-home [data-app=snake]').click();
+  assert(await B.evaluate(()=>__app.computerHub.sessions.get('pc-lime').run.game.running));
+  await A.locator('#computer-pc-home [data-app=blocks]').click();
   await B.evaluate(()=>__app.computerHub.close());await pose(B,'pc-home');
   await B.evaluate(()=>__app.computerHub.show(__app.computerHub.sessions.get('pc-home').target));
   await B.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').player.open);
-  assert(await B.locator('#computer-pc-home [data-app=snake]').isDisabled());
+  assert(await B.locator('#computer-pc-home [data-app=blocks]').isDisabled());
   assert(!await B.evaluate(()=>__app.computerHub.sessions.get('pc-home').inWorld));
-  log('two physical screens share arena; switching apps leaves one snake; another visitor cannot take control');
-  await Promise.all([A,B].map(p=>p.evaluate(()=>{clearInterval(window.orbit);__app.computerHub.close();})));
-  assert.deepEqual(errors,[]);fs.writeFileSync(`${out}/result.json`,JSON.stringify({screens:process.env.PHASE==='peer'?0:6,errors},null,2));
+  log('switching apps leaves the other game running; another visitor cannot take control');
+  await Promise.all([A,B].map(p=>p.evaluate(()=>{__app.computerHub.close();})));
+  assert.deepEqual(errors,[]);fs.writeFileSync(`${out}/result.json`,JSON.stringify({screens:process.env.PHASE==='peer'?0:7,errors},null,2));
  }finally{for(const p of pages)try{await p.evaluate(()=>__ghosts.disconnect());}catch{}await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

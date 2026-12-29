@@ -1,11 +1,6 @@
 """#2694: the clubhouse computers' game catalogue and the profile's finished rounds, in BP_LundenLime.
 
-tools/unreal-engine/game-catalogue.json (game-catalogue.mjs) is the web's catalogue: the computer's apps (src/computerhub.js)
-and NES cartridges (src/nestitles.js) with their rights and what Unreal does with each. The games marked `ported` are the
-Lime's choice: Klossar and Meteoriter (lime_meteors.py). Off the room, 2 and 3 choose between them on the computer's start
-card (the web's app buttons "Spel · Klossar" and "Spel · Meteoriter"); in a room the room's app decides (lime_shared.py).
-Ormstriden, the NES cartridges and YouTube stay out, each for the reason the catalogue gives.
-
+#3356: Klossar is the sole game. Keep older scores in the original save slot and trim only the Klossar rows.
 The profile keeps its finished rounds as the web's GameBoards does locally (`lunden.gameBest.<board>`): a round above 0
 points joins its top list's rows, highest first, at most GAME_BOARDS.local per list. SG_LundenArcade in the slot
 `LundenArcade-<profile>` holds them (RoundBoards / RoundScores), read when the computer is taken and shown on each game's
@@ -20,22 +15,14 @@ import player_parts as pp
 A, S = "KismetArrayLibrary:", "KismetStringLibrary:"
 GAME = "GameplayStatics:"
 PREFIX = "LundenArcade-"
-BOARDS = {"blocks": "klossar", "meteors": "meteoriter"}
-FUNCTIONS = ("ReadRounds", "SubmitRound", "RoundCount", "ActiveApp", "ChooseLocal", "DrawRounds", "SubmitRunning", "PickApp",
-             "MeteorsInput", "ArcadeFrame")
+FUNCTIONS = ("ReadRounds", "SubmitRound", "RoundCount", "DrawRounds", "SubmitRunning")
 
 
 def variables():
-    return {"LocalApp": pp.STRING, "RoundBoards": pp.array(pp.STRING), "RoundScores": pp.array(pp.INT), "RoundsSaved": pp.INT,
-            "MSubmitted": pp.BOOL}
+    return {"RoundBoards": pp.array(pp.STRING), "RoundScores": pp.array(pp.INT), "RoundsSaved": pp.INT}
 
 
-EDITABLE = ("LocalApp", "RoundBoards", "RoundScores", "RoundsSaved")
-DEFAULTS = {"LocalApp": "blocks"}
-
-
-def ported(c):
-    return [a for a in c["apps"] if a["unreal"] == "ported" and a["kind"] == "game"]
+EDITABLE = ("RoundBoards", "RoundScores", "RoundsSaved")
 
 
 def save_class(path):
@@ -81,6 +68,7 @@ def install(bp, c, me, record):
 
     # GameBoards.submit: the round joins its list highest first, the list keeps `local` rows, then the profile's save
     g, p = pp.function(bp, "SubmitRound", [("Board", pp.STRING), ("Score", pp.INT)])
+    g.branch(string_eq(g, p["Board"], "klossar"))
     g.branch(g.op("Greater_IntInt", A=p["Score"], B=0))
     g.run(me + "ShareRound", Board=p["Board"], Score=p["Score"])  # #2695: the shared list too (lime_screens)
     local(g, "At", pp.INT, "-1")
@@ -118,13 +106,6 @@ def install(bp, c, me, record):
     s.set("Scores", s.get("RoundScores"), kind, saved)
     s.run(GAME + "SaveGameToSlot", SaveGameObject=saved, SlotName=slot(s, profile), UserIndex=0)
     s.set("RoundsSaved", s.op("Add_IntInt", A=s.get("RoundsSaved"), B=1))
-
-    # the app in front: the room's on a shared computer, else the local choice
-    g, _ = pp.function(bp, "ActiveApp", [], [("App", pp.STRING)], pure=True)
-    g.ret(App=g.op("SelectString", A=g.get("RoomApp"), B=g.get("LocalApp"), bPickA=g.get("Shared")))
-
-    g, p = pp.function(bp, "ChooseLocal", [("App", pp.STRING)])
-    g.set("LocalApp", p["App"])
 
 
 def draw_rounds(bp, c, me, text, rectangle, color):
@@ -168,61 +149,11 @@ def draw_rounds(bp, c, me, text, rectangle, color):
 
 
 def play_graphs(bp, me):
-    """The choice and the Meteoriter round's frame (after lime_shared.basic_graphs and lime_meteors.install)."""
-    from build_network_peers import string_eq
-
-    # ComputerHub.arcadeEnd: a running round ends and is kept before another app (or leaving the computer)
+    """ComputerHub.arcadeEnd: keep a running round once before leaving the computer."""
     g, _ = pp.function(bp, "SubmitRunning")
-    h = g.fork(g.branch(g.get("Running")), g.y + 400)
+    g.branch(g.get("Running"))
     g.set("Running", False)
     g.set("GameOver", True)
     g.set("Piece", -1)
     g.run(me + "UpdateBest")
-    g.run(me + "SubmitRound", Board=BOARDS["blocks"], Score=g.get("Score"))
-    merge = g.named("Utilities|FlowControl|Sequence")
-    g.step(merge, exec_out="then_0")
-    pp.link(h.exec, pp.inp(merge, "execute"))
-    g.branch(g.get("MRunning"))
-    g.set("MRunning", False)
-    g.set("MOver", True)
-    g.set("MSubmitted", True)
-    g.run(me + "SubmitRound", Board=BOARDS["meteors"], Score=g.get("MScore"))
-
-    # the app buttons: the room's choice on a shared computer, else the local one
-    g, p = pp.function(bp, "PickApp", [("App", pp.STRING)])
-    g.branch(g.pure(S + "NotEqual_StrStr", A=p["App"], B=g.pure(me + "ActiveApp", result="App")))
-    g.run(me + "SubmitRunning")
-    alone = g.branch(g.get("Shared"))
-    g.run(me + "ChooseApp", App=p["App"])
-    l = g.fork(alone, g.y + 300)
-    l.run(me + "ChooseLocal", App=p["App"])
-    l.run(me + "DrawMonitor")
-
-    # Meteoriter's keys (ARCADE.meteors.keys: ← → turn, ↑ thrust, Space fires, Space starts a round)
-    g, p = pp.function(bp, "MeteorsInput", [("Start", pp.BOOL)])
-    held = lambda k: g.item(g.get("HeldControls"), k)  # noqa: E731  (0 Space, 2 Up / W, 3 Left / A, 4 Right / D)
-    g.set("MLeft", held(3))
-    g.set("MRight", held(4))
-    g.set("MThrust", held(2))
-    g.set("MFireHeld", g.op("BooleanAND", A=held(0), B=g.get("MRunning")))
-    g.branch(g.op("BooleanAND", A=p["Start"], B=g.op("Not_PreBool", A=g.get("MRunning"))))
-    g.run(me + "MStart")
-    g.set("MSubmitted", False)
-    g.run(me + "DrawMonitor")
-
-    # every frame of a Meteoriter session: the fixed steps, a finished round kept once, the picture
-    g, p = pp.function(bp, "ArcadeFrame", [("DeltaSeconds", pp.REAL)])
-    g.branch(g.get("Session"))
-    g.branch(string_eq(g, g.pure(me + "ActiveApp", result="App"), "meteors"))
-    g.run(me + "MStep", Seconds=p["DeltaSeconds"])
-    h = side(g)
-    h.branch(h.op("BooleanAND", A=h.get("MOver"), B=h.op("Not_PreBool", A=h.get("MSubmitted"))))
-    h.set("MSubmitted", True)
-    h.run(me + "SubmitRound", Board=BOARDS["meteors"], Score=h.get("MScore"))
-    g.run(me + "DrawMonitor")
-
-
-def side(g):
-    node = g.named("Utilities|FlowControl|Sequence")
-    g.step(node, exec_out="then_1")
-    return g.fork(pp.out(node, "then_0"), g.y + 450)
+    g.run(me + "SubmitRound", Board="klossar", Score=g.get("Score"))

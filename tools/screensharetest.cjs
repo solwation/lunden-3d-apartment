@@ -1,10 +1,10 @@
 // #2241: two actual apps against a fresh local Worker. A plays Klossar on the home gaming PC; B stands beside it and sees the same
 // board, piece and score on the same monitor (the controller's snapshots, drawn with drawBlocks). Measures the bytes per second B
 // receives, checks B's draw calls do not change, that B cannot control, that leaving stops the pictures, and a film on the
-// computer and on the lounge TV seen by both. Pass meteors to check that game instead. GAME FRESH_LOCAL_WORKER OUT [meteors]
+// computer and on the lounge TV seen by both. GAME FRESH_LOCAL_WORKER OUT
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const [game,worker,out,app]=process.argv.slice(2),log=(s,v)=>console.log('PASS',s,v?JSON.stringify(v):'');
+const [game,worker,out]=process.argv.slice(2),log=(s,v)=>console.log('PASS',s,v?JSON.stringify(v):'');
 const VIDEO='aqz-KE-bpKQ';
 (async()=>{
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});const errors=[],pages=[],result={};
@@ -37,40 +37,11 @@ const VIDEO='aqz-KE-bpKQ';
   await B.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').target.isOpen);
   await A.evaluate(()=>__app.computerHub.show(__app.computerHub.sessions.get('pc-home').target));await A.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').player.owns);
   await look(B,'pc-home');
-  // #2267: isolate the Meteoriter regression without repeating the film checks from #2241.
-  if(app==='meteors'){
-    await A.locator('#computer-pc-home [data-app=meteors]').click();
-    await B.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').feed.app==='meteors');
-    await A.keyboard.press('Space');
-    await A.keyboard.down('ArrowRight');await A.keyboard.down('ArrowUp');await A.keyboard.down('Space');
-    // Freeze after real keyboard input has moved the ship and produced a visible shot.
-    await A.waitForFunction(()=>{
-      const h=__app.computerHub,g=h.arcadeGame(h.sessions.get('pc-home'));
-      if(!g?.running||!g.bullets.length||g.ms<350||g.ms<g.ship.safeUntil&&Math.floor(g.ms/120)%2)return false;
-      g.step=()=>{};return true;
-    });
-    await A.keyboard.up('Space');await A.keyboard.up('ArrowRight');await A.keyboard.up('ArrowUp');
-    const expected=await A.evaluate(async()=>{const h=__app.computerHub,{encodeMeteors}=await import('/src/screenshare.js');return encodeMeteors(h.arcadeGame(h.sessions.get('pc-home')));});
-    await B.waitForFunction(async f=>{
-      const h=__app.computerHub,s=h.sessions.get('pc-home'),{encodeMeteors}=await import('/src/screenshare.js');
-      return s.feed.app==='meteors'&&s.feed.data?.running&&s.feedDrawn===s.feed.version&&s.menuKey?.startsWith('feed:')&&encodeMeteors(s.feed.data)===f;
-    },expected,{timeout:45000});
-    const status=await B.evaluate(()=>{
-      const h=__app.computerHub,s=h.sessions.get('pc-home'),d=s.feed.data;
-      return {controller:s.player.owns,localGame:!!h.arcadeGame(s),rocks:d.rocks.length,shots:d.bullets.length,score:d.score,lives:d.lives,wave:d.wave,frames:h.screenStats.got};
-    });
-    assert.equal(status.controller,false);assert.equal(status.localGame,false);assert.ok(status.rocks&&status.shots&&status.frames>1);
-    const ta=await texture(A,'pc-home'),tb=await texture(B,'pc-home');
-    const diff=await compareTextures(B,ta,tb);assert(diff<.02,`monitor textures disagree on ${diff} of the pixels`);
-    await compose('meteoriter-monitor-a-b.jpg',[ta,tb],['A spelar Meteoriter','B ser A:s spel'],1);
-    assert.deepEqual(errors,[]);log('real Meteoriter owner and onlooker share the same bounded picture',{...status,payload:expected.length,textureDiff:diff});
-    return;
-  }
   // A opens Klossar and starts with the real keyboard path; B sees the start screen, then the running game.
   await A.locator('#computer-pc-home [data-app=blocks]').click();await A.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').inWorld);
   await B.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').feed.data?.running===false,null,{timeout:15000});log('B sees the start screen as a snapshot');
   await A.keyboard.press('Space');await A.waitForFunction(()=>__app.computerHub.arcadeGame(__app.computerHub.sessions.get('pc-home'))?.running);
-  await A.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home'),acts=['left','right','rotate','soft','left','hard','right','rotate','soft','soft'];let i=0;window.mover=setInterval(()=>h.arcadeInput(s,acts[i++%acts.length],true),350);});
+  await A.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home'),acts=['left','right','rotate','soft','left','hard','right','rotate','soft','soft'];let i=0;window.mover=setInterval(()=>h.arcadeInput(s,acts[i++%acts.length]),350);});
   await B.waitForFunction(()=>__app.computerHub.sessions.get('pc-home').feed.data?.running&&__app.computerHub.sessions.get('pc-home').feed.data.board.flat().some(Boolean),null,{timeout:30000});
   // Same picture: hold A's game still (no moves, no gravity), give the last snapshot time to arrive and compare exactly.
   await A.evaluate(()=>{clearInterval(window.mover);const g=__app.computerHub.arcadeGame(__app.computerHub.sessions.get('pc-home'));g.step=()=>{};});await A.waitForTimeout(1200);
@@ -106,10 +77,10 @@ const VIDEO='aqz-KE-bpKQ';
   await compose('klossar-world-a-b.jpg',[sa,sb,crop],['A spelar Klossar','B står bredvid','B:s vy av skärmen, förstorad'],[.6,.6,Math.min(4,288/box.height)]);
   log('the same Klossar picture on both monitors',{drawCalls:result.drawCalls});
   // B cannot control without "Ta kontroll".
-  const control=await B.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home');h.arcadeStart(s);h.arcadeInput(s,'left',true);return{owns:s.player.owns,game:!!h.arcadeGame(s)?.running,nav:[...s.nav.children].every(b=>b.disabled),start:s.arcadeStart.disabled,claim:!s.claim.hidden};});
+  const control=await B.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home');h.arcadeStart(s);h.arcadeInput(s,'left');return{owns:s.player.owns,game:!!h.arcadeGame(s)?.running,nav:[...s.nav.children].every(b=>b.disabled),start:s.arcadeStart.disabled,claim:!s.claim.hidden};});
   assert.deepEqual(control,{owns:false,game:false,nav:true,start:true,claim:true});log('B cannot steer A\'s game or the computer',control);
   // Bandwidth per onlooker while A keeps playing for 10 s (gravity back on, a move every 350 ms).
-  await A.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home'),g=h.arcadeGame(s);delete g.step;h.screenStats.sent=h.screenStats.sentBytes=0;window.sentBefore=__ghosts.messages;const acts=['left','right','rotate','soft'];let i=0;window.mover=setInterval(()=>{if(!g.running){g.start();}h.arcadeInput(s,acts[i++%acts.length],true);},350);});
+  await A.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home'),g=h.arcadeGame(s);delete g.step;h.screenStats.sent=h.screenStats.sentBytes=0;window.sentBefore=__ghosts.messages;const acts=['left','right','rotate','soft'];let i=0;window.mover=setInterval(()=>{if(!g.running){g.start();}h.arcadeInput(s,acts[i++%acts.length]);},350);});
   await B.evaluate(()=>{const st=__app.computerHub.screenStats;st.got=st.gotBytes=0;});
   await A.waitForTimeout(10_000);
   const [sent,got]=await Promise.all([A.evaluate(()=>({...__app.computerHub.screenStats,all:__ghosts.messages-window.sentBefore})),B.evaluate(()=>({...__app.computerHub.screenStats}))]);
@@ -119,7 +90,7 @@ const VIDEO='aqz-KE-bpKQ';
   await A.evaluate(()=>clearInterval(window.mover));
   await B.evaluate(async()=>{const a=__app,C=await import('/src/config.js');a.player.spawn(4.2,10.4,0);a.player.pos.y=C.LEVELS[0].floor;a.player.eyeY=a.player.pos.y+1.62;for(let i=0;i<4;i++)a.step(1/60);});
   await B.waitForFunction(()=>!__app.computerHub.sessions.get('pc-home').player.inside&&!__app.computerHub.sessions.get('pc-home').feed.data,null,{timeout:15000});
-  await A.waitForTimeout(1500);const stop0=await A.evaluate(()=>__app.computerHub.screenStats.sent),gotLeft=await B.evaluate(()=>__app.computerHub.screenStats.got);await A.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home'),g=h.arcadeGame(s);if(!g.running)g.start();window.mover=setInterval(()=>h.arcadeInput(s,'rotate',true),300);});await A.waitForTimeout(3000);
+  await A.waitForTimeout(1500);const stop0=await A.evaluate(()=>__app.computerHub.screenStats.sent),gotLeft=await B.evaluate(()=>__app.computerHub.screenStats.got);await A.evaluate(()=>{const h=__app.computerHub,s=h.sessions.get('pc-home'),g=h.arcadeGame(s);if(!g.running)g.start();window.mover=setInterval(()=>h.arcadeInput(s,'rotate'),300);});await A.waitForTimeout(3000);
   const stop1=await A.evaluate(()=>{clearInterval(window.mover);return __app.computerHub.screenStats.sent;});const gotAfter=await B.evaluate(()=>__app.computerHub.screenStats.got);
   assert.equal(stop1,stop0,'nobody watching: no snapshots');assert.equal(gotAfter,gotLeft,'nothing more drawn after leaving');result.afterLeaving={sentWhileAlone:stop1-stop0};log('leaving stops the pictures',result.afterLeaving);
   // A film on the computer: A picks YouTube, B (back beside it) sees the same video on the same monitor.

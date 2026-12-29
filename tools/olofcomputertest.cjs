@@ -97,13 +97,13 @@ const [game,worker,out]=process.argv.slice(2),log=(s,v)=>console.log('PASS',s,v?
    await aim();await act();await p.waitForFunction(()=>__app.computerHub.sessions.get('pc-olof').target.isOpen,null,{timeout:20000});
    await aim();await act();await p.waitForFunction(()=>__app.computerHub.sessions.get('pc-olof').player.open,null,{timeout:20000});
    await p.waitForFunction(()=>__app.computerHub.sessions.get('pc-olof').player.owns,null,{timeout:20000}).catch(async()=>{await p.locator('#computer-pc-olof [data-computer-claim]').click();await p.waitForFunction(()=>__app.computerHub.sessions.get('pc-olof').player.owns);});
-   await p.locator('#computer-pc-olof [data-app=snake]').click();
+   await p.locator('#computer-pc-olof [data-app=blocks]').click();
    await p.waitForFunction(()=>__app.computerHub.sessions.get('pc-olof').inWorld);
-   await p.locator('#computer-pc-olof [data-snake=join]').click();
-   await p.waitForFunction(()=>__app.computerHub.arena?.snakes.some(s=>s.id===__ghosts.me&&s.alive&&s.screen==='pc-olof'));
+   await p.locator('#computer-pc-olof [data-arcade=start]').click();
+   await p.waitForFunction(()=>__app.computerHub.sessions.get('pc-olof').run?.game.running);
    for(let i=0;i<12;i++){await p.waitForTimeout(100);await p.evaluate(()=>__app.step(1/30));}
    await p.evaluate(()=>{__app.testMode.setFull(true);__app.step(0);__app.testMode.draw();});await p.screenshot({path:`${out}/spel-${tag}.png`,timeout:240000});await p.evaluate(()=>__app.testMode.setFull(false));
-   assert(await p.evaluate(()=>__app.rest.active));log(`${tag}: Ormstriden runs on the actual monitor while still seated`);
+   assert(await p.evaluate(()=>__app.rest.active));log(`${tag}: Klossar runs on the actual monitor while still seated`);
    if(mobile)await p.locator('#computer-pc-olof [data-cinema=close]').tap();else await p.keyboard.press('Escape');
    await p.waitForFunction(()=>!__app.computerHub.open);
    const back=await p.evaluate(()=>__app.camera.position.toArray());

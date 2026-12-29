@@ -9795,6 +9795,8 @@ export function tvViewer(id,p) {
 
 // #1486: personal computer stations and child-sized clubhouse desks; all dimensions/themes are visual/playability guesses.
 export const COMPUTER_MEDIA = {
+  // Monitor canvas, redraw interval and camera framing (assumed, leaving the bezel and room visible).
+  screenWidth:512, renderMs:50, viewWidth:.82, viewHeight:.58, viewLift:.4,
   reach: 2.8, floorTolerance: .7, offColor:0x030407, // Assumed dark, unlit monitor glass.
   desk: { width:1.45, depth:.6, height:.65, seat:.38, seatOffset:.8,
     monitorWidth:.65, monitorHeight:.38, monitorY:1, monitorDepth:.04, bezel:.025,
@@ -9832,25 +9834,9 @@ export function nearComputer(id,p) {
   const s=COMPUTER_MEDIA.stations.find(s=>s.id===id);
   return !!s&&computerViewer(id,p)&&(s.roomReach||Math.hypot(p[0]-s.x,p[2]-s.z)<=COMPUTER_MEDIA.reach);
 }
-// #1487: first shared snake game. Tuned for a small arena/5 Hz existing socket budget; not measured real-world values.
-export const SNAKE = {
-  width:32,height:20,step:1/30,catchUp:.5,inputMs:210,snapshotMs:190,
-  spawn:[[.2,.25],[.5,.25],[.8,.25],[.2,.75],[.5,.75],[.8,.75],[.35,.5]], // #1566: a seventh, heading up between the columns
-  speed:2.8,turnRate:3.8,initialSegments:24,maxSegments:160,radius:.22,radiusGrowth:.0012,
-  foodCount:110,foodMax:200,foodMargin:.7,foodRadius:.12,foodGrowth:2,dropStride:3,
-  headAdvantage:1.08,collisionScale:.8,respawnMs:1400,staleMs:2000,spawnClearance:2,
-  screenWidth:512,renderMs:50,
-  // #1491: guessed screen coverage, leaving the monitor bezel and room visible.
-  viewWidth:.82,viewHeight:.58,viewLift:.4,
-};
-
-// #1577: the single-player computer games, drawn on the existing monitor texture (src/blocks.js, src/meteors.js,
-// src/arcadeview.js). Classic-style speeds, sizes and points, all our picks (*guess*). `ms` timings are game time.
+// #1577: Klossar. Classic-style speeds, sizes and points, all our picks (*guess*).
 export const BLOCKS = { cols:10, rows:20, startMs:800, levelFactor:.85, minMs:80, linesPerLevel:10,
   lineScores:[0,100,300,500,800], softDrop:1, hardDrop:2 };
-export const METEORS = { width:32, height:20, step:1/60, catchUp:.25, turn:4.2, thrust:10, drag:.5, maxSpeed:11,
-  bulletSpeed:17, bulletLife:1.1, fireMs:230, maxBullets:5, shipRadius:.42, lives:3, invulnMs:2200, respawnMs:1200,
-  sizes:[1.5,.85,.45], speeds:[1.8,3,4.4], points:[20,50,100], waveStart:3, waveSpeedUp:.08, spawnClearance:6, splitSpread:.6 };
 // #2241: onlookers see the controller's single-player game on the same monitor. The controller sends a compact snapshot
 // (src/screenshare.js) in the existing shared socket budget only while another player stands in that computer's viewing zone;
 // the Worker relays it to that screen's room viewers. `hz` snapshots per second (*guess*: the client's whole budget is
@@ -9858,25 +9844,16 @@ export const METEORS = { width:32, height:20, step:1/60, catchUp:.25, turn:4.2, 
 // is repeated this often for a late onlooker, `staleMs` without a snapshot the onlooker goes back to the "spelar" card (a short
 // break just freezes the picture). `maxFrame` characters of codec payload, `maxBytes` the whole message (below PLAYERS.maxBytes);
 // `apps` the single-player picture codecs the Worker relays. All values are our picks (*guess*).
-export const SCREEN_SHARE = { hz: 4, lowMemoryHz: 2, keyMs: 2000, staleMs: 4000, maxFrame: 300, maxBytes: 420, apps: ['blocks', 'meteors'] };
-// #1577: global top lists for the three computer games (cloudflare/games.js, src/gameboards.js). One row per player id and
+export const SCREEN_SHARE = { hz: 4, lowMemoryHz: 2, keyMs: 2000, staleMs: 4000, maxFrame: 300, maxBytes: 420, apps: ['blocks'] };
+// #1577: global top list for Klossar (cloudflare/games.js, src/gameboards.js). One row per player id and
 // game (the best round). Single-player scores come from the client, so they are only bounded: a round lasts `minMs`..`maxMs`
 // and a score must fit what the rules can give in that time. All limits are our picks (*guess*).
-export const GAME_BOARDS = { top:10, maxRows:500, local:10, timeoutMs:6000, cacheMs:30_000, refreshMs:1200,
+export const GAME_BOARDS = { top:10, maxRows:500, local:10, timeoutMs:6000, cacheMs:30_000,
   minMs:2000, maxMs:4*3600_000, maxScore:1e7,
   // Klossar: at most `piecesPerSecond` pieces may hard-drop the full height, and every cleared line is worth at most
   // a four-line clear's share at the level it was reached on.
   blocks: { piecesPerSecond:8, linesPerSecond:4 },
-  // Ormstriden: computed by the server arena (cloudflare/snake.js); clamped like the others.
-  games: { ormstriden:'Ormstriden', klossar:'Klossar', meteoriter:'Meteoriter' } };
-// #2237: the NES adapter on the computers (src/nes.js). `hz` is the NES's own NTSC frame rate (60.1 Hz, rounded as jsnes
-// steps whole frames); `catchUp` at most this many emulated frames per app frame after a stall (prototype #2231, no
-// fast-forward after a hidden tab); `renderMs` how often the monitor texture is redrawn while a game runs (our pick: half the
-// NES rate, against Klossar's SNAKE.renderMs 20 Hz; *guess*); `statSamples` the frame-cost ring for the in-game measurement.
-// `engine` is a same-origin path relative to src/ (no CDN); jsnes 1.2.1 is vendored unmodified (src/vendor/jsnes/README.md).
-// The titles and their ROM paths, hashes and licences are the manifest src/nestitles.js.
-// Audio is off in the first delivery (emulateSound:false): a PCM path through src/audio.js is a separate follow-up.
-export const NES = { hz:60, catchUp:3, renderMs:33, statSamples:600, engine:'./vendor/jsnes/jsnes.js' };
+  games: { klossar:'Klossar' } };
 
 // Original-only Christmas Eve gameplay tunables.
 export { SANTA } from './santaconfig.js';

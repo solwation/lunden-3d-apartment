@@ -2,7 +2,7 @@ import { GAME_BOARDS as G } from './config.js';
 import { playerLocalStorage as localStorage } from './playerprofiles.js';
 import { rowKey } from './rowkey.js';
 
-// #1577: top lists for the computer games (Ormstriden, Klossar, Meteoriter). With the cloud on, GET/POST the Worker's
+// #1577: top list for Klossar. With the cloud on, GET/POST the Worker's
 // /games/<game> (cloudflare/games.js): one row per local player UUID (the same id and name as the #198 leaderboard).
 // Without the cloud (no address) or on any error, a local list of this browser's best rounds is shown instead; nothing
 // waits on the network (each request has a timeout). Names are only ever drawn/shown as text.
@@ -21,6 +21,7 @@ export class GameBoards {
   get on() { return !!this.url&&!!this.fetchFn; }
   /** The current list for a game: the global one once fetched, else the local best rounds. */
   top(game) {
+    if(game!=='klossar')return [];
     const global=this.lists.get(game);
     if(!global)return read(game).map(r=>({name:r.name,score:r.score,avatar:typeof r.avatar==='string'?r.avatar:''}));
     return global.map(r=>({...r,me:!!r.key&&r.key===this.myKey}));
@@ -39,6 +40,7 @@ export class GameBoards {
   }
   /** Fetch the global list if it is older than cacheMs (or `force`). Never throws. */
   async refresh(game,force=false) {
+    if(game!=='klossar')return [];
     if(!this.on||(!force&&Date.now()-(this.at.get(game)??0)<G.cacheMs))return this.top(game);
     this.at.set(game,Date.now());
     try{this.ownKey();this.set(game,await this.request(game));}catch{this.useLocal(game);}
@@ -46,6 +48,7 @@ export class GameBoards {
   }
   /** Remember a finished single-player round locally and send it to the Worker. Never throws. */
   async submit(game,result) {
+    if(game!=='klossar')return [];
     if(!Number.isInteger(result?.score)||result.score<=0)return this.top(game);
     const look=this.look()||'',local=[...read(game),{name:this.name()||'',score:result.score,...(look?{avatar:look}:{})}].sort((a,b)=>b.score-a.score).slice(0,G.local);
     write(game,local);this.version++;

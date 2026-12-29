@@ -1,8 +1,6 @@
 import { PLAYROOM, TV_MEDIA, COMPUTER_MEDIA, SCREEN_SHARE, nearComputer } from '../src/config.js';
 
-// #1577: blocks = Klossar, meteors = Meteoriter (single-player, run in the controlling client); #2237: nes = the NES adapter
-// (also run only in the controlling client; the room just stores the chosen app).
-const APPS=['menu','youtube','snake','blocks','meteors','nes'];
+const APPS=['menu','youtube','blocks'];
 
 export function cleanCinema(text) {
   let m;
@@ -33,7 +31,20 @@ const valid = s => s && Number.isSafeInteger(s.q) && s.q>=0 &&
 export class RoomCinema {
   constructor(ctx, peers, send, id=null) { this.id=id;this.computer=COMPUTER_MEDIA.stations.some(s=>s.id===id);this.key=id?`cinema:${id}`:'cinema';this.flag=id?`tv_${id}`:'ci';this.ctx=ctx;this.peers=peers;this.send=send;this.state=null;this.dirty=false; }
   fresh(){return {...fresh(),...(this.computer?{app:'menu',power:false}:{})};}
-  async load() { const s=await this.ctx.storage.get(this.key);this.state=valid(s)?s:null;if(this.computer&&this.state&&this.state.power===undefined){this.state={...this.state,power:!!this.state.video||this.state.app==='snake'||!!this.state.owner};this.dirty=true;}this.trim();await this.flush(); }
+  async load() {
+    let s=await this.ctx.storage.get(this.key);
+    // Keep ownership, power and any paused film when an old room reopens a retired app.
+    if(this.computer && s?.app!==undefined && !APPS.includes(s.app)) {
+      s={...s,app:'menu',power:s.power??true};
+      this.dirty=true;
+    }
+    this.state=valid(s)?s:null;
+    if(this.computer&&this.state&&this.state.power===undefined){
+      this.state={...this.state,power:!!this.state.video||!!this.state.owner};
+      this.dirty=true;
+    }
+    this.trim();await this.flush();
+  }
   occupants(except) { return this.peers().filter(p=>p.ws!==except&&p.a[this.flag]===true); }
   message() { return JSON.stringify({t:'cinema',...(this.id?{screen:this.id}:{}),k:'state',s:this.state??this.fresh(),now:Date.now()}); }
   broadcast(except) { const m=this.message();for(const {ws} of this.occupants(except))this.send(ws,m); }

@@ -29,7 +29,7 @@ The row also stores the validated look code (`avatar` = `av` digits + `ax` exten
 players' room rules; `cloudflare/games.js` `cleanLook`) in the same KV value, so there are no
 new keys per player. A missing or invalid code is ignored and keeps the row's earlier look;
 it never refuses the score. Old rows without a look stay valid and are served without one.
-Ormstriden rows take the look the player broadcast when joining. Clients draw thumbnails in
+Clients draw thumbnails in
 2D (`portraitThumb` for DOM lists, `drawPortraitThumb` on the computer monitor canvases),
 cached per code; no WebGL or extra draw calls.
 
@@ -76,8 +76,7 @@ from the public downstream.
 
 Each computer's existing RoomCinema snapshot carries boolean `power`, initially
 false. Near-only `power` commands use the current sequence and respect another
-controller's lease; shutdown resets app, video, clock and ownership and removes
-that computer's snake. Power is shared with other room viewers and uses the
+controller's lease. Shutdown resets app, video, clock and ownership. Power is shared with other room viewers and uses the
 existing socket, presence and persistence. The last room viewer still resets the
 station. Legacy active snapshots migrate to on; idle ones migrate to off.
 Cinema and TV power semantics are unchanged. This is personal gameplay/Cloudflare
@@ -121,25 +120,8 @@ No additional playback ticker/media stream is introduced.
 clubhouse desks and Olof's desk corner, #1566) with room/floor viewer bounds and2.8m join reach; the three home
 stations whose furniture Möblera om can move (`roomReach`, #1613) reach their whole room instead, client and Worker alike. The existing
 RoomCinema authority also serves these IDs; computer snapshots add
-`app:menu|youtube|snake`. Owner/revision-checked app changes stop previous media;
+`app:menu|youtube|blocks`. Owner/revision-checked app changes stop previous media;
 selecting a movie sets the YouTube app. Original cinema/TV fields remain compatible.
-
-`cloudflare/snake.js` validates `t:snake` get/join/input/leave. Join requires the
-connection's actual screen ownership, snake app and nearby validated feet; input
-contains only bounded heading/sequence, never position/length/score/food. One
-SnakeArena (`src/snakearena.js`) serves all computer rooms. It advances bounded
-30Hz substeps from the existing≤5Hz incoming slots; snapshots are at most5Hz,
-with no background timer/storage writes when nobody plays. The client must
-coalesce steering into the existing socket budget, not raise the connection cap.
-
-Food grows length/girth; head/body hits and walls kill, unequal head-on collisions
-allow the larger snake to eat the smaller; equal head-on collisions kill both.
-Deaths drop food, credit a surviving opponent and have a respawn delay. Screen
-release/app switch, departure and disconnect trim players; the last clears arena
-memory. DO hibernation deliberately starts a fresh ephemeral arena; screen leases
-still reconcile through the existing stored authority, and clients can rejoin.
-This server slice exposes no unfinished UI; the physical six-computer app and
-multiplayer controls are #1488. No public downstream counterpart.
 
 ## Computer screen pictures for onlookers (#2241)
 
@@ -338,17 +320,9 @@ src/leaderboard.js     the global leaderboard (#198), only with the cloud on: op
                        `node --test cloudflare/scores.test.mjs`, `tools/anontest.cjs`
 src/rowkey.js          #1585: rowKey(id) = 16 hex of SHA-256('lunden-row:' + id), the public key GET /scores and /games return
                        instead of the private player id; shared by the Worker and the page ('' without WebCrypto → name match)
-src/gameboards.js      the computer games' top lists (#1577): GET/POST the Worker's /games/<ormstriden|klossar|meteoriter>
-                       with the same player id and name; KV 'game:<game>' holds one best row per id (cloudflare/games.js,
-                       written only when a row improves; Ormstriden rows come from PlayerRoom's server arena). Client scores
-                       are bounded by GAME_BOARDS (*guess*) and the per-IP write limiter. Offline/error: localStorage
-                       'lunden.gameBest.<game>' (this browser's ten best rounds). `node --test cloudflare/games.test.mjs`
-src/screenshare.js     #2241: a computer game's picture for the onlookers: the Klossar and Meteoriter codecs (encode/decode/view), ScreenFeed (newest frame
-                       per owner, staleMs) and frameDue (SCREEN_SHARE.hz pacing); src/screenwire.js the { t: 'scr' } check shared with the
-                       Worker (RoomCinema.relay). Nothing stored. `node --test src/screenshare.test.mjs cloudflare/screenshare.test.mjs`
-src/nes.js             #2237: the computers' NES adapter (NesGame, key map, touch pad, drawNes). Loads src/vendor/jsnes/jsnes.js
-                       and the manifest's (src/nestitles.js) data/nes/**.nes same-origin only on Starta, SHA-256-checked; stores
-                       nothing (no saves, no ROM cache). `node --test src/nes.test.mjs`
+src/gameboards.js      Klossar (#3356), local results and shared /games/klossar records.
+cloudflare/games.js    Validates score, lines and time. Keeps each player's best result.
+src/screenshare.js     Klossar pictures for onlookers (#2241), transient only.
 src/startuprecovery.js One bounded `lunden.startupFailure` sessionStorage record (#1065), also written by the dependency-free
                        index guard before imports. Name/message/stack/build/time plus the failed loading step and cause class (#1132) only, URL query/fragment values removed.
                        Enabled CrashLog consumes valid records no older than one hour once at next startup; no world or
@@ -398,7 +372,7 @@ src/ghosts.js          other players as ghosts with a name tag (#666), inert wit
                        river fish 'rf' - goes even from behind a snapshot), heartbeat 'p'. #1777: every outbox push trims through
                        src/outbox.js `trimOutbox` (node --test src/outbox.test.mjs): on overflow the oldest replaceable snapshot (sq 's'/'n',
                        pk 's', pkg, #2241's computer picture scr) goes first, then cosmetic events (a miss, rx, snd, c, g, then a hit), never fall/consume; the player's own
-                       one-off actions (rf on/off/c/sc, dr, tm, sq t/p/f, pk pet, pool, mus, cinema, snake, gf) wait up to GHOSTS.outboxHard,
+                       one-off actions (rf on/off/c/sc, dr, tm, sq t/p/f, pk pet, pool, mus, cinema, gf) wait up to GHOSTS.outboxHard,
                        beyond that the oldest action goes and a catch request only last (before: the oldest non-fall/consume message went,
                        so squirrel/paddock snapshots pushed out fishing catch requests and the fish "slipped" after FISHING.wait.answer)
                        (runtime auto-response 'q', never billed); draws each
@@ -1977,16 +1951,3 @@ The per-profile `lunden.stats` record gains `scooterMetres` (fractional metres r
 `scooterJumpCm` and `scooterTopKmh` (best values, `stats.js recordBest`) and `scooterTunes`, all finite non-negative numbers with a
 legacy default 0 (repaired on load). All five sync as `/boards` counters (`src/boardcatalog.js COUNTERS`), so the Worker must be deployed
 with the client for them to be accepted. The scooters themselves (where they stand, which are tuned) are not saved: a reload resets them.
-
-## NES score sources (#2239)
-
-Each reviewed iNES byte stream has one SHA-256 entry in `src/nesboards.js`. Create a reader from the exact bytes passed to jsnes, sample `nes.cpu.mem` after each emulated frame and submit its positive best via `GameBoards.submit(reader.game, reader.result())` at the end of play. Unknown hashes and browsers without Web Crypto have no reader. Each higher-is-better board uses the existing player identity, portrait and local fallback. Use a new board ID for a ROM revision whose scores are incompatible. The reviewed releases and the corresponding source for Thwaite are listed in the [cartridge provenance](../../data/nes/homebrew/README.md).
-
-| Board | Score and evidence for the exact release |
-| --- | --- |
-| Fånga ljuset | The MIT generator in `tools/retro2231/make_rom.py` increments byte $02 on target contact. OAM tiles $0201 and $0205 identify completed initialization. |
-| Thwaite | In version 0.03, `src/bg.s` adds to a low byte modulo 100 and a binary hundreds byte. The `addScore` instruction sequence at iNES file offset $08EF accesses $03D6 and $03D5. The title/restart and game-state code sets $3D (player count), $54 (practice) and $3C (state). Only ordinary single-player states 1–7 qualify. |
-| LAN Master | In Shiru's `game.asm`, `levelClear` increments $D7 and selects the clear panel at $EDAE (file offset $0143). Count levels cleared consecutively from the first. A level set through the password menu cannot credit earlier stages. Require real play on the preceding level ($B7) and a completed network ($C7). |
-| Lawn Mower | In Shiru's `game.asm`, `levelClear` increments $CA and compares it with 10 (file offset $0639). Read the number of completed lawns, excluding samples where the built-in level skip $B4 is enabled. |
-
-The Worker validates the exact digest, integer score and active play duration before accepting a result under the existing per-IP write limiter. The cartridge maxima are 255, 25,599, 50 and 10 respectively. Additional per-second limits are permissive estimates, except the light moves 32 pixels after a catch and the player can move one pixel per frame. The client measures elapsed gameplay in emulated frames at 60 Hz. Scores are **client-reported**. Tests use a real input-only catch in jsnes, RAM boundary cases for the other games and HTTP requests against the Worker.

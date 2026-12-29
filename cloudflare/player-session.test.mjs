@@ -24,7 +24,9 @@ test('OK locks identity; offline New player retains old result and gives Tuva an
     // Loading the module again after a player switch stands in for the page reload that follows profiles.select().
     const { createProfiles } = await import('../src/playerprofiles.js');
     const source = (await readFile(new URL('../src/leaderboard.js', import.meta.url), 'utf8')).replace(/^import .*;\r?$/gm, '')
-      .replace(/^/, ['const L = { show: 10, every: 30, nameMax: 20 };',
+      .replace(/^/, [
+        `import { nameGetsOlofLook, hasMirrorChoice, resetLook } from '${new URL('../src/olofname.js', import.meta.url)}';`,
+        `import { LEADERBOARD as L, encodeAvatarWireLook } from '${new URL('../src/config.js', import.meta.url)}';`,
         'const profiles = globalThis.__testProfiles, localStorage = profiles.local, sessionStorage = profiles.session;',
         'const drawPlayerPortrait = () => {}, drawAvatarPreview = () => {}, decodeAvatarLook = () => ({}), deletePlayerPhotos = async () => {}, portraitThumb = () => ({}), rowKey = async () => "";', ''].join('\n'));
     let loads = 0;
@@ -46,14 +48,16 @@ test('OK locks identity; offline New player retains old result and gives Tuva an
     score = 125;
     olof.startNewPlayer('Tuva'); assert.equal(score, 0); // since #1515 the new player's name is given when switching
     const queued = JSON.parse(data.get('lunden.scoreQueue'));
-    assert.deepEqual(queued, [{ id: olofId, name: 'Olof', score: 125 }]);
+    const avatar = olof.lookCode;
+    assert.match(avatar, /s9/);
+    assert.deepEqual(queued, [{ id: olofId, name: 'Olof', score: 125, avatar }]);
     const nextUi = controls();
     const tuva = new (await load())('https://test', () => score, nextUi);
     await tuva.flush(); assert.equal(tuva.name, 'Tuva');
     assert.notEqual(tuva.id, olofId);
     offline = false; await tuva.send();
     assert.ok(posted.some(p => p.id === olofId && p.name === 'Olof' && p.score === 125));
-    assert.ok(posted.some(p => p.id === tuva.id && p.name === 'Tuva' && p.score === 0));
+    assert.ok(posted.some(p => p.id === tuva.id && p.name === 'Tuva' && p.score === 0 && !p.avatar));
     const reloadUi = controls();
     const reloaded = new (await load())('https://test', () => score, reloadUi);
     await reloaded.flush();

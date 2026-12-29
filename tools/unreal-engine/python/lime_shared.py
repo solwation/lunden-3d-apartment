@@ -21,6 +21,7 @@ Without the launcher or the room Lime stays the local Klossar computer it was (#
 
 import player_parts as pp
 import build_network as net
+from build_stats import local, lset, lget
 from build_network_peers import local_value, split, string_eq, STRINGS
 
 S, A, TABLE = "KismetStringLibrary:", "KismetArrayLibrary:", "KismetStringTableLibrary:"
@@ -35,16 +36,15 @@ REFUSALS = {"off": "Starta datorn först.", "owned": "Någon annan styr skärmen
             "owner": "Bara den som styr får ändra filmen.", "stale": "Filmen har ändrats. Försök igen.",
             "away": "Gå fram till datorskärmen för att välja film.", "empty": "Bion kunde inte ändras."}
 IN_USE = " använder datorn."
-# drawComputerMenu / ARCADE titles of the computer's apps (src/snakeview.js, src/computerhub.js)
-TITLES = {"menu": "STARTSIDA", "youtube": "YOUTUBE", "snake": "ORMSTRIDEN", "blocks": "KLOSSAR", "meteors": "METEORITER",
-          "nes": "NES"}
+# drawComputerMenu, src/arcadeview.js
+TITLES = {"menu": "STARTSIDA", "youtube": "YOUTUBE", "blocks": "KLOSSAR"}
 
 
 # the in-control keys on the start page (row on the monitor, keyboard words, pad words; build_clubhouse_blocks.CONTROLS)
-KEYS = ((.43, "2 · Spel · Klossar", "Styrkors höger · Klossar"), (.51, "3 · Spel · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
-        (.59, "4 · YouTube · välj film", "Y · YouTube · välj film"),  # #3221 (lime_youtube)
-        (.67, "1 · Startsida", "Styrkors vänster · startsida"),
-        (.75, "0 · Stäng av datorn", "Styrkors upp · stäng av datorn"), (.83, "E · Lämna datorn", "X · lämna datorn"))
+KEYS = ((.43, "2 · Spel · Klossar", "Styrkors höger · Klossar"),
+        (.53, "4 · YouTube · välj film", "Y · YouTube · välj film"),  # #3221 (lime_youtube)
+        (.63, "1 · Startsida", "Styrkors vänster · startsida"),
+        (.73, "0 · Stäng av datorn", "Styrkors upp · stäng av datorn"), (.83, "E · Lämna datorn", "X · lämna datorn"))
 
 
 def variables():
@@ -120,6 +120,7 @@ def basic_graphs(bp, me):
     g, p = pp.function(bp, "ChooseApp", [("App", pp.STRING)])
     g.branch(g.op("BooleanAND", A=g.get("Shared"), B=_owner(g, 1)))
     g.branch(g.pure(S + "NotEqual_StrStr", A=p["App"], B=g.get("RoomApp")))
+    g.branch(g.op("BooleanOR", A=string_eq(g, p["App"], "menu"), B=string_eq(g, p["App"], "blocks")))
     g.run(me + "SendRoom", Kind="app", Args=p["App"])
 
     g, _ = pp.function(bp, "PowerOff")
@@ -127,10 +128,6 @@ def basic_graphs(bp, me):
     g.run(me + "SendRoom", Kind="power", Args="0")
 
     g, _ = pp.function(bp, "ClearFeed")
-    s = _side(g)  # #2695: a watched Meteoriter picture is forgotten too (our own round is never a feed)
-    s.branch(s.op("BooleanAND", A=s.get("Watching"), B=string_eq(s, s.get("FeedApp"), "meteors")))
-    s.run(me + "MReset")
-    g.set("FeedApp", "")
     g.set("Watching", False)
     i, done = g.count(0, 199)
     g.run(A + "Array_Set", TargetArray=g.get("Cells"), Index=i, Item=0, bSizeToFit=False)
@@ -152,7 +149,6 @@ def basic_graphs(bp, me):
     g.set("Running", string_eq(g, g.item(f, 12), "r"))
     g.set("GameOver", string_eq(g, g.item(f, 12), "o"))
     g.set("Watching", True)
-    g.set("FeedApp", "blocks")  # #2695
     g.run(me + "DrawMonitor")
 
 
@@ -192,7 +188,10 @@ def apply_graph(bp, me):
     g.set("RoomQ", _int(g, g.item(f, 2)))
     g.set("RoomOwner", _int(g, g.item(f, 3)))
     g.set("RoomPower", string_eq(g, g.item(f, 4), "1"))
-    g.set("RoomApp", g.item(f, 5))
+    # A legacy room may still advertise a removed app. Keep ownership and power, but show the start page.
+    app = g.item(f, 5)
+    known = g.op("BooleanOR", A=string_eq(g, app, "blocks"), B=string_eq(g, app, "youtube"))
+    g.set("RoomApp", g.op("SelectString", A=app, B="menu", bPickA=known))
     g.set("RoomName", net.replace(g, g.item(f, 6), [("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")]))
     g.run(me + "FilmApply", Fields=f)  # #3221: the YouTube app's film (lime_youtube)
     # our claim answered: in control we play (Lime opens Klossar); another player came first: the web's line
@@ -230,9 +229,14 @@ def apply_graph(bp, me):
     # nobody else's game to watch any more (#2695: or another app than the watched picture's)
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.get("Watching"), B=s.op("BooleanOR", A=s.op("Not_PreBool", A=_owner(s, 2)),
-                                                            B=s.pure(S + "NotEqual_StrStr", A=s.get("RoomApp"), B=s.get("FeedApp")))))
+                                                            B=s.pure(S + "NotEqual_StrStr", A=s.get("RoomApp"), B="blocks"))))
     s.run(me + "ClearFeed")
     g.run(me + "DrawMonitor")
+
+
+def _clear_top(g):
+    for name in ("TopBoards", "TopNames", "TopScores", "TopMe"):
+        g.run(A + "Array_Clear", TargetArray=g.get(name))
 
 
 def read_graph(bp, me):
@@ -244,6 +248,8 @@ def read_graph(bp, me):
     off.set("Shared", False)
     off.set("WantControl", False)
     off.set("LastPacket", "")
+    off.set("LastTop", "")
+    _clear_top(off)
     off.run(me + "ClearFeed")
     off.run(me + "DrawMonitor")
     packet = local_value(g, "Packet", pp.STRING, g.pure(TABLE + "GetTableEntrySourceString",
@@ -252,8 +258,7 @@ def read_graph(bp, me):
     g.set("LastPacket", packet)
     g.set("SawRow", False)
     g.set("SawPicture", False)
-    for name in ("TopBoards", "TopNames", "TopScores", "TopMe"):  # #2695: the shared lists of this table
-        g.run(A + "Array_Clear", TargetArray=g.get(name))
+    local(g, "TopLine", pp.STRING)
     rows = local_value(g, "Rows", STRINGS, split(g, packet, "\n"))
     row, _, done = g.loop(rows)
     fields = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
@@ -272,26 +277,17 @@ def read_graph(bp, me):
     s = _side(g)
     s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pcscr\t", s.get("Station"), "\t"])),
                   B=s.op("EqualEqual_IntInt", A=count, B=PICTURE)))
+    s.branch(string_eq(s, s.get("RoomApp"), "blocks"))
     s.set("SawPicture", True)
     s.branch(s.op("BooleanAND", A=s.op("BooleanAND", A=_owner(s, 2), B=s.op("Not_PreBool", A=s.get("Session"))),
-                  B=s.op("BooleanOR", A=s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Watching")),
-                                             B=s.pure(S + "NotEqual_StrStr", A=s.get("FeedApp"), B="blocks")),
+                  B=s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Watching")),
                          B=s.op("NotEqual_IntInt", A=_int(s, s.item(fields, 2)), B=s.get("FeedN")))))
     s.run(me + "Feed", Fields=fields)
-    # #2695: another controller's Meteoriter (lime_screens.FeedMeteors)
-    s = _side(g)
-    s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pcmet\t", s.get("Station"), "\t"])),
-                  B=s.op("EqualEqual_IntInt", A=count, B=16)))
-    s.set("SawPicture", True)
-    s.branch(s.op("BooleanAND", A=s.op("BooleanAND", A=_owner(s, 2), B=s.op("Not_PreBool", A=s.get("Session"))),
-                  B=s.op("BooleanOR", A=s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Watching")),
-                                             B=s.pure(S + "NotEqual_StrStr", A=s.get("FeedApp"), B="meteors")),
-                         B=s.op("NotEqual_IntInt", A=_int(s, s.item(fields, 2)), B=s.get("FeedN")))))
-    s.run(me + "FeedMeteors", Fields=fields)
-    # #2695: the games' shared top lists (lime_screens.ReadTop)
+    # The room can send the list before or after the computer state, or later without changing RoomQ.
     s = _side(g)
     s.branch(s.op("BooleanAND", A=string_eq(s, s.item(fields, 0), "gtop"), B=s.op("GreaterEqual_IntInt", A=count, B=4)))
-    s.run(me + "ReadTop", Fields=fields)
+    s.branch(string_eq(s, s.item(fields, 1), "klossar"))
+    lset(s, "TopLine", row)
     g.branch(g.op("GreaterEqual_IntInt", A=count, B=4))
     seq = local_value(g, "Seq", pp.INT, _int(g, g.item(fields, 0)))
     g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=string_eq(g, g.item(fields, 1), "pcno"),
@@ -300,6 +296,19 @@ def read_graph(bp, me):
     g.set("LastNo", seq)
     g.run(me + "Refused", Why=g.item(fields, 3))
     d = g.fork(done, g.y + 900)
+    # #3356: Apply already drew the card. Refresh it when the list arrives or disappears, even without a new PC state.
+    # Cache only the gtop line so unrelated room updates do not redraw every screen.
+    s = _side(d)
+    current = s.op("SelectString", A=lget(s, "TopLine"), B="", bPickA=s.get("SawRow"))
+    s.branch(s.pure(S + "NotEqual_StrStr", A=current, B=s.get("LastTop")))
+    s.set("LastTop", current)
+    _clear_top(s)
+    read = _side(s)
+    read.branch(read.op("Not_PreBool", A=net.empty(read, read.get("LastTop"))))
+    read.run(me + "ReadTop", Fields=split(read, read.get("LastTop"), "\t"))
+    s.branch(s.op("BooleanAND", A=s.get("Session"), B=s.op("Not_PreBool", A=s.get("Running"))))
+    s.branch(string_eq(s, s.get("RoomApp"), "blocks"))
+    s.run(me + "DrawMonitor")
     s = _side(d)
     s.branch(s.op("BooleanAND", A=s.op("Not_PreBool", A=s.get("SawPicture")), B=s.get("Watching")))
     s.run(me + "ClearFeed")

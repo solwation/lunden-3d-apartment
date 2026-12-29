@@ -1,0 +1,191 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "no new obsolete round",
+      "pass": true
+    },
+    {
+      "name": "former game key leaves Klossar running",
+      "pass": true
+    },
+    {
+      "name": "only Klossar updated",
+      "pass": true,
+      "rounds": [
+        [
+          "meteoriter",
+          901
+        ],
+        [
+          "klossar",
+          36
+        ]
+      ]
+    },
+    {
+      "name": "a new play session starts without rounds",
+      "pass": true
+    },
+    {
+      "name": "reopened: the same rounds",
+      "pass": true,
+      "rounds": [
+        [
+          "meteoriter",
+          901
+        ],
+        [
+          "klossar",
+          36
+        ]
+      ]
+    }
+  ],
+  "aimedAt": [
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": false,
+      "doorAfter": false,
+      "nextUseAt": 2.117695421278477,
+      "now": 2.112805515527725,
+      "session": true,
+      "ignored": true,
+      "frames": [
+        [
+          1.832,
+          false,
+          0.0
+        ],
+        [
+          1.89,
+          false,
+          0.0
+        ],
+        [
+          1.938,
+          true,
+          2.118
+        ],
+        [
+          2.048,
+          true,
+          2.118
+        ]
+      ]
+    },
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": false,
+      "doorAfter": false,
+      "nextUseAt": 5.386543635576963,
+      "now": 5.365022234618664,
+      "session": false,
+      "ignored": false,
+      "frames": [
+        [
+          5.123,
+          true,
+          2.118
+        ],
+        [
+          5.168,
+          true,
+          2.118
+        ],
+        [
+          5.207,
+          false,
+          5.387
+        ],
+        [
+          5.267,
+          false,
+          5.387
+        ],
+        [
+          5.32,
+          false,
+          5.387
+        ]
+      ]
+    },
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": false,
+      "doorAfter": false,
+      "nextUseAt": 1.987506125420332,
+      "now": 1.96248372271657,
+      "session": true,
+      "ignored": true,
+      "frames": [
+        [
+          1.716,
+          false,
+          0.0
+        ],
+        [
+          1.766,
+          false,
+          0.0
+        ],
+        [
+          1.808,
+          true,
+          1.988
+        ],
+        [
+          1.91,
+          true,
+          1.988
+        ]
+      ]
+    },
+    {
+      "seen": "Dator Lime use",
+      "doorBefore": false,
+      "doorAfter": false,
+      "nextUseAt": 3.4788776192069055,
+      "now": 3.4821525253355503,
+      "session": false,
+      "ignored": false,
+      "frames": [
+        [
+          3.207,
+          true,
+          1.988
+        ],
+        [
+          3.256,
+          true,
+          1.988
+        ],
+        [
+          3.299,
+          false,
+          3.479
+        ],
+        [
+          3.354,
+          false,
+          3.479
+        ],
+        [
+          3.414,
+          false,
+          3.479
+        ]
+      ]
+    }
+  ],
+  "kept": [
+    [
+      "meteoriter",
+      901
+    ],
+    [
+      "klossar",
+      36
+    ]
+  ]
+}

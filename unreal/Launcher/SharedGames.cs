@@ -7,18 +7,18 @@ using System.Text.Json;
 namespace Lunden.Launcher;
 
 // #2695: the computer games' shared top lists (#1577 src/gameboards.js GameBoards, cloudflare/games.js /games/<game>).
-// The web posts a finished Klossar or Meteoriter round with the player's id, name and look and shows the Worker's top ten
+// The web posts a finished Klossar round with the player's id, name and look and shows the Worker's top ten
 // ("Topplista"); without an answer it shows its own best rounds instead. The game does the same through the launcher:
 //   shared game get board profile                       (the list, at most every GAME_BOARDS.cacheMs unless a round came)
-//   shared game put board profile score ms lines|wave   (one finished round; the answer is the new list)
-// and reads one row per list the Worker has answered (board klossar | meteoriter; me 1 marks our own row by its key):
+//   shared game put board profile score ms lines   (one finished round; the answer is the new list)
+// and reads one row per list the Worker has answered (board klossar; me 1 marks our own row by its key):
 //   gtop board version count name score me …            (count up to GAME_BOARDS.top rows)
 // A list that could not be fetched has no row (the game keeps its own rounds, GameBoards.useLocal).
 // The id is the web's private player id: one per installation and game profile, the first 32 hex digits of
 // HMAC-SHA256(a random key kept in the launcher's user data, profile). Only its one-way row key (src/rowkey.js) comes back.
 internal sealed class SharedGames : IAsyncDisposable
 {
-    static readonly string[] Boards = ["klossar", "meteoriter"];
+    static readonly string[] Boards = ["klossar"];
     const int Top = 10, CacheMs = 30_000, TimeoutMs = 6000; // GAME_BOARDS.top / cacheMs / timeoutMs
     static readonly JsonSerializerOptions Wire = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     readonly Uri? games;
@@ -74,7 +74,7 @@ internal sealed class SharedGames : IAsyncDisposable
     /// <summary>src/rowkey.js rowKey: 16 hex digits of SHA-256('lunden-row:' + id).</summary>
     internal static string RowKey(string id) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("lunden-row:" + id)))[..16].ToLowerInvariant();
 
-    /// <summary>`shared game get board` or `shared game put board profile score ms lines|wave` from the game.</summary>
+    /// <summary>`shared game get board` or `shared game put board profile score ms lines` from the game.</summary>
     internal bool Offer(string[] f, string name, string look)
     {
         if (games == null || f.Length < 4 || f[1] != "game" || !Boards.Contains(f[3])) return false;
@@ -94,7 +94,7 @@ internal sealed class SharedGames : IAsyncDisposable
         if (f[2] != "put" || f.Length != 8 || f[4].Length is 0 or > 64 || f[4].Any(char.IsControl)
             || !Int(f[5], 1, 10_000_000, out long score) || !Int(f[6], 0, 4 * 3600_000, out long ms) || !Int(f[7], 0, 10_000_000, out long extra))
             return false;
-        var body = new Dictionary<string, object> { ["id"] = Id(f[4]), ["name"] = name, ["score"] = score, ["ms"] = ms, [board == "klossar" ? "lines" : "wave"] = extra };
+        var body = new Dictionary<string, object> { ["id"] = Id(f[4]), ["name"] = name, ["score"] = score, ["ms"] = ms, ["lines"] = extra };
         if (look.Length > 0) body["avatar"] = look;
         lock (gate)
         {

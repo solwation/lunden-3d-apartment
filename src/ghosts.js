@@ -796,7 +796,6 @@ export class Ghosts {
     else if (m.t === 'rx') { const g = this.others.get(m.i); if (g && Number.isInteger(m.k)) { g.startReact(m.k, t); this.onReact?.(m, g); } } // a BIO reaction (#1639): the room sends it only from within PLAYERS.soundRange
     else if (m.t === 'snd') { const g = this.others.get(m.i); if (g && SOUNDS.kinds.includes(m.k)) { if (m.k === 'sip' || m.k === 'bite') g.startMouth(m.k); else this.onPlayerSound?.(m, g); } } // a sound event (#1302): the room sends it only from within PLAYERS.soundRange
     else if (m.t === 'cinema') this.onCinema?.(m);
-    else if (m.t === 'snake') this.onSnake?.(m);
     else if (m.t === 'scr') this.onScreen?.(m); // #2241: a computer game's picture from its controller (the room sends it only to that computer's viewers)
     else if (m.t === 'mus') this.onMusic?.(m); // the shared children's-room music (#1624, src/playroommusic.js): only sent to players inside the room
     else if (m.t === 'pc') this.onPicnic?.(m,false);
@@ -1151,15 +1150,6 @@ export class Ghosts {
 
   /** #2241: does another (not away) player's last known feet position pass `test` ([x, y, z])? */
   near(test) { for (const g of this.others.values()) if (!g.away && g.lastP && test(g.lastP)) return true; return false; }
-
-  /** Coalesce headings in the existing shared 5 Hz budget; never grow a game-input queue. */
-  snake(msg) {
-    if(!this.connected)return false;
-    this.outbox=this.outbox.filter(m=>m.t!=='snake'||m.k!=='input');
-    if(msg.k==='input'&&this.outbox.length>=G.outbox)return false;
-    if(msg.k==='get'&&this.outbox.some(m=>m.t==='snake'&&m.k==='get'))return true;
-    this.outbox.push(msg);this.lastMove=performance.now();this.sendShot();return true;
-  }
 
   /** Our own state for the mirror image (#691): where we stand, which way we look, what we hold and how fast we walk (the
    * ground speed from the last frames, smoothed). Cheap; the avatar is posed only when a mirror draws it. */

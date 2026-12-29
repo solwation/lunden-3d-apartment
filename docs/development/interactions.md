@@ -2447,111 +2447,17 @@ select films or join as that computer. YouTube uses the same official world-spac
 iframe and shared film clock as the TVs. Switching to a game stops that computer's
 film; it does not change other computers, TVs or the cinema.
 
-`snakeview.js` renders the server arena only on the physical monitor texture
-(#1491). Selecting Spel changes the app dialog to a nonmodal bottom toolbar and
-frames the actual screen without moving the avatar. Closing or switching apps
-restores the saved camera pose. Esc/E and Lämna datorn leave; Startsida
-and YouTube return to the modal app selector. Window capture isolates game keys
-and mouse/touch from world input; steering raycasts the actual screen UVs and
-accounts for the arena letterboxing. Snapshots interpolate at a capped20Hz; static
-menu textures upload only when changed. Arrow/WASD headings, pointer/touch steering
-and44px directional buttons never feed the avatar movement keys. A join/restart
-is explicit. Food grows length/girth; larger head collisions win, equal heads
-both die, and body collisions leave edible remains. Names/scores show actual peers.
+### Klossar (#3356)
 
-Klossar and Meteoriter (#1577) are the picker's "Spel · Klossar" and "Spel · Meteoriter"
-(server app ids `blocks`/`meteors`). They are single-player per computer: the controller's
-client runs the pure rules (`src/blocks.js`: seven-piece bag, rotation with wall kicks, soft/hard
-drop, line clears ×level, faster gravity every ten lines; `src/meteors.js`: turning/thrusting
-ship with inertia and wrap-around, bullets, meteors that split large → medium → small, lives,
-harder waves; tunables BLOCKS/METEORS in config, *guess*) only while its panel is open, and
-`src/arcadeview.js` paints them on that monitor's existing canvas texture (no new meshes or
-draw calls; idle/start/end screens upload only when they change). They use the same nonmodal
-toolbar, screen framing, window input capture and Esc/E/Startsida exits as Ormstriden; the
-toolbar has Starta/Spela igen and 44px touch pads (Meteoriter's pads act while held). Space
-starts a round, then hard-drops or fires. Leaving, switching app or powering off ends a
-running round. Other visitors in the computer's room see Klossar (#2241) and Meteoriter (#2267) on the monitor.
+All seven computers offer one game, Klossar (app `blocks`). Start a round with the
+space bar or Starta. Steer and turn with the arrows or use the on-screen controls.
+The game runs locally for the controller. Other people in the room see the same
+board, score and round state on the monitor through the [screen relay](storage.md#computer-screen-pictures-for-onlookers-2241).
+A spectator cannot steer. Returning to Startsida ends control of the game.
 
-NES (#2237, `src/nes.js`, NES in config): the picker's "Spel · NES" (server app id `nes`) runs the
-titles of the manifest `src/nestitles.js` in **jsnes 1.2.1** (Apache-2.0, vendored unmodified in
-`src/vendor/jsnes/`). The first title is the own MIT *Fånga ljuset* (`data/nes/lightcatch/`, generator
-`tools/retro2231/make_rom.py`). #2238 adds three reviewed homebrew releases from `data/nes/homebrew/` (provenance, hashes and
-licences in its README): *Thwaite* 0.03 (Damian Yerrick, GPL-3.0-or-later, corresponding source shipped as
-`source-0.03.zip`), *LAN Master* and *Lawn Mower* (Shiru 2011, public domain); their music is silent while audio is off,
-and `tools/nestitles2238browser.cjs` starts every title on a computer and checks that it draws and reacts to input
-([result](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2238)). Manifest contract per entry: `id`, `title`, `rom` and `notice` (site-root
-paths under `data/nes/`), `sha256`, `bytes`, SPDX `license`, `source`, `credit`, Swedish `about` and
-`controls`; `node --test src/nes.test.mjs` checks every entry against its files, and the adapter refuses a
-ROM whose size or SHA-256 differs. With two or more entries the panel shows a title picker (per computer;
-switching frees the running instance); the "Om NES och licenser" list is built from the manifest. It is an `ARCADE` entry like Klossar: same toolbar, framing, capture and
-Esc/E/Startsida exits, only in the controlling client. Neither the engine (a classic `<script>` with the
-module's `?v=` cache buster) nor the ROM is fetched before Starta, both same-origin (no CDN);
-a failed load shows the error and Starta retries. `NesGame` emulates whole 60 Hz frames from the hub's
-update with the fraction carried and at most NES.catchUp frames after a stall; the monitor's existing
-CanvasTexture is redrawn every NES.renderMs (256×240 letterboxed, pixel-sharp, no new mesh or WebGL
-context). Keys: arrows/WASD = D-pad, Z/K = B, X/J = A, Enter = Start (also when a toolbar button has focus
-while the game runs), Shift = Select; Space starts or resumes, P pauses/resumes. The touch profile is the
-entry's `pad` (`NES_PAD`: ◀ ▲ ▼ ▶ Select Start B A, held while pressed, released on pointerup/cancel/leave),
-so each adapter brings its own. A hidden tab, `blur` or `pagehide` pauses and lets go of held buttons;
-the player resumes (no fast-forward). Leaving, switching app, power off or lost control calls `dispose()`,
-which drops the emulator instance, ROM string and picture (the parsed engine script stays cached). Audio is
-off in this first delivery (`emulateSound:false`): `src/audio.js` has no PCM input yet, so a room-aware
-NES sound path is a follow-up. The panel shows the selected supported title’s top list and score unit
-with the label “klientrapporterade resultat” (#2239). “Avsluta omgång”, leaving and switching titles
-finish a round once. Pausing retains it. Only a positive result from a reader matched to the actual
-cartridge digest is submitted. Unknown cartridges and plain HTTP without Web Crypto are playable
-without scoring. See the [per-title score sources](storage.md#nes-score-sources-2239). The panel's
-"Om NES och licenser" and the monitor's start card carry the licence notices. Onlookers see the "<namn>
-spelar …" card: a #2241 NES codec is a follow-up. Tests: `node --test src/nes.test.mjs` (mapping, pad,
-lazy-load/retry contract, the real ROM moved by input, pause/resume/dispose) and `tools/nestest.cjs`.
-
-Onlookers (#2241, `src/screenshare.js`, wire check `src/screenwire.js`, SCREEN_SHARE in config, *guess*):
-while another (not away) player's last position is inside a computer's viewing zone (`computerViewer`,
-the same room/floor bounds the Worker uses), Klossar shares its run-length board, falling piece, next piece,
-score, lines, level and round state. Meteoriter shares its ship, blink and thrust phase, shots, rock positions,
-sizes and outlines, score, wave and lives. Coordinates use eight bits per axis and angles use six bits. When
-individual rocks would exceed the payload budget, a 30 × 18 grid shows the largest rock in each occupied cell.
-The controller sends `{t:'scr'}` when the picture changes, at most SCREEN_SHARE.hz a second
-(lowMemoryHz on phones), an unchanged picture every keyMs, nothing while nobody watches. It waits in the
-existing 5 Hz socket budget as a replaceable snapshot (`Ghosts.screen`, outbox tier 0). The room relays it
-only from the current owner of that powered computer for its current app to that computer's other room
-viewers (`RoomCinema.relay`). The onlooker keeps the newest frame per owner (`ScreenFeed`), draws it with
-the same `drawBlocks` or `drawMeteors` on its own monitor canvas only when a new frame arrived and the monitor is inside the
-camera frustum (phones at most lowMemoryHz), so no mesh, material or draw call is added; a short gap freezes
-the picture and after staleMs it falls back to the card. Leaving the room clears it. Onlookers can still only
-watch: the toolbar, pads and app buttons stay disabled until "Ta kontroll". The menu screen outlines the
-chosen app tile and says "<namn> väljer en film …" while the controller has YouTube open without a film;
-the search text and results stay in the controller's own dialog (not shared, by decision). Films (YouTube
-on computers, home TVs, BIO) were already shared through RoomCinema, Ormstriden through its server arena.
-NES hook (#2237): a new app adds a codec `{encode, decode, view}` to `SCREEN_CODECS`, its id to
-SCREEN_SHARE.apps and cinema.js `APPS`; its payload model (per-frame inputs with periodic state, or a small
-downscaled picture) must fit maxFrame/hz or get its own Worker budget first.
-Tests: `node --test src/screenshare.test.mjs cloudflare/screenshare.test.mjs` and the two-client
-`tools/screensharetest.cjs` ([verification](verification.md#onlookers-see-computer-screens-2241)).
-
-Top lists (#1577, `src/gameboards.js`, Worker `cloudflare/games.js`): each game's panel shows
-its top 10 (names from the #198 leaderboard profile, `Anonym` without a name, always text), and
-the monitor shows it between rounds (Ormstriden: no snakes, or ours is out). A finished
-Klossar/Meteoriter round is POSTed with its time (and lines/wave); Ormstriden results are
-computed by the server arena and written by the players' room when a snake dies or leaves,
-keyed by the player UUID sent with `join` (never broadcast). #1585: every row shows a small
-avatar thumbnail before the name (the panel list and the monitor's canvas list; a neutral
-silhouette without a stored look), the own row is marked by the Worker's public row key, and
-Ormstriden rows store the look the player had when joining. Without the cloud or on any
-error the panel shows "Dina bästa omgångar (lokalt)" from `lunden.gameBest.<spel>`; requests
-time out after GAME_BOARDS.timeoutMs and nothing waits on them. The computers themselves
-still need the shared room (#1488) to be powered and controlled.
-Tests: `node --test tools/arcadegamestest.mjs cloudflare/games.test.mjs` and
-`node tools/computergamestest.cjs GAME LOCAL_WORKER OUT` ([verification](verification.md#computer-games-and-top-lists-1577)).
-
-`Ghosts.snake` coalesces pending headings within the existing shared5Hz socket
-budget, without extra sockets. App, lease and join/leave commands take precedence
-over superseded inputs. Closing controls, changing apps, leaving reach/room,
-hiding the page, power/furniture removal or disconnect removes the active snake.
-The last departure removes the ephemeral arena; films retain the existing
-last-room-viewer lifetime. Reconnection clears old ownership and requires a
-fresh control claim/join. Rules/food/collisions are server-owned in `snakearena.js`;
-clients never submit positions, lengths, food or kills. No game state is saved.
+`src/gameboards.js` handles local results and the shared `/games/klossar` list.
+The Worker validates the score, lines and elapsed time. The list keeps the best
+round for each player. Old results for retired games are left in storage.
 
 ## Shared media transport (#1490)
 

@@ -14,7 +14,6 @@ import build_clubhouse_blocks as blocks
 import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
 import home_computers
-import lime_catalogue
 import patio_glass_runtime as patio
 import player_parts as pp
 from build_clubhouse import PROJECT, rgb_linear
@@ -33,7 +32,7 @@ def build(check):
         raise RuntimeError("The L1007 interaction level and BP_LundenLime (build_clubhouse_blocks.py) are required")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     if not check:
-        defaults = {**rules.defaults(spec["rules"]), **lime_catalogue.DEFAULTS,
+        defaults = {**rules.defaults(spec["rules"]),
                     "Palette": [rgb_linear(piece["colour"]) for piece in spec["rules"]["pieces"]]}
         home_computers.install(world, actors, spec["canvas"], cls, door, screen.create_material(blocks.MATERIAL),
                                u.EditorAssetLibrary.load_asset("/Engine/EngineFonts/Roboto"), defaults, blocks.TAG, rgb_linear)

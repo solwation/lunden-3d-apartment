@@ -15,7 +15,6 @@ import build_stats
 import lime_catalogue
 import lime_clips
 import lime_lights
-import lime_meteors
 import lime_screens
 import lime_shared
 import lime_youtube
@@ -40,9 +39,8 @@ ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 CONTROLS = tuple(keys + (pad_input.PAD[keys[0]],)
                  for keys in (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D"))) + (
     ("One", "Gamepad_DPad_Left"), ("Two", "Gamepad_DPad_Right"), ("Zero", "Gamepad_DPad_Up"),
-    ("Three", "Gamepad_DPad_Down"),  # #2694: Meteoriter (lime_catalogue)
     ("Four", lime_youtube.PAD_KEY))  # #3221: YouTube (lime_youtube)
-REPEATS = (False, True, False, True, True, False, False, False, False, False)
+REPEATS = (False, True, False, True, True, False, False, False, False)
 ARCADE = FOLDER + "/SG_LundenArcade"  # #2694: the profile's finished rounds per top list (lime_catalogue)
 CATALOGUE = PROJECT.parents[1] / "tools/unreal-engine/game-catalogue.json"
 CLIPS = PROJECT.parents[1] / "tools/unreal-engine/laptop-clips"  # #3221: the laptop's baked Klipp feed (lime_clips)
@@ -181,17 +179,11 @@ def input_graphs(bp, method):
     g, p = pp.function(bp, "PlayInput", [("DeltaSeconds", pp.REAL)])
     values = g.node_of(method + "ReadControls", DeltaSeconds=p["DeltaSeconds"])
     # #2691: the shared computer's app and power keys ask the room (lime_shared)
-    for i, (action, args) in ((5, ("ChooseApp", {"App": "menu"})), (6, ("PickApp", {"App": "blocks"})), (7, ("PowerOff", {})),
-                              (8, ("PickApp", {"App": "meteors"})),  # #2694: 2 / 3 choose the game, also off the room
-                              (9, ("PickTube", {}))):  # #3221: 4 YouTube (lime_youtube)
+    for i, (action, args) in ((5, ("ChooseApp", {"App": "menu"})), (6, ("ChooseApp", {"App": "blocks"})), (7, ("PowerOff", {})),
+                              (8, ("PickTube", {}))):  # #3221: 4 YouTube (lime_youtube)
         side = lime_shared._side(g)
         side.branch(pp.out(values, f"Button{i}"))
         side.run(method + action, **args)
-    # #2694: Meteoriter has its own keys (lime_catalogue.MeteorsInput)
-    klossar = g.branch(string_eq(g, g.pure(method + "ActiveApp", result="App"), "meteors"))
-    g.run(method + "MeteorsInput", Start=pp.out(values, "Button0"))
-    g.ret()
-    g = g.fork(klossar, 900)
     default = g.branch(g.get("Running"))
     standby = g.fork(default, 1200)
     standby.branch(pp.out(values, "Button0"))
@@ -281,10 +273,8 @@ def event_graphs(bp, method):
     events.branch(events.get("Session"))
     events.run(method + "FollowDevice")
     events.run(method + "ShareFrame")
-    events.run(method + "ShareMeteors")  # #2695
     delta = pp.out(tick, "DeltaSeconds")
     events.run(method + "PlayInput", DeltaSeconds=delta)
-    events.run(method + "ArcadeFrame", DeltaSeconds=delta)  # #2694: a Meteoriter round
     events.branch(events.get("Running"))
     events.branch(events.pure(method + "Gravity", result="Advanced", DeltaSeconds=delta))
     events.run(method + "DrawMonitor")
@@ -298,7 +288,7 @@ def make_receiver(spec):
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__),
-                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), Path(lime_screens.__file__), Path(lime_lights.__file__), CATALOGUE,
+                   Path(lime_catalogue.__file__), Path(lime_screens.__file__), Path(lime_lights.__file__), CATALOGUE,
                    *(Path(m.__file__) for m in (lime_youtube, lime_youtube.tv_chooser, lime_youtube.tv_shared, lime_youtube.tv_chooser.widget,
                                                 lime_clips)), CLIPS / "clips.json"):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
@@ -323,24 +313,21 @@ def make_receiver(spec):
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
         "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
         "Portal": pp.STRING, "Label": pp.STRING, "Accent": BP.get_struct_type(u.LinearColor.static_struct()),
-        **lime_catalogue.variables(), **lime_meteors.variables(), **lime_screens.variables(),
+        **lime_catalogue.variables(), **lime_screens.variables(),
         **lime_lights.variables(), **lime_youtube.variables(), **lime_clips.variables(),
     })
     for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent",
-                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE, *lime_screens.EDITABLE, *lime_lights.EDITABLE,
+                 *lime_catalogue.EDITABLE, *lime_screens.EDITABLE, *lime_lights.EDITABLE,
                  *lime_youtube.EDITABLE, *lime_clips.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
-    lime_screens.install_lists(bp, catalogue, method)  # #2695: the shared lists (SubmitRound posts the round)
+    lime_screens.install_lists(bp)  # #2695: the shared lists (SubmitRound posts the round)
     lime_catalogue.install(bp, catalogue, method, lime_catalogue.save_class(ARCADE))  # #2694 (before the rules: EndRound keeps the round)
     rules.install(bp, spec["rules"], method)
     pad_input.add_pad_active(bp)
-    lime_meteors.install(bp, catalogue, method)
     w, h = spec["canvas"]
     lime_catalogue.draw_rounds(bp, catalogue, method, screen.text, screen.rectangle, screen.color)
-    lime_meteors.draw(bp, catalogue, method, w, h, screen.text, screen.rectangle, screen.color,
-                      lambda g, canvas, x, y, bw, bh: g.run(method + "DrawRounds", Canvas=canvas, Board="meteoriter", X=x, Y=y, W=bw, H=bh))
     lime_youtube.draw_graphs(bp, w, h, screen.text, screen.rectangle, screen.color)  # #3221 (DrawMonitor draws the film)
     lime_clips.draw_graphs(bp, PROJECT.parents[1], w, h, screen.text, screen.rectangle, screen.color)  # #3221 (and the feed)
     screen.install(bp, spec, method)
@@ -349,7 +336,6 @@ def make_receiver(spec):
     lime_youtube.input_graphs(bp, method)
     lime_clips.install(bp, PROJECT.parents[1], method, lambda b: build_stats.thing_function(b))  # #3221: Laptopen's Klipp
     lime_catalogue.play_graphs(bp, method)
-    lime_screens.install(bp, catalogue, method)  # #2695: Meteoriter for the onlookers
     input_graphs(bp, method)
     session_graphs(bp, method)
     lime_youtube.tick_graphs(bp, method)  # #3221 (TubeBegin ends the session)
@@ -425,7 +411,7 @@ def install(world, actors, spec, cls, door):
         receiver = actors.spawn_actor_from_class(cls, centre)
         receiver.set_actor_label(f"{name} Klossar controller")
         receiver.tags = [u.Name(TAG), u.Name(role + "receiver"), u.Name("computer:" + ident)]
-        receiver.set_editor_properties({"Surface": face, "Font": font, **rules.defaults(spec["rules"]), **lime_catalogue.DEFAULTS,
+        receiver.set_editor_properties({"Surface": face, "Font": font, **rules.defaults(spec["rules"]),
                                         "Palette": [rgb_linear(piece["colour"]) for piece in spec["rules"]["pieces"]],
                                         "Station": ident, "Portal": portal, "Label": station["label"],
                                         "Accent": rgb_linear(station["accent"])})

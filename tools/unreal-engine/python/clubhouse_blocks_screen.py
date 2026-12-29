@@ -156,8 +156,7 @@ def install(bp, spec, method):
     rested = g.fork(idle, 1100)
     # (shared: the room's app and who uses the computer, as drawComputerMenu / drawArcadeCard)
     other = rested.op("BooleanAND", A=rested.get("Shared"), B=rested.op("EqualEqual_IntInt", A=rested.get("RoomOwner"), B=2))
-    klossar = rested.op("BooleanOR", A=rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="blocks"),
-                        B=rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="meteors"))  # (#2695: a game)
+    klossar = rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="blocks")
     user = rested.pure("KismetStringLibrary:Concat_StrStr", A=rested.get("RoomName"),
                        B=rested.op("SelectString", A=" spelar.", B=lime_shared.IN_USE, bPickA=klossar))
     # #2693: larger, lighter words: the station's name and the key, readable from where one stands
@@ -168,21 +167,12 @@ def install(bp, spec, method):
     notice(rested, canvas, w, h)
     rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
-    # #2694: a Meteoriter session (lime_meteors.MDraw), local or the room's app
-    # (#2695: also another controller's Meteoriter, drawn from their picture)
-    watched = g.op("BooleanAND", A=g.get("Watching"), B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("FeedApp"), B="meteors"))
-    klossar = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanOR", A=g.get("Session"), B=watched), B=g.pure(
-        "KismetStringLibrary:EqualEqual_StrStr", A=g.pure(method + "ActiveApp", result="App"), B="meteors"))))
-    meteors = g.fork(klossar, 1300)
-    meteors.run(method + "MDraw", Canvas=canvas)
-    notice(meteors, canvas, w, h)
-    meteors.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     # #2691: in control of the shared computer with another app than Klossar: its card and the app keys
     menu = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanAND", A=g.get("Session"), B=g.get("Shared")),
                                                 B=g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("RoomApp"), B="blocks"))))
     start = g.fork(menu, 1500)
     text(start, canvas, shared_title(start), round(w * .1), round(h * .12), 3.4, accent(start))
-    text(start, canvas, "Du styr datorn. Välj YouTube eller Spel.", round(w * .1), round(h * .3), 1.9)  # (ComputerHub's status)
+    text(start, canvas, "Du styr datorn. Välj YouTube eller Klossar.", round(w * .1), round(h * .3), 1.9)  # (ComputerHub's status)
     for row, keyboard, pad in lime_shared.KEYS:
         text(start, canvas, pad_input.words(start, method, keyboard, pad), round(w * .1), round(h * row), 1.8, SECONDARY_TEXT)
     notice(start, canvas, w, h)
@@ -252,10 +242,9 @@ def install(bp, spec, method):
     text(paused, canvas, pad_input.words(paused, method, "E · lämna", "X · lämna"), left, h * .76, 1.65, SECONDARY_TEXT)
     # #2691: the shared computer's other keys while we control it
     shared_keys = paused.op("BooleanAND", A=paused.get("Shared"), B=paused.get("Session"))
-    text(paused, canvas, paused.op("SelectString", A=pad_input.words(paused, method, "1 · startsida   3 · Meteoriter   0 · stäng av",
-                                                                     "Styrkors · startsida / Meteoriter / av"),
-                                   B=pad_input.words(paused, method, "3 · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
-                                   bPickA=shared_keys), left, h * .87, 1.45, SECONDARY_TEXT)
+    text(paused, canvas, paused.op("SelectString", A=pad_input.words(paused, method, "1 · startsida   0 · stäng av",
+                                                                     "Styrkors · startsida / av"),
+                                   B="", bPickA=shared_keys), left, h * .87, 1.45, SECONDARY_TEXT)
     paused.run(method + "DrawRounds", Canvas=canvas, Board="klossar", X=round(w * .58, 2), Y=round(h * .08, 2), W=round(w * .38, 2),
                H=round(h * .84, 2))
     notice(paused, canvas, w, h)

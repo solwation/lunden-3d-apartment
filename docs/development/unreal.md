@@ -397,21 +397,17 @@ tools/unreal-engine/python/build_dj.py        the clubhouse DJ booth (#2690): BP
                                    BILJARD's four speakers, shared through the room (see "Clubhouse DJ booth shared with the room")
 tools/unreal-engine/tests/test_dj_shared.py   PIE (-WithRhi -WithSound): the booth locally and through the bridge's peers.csv (#2690)
 tools/unreal-engine/tests/test_dance.py       PIE (-WithRhi): the dances against the web's poses, DANSA, G and `dn` (#3026)
-tools/unreal-engine/game-catalogue.mjs        (#2694) writes/--checks game-catalogue.json: the computers' apps and NES cartridges with
-                                   their rights and Unreal's decision, the profile's rounds and Meteoriter's rules and fixture;
-                                   tests/game-catalogue.test.mjs
-tools/unreal-engine/python/lime_meteors.py    Meteoriter in BP_LundenLime (#2694): src/meteors.js and drawMeteors in Blueprint
-tools/unreal-engine/python/lime_catalogue.py  the Lime's game choice and the profile's finished rounds (SG_LundenArcade, #2694)
-tools/unreal-engine/tests/test_lime_catalogue.py  PIE (-WithRhi): Meteoriter's fixture, choose, play, switch and reopen (#2694)
-unreal/Launcher/SharedMeteors.cs              (#2695) Meteoriter's onlooker picture both ways: encodeMeteors / decodeMeteors
+tools/unreal-engine/game-catalogue.mjs        writes or checks game-catalogue.json against the web (#3356)
+tools/unreal-engine/tests/game-catalogue.test.mjs  checks Klossar as the only game
+tools/unreal-engine/python/lime_catalogue.py  Lime's game and profile results
+tools/unreal-engine/tests/test_lime_catalogue.py  PIE (-WithRhi) game choice and rounds
 unreal/Launcher/SharedGames.cs                (#2695) the games' shared top lists (/games): post a round, read the list, `gtop` rows
 tools/unreal-engine/python/lime_lights.py    the lights that follow a computer's power, Olofs dator's (#3221)
 tools/unreal-engine/python/lime_youtube.py   YouTube on a computer: the film dialog and the room's film on the monitor (#3221)
 tools/unreal-engine/python/lime_clips.py     Laptopen's Klipp feed without the room, counted as `clips` (#3221)
 tools/unreal-engine/export-laptop-clips.mjs  bakes the Klipp clips from src/laptop.js into laptop-clips/ (--check; #3221)
 tools/unreal-engine/tests/laptop-feed-web.cjs  the web's views of Laptopen's feed (#3221)
-tools/unreal-engine/python/lime_screens.py    Meteoriter for onlookers, rounds posted, the shared lists on the card (#2695)
-tools/unreal-engine/tests/meteors-wire.mjs    the web's own Meteoriter frames for SharedScreensTests (#2695)
+tools/unreal-engine/python/lime_screens.py    Klossar for onlookers and records
 tools/unreal-engine/tests/test_lime_screens.py  PIE (-WithRhi): watch, switch, records and reconnect on Lime (#2695)
 tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune against tv-contract.json, the remote taken with E, then on
                                    each set a click on, a click to another programme through snow and the power button off, each
@@ -7248,8 +7244,8 @@ The game joins the same packets:
 The web shares each computer through the room (#1577: `cloudflare/cinema.js` RoomCinema for every `COMPUTER_MEDIA`
 station, `src/computerhub.js` ComputerHub, `src/cinemaplayer.js`): `{ q, owner, name, power, app, … }` goes to the players
 the room counts in that computer's room (`computerViewer`), at once on arriving or after a reconnect. Anybody in reach
-switches it on or off while nobody else controls it; only the controller chooses the app (`menu`, `youtube`, `snake`,
-`blocks`, `meteors`, `nes`). A single-player game's picture reaches the onlookers as the controller's compact snapshots
+switches it on or off while nobody else controls it; only the controller chooses the app (`menu`, `youtube`,
+`blocks`). A single-player game's picture reaches the onlookers as the controller's compact snapshots
 (#2241: `src/screenshare.js` codecs, `src/screenwire.js`; relayed only from the owner of a powered computer for its app).
 The game joins the same packets. In Unreal the clubhouse's four computers are playable Klossar stations (#2353 Lime;
 #2693 Turkos, Rosa and Guld):
@@ -7285,7 +7281,7 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   `Show` (`lift_control.py`).
 - **Home computers (#3024).** `build_home_computers.py` (`home_computers.py`) gives Speldatorn (`pc-home`, the gaming
   desk's curved monitor) and Laptopen (`laptop-home`, Tilly's laptop on the vanity) the same `BP_LundenLime` on the L1007
-  Interaction level: power, control, app choice and the controller's Klossar/Meteoriter picture through the room, a local
+  Interaction level: power, control, app choice and the controller's Klossar picture through the room, a local
   Klossar computer without it. The picture plane stands on the imported set's screen glass (found by its exported
   material, as the TVs' screens are), facing the room: in front of the curve's edges on the gaming monitor (the web's
   `COMPUTER_MEDIA.desk.homePlaneOffset`), leaning back 20 degrees with the laptop's open lid (`LAPTOP.open`). The sizes are
@@ -7338,7 +7334,6 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   room it switches the computer's power (`ComputerHub.power`). Off, the laptop's monitor is dark (the web's `offMat`),
   no longer the local Klossar computer (`tests/laptop-feed-web.cjs` takes the web's views). *Not ported:* each clip's
   quiet music (`MusicLoop`).
-- **Not ported.** Ormstriden with its server-written list, and NES (owner decision "later" in `game-catalogue.json`).
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
   `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live
   run against a local Worker with a web player on the web's own `CinemaPlayer` and `screenshare.js`
@@ -8212,62 +8207,18 @@ connection each 0.4 s). The game joins the same protocol:
   #3026 adds to it: deck A's record turns at the web's speed while B's stands, and every DJ wave is in `SM_LundenDj`.
   Results: [docs/verification/3026/](../verification/3026/README.md).
 
-## The computers' game catalogue and Meteoriter (#2694)
+## Computer games and shared records (#3356)
 
-The web's computers offer a start page, YouTube and four games (`src/computerhub.js` ComputerHub and ARCADE): Ormstriden
-(a shared arena the room runs), Klossar, Meteoriter and NES with the cartridges of `src/nestitles.js`. The finished rounds
-of a game stay with the profile (`src/gameboards.js`: `lunden.gameBest.<board>`, the best `GAME_BOARDS.local` rounds).
+Klossar is the only computer game. The web and Windows clients use `blocks`
+for screen selection and `klossar` for the shared list. A station can still show
+the menu or YouTube. When restoring a retired app, RoomCinema selects the menu
+and keeps the rest of the valid station state. Old scores remain stored.
 
-- **Contract.** `game-catalogue.mjs` writes `game-catalogue.json` from the web code. It lists every app in the panel's
-  order with its rights and Unreal's decision and reason:
-  - our own code, with its source files: the start page, Ormstriden, Klossar and Meteoriter;
-  - explicit external rights: jsnes 1.2.1 (Apache-2.0, `src/vendor/jsnes/LICENSE`) and every cartridge's licence, notice,
-    source and ROM digest (MIT for the project's own Fånga ljuset, GPL-3.0-or-later for Thwaite, public domain for
-    LAN Master and Lawn Mower);
-  - candidates without clear redistribution rights stay out; #2238's selection record lists them;
-  - Unreal: Klossar and Meteoriter are ported; Ormstriden is later (it needs the room's arena), NES and its cartridges
-    are later (they need a native emulator with its own review); YouTube is not a game.
+Run `node tools/unreal-engine/game-catalogue.mjs --check` and
+`dotnet test unreal/Launcher.Tests --filter "FullyQualifiedName~Computer|FullyQualifiedName~KlossarPictures|FullyQualifiedName~OnlookersRecords|FullyQualifiedName~TopListsAre"`
+for catalogue and local Worker interoperability. Use `test_lime_catalogue.py`
+and `test_lime_screens.py` in PIE with rendering for the monitor and onlooker.
 
-  It also holds the storage rule and Meteoriter's rules with a seeded fixture. The bodies it transcribes are hashed, so
-  `--check` (and `tests/game-catalogue.test.mjs`) fails when they change.
-- **Game.** In `BP_LundenLime` (`build_clubhouse_blocks.py`):
-  - `lime_meteors.py` is `MeteorsGame` in Blueprint at the web's fixed 60 Hz and draws it as `drawMeteors`;
-  - `lime_catalogue.py` keeps the choice on every clubhouse station (#2693): 2 and 3 choose Klossar or Meteoriter (the D-pad right and down), also off the
-    room. In a room they choose the room's app.
-  - Switching or leaving ends a running round and keeps it (`arcadeEnd`).
-  - The profile's rounds are in `SG_LundenArcade` (slot `LundenArcade-<profile>`): rounds above 0, highest first, ten
-    per list. They are read when the computer is taken and listed on Meteoriter's card.
-- **Not ported.** Ormstriden, NES and the cartridges (as above); onlookers and the shared lists came in #2695 (below).
-- **Intended deviation (#2354).** The web's older single-player screens are not ported: the home computer's game and
-  film music (`src/furniture.js` kind `pc`, its `MusicLoop`) and Tilly's laptop clips (`src/laptop.js`, `clips` in the
-  statistics, the Sonos duck `LAPTOP.duck`). The web reaches them only when `ComputerHub` has no session for the computer
-  (no mains, the furniture hidden with F, or out of `computerViewer` reach); in Unreal the computers and the laptop
-  always run the Lime computer (#3024), so the fallback has no counterpart and the duck for the clips has no source.
-- **Verification.** `tests/test_lime_catalogue.py` (`-WithRhi`): the contract's seeded Meteoriter game replayed tick by
-  tick; E, 3, Space and the held keys play a round; 2 switches to Klossar and keeps the round; a new play session for the
-  same profile reads the rounds back. Results: [docs/verification/2694/](../verification/2694/README.md).
-
-
-## Onlookers and shared records on the computers (#2695)
-
-The web shows a controller's single-player game to the others in the computer's room (#2241 `src/screenshare.js`) and
-keeps a top list per game on the Worker (#1577 `src/gameboards.js`, `cloudflare/games.js`). Unreal now does both for
-Klossar and Meteoriter:
-- **Pictures.** The launcher encodes the game's state as the web's frame text (`SharedComputers.cs` for Klossar,
-  `SharedMeteors.cs` for Meteoriter, the vector or grid form), paced at `SCREEN_SHARE.hz`. Another controller's frame comes
-  back decoded the same strict way (`pcscr` / `pcmet` rows). `lime_screens.py` draws a watched Meteoriter with the game's
-  own drawing; a watcher never runs the game. Another app or another controller drops the picture.
-- **Records.** A finished round above 0 is posted once to `/games/<game>` with a per-installation, per-profile id
-  (`SharedGames.cs`; HMAC of the profile with a random key in the launcher's user data), the presence name and look.
-  The lists are read when the computer is taken, at most every `GAME_BOARDS.cacheMs`. While a list has come, Meteoriter's
-  card shows it under "Topplista" with our own row marked; otherwise the profile's own rounds (#2694).
-- **Budget.** The room loop never sends more than `PLAYERS.perSecond` (6) messages in any second (`PlayerRoom.cs`).
-- **Klossar's list (#2353).** A stopped Klossar (start and "Slut!") has the web's overlay (`drawBlocks`): the board dimmed,
-  the words on the left and `DrawRounds` ("Topplista": the shared list, else the profile's own rounds) on the right.
-- **Not ported.** Ormstriden's server-written list (with Ormstriden, #3221).
-- **Verification.** `SharedScreensTests` (the web's frames both ways, the Worker's lists, and a live test against
-  `cloudflare/dev.mjs` with a web player from the web's own code) and `tests/test_lime_screens.py` (`-WithRhi`).
-  Results: [docs/verification/2695/](../verification/2695/README.md).
 ## Outdoor gym at Karpvägen (#2686)
 
 The web builds its outdoor gym in `src/main.js` (`new OutdoorGym` on `parkGround`), outside `buildWorld`, so the

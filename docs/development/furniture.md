@@ -198,7 +198,7 @@ chair have ordinary footprint collision. This is personal furnishing and gamepla
 ```
 src/berdi.js          pure Berdi layout: boards, compartments, fronts, open-flap desk, device bounds (#2224)
 tools/berditest.mjs   node --test: verified outline, devices inside their compartments, fronts cover, flap/door open (#2224)
-tools/olofcomputertest.cjs  browser: closed start, E opens the flap, computer on/menu/Ormstriden seated, door shows the box,
+tools/olofcomputertest.cjs  browser: closed start, E opens the flap, computer on/menu/Klossar seated, door shows the box,
                       a legacy layout (old id moved + corner shape) still applies (#1566, #1576, #2224)
 ```
 

@@ -26,8 +26,6 @@ import { PLAYROOM, TOYS, SCORE, pvpHitPoints, PVP_RIFLE_HEAD as RH, rifleHeadCon
 import { freshTable, validSnapshot, cleanDirection, cleanPower, simulateStroke } from '../src/billiardsync.js';
 import { RoomCinema, cleanCinema } from './cinema.js';
 import { cleanScreenFrame } from '../src/screenwire.js'; // #2241
-import { RoomSnake, cleanSnake } from './snake.js';
-import { recordGame } from './games.js';
 import { RoomPaddock, cleanPaddock, PADDOCK_SYNC, GRASS_PREFIX } from './paddock.js';
 import { RoomSquirrels, cleanSquirrels } from './squirrels.js';
 import { RoomRiverFish, cleanRiverFish } from './riverfish.js';
@@ -378,8 +376,6 @@ export class PlayerRoom {
     this.pool = null; this.poolWrite = null; // #1355: { snap, st: [id|null, id|null], busy: ms } while anybody is in the children's room
     this.cinema=new RoomCinema(ctx,()=>this.open().map(ws=>({ws,a:att(ws)})),send);
     this.tvs=[...TV_MEDIA.screens,...COMPUTER_MEDIA.stations].map(s=>new RoomCinema(ctx,()=>this.open().map(ws=>({ws,a:att(ws)})),send,s.id));
-    // #1577: Ormstriden results go to the shared top list in KV; writes are chained so this room never races itself.
-    this.gameWrites=Promise.resolve();
     this.picnic=new RoomPicnic(ctx,send,()=>this.open().map(ws=>({ws,a:att(ws)})));
     this.sharedFish=new RoomSharedFish(ctx,send,()=>this.open().map(ws=>({ws,a:att(ws)})));
     this.squirrels = new RoomSquirrels(() => this.open().map((ws) => ({ ws, a: att(ws) })), send,ctx); // #1686: the shared squirrels and nuts (relay only, memory only, no KV)
@@ -398,7 +394,6 @@ export class PlayerRoom {
     this.paddock = new RoomPaddock(() => this.open().map((ws) => ({ ws, a: att(ws) })), send); // #1644: the shared pony paddock (relay only)
     this.awayMs = Number.isFinite(env?.AWAY_MS) && env.AWAY_MS > 0 ? env.AWAY_MS : AWAY.ms; // #2216 (AWAY_MS: tests / cloudflare/dev.mjs only)
     this.away = new AwayRoster([], this.awayMs); this.awayDirty = false;
-    this.snake=new RoomSnake(()=>this.open().map(ws=>({ws,a:att(ws)})),()=>this.tvs,send,row=>{if(env?.LUNDEN)this.gameWrites=this.gameWrites.then(()=>recordGame(env.LUNDEN,'ormstriden',row)).catch(()=>{});});
     ctx.blockConcurrencyWhile?.(async () => { this.pool = (await ctx.storage.get('pool')) ?? null; this.mus = (await ctx.storage.get('mus')) ?? null; this.away = new AwayRoster((await ctx.storage.get('away')) ?? [], this.awayMs);await this.cinema.load();for(const tv of this.tvs)await tv.load();await this.riverFish.load(); });
     if (typeof WebSocketRequestResponsePair === 'function') ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'q'));
   }
@@ -472,7 +467,7 @@ export class PlayerRoom {
     try { ws.close(code, reason); } catch { /* gone */ }
     if (a) this.broadcast({ t: 'x', i: a.i }, ws);
     this.things.leave(a); this.life.leave(a); this.picnic.leave(a);this.sharedFish.leave(a);this.poolTrim(ws); this.paddock.trim(ws, a); this.squirrels.trim(ws, a); this.riverFish.trim(ws, a); this.trails.leave(a?.i); this.graffiti.trim(this.open().filter((x) => x !== ws).length); this.roomTime.trim(this.open().filter((x) => x !== ws).length);
-    this.cinema.trim(ws);for(const tv of this.tvs)tv.trim(ws);this.snake.trim(ws);
+    this.cinema.trim(ws);for(const tv of this.tvs)tv.trim(ws);
     this.football.trim(ws,a);
     const cinemaSave=Promise.all([this.cinema.flush(),...this.tvs.map(tv=>tv.flush())]);this.ctx.waitUntil?.(cinemaSave);
   }
@@ -669,7 +664,7 @@ export class PlayerRoom {
     const cv = plain.startsWith('{"t":"cv"') ? cleanConversation(plain) : null;
     const scr = plain.startsWith('{"t":"scr"') ? cleanScreenFrame(plain) : null; // #2241: a computer game's picture for the onlookers
     const tm = plain.startsWith('{"t":"tm"') ? cleanTime(plain) : null; // #1774 (a malformed one is an ordinary, ignored state)
-    const talk = cleanTalk(plain), hello = !talk && cleanGreet(plain), toast = !talk && !hello && cleanToast(plain), sound = !talk && !hello && !toast && cleanSound(plain), react = !talk && !hello && !toast && !sound && cleanReact(plain), pool = !talk && !hello && !toast && !sound && !react && cleanPool(plain), mus = !talk && !hello && !toast && !sound && !react && !pool && cleanMusic(plain), cinema = !talk && !hello && !toast && !sound && !react && !pool && !mus && cleanCinema(plain), snake = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && cleanSnake(plain), paddock = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !snake && cleanPaddock(plain), sq = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !snake && !paddock && cleanSquirrels(plain), rf = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !snake && !paddock && !sq && cleanRiverFish(plain), shot = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !snake && !paddock && !sq && !rf && cleanShot(plain);
+    const talk = cleanTalk(plain), hello = !talk && cleanGreet(plain), toast = !talk && !hello && cleanToast(plain), sound = !talk && !hello && !toast && cleanSound(plain), react = !talk && !hello && !toast && !sound && cleanReact(plain), pool = !talk && !hello && !toast && !sound && !react && cleanPool(plain), mus = !talk && !hello && !toast && !sound && !react && !pool && cleanMusic(plain), cinema = !talk && !hello && !toast && !sound && !react && !pool && !mus && cleanCinema(plain), paddock = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && cleanPaddock(plain), sq = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && cleanSquirrels(plain), rf = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && !sq && cleanRiverFish(plain), shot = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && !sq && !rf && cleanShot(plain);
     if (falling) {
       const damage = fallDamage(falling.drop, falling.gap, COMBAT.lives);
       if (damage !== null) {
@@ -757,7 +752,6 @@ export class PlayerRoom {
     else if (mus) this.musCmd(ws, a, mus, now); // #1624
     else if(cinema){const screen=cinema.screen?this.tvs.find(tv=>tv.id===cinema.screen):this.cinema;screen?.handle(ws,a,cinema,now);}
     else if (scr) this.tvs.find((tv) => tv.id === scr.screen)?.relay(ws, a, scr, now); // #2241 (owner, app, viewers and rate checked there)
-    else if(snake)this.snake.handle(ws,a,snake,now);
     else if (paddock) this.paddock.handle(ws, a, paddock, now); // #1644
     else if(pc)await this.picnic.handle(ws,a,pc,now);
     else if(df)await this.sharedFish.handle(ws,a,df,now);
@@ -826,7 +820,6 @@ export class PlayerRoom {
       }
     }
     ws.serializeAttachment(a);
-    this.snake.trim();
     await this.picnic.flush();await this.squirrels.flush();await this.sharedFish.flush();await this.things.flush();await this.life.flush();await this.poolFlush();
     await this.cinema.flush();for(const tv of this.tvs)await tv.flush();
     if (lifeChanged) await this.scheduleRecovery();
@@ -908,7 +901,7 @@ export class PlayerRoom {
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch { /* already closed */ }
     if (a) { if (tok) this.goAway(ws, a, tok, Date.now()); else this.broadcast({ t: 'x', i: a.i }, ws); }
     this.things.leave(a); this.life.leave(a); this.picnic.leave(a);this.sharedFish.leave(a);this.poolTrim(ws); this.paddock.trim(ws, a); this.squirrels.trim(ws, a); this.riverFish.trim(ws, a); this.trails.leave(a?.i); this.graffiti.trim(this.open().filter((x) => x !== ws).length); this.roomTime.trim(this.open().filter((x) => x !== ws).length); await this.picnic.flush();await this.squirrels.flush();await this.sharedFish.flush();await this.poolFlush();
-    this.cinema.trim(ws);for(const tv of this.tvs)tv.trim(ws);this.snake.trim(ws);
+    this.cinema.trim(ws);for(const tv of this.tvs)tv.trim(ws);
     this.football.trim(ws,a);await this.cinema.flush();for(const tv of this.tvs)await tv.flush();
     await this.football.flush();
     await this.awayFlush();

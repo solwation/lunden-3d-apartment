@@ -8,8 +8,7 @@
 // stdin, one JSON per line: { "at": [x, y, z] }, { "power": [screen, true|false] }, { "claim": screen }, { "close": screen },
 //   { "app": [screen, app] }, { "start": screen } (a Klossar round, shared while we control), { "play": [screen, action] }
 //   (left / right / rotate / soft / hard), { "leave": 1 }
-//   #2695: { "meteors": screen } (a Meteoriter round with src/meteors.js, steered by a fixed pattern, shared with
-//   SCREEN_CODECS.meteors while we control), { "top": game } (GameBoards.refresh, forced) and { "submit": [game, result] }
+//   #2695: { "top": game } (GameBoards.refresh, forced) and { "submit": [game, result] }
 //   (GameBoards.submit with the web's own player id; the client's third argument is the Worker's http origin)
 // stdout, one JSON per line: { "welcome": id }; for each computer message { "screen", "k", "why", "q", "owner", "name",
 //   "power", "app", "owns", "notice" }; for each accepted picture { "scr", "n", "from", "frame": decodeBlocks(f) }; for each
@@ -43,7 +42,6 @@ const { CinemaPlayer } = await import('../../../src/cinemaplayer.js');
 const { COMPUTER_MEDIA, SCREEN_SHARE, computerViewer } = await import('../../../src/config.js');
 const { SCREEN_CODECS, ScreenFeed, cleanScreenRelay, frameDue, decodeBlocks } = await import('../../../src/screenshare.js');
 const { BlocksGame } = await import('../../../src/blocks.js');
-const { MeteorsGame } = await import('../../../src/meteors.js');
 const { GameBoards } = await import('../../../src/gameboards.js');
 
 const [url, name = 'Webb', http = ''] = process.argv.slice(2);
@@ -113,7 +111,6 @@ setInterval(() => {
   const now = performance.now();
   for (const [screen, s] of sessions) {
     if (!s.game || !s.player.owns || s.player.state?.app !== s.app || !s.player.state?.power) continue;
-    if (s.app === 'meteors') { s.t = (s.t ?? 0) + 3; const t = s.t; s.game.input = { left: t % 240 < 60, right: t % 240 >= 150 && t % 240 < 180, thrust: t % 120 < 30, fire: t % 20 < 2 }; }
     s.game.step(50);
     const f = SCREEN_CODECS[s.app].encode(s.game);
     if (!frameDue(s.shared, f, now, SCREEN_SHARE.hz)) continue;
@@ -130,7 +127,6 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   if (c.app) { const { player } = session(c.app[0]); if (player.owns) player.command('app', { app: c.app[1] }); }
   if (c.select) { const { player } = session(c.select[0]); if (player.owns) player.command('select', { v: c.select[1] }); } // #3221: CinemaPlayer.choose
   if (c.start) { const s = session(c.start); s.app = 'blocks'; s.game = new BlocksGame(); s.game.start(); s.shared = null; }
-  if (c.meteors) { const s = session(c.meteors); s.app = 'meteors'; s.t = 0; s.game = new MeteorsGame(); s.game.start(); s.shared = null; }
   if (c.top) { await boards.refresh(c.top, true); out({ top: c.top, rows: boards.top(c.top), global: boards.global(c.top) }); }
   if (c.submit) { await boards.submit(c.submit[0], c.submit[1]); out({ top: c.submit[0], rows: boards.top(c.submit[0]), global: boards.global(c.submit[0]) }); }
   if (c.play) { const g = session(c.play[0]).game; if (g) ({ left: () => g.move(-1), right: () => g.move(1), rotate: () => g.rotate(1), soft: () => g.down(true), hard: () => g.hard() })[c.play[1]]?.(); }

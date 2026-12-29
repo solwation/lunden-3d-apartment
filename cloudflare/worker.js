@@ -28,9 +28,9 @@ export { PlayerRoom };
 //                                  an anonymous post never strips the name of an existing row; equal points: named first)
 //   GET    /boards                → { lists: { <id>: [{ key, name, value, updated, avatar? }] } } alternative top lists (#1710, boards.js; DrawingRoom storage, not KV)
 //   POST   /boards                ← { id, name, c: { counter: n }, avatar? } the player's stats counters, <= 1 write per player per 30 s, rate-capped per counter
-//   GET    /games/:game           → [{ key, name, score, updated, avatar? }] the top 10 of ormstriden | klossar | meteoriter (#1577, games.js)
-//   POST   /games/:game           ← { id, name, score, ms, lines | wave, avatar? } klossar / meteoriter only: one best row per id and
-//                                  game, bounded by what the rules allow in ms (Ormstriden rows come from the players' room)
+//   GET    /games/:game           → [{ key, name, score, updated, avatar? }] the top 10 of klossar (#1577, games.js)
+//   POST   /games/:game           ← { id, name, score, ms, lines, avatar? } klossar only: one best row per id and
+//                                  game, bounded by what the rules allow in ms
 //   PUT    /presence/:id          ← { name, score } (name '' = anonymous) → { count, names, players, anon }; GET /presence the same without joining
 //   GET    /cinema/posters        → { day, items: [{ id, title, channel }], stale } the BIO's daily YouTube film posters (#1575, youtubesearch.js)
 //   GET    /playroom/posters      → { day, rooms: { hall, spel, biljard: [{ src, w, h, title, artist, licence, licenceUrl, page }] }, stale } the

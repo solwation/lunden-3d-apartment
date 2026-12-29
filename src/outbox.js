@@ -7,7 +7,7 @@
 //   1 'cosmetic'  a one-off that only shows something: a shot that missed (a without `to`), reaction (rx), sound (snd), toast (c),
 //                 greeting (g, a kiss / hug included), then a shot that hit (a with `to`) last within the tier (#667: never a hit before a miss).
 //   2 'action'    everything else: the player's own outcome (river fish rf on / off / c / sc, door dr, game time tm, squirrel take /
-//                 put / feed, pony pat, pool, music, cinema, snake, graffiti block gf). Kept while the queue stays below
+//                 put / feed, pony pat, pool, music, cinema, graffiti block gf). Kept while the queue stays below
 //                 GHOSTS.outboxHard; beyond that the oldest goes, a catch request (rf c / sc) only when nothing else is left.
 // The fall / consume claims (#1013 / #1014) are never dropped: they wait until the room answers and are removed by their owner.
 

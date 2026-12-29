@@ -1,6 +1,6 @@
 """The home computers as shared stations (#3024): the gaming desk's curved monitor (`pc-home`, Speldatorn) and Tilly's
 laptop on the vanity (`laptop-home`, Laptopen) get the clubhouse computers' BP_LundenLime (#2691, #2693): power, control,
-app choice (start page, Klossar, Meteoriter) and the controller's picture through the room, a local Klossar computer
+app choice (start page, Klossar, YouTube) and the controller's picture through the room, a local Klossar computer
 without it.
 
 The web (src/config.js COMPUTER_MEDIA.stations, src/furniture.js gamingdesk's `appScreen`, src/laptop.js `screen`) draws

@@ -315,19 +315,12 @@ verification is outstanding.
 #1593 adds a heap check: after a forced GC the JS heap may grow less than 40 MB over the Möblera aim sweep (it grew
 ~410 MB before lazy TriGrid tiles). CDP `HeapProfiler.collectGarbage` + `Runtime.getHeapUsage`, no extra flags needed.
 
-## Computer games and top lists (#1577)
+## Klossar and its top list (#3356)
 
-Scoped plan: game rules in `node --test tools/arcadegamestest.mjs` (bag, line clears, levels/gravity,
-rotation kicks, game over; inertia, wrap-around, splitting, lives, waves), Worker top lists in
-`node --test cloudflare/games.test.mjs` (one best row per player/game, separate lists, name cleaning,
-the *guess* limits, Ormstriden from the server arena without leaking the UUID) and one real-app run:
-`node tools/computergamestest.cjs GAME LOCAL_WORKER OUT` with a fresh `node cloudflare/dev.mjs PORT`.
-It starts Klossar on Speldatorn by keyboard, Ormstriden there until the server snake hits a wall, and
-Meteoriter on a playhouse computer with touch pads (a phone-sized touch page), checks each monitor
-uses the drawn game texture and that the result appears in the panel's global list and the Worker,
-then aborts `/games/**` and checks the local list keeps the round. In a sandbox without CDN access the
-script serves three.js from `~/.cache/three-0.170.0`; full-frame screenshots take minutes under
-software WebGL. Result images: `docs/verification/1577/`.
+Run `node --test tools/arcadegamestest.mjs cloudflare/cinema.test.mjs cloudflare/games.test.mjs`.
+With the web root served at GAME, run `tools/browsertest.sh node tools/computer3356.cjs GAME OUT`.
+Two Chromium contexts use the real monitor and controls over an in-process relay.
+Compare the player and spectator images and inspect the local score after a round.
 
 ## Onlookers see computer screens (#2241)
 
@@ -342,28 +335,6 @@ dropped without a strike; nothing stored) and one two-client run,
 identical once A's game is held still, B's main-scene draw calls equal its menu-screen count, B cannot start or
 steer, the bytes per second B receives over 10 s are printed, leaving the room stops both sending and drawing,
 and a film chosen by A on the computer and on the lounge TV is the same video for B. Side-by-side JPEGs.
-
-For Meteoriter (#2267), add `meteors` after OUT. Two isolated Chromium contexts use the same local Worker.
-The controller starts, moves and fires with the keyboard. The observer must receive the matching ship, shots,
-rocks and HUD, draw that snapshot on the monitor and have no local round or control. The test freezes the
-round to compare monitor pixels (less than 2% may differ after quantization).
-[Player and observer monitors](../verification/2267/meteoriter-monitor-a-b.jpg).
-
-## NES on the computers (#2237)
-
-Scoped plan: `node --test src/nes.test.mjs` (key map and touch profile, nothing loaded before start,
-one engine script and a retry after a failure, the real `lightcatch.nes` in the vendored jsnes moved by
-input, pause freezing and releasing buttons, catch-up bound, dispose freeing, no instance when left while
-loading), `node --test cloudflare/cinema.test.mjs cloudflare/games.test.mjs` (the room accepts the `nes`
-app id) and one real-app run, `node tools/nestest.cjs GAME FRESH_LOCAL_WORKER OUT` through
-`tools/browsertest.sh` with `node cloudflare/dev.mjs PORT`: the picker on Speldatorn, no `jsnes`/ROM request
-before Starta and only same-origin requests after it, keyboard input changing the ROM's RAM, the monitor
-texture showing the NES picture, a hidden-tab pause, Esc freeing the instance, the in-game frame cost
-(`NesGame.stats()`), and the touch pad on a phone-sized touch page. Result images: [`docs/verification/2237/`](https://github.com/solwation/lunden-3d-apartment/tree/74f4743e95421447ff334f39b1065d896140a51b/docs/verification/2237).
-
-For NES top lists (#2239), run `node --test src/nes.test.mjs tools/nesscoretest.mjs cloudflare/games.test.mjs tools/arcadegamestest.mjs`.
-The real-app round and second-client check use `tools/browsertest.sh node tools/nesleader2239browser.cjs GAME FRESH_LOCAL_WORKER OUT`.
-The [verification record](../verification/2239/README.md) describes the observed score and the cartridge coverage.
 
 ## Playhouse popcorn cart (#1567)
 
@@ -546,16 +517,9 @@ Original-only shared media gameplay, no public downstream import.
 
 ## Computer startup power (#1492)
 
-Scoped plan: eight server/arena cases using `node --test --test-isolation=none tools/snakearenatest.mjs cloudflare/snake.test.mjs` and
-`tools/computerpowertest.cjs GAME FRESH_LOCAL_WORKER OUT`. The real ComputerHub
-component covers all six stations: initially dark, passive presence stays off,
-explicit startup without a modal, subsequent app choice, shutdown/input cleanup
-and disconnected off material. The actual world route checks native E on the
-home PC and touch on the laptop/four clubhouse PCs. Server cases cover shared
-power snapshots, all-six off defaults, near-only startup, foreign-controller
-rejection and cleanup of game/video. No geometry counts or broad scene profiles.
-All scoped checks pass; evidence: `/tmp/power1492-fixedpose/result.json` (six native routes, no page errors). The first world attempt used a camera eye height from the ground floor after spawning upstairs and missed the PC; setting the floor-relative eye height before settling fixed the fixture. Existing broader computer-media fixtures now explicitly start stations and are not rerun as extra profiles.
-Original-only furnishings/gameplay; no public downstream import.
+Use `node --test cloudflare/cinema.test.mjs` for ownership and power.
+`COMPONENT_ONLY=1 tools/browsertest.sh node tools/computerpowertest.cjs GAME none OUT`
+checks all seven stations from dark start through power, app selection and shutdown.
 
 ## Shared computer clients (#1488)
 
@@ -565,35 +529,7 @@ Scoped checks: `tools/computerfurnituretest.mjs` with the pinned Three loader;
 two desks per wall, seat reach, finite geometry and clear central approach:
 84 parts/9,072 triangles, merged into the existing furniture batch, no new lights.
 
-Two actual app instances passed home-PC E, clubhouse touch, the same live
-arena across the two rooms, native arrow/touch headings, stationary avatar,
-physical monitor canvas, wall death/restart, real advancing YouTube frames on
-the monitor while the other computer retains its game, all four themed app
-selectors and refusal of a second controller. The complete two-client run passes with no page/shader exceptions. An earlier laptop camera
-missed its small screen after collision repositioning; the corrected pose aims
-after settling the player. A focused laptop continuation also passed native
-touch choice/join, pointer steering, disconnect/new identity, fresh control
-claim/rejoin and last-game cleanup, with no page/shader exceptions.
-Local evidence: `/tmp/computer-media-images/` (desktop/touch game, physical
-YouTube monitor, SPEL view and `laptop-result.json`). This is functional evidence
-under Chromium software rendering, not a hardware performance measurement.
-Historical PC/laptop HTML fixtures explicitly disable their shared session to
-retain coverage of local demo/arm fallback; the old clubhouse timing-game
-assertions are replaced by the dedicated shared-computer suite. Those broad
-legacy fixtures were adapted but not rerun for this scoped delivery.
-
-## Shared computer arena server (#1487)
-
-`node --test --test-isolation=none tools/snakearenatest.mjs cloudflare/snake.test.mjs`
-passes7cases: real food growth, bounded speed/turn, body collision/dropped food,
-larger/equal head collisions, walls/respawn/catch-up, bounded parsing, two
-connections across home/clubhouse, lock races/forgery, app/media transitions and
-disconnect/empty cleanup. `cloudflare/cinema.test.mjs` separately retains8passes.
-Run the cinema time-fixture in a separate process: both suites replace Date.now,
-so combining those files with process isolation disabled corrupts their clocks.
-The move-forgery fixture also keeps natural food away from the measured step;
-ordinary random food correctly grew length in the first assertion attempt.
-World screen/input and real two-browser game verification follow in #1488.
+Use the Klossar and onlooker checks above to verify playback on a second screen.
 
 ## Wall-wide cinema screen (#1415)
 
@@ -9065,19 +9001,10 @@ Images: `docs/verification/1447/`.
 
 ## Physical computer game (#1491)
 
-`tools/computerscreentest.cjs GAME LOCAL_WORKER OUT` opens actual Worlds on desktop
-and emulated touch. It uses all seven real screen meshes (Olof's desk, #1566), checks the absence of a
-modal/second arena canvas, native WASD and pointer steering on projected monitor
-points, unchanged avatar feet, restored camera and keyboard/touch exit. Two
-simultaneous stations share the arena; app switching removes only that snake and
-a second visitor cannot control an occupied computer. Screenshots use normal
-quality/shadows through the existing testMode full render. The placement helper
-waits for the actual clubhouse exit before positioning the laptop camera.
+Run `tools/computerscreentest.cjs GAME LOCAL_WORKER OUT` in Chromium for the
+physical monitors, keyboard and emulated touch. Check the restored camera,
+the player's position, and that only one visitor can control a station.
 
-Keep `tools/computerpowertest.cjs` for all seven power/session lifecycle paths and
-`tools/snakearenatest.mjs` / `cloudflare/snake.test.mjs` for authoritative rules
-and exclusive leases. This is Chromium emulation with a local Worker, not a
-physical phone test or a production multiplayer session. Gameplay is original-only.
 `tools/olofcomputertest.cjs GAME FRESH_LOCAL_WORKER OUT` (#1566) sits in the Batman chair with
 native E (desktop) and `#action` (touch), starts and plays Olofs dator while seated, checks the
 restored seated view and standing up, and that the gaming chair/bunk still reach Speldatorn.
@@ -9279,7 +9206,7 @@ uses actual private painters exposed only by the test's HTTP interceptor. Prepar
 `git show b9ed31bd:src/ao.js`, `src/furniture.js` and `src/frozenmealmodels.js` saved under their basenames.
 The test compares desktop/full byte-for-byte, then light at the original upload dimensions (mean
 per-channel error <2/255); it checks no upscaling, capped dimensions, original drawing coordinates,
-computer-menu/snake repaint, and actual Billys/Gorbys open/closed geometry, visibility and ray fingerprints.
+computer-menu/Klossar repaint, and actual Billys/Gorbys open/closed geometry, visibility and ray fingerprints.
 Its result image shows the three before/light pairs. No production-only test exports are added.
 
 Pair with the same `tools/phonememtest.cjs` start route before/after: iPhone UA, 844×390 touch/DPR3,
