@@ -7,9 +7,9 @@ med inredningen. När spelaren visar möblerna igen ska smutsen vara kvar.
 
 | Utsnitt med möblerna av | Windows före | Windows efter | Webb |
 | --- | --- | --- | --- |
-| Soffbord | ![Före vid bordet](before/ue/off-table.png) | ![Efter vid bordet](ue/off-table.png) | ![Webb vid bordet](web/off-table.png) |
-| Golv | ![Före på golvet](before/ue/off-floor.png) | ![Efter på golvet](ue/off-floor.png) | ![Webb på golvet](web/off-floor.png) |
-| Laddare | ![Före vid väggen](before/ue/off-dock.png) | ![Efter vid väggen](ue/off-dock.png) | ![Webb vid väggen](web/off-dock.png) |
+| Soffbord | ![Före vid bordet](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/57ae3b1452f57a37fd74ff927b5526e6ce94264b/docs/verification/3414/before/ue/off-table.png) | ![Efter vid bordet](ue/off-table.png) | ![Webb vid bordet](web/off-table.png) |
+| Golv | ![Före på golvet](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/57ae3b1452f57a37fd74ff927b5526e6ce94264b/docs/verification/3414/before/ue/off-floor.png) | ![Efter på golvet](ue/off-floor.png) | ![Webb på golvet](web/off-floor.png) |
+| Laddare | ![Före vid väggen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/57ae3b1452f57a37fd74ff927b5526e6ce94264b/docs/verification/3414/before/ue/off-dock.png) | ![Efter vid väggen](ue/off-dock.png) | ![Webb vid väggen](web/off-dock.png) |
 
 | Utsnitt | Windows på | Webb på | Windows på igen | Webb på igen |
 | --- | --- | --- | --- | --- |
