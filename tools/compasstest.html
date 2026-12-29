@@ -26,7 +26,7 @@ try {
  const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
  for(const width of [480,600,720,844,1280]) {
   f.width=width;await wait(50);C.update();const r=el.getBoundingClientRect();
-  const controls=['level','score','furniture-btn','stats-btn','mute','pause','terminal-btn'].map(id=>d.getElementById(id)).filter(e=>w.getComputedStyle(e).display!=='none');
+  const controls=['level','score','pause','terminal-btn'].map(id=>d.getElementById(id)).filter(e=>w.getComputedStyle(e).display!=='none');
   const right=d.getElementById('hud-top').getBoundingClientRect();
   check(Math.abs(r.height-right.height)<.1&&Math.abs(r.top-right.top)<.1&&Math.abs(right.left-r.right-4)<.1&&controls.every(e=>!overlap(r,e.getBoundingClientRect())),`${width}px touch view: shared-height compass directly beside shortcuts leaves all HUD controls clear`);
  }

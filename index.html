@@ -109,6 +109,7 @@
     .menu-btn.danger .btn-text b { color: #b82828; }
     .menu-btn.danger:hover { background: #faeded; border-color: #e8b0b0; }
     .menu-btn[hidden] { display: none; }
+    #settings-dialog [data-welcome-runtime] > .menu-btn + .menu-btn { margin-top: 6px; }
     #instructions {
       background: #eef3f6; border: 1px solid #cddae1; border-radius: 8px; padding: 12px 14px; margin: 4px 0 8px;
       max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
@@ -193,12 +194,10 @@
     body.phone .card .qr { display: none; } /* already on a phone (#193) */
     .touch-only { display: none; }
     body.touch .touch-only { display: block; opacity: 0.55; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
-    body.touch .touch-only:active, body.touch #choices button:active, body.touch #mute:active { opacity: 0.9; }
+    body.touch .touch-only:active, body.touch #choices button:active { opacity: 0.9; }
     body.touch #choices button { opacity: 0.65; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
-    body.touch #mute { opacity: 0.55; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
     #action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(32px + var(--sb)); touch-action: manipulation; padding: 16px 22px; border: 0; border-radius: 40px; background: var(--accent); color: #fff; font: 600 16px system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
     #action[hidden] { display: none; }
-    #mute { position: fixed; right: calc(16px + var(--sr)); bottom: calc(16px + var(--sb)); width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--panel); font-size: 18px; }
     #update, #gl-lost { position: fixed; top: calc(16px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 10; width: max-content; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); box-sizing: border-box; background: var(--ink); color: #fff; padding: 10px 10px 10px 16px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.3); font-size: 15px; }
     #update[hidden], #gl-lost[hidden] { display: none; }
     #reloaded, #countdown { position: fixed; top: calc(16px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 10; pointer-events: none; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.3); font-size: 15px; opacity: 1; transition: opacity .6s; }
@@ -1325,6 +1324,20 @@
       <p data-welcome-pending class="welcome-settings-note">Läs gärna kontrollerna medan Lunden laddar. Övriga inställningar blir tillgängliga när besöket är redo.</p>
       <div class="menu-options">
         <div data-welcome-runtime hidden>
+        <!-- #3407: these three were buttons in the game view's top right corner; only Paus is left there -->
+        <div class="menu-section-title">Statistik, ljud och möbler</div>
+        <button id="stats-btn" class="menu-btn" type="button">
+          <span class="btn-text"><b>Statistik</b><span class="btn-desc">Visa poäng, besökta rum och allt du har gjort.</span></span>
+          <span class="btn-icon" aria-hidden="true">📊</span>
+        </button>
+        <button id="mute" class="menu-btn" type="button" aria-pressed="true">
+          <span class="btn-text"><b>Ljud: PÅ</b><span class="btn-desc">Stäng av eller slå på spelets ljud.</span></span>
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+        </button>
+        <button id="furniture-btn" class="menu-btn" type="button" aria-pressed="true">
+          <span class="btn-text"><b>Möbler och prylar: PÅ</b><span class="btn-desc">Stäng av för att se den tomma lägenheten.</span></span>
+          <span class="btn-icon" aria-hidden="true">🛋️</span>
+        </button>
         <div class="menu-section-title">Chatt och touch</div>
         <button id="menu-chat-setting" class="menu-btn" type="button" aria-pressed="true">
           <span class="btn-text"><b>Visa chat: PÅ</b><span class="btn-desc">Visa meddelanden och pratbubblor från andra spelare.</span></span>
@@ -1378,7 +1391,7 @@
             <span>🕸</span><span>med Spindelmannendräkten på: skjut nät, det drar dig dit (joysticken klättrar på ytterväggar)</span>
             <span>Hoppknappen</span><span>med Spindelmannendräkten på: högt hopp, släpp väggen eller nätet</span>
             <span>📏</span><span>mät: sätt en punkt där krysset pekar, sedan nästa</span>
-            <span>📊</span><span>visa/dölj statistiken</span>
+            <span>Statistik, ljud och möbler</span><span>i pausmenyn under Inställningar</span>
             <span>&gt;_</span><span>öppna konsolen (i poängbrickan)</span>
             <span>Anpassa touchknappar</span><span>i pausmenyn: dra knapparna och spaken dit du vill, ändra storlek och genomskinlighet, spegla för vänsterhänta</span>
           </div>
@@ -1923,6 +1936,16 @@
       </div>
     </div>
   </div>
+  <!-- outside #hud, which is hidden while paused: also opened from the settings (#3407) -->
+    <div id="stats" aria-live="off" hidden>
+      <div class="stats-header">
+        <h2>Statistik &amp; resultat</h2>
+        <div class="stats-header-acts">
+          <button id="stats-close" aria-label="Stäng" class="dialog-close">✕</button>
+        </div>
+      </div>
+      <div id="stats-body"></div>
+    </div>
   <div id="hud" hidden>
     <section id="gym-effort" hidden aria-label="Träning på utegymmet">
       <strong data-gym-title aria-live="polite"></strong>
@@ -1938,15 +1961,6 @@
       <small class="keyboard-hint">E: välj / placera · R: vrid · hjul / PgUp / PgDn: taklampans höjd · X: avbryt · §: meny · Esc: klart<span id="rearrange-variant-hint" hidden> · V: byt form</span></small>
     </div>
     <div id="crosshair"></div>
-    <div id="stats" aria-live="off" hidden>
-      <div class="stats-header">
-        <h2>Statistik &amp; resultat</h2>
-        <div class="stats-header-acts">
-          <button id="stats-close" aria-label="Stäng" class="dialog-close">✕</button>
-        </div>
-      </div>
-      <div id="stats-body"></div>
-    </div>
     <div id="badges" aria-live="polite"></div>
     <div id="score" aria-live="off" title="Poäng"><span id="presence" aria-label="Besökare online"></span></div>
     <div id="measure" hidden></div>
@@ -1997,10 +2011,7 @@
       <span class="compass-letter" style="--cardinal:180deg" aria-hidden="true">S</span>
       <span class="compass-letter" style="--cardinal:270deg" aria-hidden="true">V</span>
     </div>
-    <div id="hud-top" role="group" aria-label="Snabbknappar">
-      <button id="furniture-btn" class="touch-only" aria-label="Möbler och prylar av/på">🛋</button>
-      <button id="stats-btn" class="touch-only" aria-label="Statistik">📊</button>
-      <button id="mute" aria-label="Stäng av ljud">🔊</button>
+    <div id="hud-top" role="group" aria-label="Paus">
       <button id="pause" class="touch-only" aria-label="Paus">❚❚</button>
     </div>
     </div>

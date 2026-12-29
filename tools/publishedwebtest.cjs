@@ -114,14 +114,14 @@ async function visit(restart) {
     finally { if (phone) await touch('touchEnd'); else await page.keyboard.up('w'); }
     await page.waitForTimeout(600);
     record('sound',await page.evaluate(() => { clearInterval(sampleWalk); return {...readMeter(), walkPeak}; }));
-    const mute = () => phone ? press('#mute') : page.keyboard.press('m');
+    const mute = () => phone ? page.evaluate(() => document.getElementById('mute').click()) /* #3407: a row in the settings */ : page.keyboard.press('m');
     // A gain reading during a ramp or between footsteps does not prove a settled level.
     // Check the actual mute switch and HUD independently from signal during the walk.
     await mute();
-    await page.waitForFunction(() => probeAudio.isMuted() && document.querySelector('#mute').getAttribute('aria-label')==='Slå på ljud', null, {polling:100});
+    await page.waitForFunction(() => probeAudio.isMuted() && document.querySelector('#mute').getAttribute('aria-pressed')==='false', null, {polling:100});
     record('muted', await page.evaluate(() => readMeter()));
     await mute();
-    await page.waitForFunction(() => !probeAudio.isMuted() && document.querySelector('#mute').getAttribute('aria-label')==='Stäng av ljud', null, {polling:100});
+    await page.waitForFunction(() => !probeAudio.isMuted() && document.querySelector('#mute').getAttribute('aria-pressed')==='true', null, {polling:100});
     record('unmuted', await page.evaluate(() => readMeter()));
     if (phone) {
       await touch('touchStart',555,190); await touch('touchMove',600,190); await touch('touchEnd');
@@ -130,7 +130,7 @@ async function visit(restart) {
     if (!phone && Math.abs((await page.evaluate(pose)).yaw-start.yaw)<0.01) await page.mouse.move(700,360);
     await page.waitForTimeout(700);
     await shot('walk');
-    if (phone) await press('#stats-btn'); else await page.keyboard.down('Tab');
+    if (phone) await page.evaluate(() => document.getElementById('stats-btn').click()); else await page.keyboard.down('Tab');
     await page.waitForSelector('#stats');
     await page.locator('#stats-body .stat-row').filter({hasText:'👣 Steg'}).scrollIntoViewIfNeeded();
     record('statsView', {stepRow:await page.locator('#stats-body .stat-row').filter({hasText:'👣 Steg'}).innerText()});

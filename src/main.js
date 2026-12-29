@@ -54,7 +54,7 @@ import { addSceneShadowTiles, installShadowTiles } from './shadowtiles.js';
 import { addSceneCarLods, updateCarLods, carLodState } from './viewlod.js';
 import { loadBeerShelf } from './beershelfdata.js';
 import { BeerShelf } from './beershelf.js';
-import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setWeatherIcon, formatTemp } from './hudicons.js';
+import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setMenuSwitch, setWeatherIcon, formatTemp } from './hudicons.js';
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
@@ -2274,9 +2274,7 @@ const standBtn = document.getElementById('stand-btn'); // touch, sitting with so
 standBtn.addEventListener('click', () => { if (rest.active || player.riding) standUp(); });
 const muteBtn = document.getElementById('mute');
 function updateMute(m = isMuted()) {
-  setIcon(muteBtn,m?'volume-off':'volume',m?'Slå på ljud':'Stäng av ljud');
-  setPressed(muteBtn,m);
-  muteBtn.setAttribute('aria-label', m ? 'Slå på ljud' : 'Stäng av ljud');
+  setMenuSwitch(muteBtn, 'Ljud', !m);
 }
 muteBtn.addEventListener('click', () => updateMute(toggleMuted()));
 updateMute();
@@ -2497,7 +2495,7 @@ function updateFocus() {
     powerBtn.hidden=turnBtn.hidden=standBtn.hidden=true;actionBtn.hidden=!touch.enabled;actionBtn.textContent='Avsluta träningen';
     promptEl.hidden=true;interactionOutline.update(null);return;
   }
-  setPressed(document.getElementById('furniture-btn'),world.furnitureOn);
+  setMenuSwitch(document.getElementById('furniture-btn'), 'Möbler och prylar', world.furnitureOn);
   setPressed(document.getElementById('measure-btn'),measure.active);
   setPressed(document.getElementById('crouch-btn'),player.crouch);
   if (measure.active) {
@@ -2834,7 +2832,7 @@ function toggleFurniture(on = !world.furnitureOn) {
   if (rest.active) standUp(); // the seat is about to vanish
   if (!on) breaker.reset(); // whatever was shot to pieces is whole and home again (#263)
   world.setFurniture(on);
-  setPressed(document.getElementById('furniture-btn'),on);
+  setMenuSwitch(document.getElementById('furniture-btn'), 'Möbler och prylar', on);
   if (!on) beer.show(false); else beer.show(beer.out); // the beer only once served (setFurniture showed it)
   if (!on) { // whatever is in the hand, or put down somewhere, goes home first (#102)
     heldItem()?.putBack(); toys.darts.hide();
@@ -3924,6 +3922,7 @@ const statsPanel = new StatsPanel({ el: statsEl, body: statsBody, render: () => 
   },
   closed: () => {
     statsOpen = false;
+    if (!document.getElementById('settings-dialog').hidden) { document.getElementById('stats-btn').focus({ preventScroll: true }); return; } // #3407: opened from the settings: back to its row
     if (statsFreed && !touch.enabled) { armEl.hidden = false; armEl.focus({ preventScroll: true }); }
   },
 });
