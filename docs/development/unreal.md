@@ -3502,6 +3502,9 @@ ports the day, the selection and the goal and reward rules for the active local 
   with the cursor and the keys (`SetInputMode_UIOnlyEx`), and closing gives the game back. A held E's key repeats do not
   close it. Because `build_coffee.py` keeps the coffee level's hash in its stamp, `build_task_note.py` writes the new hash
   there after placing the note, so the next sync does not copy the level afresh.
+  When the player hides loose items, `furniture_kitchen.py` disables the three actors tagged `task-note` and
+  leaves the fixed cupboard grip usable. On the web the sheet itself is the pick target, so `shown` checks
+  its own visibility and `use` rejects a stale target after the switch. See the [door and restart checks](../verification/3415/README.md).
 - **Tips På/Av (#2888).** The row "Tips:" and a button På (blue) / Av (`ToggleHints` → `SetHints`, `HintsOn`): the web's
   `lunden.taskHints`, per player, kept in the record (`HintsOff`; a record from before has the tips on).
 - **Hidden tasks (#2888).** `Read()` is `TasksManager.read`: the hidden tasks without a discovery event (today the hall,

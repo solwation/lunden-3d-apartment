@@ -1,0 +1,78 @@
+[
+  {
+    "phase": "start",
+    "point": [
+      4.949600166807864,
+      1.8900000000000001,
+      1.15287539080471
+    ],
+    "eye": [
+      5.1712,
+      1.62,
+      2.0023575937709417
+    ],
+    "visible": true,
+    "focus": "taskNote",
+    "modal": true,
+    "open": true,
+    "furniture": true,
+    "preference": null
+  },
+  {
+    "phase": "off",
+    "point": [
+      4.949600166807864,
+      1.8900000000000001,
+      1.15287539080471
+    ],
+    "eye": [
+      5.1712,
+      1.62,
+      2.0023575937709417
+    ],
+    "visible": false,
+    "focus": "appliance",
+    "modal": false,
+    "open": false,
+    "furniture": false,
+    "preference": "0"
+  },
+  {
+    "phase": "restart",
+    "point": [
+      4.949600166807864,
+      1.8900000000000001,
+      1.15287539080471
+    ],
+    "eye": [
+      5.1712,
+      1.62,
+      2.0023575937709417
+    ],
+    "visible": false,
+    "focus": "appliance",
+    "modal": false,
+    "open": false,
+    "furniture": false,
+    "preference": "0"
+  },
+  {
+    "phase": "on",
+    "point": [
+      4.949600166807864,
+      1.8900000000000001,
+      1.15287539080471
+    ],
+    "eye": [
+      5.1712,
+      1.62,
+      2.0023575937709417
+    ],
+    "visible": true,
+    "focus": "taskNote",
+    "modal": true,
+    "open": true,
+    "furniture": true,
+    "preference": "1"
+  }
+]

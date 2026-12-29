@@ -230,6 +230,11 @@ def build(bp):
     me = bp.generated_class().get_path_name()
     kitchen_parts(g, p["Hidden"])
     g.branch(p["Hidden"])
+    # The task card, its use target and its pick box ride on the fixed
+    # cupboard door. Leave the door and its own grip usable (#3415).
+    notes = side(g)
+    piece, _, _ = notes.loop(notes.pure(G + "GetAllActorsWithTag", result="OutActors", Tag="task-note"))
+    notes.run(me + ":DisableFurnitureActor", Thing=piece)
     held_item(g)
     placements(g)
     hob_reset(g)

@@ -1837,6 +1837,7 @@ pauseBtn.addEventListener('click', () => {
 /** Are all the object's parents visible? (Its own flag is ignored: invisible pick helpers on taps and
  * mirrors are meant to be hit; what F hides is a parent group.) */
 function shown(o) {
+  if (o === taskCard.object && !o.visible) return false; // the sheet itself is the pick target on the fixed cupboard door (#3415)
   if (o.userData.seasonHidden) return false; // a loose thing on furniture the Christmas tree hides (#571)
   for (let p = o.parent; p; p = p.parent) if (!p.visible) return false;
   return true;
@@ -2128,6 +2129,7 @@ function leavePlayroom() {
 
 /** E / the action button on what you look at: doors toggle, the note opens. */
 function use(thing) {
+  if (thing === taskCard && !taskCard.object.visible) return; // focus can predate the furniture switch
   if (slideRide.active) { slideRide.cancel(); return; }
   if (thing.kind === 'football') { thing.toggle(); return; }
   if (thing.kind === 'outdoorGym') {if(!thing.blocked){sitOrLie(thing);}return;}
