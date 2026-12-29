@@ -95,6 +95,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Held": pp.INT, "HeldActor": ACTOR, "HeldBox": ACTOR, "HomeLocation": pp.array(pp.VEC),
              "HomeRotation": pp.array(pp.ROT), "HomeKnown": pp.array(pp.BOOL), "Eye": pp.VEC, "Ahead": pp.VEC, "HitDistance": pp.REAL,
              "HitActor": ACTOR, "SpotDistance": pp.REAL, "Spot": pp.VEC, "SpotTop": pp.INT, "LastUse": pp.REAL,
+             "FurnitureMask": pp.array(pp.NAME), "FurnitureExtras": pp.array(ACTOR), "FurnitureUpdates": pp.array(ACTOR), "FurnitureInvisible": pp.array(ACTOR),
              "HomeReady": pp.BOOL, "HomeProfile": inventory.STRING,
              "SlotItems": pp.array(pp.INT), "EmptySlots": pp.array(pp.INT), "ActiveSlot": pp.INT,
              "SlotActors": pp.array(ACTOR), "SlotBoxes": pp.array(ACTOR), "TakeSlot": pp.INT, "ReleaseItem": pp.INT,
@@ -107,7 +108,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
               pad_input.FUNCTION) + binoculars_hand.FUNCTIONS + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_tops.FUNCTIONS + hand_place.FUNCTIONS
-             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + santa_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp",))
+             + hall_hand.FUNCTIONS + secretary_hand.FUNCTIONS + santa_hand.FUNCTIONS + laundry_hand.FUNCTIONS + cue_hand.FUNCTIONS + tv_hand.FUNCTIONS + waste_hand.FUNCTIONS + squirrel_nut_hand.FUNCTIONS + hand_bite.FUNCTIONS + ("CleanUp", "ReturnRiverItems"))
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -414,7 +415,21 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
           bSweep=False, bTeleport=True)
     g.run("Actor:SetActorEnableCollision", target=g.get("HeldBox"), bNewActorEnableCollision=True)
     g.set("ReleaseItem", g.get("Held"))
+    if santa:
+        # #3409: ChristmasGift.placeAt makes the last placement the destination
+        # of putBack. Give already set the initial floor pose for a new parcel.
+        onward = g.named("Utilities|FlowControl|Sequence")
+        g.step(onward, exec_out="then_1")
+        gift = g.fork(pp.out(onward, "then_0"), g.y + 400)
+        gift.branch(gift.op("Not_PreBool", A=p["Returned"]))
+        index = gift.get("ReleaseItem")
+        gift.branch(gift.op("GreaterEqual_IntInt", A=index, B=0))
+        name = gift.pure("KismetStringLibrary:Conv_NameToString", InName=gift.item(gift.get("ItemTags"), index))
+        gift.branch(gift.pure("KismetStringLibrary:StartsWith", SourceString=name, InPrefix=santa_hand.ITEM))
+        put(gift, "HomeLocation", index, p["Location"])
+        put(gift, "HomeRotation", index, p["Rotation"])
     g.set("Held", -1)
+    inventory.hide_released(g, me)
     put(g, "SlotItems", g.get("ActiveSlot"), -1)
     g.set("InventoryDirty", True)
     g.run(me + ":RememberHome", Placed=True, Index=g.get("ReleaseItem"), Thing=g.get("HeldActor"), Returned=p["Returned"])
@@ -439,6 +454,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         oven_refresh(h, oven, h.get("HeldActor"))
 
     hand_stores.build_put(bp, me)
+    fishing_hand.return_river_items(bp, me, fish)
 
     # TryFlashlightClick() -> Used (after Release: #2685 releases a shot basketball)
     g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
@@ -724,6 +740,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     pp.link(other_aim, pp.inp(onward, "execute"))
     pp.link(no_slot, pp.inp(onward, "execute"))
     h = h.fork(pp.out(onward, "then"), 1080)
+    if fish:
+        fishing_hand.guard_pick(h)
     taken = h.pure(me + ":TryTake", result="Targeted")
     place = h.branch(taken)
     acted(h)

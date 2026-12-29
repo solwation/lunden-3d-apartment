@@ -59,6 +59,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import build_boards  # noqa: E402
 import menu_look  # noqa: E402
+import furniture_visibility  # noqa: E402
 from build_pilot_doors import DOOR, interaction_target  # noqa: E402
 from privacy_content import windows_privacy  # noqa: E402
 
@@ -1749,7 +1750,9 @@ def menu(extensions, privacy, help_spec):
     look.stage("Root")
     look.main_page(help_spec["intro"], extensions["menuButtons"])  # #2716: the web's texts (src/main.js showMenu)
     look.dialogs()
-    look.settings_page(extensions["menuButtons"], extensions["volumes"], SENSITIVITY, QUALITY_NAMES, FPS_TARGETS)
+    furniture = {"name": "Furniture", "label": "Möbler och prylar", "desc": "Visa eller dölj lös inredning i bostaden",
+                 "place": "settings", "section": "play", "icon": "look"}
+    look.settings_page([*extensions["menuButtons"], furniture], extensions["volumes"], SENSITIVITY, QUALITY_NAMES, FPS_TARGETS)
     look.privacy_page(privacy)
     look.controls_page(help_spec["page"], help_spec["rows"])
     root.set_visibility(u.SlateVisibility.VISIBLE)
@@ -1762,7 +1765,7 @@ def menu(extensions, privacy, help_spec):
     style = BP.get_struct_type(u.ButtonStyle.static_struct())
     variables(wbp, {"Hud": BP.get_object_reference_type(hud_bp.generated_class()), "IsOpen": BOOL, "IsStart": BOOL, "KeyNav": BOOL,
                     "LastFocus": BP.get_object_reference_type(u.Widget.static_class()), "MoreOpen": BOOL, "ReturnPage": INT, "SegmentOn": style, "SegmentOff": style,
-                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES})
+                    "Extension": BP.get_object_reference_type(u.UserWidget.static_class()), **build_boards.VARIABLES, **furniture_visibility.variables()})
     me = class_path(MENU)
     lib = class_path(LIBRARY)
     save_lib = class_path(SAVE_LIBRARY)
@@ -1799,7 +1802,7 @@ def menu(extensions, privacy, help_spec):
     target_buttons = [f"BtnTarget{fps}" for fps in FPS_TARGETS]
     window_buttons = ["BtnWindow0", "BtnWindow1"]  # #3136 Skärm: Helskärm, Fönster
     focus_ring(wbp, tree, ["BtnPlay", "BtnSettings", "BtnMore", *("Ext" + row["name"] for row in extensions["menuButtons"]), "BtnQuit", "NameBox",
-                           "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, *window_buttons, "BtnResolution", "BtnFps", "SensSlider", "BtnInvert", "BtnMute",
+                           "ExtFurniture", "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, *window_buttons, "BtnResolution", "BtnFps", "SensSlider", "BtnInvert", "BtnMute",
                            *(f"VolumeSlider{i}" for i in range(len(extensions["volumes"]))), "BtnControls", "BtnBack", "BtnPrivacyBack", "BtnControlsBack"])
     button_ref = BP.get_object_reference_type(u.Button.static_class())
 
@@ -1917,6 +1920,7 @@ def menu(extensions, privacy, help_spec):
     sens = g.pure("KismetMathLibrary:FClamp", Value=read_number(g, "mouse.sensitivity", "1.0"), Min=SENSITIVITY[0], Max=SENSITIVITY[1])
     set_label(g, "SensLabel", concat(g, "Musens känslighet: ", number_text(g, sens, 2), "×"))
     g.run("/Script/UMG.Slider:SetValue", target=g.get("SensSlider"), InValue=sens)
+    set_label(g, "ExtFurnitureLabel", select_string(g, g.get("FurnitureOff"), "Möbler och prylar: AV", "Möbler och prylar: PÅ"))
     set_label(g, "BtnInvertLabel", concat(g, "Invertera musens höjdled: ", on_off(g, read_flag(g, "mouse.invertY", False))))
     set_label(g, "BtnMuteLabel", select_string(g, read_flag(g, "audio.muted", False), "Ljud: AV", "Ljud: PÅ"))
     for i, row in enumerate(extensions["volumes"]):
@@ -1974,6 +1978,12 @@ def menu(extensions, privacy, help_spec):
     g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_GameOnly", PlayerController=owner(g), bFlushInput=True)
     g.set("bShowMouseCursor", False, owner="/Script/Engine.PlayerController", target=owner(g))
     g.set("IsOpen", False)
+    # A paused viewport may consume a camera cut without updating its temporal
+    # history. Invalidate once on resume, only after an accepted furniture change.
+    g.branch(g.get("FurnitureCameraCut"))
+    g.set("FurnitureCameraCut", False)
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    g.run("PlayerCameraManager:SetGameCameraCutThisFrame", target=camera)
 
     g, _, _ = function(wbp, "ShowSettings")
     g.run(me + ":RefreshLabels")
@@ -2123,6 +2133,8 @@ def menu(extensions, privacy, help_spec):
     g.run(hud_class + ":Refresh", target=g.get("Hud"))
     g.run(me + ":RefreshLabels")
 
+    furniture_visibility.build(wbp, me, lib, save_lib)
+
     g, _, _ = function(wbp, "ToggleInvert")
     store(g, "mouse.invertY", select_string(g, read_flag(g, "mouse.invertY", False), "false", "true"))
     g.run(lib + ":ApplyMouse", Controller=owner(g))
@@ -2262,7 +2274,7 @@ def menu(extensions, privacy, help_spec):
               *((name, "KismetSystemLibrary:LaunchURL", {"URL": url}) for name, url in LINKS.items()),
               ("BtnResolution", me + ":CycleResolution", {}),
               ("BtnFps", me + ":ToggleFps", {}), ("BtnMute", me + ":ToggleMute", {}),
-              ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
+              ("ExtFurniture", me + ":ToggleFurniture", {}), ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
     clicks.append(("BtnPrivacyBack", me + ":ClosePrivacy", {}))
     clicks.extend((("BtnControls", me + ":ShowControls", {}), ("BtnControlsBack", me + ":CloseControls", {})))
     for row in extensions["menuButtons"]:
@@ -2292,6 +2304,7 @@ def menu(extensions, privacy, help_spec):
     default = u.get_default_object(wbp.generated_class())
     for name, value_ in zip(("SegmentOn", "SegmentOff"), menu_look.segment_styles(), strict=True):
         default.set_editor_property(name, value_)
+    furniture_visibility.defaults(default)
     build_boards.use_table(wbp)
     return wbp
 
@@ -2330,6 +2343,7 @@ def component(hud_bp, menu_bp):
 
     # CheckMouse(): gives a newly possessed pawn the mouse settings (timer target)
     g, _, _ = function(bp, "CheckMouse")
+    g.run(menu_class + ":CheckFurniture", target=g.get("Menu"))
     g.run(lib + ":SyncWindowChoice", Watch=True)  # #3136: F11 / Alt+Enter while playing update the saved Skärm choice
     pc = controller(g)
     pawn = g.pure("Controller:K2_GetPawn", target=pc)
@@ -2454,6 +2468,13 @@ def main(argv):
     spec = hashlib.sha256(json.dumps({"values": values, "extensions": extensions, "privacy": privacy, "help": help_spec,
                                       "script": Path(__file__).read_text(encoding="utf-8"),
                                       "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8"),
+                                      "furniture": Path(furniture_visibility.__file__).read_text(encoding="utf-8"),
+                                      "boxes": Path(furniture_visibility.furniture_boxes.__file__).read_text(encoding="utf-8"),
+                                      "items": Path(furniture_visibility.furniture_items.__file__).read_text(encoding="utf-8"),
+                                      "media": Path(furniture_visibility.furniture_media.__file__).read_text(encoding="utf-8"),
+                                      "kitchen": Path(furniture_visibility.furniture_kitchen.__file__).read_text(encoding="utf-8"),
+                                      "interrupt": Path(furniture_visibility.furniture_interrupt.__file__).read_text(encoding="utf-8"),
+                                      "nodes": furniture_visibility.MANIFEST.read_text(encoding="utf-8"),
                                       "boards": Path(build_boards.__file__).read_text(encoding="utf-8"),
                                       "look": {f.name: hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in menu_look.files()}
                                       }, sort_keys=True).encode()).hexdigest()

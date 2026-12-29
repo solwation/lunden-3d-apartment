@@ -138,6 +138,12 @@ def pick_graph(bp, me, name, taken):
                                    B=g.op("LessEqual_DoubleDouble", A=along, B=g.get("MaxAlong"))),
               B=g.op("Less_DoubleDouble", A=across, B=g.get("BestDistance")))
     g.branch(ok)
+    # #3409: PickSpot and PickTaken both use geometric aim points, even when the
+    # mesh and its collision were hidden. Retain the outdoor and later appended seats.
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    off = g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")
+    loose = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("LooseSpots"), ItemToFind=index)
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=off, B=loose)))
     held = spot_taken(g, me, index)
     g.branch(held if taken else g.op("Not_PreBool", A=held))
     g.set("BestIndex", index)
@@ -148,7 +154,7 @@ def pick_graph(bp, me, name, taken):
 
 def taken_spots(bp, me, spots):
     """#3116: TakenSpots, PickSpot / PickTaken, PickBlocked and SetTaken (see the module notes)."""
-    pp.variables(bp, {"TakenSpots": pp.array(pp.INT), "BlockedText": pp.STRING, "TakenItem": pp.STRING, "AllTaken": pp.BOOL})
+    pp.variables(bp, {"LooseSpots": pp.array(pp.INT), "TakenSpots": pp.array(pp.INT), "BlockedText": pp.STRING, "TakenItem": pp.STRING, "AllTaken": pp.BOOL})
     hinge = u.load_class(None, DOOR)
     pp.variables(bp, {"LidSpots": pp.array(pp.INT), "LidTags": pp.array(pp.NAME), "LidTexts": pp.array(pp.STRING),
                       "CachedSeatLid": pp.BP.get_object_reference_type(hinge)})
@@ -184,6 +190,7 @@ def taken_spots(bp, me, spots):
     g.fork(free, 300).run("KismetArrayLibrary:Array_RemoveItem", TargetArray=g.get("TakenSpots"), Item=p["Index"])
     pp.BP.compile_blueprint(bp)
     defaults = u.get_default_object(bp.generated_class())
+    defaults.set_editor_property("LooseSpots", [i for i, s in enumerate(spots) if not s.get("outdoor")])
     defaults.set_editor_property("BlockedText", BLOCKED_TEXT)
     gated = [(i, s["blocked"]) for i, s in enumerate(spots) if s.get("blocked")]
     defaults.set_editor_property("LidSpots", [i for i, _ in gated])

@@ -398,6 +398,7 @@ def keys_function(bp, me, C):
     # nothing for us unless the hand is empty and the game takes input, near the table or with a flute in the hand
     g.set("Hint", "")
     g.set("Claim", False)
+    g.branch(g.op("Not_PreBool", A=g.get("FurnitureOff")))
     g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=False)
     g.branch(g.op("Less_IntInt", A=g.get("Held", HAND, hand), B=0))
     g.branch(pp.out(g.node_of(me + "FluteAllowed"), "Allowed"))
@@ -480,8 +481,9 @@ def show_function(bp, C):
     state = g.item(g.get("FluteState"), i)
     held = g.op("EqualEqual_IntInt", A=state, B=1)
     placed = g.op("EqualEqual_IntInt", A=state, B=2)
-    shown = local_value(g, "Shown", pp.BOOL, g.op("BooleanOR", A=g.op("BooleanOR", A=held, B=placed),
-                                                  B=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=state, B=0), B=g.get("GlassesOut"))))
+    decor = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=state, B=0), B=g.get("GlassesOut"))
+    visible = g.op("BooleanOR", A=g.op("BooleanOR", A=held, B=placed), B=decor)
+    shown = local_value(g, "Shown", pp.BOOL, g.op("BooleanAND", A=visible, B=g.op("Not_PreBool", A=g.get("FurnitureOff"))))
     where = g.op("SelectVector", A=hand, B=g.op("SelectVector", A=g.item(g.get("FlutePos"), i), B=g.item(g.get("Places"), i), bPickA=placed), bPickA=held)
     rest = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("SelectFloat", A=g.item(g.get("FluteYaw"), i), B=0, bPickA=placed))
     turn = g.op("SelectRotator", A=turned, B=rest, bPickA=held)

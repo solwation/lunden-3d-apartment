@@ -545,7 +545,7 @@ function glbBase64(buffer) {
 
 /** Builds the world and returns { glbs: {name: base64}, measurements, report }. `zones`: ids to export. */
 
-export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null } = {}) {
+export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null, furnitureOnly = false } = {}) {
   const plan = await fetch(new URL('../../data/plan.json', import.meta.url)).then((r) => r.json());
   const planCopy = JSON.parse(JSON.stringify(plan)); // buildWorld applies CABINET_FIXES to the plan it gets
   // ---- the synchronous part: build, then collect everything before any await ----
@@ -813,6 +813,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (lightsInfo.group) scene.add(lightsInfo.group);
   for (const o of extra.objects) scene.add(o);
   scene.add(loose.root);
+  const looseRoots = new Set([...world.looseItems, loose.kitchenTowel?.object]);
+  const belongs = o => {
+    for (; o; o = o.parent) if (looseRoots.has(o)) return true;
+    return false;
+  };
   // #2809, #3103: export the fixed contents hidden by the web's closed cabinet fronts.
   // Contents attached to a moving pivot belong to the drawer instead and stay with it.
   if (wanted.includes('l1007')) {
@@ -838,6 +843,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       for (const [index, mesh] of contents.children.entries()) {
         mesh.name = `${name}-${index + 1}`;
         loose.ownRandom.set(mesh, stockSeed++);
+      }
+      // #3409: remember whether a loose cabinet owned these meshes before detaching them.
+      for (let parent = contents.parent; parent; parent = parent.parent) {
+        if (looseRoots.has(parent)) { looseRoots.add(contents); break; }
       }
       scene.attach(contents);
     }
@@ -1322,6 +1331,14 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     }
   };
   const noteSeed = (id, mesh, i) => { const sd = crownSeeds(mesh)?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
+  // #3409: use the web's actual ownership, before GLTF flattens it. Some loose things
+  // are children of something fixed (the room signs, the oven towel).
+  const boxes = [];
+  // Export-only replacements for the things main.js creates after buildWorld. Keep
+  // the outdoor set dressing, the tray parented to the oven and the late holdables
+  // (main.js adds the beer cans and fries after populating world.looseItems).
+  const kept = new Set(['mailbox-hatch', 'snowman', 'beer', 'oventray', 'fries']);
+  const looseParts = new Set(), looseNodes = new Set();
   const subtree = (o, atomId, counter, keys, furnish) => { // o's visible exported content, local transforms kept
     const n = o.isMesh && !o.isInstancedMesh ? meshNode(o, furnish) : new THREE.Group();
     if (!n) return null;
@@ -1348,6 +1365,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (!s) continue;
       s.position.copy(c.position); s.quaternion.copy(c.quaternion); s.scale.copy(c.scale);
       s.name = `${atomId}__${counter.n++}`; s.userData = { id: s.name, kind: 'part', parent: atomId };
+      if (furnitureOnly && looseRoots.has(c)) looseParts.add(s.name);
       noteMaterialNode(c, s.name);
       noteInteractionNode(c, s.name, atomId);
       if (c.isMesh && wateringSoil(c.material)) wateringSoilIds.set(c, s.name);
@@ -1388,6 +1406,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (!node) continue;
       worldMatrix(a).decompose(node.position, node.quaternion, node.scale);
       node.name = a.id;
+      if (furnitureOnly && (belongs(a.object) || (a.loose && !kept.has(a.loose.type)))) looseNodes.add(node.name);
+      if (furnitureOnly && (furnitureRoots.has(a.object) || a.id === BOW_BOX_ID)) {
+        // src/furniture.js: the same local rectangles produce the wall segments and low platforms.
+        // Leave the world rotation to the imported actor, so rearranging it moves its blockers too.
+        // The separate bow box is already at ground level by Hus C.
+        const { footprint, standTop, floorRugLift } = a.object.userData;
+        const base = a.id === BOW_BOX_ID ? 0 : C.LEVELS[a.level].floor + (floorRugLift ?? 0) - node.position.y;
+        for (const { x0, x1, z0, z1, solid } of footprint ?? []) {
+          const height = solid || standTop === undefined ? 2 : standTop;
+          boxes.push({ root: node.name, center: [x0 + x1, z0 + z1, 2 * base + height].map(v => r4(v * 50)),
+            half: [x1 - x0, z1 - z0, height].map(v => r4(v * 50)), yaw: 0 });
+        }
+      }
       noteMaterialNode(a.object, node.name);
       noteInteractionNode(a.object, node.name, a.id);
       node.userData = { id: a.id, kind: a.kind, zone: zoneId, level: a.level, source: a.source ?? null, name: a.name ?? null,
@@ -1430,6 +1461,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const upholstery = wanted.includes('l1007')
     ? upholsteryOwners(['l1007', 'l1007-uteplats'].filter(z => byZone.has(z)).map(z => [z, byZone.get(z)]), upholsteryMeshes) : null;
   for (const [zoneId, list] of byZone) if (zoneId !== 'campus') roots[zoneId] = buildRoot(zoneId, list);
+  if (furnitureOnly && loose.error) throw Error(loose.error);
+  if (furnitureOnly) {
+    const footprints = world.furniture.footprints.flat();
+    // The entrance café set is outside the imported zones. build_harpoon.py owns the shore box
+    // and its existing BlockAll hull. export-bow.js supplies the other external box in l1007.
+    const outside = atoms.filter(a => !a.zone && a.movable && (['aborgchair', 'aborgtable'].includes(a.movable.item.type)
+      || a.movable.item.inside === 'harpoon')).flatMap(a => a.object.userData.footprint ?? []);
+    if (boxes.length + outside.length !== footprints.length || boxes.some(b => !looseNodes.has(b.root))
+      || footprints.filter(f => f.top !== undefined).length !== boxes.filter(b => b.half[2] < 100).length) {
+      throw Error('Imported furniture does not cover the web footprints and platforms');
+    }
+    return { roots: [...looseNodes].sort(), parts: [...looseParts].sort(), boxes };
+  }
   lookAtom = null;
   for (const [key, byLook] of looks) {
     if (!materialTable[key]) continue;

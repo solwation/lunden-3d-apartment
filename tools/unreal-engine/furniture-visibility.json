@@ -1,0 +1,1261 @@
+{
+  "roots": [
+    "furn_airfryer",
+    "furn_airfryer_basket",
+    "furn_alex_l1_x193_z84",
+    "furn_armchair_l0_x79_z839",
+    "furn_basketball_l1_x33_z1108",
+    "furn_basketholder_l1_x31_z1108",
+    "furn_batmanchair_l1_x138_z920",
+    "furn_bed_l1_x446_z257",
+    "furn_besta_l0_x42_z1055",
+    "furn_binoculars",
+    "furn_book_l0_x157_z817",
+    "furn_bow",
+    "furn_bow_arrow",
+    "furn_bow_box",
+    "furn_bunk_l1_x504_z1110",
+    "furn_bunk_l1_x71_z152",
+    "furn_byas_l0_x425_z801",
+    "furn_cleaning_l0_x471_z622",
+    "furn_coatrack_l0_x34_z132",
+    "furn_coffeetable_l0_x364_z1056",
+    "furn_dani_l1_x366_z689",
+    "furn_daybed_l1_x67_z1108",
+    "furn_dishcloth",
+    "furn_dynbox_l0_x39_z1433",
+    "furn_flashlight_l1007",
+    "furn_floorlamp_l0_x39_z882",
+    "furn_freezer_fishfingers",
+    "furn_fridge_chicken",
+    "furn_fruit_0",
+    "furn_fruit_1",
+    "furn_fruit_2",
+    "furn_fruit_3",
+    "furn_fruit_4",
+    "furn_fruit_5",
+    "furn_fruit_6",
+    "furn_fruit_7",
+    "furn_fruit_8",
+    "furn_fruitbowl_l0_x332_z1052",
+    "furn_gamingchair_l1_x372_z1145",
+    "furn_gamingdesk_l1_x301_z1145",
+    "furn_hookrail_l1_x155_z455",
+    "furn_hookrail_l1_x373_z451",
+    "furn_hookrail_l1_x380_z820",
+    "furn_huego_l1_x314_z30",
+    "furn_item_l0_x216_z106",
+    "furn_item_l0_x216_z345",
+    "furn_item_l0_x217_z701",
+    "furn_item_l0_x507_z781",
+    "furn_item_l1_x272_z92",
+    "furn_item_l1_x276_z1145",
+    "furn_item_l1_x554_z255",
+    "furn_item_l1_x554_z665",
+    "furn_item_l1_x554_z906",
+    "furn_item_l1_x86_z991",
+    "furn_kidchair_l1_x191_z138",
+    "furn_klk_l1_x479_z492",
+    "furn_laptop_l1_x240_z1175",
+    "furn_life_boardRack_0",
+    "furn_life_freezerDrawer3_0",
+    "furn_life_freezerDrawer4_0",
+    "furn_life_freezerDrawer4_1",
+    "furn_life_freezer_3",
+    "furn_life_fridge_0",
+    "furn_life_fridge_1",
+    "furn_life_fridge_11",
+    "furn_life_fridge_2",
+    "furn_life_fridge_6",
+    "furn_life_glasses_0",
+    "furn_life_glasses_1",
+    "furn_life_glasses_2",
+    "furn_life_hallFloorjacket_0",
+    "furn_life_hallFloorshoes_0",
+    "furn_life_laundryBasket_0",
+    "furn_life_laundryBasket_1",
+    "furn_life_laundryBasket_2",
+    "furn_life_laundry_basket",
+    "furn_life_pantry_0",
+    "furn_life_pantry_1",
+    "furn_life_plates_0",
+    "furn_life_plates_1",
+    "furn_life_plates_2",
+    "furn_life_utensils_0",
+    "furn_life_utensils_1",
+    "furn_life_utensils_2",
+    "furn_living_champagne_19",
+    "furn_living_champagne_23",
+    "furn_living_glass_0",
+    "furn_living_glass_1",
+    "furn_living_glass_14",
+    "furn_living_glass_15",
+    "furn_living_glass_16",
+    "furn_living_glass_17",
+    "furn_living_glass_2",
+    "furn_living_glass_3",
+    "furn_living_glass_4",
+    "furn_living_glass_5",
+    "furn_living_glass_6",
+    "furn_living_glass_7",
+    "furn_living_whisky_10",
+    "furn_living_whisky_11",
+    "furn_living_whisky_12",
+    "furn_living_whisky_13",
+    "furn_living_whisky_8",
+    "furn_living_whisky_9",
+    "furn_living_wine_18",
+    "furn_living_wine_20",
+    "furn_living_wine_21",
+    "furn_living_wine_22",
+    "furn_living_wine_24",
+    "furn_living_wine_25",
+    "furn_malm_l1_x505_z979",
+    "furn_malm_l1_x70_z283",
+    "furn_mirror_l1_x258_z1145",
+    "furn_mirror_l1_x440_z546",
+    "furn_nerf_blaster_0",
+    "furn_nerf_blaster_1",
+    "furn_nerf_blaster_2",
+    "furn_nerfboard_l1_x279_z938",
+    "furn_nesthub_l0_x382_z34",
+    "furn_nestmini_l0_x23_z1160",
+    "furn_nestmini_l1_x157_z601",
+    "furn_nordkisa_l1_x532_z138",
+    "furn_nordkisa_l1_x532_z372",
+    "furn_nordli_l1_x450_z524",
+    "furn_ottoman_l0_x133_z893",
+    "furn_painting_l0_x549_z1135",
+    "furn_palm_l0_x50_z1199",
+    "furn_parasol_l0_x450_z1555",
+    "furn_patiostringlights_l0_x287_z1522",
+    "furn_photoframe_l1_x349_z39",
+    "furn_pineapple_l1_x22_z365",
+    "furn_pingping",
+    "furn_planter_l0_x43_z1324",
+    "furn_planter_l0_x530_z1644",
+    "furn_ragrund_l1_x292_z92",
+    "furn_randerstable_l0_x152_z812",
+    "furn_remote_l0_x398_z1072",
+    "furn_rug_l0_x140_z713",
+    "furn_rug_l0_x390_z1060",
+    "furn_rug_l1_x100_z633",
+    "furn_rug_l1_x165_z225",
+    "furn_rug_l1_x434_z244",
+    "furn_rug_l1_x440_z466",
+    "furn_screwdriver_l1007",
+    "furn_secretary_cactus",
+    "furn_secretary_find_0",
+    "furn_secretary_find_1",
+    "furn_secretary_find_10",
+    "furn_secretary_find_11",
+    "furn_secretary_find_12",
+    "furn_secretary_find_13",
+    "furn_secretary_find_14",
+    "furn_secretary_find_15",
+    "furn_secretary_find_16",
+    "furn_secretary_find_17",
+    "furn_secretary_find_2",
+    "furn_secretary_find_3",
+    "furn_secretary_find_4",
+    "furn_secretary_find_5",
+    "furn_secretary_find_6",
+    "furn_secretary_find_7",
+    "furn_secretary_find_8",
+    "furn_secretary_find_9",
+    "furn_secretary_l0_x528_z925",
+    "furn_secretary_owl",
+    "furn_secretary_trinket_0_0",
+    "furn_secretary_trinket_0_1",
+    "furn_secretary_trinket_1_0",
+    "furn_secretary_trinket_1_1",
+    "furn_secretary_trinket_2_0",
+    "furn_secretary_trinket_2_1",
+    "furn_secretary_trinket_3_0",
+    "furn_secretary_trinket_3_1",
+    "furn_secretary_trinket_4_0",
+    "furn_secretary_trinket_5_0",
+    "furn_secretary_trinket_6_0",
+    "furn_shoerack_l0_x36_z132",
+    "furn_sillpot_0_0",
+    "furn_sillpot_1_0",
+    "furn_sillpot_1_1",
+    "furn_sillpot_2_0",
+    "furn_sillpot_2_1",
+    "furn_sillpot_3_1",
+    "furn_sillpot_4_0",
+    "furn_sillpot_4_1",
+    "furn_sillpot_4_2",
+    "furn_sillpot_5_0",
+    "furn_sillpot_5_1",
+    "furn_skansnaschair_l0_x298_z103",
+    "furn_skansnaschair_l0_x298_z179",
+    "furn_skansnaschair_l0_x402_z103",
+    "furn_skansnaschair_l0_x402_z179",
+    "furn_skansnastable_l0_x350_z141",
+    "furn_slattable_l0_x420_z1425",
+    "furn_smastad_l1_x61_z810",
+    "furn_sofa_l0_x410_z1126",
+    "furn_stringshelf_l0_x232_z106",
+    "furn_symfonisk_l0_x448_z33",
+    "furn_symfonisk_l0_x455_z1230",
+    "furn_symfonisk_l1_x457_z33",
+    "furn_tillydesk_l1_x239_z943",
+    "furn_towelhooks_l0_x75_z516",
+    "furn_towelhooks_l0_x77_z482",
+    "furn_towelhooks_l1_x40_z703",
+    "furn_tubelamp_l0_x539_z796",
+    "furn_tv_l0_x425_z798",
+    "furn_tv_l1_x256_z175",
+    "furn_tv_l1_x280_z255",
+    "furn_unicorn_headband",
+    "furn_vacuum_l1007",
+    "furn_vanity_l1_x239_z1145",
+    "furn_vanitystool_l1_x195_z1155",
+    "furn_veronasofa_l0_x462_z1309",
+    "furn_veronasofa_l0_x532_z1407",
+    "furn_veronasofa_l0_x532_z1537",
+    "furn_walllamp_l1_x28_z94",
+    "furn_walllamp_l1_x28_z94_2",
+    "furn_walllamp_l1_x547_z1176",
+    "furn_walllamp_l1_x547_z1176_2",
+    "furn_wand_0",
+    "furn_wand_1",
+    "furn_wand_2",
+    "furn_wand_hook_0",
+    "furn_wand_hook_1",
+    "furn_wand_hook_2",
+    "furn_watering_can",
+    "furn_weberkettle_l0_x278_z1596",
+    "furn_winerack_l0_x28_z952",
+    "furn_worklamp_l1_x530_z146",
+    "furn_worklamp_l1_x530_z364",
+    "furn_xmastree_l0_x82_z846",
+    "furn_zzplant_l0_x35_z1140",
+    "int_kaffebryggaren_l0_x545_z140",
+    "int_nyckelskapet_l0_x194_z51",
+    "mesh_cabinet-stock-173-10_l1_x227_z963_y401",
+    "mesh_cabinet-stock-173-1_l1_x253_z941_y455",
+    "mesh_cabinet-stock-173-2_l1_x230_z935_y397",
+    "mesh_cabinet-stock-173-3_l1_x228_z963_y399",
+    "mesh_cabinet-stock-173-4_l1_x221_z943_y463",
+    "mesh_cabinet-stock-173-6_l1_x242_z941_y428",
+    "mesh_cabinet-stock-173-7_l1_x252_z940_y432",
+    "mesh_cabinet-stock-173-8_l1_x240_z949_y423",
+    "mesh_cabinet-stock-173-9_l1_x240_z959_y445",
+    "mesh_cabinet-stock-174-1_l1_x222_z910_y360",
+    "mesh_cabinet-stock-174-2_l1_x242_z910_y360",
+    "mesh_cabinet-stock-174-3_l1_x240_z910_y360",
+    "mesh_cabinet-stock-174-4_l1_x225_z910_y360",
+    "mesh_cabinet-stock-174-5_l1_x224_z910_y360",
+    "mesh_cabinet-stock-87-1_l0_x40_z1085_y50",
+    "mesh_cabinet-stock-88-1_l0_x39_z1025_y53",
+    "mesh_cabinet-stock-91-1_l0_x36_z1085_y174",
+    "mesh_cabinet-stock-92-1_l0_x39_z1025_y178",
+    "mesh_l0_x118_z782_y150",
+    "mesh_l0_x118_z783_y150",
+    "mesh_l0_x118_z783_y150_2",
+    "mesh_l0_x203_z112_y115",
+    "mesh_l0_x204_z112_y189",
+    "mesh_l0_x204_z112_y41",
+    "mesh_l0_x204_z143_y115",
+    "mesh_l0_x204_z80_y115",
+    "mesh_l0_x548_z935_y165",
+    "mesh_l0_x549_z935_y158",
+    "mesh_l1_x156_z547_y440",
+    "mesh_l1_x156_z565_y366",
+    "mesh_l1_x156_z565_y514",
+    "mesh_l1_x156_z584_y440",
+    "mesh_l1_x157_z565_y440",
+    "mesh_nattlampa-slinga_l0_x205_z112_y115"
+  ],
+  "parts": [
+    "door_l1_x255_z501__3",
+    "door_l1_x263_z780__3",
+    "door_l1_x275_z501__3",
+    "door_l1_x275_z780__3",
+    "int_ugnen_l0_x494_z78__10"
+  ],
+  "boxes": [
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        45,
+        -30.5,
+        100
+      ],
+      "half": [
+        96,
+        14,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        135,
+        14,
+        100
+      ],
+      "half": [
+        6,
+        30.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        39,
+        14,
+        22.5
+      ],
+      "half": [
+        90,
+        30.5,
+        22.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        -96,
+        -30.5,
+        100
+      ],
+      "half": [
+        45,
+        14,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        -135,
+        14,
+        100
+      ],
+      "half": [
+        6,
+        30.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        -90,
+        14,
+        22.5
+      ],
+      "half": [
+        39,
+        30.5,
+        22.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_sofa_l0_x410_z1126",
+      "center": [
+        -96,
+        79,
+        22.5
+      ],
+      "half": [
+        45,
+        34.5,
+        22.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_armchair_l0_x79_z839",
+      "center": [
+        0,
+        -30.5,
+        100
+      ],
+      "half": [
+        44.5,
+        14,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_armchair_l0_x79_z839",
+      "center": [
+        -38.5,
+        14,
+        100
+      ],
+      "half": [
+        6,
+        30.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_armchair_l0_x79_z839",
+      "center": [
+        38.5,
+        14,
+        100
+      ],
+      "half": [
+        6,
+        30.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_armchair_l0_x79_z839",
+      "center": [
+        0,
+        14,
+        22.5
+      ],
+      "half": [
+        32.5,
+        30.5,
+        22.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_ottoman_l0_x133_z893",
+      "center": [
+        0,
+        0,
+        22.5
+      ],
+      "half": [
+        35,
+        25,
+        22.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_floorlamp_l0_x39_z882",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        12.5,
+        12.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_randerstable_l0_x152_z812",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        23.5,
+        9.635,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_randerstable_l0_x152_z812",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        9.635,
+        23.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_randerstable_l0_x152_z812",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        16.617,
+        16.617,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_besta_l0_x42_z1055",
+      "center": [
+        0,
+        21,
+        65
+      ],
+      "half": [
+        60,
+        21,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_secretary_l0_x528_z925",
+      "center": [
+        0,
+        16.5,
+        100
+      ],
+      "half": [
+        37,
+        16.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_zzplant_l0_x35_z1140",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        15.2,
+        15.2,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_palm_l0_x50_z1199",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        15.2,
+        15.2,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_xmastree_l0_x82_z846",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        42,
+        42,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_coatrack_l0_x34_z132",
+      "center": [
+        0,
+        -4,
+        100
+      ],
+      "half": [
+        43,
+        9,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_shoerack_l0_x36_z132",
+      "center": [
+        0,
+        -1,
+        100
+      ],
+      "half": [
+        43,
+        14,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_coffeetable_l0_x364_z1056",
+      "center": [
+        0,
+        0,
+        23.5
+      ],
+      "half": [
+        60,
+        30,
+        23.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_byas_l0_x425_z801",
+      "center": [
+        0,
+        0,
+        22.5
+      ],
+      "half": [
+        80,
+        21,
+        22.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_tubelamp_l0_x539_z796",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        12.5,
+        12.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_dani_l1_x366_z689",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        15,
+        15,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_nordkisa_l1_x532_z138",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        20,
+        20,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_nordkisa_l1_x532_z372",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        20,
+        20,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_ragrund_l1_x292_z92",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        19.5,
+        22,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_nordli_l1_x450_z524",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        60,
+        23.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_cleaning_l0_x471_z622",
+      "center": [
+        30,
+        -35.9,
+        100
+      ],
+      "half": [
+        13,
+        10,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_bed_l1_x446_z257",
+      "center": [
+        0,
+        -110,
+        100
+      ],
+      "half": [
+        95,
+        10,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_bed_l1_x446_z257",
+      "center": [
+        0,
+        1.5,
+        32
+      ],
+      "half": [
+        95,
+        101.5,
+        32
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_bunk_l1_x71_z152",
+      "center": [
+        1.375,
+        0,
+        100
+      ],
+      "half": [
+        51.875,
+        105.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_alex_l1_x193_z84",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        66,
+        29,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_kidchair_l1_x191_z138",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        22,
+        22,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_malm_l1_x70_z283",
+      "center": [
+        0,
+        1,
+        100
+      ],
+      "half": [
+        40,
+        26,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_bunk_l1_x504_z1110",
+      "center": [
+        1.375,
+        0,
+        100
+      ],
+      "half": [
+        51.875,
+        105.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_malm_l1_x505_z979",
+      "center": [
+        0,
+        1,
+        100
+      ],
+      "half": [
+        40,
+        26,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_gamingdesk_l1_x301_z1145",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        70,
+        35,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_gamingchair_l1_x372_z1145",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        30,
+        30,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_daybed_l1_x67_z1108",
+      "center": [
+        0,
+        -41,
+        100
+      ],
+      "half": [
+        103.5,
+        3.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_daybed_l1_x67_z1108",
+      "center": [
+        -99,
+        3.5,
+        100
+      ],
+      "half": [
+        4.5,
+        41,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_daybed_l1_x67_z1108",
+      "center": [
+        99,
+        3.5,
+        100
+      ],
+      "half": [
+        4.5,
+        41,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_daybed_l1_x67_z1108",
+      "center": [
+        0,
+        3.5,
+        29.5
+      ],
+      "half": [
+        94.5,
+        41,
+        29.5
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_vanity_l1_x239_z1145",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        50,
+        24,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_vanitystool_l1_x195_z1155",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        18,
+        18,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_tillydesk_l1_x239_z943",
+      "center": [
+        0,
+        -10.6,
+        100
+      ],
+      "half": [
+        56,
+        23,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_batmanchair_l1_x138_z920",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        31,
+        31,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_smastad_l1_x61_z810",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        40,
+        28.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_skansnastable_l0_x350_z141",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        45,
+        75,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_skansnaschair_l0_x298_z103",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        24,
+        25.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_skansnaschair_l0_x298_z179",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        24,
+        25.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_skansnaschair_l0_x402_z103",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        24,
+        25.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_skansnaschair_l0_x402_z179",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        24,
+        25.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_bow_box",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        62.5,
+        29,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_veronasofa_l0_x462_z1309",
+      "center": [
+        0,
+        -24,
+        100
+      ],
+      "half": [
+        102.75,
+        9,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_veronasofa_l0_x462_z1309",
+      "center": [
+        -99.75,
+        9,
+        100
+      ],
+      "half": [
+        3,
+        24,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_veronasofa_l0_x462_z1309",
+      "center": [
+        99.75,
+        9,
+        100
+      ],
+      "half": [
+        3,
+        24,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_veronasofa_l0_x462_z1309",
+      "center": [
+        0,
+        9,
+        21
+      ],
+      "half": [
+        96.75,
+        24,
+        21
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_veronasofa_l0_x532_z1407",
+      "center": [
+        0,
+        0,
+        21
+      ],
+      "half": [
+        34.25,
+        65,
+        21
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_veronasofa_l0_x532_z1537",
+      "center": [
+        0,
+        0,
+        21
+      ],
+      "half": [
+        34.25,
+        65,
+        21
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_slattable_l0_x420_z1425",
+      "center": [
+        0,
+        0,
+        20
+      ],
+      "half": [
+        30,
+        22.5,
+        20
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_parasol_l0_x450_z1555",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        12,
+        12,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_dynbox_l0_x39_z1433",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        62.5,
+        29,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_planter_l0_x43_z1324",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        30,
+        30,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_planter_l0_x530_z1644",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        30,
+        30,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_weberkettle_l0_x278_z1596",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        37.0877,
+        37.0877,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_weberkettle_l0_x278_z1596",
+      "center": [
+        -61.7939,
+        0,
+        100
+      ],
+      "half": [
+        24.7061,
+        21,
+        100
+      ],
+      "yaw": 0
+    }
+  ]
+}

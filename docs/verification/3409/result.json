@@ -1,0 +1,428 @@
+{
+  "views": {
+    "unreal-on": {
+      "eyeCm": [
+        410.0,
+        850.0,
+        162.0
+      ],
+      "forward": [
+        0.0,
+        0.94,
+        -0.33
+      ],
+      "horizontalFov": 104.50486755371094,
+      "size": [
+        1280,
+        720
+      ]
+    },
+    "unreal-off-still": {
+      "eyeCm": [
+        410.0,
+        850.0,
+        162.0
+      ],
+      "forward": [
+        0.0,
+        0.94,
+        -0.33
+      ],
+      "horizontalFov": 104.50486755371094,
+      "size": [
+        1280,
+        720
+      ]
+    },
+    "unreal-off": {
+      "eyeCm": [
+        410.0,
+        850.0,
+        162.0
+      ],
+      "forward": [
+        0.0,
+        0.94,
+        -0.33
+      ],
+      "horizontalFov": 104.50486755371094,
+      "size": [
+        1280,
+        720
+      ]
+    },
+    "unreal-restored": {
+      "eyeCm": [
+        410.0,
+        850.0,
+        162.0
+      ],
+      "forward": [
+        0.0,
+        0.94,
+        -0.33
+      ],
+      "horizontalFov": 104.50486755371094,
+      "size": [
+        1280,
+        720
+      ]
+    },
+    "unreal-restart-edit": {
+      "eyeCm": [
+        410.0,
+        850.0,
+        162.0
+      ],
+      "forward": [
+        0.0,
+        0.94,
+        -0.33
+      ],
+      "horizontalFov": 104.50486755371094,
+      "size": [
+        1280,
+        720
+      ]
+    }
+  },
+  "menu": [
+    [
+      "Möbler och prylar: PÅ",
+      "Möbler och prylar: AV",
+      "false"
+    ],
+    [
+      "Möbler och prylar: AV",
+      "Möbler och prylar: PÅ",
+      "true"
+    ],
+    [
+      "Möbler och prylar: PÅ",
+      "Möbler och prylar: AV",
+      "false"
+    ]
+  ],
+  "missing": [],
+  "original": {
+    "furn_armchair_l0_x79_z839": [
+      false,
+      true
+    ],
+    "furn_sofa_l0_x410_z1126": [
+      false,
+      true
+    ],
+    "furn_coffeetable_l0_x364_z1056": [
+      false,
+      true
+    ],
+    "door_l1_x255_z501__3": [
+      false,
+      true
+    ],
+    "door_l1_x263_z780__3": [
+      false,
+      true
+    ],
+    "door_l1_x275_z501__3": [
+      false,
+      true
+    ],
+    "door_l1_x275_z780__3": [
+      false,
+      true
+    ],
+    "int_ugnen_l0_x494_z78__10": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-10_l1_x227_z963_y401": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-1_l1_x253_z941_y455": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-2_l1_x230_z935_y397": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-3_l1_x228_z963_y399": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-4_l1_x221_z943_y463": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-6_l1_x242_z941_y428": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-7_l1_x252_z940_y432": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-8_l1_x240_z949_y423": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-173-9_l1_x240_z959_y445": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-174-1_l1_x222_z910_y360": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-174-2_l1_x242_z910_y360": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-174-3_l1_x240_z910_y360": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-174-4_l1_x225_z910_y360": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-174-5_l1_x224_z910_y360": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-87-1_l0_x40_z1085_y50": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-88-1_l0_x39_z1025_y53": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-91-1_l0_x36_z1085_y174": [
+      false,
+      true
+    ],
+    "mesh_cabinet-stock-92-1_l0_x39_z1025_y178": [
+      false,
+      true
+    ]
+  },
+  "fixed": {
+    "int_toalettlocket_l0_x53_z633": [
+      false,
+      true
+    ],
+    "int_ugnen_l0_x494_z78": [
+      false,
+      true
+    ],
+    "door_l1_x275_z501": [
+      false,
+      true
+    ],
+    "door_l1_x255_z501": [
+      false,
+      true
+    ],
+    "door_l1_x263_z780": [
+      false,
+      true
+    ],
+    "int_kylskapet_l0_x375_z513": [
+      false,
+      true
+    ],
+    "door_l1_x275_z780": [
+      false,
+      true
+    ],
+    "int_toalettlocket_l1_x108_z728": [
+      false,
+      true
+    ]
+  },
+  "surfaceCm": {
+    "on": 47.15,
+    "off": 2.15,
+    "restored": 47.15
+  },
+  "contacts": {
+    "on": {
+      "350": [
+        [
+          350.0,
+          1026.0,
+          48.4
+        ],
+        "furn_coffeetable_l0_x364_z1056",
+        [
+          "furn_coffeetable_l0_x364_z1056",
+          "kind:furniture",
+          "zone:l1007",
+          "level:0",
+          "webId:f-coffeetable-0-3.64-10.559999999999999-0-0",
+          "source:src/config.js#FURNITURE[22]",
+          "lunden:furniture-box-23"
+        ],
+        "BoxComponent_0"
+      ],
+      "385": [
+        [
+          385.0,
+          1026.0,
+          48.4
+        ],
+        "furn_coffeetable_l0_x364_z1056",
+        [
+          "furn_coffeetable_l0_x364_z1056",
+          "kind:furniture",
+          "zone:l1007",
+          "level:0",
+          "webId:f-coffeetable-0-3.64-10.559999999999999-0-0",
+          "source:src/config.js#FURNITURE[22]",
+          "lunden:furniture-box-23"
+        ],
+        "BoxComponent_0"
+      ],
+      "410": [
+        [
+          410.0,
+          1026.0,
+          46.45
+        ],
+        "furn_coffeetable_l0_x364_z1056",
+        [
+          "furn_coffeetable_l0_x364_z1056",
+          "kind:furniture",
+          "zone:l1007",
+          "level:0",
+          "webId:f-coffeetable-0-3.64-10.559999999999999-0-0",
+          "source:src/config.js#FURNITURE[22]",
+          "lunden:furniture-box-23"
+        ],
+        "BoxComponent_0"
+      ]
+    },
+    "off": {},
+    "restored": {
+      "350": [
+        [
+          350.0,
+          1026.0,
+          48.4
+        ],
+        "furn_coffeetable_l0_x364_z1056",
+        [
+          "furn_coffeetable_l0_x364_z1056",
+          "kind:furniture",
+          "zone:l1007",
+          "level:0",
+          "webId:f-coffeetable-0-3.64-10.559999999999999-0-0",
+          "source:src/config.js#FURNITURE[22]",
+          "lunden:furniture-box-23"
+        ],
+        "BoxComponent_0"
+      ],
+      "385": [
+        [
+          385.0,
+          1026.0,
+          48.4
+        ],
+        "furn_coffeetable_l0_x364_z1056",
+        [
+          "furn_coffeetable_l0_x364_z1056",
+          "kind:furniture",
+          "zone:l1007",
+          "level:0",
+          "webId:f-coffeetable-0-3.64-10.559999999999999-0-0",
+          "source:src/config.js#FURNITURE[22]",
+          "lunden:furniture-box-23"
+        ],
+        "BoxComponent_0"
+      ],
+      "410": [
+        [
+          410.0,
+          1026.0,
+          46.45
+        ],
+        "furn_coffeetable_l0_x364_z1056",
+        [
+          "furn_coffeetable_l0_x364_z1056",
+          "kind:furniture",
+          "zone:l1007",
+          "level:0",
+          "webId:f-coffeetable-0-3.64-10.559999999999999-0-0",
+          "source:src/config.js#FURNITURE[22]",
+          "lunden:furniture-box-23"
+        ],
+        "BoxComponent_0"
+      ]
+    }
+  },
+  "walkCm": {
+    "on": [
+      [
+        410.0,
+        850.0,
+        94.65
+      ],
+      [
+        410.0,
+        1003.87,
+        94.65
+      ]
+    ],
+    "off": [
+      [
+        410.0,
+        850.0,
+        94.65
+      ],
+      [
+        410.0,
+        1154.73,
+        94.65
+      ]
+    ],
+    "restored": [
+      [
+        410.0,
+        850.0,
+        94.65
+      ],
+      [
+        410.0,
+        1003.87,
+        94.65
+      ]
+    ]
+  },
+  "changed": [
+    2189,
+    2641
+  ],
+  "hiddenSeat": -1,
+  "hiddenBlocked": -1,
+  "affectedActors": 2745,
+  "stillActive": {},
+  "restoredSeat": 4,
+  "restoredBlocked": 4,
+  "editRestored": true,
+  "tree": {
+    "6": [
+      true,
+      false,
+      false
+    ],
+    "12": [
+      false,
+      true,
+      true
+    ]
+  }
+}

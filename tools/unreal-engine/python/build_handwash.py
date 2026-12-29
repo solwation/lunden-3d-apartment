@@ -215,7 +215,7 @@ def install(bp, hand_class):
     f.run("Actor:K2_SetActorRotation", target=f.get("SwingActor"), NewRotation=f.get("SwingRest"), bTeleportPhysics=True)
     g.set("SwingActor", parent)
     g.run("SceneComponent:SetMobility", target=g.pure("Actor:K2_GetRootComponent", target=g.get("SwingActor")),
-          NewMobility=u.ComponentMobility.MOVABLE)
+          NewMobility="Movable")
     g.set("SwingRest", g.pure("Actor:K2_GetActorRotation", target=g.get("SwingActor")))
     g.set("SwingT", 0.0)
     g.set("SwingLeft", 1.0)

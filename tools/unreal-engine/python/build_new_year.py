@@ -24,9 +24,9 @@ light there and lifts it by the web's flash (#2952: a real light where the web l
 #3048 (new_year_flutes.py, fireworks_audio.py): the flutes are real glasses (E takes and puts down, the left button drinks,
 the right button toasts with the web's lines and the clink), the fireworks' launch, bang and crackle are heard from the
 web's near stand-in position after the sound's delay, and the TVs switch on for New Year only while the mains are on
-(MPC PowerAvailable, the web's `allowed`; the furniture-hidden half has no Unreal counterpart: there is no F toggle).
+and furniture is visible (#3409). The generated furniture listener joins the interaction level here, after the balloon.
 Not ported: the room's toast (others hear it and toast back), a second real client joining late (#2349).
-    run-python.ps1 tools/unreal-engine/python/build_new_year.py [--check]     (after build_lounge_tv.py and build_car.py)
+    run-python.ps1 tools/unreal-engine/python/build_new_year.py [--check]     (after build_balloon.py)
 Logs LUNDEN_NEW_YEAR_OK.
 """
 
@@ -47,6 +47,9 @@ import river_material
 import build_stats  # noqa: E402  #3048: the champagne sip's stats count
 import drinks_motion  # noqa: E402  #3048: the baked gulp
 import fireworks_audio  # noqa: E402  #3048
+import furniture_media_listener as media
+import furniture_interrupt
+import furniture_media
 import new_year_flutes as nyf  # noqa: E402  #3048
 import shared_toast  # noqa: E402  #3238
 import say_hud  # noqa: E402  #3048: the toast's line on the badge
@@ -89,7 +92,7 @@ FLASH_CD = 1500.0    # cd at the full flash (*guess*: about 0.5 lx on the ground
 FLASH_RADIUS = 9000.0
 BOUNDS = u.Vector(9000, 9000, 9000)  # cm: the shell meshes are moved in the shader (the courtyard area and the heights)
 FUNCTIONS = ("ReadClock", "Engage", "Release", "ShowTv", "Overlay", "Launch", "StartShow", "LaunchShells", "CountBursts", "UpdateShow", "Flutes",
-             "TickNewYear", "Say", "CountStat") + nyf.FUNCTIONS
+             "TickNewYear", "ClearFurniture", "Say", "CountStat") + nyf.FUNCTIONS
 
 SHELL_CODE = r"""
 float t = Now - Start;
@@ -148,7 +151,8 @@ def source(path):
 
 def signature():
     digest = hashlib.sha256(source(__file__).encode())
-    for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__, nyf.__file__, shared_toast.__file__, fireworks_audio.__file__):
+    for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__, nyf.__file__, media.__file__, furniture_interrupt.__file__,
+                 furniture_media.__file__, shared_toast.__file__, fireworks_audio.__file__):
         digest.update(source(path).encode())
     return digest.hexdigest()
 
@@ -590,6 +594,23 @@ def flutes(bp):
     set_item(g, "FluteUsed", i, False)
 
 
+def clear_furniture(bp):
+    """#3409: remove overlays immediately (also while paused), return loose flutes."""
+    g, _ = pp.function(bp, "ClearFurniture")
+    g.run(ME + "Release")
+    g.set("Holding", -1)
+    g.set("Hint", "")
+    g.set("Claim", False)
+    g.run("Actor:SetActorEnableCollision", g.get("Marker"), bNewActorEnableCollision=False)
+    g.run(ME + "FluteHint")
+    _, i, done = g.loop(g.get("FluteState"))
+    g.branch(g.op("NotEqual_IntInt", A=g.item(g.get("FluteState"), i), B=0))
+    set_item(g, "FluteState", i, 0)
+    set_item(g, "FluteFill", i, g.get("FullFill"))
+    set_item(g, "FluteUsed", i, False)
+    g.fork(done, 500).run(ME + "FluteShow")
+
+
 def tick(bp):
     g, p = pp.function(bp, "TickNewYear", [("Dt", pp.REAL)])
     g.branch(pp.out(g.node_of(ME + "ReadClock"), "Ok"))
@@ -597,7 +618,7 @@ def tick(bp):
     # #3048: NewYear's `allowed`: the sets switch on only while the mains are on (retried while the phase lasts, #1239)
     g.set("PowerOk", num(g, g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC, ParameterName="PowerAvailable"), "Greater", .5))
     begin = g.fork(g.branch(both(g, g.op("Greater_IntInt", A=g.get("PhaseNow"), B=0), g.op("Not_PreBool", A=g.get("Engaged")),
-                                 g.get("PowerOk"))), g.y + 300)
+                                 g.get("PowerOk"), g.op("Not_PreBool", A=g.get("FurnitureOff")))), g.y + 300)
     g.run(ME + "Engage")
     join(g, begin)
     end = g.fork(g.branch(both(g, ieq(g, g.get("PhaseNow"), 0), g.op("Greater_IntInt", A=g.get("Phase"), B=0))), g.y + 300)
@@ -629,7 +650,7 @@ def build_blueprint(C, stamp, sounds):
     if not tv_class:
         raise RuntimeError("Build the L1007 TVs first (build_lounge_tv.py)")
     kinds = {
-        "Tvs": pp.array(obj(tv_class)), "Titles": pp.array(obj(u.TextRenderComponent.static_class())),
+        "FurnitureOff": pp.BOOL, "Tvs": pp.array(obj(tv_class)), "Titles": pp.array(obj(u.TextRenderComponent.static_class())),
         "Digits": pp.array(obj(u.TextRenderComponent.static_class())), "Heights": pp.array(pp.REAL), "Aspects": pp.array(pp.REAL),
         "Mats": pp.array(obj(u.MaterialInstanceDynamic.static_class())), "ScreenMaterial": obj(u.MaterialInterface.static_class()),
         "SavedPowered": pp.array(pp.BOOL), "SavedChannel": pp.array(pp.INT), "Forced": pp.array(pp.BOOL),
@@ -661,6 +682,7 @@ def build_blueprint(C, stamp, sounds):
     start_show(bp, C)
     update_show(bp, C)
     flutes(bp)
+    clear_furniture(bp)
     tick(bp)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -740,6 +762,7 @@ def build_level(cls, C, tv_contract, assets):
         comp = shell.static_mesh_component
         comp.set_mobility(u.ComponentMobility.MOVABLE)
         comp.set_static_mesh(assets["shell"])
+        comp.set_collision_profile_name("NoCollision")
         comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
         comp.set_editor_property("cast_shadow", False)
         comp.set_hidden_in_game(True)
@@ -767,6 +790,9 @@ def build_level(cls, C, tv_contract, assets):
             comp = a.static_mesh_component
             comp.set_mobility(u.ComponentMobility.MOVABLE)
             comp.set_static_mesh(mesh)
+            # The saved profile wins when reloading the level. With BlockAll
+            # an invisible flute still stopped the player at the old table.
+            comp.set_collision_profile_name("NoCollision")
             comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
             comp.set_editor_property("cast_shadow", name == "glass")
             made.append(a)
@@ -793,6 +819,9 @@ def build_level(cls, C, tv_contract, assets):
     marker.set_actor_label("New Year flutes use claim")
     marker.tags = [u.Name(PART), u.Name(CLAIM_TAG)]
     marker.set_actor_enable_collision(False)  # (the claim flag; a TargetPoint has nothing to collide with)
+    receiver = actors.spawn_actor_from_class(assets["receiver"], u.Vector(400, 1000, 100))
+    receiver.set_actor_label("Furniture media switch")
+    receiver.tags = [u.Name(PART), u.Name(media.MEDIA)]
     actor = actors.spawn_actor_from_class(cls, u.Vector(400, 1000, 100))
     actor.set_actor_label("New Year")
     actor.tags = [u.Name(TAG)]
@@ -815,7 +844,9 @@ def placed(bp):
     if not u.EditorLoadingAndSavingUtils.load_map(patio.LEVEL):
         return False
     found = [a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if a.actor_has_tag(TAG)]
-    return len(found) == 1 and found[0].get_class() == bp.generated_class()
+    receivers = [a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if a.actor_has_tag(media.MEDIA)]
+    return (len(found) == 1 and found[0].get_class() == bp.generated_class()
+            and len(receivers) == 1 and receivers[0].get_class().get_path_name() == pp.class_path(media.PATH))
 
 
 def main(argv):
@@ -845,6 +876,7 @@ def main(argv):
     sounds["click"] = tv_audio.build(PROJECT, False)["RemoteClick"]
     sounds["gulp"] = drinks_motion.gulp_wave(PROJECT)
     cls = build_blueprint(C, stamp, sounds)
+    assets["receiver"] = media.build()
     ids = build_level(cls, C, tv_contract, assets)
     save(ASSETS.load_asset(PATH), stamp)
     u.log(f"LUNDEN_NEW_YEAR_OK tvs={','.join(ids)} {stamp[:16]}")

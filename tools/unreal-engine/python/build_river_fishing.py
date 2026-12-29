@@ -47,6 +47,10 @@ def leave_fishing(bp, spec):
     g.run(ME + "SetFishingPrompt", Show=g.op("Greater_DoubleDouble", A=g.get("NoticeUntil"), B=inputs.game_time(g)))  # (a word still shows)
 
 
+def furniture_off(g):
+    return g.pure("Actor:ActorHasTag", inputs.controller(g), Tag="lunden:furniture-off")
+
+
 def frame(bp, spec):
     """One frame near the rod (or with the rod or a catch in the hand)."""
     g, _ = pp.function(bp, "FishingFrameAll")
@@ -57,6 +61,9 @@ def frame(bp, spec):
     rod_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Rod")))
     # #2696: the rod goes along the whole river in the hand; lying about it is drawn within the web's drawDist of you
     in_range = g.op("BooleanOR", A=held, B=g.op("LessEqual_DoubleDouble", A=rod_dist, B=spec["drawDistanceCm"]))
+    # #3409: the web rod is a loose holdable. Its own geometric E test
+    # bypasses collision, so skip aiming, the prompt and the cast together.
+    in_range = inputs.and_(g, in_range, inputs.not_(g, furniture_off(g)))
     g.run("Actor:SetActorHiddenInGame", g.get("Rod"), bNewHidden=inputs.not_(g, in_range))
     g.fork(g.branch(in_range), 380).run(ME + "LeaveFishing")
     g.run(ME + "DrawRod")
@@ -83,6 +90,16 @@ def tick(bp, spec):
     # the web's rodWatch (#1781): the rod lying away from home, not in a hand, is back under the bridge after `respawn` s
     home = inputs.xyz(spec["homeCm"])
     now = inputs.game_time(g)
+    # #3409: after ReturnRiverItems reels in and puts the rod down, send
+    # it straight home, without interrupting the kept fish or the room tick.
+    ordinary = g.branch(inputs.not_(g, furniture_off(g)))
+    hidden = g.fork(ordinary, g.y + 1040)
+    hidden.run(ME + "FishingFrameAll")
+    hidden.branch(inputs.not_(hidden, hidden.op("EqualEqual_VectorVector", A=inputs.location(hidden, hidden.get("Rod")),
+                                               B=home, ErrorTolerance=.01)))
+    hidden.set("AwaySince", 0)
+    hidden.run("Actor:K2_SetActorLocationAndRotation", hidden.get("Rod"), NewLocation=home,
+               NewRotation=hidden.op("MakeRotator", Roll=0, Pitch=0, Yaw=spec["homeYaw"]), bSweep=False, bTeleport=True)
     away = inputs.and_(g, play.at(g, play.HOME),
                        g.op("Greater_DoubleDouble", A=g.op("Vector_Distance2D", V1=inputs.location(g, g.get("Rod")), V2=home), B=100))
     stays = g.fork(g.branch(away), g.y + 300)

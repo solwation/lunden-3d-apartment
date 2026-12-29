@@ -95,8 +95,10 @@ def build(bp, me):
     box = g.item(g.get("DrawerBoxes"), j)
     g.run(me + ":SetCarryHidden", Thing=thing, GrabBox=box,
           Hidden=g.op("NotEqual_IntInt", A=j, B=g.get("DrawerCurrent")))
+    # #3409: the watch repeats while the drawer is masked. Match the
+    # effective visibility from SetCarryHidden, including the menu setting.
     g.run("Actor:SetActorEnableCollision", target=box,
-          bNewActorEnableCollision=g.op("EqualEqual_IntInt", A=j, B=g.get("DrawerCurrent")))
+          bNewActorEnableCollision=g.op("Not_PreBool", A=g.get("bHidden", "/Script/Engine.Actor", thing)))
 
     # DrawerPick() -> Find: a weighted draw among the finds at home, never the current one (SecretDrawer.pick)
     g, _ = pp.function(bp, "DrawerPick", [], [("Find", pp.INT)])

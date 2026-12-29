@@ -49,6 +49,8 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import furniture_interrupt  # noqa: E402
+from furniture_media import PICNIC  # noqa: E402
 import build_network as net  # noqa: E402
 import drinks_motion  # noqa: E402  #3029: the baked sfx.gulp
 import hob_audio  # noqa: E402  #3029: the baked sfx.chew
@@ -65,6 +67,7 @@ from build_stats import count_function, local, lget, lset  # noqa: E402
 
 FOLDER = "/Game/Lunden/Generated/Picnic"
 PATH = FOLDER + "/BP_LundenPicnic"
+RECEIVER = FOLDER + "/BP_LundenPicnicReturn"
 GLASS = FOLDER + "/M_LundenPicnicGlass"
 WINE = FOLDER + "/M_LundenPicnicWine"
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction"
@@ -497,6 +500,38 @@ def aim_graph(bp):
     g.ret(Kind=3, Index=-1, Point=point)
 
 
+def put_back(s, mine):
+    """F and the menu both request the shared item's normal home and yaw."""
+    home = s.node_of("KismetMathLibrary:BreakVector", InVec=s.item(s.get("Homes"), mine))
+    parts = ["put", s.pure(S + "Conv_IntToString", InInt=mine)] + [s.pure(S + "Conv_DoubleToString", InDouble=pp.out(home, k)) for k in "XYZ"] + ["0"]
+    s.set("PutBacks", s.op("Add_IntInt", A=s.get("PutBacks"), B=1))
+    s.run(ME + "Ask", Args=net.join(s, parts, "\t"))
+
+
+def furniture_listener():
+    """#3409: the picnic uses New Year for its toast. Build its own listener
+    here to avoid a reverse dependency in the earlier New Year map.
+    """
+    path = RECEIVER
+    bp, fresh = blueprint(path, u.load_class(None, furniture_interrupt.LISTENER))
+    event = "OnInteractableChanged"
+    if not fresh and event in {str(n) for n in pp.BP.list_graph_names(bp)}:
+        graph = pp.GRAPH.get_graph_editor_by_name(bp, event)
+        graph.remove_nodes([n for n in graph.list_all_nodes() if n.get_class().get_name() != "K2Node_FunctionEntry"])
+    else:
+        graph = pp.GRAPH.get_graph_editor(pp.BP.add_function_override(bp, event))
+    entry = next(n for n in graph.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
+    g = pp.Graph(graph, pp.out(entry, "then"), bp)
+    g.branch(string_eq(g, pp.out(entry, "Id"), PICNIC))
+    g.branch(pp.out(entry, "IsOpen"))
+    job, picnic = furniture_interrupt.actor_job(g, pp.class_path(PATH))
+    job.run(ME + "ReturnHeld", picnic)
+    pp.compiled(bp)
+    if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
+    return bp.generated_class()
+
+
 def use_graph(bp, c, texts):
     """UseKeys(): E and the left button (PicnicClient's take / put / pour / bite / sip, each a request to the room)."""
     g, _ = pp.function(bp, "UseKeys")
@@ -546,10 +581,7 @@ def use_graph(bp, c, texts):
     # picnicHome(i), q identity: yaw 0); the right button: a toast with a held glass (Glass.useAlt, once the raise is over)
     s = side(g)
     s.branch(s.op("BooleanAND", A=back, B=s.op("GreaterEqual_IntInt", A=mine, B=0)))
-    home = s.node_of("KismetMathLibrary:BreakVector", InVec=s.item(s.get("Homes"), mine))
-    parts = ["put", s.pure(S + "Conv_IntToString", InInt=mine)] + [s.pure(S + "Conv_DoubleToString", InDouble=pp.out(home, k)) for k in "XYZ"] + ["0"]
-    s.set("PutBacks", s.op("Add_IntInt", A=s.get("PutBacks"), B=1))
-    s.run(ME + "Ask", Args=net.join(s, parts, "\t"))
+    put_back(s, mine)
     s = side(g)
     s.branch(s.op("BooleanAND", A=alt, B=s.op("InRange_IntInt", Value=mine, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True)))
     s.run(ME + "Toast", Back=False)
@@ -682,7 +714,7 @@ def build_blueprint(c):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("Say", "Edge", "InputAllowed", "Ask", "Seat", "CountStat", "Answered", "Inject", "PickSeat", "SeatedAllowed", "Seating", "ReadRoom", "Show",
-                     "Aim", "UseKeys", "TickPicnic", "Toast", "PeerToast", pad_input.FUNCTION):
+                     "Aim", "UseKeys", "ReturnHeld", "TickPicnic", "Toast", "PeerToast", pad_input.FUNCTION):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
     actor = OBJ(u.Actor)
@@ -724,6 +756,14 @@ def build_blueprint(c):
     show_graph(bp, c)
     aim_graph(bp)
     toast_graph(bp)
+    # Do not use the last tick's HeldNow. Only authoritative local
+    # ownership may make a request. The room applies or rejects the put.
+    g, _ = pp.function(bp, "ReturnHeld")
+    g.branch(g.get("Ready"))
+    g.branch(g.op("Not_PreBool", A=g.get("Pending")))
+    g, held = held_index(g)
+    g.branch(g.op("GreaterEqual_IntInt", A=held(g), B=0))
+    put_back(g, held(g))
     use_graph(bp, c, c["texts"])
     tick_graph(bp)
     g = pp.events(bp)
@@ -772,7 +812,7 @@ def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(((a >> 16) & 255, (a >> 8) & 255, a & 255), ((b >> 16) & 255, (b >> 8) & 255, b & 255)))
 
 
-def build_site(c, cls):
+def build_site(c, cls, receiver):
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
     if not world:
         raise RuntimeError("Level_kvarteret_interaction is required (build_interaction.py)")
@@ -900,6 +940,9 @@ def build_site(c, cls):
     marker.tags = [u.Name(TAG), u.Name(CLAIM_TAG)]
     marker.set_actor_enable_collision(False)  # (the claim flag; a TargetPoint has nothing to collide with)
     seats = c["seats"]
+    listener = actors.spawn_actor_from_class(receiver, u.Vector(*c["site"]["centre"]))
+    listener.set_actor_label("Roof picnic furniture listener")
+    listener.tags = [u.Name(TAG), u.Name(PICNIC)]
     # the controller
     ctl = actors.spawn_actor_from_class(cls, u.Vector(*c["site"]["centre"]))
     ctl.set_actor_label("Roof picnic")
@@ -929,18 +972,19 @@ def main(argv):
     c = json.loads(CONTRACT.read_text(encoding="utf-8"))
     c["labels"] = {"glass": "vinglaset", "bottle": "vinflaskan"}
     digest = hashlib.sha256(CONTRACT.read_text(encoding="utf-8").replace("\r\n", "\n").encode())
-    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, hob_audio.__file__):
+    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, hob_audio.__file__, furniture_interrupt.__file__):
         digest.update(Path(module).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
+    digest.update(PICNIC.encode())
     signature = digest.hexdigest()
     existing = ASSETS.load_asset(PATH) if ASSETS.does_asset_exist(PATH) else None
-    current = existing is not None and ASSETS.get_metadata_tag(existing, FLAG) == signature
+    current = existing is not None and ASSETS.does_asset_exist(RECEIVER) and ASSETS.get_metadata_tag(existing, FLAG) == signature
     if "--check" in argv:
         if not current:
             raise RuntimeError("The roof picnic is missing or stale: run build_picnic.py")
         u.log(f"LUNDEN_PICNIC_OK {signature[:16]} (checked)")
         return
     cls = existing.generated_class() if current else build_blueprint(c)
-    items, food = build_site(c, cls)
+    items, food = build_site(c, cls, furniture_listener())
     bp = ASSETS.load_asset(PATH)
     ASSETS.set_metadata_tag(bp, FLAG, signature)
     ASSETS.save_loaded_asset(bp, only_if_is_dirty=False)

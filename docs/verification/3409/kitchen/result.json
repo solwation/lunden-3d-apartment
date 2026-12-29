@@ -1,0 +1,400 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "kitchen-before": [
+      1014,
+      550
+    ],
+    "kitchen-off": [
+      1014,
+      550
+    ],
+    "kitchen-restart": [
+      1014,
+      550
+    ],
+    "kitchen-on": [
+      1014,
+      550
+    ]
+  },
+  "checks": [
+    {
+      "check": "startup off=False"
+    },
+    {
+      "check": "seasonal patio beer present",
+      "parts": 11
+    },
+    {
+      "check": "startup summer patio beers follow furniture",
+      "states": [
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "check": "startup fridge contents follow state despite appliance ticks",
+      "eggs": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "plate": true
+    },
+    {
+      "check": "four saved fridge beers separated from balloon beers",
+      "fridge": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "check": "cold drawers block their doors",
+      "doors": 2,
+      "drawers": 5
+    },
+    {
+      "check": "partly brewed, loaded scoop and grounds"
+    },
+    {
+      "check": "active devices"
+    },
+    {
+      "check": "menu off=True"
+    },
+    {
+      "check": "all drawers before doors"
+    },
+    {
+      "check": "chicken home without renewal"
+    },
+    {
+      "check": "dirty pan left in place"
+    },
+    {
+      "check": "interrupt saved milk, beer, chicken, brewed coffee and eggs",
+      "values": [
+        127.0,
+        83.0,
+        2.5,
+        0.375,
+        2
+      ]
+    },
+    {
+      "check": "interrupt fish finger pack"
+    },
+    {
+      "check": "interrupt empty basket, tray and servings"
+    },
+    {
+      "check": "interrupt stove, hood, alarms and air fryer quiet"
+    },
+    {
+      "check": "interrupt microwave off"
+    },
+    {
+      "check": "interrupt brewing stopped and cups emptied"
+    },
+    {
+      "check": "interrupt loose picks",
+      "enabled": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "interrupt no floating switch or coffee",
+      "visible": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "interrupt empty cup stays empty"
+    },
+    {
+      "check": "interrupt summer patio beers follow furniture",
+      "states": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "check": "interrupt fridge contents follow state despite appliance ticks",
+      "eggs": [],
+      "plate": false
+    },
+    {
+      "check": "interrupt fridge beer remains on shelf"
+    },
+    {
+      "check": "settled saved milk, beer, chicken, brewed coffee and eggs",
+      "values": [
+        127.0,
+        83.0,
+        2.5,
+        0.375,
+        2
+      ]
+    },
+    {
+      "check": "settled fish finger pack"
+    },
+    {
+      "check": "settled empty basket, tray and servings"
+    },
+    {
+      "check": "settled stove, hood, alarms and air fryer quiet"
+    },
+    {
+      "check": "settled microwave off"
+    },
+    {
+      "check": "settled brewing stopped and cups emptied"
+    },
+    {
+      "check": "settled loose picks",
+      "enabled": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "settled no floating switch or coffee",
+      "visible": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "settled empty cup stays empty"
+    },
+    {
+      "check": "settled summer patio beers follow furniture",
+      "states": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "check": "settled fridge contents follow state despite appliance ticks",
+      "eggs": [],
+      "plate": false
+    },
+    {
+      "check": "settled fridge beer remains on shelf"
+    },
+    {
+      "check": "startup off=True"
+    },
+    {
+      "check": "seasonal patio beer present",
+      "parts": 11
+    },
+    {
+      "check": "startup summer patio beers follow furniture",
+      "states": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "check": "startup fridge contents follow state despite appliance ticks",
+      "eggs": [],
+      "plate": false
+    },
+    {
+      "check": "restart saved milk, beer, chicken, brewed coffee and eggs",
+      "values": [
+        127.0,
+        83.0,
+        2.5,
+        0.375,
+        2
+      ]
+    },
+    {
+      "check": "restart fish finger pack"
+    },
+    {
+      "check": "restart empty basket, tray and servings"
+    },
+    {
+      "check": "restart stove, hood, alarms and air fryer quiet"
+    },
+    {
+      "check": "restart microwave off"
+    },
+    {
+      "check": "restart brewing stopped and cups emptied"
+    },
+    {
+      "check": "restart loose picks",
+      "enabled": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "restart no floating switch or coffee",
+      "visible": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "check": "restart empty cup stays empty"
+    },
+    {
+      "check": "restart summer patio beers follow furniture",
+      "states": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "check": "restart fridge contents follow state despite appliance ticks",
+      "eggs": [],
+      "plate": false
+    },
+    {
+      "check": "restart fridge beer remains on shelf"
+    },
+    {
+      "check": "hidden at 11.0 summer patio beers follow furniture",
+      "states": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "check": "hidden at 14.0 summer patio beers follow furniture",
+      "states": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "check": "menu off=False"
+    },
+    {
+      "check": "restored saved milk, beer, chicken, brewed coffee and eggs",
+      "values": [
+        127.0,
+        83.0,
+        2.5,
+        0.375,
+        2
+      ]
+    },
+    {
+      "check": "restored fish finger pack"
+    },
+    {
+      "check": "restored empty basket, tray and servings"
+    },
+    {
+      "check": "restored stove, hood, alarms and air fryer quiet"
+    },
+    {
+      "check": "restored microwave off"
+    },
+    {
+      "check": "restored brewing stopped and cups emptied"
+    },
+    {
+      "check": "restored loose picks",
+      "enabled": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "check": "restored no floating switch or coffee",
+      "visible": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "check": "restored empty cup stays empty"
+    },
+    {
+      "check": "restored summer patio beers follow furniture",
+      "states": [
+        [
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "check": "restored fridge contents follow state despite appliance ticks",
+      "eggs": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "plate": true
+    },
+    {
+      "check": "restored fridge beer remains on shelf"
+    },
+    {
+      "check": "before peer holds one fish finger"
+    },
+    {
+      "check": "menu off=True"
+    },
+    {
+      "check": "off peer holds one fish finger"
+    },
+    {
+      "check": "menu off=False"
+    },
+    {
+      "check": "on peer holds one fish finger"
+    },
+    {
+      "check": "only the peer refills the carton"
+    }
+  ]
+}
