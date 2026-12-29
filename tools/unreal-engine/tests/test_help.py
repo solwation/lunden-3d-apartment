@@ -10,7 +10,7 @@ Windows rows adapted from them):
    The pause menu (Esc while playing) has the web's pause texts and Kontroller too; Fortsätt gives control back.
 3. Every keyboard and mouse row is played in the game: W A S D walk, the look action turns the view (the mouse's mapping is
    read from IMC_LundenPlayer), Shift runs, Ctrl crouches, Space jumps, E and the left button use (BPC_LundenHand's use
-   count), Q toggles measuring, K the map, Enter opens the chat (in the shared room), Esc the pause menu. The hand's rows (E with something in
+   count), Q toggles measuring, Enter opens the chat (in the shared room), Esc the pause menu. The hand's rows (E with something in
    the hand, R, F1-F4/F6) and the pad's rows are played by test_place, test_inventory, test_gamepad and test_gamepad_play,
    the jetpack's (Mellanslag, A) by test_jetpack.
 Writes Saved/Help2716/result.json and pictures; logs LUNDEN_HELP_OK.
@@ -291,11 +291,6 @@ def run():
         on = hud.get_editor_property("MeasureActive")
         yield from tap("Q")
         check("Q toggles measuring", on and not hud.get_editor_property("MeasureActive"))
-        shown = hud.get_editor_property("ShowMap")
-        yield from tap("K")
-        toggled = hud.get_editor_property("ShowMap")
-        yield from tap("K")
-        check("K toggles the map", toggled != shown and hud.get_editor_property("ShowMap") == shown)
         shared = [c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenSharedRoom_C"]
         chat = shared[0].get_editor_property("ChatWidget") if shared else None
         check("the chat panel is there", chat is not None)

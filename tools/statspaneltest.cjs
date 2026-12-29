@@ -12,7 +12,7 @@ const parts={active:span('const active =',';\n')+';',start:span('function startM
  click:span('function click(button) {',"document.addEventListener('contextmenu'"),
  wheel:span(before?"document.addEventListener('wheel', (e) => { if (locked && !reading":"document.addEventListener('wheel', (e) => { if (locked && !statsOpen && !reading",'\n\n'),
  keyboard:before?span("document.addEventListener('keydown', (e) => {\n  if (!locked", "window.addEventListener('blur'"):mainKeys(source),
- stats:span('let mapPinned = false;','\nrenderStats(statsBody);\nsetInterval')};
+ stats:span(before?'let statsPinned = false;':'const statsPanel = new StatsPanel(','\nrenderStats(statsBody);\nsetInterval')};
 let failures=0;const lines=[];const check=(ok,label)=>{lines.push(`${ok?'PASS':'FAIL'} ${label}`);console.log(lines.at(-1));if(!ok)failures++;};
 (async()=>{fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--disable-gpu']});const errors=[];
 try{const context=await browser.newContext({viewport:{width:844,height:390},hasTouch:false});const page=await context.newPage();await installMainGlobals(page);page.on('pageerror',e=>{errors.push(e.message);console.error('PAGEERROR',e.message);});
@@ -22,19 +22,6 @@ await page.goto(url);await installMainImports(page);await page.evaluate(async({p
  const T=await import('three'),{Player}=await import('/src/player.js'),{setupTouch}=await import('/src/touch.js'),S=await import('/src/stats.js'),{StatsPanel}=await import('/src/statspanel.js');Object.assign(window,{StatsPanel,S,PLAYER:(await import('/src/config.js')).PLAYER});(await import('/src/hudicons.js')).initHudIcons();
  // #2253: complete the real runtime DOM phase without bootstrapping the apartment; historical HTML keeps its old setup.
  if (!before) (await import('/src/welcome.js')).finishWelcome();
- if (!before) {
-   // #3394: live 2D renderer at the original aspect ratio, with simplified ground-floor barriers.
-   const {Minimap}=await import('/src/minimap.js'),{RoomMap}=await import('/src/rooms.js');
-   const [floor]=(await (await fetch('/data/plan.json')).json()).floors;
-   const walls=floor.walls.map(({outer})=>{
-     const x=outer.map(p=>p[0]),z=outer.map(p=>p[1]);
-     return {x0:Math.min(...x),x1:Math.max(...x),z0:Math.min(...z),z1:Math.max(...z)};
-   });
-   const map=new RoomMap(floor.size,[...walls,...floor.windows],floor.rooms);
-   window.mapCanvas=document.querySelector('#minimap');
-   window.originalNext=mapCanvas.nextElementSibling;
-   new Minimap(mapCanvas,[map]).draw(0,map.at(2,10),2,10,0);
- }
  window.player=new Player({size:{x:5.75,z:12.1},levels:[{segments:[],footprints:[]},{segments:[],footprints:[]}],doors:[]},new T.PerspectiveCamera());player.spawn(2,-10,0);
  // This newly-created browser context owns its own statistics; no real visitor data can be read or reset.
  S.stats.target=123;S.stats.cats=37;S.stats.byVariant=Object.fromEntries(Array.from({length:100},(_,i)=>['Isolerad testkatt '+i,1]));
@@ -52,19 +39,16 @@ await page.goto(url);await installMainImports(page);await page.evaluate(async({p
  window.tick=()=>{if(fns.active()){player.analog.x=touch.analog.x;player.analog.y=touch.analog.y;player.update(1/30);}};
  S.renderStats(statsBody);
  },{parts,before});
-async function checkMap(name,width,height){
+async function checkPanel(name,width,height){
  await page.setViewportSize({width,height});
  await page.locator('#stats-body .stat-row').filter({hasText:'👣 Steg'}).scrollIntoViewIfNeeded();
  const result=await page.evaluate(()=>{
-   const map=mapCanvas.getBoundingClientRect(),body=statsBody.getBoundingClientRect(),close=document.querySelector('#stats-close').getBoundingClientRect();
-   const visible=document.elementFromPoint(map.x+map.width/2,map.y+map.height/2)===mapCanvas;
-   const pixels=mapCanvas.getContext('2d').getImageData(0,0,mapCanvas.width,mapCanvas.height).data;
-   const arrow=pixels.some((v,i)=>i%4===0&&v===210&&pixels[i+1]===58&&pixels[i+2]===42);
-   return {visible,arrow,width:Math.floor(map.width),height:Math.floor(map.height),
-     clear:body.right<map.left&&close.bottom<map.top&&map.right<=innerWidth&&map.bottom<=innerHeight&&statsBody.scrollWidth===statsBody.clientWidth};
+   const body=statsBody.getBoundingClientRect(),close=document.querySelector('#stats-close').getBoundingClientRect();
+   const css=getComputedStyle(statsEl);
+   const full=statsEl.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+   return {full:Math.abs(body.width-full)<1,clear:close.bottom<=body.top&&body.bottom<=innerHeight&&statsBody.scrollWidth===statsBody.clientWidth};
  });
- check(result.visible&&result.arrow&&result.clear&&result.width>=75&&result.height>=165,
-   name+' '+width+'×'+height+' map, marker and separate scroll area '+JSON.stringify(result));
+ check(result.full&&result.clear,name+' '+width+'×'+height+' full width below controls '+JSON.stringify(result));
  await page.screenshot({path:out+'/'+name+'.png'});
 }
 await page.locator('#start-mouse').click();await page.waitForFunction(()=>document.pointerLockElement===canvas&&locked,null,{timeout:5000,polling:50});check(true,'genuine browser pointer lock acquired on the original mouse-start button');
@@ -79,29 +63,23 @@ check(await page.evaluate(n=>!held.firing&&effects.fire===n,firing),'opening sta
 if(before){await page.screenshot({path:out+'/before.png'});}else{
  await page.keyboard.press('End');check(await page.evaluate(()=>statsBody.scrollTop>0),'keyboard End reaches the long panel contents');
  await page.keyboard.press('Home');check(await page.evaluate(()=>statsBody.scrollTop===0),'keyboard Home returns to the top');
- await checkMap('desktop-tab',1280,720);
+ await checkPanel('desktop-tab',1280,720);
  await page.setViewportSize({width:844,height:390});
  await page.keyboard.press('PageDown');check(await page.evaluate(()=>statsBody.scrollTop>0),'keyboard PageDown scrolls the focused panel');
  const input=await page.evaluate(()=>({...effects,pos:player.pos.toArray()}));await page.keyboard.press('w');await page.keyboard.press('e');await page.keyboard.press('Digit1');await page.evaluate(()=>tick());
  check(await page.evaluate(s=>player.keys.size===0&&effects.fire===s.fire&&effects.focus===s.focus&&effects.choice===s.choice&&JSON.stringify(player.pos.toArray())===JSON.stringify(s.pos),input),'panel keyboard causes no movement, shooting or focus action behind it');
  await page.screenshot({path:out+'/held.png'});
  await page.keyboard.up('Tab');check(await page.evaluate(()=>statsEl.hidden&&!armEl.hidden&&overlay.hidden),'Tab release closes a temporary panel and exposes explicit mouse return');
- check(await page.evaluate(()=>mapCanvas.hidden&&mapCanvas.parentElement===hud&&mapCanvas.nextElementSibling===originalNext),'Tab release hides the unpinned map');
  await page.locator('#arm').click();await page.waitForFunction(()=>locked,null,{timeout:5000,polling:50});check(await page.evaluate(s=>effects.fire===s.fire,input),'the return click reacquires real lock without shooting');
  await page.keyboard.down('Tab');await page.waitForFunction(()=>!document.pointerLockElement&&!statsEl.hidden,null,{timeout:1000,polling:50});await page.locator('#stats-close').click();await page.keyboard.up('Tab');check(await page.evaluate(()=>statsEl.hidden&&!armEl.hidden),'genuine close-button click works while Tab is still held');await page.keyboard.press('Enter');await page.waitForFunction(()=>locked,null,{timeout:5000,polling:50});
  await page.keyboard.press('k');
- const pinned=await page.locator('#minimap').boundingBox();
- check(pinned?.width===92&&await page.evaluate(()=>statsEl.hidden&&mapCanvas.parentElement===hud),'K alone shows the original HUD map');
+ check(await page.evaluate(()=>statsEl.hidden&&locked),'K leaves gameplay active');
  await page.keyboard.press('t');await page.waitForFunction(()=>!document.pointerLockElement&&!statsEl.hidden,null,{timeout:1000,polling:50});
- await checkMap('desktop-t',844,390);
+ await checkPanel('desktop-t',844,390);
  await page.keyboard.press('Tab');check(await page.evaluate(()=>document.activeElement.id==='stats-close'&&!statsEl.hidden),'pinned T panel allows Tab focus navigation rather than closing on keyup');
  await page.keyboard.press('Shift+Tab');check(await page.evaluate(()=>document.activeElement===statsBody),'Shift-Tab returns keyboard focus to scrollable contents');
  await page.locator('#stats-close').click();check(await page.evaluate(()=>statsEl.hidden&&!armEl.hidden),'genuine original close-button click closes the pinned panel');
  await page.keyboard.press('Enter');await page.waitForFunction(()=>locked,null,{timeout:5000,polling:50});check(true,'Enter on the focused return affordance reacquires genuine pointer lock');
- check(JSON.stringify(pinned)===JSON.stringify(await page.locator('#minimap').boundingBox()),'pinned map returns at the same HUD coordinates');
- await page.screenshot({path:out+'/pinned.png'});
- await page.keyboard.press('k');
- check(await page.evaluate(()=>mapCanvas.hidden),'second K hides the map');
  await page.keyboard.press('t');await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:1000,polling:50});await page.keyboard.press('t');check(await page.evaluate(()=>statsEl.hidden&&!armEl.hidden),'T toggles its pinned panel closed with explicit return');
  await page.locator('#arm').click();await page.waitForFunction(()=>locked,null,{timeout:5000,polling:50});await page.keyboard.press('t');await page.waitForFunction(()=>!document.pointerLockElement,null,{timeout:1000,polling:50});await page.keyboard.press('Escape');check(await page.evaluate(()=>statsEl.hidden&&!armEl.hidden),'Escape closes statistics instead of controlling the game');
  // Touch uses the real controller and original UI, with no renderer/fullscreen substitution.
@@ -111,8 +89,8 @@ if(before){await page.screenshot({path:out+'/before.png'});}else{
  await page.setViewportSize({width:852,height:393});
  await tap('#stats-btn');await page.waitForFunction(()=>!statsEl.hidden,null,{timeout:1500,polling:50}).catch(async e=>{await page.screenshot({path:out+'/touch-debug.png'});console.log(await page.evaluate(()=>({events:touchEvents,hudHidden:hud.hidden,statsHidden:statsEl.hidden,armHidden:armEl.hidden,overlayHidden:overlay.hidden,bodyClass:document.body.className,lock:!!document.pointerLockElement})));throw e;});
  check(await page.evaluate(()=>!statsEl.hidden&&touch.enabled&&!fns.active()),'original touch statistics button opens an input-isolated panel');
- await checkMap('mobile',852,393);
- await checkMap('low',568,280);
+ await checkPanel('mobile',852,393);
+ await checkPanel('low',568,280);
  await page.evaluate(()=>statsBody.scrollTop=0);
  const box=await page.locator('#stats-body').boundingBox(),cdp=await page.context().newCDPSession(page);const x=box.x+box.width*.5,y=box.y+box.height*.8;
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*18}]});await page.waitForTimeout(20);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -121,7 +99,6 @@ if(before){await page.screenshot({path:out+'/before.png'});}else{
  // Native touch scrolling has inertia; wait for its measured scroll position to settle before tapping.
  await page.waitForFunction(()=>{const n=statsBody.scrollTop;if(window.lastTouchScroll===n)window.touchSettled=(window.touchSettled||0)+1;else window.touchSettled=0;window.lastTouchScroll=n;return window.touchSettled>=3;},null,{timeout:3000,polling:50});
  await tap('#stats-close');await page.waitForFunction(()=>statsEl.hidden,null,{timeout:1500,polling:50});check(await page.evaluate(()=>statsEl.hidden&&touch.enabled&&fns.active()),'original touch close button resumes the existing touch mode');
- check(await page.evaluate(()=>mapCanvas.hidden&&mapCanvas.parentElement===hud&&mapCanvas.nextElementSibling===originalNext),'touch close restores the unpinned HUD');
  await page.setViewportSize({width:844,height:390});
  for(const key of ['Enter','Space']) {
   await page.evaluate(()=>{touch.enabled=false;armEl.hidden=false;statsFreed=false;document.getElementById('arm-touch').focus();});

@@ -17,12 +17,10 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    does not move.
 5. The centered aim dot is visible only during play. The interaction prompt follows the ordinary E route and hides
    for out-of-reach, occluded and paused targets.
-6. The minimap follows the player's position, heading and current floor. The physical K key toggles the current
-   view without saving, and the Settings button still changes the saved visibility.
-7. Q and the mouse pick two model surfaces at the exported plan width. A miss, a third click and pausing update the
+6. Q and the mouse pick two model surfaces at the exported plan width. A miss, a third click and pausing update the
    measuring state without activating the existing use target.
-8. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
-9. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
+7. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
+8. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
    saved settings (the manual level Låg, the 30 FPS target and Fönster among them) are applied again at start; #3317:
    VSync, turned off in the editor first, is on again.
 #3136 (in 4): Skärm switches Fönster -> Helskärm -> Fönster through its buttons (GetFullscreenMode, graphics.window and
@@ -262,7 +260,7 @@ def ui_test():
 
         def labels():
             m = state["menu"]
-            names = ["QualityNote", "BtnResolutionLabel", "BtnFpsLabel", "BtnMapLabel", "SensLabel", "BtnInvertLabel"] + \
+            names = ["QualityNote", "BtnResolutionLabel", "BtnFpsLabel", "SensLabel", "BtnInvertLabel"] + \
                 [f"VolumeLabel{i}" for i in range(len(EXTENSIONS["volumes"]))]
             return {n: label(m.get_editor_property(n)) for n in names}
 
@@ -554,39 +552,11 @@ def ui_test():
             u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
             yield from frames(3)
 
-        map_shortcut = {}
-
-        def check_map(stage, shown, saved):
-            current_hud = state["hud"]
-            widget = current_hud.get_editor_property("Minimap")
-            expected = u.SlateVisibility.SELF_HIT_TEST_INVISIBLE if shown else u.SlateVisibility.COLLAPSED
-            actual = {"shown": current_hud.get_editor_property("ShowMap"),
-                      "visibility": str(widget.get_visibility()), "saved": setting("hud.map")}
-            want = {"shown": shown, "visibility": str(expected), "saved": saved}
-            if actual != want:
-                raise RuntimeError(f"Minimap {stage}: {actual}, expected {want}")
-            map_shortcut[stage] = actual
-
         if CAPTURE_MEASURE:
             u.SystemLibrary.execute_console_command(game, "r.SetRes 1280x720w")
             yield from settle(1.0)
         else:
             yield from frames(4)
-            check_map("default", False, "missing")
-            yield from tap_key("K")
-            check_map("keyShows", True, "missing")
-            if paused() or hud.get_editor_property("MeasureActive"):
-                raise RuntimeError("K opened another view or paused the game")
-            yield from tap_key("K")
-            check_map("keyHides", False, "missing")
-            menu.call_method("Open", (False,))
-            yield from tap_key("K")
-            check_map("keyWhilePaused", False, "missing")
-            click("BtnPlay")
-            yield from frames(3)
-            check_map("afterPause", False, "missing")
-            yield from tap_key("K")
-            check_map("keyShowsAgain", True, "missing")
             # #3154: the simple door leaves the crosshair clear; its refusal (open, a blocker open) is what the prompt shows,
             # so reach, occlusion and the pause are checked on the refusal
             check_prompt("simpleInReach", False)
@@ -815,7 +785,7 @@ def ui_test():
         yield from press_escape()
         esc_closed = menu_state()
         bound = {n: menu.get_editor_property(n).get_editor_property("on_clicked").is_bound()
-                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "BtnBack")}
+                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnMore", "BtnMusic", "BtnWeather", *(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnControls", "BtnResolution", "BtnFps", "BtnInvert", "BtnBack")}
         result["menu"] = {"open": opened, "privacy": privacy_state, "privacyTextBlocks": len(words), "settings": on_settings, "back": back_main, "play": played, "savedName": saved_name,
                           "escOpens": esc_open, "escFromSettings": esc_back, "escCloses": esc_closed, "clickBound": bound}
         u.log(f"LUNDEN_UI_TEST menu {json.dumps(result['menu'], ensure_ascii=False)}")
@@ -903,47 +873,6 @@ def ui_test():
         click("BtnFps")
         yield from frames(2)
         fps_visible = str(hud.get_editor_property("Fps").get_visibility())
-        minimap = hud.get_editor_property("Minimap")
-        check_map("afterFpsChange", True, "missing")
-        click("BtnMap")
-        check_map("settingsSavesWhileAlreadyShown", True, "true")
-        click("BtnMap")
-        check_map("settingsHides", False, "false")
-        click("BtnMap")
-        check_map("settingsShows", True, "true")
-        pawn, pc = state["pawn"], state["pc"]
-        previous_pose = pawn.get_actor_location()
-        plan = MEASUREMENTS["plan"]
-        half = pawn.get_editor_property("capsule_component").get_scaled_capsule_half_height()
-        marker = hud.get_editor_property("MapMarker")
-        floor_widget = hud.get_editor_property("MapFloor")
-        map_rows = []
-        world_x, world_y = (plan["size"][axis] * 100.0 for axis in ("x", "z"))
-        area = minimap.get_editor_property("slot").get_size()
-        ratio = (area.y - 40.0) / world_y
-        for name, x, y, feet, yaw, expected_floor, shown in (
-            ("ground", world_x * 0.30, world_y * 0.22, 0.0, -90.0, 0, True),
-            ("upper", world_x * 0.65, world_y * 0.78, plan["levels"][1]["unreal"]["floorZ"], 90.0, 1, True),
-            ("outside", -20.0, world_y * 0.22, 0.0, 0.0, 0, False),
-        ):
-            pawn.set_actor_location(u.Vector(x, y, feet + half), False, True)
-            pc.set_control_rotation(u.Rotator(roll=0, pitch=0, yaw=yaw))
-            hud.call_method("UpdateMinimap", (0.1,))
-            actual_floor = floor_widget.get_active_widget_index()
-            actual_shown = marker.get_visibility() != u.SlateVisibility.COLLAPSED
-            transform = marker.get_editor_property("render_transform")
-            translation = transform.get_editor_property("translation")
-            turn = transform.get_editor_property("angle")
-            if actual_floor != expected_floor or actual_shown != shown:
-                raise RuntimeError(f"Minimap {name}: expected floor/marker {expected_floor}/{shown}, got {actual_floor}/{actual_shown}")
-            if shown and (math.hypot(translation.x - x * ratio, translation.y - y * ratio) > 0.05 or angle(turn, yaw + 90) > 0.05):
-                raise RuntimeError(f"Minimap {name}: marker transform {translation}, {turn} does not match the player")
-            map_rows.append({"case": name, "floor": actual_floor, "marker": actual_shown,
-                             "markerPixels": [translation.x, translation.y], "angle": turn})
-        pawn.set_actor_location(previous_pose, False, True)
-        result["minimap"] = map_rows
-        u.log("LUNDEN_UI_TEST minimap " + json.dumps(map_rows))
-
         menu.get_editor_property("SensSlider").get_editor_property("on_value_changed").broadcast(SENSITIVITY)
         click("BtnInvert")
         for i, row in enumerate(EXTENSIONS["volumes"]):
@@ -953,7 +882,7 @@ def ui_test():
         yield from frames(2)
         look = state["pawn"].get_editor_property("LookDegrees")
         invert = state["input"].has_mapping_context(u.load_object(None, IMC_INVERT))
-        stored = {k: setting(k) for k in ("graphics.mode", "graphics.quality", "graphics.fps", "graphics.resolution", "graphics.window", "hud.fps", "hud.map", "mouse.sensitivity",
+        stored = {k: setting(k) for k in ("graphics.mode", "graphics.quality", "graphics.fps", "graphics.resolution", "graphics.window", "hud.fps", "mouse.sensitivity",
                                           "mouse.invertY", "audio.master", "audio.music", "audio.effects")}
         result["settings"] = {"qualityBefore": before, "qualityAfterOneClick": after_click, "quality": quality,
                               "resolution": [resolution.x, resolution.y], "windowMode": str(window_mode),
@@ -969,8 +898,6 @@ def ui_test():
             problems.append("the resolution was not saved as applied")
         if stored["hud.fps"] != "false" or "COLLAPSED" not in fps_visible.upper() or hud.get_editor_property("ShowFps"):
             problems.append("the frame rate did not hide")
-        if stored["hud.map"] != "true" or not hud.get_editor_property("ShowMap"):
-            problems.append("the minimap visibility was not saved")
         if abs(look - BASE_LOOK * SENSITIVITY) > 1e-6 or abs(float(stored["mouse.sensitivity"]) - SENSITIVITY) > 1e-6:
             problems.append(f"mouse speed {look} (want {BASE_LOOK * SENSITIVITY})")
         if stored["mouse.invertY"] != "true" or not invert:
@@ -982,8 +909,6 @@ def ui_test():
             raise RuntimeError("Settings: " + "; ".join(problems))
         menu.call_method("Close")
         yield from frames(3)
-        yield from tap_key("K")
-        check_map("keyHidesSavedMap", False, "true")
         yield from stop()
 
         # Restart: the editor's own values are moved away first, so only the save can bring them back
@@ -995,9 +920,6 @@ def ui_test():
         gus.apply_settings(False)
         yield from session()
         pawn, hud = state["pawn"], state["hud"]
-        check_map("restartRestoresSavedMap", True, "true")
-        result["mapShortcut"] = map_shortcut
-        u.log("LUNDEN_UI_TEST mapShortcut " + json.dumps(map_shortcut))
         desktop_after_restart = gus.get_desktop_resolution()
         back = {"quality": gus.get_overall_scalability_level(), "autoOn": hud.get_editor_property("AutoOn"),
                 "autoBudget": hud.get_editor_property("AutoBudget"), "resolution": [gus.get_screen_resolution().x,
@@ -1005,7 +927,6 @@ def ui_test():
                 "windowMode": str(gus.get_fullscreen_mode()), "vsync": gus.is_v_sync_enabled(),
                 "desktopResolution": [desktop_after_restart.x, desktop_after_restart.y],
                 "invertContext": state["input"].has_mapping_context(u.load_object(None, IMC_INVERT)),
-                "showMap": hud.get_editor_property("ShowMap"),
                 "showFps": hud.get_editor_property("ShowFps"), "fpsVisibility": str(hud.get_editor_property("Fps").get_visibility()),
                 "name": save_lib.call_method("GetPlayerName", (state["game"],))}
         state["menu"].call_method("Open", (False,))
@@ -1028,7 +949,7 @@ def ui_test():
             want["labels"] = dict(want["labels"], BtnResolutionLabel=f"Upplösning: {back['resolution'][0]}x{back['resolution'][1]}")
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
-                or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \
+                or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \
                 or abs(back["autoBudget"] - 1 / 30) > 1e-9 or back["windowMode"] != want["windowMode"] or not back["vsync"]:
             raise RuntimeError(f"Settings after the restart: {back}, want {want}")
         yield from stop()

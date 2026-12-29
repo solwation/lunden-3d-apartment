@@ -1,7 +1,7 @@
 // Interactive statistics (#886): release the mouse, isolate gameplay input and keep Tab-hold/T-pin distinct.
 export class StatsPanel {
-  constructor({ el, body, render, opened = () => {}, closed = () => {}, changed = () => {} }) {
-    Object.assign(this, { el, body, render, opened, closed, changed, pinned: false, held: false });
+  constructor({ el, body, render, opened = () => {}, closed = () => {} }) {
+    Object.assign(this, { el, body, render, opened, closed, pinned: false, held: false });
     body.tabIndex = 0;
     el.querySelector('#stats-close').addEventListener('click', () => this.close());
     // Bubble containment leaves native scrolling and button activation intact.
@@ -13,7 +13,6 @@ export class StatsPanel {
     const was = this.open;
     if (show && !was) this.render();
     this.el.hidden = !show;
-    this.changed(show);
     if (show && !was) { this.opened(); this.body.focus({ preventScroll: true }); }
     else if (!show && was) this.closed();
   }

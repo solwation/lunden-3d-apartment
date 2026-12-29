@@ -3,7 +3,7 @@
 1. Rest: X on an aimed sofa spot sits down (BPC_LundenRest.Use); A and B stand up. The same A press must not also jump
    and the same B press must not also crouch.
 2. Power cabinet (power_control.py): X opens the cabinet, X trips the breaker, a held X repairs, releasing pauses it.
-3. D-pad up toggles the minimap, D-pad right toggles measuring and RT places measuring points.
+3. D-pad right toggles measuring and RT places measuring points.
 4. Menu: Start opens the pause menu; Slate's own pad navigation moves the focus (D-pad), A presses a button, A on a
    slider takes it and the D-pad steps it, B goes back a page and Start resumes play (WBP_LundenMenu.OnKeyDown).
 
@@ -283,18 +283,10 @@ def run():
             problems.append(f"power cabinet with X: {steps}")
         u.log("LUNDEN_GAMEPAD_PLAY power " + json.dumps(steps))
 
-        # 3. map and measuring --------------------------------------------------------------------------------------------
+        # 3. measuring --------------------------------------------------------------------------------------------
         ui = next(x for x in pc.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenUI_C")
         hud, menu = ui.get_editor_property("Hud"), ui.get_editor_property("Menu")
-        tools = {"map0": bool(hud.get_editor_property("ShowMap"))}
-        yield from tap("Gamepad_DPad_Up")
-        yield from frames(3)
-        tools["mapUp"] = bool(hud.get_editor_property("ShowMap"))
-        yield from frames(10)
-        yield from shot("map-dpad-up")
-        yield from tap("Gamepad_DPad_Up")
-        yield from frames(3)
-        tools["mapUpAgain"] = bool(hud.get_editor_property("ShowMap"))
+        tools = {}
         start = M["spawn"]["start"]["unreal"]
         put(start[0], start[1], start[2])
         yield from seconds(0.5)
@@ -315,9 +307,9 @@ def run():
         yield from frames(3)
         tools["measuringAfter"] = bool(hud.get_editor_property("MeasureActive"))
         result["tools"] = tools
-        if not (tools["mapUp"] != tools["map0"] and tools["mapUpAgain"] == tools["map0"] and tools["measuring"]
+        if not (tools["measuring"]
                 and tools["points1"] == 1 and tools["points2"] == 2 and tools["distanceCm"] > 5 and not tools["measuringAfter"]):
-            problems.append(f"map / measuring: {tools}")
+            problems.append(f"measuring: {tools}")
         u.log("LUNDEN_GAMEPAD_PLAY tools " + json.dumps(tools))
 
         # 4. the menu through Slate ---------------------------------------------------------------------------------------
@@ -356,7 +348,7 @@ def run():
             return path
 
         main_names = ["BtnPlay", "NameBox", "BtnSettings", "BtnMore", "BtnQuit"]
-        settings_names = [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert",
+        settings_names = [*(f"BtnQuality{i}" for i in range(6)), "BtnTarget30", "BtnTarget60", "BtnResolution", "BtnFps", "BtnInvert",
                           "SensSlider", "BtnBack"]
         main_names = [n for n in main_names if w(n)]
         nav["userFocusOnOpen"] = bool(w("BtnPlay").has_keyboard_focus())

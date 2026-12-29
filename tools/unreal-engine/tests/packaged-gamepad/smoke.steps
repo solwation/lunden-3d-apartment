@@ -1,8 +1,8 @@
-# #2815 smoke: is the pad polled and does D-pad up reach the game (minimap)?
+# #2815 smoke: is the pad polled and does D-pad right reach the game (measuring)?
 wait 40000
 stats loaded
 shot 01-loaded
-tap DPAD_UP
+tap DPAD_RIGHT
 wait 800
-shot 02-dpad-up
+shot 02-dpad-right
 stats end

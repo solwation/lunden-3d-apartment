@@ -67,7 +67,7 @@ async function load(browser, contextOptions, touch = false) {
       overlaps() {
         const el = D.el, was = el.hidden; el.hidden = false; const a = el.getBoundingClientRect(), hit = [];
         for (const e of document.body.querySelectorAll('*')) {
-          if (e === el || el.contains(e) || e.contains(el) || e.tagName === 'CANVAS' && e.id !== 'minimap') continue;
+          if (e === el || el.contains(e) || e.contains(el) || e.tagName === 'CANVAS') continue;
           const cs = getComputedStyle(e), r = e.getBoundingClientRect();
           if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r.width < 1 || r.height < 1 || e.closest('[hidden]')) continue;
           if (r.width > innerWidth * 0.8 && r.height > innerHeight * 0.6) continue; // (covers, washes, the game view)

@@ -81,7 +81,7 @@ export const EXTRA_WALLS = [
 // now — Sovrum 1's Klk door runs on the room side as Peab draws it).
 export const SLIDE_FLIP = [];
 export const ROOM_RENAMES = [{ level: 1, from: 'Allrum', to: 'Sovrum 4', option: 'allrumDoor' }];
-// Room labels the extractor doesn't find in the PDF (used for room detection / minimap).
+// Room labels the extractor doesn't find in the PDF (used for room detection).
 export const EXTRA_ROOMS = [
   { level: 1, name: 'WC/dusch', x: 0.8, z: 6.4 },
   { level: 0, name: 'Hall', x: 2.75, z: 6.2 }, // the passage by the stair (no label in the plan)

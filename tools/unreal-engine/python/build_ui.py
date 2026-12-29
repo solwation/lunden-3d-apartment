@@ -10,11 +10,10 @@ Assets (one owner, #2286):
                          speed on BP_LundenPlayer, inverted pitch through IMC_LundenInvertY), ApplyVolumes (sound-mix
                          overrides from ui-extensions.json `volumes`); ReadNumber, ReadFlag, QualityName,
                          ResolutionAfter, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
-  UI/WBP_LundenHud       Aim dot, compass, frame rate, online visitors, interaction prompt, minimap and measuring.
+  UI/WBP_LundenHud       Aim dot, compass, frame rate, online visitors, interaction prompt, and measuring.
                         Bearing = PlanNorth + 90 + control yaw: the
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
-                         PlanNorth is the export's site.planNorthDeg. The minimap starts from hud.map; K toggles the
-                         current view without changing the saved setting, like the web's in-memory map pin.
+                         PlanNorth is the export's site.planNorthDeg.
   UI/WBP_LundenMenu      Start and pause menu with the web's look (#3122, menu_look.py: the widgets; here: the graphs), and
                          its dialogs: settings (graphics level or Auto, frame target, resolution, frame rate, mouse speed,
                          inverted mouse, one slider per volume row), privacy and controls. Open(Start) pauses the game and gives the menu the mouse and
@@ -22,9 +21,8 @@ Assets (one owner, #2286):
   UI/BPC_LundenUI        ActorComponent on BP_LundenPlayerController (player-extensions.json row UI): creates both
                          widgets, applies the saved settings, opens the start menu (not under automation, see
                          StartMenuWanted), opens the pause menu on IA_LundenMenu (Esc), and wires the gameplay keys.
-  UI/T_LundenMapGround, T_LundenMapUpper   The two lossless room rasters in measurements plan.minimap.
   UI/SM_LundenVolumes    SoundMix that carries the volume overrides.
-  UI/Input/IA_LundenMenu, IA_LundenMap, IMC_LundenUI (Esc, K, Q), IMC_LundenInvertY (MouseY -> #2284's IA_LundenLookY,
+  UI/Input/IA_LundenMenu, IMC_LundenUI (Esc, Q), IMC_LundenInvertY (MouseY -> #2284's IA_LundenLookY,
                          negated, priority 1)
 
 Settings keys in the save slot (strings, BFL_LundenSave.SetSetting writes at once):
@@ -32,7 +30,7 @@ Settings keys in the save slot (strings, BFL_LundenSave.SetSetting writes at onc
   (the manual level: Lägsta, Låg, Medel, Hög, Ultra = Unreal scalability Low..Cinematic), graphics.auto 0..3 (the level
   Auto chose last; written by Auto only), graphics.fps 30/60 (Auto's frame target, default 60), graphics.resolution "WxH",
   graphics.window fullscreen/windowed (#3136 Skärm: Helskärm/Fönster; F11 and Alt+Enter update it),
-  hud.fps true/false (default true), hud.map true/false (default false), mouse.sensitivity (factor of the web's look speed,
+  hud.fps true/false (default true), mouse.sensitivity (factor of the web's look speed,
   default 1), mouse.invertY true/false, and one key per ui-extensions.json `volumes` row (0..1, default 1).
 
 Extension lists (tools/unreal-engine/ui-extensions.json, format owned by #2286): `menuButtons` rows add a button to the
@@ -50,7 +48,6 @@ and the sound mix are only created when missing; a run that creates an input act
 because Unreal lists a new input action's event node only after an editor restart.
 Logs LUNDEN_UI_OK.
 """
-import base64
 import hashlib
 import json
 import math
@@ -73,11 +70,7 @@ HUD = DIR + "/WBP_LundenHud"
 MENU = DIR + "/WBP_LundenMenu"
 COMPONENT = DIR + "/BPC_LundenUI"
 MIX = DIR + "/SM_LundenVolumes"
-MAP_TEXTURES = tuple(DIR + "/T_LundenMap" + name for name in ("Ground", "Upper"))
-MAP_TAG = "Lunden.RasterHash"
-MAP_HEIGHT = 224
 IA_MENU = INPUT + "/IA_LundenMenu"
-IA_MAP = INPUT + "/IA_LundenMap"
 IA_MEASURE = INPUT + "/IA_LundenMeasure"
 IA_MEASURE_PICK = INPUT + "/IA_LundenMeasurePick"
 IA_MEASURE_SUPPRESS_USE = INPUT + "/IA_LundenMeasureSuppressUse"
@@ -437,55 +430,9 @@ def export_values(measurements):
     site, player = measurements["site"], measurements["spawn"]["player"]
     if site.get("planNorthDeg") is None or player.get("mouseSens") is None:
         raise RuntimeError("measurements.json lacks site.planNorthDeg or spawn.player.mouseSens: re-export")
-    plan = measurements["plan"]
-    rasters = plan.get("minimap")
-    if not rasters or len(rasters) != 2:
-        raise RuntimeError("measurements.json lacks the two minimap rasters: re-export")
-    size = plan["size"]
     # #2829: what E does at each of BPC_LundenRest's spots, the web's `${verb} ${name}` (src/main.js, src/rest.js)
     rest_words = [f'{spot["verb"]} {spot["name"]}' for spot in measurements["spawn"]["rest"]["spots"]]
-    return {"restWords": rest_words, "planNorth": float(site["planNorthDeg"]), "lookDegrees": math.degrees(player["mouseSens"]),
-            "mapRasters": rasters, "mapSize": [100.0 * size["x"], 100.0 * size["z"]],
-            "mapFloorNames": [level["name"] for level in plan["levels"]],
-            "mapUpperFloor": plan["levels"][1]["unreal"]["floorZ"], "mapTop": plan["unitTop"] * 100.0}
-
-
-def minimap_textures(rasters, check=False):
-    """Keep a matching texture or import its exact lossless export from Saved/."""
-    textures = []
-    for path, row in zip(MAP_TEXTURES, rasters, strict=True):
-        png = base64.b64decode(row["png"], validate=True)
-        digest = hashlib.sha256(png).hexdigest()
-        old = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
-        if old and ASSETS.get_metadata_tag(old, MAP_TAG) == digest:
-            textures.append(old)
-            continue
-        if check:
-            raise RuntimeError("Missing or stale minimap texture: " + path)
-        name = path.rsplit("/", 1)[1]
-        scratch = REPO / "unreal/Lunden/Saved/UI"
-        scratch.mkdir(parents=True, exist_ok=True)
-        file = scratch / (name + ".png")
-        file.write_bytes(png)
-        task = u.AssetImportTask()
-        task.filename = str(file)
-        task.destination_path = DIR
-        task.destination_name = name
-        task.automated = True
-        task.replace_existing = True
-        task.save = False
-        TOOLS.import_asset_tasks([task])
-        texture = ASSETS.load_asset(path)
-        if not isinstance(texture, u.Texture2D):
-            raise RuntimeError("Minimap PNG did not import as a texture: " + path)
-        texture.set_editor_property("lod_group", u.TextureGroup.TEXTUREGROUP_UI)
-        texture.set_editor_property("mip_gen_settings", u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
-        texture.set_editor_property("address_x", u.TextureAddress.TA_CLAMP)
-        texture.set_editor_property("address_y", u.TextureAddress.TA_CLAMP)
-        ASSETS.set_metadata_tag(texture, MAP_TAG, digest)
-        save(texture)
-        textures.append(texture)
-    return textures
+    return {"restWords": rest_words, "planNorth": float(site["planNorthDeg"]), "lookDegrees": math.degrees(player["mouseSens"])}
 
 
 def key(name):
@@ -506,7 +453,7 @@ def input_assets():
         action.set_editor_property("trigger_when_paused", True)
         save(action)
         created = True
-    for path in (IA_MAP, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE):
+    for path in (IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE):
         if ASSETS.does_asset_exist(path):
             continue
         action = create(path, u.InputAction, u.InputAction_Factory())
@@ -523,9 +470,18 @@ def input_assets():
         save(mapping)
     mapping = ASSETS.load_asset(IMC_UI)
     rows = mapping.get_editor_property("default_key_mappings").get_editor_property("mappings")
+    # Upgrade existing UI contexts before retiring the old input asset. Menu navigation
+    # handles controller directions separately and must keep receiving D-pad up.
+    kept = [row for row in rows if row.get_editor_property("key").export_text() not in ("K", "Gamepad_DPad_Up")]
+    if len(kept) != len(rows):
+        holder = mapping.get_editor_property("default_key_mappings")
+        holder.set_editor_property("mappings", kept)
+        mapping.set_editor_property("default_key_mappings", holder)
+        save(mapping)
+        rows = kept
     mapped = {row.get_editor_property("key").export_text() for row in rows}
     missing = [(ASSETS.load_asset(path), name) for path, name in (
-        (IA_MEASURE, "Q"), (IA_MAP, "K"), (IA_MENU, "Gamepad_Special_Right"), (IA_MAP, "Gamepad_DPad_Up"),
+        (IA_MEASURE, "Q"), (IA_MENU, "Gamepad_Special_Right"),
         (IA_MEASURE, "Gamepad_DPad_Right"))]  # the pad keys: #2334
     missing = [(action, name) for action, name in missing if name not in mapped]
     if missing:
@@ -1378,74 +1334,6 @@ COMPASS = 64  # px, the web's --badge-height-ish compass disc (index.html #compa
 LETTER_RADIUS = 24
 
 
-def minimap_widget(tree, values, textures):
-    map_x, map_y = values["mapSize"]
-    width = MAP_HEIGHT * map_x / map_y
-    holder = tree.add(u.InvalidationBox, "Minimap", "Root")
-    holder.set_editor_property("can_cache", False)
-    canvas_slot(holder, (0, 1, 0, 1), (0, 1), (16, -16), (width + 16, MAP_HEIGHT + 40))
-    holder.set_visibility(u.SlateVisibility.COLLAPSED)
-    card = tree.add(u.Border, "MapCard", "Minimap")
-    card.set_brush_color(linear((0.01, 0.02, 0.03, 0.82)))
-    card.set_padding(u.Margin(0, 0, 0, 0))
-    panel = tree.add(u.CanvasPanel, "MapPanel", "MapCard")
-    pages = tree.add(u.WidgetSwitcher, "MapFloor", "MapPanel")
-    canvas_slot(pages, (0, 0, 1, 1), (0, 0))
-    for i, (label, texture) in enumerate(zip(values["mapFloorNames"], textures, strict=True)):
-        tree.add(u.CanvasPanel, f"MapLevel{i}", "MapFloor")
-        title = tree.label(f"MapLevelTitle{i}", f"MapLevel{i}", label, size=13, color=WHITE, bold=True)
-        canvas_slot(title, (0, 0, 0, 0), (0, 0), (8, 4))
-        layout = tree.add(u.Image, f"MapImage{i}", f"MapLevel{i}")
-        layout.set_brush_from_texture(texture, False)
-        canvas_slot(layout, (0, 0, 0, 0), (0, 0), (8, 26), (width, MAP_HEIGHT))
-    marker = tree.label("MapMarker", "MapPanel", "▲", size=15, color=RED, bold=True, box=True)
-    canvas_slot(marker, (0, 0, 0, 0), (0.5, 0.5), (8, 26))
-    marker.set_visibility(u.SlateVisibility.COLLAPSED)
-
-
-def minimap_update(wbp, values):
-    g, p, _ = function(wbp, "UpdateMinimap", [("Delta", REAL)])
-    g.branch(g.get("ShowMap"))
-    elapsed = g.pure("KismetMathLibrary:Add_DoubleDouble", A=g.get("MapElapsed"), B=p["Delta"])
-    g.set("MapElapsed", elapsed)
-    g.branch(g.pure("KismetMathLibrary:GreaterEqual_DoubleDouble", A=g.get("MapElapsed"), B=PROMPT_EVERY))
-    g.set("MapElapsed", "0.0")
-    owner = g.pure("/Script/UMG.Widget:GetOwningPlayer")
-    pawn = g.pure("/Script/UMG.UserWidget:GetOwningPlayerPawn")
-    character_cast = g.cast("CastToCharacter", u.Character)
-    g.step(character_cast)
-    feed(character_cast, "Object", pawn)
-    character = cast_out(character_cast)
-    loc = g.call("KismetMathLibrary:BreakVector")
-    link(g.pure("Actor:K2_GetActorLocation", target=pawn), inp(loc, "InVec"))
-    x, y, z = (out(loc, axis) for axis in ("X", "Y", "Z"))
-    map_x, map_y = values["mapSize"]
-    capsule_node = g.at(g.g.add_get_member_variable_node("CapsuleComponent", "/Script/Engine.Character"))
-    link(character, inp(capsule_node, "self"))
-    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=out(capsule_node, "CapsuleComponent"))
-    feet = g.pure("KismetMathLibrary:Subtract_DoubleDouble", A=z, B=half)
-    upper = g.pure("KismetMathLibrary:GreaterEqual_DoubleDouble", A=feet, B=values["mapUpperFloor"] * 0.5)
-    inside_x = g.pure("KismetMathLibrary:InRange_FloatFloat", Value=x, Min=0.0, Max=map_x, InclusiveMin=True, InclusiveMax=True)
-    inside_y = g.pure("KismetMathLibrary:InRange_FloatFloat", Value=y, Min=0.0, Max=map_y, InclusiveMin=True, InclusiveMax=True)
-    inside_z = g.pure("KismetMathLibrary:InRange_FloatFloat", Value=feet, Min=-30.0, Max=values["mapTop"],
-                      InclusiveMin=True, InclusiveMax=False)
-    inside = g.pure("KismetMathLibrary:BooleanAND", A=inside_z,
-                    B=g.pure("KismetMathLibrary:BooleanAND", A=inside_x, B=inside_y))
-    floor = g.pure("KismetMathLibrary:Conv_BoolToInt", InBool=g.pure("KismetMathLibrary:BooleanAND", A=inside, B=upper))
-    g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("MapFloor"), Index=floor)
-    visibility(g, g.get("MapMarker"), inside)
-    ratio = MAP_HEIGHT / map_y
-    offset = g.pure("KismetMathLibrary:MakeVector2D",
-                    X=g.pure("KismetMathLibrary:Multiply_DoubleDouble", A=x, B=ratio),
-                    Y=g.pure("KismetMathLibrary:Multiply_DoubleDouble", A=y, B=ratio))
-    marker = g.get("MapMarker")
-    g.run("/Script/UMG.Widget:SetRenderTranslation", target=marker, Translation=offset)
-    rotation = g.call("KismetMathLibrary:BreakRotator")
-    link(g.pure("Controller:GetControlRotation", target=owner), inp(rotation, "InRot"))
-    turn = g.pure("KismetMathLibrary:Add_DoubleDouble", A=out(rotation, "Yaw"), B=90.0)
-    g.run("/Script/UMG.Widget:SetRenderTransformAngle", target=marker, Angle=turn)
-
-
 def visitor_count(wbp):
     g, p, _ = function(wbp, "SetVisitors", [("Count", INT)])
     g.branch(g.pure("KismetMathLibrary:NotEqual_IntInt", A=g.get("VisitorsCount"), B=p["Count"]))
@@ -1618,7 +1506,7 @@ def auto_quality(wbp):
     g.run(me + ":JudgeAuto")
 
 
-def hud(values, maps):
+def hud(values):
     wbp = widget_blueprint(HUD)
     tree = Tree(wbp)
     root = tree.add(u.CanvasPanel, "Root", None)
@@ -1665,7 +1553,6 @@ def hud(values, maps):
     # #2816: the words sit in an InvalidationBox (UsePromptLabel) so UpdateUsePrompt can name the pad's X instead of E
     tree.label("UsePromptLabel", "UsePromptBackground", "E · Använd", size=16, color=WHITE, bold=True, box=True)
 
-    minimap_widget(tree, values, maps)
     pad_active(wbp)
     measure_hud(wbp, tree)
     aim_dot = tree.add(u.Image, "AimDot", "Root")
@@ -1678,7 +1565,7 @@ def hud(values, maps):
     brush.set_editor_property("outline_settings", outline)
     aim_dot.set_editor_property("brush", brush)
     aim_dot.set_visibility(u.SlateVisibility.HIT_TEST_INVISIBLE)
-    variables(wbp, {"ShowMap": BOOL, "MapElapsed": REAL, "UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
+    variables(wbp, {"UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
                     "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL, "VisitorsElapsed": REAL, "VisitorsCount": INT,
                     "RestWords": BP.get_array_type(STRING)})
     rest_prompt(wbp)
@@ -1785,17 +1672,10 @@ def hud(values, maps):
     set_label(r, "UsePromptLabel", out(rest_call, "Words"))
     r.run(me + ":SetUsePrompt", Show=True)
 
-    minimap_update(wbp, values)
-    g, p, _ = function(wbp, "SetMapVisible", [("Show", BOOL)])
-    g.set("ShowMap", p["Show"])
-    visibility(g, g.get("Minimap"), p["Show"])
-    g.run(me + ":UpdateMinimap", Delta=PROMPT_EVERY)
-
     visitor_count(wbp)
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     ev.run(me + ":Refresh")
-    ev.run(me + ":SetMapVisible", Show=ev.pure(lib + ":ReadFlag", result="Value", Key="hud.map", Default=False))
     ev.run(me + ":UpdateCompass")
     tick = event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
     ev.run(me + ":UpdateCompass")
@@ -1803,7 +1683,6 @@ def hud(values, maps):
     ev.run(me + ":UpdateAutoQuality", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateVisitors", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateUsePrompt", Delta=out(tick, "InDeltaTime"))
-    ev.run(me + ":UpdateMinimap", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMeasureMarks")
     ev.run(me + ":UpdateMeasureLabel")  # #2816: follows a switch between the pad and the keyboard while measuring
     compiled(wbp)
@@ -1876,7 +1755,7 @@ def menu(extensions, privacy, help_spec):
     target_buttons = [f"BtnTarget{fps}" for fps in FPS_TARGETS]
     window_buttons = ["BtnWindow0", "BtnWindow1"]  # #3136 Skärm: Helskärm, Fönster
     focus_ring(wbp, tree, ["BtnPlay", "BtnSettings", "BtnMore", *("Ext" + row["name"] for row in extensions["menuButtons"]), "BtnQuit", "NameBox",
-                           "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, *window_buttons, "BtnResolution", "BtnFps", "BtnMap", "SensSlider", "BtnInvert",
+                           "BtnMusic", "BtnWeather", *quality_buttons, *target_buttons, *window_buttons, "BtnResolution", "BtnFps", "SensSlider", "BtnInvert",
                            *(f"VolumeSlider{i}" for i in range(len(extensions["volumes"]))), "BtnControls", "BtnBack", "BtnPrivacyBack", "BtnControlsBack"])
     button_ref = BP.get_object_reference_type(u.Button.static_class())
 
@@ -1991,7 +1870,6 @@ def menu(extensions, privacy, help_spec):
     feed(res, "Resolution", g.pure("GameUserSettings:GetScreenResolution", target=gus(g)))
     set_label(g, "BtnResolutionLabel", concat(g, "Upplösning: ", out(res, "Text")))
     set_label(g, "BtnFpsLabel", concat(g, "Visa bildfrekvens: ", on_off(g, read_flag(g, "hud.fps", True))))
-    set_label(g, "BtnMapLabel", concat(g, "Visa minikarta: ", on_off(g, read_flag(g, "hud.map", False))))
     sens = g.pure("KismetMathLibrary:FClamp", Value=read_number(g, "mouse.sensitivity", "1.0"), Min=SENSITIVITY[0], Max=SENSITIVITY[1])
     set_label(g, "SensLabel", concat(g, "Musens känslighet: ", number_text(g, sens, 2), "×"))
     g.run("/Script/UMG.Slider:SetValue", target=g.get("SensSlider"), InValue=sens)
@@ -2200,11 +2078,6 @@ def menu(extensions, privacy, help_spec):
     g.run(hud_class + ":Refresh", target=g.get("Hud"))
     g.run(me + ":RefreshLabels")
 
-    g, _, _ = function(wbp, "ToggleMap")
-    store(g, "hud.map", select_string(g, read_flag(g, "hud.map", False), "false", "true"))
-    g.run(hud_class + ":SetMapVisible", target=g.get("Hud"), Show=read_flag(g, "hud.map", False))
-    g.run(me + ":RefreshLabels")
-
     g, _, _ = function(wbp, "ToggleInvert")
     store(g, "mouse.invertY", select_string(g, read_flag(g, "mouse.invertY", False), "false", "true"))
     g.run(lib + ":ApplyMouse", Controller=owner(g))
@@ -2338,7 +2211,7 @@ def menu(extensions, privacy, help_spec):
               *((name, me + ":ChooseWindow", {"Windowed": i == 1}) for i, name in enumerate(window_buttons)),
               *((name, "KismetSystemLibrary:LaunchURL", {"URL": url}) for name, url in LINKS.items()),
               ("BtnResolution", me + ":CycleResolution", {}),
-              ("BtnFps", me + ":ToggleFps", {}), ("BtnMap", me + ":ToggleMap", {}),
+              ("BtnFps", me + ":ToggleFps", {}),
               ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
     clicks.append(("BtnPrivacyBack", me + ":ClosePrivacy", {}))
     clicks.extend((("BtnControls", me + ":ShowControls", {}), ("BtnControlsBack", me + ":CloseControls", {})))
@@ -2499,15 +2372,6 @@ def component(hud_bp, menu_bp):
     h.run(me + ":SetMeasuring", Enabled=False)
     h.run(menu_class + ":Open", target=ev.get("Menu"), Start=False)
 
-    # K toggles the current view only. The action is disabled while paused.
-    action = ev.named("Input|EnhancedActionEvents|" + IA_MAP.rsplit("/", 1)[1], x=0, y=1550)
-    ev.x, ev.y, ev.exec = 300, 1550, out(action, "Started")
-    ev.branch(ev.pure("KismetSystemLibrary:IsValid", Object=ev.get("Hud")))
-    shown = ev.at(ev.g.add_get_member_variable_node("ShowMap", hud_class))
-    link(ev.get("Hud"), inp(shown, "self"))
-    ev.run(hud_class + ":SetMapVisible", target=ev.get("Hud"),
-           Show=ev.pure("KismetMathLibrary:Not_PreBool", A=out(shown, "ShowMap")))
-
     # The E action needs an event binding for Enhanced Input to consume the legacy UseDoor key.
     for asset, y, handler, args in ((IA_MEASURE, 1700, "ToggleMeasure", {}),
                                     (IA_MEASURE_PICK, 1950, "PickMeasurePoint", {}),
@@ -2551,18 +2415,16 @@ def main(argv):
                                       "look": {f.name: hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in menu_look.files()}
                                       }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""
-    input_paths = (IA_MENU, IA_MAP, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE, IMC_UI, IMC_MEASURE, IMC_INVERT)
-    present = all(ASSETS.does_asset_exist(p) for p in BLUEPRINTS + MAP_TEXTURES + input_paths + (MIX,))
+    input_paths = (IA_MENU, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE, IMC_UI, IMC_MEASURE, IMC_INVERT)
+    present = all(ASSETS.does_asset_exist(p) for p in BLUEPRINTS + input_paths + (MIX,))
     if "--check" in flags:
         stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
         if stamp != spec or stored != spec:
             raise RuntimeError(f"{DIR} is not built from these inputs (stamp {stamp[:16]}, asset {stored[:16]}, want {spec[:16]})")
-        minimap_textures(values["mapRasters"], check=True)
         u.log(f"LUNDEN_UI {DIR}: check passed, spec {spec[:16]}")
         u.log("LUNDEN_UI_OK")
         return
     if present and stamp == spec and "--force" not in flags:
-        minimap_textures(values["mapRasters"], check=True)
         u.log(f"LUNDEN_UI {DIR}: unchanged, nothing saved; spec {spec[:16]}")
         u.log("LUNDEN_UI_OK")
         return
@@ -2585,7 +2447,7 @@ def main(argv):
         return
     lib = library(values, extensions)
     save(lib)
-    hud_bp = hud(values, minimap_textures(values["mapRasters"]))
+    hud_bp = hud(values)
     save(hud_bp)
     menu_bp = menu(extensions, privacy, help_spec)
     save(menu_bp)

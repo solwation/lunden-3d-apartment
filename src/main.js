@@ -105,7 +105,6 @@ import { setScoreElement, totalScore, stats, keepMieleDay, awardTarget, bump, aw
 import { huntText } from './outdoorcathunt.js';
 import { MAX_LEVEL as MEDAL_MAX_LEVEL } from './medalcatalog.js';
 import { FishQuest } from './fishquest.js'; // #1754: the hidden fishing quest
-import { Minimap } from './minimap.js';
 import { Compass } from './compass.js';
 import { Measure } from './measure.js';
 import { cloudTexture, groundY, renderedTerrainY, parkGround, lampGroundY, treeFeet, southTreeFeet, aoTrees, treeForms } from './surroundings.js';
@@ -2399,7 +2398,6 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') updateMute(toggleMuted());
   if (e.code === 'KeyT') toggleStats();
   if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) holdStats(true); }
-  if (e.code === 'KeyK') toggleMap();
   if (e.code === 'KeyQ' && !e.repeat) setMeasure();
   if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && focused?.kind === 'place') turnPlacement(); // turn what you put down (#368)
   if (e.code === 'KeyF') toggleFurniture();
@@ -3903,16 +3901,6 @@ setupAvatarCustomizer({
     }
   }
 });
-// the minimap is part of the same "extra HUD" (#85): shown with the stats; K shows the map on its own
-let mapPinned = false;
-const mapEl = document.getElementById('minimap');
-const mapNext = mapEl.nextElementSibling; // restore the HUD paint order after closing
-const statsContent = statsEl.querySelector('.stats-content');
-function toggleMap() { // K: the map alone (Tab / T / 📊 show it with the stats)
-  mapPinned = !mapPinned;
-  mapEl.hidden = !(mapPinned || !statsEl.hidden);
-}
-mapEl.hidden = true; // hidden by default (#85); the old saved 'lunden.mapShown' is ignored
 const statsPanel = new StatsPanel({ el: statsEl, body: statsBody, render: () => renderStats(statsBody),
   opened: () => {
     statsOpen = true;
@@ -3925,12 +3913,6 @@ const statsPanel = new StatsPanel({ el: statsEl, body: statsBody, render: () => 
   closed: () => {
     statsOpen = false;
     if (statsFreed && !touch.enabled) { armEl.hidden = false; armEl.focus({ preventScroll: true }); }
-  },
-  changed: show => {
-    // Keep the live canvas beside the scrolling rows, above the panel backdrop (#3394).
-    const parent = show ? statsContent : hud;
-    if (mapEl.parentElement !== parent) parent.insertBefore(mapEl, show ? null : mapNext);
-    mapEl.hidden = !(show || mapPinned);
   },
 });
 function showStats(show) { if (show) statsPanel.show(true); else statsPanel.close(); }
@@ -3945,8 +3927,7 @@ setInterval(() => { if (!statsEl.hidden) renderStats(statsBody); }, 250);
 
 // --- loop ----------------------------------------------------------------
 const clock = new THREE.Clock();
-let lastLevel = -1, lastRoom = null, mapTimer = 0, lastRoof = null, roofName = null;
-const minimap = new Minimap(mapEl, world.roomMaps);
+let lastLevel = -1, lastRoom = null, lastRoof = null, roofName = null;
 setRoomTotal(world.roomMaps.reduce((n, m) => n + new Set(m.rooms.map((r) => r.name)).size, 0) + garage.roomNames.length + 2); // + the garage's (#357), Trapphus and Hiss (#415)
 let detail = null; // small-detail culling (#189), set up once everything is built (below)
 let lastHeld = null;
@@ -4196,11 +4177,6 @@ function step(dt) {
   if (room && active()) visitRoom(`${lvl}:${room}`);
   if (under && !player.inPlayroom && active()) visitRoom(`g:${under.split(' · ')[1]}`);
   if (room !== lastRoom && room) lastRoom = room; // keep the last name while inside a doorway
-  mapTimer -= dt;
-  if (mapTimer <= 0 && !mapEl.hidden) {
-    mapTimer = 0.1;
-    minimap.draw(lvl, lastRoom, player.pos.x, player.pos.z, camera.rotation.y);
-  }
   if (active() && !outside && !visit) bump('seconds', dt); // (time at home: not in a visited flat, #574)
   if (lvl !== lastLevel && lvl >= 0 && lastLevel >= 0) bump('stairs');
   if (lvl < 0) lastRoom = null;
@@ -4533,7 +4509,7 @@ window.addEventListener('beforeunload', (e) => {
   e.returnValue = '';
 });
 // In fullscreen made by the page (Touch start, a resumed fullscreen visit) Chromium lets it take the game keys, Ctrl+W too
-const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyE', 'KeyQ', 'KeyF', 'KeyT', 'KeyM', 'KeyK', 'Space', 'Tab',
+const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyE', 'KeyQ', 'KeyF', 'KeyT', 'KeyM', 'Space', 'Tab',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement) navigator.keyboard?.lock?.(GAME_KEYS).catch(() => {});

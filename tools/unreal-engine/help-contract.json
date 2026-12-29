@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "sources": {
-    "tools/unreal-engine/help-contract.mjs": "bec41ed60328718bd2e89a242245dc8054a800daad08338486c38b96d1734f12"
+    "tools/unreal-engine/help-contract.mjs": "35d804dc6295a22a538371f42386a4fb081939f0a51b589e1718cc2295ae3f9b"
   },
   "intro": {
     "start": {
@@ -77,11 +77,7 @@
     },
     {
       "keys": "Tab",
-      "action": "håll för statistik och karta; T behåller dem. Musen blir fri. Bläddra med hjul eller piltangenter; stäng med Esc. Klicka eller tryck Enter för att styra igen"
-    },
-    {
-      "keys": "K",
-      "action": "visa/dölj bara kartan"
+      "action": "håll för statistik. T håller panelen öppen. Musen blir fri. Bläddra med hjul eller piltangenter; stäng med Esc. Klicka eller tryck Enter för att styra igen"
     },
     {
       "keys": "Enter eller §",
@@ -258,22 +254,9 @@
     },
     {
       "section": "keyboard",
-      "keys": "K",
-      "action": "visa/dölj kartan",
-      "web": 14,
-      "play": "map",
-      "unreal": [
-        {
-          "file": "tools/unreal-engine/python/build_ui.py",
-          "line": "# K toggles the current view only. The action is disabled while paused."
-        }
-      ]
-    },
-    {
-      "section": "keyboard",
       "keys": "Enter",
       "action": "skriv i chatten (i det delade rummet)",
-      "web": 15,
+      "web": 14,
       "play": "chat",
       "unreal": [
         {
@@ -286,7 +269,7 @@
       "section": "keyboard",
       "keys": "Esc",
       "action": "pausmenyn (släpper musen); i menyn: tillbaka",
-      "web": 16,
+      "web": 15,
       "play": "menu",
       "unreal": [
         {
@@ -401,19 +384,6 @@
     },
     {
       "section": "pad",
-      "keys": "Styrkors upp",
-      "action": "visa/dölj kartan",
-      "web": 14,
-      "play": "padMap",
-      "unreal": [
-        {
-          "file": "tools/unreal-engine/python/build_ui.py",
-          "line": "Gamepad_DPad_Up"
-        }
-      ]
-    },
-    {
-      "section": "pad",
       "keys": "Styrkors höger",
       "action": "mätläge av/på (RT sätter en punkt)",
       "web": 12,
@@ -429,7 +399,7 @@
       "section": "pad",
       "keys": "Start",
       "action": "pausmenyn; i menyn: B eller Start tillbaka",
-      "web": 16,
+      "web": 15,
       "play": "padMenu",
       "unreal": [
         {
@@ -462,7 +432,7 @@
     },
     {
       "web": 13,
-      "why": "Tab: statistics and the map are Statistik in the menu and K"
+      "why": "Tab: statistics are available under Statistik in the menu"
     }
   ]
 }

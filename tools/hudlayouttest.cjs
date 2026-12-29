@@ -122,15 +122,13 @@ const sizes = [[844,390],[667,375],[932,430],[568,320],[1280,720]];
           if(minus)check(css('#score .plus').color==='rgb(255, 107, 94)','minus feedback loses red');
         }
         feedback.textContent='';feedback.classList.remove('minus');check(css('.score-val').visibility==='visible','score does not restore after feedback');
-        // Adjuncts can appear during play. Heat modes are mutually exclusive; minimap is independent.
+        // Adjuncts can appear during play. Heat modes are mutually exclusive.
         for(const mode of ['jetpack','vacuum-hud']){
           document.getElementById(mode).hidden=false;
           if(mode==='jetpack')document.getElementById(mode).classList.add('cut');
           const heat=bounds('#'+mode);check(!overlaps(heat,left)&&!overlaps(heat,compass),'heat overlaps header '+mode);
           document.getElementById(mode).hidden=true;document.getElementById(mode).classList.remove('cut');
         }
-        const minimap=document.getElementById('minimap');minimap.hidden=false;
-        check(!overlaps(bounds('#minimap'),right)&&!overlaps(bounds('#minimap'),compass),'minimap overlaps header');minimap.hidden=true;
         if(width<1000){
           for(const id of ['jet-up','jet-down','web-btn'])document.getElementById(id).hidden=false;
           const controls=['lives','compass','jet-up','jet-down','web-btn','jump-btn','measure-btn','crouch-btn'];

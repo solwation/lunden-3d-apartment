@@ -66,11 +66,9 @@ const WINDOWS = [
     unreal: [['src/inventoryhud.js', "export const INVENTORY_KEYS = ['F1', 'F2', 'F3', 'F4', 'F6'];"]] },
   { section: 'keyboard', keys: 'Q', action: 'mätläge av/på · klicka på två ytor för att mäta', web: 12, play: 'measure',
     unreal: [[P + 'build_ui.py', 'mapping.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key("LeftMouseButton"))']] },
-  { section: 'keyboard', keys: 'K', action: 'visa/dölj kartan', web: 14, play: 'map',
-    unreal: [[P + 'build_ui.py', '# K toggles the current view only. The action is disabled while paused.']] },
-  { section: 'keyboard', keys: 'Enter', action: 'skriv i chatten (i det delade rummet)', web: 15, play: 'chat',
+  { section: 'keyboard', keys: 'Enter', action: 'skriv i chatten (i det delade rummet)', web: 14, play: 'chat',
     unreal: [[P + 'shared_chat_widget.py', 'g.branch(g.pure("PlayerController:WasInputKeyJustPressed", controller(g), Key="Enter"))']] },
-  { section: 'keyboard', keys: 'Esc', action: 'pausmenyn (släpper musen); i menyn: tillbaka', web: 16, play: 'menu',
+  { section: 'keyboard', keys: 'Esc', action: 'pausmenyn (släpper musen); i menyn: tillbaka', web: 15, play: 'menu',
     unreal: [[P + 'build_ui.py', 'mapping.map_key(ASSETS.load_asset(IA_MENU), key("Escape"))']] },
   { section: 'pad', keys: 'Vänster spak', action: 'gå', web: 0, play: 'padMove',
     unreal: [[P + 'build_gamepad.py', 'for key, axis in (("Gamepad_LeftY", "Forward"), ("Gamepad_LeftX", "Right")):']] },
@@ -87,10 +85,9 @@ const WINDOWS = [
     unreal: [[P + 'pad_input.py', '"E": "Gamepad_FaceButton_Left",           # X']] },
   { section: 'pad', keys: 'RB', action: 'vrid det du håller', web: null, play: 'padTurn',
     unreal: [[P + 'hand_place.py', 'TURN_KEYS = ("R", "Gamepad_RightShoulder")']] },
-  { section: 'pad', keys: 'Styrkors upp', action: 'visa/dölj kartan', web: 14, play: 'padMap', unreal: [[P + 'build_ui.py', 'Gamepad_DPad_Up']] },
   { section: 'pad', keys: 'Styrkors höger', action: 'mätläge av/på (RT sätter en punkt)', web: 12, play: 'padMeasure',
     unreal: [[P + 'build_ui.py', 'measuring.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key("Gamepad_RightTrigger"))']] },
-  { section: 'pad', keys: 'Start', action: 'pausmenyn; i menyn: B eller Start tillbaka', web: 16, play: 'padMenu', unreal: [[P + 'build_ui.py', 'Gamepad_Special_Right']] },
+  { section: 'pad', keys: 'Start', action: 'pausmenyn; i menyn: B eller Start tillbaka', web: 15, play: 'padMenu', unreal: [[P + 'build_ui.py', 'Gamepad_Special_Right']] },
 ];
 for (const row of WINDOWS) for (const [file, line] of row.unreal) if (!read(file).includes(line)) throw new Error(`${file} no longer binds ${row.keys}: ${line}`);
 for (const row of WINDOWS) if (row.web !== null && !cells[row.web]) throw new Error(`no web row ${row.web} for ${row.keys}`);
@@ -102,7 +99,7 @@ const NOT_PORTED = {
   8: 'no weapons or throwing ball in the hand; a held thing is used with E (row "E med något i handen") and each game names its own keys on screen',
   10: 'sound is set under Inställningar (volume sliders); no M key',
   11: 'no empty-flat view in the Windows game',
-  13: 'Tab: statistics and the map are Statistik in the menu and K',
+  13: 'Tab: statistics are available under Statistik in the menu',
 };
 for (let i = 0; i < cells.length; i++) {
   const adapted = WINDOWS.some((row) => row.web === i);

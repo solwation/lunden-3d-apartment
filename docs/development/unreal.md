@@ -4277,7 +4277,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   lower than they are. `ui-art/menu-art.cjs` (Windows Chrome) draws the pictures from the web's files, and `build_ui.py`
   fails when the web's picture or the styles it drew from have changed (`art.json`). **Fonts:** Segoe UI and Georgia may not be shipped, so
   Selawik and Gelasio (SIL OFL, the same letter widths) stand in for them; run `build_menu_fonts.py` in the whole
-  editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate, minimap,
+  editor when a font changes. **Deviations:** the second start button is Utseende, not Touch; settings the web lacks (resolution, frame rate,
   mouse, volumes) use the web's `.menu-btn` box; Kontroller is a dialog of its own; the player's picture is a neutral
   portrait; icons are Noto Emoji; the top list shows "Flest klara vardagsuppdrag" (`ShowBoards`), the list the launcher has; like the web's `.lb` it holds
   all ten rows in a scroll box 310 px high with the thin bar 12 px right of the values (#3186, `BoardScrollHolder`).
@@ -4367,8 +4367,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   ([Footsteps, wind and outdoor sound](#footsteps-wind-and-outdoor-sound-2287)); the engine's own `Master` cannot be the
   root, because a mix override reaches only the classes in its `ChildClasses` and that engine asset cannot list project
   classes. A changed list rebuilds the UI (two runs, below).
-- **Minimap shortcut (#2333).** K toggles minimap visibility during play. It preserves the saved `hud.map` setting,
-  which remains available in Settings and is applied at startup.
+- **Statistics (#3400).** Open Statistik from the menu. Legacy saves may contain an unused HUD preference.
+  K and D-pad up have no play action. D-pad up still moves focus in menus.
 - **Measuring (#2333).** Q enables or exits measuring mode. Each left click traces complex collision along the
   camera aim, up to 100 metres, skipping actors marked hidden in game. The HUD projects the two points and their
   connecting line across the player viewport and displays the distance in metres. A miss keeps the current points.
@@ -4384,12 +4384,12 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   *guess*: the web has no gamepad; pushed up looks up: Windows' XInput gives `Gamepad_RightY` < 0 for up, so the pitch
   takes the opposite sign, #2870; the menu's "Invertera musens höjdled" stays mouse-only and the web has no such
   setting), X is E (`UseDoor`, which also reaches the rest, #2917), A and B stand up from a rest. Jump (A), crouch (B) and
-  run (LB) are rows of `IMC_LundenPlayer`, Start (menu), D-pad up (map) and right (measure) of `IMC_LundenUI` and RT (pick)
+  run (LB) are rows of `IMC_LundenPlayer`, Start (menu) and D-pad right (measure) of `IMC_LundenUI` and RT (pick)
   of `IMC_LundenMeasure`. In the menu Slate's own pad navigation moves the focus and A presses; B and Start go back
   (`OnKeyDown`). Build order: `build_gamepad.py`, `build_player.py`, `build_ui.py` (two runs). `test_gamepad` injects the
   pad keys with real XInput's signs (right stick up is `Gamepad_RightY -1`). `test_gamepad_play` (#2617) covers the
   rest of play: X sits on a sofa and A or B stands up without a jump
-  or a crouch, X opens the power cabinet, trips it and a held X repairs, D-pad up and right toggle map and measuring,
+  or a crouch, X opens the power cabinet, trips it and a held X repairs, D-pad right toggles measuring,
   RT places points. It also drives the menu through Slate itself: a `WidgetInteractionComponent`'s `PressKey` is a
   virtual Slate user (not user 0, so its focus follows the widget the menu gives keyboard focus), so D-pad
   navigation, A on a button and on a slider, B and Start pass through Slate's navigation and `OnKeyDown` as for a pad.
@@ -4473,7 +4473,7 @@ Blueprint variables by default and Python cannot change that, so every text the 
 `InvalidationBox` (a variable class) read with `GetContent`; `Assign On Clicked` gives every new event the same name
 unless the Blueprint is compiled between them; `IMC.default_key_mappings.mappings` holds the mappings in 5.8.
 
-Results: [Menus, settings and compass](../verification/2286/README.md) · [Controls, minimap and measuring](../verification/2333/README.md).
+Results: [Menus, settings and compass](../verification/2286/README.md) · [Controls and measuring](../verification/2333/README.md).
 
 ## Footsteps, wind and outdoor sound (#2287)
 

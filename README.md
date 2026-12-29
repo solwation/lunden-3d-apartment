@@ -36,7 +36,7 @@ Tips: nyheterna sitter på lappen på frysen i köket.
 | <kbd>Q</kbd> | måttband |
 | <kbd>F</kbd> | möbler av/på |
 | <kbd>M</kbd> | ljud av/på |
-| <kbd>Tab</kbd> | statistik och karta |
+| <kbd>Tab</kbd> | statistik |
 | <kbd>Esc</kbd> | släpp musen |
 
 **Mobil och surfplatta:** vänster tumme går, höger tumme tittar, och knapparna nere till höger dyker

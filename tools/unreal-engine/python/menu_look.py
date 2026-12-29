@@ -579,7 +579,6 @@ class Look:
         self.segments(options, [("BtnWindow0", "Helskärm", 1), ("BtnWindow1", "Fönster", 1)])
         self.menu_button("BtnResolution", options, "Upplösning", "Byt till nästa storlek som skärmen klarar")
         self.menu_button("BtnFps", options, "Visa bildfrekvens", "Antal bilder per sekund uppe till vänster")
-        self.menu_button("BtnMap", options, "Visa minikarta", "Kartan över lägenheten medan du spelar")
         self.section(options, "Mus", (0, 12, 0, 2))
         self.slider("SensSlider", "SensLabel", "Musens känslighet", options, *sensitivity)
         self.menu_button("BtnInvert", options, "Invertera musens höjdled", "Dra musen framåt för att titta nedåt")

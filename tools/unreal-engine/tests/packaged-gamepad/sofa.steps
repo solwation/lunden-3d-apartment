@@ -1,5 +1,5 @@
 # #2815 run 1, placed 120 cm in front of the sofa's sit spot, looking at it (run.sh ... 432.33 1049.5 95.85 -21 90).
-# Rest (X sits, A and B stand up), the minimap (D-pad up), measuring (D-pad right, RT), the sticks, then the pause menu
+# Rest (X sits, A and B stand up), measuring (D-pad right, RT), the sticks, then the pause menu
 # in #2617's PIE order (Start, D-pad, A on a button and on a slider, B, Start).
 wait 40000
 stats loaded
@@ -16,12 +16,6 @@ shot 04-seated-again-after-x
 tap B
 wait 1500
 shot 05-stood-up-after-b
-tap DPAD_UP
-wait 800
-shot 06-map-dpad-up
-tap DPAD_UP
-wait 800
-shot 07-map-off-dpad-up
 stick R 0 -32767 250
 wait 300
 tap DPAD_RIGHT
