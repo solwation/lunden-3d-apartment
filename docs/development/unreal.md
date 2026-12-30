@@ -727,8 +727,14 @@ after each step and keep the live editor output out of the import pipeline.
 builders without a `--check`. If anything was stale it asks once more, as a build can make another builder stale.
 On either pass, rebuilding Interaction replaces the levels and removes actors placed by later builders (#3402).
 Run the remaining builders in order even if the survey passed them, including the shared clock before the clubhouse.
-Run `tools/unreal-engine/tests/survey-test.ps1` in PowerShell to check the order without launching Unreal. The final
-checks and the release gate are unchanged. `-AllBuilders` runs every builder as before. Compare a stamp's inputs as they
+#3456: `interaction_sources.py` compares the SHA-256 of each imported level (l1007, hus-l and kvarteret)
+with `Generated/interaction-sources.json` in the survey and the final checks. It also checks that the derived maps
+exist. Their bytes change as later builders add actors. A missing stamp or a changed source requires rebuilding
+Interaction and everything after it. The builder invalidates the sync stamp and writes a pending file.
+Only the planner publishes the new source hashes, after every later builder in the pass succeeds.
+After an interruption or a standalone Interaction rebuild, run `sync-import.ps1` again before packaging.
+Run `tools/unreal-engine/tests/survey-test.ps1` in PowerShell to check the order without launching Unreal.
+`-AllBuilders` runs every builder as before. Compare a stamp's inputs as they
 come back from JSON (lists, not tuples), or the builder is stale for ever.
 
 #2727: `sync-import.ps1` starts each step as its own process (`Invoke-StepProcess` in `common.ps1`) and waits for that
@@ -1135,7 +1141,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 `build_interaction.py` deletes and rebuilds the four `Generated/Interaction` levels, so every later builder's actors on
 them (the clubhouse and its BIO, the cinema, the cats, the notes, the rides …) are gone until those builders run again.
 A standalone run therefore ends with the warning `LUNDEN_INTERACTION_RERUN`, naming the builders after it in
-`sync-import.ps1`'s order; run them, or a full `sync-import.ps1`, before any PIE test. #3265 was such a checkout: the
+`sync-import.ps1`'s order. Run a full `sync-import.ps1` before testing the complete game in PIE. #3265 was such a checkout: the
 player fell through the missing BIO floor in `test_player_react.py`, which now stops at once when no `cinema:2677`
 actor is in the game world.
 

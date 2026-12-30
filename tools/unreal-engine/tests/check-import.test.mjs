@@ -101,6 +101,7 @@ function runPowerShell(t, script, ...args) {
 }
 
 test('rebuilding Interaction invalidates subsequent builders on either survey pass', (t) => {
+  execFileSync('python3', ['tools/unreal-engine/tests/interaction-sources.test.py'], { cwd: ROOT, stdio: 'pipe' });
   runPowerShell(t, 'tools/unreal-engine/tests/survey-test.ps1');
 });
 

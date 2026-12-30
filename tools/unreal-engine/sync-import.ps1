@@ -240,8 +240,15 @@ function Invoke-Builders([string[]]$builders) {
     # the derived levels, in this order; build_rest_exit keeps its step name
     $stepName = { param($b) if ($b -eq 'build_rest_exit') { 'rest-exit' } else { $b } }
     $stampFile = Join-Path $project.Dir 'Content\Lunden\Generated\sync-stamp.json'
+    # #3456: only a complete pass can certify the three copies. An exception,
+    # interruption or standalone build leaves no current interaction stamp.
+    $publishInteraction = {
+        $dir = Split-Path $stampFile
+        [IO.File]::Move((Join-Path $dir 'interaction-sources.pending'), (Join-Path $dir 'interaction-sources.json'))
+    }
     if ($DryRun -or $AllBuilders -or -not (Test-Path -LiteralPath $stampFile)) {
         foreach ($b in $builders) { Invoke-UnrealStep (& $stepName $b) "$b.py" }
+        if (-not $DryRun -and $builders -contains 'build_interaction') { & $publishInteraction }
         return
     }
     $asks = @($builders | Where-Object { Select-String -LiteralPath (Join-Path $tools "python\$_.py") -Pattern '--check' -SimpleMatch -Quiet })
@@ -260,6 +267,7 @@ function Invoke-Builders([string[]]$builders) {
                 }
             } elseif ($pass -eq 1) { $steps.Add((& $stepName $b)) }
         }
+        if ($replacedLevels) { & $publishInteraction }
         if ($pass -eq 2 -or $null -eq $stale -or -not $stale.Count) { return }
         # A build can make another builder stale. Leave persistently stale builders to the final checks.
         $again = Get-StaleBuilders $asks
@@ -393,6 +401,7 @@ $build = {
         # 4b. the final checks (#2981: in one editor, in this order; -SeparateChecks starts one editor each)
         $checks = @(
             @('generated-dependencies-check', 'generated_dependencies.py'),
+            @('interaction-check', 'build_interaction.py'),
             @('rest-exit-check', 'build_rest_exit.py'), @('indoor-halo-check', 'build_indoor_halos.py'), @('surface-ao-check', 'build_surface_ao.py'),
             @('compose-check', 'compose_world.py'), @('clubhouse-check', 'build_clubhouse.py'), @('clubhouse-blocks-check', 'build_clubhouse_blocks.py'),
             @('clubhouse-use-check', 'build_clubhouse_use.py'), @('billiards-check', 'build_billiards.py'), @('cinema-check', 'build_cinema.py'),

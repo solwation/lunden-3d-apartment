@@ -72,7 +72,8 @@ class ErrorWatch:
 
 
 def run_one(name, script, quiet=False):
-    path = HERE / script
+    # Same map provenance check as the standalone run-python.ps1 invocation.
+    path = HERE / ("interaction_sources.py" if script == "build_interaction.py" else script)
     if not path.is_file():
         raise FileNotFoundError(f"{script} not found in {HERE}")
     argv = sys.argv

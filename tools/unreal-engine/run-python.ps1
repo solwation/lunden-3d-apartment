@@ -31,6 +31,11 @@ if (-not (Test-Path -LiteralPath $scriptPath)) {
 # Forward slashes: with arguments the pythonscript commandlet parses -script as a command line in which a backslash
 # is an escape (verified #2243 phase B: C:\...\tools became C:\...<TAB>ools and the script failed to load).
 $scriptPath = [System.IO.Path]::GetFullPath($scriptPath).Replace('\', '/')
+# #3456: the wrapper tracks the three copied maps without changing the
+# versioned door/listener hash. The batched checks use the same entry point.
+if ($scriptPath -eq ($PSScriptRoot.Replace('\', '/') + '/python/build_interaction.py')) {
+    $scriptPath = $PSScriptRoot.Replace('\', '/') + '/python/interaction_sources.py'
+}
 $log = '<unreal/Lunden/Saved/Logs/run-python-TIME.log>'
 $stdout = if ($Summary) { '' } else { ' -stdout -FullStdOutLogOutput' }
 $argsFor = { param($logPath)
