@@ -13,7 +13,7 @@ import { pumpWire } from './gympump.js';
 import { updateFace } from './avatarface.js'; // #2031
 import { updateBreath, BreathPuffs } from './avatarbreath.js'; // #2037
 import * as THREE from 'three';
-import { CUE_ARM, FALL, SELF_STAND, TOAST, SOUNDS, KISS, HUG, REACT, REST, SEAT_LEGS } from './config.js';
+import { PLAYER, CUE_ARM, FALL, SELF_STAND, TOAST, SOUNDS, KISS, HUG, REACT, REST, SEAT_LEGS } from './config.js';
 import { chooseGazeTarget } from './avatargaze.js';
 import { AVATAR_GAZE, SCOOTER, SCOOTER_GHOST } from './config.js';
 import { makesSteps, strideFor } from './spatialsound.js';
@@ -90,6 +90,16 @@ const SWING = 0.35; // s the saber's cut lasts
 let swimProbe = null;
 const gazePoint = new THREE.Vector3();
 const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+// #3445: distance to the posed torso, from hips to the centre of the head (as in Ghost.head).
+// The camera can be inside another player on joining. Use the ordinary body radius, even when crouching.
+const torso = new THREE.Line3();
+function cameraInside(avatar, eye) {
+  avatar.bones.hips.getWorldPosition(torso.start);
+  avatar.bones.head.getWorldPosition(torso.end);
+  torso.end.y += 0.1;
+  return torso.closestPointToPoint(eye, true, tmpV).distanceToSquared(eye) < PLAYER.radius ** 2;
+}
+
 const pickMat = new THREE.MeshBasicMaterial();
 
 export class Ghost { // (exported for tools/ghostprops.html)
@@ -133,7 +143,9 @@ export class Ghost { // (exported for tools/ghostprops.html)
     // (Sliced phone draws only show warmDraw renderables, not this group, so phones keep it lazy as before, #628.)
     if (self) this.root.userData.warmDraw = true;
     this.body = 0; this.speed = 0; this.have = false;
-    parent.add(this.root);
+    // A render-only parent keeps root.visible for range, picking, animation, audio and presence.
+    this.presentation = self ? this.root : new THREE.Group().add(this.root);
+    parent.add(this.presentation);
   }
 
   wornOf(look) { return this.outer.worn && look && typeof look === 'object' ? wornLook(look, true) : look; } // #2147
@@ -411,7 +423,10 @@ export class Ghost { // (exported for tools/ghostprops.html)
       const f = Math.max(1, d / G.tagFar);
       this.tag.scale.set(G.tagWidth * f, (this.tagH ?? G.tagHeight) * f, 1);
     }
-    if (this.root.visible) this.animate(t, Math.min(d, kd), v.x, v.z);
+    if (this.root.visible) {
+      this.animate(t, Math.min(d, kd), v.x, v.z);
+      if (!this.self) this.presentation.visible = Math.min(d, kd) > 3 || !cameraInside(this.avatar, eye);
+    }
   }
 
   /** #2158: the seated feet on the real floor under the seat (src/seatlegs.js). The floor is read once per seat, a little in front
@@ -669,7 +684,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     this.typingSprite = null; this.typingAtlas = null;
   }
 
-  dispose() { this.heldCat.dispose(); this.clearMirrorTyping(); this.root.removeFromParent(); this.avatar.dispose(); if (this.badge) releaseBadge(this.badge); }
+  dispose() { this.heldCat.dispose(); this.clearMirrorTyping(); this.presentation.removeFromParent(); this.avatar.dispose(); if (this.badge) releaseBadge(this.badge); }
 }
 
 /** Our look code on the wire (#1138): the digits as `av` (what older clients read), the extension as `ax`. */

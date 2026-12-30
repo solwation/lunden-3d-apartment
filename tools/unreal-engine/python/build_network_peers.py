@@ -413,6 +413,20 @@ def figure_graphs(bp, rig, look):
     facing = g.op("FindLookAtRotation", Start=g.pure("SceneComponent:K2_GetComponentLocation",label),
                   Target=g.pure("PlayerCameraManager:GetCameraLocation",camera))
     g.run("SceneComponent:K2_SetWorldRotation", label, NewRotation=facing, bSweep=False, bTeleport=True)
+    # #3445: only this local camera loses the overlapping visual. Keep ticking the peer and
+    # its child, and leave the Visibility query box, pose and all room state intact.
+    if rig and look:
+        mesh = g.pure(own + "FigureMesh", result="Mesh")
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=mesh))
+        eye = g.pure("PlayerCameraManager:GetCameraLocation", camera)
+        hips = g.pure("SceneComponent:GetSocketLocation", mesh, InSocketName="hips")
+        neck = g.pure("SceneComponent:GetSocketLocation", mesh, InSocketName="head")
+        # Same head centre and player radius as src/ghosts.js cameraInside (metres to cm).
+        head = g.op("Add_VectorVector", A=neck, B=g.op("MakeVector", Z=10.0))
+        closest = g.op("FindClosestPointOnSegment", Point=eye, SegmentStart=hips, SegmentEnd=head)
+        inside = g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=eye, V2=closest), B=22.0)
+        g.run("Actor:SetActorHiddenInGame", bNewHidden=inside)
+        g.run("Actor:SetActorHiddenInGame", child_actor(g, rig), bNewHidden=inside)
     pp.compiled(bp)
 
 
