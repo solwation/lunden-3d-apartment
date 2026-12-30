@@ -1,3 +1,4 @@
+import { clothPanel } from './cloth.js'
 import { textile } from './finishes.ts'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -182,6 +183,7 @@ class Decor {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
     this.place(g, mat, color)
+    return g
   }
   /** a pine cone of overlapping scales, hanging tip down. */
   pineCone(x, y, z, size = .02) {
@@ -232,6 +234,21 @@ class Decor {
     for (const [material, parts] of this.parts) {
       const mesh = new THREE.Mesh(mergeGeometries(parts), material)
       mesh.name = material.name
+      // Only the two free ends move. Keep the knot, loops and ribbon
+      // wound round the greenery fixed, even in the same batched mesh.
+      let first = 0
+      for (const part of parts) {
+        const count = part.attributes.position.count
+        const tail = part.userData.tail
+        if (tail) {
+          const mark = clothPanel(this.root, 'ribbon', tail.start, { tip: tail.end })
+          for (let i = 0; i < count; i++) {
+            const row = Math.floor(i/6) + Number([2, 4, 5].includes(i%6))
+            mark(mesh, first+i, row/(count/6))
+          }
+        }
+        first += count
+      }
       this.root.add(mesh)
     }
     this.parts.clear()
@@ -294,7 +311,8 @@ function bow(decor, x, y, z, size = 1) {
     // A loop out to one side and back, wider at its end, like a folded ribbon.
     decor.ribbon([at(0, 0), at(s * .04, .035, .012), at(s * .085, .03, .016), at(s * .095, -.005, .012),
       at(s * .05, -.02, .008), at(0, 0)], loops, .034 * size)
-    decor.ribbon([at(0, -.005), at(s * .02, -.06, .01), at(s * .035, -.12, .004), at(s * .05, -.17)], tails, .028 * size)
+    const tail = decor.ribbon([at(0, -.005), at(s * .02, -.06, .01), at(s * .035, -.12, .004), at(s * .05, -.17)], tails, .028 * size)
+    tail.userData.tail = { start: at(0, -.005), end: at(s * .05, -.17) }
   }
   decor.ribbon([at(-.012, .012, .014), at(0, .016, .018), at(.012, .012, .014), at(.012, -.014, .014), at(0, -.016, .018), at(-.012, -.014, .014)],
     knot, .03 * size)

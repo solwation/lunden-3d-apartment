@@ -152,3 +152,30 @@ node tools/unreal-engine/tests/home-things-export.mjs /tmp/zone
 # /tmp/bas är en likadan L1007-export från 6d466901a med v0.17.0.
 node docs/verification/3448/compare.mjs /tmp/bas /tmp/zone
 ```
+
+## Slutversion v0.18.1
+
+[Foundry v0.18.1](https://github.com/solwation/realism-foundry-3d/releases/tag/v0.18.1)
+(`4a6b3f71d05f5e2477d9ebb44cdb9da5bcc8512f`) tillför `cloth.js` till
+`winter` och ändrar `winter.js`. Urvalet av fem moduler, MIT-licensen och
+DOWNSTREAM är oförändrade. [Proveniens för #71](https://github.com/solwation/realism-foundry-3d/blob/v0.18.1/PROVENANCE.md)
+anger tidigare arbete med rörelse i Lunden och UntappdBolaget samt en ny
+fjädermodell. Inga nya texturer, kroppsdata eller inspelningar tillkom.
+Verktyget i v0.18.1 gav kod 3 på `check` före uppdateringen. Efteråt
+gav `verify` och `check` kod 0. Ombyggd vinterfil är 40 002 byte,
+12 221 byte med gzip −9, alltså 553 byte mer komprimerat än v0.18.0.
+
+[Modellprovet](patch.mjs) kontrollerar att kransen har två fria bandändar
+med rörelsevikter. Den lokala granen använder samma parametrar som
+`src/xmastree.js` och har varken tygfästen eller vikter, inte heller på
+paketen. Hela granens `toJSON()` i Three r170, inklusive material, texturer,
+instanser och geometri, gav samma SHA-256 som v0.18.0 när slumpade UUID:n
+ersattes i den ordning de förekom. Därför gäller bilderna och
+L1007-jämförelsen ovan även slutversionen. Inga nya bilder eller ny
+L1007-export gjordes för den här deländringen.
+
+Kör `node docs/verification/3448/patch.mjs` från projektroten. Efter
+uppdateringen gick även ombyggnadskontrollen för vinterfilen, samtliga
+21 föremålsprov och de 23 exportproven igenom.
+Samtliga 42 kontroller i säsongsprovet gick igenom på nytt i samma tre
+omgångar. Minnestoppen blev 3 174 MiB av 3 500 MiB.
