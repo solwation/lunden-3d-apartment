@@ -24,7 +24,7 @@ def items(m):
     """The pieces as carry items (they wait hidden in their box; BP_LundenFrozenMeals shows them by state, so none goes into a
     pocket)."""
     return [{"id": row["id"], "held": {k: v for k, v in row["held"].items() if k != "hand"}, "pocketable": False,
-             "grab": {"half": row["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": row["held"].get("hand"),
+             "grab": {"half": row["pick"]["halfCm"]}, "icon": inventory.WEB_ICONS[row["kind"]], "hand": row["held"].get("hand"),
              "rest": {"lift": 0, "axes": IDENTITY}} for row in m["interaction"]["frozenMeals"]["pieces"]]
 
 

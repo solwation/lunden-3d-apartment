@@ -21,7 +21,7 @@ def present(m):
 def items(m):
     """The pieces as carry items (they wait hidden under the floor until broken off)."""
     return [{"id": row["id"], "held": {k: v for k, v in row["held"].items() if k != "hand"}, "pocketable": True,
-             "grab": {"half": row["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": row["held"].get("hand"),
+             "grab": {"half": row["halfCm"]}, "icon": inventory.WEB_ICONS["chickenPiece"], "hand": row["held"].get("hand"),
              "rest": {"lift": row["liftCm"], "axes": IDENTITY}} for row in m["interaction"]["chickenPieces"]["pieces"]]
 
 

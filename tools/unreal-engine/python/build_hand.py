@@ -913,8 +913,8 @@ def main(argv):
         items = [coffee["jug"], coffee["scoop"], *coffee["cups"]]
         carry["items"].extend({
             "id": tool["id"], "held": tool["held"], "pocketable": tool in coffee["cups"],
-            "grab": {"half": tool["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": tool["held"].get("hand"),
-            "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}},
+            "grab": {"half": tool["pick"]["halfCm"]}, "icon": inventory.WEB_ICONS["cup"] if tool in coffee["cups"] else inventory.FALLBACK_ICON,
+            "hand": tool["held"].get("hand"), "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}},
         } for tool in items)
         coffee = u.load_class(None, pp.class_path(COFFEE))
         if not coffee:
@@ -927,8 +927,8 @@ def main(argv):
         carry.setdefault("stores", []).append({"id": "panDrawer", "name": "lådan under hällen", "front": pan["drawer"], "slots": [
             {"location": {"unreal": pan["location"]}, "axes": pan["axes"], "size": pan["size"], "accepts": "pan", "rides": True}]})
         for tool, icon, store in ((pan, inventory.FALLBACK_ICON, {"id": "panDrawer", "front": pan["drawer"], "slot": 0, "size": pan["size"], "type": "pan"}),
-                                  (hob["rawEgg"], "\U0001F95A", None), (hob["egg"], "\U0001F95A", None),
-                                  *(((hob["fish"], inventory.FALLBACK_ICON, None),) if "fish" in hob else ())):  # #2847
+                                  (hob["rawEgg"], "\U0001F95A", None), (hob["egg"], inventory.WEB_ICONS["friedEgg"], None),
+                                  *(((hob["fish"], inventory.WEB_ICONS["fishFinger"], None),) if "fish" in hob else ())):  # #2847
             carry["items"].append({"id": tool["id"], "held": {k: v for k, v in tool["held"].items() if k != "hand"}, "pocketable": False,  # (UpdateHob shows the pan's and the eggs' parts by state, so none goes into a pocket)
                                   
                                    "grab": {"half": tool["pick"]["halfCm"]}, "icon": icon, "hand": tool["held"].get("hand"),
@@ -945,7 +945,7 @@ def main(argv):
         # #2641: the milk carton (a carry item whose home is its fridge shelf; it goes into a pocket, as the web's Milk)
         c = drinks["carton"]
         carry["items"].append({"id": c["id"], "held": {k: v for k, v in c["held"].items() if k != "hand"}, "pocketable": True,
-                               "grab": {"half": c["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": c["held"].get("hand"),
+                               "grab": {"half": c["pick"]["halfCm"]}, "icon": inventory.WEB_ICONS["milk"], "hand": c["held"].get("hand"),
                                "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}}})
         drinks = u.load_class(None, pp.class_path(DRINKS))
         if not drinks:
@@ -963,9 +963,9 @@ def main(argv):
     if sausages and pp.ASSETS.does_asset_exist(SAUSAGES):
         # #2873: the sausages and the buns (carry items that wait hidden at their pack's / bag's home, BP_LundenSausages
         # shows them by state, so none goes into a pocket)
-        for row in (*sausages["sausages"], *sausages["buns"]):
+        for row, icon in (*((r, "sausage") for r in sausages["sausages"]), *((r, "hotdogBun") for r in sausages["buns"])):
             carry["items"].append({"id": row["id"], "held": {k: v for k, v in row["held"].items() if k != "hand"}, "pocketable": False,
-                                   "grab": {"half": row["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": row["held"].get("hand"),
+                                   "grab": {"half": row["pick"]["halfCm"]}, "icon": inventory.WEB_ICONS[icon], "hand": row["held"].get("hand"),
                                    "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}}})
         sausages = u.load_class(None, pp.class_path(SAUSAGES))
         inventory.EXTRA_LEVELS.append("/Game/Lunden/Generated/Kitchen/Level_l1007_sausages")
@@ -1017,7 +1017,7 @@ def main(argv):
             raise RuntimeError("Build the oven Blueprint before the hand (build_oven.py)")
     fries = m["interaction"].get("airFryer", {}).get("fries")
     if fries:
-        carry["items"].extend(fryer_fries.carry_items(fries["bunch"], inventory.FALLBACK_ICON))
+        carry["items"].extend(fryer_fries.carry_items(fries["bunch"], inventory.WEB_ICONS["fries"]))
         inventory.EXTRA_LEVELS.append(fryer_fries.LEVEL)
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")

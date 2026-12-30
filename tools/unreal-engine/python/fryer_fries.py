@@ -47,10 +47,10 @@ def variables():
     }
 
 
-def carry_item(row, fallback_icon):
+def carry_item(row, icon):
     held = row["held"]
     return {"id": row["id"], "name": "pommesen", "held": {k: held[k] for k in ("location", "axes")},
-            "hand": held["hand"], "pocketable": True, "icon": fallback_icon, "grab": {"half": row["half"]},
+            "hand": held["hand"], "pocketable": True, "icon": icon, "grab": {"half": row["half"]},
             "rest": {"lift": 0.1, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}}}
 
 
@@ -62,8 +62,8 @@ def bunch_ids(row):
     return [row["id"]] + [f"{row['id']}-{n}" for n in range(2, SLOTS + 1)]
 
 
-def carry_items(row, fallback_icon):
-    return [{**carry_item(row, fallback_icon), "id": item} for item in bunch_ids(row)]
+def carry_items(row, icon):
+    return [{**carry_item(row, icon), "id": item} for item in bunch_ids(row)]
 
 
 def build(bp, me, oven):

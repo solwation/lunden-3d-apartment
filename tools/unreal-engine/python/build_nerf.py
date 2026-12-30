@@ -53,6 +53,8 @@ import weapons_shared  # #3079: the other weapons in shared fights
 import peer_torch  # #3079: the weapons another player holds (ARMED)
 import wand_magic
 import nerf_break  # noqa: E402  #3240
+import plain_words
+from plain_words import plain
 import bow_archery
 import player_parts as pp
 import tracked_assets
@@ -1183,7 +1185,7 @@ def install(world, actors, P, cls, sounds_, face_mat, splash_mat, wand_mats):
         "RecoilPitch": math.degrees(N["recoil"]["pitch"]), "Rings": T["rings"], "RangeUpTo": [r[0] * 100 for r in T["range"]],
         "RangeBonus": [r[1] for r in T["range"]], "Radius": T["r"] * 100, "RiseSeconds": T["riseSeconds"],
         "Depth": (height + 0.05) * 100, "Ground": ground_cm, "FaceCentre": u.Vector(*fr.point(0, T["y"], -0.001)),
-        "FaceNormal": u.Vector(*normal), "BoardWords": T["board"], "BadgeWords": T["badge"], "Volume": master,
+        "FaceNormal": u.Vector(*normal), "BoardWords": T["board"], "BadgeWords": plain(T["badge"]), "Volume": master,
         "Darts": darts, "Tips": tips, "TargetRoot": root, "TargetParts": pieces + lines, "BoardLines": lines,
         "BlasterTags": [u.Name("furn_nerf_blaster_%d" % i) for i in range(3)],
         "ShotSound": sounds_["Shot"], "PlingBullSound": sounds_["PlingBull"], "PlingSound": sounds_["Pling"],
@@ -1286,7 +1288,7 @@ def build(check):
     P = params()
     digest = hashlib.sha256(json.dumps(P, sort_keys=True).encode())
     for module in (Path(__file__), Path(v.__file__), Path(nerf_audio.__file__), Path(lift_audio.__file__), Path(nerf_shared.__file__), Path(wand_magic.__file__), Path(nerf_break.__file__),
-                   Path(bow_archery.__file__), Path(weapons_shared.__file__), Path(peer_torch.__file__)):
+                   Path(bow_archery.__file__), Path(weapons_shared.__file__), Path(peer_torch.__file__), Path(plain_words.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     digest = digest.hexdigest()
     if check:

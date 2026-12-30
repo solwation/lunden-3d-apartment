@@ -13,7 +13,7 @@ its speed (toys.js Darts.update: `h.broke`). Of the dart-breakable kinds only th
                                  'splash' mark of BREAK.kinds.cup.splash m in the coffee's colour), sfx.shatter(pos, false)
                                  plays, an indoor cat within BREAK.catNear m meows (its own meow checks whether it is about) (cat.js meowNow: NextMeow 0), and
                                  main.js onBreak counts `shattered` and the range points (Breaker.points with the dart's
-                                 1.5) and says "💥 Koppen krossad · N,N m".
+                                 1.5) and says "Koppen krossad · N,N m" (the badge's emoji left out: the UI font has none).
   ShardStep(Dt)                  Shards.update: falling at g, spinning, one bounce (below -0.8 m/s: up at 0.25, sideways
                                  at 0.35, spin at 0.3), then lying flat; gone after BREAK.lie s, shrinking over BREAK.fade s.
 Opening the cabinet brings a broken cup back to its shelf (build_coffee.py RefillBroken, cups.js refill of a
@@ -27,7 +27,7 @@ The living room's glasses (BREAK.kinds.glass, light: a dart breaks them; BP_Lund
                                  within its grab box's half-width round the box's middle before the first Visibility hit, or -1.
   BreakGlass(Index, Point, Eye, Dart)
                                  as BreakCup with BREAK.kinds.glass: GLASS shards from the see-through glass pool, what it
-                                 held splashes in its drink's colour, sfx.shatter(pos, true), "💥 Glaset krossad · N,N m". The
+                                 held splashes in its drink's colour, sfx.shatter(pos, true), "Glaset krossad · N,N m". The
                                  glass is put back home at once, hidden (the hand's save forgets where it stood).
   GlassStep()                    BREAK.back (GlassBack) s later the glass shows again at home (Breaker.update -> mend);
                                  BP_LundenDrinks.TickHome then empties and cleans it (Glass.goHome).
@@ -243,7 +243,7 @@ def graphs(bp, base, decal_ref, aget, aset, play):
         join = g.named("Utilities|FlowControl|Sequence")
         g.step(join, exec_out="then_0")
         pp.link(nopts, pp.inp(join, "execute"))
-        text = g.pure("KismetStringLibrary:Concat_StrStr", A="💥 " + spec["name"].capitalize() + " krossad · ", B=g.pure(
+        text = g.pure("KismetStringLibrary:Concat_StrStr", A=spec["name"].capitalize() + " krossad · ", B=g.pure(
             "KismetStringLibrary:Replace", SourceString=g.pure("KismetTextLibrary:Conv_TextToString", InText=g.pure(
                 "KismetTextLibrary:Conv_DoubleToText", Value=metres, RoundingMode="HalfToEven", MinimumIntegralDigits=1,
                 MaximumIntegralDigits=324, MinimumFractionalDigits=1, MaximumFractionalDigits=1)), From=".", To=",", SearchCase="IgnoreCase"))

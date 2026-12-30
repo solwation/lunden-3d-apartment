@@ -33,7 +33,7 @@ BeerFrame every frame: a beer at home (attached to the balloon) is drawn with it
 (Active, the web's `target`), and lies on its spot; on a new appearance (Stock = floor(t / period), Balloon.appearance)
 every beer not in the hand or a pocket place is back on its spot, full, a new serving (BalloonBeer.restock), and Toasted
 is cleared. The first gulp of a basket beer in an appearance (BP_LundenDrinks.BeerGulps, its SipThing) says main.js's
-"🎈 Skål över molnen!" on the badge line. Unreal differences: E aimed at the beer's level-start spot is the hand's home,
+"Skål över molnen!" on the badge line (its emoji left out: the UI font has none). Unreal differences: E aimed at the beer's level-start spot is the hand's home,
 not the moving basket (the web's goHome rides the basket); a beer put back that way waits there for the next appearance.
 Where it differs: the web's `hidden` (no balloon from the garage) is left out (the garage's roof hides the sky anyway).
 Ends with LUNDEN_BALLOON_OK.
@@ -52,6 +52,8 @@ import asset_reuse  # noqa: E402
 import player_parts as pp  # noqa: E402
 import river_fishing_input as inputs  # noqa: E402
 import say_hud  # noqa: E402  #3343: the toast on the badge line
+import plain_words  # noqa: E402
+from plain_words import plain  # noqa: E402
 from build_interaction import GRAB_MIN, visibility_pick  # noqa: E402  #3343: the beers' grab boxes
 from river_fish import custom, expr  # noqa: E402
 
@@ -581,14 +583,14 @@ def place(actors, cls, C, body_mesh, basket_mesh, digest, beer_mesh=None):
     controller = marked(actors.spawn_actor_from_class(cls, u.Vector(*start), u.Rotator(0, 0, 0)), "Luftballong (styrning)", "balloon:controller")
     controller.tags = [*controller.tags, u.Name(digest)]
     for name, value in {**defaults(C), "Body": body, "Basket": basket, "Me": controller, "Beers": beers, "Picks": picks, "SpotLoc": locs,
-                        "SpotRot": rots, "BeerIds": ids, "Toast": (C.get("beer") or {}).get("toast", ""), "Stock": -1, "SeenGulps": -1}.items():
+                        "SpotRot": rots, "BeerIds": ids, "Toast": plain((C.get("beer") or {}).get("toast", "")), "Stock": -1, "SeenGulps": -1}.items():
         controller.set_editor_property(name, value)
     return controller
 
 
 def build(check=False):
     C = contract()
-    source = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+    source = b"".join(Path(f).read_bytes().replace(b"\r\n", b"\n") for f in (__file__, plain_words.__file__))
     stamp = hashlib.sha256(source + json.dumps(C, sort_keys=True).encode()).hexdigest()
     if C.get("beer") and not u.load_class(None, pp.class_path(DRINKS)):
         raise RuntimeError("BP_LundenDrinks is required for the basket's beers (build_drinks.py before this builder)")

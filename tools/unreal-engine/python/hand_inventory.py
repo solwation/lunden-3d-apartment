@@ -23,6 +23,10 @@ ICON_DIR = "/Game/Lunden/Player/InventoryIcons"
 ICON_SOURCE = Path(__file__).resolve().parents[1] / "inventory-icons"
 ICON_TAG = "Lunden.IconSource"
 FALLBACK_ICON = "✋"
+# The icons of the carry items whose rows are made here in Python (src/inventoryhud.js: isCup, Milk, isFish, friedEgg, …).
+# Rows from the export or a contract bring the web's icon themselves.
+WEB_ICONS = {"cup": "☕", "milk": "🥛", "fishFinger": "🍤", "friedEgg": "🍳", "sausage": "🌭", "hotdogBun": "🌭", "chickenPiece": "🍗",
+             "billys": "🍕", "gorbys": "🥟", "cone": "🍦", "fries": "🍟", "popcorn": "🍿"}
 PAD_USE = "RT"  # #2827: the pad's left mouse button (pad_input.PAD), named in the flashlight hint
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 STRING = pp.BP.get_basic_type_by_name("string")

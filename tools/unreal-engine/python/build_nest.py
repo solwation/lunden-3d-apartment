@@ -47,6 +47,8 @@ import river_fishing_input as inputs  # noqa: E402
 import asset_reuse  # noqa: E402
 import lift_audio  # noqa: E402
 import nest_modes  # noqa: E402
+import plain_words  # noqa: E402
+from plain_words import plain  # noqa: E402
 import storage_audio  # noqa: E402
 from build_drawings import ensure_asset, save  # noqa: E402
 from build_interaction import visibility_pick  # noqa: E402
@@ -811,7 +813,7 @@ def build_blueprint(c, waves, material, hub_cls, modes):
         comp.set_collision_profile_name("NoCollision")
     statics = len(c["lines"]) + len(c["sounds"])
     keys = [row["key"] for row in c["lines"]] + [row["key"] for row in c["sounds"]] + list(DYNAMIC)
-    texts = [row["text"] for row in c["lines"]] + [row["text"] for row in c["sounds"]] + [""] * len(DYNAMIC)
+    texts = [row["text"] for row in c["lines"]] + [plain(row["text"]) for row in c["sounds"]] + [""] * len(DYNAMIC)
     kinds = [0] * len(c["lines"]) + [SOUND_KINDS.index(row["sound"]) for row in c["sounds"]] + [0] * len(DYNAMIC)
     weights = [1.0] * statics + list(DYNAMIC_WEIGHTS)
     lengths = [0.0, 1.9, 2.2, 0.9]  # nest.js update: fanfare, drum roll, boop talk this long
@@ -942,7 +944,7 @@ def main(argv):
     digest = hashlib.sha256(CONTRACT.read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     digest.update(json.dumps(modes).encode())
     digest.update(json.dumps([items[s["webId"]] for s in contract["speakers"]], sort_keys=True).encode())
-    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, lift_audio.__file__, nest_modes.__file__):
+    for module in (__file__, inputs.__file__, pp.__file__, pad_input.__file__, lift_audio.__file__, nest_modes.__file__, plain_words.__file__):
         digest.update(Path(module).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     digest.update((REPO / contract["photo"]).read_bytes())
     digest.update(str(bool(u.load_class(None, pp.class_path(STATS)))).encode())
