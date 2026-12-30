@@ -1,4 +1,5 @@
 [
+  {"id": 2522, "date": "2026-12-30", "platform": "unreal", "text": "Spelare står rakare, vinkar med rak handled och håller isär huvudena när de kramas.", "issues": [3097, 2993, 2999], "group": "avatars"},
   {"id": 2521, "date": "2026-12-30", "platform": "unreal", "text": "På kvällen lyser grannfönstren tydligare och pollarna på gården ger ett mindre gult sken.", "issues": [3095]},
   {"id": 2520, "date": "2026-12-30", "text": "Tända fönster i husen runt gården syns nu även från sidan.", "issues": [3454]},
   {"id": 2519, "date": "2026-12-30", "platform": "unreal", "text": "I Windows kan du nu sikta på våningssängen i Möblera om och skriva /möblera säng för att välja loftsäng.", "issues": [3452]},

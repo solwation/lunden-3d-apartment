@@ -1043,7 +1043,8 @@ def build_anim(rtg, core, reuse=False):
         folder, name = ABP.rsplit("/", 1)
         abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
     rot_type = BP.get_struct_type(u.Rotator.static_struct())
-    variables(abp, {"HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type,
+    variables(abp, {"StandAlpha": REAL, "HugOffset": VECTOR, "WaveAlpha": REAL, "WaveRotation": rot_type,
+                    "HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type,
                     "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,  # #2672: the wave's right hand
                     "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL,  # and the hug's two
                     "ArmScale": VECTOR, "ElbowScale": VECTOR})  # #3011: the arm pump (anim_pull_head)
@@ -1064,12 +1065,31 @@ def build_anim(rtg, core, reuse=False):
                        ik_retargeter_asset=rtg)
     to_cs = ed.create_node_from_name("Animation|ConvertSpaces|LocalToComponent", u.Vector2D(-900, 0), [])
     link(out(follow, "Pose"), inp(to_cs, "LocalPose"))
+
+    def orient(previous, bone, x, weight, rotation=None):
+        ref = u.BoneReference()
+        ref.set_editor_property("bone_name", bone)
+        node = anim_node(ed, "Animation|SkeletalControls|Transform(Modify)Bone", x, 0, bone_to_modify=ref,
+                         rotation_mode=u.BoneModificationMode.BMM_REPLACE, rotation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                         translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+        link(previous, inp(node, "ComponentPose"))
+        link(out(ed.add_get_member_variable_node(weight, ""), weight), inp(node, "Alpha"))
+        if rotation:
+            link(out(ed.add_get_member_variable_node(rotation, ""), rotation), inp(node, "Rotation"))
+        return out(node, "Pose")
+
+    # #2999: remove the mannequin's twisted stance and the head's counterturn
+    # before adding breath, gaze and gestures. Keep the weight shift and leg IK.
+    straight = orient(out(to_cs, "ComponentPose"), "torso", -800, "StandAlpha")
+    forward = orient(straight, "head", -700, "StandAlpha")
     tref = u.BoneReference()
     tref.set_editor_property("bone_name", "torso")
     torso = anim_node(ed, "Animation|SkeletalControls|Transform(Modify)Bone", -600, 0, bone_to_modify=tref,
                       rotation_mode=u.BoneModificationMode.BMM_ADDITIVE, rotation_space=u.BoneControlSpace.BCS_BONE_SPACE,
-                      translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
-    link(out(to_cs, "ComponentPose"), inp(torso, "ComponentPose"))
+                      translation_mode=u.BoneModificationMode.BMM_ADDITIVE, translation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                      scale_mode=u.BoneModificationMode.BMM_IGNORE)
+    link(out(ed.add_get_member_variable_node("HugOffset", ""), "HugOffset"), inp(torso, "Translation"))
+    link(forward, inp(torso, "ComponentPose"))
     tget = ed.add_get_member_variable_node("TorsoRot", "")
     link(out(tget, "TorsoRot"), inp(torso, "Rotation"))
     ref = u.BoneReference()
@@ -1095,6 +1115,7 @@ def build_anim(rtg, core, reuse=False):
         for var, pin in ((f"Hand{side}Target", "EffectorLocation"), (f"Hand{side}Pole", "JointTargetLocation"), (f"Hand{side}Alpha", "Alpha")):
             link(out(ed.add_get_member_variable_node(var, ""), var), inp(arm, pin))
         last = arm
+    pose = orient(out(last, "Pose"), "handR", 75, "WaveAlpha", "WaveRotation")
     # #3011: the arm pump (src/avatar.js armPump, src/gympump.js armPumpShape): the upper arm (shoulder bone, which runs
     # straight down its local -Z to the elbow) widens in its local X and Y, and the elbow takes the inverse, so the
     # forearm and the hand keep their size and place. See anim_pull_head for the amount.
@@ -1105,11 +1126,11 @@ def build_anim(rtg, core, reuse=False):
             node = anim_node(ed, "Animation|SkeletalControls|Transform(Modify)Bone", 150 + 150 * (2 * i + j), 0, bone_to_modify=ref,
                              scale_mode=u.BoneModificationMode.BMM_REPLACE, scale_space=u.BoneControlSpace.BCS_BONE_SPACE,
                              rotation_mode=u.BoneModificationMode.BMM_IGNORE, translation_mode=u.BoneModificationMode.BMM_IGNORE)
-            link(out(last, "Pose"), inp(node, "ComponentPose"))
+            link(pose, inp(node, "ComponentPose"))
             link(out(ed.add_get_member_variable_node(var, ""), var), inp(node, "Scale"))
-            last = node
+            pose = out(node, "Pose")
     to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(800, 0), [])
-    link(out(last, "Pose"), inp(to_ls, "ComponentPose"))
+    link(pose, inp(to_ls, "ComponentPose"))
     link(out(to_ls, "Pose"), inp(root, "Result"))
     BP.compile_blueprint(abp)
     broken = [n.get_name() for n in ed.list_nodes_with_errors()]
@@ -1666,11 +1687,11 @@ def self_avatar(bp):
     fn.finish(fresh=True, Avatar=fn.lget("Found"))
 
 
-def anim_pull_head():
+def anim_pull_head(social):
     """ABP_LundenLook reads its Look's HeadScale, HeadRot and TorsoRot every update."""
     abp = ASSETS.load_asset(ABP)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
-    fn = Fn(abp, "PullHead", [])
+    fn = Fn(abp, "PullHead", [("Delta", REAL)])
     comp = fn.f("AnimInstance:GetOwningComponent")
     typed = cast(fn, fn.f("ActorComponent:GetOwner", self_=comp), avatar_cls)
     look = other_get(fn, typed, "Look", AVATAR_CLASS)
@@ -1680,6 +1701,32 @@ def anim_pull_head():
     fn.set("TorsoRot", other_get(fn, look, "TorsoRot", COMPONENT_CLASS))
     # (#3011: a gym pose's hands, BPC_LundenLook GymAlpha, take the place of the gestures' while it lasts)
     gym = fn.f(M + "Greater_DoubleDouble", A=other_get(fn, look, "GymAlpha", COMPONENT_CLASS), B=0.0)
+
+    def read(name):
+        return other_get(fn, look, name, COMPONENT_CLASS)
+
+    def body(name):
+        return other_get(fn, typed, name, AVATAR_CLASS)
+
+    still = avatar_idle.standing_still(fn, body, read, social["idle"])
+    target = fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=still)
+    fn.set("StandAlpha", fn.f(M + "FInterpTo_Constant", Current=fn.get("StandAlpha"), Target=target,
+                                 DeltaTime=fn.params["Delta"], InterpSpeed=6.0))
+    # #2999: poseHug measures the gap from the centre of each figure. Cancel
+    # only the retargeted hips' fore/aft drift at the torso during contact.
+    # Read hips, not torso, so the correction never feeds back into itself.
+    hips = fn.f("SceneComponent:GetSocketTransform", self_=comp, InSocketName="hips", TransformSpace="RTS_Component")
+    origin = fn.f(M + "BreakTransform", pin="Location", InTransform=hips)
+    depth = fn.f(M + "BreakVector", pin="Y", InVec=origin)
+    weight = fn.f(M + "Multiply_DoubleDouble", A=fn.get("StandAlpha"), B=read("HugArms"))
+    shift = fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Subtract_DoubleDouble", A=0.0, B=depth), B=weight)
+    fn.set("HugOffset", fn.f(M + "MakeVector", X=0.0, Y=shift, Z=0.0))
+    # StepReact, StepMouth, StepDance and StepIdle take the hand only at a
+    # strictly greater weight. A hug or gym exercise always has priority.
+    occupied = fn.any(gym, fn.f(M + "Greater_DoubleDouble", A=read("HugArms"), B=0.0),
+                      fn.f(M + "Greater_DoubleDouble", A=read("HandRAlpha"), B=read("WaveAlpha")))
+    fn.set("WaveAlpha", fn.f(M + "SelectFloat", A=0.0, B=read("WaveAlpha"), bPickA=occupied))
+    fn.set("WaveRotation", read("WaveRotation"))
     for side in "RL":
         for mine_, theirs, pick in ((f"Hand{side}Target", f"GymHand{side}", "SelectVector"), (f"Hand{side}Pole", f"GymPole{side}", "SelectVector"),
                                     (f"Hand{side}Alpha", "GymAlpha", "SelectFloat")):
@@ -1696,7 +1743,7 @@ def anim_pull_head():
     fn.set("ElbowScale", fn.f(M + "MakeVector", X=narrow, Y=narrow, Z=1.0))
     fn.finish()
     BP.compile_blueprint(abp)
-    events_graph(abp, [("BlueprintUpdateAnimation", ABP_CLASS + ":PullHead", None)])
+    events_graph(abp, [("BlueprintUpdateAnimation", ABP_CLASS + ":PullHead", "DeltaTimeX")])
     compiled(abp, ["PullHead", "EventGraph", "AnimGraph"])
 
 
@@ -2964,7 +3011,7 @@ def main(argv):
         core = ASSETS.load_asset(PIECES + "/" + parts["core"])
         build_anim(ASSETS.load_asset(RTG), core, reuse=True)
         bp = build_component(data, parts, life, social)
-        anim_pull_head()
+        anim_pull_head(social)
         build_menu(data)
         build_mirror(data)
         ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
@@ -3019,7 +3066,7 @@ def main(argv):
     rtg = build_retargeter(core)
     build_anim(rtg, core)
     bp = build_component(data, parts, life, social)
-    anim_pull_head()
+    anim_pull_head(social)
     build_mirror_material()
     build_mirror(data)
     build_menu(data)

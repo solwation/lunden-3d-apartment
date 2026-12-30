@@ -6806,6 +6806,14 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   right shoulder joint (`HandRTarget`, the elbow towards `HandRPole`); `ABP_LundenLook` reaches it with a two-bone IK on
   `handR` (`elbowR`, `shoulderR`), the web's own arm IK, at `HandRAlpha` (the wave's `WaveAlpha`, or the hug's envelope). The web snaps the arm up and down; Unreal eases
   the IK over 0.15 s (*guess*, a more natural start and end). The face smiles while it waves (`CueWave`, #2671).
+  During a wave the wrist follows the solved forearm, including the palm's orientation. `StepGesture` uses the
+  same pole and target to compute the shortest rotation from the hanging arm to that direction (`src/olof.js`
+  `ik`). The hand inherits the wave's blend and gives way to any pose that takes the arm (#2993).
+- **Standing and hugging (#2999).** `ABP_LundenLook` eases the torso and head to face forward when standing still.
+  The retargeted mannequin's stance otherwise twists the shoulders and pushes the head into the other player.
+  At hug contact the torso compensates for the retargeted hips' small fore/aft shift. The legs, breathing,
+  gaze and the embrace's own head and torso rotations stay animated. The step and the 34 cm foot
+  separation are unchanged. [Comparison and test instructions](../verification/3097/gestures/README.md).
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter Greeting` (the packet rules, and both directions over a
   local Worker room: the launcher greets a web player, a web player greets the launcher's game), and
   `test_social_greet.py` (`run-tests.ps1 -WithRhi`): three players through `ApplyPeers` with the player's look code,

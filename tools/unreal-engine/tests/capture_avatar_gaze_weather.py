@@ -7,6 +7,7 @@ Run with GPU (-RenderOffScreen):
     UnrealEditor-Cmd.exe <uproject> -EnablePlugins=PythonAutomationTest
       -ExecCmds="Automation RunTests Editor.Python.Lunden.test_avatar_gaze_weather_capture; Quit"
       -TestExit="Automation Test Queue Empty" -RenderOffScreen -unattended -nosplash -nosound -nop4 -abslog=<log>
+Add -LundenSocialPoses to limit the run to #3097 and record the joint probes.
 Writes Saved/AvatarLifeCapture/unreal-*.png and logs LUNDEN_AVATAR_LIFE_CAPTURE_OK.
 """
 import json
@@ -37,6 +38,10 @@ SHOTS = [
     ("idle-pockets", "012340100177", False),
     ("idle-stretch", "012340100177", False),
 ]
+SOCIAL = "-lundensocialposes" in u.SystemLibrary.get_command_line().lower()
+if SOCIAL:
+    SHOTS = [("standing", "012340100177", False)] + [s for s in SHOTS if s[0] in ("wave", "hug")]
+
 # #2672: the web harness's hug: feet 1.2 m apart, each stepped (1.2 m - HUG.gap) / 2 in at amount 1, facing each other
 HUG_GAP_CM = json.loads((REPO / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8"))["hug"]["gap"] * 100.0
 
@@ -85,6 +90,33 @@ def tagged(world, cls_, prefix):
 
 def get_look(av):
     return [c for c in av.get_components_by_class(u.ActorComponent) if c.get_name() == "Look"][0]
+
+
+def probe(actor, partner=None):
+    """Same local points and axes as avatar-gaze-weather.html, measured from the displayed skeleton."""
+    fig = get_look(actor).get_editor_property("Figure")
+    joints = {k: fig.get_socket_transform(k, u.RelativeTransformSpace.RTS_COMPONENT)
+              for k in ("hips", "torso", "head", "shoulderL", "shoulderR", "elbowR", "handR")}
+
+    def xyz(v):
+        return [round(n, 5) for n in (v.x, v.y, v.z)]
+
+    def axis(t, v):
+        d = t.transform_location(v) - t.translation
+        return xyz(d * (1.0 / d.length()))
+
+    result = {k: xyz(t.translation) for k, t in joints.items()}
+    result["fingers"] = axis(joints["handR"], u.Vector(0, 0, -1))
+    result["palm"] = axis(joints["handR"], u.Vector(1, 0, 0))
+    result["torsoFront"] = axis(joints["torso"], u.Vector(0, 1, 0))
+    result["headFront"] = axis(joints["head"], u.Vector(0, 1, 0))
+    if partner:
+        heads = [get_look(who).get_editor_property("Figure").get_socket_transform("head", u.RelativeTransformSpace.RTS_WORLD)
+                 for who in (actor, partner)]
+        a, b = [h.transform_location(u.Vector(0, 0, 10)) for h in heads]
+        result["neckGap"] = (heads[0].translation - heads[1].translation).length()
+        result["headGap"] = (a - b).length()
+    return result
 
 
 @u.AutomationScheduler.add_latent_command
@@ -167,22 +199,28 @@ def capture():
                 look.call_method("PushLifeMaterial", ())
             yield
 
-        # Emit cold breath puff on snow-coat-breath and advance 0.35 s so it sits visibly in front of the mouth
-        snow_look = get_look(avatars["snow-coat-breath"])
-        fig = snow_look.get_editor_property("Figure")
-        ht = fig.get_socket_transform("head", u.RelativeTransformSpace.RTS_WORLD)
-        mouth_w = ht.transform_location(u.Vector(0.0, -14.0, 4.2))
-        snow_look.call_method("EmitPuff", (mouth_w, u.Vector(0.0, -1.0, 0.0), 0.85, 0.5, 1.0))
-        for _ in range(10):
-            snow_look.call_method("StepBreath", (0.035,))
-            # Aim puff directly at the snow capture camera (not player camera)
-            cam_loc = cams["snow-coat-breath"].get_actor_location()
-            pcomps = snow_look.get_editor_property("PuffComps")
-            if len(pcomps) > 0:
-                c0 = pcomps[0]
-                rot = u.MathLibrary.make_rot_from_z(cam_loc - c0.get_world_location())
-                c0.set_world_rotation(rot, False, True)
-            yield
+        if SOCIAL:
+            samples = []
+            for _ in range(10):
+                yield
+                samples.append(probe(avatars["standing"]))
+        else:
+            # Emit cold breath puff on snow-coat-breath and advance 0.35 s so it sits visibly in front of the mouth
+            snow_look = get_look(avatars["snow-coat-breath"])
+            fig = snow_look.get_editor_property("Figure")
+            ht = fig.get_socket_transform("head", u.RelativeTransformSpace.RTS_WORLD)
+            mouth_w = ht.transform_location(u.Vector(0.0, -14.0, 4.2))
+            snow_look.call_method("EmitPuff", (mouth_w, u.Vector(0.0, -1.0, 0.0), 0.85, 0.5, 1.0))
+            for _ in range(10):
+                snow_look.call_method("StepBreath", (0.035,))
+                # Aim puff directly at the snow capture camera (not player camera)
+                cam_loc = cams["snow-coat-breath"].get_actor_location()
+                pcomps = snow_look.get_editor_property("PuffComps")
+                if len(pcomps) > 0:
+                    c0 = pcomps[0]
+                    rot = u.MathLibrary.make_rot_from_z(cam_loc - c0.get_world_location())
+                    c0.set_world_rotation(rot, False, True)
+                yield
 
         # #2672: where the hugging hands are, in each figure's own frame (cm: forward, left, up from its feet)
         for who in ("hug", "hug-partner"):
@@ -209,6 +247,12 @@ def capture():
             pp.set_editor_property("override_auto_exposure_bias", True)
             pp.set_editor_property("auto_exposure_bias", 0.0)
             comp.set_editor_property("post_process_settings", pp)
+            if SOCIAL:
+                record = probe(avatars[name], avatars["hug-partner"] if name == "hug" else None)
+                if name == "standing":
+                    record["shoulderDepth"] = [round(s["shoulderL"][1] - s["shoulderR"][1], 3) for s in samples]
+                u.log(f"LUNDEN_SOCIAL {name}: {record}")
+                (OUT / f"unreal-{name}.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             comp.capture_scene()
             yield
             u.RenderingLibrary.export_render_target(game, rt, str(OUT), f"unreal-{name}.png")

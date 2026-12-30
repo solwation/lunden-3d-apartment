@@ -1,5 +1,7 @@
 # Unreal parity checks for #3097
 
+[Vinkning, axlar i vila och kram](gestures/README.md) jämför Windows med webbens figur vid samma tidpunkt.
+
 ## Windows appearance in web clients
 
 On 28 December 2026, the production launcher and a local instance of the room server relayed synthetic Windows game frames for Klara to two Chromium clients. Both pages drew their ordinary `Ghosts` avatars after movement, an away event and reconnection. The fixture supplied profile `120310101175u1`. The avatar on both pages had the decoded skin, top, trousers, shoes, hair and height. In the views below Klara wears a red top. Removing just her body changed 11,843 pixels inside her projected torso on desktop and 11,624 in the touch viewport.

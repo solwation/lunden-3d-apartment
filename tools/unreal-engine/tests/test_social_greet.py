@@ -167,12 +167,18 @@ def run():
 
         # #3037: the target swings and the drawn bones are up to a frame behind it, some centimetres at a low frame rate:
         # the hand is measured to the stretch the target moved since the previous frame, in five frames
-        samples = []
+        samples, wrist = [], []
         target = wave_target()
         for _ in range(5):
             before = target
             yield
             hand_at, head_at, target = fig.get_socket_location("handR"), fig.get_socket_location("head"), wave_target()
+            # #2993: the wrist stays straight as the arm swings. Use this same frame's
+            # displayed elbow and wrist so the test is independent of the frame rate.
+            wrist_frame = fig.get_socket_transform("handR", u.RelativeTransformSpace.RTS_WORLD)
+            fingers = wrist_frame.transform_location(u.Vector(0, 0, -1)) - hand_at
+            lower = hand_at - fig.get_socket_location("elbowR")
+            wrist.append(u.Vector.dot(fingers, lower) / (fingers.length() * lower.length()))
             nearest = u.MathLibrary.find_closest_point_on_segment(hand_at, before, target)
             samples.append(((hand_at - nearest).length(), (hand_at - target).length(), (target - before).length()))
         miss = max(near for near, _, _ in samples)
@@ -181,9 +187,10 @@ def run():
                           "target": [target.x, target.y, target.z], "missCm": round(miss, 2), "samples": [[round(v, 2) for v in row] for row in samples],
                           "handComponent": [round(local.x, 2), round(local.y, 2), round(local.z, 2)],
                           "alpha": float(look.get_editor_property("WaveAlpha")), "smile": float(look.get_editor_property("ExprSmile")),
-                          "mouth": mouth}
+                          "mouth": mouth, "wristDot": wrist}
         u.log("LUNDEN_SOCIAL_GREET wave " + json.dumps(result["wave"]))
         check("hand_reaches_wave_target", miss < 3.0 and float(look.get_editor_property("WaveAlpha")) > 0.99, f"miss={miss:.2f} cm")
+        check("wave_straight_wrist", min(wrist) > 0.995, f"wrist alignment {wrist}")
         check("hand_up_beside_head", hand_at.z > head_at.z and local.x < 0, f"hand z {hand_at.z:.1f} over head {head_at.z:.1f}, x {local.x:.1f}")
         check("greeter_smiles_and_talks", result["wave"]["smile"] > 0.2 and result["wave"]["mouth"] > 0.02,
               f"smile={result['wave']['smile']:.2f} mouth={result['wave']['mouth']:.2f}")

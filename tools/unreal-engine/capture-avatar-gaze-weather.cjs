@@ -10,6 +10,7 @@ const SHOTS = [
   { name: 'blink-flush', code: '012340100177' },
   { name: 'rain-jacket', code: '012340100177m3' },
   { name: 'snow-coat-breath', code: '012340100177m6' },
+  { name: 'standing', code: '012340100177' },
   { name: 'wave', code: '012340100177' }, // #2672: a greeter's wave 1.0 s in
   { name: 'hug', code: '012340100177' }, // #2672: two players hugging 1.0 s in
   { name: 'idle-cross', code: '012340100177' }, // #2348: the living rest's gestures
@@ -32,7 +33,8 @@ const SHOTS = [
     for (const s of SHOTS.filter((x) => !only || only.split(',').includes(x.name))) {
       await page.goto(`${base}/tools/unreal-engine/avatar-gaze-weather.html?mode=${s.name}&code=${encodeURIComponent(s.code)}`);
       await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
-      await page.evaluate(() => window.__shot());
+      const bones = await page.evaluate(() => window.__shot());
+      if (bones) fs.writeFileSync(path.join(out, `web-${s.name}.json`), JSON.stringify(bones, null, 2) + '\n');
       const file = path.join(out, `web-${s.name}.png`);
       await page.locator('canvas').screenshot({ path: file });
       console.log('capture-avatar-gaze-weather:', file);

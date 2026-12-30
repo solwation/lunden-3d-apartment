@@ -55,7 +55,8 @@ def social_vars():
     VECTOR = BP.get_struct_type(u.Vector.static_struct())
     BOOL = BP.get_basic_type_by_name("bool")
     TRANSFORM = BP.get_struct_type(u.Transform.static_struct())
-    return {"WaveT": REAL, "WaveAlpha": REAL, "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,
+    return {"WaveT": REAL, "WaveAlpha": REAL, "WaveRotation": BP.get_struct_type(u.Rotator.static_struct()),
+            "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,
             "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL,
             "HugT": REAL, "HugAmount": REAL, "HugToward": VECTOR, "HugMoves": BOOL, "HugBase": TRANSFORM,
             "GestureHeadPitch": REAL, "CarryCat": REAL, "CarryCatScale": REAL, "CatAlpha": REAL,
@@ -878,9 +879,12 @@ def build_social_functions(bp, social, helpers):
                                  fn.f(M + "LessEqual_DoubleDouble", A=fn.get("HugArms"), B=0.0)))
     fig = fn.get("Figure")
     fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fig))
-    shoulder = fn.f(M + "BreakTransform", pin="Location",
-                    InTransform=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName="shoulderR",
+    def joint(name):
+        return fn.f(M + "BreakTransform", pin="Location",
+                    InTransform=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=name,
                                      TransformSpace="RTS_Component"))
+
+    shoulder = joint("shoulderR")
     # the web's target for the right hand (side -1), relative to its standing shoulder joint
     ax = FnExpr(fn, {"w": fn.get("WaveT"), "len": float(W["seconds"]), "rate": float(W["phaseRate"]),
                      "x": up["x"], "amp": up["amp"]}).run("ax = -(x + amp * sin((len - w) * rate))")["ax"]
@@ -892,5 +896,14 @@ def build_social_functions(bp, social, helpers):
     px, py, pz = up["pole"]
     pole = web_to_component(-px, py, pz)  # (the pole is mirrored for the right side like the target)
     fn.set("HandRPole", fn.f(M + "Add_VectorVector", A=shoulder, B="%f,%f,%f" % pole))
+    # #2993: src/olof.js ik rotates the hanging forearm (-Z here) directly to the
+    # solved lower segment. Solve with the same target and pole as the AnimGraph:
+    # reading the previous frame's forearm direction lags behind the waving hand.
+    arm = fn.call("/Script/AnimGraphRuntime.KismetAnimationLibrary:K2_TwoBoneIK",
+                  RootPos=shoulder, JointPos=joint("elbowR"), EndPos=joint("handR"),
+                  JointTarget=fn.get("HandRPole"), Effector=fn.get("HandRTarget"))
+    lower = fn.f(M + "Subtract_VectorVector", A=helpers["out"](arm, "OutEndPos"), B=helpers["out"](arm, "OutJointPos"))
+    rotation = fn.f(M + "Quat_FindBetweenVectors", Start="0,0,-1", End=lower)
+    fn.set("WaveRotation", fn.f(M + "Quat_Rotator", Q=rotation))
     fn.finish(fresh=True)
     BP.compile_blueprint(bp)

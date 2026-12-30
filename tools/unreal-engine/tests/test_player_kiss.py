@@ -84,7 +84,10 @@ def look_of(avatar):
 
 
 def peer_row(frame, pid, name, feet, yaw, pose=0, look=None):
-    f = [look if look and v == LOOK else v for v in frame]
+    # Olof's own frame carries his portrait (#3421). The test peers have
+    # independent look codes, including the heights used for the kiss.
+    f = frame.copy()
+    f[2] = look or LOOK
     f[3:6] = [f"{v:.2f}" for v in (feet.x, feet.y, feet.z)]
     f[6] = f"{yaw:.2f}"
     f[8], f[9] = "0", str(pose)
@@ -233,8 +236,12 @@ def run():
         chat_before = len(lines())
         shared.call_method("ReadRoomEvent", (["8", "kiss", "self", "p-sarah", "self:900"],))
         shared.call_method("ReadRoomEvent", (["9", "kiss", "self", "p-sarah", "self:900"],))  # (a duplicate: once)
-        # (a hitch may hold the figures' clock back: StepGesture takes at most 0.25 s a frame)
-        yield from wait_for(lambda: float(sarah.get_editor_property("HugAmount")) > 0.999, "The kiss did not reach contact", 10)
+        # StepGesture caps each frame at 0.25 s. UpdateEmbraces checks the
+        # contact event separately every 0.1 s, so either can arrive first.
+        def at_contact():
+            return float(sarah.get_editor_property("HugAmount")) > 0.999 and list(shared.get_editor_property("EmbStage")) == [2]
+
+        yield from wait_for(at_contact, "The kiss did not reach contact", 10)
         dist = math.hypot(sarah_at.x - feet.x, sarah_at.y - feet.y)
         reach = max(0.0, min(1.0, (dist - K["faceGap"] * 100) / ((K["range"] - K["faceGap"]) * 100)))
         moved = avatars["p-sarah"].get_actor_location()
@@ -262,7 +269,8 @@ def run():
         kiss["pout"] = float(sarah.get_editor_property("Mat").get_scalar_parameter_value("Kiss"))
         kiss["lift"] = {"sarah": float(sarah.get_editor_property("KissLift")),
                         "sarahDrop": float(avatars["p-sarah"].get_editor_property("KissDrop")),
-                        "own": [float(v.get_editor_property("KissLift")) for v in own_looks.values()]}
+                        "own": [float(v.get_editor_property("KissLift")) for v in own_looks.values()],
+                        "ownDrop": [float(v.get_owner().get_editor_property("KissDrop")) for v in own_looks.values()]}
         a = kiss["amount"]
         kiss["heartsActor"] = str(hearts.get_path_name()) if hearts else None
         spawned = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, "/Game/Lunden/Network/Shared/BP_LundenKissHearts.BP_LundenKissHearts_C"))
@@ -282,13 +290,21 @@ def run():
         check("kiss_effects", kiss["stages"] == [2] and kiss["loves"] == 1 and kiss["hearts"] and not kiss["chat"]
               and abs(kiss["heartsZ"] - kiss["wantHeartsZ"]) < 5, json.dumps(kiss))
         # #3207: the head tips up KISS.head x reach against the torso's lean (web src/avatar.js poseOlof), the pout at the
-        # kiss cue, and Sarah (1.1 % taller than us) lowers her hips by the mouths' difference, ours not
+        # kiss cue. The taller player lowers their hips by the mouths' difference.
+        # With Olof's portrait (#3421), the local figures can be taller than Sarah.
         t = kiss["tiltUpDeg"]
         want_lift = (talls[1] - talls[0]) * K["mouthHeight"] * 100
         check("kiss_head_up", t["torso"] < -0.8 * want_lean * a and abs((t["head"] - t["torso"]) - kiss["wantHeadOverTorsoDeg"]) < 6
               and abs(kiss["pout"] - a) < 0.01, json.dumps(kiss))
-        check("kiss_lift", abs(kiss["lift"]["sarah"] - max(0.0, want_lift)) < 0.6 and kiss["lift"]["sarahDrop"] > 0
-              and max(kiss["lift"]["own"]) == 0, json.dumps(kiss["lift"]) + f" want={want_lift:.2f}")
+        def lowered(lift, drop, delta):
+            if delta <= 0:
+                return lift == 0 and drop == 0
+            return abs(lift - delta) < 0.6 and drop > 0
+
+        lifts = kiss["lift"]
+        check("kiss_lift", abs(want_lift) > 0.6 and lowered(lifts["sarah"], lifts["sarahDrop"], want_lift)
+              and all(lowered(lift, drop, -want_lift) for lift, drop in zip(lifts["own"], lifts["ownDrop"])),
+              json.dumps(lifts) + f" want={want_lift:.2f}")
         check("kiss_own_figures", all(x > 0.95 and k for x, k in kiss["own"].values()), json.dumps(kiss["own"]))
         # the first-person view during the kiss: Sarah leaning in, the hearts between us
         control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), (feet + sarah_at) * 0.5 + u.Vector(0, 0, 150)))
@@ -362,7 +378,7 @@ def run():
         yield from seconds(1.5)
         loves_before = shared.get_editor_property("Loves")
         shared.call_method("ReadRoomEvent", (["14", "kiss", "p-olof", "p-sarah", "p-olof:3"],))
-        yield from wait_for(lambda: float(sarah.get_editor_property("HugAmount")) > 0.999, "The pair's kiss did not reach contact", 10)
+        yield from wait_for(at_contact, "The pair's kiss did not reach contact", 10)
         a1, b1 = avatars["p-sarah"].get_actor_location(), avatars["p-olof"].get_actor_location()
         facing = [u.Vector.dot(avatars[x].get_actor_forward_vector(), (o - avatars[x].get_actor_location()).normal())
                   for x, o in (("p-sarah", b1), ("p-olof", a1))]
@@ -388,7 +404,7 @@ def run():
         control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), middle + u.Vector(0, 0, 138.0)))
         yield from seconds(1.0)
         shared.call_method("ReadRoomEvent", (["15", "kiss", "p-olof", "p-sarah", "p-olof:4"],))
-        yield from wait_for(lambda: float(sarah.get_editor_property("HugAmount")) > 0.999, "The second kiss did not reach contact", 10)
+        yield from wait_for(at_contact, "The second kiss did not reach contact", 10)
         yield from shot("unreal-kiss-close")
     except Exception as e:
         failures.append(f"exception: {e!r}")

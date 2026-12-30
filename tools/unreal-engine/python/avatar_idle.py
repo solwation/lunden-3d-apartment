@@ -40,6 +40,18 @@ def idle_defaults():
     return {"IdleGlanceT": -1.0, "IdleWT": 1.0, "IdleWDur": 1.0, "IdleArmsOn": 1.0, "IdleSide": 1.0}
 
 
+def standing_still(fn, body, look, idle):
+    """The web's still, grounded base pose. A hug uses this stance but suspends the idle gestures."""
+    return fn.all(
+        fn.f(M + "LessEqual_DoubleDouble", A=body("Speed"), B=float(idle["walkSpeed"]) * 100.0),
+        fn.f(M + "Less_DoubleDouble", A=body("Crouch"), B=float(idle["groundCrouch"])),
+        fn.f(M + "Not_PreBool", A=body("Airborne")), fn.f(M + "EqualEqual_IntInt", A=body("Pose"), B=0),
+        fn.f(M + "Not_PreBool", A=body("JumpOn")), fn.f(M + "LessEqual_DoubleDouble", A=body("SwimAmt"), B=0.0),
+        fn.f(M + "LessEqual_DoubleDouble", A=look("DanceAmt"), B=0.0),
+        fn.f(M + "Less_DoubleDouble", A=look("ReactT"), B=0.0),
+        fn.f(M + "LessEqual_DoubleDouble", A=look("GymAlpha"), B=0.0))
+
+
 def build_idle_functions(bp, social, helpers):
     Fn, REAL, BOOL = helpers["Fn"], helpers["REAL"], helpers["BOOL"]
     VECTOR = BP.get_struct_type(u.Vector.static_struct())
@@ -74,12 +86,7 @@ def build_idle_functions(bp, social, helpers):
     me = helpers["cast"](fn, fn.f("ActorComponent:GetOwner"), avatar_cls)
     mine = lambda name: helpers["other_get"](fn, me, name, avatar_path)  # noqa: E731
     fn.set("Dt", fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25), local=True)
-    # standing still on its feet (src/avatar.js: groundEnabled, no walk, crouch, dance, swim, react, kiss)
-    fn.set("On", fn.all(le(mine("Speed"), float(I["walkSpeed"]) * 100.0), lt(mine("Crouch"), float(I["groundCrouch"])),
-                        fn.f(M + "Not_PreBool", A=mine("Airborne")), fn.f(M + "EqualEqual_IntInt", A=mine("Pose"), B=0),
-                        fn.f(M + "Not_PreBool", A=mine("JumpOn")),  # #2348: a jump on the spot ends a gesture
-                        le(mine("SwimAmt"), 0.0), le(fn.get("DanceAmt"), 0.0), lt(fn.get("HugT"), 0.0),
-                        lt(fn.get("ReactT"), 0.0), le(fn.get("GymAlpha"), 0.0)), local=True)
+    fn.set("On", fn.all(standing_still(fn, mine, fn.get, I), lt(fn.get("HugT"), 0.0)), local=True)
     fn.set("Arms", fn.all(le(fn.get("WaveAlpha"), 0.0), le(fn.get("CatAlpha"), 0.0), lt(fn.get("MouthT"), 0.0),
                           fn.f(M + "Not_PreBool", A=fn.get("IdleArmsBusy")), le(fn.get("PhoneS"), 0.0), lt(fn.get("ReachT"), 0.0)), local=True)
     # our own figures keep the head on the player's view; a figure looking at someone does not glance either
