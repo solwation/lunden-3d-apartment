@@ -54,8 +54,10 @@ def check_bedding(world, hub, bunk_a, bunk_b, save):
     shown(bunk_a, False)
     yield from save("made")
     # Exercise the inbound path too and leave both beds made for the next step.
+    lower = str(bunk_a.get_editor_property("FurnitureId")) + ":bed:0"
+    check(lower in get("Rumpled"), "lost original bedding")
     for values in ([second], []):
-        care.call_method("LoadShared", (["bed", "welcomes", "rev", "1", *values],))
+        care.call_method("LoadShared", (["bed", "welcomes", "rev", "1", lower, *values],))
         shown(bunk_a, False)
         shown(bunk_b, bool(values))
     return result
