@@ -7,6 +7,7 @@
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
+import { mergedInstances } from './export-instances.js';
 import { applianceTargets, coldTargets, dishwasherTargets, keyCabinetTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
@@ -557,6 +558,10 @@ function glbBase64(buffer) {
 
 /** Builds the world and returns { glbs: {name: base64}, measurements, report }. `zones`: ids to export. */
 
+/** Furniture ids come from the model's box centre. A piece whose model was replaced on the same spot keeps the id Unreal
+ * already uses for it: web id (rearrange.js) → node id. */
+const STABLE_FURNITURE_IDS = { 'f-xmastree-0-0.82-8.45-0-0': 'furn_xmastree_l0_x82_z846' }; // #3444
+
 export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null, furnitureOnly = false } = {}) {
   const plan = await fetch(new URL('../../data/plan.json', import.meta.url)).then((r) => r.json());
   const planCopy = JSON.parse(JSON.stringify(plan)); // buildWorld applies CABINET_FIXES to the plan it gets
@@ -1073,7 +1078,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       const m = a.movable, item = m?.item;
       const fi = item ? furnitureIndex(item) : -1;
       a.name = m?.name ?? null; a.webId = m?.id ?? null;
-      a.id = unique(`furn_${slug(item?.type ?? a.name) || 'item'}_${lv}_${pos(c)}`);
+      a.id = unique(STABLE_FURNITURE_IDS[m?.id] ?? `furn_${slug(item?.type ?? a.name) || 'item'}_${lv}_${pos(c)}`);
       a.source = fi >= 0 ? `src/config.js#FURNITURE[${fi}]` : null;
     } else if (a.kind === 'light') {
       a.name = a.lamp?.name ?? a.object.name ?? null;
@@ -1366,7 +1371,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (o.isMesh && !o.isInstancedMesh) (Array.isArray(n.material) ? n.material : [n.material]).forEach((m) => keys.add(m.name));
     // #2406: the pints come after the table's own parts, so those keep the part ids they had before the pints were exported
     const kids = o.children.some((c) => beerParts.has(c)) ? [...o.children.filter((c) => !beerParts.has(c)), ...o.children.filter((c) => beerParts.has(c))] : o.children;
-    for (const c of kids) {
+    for (const kid of kids) {
+      const c = kid.isInstancedMesh && kid.userData.exportMerged ? mergedInstances(kid) : kid; // #3444
       if (!c.visible || webOnly(c) || loose.of.has(c)) continue; // (#2310: the ball is its own node, not part of its holder)
       if (c.isInstancedMesh && beerParts.has(c)) continue; // #2406: a beer's rising bubbles animate on the web only
       if (c.isInstancedMesh) {

@@ -27,7 +27,7 @@ try {
  const [tx,tz]=at(A),palm=find('palm'),zz=find('zzplant'),armchair=find('armchair'),ottoman=find('ottoman'),floorlamp=find('floorlamp'),tray=find('randerstable');
  // the default spot (#591): the armchair corner (NW), right of the BESTÅ seen from the doorway, clear of the doorway (x 2.15–3.25)
  const corner=[armchair,ottoman,floorlamp,tray],shown=ps=>ps.every(p=>p.object.visible);
- check(tx<1&&tz<8.6&&tx-0.55>0.2&&tz-0.55>7.8&&tz+0.55<9.95,`default spot in the NW corner, crown clear of the walls and the BESTÅ (${tx.toFixed(2)}, ${tz.toFixed(2)})`);
+ check(tx<1&&tz<8.6&&tx-0.55>0.2&&tz-0.55>7.8&&tz+0.55<9.95,`default spot in the NW corner, inner 55 cm radius clear of the walls and the BESTÅ (${tx.toFixed(2)}, ${tz.toFixed(2)})`);
  // ── out of season (30 Nov)
  check(!X.active&&!tree.object.visible&&tree.object.userData.seasonHidden,'30 Nov: no tree');
  check(shown(corner)&&!X.hiddenPieces.length,'30 Nov: the armchair, the stool, the floor lamp and the tray table in their corner');
@@ -48,9 +48,8 @@ try {
  const lamp=A.lights.floorLamps.find(l=>l.name==='golvlampan');lamp.set(true);A.player.spawn(2.6,9.4,Math.PI);A.step(1/60);
  check(lamp.room.lamps.every(l=>!A.lights.scores.has(l)),'1 Dec: the hidden floor lamp switched on gives no light');lamp.set(false);
  check(X.lamp.k===1&&litTree(),'1 Dec: its lights are on and light the room (the shared pool / wash)');
- const lights=tree.object.children.find(o=>o.isInstancedMesh),c0=new T.Color(),c1=new T.Color();
- lights.getColorAt(0,c0);for(let i=0;i<20;i++)A.step(1/30);lights.getColorAt(0,c1);
- check(!c0.equals(c1),'1 Dec: the string lights shimmer (animated colours)');
+ const lights=tree.object.children.find(o=>o.isPoints).geometry.attributes.color,c0=[...lights.array];for(let i=0;i<20;i++)A.step(1/30);
+ check(c0.some((c,i)=>c!==lights.array[i]),'1 Dec: the string lights shimmer (animated colours)');
  A.player.spawn(tx+1.1,tz+1.1,Math.PI);A.step(1/60);look(tx,1.2,tz);A.step(1/60);
  check(A.focus().focused===X.lamp,'1 Dec: E on the tree switches its lights');
  const crown=new T.Box3().setFromObject(tree.object);

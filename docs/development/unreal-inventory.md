@@ -365,7 +365,7 @@ into its acceptance. Remove the row once the information is recorded in the port
 
 | Group | Web issue / commit | What changed |
 |---|---|---|
-| — | — | none yet |
+| G20 | #3444 | The Christmas tree is Foundry's shared winter tree (new geometry through the shared export, the needles as one mesh; same node id). The halos round the bulbs and their shimmer are web-only. |
 
 ## Coverage of the topic files
 
