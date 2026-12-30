@@ -11119,10 +11119,12 @@ grew to 4,298 nodes and 344,434 triangles (2.7 MB). `build_vegetation.py` gives 
   (`faceDirection = 1.0`). Unreal flips a tangent-space normal on the back face of a two-sided material
   (`MaterialTemplate.ush`, `TwoSidedSign`), which darkened the back-facing cards. The master therefore uses a
   world-space normal from `VertexNormalWS` that is not flipped. The courtyard crown's HSL saturation is now 1.03–1.04
-  times the web's, compared with 1.26 before, and its green-pixel L* differs by 2%. Unreal still shadows foliage, but
-  the web's leaf meshes do not receive shadows. As a result, the courtyard perennial in the garage box (#2516) remains
-  about 23% darker than on the web when it stands in a tree crown's shadow.
-  [Verification](../verification/2516/README.md).
+  times the web's, compared with 1.26 before, and its green-pixel L* differs by 2%.
+  [Normal comparison](../verification/2516/README.md).
+  The wall-side perennial under the two park trees receives their shadows in Unreal. Keep that physical
+  occlusion (#2952). The web leaves `receiveShadow` off on `courtyard-shrubs`. Enabling it in a diagnostic
+  frame reduced the shrub's mean CIE L* from 71.5 to 47.3 with the adjacent grass still at 45.6.
+  [Matched views and measurements](../verification/3095/park/README.md).
 - The foliage master reads `WindX` and `WindY` from `MPC_LundenWeather`. The downwind vector in m/s drives the
   web's wind-power curve, gust envelope and flutter, with the offset capped at `maxDisplacement`. The builder
   records the GUIDs of both wind parameters and `Month` in `Lunden.SpecHash`. If a collection changes those GUIDs,
