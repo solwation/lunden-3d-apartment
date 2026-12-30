@@ -1,0 +1,179 @@
+{
+  "ClickSound": {
+    "web": {
+      "room": {
+        "measuredMs": 2990,
+        "peak10msDbFS": -27.6,
+        "lastAboveMinus40Ms": 540,
+        "earlyAfterEndDb": -25.1,
+        "lateAfterEndDb": -28.3,
+        "lateEnergyPct": 2.04098,
+        "floorDb": -120.0
+      },
+      "dry": {
+        "measuredMs": 2990,
+        "peak10msDbFS": -27.1,
+        "lastAboveMinus40Ms": 20,
+        "earlyAfterEndDb": -63.2,
+        "lateAfterEndDb": -120.0,
+        "lateEnergyPct": 0.0,
+        "floorDb": -120.0
+      }
+    },
+    "unreal": {
+      "room": {
+        "measuredMs": 2390,
+        "peak10msDbFS": -21.7,
+        "lastAboveMinus40Ms": 380,
+        "earlyAfterEndDb": -32.7,
+        "lateAfterEndDb": -35.1,
+        "lateEnergyPct": 0.50771,
+        "floorDb": -72.0
+      },
+      "dry": {
+        "measuredMs": 80,
+        "peak10msDbFS": -21.7,
+        "lastAboveMinus40Ms": 40,
+        "earlyAfterEndDb": null,
+        "lateAfterEndDb": null,
+        "lateEnergyPct": null,
+        "floorDb": null
+      }
+    }
+  },
+  "DoorSound": {
+    "web": {
+      "room": {
+        "measuredMs": 2980,
+        "peak10msDbFS": -24.6,
+        "lastAboveMinus40Ms": 2090,
+        "earlyAfterEndDb": -21.8,
+        "lateAfterEndDb": -25.1,
+        "lateEnergyPct": 1.36655,
+        "floorDb": -60.6
+      },
+      "dry": {
+        "measuredMs": 2980,
+        "peak10msDbFS": -24.6,
+        "lastAboveMinus40Ms": 1410,
+        "earlyAfterEndDb": -64.1,
+        "lateAfterEndDb": -120.0,
+        "lateEnergyPct": 0.0,
+        "floorDb": -120.0
+      }
+    },
+    "unreal": {
+      "room": {
+        "measuredMs": 3770,
+        "peak10msDbFS": -15.8,
+        "lastAboveMinus40Ms": 2280,
+        "earlyAfterEndDb": -25.8,
+        "lateAfterEndDb": -28.6,
+        "lateEnergyPct": 0.66933,
+        "floorDb": -62.1
+      },
+      "dry": {
+        "measuredMs": 1480,
+        "peak10msDbFS": -15.5,
+        "lastAboveMinus40Ms": 1410,
+        "earlyAfterEndDb": null,
+        "lateAfterEndDb": null,
+        "lateEnergyPct": null,
+        "floorDb": null
+      }
+    }
+  },
+  "ChimeUp": {
+    "web": {
+      "room": {
+        "measuredMs": 2990,
+        "peak10msDbFS": -30.7,
+        "lastAboveMinus40Ms": 1380,
+        "earlyAfterEndDb": -32.2,
+        "lateAfterEndDb": -31.9,
+        "lateEnergyPct": 0.08817,
+        "floorDb": -96.3
+      },
+      "dry": {
+        "measuredMs": 2990,
+        "peak10msDbFS": -30.8,
+        "lastAboveMinus40Ms": 690,
+        "earlyAfterEndDb": -59.6,
+        "lateAfterEndDb": -120.0,
+        "lateEnergyPct": 0.0,
+        "floorDb": -120.0
+      }
+    },
+    "unreal": {
+      "room": {
+        "measuredMs": 3240,
+        "peak10msDbFS": -21.3,
+        "lastAboveMinus40Ms": 1390,
+        "earlyAfterEndDb": -31.4,
+        "lateAfterEndDb": -32.8,
+        "lateEnergyPct": 0.07779,
+        "floorDb": -67.3
+      },
+      "dry": {
+        "measuredMs": 950,
+        "peak10msDbFS": -21.3,
+        "lastAboveMinus40Ms": 690,
+        "earlyAfterEndDb": null,
+        "lateAfterEndDb": null,
+        "lateEnergyPct": null,
+        "floorDb": null
+      }
+    }
+  },
+  "drive": {
+    "web": {
+      "room": {
+        "measuredMs": 2970,
+        "peak10msDbFS": -35.9,
+        "lastAboveMinus40Ms": 1470,
+        "earlyAfterEndDb": -120.0,
+        "lateAfterEndDb": -120.0,
+        "lateEnergyPct": 0.0,
+        "floorDb": -120.0
+      },
+      "dry": {
+        "measuredMs": 2970,
+        "peak10msDbFS": -35.9,
+        "lastAboveMinus40Ms": 1470,
+        "earlyAfterEndDb": -120.0,
+        "lateAfterEndDb": -120.0,
+        "lateEnergyPct": 0.0,
+        "floorDb": -120.0
+      }
+    },
+    "unreal": {
+      "room": {
+        "measuredMs": 3940,
+        "peak10msDbFS": -27.7,
+        "lastAboveMinus40Ms": 1400,
+        "earlyAfterEndDb": -46.1,
+        "lateAfterEndDb": -47.4,
+        "lateEnergyPct": 0.00037,
+        "floorDb": -120.0
+      },
+      "dry": {
+        "measuredMs": 1470,
+        "peak10msDbFS": -27.7,
+        "lastAboveMinus40Ms": 1440,
+        "earlyAfterEndDb": null,
+        "lateAfterEndDb": null,
+        "lateEnergyPct": null,
+        "floorDb": null
+      },
+      "baseline": {
+        "measuredMs": 3840,
+        "peak10msDbFS": -27.5,
+        "lastAboveMinus40Ms": 2430,
+        "earlyAfterEndDb": -25.2,
+        "lateAfterEndDb": -27.0,
+        "lateEnergyPct": 0.04946,
+        "floorDb": -70.6
+      }
+    }
+  }
+}

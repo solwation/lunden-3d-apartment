@@ -203,6 +203,14 @@ def build(project, door_times):
         settings.set_editor_property("distance_algorithm", u.AttenuationDistanceModel.INVERSE)
         settings.set_editor_property("attenuation_shape_extents", u.Vector(HUM_REF, 0, 0))
         settings.set_editor_property("falloff_distance", 5000.0)
+        # #2790: liftHum bypasses the web room bus. Keep a little return in the car and
+        # let the stairwell carry the motor again beyond the landing. Leave out() sounds alone.
+        settings.set_editor_property("enable_reverb_send", True)
+        settings.set_editor_property("reverb_send_method", u.ReverbSendMethod.LINEAR)
+        settings.set_editor_property("reverb_distance_min", 250.0)
+        settings.set_editor_property("reverb_distance_max", 500.0)
+        settings.set_editor_property("reverb_wet_level_min", 0.025)
+        settings.set_editor_property("reverb_wet_level_max", 0.3)
         hum_att.set_editor_property("attenuation", settings)
         save(assets, hum_att)
     staging = project / "Saved" / "LundenLiftAudio"

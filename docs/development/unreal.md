@@ -5414,7 +5414,13 @@ and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cj
 arrival chime and the quiet passing tick of `sfx.liftChime` up and down (with the web's `out()` gains), and `sfx.liftHum`
 as two seamless loops, the sawtooth (the spec's normalised band-limited wave) through its 260 Hz low-pass, baked at the
 cruising 78 Hz, and the cable whirr. The one-shots use
-`ATT_LundenStorage` (inverse within 1.2 m), the loops `ATT_LundenLiftHum` (2 m, the hum's own panner). `BP_LundenLift`
+`ATT_LundenStorage` (inverse beyond 1.2 m), the loops `ATT_LundenLiftHum` (2 m, the hum's own panner).
+In the web version only the one-shots feed the room. For #2790 the motor and cable send 0.025 to the stairwell
+reverb up to 2.5 m, rising linearly to 0.3 at 5 m. Distance approximates the transition out of the car.
+This retains a faint physical reflection up close and more on the landing without changing direct gain or
+other sounds. See [the mixer comparison](../verification/3097/lift-room/README.md).
+
+`BP_LundenLift`
 plays them as `src/liftpanel.js` sync()/pressed() does: the click at the pressed button, the slide at the stop's doorway
 (`DoorMin`/`DoorMax` centre, 1.1 m up) when the doors start to open or close (also in a power cut), the tick when the
 moving car's nearest stop changes to one that is not its goal and the chime on arrival (both under power, at the doorway
