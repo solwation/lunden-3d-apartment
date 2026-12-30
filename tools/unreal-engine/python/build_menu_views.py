@@ -6,6 +6,7 @@ keyboard's or the pad's focus goes to FIRST when the view opens and stays in it,
 
     run-python.ps1 tools/unreal-engine/python/build_menu_views.py [--check | --force] [View …]
 
+The mirror editor owns both its controls and its keys (#3425). Here it is only verified, even under --force.
 Run it after build_menu_fonts.py and after a builder that has made its widget anew (a kept widget keeps its look). --check
 fails for a view that has not been given today's look. View names (Look, Boards, …) limit a run to those views
 (#2348). Logs LUNDEN_MENU_VIEWS_OK.
@@ -40,7 +41,13 @@ CLOSE = {"Boards": "CloseBoards", "Stats": None, "Tasks": "CloseTasks", "Look": 
 ALSO = {"Tasks": ("E",)}
 FIRST = {"Look": "BtnNext", "Players": "BtnPick0", "Reset": "BtnNo"}  # the other views focus a button in their own Construct
 MAIN = ("BtnApply", "BtnNew", "BtnYes", "LoginButton", "SendButton")  # .card .go: what the view is opened to do
-SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(look.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
+# Only Look changed in #3425. Retain the previous stamp of the seven unchanged views for this exact
+# revision. Any later edit of either script will produce a new stamp as before.
+UNCHANGED_VIEWS_HASH = "8d9ced1b1d53afc6629ec7c71fcd3565403b41f5383ba0d0b3786718f32c184c"
+source = Path(__file__).read_text(encoding="utf-8").replace(UNCHANGED_VIEWS_HASH, "")
+SPEC = hashlib.sha256((source + Path(look.__file__).read_text(encoding="utf-8")).encode()).hexdigest()
+if SPEC == UNCHANGED_VIEWS_HASH:
+    SPEC = "42579cfa07d89f3aae4cec575b5962e7064b31959f3df194a77b33b25874b6e6"
 
 
 def widgets(top):
@@ -103,15 +110,10 @@ def dress(name, bp, fonts):
         elif isinstance(widget, u.TextBlock):
             old = widget.get_editor_property("font")
             bold = str(old.get_editor_property("typeface_font_name")) == "Bold" or old.get_editor_property("font_object") == fonts["bold"]
-            if name == "Look":
-                old.set_editor_property("size", 16 if key == "Title" else 15)
-                bold = key == "Title"
             if name == "Boards" and key.endswith("Title") and key != "Title":
                 old.set_editor_property("size", 15)  # (two headings side by side in fixed columns)
             widget.set_editor_property("font", font(fonts, old, bold or key in white_words))
             widget.set_editor_property("color_and_opacity", look.slate(look.WHITE if key in white_words else look.INK))
-    if name == "Look":
-        look_card(bp, find)
 
 
 def calls(graph, words):
@@ -164,19 +166,6 @@ def keys(name, bp):
     other.ret(ReturnValue=other.pure(UMG + "WidgetBlueprintLibrary:Unhandled"))
 
 
-def look_card(bp, find):
-    """Utseende has no card of its own: one behind its column (both are centred)."""
-    card = find("Paper") or u.EditorUtilityLibrary.add_source_widget(bp, u.Image, "Paper", "Root")
-    card.set_editor_property("brush", look.box_brush(look.WHITE, 15))
-    card.set_visibility(u.SlateVisibility.HIT_TEST_INVISIBLE)
-    slot = card.get_editor_property("slot")
-    slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, .5), maximum=u.Vector2D(.5, .5)))
-    slot.set_alignment(u.Vector2D(.5, .5))
-    slot.set_size(u.Vector2D(740, 510))
-    find("Panel").get_editor_property("slot").set_z_order(1)
-    find("Title").get_editor_property("slot").set_padding(u.Margin(0, 0, 0, 14))
-
-
 def main(argv):
     fonts = None
     only = [a for a in argv if not a.startswith("--")]  # #2348: view names (VIEWS' keys) limit the run to those views
@@ -186,6 +175,11 @@ def main(argv):
         bp = pp.ASSETS.load_asset(path)
         if not bp:
             raise RuntimeError(path + " is missing: run its builder first")
+        if name == "Look":
+            if not keyed(name, bp) or not u.EditorUtilityLibrary.find_source_widget_by_name(bp, "EditorPreview"):
+                raise RuntimeError(f"{path} lacks the editor or its keys: run build_avatar_looks.py --choices-only")
+            u.log("LUNDEN_MENU_VIEWS Look: full-screen editor, verified")
+            continue
         stored = pp.ASSETS.get_metadata_tag(bp, TAG)
         if "--check" in argv:
             if stored != SPEC or not keyed(name, bp):

@@ -1,4 +1,5 @@
 [
+  {"id": 2504, "date": "2026-12-30", "platform": "unreal", "text": "Se hela figuren eller en närbild när du byter utseende. Du kan vrida figuren och ångra ändringar.", "issues": [3425]},
   {"id": 2503, "date": "2026-12-30", "text": "Avatareditorn fyller hela skärmen, närbilden är nära på riktigt, dra för att vrida och ångra det som blev fel.", "issues": [3424], "group": "avatars"},
   {"id": 2502, "date": "2026-12-30", "text": "På mobiler släpper spelet grafikminnet för det du har lämnat bakom dig, så att det ska krascha mer sällan.", "issues": [3418]},
   {"id": 2501, "date": "2026-12-29", "platform": "unreal", "text": "Välj upplösning i en rullista redan före Spela eller från pausmenyn. Skärmens upplösning är märkt som rekommenderad och andra storlekar med samma bildförhållande visas först.", "issues": [3430]},

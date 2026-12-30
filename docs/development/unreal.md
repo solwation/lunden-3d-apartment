@@ -6010,9 +6010,9 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   Run `build_save.py` before `build_avatar_looks.py --portrait-only`. Run `test_avatar_looks`,
   `test_session_start_look` (with RHI for the six paired views under `Saved/SessionStartLook2837`) and `test_olof`.
 - **Face selection and Olof's portrait (#3324, #3401, #3421).** `WBP_LundenLookMenu` lists the nine face
-  presets above the other 50 controls. A case-insensitive “olof” substring adds the portrait and seasonal
+  presets under Ansikte. A case-insensitive “olof” substring adds the portrait and seasonal
   reset. *Slumpa nytt ansikte* adds a random offset from 1 to the last available index, wrapping within the
-  list so the current face cannot repeat. The separate *Slumpa utseende* rolls the editable fields.
+  list so the current face cannot repeat. The separate *Slumpa* rolls the editable fields.
   While the portrait is active, 23 fields remain editable and `BFL_LundenSave.KeepOlofFace` enforces its
   features after a paste or preset. Only the portrait carries `s9` to mirrors and peers. Ordinary presets use
   the existing face field. `ApplyLook` calls `ShapeLook` before assigning the pieces. While the menu
@@ -6067,13 +6067,9 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   makes the player's `BP_LundenAvatar`: its `Look.CaptureOnly` makes the figure (and the hidden Body) visible to scene
   captures only, so the first-person view never sees it; no collision; it wears `BFL_LundenSave.GetLookCode()` (#2288),
   seeded from the name for a new player. A rename updates an unsaved appearance in the mirror (#3399). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
-  `WBP_LundenLookMenu`: a code field (a pasted web code works), Föregående/Nästa through the 16 sample looks,
-  **Slumpa** for the editable choices, **Återställ till Olof** for a matching name, **Använd koden**
-  (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it, reapplying the portrait
-  when needed) and **Klar**. An invalid code changes nothing. Under the code box two rows step through the **choices** (#2670): `‹ Del ›` (for
-  example "Hår – Frisyr") and `‹ Värde ›` (for example "Långt (2 av 5)"); clicking the words steps forward too. See
-  [Avatars: look choices (#2670)](#avatars-look-choices-2670). The web's sliders and colour pickers themselves are not
-  ported.
+  `WBP_LundenLookMenu` in full screen. Choose Kropp, Hår, Ansikte, Kläder or Tillbehör and use the colour
+  swatches, buttons, sliders and lists. **Kod** reveals the field for pasting a web code. **Använd** applies
+  a valid code. **Klar** closes the menu. See [Avatars: look choices (#2670)](#avatars-look-choices-2670).
 - **The mirror** (`BP_LundenMirror`, sub-level `Level_LundenMirror`, placed by the builder at the web's hall NISSEDAL:
   `HALL_WALL.tall` through `avatar-looks.mjs` and `coordinates.mjs`, 1 mm in front of the imported glass). At BeginPlay
   a plane the size of the glass gets `M_LundenMirror` (unlit; the render target at the screen position, mirrored left to
@@ -6266,14 +6262,15 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   re-derived. `ChoiceValue(Choice)` reads a choice back; `SetField(Name, Value)` is the generic write.
   `avatar-looks.mjs --check` runs the same edit for every choice and value on 600 looks (96,600 edits) and compares
   it with the web customizer's own setter followed by `encodeAvatarLook`: the code must be identical.
-- **The menu.** `WBP_LundenLookMenu` keeps `Choice` and the flattened table (`ChoiceKeys`, `ChoiceTitles`,
-  `ChoiceStart`, `ChoiceCount`, `ValueList`, `ValueNames`); `StepValue` sets the next or previous value through
-  `SetChoice` and then `Apply`, so a choice dresses the figure and is saved exactly as a typed code. The widget tree
-  carries the metadata `Lunden.MenuTree`; an older tree is made again by the builder. `--choices-only` rebuilds the
-  component's functions and the menu from the existing pieces; #2348: `--material-only`, `--pieces-only` and
-  `--choices-only` combine in one editor start. The face and head sliders are under Ansikte (#2348), with eye make-up
-  and blush; freckles, birthmarks, skin tone and the spots' placement (`Placering 1–7`, the web's "Ny placering"
-  steps the seed by one) under Hud. As the web's encoder, the seed is written only with a skin variation.
+- **The menu (#3425).** `python/avatar_editor.py` builds the five tabs from the web export. A single scroll
+  area keeps the tabs and action buttons in place. `Edit` uses `SetChoice` and stores the result like a pasted code.
+  Undo keeps one history entry per slider drag. Closing the window clears the history. Use Q/R or the shoulder
+  buttons for tabs and the left face button to undo. `--choices-only` rebuilds the menu and component from
+  existing pieces. `build_menu_views.py` checks this editor without restyling it.
+- **Preview.** `python/avatar_editor_preview.py` dresses a separate figure for the paused menu. A drag,
+  the turn slider or the stick rotates the same figure. The automatic camera follows the edited part
+  (body, face, bust, either hand or feet). Hela and Närbild override it. The editor releases its render targets
+  when closed. Compare [Windows and web views](../verification/3425/README.md) with `tests/test_avatar_editor.py`.
   The top's pattern (Mönster, under Kläder) and the metal (Metall, under Tillbehör) are offered since #2348; like the
   web's encoder, no metal is written without a ring, bracelet or watch.
 - **Outerwear (#2348).** Ytterplagg (none, jacket, coat) and Ytterplagg på (automatic by cold and rain, always) come
@@ -6284,8 +6281,8 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
   chosen layer is on in the mirror indoors too. `Done` and the menu's `Destruct` clear it; the automatic mode then takes
   it off after `takeOffDelay` s indoors, as the web. Every choice the web's customizer offers is now offered; the nose's
   form (Näsans form, under Ansikte) is offered since #2348.
-- `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
-  menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and
+- `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE applies each choice through
+  the menu's `Edit` function, checks the web-encoded result of each edit, and
   compares the own body, the mirror figure, the presence frame and a synthetic peer (code, pieces, colours, scale).
   Results: [docs/verification/2670/](../verification/2670/README.md).
 
