@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.19.5 — 2026-12-29
+
+- The conductor checks the backlog during active work, even when all workers
+  are busy, and selects again as soon as a slot opens. Long waits and progress
+  messages no longer obscure the next poll. **Consumer hosts:** one queue
+  interval covers work and idle. Make any different schedules explicit (#119).
+
 ## 0.19.4 — 2026-12-25
 
 - PROJECT.example.md names the shared files and scripts by their installed path

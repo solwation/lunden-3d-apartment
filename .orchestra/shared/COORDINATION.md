@@ -221,15 +221,35 @@ User requests, including after an expired watch, follow
 answering or acting on an interjection resumes the run in the same turn; an active run
 keeps its conductor and the deadline rules below.
 
-In a queue session, poll all configured queues on the host schedule, working or idle;
-run intake hooks on their own deadlines without interrupting workers. Save each
-outcome, retry failed reads on schedule and keep work progressing between checks
-without replaying startup. A poll that finds nothing new need not cost a conductor
-turn: a host may let a waiter such as
+**The conductor checks the backlog throughout a queue session.** Use the host's
+queue poll interval during implementation, tests, integration, review and idle,
+even at full capacity. A single interval given under idle watch also applies
+during work unless the host explicitly sets a different schedule or disables
+polling. The idle deadline and heartbeat are separate. Scoped tasks and bounded
+passes acquire no timers.
+
+- After a complete fetch, record when the next poll is due. Bound waits for
+  workers or long commands by the time remaining, leaving the work running.
+  Check immediately on regaining control if overdue. Progress messages, worker
+  notifications and checks of individual issues never postpone a poll.
+- On a due poll, refresh every configured open queue and current coordination
+  state. Reassess existing issues as well as new arrivals, including answers,
+  released claims and dependencies that may have cleared without an issue edit.
+  Save each outcome. On failure retain the last successful fetch, retry on
+  schedule and continue active work without replaying startup.
+- **When a slot frees, select immediately**, even between polls or while other
+  workers are busy. Use [Select and claim](#select-and-claim) with a fresh
+  complete fetch. At either trigger, reconcile handoffs first, then fill spare
+  capacity with independent startable work in order. With no room, leave work
+  unclaimed and record why it waits. Never wait for the whole group to finish.
+
+Run intake on its own schedule without interrupting workers. Empty polls can
+run without a conductor turn. During idle a host may let a waiter such as
 [`scripts/wait-queue.py`](scripts/wait-queue.py) do the polls and wake the
 conductor only on a change, the deadline or repeated fetch failures. The waiter only
-detects; the conductor still makes the complete fetch every selection, claim and idle
-exit requires, and a failed waiter is a failed read, never an empty queue. A runtime
+detects issue changes. Wake separately for coordination or time-based changes
+it cannot see, such as claim expiry. The conductor still fetches in full before
+selection, claim and idle exit. A failed waiter is a failed read, never an empty queue. A runtime
 that is not woken when a background command exits runs the same waiter in the
 foreground, as one blocking command a little shorter than its command timeout
 (`--max-wait`), and repeats it; it never spends a model turn per minute on `sleep`.

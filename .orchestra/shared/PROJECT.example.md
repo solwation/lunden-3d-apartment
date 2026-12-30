@@ -57,8 +57,9 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
   identifiers/effort controls in the adapter, or selection unavailable/locked>. Follow
   the core resource policy; document limits rather than assuming inherited effort is
   economical. No provider-specific identifier is required by the shared core.
-- Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled;
-  heartbeat and stale-work limits are off by default>.
+- Queue session poll interval: <e.g. every 300 seconds during active work and
+  idle, with fresh selection whenever a slot frees, or explicitly disabled>.
+  Idle watch: <duration or disabled>. Heartbeat and stale-work limits: <off by default>.
   Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
   background `.orchestra/shared/scripts/wait-queue.py` that wakes the conductor only on a change, or, for
   a runtime that is not woken by background commands, the same script in the foreground
