@@ -90,6 +90,22 @@ Copyright 2013 Google LLC. Licensed under the repository's LICENSE file, below; 
 ${read('tools/unreal-engine/ui-art/icons/LICENSE.txt')}
 \`\`\`
 
+## Symbol font: DejaVu Sans Bold (Bitstream Vera licence)
+
+The check marks on the task note use DejaVu Sans Bold (https://dejavu-fonts.github.io/), unchanged (#3158). The heart over
+other players' names (#3081) is drawn with a copy renamed "Lunden Heart", in which one character shows the heart's glyph.
+
+\`\`\`text
+${read('tools/unreal-engine/ui-art/fonts/DejaVu-LICENSE.txt').replace(/[ \t]+$/gm, '')}
+\`\`\`
+
+## Inventory icons: Twemoji (CC BY 4.0)
+
+The pictures of the carried things in the inventory row (\`tools/unreal-engine/inventory-icons/\`) are from Twemoji
+(https://github.com/jdecked/twemoji). Copyright Twitter, Inc. and other contributors. The graphics are licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/); some are drawn from Twemoji's SVG files at 72 x 72 pixels, the others are
+its own PNG files, unchanged.
+
 ## Terrain: Copernicus DEM GLO-30
 
 The ground levels (\`data/elevation.json\`, ${elevation.source}) are used under the Copernicus DEM licence:

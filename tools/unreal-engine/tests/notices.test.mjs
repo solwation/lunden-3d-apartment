@@ -21,3 +21,13 @@ test('every picture in textures/ is named, and the figures\' MakeHuman sources w
   assert.match(text, /hm08.*CC0 1\.0/);
   assert.doesNotMatch(text, /No third-party model/);
 });
+
+test('the shipped fonts and icon sets are named', () => {
+  const dir = new URL('tools/unreal-engine/', root);
+  for (const file of fs.readdirSync(new URL('ui-art/fonts/', dir)).filter((f) => f.endsWith('.ttf'))) {
+    const family = file.replace(/-.*$/, '').replace(/^DejaVuSans$/, 'DejaVu Sans');
+    assert.ok(text.includes(family), file);
+  }
+  assert.match(text, /Bitstream Vera/);
+  assert.match(text, /Twemoji[\s\S]*CC BY 4\.0/);
+});
