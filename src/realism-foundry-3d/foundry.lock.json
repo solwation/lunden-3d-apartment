@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/solwation/realism-foundry-3d",
-  "version": "v0.5.1",
-  "commit": "cd5de6ae14aa6f1bed2eaaa9317cbb2fa6684d86",
+  "version": "v0.7.0",
+  "commit": "380b5cd85d4cd0a3ce46f5f3ca8b051e6d3eb9cf",
   "modules": [
     "mannequin",
     "mug"
@@ -11,7 +11,7 @@
     "body-shape.js": "3b0f2186d6b75941e0491d72ddc042f8c9a8df4cbdf7b0097c353da98a775f6d",
     "finishes.ts": "b8715ee9638926f8380c926c56fbac482b5ad0165b0456827fbf2bcf3b0389be",
     "foot-contact.js": "d5a2fda1646d7ecd0b7a8fd4a0480a34cf4e92c19b4b2a41ff0e36888452023b",
-    "handle.ts": "42495529ffad1d5673a89d912463d6db45d724ad13c4276dab74a16b8c7187ed",
+    "handle.ts": "cfa391f915b14f4fde875f81e1e07139c20e784ee5357c3bcb423c862c888e1e",
     "materials.js": "bea25c67f223ccdd6f2d744cc19e0a30b7f6bca3b8c7ef8aaf20a61c8f8d3e0a",
     "mug.js": "c8bc56d282a720f36277fe78c00c5ef5bffd1736e9ac5666ffee78d01b3b5be4"
   }

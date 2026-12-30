@@ -74,7 +74,7 @@ function handleGeometry({ body, tube, fillet, depth, path, tilt, around = 24, be
     for (let n = lean ? 20 : 1; n >= 0; n--) {
       h = section.y + section.radius * y + r * c * y + (tip - at) * rise;
       slope = body.slope(h);
-      if (n) at = (across(body.at(h), z) + at * slope * rise) / (1 + slope * rise);
+      if (n) at = (across(body.at(h), z, h) + at * slope * rise) / (1 + slope * rise);
     }
     const outer = body.at(h);
     const off = part.hidden ? -depth : part.turn === void 0 ? ((tip - at) / Math.cos(lean) + fillet) / 2 : fillet * (1 - Math.sin(phi));
