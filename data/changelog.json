@@ -1,4 +1,5 @@
 [
+  {"id": 2517, "date": "2026-12-30", "text": "Den nya svarta loftsängen har ett skrivbord med plats för dator, lampa, böcker och hörlurar.", "issues": [3451]},
   {"id": 2516, "date": "2026-12-30", "platform": "unreal", "text": "Windowsversion 0.2.33 har stöd för DirectX 12 på fler grafikkort och sparar dina sista steg när du stänger fönstret.", "issues": [3447]},
   {"id": 2515, "date": "2026-12-30", "text": "Granmattan och banden på julklapparna har fått en mjukare tygyta.", "issues": [3448]},
   {"id": 2514, "date": "2026-12-30", "text": "Julgranen i vardagsrummet har fått riktiga barrkvistar och större kulor.", "issues": [3444]},

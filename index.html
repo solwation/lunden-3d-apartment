@@ -1003,6 +1003,9 @@
     #cheat-note button { padding: 12px 18px; cursor: pointer; }
     #terminal details { border-top: 1px solid #648571; padding-top: 12px; margin-top: 16px; font: 13px/1.5 system-ui; }
     #terminal summary { cursor: pointer; }
+    #terminal-loft { margin: 12px 0; border: 1px solid #648571; border-radius: 8px; }
+    #terminal-loft label { display: flex; align-items: center; min-height: 40px; }
+    #terminal-loft input { width: 18px; height: 18px; margin-right: 10px; accent-color: #8fe3a2; }
     #terminal select { font: inherit; background: #07110d; color: #c7f5cd; border: 1px solid #648571; border-radius: 6px; padding: 6px 10px; margin-left: 6px; }
     #terminal-material-surface-label:not([hidden]) { display: block; margin: 10px 0 6px 0; }
     #terminal-material-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -1727,6 +1730,16 @@
         </div>
         <button id="terminal-cancel-move" type="button" hidden>Avbryt flytt</button>
         <button id="terminal-variant" type="button" hidden>Gör till hörnskrivbord</button>
+        <fieldset id="terminal-loft" hidden>
+          <legend>Loftsängens skrivbord</legend>
+          <label>Dator <select>
+            <option value="none">Ingen</option><option value="desktop">Stationär</option><option value="laptop">Bärbar</option>
+          </select></label>
+          <label><input type="checkbox" value="1">Bordslampa</label>
+          <label><input type="checkbox" value="2">Böcker</label>
+          <label><input type="checkbox" value="4">Hörlurar på stativ</label>
+          <button type="button" id="loft-apply">Spara skrivbordet</button>
+        </fieldset>
         <details id="terminal-reset-options"><summary>Återställ möblering</summary>
           <button id="terminal-restore" type="button">Återställ vald möbel</button>
           <button id="terminal-restore-all" type="button">Återställ all möblering</button>

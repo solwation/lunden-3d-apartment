@@ -11,7 +11,7 @@ import { inPoly, crosses } from './player.js';
 
 // #465: preview locally; only confirmed, revision-checked moves enter the shared arrangement.
 const CACHE = 'lunden.furniture.layout', UNLOCK = 'lunden.furniture.unlocked';
-const NAMES = { tillydesk: 'datorsekretären', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen' };
+const NAMES = { tillydesk: 'datorsekretären', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen' };
 const crossesLevels = (piece) => ['pictures', 'painting', 'kposters'].includes(piece.item.type);
 // Floors have disjoint height intervals; the saved world transform identifies the storey.
 const levelAt = (y) => LEVELS.findIndex(l => y > l.floor && y < l.floor + l.ceiling);
@@ -204,8 +204,18 @@ export class Rearrange extends FurnitureGroups {
     if (!this.selected) return target.piece?.materialOnly ? this.beginMaterial(target.piece) : this.begin(target.piece);
     return this.confirm();
   }
+  deskOccupied(piece) {
+    if (!piece.object.userData.variant?.choice.startsWith('loft-')) return false;
+    if (!this.looseOn(piece).length && this.groupFor(piece).length === 1) return false;
+    this.say('Plocka undan från loftsängens skrivbord först.');
+    return true;
+  }
   async restoreOriginal(piece = this.selected?.piece ?? this.target?.piece) {
     if (!piece || piece.materialOnly || this.saving) return false;
+    if (piece.object.userData.variant?.choice.startsWith('loft-')) {
+      this.cancel();
+      if (this.deskOccupied(piece)) return false;
+    }
     if (this.selected?.piece !== piece && !this.begin(piece)) return false;
     this.candidate = piece.home.clone(); this.valid = true;
     return this.confirm(this.variantResets([piece])); // same attachments, atomic write and conflict handling as a normal move
@@ -258,6 +268,7 @@ export class Rearrange extends FurnitureGroups {
   async restoreAll(expectedRevision = this.state.revision) {
     if (!this.enabled || this.saving || this.busy()) return false;
     this.cancel();
+    if (this.pieces.some(p => this.deskOccupied(p))) return false;
     if (this.state.revision !== expectedRevision) { this.say('Möbleringen ändrades medan frågan var öppen. Öppna återställningen igen.'); return false; }
     const moves = this.pieces.map(p => ({ id: p.id, base: p.revision, ...poseOf(p.home) }));
     this.saving = true;
@@ -289,20 +300,24 @@ export class Rearrange extends FurnitureGroups {
     });
   }
   /** #1569: switch the piece's shape where it stands (Olof's desk: straight ↔ corner), saved like a material choice. */
-  async toggleVariant(piece = this.selected?.piece ?? this.target?.piece) {
+  async toggleVariant(piece = this.selected?.piece ?? this.target?.piece, choice) {
     const v = piece?.object.userData.variant;
     if (!this.enabled || this.saving || this.busy() || !v) return false;
     this.cancel(); this.scene.updateMatrixWorld(true); // (a piece being moved is hidden behind its preview until then)
     if (!shown(piece.object)) return false;
-    const next = v.choice === 'corner' ? 'original' : 'corner';
-    if (!this.fits(piece, v.footprintFor(next))) { this.say('Hörnskrivbordet får inte plats här. Flytta skrivbordet först.'); return false; }
-    if (this.url && this.materialVersion !== MATERIAL_VERSION) { this.say('Skrivbordet kan inte ändras nu. Kontrollera anslutningen och försök igen.'); return false; }
+    const next = choice ?? v.next?.() ?? (v.choice === 'corner' ? 'original' : 'corner');
+    if (!validMaterialChoice(piece.id, v.surface, next) || next === v.choice) return false;
+    if (this.deskOccupied(piece)) return false;
+    const blocker = v.obstruction?.(next);
+    if (blocker) { this.say(`Flytta ${blocker.name} eller sängen först så att loftsängen får plats.`); return false; }
+    if (!this.fits(piece, v.footprintFor(next))) { this.say('Möbeln får inte plats här. Flytta den först.'); return false; }
+    if (this.url && this.materialVersion !== MATERIAL_VERSION) { this.say('Möbeln kan inte ändras nu. Kontrollera anslutningen och försök igen.'); return false; }
     this.saving = true;
     try {
       const state = await this.write([], { materials: [this.variantPatch(piece, next)] });
-      if (this.url && state.materialVersion !== MATERIAL_VERSION) throw Error('Servern stöder inte skrivbordsvalet ännu. Försök igen senare.');
+      if (this.url && state.materialVersion !== MATERIAL_VERSION) throw Error('Servern stöder inte möbelvalet ännu. Försök igen senare.');
       this.saving = false; this.pending = null; this.apply(state);
-      this.say(`${next === 'corner' ? 'Skrivbordet är nu ett hörnskrivbord.' : 'Skrivbordet är rakt igen.'} ${this.url ? 'Det delas med alla.' : 'Sparat lokalt.'}`); return true;
+      this.say(`Valet för ${piece.name} är sparat ${this.url ? 'och delas med alla' : 'lokalt'}.`); return true;
     } catch (e) { this.saving = false; this.cancel(); this.say(e.message); await this.sync(); return false; }
   }
   async confirm(extra = {}) {
@@ -482,15 +497,16 @@ export class Rearrange extends FurnitureGroups {
         }
       }
     }
-    for (const p of this.materialPieces) for (const surface of p.object.userData.materialSurfaces ?? []) {
-      surface.apply(state.materials?.[p.id]?.[surface.id]?.choice ?? 'original');
-    }
-    changes.push(...this.reconcileRugSupport(support, new Set(changes.map(c => c.p))));
     // #1569: a piece's stored shape (missing = its default); its footprint changes, so collision is rebuilt below
     for (const p of this.pieces) {
       const v = p.object.userData.variant;
       if (v?.apply(state.materials?.[p.id]?.[v.surface]?.choice ?? 'original')) { this.marks.invalidate(p.object); changes.push({ p, matrix: p.object.matrixWorld.clone(), delta: new M() }); }
     }
+    // A restored bunk exposes its original linen choices again in this same update.
+    for (const p of this.materialPieces) for (const surface of p.object.userData.materialSurfaces ?? []) {
+      surface.apply(state.materials?.[p.id]?.[surface.id]?.choice ?? 'original');
+    }
+    changes.push(...this.reconcileRugSupport(support, new Set(changes.map(c => c.p))));
     this.state = state;
     try { localStorage.setItem(CACHE, JSON.stringify(state)); } catch {}
     if (this.overlay && (revealed || changes.length)) this.overlay.recompute(); // (+ refresh)

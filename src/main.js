@@ -69,6 +69,7 @@ import * as showFireworks from './fireworks.js';
 const DRAWING_COLORS = DRAWING.colors;
 initHudIcons();
 import { buildWorldSliced } from './world.js';
+import { installLoft, fitsDesk } from './loftbed.js';
 import { photoGlow } from './furniture.js';
 import { InteractionOutline } from './interactionoutline.js';
 import { Laundry } from './laundry.js';
@@ -2607,7 +2608,10 @@ function updateFocus() {
     const stackTop = christmasGifts.stackHit(raycaster, item);
     const top = stackTop && (!ordinaryTop || stackTop.distance < ordinaryTop.distance) ? stackTop : ordinaryTop;
     let spot = top && top.distance < reach && !behindWall(top.point) ? { point: top.point.clone().setY(top.object.userData.surface), distance: top.distance } : null;
-    if (spot && item.softOnly && !top.object.userData.soft) { // Cats: not on a table or a worktop (#1061)
+    if (spot && !item.softOnly && top.object.userData.loftDesk) {
+      if (fitsDesk(top.object, spot.point, item, placeYaw(), cups.cups)) spot.snapped = true;
+      else spot = null;
+    } else if (spot && item.softOnly && !top.object.userData.soft) { // Cats: not on a table or a worktop (#1061)
       if (!hit || spot.distance <= hit.distance + 0.05) focused = { name: '', kind: 'place', blocked: true, blockedText: `${item.name === 'Miele' ? 'Miele' : item.name === 'kattungen' ? 'Kattungen' : 'Katten'} får inte vara på bordet` };
       spot = null;
     } else if (!spot) { const f = floorSpot() ?? (item.softOnly || (item.outdoorPlace && !item.noPlace) ? outdoorSpot(item) : !item.noPlace ? groundPlaceSpot() : null); if (f && f.distance < reach && (f.outdoor || !behindWall(f.point))) spot = f; } // a table top is always above (before) the floor
@@ -2899,6 +2903,9 @@ for (const piece of [...world.furniture.movable, ...curtainMaterialTargets, ...t
 world.furniture.movable.push(...lights.pendants); // the pendants move too (#1106)
 // #1568: Tilly's basketball holder is a wall piece like the posters; the ball's home is local to it, so it follows
 world.furniture.movable.push(ball.holderMovable());
+for (const piece of world.furniture.movable) {
+  if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
+}
 const rearrange = new Rearrange({ scene, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
   carryables: () => [...holdables, ...cups.cups, ...life.views.values(), fruit.carryable, ...fruit.placed],
   // #1601: the reason (truthy) Möblera om cannot start or act now, shown to the player instead of a silent no
@@ -3005,8 +3012,27 @@ function editUI() {
   const variant = editMenuPiece?.object.userData.variant, variantButton = document.getElementById('terminal-variant');
   variantButton.hidden = !variant || !rearrange.enabled || !!resetFurnitureRequest || !!rearrange.materialEdit;
   variantButton.disabled = rearrange.saving; if (variant) variantButton.textContent = variant.label();
+  const desk = document.getElementById('terminal-loft');
+  desk.hidden = variantButton.hidden || !variant.choice.startsWith('loft-');
+  desk.disabled = rearrange.saving;
+  if (!desk.hidden) {
+    const [, computer, flags] = variant.choice.split('-');
+    desk.querySelector('select').value = computer;
+    for (const box of desk.querySelectorAll('input')) box.checked = !!(flags & box.value);
+  }
 }
-async function toggleVariant(piece) { const saved = rearrange.toggleVariant(piece); editUI(); await saved; editUI(); }
+document.getElementById('loft-apply').addEventListener('click', () => {
+  const desk = document.getElementById('terminal-loft');
+  const flags = Array.from(desk.querySelectorAll('input:checked')).reduce((n, box) => n | box.value, 0);
+  toggleVariant(editMenuPiece, `loft-${desk.querySelector('select').value}-${flags}`);
+});
+async function toggleVariant(piece, choice) {
+  const saved = rearrange.toggleVariant(piece, choice);
+  editUI();
+  await saved;
+  editUI();
+  if (reading) document.getElementById('terminal-edit-status').textContent = rearrange.message;
+}
 document.getElementById('terminal-variant').addEventListener('click', () => toggleVariant(editMenuPiece));
 document.getElementById('rearrange-variant').addEventListener('click', () => toggleVariant(rearrange.selected?.piece));
 // #1022: direct material selection without intermediate button, surface selector when multiple surfaces, no command field.

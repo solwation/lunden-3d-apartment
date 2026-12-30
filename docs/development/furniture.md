@@ -329,6 +329,28 @@ No shape, seed, pillow-top stacking, Pingping home, drawer action/interior, rest
 spot, footprint or soft-placement data changes. Both duvet/fold and foot throw
 retain care-index0 in the same original bed unit. Independent material bindings
 change merged grouping, not original per-part geometry or UV0.
+### Optional loft bed and desk (#3451)
+
+Each MYDAL remains the default two-berth model. While rearranging, aim at a bunk
+and open the menu or use V. The loft frame is 2.275 m long, so first move the
+chest at the foot or move the bunk somewhere with enough space. Both the
+floor footprint and protruding reading lamps are checked during a swap.
+The variant does not move any neighbouring piece. Open the menu on the loft to equip the
+empty desk. Clear loose objects before changing the desk or removing the loft.
+
+`src/loftbed.js` installs the Foundry model only on selection. Both beds keep
+their existing ids and use the revisioned `variant` surface. `original` selects
+MYDAL. `loft-<computer>-<mask>` uses `none`, `desktop` or `laptop`, with bits
+1 for the lamp, 2 for books and 4 for headphones. The saved bunk linen stays
+on separate surfaces. The single loft berth has a separate `:loft:0` saved id.
+Only its tagged duvet receives the Foundry Rumple weight during makeBed.
+
+The host turns Foundry +Z towards bed +X and offsets the frame 10 cm towards
+the foot. Each free desktop rectangle supplies an invisible surface box in
+that local space. Check the cup and its turned handle before placing it, then
+use the usual carried objects and world save. The [checks](../verification/3451/README.md)
+exercise both switches and the original six berths of the default export.
+
 ### Independent MYDAL linen (#1020)
 
 Both actual unicorn/vader MYDAL objects expose six BUNK_LINEN surfaces (lower/upper sheet, pillowcase and duvet/fold), bound explicitly before merge through upholsterySurface. Optional addMattress sheet-only binding and addDuvet o.surface reuse #1019's contract, retaining default behavior and care:k marking. Each sheet/case/duvet owns one private finish; ticking, wood/ladder, drawable upper base, original UV0, geometry, footprints and Rest/watch spots are unchanged. Original restores existing maps/colors; generic patterns use metre UV1. Six independent finishes add four merged meshes per model; the actual component render separately measures five→nine draw calls, unchanged25,556triangles. No new geometry or global material mutation.

@@ -79,6 +79,10 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   `tools/unreal-engine/export-home-things.js`. Run `node --test tools/bottlegeometrytest.mjs`,
   `tools/bottletest.html` and the room, interaction and export checks in
   `docs/verification/3438/README.md`.
+- For `loftBed` (#3451), rebuild with `bash tools/build-loft-bed.sh` and check
+  with `bash tools/build-loft-bed.sh --check`. Trace `src/loftbed.js`, `src/bedcare.js`
+  and `src/materialcatalog.js`. Repeat the saved-variant, cup, bedding and room
+  checks in [the verification notes](docs/verification/3451/README.md).
 - For `winter` (#3444), trace `src/xmastree.js`, `src/christmas.js` and
   `tools/unreal-engine/export-instances.js`. Run `bash tools/build-winter.sh`, then
   `node --test tools/xmastreetest.mjs` and `tools/christmastest.html`. If the crown changed,
