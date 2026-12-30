@@ -1,0 +1,464 @@
+{
+  "manifestSHA256": "e4c096aba2cae767a33a99e33a9d1c3a88c85fe570f0dafc9329a1e35ee60d5a",
+  "launcherSHA256": "a746c6bc2bdd6deb750aa1687d42cb850579c7888f4826ebc41277e8b9524190",
+  "game": "0.2.33",
+  "launcher": "0.2.18",
+  "sameRoomId": true,
+  "sessions": [
+    {
+      "first": [
+        2.875,
+        0.033,
+        -12
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -12.396
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "lastKeyMs": 2340,
+      "closeMsAfterWrite": 6450,
+      "closeMsAfterRelease": 3303,
+      "savesMsFromCloseCm": [
+        [
+          -6450,
+          [
+            287.5,
+            -867.9072,
+            95.85
+          ]
+        ],
+        [
+          -4449,
+          [
+            287.5,
+            -1051.8214,
+            95.85
+          ]
+        ],
+        [
+          -2462,
+          [
+            287.5,
+            -1239.5884,
+            95.85
+          ]
+        ],
+        [
+          -450,
+          [
+            287.5,
+            -1239.5884,
+            95.85
+          ]
+        ],
+        [
+          20,
+          [
+            287.5,
+            -1239.5884,
+            95.85
+          ]
+        ],
+        [
+          68,
+          [
+            287.5,
+            -1239.5884,
+            95.85
+          ]
+        ]
+      ],
+      "saveVsRestartCm": 0.0116
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -12.396
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -10.949
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0,
+      "restartMs": 21812,
+      "workerReconnectMs": 22293,
+      "lastKeyMs": 940,
+      "closeMsAfterWrite": 1538,
+      "closeMsAfterRelease": 533,
+      "savesMsFromCloseCm": [
+        [
+          -1538,
+          [
+            287.5,
+            -1239.5884,
+            95.85
+          ]
+        ],
+        [
+          20,
+          [
+            287.5,
+            -1094.889,
+            95.7774
+          ]
+        ],
+        [
+          58,
+          [
+            287.5,
+            -1094.889,
+            95.7774
+          ]
+        ]
+      ],
+      "saveVsRestartCm": 0.011
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -10.949
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -12.008
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0,
+      "restartMs": 20436,
+      "workerReconnectMs": 20963,
+      "lastKeyMs": 670,
+      "closeMsAfterWrite": 1557,
+      "closeMsAfterRelease": 802,
+      "savesMsFromCloseCm": [
+        [
+          -1557,
+          [
+            287.5,
+            -1094.889,
+            95.7774
+          ]
+        ],
+        [
+          22,
+          [
+            287.5,
+            -1200.7818,
+            95.7774
+          ]
+        ],
+        [
+          73,
+          [
+            287.5,
+            -1200.7818,
+            95.7774
+          ]
+        ],
+        [
+          98,
+          [
+            287.5,
+            -1200.7818,
+            95.7774
+          ]
+        ]
+      ],
+      "saveVsRestartCm": 0.0182
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -12.008
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -11.081
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0,
+      "restartMs": 22017,
+      "workerReconnectMs": 22444,
+      "lastKeyMs": 590,
+      "closeMsAfterWrite": 1202,
+      "closeMsAfterRelease": 525,
+      "savesMsFromCloseCm": [
+        [
+          -1202,
+          [
+            287.5,
+            -1200.7818,
+            95.7774
+          ]
+        ],
+        [
+          19,
+          [
+            287.5,
+            -1108.0775,
+            95.7774
+          ]
+        ],
+        [
+          108,
+          [
+            287.5,
+            -1108.0775,
+            95.7774
+          ]
+        ],
+        [
+          119,
+          [
+            287.5,
+            -1108.0775,
+            95.7774
+          ]
+        ]
+      ],
+      "saveVsRestartCm": 0.0225
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -11.081
+      ],
+      "last": [
+        2.104,
+        0.033,
+        -9.933
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.732,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0,
+      "restartMs": 21530,
+      "workerReconnectMs": 21955,
+      "lastKeyMs": 745,
+      "closeMsAfterWrite": 1173,
+      "closeMsAfterRelease": 309,
+      "savesMsFromCloseCm": [
+        [
+          -1173,
+          [
+            210.385,
+            -1108.0775,
+            95.85
+          ]
+        ],
+        [
+          35,
+          [
+            210.385,
+            -993.2735,
+            95.85
+          ]
+        ],
+        [
+          93,
+          [
+            210.385,
+            -993.2735,
+            95.85
+          ]
+        ],
+        [
+          100,
+          [
+            210.385,
+            -993.2735,
+            95.85
+          ]
+        ]
+      ],
+      "saveVsRestartCm": 0.0305
+    },
+    {
+      "first": [
+        2.104,
+        0.033,
+        -9.933
+      ],
+      "last": [
+        2.104,
+        0.033,
+        -9.933
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0,
+      "restartMs": 25792,
+      "workerReconnectMs": 26203
+    }
+  ],
+  "audioFirst": [
+    {
+      "key": "W",
+      "duration": 2130,
+      "prior": 9.94815905228526e-07,
+      "walk": 1.74954177525716e-06
+    },
+    {
+      "key": "S",
+      "duration": 2340,
+      "prior": 9.85838295166461e-07,
+      "walk": 1.82754892184997e-06
+    }
+  ],
+  "pages": {
+    "url": "https://solwation.github.io/lunden-3d-apartment/?splash&lowmem&time=12&month=7&freeze&weather=clear&cloud=https%3A%2F%2Fworker.invalid",
+    "viewport": {
+      "width": 960,
+      "height": 540
+    },
+    "browser": "156.0.8078.4",
+    "stamp": {
+      "version": "329a323",
+      "content": "598cbad1a595",
+      "built": "2026-12-30T13:18:09Z"
+    },
+    "client": {
+      "BUILD": "329a323",
+      "CONTENT": "598cbad1a595",
+      "cloud": true,
+      "room": "wss://worker.invalid/players",
+      "quality": 1,
+      "warm": "skipped"
+    },
+    "sockets": 1,
+    "errors": [],
+    "peerMetres": 0.7799999999999998,
+    "webMetres": 0.5599999999999979
+  },
+  "windowsToPages": [
+    {
+      "sent": [
+        2.875,
+        0.033,
+        -11.081
+      ],
+      "rendered": [
+        2.88,
+        0.03,
+        -11.08
+      ],
+      "errorMetres": 0.0059
+    },
+    {
+      "sent": [
+        2.104,
+        0.033,
+        -11.081
+      ],
+      "rendered": [
+        2.1,
+        0.03,
+        -11.08
+      ],
+      "errorMetres": 0.0051
+    }
+  ],
+  "pagesToWindows": [
+    {
+      "sent": [
+        2.884459428166163,
+        0,
+        -8.28000355116289
+      ],
+      "received": [
+        2.88,
+        0.01,
+        -8.28
+      ],
+      "errorMetres": 0.0109
+    },
+    {
+      "sent": [
+        3.4444587179335833,
+        0,
+        -8.28089543679612
+      ],
+      "received": [
+        3.44,
+        0.0,
+        -8.28
+      ],
+      "errorMetres": 0.0045
+    }
+  ],
+  "overlap": {
+    "web": {
+      "p": [
+        2.1,
+        0.03,
+        -11.08
+      ],
+      "r": -3.14,
+      "state": {
+        "p": [
+          2.1,
+          0,
+          -11.08
+        ],
+        "peer": [
+          2.1,
+          0.03,
+          -11.08
+        ],
+        "avatar": true,
+        "presentation": false,
+        "root": true
+      }
+    },
+    "windows": {
+      "visitors": 2,
+      "others": 1,
+      "web": [
+        [
+          2.1,
+          0.01,
+          -11.08
+        ]
+      ]
+    },
+    "sockets": 1,
+    "errors": []
+  },
+  "originalProfileSHA256Matched": true
+}
