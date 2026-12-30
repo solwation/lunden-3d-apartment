@@ -685,102 +685,107 @@
     #blind-panel small { display: block; font-size: 11px; opacity: .65; margin-top: 3px; }
     body.touch #blind-panel small { display: none; }
     #update-close { background: transparent; color: #fff; padding: 8px 10px !important; font-size: 18px !important; }
-    #avatar-customizer { position: fixed; inset: 0; z-index: 25; background: rgba(10, 18, 26, 0.78); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: grid; place-items: center; padding: 12px; box-sizing: border-box; }
+    /* #3424: the avatar editor fills the screen: the figure on the left (on top in portrait), the choices beside it. */
+    #avatar-customizer { position: fixed; inset: 0; z-index: 25; background: #182533; color: #f0f4f8; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
     #avatar-customizer[hidden] { display: none; }
-    .customizer-card { width: min(640px, calc(100vw - 24px)); max-height: min(780px, calc(100dvh - 24px)); display: flex; flex-direction: column; background: #182533; color: #f0f4f8; border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1); overflow: hidden; }
-    .customizer-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 20px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    body #avatar-customizer .customizer-card.dialog-card { display: grid; width: 100%; height: 100%; max-height: none; padding: 0; border-radius: 0; box-sizing: border-box; overflow: hidden; background: none;
+      grid-template: "stage header" auto "stage tabs" auto "stage controls" minmax(0, 1fr) "stage footer" auto / minmax(0, 1fr) clamp(400px, 38vw, 560px); }
+    .customizer-body { display: contents; }
+    .customizer-header { grid-area: header; padding: 14px 72px 12px 20px; min-height: 48px; box-sizing: border-box; }
     .customizer-header h2 { margin: 0; font: 700 20px/1.2 system-ui, sans-serif; color: #fff; }
     .customizer-sub { font: 500 13px system-ui, sans-serif; color: #9ab0c4; margin-top: 2px; display: block; }
-    .customizer-close { background: transparent; border: 0; color: #fff; font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
-    .customizer-close:hover { background: rgba(255,255,255,0.1); }
-    .customizer-body { display: flex; gap: 20px; padding: 14px 20px; overflow-y: auto; flex: 1; min-height: 0; }
-    .customizer-preview { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; flex-shrink: 0; }
-    @media (min-width: 601px) and (min-height: 501px) { .customizer-preview { position: sticky; top: 0; align-self: flex-start; } } /* #1138: desktop keeps the preview in view while the face sliders scroll */
-    #avatar-preview-canvas { width: 180px; height: 280px; border-radius: 12px; display: block; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
-    .customizer-controls { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .customizer-section h3 { margin: 0 0 4px; font: 600 12px system-ui, sans-serif; color: #b8cde0; text-transform: uppercase; letter-spacing: 0.5px; }
-    .customizer-section .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-    .customizer-section .swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; padding: 0; touch-action: manipulation; transition: transform 0.1s, box-shadow 0.1s; }
-    .customizer-section .swatches button:hover { transform: scale(1.1); }
-    .customizer-section .swatches button.sel { border-color: #fff; box-shadow: 0 0 0 3px #3894e6; transform: scale(1.12); }
-    .customizer-section input[type="range"] { width: 100%; min-height: 32px; margin: 0; accent-color: #3894e6; touch-action: pan-y; }
-    .customizer-section h3 output { text-transform: none; color: #fff; margin-left: 4px; }
-    .customizer-section .btn-group { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
-    .customizer-section .btn-group button { border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; padding: 5px 10px; border-radius: 6px; font: 600 12px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
-    .customizer-section .btn-group button.sel { background: #3894e6; border-color: #3894e6; color: #fff; }
-    /* #1138: the face sliders (customizer.js addFaceSections) */
-    .customizer-slider { display: grid; grid-template-columns: minmax(96px, 40%) 1fr; align-items: center; gap: 8px; margin: 2px 0; font: 500 13px system-ui, sans-serif; color: #dbe6f0; }
-    .customizer-slider input[type=range] { width: 100%; min-height: 32px; margin: 0; accent-color: #3894e6; touch-action: pan-y; }
-    .customizer-section .swatches + .customizer-slider { margin-top: 6px; }
-    .customizer-footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.15); }
-    .customizer-footer button { padding: 9px 18px; border-radius: 8px; font: 600 15px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; border: 0; }
-    .customizer-footer .btn-secondary { background: rgba(255,255,255,0.12); color: #e0e8f0; }
-    .customizer-footer .btn-secondary:hover { background: rgba(255,255,255,0.2); }
-    .customizer-footer .btn-primary { background: #2f80ed; color: #fff; min-width: 90px; }
-    .customizer-footer .btn-primary:hover { background: #2570d4; }
-    /* #1994: category tabs stay visible; only the active category scrolls. */
-    .customizer-card.dialog-card { width: min(760px, calc(100vw - 24px)); padding-top: 0; }
-    .customizer-body { overflow: hidden; align-items: stretch; }
-    .customizer-controls { overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
-    .customizer-controls [data-panel] { display: flex; flex-direction: column; gap: 18px; }
-    .customizer-controls [data-panel][hidden], .customizer-section [hidden] { display: none; }
-    .customizer-preview { width: 220px; position: static; }
-    #avatar-preview-canvas { width: 220px; height: 310px; }
-    .customizer-tabs { display: flex; flex-shrink: 0; gap: 4px; padding: 8px 16px; border-bottom: 1px solid #ffffff1a; }
-    .customizer-tabs button, .customizer-preview-views button { min-height: 44px; border: 0; border-radius: 8px; padding: 6px 12px; background: #ffffff12; color: #dbe6f0; cursor: pointer; font: 600 14px system-ui; touch-action: manipulation; }
-    .customizer-tabs button[aria-selected=true], .customizer-preview-views button[aria-pressed=true] { background: #2f80ed; color: white; }
-    .customizer-tabs button { flex: 1; }
-    .customizer-preview-views { display: flex; gap: 4px; margin-top: 8px; }
-    .customizer-turn { display: flex; align-items: center; gap: 8px; font: 13px system-ui; width: 100%; margin-top: 8px; }
+    .customizer-preview { grid-area: stage; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; background: #263747; }
+    .customizer-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+    #avatar-preview-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+    #avatar-preview-canvas.turning { cursor: grabbing; }
+    #avatar-preview-status { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font: 14px system-ui; color: #dbe6f0; pointer-events: none; }
+    .customizer-view-tools { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 10px 16px; background: #1e2d3c; }
+    .customizer-preview-views { display: flex; gap: 4px; flex: none; }
+    .customizer-turn { display: flex; align-items: center; gap: 8px; font: 14px system-ui; flex: 0 1 300px; min-width: 0; color: #dbe6f0; }
     .customizer-turn input { min-width: 0; width: 100%; min-height: 32px; accent-color: #3894e6; }
-    #avatar-preview-status { max-width: 220px; font: 12px system-ui; color: #b8cde0; }
-    .customizer-select { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 13px system-ui; }
+    .customizer-tabs { grid-area: tabs; display: flex; gap: 4px; padding: 8px 16px; border-top: 1px solid #ffffff1a; border-bottom: 1px solid #ffffff1a; }
+    .customizer-tabs button, .customizer-preview-views button { min-height: 44px; border: 0; border-radius: 8px; padding: 6px 12px; background: #ffffff12; color: #dbe6f0; cursor: pointer; font: 600 14px system-ui; touch-action: manipulation; }
+    .customizer-tabs button[aria-selected=true], .customizer-preview-views button[aria-pressed=true] { background: #2468bd; color: white; }
+    .customizer-tabs button { flex: 1 1 auto; min-width: 0; padding: 6px 4px; }
+    .customizer-controls { grid-area: controls; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; }
+    .customizer-controls [data-panel] { display: flex; flex-direction: column; gap: 20px; }
+    #avatar-customizer .customizer-controls [hidden] { display: none; } /* before every display below */
+    .customizer-controls [data-panel=accessories] { gap: 10px; }
+    .customizer-section h3 { margin: 0 0 8px; font: 600 15px system-ui, sans-serif; color: #dbe6f0; }
+    .customizer-section h3 output { color: #fff; margin-left: 4px; }
+    .customizer-section .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .customizer-section .swatches button { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; padding: 0; touch-action: manipulation; }
+    .customizer-section .swatches button:hover { border-color: #fff; }
+    .customizer-section .swatches button.sel { border-color: #fff; box-shadow: 0 0 0 3px #3894e6; }
+    .customizer-section input[type="range"] { width: 100%; min-height: 36px; margin: 0; accent-color: #3894e6; touch-action: pan-y; }
+    .customizer-section .btn-group { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .customizer-section .btn-group:last-child { margin-bottom: 0; }
+    .customizer-section .btn-group[aria-label]::before { content: attr(aria-label); flex: 0 0 100%; font: 500 13px system-ui, sans-serif; color: #b8cde0; margin-top: 4px; }
+    .customizer-section .btn-group button { min-height: 44px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; padding: 6px 12px; border-radius: 8px; font: 600 14px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+    .customizer-section .btn-group button:hover { background: rgba(255,255,255,0.16); }
+    .customizer-section .btn-group button.sel { background: #2468bd; border-color: #83c4ff; }
+    .customizer-slider { display: grid; grid-template-columns: minmax(96px, 36%) 1fr; align-items: center; gap: 8px; margin: 2px 0; font: 500 14px system-ui, sans-serif; color: #dbe6f0; }
+    .customizer-section .swatches + .customizer-slider { margin-top: 8px; }
+    .customizer-select { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 14px system-ui; }
     .customizer-select select { min-width: 0; width: 100%; min-height: 44px; background: #263747; color: white; border: 1px solid #7f99b0; border-radius: 6px; font: 14px system-ui; padding: 6px; }
     .customizer-face-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
     .customizer-face-heading h3 { margin: 0; }
     #avatar-face-random { min-height: 44px; padding: 6px 12px; background: #254567; border: 1px solid #6fa4d7; color: white; border-radius: 8px; font: 600 14px system-ui; cursor: pointer; touch-action: manipulation; }
     #avatar-face-random:hover { background: #305985; }
     #avatar-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 6px; }
-    #avatar-faces label { display: flex; align-items: center; gap: 7px; padding: 5px 8px; min-height: 44px; box-sizing: border-box; border: 1px solid #ffffff30; border-radius: 8px; background: #ffffff0d; font: 500 13px system-ui; cursor: pointer; touch-action: manipulation; }
+    #avatar-faces label { display: flex; align-items: center; gap: 7px; padding: 5px 8px; min-height: 44px; box-sizing: border-box; border: 1px solid #ffffff30; border-radius: 8px; background: #ffffff0d; font: 500 14px system-ui; cursor: pointer; touch-action: manipulation; }
     #avatar-faces label:hover { background: #ffffff1a; }
     #avatar-faces label:has(:checked) { background: #244e78; border-color: #83c4ff; color: white; }
     #avatar-faces input { flex: none; margin: 0; accent-color: #3894e6; cursor: pointer; }
-    .customizer-hint { font: 12px/1.4 system-ui; color: #b8cde0; margin: 4px 0 0; }
-    .customizer-section .swatches button { width: 36px; height: 36px; }
-    .customizer-section .btn-group button { min-height: 38px; }
-    .customizer-footer button { min-height: 44px; }
+    .customizer-hint { font: 13px/1.4 system-ui; color: #b8cde0; margin: 6px 0 0; }
+    .customizer-footer { grid-area: footer; display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .customizer-footer button { min-height: 44px; padding: 8px 14px; border-radius: 8px; font: 600 15px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; border: 0; }
+    .customizer-footer .btn-secondary { background: rgba(255,255,255,0.12); color: #e0e8f0; }
+    .customizer-footer .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+    .customizer-footer .btn-secondary:disabled { opacity: 0.45; cursor: default; }
+    .customizer-footer .btn-primary { background: #2468bd; color: #fff; min-width: 84px; margin-left: auto; }
+    .customizer-footer .btn-primary:hover { background: #1f5ba6; }
     #avatar-customizer :focus-visible { outline: 3px solid #90cbff; outline-offset: 2px; }
-    @media (max-height: 500px), (max-width: 600px) {
-      #avatar-customizer { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); place-items: stretch; }
-      body #avatar-customizer .customizer-card.dialog-card { width: 100%; height: 100%; max-height: none; padding-top: 0; border-radius: 0; }
-      .customizer-header { padding: 8px 54px 8px 12px; min-height: 48px; }
-      .customizer-header h2 { font-size: 17px; }
-      .customizer-sub { font-size: 11px; }
-      body #avatar-customizer .customizer-close.dialog-close { top: 4px; right: 4px; width: 44px; height: 44px; }
-      .customizer-tabs { padding: 4px 8px; gap: 2px; }
-      .customizer-tabs button { font-size: 12px; padding: 4px 5px; }
-      .customizer-body { gap: 12px; padding: 8px 12px; }
-      .customizer-preview { width: 130px; flex-shrink: 0; }
-      #avatar-preview-canvas { width: 130px; height: 183px; }
-      .customizer-preview-views button { font-size: 12px; padding: 4px 8px; }
-      .customizer-footer { padding: 6px 12px; }
-      .customizer-footer button { padding: 6px 12px; font-size: 14px; }
-      .customizer-controls { flex: 1; min-height: 0; }
-      .customizer-select { grid-template-columns: 1fr; gap: 2px; }
+    /* a phone held sideways: the title gives its row to the categories */
+    @media (max-height: 500px) and (orientation: landscape) {
+      body #avatar-customizer .customizer-card.dialog-card { grid-template: "stage tabs" auto "stage controls" minmax(0, 1fr) "stage footer" auto / minmax(0, 1fr) minmax(320px, 54%); }
+      .customizer-header { display: contents; }
+      .customizer-header > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      body #avatar-customizer .customizer-close.dialog-close { top: 4px; right: 4px; width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+      .customizer-tabs { padding: 4px 54px 4px 6px; gap: 3px; border-top: 0; }
+      .customizer-tabs button { font-size: 13px; }
+      .customizer-controls { padding: 10px 12px; }
+      .customizer-footer { padding: 5px 10px; }
+      .customizer-view-tools { padding: 5px 8px; gap: 8px; }
+    }
+    @media (max-width: 700px) and (orientation: landscape) {
+      .customizer-tabs button { font-size: 12px; padding: 4px 2px; }
+      .customizer-turn { font-size: 0; gap: 0; } /* the slider alone; its name is in aria-label */
+      .customizer-view-tools { padding: 5px 4px; }
+      .customizer-tabs button, .customizer-preview-views button { padding: 4px 6px; }
+    }
+    @media (orientation: portrait) {
+      body #avatar-customizer .customizer-card.dialog-card { grid-template: "header" auto "stage" minmax(0, 44fr) "tabs" auto "controls" minmax(0, 56fr) "footer" auto / minmax(0, 1fr); }
+      .customizer-tabs { border-top: 0; }
+      .customizer-controls [data-panel] { width: 100%; max-width: 640px; margin: 0 auto; }
     }
     @media (max-width: 600px) and (orientation: portrait) {
-      .customizer-body { flex-direction: column; }
-      .customizer-preview { display: grid; width: 100%; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
-      #avatar-preview-canvas { grid-row: 1 / 4; height: min(190px, 25dvh); width: auto; aspect-ratio: 220 / 310; }
-      .customizer-preview-views { margin: 0; }
-      .customizer-turn { margin: 0; }
-      .customizer-controls [data-panel] { gap: 14px; }
+      .customizer-header { padding: 6px 58px 6px 12px; }
+      .customizer-header h2 { font-size: 17px; }
+      .customizer-sub { font-size: 12px; }
+      body #avatar-customizer .customizer-close.dialog-close { top: 3px; right: 4px; width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+      .customizer-view-tools { padding: 6px 12px; }
+      .customizer-tabs { padding: 6px; gap: 3px; }
+      .customizer-tabs button { font-size: 13px; padding: 4px 2px; }
+      .customizer-controls { padding: 12px; }
+      .customizer-footer { padding: 6px 8px; gap: 6px; }
+      .customizer-footer button { padding: 6px 10px; font-size: 14px; }
+      .customizer-footer .btn-primary { min-width: 64px; }
     }
-    @media (max-height: 500px) and (orientation: landscape) {
-      .customizer-preview { width: 130px; }
-      #avatar-preview-canvas { height: min(120px, 32dvh); width: auto; aspect-ratio: 220 / 310; }
-      .customizer-preview-views { margin-top: 2px; }
-      .customizer-turn { margin-top: 0; }
+    @media (max-width: 1150px) and (orientation: landscape), (max-width: 360px) and (orientation: portrait) {
+      .customizer-footer { padding: 5px 6px; gap: 5px; }
+      .customizer-footer button { padding-inline: 5px; font-size: 13px; }
+      .customizer-footer .btn-primary { min-width: 56px; }
     }
     /* #1997: the same welcome shell is useful before and after the first complete frame. #2232: its background is the real
        game frame at START (tools/welcomebg.cjs); the entrance is mid-picture, the text sits on the lighter left. */
@@ -1766,17 +1771,21 @@
           <h2 id="avatar-customizer-title">Anpassa avataren</h2>
           <small class="customizer-sub">Välj en del och se ändringen direkt</small>
         </div>
-        <button id="avatar-close-btn" class="customizer-close dialog-close" aria-label="Stäng">✕</button>
+        <button id="avatar-close-btn" type="button" class="customizer-close dialog-close" aria-label="Stäng">✕</button>
       </div>
       <div class="customizer-body">
         <div class="customizer-preview">
-          <canvas id="avatar-preview-canvas" width="220" height="310" role="img" aria-label="Din avatar med aktuella val"></canvas>
-          <div class="customizer-preview-views" aria-label="Förhandsvisning">
-            <button type="button" data-preview-view="body" aria-pressed="true">Hela</button>
-            <button type="button" data-preview-view="face" aria-pressed="false">Närbild</button>
+          <div class="customizer-stage">
+            <canvas id="avatar-preview-canvas" width="220" height="310" role="img" aria-label="Din avatar med aktuella val"></canvas>
+            <small id="avatar-preview-status" role="status"></small>
           </div>
-          <label class="customizer-turn">Vrid <input id="avatar-turn" type="range" min="-180" max="180" value="0" aria-label="Vrid avataren"></label>
-          <small id="avatar-preview-status" role="status"></small>
+          <div class="customizer-view-tools">
+            <div class="customizer-preview-views" role="group" aria-label="Förhandsvisning">
+              <button type="button" data-preview-view="body" aria-pressed="true">Hela</button>
+              <button type="button" data-preview-view="face" aria-pressed="false">Närbild</button>
+            </div>
+            <label class="customizer-turn">Vrid <input id="avatar-turn" type="range" min="-180" max="180" value="0" aria-label="Vrid avataren"></label>
+          </div>
         </div>
         <div class="customizer-controls">
           <section class="customizer-section" data-face-section>
@@ -1836,28 +1845,28 @@
               <button data-type="top" data-index="9" style="background:#d9722e" aria-label="Orange tröja"></button>
               <button data-type="top" data-index="10" style="background:#5a2029" aria-label="Vinröd tröja (som Olofs)"></button>
             </div>
-            <div class="btn-group" data-group="sleeves">
+            <div class="btn-group" role="group" aria-label="Ärmar" data-group="sleeves">
               <button data-type="sleeves" data-index="0">Kort ärm</button>
               <button data-type="sleeves" data-index="1">Lång ärm</button>
             </div>
-            <div class="btn-group" data-group="cut">
+            <div class="btn-group" role="group" aria-label="Modell" data-group="cut">
               <button data-type="cut" data-index="0">T-shirt</button>
               <button data-type="cut" data-index="1">Linne</button>
               <button data-type="cut" data-index="2">Luvtröja</button>
             </div>
-            <div class="btn-group" data-group="pattern">
+            <div class="btn-group" role="group" aria-label="Mönster" data-group="pattern">
               <button data-type="pattern" data-index="0">Enfärgad</button>
               <button data-type="pattern" data-index="1">Randig</button>
               <button data-type="pattern" data-index="2">Rutig</button>
               <button data-type="pattern" data-index="3">Melerad</button>
               <button data-type="pattern" data-index="4">Tvåfärgad</button>
             </div>
-            <div class="btn-group" data-group="outer">
+            <div class="btn-group" role="group" aria-label="Ytterplagg" data-group="outer">
               <button data-type="outer" data-index="0">Inget ytterplagg</button>
               <button data-type="outer" data-index="1">Jacka</button>
               <button data-type="outer" data-index="2">Kappa</button>
             </div>
-            <div class="btn-group" data-group="outerMode" hidden>
+            <div class="btn-group" role="group" aria-label="När ytterplagget syns" data-group="outerMode" hidden>
               <button data-type="outerMode" data-index="0">Automatiskt (kyla, regn)</button>
               <button data-type="outerMode" data-index="1">Alltid på</button>
             </div>
@@ -1890,13 +1899,13 @@
               <button data-type="shoes" data-index="2" style="background:#40342b" aria-label="Bruna skor"></button>
               <button data-type="shoes" data-index="3" style="background:#1f3a5c" aria-label="Mörkblå skor"></button>
             </div>
-            <div class="btn-group" data-group="shoeModel">
+            <div class="btn-group" role="group" aria-label="Skomodell" data-group="shoeModel">
               <button data-type="shoeModel" data-index="0">Gymnastikskor</button>
               <button data-type="shoeModel" data-index="1">Känga</button>
               <button data-type="shoeModel" data-index="2">Lågskor</button>
               <button data-type="shoeModel" data-index="3">Sandaler</button>
             </div>
-            <div class="btn-group" data-group="socks">
+            <div class="btn-group" role="group" aria-label="Strumpor" data-group="socks">
               <button data-type="socks" data-index="0">Inga strumpor</button>
               <button data-type="socks" data-index="1">Vita</button>
               <button data-type="socks" data-index="2" title="Mörka strumpor">Mörka</button>
@@ -1939,6 +1948,7 @@
         </div>
       </div>
       <div class="customizer-footer">
+        <button id="avatar-undo-btn" type="button" class="btn-secondary" title="Ångra senaste ändringen (Ctrl+Z)" disabled>Ångra</button>
         <button id="avatar-reset-btn" type="button" class="btn-secondary">Återställ</button>
         <button id="avatar-random-btn" type="button" class="btn-secondary" title="Slumpa utseende">Slumpa</button>
         <button id="avatar-save-btn" type="button" class="btn-primary">Klar</button>

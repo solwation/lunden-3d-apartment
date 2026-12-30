@@ -2,7 +2,7 @@ import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook }
 import { BUILD } from './version.js';
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -25,7 +25,10 @@ let currentLook = null;
 let preview = null;
 let previewLoading = null;
 let previewFrame = null;
-let previewCloseup = false;
+let previewView = 'body';
+let chosenView = false; // the player pressed Hela / Närbild: stay there until the next category
+let yaw = 0, turned = 0; // degrees; `turned`: before a view with its own side
+let undo = [], shownLook = '', lastStep = null, sliding = null; // #3424: earlier looks (JSON), what is shown, and one step per slider pull
 let isOpen = false;
 let callbacks = {
   getName: null,
@@ -613,6 +616,7 @@ function updateBuildSlider() {
 function applyAndRefresh() {
   if (!currentLook) return;
   currentLook = callbacks.keepLook?.(currentLook) ?? currentLook;
+  remember();
   refreshPreview();
   updateActiveSwatches();
   updateHeightSlider();
@@ -621,6 +625,40 @@ function applyAndRefresh() {
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
   const modeGroup = customizerEl.querySelector('[data-group="outerMode"]'); if (modeGroup) modeGroup.hidden = !outerValue(currentLook.outer); // #2147
   callbacks.setLook?.(currentLook);
+}
+
+/** #3424: keep the look before this change. A slider pulled once is one step, however many values it passed. */
+function remember() {
+  const now = JSON.stringify(currentLook);
+  if (now !== shownLook) {
+    if (shownLook && !(sliding && sliding === lastStep)) { undo.push(shownLook); if (undo.length > AVATAR_EDITOR.undo) undo.shift(); }
+    lastStep = sliding;
+    shownLook = now;
+  }
+  const button = customizerEl.querySelector('#avatar-undo-btn');
+  if (!undo.length && document.activeElement === button) customizerEl.querySelector('[data-category][aria-selected="true"]').focus(); // a disabled button drops the focus
+  button.disabled = !undo.length;
+}
+
+function undoLook() {
+  if (!undo.length) return;
+  shownLook = undo.pop(); lastStep = null;
+  currentLook = JSON.parse(shownLook);
+  applyAndRefresh();
+  showFreeControls();
+}
+
+/** #3424: show what a changed field is about, unless the player has chosen a view. */
+function focusOn(type) {
+  if (chosenView || !type) return;
+  const F = AVATAR_EDITOR.focus, tab = customizerEl.querySelector('[data-category][aria-selected="true"]')?.dataset.category;
+  let view = F.face.includes(type) ? 'face' : F.bust.includes(type) ? 'bust' : F.feet.includes(type) ? 'feet' : AVATAR_EDITOR.tabs[tab] ?? 'body';
+  if (F.hand.includes(type)) { // rings 1–5 and wrist models 1–3 sit on the left, the rest on the right
+    const worn = type === 'metal' ? ['ring', 'watch', 'bracelet'].find((k) => Number(currentLook[k]) > 0) : type, v = Number(currentLook[worn]) || 0;
+    if (!v) return;
+    view = v <= (worn === 'ring' ? 5 : 3) ? 'handL' : 'handR';
+  }
+  setView(view);
 }
 
 /** Load the 3D renderer only for an open editor, coalescing slider input to one frame. */
@@ -633,6 +671,7 @@ function refreshPreview() {
     previewLoading = import(BUILD === 'dev' ? './avatarpreview.js' : `./avatarpreview.js?v=${encodeURIComponent(BUILD)}`).then(({ AvatarPreview }) => {
       if (!isOpen) return;
       preview = new AvatarPreview(previewCanvas);
+      sizePreview();
       status.textContent = '';
       refreshPreview();
     }).catch(() => { status.textContent = 'Förhandsvisningen kunde inte visas. Stäng och försök igen.'; })
@@ -642,8 +681,36 @@ function refreshPreview() {
   cancelAnimationFrame(previewFrame);
   previewFrame = requestAnimationFrame(() => {
     if (!isOpen || !preview) return;
-    preview.draw(currentLook, { closeup: previewCloseup, yaw: Number(customizerEl.querySelector('#avatar-turn').value) * Math.PI / 180 });
+    preview.show(currentLook, { view: previewView, yaw: yaw * Math.PI / 180, glide: !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
   });
+}
+
+/** The picture is as large as its place on the screen. */
+function sizePreview() {
+  const box = previewCanvas.parentElement.getBoundingClientRect();
+  if (preview && box.width > 0 && box.height > 0) preview.resize(box.width, box.height);
+}
+
+function turnTo(degrees) {
+  yaw = ((degrees + 180) % 360 + 360) % 360 - 180;
+  customizerEl.querySelector('#avatar-turn').value = String(Math.round(yaw));
+  refreshPreview();
+}
+
+/** #3424: drag across the figure to turn it. */
+function dragToTurn() {
+  let at = null;
+  previewCanvas.addEventListener('pointerdown', (e) => {
+    if (at || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    at = { id: e.pointerId, x: e.clientX, yaw };
+    try { previewCanvas.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
+    previewCanvas.classList.add('turning');
+  });
+  previewCanvas.addEventListener('pointermove', (e) => {
+    if (at?.id === e.pointerId) turnTo(at.yaw + (e.clientX - at.x) / previewCanvas.clientWidth * 360 * AVATAR_EDITOR.turn);
+  });
+  const end = (e) => { if (at?.id === e.pointerId) { at = null; previewCanvas.classList.remove('turning'); } };
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) previewCanvas.addEventListener(name, end);
 }
 
 /** Keep every existing control, but expose one task at a time. */
@@ -666,7 +733,8 @@ function organizeControls() {
     }
     for (const [id, panel] of panels) panel.hidden = id !== key;
     controls.scrollTop = 0;
-    setCloseup(key === 'hair' || key === 'face');
+    chosenView = false;
+    setView(AVATAR_EDITOR.tabs[key]);
   };
   for (const [key, title] of categories) {
     const tab = document.createElement('button');
@@ -697,13 +765,13 @@ function organizeControls() {
   }
   // Hårlängd belongs beside the hairstyle; glasses belong with the other accessories.
   const hairSection = panels.get('hair').querySelector('[data-face-section]');
-  hairSection.querySelector('h3').textContent = 'Hårlängd';
+  hairSection.querySelector('h3').remove(); // the slider carries its own name
   const glasses = document.createElement('section'); glasses.className = 'customizer-section';
   const h = document.createElement('h3'); h.textContent = 'Glasögon'; glasses.append(h, hairSection.querySelector('.btn-group'));
   panels.get('accessories').prepend(glasses);
   panels.get('hair').querySelector('h3').textContent = 'Frisyr och färg';
   const hint = document.createElement('p'); hint.className = 'customizer-hint';
-  hint.textContent = 'Vrid avataren för att se håret från sidan och bakifrån.';
+  hint.textContent = 'Dra på figuren för att se håret från sidan och bakifrån.';
   hairSection.append(hint);
   // Compact, labelled native selects replace long accessory button lists, retaining every value.
   for (const section of panels.get('accessories').children) {
@@ -718,13 +786,15 @@ function organizeControls() {
         const option = document.createElement('option'); option.value = b.dataset.index;
         option.textContent = b.title || b.textContent; select.append(option);
       }
-      select.addEventListener('change', () => { currentLook[type] = Number(select.value); applyAndRefresh(); });
+      select.addEventListener('change', () => { currentLook[type] = Number(select.value); applyAndRefresh(); focusOn(type); });
       label.append(span, select); section.append(label);
     }
-    for (const child of [...section.children]) if (!child.matches('h3, .customizer-select')) child.remove();
+    for (const child of [...section.children]) if (!child.matches(types.size > 1 ? 'h3, .customizer-select' : '.customizer-select')) child.remove(); // a lone list carries its own name
   }
-  customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.addEventListener('click', () => setCloseup(b.dataset.previewView === 'face')));
-  customizerEl.querySelector('#avatar-turn').addEventListener('input', refreshPreview);
+  customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.addEventListener('click', () => { chosenView = true; setView(b.dataset.previewView); }));
+  customizerEl.querySelector('#avatar-turn').addEventListener('input', (e) => turnTo(Number(e.target.value)));
+  dragToTurn();
+  if (globalThis.ResizeObserver) new ResizeObserver(sizePreview).observe(previewCanvas.parentElement);
   selectCategory('body');
 }
 
@@ -768,9 +838,15 @@ function showFreeControls() {
   customizerEl.querySelector('#avatar-reset-btn').textContent = nameGetsOlofLook(callbacks.getName?.()) ? 'Återställ till Olof' : 'Återställ';
 }
 
-function setCloseup(value) {
-  previewCloseup = value;
-  customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.previewView === 'face') === value)));
+function setView(view) {
+  const side = AVATAR_EDITOR.views[view].yaw, was = AVATAR_EDITOR.views[previewView].yaw;
+  if (view !== previewView && (side !== undefined || was !== undefined)) { // a hand is only seen from its own side; turn back afterwards
+    if (was === undefined) turned = yaw;
+    yaw = side ?? (yaw === was ? turned : yaw);
+    customizerEl.querySelector('#avatar-turn').value = String(Math.round(yaw));
+  }
+  previewView = view;
+  customizerEl.querySelectorAll('[data-preview-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.previewView === view)));
   refreshPreview();
 }
 
@@ -782,6 +858,7 @@ export function openAvatarCustomizer() {
 
   const look = callbacks.getLook?.() ?? avatarLook('anon');
   currentLook = { ...look };
+  undo = []; shownLook = ''; lastStep = null; sliding = null;
 
   populateFaces();
   customizerEl.hidden = false;
@@ -832,6 +909,11 @@ function initCustomizerDOM() {
   addWristSection(customizerEl.querySelector('.customizer-controls')); // #1334
   addSkinVarSection(customizerEl.querySelector('.customizer-controls')); // #2111
   organizeControls();
+
+  // #3424: before the fields' own handlers: which slider is being pulled (one undo step), until it is let go
+  customizerEl.addEventListener('input', (e) => { sliding = e.target.type === 'range' ? e.target : null; }, true);
+  customizerEl.addEventListener('change', () => { sliding = lastStep = null; });
+  customizerEl.addEventListener('input', (e) => { if (e.target.dataset.shape) focusOn(e.target.dataset.shape); });
 
   // Handle swatches and style clicks
   customizerEl.addEventListener('click', (e) => {
@@ -930,6 +1012,8 @@ function initCustomizerDOM() {
     } else if (type === 'hair' && HAIR[idx] !== undefined) {
       currentLook.hair = HAIR[idx];
       applyAndRefresh();
+    } else if (btn.id === 'avatar-undo-btn') {
+      undoLook();
     } else if (btn.id === 'avatar-reset-btn') {
       const def = callbacks.getDefaultLook?.() ?? avatarLook('anon');
       currentLook = { ...def };
@@ -945,6 +1029,7 @@ function initCustomizerDOM() {
     } else if (btn.id === 'avatar-save-btn' || btn.id === 'avatar-close-btn') {
       closeAvatarCustomizer('button');
     }
+    if (isOpen) focusOn(type);
   });
 
   // The height slider (#1136): a chosen height in whole cm; the live avatar and eye height follow while dragging
@@ -981,6 +1066,10 @@ function initCustomizerDOM() {
       e.preventDefault();
       e.stopImmediatePropagation();
       closeAvatarCustomizer(e.code);
+    } else if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      undoLook();
     }
   }, true);
 }

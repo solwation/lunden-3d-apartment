@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { wornLook } from './avataroutwear.js'; // #2147
+import { AVATAR_EDITOR } from './config.js';
 
 /** On-demand mirror preview of the same model, shaders and proportions as the game.
  * Its private, capped drawing buffer is copied into a 2D canvas; no animation loop or world renderer state. */
 export class AvatarPreview {
   constructor(canvas) {
     this.canvas = canvas;
+    this.size = [220, 310];
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(1.5, globalThis.devicePixelRatio || 1));
     this.renderer.setSize(220, 310);
@@ -17,6 +19,56 @@ export class AvatarPreview {
     sun.position.set(2, 4, 3);
     this.scene.add(sun);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+  }
+
+  /** The mirror editor (#3424): the picture fills `width` × `height` CSS px. The figure is only rebuilt for a new look; turning and
+   * moving between views redraw the same one. Everybody else uses `draw`. */
+  resize(width, height) {
+    const E = AVATAR_EDITOR, w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height));
+    if (this.size[0] === w && this.size[1] === h) return;
+    this.size = [w, h];
+    this.renderer.setPixelRatio(Math.min(E.maxRatio, globalThis.devicePixelRatio || 1, Math.sqrt(E.maxPixels / (w * h))));
+    this.renderer.setSize(w, h);
+    if (this.avatar && this.view) { this.at = null; this.frame(); }
+  }
+
+  show(look, { view = 'body', yaw = 0, glide = true } = {}) {
+    const key = JSON.stringify(look);
+    if (key !== this.lookKey) {
+      this.lookKey = key;
+      this.avatar?.object.removeFromParent();
+      this.avatar?.dispose();
+      const avatar = this.avatar = new Avatar(wornLook(look, true));
+      avatar.update(0, {});
+      this.scene.add(avatar.object);
+      avatar.object.updateMatrixWorld(true);
+      const q = new THREE.Quaternion(), level = avatar.object.getWorldQuaternion(new THREE.Quaternion());
+      for (const foot of [avatar.bones.footL, avatar.bones.footR]) foot?.quaternion.copy(foot.parent.getWorldQuaternion(q).invert().multiply(level)); // the game's floor levels the soles; there is none here
+      avatar.portraitReady = () => { if (this.avatar === avatar) this.paint(); };
+    }
+    this.avatar.object.rotation.y = yaw;
+    if (view !== this.view) { this.view = view; this.from = this.at; this.since = performance.now(); this.glide = glide && this.at ? AVATAR_EDITOR.glide : 0; }
+    this.frame();
+  }
+
+  /** Where the camera is now, between the last view and this one. */
+  frame() {
+    cancelAnimationFrame(this.gliding);
+    const { avatar } = this, V = AVATAR_EDITOR.views[this.view], [w, h] = this.size, goal = new THREE.Vector4(0, V.y ?? 0, 0, Math.max(V.h, V.w * h / w));
+    avatar.object.updateMatrixWorld(true);
+    if (V.bone) {
+      const p = avatar.bones[V.bone].getWorldPosition(new THREE.Vector3()), k = avatar.bones[V.bone].getWorldScale(new THREE.Vector3()).y; // a child's head is larger for its body
+      goal.set(p.x, p.y + V.up * k, 0, goal.w * k);
+    }
+    const t = this.glide ? Math.min(1, (performance.now() - this.since) / this.glide) : 1;
+    this.at = t < 1 && this.from ? this.from.clone().lerp(goal, t * t * (3 - 2 * t)) : goal;
+    const { x, y, w: high } = this.at, wide = high * w / h;
+    Object.assign(this.camera, { left: -wide / 2, right: wide / 2, top: high / 2, bottom: -high / 2 });
+    this.camera.position.set(x, y, 4);
+    this.camera.lookAt(x, y, 0);
+    this.camera.updateProjectionMatrix();
+    this.paint();
+    if (t < 1) this.gliding = requestAnimationFrame(() => { if (this.avatar) this.frame(); });
   }
 
   draw(look, { closeup = false, yaw = 0, grip = '', card = false } = {}) { // #2016: `grip` shows a hand shape (avatargrip.js) in the right hand
@@ -57,6 +109,7 @@ export class AvatarPreview {
   }
 
   dispose() {
+    cancelAnimationFrame(this.gliding);
     this.avatar?.object.removeFromParent();
     this.avatar?.dispose();
     this.avatar = null;
