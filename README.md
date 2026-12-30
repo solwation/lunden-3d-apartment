@@ -49,7 +49,7 @@ upp när det finns något att göra. På iPhone lägger du först till sidan på
 webbversionen, men uppdaterar sig själv när nya versioner kommer.
 
 <!-- stable-windows-download -->
-[Ladda ned Lunden för Windows (64 bitar)](https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.32/Kv-Lunden-Unreal-L1007-Setup-0.2.18-win-x64.exe)
+[Ladda ned Lunden för Windows (64 bitar)](https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.33/Kv-Lunden-Unreal-L1007-Setup-0.2.18-win-x64.exe)
 <!-- /stable-windows-download -->
 
 **Om Windows visar en SmartScreen-varning.** En ny signerad fil kan vara ovanlig. Stäng varningen och högerklicka på den
@@ -59,8 +59,9 @@ utgivaren skiljer sig eller Windows fortsätter att blockera filen. [Microsofts 
 
 ### Versionsnyheter för Windows
 
-I [0.2.32](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.32) kan du välja skärmupplösning
-före spelstart och välja eller slumpa ett nytt ansikte i spegeln. När du flyttar sekretären följer sakerna i lådorna med.
+I [0.2.33](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.33) sparas de sista stegen
+även när du stänger spelfönstret direkt efter att du har gått. En annan spelare som står på samma plats
+skymmer inte längre sikten. Spelet kan använda DirectX 12 på fler äldre grafikkort.
 
 ## För utvecklare
 

@@ -1,0 +1,19 @@
+{
+    "appVersion":  "0.2.33",
+    "contentVersion":  35,
+    "commit":  "ace74bea45920feeae288b7d0eabba9daebf2e15",
+    "engineVersion":  "5.8.4",
+    "releaseScriptBlob":  "e805dd74c6fa70a4a2cfeb5fda2956406563ca6b",
+    "runtime":  {
+                    "path":  "Engine/Binaries/Win64/UnrealGame-Win64-Shipping.exe",
+                    "sha256":  "E083AD2F827B2FBAB8EB4E04D6D1D541BE3D42D4883AADDF26BAB3DF62195953",
+                    "publisher":  "Epic Games Inc."
+                },
+    "import":  {
+                   "gate":  "passed",
+                   "exportCommit":  "645eb0abce338145ad9afcf9a59dad8827324bcf",
+                   "sourceHash":  "1d6df47e929534ef271683e3e70fb0c24df48c15de03ca09a48be17b4ab03a9a",
+                   "exportManifestSha256":  "385516df5ab39ba6ba1f8961cf78b372fb04e30b858f1aa7cae74bd22193f22e"
+               },
+    "builtUtc":  "2026-12-30T12:39:03.8068811Z"
+}
