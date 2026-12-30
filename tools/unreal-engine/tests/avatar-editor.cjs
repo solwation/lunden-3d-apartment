@@ -16,7 +16,9 @@ const root = path.resolve(__dirname, '../../..');
       if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three/three.module.js","three/addons/":"/addons/"}}</script>' });
       if (url.pathname.startsWith("/three/")) return route.fulfill({ path: path.join(root, "node_modules/three/build", url.pathname.slice(7)) });
       if (url.pathname.startsWith("/addons/")) return route.fulfill({ path: path.join(root, "node_modules/three/examples/jsm", url.pathname.slice(8)) });
-      if (!/^\/src\/[\w-]+\.js$/.test(url.pathname)) return route.abort();
+      // AvatarPreview imports the shared body and foot solvers through Avatar.
+      const solver = /^\/src\/realism-foundry-3d\/(body-shape|foot-contact)\.js$/.test(url.pathname);
+      if (!solver && !/^\/src\/[\w-]+\.js$/.test(url.pathname)) return route.abort();
       return route.fulfill({ path: path.join(root, url.pathname) });
     });
     await page.goto('http://localhost/');

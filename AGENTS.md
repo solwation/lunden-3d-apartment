@@ -79,3 +79,9 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   `tools/unreal-engine/export-home-things.js`. Run `node --test tools/bottlegeometrytest.mjs`,
   `tools/bottletest.html` and the room, interaction and export checks in
   `docs/verification/3438/README.md`.
+- `human` (#3440) supplies the offline hm08 reader, profile weights, mixing and
+  triangulation for `tools/build-avatar-heads.mjs`. Keep LHD1, the UV pass and
+  player data here. Check both resolutions and skin maps with
+  `NO_NETWORK=1 node tools/build-avatar-heads.mjs --skin --check` after populating
+  the [asset cache](models/ATTRIBUTION.md). Repeat the [mirror and editor checks](docs/verification/3440/README.md).
+  The full `people` runtime is still pending [Foundry #17](https://github.com/solwation/realism-foundry-3d/issues/17#issuecomment-8216711488).
