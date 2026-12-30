@@ -444,3 +444,36 @@ test('actual KLK and SMASTAD accept only twelve semantic cloth groups with indep
  assert.equal((await put({materials:[{id,surface:surfaces[0],choice:'original',base:state.materials[id][surfaces[0]].revision}]})).status,200);state=await get();assert.equal(state.materials[id][surfaces[1]].choice,'upholstery-olive');assert.equal(state.pieces[id].pos[0],3);
  assert.deepEqual(await(await new DrawingRoom(ctx,{}).fetch(new Request('https://test/furniture'))).json(),state);
 });
+
+test('loft desks save separately per bunk and preserve the original bedding (#3451)', async () => {
+  const { BUNK_LINEN_SURFACES, DESK_VARIANT_IDS } = await import('../src/materialcatalog.js');
+  const [first, second] = Object.keys(BUNK_LINEN_SURFACES), linen = BUNK_LINEN_SURFACES[first][0];
+  const { instance, ctx } = room();
+  let writes = 0;
+  const put = (id, choice, base = 0, surface = 'variant') => instance.fetch(new Request('https://test/furniture', {
+    method: 'PUT', headers: { 'CF-Connecting-IP': 'loft-' + ++writes },
+    body: JSON.stringify({ credential: privateCodeCredential(codes[0]), materials: [{ id, surface, choice, base }] }),
+  }));
+  const read = async () => (await new DrawingRoom(ctx, {}).fetch(new Request('https://test/furniture'))).json();
+  assert.equal((await put(first, 'upholstery-sand', 0, linen)).status, 200);
+  assert.equal((await put(second, 'loft-none-0')).status, 200);
+  let base = 0;
+  for (const computer of ['none', 'laptop', 'desktop']) for (let flags = 0; flags < 8; flags++) {
+    const choice = 'loft-' + computer + '-' + flags;
+    assert.equal((await put(first, choice, base)).status, 200);
+    const stored = (await read()).materials[first].variant;
+    assert.equal(stored.choice, choice);
+    base = stored.revision;
+  }
+  assert.equal((await put(first, 'original', base - 1)).status, 409);
+  for (const bad of ['loft-desktop-8', 'loft-none-00', 'loft-mac-0', 'corner']) {
+    assert.equal((await put(first, bad, base)).status, 400);
+  }
+  assert.equal((await put(DESK_VARIANT_IDS[0], 'loft-none-0')).status, 400);
+  assert.equal((await put(first, 'original', base)).status, 200);
+  const state = await read();
+  assert.equal(state.materials[first].variant.choice, 'original');
+  assert.equal(state.materials[first][linen].choice, 'upholstery-sand');
+  assert.equal(state.materials[second].variant.choice, 'loft-none-0');
+  assert.deepEqual(state.pieces, {});
+});
