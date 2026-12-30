@@ -129,6 +129,8 @@ def session_start_look_test():
 
     def menu_picture(filename):
         if RHI:
+            for _ in range(12):
+                yield from wait("updating the preview")
             target = OUT / filename
             target.unlink(missing_ok=True)
             u.SystemLibrary.execute_console_command(game, f'shot showui filename="{target.as_posix()}" -nosuffix', controller)
@@ -299,7 +301,8 @@ def session_start_look_test():
               and ordinary_portrait(look), [look.get_editor_property("LookCode"), plain, ordinary_portrait(look)])
         menu = yield from open_menu(controller)
         editable = [c["key"] for c in LOOKS["choices"] if c["key"] != "face"]
-        check("ordinary choices", list(menu.get_editor_property("ChoiceKeys")) == editable and not has_reset(menu))
+        check("ordinary choices", list(menu.get_editor_property("ChoiceKeys")) == editable and has_reset(menu))
+        click(menu, "Tab2")
         check("portrait hidden", menu.get_editor_property("BtnFace9").get_visibility() == u.SlateVisibility.COLLAPSED)
         click(menu, "Face9")
         check("hidden portrait rejected", look.get_editor_property("LookCode") == plain)
@@ -401,17 +404,22 @@ def session_start_look_test():
         menu.get_editor_property("CodeBox").set_text("invalid")
         check("bad code rejected", not menu.call_method("Apply"))
         verify("bad code keeps the portrait", expected)
+        click(menu, "Tab2")
         yield from menu_picture("menu.png")
 
         yield from picture("edited")
-        for action in ("Next", "Prev", "PartNext", "ValueNext", "Random", "Reset"):
+        for action in ("Next", "Tab1", "Tab3", "colour", "Random", "Reset"):
             previous = store.call_method("GetLookCode", (game,))
-            menu.get_editor_property("Btn" + action).get_editor_property("on_clicked").broadcast()
+            if action == "colour":
+                click(menu, "_top_" + str(int(look.call_method("ChoiceValue", ("top",)) == 0)))
+            else:
+                click(menu, action)
             code = verify(action, want if action == "Reset" else None)
             check(action + " keeps every portrait field", face_fields() == face, face_fields())
-            if action in ("ValueNext", "Random"):
+            if action in ("colour", "Random"):
                 check(action + " changes the code", code != previous, code)
         yield from picture("reset")
+        click(menu, "Tab2")
         check("Olof is selectable", menu.get_editor_property("BtnFace9").get_visibility() == u.SlateVisibility.VISIBLE)
         click(menu, "RandomFace")
         check("roll away from portrait", ordinary_portrait(look) and list(menu.get_editor_property("ChoiceKeys")) == editable)
@@ -439,7 +447,7 @@ def session_start_look_test():
         check("back to the same face without unpausing", u.GameplayStatics.is_game_paused(game)
               and look.get_editor_property("LookCode") == comparison == saved_look(game))
         yield from picture("again")
-        click(menu, "ValueNext")
+        click(menu, "_eyes_" + str(int(look.call_method("ChoiceValue", ("eyes",)) == 0)))
         chosen = saved_look(game)
         check("ordinary edit remains unlocked", chosen != selected and ordinary_portrait(look) and "s9" not in chosen)
         menu.call_method("Done")

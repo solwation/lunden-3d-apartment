@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mug } from './foundry-mug.js';
 import { CUPS as C, DRINKS as D, CUP_STEAM, COFFEE, LIFE } from './config.js';
 import { sfx } from './audio.js';
 import { heldItem, setHeld, handBusy, Holdable } from './holdable.js';
@@ -199,31 +200,35 @@ function patternTexture(design) {
   return patTex.get(design);
 }
 
-function mugModel() {
-  const g = new THREE.Group();
-  // the outside wears the pattern (#215); inside, the bottom and the handle are the pattern's base colour
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(C.r, C.r * 0.92, C.h, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
-  body.position.y = C.h / 2;
-  const plain = new THREE.MeshStandardMaterial({ color: C.color, roughness: 0.3, side: THREE.DoubleSide });
-  const inner = new THREE.Mesh(new THREE.CylinderGeometry(C.r * 0.985, C.r * 0.905, C.h * 0.995, 20, 1, true), new THREE.MeshStandardMaterial({ color: C.color, roughness: 0.3, side: THREE.BackSide }));
-  inner.position.y = C.h / 2;
-  const bottom = new THREE.Mesh(new THREE.CircleGeometry(C.r * 0.92, 20).rotateX(-Math.PI / 2), plain);
-  bottom.position.y = 0.004;
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 16, Math.PI), plain);
-  handle.rotation.z = -Math.PI / 2; handle.position.set(C.r + 0.002, C.h * 0.55, 0);
-  const coffee = new THREE.Mesh(new THREE.CircleGeometry(C.r * 0.94, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: C.coffee, roughness: COFFEE.roughness }));
+// #3429. Share ceramic geometry across the cabinet and its spares. Each cup still owns
+// its pattern and base colour. A multiple of four keeps the rim aligned after the turn.
+const ceramicMug = () => mug({ radius: C.r, height: C.h, taper: 0.0032, wall: 0.004, floor: 0.004,
+  handle: 0.026, tube: 0.007, attachment: 0.0495, segments: 32, glaze: 'creamware' }).root;
+
+function mugModel(ceramic) {
+  const g = ceramic.clone();
+  const body = g.getObjectByName('Body'), inner = g.getObjectByName('Cavity');
+  // Match the old cylinder UV seam (+Z) so the designs still face the player.
+  body.rotation.y = -Math.PI / 2;
+  body.material = body.material.clone();
+  body.material.color.setHex(0xffffff);
+  const plain = inner.material.clone();
+  inner.material = g.getObjectByName('Base').material = g.getObjectByName('Handle').material = plain;
+  // Span the cavity at full height (35.56 mm radius) and stay inside the outer wall
+  // even at the lowest fill (36.8 mm base). The dried ring sits on the flat floor.
+  const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.0358, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: C.coffee, roughness: COFFEE.roughness }));
   coffee.visible = false;
   // a used cup (#383): a brown ring dried on its bottom once it is drunk from, until it is washed up
-  const ring = new THREE.Mesh(new THREE.RingGeometry(C.r * 0.5, C.r * 0.9, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5a3a20, transparent: true, opacity: 0.45, depthWrite: false }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(C.r * 0.5, 0.025, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5a3a20, transparent: true, opacity: 0.45, depthWrite: false }));
   ring.position.y = 0.0045; ring.visible = false; ring.raycast = () => {};
-  g.add(body, inner, bottom, handle, coffee, ring);
+  g.add(coffee, ring);
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
   return { g, coffee, body, plain, inner, ring };
 }
 
 export class Cup {
-  constructor(scene, camera, homePos, counter, design) {
-    const { g, coffee, body, plain, inner, ring } = mugModel();
+  constructor(scene, camera, homePos, counter, design, ceramic = ceramicMug()) {
+    const { g, coffee, body, plain, inner, ring } = mugModel(ceramic);
     Object.assign(this, { name: 'koppen', placeVerb: 'ställa ner', isCup: true, scene, camera, model: g, coffee, counter, home: homePos.clone(), body, plain, inner, ring, dirty: false, slot: null, placedAt: 0,
       state: 'cabinet', contents: new Contents(), held: false, steamT: 0, heat: 0, coffeeWas: 0, milkWas: 0, grip: [C.r + 0.03, C.h * 0.45, 0] }); // grip: the hand on the handle (#195)
     const cup = this;
@@ -244,7 +249,7 @@ export class Cup {
     this.body.material.map = patternTexture(d);
     this.body.material.needsUpdate = true;
     const base = (DESIGNS[d] ?? DESIGNS['blue-stripes']).base;
-    this.plain.color.setHex(base); this.inner.material.color.setHex(base);
+    this.plain.color.setHex(base);
   }
 
   get fill() { return this.contents.total; }
@@ -525,7 +530,9 @@ export function buildCups(scene, camera, world, cabinetBox) {
   const first = [];
   for (let i = 0; i < C.n; i++) first.push(asked?.[i] !== undefined && C.designs[asked[i]] ? C.designs[asked[i]] : pick(first));
   // the pool: the cabinet's cups and up to maxOut more; the spare ones are not in the scene
-  const cups = [...Array(C.n + C.maxOut)].map((_, i) => new Cup(scene, camera, slots[i % C.n], counter, first[i] ?? pick()));
+  // The renderer releases CPU arrays after upload. Each new scene/export needs fresh buffers.
+  const ceramic = ceramicMug();
+  const cups = [...Array(C.n + C.maxOut)].map((_, i) => new Cup(scene, camera, slots[i % C.n], counter, first[i] ?? pick(), ceramic));
   const inCab = () => cups.filter((c) => c.state === 'cabinet');
   const freeSlot = () => slots.findIndex((_, i) => !inCab().some((c) => c.slot === i));
   cups.forEach((c, i) => {

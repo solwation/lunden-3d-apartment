@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
+import { parseObj, parseTarget, idsOf, macroWeights, mix, triangles } from '../src/realism-foundry-3d/human.ts';
 
 const commit = 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482';
 const cache = process.env.HM_DATA || join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'untappdbolaget/makehuman', commit);
@@ -23,37 +24,40 @@ async function source(file) {
 }
 
 // All variants use the exact same hm08 vertex numbers, including at the lids and lips.
-const base = [], groups = {}, tex = [], uv = new Map();
-let group;
-for (const line of (await source('3dobjs/base.obj')).split('\n')) {
-  const [type, ...values] = line.trim().split(/\s+/);
-  if (type === 'v') base.push(values.map(Number));
-  if (type === 'g') group = groups[values[0]] ??= [];
-  if (type === 'vt') tex.push(values.map(Number));
-  if (type === 'f') {
-    const face = values.map(s => parseInt(s, 10) - 1);
-    group.push(face);
-    uv.set(face,values.map(s=>tex[Number(s.split('/')[1])-1]));
+const obj = await source('3dobjs/base.obj');
+const { vertices:base, faces } = parseObj(obj);
+const body = faces.filter(f => f.group === 'body').map(f => f.ids);
+const eyeIds = ['l','r'].map(side => idsOf(faces.filter(f => f.group === 'helper-' + side + '-eye')));
+
+// Foundry preserves OBJ face order but omits UVs. Keep each corner's texture
+// coordinate separate at seams, keyed by the very same face passed to buildSkin.
+function skinUV() {
+  const uv = new Map(), tex = [];
+  let i = 0;
+  for (const line of obj.split('\n')) {
+    if (line.startsWith('vt ')) tex.push(line.trim().split(/\s+/).slice(1).map(Number));
+    if (line.startsWith('f ')) {
+      const face = faces[i++];
+      if (face.group === 'body') uv.set(face.ids,line.trim().split(/\s+/).slice(1).map(s => tex[Number(s.split('/')[1])-1]));
+    }
   }
+  return uv;
 }
-const eyeIds = ['l','r'].map(side => [...new Set(groups['helper-' + side + '-eye'].flat())]);
+
 const targets = new Map();
-async function profile(sex, age, build) {
-  const points = base.map(p => p.slice());
-  async function add(name, weight) {
+async function profile(male, age, weight) {
+  // All looks have the same ancestry mix, independent of the chosen skin.
+  const weights = macroWeights({ male, age, weight, height:.5, muscle:.5,
+    ethnic:{ african:1/3, asian:1/3, caucasian:1/3 } });
+  if (weight !== .5) weights.set('head/head-fat-' + (weight === 1 ? 'incr' : 'decr'), .8);
+  for (const name of weights.keys()) {
     if (!targets.has(name)) {
-      const file = await source('targets/' + name + '.target');
-      targets.set(name, file.split('\n').filter(l => /^\d/.test(l)).map(l => l.trim().split(/\s+/).map(Number)));
-    }
-    for (const [i,x,y,z] of targets.get(name)) {
-      points[i][0] += weight*x; points[i][1] += weight*y; points[i][2] += weight*z;
+      const path = name.startsWith('head/') ? name : 'macrodetails/' + name;
+      targets.set(name, parseTarget(await source('targets/' + path + '.target')));
     }
   }
-  // Constant equal mix for every appearance. MakeHuman's universal body target
-  // is a delta on the sex/age target, not a substitute for it.
-  for (const family of ['african','asian','caucasian']) await add('macrodetails/' + [family,sex,age].join('-'), 1/3);
-  await add('macrodetails/universal-' + sex + '-' + age + '-averagemuscle-' + build + 'weight', 1);
-  if (build !== 'average') await add('head/head-fat-' + (build === 'max' ? 'incr' : 'decr'), .8);
+  const points = mix(base, weights, name => targets.get(name));
+  // Average after summing, as LHD1 rounds half-steps to 0.05 mm.
   const eyes = eyeIds.map(ids => [0,1,2].map(k => ids.reduce((n,i) => n + points[i][k], 0) / ids.length));
   const centre = eyes[0].map((x,k) => (x + eyes[1][k])/2);
   return { eye:Math.abs(eyes[0][0]-centre[0])*100,
@@ -61,8 +65,8 @@ async function profile(sex, age, build) {
 }
 
 const shapes = [];
-for (const sex of ['male','female']) for (const age of ['young','old']) {
-  for (const build of ['average','min','max']) shapes.push(await profile(sex,age,build));
+for (const male of [true,false]) for (const age of [.5,1]) {
+  for (const weight of [.5,0,1]) shapes.push(await profile(male,age,weight));
 }
 
 // Cut the neck on the reference once. Never cut the individual shapes independently:
@@ -70,8 +74,8 @@ for (const sex of ['male','female']) for (const age of ['young','old']) {
 const ref = shapes[0].points;
 const inside = i => ref[i][1] > -140 && Math.abs(ref[i][0]) < 100;
 const full = [];
-for (const face of groups.body.filter(f => f.every(inside))) {
-  for (let i=2; i<face.length; i++) full.push(face[0],face[i-1],face[i]);
+for (const face of body.filter(f => f.every(inside))) {
+  for (const tri of triangles(face)) full.push(...tri);
 }
 const { MeshoptSimplifier } = createRequire(import.meta.url)('meshoptimizer/simplifier');
 await MeshoptSimplifier.ready;
@@ -101,5 +105,5 @@ for (const [tier,triangles] of [['desktop',full],['phone',simple]]) {
 
 if (process.argv.includes('--skin')) {
   const { buildSkin } = await import('./build-avatar-skin.mjs');
-  await buildSkin(ref,groups.body,uv);
+  await buildSkin(ref,body,skinUV());
 }

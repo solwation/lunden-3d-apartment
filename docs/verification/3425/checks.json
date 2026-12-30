@@ -1,0 +1,196 @@
+[
+  {
+    "check": "entered the name Liv",
+    "ok": true,
+    "detail": "Liv"
+  },
+  {
+    "check": "reference code",
+    "ok": true,
+    "detail": "045361100175"
+  },
+  {
+    "check": "look menu opens",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "starts in body view",
+    "ok": true,
+    "detail": "045361100175"
+  },
+  {
+    "check": "preview uses the saved look",
+    "ok": true,
+    "detail": "045361100175"
+  },
+  {
+    "check": "legacy build follows the player name",
+    "ok": true,
+    "detail": 2.0
+  },
+  {
+    "check": "paused",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "purple shirt before any input",
+    "ok": true,
+    "detail": [
+      122,
+      79,
+      176
+    ]
+  },
+  {
+    "check": "idle captures stopped",
+    "ok": true,
+    "detail": 12.8
+  },
+  {
+    "check": "body framing",
+    "ok": true,
+    "detail": 259.0222142537435
+  },
+  {
+    "check": "R",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "check": "Gamepad_RightShoulder",
+    "ok": true,
+    "detail": 2
+  },
+  {
+    "check": "Q",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "check": "Gamepad_LeftShoulder",
+    "ok": true,
+    "detail": 0
+  },
+  {
+    "check": "face view",
+    "ok": true,
+    "detail": "face"
+  },
+  {
+    "check": "portrait hidden for Liv",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "head close-up",
+    "ok": true,
+    "detail": [
+      259.0222142537435,
+      38.57777659098308
+    ]
+  },
+  {
+    "check": "one drag, one undo",
+    "ok": true,
+    "detail": [
+      "045361100175"
+    ]
+  },
+  {
+    "check": "reset changes the look",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "undo reset",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "undo random",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "gamepad undoes the entire drag",
+    "ok": true,
+    "detail": "045361100175"
+  },
+  {
+    "check": "random face",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "undo restores the reference",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "stick",
+    "ok": true,
+    "detail": 40.0
+  },
+  {
+    "check": "drag",
+    "ok": true,
+    "detail": 79.19999694824219
+  },
+  {
+    "check": "turn without rebuilding",
+    "ok": true,
+    "detail": 79.20001220703125
+  },
+  {
+    "check": "watch",
+    "ok": true,
+    "detail": "handL"
+  },
+  {
+    "check": "ring",
+    "ok": true,
+    "detail": "handR"
+  },
+  {
+    "check": "necklace",
+    "ok": true,
+    "detail": "bust"
+  },
+  {
+    "check": "glasses",
+    "ok": true,
+    "detail": "face"
+  },
+  {
+    "check": "shoes",
+    "ok": true,
+    "detail": "feet"
+  },
+  {
+    "check": "top",
+    "ok": true,
+    "detail": "body"
+  },
+  {
+    "check": "manual view stays",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "done keeps edits",
+    "ok": true,
+    "detail": "025361100175g2f20x3i8z56"
+  },
+  {
+    "check": "look menu opens",
+    "ok": true,
+    "detail": null
+  },
+  {
+    "check": "new visit clears history",
+    "ok": true,
+    "detail": null
+  }
+]

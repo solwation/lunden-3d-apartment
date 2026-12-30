@@ -4098,39 +4098,33 @@ function winerack(item) {
   for (const x of [-w / 2 + 0.04, w / 2 - 0.04]) { const eye = new THREE.Mesh(new THREE.TorusGeometry(0.01, 0.002, 6, 12), black); eye.position.set(x, h + 0.02, fz); g.add(eye); }
   const tilt = THREE.MathUtils.degToRad(item.tilt), things = [];
   const wire = 0.0025, baseX = 0.16, zb = fz + depth - 0.01, ringX = [0.1, -0.11]; // body ring, neck ring
-  // the bottle's outer radius `s` m up its axis: its glass lathe profile and any foil, cap or label cylinder there
+  // Before turning the bottle, local −X is the underside. Measure the actual
+  // surface (glass at the body, foil at the neck), including the room scale.
+  const probe = new THREE.Raycaster(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1, 0, 0));
   const radiusAt = (bottle, s) => {
-    let r = 0;
-    for (const m of bottle.children) {
-      const p = m.geometry.parameters, y0 = m.position.y;
-      if (p.points) {
-        for (let k = 1; k < p.points.length; k++) {
-          const a = p.points[k - 1], c = p.points[k];
-          if ((s - y0 - a.y) * (s - y0 - c.y) > 0 || a.y === c.y) continue;
-          r = Math.max(r, a.x + ((s - y0 - a.y) / (c.y - a.y)) * (c.x - a.x));
-        }
-      } else if (p.radiusTop !== undefined && Math.abs(s - y0) <= p.height / 2) {
-        r = Math.max(r, p.radiusBottom + ((s - y0 + p.height / 2) / p.height) * (p.radiusTop - p.radiusBottom));
-      }
-    }
-    return r;
+    probe.ray.origin.y = s;
+    const [hit] = probe.intersectObject(bottle);
+    if (!hit) throw Error('Missing wine rack contact for ' + bottle.name);
+    return -hit.point.x;
   };
   for (let i = 0; i < n; i++) {
     const y = 0.07 + (i * (h - 0.2)) / (n - 1);
     const bottleObj = buildWineBottle(i);
     const b = bottleObj.model;
+    b.updateMatrixWorld(true);
     // the bottle lies level in the cradle (#151), neck to −x; its body rests in the body ring, whose bottom sits on
     // the arm out from the frame (#1158: the rings are sized to the bottle and share its axis, so it no longer floats)
     const sAt = (x) => (baseX - x) / Math.cos(tilt);
-    const rBody = radiusAt(b, sAt(ringX[0])) + wire, armY = y - 0.045;
+    const radii = ringX.map(x => radiusAt(b, sAt(x)) + wire);
+    const rBody = radii[0], armY = y - 0.045;
     const axisY = armY + 0.003 + wire + rBody - Math.tan(tilt) * (baseX - ringX[0]); // the axis height at the base
     b.rotation.z = Math.PI / 2 - tilt;
     b.position.set(baseX, axisY, zb);
     g.add(b);
     // the cradle: an arm out from the frame under the body ring, and a half ring under the body and the neck
     bar(0.006, 0.006, depth, ringX[0], armY, fz + depth / 2);
-    for (const x of ringX) {
-      const r = radiusAt(b, sAt(x)) + wire;
+    for (const [k, x] of ringX.entries()) {
+      const r = radii[k];
       const ring = new THREE.Mesh(new THREE.TorusGeometry(r, wire, 6, 18, Math.PI), black);
       ring.rotation.set(0, Math.PI / 2, Math.PI);
       ring.position.set(x, axisY + Math.tan(tilt) * (baseX - x), zb);

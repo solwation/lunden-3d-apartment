@@ -110,8 +110,6 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
     cup.goHome(index);
     cup.setFill(1);
     cup.model.updateWorldMatrix(true, true);
-    // glTF has no back-side-only material. Preserve the ceramic inner surface.
-    cup.inner.material.side = THREE.DoubleSide;
     // The thin stain sits on opaque porcelain. Bake its sRGB mixture into a
     // lit surface so native exposure affects the residue along with the cup.
     const stain = cup.plain.color.clone().convertLinearToSRGB().lerp(

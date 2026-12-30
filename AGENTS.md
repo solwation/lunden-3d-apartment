@@ -41,16 +41,47 @@ The core is maintained in [dirigenten-och-orkestern](https://github.com/solwatio
 
 ## Realism Foundry 3D
 
+> **Shared models live in Realism Foundry 3D.** Every new reusable 3D model,
+> material, animal or person is built there first, never in this project, even if
+> only this project needs it. Before building or improving one, read
+> [One shared model per thing](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md#one-shared-model-per-thing).
+> Merge this project's version with the shared one and improve that. Never create
+> a parallel or simplified model. Then use the shared one here. Placing, motion,
+> sound, light, text, brands and data stay in this project.
+
 At startup, resume, before touching a shared asset and on a stable release notification,
 check [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
 and the latest official stable release. Review its provenance, code, license and host impact.
-Use one issue per update or reuse the pending adoption issue. Adopt compatible stable
-releases promptly after checks pass. Use the reviewed tag and Node 24 with Foundry's
+Use one issue per update or reuse the pending adoption issue.
+Compare the installed modules with the release’s models.json as described in DOWNSTREAM.md.
+Skip releases that change none of them. Adopt relevant compatible releases promptly after checks pass.
+Use the reviewed tag and Node 24 with Foundry's
 `tools/sync.js` and verify the host lock. For initial selection follow
 [UPSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/UPSTREAM.md).
-No module is installed yet. Pending adoptions are body shape and foot placement (#3428)
-and the mug (#3429). Retain private measurements, scene bindings, textures and gameplay
-in this host. Compare the avatar on stairs and slopes and the mug in the kitchen against
-the pre-import references. Run `node --test tools/{avatarbuild,avatarfootik,avatarbody}test.mjs`
-for the avatar and the cup checks for the mug, plus scoped browser and Windows checks.
-Record selected modules, adapters, commands and input versions here on adoption.
+Read the selections and SHA-256 hashes from `src/realism-foundry-3d/foundry.lock.json`.
+The first import uses v0.3.0 (`2ff78676fdfa09a243cc5191b5d408a29d7db64e`).
+From a trusted clone at the target release run `node tools/sync.js verify "$HOST"`,
+then `node tools/sync.js check "$HOST" "$tag"`. Follow DOWNSTREAM on exit 3.
+After updating, verify the entire snapshot including its MIT license again.
+Retain private measurements, scene bindings, textures and gameplay in this host.
+
+- `mannequin` (#3428) supplies `body-shape.js` and `foot-contact.js` to
+  `src/avatarbuild.js` and `src/avatarfootik.js`. Keep local `AVATAR_BODY_SHAPE`,
+  `AVATAR_BUILD`, `AVATAR_FOOT_IK`, skeleton and gait. Compare mirror, stairs and
+  slopes using the [offline Chromium check](docs/verification/3428/README.md).
+  Run `node --test tools/{avatarbuild,avatarfootik,avatarbody}test.mjs`,
+  `node tools/unreal-engine/avatar-contract.mjs --check` and
+  `node tools/unreal-engine/avatar-parts.mjs --check`. Check Windows if exports change.
+- For `mug` (#3429), trace `src/cups.js` and `tools/unreal-engine/export-coffee.js`.
+  Run `bash tools/build-mug.sh --check` and `node --test tools/mugtest.mjs`.
+  Repeat the kitchen views and offline checks in `docs/verification/3429/README.md`.
+- For `bottle` (#3438), trace `src/bottles.js`, `src/furniture.js` and
+  `tools/unreal-engine/export-home-things.js`. Run `node --test tools/bottlegeometrytest.mjs`,
+  `tools/bottletest.html` and the room, interaction and export checks in
+  `docs/verification/3438/README.md`.
+- `human` (#3440) supplies the offline hm08 reader, profile weights, mixing and
+  triangulation for `tools/build-avatar-heads.mjs`. Keep LHD1, the UV pass and
+  player data here. Check both resolutions and skin maps with
+  `NO_NETWORK=1 node tools/build-avatar-heads.mjs --skin --check` after populating
+  the [asset cache](models/ATTRIBUTION.md). Repeat the [mirror and editor checks](docs/verification/3440/README.md).
+  The full `people` runtime is still pending [Foundry #17](https://github.com/solwation/realism-foundry-3d/issues/17#issuecomment-8216711488).

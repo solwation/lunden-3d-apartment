@@ -230,6 +230,10 @@ src/cups.js            coffee cups (CUPS): the wall cabinet over the Moccamaster
                        with E on it; the jug is a Holdable (Jug): E on a standing cup pours, E on the hot plate puts it back;
                        a cup holds a Contents (drinks.js): milk and whisky pour in too (DRINKS.pour.cup); coffee + whisky =
                        `kask` ("koppen med kaffekask", sips count as stats.kask, #169);
+                       #3429: Foundry mug (32 segments, 4 mm wall). After syncing the mug module, regenerate
+                       src/foundry-mug.js with tools/build-mug.sh and verify with tools/build-mug.sh --check and
+                       node tools/mugtest.mjs (Node 24, Three.js r170). The bundle stays outside the locked snapshot.
+                       Local patterns, grip, liquid, stain and steam remain in cups.js. See docs/verification/3429.
                        patterns (#215, `DESIGNS`, CUPS.designs; `&cups=i,j,k`): opening the cabinet puts a cup of a new pattern on
                        every empty shelf spot (a spare from the pool, or the one put down longest ago past CUPS.maxOut); spare
                        cups are out of the scene (state 'spare'); a cup put back keeps its pattern; F: none out, three in

@@ -1,3 +1,4 @@
+import { solveFeet } from './realism-foundry-3d/foot-contact.js';
 import { AVATAR_FOOT_IK as K } from './config.js';
 
 // #2015: the feet follow the real ground. The gait (walkGait / groundMotion in avatar.js, avatarmotion.js) plans every foot on a flat floor at
@@ -26,6 +27,25 @@ export function slopePitch(heel, ankle, toe, len, share = K.heel / (K.heel + K.t
   return clamp(Math.atan2(d, len), -K.maxPitch, K.maxPitch);
 }
 
+// #3428: solve the terrain contribution separately from ankle height and
+// swing lift, both already in the gait. Sample each sole at its own floor
+// reference so the ground query cannot jump up a floor under a stair.
+const sole = { ankle: 0, heel: K.heel, toe: K.toe, maxRise: K.maxRise, maxDrop: K.maxDrop,
+  maxSlope: K.edgeSlope, flatness: K.lineTol };
+function support(w, yaw, root, scale, ground, ankleGround) {
+  const ref = ankleGround + K.edgeTol;
+  const [foot] = solveFeet({
+    feet: [{ ankle: [w[0], 0, w[1]], heading: yaw }], root, scale, options: sole,
+    ground: (x, z) => ground(x, z, ref),
+  }).feet;
+  // At a stair edge a toe can overhang the next tread. Keep the ankle's
+  // tread here, even when a majority of samples lands across the edge.
+  const height = root + foot.offset[1];
+  const rise = Math.tan(foot.pitch) * (K.heel + K.toe) * scale;
+  if (!foot.supported || Math.abs(height - ankleGround) > K.lineTol + K.lineShare * Math.abs(rise)) return null;
+  return { height, pitch: clamp(foot.pitch, -K.maxPitch, K.maxPitch) };
+}
+
 /**
  * Per frame, after the gait has planned `gt.feet` (figure frame, ankle [x, y, z]) and `gt.pitch` (toe-up rad):
  * raises / lowers each foot onto the ground under it and adds the ground's slope to the foot's pitch.
@@ -49,21 +69,26 @@ export function footGround(av, dt, gt, frame, floorY, sc, ground, enabled) {
       // The world height under the foot is smoothed, not the offset from the root: when the root itself steps (a stair under the player) a planted
       // foot keeps its world height, and a swinging foot rises onto the next tread inside its swing.
       // A swinging foot must clear what is ahead of it: it is lifted to the higher of the ground under its ankle and under its toe (a riser's top).
-      let gt0 = g;
-      if (Number.isFinite(g) && !av.gaitInfo?.contact[i]) {
-        const sn0 = Math.sin(frame[2]), c0 = Math.cos(frame[2]), d = K.toe * sc, gToe = ground(w[0] + sn0 * d, w[1] + c0 * d, floorY + K.reach);
-        if (Number.isFinite(gToe) && gToe > g) gt0 = gToe;
+      if (!Number.isFinite(g)) {
+        // A missing tread must not hold one foot at its last height while the
+        // root and the other foot still have support.
+        s.off[i] *= Math.exp(-K.ease * dt);
+        s.pitch[i] *= Math.exp(-K.ease * dt);
+        s.sm[i] = NaN;
+        continue;
       }
-      if (Number.isFinite(gt0)) s.sm[i] = Number.isFinite(s.sm[i]) && s.weight > 0.01 ? smooth(s.sm[i], gt0, dt, av.gaitInfo?.contact[i] ? K.rateStance : K.rate) : gt0;
+      const surface = support(w, frame[2], floorY, sc, ground, g);
+      let gt0 = surface ? surface.height : g;
+      if (!av.gaitInfo?.contact[i]) {
+        const sn0 = Math.sin(frame[2]), c0 = Math.cos(frame[2]), d = K.toe * sc, gToe = ground(w[0] + sn0 * d, w[1] + c0 * d, floorY + K.reach);
+        if (Number.isFinite(gToe) && gToe > gt0) gt0 = gToe;
+      }
+      s.sm[i] = Number.isFinite(s.sm[i]) && s.weight > 0.01 ? smooth(s.sm[i], gt0, dt, av.gaitInfo?.contact[i] ? K.rateStance : K.rate) : gt0;
       // #2208: a planted sole cannot lag BELOW a newly reached tread. The exponential filter leaves ~5.6 cm of an
       // 18 cm rise after one 60 Hz frame (rateStance=70). Keep easing down/swinging, but bound support by the live ground.
-      if (av.gaitInfo?.contact[i] && Number.isFinite(g)) s.sm[i] = Math.max(s.sm[i], g);
-      s.off[i] = Number.isFinite(s.sm[i]) ? clamp((s.sm[i] - floorY) / sc, -K.maxDrop, K.maxRise) * s.weight : 0;
-      // the sole's slope: ground under the heel and the toe along the foot's own direction
-      const c = Math.cos(frame[2]), sn = Math.sin(frame[2]), hz = -K.heel * sc, tz = K.toe * sc;
-      const ref = (Number.isFinite(g) ? g : floorY) + K.edgeTol;
-      const hh = ground(w[0] + sn * hz, w[1] + c * hz, ref), th = ground(w[0] + sn * tz, w[1] + c * tz, ref);
-      s.pitch[i] = smooth(s.pitch[i], slopePitch(hh, g, th, (K.heel + K.toe) * sc) * s.weight, dt, K.rate);
+      if (av.gaitInfo?.contact[i]) s.sm[i] = Math.max(s.sm[i], g);
+      s.off[i] = clamp((s.sm[i] - floorY) / sc, -K.maxDrop, K.maxRise) * s.weight;
+      s.pitch[i] = smooth(s.pitch[i], (surface ? surface.pitch : 0) * s.weight, dt, K.rate);
     }
   }
   s.active = s.weight > 0.01 || Math.abs(s.off[0]) > 0.002 || Math.abs(s.off[1]) > 0.002;

@@ -96,7 +96,7 @@ The check marks on the task note use DejaVu Sans Bold (https://dejavu-fonts.gith
 other players' names (#3081) is drawn with a copy renamed "Lunden Heart", in which one character shows the heart's glyph.
 
 \`\`\`text
-${read('tools/unreal-engine/ui-art/fonts/DejaVu-LICENSE.txt')}
+${read('tools/unreal-engine/ui-art/fonts/DejaVu-LICENSE.txt').replace(/[ \t]+$/gm, '')}
 \`\`\`
 
 ## Inventory icons: Twemoji (CC BY 4.0)

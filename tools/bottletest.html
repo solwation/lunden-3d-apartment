@@ -10,7 +10,7 @@
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const f = document.createElement('iframe');
-f.width = 480; f.height = 300; f.src = '../index.html?test';
+f.width = 480; f.height = 300; f.src = '../index.html?test=lazy';
 document.body.append(f);
 
 f.onload = async () => {
@@ -46,10 +46,10 @@ f.onload = async () => {
   );
 
   // 2. Wine and Champagne bottles count and specific products
-  const rackBottles = things.filter(t => t.kind === 'wine' || t.kind === 'champagne');
+  const rackBottles = things.filter(t => t.backTarget?.name === 'vinhyllan'); // exclude the separate roof picnic
   pass &= check(rackBottles.length === 8, `8 bottles in wine rack (got ${rackBottles.length})`);
 
-  const champagnes = things.filter(t => t.kind === 'champagne');
+  const champagnes = rackBottles.filter(t => t.kind === 'champagne');
   pass &= check(champagnes.length === 2, `2 champagne bottles present (got ${champagnes.length})`);
   const champNames = champagnes.map(t => t.name);
   pass &= check(
@@ -57,7 +57,7 @@ f.onload = async () => {
     `champagne brands verified: ${champNames.join(', ')}`
   );
 
-  const wines = things.filter(t => t.kind === 'wine');
+  const wines = rackBottles.filter(t => t.kind === 'wine');
   pass &= check(wines.length === 6, `6 wine bottles present (got ${wines.length})`);
   const wineNames = wines.map(t => t.name);
   pass &= check(

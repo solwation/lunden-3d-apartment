@@ -1,11 +1,11 @@
-# Kroppsform och fotplacering före Foundry (#3428)
+# Kroppsform och fotplacering med Foundry (#3428)
 
 Referensen gäller `ff5e2b96860ae31887e1ddf248a63b4545525893`, den 29 december 2026.
 [Foundry #7](https://github.com/solwation/realism-foundry-3d/issues/7) beskriver ett
-fristående recept med syntetiska data. Senaste granskade stabila utgåvan
+fristående recept med syntetiska data. Den då aktuella utgåvan
 [v0.2.0](https://github.com/solwation/realism-foundry-3d/releases/tag/v0.2.0)
-(`ec99be162e3c2418ac91e42f9120cd5b305aa876`) har ännu ingen sådan modul.
-Ingen import, låsfil eller efterbild finns för den här ändringen.
+(`ec99be162e3c2418ac91e42f9120cd5b305aa876`) saknade en sådan modul.
+Nedan följer först den ursprungliga referensen, sedan jämförelsen med v0.3.0.
 
 ## Källor och gränser
 
@@ -53,7 +53,7 @@ Värdena nedan är provförslag, inte ett fastställt API.
    Prova bortfall av stöd och avstängning. Anpassningen ska tona ut.
    För över bara filtertillståndet till nästa bildruta.
 
-## Upprepa före och efter lokalt
+## Ursprunglig referens
 
 Node 24, lokal Three.js 0.170.0, Playwright med Chromium. Servern ska bara lyssna på
 loopback och peka på den aktuella arbetskopian. Stoppa den efter provet.
@@ -86,28 +86,66 @@ tools/browsertest.sh node tools/avatar3428browser.cjs http://127.0.0.1:8428 /tmp
   via fotbenen. Avvikelsen var under 0,001 mm på steget och −0,99 mm i backen.
   Det är fyra kontrollpunkter per vy, inte en mätning av hela skons yta.
 
-## När en stabil modul har släppts
+## Införd 30 december 2026
 
-1. Följ [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md).
-   Kontrollera senaste officiella stabila release, erbjudna moduler, MIT-ursprung,
-   `tools/sync.js`, webbläsarstöd och övergångsregler. Välj bara nödvändiga
-   moduler. I en ren separat värdkopia utan tidigare låsfil, använd
-   [första installationen](https://github.com/solwation/realism-foundry-3d/blob/main/UPSTREAM.md).
-   Kör från Foundry med absolut värdsökväg och den granskade taggen och modulnamnet.
-   `node tools/sync.js update "$HOST" "$tag" "$module"`, sedan
-   `node tools/sync.js verify "$HOST"` och `node tools/sync.js check "$HOST" "$tag"`.
-   Granska hela `src/realism-foundry-3d/`, inklusive LICENSE och foundry.lock.json.
-2. Behåll publika funktioner i värdens två JS-moduler som adaptrar.
-   Översätt sparat steg 0–8 till `avatarBuildWidth(look) - 1` med mittpunkt 4,
-   ändpunkter −0,14 och +0,16 och äldre steg 2/4/6. Mappa vikter och ben lokalt.
-   Behåll materialets uniforms, cachehantering, uppdateringsordning och ledavstånd.
-   Fotadaptern ska behålla per-figur-filter, aktuella markfrågor och begränsning av räckvidd.
-3. Kör om ovanstående prov och jämför samma kameror, numeriska värden och poser.
-   Kontrollera även spegel och gång på dator och telefon. Windows läser
-   `avatarbuild.js` i `tools/unreal-engine/avatar-parts.mjs` och
-   `AVATAR_FOOT_IK` i `avatar-contract.mjs`. Jämför exporter, morfvikter och
-   fotkontakter i Windows om utfallet ändras. Den publika promenaden saknar
-   motsvarande figur och ska inte ta emot modulen, figurbilder eller persondata.
-4. Redovisa godkänd tagg, SHA, låsfil och resultat före integration. Vid avvikelse
-   behåll nuvarande implementation. Efter integration återställs hela värdändringen
-   som en enhet vid behov.
+[Foundry v0.3.0](https://github.com/solwation/realism-foundry-3d/releases/tag/v0.3.0)
+(`2ff78676fdfa09a243cc5191b5d408a29d7db64e`) innehåller den självständiga implementationen
+enligt [PROVENANCE](https://github.com/solwation/realism-foundry-3d/blob/v0.3.0/PROVENANCE.md).
+Modulen `mannequin` togs in med [MIT-licens](../../../src/realism-foundry-3d/LICENSE)
+och [låsfil](../../../src/realism-foundry-3d/foundry.lock.json). I en separat, granskad
+Foundry-kopia på den taggen användes följande med värdens absoluta sökväg i HOST.
+
+```sh
+node tools/sync.js update "$HOST" v0.3.0 mannequin
+node tools/sync.js verify "$HOST"
+node tools/sync.js check "$HOST" v0.3.0
+```
+
+Båda kontrollerna bekräftade tagg och SHA. Vid senare uppdateringar ska hela urvalet
+i låsfilen bevaras, även muggen när #3429 införts. Följ
+[DOWNSTREAM](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
+och [AGENTS.md](../../../AGENTS.md). Vid återgång återställ adaptrarna tillsammans
+och återskapa hela det önskade modulurvalet med synkverktyget.
+
+- `src/avatarbuild.js` ger `shapeVertex` enhetsradier, full bålvikt och
+  `avatarBuildWidth(look) - 1` (−0,14 till +0,16, noll vid steg 4). För varje
+  av fyra höjder läggs tillväxten till profilens grundmått. Den lokala riggen
+  behåller linjär interpolering, lemmar, benvikter och främre former. Shaderns
+  avtagande huvudvikt använder nu ett minus en stigande smoothstep.
+- `src/avatarfootik.js` låter `solveFeet` mäta fem punkter per sula med
+  `ankle: 0` eftersom gångcykeln redan innehåller fotledens höjd. Om tån
+  når över en kant styr fotledens trappsteg. När markstödet under bara en fot
+  försvinner tonar nu höjd och vinkel ut för den foten. Figuren behåller sitt
+  eget filter, tålyft, våningsval och höft- och benstyrning.
+
+## Jämförelse mot 1ff3a1538
+
+Kör kommandona för referensen med dagens `tools/avatar3428browser.cjs` mot
+respektive källa och olika utdatakataloger. I detta prov serverades samma
+arbetskopia med de båda avatarfilerna från `1ff3a1538` i första körningen.
+Samma frö för blinkningar och handrörelser gav fem byteidentiska PNG-par.
+Endast efterbilderna sparas här.
+
+| Vy | Utfall |
+|---|---|
+| [Tre kroppsformer](build.png) | Tydligt skilda midjor vid steg 0, 4 och 8. [36 CPU/GPU-bredder](width.json) avvek högst 2,76 × 10⁻⁸ m. |
+| [Trappsteg](step.png) | En sko på varje nivå. Häl och tå inom 0,001 mm. |
+| [Lutning](ramp.png) | Båda sulorna följde planet. [Mätpunkterna](gaps.json) låg 0,99 mm under planet, som före bytet. |
+| [Spegel](mirror.png) och [mobil](mirror-phone.png) | Hela figuren syns. Vid byte från steg 0 till 8 gick midjans breddfaktor minus ett från −0,214 till +0,116. |
+
+I båda Chromium-lägena gick figuren 180 bildrutor uppför y = 0,2 z i 0,9 m/s.
+Efter inledningen mättes 62 respektive 50 stödvärden per fot med största
+vinkelfel 6,51 × 10⁻⁸ rad mot atan(0,2). Provet använder spegelns `AvatarPreview`
+och figurens gång lokalt med avskuren extern trafik. Mobil är emulerad pekskärm
+390 × 844 i Chromium. Hela spelvärlden och fysisk telefon ingår inte.
+
+34 av 34 Node-prov gick igenom med samma gränser i trappan som ovan. Nya fall
+täcker båda profilerna över alla nio steg, förlorat markstöd, överhäng och en
+vriden figur i skala 0,8 på ramp med en smal upphöjning under sulan.
+
+`node tools/unreal-engine/avatar-contract.mjs --check` och
+`node tools/unreal-engine/avatar-parts.mjs --check` bekräftade oförändrade
+Windows-underlag (710 strålar, 103 delar, 809 utseenden). Windows kördes inte.
+Fotlogiken i Windows behöver jämföras vid kant och förlorat stöd i #3097.
+Den publika promenaden saknar motsvarande figur och får inga spelmoduler,
+figurbilder eller personuppgifter härifrån.

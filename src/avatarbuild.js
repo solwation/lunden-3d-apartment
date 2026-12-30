@@ -12,6 +12,7 @@
 // codes keep their slider step (the same gain), so an old build draws as its nearest equivalent. Pure helpers here (no three.js,
 // headless-testable: tools/avatarbuildtest.mjs; numbers: AVATAR_BODY_SHAPE in config.js). CPU raycasts see the bones' spread
 // but not the shader's offsets (as with #2108's breathing); the head boxes are independent of the build (rifleBoxPose).
+import { bodyShape as profile, shapeVertex } from './realism-foundry-3d/body-shape.js';
 import { AVATAR_BODY_SHAPE as S, avatarBuildWidth } from './config.js';
 
 const HIP_Y = 0.9, SHOULDER_X = 0.2, THIGH_X = 0.085; // olof.js's bind pose (HIP, SH[0], the thigh bones' x)
@@ -28,14 +29,24 @@ export const isFemaleLook = (look) => (Number(look?.gender ?? look?.figure) || 0
 /** The look's signed build gain: avatarBuildWidth − 1 (−0.14 slim … 0 medium … +0.16 heavy; old seeded builds −0.07 / 0 / +0.08). */
 export const buildGain = (look) => avatarBuildWidth(look) - 1;
 
+// #3428: the local base proportions are additive. Measure Foundry’s signed growth
+// on unit radii at each bind-pose knot. Keep the rig’s linear interpolation between
+// knots (also baked into the Windows morphs), rather than replacing it with a spline.
+// Only sample when choosing a look, never per vertex or animation frame.
+const profiles = [S.male, S.female].map(G => profile({
+  trunk: S.knots.map((y, i) => ({ y, width: G.x[i][1], depth: G.z[i][1] })),
+}));
+
 /** The look's body shape: { g, female, x[4], z[4] (trunk gains at AVATAR_BODY_SHAPE.knots), belly, bust (m forward),
  * limb[4] (upper arm, forearm, thigh, calf gains), spread { shoulder, hip, hand } (joint x factors) }. */
 export function bodyShape(look) {
   const g = buildGain(look), female = isFemaleLook(look), G = female ? S.female : S.male;
-  const amp = ([base, slim, heavy]) => base + (g < 0 ? slim : heavy) * g, lin1 = ([base, slope]) => base + slope * g;
+  const amp = ([base, slim, heavy]) => base + (g < 0 ? slim : heavy) * g;
+  const rows = S.knots.map(y => shapeVertex(profiles[+female], g, [1, y, 1], [1, 0, 0], [1, 0, 0]));
   return {
     g, female,
-    x: G.x.map(lin1), z: G.z.map(lin1),
+    x: rows.map(([x], i) => G.x[i][0] + (x - 1)),
+    z: rows.map((row, i) => G.z[i][0] + (row[2] - 1)),
     belly: amp(G.bellyAmp), bust: amp(G.bustAmp),
     limb: G.limb.map((k) => k * g),
     spread: { shoulder: 1 + amp(G.spread.shoulder), hip: 1 + amp(G.spread.hip), hand: 1 + amp(G.spread.hand) },
@@ -125,7 +136,7 @@ export function buildGLSL() {
 #ifdef USE_SKINNING
 if (uBodyBump.z > 0.5) { // #2141: the body build's shape (src/avatarbuild.js)
   vec3 bq = transformed; float ty = bq.y - ${f(HIP_Y)};
-  float wTrunk = dot(skinWeight, ${range(BONE.trunk)}) + smoothstep(${f(S.headBelow[0])}, ${f(S.headBelow[1])}, ty) * dot(skinWeight, ${range(BONE.head)});
+  float wTrunk = dot(skinWeight, ${range(BONE.trunk)}) + (1.0 - smoothstep(${f(S.headBelow[1])}, ${f(S.headBelow[0])}, ty)) * dot(skinWeight, ${range(BONE.head)});
   float wUp = dot(skinWeight, ${range(BONE.upper)}), wFo = dot(skinWeight, ${range(BONE.fore)});
   float wTh = dot(skinWeight, ${range(BONE.thigh)}), wCa = dot(skinWeight, ${range(BONE.calf)});
   float fadeN = 1.0 - smoothstep(${f(S.fade[0])}, ${f(S.fade[1])}, ty);

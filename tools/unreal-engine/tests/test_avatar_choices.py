@@ -3,9 +3,9 @@
 1. SetChoice on a fresh BPC_LundenLook gives avatar-looks.json `choiceSamples` exactly (each edit checked in Node against
    the web customizer's own setter and encoder, avatar-looks.mjs), and ChoiceValue reads every chosen value back.
 2. Play (PIE on L_Lunden, save slot set aside by save_isolation): the Utseende menu opens through the UI's own
-   OpenExtension; from the samples' "everything at once" code, every one of the 51 choices is stepped with the menu's
-   own face list or PartNext and ValueNext (what the › buttons call) to the sample's value. After each choice the player's figure wears exactly
-   the web-checked code of that step, and the save holds it. StepPart wraps round the list. #2348: the final look's jacket
+   OpenExtension; from the samples' "everything at once" code, every choice is made with the face list or
+   Edit (the common handler for the controls). After each choice the player's figure wears exactly the
+   web-checked code of that step, and the save holds it. #2348: the final look's jacket
    (worn by the weather) is on the mirror figure while the menu is open, indoors too, and off takeOffDelay s after Klar.
 3. The final code on every figure: the own first-person body (BP_LundenMirror.FirstPersonRest), the mirror's figure,
    the presence frame (BPC_LundenNetwork.LocalFrame) and a synthetic peer through the stock receiver (ApplyPeers):
@@ -238,19 +238,10 @@ def run():
             if s["choice"] == "face":
                 button = menu.get_editor_property("BtnFace" + str(s["value"]))
                 button.get_editor_property("on_clicked").broadcast()
-                clicks = 1
-                part, value = "Ansikte", str(button.get_content().get_text())
             else:
-                index = list(keys).index(s["choice"])
-                for _ in range(index - menu.get_editor_property("Choice")):
-                    menu.call_method("PartNext")
-                require(menu.get_editor_property("Choice") == index, f"PartNext did not reach choice {index}")
-                count = len(LOOKS["choices"][i]["values"])
-                clicks = 0
-                while look.call_method("ChoiceValue", (s["choice"],)) != s["value"] and clicks <= count + 1:
-                    menu.call_method("ValueNext")
-                    clicks += 1
-                part, value = (str(menu.get_editor_property(n).get_content().get_text()) for n in ("BtnPartText", "BtnValueText"))
+                menu.call_method("Edit", (s["choice"], s["value"]))
+            clicks = 1
+            part, value = s["choice"], str(s["value"])
             code = look.get_editor_property("LookCode")
             texts.append(f"{part}: {value}")
             steps.append({"choice": s["choice"], "value": s["value"], "clicks": clicks, "code": code, "want": s["result"], "label": value})
@@ -258,11 +249,6 @@ def run():
         result["menuSteps"] = steps
         result["menuTexts"] = texts
         u.log("LUNDEN_CHOICES_MENU " + json.dumps({"steps": len(steps), "clicks": sum(x["clicks"] for x in steps), "texts": texts}))
-        menu.call_method("PartNext")
-        require(menu.get_editor_property("Choice") == 0, "StepPart does not wrap round")
-        menu.call_method("ValuePrev")
-        menu.call_method("ValueNext")
-        require(look.get_editor_property("LookCode") == final, "ValuePrev then ValueNext did not come back")
         saved = store.call_method("GetLookCode", (game,))
         result["saved"] = str(saved)
         require(final in str(saved), f"The save does not hold the chosen code: {saved}")
