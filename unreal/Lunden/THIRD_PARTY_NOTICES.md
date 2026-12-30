@@ -606,7 +606,9 @@ Bygget läser datafilerna direkt. Ingen programkod från MakeHuman eller personm
 Sedan #3440 läser och blandar [Foundrys human.ts](https://github.com/solwation/lunden-3d-apartment/blob/main/src/realism-foundry-3d/human.ts)
 grundformen och målformerna och delar ytorna i trianglar. Koden är
 [MIT-licensierad](https://github.com/solwation/lunden-3d-apartment/blob/main/src/realism-foundry-3d/LICENSE). [Leveransprovet](https://github.com/solwation/lunden-3d-apartment/blob/main/docs/verification/3440/README.md)
-visar vilka delar som används i bygget.
+visar vilka delar som används i bygget. Sedan [#3450](https://github.com/solwation/lunden-3d-apartment/blob/main/docs/verification/3450/README.md)
+hanterar `humanBuilder` också målformernas sökvägar, vikter och cache i minnet.
+Lunden väljer proportionerna och läser de låsta filerna.
 
 #### Huddetaljer på avatarhuvuden
 

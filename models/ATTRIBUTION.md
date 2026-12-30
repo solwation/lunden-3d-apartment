@@ -1,5 +1,9 @@
 # 3D Model Attributions
 
+The Windows package's notices quote this file. After editing it (or `music/CREDITS.md`,
+the font licences or `data/elevation.json`) run `node tools/unreal-engine/notices.mjs`
+and commit `unreal/Lunden/THIRD_PARTY_NOTICES.md` with the change (#3442, #3458).
+
 These are project-authored exports unless a row states otherwise. The original
 migration issue numbers describe provenance, not a general rendering, loading or
 memory improvement. Current consumers may retain procedural fallbacks and apply
