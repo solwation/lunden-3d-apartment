@@ -138,8 +138,9 @@ def build_results(bp):
     fabric = g.fork(cancel, 760)
     exact = string_eq(fabric, argument, "tyg")
     with_name = fabric.pure(S + "StartsWith", SourceString=argument, InPrefix="tyg ")
-    other = fabric.branch(fabric.op("BooleanOR", A=exact, B=with_name))
-    color = fabric.pure(S + "RightChop", SourceString=argument, Count=3)
+    bed = fabric.pure(S + "StartsWith", SourceString=argument, InPrefix="säng")
+    other = fabric.branch(fabric.op("BooleanOR", A=bed, B=fabric.op("BooleanOR", A=exact, B=with_name)))
+    color = fabric.op("SelectString", A=argument, B=fabric.pure(S + "RightChop", SourceString=argument, Count=3), bPickA=bed)
     textile, _, _ = fabric.loop(fabric.get("Receivers"))
     fabric.branch(fabric.pure(K + "IsValid", Object=remote(fabric, textile, "FabricActor")))
     fabric.run(ME + "SelectFabric", target=textile, Input=color)
@@ -158,7 +159,7 @@ def build_results(bp):
         y += 320
     help_text = c.fork(nxt, y)
     help_text.run(ME + "Notice", Text="Använd E för att välja eller placera. Använd vrid för att vrida, återställ för "
-                  "originalplatsen, tyg för tyget på en matta eller möbel eller avbryt för att lämna förhandsvisningen.")
+                  "originalplatsen, säng för loftsäng, tyg för tygval eller avbryt för att lämna förhandsvisningen.")
     idle = g.fork(rest, y + 260)
     empty = idle.branch(network.empty(idle, argument))
     idle.run(ME + "Notice", Text="Möblering är låst.")

@@ -79,7 +79,7 @@ def build(bp):
     thing = g.pure(H + ":TopThing", target=hand, result="Thing", Index=index)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
     # A peer's hand hides the local replica. Never rewrite its stale pose.
-    g.branch(g.op("Not_PreBool", A=g.get("bHidden", "/Script/Engine.Actor", thing)))
+    g.branch(g.pure("Actor:GetActorEnableCollision", target=thing))
     rel = g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=thing), RelativeTo=g.get("DeskFrame"))
     point = pp.out(g.node_of("KismetMathLibrary:BreakTransform", InTransform=rel), "Location")
     v, lo, hi = (g.node_of("KismetMathLibrary:BreakVector", InVec=value)
