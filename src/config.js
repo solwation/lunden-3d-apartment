@@ -7207,35 +7207,24 @@ export const NEST = {
 // year. Its default spot (#591, the user: "hörnet till höger om vitrinskåpet") is the NW corner: seen from the doorway
 // the BESTÅ hangs on the right-hand (west) wall and this is the corner to its right, nearer the doorway — the armchair
 // corner, so the armchair, the stool, the floor lamp and the tray table are hidden while the tree stands there. The spot
-// (*guess*) keeps the crown (r 0.55) 5–8 cm off the west wall (x 0.20) and the passage wall (z 7.80), clear of the BESTÅ
-// (z ≥ 9.95) and ~0.8 m west of the doorway (x 2.15–3.25), the presents facing the room (SE). Height: RH 3.0 m in the living room (bofakta) → the star's tip
-// ~2.8 m up, ~0.2 m under the ceiling. Every size, colour and count below is a visual *guess* (no reference): a
-// Nordmann fir about 2.2 m with a crown ~1.1 m across, a red enamel stand on a white felt skirt, warm-white LED string
-// lights that shimmer softly, red / gold / silver baubles, a gold bead garland, a gold star and a few presents.
+// (*guess*) keeps the crown at the west wall (x 0.20) and the passage wall (z 7.80), clear of the BESTÅ
+// (z ≥ 9.95) and of the doorway (x 2.15–3.25), the presents facing the room (SE). Height: RH 3.0 m in the living room
+// (bofakta) → the star's tip ~2.7 m up. Every size, colour and count is a visual *guess* (no reference).
 export const XMAS_TREE = {
   season: { from: [12, 1], to: [1, 6] },
-  stand: { r0: 0.2, r1: 0.15, h: 0.17, color: 0x8e1b1f }, // julgransfot (*guess*)
-  skirt: { r: 0.5, h: 0.012, color: 0xf2efe8, border: 0xa3222a }, // felt mat round the foot (*guess*)
-  trunk: { r: 0.04, h: 0.45, color: 0x5a3f2b },
-  // the crown: from `bottom` to `top` over the floor, `r` = its radius at the bottom whorl; `tiers` whorls of serrated
-  // skirts + `sprigs` branch tips on its surface (one merged mesh, vertex colours `greens`). `taper` = the profile's
-  // exponent (< 1 = a fuller upper half); `fluff` (#1217 "fluffigare"): each whorl `overlap` × the tier spacing tall,
-  // a dark inner body `core` × r wide, sprig fans `fan` wide, ± `noise`/2 brightness jitter per vertex
-  crown: { bottom: 0.3, top: 2.5, r: 0.55, tiers: 15, sprigs: 720, taper: 0.82, greens: [0x1d4529, 0x24532f, 0x2c6237, 0x1a3d26, 0x335f3a],
-    fluff: { overlap: 2.9, core: 0.72, fan: 0.7, noise: 0.22 } },
-  star: { size: 0.115, inner: 0.47, depth: 0.025, color: 0xe8b83e, glow: 0xffd27a, halo: 0.42, haloOn: 0.55 },
-  // LED string: `n` bulbs on a spiral of `turns` turns; `twinkle` = how far each one dims (0–1) at `speed` rad/s (±50 %
-  // per bulb), `wave` = a slow brightening that runs up the tree; halos = additive point sprites `halo` m across
-  lights: { n: 160, turns: 8, bulb: 0.011, halo: 0.1, haloOn: 0.9, colors: [0xffd08a, 0xffc879, 0xffdca6], twinkle: 0.55, speed: 2.2, wave: 0.18 },
-  baubles: { n: 54, r: [0.028, 0.045], colors: [0xb0142a, 0xc9a13a, 0xd7dadf, 0x7e0f1c, 0xb0142a, 0xc9a13a] },
-  garland: { turns: 4.5, r: 0.007, color: 0xd9ad45, sag: 0.05 },
-  gifts: [ // presents under the tree on its room side: [x, z, w, d, h, paper, ribbon], local metres, +z = facing
-    [0.22, 0.42, 0.26, 0.2, 0.16, 0xb3242c, 0xe8c25a], [-0.18, 0.46, 0.22, 0.22, 0.2, 0x2a5b3e, 0xd94040],
-    [0.0, 0.62, 0.3, 0.16, 0.11, 0xe9e3d3, 0xb3242c], [-0.42, 0.18, 0.18, 0.18, 0.13, 0x274a7a, 0xe8c25a],
-  ],
+  // Foundry's shared winter tree (#3444): `size` × its own 2.22 m; `seed` = the one whose twigs reach least towards the two
+  // corner walls (tools/xmastreetest.mjs); `forward` = moved that far out along the facing, so
+  // the outermost tips only brush the walls; `satin` baubles keep their colours without a mirror environment
+  tree: { size: 1.2, seed: 160, finish: 'satin', forward: 0.12 },
+  // the crown's envelope over the floor (measured on that tree): decides which furniture is under it (christmas.js)
+  crown: { bottom: 0.45, top: 2.42, r: 0.72, tip: 0.15 }, // `r` at the lowest branches, narrowing evenly to `tip`; the longest twigs reach further
+  star: { size: 0.112, glow: 0xffd27a, halo: 0.42, haloOn: 0.55 }, // size = the shared star's reach at that scale
+  // the halos round the bulbs: `twinkle` = how far each one dims (0–1) at `speed` rad/s (±50 % per bulb), `wave` = a slow
+  // brightening that runs up the tree; additive point sprites `halo` m across; `rest` = the bulbs' own glow when still
+  lights: { halo: 0.1, haloOn: 0.9, colors: [0xffd08a, 0xffc879, 0xffdca6], twinkle: 0.55, speed: 2.2, wave: 0.18, rest: 2.4 },
   footprint: 0.42, // collision half-width (m): the crown's lower branches can be brushed, not walked through
   light: { intensity: 0.9, range: 4, color: 0xffc98a }, // its pool light (one anchor `ahead` m in front of the tree)
-  ahead: 0.55, anchorY: 1.2,
+  ahead: 0.85, anchorY: 1.2, // just outside the twigs (0.55 lay among them and burnt a green spot, #3444)
 };
 
 export const FURNITURE = [

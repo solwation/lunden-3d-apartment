@@ -79,6 +79,11 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   `tools/unreal-engine/export-home-things.js`. Run `node --test tools/bottlegeometrytest.mjs`,
   `tools/bottletest.html` and the room, interaction and export checks in
   `docs/verification/3438/README.md`.
+- For `winter` (#3444), trace `src/xmastree.js`, `src/christmas.js` and
+  `tools/unreal-engine/export-instances.js`. Run `bash tools/build-winter.sh`, then
+  `node --test tools/xmastreetest.mjs` and `tools/christmastest.html`. If the crown changed,
+  choose a new `XMAS_TREE.tree.seed` that clears the walls and repeat the
+  [room views](docs/verification/3444/README.md). Halos, lamp, season and placement stay here.
 - `human` (#3440) supplies the offline hm08 reader, profile weights, mixing and
   triangulation for `tools/build-avatar-heads.mjs`. Keep LHD1, the UV pass and
   player data here. Check both resolutions and skin maps with
