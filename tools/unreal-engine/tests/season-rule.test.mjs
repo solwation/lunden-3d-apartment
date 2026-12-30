@@ -78,7 +78,12 @@ if (i > 0) {
   const dir = path.resolve(process.argv[i + 1]), buf = fs.readFileSync(path.join(dir, 'l1007.glb'));
   const json = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString('utf8'));
   const seasonal = json.nodes.filter((n) => n.extras?.seasonal);
-  const groups = { christmas: ['xmastree'], outsideChristmas: ['armchair', 'floorlamp', 'ottoman', 'randerstable'] };
+  // #2595: the tray table also carries a loose book (christmasCoverage.loose).
+  const groups = { christmas: ['xmastree'], outsideChristmas: ['armchair', 'book', 'floorlamp', 'ottoman', 'randerstable'] };
+  const book = seasonal.find(n => n.extras.source === 'src/config.js#BOOK');
+  const tray = seasonal.find(n => n.name.startsWith('furn_randerstable_'));
+  ok(book && tray && JSON.stringify(book.extras.seasonal) === JSON.stringify(tray.extras.seasonal),
+    'the loose book and the tray table share the same visibility dates');
   for (const [group, types] of Object.entries(groups)) {
     const actual = seasonal.filter(n => n.extras.seasonal.what === group).map(n => n.name.split('_')[1]).sort();
     ok(JSON.stringify(actual) === JSON.stringify(types), `${group}: web default corner, exported ${actual.join(', ')}`);

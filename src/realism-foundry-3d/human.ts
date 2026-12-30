@@ -91,6 +91,44 @@ export function mix(vertices: readonly Point[], weights: ReadonlyMap<string, num
   return out
 }
 
+/**
+ * Offline builder for one base and target set. Loader and cache keys are paths
+ * below targets/ without .target, including macrodetails/ for body targets.
+ * Each call returns fresh positions in the base's units and original order.
+ * Use base.faces and the original skeleton and weights with them directly.
+ */
+export function humanBuilder(base: BaseMesh, loadTarget: (path: string) => Target | Promise<Target>, cache = new Map<string, Target>()) {
+  const pending = new Map<string, Promise<Target>>()
+  async function load(path: string) {
+    if (path.split('/').some(part => !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(part))) throw RangeError('Invalid target path: ' + path)
+    if (cache.has(path)) return
+    let request = pending.get(path)
+    if (!request) {
+      request = Promise.resolve(loadTarget(path))
+      pending.set(path, request)
+    }
+    try {
+      cache.set(path, await request)
+    } finally {
+      pending.delete(path)
+    }
+  }
+
+  return async (profile: Profile, details: Readonly<Record<string, number>> = {}): Promise<Point[]> => {
+    const macro = macroWeights(profile)
+    const extra = new Map<string, number>()
+    for (const [path, weight] of Object.entries(details)) {
+      if (!Number.isFinite(weight)) throw RangeError('Invalid detail weight: ' + path)
+      if (weight !== 0) extra.set(path, weight)
+    }
+    for (const name of macro.keys()) await load('macrodetails/' + name)
+    const body = mix(base.vertices, macro, name => cache.get('macrodetails/' + name)!)
+    if (!extra.size) return body
+    for (const path of extra.keys()) await load(path)
+    return mix(body, extra, path => cache.get(path)!)
+  }
+}
+
 export const idsOf = (faces: readonly Face[]) => [...new Set(faces.flatMap(f => f.ids))]
 
 /** How tall (cm) the vertices `ids` stand. */

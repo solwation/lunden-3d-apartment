@@ -194,14 +194,14 @@ function crown(decor) {
     decor.place(g, decor.foliage, greens2[i % greens2.length], (p2) => (0.45 + 0.5 * Math.hypot(p2.x, p2.z) / radius) * (0.89 + 0.22 * decor.random()));
   }
 }
-function sprigGeometry(compact) {
+function sprigGeometry(compact, light) {
   const positions = [];
-  const pairs = compact ? 3 : 4;
-  const blade = (x, angle, length, lift, w = compact ? 0.046 : 0.045) => {
+  const pairs = light ? 2 : compact ? 3 : 4;
+  const blade = (x, angle, length, lift, w = light ? 0.092 : compact ? 0.046 : 0.045) => {
     const dx = Math.cos(angle) * length, dz = Math.sin(angle) * length;
     const nx = -Math.sin(angle) * w, nz = Math.cos(angle) * w;
     positions.push(x + nx, 0, nz, x - nx, 0, -nz);
-    if (compact) {
+    if (compact && !light) {
       const tip = [x + dx - nx * 0.3, lift, dz - nz * 0.3];
       positions.push(...tip, x + nx, 0, nz, ...tip, x + dx + nx * 0.3, lift, dz + nz * 0.3);
     } else positions.push(x + dx, lift, dz);
@@ -211,7 +211,7 @@ function sprigGeometry(compact) {
     const length = 0.46 * (1 - 0.4 * x);
     for (const side of [-1, 1]) blade(x, side * (0.95 - 0.3 * x), length, i % 2 ? 0.09 : -0.04);
   }
-  if (compact) blade(0.9, 0, 0.16, 0.02);
+  if (compact && !light) blade(0.9, 0, 0.16, 0.02);
   else blade(0, 0, 1.06, 0.02, 0.025);
   const g = new THREE3.BufferGeometry();
   g.setAttribute("position", new THREE3.Float32BufferAttribute(positions, 3));
@@ -286,11 +286,16 @@ function branches(decor) {
     sprig(at, new THREE3.Vector3(0, 1, 0), 0.13, 0.9);
     for (const a of [0, 2.1, 4.2]) sprig(at, new THREE3.Vector3(Math.cos(a + k), -0.4, Math.sin(a + k)), 0.09 - 0.02 * k, 1);
   }
-  addSprays(decor, sprigs);
+  if (decor.frame) {
+    for (const sprig2 of sprigs) {
+      sprig2.matrix.premultiply(decor.frame);
+      decor.treeSprays.push(sprig2);
+    }
+  } else addSprays(decor, sprigs);
   return tips;
 }
-function addSprays(decor, sprigs) {
-  const geometry = sprigGeometry(decor.compact);
+function addSprays(decor, sprigs, light = false) {
+  const geometry = sprigGeometry(decor.compact, light);
   const needles = new THREE3.InstancedMesh(geometry, new THREE3.MeshStandardMaterial({ name: "Spruce needles", roughness: 0.82, side: THREE3.DoubleSide }), sprigs.length);
   needles.name = "Fir sprigs";
   sprigs.forEach(({ matrix, color }, i) => {
@@ -357,6 +362,7 @@ function tree(decor) {
   const topper = new THREE3.Mesh(star().scale(1.45, 1.45, 1.45), gold);
   topper.name = "Tree star";
   topper.position.y = height + 0.1;
+  if (decor.frame) topper.applyMatrix4(decor.frame);
   decor.root.add(topper);
   decor.light(gold, 0.78);
 }
@@ -376,7 +382,11 @@ var Decor = class {
   root = new THREE4.Group();
   parts = /* @__PURE__ */ new Map();
   bulbs = [];
+  bulbSizes = [];
   sprays = [];
+  treeSprays = [];
+  wicks = [];
+  garlandSprigs = true;
   emitters = [];
   foliage = surface("Fir", 0.78, 0, { side: THREE4.DoubleSide });
   brass = surface("Brass", 0.28, 0.93);
@@ -410,6 +420,7 @@ var Decor = class {
     geometry.deleteAttribute("uv");
     const { position } = geometry.attributes;
     if (!geometry.attributes.normal) geometry.computeVertexNormals();
+    if (this.frame) geometry.applyMatrix4(this.frame);
     if (!geometry.index) geometry.setIndex(Array.from({ length: position.count }, (_, i) => i));
     if (!this.parts.has(mat)) this.parts.set(mat, []);
     this.parts.get(mat).push(geometry);
@@ -438,7 +449,7 @@ var Decor = class {
     const up = new THREE4.Vector3(0, 1, 0);
     for (let s = 0; s <= samples; s++) {
       const p = curve.getPointAt(s / samples);
-      if (!tinsel && s % 2 === 0) {
+      if (!tinsel && this.garlandSprigs && s % 2 === 0) {
         const axis = curve.getTangentAt(s / samples);
         const upright = new THREE4.Vector3(0, 0, 1);
         if (Math.abs(axis.z) > 0.98) upright.set(0, 1, 0);
@@ -449,6 +460,7 @@ var Decor = class {
           const normal = new THREE4.Vector3().crossVectors(side2, shoot);
           const matrix = new THREE4.Matrix4().makeBasis(shoot, normal, side2);
           matrix.scale(new THREE4.Vector3().setScalar(0.073 * fullness)).setPosition(p.clone().addScaledVector(normal, 0.023));
+          if (this.frame) matrix.premultiply(this.frame);
           this.sprays.push({ matrix, color: new THREE4.Color(greens[(s + sign + 5) % 4]) });
         }
       }
@@ -486,7 +498,8 @@ var Decor = class {
     }
   }
   bulb(at) {
-    this.bulbs.push(at);
+    this.bulbSizes.push(this.frame?.getMaxScaleOnAxis() ?? 1);
+    this.bulbs.push(this.frame ? at.applyMatrix4(this.frame) : at);
   }
   ball(x, y, z, r, color) {
     const [around, rings] = this.compact ? [8, 6] : [12, 8];
@@ -512,10 +525,10 @@ var Decor = class {
     this.place(new THREE4.TorusGeometry(r * 0.17, r * 0.035, 4, 8).translate(x, y + r * 1.34, z), this.brass, 13214284);
   }
   /** a flat ribbon wound round a curve, twisting as it goes. */
-  ribbon(points, color, width = 0.016, turns = 0, radius = 0, mat = this.velvet) {
+  ribbon(points, color, width = 0.016, turns = 0, radius = 0, tail = false) {
     const positions = [];
     let previous = null;
-    for (const edge of ribbonSections(points, width, turns, radius, this.compact ? 0.024 : 9e-3)) {
+    for (const edge of sections(points, width, turns, radius, this.compact ? 0.024 : 9e-3)) {
       if (previous) {
         const q = [previous[0], previous[1], edge[1], edge[0]];
         for (const i of [0, 1, 2, 0, 2, 3]) positions.push(q[i].x, q[i].y, q[i].z);
@@ -524,8 +537,15 @@ var Decor = class {
     }
     const g = new THREE4.BufferGeometry();
     g.setAttribute("position", new THREE4.Float32BufferAttribute(positions, 3));
-    this.place(g, mat, color);
-    return g;
+    this.place(g, this.velvet, color);
+    if (tail) {
+      const start = points[0].clone(), end = points.at(-1).clone();
+      if (this.frame) {
+        start.applyMatrix4(this.frame);
+        end.applyMatrix4(this.frame);
+      }
+      g.userData.tail = { start, end };
+    }
   }
   /** a pine cone of overlapping scales, hanging tip down. */
   pineCone(x, y, z, size = 0.02) {
@@ -547,23 +567,35 @@ var Decor = class {
     this.emitters.push({ material: material2, colour: material2.emissive.clone(), strength, y, flame, phase: Math.PI * 2 * this.random(), speed: 0.35 + 0.2 * this.random() });
   }
   flame(at) {
+    if (this.frame) at.applyMatrix4(this.frame);
+    this.wicks.push(at);
+    if (this.externalLights) {
+      this.random();
+      this.random();
+      return;
+    }
     const flame = candleFlame(this.compact ? 16 : 32, 16757863, 1);
     flame.name = "Flame " + (this.emitters.length + 1);
     flame.position.copy(at);
+    if (this.frame) flame.scale.setFromMatrixScale(this.frame);
     this.root.add(flame);
     this.light(flame.material, flame.material.emissiveIntensity, at.y, flame);
   }
-  build() {
-    if (this.sprays.length) addSprays(this, this.sprays);
+  build(lightTrees = false) {
+    if (lightTrees && this.treeSprays.length) addSprays(this, this.treeSprays, true);
+    const sprays = lightTrees ? this.sprays : this.treeSprays.concat(this.sprays);
+    if (sprays.length) addSprays(this, sprays);
+    this.treeSprays.length = this.sprays.length = 0;
     const groups = /* @__PURE__ */ new Map();
-    this.bulbs.forEach((p, i) => {
+    const bulbs = this.externalLights ? [] : this.bulbs;
+    bulbs.forEach((p, i) => {
       const row = i % 8 ? "steady" : Math.floor(p.y * 2);
       if (!groups.has(row)) {
         const mat = surface("Fairy lights " + groups.size, 0.22, 0.08, { emissive: 16757849 });
         groups.set(row, mat);
         this.light(mat, 2.4, i % 8 ? null : p.y);
       }
-      const bulb = new THREE4.SphereGeometry(this.compact ? 0.012 : 95e-4, this.compact ? 5 : 8, this.compact ? 3 : 5);
+      const bulb = new THREE4.SphereGeometry((this.compact ? 0.012 : 95e-4) * this.bulbSizes[i], this.compact ? 5 : 8, this.compact ? 3 : 5);
       this.place(bulb.translate(p.x, p.y, p.z), groups.get(row), 6706505);
     });
     for (const [material2, parts] of this.parts) {
@@ -602,19 +634,19 @@ function controller(emitters, lights, reduced) {
         const flicker = moving ? 0.7 * Math.sin(0.51 * seconds + phase) + 0.3 * Math.sin(0.73 * seconds + phase + 1.3) : 0;
         flame.visible = on;
         flame.rotation.z = 0.03 * flicker;
-        flame.scale.y = 1 + 0.045 * flicker;
+        flame.scale.y = flame.scale.x * (1 + 0.045 * flicker);
       }
     }
   }
   twinkle(0);
   return twinkle;
 }
-function ribbonSections(points, width, turns, radius, step) {
+function sections(points, width, turns, radius, step) {
   const curve = new THREE4.CatmullRomCurve3(points);
   const steps = Math.max(8, Math.ceil(curve.getLength() / step));
   const tangent = new THREE4.Vector3(), normal = new THREE4.Vector3(), across = new THREE4.Vector3();
   const up = new THREE4.Vector3(0, 1, 0);
-  const sections = [];
+  const sections2 = [];
   for (let s = 0; s <= steps; s++) {
     const t = s / steps;
     const p = curve.getPointAt(t);
@@ -628,9 +660,9 @@ function ribbonSections(points, width, turns, radius, step) {
     const outward = across.clone().multiplyScalar(Math.cos(a)).addScaledVector(normal, Math.sin(a));
     const centre = p.clone().addScaledVector(outward, radius);
     const flat = outward.clone().cross(tangent).normalize().multiplyScalar(width / 2);
-    sections.push([centre.clone().add(flat), centre.clone().sub(flat)]);
+    sections2.push([centre.clone().add(flat), centre.clone().sub(flat)]);
   }
-  return sections;
+  return sections2;
 }
 function bow(decor, x, y, z, size = 1) {
   const [loops, tails, knot] = decor.ribbonColours;
@@ -644,8 +676,7 @@ function bow(decor, x, y, z, size = 1) {
       at(s * 0.05, -0.02, 8e-3),
       at(0, 0)
     ], loops, 0.034 * size);
-    const tail = decor.ribbon([at(0, -5e-3), at(s * 0.02, -0.06, 0.01), at(s * 0.035, -0.12, 4e-3), at(s * 0.05, -0.17)], tails, 0.028 * size);
-    tail.userData.tail = { start: at(0, -5e-3), end: at(s * 0.05, -0.17) };
+    decor.ribbon([at(0, -5e-3), at(s * 0.02, -0.06, 0.01), at(s * 0.035, -0.12, 4e-3), at(s * 0.05, -0.17)], tails, 0.028 * size, 0, 0, true);
   }
   decor.ribbon(
     [at(-0.012, 0.012, 0.014), at(0, 0.016, 0.018), at(0.012, 0.012, 0.014), at(0.012, -0.014, 0.014), at(0, -0.016, 0.018), at(-0.012, -0.014, 0.014)],
@@ -708,9 +739,12 @@ function paperStar(decor) {
   }
   const g = new THREE4.BufferGeometry();
   g.setAttribute("position", new THREE4.Float32BufferAttribute(positions, 3));
-  const paper = surface("Folded paper", 0.88, 0, { emissive: 16748598 });
+  if (!decor.paper) {
+    decor.paper = surface("Folded paper", 0.88, 0, { emissive: 16748598 });
+    decor.light(decor.paper, 0.55);
+  }
+  const paper = decor.paper;
   decor.place(g, paper, 14456649, (p) => 1.3 - 0.75 * Math.min(1, Math.hypot(p.x, p.y) / 0.13));
-  decor.light(paper, 0.55);
   decor.place(new THREE4.TorusGeometry(5e-3, 9e-4, decor.compact ? 4 : 6, decor.compact ? 8 : 12).translate(0, 0.132, 0), decor.brass, 13212236);
 }
 function wreath(decor) {
@@ -759,15 +793,18 @@ function swag(decor, supports, sag, fir) {
     }
   }
 }
+function pointAt(point) {
+  const xyz = point?.isVector3 ? point.toArray() : point;
+  if (!Array.isArray(xyz) || xyz.length !== 3 || !Array.from(xyz).every(Number.isFinite)) throw RangeError("Check support coordinates");
+  return new THREE4.Vector3(...xyz);
+}
 function supportsFor(points, bays) {
-  if (points === void 0) return Array.from({ length: bays + 1 }, (_, i) => new THREE4.Vector3(1.2 * (i - bays / 2), 0, 0));
+  if (points === void 0 && bays !== void 0) return Array.from({ length: bays + 1 }, (_, i) => new THREE4.Vector3(1.2 * (i - bays / 2), 0, 0));
   if (!Array.isArray(points) || points.length < 2 || points.length > 65) throw RangeError("Check supports");
   const supports = [];
   let length = 0;
   for (const point of points) {
-    const xyz = point?.isVector3 ? point.toArray() : point;
-    if (!Array.isArray(xyz) || xyz.length !== 3 || !Array.from(xyz).every(Number.isFinite)) throw RangeError("Check support coordinates");
-    const p = new THREE4.Vector3(...xyz);
+    const p = pointAt(point);
     if (supports.length) {
       const d = p.distanceTo(supports.at(-1));
       if (d < 5e-3) throw RangeError("Separate adjacent supports by at least 5 mm");
@@ -801,20 +838,14 @@ function winter({
   sag = 0.07,
   bays = 2
 } = {}, { points, reducedMotion = false } = {}) {
-  if (!Object.hasOwn(pieces, piece) || !Object.hasOwn(ribbons, ribbon) || !["mixed", "mirror", "satin", "glitter"].includes(finish) || !["low", "high"].includes(detail) || !["twinkle", "steady", "off"].includes(lights)) throw RangeError("Check winter decoration and finishes");
-  if (![size, sag].every(Number.isFinite) || size < 0.5 || size > 2 || sag < 0 || sag > 0.25 || ![seed, lit, bays].every(Number.isInteger) || seed < 0 || seed > 65535 || lit < 0 || lit > 4 || bays < 1 || bays > 4) throw RangeError("Check size, seed, candles and bays");
+  if (!Object.hasOwn(pieces, piece)) throw RangeError("Check winter decoration");
+  const decor = createDecor(seed, detail, ribbon, finish, lights);
+  if (![size, sag].every(Number.isFinite) || size < 0.5 || size > 2 || sag < 0 || sag > 0.25 || ![lit, bays].every(Number.isInteger) || lit < 0 || lit > 4 || bays < 1 || bays > 4) throw RangeError("Check size, candles and bays");
   const strand = piece === "garland" || piece === "lights";
   if (points !== void 0 && !strand) throw RangeError("Points require a garland or lights");
   const supports = strand ? supportsFor(points, bays) : [];
-  const decor = new Decor(seed, detail === "low", ribbon, finish);
   pieces[piece](decor, { supports, sag, lit });
-  decor.build();
-  if (!decor.compact) {
-    for (const part of decor.root.children) {
-      if (part.material === decor.felt || part.material === decor.velvet) textile(part, "pile", size);
-    }
-  }
-  const twinkle = controller(decor.emitters, lights, reducedMotion);
+  const twinkle = finishDecor(decor, lights, reducedMotion, size);
   const root = new THREE4.Group();
   root.name = "Winter " + piece;
   const body = decor.root;
@@ -830,6 +861,111 @@ function winter({
   root.userData.supports = anchors.map((p) => p.toArray());
   return { root, anchors, twinkle };
 }
+function finishDecor(decor, lights, reducedMotion, size, lightTrees = false) {
+  decor.build(lightTrees);
+  if (!decor.compact) {
+    for (const part of decor.root.children) {
+      if (part.material === decor.felt || part.material === decor.velvet) textile(part, "pile", size);
+    }
+  }
+  return controller(decor.emitters, lights, reducedMotion);
+}
+function createDecor(seed, detail, ribbon, finish, lights) {
+  if (!Number.isInteger(seed) || seed < 0 || seed > 65535 || !Object.hasOwn(ribbons, ribbon) || !["mixed", "mirror", "satin", "glitter"].includes(finish) || !["low", "high"].includes(detail) || !["twinkle", "steady", "off"].includes(lights)) throw RangeError("Check winter decoration and finishes");
+  return new Decor(seed, detail === "low", ribbon, finish);
+}
+function checkRibbon(width, turns, radius, step) {
+  if (![width, turns, radius, step].every(Number.isFinite) || width <= 0 || radius < 0 || step < 1e-3) throw RangeError("Check ribbon dimensions");
+}
+function ribbonSections(points, width = 0.016, turns = 0, radius = 0, step = 9e-3) {
+  checkRibbon(width, turns, radius, step);
+  return sections(supportsFor(points), width, turns, radius, step);
+}
+function winterParts({
+  seed = 571,
+  detail = "high",
+  ribbon = "red",
+  finish = "mixed",
+  lights = "twinkle",
+  lightTrees = false,
+  garlandSprigs = true,
+  externalLights = false,
+  reducedMotion = false
+} = {}) {
+  if (![lightTrees, garlandSprigs, externalLights, reducedMotion].every((x) => typeof x === "boolean")) throw RangeError("Check winter switches");
+  const decor = createDecor(seed, detail, ribbon, finish, lights);
+  decor.garlandSprigs = garlandSprigs;
+  decor.externalLights = externalLights;
+  const anchors = [];
+  let built = false;
+  function open() {
+    if (built) throw Error("Winter decorations already built");
+  }
+  return {
+    place(piece, at, { yaw = 0, size = 1, lit = 4 } = {}) {
+      open();
+      if (!Object.hasOwn(pieces, piece) || piece === "garland" || piece === "lights") throw RangeError("Check mounted piece");
+      if (!Number.isFinite(yaw) || !Number.isFinite(size) || size <= 0 || !Number.isInteger(lit) || lit < 0 || lit > 4) throw RangeError("Check placement");
+      const origin = pointAt(at);
+      decor.frame = new THREE4.Matrix4().makeRotationY(yaw).scale(new THREE4.Vector3().setScalar(size)).setPosition(origin);
+      pieces[piece](decor, { lit });
+      decor.frame = null;
+      anchors.push(origin);
+    },
+    swag(points, sag = 0.07, piece = "garland") {
+      open();
+      if (!["garland", "lights"].includes(piece) || !Number.isFinite(sag) || sag < 0 || sag > 0.25) throw RangeError("Check swag");
+      const supports = supportsFor(points);
+      pieces[piece](decor, { supports, sag });
+      anchors.push(...supports);
+    },
+    garland(points, tinsel, fullness = 1, spacing = 1) {
+      open();
+      if (![fullness, spacing].every(Number.isFinite) || fullness <= 0 || spacing < 0.1 || tinsel !== void 0 && (!Array.isArray(tinsel) || !tinsel.length)) throw RangeError("Check garland");
+      const path = supportsFor(points);
+      decor.garland(path, tinsel, fullness, spacing);
+      anchors.push(...path);
+    },
+    ribbon(points, color = decor.ribbonColours[0], width = 0.016, turns = 0, radius = 0, tail = false) {
+      open();
+      checkRibbon(width, turns, radius, 9e-3);
+      const path = supportsFor(points);
+      if (typeof tail !== "boolean" || tail && (radius || path[0].equals(path.at(-1)))) throw RangeError("A loose tail needs an open centreline");
+      decor.ribbon(path, color, width, turns, radius, tail);
+      anchors.push(...path);
+    },
+    string(points, step = 0.07, omitEnd = false, sockets = false) {
+      open();
+      if (!Number.isFinite(step) || step < 5e-3 || typeof omitEnd !== "boolean" || typeof sockets !== "boolean") throw RangeError("Check light spacing and sockets");
+      const first = decor.bulbs.length;
+      const path = supportsFor(points);
+      decor.string(path, step, omitEnd, sockets);
+      anchors.push(...path);
+      return decor.bulbs.slice(first).map((p) => p.clone());
+    },
+    pineCone(x, y, z, size = 0.02) {
+      open();
+      if (![x, y, z, size].every(Number.isFinite) || size <= 0) throw RangeError("Check pine cone");
+      decor.pineCone(x, y, z, size);
+    },
+    ball(x, y, z, radius = 0.035, color = baubles[0]) {
+      open();
+      if (![x, y, z, radius].every(Number.isFinite) || radius <= 0) throw RangeError("Check bauble");
+      decor.ball(x, y, z, radius, color);
+    },
+    build() {
+      open();
+      built = true;
+      const { root, bulbs, wicks } = decor;
+      root.name = "Winter decorations";
+      root.userData.supports = anchors.map((p) => p.toArray());
+      const twinkle = finishDecor(decor, lights, reducedMotion, 1, lightTrees);
+      return { root, anchors, bulbs, wicks, twinkle };
+    }
+  };
+}
 export {
-  winter
+  ribbonSections,
+  winter,
+  winterParts
 };

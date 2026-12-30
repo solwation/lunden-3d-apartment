@@ -33,16 +33,18 @@ function crown(decor) {
 
 /** One fir sprig, 1 unit long along +x: a twig with needles fanning out
  *  forward and to both sides, flattened like a real spruce shoot. */
-function sprigGeometry(compact) {
+function sprigGeometry(compact, light) {
   const positions = []
   // Four pairs of pointed needles cover nearly the same area as
   // seven pairs of narrow quads.
-  const pairs = compact ? 3 : 4
-  const blade = (x, angle, length, lift, w = compact ? .046 : .045) => {
+  // For a room viewed at a distance, keep the same shoots and tips.
+  // Two pairs of wider triangles cover the gaps between branches.
+  const pairs = light ? 2 : compact ? 3 : 4
+  const blade = (x, angle, length, lift, w = light ? .092 : compact ? .046 : .045) => {
     const dx = Math.cos(angle) * length, dz = Math.sin(angle) * length
     const nx = -Math.sin(angle) * w, nz = Math.cos(angle) * w
     positions.push(x + nx, 0, nz, x - nx, 0, -nz)
-    if (compact) {
+    if (compact && !light) {
       // Wider tips keep the crown from turning sheer at phone resolution.
       const tip = [x + dx - nx * .3, lift, dz - nz * .3]
       positions.push(...tip, x + nx, 0, nz, ...tip, x + dx + nx * .3, lift, dz + nz * .3)
@@ -55,7 +57,7 @@ function sprigGeometry(compact) {
     for (const side of [-1, 1]) blade(x, side * (.95 - .3 * x), length, i % 2 ? .09 : -.04)
   }
   // The desktop twig tapers into the terminal needle. Phones omit the twig.
-  if (compact) blade(.9, 0, .16, .02)
+  if (compact && !light) blade(.9, 0, .16, .02)
   else blade(0, 0, 1.06, .02, .025)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
@@ -139,12 +141,17 @@ function branches(decor) {
     sprig(at, new THREE.Vector3(0, 1, 0), .13, .9)
     for (const a of [0, 2.1, 4.2]) sprig(at, new THREE.Vector3(Math.cos(a + k), -.4, Math.sin(a + k)), .09 - .02 * k, 1)
   }
-  addSprays(decor, sprigs)
+  if (decor.frame) {
+    for (const sprig of sprigs) {
+      sprig.matrix.premultiply(decor.frame)
+      decor.treeSprays.push(sprig)
+    }
+  } else addSprays(decor, sprigs)
   return tips
 }
 
-export function addSprays(decor, sprigs) {
-  const geometry = sprigGeometry(decor.compact)
+export function addSprays(decor, sprigs, light = false) {
+  const geometry = sprigGeometry(decor.compact, light)
   const needles = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ name: 'Spruce needles', roughness: .82, side: THREE.DoubleSide }), sprigs.length)
   needles.name = 'Fir sprigs'
   sprigs.forEach(({ matrix, color }, i) => {
@@ -219,6 +226,7 @@ export function tree(decor) {
   const topper = new THREE.Mesh(star().scale(1.45, 1.45, 1.45), gold)
   topper.name = 'Tree star'
   topper.position.y = height + .1
+  if (decor.frame) topper.applyMatrix4(decor.frame)
   decor.root.add(topper)
   decor.light(gold, .78)
 }

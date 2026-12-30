@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
-import { parseObj, parseTarget, idsOf, macroWeights, mix, triangles } from '../src/realism-foundry-3d/human.ts';
+import { parseObj, parseTarget, idsOf, humanBuilder, triangles } from '../src/realism-foundry-3d/human.ts';
 
 const commit = 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482';
 const cache = process.env.HM_DATA || join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'untappdbolaget/makehuman', commit);
@@ -25,7 +25,7 @@ async function source(file) {
 
 // All variants use the exact same hm08 vertex numbers, including at the lids and lips.
 const obj = await source('3dobjs/base.obj');
-const { vertices:base, faces } = parseObj(obj);
+const base = parseObj(obj), { faces } = base;
 const body = faces.filter(f => f.group === 'body').map(f => f.ids);
 const eyeIds = ['l','r'].map(side => idsOf(faces.filter(f => f.group === 'helper-' + side + '-eye')));
 
@@ -44,19 +44,13 @@ function skinUV() {
   return uv;
 }
 
-const targets = new Map();
+const build = humanBuilder(base, async path => parseTarget(await source('targets/' + path + '.target')));
 async function profile(male, age, weight) {
   // All looks have the same ancestry mix, independent of the chosen skin.
-  const weights = macroWeights({ male, age, weight, height:.5, muscle:.5,
-    ethnic:{ african:1/3, asian:1/3, caucasian:1/3 } });
-  if (weight !== .5) weights.set('head/head-fat-' + (weight === 1 ? 'incr' : 'decr'), .8);
-  for (const name of weights.keys()) {
-    if (!targets.has(name)) {
-      const path = name.startsWith('head/') ? name : 'macrodetails/' + name;
-      targets.set(name, parseTarget(await source('targets/' + path + '.target')));
-    }
-  }
-  const points = mix(base, weights, name => targets.get(name));
+  const details = {};
+  if (weight !== .5) details['head/head-fat-' + (weight === 1 ? 'incr' : 'decr')] = .8;
+  const points = await build({ male, age, weight, height:.5, muscle:.5,
+    ethnic:{ african:1/3, asian:1/3, caucasian:1/3 } }, details);
   // Average after summing, as LHD1 rounds half-steps to 0.05 mm.
   const eyes = eyeIds.map(ids => [0,1,2].map(k => ids.reduce((n,i) => n + points[i][k], 0) / ids.length));
   const centre = eyes[0].map((x,k) => (x + eyes[1][k])/2);

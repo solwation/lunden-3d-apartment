@@ -35,7 +35,9 @@ Bygget läser datafilerna direkt. Ingen programkod från MakeHuman eller personm
 Sedan #3440 läser och blandar [Foundrys human.ts](../src/realism-foundry-3d/human.ts)
 grundformen och målformerna och delar ytorna i trianglar. Koden är
 [MIT-licensierad](../src/realism-foundry-3d/LICENSE). [Leveransprovet](../docs/verification/3440/README.md)
-visar vilka delar som används i bygget.
+visar vilka delar som används i bygget. Sedan [#3450](../docs/verification/3450/README.md)
+hanterar `humanBuilder` också målformernas sökvägar, vikter och cache i minnet.
+Lunden väljer proportionerna och läser de låsta filerna.
 Metoden att klippa ut huvudet och använda ögonens hjälppunkter bygger på Untappdbolagets
 `scripts/lib/people-build.ts` och `scripts/build-fitted-heads.ts` vid `a37565aea9a5388d0638641841a003a692da4a83`.
 
