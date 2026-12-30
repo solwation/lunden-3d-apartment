@@ -10588,7 +10588,11 @@ panes of a detailed opening. The quad’s `routine` indexes `schedule.routines` 
 intervals, fade and TV settings as in `src/windowschedule.js`.
 At night fraction `n = 1 − daylight`, hall intensity is `0.85 n` and a residential light scales its scheduled level by
 `0.25 + 0.75 n`. Each quad exports `localPower`: true for A/B/C, false with house `external` for neighbouring buildings. A local power cut extinguishes only local quads, matching the source `habit.house` gate. External quads retain their original geometry, routine keys, colours and TV state; no new brightness or schedule is introduced (#2421). The source data can be inspected independently of the Unreal
-material and Blueprint build.
+material and Blueprint build. In #3095, the external quads join the small detailed panes on
+`M_FacadeDisplayWindow`. Their opaque backdrops allow the shader to reconstruct the HDR increment for a
+display-space light. Windows with a translucent room keep their existing material. The clock, light colour,
+local power and procedural dressing all use the same `window.hlsl` in both paths. The exporter approximates
+the shader's position hash on the CPU. Device-specific sine rounding can change the web dressing.
 
 `build_facade.py` generates `/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting` after
 `build_lighting.py`. Each pane uses its actual facing triangle(s) and per-face material inputs. The four
@@ -10596,8 +10600,10 @@ wall/pool meshes keep the web triangles, opening cut-outs, terrain heights and U
 their latch and fade. Each `surfaces` entry carries the web material's own `colour` and `peak`, packed with the
 falloff as custom primitive data. Since #2397, exporting `gard` adds `courtyardBollardPools`, the courtyard
 bollards' ground pools from `src/courtyard.js` (`COURTYARD.bollards.pool`). They are hidden by day and therefore
-absent from the gard GLB. They use the same additive material and the wall lamps' latch, because the web fades
-both from the same night fraction. `facade_scene.validate` refuses an export whose `bollardLight` on/off/fade
+absent from the gard GLB. They share the wall lamps' latch because the web fades both from the same
+night fraction. Since #3095 `M_FacadeDisplayPool` applies the bollard opacity after converting the radial
+light to sRGB, matching the web blend. Like the window path above it uses `facade/additive_display.hlsl`
+and the common Neutral curve. Door and loggia ground pools retain `M_Facade_wash`. `facade_scene.validate` refuses an export whose `bollardLight` on/off/fade
 differ from `wallLight`. The web fades the pools into its scene fog (`fadeGlowWithFog`). Unreal relies on its own
 translucency fogging, which has not been compared at a distance. Since #2430 `gard` also adds `bollardBands`: the
 upright triangles of the band under each bollard's cap (`courtyard.js` keeps the merged mesh in its group's

@@ -36,7 +36,8 @@ for i,r in enumerate(rows):
         differences["position (actual, expected)"] = [position, r["xyz"]]
     if len(values) < len(r["values"]) or any(not math.isclose(x,y,abs_tol=.005) for x,y in zip(values,r["values"])):
         differences["custom primitive data (actual, expected)"] = [list(values), r["values"]]
-    expected_material = builder.DISPLAY_WINDOW.rsplit("/", 1)[-1] if r.get("plainGlazing") else "M_Facade_" + r["kind"]
+    display = r["kind"] == "window" and (r["house"] == "external" or r.get("plainGlazing"))
+    expected_material = builder.DISPLAY_WINDOW.rsplit("/", 1)[-1] if display else "M_Facade_" + r["kind"]
     if material_name != expected_material:
         differences["material (actual, expected)"] = [material_name, expected_material]
     if collision != u.CollisionEnabled.NO_COLLISION:
@@ -44,7 +45,16 @@ for i,r in enumerate(rows):
     if differences:
         raise RuntimeError(f"{a.get_actor_label()}: {differences}")
 for s in ground_glows:
-    mesh = faces[s["name"]].get_component_by_class(u.StaticMeshComponent).static_mesh
+    component = faces[s["name"]].get_component_by_class(u.StaticMeshComponent)
+    mesh = component.static_mesh
+    expected = builder.DISPLAY_POOL if s["name"] == "courtyardBollardPools" else builder.DIR + "/M_Facade_wash"
+    if component.get_material(0) != u.load_asset(expected):
+        raise RuntimeError("Wrong saved material on " + s["name"])
+    pos = faces[s["name"]].get_actor_location()
+    actual = component.get_editor_property("custom_primitive_data").get_editor_property("data")
+    target = facade_scene.wash_values(s)
+    if math.hypot(pos.x, pos.y, pos.z) > .1 or len(actual) < len(target) or math.dist(list(actual)[:len(target)], target) > 1e-4:
+        raise RuntimeError("Wrong saved position, opacity or light colour on " + s["name"])
     triangles = mesh.get_num_triangles(0)
     if triangles != len(s["indices"])//3 or mesh.get_name() != "SM_"+s["name"]:
         raise RuntimeError("The native ground glow is missing its measured geometry: " + s["name"])

@@ -50,15 +50,15 @@ def shader(kind, spec):
         switchOpacity="keepPixel" if kind == "pergola" else "1")
 
 
-def display_window_shader(spec, tone, encode):
-    """Use the same window schedule/shape and the common Neutral curve."""
-    window = shader("window", spec)
-    tail = "return float4(rgb*k*gl,1);"
-    if window.count(tail) != 1:
-        raise ValueError("Missing window-light output for display composition")
-    transfer = (SHADERS / "window_display.hlsl").read_text(encoding="utf-8")
-    helpers = f"struct WindowDisplay {{ float3 tone(float3 Exposed) {{ {tone} }} float3 encode(float3 Linear) {{ {encode} }} }};\n"
-    return helpers + window.replace(tail, transfer)
+def display_shader(kind, spec, tone, encode):
+    """Compose the original light and opacity over an opaque surface with the common Neutral curve."""
+    body = shader(kind, spec)
+    tail = "return float4(light*alpha,1);"
+    if body.count(tail) != 1:
+        raise ValueError(f"Missing {kind} output for display composition")
+    transfer = (SHADERS / "additive_display.hlsl").read_text(encoding="utf-8")
+    helpers = f"struct FacadeDisplay {{ float3 tone(float3 Exposed) {{ {tone} }} float3 encode(float3 Linear) {{ {encode} }} }};\n"
+    return helpers + body.replace(tail, transfer)
 
 
 def wash_values(surface):

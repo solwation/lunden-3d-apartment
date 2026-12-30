@@ -134,7 +134,9 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
     shadow_cvars = apply_shadows(u.SystemLibrary, world, shadows)
     os.makedirs(out_dir, exist_ok=True)
     observed = []
+    facade_actors = {}
     if scene.get("settleFacade"):
+        facade_actors = {a.get_actor_label(): a for a in actors if any(str(t).startswith("facade:") for t in a.tags)}
         import build_facade
         facade_collection = u.load_asset(build_facade.LOCAL_MPC)
         if facade_collection is None:
@@ -179,11 +181,15 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
         settle_furnishing_lights(world, eye=u.Vector(*cam["xyz"]))
         parasol_state = parasol.snap()
         lit = sum(not lamp.get_editor_property("hidden") for lamp in enabled)
-        shot_excluded = excluded + hidden
+        # Isolate a measured additive layer without switching off the other fixtures on its circuit.
+        shot_excluded = excluded + hidden + [facade_actors[label] for label in shot.get("hideFacade", [])]
         skylight.recapture_sky()
         direction = sky.get_editor_property("SunDirection")
         bias = 0.0 if hour == 14 else -0.7
-        where = (u.Vector(*cam["xyz"]), u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]), scene["width"], scene["height"], scene["horizontalFov"])
+        width, height = shot.get("viewport", (scene["width"], scene["height"]))
+        if width * scene["height"] != height * scene["width"]:
+            raise ValueError(f"{name} must keep the reference aspect ratio")
+        where = (u.Vector(*cam["xyz"]), u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]), width, height, scene["horizontalFov"])
         if exposure == "game":
             bias = game_bias(sky) + bias_offset
             obs = render_view(world, out_dir, name, *where, bias, shot_excluded, lumen=None)

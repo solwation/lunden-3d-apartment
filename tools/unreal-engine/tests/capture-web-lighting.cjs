@@ -4,7 +4,7 @@
 // lamps: `all` = every lamp on (the web's &lights), `none` = all off, `dusk` = all off and the dusk rule run afresh
 // (Lights.updateAuto's first reading), so only the small lamps that follow the dusk are on, as the game would have them.
 //   PLAYWRIGHT_MODULE=… [THREE_DIR=node_modules/three] tools/browsertest.sh node tools/unreal-engine/tests/capture-web-lighting.cjs http://localhost:PORT OUT_DIR [shot,…]
-// Writes OUT_DIR/web-<shot>.jpg and OUT_DIR/web-capture.json (camera, clock, daylight, overcast, lamps on).
+// Writes OUT_DIR/web-<shot>.jpg (.png for a lossless shot list) and OUT_DIR/web-capture.json (camera, clock, daylight, overcast, lamps on).
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -21,7 +21,7 @@ function url(base, view, shot) {
 }
 
 async function capture(page, shot, view, out) {
-  const {state, image} = await page.evaluate(async ({view, shot, eyeHeight, facade}) => {
+  const {state, image} = await page.evaluate(async ({view, shot, eyeHeight, facade, lossless}) => {
     const {camera, player, day, lights, visitLights, patio, weather, renderer, scene, step, frame} = window.__app;
     player.spawn(view.x, view.z, view.yawDeg * Math.PI / 180);
     player.pos.y = view.feetY;
@@ -98,7 +98,6 @@ async function capture(page, shot, view, out) {
       const offset = day.uniforms.cloudShadowA.value;
       offset.x = offset.y = 0;
     }
-    renderer.render(scene, camera);
     const state = {facade: facadeState, eye: camera.position.toArray(), yaw: camera.rotation.y * 180 / Math.PI, pitch: camera.rotation.x * 180 / Math.PI,
       day: [day.year, day.month, day.date, day.hour, day.paused], daylight: day.daylight, overcast: day.overcast, weather: weather.force,
       sky: {procedural: day.uniforms.uSkyCl.value.toArray(), deck: Object.values(day.uniforms.cloudShadowA.value),
@@ -113,8 +112,33 @@ async function capture(page, shot, view, out) {
         id: c.spec.materialId, lit: lights.roomLit(c.level, c.room), emission: c.mat.emissive.toArray(),
       }));
     }
-    return {state, image: renderer.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]};
-  }, {view, shot, eyeHeight: spec.standingEyeHeightM, facade: !!custom?.settleFacade});
+    // #3095. Isolate a pane or pool without switching off other fixtures or changing the clock.
+    const windows = shot.windowRoutine && window.__app.world.object.children.find(g => g.userData.siteNeighborOpenings).userData.windows;
+    const surface = shot.hideSurface && scene.getObjectByName(shot.hideSurface);
+    if (shot.hideSurface && !surface?.visible) throw Error('Expected visible surface ' + shot.hideSurface);
+    if (windows) {
+      const colours = windows.object.instanceColor.array;
+      state.panes = windows.habits.flatMap((h, i) => h.key === shot.windowRoutine ? [{i, rgb: [...colours.slice(i*3, i*3+3)]}] : []);
+      if (!state.panes.length || shot.hidePane >= state.panes.length) throw Error('Missing pane for ' + shot.windowRoutine);
+    }
+    try {
+      if (shot.hidePane != null) {
+        const attr = windows.object.instanceColor;
+        state.panes.forEach(({i}, j) => { if (shot.hidePane === -1 || shot.hidePane === j) attr.setXYZ(i, 0, 0, 0); });
+        attr.needsUpdate = true;
+      }
+      if (surface) surface.visible = false;
+      renderer.render(scene, camera);
+      return {state, image: renderer.domElement.toDataURL(lossless ? 'image/png' : 'image/jpeg', 0.92).split(',')[1]};
+    } finally {
+      if (surface) surface.visible = true;
+      if (shot.hidePane != null) {
+        const attr = windows.object.instanceColor;
+        for (const {i, rgb} of state.panes) attr.setXYZ(i, ...rgb);
+        attr.needsUpdate = true;
+      }
+    }
+  }, {view, shot, eyeHeight: spec.standingEyeHeightM, facade: !!custom?.settleFacade, lossless: !!custom?.lossless});
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, `${shot.name}: ${a} != ${b}`);
   near(state.eye[0], view.x); near(state.eye[2], view.z); near(state.yaw, view.yawDeg); near(state.pitch, view.pitchDeg);
   if (shot.camera === 'start') {
@@ -123,7 +147,7 @@ async function capture(page, shot, view, out) {
   }
   assert.deepEqual(state.day, [...shot.date, shot.hour, true]);
   assert.ok(state.pool.every(slot => slot.share >= 0.999), shot.name + ': lamp pool still fading');
-  await fs.writeFile(path.join(out, `web-${shot.name}.jpg`), Buffer.from(image, 'base64'));
+  await fs.writeFile(path.join(out, `web-${shot.name}.${custom?.lossless ? 'png' : 'jpg'}`), Buffer.from(image, 'base64'));
   console.log(shot.name, JSON.stringify(state));
   return {name: shot.name, ...state};
 }
@@ -154,7 +178,14 @@ async function main() {
     await page.evaluate(() => window.__app.renderer.setAnimationLoop(null));
     await page.waitForLoadState('load', {timeout: 120000});
     const rows = [];
-    for (const shot of wanted) rows.push(await capture(page, shot, views[shot.camera], out));
+    for (const shot of wanted) {
+      const [width, height] = shot.viewport ?? [spec.viewport.width, spec.viewport.height];
+      if (page.viewportSize().width !== width || page.viewportSize().height !== height) {
+        await page.setViewportSize({width, height});
+        await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+      }
+      rows.push(await capture(page, shot, views[shot.camera], out));
+    }
     await fs.writeFile(path.join(out, 'web-capture.json'), JSON.stringify({viewport: spec.viewport, shots: rows}, null, 2) + '\n');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

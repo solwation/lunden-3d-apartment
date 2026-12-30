@@ -1,0 +1,37 @@
+{
+  "settleFacade": true, "lossless": true,
+  "views": [
+    {"id": "a", "x": -1, "z": 19.1, "feetY": 0, "yawDeg": 180, "pitchDeg": 12},
+    {"id": "b", "x": -16, "z": 41.2, "feetY": 0, "yawDeg": 90, "pitchDeg": 24},
+    {"id": "retaining-wall", "x": -56, "z": 58.5, "feetY": -3, "yawDeg": 0, "pitchDeg": 5}
+  ],
+  "shots": [
+    {"name": "a-18.25", "camera": "a", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "a-18.25-off", "camera": "a", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": -1, "hideFacade": ["Facade_B_window_1060", "Facade_B_window_1061", "Facade_B_window_1062"]},
+    {"name": "a-18.25-pane0", "camera": "a", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": 0, "hideFacade": ["Facade_B_window_1060"]},
+    {"name": "a-18.25-pane1", "camera": "a", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": 1, "hideFacade": ["Facade_B_window_1061"]},
+    {"name": "a-18.25-pane2", "camera": "a", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": 2, "hideFacade": ["Facade_B_window_1062"]},
+    {"name": "a-18.25-pools-off", "camera": "a", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hideSurface": "courtyard-bollard-pools", "hideFacade": ["courtyardBollardPools"]},
+    {"name": "a-17.875", "camera": "a", "date": [2026, 11, 16], "hour": 17.875, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "a-18.09375", "camera": "a", "date": [2026, 11, 16], "hour": 18.09375, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "a-23.890625", "camera": "a", "date": [2026, 11, 16], "hour": 23.890625, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "a-0.125", "camera": "a", "date": [2026, 11, 16], "hour": 0.125, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "a-14", "camera": "a", "date": [2026, 11, 16], "hour": 14, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "b-18.25", "camera": "b", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "b-18.25-off", "camera": "b", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": -1, "hideFacade": ["Facade_B_window_1060", "Facade_B_window_1061", "Facade_B_window_1062"]},
+    {"name": "b-18.25-pane0", "camera": "b", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": 0, "hideFacade": ["Facade_B_window_1060"]},
+    {"name": "b-18.25-pane1", "camera": "b", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": 1, "hideFacade": ["Facade_B_window_1061"]},
+    {"name": "b-18.25-pane2", "camera": "b", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32", "hidePane": 2, "hideFacade": ["Facade_B_window_1062"]},
+    {"name": "b-17.875", "camera": "b", "date": [2026, 11, 16], "hour": 17.875, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "b-18.09375", "camera": "b", "date": [2026, 11, 16], "hour": 18.09375, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "b-23.890625", "camera": "b", "date": [2026, 11, 16], "hour": 23.890625, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "b-0.125", "camera": "b", "date": [2026, 11, 16], "hour": 0.125, "weather": "clear", "lamps": "dusk", "windowRoutine": "Hus B:e:2:40.32"},
+    {"name": "start-18.25", "camera": "start", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "28.17,1.70,7.95", "viewport": [640, 360]},
+    {"name": "start-18.25-off", "camera": "start", "date": [2026, 11, 16], "hour": 18.25, "weather": "clear", "lamps": "dusk", "windowRoutine": "28.17,1.70,7.95", "viewport": [640, 360], "hidePane": -1, "hideFacade": ["Facade_external_window_683"]},
+    {"name": "start-16", "camera": "start", "date": [2026, 11, 16], "hour": 16, "weather": "clear", "lamps": "dusk", "windowRoutine": "28.17,1.70,7.95", "viewport": [640, 360]},
+    {"name": "start-16.3125", "camera": "start", "date": [2026, 11, 16], "hour": 16.3125, "weather": "clear", "lamps": "dusk", "windowRoutine": "28.17,1.70,7.95", "viewport": [640, 360]},
+    {"name": "start-22.6875", "camera": "start", "date": [2026, 11, 16], "hour": 22.6875, "weather": "clear", "lamps": "dusk", "windowRoutine": "28.17,1.70,7.95", "viewport": [640, 360]},
+    {"name": "start-23", "camera": "start", "date": [2026, 11, 16], "hour": 23, "weather": "clear", "lamps": "dusk", "windowRoutine": "28.17,1.70,7.95", "viewport": [640, 360]},
+    {"name": "retaining-wall-dusk", "camera": "retaining-wall", "date": [2026, 6, 21], "hour": 23, "weather": "clear", "lamps": "dusk"}
+  ]
+}

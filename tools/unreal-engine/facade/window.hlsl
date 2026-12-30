@@ -41,4 +41,6 @@ if (gs < .3) {
     float d = .2+.7*frac(gs*11);
     gl *= lerp($glowCurtain+.3*smoothstep(.1,.4,frac(gy*18)),1,smoothstep(d-.02,d,1-gy));
 }
-return float4(rgb*k*gl,1);
+float3 light = rgb*k*gl;
+float alpha = 1;
+return float4(light*alpha,1);

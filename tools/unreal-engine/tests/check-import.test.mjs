@@ -283,7 +283,7 @@ test('#2568: a change to any facade shader alone needs a new sync', (t) => {
   const facade = dir('tools/unreal-engine/facade');
   dir('tools/unreal-engine/backdrop-textures');
   fs.writeFileSync(path.join(dir('tools/unreal-engine/python'), 'build_facade.py'), 'print(1)\n');
-  const shaders = ['room', 'window', 'lens', 'wash', 'band', 'display_wash', 'pergola', 'site_glass', 'window_display'];
+  const shaders = ['room', 'window', 'lens', 'wash', 'band', 'display_wash', 'pergola', 'site_glass', 'additive_display'];
   for (const name of shaders) fs.writeFileSync(path.join(facade, `${name}.hlsl`), `// ${name}\n`);
   const base = builderInputs(root);
   for (const name of shaders) {

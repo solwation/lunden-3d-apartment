@@ -20,6 +20,7 @@ LOCAL_MPC = DIR + "/MPC_LundenFacade"
 CONTROLLER = DIR + "/BP_LundenFacade"
 DISPLAY_WASH = DIR + "/M_FacadeDisplayWash"
 DISPLAY_WINDOW = DIR + "/M_FacadeDisplayWindow"
+DISPLAY_POOL = DIR + "/M_FacadeDisplayPool"
 DISPLAY_WASH_TAG = "lunden:facade-display-wash"
 DISPLAY_WASH_PRIORITY = 22
 PLANE = "/Engine/BasicShapes/Plane"
@@ -41,7 +42,7 @@ def weather_reads():
 def unresolved_reads():
     """#2408: facade materials whose collection expressions no longer name a parameter."""
     out = []
-    for path in [DISPLAY_WASH, DISPLAY_WINDOW, *(DIR + "/M_Facade_" + kind for kind in facade.FIELDS)]:
+    for path in [DISPLAY_WASH, DISPLAY_WINDOW, DISPLAY_POOL, *(DIR + "/M_Facade_" + kind for kind in facade.FIELDS)]:
         if ASSETS.does_asset_exist(path):
             out += [f"{path}: {e}" for e in collection_ids.unresolved(ASSETS.load_asset(path))]
     return out
@@ -144,7 +145,7 @@ def display_wash(surfaces, wall):
 
 
 def material(kind, spec, weather, wall, display=False):
-    path = DISPLAY_WINDOW if display else DIR + "/M_Facade_" + kind
+    path = {"window": DISPLAY_WINDOW, "wash": DISPLAY_POOL}[kind] if display else DIR + "/M_Facade_" + kind
     mat = asset(path, u.Material, u.MaterialFactoryNew())
     collection_ids.clear_graph(mat)  # #2408: no orphaned collection expression survives a rebuild
     mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
@@ -161,7 +162,7 @@ def material(kind, spec, weather, wall, display=False):
     code = MEL.create_material_expression(mat, u.MaterialExpressionCustom, -300, 0)
     code.set_editor_property("inputs", [custom_input(n) for n in names])
     code.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT4)
-    body = (facade.display_window_shader(spec, neutral_tonemap.NEUTRAL_HLSL, neutral_tonemap.OETF_HLSL)
+    body = (facade.display_shader(kind, spec, neutral_tonemap.NEUTRAL_HLSL, neutral_tonemap.OETF_HLSL)
             if display else facade.shader(kind, spec))
     code.set_editor_property("code", body)
     for i, name in enumerate(names):
@@ -222,7 +223,7 @@ def material(kind, spec, weather, wall, display=False):
         raise RuntimeError(f"{path}: material compile failed: {errors}")
     assumption = "guess: native facade radiance calibrated to the matched November game views (#2324)"
     if display:
-        assumption = "source sRGB additive light over the exposed opaque glass (#2455)"
+        assumption = "source sRGB additive light over the exposed opaque surface (#2455, #3095)"
     elif kind == "pergola":
         assumption = "source sRGB colours, with native exposure removed before tone mapping (#2450)"
     ASSETS.set_metadata_tag(mat, "Lunden.Assumption", assumption)
@@ -279,13 +280,13 @@ def level(rows, spec, materials, manager, display_material):
     settings.set_editor_property("weighted_blendables", u.WeightedBlendables(array=[blend]), notify)
     volume.set_editor_property("settings", settings, notify)
 
-    def place(label, tags, mesh, kind, values, pos, rot, scale, plain_glazing=False):
+    def place(label, tags, mesh, kind, values, pos, rot, scale, display=False):
         actor = actors.spawn_actor_from_class(u.StaticMeshActor, pos, rot)
         actor.set_actor_label(label)
         actor.tags = [u.Name(t) for t in tags]
         comp = actor.get_component_by_class(u.StaticMeshComponent)
         comp.set_static_mesh(mesh)
-        comp.set_material(0, materials["displayWindow" if plain_glazing else kind])
+        comp.set_material(0, materials["display_" + kind if display else kind])
         comp.set_editor_property("cast_shadow", False)
         # An explicit profile disables static mesh default collision when the saved sublevel registers again.
         comp.set_collision_profile_name("NoCollision")
@@ -297,12 +298,15 @@ def level(rows, spec, materials, manager, display_material):
         nx, ny = r["normal"]
         rot = u.MathLibrary.make_rot_from_xz(u.Vector(ny,-nx,0), u.Vector(nx,ny,0))
         w,h = r["size"]
+        # External windows and small detailed panes have an opaque backdrop, without a translucent room.
+        display = r["kind"] == "window" and (r.get("plainGlazing") or r["house"] == "external")
         place(f"Facade_{r['house']}_{r['kind']}_{i}", ["facade:"+r["kind"], "house:"+r["house"]],
-              template, r["kind"], r["values"], u.Vector(*r["xyz"]), rot, u.Vector(w/100,h/100,1), r.get("plainGlazing", False))
+              template, r["kind"], r["values"], u.Vector(*r["xyz"]), rot, u.Vector(w/100,h/100,1), display)
     for s in spec["surfaces"]:
         if s["name"] in facade_wash.WALL_WASHES:
             continue
-        place(s["name"], ["facade:wash"], glow_mesh(s,template), "wash", facade.wash_values(s), u.Vector(), u.Rotator(), u.Vector(1,1,1))
+        place(s["name"], ["facade:wash"], glow_mesh(s,template), "wash", facade.wash_values(s),
+              u.Vector(), u.Rotator(), u.Vector(1,1,1), display=s["name"] == "courtyardBollardPools")
     # #2430: the bollards' bands, one mesh 1 mm proud of the imported gard band, switched by the material alone
     bands = spec["bollardBands"]
     place(bands["name"], ["facade:band"], glow_mesh(bands,template), "band", facade.band_values(bands), u.Vector(), u.Rotator(), u.Vector(1,1,1))
@@ -348,7 +352,8 @@ def main(argv):
     wall = wall_collection()
     manager = wall_controller(spec["wallLight"],weather,wall)
     materials = {kind: material(kind,spec,weather,wall) for kind in facade.FIELDS}
-    materials["displayWindow"] = material("window", spec, weather, wall, display=True)
+    for kind in ("window", "wash"):
+        materials["display_" + kind] = material(kind, spec, weather, wall, display=True)
     level(rows, spec, materials, manager, display_wash(spec["surfaces"], wall))
     for name in sorted(facade_wash.WALL_WASHES):
         path = DIR + "/SM_" + name
