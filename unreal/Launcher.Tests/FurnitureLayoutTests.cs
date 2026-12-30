@@ -9,6 +9,28 @@ namespace Lunden.Launcher.Tests;
 
 public sealed class FurnitureLayoutTests
 {
+    [Theory]
+    [InlineData("f-bunk-1-0.7-1.52-0-0")]
+    [InlineData("f-bunk-1-5.05-11.1-0-0")]
+    public void LoftDeskChoicesRoundTripThroughTheExistingMaterialProtocol(string id)
+    {
+        var variants = from computer in new[] { "none", "desktop", "laptop" }
+                       from flags in Enumerable.Range(0, 8)
+                       select $"loft-{computer}-{flags}";
+        foreach (var choice in variants.Prepend("original"))
+        {
+            using var state = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                revision = 12, pieces = new { }, materialVersion = 1,
+                materials = new Dictionary<string, object> { [id] = new { variant = new { revision = 10, choice } } }
+            }));
+            var row = FurnitureLayout.Parse(state.RootElement).UnrealMaterials();
+            Assert.Equal($"1\n{id}\tvariant\t{choice}\t10", row);
+            Assert.Equal(new FurnitureMaterialEdit(id, "variant", choice, 10),
+                         FurnitureMaterialEdit.FromWire(row.Split('\n')[1].Split('\t')));
+        }
+    }
+
     [Fact]
     public void ConvertsWebQuaternionsByReflectingTheSameAxesAsTheSceneExporter()
     {
