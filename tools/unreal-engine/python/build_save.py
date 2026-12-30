@@ -108,10 +108,12 @@ REMOVE_SLOTS = ("LundenStats-", "LundenTasks-", "LundenKlossar-", "LundenArcade-
 RESET_SLOTS = ("LundenKlossar-",)  # per-player slots a reset deletes: Lime's best score (build_clubhouse_blocks.py; lunden.gameBest.*)
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}
-COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
+COMPONENT_FUNCTIONS = ("RestorePlace", "RememberPlace", "WritePlace", "SavePlace", "TryRestore", "AutoSave")
 # #2837: the session's start look (GetLookCode/SetLookCode) lives on the controller's component, so it lasts one session
 # (a player switch restarts the map, the web's reload): SessionLook is valid for SessionSeed once SessionLookSet.
 COMPONENT_VARIABLES = (("SaveIntervalSeconds", REAL), ("RetrySeconds", REAL), ("Restored", BOOL),
+                       ("PlaceOwner", STRING), ("LastMap", STRING), ("HasPlace", BOOL),
+                       ("LastPosition", SAVE_VARIABLES["PlaceLocation"]), ("LastFacing", SAVE_VARIABLES["PlaceRotation"]),
                        ("SessionLook", STRING), ("SessionSeed", STRING), ("SessionLookSet", BOOL))
 REPO = Path(__file__).resolve().parents[3]
 START_LOOK = REPO / "tools/unreal-engine/olof-drive.json"  # the look code (and its summer code) the web's start rule gives
@@ -1072,32 +1074,33 @@ def component(save_bp):
     link(out(look, "then"), inp(result, "execute"))
     link(out(move, "ReturnValue"), inp(result, "Restored"))
 
-    # SavePlace() -> Saved: this map, the pawn's location and the control rotation, written at once
-    g, _, result = function(bp, "SavePlace", [], [("Saved", BOOL)])
-    cast, pawn, has_pawn = owner_controller(g, start(g))
-    answer(g, out(cast, "CastFailed"), "Saved", "false", 750, -250)
-    answer(g, out(has_pawn, "else"), "Saved", "false", 1250, 250)
-    load = g.call(lib + ":LoadSave", 1250, 0)
-    link(out(has_pawn, "then"), inp(load, "execute"))
-    here = g.call("GameplayStatics:GetCurrentLevelName", 1250, 400)
-    link(out(load, "then"), inp(here, "execute"))
-    previous = out(here, "then")
-    where = g.call("Actor:K2_GetActorLocation", 1250, 550)
-    link(out(pawn, "ReturnValue"), inp(where, "self"))
-    facing = g.call("Controller:GetControlRotation", 1250, 700)
-    link(out(cast, controller_pin), inp(facing, "self"))
-    for i, (field, source) in enumerate((("PlaceMap", here), ("PlaceLocation", where), ("PlaceRotation", facing))):
-        put = g.set(field, sg_path, 1550 + i * 280, 0)
-        link(previous, inp(put, "execute"))
-        link(out(load, "Save"), inp(put, "self"))
-        link(out(source, "ReturnValue"), inp(put, field))
-        previous = out(put, "then")
-    write = g.call(lib + ":WriteSave", 2400, 0)
-    link(previous, inp(write, "execute"))
-    link(out(load, "Save"), inp(write, "Save"))
-    g.at(result, 2700, 0)
-    link(out(write, "then"), inp(result, "execute"))
-    link(out(write, "Success"), inp(result, "Saved"))
+    # #3446: UE can detach the pawn before the controller's components receive EndPlay.
+    # Keep only values from the completed frame. No save object, file access or player lookup per tick.
+    import player_parts as pp
+    g, _ = pp.function(bp, "RememberPlace", [], [("Found", BOOL)])
+    pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
+    pawn = g.pure("Controller:K2_GetPawn", pc)
+    g.fork(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn)), 500).ret(Found=False)
+    g.set("LastPosition", g.pure("Actor:K2_GetActorLocation", pawn))
+    g.set("LastFacing", g.pure("Controller:GetControlRotation", pc))
+    g.set("HasPlace", True)
+    g.ret(Found=True)
+
+    # Re-read the current slot, preserving changes made since the last timer. Selecting another
+    # player changes the active slot before the old map closes. Never transfer its coordinates.
+    g, _ = pp.function(bp, "WritePlace", [], [("Saved", BOOL)])
+    g.fork(g.branch(g.get("HasPlace")), 500).ret(Saved=False)
+    current = g.pure(lib + ":LoadSave", result="Save")
+    same = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlaceOwner"), B=g.get("PlayerId", sg_path, current))
+    g.fork(g.branch(same), 500).ret(Saved=False)
+    for field, key in (("PlaceMap", "LastMap"), ("PlaceLocation", "LastPosition"), ("PlaceRotation", "LastFacing")):
+        g.set(field, g.get(key), sg_path, current)
+    g.ret(Saved=g.pure(lib + ":WriteSave", result="Success", Save=current))
+
+    # Live autosaves and the public test hook still require a possessed pawn.
+    g, _ = pp.function(bp, "SavePlace", [], [("Saved", BOOL)])
+    g.fork(g.branch(g.pure(me + ":RememberPlace", result="Found")), 500).ret(Saved=False)
+    g.ret(Saved=g.pure(me + ":WritePlace", result="Saved"))
     BP.compile_blueprint(bp)
 
     # AutoSave(): the timer target (a timer function takes no parameters and returns nothing)
@@ -1105,53 +1108,52 @@ def component(save_bp):
     saver = g.call(me + ":SavePlace", 250, 0)
     link(start(g), inp(saver, "execute"))
 
-    # TryRestore(): once a pawn is possessed, restore the place once, stop retrying and start saving
-    g, _, _ = function(bp, "TryRestore", [], [])
-    cast, pawn, has_pawn = owner_controller(g, start(g))
-    restore = g.call(me + ":RestorePlace", 1250, 0)
-    link(out(has_pawn, "then"), inp(restore, "execute"))
-    done = g.set("Restored", me, 1550, 0)
-    link(out(restore, "then"), inp(done, "execute"))
-    value(done, "Restored", "true")
-    stop = g.call("KismetSystemLibrary:K2_ClearTimer", 1850, 0)
-    link(out(done, "then"), inp(stop, "execute"))
-    value(stop, "FunctionName", "TryRestore")
-    every = g.call("KismetSystemLibrary:K2_SetTimer", 2150, 0)
-    link(out(stop, "then"), inp(every, "execute"))
-    value(every, "FunctionName", "AutoSave")
-    link(out(g.get("SaveIntervalSeconds", me, 1850, 300), "SaveIntervalSeconds"), inp(every, "Time"))
-    value(every, "bLooping", "true")
+    # TryRestore(): once a pawn is possessed, apply the save and remember the resulting
+    # position. The map and profile belong to this session, even during world teardown.
+    g, _ = pp.function(bp, "TryRestore")
+    pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.pure("Controller:K2_GetPawn", pc)))
+    g.run(me + ":RestorePlace")
+    g.set("PlaceOwner", g.pure(lib + ":GetPlayerId", result="PlayerId"))
+    g.set("LastMap", g.pure("GameplayStatics:GetCurrentLevelName", bRemovePrefixString=True))
+    g.run(me + ":RememberPlace")
+    g.set("Restored", True)
+    g.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="TryRestore")
+    g.run("KismetSystemLibrary:K2_SetTimer", FunctionName="AutoSave", Time=g.get("SaveIntervalSeconds"), bLooping=True)
     BP.compile_blueprint(bp)
 
-    # BeginPlay: try at once, else retry every RetrySeconds; EndPlay: save the place one last time
-    g = Graph(GRAPH.get_graph_editor_by_name(bp, "EventGraph"))
-    begin = g.g.create_node_from_name("AddEvent|EventBeginPlay", u.Vector2D(0, 0), []) \
-        or BP.add_event_override(bp, "ReceiveBeginPlay", u.IntPoint(0, 0))
-    g.at(begin, 0, 0)
-    first = g.call(me + ":TryRestore", 250, 0)
-    link(out(begin, "then"), inp(first, "execute"))
-    waiting = g.branch(550, 0)
-    link(out(first, "then"), inp(waiting, "execute"))
-    link(out(g.get("Restored", me, 350, 200), "Restored"), inp(waiting, "Condition"))
-    retry = g.call("KismetSystemLibrary:K2_SetTimer", 850, 100)
-    link(out(waiting, "else"), inp(retry, "execute"))
-    value(retry, "FunctionName", "TryRestore")
-    link(out(g.get("RetrySeconds", me, 600, 300), "RetrySeconds"), inp(retry, "Time"))
-    value(retry, "bLooping", "true")
-    end = g.g.create_node_from_name("AddEvent|EventEndPlay", u.Vector2D(0, 600), []) \
-        or BP.add_event_override(bp, "ReceiveEndPlay", u.IntPoint(0, 600))
-    g.at(end, 0, 600)
-    ready = g.branch(300, 600)
-    link(out(end, "then"), inp(ready, "execute"))
-    link(out(g.get("Restored", me, 100, 800), "Restored"), inp(ready, "Condition"))
-    last = g.call(me + ":SavePlace", 550, 600)
-    link(out(ready, "then"), inp(last, "execute"))
+    g = pp.events(bp)
+    pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    g.run(me + ":TryRestore")
+    g.branch(g.op("Not_PreBool", A=g.get("Restored")))
+    g.run("KismetSystemLibrary:K2_SetTimer", FunctionName="TryRestore", Time=g.get("RetrySeconds"), bLooping=True)
+
+    pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
+    g.branch(g.get("Restored"))
+    g.run(me + ":RememberPlace")
+
+    # ResetHome clears Restored. Prefer a live pawn if still available, including a final turn before pause.
+    pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1200)
+    g.branch(g.get("Restored"))
+    live = g.pure(me + ":RememberPlace", result="Found")
+    saved = g.pure(me + ":WritePlace", result="Saved")
+    # Development-only diagnostic for the real window-close path. No profile or position data.
+    route = g.op("SelectString", A="live", B="last frame", bPickA=live)
+    status = g.op("SelectString", A="saved", B="skipped or failed", bPickA=saved)
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A="LUNDEN_END_PLACE ", B=route)
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=" ")
+    g.run("KismetSystemLibrary:PrintString", InString=g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=status),
+          bPrintToScreen=False, bPrintToLog=True)
 
     compiled(bp, COMPONENT_FUNCTIONS + ("EventGraph",))
     default = u.get_default_object(bp.generated_class())
     default.set_editor_property("SaveIntervalSeconds", SAVE_INTERVAL)
     default.set_editor_property("RetrySeconds", RETRY)
     default.set_editor_property("Restored", False)
+    tick = default.get_editor_property("primary_component_tick")
+    tick.set_editor_property("start_with_tick_enabled", True)
+    tick.set_editor_property("tick_group", u.TickingGroup.TG_POST_UPDATE_WORK)
+    default.set_editor_property("primary_component_tick", tick)
     default.set_editor_property("SessionLook", "")
     default.set_editor_property("SessionSeed", "")
     default.set_editor_property("SessionLookSet", False)

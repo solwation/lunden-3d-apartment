@@ -6,7 +6,7 @@
    the same id without a new migration.
 2. PIE session 1 with the world's GameMode on a temporary level, from an empty slot: BP_LundenPlayerController
    carries BPC_LundenSave (player-extensions.json). The test sets settings, name and look code through the library,
-   moves the player to a new spot and facing, waits for the autosave and ends the session.
+   checks the autosave, then moves and turns again, pauses and detaches the pawn before EndPlay (#3446).
 3. The slot on disk (read without the game) holds that place within 1 cm and 1 degree.
 4. PIE session 2 (the restart; nothing but the file carries state): the player starts at the saved place within 1 cm
    and the saved facing within 1 degree, and settings, name, look code and player id are equal. A save made on another
@@ -177,7 +177,28 @@ def save_test():
         pawn.set_actor_location(TARGET, False, True)
         pc.set_control_rotation(FACING)
         yield from settle(3.0)  # lands, stands still, and the 2 s autosave has run after that
+        auto = disk()
+        distance, turn = place_error(auto.get_editor_property("PlaceLocation"), auto.get_editor_property("PlaceRotation"),
+                                     pawn.get_actor_location(), pc.get_control_rotation())
+        if distance > 1 or turn > 1:
+            raise RuntimeError(f"Autosave off by {distance} cm / {turn} deg")
+        result["autosave"] = {"placeErrorCm": distance, "facingErrorDeg": turn}
+
+        # #3446: leave the old value on disk. EndPlay must persist the last completed frame
+        # even after the controller has lost its pawn, including a non-default pitch and yaw.
+        u.SystemLibrary.clear_timer(state["save"], "AutoSave")
+        pawn.set_actor_location(pawn.get_actor_location() + u.Vector(150, -90, 0), False, True)
+        pc.set_control_rotation(u.Rotator(roll=0, pitch=15, yaw=-47))
+        for _ in range(4):
+            yield
         left_at, facing = pawn.get_actor_location(), pc.get_control_rotation()
+        if (disk().get_editor_property("PlaceLocation") - left_at).length() < 100:
+            raise RuntimeError("The test did not leave an older autosave on disk")
+        if not u.GameplayStatics.set_game_paused(state["game"], True):
+            raise RuntimeError("Could not pause for the EndPlay test")
+        pc.un_possess()
+        if pc.get_controlled_pawn() or state["save"].call_method("SavePlace"):
+            raise RuntimeError("Saving a live pawn must fail after unpossess")
         u.log(f"LUNDEN_SAVE_TEST session 1 ends at {left_at}, facing {facing}")
         yield from stop()
 
@@ -237,7 +258,18 @@ def save_test():
         result["otherMap"] = {"restored": applied, "movedCm": moved}
         if applied or moved > 0.01:
             raise RuntimeError(f"A save from another map was applied: {result['otherMap']}")
+        # SelectPlayer changes the slot before opening the level for the new player.
+        # Neither the old controller's timer nor its EndPlay may assign this place to them.
+        second = call("CreatePlayer", "Andra 3446")
+        if not second or not call("SelectPlayer", second) or state["save"].call_method("SavePlace"):
+            raise RuntimeError("The old controller could still save to the new player's slot")
         yield from stop()
+        new_slot = call("LoadSave")
+        if new_slot.get_editor_property("PlayerId") != second or new_slot.get_editor_property("PlaceMap"):
+            raise RuntimeError("EndPlay overwrote the new player's starting place")
+        result["profileIsolated"] = True
+        if not call("SelectPlayer", first_id) or not call("RemovePlayer", second):
+            raise RuntimeError("Could not clean up the second test player")
         (SAVED / "save-result.json").write_text(json.dumps(result, indent=2) + "\n")
         u.log("LUNDEN_SAVE_TEST_OK")
     finally:

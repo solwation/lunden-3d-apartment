@@ -1,0 +1,88 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "migration": {
+    "from": "tests/save-v0.sav",
+    "fixtureBytes": 2494,
+    "SaveVersion": "3",
+    "PlayerName": "Gammal sparfil",
+    "LookCode": "v0-look-2288",
+    "PlaceMap": "L_Lunden",
+    "placeErrorCm": 0.0,
+    "facingErrorDeg": 0.0
+  },
+  "autosave": {
+    "placeErrorCm": 0.0,
+    "facingErrorDeg": 0.0
+  },
+  "file": {
+    "bytes": 2655,
+    "map": "Untitled_2",
+    "placeErrorCm": 0.0,
+    "facingErrorDeg": 0.0,
+    "version": 3
+  },
+  "restart": {
+    "playerStart": [
+      -2000.0,
+      -2000.0,
+      100.0
+    ],
+    "left": [
+      1384.5,
+      -768.9,
+      94.65
+    ],
+    "back": [
+      1384.5,
+      -768.9,
+      94.65
+    ],
+    "fromPlayerStartCm": 3601.5,
+    "placeErrorCm": 0.0,
+    "facing": [
+      15.0,
+      -47.0,
+      0.0
+    ],
+    "backFacing": [
+      15.0,
+      -47.0,
+      0.0
+    ],
+    "facingErrorDeg": 0.0,
+    "settings": {
+      "mouse.sensitivity": [
+        "0.42",
+        true
+      ],
+      "mouse.invertY": [
+        "true",
+        true
+      ],
+      "audio.master": [
+        "0.8",
+        true
+      ],
+      "graphics.quality": [
+        "medium",
+        true
+      ]
+    },
+    "unknownSetting": [
+      "fallback",
+      false
+    ],
+    "name": "Testspelare 2288",
+    "look": "a1b2c3d4-look"
+  },
+  "legacyPitch": [
+    276.921,
+    313.0,
+    0.0
+  ],
+  "otherMap": {
+    "restored": false,
+    "movedCm": 0.0
+  },
+  "profileIsolated": true
+}

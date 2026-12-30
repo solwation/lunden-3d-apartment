@@ -1,4 +1,5 @@
 [
+  {"id": 2513, "date": "2026-12-30", "platform": "unreal", "text": "När du stänger spelfönstret följer även de sista stegen och blickriktningen med till nästa gång.", "issues": [3446]},
   {"id": 2512, "date": "2026-12-30", "text": "När två spelare hamnar på samma plats skymmer den andras huvud inte längre sikten.", "issues": [3445], "group": "avatars"},
   {"id": 2511, "date": "2026-12-30", "platform": "unreal", "text": "Datorer med äldre inbyggd grafik använder nu ett nyare grafikläge, vilket ska förhindra en krasch.", "issues": [3441]},
   {"id": 2510, "date": "2026-12-30", "platform": "unreal", "text": "I Windowsversion 0.2.32 kan du välja upplösning före spelstart och välja eller slumpa ett nytt ansikte i spegeln.", "issues": [3439]},

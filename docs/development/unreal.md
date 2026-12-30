@@ -2928,6 +2928,10 @@ first. Play In Editor has no such guard. #2288 owns `/Game/Lunden/Save/`, `build
   refuses or nudges a spot that something now blocks; the body takes the yaw, the view pitch and yaw), retrying every
   `RetrySeconds` until a pawn is possessed. Then it saves the place every `SaveIntervalSeconds` (2 s, like the web's F5
   record) and at EndPlay. A save from another map (the pilot map, a test level) is not applied.
+  For #3446 the component samples the pawn position and control rotation in memory after movement each frame.
+  At EndPlay it refreshes that pair if the pawn is still attached and uses the last valid pair otherwise.
+  Writes merge into a freshly loaded save only for the session's original player. The reset still clears
+  `Restored` to suppress the final write. Development builds log `LUNDEN_END_PLACE` with the source and result.
 - **Versions and migration.** `SaveVersion` defaults to 0 on the class and a SaveGame stores only properties that
   differ from the defaults, so a file written before the field existed reads as 0. New saves get `CurrentVersion()`
   (3). `MigrateSave` brings an older save up one step at a time and `LoadSave` writes the result back. Version 1 added
