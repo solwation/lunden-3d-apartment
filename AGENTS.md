@@ -41,6 +41,12 @@ The core is maintained in [dirigenten-och-orkestern](https://github.com/solwatio
 
 ## Realism Foundry 3D
 
+> **Shared models live in Realism Foundry 3D.** Before building or improving a
+> reusable 3D model, material or person, read
+> [One shared model per thing](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md#one-shared-model-per-thing).
+> Merge this project's version with the shared one and improve that. Never create
+> a parallel or simplified model. Then use the shared one here.
+
 At startup, resume, before touching a shared asset and on a stable release notification,
 check [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
 and the latest official stable release. Review its provenance, code, license and host impact.

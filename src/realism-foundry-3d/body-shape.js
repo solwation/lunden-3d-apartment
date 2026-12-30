@@ -114,7 +114,7 @@ void foundryShape(inout vec3 p, inout vec3 n, vec3 weight) {
   for (int i = 1; i < ${rows}; i++) {
     vec4 a = foundryTrunk[i-1], b = foundryTrunk[i];
     if (q.y >= b.x) { at = b.yzw; continue; }
-    if (q.y > a.x) {
+    if (q.y >= a.x) {
       float h = b.x - a.x, t = (q.y - a.x) / h, r = 1. - t;
       vec3 m = foundrySlope[i-1], o = foundrySlope[i];
       at = a.yzw*r*r*(1. + 2.*t) + b.yzw*t*t*(3. - 2.*t) + h*t*r*(m*r - o*t);
