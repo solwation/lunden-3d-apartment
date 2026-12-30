@@ -89,9 +89,10 @@ function support(owner, panel) {
     twist(0, zero, zero)
   }
   state.reset()
-  state.advance = (dt, sleeping) => {
+  state.advance = (dt, sleeping, shift) => {
     sample()
     velocity.subVectors(point, last)
+    if (shift) velocity.add(shift)
     const changed = velocity.lengthSq() > 1e-14 || 1-Math.abs(rotation.dot(previous)) > 1e-12
     if (sleeping && !changed) return false
     if (velocity.lengthSq() > .25) dt = 0 // teleported
@@ -194,6 +195,7 @@ function surface(mesh, states) {
 }
 
 /** Update after posing or moving a model. A zero delta pauses the simulation.
+ *  Optional shift adds apparent motion this frame in world metres.
  *  Older files, rigid models and reduced motion require no controller. */
 export function clothMotion(root, { reducedMotion = false } = {}) {
   if (reducedMotion) return null
@@ -211,12 +213,13 @@ export function clothMotion(root, { reducedMotion = false } = {}) {
   let quiet = 0, sleeping = false
   return {
     get sleeping() { return sleeping },
-    update(seconds) {
+    update(seconds, shift) {
       if (!Number.isFinite(seconds) || seconds < 0) throw RangeError('Check elapsed seconds')
+      if (shift != null && !Number.isFinite(shift.x + shift.y + shift.z)) throw RangeError('Check cloth translation')
       if (!seconds) return false
       const gap = seconds > .2
       let moved = false
-      for (const support of supports) if (support.advance(gap ? 0 : seconds, sleeping)) moved = true
+      for (const support of supports) if (support.advance(gap ? 0 : seconds, sleeping, shift)) moved = true
       if (sleeping && !moved) return false
       quiet = moved ? 0 : quiet + seconds
       sleeping = gap || quiet >= 2.5
