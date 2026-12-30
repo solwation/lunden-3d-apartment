@@ -10605,12 +10605,25 @@ At night fraction `n = 1 − daylight`, hall intensity is `0.85 n` and a residen
 material and Blueprint build. In #3095, the external quads join the small detailed panes on
 `M_FacadeDisplayWindow`. Their opaque backdrops allow the shader to reconstruct the HDR increment for a
 display-space light. Windows with a translucent room keep their existing material. The clock, light colour,
-local power and procedural dressing all use the same `window.hlsl` in both paths. The exporter approximates
+local power and procedural dressing all use the same `schedule.hlsl` and `window.hlsl` in both paths. The exporter approximates
 the shader's position hash on the CPU. Device-specific sine rounding can change the web dressing.
+
+In #3095, `windowSpill.pools` links the terrain triangles under ground-floor openings to the corresponding
+`windows` index. The exporter slices `windowSpillPools` at the web's actual vertex ranges, one per opening.
+`M_Facade_spill` reads a single merged mesh. Each opening's triangles occupy a unit UV cell with a unit gap to its
+neighbours. Its cell selects the opening's clock in `spill_index.hlsl`. `schedule.hlsl` evaluates the same
+local power, time and fades as the window, while the pool has a fixed warm colour and an extra factor of
+night fraction. `radial.hlsl` uses the same radial stops as the wall and bollard pools. Re-export kvarteret
+and rebuild the facade level when upgrading from a snapshot without these ranges.
+
+On the ordinary A/B/C brick, the tiled material's AO multiplies its daytime term by a factor
+interpolated from 1 to `NightDiffuse` using the night fraction. Only `MI_LundenFacadeBrickAHus`
+uses 0.65, a *guess* from [the A and C night views](../verification/3095/entrance/README.md).
+The other instances keep 1. `build_materials.py --check` reads back all of them.
 
 `build_facade.py` generates `/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting` after
 `build_lighting.py`. Each pane uses its actual facing triangle(s) and per-face material inputs. The four
-wall/pool meshes keep the web triangles, opening cut-outs, terrain heights and UVs. One Blueprint drives
+ground meshes keep the web triangles, terrain heights and local UVs. One Blueprint drives
 their latch and fade. Each `surfaces` entry carries the web material's own `colour` and `peak`, packed with the
 falloff as custom primitive data. Since #2397, exporting `gard` adds `courtyardBollardPools`, the courtyard
 bollards' ground pools from `src/courtyard.js` (`COURTYARD.bollards.pool`). They are hidden by day and therefore

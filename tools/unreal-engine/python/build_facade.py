@@ -145,7 +145,9 @@ def display_wash(surfaces, wall):
 
 
 def material(kind, spec, weather, wall, display=False):
-    path = {"window": DISPLAY_WINDOW, "wash": DISPLAY_POOL}[kind] if display else DIR + "/M_Facade_" + kind
+    path = DIR + "/M_Facade_" + kind
+    if display and kind != "spill":
+        path = {"window": DISPLAY_WINDOW, "wash": DISPLAY_POOL}[kind]
     mat = asset(path, u.Material, u.MaterialFactoryNew())
     collection_ids.clear_graph(mat)  # #2408: no orphaned collection expression survives a rebuild
     mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
@@ -291,7 +293,7 @@ def level(rows, spec, materials, manager, display_material):
         # An explicit profile disables static mesh default collision when the saved sublevel registers again.
         comp.set_collision_profile_name("NoCollision")
         comp.set_default_custom_primitive_data_float_array(0, [float(v) for v in values])
-        comp.set_editor_property("translucency_sort_priority", {"wash":1,"window":3,"room":2}.get(kind,0))
+        comp.set_editor_property("translucency_sort_priority", {"wash":1,"spill":1,"window":3,"room":2}.get(kind,0))
         actor.set_actor_scale3d(scale)
 
     for i, r in enumerate(rows):
@@ -307,6 +309,9 @@ def level(rows, spec, materials, manager, display_material):
             continue
         place(s["name"], ["facade:wash"], glow_mesh(s,template), "wash", facade.wash_values(s),
               u.Vector(), u.Rotator(), u.Vector(1,1,1), display=s["name"] == "courtyardBollardPools")
+    spill = facade.spill_mesh(spec)
+    place(spill["name"], ["facade:spill"], glow_mesh(spill, template), "spill", facade.wash_values(spill),
+          u.Vector(), u.Rotator(), u.Vector(1,1,1))
     # #2430: the bollards' bands, one mesh 1 mm proud of the imported gard band, switched by the material alone
     bands = spec["bollardBands"]
     place(bands["name"], ["facade:band"], glow_mesh(bands,template), "band", facade.band_values(bands), u.Vector(), u.Rotator(), u.Vector(1,1,1))
@@ -351,7 +356,7 @@ def main(argv):
         raise RuntimeError("Native facade missing or stale" + "".join("; " + e for e in unresolved))
     wall = wall_collection()
     manager = wall_controller(spec["wallLight"],weather,wall)
-    materials = {kind: material(kind,spec,weather,wall) for kind in facade.FIELDS}
+    materials = {kind: material(kind, spec, weather, wall, display=kind == "spill") for kind in facade.FIELDS}
     for kind in ("window", "wash"):
         materials["display_" + kind] = material(kind, spec, weather, wall, display=True)
     level(rows, spec, materials, manager, display_wash(spec["surfaces"], wall))
@@ -361,7 +366,7 @@ def main(argv):
             raise RuntimeError("Could not remove the retired facade wash mesh " + path)
     stamp["files"] = hashes()
     STAMP.write_text(json.dumps(stamp,sort_keys=True,indent=2)+"\n")
-    ground_count = len(spec["surfaces"]) - len(facade_wash.WALL_WASHES)
+    ground_count = len(spec["surfaces"]) - len(facade_wash.WALL_WASHES) + 1
     u.log(f"LUNDEN_FACADE_OK {len(rows)} faces, {ground_count} ground glow meshes, "
           f"display wash, bollard bands and {len(spec['pergolaBulbs']['sets'])} pergolas")
 

@@ -1859,7 +1859,7 @@ export function buildWindowLights(detailed=[]) {
   let last = -1, lastPower = true, lastNight = -1, flickT = -1;
   const paint = (i, k, rgb, f = 1) => mesh.setColorAt(i, col.setRGB(rgb[0] * k * f, rgb[1] * k * f, rgb[2] * k * f));
   return {
-    object: mesh, spill, habits, plainGlazing: spots.map(p => p.plainGlazing === true),
+    object: mesh, spill, spillRanges, habits, plainGlazing: spots.map(p => p.plainGlazing === true),
     /** hour 0–24, night 0 (day) … 1 (night): switch windows as their routines say; `power` false: Kv. Lunden's windows dark (#604).
      *  #2120: soft fades (re-evaluated every 0.01 h), and the few TV windows flicker blue at most every WINDOW_SCHEDULE.tv.step s. */
     update(hour, night, power = true) {
@@ -2207,6 +2207,6 @@ export function* surroundingsParts({ grass, husL = null }) {
   const windows = buildWindowLights(details.list), street = buildStreet(groundY, lampGroundY, treeFeet); // #1363: path poles/pools follow actual terrain
   group.add(windows.object, ...(windows.spill ? [windows.spill] : []), street.object, buildStreetSigns(groundY)); // + street name signs at the junctions (#583)
   group.userData.streetLamps = street.lamps; // #2039: the avatars' lamp light
-  group.userData.windows = { object: windows.object, habits: windows.habits, plainGlazing: windows.plainGlazing, update(hour, night, power = true) { for (const b of backdrops) b.userData.updateClocks(hour); windows.update(hour, night, power); updateLoggiaLamps(night, power); street.update(night);setRoomNight(night);glassMaterial.envMapIntensity=roomGlass.envMapIntensity=THREE.MathUtils.lerp(O.reflectionDay,O.reflectionNight,night); } };
+  group.userData.windows = { ...windows, update(hour, night, power = true) { for (const b of backdrops) b.userData.updateClocks(hour); windows.update(hour, night, power); updateLoggiaLamps(night, power); street.update(night);setRoomNight(night);glassMaterial.envMapIntensity=roomGlass.envMapIntensity=THREE.MathUtils.lerp(O.reflectionDay,O.reflectionNight,night); } };
   return group;
 }

@@ -1,5 +1,5 @@
 """Native material inputs for the desktop facade export. Distances in cm unless the HLSL uses metres."""
-from math import hypot, isclose, isfinite
+from math import ceil, sqrt, hypot, isclose, isfinite
 from pathlib import Path
 from string import Template
 
@@ -8,15 +8,17 @@ SHADERS = Path(__file__).resolve().parents[1] / "facade"
 COMMON = "Cx Cy Cz Nx Ny".split()
 NIGHT_SWITCH = "On LitR LitG LitB OffR OffG OffB".split()
 PERGOLA_LOD = "Far MinX MinY MinZ MaxX MaxY MaxZ Start End".split()
+GLOW = "Peak ColourR ColourG ColourB".split()
 FIELDS = {
     "room": COMMON + "HalfW HalfH Depth FloorZ Ceiling Left Right Kind Cover Seed DuskLit WallR WallG WallB FloorR FloorG FloorB FabricR FabricG FabricB".split(),
     "window": COMMON + "Width Height Hall Home OnHour OffHour Morning Wake Leave LampR LampG LampB Rate Phase PhaseMillis GlowSeed LocalPower".split(),
-    "lens": ["Direct"], "wash": ["Peak", "ColourR", "ColourG", "ColourB"],  # #2397: each surface's own linear colour
+    "lens": ["Direct"], "wash": GLOW, "spill": GLOW,  # #2397: each surface's own linear colour
     "band": NIGHT_SWITCH,  # #2430: the courtyard bollards' bands
     "pergola": NIGHT_SWITCH + PERGOLA_LOD,
 }
 INPUTS = {"room": ["PositionWS", "ViewDir", "Night", "PowerAvailable"],
           "window": ["PositionWS", "Hour", "Night", "PowerAvailable", "Seconds"],
+          "spill": ["UV", "Hour", "Night", "PowerAvailable"],
           "lens": ["Night", "PowerAvailable", "WallOn"], "wash": ["UV", "WallLevel"], "band": ["Night", "PowerAvailable"],
           "pergola": ["Night", "PowerAvailable", "CameraWS", "ScreenPixel"]}
 KINDS = ("open", "curtain", "blind", "sheer", "roller")
@@ -29,6 +31,32 @@ def linear_colour(packed):
     return [linear(i) for i in (16, 8, 0)]
 
 
+def spill_mesh(spec):
+    """Tile the original UVs so every triangle carries its source opening in UV0."""
+    spill = spec["windowSpill"]
+    stride = ceil(sqrt(len(spill["pools"])))
+    vertices, indices = [], []
+    for index, pool in enumerate(spill["pools"]):
+        base = len(vertices)
+        indices.extend(base + i for i in pool["indices"])
+        y, x = divmod(index, stride)
+        vertices.extend([a, b, c, u + 2*x, v + 2*y] for a, b, c, u, v in pool["vertices"])
+    return {"name": "windowSpillPools", "vertices": vertices, "indices": indices,
+            "colour": spill["colour"], "peak": spill["peak"]}
+
+
+def spill_index(spec):
+    hours, flags = [], []
+    for pool in spec["windowSpill"]["pools"]:
+        w = spec["windows"][pool["pane"]]
+        h = spec["schedule"]["routines"][w["routine"]]
+        hours.append("float4(" + ",".join(str(float(h[k])) for k in ("on", "off", "wake", "leave")) + ")")
+        flags.append(f"float3({int(w['hall'])},{int(h['home'])},{int(h['morning'])})")
+    count = len(hours)
+    return Template((SHADERS / "spill_index.hlsl").read_text()).substitute(
+        count=count, stride=ceil(sqrt(count)), last=count-1, hours=", ".join(hours), flags=", ".join(flags))
+
+
 def shader(kind, spec):
     levels, dusk, schedule = (spec[k] for k in ("roomLevels", "facadeGlow", "schedule"))
     tv, glow = schedule["tv"], schedule["glow"]
@@ -37,6 +65,12 @@ def shader(kind, spec):
         return "float3(" + ",".join(map(str, v)) + ")"
 
     code = (SHADERS / (("band" if kind == "pergola" else kind) + ".hlsl")).read_text()
+    if kind in ("wash", "spill"):
+        code = (SHADERS / "radial.hlsl").read_text() + code
+    if kind in ("window", "spill"):
+        code = (SHADERS / "schedule.hlsl").read_text() + code
+    if kind == "spill":
+        code = spill_index(spec) + code
     if kind == "pergola":
         code = (SHADERS / "pergola.hlsl").read_text() + code
     return Template(code).substitute(
@@ -124,10 +158,20 @@ def validate(spec):
             raise ValueError(f"Invalid plain glazing for facade window {w['position']}")
     if not all(p.get("faces") for p in spec["panes"]):
         raise ValueError("Re-export facade surfaces and pane faces with the current desktop exporter")
+    pools = spec.get("windowSpill", {}).get("pools", [])
+    if not pools:
+        raise ValueError("Re-export kvarteret with window spill pools (#2564)")
+    for pool in pools:
+        pane = pool["pane"]
+        indices, vertices = pool["indices"], pool["vertices"]
+        if (not 0 <= pane < len(spec["windows"]) or not spec["windows"][pane]["localPower"]
+                or not indices or min(indices) < 0 or max(indices) >= len(vertices) or len(indices) % 3
+                or any(len(v) != 5 or not all(0 <= x <= 1 for x in v[3:]) for v in vertices)):
+            raise ValueError(f"Invalid ground pool for facade pane {pane}")
     surfaces = spec.get("surfaces", [])
     if {s["name"] for s in surfaces} != {"doorLampWash","doorLampPools","loggiaLampWash","loggiaLampPools","courtyardBollardPools"}:
         raise ValueError("Missing measured facade wash/pool geometry (export hus-l, kvarteret and gard)")
-    for s in surfaces:
+    for s in [*surfaces, spill_mesh(spec)]:
         v, i = s["vertices"], s["indices"]
         if not v or not i or len(i)%3 or min(i)<0 or max(i)>=len(v) or any(len(p)!=5 or not all(map(isfinite,p)) for p in v):
             raise ValueError("Invalid facade light geometry: " + s["name"])

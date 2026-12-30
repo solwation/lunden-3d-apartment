@@ -1,0 +1,153 @@
+{
+  "settleFacade": true,
+  "lossless": true,
+  "views": [
+    {
+      "id": "a",
+      "x": -1,
+      "z": 19.1,
+      "feetY": 0,
+      "yawDeg": 180,
+      "pitchDeg": 12
+    },
+    {
+      "id": "c",
+      "x": -46.5,
+      "z": 23.2,
+      "feetY": 0,
+      "yawDeg": 90,
+      "pitchDeg": 6
+    }
+  ],
+  "shots": [
+    {
+      "name": "c-18.25",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "lamps": "dusk"
+    },
+    {
+      "name": "c-18.25-off",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "lamps": "dusk",
+      "hideSurface": "windowSpillPools",
+      "hideFacade": [
+        "windowSpillPools"
+      ]
+    },
+    {
+      "name": "c-14",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "a-18.25",
+      "camera": "a",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "lamps": "dusk"
+    },
+    {
+      "name": "a-18.25-off",
+      "camera": "a",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "lamps": "dusk",
+      "hideSurface": "windowSpillPools",
+      "hideFacade": [
+        "windowSpillPools"
+      ]
+    },
+    {
+      "name": "a-14",
+      "camera": "a",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "c-18",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18,
+      "weather": "clear",
+      "lamps": "dusk"
+    },
+    {
+      "name": "c-18.375",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.375,
+      "weather": "clear",
+      "lamps": "dusk"
+    },
+    {
+      "name": "c-23.625",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 23.625,
+      "weather": "clear",
+      "lamps": "dusk"
+    },
+    {
+      "name": "c-power",
+      "camera": "c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "lamps": "dusk",
+      "power": 0
+    }
+  ]
+}

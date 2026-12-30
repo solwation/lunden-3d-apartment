@@ -129,7 +129,7 @@ float joint = Joint > 0.0 ? 1.0 - smoothstep(hj, hj + max(hj, 0.0006), edge) : 0
 # BedJoint, when > 0, is the bed joint along V (the web's canvases draw 1.5 px bed and 2 px head joints).
 # FilterJoint (#2497) runs the same footprint filter for a running-bond surface that is not brick (the courtyard and
 # patio paving, whose web canvas draws a 1 px joint at 160 px/m): point-sampled 8 mm joints under a 1-3 cm pixel
-# footprint broke into regular dark dots. It leaves out the brick's clear-day AO (BRICK_AO reads FilterBrick only).
+# footprint broke into regular dark dots. It leaves out the brick's clear-day AO (the daylight term uses FilterBrick only).
 BRICK_FILTER = r"""
 if (max(FilterBrick, FilterJoint) > 0.5) {
     // With magnification, keep the calibrated single-box blur. At minification,
@@ -180,11 +180,15 @@ if (max(FilterBrick, FilterJoint) > 0.5) {
 """
 # #2428: shaded-brick comparison after #2424. Apply the clear-day calibration
 # through material AO, which the shared diffuse pass already reads.
-BRICK_AO = r"""
-float clearDaylight = saturate(Daylight) * (1.0 - saturate(Overcast));
-return lerp(1.0, 0.84, saturate(FilterBrick) * clearDaylight);
-""".strip()  # guess: relative diffuse response on the locked day views
-BRICK_WEATHER = ("Daylight", "Overcast")
+BRICK_DAYLIGHT = "float clearDaylight = saturate(Daylight) * (1.0 - saturate(Overcast));"
+BRICK_DAY = "lerp(1.0, 0.84, saturate(FilterBrick) * clearDaylight)"  # guess from the locked day views
+# Asphalt and paving kept the day term in their fingerprints even though they omit the AO
+# node. Preserve that input for existing assets. Only the tiled master reads NightDiffuse.
+BRICK_DAY_AO = f"{BRICK_DAYLIGHT}\nreturn {BRICK_DAY};"
+BRICK_AO = f"""{BRICK_DAYLIGHT}
+float dayAO = {BRICK_DAY};
+return dayAO * lerp(1.0, NightDiffuse, saturate(Night));"""
+BRICK_WEATHER = ("Daylight", "Overcast", "Night")
 
 
 # #2427: HueJitter, SaturationJitter and LightnessJitter are the full ranges of the web canvases' per-brick
@@ -408,7 +412,7 @@ def spec_hash(path, spec):
         parts.append(Path(river_material.__file__).read_text(encoding="utf-8"))
         parts.append(river_material.display_gain())  # #2410: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == "tiled":
-        parts.extend((BRICK_FILTER, BRICK_AO, TILED_HSL))
+        parts.extend((BRICK_FILTER, BRICK_DAY_AO if baked_surface(spec) else BRICK_AO, TILED_HSL))
     if spec.get("graph") in snow_cover.MASTER_HOLD:  # #2609: the snow step after the ground code
         parts.append({"snow": snow_cover.hlsl(), "hold": snow_cover.MASTER_HOLD[spec["graph"]]})
     if spec.get("graph") in frost_cover.MASTERS:  # #2610: the frost step after the snow step
@@ -566,7 +570,7 @@ def brick_ao(m, filter_brick):
         raise RuntimeError("Run build_lighting.py before rebuilding the tiled master")
     ao = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 300)
     pins = []
-    for name in ("FilterBrick", *BRICK_WEATHER):
+    for name in ("FilterBrick", "NightDiffuse", *BRICK_WEATHER):
         pin = unreal.CustomInput()
         pin.set_editor_property("input_name", name)
         pins.append(pin)
@@ -576,6 +580,9 @@ def brick_ao(m, filter_brick):
     ao.set_editor_property("code", BRICK_AO)
     if not mel.connect_material_expressions(filter_brick, "", ao, "FilterBrick"):
         raise RuntimeError("could not connect brick AO filter")
+    gain = scalar_param(m, "NightDiffuse", 1.0, -1200, -630)
+    if not mel.connect_material_expressions(gain, "", ao, "NightDiffuse"):
+        raise RuntimeError("could not connect night diffuse response")
     for i, name in enumerate(BRICK_WEATHER):
         param = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -900, -450 + i * 100)
         param.set_editor_property("collection", weather)
@@ -2282,10 +2289,14 @@ def check(table):
         if "parent" in spec:
             parent = eal.load_asset(spec["parent"])
             names = {str(n) for n in mel.get_vector_parameter_names(parent)} | {str(n) for n in mel.get_scalar_parameter_names(parent)}
-            missing = sorted(set(spec.get("params", {})) - names)
+            params = spec.get("params", {})
+            if spec["parent"] == "/Game/Lunden/Materials/M_LundenTiled":
+                # All other tiled instances must keep the original night response.
+                params = {"NightDiffuse": 1.0, **params}
+            missing = sorted(set(params) - names)
             if missing:
                 problems.append(f"{path}: parent has no parameter(s) {missing}")
-            for key, value in spec.get("params", {}).items():
+            for key, value in params.items():
                 got = (mel.get_material_instance_vector_parameter_value(asset, key) if isinstance(value, (str, list))
                        else mel.get_material_instance_scalar_parameter_value(asset, key))
                 want = vector(value) if isinstance(value, (str, list)) else float(value)
@@ -2413,6 +2424,11 @@ def main(argv):
         table = json.load(f)
     with open(os.path.join(repo_root(), "unreal", "Lunden", "Import", "measurements.json"), encoding="utf-8") as f:
         measurements = json.load(f)
+    # #2565. Limit the night calibration to the Å-husen instance. Like the lighting
+    # inputs below this only affects its spec hash, leaving zone import keys intact.
+    brick = table["materials"]["/Game/Lunden/Materials/MI_LundenFacadeBrickAHus"]
+    brick["params"]["NightDiffuse"] = 0.65
+    brick["assumption"] += ". Night diffuse gain 0.65 (guess from the November A and C comparisons, #2565)"
     surface = measurements["site"].get("riverSurface")
     if not surface:
         raise RuntimeError("Re-export the world to include the river surface measurements")

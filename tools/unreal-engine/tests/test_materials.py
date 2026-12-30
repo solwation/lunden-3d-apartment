@@ -62,7 +62,7 @@ MASTER_PARAMS = {
     "screen-wall": set(),  # #2443: source canvases on UV0, no procedural tiling/tint parameters
     "site-glass": set(),  # #2455: tint and optical settings follow the export
     "surface": {"BaseColor", "Roughness", "Metallic"},
-    "tiled": {"LitterShare", "FilterBrick", "FilterJoint", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness",
+    "tiled": {"LitterShare", "NightDiffuse", "FilterBrick", "FilterJoint", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness",
               "SnowHold", "SnowRoof", "SnowCap", "WetKind"},  # #2609: the snow cover (python/snow_cover.py; #2783 SnowCap); #2611 WetKind (python/wet_ground.py)
     "backdrop-texture": {"BaseColor", "Roughness", "Metallic"},
     "glass": {"BaseColor", "Opacity", "Roughness", "Specular"},

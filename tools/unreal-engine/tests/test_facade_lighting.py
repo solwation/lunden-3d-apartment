@@ -20,6 +20,7 @@ actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
 faces = {a.get_actor_label():a for a in actors if any(str(t).startswith("facade:") for t in a.tags)}
 pergolas = spec["pergolaBulbs"]
 ground_glows = [s for s in spec["surfaces"] if s["name"] not in facade_wash.WALL_WASHES]
+ground_glows.append(facade_scene.spill_mesh(spec))
 if len(faces) != len(rows) + len(ground_glows) + 1 + 2 * len(pergolas["sets"]):
     raise RuntimeError("Facade actors missing or duplicated in the composed world")
 for i,r in enumerate(rows):
@@ -48,6 +49,10 @@ for s in ground_glows:
     component = faces[s["name"]].get_component_by_class(u.StaticMeshComponent)
     mesh = component.static_mesh
     expected = builder.DISPLAY_POOL if s["name"] == "courtyardBollardPools" else builder.DIR + "/M_Facade_wash"
+    if s["name"] == "windowSpillPools":
+        expected = builder.DIR + "/M_Facade_spill"
+        if component.get_collision_enabled() != u.CollisionEnabled.NO_COLLISION:
+            raise RuntimeError("The window spill pools must have no collision")
     if component.get_material(0) != u.load_asset(expected):
         raise RuntimeError("Wrong saved material on " + s["name"])
     pos = faces[s["name"]].get_actor_location()

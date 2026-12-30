@@ -128,9 +128,12 @@ async function capture(page, shot, view, out) {
         attr.needsUpdate = true;
       }
       if (surface) surface.visible = false;
+      // Isolate the site's power cut after settling the normal lighting reference.
+      if (facade && shot.power === 0) window.__app.world.windowLights.update(day.hour, 1 - day.daylight, false);
       renderer.render(scene, camera);
       return {state, image: renderer.domElement.toDataURL(lossless ? 'image/png' : 'image/jpeg', 0.92).split(',')[1]};
     } finally {
+      if (facade && shot.power === 0) window.__app.world.windowLights.update(day.hour, 1 - day.daylight, true);
       if (surface) surface.visible = true;
       if (shot.hidePane != null) {
         const attr = windows.object.instanceColor;

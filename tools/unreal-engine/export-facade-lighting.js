@@ -70,10 +70,10 @@ function scheduledWindows({ object, habits, plainGlazing }, routines) {
 
 // Preserve the source wash cuts round doors and windows and the terrain-following pool triangles.
 // `colour` (sRGB hex) and `peak` are the web material's colour and full-fade opacity.
-function surfaceGeometry(mesh) {
+function surfaceGeometry(mesh, start = 0, count = null) {
   const { position, uv } = mesh.geometry.attributes, index = mesh.geometry.index;
   const point = new THREE.Vector3(), vertices = [], indices = [], seen = new Map();
-  for (let i = 0; i < (index?.count ?? position.count); i++) {
+  for (let i = start; i < start + (count ?? index?.count ?? position.count); i++) {
     const v = index ? index.getX(i) : i;
     const xyz = webToUnrealRounded(point.fromBufferAttribute(position, v).applyMatrix4(mesh.matrixWorld).toArray());
     const vertex = [...xyz, uv.getX(v), uv.getY(v)], key = vertex.join(',');
@@ -120,7 +120,7 @@ function bandSurface(mesh, clear = 0.001) {
 }
 
 export function facadeLightingData(world, zones) {
-  const panes = [], fixtures = [], windows = [], surfaces = [], routines = {};
+  const panes = [], fixtures = [], windows = [], surfaces = [], spills = [], routines = {};
   for (const group of world.object.children) {
     const isHusL = !!group.userData.neighborOpenings;
     if ((!isHusL && !group.userData.siteNeighborOpenings) || !zones.includes(isHusL ? 'hus-l' : 'kvarteret')) continue;
@@ -137,7 +137,17 @@ export function facadeLightingData(world, zones) {
       const dl = HUS_L.doorLamp;
       surfaces.push(glowSurface(group.getObjectByName(name), dl.color, name.endsWith('Wash') ? dl.wash.peak : dl.pool.peak));
     }
-    if (!isHusL) windows.push(...scheduledWindows(group.userData.windows, routines));
+    if (!isHusL) {
+      const source = group.userData.windows, base = windows.length;
+      windows.push(...scheduledWindows(source, routines));
+      // One draped pool per opening. The web rewrites its vertex colours from this same pane.
+      if (group.getObjectByName('windowSpillPools') && !source.spillRanges?.length) {
+        throw Error('Missing ground pool ranges on neighbour windows');
+      }
+      for (const [pane, start, count] of source.spillRanges ?? []) {
+        spills.push({ pane: base + pane, ...surfaceGeometry(source.spill, start, count) });
+      }
+    }
   }
   // #2397: the courtyard bollards' ground pools (courtyard.js, hidden by day and therefore not in the gard GLB). The
   // web fades them with the same night fraction as the wall lamps; bollardLight carries their own thresholds.
@@ -159,7 +169,7 @@ export function facadeLightingData(world, zones) {
     reflectionDay, reflectionNight} = NEIGHBOR_OPENINGS;
   const siteGlass = zones.includes('kvarteret') ? {glassColor, roughness, metalness, clearcoatRoughness,
     sky, horizon, ground, groundDark, silhouette, reflectionDay, reflectionNight} : undefined;
-  return { panes, fixtures, surfaces, windows, siteGlass, roomLevels: { day: roomLevels(0), night: roomLevels(1), strength: ROOM_MAP.strength },
+  return { panes, fixtures, surfaces, windows, windowSpill: { colour: COURTYARD.windowSpill.color, peak: COURTYARD.windowSpill.peak, pools: spills }, siteGlass, roomLevels: { day: roomLevels(0), night: roomLevels(1), strength: ROOM_MAP.strength },
     facadeGlow: HUS_L.facadeGlow, wallLight: { on: dl.on, off: dl.off, fade: dl.fade, colour: dl.color, washPeak: dl.wash.peak, poolPeak: dl.pool.peak },
     bollardLight: { on: PL.on, off: PL.off, fade: PL.fade, colour: PL.color, peak: PL.peak }, bollardBands, pergolaBulbs,
     schedule: { routines, fade: WINDOW_SCHEDULE.fade, tv: WINDOW_SCHEDULE.tv, glow: ROOM_MAP.glow } };

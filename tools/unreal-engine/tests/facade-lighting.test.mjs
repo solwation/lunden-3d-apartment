@@ -125,10 +125,22 @@ test('the shared site glass keeps its builder’s house and the garage as G', as
     ];
     const source = buildWindowLights([{house: 'Hus C', face: 'e', st: 0, a0: 25.53, panes}]);
     group.userData.windows = source;
-    group.add(source.object);
+    group.add(source.object, source.spill);
     world.object.updateMatrixWorld(true);
     const exported = facadeLightingData(world, ['kvarteret']);
     assert.equal(exported.windows.length, source.habits.length);
+    group.userData.windows = {...source, spillRanges: undefined};
+    assert.throws(() => facadeLightingData(world, ['kvarteret']), /Missing ground pool ranges/);
+    group.userData.windows = source;
+    const {pools, colour, peak} = exported.windowSpill;
+    assert.equal(colour, COURTYARD.windowSpill.color);
+    assert.equal(peak, COURTYARD.windowSpill.peak);
+    const groupPools = pools.filter(p => exported.windows[p.pane].routine === routine);
+    assert.equal(groupPools.length, 1, 'one spill for all three panes');
+    assert.deepEqual(groupPools[0].vertices[0], [-4975, 2625, 5, .5, .5]);
+    assert.equal(groupPools[0].indices.length, 60 * 3);
+    assert.equal(pools.reduce((n, p) => n + p.indices.length, 0), source.spill.geometry.attributes.position.count);
+    assert.ok(pools.every(p => exported.windows[p.pane].localPower));
     assert.deepEqual(exported.windows.filter(w => w.routine === routine).map(w => w.plainGlazing), [false, true, true]);
     assert.ok(exported.windows.filter(w => w.house === 'external').every(w => !w.plainGlazing));
     for (const [key, value] of Object.entries(exported.siteGlass)) assert.equal(value, NEIGHBOR_OPENINGS[key]);
@@ -156,11 +168,18 @@ test('the shared site glass keeps its builder’s house and the garage as G', as
     assert.ok(Math.abs((pixel.x+1)*320-2.966)<.01 && Math.abs((1-pixel.y)*180-213.806)<.01);
     // Evaluate the actual HLSL early-out expression against source scene colour,
     // including a power cut. No shader curve is reconstructed by this test.
-    const shader = readFileSync(new URL('../facade/window.hlsl', import.meta.url),'utf8');
+    const shader = readFileSync(new URL('../facade/schedule.hlsl', import.meta.url),'utf8');
     const [,gate] = shader.match(/if \(([^\n]+)\) return 0;/);
     const dark = new Function('LocalPower','PowerAvailable','k',`return ${gate};`);
     for (const hour of [14,18.25,22.25,.25,6.25]) for (const night of [0,1]) for (const power of [true,false]) {
       source.update(hour,night,power);
+      for (const [pane, start, count] of source.spillRanges) {
+        const h = source.habits[pane];
+        const expected = power ? (h.hall ? .85 * night : windowLevel(h, hour) * (.25 + .75 * night)) * night : 0;
+        const vertex = source.spill.geometry.attributes.color;
+        assert.ok(Math.abs(vertex.getX(start) - expected) < 1e-6);
+        assert.equal(vertex.getZ(start + count - 1), vertex.getX(start));
+      }
       for (const [j,habit] of source.habits.entries()) {
         const k = habit.hall ? .85*night : windowLevel(habit,hour)*(.25+.75*night);
         const colour = new THREE.Color(); source.object.getColorAt(j,colour);
