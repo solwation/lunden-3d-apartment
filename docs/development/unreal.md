@@ -9250,6 +9250,19 @@ approved signed build or CI environment. The release-manifest generator, test-ch
 actual IoStore mounting, UE 5.8 user-data location, quick-crash threshold and real signed
 N-to-N+1/offline pilot remain to be verified with #2246, #2248 and #2250.
 
+### Graphics interface on older GPUs (#3441)
+
+`DefaultEngine.ini` targets D3D12 with both `PCD3D_SM6` and `PCD3D_SM5`. The engine asks for SM6 first and takes D3D12 with
+SM5 when the GPU lacks shader model 6.6 or atomic64, as many integrated GPUs do. The SM5 shaders were already in the package
+for D3D11, so nothing grows. While only SM6 was targeted such a computer fell back to D3D11, where a player's 0.2.31 stopped with
+`CreateShaderResourceView ... E_INVALIDARG` on a background worker. That crash was not reproduced: D3D11 ran on a Quadro P620
+and an Intel UHD (driver 31.0.101.2145), and all 422 project textures and 45 run-time picture imports loaded there.
+
+- `-graphicsadapter=1 -RenderOffScreen` starts the packaged game on the second GPU without a window. The loaded driver modules tell
+  the interface apart: `igd12umd64.dll` is D3D12 and `igd10iumd64.dll` D3D11 on Intel. The editor log says it in `LogRHI`.
+- On the Intel UHD the picture is the same in both. In one short run D3D12 used about 1 GB less memory and showed 11-12 fps against 15-16.
+- `tests/graphics_fallback_test.py` (no editor) fails if either format is taken out.
+
 ### Crash reports from the launcher (#2360, #2711)
 
 When the game process ends with a nonzero exit code, the Windows launcher (`CrashReports.cs`) sends one report to the

@@ -1,4 +1,5 @@
 [
+  {"id": 2511, "date": "2026-12-30", "platform": "unreal", "text": "Datorer med äldre inbyggd grafik använder nu ett nyare grafikläge, vilket ska förhindra en krasch.", "issues": [3441]},
   {"id": 2510, "date": "2026-12-30", "platform": "unreal", "text": "I Windowsversion 0.2.32 kan du välja upplösning före spelstart och välja eller slumpa ett nytt ansikte i spegeln.", "issues": [3439]},
   {"id": 2509, "date": "2026-12-30", "platform": "unreal", "text": "Muggar, mat och annat du bär har egna bilder i fickorna, och meddelandena visar inte längre rutor för tecken som saknas.", "issues": [3097]},
   {"id": 2508, "date": "2026-12-30", "text": "Flaskorna i vitrinskåpet och vinstället har fått tydligare etiketter, korkar och folie.", "issues": [3438]},
