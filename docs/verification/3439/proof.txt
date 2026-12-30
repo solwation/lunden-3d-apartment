@@ -1,0 +1,12 @@
+/Game/Lunden/Generated/Kitchen/DishesAudio/SW_LundenDishesScrub pakchunk10
+/Game/Lunden/Generated/PaddockPonies/M_LundenPonyBreath pakchunk10
+/Game/Lunden/Generated/Saber/M_LundenSaberSmoke pakchunk10
+/Game/Lunden/Generated/Tasks/Art/T_LundenTaskBoxOff pakchunk10
+/Game/Lunden/Generated/Tasks/Art/T_LundenTaskBoxOn pakchunk10
+/Game/Lunden/Generated/Tasks/Art/T_LundenTaskClipboard pakchunk10
+/Game/Lunden/Generated/Tasks/Art/T_LundenTaskFishing pakchunk10
+/Game/Lunden/Generated/Tasks/Art/T_LundenTaskHint pakchunk10
+/Game/Lunden/Generated/Tasks/Art/T_LundenTaskTick pakchunk10
+/Game/Lunden/Generated/Tasks/Audio/SW_LundenQuestPling pakchunk10
+/Game/Lunden/Generated/Tasks/Audio/SW_LundenTaskPaper pakchunk10
+/Game/Lunden/Generated/Tasks/Audio/SW_LundenTaskPling pakchunk10

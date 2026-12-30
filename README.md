@@ -49,7 +49,7 @@ upp när det finns något att göra. På iPhone lägger du först till sidan på
 webbversionen, men uppdaterar sig själv när nya versioner kommer.
 
 <!-- stable-windows-download -->
-[Ladda ned Lunden för Windows (64 bitar)](https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.31/Kv-Lunden-Unreal-L1007-Setup-0.2.17-win-x64.exe)
+[Ladda ned Lunden för Windows (64 bitar)](https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.32/Kv-Lunden-Unreal-L1007-Setup-0.2.18-win-x64.exe)
 <!-- /stable-windows-download -->
 
 **Om Windows visar en SmartScreen-varning.** En ny signerad fil kan vara ovanlig. Stäng varningen och högerklicka på den
@@ -59,8 +59,8 @@ utgivaren skiljer sig eller Windows fortsätter att blockera filen. [Microsofts 
 
 ### Versionsnyheter för Windows
 
-I [0.2.31](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.31) kan du simma och dyka längs hela
-Höje å. I köket ser andra spelare när du äter frukt eller använder kaffekannan. Nya medaljnivåer ger bonuspoäng.
+I [0.2.32](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.32) kan du välja skärmupplösning
+före spelstart och välja eller slumpa ett nytt ansikte i spegeln. När du flyttar sekretären följer sakerna i lådorna med.
 
 ## För utvecklare
 

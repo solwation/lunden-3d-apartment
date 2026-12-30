@@ -1,0 +1,110 @@
+{
+  "live": false,
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "join": [
+      1280,
+      720
+    ],
+    "apart": [
+      1280,
+      720
+    ],
+    "return": [
+      1280,
+      720
+    ],
+    "above": [
+      1280,
+      720
+    ]
+  },
+  "positions": {
+    "join": {
+      "peer": [
+        288.0,
+        -1200.0,
+        3.35
+      ],
+      "eye": [
+        287.5,
+        -1193.3,
+        163.2
+      ],
+      "head": [
+        286.82,
+        -1190.05,
+        153.28
+      ],
+      "pick": true,
+      "hidden": true,
+      "childHidden": true
+    },
+    "apart": {
+      "peer": [
+        288.0,
+        -953.3,
+        3.35
+      ],
+      "eye": [
+        287.5,
+        -1193.3,
+        163.2
+      ],
+      "head": [
+        291.37,
+        -962.9,
+        153.34
+      ],
+      "pick": true,
+      "hidden": false,
+      "childHidden": false
+    },
+    "return": {
+      "peer": [
+        288.0,
+        -1200.0,
+        3.35
+      ],
+      "eye": [
+        287.5,
+        -1193.3,
+        163.2
+      ],
+      "head": [
+        286.24,
+        -1189.89,
+        153.18
+      ],
+      "pick": true,
+      "hidden": true,
+      "childHidden": true
+    },
+    "above": {
+      "peer": [
+        288.0,
+        -1200.0,
+        118.35
+      ],
+      "eye": [
+        287.5,
+        -1193.3,
+        163.2
+      ],
+      "head": [
+        285.86,
+        -1190.01,
+        269.32
+      ],
+      "pick": true,
+      "hidden": false,
+      "childHidden": false
+    }
+  },
+  "feet": [
+    287.5,
+    -1193.3,
+    3.35
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "profile": "mobile",
+  "viewport": {
+    "width": 852,
+    "height": 393
+  },
+  "game": "https://solwation.github.io/lunden-3d-apartment/?splash&cloud=&mp=0&time=12&month=7&freeze&weather=clear",
+  "visits": [
+    {
+      "restart": false,
+      "browser": "156.0.8078.4",
+      "stamp": {
+        "version": "4d54187",
+        "content": "f5eb275f6aee",
+        "built": "2026-12-30T09:54:15Z"
+      },
+      "client": {
+        "BUILD": "4d54187",
+        "CONTENT": "f5eb275f6aee",
+        "cloud": false,
+        "warm": "done",
+        "phone": true
+      }
+    },
+    {
+      "restart": true,
+      "browser": "156.0.8078.4",
+      "stamp": {
+        "version": "4d54187",
+        "content": "f5eb275f6aee",
+        "built": "2026-12-30T09:54:15Z"
+      },
+      "client": {
+        "BUILD": "4d54187",
+        "CONTENT": "f5eb275f6aee",
+        "cloud": false,
+        "warm": "done",
+        "phone": true
+      }
+    }
+  ],
+  "errors": [],
+  "blocked": 3,
+  "start": {
+    "x": 2.875,
+    "z": -12,
+    "y": 0,
+    "yaw": 3.141592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 0,
+    "quality": 1,
+    "triangles": 841834,
+    "lost": false
+  },
+  "options": [
+    "Neutral",
+    "Smalt",
+    "Brett",
+    "Markerad käke",
+    "Spetsig haka",
+    "Kantigt",
+    "Avlångt",
+    "Kort",
+    "Hjärtformat"
+  ],
+  "initial": {
+    "index": 1,
+    "label": "Smalt"
+  },
+  "chosen": {
+    "index": 3,
+    "label": "Markerad käke"
+  },
+  "random": {
+    "index": 4,
+    "label": "Spetsig haka"
+  },
+  "savedFace": 3,
+  "restored": {
+    "x": 2.875,
+    "z": -12,
+    "y": 0,
+    "yaw": 3.141592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 0,
+    "quality": 1,
+    "triangles": 865068,
+    "lost": false
+  },
+  "restoredFace": {
+    "index": 3,
+    "label": "Markerad käke"
+  },
+  "touchOff": {
+    "state": "running",
+    "muted": true,
+    "gain": 0,
+    "pressed": "false"
+  },
+  "touchOn": {
+    "state": "running",
+    "muted": false,
+    "gain": 0.800000011920929,
+    "pressed": "true"
+  },
+  "resumed": {
+    "x": 2.875,
+    "z": -12,
+    "y": 0,
+    "yaw": 3.141592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 0,
+    "quality": 1,
+    "triangles": 847006,
+    "lost": false
+  },
+  "resumedAudio": {
+    "state": "running",
+    "muted": false,
+    "gain": 0.800000011920929,
+    "peak": 0.019378475844860077
+  }
+}

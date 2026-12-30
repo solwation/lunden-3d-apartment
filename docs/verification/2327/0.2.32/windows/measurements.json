@@ -1,0 +1,187 @@
+{
+  "manifestSHA256": "d840ebbd2efd1845647c63f536e818fec13b12c920a9ae147b890d1595d3958d",
+  "launcherSHA256": "a746c6bc2bdd6deb750aa1687d42cb850579c7888f4826ebc41277e8b9524190",
+  "game": "0.2.32",
+  "launcher": "0.2.18",
+  "sameRoomId": true,
+  "sessions": [
+    {
+      "first": [
+        2.875,
+        0.033,
+        -12
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -13.863
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.732,
+      "closeCode": 4100
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -13.863
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -11.737
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -11.933
+      ],
+      "last": [
+        2.875,
+        0.033,
+        -11.933
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.196,
+      "restartMs": 25016,
+      "workerReconnectMs": 25481
+    },
+    {
+      "first": [
+        2.875,
+        0.033,
+        -11.933
+      ],
+      "last": [
+        2.13,
+        0.033,
+        -11.933
+      ],
+      "visitors": 1,
+      "others": 0,
+      "peakY": 0.033,
+      "closeCode": 4100,
+      "gameExit": 0,
+      "launcherExit": 0,
+      "deltaFromLastMetres": 0.0,
+      "restartMs": 24354,
+      "workerReconnectMs": 24651
+    }
+  ],
+  "audioFirst": [
+    {
+      "key": "S",
+      "duration": 970,
+      "prior": 7.84358224900693e-07,
+      "walk": 1.46720466119668e-06
+    },
+    {
+      "key": "W",
+      "duration": 2130,
+      "prior": 9.59435266209178e-07,
+      "walk": 1.73287974284027e-06
+    },
+    {
+      "key": "S",
+      "duration": 2340,
+      "prior": 9.56482344012904e-07,
+      "walk": 1.80374646011322e-06
+    }
+  ],
+  "pages": {
+    "url": "https://solwation.github.io/lunden-3d-apartment/?splash&lowmem&time=12&month=7&freeze&weather=clear&cloud=https%3A%2F%2Fworker.invalid",
+    "viewport": {
+      "width": 960,
+      "height": 540
+    },
+    "browser": "156.0.8078.4",
+    "stamp": {
+      "version": "4d54187",
+      "content": "f5eb275f6aee",
+      "built": "2026-12-30T09:54:15Z"
+    },
+    "client": {
+      "BUILD": "4d54187",
+      "CONTENT": "f5eb275f6aee",
+      "cloud": true,
+      "room": "wss://worker.invalid/players",
+      "quality": 1,
+      "warm": "skipped"
+    },
+    "sockets": 1,
+    "errors": [],
+    "peerMetres": 0.75,
+    "webMetres": 0.5599999999999979
+  },
+  "windowsToPages": [
+    {
+      "sent": [
+        2.875,
+        0.033,
+        -11.933
+      ],
+      "rendered": [
+        2.88,
+        0.03,
+        -11.93
+      ],
+      "errorMetres": 0.0066
+    },
+    {
+      "sent": [
+        2.13,
+        0.033,
+        -11.933
+      ],
+      "rendered": [
+        2.13,
+        0.03,
+        -11.93
+      ],
+      "errorMetres": 0.0042
+    }
+  ],
+  "pagesToWindows": [
+    {
+      "sent": [
+        2.884459428166163,
+        0,
+        -9.13000355116289
+      ],
+      "received": [
+        2.88,
+        0.01,
+        -9.13
+      ],
+      "errorMetres": 0.0109
+    },
+    {
+      "sent": [
+        3.4444587179335833,
+        0,
+        -9.13089543679612
+      ],
+      "received": [
+        3.44,
+        0.0,
+        -9.13
+      ],
+      "errorMetres": 0.0045
+    }
+  ]
+}
