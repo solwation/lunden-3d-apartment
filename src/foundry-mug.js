@@ -344,10 +344,16 @@ function plan(options) {
   inside.push([0, floor, 0, 1]);
   return { radius, height, wall, floor, handle, tube, attachment, segments, body, outside, inside, centre, fillet, bend };
 }
+function mugCavity(options = {}) {
+  const { inside, floor, height, segments } = plan(options);
+  return { floor, rim: height, segments, profile: inside.map(([r, y]) => [r, y]) };
+}
 function mugInside(y, options = {}) {
-  const { inside, floor, height } = plan(options);
-  if (!Number.isFinite(y) || y < floor || y > height) throw RangeError(`Expected a height from ${floor} to ${height}`);
-  const i = Math.max(1, inside.findIndex((p) => p[1] <= y + 1e-12)), [a, b] = [inside[i - 1], inside[i]];
+  return cavityRadius(mugCavity(options), y);
+}
+function cavityRadius({ profile, floor, rim }, y) {
+  if (!Number.isFinite(y) || y < floor || y > rim) throw RangeError(`Expected a height from ${floor} to ${rim}`);
+  const i = Math.max(1, profile.findIndex((p) => p[1] <= y + 1e-12)), [a, b] = [profile[i - 1], profile[i]];
   return a[1] === b[1] ? a[0] : b[0] + (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1]);
 }
 function mug(options = {}) {
@@ -389,7 +395,9 @@ function mug(options = {}) {
 }
 export {
   arc,
+  cavityRadius,
   mug,
+  mugCavity,
   mugInside,
   turn
 };

@@ -378,11 +378,74 @@ function quilt(low, rumpled) {
     return [x, mid + rise * round, mid - rise * round, z];
   });
 }
-function bedding(root, centre2, deck2, thickness, low) {
-  const sheet = finish("Sheet", 15656921, 0.92);
-  const mattress = new RoundedBoxGeometry2(2, thickness, 0.9, low ? 1 : 3, 0.025);
-  part(root, "Mattress", mattress.translate(centre2, deck2 + thickness / 2, 0), sheet);
-  const cushion = part(root, "Pillow", pillow(low), finish("Linen", 10268339, 0.89));
+function peach(isCase) {
+  return pixels(isCase ? 96 : 256, 128, (u, v) => {
+    const stripe = (n) => n % 1 < 0.35;
+    const shade = 0.95 + 0.05 * Math.sin(15 * u + 3 * v);
+    if (u > 0.845) {
+      const c = 228 - 67 * Number(stripe(u * (isCase ? 7 : 24))) - 68 * Number(stripe(v * (isCase ? 11 : 14)));
+      return [c * 0.94, c * 0.97, c];
+    }
+    if (u > 0.834 || u < 0.012 || v < 0.013 || v > 0.987) return [232, 183, 142];
+    return [176 * shade, 98 * shade, 69 * shade];
+  });
+}
+var prints = {
+  pineCheck(x, z, cuff) {
+    const stripe = (m) => Math.abs(m / 0.096 - Math.round(m / 0.096));
+    const a = stripe(x), b = stripe(z);
+    if (Math.abs(a - 0.31) < 0.024 || Math.abs(b - 0.31) < 0.024) return [196, 159, 87];
+    const layers = Number(a < 0.21) + Number(b < 0.21);
+    return [[231, 229, 198], [119, 160, 138], [34, 88, 78]][cuff ? 2 - layers : layers];
+  },
+  indigoStripe(x, z, cuff) {
+    const repeat = (cuff ? x : z) / 0.12;
+    const d = Math.abs(repeat - Math.round(repeat));
+    if (d < 0.16) return [34, 55, 96];
+    if (d > 0.22 && d < 0.29) return [97, 139, 173];
+    return [235, 230, 215];
+  },
+  marigold(x, z, cuff) {
+    const row = Math.round(z / 0.136);
+    const col = x / 0.15 + row % 2 * 0.5;
+    const dx = (col - Math.round(col)) * 0.15, dz = z - row * 0.136;
+    const r = Math.hypot(dx, dz);
+    if (r < 0.012) return [106, 49, 37];
+    if (r < 0.031 + 9e-3 * Math.cos(8 * Math.atan2(dz, dx))) return [239, 157, 48];
+    if (Math.abs(dx) + 1.8 * Math.abs(dz) < 0.091 && Math.abs(dx - dz) > 0.052) return [102, 137, 96];
+    return cuff ? [247, 215, 171] : [133, 52, 57];
+  }
+};
+var fabrics = ["peach", "mist", ...Object.keys(prints)];
+function fabric(name, isCase, low) {
+  const label = isCase ? "Linen" : "Quilt";
+  const roughness = isCase ? 0.89 : 0.88;
+  if (name === "mist" && isCase) return finish(label, 10268339, roughness);
+  if (name === "peach") return finish(isCase ? "Linen-peach" : label, 16777215, roughness, 0, { map: peach(isCase) });
+  const w = isCase ? 0.412 : 1.442, h = isCase ? 0.672 : 0.864;
+  const density = low ? 200 : 400;
+  const map = pixels(Math.round(w * density), Math.round(h * density), (u, v) => {
+    const x = u * w, z = v * h;
+    const edge = Math.min(x, w - x, z, h - z);
+    const cuff = isCase ? 0.35 : 1.218;
+    if (edge < 9e-3 || Math.abs(x - cuff) < 5e-3) return [242, 222, 187];
+    if (name === "mist") return x > cuff ? [115, 145, 153] : [156, 174, 179];
+    return prints[name](x, z, x > cuff);
+  });
+  return finish(label + "-" + name, 16777215, roughness, 0, { map });
+}
+function setBedding(root, state) {
+  if (state !== "made" && state !== "unmade") throw RangeError("Check bedding");
+  root.getObjectByName("Duvet").morphTargetInfluences[0] = state === "unmade" ? 1 : 0;
+}
+function dress(root, centre2, top, low, { duvetCover = "peach", pillowcase = "mist", bedding: bedding2 = "made" }) {
+  if (!fabrics.includes(duvetCover) || !fabrics.includes(pillowcase)) throw RangeError("Check duvet cover and pillowcase");
+  const cushion = part(root, "Pillow", pillow(low), fabric(pillowcase, true, low));
+  if (cushion.material.map) {
+    const uv = cushion.geometry.attributes.uv;
+    const cut = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, cut(uv.getX(i)), cut(uv.getY(i)));
+  }
   const made = quilt(low, false), loose = quilt(low, true);
   made.morphTargetsRelative = true;
   for (const name of ["position", "normal"]) {
@@ -391,23 +454,21 @@ function bedding(root, centre2, deck2, thickness, low) {
     delta.name = "Rumple";
     made.morphAttributes[name] = [delta];
   }
-  const map = pixels(256, 128, (u, v) => {
-    const stripe = (n) => n % 1 < 0.35;
-    const shade = 0.95 + 0.05 * Math.sin(15 * u + 3 * v);
-    if (u > 0.845) {
-      const c = 228 - 67 * Number(stripe(u * 24)) - 68 * Number(stripe(v * 14));
-      return [c * 0.94, c * 0.97, c];
-    }
-    if (u > 0.834 || u < 0.012 || v < 0.013 || v > 0.987) return [232, 183, 142];
-    return [176 * shade, 98 * shade, 69 * shade];
-  });
-  const duvet = part(root, "Duvet", made, finish("Quilt", 16777215, 0.88, 0, { map }));
+  const duvet = part(root, "Duvet", made, fabric(duvetCover, false, low));
   duvet.userData.berth = 0;
-  duvet.position.y = cushion.position.y = deck2 + thickness;
+  duvet.position.x = cushion.position.x = centre2 + 0.1175;
+  duvet.position.y = cushion.position.y = top;
   if (!low) {
     textile(cushion, "twill");
     textile(duvet, "twill");
   }
+  setBedding(root, bedding2);
+}
+function bedding(root, centre2, deck2, thickness, low, options = {}) {
+  const sheet = finish("Sheet", 15656921, 0.92);
+  const mattress = new RoundedBoxGeometry2(2, thickness, 0.9, low ? 1 : 3, 0.025);
+  part(root, "Mattress", mattress.translate(centre2, deck2 + thickness / 2, 0), sheet);
+  dress(root, centre2, deck2 + thickness, low, options);
 }
 
 // src/realism-foundry-3d/loft-desk.js
@@ -930,13 +991,11 @@ function loftDesk(root) {
   Object.assign(bed.userData, { desktop, surfaces });
   return { desktop, occupied, surfaces };
 }
-function setBedding(root, state) {
-  if (state !== "made" && state !== "unmade") throw RangeError("Check bedding");
-  root.getObjectByName("Duvet").morphTargetInfluences[0] = state === "unmade" ? 1 : 0;
-}
 function loftBed({
   mattress = 0.12,
   bedding: state = "made",
+  duvetCover,
+  pillowcase,
   computer = "none",
   lamp: lamp2 = "none",
   books: books2 = "none",
@@ -948,8 +1007,7 @@ function loftBed({
   const root = new T4.Group();
   root.name = "LoftBed";
   frame(root, detail === "low");
-  bedding(root, centre, deck, mattress, detail === "low");
-  setBedding(root, state);
+  bedding(root, centre, deck, mattress, detail === "low", { duvetCover, pillowcase, bedding: state });
   const items = furnish(root, { computer, lamp: lamp2, books: books2, headphones, detail }, bounds(root, root.getObjectByName("Desktop")));
   const { desktop } = loftDesk(root);
   return { root, items, desktop, setBedding: (value) => setBedding(root, value) };

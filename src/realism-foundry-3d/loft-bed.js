@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { timberAt, timberDefaults } from './timber.js'
 import { batch, finish, part, pixels } from './loft-parts.js'
-import { bedding } from './bedding.js'
+import { bedding, setBedding } from './bedding.js'
 import { furnish } from './loft-desk.js'
 
 const centre = -.1175, deck = 1.465
@@ -161,13 +161,10 @@ export function loftDesk(root) {
   return { desktop, occupied, surfaces }
 }
 
-export function setBedding(root, state) {
-  if (state !== 'made' && state !== 'unmade') throw RangeError('Check bedding')
-  root.getObjectByName('Duvet').morphTargetInfluences[0] = state === 'unmade' ? 1 : 0
-}
+export { setBedding }
 
 export function loftBed({
-  mattress = .12, bedding: state = 'made', computer = 'none', lamp = 'none',
+  mattress = .12, bedding: state = 'made', duvetCover, pillowcase, computer = 'none', lamp = 'none',
   books = 'none', headphones = 'none', detail = 'high'
 } = {}) {
   if (!Number.isFinite(mattress) || mattress < .1 || mattress > .15) throw RangeError('Check mattress')
@@ -177,8 +174,7 @@ export function loftBed({
   const root = new T.Group()
   root.name = 'LoftBed'
   frame(root, detail === 'low')
-  bedding(root, centre, deck, mattress, detail === 'low')
-  setBedding(root, state)
+  bedding(root, centre, deck, mattress, detail === 'low', { duvetCover, pillowcase, bedding: state })
   const items = furnish(root, { computer, lamp, books, headphones, detail }, bounds(root, root.getObjectByName('Desktop')))
   const { desktop } = loftDesk(root)
   return { root, items, desktop, setBedding: value => setBedding(root, value) }

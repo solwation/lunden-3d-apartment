@@ -134,12 +134,20 @@ function plan(options) {
   return { radius, height, wall, floor, handle, tube, attachment, segments, body, outside, inside, centre, fillet, bend }
 }
 
+// The cavity as [radius, height] from the rim down to the middle of its floor.
+export function mugCavity(options = {}) {
+  const { inside, floor, height, segments } = plan(options)
+  return { floor, rim: height, segments, profile: inside.map(([r, y]) => [r, y]) }
+}
+
 // The inside radius at a height between the cavity floor and the rim, for the same
 // options as the mug. It reads the turned profile, so a drink's surface meets the wall.
 export function mugInside(y, options = {}) {
-  const { inside, floor, height } = plan(options)
-  if (!Number.isFinite(y) || y < floor || y > height) throw RangeError(`Expected a height from ${floor} to ${height}`)
-  const i = Math.max(1, inside.findIndex(p => p[1] <= y + 1e-12)), [a, b] = [inside[i - 1], inside[i]]
+  return cavityRadius(mugCavity(options), y)
+}
+export function cavityRadius({ profile, floor, rim }, y) {
+  if (!Number.isFinite(y) || y < floor || y > rim) throw RangeError(`Expected a height from ${floor} to ${rim}`)
+  const i = Math.max(1, profile.findIndex(p => p[1] <= y + 1e-12)), [a, b] = [profile[i - 1], profile[i]]
   return a[1] === b[1] ? a[0] : b[0] + (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1])
 }
 
