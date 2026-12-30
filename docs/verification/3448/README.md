@@ -64,6 +64,23 @@ respektive vy i ordningen rum, sedan närbild. Inget WebGL-fel uppstod.
 | Telefon, rum | 478 493 | 81 → 81 | 54 → 58 |
 | Telefon, närbild | 609 534 | 113 → 114 | 55 → 59 |
 
+### Säsong och sparade placeringar
+
+Alla 42 kontroller i [christmastest.html](../../../tools/christmastest.html)
+gick igenom i Chromium. För att frigöra minnet mellan omgångarna kördes provet
+med `?test=lazy` i tre flikar efter varandra, med samma testvillkor och den
+sparade positionen från första omgången. Minnestoppen var 3 132 MiB av 3 500 MiB.
+
+1. De första 35 kontrollerna täckte bland annat ljus, kollision, dold inredning,
+   avbruten och bekräftad flytt samt omladdning i december och oktober.
+   `Box3.setFromObject` gav en omslutande låda upp till 2,75 m, under taket
+   på 3 m. [Geometrin](../3444/README.md) når 2,66 m.
+2. Fyra nya starter gav rätt synlighet den 30 november, 1 december, 6 januari
+   och 7 januari.
+3. Tre kontroller gällde äldre möblering och datumbyte. Egen placering följde med,
+   gammal standardplacering gav dagens standard och en pågående flytt avbröts
+   när spelet gick över till 7 januari.
+
 ### Vitrinskåp och kök
 
 Alla 22 kontroller i `tools/bottletest.html` gick igenom, inklusive att ställa
