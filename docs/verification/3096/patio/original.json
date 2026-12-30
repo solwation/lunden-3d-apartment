@@ -1,0 +1,122 @@
+{
+  "web-patio-14.jpg": {
+    "red_top": {
+      "Y": 0.19516,
+      "relativeStep": 0.0491
+    },
+    "red_bottom": {
+      "Y": 0.06196,
+      "relativeStep": 0.08227
+    },
+    "stripe_pale": {
+      "Y": 0.78374,
+      "relativeStep": 0.01668
+    },
+    "stripe_dark": {
+      "Y": 0.10839,
+      "relativeStep": 0.11883
+    },
+    "sage": {
+      "Y": 0.30469,
+      "relativeStep": 0.05584
+    },
+    "ochre": {
+      "Y": 0.14201,
+      "relativeStep": 0.03487
+    },
+    "seat_left": {
+      "Y": 0.48247,
+      "relativeStep": 0.00915
+    }
+  },
+  "web-patio-18.jpg": {
+    "red_top": {
+      "Y": 0.16487,
+      "relativeStep": 0.04444
+    },
+    "red_bottom": {
+      "Y": 0.15446,
+      "relativeStep": 0.04387
+    },
+    "stripe_pale": {
+      "Y": 0.80133,
+      "relativeStep": 0.00537
+    },
+    "stripe_dark": {
+      "Y": 0.11068,
+      "relativeStep": 0.0965
+    },
+    "sage": {
+      "Y": 0.11568,
+      "relativeStep": 0.05074
+    },
+    "ochre": {
+      "Y": 0.14192,
+      "relativeStep": 0.03451
+    },
+    "seat_left": {
+      "Y": 0.77562,
+      "relativeStep": 0.0026
+    }
+  },
+  "unreal-live-14.png": {
+    "red_top": {
+      "Y": 0.26836,
+      "relativeStep": 0.1159
+    },
+    "red_bottom": {
+      "Y": 0.08723,
+      "relativeStep": 0.18765
+    },
+    "stripe_pale": {
+      "Y": 0.81017,
+      "relativeStep": 0.02889
+    },
+    "stripe_dark": {
+      "Y": 0.12681,
+      "relativeStep": 0.12291
+    },
+    "sage": {
+      "Y": 0.38145,
+      "relativeStep": 0.10459
+    },
+    "ochre": {
+      "Y": 0.16949,
+      "relativeStep": 0.13662
+    },
+    "seat_left": {
+      "Y": 0.5601,
+      "relativeStep": 0.00157
+    }
+  },
+  "unreal-live-18.png": {
+    "red_top": {
+      "Y": 0.08439,
+      "relativeStep": 0.13548
+    },
+    "red_bottom": {
+      "Y": 0.08269,
+      "relativeStep": 0.18935
+    },
+    "stripe_pale": {
+      "Y": 0.42171,
+      "relativeStep": 0.1015
+    },
+    "stripe_dark": {
+      "Y": 0.03431,
+      "relativeStep": 0.16764
+    },
+    "sage": {
+      "Y": 0.16258,
+      "relativeStep": 0.10398
+    },
+    "ochre": {
+      "Y": 0.16939,
+      "relativeStep": 0.13656
+    },
+    "seat_left": {
+      "Y": 0.55919,
+      "relativeStep": 0.00156
+    }
+  }
+}

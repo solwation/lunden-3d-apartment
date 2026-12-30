@@ -1,0 +1,101 @@
+{
+  "width": 1440,
+  "height": 810,
+  "horizontalFov": 104.50486755371094,
+  "cameras": [
+    {
+      "id": "patio-14",
+      "xyz": [
+        230,
+        1610,
+        162
+      ],
+      "yaw": -82,
+      "pitch": 12,
+      "lighting": "day"
+    },
+    {
+      "id": "detail-14",
+      "xyz": [
+        462,
+        1410,
+        106
+      ],
+      "yaw": -90,
+      "pitch": -22,
+      "lighting": "day"
+    },
+    {
+      "id": "patio-18",
+      "xyz": [
+        230,
+        1610,
+        162
+      ],
+      "yaw": -82,
+      "pitch": 12,
+      "lighting": "day"
+    },
+    {
+      "id": "detail-18",
+      "xyz": [
+        462,
+        1410,
+        106
+      ],
+      "yaw": -90,
+      "pitch": -22,
+      "lighting": "day"
+    }
+  ],
+  "shots": [
+    {
+      "name": "patio-14",
+      "camera": "patio-14",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "detail-14",
+      "camera": "detail-14",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "patio-18",
+      "camera": "patio-18",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 18,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "detail-18",
+      "camera": "detail-18",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 18,
+      "weather": "clear",
+      "lamps": "none"
+    }
+  ]
+}
