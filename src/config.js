@@ -7817,6 +7817,22 @@ export const STARTUP = { pointCacheEntries: 32768, dataTimeout: 5000, planTimeou
   // Slow 3G (500 kbit/s, 400 ms): the largest single file (three.js 258 KB) takes 17 s; a normal start never gets near it.
   importStallTimeout: 30000 };
 
+// The avatar editor (#3424, src/customizer.js, avatarpreview.js; Unreal's look menu follows the same numbers, #3425). `views`: what the
+// picture frames, in metres of the figure: `h` high and at least `w` wide, centred on a bone (`up` m above it, times the figure's
+// scale) or at the fixed height `y`, turned to `yaw` degrees. `body` keeps one scale so a change of height shows. `focus`: the view a changed field moves to
+// (`hand`: the side that wears it); fields not listed show the whole figure. All *guess*, judged by eye.
+export const AVATAR_EDITOR = {
+  views: { body: { h: 2.35, w: 0.95, y: 1.05 }, face: { h: 0.35, w: 0.3, bone: 'head', up: 0.125 }, bust: { h: 0.62, w: 0.5, bone: 'head', up: -0.03 },
+    handL: { h: 0.4, w: 0.34, bone: 'handL', up: 0, yaw: -65 }, handR: { h: 0.4, w: 0.34, bone: 'handR', up: 0, yaw: 65 }, feet: { h: 0.6, w: 0.55, y: 0.2 } },
+  tabs: { body: 'body', hair: 'face', face: 'face', clothes: 'body', accessories: 'face' },
+  focus: { face: ['style', 'facial', 'hair', 'hairLength', 'glasses', 'hat', 'phones', 'earrings', 'lipstick', 'eyeMakeup', 'blush'], bust: ['necklace'], hand: ['ring', 'metal', 'bracelet', 'watch'],
+    feet: ['shoes', 'shoeModel', 'socks'] },
+  glide: 260, // ms the picture takes to a new view (none with reduced motion)
+  turn: 1.1, // turns per picture width dragged
+  maxRatio: 2, maxPixels: 1600000, // the drawing buffer's limits
+  undo: 50, // steps kept
+};
+
 // #892: canonical appearance shared by Avatar and future authoritative contact profiles.
 export const SKIN = [0xf1c9a8, 0xe0ae8a, 0xc68863, 0x9a6643, 0x6b4430];
 // #2156: ten skin tones, very light to deep dark, with an undertone each (AVATAR_UNDERTONES). The first five are the old SKIN (the look
