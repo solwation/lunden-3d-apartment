@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { register } from 'node:module';
 import path from 'node:path';
-import { settleSources } from './contract-sources.mjs';
+import { followLines, settleSources } from './contract-sources.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +44,13 @@ const popMatch = need(/setTimeout\(\(\) => \{ this\.el\.classList\.remove\('pop'
 const edgeMatch = need(/this\.edge\.style\.opacity = \(([\d.]+) \* this\.k\)\.toFixed/, 'src/turbo.js', 'edge opacity');
 const rateMatch = need(/this\.recording\.update\(MUSIC\.game\[0\],null,ending\?([\d.]+):1\);/, 'src/turbo.js', 'ending music rate');
 const sipRateMatch = need(/this\.sip = Math\.max\(0, \(this\.sip \?\? 0\) - dt \* ([\d.]+)\);/, 'src/cups.js', 'sip decay rate');
+// #3443: the rest of cups.js (the mug's model, the cabinet) is not the contract's business; how a sip counts is.
+followLines('src/cups.js', readText('src/cups.js'), [
+  'if (!this.held || this.fill <= 0.01 || this.sip > 0) return;',
+  'this.sip = 1;',
+  'const a = this.contents.a, coffee = Math.min(C.sip, this.fill) * (a.coffee ?? 0) / this.fill;',
+  "this.onSip?.(this.kask ? 'kask' : this.contents.main, coffee);",
+], 'export-turbo.mjs and build_coffee.py');
 const hueMatch = need(/animation: turbo-hue ([\d.]+)s linear infinite;/, 'index.html', 'edge hue period');
 const blinkMatch = need(/#turbo\.ending \{ animation: turbo-blink ([\d.]+)s steps\(2\) infinite; \}/, 'index.html', 'ending blink period');
 const labelMatch = need(/<div id="turbo" hidden role="status">([^<]+)<span/, 'index.html', 'turbo HUD text');
@@ -275,7 +282,7 @@ const data = {
 };
 
 const existing = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
-const jsonText = JSON.stringify(settleSources(data, existing, 'tools/unreal-engine/export-turbo.mjs', ['index.html']), null, 1) + '\n';
+const jsonText = JSON.stringify(settleSources(data, existing, 'tools/unreal-engine/export-turbo.mjs', ['index.html', 'src/cups.js']), null, 1) + '\n';
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(OUT)) {
     console.error(`export-turbo: missing ${OUT}`);
