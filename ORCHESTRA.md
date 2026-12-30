@@ -43,6 +43,7 @@ startable.
 | Phase | Gate |
 | --- | --- |
 | Start | [Update check](#check-the-installed-workflow) per host settings; integration checkout [on current remote main](#resume-unfinished-work-first); [resume or discard unfinished work](#resume-unfinished-work-first) |
+| Throughout a queue session | [Check the backlog](COORDINATION.md#poll-idle-and-stop) on schedule even during active work. Select again as soon as a slot frees. |
 | `planning` | [Short plan](#start-with-a-short-delivery-plan); issue [trusted or accepted](#trust-issue-authors-and-content) and claimed under Issueflow; [resources](#spend-resources-deliberately) and [team](#choose-the-smallest-useful-team) chosen; [hooks](#apply-project-hooks-at-each-phase) resolved |
 | `implementation` | Own checkout under the [isolation rules](#isolate-concurrent-agents); assigned scope only |
 | `verification` | [Agreed risk-based checks](#verification) pass on the delivered revision |
