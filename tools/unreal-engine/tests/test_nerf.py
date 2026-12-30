@@ -6,7 +6,7 @@ PIE on L_Lunden:
 1. The web fixtures of nerf-params.json (src/nerf.js stepNerf and src/target.js points themselves): three dart flights at
    20 ms steps from 1.5 m over the ground floor, and Target.points for seven hit spots at four distances.
 2. Real input: E takes blaster 0 from the pegboard (the target rises while it is held); a left click 4 m in front of the
-   target fires a dart that scores ("🎯 +N" on the badge, "Poäng" and "Bästa skott" on the board, the pling); a click at the
+   target fires a dart that scores ("+N" on the badge, "Poäng" and "Bästa skott" on the board, the pling); a click at the
    score board splats; a second shot inside the cooldown (same frame) fires nothing; E on the target clears the score with the click; E
    on the pegboard spot hangs the blaster back (its home pose), and the target sinks out of sight.
 3. #3061 paint (src/marks.js): a shot at Sovrum 2's wall leaves a splash decal in blaster 0's colour (TOYS.nerf.colors[0]) at
@@ -33,6 +33,8 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
 import save_isolation
+sys.path.insert(0, str(REPO / "tools/unreal-engine/python"))
+from plain_words import plain
 import viewport_capture
 
 WORLD = "/Game/Lunden/Maps/L_Lunden"
@@ -265,7 +267,7 @@ def nerf():
         result["play"].append({"step": "hit", "points": pts, "total": prop("Total"), "best": prop("Best"), "badge": prop("BadgeText"),
                                "board": board, "bullseyes": prop("Bullseyes"),
                                "dartAfter": xyz(dart), "shotFrom": xyz(spot)})
-        if pts <= 0 or prop("Total") != pts or prop("BadgeText") != P["target"]["badge"] + str(pts) or \
+        if pts <= 0 or prop("Total") != pts or prop("BadgeText") != plain(P["target"]["badge"]) + str(pts) or \
                 board != [P["target"]["board"][0] + str(pts), P["target"]["board"][1] + str(pts)]:
             raise RuntimeError(f"A hit must score: {result['play'][-1]}")
         if len(prop("TargetMarks")) != 1:

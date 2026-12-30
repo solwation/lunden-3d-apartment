@@ -3436,6 +3436,10 @@ ports the day, the selection and the goal and reward rules for the active local 
   show nothing. `Notice(Words)` puts the line on the web's badge (`WBP_LundenBasketBadge`, built by `build_basketball.py`,
   which therefore runs first) for `stats.js`'s 2.6 s in real time, at most four lines (the same text restarts its time), and
   keeps it in `Said` for the tests; `ShowBadge()` drops the lines whose time is up (looked at every 0.2 s, *assumption*).
+  The badge line and the smart speakers' captions use the UI font, which has no emoji: a text from a contract file goes
+  through `plain_words.py` `plain`, a text written in a builder leaves them out (#3097). A carry item's inventory icon is a
+  picture instead (`inventory-icons/`, `hand_inventory.py` `WEB_ICONS` for the rows made in Python). Test without the editor:
+  `python3 tools/unreal-engine/tests/plain_words_test.py`.
   The texts, time and line count are in `tasks-contract.json` `shared` (checked against `src/main.js` and `src/stats.js`).
   *Deviation:* the lines stand in one warm box under each other (the basketball badge's look), not as separate pills.
   Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Chore` (wire unit test; a local Worker with a web
@@ -13432,7 +13436,7 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   shrinking over 1.2 s (`ShardStep`, `Shards.update`), the coffee in it splashes under it (a splash mark of 16 cm in
   `COFFEE.color`), `SW_LundenNerfShatterChina` (`sfx.shatter(pos, false)`) plays, an indoor cat within 4 m meows
   (`NextMeow` 0), `shattered` and the range points (`Breaker.points` with the dart's 1.5, measured to the cup's sphere)
-  are counted, and the line "💥 Koppen krossad · N,N m" shows. The dart flies on at 0.3 of its speed. `BREAK` and
+  are counted, and the line "Koppen krossad · N,N m" shows. The dart flies on at 0.3 of its speed. `BREAK` and
   `COFFEE.color` are copied into the module. Opening the cabinet brings a broken cup back to its shelf, empty
   (`build_coffee.py` `RefillBroken`, `cups.js` refill of a `spare`). The AK-47's shot (`build_rifle.py` `CupShot`) and a
   wand's magic (`wand_magic.py` `Magic`) break the cups too, through `BP_LundenNerf.ShotCup` (`ShotFrom` → `ShotTo`,
@@ -13444,13 +13448,13 @@ has no moving street traffic besides the player's own car (`src/car.js`, also #3
   back at its home at once (`CacheHome`, `RememberHome` with `Returned`: the save forgets where it stood, as the web's
   `placed` false), and the shared part of `BreakCup` follows with 14 shards from a pool of 28 in the BESTÅ crystal's own
   material, the drink's colour for the spill (`DRINKS`), `SW_LundenNerfShatterGlass` (`sfx.shatter(pos, true)`) and
-  "💥 Glaset krossad · N,N m". `GlassStep` shows it again at home after `GlassBack` (`BREAK.back`, 45 s), where
+  "Glaset krossad · N,N m". `GlassStep` shows it again at home after `GlassBack` (`BREAK.back`, 45 s), where
   `TickHome` empties and cleans it (`Glass.goHome`). The AK-47, the wands and the lightsaber break the glasses too, and the
   kinds that are not `light`: BESTÅ's and the wine rack's bottles (`BREAK.kinds` wine / champagne / whisky) and the coffee
   jug (`jug`). `ShotCup` tries a cup, then a glass, then `ThingOnPath` (the bottles' and the jug's carry tags, `ThingTags` /
   `ThingKinds` from measurements.json); each stops at the first Visibility hit, so the nearest grab box on the line wins.
   `BreakWine` / `BreakChampagne` / `BreakWhisky` / `BreakJug` are `BreakGlass` with that kind's row (18 or 16 shards, the
-  splash size and "💥 Vinflaskan krossad …"): a bottle always spills its drink, the jug its coffee while `JugCoffee` > 0.05,
+  splash size and "Vinflaskan krossad …"): a bottle always spills its drink, the jug its coffee while `JugCoffee` > 0.05,
   and `ThingStep` shows it at home again after `BREAK.back` (keeping it hidden until then, since a brewing Moccamaster shows
   the jug's level every frame). The lightsaber's `BurnCheck` goes through `ShotCup` with `ShotSaber` (slower shards,
   `BREAK.saberBonus`). The spill's ground is a complex trace (the Moccamaster's plate under the jug has no simple shape), and

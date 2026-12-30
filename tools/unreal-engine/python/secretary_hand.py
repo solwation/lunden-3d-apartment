@@ -143,8 +143,7 @@ def build(bp, me):
     stats = pp.cast_component(g, found, STATS)
     new = g.pure(sc + ":SecretFound", target=stats, result="New", Key=g.item(g.get("DrawerKeys"), k), Rare=rare)
     g.set("DrawerLastSaid", g.pure("KismetStringLibrary:Concat_StrStr",
-                                   A=g.pure("KismetStringLibrary:Concat_StrStr",
-                                            A=g.op("SelectString", A="✨ Hemlighet: ", B="🤫 Hemlighet: ", bPickA=rare), B=name),
+                                   A=g.pure("KismetStringLibrary:Concat_StrStr", A="Hemlighet: ", B=name),  # (the UI font has no ✨ / 🤫)
                                    B=g.op("SelectString", A=" (ny!)", B="", bPickA=new)))
     g.run(me + ":Say", Text=g.get("DrawerLastSaid"))
 

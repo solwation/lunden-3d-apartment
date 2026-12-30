@@ -22,7 +22,7 @@ def items(m):
     """The loose tubs as carry items (they wait hidden under the stack until handed out)."""
     row = m["interaction"]["popcorn"]
     return [{"id": t["id"], "name": row["name"], "held": {k: v for k, v in t["held"].items() if k != "hand"},
-             "pocketable": True, "grab": {"half": t["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": t["held"].get("hand"),
+             "pocketable": True, "grab": {"half": t["halfCm"]}, "icon": inventory.WEB_ICONS["popcorn"], "hand": t["held"].get("hand"),
              "rest": {"lift": t["liftCm"], "axes": IDENTITY}} for t in row["tubs"]]
 
 
