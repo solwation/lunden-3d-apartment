@@ -5,9 +5,11 @@ import { brassDetail, lacquerDetail, velvetDetail } from './finishes.ts'
 export const finishes = {
   brass: { color: 0xc59252, metalness: 1, roughness: .34, detail: brassDetail },
   walnut: { color: 0x704126, metalness: 0, roughness: .4, detail: lacquerDetail },
+  mahogany: { color: 0x5c2414, metalness: 0, roughness: .3, detail: lacquerDetail },
   velvet: { color: 0x683041, metalness: 0, roughness: .8, detail: velvetDetail },
   porcelain: { color: 0xf3ebd6, metalness: 0, roughness: .24 },
   ink: { color: 0x152122, metalness: 0, roughness: .46 },
+  gilt: { color: 0xf2b84b, metalness: 1, roughness: .24 },
   steel: { color: 0xa2adb2, metalness: 1, roughness: .31 },
   enamel: { color: 0xac2c1c, metalness: 0, roughness: .26 },
   creamware: { color: 0xe6dcc6, metalness: 0, roughness: .3 },

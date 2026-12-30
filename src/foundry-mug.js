@@ -191,9 +191,11 @@ function velvetDetail(size) {
 var finishes = {
   brass: { color: 12948050, metalness: 1, roughness: 0.34, detail: brassDetail },
   walnut: { color: 7356710, metalness: 0, roughness: 0.4, detail: lacquerDetail },
+  mahogany: { color: 6038548, metalness: 0, roughness: 0.3, detail: lacquerDetail },
   velvet: { color: 6828097, metalness: 0, roughness: 0.8, detail: velvetDetail },
   porcelain: { color: 15985622, metalness: 0, roughness: 0.24 },
   ink: { color: 1384738, metalness: 0, roughness: 0.46 },
+  gilt: { color: 15906891, metalness: 1, roughness: 0.24 },
   steel: { color: 10661298, metalness: 1, roughness: 0.31 },
   enamel: { color: 11283484, metalness: 0, roughness: 0.26 },
   creamware: { color: 15129798, metalness: 0, roughness: 0.3 },
