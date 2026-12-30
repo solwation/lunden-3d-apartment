@@ -207,7 +207,8 @@ def desk_spot(bp, me):
     _, i, _ = g.loop(p["Low"])
     g.branch(g.op("Greater_IntInt", A=i, B=0))
     g.branch(fits(i, point, g.op("SelectFloat", A=4.0, B=g.get("Margin"), bPickA=cup)))
-    handle = g.op("Multiply_VectorFloat", A=g.op("GetForwardVector", InRot=g.get("PlaceRotation")), B=6.8)
+    # Rotate the local offset directly. UE 5.8 drops literal VectorFloat factors (#3208).
+    handle = g.op("GreaterGreater_VectorRotator", A="6.8,0,0", B=g.get("PlaceRotation"))
     g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=cup), B=fits(i, g.op("Add_VectorVector", A=point, B=handle), 0.7)))
     g.set("Spot", point)
     g.set("PlaceValid", True)
