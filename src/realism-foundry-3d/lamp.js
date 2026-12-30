@@ -1,3 +1,4 @@
+import { textile } from './finishes.ts'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -182,6 +183,7 @@ export function lamp({
   root.name = 'Lamp'
   const { build, y, range } = fixtures[style]
   const flame = build(root, material(finish), detail === 'low' ? 24 : 48, colours[colour], glow, drop / size)
+  if (style === 'table' && detail === 'high') textile(root.getObjectByName('Shade'), 'silk', size)
   // Bake scale into child transforms so root.localToWorld() takes metres.
   for (const part of root.children) {
     part.position.multiplyScalar(size)

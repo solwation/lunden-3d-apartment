@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/solwation/realism-foundry-3d",
-  "version": "v0.17.0",
-  "commit": "965623f28fcc49f55b838e305b4c35cefb3539f9",
+  "version": "v0.18.0",
+  "commit": "74cafddbb935813bd6d6d7141b7dfb9ce58eb2a4",
   "modules": [
     "bottle",
     "human",
@@ -12,15 +12,15 @@
   "files": {
     "LICENSE": "fd615cc928d42a0d1b94b9c1773efe45cf650729e9957555ff9cc616cf20f36c",
     "body-shape.js": "3b0f2186d6b75941e0491d72ddc042f8c9a8df4cbdf7b0097c353da98a775f6d",
-    "bottle.js": "f9f11c36b65d26eeb53ee77417a160eaadbf7500c3aa7be5d748bd01a5eec2dd",
-    "finishes.ts": "b8715ee9638926f8380c926c56fbac482b5ad0165b0456827fbf2bcf3b0389be",
+    "bottle.js": "118106448473514e0173bab84e3c4dc80d95f2e746fd5fc69b06afacd9446d26",
+    "finishes.ts": "c0343a2eb6931a849a46b54eaf3a910eaec16bb7f92928e1e51006f3118f58c5",
     "foot-contact.js": "d5a2fda1646d7ecd0b7a8fd4a0480a34cf4e92c19b4b2a41ff0e36888452023b",
     "handle.ts": "cfa391f915b14f4fde875f81e1e07139c20e784ee5357c3bcb423c862c888e1e",
     "human.ts": "45f088f8df3e6996b117f5b72ef2fa2ac0d3bcbfcd0470cc3610c0d8a86a4111",
-    "lamp.js": "4eaf842780fe29ab9ffe43fc1293c2b2955bd8d7f170597376802018a2154328",
+    "lamp.js": "93a6e06cc0e983db517c02e7fc91d5967ae163975bc87a8c3811250c5a1062c5",
     "materials.js": "65ed3358e7d14f1aeb18db97769dac27cef60c88e8ed97396abbb0513c676c53",
     "mug.js": "c8bc56d282a720f36277fe78c00c5ef5bffd1736e9ac5666ffee78d01b3b5be4",
-    "winter-tree.js": "1fd41e4b25dfcfb2ca34f5c83011119fcf09a9e005913dd2377a7152719d1525",
-    "winter.js": "8b9a32838c560812e5ed9be07f2c70c8f26e66213f9d1b819ac813c9a794e83d"
+    "winter-tree.js": "9bd7ffe708edbc81ec453b3361768a8f78ff297c1db047cef492ce7966d80989",
+    "winter.js": "c98a8f91453096dbeecb12f6f5a3d9bead48b58ed45daf3d2c1d494e78848f80"
   }
 }

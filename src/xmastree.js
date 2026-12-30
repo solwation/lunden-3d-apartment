@@ -38,6 +38,8 @@ export function xmastree(item, lights) {
   tree.root.position.z = T.forward;
   const needles = part('Fir sprigs'), star = part('Tree star'), fairy = body.children.filter((o) => o.name.startsWith('Fairy lights'));
   for (const o of body.children) o.castShadow = o.receiveShadow = !fairy.includes(o);
+  // #3448: export the mean roughness of these woven materials on Windows.
+  for (const o of body.children) if (o.name === 'Felt' || o.name === 'Velvet') o.material.userData.exportMeanRoughness = true;
   needles.userData.exportMerged = true; // one mesh in the Unreal export, not a node per sprig (export-scene.js)
   needles.raycast = () => {}; // the crown's body under them takes E and the aim (thousands of sprigs)
   for (const o of fairy) { o.raycast = () => {}; o.material.emissiveIntensity = X.lights.rest; } // one look until animate runs (the Unreal export)

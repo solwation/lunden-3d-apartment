@@ -477,7 +477,18 @@ function materialInfo(m) {
   // faint grain, so the factor carries the mean back (else the white render clamps to 1, brighter than on the web)
   const mapMean = m.map?.name === 'render-albedo' ? renderAlbedoMean() : null;
   const color = mapMean ? m.color.clone().multiplyScalar(mapMean).getHexString() : m.color ? m.color.getHexString() : 'ffffff';
-  const rough = m.roughness ?? 1, metal = m.metalness ?? 0;
+  // #3448: The Windows material uses a scalar for the tree's felt and ribbon.
+  // Keep the mean of the linear green channel when dropping their RGBA8 roughness map.
+  let rough = m.roughness ?? 1;
+  if (m.userData?.exportMeanRoughness) {
+    const { data, width, height } = m.roughnessMap.image;
+    if (m.roughnessMap.colorSpace || !(data instanceof Uint8Array) || !data.length || data.length !== width * height * 4)
+      throw Error('Expected linear RGBA8 roughness for ' + m.name);
+    let sum = 0;
+    for (let i = 1; i < data.length; i += 4) sum += data[i];
+    rough *= sum / (255 * width * height);
+  }
+  const metal = m.metalness ?? 0;
   const transparent = !!m.transparent && (m.opacity ?? 1) < 1;
   const emissive = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0 && (m.emissiveIntensity ?? 1) > 0;
   const textured = !!(m.map || m.normalMap || m.roughnessMap || m.bumpMap || m.alphaMap);

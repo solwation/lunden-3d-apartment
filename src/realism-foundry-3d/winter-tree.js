@@ -168,7 +168,7 @@ function star() {
 
 function base(decor) {
   const sides = decor.compact ? 24 : 48
-  const skirt = (r, h, color) => decor.place(new THREE.CylinderGeometry(r, r, h, sides).translate(0, h / 2, 0), decor.matte, color)
+  const skirt = (r, h, color) => decor.place(new THREE.CylinderGeometry(r, r, h, sides).translate(0, h / 2, 0), decor.felt, color)
   skirt(.5, .01, 0xa3222a)
   skirt(.46, .012, 0xf2efe8)
   const stand = new THREE.LatheGeometry([[0, .012], [.14, .012], [.17, .265], [.17, .272], [.16, .272], [.159, .25], [0, .25]]

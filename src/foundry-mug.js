@@ -84,7 +84,7 @@ function handleGeometry({ body, tube, fillet, depth, path, tilt, around = 24, be
 }
 
 // src/realism-foundry-3d/materials.js
-import { MeshStandardMaterial, MeshPhysicalMaterial } from "three";
+import { MeshStandardMaterial as MeshStandardMaterial2, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
 
 // src/realism-foundry-3d/finishes.ts
 import * as THREE from "three";
@@ -207,7 +207,7 @@ function material(name, { resolution = 0, ...options } = {}) {
   const { detail, ...base } = finishes[name];
   if (![0, 64, 128, 256, 512, 1024].includes(resolution)) throw RangeError("Invalid map resolution");
   const maps = resolution && detail ? { ...detail(resolution), roughness: 1 } : {};
-  const Material = base.transmission ? MeshPhysicalMaterial : MeshStandardMaterial;
+  const Material = base.transmission ? MeshPhysicalMaterial2 : MeshStandardMaterial2;
   return new Material({ name, ...base, ...maps, ...options });
 }
 

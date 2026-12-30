@@ -111,3 +111,84 @@ export function velvetDetail(size: number) {
     }
   })())
 }
+
+type Weave = 'knit' | 'twill' | 'plain' | 'pile' | 'silk'
+
+/** One tile covers 12 mm in the cut. Fibre relief and finish use linear data.
+ * Keep print and emission UVs intact. Bake before posing so yarn follows the rig.
+ */
+export function textile(mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, weave: Weave, scale = 1) {
+  const { material, geometry } = mesh
+  const m = material instanceof THREE.MeshPhysicalMaterial ? material : new THREE.MeshPhysicalMaterial()
+  if (m !== material) {
+    // Keep Physical's own shader defines when copying the standard channels.
+    const defines = m.defines
+    THREE.MeshStandardMaterial.prototype.copy.call(m, material)
+    m.defines = defines
+    m.sheen = weave === 'silk' ? .6 : weave === 'pile' ? .52 : .25
+    m.sheenColor.set(0xffe6d7)
+    if (weave === 'pile' && m.map) m.sheenColor.lerp(m.color, .8)
+    m.sheenRoughness = weave === 'silk' ? .32 : weave === 'pile' ? .45 : .65
+    mesh.material = m
+  }
+  const channel = m.map || m.emissiveMap ? 1 : 0
+  const { position } = geometry.attributes
+  const uv = new THREE.BufferAttribute(new Float32Array(position.count * 2), 2)
+  // Bias the cut towards the forward and upper faces. Mixing depth into both
+  // axes avoids collapsing the weave on the flanks without splitting vertices.
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    uv.setXY(i, (x + .42*z)*scale/.012, (y - .88*z)*scale/.012)
+  }
+  geometry.setAttribute(channel ? 'uv1' : 'uv', uv)
+
+  textileTangents(geometry, channel)
+  if (m.normalMap) return
+
+  const size = 48, random = noise(707), height = new Float32Array(size*size)
+  const at = (x: number, y: number) => height[(y+size)%size*size + (x+size)%size]
+  const wave = (cycles: number) => Math.cos(2*Math.PI*cycles)
+  for (let i = 0; i < height.length; i++) {
+    const u = (i%size)/size, v = Math.floor(i/size)/size
+    const fuzz = random() - .5
+    // Diagonal ribs, looped courses, alternating warp and weft, or loose nap.
+    height[i] = weave === 'pile' ? fuzz :
+      weave === 'twill' ? .55*wave(9*u - 6*v) + .18*wave(16*v) + .22*fuzz :
+      weave === 'knit' ? .45*wave(8*u) + .32*wave(10*v + .28*wave(8*u)) + .25*fuzz :
+      .38*(wave(12*u) + wave(12*v)) + .22*wave(6*u)*wave(6*v) + .18*fuzz
+  }
+  const relief = weave === 'silk' ? .11 : .26
+  const n = new THREE.Vector3()
+  m.normalMap = texture(size, (x, y) => {
+    n.set(relief*(at(x-1,y) - at(x+1,y)), relief*(at(x,y-1) - at(x,y+1)), 1).normalize()
+    return [.5 + .5*n.x, .5 + .5*n.y, .5 + .5*n.z]
+  }, false)
+  m.normalMap.channel = channel
+
+  if (!m.roughnessMap) {
+    const rough = weave === 'silk' ? .48 : m.roughness
+    m.metalnessMap = m.roughnessMap = texture(size, (x, y) => [0, rough - .14*at(x,y), 1], false)
+    m.roughnessMap.channel = channel
+    m.roughness = 1
+  }
+}
+
+// Carry tangent space in the GLB for renderers with different conventions.
+// Compute it on the cloth coordinates, also when a print occupies TEXCOORD_0.
+export function textileTangents(geometry: THREE.BufferGeometry, channel: number) {
+  const { uv, uv1 } = geometry.attributes
+  if (channel) geometry.setAttribute('uv', uv1)
+  geometry.computeTangents()
+  if (channel) geometry.setAttribute('uv', uv)
+  const { tangent, normal } = geometry.attributes
+  const t = new THREE.Vector3()
+  for (let i = 0; i < tangent.count; i++) {
+    // At collapsed poles and unused vertices there may be no UV derivative.
+    if (t.fromBufferAttribute(tangent, i).lengthSq() > .99) continue
+    const n = new THREE.Vector3().fromBufferAttribute(normal, i).normalize()
+    t.set(0, 1, 0)
+    if (Math.abs(n.y) > .9) t.set(1, 0, 0)
+    if (n.lengthSq()) t.cross(n).normalize()
+    tangent.setXYZW(i, t.x, t.y, t.z, 1)
+  }
+}

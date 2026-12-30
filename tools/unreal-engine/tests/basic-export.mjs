@@ -59,3 +59,12 @@ for(const out of exported){
  }
 }
 console.log('Basic export: actual plain/VC factory + real GLTF unlit/alpha/COLOR_0; Standard/Physical negative controls PASS');
+
+// #3448: only marked textiles flatten roughness to the mean linear green channel.
+const cloth = new THREE.MeshPhysicalMaterial({ roughness: .8 });
+cloth.roughnessMap = new THREE.DataTexture(new Uint8Array([0, 51, 255, 255, 0, 204, 255, 255]), 2, 1);
+const ordinary = cloth.clone();
+cloth.userData.exportMeanRoughness = true;
+assert.equal(exportMaterial(cloth).roughness, .4);
+assert.equal(exportMaterial(ordinary).roughness, .8);
+assert.equal(cloth.roughness, .8);

@@ -1,3 +1,4 @@
+import { textile } from './finishes.ts'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { candleFlame } from './lamp.js'
@@ -24,7 +25,8 @@ class Decor {
   foliage = surface('Fir', .78, 0, { side: THREE.DoubleSide })
   brass = surface('Brass', .28, .93)
   ceramic = surface('Porcelain', .35)
-  matte = surface('Felt and paper', .82)
+  matte = surface('Paper and trunk', .82)
+  felt = surface('Felt', .9)
   mirror = surface('Mirror', .06, 1)
   satin = surface('Satin', .42, .35)
   glitter = surface('Glitter', .3, .9)
@@ -461,6 +463,11 @@ export function winter({
   const decor = new Decor(seed, detail === 'low', ribbon, finish)
   pieces[piece](decor, { supports, sag, lit })
   decor.build()
+  if (!decor.compact) {
+    for (const part of decor.root.children) {
+      if (part.material === decor.felt || part.material === decor.velvet) textile(part, 'pile', size)
+    }
+  }
   const twinkle = controller(decor.emitters, lights, reducedMotion)
   const root = new THREE.Group()
   root.name = 'Winter ' + piece

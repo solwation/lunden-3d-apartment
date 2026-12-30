@@ -87,3 +87,24 @@ test('the Unreal export gets the needles as one mesh with the same surface', () 
   assert.ok(Math.abs(one.geometry.attributes.color.getX(k * q.count) - c.r) < 1e-6 && one.material.vertexColors && !needles.material.vertexColors);
   assert.equal(one.material.name, needles.material.name);
 });
+
+test('felt and ribbons keep linear fibre maps, bounded cost and separate roughness in the Windows export', () => {
+  const maps = new Set();
+  for (const [name, rough] of [['Felt', .90], ['Velvet', .62]]) {
+    const { material: m, geometry: g } = tree.getObjectByName(name);
+    assert.equal(g.attributes.tangent.count, g.attributes.position.count);
+    assert.ok(g.attributes.tangent.array.every(Number.isFinite));
+    assert.equal(m.metalnessMap, m.roughnessMap);
+    for (const map of [m.normalMap, m.roughnessMap]) {
+      assert.equal(map.colorSpace, THREE.NoColorSpace);
+      assert.equal(map.image.data.length, 48 * 48 * 4);
+      maps.add(map);
+    }
+    assert.equal(m.userData.exportMeanRoughness, true);
+    const green = m.roughnessMap.image.data.filter((_, i) => i % 4 === 1);
+    const mean = green.reduce((sum, value) => sum + value, 0) / (green.length * 255);
+    assert.ok(Math.abs(m.roughness * mean - rough) < .001);
+  }
+  assert.ok(maps.size <= 4);
+  assert.equal(tree.getObjectByName('Paper and trunk').material.userData.exportMeanRoughness, undefined);
+});

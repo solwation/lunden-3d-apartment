@@ -132,9 +132,11 @@ function mesh(parent, name, geometry, material, pivot = 0) {
 const finish = (name, color, roughness, metalness = 0) =>
   new THREE.MeshStandardMaterial({ name, color, roughness, metalness })
 
+const labelSteps = (arc, n) => 2 * Math.round(n * arc / TURN / 2)
+
 function label(root, rings, [low, high, arc], n) {
   // Share the wall's meridians, even on a coarse square bottle.
-  const steps = 2 * Math.round(n * arc / TURN / 2)
+  const steps = labelSteps(arc, n)
   const paper = finish('Blank paper', 0xf0e3c9, .65)
   paper.side = THREE.DoubleSide
   mesh(root, 'Label', loft(between(rings, low, high, n === 24 ? .0007 : .00025), steps, TURN * steps / n), paper)
@@ -142,8 +144,8 @@ function label(root, rings, [low, high, arc], n) {
 
 // Integrate horizontal slices as in the bar. Subtract the punt, so the
 // last few drops form a ring and never show through the underside.
-function fill(root, inside, full, rise, level, colour, n) {
-  if (!level) return
+// Every level of detail takes the height of the surface from here.
+function surface(inside, full, rise, level) {
   const [radius, floor] = inside[0], toe = radius * .85
   const inner = y => toe * Math.max(0, 1 - (y - floor) / rise)
   const step = (full - floor) / 64
@@ -159,6 +161,12 @@ function fill(root, inside, full, rise, level, colour, n) {
     }
     rest -= area
   }
+  return { top, toe, inner }
+}
+
+function fill(root, inside, full, rise, level, colour, n) {
+  if (!level) return
+  const floor = inside[0][1], { top, toe, inner } = surface(inside, full, rise, level)
   const rings = [[inner(top), Math.min(floor + rise, top)], [toe, floor],
     ...between(inside, floor, top), [inner(top), top]]
   // A darker shoulder and a glint along the meniscus survive GLB export
@@ -188,35 +196,97 @@ function closureFor(shape) {
   return 'stopper'
 }
 
-export function bottleHeight(shape) {
-  if (shape === 'can') return .116
-  if (!Object.hasOwn(shapes, shape)) throw RangeError('Check shape')
-  const extra = { dasher: 0, crown: .003, foil: .0014, wired: .0255, screw: .0034, stopper: .0245 }
-  return shapes[shape].glass.at(-1)[1] + extra[closureFor(shape)]
+// How far each closure stands above the lip.
+const extra = { dasher: 0, crown: .003, foil: .0014, wired: .0255, screw: .0034, stopper: .0245, cork: .0165 }
+
+const widest = (rings, below) => Math.max(...rings.map(([r]) => r).filter((_, i) => rings[i][1] > rings.at(-1)[1] - below))
+const crowned = rings => Math.max(...between(rings, rings.at(-1)[1] - .005, rings.at(-1)[1]).map(([r]) => r))
+
+// Compare the finish of the neck with what the closure holds on to.
+const holds = {
+  // A crown crimps below a lip about 26–30 mm wide.
+  crown: rings => crowned(rings) >= .0125 && crowned(rings) <= .0152,
+  // A screw cap ends in the hollow under the bead.
+  screw: (rings, at) => at(.017) < widest(rings, .025) - .0008,
+  // Corks need the 20 mm bore. The dash bottle has a narrow one.
+  stopper: rings => rings.at(-1)[0] > .011,
+  cork: rings => rings.at(-1)[0] > .011,
+  // Foil lies on a neck. It cannot be drawn over a shoulder or the wide
+  // ring for the wire.
+  foil: (rings, at) => rings.at(-1)[0] > .011 && at(.062) < .022 && widest(rings, .025) < .017,
+  wired: (rings, at) => rings.at(-1)[0] > .011 && at(.096) < .0285
 }
 
-function close(root, rings, kind, n) {
+/** The closures that fit a shape, as values of `closure`. */
+export function bottleClosures(shape) {
+  if (shape === 'can') return ['standard']
+  if (typeof shape !== 'string' || !Object.hasOwn(shapes, shape)) throw RangeError('Check shape')
+  const rings = shapes[shape].glass, at = depth => section(rings, rings.at(-1)[1] - depth)[0]
+  return ['standard', ...Object.keys(holds).filter(kind => holds[kind](rings, at))]
+}
+
+function chosen(shape, closure) {
+  const fitting = bottleClosures(shape)
+  if (closure !== 'standard' && !Object.hasOwn(holds, closure)) throw RangeError('Check closure')
+  if (!fitting.includes(closure)) throw RangeError(`Closure ${closure} does not fit shape ${shape}. Choose ${fitting.join(', ')}`)
+  return closure === 'standard' ? closureFor(shape) : closure
+}
+
+export function bottleHeight(shape, closure = 'standard') {
+  const kind = chosen(shape, closure)
+  return shape === 'can' ? .116 : shapes[shape].glass.at(-1)[1] + extra[kind]
+}
+
+const colours = { brass: 0xffc460, cork: 0xb98d5c, lacquer: 0x311a14, foil: 0x611c24, aluminium: 0xe9e9e9 }
+
+// The outlines of the closures. The close-up and shelf models share them.
+const outlines = {
+  crown(rings, lip) {
+    const out = crowned(rings) - .013
+    return [[.015 + out, lip - .005], [.016 + out, lip - .004], [.015 + out, lip + .002], [.013 + out, lip + .003], [0, lip + .003]]
+  },
+  screw(rings, lip) {
+    const r = widest(rings, .025) + .0008, foot = lip - .017
+    return [[r, foot], [r + .0004, foot + .001], [r + .0004, foot + .003],
+      [r, foot + .0035], [r, lip + .002], [r - .001, lip + .0032], [0, lip + .0034]]
+  },
+  // From the lip, where the stopper pivots.
+  stopper(rings) {
+    const wide = widest(rings, .025)
+    return [[0, .003], [wide * .8, .003], [wide + .0012, .0035], [wide + .0016, .006],
+      [wide + .0016, .021], [wide + .0004, .0235], [wide * .6, .0245], [0, .0245]]
+  },
+  // Pushed back into an opened bottle by hand.
+  cork: (rings, lip) => [[0, lip - .021], [.0092, lip - .021], [.0098, lip - .002],
+    [.0102, lip + .0145], [.0096, lip + .0161], [.0088, lip + .0165], [0, lip + .0165]],
+  foil: (rings, lip) => [[Math.max(.0128, rings.at(-1)[0] + .0007), lip + .0012], [0, lip + .0014]],
+  wired: (rings, lip) => [[.0168, lip - .004], [.0162, lip + .003], [.0184, lip + .01], [.0182, lip + .017], [.0142, lip + .0235], [0, lip + .0255]]
+}
+// Foot of the foil and top of the part that follows the neck, both below the lip.
+const wraps = { foil: { foot: .062, head: .002, offset: .0007 }, wired: { foot: .096, head: .012, offset: .0009 } }
+const cutBelow = .014
+
+function close(root, rings, kind, own, n) {
   const lip = rings.at(-1)[1]
-  const wide = Math.max(...rings.filter(([, y]) => y > lip - .025).map(([r]) => r))
-  const gold = finish('Brass', 0xffc460, .31, .8)
-  const cork = finish('Cork', 0xb98d5c, .86)
-  const turned = finish('Lacquer', 0x311a14, .28, .24)
+  const gold = finish('Brass', colours.brass, .31, .8)
+  const cork = finish('Cork', colours.cork, .86)
+  const turned = finish('Lacquer', colours.lacquer, .28, .24)
   const part = (name, outline, surface, pivot = lip) => mesh(root, name, loft(outline, n), surface, pivot)
 
-  if (kind === 'dasher') {
+  if (own === 'dasher') {
     part('Dasher', [[.0053, lip - .008], [.0054, lip - .001], [.0058, lip], [.0015, lip],
       [.0015, lip - .008], [.0053, lip - .008]], gold)
-  } else if (kind === 'crown') {
+  }
+  if (kind === 'dasher') return
+  if (kind === 'crown') {
     // Crimp only the skirt. The opener can carry the cap by its centre.
-    const cap = loft([[.015, .228], [.016, .229], [.015, .235], [.013, .236], [0, .236]], 48, TURN, true)
-    const crown = mesh(root, 'Cap', cap, gold, .232)
+    const cap = loft(outlines.crown(rings, lip), 48, TURN, true)
+    const crown = mesh(root, 'Cap', cap, gold, lip - .001)
     gold.side = THREE.DoubleSide
-    mesh(crown, 'Liner', new THREE.CircleGeometry(.0129, n).rotateX(Math.PI / 2).translate(0, .002, 0), finish('Seal', 0xeee3cc, .8))
-    part('Band', between(rings, .193, .196, .00025), gold, 0)
+    mesh(crown, 'Liner', new THREE.CircleGeometry(crowned(rings) - .0001, n).rotateX(Math.PI / 2).translate(0, .002, 0), finish('Seal', 0xeee3cc, .8))
+    if (own === 'crown') part('Band', between(rings, .193, .196, .00025), gold, 0)
   } else if (kind === 'screw') {
-    const r = wide + .0008, foot = lip - .017
-    const cap = part('Cap', [[r, foot], [r + .0004, foot + .001], [r + .0004, foot + .003],
-      [r, foot + .0035], [r, lip + .002], [r - .001, lip + .0032], [0, lip + .0034]], gold)
+    const cap = part('Cap', outlines.screw(rings, lip), gold)
     cap.material.side = THREE.DoubleSide
   } else if (kind === 'stopper') {
     const stopper = new THREE.Group()
@@ -224,18 +294,19 @@ function close(root, rings, kind, n) {
     stopper.position.y = lip
     root.add(stopper)
     mesh(stopper, 'Cork', loft([[0, -.02], [.0094, -.02], [.0098, -.001], [.0102, .0035]], n), cork)
-    mesh(stopper, 'Cap', loft([[0, .003], [wide * .8, .003], [wide + .0012, .0035], [wide + .0016, .006],
-      [wide + .0016, .021], [wide + .0004, .0235], [wide * .6, .0245], [0, .0245]], n), turned)
+    mesh(stopper, 'Cap', loft(outlines.stopper(rings), n), turned)
   } else {
     // The lower foil stays on the neck after opening.
-    const sparkling = kind === 'wired', foil = sparkling ? gold : finish('Foil', 0x611c24, .33, .54)
+    const wrap = wraps[kind] ?? wraps[own], sparkling = wrap === wraps.wired
+    const foil = sparkling ? gold : finish('Foil', colours.foil, .33, .54)
     foil.side = THREE.DoubleSide
-    const cut = lip - .014, offset = sparkling ? .0009 : .0007
-    part('Sleeve', between(rings, lip - (sparkling ? .096 : .062), cut, offset), foil, 0)
-    const head = sparkling
-      ? [[.0168, lip - .004], [.0162, lip + .003], [.0184, lip + .01], [.0182, lip + .017], [.0142, lip + .0235], [0, lip + .0255]]
-      : [[.0128, lip + .0012], [0, lip + .0014]]
-    part('Foil', [...between(rings, cut, lip - (sparkling ? .012 : .002), offset), ...head], foil)
+    const cut = lip - cutBelow
+    if (wrap) part('Sleeve', between(rings, lip - wrap.foot, cut, wrap.offset), foil, 0)
+    if (kind === 'cork') {
+      part('Cork', outlines.cork(rings, lip), cork)
+      return
+    }
+    part('Foil', [...between(rings, cut, lip - wrap.head, wrap.offset), ...outlines[kind](rings, lip)], foil)
     const top = sparkling
       ? [[.0098, lip], [.015, lip + .003], [.016, lip + .014], [.013, lip + .021], [0, lip + .022]]
       : [[.0092, lip - .0012], [0, lip - .0012]]
@@ -243,12 +314,14 @@ function close(root, rings, kind, n) {
   }
 }
 
+const canWall = top => [[0, .006], [.018, .003], [.024, 0], [.026, 0], [.028, .001], [.029, .004],
+  [.032, .006], [.033, .009], [.033, top - .014], [.032, top - .011], [.027, top - .005],
+  [.028, top - .002], [.028, top], [.026, top], [.025, top - .003], [.023, top - .004], [.021, top - .003]]
+
 function can(root, top, level, colour, n) {
-  const aluminium = finish('Aluminium', 0xe9e9e9, .27, .86)
+  const aluminium = finish('Aluminium', colours.aluminium, .27, .86)
   aluminium.side = THREE.DoubleSide
-  const wall = [[0, .006], [.018, .003], [.024, 0], [.026, 0], [.028, .001], [.029, .004],
-    [.032, .006], [.033, .009], [.033, top - .014], [.032, top - .011], [.027, top - .005],
-    [.028, top - .002], [.028, top], [.026, top], [.025, top - .003], [.023, top - .004], [.021, top - .003]]
+  const wall = canWall(top)
   mesh(root, 'Can', loft(wall, n), aluminium)
   label(root, wall, [.009, top - .014, TURN], n)
   fill(root, between(wall, .009, top - .014, -.0003), top - .014, .003, level, colour, n)
@@ -286,32 +359,237 @@ function can(root, top, level, colour, n) {
   mesh(root, 'Rivet', rivet, aluminium).position.set(0, deck, .003)
 }
 
+// Drop the rings that shape an outline by less than `off` metres.
+function lighter(rings, off) {
+  const [r0, y0] = rings[0], [r1, y1] = rings.at(-1), long = Math.hypot(r1 - r0, y1 - y0)
+  let far = off, at = 0
+  for (let i = 1; i < rings.length - 1; i++) {
+    const [r, y] = rings[i]
+    const away = long ? Math.abs((r1 - r0) * (y0 - y) - (r0 - r) * (y1 - y0)) / long : Math.hypot(r - r0, y - y0)
+    if (away > far) [far, at] = [away, i]
+  }
+  return at ? [...lighter(rings.slice(0, at + 1), off).slice(0, -1), ...lighter(rings.slice(at), off)] : [rings[0], rings.at(-1)]
+}
+
+// The corners of a ring with radius 1, from the back round to the back, as
+// x, z and angle. The front view keeps its full width. A square bottle has its
+// corners cut by two or three edges, so its four sides stay flat.
+function meridians(sides, square, corner = 2) {
+  if (!square) return Array.from({ length: sides + 1 }, (_, k) => {
+    const a = TURN * (k / sides - .5)
+    return [Math.sin(a), Math.cos(a), a]
+  })
+  const each = sides / 4, quarter = TURN / 8, t = (corner - 2) / 5
+  const wide = quarter * (each - 1) / each * (1 - t) + (each === 2 ? .12 : .16) * t
+  const radius = a => (Math.abs(Math.sin(a)) ** corner + Math.abs(Math.cos(a)) ** corner) ** (-1 / corner)
+  const scale = 1 / (radius(quarter - wide) * Math.cos(quarter - wide))
+  const points = [[0, -1, -TURN / 2]]
+  for (const middle of [-3, -1, 1, 3]) for (let i = 0; i < each; i++) {
+    const a = middle * quarter + wide * (2 * i / (each - 1) - 1)
+    points.push([scale * radius(a) * Math.sin(a), scale * radius(a) * Math.cos(a), a])
+  }
+  return [...points, [0, -1, TURN / 2]]
+}
+
+// The part of those corners that a label covers. Its edges and any points
+// between two corners lie on the flat side, so the paper follows the glass.
+function covered(points, sweep) {
+  const end = sweep / 2
+  const angles = [-end, ...points.map(p => p[2]).filter(a => Math.abs(a) < end - 1e-6), end]
+  return angles.flatMap((a, i) => {
+    // A print bends evenly round the bottle. Keep it so on a wide side.
+    const from = angles[i - 1], steps = i && a - from > TURN / 7.9 ? 4 : 1
+    return i ? Array.from({ length: steps }, (_, k) => from + (a - from) * (k + 1) / steps) : [a]
+  }).map(angle => {
+    const a = Math.abs(angle) < 1e-9 ? 0 : angle
+    const i = Math.max(1, points.findIndex(p => p[2] >= a - 1e-9)), [px, pz] = points[i - 1], [qx, qz] = points[i]
+    const sin = Math.sin(a), cos = Math.cos(a)
+    const r = (px * qz - pz * qx) / (sin * (qz - pz) - cos * (qx - px))
+    return [r * sin, r * cos, a]
+  })
+}
+
+// An outer surface only, with the same attributes on every part. A ring is
+// radius, height, corner and linear colour. Two rings in one place change the
+// colour there. No faces are drawn up to the ring at `gap`.
+function shell(rings, around, sweep = TURN, gap = 0) {
+  const position = [], normal = [], uv = [], colour = [], index = []
+  const low = Math.min(...rings.map(r => r[1])), high = Math.max(...rings.map(r => r[1]))
+  const slope = rings.slice(1).map(([r, y], j) => {
+    const [r0, y0] = rings[j], wide = j + 1 === gap ? 0 : r + r0
+    return [wide * (y - y0), wide * (r0 - r)]
+  })
+  const same = (i, j) => rings[j] && rings[i][0] === rings[j][0] && rings[i][1] === rings[j][1]
+  rings.forEach(([r, y, corner, tint], j) => {
+    const points = around(corner), row = points.length
+    const beside = [j - 1, j, ...j && same(j, j - 1) ? [j - 2] : [], ...same(j, j + 1) ? [j + 1] : []]
+    const [out, up] = beside.reduce(([a, b], i) => slope[i] ? [a + slope[i][0], b + slope[i][1]] : [a, b], [0, 0])
+    // Weigh the two sides that meet at a corner by their widths.
+    const side = i => points[i + 1] ? [points[i][1] - points[i + 1][1], points[i + 1][0] - points[i][0]] : null
+    const closed = sweep >= TURN - 1e-6
+    points.forEach(([x, z, a], k) => {
+      const [left, right] = [side(k - 1 < 0 ? closed ? row - 2 : 0 : k - 1), side(k + 1 < row ? k : closed ? 0 : k - 1)]
+      const nx = left[0] + right[0], nz = left[1] + right[1], flat = Math.hypot(nx, nz), long = Math.hypot(out, up) || 1
+      position.push(r * x, y, r * z)
+      normal.push(nx / flat * out / long, up / long, nz / flat * out / long)
+      uv.push(a / sweep + .5, high > low ? (y - low) / (high - low) : 0)
+      colour.push(...tint)
+      if (!j || !k || j === gap || same(j, j - 1)) return
+      const d = j * row + k, b = d - row
+      if (rings[j - 1][0] > 0) index.push(b - 1, b, d)
+      if (r > 0) index.push(b - 1, d, d - 1)
+    })
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, rings[0][3].length))
+  g.setIndex(index)
+  return g
+}
+
+// Coloured by vertices, so that four materials cover a shelf of any mixture.
+function shelfMaterials() {
+  const glass = finish('Shelf glass', 0xffffff, .08), paper = finish('Blank paper', 0xf0e3c9, .65)
+  const metal = finish('Shelf metal', 0xffffff, .3, .82), plain = finish('Shelf cork and lacquer', 0xffffff, .42, .08)
+  glass.transparent = true
+  // Clear glass is mostly reflections. Add them in full over what shows
+  // through, instead of fading them with the glass.
+  glass.blending = THREE.CustomBlending
+  glass.blendSrc = THREE.OneFactor
+  // Seen almost edge on, glass and label round to the same depth. Let the label win.
+  glass.polygonOffset = true
+  glass.polygonOffsetFactor = glass.polygonOffsetUnits = 1
+  for (const material of [glass, paper, metal, plain]) material.vertexColors = true
+  // A cap is open below. Its inside is seen from under a high shelf.
+  metal.side = plain.side = THREE.DoubleSide
+  return { glass, paper, metal, plain }
+}
+const linear = (hex, by = 1) => new THREE.Color(hex).multiplyScalar(by).toArray()
+const paint = (rings, tint) => rings.map(([r, y, corner = 2]) => [r, y, corner, tint])
+const white = [1, 1, 1]
+// A tolerance no eye makes out from a metre away.
+const TOLERANCE = .0009
+
+function shelfLabel(root, rings, [low, high, sweep], sides, square, offset, material) {
+  mesh(root, 'Label', shell(paint(between(rings, low, high, offset), white),
+    corner => covered(meridians(sides, square, corner), sweep), sweep), material)
+}
+
+function shelfBottle(root, shape, kind, own, top, rise, colour, liquid, sides, sweep) {
+  const { glass: rings, label } = shapes[shape]
+  const { glass, paper, metal, plain } = shelfMaterials()
+  const lip = rings.at(-1)[1], square = rings.some(([, , corner = 2]) => corner > 2)
+  const round = () => meridians(sides, false)
+  const wrap = kind === 'cork' ? wraps[own] : wraps[kind]
+  // Leave out what the closure hides. Keep the foot of the foil in the outline,
+  // so that foil and glass turn at the same heights and never cross.
+  const foot = wrap ? lip - wrap.foot : lip, end = kind === 'screw' ? lip - .015 : kind === 'crown' ? lip - .003 : lip
+  const below = lighter(between(rings, 0, Math.min(foot, end)), TOLERANCE)
+  const neck = wrap && lighter(between(rings, foot, lip), TOLERANCE)
+  const body = kind === 'crown' || kind === 'screw' ? below : wrap && kind !== 'cork' ? [...below, section(neck, foot + .002)]
+    : [...below, ...(wrap ? neck.slice(1) : []), [0, lip]]
+  // The close-up lets light through two walls and the drink. Bake that here.
+  const pale = colour === 'clear', wall = linear(glassColours[colour]), drink = linear(liquidColours[liquid])
+  // Colours here are premultiplied, see shelfMaterials.
+  const water = pale && liquid === 'clear'
+  const empty = [...wall.map(c => (pale ? .012 : 1) * c * c), pale ? .3 : .95]
+  const full = [...wall.map((c, i) => (water ? .07 : .6) * c * drink[i]), water ? .42 : .97]
+  const skin = [[0, rise], ...body], even = top === null || top >= body.at(-1)[1]
+  const edge = section(body, top ?? 0)
+  mesh(root, 'Glass', shell(even ? paint(skin, top === null ? empty : full) : [
+    ...paint([skin[0], ...body.filter(([, y]) => y < top - 1e-9), edge], full),
+    ...paint([edge, ...body.filter(([, y]) => y > top + 1e-9)], empty)
+  ], corner => meridians(sides, square, corner)), glass)
+  shelfLabel(root, below, [label[0], label[1], sweep], sides, square, .0007, paper)
+
+  const part = (name, outline, tone, material, pivot = lip, by = 1) =>
+    mesh(root, name, shell(paint(outline, linear(tone, by)), round), material, pivot)
+  const cap = outline => lighter(outline, TOLERANCE * .7)
+  if (own === 'dasher' && kind === 'dasher') part('Dasher', [[rings.at(-1)[0], lip], [.0058, lip], [0, lip - .002]], colours.brass, metal)
+  else if (kind === 'crown') {
+    part('Cap', cap(outlines.crown(rings, lip)), colours.brass, metal, lip - .001)
+    if (own === 'crown') part('Band', between(below, .193, .196, .0005), colours.brass, metal, 0)
+  }
+  else if (kind === 'screw') part('Cap', cap(outlines.screw(rings, lip)), colours.brass, metal)
+  else if (kind === 'stopper') {
+    const stopper = new THREE.Group()
+    stopper.name = 'Stopper'
+    stopper.position.y = lip
+    root.add(stopper)
+    mesh(stopper, 'Cork', shell(paint([[.0102, 0], [.0102, .003]], linear(colours.cork)), round), plain)
+    mesh(stopper, 'Cap', shell(paint(cap(outlines.stopper(rings)), linear(colours.lacquer)), round), plain)
+  }
+  if (wrap) {
+    // Tin foil is duller than the brass it shares a material with.
+    const [tone, by] = wrap === wraps.wired ? [colours.brass, 1] : [colours.foil, 1.5]
+    const along = high => between(neck, foot, high, wrap.offset)
+    if (kind === 'cork') part('Sleeve', along(lip - cutBelow), tone, metal, 0, by)
+    else part('Foil', [...along(lip - wrap.head), ...cap([[0, lip - .005], ...outlines[kind](rings, lip)]).slice(1)], tone, metal, lip, by)
+  }
+  if (kind === 'cork') part('Cork', cap(outlines.cork(rings, lip).slice(2)), colours.cork, plain)
+}
+
+function shelfCan(root, top, sides) {
+  const { paper, metal } = shelfMaterials(), wall = canWall(top), tint = linear(colours.aluminium)
+  const round = () => meridians(sides, false), label = [.009, top - .014, TURN], offset = .00025
+  shelfLabel(root, wall, label, sides, false, offset, paper)
+  // The printed sleeve is the wall here, so only the ends are metal.
+  const low = [[0, .006], ...lighter(wall.slice(2, 8), TOLERANCE)], high = lighter([...wall.slice(8, 15), [0, top - .003]], TOLERANCE)
+  low.at(-1)[0] += offset
+  high[0] = [high[0][0] + offset, high[0][1]]
+  mesh(root, 'Can', shell(paint([...low, ...high], tint), round, TURN, low.length), metal)
+  const tab = shell([[1, -.0009, 2, linear(colours.aluminium, .3)], [.86, .0004, 2, tint], [0, .0004, 2, tint]], round)
+  const plate = mesh(root, 'Tab', tab.scale(.0072, 1, .0128).translate(0, 0, -.0055), metal)
+  plate.position.set(0, top - .003 + .0013, .003)
+}
+
 // The height includes the closure. For cans vary the straight wall only,
 // keeping the same lid, tab, rim, shoulder and foot for a tall can.
 export function bottle(options = {}) {
-  const { shape = 'beer', height = null, glass = 'amber', liquid = 'gold', level = 1, detail = 'high' } = options
+  const { shape = 'beer', height = null, glass = 'amber', liquid = 'gold', level = 1, closure = 'standard', detail = 'high', sides = 12 } = options
   for (const key of Object.keys(options)) {
-    if (!['shape', 'height', 'glass', 'liquid', 'level', 'detail'].includes(key)) throw RangeError('Unknown option ' + key)
+    if (!['shape', 'height', 'glass', 'liquid', 'level', 'closure', 'detail', 'sides'].includes(key)) throw RangeError('Unknown option ' + key)
   }
   if (typeof shape !== 'string' || typeof glass !== 'string' || typeof liquid !== 'string' ||
       !Object.hasOwn(glassColours, glass) || !Object.hasOwn(liquidColours, liquid)) throw RangeError('Check shape, glass and liquid')
   if (height !== null && (!Number.isFinite(height) || height < .09 || height > .45)) throw RangeError('Check height')
   if (!Number.isFinite(level) || level < 0 || level > 1) throw RangeError('Check level')
-  if (detail !== 'high' && detail !== 'low') throw RangeError('Check detail')
-  const natural = bottleHeight(shape), n = detail === 'low' ? 24 : 72
+  if (!['high', 'low', 'shelf'].includes(detail)) throw RangeError('Check detail')
+  if (sides !== 8 && sides !== 12) throw RangeError('Check sides')
+  const natural = bottleHeight(shape, closure), shelf = detail === 'shelf', n = detail === 'low' ? 24 : 72
   const root = new THREE.Group()
   root.name = shape === 'can' ? 'Drink can' : 'Bottle'
+  // Shelf paper is as wide as on the default model, so the print does not jump.
+  const wide = arc => TURN * labelSteps(arc, shelf ? 72 : n) / (shelf ? 72 : n)
+  const size = (height ?? natural) / natural
+  // The heights in metres that a host stands, fills, prints and pours by.
+  const pointsOf = (scale, top, lip, fill, [low, high, arc]) => ({
+    top, lip: scale * lip, fill: level ? scale * fill : null, label: { low: scale * low, high: scale * high, sweep: wide(arc) }
+  })
   if (shape === 'can') {
-    can(root, height ?? natural, level, liquid, n)
-    return { root }
+    const top = height ?? natural, high = top - .014
+    if (shelf) shelfCan(root, top, sides)
+    else can(root, top, level, liquid, n)
+    return { root, points: pointsOf(1, top, top, surface(between(canWall(top), .009, high, -.0003), high, .003, level).top, [.009, high, TURN]) }
   }
   const { glass: rings, full, label: paper } = shapes[shape]
-  const lip = rings.at(-1)[1], kind = closureFor(shape)
-  const rise = kind === 'wired' ? .016 : kind === 'foil' ? .012 : .006
+  const lip = rings.at(-1)[1], own = closureFor(shape), kind = chosen(shape, closure)
+  // The bottle itself is the same whatever closes it.
+  const rise = own === 'wired' ? .016 : own === 'foil' ? .012 : .006
   const [foot, , corner] = rings[0]
   const floor = .006
-  const inside = between(rings, floor, lip - (kind === 'dasher' ? .016 : .026), -.0027)
-  const throat = kind === 'dasher'
+  const inside = between(rings, floor, lip - (own === 'dasher' ? .016 : .026), -.0027)
+  const drink = between(inside, floor + .0002, full, -.0002)
+  const { top } = surface(drink, full, rise, level)
+  const points = pointsOf(size, height ?? natural, lip, top, paper)
+  root.scale.setScalar(size)
+  if (shelf) {
+    shelfBottle(root, shape, kind, own, level ? top : null, rise, glass, liquid, sides, wide(paper[2]))
+    return { root, points }
+  }
+  const throat = own === 'dasher'
     ? [[.006, lip], [.0055, lip - .004]]
     : [[.0104, lip], [.0102, lip - .001], [.0102, lip - .025]]
   const outline = [[0, rise], [.016, rise * .57], [foot * .88, 0, corner], ...rings,
@@ -322,8 +600,7 @@ export function bottle(options = {}) {
   })
   mesh(root, 'Glass', loft(outline, n), material)
   label(root, rings, paper, n)
-  fill(root, between(inside, floor + .0002, full, -.0002), full, rise, level, liquid, n)
-  close(root, rings, kind, n)
-  root.scale.setScalar((height ?? natural) / natural)
-  return { root }
+  fill(root, drink, full, rise, level, liquid, n)
+  close(root, rings, kind, own, n)
+  return { root, points }
 }
