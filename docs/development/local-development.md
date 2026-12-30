@@ -47,6 +47,7 @@ URL parameters (debugging / screenshots):
 - `&shark=attack` — a shark attacks about 2 s into every swim in Höje å (#1947, `SHARK.attack.test`); `&shark=now` opens the shared weekly shark's window (#1769).
 - `&perf` — fps / draw-call overlay, CPU hitch log and bounded raw callback intervals (#592/#1507); [capture/export protocol](frame-intervals.md).
 - `&quality=0–3` — pin the adaptive graphics level (#592: resolution, shadows, mirrors, detail distance, particles); not remembered. `&quality=4` pins Ultra (#1512) where it is allowed (not phones / `&lowmem` / `&res=light` / `&test`); elsewhere it clamps to 3.
+- `&noidlegpu` — phones: keep everything once drawn on the GPU, as before #3418 (A/B comparison; `src/idlegpu.js`).
 - `&test[=lazy]` — test mode for headless runs (#703, `src/testmode.js`): only the drawing gets cheaper (no antialiasing, no shadows, quality pinned to 0 unless `&quality=` is given, no start warm-up); game logic, collision, network and timing are unchanged. `=lazy` also skips the loop's own `render()` (logic frames still run). `__app.testMode.setFull(true/false)` = quality 3 + shadows for a real screenshot, `.draw()` renders one frame. Never with `perfcount`, `turntest`, `phonememtest`, `glrestoretest` or pixel comparisons ([verification](verification.md)).
 - `&warm` — run the start's shader / upload warm-up (#432) in headless Chrome too (it skips it otherwise).
 - `&fall=h` — drop from h m (default 5) above the ground where you start (#361; with `&at=`): over 3 m it hurts.

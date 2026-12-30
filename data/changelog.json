@@ -1,4 +1,5 @@
 [
+  {"id": 2502, "date": "2026-12-30", "text": "På mobiler släpper spelet grafikminnet för det du har lämnat bakom dig, så att det ska krascha mer sällan.", "issues": [3418]},
   {"id": 2501, "date": "2026-12-29", "platform": "unreal", "text": "Välj upplösning i en rullista redan före Spela eller från pausmenyn. Skärmens upplösning är märkt som rekommenderad och andra storlekar med samma bildförhållande visas först.", "issues": [3430]},
   {"id": 2500, "date": "2026-12-29", "text": "Asfaltslagningen mellan L-huset och HepCat följer nu vägens lutning så att elsparkcykeln kan passera.", "issues": [3427]},
   {"id": 2499, "date": "2026-12-29", "platform": "unreal", "text": "När du öppnar Spelare med tangentbord eller handkontroll får den första spelaren fokus direkt.", "issues": [3426]},

@@ -258,5 +258,5 @@ export function countBufferBytes(gl) {
     if (buffer) { live -= size.get(buffer) ?? 0; size.delete(buffer); }
     return deleteBuffer.call(gl, buffer);
   };
-  return () => live;
+  return Object.assign(() => live, { bound: (target) => bound.get(target) ?? null }); // (#3418: idlegpu.js learns an attribute's buffer from `bound`)
 }
