@@ -144,8 +144,9 @@ def equipment(g, hidden):
     closed = s.op("MakeTransform", Location=s.get("ClosedLocation", DRAWER, drawer),
                   Rotation=s.get("ClosedRotation", DRAWER, drawer), Scale="1,1,1")
     opened = s.op("InverseTransformLocation", T=closed, Location=s.get("OpenLocation", DRAWER, drawer))
-    inward = s.op("Normal", A=s.op("Multiply_VectorFloat", A=opened, B=-1.0), Tolerance=1e-8)
-    offset = s.op("Add_VectorVector", A=s.op("Multiply_VectorFloat", A=inward, B=22.8), B="0,0,3")
+    literal = lambda value: s.pure(K + "MakeLiteralDouble", Value=value)  # (#3208: a bare number on B is dropped)
+    inward = s.op("Normal", A=s.op("Multiply_VectorFloat", A=opened, B=literal(-1.0)), Tolerance=1e-8)
+    offset = s.op("Add_VectorVector", A=s.op("Multiply_VectorFloat", A=inward, B=literal(22.8)), B="0,0,3")
     turn = s.op("ComposeRotators", A=s.op("MakeRotator", Roll=0, Pitch=0, Yaw=90), B=s.op("MakeRotFromX", X=inward))
     s.run("Actor:K2_AttachToActor", root, ParentActor=drawer, SocketName="None", LocationRule="SnapToTarget",
           RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
