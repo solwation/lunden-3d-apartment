@@ -1299,6 +1299,8 @@ This is static normal detail only: main.js, swim/player, riverdrift/view, riverf
 
 ### Neighbours' evening window routines (#2120)
 
+**Lit windows at an angle (#3454).** `buildWindowLights`' quads carry the same depth offset as the glass behind them (`DECAL_OFFSET`, `neighborGlass`). Without it the glass's slope-scaled offset hid the light from about 45° and flatter. Check: `node tools/windowangle3454browser.cjs BASE_URL OUTDIR` (desktop and phone, light offset off and on in one page).
+
 `src/windowschedule.js` (pure; tunables `WINDOW_SCHEDULE`, all *guess*) gives each of `buildWindowLights`' instanced window quads (a
 detailed window's panes share one) a habit from a hash of its position or routine key, so a window keeps its routine regardless of build
 order: `empty` share dark tonight, evening kinds `early` / `evening` (most, 18–22) / `late` (round midnight) / `owl` (until 2–4.5), an

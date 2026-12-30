@@ -15,7 +15,7 @@ import { addRoadFrame } from './streetwear.js';
 import { wetGround } from './wetground.js';
 import { grassUV, grassMaterial } from './grass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SITE as S, COLORS, SEASON, COURTYARD, GARAGE, CORE_A, CORE_B, CORE_C, NEIGHBOR_OPENINGS as O, WINDOW_SCHEDULE as W2120, HUS_L, FOLIAGE, ELEVATION, TERRAIN_FAR, SOUTH_PLATEAU, PADDOCK, PARKING_SEAM, MUSSELS, RENDER_SURFACE, GLASS_PANES, ROOM_MAP } from './config.js';
+import { SITE as S, DECAL_OFFSET, COLORS, SEASON, COURTYARD, GARAGE, CORE_A, CORE_B, CORE_C, NEIGHBOR_OPENINGS as O, WINDOW_SCHEDULE as W2120, HUS_L, FOLIAGE, ELEVATION, TERRAIN_FAR, SOUTH_PLATEAU, PADDOCK, PARKING_SEAM, MUSSELS, RENDER_SURFACE, GLASS_PANES, ROOM_MAP } from './config.js';
 import { gridGround, southPointGround } from './elevation.js';
 import { glowMaterial, poolGeometry, washGeometry, fadeGlow, fadeGlowWithFog } from './groundglow.js';
 import { neighborGlass } from './neighborglass.js';
@@ -1810,6 +1810,8 @@ export function buildWindowLights(detailed=[]) {
   }
   const geo = new THREE.PlaneGeometry(1.25, 1.45);
   const mat = roomLightGlow(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); // fog would add its colour to black (unlit) quads
+  // #3454: the same depth offset as the panes behind (neighborGlass), or their slope-scaled offset hides the light at a shallow angle
+  mat.polygonOffset = true; mat.polygonOffsetFactor = DECAL_OFFSET.factor; mat.polygonOffsetUnits = DECAL_OFFSET.units;
   const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   const routines=new Map();
