@@ -63,4 +63,5 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   `node tools/unreal-engine/avatar-contract.mjs --check` and
   `node tools/unreal-engine/avatar-parts.mjs --check`. Check Windows if exports change.
 - For `mug` (#3429), trace `src/cups.js` and `tools/unreal-engine/export-coffee.js`.
+  Run `bash tools/build-mug.sh --check` and `node --test tools/mugtest.mjs`.
   Repeat the kitchen views and offline checks in `docs/verification/3429/README.md`.

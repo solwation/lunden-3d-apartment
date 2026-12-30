@@ -1,4 +1,5 @@
 [
+  {"id": 2506, "date": "2026-12-30", "text": "Kaffekopparna har fått rundade kanter och öron som sitter ihop med koppen.", "issues": [3429], "group": "kitchen"},
   {"id": 2505, "date": "2026-12-30", "text": "När marken försvinner under ena foten sänks den nu mjukt.", "issues": [3428], "group": "avatars"},
   {"id": 2504, "date": "2026-12-30", "platform": "unreal", "text": "Se hela figuren eller en närbild när du byter utseende. Du kan vrida figuren och ångra ändringar.", "issues": [3425]},
   {"id": 2503, "date": "2026-12-30", "text": "Avatareditorn fyller hela skärmen, närbilden är nära på riktigt, dra för att vrida och ångra det som blev fel.", "issues": [3424], "group": "avatars"},

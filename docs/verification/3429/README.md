@@ -1,11 +1,12 @@
-# Kaffemuggen före Foundry (#3429)
+# Kaffemuggen före och efter Foundry (#3429)
 
-Webbrevision `ff5e2b96860ae31887e1ddf248a63b4545525893`. Detta är ett
-föreprov. Varken spelet, exportören eller någon låsfil har ändrats.
+Föreprovet kördes på webbrevision `ff5e2b96860ae31887e1ddf248a63b4545525893`.
+Efterprovet använder [Foundry v0.3.0](https://github.com/solwation/realism-foundry-3d/releases/tag/v0.3.0)
+och samma kameravinklar.
 
 ## Ursprung och gräns för delning
 
-[Grundformen](../../../src/cups.js#L202) tillkom i `5355a6956`.
+[Grundformen](https://github.com/solwation/lunden-3d-apartment/blob/ff5e2b96860ae31887e1ddf248a63b4545525893/src/cups.js#L202) tillkom i `5355a6956`.
 `671cf23ea` skiljde mönstrad utsida från insida och lade till en separat
 botten. Geometrin skapas av Three.js-primitiver. Inga importerade modellfiler
 behövs för formen. Historiken visar lokalt arbete men ger inget självständigt
@@ -16,7 +17,9 @@ omfattar utvalda andra komponenter.
 [Foundry #8](https://github.com/solwation/realism-foundry-3d/issues/8)
 beskriver en ny, fristående implementation utifrån neutrala konstruktionsmått.
 Ingen värdkod, bild, dekor, historik eller spelmekanik har överförts.
-Kontrollera ursprung och licens för den utgivna modulen före import.
+[Ursprungslistan för v0.3.0](https://github.com/solwation/realism-foundry-3d/blob/v0.3.0/PROVENANCE.md)
+bekräftar att muggen och de två glasyrerna är nyskrivna där.
+[MIT-licensen](../../../src/realism-foundry-3d/LICENSE) följer med importen.
 
 ## Lokalt recept
 
@@ -42,7 +45,8 @@ och två verkliga infästningar i den nya modellen.
 
 ## Föreprov
 
-Kör [baseline.cjs](baseline.cjs) från förvarets rot med Playwright,
+Kör [föreprovet i 1b96ae16e](https://github.com/solwation/lunden-3d-apartment/blob/1b96ae16e09c8324edd6dca250a5222ff5be4a48/docs/verification/3429/baseline.cjs)
+från den revisionens rot med Playwright,
 Chromium och Three.js 0.170.0. Ange `PLAYWRIGHT_MODULE` för en separat
 installation. Skriptet svarar med lokala filer direkt i Chromium och
 blockerar övriga nätanrop. Resultatet hamnar utanför förvaret.
@@ -74,62 +78,83 @@ Provet kontrollerar materialens sidflagga efter återinläsning. Bilden av
 sidoljus visar originalet. Den nya geometrin bör ha inåtriktad framsida
 på innerväggen så att en vanlig GLB fungerar utan korrigering.
 
-## Inför övergången
+## Nytt recept och import
 
-1. [Stabil v0.2.0](https://github.com/solwation/realism-foundry-3d/releases/tag/v0.2.0)
-   (`ec99be162e3c2418ac91e42f9120cd5b305aa876`) har recept för klocka
-   och glas. En mugg med öra saknas. Materialet `porcelain` har färg
-   `#f3ebd6` och råhet 0,24. Ange därför glasyren uttryckligen.
-   Vänta på en officiell stabil utgåva med dokumenterade muggmått, enheter,
-   export, offlineprov och ett neutralt exempel i katalog och studio.
-2. Följ [första installationen](https://github.com/solwation/realism-foundry-3d/blob/main/UPSTREAM.md)
-   med Node 24 i en granskad Foundry-klon. Kontrollera tagg och ursprung,
-   läs ändringar i synkverktyget och sätt `HOST` till en ren värdkopia,
-   `tag` till den granskade stabila taggen och `module` till dess dokumenterade
-   modulnamn. Kör först då följande kommandon.
+[Foundrys recept](https://github.com/solwation/realism-foundry-3d/blob/v0.3.0/RECIPES.md#coffee-mug)
+anger meter. Spelets mått är radie 0,040, höjd 0,090, avsmalning 0,0032,
+vägg och botten 0,004, örats böjradie 0,026, rörradie 0,007 och
+centrumhöjd 0,0495. `creamware` ger råhet 0,30, `celadon` ger 0,20.
+[Speladaptern](../../../src/cups.js#L203) behåller grundfärg och mönster
+per kopp. Utsidan vrids −90° runt Y för att få den gamla UV-sömmen vid +Z.
+Örat ligger kvar åt +X. De elva kopparna delar keramikens fyra geometrier.
 
-   ```sh
-   node tools/sync.js update "$HOST" "$tag" "$module"
-   node tools/sync.js verify "$HOST"
-   node tools/sync.js check "$HOST" "$tag"
-   ```
+Foundrys granskade tagg `v0.3.0` pekar på `2ff78676fdfa09a243cc5191b5d408a29d7db64e`.
+Kommandona kördes med Node 24 från den utgåvans Foundry-klon. `HOST`
+pekar på spelkopian med `mannequin` från #3428. Den modulen behölls i
+[den gemensamma låsfilen](../../../src/realism-foundry-3d/foundry.lock.json).
 
-   Kräv slutkod 0 och granska version, commit, modulurval, filhashar och
-   licens i den importerade ögonblicksbilden med
-   `src/realism-foundry-3d/foundry.lock.json`. Bevara filerna oförändrade.
-   Följ [uppdateringsrutinen](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
-   vid start och återupptagning. Ännu finns ingen låsfil att verifiera.
-3. Prova webbläsarimport mot befintlig Three.js. Foundrys `objects.js` i
-   v0.2.0 importerar TypeScript direkt. Använd en webbläsarkompatibel
-   modul eller ett reproducerbart lokalt byggsteg utanför ögonblicksbilden.
-   Kontrollera att endast en Three.js-instans laddas.
-4. Behåll `mugModel` som lokal adapter med `g`, `body`, `inner`, `plain`,
-   `coffee` och `ring`. Ge varje kopp egna material för `setDesign`.
-   Behåll dekor, skuggor, grepp, träffytor, ånga, dryck, spill, disk,
-   skåp och alla sparade och delade identiteter lokalt. Kontrollera
-   vätskeytans radie 37,6 mm genom hela intervallet Y 6–76 mm mot den nya
-   innerprofilen. Anpassa ytan vid behov så att den inte sticker ut.
-   Kontrollera även smutsringen (radier 20–36 mm vid Y 4,5 mm).
-5. Prova dagens storlek samt en mindre och en större med olika godstjocklek.
-   Kräv avvisning av noll, negativa och icke ändliga mått, för tjock vägg
-   och omöjliga fästen. Kontrollera båda fästena i snitt, fri öppning,
-   botten, normaler och glasyr före och efter GLB. Jämför trianglar,
-   material och bildtid på dator och telefon. Upprepa bildvinklarna ovan
-   med nya acceptanskrav för fästen och insida. Föreprovet låser avsiktligt
-   dagens brister. Prova alla tre platser, åtta reserver, påfyllning efter
-   kross, möbler av/på, sparning och samspel. Återställ värdändringen
-   inklusive låsfilen om jämförelsen visar en regression.
+```sh
+node tools/sync.js verify "$HOST"
+node tools/sync.js update "$HOST" v0.3.0 mug
+node tools/sync.js verify "$HOST"
+node tools/sync.js check "$HOST" v0.3.0
+node --test test/mug.test.js
+```
+
+Alla åtta tester passerade. Vid [uppdatering](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
+behöver den incheckade ESM-filen byggas om från låsfilens källor med
+`tools/build-mug.sh`. Verktyget använder esbuild 0.28.2 från PATH eller
+hämtar samma version med npx. Det hanterar `finishes.ts` utanför den låsta
+katalogen. Spelets importkarta tillhandahåller Three.js. Pages och
+Windows-exporten kan läsa den färdiga filen direkt.
+
+## Efterprov
+
+Kör från spelroten med esbuild 0.28.2 på PATH för helt lokala prov,
+Node 24, Three.js r170 och samma Playwright-inställningar som ovan.
+
+```sh
+tools/build-mug.sh --check
+node tools/mugtest.mjs
+node tools/unreal-engine/dishes-contract.mjs --check
+tools/browsertest.sh node docs/verification/3429/verify.cjs /tmp/mug-after
+```
+
+[Geometriprovet](../../../tools/mugtest.mjs) jämför de låsta och byggda
+modulernas positioner, normaler, UV, index, kulörer och råhet vid 32 segment.
+Koppar på 60, 90 och 150 mm höjd gav vardera 25 infällda hörn per fäste.
+Inget hörn på örat nådde in i hålrummet. Nio ogiltiga val av mått, placering
+och glasyr avvisades. Varje mugg har 5 856 trianglar jämfört med 372 förut.
+Fyra keramikdelar per kopp räcker fortfarande. En mindre vätskeyta
+(radie 35,8 mm) håller kaffet innanför ytterväggen och den torkade ringen
+(radie 20–25 mm) ligger på den plana delen av bottnen.
+
+[Hyllan efter bytet](after/shelf.png) visar samma tre mönster som
+[före bytet](shelf.png). I [sidoljus](after/side.png) syns den rundade kanten
+och båda fästena utan [det tidigare glappet](side.png). Vi kontrollerade
+också en [smal kameravy på 390 × 844](after/phone.png) i samma Chromium
+med SwiftShader. Det var en storlekskontroll på dator. Prestanda på en
+fysisk telefon är ännu inte mätt.
+
+[Webbprovet](verify.cjs) och [mätvärdena](after/measurements.json)
+bekräftar samma skåpplatser och grepp som tidigare. Mittkoppen fick fokus,
+togs och återställdes. Efter kross fanns tre koppar på hyllan igen. Provet
+kontrollerade låg och full nivå, ånga, smutsring och disk. Varje scen
+har en egen geometriuppsättning eftersom spelet frigör normaler och UV
+på CPU efter uppladdning. En ny export efter att spelet ritats har därför
+alla data kvar. Vid återinläsning av GLB bevarades yttermått, materialens
+framsidor och 5 856 trianglar. Insidans normaler är nu riktade inåt.
 
 ## Andra versioner
 
 [Windows-exporten](../../../tools/unreal-engine/export-coffee.js#L105)
-använder samma `buildCups`, läser `cup.plain.color` och sätter insidan
-dubbelsidig. [Kaffebyggaren](../../../tools/unreal-engine/python/build_coffee.py#L712)
-använder de exporterade kopparna. `node tools/unreal-engine/dishes-contract.mjs --check`
-passerade med sju diskbara typer. Kontraktet inkluderar filhash för
-`src/cups.js`. Vid modellbytet behöver vi uppdatera kontraktet och prova
-export, ombygge och spel i Windows med motsvarande bilder eller länka
-ett separat portningsärende. Här granskades källorna utan editorbygge.
+använder samma `buildCups`. [Kaffebyggaren](../../../tools/unreal-engine/python/build_coffee.py#L712)
+använder de exporterade kopparna. Diskkontraktets källhash uppdaterades
+och kontrollen passerade med sju diskbara typer. Det isolerade provet
+körde `exportCoffee` med en ny bryggare och lokala funktioner för
+geometrikopiering och materialnamn. Samtliga 18 koppdelar i kaffezonens
+GLB kunde läsas tillbaka. Varje kopp hade fyra keramikdelar, vätska och ring.
+Hela nivåpaketet, Windows-importen och PIE ingick inte i det här provet.
 
 [Kvarterets interiör](https://github.com/solwation/kvarteret-lunden/blob/7d943c858651161cd4a6343a12694a791239863f/src/interior.js#L854)
 har en tom `cupCabinet`-referens. Vid den revisionen saknas motsvarande
