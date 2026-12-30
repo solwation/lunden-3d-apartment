@@ -1,0 +1,43 @@
+--- a/tools/unreal-engine/tests/capture_lighting.py
++++ b/tools/unreal-engine/tests/capture_lighting.py
+@@ -185,2 +185,25 @@
+         shot_excluded = excluded + hidden + [facade_actors[label] for label in shot.get("hideFacade", [])]
++
++        variant = name.split('-')[-1]
++        u.SystemLibrary.execute_console_command(world, "r.Lumen.DiffuseIndirect.Allow 1")
++        if variant != "original":
++            for key in ("WindowAmbientFill","WindowSkyStrength","WindowSunStrength"):
++                u.MaterialLibrary.set_scalar_parameter_value(world, weather_collection, key, 0.0)
++        if 'rect' not in owner:
++            actor = spawn(u.RectLight,u.Vector(145.68,1228,480),u.Rotator(yaw=-90,roll=0,pitch=0))
++            c = actor.get_component_by_class(u.RectLightComponent)
++            c.set_mobility(u.ComponentMobility.MOVABLE)
++            c.set_intensity_units(u.LightUnits.CANDELAS)
++            c.set_light_color(u.LinearColor(0.82,0.89,1.0,1.0))
++            c.set_attenuation_radius(620.0)
++            c.set_editor_property('source_width',160.98)
++            c.set_editor_property('source_height',170.0)
++            c.set_editor_property('barn_door_angle',88.0)
++            c.set_cast_shadows(True)
++            owner['rect']=c
++        c = owner['rect']
++        c.set_cast_shadows(variant!='rectopen')
++        c.set_intensity((20.0 if hour==22 else 120.0) if variant.startswith('rect') else 0.0)
++        skylight.set_intensity(1.0 if variant=='sky' else 0.0)
++        u.log(f"WINDOW_TEST {name} rect {c.intensity} shadows={c.get_editor_property('cast_shadows')} sky {skylight.intensity} LumenGI={u.SystemLibrary.get_console_variable_int_value('r.Lumen.DiffuseIndirect.Allow')}")
+         skylight.recapture_sky()
+--- a/tools/unreal-engine/python/screenshot_level.py
++++ b/tools/unreal-engine/python/screenshot_level.py
+@@ -110,5 +110,6 @@
+     # can still select a method explicitly.
++    lumen = name.split('-')[-1] in ('lumen','sky','rectgi')
+     if lumen is not None:
+         gi = unreal.DynamicGlobalIlluminationMethod.LUMEN if lumen else unreal.DynamicGlobalIlluminationMethod.NONE
+-        reflections = unreal.ReflectionMethod.LUMEN if lumen else unreal.ReflectionMethod.NONE
++        reflections = unreal.ReflectionMethod.NONE
+         pp.set_editor_property("override_dynamic_global_illumination_method", True)
+@@ -121,3 +122,3 @@
+     unreal.AutomationLibrary.finish_loading_before_screenshot()
+-    for _ in range(4 if lumen is False else 24):  # a few captures so temporal effects settle
++    for _ in range(24 if lumen is False else 42):  # a few captures so temporal effects settle
+         comp.capture_scene()
