@@ -1,0 +1,99 @@
+{
+  "profile": "desktop",
+  "viewport": {
+    "width": 1024,
+    "height": 576
+  },
+  "game": "https://solwation.github.io/lunden-3d-apartment/?splash&cloud=&mp=0&time=12&month=7&freeze&weather=clear",
+  "visits": [
+    {
+      "restart": false,
+      "browser": "156.0.8078.4",
+      "stamp": {
+        "version": "dfeb472",
+        "content": "1fd0b33a1517",
+        "built": "2026-12-30T13:04:32Z"
+      },
+      "client": {
+        "BUILD": "dfeb472",
+        "CONTENT": "1fd0b33a1517",
+        "cloud": false,
+        "warm": "compiling",
+        "phone": false
+      }
+    },
+    {
+      "restart": true,
+      "browser": "156.0.8078.4",
+      "stamp": {
+        "version": "dfeb472",
+        "content": "1fd0b33a1517",
+        "built": "2026-12-30T13:04:32Z"
+      },
+      "client": {
+        "BUILD": "dfeb472",
+        "CONTENT": "1fd0b33a1517",
+        "cloud": false,
+        "warm": "compiling",
+        "phone": false
+      }
+    }
+  ],
+  "errors": [],
+  "blocked": 2,
+  "start": {
+    "x": 2.875,
+    "z": -12,
+    "y": 0,
+    "yaw": 3.141592653589793,
+    "pitch": 0.13962634015954636,
+    "steps": 0,
+    "quality": 1,
+    "triangles": 1035149,
+    "lost": false
+  },
+  "sound": {
+    "state": "running",
+    "muted": false,
+    "gain": 0.800000011920929,
+    "peak": 0.020899217575788498,
+    "walkPeak": 0.02624375931918621
+  },
+  "muted": {
+    "state": "running",
+    "muted": true,
+    "gain": 0.800000011920929,
+    "peak": 0.021829141303896904
+  },
+  "unmuted": {
+    "state": "running",
+    "muted": false,
+    "gain": 0.800000011920929,
+    "peak": 0.021583301946520805
+  },
+  "statsView": {
+    "stepRow": "👣 Steg\n2\n2 m"
+  },
+  "saved": {
+    "x": 2.875,
+    "z": -10.320000000000036,
+    "y": 0,
+    "yaw": 2.4356926535897934,
+    "pitch": 0.24362634015954637,
+    "steps": 2,
+    "quality": 1,
+    "triangles": 1100801,
+    "lost": false
+  },
+  "restored": {
+    "x": 2.875,
+    "z": -10.320000000000036,
+    "y": 0,
+    "yaw": 2.4356926535897934,
+    "pitch": 0.24362634015954637,
+    "steps": 2,
+    "quality": 1,
+    "triangles": 1107205,
+    "lost": false
+  }
+}

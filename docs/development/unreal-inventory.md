@@ -240,7 +240,7 @@ checks remain with #2327.
 
 ## Coverage of player behaviour (#2327)
 
-The initial reconciliation covered the closing or latest comments for #2243–#2369. The [2026-11-21 matrix](https://github.com/solwation/lunden-3d-apartment/blob/db15bd0c0a94b7de757c4a2966da1b69d750d2fa/docs/development/unreal-inventory.md) is the previous broad audit. The 2026-12-28 update reads the closing comments of the groups under #2327 and the web sources through [a79dff25](https://github.com/solwation/lunden-3d-apartment/commit/a79dff253). **D** records delivery of the listed behaviour, **D+O** a delivered part with work still open or unported, **O** an open behaviour and **P** a deliberate platform difference. Of the 69 behaviours, 62 are delivered as of 2026-12-29, 6 have both a delivery and an open remainder, and 1 is open. "No open issue" marks a remainder stated in a closing comment or topic file that had no open issue or collector line at that date. A delivery rests on a closing comment and tests in the editor; "not tested in a packaged game" rows await the signed build. The [installed route and two-way session](../verification/2327/README.md) and [desktop and touch checks](../verification/3393/README.md) sample the released game. The rows distinguish earlier editor evidence from release checks.
+The initial reconciliation covered the closing or latest comments for #2243–#2369. The [2026-11-21 matrix](https://github.com/solwation/lunden-3d-apartment/blob/db15bd0c0a94b7de757c4a2966da1b69d750d2fa/docs/development/unreal-inventory.md) is the previous broad audit. The 2026-12-28 update reads the closing comments of the groups under #2327 and the web sources through [a79dff25](https://github.com/solwation/lunden-3d-apartment/commit/a79dff253). **D** records delivery of the listed behaviour, **D+O** a delivered part with work still open or unported, **O** an open behaviour and **P** a deliberate platform difference. Of the 69 behaviours, 65 are delivered as of 2026-12-30, 3 have both a delivery and an open remainder, and 1 is open. "No open issue" marks a remainder stated in a closing comment or topic file that had no open issue or collector line at that date. A delivery rests on a closing comment and tests in the editor; "not tested in a packaged game" rows await the signed build. The [installed route and two-way session](../verification/2327/README.md) and [desktop and touch checks](../verification/3393/README.md) sample the released game. The rows distinguish earlier editor evidence from release checks.
 
 **30 December release boundary.** [Windows 0.2.32](../verification/3439/README.md) was built from `e12312f00`.
 [Published web on desktop and emulated touch](../verification/2327/0.2.32/web/README.md) and
@@ -260,6 +260,28 @@ The previous [0.2.31 run](../verification/2327/README.md) preceded these changes
 - G22–G23. Windows x64 is the only native target (#3420). The signed test installation updated from 0.2.31 to 0.2.32.
   The D3D11 report #3441 is tracked separately. The test tools remain platform-specific.
   This run covers representative routes. Prior evidence in the table still applies to routes outside this sample.
+
+**30 December, Windows 0.2.33.** The [signed update](../verification/3447/README.md) from
+0.2.32 used launcher 0.2.18 and game `ace74bea4`. Compare the [installed run](../verification/2327/0.2.33/windows/README.md)
+with [published desktop and emulated touch](../verification/2327/0.2.33/web/README.md).
+The following changes supplement the 0.2.32 routes above.
+
+- G01–G14. Closing during movement now flushes the last position (#3446).
+  The earlier route covers pause, movement and the settings menu. Weather presentation and
+  wet-ground timing remain in #3095. The optional loft bed (#3451, Windows #3452) is a new feature after this release.
+- G15–G16. The two clients hide an overlapping visitor locally (#3445).
+  The head builder change [#3450](../verification/3450/README.md) retained the same assets.
+  Broader Foundry adoption (#3440) depends on upstream work.
+- G17–G21. This release includes #3097's pocket icons and refreshed bottle grips.
+  Eleven generic icons, Pingping and parcel handling remain in #3097.
+  The shared Christmas tree (#3444, #3448) and its updated light inputs (#3449) landed
+  after the build. The next Windows import and December inspection are tracked in #3096.
+- G22–G23. The stable game uses DX12 with SM5 and SM6 (#3441). The forced SM5 check ran on
+  an RTX 3080. The affected Intel hardware was unavailable for this check.
+  Engine 5.9 waits for a stable Windows upgrade (#2379). Linux users play on the web (#3420).
+
+The owner deferred small differences to #3095–#3097 under [#3094](https://github.com/solwation/lunden-3d-apartment/issues/3094).
+These release checks sample the supported clients. The behaviour rows retain the scope of each earlier test.
 
 | Behaviour | Group | Status | Delivered (issue, commit) | Open issue / note |
 |---|---|---|---|---|
@@ -311,7 +333,7 @@ The previous [0.2.31 run](../verification/2327/README.md) preceded these changes
 | Discoveries, photos and the bestiary | G14 | D | [#2347](https://github.com/solwation/lunden-3d-apartment/issues/2347#issuecomment-7652828038); details and meetings #2668 | Not tested in a packaged game. |
 | Avatar skeleton, walking, crouching, sitting (Mannequin) | G15 | D | #2290 `3fd37a23`; [#2348](https://github.com/solwation/lunden-3d-apartment/issues/2348#issuecomment-8107161515) | Look in #3097. No hand test with a gamepad. Not tested in a packaged game. |
 | Look codes, the web's figure parts, look menu, mirror | G15 | D | [PIE look menu, saved code and mirror](https://github.com/solwation/lunden-3d-apartment/blob/cecda5dee0478dfdff2af1c7cf4680dab7e07699/docs/verification/2291/README.md) (#2291), [hip correction and native captures](https://github.com/solwation/lunden-3d-apartment/issues/2367#issuecomment-7066961618) (#2367), [reproducible square rims](https://github.com/solwation/lunden-3d-apartment/issues/2368#issuecomment-7065700537) (#2368); [#2348](https://github.com/solwation/lunden-3d-apartment/issues/2348#issuecomment-8107161515) | New heads #3324, #3399 and #3401 follow 0.2.31. Look in #3097. |
-| Join the shared room, presence and movement | G16 | D+O | [Native player with desktop and touch-emulated Chromium](https://github.com/solwation/lunden-3d-apartment/blob/11528ae5a0f8ce2086943c3e999a30ec677fab2a/docs/verification/2292/README.md) (#2292). PIE checked both peers within 5 cm and 1°, two movements, absence and return with the same ID. | [Installed Windows and published web moved both ways](../verification/2327/README.md). [Signed restarts](../verification/2327/0.2.32/windows/README.md) after play and pause passed (#3406). A separate visitor at the same spot obstructed the view (#3445). No physical phone in this run. |
+| Join the shared room, presence and movement | G16 | D | [Native player with desktop and touch-emulated Chromium](https://github.com/solwation/lunden-3d-apartment/blob/11528ae5a0f8ce2086943c3e999a30ec677fab2a/docs/verification/2292/README.md) (#2292). PIE checked both peers within 5 cm and 1°, two movements, absence and return with the same ID. | [Installed Windows and published web moved both ways](../verification/2327/README.md). [Signed restarts](../verification/2327/0.2.32/windows/README.md) after play and pause passed (#3406). [Installed 0.2.33 and Pages](../verification/2327/0.2.33/windows/README.md) retested the same-position case (#3445) and exit while moving (#3446). No physical phone in this run. |
 | Chat, shared doors, hits and life | G16 | D | Windows PIE and desktop and touch Chromium exchanged chat and door state. A new touch client received the open door. The six pose fixtures covered v2 and legacy compatibility. Both clients confirmed the same fall and recovery outcomes. [Three-client test and HUD capture](https://github.com/solwation/lunden-3d-apartment/blob/bf9718ae3e862bda6d484050e49fc5381d6c2b6b/docs/verification/2293/README.md) (#2293). | The joint release sample covered presence and movement. These interactions retain their earlier PIE evidence. |
 | Privacy information on the shared room | G16/G08 | D | The Windows start menu shows the ten shared text blocks and the Windows blocks before Play. PIE verified scrolling, returning to the start menu and the first presence frame after Play. [Web and Windows captures](../verification/2375/README.md) (#2375) | The Windows crash disclosure describes the launcher's reports since #2711. |
 | World clock, reconnect, shared state beyond release 1 | G16 | D | [#2349](https://github.com/solwation/lunden-3d-apartment/issues/2349#issuecomment-7655100057) | — |
