@@ -1,0 +1,102 @@
+{
+  "old": {
+    "sha256": "bdc84d1272a05ce999d8538448bd7ee3a62a7825560d50a1256892082bb0fcaf",
+    "bytes": 7821783,
+    "parts": 38
+  },
+  "before": {
+    "sha256": "be48a428499aedf9346a91518f931bdce2dd4c6260e7528da2f2f74c3ce5cceb",
+    "bytes": 15749665,
+    "parts": 38
+  },
+  "l1007": {
+    "imported": {
+      "sha256": "542faee1270b757006641b4d4af0d6c2c76157c4d11b51c471adbd7507771966",
+      "bytes": 7491005,
+      "parts": 48
+    },
+    "game": {
+      "sha256": "1714d3ec4c6ce326ebecdc0fcb8bc8ba8762d9527d01bc0ffae93d82660aaa00",
+      "bytes": 12962612,
+      "parts": 48
+    }
+  },
+  "hus-l": {
+    "imported": {
+      "sha256": "42e4b9d4709d0cffa4ae090dda1f1c4b19b502819c97b84288757aa8f2b35a6d",
+      "bytes": 3764254,
+      "parts": 0
+    },
+    "game": {
+      "sha256": "ce99a02f6a17ca0f5aa02bf9e716c30094a10ed6ee9048f3f6abb3dad0b98cc9",
+      "bytes": 4496712,
+      "parts": 0
+    }
+  },
+  "kvarteret": {
+    "imported": {
+      "sha256": "23d861b08302b033bb165a4b92ab23f111aed440268d9f381323bc371af3726a",
+      "bytes": 1396542,
+      "parts": 0
+    },
+    "game": {
+      "sha256": "c4ca0d4d0a6633e82ef334952ac14bf11b3ee8ba435d140ec193d53c4d59fb59",
+      "bytes": 2249194,
+      "parts": 0
+    }
+  },
+  "surveys": [
+    {
+      "checks": [
+        {
+          "name": "build_interaction",
+          "script": "build_interaction.py",
+          "seconds": 0.9,
+          "ok": false,
+          "error": "RuntimeError: Interaction source changed: l1007"
+        },
+        {
+          "name": "build_real_weather",
+          "script": "build_real_weather.py",
+          "seconds": 34.7,
+          "ok": true,
+          "error": null
+        },
+        {
+          "name": "legacy3456",
+          "script": "legacy3456.py",
+          "seconds": 21.9,
+          "ok": true,
+          "error": null
+        }
+      ],
+      "done": true
+    },
+    {
+      "checks": [
+        {
+          "name": "build_interaction",
+          "script": "build_interaction.py",
+          "seconds": 32.7,
+          "ok": true,
+          "error": null
+        },
+        {
+          "name": "build_real_weather",
+          "script": "build_real_weather.py",
+          "seconds": 1.5,
+          "ok": true,
+          "error": null
+        },
+        {
+          "name": "legacy3456",
+          "script": "legacy3456.py",
+          "seconds": 6.3,
+          "ok": true,
+          "error": null
+        }
+      ],
+      "done": true
+    }
+  ]
+}
