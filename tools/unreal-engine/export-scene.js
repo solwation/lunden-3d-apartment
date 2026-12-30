@@ -1170,6 +1170,16 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
     const cache = l1007Parquet ? parquetCache : furnish ? furnishCache : matCache;
     if (cache.has(m)) { noteLook(m, cache.get(m).name); return cache.get(m); }
+    // #2582/#2936: a screen Unreal draws itself is exported as its unlit glass. The untextured glow showed as a bright edge behind it.
+    if (m.userData.exportPlain != null) {
+      const sceneRandom = Math.random; // (the extra material's UUID must not advance the seeded export sequence)
+      let glass;
+      Math.random = () => 0.5;
+      try { glass = new THREE.MeshStandardMaterial({ color: m.userData.exportPlain, roughness: m.roughness }); } finally { Math.random = sceneRandom; }
+      const plain = exportMaterial(glass, furnish);
+      cache.set(m, plain); noteLook(m, plain.name);
+      return plain;
+    }
     let garageBake = extra.garageBake?.get(m);
     if (!garageBake && garageSource && extra.garageBake?.has(garageSource)) {
       // parkedMaterial clones a spoke's alpha texture or folds an instance tint into the factor.
@@ -1250,6 +1260,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       }
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
+      // #2581: a glow with a picture of its own (Långlampan's bulbs behind the weave); without it the shade glows evenly
+      if (m.userData.exportGlow) {
+        if (!m.emissiveMap?.image) throw new Error(`${key}: exportGlow without an emissive picture`);
+        em.emissiveMap = m.emissiveMap;
+      }
       // #2605/#2487: the grayscale canvas already supplies glTF's green roughness channel. The zero metalness
       // ignores blue, so reusing the same map also avoids GLTFExporter's new texture/UUID for a channel merge.
       if (standardParquet || l1007Parquet) em.roughnessMap = em.metalnessMap = m.roughnessMap;
@@ -1261,6 +1276,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       materials.set(key, em); materialTable[key] = { ...info, sourceAmbient: sourceAmbientMaterial(source), ...(tex ? { texture: tex.id } : {}),
         ...(hedge ? { hedgeClump: hedgeProfile(m) } : {}),
         ...(unlit ? { unlit: true, powerCut } : {}),
+        // #3096: the import writes the cut-out's threshold on an unlit sign (Interchange leaves it at 0, which cuts nothing).
+        // A sign that the web blends has a threshold only to skip empty texels; as a hard edge it would fatten the letters,
+        // so its edge is drawn nearer the middle (0.3, assumption, judged by eye on the gym's lettering).
+        ...(label && !garageBake && m.alphaTest > 0 ? { alphaCutoff: m.transparent ? Math.max(0.3, m.alphaTest) : m.alphaTest } : {}),
         ...(garageBake ? { garageBake: true, garageAlphaCutoff: m.alphaTest } : {}) };
     } else if (info.emissive && materialTable[key].emissiveIntensity !== info.emissiveIntensity) {
       throw new Error(`${key}: emissive intensities ${materialTable[key].emissiveIntensity} and ${info.emissiveIntensity} share one key`);

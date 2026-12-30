@@ -216,6 +216,7 @@ def label_signature(glb_path, labels):
     names = {m.get("name") for m in glb_json(glb_path).get("materials", [])}
     shares = {k: labels[k].get("powerCut") for k in sorted(names & labels.keys())
               if labels[k].get("powerCut", 1) != 1 or not re.match(r"(std|bas)_", k)}
+    shares.update({k + " cutoff": labels[k]["alphaCutoff"] for k in sorted(names & labels.keys()) if labels[k].get("alphaCutoff")})  # #3096
     return hashlib.sha256(json.dumps(shares, sort_keys=True).encode()).hexdigest() if shares else None
 
 
@@ -598,6 +599,12 @@ def instance_scalar(mi, name):
     return None
 
 
+def label_scalars(info):
+    """An unlit label's own numbers: the power-cut share, and the cut-out's threshold (#3096: Interchange leaves the glTF
+    master's AlphaCutoff at 0, so the empty part of the gym's lettering was drawn as a black strip)."""
+    return {"PowerCut": float(info.get("powerCut", 1)), **({"AlphaCutoff": float(info["alphaCutoff"])} if info.get("alphaCutoff") else {})}
+
+
 def baked_unlit(mi, table):
     """Existing source stairwell rules own their power/display graph; never replace it with the generic Basic copy."""
     base = mi.get_base_material()
@@ -664,14 +671,17 @@ def apply_unlit_labels(zone, table, labels):
                 if mi.get_blend_mode() != blend or unlit_target(mi, labels[mi.get_name()], table) != target_path:
                     raise RuntimeError(f"{mi.get_path_name()}: blend mode or base colour texture changed on the unlit label master")
             # written as a struct: a master built in this commandlet does not yet expose its names to the setters
-            info = unreal.MaterialParameterInfo()
-            info.set_editor_property("name", "PowerCut")
-            value = unreal.ScalarParameterValue()
-            value.set_editor_property("parameter_info", info)
-            value.set_editor_property("parameter_value", float(labels[mi.get_name()].get("powerCut", 1)))
+            wanted = label_scalars(labels[mi.get_name()])
             scalars = [v for v in mi.get_editor_property("scalar_parameter_values")
-                       if str(v.get_editor_property("parameter_info").get_editor_property("name")) != "PowerCut"]
-            mi.set_editor_property("scalar_parameter_values", scalars + [value])
+                       if str(v.get_editor_property("parameter_info").get_editor_property("name")) not in wanted]
+            for name, number in wanted.items():
+                info = unreal.MaterialParameterInfo()
+                info.set_editor_property("name", name)
+                value = unreal.ScalarParameterValue()
+                value.set_editor_property("parameter_info", info)
+                value.set_editor_property("parameter_value", number)
+                scalars.append(value)
+            mi.set_editor_property("scalar_parameter_values", scalars)
             unreal.MaterialEditingLibrary.update_material_instance(mi)
     dimmed = sum(1 for p in done if labels[p.rsplit(".", 1)[-1]].get("powerCut", 1) < 1)
     unreal.log(f"LUNDEN_IMPORT_UNLIT_LABELS zone {zone}: {len(done)} unlit source instances, "
@@ -694,10 +704,11 @@ def check_unlit_labels(zone, table, labels):
                 continue
             target_path = unlit_target(mi, labels[mi.get_name()], table)
             base = mi.get_base_material()
-            cut = instance_scalar(mi, "PowerCut") if isinstance(mi, unreal.MaterialInstanceConstant) else None
+            wanted = label_scalars(labels[mi.get_name()])
+            have = {name: instance_scalar(mi, name) if isinstance(mi, unreal.MaterialInstanceConstant) else None for name in wanted}
             if (base.get_path_name() != target_path or base.get_editor_property("shading_model") != unreal.MaterialShadingModel.MSM_UNLIT
-                    or cut is None or abs(cut - labels[mi.get_name()].get("powerCut", 1)) > 1e-4):
-                bad.append(f"{mi.get_name()} ({base.get_path_name()}, PowerCut {cut}, want {labels[mi.get_name()].get('powerCut', 1)})")
+                    or any(have[name] is None or abs(have[name] - number) > 1e-4 for name, number in wanted.items())):
+                bad.append(f"{mi.get_name()} ({base.get_path_name()}, {have}, want {wanted})")
     if bad:
         raise RuntimeError(f"{zone}: {len(bad)} web unlit labels are lit or lost their image or power share, e.g. {bad[:3]}: run import_world.py")
     unreal.log(f"LUNDEN_IMPORT_UNLIT_LABELS zone {zone}: {len(seen)} unlit label keys, each unlit with its source map/vertex colour and power share")

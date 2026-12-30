@@ -103,6 +103,7 @@ export function buildOvens({ f, z0, z1, yOven, yMicro, yGrille, microW }) {
   const screenTex = new THREE.CanvasTexture(screen); screenTex.colorSpace = THREE.SRGBColorSpace;
   const display = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * 48 / 128),
     new THREE.MeshStandardMaterial({ map: screenTex, emissive: 0xffffff, emissiveMap: screenTex, emissiveIntensity: 0.8, roughness: 0.2 }));
+  display.material.userData.exportPlain = 0x050606; // #2582/#2936: Unreal draws its own digits, so the export is the unlit glass (microwave.js draw)
   display.position.set(f - 0.0046, yGrille - 0.05, pz); display.rotation.y = -Math.PI / 2; display.raycast = () => {};
   parts.add(display);
 

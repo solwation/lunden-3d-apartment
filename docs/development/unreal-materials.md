@@ -130,10 +130,20 @@ A treatment exists and was delivered by an earlier issue (not re-photographed he
 - Höje å water and its sun glitter (#2325 and the first part of #2362, `d09bc260e`).
 - Snow, frost and wet surfaces (#2783, #2784, #2792, #2798).
 
+## Lit pictures (#2581, #2582, #2936, #3096)
+
+- **A glow with its own picture.** `userData.exportGlow` on a web material makes `export-scene.js` write its `emissiveMap` too
+  (Långlampan's bulbs behind the weave, `src/furniture.js`). Without it the shade glowed evenly.
+- **A screen Unreal draws itself.** `userData.exportPlain` = the colour of the unlit glass (the microwave's display, `src/ovens.js`).
+  `build_microwave.py` puts the digits in front of it; the plane used to glow white and showed as a thin bright edge.
+- **A cut-out unlit sign.** Interchange leaves the glTF master's `AlphaCutoff` at 0, which cuts nothing: the gym's lettering stood on a
+  black strip. The export writes `alphaCutoff` in `measurements.json` `materials[]` and `import_world.py` `label_scalars` sets and
+  checks it. A sign the web blends gets at least 0.3 (*assumption*, judged by eye), since a hard edge at the web's 0.06 fattens the letters.
+- Checks: `node tools/unreal-engine/tests/glow-export.test.mjs <export>/l1007.glb`; pictures with `tests/glow-views.json` (a view file
+  may name its `hour` and web `quality`). A rendering commandlet draws the far houses' windows as half triangles; the game does not.
+
 ## Already an open line or issue
 
-- Miele display without its picture (`std_ffffff_r20_m0_effffff_tex`): line `#2582` in
-  [#3096](https://github.com/solwation/lunden-3d-apartment/issues/3096).
 - Comments on #2362 itself: stair wood, entrance bench grain, palm trunk bark (bump maps are not exported: tree trunks
   in `vegetation` too), campus window glass, L1004/L1201 taps, sinks and windows. Their current state was not checked; they are a line in #3096.
 - River tree shadows [#2718](https://github.com/solwation/lunden-3d-apartment/issues/2718); round living-room mirror

@@ -62,7 +62,7 @@ def run():
     data = json.loads((OUT / "poses.json").read_text(encoding="utf-8"))
     width, height = data["size"]
     world = u.EditorLoadingAndSavingUtils.load_map(MAP)
-    one(world, "lunden:sky").set_editor_properties({"UseClock": False, "Year": 2026, "Month": 7, "Day": 15, "Hour": 13.0,
+    one(world, "lunden:sky").set_editor_properties({"UseClock": False, "Year": 2026, "Month": 7, "Day": 15, "Hour": float(data.get("hour", 13)),
                                                     "TimeScale": 0, "Rain": 0, "Snow": 0, "Wet": 0})
     view = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
     view.tags = [u.Name("test:2362-camera")]

@@ -1,5 +1,5 @@
 // #2362: the web half of tests/surface-views.json. node surface-views-web.cjs BASE_URL OUT_DIR [VIEWS.json] ; writes <name>-web.png and
-// poses.json (the web camera's own eye and turn) for test_surface_views.py. PLAYWRIGHT_MODULE and CHROME_PATH as elsewhere.
+// (a view file's `hour`, 13 without it) poses.json (the web camera's own eye and turn) for test_surface_views.py. PLAYWRIGHT_MODULE and CHROME_PATH as elsewhere.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs'), path = require('node:path');
 const [, , base, out, views = 'surface-views.json'] = process.argv, spec = JSON.parse(fs.readFileSync(path.join(__dirname, views)));
@@ -8,7 +8,7 @@ const [, , base, out, views = 'surface-views.json'] = process.argv, spec = JSON.
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });
   const page = await browser.newPage({ viewport: { width: spec.size[0], height: spec.size[1] } }), poses = [];
   page.on('pageerror', (e) => console.log('page error', e.message));
-  await page.goto(`${base}?shot&warm&cloud=&time=13&month=7&day=15&freeze&weather=clear&quality=3&nobirds&at=3,-12,180`, { waitUntil: 'commit' });
+  await page.goto(`${base}?shot&warm&cloud=&time=${spec.hour ?? 13}&month=7&day=15&freeze&weather=clear&quality=${spec.quality ?? 3}&nobirds&at=3,-12,180`, { waitUntil: 'commit' });
   console.log('loading');
   await page.waitForFunction(() => window.__app?.warm?.done, null, { timeout: 420000 });
   console.log('ready');
@@ -26,5 +26,5 @@ const [, , base, out, views = 'surface-views.json'] = process.argv, spec = JSON.
     Object.assign(pose, await page.evaluate(() => { const c = window.__app.camera; return { eye: c.position.toArray(), fov: c.fov, yaw: c.rotation.y, pitch: c.rotation.x }; }), { name: v.name });
     poses.push(pose); await page.screenshot({ path: path.join(out, `${v.name}-web.png`) }); console.log(v.name, JSON.stringify(pose.eye));
   }
-  fs.writeFileSync(path.join(out, 'poses.json'), JSON.stringify({ size: spec.size, poses }, null, 1)); await browser.close();
+  fs.writeFileSync(path.join(out, 'poses.json'), JSON.stringify({ size: spec.size, hour: spec.hour ?? 13, poses }, null, 1)); await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

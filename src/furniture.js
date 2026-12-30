@@ -576,6 +576,7 @@ function tubelamp(item, lights) {
   const { map, glow } = linenTextures(S);
   const linen = cloth.material(new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.95, emissive: S.glow, emissiveMap: glow,
     emissiveIntensity: 0.04, side: THREE.DoubleSide }));
+  linen.userData.exportGlow = true; // #2581: the Unreal export takes the glow's own picture (the bulbs behind the weave) too
   const originals = cloth.apply, variants = new Map();
   cloth.apply = id => {
     const choice = materialChoice(id);
