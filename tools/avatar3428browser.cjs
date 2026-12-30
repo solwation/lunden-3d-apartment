@@ -99,6 +99,7 @@ async function views() {
     }
     for (const bodyBuild of build ? [0, 4, 8] : [4]) {
       const av = new Avatar({ ...avatarLook('baseline-3428'), bodyBuild, tall: 1, gender: 0, hat: 0 });
+      window.resetPoseSeed();
       av.noIdle = true;
       av.object.rotation.y = 0;
       const x = (bodyBuild - 4) * .2;
@@ -122,29 +123,79 @@ async function views() {
   return shots;
 }
 
+// Use the real mirror renderer without a second copy of the whole world.
+// Move the root along a synthetic ramp and sample both feet during stance.
+async function mirror() {
+  const { AvatarPreview } = await import('/src/avatarpreview.js');
+  const { avatarLook } = await import('/src/config.js');
+  const { loadRiggedAvatarModel } = await import('/src/avatar.js');
+  await loadRiggedAvatarModel();
+  const canvas = document.createElement('canvas'), preview = new AvatarPreview(canvas);
+  const look = { ...avatarLook('baseline-3428'), gender: 1, tall: 1, hat: 0 };
+  const draws = [];
+  for (const bodyBuild of [0, 8]) {
+    window.resetPoseSeed();
+    preview.draw({ ...look, bodyBuild });
+    draws.push(preview.avatar.bodyShape.x[1]);
+  }
+  const image = canvas.toDataURL('image/png').split(',')[1];
+  const av = preview.avatar, seen = [0, 0], ground = (x, z) => .2 * z;
+  let error = 0;
+  for (let i = 0; i < 180; i++) {
+    const z = i * .015, y = ground(0, z);
+    av.object.position.set(0, y, z);
+    av.update(1/60, { speed: .9, groundSpeed: .9, motionFrame: [0, z, 0],
+      groundEnabled: true, ground, floorY: y, gaitDir: [0, 1] });
+    for (let side = 0; side < 2; side++) if (i > 90 && av.gaitInfo.contact[side]) {
+      seen[side]++;
+      error = Math.max(error, Math.abs(av.footIK.pitch[side] - Math.atan(.2)));
+    }
+  }
+  preview.dispose();
+  return { draws, seen, error, image };
+}
+
 (async () => {
   const browser = await kit.launch(), errors = [];
   try {
-    const page = await browser.newPage();
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await page.route('**/*', route => {
-      const u = new URL(route.request().url());
-      if (u.origin !== url) { errors.push('external request'); return route.abort(); }
-      if (u.pathname !== '/baseline') return route.continue();
-      return route.fulfill({ contentType: 'text/html', body: '<link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>' });
-    });
-    await page.goto(url + '/baseline');
-    fs.mkdirSync(out, { recursive: true });
-    const data = await page.evaluate(measure);
-    fs.writeFileSync(out + '/width.json', JSON.stringify(data, null, 2) + '\n');
-    const max = Math.max(...data.map(row => Math.abs(row.gpu - row.cpu)));
-    console.log('Widths', data.length, 'max difference (m)', max);
-    assert(max < 1e-6 && data.every(row => row.error < 1e-6));
-    const { gaps, ...images } = await page.evaluate(views);
-    console.log(gaps);
-    fs.writeFileSync(out + '/gaps.json', JSON.stringify(gaps, null, 2) + '\n');
-    for (const [name, png] of Object.entries(images)) fs.writeFileSync(out + '/' + name + '.png', Buffer.from(png, 'base64'));
-    assert.deepEqual(errors, []);
+    for (const phone of [false, true]) {
+      const page = await browser.newPage(phone ? {
+        viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2,
+      } : {});
+      page.on('pageerror', e => errors.push(e.message));
+      page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+      await page.route('**/*', route => {
+        const u = new URL(route.request().url());
+        if (u.origin !== url) { errors.push('external request'); return route.abort(); }
+        if (u.pathname !== '/baseline') return route.continue();
+        return route.fulfill({ contentType: 'text/html', body: '<link rel="icon" href="data:,"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>' });
+      });
+      // A repeatable blink and hand pose keep unrelated motion out of pixel comparisons.
+      await page.addInitScript(() => {
+        let seed;
+        window.resetPoseSeed = () => { seed = 3428; };
+        window.resetPoseSeed();
+        Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      });
+      await page.goto(url + '/baseline');
+      fs.mkdirSync(out, { recursive: true });
+      const { draws, seen, error, image } = await page.evaluate(mirror);
+      console.log(phone ? 'phone' : 'desktop', { draws, seen, error });
+      assert(draws[1] > draws[0] && seen.every(n => n > 10) && error < 1e-6);
+      fs.writeFileSync(out + (phone ? '/mirror-phone.png' : '/mirror.png'), Buffer.from(image, 'base64'));
+      assert.deepEqual(errors, []);
+      if (phone) break;
+      const data = await page.evaluate(measure);
+      fs.writeFileSync(out + '/width.json', JSON.stringify(data, null, 2) + '\n');
+      const max = Math.max(...data.map(row => Math.abs(row.gpu - row.cpu)));
+      console.log('Widths', data.length, 'max difference (m)', max);
+      assert(max < 1e-6 && data.every(row => row.error < 1e-6));
+      const { gaps, ...images } = await page.evaluate(views);
+      console.log(gaps);
+      fs.writeFileSync(out + '/gaps.json', JSON.stringify(gaps, null, 2) + '\n');
+      for (const [name, png] of Object.entries(images)) fs.writeFileSync(out + '/' + name + '.png', Buffer.from(png, 'base64'));
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

@@ -183,3 +183,12 @@ test('#2141 slim and heavy shoulders: no tearing or collapsed triangles when the
     }
   }
 });
+
+test('#3428 both Foundry profiles preserve the rig’s width and depth at every saved step', () => {
+  for (const gender of [0, 1]) for (const step of STEPS) {
+    const s = bodyShape(look(gender, step)), profile = gender ? BS.female : BS.male;
+    for (const axis of ['x', 'z']) for (const [i, [base, rate]] of profile[axis].entries()) {
+      assert.ok(near(s[axis][i], base + rate * s.g, 1e-14), [gender, step, axis, i].join('/'));
+    }
+  }
+});

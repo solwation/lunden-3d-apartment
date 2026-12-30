@@ -606,8 +606,9 @@ src/spidersuit.js      the Spider-Man suit (#597, SPIDER, all values *guess*): o
                        `groundMotion`'s foot state. The world height under a foot is smoothed (a planted foot keeps its height when the root steps; a
                        swinging foot rises onto the next tread and clears the riser by also reading the toe's ground). #2208 bounds a contacting
                        foot's filtered height by the live ground: no upward filter lag into a newly reached tread; swing and descent still ease.
-                       The sole is tilted by the
-                       ground's slope (heel/toe samples; a step edge or a slope steeper than `edgeSlope` leaves it level) and the hips follow half the
+                       Foundry's `solveFeet` (#3428) samples five points from heel to toe. A continuous ramp tilts the sole. At an edge
+                       the ankle's own tread takes precedence over a different majority level. Losing support under one ankle eases
+                       that foot's height and pitch back to zero independently. The hips follow half the
                        feet's mean offset before the existing leg-reach clamp (now also applied when standing on uneven ground) lowers them to the
                        legs' reach; the two-bone leg IK is poseOlof's unchanged `ik`. The offset fades out when the root is more than
                        `fade` over the ground (jump, flight) and in every non-ground pose. Limits: the heights are what the player walks on. Hus A/B/C's
@@ -697,6 +698,8 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        steps 0–8 give a width 0.86 … 1 … 1.16; the seed's old build 0/1/2 is steps 2/4/6 (0.93/1/1.08 exact), so codes
                        without the field keep their step. A chosen step (`look.bodyBuild`) is the `k<step>` tag; the wire also sends the
                        nearest old `d` for older clients (no new wire field for #2141).
+                       #3428 uses Foundry's `shapeVertex` at four trunk heights. Local base proportions and linear interpolation
+                       between these points preserve the legacy profile and Windows morphs. See [measurements](../verification/3428/README.md).
                        #2141: the width is no longer an object scale (Avatar's object scale is the height alone). src/avatarbuild.js turns
                        its gain g = width − 1 and the gender into a body shape (config.js `AVATAR_BODY_SHAPE`, *guesses*): a vertex-shader
                        field on the bind pose before skinning (4 vec4 uniforms `uBodyX/Z/Bump/Limb`, weighted by the vertex's own skin

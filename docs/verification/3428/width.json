@@ -1,0 +1,290 @@
+[
+  {
+    "gender": 0,
+    "bodyBuild": 0,
+    "region": "waist",
+    "cpu": 0.2496,
+    "gpu": 0.24960000813007355,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 0,
+    "region": "chest",
+    "cpu": 0.30192,
+    "gpu": 0.30191999673843384,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 0,
+    "region": "arm",
+    "cpu": 0.46712,
+    "gpu": 0.4671199917793274,
+    "error": 4.110336293550176e-9
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 0,
+    "region": "thigh",
+    "cpu": 0.2646,
+    "gpu": 0.26460000872612,
+    "error": 2.8610229518832853e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 0,
+    "region": "head",
+    "cpu": 0.2,
+    "gpu": 0.20000000298023224,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 0,
+    "region": "neck",
+    "cpu": 0.17072999999999994,
+    "gpu": 0.17072999477386475,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 4,
+    "region": "waist",
+    "cpu": 0.3,
+    "gpu": 0.30000001192092896,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 4,
+    "region": "chest",
+    "cpu": 0.35190000000000005,
+    "gpu": 0.35190001130104065,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 4,
+    "region": "arm",
+    "cpu": 0.48,
+    "gpu": 0.47999998927116394,
+    "error": 5.364418020903372e-9
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 4,
+    "region": "thigh",
+    "cpu": 0.28,
+    "gpu": 0.2800000011920929,
+    "error": 2.8610229518832853e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 4,
+    "region": "head",
+    "cpu": 0.2,
+    "gpu": 0.20000000298023224,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 4,
+    "region": "neck",
+    "cpu": 0.18396,
+    "gpu": 0.18396000564098358,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 8,
+    "region": "waist",
+    "cpu": 0.3576,
+    "gpu": 0.35760000348091125,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 8,
+    "region": "chest",
+    "cpu": 0.40902,
+    "gpu": 0.40902000665664673,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 8,
+    "region": "arm",
+    "cpu": 0.49471999999999994,
+    "gpu": 0.4947199821472168,
+    "error": 8.92639157035191e-9
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 8,
+    "region": "thigh",
+    "cpu": 0.29760000000000003,
+    "gpu": 0.29760000109672546,
+    "error": 2.8610229518832853e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 8,
+    "region": "head",
+    "cpu": 0.2,
+    "gpu": 0.20000000298023224,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 0,
+    "bodyBuild": 8,
+    "region": "neck",
+    "cpu": 0.1990800000000001,
+    "gpu": 0.19908002018928528,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 0,
+    "region": "waist",
+    "cpu": 0.23579999999999998,
+    "gpu": 0.23579999804496765,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 0,
+    "region": "chest",
+    "cpu": 0.29954000000000003,
+    "gpu": 0.2995399832725525,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 0,
+    "region": "arm",
+    "cpu": 0.46824,
+    "gpu": 0.46823999285697937,
+    "error": 3.571510309718917e-9
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 0,
+    "region": "thigh",
+    "cpu": 0.25844,
+    "gpu": 0.2584400177001953,
+    "error": 2.8610229518832853e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 0,
+    "region": "head",
+    "cpu": 0.2,
+    "gpu": 0.20000000298023224,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 0,
+    "region": "neck",
+    "cpu": 0.16815599999999992,
+    "gpu": 0.1681559979915619,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 4,
+    "region": "waist",
+    "cpu": 0.28200000000000003,
+    "gpu": 0.28200000524520874,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 4,
+    "region": "chest",
+    "cpu": 0.34,
+    "gpu": 0.3400000035762787,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 4,
+    "region": "arm",
+    "cpu": 0.48,
+    "gpu": 0.47999998927116394,
+    "error": 5.364418020903372e-9
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 4,
+    "region": "thigh",
+    "cpu": 0.28,
+    "gpu": 0.2800000011920929,
+    "error": 2.8610229518832853e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 4,
+    "region": "head",
+    "cpu": 0.2,
+    "gpu": 0.20000000298023224,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 4,
+    "region": "neck",
+    "cpu": 0.17811,
+    "gpu": 0.1781100034713745,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 8,
+    "region": "waist",
+    "cpu": 0.3348,
+    "gpu": 0.33480000495910645,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 8,
+    "region": "chest",
+    "cpu": 0.38623999999999997,
+    "gpu": 0.3862399756908417,
+    "error": 2.3841857821338408e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 8,
+    "region": "arm",
+    "cpu": 0.49344,
+    "gpu": 0.4934399724006653,
+    "error": 1.3799667353264766e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 8,
+    "region": "thigh",
+    "cpu": 0.30464,
+    "gpu": 0.304639995098114,
+    "error": 2.8610229518832853e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 8,
+    "region": "head",
+    "cpu": 0.2,
+    "gpu": 0.20000000298023224,
+    "error": 3.337860099428269e-8
+  },
+  {
+    "gender": 1,
+    "bodyBuild": 8,
+    "region": "neck",
+    "cpu": 0.18948600000000004,
+    "gpu": 0.18948601186275482,
+    "error": 3.337860099428269e-8
+  }
+]

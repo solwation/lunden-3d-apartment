@@ -48,9 +48,19 @@ Use one issue per update or reuse the pending adoption issue. Adopt compatible s
 releases promptly after checks pass. Use the reviewed tag and Node 24 with Foundry's
 `tools/sync.js` and verify the host lock. For initial selection follow
 [UPSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/UPSTREAM.md).
-No module is installed yet. Pending adoptions are body shape and foot placement (#3428)
-and the mug (#3429). Retain private measurements, scene bindings, textures and gameplay
-in this host. Compare the avatar on stairs and slopes and the mug in the kitchen against
-the pre-import references. Run `node --test tools/{avatarbuild,avatarfootik,avatarbody}test.mjs`
-for the avatar and the cup checks for the mug, plus scoped browser and Windows checks.
-Record selected modules, adapters, commands and input versions here on adoption.
+Read the selections and SHA-256 hashes from `src/realism-foundry-3d/foundry.lock.json`.
+The first import uses v0.3.0 (`2ff78676fdfa09a243cc5191b5d408a29d7db64e`).
+From a trusted clone at the target release run `node tools/sync.js verify "$HOST"`,
+then `node tools/sync.js check "$HOST" "$tag"`. Follow DOWNSTREAM on exit 3.
+After updating, verify the entire snapshot including its MIT license again.
+Retain private measurements, scene bindings, textures and gameplay in this host.
+
+- `mannequin` (#3428) supplies `body-shape.js` and `foot-contact.js` to
+  `src/avatarbuild.js` and `src/avatarfootik.js`. Keep local `AVATAR_BODY_SHAPE`,
+  `AVATAR_BUILD`, `AVATAR_FOOT_IK`, skeleton and gait. Compare mirror, stairs and
+  slopes using the [offline Chromium check](docs/verification/3428/README.md).
+  Run `node --test tools/{avatarbuild,avatarfootik,avatarbody}test.mjs`,
+  `node tools/unreal-engine/avatar-contract.mjs --check` and
+  `node tools/unreal-engine/avatar-parts.mjs --check`. Check Windows if exports change.
+- For `mug` (#3429), trace `src/cups.js` and `tools/unreal-engine/export-coffee.js`.
+  Repeat the kitchen views and offline checks in `docs/verification/3429/README.md`.

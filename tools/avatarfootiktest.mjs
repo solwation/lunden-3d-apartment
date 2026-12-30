@@ -127,3 +127,39 @@ test('stepping down: the hips are lowered to the legs\' reach and both soles rea
   assert.ok(flat.hip - down.hip > 0.03, `hips lower by ${(flat.hip - down.hip).toFixed(3)} m`);
   assert.ok(down.gaps.every((d) => Math.abs(d) < 0.03), `soles on the lower floor: ${down.gaps.map((d) => d.toFixed(3))}`);
 });
+
+test('#3428 a toe over a riser keeps the ankle tread, losing just that foot eases it out', () => {
+  const av = { gaitInfo: { contact: [true, true] } };
+  const tick = ground => {
+    const gt = { feet: [[.1, SOLE, 0], [-.1, SOLE, 0]], pitch: [0, 0] };
+    footGround(av, DT, gt, [0, 0, 0], 0, 1, ground, true);
+    return gt;
+  };
+  // Three of the five sole samples are over the next tread.
+  for (let i = 0; i < 120; i++) tick((x, z) => x > 0 ? (z > .02 ? .36 : .18) : 0);
+  assert.ok(Math.abs(av.footIK.off[0] - .18) < 1e-6);
+  assert.equal(av.footIK.pitch[0], 0);
+  const gap = x => x > 0 ? NaN : 0;
+  const first = tick(gap).feet[0][1] - SOLE;
+  assert.ok(first > 0 && first < .18);
+  for (let i = 0; i < 120; i++) tick(gap);
+  assert.ok(Math.abs(av.footIK.off[0]) < 1e-6);
+  assert.equal(av.footIK.off[1], 0);
+});
+
+test('#3428 five samples distinguish a ridge from a straight ramp on a scaled, turned figure', () => {
+  const av = { gaitInfo: { contact: [true, true] } };
+  const settle = ground => {
+    for (let i = 0; i < 120; i++) {
+      const gt = { feet: [[0, SOLE, .1], [0, SOLE, -.1]], pitch: [0, 0] };
+      footGround(av, DT, gt, [0, 0, Math.PI / 2], 0, .8, ground, true);
+    }
+    return av.footIK;
+  };
+  const ramp = settle(x => .2 * x);
+  assert.ok(Math.abs(ramp.pitch[0] - Math.atan(.2)) < 1e-6);
+  assert.ok(Math.abs(ramp.off[0] - .02) < 1e-6);
+  // Heel, ankle and toe still lie on one line. The sole midpoint hits a ridge.
+  const ridge = settle(x => .2 * x + (Math.abs(x - .124) < .01 ? .04 : 0));
+  assert.ok(Math.abs(ridge.pitch[0]) < 1e-6);
+});
