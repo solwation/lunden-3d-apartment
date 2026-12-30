@@ -603,6 +603,10 @@ Grundformen hm08 i `3dobjs/base.obj`, formerna i `targets/macrodetails/` och
 `targets/head/head-fat-{incr,decr}.target` är CC0 1.0 enligt
 [licensen, avsnitt C](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md).
 Bygget läser datafilerna direkt. Ingen programkod från MakeHuman eller personmodell från baren ingår.
+Sedan #3440 läser och blandar [Foundrys human.ts](https://github.com/solwation/lunden-3d-apartment/blob/main/src/realism-foundry-3d/human.ts)
+grundformen och målformerna och delar ytorna i trianglar. Koden är
+[MIT-licensierad](https://github.com/solwation/lunden-3d-apartment/blob/main/src/realism-foundry-3d/LICENSE). [Leveransprovet](https://github.com/solwation/lunden-3d-apartment/blob/main/docs/verification/3440/README.md)
+visar vilka delar som används i bygget.
 
 #### Huddetaljer på avatarhuvuden
 
