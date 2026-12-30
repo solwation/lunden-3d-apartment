@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from 'three'
+import { Group, Mesh } from 'three'
+import { grid, handleGeometry } from './handle.ts'
 import { material } from './materials.js'
 
 const limits = {
@@ -9,31 +10,9 @@ const HALF = Math.PI / 2, OFFSET = .002
 // The round body stands on a foot ring of this height, blended over this width.
 const FOOT = .004, BLEND = .003
 
-function geometry(rows, columns, vertex, closed = false) {
-  const position = [], normal = [], uv = [], index = []
-  for (let i = 0; i <= rows; i++) for (let j = 0; j <= columns; j++) {
-    const [p, n, t] = vertex(i, j)
-    const length = Math.hypot(...n)
-    position.push(...p)
-    normal.push(...n.map(x => x / length))
-    uv.push(...t)
-    if (i === rows || j === columns) continue
-    const a = i * (columns + 1) + j, b = a + columns + 1
-    // Rows that meet on the axis need one triangle per column.
-    if (!(p[0] === 0 && p[2] === 0)) index.push(a, a + 1, b)
-    if (i < rows - 1 || !closed) index.push(a + 1, b + 1, b)
-  }
-  const result = new BufferGeometry()
-  result.setAttribute('position', new Float32BufferAttribute(position, 3))
-  result.setAttribute('normal', new Float32BufferAttribute(normal, 3))
-  result.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  result.setIndex(index)
-  return result
-}
-
 // Turn [radius, height, normal radius, normal height] about +Y. The seam faces the handle.
 export function turn(profile, segments, uvOf) {
-  return geometry(profile.length - 1, segments, (i, j) => {
+  return grid(profile.length - 1, segments, (i, j) => {
     const a = -2 * Math.PI * (j % segments) / segments, c = Math.cos(a), s = Math.sin(a), [r, y, n, m] = profile[i]
     return [[r * c, y, r * s], [n * c, m, n * s], uvOf(r, y, j / segments, c, s)]
   }, profile.at(-1)[0] === 0)
@@ -181,34 +160,10 @@ export function mug(options = {}) {
   }
   underside.push([ring, 0, 0, -1])
 
-  // Rings along the handle: hidden in the wall, fillet, straight neck, half circle, and back.
-  const rings = [{ depth: 1 }]
-  for (let i = 0; i <= 6; i++) rings.push({ turn: HALF * (1 - i / 6) })
-  rings.push({ neck: .5 })
-  const end = rings.length, bends = 40, around = 24, last = 2 * end + bends
-  const swept = geometry(last, around, (i, j) => {
-    const t = -2 * Math.PI * (j % around) / around, c = Math.cos(t), s = Math.sin(t), uv = [i / last, j / around]
-    const along = Math.min(bends, Math.max(0, i - end)) / bends
-    const a = Math.PI * (along - .5) - bend * Math.max(0, 1 - 2 * along), x = Math.cos(a), y = Math.sin(a)
-    const part = i < end ? rings[i] : i > end + bends ? rings[last - i] : null
-    if (!part) {
-      const r = handle + tube * c
-      return [[centre + r * x, attachment + r * y, tube * s], [x * c, y * c, s], uv]
-    }
-    // Follow the arm inward to the wall. The upper arm is level, the lower one may rise.
-    const tilt = i < end ? bend : 0, rise = Math.tan(tilt), side = Math.sin(tilt)
-    const phi = part.turn ?? (part.depth ? HALF : 0), r = tube + fillet * (1 - Math.cos(phi)), z = r * s
-    const tip = centre - (handle + r * c) * side
-    let at = tip, h, slope
-    for (let n = tilt ? 20 : 1; n >= 0; n--) {
-      h = attachment + handle * y + r * c * y + (tip - at) * rise
-      slope = body.slope(h)
-      if (n) at = (Math.sqrt(body.at(h) ** 2 - z * z) + at * slope * rise) / (1 + slope * rise)
-    }
-    const outer = body.at(h)
-    const off = part.depth ? -.4 * wall : part.neck ? ((tip - at) / Math.cos(tilt) + fillet) / 2 : fillet * (1 - Math.sin(phi))
-    const k = Math.sin(phi) / Math.hypot(1, slope), q = Math.cos(phi)
-    return [[at + off * Math.cos(tilt), h - off * side, z], [k * at / outer - q * c * side, q * c * y - k * slope, q * s + k * z / outer], uv]
+  // The handle is a half circle. Its lower arm may bend up to a round wall.
+  const swept = handleGeometry({
+    body, tube, fillet, depth: .4 * wall, tilt: [bend, 0],
+    path: along => ({ x: centre, y: attachment, radius: handle, angle: Math.PI * (along - .5) - bend * Math.max(0, 1 - 2 * along) })
   })
 
   const root = new Group()

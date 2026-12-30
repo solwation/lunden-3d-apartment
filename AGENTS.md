@@ -41,17 +41,21 @@ The core is maintained in [dirigenten-och-orkestern](https://github.com/solwatio
 
 ## Realism Foundry 3D
 
-> **Shared models live in Realism Foundry 3D.** Before building or improving a
-> reusable 3D model, material or person, read
+> **Shared models live in Realism Foundry 3D.** Every new reusable 3D model,
+> material, animal or person is built there first, never in this project, even if
+> only this project needs it. Before building or improving one, read
 > [One shared model per thing](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md#one-shared-model-per-thing).
 > Merge this project's version with the shared one and improve that. Never create
-> a parallel or simplified model. Then use the shared one here.
+> a parallel or simplified model. Then use the shared one here. Placing, motion,
+> sound, light, text, brands and data stay in this project.
 
 At startup, resume, before touching a shared asset and on a stable release notification,
 check [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
 and the latest official stable release. Review its provenance, code, license and host impact.
-Use one issue per update or reuse the pending adoption issue. Adopt compatible stable
-releases promptly after checks pass. Use the reviewed tag and Node 24 with Foundry's
+Use one issue per update or reuse the pending adoption issue.
+Compare the installed modules with the release’s models.json as described in DOWNSTREAM.md.
+Skip releases that change none of them. Adopt relevant compatible releases promptly after checks pass.
+Use the reviewed tag and Node 24 with Foundry's
 `tools/sync.js` and verify the host lock. For initial selection follow
 [UPSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/UPSTREAM.md).
 Read the selections and SHA-256 hashes from `src/realism-foundry-3d/foundry.lock.json`.
