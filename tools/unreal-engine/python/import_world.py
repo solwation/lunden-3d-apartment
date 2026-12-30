@@ -63,6 +63,7 @@ import import_courtyard_cat
 import garage_materials
 import stair_daylight
 import start_night
+import rack_glass
 import patio_glass_material
 import hedge_material
 import instanced_materials
@@ -235,6 +236,8 @@ def stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer=None, labe
             "instancedUsage": stamp.get("instancedUsage"),
             "emissiveImport": stamp.get("emissiveImport"), "labelPower": stamp.get("labelPower"),
             "startNight": stamp.get("startNight")}
+    if zone == "l1007":
+        want["rackGlass"], have["rackGlass"] = rack_glass.signature(), stamp.get("rackGlass")
     if asset_importer is not None:
         want["assetImporter"], have["assetImporter"] = asset_importer, stamp.get("assetImporter")
     changed = [k for k in want if want[k] != have[k]]
@@ -1029,6 +1032,7 @@ def write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, a
              **({"assetImporter": asset_importer} if asset_importer is not None else {}),
              "emissiveImport": emissive_import.signature(),
              **({"labelPower": label_power} if label_power else {}),
+             **({"rackGlass": rack_glass.signature()} if zone == "l1007" else {}),
              **({"startNight": start_night.signature(zone)} if start_night.signature(zone) else {}),  # #2799
              "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
                         "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
@@ -1104,6 +1108,8 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     hedge_material.process(zone, hedges or {}, glb_path)
     apply_emissive(zone, emissives or {}, glb_path)
     apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
+    if zone == "l1007":
+        rack_glass.apply(by_id, GENERATED_ROOT)
     start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
     mipped = apply_texture_mips(zone)
@@ -1443,6 +1449,8 @@ def main(argv):
         check_shadows(zone, glb_path)
         checked_garage = garage_materials.check(zone, table, garage_data)
         checked_unlit = check_unlit_labels(zone, table, labels) or set()
+        if zone == "l1007":
+            rack_glass.apply({actor.get_actor_label(): actor for actor in level_actors()}, GENERATED_ROOT, check_only=True)
         start_night_sources = {}
         if zone in start_night.SURFACES:
             by_id = {actor.get_actor_label(): actor for actor in level_actors()}

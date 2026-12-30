@@ -71,7 +71,7 @@ import { facadeLightingData } from './export-facade-lighting.js';
 import { windowDaylight } from './export-window-light.js';
 import { blindLight } from './export-blind-light.js';
 import { patioGlassData } from './export-patio-glass.js';
-import { isInnerShade, silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
+import { isInnerShade, kitchenReflection, silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
 import { changelogNoteMeasurements } from './export-changelog-note.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
@@ -596,7 +596,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const rugPool = wanted.includes('l1007') ? rugPoolProfile(L) : null;
     const displayPools = wanted.includes('l1007') ? displayPoolProfile(L) : null;
     lightsInfo = { lamps, group, switches, stairLight, floorRooms, rugPool, displayPools, halos: L.halos,
-      silvia: silviaSource(L.copper, group),
+      silvia: silviaSource(L.copper, group), kitchenCopper: silviaSource(L.copper, group, 'kopparlamporna'),
       exportedPoolLamps: new Map(), exportedFloorRooms: new Map(), error: null };
   } catch (e) { lightsInfo.error = String(e?.message ?? e); }
   // #2279: the garage under the courtyard and the four stairwells/lifts (Hus L's and Hus A/B/C's), which main.js builds
@@ -1732,6 +1732,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.site.windowDaylight = windowDaylight(world);
     measurements.site.patioGlass = patioGlassData(world, roots.l1007.root, W, D);
     measurements.site.silviaReflection = silviaReflection(lightsInfo);
+    measurements.site.kitchenReflection = kitchenReflection(lightsInfo);
   }
   if (wanted.includes('hus-l') || wanted.includes('kvarteret')) {
     const { ambient, gain, knee, cap, sharp, overcast, tint } = C.STAIR_DAYLIGHT;

@@ -1,4 +1,4 @@
-"""Generate and bind the local painted-room reflection on Silvia's single copper shade."""
+"""Generate and bind the local painted-room reflection on Silvia and the kitchen's copper shades."""
 
 import base64
 from hashlib import sha256
@@ -17,6 +17,7 @@ FOLDER = '/Game/Lunden/Generated/Silvia'
 LEVEL = '/Game/Lunden/Generated/Interaction/Level_l1007_interaction'
 CONTROLLER = FOLDER + '/BP_LundenSilviaReflection'
 CONTROLLER_TAG = 'reflection:silvia'
+KITCHEN_TAG = 'reflection:kitchen-copper'
 LAMP = '/Game/Lunden/Lighting/BP_LundenLamp'
 WEATHER = '/Game/Lunden/Lighting/MPC_LundenWeather'
 LAMP_ON = 'SilviaRoomOn'
@@ -50,7 +51,7 @@ def shader():
     return sampling + (FILES / 'silvia_reflection.hlsl').read_text(encoding='utf-8')
 
 
-def material_graph(master, atlas):
+def material_graph(master, atlas, gain):
     if master.get_editor_property('use_material_attributes') or master.get_editor_property('two_sided'):
         raise RuntimeError('Silvia copper no longer uses separate, front-facing material inputs')
 
@@ -86,7 +87,7 @@ def material_graph(master, atlas):
             raise RuntimeError('Unresolved Silvia weather input ' + name)
         return result, ''
 
-    exposure = node(u.MaterialExpressionConstant, 720, r=display_gain())
+    exposure = node(u.MaterialExpressionConstant, 720, r=display_gain() * gain)
     switched = node(u.MaterialExpressionScalarParameter, 825, parameter_name=LAMP_ON, default_value=0.)
     em = u.MaterialProperty.MP_EMISSIVE_COLOR
     existing = prop(em)
@@ -146,7 +147,7 @@ def package_digest(assets, digest):
     return digest.hexdigest()
 
 
-def checked_material(original, inputs, atlas, check):
+def checked_material(original, inputs, atlas, check, gain):
     chain = source_materials(original)
     digest = sha256((inputs + shader() + str(display_gain())).encode())
     weather = ASSETS.load_asset(WEATHER)
@@ -166,7 +167,7 @@ def checked_material(original, inputs, atlas, check):
                 raise RuntimeError('Could not duplicate Silvia source ' + stock.get_name())
             if ASSETS.get_metadata_tag(duplicate, STAMP) != stamp:
                 if parent is None:
-                    material_graph(duplicate, atlas)
+                    material_graph(duplicate, atlas, gain)
                 else:
                     MEL.set_material_instance_parent(duplicate, parent)
                     MEL.update_material_instance(duplicate)
@@ -196,7 +197,7 @@ def found(graph, tag):
     return graph.item(actors, 0)
 
 
-def controller(spec, stamp, check):
+def controller(stamp, check):
     bp = load(CONTROLLER)
     if bp and ASSETS.get_metadata_tag(bp, STAMP) == stamp:
         return bp.generated_class()
@@ -217,15 +218,16 @@ def controller(spec, stamp, check):
     mids = BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())
     pp.variables(bp, {'RoomLamp': BP.get_object_reference_type(source_lamp), 'CopperMID': mids,
                       'CopperMaterial': BP.get_object_reference_type(u.MaterialInterface.static_class()),
-                      'RoomWasOn': pp.BOOL})
-    BP.set_blueprint_variable_instance_editable(bp, 'CopperMaterial', True)
+                      'RoomWasOn': pp.BOOL, 'LampTag': pp.NAME, 'ShadeTag': pp.NAME})
+    for field in ('CopperMaterial', 'LampTag', 'ShadeTag'):
+        BP.set_blueprint_variable_instance_editable(bp, field, True)
     base = pp.class_path(CONTROLLER) + ':'
     g, _ = pp.function(bp, 'FindReceiver')
     bind_lamp = g.fork(g.branch(g.pure('KismetSystemLibrary:IsValid', Object=g.get('RoomLamp'))), 550)
-    light = found(bind_lamp, 'lamp:' + spec['lamp'])
+    light = found(bind_lamp, bind_lamp.get('LampTag'))
     bind_lamp.set('RoomLamp', bind_lamp.cast(light, ['CastToActor', 'Cast To Actor'], u.Actor.static_class(), source_lamp))
     bind_copper = g.fork(g.branch(g.pure('KismetSystemLibrary:IsValid', Object=g.get('CopperMID'))), 950)
-    target = found(bind_copper, spec['node'])
+    target = found(bind_copper, bind_copper.get('ShadeTag'))
     mesh = bind_copper.pure('Actor:GetComponentByClass', target=target, ComponentClass='/Script/Engine.StaticMeshComponent')
     bind_copper.branch(bind_copper.pure('KismetSystemLibrary:IsValid', Object=mesh))
     mid = bind_copper.pure('PrimitiveComponent:CreateDynamicMaterialInstance', target=mesh, ElementIndex=0,
@@ -259,44 +261,58 @@ def controller(spec, stamp, check):
     return bp.generated_class()
 
 
+def bind(world, cls, tag, spec, material, check):
+    instances = u.GameplayStatics.get_all_actors_with_tag(world, tag)
+    if len(instances) > 1:
+        raise RuntimeError(f'Duplicated {tag} reflection controller')
+    instance = instances[0] if instances else None
+    if instance and instance.get_class() != cls:
+        raise RuntimeError(f'Unexpected class on controller tag {tag}')
+    fields = {'CopperMaterial': material, 'LampTag': u.Name('lamp:' + spec['lamp']), 'ShadeTag': u.Name(spec['node'])}
+    if instance and all(instance.get_editor_property(key) == value for key, value in fields.items()):
+        return False
+    if check:
+        raise RuntimeError(f'Saved L1007 {tag} reflection binding is stale')
+    if instance is None:
+        instance = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(cls, u.Vector())
+        instance.tags = [u.Name(tag)]
+        instance.set_actor_label('Silvia copper reflection' if tag == CONTROLLER_TAG else 'Kitchen copper reflection')
+    instance.set_editor_properties(fields)
+    return True
+
+
 def main(check):
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     site = json.loads((project / 'Import/measurements.json').read_text(encoding='utf-8'))['site']
-    spec = site.get('silviaReflection')
-    if not spec:
+    if not site.get('silviaReflection'):
         u.log('LUNDEN_SILVIA_REFLECTION: no Silvia scope in this export')
         return
+    if not site.get('kitchenReflection'):
+        raise RuntimeError('Refresh the L1007 export for the kitchen copper reflection (#2758)')
+    specs = {CONTROLLER_TAG: site['silviaReflection'], KITCHEN_TAG: site['kitchenReflection']}
     atlas = painted_atlas(site['patioGlass']['environment'])
-    original = ASSETS.load_asset('/Game/Lunden/Generated/l1007/Materials/' + spec['materialKey'])
-    if not isinstance(original, u.MaterialInstanceConstant):
-        raise RuntimeError('Original imported Silvia copper material is missing')
-    inputs = json.dumps(spec, sort_keys=True) + Path(__file__).read_text(encoding='utf-8')
-    material = checked_material(original, inputs, atlas, check)
-    stamp = sha256(inputs.encode()).hexdigest()
-    cls = controller(spec, stamp, check)
+    source = Path(__file__).read_text(encoding='utf-8')
+    materials = {}
+    for tag, spec in specs.items():
+        original = ASSETS.load_asset('/Game/Lunden/Generated/l1007/Materials/' + spec['materialKey'])
+        if not isinstance(original, u.MaterialInstanceConstant):
+            raise RuntimeError(f'Original imported copper material for {tag} is missing')
+        inputs = json.dumps(spec, sort_keys=True) + source
+        # The kitchen already receives direct window light. Match the July shade median
+        # without washing out the copper (see docs/verification/3096/copper-rack).
+        gain = .35 if tag == KITCHEN_TAG else 1.
+        materials[tag] = checked_material(original, inputs, atlas, check, gain)
+    cls = controller(sha256(source.encode()).hexdigest(), check)
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
     if not world:
         raise RuntimeError('Build L1007 interaction before Silvia reflection')
-    subsystem = u.get_editor_subsystem(u.EditorActorSubsystem)
-    instances = u.GameplayStatics.get_all_actors_with_tag(world, CONTROLLER_TAG)
-    if len(instances) > 1:
-        raise RuntimeError('Duplicated Silvia reflection controller')
-    instance = instances[0] if instances else None
-    if instance and instance.get_class() == cls and instance.get_editor_property('CopperMaterial') == material:
-        u.log(f'LUNDEN_SILVIA_REFLECTION_OK {spec["node"]} unchanged')
-        return
-    if check:
-        raise RuntimeError('Saved L1007 Silvia reflection binding is stale')
-    if instance and instance.get_class() != cls:
-        raise RuntimeError('Unexpected class on Silvia reflection controller tag')
-    if instance is None:
-        instance = subsystem.spawn_actor_from_class(cls, u.Vector())
-        instance.tags = [u.Name(CONTROLLER_TAG)]
-        instance.set_actor_label('Silvia copper reflection')
-    instance.set_editor_property('CopperMaterial', material)
-    if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
-        raise RuntimeError('Could not save the Silvia reflection binding')
-    u.log(f'LUNDEN_SILVIA_REFLECTION_OK {spec["node"]} bound')
+    changed = False
+    for tag, spec in specs.items():
+        changed |= bind(world, cls, tag, spec, materials[tag], check)
+        u.log(f'LUNDEN_COPPER {tag} {spec["node"]} {spec["lamp"]}')
+    if changed and not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
+        raise RuntimeError('Could not save the copper reflection bindings')
+    u.log('LUNDEN_SILVIA_REFLECTION_OK ' + ('bound' if changed else 'unchanged'))
 
 
 if __name__ == '__main__':

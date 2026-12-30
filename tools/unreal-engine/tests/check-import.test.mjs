@@ -297,3 +297,24 @@ test('#2568: a change to any facade shader alone needs a new sync', (t) => {
   fs.writeFileSync(path.join(facade, 'future.hlsl'), '// new\n');
   assert.notEqual(builderInputs(root), base, 'a new facade shader must count too');
 });
+
+test('only L1007 needs the current rack glass calibration (#2574)', (t) => {
+  const g = fs.mkdtempSync(path.join(os.tmpdir(), 'rack-'));
+  t.after(() => fs.rmSync(g, { recursive: true, force: true }));
+  const rackGlass = importerFacts().rackGlass;
+  assert.match(rackGlass, /^[0-9a-f]{64}$/);
+  const fromPython = execFileSync('python3', ['-c', `
+import sys
+sys.modules['unreal'] = object()
+sys.path.insert(0, 'tools/unreal-engine/python')
+import rack_glass
+print(rack_glass.signature())
+`], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(fromPython.trim(), rackGlass);
+  const check = zone => zoneProblems(entry(zone, 'f1'), manifest, g, { ...facts, rackGlass });
+  for (const zone of ['fixture', 'l1007']) importZone(g, zone, 'f1');
+  assert.deepEqual(check('fixture'), []);
+  assert.match(check('l1007')[0], /rack glass/);
+  importZone(g, 'l1007', 'f1', { rackGlass });
+  assert.deepEqual(check('l1007'), []);
+});

@@ -10327,6 +10327,13 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
 - **Edge lines are web only (#3096).** The web draws thin lines along edges (`architectureEdges`); they are not exported, so
   two touching parts read as one in Unreal. The lift doors' leaves therefore get a real `LIFT_SEAM` gap in
   `export-scene.js`, in all four houses (`tests/test_lifts.py`).
+- **Kitchen copper and wine rack (#2758, #2574, #3096).** Both pendant types read the shared painted-room CubeUV
+  atlas. The `site.kitchenReflection` and `site.silviaReflection` measurements select separate merged copper meshes
+  and switches. `build_silvia.py` binds two instances of the same controller. Each drives its own material. The
+  kitchen gets a lower reflection gain in direct window light. In L1007, after #2459's translucent master selection,
+  `rack_glass.py` copies the glass instances for the eight bodies beside Bestå. Component overrides adjust only the
+  alpha over the red and amber liquids. Both import checks track the helper's hash for L1007 alone. The mesh slots
+  retain the original materials for [matched comparisons](../verification/3096/copper-rack/README.md).
 - **Lamp insides and cut-out pictures (#3423, #3096).** glTF has no BackSide and the exporter copies what it is told. The
   lamps with a white inside on the copper's own surface (Silvia, the kitchen's three pendants) have that inside turned
   inwards (`export-silvia.js` `isInnerShade`, `silviaBackFaces`); unflipped, white and copper fight over the same depth and

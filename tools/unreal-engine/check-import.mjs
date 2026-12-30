@@ -89,6 +89,7 @@ export function importerFacts(root = ROOT, materials = {}) {
   if (!m) throw new Error('tools/unreal-engine/python/import_world.py has no IMPORTER_VERSION');
   return {
     importerVersion: Number(m[1]),
+    rackGlass: textSha(path.join(root, 'tools/unreal-engine/python/rack_glass.py')),
     materialMap: textSha(path.join(root, 'tools/unreal-engine/material-map.json')),
     hedgeImport: hedgeImportSignature(materials, fs.readFileSync(path.join(root, 'tools/unreal-engine/python/hedge_material.py'))),
     instancedUsage: instancedUsageSignature(fs.readFileSync(path.join(root, 'tools/unreal-engine/python/instanced_materials.py'))),
@@ -120,6 +121,7 @@ export function zoneProblems(entry, manifest, generated, facts) {
   if (stamp.materialMap !== facts.materialMap) out.push(`${zone}: imported with another material-map.json`);
   if (stamp.hedgeImport !== facts.hedgeImport) out.push(`${zone}: imported with another hedge helper or source profile (hedgeImport)`);
   if (INSTANCED_ZONES.includes(zone) && stamp.instancedUsage !== facts.instancedUsage) out.push(`${zone}: imported without the current instanced-material usage rule (instancedUsage, #2550)`);
+  if (zone === 'l1007' && stamp.rackGlass !== facts.rackGlass) out.push('l1007: imported with another rack glass calibration');
   if (stamp.emissiveImport !== facts.emissiveImport) out.push(`${zone}: imported with another emissive conversion or locked exposure`);
   if (!(stamp.engine === facts.engine || String(stamp.engine ?? '').startsWith(`${facts.engine}-`))) out.push(`${zone}: imported on engine ${stamp.engine}, the project is locked to ${facts.engine}`);
   if (out.length) return out;

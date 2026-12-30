@@ -79,7 +79,17 @@ def run():
         component.set_editor_property("show_flag_settings", flags, u.PropertyAccessChangeNotifyMode.ALWAYS)
         target = u.RenderingLibrary.create_render_target2d(game, width, height, u.TextureRenderTargetFormat.RTF_RGBA8)
         target.set_editor_property("target_gamma", 2.2)
+        if data.get("copperRack"):
+            import copper_rack
+            copper_rack.bottle_materials(game, one, data["copperRack"] != "before")
         for pose in data["poses"]:
+            if data.get("copperRack"):
+                copper_rack.switch(game, one, pose["lit"])
+                yield from seconds(game, 0.6)
+                if data["copperRack"] != "before":
+                    copper_rack.reflections(game, one, pose["lit"])
+                    if pose.get("original"):
+                        copper_rack.originals(game, one, pose["original"])
             (x, y, z), yaw, pitch = pose["eye"], pose["yaw"], pose["pitch"]
             # web: x east, y up, z south; yaw 0 looks along -z. Unreal: X = x, Y = z, Z = y (cm)
             turn = u.Rotator(roll=0, pitch=math.degrees(pitch), yaw=math.degrees(math.atan2(-math.cos(yaw), -math.sin(yaw))))

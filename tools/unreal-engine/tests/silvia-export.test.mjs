@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { LIGHTING } from '../../../src/config.js';
 import { ceilingAt, Pendant } from '../../../src/pendants.js';
-import { isInnerShade, silviaBackFaces, silviaReflection, silviaSource } from '../export-silvia.js';
+import { isInnerShade, kitchenReflection, silviaBackFaces, silviaReflection, silviaSource } from '../export-silvia.js';
 import { validate } from '../json-schema.mjs';
 
 // Let roomEnv create its same Three texture without allocating a browser or canvas renderer.
@@ -57,7 +57,8 @@ assert.throws(() => silviaReflection({ ...lights, materialNodes: new Map([[mater
 
 // #3423: the kitchen's copper pendants: one white inside on the copper's own surface, turned inwards by the export
 const three = LIGHTING.pendants.find(item => item.style === 'copper3'), kitchen = new THREE.Group();
-Lights.prototype.copperPendants.call({ copper: [] }, kitchen, { mats: [], lamps: [] }, three, ceilingAt(three.level, three.x, three.z), new THREE.MeshStandardMaterial());
+const dining = { mats: [], lamps: [{ shade: LIGHTING.shades.silvia }] };
+Lights.prototype.copperPendants.call(source, kitchen, dining, three, ceilingAt(three.level, three.x, three.z), new THREE.MeshStandardMaterial());
 const shades = kitchen.children.filter(mesh => isInnerShade(mesh.name, mesh.material));
 assert.equal(shades.length, 1);
 const back = silviaBackFaces(shades[0].geometry), at = back.attributes.position, up = back.attributes.normal;
@@ -69,3 +70,24 @@ for (let i = 0; i < at.count; i++) { // the shades hang in a row along z: which 
 }
 assert.ok(inward > 200 && outward < inward * 0.05, `${inward} normals point inwards, ${outward} outwards`);
 console.log('Silvia: actual shade geometry and nested pendant source binding PASS; copper pendants: insides face inwards PASS');
+
+// #2758: find the merged outside of the three pendants even with both kinds of copper in the scene.
+group.add(kitchen);
+const kitchenCopper = silviaSource(source.copper, group, 'kopparlamporna');
+assert.equal(kitchenCopper, source.copper[1]);
+assert.equal(silviaSource(source.copper, group), source.copper[0]);
+assert.equal(kitchenCopper.material.envMap, material.envMap);
+assert.equal(kitchenCopper.material.side, THREE.FrontSide);
+const data = { ...lights, kitchenCopper };
+lights.materialNodes.set(kitchenCopper.material, ['kitchen-outside']);
+lights.materialKeys.set(kitchenCopper.material, ['std_c8845e_r22_m90']);
+lights.exportedPoolLamps.set(dining.lamps[1], { id: 'kitchen-lamp' });
+const kitchenRow = kitchenReflection(data);
+assert.deepEqual(validate(kitchenRow, schema.properties.site.properties.kitchenReflection, schema), []);
+assert.equal(kitchenRow.node, 'kitchen-outside');
+assert.equal(kitchenRow.lamp, 'kitchen-lamp');
+assert.equal(kitchenRow.materialKey, 'std_c8845e_r22_m90');
+assert.deepEqual(silviaReflection(data), row);
+dining.lamps.push(dining.lamps[1]);
+assert.throws(() => kitchenReflection(data), /Missing unique kitchen copper/);
+console.log('Copper: both switched reflection bindings PASS');

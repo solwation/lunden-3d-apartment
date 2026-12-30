@@ -502,9 +502,10 @@
             "route": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } }
           }
         },
+        "kitchenReflection": { "$ref": "#/properties/site/properties/silviaReflection" },
         "silviaReflection": {
           "type": "object", "additionalProperties": false,
-          "description": "The L1007 Silvia copper shade's exact node, unmodified PBR material and switched pendant light. It reuses patioGlass.environment.",
+          "description": "The L1007 copper fixture's exact node, unmodified PBR material and switched pendant light. It reuses patioGlass.environment.",
           "required": ["node", "materialKey", "lamp", "source"],
           "properties": {
             "node": { "type": "string", "minLength": 1 },

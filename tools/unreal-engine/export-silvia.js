@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { LIGHTING } from '../../src/config.js';
 import { wateringRandom } from './export-watering.js';
 
-export function silviaSource(copper, group) {
+export function silviaSource(copper, group, name = 'silvialampan') {
   // Pendant nests the petal meshes under its movable fixture group before export.
-  const meshes = group.getObjectsByProperty('name', 'silvialampan');
+  const meshes = group.getObjectsByProperty('name', name);
   const sources = copper?.filter(({ material }) => meshes.some(mesh => mesh.material === material)) ?? [];
   return sources.length === 1 ? sources[0] : null;
 }
@@ -39,13 +39,21 @@ export function silviaBackFaces(source) {
 }
 
 export function silviaReflection(lights) {
-  const { material, room } = lights.silvia ?? {};
+  return reflection(lights, lights.silvia, LIGHTING.shades.silvia, 'Silvia', 'silviaPendant');
+}
+
+export function kitchenReflection(lights) {
+  return reflection(lights, lights.kitchenCopper, LIGHTING.shades.copper, 'kitchen copper', 'copperPendants');
+}
+
+function reflection(lights, source, shade, name, method) {
+  const { material, room } = source ?? {};
   const [node, ...otherNodes] = lights.materialNodes.get(material) ?? [];
   const [materialKey, ...otherKeys] = lights.materialKeys.get(material) ?? [];
-  const [lamp, ...otherLamps] = room?.lamps.filter(item => item.shade === LIGHTING.shades.silvia) ?? [];
+  const [lamp, ...otherLamps] = room?.lamps.filter(item => item.shade === shade) ?? [];
   const row = lights.exportedPoolLamps.get(lamp);
   if (!node || !materialKey || !row?.id || !material.envMap || otherNodes.length || otherKeys.length || otherLamps.length) {
-    throw new Error(`Missing unique Silvia reflection binding: source ${!!material}, mesh ${node ?? 'missing'} (${otherNodes.length} extra), material ${materialKey ?? 'missing'} (${otherKeys.length} extra), lamp ${row?.id ?? 'missing'} (${otherLamps.length} extra)`);
+    throw new Error(`Missing unique ${name} reflection binding: source ${!!material}, mesh ${node ?? 'missing'} (${otherNodes.length} extra), material ${materialKey ?? 'missing'} (${otherKeys.length} extra), lamp ${row?.id ?? 'missing'} (${otherLamps.length} extra)`);
   }
-  return { node, materialKey, lamp: row.id, source: 'src/lights.js#silviaPendant, #updateAuto; src/roomprobe.js#roomEnv' };
+  return { node, materialKey, lamp: row.id, source: `src/lights.js#${method}, #updateAuto; src/roomprobe.js#roomEnv` };
 }
