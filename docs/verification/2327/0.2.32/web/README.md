@@ -29,6 +29,25 @@ Pekprofilens grundprov aktiverade statistik- och ljudknapparna med DOM-klick.
 återställdes exakt. Ingen kontrollpunkt visade förlorad WebGL-kontext och
 webbläsaren rapporterade inga ohanterade sidfel.
 
+## Spegel och paus i en separat pekprofil
+
+Provet anropade spelets `use` för ett befintligt spegelobjekt. Därifrån användes
+simulerade tryck på skärmen. Den anonyma spelaren fick nio ansiktsval.
+Smalt byttes till [Markerad käke](mobile-face.jpg). Slumpa nytt ansikte gav
+Spetsig haka. Ångra återställde Markerad käke och Klar sparade valet.
+[Efter omstart](mobile-face-restored.jpg) var samma alternativ markerat.
+Den första bilden visar ett förenklat huvud, den andra fler huddetaljer.
+Spegeln [ritar om](../../../../../src/avatarpreview.js) när
+[huvudet har laddats](../../../../../src/olofportrait.js).
+Provet kontrollerade valt index och text. Det väntade inte på detaljmodellen före bildtagningen.
+
+Efter omstart öppnades Paus och Inställningar. Efter minst 0,5 sekunder
+visade huvudkanalens förstärkning 0 med [ljudet av](mobile-sound-off.jpg)
+och 0,80 med [ljudet på](mobile-sound-on.jpg). Knapparnas text och
+`aria-pressed` följde läget.
+Statistik öppnades och stängdes i samma meny. När spelet återupptogs
+gav ljudmätaren en topp på 0,01938. [Mätvärden för spegel och paus](mobile-face.json).
+
 | Kontroll | Dator | Pekläge |
 | --- | --- | --- |
 | Startval | [Låg](desktop-welcome.jpg) | [Låg](mobile-welcome.jpg) |
