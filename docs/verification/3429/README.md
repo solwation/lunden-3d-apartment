@@ -55,8 +55,8 @@ blockerar övriga nätanrop. Resultatet hamnar utanför förvaret.
 tools/browsertest.sh node docs/verification/3429/baseline.cjs /tmp/mug-baseline
 ```
 
-[Öppet skåp i köket](shelf.png) med tre fasta mönster och
-[neutral glasyr i sidoljus](side.png). [Mätvärden](measurements.json)
+[Öppet skåp i köket](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/1b96ae16e09c8324edd6dca250a5222ff5be4a48/docs/verification/3429/shelf.png) med tre fasta mönster och
+[neutral glasyr i sidoljus](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/1b96ae16e09c8324edd6dca250a5222ff5be4a48/docs/verification/3429/side.png). [Mätvärden](measurements.json)
 gäller enbart de fyra keramikdelarna, utan handlogik, dryck, ring och ånga.
 
 Chromium med SwiftShader klarade provet utan sidfel. I skåpet syns tre olika
@@ -130,8 +130,8 @@ Fyra keramikdelar per kopp räcker fortfarande. En mindre vätskeyta
 (radie 20–25 mm) ligger på den plana delen av bottnen.
 
 [Hyllan efter bytet](after/shelf.png) visar samma tre mönster som
-[före bytet](shelf.png). I [sidoljus](after/side.png) syns den rundade kanten
-och båda fästena utan [det tidigare glappet](side.png). Vi kontrollerade
+[före bytet](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/1b96ae16e09c8324edd6dca250a5222ff5be4a48/docs/verification/3429/shelf.png). I [sidoljus](after/side.png) syns den rundade kanten
+och båda fästena utan [det tidigare glappet](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/1b96ae16e09c8324edd6dca250a5222ff5be4a48/docs/verification/3429/side.png). Vi kontrollerade
 också en [smal kameravy på 390 × 844](after/phone.png) i samma Chromium
 med SwiftShader. Det var en storlekskontroll på dator. Prestanda på en
 fysisk telefon är ännu inte mätt.
