@@ -108,6 +108,7 @@ def test():
         by_id = {r.get_editor_property("FurnitureId"): r for r in receivers}
         components = {c.get_class().get_name(): c for c in pawn.get_components_by_class(u.ActorComponent)}
         state.update(game=game, pawn=pawn, desk=by_id[PIECE], hand=components["BPC_LundenHand_C"],
+                     care=components["BPC_LundenBedCare_C"],
                      network=components["BPC_LundenNetwork_C"], hub=next(r for r in receivers if r.get_editor_property("IsHub")))
         check("no bridge at launch", not state["network"].get_editor_property("SessionPath"))
         yield from until(lambda: state["hand"].get_editor_property("HomeReady"), "restoring inventory", 45)
@@ -168,6 +169,10 @@ def test():
         yield from wait_frames(0.25)
         state["hand"].call_method("Look")
 
+    def hit_name(hand):
+        hit = hand.get_editor_property("HitActor")
+        return hit.get_name() if hit else None
+
     def spot(x, y, expect, label):
         point = at(x, y, 73)
         yield from aim(point)
@@ -176,7 +181,8 @@ def test():
         pos = hand.get_editor_property("PlaceLocation")
         valid = hand.get_editor_property("PlaceValid")
         check(label, valid == expect and (not expect or (pos - point).length() < 0.3),
-              valid=valid, point=point.to_tuple(), result=pos.to_tuple(), hit=str(hand.get_editor_property("HitActor")),
+              valid=valid, point=point.to_tuple(), result=pos.to_tuple(), yaw=hand.get_editor_property("PlaceRotation").yaw,
+              hit=hit_name(hand),
               along=hand.get_editor_property("SpotDistance"), hitDistance=hand.get_editor_property("HitDistance"))
 
     def cup():
@@ -187,7 +193,10 @@ def test():
         check(label, same_pose(cup(), target, u.Rotator(yaw=yaw).quaternion()),
               expected=target.to_tuple(), actual=cup().get_actor_location().to_tuple(),
               expectedYaw=yaw, yaw=cup().get_actor_rotation().yaw)
-        check("cannot change an occupied desk", not state["desk"].call_method("DeskFree"))
+        reason = state["desk"].call_method("LoftReason", ("original", CHOICE))
+        check("cannot change an occupied desk", not state["desk"].call_method("DeskFree")
+              and "Plocka undan" in reason, reason=reason)
+        check("another cup cannot use the same point", not state["hand"].call_method("DeskCupClear", (target,)))
 
     try:
         with tempfile.TemporaryDirectory() as work:
@@ -195,6 +204,8 @@ def test():
             yield from start()
             check("original bunk has no desk", desk("LoftChoice") == "original" and not desk("DeskOn"))
             write_table(folder, "furniture-materials.csv", r"1\n" + PIECE + r"\tvariant\t" + CHOICE + r"\t1")
+            snapshot(folder, 10, {PIECE: (10, u.Vector(80, 220, 325), u.Rotator().quaternion()),
+                                  "f-malm-1-0.7-2.83-0-0": (10, u.Vector(70, 380, 325), u.Rotator().quaternion())})
             connect(folder)
             yield from until(lambda: desk("LoftChoice") == CHOICE, "loft variant", 20)
             hand = state["hand"]
@@ -205,17 +216,42 @@ def test():
             hand.call_method("Take", (index, cup(), tagged("carry:" + CUP)))
             yield from spot(-22, 21, False, "keyboard blocks the cup")
             yield from spot(-16, 46, False, "body exceeds edge")
-            yield from spot(-23, 42, False, "body fits but handle crosses keyboard strip")
+            # The body fits at 42 but the handle pointing towards the keyboard
+            # doesn't. Rotate over the centre, where all eight turns fit.
+            yield from spot(-23, 42, False, "body fits but handle crosses free strip")
+            check("handle faces keyboard", abs(hand.get_editor_property("PlaceRotation").yaw + 90) < .1)
             yield from spot(-23, 46, True, "free strip beside computer")
+            pc = state["pawn"].get_controller()
+            # Input events can land together on a long render frame. Stop
+            # after four registered 45 degree turns, with a bounded retry.
+            for _ in range(8):
+                if hand.get_editor_property("PlaceTurn") == 4:
+                    break
+                u.SystemLibrary.execute_console_command(state["game"], "Input.+key R 1", pc)
+                yield from wait_frames(.25)
+                u.SystemLibrary.execute_console_command(state["game"], "Input.-key R", pc)
+                yield from wait_frames(.25)
+            yield from spot(-23, 42, True, "same point with handle turned away from keyboard")
+            check("handle turned via R", abs(hand.get_editor_property("PlaceRotation").yaw - 90) < .1,
+                  turns=hand.get_editor_property("PlaceTurn"))
+            yield from spot(-23, 46, True, "free centre with handle turned")
             hand.call_method("TryUse")
             yield from wait_frames(0.5)
             check("released", hand.get_editor_property("Held") == -1)
             yaw = cup().get_actor_rotation().yaw
             verify("placed", yaw)
             yield from shot("placed", at(35, 54, 105), at(-24, 36, 79))
+            care = state["care"]
+            top = desk("LoftUpperSpot")
+            unit = care.get_editor_property("SpotUnit")[top]
+            made = care.get_editor_property("Made")
+            care.call_method("Rumple", (unit,))
+            check("start making above the placed cup", care.call_method("TryMake", (top,)))
+            yield from until(lambda: care.get_editor_property("Made") > made, "making the loft")
+            verify("placed cup after making the bed", yaw)
             model = desk("FurnitureActor")
-            delta = 12.0
-            moved = model.get_actor_location() + u.Vector(36, 5, 0)
+            delta = 180.0
+            moved = u.Vector(180, 290, 325)
             rotation = u.Rotator(yaw=model.get_actor_rotation().yaw + delta).quaternion()
             snapshot(folder, 12, {PIECE: (12, moved, rotation)})
             yield from until(lambda: desk("PieceRevision") == 12, "turn and move")
@@ -226,10 +262,13 @@ def test():
             saved_pose, = [v for k, v in saved.get_editor_property("HomeTransforms").items() if str(k).split(":")[-1] == CUP]
             check("saved world transform", same_pose(cup(), saved_pose.translation, saved_pose.rotation),
                   position=saved_pose.translation.to_tuple())
+            care.call_method("Rumple", (unit,))
             yield from stop()
             yield from start()
             yield from until(lambda: desk("PieceRevision") == 12 and desk("LoftChoice") == CHOICE, "offline replay")
             check("restored bunk", same_pose(desk("FurnitureActor"), moved, rotation))
+            check("offline unmade loft", PIECE + ":loft:0" in state["care"].get_editor_property("Rumpled")
+                  and not desk("LoftRumpled").get_editor_property("hidden") and desk("LoftDuvet").get_editor_property("hidden"))
             verify("offline cup", yaw + delta)
             yield from shot("restored", at(35, 54, 105), at(-24, 36, 79))
             box = tagged("carry:" + CUP)
@@ -237,7 +276,8 @@ def test():
             hand = state["hand"]
             hand.call_method("TryUse")
             check("picked up after restart", hand.get_editor_property("Held") == index and state["desk"].call_method("DeskFree"),
-                  held=hand.get_editor_property("Held"), hit=str(hand.get_editor_property("HitActor")))
+                  held=hand.get_editor_property("Held"), hit=hit_name(hand))
+            check("can restore after pickup", not state["desk"].call_method("LoftReason", ("original", CHOICE)))
             yield from shot("picked", at(35, 54, 105), at(-24, 36, 79))
             result = {"engine": u.SystemLibrary.get_engine_version(), "piece": PIECE, "checks": checks}
             (RESULTS / "result.json").write_text(json.dumps(result, indent=2, default=str) + "\n", encoding="utf-8")

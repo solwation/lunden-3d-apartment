@@ -8391,6 +8391,26 @@ The web's material library (#991) offers each L1007 rug's textile from `MATERIAL
   `tools/fabric2648browser.cjs` photographs the web from the Unreal cameras. Results:
   [docs/verification/2648/](../verification/2648/README.md).
 
+## Choosing a loft bed in the shared home (#3452)
+
+The two bunks start as the ordinary two-berth model. In unlocked furniture mode, point at either bunk and
+type `/möblera säng`. Choose `/möblera säng tom`, `/möblera säng stationär` or `/möblera säng bärbar`.
+Add 1 for the lamp, 2 for books and 4 for headphones. Combine them by adding the numbers, e.g.
+`/möblera säng stationär 7`. Press E to confirm, use `/möblera avbryt` to cancel or
+`/möblera säng original` to preview both original berths again. Move the dresser and clear the wall lamps
+before installing the loft. Empty its desktop before changing equipment.
+
+- `node tools/unreal-engine/loft-bed.mjs --check` compares the Foundry parts, linen, decoded textures,
+  free rectangles and sleeping anchor with the web source. Omit the flag to update the contract.
+  The interaction builder generates the meshes once, then attaches both sets to their own existing furniture
+  actors. Moving a bunk therefore preserves its id and the layout packet stays independent of the variant.
+- The surface named `variant` uses each bunk's own revision in the ordinary material bridge and offline cache.
+  `furniture_loft.py` projects both footprints onto both pairs of axes before allowing a change and checks
+  the reading lamps. `furniture_desk.py` updates both hand targets and the poses of items left on the desk.
+  The upper spot keeps its rest index. BedCare uses a separate loft unit per bunk and switches between the
+  flat duvet and its precomputed rumpled pose. The two original duvets keep their own state while inactive.
+- [Windows checks and matching web images](../verification/3452/README.md).
+
 ## Upholstery textiles in the shared home (#2860)
 
 The web's `klädsel` catalogue (`UPHOLSTERY_MATERIAL_CHOICES`, 15 choices) dresses every `upholsterySurface` in
