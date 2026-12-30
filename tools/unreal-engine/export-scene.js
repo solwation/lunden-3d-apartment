@@ -6,6 +6,7 @@
 //
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
+import { evenGlaze } from './even-glaze.js';
 import { curtainProfiles, curtainRows } from './export-curtains.js';
 import { mergedInstances } from './export-instances.js';
 import { applianceTargets, coldTargets, dishwasherTargets, keyCabinetTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
@@ -1170,6 +1171,17 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
     const cache = l1007Parquet ? parquetCache : furnish ? furnishCache : matCache;
     if (cache.has(m)) { noteLook(m, cache.get(m).name); return cache.get(m); }
+    if (m.roughnessMap?.channel === 1) { // #3457: a glazed mug (even-glaze.js)
+      const sceneRandom = Math.random; // (as below: the extra material's UUID)
+      let ware;
+      Math.random = () => 0.5;
+      try { ware = evenGlaze(m); } finally { Math.random = sceneRandom; }
+      if (ware) {
+        const glazed = exportMaterial(ware, furnish);
+        cache.set(m, glazed); noteLook(m, glazed.name);
+        return glazed;
+      }
+    }
     // #2582/#2936: a screen Unreal draws itself is exported as its unlit glass. The untextured glow showed as a bright edge behind it.
     if (m.userData.exportPlain != null) {
       const sceneRandom = Math.random; // (the extra material's UUID must not advance the seeded export sequence)

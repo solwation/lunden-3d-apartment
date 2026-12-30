@@ -1,6 +1,6 @@
 import { DecorBatch, surface, sections, pointAt, supportsFor } from './decor.js'
 import { clothPanel } from './cloth.js'
-import { textile } from './finishes.ts'
+import { textile, lacquerDetail, noise } from './finishes.ts'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { candleFlame } from './lamp.js'
@@ -13,6 +13,22 @@ const ribbons = {
   green: [0x21584a, 0x174138, 0x336950],
 }
 const baubles = [0xa3121f, 0xd6a640, 0xc9ccd2, 0x7a0f22, 0xe4b84c]
+
+// A fleck changes gloss at submillimetre scale without denting the globe.
+function glitterMap() {
+  const size = 128, data = new Uint8Array(size * size * 4), random = noise(571)
+  for (let i = 0; i < data.length; i += 4) {
+    const fleck = random()
+    data.set([0, 20 + 120 * fleck, fleck < .13 ? 100 : 255, 255], i)
+  }
+  const map = new THREE.DataTexture(data, size, size)
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  map.generateMipmaps = true
+  map.minFilter = THREE.LinearMipmapLinearFilter
+  map.magFilter = THREE.LinearFilter
+  map.needsUpdate = true
+  return map
+}
 
 class Decor extends DecorBatch {
   bulbs = []
@@ -39,7 +55,7 @@ class Decor extends DecorBatch {
     this.baubles = baubles
     const velvet = { name: 'Velvet', roughness: .62, vertexColors: true, side: THREE.DoubleSide }
     this.velvet = compact ? new THREE.MeshStandardMaterial(velvet) : new THREE.MeshPhysicalMaterial({
-      ...velvet, sheen: .65, sheenColor: new THREE.Color(this.ribbonColours[2]), sheenRoughness: .45,
+      ...velvet, sheen: .8, sheenColor: new THREE.Color(this.ribbonColours[2]), sheenRoughness: .32,
     })
   }
 
@@ -112,15 +128,15 @@ class Decor extends DecorBatch {
     this.bulbs.push(this.frame ? at.applyMatrix4(this.frame) : at)
   }
 
-  ball(x, y, z, r, color) {
-    const [around, rings] = this.compact ? [8, 6] : [12, 8]
-    // each bauble picks a finish; glitter is a faceted, jittered sphere.
+  ball(x, y, z, r, color, onTree = false) {
+    // Spend most of the segments on the 70 mm showcase ornament.
+    const [around, rings] = this.compact ? [8, 6] : onTree ? [24, 14] : r < .025 ? [32, 20] : [56, 32]
     const pick = this.random()
     const finish = this.finish === 'mixed' ? (pick < .4 ? this.mirror : pick < .75 ? this.satin : this.glitter) : this[this.finish]
-    const sphere = finish === this.glitter
-      ? new THREE.IcosahedronGeometry(r, this.compact ? 1 : 2)
+    const sphere = this.compact && finish === this.glitter
+      ? new THREE.IcosahedronGeometry(r, 1)
       : new THREE.SphereGeometry(r, around, rings)
-    if (finish === this.glitter) {
+    if (this.compact && finish === this.glitter) {
       // Jitter identical vertices together so adjacent facets always meet.
       const pos = sphere.attributes.position
       for (let i = 0; i < pos.count; i++) {
@@ -129,16 +145,25 @@ class Decor extends DecorBatch {
       }
       sphere.computeVertexNormals()
     }
+    const uv = sphere.attributes.uv
     this.place(sphere.translate(x, y, z), finish, color)
+    if (!this.compact && finish === this.glitter) {
+      // The batch strips unused UVs. Keep only the glitter finish mapped.
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 2 * uv.getX(i))
+      sphere.setAttribute('uv', uv)
+      finish.roughness = 1
+      finish.roughnessMap ??= glitterMap()
+      finish.metalnessMap = finish.roughnessMap
+    }
     // Fluted cap and a wire hook.
-    const cap = new THREE.CylinderGeometry(r * .26, r * .32, r * .35, this.compact ? 8 : 24)
+    const cap = new THREE.CylinderGeometry(r * .26, r * .32, r * .35, this.compact ? 8 : onTree ? 24 : 48)
     const p = cap.attributes.position
     if (!this.compact) for (let i = 0; i < p.count; i++) {
       const flute = 1 + .065 * Math.cos(12 * Math.atan2(p.getX(i), p.getZ(i)))
       p.setXYZ(i, p.getX(i) * flute, p.getY(i), p.getZ(i) * flute)
     }
     this.place(cap.translate(x, y + r * 1.02, z), this.brass, 0xd6a640)
-    this.place(new THREE.TorusGeometry(r * .17, r * .035, 4, 8).translate(x, y + r * 1.34, z), this.brass, 0xc9a24c)
+    this.place(new THREE.TorusGeometry(r * .17, r * .035, this.compact ? 4 : onTree ? 6 : 10, this.compact ? 8 : onTree ? 16 : 28).translate(x, y + r * 1.34, z), this.brass, 0xc9a24c)
   }
 
   /** a pine cone of overlapping scales, hanging tip down. */
@@ -175,6 +200,17 @@ class Decor extends DecorBatch {
     }
     const flame = candleFlame(this.compact ? 16 : 32, 0xffb467, 1)
     flame.name = 'Flame ' + (this.emitters.length + 1)
+    if (!this.compact) {
+      // A translucent amber envelope lets the hotter core show through.
+      Object.assign(flame.material, { transparent: true, opacity: .48, depthWrite: false })
+      flame.material.emissive.set(0xff780e)
+      const core = new THREE.Mesh(flame.geometry, new THREE.MeshStandardMaterial({
+        name: 'Hot core', color: 0xffca51, emissive: 0xffec9e, emissiveIntensity: 7,
+      }))
+      core.name = 'Core ' + (this.emitters.length + 1)
+      core.scale.set(.55, .74, .55)
+      flame.add(core)
+    }
     flame.position.copy(at)
     if (this.frame) flame.scale.setFromMatrixScale(this.frame)
     this.root.add(flame)
@@ -211,7 +247,12 @@ class Decor extends DecorBatch {
         const tail = part.userData.tail
         if (tail) {
           const mark = clothPanel(this.root, 'ribbon', tail.start, { tip: tail.end })
+          const stride = part.userData.stride
           for (let i = 0; i < count; i++) {
+            if (stride) {
+              mark(mesh, first+i, Math.floor(i / stride) / (count / stride - 1))
+              continue
+            }
             const row = Math.floor(i/6) + Number([2, 4, 5].includes(i%6))
             mark(mesh, first+i, row/(count/6))
           }
@@ -239,6 +280,11 @@ function controller(emitters, lights, reduced) {
       if (flame) {
         const flicker = moving ? .7 * Math.sin(.51 * seconds + phase) + .3 * Math.sin(.73 * seconds + phase + 1.3) : 0
         flame.visible = on
+        const core = flame.children[0]
+        if (core) {
+          core.material.emissive.set(on ? 0xffec9e : 0)
+          core.material.emissiveIntensity = on ? 7 * material.emissiveIntensity / strength : 1
+        }
         flame.rotation.z = .03 * flicker
         flame.scale.y = flame.scale.x * (1 + .045 * flicker)
       }
@@ -255,15 +301,50 @@ function bow(decor, x, y, z, size = 1) {
   for (const s of [-1, 1]) {
     // A loop out to one side and back, wider at its end, like a folded ribbon.
     decor.ribbon([at(0, 0), at(s * .04, .035, .012), at(s * .085, .03, .016), at(s * .095, -.005, .012),
-      at(s * .05, -.02, .008), at(0, 0)], loops, .034 * size)
-    decor.ribbon([at(0, -.005), at(s * .02, -.06, .01), at(s * .035, -.12, .004), at(s * .05, -.17)], tails, .028 * size, 0, 0, true)
+      at(s * .05, -.02, .008), at(0, 0)], loops, .034 * size, 0, 0, false, true)
+    const fall = decor.compact ? [at(s * .02, -.06, .01), at(s * .035, -.12, .004)] :
+      [at(s * .018, -.044, -.004), at(s * .025, -.085, .01), at(s * .045, -.133, .003)]
+    decor.ribbon([at(0, -.005), ...fall, at(s * .05, -.17)], tails, .028 * size, decor.compact ? 0 : .08 * s, 0, true, true)
+  }
+  if (!decor.compact) {
+    // The short binding wraps both loops, pulled in at its middle.
+    const wrap = [[.014, -.016], [.018, -.015], [.019, -.013], [.017, -.006],
+      [.016, 0], [.017, .006], [.019, .013], [.018, .015], [.014, .016]]
+    const band = new THREE.LatheGeometry(wrap.map(([r, h]) => new THREE.Vector2(r, h)), 32)
+    band.rotateZ(Math.PI / 2).scale(size, size, .7 * size)
+    decor.place(band.translate(x, y, z + .006 * size), decor.velvet, knot)
+    return
   }
   decor.ribbon([at(-.012, .012, .014), at(0, .016, .018), at(.012, .012, .014), at(.012, -.014, .014), at(0, -.016, .018), at(-.012, -.014, .014)],
     knot, .03 * size)
 }
 
+// A shallow pool inside a scalloped lip. The wick pivots are in the
+// host's coordinates, independent of how far down the wax has melted.
+function candle(decor, x, base, radius, height, wick, lit, phase) {
+  decor.wax ??= new THREE.MeshPhysicalMaterial({
+    name: 'Wax', vertexColors: true, roughness: .46, transmission: .12,
+    thickness: .012, ior: 1.44, attenuationColor: 0xffdb94, attenuationDistance: .022,
+  })
+  const depth = lit ? .004 : .001
+  const rim = [[0, 0], [.98, 0], [1, .001], [1, height - .006], [.99, height - .001],
+    [.93, height], [.82, height], [.68, height - depth * .7], [.45, height - depth], [0, height - depth]]
+  const shape = new THREE.LatheGeometry(rim.map(([r, h]) => new THREE.Vector2(radius * r, h)), 36)
+  const p = shape.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getX(i), p.getZ(i)) + phase
+    const fall = lit ? .0012 + .0007 * Math.sin(3 * a) + .0005 * Math.cos(5 * a) : .0002
+    if (i % rim.length >= 4 && i % rim.length <= 7) p.setY(i, p.getY(i) - fall)
+  }
+  decor.place(shape.translate(x, base, 0), decor.wax, 0xfff0ce,
+    p => .88 + .12 * Math.max(0, (p.y - base) / height) ** 4)
+  const bottom = base + height - depth - .0005
+  const thread = new THREE.CylinderGeometry(.0006, .0008, wick - bottom, 8)
+  decor.place(thread.translate(x, (wick + bottom) / 2, 0), decor.ceramic, lit ? 0x241814 : 0x907453)
+}
+
 function candlestick(decor, lit) {
-  const { compact } = decor, apart = .054, around = compact ? 6 : 14
+  const { compact } = decor, apart = .054, around = compact ? 6 : 32
   const at = k => (k - 1.5) * apart
   decor.place(new THREE.BoxGeometry(.226, .014, .06).translate(0, .012, 0), decor.brass, 0xb3823e)
   decor.place(new THREE.BoxGeometry(.236, .005, .07).translate(0, .021, 0), decor.brass, 0xc99a4c)
@@ -271,40 +352,61 @@ function candlestick(decor, lit) {
     decor.place(new THREE.SphereGeometry(.008, 8, 4).translate(s * .1, .008, f * .02), decor.brass, 0xb3823e)
   }
   // Moss heaped round the candles' feet, lingonberries on it.
-  const tufts = compact ? 8 : 15
-  const moss = []
-  for (let i = 0; i < tufts; i++) {
-    const r = .012 + .007 * decor.random()
-    const g = new THREE.IcosahedronGeometry(r, compact ? 0 : 1), pos = g.getAttribute('position')
-    for (let v = 0; v < pos.count; v++) pos.setY(v, pos.getY(v) * (.75 + .2 * Math.sin(900 * (pos.getX(v) + pos.getZ(v)))))
-    const x = .206 * ((i + .5) / tufts - .5), z = .017 * (i % 3 - 1)
-    moss.push({ x, z, r })
-    g.computeVertexNormals()
-    decor.place(g.translate(x, .028, z), decor.foliage, [0x5d7a36, 0x6f8c42, 0x4c6a2e][i % 3])
+  // Sink the edges into the tray. The same height function supports
+  // the lingonberries, independent of how finely the surface is sampled.
+  const moss = (x, z) => {
+    const edge = Math.max(0, 1 - (x / .115) ** 8) * Math.max(0, 1 - (z / .033) ** 4)
+    const swell = .012 + .002 * Math.sin(142 * x + 36 * z) + .002 * Math.cos(204 * z - 58 * x)
+    return .023 + Math.sqrt(edge) * (swell + .0012 * Math.sin(397 * x - 277 * z + 2 * Math.sin(243 * z + 119 * x)) * Math.sin(341 * z + 153 * x))
   }
+  const pad = new THREE.PlaneGeometry(.23, .066, compact ? 20 : 60, compact ? 4 : 16).rotateX(-Math.PI / 2)
+  const p = pad.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, moss(p.getX(i), p.getZ(i)))
+  pad.computeVertexNormals()
+  decor.place(pad, decor.foliage, 0x698838, p =>
+    .36 + 46 * (p.y - .023) + .38 * (decor.random() - .5))
   const berries = compact ? 5 : 11
   for (let i = 0; i < berries; i++) {
-    const { x, z, r } = moss[Math.floor(i * tufts / berries)]
+    const x = .206 * ((i + .5) / berries - .5), z = .014 * (i % 3 - 1) + .009
     const berry = new THREE.IcosahedronGeometry(.0048, compact ? 0 : 1)
-    decor.place(berry.translate(x, .028 + .52 * r, z + .55 * r), decor.ceramic, 0xb01320)
+    decor.place(berry.translate(x, moss(x, z) + .002, z), decor.ceramic, 0xb01320)
   }
   for (let k = 0; k < 4; k++) {
     // Successively shorter candles starting at the left.
     const tall = .15 - .024 * Math.max(0, lit - k)
     decor.place(new THREE.CylinderGeometry(.0135, .014, .022, around).translate(at(k), .034, 0), decor.brass, 0xc99a4c)
-    decor.place(new THREE.LatheGeometry([[0, 0], [.0105, 0], [.0105, tall - .003], [.009, tall], [.004, tall - (k < lit ? .003 : 0)], [0, tall - (k < lit ? .003 : 0)]].map(([r, h]) => new THREE.Vector2(r, h)), around)
-      .translate(at(k), .035, 0), decor.ceramic, 0xf3ead6)
-    decor.place(new THREE.CylinderGeometry(.0009, .0009, .011, 4).translate(at(k), .04 + tall, 0), decor.ceramic, k < lit ? 0x201a16 : 0xe9e0cc)
+    if (compact) {
+      decor.place(new THREE.LatheGeometry([[0, 0], [.0105, 0], [.0105, tall - .003], [.009, tall], [.004, tall - (k < lit ? .003 : 0)], [0, tall - (k < lit ? .003 : 0)]].map(([r, h]) => new THREE.Vector2(r, h)), around)
+        .translate(at(k), .035, 0), decor.ceramic, 0xf3ead6)
+      decor.place(new THREE.CylinderGeometry(.0009, .0009, .011, 4).translate(at(k), .04 + tall, 0), decor.ceramic, k < lit ? 0x201a16 : 0xe9e0cc)
+    } else candle(decor, at(k), .035, .0105, tall, .043 + tall, k < lit, k)
     if (k < lit) decor.flame(new THREE.Vector3(at(k), .043 + tall, 0))
   }
+}
+
+function paintedStep(decor, x, h) {
+  decor.paint ??= surface('Painted wood', 1, 0, lacquerDetail(128))
+  decor.paint.metalnessMap = decor.paint.roughnessMap
+  const profile = new THREE.Shape()
+  profile.moveTo(-.0235, 0).lineTo(.0235, 0).lineTo(.0235, h - .003).lineTo(-.0235, h - .003).closePath()
+  const step = new THREE.ExtrudeGeometry(profile, {
+    depth: .037, bevelSize: .0015, bevelThickness: .0015, bevelSegments: 3,
+  })
+  decor.place(step.translate(x, .0015, -.0185), decor.paint, 0xa92a24)
 }
 
 function bridge(decor) {
   for (let i = -3; i <= 3; i++) {
     const x = .05 * i, h = .05 + .028 * (3 - Math.abs(i))
-    decor.place(new THREE.BoxGeometry(.05, h, .04).translate(x, h / 2, 0), decor.ceramic, 0xf1e9da)
-    decor.place(new THREE.CylinderGeometry(.01, .014, .009, 12).translate(x, h + .0045, 0), decor.brass, 0xc99a4c)
-    decor.place(new THREE.CylinderGeometry(.007, .007, .05, 12).translate(x, h + .025, 0), decor.ceramic, 0xfaf6ee)
+    if (decor.compact) {
+      decor.place(new THREE.BoxGeometry(.05, h, .04).translate(x, h / 2, 0), decor.ceramic, 0xf1e9da)
+      decor.place(new THREE.CylinderGeometry(.01, .014, .009, 12).translate(x, h + .0045, 0), decor.brass, 0xc99a4c)
+      decor.place(new THREE.CylinderGeometry(.007, .007, .05, 12).translate(x, h + .025, 0), decor.ceramic, 0xfaf6ee)
+    } else {
+      paintedStep(decor, x, h)
+      decor.place(new THREE.CylinderGeometry(.01, .014, .009, 32).translate(x, h + .0045, 0), decor.brass, 0xc99a4c)
+      candle(decor, x, h, .007, .047, h + .05, true, i)
+    }
     decor.flame(new THREE.Vector3(x, h + .05, 0))
   }
 }
@@ -427,7 +529,14 @@ function finishDecor(decor, lights, reducedMotion, size, lightTrees = false) {
   decor.build(lightTrees)
   if (!decor.compact) {
     for (const part of decor.root.children) {
-      if (part.material === decor.felt || part.material === decor.velvet) textile(part, 'pile', size)
+      if (part.material === decor.paint) {
+        const { position: p } = part.geometry.attributes
+        const uv = new THREE.Float32BufferAttribute(new Float32Array(p.count * 2), 2)
+        for (let i = 0; i < p.count; i++) uv.setXY(i, p.getY(i) / .16, (p.getX(i) + p.getZ(i)) / .15)
+        part.geometry.setAttribute('uv', uv)
+      }
+      if (part.material === decor.felt) textile(part, 'pile', size)
+      if (part.material === decor.velvet) textile(part, 'silk', size)
     }
   }
   return controller(decor.emitters, lights, reducedMotion)

@@ -90,7 +90,7 @@ test('the Unreal export gets the needles as one mesh with the same surface', () 
 
 test('felt and ribbons keep linear fibre maps, bounded cost and separate roughness in the Windows export', () => {
   const maps = new Set();
-  for (const [name, rough] of [['Felt', .90], ['Velvet', .62]]) {
+  for (const [name, rough] of [['Felt', .90], ['Velvet', .48]]) {
     const { material: m, geometry: g } = tree.getObjectByName(name);
     assert.equal(g.attributes.tangent.count, g.attributes.position.count);
     assert.ok(g.attributes.tangent.array.every(Number.isFinite));

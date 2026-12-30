@@ -84,7 +84,7 @@ function handleGeometry({ body, tube, fillet, depth, path, tilt, around = 24, be
 }
 
 // src/realism-foundry-3d/materials.js
-import { MeshStandardMaterial as MeshStandardMaterial2, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
+import { Float32BufferAttribute as Float32BufferAttribute2, MeshStandardMaterial as MeshStandardMaterial2, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
 
 // src/realism-foundry-3d/finishes.ts
 import * as THREE from "three";
@@ -130,7 +130,7 @@ function texture(size, pixel, color) {
   map.needsUpdate = true;
   return map;
 }
-function pair(size, seed, sample) {
+function pair(size, seed, sample, metalness = 0) {
   const random = noise(seed);
   const cache = new Float32Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -144,8 +144,23 @@ function pair(size, seed, sample) {
   return {
     map: texture(size, (x, y) => [cache[at(x, y)], cache[at(x, y) + 1], cache[at(x, y) + 2]], true),
     // Three reads roughness from the green channel.
-    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], 0], false)
+    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], metalness], false)
   };
+}
+function steelDetail(size, polish = "brushed") {
+  if (polish !== "brushed" && polish !== "polished") throw RangeError("Check steel polish");
+  const random = noise(1127), grain = lattice(4, random), smudge = lattice(6, random);
+  const brushed = polish === "brushed";
+  const { map, roughnessMap } = pair(size, 1128, (u, v, jitter) => {
+    const lines = grain(u, v * 23) - 0.5 + 0.45 * (grain(2 * u, v * 13) - 0.5);
+    const touch = Math.max(0, smudge(u, v) - 0.56) ** 2;
+    const grit = jitter() - 0.5;
+    return [
+      0.985 + 0.016 * lines - 0.13 * touch + 8e-3 * grit,
+      (brushed ? 0.225 : 0.145) + (brushed ? 0.11 : 0.024) * lines + 0.32 * touch + 0.018 * grit
+    ];
+  }, 1);
+  return { color: 13290185, map, roughnessMap, metalnessMap: roughnessMap };
 }
 function lacquerDetail(size) {
   return pair(size, 4351, /* @__PURE__ */ (() => {
@@ -196,19 +211,56 @@ var finishes = {
   porcelain: { color: 15985622, metalness: 0, roughness: 0.24 },
   ink: { color: 1384738, metalness: 0, roughness: 0.46 },
   gilt: { color: 15906891, metalness: 1, roughness: 0.24 },
-  steel: { color: 10661298, metalness: 1, roughness: 0.31 },
+  steel: { color: 10661298, metalness: 1, roughness: 0.31, detail: steelDetail },
   enamel: { color: 11283484, metalness: 0, roughness: 0.26 },
   creamware: { color: 15129798, metalness: 0, roughness: 0.3 },
   celadon: { color: 8364172, metalness: 0, roughness: 0.2 },
   glass: { color: 16449535, metalness: 0, roughness: 0.055, transmission: 0.98, ior: 1.51, thickness: 2e-3 }
 };
-function material(name, { resolution = 0, ...options } = {}) {
+function material(name, { resolution = 0, polish, ...options } = {}) {
   if (!Object.hasOwn(finishes, name)) throw RangeError("Unknown finish: " + name);
   const { detail, ...base } = finishes[name];
   if (![0, 64, 128, 256, 512, 1024].includes(resolution)) throw RangeError("Invalid map resolution");
-  const maps = resolution && detail ? { ...detail(resolution), roughness: 1 } : {};
+  const maps = resolution && detail ? { ...detail(resolution, polish), roughness: 1 } : {};
   const Material = base.transmission ? MeshPhysicalMaterial2 : MeshStandardMaterial2;
   return new Material({ name, ...base, ...maps, ...options });
+}
+
+// src/realism-foundry-3d/glaze.js
+import { DataTexture as DataTexture2, LinearFilter as LinearFilter2, SRGBColorSpace as SRGBColorSpace2, Uint16BufferAttribute, Vector3 as Vector32 } from "three";
+function strip(channel, samples, clay) {
+  const pixels = [...samples, clay, clay, clay].flatMap((rgb) => [...rgb, 255]);
+  const texture2 = new DataTexture2(new Uint8Array(pixels), 3, 2);
+  texture2.magFilter = texture2.minFilter = LinearFilter2;
+  texture2.channel = channel;
+  texture2.needsUpdate = true;
+  return texture2;
+}
+function glaze(material2, geometry, profile) {
+  if (!["creamware", "porcelain", "celadon", "Glaze"].includes(material2.name)) return;
+  const { position, normal, uv } = geometry.attributes;
+  if (!material2.roughnessMap) {
+    const channel = uv ? 1 : 0;
+    material2.map = strip(channel, [[255, 255, 255], [244, 246, 245], [218, 234, 230]], [229, 209, 185]);
+    material2.map.colorSpace = SRGBColorSpace2;
+    material2.roughness = 1;
+    material2.metalnessMap = material2.roughnessMap = strip(channel, [[0, 52, 0], [0, 30, 0], [0, 20, 0]], [0, 205, 0]);
+  }
+  const coords = new Uint16BufferAttribute(new Uint16Array(position.count * 2), 2, true);
+  const p = new Vector32(), n = new Vector32();
+  for (let i = 0; i < position.count; i++) {
+    const { x, y, z } = p.fromBufferAttribute(position, i);
+    n.fromBufferAttribute(normal, i);
+    const [depth, bare = 0] = profile ? profile(y, Math.hypot(x, z), n.y) : [0];
+    coords.setXY(i, 0.5 + depth / 3, 0.25 + bare / 2);
+    if (profile) {
+      n.x += 9e-3 * Math.sin(375 * x + 215 * y + 93 * z);
+      n.z += 9e-3 * Math.cos(127 * x - 243 * y + 345 * z);
+      n.normalize();
+      normal.setXYZ(i, n.x, n.y, n.z);
+    }
+  }
+  geometry.setAttribute(uv ? "uv1" : "uv", coords);
 }
 
 // src/realism-foundry-3d/mug.js
@@ -357,7 +409,7 @@ function cavityRadius({ profile, floor, rim }, y) {
   return a[1] === b[1] ? a[0] : b[0] + (a[0] - b[0]) * (y - b[1]) / (a[1] - b[1]);
 }
 function mug(options = {}) {
-  const { glaze = "creamware", interior = "creamware" } = options;
+  const { glaze: glaze2 = "creamware", interior = "creamware" } = options;
   const { radius, height, wall, floor, handle, tube, attachment, segments, body, outside, inside, centre, fillet, bend } = plan(options);
   const ring = outside[0][0], rise = floor / 4, width = 2e-3;
   const underside = [[0, rise, 0, -1]];
@@ -376,9 +428,7 @@ function mug(options = {}) {
   });
   const root = new Group();
   root.name = "Coffee mug";
-  const coat = material(glaze), lining = material(interior);
-  coat.name = "Exterior " + glaze;
-  lining.name = "Interior " + interior;
+  const coat = material(glaze2), lining = material(interior);
   const planar = (r, y, u, c, s) => [0.5 + r * c / (2 * radius), 0.5 + r * s / (2 * radius)];
   for (const [name, shape, finish] of [
     // One turn is U 0–1 and the full height is V 0–1, ready for a wrapped decoration.
@@ -387,10 +437,18 @@ function mug(options = {}) {
     ["Handle", swept, coat],
     ["Cavity", turn(inside, segments, (r, y, u) => [u, y / height]), lining]
   ]) {
+    glaze(finish, shape, name === "Handle" ? null : (y, r, up) => {
+      if (name === "Base") return [0, y < rise * 0.3 ? 1 : 0];
+      if (y > height - wall / 2) return [-up * up];
+      if (name === "Cavity") return [Math.exp(-((y - floor) / 6e-3)) * Math.min(1, r / (radius * 0.4))];
+      return [0, y < 15e-5 ? 1 : 0];
+    });
     const mesh = new Mesh(shape, finish);
     mesh.name = name;
     root.add(mesh);
   }
+  coat.name = "Exterior " + glaze2;
+  lining.name = "Interior " + interior;
   return { root };
 }
 export {

@@ -105,7 +105,8 @@ async function main() {
           for (const field of ['position', 'normal', 'uv']) {
             if (!g.attributes[field]?.array.every(Number.isFinite)) throw Error('Invalid ' + field);
           }
-          if (!m.material || Math.abs(m.material.roughness - .3) > .00001) throw Error('Unexpected glaze');
+          // #3457: the gloss is a strip on the second UV channel (Foundry 0.22.4 glaze.js), 0.3 before
+          if (m.material?.roughness !== 1 || m.material.roughnessMap?.channel !== 1 || !g.attributes.uv1) throw Error('Unexpected glaze');
           sides.push(m.material.side);
           triangles += (g.index || g.attributes.position).count / 3;
         });
@@ -121,6 +122,9 @@ async function main() {
       const world = window.__app.world;
       const { root, rows } = await exportCoffee(world, new Moccamaster(cup.counter.y), { id: 'tap' }, 1,
         geometry => geometry.clone(), (material, name) => Object.assign(material, { name }));
+      root.traverse(m => { // #3457: the Windows cups carry the strip's gloss as one even value
+        if (/^coffee-cup-/.test(m.name) && m.material?.roughnessMap) throw Error('A glaze strip left in the Windows export');
+      });
       const parts = rows.cups.map(c => {
         const ids = [...c.parts, c.liquid, c.ring];
         const meshes = ids.map(id => root.getObjectByName(id));

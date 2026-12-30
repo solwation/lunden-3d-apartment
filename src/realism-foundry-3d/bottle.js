@@ -454,10 +454,6 @@ function shelfMaterials() {
   const glass = finish('Shelf glass', 0xffffff, .08), paper = finish('Blank paper', 0xf0e3c9, .65)
   const metal = finish('Shelf metal', 0xffffff, .3, .82), plain = finish('Shelf cork and lacquer', 0xffffff, .42, .08)
   glass.transparent = true
-  // Clear glass is mostly reflections. Add them in full over what shows
-  // through, instead of fading them with the glass.
-  glass.blending = THREE.CustomBlending
-  glass.blendSrc = THREE.OneFactor
   // Seen almost edge on, glass and label round to the same depth. Let the label win.
   glass.polygonOffset = true
   glass.polygonOffsetFactor = glass.polygonOffsetUnits = 1
@@ -486,22 +482,28 @@ function shelfBottle(root, shape, kind, own, top, rise, colour, liquid, sides, s
   // Leave out what the closure hides. Keep the foot of the foil in the outline,
   // so that foil and glass turn at the same heights and never cross.
   const foot = wrap ? lip - wrap.foot : lip, end = kind === 'screw' ? lip - .015 : kind === 'crown' ? lip - .003 : lip
-  const below = lighter(between(rings, 0, Math.min(foot, end)), TOLERANCE)
+  const below = lighter(between(rings, 0, Math.min(foot, end)), colour === 'clear' ? TOLERANCE / 3 : TOLERANCE)
   const neck = wrap && lighter(between(rings, foot, lip), TOLERANCE)
   const body = kind === 'crown' || kind === 'screw' ? below : wrap && kind !== 'cork' ? [...below, section(neck, foot + .002)]
     : [...below, ...(wrap ? neck.slice(1) : []), [0, lip]]
   // The close-up lets light through two walls and the drink. Bake that here.
   const pale = colour === 'clear', wall = linear(glassColours[colour]), drink = linear(liquidColours[liquid])
-  // Colours here are premultiplied, see shelfMaterials.
   const water = pale && liquid === 'clear'
-  const empty = [...wall.map(c => (pale ? .012 : 1) * c * c), pale ? .3 : .95]
-  const full = [...wall.map((c, i) => (water ? .07 : .6) * c * drink[i]), water ? .42 : .97]
+  const empty = [...wall.map(c => pale ? .065 * c : c * c), pale ? .34 : .95]
+  const full = [...wall.map((c, i) => (pale ? 1 : .6) * c * drink[i]), water ? .32 : pale ? .72 : .97]
   const skin = [[0, rise], ...body], even = top === null || top >= body.at(-1)[1]
   const edge = section(body, top ?? 0)
-  mesh(root, 'Glass', shell(even ? paint(skin, top === null ? empty : full) : [
+  const wallGeometry = shell(even ? paint(skin, top === null ? empty : full) : [
     ...paint([skin[0], ...body.filter(([, y]) => y < top - 1e-9), edge], full),
     ...paint([edge, ...body.filter(([, y]) => y > top + 1e-9)], empty)
-  ], corner => meridians(sides, square, corner)), glass)
+  ], corner => meridians(sides, square, corner))
+  if (pale) {
+    // Draw the far wall first. Reuse the vertices and keep a single pass
+    // for a whole mixed shelf, even when reloaded from glTF.
+    const faces = wallGeometry.index.array
+    wallGeometry.setIndex([...faces.toReversed(), ...faces])
+  }
+  mesh(root, 'Glass', wallGeometry, glass)
   shelfLabel(root, below, [label[0], label[1], sweep], sides, square, .0007, paper)
 
   const part = (name, outline, tone, material, pivot = lip, by = 1) =>

@@ -218,7 +218,7 @@ export function tree(decor) {
     if (!decor.compact || i % 2 === 0) decor.bulb(at)
     if (i % (decor.compact ? 3 : 2) || hung.some(p => p.distanceTo(tip) < .108)) return
     const r = .025 + .012 * decor.random()
-    decor.ball(tip.x, tip.y - 1.49 * r, tip.z, r, decor.baubles[hung.length % decor.baubles.length])
+    decor.ball(tip.x, tip.y - 1.49 * r, tip.z, r, decor.baubles[hung.length % decor.baubles.length], true)
     hung.push(tip)
   })
   const gold = new THREE.MeshStandardMaterial({ name: 'Star', color: 0xe8b83e, metalness: .6, roughness: .3, emissive: 0xffae36 })

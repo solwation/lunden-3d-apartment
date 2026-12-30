@@ -75,6 +75,8 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
 - For `mug` (#3429), trace `src/cups.js` and `tools/unreal-engine/export-coffee.js`.
   Run `bash tools/build-mug.sh --check` and `node --test tools/mugtest.mjs`.
   Repeat the kitchen views and offline checks in `docs/verification/3429/README.md`.
+  The gloss is a strip on the second UV channel (`glaze.js`). `tools/unreal-engine/even-glaze.js` carries it to Windows
+  as one value; run `node --test tools/unreal-engine/tests/even-glaze.test.mjs`.
 - For `bottle` (#3438), trace `src/bottles.js`, `src/furniture.js` and
   `tools/unreal-engine/export-home-things.js`. Run `node --test tools/bottlegeometrytest.mjs`,
   `tools/bottletest.html` and the room, interaction and export checks in

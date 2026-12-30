@@ -203,7 +203,7 @@ function texture(size, pixel, color) {
   map.needsUpdate = true;
   return map;
 }
-function pair(size, seed, sample) {
+function pair(size, seed, sample, metalness = 0) {
   const random = noise2(seed);
   const cache = new Float32Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -217,8 +217,23 @@ function pair(size, seed, sample) {
   return {
     map: texture(size, (x, y) => [cache[at(x, y)], cache[at(x, y) + 1], cache[at(x, y) + 2]], true),
     // Three reads roughness from the green channel.
-    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], 0], false)
+    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], metalness], false)
   };
+}
+function steelDetail(size, polish = "brushed") {
+  if (polish !== "brushed" && polish !== "polished") throw RangeError("Check steel polish");
+  const random = noise2(1127), grain = lattice(4, random), smudge = lattice(6, random);
+  const brushed = polish === "brushed";
+  const { map, roughnessMap } = pair(size, 1128, (u, v, jitter) => {
+    const lines = grain(u, v * 23) - 0.5 + 0.45 * (grain(2 * u, v * 13) - 0.5);
+    const touch = Math.max(0, smudge(u, v) - 0.56) ** 2;
+    const grit = jitter() - 0.5;
+    return [
+      0.985 + 0.016 * lines - 0.13 * touch + 8e-3 * grit,
+      (brushed ? 0.225 : 0.145) + (brushed ? 0.11 : 0.024) * lines + 0.32 * touch + 0.018 * grit
+    ];
+  }, 1);
+  return { color: 13290185, map, roughnessMap, metalnessMap: roughnessMap };
 }
 function lacquerDetail(size) {
   return pair(size, 4351, /* @__PURE__ */ (() => {
@@ -480,7 +495,7 @@ import { RoundedBoxGeometry as RoundedBoxGeometry3 } from "three/addons/geometri
 import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
 
 // src/realism-foundry-3d/materials.js
-import { MeshStandardMaterial as MeshStandardMaterial4, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
+import { Float32BufferAttribute as Float32BufferAttribute3, MeshStandardMaterial as MeshStandardMaterial4, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
 var finishes = {
   brass: { color: 12948050, metalness: 1, roughness: 0.34, detail: brassDetail },
   walnut: { color: 7356710, metalness: 0, roughness: 0.4, detail: lacquerDetail },
@@ -489,17 +504,17 @@ var finishes = {
   porcelain: { color: 15985622, metalness: 0, roughness: 0.24 },
   ink: { color: 1384738, metalness: 0, roughness: 0.46 },
   gilt: { color: 15906891, metalness: 1, roughness: 0.24 },
-  steel: { color: 10661298, metalness: 1, roughness: 0.31 },
+  steel: { color: 10661298, metalness: 1, roughness: 0.31, detail: steelDetail },
   enamel: { color: 11283484, metalness: 0, roughness: 0.26 },
   creamware: { color: 15129798, metalness: 0, roughness: 0.3 },
   celadon: { color: 8364172, metalness: 0, roughness: 0.2 },
   glass: { color: 16449535, metalness: 0, roughness: 0.055, transmission: 0.98, ior: 1.51, thickness: 2e-3 }
 };
-function material(name, { resolution = 0, ...options } = {}) {
+function material(name, { resolution = 0, polish, ...options } = {}) {
   if (!Object.hasOwn(finishes, name)) throw RangeError("Unknown finish: " + name);
   const { detail, ...base } = finishes[name];
   if (![0, 64, 128, 256, 512, 1024].includes(resolution)) throw RangeError("Invalid map resolution");
-  const maps = resolution && detail ? { ...detail(resolution), roughness: 1 } : {};
+  const maps = resolution && detail ? { ...detail(resolution, polish), roughness: 1 } : {};
   const Material = base.transmission ? MeshPhysicalMaterial2 : MeshStandardMaterial4;
   return new Material({ name, ...base, ...maps, ...options });
 }

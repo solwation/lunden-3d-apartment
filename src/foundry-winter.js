@@ -20,6 +20,11 @@ var DecorBatch = class {
   batch(geometry, mat) {
     geometry.deleteAttribute("uv");
     const { position } = geometry.attributes;
+    if (mat.transmissionMap) {
+      const uv = new THREE.Float32BufferAttribute(new Float32Array(position.count * 2), 2);
+      for (let i = 0; i < position.count; i++) uv.setXY(i, geometry.userData.leaf ? 0.75 : 0.25, 0.5);
+      geometry.setAttribute("uv", uv);
+    }
     if (!geometry.attributes.normal) geometry.computeVertexNormals();
     if (this.frame) geometry.applyMatrix4(this.frame);
     if (!geometry.index) geometry.setIndex(Array.from({ length: position.count }, (_, i) => i));
@@ -28,6 +33,7 @@ var DecorBatch = class {
   }
   place(geometry, mat, color, shade) {
     const { position } = geometry.attributes;
+    if (color == null && geometry.attributes.color) return this.batch(geometry, mat);
     const rgb = new Float32Array(position.count * 3);
     const tint = new THREE.Color(), at = new THREE.Vector3();
     for (let i = 0; i < position.count; i++) {
@@ -37,24 +43,15 @@ var DecorBatch = class {
         if (typeof value === "number") tint.multiplyScalar(value);
         else tint.copy(value);
       }
+      if (geometry.userData.tones) tint.multiplyScalar(geometry.userData.tones[i]);
       tint.toArray(rgb, 3 * i);
     }
     geometry.setAttribute("color", new THREE.BufferAttribute(rgb, 3));
     this.batch(geometry, mat);
   }
-  /** a flat ribbon wound round a curve, twisting as it goes. */
-  ribbon(points, color, width = 0.016, turns = 0, radius = 0, tail = false) {
-    const positions = [];
-    let previous = null;
-    for (const edge of sections(points, width, turns, radius, this.compact ? 0.024 : 9e-3)) {
-      if (previous) {
-        const q = [previous[0], previous[1], edge[1], edge[0]];
-        for (const i of [0, 1, 2, 0, 2, 3]) positions.push(q[i].x, q[i].y, q[i].z);
-      }
-      previous = edge;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  /** Leave compact strips flat. Dress ribbons have a crown and rolled edges. */
+  ribbon(points, color, width = 0.016, turns = 0, radius = 0, tail = false, rounded = false) {
+    const g = !this.compact && rounded ? foldedRibbon(points, width, turns, radius) : flatRibbon(points, width, turns, radius, this.compact ? 0.024 : 9e-3);
     this.place(g, this.cloth ?? this.velvet, color);
     if (tail) {
       const start = points[0].clone(), end = points.at(-1).clone();
@@ -66,6 +63,48 @@ var DecorBatch = class {
     }
   }
 };
+function flatRibbon(points, width, turns, radius, step) {
+  const positions = [];
+  let previous = null;
+  for (const edge of sections(points, width, turns, radius, step)) {
+    if (previous) {
+      const q = [previous[0], previous[1], edge[1], edge[0]];
+      for (const i of [0, 1, 2, 0, 2, 3]) positions.push(q[i].x, q[i].y, q[i].z);
+    }
+    previous = edge;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  return g;
+}
+function foldedRibbon(points, width, turns, radius) {
+  const edges = sections(points, width, turns, radius, 45e-4);
+  const position = [], index = [], half = Math.min(38e-5, width * 0.018);
+  const centres = edges.map(([a, b]) => a.clone().lerp(b, 0.5));
+  const ring = [[1, 0], [0.97, 1], [0, 1], [-0.97, 1], [-1, 0], [-0.97, -1], [0, -1], [0.97, -1]];
+  const stride = ring.length;
+  for (const [i, [a, b]] of edges.entries()) {
+    const across = a.clone().sub(b).normalize();
+    const out = centres[Math.min(i + 1, edges.length - 1)].clone().sub(centres[Math.max(0, i - 1)]).cross(across).normalize();
+    for (const [j, [x, z]] of ring.entries()) {
+      const lift = half * z + width * 0.045 * (1 - x * x);
+      position.push(...centres[i].clone().addScaledVector(across, x * width / 2).addScaledVector(out, lift).toArray());
+      if (!i) continue;
+      const k = (i - 1) * stride + j, next = (i - 1) * stride + (j + 1) % stride;
+      index.push(k, next, next + stride, k, next + stride, k + stride);
+    }
+  }
+  const end = (edges.length - 1) * stride;
+  for (const [a, b, c] of [[0, 1, 7], [1, 2, 6], [1, 6, 7], [2, 3, 5], [2, 5, 6], [3, 4, 5]]) {
+    index.push(a, c, b, end + a, end + b, end + c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  g.userData.stride = stride;
+  return g;
+}
 function sections(points, width, turns, radius, step) {
   const curve = new THREE.CatmullRomCurve3(points);
   const steps = Math.max(8, Math.ceil(curve.getLength() / step));
@@ -143,6 +182,19 @@ function noise(seed) {
     return s / 4294967296;
   };
 }
+function lattice(size, random) {
+  const values = Array.from({ length: size * size }, random);
+  const at = (x, y) => values[(y % size + size) % size * size + (x % size + size) % size];
+  return (u, v) => {
+    const x = u * size, y = v * size;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = x - x0, fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
+    const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
+    return top + (bottom - top) * sy;
+  };
+}
 function texture(size, pixel, color) {
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -164,6 +216,37 @@ function texture(size, pixel, color) {
   if (color) map.colorSpace = THREE2.SRGBColorSpace;
   map.needsUpdate = true;
   return map;
+}
+function pair(size, seed, sample, metalness = 0) {
+  const random = noise(seed);
+  const cache = new Float32Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const [shade, rough] = sample(x / size, y / size, random);
+      const [r, g, b] = typeof shade === "number" ? [shade, shade, shade] : shade;
+      cache.set([r, g, b, rough], (y * size + x) * 4);
+    }
+  }
+  const at = (x, y) => (y * size + x) * 4;
+  return {
+    map: texture(size, (x, y) => [cache[at(x, y)], cache[at(x, y) + 1], cache[at(x, y) + 2]], true),
+    // Three reads roughness from the green channel.
+    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], metalness], false)
+  };
+}
+function lacquerDetail(size) {
+  return pair(size, 4351, /* @__PURE__ */ (() => {
+    let figure;
+    let pores;
+    return (u, v, random) => {
+      figure ??= lattice(6, random);
+      pores ??= lattice(96, random);
+      const warp = v * 14 + 2.5 * figure(u, v) + 0.6 * pores(u * 0.05, v * 0.5);
+      const grain = 0.5 + 0.5 * Math.sin(warp * Math.PI * 2 + 1.7 * Math.sin(u * Math.PI * 4));
+      const shade = 0.88 + 0.06 * grain + 0.06 * pores(u * 0.25, v);
+      return [shade, 0.26 + 0.14 * grain + 0.1 * pores(u, v)];
+    };
+  })());
 }
 function textile(mesh, weave, scale = 1) {
   const { material: material2, geometry } = mesh;
@@ -237,7 +320,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // src/realism-foundry-3d/materials.js
-import { MeshStandardMaterial as MeshStandardMaterial3, MeshPhysicalMaterial as MeshPhysicalMaterial2 } from "three";
+import { Float32BufferAttribute as Float32BufferAttribute2, MeshStandardMaterial as MeshStandardMaterial3, MeshPhysicalMaterial as MeshPhysicalMaterial3 } from "three";
 
 // src/realism-foundry-3d/lamp.js
 function emission(levels, width = 1) {
@@ -466,7 +549,7 @@ function tree(decor) {
     if (!decor.compact || i % 2 === 0) decor.bulb(at);
     if (i % (decor.compact ? 3 : 2) || hung.some((p) => p.distanceTo(tip) < 0.108)) return;
     const r = 0.025 + 0.012 * decor.random();
-    decor.ball(tip.x, tip.y - 1.49 * r, tip.z, r, decor.baubles[hung.length % decor.baubles.length]);
+    decor.ball(tip.x, tip.y - 1.49 * r, tip.z, r, decor.baubles[hung.length % decor.baubles.length], true);
     hung.push(tip);
   });
   const gold = new THREE4.MeshStandardMaterial({ name: "Star", color: 15251518, metalness: 0.6, roughness: 0.3, emissive: 16756278 });
@@ -487,6 +570,20 @@ var ribbons = {
   green: [2185290, 1524024, 3369296]
 };
 var baubles = [10687007, 14067264, 13225170, 7999266, 14989388];
+function glitterMap() {
+  const size = 128, data = new Uint8Array(size * size * 4), random = noise(571);
+  for (let i = 0; i < data.length; i += 4) {
+    const fleck = random();
+    data.set([0, 20 + 120 * fleck, fleck < 0.13 ? 100 : 255, 255], i);
+  }
+  const map = new THREE5.DataTexture(data, size, size);
+  map.wrapS = map.wrapT = THREE5.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE5.LinearMipmapLinearFilter;
+  map.magFilter = THREE5.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
 var Decor = class extends DecorBatch {
   bulbs = [];
   bulbSizes = [];
@@ -512,9 +609,9 @@ var Decor = class extends DecorBatch {
     const velvet = { name: "Velvet", roughness: 0.62, vertexColors: true, side: THREE5.DoubleSide };
     this.velvet = compact ? new THREE5.MeshStandardMaterial(velvet) : new THREE5.MeshPhysicalMaterial({
       ...velvet,
-      sheen: 0.65,
+      sheen: 0.8,
       sheenColor: new THREE5.Color(this.ribbonColours[2]),
-      sheenRoughness: 0.45
+      sheenRoughness: 0.32
     });
   }
   /** Needles around a drooping rope, as for a fir garland. Tinsel uses the
@@ -581,12 +678,12 @@ var Decor = class extends DecorBatch {
     this.bulbSizes.push(this.frame?.getMaxScaleOnAxis() ?? 1);
     this.bulbs.push(this.frame ? at.applyMatrix4(this.frame) : at);
   }
-  ball(x, y, z, r, color) {
-    const [around, rings] = this.compact ? [8, 6] : [12, 8];
+  ball(x, y, z, r, color, onTree = false) {
+    const [around, rings] = this.compact ? [8, 6] : onTree ? [24, 14] : r < 0.025 ? [32, 20] : [56, 32];
     const pick = this.random();
     const finish = this.finish === "mixed" ? pick < 0.4 ? this.mirror : pick < 0.75 ? this.satin : this.glitter : this[this.finish];
-    const sphere = finish === this.glitter ? new THREE5.IcosahedronGeometry(r, this.compact ? 1 : 2) : new THREE5.SphereGeometry(r, around, rings);
-    if (finish === this.glitter) {
+    const sphere = this.compact && finish === this.glitter ? new THREE5.IcosahedronGeometry(r, 1) : new THREE5.SphereGeometry(r, around, rings);
+    if (this.compact && finish === this.glitter) {
       const pos = sphere.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const k = 1 + 0.0175 * Math.sin((pos.getX(i) + 3 * pos.getY(i) + 5 * pos.getZ(i)) * 43 / r + pick);
@@ -594,15 +691,23 @@ var Decor = class extends DecorBatch {
       }
       sphere.computeVertexNormals();
     }
+    const uv = sphere.attributes.uv;
     this.place(sphere.translate(x, y, z), finish, color);
-    const cap = new THREE5.CylinderGeometry(r * 0.26, r * 0.32, r * 0.35, this.compact ? 8 : 24);
+    if (!this.compact && finish === this.glitter) {
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 2 * uv.getX(i));
+      sphere.setAttribute("uv", uv);
+      finish.roughness = 1;
+      finish.roughnessMap ??= glitterMap();
+      finish.metalnessMap = finish.roughnessMap;
+    }
+    const cap = new THREE5.CylinderGeometry(r * 0.26, r * 0.32, r * 0.35, this.compact ? 8 : onTree ? 24 : 48);
     const p = cap.attributes.position;
     if (!this.compact) for (let i = 0; i < p.count; i++) {
       const flute = 1 + 0.065 * Math.cos(12 * Math.atan2(p.getX(i), p.getZ(i)));
       p.setXYZ(i, p.getX(i) * flute, p.getY(i), p.getZ(i) * flute);
     }
     this.place(cap.translate(x, y + r * 1.02, z), this.brass, 14067264);
-    this.place(new THREE5.TorusGeometry(r * 0.17, r * 0.035, 4, 8).translate(x, y + r * 1.34, z), this.brass, 13214284);
+    this.place(new THREE5.TorusGeometry(r * 0.17, r * 0.035, this.compact ? 4 : onTree ? 6 : 10, this.compact ? 8 : onTree ? 16 : 28).translate(x, y + r * 1.34, z), this.brass, 13214284);
   }
   /** a pine cone of overlapping scales, hanging tip down. */
   pineCone(x, y, z, size = 0.02) {
@@ -633,6 +738,19 @@ var Decor = class extends DecorBatch {
     }
     const flame = candleFlame(this.compact ? 16 : 32, 16757863, 1);
     flame.name = "Flame " + (this.emitters.length + 1);
+    if (!this.compact) {
+      Object.assign(flame.material, { transparent: true, opacity: 0.48, depthWrite: false });
+      flame.material.emissive.set(16742414);
+      const core = new THREE5.Mesh(flame.geometry, new THREE5.MeshStandardMaterial({
+        name: "Hot core",
+        color: 16763473,
+        emissive: 16772254,
+        emissiveIntensity: 7
+      }));
+      core.name = "Core " + (this.emitters.length + 1);
+      core.scale.set(0.55, 0.74, 0.55);
+      flame.add(core);
+    }
     flame.position.copy(at);
     if (this.frame) flame.scale.setFromMatrixScale(this.frame);
     this.root.add(flame);
@@ -664,7 +782,12 @@ var Decor = class extends DecorBatch {
         const tail = part.userData.tail;
         if (tail) {
           const mark = clothPanel(this.root, "ribbon", tail.start, { tip: tail.end });
+          const stride = part.userData.stride;
           for (let i = 0; i < count; i++) {
+            if (stride) {
+              mark(mesh, first + i, Math.floor(i / stride) / (count / stride - 1));
+              continue;
+            }
             const row = Math.floor(i / 6) + Number([2, 4, 5].includes(i % 6));
             mark(mesh, first + i, row / (count / 6));
           }
@@ -690,6 +813,11 @@ function controller(emitters, lights, reduced) {
       if (flame) {
         const flicker = moving ? 0.7 * Math.sin(0.51 * seconds + phase) + 0.3 * Math.sin(0.73 * seconds + phase + 1.3) : 0;
         flame.visible = on;
+        const core = flame.children[0];
+        if (core) {
+          core.material.emissive.set(on ? 16772254 : 0);
+          core.material.emissiveIntensity = on ? 7 * material2.emissiveIntensity / strength : 1;
+        }
         flame.rotation.z = 0.03 * flicker;
         flame.scale.y = flame.scale.x * (1 + 0.045 * flicker);
       }
@@ -709,8 +837,26 @@ function bow(decor, x, y, z, size = 1) {
       at(s * 0.095, -5e-3, 0.012),
       at(s * 0.05, -0.02, 8e-3),
       at(0, 0)
-    ], loops, 0.034 * size);
-    decor.ribbon([at(0, -5e-3), at(s * 0.02, -0.06, 0.01), at(s * 0.035, -0.12, 4e-3), at(s * 0.05, -0.17)], tails, 0.028 * size, 0, 0, true);
+    ], loops, 0.034 * size, 0, 0, false, true);
+    const fall = decor.compact ? [at(s * 0.02, -0.06, 0.01), at(s * 0.035, -0.12, 4e-3)] : [at(s * 0.018, -0.044, -4e-3), at(s * 0.025, -0.085, 0.01), at(s * 0.045, -0.133, 3e-3)];
+    decor.ribbon([at(0, -5e-3), ...fall, at(s * 0.05, -0.17)], tails, 0.028 * size, decor.compact ? 0 : 0.08 * s, 0, true, true);
+  }
+  if (!decor.compact) {
+    const wrap = [
+      [0.014, -0.016],
+      [0.018, -0.015],
+      [0.019, -0.013],
+      [0.017, -6e-3],
+      [0.016, 0],
+      [0.017, 6e-3],
+      [0.019, 0.013],
+      [0.018, 0.015],
+      [0.014, 0.016]
+    ];
+    const band = new THREE5.LatheGeometry(wrap.map(([r, h]) => new THREE5.Vector2(r, h)), 32);
+    band.rotateZ(Math.PI / 2).scale(size, size, 0.7 * size);
+    decor.place(band.translate(x, y, z + 6e-3 * size), decor.velvet, knot);
+    return;
   }
   decor.ribbon(
     [at(-0.012, 0.012, 0.014), at(0, 0.016, 0.018), at(0.012, 0.012, 0.014), at(0.012, -0.014, 0.014), at(0, -0.016, 0.018), at(-0.012, -0.014, 0.014)],
@@ -718,45 +864,106 @@ function bow(decor, x, y, z, size = 1) {
     0.03 * size
   );
 }
+function candle(decor, x, base2, radius, height2, wick, lit, phase) {
+  decor.wax ??= new THREE5.MeshPhysicalMaterial({
+    name: "Wax",
+    vertexColors: true,
+    roughness: 0.46,
+    transmission: 0.12,
+    thickness: 0.012,
+    ior: 1.44,
+    attenuationColor: 16767892,
+    attenuationDistance: 0.022
+  });
+  const depth = lit ? 4e-3 : 1e-3;
+  const rim = [
+    [0, 0],
+    [0.98, 0],
+    [1, 1e-3],
+    [1, height2 - 6e-3],
+    [0.99, height2 - 1e-3],
+    [0.93, height2],
+    [0.82, height2],
+    [0.68, height2 - depth * 0.7],
+    [0.45, height2 - depth],
+    [0, height2 - depth]
+  ];
+  const shape = new THREE5.LatheGeometry(rim.map(([r, h]) => new THREE5.Vector2(radius * r, h)), 36);
+  const p = shape.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getX(i), p.getZ(i)) + phase;
+    const fall = lit ? 12e-4 + 7e-4 * Math.sin(3 * a) + 5e-4 * Math.cos(5 * a) : 2e-4;
+    if (i % rim.length >= 4 && i % rim.length <= 7) p.setY(i, p.getY(i) - fall);
+  }
+  decor.place(
+    shape.translate(x, base2, 0),
+    decor.wax,
+    16773326,
+    (p2) => 0.88 + 0.12 * Math.max(0, (p2.y - base2) / height2) ** 4
+  );
+  const bottom = base2 + height2 - depth - 5e-4;
+  const thread = new THREE5.CylinderGeometry(6e-4, 8e-4, wick - bottom, 8);
+  decor.place(thread.translate(x, (wick + bottom) / 2, 0), decor.ceramic, lit ? 2365460 : 9466963);
+}
 function candlestick(decor, lit) {
-  const { compact } = decor, apart = 0.054, around = compact ? 6 : 14;
+  const { compact } = decor, apart = 0.054, around = compact ? 6 : 32;
   const at = (k) => (k - 1.5) * apart;
   decor.place(new THREE5.BoxGeometry(0.226, 0.014, 0.06).translate(0, 0.012, 0), decor.brass, 11764286);
   decor.place(new THREE5.BoxGeometry(0.236, 5e-3, 0.07).translate(0, 0.021, 0), decor.brass, 13212236);
   for (const s of [-1, 1]) for (const f of [-1, 1]) {
     decor.place(new THREE5.SphereGeometry(8e-3, 8, 4).translate(s * 0.1, 8e-3, f * 0.02), decor.brass, 11764286);
   }
-  const tufts = compact ? 8 : 15;
-  const moss = [];
-  for (let i = 0; i < tufts; i++) {
-    const r = 0.012 + 7e-3 * decor.random();
-    const g = new THREE5.IcosahedronGeometry(r, compact ? 0 : 1), pos = g.getAttribute("position");
-    for (let v = 0; v < pos.count; v++) pos.setY(v, pos.getY(v) * (0.75 + 0.2 * Math.sin(900 * (pos.getX(v) + pos.getZ(v)))));
-    const x = 0.206 * ((i + 0.5) / tufts - 0.5), z = 0.017 * (i % 3 - 1);
-    moss.push({ x, z, r });
-    g.computeVertexNormals();
-    decor.place(g.translate(x, 0.028, z), decor.foliage, [6126134, 7310402, 5007918][i % 3]);
-  }
+  const moss = (x, z) => {
+    const edge = Math.max(0, 1 - (x / 0.115) ** 8) * Math.max(0, 1 - (z / 0.033) ** 4);
+    const swell = 0.012 + 2e-3 * Math.sin(142 * x + 36 * z) + 2e-3 * Math.cos(204 * z - 58 * x);
+    return 0.023 + Math.sqrt(edge) * (swell + 12e-4 * Math.sin(397 * x - 277 * z + 2 * Math.sin(243 * z + 119 * x)) * Math.sin(341 * z + 153 * x));
+  };
+  const pad = new THREE5.PlaneGeometry(0.23, 0.066, compact ? 20 : 60, compact ? 4 : 16).rotateX(-Math.PI / 2);
+  const p = pad.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, moss(p.getX(i), p.getZ(i)));
+  pad.computeVertexNormals();
+  decor.place(pad, decor.foliage, 6916152, (p2) => 0.36 + 46 * (p2.y - 0.023) + 0.38 * (decor.random() - 0.5));
   const berries = compact ? 5 : 11;
   for (let i = 0; i < berries; i++) {
-    const { x, z, r } = moss[Math.floor(i * tufts / berries)];
+    const x = 0.206 * ((i + 0.5) / berries - 0.5), z = 0.014 * (i % 3 - 1) + 9e-3;
     const berry = new THREE5.IcosahedronGeometry(48e-4, compact ? 0 : 1);
-    decor.place(berry.translate(x, 0.028 + 0.52 * r, z + 0.55 * r), decor.ceramic, 11539232);
+    decor.place(berry.translate(x, moss(x, z) + 2e-3, z), decor.ceramic, 11539232);
   }
   for (let k = 0; k < 4; k++) {
     const tall = 0.15 - 0.024 * Math.max(0, lit - k);
     decor.place(new THREE5.CylinderGeometry(0.0135, 0.014, 0.022, around).translate(at(k), 0.034, 0), decor.brass, 13212236);
-    decor.place(new THREE5.LatheGeometry([[0, 0], [0.0105, 0], [0.0105, tall - 3e-3], [9e-3, tall], [4e-3, tall - (k < lit ? 3e-3 : 0)], [0, tall - (k < lit ? 3e-3 : 0)]].map(([r, h]) => new THREE5.Vector2(r, h)), around).translate(at(k), 0.035, 0), decor.ceramic, 15985366);
-    decor.place(new THREE5.CylinderGeometry(9e-4, 9e-4, 0.011, 4).translate(at(k), 0.04 + tall, 0), decor.ceramic, k < lit ? 2103830 : 15327436);
+    if (compact) {
+      decor.place(new THREE5.LatheGeometry([[0, 0], [0.0105, 0], [0.0105, tall - 3e-3], [9e-3, tall], [4e-3, tall - (k < lit ? 3e-3 : 0)], [0, tall - (k < lit ? 3e-3 : 0)]].map(([r, h]) => new THREE5.Vector2(r, h)), around).translate(at(k), 0.035, 0), decor.ceramic, 15985366);
+      decor.place(new THREE5.CylinderGeometry(9e-4, 9e-4, 0.011, 4).translate(at(k), 0.04 + tall, 0), decor.ceramic, k < lit ? 2103830 : 15327436);
+    } else candle(decor, at(k), 0.035, 0.0105, tall, 0.043 + tall, k < lit, k);
     if (k < lit) decor.flame(new THREE5.Vector3(at(k), 0.043 + tall, 0));
   }
+}
+function paintedStep(decor, x, h) {
+  decor.paint ??= surface("Painted wood", 1, 0, lacquerDetail(128));
+  decor.paint.metalnessMap = decor.paint.roughnessMap;
+  const profile = new THREE5.Shape();
+  profile.moveTo(-0.0235, 0).lineTo(0.0235, 0).lineTo(0.0235, h - 3e-3).lineTo(-0.0235, h - 3e-3).closePath();
+  const step = new THREE5.ExtrudeGeometry(profile, {
+    depth: 0.037,
+    bevelSize: 15e-4,
+    bevelThickness: 15e-4,
+    bevelSegments: 3
+  });
+  decor.place(step.translate(x, 15e-4, -0.0185), decor.paint, 11086372);
 }
 function bridge(decor) {
   for (let i = -3; i <= 3; i++) {
     const x = 0.05 * i, h = 0.05 + 0.028 * (3 - Math.abs(i));
-    decor.place(new THREE5.BoxGeometry(0.05, h, 0.04).translate(x, h / 2, 0), decor.ceramic, 15854042);
-    decor.place(new THREE5.CylinderGeometry(0.01, 0.014, 9e-3, 12).translate(x, h + 45e-4, 0), decor.brass, 13212236);
-    decor.place(new THREE5.CylinderGeometry(7e-3, 7e-3, 0.05, 12).translate(x, h + 0.025, 0), decor.ceramic, 16447214);
+    if (decor.compact) {
+      decor.place(new THREE5.BoxGeometry(0.05, h, 0.04).translate(x, h / 2, 0), decor.ceramic, 15854042);
+      decor.place(new THREE5.CylinderGeometry(0.01, 0.014, 9e-3, 12).translate(x, h + 45e-4, 0), decor.brass, 13212236);
+      decor.place(new THREE5.CylinderGeometry(7e-3, 7e-3, 0.05, 12).translate(x, h + 0.025, 0), decor.ceramic, 16447214);
+    } else {
+      paintedStep(decor, x, h);
+      decor.place(new THREE5.CylinderGeometry(0.01, 0.014, 9e-3, 32).translate(x, h + 45e-4, 0), decor.brass, 13212236);
+      candle(decor, x, h, 7e-3, 0.047, h + 0.05, true, i);
+    }
     decor.flame(new THREE5.Vector3(x, h + 0.05, 0));
   }
 }
@@ -877,7 +1084,14 @@ function finishDecor(decor, lights, reducedMotion, size, lightTrees = false) {
   decor.build(lightTrees);
   if (!decor.compact) {
     for (const part of decor.root.children) {
-      if (part.material === decor.felt || part.material === decor.velvet) textile(part, "pile", size);
+      if (part.material === decor.paint) {
+        const { position: p } = part.geometry.attributes;
+        const uv = new THREE5.Float32BufferAttribute(new Float32Array(p.count * 2), 2);
+        for (let i = 0; i < p.count; i++) uv.setXY(i, p.getY(i) / 0.16, (p.getX(i) + p.getZ(i)) / 0.15);
+        part.geometry.setAttribute("uv", uv);
+      }
+      if (part.material === decor.felt) textile(part, "pile", size);
+      if (part.material === decor.velvet) textile(part, "silk", size);
     }
   }
   return controller(decor.emitters, lights, reducedMotion);

@@ -49,7 +49,7 @@ function texture(size: number, pixel: Pixel, color: boolean) {
 }
 
 /** A colour map and a roughness map from one generator of (shade, rough). */
-function pair(size: number, seed: number, sample: (u: number, v: number, random: () => number) => [shade: number | [number, number, number], rough: number]) {
+function pair(size: number, seed: number, sample: (u: number, v: number, random: () => number) => [shade: number | [number, number, number], rough: number], metalness = 0) {
   const random = noise(seed)
   const cache = new Float32Array(size * size * 4)
   for (let y = 0; y < size; y++) {
@@ -63,8 +63,23 @@ function pair(size: number, seed: number, sample: (u: number, v: number, random:
   return {
     map: texture(size, (x, y) => [cache[at(x, y)], cache[at(x, y) + 1], cache[at(x, y) + 2]], true),
     // Three reads roughness from the green channel.
-    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], 0], false),
+    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], metalness], false),
   }
+}
+
+/** Stainless sheet. Whole repeats of a periodic field stretch the grain along U. */
+export function steelDetail(size: number, polish: 'brushed' | 'polished' = 'brushed') {
+  if (polish !== 'brushed' && polish !== 'polished') throw RangeError('Check steel polish')
+  const random = noise(1127), grain = lattice(4, random), smudge = lattice(6, random)
+  const brushed = polish === 'brushed'
+  const { map, roughnessMap } = pair(size, 1128, (u, v, jitter) => {
+    const lines = grain(u, v * 23) - .5 + .45 * (grain(2 * u, v * 13) - .5)
+    const touch = Math.max(0, smudge(u, v) - .56) ** 2
+    const grit = jitter() - .5
+    return [.985 + .016 * lines - .13 * touch + .008 * grit,
+      (brushed ? .225 : .145) + (brushed ? .11 : .024) * lines + .32 * touch + .018 * grit]
+  }, 1) // glTF packs metalness in blue alongside roughness in green.
+  return { color: 0xcacac9, map, roughnessMap, metalnessMap: roughnessMap }
 }
 
 /** Lacquered hardwood: fine grain along U, slow figure, a satin finish. */
@@ -191,4 +206,22 @@ export function textileTangents(geometry: THREE.BufferGeometry, channel: number)
     if (n.lengthSq()) t.cross(n).normalize()
     tangent.setXYZW(i, t.x, t.y, t.z, 1)
   }
+}
+
+/** Pebbled hide and alternating warp/weft. One repeat spans 32 mm. */
+export function hideDetail(size: number) {
+  const grain = lattice(22, noise(174))
+  return pair(size, 335, (u, v, random) => {
+    const crease = Math.abs(grain(u, v) - .5)
+    const raised = Math.min(1, crease * 12)
+    return [.8 + .15 * raised + .05 * random(), .58 - .21 * raised + .08 * random()]
+  })
+}
+
+export function linenDetail(size: number) {
+  return pair(size, 736, (u, v, random) => {
+    const warp = Math.cos(64 * Math.PI * u), weft = Math.cos(64 * Math.PI * v)
+    const thread = (warp + weft) * .5
+    return [.9 + .08 * thread + .02 * random(), .83 - .07 * thread]
+  })
 }

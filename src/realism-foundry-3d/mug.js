@@ -1,6 +1,7 @@
 import { Group, Mesh } from 'three'
 import { grid, handleGeometry } from './handle.ts'
 import { material } from './materials.js'
+import { glaze as applyGlaze } from './glaze.js'
 
 const limits = {
   radius: [.03, .06], height: [.06, .16], taper: [0, .012], wall: [.002, .008], floor: [.002, .015],
@@ -177,8 +178,6 @@ export function mug(options = {}) {
   const root = new Group()
   root.name = 'Coffee mug'
   const coat = material(glaze), lining = material(interior)
-  coat.name = 'Exterior ' + glaze
-  lining.name = 'Interior ' + interior
   const planar = (r, y, u, c, s) => [.5 + r * c / (2 * radius), .5 + r * s / (2 * radius)]
   for (const [name, shape, finish] of [
     // One turn is U 0–1 and the full height is V 0–1, ready for a wrapped decoration.
@@ -187,9 +186,17 @@ export function mug(options = {}) {
     ['Handle', swept, coat],
     ['Cavity', turn(inside, segments, (r, y, u) => [u, y / height]), lining]
   ]) {
+    applyGlaze(finish, shape, name === 'Handle' ? null : (y, r, up) => {
+      if (name === 'Base') return [0, y < rise * .3 ? 1 : 0]
+      if (y > height - wall / 2) return [-up * up]
+      if (name === 'Cavity') return [Math.exp(-((y - floor) / .006)) * Math.min(1, r / (radius * .4))]
+      return [0, y < .00015 ? 1 : 0]
+    })
     const mesh = new Mesh(shape, finish)
     mesh.name = name
     root.add(mesh)
   }
+  coat.name = 'Exterior ' + glaze
+  lining.name = 'Interior ' + interior
   return { root }
 }

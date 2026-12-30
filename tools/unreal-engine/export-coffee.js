@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { seeded } from '../../src/birdflock.js';
 import { CUPS, MOCCAMASTER } from '../../src/config.js';
 import { roundCm, webToUnrealRounded } from './coordinates.mjs';
+import { evenGlaze } from './even-glaze.js';
 import { handPose } from './export-hand.js';
 
 export const COFFEE_ZONE = 'l1007-coffee';
@@ -53,7 +54,7 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
   function part(mesh, id) {
     let material = materialKeys.get(mesh.material);
     if (!material) {
-      material = nameMaterial(mesh.material.clone(), id + '-material');
+      material = nameMaterial(evenGlaze(mesh.material) ?? mesh.material.clone(), id + '-material');
       materialKeys.set(mesh.material, material);
     }
     const geometry = copyGeometry(mesh.geometry, false);
