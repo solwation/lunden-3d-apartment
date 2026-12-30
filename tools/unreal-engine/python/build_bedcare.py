@@ -60,7 +60,8 @@ G = "GameplayStatics:"
 STRINGS = pp.array(pp.STRING)
 MESH = pp.BP.get_object_reference_type(u.StaticMesh.static_class())
 PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
-FUNCTIONS = ("FindNodes", "MakeParts", "Apply", "Restore", "StoreProfile", "Rumple", "Watch", "TryMake", "Finish",
+ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
+FUNCTIONS = ("SetLoft", "FindNodes", "MakeParts", "Apply", "Restore", "StoreProfile", "Rumple", "Watch", "TryMake", "Finish",
              "WireIds", "Signature", "LoadShared", "SetManual", "Tell", "StepShared", "OfflineShared", "SyncShared",
              "CleanUp")
 ASSETS = u.EditorAssetLibrary
@@ -140,6 +141,33 @@ def rumpled(g, unit):
     return g.pure(A + "Array_Contains", TargetArray=g.get("Rumpled"), ItemToFind=g.item(g.get("UnitIds"), unit))
 
 
+def loft_rows(units, spot_unit):
+    """Use the upper berth's stable rest/network index. Each frame has independent linen."""
+    rows = []
+    for top, unit in enumerate(units):
+        if not unit["id"].startswith("f-bunk-") or unit["berth"] != 1:
+            continue
+        base = unit["id"].removesuffix(":bed:1")
+        bottom = next(i for i, u in enumerate(units) if u["id"] == base + ":bed:0")
+        rows.append((base + ":loft:0", spot_unit.index(top), spot_unit.index(bottom)))
+    return rows
+
+
+def install_lofts(bp):
+    # Furniture supplies both baked poses, so no additional deformation or duplicated overlay.
+    g, p = pp.function(bp, "SetLoft", [("Upper", pp.INT), ("Active", pp.BOOL),
+                                      ("Flat", ACTOR), ("Folded", ACTOR)])
+    n = local_value(g, "Row", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("LoftUpper"), ItemToFind=p["Upper"]))
+    g.branch(g.op("GreaterEqual_IntInt", A=n, B=0))
+    for name, value in (("LoftFlat", "Flat"), ("LoftFolded", "Folded"), ("LoftActive", "Active")):
+        g.run(A + "Array_Set", TargetArray=g.get(name), Index=n, Item=p[value], bSizeToFit=True)
+    for name, alternate in (("LoftUpper", g.item(g.get("LoftUnits"), n)), ("LoftLower", -1)):
+        index = g.item(g.get(name), n)
+        unit = g.op("SelectInt", A=alternate, B=g.item(g.get("OriginalUnits"), index), bPickA=p["Active"])
+        g.run(A + "Array_Set", TargetArray=g.get("SpotUnit"), Index=index, Item=unit, bSizeToFit=False)
+    g.run(ME + "Apply")
+
+
 def install_state(bp):
     # FindNodes() -> Found: every duvet node's actor is in the world (the L1007 level streams in after BeginPlay)
     g, _ = pp.function(bp, "FindNodes", outputs=[("Found", pp.BOOL)])
@@ -171,7 +199,7 @@ def install_state(bp):
 
     # Apply(): a rumpled unit's duvet nodes show the overlay instead, with the node's material of the moment
     g, _ = pp.function(bp, "Apply")
-    part, j, _ = g.loop(g.get("OverParts"))
+    part, j, done = g.loop(g.get("OverParts"))
     original = g.item(g.get("OrigParts"), j)
     g.branch(g.op("BooleanAND", A=is_valid(g, part), B=is_valid(g, original)))
     on = local_value(g, "On", pp.BOOL, rumpled(g, g.item(g.get("PieceUnit"), j)))
@@ -179,6 +207,18 @@ def install_state(bp):
           Material=g.pure("PrimitiveComponent:GetMaterial", target=original, ElementIndex=0))
     g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=on, bPropagateToChildren=False)
     g.run("SceneComponent:SetVisibility", target=original, bNewVisibility=g.op("Not_PreBool", A=on), bPropagateToChildren=False)
+
+    # The receiver hides the original bed actors. Reapply the two loft poses on every
+    # local change, restore and shared packet, including changes while a bed is dormant.
+    g = g.fork(done, 750)
+    flat, n, _ = g.loop(g.get("LoftFlat"))
+    folded = g.item(g.get("LoftFolded"), n)
+    g.branch(g.op("BooleanAND", A=is_valid(g, flat), B=is_valid(g, folded)))
+    off = g.op("Not_PreBool", A=g.item(g.get("LoftActive"), n))
+    used = rumpled(g, g.item(g.get("LoftUnits"), n))
+    g.run("Actor:SetActorHiddenInGame", target=flat, bNewHidden=g.op("BooleanOR", A=off, B=used))
+    g.run("Actor:SetActorHiddenInGame", target=folded,
+          bNewHidden=g.op("BooleanOR", A=off, B=g.op("Not_PreBool", A=used)))
 
     # Restore(): 4 Hz until the beds and the profile are there
     g, _ = pp.function(bp, "Restore")
@@ -387,6 +427,7 @@ def install_clean(bp):
                                                  B=-1, bPickA=inside))
     ident, j, done = g.loop(g.get("UnitIds"))
     g.branch(g.op("NotEqual_IntInt", A=j, B=lying))
+    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("SpotUnit"), ItemToFind=j))
     g.run(A + "Array_RemoveItem", TargetArray=g.get("Rumpled"), Item=ident)
     g = g.fork(done, 500)
     g.run(ME + "Apply")
@@ -409,7 +450,11 @@ def build(spec, spot_unit):
                       "Made": pp.INT, "Room": pp.BP.get_object_reference_type(u.load_class(None, RC)), "RoomSeen": pp.STRING,
                       "Live": pp.BOOL, "SeenRev": pp.INT, "LastSig": pp.STRING, "SentAt": pp.REAL, "SentShared": STRINGS,
                       "SharedLoads": pp.INT, "Manual": pp.BOOL})
+    pp.variables(bp, {"LoftUpper": pp.array(pp.INT), "LoftLower": pp.array(pp.INT), "LoftUnits": pp.array(pp.INT),
+                      "OriginalUnits": pp.array(pp.INT), "LoftFlat": pp.array(ACTOR), "LoftFolded": pp.array(ACTOR),
+                      "LoftActive": pp.array(pp.BOOL)})
     install_state(bp)
+    install_lofts(bp)
     install_make(bp)
     install_shared(bp)
     install_clean(bp)  # #2837
@@ -420,8 +465,13 @@ def build(spec, spot_unit):
     g.run(K + "K2_SetTimer", FunctionName="SyncShared", Time=.2, bLooping=True)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
+    units = spec["units"]
+    lofts = loft_rows(units, spot_unit)
     for name, value in {
-        "UnitIds": [x["id"] for x in spec["units"]], "UnitNames": [x["name"] for x in spec["units"]],
+        "UnitIds": [x["id"] for x in units] + [r[0] for r in lofts],
+        "UnitNames": [x["name"] for x in units] + ["loftsängen"] * len(lofts),
+        "LoftUpper": [r[1] for r in lofts], "LoftLower": [r[2] for r in lofts],
+        "LoftUnits": list(range(len(units), len(units) + len(lofts))), "OriginalUnits": spot_unit,
         "SpotUnit": spot_unit, "PieceUnit": [i for i, _ in pieces], "PieceNodes": [u.Name(p["node"]) for _, p in pieces],
         "PieceMeshes": meshes, "Seconds": float(spec["seconds"]), "LastSpot": -1, "JobUnit": -1, "SentAt": -1e9,
         "LastSig": UNSENT,

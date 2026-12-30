@@ -268,7 +268,8 @@ The following changes supplement the 0.2.32 routes above.
 
 - G01–G14. Closing during movement now flushes the last position (#3446).
   The earlier route covers pause, movement and the settings menu. Weather presentation and
-  wet-ground timing remain in #3095. The optional loft bed (#3451, Windows #3452) is a new feature after this release.
+  wet-ground timing remain in #3095. The optional loft bed (#3451) arrived after this release.
+  [Windows verification for G11, G12 and bedding](../verification/3452/README.md) covers both bunks and moving a desk with a cup.
 - G15–G16. The two clients hide an overlapping visitor locally (#3445).
   The head builder change [#3450](../verification/3450/README.md) retained the same assets.
   Broader Foundry adoption (#3440) depends on upstream work.

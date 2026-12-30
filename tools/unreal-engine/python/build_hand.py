@@ -910,6 +910,7 @@ def main(argv):
     binoculars = m["interaction"].get("binoculars")  # #2897
     coffee = m["interaction"].get("coffee")
     if coffee:
+        carry["deskCups"] = [cup["id"] for cup in coffee["cups"]]
         items = [coffee["jug"], coffee["scoop"], *coffee["cups"]]
         carry["items"].extend({
             "id": tool["id"], "held": tool["held"], "pocketable": tool in coffee["cups"],

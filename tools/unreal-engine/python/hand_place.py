@@ -34,7 +34,7 @@ TURN_KEYS = ("R", "Gamepad_RightShoulder")  # src/main.js KeyR; RB is free in bu
 WALK_ROOF_UP = 1e-5    # src/groundplacement.js valid: on a walkable roof only a face turned upwards at all is refused (#2865)
 REACH_SLACK = 5.0      # cm past the first hit an indoor spot may lie (build_hand.py's rule before #2623)
 STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"
-FUNCTIONS = ("IsWet", "OnRoof", "OutdoorSpot", "PlaceSpot", "UpdatePlacement", "HomeGhost", "MakeGhost", "PoseGhost")
+FUNCTIONS = ("IsWet", "OnRoof", "OutdoorSpot", "DeskCupClear", "LoftSpot", "PlaceSpot", "UpdatePlacement", "HomeGhost", "MakeGhost", "PoseGhost")
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 SCENE = pp.BP.get_object_reference_type(u.SceneComponent.static_class())
 PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
@@ -48,7 +48,11 @@ VARIABLES = {"MinUp": pp.REAL, "Tolerance": pp.REAL, "WalkMin": pp.VEC, "WalkMax
              "GhostSources": pp.array(PART), "GhostActors": pp.array(ACTOR),
              # #2865: the walkable roofs' boxes (spawn.roofs) and the ghost at the thing's home or store slot
              "RoofMin": pp.array(pp.VEC), "RoofMax": pp.array(pp.VEC), "GhostHome": pp.BOOL, "GhostLocation": pp.VEC,
-             "GhostRotation": pp.ROT}
+             "GhostRotation": pp.ROT, "DeskCupIndices": pp.array(pp.INT)}
+# #3452: each bunk publishes its own unsnapped local top. The first pair
+# bounds the desk including the PC, followed by its actual free strips.
+for suffix in ("A", "B"):
+    VARIABLES.update({"DeskRoot" + suffix: ACTOR, "DeskLow" + suffix: pp.array(pp.VEC), "DeskHigh" + suffix: pp.array(pp.VEC)})
 
 
 def ghost_material():
@@ -88,6 +92,7 @@ def loaded():
 
 
 def defaults(d, carry, material):
+    d.set_editor_property("DeskCupIndices", [i for i, item in enumerate(carry["items"]) if item["id"] in carry.get("deskCups", ())])
     o = carry["outdoor"]
     for name, v in {"MinUp": float(o["minUp"]), "Tolerance": float(o["tolerance"]), "WalkMin": u.Vector(*o["walk"]["min"]["unreal"]),
                     "WalkMax": u.Vector(*o["walk"]["max"]["unreal"]), "PlaceTurn": 0, "TurnItem": -1, "GhostItem": -2,
@@ -150,6 +155,63 @@ def look_extra(g, trace_node, hit):
     g.set("HitBlocked", pp.out(trace_node, "ReturnValue"))
     g.set("HitPoint", pp.out(hit, "ImpactPoint"))
     g.set("HitNormal", pp.out(hit, "ImpactNormal"))
+
+
+def desk_spot(bp, me):
+    """src/loftbed.js fitsDesk. Test a rotated cup and its handle on one and the same rectangle."""
+    g, p = pp.function(bp, "DeskCupClear", [("Point", pp.VEC)], [("Free", pp.BOOL)])
+    i, _, done = g.loop(g.get("DeskCupIndices"))
+    g.branch(both(g, g.op("NotEqual_IntInt", A=i, B=g.get("Held")),
+                  g.op("Not_PreBool", A=g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("SlotItems"), ItemToFind=i))))
+    thing = g.pure(me + ":TopThing", result="Thing", Index=i)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    distance = g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=thing), V2=p["Point"])
+    g.branch(g.op("Less_DoubleDouble", A=distance, B=8.0))
+    g.ret(Free=False)
+    g.fork(done, 600).ret(Free=True)
+
+    g, p = pp.function(bp, "LoftSpot", [("Piece", ACTOR), ("Low", pp.array(pp.VEC)), ("High", pp.array(pp.VEC))])
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=p["Piece"]))
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=p["Low"]), B=0))
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.op("Not_PreBool", A=g.pure("Actor:ActorHasTag", pc, Tag="lunden:furniture-off")))
+    frame = g.pure("Actor:GetTransform", target=p["Piece"])
+    dz = split(g, g.get("Ahead"))[2]
+    g.branch(g.op("Less_DoubleDouble", A=dz, B=-0.001))
+    z = split(g, g.op("TransformLocation", T=frame, Location=g.item(p["Low"], 0)))[2]
+    g.set("Along", g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=z, B=split(g, g.get("Eye"))[2]), B=dz))
+    along = g.get("Along")
+    g.branch(inside(g, along, 0, g.get("Reach")))
+    g.branch(g.op("BooleanOR", A=g.op("Less_DoubleDouble", A=g.get("SpotDistance"), B=0),
+                  B=g.op("Less_DoubleDouble", A=along, B=g.get("SpotDistance"))))
+    point = g.op("Add_VectorVector", A=g.get("Eye"), B=g.op("Multiply_VectorFloat", A=g.get("Ahead"), B=along))
+
+    def fits(index, at, margin):
+        x, y, _ = split(g, g.op("InverseTransformLocation", T=frame, Location=at))
+        low, high = (split(g, g.item(p[k], index)) for k in ("Low", "High"))
+        return both(g, *(inside(g, v, g.op("Add_DoubleDouble", A=low[j], B=margin),
+                                g.op("Subtract_DoubleDouble", A=high[j], B=margin)) for j, v in enumerate((x, y))))
+
+    # A hit inside the desk overrides the floor even where the computer
+    # or the rim blocks placement. Never snap from one strip to another.
+    g.branch(fits(0, point, 0.0))
+    g.set("PlaceValid", False)
+    g.set("SpotDistance", along)
+    g.set("SpotTop", -1)
+    g.branch(g.op("LessEqual_DoubleDouble", A=along, B=g.op("Add_DoubleDouble", A=g.get("HitDistance"), B=REACH_SLACK)))
+    g.branch(g.op("Not_PreBool", A=g.item(g.get("ItemSoft"), g.get("Held"))))
+    cup = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("DeskCupIndices"), ItemToFind=g.get("Held"))
+    other = g.branch(cup)
+    g.branch(g.pure(me + ":DeskCupClear", result="Free", Point=point))
+    join(g, other)
+    _, i, _ = g.loop(p["Low"])
+    g.branch(g.op("Greater_IntInt", A=i, B=0))
+    g.branch(fits(i, point, g.op("SelectFloat", A=4.0, B=g.get("Margin"), bPickA=cup)))
+    # Rotate the local offset directly. UE 5.8 drops literal VectorFloat factors (#3208).
+    handle = g.op("GreaterGreater_VectorRotator", A="6.8,0,0", B=g.get("PlaceRotation"))
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=cup), B=fits(i, g.op("Add_VectorVector", A=point, B=handle), 0.7)))
+    g.set("Spot", point)
+    g.set("PlaceValid", True)
 
 
 def build(bp, me, camera, veto=None):
@@ -249,6 +311,8 @@ def build(bp, me, camera, veto=None):
     g.set("SpotTop", -1)
     g.ret(Outdoor=True, Found=True)
 
+    desk_spot(bp, me)
+
     # PlaceSpot(): PlaceValid, PlaceLocation, PlaceRotation for the held thing (Look first)
     g, _ = pp.function(bp, "PlaceSpot")
     g.set("PlaceValid", False)
@@ -262,15 +326,18 @@ def build(bp, me, camera, veto=None):
     out_, found = pp.out(o, "Outdoor"), pp.out(o, "Found")
     g.set("PlaceValid", g.op("BooleanOR", A=both(g, out_, found), B=both(g, g.op("Not_PreBool", A=out_), g.get("PlaceValid"))))
     join(g, on_top)
-    g.branch(g.get("PlaceValid"))
     held = g.get("Held")
-    g.set("PlaceLocation", g.op("Add_VectorVector", A=g.get("Spot"), B=g.op("MakeVector", X=0, Y=0, Z=g.item(g.get("RestLift"), held))))
     view = g.call("KismetMathLibrary:BreakRotator")
     pp.feed(view, "InRot", g.pure("PlayerCameraManager:GetCameraRotation", target=camera(g)))
     steps = g.op("Subtract_IntInt", A=g.op("Round", A=g.op("Divide_DoubleDouble", A=g.op("Add_DoubleDouble", A=pp.out(view, "Yaw"), B=90),
                                                                B=g.get("Turn"))), B=g.get("PlaceTurn"))
     yaw = g.op("Multiply_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=steps), B=g.get("Turn"))
     g.set("PlaceRotation", g.op("ComposeRotators", A=g.item(g.get("RestRotation"), held), B=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw)))
+
+    for suffix in ("A", "B"):
+        g.run(me + ":LoftSpot", Piece=g.get("DeskRoot" + suffix), Low=g.get("DeskLow" + suffix), High=g.get("DeskHigh" + suffix))
+    g.branch(g.get("PlaceValid"))
+    g.set("PlaceLocation", g.op("Add_VectorVector", A=g.get("Spot"), B=g.op("MakeVector", X=0, Y=0, Z=g.item(g.get("RestLift"), held))))
 
     # UpdatePlacement(): every tick, the spot under the view and the R / RB turns
     g, _ = pp.function(bp, "UpdatePlacement")

@@ -1,4 +1,5 @@
 [
+  {"id": 2519, "date": "2026-12-30", "platform": "unreal", "text": "I Windows kan du nu sikta på våningssängen i Möblera om och skriva /möblera säng för att välja loftsäng.", "issues": [3452]},
   {"id": 2518, "date": "2026-12-30", "platform": "unreal", "text": "Långlampans glödlampor lyser genom väven, mikrons display har ingen ljus kant och gymmets skylt har ingen svart bakgrund.", "issues": [3096]},
   {"id": 2517, "date": "2026-12-30", "text": "Den nya svarta loftsängen har ett skrivbord med plats för dator, lampa, böcker och hörlurar.", "issues": [3451]},
   {"id": 2516, "date": "2026-12-30", "platform": "unreal", "text": "Windowsversion 0.2.33 har stöd för DirectX 12 på fler grafikkort och sparar dina sista steg när du stänger fönstret.", "issues": [3447]},

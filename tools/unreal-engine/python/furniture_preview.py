@@ -101,8 +101,13 @@ def visibility(bp):
     part, _, done = g.loop(g.get("PreviewParts"))
     g.run("Actor:SetActorHiddenInGame", part, bNewHidden=negate(g, p["Show"]))
     original = g.fork(done, 400)
-    part, _, _ = original.loop(original.get("FurnitureParts"))
+    part, _, restored = original.loop(original.get("FurnitureParts"))
     original.run("Actor:SetActorHiddenInGame", part, bNewHidden=p["Show"])
+
+    restored = original.fork(restored, 800)
+    restored.branch(negate(restored, p["Show"]))
+    restored.branch(restored.get("DeskOn"))
+    restored.run(ME + "UpdateLoftBed")
 
     g, p = pp.function(bp, "ShowGroup", [("Show", pp.BOOL)])
     g.run(ME + "ShowPreview", Show=p["Show"])

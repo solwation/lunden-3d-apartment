@@ -204,7 +204,9 @@ def run():
         check("the character has the bed care", care is not None)
         yield from until(lambda: care.get_editor_property("Ready"), "bed care never restored", 60)
         s = state(care)
-        check("six units, every duvet node made", len(care.get_editor_property("UnitIds")) == 6
+        active = {i for i in care.get_editor_property("SpotUnit") if i >= 0}
+        check("six active units, every duvet node made", active == set(range(len(UNITS))) and len(active) == 6
+              and len(care.get_editor_property("UnitIds")) == 8
               and len(care.get_editor_property("OverParts")) == sum(len(x["rumpled"]) for x in UNITS)
               and not s["rumpled"] and not s["shown"] and not s["hidden"], state=s)
         tasks = component(pc, "BPC_LundenTasks_C")

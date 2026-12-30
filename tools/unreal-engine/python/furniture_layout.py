@@ -18,6 +18,8 @@ if __name__ == "__main__":
 
 import build_network as network
 from build_network_peers import split, string_eq
+import furniture_desk as desk
+import furniture_loft as loft
 import furniture_edit_graph as edits
 import furniture_fabric_assets as fabric_assets
 import furniture_fabric_late as fabric_late
@@ -38,7 +40,7 @@ BP = u.BlueprintEditorLibrary
 REVISION = BP.get_basic_type_by_name("int64")
 OBJECT_REF = BP.get_object_reference_type(u.Object.static_class())
 ACTOR_REF = BP.get_object_reference_type(u.Actor.static_class())
-FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS
+FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2885: the last accepted snapshot, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE: written with every
@@ -139,13 +141,16 @@ def build_graphs(bp):
         "LayoutTable": pp.NAME, "LastPacket": pp.STRING, "PieceRevision": REVISION,
         "LayoutCacheRead": pp.BOOL, "RestoringLayout": pp.BOOL, "LastFabricCache": pp.STRING,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES, **seats.VARIABLES,
+        **desk.VARIABLES, **loft.VARIABLES,
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
                   "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep",
-                  "Receivers", "Hub", *preview.INSTANCE_FIELDS, *fabric.INSTANCE_FIELDS, *seats.INSTANCE_FIELDS):
+                  "Receivers", "Hub", *preview.INSTANCE_FIELDS, *fabric.INSTANCE_FIELDS, *seats.INSTANCE_FIELDS,
+                  *desk.INSTANCE_FIELDS, *loft.INSTANCE_FIELDS):
         BP.set_blueprint_variable_instance_editable(bp, field, True)
     edits.build_access(bp)
     seats.build(bp)
+    desk.build(bp)
     g, p = pp.function(bp, "ApplyLayoutRow", [("Row", pp.STRING), ("FromCache", pp.BOOL)])
     fields = split(g, p["Row"], "\t")
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields)
@@ -166,6 +171,7 @@ def build_graphs(bp):
     g.run(ME + "FollowCat")  # #2845
     g.set("RestoringLayout", p["FromCache"])
     g.run(ME + "FollowTops")
+    g.run(ME + "FollowLoftDesk")
     g.set("RestoringLayout", False)
     g.run(ME + "FollowLamps")
     g.run(ME + "FollowSeats")
@@ -228,21 +234,24 @@ def build_graphs(bp):
     preview.floor_spot(bp)
     preview.wall_spot(bp)
     preview.destination(bp)
+    loft.build(bp)
     fabric.build(bp)
     preview.use(bp)
     edits.build_results(bp)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
-    g.run(K + "K2_SetTimer", FunctionName="SyncFabric", Time=3.0, bLooping=True)
     g.run(K + "K2_SetTimer", FunctionName="PollEdit", Time=0.15, bLooping=True, bMaxOncePerFrame=True)
     g.branch(g.get("IsHub"))
     g.run(K + "K2_SetTimer", FunctionName="SyncFurnitureLayout", Time=3.0, bLooping=True)
+    # Apply cached poses before publishing loft desk surfaces. Both timers start together.
+    g.run(K + "K2_SetTimer", FunctionName="SyncFabric", Time=3.0, bLooping=True)
     pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 560)
     g.run(ME + "RefreshPreview")
 
 
 def spec_hash():
-    sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__))
+    sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
+               Path(desk.__file__), Path(loft.__file__), Path(loft.meshes.__file__), seats.LOFT_SPEC)
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 
 
@@ -509,6 +518,7 @@ def bind(actors, by_id, measurements, piles=None):
         own, late = fabric_late.split(material_spec)  # #2860: the patio's surfaces are bound at run time
         fabric_assets.bind(hub, by_id, own, piles)  # (#2860: piles, the long-pile meshes of the zone l1007-rug-pile)
         fabric_late.bind(hub, material_spec.get("upholstery"), late)
+        loft.bind(actors, receivers, measurements, material)
 
 
 def build_player_input():

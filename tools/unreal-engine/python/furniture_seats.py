@@ -21,6 +21,9 @@ tags (DecorTags: the display cabinet's own light and washes, build_cabinet_washe
 FollowLamps moves the piece's BP_LundenLamp actors (the lighting level's lamp:<id>, src/rearrange.js placePiece: lamp.pos).
 Their light function (stair_lamp.py, #2732) is the plan's visibility from the exported place, so away from it a lamp's light
 casts real shadows instead (the walls stop it; #2952: Unreal may be better than the web's wash), and back home it is masked again."""
+import json
+from pathlib import Path
+
 import unreal as u
 
 import player_parts as pp
@@ -50,10 +53,47 @@ VARIABLES = {**{n: pp.array(pp.INT) for n in ("SeatIndex", "ExitIndex", "CatInde
              "RugIndex": pp.array(pp.INT), "RugAt": pp.array(pp.VEC), "RugYawHome": pp.array(pp.REAL), "LampTags": pp.array(pp.NAME), "LampAt": pp.array(pp.VEC),
              "LampMasks": pp.array(MATERIAL), "LampsFound": pp.BOOL,
              **{n: pp.array(pp.REAL) for n in (*TURNS, "CatYaw")}}
-FUNCTIONS = ("FollowSeats", "FollowCat", "FollowTops", "FollowLamps")
+BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"
+LOFT_SPEC = Path(__file__).resolve().parents[1] / "loft-bed.json"
+LOFT_FIELDS = {"LoftUpperSpot": pp.INT, "LoftEye": pp.VEC, "LoftAim": pp.VEC, "LoftRoot": pp.VEC,
+               "BunkName": pp.STRING, "BunkItem": pp.STRING}
+VARIABLES.update(LOFT_FIELDS)
+INSTANCE_FIELDS += tuple(LOFT_FIELDS)
+FUNCTIONS = ("UpdateLoftBed", "FollowSeats", "FollowCat", "FollowTops", "FollowLamps")
+
+
+def loft_active(g):
+    return g.pure("KismetStringLibrary:StartsWith", SourceString=g.get("LoftChoice"), InPrefix="loft-")
+
+
+def update_loft_bed(bp):
+    g, _ = pp.function(bp, "UpdateLoftBed")
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("LoftUpperSpot"), B=0))
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    path = pp.class_path(BED_CARE)
+    care = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=path), BED_CARE)
+    g.run(path + ":SetLoft", target=care, Upper=g.get("LoftUpperSpot"), Active=loft_active(g),
+          Flat=g.get("LoftDuvet"), Folded=g.get("LoftRumpled"))
+
+
+def loft_props(row, spots, local):
+    if not (row.get("webId") or "").startswith("f-bunk-"):
+        return {"LoftUpperSpot": -1}
+    top, original = next((i, s) for i, s in spots if s["kind"] == "lie" and s["index"] == 1)
+    loft = json.loads(LOFT_SPEC.read_text(encoding="utf-8"))["spot"]
+    # Model origins and rotations can differ from the exported furniture frame.
+    pose = row["unreal"]
+    def point(v):
+        return local([x + sum(pose["axes"][axis][k] * d for axis, d in zip("xyz", v))
+                      for k, x in enumerate(pose["location"])])
+    return {"LoftUpperSpot": top, "BunkName": original["name"], "BunkItem": original["item"],
+            "LoftEye": point(loft["eye"]["unreal"]), "LoftAim": point(loft["aim"]["unreal"]),
+            "LoftRoot": point(loft["networkRoot"]["baseCm"])}
 
 
 def build(bp):
+    update_loft_bed(bp)
     g, _ = pp.function(bp, "FollowSeats")
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
@@ -67,11 +107,25 @@ def build(bp):
     def write(owner, path, name, item, g=g, spot=spot):
         g.run(ARRAY + "Array_Set", TargetArray=g.get(name, pp.class_path(path), owner), Index=spot, Item=item, bSizeToFit=False)
 
-    for mine, theirs in VECTORS.items():
-        write(rest, REST, theirs, g.op("TransformLocation", T=frame, Location=g.item(g.get(mine), n)))
+    # Keep network/rest indices stable. As in build_picnic, park only the unused
+    # aim points. PickBlocked must also ignore these places when counting free beds.
+    upper = g.op("EqualEqual_IntInt", A=spot, B=g.get("LoftUpperSpot"))
+    active = loft_active(g)
+    use = g.op("BooleanAND", A=active, B=upper)
+    parked = g.op("BooleanAND", A=active, B=g.op("Not_PreBool", A=upper))
+
+    def moved(name):
+        at = g.op("SelectVector", A=g.get("Loft" + name), B=g.item(g.get("Seat" + name), n), bPickA=use)
+        return g.op("TransformLocation", T=frame, Location=at)
+
+    write(rest, REST, "SpotEye", moved("Eye"))
+    write(rest, REST, "SpotAim", g.op("SelectVector", A="0,0,100000", B=moved("Aim"), bPickA=parked))
     for mine, theirs in TURNS.items():
         write(rest, REST, theirs, g.op("Add_DoubleDouble", A=g.item(g.get(mine), n), B=yaw))
-    write(network, NETWORK, "RootBases", g.op("TransformLocation", T=frame, Location=g.item(g.get("SeatRoot"), n)))
+    write(network, NETWORK, "RootBases", moved("Root"))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("LoftUpperSpot"), B=0))
+    write(rest, REST, "SpotName", g.op("SelectString", A="loftsängen", B=g.get("BunkName"), bPickA=use))
+    write(rest, REST, "SpotItem", g.op("SelectString", A="", B=g.get("BunkItem"), bPickA=parked))
     g = g.fork(done, 900)
     spot, n, done = g.loop(g.get("ExitIndex"))
     write(rest, REST, "ExitCandidates", g.op("TransformLocation", T=frame, Location=g.item(g.get("ExitAt"), n)), g, spot)
@@ -403,7 +457,7 @@ def props(row, model, measurements, low, high, by_id=None, owners=None, item_own
     at = model.get_actor_location()
     rugs = [(i, r) for i, r in enumerate(measurements["interaction"]["carry"]["rugs"]) if row["webId"].split("-")[1] == "rug"
             and abs(r["centre"]["unreal"][0] - at.x) < 2 and abs(r["centre"]["unreal"][1] - at.y) < 2 and abs(r["centre"]["unreal"][2] - at.z) < 10]
-    return {"RugIndex": [i for i, _ in rugs], "RugAt": [local(r["centre"]["unreal"]) for _, r in rugs],
+    return {**loft_props(row, spots, local), "RugIndex": [i for i, _ in rugs], "RugAt": [local(r["centre"]["unreal"]) for _, r in rugs],
             "RugYawHome": [float(r["yaw"]) for _, r in rugs], "HomeItems": inside, "BoxLow": low, "BoxHigh": high, "PlantIndex": [i for i, _ in plants], "PlantAt": [local(p["centreCm"]) for _, p in plants], "DecorTags": washes if any(l["id"] == row["id"] and "cabinetWashes" in l for l in measurements.get("lights", [])) else [], "LampTags": [u.Name("lamp:" + l["id"]) for l in lights], "LampAt": [local(l["position"]["unreal"]) for l in lights],
             "TopIndex": [i for i, _, _ in top_rows], "TopAt": [local(at) for _, at, _ in top_rows], "TopHalf": [h for _, _, h in top_rows],
             "TopSpan": [u.Vector(h.y, h.x, 0) if quarter else h for _, _, h in top_rows], "LastFrame": home, "Decor": decor,

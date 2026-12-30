@@ -1,0 +1,156 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "no bridge at launch",
+      "ok": true
+    },
+    {
+      "check": "two original beds per bunk",
+      "ok": true,
+      "spots": [
+        [
+          "furn_bunk_l1_x71_z152",
+          1
+        ],
+        [
+          "furn_bunk_l1_x71_z152",
+          2
+        ],
+        [
+          "furn_bunk_l1_x504_z1110",
+          3
+        ],
+        [
+          "furn_bunk_l1_x504_z1110",
+          4
+        ],
+        [
+          "furn_bunk_l1_x504_z1110",
+          -1
+        ]
+      ]
+    },
+    {
+      "check": "independent rows",
+      "ok": true
+    },
+    {
+      "check": "blocked at both ends",
+      "ok": true
+    },
+    {
+      "check": "unmade lower berth",
+      "ok": true
+    },
+    {
+      "check": "the isolated bridge opens",
+      "ok": true
+    },
+    {
+      "check": "choice prompt",
+      "ok": true
+    },
+    {
+      "check": "obstructed swap refused",
+      "ok": true,
+      "status": "Flytta m\u00f6beln eller l\u00e4slampan som \u00e4r i v\u00e4gen f\u00f6r lofts\u00e4ngen."
+    },
+    {
+      "check": "dresser blocks",
+      "ok": true
+    },
+    {
+      "check": "wall light still blocks",
+      "ok": true
+    },
+    {
+      "check": "clear after moving both",
+      "ok": true
+    },
+    {
+      "check": "empty preview",
+      "ok": true,
+      "status": "Valet visas lokalt. E sparar det."
+    },
+    {
+      "check": "cancel",
+      "ok": true
+    },
+    {
+      "check": "laptop preview",
+      "ok": true
+    },
+    {
+      "check": "desktop preview",
+      "ok": true
+    },
+    {
+      "check": "outgoing choice and revision",
+      "ok": true,
+      "row": [
+        "f-bunk-1-0.7-1.52-0-0",
+        "variant",
+        "loft-desktop-7",
+        "0"
+      ]
+    },
+    {
+      "check": "both beds active",
+      "ok": true
+    },
+    {
+      "check": "stale revision ignored",
+      "ok": true
+    },
+    {
+      "check": "all original places restored",
+      "ok": true,
+      "restored": [
+        [
+          "furn_bunk_l1_x71_z152",
+          1
+        ],
+        [
+          "furn_bunk_l1_x71_z152",
+          2
+        ],
+        [
+          "furn_bunk_l1_x504_z1110",
+          3
+        ],
+        [
+          "furn_bunk_l1_x504_z1110",
+          4
+        ],
+        [
+          "furn_bunk_l1_x504_z1110",
+          -1
+        ]
+      ]
+    },
+    {
+      "check": "independent original duvets",
+      "ok": true,
+      "rumpled": [
+        "f-bunk-1-0.7-1.52-0-0:bed:0"
+      ]
+    }
+  ],
+  "bedding": {
+    "f-bunk-1-0.7-1.52-0-0:loft:0": [
+      21,
+      6,
+      80.0000011920929,
+      169.30000190734864,
+      505.5
+    ],
+    "f-bunk-1-5.05-11.1-0-0:loft:0": [
+      24,
+      7,
+      505.0,
+      1160.7,
+      505.5
+    ]
+  }
+}

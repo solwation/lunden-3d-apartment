@@ -1,0 +1,292 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "piece": "f-bunk-1-0.7-1.52-0-0",
+  "checks": [
+    {
+      "check": "no bridge at launch",
+      "ok": true
+    },
+    {
+      "check": "original bunk has no desk",
+      "ok": true
+    },
+    {
+      "check": "the isolated bridge opens",
+      "ok": true
+    },
+    {
+      "check": "first desk active, second bunk unchanged",
+      "ok": true
+    },
+    {
+      "check": "cup index comes from coffee",
+      "ok": true
+    },
+    {
+      "check": "keyboard blocks the cup",
+      "ok": true,
+      "valid": false,
+      "point": [
+        58.0,
+        241.0,
+        398.0
+      ],
+      "result": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": -90.00000000000001,
+      "hit": "StaticMeshActor_1327",
+      "along": 149.8999649457528,
+      "hitDistance": 146.86827087402344
+    },
+    {
+      "check": "body exceeds edge",
+      "ok": true,
+      "valid": false,
+      "point": [
+        64.0,
+        266.0,
+        398.0
+      ],
+      "result": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": -90.00000000000003,
+      "hit": "StaticMeshActor_1304",
+      "along": 143.05593133714493,
+      "hitDistance": 143.05593872070312
+    },
+    {
+      "check": "body fits but handle crosses free strip",
+      "ok": true,
+      "valid": false,
+      "point": [
+        57.0,
+        262.0,
+        398.0
+      ],
+      "result": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw": -90.00000000000001,
+      "hit": "StaticMeshActor_1304",
+      "along": 148.65395888013856,
+      "hitDistance": 148.65396118164062
+    },
+    {
+      "check": "handle faces keyboard",
+      "ok": true
+    },
+    {
+      "check": "free strip beside computer",
+      "ok": true,
+      "valid": true,
+      "point": [
+        57.0,
+        266.0,
+        398.0
+      ],
+      "result": [
+        57.000000000000014,
+        266.0,
+        398.1
+      ],
+      "yaw": -90.00000000000003,
+      "hit": "StaticMeshActor_1304",
+      "along": 148.60013287590937,
+      "hitDistance": 148.60012817382812
+    },
+    {
+      "check": "same point with handle turned away from keyboard",
+      "ok": true,
+      "valid": true,
+      "point": [
+        57.0,
+        262.0,
+        398.0
+      ],
+      "result": [
+        57.0,
+        262.00000000000006,
+        398.1
+      ],
+      "yaw": 90.00000000000003,
+      "hit": "StaticMeshActor_1304",
+      "along": 148.65395888013856,
+      "hitDistance": 148.65396118164062
+    },
+    {
+      "check": "handle turned via R",
+      "ok": true,
+      "turns": 4
+    },
+    {
+      "check": "free centre with handle turned",
+      "ok": true,
+      "valid": true,
+      "point": [
+        57.0,
+        266.0,
+        398.0
+      ],
+      "result": [
+        57.000000000000014,
+        266.0,
+        398.1
+      ],
+      "yaw": 90.00000000000001,
+      "hit": "StaticMeshActor_1304",
+      "along": 148.60013287590937,
+      "hitDistance": 148.60012817382812
+    },
+    {
+      "check": "released",
+      "ok": true
+    },
+    {
+      "check": "placed",
+      "ok": true,
+      "expected": [
+        57.0,
+        266.0,
+        398.1
+      ],
+      "actual": [
+        57.000000000000014,
+        266.0,
+        398.1
+      ],
+      "expectedYaw": 90.00000000000003,
+      "yaw": 90.00000000000003
+    },
+    {
+      "check": "cannot change an occupied desk",
+      "ok": true,
+      "reason": "Plocka undan fr\u00e5n lofts\u00e4ngens skrivbord f\u00f6rst."
+    },
+    {
+      "check": "another cup cannot use the same point",
+      "ok": true
+    },
+    {
+      "check": "start making above the placed cup",
+      "ok": true
+    },
+    {
+      "check": "placed cup after making the bed",
+      "ok": true,
+      "expected": [
+        57.0,
+        266.0,
+        398.1
+      ],
+      "actual": [
+        57.000000000000014,
+        266.0,
+        398.1
+      ],
+      "expectedYaw": 90.00000000000003,
+      "yaw": 90.00000000000003
+    },
+    {
+      "check": "cannot change an occupied desk",
+      "ok": true,
+      "reason": "Plocka undan fr\u00e5n lofts\u00e4ngens skrivbord f\u00f6rst."
+    },
+    {
+      "check": "another cup cannot use the same point",
+      "ok": true
+    },
+    {
+      "check": "moved bunk",
+      "ok": true
+    },
+    {
+      "check": "moved cup",
+      "ok": true,
+      "expected": [
+        202.99999999999997,
+        244.00000000000003,
+        398.1
+      ],
+      "actual": [
+        202.99999999999994,
+        244.00000000000003,
+        398.1
+      ],
+      "expectedYaw": 270.0,
+      "yaw": -90.00000000000001
+    },
+    {
+      "check": "cannot change an occupied desk",
+      "ok": true,
+      "reason": "Plocka undan fr\u00e5n lofts\u00e4ngens skrivbord f\u00f6rst."
+    },
+    {
+      "check": "another cup cannot use the same point",
+      "ok": true
+    },
+    {
+      "check": "saved world transform",
+      "ok": true,
+      "position": [
+        202.99999999999994,
+        244.00000000000003,
+        398.1
+      ]
+    },
+    {
+      "check": "no bridge at launch",
+      "ok": true
+    },
+    {
+      "check": "restored bunk",
+      "ok": true
+    },
+    {
+      "check": "offline unmade loft",
+      "ok": true
+    },
+    {
+      "check": "offline cup",
+      "ok": true,
+      "expected": [
+        202.99999999999997,
+        244.00000000000003,
+        398.1
+      ],
+      "actual": [
+        202.99999999999994,
+        244.00000000000003,
+        398.1
+      ],
+      "expectedYaw": 270.0,
+      "yaw": -90.00000000000001
+    },
+    {
+      "check": "cannot change an occupied desk",
+      "ok": true,
+      "reason": "Plocka undan fr\u00e5n lofts\u00e4ngens skrivbord f\u00f6rst."
+    },
+    {
+      "check": "another cup cannot use the same point",
+      "ok": true
+    },
+    {
+      "check": "picked up after restart",
+      "ok": true,
+      "held": 118,
+      "hit": "TriggerBox_6"
+    },
+    {
+      "check": "can restore after pickup",
+      "ok": true
+    }
+  ]
+}
