@@ -186,6 +186,21 @@ def radio_test():
         yield from seconds(1)
         result["cabinOutside"] = cabin()
         require(result["cabinOutside"] == -1, "Out of the car the weather is the street's")
+        # the rain on its sheet metal by the distance (rainsurface.js metalNearness)
+        ears = next(x for x in pawn.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenAudio_C")
+        keep, metal = pawn.get_actor_location(), {}
+        for away in (30, 100, 200, 300, 450):
+            side = car.get_actor_transform().transform_location(u.Vector(0, R["rain"]["half"][1] + away, 0))
+            pawn.set_actor_location(u.Vector(side.x, side.y, keep.z), False, True)
+            yield from seconds(.15)
+            here = car.get_actor_transform().inverse_transform_location(pawn.get_actor_location())
+            out = [max(0, abs(v) - h) for v, h in zip((here.x, here.y), R["rain"]["half"])]
+            t = min(1, (out[0] ** 2 + out[1] ** 2) ** .5 / R["rain"]["near"])
+            metal[away] = [round(ears.get_editor_property("CarMetal"), 3), round(1 - t * t * (3 - 2 * t), 3)]
+        pawn.set_actor_location(keep, False, True)
+        yield from seconds(.5)
+        result["rainMetal"] = metal
+        require(all(abs(a - b) < .06 for a, b in metal.values()) and metal[30][0] > .9 and metal[450][0] == 0, f"The rain rings on the car by the distance: {metal}")
         result["outside"] = [car.get_editor_property("Aboard"), heard()]
         require(result["outside"] == [False, web("open")], "Outside it is heard through the open door")
         doors = car.get_editor_property("DoorTarget")

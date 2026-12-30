@@ -869,7 +869,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     for n in BED_OUT[3:]:
         g.set(n, pp.out(cp, n))
     # Shelter above the listener is measured in the composed level. Sitting in our car the rain drums on its sheet metal
-    # (main.js: metal 1 while car.occupied, #3229); beside the parked cars it does not yet. Use the existing surface sensor.
+    # (main.js: metal 1 while car.occupied, #3229), and beside it by the distance (build_car_radio.py Shelter). Use the existing surface sensor.
     head = g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0))
     end = g.op("Add_VectorVector", A=head, B=g.op("MakeVector", X=0.0, Y=0.0, Z=100000.0))
     roof = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=head, End=end, TraceChannel="TraceTypeQuery1",
@@ -877,7 +877,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att,
     soft = g.op("EqualEqual_NameName", A=pp.out(info, "Surface"), B="grass")
     mix = g.node_of(me + ":RainMix", Indoors=g.get("Indoors"), UnderRoof=pp.out(roof, "ReturnValue"),
                     Trees=g.get("Near"), Leaves=leaves, RiverDist=g.get("RiverDist"),
-                    MetalNear=g.op("SelectFloat", A=1.0, B=0.0, bPickA=g.op("GreaterEqual_DoubleDouble", A=g.get("CabinOpen"), B=0.0)),
+                    MetalNear=g.op("SelectFloat", A=1.0, B=g.get("CarMetal"), bPickA=g.op("GreaterEqual_DoubleDouble", A=g.get("CabinOpen"), B=0.0)),
                     Grass=g.op("SelectFloat", A=1.0, B=0.0, bPickA=soft))
     for name in RAIN_MIX_OUT:
         g.set(name, pp.out(mix, name))

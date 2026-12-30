@@ -1,4 +1,5 @@
 [
+  {"id": 2525, "date": "2026-12-30", "platform": "unreal", "text": "Regnet smattrar mot bilens plåt även när du står bredvid den.", "issues": [3097]},
   {"id": 2524, "date": "2026-12-30", "platform": "unreal", "group": "kitchen", "text": "Kopparlamporna över köksbordet speglar fönsterljuset och flaskorna i vinstället har mörkgrönt glas.", "issues": [3096]},
   {"id": 2523, "date": "2026-12-30", "platform": "unreal", "text": "På kvällen kastar tända fönster i hus A, B och C ett varmt sken på marken och fasadteglet har en mörkare ton.", "issues": [3095]},
   {"id": 2522, "date": "2026-12-30", "platform": "unreal", "text": "Spelare står rakare, vinkar med rak handled och håller isär huvudena när de kramas.", "issues": [3097, 2993, 2999], "group": "avatars"},

@@ -173,9 +173,13 @@ def run():
 
         north = middle + cross * (spec["bankOffsetCm"][1] + 45)
         entry_z = yield from place(world, pawn, north)
+        land = next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenLanding_C")
+        heard = len(land.get_editor_property("Heard"))
         camera_direction(pc, opposite(cross))
         move_key(world, pc, True)
         yield from until(lambda: phase() == SURFACE, 12, "normal W enters the river from the bank")
+        yield from advance(world, .3)
+        assert len(land.get_editor_property("Heard")) == heard, "going into the river must not thud (the web's swimCheck)"
         # #3290: the standing eye kept for the climb out is the eye without the bank's landing dip
         standing = station.get_editor_property("StandingEye")
         assert abs(standing - base) < .01, ("the swim kept a dipped standing eye", standing, base)

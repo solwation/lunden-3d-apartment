@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { CAR } from '../../src/config.js';
+import { CAR, RAIN_SURFACE } from '../../src/config.js';
 import { SCREEN_BUTTONS } from '../../src/carmodel.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url)), FILE = path.join(root, 'tools/unreal-engine/car-radio.json');
@@ -25,7 +25,8 @@ const RULES = {
   'src/carmodel.js': ["g.fillStyle = '#121a24'; g.fillRect(262, 6, 244, 148);", "g.fillText(music.name, 322, 28);", "g.fillText(music.time, 496, 28);",
     "g.fillText(sub, 322, 47);", "g.fillRect(272, 60, 224 * music.progress, 4);", "g.fillText(t, 262 + 244 * (i + 0.5) / 3, 96)", '`Spelas nu: ${music.track}`',
     'scr.position.set(0.64, 1.02, -0.13); scr.rotation.set(0, -Math.PI / 2, 0); scr.rotateX(-0.25);'],
-  'src/main.js': ["car.radio.onPlay = (ch) => bump('carMusic', 1, ch);", 'car.radio.setDuck(turbo.active ? 0.3 : 1);',
+  'src/rainsurface.js': ['export const metalNearness = (dist) => 1 - smooth(0, S.near, dist);'],
+  'src/main.js': ['metal: car.occupied ? 1 : cb ? metalNearness(Math.hypot(', "car.radio.onPlay = (ch) => bump('carMusic', 1, ch);", 'car.radio.setDuck(turbo.active ? 0.3 : 1);',
     'sonos.setDuck(turbo.active ? 0.3 : car.radio.playing && car.occupied ? CAR.music.duckHouse :'],
 };
 for (const [file, lines] of Object.entries(RULES)) { const text = code(file); for (const line of lines) if (!text.includes(line)) throw new Error(`${file} no longer has: ${line}`); }
@@ -34,6 +35,8 @@ const M = CAR.music;
 const data = { what: "#3229: the car radio (tools/unreal-engine/car-radio.mjs); build_car_radio.py reads it. Lengths in cm, the car's Unreal frame (+X forward, +Y right).",
   gain: M.gain, ref: M.ref, rolloff: M.rolloff, duckHouse: M.duckHouse, duckTurbo: 0.3, inside: M.inside, open: M.open, shut: M.shut,
   redraw: M.redraw, doorOpenDeg: 0.15 * 180 / Math.PI, awakeSeconds: 20, screenEmissive: 0.9, screenEase: 3, counter: 'carMusic',
+  // the rain on its sheet metal while it stands (src/car.js box(), src/rainsurface.js metalNearness)
+  rain: { half: [CAR.l * 50, CAR.w * 50], near: RAIN_SURFACE.near * 100 },
   // the sheet's centre and lean; its right half (31 x 19 cm, 256 x 160 px of the canvas) is the centre screen
   sheet: { at: [64, -13, 102], leanDeg: 0.25 * 180 / Math.PI }, half: { right: 15.5, size: [31, 19], px: [256, 160], buttonsFrom: SCREEN_BUTTONS, buttons: [6, 244] } };
 const out = JSON.stringify(data, null, 1) + '\n';

@@ -320,7 +320,21 @@ def graphs(bp, R, C, car):
     g.branch(valid(g, pawn))
     found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=AUDIO)
     g.branch(valid(g, found))
-    g.set("CabinOpen", g.get("Openness"), AUDIO, pp.cast_component(g, found, AUDIO.split(".")[0]))
+    ears = pp.cast_component(g, found, AUDIO.split(".")[0])
+    g.set("CabinOpen", g.get("Openness"), AUDIO, ears)
+    # main.js / rainsurface.js metalNearness: standing (car.box()), 1 at its sides and 0 at `near`; a car on its way has no box
+    local = g.pure("KismetMathLibrary:InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Car")),
+                   Location=g.pure("Actor:K2_GetActorLocation", target=pawn))
+    split = g.node_of("KismetMathLibrary:BreakVector", InVec=local)
+    outside = [g.op("FMax", A=0.0, B=g.op("Subtract_DoubleDouble", A=g.op("Abs", A=pp.out(split, axis)), B=half))
+               for axis, half in zip("XY", R["rain"]["half"])]
+    away = g.pure("KismetMathLibrary:VSize", A=g.op("MakeVector", X=outside[0], Y=outside[1], Z=0.0))
+    t = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=away, B=R["rain"]["near"]), Min=0.0, Max=1.0)
+    near = g.op("Subtract_DoubleDouble", A=1.0, B=g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=t, B=t),
+                B=g.op("Subtract_DoubleDouble", A=3.0, B=g.op("Multiply_DoubleDouble", A=2.0, B=t))))
+    stands = g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=g.get("State", car, g.get("Car")), B=GARAGE),
+                  B=g.op("EqualEqual_IntInt", A=g.get("State", car, g.get("Car")), B=PARKED))
+    g.set("CarMetal", g.op("SelectFloat", A=near, B=0.0, bPickA=stands), AUDIO, ears)
 
     # Remember(): keep.js car `music` and `ch`; Recall(): once the car has read its save
     g, _ = pp.function(bp, "Remember")

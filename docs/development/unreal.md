@@ -7514,6 +7514,8 @@ In Unreal:
     each play and is kept in the save (`car.music`, `car.ch`). The screen is a `WidgetComponent` over the map while music
     plays; both screens light with an open door or someone inside, and for 20 s after. The arrows are drawn with letters
     the engine's font has, and the cover is one colour.
+    `Shelter()` also gives the player's audio component `CarMetal` (#3097): how near the standing car's sheet metal is, 1 at its
+    sides and 0 at 4 m (`src/rainsurface.js` `metalNearness`), for the rain's metal layer outside the car.
   - The weather in the cabin (#664): the radio gives `BPC_LundenAudio.CabinOpen` the widest door's opening while one sits in
     the car (-1 otherwise); the rain then follows the web's `cabinMix` and drums on the metal, and thunder is dampened.
 - **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also

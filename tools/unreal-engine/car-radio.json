@@ -23,6 +23,13 @@
  "screenEmissive": 0.9,
  "screenEase": 3,
  "counter": "carMusic",
+ "rain": {
+  "half": [
+   210,
+   89
+  ],
+  "near": 400
+ },
  "sheet": {
   "at": [
    64,

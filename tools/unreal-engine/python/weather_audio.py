@@ -87,7 +87,8 @@ def variables(bp, pp, sound_type):
         # #2439: live sky weather (tests can still opt out with UseSky=False)
         "Storm": pp.BOOL, "Hail": pp.BOOL,
         # #3229 / #664: sitting in our car, how far its doors stand open 0..1 (build_car_radio.py sets it), else -1
-        "CabinOpen": pp.REAL, "CabinThunderDb": pp.REAL, "ThunderLevel": pp.REAL,
+        "CabinOpen": pp.REAL, "CarMetal": pp.REAL,  # (and how near its sheet metal is, 0..1, for the rain)
+        "CabinThunderDb": pp.REAL, "ThunderLevel": pp.REAL,
         # the strike clock (weather.js) and the last thunder, for tests
         "ThunderSound": sound_type, "ThunderVolume": pp.REAL, "StormRain": pp.REAL, "SoundSpeed": pp.REAL,
         "StrikeEveryMin": pp.REAL, "StrikeEveryMax": pp.REAL, "StrikeDistMin": pp.REAL, "StrikeDistMax": pp.REAL,
@@ -175,6 +176,7 @@ def defaults(cdo, P, load):
     cdo.set_editor_property("ThunderSound", load(SOUND))
     cdo.set_editor_property("ThunderVolume", float(P["masterGain"]))  # out(null, ...) -> the web's master
     cdo.set_editor_property("CabinOpen", -1.0)
+    cdo.set_editor_property("CarMetal", 0.0)
     cdo.set_editor_property("ThunderLevel", 1.0)
     cdo.set_editor_property("CabinThunderDb", float(P["cabin"]["thunderDb"]))
     cdo.set_editor_property("StormRain", float(T["minRain"]))
