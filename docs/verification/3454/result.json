@@ -1,0 +1,80 @@
+{
+ "desktop": {
+  "errors": [],
+  "hours": {
+   "13": {
+    "shallowLit": {
+     "n": 0,
+     "litBefore": 0,
+     "litAfter": 0
+    },
+    "steepLit": {
+     "n": 0,
+     "litBefore": 0,
+     "litAfter": 0
+    },
+    "dark": {
+     "n": 38,
+     "litBefore": 0,
+     "litAfter": 0
+    }
+   },
+   "18.25": {
+    "shallowLit": {
+     "n": 20,
+     "litBefore": 11,
+     "litAfter": 18
+    },
+    "steepLit": {
+     "n": 20,
+     "litBefore": 3,
+     "litAfter": 16
+    },
+    "dark": {
+     "n": 26,
+     "litBefore": 1,
+     "litAfter": 1
+    }
+   }
+  }
+ },
+ "phone": {
+  "errors": [],
+  "hours": {
+   "13": {
+    "shallowLit": {
+     "n": 0,
+     "litBefore": 0,
+     "litAfter": 0
+    },
+    "steepLit": {
+     "n": 0,
+     "litBefore": 0,
+     "litAfter": 0
+    },
+    "dark": {
+     "n": 38,
+     "litBefore": 0,
+     "litAfter": 0
+    }
+   },
+   "18.25": {
+    "shallowLit": {
+     "n": 20,
+     "litBefore": 17,
+     "litAfter": 19
+    },
+    "steepLit": {
+     "n": 20,
+     "litBefore": 4,
+     "litAfter": 17
+    },
+    "dark": {
+     "n": 26,
+     "litBefore": 1,
+     "litAfter": 1
+    }
+   }
+  }
+ }
+}
