@@ -124,6 +124,18 @@ function support(owner, panel) {
   return state
 }
 
+// The exporter in older Three.js, such as r170, writes one more underscore before
+// a name that has one already. Give the paint its own name back, so that a file
+// moves whichever version wrote it and does not gain another one if saved again.
+function painted(geometry) {
+  const name = geometry && Object.keys(geometry.attributes).find(name => /^_+cloth$/.test(name))
+  if (name && name !== '_cloth') {
+    geometry.setAttribute('_cloth', geometry.attributes[name])
+    geometry.deleteAttribute(name)
+  }
+  return !!name
+}
+
 // Take a private geometry only when motion begins. GLTFLoader instances
 // and SkeletonUtils clones can share geometry, even across two animators.
 function surface(mesh, states) {
@@ -207,7 +219,7 @@ export function clothMotion(root, { reducedMotion = false } = {}) {
       (p.kind !== 'ribbon' || Array.isArray(p.tip)))) return
     const states = panels.map(panel => support(owner, panel))
     supports.push(...states)
-    for (const child of owner.children) if (child.geometry?.attributes._cloth) pieces.push(surface(child, states))
+    for (const child of owner.children) if (painted(child.geometry)) pieces.push(surface(child, states))
   })
   if (!pieces.length) return null
   let quiet = 0, sleeping = false

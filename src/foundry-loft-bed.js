@@ -4,7 +4,7 @@
 import * as T4 from "three";
 
 // src/realism-foundry-3d/timber.js
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Vector3 } from "three";
+import { BufferGeometry, Color, DataTexture, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, MirroredRepeatWrapping, SRGBColorSpace, Uint16BufferAttribute, Vector3 } from "three";
 var timberDefaults = { grain: 6e-3, fade: 0.85, wearWidth: 6e-3, wear: 0.6, roughness: 0.82 };
 var mix = (a, b, t) => a + (b - a) * t;
 var clamp = (n, low, high) => Math.min(high, Math.max(low, n));
@@ -31,20 +31,21 @@ var knotIn = (cell, s) => ({
 });
 function timberAt(place, board, { grain, fade, wearWidth, wear, roughness } = timberDefaults, { fresh = [0.33, 0.16, 0.07], end = false, detail = 0 } = {}) {
   const [x, y, z] = place, s = board[3] * 16;
-  let v = y + 0.45 * z + 6 * z * z;
+  let v = end ? Math.hypot(y + 0.014, z + 0.026) : y + 0.45 * z + 6 * z * z;
   const { a, at, lane: side } = knotIn(Math.floor(x / 0.7), s), kx = x - at, ky = v - side, r = Math.hypot(kx / 2, ky);
-  const inside = a > 0 && r < a, knot = inside ? 0.55 : a ? 0.6 * (1 - smooth(a, 1.6 * a, r)) : 0;
-  if (a) v -= ky * Math.min(1, a * a / Math.max(r * r, 1e-9)) * (1 - smooth(0.1, 0.2, Math.abs(kx)));
+  const inside = !end && a > 0 && r < a, knot = end ? 0 : inside ? 0.55 : a ? 0.6 * (1 - smooth(a, 1.6 * a, r)) : 0;
+  if (!end && a) v -= ky * Math.min(1, a * a / Math.max(r * r, 1e-9)) * (1 - smooth(0.1, 0.2, Math.abs(kx)));
   v += 35e-4 * noise(x * 1.7, v * 5, s + 1) + 7e-4 * noise(x * 9, v * 25, s + 2);
   const width = inside ? 25e-4 : grain, blur = clamp(detail / width, 0, 0.5);
   const rings = (inside ? r : v) / width + 0.45 * noise(v / grain * 0.37, x * 0.4, s + 3), ring = Math.floor(rings), f = rings - ring;
   const late = mix(0.25, smooth(0.25 - 0.25 * blur, 0.86 - 0.4 * blur, f) * (1 - smooth(0.9 - 0.5 * blur, 1, f)) * (0.35 + 0.65 * hash(ring, 5, s)), 1 - smooth(0.3, 0.7, detail / width));
-  const fine = end ? noise(y * 1500, z * 1500, s + 4) : noise(x * 14, v * 1100, s + 4);
-  const fibre = fine * (1 - smooth(3e-4, 1e-3, detail)), strand = noise(x * 5, v * 420, s + 5) * (1 - smooth(9e-4, 24e-4, detail));
+  const fine = end ? noise(y * 645, z * 645, s + 4) : noise(x * 14, v * 1100, s + 4);
+  const fibre = fine * (end ? 1 - smooth(1e-3, 25e-4, detail) : 1 - smooth(3e-4, 1e-3, detail));
+  const strand = noise(x * 5, v * 420, s + 5) * (1 - smooth(9e-4, 24e-4, detail));
   const stain = 0.6 * noise(x * 2.5, v * 9, s + 6) + 0.4 * noise(x * 11, v * 30, s + 7);
   const lane = Math.floor(v / 0.016), along = x / 0.4 + hash(lane, 6, s), stretch = Math.floor(along), id = lane * 57 + stretch;
   const reach = 1 - ((along - stretch - 0.5) / (0.15 + 0.3 * hash(id, 7, s))) ** 2, crack = 7e-4 * Math.max(0, reach), soft = 2e-4 + 0.6 * detail;
-  const split = hash(id, 8, s) < 0.3 && reach > 0 ? Math.min(1, crack / soft) * (1 - smooth(crack * 0.5, crack * 0.5 + soft, Math.abs(v - (lane + 0.25 + 0.5 * hash(id, 9, s)) * 0.016))) : 0;
+  const split = !end && hash(id, 8, s) < 0.3 && reach > 0 ? Math.min(1, crack / soft) * (1 - smooth(crack * 0.5, crack * 0.5 + soft, Math.abs(v - (lane + 0.25 + 0.5 * hash(id, 9, s)) * 0.016))) : 0;
   const age = clamp(fade * (1 + 0.25 * stain), 0, 1);
   const edge = Math.hypot(board[1] / 2 - Math.abs(y), board[2] / 2 - Math.abs(z));
   const worn = wearWidth ? wear * (1 - smooth(0.35 * wearWidth, wearWidth, edge * (1 + 0.3 * noise(x * 28, y * 40, s + 10)))) : 0;
@@ -75,19 +76,20 @@ float timberNoise(float x, float y, int seed) {
 vec3 timberColor(vec3 fresh, bool end, float detail, out float rough, out float relief) {
   float x = vTimberPlace.x, y = vTimberPlace.y, z = vTimberPlace.z, grain = timberGrain;
   int s = int(vTimberBoard.w + .5) * 16;
-  float v = y + .45 * z + 6. * z * z;
+  float v = end ? length(vec2(y + .014, z + .026)) : y + .45 * z + 6. * z * z;
   int cell = int(floor(x / .7));
   float a = timberHash(cell, 0, s) < .55 ? .004 + .006 * timberHash(cell, 1, s) : 0.;
   float kx = x - (float(cell) + .3 + .4 * timberHash(cell, 2, s)) * .7, ky = v - (timberHash(cell, 3, s) - .5) * .16, r = length(vec2(kx / 2., ky));
-  bool inside = a > 0. && r < a;
-  float knot = inside ? .55 : a > 0. ? .6 * (1. - smoothstep(a, 1.6 * a, r)) : 0.;
-  if (a > 0.) v -= ky * min(1., a * a / max(r * r, 1e-9)) * (1. - smoothstep(.1, .2, abs(kx)));
+  bool inside = !end && a > 0. && r < a;
+  float knot = end ? 0. : inside ? .55 : a > 0. ? .6 * (1. - smoothstep(a, 1.6 * a, r)) : 0.;
+  if (!end && a > 0.) v -= ky * min(1., a * a / max(r * r, 1e-9)) * (1. - smoothstep(.1, .2, abs(kx)));
   v += .0035 * timberNoise(x * 1.7, v * 5., s + 1) + .0007 * timberNoise(x * 9., v * 25., s + 2);
   float width = inside ? .0025 : grain, blur = clamp(detail / width, 0., .5);
   float rings = (inside ? r : v) / width + .45 * timberNoise(v / grain * .37, x * .4, s + 3), f = fract(rings);
   float late = mix(.25, smoothstep(.25 - .25 * blur, .86 - .4 * blur, f) * (1. - smoothstep(.9 - .5 * blur, 1., f)) * (.35 + .65 * timberHash(int(floor(rings)), 5, s)), 1. - smoothstep(.3, .7, detail / width));
-  float fine = end ? timberNoise(y * 1500., z * 1500., s + 4) : timberNoise(x * 14., v * 1100., s + 4);
-  float fibre = fine * (1. - smoothstep(.0003, .001, detail)), strand = timberNoise(x * 5., v * 420., s + 5) * (1. - smoothstep(.0009, .0024, detail));
+  float fine = end ? timberNoise(y * 645., z * 645., s + 4) : timberNoise(x * 14., v * 1100., s + 4);
+  float fibre = fine * (end ? 1. - smoothstep(.001, .0025, detail) : 1. - smoothstep(.0003, .001, detail));
+  float strand = timberNoise(x * 5., v * 420., s + 5) * (1. - smoothstep(.0009, .0024, detail));
   float stain = .6 * timberNoise(x * 2.5, v * 9., s + 6) + .4 * timberNoise(x * 11., v * 30., s + 7);
   int lane = int(floor(v / .016));
   float along = x / .4 + timberHash(lane, 6, s), stretch = floor(along);
@@ -95,7 +97,7 @@ vec3 timberColor(vec3 fresh, bool end, float detail, out float rough, out float 
   float reach = (along - stretch - .5) / (.15 + .3 * timberHash(id, 7, s));
   reach = 1. - reach * reach;
   float crack = .0007 * max(0., reach), soft = .0002 + .6 * detail;
-  float split = timberHash(id, 8, s) < .3 && reach > 0. ? min(1., crack / soft) * (1. - smoothstep(crack * .5, crack * .5 + soft, abs(v - (float(lane) + .25 + .5 * timberHash(id, 9, s)) * .016))) : 0.;
+  float split = !end && timberHash(id, 8, s) < .3 && reach > 0. ? min(1., crack / soft) * (1. - smoothstep(crack * .5, crack * .5 + soft, abs(v - (float(lane) + .25 + .5 * timberHash(id, 9, s)) * .016))) : 0.;
   float age = clamp(timberFade * (1. + .25 * stain), 0., 1.);
   float edge = length(vTimberBoard.yz * .5 - abs(vTimberPlace.yz));
   float worn = timberWearWidth > 0. ? timberWear * (1. - smoothstep(.35 * timberWearWidth, timberWearWidth, edge * (1. + .3 * timberNoise(x * 28., y * 40., s + 10)))) : 0.;
@@ -147,6 +149,9 @@ function pixels(w, h, sample) {
     const [r, g, b, a = 255] = sample((i % w + 0.5) / w, (Math.floor(i / w) + 0.5) / h);
     data.set([r, g, b, a], i * 4);
   }
+  return colourMap(data, w, h);
+}
+function colourMap(data, w, h) {
   const map = new T.DataTexture(data, w, h);
   map.colorSpace = T.SRGBColorSpace;
   map.magFilter = T.LinearFilter;
@@ -866,14 +871,37 @@ function furnish(root, { computer, lamp: light, books: stack, headphones, detail
 // src/realism-foundry-3d/loft-bed.js
 var centre = -0.1175;
 var deck = 1.465;
+var prints2 = /* @__PURE__ */ new Map();
 function laminate(low) {
-  const settings = { ...timberDefaults, fade: 0, wear: 0 };
-  const map = pixels(low ? 128 : 384, low ? 48 : 128, (u, v) => {
-    const { color } = timberAt([1.94 * (u - 0.5), 0.3 * (v - 0.5), 9e-3], [1.94, 0.3, 0.018, 19], settings);
-    const stain = 0.48 + 0.23 * Math.sin(26 * u + 3 * Math.sin(5 * v)) * Math.cos(9 * v + 5 * u);
-    return new T4.Color(...color).multiplyScalar(stain).convertLinearToSRGB().multiplyScalar(255).toArray();
-  });
+  if (!prints2.has(low)) {
+    const settings = { ...timberDefaults, fade: 0, wear: 0 };
+    const map2 = pixels(low ? 384 : 1280, low ? 160 : 512, (u, v) => {
+      const x = 2 * u - 1, y = 0.34 * (v - 0.5), end = Math.abs(x) > 0.97;
+      const drift = 3e-3 * Math.sin(17 * x + 24 * y) + 1e-3 * Math.sin(38 * x - 60 * y);
+      const { color } = timberAt(
+        [Math.max(-0.97, Math.min(0.97, x)), y + drift, end ? 0.9895 - Math.abs(x) : 95e-4],
+        [1.94, 0.3, 0.019, 19],
+        settings,
+        { end }
+      );
+      const stain = 0.48 + 0.14 * Math.sin(26 * u + 3 * Math.sin(5 * v)) * Math.cos(9 * v + 5 * u);
+      return new T4.Color(...color).multiplyScalar(stain).convertLinearToSRGB().multiplyScalar(255).toArray();
+    });
+    prints2.set(low, map2.image);
+  }
+  const { data, width, height } = prints2.get(low);
+  const map = colourMap(data.slice(), width, height);
   return finish("MDF", 14004376, 0.54, 0, { map });
+}
+function woodPanel(length, thickness, width, offset = 0) {
+  const box = new T4.BoxGeometry(length, thickness, width);
+  const { position: p, normal: n, uv } = box.attributes;
+  for (let i = 0; i < p.count; i++) {
+    const down = thickness / 2 - p.getY(i);
+    const x = n.getX(i) ? n.getX(i) * (0.98 + down) : p.getX(i) + offset;
+    uv.setXY(i, 0.5 + x / 2, 0.5 + (p.getZ(i) + n.getZ(i) * down) / 0.34);
+  }
+  return box;
 }
 function frame(root, low) {
   const steel = finish("Powdercoat", 2368553, 0.42, 0.52);
@@ -916,16 +944,16 @@ function frame(root, low) {
   box(steel, 1.94, 0.025, 0.029, centre, deck - 0.0275, 0);
   box(steel, 1.99, 0.024, 0.023, centre, 0.699, -0.16);
   box(steel, 1.94, 0.024, 0.048, centre, 0.699, -0.451);
-  part(root, "Desktop", new T4.BoxGeometry(1.94, 0.019, 0.3).translate(centre, 0.7205, -0.295), wood);
+  part(root, "Desktop", woodPanel(1.94, 0.019, 0.3).translate(centre, 0.7205, -0.295), wood);
   for (const y of [0.105, 0.29, 0.478, 1.617]) {
     for (const s of [-1, 1]) box(steel, 0.205, 0.021, 0.024, 1.005, y, s * 0.4625);
     box(steel, 0.02, 0.021, 0.9, 1.1225, y, 0);
   }
   for (const y of [0.497, 1.636]) {
-    const shelf = new T4.BoxGeometry(0.9, 0.017, 0.28).rotateY(Math.PI / 2).translate(0.9975, y, 0);
+    const shelf = woodPanel(0.9, 0.017, 0.28, y < 1 ? -0.5 : 0.5).rotateY(Math.PI / 2).translate(0.9975, y, 0);
     add2(wood, shelf);
   }
-  box(wood, 0.9, 0.154, 0.014, 0, 0, 0).rotateY(Math.PI / 2).translate(0.893, 1.722, 0);
+  add2(wood, woodPanel(0.9, 0.014, 0.154).rotateX(Math.PI / 2).rotateY(Math.PI / 2).translate(0.893, 1.722, 0));
   rod(steel, 6e-3, [end, 1.08, -0.45], [end, 1.08, 0.45]);
   for (const s of [-1, 1]) rod(steel, 8e-3, [0.995, 1.548, s * 0.423], [0.995, 1.628, s * 0.423]);
   rod(bolt, 0.011, [0.995, 1.548, -0.423], [0.995, 1.548, 0.423]);

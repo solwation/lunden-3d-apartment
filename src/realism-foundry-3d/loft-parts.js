@@ -46,6 +46,10 @@ export function pixels(w, h, sample) {
     const [r, g, b, a = 255] = sample((i % w + .5) / w, (Math.floor(i / w) + .5) / h)
     data.set([r, g, b, a], i * 4)
   }
+  return colourMap(data, w, h)
+}
+
+export function colourMap(data, w, h) {
   const map = new T.DataTexture(data, w, h)
   map.colorSpace = T.SRGBColorSpace
   map.magFilter = T.LinearFilter

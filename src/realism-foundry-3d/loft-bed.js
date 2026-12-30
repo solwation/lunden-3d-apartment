@@ -1,20 +1,41 @@
 import * as T from 'three'
 import { timberAt, timberDefaults } from './timber.js'
-import { batch, finish, part, pixels } from './loft-parts.js'
+import { batch, colourMap, finish, part, pixels } from './loft-parts.js'
 import { bedding, setBedding } from './bedding.js'
 import { furnish } from './loft-desk.js'
 
 const centre = -.1175, deck = 1.465
 
-// A dark woodgrain print on the MDF, running along each board.
+// Two metres of printed MDF, with a 30 mm strip for the sawn edge at
+// either end. All the shelves and the desktop are cut from the same print.
+const prints = new Map()
 function laminate(low) {
-  const settings = { ...timberDefaults, fade: 0, wear: 0 }
-  const map = pixels(low ? 128 : 384, low ? 48 : 128, (u, v) => {
-    const { color } = timberAt([1.94 * (u - .5), .3 * (v - .5), .009], [1.94, .3, .018, 19], settings)
-    const stain = .48 + .23 * Math.sin(26*u + 3*Math.sin(5*v)) * Math.cos(9*v + 5*u)
-    return new T.Color(...color).multiplyScalar(stain).convertLinearToSRGB().multiplyScalar(255).toArray()
-  })
+  if (!prints.has(low)) {
+    const settings = { ...timberDefaults, fade: 0, wear: 0 }
+    const map = pixels(low ? 384 : 1280, low ? 160 : 512, (u, v) => {
+      const x = 2 * u - 1, y = .34 * (v - .5), end = Math.abs(x) > .97
+      const drift = .003 * Math.sin(17 * x + 24 * y) + .001 * Math.sin(38 * x - 60 * y)
+      const { color } = timberAt([Math.max(-.97, Math.min(.97, x)), y + drift, end ? .9895 - Math.abs(x) : .0095],
+        [1.94, .3, .019, 19], settings, { end })
+      const stain = .48 + .14 * Math.sin(26*u + 3*Math.sin(5*v)) * Math.cos(9*v + 5*u)
+      return new T.Color(...color).multiplyScalar(stain).convertLinearToSRGB().multiplyScalar(255).toArray()
+    })
+    prints.set(low, map.image)
+  }
+  const { data, width, height } = prints.get(low)
+  const map = colourMap(data.slice(), width, height)
   return finish('MDF', 0xd5b098, .54, 0, { map })
+}
+
+function woodPanel(length, thickness, width, offset = 0) {
+  const box = new T.BoxGeometry(length, thickness, width)
+  const { position: p, normal: n, uv } = box.attributes
+  for (let i = 0; i < p.count; i++) {
+    const down = thickness / 2 - p.getY(i)
+    const x = n.getX(i) ? n.getX(i) * (.98 + down) : p.getX(i) + offset
+    uv.setXY(i, .5 + x / 2, .5 + (p.getZ(i) + n.getZ(i) * down) / .34)
+  }
+  return box
 }
 
 function frame(root, low) {
@@ -59,7 +80,7 @@ function frame(root, low) {
   box(steel, 1.94, .025, .029, centre, deck - .0275, 0)
   box(steel, 1.99, .024, .023, centre, .699, -.16)
   box(steel, 1.94, .024, .048, centre, .699, -.451)
-  part(root, 'Desktop', new T.BoxGeometry(1.94, .019, .3).translate(centre, .7205, -.295), wood)
+  part(root, 'Desktop', woodPanel(1.94, .019, .3).translate(centre, .7205, -.295), wood)
 
   // End shelves face +X. The four fabric drawers slide out on that side.
   for (const y of [.105, .29, .478, 1.617]) {
@@ -67,10 +88,10 @@ function frame(root, low) {
     box(steel, .02, .021, .9, 1.1225, y, 0)
   }
   for (const y of [.497, 1.636]) {
-    const shelf = new T.BoxGeometry(.9, .017, .28).rotateY(Math.PI/2).translate(.9975, y, 0)
+    const shelf = woodPanel(.9, .017, .28, y < 1 ? -.5 : .5).rotateY(Math.PI/2).translate(.9975, y, 0)
     add(wood, shelf)
   }
-  box(wood, .9, .154, .014, 0, 0, 0).rotateY(Math.PI/2).translate(.893, 1.722, 0)
+  add(wood, woodPanel(.9, .014, .154).rotateX(Math.PI/2).rotateY(Math.PI/2).translate(.893, 1.722, 0))
   rod(steel, .006, [end, 1.08, -.45], [end, 1.08, .45])
   for (const s of [-1, 1]) rod(steel, .008, [.995, 1.548, s*.423], [.995, 1.628, s*.423])
   rod(bolt, .011, [.995, 1.548, -.423], [.995, 1.548, .423])

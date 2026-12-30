@@ -67,6 +67,33 @@ function pair(size: number, seed: number, sample: (u: number, v: number, random:
   }
 }
 
+/** A 25 mm tile of steam blisters. Oil catches the light in small patches. */
+export function crispDetail() {
+  const size = 128, random = noise(117), oil = lattice(16, random)
+  const heights = new Float32Array(size * size)
+  const at = (x: number, y: number) => ((y + size) % size) * size + (x + size) % size
+  // Sample the height in texels. Overlapping domes meet at their higher surface.
+  for (let k = 0; k < 860; k++) {
+    const x = size * random(), y = size * random(), r = 1.1 + 6 * random() ** 5
+    for (let i = Math.floor(x - r); i <= x + r; i++) for (let j = Math.floor(y - r); j <= y + r; j++) {
+      const t = Math.max(0, 1 - ((x - i) ** 2 + (y - j) ** 2) / (r * r))
+      const p = at(i, j)
+      heights[p] = Math.max(heights[p], .34 * r * t * t)
+    }
+  }
+  const normalMap = texture(size, (x, y) => {
+    const u = heights[at(x - 1, y)] - heights[at(x + 1, y)]
+    const v = heights[at(x, y - 1)] - heights[at(x, y + 1)]
+    const d = 2 * Math.hypot(u, v, 2)
+    return [.5 + u / d, .5 + v / d, .5 + 2 / d]
+  }, false)
+  const roughnessMap = texture(size, (x, y) => {
+    const wet = Math.max(0, oil(x / size, y / size) - .55)
+    return [0, Math.max(.21, .73 - 1.35 * wet - .13 * heights[at(x, y)]), 0]
+  }, false)
+  return { normalMap, roughnessMap, metalnessMap: roughnessMap, roughness: 1 }
+}
+
 /** Stainless sheet. Whole repeats of a periodic field stretch the grain along U. */
 export function steelDetail(size: number, polish: 'brushed' | 'polished' = 'brushed') {
   if (polish !== 'brushed' && polish !== 'polished') throw RangeError('Check steel polish')

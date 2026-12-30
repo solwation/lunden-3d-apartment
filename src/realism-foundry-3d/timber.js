@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Uint16BufferAttribute, Vector3 } from 'three'
+import { BufferGeometry, Color, DataTexture, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, MirroredRepeatWrapping, SRGBColorSpace, Uint16BufferAttribute, Vector3 } from 'three'
 
 // Weathered outdoor timber, computed from each point's place in its own board.
 // Lengths are metres. The remaining settings are ratios from 0 to 1.
@@ -68,22 +68,23 @@ const knotIn = (cell, s) => ({ a: hash(cell, 0, s) < .55 ? .004 + .006 * hash(ce
 export function timberAt(place, board, { grain, fade, wearWidth, wear, roughness } = timberDefaults, { fresh = [.33, .16, .07], end = false, detail = 0 } = {}) {
   const [x, y, z] = place, s = board[3] * 16
   // Growth rings curve through the thickness and keep their spacing on the wide face.
-  let v = y + .45 * z + 6 * z * z
+  let v = end ? Math.hypot(y + .014, z + .026) : y + .45 * z + 6 * z * z
   const { a, at, lane: side } = knotIn(Math.floor(x / .7), s), kx = x - at, ky = v - side, r = Math.hypot(kx / 2, ky)
-  const inside = a > 0 && r < a, knot = inside ? .55 : a ? .6 * (1 - smooth(a, 1.6 * a, r)) : 0
-  if (a) v -= ky * Math.min(1, a * a / Math.max(r * r, 1e-9)) * (1 - smooth(.1, .2, Math.abs(kx)))
+  const inside = !end && a > 0 && r < a, knot = end ? 0 : inside ? .55 : a ? .6 * (1 - smooth(a, 1.6 * a, r)) : 0
+  if (!end && a) v -= ky * Math.min(1, a * a / Math.max(r * r, 1e-9)) * (1 - smooth(.1, .2, Math.abs(kx)))
   v += .0035 * noise(x * 1.7, v * 5, s + 1) + .0007 * noise(x * 9, v * 25, s + 2)
   // Each ring darkens slowly and ends sharply. Coarse samples get softer rings.
   const width = inside ? .0025 : grain, blur = clamp(detail / width, 0, .5)
   const rings = (inside ? r : v) / width + .45 * noise(v / grain * .37, x * .4, s + 3), ring = Math.floor(rings), f = rings - ring
   const late = mix(.25, smooth(.25 - .25 * blur, .86 - .4 * blur, f) * (1 - smooth(.9 - .5 * blur, 1, f)) * (.35 + .65 * hash(ring, 5, s)), 1 - smooth(.3, .7, detail / width))
-  const fine = end ? noise(y * 1500, z * 1500, s + 4) : noise(x * 14, v * 1100, s + 4)
-  const fibre = fine * (1 - smooth(.0003, .001, detail)), strand = noise(x * 5, v * 420, s + 5) * (1 - smooth(.0009, .0024, detail))
+  const fine = end ? noise(y * 645, z * 645, s + 4) : noise(x * 14, v * 1100, s + 4)
+  const fibre = fine * (end ? 1 - smooth(.001, .0025, detail) : 1 - smooth(.0003, .001, detail))
+  const strand = noise(x * 5, v * 420, s + 5) * (1 - smooth(.0009, .0024, detail))
   const stain = .6 * noise(x * 2.5, v * 9, s + 6) + .4 * noise(x * 11, v * 30, s + 7)
   // Drying splits: at most one short crack in each 16 mm lane of a 0.4 m stretch.
   const lane = Math.floor(v / .016), along = x / .4 + hash(lane, 6, s), stretch = Math.floor(along), id = lane * 57 + stretch
   const reach = 1 - ((along - stretch - .5) / (.15 + .3 * hash(id, 7, s))) ** 2, crack = .0007 * Math.max(0, reach), soft = .0002 + .6 * detail
-  const split = hash(id, 8, s) < .3 && reach > 0 ? Math.min(1, crack / soft) * (1 - smooth(crack * .5, crack * .5 + soft, Math.abs(v - (lane + .25 + .5 * hash(id, 9, s)) * .016))) : 0
+  const split = !end && hash(id, 8, s) < .3 && reach > 0 ? Math.min(1, crack / soft) * (1 - smooth(crack * .5, crack * .5 + soft, Math.abs(v - (lane + .25 + .5 * hash(id, 9, s)) * .016))) : 0
   const age = clamp(fade * (1 + .25 * stain), 0, 1)
   const edge = Math.hypot(board[1] / 2 - Math.abs(y), board[2] / 2 - Math.abs(z))
   const worn = wearWidth ? wear * (1 - smooth(.35 * wearWidth, wearWidth, edge * (1 + .3 * noise(x * 28, y * 40, s + 10)))) : 0
@@ -120,19 +121,20 @@ float timberNoise(float x, float y, int seed) {
 vec3 timberColor(vec3 fresh, bool end, float detail, out float rough, out float relief) {
   float x = vTimberPlace.x, y = vTimberPlace.y, z = vTimberPlace.z, grain = timberGrain;
   int s = int(vTimberBoard.w + .5) * 16;
-  float v = y + .45 * z + 6. * z * z;
+  float v = end ? length(vec2(y + .014, z + .026)) : y + .45 * z + 6. * z * z;
   int cell = int(floor(x / .7));
   float a = timberHash(cell, 0, s) < .55 ? .004 + .006 * timberHash(cell, 1, s) : 0.;
   float kx = x - (float(cell) + .3 + .4 * timberHash(cell, 2, s)) * .7, ky = v - (timberHash(cell, 3, s) - .5) * .16, r = length(vec2(kx / 2., ky));
-  bool inside = a > 0. && r < a;
-  float knot = inside ? .55 : a > 0. ? .6 * (1. - smoothstep(a, 1.6 * a, r)) : 0.;
-  if (a > 0.) v -= ky * min(1., a * a / max(r * r, 1e-9)) * (1. - smoothstep(.1, .2, abs(kx)));
+  bool inside = !end && a > 0. && r < a;
+  float knot = end ? 0. : inside ? .55 : a > 0. ? .6 * (1. - smoothstep(a, 1.6 * a, r)) : 0.;
+  if (!end && a > 0.) v -= ky * min(1., a * a / max(r * r, 1e-9)) * (1. - smoothstep(.1, .2, abs(kx)));
   v += .0035 * timberNoise(x * 1.7, v * 5., s + 1) + .0007 * timberNoise(x * 9., v * 25., s + 2);
   float width = inside ? .0025 : grain, blur = clamp(detail / width, 0., .5);
   float rings = (inside ? r : v) / width + .45 * timberNoise(v / grain * .37, x * .4, s + 3), f = fract(rings);
   float late = mix(.25, smoothstep(.25 - .25 * blur, .86 - .4 * blur, f) * (1. - smoothstep(.9 - .5 * blur, 1., f)) * (.35 + .65 * timberHash(int(floor(rings)), 5, s)), 1. - smoothstep(.3, .7, detail / width));
-  float fine = end ? timberNoise(y * 1500., z * 1500., s + 4) : timberNoise(x * 14., v * 1100., s + 4);
-  float fibre = fine * (1. - smoothstep(.0003, .001, detail)), strand = timberNoise(x * 5., v * 420., s + 5) * (1. - smoothstep(.0009, .0024, detail));
+  float fine = end ? timberNoise(y * 645., z * 645., s + 4) : timberNoise(x * 14., v * 1100., s + 4);
+  float fibre = fine * (end ? 1. - smoothstep(.001, .0025, detail) : 1. - smoothstep(.0003, .001, detail));
+  float strand = timberNoise(x * 5., v * 420., s + 5) * (1. - smoothstep(.0009, .0024, detail));
   float stain = .6 * timberNoise(x * 2.5, v * 9., s + 6) + .4 * timberNoise(x * 11., v * 30., s + 7);
   int lane = int(floor(v / .016));
   float along = x / .4 + timberHash(lane, 6, s), stretch = floor(along);
@@ -140,7 +142,7 @@ vec3 timberColor(vec3 fresh, bool end, float detail, out float rough, out float 
   float reach = (along - stretch - .5) / (.15 + .3 * timberHash(id, 7, s));
   reach = 1. - reach * reach;
   float crack = .0007 * max(0., reach), soft = .0002 + .6 * detail;
-  float split = timberHash(id, 8, s) < .3 && reach > 0. ? min(1., crack / soft) * (1. - smoothstep(crack * .5, crack * .5 + soft, abs(v - (float(lane) + .25 + .5 * timberHash(id, 9, s)) * .016))) : 0.;
+  float split = !end && timberHash(id, 8, s) < .3 && reach > 0. ? min(1., crack / soft) * (1. - smoothstep(crack * .5, crack * .5 + soft, abs(v - (float(lane) + .25 + .5 * timberHash(id, 9, s)) * .016))) : 0.;
   float age = clamp(timberFade * (1. + .25 * stain), 0., 1.);
   float edge = length(vTimberBoard.yz * .5 - abs(vTimberPlace.yz));
   float worn = timberWearWidth > 0. ? timberWear * (1. - smoothstep(.35 * timberWearWidth, timberWearWidth, edge * (1. + .3 * timberNoise(x * 28., y * 40., s + 10)))) : 0.;
@@ -201,8 +203,8 @@ const uniformName = name => 'timber' + name[0].toUpperCase() + name.slice(1)
 
 const FRESH = 0x9c7049, MOST_VERTICES = 120000
 /** One eased board. The grain runs along X, the wide faces look along Z and the
- * lower edge rests on Y=0. By default the surface is stored in vertex colours and
- * normals, which a GLB keeps. shader: true gives a light mesh with live detail. */
+ * lower edge rests on Y=0. By default the surface is stored in vertex colours with
+ * relief normals and a fine fibre map. shader: true gives a light mesh with live detail. */
 export function board({ length = 1, width = .1, thickness = .04, seed = 1, shader = false, ...surface } = {}) {
   checked({ length, width, thickness, seed })
   const settings = checked({ ...timberDefaults, ...surface }), step = shader ? Infinity : clamp(settings.grain / 5, .0005, .0014)
@@ -258,6 +260,7 @@ export function board({ length = 1, width = .1, thickness = .04, seed = 1, shade
     bake(geometry, shell, [length, width, thickness, seed], settings, step)
     material.color.set(0xffffff)
     material.vertexColors = true
+    material.map = fibres(seed)
   }
   geometry.translate(0, width / 2, 0)
   const root = new Group(), mesh = new Mesh(geometry, material)
@@ -267,9 +270,31 @@ export function board({ length = 1, width = .1, thickness = .04, seed = 1, shade
   return { root }
 }
 
+// Sub-millimetre fibres run between the mesh samples. Mirror a small tile so
+// longer boards need no extra pixels. The two cuts use only their own rings.
+function fibres(seed) {
+  const width = 512, height = 256, data = new Uint8Array(width * height * 4)
+  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
+    const x = i / width, y = j + 2.5 * noise(4 * x, j / 60, seed)
+    const thread = noise(x * 13, y * .62, seed + 1), pore = noise(x * 64, y, seed + 2)
+    const fleck = hash(i, j, seed + 3) - .5
+    const tint = Math.min(255, Math.round(232 + 22 * thread + 18 * pore + 34 * fleck - 44 * smooth(.53, .9, -thread)))
+    data.set([tint, tint, tint, 255], (j * width + i) * 4)
+  }
+  data.fill(255, 0, 4) // UV (0, 0) on the ends
+  const map = new DataTexture(data, width, height)
+  map.wrapS = map.wrapT = MirroredRepeatWrapping
+  map.magFilter = LinearFilter
+  map.minFilter = LinearMipmapLinearFilter
+  map.colorSpace = SRGBColorSpace
+  map.generateMipmaps = map.needsUpdate = true
+  return map
+}
+
 // Store the pattern in the vertices, with its relief as tilted normals.
 function bake(geometry, shell, size, settings, detail) {
   const { position, normal } = geometry.attributes, colors = new Uint16Array(position.count * 4), fresh = new Color(FRESH).toArray()
+  const uv = new Float32BufferAttribute(new Float32Array(position.count * 2), 2)
   const p = new Vector3(), n = new Vector3(), q = new Vector3(), step = detail / 2
   for (let i = 0; i < position.count; i++) {
     p.fromBufferAttribute(position, i)
@@ -277,11 +302,17 @@ function bake(geometry, shell, size, settings, detail) {
     const options = { fresh, end: i >= shell, detail }
     const relief = (axis, by) => timberAt(q.copy(p).addScaledVector(axis, by).toArray(), size, settings, options).relief
     const { color } = timberAt(p.toArray(), size, settings, options)
+    if (!options.end) {
+      uv.setXY(i, p.x / .36, (p.y + .6 * p.z + .002 * noise(p.x * 4, p.y * 12, size[3])) / .11)
+      // Compensate for the mean absorption of the fibre map.
+      for (let c = 0; c < 3; c++) color[c] = Math.min(1, color[c] * 1.26)
+    }
     colors.set([...color, 1].map(c => Math.round(c * 65535)), i * 4)
     const axes = i < shell ? [new Vector3(1, 0, 0), new Vector3(0, -n.z, n.y)] : [new Vector3(0, 1, 0), new Vector3(0, 0, 1)]
-    for (const axis of axes) n.addScaledVector(axis, (relief(axis, -step) - relief(axis, step)) / detail)
+    for (const axis of axes) n.addScaledVector(axis, 2 * (relief(axis, -step) - relief(axis, step)) / detail)
     n.normalize()
     normal.setXYZ(i, n.x, n.y, n.z)
   }
+  geometry.setAttribute('uv', uv)
   geometry.setAttribute('color', new Uint16BufferAttribute(colors, 4, true))
 }
