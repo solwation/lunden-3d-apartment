@@ -23,7 +23,7 @@ public sealed class AccountBridgeTests
 
     static string Node(string script)
     {
-        var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, RedirectStandardOutput = true };
+        var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.UTF8 };
         foreach (string a in new[] { "--input-type=module", "-e", script }) info.ArgumentList.Add(a);
         using var js = Process.Start(info)!;
         string text = js.StandardOutput.ReadToEnd();
@@ -116,7 +116,7 @@ public sealed class AccountBridgeTests
         reservation.Start();
         int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
         reservation.Stop();
-        var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+        var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.UTF8 };
         info.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
         info.ArgumentList.Add("cloudflare/dev.mjs");
         info.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
