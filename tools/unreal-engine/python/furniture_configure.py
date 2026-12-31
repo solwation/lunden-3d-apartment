@@ -17,7 +17,7 @@ import unreal as u
 import build_network as network
 from build_network_peers import local_value, split, string_eq
 import configure_view as view
-from furniture_edit_graph import K, ME, S, remote
+from furniture_edit_graph import K, ME, S, remote, shown
 from furniture_preview import both, either, negate, trace, vector
 import player_parts as pp
 
@@ -146,7 +146,7 @@ def build(bp):
     mesh = g.item(g.get("FabricSlotMeshes"), i)
     g.branch(valid(g, mesh))
     assign(g, "Bare", False)
-    g.branch(negate(g, g.get("bHidden", "/Script/Engine.Actor", g.pure("ActorComponent:GetOwner", target=mesh))))
+    g.branch(shown(g, g.pure("ActorComponent:GetOwner", target=mesh)))
     g.ret(Worn=True)
     g.fork(done, 700).ret(Worn=bare)
 
@@ -381,7 +381,7 @@ def build(bp):
     clear(g, "ConfigActors")
     moved = g.branch(g.op("GreaterEqual_IntInt", A=g.get("ConfigPiece"), B=0))
     part, _, own = g.loop(remote(g, g.item(g.get("Receivers"), g.get("ConfigPiece")), "FurnitureParts"))
-    g.branch(negate(g, g.get("bHidden", "/Script/Engine.Actor", part)))
+    g.branch(shown(g, part))
     append(g, "ConfigActors", part)
     # what has no receiver (a curtain, a towel) is the cloth itself; of the curtain's two sets only the drawn one is seen
     g = g.fork(moved, 900)
@@ -389,7 +389,7 @@ def build(bp):
     g.branch(g.pure(ARRAY + "Array_Contains", TargetArray=g.get("ConfigRows"), ItemToFind=of))
     mesh = g.item(g.get("FabricSlotMeshes"), i)
     g.branch(valid(g, mesh))
-    g.branch(negate(g, g.get("bHidden", "/Script/Engine.Actor", g.pure("ActorComponent:GetOwner", target=mesh))))
+    g.branch(shown(g, g.pure("ActorComponent:GetOwner", target=mesh)))
     g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("ConfigActors"), NewItem=g.pure("ActorComponent:GetOwner", target=mesh))
     g = g.fork(own, 1300)
     merge = g.g.add_branch_node()

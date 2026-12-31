@@ -22,7 +22,7 @@ import unreal as u
 
 import build_network as network
 from build_network_peers import local_value, split, string_eq
-from furniture_edit_graph import ME, K, S, remote
+from furniture_edit_graph import ME, K, S, remote, shown
 import player_parts as pp
 import storage_view
 
@@ -141,7 +141,7 @@ def heap(bp):
     frame = g.op("MakeTransform", Location=at, Rotation=turn, Scale=g.op("MakeVector", X=n[7], Y=n[7], Z=n[7]))
     piece, _, _ = g.loop(g.get("FurnitureParts"))
     g.branch(g.pure(K + "IsValid", Object=piece))
-    g.branch(negated(g, g.get("bHidden", "/Script/Engine.Actor", piece)))  # (an unchosen variant's parts)
+    g.branch(shown(g, piece))  # (an unchosen variant's parts)
     found, _, _ = g.loop(g.pure("Actor:K2_GetComponentsByClass", target=piece, ComponentClass=MESH))
     source = g.cast(found, ["CastToActorComponent"], u.ActorComponent.static_class(), u.StaticMeshComponent.static_class())
     g.branch(g.pure("SceneComponent:IsVisible", target=source))

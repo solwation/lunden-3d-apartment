@@ -35,6 +35,14 @@ MESSAGES = {
 }
 
 
+def shown(g, actor):
+    """Is another actor shown? An Actor graph's own bHidden getter always means self (build_curtains.py lamp_visibility)."""
+    import build_curtains
+    if not pp.ASSETS.does_asset_exist(build_curtains.VISIBILITY):  # (a first import: build_curtains.py stamps it later)
+        build_curtains.lamp_visibility("")
+    return g.pure(pp.class_path(build_curtains.VISIBILITY) + ":IsLampVisible", result="Visible", Lamp=actor)
+
+
 def remote(g, target, name):
     """`name` of the receiver `target`, through its PieceState call (stepped into the chain here)."""
     return pp.out(g.node_of(ME + "PieceState", target=target), "Its" + name)

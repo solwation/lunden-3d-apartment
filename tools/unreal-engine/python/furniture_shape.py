@@ -74,15 +74,24 @@ def numbers(g, name, data, field):
     return local_value(g, name, pp.array(pp.REAL), g.get("ShapeNumbers"))
 
 
+def times(g, index, size):
+    """index * size; a promotable operator takes no two literals."""
+    return index * size if isinstance(index, int) else g.op("Multiply_IntInt", A=index, B=size)
+
+
+def plus(g, first, k):
+    return first + k if isinstance(first, int) else g.op("Add_IntInt", A=first, B=k) if k else first
+
+
 def entry(g, values, index, field):
     """The numbers of entry `index`."""
     size = FIELDS[field]
-    first = g.op("Multiply_IntInt", A=index, B=size)
-    return [g.item(values, g.op("Add_IntInt", A=first, B=k) if k else first) for k in range(size)]
+    first = times(g, index, size)
+    return [g.item(values, plus(g, first, k)) for k in range(size)]
 
 
 def has(g, values, index, field):
-    return g.op("Greater_IntInt", A=length(g, values), B=g.op("Multiply_IntInt", A=index, B=FIELDS[field]))
+    return g.op("Greater_IntInt", A=length(g, values), B=times(g, index, FIELDS[field]))
 
 
 def add(g, a, b):
