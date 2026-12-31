@@ -501,7 +501,7 @@ Tests: `node --test tools/catlifetest.mjs`; browser `tools/catlife2125browser.cj
   rotated into plan axes by `DAY.planNorth`. The wall clock in the kitchen (centred on the wall between the hall and the Badrum door, over the calendar) opens a strip at the bottom
   (`reading` mode, so no walking, but looking works): hold A D / ← → / ⏪ ⏩ to spool, Space / ⏸ pause. The
   date is picked on the cat calendar under the clock (`src/calendar.js`, `CALENDAR`): E opens
-  #cal-panel, A D / ← → / ◀ ▶ months, W S / ↑ ↓ days (held keys repeat; a key already held while walking up is ignored), or click a day. The neighbours' windows are one instanced additive mesh with a
+  #cal-panel, A D / ← → / ◀ ▶ months, W S / ↑ ↓ days (held keys repeat; a key already held while walking up is ignored), or click a day; "Idag" / N (#3471) sets the date and the time back to now as the clock's "Nu" (`tools/calendartoday3471browser.cjs`). The neighbours' windows are one instanced additive mesh with a
   random evening/morning routine per window (`buildWindowLights` in surroundings.js).
 - Trees (#130): big old trees with several crown lobes by the school (`SITE.bigTrees`), slim young maples along our
   pavement (`treeAreas` `young`), a shrub row (`SITE.shrubs`); all lobes are one instanced mesh coloured by the season.

@@ -96,7 +96,7 @@ export class CatCalendar {
 
   /** Redraw when the page or the chosen date changed (cheap check; call every frame). */
   update() {
-    if (`${this.day.year}-${this.day.month}-${this.day.date}` !== this.shown) this.draw();
+    if (`${this.day.year}-${this.day.month}-${this.day.date}` !== this.shown) { this.draw(); this.onTurn?.(); }
   }
 
   /** The page shown is always the chosen date's month. */
@@ -143,11 +143,13 @@ export class CatCalendar {
 /** The strip (#cal-panel): ◀ month ▶, a grid of day buttons, ×. A D / ← → month, W S / ↑ ↓ day. */
 export class CalendarPanel {
   constructor(cal, el) {
-    Object.assign(this, { cal, day: cal.day, el, onChange: () => {} }); // onChange: we set the date (#1774, src/timesync.js)
+    Object.assign(this, { cal, day: cal.day, el, onChange: () => {}, onToday: () => {} }); // onChange: we set the date (#1774, src/timesync.js); onToday: back to the real date and time (#3471)
+    cal.onTurn = () => { if (this.open) this.render(); }; // the date changed elsewhere: the room's clock, midnight
     this.titleEl = el.querySelector('.title');
     this.gridEl = el.querySelector('.days');
     el.querySelector('[data-act=prev]').addEventListener('click', () => this.page(-1));
     el.querySelector('[data-act=next]').addEventListener('click', () => this.page(1));
+    el.querySelector('[data-act=today]')?.addEventListener('click', () => this.today());
   }
 
   get open() { return !this.el.hidden; }
@@ -165,6 +167,14 @@ export class CalendarPanel {
     sfx.paper(this.cal.object.position);
   }
 
+  /** #3471 "Idag": the date and the time back to now, as the clock's "Nu" (main.js: ClockPanel.toNow, also in a shared room). */
+  today() {
+    this.onToday();
+    this.cal.draw();
+    this.render();
+    sfx.paper(this.cal.object.position);
+  }
+
   /** Set the day cycle's date to day `d` of the page shown. */
   choose(d) {
     this.day.date = d;
@@ -173,11 +183,12 @@ export class CalendarPanel {
     this.render();
   }
 
-  /** Keyboard while open: A D / ← → months, W S / ↑ ↓ days (#120; held keys repeat). Returns true when used. */
+  /** Keyboard while open: A D / ← → months, W S / ↑ ↓ days (#120; held keys repeat), N today (as the clock's N). Returns true when used. */
   key(code, down) {
     code = { KeyA: 'ArrowLeft', KeyD: 'ArrowRight', KeyW: 'ArrowUp', KeyS: 'ArrowDown' }[code] ?? code;
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(code)) return false;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyN'].includes(code)) return false;
     if (!down) return true;
+    if (code === 'KeyN') { this.today(); return true; }
     if (code === 'ArrowLeft' || code === 'ArrowRight') this.page(code === 'ArrowLeft' ? -1 : 1);
     else {
       this.day.addDays(code === 'ArrowUp' ? 1 : -1);

@@ -3501,6 +3501,7 @@ const timeSync = new TimeSync({ day, net: { ready: () => ghosts.connected, send:
 ghosts.onTime = (m, who) => timeSync.receive(m, who);
 clockPanel.onChange = (kind) => timeSync.local(kind);
 calPanel.onChange = () => timeSync.local();
+calPanel.onToday = realNow; // #3471
 const bouleSync = new BouleClient(world.boule, ghosts); // #1854: capability/ACK before shared actions
 playroom.billiards.net = { ready: () => ghosts.connected, send: (m) => ghosts.pool(m), id: () => ghosts.me, name: id => id===ghosts.me?ghosts.name():ghosts.others.get(id)?.name }; // #1355/#1495: shared table, wall-screen names
 ghosts.onPool = (m) => playroom.billiards.onNet(m);
