@@ -79,6 +79,8 @@ import { TableSetting } from './tablesetting.js';
 import { BedCare } from './bedcare.js';
 import { HallCare } from './hallcare.js';
 import { Rearrange } from './rearrange.js';
+import { StorageView } from './storageview.js';
+import { StoragePile } from './storagepile.js';
 import { Player, inPoly, crosses } from './player.js';
 import { waterYAt, riverAt, riverPath, deckAt } from './riverbridge.js';
 import { Fall } from './fall.js';
@@ -2917,12 +2919,25 @@ const rearrange = new Rearrange({ scene, camera, world, player, life, marks, mat
   busy: () => (heldItem() ? 'Lägg ifrån dig det du håller först.' : rest.active ? 'Res dig först.' : drawing.active ? 'Avsluta teckningen först.' : !world.furnitureOn ? 'Visa möblerna med F först.' : ''),
   changed: (changes) => {
     if (rest.active && changes.some(({ p }) => p.object === rest.target?.pickable)) standUp();
+    quietStored();
     shadowState.hold = 1.5;
     lights.wash.relocate(new Set(world.lamps.flatMap((s) => s.lamp?.room.lamps ?? [])));
     document.dispatchEvent(new Event('furniture-moved'));
   },
   status: (text) => { document.getElementById('rearrange-status').textContent = text; },
 });
+/** #3481: nothing in Förrådet plays, talks or glows on. */
+function quietStored() {
+  const away = (o) => { for (; o; o = o.parent) if (world.furniture.movable.some((p) => p.stored && p.object === o)) return true; return false; };
+  for (const t of world.furnitureTargets) {
+    const gone = away(t.pickable);
+    if (t.kind === 'speaker') sonos.setAway(t, gone);
+    if (!gone) continue;
+    if ((t.kind === 'tv' || t.kind === 'pc') && t.isOpen) t.toggle();
+    if (t.kind === 'laptop') t.laptop.set(false);
+    if (t.kind === 'nest') nests.hush();
+  }
+}
 // the Christmas tree (#571): up 1 Dec – 6 Jan by the game's date; what it stands on is hidden for the time being
 const christmas = new ChristmasSeason({ rearrange, lights,
   changed: (gone) => {
@@ -2976,16 +2991,32 @@ const adminReports = new AdminReports({ help: () => chat?.help ?? '', form: docu
   password: document.getElementById('admin-password'), login: document.getElementById('admin-signin'), cancel: document.getElementById('admin-cancel'),
   changed: on => { rearrange.unlocked = on; if (!on) rearrange.enable(false); editUI(); },
 });
+// Förrådet (#3481): the view over what is put away, and the heap in the basement
+const storageView = new StorageView({ el: document.getElementById('storage-view'), renderer, pieces: () => rearrange.storedPieces(), close: () => showStorage(false),
+  pick: (piece) => { if (rearrange.take(piece)) showStorage(false); editUI(); } });
+garage.pile = new StoragePile({ garage, renderer, lowMemory, pieces: () => rearrange.storedPieces() });
+function showStorage(show, byKey = 'button') {
+  if (show === storageView.open || (show && (!rearrange.enabled || reading || drawing.active || rearrange.saving))) return;
+  if (show) rearrange.cancel();
+  reading = show; player.keys.clear(); touch.analog.x = touch.analog.y = 0;
+  if (show && locked) { binderFreed = true; document.exitPointerLock(); }
+  storageView.show(show);
+  if (!show && binderFreed) { binderFreed = false; if (byKey === 'Escape') { overlay.hidden = true; armEl.hidden = false; } else canvas.requestPointerLock()?.catch(() => { armEl.hidden = false; }); }
+  renderRearrangeHUD();
+}
+async function storePiece(piece = rearrange.selected?.piece ?? rearrange.target?.piece) { const saved = rearrange.store(piece); editUI(); await saved; editUI(); }
 const editHelp = document.getElementById('rearrange-help'), editToggle = document.getElementById('rearrange-toggle');
 let editMenuPiece = null, editMenuSurfaceId = null, resetFurnitureRequest = null, editHUDKey = '';
 let chat = null; // the console as a chat (#675, src/chat.js), set up with the ghosts below
 function renderRearrangeHUD() {
-  const p=rearrange.selected?.piece,m=rearrange.materialEdit,v=p?.object.userData.variant,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${v?.choice??''}|${m?.piece.id??''}|${m?.surface.id??''}|${m?.choice??''}|${reading}`;
+  const p=rearrange.selected?.piece,m=rearrange.materialEdit,v=p?.object.userData.variant,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${v?.choice??''}|${m?.piece.id??''}|${m?.surface.id??''}|${m?.choice??''}|${reading}|${rearrange.storedPieces().length}`;
   if(key===editHUDKey)return;editHUDKey=key;
   editHelp.hidden=!rearrange.enabled||reading;
   document.getElementById('rearrange-step').textContent=rearrange.saving?'Sparar möbleringen…':m?`${m.surface.name}: ${materialChoice(m.choice)?.name??'Original'}`:p?`2. Placera ${p.name}`:'1. Välj ett föremål';
   for(const id of ['rearrange-rotate','rearrange-cancel']){const b=document.getElementById(id);b.hidden=!p&&!(m&&id==='rearrange-cancel');b.disabled=rearrange.saving;}
   for(const id of ['rearrange-raise','rearrange-lower']){const b=document.getElementById(id);b.hidden=!p?.pendant;b.disabled=rearrange.saving;} // a pendant's height (#1106)
+  const store=document.getElementById('rearrange-store'),storage=document.getElementById('rearrange-storage'),stored=rearrange.storedPieces().length; // #3481
+  store.hidden=!p||!!p.stored;store.disabled=rearrange.saving;storage.hidden=!!p||!!m;storage.disabled=rearrange.saving;storage.textContent=stored?`Förrådet (${stored})`:'Förrådet';
   document.getElementById('rearrange-cancel').textContent=m?'Avbryt materialval':'Avbryt flytt';
   document.getElementById('rearrange-menu').disabled=rearrange.saving;
   const materialConfirm=document.getElementById('rearrange-material-confirm');materialConfirm.hidden=!m;materialConfirm.disabled=rearrange.saving;
@@ -3249,6 +3280,8 @@ document.getElementById('terminal-confirm-yes').addEventListener('click', async 
 });
 document.getElementById('terminal-cancel-move').addEventListener('click', () => { rearrange.cancel(); rearrange.say('Flytten avbröts.'); editUI(); });
 document.getElementById('rearrange-cancel').addEventListener('click', () => { const wasMaterial = !!rearrange.materialEdit; rearrange.cancel(); if (wasMaterial) editMenuSurfaceId = null; rearrange.say(wasMaterial ? 'Materialvalet avbröts. Välj ett föremål.' : 'Flytten avbröts. Välj ett föremål.'); editUI(); });
+document.getElementById('rearrange-store').addEventListener('click', () => storePiece());
+document.getElementById('rearrange-storage').addEventListener('click', () => showStorage(true));
 document.getElementById('rearrange-rotate').addEventListener('click', () => rearrange.rotate());
 document.getElementById('rearrange-raise').addEventListener('click', () => rearrange.raise(1));
 document.getElementById('rearrange-lower').addEventListener('click', () => rearrange.raise(-1));
@@ -3276,6 +3309,7 @@ document.addEventListener('keydown', (e) => {
   if (adminReports.reportPanel?.open) return; // Native modal owns typing, focus and Escape.
   // Let the masked login's own Enter handler submit, before blocking gameplay keys.
   if (!terminal.hidden && e.target === adminReports.password && e.key === 'Enter') return;
+  if (storageView.open) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat)) { e.preventDefault(); showStorage(false, e.code === 'Escape' ? 'Escape' : 'button'); } e.stopImmediatePropagation(); return; } // #3481
   if (!terminal.hidden) { if (e.code === 'Escape') { e.preventDefault(); exitRearranging(); showTerminal(false, 'Escape'); } e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && rearrange.enabled && !reading) { e.preventDefault(); e.stopImmediatePropagation(); exitRearranging(); if (locked) document.exitPointerLock(); return; }
   // § opens the console everywhere in play (in rearrange mode: its menu); Enter too (#596), but only in plain play, never
@@ -3286,8 +3320,10 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV' && rearrange.enabled && !reading && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (rearrange.selected?.piece ?? rearrange.target?.piece)?.object.userData.variant) { // #1582: same as the shape button
     e.preventDefault(); e.stopImmediatePropagation(); toggleVariant(rearrange.selected?.piece ?? rearrange.target?.piece); return;
   }
-  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
+  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
     e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat && e.code === 'KeyL') storePiece();
+    if (!e.repeat && e.code === 'KeyB') showStorage(true);
     if (e.code === 'PageUp' || e.code === 'PageDown') rearrange.raise(e.code === 'PageUp' ? 1 : -1); // a pendant's height (#1106)
     if (!e.repeat && e.code === 'KeyR') rearrange.rotate();
     if (!e.repeat && e.code === 'Home') requestFurnitureReset(false, rearrange.selected?.piece ?? rearrange.target?.piece);
@@ -4033,6 +4069,7 @@ function step(dt) {
   photoGlow(day.daylight * (1 - 0.5 * weather.overcast), lights.roomLit(1, 'Sovrum 1')); // Miele's photo reads like a lit print (#327)
   stairDayUniforms.uDay.value = dayBlend(day.daylight, weather.overcast, !params0.has('nostairday')); // #2183: daylight through the stairwells' panes
   core.update(dt, player, camera); // the stairwell's doors, the lift, drawn only near (#415)
+  garage.pile.update(camera); // #3481
   garage.update(dt, player, camera, car); // its door (#358), the förråd doors, the tubes' motion sensor, drawn only near (#357)
   if (playroom.inside && !playroom.contains(player.pos.x, player.pos.z)) playroom.setInside(false); // (respawned / resumed elsewhere: the room is undrawn again)
   playroom.setFilm(!!cinema.state?.video, cinema.surface?.aspect); // #1570: the BIO's sconces dim while a film runs; #1619: the curtains follow its picture ratio
@@ -4772,6 +4809,7 @@ const glLostEl = document.getElementById('gl-lost');
 onTap(document.getElementById('gl-lost-reload'), glReload);
 reloadOnContextRestore(renderer.domElement, glReload, () => { glLostEl.hidden = false; });
 if (resumeOk && (resumed.mode || resumed.playerSnapshot) && resumed.world) loadWorld(keepApp, resumed.world); // mid-visit only: the game's clock too (a new visit: real time, #143)
+quietStored(); // (a TV that was on before the reload, now in Förrådet)
 if (resumeOk && resumed.mode) continueAfterReload(resumed);
 // &life (#365): the life simulator's developer scenario — a cleared worktop, a few test things, never saved (life.js)
 if (lifeDev()) devScenario({ life, world, holdables, cups, things, milk, fish, fries, fruit, airFryer, beer, cat, day, player, camera, at: !!at, timeGiven: params0.has('time'), keepOpen: params0.has('open') });
@@ -4781,7 +4819,7 @@ hideLoading();
 // #1626: which panel covers the game, so a report's 10 fps (LOW_MEMORY.coveredFrameMs) names its cause; null while playing
 const openPanel = () => !overlay.hidden ? 'menu' : !reading ? (lowMemory && portraitCover.matches ? 'portrait' : null)
   : !noteEl.hidden ? 'note' : !terminal.hidden ? 'terminal' : !tasks.modalEl.hidden ? 'tasks' : !binderEl.hidden ? 'binder'
-  : clockPanel.open ? 'clock' : sonos.open ? 'sonos' : calPanel.open ? 'calendar' : blindPanel.open ? 'blind' : book.reading ? 'book'
+  : storageView.open ? 'storage' : clockPanel.open ? 'clock' : sonos.open ? 'sonos' : calPanel.open ? 'calendar' : blindPanel.open ? 'blind' : book.reading ? 'book'
   : viewing ? 'poster' : isAvatarCustomizerOpen() ? 'avatar' : cinema.open || computerHub.open || tvMedia.open ? 'video' : 'other';
 crashlog.attach({ renderer, bufferBytes, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
 // handle for tests/debugging (tools/touchtest.html, tools/perfcount.html)

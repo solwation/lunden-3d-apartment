@@ -976,6 +976,20 @@
     #rearrange-help { position: fixed; top: calc(112px + var(--st)); left: calc(16px + var(--sl)); width: min(360px, calc(100vw - 32px - var(--sl) - var(--sr))); box-sizing: border-box; padding: 12px; background: #172322e8; color: #fff; border: 1px solid #809488; border-radius: 10px; font: 13px/1.4 system-ui; }
     #rearrange-help strong { display: block; margin-bottom: 4px; font-size: 15px; }
     #rearrange-status { display: block; opacity: .85; }
+    /* #3481: Förrådet, the whole screen */
+    #storage-view { position: fixed; inset: 0; z-index: 46; display: flex; flex-direction: column; box-sizing: border-box; padding: calc(16px + var(--st)) calc(20px + var(--sr)) var(--sb) calc(20px + var(--sl)); background: #f1ede5; color: #26312d; font: 15px/1.4 system-ui, sans-serif; }
+    #storage-view[hidden] { display: none; }
+    #storage-view header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    #storage-view h1 { margin: 0; font-size: 26px; }
+    #storage-view header p { margin: 2px 0 12px; min-height: 1.4em; opacity: .8; }
+    #storage-view .dialog-close { position: static; }
+    .storage-empty { max-width: 46ch; font-size: 16px; }
+    .storage-grid { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); grid-auto-rows: max-content; gap: 12px; padding: 4px 4px 24px; }
+    .storage-grid button { display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 8px 10px 10px; border: 1px solid #cfc7b8; border-radius: 10px; background: #fffdf8; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+    .storage-grid button:hover { border-color: #4c6857; } .storage-grid button:focus-visible { outline: 3px solid #4c6857; outline-offset: 1px; }
+    .storage-picture { aspect-ratio: 1; display: block; } .storage-picture canvas { display: block; width: 100%; height: 100%; }
+    .storage-grid small { opacity: .7; } .storage-grid b { overflow-wrap: anywhere; hyphens: auto; min-width: 0; }
+    @media (max-height: 460px) { #storage-view h1 { font-size: 20px; } #storage-view header p { margin-bottom: 6px; } .storage-grid { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; } }
     .rearrange-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     #rearrange-help button { min-height: 40px; padding: 8px 12px; touch-action: manipulation; }
     #rearrange-help button:disabled { opacity: .45; cursor: default; }
@@ -1450,6 +1464,11 @@
         <ol id="lb-dialog-list" class="lb"></ol>
       </div>
     </div>
+  </div>
+  <div id="storage-view" hidden role="dialog" aria-modal="true" aria-labelledby="storage-title">
+    <header><div><h1 id="storage-title">Förrådet</h1><p class="storage-count"></p></div><button type="button" class="dialog-close" aria-label="Stäng">×</button></header>
+    <p class="storage-empty" hidden>Förrådet är tomt. Välj en möbel eller en tavla i möbleringsläget och tryck på Till Förrådet. Det du ställer undan ligger också i en hög i vårt förråd i källaren.</p>
+    <div class="storage-grid"></div>
   </div>
   <div id="medal-dialog" hidden role="dialog" aria-label="Medaljer">
     <div class="card dialog-card">
@@ -1987,8 +2006,8 @@
     <button id="terminal-btn" aria-label="Öppna konsolen">&gt;_</button>
     <div id="rearrange-help" hidden role="region" aria-label="Möblera om"><strong id="rearrange-step">1. Välj ett föremål</strong><span id="rearrange-status" aria-live="polite"></span>
       <div class="rearrange-actions"><button id="rearrange-rotate" data-key="R" title="Vrid" hidden>Vrid</button><button id="rearrange-raise" data-key="PgUp" type="button" title="Höj" hidden>Höj</button><button id="rearrange-lower" data-key="PgDn" type="button" title="Sänk" hidden>Sänk</button><button id="rearrange-variant" data-key="V" type="button" hidden>Gör till hörnskrivbord</button><button id="rearrange-material-confirm" data-key="E" type="button" hidden>Bekräfta material</button>
-        <button id="rearrange-cancel" data-key="X" hidden>Avbryt flytt</button><button id="rearrange-menu" data-key="§">Meny</button><button id="rearrange-finish" data-key="Esc" class="primary">Klart</button></div>
-      <small class="keyboard-hint">E: välj / placera · R: vrid · hjul / PgUp / PgDn: taklampans höjd · X: avbryt · §: meny · Esc: klart<span id="rearrange-variant-hint" hidden> · V: byt form</span></small>
+        <button id="rearrange-cancel" data-key="X" hidden>Avbryt flytt</button><button id="rearrange-store" data-key="L" type="button" hidden>Till Förrådet</button><button id="rearrange-storage" data-key="B" type="button">Förrådet</button><button id="rearrange-menu" data-key="§">Meny</button><button id="rearrange-finish" data-key="Esc" class="primary">Klart</button></div>
+      <small class="keyboard-hint">E: välj / placera · R: vrid · hjul / PgUp / PgDn: taklampans höjd · X: avbryt · L: till Förrådet · B: öppna Förrådet · §: meny · Esc: klart<span id="rearrange-variant-hint" hidden> · V: byt form</span></small>
     </div>
     <div id="crosshair"></div>
     <div id="badges" aria-live="polite"></div>

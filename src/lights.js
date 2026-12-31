@@ -736,7 +736,7 @@ export class Lights {
     const on = new Set(), cands = [];
     // small lamps hidden with the furniture (F) give no light
     // a shaded lamp (#2191) is lit by the wash alone: a point light would throw its light evenly round, with a seam where it took over
-    for (const R of this.rooms.values()) if (R.on) for (const lamp of R.lamps) { on.add(lamp); if (lamp.level === level && !lamp.shade) cands.push([lamp, 1, R.name]); }
+    for (const R of this.rooms.values()) if (R.on) for (const lamp of R.lamps) { if (lamp.away) continue; on.add(lamp); if (lamp.level === level && !lamp.shade) cands.push([lamp, 1, R.name]); }
     for (const f of this.floorLamps) {
       if (f.k <= 0.001 || !shown(f)) continue;
       for (const lamp of f.room.lamps) { on.add(lamp); if (lamp.level === level && !lamp.shade) cands.push([lamp, f.k, this.lampRoom(lamp)]); }

@@ -11,7 +11,7 @@ import { inPoly, crosses } from './player.js';
 
 // #465: preview locally; only confirmed, revision-checked moves enter the shared arrangement.
 const CACHE = 'lunden.furniture.layout', UNLOCK = 'lunden.furniture.unlocked';
-const NAMES = { tillydesk: 'datorsekretären', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen' };
+const NAMES = { tillydesk: 'datorsekretären', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen', coatrack: 'klädhängaren', shoerack: 'skohyllan', dani: 'lampan', nordkisa: 'sängbordet', hookrail: 'krokarna', towelhooks: 'handdukskrokarna', nordli: 'byrån', klk: 'klädkammarens inredning', cleaning: 'städsakerna', alex: 'skrivbordet', vanity: 'sminkbordet', smastad: 'garderoben' };
 const crossesLevels = (piece) => ['pictures', 'painting', 'kposters'].includes(piece.item.type);
 // Floors have disjoint height intervals; the saved world transform identifies the storey.
 const levelAt = (y) => LEVELS.findIndex(l => y > l.floor && y < l.floor + l.ceiling);
@@ -71,12 +71,14 @@ export class Rearrange extends FurnitureGroups {
       (inside(s, center) || (Math.abs(at.y - b.min.y) < REARRANGE.supportGap && inside(s, at))))
       .sort((a, b2) => Math.abs(b.min.y - a.max.y) - Math.abs(b.min.y - b2.max.y))[0];
   }
-  begin(piece) {
-    if (!this.enabled || this.saving || this.busy() || !piece || piece.materialOnly || !shown(piece.object)) return false;
-    this.cancel(); this.scene.updateMatrixWorld(true);
-    const group = this.groupFor(piece), original = piece.object.matrixWorld.clone();
-    const loose = [...new Set(group.flatMap((p) => this.looseOn(p)))];
-    this.selected = { piece, group, original, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
+  begin(piece, fromStore = false) {
+    if (!this.enabled || this.saving || this.busy() || !piece || piece.materialOnly || (fromStore ? !piece.stored : !shown(piece.object))) return false;
+    this.cancel();
+    if (fromStore) this.setAway(piece, false); // seen while its preview is made; what stands in its old place is not its own
+    this.scene.updateMatrixWorld(true);
+    const group = fromStore ? [piece] : this.groupFor(piece), original = piece.object.matrixWorld.clone();
+    const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p)))];
+    this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
     this.turn = 0; this.lift = 0; this.valid = false; this.ghost.clear();
     const inverse = original.clone().invert();
     for (const root of [...group.map((p) => p.object), ...loose.map((h) => h.model)]) {
@@ -103,6 +105,7 @@ export class Rearrange extends FurnitureGroups {
     }
     if (this.selected) {
       for (const p of this.selected.group) { p.object.visible = true; delete p.object.userData.rugPreviewSupport; }
+      if (this.selected.fromStore) this.setAway(this.selected.piece, true); // back to Förrådet
       for (const h of this.selected.loose) h.model.visible = true;
     }
     this.selected = null; this.ghost.visible = false; this.ghost.clear(); this.valid = false;
@@ -229,7 +232,7 @@ export class Rearrange extends FurnitureGroups {
       return body;
     }
     const next = structuredClone(this.state); next.revision++;
-    for (const p of moves) next.pieces[p.id] = { pos: p.pos, quat: p.quat, revision: next.revision };
+    for (const p of moves) next.pieces[p.id] = { pos: p.pos, quat: p.quat, revision: next.revision, ...(p.stored ? { stored: true } : {}) };
     for (const m of extra.materials ?? []) { next.materials ??= {}; next.materials[m.id] = { ...next.materials[m.id], [m.surface]: { choice: m.choice, revision: next.revision } }; }
     return next;
   }
@@ -331,6 +334,56 @@ export class Rearrange extends FurnitureGroups {
     } catch (e) {
       this.saving = false; this.cancel(); this.say(e.message || 'Kunde inte spara flytten.'); await this.sync(); return false;
     }
+  }
+  // --- Förrådet (#3481): pieces put away. In the shared layout they are ordinary entries with `stored: true` and the pose
+  // where they last stood, so an older page simply still shows them. Away = hidden like what the Christmas tree hides
+  // (`seasonHidden`): no collision, no target, no light, no support.
+  /** What is in Förrådet, the last one put there first. A Christmas tree out of season is not listed. */
+  storedPieces() {
+    return this.pieces.filter((p) => p.stored && !(p === this.overlay?.tree && !this.overlay.active)).sort((a, b) => b.revision - a.revision || a.name.localeCompare(b.name, 'sv'));
+  }
+  setAway(p, away) {
+    const there = !away && (p !== this.overlay?.tree || this.overlay.active !== false);
+    p.object.visible = there;
+    if (there) delete p.object.userData.seasonHidden; else p.object.userData.seasonHidden = true;
+    p.pendant?.setAway?.(away); // a ceiling lamp's light goes with it
+  }
+  /** Put a piece away, with the pieces standing on it. Loose things on it land on what is under them. */
+  async store(piece = this.selected?.piece ?? this.target?.piece) {
+    if (!this.enabled || !piece || piece.materialOnly || piece.stored || this.saving || this.busy()) return false;
+    this.cancel();
+    if (!shown(piece.object)) return false;
+    this.scene.updateMatrixWorld(true);
+    if (this.deskOccupied(piece)) return false;
+    const group = this.groupFor(piece), moves = group.map((p) => ({ id: p.id, base: p.revision, ...poseOf(p.object.matrixWorld), stored: true }));
+    this.saving = true;
+    try {
+      const next = await this.write(moves);
+      if (!moves.every((m) => next.pieces[m.id]?.stored)) throw Error('Servern stöder inte Förrådet ännu. Försök igen senare.');
+      this.saving = false; this.pending = null; this.apply(next);
+      this.say(`${piece.name[0].toUpperCase()}${piece.name.slice(1)}${group.length > 1 ? ` och ${group.length - 1} till` : ''} ligger nu i Förrådet.`); return true;
+    } catch (e) { this.saving = false; this.cancel(); this.say(e.message || 'Kunde inte spara.'); await this.sync(); return false; }
+  }
+  /** Take a piece out: it is in hand with the same rules as a move. Cancelled, it stays in Förrådet. */
+  take(piece) {
+    if (!piece?.stored || !this.begin(piece, true)) return false;
+    this.say(piece.level === this.player.level || crossesLevels(piece) ? `Sikta där ${piece.name} ska stå och placera.` : `Gå till våningen där ${piece.name} hör hemma (${LEVELS[piece.level].name}) och placera.`);
+    return true;
+  }
+  /** Loose things on a piece being put away: straight down on the nearest surface under them, else the floor. */
+  dropLoose(p, loose) {
+    if (!loose.length) return;
+    const surfaces = this.pieces.filter((q) => !q.stored && q.level === p.level && shown(q.object)).flatMap((q) => this.supports(q));
+    const restoring = this.restoringWorldItems; this.restoringWorldItems = false; // a restored thing on a table that is gone falls too
+    p.dropped = new Map();
+    for (const h of loose) {
+      const b = physicalBounds(h.model), c = b.getCenter(new V());
+      if (b.isEmpty()) continue;
+      const top = Math.max(LEVELS[p.level].floor + rugLift(p.level, c.x, c.z), ...surfaces.filter((s) => c.x >= s.min.x && c.x <= s.max.x && c.z >= s.min.z && c.z <= s.max.z && s.max.y < b.min.y + REARRANGE.supportGap).map((s) => s.max.y));
+      const dy = top + 0.001 - b.min.y;
+      if (dy < 0) { this.carry(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); }
+    }
+    this.restoringWorldItems = restoring;
   }
   carry(h, delta) {
     if (this.restoringWorldItems && h.lifeItem) return; // already-restored world coordinates are not a new furniture move
@@ -472,18 +525,27 @@ export class Rearrange extends FurnitureGroups {
       const next = state.pieces[p.id];
       if (!next || !Number.isInteger(next.revision) || next.revision <= p.revision || !Array.isArray(next.pos) || next.pos.length !== 3 || !next.pos.every(Number.isFinite) || !Array.isArray(next.quat) || next.quat.length !== 4 || !next.quat.every(Number.isFinite)) continue;
       const matrix = matrixOf(next), delta = matrix.clone().multiply(p.object.matrixWorld.clone().invert());
-      changes.push({ p, next, matrix, delta, loose: this.looseOn(p) });
+      // out of Förrådet: only what belongs on it and was never touched comes along, from where it fell
+      const back = p.stored ? [...(p.dropped ?? [])].filter(([h]) => !h.placed && !h.held && !h.broken && !h.item) : [];
+      changes.push({ p, next, matrix, delta, back, loose: p.stored ? back.map(([h]) => h) : this.looseOn(p) });
     }
     const carried = new Set();
-    for (const { p, next, matrix, delta, loose } of changes) {
+    const away = [];
+    for (const { p, next, matrix, delta, loose, back } of changes) {
+      for (const [h, dy] of back) this.carry(h, new M().makeTranslation(0, -dy, 0));
+      if (p.stored && !next.stored) { p.dropped = null; this.setAway(p, false); }
       for (const h of loose) if (!carried.has(h)) { this.carry(h, delta); carried.add(h); }
       this.placePiece(p, matrix); p.revision = next.revision;
+      if (next.stored && !p.stored) away.push([p, loose]);
+      p.stored = next.stored === true;
       if (crossesLevels(p)) {
         const level = levelAt(next.pos[1]);
         if (level >= 0) { p.level = level; p.object.userData.level = level; }
       }
       if (p.item.type === 'rug') { p.item.x = next.pos[0]; p.item.z = next.pos[2]; p.item.rot = THREE.MathUtils.radToDeg(new THREE.Euler().setFromQuaternion(new Q(...next.quat), 'YXZ').y) - 180; }
     }
+    if (away.length) { this.scene.updateMatrixWorld(true); const fallen = new Set(); for (const [p, loose] of away) { this.dropLoose(p, loose.filter((h) => !fallen.has(h))); for (const h of loose) fallen.add(h); } }
+    for (const [p] of away) this.setAway(p, true);
     // Older clients placed the TV partly inside the bench. All clients repair that old pose
     // on load; the next confirmed move writes the corrected pose through the usual revision check.
     for (const p of this.pieces.filter(p => p.item.type === 'tv' && p.item.mount !== 'wall')) {
@@ -531,6 +593,7 @@ export class Rearrange extends FurnitureGroups {
     }
     for (const surface of f.surfaces) surface.userData.surface = new THREE.Box3().setFromObject(surface).max.y;
     this.world.refreshFurniture();
+    for (const p of this.pieces) if (p.stored && p !== this.selected?.piece) p.object.visible = false; // (F's own switch shows every loose thing)
   }
   async sync() {
     if (!this.url || this.pulling || this.saving) return;

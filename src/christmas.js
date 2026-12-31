@@ -106,9 +106,10 @@ export class ChristmasSeason {
       this.rearrange.cancel(); // the season ended under a tree being moved: drop the move
     }
     this.active = on;
-    const o = this.tree.object;
-    o.visible = on; o.userData.seasonHidden = !on;
-    this.lamp?.set(on); // lit whenever it stands (E switches it off and on again)
+    this.reveal();
+    const o = this.tree.object, there = on && !this.tree.stored; // (#3481: a tree in Förrådet stays there)
+    o.visible = there; o.userData.seasonHidden = !there;
+    this.lamp?.set(there); // lit whenever it stands (E switches it off and on again)
     this.recompute();
   }
 
@@ -127,7 +128,7 @@ export class ChristmasSeason {
     this.dirty = false;
     this.reveal();
     const R = this.rearrange, gone = [];
-    if (this.active && R.world.furnitureOn) {
+    if (this.active && !this.tree.stored && R.world.furnitureOn) {
       R.scene.updateMatrixWorld(true);
       const { pieces, loose } = christmasCoverage(R, this.tree);
       for (const p of pieces) { this.list.push({ object: p.object, was: p.object.visible }); gone.push(p); }

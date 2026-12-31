@@ -2883,3 +2883,20 @@ chase camera, spots, catalogue). Real app: `tools/browsertest.sh node tools/scoo
 draw calls with / without the batch, the screwdriver from the cabinet and hold-to-tune incl. pause, untuned cap and tuned speed on Sankt
 Lars väg, kerb hop, a test-launched big flight with slow motion and the chase camera and its return; images in
 `docs/verification/2229/`).
+
+## Förrådet (#3481)
+
+In Möblera om any piece can be put away: **Till Förrådet** (L) for the piece aimed at or held, **Förrådet (n)** (B) for the full-screen
+view of what is there. A press on a thing takes it in hand as an ordinary move; cancelled, it is still in Förrådet.
+
+- State: a piece's saved pose may carry `stored: true` (`cloudflare/layout.js`); the next move without it takes the piece out, and
+  "Återställ allt" empties it. The pose is where it stood, so an older client simply shows it there.
+- `rearrange.js`: `store`, `take`, `storedPieces`, `setAway`. A group (the TV on its bench) goes together; small loose things fall to
+  what is under them. A stored piece has `userData.seasonHidden`: no collision, target, seat, surface or light anchor. A pendant's
+  lamps get `away` (lights.js); `quietStored` in main.js turns off TVs, computers, laptops and speakers. The Christmas tree stays
+  away in December too. A floor piece can only be placed on its own floor, like any move; the message says which.
+- `storageview.js`: the view; `pieceproxy.js` draws each picture from the piece's own meshes, one a frame, kept until the piece changes.
+- `storagepile.js`: the heap in our cage in the basement (`STORAGE_PILE`). Built when somebody is near, one piece a frame, into one
+  vertex-coloured mesh in the cage's material (plus a mesh for each picture), simplified to a triangle budget. Poses follow from the
+  piece ids and the order they were put away, so everyone sees the same heap. No targets; it blocks the way one metre inside the door.
+- Check: `node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap]` and `cloudflare/layout.test.mjs`.

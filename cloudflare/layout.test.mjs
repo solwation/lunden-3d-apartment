@@ -22,6 +22,13 @@ test('arrangement writes are atomic, serialized and durable; stale clients canno
  assert.equal(state.pieces['f-rug-0'].pos[0],3);assert.equal(state.pieces['f-sofa-0'].pos[0],3);
  assert.equal(state.revision,2);
 });
+test('#3481: a piece put in Förrådet is kept with its pose; the next plain move or a reset takes it out',async()=>{
+ const {instance:r}=room(),read=async()=>(await(await r.fetch(new Request('https://test/furniture'))).json()).pieces['f-sofa-0'];
+ assert.equal((await r.fetch(request([{...move('f-sofa-0'),stored:true}]))).status,200);
+ assert.deepEqual(await read(),{pos:[3,0,3],quat:[0,0,0,1],revision:1,stored:true});
+ for(const stored of [false,1,'ja'])assert.equal((await r.fetch(request([{...move('f-sofa-0',1),stored}]))).status,400);
+ assert.equal((await r.fetch(request([move('f-sofa-0',1,5)]))).status,200);assert.equal('stored' in await read(),false);
+});
 test('reject wrong code, bad geometry and duplicate ids without changing state',async()=>{
  const {instance:r}=room();assert.equal((await r.fetch(request([move('f-one')],'wrong'))).status,403);
  for(const moves of [[{...move('f-one'),pos:[null,0,1]}],[{...move('f-one'),quat:[0,0,0,0]}],[move('f-one'),move('f-one')],[]])assert.equal((await r.fetch(request(moves))).status,400);

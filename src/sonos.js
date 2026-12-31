@@ -101,7 +101,7 @@ export class Sonos extends Composer {
     const mix = ctx.createGain(); mix.gain.value = this.gain; // (0 unless it already plays: resumed after a reload)
     const outs = this.speakers.map((t) => {
       const p = t.object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.15, 0));
-      const g = ctx.createGain(), pan = ctx.createPanner();
+      const g = ctx.createGain(), pan = ctx.createPanner(); if (t.away) g.gain.value = 0;
       pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 1.0; pan.rolloffFactor = 1.1;
       pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z;
       mix.connect(g).connect(pan).connect(master);
@@ -113,6 +113,12 @@ export class Sonos extends Composer {
 
   /** The level the mix should be at (volume steps). */
   get gain() { return this.playing ? S.gain * (this.volume / S.steps) ** 1.5 * (this.duck ?? 1) : 0; }
+
+  /** #3481: a speaker in Förrådet is silent. */
+  setAway(target, away) {
+    target.away = away; const out = this.bus?.outs[this.speakers.indexOf(target)];
+    if (out) out.g.gain.value = away ? 0 : 1;
+  }
 
   /** Turn the speakers down to `f` of their volume while something else plays (the Kaffeturbo tune, #217). */
   setDuck(f) {

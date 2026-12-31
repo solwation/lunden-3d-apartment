@@ -124,6 +124,9 @@ export class Pendant {
   /** How high the lowest point hangs above the floor at origin y `y` (the status line). */
   bottomAt(y) { return y + this.hangMin - LEVELS[this.level].floor; }
 
+  /** #3481: in Förrådet it gives no light (lights.js update). */
+  setAway(away) { for (const l of this.lamps) l.away = away; }
+
   /** After a pose change: the ceiling fittings back at the ceiling, the cords to the shade, the light anchors along. */
   fit() {
     const o = this.object;

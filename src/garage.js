@@ -1314,6 +1314,12 @@ export class Garage {
     }
   }
 
+  // #3481: our cage, its light and materials for the heap (src/storagepile.js)
+  get ourCage() { return CAGES.find((c) => c.ours); }
+  get floorY() { return F; }
+  cageArea(c) { return this.areas[rectAt((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2).area]; }
+  lightAt(x, y, z) { return light(x, y, z); }
+
   /** Is (x, z) inside the garage, the basement or a room down here? */
   inside(x, z) { return !!rectAt(x, z); }
 
@@ -1325,7 +1331,7 @@ export class Garage {
 
   /** The doors' collision now (their leaves), the garage door while shut, our car in its stall (#358). */
   dynamic() {
-    return [...(this.door?.segments() ?? []), ...(this.extra?.() ?? []), ...this.cageDoors.map((d) => d.segment)];
+    return [...(this.door?.segments() ?? []), ...(this.extra?.() ?? []), ...(this.pile?.segments() ?? []), ...this.cageDoors.map((d) => d.segment)];
   }
 
   /** Park-door leaves for outdoor collisions, only at their basement height (#729). */

@@ -9907,6 +9907,10 @@ export const BLOCKS = { cols:10, rows:20, startMs:800, levelFactor:.85, minMs:80
 // break just freezes the picture). `maxFrame` characters of codec payload, `maxBytes` the whole message (below PLAYERS.maxBytes);
 // `apps` the single-player picture codecs the Worker relays. All values are our picks (*guess*).
 export const SCREEN_SHARE = { hz: 4, lowMemoryHz: 2, keyMs: 2000, staleMs: 4000, maxFrame: 300, maxBytes: 420, apps: ['blocks'] };
+// #3481: the heap of what is in Förrådet, in our cage (GARAGE.storage.ours, src/storagepile.js). m, degrees in radians, all *guess*:
+// `wall` clear of the mesh, `doorway` free inside the door, `height` of the heap, `sink` how far a thing settles into those under it,
+// drawn within `near`; `triangles` at most for one piece and for the whole heap (simplified to it).
+export const STORAGE_PILE = { wall: 0.12, doorway: 1.05, height: 2.05, tilt: [0.12, 0.5], sink: 0.18, near: 16, triangles: { computer: [6000, 200000], phone: [2000, 70000] } };
 // #3477: one account per player name (src/account.js, cloudflare/accounts.js). ms, metres (*guess*): the start waits at most `timeout` for
 // the account (a request is given up after `abort`); the place is written at most every `every` and after `move` metres; `refresh`: how often the others' points are read.
 export const ACCOUNT = { timeout: 4000, abort: 20_000, every: 60_000, refresh: 300_000, move: 1.5, tick: 5000 };
