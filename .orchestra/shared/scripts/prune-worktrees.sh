@@ -27,7 +27,7 @@
 #               becomes <name>-2, -3, ... and nothing there is overwritten
 #   protected   backs other worktrees or other clones' object stores (alternates), is
 #               listed with --protect, or could not be checked (no remote main, failed
-#               fetch): never removed
+#               fetch, failed git status): never removed
 #
 # Claim marker: whoever creates a worker checkout writes <git-dir>/orchestra-claim
 # (`git rev-parse --git-dir`; per worktree, outside the working tree, so it neither
@@ -87,6 +87,13 @@ lookup_issue() { # slug number -> state
     issue_state[$key]=$s
   fi
   printf '%s' "${issue_state[$key]}"
+}
+
+changes() { # dir -> number of uncommitted changes; fails when git status does
+  # name the untracked mode: status.showUntrackedFiles=no would hide new files
+  local out
+  out=$(git -C "$1" status --porcelain --untracked-files=normal 2>/dev/null) || return 1
+  printf '%s' "$out" | grep -c '' || true
 }
 
 new_work() { # dir base ref -> number of commits whose content is not on base
@@ -237,7 +244,8 @@ for d in "${candidates[@]}"; do
   top_dirty=0; top_ahead=0; top_stashes=0
   sub_dirs=(); sub_dirty=(); sub_ahead=(); sub_stashes=(); sub_base=(); sub_refs=()
   if [ -z "$class" ]; then
-    top_dirty=$(git -C "$d" status --porcelain 2>/dev/null | wc -l)
+    # an unreadable checkout is not a clean one
+    top_dirty=$(changes "$d") || { top_dirty=0; class=protected; note="git status failed"; }
     dirty=$top_dirty
     # a clone's stash is lost with it; a worktree's lives in the shared git dir
     if [ $kind = repo ]; then
@@ -284,7 +292,9 @@ for d in "${candidates[@]}"; do
       if [ -n "$s_remote" ] && [ -z "$s_b" ]; then
         class=protected; note="${note:+$note; }nested $rel no remote main"; break
       fi
-      s_d=$(git -C "$s" status --porcelain 2>/dev/null | wc -l)
+      if ! s_d=$(changes "$s"); then
+        class=protected; note="${note:+$note; }nested $rel git status failed"; break
+      fi
       s_st=$(git -C "$s" stash list 2>/dev/null | wc -l)
       [ "$s_st" -gt 0 ] && note="${note:+$note; }$rel: $s_st stash entries"
       s_br=$(git -C "$s" symbolic-ref --short -q HEAD 2>/dev/null || echo "(detached)")

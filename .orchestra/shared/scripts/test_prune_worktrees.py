@@ -250,6 +250,38 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertIn("nested lib fetch failed", rows["outer"][1])
         self.assertTrue((path / "lib").exists())
 
+    def test_untracked_files_count_although_git_config_hides_them(self):
+        config = self.tmp / "gitconfig"
+        config.write_text("[status]\n\tshowUntrackedFiles = no\n")
+        env = dict(ENV, GIT_CONFIG_GLOBAL=str(config))
+        path = self.worktree("untracked", age_hours=3)
+        (path / "new.txt").write_text("only copy\n")
+        outer = self.worktree("outer", age_hours=3)
+        (self.main / ".git" / "info" / "exclude").write_text("/lib/\n")
+        git("clone", "-q", str(self.tmp / "origin.git"), "lib", cwd=outer)
+        (outer / "lib" / "new.txt").write_text("only copy\n")
+        rows, _ = self.run_script("--apply", env=env)
+        for name, file in (("untracked", path / "new.txt"), ("outer", outer / "lib" / "new.txt")):
+            with self.subTest(checkout=name):
+                self.assertEqual(rows[name][0], "unproven")
+                self.assertTrue(file.exists())
+
+    def test_failed_status_protects_the_checkout(self):
+        path = self.worktree("damaged", age_hours=3)
+        outer = self.worktree("outer", age_hours=3)
+        (self.main / ".git" / "info" / "exclude").write_text("/lib/\n")
+        git("clone", "-q", str(self.tmp / "origin.git"), "lib", cwd=outer)
+        for repo in (path, outer / "lib"):
+            gitdir = Path(git("rev-parse", "--absolute-git-dir", cwd=repo))
+            (gitdir / "index").write_text("garbage")
+        rows, _ = self.run_script("--no-fetch", "--apply", "--archive",
+                                  str(self.tmp / "archive"))
+        for name, note in (("damaged", "(git status failed"), ("outer", "nested lib git status failed")):
+            with self.subTest(checkout=name):
+                self.assertEqual(rows[name][0], "protected")
+                self.assertIn(note, rows[name][1])
+                self.assertTrue((self.root / name).exists())
+
     def test_locked_worktree_is_active_until_unlocked(self):
         path = self.worktree("locked", age_hours=3)
         (path / "edit.txt").write_text("work in progress\n")

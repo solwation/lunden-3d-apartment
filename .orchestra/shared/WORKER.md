@@ -52,6 +52,8 @@ Rules for the worker:
   helpers/harnesses; verify the agreed risks, then stop expanding. When you start the
   first active sub-issue of a parent, also add the parent's missing work label; its
   removal and closure belong to the conductor.
+- Decisions: settle [reversible choices](ORCHESTRA.md#decide-and-keep-moving) inside the
+  assignment yourself and state them in the result; do not wait for an answer.
 - Escalation: tell the conductor promptly when evidence changes the plan, a check fails
   or access is denied. To escalate, send a concise diagnosis and the preserved
   patch/evidence rather than retrying blindly or raising effort for an ordinary command

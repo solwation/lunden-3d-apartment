@@ -71,7 +71,7 @@ means the shared rules apply unchanged.
 | Worktree root and cleanup | Core default: `workingtree/` in this checkout, ignored by `.gitignore`; Agent-tool checkouts live in `.claude/worktrees/`, also ignored. Claude Code removes an unchanged `isolation: "worktree"` checkout itself; the conductor removes the rest after closure and prunes leftover worktrees of this repository at drain and startup over both roots with `scripts/prune-worktrees.sh workingtree .claude/worktrees` (add `--apply` after reading the dry run). Unproven work is preserved as a private branch; no archive directory |
 | Runtime/model selection | Claude Code's Agent tool chooses a model per worker (`sonnet`, `opus`, `haiku`, `fable` aliases). Reasoning effort follows the agent definition and is not set per call unless the maintainer asks. Choose per the resource rules in [ORCHESTRA.md](ORCHESTRA.md) and disclose when a control is unavailable; no price assumptions |
 | Heartbeat, stale work | Core default: no timed heartbeat and no expiry by age |
-| Delivery mode | Direct to `main` (see *Commit and push requested changes*); PR mode does not apply |
+| Delivery mode | Direct to `main` (see *Commit and push requested changes*), also from a cloud session whose platform assigns it a branch of its own; PR mode does not apply. Releases go the same way, from any session |
 | Wait mechanism | Interactive Claude Code blocks a foreground `sleep`: wait with Bash `run_in_background` running `python3 scripts/wait-queue.py --repo solwation/dirigenten-och-orkestern --interval 300 --deadline <idle deadline> --since <last complete fetch>`, which polls without a conductor turn and re-invokes the conductor only when it exits (change, deadline or failed fetches); while workers are busy, wake at the next poll or the first free slot, whichever comes first. A finishing worker or a maintainer message also wakes the conductor. A runtime that is not woken by a finished background command (Codex, Antigravity and others) runs the same command in the foreground with `--max-wait` a little under its command timeout (for example `--max-wait 540`) and repeats it on exit 5. `claude -p '/orkester'` and one-shot cloud runs cannot wait: they run a bounded pass and say that no poll or idle watch ran |
 | Session review on drain | Core default |
 | Project review on an empty queue | Core default: check consistency between the core, adapters, PROJECT.example.md, INSTALL.md and CHANGELOG, run the required checks, and file at most 5 findings |
@@ -134,7 +134,9 @@ repository (or when the maintainer requests one), bundling everything under
 [release checklist](CONTRIBUTING.md#release-checklist), which always includes updating
 README.md and the GitHub Pages site (`docs/index.html`); choose patch/minor under the
 [versioning rules](CONTRIBUTING.md#improve-it-across-projects), while a major
-release needs an answered issue question. Close an issue whose only remaining
+release needs an answered issue question. A push of the release commit to `main` is the
+whole release: a workflow creates the tag and the GitHub release, so a cloud session,
+which may not push tags, can release too. Close an issue whose only remaining
 criterion is inclusion in a release once its change is on `main` under *Unreleased*.
 Never move or delete existing tags.
 

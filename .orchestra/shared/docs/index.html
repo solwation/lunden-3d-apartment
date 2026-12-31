@@ -716,11 +716,11 @@
             <ul class="comp-list">
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
-                <span><strong>Unattended execution:</strong> Ask for a change and the conductor files an issue and delivers it. Start a run with <code>/orkester</code> in Claude Code, or ask any other agent to run the orchestra, and it works through the open issues unattended. In a queue session the conductor checks for work even while workers are busy and selects again when a slot opens. If the queue is empty at startup, it first reviews the project, files concrete findings as issues and fixes them.</span>
+                <span><strong>Unattended execution:</strong> Ask for a change and the conductor files an issue and delivers it. Start a run with <code>/orkester</code> in Claude Code, or ask any other agent to run the orchestra, and it works through the open issues unattended. In a queue session the conductor checks for work even while workers are busy and selects again when a slot opens. It investigates a stuck issue before skipping it and files the work that can start. If the queue is empty at startup, it first reviews the project, files concrete findings as issues and fixes them.</span>
               </li>
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
-                <span><strong>Autonomous judgement:</strong> The conductor decides routine details. Genuine product questions land on the issue with clear options and recommendations.</span>
+                <span><strong>Autonomous judgement:</strong> The conductor decides what can be undone and publishes checked work without asking first. Genuine product questions land on the issue with clear options and recommendations.</span>
               </li>
               <li class="comp-item">
                 <span class="comp-icon">✅</span>
@@ -951,7 +951,7 @@ and fill in the project policy from what you know about this repository.</pre>
           <div class="code-block">
             <button class="copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000);">Copy</button>
             <pre>git subtree add --prefix=.orchestra/shared \
-  https://github.com/solwation/dirigenten-och-orkestern.git v0.19.5 --squash
+  https://github.com/solwation/dirigenten-och-orkestern.git v0.20.0 --squash
 cp .orchestra/shared/PROJECT.example.md .orchestra/project.md
 echo '/workingtree/' >> .gitignore   # worker checkouts live here
 echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates worktrees</pre>
@@ -1013,7 +1013,7 @@ echo '/.claude/worktrees/' >> .gitignore   # if Claude Code's Agent tool creates
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/scripts" class="file-tag" target="_blank">scripts/</a></td>
-                <td>Link checker, release consistency check, leftover-worktree pruning, a queue waiter for idle polls, and a load-based capacity measurement.</td>
+                <td>Link checker, release publishing and consistency check, leftover-worktree pruning, a queue waiter for idle polls, and a load-based capacity measurement.</td>
               </tr>
               <tr>
                 <td><a href="https://github.com/solwation/dirigenten-och-orkestern/blob/main/issueflow/ISSUEFLOW.md" class="file-tag" target="_blank">issueflow/</a></td>
