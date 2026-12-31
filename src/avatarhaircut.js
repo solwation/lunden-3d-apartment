@@ -8,13 +8,13 @@ import { bodyOffset, bodyShape, classWeights } from './avatarbuild.js';
 import { lowMemory } from './lowmemory.js';
 import { lightShader } from './avatarheadskin.js';
 
-const EYE_Z = 76; // the eyes' depth in the head bone's frame (src/avatarhead.js), mm
-const SILVER = new T.Color(0xc4beb4), LIFT = 1.35; // Foundry's grey, and its lift for the strand picture's own darkness (people.js `dyed`)
-const HOLD = [-190, -70]; // mm: above the upper end the hair turns with the head, below the lower one it lies on the shoulders
+export const EYE_Z = 76; // the eyes' depth in the head bone's frame (src/avatarhead.js), mm
+export const SILVER = new T.Color(0xc4beb4), LIFT = 1.35; // Foundry's grey, and its lift for the strand picture's own darkness (people.js `dyed`)
+export const HOLD = [-190, -70]; // mm: above the upper end the hair turns with the head, below the lower one it lies on the shoulders
 const KEPT = 24, grown = new Map(); // the latest styles by head and body; a slider pull or another room visit reuses them
 
 // The clothed torso and shoulders the hair must not enter: the body mesh's own triangles in its bind pose, shaped as its shader does.
-function shoulders(mesh, look, origin) {
+export function shoulders(mesh, look, origin) {
   const { position, skinIndex, skinWeight, facePart } = mesh.geometry.attributes, shape = bodyShape(look), out = [], i4 = [0, 0, 0, 0], w4 = [0, 0, 0, 0];
   const names = mesh.skeleton.bones.map((b) => b.name), body = new Set(['torso', 'shoulderL', 'shoulderR'].map((n) => names.indexOf(n)));
   for (let i = 0; i < position.count; i += 3) {

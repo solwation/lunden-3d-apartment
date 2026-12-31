@@ -72,6 +72,12 @@ function underHat(p,skull,head,cap) {
   return [x*scale,Math.min(y,head.top+5),z*scale];
 }
 
+/** #3482: the hat's move of a grown-hair point (mm from the eyes) on the head `face` (its first `triangles` indices). */
+export function hatMove(face,triangles,cap) {
+  const head=shell(face.attributes.position,face.index.array,0,null,triangles);
+  return q=>underHat(q,head.radial(...q),head,cap);
+}
+
 let reference;
 export function fitHeadwear(avatar,p,origin,P,triangles) {
   const cut=!avatar.hairShell&&haircutName(avatar.look)!==null; // #3470: the grown hair replaces the shell in the body's mesh (kept for hits and, `hairShell`, for Unreal's export)
