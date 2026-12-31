@@ -48,11 +48,16 @@ def write_table(folder, filename, packet):
     temporary.replace(folder / filename)
 
 
-def snapshot(folder, revision, rows):
+def snapshot(folder, revision, rows, heap=()):
     """furniture.csv as FurniturePose.AppendUnrealRow writes it: {piece: (revision, pose, stored)}."""
     lines = ["\\t".join([piece, str(rev), *(repr(float(v)) for v in pose), *(["1"] if stored else [])])
              for piece, (rev, pose, stored) in sorted(rows.items())]
-    write_table(folder, "furniture.csv", "\\n".join([str(revision), *lines]))
+    write_table(folder, "furniture.csv", "\\n".join([str(revision), *lines, *heap]))
+
+
+def heap_row(piece, at, scale=1.0, rolled=(0.0, 0.0)):
+    """A row of StoragePile.cs AppendUnrealRows: the model's origin in the basement cage, unturned."""
+    return "\\t".join(["heap", piece, *(str(v) for v in (*at, 0, 0, 0, 1, scale, *rolled))])
 
 
 def edits(folder):
@@ -73,6 +78,11 @@ def edits(folder):
 def rows_of(fields):
     v = fields[3:]
     return {v[i]: (int(v[i + 1]), [float(x) for x in v[i + 2:i + 9]]) for i in range(0, len(v), 9)}
+
+
+def pose_of(component):
+    at = component.get_world_location()
+    return at.x, at.y, at.z
 
 
 def pose(actor):
@@ -182,7 +192,7 @@ def run():
             on_table = {t: at for t, at in loose().items() if any(
                 lo.x <= at.x <= hi.x and lo.y <= at.y <= hi.y and -2 <= at.z - hi.z <= 30 for lo, hi in table_tops)}
             layout = {BENCH: (2, rows[BENCH][1], True), TV: (2, rows[TV][1], True), TABLE: (2, home[TABLE], True)}
-            snapshot(folder, 2, layout)
+            snapshot(folder, 2, layout, [heap_row(TABLE, (-390, 660, -300), 0.5)])
             write_table(folder, "furniture-edit.csv", sent[1] + r"\tapplied")
             yield from until(lambda: all(stored(p) for p in layout), "the pieces in Förrådet")
             yield from frames()
@@ -193,6 +203,15 @@ def run():
             after = loose()
             check("loose_things_fall", bool(on_table) and all(-2 < after[t].z < on_table[t].z - 10 for t in on_table),
                   {t: (round(on_table[t].z, 1), round(after[t].z, 1)) for t in on_table})
+            # the heap: copies of the table's own parts in the cage, half as large, that nothing can touch
+            copies = list(s["by"][TABLE].get_editor_property("HeapParts"))
+            parts = [p for p in s["by"][TABLE].get_editor_property("FurnitureParts") if not p.get_editor_property("hidden")]
+            wall = s["hub"].get_editor_property("HeapWall")
+            check("heap_shows_the_table", 0 < len(copies) <= 4 * len(parts) and all(
+                c.static_mesh and math.dist(pose_of(c), (-390, 660, -300)) < 150 and c.get_collision_enabled() == u.CollisionEnabled.NO_COLLISION
+                for c in copies), [pose_of(c) for c in copies])
+            check("heap_is_in_the_way", wall.get_collision_enabled() != u.CollisionEnabled.NO_COLLISION
+                  and not s["by"][BENCH].get_editor_property("HeapParts"))
             yield from shot("stored")
 
             # 3. a new start, the list, a cancelled and an accepted return
@@ -235,6 +254,8 @@ def run():
             yield from frames()
             check("back_in_the_room", all(math.dist(pose(model(p))[:3], home[p][:3]) < 0.1 for p in (BENCH, TV)) and stored(TABLE)
                   and all(s["hand"].get_editor_property("TopMax")[i].z > -10 for i in tops))
+            check("heap_goes_with_its_rows", not s["by"][TABLE].get_editor_property("HeapParts") and s["hub"].get_editor_property(
+                "HeapWall").get_collision_enabled() == u.CollisionEnabled.NO_COLLISION)
             u.log("LUNDEN_FURNITURE_STORE_OK " + str(len(result["checks"])) + " checks")
     finally:
         (OUT / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

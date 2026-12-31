@@ -32,6 +32,7 @@
     <EmbeddedResource Include="Unreal-5.8.4-win64.json" LogicalName="Lunden.Unreal-5.8.4-win64.json" />
     <EmbeddedResource Include="$(LundenManifestKey)" LogicalName="Lunden.ManifestKey.pem" Condition="'$(LundenManifestKey)' != ''" />
     <!-- The publisher's stable Artifact Signing identity, never a short-lived leaf (#2277). -->
+    <EmbeddedResource Include="../../tools/unreal-engine/storage-pile.json" LogicalName="Lunden.storage-pile.json" />
     <EmbeddedResource Include="publisher-identity.json" LogicalName="Lunden.PublisherIdentity.json" />
   </ItemGroup>
 </Project>

@@ -191,11 +191,13 @@ def build_graphs(bp):
     g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields), B=9))
     g.run(ME + "ParkPiece", Away=True)
 
+    store.heap(bp)
     g, p = pp.function(bp, "ApplyLayoutPacket", [("Packet", pp.STRING), ("FromCache", pp.BOOL)])
-    row, _, _ = g.loop(split(g, p["Packet"], "\n"))
+    row, _, applied = g.loop(split(g, p["Packet"], "\n"))
     # The hub reads the launcher's snapshot once and offers every row to every piece (#2647).
     receiver, _, _ = g.loop(g.get("Receivers"))
     g.run(ME + "ApplyLayoutRow", target=receiver, Row=row, FromCache=p["FromCache"])
+    g.fork(applied, 500).run(ME + "HeapPacket", Packet=p["Packet"])
 
     # #2885: once, before the bridge's snapshot, the cached one; each row still applies only when its revision is newer.
     g, _ = pp.function(bp, "RestoreLayoutCache")
@@ -270,7 +272,7 @@ def build_graphs(bp):
 
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
-               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), Path(loft.meshes.__file__), seats.LOFT_SPEC)
+               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC)
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 
 

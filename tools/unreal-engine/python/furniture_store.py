@@ -15,10 +15,13 @@ The hub reads the web's keys while the rearranging is on (StoreKeys): L puts awa
 (storage_view.py), RB and the D-pad's left on a gamepad. The view lists the pieces as src/rearrange.js storedPieces (the
 last one first); StoreStep draws one picture a frame and takes the pressed thing in hand."""
 
+import json
+from pathlib import Path
+
 import unreal as u
 
 import build_network as network
-from build_network_peers import local_value, string_eq
+from build_network_peers import local_value, split, string_eq
 from furniture_edit_graph import ME, K, S, remote
 import player_parts as pp
 import storage_view
@@ -33,8 +36,11 @@ UMG = "/Script/UMG."
 KEYS = (("L", "Gamepad_RightShoulder", "StoreCommand"), ("B", "Gamepad_DPad_Left", "ShowStore"))
 PICTURE_FOV = 24.0  # src/pieceproxy.js pictureOf, and its views of a thing, a flat thing on a wall and a rug
 VIEWS = {"thing": (0.55, 1.0, 0.42), "flat": (0.12, 1.0, 0.06), "rug": (0.25, 1.0, 1.6)}
-FUNCTIONS = ("ParkPiece", "StorePiece", "TakePiece", "StoreCommand", "TakeCommand", "ShowStore", "StorePicture", "StoreStep", "StoreKeys")
-VARIABLES = {"Stored": pp.BOOL, "Returning": pp.BOOL, "DropTo": pp.REAL, "DoneText": pp.STRING}
+FUNCTIONS = ("ParkPiece", "StorePiece", "TakePiece", "StoreCommand", "TakeCommand", "ShowStore", "StorePicture", "StoreStep", "StoreKeys",
+             "ShowHeap", "HeapPacket")
+PILE = Path(__file__).resolve().parents[1] / "storage-pile.json"
+MESH = "/Script/Engine.StaticMeshComponent"
+VARIABLES = {"Stored": pp.BOOL, "Returning": pp.BOOL, "DropTo": pp.REAL, "DoneText": pp.STRING, "HeapRow": pp.STRING}
 
 
 def park(bp):
@@ -82,6 +88,107 @@ def park(bp):
     g.branch(p["Away"])  # taken out: ApplyLayoutRow places it and runs the same steps
     for step in ("FollowCat", "FollowTops", "FollowLoftDesk", "FollowLamps", "FollowSeats"):
         g.run(ME + step)
+
+
+def heap(bp):
+    """The heap in our basement cage (src/storagepile.js), before ApplyLayoutPacket. The launcher lays it (StoragePile.cs) and
+    adds a row per piece to the shared layout's packet; here each piece shows copies of its own models at that pose. They
+    are only to look at: no collision, no targets. One box keeps people out, the metre inside the door stays free."""
+    comp = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
+    pp.variables(bp, {"HeapParts": pp.array(comp), "HeapWall": pp.BP.get_object_reference_type(u.BoxComponent.static_class())})
+
+    def add(g, cls):
+        part = g.pure("Actor:AddComponentByClass", Class="/Script/Engine." + cls.static_class().get_name(), bManualAttachment=True,
+                      RelativeTransform=g.op("MakeTransform", Scale="1,1,1"))
+        return g.cast(part, ["CastToActor"], u.Actor.static_class(), cls.static_class())
+
+    def dress(g, part, mesh, source, frame):
+        g.run("SceneComponent:SetMobility", part, NewMobility="Movable")
+        g.run("PrimitiveComponent:SetCollisionEnabled", part, NewType="NoCollision")
+        g.run("StaticMeshComponent:SetStaticMesh", part, NewMesh=mesh)
+        g.run("SceneComponent:K2_SetWorldTransform", part, NewTransform=frame, bSweep=False, bTeleport=True)
+        g.run(ARRAY + "Array_Add", TargetArray=g.get("HeapParts"), NewItem=part)
+        last = g.op("Subtract_IntInt", A=g.pure("PrimitiveComponent:GetNumMaterials", target=part), B=1)
+        i, done = g.count(0, last)
+        slot = i if source[1] else 0
+        g.run("PrimitiveComponent:SetMaterial", part, ElementIndex=i, Material=g.pure("PrimitiveComponent:GetMaterial", target=source[0], ElementIndex=slot))
+        return done
+
+    g, p = pp.function(bp, "ShowHeap", [("Row", pp.STRING)])
+    g.branch(negated(g, string_eq(g, p["Row"], g.get("HeapRow"))))
+    g.set("HeapRow", p["Row"])
+    old, _, done = g.loop(g.get("HeapParts"))
+    g.run("ActorComponent:K2_DestroyComponent", old, Object=g.pure("ActorComponent:GetOwner", target=old))
+    g = g.fork(done, 500)
+    g.run(ARRAY + "Array_Clear", TargetArray=g.get("HeapParts"))
+    fields = split(g, p["Row"], "\t")
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=fields), B=12))
+    n = [g.pure(S + "Conv_StringToDouble", InString=g.item(fields, i)) for i in range(2, 12)]
+    at = g.op("MakeVector", X=n[0], Y=n[1], Z=n[2])
+    turn = g.op("Quat_Rotator", Q=g.op("MakeQuat", X=n[3], Y=n[4], Z=n[5], W=n[6]))
+    flat = g.branch(g.op("Greater_DoubleDouble", A=n[9], B=0.0))
+    # a rug lies rolled up (src/pieceproxy.js plainGeometry): the engine's 100 cm cylinder along the web's x, in the rug's own material
+    mesh = g.cast(g.pure("Actor:GetComponentByClass", target=g.get("FurnitureActor"), ComponentClass=MESH), ["CastToActorComponent"],
+                  u.ActorComponent.static_class(), u.StaticMeshComponent.static_class())
+    size = g.op("MakeVector", X=g.op("Divide_DoubleDouble", A=n[9], B=50.0), Y=g.op("Divide_DoubleDouble", A=n[9], B=50.0),
+                Z=g.op("Divide_DoubleDouble", A=n[8], B=100.0))
+    size = g.op("Multiply_VectorFloat", A=size, B=n[7])
+    lying = g.op("ComposeRotators", A=g.op("MakeRotator", Roll=0, Pitch=90, Yaw=0), B=turn)
+    part = add(g, u.StaticMeshComponent)
+    dress(g, part, "/Engine/BasicShapes/Cylinder.Cylinder", (mesh, False), g.op("MakeTransform", Location=at, Rotation=lying, Scale=size))
+    g = g.fork(flat, 1200)
+    frame = g.op("MakeTransform", Location=at, Rotation=turn, Scale=g.op("MakeVector", X=n[7], Y=n[7], Z=n[7]))
+    piece, _, _ = g.loop(g.get("FurnitureParts"))
+    g.branch(g.pure(K + "IsValid", Object=piece))
+    g.branch(negated(g, g.get("bHidden", "/Script/Engine.Actor", piece)))  # (an unchosen variant's parts)
+    found, _, _ = g.loop(g.pure("Actor:K2_GetComponentsByClass", target=piece, ComponentClass=MESH))
+    source = g.cast(found, ["CastToActorComponent"], u.ActorComponent.static_class(), u.StaticMeshComponent.static_class())
+    g.branch(g.pure("SceneComponent:IsVisible", target=source))
+    model = g.get("StaticMesh", MESH, source)
+    g.branch(g.pure(K + "IsValid", Object=model))
+    rel = g.op("MakeRelativeTransform", A=g.pure("SceneComponent:K2_GetComponentToWorld", target=source),
+               RelativeTo=g.pure("Actor:GetTransform", target=g.get("FurnitureActor")))
+    part = add(g, u.StaticMeshComponent)
+    dress(g, part, model, (source, True), g.op("ComposeTransforms", A=rel, B=frame))
+
+    # HeapPacket(Packet), on the hub: every piece's row, or none
+    g, p = pp.function(bp, "HeapPacket", [("Packet", pp.STRING)])
+    rows = split(g, p["Packet"], "\n")
+    row_of = local_value(g, "RowOf", pp.STRING, "")
+    piece, _, done = g.loop(g.get("Receivers"))
+    setter = g.at(g.g.add_set_local_variable_node("RowOf"))
+    g.step(setter)
+    pp.feed(setter, "RowOf", "")
+    row, _, last = g.loop(rows)
+    g.branch(g.pure(S + "StartsWith", SourceString=row, InPrefix=network.join(g, ["heap\t", remote(g, piece, "FurnitureId"), "\t"])))
+    setter = g.at(g.g.add_set_local_variable_node("RowOf"))
+    g.step(setter)
+    pp.feed(setter, "RowOf", row)
+    g = g.fork(last, 700)
+    g.run(ME + "ShowHeap", target=piece, Row=row_of)
+    g = g.fork(done, 1100)
+    room = json.loads(PILE.read_text(encoding="utf-8"))["room"]
+    lo, hi = [100 * room[k] for k in ("x0", "z0", "floor")], [100 * room[k] for k in ("x1", "z1", "top")]
+    ready = g.g.add_branch_node()
+    g.step(ready)
+    pp.feed(ready, "Condition", negated(g, g.pure(K + "IsValid", Object=g.get("HeapWall"))))
+    g.set("HeapWall", add(g, u.BoxComponent))
+    wall = g.get("HeapWall")
+    g.run("SceneComponent:SetMobility", wall, NewMobility="Movable")
+    g.run("BoxComponent:SetBoxExtent", wall, InBoxExtent=",".join(f"{(b - a) / 2:.3f}" for a, b in zip(lo, hi)), bUpdateOverlaps=False)
+    g.run("SceneComponent:K2_SetWorldLocation", wall, NewLocation=",".join(f"{(b + a) / 2:.3f}" for a, b in zip(lo, hi)), bSweep=False, bTeleport=True)
+    g.run("PrimitiveComponent:SetCollisionResponseToAllChannels", wall, NewResponse="ECR_Ignore")
+    g.run("PrimitiveComponent:SetCollisionResponseToChannel", wall, Channel="ECC_Pawn", NewResponse="ECR_Block")
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", g.pure(S + "Contains", SearchIn=p["Packet"], Substring="\nheap\t", bUseCase=True, bSearchFromEnd=False))
+    g.step(merge)
+    pp.link(pp.out(ready, "else"), pp.inp(merge, "execute"))
+    g.run("PrimitiveComponent:SetCollisionEnabled", g.get("HeapWall"), NewType="QueryAndPhysics")
+    g.fork(pp.out(merge, "else"), 1500).run("PrimitiveComponent:SetCollisionEnabled", g.get("HeapWall"), NewType="NoCollision")
+
+
+def negated(g, value):
+    return g.op("Not_PreBool", A=value)
 
 
 def build(bp):

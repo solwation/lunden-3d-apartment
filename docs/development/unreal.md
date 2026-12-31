@@ -5957,7 +5957,13 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   Unreal cannot yet place on a support (Anchor 2). While the rearranging is on, L (RB on a gamepad) puts away and B (left on
   the D-pad) opens the view `WBP_LundenStorage`: every stored piece, the last one first, with its name, storey and a
   picture. The hub draws one picture a frame with a show-only capture in base colour, since a parked piece has no light;
-  the web lights its pictures. Esc, B or the gamepad's B closes. *Not yet:* the heap in the basement. Test: `tests/test_furniture_store.py` (needs the editor, first run listed in #3466).
+  the web lights its pictures. Esc, B or the gamepad's B closes. The heap in our cage in the basement is laid by the
+  launcher: `StoragePile.cs` repeats `heap` from `src/storagepile.js` with the pieces' boxes in
+  `tools/unreal-engine/storage-pile.json`, and `StoragePileTests` compares it with the web's own heap of every piece. After a
+  change of a movable piece's shape, of `STORAGE_PILE` or of the cage, run `storage-pile.cjs` again (`--check` compares).
+  Each stored piece is a row `heap, id, origin, rotation, scale, rolled length and radius` in `furniture.csv`, and
+  `ShowHeap` shows copies of its real models there without collision (a rug as a roll in its own material); one box blocks
+  the cage beyond the metre inside the door. Only pieces bound in Unreal are shown; the others keep their gap. Test: `tests/test_furniture_store.py` (needs the editor, first run listed in #3466).
 - **Last accepted layout without a connection (#2885).** As the web's `lunden.furniture.layout` (`src/rearrange.js`
   `CACHE`: the whole accepted state, written whenever one is applied, applied at start before the first `/furniture`
   answer), the hub stores every new `furniture.csv` packet and every new `furniture-materials.csv` packet from the
