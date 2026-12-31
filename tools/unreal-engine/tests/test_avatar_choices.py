@@ -259,6 +259,8 @@ def run():
             yield from menu_picture(game, controller)
         # #2348: the final look has a jacket worn by the weather (outerMode 0): indoors, the open menu shows it on the mirror
         # figure all the same (src/main.js Ghost.outerPreview); closed, it comes off after takeOffDelay s indoors
+        mode = look.call_method("ChoiceValue", ("outerMode",))
+        menu.call_method("Edit", ("outerMode", 0))  # (the last sample may have chosen a jacket that is always worn)
         yield from wait(game, .3)
         outer = {"menuOpen": bool(look.get_editor_property("OuterWorn"))}
         menu.call_method("Done")
@@ -270,6 +272,8 @@ def run():
         u.log("LUNDEN_CHOICES_OUTER " + json.dumps(outer))
         require(outer == {"menuOpen": True, "justClosed": True, "afterDelay": False},
                 f"The open menu does not show the outer layer on the mirror figure as the web: {outer}")
+        menu.call_method("Edit", ("outerMode", mode))
+        require(look.get_editor_property("LookCode") == final, "The final look did not come back after the outer layer")
 
         # 3. The same code on the own body, the mirror figure, the presence frame and a peer
         yield from wait(game, .6)
