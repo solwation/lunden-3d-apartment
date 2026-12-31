@@ -101,7 +101,7 @@ def install(bp, me):
     below = g.run(SYS + "LineTraceSingle", Start=m.plus(feet(), m.up(10.0)), End=m.minus(feet(), m.up(V["from"])), TraceChannel="TraceTypeQuery1",
                   bTraceComplex=False, ActorsToIgnore=g.pure("Actor:GetAttachedActors", pawn(g), result="OutActors", bResetArray=True,
                                                             bRecursivelyIncludeAttachedActors=True), DrawDebugType="None", bIgnoreSelf=True)
-    g.set("FlightOn", m.both(g.op("Greater_IntInt", A=jet(), B=0), aloft, m.no(g.get("ReactCamOn")), m.no(g.get("CrashOn")),
+    g.set("FlightOn", m.both(g.op("Greater_IntInt", A=jet(), B=0), aloft, m.no(g.get("ReactCamOn")), m.no(g.get("CrashOn")), m.no(g.get("DeathOn")),
                              m.either(g.get("FlightOn"), m.no(pp.out(below, "ReturnValue")))))
     make = side(g)
     make.branch(make.get("FlightOn"))

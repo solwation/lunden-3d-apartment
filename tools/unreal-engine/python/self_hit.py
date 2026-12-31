@@ -34,7 +34,7 @@ NERF = "/Game/Lunden/Nerf/BP_LundenNerf"
 PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers"
 SABER = "/Game/Lunden/Saber/BP_LundenSaber"
 DEG = 180.0 / math.pi
-VARIABLES = {"SeenHurts": pp.INT, "SeenSwings": pp.INT, "OwnSwingStamp": pp.REAL, "OwnFrom": pp.VEC, "OwnHasFrom": pp.BOOL, "OwnBest": pp.REAL,
+VARIABLES = {"SeenHurts": pp.INT, "SeenSwings": pp.INT, "OwnSwingStamp": pp.REAL, "OwnFrom": pp.VEC, "OwnHasFrom": pp.BOOL, "OwnWay": pp.VEC, "OwnHitAt": pp.REAL, "OwnBest": pp.REAL,
              # test log
              "OwnFlinches": pp.INT, "OwnSwings": pp.INT}
 
@@ -63,6 +63,8 @@ def install(bp, mirror_class, rig_path, look_path):
     right = lambda: g.op("GetRightVector", InRot=turn())  # noqa: E731
     # the way the shot travelled (hitDir; unknown: from the front)
     way = lambda: g.op("SelectVector", A=g.op("Normal", A=away, Tolerance=0.0001), B=g.op("NegateVector", A=forward()), bPickA=p["HasFrom"])  # noqa: E731
+    g.set("OwnWay", way())  # #3476: a deadly one: the way the body falls (death_scene.py)
+    g.set("OwnHitAt", g.pure("GameplayStatics:GetTimeSeconds"))
     f = lambda: m.mul(g.op("Dot_VectorVector", A=way(), B=forward()), -1.0)  # noqa: E731  f > 0: from the front
     s = lambda: m.mul(g.op("Dot_VectorVector", A=way(), B=right()), -1.0)  # noqa: E731  s > 0: pushes to its left
     torso, head = peer_knock.kick_amps(g, m, f, s, p["Head"], H)
@@ -150,4 +152,5 @@ def install(bp, mirror_class, rig_path, look_path):
 
 
 def defaults(cdo):
+    cdo.set_editor_property("OwnHitAt", -1.0e6)
     cdo.set_editor_property("OwnSwingStamp", -100.0)

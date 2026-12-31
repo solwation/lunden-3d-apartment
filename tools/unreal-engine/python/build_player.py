@@ -93,6 +93,7 @@ VARIABLES = {
     "FallHold": "real", "FallBack": "real", "RedAlpha": "real", "RedLinear": "real",
     "ReviveYaw": "real", "LastRevive": "int", "Revives": "int", "LastFallFatal": "bool",
     "ReviveStart": "int", "BlackoutBefore": "real",
+    "DeathLead": "real", "DeathFade": "real", "DeathDark": "bool", "DeathPlain": "bool",  # #3476 (death_scene.py)
 }
 ARRAY_VARIABLES = {"RevivePoints": "vector"}  # #2300: the web's accepted wake points (feet, cm)
 
@@ -142,6 +143,7 @@ def player_values(measurements):
             "FallBlack": blackout["black"], "FallHold": blackout["hold"], "FallBack": blackout["back"],
             "RedAlpha": blackout["redAlpha"], "RedLinear": srgb_to_linear(blackout["redColour"][0]),
             "ReviveYaw": wake["yaw"], "LastRevive": -1, "Revives": 0, "LastFallFatal": False, "ReviveStart": 0, "BlackoutBefore": -1.0,
+            "DeathLead": 0.0, "DeathFade": 1.0, "DeathDark": False, "DeathPlain": False,
         },
         "arrays": {"RevivePoints": [q["unreal"] for q in wake["points"]]},
         "surface": spawn["surface"], "rest": rest,

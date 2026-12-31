@@ -341,6 +341,7 @@ def install(bp, me, C, data, gauge_class):
     g.set("WakeFrom", g.get("Revives", pp.class_path(PLAYER), typed))
     g.set("Waking", True)
     g.run(pp.class_path(PLAYER) + ":Die", target=typed)
+    g.set("DeathPlain", True, pp.class_path(PLAYER), typed)  # #3476: in the water the ordinary cover
     bank = g.fork(pp.out(cast, "CastFailed"), g.y + 400)
     # #3335: the swimmer's piece's exits (river_swim.py FRAME); the bank it is nearer, unless only the other has a dry exit
     towards = bank.op("BooleanAND", A=bank.op("Greater_DoubleDouble", A=bank.get("LastAcross"), B=0.0),

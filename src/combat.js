@@ -470,7 +470,7 @@ export class Combat {
     this.flashEl.style.opacity = '1';
     this.sfx?.ouch?.();
     this.onHurtCb(m);
-    if (m.dead) { this.deaths++; this.onDie(m); }
+    if (m.dead) { this.deaths++; this.onDie(m, by); }
   }
 
   /** Passive authoritative updates, including healing: no hurt/score/death side effects. */

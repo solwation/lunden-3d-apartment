@@ -121,6 +121,7 @@ const contract = {
   hit: C.AVATAR_HIT,
   // without `pair` (#3319): Unreal pairs the lives and the teleport with its own KNOCK_PAIR, the same 2 s
   knock: (({ pair, ...knock }) => knock)(C.AVATAR_KNOCK),
+  death: C.DEATH, // #3476 (src/deathscene.js; python/death_scene.py): m, s and rad
   seed,
   samples,
 };

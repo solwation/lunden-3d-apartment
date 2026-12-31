@@ -1,14 +1,14 @@
 // Falling: harmful free drops request the same Combat life damage as shots. Only a confirmed death blacks out
 // and wakes at the shared safe outdoor spawn. A survivor gets the red/jolt reaction and fall penalty in place.
 // Spider-Man's suit keeps every drop soft; stairs and small gaps do not request damage.
-import { FALL, PLAYER, AVATAR_JUMP } from './config.js';
+import { FALL, PLAYER, AVATAR_JUMP, DEATH } from './config.js';
 import { sfx } from './audio.js';
 import { respawnOutdoors } from './respawn.js';
 
 export class Fall {
   /** `el` = #fall (the cover with its text), `onHurt()` = the deduction etc. */
   constructor({ el, player, camera, onHurt, onDamage = null }) {
-    Object.assign(this, { el, player, camera, onHurt, onDamage, t: -1, fatal: false, pending: null, onWake: [] });
+    Object.assign(this, { el, player, camera, onHurt, onDamage, t: -1, lead: 0, scene: false, onDeath: null, fatal: false, pending: null, onWake: [] });
     this.text = el.querySelector('p');
     this.ownText = this.text.innerHTML; // ("Du slog dig …"; another cause of death shows its own, #1947)
   }
@@ -46,13 +46,15 @@ export class Fall {
   }
 
   /** `cause` (#1947, a death that is no fall, e.g. the shark's bite): { html (the cover's text), sound(), onWake() }: the same red,
-   * blackout and wake outdoors, without the landing thud, the fall's deduction and the jolt up to standing height. */
+   * blackout and wake outdoors, without the landing thud, the fall's deduction and the jolt up to standing height. `cause.wake`: its own way
+   * to the start. #3476: `onDeath(cause)` may show the death first: it returns how long (s), then the picture goes black without the red. */
   hurt(drop, fatal, cause = null) {
     this.drop = drop;
     this.fatal = fatal;
     this.cause = cause;
     this.eye0 = this.camera.position.y;
     this.t = 0;
+    this.lead = (fatal && this.onDeath?.(cause)) || 0; this.scene = this.lead > 0;
     if (cause) cause.sound?.(); else sfx.landing(1);
     sfx.ouch();
     this.player.keys.clear();
@@ -67,6 +69,9 @@ export class Fall {
   paint(t) {
     const F = FALL, s = this.el.style;
     let red = 1, a;
+    if (this.scene && t < F.red + F.black) { // #3476: straight to black, after the scene
+      const k = Math.min(1, Math.max(0, t / DEATH.fade)); s.background = `rgba(0, 0, 0, ${(k * k * (3 - 2 * k)).toFixed(3)})`; return;
+    }
     if (!this.fatal) {
       // An ordinary injury fades red in place; it never becomes black or displays the wake text.
       a = t < F.red ? 0.55 * t / F.red : 0.55 * Math.max(0, 1 - (t - F.red) / F.back);
@@ -82,9 +87,8 @@ export class Fall {
 
   /** Wake on checked outdoor ground, using the same regions as a combat death (#863). */
   wake() {
-    respawnOutdoors(this.player);
-    this.camera.rotation.x = 0;
-    for (const f of this.onWake) f();
+    if (this.cause?.wake) this.cause.wake(); // (a fight: what one wears and holds stays, #665)
+    else { respawnOutdoors(this.player); this.camera.rotation.x = 0; for (const f of this.onWake) f(); }
     this.cause?.onWake?.();
     this.text.hidden = false;
   }
@@ -92,9 +96,10 @@ export class Fall {
   update(dt) {
     if (this.t < 0) return;
     const F = FALL, out = F.red + F.black + F.hold;
+    if (this.lead > 0) { this.lead -= dt; return; } // #3476: the scene, the cover still clear
     const before = this.t;
     this.t += dt;
-    if (before < F.red * 0.5) { // the jolt: down onto the ground with the hit
+    if (!this.scene && before < F.red * 0.5) { // the jolt: down onto the ground with the hit
       const k = Math.min(1, this.t / (F.red * 0.5));
       this.camera.position.y = (this.cause ? this.eye0 : this.player.pos.y + PLAYER.eye) - F.jolt * k * k; // (a swimmer is pulled under from the surface)
       this.player.eyeY = this.camera.position.y;

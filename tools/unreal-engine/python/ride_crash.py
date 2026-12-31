@@ -144,8 +144,8 @@ def place(m):
 
 
 def bend(m, name):
-    """The web's pitch (+ forwards) is the component-space roll (peer_knock.py)."""
-    return m.g.op("MakeRotator", Roll=m.mul(m.g.get(name), DEG), Pitch=0.0, Yaw=0.0)
+    """The web's lean and head (negative: forwards, down) as the component-space roll, which is positive forwards (peer_knock.py)."""
+    return m.g.op("MakeRotator", Roll=m.mul(m.g.get(name), -DEG), Pitch=0.0, Yaw=0.0)
 
 
 # the vehicle ---------------------------------------------------------------------------------------------------------------
@@ -242,7 +242,7 @@ def vehicle_defaults(cdo):
 
 # our own figures, the camera and the clock -----------------------------------------------------------------------------------
 
-MIRROR_VARIABLES = {**POSE, "CrashReal": pp.REAL, "CrashCalm": pp.BOOL, "CrashRising": pp.BOOL, "CrashFreeAt": pp.REAL, "CrashDeadT": pp.REAL,
+MIRROR_VARIABLES = {**POSE, "CrashReal": pp.REAL, "CrashCalm": pp.BOOL, "CrashRising": pp.BOOL, "CrashFreeAt": pp.REAL, "DeathLying": pp.BOOL,
                     "CrashTold": pp.BOOL, "CrashKnown": pp.BOOL, "CrashLost": pp.BOOL, "ViewFan": pp.array(pp.REAL), "ViewBest": pp.REAL, "ViewOut": pp.REAL,
                     "CrashEye": pp.VEC, "StartEye": pp.VEC, "StartAim": pp.ROT, "ViewIn": pp.REAL, "ViewBack": pp.REAL,
                     "CrashIgnore": pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())),
@@ -320,7 +320,7 @@ def mirror(bp):
     g.run("Controller:SetControlRotation", controller(g), NewRotation=m.yaw(g.get("CrashYaw")))
     g.run("CharacterMovementComponent:SetMovementMode", g.get("CharacterMovement", CHARACTER, pawn(g)), NewMovementMode="MOVE_Walking", NewCustomMode=0)
     g.run("Actor:EnableInput", controller(g), PlayerController=controller(g))
-    # (a death's own wake gives the walk back: player_parts.py UpdateBlackout)
+    # (a death's own scene and wake give the walk back: death_scene.py, player_parts.py UpdateBlackout)
     g.branch(m.no(g.get("CrashLost")))
     g.run("Actor:EnableInput", pawn(g), PlayerController=controller(g))
     who = player(g)
@@ -330,7 +330,7 @@ def mirror(bp):
     g, p = pp.function(bp, "StartOwnCrash", [("From", pp.VEC), ("To", pp.VEC), ("Yaw", pp.REAL), ("Lie", pp.REAL)])
     m = Maths(g)
     g.branch(m.both(m.no(g.get("CrashOn")), valid(g, pawn(g)), valid(g, controller(g))))
-    for name, value in (("CrashOn", True), ("CrashAge", 0.0), ("CrashUp", -1.0), ("CrashReal", 0.0), ("CrashDeadT", -1.0), ("CrashTold", False),
+    for name, value in (("CrashOn", True), ("CrashAge", 0.0), ("CrashUp", -1.0), ("CrashReal", 0.0), ("CrashTold", False),
                         ("CrashKnown", False), ("CrashLost", False), ("ReactCamOn", False)):
         g.set(name, value)
     for name in ("From", "To", "Yaw", "Lie"):
@@ -410,21 +410,15 @@ def mirror(bp):
     told.branch(tm.both(told.get("CrashKnown"), tm.no(told.get("CrashLost")), tm.no(told.get("CrashTold"))))
     told.set("CrashTold", True)
     told.run(me + "Say", Text=NOTICE)
-    # the last life: the ordinary blackout, over the picture of the fallen rider until it is black
+    # the last life: death_scene.py goes on from here (#3476), round the body that lies there, and then it is black
     last = side(g, 900)
-    last.branch(m.both(last.get("CrashLost"), lain()))
-    waiting = last.branch(Maths(last).lt(last.get("CrashDeadT"), 0.0))
-    last.set("CrashDeadT", 0.0)
+    last.branch(Maths(last).both(last.get("CrashLost"), Maths(last).ge(last.get("CrashAge"), C["fall"])))
+    last.set("DeathLying", True)
     who = player(last)
     last.set("CrashHeld", False, person, who)
+    last.run(me + "EndOwnCrash")
     last.run(person + ":Die", who)
-    dark = g.fork(waiting, g.y + 1500)
-    dm = Maths(dark)
-    dark.set("CrashDeadT", dm.add(dark.get("CrashDeadT"), dm.clamp(p["Delta"], 0.0, 0.1)))
-    who = player(dark)
-    black = dm.add(dm.add(dark.get("FallRed", person, who), dark.get("FallBlack", person, who)), dm.mul(dark.get("FallHold", person, who), 0.5))
-    dark.branch(dm.ge(dark.get("CrashDeadT"), black))
-    dark.run(me + "EndOwnCrash")
+    g.branch(g.get("CrashOn"))
     g.branch(m.ge(g.get("CrashUp"), C["rise"]))
     g.run(me + "EndOwnCrash")
 

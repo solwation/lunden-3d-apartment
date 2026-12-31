@@ -145,6 +145,7 @@ def install(bp, me, C):
     g.set("SharkWakeFrom", g.get("Revives", pp.class_path(PLAYER), typed))
     g.set("SharkWaking", True)
     g.run(pp.class_path(PLAYER) + ":Die", target=typed)
+    g.set("DeathPlain", True, pp.class_path(PLAYER), typed)  # #3476: in the water the ordinary cover
 
     # SharkBite: in the water, the shark within reach: one bite per swim (sharkhunt.js update / bite)
     g, _ = pp.function(bp, "SharkBite")

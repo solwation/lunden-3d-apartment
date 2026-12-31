@@ -7815,7 +7815,7 @@ e-scooters. Everything is in `python/ride_crash.py`; the numbers are `RIDE_CRASH
   the longest free sight. Walking, looking and all keys are off meanwhile.
 - **The life.** `BP_LundenPlayer.CrashHurt` asks the room for one life (`shared\tcrash\t<id>`, the launcher sends
   `{"t":"fall","id":n,"crash":true}`) or takes it locally when alone. The rider stays down until the answer, at most 8 s.
-  The last life gives the ordinary blackout after the fall; the fallen body stays in the picture until it is black.
+  The last life goes on into the death scene (#3476) round the body that lies there.
 - **Other players.** Our presence says `cr` (the web's heading of the lying body) while we lie down; the game writes it as
   `c,<Unreal yaw>` in the ride field and reads it as a `v` row of kind 3. `BP_LundenPeer.ShowCrash` lets the figure fall.
 - **Less motion.** The launcher adds `-LundenCalm` when Windows is set to show no animations, the web's
@@ -7824,6 +7824,23 @@ e-scooters. Everything is in `python/ride_crash.py`; the numbers are `RIDE_CRASH
 Build order: `build_avatar_looks.py --mirror-only` before `build_yard_bicycle.py` and `build_scooters.py`, which stop with a
 clear message without the mirror's class. Checks without Unreal: `python3 tools/unreal-engine/tests/ride_crash_test.py` (needs Node)
 and `dotnet test unreal/Launcher.Tests --filter "FullyQualifiedName~RideTests"`.
+
+## Our own death (#3476)
+
+The web's `src/deathscene.js`, in `python/death_scene.py` on `BP_LundenMirror`; the numbers are `DEATH`, in
+`avatar-contract.json` as `death`.
+
+- **Clock.** `BP_LundenPlayer.Die` starts the blackout as before. `DeathStep` sees it and holds it with `DeathLead` for the length
+  of the scene; `UpdateBlackout` then fades straight to black (`DeathDark`), and `Revive` moves us in the dark. A caller that
+  sets `DeathPlain` after `Die` (drowning, the shark) keeps the ordinary red cover.
+- **Body.** It falls the way the shot went (`OwnWay` in `self_hit.py`) or the way we look, turned to where a sphere and a ground
+  trace find room. From the air it goes down to the ground first; the jetpack neither lifts nor burns meanwhile.
+- **Camera.** The crash's camera component goes one turn round the body. A sphere is swept to where it wants to be now and 10° and
+  20° ahead, so it comes in before a wall; `-LundenCalm` shows one still picture.
+- **Others.** The presence says `c,<yaw>` as in a crash, which also empties the hand; their game draws the crash's fall.
+
+Build order: `build_player.py`, `build_avatar_looks.py --mirror-only`, then the river, `build_jetpack.py`, `build_yard_bicycle.py` and
+`build_scooters.py`. Check without Unreal: `python3 tools/unreal-engine/tests/death_scene_test.py` (needs Node).
 
 ## The flight seen from behind (#3475)
 

@@ -9953,6 +9953,12 @@ export const STORAGE_PILE = { wall: 0.12, doorway: 1.05, height: 2.05, tilt: [0.
 export const RIDE_CRASH = { speed: 4, probe: .6, fan: Math.PI / 24, lives: 1, fall: .9, slow: .32, hop: .45, lie: 2, rise: 1.3, topple: 1.5, lift: .16, rest: 2,
   land: { back: [.3, 0, .7], side: [.9, 1.2, 1.5], turn: [0, .4, -.4, .9, -.9, 1.57, -1.57], body: [.6, 1.2, 1.75], level: .2 },
   view: { back: 3.6, up: 1.55, look: .45, ease: .35, out: .5, fan: [2.4, -2.4, 1.7, -1.7, 3.1, 1, -1, .3] } };
+// #3476: dying (src/deathscene.js), all *guess*: m and s. The camera goes one turn in `turn` s, `back` m from the body's `middle` and `up` over the
+// ground (nearer and more from above where it is tight: `over` m up per m in), `wait` s after the hit; `still`: reduced motion; `drop`: at most, down from
+// the air; `soft`: how many of the 48 directions beside a wall are smoothed; `body` / `turns`: where the body has room; `fade` s to black;
+// `limp`: how much of the squat and the bend the body lets go of on its way down.
+export const DEATH = { back: 2.5, up: 1.5, look: .35, near: .5, step: .2, over: .35, soft: 5, middle: .8, wait: .4, turn: 5.6, still: 1.9, ease: .8, drop: 2.2, fade: 1.1, limp: .94,
+  body: [.6, 1.2, 1.75], turns: [0, .4, -.4, .9, -.9, 1.57, -1.57, 2.4, -2.4, 3.14] };
 // #3477: one account per player name (src/account.js, cloudflare/accounts.js). ms, metres (*guess*): the start waits at most `timeout` for
 // the account (a request is given up after `abort`); the place is written at most every `every` and after `move` metres; `refresh`: how often the others' points are read.
 export const ACCOUNT = { timeout: 4000, abort: 20_000, every: 60_000, refresh: 300_000, move: 1.5, tick: 5000 };

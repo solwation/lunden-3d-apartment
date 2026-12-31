@@ -198,7 +198,9 @@ async function until(fn, ms = 60000) { const t = Date.now(); for (;;) { const v 
     const a = await A.page.evaluate(() => ({ hits: window.__combat.hits, pvp: window.__app.stats.pvpHits }));
     check(a.hits === 10 && a.pvp - before.a === 9, 'A scores each hit (stats pvpHits, SCORE.each; the bow\'s hit came before `before`)', JSON.stringify(a));
     const b = await B.page.evaluate(async () => {
-      const A=window.__app, {safeRespawnPoint}=await import('./src/respawn.js'), {RESPAWN}=await import('./src/config.js'), {x,z}=A.player.pos;
+      const A=window.__app, {safeRespawnPoint}=await import('./src/respawn.js'), {RESPAWN}=await import('./src/config.js');
+      for (let i = 0; i < 400 && A.fall.active; i++) A.step(1 / 30); // #3476: the scene, black, awake at the new place
+      const {x,z}=A.player.pos;
       return {pen:A.stats.penalties['pvpHurt'],deaths:window.__combat.deaths,pos:[x,z],held:A.heldItem()===A.saber,target:A.stats.target,
         safeSpawn:!!safeRespawnPoint(A.player,x,z)&&RESPAWN.regions.some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1)};
     });

@@ -15,7 +15,7 @@ import { updateBreath, BreathPuffs } from './avatarbreath.js'; // #2037
 import * as THREE from 'three';
 import { PLAYER, CUE_ARM, FALL, SELF_STAND, TOAST, SOUNDS, KISS, HUG, REACT, REST, SEAT_LEGS } from './config.js';
 import { chooseGazeTarget } from './avatargaze.js';
-import { AVATAR_GAZE, SCOOTER, SCOOTER_GHOST, RIDE_CRASH } from './config.js';
+import { AVATAR_GAZE, SCOOTER, SCOOTER_GHOST, RIDE_CRASH, AVATAR_KNOCK } from './config.js';
 import { makesSteps, strideFor } from './spatialsound.js';
 import { newPlayback, receive, playStep } from './ghostinterp.js'; // #2139
 import { GHOST_PLAYBACK as PLAY } from './config.js';
@@ -49,6 +49,7 @@ import { typeStep, typePose, typeAllowed } from './avatartype.js'; // #2174
 import { phoneShown } from './avatarphone.js'; // #2217
 import { reachPose, toFigureFrame, REACH_TOTAL } from './avatarreach.js'; // #2161
 import { along, crashPose, flight } from './ridecrash.js'; // #3474
+import { deadPose } from './deathscene.js'; // #3476
 import { knockPair, nearestShooter, knockPose, KNOCK_TOTAL } from './avatarknock.js'; // #2167, #3319
 import { flinch, hitDir } from './avatarhit.js';
 import { stepBikeRide, bikeGrip, bikeSeat } from './bikeride.js';
@@ -206,7 +207,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     this.bikeWire = Number.isFinite(bk) ? bk : this.scooterWire ? sc : null; // (#1286: the bicycle's heading while riding; the scooter's heading rides the same snapshot slot)
     this.setJetpack(h === 'jetpack' && !jp ? 1 : jp); // (an older client only says h: 'jetpack', which is no weapon, #1705)
     this.refreshBadge();
-    this.crashed(Number.isFinite(cr) ? cr : null, p, r, t + G.delay); // #3474 (as late as the figure is drawn)
+    this.crashed(Number.isFinite(cr) ? cr : null, p, r, t + G.delay, Number.isSafeInteger(prevLives) && this.lives > prevLives); // #3474 (as late as the figure is drawn)
     // #2139 (src/ghostinterp.js): the arrival feeds the jitter buffer; a teleport (#1319: into / out of the children's room; a respawn:
     // an implausible speed or GHOSTS.jump m) appears there, no streak across the map; after a pause it walks off from where it stood
     const p3 = new THREE.Vector3(...p);
@@ -223,8 +224,8 @@ export class Ghost { // (exported for tools/ghostprops.html)
   noteLives(prev, teleported, t) {
     const p = this.root.position, here = { at: [p.x, p.y, p.z], yaw: this.root.rotation.y, objYaw: this.avatar.object.rotation.y };
     const pair = knockPair(this.knockPend ??= {}, prev, this.lives, teleported, t, here);
-    if (teleported && this.knock?.crash) { this.knock = null; this.avatar.object.position.set(0, 0, 0); } // #3474: gone from there (the last life)
-    if (!pair || !this.have || this.self || this.knock?.crash) return;
+    if (teleported && (this.knock?.crash || this.knock?.dead)) { this.knock = null; this.avatar.object.position.set(0, 0, 0); } // #3474: gone from there (the last life)
+    if (!pair || !this.have || this.self || this.knock?.crash || this.knock?.dead) return;
     if (pair.ev === 'hit') {
       const from = this.shooterAt?.(this, p) ?? null;
       if (from) { flinch(this.avatar, from, p, this.root.rotation.y + this.avatar.object.rotation.y, false); this.obsKickAt = performance.now(); }
@@ -237,9 +238,16 @@ export class Ghost { // (exported for tools/ghostprops.html)
   }
 
   /** #3474: the state says that the player was thrown off a bicycle (`cr`: the heading the body lies along; the feet at `p`) or gets up again (null). */
-  crashed(cr, p, r, t) {
+  crashed(cr, p, r, t, rose = false) {
     if (this.self) return;
+    if (this.knock?.dead) { if (cr === null) { this.knock = null; this.avatar.object.position.set(0, 0, 0); } return; }
     const k = this.knock?.crash ? this.knock : null;
+    // #3476: the last life (the lives are back at the maximum): it lies there until it is gone from the place
+    if (cr !== null && !k && (rose || t - (this.knockPend?.rise?.t ?? -1e9) < AVATAR_KNOCK.pair * 1000)) {
+      const w = this.root.position, [dx, dz] = along(cr);
+      this.knock = { dead: true, start: this.have ? t : t - 1e4, at: this.have ? [w.x, w.y, w.z] : [...p], yaw: r, objYaw: Math.PI, dir: hitDir([0, 0], [dx, dz], r + Math.PI) };
+      return;
+    }
     if (cr === null) { if (k && !Number.isFinite(k.upAt)) k.upAt = t; return; }
     if (k && !Number.isFinite(k.upAt)) return;
     const w = this.root.position, from = this.have ? [w.x, w.y, w.z] : p;
@@ -249,6 +257,11 @@ export class Ghost { // (exported for tools/ghostprops.html)
   crash({ from, to, yaw, lie, start = 0, clock = null }) {
     const [dx, dz] = along(lie);
     this.knock = { crash: true, start, upAt: NaN, from: [...from], to: [...to], at: [...from], yaw, objYaw: Math.PI, dir: hitDir([0, 0], [dx, dz], yaw + Math.PI), clock };
+  }
+  /** #3476: our own figure dies: down along `lie` with `scene` (deathscene.js) as its clock and place. */
+  die({ yaw, lie, scene }) {
+    const [dx, dz] = along(lie);
+    this.knock = { dead: true, scene, at: [scene.x, scene.y, scene.z], yaw, objYaw: Math.PI, dir: hitDir([0, 0], [dx, dz], yaw + Math.PI) };
   }
   crashTime(k, t) { return k.clock ? [k.clock.age, k.clock.up] : [(t - k.start) / 1000, Number.isFinite(k.upAt) ? (t - k.upAt) / 1000 : -1]; }
 
@@ -432,7 +445,7 @@ export class Ghost { // (exported for tools/ghostprops.html)
     const d = this.root.position.distanceTo(eye);
     let kd = Infinity; // #2167: a knocked-out figure still falls where it stood (drawn displaced; its network place is already the new one)
     if (this.knock) {
-      if (this.knock.crash ? this.crashTime(this.knock, t)[1] >= RIDE_CRASH.rise : t - this.knock.start >= KNOCK_TOTAL * 1000) { this.knock = null; this.avatar.object.position.set(0, 0, 0); this.avatar.object.rotation.set(0, this.avatar.object.rotation.y, 0); }
+      if (this.knock.crash ? this.crashTime(this.knock, t)[1] >= RIDE_CRASH.rise : !this.knock.dead && t - this.knock.start >= KNOCK_TOTAL * 1000) { this.knock = null; this.avatar.object.position.set(0, 0, 0); this.avatar.object.rotation.set(0, this.avatar.object.rotation.y, 0); }
       else kd = Math.hypot(eye.x - this.knock.at[0], eye.y - this.knock.at[1], eye.z - this.knock.at[2]);
     }
     this.root.visible = d < G.far || kd < G.far;
@@ -582,7 +595,8 @@ export class Ghost { // (exported for tools/ghostprops.html)
       const k = this.knock, [age, up] = k.crash ? this.crashTime(k, t) : [];
       if (k.crash) { const f = flight(Math.max(0, age)); for (let i = 0; i < 3; i++) k.at[i] = k.from[i] + (k.to[i] - k.from[i]) * f.k; k.at[1] += f.up; } // #3474
       if (k.crash && this.bikeMesh) this.setBike(false);
-      kp = k.crash ? crashPose(Math.max(0, age), up, k.dir, this.knockOut ??= { crouch: 0, lean: 0, head: 0, tilt: 0, axis: [0, 0], lift: 0 }) : knockPose((t - this.knock.start) / 1000, this.knock.dir, this.knockOut ??= { crouch: 0, lean: 0, head: 0, tilt: 0, axis: [0, 0], lift: 0 });
+      if (k.dead) { const w = this.root.position; k.at[0] = k.scene?.x ?? w.x; k.at[1] = k.scene?.y ?? w.y; k.at[2] = k.scene?.z ?? w.z; } // #3476: (dropping out of the air)
+      kp = k.crash ? crashPose(Math.max(0, age), up, k.dir, this.knockOut ??= { crouch: 0, lean: 0, head: 0, tilt: 0, axis: [0, 0], lift: 0 }) : k.dead ? deadPose(k.scene ? k.scene.pose : (t - k.start) / 1000, k.dir, this.knockOut ??= { crouch: 0, lean: 0, head: 0, tilt: 0, axis: [0, 0], lift: 0 }) : knockPose((t - k.start) / 1000, k.dir, this.knockOut ??= { crouch: 0, lean: 0, head: 0, tilt: 0, axis: [0, 0], lift: 0 });
       if (!kp) { this.knock = null; if (k.crash) this.avatar.object.position.set(0, 0, 0); }
       else { knockCrouch = kp.crouch; mouthHead += kp.head; mouthLean += kp.lean; hands.R = armTarget.rest(-1); hands.L = armTarget.rest(1); }
     }

@@ -1,4 +1,5 @@
 [
+  {"id": 2548, "date": "2026-12-31", "text": "När du dör faller figuren ihop, kameran går ett varv runt den och bilden tonar till svart.", "issues": [3476]},
   {"id": 2547, "date": "2026-12-31", "text": "När du flyger med jetpacken ser du dig själv snett bakifrån.", "issues": [3475]},
   {"id": 2546, "date": "2026-12-31", "text": "En trimmad elsparkcykel är trimmad för alla, tills en halvtimme efter den senaste turen.", "issues": [3473]},
   {"id": 2545, "date": "2026-12-31", "platform": "unreal", "text": "I möbleringsläget öppnar K vyn Konfigurera, där du byter form, mått och material på en möbel.", "issues": [3496]},

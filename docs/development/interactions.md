@@ -587,6 +587,16 @@ src/jetpack.js         (#1250: `JETPACK.ceiling` 320 m *guess*, above the cloud 
                        indoors too (`putOn(true)`); out again it flies at once; F / waking after a fall (`fall.onWake`) send it home; keep.js
                        part `jetpack`; flames (rig on your back) + smoke (one Points) + #jet-glow + sfx.jetRoar; stats `flights`
                        (SCORE.first: the first take-off); `&jetpack` = on from the start (tools/jetpacktest.html)
+src/deathscene.js      (#3476: dying, `DEATH`) `DeathScene`: the own figure collapses where it stands (`deadPose` = the onlookers' knockPose that
+                       ends stretched out), away from the shooter or the way one looks, with room for the body (`fallHeading`); from the air
+                       (jetpack, suit) down to the ground first. The camera goes one turn round it, nearer and more from above where a wall
+                       is close (`orbitReach`); reduced motion: one still picture. main.js `fall.onDeath` starts it, for a fight (`combat.onDie`),
+                       a fall and the last life of a crash (the body lies there already); `Fall.lead` waits, then `DEATH.fade` s to black
+                       without the red, and the move is in the dark (`Fall.wake`; a fight's own `cause.wake` keeps what one wears and holds,
+                       #665). In the water (shark, out of air) the ordinary red cover. Everything runs on frame time, never on the network:
+                       a lost connection or a hidden window only pauses it. No weapon, use or walking while `fall.active`; the room gets `cr`
+                       (as in a crash) and no weapon, so nobody can be hit, and the others see the body lie until it is gone.
+                       Tests: `node --test src/deathscene.test.mjs`, `tools/deathscene3476browser.cjs`
 src/flightcamera.js    (#3475: the flight in the third person, `JETPACK.view`) `FlightCamera`: over `from` m up with the jetpack the picture
                        slides `ease` s out to behind, right of and over the eye, turned so that the cross stays on what the eye looks at `aim` m
                        ahead. main.js moves the camera only while drawing (`apply` / `restore` in frame()): aiming, movement and what

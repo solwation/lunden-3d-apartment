@@ -27,7 +27,7 @@ class Game:
     def __init__(self, module, calm=False):
         self.module, self.V = module, module.spec()
         bp = sim.Blueprint(module.MIRROR if hasattr(module, "MIRROR") else "/Game/Lunden/Avatar/Looks/BP_LundenMirror")
-        module.pp.variables(bp, {"ReactCamOn": module.pp.BOOL, "CrashOn": module.pp.BOOL, "FirstPersonRest": module.pp.VEC})
+        module.pp.variables(bp, {"ReactCamOn": module.pp.BOOL, "CrashOn": module.pp.BOOL, "DeathOn": module.pp.BOOL, "FirstPersonRest": module.pp.VEC})
         module.install(bp, sim.class_path(bp.path) + ":")
         self.network, self.hand = sim.Obj("network", JetCode=1), sim.Obj("hand", Held=-1, HeldActor=None)
         self.eye, self.springs, self.camera = sim.Obj("eye", FieldOfView=80.0), sim.Obj("arm", TargetArmLength=0.0, SocketOffset=(0.0, 0.0, 0.0)), sim.Obj("camera")
@@ -122,7 +122,7 @@ def test_calm(module):
 
 
 def test_other_cameras_first(module):
-    for name in ("ReactCamOn", "CrashOn"):
+    for name in ("ReactCamOn", "CrashOn", "DeathOn"):
         game = Game(module)
         game.step(1.0)
         game.me[name] = True

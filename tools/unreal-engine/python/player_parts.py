@@ -744,6 +744,9 @@ def character_functions(char, step_path, rest_path):
     g.branch(g.op("Less_DoubleDouble", A=g.get("BlackoutT"), B=0))
     g.set("BlackoutT", 0.0)
     g.set("BlackoutAlpha", 0.0)
+    g.set("DeathLead", 0.0)  # #3476: death_scene.py sets these for its scene; DeathPlain: a caller's death without one
+    g.set("DeathDark", False)
+    g.set("DeathPlain", False)
     g.run("Actor:DisableInput", PlayerController=g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0))
     rest = component_of(g, rest_path)
     g.run(class_path(rest_path) + ":StandUp", target=rest)
@@ -751,6 +754,9 @@ def character_functions(char, step_path, rest_path):
     # UpdateBlackout(DeltaSeconds): src/fall.js paint and wake, as a manual camera fade
     g, p = function(char, "UpdateBlackout", [("DeltaSeconds", REAL)], [])
     g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("BlackoutT"), B=0))
+    showing = g.branch(g.op("LessEqual_DoubleDouble", A=g.get("DeathLead"), B=0))  # #3476: the scene first, the cover still clear
+    s = g.fork(showing, 1500)
+    s.set("DeathLead", s.op("Subtract_DoubleDouble", A=s.get("DeathLead"), B=p["DeltaSeconds"]))
     g.set("BlackoutBefore", g.get("BlackoutT"))  # stored: a pure Get would read the new value after the Set below
     before = g.get("BlackoutBefore")
     g.set("BlackoutT", g.op("Add_DoubleDouble", A=before, B=p["DeltaSeconds"]))
@@ -764,8 +770,13 @@ def character_functions(char, step_path, rest_path):
     a_back = g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=t, B=out_t), B=back)))
     alpha = g.op("SelectFloat", A=a_red, bPickA=g.op("Less_DoubleDouble", A=t, B=red),
                  B=g.op("SelectFloat", A=a_dark, B=a_back, bPickA=g.op("Less_DoubleDouble", A=t, B=out_t)))
-    g.set("BlackoutAlpha", alpha)
-    g.set("BlackoutRed", g.op("Subtract_DoubleDouble", A=1, B=k))
+    # #3476: after the scene straight to black, without the red (fall.js paint)
+    x = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=t, B=g.op("FMax", A=g.get("DeathFade"), B=0.01)), Min=0, Max=1)
+    plain = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=x, B=x),
+                 B=g.op("Subtract_DoubleDouble", A=3, B=g.op("Multiply_DoubleDouble", A=x, B=2)))
+    straight = g.op("BooleanAND", A=g.get("DeathDark"), B=g.op("Less_DoubleDouble", A=t, B=out_t))
+    g.set("BlackoutAlpha", g.op("SelectFloat", A=plain, B=alpha, bPickA=straight))
+    g.set("BlackoutRed", g.op("SelectFloat", A=0, B=g.op("Subtract_DoubleDouble", A=1, B=k), bPickA=g.get("DeathDark")))
     colour = g.op("MakeColor", R=g.op("Multiply_DoubleDouble", A=g.get("RedLinear"), B=g.get("BlackoutRed")), G=0, B=0, A=1)
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     g.run("PlayerCameraManager:SetManualCameraFade", target=camera, InFadeAmount=g.get("BlackoutAlpha"), Color=colour,

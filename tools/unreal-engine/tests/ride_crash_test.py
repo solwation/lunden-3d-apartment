@@ -140,7 +140,8 @@ def test_the_last_life(crash):
     run.crash()
     steps = run.run()
     assert run.died == 1 and run.player["Deaths"] == 1 and run.player["Lives"] == 5 and run.said == []
-    near(steps * 0.02, 0.9 / 0.32 + 2 + 0.3 + 0.7 + 0.5, 0.1)
+    near(steps * 0.02, 0.9 / 0.32, 0.1)  # (down: death_scene.py goes on from here, #3476)
+    assert run.me["DeathLying"] is True
     # the blackout's own wake gives the walk's keys back, not the crash
     assert run.view == "player" and run.player["keys"] is False and run.owner["keys"] is True and run.player["CrashHeld"] is False
 

@@ -847,7 +847,10 @@ def build_functions(bp, C):
     p2 = play
     p2.run(ME + "LoadJetpack")
     p2.run(ME + "Poll")
-    idle = p2.fork(p2.branch(p2.op("EqualEqual_IntInt", A=p2.get("State"), B=STATE_WORN)), 1200)
+    # (#3476: dead, it neither lifts nor burns until we wake)
+    alive = p2.op("Less_DoubleDouble", A=p2.get("BlackoutT", pp.class_path(PLAYER), player_of(p2, inputs.pawn(p2))), B=0.0)
+    idle = p2.fork(p2.branch(p2.op("BooleanAND", A=p2.op("EqualEqual_IntInt", A=p2.get("State"), B=STATE_WORN), B=alive)), 1200)
+    idle.set("K", 0.0)
     p2.run(ME + "TakeOffKey")
     p2.run(ME + "Fly", DeltaSeconds=dt)
     p2.run(pp.class_path(WIDGET) + ":SetHeat", p2.get("Board"), Heat=p2.get("Heat"), Hot=num(p2, p2.get("Heat"), "Greater", J["heat"]["warn"]), Cut=p2.get("Cut"))
