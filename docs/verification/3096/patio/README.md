@@ -40,3 +40,32 @@ near 0.142 versus 0.169 at both hours. Thus one constant darkening of the whole
 atlas does not explain the observations. These 640 × 360 references use JPEG
 on the web and PNG on Windows. Do not infer the texture filter from fine
 contrast in that mixed-format pair alone.
+
+## Result, Windows 0.2.33
+
+Fixed cameras, 21 June, clear, lamps off (`windows.json`, `web.json`). Linear luminance Y from
+`python measure.py web-*.png windows-*.png`, all fields in `measured.json`. Windows / web in the close-up:
+
+| Field | 14:00 | 18:00 |
+| --- | --- | --- |
+| Terracotta, upper | 1.32 | 0.61 |
+| Terracotta, lower (shade at 14:00) | 1.55 | 0.64 |
+| Striped, pale cloth | 1.10 | 0.66 |
+| Striped, dark band | 1.69 | 0.51 |
+| Sage | 1.34 | 1.68 |
+| Ochre (shade at both hours) | 1.45 | 1.45 |
+| Plain seat, left | 1.37 | 0.79 |
+
+The colours, the stripes and the weave are the same in both versions. No material change is needed.
+
+- **18:00.** The whole sofa is in shade in Windows, while the sun reaches its left half on the web.
+  `sun-ray.mjs` follows the sun direction of `src/daycycle.js` (plan azimuth 212.02°, elevation 28.78°)
+  from three points at the cushions. All three hit the neighbouring building
+  (`mesh_l0_xm3059_z3497_y600` in `kvarteret.glb`, `src/surroundings.js`) after about 21 m. That mesh has
+  `castShadow: false` on the web and `unrealArchitectureShadow: true` in the export. The Unreal shade
+  is physically right and stays (#2952).
+- **14:00.** The cushions and the plain seat, which has another material, are brighter by similar factors, most
+  in the shade. This is the patio's shade level, #2579 in #3095, not the cushion material.
+
+Other differences in the pictures: shade level (#2579), fence joints (#2741), lamp glass in the window (#2593),
+parasol (#2764).
