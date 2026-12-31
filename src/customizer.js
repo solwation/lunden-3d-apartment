@@ -2,7 +2,7 @@ import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook }
 import { BUILD } from './version.js';
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, heightRange, isChildLook, setHeight, chooseKind, YOUNG, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -515,8 +515,9 @@ export function drawAvatarPreview(canvas, look) {
   ctx.restore(); // restore dpr scale
 }
 
+let before = {}; // #3489: the last height and fields of each kind (chooseKind), so that Vuxen gives the grown-up back
 /** A random look (#1140): colours, hairstyle, sleeves, figure, facial hair, eye colour, the face sliders and a height in cm
- * (mostly adult, sometimes a child; *guess*). Keeps the rest (the old build field, any extra fields) from `base`. */
+ * of the figure's kind, child or grown-up (*guess*). Keeps the rest (the old build field, any extra fields) from `base`. */
 export function randomAvatarLook(base, rnd = Math.random) {
   const pick = (n) => Math.min(n - 1, Math.floor(rnd() * n));
   const lk = { ...base };
@@ -526,15 +527,15 @@ export function randomAvatarLook(base, rnd = Math.random) {
   lk.style = pick(5); lk.legs = pick(AVATAR_CLOTHES.legs.names.length); lk.cut = pick(AVATAR_CLOTHES.cut.names.length); lk.sleeves = pick(2); lk.gender = pick(2); lk.facial = pick(4);
   for (const name of Object.keys(AVATAR_SHAPE.fields)) lk[name] = pick(AVATAR_SHAPE.steps);
   lk.bodyBuild = pick(AVATAR_BUILD.steps);
-  const H = AVATAR_HEIGHT, lo = rnd() < 0.15 ? H.min + 20 : H.adult, hi = rnd() < 0.15 ? H.adult : H.max - 5;
-  lk.height = Math.max(H.min, Math.min(H.max, Math.round(lo + rnd() * (hi - lo))));
-  lk.tall = lk.height / H.base;
+  const child = isChildLook(base), [min, max] = heightRange(child), lo = child ? min + 5 : rnd() < 0.15 ? min : AVATAR_HEIGHT.adult, hi = child ? max - 4 : max - 5;
+  setHeight(lk, Math.round(lo + rnd() * (hi - lo)), child); // #3489: a child stays a child, a grown-up a grown-up
   lk.brows = rnd() < 0.25 ? HAIR[pick(HAIR.length)] : null; // #1220: mostly brows like the hair
   lk.face = pick(AVATAR_SHAPE.steps);
   if (!lk.olofPortrait && Number.isInteger(lk.faceChoice)) lk.faceChoice = lk.face;
   lk.noseForm = pick(AVATAR_NOSE_FORMS.names.length); // #2049
   lk.haircut = pick(AVATAR_HAIRCUTS[lk.style].length || 1) || undefined; // #3470
   lk.beardCut = pick(4); lk.beard = rnd() < 0.15 ? HAIR[pick(HAIR.length)] : null; // #3470 (a cut only counts with a beard it fits, beardCutOf)
+  if (child) Object.assign(lk, YOUNG);
   return lk;
 }
 
@@ -542,6 +543,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
 function updateActiveSwatches() {
   if (!customizerEl || !currentLook) return;
   const groups = [
+    { type: 'kind', value: isChildLook(currentLook) ? 0 : 1 }, // #3489
     { type: 'gender', value: Number(currentLook.gender ?? currentLook.figure) || 0 },
     { type: 'facial', value: beardChoiceOf(currentLook) }, // #2166: 4 stubble, 5 short beard, 6 goatee
     { type: 'skin', value: currentLook.skin, list: SKIN_TONES.map((t) => t.c) }, // #2156
@@ -598,7 +600,7 @@ function updateHeightSlider() {
   const input = customizerEl?.querySelector('#avatar-height'), out = customizerEl?.querySelector('#avatar-height-value');
   if (!input) return;
   const cm = avatarHeightCm(currentLook);
-  input.min = AVATAR_HEIGHT.min; input.max = AVATAR_HEIGHT.max; input.value = cm;
+  [input.min, input.max] = heightRange(isChildLook(currentLook)); input.value = cm; // #3489: a child's or a grown-up's
   if (out) out.textContent = `${cm} cm`;
 }
 
@@ -643,6 +645,7 @@ function applyAndRefresh() {
   updateBuildSlider();
   updateAgeSlider(); // #2155
   updateGreySlider(); // #3469
+  customizerEl.classList.toggle('child-look', isChildLook(currentLook)); // #3489: no age, grey hair or beard for a child
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
   const beardColour = customizerEl.querySelector('[data-beard-colour]'); if (beardColour) beardColour.hidden = !beardChoiceOf(currentLook); // #3470
   const modeGroup = customizerEl.querySelector('[data-group="outerMode"]'); if (modeGroup) modeGroup.hidden = !outerValue(currentLook.outer); // #2147
@@ -779,7 +782,7 @@ function organizeControls() {
   for (const section of sections) {
     const type = section.querySelector('[data-type]')?.dataset.type;
     const shape = section.querySelector('[data-shape]')?.dataset.shape;
-    const key = section.querySelector('#avatar-height, #avatar-build') || ['gender', 'skin'].includes(type) ? 'body'
+    const key = section.querySelector('#avatar-height, #avatar-build') || ['kind', 'gender', 'skin'].includes(type) ? 'body'
       : ['style', 'facial'].includes(type) || shape === 'hairLength' ? 'hair'
       : ['top', 'pants', 'shoes', 'shoeModel', 'socks', 'legs'].includes(type) ? 'clothes'
       : section.hasAttribute('data-face-section') ? 'face' : 'accessories';
@@ -808,7 +811,7 @@ function organizeControls() {
   const hint = document.createElement('p'); hint.className = 'customizer-hint';
   hint.textContent = 'Dra på figuren för att se håret från sidan och bakifrån.';
   { // #3469: how much of the hair, beard and brows is grey, whatever the age and the hair colour
-    const label = document.createElement('label'); label.className = 'customizer-slider';
+    const label = document.createElement('label'); label.className = 'customizer-slider'; label.dataset.adultOnly = '';
     const span = document.createElement('span'); span.textContent = 'Grått hår';
     const out = document.createElement('output'); out.id = 'avatar-grey-value'; out.htmlFor = 'avatar-grey';
     out.style.cssText = 'display:block;font-size:12px;color:#9ecfff';
@@ -908,6 +911,7 @@ export function openAvatarCustomizer() {
 
   const look = callbacks.getLook?.() ?? avatarLook('anon');
   currentLook = { ...look };
+  before = {}; // #3489
   undo = []; shownLook = ''; lastStep = null; sliding = null;
 
   populateFaces();
@@ -974,6 +978,9 @@ function initCustomizerDOM() {
 
     if (type === 'gender') {
       currentLook.gender = idx;
+      applyAndRefresh();
+    } else if (type === 'kind') { // #3489
+      chooseKind(currentLook, idx === 0, before);
       applyAndRefresh();
     } else if (type === 'facial') {
       setBeardChoice(currentLook, idx); // #2166
@@ -1088,9 +1095,10 @@ function initCustomizerDOM() {
   // The height slider (#1136): a chosen height in whole cm; the live avatar and eye height follow while dragging
   customizerEl.querySelector('#avatar-height')?.addEventListener('input', (e) => {
     const cm = Math.round(Number(e.target.value));
-    if (!currentLook || !(cm >= AVATAR_HEIGHT.min && cm <= AVATAR_HEIGHT.max)) return;
-    currentLook.height = cm;
-    currentLook.tall = cm / AVATAR_HEIGHT.base;
+    if (!currentLook) return;
+    const child = isChildLook(currentLook), [lo, hi] = heightRange(child);
+    if (!(cm >= lo && cm <= hi)) return;
+    setHeight(currentLook, cm, child);
     applyAndRefresh();
   });
 
@@ -1240,7 +1248,7 @@ function addSkinVarSection(controls) {
     label.append(span, select); sec.append(label);
   }
   { // #2155: the age slider (young … old): folds, bags, matter skin (#3469: the grey hair has its own slider)
-    const label = document.createElement('label'); label.className = 'customizer-select';
+    const label = document.createElement('label'); label.className = 'customizer-select'; label.dataset.adultOnly = '';
     const span = document.createElement('span'); span.textContent = 'Ålder';
     const out = document.createElement('output'); out.id = 'avatar-age-value'; out.htmlFor = 'avatar-age';
     const input = document.createElement('input'); input.type = 'range'; input.id = 'avatar-age'; input.min = '0'; input.max = String(AVATAR_AGE.steps - 1); input.step = '1'; input.value = '0';

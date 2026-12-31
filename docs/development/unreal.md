@@ -6219,6 +6219,12 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   (`q` 155 and up) is read into `hat + 10 x age + 1000 x haircut` and packed again on encoding (`choiceRule.haircut`).
   Not ported: the hair's soft shade on the skin, wet and snowy hair, and Foundry's beards and brows strand by strand (#3482).
   Test: `node --test tools/unreal-engine/tests/avatar-hair.test.mjs`.
+- **Barn or Vuxen (#3489).** The editor's first choice, `kind`, is not a field of its own: `SetKind` changes the height, the
+  grown-up's mark (tag `s8`, `ADULT_MARK`, for 145 to 159 cm; `EncodeLook` writes it last) and clears a child's age, grey hair and
+  beard, by the web's rule (`setKind` in `avatar-looks.mjs`, checked against `chooseKind` and `setHeight` in `src/config.js`). The
+  height slider keeps the web's whole range and `SetChoice` holds it within the kind. The editor hides age, grey hair and beard for a
+  child, and *Slumpa* keeps the kind. Unlike the web's editor it does not remember the grown-up's height and beard. `NoFlirt` reads
+  the mark through `EmbraceTall` (`Grown`), from `grownScale` in `avatar-social.json`.
 - **Skin details and make-up (#2348).** Freckles, birthmarks, uneven tone (flush zones and the darker skin under the
   eyes), blush, mascara and eyeliner are `M_LundenLook`'s, from `avatar-parts.json` `skin`. The spots are the web's own
   `skinVarSpots` per skin seed and skin tone: one row of 28 slots each (the most freckles, a smaller amount being their
@@ -6837,7 +6843,7 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
   crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,
   krama), talk (hälsa på, konversera, svara while their line may be answered, tillbaka), conversation (flörta,
-  kallprata, skämta, säg hejdå, tillbaka; no flörta when either figure is a child, `NoFlirt`, #3472), each blocked row
+  kallprata, skämta, säg hejdå, tillbaka; no flörta when either figure is a child, `NoFlirt`, #3472, #3489), each blocked row
   with the web's reason. E (and a click, `TryUse` →
   `peer_hand.py`) runs the marked row; while the menu shows, `BPC_LundenHand`'s tick lets the room take 1–5, the wheel
   (the pad's D-pad down) and Backspace (`ReadMenuKeys`) before its inventory keys. The Sarah/Olof kiss row is not offered.

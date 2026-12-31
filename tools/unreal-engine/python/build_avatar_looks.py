@@ -290,7 +290,7 @@ def compiled(bp, graphs):
 # BPC_LundenLook: the code --------------------------------------------------------------------------------------------
 
 VARS = {
-    "Letters": STRINGS, "DigitMax": INTS, "HeightMin": INT, "HeightMax": INT, "ExtMax": INT, "ExtMaxTags": INT,
+    "Letters": STRINGS, "DigitMax": INTS, "HeightMin": INT, "HeightMax": INT, "HeightChild": INT, "HeightGrown": INT, "ExtMax": INT, "ExtMaxTags": INT,
     "Face": INT, "FaceKeys": STRINGS, "FaceSteps": INTS, "LastLookSeed": STRING,
     "KnownTags": STRINGS, "EncodeTags": STRINGS,
     "FieldNames": STRINGS, "FieldDigit": INTS, "FieldTag": STRINGS, "FieldMult": INTS, "FieldRadix": INTS, "FieldNone": INTS,
@@ -301,7 +301,7 @@ VARS = {
     # #2348: the body build's seeded steps (the wire's old build d) and middle, as the web's avatarBuildStep
     "BuildSeeded": INTS, "BuildMid": INT,
 }
-FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "FaceStep", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
+FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "FaceStep", "SetField", "ChoiceValue", "SetKind", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
              "ShapeLook", "WearPortrait", "ApplyLook", "TickFigure") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
 
 
@@ -386,6 +386,7 @@ def data_defaults(data):
         "Letters": [chr(c) for c in range(ord("a"), ord("z") + 1)],
         "DigitMax": [d["max"] for d in data["digits"]],
         "HeightMin": data["height"]["min"], "HeightMax": data["height"]["max"],
+        "HeightChild": data["height"]["adult"], "HeightGrown": data["height"]["grown"],  # #3489
         "ExtMax": data["extMax"], "ExtMaxTags": data["extMaxTags"],
         "KnownTags": [t["tag"] for t in data["tags"]], "EncodeTags": [t["tag"] for t in data["tags"] if t["encode"]],
         "FaceKeys": list(data["faceSteps"]), "FaceSteps": [v for table in data["faceSteps"].values() for v in table],
@@ -570,6 +571,9 @@ def parse_look(bp, ndigits):
     fn.finish(Valid=fn.get("LookValid"))
 
 
+ADULT_MARK = 8  # #3489: the `s` tag of a grown-up shorter than HeightChild (avatar-looks.json height.mark)
+
+
 def encode_look(bp):
     fn = Fn(bp, "EncodeLook", [], [("Code", STRING)])
     fn.local("Text", STRING)
@@ -581,7 +585,11 @@ def encode_look(bp):
     # The other seeded-scale values are transport-only. Keep Olof's session identity on mirrors and peers.
     marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
     portrait = fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=9)
-    suffix = fn.f(M + "SelectString", A="s9", B="", bPickA=portrait)
+    # #3489: the grown-up's mark, only on a figure it can stand on (avatar-looks.mjs unrealEncode)
+    tall = fn.f(S + "Conv_StringToInt", InString=fn.f(S + "RightChop", SourceString=fn.get("Digits"), Count=9))
+    grown = fn.all(fn.f(M + "EqualEqual_IntInt", A=out(marker, "Value"), B=ADULT_MARK),
+                   fn.f(M + "GreaterEqual_IntInt", A=tall, B=fn.get("HeightGrown")), fn.f(M + "Less_IntInt", A=tall, B=fn.get("HeightChild")))
+    suffix = fn.f(M + "SelectString", A="s9", B=fn.f(M + "SelectString", A="s" + str(ADULT_MARK), B="", bPickA=grown), bPickA=portrait)
 
     def present(key, find):
         # Even a packed triple of middle steps must re-encode as no sliders.
@@ -796,6 +804,51 @@ def build_step(fn, field):
     return fn.f(M + "SelectInt", A=k, B=old, bPickA=fn.all(ge(k, 0), lt(k, fn.f(A + "Array_Length", TargetArray=fn.get("BuildSlim")))))
 
 
+def is_child(fn):
+    """#3489 (config.js isChildLook): below HeightChild cm a figure is a child, unless its player chose Vuxen (from HeightGrown)."""
+    field = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
+    cm = field("height")
+    grown = fn.all(fn.f(M + "EqualEqual_IntInt", A=field("tallIndex"), B=ADULT_MARK), fn.f(M + "GreaterEqual_IntInt", A=cm, B=fn.get("HeightGrown")))
+    return fn.all(fn.f(M + "GreaterEqual_IntInt", A=cm, B=0), fn.f(M + "Less_IntInt", A=cm, B=fn.get("HeightChild")), fn.f(M + "Not_PreBool", A=grown))
+
+
+def set_kind(bp, first, young):
+    """#3489 SetKind(Kind, Value): the choice Barn (0) or Vuxen (1), or (Kind false) a height within the figure's kind
+    (avatar-looks.mjs setKind). A session portrait (s9) keeps its tag: its grown-up is never shorter than HeightChild."""
+    fn = Fn(bp, "SetKind", [("Kind", BOOL), ("Value", INT)])
+    kind, value = fn.params["Kind"], fn.params["Value"]
+    for name in ("Cm", "Now"):
+        fn.local(name, INT)
+    for name in ("Child", "Portrait", "Young"):
+        fn.local(name, BOOL)
+    pick = lambda c, a, b: fn.f(M + "SelectInt", A=a, B=b, bPickA=c)  # noqa: E731
+    ge, lt = (lambda a, b: fn.f(M + "GreaterEqual_IntInt", A=a, B=b)), (lambda a, b: fn.f(M + "Less_IntInt", A=a, B=b))  # noqa: E731
+    no = lambda a: fn.f(M + "Not_PreBool", A=a)  # noqa: E731
+    child, cm = fn.lget("Child"), fn.lget("Cm")
+    fn.set("Child", is_child(fn), local=True)
+    fn.set("Cm", fn.f(mine("LookField"), pin="Value", Name="height"), local=True)
+    fn.set("Portrait", fn.f(M + "EqualEqual_IntInt", A=fn.f(mine("LookField"), pin="Value", Name="tallIndex"), B=9), local=True)
+    to_child = fn.f(M + "EqualEqual_IntInt", A=value, B=0)
+    fn.set("Young", fn.any(fn.all(kind, to_child), fn.all(no(kind), child)), local=True)
+    low = pick(child, fn.get("HeightMin"), pick(fn.lget("Portrait"), fn.get("HeightChild"), fn.get("HeightGrown")))
+    high = pick(child, fn.f(M + "Subtract_IntInt", A=fn.get("HeightChild"), B=1), fn.get("HeightMax"))
+    stays = fn.any(no(child), fn.all(ge(cm, fn.get("HeightGrown")), no(fn.lget("Portrait"))))
+    chosen = pick(to_child, pick(fn.all(ge(cm, 0), lt(cm, fn.get("HeightChild"))), cm, first["child"]), pick(stays, cm, first["adult"]))
+    fn.set("Now", pick(kind, chosen, fn.f(M + "Clamp", Value=value, Min=low, Max=high)), local=True)
+    fn.exec_call(mine("SetField"), Name="height", Value=fn.lget("Now"))
+    fn.cur, _ = fn.branch(no(fn.lget("Portrait")))
+    mark, bare = fn.branch(fn.all(no(fn.lget("Young")), ge(fn.lget("Now"), fn.get("HeightGrown")), lt(fn.lget("Now"), fn.get("HeightChild"))))
+    fn.cur = mark
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.get("Tags"), Key="s", Value=ADULT_MARK)
+    fn.finish(fresh=True)
+    fn.cur = bare
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key="s")
+    fn.cur, _ = fn.branch(fn.all(kind, to_child, no(child)))
+    for name in young:
+        fn.exec_call(mine("SetField"), Name=name, Value=0)
+    fn.finish(fresh=True)
+
+
 def choice_value(bp):
     """#2670 ChoiceValue(Choice) -> Value: a menu choice's current value (avatar-looks.mjs choiceValue): the skin tone
     0-9, the top 0-10, the web's six-way facial hair (4 stubble, 5 short beard), else the field."""
@@ -814,8 +867,10 @@ def choice_value(bp):
     # #2348: an unchosen body build reads as the web's slider shows it (avatarBuildStep): the wire's old build, else the middle
     build = build_step(fn, field)
     cut_value = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("style"), B=10), B=field("haircut"))  # #3482
+    kind = fn.f(M + "SelectInt", A=0, B=1, bPickA=is_child(fn))  # #3489
     v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=fn.f(M + "SelectInt", A=build,
-             B=fn.f(M + "SelectInt", A=cut_value, B=field(key), bPickA=eq_s(key, "haircut")), bPickA=eq_s(key, "bodyBuild")),
+             B=fn.f(M + "SelectInt", A=cut_value, B=fn.f(M + "SelectInt", A=kind, B=field(key), bPickA=eq_s(key, "kind")),
+                       bPickA=eq_s(key, "haircut")), bPickA=eq_s(key, "bodyBuild")),
              bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
     ret = fn.result
     fn.wire(ret, {"Value": v})
@@ -843,6 +898,15 @@ def set_choice(bp):
     fn.cur = bad
     fn.finish(Result="")
     fn.cur = good
+    # #3489: Barn, Vuxen and the height go together
+    kind, other = fn.branch(fn.any(*(fn.f(S + "EqualEqual_StrStr", A=key, B=k) for k in ("kind", "height"))))
+    fn.cur = kind
+    fn.exec_call(mine("SetKind"), Kind=fn.f(S + "EqualEqual_StrStr", A=key, B="kind"), Value=value)
+    made = fn.exec_call(mine("EncodeLook"))
+    fn.set("LookCode", out(made, "Code"))
+    fn.set("Face", fn.f(mine("LookField"), pin="Value", Name="face"))
+    fn.finish(fresh=True, Result=fn.get("LookCode"))
+    fn.cur = other
     fn.set("Top", fn.f(mine("ChoiceValue"), pin="Value", Choice="top"), local=True)
     fn.set("Tone", fn.f(mine("LookField"), pin="Value", Name="skinExt"), local=True)
     eq_s = lambda a, b: fn.f(S + "EqualEqual_StrStr", A=a, B=b)  # noqa: E731
@@ -860,7 +924,8 @@ def set_choice(bp):
              A=clamp("BeardFacial"), B=fn.f(M + "SelectInt", A=cut_style, B=value, bPickA=is_cut), bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
     # Generic figures still accept every field. The named menu filters these choices before editing.
     face_change = fn.all(fn.any(*(eq_s(key, field) for field in FIXED_CHOICES)),
-                         fn.f(M + "NotEqual_IntInt", A=fn.f(mine("ChoiceValue"), pin="Value", Choice=key), B=value))
+                         fn.f(M + "NotEqual_IntInt", A=fn.f(mine("ChoiceValue"), pin="Value", Choice=key), B=value),
+                         fn.f(M + "NotEqual_IntInt", A=fn.f(mine("LookField"), pin="Value", Name="tallIndex"), B=ADULT_MARK))  # (#3489: the mark stays)
     clear, keep = fn.branch(face_change)
     fn.cur = clear
     fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key="s")
@@ -924,6 +989,8 @@ def build_component(data, parts, life, social):
     parse_look(bp, ndigits)
     set_field(bp, ndigits)  # #2670: the menu's choices
     choice_value(bp)
+    BP.compile_blueprint(bp)
+    set_kind(bp, data["height"]["first"], data["height"]["young"])  # #3489
     BP.compile_blueprint(bp)
     set_choice(bp)
     BP.compile_blueprint(bp)
@@ -2644,7 +2711,7 @@ def build_mirror_level(looks):
 
 
 # Increment when changing the tree. Python cannot clear an existing UMG hierarchy.
-MENU_TREE = "3482.1"
+MENU_TREE = "3489.1"
 MENU_FUNCTIONS = ("BeginEditor", "FocusTab", "SelfAvatar", "Refresh", "Apply", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook",
                   "AcceptFace", "PickFace", "RandomFace", "Remember", "Drag", "Undo", "Edit", "Slide", "NextSkin",
                   "SelectTab", "ChangeTab", "FocusField", "Manual", "DrawControls", "ShowControl", "ToggleCode",
@@ -2689,8 +2756,11 @@ def editor_controls(wbp, data):
                 value = fn.f(COMPONENT_CLASS + ":ChoiceValue", pin="Value", self_=preview, Choice=key)
             else:
                 value = choice(key)
-            if key != "face" and key in FIXED_CHOICES:
-                show(fn, "Row_" + key, fn.f(M + "NotEqual_IntInt", A=fn.get("CurrentFace"), B=9))
+            free = fn.f(M + "NotEqual_IntInt", A=fn.get("CurrentFace"), B=9)
+            if spec.get("when") == "kind=1":  # #3489: not for a child
+                show(fn, "Row_" + key, fn.all(free, fn.f(M + "EqualEqual_IntInt", A=choice("kind"), B=1)))
+            elif key != "face" and key in FIXED_CHOICES:
+                show(fn, "Row_" + key, free)
             if spec.get("when") == "cut=0":
                 show(fn, "Row_" + key, fn.f(M + "EqualEqual_IntInt", A=choice("cut"), B=0))
             if spec.get("when") == "outer>0":
@@ -3016,6 +3086,12 @@ def build_menu(data):
     count = get_at(fn, fn.get("ChoiceCount"), i)
     roll = fn.f(M + "RandomIntegerInRange", Min=0, Max=fn.f(M + "Subtract_IntInt", A=count, B=1))
     value = get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=roll))
+    # #3489: a child stays a child and a grown-up a grown-up; a child gets no age, grey hair or beard
+    is_key = lambda k: fn.f(S + "EqualEqual_StrStr", A=out(loop, "Array Element"), B=k)  # noqa: E731
+    young = fn.f(M + "EqualEqual_IntInt", A=fn.f(COMPONENT_CLASS + ":ChoiceValue", pin="Value", self_=look, Choice="kind"), B=0)
+    fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.any(is_key("kind"), fn.all(young, fn.any(*(is_key(k) for k in ("age", "grey", "facial")))))))
+    low, high = fn.f(M + "SelectInt", A=105, B=155, bPickA=young), fn.f(M + "SelectInt", A=155, B=195, bPickA=young)
+    value = fn.f(M + "SelectInt", A=fn.f(M + "RandomIntegerInRange", Min=low, Max=high), B=value, bPickA=is_key("height"))
     # #3482: "style" is only the knitted cap now: roll it one time in five, after the hairstyle
     fn.cur, skip_cap = fn.branch(fn.any(fn.f(S + "NotEqual_StrStr", A=out(loop, "Array Element"), B="style"),
                                         fn.f(M + "EqualEqual_IntInt", A=fn.f(M + "RandomIntegerInRange", Min=0, Max=4), B=0)))

@@ -7,7 +7,7 @@ const app = `import * as C from '/src/config.js'; import * as U from '/src/custo
 let look = { ...C.avatarLook('3424'), style: 1, hairLength: 4, height: 175 }; const def = { ...look };
 U.setupAvatarCustomizer({ getName: () => innerWidth + innerHeight < 900 ? 'Olof' : 'Liv' /* the longest reset text on the smallest screens */, getLook: () => look, setLook: (l) => { look = { ...l }; }, getDefaultLook: () => def });
 for (const id of ['splash', 'loading', 'overlay', 'install', 'rotate']) document.getElementById(id)?.remove();
-Object.assign(window, { look: () => look, U, ready: true });`;
+Object.assign(window, { look: () => look, U: { ...U, isChild: C.isChildLook }, ready: true });`;
 
 (async () => {
   if (out) fs.mkdirSync(out, { recursive: true });
@@ -50,6 +50,18 @@ Object.assign(window, { look: () => look, U, ready: true });`;
       await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + box.width * 0.2, y, { steps: 4 }); await page.mouse.up(); await settle();
       assert(Math.abs(await yaw() - 79) <= 2, 'a drag over a fifth of the picture turns 79°'); assert(await page.evaluate((a) => a === __preview.avatar, same));
       await tab('Hår'); await shot('hair-side');
+      { // #3489: Barn or Vuxen: the heights, what a child is not offered, and the grown-up back again
+        await undo.isDisabled() || assert.fail('undo'); const grown = await look(), kind = (n) => page.getByRole('button', { name: n, exact: true });
+        const offered = async () => { await tab('Hår'); const seen = [await page.locator('[data-group=facial]').isVisible(), await page.locator('#avatar-grey').isVisible()]; await tab('Kropp'); return seen; };
+        const range = () => page.locator('#avatar-height').evaluate((e) => [e.min, e.max, e.value].map(Number));
+        await tab('Kropp'); assert.deepEqual(await range(), [145, 200, 175]); assert.equal(await kind('Vuxen').getAttribute('aria-pressed'), 'true'); assert.deepEqual(await offered(), [true, true]);
+        await kind('Barn').click(); await settle(); assert.deepEqual(await range(), [100, 159, 130]); assert.equal(await kind('Barn').getAttribute('aria-pressed'), 'true');
+        assert.deepEqual(await offered(), [false, false]); assert.equal(await page.evaluate(() => U.isChild(look())), true); await shot('barn');
+        await kind('Vuxen').click(); await settle(); assert.deepEqual(await range(), [145, 200, 175]);
+        await page.locator('#avatar-height').evaluate((e) => { e.value = 150; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); });
+        assert.equal((await look()).height, 150); assert.equal(await kind('Vuxen').getAttribute('aria-pressed'), 'true'); await settle(); await shot('vuxen-150');
+        await undo.click(); await undo.click(); await undo.click(); assert.deepEqual(JSON.parse(JSON.stringify(await look())), JSON.parse(JSON.stringify(grown))); await tab('Hår');
+      }
       // the view follows the change; a hand turns towards the viewer and back
       await tab('Tillbehör'); const pick = async (type, v) => { await page.locator(`select[data-type=${type}]`).first().selectOption(v); await settle(); };
       await pick('watch', '2'); assert.deepEqual([await view(), await yaw()], ['handL', -65]);

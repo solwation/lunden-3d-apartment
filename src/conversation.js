@@ -13,7 +13,7 @@ export class Conversation {
     if (this.incoming && this.now() >= this.incoming.until) this.incoming = null;
     if (this.pending && this.now() >= this.pending.until) { this.pending = null; this.notice('Samtalet kunde inte bekräftas – försök igen'); }
   }
-  /** #3472: no flirting when either of the two is a child (conversationwire.js childHeight). */
+  /** #3472: no flirting when either of the two is a child (config.js isChildLook). */
   noFlirt(a, b) { return this.child(a) || this.child(b); }
   replyFor(id) { return this.net.ready() && this.incoming?.from === id && this.now() < this.incoming.until && !(flirtKind(this.incoming.kind) && this.noFlirt(id, this.net.id())) ? this.incoming : null; }
   reason(id) {

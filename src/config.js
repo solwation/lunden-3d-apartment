@@ -8322,6 +8322,7 @@ function encodeLookExt(look) {
   const cutV = look.cut > 0 && look.cut < AVATAR_CLOTHES.cut.names.length ? look.cut : 0, ow = outerValue(look.outer), om = ow && look.outerMode === 1 ? 1 : 0; // #2147
   const pat = patternOf(look); // #2168: the pattern above the cut / outer value
   if (cutV || ow || pat) out += `${AVATAR_CLOTHES.cut.tag}${cutV + 3 * (ow + 3 * om) + AVATAR_PATTERN.pack * pat}`;
+  if (isAdultMark(look)) out += 's8'; // #3489, last
   return out;
 }
 // #3470: the hairstyles, grown on the wearer's own head by Foundry (src/avatarhaircut.js). Listed under the code's style digit; the first of
@@ -8448,6 +8449,7 @@ function decodeLookExt(ext, lk) {
       continue;
     }
     // #1173: wire-only seeded scale; explicit chosen cm always take precedence.
+    if (tag === 's' && v === 8) { lk.adult = true; continue; } // #3489: a grown-up although short (isAdultMark)
     if (tag === 's' && v === 9) { lk.olofPortrait = true; continue; } // #3324: the named player's session portrait, outside the five seeded scales
     if (tag === 's') { if (!Number.isInteger(lk.height) && v < AVATAR_SEEDED_TALL.length) lk.tall = AVATAR_SEEDED_TALL[v]; continue; }
     if (tag === AVATAR_SHAPE.fields.headWidth.tag && v >= 10) {
@@ -8531,7 +8533,7 @@ export function defaultFaceLook() {
 // head is proportionally larger); the body scale is then picked so the whole figure is the chosen height.
 // The original five seeded vertical scales, kept exact for old local appearances (#1173).
 export const AVATAR_SEEDED_TALL = Array.from({ length: 5 }, (_, i) => 0.95 + i * 0.025);
-export const AVATAR_HEIGHT = { min: 100, max: 200, base: 175, pivot: 1.52, top: 0.23, eye: 0.1, adult: 160, headPow: 0.6 };
+export const AVATAR_HEIGHT = { min: 100, max: 200, base: 175, pivot: 1.52, top: 0.23, eye: 0.1, adult: 160, grown: 145, headPow: 0.6 };
 const STANDARD_EYE = PLAYER.eye;
 
 /** The look's height in cm: the chosen one, else the seed's (base × tall). */
@@ -8539,6 +8541,33 @@ export function avatarHeightCm(look) {
   const h = look?.height;
   if (Number.isInteger(h) && h >= AVATAR_HEIGHT.min && h <= AVATAR_HEIGHT.max) return h;
   return Math.round(AVATAR_HEIGHT.base * (look?.tall ?? 1));
+}
+
+// #3489: the player chooses Barn or Vuxen. The code needs a mark for one case only, a grown-up shorter than `adult` (`look.adult`, the tag
+// `s8`: a scale value no older client reads beside a height). Without it a figure below `adult` cm is a child, as before (#3472), so every
+// older code keeps the children's protection. No grown-up is below `grown` cm, the lowest of Foundry's adult human. Olof's session
+// portrait (`s9`) takes the mark's place on the wire: others then count the figure by its height alone.
+export const isAdultMark = (look) => look?.adult === true && Number.isInteger(look.height) && look.height >= AVATAR_HEIGHT.grown && look.height < AVATAR_HEIGHT.adult;
+/** Is the look a child (Barn in the editor)? */
+export const isChildLook = (look) => avatarHeightCm(look) < AVATAR_HEIGHT.adult && !isAdultMark(look);
+/** The heights (cm) [min, max] the editor offers a child or a grown-up. */
+export const heightRange = (child) => child ? [AVATAR_HEIGHT.min, AVATAR_HEIGHT.adult - 1] : [AVATAR_HEIGHT.grown, AVATAR_HEIGHT.max];
+
+// #3489: Barn or Vuxen (isChildLook). A child has none of these; `before` remembers, so that what the grown-up had comes back with Vuxen.
+export const YOUNG = { age: 0, grey: 0, facial: 0, beardCut: 0, beard: null };
+export const KIND_HEIGHT = { child: 130, adult: 170 }; // cm, for a first choice. *guess*
+export function setHeight(look, cm, child) {
+  look.height = cm; look.tall = cm / AVATAR_HEIGHT.base;
+  look.adult = !child && cm < AVATAR_HEIGHT.adult ? true : undefined;
+}
+export function chooseKind(look, child, before = {}) {
+  if (isChildLook(look) === child) return look;
+  const fields = Object.fromEntries(Object.keys(YOUNG).map((k) => [k, look[k]]));
+  before[child ? 'adult' : 'child'] = { height: avatarHeightCm(look), fields };
+  const old = before[child ? 'child' : 'adult'], cm = avatarHeightCm(look), [lo, hi] = heightRange(child);
+  setHeight(look, old?.height ?? (cm >= lo && cm <= hi ? cm : KIND_HEIGHT[child ? 'child' : 'adult']), child);
+  if (child) Object.assign(look, YOUNG); else if (old) Object.assign(look, old.fields);
+  return look;
 }
 
 /** For a height in cm: `body` = the whole figure's scale, `head` = the head bone's extra scale, `eye` = the eye height (m). */
@@ -8830,7 +8859,7 @@ export function encodeAvatarLook(look) {
 export function encodeAvatarWireLook(look) {
   let code = encodeAvatarLook(look);
   if (!code) return code;
-  if (look.olofPortrait) code += 's9'; // Session-only: never stored as another name’s default.
+  if (look.olofPortrait) code = code.replace(/s8$/, '') + 's9'; // Session-only: never stored as another name’s default.
   if (Number.isInteger(look.bodyBuild)) code += `d${nearestSeededBuild(look)}`; // (#1139: older clients' nearest)
   else if (Number.isInteger(look.build) && look.build >= 0 && look.build <= 2) code += `d${look.build}`;
   if (!Number.isInteger(look.height)) {

@@ -62,6 +62,8 @@ if (!/updateHugs\(now\) \{[\s\S]*?canHug\(from, to, HUG\.serverRange\)[\s\S]*?th
 
 const adultCm = C.AVATAR_HEIGHT.adult;
 if (W.childHeight(adultCm) || !W.childHeight(adultCm - 1)) throw new Error('avatar-social: conversationwire.js childHeight no longer ends at AVATAR_HEIGHT.adult');
+const between = (cm) => round6((C.avatarProportions(cm).body + C.avatarProportions(cm - 1).body) / 2);
+const grownScale = between(C.AVATAR_HEIGHT.grown); // #3489: a marked grown-up is at least this tall
 const childScale = round6((C.avatarProportions(adultCm).body + C.avatarProportions(adultCm - 1).body) / 2);
 
 const out = {
@@ -106,7 +108,7 @@ const out = {
     every: C.CONVERSATION.everyMs / 1000, reply: C.CONVERSATION.replyMs / 1000, pending: C.CONVERSATION.pendingMs / 1000,
     // #3472: the kinds nobody uses with a child, and the figure scale (BP_LundenAvatar.HeightScale) below which a figure is one:
     // halfway between the last child's cm and the first adult's (src/conversationwire.js childHeight)
-    adultOnly: Object.keys(W.CONVERSATION_LINES).filter(W.flirtKind), childScale, childCm: C.AVATAR_HEIGHT.adult,
+    adultOnly: Object.keys(W.CONVERSATION_LINES).filter(W.flirtKind), childScale, childCm: C.AVATAR_HEIGHT.adult, grownScale,
     kinds: W.CONVERSATION_KINDS, labels: W.CONVERSATION_LABELS, lines: W.CONVERSATION_LINES,
   },
   // src/hug.js, src/ghosts.js startHug / poseHug: the room's accepted hug (receipt id) on both players for `duration` s

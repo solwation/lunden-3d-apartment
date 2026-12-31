@@ -1,5 +1,4 @@
 import { Conversation } from './conversation.js';
-import { childHeight } from './conversationwire.js';
 import {PicnicClient} from './picnicclient.js';
 import {RoofPicnic} from './roofpicnic.js';
 import { BouleClient } from './bouleclient.js';
@@ -61,7 +60,7 @@ import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setMenuSwitch, setW
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
-import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, avatarHeightCm } from './config.js';
+import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, isChildLook } from './config.js';
 import { wetEnv } from './avatarweather.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
 import { AVATAR_LIGHT, SCOOTER } from './config.js';
@@ -3548,7 +3547,7 @@ if (rifle) { const shot = rifle.onShot; rifle.onShot = () => { shot?.(); combat.
 const conversation = new Conversation({
   net: { ready: () => ghosts.connected, id: () => ghosts.me, send: m => { if (!ghosts.connected) return false; ghosts.lastMove = performance.now(); ghosts.outbox.push(m); ghosts.trimOutbox(); ghosts.sendShot(); return true; } },
   peer: id => { const g = ghosts.others.get(id); return g && { position: g.root.position.toArray(), armed: !!g.h }; }, position: () => ghosts.state().p,
-  child: id => { const look = id === ghosts.me ? ghosts.myLook : ghosts.others.get(id)?.avatar?.look; return !!look && childHeight(avatarHeightCm(look)); }, // #3472
+  child: id => { const look = id === ghosts.me ? ghosts.myLook : ghosts.others.get(id)?.avatar?.look; return !!look && isChildLook(look); }, // #3472
   allowed: id => { const g = ghosts.others.get(id), reach = rest.active ? REST.reach[rest.spot.kind === 'lie' ? 'lie' : 'sit'] : HOLD.reach; return !weaponKey() && focused?.ghost === g && !!focusPoint && camera.position.distanceTo(focusPoint) <= reach + .01 && !behindWall(focusPoint); },
   notice: text => badge(text, false),
   onLine: (m, line) => { if (m.i === ghosts.me) greet.sayMine(line); else { const g = ghosts.others.get(m.i); if (g && !behindWall(g.head)) greet.say({ head: g.head, s: 1 }, line, { pitch: 1.1, rate: 1.05, voice: 1 }, undefined, g.avatar); } }

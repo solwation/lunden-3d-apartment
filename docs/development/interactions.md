@@ -418,6 +418,15 @@ klienter behöver, och sist skäggfärgen.
 (`avatar.headless()` i `olofportrait.js`), och editorn behåller sin förra bild. Går huvudet inte att läsa in visas kroppens eget huvud.
 Kropp och kläder är spelets egna tills Foundrys hela människa kan användas (#3440).
 
+**Barn eller Vuxen (#3489)** är första valet under Kropp. Barn är 100–159 cm, Vuxen 145–200 cm (`heightRange`), och nya val börjar på
+130 och 170 cm (`KIND_HEIGHT`, *guess*). Ett barn har varken ålder, gråa hår eller ansiktshår (`YOUNG`, `data-adult-only` i `index.html`);
+det den vuxna hade kommer tillbaka när man väljer Vuxen igen (`chooseKind`), och Slumpa behåller valet. Koden är som förut utom för en
+vuxen under 160 cm: då ligger märket `s8` sist (`look.adult`). `isChildLook` läser det bara från 145 cm, så ett litet barn kan inte
+kallas vuxen. Äldre koder och klienter räknar som förut på längden. Olofs porträttmärke `s9` ersätter `s8` i rummet, så en
+kort Olof med porträttet räknas där på längden. Proportionerna följer fortfarande bara längden (`avatarProportions`): en kort vuxen har ett
+något stort huvud tills Foundrys barn- och vuxenmodeller finns (realism-foundry-3d#172, #3440).
+`tools/avatarkind3489.test.mjs` provar regeln, `tools/avatareditor3424browser.cjs` valet i editorn ([bilder](../verification/3489/README.md)).
+
 Editorn fyller hela skärmen (#3424): figuren till vänster och valen till höger, i stående läge figuren överst.
 Kategorierna och knapparna längst ned ligger alltid framme; bara valen rullar. Alla mått finns i CSS under
 `#avatar-customizer` i `index.html`, även för liggande och stående telefon.
@@ -2424,7 +2433,8 @@ stale rows cannot target a different player. Known IDs, sequence/rate/range and 
 reply context are independently checked by the server. Accepted receipts alone produce
 conversation speech; the client bounds pending waits and ACK-anchors its cooldown.
 **Children (#3472):** nobody flirts with a child and a child flirts with nobody. The game knows no ages, so a figure
-shorter than `AVATAR_HEIGHT.adult` (160 cm) counts as a child (`childHeight` / `childCode` in `src/conversationwire.js`).
+shorter than `AVATAR_HEIGHT.adult` (160 cm) counts as a child (`childHeight` / `childCode` in `src/conversationwire.js`), unless its
+player chose Vuxen and it is at least `AVATAR_HEIGHT.grown` (145 cm) tall (#3489, the look code's `s8`).
 The client leaves the row out, does not send, show or answer a flirt, and the Room drops one from any client by the
 height in the sender's and receiver's look codes. Unreal has the same rule (`NoFlirt` in `shared_social.py`).
 [Scoped evidence and limits](../verification/1867/README.md).

@@ -24,6 +24,7 @@ public sealed partial class PlayerBridgeTests
     [InlineData("120310101k3", "k3d0s2")]
     [InlineData("120310101k5", "k5d1s2")]
     [InlineData("120310101k6", "k6d2s2")]
+    [InlineData("120310101150s8", "s8d1")] // #3489: a short grown-up
     [InlineData("120310101s4", "s4d1")]
     [InlineData("120310101d0", "d0s2")]
     [InlineData("120310101k7d0s1", "k7d0s1")]

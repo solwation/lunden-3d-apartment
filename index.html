@@ -727,6 +727,7 @@
     .customizer-section .btn-group button.sel { background: #2468bd; border-color: #83c4ff; }
     .customizer-slider { display: grid; grid-template-columns: minmax(96px, 36%) 1fr; align-items: center; gap: 8px; margin: 2px 0; font: 500 14px system-ui, sans-serif; color: #dbe6f0; }
     .customizer-section .swatches + .customizer-slider { margin-top: 8px; }
+    #avatar-customizer.child-look [data-adult-only] { display: none; } /* #3489 */
     .customizer-select { display: grid; grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); gap: 8px; align-items: center; margin: 6px 0; font: 14px system-ui; }
     .customizer-select select { min-width: 0; width: 100%; min-height: 44px; background: #263747; color: white; border: 1px solid #7f99b0; border-radius: 6px; font: 14px system-ui; padding: 6px; }
     .customizer-face-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
@@ -1832,6 +1833,14 @@
             <div id="avatar-faces" role="radiogroup" aria-labelledby="avatar-face-label"></div>
           </section>
 
+          <section class="customizer-section" data-kind-section>
+            <h3>Barn eller vuxen</h3>
+            <div class="btn-group" data-group="kind">
+              <button data-type="kind" data-index="0">Barn</button>
+              <button data-type="kind" data-index="1">Vuxen</button>
+            </div>
+          </section>
+
           <section class="customizer-section">
             <h3>Längd <output id="avatar-height-value" for="avatar-height">175 cm</output></h3>
             <input id="avatar-height" type="range" min="100" max="200" step="1" value="175" aria-label="Längd i centimeter">
@@ -1966,7 +1975,7 @@
             </div>
           </section>
 
-          <section class="customizer-section">
+          <section class="customizer-section" data-adult-only>
             <h3>Ansiktshår</h3>
             <div class="btn-group" data-group="facial">
               <button data-type="facial" data-index="0">Inget</button>

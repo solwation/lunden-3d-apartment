@@ -221,6 +221,14 @@ def run():
         before = len(lines())
         shared.call_method("ReadRoomEvent", (["7", "cv", "p-near", "self", "p-near:2", "flirt", "20000", ""],))
         check("child_flirt_not_heard", len(lines()) == before, f"last={lines()[-1]!r}")
+        # #3489: a grown-up chosen as Vuxen may be short (the look code's s8), but never as short as a small child
+        near_code = look_of(near).get_editor_property("LookCode")
+        look_of(near).call_method("ParseLook", ("012340100150s8",))
+        near.set_editor_property("HeightScale", (C["childScale"] + C["grownScale"]) / 2)
+        check("short_grown_up_may_flirt", not no_flirt("flirt"))
+        near.set_editor_property("HeightScale", 0.7)
+        check("mark_needs_the_height", no_flirt("flirt"))
+        look_of(near).call_method("ParseLook", (near_code,))
         near.set_editor_property("HeightScale", tall)
         yield from press("BackSpace")
 

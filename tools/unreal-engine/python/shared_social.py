@@ -43,6 +43,7 @@ import room_audio  # #2995: the kiss's sound with the web's wall losses
 PEER = "/Game/Lunden/Network/BP_LundenPeer"
 MIRROR = "/Game/Lunden/Avatar/Looks/BP_LundenMirror"  # #2995: our own figures
 HEARTS = "/Game/Lunden/Network/Shared/BP_LundenKissHearts"
+LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"  # #3489
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"  # #2995: the figures' HeightScale for the mouth point
 WIDGET = "/Game/Lunden/Network/Shared/WBP_LundenPlayerChoices"
 HUD = "/Game/Lunden/UI/WBP_LundenHud"
@@ -68,7 +69,7 @@ VARIABLES = {
     "ConvVersion": pp.INT, "ConvPending": pp.BOOL, "ConvPendingUntil": pp.REAL, "ConvPendingRef": pp.STRING, "ConvLast": pp.REAL,
     "IncomingFrom": pp.STRING, "IncomingId": pp.STRING, "IncomingKind": pp.STRING, "IncomingUntil": pp.REAL,
     "ConvSeen": STRINGS, "HugSeen": STRINGS,
-    "ConvAdultOnly": STRINGS, "ConvChildScale": pp.REAL,  # #3472
+    "ConvAdultOnly": STRINGS, "ConvChildScale": pp.REAL, "ConvGrownScale": pp.REAL,  # #3472, #3489
     # #2995: the kiss, and the hugs and kisses running (parallel rows: from, to, start, kiss, stage 0 / 1 sounded / 2
     # hearts / 3 over, receipt)
     "KissRange": pp.REAL, "KissServerRange": pp.REAL, "KissPhrase": pp.INT, "KissFaceGap": pp.REAL, "KissDuration": pp.REAL,
@@ -91,7 +92,7 @@ def defaults(social):
                           **{"notice-" + k: v for k, v in m["notices"].items()}},
             "ConvKinds": list(c["kinds"]), "ConvLabels": dict(c["labels"]), "ConvLines": dict(c["lines"]),
             "ConvLast": -1.0e6, "MenuSel": -1,
-            "ConvAdultOnly": list(c["adultOnly"]), "ConvChildScale": float(c["childScale"]),
+            "ConvAdultOnly": list(c["adultOnly"]), "ConvChildScale": float(c["childScale"]), "ConvGrownScale": float(c["grownScale"]),
             "KissRange": k["range"] * 100.0, "KissServerRange": k["serverRange"] * 100.0, "KissPhrase": int(k["phrase"]),
             "KissFaceGap": k["faceGap"] * 100.0, "KissDuration": float(k["duration"]), "KissContact": float(k["contact"]),
             "KissHum": float(k["hum"]), "KissSoundRange": k["soundRange"] * 100.0, "KissMouth": k["mouthHeight"] * 100.0,
@@ -196,9 +197,12 @@ def build(bp, me):
     at = h.node_of(pp.class_path(net.PEERS) + ":PeerFeet", peers(h), Id=p["Id"])
     h.ret(Feet=pp.out(at, "Feet"), Found=pp.out(at, "Found"))
 
-    # EmbraceTall(Id) -> Tall: the figure's height scale (src/ghosts.js look.tall, BP_LundenAvatar.HeightScale): ours is
-    # BP_LundenMirror's Avatar, another player's its BP_LundenPeer figure; 0 when not found
-    g, p = pp.function(bp, "EmbraceTall", [("Id", pp.STRING)], [("Tall", pp.REAL)])
+    # EmbraceTall(Id) -> Tall, Grown: the figure's height scale (src/ghosts.js look.tall, BP_LundenAvatar.HeightScale): ours is
+    # BP_LundenMirror's Avatar, another player's its BP_LundenPeer figure; 0 when not found.
+    # #3489: Grown: its player chose Vuxen although it is short (the look code's `s8`, BPC_LundenLook ADULT_MARK)
+    g, p = pp.function(bp, "EmbraceTall", [("Id", pp.STRING)], [("Tall", pp.REAL), ("Grown", pp.BOOL)])
+    marked = lambda c, figure: c.op("EqualEqual_IntInt", B=8, A=c.pure(  # noqa: E731
+        LOOK + ":LookField", c.get("Look", AVATAR, figure), result="Value", Name="tallIndex"))
     other = g.branch(string_eq(g, p["Id"], g.get("RoomId")))
     mirror = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MIRROR))
     g.branch(g.pure(K + "IsValid", Object=mirror))
@@ -206,7 +210,7 @@ def build(bp, me):
     body = local_value(g, "Body", pp.BP.get_object_reference_type(u.load_class(None, AVATAR)),
                        g.get("Avatar", pp.class_path(MIRROR), typed))
     g.branch(g.pure(K + "IsValid", Object=body))
-    g.ret(Tall=g.get("HeightScale", AVATAR, body))
+    g.ret(Tall=g.get("HeightScale", AVATAR, body), Grown=marked(g, body))
     h = g.fork(other, g.y + 400)
     found = h.node_of("BlueprintMapLibrary:Map_Find",
                       TargetMap=h.get("Peers", pp.class_path(net.PEERS), peers(h)), Key=p["Id"])
@@ -214,18 +218,20 @@ def build(bp, me):
     h.branch(h.pure(K + "IsValid", Object=figure))
     child = h.get("ChildActor", "/Script/Engine.ChildActorComponent", h.get("Figure", pp.class_path(PEER), figure))
     typed = h.cast(child, ["CastToActor", "Cast To Actor"], u.Actor.static_class(), u.load_class(None, AVATAR))
-    h.ret(Tall=h.get("HeightScale", AVATAR, typed))
+    h.ret(Tall=h.get("HeightScale", AVATAR, typed), Grown=marked(h, typed))
 
     # #3472: NoFlirt(Kind, A, B) -> No: a flirt (or its answer) when either player's figure is a child
-    # (src/conversationwire.js childHeight; the room refuses it too). A figure not found (scale 0) counts as an adult.
+    # (src/conversationwire.js childCode; the room refuses it too). A figure not found (scale 0) counts as an adult.
     g, p = pp.function(bp, "NoFlirt", [("Kind", pp.STRING), ("A", pp.STRING), ("B", pp.STRING)], [("No", pp.BOOL)])
     other = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("ConvAdultOnly"), ItemToFind=p["Kind"]))
     g.fork(other, g.y + 300).ret(No=False)
     child = []
     for name in ("A", "B"):
-        tall = local_value(g, "Tall" + name, pp.REAL, g.pure(me + "EmbraceTall", Id=p[name], result="Tall"))
-        child.append(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=tall, B=0.0),
-                          B=g.op("Less_DoubleDouble", A=tall, B=g.get("ConvChildScale"))))
+        found = g.node_of(me + "EmbraceTall", Id=p[name])
+        tall = local_value(g, "Tall" + name, pp.REAL, pp.out(found, "Tall"))
+        grown = g.op("BooleanAND", A=pp.out(found, "Grown"), B=g.op("Greater_DoubleDouble", A=tall, B=g.get("ConvGrownScale")))  # #3489
+        short = g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=tall, B=0.0), B=g.op("Less_DoubleDouble", A=tall, B=g.get("ConvChildScale")))
+        child.append(g.op("BooleanAND", A=short, B=g.op("Not_PreBool", A=grown)))
     g.ret(No=g.op("BooleanOR", A=child[0], B=child[1]))
 
     # FocusPeer() -> Id, Name, Feet, Found: the other player under the view within HOLD.reach
