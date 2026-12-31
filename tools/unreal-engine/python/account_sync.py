@@ -91,7 +91,7 @@ def functions(bp, bs):
     g.branch(g.op("Not_PreBool", A=empty(g, g.get("AccountDir"))))
     profile, valid = store.active_profile(g)
     g.branch(valid)
-    for key in ("Name", "Place"):
+    for key in ("Name", "PlaceText"):  # (a local named Place gets no set node here)
         bs.local(g, key, pp.STRING, "")
     look = g.node_of(lib + "AccountLook")
     shown = pp.out(g.node_of(lib + "GetLookCode"), "LookCode")
@@ -102,10 +102,10 @@ def functions(bp, bs):
     view = g.node_of(M + "BreakRotator", InRot=g.get("AccountView"))
     place = join(g, [g.pure(S + "Conv_DoubleToString", InDouble=v) for v in
                      (pp.out(feet, "X"), pp.out(feet, "Y"), pp.out(feet, "Z"), pp.out(view, "Yaw"), pp.out(view, "Pitch"))], ";")
-    bs.lset(g, "Place", g.op("SelectString", A=place, B="", bPickA=g.get("AccountHasPlace")))
+    bs.lset(g, "PlaceText", g.op("SelectString", A=place, B="", bPickA=g.get("AccountHasPlace")))
     chosen = g.op("SelectString", A="1", B="0", bPickA=pp.out(look, "Chosen"))
     packet = join(g, ["account", g.get("AccountVisit"), profile, bs.lget(g, "Name"), pp.out(look, "Code"), chosen, shown, score,
-                      bs.lget(g, "Place")], "\t")
+                      bs.lget(g, "PlaceText")], "\t")
     packet = replace(g, packet, [("\\", "\\\\"), ("\t", "\\t"), ("'", "\\'")])  # as build_network.py WritePacket
     table = g.get("BoardsTable")
     g.branch(g.pure(tables + "ImportTableFromCSVString", TableId=table, CSVString=join(g, ['Key,SourceString\n"Packet","', packet, '"\n'])))

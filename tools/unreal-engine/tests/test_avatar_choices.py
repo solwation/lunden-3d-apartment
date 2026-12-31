@@ -235,6 +235,9 @@ def run():
         require(list(keys) == [c["key"] for c in LOOKS["choices"] if c["key"] != "face"], f"The menu's choices are not avatar-looks.json's: {list(keys)}")
         steps, texts = [], []
         for i, s in enumerate(samples):
+            if look.get_editor_property("LookCode") != s["code"]:  # (#3489: the kind and height samples start from codes of their own)
+                menu.get_editor_property("CodeBox").set_text(s["code"])
+                require(menu.call_method("Apply") and look.get_editor_property("LookCode") == s["code"], f"The code {s['code']} was not applied")
             if s["choice"] == "face":
                 button = menu.get_editor_property("BtnFace" + str(s["value"]))
                 button.get_editor_property("on_clicked").broadcast()

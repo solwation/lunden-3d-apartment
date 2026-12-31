@@ -34,7 +34,9 @@ u.AutomationScheduler.set_latent_command_timeout(180)
 
 
 def library(name, *args):
-    return u.get_default_object(u.load_class(None, SAVE)).call_method(name, args)
+    """A BFL_LundenSave function; the library's hidden world context is its last parameter."""
+    world = EDITOR.get_game_world() or EDITOR.get_editor_world()
+    return u.get_default_object(u.load_class(None, SAVE)).call_method(name, (*args, world))
 
 
 def states():

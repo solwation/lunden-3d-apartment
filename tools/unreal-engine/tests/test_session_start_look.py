@@ -383,7 +383,7 @@ def session_start_look_test():
         main.call_method("Open", (False,))
         menu = yield from open_menu(controller)
         free = ("height bodyBuild neck top cut pattern sleeves outer outerMode legs pants shoeModel shoes socks "
-                "hat glasses earrings phones necklace ring bracelet watch metal")
+                "hat glasses earrings phones necklace ring bracelet watch metal kind")  # (#3489: Barn or Vuxen is free for him too)
         keys = list(menu.get_editor_property("ChoiceKeys"))
         check("only the free choices and reset", keys == free.split() and has_reset(menu), keys)
 

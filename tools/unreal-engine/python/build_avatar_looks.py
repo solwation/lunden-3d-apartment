@@ -65,7 +65,7 @@ LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
 COMPONENT_CLASS = COMPONENT + ".BPC_LundenLook_C"
 PIECES = LOOKS + "/Pieces"
-PIECE_BOUNDS = 12.0  # x each piece's culling box (the hair's is about 0.3 m: it then reaches the head of a lying figure)
+PIECE_BOUNDS = 16.0  # x each piece's culling box (a beard's is about 0.12 m: it then reaches the head of a lying figure)
 MATERIAL = LOOKS + "/M_LundenLook"
 LENS_MATERIAL = LOOKS + "/M_LundenLookLens"  # #2348: the clear lenses, the rim pieces' second section
 RTG = LOOKS + "/RTG_LundenMannequinToWeb"
@@ -1100,6 +1100,19 @@ def import_glb(src, skeleton):
     return [str(p) for p in task.imported_object_paths]
 
 
+def dress(mesh, material):
+    """The piece's own material, and the clear lenses' section (#2348, glTF material M_LundenLookLens) its own. A list: a
+    slot taken from the engine's array is a copy, and writing to it changed nothing (#3466)."""
+    slots = list(mesh.get_editor_property("materials"))
+    want = [ASSETS.load_asset(LENS_MATERIAL) if "Lens" in str(s.get_editor_property("material_slot_name")) + str(
+        s.get_editor_property("imported_material_slot_name")) else material for s in slots]
+    if [s.get_editor_property("material_interface") for s in slots] == want:
+        return
+    for slot, wanted in zip(slots, want):
+        slot.set_editor_property("material_interface", wanted)
+    mesh.set_editor_property("materials", slots)
+
+
 def import_pieces(parts, mat):
     """Every piece GLB on the looks' skeleton (made from the core piece, so nothing the game loads reaches the editor-only
     web rig in Rig/Web/); a piece whose GLB hash is unchanged is kept."""
@@ -1113,6 +1126,8 @@ def import_pieces(parts, mat):
         made.append(dst)
         if ASSETS.does_asset_exist(dst) and ASSETS.get_metadata_tag(ASSETS.load_asset(dst), GLB_TAG) == piece["sha256"] \
                 and ASSETS.does_asset_exist(LOOK_SKELETON):
+            if "hair" in piece:
+                dress(ASSETS.load_asset(dst), hair_mat)
             continue
         src = GLB_DIR / (piece["name"] + ".glb")
         if not src.exists() or hashlib.sha256(src.read_bytes()).hexdigest() != piece["sha256"]:
@@ -1128,11 +1143,7 @@ def import_pieces(parts, mat):
         mesh = ASSETS.load_asset(dst)
         if not mesh or mesh.skeleton.get_path_name() != ASSETS.load_asset(LOOK_SKELETON).get_path_name():
             raise RuntimeError(f"{piece['name']} did not import onto {LOOK_SKELETON}: {paths}")
-        slots = mesh.get_editor_property("materials")
-        for slot in slots:  # (#2348: the clear lenses' section, glTF material M_LundenLookLens, gets its own)
-            lens = "Lens" in str(slot.get_editor_property("material_slot_name")) + str(slot.get_editor_property("imported_material_slot_name"))
-            slot.set_editor_property("material_interface", hair_mat if "hair" in piece else ASSETS.load_asset(LENS_MATERIAL) if lens else mat)
-        mesh.set_editor_property("materials", slots)
+        dress(mesh, hair_mat if "hair" in piece else mat)
         ASSETS.set_metadata_tag(mesh, GLB_TAG, piece["sha256"])
     wanted = set(made) | {avatar_portrait.MESH, avatar_portrait.HEAD}
     for path in [str(d.package_name) for d in REG.get_assets_by_path(PIECES, recursive=True)]:

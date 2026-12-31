@@ -756,7 +756,7 @@ function heightOf(lk, names) {
     }
   }
   for (const p of pieces.filter((q) => names.includes(q.name))) for (const sig of p.parts) {
-    const g = partsSeen.get(sig).geo, pos = g.attributes.position.array, sk = g.attributes.skinIndex.array, w = g.attributes.skinWeight.array;
+    const g = partsSeen.get(sig).geo, pos = fits.get(g)?.portrait_0 ?? g.attributes.position.array /* a hat as fitted to the portrait's head */, sk = g.attributes.skinIndex.array, w = g.attributes.skinWeight.array;
     for (let i = 0; i < pos.length / 3; i++) {
       const onHead = NAMES[sk[i * 4]] === 'head' && w[i * 4] > 0.99, y = onHead ? headY + (pos[i * 3 + 1] - headY) * s.head : pos[i * 3 + 1];
       top = Math.max(top, y);
@@ -804,7 +804,7 @@ const samples = LOOKS.samples.map((s) => {
   const lk = C.decodeAvatarLook(s.code, 'avatar-parts'), { values, pieces: names } = piecesOf(lk), sc = scaleOf(lk);
   // Without a chosen height (or the wire's seeded `s`) the web scales by the player's seed, which a code does not carry.
   const known = Number.isInteger(lk.height) || /s[0-9]/.test(s.code.slice(9));
-  return { what: s.what, code: s.code, values, pieces: names, scale: known ? sc : null, heightCm: known ? heightOf(lk, names) : null,
+  return { what: s.what, code: s.code, values, pieces: names, scale: known ? sc : null, heightCm: null /* once the hats are fitted, below */, known,
     linear: paletteOf(lk), shape: shapeOf(lk, Number.isInteger(lk.bodyBuild) || /d[0-9]/.test(s.code.slice(9))),
     colours: { skin: hex(lk.skin), top: hex(lk.top), pants: hex(lk.pants), hair: hex(lk.hair), shoes: hex(lk.shoes), iris: hex(lk.eyes), beard: hex(lk.beard ?? lk.hair), brow: hex(lk.brows ?? lk.hair) } };
 });
@@ -837,6 +837,7 @@ portrait.checkPortrait(portraitMesh, shapeOf);
 const head = writeGlb(portraitMesh);
 const fits = portrait.fitting(pieces.map(piece => ({piece, geos: piece.parts.map(s => partsSeen.get(s).geo)})),
   A.avatarModelGeometry(lookOf({})), A.FACE_PART, FACE_MORPHS, NOSE_FORMS);
+for (const s of samples) { if (s.known) s.heightCm = heightOf(C.decodeAvatarLook(s.code, 'avatar-parts'), s.pieces); delete s.known; }
 const glbs = pieces.map((p) => ({ ...p, ...glb(p) }));
 glbs.push(...hair.map((h) => ({ name: h.mesh, any: hairRule(h), parts: [], hair: h.name, triangles: h.triangles,
   ...writeGlb({ ...h.glb, morphs: h.glb.morphs.filter(moves) }) })));

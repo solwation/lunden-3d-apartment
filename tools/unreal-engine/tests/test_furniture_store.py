@@ -80,6 +80,10 @@ def rows_of(fields):
     return {v[i]: (int(v[i + 1]), [float(x) for x in v[i + 2:i + 9]]) for i in range(0, len(v), 9)}
 
 
+def xyz(v):
+    return [round(v.x, 1), round(v.y, 1), round(v.z, 1)]
+
+
 def pose_of(component):
     at = component.get_world_location()
     return at.x, at.y, at.z
@@ -202,7 +206,12 @@ def run():
             check("status", "ligger nu i Förrådet" in s["hub"].get_editor_property("StatusText"), s["hub"].get_editor_property("StatusText"))
             after = loose()
             check("loose_things_fall", bool(on_table) and all(-2 < after[t].z < on_table[t].z - 10 for t in on_table),
-                  {t: (round(on_table[t].z, 1), round(after[t].z, 1)) for t in on_table})
+                  {t: (round(on_table[t].z, 1), round(after[t].z, 1)) for t in on_table} | {"tops_there": [
+                      (i, xyz(hand.get_editor_property("TopMin")[i]), xyz(hi)) for t, at in on_table.items() if after[t].z > at.z - 10
+                      for i, hi in enumerate(hand.get_editor_property("TopMax"))
+                      if hand.get_editor_property("TopMin")[i].x - 5 <= at.x <= hi.x + 5 and hand.get_editor_property("TopMin")[i].y - 5 <= at.y <= hi.y + 5],
+                      "table": [[xyz(v) for v in s["by"][TABLE].get_editor_property(n)] for n in ("TopAt", "TopSpan")],
+                      "home_items": list(s["by"][TABLE].get_editor_property("HomeItems"))})
             # the heap: copies of the table's own parts in the cage, half as large, that nothing can touch
             copies = list(s["by"][TABLE].get_editor_property("HeapParts"))
             parts = [p for p in s["by"][TABLE].get_editor_property("FurnitureParts") if not p.get_editor_property("hidden")]
