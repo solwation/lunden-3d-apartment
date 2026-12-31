@@ -41,6 +41,8 @@ Notes:
   Custom node's input types from the code; use `--type Name=float3` when it guesses wrong. With `--all`, some older nodes
   fail only because of those guesses. An "unproved engine name" is not an error. Look it up in Epic's Python API and
   mention it on the follow-up line.
+- Old pictures of a pruned verification folder are still in Git: `git show <commit>:docs/verification/<issue>/<file>`, with the
+  commit from the issue's link. Measure them before a change. Check with `git log -S` whether a later commit already fixed the line.
 - The launcher tests need `npm install --prefix . --no-save --no-package-lock --ignore-scripts three@0.170.0` first, as in
   `.github/workflows/launcher-tests.yml`, and find their fixtures by walking up from the build folder, so keep the
   output inside the checkout. Use a separate copy to keep the working checkout clean. In a cloud session the tests
@@ -58,6 +60,10 @@ and then the web's own tonemapper, which Unreal copies:
    the inverse).
 2. `neutral_tonemap.py` holds the curve (`NEUTRAL_HLSL`), then the sRGB encoding.
 3. Web materials with `toneMapped: false`, and additive ones, are added after that curve. Unreal adds them before it.
+
+A picture that is much too dark with dull highlights is often just missing step 1: the TVs, the New Year screen and the
+cinema were (#3014, #3049, #3005), and white shown as about 101 of 255 is the sign of it. Check with
+[`screen_gain_test.py`](../../tools/unreal-engine/tests/screen_gain_test.py)'s formula, then look for `display_gain()` in the builder.
 
 First reproduce the known wrong picture: if the calculation does not give the colour in the old Unreal capture, it is
 missing something, and its answer for the new value is worth nothing. For the wand sparkles (#3247) it gave the old

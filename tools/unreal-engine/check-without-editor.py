@@ -105,12 +105,12 @@ def check_hlsl(tool, code, given):
         head = "".join(f"static {t} {n};\n" for n, t in types.items())
         return compiles(tool, f"{head}{result} node() {{\n{code}\n}}\nfloat4 main() : SV_Target {{ node(); return 0; }}\n")
 
-    for _ in range(40):  # name the inputs; float4 takes every swizzle, so that the next unknown name is reached
+    for _ in range(40):  # name the inputs: a type error would hide the next unknown name, so take types that fit nearly anything
         ok, message = attempt({**inputs, **given}, "float4")
         name = re.search(r"'(\w+)' : unknown variable", message)
         if not name or name[1] in inputs:
             break
-        inputs[name[1]] = "float4"
+        inputs[name[1]] = "float4" if re.search(rf"\b{name[1]}\.", code) else "float"
     free = [n for n in inputs if n not in given]
     guesses = []
     for n in free:  # the swizzles used tell the width; a bare name is most often a scalar or a colour
