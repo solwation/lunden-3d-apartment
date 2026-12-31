@@ -16,7 +16,7 @@ from cinema_widget import bind, rgb
 FOLDER = "/Game/Lunden/Generated/Storage"
 VIEW, ITEM, MATERIAL = FOLDER + "/WBP_LundenStorage", FOLDER + "/WBP_LundenStorageItem", FOLDER + "/M_LundenStoragePicture"
 UMG = "/Script/UMG."
-TREE_TAG, TREE_VERSION = "Lunden.StorageTree", "1"
+TREE_TAG, TREE_VERSION = "Lunden.StorageTree", "2"
 VIEW_METHODS, ITEM_METHODS = ("Begin", "End", "SetCount", "AddItem", "FocusItem", "OnPreviewKeyDown"), ("Dress", "Pick")
 CLOSE_KEYS = ("Escape", "Gamepad_FaceButton_Right", "B")  # (B opened it: src/main.js KeyB)
 
@@ -30,6 +30,11 @@ class Tree:
         if not widget:
             raise RuntimeError("Could not create storage widget " + key)
         return widget
+
+    def panel(self, cls, key, parent):
+        """A panel the graphs add to: panels are no variables either, so it is `inside` an InvalidationBox."""
+        self.add(u.InvalidationBox, key, parent).set_editor_property("can_cache", False)
+        return self.add(cls, key + "Panel", key)
 
     def text(self, key, parent, words, size, bold=False, colour=0x26312d, wrap=False):
         """A live text: an InvalidationBox is a variable of the Blueprint, a TextBlock made here is not."""
@@ -109,13 +114,16 @@ def view_tree(bp):
     pad(t.text("Count", "Body", "", 15, colour=0x5a645f, wrap=True), top=4, bottom=12)
     scroll = t.add(u.ScrollBox, "Scroll", "Body")
     scroll.get_editor_property("slot").set_size(u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL))
-    wrap = t.add(u.WrapBox, "Grid", "Scroll")
+    wrap = t.panel(u.WrapBox, "Grid", "Scroll")
     wrap.set_editor_property("inner_slot_padding", u.Vector2D(12, 12))
 
 
+def inside(g, key, cls, name):
+    return g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastTo" + name], cls.static_class())
+
+
 def say(g, key, words):
-    block = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get(key)), ["CastToTextBlock"], u.TextBlock.static_class())
-    g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
+    g.run(UMG + "TextBlock:SetText", inside(g, key, u.TextBlock, "TextBlock"), InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
 
 
 def widget(path, tree, methods, fields):
@@ -180,7 +188,7 @@ def build():
     g, p = pp.function(bp, "SetCount", [("Words", pp.STRING)])
     say(g, "Count", p["Words"])
     g, p = pp.function(bp, "AddItem", [("Item", item)])
-    g.run(UMG + "WrapBox:AddChildToWrapBox", g.get("Grid"), Content=p["Item"])
+    g.run(UMG + "WrapBox:AddChildToWrapBox", inside(g, "Grid", u.WrapBox, "WrapBox"), Content=p["Item"])
     # the first thing has the focus, so the arrows and a gamepad reach the others
     g, p = pp.function(bp, "FocusItem", [("Item", item)])
     g.run(UMG + "Widget:SetKeyboardFocus", g.get("Press", pp.class_path(ITEM), p["Item"]))

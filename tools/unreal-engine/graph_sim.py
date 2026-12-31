@@ -99,6 +99,8 @@ OPS = {
     "BooleanAND": lambda A, B: A and B, "BooleanOR": lambda A, B: A or B, "Not_PreBool": lambda A: not A, "NotEqual_BoolBool": lambda A, B: A != B,
     "Add_IntInt": lambda A, B: A + B, "Subtract_IntInt": lambda A, B: A - B, "Greater_IntInt": lambda A, B: A > B, "Less_IntInt": lambda A, B: A < B,
     "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max,
+    "NotEqual_IntInt": lambda A, B: A != B, "Percent_IntInt": lambda A, B: int(math.fmod(A, B)) if B else 0, "NotEqual_DoubleDouble": lambda A, B: A != B,
+    "EqualEqual_ObjectObject": lambda A, B: A is B, "NotEqual_ObjectObject": lambda A, B: A is not B,
     "Greater_Int64Int64": lambda A, B: A > B,
     "MakeVector": lambda X=0.0, Y=0.0, Z=0.0: (X, Y, Z), "MakeRotator": lambda Roll=0.0, Pitch=0.0, Yaw=0.0: Turn.make(Roll, Pitch, Yaw),
     "MakeTransform": lambda Location=(0.0, 0.0, 0.0), Rotation=None, Scale=(1.0, 1.0, 1.0): Place(Location, Rotation or Turn.make(), Scale),
@@ -123,6 +125,10 @@ ENGINE = {
     "KismetArrayLibrary:Array_RemoveItem": lambda TargetArray, Item: TargetArray.remove(Item) if Item in TargetArray else None,
     "KismetArrayLibrary:Array_Set": lambda TargetArray, Index, Item, bSizeToFit=False: TargetArray.__setitem__(Index, Item) if Index < len(TargetArray) else None,
     "KismetStringLibrary:Conv_StringToDouble": lambda InString: float(InString), "KismetStringLibrary:IsEmpty": lambda InString: not InString,
+    "KismetStringLibrary:NotEqual_StrStr": lambda A, B: A != B, "KismetStringLibrary:Left": lambda SourceString, Count: SourceString[:Count],
+    "KismetStringLibrary:RightChop": lambda SourceString, Count: SourceString[Count:], "KismetStringLibrary:ToUpper": lambda SourceString: SourceString.upper(),
+    "KismetStringLibrary:StartsWith": lambda SourceString, InPrefix, **_: SourceString.startswith(InPrefix), "KismetStringLibrary:IsNumeric": lambda SourceString: SourceString.lstrip("-").isdigit(),
+    "KismetStringLibrary:Conv_Int64ToString": lambda InInt: str(InInt), "KismetStringLibrary:JoinStringArray": lambda SourceArray, Separator: Separator.join(SourceArray),
     "KismetStringLibrary:ParseIntoArray": lambda SourceString, Delimiter, CullEmptyStrings: [w for w in SourceString.split(Delimiter) if w or not CullEmptyStrings] if SourceString else [],
     "BlueprintMapLibrary:Map_Add": lambda TargetMap, Key, Value: TargetMap.__setitem__(Key, Value),
     "BlueprintMapLibrary:Map_Find": lambda TargetMap, Key: {"Value": TargetMap.get(Key, ""), "ReturnValue": Key in TargetMap},
@@ -216,10 +222,7 @@ class Graph:
 
     def node_of(self, path, target=None, **args):
         if path.startswith("KismetMathLibrary:"):
-            name = path.split(":")[1]
-            if name not in OPS:
-                raise KeyError(f"graph_sim.OPS lacks {name}")
-            return Node("op", name, args, pure=True)
+            return Node("op", path.split(":")[1], args, pure=True)
         pure = path in ENGINE and not path.endswith(("_Add", "_Clear", "_Append", "_RemoveItem", "_Set")) or path.split(":")[-1].startswith(("Get", "Is", "K2_Get")) and "/Game/" not in path
         node = Node("call", path, args, target, pure)
         return node if pure else self.step(node)
@@ -234,9 +237,7 @@ class Graph:
     def cast(self, source, names, native, cls=None): return Pin(self.step(Node("cast", args={"Object": source})), "As")
 
     def named(self, *names):
-        if names[0] != "Utilities|FlowControl|Sequence":
-            raise KeyError(f"graph_sim has no {names[0]}")
-        return Node("sequence")
+        return Node("sequence") if names[0] == "Utilities|FlowControl|Sequence" else Node("call", names[0])  # (World answers it by its name)
 
     def branch(self, condition): return Pin(self.step(Node("branch", args={"Condition": condition})), "else")
 
@@ -278,6 +279,8 @@ def parts():
     m.BP.get_basic_type_by_name = lambda name: "int" if name.startswith("int") else name
     m.BP.find_graph = lambda bp, name: bp.functions.get(name)
     m.variables = lambda bp, wanted: bp.kinds.update(wanted)
+    m.events = lambda bp: function(bp, "EventGraph")[0]
+    m.event = lambda g, bp, action, name, y=0: None
     m.function, m.link, m.class_path = function, link, class_path
     m.out, m.inp = Pin, Pin
     m.feed = lambda node, name, source: node.args.__setitem__(name, source)
@@ -351,6 +354,8 @@ class World:
             return {node.name: frame.locals[node.name]}
         args = self._args(node, frame)
         if node.kind == "op":
+            if node.name not in OPS:
+                raise KeyError(f"graph_sim.OPS lacks {node.name}")
             f = OPS[node.name]
             made = f(*args.values()) if f in (min, max, abs, math.sin, math.cos, math.exp, math.radians, math.degrees, _norm) else f(**args)
         else:

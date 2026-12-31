@@ -32,8 +32,9 @@ CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"
 ARRAY = "KismetArrayLibrary:"
 CAPTURE = "/Script/Engine.SceneCaptureComponent"
 UMG = "/Script/UMG."
-# src/main.js KeyL / KeyB; the pad's RB turns a held thing (hand_place.py), and nothing is held while furniture is moved
-KEYS = (("L", "Gamepad_RightShoulder", "StoreCommand"), ("B", "Gamepad_DPad_Left", "ShowStore"))
+# src/main.js KeyL / KeyB / KeyK; the pad's RB turns a held thing (hand_place.py), and nothing is held while furniture is moved
+KEYS = (("L", "Gamepad_RightShoulder", "StoreCommand"), ("B", "Gamepad_DPad_Left", "ShowStore"),
+        ("K", "Gamepad_DPad_Right", "ShowConfigure"))  # #3496
 PICTURE_FOV = 24.0  # src/pieceproxy.js pictureOf, and its views of a thing, a flat thing on a wall and a rug
 VIEWS = {"thing": (0.55, 1.0, 0.42), "flat": (0.12, 1.0, 0.06), "rug": (0.25, 1.0, 1.6)}
 FUNCTIONS = ("ParkPiece", "StorePiece", "TakePiece", "StoreCommand", "TakeCommand", "ShowStore", "StorePicture", "StoreStep", "StoreKeys",
@@ -403,5 +404,5 @@ def build(bp):
     for index, (key, pad, command) in enumerate(KEYS, 1):
         pressed = [g.pure("PlayerController:WasInputKeyJustPressed", target=player, Key=name) for name in (key, pad)]
         other = g.branch(g.op("BooleanOR", A=pressed[0], B=pressed[1]))
-        g.run(ME + command)
+        g.run(ME + command, **({"Id": ""} if command == "ShowConfigure" else {}))
         g = g.fork(other, 400 * index)

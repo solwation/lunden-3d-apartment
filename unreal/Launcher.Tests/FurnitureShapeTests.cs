@@ -124,4 +124,69 @@ public sealed class FurnitureShapeTests
         if (Environment.GetEnvironmentVariable("LUNDEN_WRITE_ROWS") == "1") File.WriteAllText(file, string.Join('\n', rows) + "\n");
         Assert.Equal(File.ReadAllLines(file), rows);
     }
+
+    [Fact]
+    public async Task TheViewsOptionsComeFromTheLauncher()
+    {
+        // opening: the saved form, its row for the preview, and the options that apply to it
+        var lines = Web.FormAnswer(Sofa, "original", "", 0)!.Split('\n');
+        Assert.Equal(["original", "", ""], lines[..3]);
+        Assert.Equal(["width\tBredd\t282 cm\t", "depth\tDjup\t89 cm\t", "seats\tSittplatser\tAutomatiskt\t",
+            "chaise\tSchäslong\tHöger\tVänster och höger sett från den som sitter i soffan.", "chaiseWidth\tSchäslongens bredd\t90 cm\t",
+            "chaiseDepth\tSchäslongens längd\t158 cm\t", "legs\tBen\tEk\t"], lines[3..]);
+        string Next(string id, string choice, string key, int steps) => Web.FormAnswer(id, choice, key, steps)!.Split('\n')[0];
+        // measures go to whole 5 cm and stop at the ends, choices go round
+        Assert.Equal("width=2.85", Next(Sofa, "original", "width", 1));
+        Assert.Equal("width=2.8", Next(Sofa, "original", "width", -1));
+        Assert.Equal("width=2.95", Next(Sofa, "width=2.85", "width", 2));
+        Assert.Equal("width=3.4", Next(Sofa, "original", "width", 500));
+        Assert.Equal("chaise=none", Next(Sofa, "original", "chaise", 1));
+        Assert.Equal("chaise=left", Next(Sofa, "chaise=none", "chaise", 1));
+        Assert.Equal("original", Next(Sofa, "chaise=left", "chaise", 1));
+        Assert.Equal("legs=black", Next(Armchair, "original", "legs", -1));
+        Assert.Equal("loft-none-0", Next(Bunk, "original", "form", 1));
+        Assert.Equal("loft-desktop-1", Next(Bunk, "loft-desktop-0", "lamp", 1));
+        Assert.Equal("original", Next(Bunk, "loft-desktop-7", "form", 1));
+        // without a chaise its measures are not offered, and the preview's row follows the choice
+        lines = Web.FormAnswer(Sofa, "chaiseWidth=1;legs=walnut", "chaise", 1)!.Split('\n');
+        Assert.Equal(["chaise=none;legs=walnut", "", Web.UnrealRow(Sofa, "chaise=none;legs=walnut")], lines[..3]);
+        Assert.DoesNotContain(lines, line => line.StartsWith("chaiseWidth", StringComparison.Ordinal));
+        // seats that would be too narrow: the reason instead of a form
+        lines = Web.FormAnswer(Sofa, "width=2;seats=1", "seats", 3)!.Split('\n');
+        Assert.StartsWith("Sittplatserna blir för smala", lines[1]);
+        Assert.Equal(("width=2;seats=4", ""), (lines[0], lines[2]));
+        Assert.Null(Web.FormAnswer("f-rug", "original", "", 0));
+        Assert.Null(Web.FormAnswer(Sofa, "original", "height", 1));
+        Assert.Null(Web.FormAnswer(Sofa, "chaise=none", "chaiseWidth", 1));
+
+        // through the bridge: no code and no server needed
+        var directory = Directory.CreateTempSubdirectory("lunden-form-");
+        var bridge = new FurnitureLayoutBridge(directory.FullName, CancellationToken.None);
+        string token = Guid.NewGuid().ToString("N");
+        async Task<string> Ask(string argument)
+        {
+            await bridge.OfferEdit($"furniture-edit\t{token}\tform\t{argument}");
+            using var file = TestFiles.Open(Path.Combine(directory.FullName, "furniture-edit.csv"));
+            return PresencePacket.Read(file)!;
+        }
+        Assert.Equal($"{token}\tform\n{Web.FormAnswer(Sofa, "original", "chaise", 1)}", await Ask($"{Sofa}\toriginal\tchaise\t1"));
+        Assert.Equal($"{token}\tinvalid", await Ask($"{Sofa}\toriginal\tchaise\tx"));
+        await bridge.Close();
+        directory.Delete();
+    }
+
+    [Fact]
+    public void SavesEverythingChangedOnAPieceAtOnce()
+    {
+        string[] shape = [Sofa, "variant", "chaise=left", "3"], cloth = [Sofa, "textile", "upholstery-sand", "0"];
+        Assert.Equal([new(Sofa, "variant", "chaise=left", 3), new(Sofa, "textile", "upholstery-sand", 0)], FurnitureMaterialEdit.ManyFromWire([.. shape, .. cloth])!);
+        Assert.Null(FurnitureMaterialEdit.ManyFromWire([.. shape, .. shape]));
+        Assert.Null(FurnitureMaterialEdit.ManyFromWire([]));
+        Assert.Null(FurnitureMaterialEdit.ManyFromWire([.. shape, Sofa, "variant"]));
+        string[] move = [Sofa, "7", "400", "1100", "0", "0", "0", "0", "1"];
+        var both = FurnitureMaterialEdit.WithMoves(["2", .. shape, .. cloth, .. move])!.Value;
+        Assert.Equal((2, 1, 7L), (both.Materials.Length, both.Moves.Length, both.Moves[0].Base));
+        foreach (string[] bad in new string[][] { ["2", .. shape, .. cloth], ["0", .. move], ["x"], ["9", .. shape, .. move], ["1", .. shape, .. move[..8]] })
+            Assert.Null(FurnitureMaterialEdit.WithMoves(bad));
+    }
 }

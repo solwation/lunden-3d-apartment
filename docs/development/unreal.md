@@ -8534,7 +8534,7 @@ before installing the loft. Empty its desktop before changing equipment.
 ## The sofa's and the armchair's form in the shared home (#3496)
 
 A form chosen with the web's Konfigurera (#3484: chaise side, seats, sizes, legs) is stored as the piece's `variant`.
-Unreal shows the same form; its own view for choosing one is the rest of #3496.
+Unreal shows the same form, and chooses one in its own [Konfigurera](#konfigurera-in-möblera-om-3496).
 
 - **Data.** `node tools/unreal-engine/furniture-shapes.mjs` (`--check` in the export workflow) writes
   `furniture-shapes.json` (fields, seats, cushions, mesh sizes and sample answers, embedded in the launcher) and
@@ -8551,6 +8551,29 @@ Unreal shows the same form; its own view for choosing one is the rest of #3496.
 - **Deviations.** The main part has at most three places to sit, also when four seats are drawn (the spot list is baked
   into the avatar and the network). A part is at most about a third longer than its mesh, so its rounded edge is
   slightly stretched.
+
+## Konfigurera in Möblera om (#3496)
+
+The web's full-screen view (#3484) for the piece aimed at: K or the right arrow of the gamepad's cross, E on what cannot be
+moved (a curtain), or `/möblera konfigurera`. It replaces the earlier choice by chat command; `tyg` and `säng` alone open it
+too, and with a name (`tyg linne`) they still choose directly.
+
+- **View.** `configure_view.py`: `WBP_LundenConfigure` with a picture that is turned with the buttons, a drag, LB/RB or the
+  right stick, and a `WBP_LundenConfigureRow` per option with a button either way, so arrows and a gamepad reach everything.
+  The picture is two captures of the piece alone (base colour, normals) lit in `M_LundenConfigurePicture`.
+- **Session.** `furniture_configure.py`, on the hub: `ShowConfigure`, `ConfigStep`, `ConfigSave`, `ConfigMove`, `ConfigEnd`,
+  `ConfigTick`. A choice is tried on the piece itself, seen only here. Another player's choice for the same piece waits
+  (`ShowAccepted`). Klar sends everything that differs in one `material` write with the revision each had when the view
+  opened; a conflict or an error puts everything back. Avbryt and Escape do the same.
+- **The form's options** (sofa, armchair, bunk beds) are the launcher's: `form` in `furniture-edit` answers at once, without
+  the server, with the new form, why it cannot be had, its `shape` row and the lines (`FurnitureShape.FormAnswer`).
+- **No room.** `ShapeFits` traces the footprint's rectangles against the walls. The view then offers Flytta och spara: the
+  piece is in hand with its new form, and `reshape` saves the move and the choices in one write where it is put down.
+- **Without Unreal.** `tests/furniture_configure_test.py` builds the whole furniture Blueprint in `graph_sim.py` and opens,
+  chooses, saves, cancels, resets and moves on. `check-graphs.py` runs both views' builders and what the hub calls in them.
+- **Deviations.** Options are stepped through instead of buttons, sliders and swatches; measures go by whole 5 cm and cannot
+  be typed. A loft bed without room says why but is not moved from the view. The view does not say which other furniture
+  the new form overlaps (`configNote`).
 
 ## Upholstery textiles in the shared home (#2860)
 

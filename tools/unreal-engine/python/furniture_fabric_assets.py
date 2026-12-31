@@ -304,6 +304,8 @@ def bind_curtains(hub, spec, panels_of, picks_of):
         props[name] = list(column)
     for key, value in props.items():
         hub.set_editor_property(key, value)
+    from furniture_configure import curtain_names
+    curtain_names(hub, spec)  # #3496
     u.log(f"LUNDEN_FURNITURE_CURTAINS bound {rows['FabricCatalogues'].count('gardin')} curtains, "
           f"{len(spec['choices']) - 1} choices")
 

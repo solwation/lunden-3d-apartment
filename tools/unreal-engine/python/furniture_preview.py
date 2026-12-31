@@ -151,6 +151,7 @@ def visibility(bp):
     g.set("Restoring", False)
     g.run(ME + "ShowGroup", Show=False)
     g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Members"))
+    g.set("MoveChoices", "")  # #3496
 
     g, _ = pp.function(bp, "RotatePreview")
     g.branch(g.get("Previewing"))
@@ -493,7 +494,11 @@ def use(bp):
     g.run("KismetArrayLibrary:Array_Add", TargetArray=rows, NewItem=row)
     send = g.fork(done, 1300)
     # One operation for the whole group: the launcher sends every row as one `moves` write (src/rearrange.js confirm).
-    send.run(ME + "SendEdit", Verb="move", Argument=send.pure(S + "JoinStringArray", SourceArray=rows, Separator="\t"))
+    # #3496: a piece configured to a form that fits here takes the form's choices with it in the same write
+    moved, form = send.pure(S + "JoinStringArray", SourceArray=rows, Separator="\t"), send.get("MoveChoices")
+    plain = network.empty(send, form)
+    send.run(ME + "SendEdit", Verb=send.op("SelectString", A="move", B="reshape", bPickA=plain),
+             Argument=send.op("SelectString", A=moved, B=network.join(send, [form, moved], "\t"), bPickA=plain))
 
     # src/rearrange.js restoreOriginal: the selected piece returns to its exported pose, carrying its group.
     g, _ = pp.function(bp, "RestorePiece")
@@ -506,6 +511,9 @@ def use(bp):
     g.set("ValidSpot", True)
     g.run(ME + "ShowGroup", Show=True)
     g.run(ME + "PlacePiece")
+
+    import furniture_configure
+    furniture_configure.build(bp)  # #3496
 
     g, _ = pp.function(bp, "UseFurniture", outputs=[("Used", pp.BOOL)])
     inactive = g.branch(g.get("Editing"))
@@ -538,7 +546,13 @@ def use(bp):
                     ItemToFind=pp.out(ray, "HitActor")))
     g.run(ME + "BeginPiece", target=piece)
     g.ret(Used=True)
+    # #3496: what can only be configured (a curtain, a towel) opens Konfigurera (src/rearrange.js materialOnly)
     show = g.fork(missed, 1450)
+    cloth = show.run(ME + "ConfigAim")
+    nothing = show.branch(negate(show, network.empty(show, pp.out(cloth, "Id"))))
+    show.run(ME + "ShowConfigure", Id=pp.out(cloth, "Id"))
+    show.ret(Used=True)
+    show = show.fork(nothing, 1700)
     show.run(ME + "Notice", Text="Sikta på en möbel, tavla eller spegel och välj den.")
     show.ret(Used=True)
 

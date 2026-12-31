@@ -102,6 +102,40 @@ internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Diction
         return Encode(id, values) == choice && Problem(id, values).Length == 0;
     }
 
+    // --- Konfigurera's options (src/configureview.js) for the game's view (furniture_configure.py)
+
+    /// <summary>A press on a measure: the next whole 5 cm (the web's slider and number box go by the centimetre).</summary>
+    const double Notch = 0.05;
+
+    /// <summary>The option <paramref name="key"/> moved by <paramref name="steps"/> presses, or nothing when it is empty:
+    /// the new choice, why it cannot be had, its shape row, then a line per option (key, label, value, help). Null: no such piece.</summary>
+    internal string? FormAnswer(string id, string choice, string key, int steps)
+    {
+        if (FormOf(id) is not { } form || choice.Length > 200) return null;
+        var values = Decode(id, choice);
+        if (key.Length > 0)
+        {
+            if (form.Fields.FirstOrDefault(field => field.Key == key) is not { } field || !Applies(field, values)) return null;
+            if (field.Choices is { } options)
+            {
+                int now = Array.FindIndex(options, option => Text(option.Value) == values[key]);
+                values[key] = Text(options[((now + steps) % options.Length + options.Length) % options.Length].Value);
+            }
+            else if (steps != 0)
+            {
+                double at = Number(values, key) / Notch, whole = steps > 0 ? Math.Floor(at + 1e-6) : Math.Ceiling(at - 1e-6);
+                values[key] = Number(Math.Clamp((whole + steps) * Notch, field.Min, field.Max));
+            }
+        }
+        string next = Encode(id, values), problem = Problem(id, values);
+        values = Decode(id, next); // (an option that no longer applies is back at its default, as when the piece is opened again)
+        var lines = new List<string> { next, problem, problem.Length == 0 ? UnrealRow(id, next) ?? "" : "" };
+        foreach (var field in form.Fields.Where(field => Applies(field, values)))
+            lines.Add(string.Join('\t', field.Key, field.Label, field.Choices?.First(option => Text(option.Value) == values[field.Key]).Label
+                ?? Math.Round(Number(values, field.Key) * 100).ToString(Plain) + " cm", field.Help ?? ""));
+        return string.Join('\n', lines);
+    }
+
     // src/realism-foundry-3d/sofa.js: the arm, the seat's back edge and the backrest's depth
     const double Arm = 0.12, Back = 0.28, Slab = 0.14;
 

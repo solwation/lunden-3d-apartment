@@ -211,7 +211,11 @@ def test():
 
             yield from aim()
             command("säng")
-            check("choice prompt", all(word in prop("StatusText") for word in ("Sängval", "stationär", "hörlurar")))
+            # #3496: without a name the command opens Konfigurera; its lines come with the launcher's answer (none here)
+            check("configure opens", prop("ConfigId").startswith("f-bunk-") and prop("ConfigForm") >= 0, id=prop("ConfigId"))
+            hub.set_editor_property("EditToken", "")
+            hub.call_method("ConfigEnd")
+            check("configure closes", desk("LoftChoice") == "original" and not list(prop("ConfigRows")))
             command("säng tom")
             check("obstructed swap refused", desk("LoftChoice") == "original" and "vägen" in prop("StatusText"),
                   status=prop("StatusText"))

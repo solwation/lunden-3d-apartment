@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -45,6 +46,8 @@ internal sealed class FurnitureLayoutBridge(string directory, CancellationToken 
     {
         if (stop.IsCancellationRequested || !editing.IsCompleted || FurnitureEdit.Parse(packet) is not { } edit)
             return editing;
+        // #3496: Konfigurera's options are worked out here and wait for no server
+        if (edit.Verb == "form") return editing = Answer(edit, Form(edit.Argument.Split('\t')));
         // The game allows one confirmed operation at a time. Queue it after an active
         // read without pausing the player's presence exchange or starting a competing read.
         return pending = editing = EditAfter(pending, edit);
@@ -78,6 +81,14 @@ internal sealed class FurnitureLayoutBridge(string directory, CancellationToken 
         {
             result = "retry";
         }
+        await Answer(edit, result);
+    }
+
+    static string Form(string[] fields) => fields.Length == 4 && int.TryParse(fields[3], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int steps) &&
+        Math.Abs(steps) <= 1000 && FurnitureShape.Web.FormAnswer(fields[0], fields[1], fields[2], steps) is { } answer ? "form\n" + answer : "invalid";
+
+    async Task Answer(FurnitureEdit edit, string result)
+    {
         try
         {
             await WriteTable(EditFile, edit.Token + "\t" + result);
@@ -111,10 +122,15 @@ internal sealed class FurnitureLayoutBridge(string directory, CancellationToken 
             if (edit.Verb == "store") moves = Array.ConvertAll(moves, move => move with { Stored = true });
             content = JsonContent.Create(new { credential, moves }, options: Wire);
         }
-        else if (edit.Verb == "material" && FurnitureMaterialEdit.FromWire(fields) is { } material)
+        else if (edit.Verb == "material" && FurnitureMaterialEdit.ManyFromWire(fields) is { } materials)
         {
             if (materialVersion != 1) return "retry";
-            content = JsonContent.Create(new { credential, materials = new[] { material } }, options: Wire);
+            content = JsonContent.Create(new { credential, materials }, options: Wire);
+        }
+        else if (edit.Verb == "reshape" && FurnitureMaterialEdit.WithMoves(fields) is { } both)
+        {
+            if (materialVersion != 1) return "retry";
+            content = JsonContent.Create(new { credential, moves = both.Moves, materials = both.Materials }, options: Wire);
         }
         else return "invalid";
 

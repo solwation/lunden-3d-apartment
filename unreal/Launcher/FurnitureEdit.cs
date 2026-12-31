@@ -64,6 +64,29 @@ internal sealed record FurnitureMaterialEdit(string Id, string Surface, string C
             return null;
         return new FurnitureMaterialEdit(fields[0], fields[1], fields[2], revision);
     }
+
+    /// <summary>#3496: everything Konfigurera changed on one piece (src/rearrange.js configPatch), each with its own revision.</summary>
+    internal static FurnitureMaterialEdit[]? ManyFromWire(string[] fields)
+    {
+        if (fields.Length == 0 || fields.Length % 4 != 0 || fields.Length / 4 > FurnitureMove.MaxGroup) return null;
+        var edits = new FurnitureMaterialEdit[fields.Length / 4];
+        for (int i = 0; i < edits.Length; i++)
+        {
+            if (FromWire(fields[(i * 4)..(i * 4 + 4)]) is not { } edit || edits.Take(i).Any(other => (other.Id, other.Surface) == (edit.Id, edit.Surface)))
+                return null;
+            edits[i] = edit;
+        }
+        return edits;
+    }
+
+    /// <summary>"reshape": the number of choices, the choices, then the moves: a piece put down in the form it was configured to.</summary>
+    internal static (FurnitureMaterialEdit[] Materials, FurnitureMove[] Moves)? WithMoves(string[] fields)
+    {
+        if (!int.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out int count) || count is 0 or > FurnitureMove.MaxGroup || fields.Length <= 1 + count * 4 ||
+            ManyFromWire(fields[1..(1 + count * 4)]) is not { } materials || FurnitureMove.ManyFromUnreal(fields[(1 + count * 4)..]) is not { } moves)
+            return null;
+        return (materials, moves);
+    }
 }
 
 internal sealed record FurnitureEdit(string Token, string Verb, string Argument)

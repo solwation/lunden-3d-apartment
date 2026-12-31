@@ -250,6 +250,9 @@ def build(bp):
     g.run("PrimitiveComponent:SetMaterial", target=visible, ElementIndex=g.item(g.get("FabricSlotElements"), slot),
           Material=pp.out(matches, "Value"))
 
+    import furniture_configure
+    furniture_configure.accepted(bp)  # #3496
+
     g, p = pp.function(bp, "SetFabric", [("Choice", pp.STRING)])
     g.run(ME + "SetFabricOn", Index=g.get("FabricIndex"), Choice=p["Choice"])
 
@@ -420,8 +423,8 @@ def build(bp):
     g.set("FabricChoice", g.item(entries, 2))
     g.set("FabricRevision", rev)
     g.branch(network.empty(g, g.get("FabricPreview")))
-    g.run(ME + "SetFabricOn", Index=row, Choice=g.item(entries, 2))
-    g.fork(active, 1500).run(ME + "SetFabricOn", Index=row, Choice=g.item(entries, 2))
+    g.run(ME + "ShowAccepted", Index=row, Choice=g.item(entries, 2))
+    g.fork(active, 1500).run(ME + "ShowAccepted", Index=row, Choice=g.item(entries, 2))
 
     # #2885: a game started without the launcher's snapshot shows the last accepted choices first (src/rearrange.js
     # applies its cache before the first /furniture answer); a newer surface revision from the bridge replaces them.

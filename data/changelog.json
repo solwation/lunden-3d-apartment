@@ -1,4 +1,5 @@
 [
+  {"id": 2545, "date": "2026-12-31", "platform": "unreal", "text": "I möbleringsläget öppnar K vyn Konfigurera, där du byter form, mått och material på en möbel.", "issues": [3496]},
   {"id": 2544, "date": "2026-12-31", "platform": "unreal", "text": "Soffan och fåtöljen visar formen man valt i Konfigurera på webben.", "issues": [3496]},
   {"id": 2543, "date": "2026-12-31", "text": "I möbleringsläget kan du konfigurera möbler över hela skärmen: byt sida på soffans schäslong, ben, mått och tyg.", "issues": [3484]},
   {"id": 2542, "date": "2026-12-31", "group": "avatars", "platform": "unreal", "text": "Skägg och ögonbryn växer hårstrå för hårstrå, och du kan välja bockskägg och skäggets färg.", "issues": [3482]},

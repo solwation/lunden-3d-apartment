@@ -6,7 +6,9 @@
 The graph helpers of player_parts.py are replaced by stand-ins that only note what is asked for, so the whole Python code
 runs. Finds what otherwise shows first in a Windows build: a Python error, a member variable that nobody declares, a local
 variable made twice or with a member's name, a call to one of the Blueprint's own functions with a missing or unknown
-argument, and a function in FUNCTIONS that is never built (or the reverse). It does not know the engine's own functions
+argument or before it is built, and a function in FUNCTIONS that is never built (or the reverse). The full-screen views
+(storage_view.py `widget`) are run too: only some kinds of widget are variables of their Blueprint (VARIABLE_WIDGETS), and
+what furniture_layout calls and reads in the views is checked against them. It does not know the engine's own functions
 (check-without-editor.py lists unproved names) or whether pins fit together.
 """
 import importlib
@@ -18,7 +20,10 @@ from unittest.mock import MagicMock
 sys.path.insert(0, str(Path(__file__).resolve().parent / "python"))
 sys.modules["unreal"] = MagicMock()
 
-DEFAULT = ("furniture_layout:build_graphs",)
+DEFAULT = ("storage_view:build", "configure_view:build", "furniture_layout:build_graphs")
+# UMG makes no variable of a panel or a text (build_report.py, build_nest.py): those sit in an InvalidationBox
+VARIABLE_WIDGETS = {"Button", "Image", "InvalidationBox", "Slider", "CheckBox", "EditableTextBox", "ProgressBar"}
+VIEWS = {}  # class path -> Blueprint, of the views run so far
 
 
 class Pin(str):
@@ -28,6 +33,7 @@ class Pin(str):
 class Blueprint:
     def __init__(self):
         self.members, self.functions, self.locals, self.uses, self.calls, self.problems = set(), {}, {}, set(), [], []
+        self.foreign = set()  # (function, class path, member) read in another Blueprint
 
 
 class Graph:
@@ -50,7 +56,9 @@ class Graph:
         return MagicMock()
 
     def get(self, name, owner=None, target=None):
-        if not owner:
+        if owner:
+            self.bp.foreign.add((self.name, str(owner), name))
+        else:
             self.bp.uses.add((self.name, name))
         return Pin(name)
 
@@ -58,7 +66,7 @@ class Graph:
         return self.get(name, owner)
 
     def run(self, path, target=None, **args):
-        self.bp.calls.append((self.name, path, frozenset(args)))
+        self.bp.calls.append((self.name, path, frozenset(args), path.rsplit(":", 1)[-1] in self.bp.functions))
         return MagicMock()
 
     def pure(self, path, target=None, result="ReturnValue", **args):
@@ -109,33 +117,77 @@ class Graph:
 def check(target):
     module, builder = target.split(":")
     import player_parts as pp
-    bp = Blueprint()
-    bp.generated_class = MagicMock()
 
-    def function(_, name, inputs=(), outputs=(), **__):
+    def function(bp, name, inputs=(), outputs=(), **__):
         bp.functions[name] = {pin for pin, _ in inputs or ()}
         return Graph(bp, name), {pin: Pin(pin) for pin in bp.functions[name]}
 
-    pp.function, pp.events = function, lambda _: Graph(bp, "EventGraph")
-    pp.variables = lambda _, names: bp.members.update(names)
+    pp.function, pp.events = function, lambda bp: Graph(bp, "EventGraph")
+    pp.variables = lambda bp, names: bp.members.update(names)
     pp.out = pp.inp = lambda node, name, *_: Pin(name)
     for name in ("link", "feed", "feed_all", "event"):
         setattr(pp, name, lambda *_, **__: None)
     pp.cast_component = lambda *_: Pin("component")
-    pp.Graph = Graph
+    pp.Graph = lambda _, __, bp: Graph(bp, "override")
+    entry = MagicMock()
+    entry.get_class().get_name = lambda: "K2Node_FunctionEntry"
+    pp.GRAPH.get_graph_editor.return_value.list_all_nodes = lambda: [entry]
     owner = importlib.import_module(module)
+    if hasattr(owner, "widget"):
+        return views(owner, target)
+    bp = Blueprint()
+    bp.generated_class = MagicMock()
     getattr(owner, builder)(bp)
+    return judge(bp, target, getattr(owner, "ME", ""), getattr(owner, "FUNCTIONS", bp.functions))
+
+
+def views(owner, target):
+    """The widget Blueprints a view module makes, each judged when it is finished."""
+    import unreal as u
+    problems, open_ = [], {}
+
+    def widget(path, tree, methods, fields):
+        bp = open_["bp"] = Blueprint()
+        open_["path"], open_["methods"] = path, [name for name in methods if not name.startswith("On")]
+        bp.members.update(fields)
+
+        def add(_, cls, key, parent=""):
+            kind = next((name for name in VARIABLE_WIDGETS if cls is getattr(u, name)), None)
+            if kind:
+                bp.members.add(key)
+            return MagicMock()
+        u.EditorUtilityLibrary.add_source_widget = add
+        tree(bp)
+        return bp
+
+    def finish(bp):
+        me = f"{open_['path']}.{open_['path'].rsplit('/', 1)[1]}_C"
+        VIEWS[me] = bp
+        problems.extend(judge(bp, open_["path"], me + ":", open_["methods"]))
+    owner.widget, owner.finish, owner.picture_material = widget, finish, lambda: None
+    owner.bind = lambda g, key, y, act: (g.get(key), act(g))
+    owner.build()
+    return problems
+
+
+def judge(bp, target, me, listed):
     problems = bp.problems
     problems += [f"{where}: no member {name}" for where, name in sorted(bp.uses) if name not in bp.members]
     problems += [f"{where}: local {name} has a member's name" for where, names in bp.locals.items() for name in sorted(names & bp.members)]
-    for where, path, args in bp.calls:
+    for where, path, args, there in bp.calls:
         name = path.rsplit(":", 1)[-1]
-        own = path == getattr(owner, "ME", "") + name
+        own = path == me + name
+        view = VIEWS.get(path.rsplit(":", 1)[0])
+        if view and not own and (name not in view.functions or args != view.functions[name]):
+            problems.append(f"{where}: {path} is not what the view has")
         if own and name not in bp.functions:
             problems.append(f"{where}: calls {name}, which is not built")
+        elif own and not there:
+            problems.append(f"{where}: calls {name}, which is built later")
         elif own and args != bp.functions[name]:
             problems.append(f"{where}: {name} takes {sorted(bp.functions[name])}, not {sorted(args)}")
-    listed = set(getattr(owner, "FUNCTIONS", bp.functions))
+    problems += [f"{where}: {path} has no {name}" for where, path, name in sorted(bp.foreign) if path in VIEWS and name not in VIEWS[path].members]
+    listed = set(listed)
     problems += [f"{name} is built but not in FUNCTIONS" for name in sorted(set(bp.functions) - listed)]
     problems += [f"{name} is in FUNCTIONS but not built" for name in sorted(listed - set(bp.functions))]
     print(f"{target}: {len(bp.functions)} functions, {len(bp.members)} members, {len(bp.calls)} calls")

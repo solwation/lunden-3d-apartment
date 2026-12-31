@@ -27,7 +27,7 @@ Choose the checks the change can reasonably affect. The release runs everything.
 
 | Check | Command | Shows | Does not show |
 |---|---|---|---|
-| Blueprint graph code | `python3 tools/unreal-engine/check-graphs.py [module:function]` | Python errors in a builder's graph code, undeclared members, doubled locals, wrong arguments to the Blueprint's own functions (#3496; furniture by default) | pin names and types, wiring, engine functions |
+| Blueprint graph code | `python3 tools/unreal-engine/check-graphs.py [module:function]` | Python errors in a builder's graph code, undeclared members, doubled locals, wrong arguments to the Blueprint's own functions or calls before they are built, and in the full-screen widget views a panel used as a variable (#3496; furniture and its views by default) | pin names and types, wiring, engine functions |
 | Builder scripts | `python3 tools/unreal-engine/check-without-editor.py` | syntax, engine names no earlier builder has used, changed HLSL that does not compile | pin names, wiring, the picture |
 | Plain Python tests | `python3 tools/unreal-engine/tests/<name>_test.py` (or `.test.py`) | logic that runs without `unreal`, or with a stand-in module | the built asset |
 | Blueprint logic | a test with `tools/unreal-engine/graph_sim.py`, such as [`ride_crash_test.py`](../../tools/unreal-engine/tests/ride_crash_test.py) | what a builder's functions do, step by step, beside the web's own functions | engine pin names and types, physics, the picture |

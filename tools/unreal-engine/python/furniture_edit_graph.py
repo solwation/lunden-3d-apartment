@@ -25,7 +25,7 @@ VARIABLES = {
     "StatusText": pp.STRING, "StatusAt": pp.REAL,
 }
 MESSAGES = {
-    "unlocked": "Möblering är aktiv. Sikta på en möbel, tavla eller spegel och välj den. L ställer undan den och B öppnar Förrådet.",
+    "unlocked": "Möblering är aktiv. Sikta på en möbel, tavla eller spegel och välj den. K konfigurerar den, L ställer undan den och B öppnar Förrådet.",
     "locked": "Ommöblering avslutad.",
     "denied": "Möbleringen kunde inte låsas upp.",
     "applied": "Möbleringen är sparad och delas med alla.",
@@ -97,10 +97,11 @@ def build_results(bp):
             g.run(ME + "SetEditing", target=hub(g), On=result == "unlocked")
         if result in ("applied", "conflict"):
             g.run(ME + "SyncFurnitureLayout", target=hub(g))
-            g.run(ME + "SyncFabric")
+            g.run(ME + "SyncFabric", target=hub(g))
         if result in ("locked", "denied", "applied", "retry", "conflict", "invalid"):
             g.run(ME + "CancelPreview")
             g.run(ME + "CancelFabric")
+            g.run(ME + "ConfigEnd", target=hub(g))  # #3496, after SyncFabric: what was saved stays
         if result == "applied":  # #3485: "... ligger nu i Förrådet."
             message = g.op("SelectString", A=message, B=g.get("DoneText"), bPickA=network.empty(g, g.get("DoneText")))
         g.run(ME + "Notice", Text=message)
@@ -122,11 +123,18 @@ def build_results(bp):
     g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=path))
     table = g.get("LayoutTable")
     g.branch(g.pure(T + "ImportTableFromCSVFile", TableId=table, Filename=path))
-    fields = split(g, g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet"), "\t")
+    packet = g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet")
+    # #3496: the answer to `form` has more lines, which the hub's Konfigurera reads (furniture_configure.py)
+    fields = split(g, g.item(split(g, packet, "\n"), 0), "\t")
     g.branch(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields), B=2))
     g.branch(string_eq(g, g.item(fields, 0), g.get("EditToken")))
     g.set("EditToken", "")
-    g.run(ME + "AcceptEdit", Result=g.item(fields, 1))
+    # (kept in a local: the string table is read again by the next question)
+    answer = local_value(g, "Answer", pp.STRING, packet)
+    verdict = local_value(g, "Verdict", pp.STRING, g.item(fields, 1))
+    other = g.branch(string_eq(g, verdict, "form"))
+    g.run(ME + "ApplyForm", Packet=answer)
+    g.fork(other, 340).run(ME + "AcceptEdit", Result=verdict)
 
     g, p = pp.function(bp, "RunCommand", [("Argument", pp.STRING)])
     argument = g.pure(S + "TrimTrailing", SourceString=g.pure(S + "Trim", SourceString=p["Argument"]))
@@ -144,6 +152,10 @@ def build_results(bp):
     with_name = fabric.pure(S + "StartsWith", SourceString=argument, InPrefix="tyg ")
     bed = fabric.pure(S + "StartsWith", SourceString=argument, InPrefix="säng")
     other = fabric.branch(fabric.op("BooleanOR", A=bed, B=fabric.op("BooleanOR", A=exact, B=with_name)))
+    # #3496: without a name they open Konfigurera; with one they choose directly, a shortcut for whoever types
+    bare = fabric.branch(fabric.op("BooleanOR", A=exact, B=string_eq(fabric, argument, "säng")))
+    fabric.run(ME + "ShowConfigure", Id="")
+    fabric = fabric.fork(bare, 900)
     color = fabric.op("SelectString", A=argument, B=fabric.pure(S + "RightChop", SourceString=argument, Count=3), bPickA=bed)
     textile, _, _ = fabric.loop(fabric.get("Receivers"))
     fabric.branch(fabric.pure(K + "IsValid", Object=remote(fabric, textile, "FabricActor")))
@@ -170,9 +182,13 @@ def build_results(bp):
     nxt = c.branch(c.op("BooleanOR", A=string_eq(c, argument, "ta"), B=named))
     c.run(ME + "TakeCommand", Name=c.pure(S + "Trim", SourceString=c.pure(S + "RightChop", SourceString=argument, Count=2)))
     y += 460
+    c = c.fork(nxt, y)
+    nxt = c.branch(string_eq(c, argument, "konfigurera"))  # #3496
+    c.run(ME + "ShowConfigure", Id="")
+    y += 260
     help_text = c.fork(nxt, y)
     help_text.run(ME + "Notice", Text="Använd E för att välja eller placera. Använd vrid för att vrida, återställ för "
-                  "originalplatsen, L för att ställa undan, B för Förrådet, säng för loftsäng, tyg för tygval eller avbryt för att lämna förhandsvisningen.")
+                  "originalplatsen, L för att ställa undan, B för Förrådet, K för att konfigurera eller avbryt för att lämna förhandsvisningen.")
     idle = g.fork(rest, y + 260)
     empty = idle.branch(network.empty(idle, argument))
     idle.run(ME + "Notice", Text="Möblering är låst.")
