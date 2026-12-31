@@ -38,6 +38,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import river_material  # noqa: E402  #3097: the locked exposure's display gain
 import say_hud  # noqa: E402  #2874
 import sign_font  # noqa: E402
 from build_pilot_doors import DOOR, attach  # noqa: E402
@@ -501,7 +502,8 @@ def screen_material(signature):
     if not isinstance(node, u.MaterialExpressionConstant3Vector):
         node = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -350, -300)
     rgb = [int("263238"[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    node.set_editor_property("constant", u.LinearColor(*[c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb], 1))
+    node.set_editor_property("constant", u.LinearColor(*[river_material.display_gain() * (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+                                                      for c in rgb], 1))
     if not edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the laundry screen colour")
     edit.recompile_material(material)
@@ -598,7 +600,7 @@ def build_level(cls, spec, signature):
     if actor.root_component:
         actor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
     screen_mat = screen_material(signature)
-    text_mat = text_material("M_LundenLaundryText", "#edf3f6", signature)
+    text_mat = text_material("M_LundenLaundryText", "#edf3f6", signature, 1.0)
     panels, digits, labels = [], [], []
     for machine in machines:
         p = machine["panel"]

@@ -34,7 +34,8 @@ class ScreenGain(unittest.TestCase):
                 self.assertLess(abs(a - b), 30)
 
     def test_every_screen_builder_uses_it(self):
-        for name, uses in (("build_lounge_tv.py", 2), ("build_new_year.py", 4), ("build_cinema.py", 3)):
+        for name, uses in (("build_lounge_tv.py", 2), ("build_new_year.py", 4), ("build_cinema.py", 3), ("build_dishwasher.py", 1),
+                           ("build_microwave.py", 1), ("build_laundry.py", 1), ("build_oven.py", 1), ("oven_hood.py", 1)):
             text = (PYTHON / name).read_text(encoding="utf-8")
             self.assertGreaterEqual(text.count("river_material.display_gain()"), uses, name)
 

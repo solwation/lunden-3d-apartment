@@ -18,6 +18,7 @@ import unreal as u
 
 import fryer_audio
 import player_parts as pp
+import river_material
 from build_coffee import visibility_pick
 from build_pilot_doors import attach
 from lift_audio import SAMPLE_RATE, write
@@ -163,7 +164,8 @@ def material(name, hex_, glows):
     """A plain colour: unlit (the web's MeshBasicMaterial LEDs) or a matt lit surface (the alarm's white body)."""
     assets, edit = u.EditorAssetLibrary, u.MaterialEditingLibrary
     path = f"{FOLDER}/{name}"
-    key = f"{hex_} {glows}"
+    gain = river_material.display_gain() if glows else 1.0  # the LEDs as bright as on the web at the locked exposure (#3097)
+    key = f"{hex_} {glows} {gain}"
     mat = assets.load_asset(path) if assets.does_asset_exist(path) else None
     if mat and assets.get_metadata_tag(mat, STAMP) == key:
         return mat
@@ -175,7 +177,7 @@ def material(name, hex_, glows):
     srgb = [int(hex_[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     colour = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in srgb]
     node = edit.create_material_expression(mat, u.MaterialExpressionConstant3Vector, -350, 0)
-    node.set_editor_property("constant", u.LinearColor(*colour, 1.0))
+    node.set_editor_property("constant", u.LinearColor(*[gain * c for c in colour], 1.0))
     edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR if glows else u.MaterialProperty.MP_BASE_COLOR)
     edit.recompile_material(mat)
     assets.set_metadata_tag(mat, STAMP, key)

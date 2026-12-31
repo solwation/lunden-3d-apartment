@@ -43,6 +43,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import river_material  # noqa: E402  #3097: the locked exposure's display gain
 import say_hud  # noqa: E402  #2874
 from build_pilot_doors import DOOR, attach  # noqa: E402
 from build_coffee import visibility_pick  # noqa: E402
@@ -515,7 +516,10 @@ def light_material(signature):
     node = edit.create_material_expression(material, u.MaterialExpressionVectorParameter, -350, -300)
     node.set_editor_property("parameter_name", "Colour")
     node.set_editor_property("default_value", u.LinearColor(1, 0.1, 0.05, 1))
-    if not edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+    shown = edit.create_material_expression(material, u.MaterialExpressionMultiply, -150, -300)
+    shown.set_editor_property("const_b", river_material.display_gain())
+    if not (edit.connect_material_expressions(node, "", shown, "A")
+            and edit.connect_material_property(shown, "", u.MaterialProperty.MP_EMISSIVE_COLOR)):
         raise RuntimeError("Could not wire the dishwasher light colour")
     edit.recompile_material(material)
     assets.set_metadata_tag(material, STAMP, signature)

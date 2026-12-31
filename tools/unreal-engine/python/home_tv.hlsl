@@ -78,8 +78,9 @@ struct LundenTV
         float3 lit = lerp(float3(1, .81, .54), float3(.66, .27, .16), saturate((length(planet + 12.0) - 4.0) / 38.0));
         colour = lerp(colour, lit, body);
         float2 ring = float2(dot(planet, float2(.9553, -.2955)), dot(planet, float2(.2955, .9553)));
-        float oval = length(ring / float2(58.0, 12.0));
-        colour = lerp(colour, float3(1.0, .86, .67), .7 * (1.0 - smoothstep(.055, .13, abs(oval - 1.0))));
+        float oval = max(length(ring / float2(58.0, 12.0)), .01);  // 3 px wide: the distance to the ellipse, to first order
+        float off = abs(oval - 1.0) * oval / length(ring / float2(58.0 * 58.0, 12.0 * 12.0));
+        colour = lerp(colour, float3(1.0, .863, .667), .7 * saturate(2.0 - off));
         float2 rocket = p - float2(W * .3 + sin(T * .7) * 30.0, H * .62 + sin(T * 1.3) * 10.0);
         float a = -.5 + sin(T) * .1;
         rocket = float2(dot(rocket, float2(cos(a), sin(a))), dot(rocket, float2(-sin(a), cos(a))));
@@ -123,31 +124,58 @@ struct LundenTV
             float rise = R() * H;
             float y = H - fmod(rise + T * (20.0 + R() * 25.0), H);
             float r = 1.5 + R() * 3.0;
-            if (abs(length(p - float2(x, y)) - r) <= .6) c = lerp(c, 1.0, .6);
+            c = lerp(c, 1.0, .6 * saturate(1.1 - abs(length(p - float2(x, y)) - r)));  // 1.2 px wide with the canvas's soft edge
         }
         return c;
     }
 
-    bool glyph(uint letter, int col, int row)
+    // The web's POW! ZAP! BAM! WHAM! (bold 64 px Impact with an 8 px black outline) as shapes (#3014): the distance to the
+    // letter's edge, in canvas px. Letters are 50 px high about y = 0, stems 12 px (measured from Impact's proportions by eye).
+    float bar(float2 q, float2 a, float2 b, float r)
     {
-        // 5 x 7 block capitals for the web's POW! ZAP! BAM! WHAM! (P O W ! Z A B H M)
-        const uint G[63] = {
-            30, 17, 17, 30, 16, 16, 16,   14, 17, 17, 17, 17, 17, 14,   17, 17, 17, 21, 21, 27, 17,
-            4, 4, 4, 4, 4, 0, 4,          31, 1, 2, 4, 8, 16, 31,       14, 17, 17, 31, 17, 17, 17,
-            30, 17, 17, 30, 17, 17, 30,   17, 17, 17, 31, 17, 17, 17,   17, 27, 21, 21, 17, 17, 17 };
-        return (G[letter * 7 + row] >> (4 - col)) & 1u;
+        float2 d = normalize(b - a), m = q - (a + b) * .5;
+        float2 l = abs(float2(dot(m, d), cross2(d, m))) - float2(length(b - a) * .5, r);
+        return length(max(l, 0.0)) + min(max(l.x, l.y), 0.0);
     }
-    bool word(float2 q, uint w)
+    float bowl(float2 q, float2 c, float2 h, float corner)
+    {
+        float2 l = abs(q - c) - h + corner;
+        return abs(length(max(l, 0.0)) + min(max(l.x, l.y), 0.0) - corner) - 6.0;
+    }
+    float letter(uint n, float2 q)
+    {
+        float slab = abs(q.y) - 25.0;
+        if (n == 0u) return min(bar(q, float2(6, -25), float2(6, 25), 6.0), bowl(q, float2(17, -8), float2(11, 11), 8.0));      // P
+        if (n == 1u) return bowl(q, float2(17, 0), float2(11, 19), 9.0);                                                          // O
+        if (n == 2u) return max(slab, min(min(bar(q, float2(5, -30), float2(15, 30), 5.5), bar(q, float2(15, 30), float2(27, -30), 5.5)),
+                                          min(bar(q, float2(27, -30), float2(39, 30), 5.5), bar(q, float2(39, 30), float2(49, -30), 5.5))));   // W
+        if (n == 3u) return min(bar(q, float2(7, -25), float2(7, 9), 5.5), bar(q, float2(7, 14), float2(7, 25), 5.5));            // !
+        if (n == 4u) return max(slab, min(min(bar(q, float2(1, -20), float2(31, -20), 5.0), bar(q, float2(1, 20), float2(31, 20), 5.0)),
+                                          bar(q, float2(27, -22), float2(5, 22), 5.5)));                                          // Z
+        if (n == 5u) return max(slab, min(min(bar(q, float2(18, -30), float2(5, 30), 5.5), bar(q, float2(20, -30), float2(33, 30), 5.5)),
+                                          bar(q, float2(11, 11), float2(27, 11), 4.5)));                                          // A
+        if (n == 6u) return min(bar(q, float2(6, -25), float2(6, 25), 6.0),
+                                min(bowl(q, float2(16, -10), float2(10, 9), 6.0), bowl(q, float2(17, 9), float2(11, 10), 7.0)));  // B
+        if (n == 7u) return min(bar(q, float2(6, 0), float2(29, 0), 5.5),
+                                min(bar(q, float2(6, -25), float2(6, 25), 6.0), bar(q, float2(29, -25), float2(29, 25), 6.0)));   // H
+        return max(slab, min(min(bar(q, float2(6, -25), float2(6, 25), 6.0), bar(q, float2(42, -25), float2(42, 25), 6.0)),
+                             min(bar(q, float2(6, -30), float2(24, 26), 5.0), bar(q, float2(42, -30), float2(24, 26), 5.0))));    // M
+    }
+    float word(float2 q, uint w)
     {
         const uint letters[4] = { 0x0123u, 0x4503u, 0x6583u, 0x27583u };
-        uint n = w == 3 ? 5u : 4u;
-        const float cell = 6.6;
-        float left = -(n * 6.0 - 1.0) * cell * .5, top = -3.5 * cell;
-        int col = int(floor((q.x - left) / cell)), row = int(floor((q.y - top) / cell));
-        if (col < 0 || row < 0 || row > 6 || col >= int(n) * 6) return false;
-        int k = col / 6, cx = col % 6;
-        if (cx == 5) return false;
-        return glyph((letters[w] >> (4u * (n - 1u - uint(k)))) & 15u, cx, row);
+        const float wide[9] = { 34, 34, 54, 14, 32, 38, 34, 35, 48 };
+        int n = w == 3u ? 5 : 4;
+        float at = 0.0;
+        for (int m = 0; m < n; ++m) at -= .5 * (wide[(letters[w] >> uint(4 * m)) & 15u] + (m > 0 ? 3.0 : 0.0));
+        float d = 1e4;
+        for (int k = 0; k < n; ++k)
+        {
+            uint id = (letters[w] >> uint(4 * (n - 1 - k))) & 15u;
+            d = min(d, letter(id, q - float2(at, 0.0)));
+            at += wide[id] + 3.0;
+        }
+        return d;
     }
 
     float3 heroes(float2 p, float frame)
@@ -184,17 +212,9 @@ struct LundenTV
         float zoom = .6 + min(1.0, k * 4.0) * .5;
         float2 q = float2(d.x * cos(.12) - d.y * sin(.12), d.x * sin(.12) + d.y * cos(.12)) / zoom;
         uint w = uint(beat) % 4u;
-        if (word(q, w)) c = hex(0xffe600);
-        else
-        {
-            bool edge = false;
-            [unroll] for (int o = 0; o < 8; ++o)
-            {
-                float oa = o * turn / 8.0;
-                edge = edge || word(q + float2(cos(oa), sin(oa)) * 4.0, w);
-            }
-            if (edge) c = 0.0;
-        }
+        float away = word(q, w) * zoom;  // canvas px: the canvas's own soft edges
+        c = lerp(c, 0.0, saturate(4.0 * zoom + .5 - away));
+        c = lerp(c, hex(0xffe600), saturate(.5 - away));
         if (hash(frame, 4) < .02) c = lerp(c, 1.0, .5);
         return c;
     }
@@ -247,12 +267,12 @@ struct LundenTV
             {
                 float2 a = float2(mid + l * 8.0, hy), b = float2(mid + l * 70.0, H), e = b - a;
                 float2 w = p - a;
-                if (abs(cross2(e, w)) / length(e) <= .75) c = pink;
+                c = lerp(c, pink, saturate(1.25 - abs(cross2(e, w)) / length(e)));  // 1.5 px with the canvas's soft edge
             }
             for (int r = 0; r < 8; ++r)
             {
                 float k = frac(r / 8.0 + T * .5);
-                if (abs(p.y - (hy + (H - hy) * k * k)) <= .75) c = lerp(c, pink, k);
+                c = lerp(c, pink, k * saturate(1.25 - abs(p.y - (hy + (H - hy) * k * k))));
             }
         }
         float cx = mid + sin(T * .9) * 50.0, cy = H * .82;
@@ -313,4 +333,5 @@ else if (Channel < 3.5) colour = tv.heroes(p, frame);
 else if (Channel < 4.5) colour = tv.unicorn(p, frame);
 else if (Channel < 5.5) colour = tv.neon(p);
 else colour = tv.nature(p);
-return pow(saturate(colour), 2.2);
+colour = saturate(colour);  // the canvas's sRGB to linear light (pow 2.2 made the dark programmes black, #3014)
+return lerp(colour / 12.92, pow((colour + .055) / 1.055, 2.4), step(.04045, colour));

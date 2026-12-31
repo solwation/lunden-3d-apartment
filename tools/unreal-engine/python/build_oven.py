@@ -35,6 +35,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import river_material  # noqa: E402  #3097: the locked exposure's display gain
 import shared_mouth  # #3224
 import tracked_assets  # noqa: E402  #3198: a stale committed asset is kept without its LFS lock
 import say_hud  # noqa: E402  #2874: refusals on the badge line
@@ -1149,11 +1150,11 @@ def linear(hex_, scale=1.0):
     return u.LinearColor(*(scale * channel(int(hex_.lstrip("#")[i:i + 2], 16)) for i in (0, 2, 4)), 1.0)
 
 
-LAMP_RECIPE = 1  # raise it when lamp_material makes something else of the same colour and intensity
+LAMP_RECIPE = 2  # raise it when lamp_material makes something else of the same colour and intensity
 
 
 def lamp_material(colour, intensity):
-    """The lit lamp: unlit, glowing in the web's emissive colour (emissiveIntensity, x2 for Unreal's exposure: *guess*)."""
+    """The lit lamp: unlit, glowing in the web's emissive colour (emissiveIntensity) at the locked exposure (#3097)."""
     path = f"{FOLDER}/M_LundenOvenLamp"
     assets, edit = pp.ASSETS, u.MaterialEditingLibrary
     # #3198: stamped with what it is made of, not with the oven's scripts, so an oven change does not write it again
@@ -1171,7 +1172,7 @@ def lamp_material(colour, intensity):
     node = edit.get_material_property_input_node(material, u.MaterialProperty.MP_EMISSIVE_COLOR)
     if not isinstance(node, u.MaterialExpressionConstant3Vector):
         node = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -350, -300)
-    node.set_editor_property("constant", linear(colour, 2 * intensity))
+    node.set_editor_property("constant", linear(colour, river_material.display_gain() * intensity))
     if not edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the oven lamp colour")
     edit.recompile_material(material)

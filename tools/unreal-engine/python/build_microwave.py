@@ -35,6 +35,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp  # noqa: E402
+import river_material  # noqa: E402  #3097: the locked exposure's display gain
 import say_hud  # noqa: E402  #2874
 import micro_audio  # noqa: E402  #2934
 from build_pilot_doors import DOOR, attach  # noqa: E402
@@ -401,8 +402,9 @@ def use(bp, me):
     g.fork(c, y + 300).ret(Used=False)
 
 
-def text_material(name, colour, signature):
-    """An unlit copy of the engine's text material whose letters glow in `colour` (the display's canvas colours)."""
+def text_material(name, colour, signature, strength=0.8):
+    """An unlit copy of the engine's text material whose letters glow in `colour` (the display's canvas colours) at
+    `strength` (the web's emissiveIntensity; 1 for a MeshBasicMaterial), as bright as on the web at the locked exposure."""
     path = f"{FOLDER}/{name}"
     assets, edit = pp.ASSETS, u.MaterialEditingLibrary
     if assets.does_asset_exist(path):
@@ -419,7 +421,7 @@ def text_material(name, colour, signature):
         node = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -350, -300)
     rgb = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-    node.set_editor_property("constant", u.LinearColor(*[1.6 * c for c in linear], 1))  # (emissiveIntensity 0.8, *guess*)
+    node.set_editor_property("constant", u.LinearColor(*[strength * river_material.display_gain() * c for c in linear], 1))
     if not edit.connect_material_property(node, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the microwave display colour")
     edit.recompile_material(material)
