@@ -445,7 +445,7 @@ asking. Fix a bug that turns up afterwards as an ordinary issue.
   `user-question` and a recommendation, and continue with other work.
 
 Tests, required hooks, release gates, content safety and other sessions' claims still apply. The shared
-core has the same rule from the release after v0.19.5
+core has the [same rule](shared/ORCHESTRA.md#decide-and-keep-moving) since v0.20.0
 ([core #120](https://github.com/solwation/dirigenten-och-orkestern/issues/120)).
 
 ### Questions and denied actions
@@ -619,7 +619,19 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.19.5**, commit **d39c0f52e361dabb4db769eb0e1d221cd339281b**. Imported with
+Shared release: **v0.20.0**, commit **724a1b2ff180c867fdbc649f3d05b7fb0bb86299**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 724a1b2ff180c867fdbc649f3d05b7fb0bb86299 --squash`
+in [original #3468](https://github.com/solwation/lunden-3d-apartment/issues/3468), paired with [public #391](https://github.com/solwation/kvarteret-lunden/issues/391).
+The [reviewed v0.19.5..v0.20.0 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/d39c0f52e361dabb4db769eb0e1d221cd339281b...724a1b2ff180c867fdbc649f3d05b7fb0bb86299)
+makes `prune-worktrees.sh` count untracked files whatever `status.showUntrackedFiles` says and protect a
+checkout, also a nested one, whose `git status` fails (#122). Earlier versions could delete such work with
+`--apply`, so update a checkout before pruning from it. The core now has
+[Decide and keep moving](shared/ORCHESTRA.md#decide-and-keep-moving) (#120) and asks the conductor to
+[investigate a stuck issue](shared/COORDINATION.md#investigate-a-stuck-issue) before skipping it (#124).
+Releases of the core need only a push to its `main` (#126). Local priorities, ownership and timers are
+unchanged. The stable release and tag were checked on 2026-12-31.
+
+Previous shared release: **v0.19.5**, commit **d39c0f52e361dabb4db769eb0e1d221cd339281b**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git d39c0f52e361dabb4db769eb0e1d221cd339281b --squash`
 in [original #3432](https://github.com/solwation/lunden-3d-apartment/issues/3432), paired with [public #384](https://github.com/solwation/kvarteret-lunden/issues/384).
 The [reviewed v0.19.4..v0.19.5 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/df27909d826ba9539fe2e1fd37647c35cc19179a...d39c0f52e361dabb4db769eb0e1d221cd339281b)
