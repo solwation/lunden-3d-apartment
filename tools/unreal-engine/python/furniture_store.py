@@ -119,7 +119,7 @@ def heap(bp):
     g.branch(negated(g, string_eq(g, p["Row"], g.get("HeapRow"))))
     g.set("HeapRow", p["Row"])
     old, _, done = g.loop(g.get("HeapParts"))
-    g.run("ActorComponent:K2_DestroyComponent", old, Object=g.pure("ActorComponent:GetOwner", target=old))
+    g.run("ActorComponent:K2_DestroyComponent", old)  # (the hidden Object pin is this actor, their owner)
     g = g.fork(done, 500)
     g.run(ARRAY + "Array_Clear", TargetArray=g.get("HeapParts"))
     fields = split(g, p["Row"], "\t")
