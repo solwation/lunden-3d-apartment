@@ -40,6 +40,16 @@ BP = u.BlueprintEditorLibrary
 SPARKS = 80  # (Sparkles: n)
 SPARK_SIZE = 5.0  # cm (Sparkles: PointsMaterial size 0.05 m)
 SPARK_GLOW = 4.0  # emissive scale of a spark (the web's additive, un-tonemapped dots burn out to white; *guess* for Unreal's exposure)
+# #3247: added before the tonemapper, a pink spark stays pink against a light wall; the web adds it after, where it burns
+# out to white. (colour, white) parts of a spark's Color, over the web dot's own fall-off. Calculated, not measured in
+# Unreal: tests/wand_spark_test.py compares the web's sum with neutral_tonemap.py's curve on light and dark walls.
+SPARK_BURN = (0.73, 1.46)
+SPARK_BURN_HLSL = """
+float r = sqrt(saturate(1.0 - (1.0 - Edge) * (1.0 - Edge)));
+float a = r < 0.35 ? 1.0 - 0.4 * r / 0.35 : 0.6 * (1.0 - (r - 0.35) / 0.65);
+float3 burnt = a * (%.4f * C + %.4f * max(C.r, max(C.g, C.b)));
+return lerp(C * Soft, burnt, Burn);
+""" % SPARK_BURN
 STAR_LOCAL = (0.0, 0.0, 33.0)  # cm in the wand's node: the star at model y 0.33 m (wandModel)
 WAVE = (-0.7, 0.4)  # rad: Wand.tick's turn about the view's right and forward axes at the top of a wave
 SWING_SECONDS = 1 / 3  # Wand.tick: wave falls dt * 3
@@ -171,7 +181,8 @@ def star_material(path, texture_path, staging, import_file, save, flag, stamp):
 
 
 def spark_material(path, save, flag, stamp):
-    """Unlit, additive: Color (brightness in it) x a soft edge from the view angle (1 - Fresnel), as the web's soft dot."""
+    """Unlit, additive: Color (brightness in it) x a soft edge from the view angle (1 - Fresnel), as the web's soft dot.
+    Burn 1 (the wands' sparkles, SparkBegin) uses SPARK_BURN_HLSL instead; the weapons' streaks keep Burn 0."""
     ASSETS, MEL = u.EditorAssetLibrary, u.MaterialEditingLibrary
     mat = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
     if mat and ASSETS.get_metadata_tag(mat, flag) == stamp:
@@ -190,9 +201,26 @@ def spark_material(path, save, flag, stamp):
     fresnel.set_editor_property("exponent", 1.5)
     soft = MEL.create_material_expression(mat, u.MaterialExpressionOneMinus, -450, 100)
     MEL.connect_material_expressions(fresnel, "", soft, "")
-    lit = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, -250, 0)
-    MEL.connect_material_expressions(colour, "RGB", lit, "A")
-    MEL.connect_material_expressions(soft, "", lit, "B")
+    edge = MEL.create_material_expression(mat, u.MaterialExpressionFresnel, -700, 300)  # 1 - N.V
+    edge.set_editor_property("exponent", 1.0)
+    edge.set_editor_property("base_reflect_fraction", 0.0)
+    burn = MEL.create_material_expression(mat, u.MaterialExpressionScalarParameter, -700, 500)
+    burn.set_editor_property("parameter_name", "Burn")
+    burn.set_editor_property("default_value", 0.0)
+    lit = MEL.create_material_expression(mat, u.MaterialExpressionCustom, -250, 0)
+    lit.set_editor_property("description", "Lunden wand spark burning out to white (src/toys.js Sparkles, #3247)")
+    lit.set_editor_property("code", SPARK_BURN_HLSL)
+    lit.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    sources = (("C", colour, "RGB"), ("Soft", soft, ""), ("Edge", edge, ""), ("Burn", burn, ""))
+    pins = []
+    for key, _, _ in sources:
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", key)
+        pins.append(pin)
+    lit.set_editor_property("inputs", pins)
+    for key, node, out in sources:
+        if not MEL.connect_material_expressions(node, out, lit, key):
+            raise RuntimeError(f"Cannot wire the wand spark's {key}")
     MEL.connect_material_property(lit, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.recompile_material(mat)
     ASSETS.set_metadata_tag(mat, flag, stamp)
@@ -418,6 +446,7 @@ def graphs(bp, base, decal_ref):
     mesh = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", g.cast(spark, ["CastToStaticMeshActor"], u.Actor.static_class(), u.StaticMeshActor.static_class()))
     mid = g.node_of("PrimitiveComponent:CreateDynamicMaterialInstance", target=mesh, ElementIndex=0)
     g.run(A + "Array_Add", TargetArray=g.get("SparkMids"), NewItem=pp.out(mid, "ReturnValue"))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=pp.out(mid, "ReturnValue"), ParameterName="Burn", Value=1.0)
     t = g.fork(done, g.y + 300)
     _, i, fin = t.loop(t.get("SparkActors"))
     t.run(A + "Array_Add", TargetArray=t.get("SparkPos"), NewItem=t.op("MakeVector"))
