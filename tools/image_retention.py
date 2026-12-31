@@ -20,11 +20,12 @@ Usage:
   python3 tools/image_retention.py --prune      # git rm the candidates (closed > --grace days)
   python3 tools/image_retention.py --grace 0    # treat every closed issue as expired
 
-Issue states come from `gh issue list --state closed` (one paginated call). An issue whose
-state is unknown counts as open, so nothing is pruned without evidence. Run from the
+Issue states come from the REST API through `gh api`, which also works in cloud sessions (#3461).
+An issue whose state is unknown counts as open, so nothing is pruned without evidence. Run from the
 repository root of an ext4 checkout; commit the removal with the housekeeping issue reference.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -39,6 +40,8 @@ LONG_TERM_PREFIXES = ('docs/peab/', 'docs/foton/', 'docs/references/', 'docs/ing
 ISSUE_DIR = re.compile(r'^docs/(?:verification/|validation/issue-)([0-9][0-9-]*)(?:[^/]*)/')
 NUMBER = re.compile(r'[0-9]+')
 DEFAULT_GRACE_DAYS = 30
+PAGE = 100
+PARALLEL = 4
 
 
 def git_files(root):
@@ -72,23 +75,35 @@ def referenced_basenames(root, files):
             text = Path(root, p).read_text(encoding='utf-8', errors='replace')
         except OSError:
             continue
-        for name in candidates:
-            if name in text:
-                names.add(name)
+        lower = text.lower()
+        if not any(ext in lower for ext in IMAGE_EXT):
+            continue
+        found = {name for name in candidates if name in text}
+        names |= found
+        candidates -= found
     return names
 
 
-def closed_issues(root):
-    """{number: closed_at datetime} for every closed issue, via gh."""
+def closed_page(root, page):
+    """One page of closed issues and pull requests as REST objects; raises when gh fails."""
     out = subprocess.run(
-        ['gh', 'issue', 'list', '--state', 'closed', '--limit', '5000', '--json', 'number,closedAt'],
-        cwd=root, check=True, capture_output=True, text=True).stdout
-    result = {}
-    for item in json.loads(out):
-        when = item.get('closedAt')
-        if when:
-            result[int(item['number'])] = datetime.fromisoformat(when.replace('Z', '+00:00'))
-    return result
+        ['gh', 'api', f'repos/{{owner}}/{{repo}}/issues?state=closed&sort=created&direction=asc&per_page={PAGE}&page={page}'],
+        cwd=root, check=True, stdout=subprocess.PIPE, text=True).stdout
+    return json.loads(out)
+
+
+def closed_issues(root, fetch=closed_page):
+    """{number: closed_at datetime} for every closed issue. Pages are numbered here: `--paginate` can stop early."""
+    result, first = {}, 1
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        while True:
+            pages = list(pool.map(lambda n: fetch(root, n), range(first, first + PARALLEL)))
+            for item in (i for page in pages for i in page):
+                if item.get('closed_at') and 'pull_request' not in item:
+                    result[int(item['number'])] = datetime.fromisoformat(item['closed_at'].replace('Z', '+00:00'))
+            if len(pages[-1]) < PAGE:
+                return result
+            first += PARALLEL
 
 
 def classify(files, referenced, closed, now, grace):
@@ -137,6 +152,7 @@ def main(argv=None):
     files = git_files(root)
     referenced = referenced_basenames(root, files)
     closed = closed_issues(root)
+    print(f'closed issues read: {len(closed)}')
     now = datetime.now(timezone.utc)
     long_term, kept, loose, prunable = classify(files, referenced, closed, now, timedelta(days=args.grace))
     print(f'long-term material: {len(long_term)} files, {mb(total_size(root, long_term))}')

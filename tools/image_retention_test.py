@@ -54,5 +54,26 @@ class Classify(unittest.TestCase):
         self.assertNotIn('docs/verification/100/open.png', prunable)
 
 
+class ClosedIssues(unittest.TestCase):
+    @staticmethod
+    def item(number, **extra):
+        return {'number': number, 'closed_at': '2026-11-01T00:00:00Z', **extra}
+
+    def test_reads_every_page_and_skips_pull_requests(self):
+        items = [self.item(n) for n in range(1, 851)]
+        items[4]['pull_request'] = {}
+        closed = m.closed_issues('.', lambda root, page: items[(page - 1) * m.PAGE:page * m.PAGE])
+        self.assertEqual(sorted(closed), [n for n in range(1, 851) if n != 5])
+        self.assertEqual(closed[1], datetime(2026, 11, 1, tzinfo=timezone.utc))
+
+    def test_a_failed_page_stops_the_run(self):
+        def fetch(root, page):
+            if page == 2:
+                raise RuntimeError('HTTP 502')
+            return [self.item(page)]
+        with self.assertRaises(RuntimeError):
+            m.closed_issues('.', fetch)
+
+
 if __name__ == '__main__':
     unittest.main()
