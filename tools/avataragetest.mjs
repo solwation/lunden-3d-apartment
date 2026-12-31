@@ -3,7 +3,7 @@
 // node --test tools/avataragetest.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AVATAR_AGE as A, AVATAR_HAT, encodeAvatarLook, decodeAvatarLook, encodeAvatarWireLook, splitAvatarCode, avatarLook, ageStepOf, AVATAR_LOOK_EXT_MAX } from '../src/config.js';
+import { AVATAR_AGE as A, AVATAR_HAT, encodeAvatarLook, decodeAvatarLook, encodeAvatarWireLook, splitAvatarCode, avatarLook, newPlayerLook, HAIR, ageStepOf, greyStepOf, AVATAR_LOOK_EXT_MAX } from '../src/config.js';
 import { ageParams, ageSeed, greyAt, templeWeight, ageHeight, ageUniforms, applyAgeLook, ageColor, ageRoughness } from '../src/avatarage.js';
 import { sculptShader } from '../src/avatarsculpt.js';
 
@@ -47,15 +47,15 @@ test('an old client (hat only, v < 5) and bad values: no crash, nothing wrong', 
 test('fold depth and grey share grow monotonically with the step', () => {
   let prev = ageParams(0);
   for (let a = 1; a <= last; a++) {
-    const p = ageParams(a);
+    const p = ageParams(a, a);
     for (const k of ['fold', 'grey', 'temple', 'bag', 'matte', 'white']) assert.ok(p[k] >= prev[k] - 1e-12, `${k} at ${a}`);
     prev = p;
   }
-  const o = ageParams(last);
+  const o = ageParams(last, last);
   assert.equal(o.fold, 1); assert.ok(o.grey > 0.9 && o.grey <= 1); assert.equal(o.white, 1); assert.ok(o.matte > 0 && o.matte < 0.4);
-  assert.ok(ageParams(2).grey < 0.1 && ageParams(5).grey > 0.2 && ageParams(5).grey < 0.5, 'middle age: some grey, mostly dark');
-  assert.ok(ageParams(5).temple > ageParams(5).grey * 0.5 - 1e-9 || ageParams(1).temple > 0, 'the temples start first');
-  assert.deepEqual(ageParams(99), ageParams(last)); assert.deepEqual(ageParams(-3), ageParams(0));
+  assert.ok(ageParams(0, 2).grey < 0.1 && ageParams(0, 5).grey > 0.2 && ageParams(0, 5).grey < 0.5, 'middle age: some grey, mostly dark');
+  assert.ok(ageParams(0, 5).temple > ageParams(0, 5).grey * 0.5 - 1e-9 || ageParams(0, 1).temple > 0, 'the temples start first');
+  assert.deepEqual(ageParams(99, 99), ageParams(last, last)); assert.deepEqual(ageParams(-3, -3), ageParams(0));
 });
 
 test('the folds deepen with the step and sit on the intended spots', () => {
@@ -78,8 +78,8 @@ test('grey strands: deterministic per avatar, the share matches the step, temple
   assert.equal(ageSeed(look({ age: 3 })), ageSeed(look({ age: 9 })), 'the seed does not depend on the age');
   assert.equal(ageSeed(decodeAvatarLook(encodeAvatarLook(look({ age: 5, skin: base.skin })), 'someone else')), ageSeed(look({ age: 5 })), 'a peer derives the same seed');
   assert.notEqual(ageSeed(look({ hair: 0x123456 })), ageSeed(base));
-  const share = (a, tw = 0) => { const p = ageParams(a); let n = 0, N = 20000; for (let i = 0; i < N; i++) if (greyAt(p, (i + 0.5) / N, tw)) n++; return n / N; };
-  for (const a of [0, 2, 4, 6, 8, 10]) assert.ok(Math.abs(share(a) - ageParams(a).grey) < 0.01, `step ${a}`);
+  const share = (a, tw = 0) => { const p = ageParams(0, a); let n = 0, N = 20000; for (let i = 0; i < N; i++) if (greyAt(p, (i + 0.5) / N, tw)) n++; return n / N; };
+  for (const a of [0, 2, 4, 6, 8, 10]) assert.ok(Math.abs(share(a) - ageParams(0, a).grey) < 0.01, `step ${a}`);
   assert.equal(share(0, 1), 0, 'young: no grey even at the temples');
   for (const a of [2, 4, 6]) assert.ok(share(a, 1) > share(a, 0), `temples greyer at step ${a}`);
   const sh = [2, 4, 6, 8, 10].map((a) => share(a)); for (let i = 1; i < sh.length; i++) assert.ok(sh[i] > sh[i - 1]);
@@ -95,4 +95,21 @@ test('the GLSL: age forms inside the sculpt, colour block and roughness only whe
   assert.match(c, /uAge2\.w > 0\.0/); assert.match(c, /beardCov/); assert.match(c, /browCov/);
   assert.equal((c.match(/\{/g) || []).length, (c.match(/\}/g) || []).length, 'balanced braces');
   assert.match(ageRoughness(), /uAge\.z > 0\.0/);
+});
+
+test('#3469: the grey hair is chosen by itself; the age never greys the chosen hair colour', () => {
+  for (let a = 0; a <= last; a++) {
+    const p = ageParams(a); assert.deepEqual([p.grey, p.temple, p.white], [0, 0, 0], `age ${a}`);
+    const g = ageParams(0, a); assert.deepEqual([g.fold, g.bag, g.matte], [0, 0, 0], `grey ${a}`);
+  }
+  for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) assert.equal(greyStepOf(newPlayerLook(seed)), 0, 'a new player has the hair colour alone');
+  const u = ageUniforms(); applyAgeLook(u, look({ grey: 6 }));
+  assert.ok(u.uAge.value.y > 0.3 && u.uAge.value.x === 0 && u.uAge2.value.w === 6 && u.uAge.value.w > 0, 'young with grey hair is drawn');
+  for (const [grey, brows, ring] of [[1, null, 0], [10, null, 3], [4, HAIR[0], 0], [10, HAIR[7], 10], [0, HAIR[3], 5]]) {
+    const lk = look({ age: 7, grey, brows, ring }), code = encodeAvatarLook(lk), back = decodeAvatarLook(code, 'other');
+    assert.deepEqual([greyStepOf(back), back.brows ?? null, ageStepOf(back), back.ring ?? 0], [grey, brows, 7, ring], code);
+    assert.equal(encodeAvatarLook(back), code);
+  }
+  for (const bad of ['v8', 'v9', 'v18', 'v110', 'v999']) assert.equal(greyStepOf(decodeAvatarLook(`000000000${bad}`, 'z')), 0, bad);
+  assert.equal(greyStepOf(decodeAvatarLook('000000000q80', 'z')), 0, 'a code from before: age 8, the hair as chosen');
 });

@@ -2,13 +2,13 @@
 //  - the face's folds: forehead lines, the glabella, crow's feet, an under-eye bag with its trough and a deeper nasolabial fold. Their
 //    heights live in avatarsculpt.js (`ageHeight`, the same forms in GLSL inside `scHeight`, so the #2044 normal bump and cavity carry them);
 //    here the grooves also darken the albedo a little and the bag gets a faint darker tint, so they read at a distance too;
-//  - salt-and-pepper hair, beard and brows: per strand cell (a hash of the bind position, so every client draws the same strands) the colour
+//  - salt-and-pepper hair, beard and brows, by the look's own `grey` step since #3469 (the age used to decide it over the chosen colour): per strand cell (a hash of the bind position, so every client draws the same strands) the colour
 //    moves towards a mid grey and, later, towards white; the temples go grey first (and the area round the mouth on a beard);
 //  - slightly matter skin (a little more roughness on all bare skin).
 // Pure helpers (`ageParams`, `greyAt`, `ageSeed`) are tested in tools/avataragetest.mjs; the GLSL mirrors them. No mesh, texture, draw call
 // or network field: two vec4 uniforms. Numbers: config.js AVATAR_AGE. `AGE_FX.on = false` (before a material compiles) leaves it out.
 import * as THREE from 'three';
-import { AVATAR_AGE as A, ageStepOf } from './config.js';
+import { AVATAR_AGE as A, ageStepOf, greyStepOf } from './config.js';
 import { ageHeight } from './avatarsculpt.js';
 
 export const AGE_FX = { on: true };
@@ -19,17 +19,19 @@ export { ageHeight, ageStepOf };
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const smooth = (e0, e1, x) => { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };
 
-/** The derived strengths of an age step (clamped to 0 … steps − 1): fold 0 … 1, grey (share of grey strands), white (0 mid grey … 1 white),
- * temple (extra grey share in the temples), bag (0 … 1), matte (added roughness). All 0 at step 0. */
-export function ageParams(step) {
-  const last = A.steps - 1, a = Math.min(last, Math.max(0, Math.round(Number(step) || 0)));
+/** The derived strengths of an age step and a grey step (both clamped to 0 … steps − 1; #3469: chosen separately). From the age: fold 0 … 1,
+ * bag (0 … 1), matte (added roughness). From the grey: grey (share of grey strands), white (0 mid grey … 1 white), temple (extra grey share
+ * in the temples). All 0 at step 0. */
+export function ageParams(step, greyStep = 0) {
+  const last = A.steps - 1, clampStep = (v) => Math.min(last, Math.max(0, Math.round(Number(v) || 0)));
+  const a = clampStep(step), g = clampStep(greyStep);
   const fold = clamp01((a - A.fold.from) / (last - A.fold.from)) ** A.fold.power;
-  const grey = A.grey.max * clamp01((a - A.grey.from) / (last - A.grey.from)) ** A.grey.power;
-  const temple = a > 0 ? A.temple[0] * clamp01(a / 4) : 0;
-  return { age: a, fold, grey, white: clamp01((a - A.white.from) / (last - A.white.from)), temple, bag: clamp01((a - 1) / (last - 1)), matte: A.matte * fold };
+  const grey = A.grey.max * clamp01((g - A.grey.from) / (last - A.grey.from)) ** A.grey.power;
+  const temple = g > 0 ? A.temple[0] * clamp01(g / 4) : 0;
+  return { age: a, fold, grey, white: clamp01((g - A.white.from) / (last - A.white.from)), temple, bag: clamp01((a - 1) / (last - 1)), matte: A.matte * fold };
 }
 
-/** A deterministic phase (0 … 1) per avatar from the look's own fields (never the age), so two avatars of the same age grey differently
+/** A deterministic phase (0 … 1) per avatar from the look's own fields (never the age or the grey), so two avatars of the same age grey differently
  * but every client draws the same one. */
 export function ageSeed(look) {
   let h = 2166136261;
@@ -50,9 +52,9 @@ export const ageUniforms = () => ({ uAge: { value: new THREE.Vector4() }, uAge2:
 /** Sets an avatar material's uniforms from a look (avatar.js applyFaceShape). */
 export function applyAgeLook(u, lk) {
   if (!u.uAge) return;
-  const step = ageStepOf(lk), p = ageParams(step);
-  u.uAge.value.set(p.fold, p.grey, p.matte, step ? ageSeed(lk) : 0);
-  u.uAge2.value.set(p.bag, p.white, p.temple, step);
+  const step = ageStepOf(lk), grey = greyStepOf(lk), p = ageParams(step, grey);
+  u.uAge.value.set(p.fold, p.grey, p.matte, step || grey ? ageSeed(lk) : 0);
+  u.uAge2.value.set(p.bag, p.white, p.temple, Math.max(step, grey)); // w: anything to draw at all
 }
 
 const f = (v) => (+v).toFixed(6);

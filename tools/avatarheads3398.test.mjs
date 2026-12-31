@@ -49,7 +49,7 @@ test('#3398 seeded peers see the same proportions and skin detail, Olof keeps hi
 
 test('#3398 maximal looks survive the room limit and each omitted optional field',()=>{
   const all={...newPlayerLook('2170'),bodyBuild:8,skin:SKIN_TONES.at(-1).c,top:TOPS.at(-1),
-    age:10,pattern:4,outer:2,outerMode:1,cut:2,eyes:EYES[7],skinSeed:5,freckles:2,marks:1,blotch:1,
+    age:10,grey:10,pattern:4,outer:2,outerMode:1,cut:2,eyes:EYES[7],skinSeed:5,freckles:2,marks:1,blotch:1,
     shoeModel:3,socks:2,legs:4,lipstick:4,eyeMakeup:3,blush:2,glasses:3,earrings:3,hat:4,phones:2,
     necklace:4,ring:10,metal:3,bracelet:6,watch:6,brows:HAIR[2],beardCut:1,
     ...Object.fromEntries(Object.keys(AVATAR_SHAPE.fields).map(k=>[k,8]))};
@@ -63,6 +63,8 @@ test('#3398 maximal looks survive the room limit and each omitted optional field
       const remote=decodeAvatarLook(code,'2170');
       assert.equal(encode(remote),code,field);
       assert.equal(faceOf(remote),faceOf(who));
+      for(const k of ['grey','brows','ring','bodyBuild','age']) assert.equal(remote[k] || null,who[k] || null,`${k} without ${field}`);
+      assert.equal(remote.neck ?? AVATAR_SHAPE.mid,who.neck ?? AVATAR_SHAPE.mid,`neck without ${field}`);
     }
   }
 });

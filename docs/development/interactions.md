@@ -361,9 +361,11 @@ upptagna; en äldre klient hoppar över `q` ≥ 5 och tappar bara hatten, Worker
 Allt härleds per pixel ur steget och bindpositionen, så alla klienter ritar samma ansikte och hår: pann-, kråksparks- och
 glabellaveck, en lätt påse med ränna under ögat och ett djupare nasolabialveck är extra former i `avatarsculpt.js` (`ageHeight`,
 GLSL `scAge` i `scHeight`, alltså samma normalbump och hålrumsskugga som #2044:s veck; spåren mörknar dessutom albedot lite och påsen får
-en svag mörkare ton i `ageColor`); hår, skägg och bryn blir salt-och-peppar (en hash av bindpositionen i avlånga strån, `ageSeed` ger
-varje figur sin egen fördelning, tinningarna och området runt munnen på ett skägg först, mot vitt vid de sista stegen); huden blir lite
-mattare (`uAge.z` läggs på råheten). Två vec4-uniformer, ingen mesh, textur eller ny draw. `ageParams`/`greyAt`/`ageSeed` är rena och
+en svag mörkare ton i `ageColor`); huden blir lite mattare (`uAge.z` läggs på råheten).
+**Grått hår (#3469)** har ett eget reglage (avsnittet Hår, `#avatar-grey`, `look.grey` 0–10, `greyStepOf`), skilt från åldern: hårfärgen man
+väljer syns vid alla åldrar, och figurer sparade före reglaget får sin valda hårfärg. Steget går i brynens `v`-tagg som bryn (9 = som håret) +
+10 × steg; en utseendekod som ändå blir för lång lägger det i `k` eller `a` (`compactLookExt`). Hår, skägg och bryn blir salt-och-peppar (en hash av bindpositionen i avlånga strån, `ageSeed` ger
+varje figur sin egen fördelning, tinningarna och området runt munnen på ett skägg först, mot vitt vid de sista stegen). Två vec4-uniformer, ingen mesh, textur eller ny draw. `ageParams`/`greyAt`/`ageSeed` är rena och
 testas i `tools/avataragetest.mjs`; före/efter (ung | medel | gammal): `tools/avatarage2155browser.cjs` ([bilder](../verification/2155/)).
 
 ## Hudtoner och undertoner (#2156)

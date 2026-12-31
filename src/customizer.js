@@ -2,7 +2,7 @@ import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook }
 import { BUILD } from './version.js';
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -602,6 +602,16 @@ function updateAgeSlider() {
   if (out) out.textContent = AGE_WORDS[k] ?? '';
 }
 
+/** #3469: the grey hair slider, separate from the age. */
+const GREY_WORDS = ['Inget', 'Lite', 'Vid tinningarna', 'Gråsprängt', 'Gråsprängt', 'Gråsprängt', 'Ganska grått', 'Ganska grått', 'Mest grått', 'Grått', 'Gråvitt'];
+function updateGreySlider() {
+  const input = customizerEl?.querySelector('#avatar-grey'), out = customizerEl?.querySelector('#avatar-grey-value');
+  if (!input) return;
+  const k = greyStepOf(currentLook);
+  input.value = String(k);
+  if (out) out.textContent = GREY_WORDS[k] ?? '';
+}
+
 /** The body-build slider (#1139) shows the look's step (the seed's own until one is chosen) and a word for it. */
 const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Ganska kraftig', 'Kraftig', 'Kraftig', 'Mycket kraftig'];
 function updateBuildSlider() {
@@ -622,6 +632,7 @@ function applyAndRefresh() {
   updateHeightSlider();
   updateBuildSlider();
   updateAgeSlider(); // #2155
+  updateGreySlider(); // #3469
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
   const modeGroup = customizerEl.querySelector('[data-group="outerMode"]'); if (modeGroup) modeGroup.hidden = !outerValue(currentLook.outer); // #2147
   callbacks.setLook?.(currentLook);
@@ -772,6 +783,21 @@ function organizeControls() {
   panels.get('hair').querySelector('h3').textContent = 'Frisyr och färg';
   const hint = document.createElement('p'); hint.className = 'customizer-hint';
   hint.textContent = 'Dra på figuren för att se håret från sidan och bakifrån.';
+  { // #3469: how much of the hair, beard and brows is grey, whatever the age and the hair colour
+    const label = document.createElement('label'); label.className = 'customizer-slider';
+    const span = document.createElement('span'); span.textContent = 'Grått hår';
+    const out = document.createElement('output'); out.id = 'avatar-grey-value'; out.htmlFor = 'avatar-grey';
+    out.style.cssText = 'display:block;font-size:12px;color:#9ecfff';
+    const input = document.createElement('input'); input.type = 'range'; input.id = 'avatar-grey'; input.min = '0'; input.max = String(AVATAR_AGE.steps - 1); input.step = '1'; input.value = '0';
+    input.setAttribute('aria-label', 'Grått hår, inget till gråvitt');
+    input.addEventListener('input', () => {
+      const v = Number(input.value);
+      if (!currentLook || !Number.isInteger(v) || v < 0 || v >= AVATAR_AGE.steps) return;
+      currentLook.grey = v;
+      applyAndRefresh(); focusOn('hair');
+    });
+    span.append(out); label.append(span, input); hairSection.append(label);
+  }
   hairSection.append(hint);
   // Compact, labelled native selects replace long accessory button lists, retaining every value.
   for (const section of panels.get('accessories').children) {
@@ -821,11 +847,11 @@ function populateFaces() {
 /** #3401: hide only the fields fixed by an active portrait, keeping the face picker available. */
 function showFreeControls() {
   const fixed = callbacks.fixedFields?.(currentLook) ?? null;
-  const fieldOf = (el) => el.id === 'avatar-age' ? 'age' : el.id === 'avatar-skin-seed' ? 'skinSeed' : el.dataset.shape ?? el.dataset.type;
+  const fieldOf = (el) => el.id === 'avatar-age' ? 'age' : el.id === 'avatar-grey' ? 'grey' : el.id === 'avatar-skin-seed' ? 'skinSeed' : el.dataset.shape ?? el.dataset.type;
   for (const panel of customizerEl.querySelectorAll('[data-panel]')) {
     let any = false;
     for (const section of panel.children) {
-      const inputs = [...section.querySelectorAll('[data-type], [data-shape], #avatar-age, #avatar-skin-seed')];
+      const inputs = [...section.querySelectorAll('[data-type], [data-shape], #avatar-age, #avatar-grey, #avatar-skin-seed')];
       for (const input of inputs) if (input.dataset.shape) input.closest('label').hidden = !!fixed?.has(input.dataset.shape);
       section.hidden = !!fixed && inputs.length > 0 && inputs.every(el => fixed.has(fieldOf(el)));
       any ||= !section.hidden;
@@ -1186,7 +1212,7 @@ function addSkinVarSection(controls) {
     });
     label.append(span, select); sec.append(label);
   }
-  { // #2155: the age slider (young … old): folds, bags, grey hair and beard, matter skin
+  { // #2155: the age slider (young … old): folds, bags, matter skin (#3469: the grey hair has its own slider)
     const label = document.createElement('label'); label.className = 'customizer-select';
     const span = document.createElement('span'); span.textContent = 'Ålder';
     const out = document.createElement('output'); out.id = 'avatar-age-value'; out.htmlFor = 'avatar-age';

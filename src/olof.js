@@ -50,7 +50,9 @@ export function attachSkeleton(mesh) {
 /** Olof's look (#1156): the Avatar look made from OLOF.look and his colours (the top is TOPS[10], his hoodie's colour). */
 export function olofLook(now = new Date()) {
   const C = O.colors; // #2233: 186 cm (OLOF.look.height) and the age step from his birth date (OLOF.born) on the real local date `now`
-  return { ...defaultFaceLook(), ...O.look, olofPortrait: true, age: ageStepFromYears(ageInYears(O.born, now)), skin: C.skin, hair: C.hair, beard: C.beard, top: C.hoodie, pants: C.jeans, shoes: C.shoe };
+  const age = ageStepFromYears(ageInYears(O.born, now));
+  return { ...defaultFaceLook(), ...O.look, olofPortrait: true, age, grey: age, // #3469: his grey follows his age as before
+    skin: C.skin, hair: C.hair, beard: C.beard, top: C.hoodie, pants: C.jeans, shoes: C.shoe };
 }
 
 // #2234: June through August on the same simulated calendar as the game's trees.

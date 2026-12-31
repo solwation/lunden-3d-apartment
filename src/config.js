@@ -8247,17 +8247,29 @@ function compactLookExt(ext) {
     tags.set('g', 100 + g%10 + 5*Math.floor(g/10) + 25*tags.get('x'));
     tags.delete('x');
   }
-  if (tags.has('i') && tags.has('v')) {
+  const join = () => Array.from(tags, ([tag,n])=>tag+n).join('');
+  // #3469: only when still too long, the grey hair moves from the brows' tag in with the build and the neck (or the neck alone).
+  const grey = Math.floor((tags.get('v') ?? 0) / 10);
+  if (grey && join().length > AVATAR_LOOK_EXT_MAX) {
+    const brows = tags.get('v') % 10, neck = tags.get('a') ?? AVATAR_SHAPE.mid;
+    if (brows < HAIR.length) tags.set('v', brows); else tags.delete('v');
+    tags.delete('a');
+    if (tags.has('k')) tags.set('k', 100 + tags.get('k') + 9*neck + 81*grey);
+    else tags.set('a', 100 + neck + 9*grey);
+  }
+  if (tags.has('i') && tags.get('v') < HAIR.length) {
     tags.set('i', 100 + 8*tags.get('i') + tags.get('v'));
     tags.delete('v');
   }
-  return Array.from(tags, ([tag,n])=>tag+n).join('');
+  return join();
 }
 function expandLookTag(raw, tag, digits) {
   const packed = Number(digits) - 100;
   if (packed < 0) return raw;
   const group = sliderGroups.find(s=>s[0]===tag);
   if (group && packed<729) return group[0]+packed%9 + group[1]+Math.floor(packed/9)%9 + group[2]+Math.floor(packed/81);
+  if (tag==='k' && packed>=81 && packed<891) return 'k'+packed%9 + 'a'+Math.floor(packed/9)%9 + 'v'+(9 + 10*Math.floor(packed/81)); // #3469
+  if (tag==='a' && packed>=9 && packed<99) return 'a'+packed%9 + 'v'+(9 + 10*Math.floor(packed/9));
   if (tag==='g' && packed<625) return 'g'+(packed%5 + 10*(Math.floor(packed/5)%5)) + 'x'+Math.floor(packed/25);
   if (tag==='i' && packed>=8 && packed<88) return 'i'+Math.floor(packed/8) + 'v'+packed%8;
   return raw;
@@ -8295,7 +8307,8 @@ function encodeLookExt(look) {
   const zv = (hasRing || br || wa ? metal : 0) + 4 * (br + 7 * wa);
   if (zv > 0) out += `${AVATAR_RING.metalTag}${zv}`;
   const brows = look.brows == null ? -1 : HAIR.indexOf(look.brows); // #1220
-  if (brows >= 0) out += `${AVATAR_BROWS.tag}${brows}`;
+  const greyV = greyStepOf(look); // #3469: the grey hair in the tens, 9 = brows like the hair; older clients skip such a tag
+  if (brows >= 0 || greyV) out += `${AVATAR_BROWS.tag}${(brows >= 0 ? brows : 9) + 10 * greyV}`;
   const legsV = look.legs > 0 && look.legs < AVATAR_CLOTHES.legs.names.length ? look.legs : 0, mkV = makeupCode(look);
   if (legsV || mkV) out += `${AVATAR_CLOTHES.legs.tag}${legsV + AVATAR_MAKEUP.pack * mkV}`; // #1244; #2170: the makeup code in the tens
   const cutV = look.cut > 0 && look.cut < AVATAR_CLOTHES.cut.names.length ? look.cut : 0, ow = outerValue(look.outer), om = ow && look.outerMode === 1 ? 1 : 0; // #2147
@@ -8316,6 +8329,12 @@ export function socksOf(look) {
 /** The look's age step (#2155): an integer 0 … steps − 1, 0 (young: the look as it was) for a missing or invalid value. */
 export function ageStepOf(look) {
   const v = look?.age;
+  return Number.isInteger(v) && v > 0 && v < AVATAR_AGE.steps ? v : 0;
+}
+/** The look's grey hair (#3469): an integer 0 … AVATAR_AGE.steps − 1, chosen by itself; 0 (the hair colour alone) when missing, also in
+ * codes from before it, where the age made the hair grey whatever colour was chosen. */
+export function greyStepOf(look) {
+  const v = look?.grey;
   return Number.isInteger(v) && v > 0 && v < AVATAR_AGE.steps ? v : 0;
 }
 /** #2233: whole years completed on `now` for a birth date [y, m, d] (the birthday itself counts: 6 Jan 2027 is 44). */
@@ -8377,7 +8396,11 @@ function decodeLookExt(ext, lk) {
       if (w <= 6) { lk.metal = v % 4; lk.bracelet = Math.floor(v / 4) % 7; lk.watch = w; }
       continue;
     }
-    if (tag === AVATAR_BROWS.tag) { if (v < HAIR.length) lk.brows = HAIR[v]; continue; } // #1220
+    if (tag === AVATAR_BROWS.tag) { // #1220 the brows' colour in the units (9 = like the hair), #3469 the grey hair in the tens
+      const b = v % 10, k = Math.floor(v / 10);
+      if (k < AVATAR_AGE.steps && (b < HAIR.length || (b === 9 && k))) { if (b < HAIR.length) lk.brows = HAIR[b]; if (k) lk.grey = k; }
+      continue;
+    }
     if (tag === AVATAR_CLOTHES.legs.tag) { // #1244 the legs in the units, #2170 the makeup code in the tens
       const mk = makeupFromCode(Math.floor(v / AVATAR_MAKEUP.pack));
       if (v % AVATAR_MAKEUP.pack < AVATAR_CLOTHES.legs.names.length && mk) { lk.legs = v % AVATAR_MAKEUP.pack; if (v >= AVATAR_MAKEUP.pack) Object.assign(lk, mk); }
