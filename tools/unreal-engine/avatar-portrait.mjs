@@ -177,7 +177,7 @@ export function fitting(parts, reference, P, face, nose) {
     for (const {name, look, weight} of poses) {
       if (name.startsWith('hair_') && !(isHair || (selector.phones && name === 'hair_hat'))) continue;
       const head = headFor(look);
-      const avatar = {mesh: {geometry}, look: {...base, ...selector, ...look}};
+      const avatar = {hairShell: true, mesh: {geometry}, look: {...base, ...selector, ...look}};
       fitHeadwear(avatar, head, origin, P, data.index.length);
       const attr = geometry.attributes.armPump, xyz = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {

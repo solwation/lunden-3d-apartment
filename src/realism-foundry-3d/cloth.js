@@ -136,11 +136,26 @@ function painted(geometry) {
   return !!name
 }
 
+// A merged person has a vertex twice where a pattern starts again. Within each part
+// both take the same normal, so the moving cloth gets no crease there.
+function twins({ attributes: { position, normal } }, parts) {
+  const first = Uint32Array.from({ length: position.count }, (_, i) => i)
+  for (const [from, count] of Object.values(parts ?? {})) {
+    const seen = new Map()
+    for (let i = from; i < from + count; i++) {
+      const key = [position, normal].flatMap(a => [a.getX(i), a.getY(i), a.getZ(i)]).join()
+      if (seen.has(key)) first[i] = seen.get(key)
+      else seen.set(key, i)
+    }
+  }
+  return first
+}
+
 // Take a private geometry only when motion begins. GLTFLoader instances
 // and SkeletonUtils clones can share geometry, even across two animators.
 function surface(mesh, states) {
   const original = mesh.geometry, { position, _cloth: map } = original.attributes
-  const shift = new Vector3()
+  const shift = new Vector3(), twin = twins(original, mesh.userData.parts)
   // Only painted vertices change. Rebuild their normals from incident
   // triangles, leaving the original smoothing on the fitted pieces intact.
   const vertices = [], faces = [], index = original.index
@@ -159,14 +174,14 @@ function surface(mesh, states) {
       n.fromBufferAttribute(out, faces[i+2]).sub(a)
       b.cross(n)
       for (let j = i; j < i+3; j++) {
-        const k = 3*faces[j]
+        const k = 3*twin[faces[j]]
         sums[k] += b.x
         sums[k+1] += b.y
         sums[k+2] += b.z
       }
     }
     for (const i of vertices) {
-      n.fromArray(sums, 3*i).normalize()
+      n.fromArray(sums, 3*twin[i]).normalize()
       normal.setXYZ(i, n.x, n.y, n.z)
     }
     normal.needsUpdate = true

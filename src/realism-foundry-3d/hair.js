@@ -1,0 +1,467 @@
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three'
+import { jitter } from './patches.js'
+
+export { jitter }
+
+// Hair and beards for people.js. Millimetres around the middle of the eyes, y up, z
+// ahead. On the head a place is [a, arc]: a radians round from the front (+ is their
+// left) and arc radians down from the crown. The cut of each style is a row of data.
+
+const { sin, cos, abs, exp, PI, min, max, hypot, atan2 } = Math, TAU = 2*PI
+const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a)*t
+export const ease = (x, a, b) => { const t = clamp((x - a)/(b - a)); return t*t*(3 - 2*t) }
+const bump = (x, r) => exp(-(x*x)/(r*r))
+const add = (a, b, s = 1) => a.map((v, i) => v + b[i]*s), sub = (a, b) => add(a, b, -1)
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+const unit = a => { const l = hypot(...a) || 1; return a.map(v => v/l) }
+const lerp = (a, b, t) => a.map((v, i) => mix(v, b[i], t))
+const hash = (x, y, z) => { let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(z, 0x1b873593); h = Math.imul(h ^ h >>> 15, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0)/2147483648 - 1 }
+/** Smooth noise from -1 to 1, one feature per unit. */
+export function noise(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), p = x - i, q = y - j, r = z - k
+  const u = p*p*p*(p*(p*6 - 15) + 10), v = q*q*q*(q*(q*6 - 15) + 10), w = r*r*r*(r*(r*6 - 15) + 10)
+  const a = hash(i, j, k), b = hash(i, j+1, k), c = hash(i, j, k+1), d = hash(i, j+1, k+1)
+  const e = a + (hash(i+1, j, k) - a)*u, f = b + (hash(i+1, j+1, k) - b)*u, g = c + (hash(i+1, j, k+1) - c)*u, h = d + (hash(i+1, j+1, k+1) - d)*u
+  const m = e + (f - e)*v
+  return m + (g + (h - g)*v - m)*w
+}
+
+// line: natural (with sideburns), tied (drawn back) or long. top, front and sides: how
+// far the hair stands off the skull. part: where it is parted. fall: what hangs down.
+export const hairStyles = {
+  none: null,
+  buzz: { line: 'natural', top: 3.4, front: 3.4, sides: 2, clipped: true },
+  cropped: { line: 'natural', top: 7, front: 7, sides: 4 },
+  short: { line: 'natural', top: 19, front: 20, sides: 8 },
+  tousled: { line: 'natural', top: 21, front: 24, sides: 5, fringe: 'wispy' },
+  'side-parting': { line: 'natural', top: 17, front: 23, sides: 5, part: .58 },
+  'combed-back': { line: 'natural', top: 14, front: 24, sides: 5, back: true },
+  curly: { line: 'natural', top: 15, front: 15, sides: 4, curls: { size: 13, deep: 11 } },
+  'over-ears': { line: 'long', top: 17, front: 19, sides: 13, fringe: 'swept', fall: { kind: 'sheet', length: 78, from: 1.2, front: .6, wave: [4, 1.1] } },
+  balding: { line: 'natural', top: 5, front: 5, sides: 5, bare: { down: 1.02, from: 1.08 } },
+  pixie: { line: 'natural', top: 19, front: 19, sides: 8, fringe: 'wispy' },
+  curls: { line: 'natural', top: 14, front: 14, sides: 15, curls: { size: 19, deep: 15 } },
+  bob: { line: 'long', top: 15, front: 15, sides: 13, fringe: 'straight', fall: { kind: 'sheet', length: 120, from: .94, front: 1 } },
+  'side-bob': { line: 'long', top: 15, front: 20, sides: 13, part: .62, fringe: 'swept', fall: { kind: 'sheet', length: 66, from: .98, front: 1.1 } },
+  loose: { line: 'long', top: 12, front: 12, sides: 12, part: 0, fall: { kind: 'sheet', length: 390, from: 1.02, front: .9 } },
+  waves: { line: 'long', top: 15, front: 15, sides: 13, part: .5, fall: { kind: 'sheet', length: 250, from: .96, front: .86, wave: [8, 3.2] } },
+  'half-up': { line: 'long', top: 10, front: 11, sides: 11, fall: { kind: 'sheet', length: 290, from: 1.06, front: .7 }, knot: { arc: .85, size: [27, 24, 22] } },
+  'high-tail': { line: 'tied', top: 7, front: 7, sides: 6, fall: { kind: 'tail', length: 330, a: PI, arc: .95, leaves: [0, .55, -1], size: [34, 24], wave: [5, 1.2] } },
+  'low-tail': { line: 'tied', top: 8, front: 8, sides: 6, part: .45, fall: { kind: 'tail', length: 270, a: PI, arc: 1.85, leaves: [0, -.6, -.8], size: [31, 18], wave: [3, 1] } },
+  plait: { line: 'tied', top: 8, front: 8, sides: 6, part: 0, fall: { kind: 'tail', length: 330, a: PI, arc: 1.85, leaves: [0, -.7, -.7], size: [23, 16], plait: true } },
+  'top-knot': { line: 'tied', top: 7, front: 7, sides: 6, knot: { arc: .28, size: [38, 32, 38] } },
+  chignon: { line: 'tied', top: 8, front: 8, sides: 6, part: .5, knot: { arc: .83, size: [54, 42, 40] } }
+}
+
+let strands
+/** Streaks from root (v 0) to tip (v 1), where each strand ends at its own length. */
+export function strandTexture() {
+  if (strands) return strands
+  const size = 256, data = new Uint8Array(size*size*4)
+  const set = (x, y, tone, alpha) => { const at = 4*(y*size + x); data[at] = data[at+1] = data[at+2] = Math.round(255*tone); data[at+3] = Math.round(255*clamp(alpha)) }
+  for (let x = 0, i = 0; x < size; i++) {
+    const wide = min(size - x, 2 + Math.floor(3.4*jitter(i, 1))), tone = .74 + .26*jitter(i, 2), end = .98 - .13*jitter(i, 3)**2
+    for (let k = 0; k < wide; k++, x++) for (let y = 0; y < size; y++) {
+      const v = (y + .5)/size, across = (k + .5)/wide*2 - 1, left = 1 - ease(v, end - .24, end)
+      set(x, y, tone*(1 - .14*across*across)*(.95 + .05*sin(v*9 + x*.31)), v > end ? 0 : 1.5*(left*1.15 - abs(across)) + .5)
+    }
+  }
+  strands = Object.assign(new DataTexture(data, size, size), { name: 'strands', colorSpace: SRGBColorSpace, wrapS: RepeatWrapping,
+    magFilter: LinearFilter, minFilter: LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true })
+  return strands
+}
+
+/** How far the surface lies from a centre in every direction: the nearest or the farthest hit. */
+export function radii(triangles, centre, far, cols = 128, rows = 64) {
+  const grid = new Float32Array(cols*rows).fill(far ? 0 : Infinity)
+  const way = (i, j) => { const a = (i + .5)/cols*TAU - PI, p = (j + .5)/rows*PI; return [sin(a)*sin(p), cos(p), cos(a)*sin(p)] }
+  for (const corners of triangles) {
+    const [a, b, c] = corners.map(p => sub(p, centre)), middle = unit(a.map((v, k) => v + b[k] + c[k]))
+    const spread = max(...[a, b, c].map(p => Math.acos(clamp(dot(unit(p), middle), -1, 1)))) + .001
+    const polar = Math.acos(clamp(middle[1], -1, 1)), wide = sin(polar) > spread*1.2 ? min(PI, spread/max(.02, sin(polar) - spread*.6)) : PI, turn = atan2(middle[0], middle[2])
+    const u = sub(b, a), v = sub(c, a), n = cross(u, v), top = dot(n, a)
+    for (let j = max(0, Math.floor((polar - spread)/PI*rows)); j < min(rows, Math.ceil((polar + spread)/PI*rows)); j++) {
+      for (let i = Math.floor((turn - wide + PI)/TAU*cols); i <= Math.ceil((turn + wide + PI)/TAU*cols); i++) {
+        const k = (i % cols + cols) % cols, d = way(k, j), under = dot(n, d), r = top/under
+        if (!(r > 0) || (far ? r <= grid[j*cols + k] : r >= grid[j*cols + k])) continue
+        const p = sub(d.map(q => q*r), a), uu = dot(u, u), uv = dot(u, v), vv = dot(v, v), pu = dot(p, u), pv = dot(p, v), det = uu*vv - uv*uv
+        const s = (vv*pu - uv*pv)/det, t = (uu*pv - uv*pu)/det
+        if (s >= -.001 && t >= -.001 && s + t <= 1.001) grid[j*cols + k] = r
+      }
+    }
+  }
+  // Directions that miss take the mean of their neighbours.
+  const at = (i, j) => grid[clamp(j, 0, rows - 1)*cols + (i % cols + cols) % cols]
+  if (!far) for (let pass = 0; pass < 24; pass++) {
+    const holes = []
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (at(i, j) === Infinity) {
+      const near = [at(i-1, j), at(i+1, j), at(i, j-1), at(i, j+1)].filter(Number.isFinite)
+      if (near.length) holes.push([j*cols + i, near.reduce((s, r) => s + r)/near.length])
+    }
+    if (!holes.length) break
+    for (const [k, r] of holes) grid[k] = r
+  }
+  return d => {
+    const x = (atan2(d[0], d[2]) + PI)/TAU*cols - .5, y = Math.acos(clamp(d[1]/hypot(...d), -1, 1))/PI*rows - .5, i = Math.floor(x), j = Math.floor(y)
+    return mix(mix(at(i, j), at(i+1, j), x - i), mix(at(i, j+1), at(i+1, j+1), x - i), y - j)
+  }
+}
+
+// How far inside the hairline a point of the scalp lies.
+function insideLine([x, y, z], line, { age, figure }) {
+  const ax = abs(x), old = (age - 25)/65*figure, a = atan2(ax, z + 85)
+  const front = 60 + 9*old + 9*ease(a, .25, .62)*(1 + old) - 2*bump(a, .2)
+  const temple = 1 - ease(a, line === 'natural' ? .70 : .55, line === 'natural' ? 1.0 : 1.15), sideburn = line === 'natural' ? ease(a, .9, 1.0)*(1 - ease(a, 1.10, 1.22)) : 0, back = ease(a, 1.5, 1.95)
+  let edge = front*temple + (1 - temple)*(18 - 30*sideburn - 72*back)
+  // Over the ear and round behind it.
+  edge = max(edge, 27*bump(a - 1.42, .20) - 200*(a > 1.62))
+  return y - edge + 1.2*sin(a*23 + y*.13)*sin(a*11)
+}
+
+/** A growing mesh: grids of points with a tone and texture coordinates. */
+class Sheet {
+  position = []; uv = []; tones = []; index = []; scalp = []
+  /** Proximity to the locks, including the fringe and hanging hair at the neck.
+   * Group samples in cells one shadow radius wide. Never darken distant skin. */
+  light() {
+    const radius = 26, cells = new Map(), cell = x => Math.floor(x/radius)
+    const key = (x, y, z) => x + 64*(y + 64*z)
+    for (let i = 0; i < this.position.length; i += 3) {
+      const x = this.position[i], y = this.position[i+1], z = this.position[i+2]
+      const k = key(cell(x), cell(y), cell(z))
+      if (!cells.has(k)) cells.set(k, [])
+      cells.get(k).push(x, y, z)
+    }
+    return (x, y, z) => {
+      if (y < -180) return 1
+      const centre = key(cell(x), cell(y), cell(z))
+      let nearest = radius**2
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+        const points = cells.get(centre + key(a, b, c))
+        if (points) for (let i = 0; i < points.length; i += 3) {
+          nearest = min(nearest, (points[i]-x)**2 + (points[i+1]-y)**2 + (points[i+2]-z)**2)
+        }
+      }
+      return 1 - .38*(1 - nearest/radius**2)**2*ease(y, -180, -145)
+    }
+  }
+  /** at(u, v) gives [x, y, z, tone, scalp mix]; map(u, v) the texture place. */
+  patch(cols, rows, at, map) {
+    const first = this.tones.length
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const u = i/cols, v = j/rows, [x, y, z, tone = 1, scalp = 0] = at(u, v)
+      const [s, t] = map(u, v)
+      this.position.push(x, y, z); this.uv.push(s, t); this.tones.push(tone); this.scalp.push(scalp)
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const a = first + j*(cols + 1) + i, b = a + cols + 1
+      this.index.push(a, b, a + 1, a + 1, b, b + 1)
+    }
+    return { first, cols, rows }
+  }
+}
+
+// The way over the skull from one place to another, drawn toward a third.
+const onSkull = ([a, arc]) => [sin(a)*sin(arc), cos(arc), cos(a)*sin(arc)]
+const arched = (from, over, to, lowest) => {
+  const [p, q, r] = [from, over, to].map(onSkull)
+  return v => {
+    const d = unit(p.map((x, k) => x*(1-v)**2 + q[k]*2*v*(1-v) + r[k]*v*v)), a = atan2(d[0], d[2])
+    return [a, min(Math.acos(clamp(d[1], -1, 1)), lowest(a, v))]
+  }
+}
+/** How lock i of count is combed, from its root to where it is gathered or lets go. */
+function combed({ part, fall, knot, line, back, bare }, i, count, edge) {
+  const spread = (i + .5 + .5*(jitter(i) - .5))/count
+  if (bare) { const a = bare.from + .06 + spread*(TAU - 2*bare.from - .12), top = bareTo(bare, a, edge(a)); return v => [a, mix(top, edge(a) + .02, v)] }
+  const tied = line === 'tied', a = tied || back ? TAU*(spread - .5) : part === undefined ? TAU*(spread - .5) : 5.2*(spread - .5), end = edge(a)
+  if (back) {
+    const side = abs(a), to = max(side, PI - .9*side), where = Math.sign(a || 1)*to
+    return arched([a, end + (side < .7 ? .01 : -.06)], [a*1.15, mix(.25, end*.8, ease(side, 0, 1.4))], [where, edge(where)], (at, v) => edge(at) + mix(.03, -.03, ease(v, 0, .2)))
+  }
+  if (part === undefined && !tied) {
+    // Falling from the crown, all a little the same way.
+    const swirl = .5*(1 - .5*jitter(i, 5)), long = end*(.77 + .26*jitter(i, 2))
+    return v => [a + (1 - v)*swirl, mix(.10 + .35*jitter(i, 4), long, v)]
+  }
+  const gather = knot ? [PI, knot.arc] : fall?.kind === 'tail' ? [fall.a, fall.arc] : null
+  const from = tied && (part === undefined || i % 2) ? [a, end - .01] : [part, .12 + (edge(part) - .16)*max(0, cos(a - part))*(.75 + .25*jitter(i, 1))]
+  // From a parting the front is swept aside along the hairline.
+  const aside = tied || part === undefined ? a : a + Math.sign(a - part)*.75*ease(cos(a), .3, .95)
+  return arched(from, [a, end*(tied ? .72 : .6)], tied ? gather : [aside, edge(aside) + .02 + .04*jitter(i, 2)], (at, v) => tied && abs(atan2(sin(at - PI), cos(at - PI))) < .5 ? 9 : edge(at) + (tied ? .02 : .05))
+}
+/** Where hair starts at a round a head that is bald on top. */
+function bareTo({ down, from }, a, end) {
+  const side = abs(atan2(sin(a), cos(a)))
+  return mix(end - .02, down, sin(PI/2*clamp((side - from)/.55)))
+}
+/** A fringe over the brow, u across and v down: [a, arc, lift]. */
+function fringeAt(cut, u, v, line) {
+  const x = 2*u - 1
+  if (cut === 'straight') return [.98*x*(.80 + .20*v), mix(.5, line + .36 - .05*x*x, v), 2 + 5*sin(PI*min(1, .75*v + .1))]
+  if (cut === 'wispy') return [.74*x - .14*v, mix(.45, line + .03 + .10*abs(sin(4.5*PI*u + .6)) - .06*x*x, v), 1.5 + 5*sin(PI*min(1, .8*v + .1))]
+  return [mix(.62 - .35*u, .5 - 1.5*u, v), mix(.42, line + .06 + .20*u, v), 2 + 5*sin(PI*min(1, .75*v + .1))]
+}
+
+/**
+ * The hair of one head. skin and shirt are lists of triangles in local millimetres.
+ * length scales how far it hangs and stands off the head, from about .5 to 1.3.
+ * Returns position, uv, tones and index, or null for a shaved head.
+ */
+export function growHair(name, { skin, shirt, age, figure, detail = 'high', length = 1 }) {
+  const cut = hairStyles[name]
+  if (!cut) return null
+  const style = length === 1 ? cut : { ...cut, top: cut.top*length, front: cut.front*length, sides: cut.sides*length, fall: cut.fall && { ...cut.fall, length: cut.fall.length*length } }
+  const { fall, knot, curls, bare, clipped } = style, sheet = new Sheet(), fine = detail === 'high', room = detail === 'room'
+  // Full hair, low hair on a full figure, and low detail for the entire figure.
+  const samples = (high, low, distant) => fine ? high : room ? distant : low
+  const all = skin.flat(), back = min(...all.filter(p => p[1] > 20).map(p => p[2])), front = max(...all.filter(p => p[1] > 40).map(p => p[2]))
+  const centre = [0, 13, (back + front)/2], skull = radii(skin.filter(t => t.some(p => p[1] > -110)), centre, false)
+  const way = (a, arc) => unit([78*sin(a)*sin(arc), 108*cos(arc), 98*cos(a)*sin(arc)])
+  const onSkin = (a, arc) => { const d = way(a, arc); return add(centre, d, skull(d)) }
+  // Where the hairline is, all the way round.
+  const STEPS = 180, found = Array.from({ length: STEPS }, (_, i) => {
+    const a = i/STEPS*TAU
+    let low = .45, high = 2.5
+    for (let arc = low; arc < high; arc += .05) if (insideLine(onSkin(a, arc), style.line, { age, figure }) < 0) { high = arc; low = arc - .05 }
+    for (let n = 0; n < 6; n++) { const m = (low + high)/2; if (insideLine(onSkin(a, m), style.line, { age, figure }) < 0) high = m; else low = m }
+    return high
+  })
+  // A soft line, but for the notch over the ear.
+  const edges = found.map((_, i) => [1, 2, 3, 4, 3, 2, 1].reduce((sum, w, k) => sum + w*found[(i + k - 3 + STEPS) % STEPS], 0)/16)
+  const edge = a => { const f = ((a/TAU) % 1 + 1) % 1*STEPS, i = Math.floor(f); return mix(edges[i % STEPS], edges[(i + 1) % STEPS], f - i) }
+  const thick = (a, arc) => {
+    const ahead = max(0, cos(a)), full = mix(style.top, style.sides, ease(arc, .55, 1.2)) + (style.front - style.top)*ahead*ahead*exp(-(((arc - .62)/.3)**2))
+    const inside = max(0, edge(a) - arc)*95, p = way(a, arc)
+    const curl = curls ? curls.deep*min(1, 1.7*abs(noise(...p.map(v => v*100/curls.size))) + .3*abs(noise(...p.map(v => v*200/curls.size + 7)))) : 0
+    const wave = clipped || curls || bare ? 0 : (1.3*cos(7*a + 1.3 + arc*3) + 1.0*cos(17*a + .4 + arc*5))*(style.line === 'tied' ? .35 : .9)
+    return (full + curl + wave*min(1, full/12))*clamp(inside/(clipped ? 7 : 6 + full))**.6
+  }
+  const lock = (a, arc, lift = 0) => { const d = way(a, arc); return add(centre, d, skull(d) + thick(a, arc) + lift) }
+  const hangs = fall?.kind === 'sheet'
+
+  // The body of the hair, down to a frayed edge on the skin.
+  const begin = bare ? bare.from : 0, cols = samples(curls ? 108 : 88, 48, 28), rows = samples(curls ? 32 : 21, 13, 8)
+  sheet.patch(cols, rows, (u, v) => {
+    const a = begin + u*(TAU - 2*begin), end = edge(a) + .014*sin(31*a), start = bare ? bareTo(bare, a, end) : .0001, arc = mix(start, end, v)
+    const lift = bare ? mix(-4, .4, ease(v, 0, .25)) : v > .97 ? -.1 : .3
+    const deep = curls ? .5 + .6*clamp((thick(a, arc) - mix(style.top, style.sides, ease(arc, .55, 1.2)))/curls.deep) : .84 + .05*cos(9*a + 4*arc)
+    return [...lock(a, arc, lift), deep, .59*ease(v, .86, 1)]
+  }, (u, v) => [u*9 + .04*sin(v*4), .08 + .58*v + .32*ease(v, .91, 1)])
+
+  // Thin, curved hairs begin under the last row of dense hair. Unequal tips
+  // leave the scalp visible between them, all the way round to the nape.
+  const fringe = samples(280, 86, 26)
+  for (let i = 0; i < fringe; i++) {
+    const a = begin + (i + jitter(i, 12))/fringe*(TAU - 2*begin)
+    const length = (.018 + .065*jitter(i, 13))*(clipped ? .6 : 1)
+    const drift = (.05 + .09*jitter(i, 14))*(style.line === 'tied' ? -sin(a + .3) : -.6)
+    const width = (.005 + .015*jitter(i, 15))*(fine ? 1 : 1.8), shift = jitter(i, 16)
+    sheet.patch(1, fine ? 4 : 2, (u, v) => {
+      const t = a + drift*(v*v - .5)*(clipped ? .25 : 1) + (u - .5)*width*(1 - .95*v)
+      const down = mix(edge(t), edge(a), v) + length*(v - .48) - .065*(1 - v)
+      return [...lock(t, down, .26 + 1.2*sin(PI*v)), .74 + .4*shift, (.54 + .32*shift)*ease(v, 0, .9)]
+    }, (u, v) => [shift + .03*u, .25 + .65*v])
+  }
+
+  // Corkscrews stand clear of the undercoat. Keep the final curl above the eyes.
+  if (curls) {
+    const turns = samples(214, 60, 18)
+    for (let i = 0; i < turns; i++) {
+      const a = i*2.39996, arc = edge(a)*Math.sqrt((i + .5)/turns)
+      const r = curls.size*(.28 + .36*jitter(i, 9))/100, start = TAU*jitter(i, 8)
+      sheet.patch(fine ? 2 : 1, fine ? 12 : 6, (u, v) => {
+        const angle = start + TAU*(.56 + .4*jitter(i, 2))*v, bend = r*(1 + .83*(u - .5)*(1 - .94*v*v))
+        const t = a + bend*cos(angle)/max(.2, sin(arc)), down = min(edge(t) - .006, arc + bend*sin(angle) + r*v*.7)
+        const lift = -1.6 + (4 + 4*jitter(i, 5))*sin(PI*v) + 1.6*sin(PI*u)
+        return [...lock(t, down, lift), .59 + .51*sin(PI*u) + .18*cos(angle)]
+      }, (u, v) => [.1*u + i*.27, .12 + .88*v])
+    }
+  }
+
+  // A few fine strands bow out beyond the combed silhouette and tuck back in.
+  if (fine && !clipped && !bare) {
+    for (let i = 0; i < 128; i++) {
+      const a = i*2.39996, start = .12 + jitter(i, 2)*(edge(a) - .5), shift = jitter(i, 10)
+      sheet.patch(1, 7, (u, v) => {
+        const t = a + (.16 + .28*shift)*v + .011*(u - .5)*(1 - .75*v)
+        const arc = min(edge(t), start + .46*v)
+        return [...lock(t, arc, -1 + (5 + 6*jitter(i, 3))*sin(PI*v)), .88 + .25*shift]
+      }, (u, v) => [shift + .02*u, .05 + .84*v])
+    }
+  }
+
+  // Locks laid over it as the hair is combed.
+  const count = clipped || curls ? 0 : bare ? samples(32, 12, 5) : samples(96, 38, 14)
+  for (let i = 0; i < count; i++) {
+    const path = combed(style, i, count, edge), rise = (2 + 6*jitter(i, 1))*(bare || style.line === 'tied' ? .5 : min(1, style.top/14)), shift = jitter(i, 6), tone = .86 + .22*jitter(i, 7)
+    const wide = .10 + .14*jitter(i, 8)
+    sheet.patch(samples(3, 2, 1), samples(11, 6, 4), (u, v) => {
+      const [a, down] = path(v), at = a + (u - .5)*wide*(1 - .94*v**2)/max(.3, sin(down))
+      // Its roots follow the hairline over the whole width of the lock.
+      const line = bare ? bareTo(bare, at, edge(at)) - bareTo(bare, a, edge(a)) : (style.line === 'tied' && i % 2) || style.back ? clamp(edge(at) - edge(a), -.25, .25) : 0, arc = min(down + line*(1 - v)**2, edge(at) - .08 + .055*jitter(i, 17))
+      return [...lock(at, arc, (sin(PI*min(1, v + .08))*rise + .6)*sin(PI*(.12 + .76*u)) - (bare ? 5*(1 - ease(v, 0, .3)) + 3*(1 - ease(abs(atan2(sin(at), cos(at))) - bare.from, 0, .12)) : .5*(1 - v))), tone*(.66 + .54*sin(PI*u))]
+    }, (u, v) => [shift + .16*u, style.line === 'tied' || style.back ? mix(.97, .1, min(1, v*2.2)) : mix(.12, 1, v)])
+  }
+  if (style.fringe) {
+    const line = edge(0)
+    for (let layer = 0; layer < (fine ? 2 : 1); layer++) sheet.patch(samples(42, 20, 12), samples(12, 7, 4), (u, v) => {
+      const [a, arc, lift] = fringeAt(style.fringe, u, v*(1 - .05*layer), line), inside = min(arc, edge(a) - .12), d = way(a, arc)
+      return [...add(centre, d, skull(d) + thick(a, inside)*mix(1, .25, ease(arc, inside, line + .25)) + lift*(1 - .3*layer) + .8 - layer), .9 + .14*abs(sin(9*PI*u + 2*v)) - .12*layer]
+    }, (u, v) => [.37*layer + 2.5*u + .07*sin(v*5), .08 + .5*v + .42*ease(v, .66, 1)])
+  }
+
+  if (knot) {
+    const middle = lock(PI, knot.arc, knot.size[2]*.45), out = way(PI, knot.arc), [rx, ry, rz] = knot.size, up = unit(cross(out, [1, 0, 0]))
+    // Wind the locks around a darker core. Their ends tuck under the next turn.
+    const wrap = (a, p, lift) => {
+      const coil = sin(3*a + 7*p), r = (.94 + .06*coil)*cos(p)
+      const x = (rx + lift)*r*sin(a), y = (ry + lift)*r*cos(a), z = (rz + lift)*(.95 + .05*coil)*sin(p)
+      return middle.map((m, k) => m + (k ? 0 : x) + up[k]*y + out[k]*z)
+    }
+    sheet.patch(samples(36, 20, 14), samples(22, 12, 7), (u, v) =>
+      [...wrap(TAU*u, PI*(v - .5), 0), .76], (u, v) => [2*v + 3*u, .1 + .4*u])
+    const loops = samples(38, 10, 4)
+    for (let i = 0; i < loops; i++) {
+      const shift = jitter(i, 1), loose = fine && i%4 === 1
+      sheet.patch(loose ? 1 : room ? 2 : 3, samples(20, 10, 6), (u, v) => {
+        const a = TAU*(i/loops - v*(.73 + .33*shift)), p = PI*(v - .5) + (u - .5)*(loose ? .021 : .28)*sin(PI*v)
+        const lift = sin(PI*v)*((loose ? 8 : 2 + 3*sin(PI*u)) + 3*shift) - 1
+        return [...wrap(a, p, lift), .72 + .37*sin(PI*u) + .25*shift]
+      }, (u, v) => [shift + (loose ? .02 : .12)*u, .1 + .9*v])
+    }
+  }
+  if (fall) {
+    // What hangs is walked down strand by strand. Each step keeps its length and never enters the clothes.
+    const low = shirt.flat(), chest = [0, max(...low.filter(p => abs(p[0]) > 90).map(p => p[1])) - 130, low.reduce((s, p) => s + p[2], 0)/low.length]
+    const under = [...shirt, ...skin.filter(t => t.every(p => p[1] < -128 && p[1] > -260 && abs(p[0]) < 90))].filter(t => t.every(p => abs(p[0]) < 205 && p[1] > -620))
+    const reach = radii(under, chest, true)
+    const clear = (p, gap) => { const d = sub(p, chest), r = hypot(...d), least = reach(d); return least && r < least + gap ? add(chest, d, (least + gap)/r) : p }
+    // Hair that meets the shoulder slides back off it.
+    const settle = (line, gap, slide = 0) => {
+      const hung = [...line]
+      let touched = false
+      for (let j = 1; j < line.length; j++) {
+        const long = hypot(...sub(hung[j], hung[j-1])), step = add(sub(hung[j], hung[j-1]), touched && line[j-1][2] > chest[2] - 70 ? [0, 0, slide] : [0, 0, 0], long)
+        let next = add(line[j-1], unit(step), long)
+        if (next[1] < -80) for (let k = 0; k < 3; k++) next = add(line[j-1], unit(sub(clear(next, gap(j)), line[j-1])), long)
+        touched = hypot(...sub(next, hung[j])) > 2
+        line[j] = next[1] < -80 ? clear(next, gap(j)) : next
+      }
+      return line
+    }
+    if (hangs) {
+      const ROOT = .5, FREE = 1.3, from = fall.from, long = u => {
+        const side = min(u, 1 - u)*2
+        return fall.length*mix(fall.front ?? 1, 1, ease(side, .1, .6))
+      }
+      const hang = (u, v, far, share) => {
+        const a = from + u*(TAU - 2*from), over = 108*(FREE - ROOT), gone = (long(u)*share + over)*v, down = gone - over
+        const off = mix(-2, 4.5, ease(min(FREE, ROOT + gone/108), .7, 1.2)) + far
+        if (down <= 0) return lock(a, ROOT + gone/108, off)
+        const [swing, waves] = fall.wave ?? [1.5, 1], wave = swing*ease(v, .15, .55)*sin(TAU*waves*v + 1.7*sin(5*a))
+        // Off the skull and in under the jaw and the nape. Long hair is swept behind the shoulders.
+        const swept = ease(fall.length, 130, 240)*ease(down, 25, 150), to = PI + (a - PI)*(1 - .46*swept), top = lock(to, FREE, off)
+        const belly = .035*sin(PI*clamp(down/120)), x = 1 + belly - .17*ease(down, 50, 230), z = 1 + belly*.6 - .24*ease(down, 40, 170)
+        return [centre[0] + (top[0] - centre[0])*x + wave*sin(to), top[1] - down, centre[2] + (top[2] - centre[2])*z + wave*cos(to) - .05*down]
+      }
+      // End the underlayer sooner than the outer locks. Each lock narrows
+      // along its own wave and settles on the garment, including fine strays.
+      const rows = max(room ? 5 : 8, Math.round((fall.length + 90)/samples(13, 25, 40)))
+      const lay = (across, middle, half, far, share, tone, shift) => {
+        const base = across > 3, loose = across === 1
+        const lines = Array.from({ length: across + 1 }, (_, i) => {
+          const s = i/across, crest = base || loose ? 1 : sin(PI*s)
+          const line = Array.from({ length: rows + 1 }, (_, j) => {
+            const v = j/rows, weight = ease(v, .1, .6)
+            const drift = (.004 + .011*shift)*weight*sin(v*10 + shift*TAU)
+            const at = base ? s : middle + drift + (s - .5)*half*2*(1 - .95*ease(v, .48, 1))
+            const lift = far*(.45 + .55*crest)*sin(PI*v) - (loose ? 2 : 0)
+            return hang(at, v, lift, share)
+          })
+          // Fair the kinks where a lock leaves the scalp or turns to
+          // meet a shoulder. Settle again outside any contact surface.
+          const smooth = line.map((p, j) => j === 0 || j === rows ? p :
+            lerp(p, lerp(line[j-1], line[j+1], .5), .55))
+          return settle(smooth, j => 3 + far*crest*sin(PI*j/rows), -1.1)
+        })
+        sheet.patch(across, rows, (s, v) => {
+          const point = lines[Math.round(s*across)][Math.round(v*rows)]
+          return [...point, tone*(base || loose ? 1 : .62 + .54*sin(PI*s))]
+        }, (s, v) => [shift + (base ? 4 : loose ? .03 : .22)*s, .08 + .51*v + .41*ease(v, .72, 1)])
+      }
+      lay(samples(54, 26, 14), 0, 0, 0, .79, .69, 0)
+      const locks = samples(40, 22, 9)
+      for (let i = 0; i < locks; i++) {
+        const middle = (i + .5 + .55*(jitter(i, 12) - .5))/locks
+        const half = (.72 + .5*jitter(i, 13))/locks
+        lay(samples(3, 2, 1), middle, half, 5 + 9*jitter(i, 14), .83 + .23*jitter(i, 15), .92 + .28*jitter(i, 16), jitter(i, 17))
+        if (fine) lay(1, middle, .0013, 10 + 9*jitter(i, 4), .79 + .29*jitter(i, 8), 1.08, jitter(i, 7))
+      }
+    } else {
+      const rows = fall.plait ? samples(60, 42, 20) : samples(36, 18, 10), step = fall.length/rows, root = lock(fall.a, fall.arc, 2), line = [root]
+      let heading = unit(fall.leaves)
+      for (let j = 1; j <= rows; j++) { heading = unit(lerp(heading, [0, -1, 0], clamp(step/42)*.8)); line.push(add(line[j-1], heading, step)) }
+      const ring = (v, a) => {
+        const [w, t] = fall.size, end = 1 - ease(v, fall.plait ? .9 : .55, 1)*(fall.plait ? .75 : .88)
+        if (!fall.plait) { const swell = .42 + .58*ease(v, 0, .2); return [w*swell*end, t*swell*end, .80 + .24*abs(sin(4*a + 5*v))] }
+        // Three strands over each other: a bulge to one side, then to the other.
+        const k = 15*v, bulge = abs(sin(PI*k/2)), tie = 1 - .55*bump(v - .88, .022)
+        return [w*(.76 + .3*bulge)*end*tie, t*(.8 + .25*bulge)*end*tie, .62 + .46*abs(sin(PI*k/2 + .9*sin(a)))]
+      }
+      const sway = v => fall.plait ? 3.5*sin(PI*15*v/2) : (fall.wave?.[0] ?? 0)*ease(v, .1, .5)*sin(TAU*(fall.wave?.[1] ?? 0)*v + 1)
+      settle(line, j => 3 + ring(j/rows, 0)[1])
+      const tail = (u, v, size, tone) => {
+        const j = Math.round(v*rows), along = unit(sub(line[min(rows, j + 1)], line[max(0, j - 1)])), off = unit(sub(line[j], [chest[0], mix(line[j][1], chest[1], .35), chest[2]]))
+        const side = unit(cross(along, off)), out = cross(side, along), a = TAU*u, [w, t, shade] = ring(v, a)
+        const p = line[j].map((q, k) => q + side[k]*(w*size*sin(a) + sway(v)) + out[k]*t*size*cos(a))
+        return [...(p[1] < -80 ? clear(p, 1.5) : p), shade*tone]
+      }
+      const cols = room ? 8 : fall.plait ? (fine ? 20 : 10) : (fine ? 28 : 14)
+      sheet.patch(cols, rows, (u, v) => tail(u, v, 1, 1), (u, v) => [2*u, fall.plait ? .1 + .5*(v*8 % 1) : mix(.05, .84, v)])
+      if (fine) for (let i = 0; i < 24; i++) {
+        const shift = jitter(i, 4), loose = fall.plait || i%3 === 1
+        sheet.patch(loose ? 1 : 2, rows, (u, v) => {
+          const across = i/24 + (u - .5)*(loose ? .006 : .042)*(1 - v*v) + .03*sin(5*v + i)
+          const size = .94 + sin(PI*v)*(.12 + .14*shift + (loose ? .1 : .12*sin(PI*u)))
+          return tail(across, v, size, .87 + .31*shift)
+        }, (u, v) => [shift + (loose ? .02 : .12)*u, .12 + .88*v])
+      }
+      // The band it is gathered in.
+      const d = unit(fall.leaves), e = unit(cross(d, [1, 0, 0])), [w, t] = fall.size
+      const from = sheet.tones.length
+      sheet.patch(fine ? 18 : 12, fine ? 6 : 4, (u, v) => { const r = .25*(w + t) + 3.5 + 3*cos(TAU*v), h = 6 + 5*sin(TAU*v), a = TAU*u; return [...root.map((q, k) => q + d[k]*h + r*((k ? 0 : cos(a)) + e[k]*sin(a))), 1] }, () => [.5, .1])
+      sheet.band = [from, sheet.tones.length]
+    }
+  }
+  return sheet
+}
+
+/** Beards by how much of each part of the face they cover, and how long the hair is in millimetres. */
+export const beardStyles = {
+  none: null,
+  stubble: { cheeks: 1, chin: 1, lip: 1, length: 0, paint: .42 },
+  moustache: { cheeks: 0, chin: 0, lip: 1, length: 7, paint: .8 },
+  goatee: { cheeks: 0, chin: 1, lip: 1, length: 9, paint: .8 },
+  short: { cheeks: 1, chin: 1, lip: 1, length: 6, paint: .82 },
+  full: { cheeks: 1, chin: 1, lip: 1, length: 13, paint: .95, stands: 1 }
+}
+export const along = (knots, x) => {
+  if (x <= knots[0][0]) return knots[0][1]
+  for (let i = 1; i < knots.length; i++) if (x <= knots[i][0]) return mix(knots[i-1][1], knots[i][1], (x - knots[i-1][0])/(knots[i][0] - knots[i-1][0]))
+  return knots.at(-1)[1]
+}
+// Distances between the pupils: d out from the middle and up from the eyes. z in millimetres
+// from the eyes. The mouth's corner and seam come from the head itself.
+const beardTop = [[0, -.22], [.2, -.20], [.34, -.12], [.43, -.03], [.52, .07], [.62, .10], [.76, .06], [.88, .16], [.97, .36], [1.04, .68], [1.1, 1.04], [1.16, 1.34]]
+const beardSoft = [[0, .03], [.4, .04], [.62, .09], [.9, .17], [1.1, .2]]
+export const lipTop = [[0, .36], [.12, .355], [.3, .325], [.45, .25], [.6, .14]], lipLow = [[0, .10], [.2, .105], [.32, .07], [.42, 0], [.5, -.14]]
+/** How much of the skin at a place is beard and how much moustache, from 0 to 1. up is measured from the seam of the lips. */
+export function beardAt(style, d, up, z) {
+  const lip = style.lip*ease(along(lipTop, d) - up, -.03, .06)*ease(up - along(lipLow, d), -.015, .03)*(1 - ease(d, .5, .64))*ease(z, -40, -20)
+  const soft = along(beardSoft, d), grown = ease(along(beardTop, d) - up, -soft, soft), burn = mix(.5, 1, ease(-up, -.75, -.2))
+  const side = burn*ease(z, -80, -62)*mix(.75, 1, ease(z, -66, -40)), down = 1 - ease(-up, .50, .80)*(1 - ease(z, -62, -36))
+  const chin = (1 - ease(d, .34, .46))*ease(-up, .05, .12), cover = max(style.cheeks, style.chin*chin)
+  return [grown*side*down*(1 - ease(-up, .98, 1.2))*cover, lip]
+}

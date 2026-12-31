@@ -26,9 +26,24 @@ async function portrait(avatar) {
 
 export function preparePortrait(avatar, replaceParts, eyeHeight, headY, partIDs) {
   const mesh = avatar.mesh, before = mesh.onBeforeRender;
+  // #3478: the procedural face is for hits only. Nothing of the figure is drawn until its head is on, except where the head is not
+  // seen (the own body, the mask) and after a failed download, until the next try.
+  avatar.headless = () => !avatar.portrait && !avatar.suit && !avatar.portraitRetry;
   mesh.onBeforeRender = function (...args) {
     before.apply(this, args);
-    if (!avatar.material.userData.u.uSelfView.value.x) avatar.ensurePortrait();
+    const own = avatar.material.userData.u.uSelfView.value.x;
+    if (!own) avatar.ensurePortrait();
+    mesh.geometry.setDrawRange(0, !own && avatar.headless() ? 0 : Infinity);
+  };
+  // Combat raycasts the skinned mesh directly. Keep its original head and
+  // vertex IDs for contact even while only the body, or nothing yet, is drawn.
+  const raycast = mesh.raycast;
+  mesh.raycast = function (ray, hits) {
+    const geometry = mesh.geometry, drawn = geometry.index, { start, count } = geometry.drawRange;
+    if (avatar.portrait) geometry.setIndex(avatar.portrait.originalIndex);
+    geometry.setDrawRange(0, Infinity);
+    try { raycast.call(this, ray, hits); }
+    finally { geometry.setIndex(drawn); geometry.setDrawRange(start, count); }
   };
   // Cards need the same face before their single paint. In the world, keep
   // loading lazy: a hidden character never asks for a head.
@@ -46,24 +61,17 @@ export function preparePortrait(avatar, replaceParts, eyeHeight, headY, partIDs)
       avatar.portrait = {...p, originalIndex:geometry.index, bodyIndex:null};
       geometry.setIndex(kept);
       avatar.portrait.bodyIndex = geometry.index;
-      // Combat raycasts the skinned mesh directly. Keep its original head and
-      // vertex IDs for contact even while only the body is drawn.
-      const raycast = mesh.raycast;
-      mesh.raycast = function (ray, hits) {
-        const drawn = geometry.index;
-        geometry.setIndex(avatar.portrait.originalIndex);
-        try { raycast.call(this, ray, hits); }
-        finally { geometry.setIndex(drawn); }
-      };
       root.position.y = eyeHeight + avatar.material.userData.u.uNeck.value;
       avatar.bones.head.add(root);
       mesh.onBeforeRender = before;
+      geometry.setDrawRange(0, Infinity);
       showPortrait(avatar);
       updatePortrait(avatar);
       avatar.portraitReady?.();
     }).catch(error => {
       console.warn('Ansiktet kunde inte laddas', error);
       avatar.portraitRetry = performance.now() + 30000;
+      avatar.portraitReady?.();
     }).finally(() => { avatar.portraitPending = null; });
     return avatar.portraitPending;
   };

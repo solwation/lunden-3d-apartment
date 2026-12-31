@@ -398,6 +398,19 @@ Hårlängden ligger vid frisyren. Vald kategori kan bytas med piltangenter samt
 Home/End. Klädernas ärmval visas när vald tröjmodell tillåter dem; värdet bevaras.
 Alla utseendefält, koder, Slumpa, Återställ och spelarens sparande finns kvar.
 
+**Frisyrerna (#3470)** är Foundrys: `growHair` i `src/realism-foundry-3d/hair.js` låter håret växa på figurens eget huvud, och
+`src/avatarhaircut.js` lägger det på skelettet (ett ritanrop per figur, högst 24 frisyrer i minnet, glesare hår på telefoner). `AVATAR_HAIRCUTS` i
+`src/config.js` listar 22 val under utseendekodens gamla frisyrsiffra. Den första i varje lista är vad siffran ensam betyder (Kort, Långt,
+Knut, Lockigt), så äldre koder får Foundryhår utan att ändras. Resten är `look.haircut` 1–8 och ligger i hattens tagg:
+`q = 100 + hatt + 5 · ålder + 55 · frisyr`. En äldre klient hoppar över en sådan tagg och ritar siffrans frisyr utan hatt och ålder.
+Mössan (siffra 3) har kvar sitt eget hår. Hårlängden sträcker de frisyrer som har fritt hår; under hatt och hörlurar trycks håret ihop
+(`underHat` i `avatarheadfit.js`). Kroppens gamla hårskal finns kvar i geometrin för träffar och för figurer långt bort, men syns inte när det nya håret är på.
+`tools/haircut3470.test.mjs` provar kod och hår, `tools/haircut3470browser.cjs` editorn på dator och telefon ([bilder](../verification/3470/README.md)).
+
+**Det gamla ansiktet ritas aldrig (#3478).** Foundryhuvudet läses in efter kroppen. Tills det sitter på är figuren tom
+(`avatar.headless()` i `olofportrait.js`), och editorn behåller sin förra bild. Går huvudet inte att läsa in visas kroppens eget huvud.
+Kropp och kläder är spelets egna tills Foundrys hela människa kan användas (#3440).
+
 Editorn fyller hela skärmen (#3424): figuren till vänster och valen till höger, i stående läge figuren överst.
 Kategorierna och knapparna längst ned ligger alltid framme; bara valen rullar. Alla mått finns i CSS under
 `#avatar-customizer` i `index.html`, även för liggande och stående telefon.

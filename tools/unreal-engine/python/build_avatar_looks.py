@@ -295,7 +295,7 @@ VARS = {
     "LookCode": STRING, "LookValid": BOOL, "Digits": STRING, "Tags": TAGMAP,
     # #2670: the menu's choices (avatar-looks.json choiceRule)
     "TagBase": INTS, "SkinNear": INTS, "SkinOld": INT, "TopDigits": INTS, "TopsSeeded": INT, "UPack": INT,
-    "BeardFacial": INTS, "BeardCuts": INTS,
+    "BeardFacial": INTS, "BeardCuts": INTS, "HaircutCounts": INTS,
     # #2348: the body build's seeded steps (the wire's old build d) and middle, as the web's avatarBuildStep
     "BuildSeeded": INTS, "BuildMid": INT,
 }
@@ -341,6 +341,9 @@ def figure_defaults(looks, parts):
     names = [p["name"] for p in parts["pieces"]]
     if len(looks["palettes"]["hair"]) != HAIR_COLOURS:
         raise RuntimeError("config.js HAIR changed: update HAIR_COLOURS (the grey hair's packing, #3469)")
+    cut = looks["choiceRule"]["haircut"]
+    if (cut["mult"], cut["pack"], cut["hats"], cut["tag"]) != (HAIRCUT_MULT, HAIRCUT_PACK, HATS, "q"):
+        raise RuntimeError("the hat tag's packing changed: update HAIRCUT_MULT, HAIRCUT_PACK and HATS (#3470) and build_save.py keep_olof_face")
     box_piece, allowed = [], []
     for i, piece in enumerate(parts["pieces"]):
         for box in piece["any"]:
@@ -388,6 +391,7 @@ def data_defaults(data):
         "TagBase": data["choiceRule"]["tagBase"], "SkinNear": data["choiceRule"]["skinNear"], "SkinOld": data["choiceRule"]["skinOld"],
         "TopDigits": data["choiceRule"]["topDigit"], "TopsSeeded": data["choiceRule"]["topsSeeded"], "UPack": data["choiceRule"]["uPack"],
         "BeardFacial": data["choiceRule"]["beardFacial"], "BeardCuts": data["choiceRule"]["beardCut"],
+        "HaircutCounts": data["choiceRule"]["haircut"]["counts"],
         "BuildSeeded": data["choiceRule"]["buildSeeded"], "BuildMid": data["choiceRule"]["buildMid"],
     }
 
@@ -396,6 +400,7 @@ SLIDER_GROUPS = ("eol", "jbr", "tyh")
 HAIR_COLOURS = 8  # config.js HAIR (checked against avatar-looks.json below)
 
 
+HAIRCUT_MULT, HAIRCUT_PACK, HATS = 1000, 55, 5  # #3470 avatar-looks.mjs HAIRCUT (checked against avatar-looks.json below)
 BROW_HAIR = 9  # avatar-looks.mjs: the brows' value in the `v` tag for "like the hair"; the tens are the grey hair (#3469)
 
 
@@ -405,7 +410,7 @@ def grey_tens(fn):
     return fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=out(find, "Value"), B=10), B=10)
 
 
-def expand_tags(fn, tag, value):
+def expand_tags(fn, tag, value, digits):
     """Expand compact groups directly into Found, in token order. Leave fn.cur on the ordinary tag path."""
     for group in (*SLIDER_GROUPS, "gx", "iv", "kav", "av"):
         match = fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B=group[0]), fn.f(M + "GreaterEqual_IntInt", A=value, B=100))
@@ -435,6 +440,28 @@ def expand_tags(fn, tag, value):
                 fn.cur, _ = fn.branch(fn.f(M + "Less_IntInt", A=fn.f(M + "Percent_IntInt", A=item, B=10), B=5))
             fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key=key, Value=item)
         fn.cur = ordinary
+    # #3470: a hairstyle beyond the digit's own, above hat and age. An unknown one keeps the hat and the age; 105-154 is nothing.
+    fn.cur, ordinary = fn.branch(fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B="q"), fn.f(M + "GreaterEqual_IntInt", A=value, B=105)))
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=value, B=100 + HAIRCUT_PACK))
+    packed = fn.f(M + "Subtract_IntInt", A=value, B=100)
+    low, cut = fn.f(M + "Percent_IntInt", A=packed, B=HAIRCUT_PACK), fn.f(M + "Divide_IntInt", A=packed, B=HAIRCUT_PACK)
+    style = fn.f(S + "Conv_StringToInt", InString=fn.f(S + "GetSubstring", SourceString=digits, StartIndex=5, Length=1))
+    known = fn.f(M + "Less_IntInt", A=cut, B=fn.f(A + "Array_Get", pin="Item", TargetArray=fn.get("HaircutCounts"), Index=style))
+    hat_age = fn.f(M + "Add_IntInt", A=fn.f(M + "Percent_IntInt", A=low, B=HATS),
+                   B=fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=low, B=HATS), B=10))
+    above = fn.f(M + "SelectInt", A=fn.f(M + "Multiply_IntInt", A=cut, B=HAIRCUT_MULT), B=0, bPickA=known)
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key="q", Value=fn.f(M + "Add_IntInt", A=hat_age, B=above))
+    fn.cur = ordinary
+
+
+def hat_wire(fn, tag, value):
+    """The number written for a tag: the hat's with a hairstyle above it packed as the web packs it (avatar-looks.mjs hatWire)."""
+    age = fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=value, B=10), B=100)
+    terms = (fn.f(M + "Percent_IntInt", A=value, B=10), fn.f(M + "Multiply_IntInt", A=age, B=HATS),
+             fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=value, B=HAIRCUT_MULT), B=HAIRCUT_PACK), 100)
+    packed = functools.reduce(lambda a, b: fn.f(M + "Add_IntInt", A=a, B=b), terms)
+    return fn.f(M + "SelectInt", A=packed, B=value, bPickA=fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B="q"),
+                                                                fn.f(M + "GreaterEqual_IntInt", A=value, B=HAIRCUT_MULT)))
 
 
 def parse_look(bp, ndigits):
@@ -504,7 +531,7 @@ def parse_look(bp, ndigits):
     fn.cur = known
     # w0..8 set width only. w10..88 set face and width. A bad w does not invalidate other tags. (#3469: v0..8 the brows only.)
     value = fn.f(S + "Conv_StringToInt", InString=rest)
-    expand_tags(fn, tag, value)
+    expand_tags(fn, tag, value, digits)
     is_w = fn.f(S + "EqualEqual_StrStr", A=tag, B="w")
     width_ok = fn.f(M + "Less_IntInt", A=fn.f(M + "Percent_IntInt", A=value, B=10), B=9)
     fn.cur, _ = fn.branch(fn.any(fn.f(M + "Not_PreBool", A=is_w),
@@ -557,7 +584,7 @@ def encode_look(bp):
                 return out(find, "ReturnValue")
             return fn.all(out(find, "ReturnValue"), fn.f(M + "NotEqual_IntInt", A=v, B=0 if key in "gx" else 4))
         slider = fn.f(S + "Contains", SearchIn="weoljbrtyha", Substring=key)
-        accessory = fn.f(S + "Contains", SearchIn="gx", Substring=key)
+        accessory = fn.f(S + "Contains", SearchIn="gxq", Substring=key)
         neutral = fn.any(fn.all(slider, fn.f(M + "EqualEqual_IntInt", A=v, B=4)),
                          fn.all(accessory, fn.f(M + "EqualEqual_IntInt", A=v, B=0)))
         return fn.all(out(find, "ReturnValue"), fn.f(M + "Not_PreBool", A=neutral))
@@ -569,7 +596,7 @@ def encode_look(bp):
         tag = out(loop, "Array Element")
         find = fn.call(MAP + "Map_Find", TargetMap=values, Key=tag)
         fn.cur, _ = fn.branch(present(tag, find))
-        piece = fn.f(S + "Concat_StrStr", A=tag, B=fn.f(S + "Conv_IntToString", InInt=out(find, "Value")))
+        piece = fn.f(S + "Concat_StrStr", A=tag, B=fn.f(S + "Conv_IntToString", InInt=hat_wire(fn, tag, out(find, "Value"))))
         fn.set("Text", fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=piece), local=True)
         fn.cur = out(loop, "Completed")
         return fn.f(S + "Concat_StrStr", A=fn.lget("Text"), B=suffix)
@@ -827,6 +854,8 @@ def set_choice(bp):
     fn.exec_call(mine("SetField"), Name="skinSeed", Value=fn.f(M + "SelectInt", A=0, B=look("skinSeed"), bPickA=plain))
     # #2348: the outer layer's mode only with an outer layer (config.js encodeAvatarLook)
     fn.exec_call(mine("SetField"), Name="outerMode", Value=fn.f(M + "SelectInt", A=0, B=look("outerMode"), bPickA=eq(look("outer"), 0)))
+    # #3470: choosing one of the digits' own styles drops the web's hairstyle above it
+    fn.exec_call(mine("SetField"), Name="haircut", Value=fn.f(M + "SelectInt", A=0, B=look("haircut"), bPickA=eq_s(key, "style")))
     beard, no_beard = fn.branch(is_facial)
     fn.cur = beard
     fn.exec_call(mine("SetField"), Name="beardCut", Value=clamp("BeardCuts"))

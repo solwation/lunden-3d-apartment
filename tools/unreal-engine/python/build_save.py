@@ -772,6 +772,9 @@ def keep_olof_face(bp, pp, winter):
         elif tag == "i":
             ring = g.op("Divide_IntInt", A=g.op("Subtract_IntInt", A=value, B=100), B=8)
             value = g.op("SelectInt", A=ring, B=value, bPickA=g.op("GreaterEqual_IntInt", A=value, B=108))
+        if tag == "q":  # #3470: with a hairstyle above it the hat is packed in fives
+            low = g.op("Percent_IntInt", A=g.op("Subtract_IntInt", A=value, B=100), B=55)
+            value = g.op("SelectInt", A=g.op("Percent_IntInt", A=low, B=5), B=value, bPickA=g.op("GreaterEqual_IntInt", A=value, B=155))
         if tag in "uqxp":
             value = g.op("Percent_IntInt", A=value, B=16 if tag == "u" else 10)
         if tag == "q":

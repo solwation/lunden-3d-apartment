@@ -6172,6 +6172,10 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   `fade.form`), the nasolabial fold, philtrum, mouth corners and the lip border's roll (`fade.fine`), with or without age
   (`shape.ageLook.sculpt`); the fine height's hollows take ambient light as `scCav`, and the lip outline gets its soft
   colour edge. The strands' phase per figure is not the web's hash (`ageSeed`), so the same age greys in other strands.
+- **Hairstyles (#3470):** the web grows Foundry's hair on the figure; Unreal still draws the older shells, chosen by the style digit.
+  `ParseLook` reads the web's packed hat tag (`q` 155 and up) and keeps `hat + 10 x age + 1000 x haircut` in `Tags`; `EncodeLook` packs it
+  again, so a hairstyle chosen on the web survives an edit in Unreal. The editor offers the five digits; choosing one drops the hairstyle
+  above it. The rule is `choiceRule.haircut` in `avatar-looks.json`. The hair meshes are a separate porting issue.
 - **Skin details and make-up (#2348).** Freckles, birthmarks, uneven tone (flush zones and the darker skin under the
   eyes), blush, mascara and eyeliner are `M_LundenLook`'s, from `avatar-parts.json` `skin`. The spots are the web's own
   `skinVarSpots` per skin seed and skin tone: one row of 28 slots each (the most freckles, a smaller amount being their

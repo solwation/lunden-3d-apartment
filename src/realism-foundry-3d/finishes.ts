@@ -12,31 +12,23 @@ export function noise(seed: number) {
 
 /** Smooth periodic value noise on a `size`-cell lattice, 0..1. */
 export function lattice(size: number, random: () => number) {
-  const values = Array.from({ length: size * size }, random)
-  const at = (x: number, y: number) => values[((y % size + size) % size) * size + ((x % size + size) % size)]
+  const values = Float64Array.from({ length: size * size }, random)
   return (u: number, v: number) => {
     const x = u * size, y = v * size
     const x0 = Math.floor(x), y0 = Math.floor(y)
+    const left = (x0 % size + size) % size, right = left + 1 === size ? 0 : left + 1
+    const low = (y0 % size + size) % size * size, high = low + size === size * size ? 0 : low + size
     const fx = x - x0, fy = y - y0
     const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy)
-    const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx
-    const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx
+    const top = values[low + left] + (values[low + right] - values[low + left]) * sx
+    const bottom = values[high + left] + (values[high + right] - values[high + left]) * sx
     return top + (bottom - top) * sy
   }
 }
 
-function texture(size: number, pixel: Pixel, color: boolean) {
-  const data = new Uint8Array(size * size * 4)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const [r, g, b] = pixel(x, y)
-      const i = (y * size + x) * 4
-      data[i] = Math.max(0, Math.min(255, Math.round(r * 255)))
-      data[i + 1] = Math.max(0, Math.min(255, Math.round(g * 255)))
-      data[i + 2] = Math.max(0, Math.min(255, Math.round(b * 255)))
-      data[i + 3] = 255
-    }
-  }
+const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)))
+
+function mapOf(data: Uint8Array<ArrayBuffer>, size: number, color: boolean) {
   const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat)
   map.wrapS = map.wrapT = THREE.RepeatWrapping
   map.generateMipmaps = true
@@ -48,23 +40,44 @@ function texture(size: number, pixel: Pixel, color: boolean) {
   return map
 }
 
-/** A colour map and a roughness map from one generator of (shade, rough). */
-function pair(size: number, seed: number, sample: (u: number, v: number, random: () => number) => [shade: number | [number, number, number], rough: number], metalness = 0) {
-  const random = noise(seed)
-  const cache = new Float32Array(size * size * 4)
+function texture(size: number, pixel: Pixel, color: boolean) {
+  const data = new Uint8Array(size * size * 4)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const [shade, rough] = sample(x / size, y / size, random)
-      const [r, g, b] = typeof shade === 'number' ? [shade, shade, shade] : shade
-      cache.set([r, g, b, rough], (y * size + x) * 4)
+      const [r, g, b] = pixel(x, y)
+      const i = (y * size + x) * 4
+      data[i] = byte(r)
+      data[i + 1] = byte(g)
+      data[i + 2] = byte(b)
+      data[i + 3] = 255
     }
   }
-  const at = (x: number, y: number) => (y * size + x) * 4
-  return {
-    map: texture(size, (x, y) => [cache[at(x, y)], cache[at(x, y) + 1], cache[at(x, y) + 2]], true),
-    // Three reads roughness from the green channel.
-    roughnessMap: texture(size, (x, y) => [0, cache[at(x, y) + 3], metalness], false),
+  return mapOf(data, size, color)
+}
+
+// The small maps that are drawn already. A room has the same wood and brass on many things.
+const drawn = new Map<string, [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>]>()
+
+/** A colour map and a roughness map from one generator of (shade, rough). `name` stands for all that decides them but the size. */
+function pair(name: string, size: number, seed: number, sample: (u: number, v: number, random: () => number) => [shade: number, rough: number], metalness = 0) {
+  const key = name + ' ' + size, had = drawn.get(key)
+  const [shades, roughs] = had ?? [new Uint8Array(size * size * 4), new Uint8Array(size * size * 4)]
+  if (!had) {
+    const random = noise(seed), metal = byte(metalness)
+    for (let y = 0, i = 0; y < size; y++) {
+      for (let x = 0; x < size; x++, i += 4) {
+        const [shade, rough] = sample(x / size, y / size, random)
+        shades[i] = shades[i + 1] = shades[i + 2] = byte(Math.fround(shade))
+        // Three reads roughness from the green channel.
+        roughs[i + 1] = byte(Math.fround(rough))
+        roughs[i + 2] = metal
+        shades[i + 3] = roughs[i + 3] = 255
+      }
+    }
+    if (size <= 256) drawn.set(key, [shades, roughs])
   }
+  // A copy each, since a model may work on its own.
+  return { map: mapOf(shades.slice(), size, true), roughnessMap: mapOf(roughs.slice(), size, false) }
 }
 
 /** A 25 mm tile of steam blisters. Oil catches the light in small patches. */
@@ -99,7 +112,7 @@ export function steelDetail(size: number, polish: 'brushed' | 'polished' = 'brus
   if (polish !== 'brushed' && polish !== 'polished') throw RangeError('Check steel polish')
   const random = noise(1127), grain = lattice(4, random), smudge = lattice(6, random)
   const brushed = polish === 'brushed'
-  const { map, roughnessMap } = pair(size, 1128, (u, v, jitter) => {
+  const { map, roughnessMap } = pair('steel ' + polish, size, 1128, (u, v, jitter) => {
     const lines = grain(u, v * 23) - .5 + .45 * (grain(2 * u, v * 13) - .5)
     const touch = Math.max(0, smudge(u, v) - .56) ** 2
     const grit = jitter() - .5
@@ -111,7 +124,7 @@ export function steelDetail(size: number, polish: 'brushed' | 'polished' = 'brus
 
 /** Lacquered hardwood: fine grain along U, slow figure, a satin finish. */
 export function lacquerDetail(size: number) {
-  return pair(size, 4351, (() => {
+  return pair('lacquer', size, 4351, (() => {
     let figure: ((u: number, v: number) => number) | undefined
     let pores: ((u: number, v: number) => number) | undefined
     return (u: number, v: number, random: () => number) => {
@@ -127,7 +140,7 @@ export function lacquerDetail(size: number) {
 
 /** Brushed, slightly worn brass: streaks along U, darker tarnish blooms. */
 export function brassDetail(size: number) {
-  return pair(size, 4352, (() => {
+  return pair('brass', size, 4352, (() => {
     let streaks: ((u: number, v: number) => number) | undefined
     let tarnish: ((u: number, v: number) => number) | undefined
     return (u: number, v: number, random: () => number) => {
@@ -142,7 +155,7 @@ export function brassDetail(size: number) {
 
 /** Cotton velvet: a fine crush pattern that catches the sheen. */
 export function velvetDetail(size: number) {
-  return pair(size, 4354, (() => {
+  return pair('velvet', size, 4354, (() => {
     let crush: ((u: number, v: number) => number) | undefined
     let pile: ((u: number, v: number) => number) | undefined
     return (u: number, v: number, random: () => number) => {
@@ -238,7 +251,7 @@ export function textileTangents(geometry: THREE.BufferGeometry, channel: number)
 /** Pebbled hide and alternating warp/weft. One repeat spans 32 mm. */
 export function hideDetail(size: number) {
   const grain = lattice(22, noise(174))
-  return pair(size, 335, (u, v, random) => {
+  return pair('hide', size, 335, (u, v, random) => {
     const crease = Math.abs(grain(u, v) - .5)
     const raised = Math.min(1, crease * 12)
     return [.8 + .15 * raised + .05 * random(), .58 - .21 * raised + .08 * random()]
@@ -246,7 +259,7 @@ export function hideDetail(size: number) {
 }
 
 export function linenDetail(size: number) {
-  return pair(size, 736, (u, v, random) => {
+  return pair('linen', size, 736, (u, v, random) => {
     const warp = Math.cos(64 * Math.PI * u), weft = Math.cos(64 * Math.PI * v)
     const thread = (warp + weft) * .5
     return [.9 + .08 * thread + .02 * random(), .83 - .07 * thread]

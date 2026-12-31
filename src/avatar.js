@@ -1447,8 +1447,8 @@ ${swayShader()}${chestGLSL()}\n${flyBind(FACE_PART, bindAt('head').add(new THREE
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${fabricLight()}\n${skin.light}\n${noseFragmentGLSL(bindAt('head'), FACE_PART.head).light}\n${flyLight({ hair: REGION.hair, beard: REGION.beard })}`) // #2032, #2040
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = vRing * ${SURFACE.finish.metalness.toFixed(3)};`)
       .replace('#include <bumpmap_pars_fragment>', '#include <bumpmap_pars_fragment>\n' + clothDecl() + '\n' + envDecl()).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + clothNormal() + curlNormal(bindAt('head'))) // #2034, #2054
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n// A neutral floor here would turn dark necks grey against the portrait.
-      if (uSharedHead > .5 && abs(vSurface.y - ${FACE_PART.neck}.0) < .5) totalEmissiveRadiance = vec3(0.);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n// A neutral floor here would turn dark necks, beards and hair grey against the portrait (#3470).
+      if (uSharedHead > .5 && (abs(vSurface.y - ${FACE_PART.neck}.0) < .5 || abs(vSurface.x - ${REGION.beard}.0) < .5 || abs(vSurface.x - ${REGION.hair}.0) < .5)) totalEmissiveRadiance = vec3(0.);
       totalEmissiveRadiance += uRingColor * vRing * ${RING.shine.toFixed(3)};`)
       .replace('#include <opaque_fragment>', `float edge = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${A.rimPower.toFixed(2)});
       ${eyeGlint(FACE_PART.eye, FACE_PART.iris, eyeEnv())}

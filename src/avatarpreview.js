@@ -100,7 +100,10 @@ export class AvatarPreview {
     this.paint();
   }
 
+  /** Draw the figure once its head is on (#3478); until then the canvas keeps the previous one. */
   paint() {
+    const { avatar } = this;
+    if (avatar?.headless?.()) { avatar.ensurePortrait(); return; }
     this.renderer.render(this.scene, this.camera);
     const source = this.renderer.domElement;
     this.canvas.width = source.width;

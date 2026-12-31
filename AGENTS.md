@@ -90,6 +90,9 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   `node --test tools/xmastreetest.mjs` and `tools/christmastest.html`. If the crown changed,
   choose a new `XMAS_TREE.tree.seed` that keeps the tips within the tested 5 cm wall tolerance and repeat the
   [room views](docs/verification/3444/README.md). Halos, lamp, season and placement stay here.
+- `hair` (#3470) grows the figures' hair on the game's own head. Trace `src/avatarhaircut.js` and
+  `AVATAR_HAIRCUTS` in `src/config.js`, then run `tools/haircut3470.test.mjs`, `tools/haircut3470browser.cjs`
+  and look at the [hairstyle sheet](docs/verification/3470/README.md).
 - `human` (#3440) supplies the offline hm08 reader, profile weights, mixing and
   triangulation for `tools/build-avatar-heads.mjs`. Keep LHD1, the UV pass and
   player data here. Check both resolutions and skin maps with

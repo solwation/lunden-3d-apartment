@@ -40,7 +40,7 @@ const age = avatarSculptGLSL({head,part});
 const [lo,hi,strength] = AVATAR_SKIN.under;
 const finish = AVATAR_SURFACE.finish;
 
-function lightShader(shader) {
+export function lightShader(shader) {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>','#include <common>\n'+SELF_VDECL)
     .replace('#include <project_vertex>','#include <project_vertex>\n'+SELF_VCODE);

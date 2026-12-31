@@ -6,6 +6,7 @@ import { lowMemory } from './lowmemory.js';
 import { lipColour, makeupOf } from './avatarmakeup.js';
 import { loadSkin, headMaterial } from './avatarheadskin.js';
 import { fitHeadwear } from './avatarheadfit.js';
+import { addHaircut } from './avatarhaircut.js';
 import { modelURL } from './modelurl.js';
 
 let template;
@@ -244,8 +245,11 @@ export async function makeHead(avatar) {
   if (avatar.disposed) return;
   const face = headMaterial(avatar,texture), eyes = headMaterial(avatar,texture,true);
   const p = assembleHead(data,avatar.look,face,eyes);
-  p.fit = (origin,parts)=>fitHeadwear(avatar,p,origin,parts,data.index.length);
+  p.fit = (origin,parts)=>{
+    addHaircut(avatar,p,data.index.length); // #3470
+    return fitHeadwear(avatar,p,origin,parts,data.index.length);
+  };
   const dispose = p.dispose;
-  p.dispose = () => { dispose(); face.dispose(); eyes.dispose(); };
+  p.dispose = () => { dispose(); face.dispose(); eyes.dispose(); p.hair?.geometry.dispose(); p.hair?.material.dispose(); };
   return p;
 }

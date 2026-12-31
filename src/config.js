@@ -7814,7 +7814,7 @@ export const AVATAR_EDITOR = {
   views: { body: { h: 2.35, w: 0.95, y: 1.05 }, face: { h: 0.35, w: 0.3, bone: 'head', up: 0.125 }, bust: { h: 0.62, w: 0.5, bone: 'head', up: -0.03 },
     handL: { h: 0.4, w: 0.34, bone: 'handL', up: 0, yaw: -65 }, handR: { h: 0.4, w: 0.34, bone: 'handR', up: 0, yaw: 65 }, feet: { h: 0.6, w: 0.55, y: 0.2 } },
   tabs: { body: 'body', hair: 'face', face: 'face', clothes: 'body', accessories: 'face' },
-  focus: { face: ['style', 'facial', 'hair', 'hairLength', 'glasses', 'hat', 'phones', 'earrings', 'lipstick', 'eyeMakeup', 'blush'], bust: ['necklace'], hand: ['ring', 'metal', 'bracelet', 'watch'],
+  focus: { face: ['style', 'haircut', 'facial', 'hair', 'hairLength', 'glasses', 'hat', 'phones', 'earrings', 'lipstick', 'eyeMakeup', 'blush'], bust: ['necklace'], hand: ['ring', 'metal', 'bracelet', 'watch'],
     feet: ['shoes', 'shoeModel', 'socks'] },
   glide: 260, // ms the picture takes to a new view (none with reduced motion)
   turn: 1.1, // turns per picture width dragged
@@ -8295,7 +8295,9 @@ function encodeLookExt(look) {
   const er = Number.isInteger(look.earrings) && look.earrings > 0 && look.earrings < AVATAR_EARRINGS.names.length ? look.earrings : 0; // #1325: shares the `g` tag, see AVATAR_EARRINGS
   if (gl || er) out += `${AVATAR_GLASSES.tag}${gl + 10 * er}`;
   const hatV = Number.isInteger(look.hat) && look.hat > 0 && look.hat < AVATAR_HAT.names.length ? look.hat : 0, ageV = ageStepOf(look);
-  if (hatV || ageV) out += `${AVATAR_HAT.tag}${hatV + 10 * ageV}`; // #1321; #2155: the age step in the tens
+  const haircut = haircutOf(look); // #3470
+  if (haircut) out += `${AVATAR_HAT.tag}${100 + hatV + AVATAR_HAT.names.length * ageV + HAT_AGE * haircut}`;
+  else if (hatV || ageV) out += `${AVATAR_HAT.tag}${hatV + 10 * ageV}`; // #1321; #2155: the age step in the tens
   const ph = Number.isInteger(look.phones) && look.phones > 0 && look.phones < AVATAR_PHONES.names.length ? look.phones : 0, shoeV = shoeModelOf(look) + 4 * socksOf(look);
   if (ph || shoeV) out += `${AVATAR_PHONES.tag}${ph + 10 * shoeV}`; // #1322; #2169: the shoe model and socks in the tens
   const neck = Number.isInteger(look.necklace) && look.necklace > 0 && look.necklace < AVATAR_NECKLACE.names.length ? look.necklace : 0, beardV = beardCutOf(look);
@@ -8316,6 +8318,25 @@ function encodeLookExt(look) {
   if (cutV || ow || pat) out += `${AVATAR_CLOTHES.cut.tag}${cutV + 3 * (ow + 3 * om) + AVATAR_PATTERN.pack * pat}`;
   return out;
 }
+// #3470: the hairstyles, grown on the wearer's own head by Foundry (src/avatarhaircut.js). Listed under the code's style digit; the first of
+// each is what the digit alone has always meant (short, long, bun, curly), so older clients draw their nearest and older codes keep theirs.
+// The others' place in the list rides above hat and age in the hat's tag, at most eight per digit (q = 100 + 4 + 5·10 + 55·8 < 1000).
+// The names are hairStyles in src/realism-foundry-3d/hair.js. Digit 3 is the knitted cap, which has its own hair.
+export const AVATAR_HAIRCUTS = [
+  [['short', 'Kort'], ['buzz', 'Snaggat'], ['cropped', 'Kortklippt'], ['tousled', 'Rufsigt'], ['side-parting', 'Sidbena'], ['combed-back', 'Bakåtkammat'], ['pixie', 'Pixie'], ['balding', 'Kal hjässa'], ['none', 'Rakat']],
+  [['loose', 'Långt'], ['over-ears', 'Över öronen'], ['bob', 'Page'], ['side-bob', 'Sned page'], ['waves', 'Vågigt'], ['half-up', 'Halvt uppsatt'], ['high-tail', 'Hög hästsvans'], ['low-tail', 'Låg hästsvans'], ['plait', 'Fläta']],
+  [['chignon', 'Knut'], ['top-knot', 'Toppknut']],
+  [],
+  [['curls', 'Lockigt'], ['curly', 'Kort lockigt']],
+];
+/** The look's place in its digit's list (#3470): 0 the digit's own style, also for a missing or unknown value. */
+export function haircutOf(look) {
+  const v = look?.haircut;
+  return Number.isInteger(v) && v > 0 && v < (AVATAR_HAIRCUTS[look.style]?.length ?? 0) ? v : 0;
+}
+/** The Foundry name of the look's hairstyle, or null for the knitted cap. */
+export function haircutName(look) { return AVATAR_HAIRCUTS[look?.style ?? 0]?.[haircutOf(look)]?.[0] ?? null; }
+const HAT_AGE = 55; // five hats × eleven age steps below a new hairstyle in the hat's tag
 /** The look's shoe model (#2169): 0 trainer (also for any missing or unknown value), 1 boot, 2 leather shoe, 3 sandal. */
 export function shoeModelOf(look) {
   const v = look?.shoeModel;
@@ -8378,6 +8399,13 @@ function decodeLookExt(ext, lk) {
       continue;
     }
     if (tag === AVATAR_HAT.tag) { // #1321 the hat in the units, #2155 the age step in the tens
+      if (v >= 100 + HAT_AGE) { // #3470: a new hairstyle above both; one this client does not know keeps the old style, the hat and the age
+        const w = (v - 100) % HAT_AGE, a = Math.floor(w / AVATAR_HAT.names.length);
+        lk.hat = w % AVATAR_HAT.names.length; if (a) lk.age = a;
+        const cut = haircutOf({ style: lk.style, haircut: Math.floor((v - 100) / HAT_AGE) });
+        if (cut) lk.haircut = cut;
+        continue;
+      }
       if (v % 10 < AVATAR_HAT.names.length && Math.floor(v / 10) < AVATAR_AGE.steps) { lk.hat = v % 10; if (v >= 10) lk.age = Math.floor(v / 10); }
       continue;
     }

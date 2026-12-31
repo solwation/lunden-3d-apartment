@@ -2,7 +2,7 @@ import { faceChoices, chooseFace, randomFace, saveMirrorLook, nameGetsOlofLook }
 import { BUILD } from './version.js';
 import { wornLook, outerColour } from './avataroutwear.js'; // #2147
 import { skirtKind } from './avatarskirt.js'; // #2157
-import { AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
+import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue, faceOf, SKIN, SKIN_TONES, HAIR, TOPS, PANTS, SHOES, AVATAR_HEIGHT, avatarLook, avatarHeightCm, EYES, AVATAR_SHAPE, avatarShape, AVATAR_BUILD, avatarBuildStep, avatarBuildWidth, AVATAR_GLASSES, AVATAR_HAT, AVATAR_PHONES, AVATAR_NECKLACE, AVATAR_EARRINGS, AVATAR_RING, AVATAR_WRIST, wristValue, AVATAR_CLOTHES, AVATAR_OUTERWEAR, AVATAR_PATTERN, patternOf, outerValue, AVATAR_NOSE_FORMS, noseFormOf, AVATAR_SKIN_VARIATION, skinVarOf, AVATAR_AGE, greyStepOf, ageStepOf, beardCutOf, beardChoiceOf, setBeardChoice, AVATAR_SHOES, shoeModelOf, socksOf, AVATAR_MAKEUP, makeupOf } from './config.js';
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
@@ -80,7 +80,7 @@ export function drawAvatarPreview(canvas, look) {
   const shoes = toHex(look.shoes);
   const hair = toHex(look.hair);
   const brows = toHex(HAIR.includes(look.brows) ? look.brows : look.hair); // #1220: own colour, else the hair's
-  const style = look.style ?? 0;
+  const style = haircutName(look) === 'none' ? -1 : look.style ?? 0; // #3470: shaved; the others are drawn as their digit's own style
   const legs = Number(look.legs) || 0, cut = Number(look.cut) || 0; // #1244: trouser / top models
   const sleeves = cut >= 2 ? 1 : cut === 1 ? 0 : look.sleeves ?? 0;
   const gender = Number(look.gender ?? look.figure) || 0;
@@ -526,6 +526,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
   lk.face = pick(AVATAR_SHAPE.steps);
   if (!lk.olofPortrait && Number.isInteger(lk.faceChoice)) lk.faceChoice = lk.face;
   lk.noseForm = pick(AVATAR_NOSE_FORMS.names.length); // #2049
+  lk.haircut = pick(AVATAR_HAIRCUTS[lk.style].length || 1) || undefined; // #3470
   return lk;
 }
 
@@ -541,7 +542,7 @@ function updateActiveSwatches() {
     { type: 'pants', value: currentLook.pants, list: PANTS },
     { type: 'shoes', value: currentLook.shoes, list: SHOES },
     { type: 'shoeModel', value: shoeModelOf(currentLook) }, { type: 'socks', value: socksOf(currentLook) }, // #2169
-    { type: 'style', value: currentLook.style },
+    { type: 'style', value: currentLook.style }, { type: 'haircut', value: 10 * currentLook.style + haircutOf(currentLook) }, // #3470
     { type: 'legs', value: Number(currentLook.legs) || 0 }, // #1244
     { type: 'cut', value: Number(currentLook.cut) || 0 },
     { type: 'pattern', value: patternOf(currentLook) }, // #2168
@@ -781,6 +782,17 @@ function organizeControls() {
   const h = document.createElement('h3'); h.textContent = 'Glasögon'; glasses.append(h, hairSection.querySelector('.btn-group'));
   panels.get('accessories').prepend(glasses);
   panels.get('hair').querySelector('h3').textContent = 'Frisyr och färg';
+  { // #3470: the hairstyles grown on the figure's own head, by length
+    const last = panels.get('hair').querySelector('[data-group="style"]');
+    AVATAR_HAIRCUTS.forEach((cuts, style) => {
+      if (!cuts.length) return;
+      const group = document.createElement('div'); group.className = 'btn-group'; group.dataset.group = 'haircut'; group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', ['Kort hår', 'Långt hår', 'Uppsatt hår', '', 'Lockigt hår'][style]);
+      cuts.forEach(([, label], i) => { const b = document.createElement('button'); b.dataset.type = 'haircut'; b.dataset.index = String(10 * style + i); b.textContent = label; group.append(b); });
+      last.before(group);
+    });
+    last.setAttribute('aria-label', 'Huvudbonad med hår'); // the knitted cap, the one choice left in the page's own group
+  }
   const hint = document.createElement('p'); hint.className = 'customizer-hint';
   hint.textContent = 'Dra på figuren för att se håret från sidan och bakifrån.';
   { // #3469: how much of the hair, beard and brows is grey, whatever the age and the hair colour
@@ -991,7 +1003,10 @@ function initCustomizerDOM() {
       currentLook.outerMode = idx;
       applyAndRefresh();
     } else if (type === 'style') {
-      currentLook.style = idx;
+      currentLook.style = idx; delete currentLook.haircut;
+      applyAndRefresh();
+    } else if (type === 'haircut' && AVATAR_HAIRCUTS[Math.floor(idx / 10)]?.[idx % 10]) { // #3470
+      currentLook.style = Math.floor(idx / 10); currentLook.haircut = idx % 10 || undefined;
       applyAndRefresh();
     } else if (type === 'glasses' && AVATAR_GLASSES.names[idx] !== undefined) { // #1165
       currentLook.glasses = idx;

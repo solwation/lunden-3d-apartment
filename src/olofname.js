@@ -79,7 +79,7 @@ export function playerLook(name, code, seed = name) {
 
 // #3401: what the portrait (src/olofportrait.js) shows or must match (the hands' skin, the figure). These stay
 // Olof's while the portrait is active; height, build, neck, clothes and accessories remain the player's choice.
-const OLOF_FIXED = new Set(['skin', 'skinSeed', 'freckles', 'marks', 'blotch', 'hair', 'style', 'brows', 'eyes', 'age', 'grey', 'beard', 'facial', 'beardCut',
+const OLOF_FIXED = new Set(['skin', 'skinSeed', 'freckles', 'marks', 'blotch', 'hair', 'style', 'haircut', 'brows', 'eyes', 'age', 'grey', 'beard', 'facial', 'beardCut',
   'gender', 'face', 'noseForm', 'lipstick', 'eyeMakeup', 'blush', ...Object.keys(AVATAR_SHAPE.fields).filter(key => key !== 'neck')]);
 
 /** The look fields the mirror may not change for this name (null = all are free). */

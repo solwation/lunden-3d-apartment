@@ -63,6 +63,12 @@ const faceSteps = Object.fromEntries(shapeNames.map((key) => {
 }));
 const L = C.AVATAR_MAKEUP.lips.names.length, E = C.AVATAR_MAKEUP.eyes.names.length;
 const BROW_HAIR = 9;
+// #3470: a hairstyle beyond the digit's own is written q = 100 + hat + hats x age + pack x haircut. The reader keeps
+// hat + 10 x age + mult x haircut in the map instead, so the fields stay plain; only known styles count (`counts`, per style digit).
+const HAIRCUT = { tag: C.AVATAR_HAT.tag, mult: 1000, hats: C.AVATAR_HAT.names.length, counts: C.AVATAR_HAIRCUTS.map((list) => list.length) };
+HAIRCUT.pack = tagOf(Object.assign(decode('012340100'), { haircut: 1 }))[HAIRCUT.tag] - 100;
+if (HAIRCUT.pack !== HAIRCUT.hats * C.AVATAR_AGE.steps || digits[5].name !== 'style') throw new Error('avatar-looks: the hat tag no longer packs hat + hats x age + pack x haircut');
+const hatWire = (v) => v < HAIRCUT.mult ? v : 100 + v % 10 + HAIRCUT.hats * (Math.floor(v / 10) % 100) + HAIRCUT.pack * Math.floor(v / HAIRCUT.mult);
 if (tagOf(Object.assign(decode('012340100'), { grey: 1 }))[C.AVATAR_BROWS.tag] !== 10 + BROW_HAIR) throw new Error('avatar-looks: the brows tag no longer packs brows + 10 x grey');
 const fields = [
   ...digits.map((d, i) => ({ name: d.name, at: i, mult: 1, radix: 10, none: 0 })),
@@ -82,7 +88,8 @@ const fields = [
   { name: 'glasses', at: C.AVATAR_GLASSES.tag, mult: 1, radix: mult(C.AVATAR_GLASSES.tag, { earrings: 1 }), none: 0 },
   { name: 'earrings', at: C.AVATAR_GLASSES.tag, mult: mult(C.AVATAR_GLASSES.tag, { earrings: 1 }), radix: 0, none: 0 },
   { name: 'hat', at: C.AVATAR_HAT.tag, mult: 1, radix: mult(C.AVATAR_HAT.tag, { age: 1 }), none: 0 },
-  { name: 'age', at: C.AVATAR_HAT.tag, mult: mult(C.AVATAR_HAT.tag, { age: 1 }), radix: 0, none: 0 },
+  { name: 'age', at: C.AVATAR_HAT.tag, mult: mult(C.AVATAR_HAT.tag, { age: 1 }), radix: 100, none: 0 },
+  { name: 'haircut', at: C.AVATAR_HAT.tag, mult: HAIRCUT.mult, radix: 0, none: 0 }, // #3470: read out of the packed tag, see HAIRCUT
   { name: 'phones', at: C.AVATAR_PHONES.tag, mult: 1, radix: mult(C.AVATAR_PHONES.tag, { shoeModel: 1 }), none: 0 },
   { name: 'shoeModel', at: C.AVATAR_PHONES.tag, mult: mult(C.AVATAR_PHONES.tag, { shoeModel: 1 }), radix: mult(C.AVATAR_PHONES.tag, { socks: 1 }) / mult(C.AVATAR_PHONES.tag, { shoeModel: 1 }), none: 0 },
   { name: 'socks', at: C.AVATAR_PHONES.tag, mult: mult(C.AVATAR_PHONES.tag, { socks: 1 }), radix: 0, none: 0 },
@@ -117,7 +124,7 @@ const tags = [...tagOrder, 'd', 's'].map((tag) => ({ tag, encode: tagOrder.inclu
 const sliderGroups = ['eol', 'jbr', 'tyh'];
 // A brow colour alone after a packed grey keeps the grey (the web reads them one after the other).
 const setBrows = (tags, v) => { tags.v = v < 10 && tags.v >= 10 ? tags.v - tags.v % 10 + v : v; };
-function expand(tags, tag, value) {
+function expand(tags, tag, value, style) {
   const packed = value - 100, group = sliderGroups.find((s) => s[0] === tag);
   if (group) {
     if (packed < 729) [...group].forEach((key, i) => { tags[key] = Math.floor(packed / 9 ** i) % 9; });
@@ -135,10 +142,14 @@ function expand(tags, tag, value) {
       if (tag === 'k') tags.k = packed % 9;
       tags.a = Math.floor(packed / (g / 9)) % 9; tags.v = BROW_HAIR + 10 * Math.floor(packed / g);
     }
+  } else if (tag === HAIRCUT.tag) {
+    if (packed < HAIRCUT.pack) { if (value < 105) tags[tag] = value; return; } // hat and the last age step; nothing between
+    const low = packed % HAIRCUT.pack, cut = Math.floor(packed / HAIRCUT.pack);
+    tags[tag] = low % HAIRCUT.hats + 10 * Math.floor(low / HAIRCUT.hats) + (cut < HAIRCUT.counts[style] ? HAIRCUT.mult * cut : 0);
   } else tags[tag] = value;
 }
 function extension(values) {
-  return tags.filter((t) => t.encode && t.tag in values).map((t) => t.tag + values[t.tag]).join('');
+  return tags.filter((t) => t.encode && t.tag in values).map((t) => t.tag + (t.tag === HAIRCUT.tag ? hatWire(values[t.tag]) : values[t.tag])).join('');
 }
 function compact(values) {
   const v = { ...values };
@@ -166,7 +177,7 @@ function parse(code) {
   const ext = m[2] ?? '', tagv = {};
   if (ext.length <= C.AVATAR_LOOK_EXT_MAX && /^(?:[a-z][0-9]{1,3}){0,28}$/.test(ext))
     for (const [, t, v] of ext.matchAll(/([a-z])([0-9]{1,3})/g)) if (tags.some((x) => x.tag === t)) {
-      if (v >= 100 && t !== 'w') expand(tagv, t, Number(v));
+      if (v >= 100 && t !== 'w') expand(tagv, t, Number(v), Number(m[1][5]));
       else if (t === 'v') setBrows(tagv, Number(v));
       else if (t !== 'w') tagv[t] = Number(v);
       else if (v % facePack < S.steps && v < facePack * S.steps) {
@@ -176,7 +187,7 @@ function parse(code) {
       }
     }
   for (const t of 'eoljbrtyha') if (tagv[t] === 4) delete tagv[t];
-  for (const t of 'gx') if (tagv[t] === 0) delete tagv[t];
+  for (const t of 'gxq') if (tagv[t] === 0) delete tagv[t];
   return { digits: m[1], tagv };
 }
 function field(p, f) {
@@ -211,7 +222,7 @@ function web(code) {
     height: Number.isInteger(lk.height) ? lk.height : -1, eyes: idx(C.EYES, lk.eyes),
     freckles: lk.freckles ?? 0, marks: lk.marks ?? 0, blotch: lk.blotch ?? 0, skinSeed: lk.skinSeed ?? 0,
     bodyBuild: Number.isInteger(lk.bodyBuild) ? lk.bodyBuild : -1, ...shape, face: C.faceOf(lk), noseForm: C.noseFormOf(lk),
-    glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), phones: lk.phones,
+    glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), haircut: C.haircutOf(lk), phones: lk.phones,
     shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), necklace: lk.necklace, beardCut: lk.beardCut ?? 0, ring: lk.ring,
     metal: lk.metal, bracelet: lk.bracelet, watch: lk.watch, grey: C.greyStepOf(lk), brows: lk.brows == null ? BROW_HAIR : idx(C.HAIR, lk.brows),
     legs: lk.legs ?? 0, ...(() => { const m = C.makeupOf(lk); return { lipstick: m.lip, eyeMakeup: m.eye, blush: m.blush }; })(),
@@ -244,7 +255,7 @@ for (let i = 0; i < RANDOM; i++) {
     eyes: C.EYES[pick(C.EYES.length)], freckles: r(4), marks: r(2), blotch: r(2), skinSeed: r(C.AVATAR_SKIN_VARIATION.seeds),
     top: pick(3) ? undefined : C.TOPS[pick(C.TOPS.length)], skin: pick(3) ? undefined : C.SKIN_TONES[pick(C.SKIN_TONES.length)].c,
     bodyBuild: r(C.AVATAR_BUILD.steps), glasses: r(C.AVATAR_GLASSES.names.length), earrings: r(C.AVATAR_EARRINGS.names.length),
-    hat: r(C.AVATAR_HAT.names.length), age: r(C.AVATAR_AGE.steps), grey: r(C.AVATAR_AGE.steps), phones: r(C.AVATAR_PHONES.names.length),
+    haircut: r(9), hat: r(C.AVATAR_HAT.names.length), age: r(C.AVATAR_AGE.steps), grey: r(C.AVATAR_AGE.steps), phones: r(C.AVATAR_PHONES.names.length),
     shoeModel: r(C.AVATAR_SHOES.models.length), socks: r(C.AVATAR_SHOES.socks.length), necklace: r(C.AVATAR_NECKLACE.names.length),
     beardCut: r(C.AVATAR_BEARD_CUT.names.length), ring: r(11), metal: r(C.AVATAR_RING.metals.length), bracelet: r(7), watch: r(7),
     brows: pick(4) ? undefined : C.HAIR[pick(C.HAIR.length)], legs: r(C.AVATAR_CLOTHES.legs.names.length), lipstick: r(L),
@@ -269,6 +280,7 @@ const extended = [
   ['body build and face sliders', { bodyBuild: 7, eyeSize: 6, noseSize: 2, noseForm: 2 }],
   ['grey hair without and with a brow colour', { grey: 6 }], ['grey hair and brow colour', { grey: 10, brows: C.HAIR[6] }], // #3469
   ['glasses, earrings, hat, age', { glasses: 4, earrings: 3, hat: 3, age: 5 }],
+  ['a hairstyle, alone', { haircut: 5 }], ['a hairstyle with hat and age', { haircut: 2, hat: 4, age: 10 }], // #3470
   ['headphones, boots and socks', { phones: 2, shoeModel: 1, socks: 2 }],
   ['necklace, ring, bracelet, watch', { necklace: 3, ring: 7, metal: 2, bracelet: 3, watch: 4 }],
   ['brows, skirt and makeup', { brows: C.HAIR[6], legs: 3, lipstick: 2, eyeMakeup: 1, blush: 1 }],
@@ -307,7 +319,7 @@ const compactCases = [];
 for (const changes of [{}, { eyeSize: 1, eyeShape: 2, headLength: 3, jaw: 5, noseWidth: 6, ears: 7,
   browThick: 0, browY: 3, hairLength: 5, earrings: 2, glasses: 3, ring: 7 }, { eyeSize: 4 }, { ring: 0 }, { necklace: 0, beardCut: 0 }, { jaw: 4, browY: 4 },
   { grey: 10 }, { grey: 4, brows: undefined }, { grey: 7, neck: undefined }, { grey: 3, bodyBuild: undefined }, { grey: 1, bodyBuild: undefined, neck: undefined, brows: undefined }, // #3469
-  { ...densest, grey: 10 }, { ...densest, grey: 7, brows: undefined }, { ...densest, grey: 3, neck: undefined }, { ...densest, grey: 1, bodyBuild: undefined }, // the grey packed in k (without k no look is long enough to need `a`)
+  { haircut: 8 }, { ...densest, grey: 10, haircut: 1 }, { ...densest, grey: 10 }, // #3470 first { ...densest, grey: 7, brows: undefined }, { ...densest, grey: 3, neck: undefined }, { ...densest, grey: 1, bodyBuild: undefined }, // the grey packed in k (without k no look is long enough to need `a`)
   { height: undefined, eyeShape: 4, noseWidth: 4, hairLength: 4, hat: 0, age: 0, cut: 0, outer: 0, pattern: 0 }]) {
   const lk = { ...dense, ...changes };
   for (const code of new Set([encode(lk), C.encodeAvatarWireLook(lk)])) {
@@ -334,7 +346,7 @@ for (let g = 0; g < 25; g++) for (const x of [0, 1, 2, 3, 4, 10, 11, 12, 13, 14,
   const code = (x >= 20 ? '012340103' : '012340100') + 'g' + (100 + g + 25 * x);
   if (compare(code).length) failures.push('packed glasses ' + code);
 }
-const edgeCodes = ['g249', 'e829', 'j999', 't900', 'g725', 'i107', 'i188', 'e464', 'g100', 'i108', 'w4', 'w9', 'w19', 'w89', 'w90', 'w999', 'w62w3', 'w62w90'].map((tag) => '012340100' + tag).concat(['', '12345', '1234567890', '512340100', '0123401001', '012340100099', '012340100201', 'abc', '01234a100',
+const edgeCodes = ['q104', 'q105', 'q154', 'q155', 'q209', 'q595', 'q650', 'q999', 'g249', 'e829', 'j999', 't900', 'g725', 'i107', 'i188', 'e464', 'g100', 'i108', 'w4', 'w9', 'w19', 'w89', 'w90', 'w999', 'w62w3', 'w62w90'].map((tag) => '012340100' + tag).concat(['', '12345', '1234567890', '512340100', '0123401001', '012340100099', '012340100201', 'abc', '01234a100',
   '012340100,c1', '0123-0100', 'O12340100', '012340100C1', '012340100c1234', '012340100c', '012340100c1x']);
 const edgeCases = edgeCodes.map((code) => {
   const m = /^([0-9]+)([a-z].*)?$/.exec(code), ok = !!m && valid(m[1]);
@@ -413,7 +425,7 @@ const choices = [
   { key: 'bodyBuild', group: 'Kropp', title: C.AVATAR_BUILD.label, values: listed(BUILD_WORDS) }, // #2348
   { key: 'age', group: 'Kropp', title: 'Ålder', values: listed(AGE_WORDS) }, // #2348
   { key: 'skin', group: 'Kropp', title: 'Hudfärg', values: buttons('skin') },
-  { key: 'style', group: 'Hår', title: 'Frisyr', values: buttons('style') },
+  { key: 'style', group: 'Hår', title: 'Frisyr', values: [...C.AVATAR_HAIRCUTS.map((list, value) => ({ value, name: list[0]?.[1] })).filter((v) => v.name), ...buttons('style')].sort((a, b) => a.value - b.value) }, // #3470: the digits; the web's other hairstyles are kept, not offered, until their meshes are here
   { key: 'hairLength', group: 'Hår', title: C.AVATAR_SHAPE.fields.hairLength.label, values: listed(HAIR_LENGTH_WORDS) }, // #2348
   { key: 'grey', group: 'Hår', title: 'Grått hår', values: listed(GREY_WORDS) }, // #3469
   { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
@@ -467,6 +479,7 @@ const uTopF = fieldOf.uTop, skinExtF = fieldOf.skinExt;
 const rule = { // topsSeeded: the first top the `u` tag carries
   skinNear: C.SKIN_TONES.map((t) => t.near), skinOld: C.SKIN.length, topDigit: C.TOPS.map((t) => Number(encode(Object.assign(decode('012340100'), { top: t }))[1])),
   topsSeeded: C.TOPS.findIndex((t) => 'u' in tagOf(Object.assign(decode('012340100'), { top: t }))), uPack: skinExtF.mult, beardFacial: [0, 1, 2, 3, 0, 3], beardCut: [0, 0, 0, 0, 1, 2],
+  haircut: HAIRCUT,
   tagBase: tags.map((t) => tagBase[t.tag]), buildSeeded: C.AVATAR_BUILD.seeded, buildMid: C.AVATAR_BUILD.mid,
 };
 if (rule.beardFacial.some((f, i) => { const lk = C.setBeardChoice(decode('012340100'), i); return lk.facial !== f || lk.beardCut !== rule.beardCut[i]; }))
@@ -510,6 +523,7 @@ function setChoice(code, key, v) {
   if (!field(p, fieldOf.freckles) && !field(p, fieldOf.marks) && !field(p, fieldOf.blotch)) setField(p, 'skinSeed', 0);
   // #2348: and the outer layer's mode only with an outer layer (config.js encodeAvatarLook: om = ow && outerMode === 1)
   if (!field(p, fieldOf.outer)) setField(p, 'outerMode', 0);
+  if (key === 'style') setField(p, 'haircut', 0); // #3470: the digit's own style
   return unrealEncode(p);
 }
 // The web's own setter for each choice (src/customizer.js's click handler), then its encoder.
@@ -520,6 +534,7 @@ function webSet(code, key, v) {
   else if (key === 'brows') lk.brows = v === BROW_HAIR ? null : C.HAIR[v];
   else if (key in { top: 1, pants: 1, shoes: 1, hair: 1, eyes: 1 }) lk[key] = { top: C.TOPS, pants: C.PANTS, shoes: C.SHOES, hair: C.HAIR, eyes: C.EYES }[key][v];
   else lk[key] = v;
+  if (key === 'style') delete lk.haircut; // #3470
   return encode(lk);
 }
 const choiceSamples = [];
