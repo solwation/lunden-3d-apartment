@@ -46,8 +46,10 @@ export function encodeNuts(slots) {
 export class SquirrelSync {
   /** field: NutField; brains: the SquirrelBrain list; send(m): false when not connected; hooks: { fed(an, who), dropHeld(slot) }. */
   constructor({ field, brains, send, hooks = {}, me = () => '' }) {
-    Object.assign(this, { field, brains, send, hooks, me, near: false, lead: true, n: 0, t: 0, lastSnap: -1e9, sT: 0, nT: 0, nutKey: '', force: true, dropVersion:0,pending:new Map(),sequence:0,feedReceipts:new Set(), tg: [], remoteHeld: new Map(), sent: 0 });
+    Object.assign(this, { field, brains, send, hooks, me, near: false, lead: true, n: 0, t: 0, lastSnap: -1e9, sT: 0, nT: 0, nutKey: '', force: true, dropVersion:0,pending:new Map(),sequence:0,feedReceipts:new Set(), tg: [], sent: 0 });
   }
+  /** The slot of a nut another player holds, or -1. Read from the slots: they may carry several (#1959), and one eaten must not hide the next (#3490). */
+  heldBy(who) { return this.field.slots.findIndex((s) => s.alive && s.held && s.by === who && !s.awaiting); }
   /** Talking to the room: only near the squirrels and with somebody else involved (or following). */
   get sharing() { return this.near && (this.n > 0 || !this.lead); }
   /** Adopting the leader's snapshots instead of simulating (they stopped for `sync.follow` s: simulate here again). */
@@ -56,7 +58,7 @@ export class SquirrelSync {
   setNear(v) {
     if (v === this.near) return;
     this.near = v; this.say({ k: v ? 'on' : 'off' });
-    if (!v) { this.lead = true; this.n = 0; this.remoteHeld.clear(); }
+    if (!v) { this.lead = true; this.n = 0; }
   }
   receive(m) {
     const f = this.field;
@@ -70,9 +72,10 @@ export class SquirrelSync {
 
       case 'L': {
         if (m.off || m.lead === false) { this.lead = false; this.n = 0; break; }
-        const was = this.lead; this.lead = true; this.n = m.n | 0; this.force = true; this.remoteHeld.clear();
+        const was = this.lead; this.lead = true; this.n = m.n | 0; this.force = true;
         if (!was) for (const s of f.slots) if (s.alive && !(s.life > s.age)) s.life = between(C.life, f.rnd);
-        for (const [i, b, who, kind] of m.c ?? []) { const s = f.slots[i]; if (!s) continue; Object.assign(s, { alive: true, held: true, by: who, born: b, kind, age: 0 }); this.remoteHeld.set(who, i); }
+        // #3490: the claims include our own; marked as somebody else's, our nut left the hand each time anybody came near or left
+        for (const [i, b, who, kind] of m.c ?? []) { const s = f.slots[i], mine = who === this.me(); if (!s) continue; Object.assign(s, { alive: true, held: true, by: mine ? null : who, born: b, kind, age: 0 }, mine ? { netOwned: true } : {}); }
         break;
       }
       case 's': if (!this.lead) this.adopt(m.a); break;
@@ -81,17 +84,16 @@ export class SquirrelSync {
       case 'p': {
         const s = f.slots[m.s]; if (!s) break;
         Object.assign(s, { alive: true, held: false, by: null, x: m.p?.[0]??m.x, z: m.p?.[2]??m.z, y: m.p?.[1]??f.ground(m.x, m.z),...(m.p?{sharedDrop:true,dropP:[...m.p],dropQ:[...m.q],poseDirty:true}:{}), kind: m.kd, born: m.b, age: 0, life: s.life > 0 ? s.life : between(C.life, f.rnd) });
-        if (this.remoteHeld.get(m.i) === m.s) this.remoteHeld.delete(m.i);
         this.force = true; break;
       }
       case 't': { // leader: somebody else holds this nut now
         const s = f.slots[m.s]; if (!this.lead || !s || !s.alive || s.born !== m.b || s.held) break;
-        s.held = true; s.by = m.i; this.remoteHeld.set(m.i, m.s); this.force = true; break;
+        s.held = true; s.by = m.i; this.force = true; break;
       }
-      case 'x': { const s = f.slots[m.s]; if (this.lead && s && s.born === m.b && s.by) { this.remoteHeld.delete(s.by); f.remove(s); this.force = true; } break; }
+      case 'x': { const s = f.slots[m.s]; if (this.lead && s && s.born === m.b && s.by) { f.remove(s); this.force = true; } break; }
       case 'no': {const pending=this.pending.get(m.n);if(pending){this.pending.delete(m.n);pending.slot.awaiting=false;pending.done(false,m);this.hooks.notice?.(m.why??'Någon annan hann före');break;} const s = f.slots[m.s]; if (s && s.born === m.b) this.hooks.dropHeld?.(s); break; }
       case 'F': {const id=Number.isInteger(m.s)&&Number.isInteger(m.b)?`${m.s}:${m.b}`:null;if(id&&this.feedReceipts.has(id))break;if(id){this.feedReceipts.add(id);if(this.feedReceipts.size>128)this.feedReceipts.delete(this.feedReceipts.values().next().value);}for(const[n,p]of this.pending)if(p.k==='f'&&p.s===m.s&&p.b===m.b){this.pending.delete(n);p.slot.awaiting=false;}
-        this.hooks.fed?.(m.an,m.i);const s=f.slots[m.s];if(s&&s.born===m.b){s.netOwned=false;s.awaiting=false;s.sharedDrop=false;f.remove(s);}break;}
+        const s=f.slots[m.s];if(s&&s.born===m.b){s.netOwned=false;s.awaiting=false;s.sharedDrop=false;f.remove(s);}this.hooks.fed?.(m.an,m.i);break;}
 
     }
   }
@@ -153,6 +155,5 @@ export class SquirrelSync {
   feed(slot, who, an) {
     if(this.dropVersion===2){return this.request('f',slot,{to:who,an},()=>{});}
     if (this.sharing) this.say({ k: 'f', s: this.field.slots.indexOf(slot), b: slot.born, to: who, an });
-    if (this.remoteHeld.get(who) === this.field.slots.indexOf(slot)) this.remoteHeld.delete(who);
   }
 }

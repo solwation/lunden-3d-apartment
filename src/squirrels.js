@@ -412,7 +412,7 @@ export class Squirrels {
     // #1698: and their speed (the ghosts' own estimate from position snapshots, no extra traffic) can scare.
     this.cand.length = 0; this.cand.push({ id: p.id, x: p.x, z: p.z, lure: p.lure, hx: p.hx, hz: p.hz, v: this.speed, rose: mt.rose > 0 });
     if (this.sync.lead && this.sync.sharing) for (const r of this.net?.remotes?.() ?? []) {
-      const rt = this.trackVisitor(r.id, dt, r.vh, r.crouch), lure = r.hi === 'nut' && r.crouch > 0.85 && rt.still >= C.stillFor && this.sync.remoteHeld.has(r.id);
+      const rt = this.trackVisitor(r.id, dt, r.vh, r.crouch), lure = r.hi === 'nut' && r.crouch > 0.85 && rt.still >= C.stillFor && this.sync.heldBy(r.id) >= 0;
       this.cand.push({ id: r.id, x: r.x, z: r.z, lure, hx: r.x - Math.sin(r.yaw) * C.handAhead, hz: r.z - Math.cos(r.yaw) * C.handAhead, v: r.vh, rose: rt.rose > 0 });
     }
     if (this.track.size > 8) for (const [k, t] of this.track) if (this.time - t.seen > 5) this.track.delete(k);
@@ -426,7 +426,7 @@ export class Squirrels {
   /** A squirrel reaches a hand: the nut in it is theirs; points and hearts for whoever fed it (#1686: the leader may be feeding another player's nut). */
   take(brain) {
     const a = this.animals.find((q) => q.brain === brain), an = this.animals.indexOf(a), me = this.net?.me?.() ?? '', who = brain.who ?? me;
-    if(this.net?.on){if(!this.net.ready()||this.sync.dropVersion!==2)return false;const it=heldItem(),slot=who===me?(it?.isSquirrelNut?it.slot:null):this.nuts.slots[this.sync.remoteHeld.get(who)];if(!slot||slot.awaiting||who===me&&!slot.netOwned)return false;return this.sync.feed(slot,who,an)!==false;}
+    if(this.net?.on){if(!this.net.ready()||this.sync.dropVersion!==2)return false;const it=heldItem(),slot=who===me?(it?.isSquirrelNut?it.slot:null):this.nuts.slots[this.sync.heldBy(who)];if(!slot||slot.awaiting||who===me&&!slot.netOwned)return false;return this.sync.feed(slot,who,an)!==false;}
     if (who === me) {
       const it = heldItem();
       if (!it?.isSquirrelNut) return false;
@@ -434,7 +434,7 @@ export class Squirrels {
       this.nuts.remove(it.slot); it.sync(); // gone from the hand
       discoverCreature(`squirrel:${brain.spec.name}`, 'feed'); this.onFeed?.(brain, a);
     } else { // another player's hand (we lead): their nut is claimed in the room
-      const i = this.sync.remoteHeld.get(who), slot = this.nuts.slots[i];
+      const i = this.sync.heldBy(who), slot = this.nuts.slots[i];
       if (!slot || !slot.held) return false;
       this.sync.feed(slot, who, an); this.nuts.remove(slot); this.nutItems[i].sync();
     }
@@ -446,13 +446,13 @@ export class Squirrels {
     const k = Math.max(0, this.animals.findIndex((q) => q.brain === brain)) - 1;
     this.sfx?.chirp({ x: brain.x, y: brain.y + 0.2 * brain.spec.scale, z: brain.z }, 1 + k * C.chirp.pitchJitter);
   }
-  /** Follower: the leader's squirrel `an` took `who`'s nut: hearts for everybody, the nut and the points for the feeder. */
+  /** Follower: the leader's squirrel `an` took `who`'s nut: hearts for everybody, the points for the feeder (the sync removes the very nut it took, which may be one of several carried, #3490). */
   fedBy(an, who) {
     const a = this.animals[an]; if (!a) return;
     V.set(a.brain.x, a.brain.y + 0.2 * a.brain.spec.scale, a.brain.z); this.hearts.burst(V); this.chirp(a.brain);
     if (who !== (this.net?.me?.() ?? '')) return;
-    const it = heldItem(); if (!it?.isSquirrelNut) return;
-    it.slot.alive = false; it.slot.held = false; it.sync(); discoverCreature(`squirrel:${a.spec.name}`, 'feed'); this.onFeed?.(a.brain, a);
+    for (const n of this.nutItems) n.sync(); // gone from the hand
+    discoverCreature(`squirrel:${a.spec.name}`, 'feed'); this.onFeed?.(a.brain, a);
   }
   /** #1959: bring back the nuts that were carried across a reload (`kinds`: 0 acorn / 1 hazelnut): each takes a free slot and comes into the hand
    * (keep.js then stows it). Returns the nuts, fewer when no slot is free; none in a room (the take needs the room's answer). */

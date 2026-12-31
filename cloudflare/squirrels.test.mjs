@@ -22,7 +22,7 @@ function world() {
     const trees = mkTrees(), rnd = rng(seed), field = new NutField(trees, () => 0, () => true, rnd), p = { ws: { id, serializeAttachment() {} }, a: { i: id, s: { p: [0, 0, 0] } }, inbox: [] };
     const brains = C.animals.map((spec, i) => new SquirrelBrain(spec, { trees, ground: () => 0, walkable: () => true, nuts: field, player: { x: 1e5, z: 1e5, lure: false, hx: 0, hz: 0 }, rnd, onTake: () => true }, i % trees.length));
     const fed = [], dropped = [];
-    const sync = new SquirrelSync({ field, brains, send: (m) => { if(m.k==='t'){const s=field.slots[m.s];p.a.s.p=[s.x,s.y,s.z];} room.handle(p.ws, p.a, cleanSquirrels(JSON.stringify(m)), clock.now); return true; }, hooks: { fed: (an, who) => fed.push([an, who]), dropHeld: (s) => { dropped.push(s); s.alive = false; s.held = false; } } });
+    const sync = new SquirrelSync({ field, brains, me: () => id, send: (m) => { if(m.k==='t'){const s=field.slots[m.s];p.a.s.p=[s.x,s.y,s.z];} room.handle(p.ws, p.a, cleanSquirrels(JSON.stringify(m)), clock.now); return true; }, hooks: { fed: (an, who) => fed.push([an, who]), dropHeld: (s) => { dropped.push(s); s.alive = false; s.held = false; } } });
     Object.assign(p, { id, field, brains, sync, fed, dropped });
     peers.push(p); return p;
   };
@@ -109,11 +109,36 @@ test('a squirrel feeding a follower: F reaches the others and the feeder only, t
   w.near(a); step(w, 3); w.near(b); w.near(c); step(w, 2);
   const i = a.field.slots.findIndex((s) => s.alive), sa = a.field.slots[i], sb = b.field.slots[i];
   sb.held = true; b.sync.take(sb); w.all();
-  assert.equal(a.sync.remoteHeld.get('B'), i);
+  assert.equal(a.sync.heldBy('B'), i);
   a.sync.feed(sa, 'B', 2); a.field.remove(sa); w.all();
   assert.deepEqual(b.fed, [[2, 'B']]); assert.deepEqual(c.fed, [[2, 'B']]); assert.deepEqual(a.fed, [[2,'B']], 'the leader also receives the committed feed acknowledgement');
   b.sync.feed; // a second feed of the same claim does nothing
   a.sync.feed(sa, 'B', 1); w.all(); assert.equal(b.fed.length, 1, 'no double score');
+});
+
+test('#3490: the leader keeps the nut in its own hand when another player comes near or leaves', () => {
+  const w = world(), a = w.join('A', 1), b = w.join('B', 2);
+  w.near(a); step(w, 3);
+  const i = a.field.slots.findIndex((s) => s.alive), sa = a.field.slots[i];
+  sa.held = true; a.sync.take(sa); a.sync.say({ k: 't', s: i, b: sa.born, h: [sa.kind, sa.x, sa.y, sa.z] }); w.all();
+  assert.equal(w.room.claims.size, 1);
+  w.near(b); w.all();
+  assert.ok(sa.alive && sa.held && sa.by === null, 'arriving: still ours'); assert.equal(a.sync.heldBy('A'), -1);
+  step(w, 1); b.sync.setNear(false); w.all();
+  assert.ok(sa.alive && sa.held && sa.by === null, 'leaving: still ours');
+});
+
+test('#3490: a follower carrying two nuts can feed both', () => {
+  const w = world(), a = w.join('A', 1), b = w.join('B', 2);
+  w.near(a); step(w, 3); w.near(b); step(w, 2);
+  const [i, j] = a.field.slots.map((s, k) => (s.alive ? k : -1)).filter((k) => k >= 0);
+  for (const k of [i, j]) { b.field.slots[k].held = true; b.sync.take(b.field.slots[k]); w.all(); }
+  for (let n = 0; n < 2; n++) {
+    const k = a.sync.heldBy('B'); assert.ok(k === i || k === j, `nut ${n + 1} is known`);
+    a.sync.feed(a.field.slots[k], 'B', 1); a.field.remove(a.field.slots[k]); w.all();
+    assert.equal(b.fed.length, n + 1); assert.ok(!b.field.slots[k].held);
+  }
+  assert.equal(a.sync.heldBy('B'), -1);
 });
 
 test('the leader leaves: the next player leads from the shared scene, claims follow; the last one out clears the room', () => {
