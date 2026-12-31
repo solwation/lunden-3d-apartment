@@ -31,7 +31,7 @@ LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 
 
 PARTS = json.loads((TOOLS / "avatar-parts.json").read_text(encoding="utf-8"))["pieces"]
-HAIR = {p["name"] for p in PARTS if any(set(box) == {"style"} for box in p["any"])}
+HAIR = {p["name"] for p in PARTS if "hair" in p or any(set(box) == {"style"} for box in p["any"])}
 
 
 def require(condition, reason):

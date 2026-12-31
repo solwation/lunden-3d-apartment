@@ -14,8 +14,8 @@ const data = decodeHead(gunzipSync(fs.readFileSync(new URL('../../models/avatar-
 export const codes = JSON.parse(fs.readFileSync(new URL('./avatar-portrait-codes.json', import.meta.url)));
 export const name = 'SKM_LundenAvatarPortrait';
 export const slots = ['AvatarFace', 'AvatarEyes'];
-const origin = bindAt('head').y + C.AVATAR_FACE.eye.at[1];
-const base = { skin: 0xffffff, eyes: 0x00ff00, hair: 0xffffff, gender: 0, bodyBuild: 4, age: 0 };
+export const origin = bindAt('head').y + C.AVATAR_FACE.eye.at[1];
+export const base = { skin: 0xffffff, eyes: 0x00ff00, hair: 0xffffff, gender: 0, bodyBuild: 4, age: 0 };
 const last = C.AVATAR_SHAPE.steps - 1;
 const expressions = ['speech', 'smile', 'blink', 'gaze_right', 'gaze_up'];
 const heads = new Map();
@@ -27,7 +27,7 @@ const templates = Array.from({length: 12}, (_, i) => ({
 // The sex, age and mass basis is the same trilinear mix as mixHead. Sample
 // per-slider slopes about the neutral head. The additive skeletal morphs
 // approximate products of multiple shape changes, especially at the ears.
-function variants(face, nose) {
+export function variants(face, nose) {
   const cases = templates.map((look, i) => ({name: 'portrait_' + i, look, weight: 1}));
   for (const [name, a, b, minus, div] of face) {
     const field = name === 'head_jaw' || name === 'face_eye_y' ? b : a;
@@ -38,7 +38,16 @@ function variants(face, nose) {
   return cases;
 }
 
-function headFor(change) {
+export const faceIndices = data.index.length;
+/** The bare head's triangles in mm from the eyes, `eyeZ` mm behind them, as src/avatarhaircut.js growHaircut reads them. */
+export function skinTriangles({ face }, eyeZ) {
+  const p = face.geometry.attributes.position, ids = face.geometry.index, out = [];
+  const at = (i) => [p.getX(i) * 1000, p.getY(i) * 1000, p.getZ(i) * 1000 - eyeZ];
+  for (let i = 0; i < faceIndices; i += 3) out.push([at(ids.getX(i)), at(ids.getX(i + 1)), at(ids.getX(i + 2))]);
+  return out;
+}
+
+export function headFor(change) {
   const look = {...base, ...change};
   const key = JSON.stringify(look);
   if (!heads.has(key)) heads.set(key, assembleHead(data, look, undefined, undefined, false));

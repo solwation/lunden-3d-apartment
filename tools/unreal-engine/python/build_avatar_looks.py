@@ -43,6 +43,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
 import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
+import avatar_hair
 import avatar_portrait
 import avatar_editor
 import avatar_editor_preview
@@ -309,6 +310,8 @@ def figure_vars():
     out = {
         "PortraitMesh": comp, "Figure": comp, "PieceComps": BP.get_array_type(comp), "Mat": BP.get_object_reference_type(u.MaterialInstanceDynamic),
         "PieceMeshes": BP.get_array_type(mesh), "CoreMesh": mesh, "BoxPiece": INTS, "BoxAllowed": BOOLS, "SlotCount": INT,
+        # #3482: the grown hairstyles' pieces wear HairMat; HairComps are the pooled components that wear one now
+        "PieceHair": BOOLS, "HairComps": BP.get_array_type(comp), "HairMat": BP.get_object_reference_type(u.MaterialInstanceDynamic), "HaircutAxis": INT, "FixedHaircut": INT,
         "AxisFields": STRINGS, "AxisMax": INTS, "AxisOffset": INTS, "BeardCutAxis": INT,
         "SkinColours": COLOURS, "TopColours": COLOURS, "PantsColours": COLOURS, "ShoeColours": COLOURS, "HairColours": COLOURS,
         "EyeColours": COLOURS, "BrowColours": COLOURS, "LipstickColours": COLOURS, "LipTint": COLOUR, "SkinBase": INT,
@@ -341,6 +344,8 @@ def figure_defaults(looks, parts):
     names = [p["name"] for p in parts["pieces"]]
     if len(looks["palettes"]["hair"]) != HAIR_COLOURS:
         raise RuntimeError("config.js HAIR changed: update HAIR_COLOURS (the grey hair's packing, #3469)")
+    if parts["hair"]["greyPower"] != HAIR_GREY_POWER:
+        raise RuntimeError("avatar-hair.mjs greyPower changed: update HAIR_GREY_POWER")
     cut = looks["choiceRule"]["haircut"]
     if (cut["mult"], cut["pack"], cut["hats"], cut["tag"]) != (HAIRCUT_MULT, HAIRCUT_PACK, HATS, "q"):
         raise RuntimeError("the hat tag's packing changed: update HAIRCUT_MULT, HAIRCUT_PACK and HATS (#3470) and build_save.py keep_olof_face")
@@ -356,6 +361,8 @@ def figure_defaults(looks, parts):
     return {
         "PieceMeshes": [ASSETS.load_asset(PIECES + "/" + n) for n in names], "CoreMesh": ASSETS.load_asset(PIECES + "/" + parts["core"]),
         "BoxPiece": box_piece, "BoxAllowed": allowed, "SlotCount": total,
+        "PieceHair": ["hair" in p for p in parts["pieces"]], "HaircutAxis": [a for a, _ in axes].index("haircut"),
+        "FixedHaircut": len(parts["shown"]["haircut"]) - 1,
         "AxisFields": [a for a, _ in axes], "AxisMax": [len(v) - 1 for _, v in axes], "AxisOffset": offsets,
         "BeardCutAxis": [a for a, _ in axes].index("beardCut"),
         "SkinColours": lin([c["colour"] for c in pal["skin"]]), "TopColours": lin(pal["top"]), "PantsColours": lin(pal["pants"]),
@@ -397,6 +404,7 @@ def data_defaults(data):
 
 
 SLIDER_GROUPS = ("eol", "jbr", "tyh")
+HAIR_GREY_POWER = 1.4  # src/avatarhaircut.js (checked against avatar-parts.json hair.greyPower)
 HAIR_COLOURS = 8  # config.js HAIR (checked against avatar-looks.json below)
 
 
@@ -804,15 +812,17 @@ def choice_value(bp):
     beard = fn.f(M + "SelectInt", A=4, B=fn.f(M + "SelectInt", A=5, B=field("facial"), bPickA=eq(cut, 2)), bPickA=eq(cut, 1))
     # #2348: an unchosen body build reads as the web's slider shows it (avatarBuildStep): the wire's old build, else the middle
     build = build_step(fn, field)
+    cut_value = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("style"), B=10), B=field("haircut"))  # #3482
     v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=fn.f(M + "SelectInt", A=build,
-             B=field(key), bPickA=eq_s(key, "bodyBuild")), bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
+             B=fn.f(M + "SelectInt", A=cut_value, B=field(key), bPickA=eq_s(key, "haircut")), bPickA=eq_s(key, "bodyBuild")),
+             bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
     ret = fn.result
     fn.wire(ret, {"Value": v})
     link(fn.cur, BP.find_execute_pin(ret))
 
 
 # #3401: the mirror controls in src/olofname.js fixedLookFields, in the order of avatar-looks.json.
-FIXED_CHOICES = ("gender", "age", "skin", "style", "hairLength", "grey", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
+FIXED_CHOICES = ("gender", "age", "skin", "haircut", "style", "hairLength", "grey", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
                  "face", "headWidth", "headLength", "jaw", "noseSize", "noseWidth", "noseForm", "ears", "browThick", "browY",
                  "lipstick", "eyeMakeup", "blush", "freckles", "marks", "blotch", "skinSeed")
 
@@ -841,9 +851,12 @@ def set_choice(bp):
         last = fn.f(M + "Subtract_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get(arr)), B=1)
         return get_at(fn, fn.get(arr), fn.f(M + "Clamp", Value=value, Min=0, Max=last))
     is_skin, is_top, is_facial = eq_s(key, "skin"), eq_s(key, "top"), eq_s(key, "facial")
-    name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit", B=key, bPickA=is_top), bPickA=is_skin)
+    is_cut = eq_s(key, "haircut")  # #3482: the value is 10 x the style digit + the place in the digit's list
+    cut_style, cut_place = fn.f(M + "Divide_IntInt", A=value, B=10), fn.f(M + "Percent_IntInt", A=value, B=10)
+    name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit",
+                B=fn.f(M + "SelectString", A="style", B=key, bPickA=is_cut), bPickA=is_top), bPickA=is_skin)
     v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
-             A=clamp("BeardFacial"), B=value, bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
+             A=clamp("BeardFacial"), B=fn.f(M + "SelectInt", A=cut_style, B=value, bPickA=is_cut), bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
     # Generic figures still accept every field. The named menu filters these choices before editing.
     face_change = fn.all(fn.any(*(eq_s(key, field) for field in FIXED_CHOICES)),
                          fn.f(M + "NotEqual_IntInt", A=fn.f(mine("ChoiceValue"), pin="Value", Choice=key), B=value))
@@ -858,7 +871,8 @@ def set_choice(bp):
     # #2348: the outer layer's mode only with an outer layer (config.js encodeAvatarLook)
     fn.exec_call(mine("SetField"), Name="outerMode", Value=fn.f(M + "SelectInt", A=0, B=look("outerMode"), bPickA=eq(look("outer"), 0)))
     # #3470: choosing one of the digits' own styles drops the web's hairstyle above it
-    fn.exec_call(mine("SetField"), Name="haircut", Value=fn.f(M + "SelectInt", A=0, B=look("haircut"), bPickA=eq_s(key, "style")))
+    fn.exec_call(mine("SetField"), Name="haircut", Value=fn.f(M + "SelectInt", A=cut_place,
+                 B=fn.f(M + "SelectInt", A=0, B=look("haircut"), bPickA=eq_s(key, "style")), bPickA=is_cut))
     beard, no_beard = fn.branch(is_facial)
     fn.cur = beard
     fn.exec_call(mine("SetField"), Name="beardCut", Value=clamp("BeardCuts"))
@@ -1019,6 +1033,7 @@ def import_pieces(parts, mat):
     if not ASSETS.does_asset_exist(LOOK_SKELETON) and ASSETS.does_directory_exist(PIECES):
         ASSETS.delete_directory(PIECES)  # pieces on another skeleton: import them all again
     made = []
+    hair_mat = avatar_hair.install(GLB_DIR, parts)  # #3482
     for piece in order:
         dst = PIECES + "/" + piece["name"]
         made.append(dst)
@@ -1042,7 +1057,7 @@ def import_pieces(parts, mat):
         slots = mesh.get_editor_property("materials")
         for slot in slots:  # (#2348: the clear lenses' section, glTF material M_LundenLookLens, gets its own)
             lens = "Lens" in str(slot.get_editor_property("material_slot_name")) + str(slot.get_editor_property("imported_material_slot_name"))
-            slot.set_editor_property("material_interface", ASSETS.load_asset(LENS_MATERIAL) if lens else mat)
+            slot.set_editor_property("material_interface", hair_mat if "hair" in piece else ASSETS.load_asset(LENS_MATERIAL) if lens else mat)
         mesh.set_editor_property("materials", slots)
         ASSETS.set_metadata_tag(mesh, GLB_TAG, piece["sha256"])
     wanted = set(made) | {avatar_portrait.MESH, avatar_portrait.HEAD}
@@ -1279,6 +1294,15 @@ def look_values(bp):
     axis = fn.get("BeardCutAxis")
     fn.exec_call(A + "Array_Set", TargetArray=fn.lget("Out"), Index=axis,
                  Item=fn.f(M + "Add_IntInt", A=norm, B=get_at(fn, fn.get("AxisOffset"), axis)), bSizeToFit=False)
+    # #3482: the fixed portrait's own mesh has its hair: the haircut slot's last value, which no grown piece has
+    marker = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key="s")
+    cut_axis = fn.get("HaircutAxis")
+    own_hair = fn.f(M + "Add_IntInt", A=fn.get("FixedHaircut"), B=get_at(fn, fn.get("AxisOffset"), cut_axis))
+    haircut = fn.f(mine("LookField"), pin="Value", Name="haircut")
+    known = fn.all(fn.f(M + "GreaterEqual_IntInt", A=haircut, B=0), fn.f(M + "Less_IntInt", A=haircut, B=fn.get("FixedHaircut")))
+    grown = fn.f(M + "Add_IntInt", A=fn.f(M + "SelectInt", A=haircut, B=0, bPickA=known), B=get_at(fn, fn.get("AxisOffset"), cut_axis))
+    fn.exec_call(A + "Array_Set", TargetArray=fn.lget("Out"), Index=cut_axis,
+                 Item=fn.f(M + "SelectInt", A=own_hair, B=grown, bPickA=eq(out(marker, "Value"), 9)), bSizeToFit=False)
     # #2671 (src/avataroutwear.js wornLook): when outerwear is worn, cut becomes 2 + outer (3 jacket, 4 coat) and sleeves 1
     outer = fn.f(mine("LookField"), pin="Value", Name="outer")
     wear_ow, keep_top = fn.branch(fn.all(fn.get("OuterWorn"), fn.f(M + "Greater_IntInt", A=outer, B=0)))
@@ -1322,6 +1346,9 @@ def ensure_figure(bp):
     made = fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=comp, ElementIndex=0,
                         SourceMaterial=MATERIAL + "." + MATERIAL.rsplit("/", 1)[1], OptionalName="None")
     fn.set("Mat", out(made))
+    hair = fn.exec_call("KismetMaterialLibrary:CreateDynamicMaterialInstance",
+                        Parent=avatar_hair.MATERIAL + "." + avatar_hair.MATERIAL.rsplit("/", 1)[1], OptionalName="None")
+    fn.set("HairMat", out(hair))  # #3482
     fn.finish(Ok=True)
 
 
@@ -1370,6 +1397,7 @@ def choose_pieces(bp):
     fn.local("Slots", INTS)
     fn.local("Used", INT, "0")
     fn.local("Comp", BP.get_object_reference_type(u.SkeletalMeshComponent))
+    fn.exec_call(A + "Array_Clear", TargetArray=fn.get("HairComps"))
     fn.set("Slots", out(fn.exec_call(mine("LookValues")), "Slots"), local=True)
     fn.exec_call(A + "Array_Resize", TargetArray=fn.lget("Shown"), Size=fn.f(A + "Array_Length", TargetArray=fn.get("PieceMeshes")))
     boxes = fn.macro("ForEachLoop", Array=fn.get("BoxPiece"))
@@ -1419,6 +1447,12 @@ def choose_pieces(bp):
     fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=1,
                  Material=LENS_MATERIAL + "." + LENS_MATERIAL.rsplit("/", 1)[1])
     fn.set("Used", fn.f(M + "Add_IntInt", A=fn.lget("Used"), B=1), local=True)
+    # #3482: a pooled component may have been hidden as a hairstyle under the Spider-Man suit
+    fn.exec_call("SceneComponent:SetVisibility", self_=fn.lget("Comp"), bNewVisibility=True, bPropagateToChildren=False)
+    hairy, _ = fn.branch(get_at(fn, fn.get("PieceHair"), out(pieces, "Array Index")))
+    fn.cur = hairy
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=0, Material=fn.get("HairMat"))
+    fn.exec_call(A + "Array_Add", TargetArray=fn.get("HairComps"), NewItem=fn.lget("Comp"))
     fn.cur = out(pieces, "Completed")
     spare = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
     fn.cur = out(spare, "LoopBody")
@@ -1463,6 +1497,15 @@ def colour_look(bp):
     for name, colour in colours.items():
         fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName=name, Value=colour)
         fn.set("Colour" + name, colour)
+    # #3482 M_LundenHair: the hair's and the skin's colours, the band in the top's, the grey as src/avatarhaircut.js
+    for name in ("Hair", "Skin", "Top"):
+        fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("HairMat"), ParameterName=name, Value=colours[name])
+    last_grey = fn.f(M + "Subtract_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("AgeTable")), B=6)
+    step = fn.f(M + "Clamp", Value=field("grey"), Min=0, Max=fn.f(M + "Divide_IntInt", A=last_grey, B=6))
+    share = fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "Conv_IntToDouble", InInt=step),
+                 B=fn.f(M + "Conv_IntToDouble", InInt=fn.f(M + "Divide_IntInt", A=last_grey, B=6)))
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("HairMat"), ParameterName="Grey",
+                 Value=fn.f(M + "MultiplyMultiply_FloatFloat", Base=share, Exp=HAIR_GREY_POWER))
     # #2348 the skin's details (M_LundenLook reads them as the web's skinVarOf / makeupOf: out of range is none):
     # SkinVar = (skin seed, skin tone, freckles, marks), SkinMake = (blotch, eye make-up, blush)
     num = lambda v: fn.f(M + "Conv_IntToDouble", InInt=v)  # noqa: E731
@@ -2591,7 +2634,7 @@ def build_mirror_level(looks):
 
 
 # Increment when changing the tree. Python cannot clear an existing UMG hierarchy.
-MENU_TREE = "3425.3"
+MENU_TREE = "3482.1"
 MENU_FUNCTIONS = ("BeginEditor", "FocusTab", "SelfAvatar", "Refresh", "Apply", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook",
                   "AcceptFace", "PickFace", "RandomFace", "Remember", "Drag", "Undo", "Edit", "Slide", "NextSkin",
                   "SelectTab", "ChangeTab", "FocusField", "Manual", "DrawControls", "ShowControl", "ToggleCode",
@@ -2963,6 +3006,9 @@ def build_menu(data):
     count = get_at(fn, fn.get("ChoiceCount"), i)
     roll = fn.f(M + "RandomIntegerInRange", Min=0, Max=fn.f(M + "Subtract_IntInt", A=count, B=1))
     value = get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=roll))
+    # #3482: "style" is only the knitted cap now: roll it one time in five, after the hairstyle
+    fn.cur, skip_cap = fn.branch(fn.any(fn.f(S + "NotEqual_StrStr", A=out(loop, "Array Element"), B="style"),
+                                        fn.f(M + "EqualEqual_IntInt", A=fn.f(M + "RandomIntegerInRange", Min=0, Max=4), B=0)))
     fn.exec_call(COMPONENT_CLASS + ":SetChoice", self_=look, Code=other_get(fn, look, "LookCode", COMPONENT_CLASS),
                  Choice=out(loop, "Array Element"), Value=value)
     fn.cur = out(loop, "Completed")
@@ -3041,6 +3087,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_idle.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  avatar_sleep.stamp_bytes(),  # #2348
+                 avatar_hair.stamp_bytes(),  # #3482
                  peer_held.stamp_bytes(),  # #2348
                  self_hit.stamp_bytes(),  # #2348
                  mirror_typing.stamp_bytes(),  # #2348
@@ -3067,7 +3114,7 @@ def main(argv):
     spec = spec_hash(data_text, parts_text, life_text, social_text)
     assets = [COMPONENT, MATERIAL, LENS_MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
     portraits = avatar_portrait.PACKAGES
-    assets += [*portraits, avatar_editor_preview.MATERIAL]
+    assets += [*portraits, avatar_editor_preview.MATERIAL, *avatar_hair.packages(parts)]
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
     if "--portrait-only" in argv:

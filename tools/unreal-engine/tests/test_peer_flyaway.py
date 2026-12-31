@@ -3,7 +3,8 @@
 avatar-parts.mjs exports the web's strands a hair's breadth wide (Unreal drops zero-area triangles); M_LundenLook takes
 them back onto their centre line, lets the tips follow the hair's spring and opens them towards the camera to their real
 width (FlyOn 0 closes them all). Checks: the beard's strand piece has vertices; up close the strands change the crown's
-silhouette (FlyOn 1 against 0, beyond the noise of two equal pictures); from 12 m (past AVATAR_FLYAWAY.fade) they are
+silhouette at the chin (FlyOn 1 against 0, beyond the noise of two equal pictures; #3482: the grown hairstyles have no
+flyaways, so the beard's are looked at); from 12 m (past AVATAR_FLYAWAY.fade) they are
 gone. The close pictures match avatar-held.html?key=fly-on / fly-off. Logs LUNDEN_PEER_FLYAWAY_OK.
 """
 import json
@@ -109,7 +110,7 @@ def run():
         while now() < start + 3.0:
             yield from frames(1)
         figure = look.get_editor_property("Figure")
-        head = figure.get_socket_location("head") + u.Vector(0, 0, 13)  # (the crown, as avatar-held.html: hair centre + 4 cm)
+        head = figure.get_socket_location("head") + u.Vector(0, 0, 4)  # (#3482: the beard round the chin)
 
         def view_from(offset, fov):
             """The camera at head + offset (cm), looking at the head, `fov` degrees wide."""
@@ -136,8 +137,8 @@ def run():
             result["shots"][name] = viewport_capture.verify(path, requested)
             return path
 
-        # close: from behind and to the side, 1 m away (avatar-held.html fly-on: 16 degrees high on a 3:4 canvas)
-        yield from view_from(u.Vector(60, 80, 5), 2 * math.degrees(math.atan(math.tan(math.radians(8)) * 16 / 9)))
+        # close: from the front and to the side, 1 m away, 16 degrees high on a 3:4 canvas
+        yield from view_from(u.Vector(-60, -80, 5), 2 * math.degrees(math.atan(math.tan(math.radians(8)) * 16 / 9)))
         on = yield from shot("unreal-fly-on", 1.0)
         again = yield from shot("unreal-fly-on-again", 1.0)
         off = yield from shot("unreal-fly-off", 0.0)
@@ -147,7 +148,7 @@ def run():
         check("up_close_the_strands_show", strands > 2 * noise + 60, noise=noise, strands=strands)
         # far: 12 m away (beyond the fade's end, AVATAR_FLYAWAY.fade), zoomed in so a strand would still be wide enough
         far_m = FLY["fade"][1] + 2.0
-        yield from view_from(u.Vector(60 * far_m, 80 * far_m, 5 * far_m), 1.6)
+        yield from view_from(u.Vector(-60 * far_m, -80 * far_m, 5 * far_m), 1.6)
         far_on = yield from shot("unreal-fly-far-on", 1.0)
         far_again = yield from shot("unreal-fly-far-on-again", 1.0)
         far_off = yield from shot("unreal-fly-far-off", 0.0)

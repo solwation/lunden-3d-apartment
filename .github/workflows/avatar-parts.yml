@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/avatar*.js'
       - 'src/config.js'
+      - 'src/realism-foundry-3d/hair.js'
+      - 'tools/unreal-engine/avatar-hair.mjs'
       - 'src/olof.js'
       - 'models/avatar-rigged.glb'
       - 'models/avatar-head-desktop.bin'
@@ -45,6 +47,7 @@ jobs:
             /src/
             /models/avatar-rigged.glb
             /models/avatar-head-desktop.bin
+            /tools/unreal-engine/avatar-hair.mjs
             /tools/unreal-engine/avatar-life.json
             /tools/unreal-engine/avatar-looks.json
             /tools/unreal-engine/avatar-parts.json

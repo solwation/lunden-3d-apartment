@@ -526,6 +526,7 @@ unreal/Lunden/Content/Lunden/Avatar/          Rig/ (Mannequin, web retarget sour
 tools/unreal-engine/python/build_avatar_looks.py  the looks /Game/Lunden/Avatar/Looks/: BPC_LundenLook, pieces, material, retargeter (#2291)
 tools/unreal-engine/avatar-looks.mjs          writes/checks avatar-looks.json: the look code's digits, tags, fields and palettes (Node)
 tools/unreal-engine/avatar-parts.mjs          writes/checks avatar-parts.json and the piece GLBs: the web's figure in pieces (Node)
+tools/unreal-engine/avatar-hair.mjs           the grown hairstyles as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-looks.html, capture-avatar-looks.cjs  the web side of the look picture pairs (browser)
 tools/unreal-engine/tests/test_avatar_looks.py  editor test: code round trip, malformed codes, pieces/colours/scale/height = web
 tools/unreal-engine/tests/capture_avatar_looks.py  PIE pictures of looks, front on (GPU, -RenderOffScreen)
@@ -6200,11 +6201,17 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   `fade.form`), the nasolabial fold, philtrum, mouth corners and the lip border's roll (`fade.fine`), with or without age
   (`shape.ageLook.sculpt`); the fine height's hollows take ambient light as `scCav`, and the lip outline gets its soft
   colour edge. The strands' phase per figure is not the web's hash (`ageSeed`), so the same age greys in other strands.
-- **Hairstyles (#3470):** the web grows Foundry's hair on the figure; Unreal still draws the older shells, chosen by the style digit.
-  Beards and brows too: a goatee is drawn as a full beard and a beard's own colour is kept but not drawn (#3482).
-  `ParseLook` reads the web's packed hat tag (`q` 155 and up) and keeps `hat + 10 x age + 1000 x haircut` in `Tags`; `EncodeLook` packs it
-  again, so a hairstyle chosen on the web survives an edit in Unreal. The editor offers the five digits; choosing one drops the hairstyle
-  above it. The rule is `choiceRule.haircut` in `avatar-looks.json`. The hair meshes are a separate porting issue.
+- **Hairstyles (#3470, #3482).** `avatar-hair.mjs` grows each of the 21 haircuts with hair (Rakat has none) with the web's own
+  `growHair` at the web's detail (1,592 to 5,684 triangles) on the portrait's heads, and `avatar-parts.mjs` writes them as pieces
+  of their own (`SKM_LundenHair_*`, rule style + haircut). Their morph targets are the pieces' `portrait_*`, face sliders and neck,
+  `hair_short` / `hair_long` (grown at the length's two ends on one tessellation, `growHair`'s `grid`) and `hair_hat` (the web's
+  `underHat`). The body mesh's older hair shell stays only under the knitted cap. The fixed portrait gets none (`LookValues` sets the
+  haircut slot to its last value). `avatar_hair.py` makes `M_LundenHair` (masked, two-sided, the web's strand picture); each figure
+  has its own instance with the hair, skin and top colours and the grey; the Spider-Man suit hides the hair. The editor's *Frisyr*
+  offers the web's 22 buttons (`haircut` = 10 x style digit + place) and *Huvudbonad med hår* the knitted cap. The web's packed hat tag
+  (`q` 155 and up) is read into `hat + 10 x age + 1000 x haircut` and packed again on encoding (`choiceRule.haircut`).
+  Not ported: the hair's soft shade on the skin, wet and snowy hair, and Foundry's beards and brows strand by strand (#3482).
+  Test: `node --test tools/unreal-engine/tests/avatar-hair.test.mjs`.
 - **Skin details and make-up (#2348).** Freckles, birthmarks, uneven tone (flush zones and the darker skin under the
   eyes), blush, mascara and eyeliner are `M_LundenLook`'s, from `avatar-parts.json` `skin`. The spots are the web's own
   `skinVarSpots` per skin seed and skin tone: one row of 28 slots each (the most freckles, a smaller amount being their

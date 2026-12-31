@@ -182,8 +182,14 @@ def install(bp, peer_path, rig, rig_path, look_path, child_actor):
         avatar = child_actor(g, rig)
         clothing = g.get("Look", pp.class_path(rig_path), avatar)
         g.run("PrimitiveComponent:SetMaterial", g.get("Figure", pp.class_path(look_path), clothing), ElementIndex=0, Material=p["Material"])
-        piece, _, _ = g.loop(g.get("PieceComps", pp.class_path(look_path), clothing))
+        piece, _, done = g.loop(g.get("PieceComps", pp.class_path(look_path), clothing))
         g.run("PrimitiveComponent:SetMaterial", piece, ElementIndex=0, Material=p["Material"])
+        # #3482: the grown hair keeps its own material and goes away under the suit, as the web's head does
+        g.exec = done
+        own = g.op("EqualEqual_ObjectObject", A=p["Material"], B=g.get("Mat", pp.class_path(look_path), clothing))
+        hair, _, _ = g.loop(g.get("HairComps", pp.class_path(look_path), clothing))
+        g.run("PrimitiveComponent:SetMaterial", hair, ElementIndex=0, Material=g.get("HairMat", pp.class_path(look_path), clothing))
+        g.run("SceneComponent:SetVisibility", hair, bNewVisibility=own, bPropagateToChildren=False)
 
     # SuitStep(): the suit's material while on; the look's own once after
     g, _ = pp.function(bp, "SuitStep")

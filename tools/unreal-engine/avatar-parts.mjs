@@ -61,6 +61,7 @@ globalThis.self ??= globalThis;
 const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const A = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
 const portrait = await import('./avatar-portrait.mjs');
+const HAIR = await import('./avatar-hair.mjs');
 const G = await import(pathToFileURL(path.join(ROOT, 'src/avatargrip.js')).href);
 const { PHONE_PART } = await import(pathToFileURL(path.join(ROOT, 'src/avatarphone.js')).href);
 const BUILD = await import(pathToFileURL(path.join(ROOT, 'src/avatarbuild.js')).href);
@@ -97,7 +98,8 @@ const RANGE = Object.fromEntries(AXES.map((a) => [a, a === 'cut' ? [0, 1, 2, 3, 
 })]]));
 // The accessories the vertex shader keeps or collapses (the uniform each look sets, src/avatar.js applyFaceShape).
 const SHOWN = { glasses: C.AVATAR_GLASSES.names.length, earrings: C.AVATAR_EARRINGS.names.length, hat: C.AVATAR_HAT.names.length,
-  phones: C.AVATAR_PHONES.names.length, necklace: C.AVATAR_NECKLACE.names.length, ring: 11, bracelet: 7, watch: 7 };
+  phones: C.AVATAR_PHONES.names.length, necklace: C.AVATAR_NECKLACE.names.length, ring: 11, bracelet: 7, watch: 7,
+  haircut: HAIR.FIXED_FACE + 1 }; // #3482: the place in the style's list of hairstyles; FIXED_FACE: none grown
 
 const RIM_SQUARE = 9; // src/avatar.js FACE_PART.rimSquare
 const LENS_PARTS = [27, 28]; // src/avatar.js FACE_PART.lensRound, lensSquare (#2348: their own material section)
@@ -205,6 +207,9 @@ for (const [sig, p] of partsSeen) {
     }
     if (!boxes) { failures.push(`part ${sig} (facePart ${p.face}): no rule of one or two choices matches the builder`); boxes = [boxOf(seen)]; }
   }
+  // #3482: the body mesh's own hair stays only under the knitted cap's style; the others wear a grown piece
+  if (p.face === A.FACE_PART.hair) boxes = boxes.map((b) => ({ ...b, style: (b.style ?? RANGE.style).filter((v) => !C.AVATAR_HAIRCUTS[v]?.length) })).filter((b) => b.style.length);
+  if (!boxes.length) continue;
   const shown = shownBy(p.face);
   if (shown !== false) rules.set(sig, boxes.map((b) => ({ ...b, ...(shown ?? {}) })));
 }
@@ -662,14 +667,15 @@ function glb(piece) {
   if (squareRims) {
     for (let i = 0; i < nor.length; i++) if (Math.abs(nor[i]) < 1e-10) nor[i] = 0;
   }
-  // InterchangeGenericMeshPipeline.MorphThresholdPosition = 0.015 cm.
-  // Keep the manifest in sync with what Unreal actually imports (#3399).
-  const morphs = [...gripped, ...shaped.filter(({pos}) => {
-    for (let i = 0; i < pos.length; i += 3)
-      if (pos[i] ** 2 + pos[i+1] ** 2 + pos[i+2] ** 2 > .00015 ** 2) return true;
-    return false;
-  })];
+  const morphs = [...gripped, ...shaped.filter(moves)];
   return writeGlb({ name: piece.name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom, morphs });
+}
+
+// InterchangeGenericMeshPipeline.MorphThresholdPosition = 0.015 cm.
+// Keep the manifest in sync with what Unreal actually imports (#3399).
+function moves({ pos }) {
+  for (let i = 0; i < pos.length; i += 3) if (pos[i] ** 2 + pos[i+1] ** 2 + pos[i+2] ** 2 > .00015 ** 2) return true;
+  return false;
 }
 
 // The portrait and ordinary pieces share the exact rig, attribute layout,
@@ -692,7 +698,7 @@ function writeGlb({ name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom,
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
   // #2348: a piece with clear lenses has two primitives over the same vertices (the triangle list split by index); others one, unindexed
   const range = (a, b) => Uint32Array.from({ length: b - a }, (_, i) => a + i);
-  const prims = index ? [index.slice(0, lensFrom), index.slice(lensFrom)].map((ids, material) =>
+  const prims = index ? (lensFrom < index.length ? [index.slice(0, lensFrom), index.slice(lensFrom)] : [index]).map((ids, material) =>
     ({ indices: add(ids, 'SCALAR', 5125), material })) : lensFrom < n ? [{ indices: add(range(0, lensFrom), 'SCALAR', 5125), material: 0 }, { indices: add(range(lensFrom, n), 'SCALAR', 5125), material: 1 }] : [{ material: 0 }];
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];
@@ -716,6 +722,10 @@ for (const name of NAMES) {
   if (Math.abs(f[12] + b.x) + Math.abs(f[13] + b.y) + Math.abs(f[14] + b.z) > 1e-5) failures.push(`bind of ${name} differs from src/olof.js`);
 }
 
+// #3482: the grown hairstyles, pieces of their own (no parts of the body mesh): one per haircut, chosen by style and haircut
+const hair = HAIR.hairMeshes({ face: FACE_MORPHS, bones: NAMES, jointOf,
+  body: (lk) => A.avatarModelGeometry(lookOf({ gender: lk.gender, bodyBuild: lk.bodyBuild })) });
+function hairRule(h) { return [{ style: [h.style], haircut: [h.haircut] }]; }
 // --- heights and the samples ------------------------------------------------------------------------------------------
 /** The web figure's scale (src/avatar.js Avatar constructor): a chosen height scales it whole and its head bone, else `tall` its height. */
 function scaleOf(lk) {
@@ -725,14 +735,22 @@ function scaleOf(lk) {
 /** The look's pieces, by the rules (what Unreal shows). */
 function piecesOf(lk) {
   const v = { style: lk.style, sleeves: lk.sleeves, gender: lk.gender ?? 0, facial: Number(lk.facial ?? 0) || 0, beardCut: C.beardCutOf(lk), legs: lk.legs | 0, cut: lk.cut | 0,
+    haircut: lk.olofPortrait ? HAIR.FIXED_FACE : C.haircutOf(lk),
     shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), glasses: lk.glasses | 0, earrings: lk.earrings | 0, hat: lk.hat | 0, phones: lk.phones | 0,
     necklace: lk.necklace | 0, ring: lk.ring | 0, bracelet: C.wristValue(lk.bracelet), watch: C.wristValue(lk.watch) };
-  return { values: v, pieces: pieces.filter((p) => p.any.some((b) => Object.entries(b).every(([a, vals]) => vals.includes(v[a])))).map((p) => p.name) };
+  const worn = (any) => any.some((b) => Object.entries(b).every(([a, vals]) => vals.includes(v[a])));
+  return { values: v, pieces: [...pieces.filter((p) => worn(p.any)).map((p) => p.name), ...hair.filter((h) => worn(hairRule(h))).map((h) => h.mesh)] };
 }
 const headY = olof.bindAt('head').y;
 /** The standing height in cm (bind pose, the top of the shown geometry): what the web draws. */
 function heightOf(lk, names) {
   const s = scaleOf(lk); let top = 0;
+  for (const h of hair.filter((q) => names.includes(q.mesh))) {
+    for (let i = 0; i < h.glb.n; i++) {
+      const onHead = h.glb.we[i * 4] > 0.99, y = onHead ? headY + (h.glb.pos[i * 3 + 1] - headY) * s.head : h.glb.pos[i * 3 + 1];
+      top = Math.max(top, y);
+    }
+  }
   for (const p of pieces.filter((q) => names.includes(q.name))) for (const sig of p.parts) {
     const g = partsSeen.get(sig).geo, pos = g.attributes.position.array, sk = g.attributes.skinIndex.array, w = g.attributes.skinWeight.array;
     for (let i = 0; i < pos.length / 3; i++) {
@@ -816,6 +834,9 @@ const head = writeGlb(portraitMesh);
 const fits = portrait.fitting(pieces.map(piece => ({piece, geos: piece.parts.map(s => partsSeen.get(s).geo)})),
   A.avatarModelGeometry(lookOf({})), A.FACE_PART, FACE_MORPHS, NOSE_FORMS);
 const glbs = pieces.map((p) => ({ ...p, ...glb(p) }));
+glbs.push(...hair.map((h) => ({ name: h.mesh, any: hairRule(h), parts: [], hair: h.name, triangles: h.triangles,
+  ...writeGlb({ ...h.glb, morphs: h.glb.morphs.filter(moves) }) })));
+const strands = HAIR.strandPng();
 shapeTable.forms.skirt.checked = skirtChecked; // #2348
 if (!skirtChecked) failures.push('skirt: no vertex checked against drapePoint');
 const suit = suitOf();
@@ -834,7 +855,8 @@ const out = {
   shape: shapeTable,
   skin: skinTable,
   look: lookTable,
-  pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, vertices: p.vertices, morphs: p.morphs, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
+  hair: { ...HAIR.look, textureSha256: crypto.createHash('sha256').update(HAIR.strandPixels()).digest('hex') }, // (the pixels: deflate differs between Node builds)
+  pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, ...(p.hair ? { hair: p.hair, triangles: p.triangles } : {}), vertices: p.vertices, morphs: p.morphs, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
   suit,
   samples,
   // #2348: more body builds, hair lengths and ages with the web's answers (tests/test_avatar_looks.py)
@@ -876,5 +898,6 @@ if (outDir) {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, portrait.name + '.glb'), head.buf);
   for (const p of glbs) fs.writeFileSync(path.join(outDir, p.name + '.glb'), p.buf);
+  fs.writeFileSync(path.join(outDir, HAIR.TEXTURE + '.png'), strands);
   console.log(`avatar-parts: ${glbs.length} pieces and one portrait in ${outDir} (${glbs.reduce((t, p) => t + p.buf.length, head.buf.length) >> 10} KiB)`);
 }

@@ -427,7 +427,9 @@ const choices = [
   { key: 'bodyBuild', group: 'Kropp', title: C.AVATAR_BUILD.label, values: listed(BUILD_WORDS) }, // #2348
   { key: 'age', group: 'Kropp', title: 'Ålder', values: listed(AGE_WORDS) }, // #2348
   { key: 'skin', group: 'Kropp', title: 'Hudfärg', values: buttons('skin') },
-  { key: 'style', group: 'Hår', title: 'Frisyr', values: [...C.AVATAR_HAIRCUTS.map((list, value) => ({ value, name: list[0]?.[1] })).filter((v) => v.name), ...buttons('style')].sort((a, b) => a.value - b.value) }, // #3470: the digits; the web's other hairstyles are kept, not offered, until their meshes are here
+  // #3482: the web's hairstyle buttons (10 x style digit + place in AVATAR_HAIRCUTS) and its knitted cap, the one style left
+  { key: 'haircut', group: 'Hår', title: 'Frisyr', values: C.AVATAR_HAIRCUTS.flatMap((list, style) => list.map(([, name], i) => ({ value: 10 * style + i, name }))) },
+  { key: 'style', group: 'Hår', title: 'Huvudbonad med hår', values: buttons('style') },
   { key: 'hairLength', group: 'Hår', title: C.AVATAR_SHAPE.fields.hairLength.label, values: listed(HAIR_LENGTH_WORDS) }, // #2348
   { key: 'grey', group: 'Hår', title: 'Grått hår', values: listed(GREY_WORDS) }, // #3469
   { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
@@ -503,6 +505,7 @@ function choiceValue(p, key) {
   if (key === 'top') return get('uTop') >= 0 ? get('uTop') : get('topDigit');
   if (key === 'facial') return get('beardCut') === 1 ? 4 : get('beardCut') === 2 ? 5 : get('facial');
   // #2348: without a chosen build the web's slider shows the seed's (avatarBuildStep): the wire's old build, else the middle
+  if (key === 'haircut') return 10 * get('style') + get('haircut'); // #3482
   if (key === 'bodyBuild') return get('bodyBuild') >= 0 ? get('bodyBuild') : get('build') >= 0 && get('build') <= 2 ? rule.buildSeeded[get('build')] : rule.buildMid;
   return get(key);
 }
@@ -514,8 +517,8 @@ function setChoice(code, key, v) {
   const p = parse(code);
   let top = choiceValue(p, 'top'), tone = field(p, skinExtF);
   const clamp = (arr) => arr[Math.min(Math.max(v, 0), arr.length - 1)];
-  const name = key === 'skin' ? 'skinDigit' : key === 'top' ? 'topDigit' : key;
-  setField(p, name, key === 'skin' ? clamp(rule.skinNear) : key === 'top' ? clamp(rule.topDigit) : key === 'facial' ? clamp(rule.beardFacial) : v);
+  const name = key === 'skin' ? 'skinDigit' : key === 'top' ? 'topDigit' : key === 'haircut' ? 'style' : key;
+  setField(p, name, key === 'skin' ? clamp(rule.skinNear) : key === 'top' ? clamp(rule.topDigit) : key === 'facial' ? clamp(rule.beardFacial) : key === 'haircut' ? Math.floor(v / 10) : v);
   if (key === 'facial') setField(p, 'beardCut', clamp(rule.beardCut));
   if (key === 'top') top = v;
   if (key === 'skin') tone = Math.max(0, v - rule.skinOld + 1);
@@ -527,6 +530,7 @@ function setChoice(code, key, v) {
   // #2348: and the outer layer's mode only with an outer layer (config.js encodeAvatarLook: om = ow && outerMode === 1)
   if (!field(p, fieldOf.outer)) setField(p, 'outerMode', 0);
   if (key === 'style') setField(p, 'haircut', 0); // #3470: the digit's own style
+  if (key === 'haircut') setField(p, 'haircut', v % 10); // #3482
   return unrealEncode(p);
 }
 // The web's own setter for each choice (src/customizer.js's click handler), then its encoder.
@@ -536,6 +540,7 @@ function webSet(code, key, v) {
   else if (key === 'facial') C.setBeardChoice(lk, v);
   else if (key === 'brows') lk.brows = v === BROW_HAIR ? null : C.HAIR[v];
   else if (key in { top: 1, pants: 1, shoes: 1, hair: 1, eyes: 1 }) lk[key] = { top: C.TOPS, pants: C.PANTS, shoes: C.SHOES, hair: C.HAIR, eyes: C.EYES }[key][v];
+  else if (key === 'haircut') { lk.style = Math.floor(v / 10); lk.haircut = v % 10 || undefined; } // #3482, src/customizer.js
   else lk[key] = v;
   if (key === 'style') delete lk.haircut; // #3470
   return encode(lk);
@@ -578,7 +583,7 @@ function editorData() {
   const groups = [...tabs.matchAll(/\['([^']+)',\s*'([^']+)'\]/g)];
   const order = {
     body: ['height', 'gender', 'bodyBuild', 'skin'],
-    hair: ['style', 'hair', 'facial', 'hairLength', 'grey'],
+    hair: ['haircut', 'style', 'hair', 'facial', 'hairLength', 'grey'],
     face: ['face', 'eyes', 'eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck',
       'noseForm', 'noseSize', 'noseWidth', 'ears', 'brows', 'browThick', 'browY',
       'freckles', 'marks', 'blotch', 'age', 'skinSeed'],

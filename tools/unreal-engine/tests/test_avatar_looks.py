@@ -245,6 +245,19 @@ else:
         if lensed != ["M_LundenLookLens"]:
             failures.append(f"{code}: the lens sections wear {lensed}, want one M_LundenLookLens")
     u.log(f"LUNDEN_AVATAR_LOOKS_TEST lens: {lens_pieces} rim pieces with M_LundenLookLens")
+    # #3482: the grown hairstyles wear M_LundenHair, on the asset and as each figure's own instance
+    for p in PARTS["pieces"]:
+        if "hair" in p:
+            slot = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/Pieces/" + p["name"]).get_editor_property("materials")[0]
+            material = slot.get_editor_property("material_interface")
+            if not material or material.get_name() != "M_LundenHair":
+                failures.append(f"{p['name']} does not wear M_LundenHair")
+    for code, want in (("012340100", "SKM_LundenHair_short"), ("012341100q155", "SKM_LundenHair_over_ears"), ("012340100s9", None)):
+        look.call_method("ApplyLook", (code,))
+        worn = [(c.get_editor_property("skeletal_mesh_asset").get_name(), c.get_material(0).get_base_material().get_name())
+                for c in look.get_editor_property("HairComps")]
+        if worn != ([(want, "M_LundenHair")] if want else []):
+            failures.append(f"{code}: grown hair {worn}, want {want}")
     look_mat_m = u.EditorAssetLibrary.load_asset("/Game/Lunden/Avatar/Looks/M_LundenLook")
     if not u.MaterialEditingLibrary.get_material_property_input_node(look_mat_m, u.MaterialProperty.MP_METALLIC):
         failures.append("M_LundenLook has nothing on Metallic (#2348 the rings' metal)")

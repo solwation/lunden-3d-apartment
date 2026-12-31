@@ -53,10 +53,6 @@ const root = path.resolve(__dirname, '../../..');
       });
       return { categories, config: AVATAR_EDITOR };
     }, fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
-    // #3470: the web shows every hairstyle as a button of its own; Unreal offers the style digits' own and keeps the others.
-    const hair = web.categories.find(c => c.key === 'hair').fields, cuts = hair.shift(), style = hair[0];
-    assert.equal(cuts.key, 'haircut'); assert.equal(style.key, 'style');
-    style.values = [...cuts.values.filter(v => v % 10 === 0).map(v => v / 10), ...style.values].sort();
     // The goatee and the beard's own colour are kept in Unreal but not offered until its figures grow Foundry's beards (#3482).
     const whiskers = web.categories.find(c => c.key === 'hair').fields, facial = whiskers.find(f => f.key === 'facial');
     facial.values = facial.values.filter(v => v !== 6); whiskers.splice(whiskers.findIndex(f => f.key === 'beard'), 1);
