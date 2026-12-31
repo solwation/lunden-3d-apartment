@@ -59,7 +59,7 @@ import { initHudIcons, fitChoiceLabels, setIcon, setPressed, setMenuSwitch, setW
 import {SharedFish} from './sharedfishclient.js';
 import * as THREE from 'three';
 import { sessionStartLook, keepOlofFace, fixedLookFields, resetLook, nameGetsOlofLook } from './olofname.js';
-import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, isChildLook } from './config.js';
+import { POPCORN, FRIES, FISH, THING_SYNC, UNIT_TOP, SITE, COURTYARD, COLORS, LEVELS, DAY, START, PLAYER, JETPACK, DRAWING, STAIR, HOLD, LIFE, REMOTE, REST, DOOR_HEIGHT, TURBO, WEATHER, BREAK, CAR, KITCHEN, LAPTOP, NEST, AUTO_RELOAD, MIELE, CUPS, GARAGE, OLOF, CORE_A, CORE_B, CORE_C, PLAYROOM, BOULE, encodeAvatarLook, encodeAvatarWireLook, decodeAvatarLook, avatarBody, isChildLook } from './config.js';
 import { wetEnv } from './avatarweather.js';
 import { lampLight } from './avatarlight.js'; // #2039: the street lamps on the avatars
 import { AVATAR_LIGHT, SCOOTER } from './config.js';
@@ -133,6 +133,7 @@ import { onRoad, onWalk, onVehicle, samples as roadSamples } from './roads.js';
 import { onParkPath } from './riverpark.js';
 import { bindGroundAOShadow } from './groundao.js';
 import { Jetpack } from './jetpack.js';
+import { FlightCamera } from './flightcamera.js'; // #3475: the flight in the third person
 import { SpiderSuit } from './spidersuit.js';
 import { DayCycle } from './daycycle.js';
 import { Flare } from './flare.js';
@@ -3813,6 +3814,20 @@ function scooterChase() {
 }
 let scooterChaseOn = false;
 
+// #3475: the jetpack's flight is seen from behind; the camera is only moved while the picture is drawn. No wall, roof, ground or tree crown in it.
+const flightCamAt = new THREE.Vector3(), flightCamera = new FlightCamera((x, y, z) => {
+  const r = JETPACK.view.clear, g = player.groundAt(x, z, y);
+  if (!(g < y - r) || (world.roofs?.above(x, z, y - r) ?? Infinity) < y + r) return false;
+  for (const t of aoTrees) if (Math.abs(t.x - x) < t.r && Math.abs(t.z - z) < t.r && Math.hypot(t.x - x, t.y - y, t.z - z) < t.r * 0.9) return false;
+  return player.bikeClear(flightCamAt.set(x, y - PLAYER.stepUp - r, z), r);
+});
+function flightView(dt) {
+  const p = player.pos;
+  flightCamera.update(dt, camera.position, camera.rotation.y, camera.rotation.x, { flying: jetpack.flying, height: jetpack.flying ? p.y - player.groundAt(p.x, p.z, p.y) : 0,
+    calm: !!calmMotion?.matches, off: reactionCam.active || crash.active || fall.active || drawing.active || player.inPlayroom });
+  jetpack.seen = flightCamera.apply(camera) && flightCamera.figure; // (its own flames and glow belong to the first-person view)
+}
+
 function updateReactionCam(now) {
   if (!reactionCam.active) return;
   const age = (now - reactionCam.start) / 1000;
@@ -4363,6 +4378,7 @@ function frame(raw) {
   const viewDue = !viewHidden && !configureView.open && (!coveredPhone || (!reading && overlay.hidden)
     || f0 - lastViewDraw >= LOW_MEMORY.coveredFrameMs);
   shadowElapsed += dt;
+  flightView(dt); // #3475: from here to the drawing the camera may be behind the figure
   if (viewDue) { updateShadows(shadowElapsed); shadowElapsed = 0; }
   // one mirror image at a time, none at the lower quality levels. Heavy passes are spread over frames (#592): the
   // mirror keeps last frame's image in a frame that redraws the shadow map, and at level 2 draws every other frame.
@@ -4389,10 +4405,10 @@ function frame(raw) {
   if (!warm.blocksView) {
     if (viewDue && (testMode?.wantsFrame() ?? true)) {
       frameDiag.lastShadow = renderer.shadowMap.needsUpdate ? 1 : 0; // #1628: this frame's renderer.info totals include the shadow pass (crash heartbeat `gl3.sf`)
-      const camKids = scooterChaseOn || crash.active ? camera.children.filter((o) => o.visible) : null; // #2229: the chase view: no first-person hands / held things
+      const third = scooterChaseOn || crash.active || jetpack.seen, camKids = third || flightCamera.saved ? camera.children.filter((o) => o.visible) : null; // #2229: the chase view: no first-person hands / held things
       camKids?.forEach((o) => { o.visible = false; });
-      if (reactionCam.active || scooterChaseOn || crash.active) ghosts.showSelf(true);
-      else ghosts.showRestBody(rest, noSelfBody ? null : { reaction: false, swim: !!player.swim, riding: !!player.riding, flying: player.flying, climbing: !!player.climb, swinging: !!(player.swing || player.fling), falling: fall.active, gym: false });
+      if (reactionCam.active || third) ghosts.showSelf(true);
+      else ghosts.showRestBody(rest, noSelfBody || flightCamera.saved ? null : { reaction: false, swim: !!player.swim, riding: !!player.riding, flying: player.flying, climbing: !!player.climb, swinging: !!(player.swing || player.fling), falling: fall.active, gym: false });
       try { renderer.render(scene, camera); }
       finally { if (!reactionCam.active) ghosts.showSelf(false); camKids?.forEach((o) => { o.visible = true; }); } // #2080: no stale body in picking/menu/next view
       reportCapture.afterRender();
@@ -4409,6 +4425,7 @@ function frame(raw) {
       hideLoading(); // the full scene is now on the canvas; sliced uploads never show through the cover
     }
   }
+  flightCamera.restore(camera);
   const warmDone = warm.done, sceneReady = startupSceneReady, overlayHidden = overlay.hidden, docVisible = !document.hidden, portraitClear = !portraitCover.matches;
   const fpsActive = warmDone && sceneReady && overlayHidden && docVisible && portraitClear;
   const fpsWhyNot = !warmDone ? 'warmup' : !sceneReady ? 'startup' : !overlayHidden ? 'overlay' : !docVisible ? 'hidden' : !portraitClear ? 'portrait' : '';
@@ -4752,4 +4769,4 @@ const openPanel = () => !overlay.hidden ? 'menu' : !reading ? (lowMemory && port
   : viewing ? 'poster' : isAvatarCustomizerOpen() ? 'avatar' : cinema.open || computerHub.open || tvMedia.open ? 'video' : 'other';
 crashlog.attach({ renderer, bufferBytes, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
 // handle for tests/debugging (tools/touchtest.html, tools/perfcount.html)
-window.__app = { crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, configureView, showConfigure, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };
+window.__app = { flightCamera, crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, configureView, showConfigure, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };

@@ -587,6 +587,13 @@ src/jetpack.js         (#1250: `JETPACK.ceiling` 320 m *guess*, above the cloud 
                        indoors too (`putOn(true)`); out again it flies at once; F / waking after a fall (`fall.onWake`) send it home; keep.js
                        part `jetpack`; flames (rig on your back) + smoke (one Points) + #jet-glow + sfx.jetRoar; stats `flights`
                        (SCORE.first: the first take-off); `&jetpack` = on from the start (tools/jetpacktest.html)
+src/flightcamera.js    (#3475: the flight in the third person, `JETPACK.view`) `FlightCamera`: over `from` m up with the jetpack the picture
+                       slides `ease` s out to behind, right of and over the eye, turned so that the cross stays on what the eye looks at `aim` m
+                       ahead. main.js moves the camera only while drawing (`apply` / `restore` in frame()): aiming, movement and what
+                       the others see keep the eye. main.js `flightView` says where the camera may be (ground, roofs, walls, crowns);
+                       it comes nearer, and under `near` m the ordinary view is back. Reduced motion: no sliding. Our own figure
+                       (ghosts.showSelf, with the pack and flames the others see) shows meanwhile, without the first-person flames and glow
+                       (`jetpack.seen`). Test: `node --test src/flightcamera.test.mjs`
 src/spidersuit.js      the Spider-Man suit (#597, SPIDER, all values *guess*): our own drawing (red top with web lines + a small spider,
                        blue under it, no licensed artwork) folded in the second drawer of Walter & Kian's MALM (furniture.js names
                        that drawer box 'spidersuit-drawer'; its pick box only answers with the drawer open). E puts it on anywhere

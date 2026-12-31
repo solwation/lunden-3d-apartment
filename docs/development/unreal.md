@@ -7825,6 +7825,24 @@ Build order: `build_avatar_looks.py --mirror-only` before `build_yard_bicycle.py
 clear message without the mirror's class. Checks without Unreal: `python3 tools/unreal-engine/tests/ride_crash_test.py` (needs Node)
 and `dotnet test unreal/Launcher.Tests --filter "FullyQualifiedName~RideTests"`.
 
+## The flight seen from behind (#3475)
+
+The web's `src/flightcamera.js`, in `python/flight_view.py` on `BP_LundenMirror` (which owns our figure); the numbers are
+`JETPACK.view`, in `jetpack-contract.json` as `view`.
+
+- **Camera.** The player gets a second camera on a spring arm at the first flight. `FlightStep` eases the arm out and in and
+  switches between the player's two cameras; the engine's own camera collision keeps it out of walls and roofs. Under 1.2 m
+  of room the ordinary view is back. The reaction camera and the bicycle fall go first.
+- **Figure.** `FlightShown` shows the whole own body (`seen_from_outside`) in the flying pose. `jetpack_peers.py` `WearSelf` puts
+  the pack and the flames on it, the ninth pair after the eight for other players, and `BP_LundenJetpack.SelfSeen` turns the
+  first-person flames and glow off. The thing in the hand is hidden meanwhile.
+- **Aiming.** The web aims from the eye. Here many tools aim with the camera manager, so in the flight they aim from the camera
+  behind, along the same cross; their reach is up to 3.4 m shorter.
+- **Less motion.** `-LundenCalm` switches at once.
+
+Build order: `build_avatar_looks.py --mirror-only`, then `build_jetpack.py`. Check without Unreal:
+`python3 tools/unreal-engine/tests/flight_view_test.py` (needs Node).
+
 ## Roof picnic shared with the room (#2700)
 
 The web's roof picnic stands on Karpvägen 6–8's roof (`src/config.js` ROOF_PICNIC, `src/roofpicnic.js` RoofPicnic): a

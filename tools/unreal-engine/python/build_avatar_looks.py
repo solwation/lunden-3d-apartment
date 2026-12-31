@@ -54,6 +54,7 @@ import avatar_social  # noqa: E402  #2672: the greeter's wave
 import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
 import peer_held  # noqa: E402  #2348: what our own mirror figure holds
+import flight_view  # noqa: E402  #3475: our own figure in the jetpack's flight
 import ride_crash  # noqa: E402  #3486: our own figures' fall off a bicycle, with its camera
 import self_hit  # noqa: E402  #2348: our own figures' flinch when hit and the mirror image's saber cut
 import mirror_typing  # noqa: E402  #2348: the "Skriver…" bubble over our mirror image while we type
@@ -2360,8 +2361,8 @@ def build_first_person_rest(bp, avatar_cls):
 
 
 def seen_from_outside(fn):
-    """The reaction camera (#3210) or the fall off a bicycle (#3486): the whole own body shows, on our feet."""
-    return fn.any(fn.get("ReactCamOn"), fn.get("CrashOn"))
+    """The reaction camera (#3210), the fall off a bicycle (#3486) or the jetpack's flight (#3475): the whole own body shows, on our feet."""
+    return fn.any(fn.get("ReactCamOn"), fn.get("CrashOn"), fn.get("FlightShown"))
 
 
 def build_own_embrace(bp):
@@ -2453,14 +2454,14 @@ def build_mirror(looks):
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
                       "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
-    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS + ride_crash.MIRROR_FUNCTIONS + ("Say",))
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS + ride_crash.MIRROR_FUNCTIONS + flight_view.FUNCTIONS + ("Say",))
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
                    "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL, "SelfLastOuterWorn": BOOL,
                    # #3210: the reaction camera (src/main.js startReactionCam) and our whole body shown meanwhile
-                   "CrashOn": BOOL,  # #3486 (ride_crash.py)
+                   "CrashOn": BOOL, "FlightShown": BOOL,  # #3486 (ride_crash.py), #3475 (flight_view.py)
                    "ReactCam": BP.get_object_reference_type(u.CameraActor), "ReactCamOn": BOOL, "SelfAllShown": BOOL,
                    "LongSitSpots": INTS,
                    "Reflected": VECTOR,
@@ -2495,6 +2496,7 @@ def build_mirror(looks):
     self_hit.install(bp, MIRROR_CLASS, AVATAR_CLASS.rsplit(".", 1)[0], COMPONENT)  # #2348 (after install_mirror: SwingSw)
     mirror_typing.install(bp, MIRROR_CLASS, AVATAR_CLASS.rsplit(".", 1)[0])  # #2348
     ride_crash.mirror(bp)  # #3486: StartOwnCrash, CrashStep
+    flight_view.install(bp, MIRROR_CLASS + ":")  # #3475: FlightStep
     me = MIRROR_CLASS + ":"
 
     # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
@@ -2647,6 +2649,7 @@ def build_mirror(looks):
     fn.exec_call(me + peer_held.MIRROR_FUNCTION, Pitch=cam_pitch)  # #2348: the figure holds what we hold
     fn.exec_call(me + "WeaponStep")  # #2348: and its weapon's prop
     fn.exec_call(me + "CrashStep", Delta=fn.params["Delta"])  # #3486: thrown off a bicycle (after SelfHitStep, whose bend it replaces)
+    fn.exec_call(me + "FlightStep", Delta=fn.params["Delta"])  # #3475
     # #2904: which glass is in use (the web's one active Reflector); the glasses stream in, so look for missing ones once a second
     fn.exec_call(me + "ResolveWhenDue", Delta=fn.params["Delta"], Eye=loc)
     fn.exec_call(me + "PickMirror", Eye=loc, Forward=fn.f(M + "GetForwardVector", InRot=rot))
@@ -3204,6 +3207,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  peer_held.stamp_bytes(),  # #2348
                  self_hit.stamp_bytes(),  # #2348
                  ride_crash.stamp_bytes(),  # #3486
+                 flight_view.stamp_bytes(),  # #3475
                  mirror_typing.stamp_bytes(),  # #2348
                  avatar_social.PHONE_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348
                  avatar_social.REACH_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348

@@ -5340,6 +5340,10 @@ export const JETPACK = {
 // factor eases (smoothstep, no jerk) from 1 up to `climb` (× the climb cap), `speed` (× the flying speed) and down to `gravity`
 // (× g while the jetpack is worn); the thrust follows the climb factor so it can still get there. Capped above `full`.
 JETPACK.thin = { from: 10, full: 200, climb: 3, speed: 2.5, gravity: 0.6 };
+// The flight in the third person (#3475, src/flightcamera.js), all *guess*: the camera `back` m behind the eye along the look, `side` m to
+// the right and `up` m above, its cross on what the eye looks at `aim` m ahead; from `from` m over the ground, out and in over `ease` s.
+// Something in the way brings it nearer (looked for every `step` m with `clear` m of air round it); nearer than `near` m: the ordinary view.
+JETPACK.view = { back: 3.4, side: 0.9, up: 0.45, aim: 25, from: 0.6, ease: 0.6, near: 1.2, step: 0.5, clear: 0.25 };
 /** The thin-air factors at `h` m over the ground: { climb, speed, gravity } (all 1 near the ground). */
 export function jetThin(h) {
   const T = JETPACK.thin, t = Math.min(1, Math.max(0, (h - T.from) / (T.full - T.from))), e = t * t * (3 - 2 * t);

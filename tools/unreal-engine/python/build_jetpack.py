@@ -851,9 +851,10 @@ def build_functions(bp, C):
     p2.run(ME + "TakeOffKey")
     p2.run(ME + "Fly", DeltaSeconds=dt)
     p2.run(pp.class_path(WIDGET) + ":SetHeat", p2.get("Board"), Heat=p2.get("Heat"), Hot=num(p2, p2.get("Heat"), "Greater", J["heat"]["warn"]), Cut=p2.get("Cut"))
-    p2.run(pp.class_path(WIDGET) + ":SetGlow", p2.get("Board"), K=p2.get("K"))
+    p2.run(pp.class_path(WIDGET) + ":SetGlow", p2.get("Board"), K=p2.op("SelectFloat", A=0.0, B=p2.get("K"), bPickA=p2.get("SelfSeen")))
     merge(p2, idle)
     p2.run(ME + "UpdateFlames", DeltaSeconds=dt)
+    p2.run(ME + "WearSelf")  # #3475
     p2.run(ME + "Smoke", Delta=dt)
     p2.run(ME + "SaveJetpack")
     p2.run(ME + "SendState")

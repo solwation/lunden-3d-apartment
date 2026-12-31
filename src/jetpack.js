@@ -12,7 +12,7 @@
 // It is put on and stood down outdoors only (*guess*: nothing stood down inside a flat). In the garage (and Hus L's
 // stairwell, the portik) it is outdoors but gives no thrust under the ceiling ("Inte inomhus", #441). F sends it home to its hook, and
 // so does waking up after a bad fall (fall.onWake). Flames + smoke from the nozzles, an orange glow at the bottom of the
-// view and a roar (sfx.jetRoar) while it thrusts. Draw calls: the model (1), the hook (1), flames (1), smoke (1).
+// view and a roar (sfx.jetRoar) while it thrusts. In the air you see yourself from behind (#3475, flightcamera.js; `seen`). Draw calls: the model (1), the hook (1), flames (1), smoke (1).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { JETPACK as J } from './config.js';
@@ -272,14 +272,14 @@ export class Jetpack {
       this.rig.position.copy(p.pos);
       this.rig.rotation.set(0, this.camera.rotation.y, 0);
       this.rig.updateMatrixWorld(true);
-      this.flames.visible = this.k > 0.03;
-      if (this.flames.visible) this.flames.scale.set(1, this.k * (0.75 + Math.random() * 0.5), 1);
+      this.flames.visible = this.k > 0.03 && !this.seen;
+      if (this.k > 0.03) this.flames.scale.set(1, this.k * (0.75 + Math.random() * 0.5), 1);
       this.flameMat.opacity = 0.9 * Math.min(1, this.k * 1.5);
       if (on && !this.roar) this.roar = sfx.jetRoar();
       this.roar?.set(this.k);
       if (this.roar && this.k < 0.02 && !on) { this.roar.stop(); this.roar = null; }
       const { el, glow } = this.hud;
-      if (glow) glow.style.opacity = (this.k * 0.85).toFixed(2);
+      if (glow) glow.style.opacity = this.seen ? 0 : (this.k * 0.85).toFixed(2);
       if (el) {
         el.querySelector('i').style.width = `${Math.round(this.heat * 100)}%`;
         el.classList.toggle('hot', this.heat > J.heat.warn);

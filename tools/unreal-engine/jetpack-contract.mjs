@@ -31,7 +31,7 @@ const TRANSCRIBED = {
   landing: hash(body(player, '    if (this.fall && this.pos.y <= g) {', '    if (this.fling &&')),
   words: hash(body(main, 'jetpack.onIndoors = ', 'fall.onWake.push(() => jetpack.goHome());')),
 };
-const SOURCES = ['src/jetpack.js', 'tools/unreal-engine/jetpack-contract.mjs'];
+const SOURCES = ['src/jetpack.js', 'src/flightcamera.js', 'tools/unreal-engine/jetpack-contract.mjs'];
 const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 const G = 9.8; // player.js GRAVITY
 if (!player.includes(`const GRAVITY = ${G};`)) throw new Error('player.js GRAVITY changed');
@@ -118,6 +118,8 @@ const contract = {
     heat: JETPACK.heat, thin: { ...JETPACK.thin, from: JETPACK.thin.from * 100, full: JETPACK.thin.full * 100 },
     headroom: PLAYER.headroom * 100,
   },
+  // #3475: the flight seen from behind (src/flightcamera.js; python/flight_view.py), cm and s
+  view: Object.fromEntries(Object.entries(JETPACK.view).map(([k, v]) => [k, k === 'ease' ? v : r4(v * 100)])),
   // the hook's three bars, the home pose (its back plate against the wall), the sign and the pick (Unreal cm, yaw in degrees)
   hook: {
     bars: [[H.x + s * 0.0075, hy, H.z, 0.015, 0.12, 0.09], [H.x + s * 0.035, hy - 0.02, H.z, 0.07, 0.018, 0.018], [H.x + s * 0.07, hy, H.z, 0.018, 0.045, 0.018]]

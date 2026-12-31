@@ -16,6 +16,7 @@ import unreal as u
 import build_network as net
 import player_parts as pp
 import river_fishing_input as inputs
+from ride_crash import AVATAR, LOOK, MIRROR
 from build_network_peers import local_value
 from build_stats import lget, local, lset
 
@@ -23,13 +24,14 @@ PEERS = pp.class_path(net.PEERS)
 NET = pp.class_path(net.COMPONENT)
 MAP, A, K = "BlueprintMapLibrary:", "KismetArrayLibrary:", "KismetSystemLibrary:"
 SLOTS = 8  # packs drawn at once (*guess*: more wearers than this in one room are not expected)
-FUNCTIONS = ("SendState", "DrawPeers", "NearerJets")
+OWN = SLOTS  # #3475: the pack after the others' is on our own figure while the flight is seen from behind
+FUNCTIONS = ("SendState", "DrawPeers", "NearerJets", "WearSelf")
 ATTENUATION = "/Game/Lunden/Generated/Jetpack/Audio/ATT_LundenPeerJet"
 SCENE = pp.BP.get_object_reference_type(u.SceneComponent.static_class())
 ACTORS = pp.array(pp.BP.get_object_reference_type(u.Actor.static_class()))
 VARIABLES = {"PeerPacks": ACTORS, "PeerFlames": ACTORS, "PeerOn": pp.array(SCENE), "PeerDist": pp.array(pp.REAL),
              "PeerJetT": pp.array(pp.REAL), "PeerShown": pp.INT, "PeerBursts": pp.INT, "PeerGain": pp.REAL,
-             "PeerJetAttenuation": pp.BP.get_object_reference_type(u.SoundAttenuation), "LastJp": pp.INT}
+             "PeerJetAttenuation": pp.BP.get_object_reference_type(u.SoundAttenuation), "LastJp": pp.INT, "SelfSeen": pp.BOOL}
 
 
 def web_values(repo):
@@ -72,6 +74,17 @@ def _side(g, y):
     return g.fork(pp.out(seq, "then_0"), g.y + y)
 
 
+def _wear(g, actors, figure, W):
+    """The pack and its flames on the figure's back, where the web's ghostJetpack has them."""
+    for actor in actors:
+        g.run("Actor:K2_AttachToComponent", actor, Parent=figure, SocketName="torso", LocationRule="SnapToTarget",
+              RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
+        g.run("Actor:K2_SetActorRelativeLocation", actor, NewRelativeLocation=g.op("MakeVector", X=W["at"][0], Y=W["at"][1], Z=W["at"][2]),
+              bSweep=False, bTeleport=True)
+        g.run("Actor:K2_SetActorRelativeRotation", actor, NewRelativeRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=180), bSweep=False, bTeleport=True)
+        g.run("Actor:SetActorRelativeScale3D", actor, NewRelativeScale=g.op("MakeVector", X=W["scale"], Y=W["scale"], Z=W["scale"]))
+
+
 def build(bp, me, repo, worn):
     W = web_values(repo)
 
@@ -95,6 +108,34 @@ def build(bp, me, repo, worn):
     lset(g, "N", g.op("Add_IntInt", A=lget(g, "N"), B=1))
     end = g.fork(done, g.y + 400)
     end.ret(Count=lget(end, "N"))
+
+    # WearSelf(): #3475 the flight seen from behind (flight_view.py FlightShown): the pack on our own figure, as DrawPeers
+    # does the others'; the flames and the glow of the first-person view go meanwhile (SelfSeen)
+    mirror_class = u.load_class(None, pp.class_path(MIRROR))
+    if not mirror_class:
+        raise RuntimeError("Build BP_LundenMirror (build_avatar_looks.py) before the jetpack")
+    g, _ = pp.function(bp, "WearSelf")
+    pack, flame = g.item(g.get("PeerPacks"), OWN), g.item(g.get("PeerFlames"), OWN)
+    was = g.get("SelfSeen")
+    g.branch(g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=g.get("State"), B=worn), B=was))
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MIRROR))
+    g.branch(inputs.valid(g, found))
+    mirror = g.cast(found, ["CastToActor"], u.Actor.static_class(), mirror_class)
+    g.set("SelfSeen", g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.get("State"), B=worn), B=g.get("FlightShown", pp.class_path(MIRROR), mirror)))
+    thrusting = g.op("Greater_DoubleDouble", A=g.get("K"), B=.03)
+    seen = lambda: g.get("SelfSeen")  # noqa: E731
+    g.run("Actor:SetActorHiddenInGame", pack, bNewHidden=g.op("Not_PreBool", A=seen()))
+    g.run("Actor:SetActorHiddenInGame", flame, bNewHidden=g.op("Not_PreBool", A=g.op("BooleanAND", A=seen(), B=thrusting)))
+    g.branch(seen())
+    g.run("Actor:SetActorHiddenInGame", g.get("Flames"), bNewHidden=True)
+    body = g.get("FirstPersonRest", pp.class_path(MIRROR), mirror)
+    g.branch(inputs.valid(g, body))
+    look = g.get("Look", pp.class_path(AVATAR), body)
+    g.branch(inputs.valid(g, look))
+    figure = g.get("Figure", pp.class_path(LOOK), look)
+    g.branch(g.op("BooleanAND", A=inputs.valid(g, figure), B=g.op("NotEqual_ObjectObject", A=figure, B=g.item(g.get("PeerOn"), OWN))))
+    _put(g, "PeerOn", OWN, figure)
+    _wear(g, (pack, flame), figure, W)
 
     # DrawPeers(Delta)
     g, p = pp.function(bp, "DrawPeers", [("Delta", pp.REAL)])
@@ -121,13 +162,7 @@ def build(bp, me, repo, worn):
     moved = _side(g, 500)
     moved.branch(moved.op("NotEqual_ObjectObject", A=figure, B=moved.item(moved.get("PeerOn"), i)))
     _put(moved, "PeerOn", i, figure)
-    for actor in (pack, flame):
-        moved.run("Actor:K2_AttachToComponent", actor, Parent=figure, SocketName="torso", LocationRule="SnapToTarget",
-                  RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
-        moved.run("Actor:K2_SetActorRelativeLocation", actor, NewRelativeLocation=moved.op("MakeVector", X=W["at"][0], Y=W["at"][1], Z=W["at"][2]),
-                  bSweep=False, bTeleport=True)
-        moved.run("Actor:K2_SetActorRelativeRotation", actor, NewRelativeRotation=moved.op("MakeRotator", Roll=0, Pitch=0, Yaw=180), bSweep=False, bTeleport=True)
-        moved.run("Actor:SetActorRelativeScale3D", actor, NewRelativeScale=moved.op("MakeVector", X=W["scale"], Y=W["scale"], Z=W["scale"]))
+    _wear(moved, (pack, flame), figure, W)
     thrusting = g.op("EqualEqual_IntInt", A=kind, B=2)
     g.run("Actor:SetActorHiddenInGame", pack, bNewHidden=False)
     g.run("Actor:SetActorHiddenInGame", flame, bNewHidden=g.op("Not_PreBool", A=thrusting))
@@ -160,7 +195,7 @@ def place(mesh_actor, pack_mesh, flame_mesh, far, opacity):
     """The hidden packs and flames; returns the controller's values. (The flames' material takes its opacity from the
     primitive data that UpdateFlames sets on our own: ghostJetpack's is constant.)"""
     packs, flames = [], []
-    for i in range(SLOTS):
+    for i in range(SLOTS + 1):
         for mesh, label, role, into in ((pack_mesh, "Jetpack på en annan spelare", "jetpack:peer", packs),
                                         (flame_mesh, "Jetpacklågor på en annan spelare", "jetpack:peer-flames", flames)):
             a = mesh_actor(mesh, (far.x, far.y, far.z), u.Rotator(0, 0, 0), f"{label} {i + 1}", role)
@@ -169,5 +204,5 @@ def place(mesh_actor, pack_mesh, flame_mesh, far, opacity):
             if into is flames:
                 a.static_mesh_component.set_default_custom_primitive_data_float(0, opacity)
             into.append(a)
-    return {"PeerPacks": packs, "PeerFlames": flames, "PeerOn": [None] * SLOTS, "PeerDist": [1e9] * SLOTS, "PeerJetT": [0.0] * SLOTS,
+    return {"PeerPacks": packs, "PeerFlames": flames, "PeerOn": [None] * (SLOTS + 1), "PeerDist": [1e9] * SLOTS, "PeerJetT": [0.0] * SLOTS,
             "PeerJetAttenuation": attenuation()}
