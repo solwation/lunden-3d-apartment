@@ -270,6 +270,14 @@ Linux players use the web version (user, 2026-12-29, #3420). Supersede older Lin
 Unreal instructions in open issues, including release checks and platform carry-forward.
 Keep WSL and Ubuntu available as hosts for development and CI.
 
+**Regular releases are on hold (user, 2026-12-31, #3464).** Make no regular Windows release until the
+remaining Unreal work is in: the collectors #3095, #3096 and #3097 are closed. #3440 (waits for Foundry)
+and #2379 (waits for Unreal 5.9) do not hold the release. While any of the three is open, no daily
+release is due, no release issue is created or started for it, and the hold is no blocker to work
+around. Only a verified critical bug in the installed release, such as a game that does not start or
+loses saved data, gets its own release. When all three are closed, one Windows release is due at once.
+Then remove this paragraph and its line in CLAUDE.md, and the daily cadence below applies again.
+
 Batch verified, unreleased Unreal changes on `main` for a regular Windows release
 roughly once a day after the last stable promotion (#2657, user direction 2026-12-04).
 Publish when the daily update is due and a verified candidate is available.
