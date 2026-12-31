@@ -50,6 +50,7 @@ import score_total  # #3252: the score total
 import football_credits  # #2876: per-profile football goal credits from the shared room
 import gym_pump  # #3011: the outdoor gym's arm pump
 import place_visits  # #2876: the rooms and roofs visited
+import account_sync  # #3483: the shared account
 from build_drawings import ensure_asset, save
 
 ROOT = "/Game/Lunden/Stats"
@@ -87,7 +88,7 @@ METHODS = ("PartsOf", "Shower", "Slot", "LoadStats", "Today", "LevelOf", "Bump",
            "Home", "Walk", "Watch", "Track", "Flush", "ApplyBump", "RecordBest", "AddVacuumArea", "FlushVacuum", "AddCycleTravel", "FlushCycle",
            "AddSwimTravel", "FlushSwim", "AddDiveTime", "FlushDiveTime", "AddScooterTravel", "FlushScooter",
            "StartListener", "SyncBoards", "RequestSync", "PollSync", "TakeMedals", "CatFound", "SecretFound") + \
-    medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS + place_visits.METHODS
+    medal_pop.METHODS + score_total.METHODS + football_credits.METHODS + gym_pump.METHODS + place_visits.METHODS + account_sync.METHODS
 INK = u.LinearColor(.05, .09, .12, 1)
 SEP = "  ·  "
 MEDAL_POINTS = "medalPoints"  # #3160: src/stats.js counter of the medal bonus (SCORE.each.medalPoints)
@@ -266,6 +267,8 @@ def component_functions(bp, save_class, contract):
     g.branch(g.op("GreaterEqual_IntInt", A=p["Value"], B=g.item(g.get("MedalThresholds"), at)))
     lset(g, "Reached", g.op("Add_IntInt", A=level, B=1))
 
+    account_sync.values(bp, types.SimpleNamespace(**globals()), save_class)  # #3483
+
     g, p = pp.function(bp, "ApplyBump", [("Key", pp.STRING), ("Amount", pp.INT), ("Stats", ref)])
     g.branch(g.op("Greater_IntInt", A=p["Amount"], B=0))
     local(g, "Total", pp.INT, "0")
@@ -275,7 +278,8 @@ def component_functions(bp, save_class, contract):
     counter, index, _ = g.loop(g.get("MedalCounters"))
     g.branch(g.pure(S + "EqualEqual_StrStr", A=counter, B=p["Key"]))
     medal = g.item(g.get("MedalIds"), index)
-    reached = g.pure(ME + "LevelOf", result="Level", Index=index, Value=lget(g, "Total"))
+    reached = g.pure(ME + "LevelOf", result="Level", Index=index,
+                     Value=g.pure(ME + "AccountValue", result="Value", Key=p["Key"], Own=lget(g, "Total")))  # #3483: reached together
     have = found(g, g.get("MedalLevels", sg, p["Stats"]), medal)
     g.branch(g.op("Greater_IntInt", A=reached, B=have))
     # #3160: src/medals.js evaluate pays bonusFor(l) for every level from have + 1 to reached through stats.medalPoints
@@ -438,6 +442,7 @@ def component_functions(bp, save_class, contract):
     g, _ = pp.function(bp, "Describe", outputs=[("Rows", pp.STRING), ("Medals", pp.STRING), ("Count", pp.STRING)])
     local(g, "Stats", ref)
     lset(g, "Stats", pp.out(g.node_of(ME + "LoadStats"), "Stats"))
+    g.run(ME + "WithAccount", Stats=lget(g, "Stats"))  # #3483: this copy is only read
     for key in ("RowText", "MedalText"):
         local(g, key, pp.STRING, "")
     local(g, "Got", pp.INT, "0")
@@ -856,6 +861,7 @@ def component_lifecycle(bp):
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "StartListener")
     g.set("StartedAs", pp.out(g.node_of(store.SAVE_LIBRARY + "GetPlayerId"), "PlayerId"))  # #2877 (EndPlay)
+    g.run(ME + "StartAccount")  # #3483
     g.run(SYS + "K2_SetTimer", FunctionName="Flush", Time=FLUSH_SECONDS, bLooping=True)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 800)
     g.run(ME + "Track", Delta=pp.out(tick, "DeltaSeconds"))
@@ -865,6 +871,7 @@ def component_lifecycle(bp):
     g.run(ME + "SyncFootballCredits")  # #2876
     g.run(ME + "SyncBoards")
     g.run(ME + "PollSync")
+    g.run(ME + "TickAccount")  # #3483
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 400)
     # #2877: as the game quits, the last counters into the slot and a last sync (src/boards.js sends them with sendBeacon
     # on pagehide; the launcher posts it after the game exits). Only while the player who started is still the active
@@ -875,6 +882,7 @@ def component_lifecycle(bp):
     later = g.fork(g.branch(quitting), 300)
     g.run(ME + "Flush")
     g.run(ME + "RequestSync")
+    g.run(ME + "TellAccount")  # #3483
     for path in (g, later):
         actor = path.get("Listener")
         path.branch(path.pure(SYS + "IsValid", Object=actor))
@@ -914,6 +922,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     football_credits.variables(bp)  # #2876
     gym_pump.variables(bp)  # #3011
     place_visits.variables(bp)  # #2876
+    account_sync.variables(bp)  # #3483
     component_functions(bp, save_class, contract)
     score_total.functions(bp, types.SimpleNamespace(**globals()), save_class)
     medal_pop.tick_function(bp)  # (after Grouped, for its "+n poäng")
@@ -922,6 +931,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
     football_credits.functions(bp, types.SimpleNamespace(**globals()), save_class)
     gym_pump.functions(bp, types.SimpleNamespace(**globals()), save_class)
     place_visits.functions(bp, types.SimpleNamespace(**globals()), save_class)
+    account_sync.functions(bp, types.SimpleNamespace(**globals()))  # #3483
     if pp.ASSETS.does_asset_exist(LISTENER):
         component_lifecycle(bp)
     pp.compiled(bp)
@@ -957,7 +967,7 @@ def build_component(save_class, contract, ids, moves, swings, score, score_widge
                        ("HitchSlack", HITCH_SLACK),
                        *moves.items(), ("SwingSeats", swings), ("LastLevel", -1), ("LastSpot", -1),
                        ("Months", contract["months"]), ("CounterOf", ids),
-                       ("BoardCounters", contract["boardCounters"]), ("BoardsNext", BOARDS_FIRST)):
+                       ("BoardCounters", contract["boardCounters"]), ("AccountBest", contract["boardBest"]), ("BoardsNext", BOARDS_FIRST)):
         defaults.set_editor_property(key, value)
     table = ensure_asset(TABLE, u.StringTable, u.StringTableFactory())
     save(table)
@@ -1121,7 +1131,7 @@ def main(argv):
     m = json.loads(path.read_text(encoding="utf-8"))
     ids = counter_of(m)
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    if contract["formatVersion"] != 2 or "boardCounters" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] or len(m.get("bonuses", [])) != contract["maxLevel"] for m in contract["medals"]):
+    if contract["formatVersion"] != 2 or "boardBest" not in contract or any(len(m["thresholds"]) != contract["maxLevel"] or len(m.get("bonuses", [])) != contract["maxLevel"] for m in contract["medals"]):
         raise RuntimeError("Invalid stats contract")
     moves, swings = movement_of(m, contract), swings_of(m)
     visits = place_visits.data(m, contract)  # #2876
@@ -1130,7 +1140,7 @@ def main(argv):
         raise RuntimeError("Invalid score contract (run score-contract.mjs)")
     digest = hashlib.sha256(json.dumps({"ids": ids, "contract": contract, "moves": moves, "swings": swings, "score": score, "visits": visits}, sort_keys=True).encode())
     digest.update(json.dumps(gym_pump.constants(), sort_keys=True).encode())  # #3011: src/config.js GYM_PUMP
-    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py", "gym_pump.py", "place_visits.py"):
+    for name in ("build_stats.py", "bestiary_store.py", "medal_pop.py", "score_total.py", "football_credits.py", "gym_pump.py", "place_visits.py", "account_sync.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").replace("\r\n", "\n").encode())
     stamp = digest.hexdigest()
     paths = (SAVE, COMPONENT, LISTENER, WIDGET, medal_pop.POP, score_total.WIDGET)
@@ -1142,7 +1152,7 @@ def main(argv):
     elif "--check" in argv:
         raise RuntimeError(f"Rebuild the statistics (stored {stored[:16]}, want {stamp[:16]})")
     else:
-        for p in (INTERACTION, SHARED, STEP, REST):
+        for p in (INTERACTION, SHARED, STEP, REST, account_sync.SAVER):
             if not pp.ASSETS.does_asset_exist(p):
                 raise RuntimeError("Missing statistics dependency " + p)
         save_class = create_save()

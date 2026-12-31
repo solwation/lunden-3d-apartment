@@ -294,6 +294,8 @@ const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 1
 // #2877: the counters src/boards.js uploads to /boards (boardCounters: COUNTERS keys with a value above zero); the Worker
 // derives each player's medal levels from them and answers with the levels it keeps (src/medals.js mergeServer)
 const boardCounters = Object.keys(COUNTERS);
+// #3483: the counters that keep a best value: an account takes the highest instead of the sum (src/stats.js BEST)
+const boardBest = boardCounters.filter(k => COUNTERS[k].best);
 
 // #2876: src/cat.js buttFacing: the X behind a standing cat with its tail up (m at size 1, from its origin: `back`
 // behind, `up` above), seen within `dist` m and `cone` degrees of straight behind; `tailSeconds`: tailU reaches 0.8
@@ -305,7 +307,7 @@ const catButt = { dist: CAT_TAIL_UP.dist, cone: CAT_TAIL_UP.cone, tailSeconds: 0
   up: Math.round((+ROOT[1] + +BUTT[1]) * 1e4) / 1e4, back: -Math.round((+ROOT[2] + +BUTT[2]) * 1e4) / 1e4 };
 if (main.includes("bump('cooked'")) throw new Error("src/main.js now counts `cooked`: port it to the oven and grill");
 
-const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters, visits };
+const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters, boardBest, visits };
 const output = new URL('./stats-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

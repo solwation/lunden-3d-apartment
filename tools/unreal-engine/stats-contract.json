@@ -1,11 +1,11 @@
 {
   "formatVersion": 2,
   "sources": {
-    "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
-    "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
-    "src/boardcatalog.js": "947f4a4879d80e540d5a364ebd88e23b31a4843c07af4645d65dfa14b71f96ce",
+    "src/medalcatalog.js": "364a086072c44f0ee24de6a03d44b8519165ac13ec5c44eb65cc94c81fb883c8",
+    "src/stats.js": "2a01e47d5e09b1d187b5b70cf4b602dd2d746be02e22a0ffab4c53e047dc74e2",
+    "src/boardcatalog.js": "d7371725f76903222b52c1cba00c25e7d29c733e9625cc4e647257d2117e8757",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
-    "tools/unreal-engine/stats-contract.mjs": "4b941ebbb9b3847d7d0578e587ea34bd2d4fd28368dacfb522dfa0218af710b6",
+    "tools/unreal-engine/stats-contract.mjs": "90b0c499762fa4be94a72a587fb701e225116b4b8d0f2069503964c4f297f910",
     "tools/unreal-engine/room-sound.json": "4b0aa09061835b58c517c6ea24be03c80d5ad2ddfa143560d9995a8605829ef9"
   },
   "maxLevel": 10,
@@ -2061,6 +2061,10 @@
     "scooterJumpCm",
     "scooterTopKmh",
     "scooterTunes"
+  ],
+  "boardBest": [
+    "scooterJumpCm",
+    "scooterTopKmh"
   ],
   "visits": {
     "roomTotal": 33,

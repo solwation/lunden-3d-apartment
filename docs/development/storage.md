@@ -1973,6 +1973,8 @@ rows with the same name therefore became one account by themselves, nothing is c
 - **No password:** whoever types the name gets the look, place and points. Store nothing private in the record. The start
   screen and the privacy page say so.
 - "Nollställ statistiken" clears this browser's own numbers only.
+- **The Unreal game** is one more row of the account (#3483): `unreal/Launcher/AccountBridge.cs` follows the same rules. See
+  [the shared account](unreal.md) under the statistics there.
 
 New shared files the Worker imports must be in `.github/workflows/cloud.yml` `paths` (`cloudflare/deploypaths.test.mjs`).
 Tests: `node --test cloudflare/accounts.test.mjs`, `node src/account.test.mjs` (the page's code against the Worker's, in seconds) and

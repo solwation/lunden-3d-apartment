@@ -3223,12 +3223,28 @@ The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/st
   as `src/medals.js` shows it), or `unavailable`. `PollSync` reads it (8 s at most) and `TakeMedals` merges it as
   `mergeServer`: a known medal's level only rises, with the server's day, and the slot is written. A reinstalled game
   gets its levels back on the first sync. The Unreal player id is its own board row: the web's `lunden.playerId` is a
-  different identity, so web and Windows progress are separate rows, as two devices on the web are.
+  different identity, so web and Windows progress are separate rows, as two devices on the web are. The rows of one
+  name are added up as they are read (the shared account below).
   As the game quits (EndPlay while the player who started is still active, so not on a player switch) the component
   flushes and writes a last `sync-<guid>.csv`, the web's `sendBeacon` on `pagehide`; the launcher's
   `BoardsBridge.DisposeAsync`, which runs after the game has exited, still posts it (6 s at most).
   `RemovePlayer` (`build_save.py` `REMOVE_SLOTS`) deletes the removed player's `LundenStats-<id>`, `LundenTasks-<id>`,
   `LundenKlossar-<id>` and `LundenArcade-<id>` slots (#2877; the web keeps its game best for the device, Unreal per player).
+- **The shared account (#3483, `account_sync.py`; the web's [Accounts](storage.md#accounts-one-per-player-name-3477)).** With the
+  launcher's `-LundenAccountBridge=<dir>` the component writes `state-<guid>.csv` at BeginPlay, every 5 s and as the game
+  quits: visit, player id, name, saved look, whether its face was chosen, shown look, own score and the last place on the
+  ground. The launcher's `AccountBridge` talks to `POST /account` and `/scores` and answers `account-<visit>.csv` with the
+  sum of the account's *other* rows, and a look and a place when they are new.
+  - *Points and counters* are held in memory (`AccountScore`, `AccountCounters`) and never saved or sent: `TotalScore` and
+    the statistics show own + others (a best counter the higher, `boardBest` in the contract), `OwnScore` is what goes
+    up. Medal levels are reached on the sum. Offline the launcher gives the last known sum (`Accounts/<player id>.json`).
+  - *Look and place* are taken once, by a new visit (the game started, another player chosen, or the first name typed),
+    when the answer comes within 4 s and the player has neither moved 50 cm nor changed the look. A map that starts
+    again for the same player is not a new visit. `TakeAccountLook` (BFL_LundenSave) and `TakePlace` (BPC_LundenSave)
+    write them into the player's slot; `RestorePlace` then finds the nearest free spot, as for any saved place.
+  - *Sent:* a changed look at the next state, the place at most once a minute after 1.5 m and when the game ends.
+  Tests: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~AccountBridge` (the launcher against the local Worker)
+  and `tests/test_account.py` (the game, with the test as the launcher; needs the editor, first run listed in #3466).
 - **The spinning medal (#2877, `medal_pop.py`).** A level that `Bump` reaches while playing goes into a queue
   (`QueuePop`, at most 6). `TickPop` shows the next one when the game is not paused and no cursor shows (no menu or window,
   as the web's `canShow`), as `WBP_LundenMedalPop`, the web's `#medal-pop`: a dark rounded box in the middle with a gold

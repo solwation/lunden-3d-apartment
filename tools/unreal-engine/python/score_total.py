@@ -10,7 +10,8 @@ for a fixture).
   TaskScore() -> Points      #2343: rawScore's daily tasks, from the active player's SG_LundenTasks (build_tasks.py, slot
                              LundenTasks-<id>): per task in Counts (the paid completions, taskCounts) SCORE.tasks first +
                              (count - 1) x again, plus BonusPoints (stats.taskBonusPoints, the whole-set day bonus).
-  TotalScore() -> Total      floor(max(0, raw - penaltyPoints)), the active player's slot.
+  OwnScore() -> Score        floor(max(0, raw - penaltyPoints)), the active player's slot.
+  TotalScore() -> Total      the same with AccountScore, the account's other points (#3483).
   BumpThing(Key, Id)         bump(key, 1, id): the counter, and `things.<key>` + 1 the first time `seen.<key>.<Id>` is met.
   Penalize(Key) -> Take      penalize(key): `penalties.<key>` + 1, and SCORE.penalties[key] taken from the score only as far
                              as it reaches (`penaltyPoints`), shown as "−n <words>" for 2.6 s.
@@ -27,7 +28,7 @@ NERF_SAVE = "/Game/Lunden/Nerf/SG_LundenNerfTarget"
 TASKS_SAVE = "/Game/Lunden/Tasks/SG_LundenTasks"  # #2343 (build_tasks.py; its slot is TASKS_PREFIX + the player id)
 TASKS_PREFIX = "LundenTasks-"
 WIDGET = "/Game/Lunden/Stats/WBP_LundenScore"
-METHODS = ("TaskScore", "RawScore", "TotalScore", "CreditDaily", "BumpThing", "Penalize", "ShowScore", "TickScore")
+METHODS = ("TaskScore", "RawScore", "OwnScore", "TotalScore", "CreditDaily", "BumpThing", "Penalize", "ShowScore", "TickScore")
 UMG = "/Script/UMG."
 # (top left as the web's #score; under the FPS line and the shared room's chat line, build_ui.py / shared_chat_widget.py)
 PLACE = (16, 96)
@@ -196,13 +197,17 @@ def functions(bp, bs, save_class):
                     u.SaveGame.static_class(), nerf_save)
     g.ret(Raw=g.op("Add_DoubleDouble", A=lget(g, "Sum"), B=g.get("TargetScore", pp.class_path(NERF_SAVE), target)))
 
-    # TotalScore() -> Total
-    g, _ = pp.function(bp, "TotalScore", outputs=[("Total", pp.INT)])
-    local(g, "Stats", ref)
-    lset(g, "Stats", pp.out(g.node_of(me + "LoadStats"), "Stats"))
-    raw = g.pure(me + "RawScore", result="Raw", Stats=lget(g, "Stats"))
-    taken = real(g, found(g, g.get("Counters", sg, lget(g, "Stats")), "penaltyPoints"))
-    g.ret(Total=g.op("FFloor", A=g.op("Add_DoubleDouble", A=g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=raw, B=taken)), B=1e-9)))
+    # OwnScore() -> Score: src/stats.js ownScore, what the launcher sends. TotalScore() -> Total: with the points of the
+    # account's other browsers and games (#3483, account_sync.py), what is shown
+    for name, output in (("OwnScore", "Score"), ("TotalScore", "Total")):
+        g, _ = pp.function(bp, name, outputs=[(output, pp.INT)])
+        local(g, "Stats", ref)
+        lset(g, "Stats", pp.out(g.node_of(me + "LoadStats"), "Stats"))
+        score = g.pure(me + "RawScore", result="Raw", Stats=lget(g, "Stats"))
+        if name == "TotalScore":
+            score = g.op("Add_DoubleDouble", A=score, B=real(g, g.get("AccountScore")))
+        taken = real(g, found(g, g.get("Counters", sg, lget(g, "Stats")), "penaltyPoints"))
+        g.ret(**{output: g.op("FFloor", A=g.op("Add_DoubleDouble", A=g.op("FMax", A=0, B=g.op("Subtract_DoubleDouble", A=score, B=taken)), B=1e-9))})
 
     # BumpThing(Key, Id): src/stats.js bump(key, 1, id)'s seen[key][id]
     g, p = pp.function(bp, "BumpThing", [("Key", pp.STRING), ("Id", pp.STRING)])

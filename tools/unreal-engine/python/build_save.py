@@ -26,6 +26,8 @@ Assets (one owner, #2288):
                           on BPC_LundenSave); Only an explicit regular face overrides the seasonal portrait.
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
                           ResetHome() -> Success        #2625: the active player's home back to the start (RESET_KEEP)
+                          AccountLook() / TakeAccountLook(Code, Chosen): #3483, the saved look and whether its face was
+                          chosen, for and from the shared account (account_sync.py)
                           CurrentVersion(), SlotName()  pure constants
   Save/BPC_LundenSave   ActorComponent on BP_LundenPlayerController (tools/unreal-engine/player-extensions.json):
                         BeginPlay puts the possessed pawn back at the saved place and facing when the save was made on
@@ -64,6 +66,7 @@ SLOT = "LundenSave"
 USER = 0
 VERSION = 3  # 0: frozen fixture; 1: PlayerId; 2: home and hand; 3: inventory
 SAVE_INTERVAL = 2.0  # seconds; src/main.js writes the F5 place record (src/resume.js saveSession) every ~2 s
+FEET_CLEARANCE = 3.0  # cm between the capsule and the floor under the account's feet (build_player.py measured 1.9-2.4)
 RETRY = 0.05  # seconds between attempts to find the possessed pawn at start
 
 ASSETS = u.EditorAssetLibrary
@@ -91,7 +94,7 @@ SAVE_VARIABLES = {
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode", "WriteMirrorLook", "OlofDefault", "KeepOlofFace",
-                     "LookNameHash", "NextLookSeed", "NewPlayerLook",
+                     "LookNameHash", "NextLookSeed", "NewPlayerLook", "AccountLook", "TakeAccountLook",
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
                      "RemoveBestiary", "RemovePlayer", "RenameInRegistry", "ResetHome")
 # #2625: what "Återställ hemmet" keeps of the active player's save (src/config.js RESET_KEEP: lunden.name, lunden.playerId,
@@ -108,7 +111,7 @@ REMOVE_SLOTS = ("LundenStats-", "LundenTasks-", "LundenKlossar-", "LundenArcade-
 RESET_SLOTS = ("LundenKlossar-",)  # per-player slots a reset deletes: Lime's best score (build_clubhouse_blocks.py; lunden.gameBest.*)
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}
-COMPONENT_FUNCTIONS = ("RestorePlace", "RememberPlace", "WritePlace", "SavePlace", "TryRestore", "AutoSave")
+COMPONENT_FUNCTIONS = ("RestorePlace", "RememberPlace", "WritePlace", "SavePlace", "TryRestore", "AutoSave", "TakePlace")
 # #2837: the session's start look (GetLookCode/SetLookCode) lives on the controller's component, so it lasts one session
 # (a player switch restarts the map, the web's reload): SessionLook is valid for SessionSeed once SessionLookSet.
 COMPONENT_VARIABLES = (("SaveIntervalSeconds", REAL), ("RetrySeconds", REAL), ("Restored", BOOL),
@@ -717,6 +720,27 @@ def session_look_functions(bp, sg_path, lib):
     g, p = pp.function(bp, "SetLookCode", [("LookCode", STRING)], [("Success", BOOL)])
     g.ret(Success=g.pure(lib + ":WriteMirrorLook", result="Success", Code=p["LookCode"], FaceSelected=False))
 
+    # #3483: src/account.js look() and chosen(): the saved look, and whether its face was picked in the mirror
+    g, _ = pp.function(bp, "AccountLook", [], [("Code", STRING), ("Chosen", BOOL)])
+    save = g.pure(lib + ":LoadSave", result="Save")
+    saved = g.get("LookCode", sg_path, save)
+    picked = g.op("BooleanAND",
+                  A=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerName", sg_path, save), B=g.get("FaceChoiceName", sg_path, save)),
+                  B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=saved, B=g.get("FaceChoiceCode", sg_path, save)))
+    g.ret(Code=saved, Chosen=g.op("BooleanAND", A=picked, B=g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=saved), B=0)))
+
+    # #3483: src/account.js take(): the account's look and its face choice; the session's look is decided again from them
+    g, p = pp.function(bp, "TakeAccountLook", [("Code", STRING), ("Chosen", BOOL)], [("Success", BOOL)])
+    save = g.pure(lib + ":LoadSave", result="Save")
+    comp, none = session(g)
+    plain = g.pure("KismetStringLibrary:Replace", SourceString=p["Code"], From="s9", To="")
+    g.set("FaceChoiceName", g.op("SelectString", A=g.get("PlayerName", sg_path, save), B="", bPickA=p["Chosen"]), sg_path, save)
+    g.set("FaceChoiceCode", g.op("SelectString", A=plain, B="", bPickA=p["Chosen"]), sg_path, save)
+    g.set("LookCode", plain, sg_path, save)
+    g.set("SessionLookSet", False, me, comp)
+    g.ret(Success=g.pure(lib + ":WriteSave", result="Success", Save=save))
+    g.fork(none, 900).ret(Success=False)
+
 
 def keep_olof_face(bp, pp, winter):
     """#3401: merge a validated, canonical web code with the portrait, without linking Save to avatar assets.
@@ -1137,6 +1161,25 @@ def component(save_bp):
     g.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="TryRestore")
     g.run("KismetSystemLibrary:K2_SetTimer", FunctionName="AutoSave", Time=g.get("SaveIntervalSeconds"), bLooping=True)
     BP.compile_blueprint(bp)
+
+    # #3483 TakePlace(Feet, View) -> Placed: the account's place, written into this player's slot and restored as any saved
+    # place, so K2_TeleportTo finds the nearest free spot or refuses. Called after Restored (account_sync.py).
+    g, p = pp.function(bp, "TakePlace", [("Feet", SAVE_VARIABLES["PlaceLocation"]), ("View", SAVE_VARIABLES["PlaceRotation"])], [("Placed", BOOL)])
+    g.fork(g.branch(g.get("Restored")), 500).ret(Placed=False)
+    pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
+    who = g.cast(g.pure("Controller:K2_GetPawn", pc), ["CastToCharacter"], u.Character.static_class())
+    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=g.get("CapsuleComponent", "/Script/Engine.Character", who))
+    current = g.pure(lib + ":LoadSave", result="Save")
+    same = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlaceOwner"), B=g.get("PlayerId", sg_path, current))
+    g.fork(g.branch(same), 700).ret(Placed=False)
+    g.set("PlaceMap", g.get("LastMap"), sg_path, current)
+    g.set("PlaceLocation", g.op("Add_VectorVector", A=p["Feet"], B=g.op("MakeVector", X=0, Y=0,
+          Z=g.op("Add_DoubleDouble", A=half, B=FEET_CLEARANCE))), sg_path, current)
+    g.set("PlaceRotation", p["View"], sg_path, current)
+    g.run(lib + ":WriteSave", Save=current)
+    placed = g.node_of(me + ":RestorePlace")
+    g.run(me + ":RememberPlace")
+    g.ret(Placed=out(placed, "Restored"))
 
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
