@@ -27,6 +27,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import river_material
 import sign_font
 import cinema_widget as widget
 from build_clubhouse import LEVEL, PROJECT
@@ -204,7 +205,8 @@ def screen_material(idle, aspect, stamp):
                   u.CustomMaterialOutputType.CMOT_FLOAT3, -200, 0)
     for name, node in (("UV", uv), ("Idle", idle_sample), ("Thumb", thumb), ("Aspect", aspect_node),
                        ("Show", scalar(material, "Show", 0, -500, 500)), ("HasThumb", scalar(material, "HasThumb", 0, -500, 650)),
-                       ("Brightness", scalar(material, "Brightness", 1, -500, 800))):
+                       # #3005: the web's screen and posters are untonemapped, so they shine as drawn at the locked exposure
+                       ("Brightness", scalar(material, "Brightness", river_material.display_gain(), -500, 800))):
         wire(material, node, "", code, name)
     if not MEL.connect_material_property(code, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the cinema screen")
@@ -225,7 +227,7 @@ def poster_material(generic, film, overlay, stamp):
         wire(material, sample(material, name, default, uvs, -500, y), "", code, name)
     wire(material, sample(material, "Overlay", overlay, uv, -500, 100), "RGBA", code, "Overlay")
     wire(material, scalar(material, "Mode", 0, -500, 600), "", code, "Mode")
-    wire(material, scalar(material, "Brightness", 1, -500, 750), "", code, "Brightness")
+    wire(material, scalar(material, "Brightness", river_material.display_gain(), -500, 750), "", code, "Brightness")
     if not MEL.connect_material_property(code, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the cinema posters")
     return finish(material, stamp)
@@ -900,6 +902,7 @@ def main(check):
         stamp.update(module.read_bytes().replace(b"\r\n", b"\n"))
     for png in sorted(TEXTURES.glob("*.png")):
         stamp.update(png.read_bytes())
+    stamp.update(str(river_material.display_gain()).encode())
     stamp = stamp.hexdigest()
     if check:
         bp = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None

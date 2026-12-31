@@ -39,6 +39,7 @@ import build_stats
 import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
+import river_material
 import room_audio
 import sign_font
 import tv_audio
@@ -112,7 +113,7 @@ def colour(g, rgb):
 def signature():
     files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE, Path(tv_shared.__file__),
              Path(tv_audio.__file__), Path(tv_chooser.__file__), Path(tv_chooser.widget.__file__))
-    return sha256("".join(source(p) for p in files).encode() + json.dumps(AMBILIGHT, sort_keys=True).encode()).hexdigest()
+    return sha256("".join(source(p) for p in files).encode() + json.dumps([AMBILIGHT, river_material.display_gain()], sort_keys=True).encode()).hexdigest()
 
 
 def find(path):
@@ -139,9 +140,10 @@ INPUTS = ("UV", "Seconds", "Channel", "Shift", "SnowEnd", "Width", "Height", "Fp
 def material_exact(material):
     if not isinstance(material, u.Material) or not MEL.has_material_usage(material, NANITE):
         return False
-    # (#2688: the emissive is the film's lerp over the programme; the stamp says the shader and the graph are current)
+    # (#2688: the emissive is the film's lerp over the programme, #3014 times the display gain; the stamp says the shader
+    # and the graph are current)
     node = MEL.get_material_property_input_node(material, u.MaterialProperty.MP_EMISSIVE_COLOR)
-    return isinstance(node, u.MaterialExpressionLinearInterpolate)
+    return isinstance(node, u.MaterialExpressionMultiply)
 
 
 def playback_material(stamp, check):
@@ -204,7 +206,10 @@ def playback_material(stamp, check):
     wire(custom, "", final, "A")
     wire(shown, "", final, "B")
     wire(node(u.MaterialExpressionScalarParameter, 50, 900, parameter_name="Film"), "", final, "Alpha")
-    if not MEL.connect_material_property(final, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+    # #3014: the web draws the screens untonemapped, so they shine as drawn at the game's locked exposure
+    lit = node(u.MaterialExpressionMultiply, 500, 0, const_b=river_material.display_gain())
+    wire(final, "", lit, "A")
+    if not MEL.connect_material_property(lit, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the TV emissive screen")
     MEL.set_base_material_usage(material, NANITE, True)
     MEL.recompile_material(material)

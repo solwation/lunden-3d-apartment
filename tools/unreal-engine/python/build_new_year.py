@@ -137,7 +137,7 @@ float2 p = float2((UV.x - 0.5) * Aspect, UV.y - 0.5);
 float r = length(p);
 float a = Inner, b = 0.7 * Aspect;
 float s = saturate((r - a) / (b - a));
-return lerp(InnerColour, OuterColour, s);
+return lerp(InnerColour, OuterColour, s) * Gain;
 """
 
 
@@ -154,6 +154,7 @@ def signature():
     for path in (CONTRACT_FILE, TV_CONTRACT, pp.__file__, nyf.__file__, media.__file__, furniture_interrupt.__file__,
                  furniture_media.__file__, shared_toast.__file__, fireworks_audio.__file__):
         digest.update(source(path).encode())
+    digest.update(str(river_material.display_gain()).encode())
     return digest.hexdigest()
 
 
@@ -186,6 +187,8 @@ def screen_material(C, stamp):
         "Inner": (expr(m, u.MaterialExpressionConstant, -900, 200, r=float(bg["innerRadius"])), ""),
         "InnerColour": (expr(m, u.MaterialExpressionConstant3Vector, -900, 300, constant=u.LinearColor(inner.r, inner.g, inner.b, 1)), ""),
         "OuterColour": (expr(m, u.MaterialExpressionConstant3Vector, -900, 400, constant=u.LinearColor(outer.r, outer.g, outer.b, 1)), ""),
+        # #3049: the web's screens are untonemapped, so the picture shines as drawn at the game's locked exposure
+        "Gain": (expr(m, u.MaterialExpressionConstant, -900, 500, r=river_material.display_gain()), ""),
     }, -500, 0, u.CustomMaterialOutputType.CMOT_FLOAT3)
     connect(node, u.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.set_base_material_usage(m, NANITE, True)
@@ -198,6 +201,16 @@ def text_material(stamp):
     """The overlay's words glow like the canvas they are drawn on: a copy of the engine's own TextRender material (its
     distance-field font edge) made unlit, its colour as the emission (the stock material is lit and goes dark in a dark room)."""
     m = asset_reuse.unlit_text_material(TEXT)  # #3161: kept in place, not deleted (Level_l1007_interaction uses it)
+    # #3049: the locked exposure's gain, as build_billiards.board_ink; a material kept from before already has the node
+    emissive, tag = u.MaterialProperty.MP_EMISSIVE_COLOR, "Lunden.TextGain"
+    boost = MEL.get_material_property_input_node(m, emissive)
+    if not ASSETS.get_metadata_tag(m, tag):
+        colour, boost = boost, MEL.create_material_expression(m, u.MaterialExpressionMultiply, -240, -340)
+        if not (MEL.connect_material_expressions(colour, "", boost, "A") and MEL.connect_material_property(boost, "", emissive)):
+            raise RuntimeError("Cannot wire the New Year text's gain")
+    boost.set_editor_property("const_b", river_material.display_gain())
+    MEL.recompile_material(m)
+    ASSETS.set_metadata_tag(m, tag, str(river_material.display_gain()))
     save(m, stamp)
     return m
 
