@@ -12,7 +12,8 @@ script keeps Nanite instead. It renders every selected camera, with its shot's s
 (one SceneCapture2D capture per tick, as the game view renders) until the picture is stable. It then runs
 capture_lighting.py with --nanite=keep in the same editor, whose streamed pages stay resident. The last per-frame
 picture of each camera and date is saved as <camera>-<yyyy-mm-dd>-ticked.png, the ordinary rendering; streaming.json
-records the convergence. Nothing is saved to the project. Logs LUNDEN_STREAMED_CAPTURE_OK, or
+records the convergence. Textures drawn by the captures are loaded in full (#3096).
+Nothing is saved to the project. Logs LUNDEN_STREAMED_CAPTURE_OK, or
 LUNDEN_STREAMED_CAPTURE_FAIL and quits.
 """
 import json
@@ -100,6 +101,9 @@ class Streamer:
         self.busy = False
 
     def start(self):
+        # #3096: texture streaming follows the editor's own view, not a scene capture, so a texture near the capture camera
+        # stayed at a coarse mip (the patio screen walls lost their board joints). Load every drawn texture in full.
+        u.SystemLibrary.execute_console_command(None, "r.Streaming.FullyLoadUsedTextures 1")
         os.makedirs(self.out_dir, exist_ok=True)
         self.world = u.EditorLoadingAndSavingUtils.load_map(MAP)
         if not self.world:

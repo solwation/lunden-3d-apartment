@@ -67,5 +67,13 @@ The colours, the stripes and the weave are the same in both versions. No materia
 - **14:00.** The cushions and the plain seat, which has another material, are brighter by similar factors, most
   in the shade. This is the patio's shade level, #2579 in #3095, not the cushion material.
 
-Other differences in the pictures: shade level (#2579), fence joints (#2741), lamp glass in the window (#2593),
-parasol (#2764).
+Other differences in the pictures: shade level (#2579) and the parasol (#2764).
+
+## The pictures are not the game in two ways
+
+- **Fence.** The boards look like soft waves in `windows-*.png`. The game (Play In Editor, same camera) shows the
+  joints. Texture streaming follows the editor's view, not the scene capture, so the 256 x 512 canvas stayed at a
+  coarse mip. `capture_streamed.py` now sets `r.Streaming.FullyLoadUsedTextures 1`, and
+  `windows-detail-14-full-textures.png` (same shot, newer project) has sharp joints. The cushion atlas was sharp already.
+- **Lamp glass in the window.** It is clear in the scene capture and smoky in Play In Editor, as on the web. Check
+  #2593 in the game view before changing the material.
