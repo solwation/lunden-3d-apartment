@@ -6,9 +6,9 @@ EL/C-luckan öppnas med E. Ett nytt tryck mot säkringarna startar surr och flim
 
 Det aktuella originalet från `f22011f8` kördes i Chromium vid kl. 22 med klart väder. Tangenttrycken för E gick genom spelets vanliga inmatning. Säkringarna startade flimret med E. Utslaget gav strömvärde 0, en gniststyrka på 0,954 och släckta dioder. Vid 3,0825 sekunders reparation frös framstegen när spelaren tittade bort. De stod kvar när knappen släpptes och återupptogs därefter. Vid full reparation och efter en ny kartladdning var strömvärdet 1.
 
-- [Hall när luckan öppnats](web-powered.png)
-- [Gnista vid avbrottet](web-spark.png)
-- [Hall under avbrottet](web-outage.png)
+- [Hall när luckan öppnats](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/web-powered.png)
+- [Gnista vid avbrottet](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/web-spark.png)
+- [Hall under avbrottet](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/web-outage.png)
 - [Mätning i webbspelet](web-power.json)
 
 ## Windows, 30 november 2026
@@ -23,8 +23,8 @@ Unreal Engine 5.8.4, D3D12 och GeForce RTX 3080. Spelets ordinarie `L_Lunden` pr
 | Släpp, sikta bort och fortsätt | Framsteget står kvar på 3,001 s. Musknappen fortsätter till 3,994 s och därefter hela vägen till återställning. |
 | Återställd ström och omladdad karta | Dioderna och hallampan återgår, med lampan på 6,72 cd. Efter ett nytt avbrott börjar omladdad karta med strömvärde 1 och reparationsvärde 0. |
 
-- [Öppen lucka](unreal-powered.png) · [Gnista](unreal-spark.png) · [Avbrott](unreal-outage.png) · [Reparation](unreal-repairing.png) · [Återställt](unreal-repaired.png)
-- [Portik före avbrottet](unreal-stair-powered.png) · [Portik med nödljus](unreal-stair-outage.png) · [Pixelmätningar](unreal-stair-pixels.json)
+- [Öppen lucka](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-powered.png) · [Gnista](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-spark.png) · [Avbrott](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-outage.png) · [Reparation](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-repairing.png) · [Återställt](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-repaired.png)
+- [Portik före avbrottet](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-stair-powered.png) · [Portik med nödljus](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2531/unreal-stair-outage.png) · [Pixelmätningar](unreal-stair-pixels.json)
 - [Ljud från Unreal-mixern](unreal-fuse-audio.wav) · [Ljudmätning](unreal-audio.json). Den sparade stereofilen använder de två frontkanalerna med ursprunglig nivå. Surr och smäll följs av återställningsljudet.
 - [Tillstånd i spelet](unreal-power.json) · [Automationsrapport](unreal-automation.json)
 

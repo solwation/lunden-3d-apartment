@@ -23,6 +23,6 @@ different render profile. The new Windows baseline leaves the normal, colour,
 roughness and compositing contributions to be isolated. The current change
 records evidence and #2398 stays open.
 
-![Windows Unreal patio on 24 December](unreal-patio-christmas.png)
+![Windows Unreal patio on 24 December](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/windows-stock-solar/unreal-patio-christmas.png)
 
-![Windows Unreal patio on 21 June](unreal-patio-summer.png)
+![Windows Unreal patio on 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/windows-stock-solar/unreal-patio-summer.png)

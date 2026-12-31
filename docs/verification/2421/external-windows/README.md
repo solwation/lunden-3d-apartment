@@ -4,7 +4,7 @@ The exporter no longer drops the86 scheduled external-house windows. An explicit
 
 ![Actual night result](unreal-start-night.png)
 
-[Source reference](web-start-night.jpg)
+[Source reference](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/external-windows/web-start-night.jpg)
 
 Root viewed both complete images: the formerly omitted neighbour window is visibly lit at the left edge. Component presence alone was not treated as pixel evidence. Normal facade build/check passed in NullRHI; a fresh separate rendered process captured this view with both #2443 views, Native/runner/tool0. Exact guards and runtime restoration passed; [compact actual readbacks](result.json), [shared process/postflight evidence](../../2443/source-canvas/result.json).
 

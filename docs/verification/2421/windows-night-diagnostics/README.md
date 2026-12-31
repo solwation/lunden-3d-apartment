@@ -15,9 +15,9 @@ Inaktiverade månskuggor ger samma bollplansvärde som före ändringen. Webblä
 
 För övervåningen nådde källans diffusa omgivningsljus ungefär rätt luminans på det faktiskt bundna putsmeshet. Färgen och den fullständiga bilden har fortfarande avvikelser. Provet bekräftar att omgivningsljuset behövs i den gemensamma lösningen i #2424. För bollplanen måste den lösningen verifiera samspelet med den faktiska asfaltens färgtextur, normal och direkta månrespons. Det här provet lämnar #2421 öppet.
 
-![Webben med månriktlampan aktiv](web-night-stock.png)
+![Webben med månriktlampan aktiv](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-night-diagnostics/web-night-stock.png)
 
-![Webben med månriktlampan släckt](web-night-without-moon.png)
+![Webben med månriktlampan släckt](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-night-diagnostics/web-night-without-moon.png)
 
 ![Unreal med ordinarie ljus och det importerade asfaltmaterialet](unreal-asphalt-gltf.png)
 

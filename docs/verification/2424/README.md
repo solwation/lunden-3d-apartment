@@ -37,52 +37,52 @@ The first attempt failed, and is retained as [failed-first proof](proof/failed-f
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web patio-palm](raw/web-patio-palm.jpg) | ![Unreal patio-palm](raw/unreal-patio-palm.png) |
+| ![Web patio-palm](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-patio-palm.jpg) | ![Unreal patio-palm](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-patio-palm.png) |
 
 ### river-bridge
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web river-bridge](raw/web-river-bridge.jpg) | ![Unreal river-bridge](raw/unreal-river-bridge.png) |
+| ![Web river-bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-river-bridge.jpg) | ![Unreal river-bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-river-bridge.png) |
 
 ### patio-lawn
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web patio-lawn](raw/web-patio-lawn.jpg) | ![Unreal patio-lawn](raw/unreal-patio-lawn.png) |
+| ![Web patio-lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-patio-lawn.jpg) | ![Unreal patio-lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-patio-lawn.png) |
 
 ### entrance-a
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web entrance-a](raw/web-entrance-a.jpg) | ![Unreal entrance-a](raw/unreal-entrance-a.png) |
+| ![Web entrance-a](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-entrance-a.jpg) | ![Unreal entrance-a](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-entrance-a.png) |
 
 ### courtyard
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web courtyard](raw/web-courtyard.jpg) | ![Unreal courtyard](raw/unreal-courtyard.png) |
+| ![Web courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-courtyard.jpg) | ![Unreal courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-courtyard.png) |
 
 ### stairs-evening
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web stairs-evening](raw/web-stairs-evening.jpg) | ![Unreal stairs-evening](raw/unreal-stairs-evening.png) |
+| ![Web stairs-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-stairs-evening.jpg) | ![Unreal stairs-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-stairs-evening.png) |
 
 ### living-room-day
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web living-room-day](raw/web-living-room-day.jpg) | ![Unreal living-room-day](raw/unreal-living-room-day.png) |
+| ![Web living-room-day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-living-room-day.jpg) | ![Unreal living-room-day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-living-room-day.png) |
 
 ### living-room-evening
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web living-room-evening](raw/web-living-room-evening.jpg) | ![Unreal living-room-evening](raw/unreal-living-room-evening.png) |
+| ![Web living-room-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-living-room-evening.jpg) | ![Unreal living-room-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-living-room-evening.png) |
 
 ### upper-floor-evening
 
 | Web original | Unreal original |
 | --- | --- |
-| ![Web upper-floor-evening](raw/web-upper-floor-evening.jpg) | ![Unreal upper-floor-evening](raw/unreal-upper-floor-evening.png) |
+| ![Web upper-floor-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/web-upper-floor-evening.jpg) | ![Unreal upper-floor-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/raw/unreal-upper-floor-evening.png) |

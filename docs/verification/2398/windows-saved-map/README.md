@@ -25,10 +25,10 @@ maximum linear RGB component deviation from the web rule is 0.001834.
 difference of 0.0000° across 24 Sun and Moon directions. [Locked crop values](locked-crops.json)
 · [Sun colour readback](solar-source.json) · [Direction and source check](check-sun.txt)
 
-![Web winter](../linux-split/web-patio-christmas.jpg)
+![Web winter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-split/web-patio-christmas.jpg)
 
-![Saved Windows winter](unreal-patio-christmas.png)
+![Saved Windows winter](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/windows-saved-map/unreal-patio-christmas.png)
 
-![Web summer](../linux-split/web-patio-summer.jpg)
+![Web summer](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-split/web-patio-summer.jpg)
 
-![Saved Windows summer](unreal-patio-summer.png)
+![Saved Windows summer](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/windows-saved-map/unreal-patio-summer.png)

@@ -17,8 +17,8 @@ The offscreen capture and the normal UI automation both exited 0. The UI test
 verified the center anchor, the dot across start, settings, pause and resume, and
 the existing E prompt for reachable, out-of-reach, occluded and paused targets.
 
-![Aim dot during play, larger viewport](aim-dot-1280x720.png)
+![Aim dot during play, larger viewport](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2537/aim-dot-1280x720.png)
 
-![Aim dot during play, smaller viewport](aim-dot-960x540.png)
+![Aim dot during play, smaller viewport](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2537/aim-dot-960x540.png)
 
-![Pause menu after the aim dot was hidden](aim-dot-pause.png)
+![Pause menu after the aim dot was hidden](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2537/aim-dot-pause.png)

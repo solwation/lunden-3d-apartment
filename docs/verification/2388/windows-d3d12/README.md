@@ -1,6 +1,6 @@
 # Patio glass on Windows D3D12
 
-The current Windows 0.2.5 source and its complete 14-zone import were verified at revision `9be237228f1bef79ce4c199abeef73439fae9c5a`. The offscreen Windows editor capture ran on a Dell Precision 3551 with a Quadro P620, D3D12 SM6, Lumen and Epic quality. It used the canonical capture helper and disabled Nanite in memory for the capture. The web capture used the same game sources, Three r170 and Chromium Ultra. Its JPEG was byte-identical to the pinned reference. [Web reference](../linux-partial/web-patio-day.jpg)
+The current Windows 0.2.5 source and its complete 14-zone import were verified at revision `9be237228f1bef79ce4c199abeef73439fae9c5a`. The offscreen Windows editor capture ran on a Dell Precision 3551 with a Quadro P620, D3D12 SM6, Lumen and Epic quality. It used the canonical capture helper and disabled Nanite in memory for the capture. The web capture used the same game sources, Three r170 and Chromium Ultra. Its JPEG was byte-identical to the pinned reference. [Web reference](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/linux-partial/web-patio-day.jpg)
 
 All three images use the same camera at (230, 1610, 162) cm, yaw −82°, pitch 12°, vertical FOV 72° and 640 × 360 pixels. The date is June 21, 2026 at 14:00 with clear skies and no lamps. The game exposure bias was −1.965037 EV in each pass.
 
@@ -18,7 +18,7 @@ The transient material inherited the original window material and overrode only 
 
 This probe leaves #2388 open. The separate web and native color contribution still needs to be measured before selecting a material change.
 
-![Windows original patio glass](patio-original-before.png)
+![Windows original patio glass](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/windows-d3d12/patio-original-before.png)
 
 ![Windows patio glass with opacity zero, diagnostic](patio-opacity-zero.png)
 

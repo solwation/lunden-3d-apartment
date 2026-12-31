@@ -24,6 +24,6 @@ the stock material chains and the issue remains open.
 [Crop statistics](crop-stats.json) and [scored results](score.json) record
 the unchanged gates and hashes.
 
-![Windows Unreal hedge from the patio](unreal-patio-lawn.png)
+![Windows Unreal hedge from the patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/windows-stock-comparison/unreal-patio-lawn.png)
 
-![Windows Unreal sign at Entrance A](unreal-entrance-a.png)
+![Windows Unreal sign at Entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/windows-stock-comparison/unreal-entrance-a.png)

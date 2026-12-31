@@ -1,8 +1,8 @@
 # Den sparade natten vid START i Windows
 
-START den 16 november 2026 kl. 18.15, klart väder, 640 × 360. Kameran stod vid x 287,5 cm, y −1200 cm och z 162 cm med yaw 90°, pitch 8° och horisontellt synfält 104,50487°. Bilderna använder spelets låsta exponering. [Webbreferensen](../windows-display-wash/web-start-night.jpg) och [de sju mätområdena](../windows-display-wash/crops.json) är desamma som i fasadskenets tidigare Windowsprov.
+START den 16 november 2026 kl. 18.15, klart väder, 640 × 360. Kameran stod vid x 287,5 cm, y −1200 cm och z 162 cm med yaw 90°, pitch 8° och horisontellt synfält 104,50487°. Bilderna använder spelets låsta exponering. [Webbreferensen](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-display-wash/web-start-night.jpg) och [de sju mätområdena](../windows-display-wash/crops.json) är desamma som i fasadskenets tidigare Windowsprov.
 
-![Webben](../windows-display-wash/web-start-night.jpg)
+![Webben](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-display-wash/web-start-night.jpg)
 
 ![Unreal före nattjusteringen](unreal-start-night-before.png)
 
@@ -26,7 +26,7 @@ Importen kopierar den befintliga vertexfärgsputsen på Hus L och låter dess be
 
 ![START den 21 juni kl. 14](unreal-start-day.png)
 
-START och vardagsrummet kl. 14 var pixelidentiska med den föregående sparade kartan i bildruta 24 och 192. I de tre kvällsvyerna var den största medeländringen 0,0047 steg per åttabitarskanal. Samtliga uppmätta utsnitt i lägenheten hade samma avrundade värden som före nattjusteringen. Vitrinskåpets luminans och nyans, de tre spotutsnitten och de fyra hela lägenhetsbildernas luminans passerade sina gränser. Vardagsrummets gardin låg kvar på 0,716 gånger webbens luminans dagtid och på 0,836 gånger webbens B/G-kvot på kvällen. Samma två äldre avvikelser uppmättes före importändringen. [Vardagsrum dag](unreal-living-room-day.png), [vardagsrum kväll](unreal-living-room-evening.png), [övre plan kväll](unreal-upper-floor-evening.png), [trappa kväll](unreal-stairs-evening.png).
+START och vardagsrummet kl. 14 var pixelidentiska med den föregående sparade kartan i bildruta 24 och 192. I de tre kvällsvyerna var den största medeländringen 0,0047 steg per åttabitarskanal. Samtliga uppmätta utsnitt i lägenheten hade samma avrundade värden som före nattjusteringen. Vitrinskåpets luminans och nyans, de tre spotutsnitten och de fyra hela lägenhetsbildernas luminans passerade sina gränser. Vardagsrummets gardin låg kvar på 0,716 gånger webbens luminans dagtid och på 0,836 gånger webbens B/G-kvot på kvällen. Samma två äldre avvikelser uppmättes före importändringen. [Vardagsrum dag](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-saved-map/unreal-living-room-day.png), [vardagsrum kväll](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-saved-map/unreal-living-room-evening.png), [övre plan kväll](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-saved-map/unreal-upper-floor-evening.png), [trappa kväll](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-saved-map/unreal-stairs-evening.png).
 
 ## Körning
 
@@ -42,8 +42,8 @@ Samma START-kamera kördes två gånger i separata D3D12/SM6-processer. Båda l�
 
 Stora fasadtrianglar och smala gröna markstråk syns i båda helbilderna. Fynden gäller det dolda Windows-bildprovet. Fasaderna följs i [#2547](https://github.com/solwation/lunden-3d-apartment/issues/2547) och marken i [#2557](https://github.com/solwation/lunden-3d-apartment/issues/2557).
 
-![Föregående sparade karta med Nanite och virtuella skuggkartor](unreal-start-night-nanite-before.png)
+![Föregående sparade karta med Nanite och virtuella skuggkartor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-saved-map/unreal-start-night-nanite-before.png)
 
-![Ny sparad karta med Nanite och virtuella skuggkartor](unreal-start-night-nanite.png)
+![Ny sparad karta med Nanite och virtuella skuggkartor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-saved-map/unreal-start-night-nanite.png)
 
 [Renderingsdata](nanite-capture.json), [orundade mått](nanite-unrounded.json) och [verifieringskvitton](verification.json).

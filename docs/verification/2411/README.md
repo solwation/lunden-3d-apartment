@@ -30,5 +30,5 @@ This is not a readback of actual imported GPU vertex values. It excludes8-bit ro
 
 | View | Web | Native |
 | --- | --- | --- |
-| Patio hedge | ![Web patio lawn](web-patio-lawn.jpg) | ![Native patio lawn](unreal-patio-lawn.png) |
-| Entrance A | ![Web entrance A](web-entrance-a.jpg) | ![Native entrance A](unreal-entrance-a.png) |
+| Patio hedge | ![Web patio lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/web-patio-lawn.jpg) | ![Native patio lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/unreal-patio-lawn.png) |
+| Entrance A | ![Web entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/web-entrance-a.jpg) | ![Native entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/unreal-entrance-a.png) |

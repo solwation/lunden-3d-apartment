@@ -46,11 +46,11 @@ the transmittance takes much less, which is why the crowns' shadows look right.
 
 | Crops: web, Unreal as built, Unreal with the sun's atmosphere transmittance off |
 |---|
-| ![Lawn crops](lawn-crops.jpg) |
+| ![Lawn crops](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/lawn-crops.jpg) |
 
 | Unreal as built | Unreal, sun without atmosphere transmittance (diagnosis only) |
 |---|---|
-| ![Unreal as built](unreal-january-now.jpg) | ![Sun without transmittance](unreal-january-sun-without-atmosphere.jpg) |
+| ![Unreal as built](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/unreal-january-now.jpg) | ![Sun without transmittance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/unreal-january-sun-without-atmosphere.jpg) |
 
 ## What a fix needs
 

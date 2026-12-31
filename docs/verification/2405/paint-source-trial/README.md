@@ -10,9 +10,9 @@ clear weather, lamps off,640×360 CPU Vulkan/Linux low. No Windows result is cla
 
 | Image | Meaning |
 | --- | --- |
-| [Original before](unreal-parked-street-original-before.png) | Unchanged Native baseline |
-| [Candidate](unreal-parked-street-source-ambient-environment-fill.png) | Native AO0 on45 paint components, shared source Ambient/Hemi/window term, actual own-cube IBL and scoped SourceFill |
-| [Original after](unreal-parked-street-original-after.png) | Original bindings/channels restored; RGB-identical to before |
+| [Original before](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/paint-source-trial/unreal-parked-street-original-before.png) | Unchanged Native baseline |
+| [Candidate](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/paint-source-trial/unreal-parked-street-source-ambient-environment-fill.png) | Native AO0 on45 paint components, shared source Ambient/Hemi/window term, actual own-cube IBL and scoped SourceFill |
+| [Original after](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/paint-source-trial/unreal-parked-street-original-after.png) | Original bindings/channels restored; RGB-identical to before |
 
 The predeclared diagnostic black-body patch changes from5.628928× source linear
 luminance to1.992261×. Mean RGB changes43.30/43.26/42.535→12.135/11.10/10.41,

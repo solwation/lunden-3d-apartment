@@ -28,12 +28,12 @@ No world export, canonical rebuild, Lunden materials or full apartment were need
 
 | Original native PNG | Requested | PNG IHDR / native trace | SHA256 |
 | --- | --- | --- | --- |
-| [640x360](native-640x360.png) | 640x360 | 640x360 | `c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4` |
-| [320x200](native-320x200.png) | 320x200 | 320x200 | `ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0` |
+| [640x360](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2469/native-640x360.png) | 640x360 | 640x360 | `c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4` |
+| [320x200](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2469/native-320x200.png) | 320x200 | 320x200 | `ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0` |
 
-![Original native PIE screenshot, 640x360](native-640x360.png)
+![Original native PIE screenshot, 640x360](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2469/native-640x360.png)
 
-![Original native PIE screenshot, 320x200](native-320x200.png)
+![Original native PIE screenshot, 320x200](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2469/native-320x200.png)
 
 Both originals were visually inspected: the two intentionally unlit cubes and the
 DefaultPawn sphere are visible. The running PIE viewport was **705x464** before and

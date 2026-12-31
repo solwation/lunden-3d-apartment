@@ -20,6 +20,6 @@ Across the locked rectangles, blending the web's zero and one images in display 
 
 These are calculations on captured images. Accurate source glass color could address the upper window on this background. The two lower regions depend on differences within the room, and a glass-only correction can make the lower window's saturation comparison worse. The on-screen glass color includes shading and compositing. [Sample data](components-meter.json) · [Composition calculation](components-counterfactual.json)
 
-![Web through the temporarily clear glazing](web/web-glass-zero.png)
+![Web through the temporarily clear glazing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/glass-components/web/web-glass-zero.png)
 
 ![Windows through the temporarily clear glazing](windows/patio-opacity-zero.png)

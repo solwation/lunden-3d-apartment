@@ -19,9 +19,9 @@ v3 images, including all four scene boundaries, independently by worker and Root
 
 ![Forced AA1 reproduces the magenta scene edge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v3-cage-AA1-forced.png)
 
-![AA0 loaded from the candidate startup configuration](after/v3-cage-AA0-config-startup.png)
+![AA0 loaded from the candidate startup configuration](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2470/after/v3-cage-AA0-config-startup.png)
 
-![AA0 through the published same-view native 640 by 360 helper](after/v3-cage-helper-640x360-AA0.png)
+![AA0 through the published same-view native 640 by 360 helper](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2470/after/v3-cage-helper-640x360-AA0.png)
 
 The ordinary v3 viewport remained **842 × 430** throughout; its inferred nonblack
 scene rectangle was `[39,803) × [0,430)`. The helper redraws the same viewport

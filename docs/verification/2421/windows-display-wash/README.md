@@ -2,7 +2,7 @@
 
 START den 16 november 2026 kl. 18.15. Samma kamera, 640 × 360 och klart väder i Windows och i den låsta webbreferensen.
 
-![Webben](web-start-night.jpg)
+![Webben](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-display-wash/web-start-night.jpg)
 
 ![Unreal före](unreal-start-night-before.png)
 

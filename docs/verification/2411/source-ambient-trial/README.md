@@ -22,8 +22,8 @@ Full private reports and earlier failed preparations are retained. JSON files he
 
 | Unmodified web reference | Original before |
 | --- | --- |
-| ![Web patio hedge](../web-patio-lawn.jpg) | ![Original before](unreal-patio-original-before.png) |
+| ![Web patio hedge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/web-patio-lawn.jpg) | ![Original before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/source-ambient-trial/unreal-patio-original-before.png) |
 
 | Rejected source-ambient candidate | Restored original |
 | --- | --- |
-| ![Rejected source-ambient candidate](unreal-patio-source-ambient.png) | ![Restored original](unreal-patio-original-after.png) |
+| ![Rejected source-ambient candidate](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/source-ambient-trial/unreal-patio-source-ambient.png) | ![Restored original](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/source-ambient-trial/unreal-patio-original-after.png) |

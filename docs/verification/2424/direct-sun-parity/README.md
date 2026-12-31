@@ -6,10 +6,10 @@ The web's direct specular contribution was 0.437–0.737 of Unreal's across four
 
 | Target | Result at direct Sun specular 0.53 | Locked decision |
 | --- | --- | --- |
-| [Living-room rug](raw/rug-sunmid.png) | Linear luminance 0.8447× web | Within 0.80–1.25 |
-| [Patio palm](raw/palm-sunmid.png) | RGB 1.0186 / 1.0296 / 1.0104× web | All within ±10% |
-| [Patio hedge](raw/hedge-sunmid.png) | Red/blue 1.1085× web, saturation 1.0345× | Both within ±15% |
-| [Bridge railing](raw/bridge-sunmid.png) | Largest normalized shaded channel +29.6%. Sunlit face +15.4%. | Outside ±10% |
+| [Living-room rug](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/direct-sun-parity/raw/rug-sunmid.png) | Linear luminance 0.8447× web | Within 0.80–1.25 |
+| [Patio palm](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/direct-sun-parity/raw/palm-sunmid.png) | RGB 1.0186 / 1.0296 / 1.0104× web | All within ±10% |
+| [Patio hedge](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/direct-sun-parity/raw/hedge-sunmid.png) | Red/blue 1.1085× web, saturation 1.0345× | Both within ±15% |
+| [Bridge railing](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/direct-sun-parity/raw/bridge-sunmid.png) | Largest normalized shaded channel +29.6%. Sunlit face +15.4%. | Outside ±10% |
 
 The ordinary direct specular trial in the same Windows process measured +38.3% on the railing's shaded faces. In the earlier [paired railing trial](../rail-sun-specular/README.md), the same input at scale 1 measured +24.8%. Its stock, scale 1, neutral and restored camera and lighting readbacks match this run exactly. Full-frame mean differences between the runs were 0.993, 2.456, 2.079 and 1.297 RGB8 per channel respectively. The run-to-run difference is under investigation. In the whole frames, unbound room, brick, glazing and foliage remain markedly darker, so the four target trials do not establish whole-scene acceptance.
 

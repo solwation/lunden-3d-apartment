@@ -54,10 +54,10 @@ are retained alongside them. The source atlas/module proof remains in the preced
 candidate record rather than being repeated. This is original-only Unreal
 diagnostics; no web, downstream, release or player-changelog change applies.
 
-![Original before](unreal-patio-original-before.png)
+![Original before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/source-term-isolation/unreal-patio-original-before.png)
 
-![PMREM only, rejected](unreal-patio-pmrem-only.png)
+![PMREM only, rejected](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/source-term-isolation/unreal-patio-pmrem-only.png)
 
-![Ambient/Hemisphere/window only, rejected](unreal-patio-ambient-only.png)
+![Ambient/Hemisphere/window only, rejected](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/source-term-isolation/unreal-patio-ambient-only.png)
 
-![Restored original after](unreal-patio-original-after.png)
+![Restored original after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2388/source-term-isolation/unreal-patio-original-after.png)

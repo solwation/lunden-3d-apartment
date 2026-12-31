@@ -25,7 +25,7 @@ not a game viewport, Windows parity check or hardware performance measurement.
 - The real LFS fixture material and the protected script/config inputs retained
   their SHA-256 hashes. The fixture is read-only.
 
-![Cold Automation fixture: real dark LFS material beside the bright engine control](linux-fixture.png)
+![Cold Automation fixture: real dark LFS material beside the bright engine control](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2518/linux-fixture.png)
 
 The two cubes and floor are visible at 640 × 360. The black background and dark
 fixture material are intentional; there is no checkerboard fallback. The image

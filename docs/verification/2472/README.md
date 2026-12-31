@@ -71,8 +71,8 @@ Raw evidence remains under [#2469](../2469/README.md), including its
 [outer result](../2469/native-outer.json), [Automation report](../2469/automation-index.json),
 [regression log](../2469/runner-unit-final.log) and
 [original candidate provenance](../2469/candidate-provenance.json). The original
-[640x360 image](../2469/native-640x360.png) and
-[320x200 image](../2469/native-320x200.png) are reused without copying or resampling.
+[640x360 image](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2469/native-640x360.png) and
+[320x200 image](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2469/native-320x200.png) are reused without copying or resampling.
 They were already published and embedded on #2469. This acceptance concerns a
 development time budget, not a new visual player result.
 

@@ -6,13 +6,13 @@ Game source ea071ffcc6458f2d77b6500f7547918eb6075144; official launcher 0.3.3/DL
 
 The by-value clone of the previously actually confirmed 0.3.4 installation was prepared once. Baseline VerifyInstalled passed with no native/HTTP and was not repeated. The real production updater Apply downloaded only three new pak assets (483,198,571 bytes), verified all 13 mapped files (849,911,523 bytes) and preserved existing settings plus both actual SaveGames across Apply. No confirmation state was seeded. Production RunInstalled performed the actual native start and confirmed Active 0.3.5/content25, Previous 0.3.4, Pending=false. All native/capture/production/outer/tool exits were 0; outer 202.171 s, capture 46.4 s, real post-window liveness 30.58 s. [Raw candidate result](candidate-result.json), [outer](candidate-outer.json), [Root review](harness/root-candidate-aftercheck.json).
 
-![Original actual installed candidate window](candidate-capture/shipping-window.png)
+![Original actual installed candidate window](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2544/update-proof/candidate-capture/shipping-window.png)
 
 ## Initial offline attempt: incomplete and negative
 
 The actual already-confirmed 0.3.5 installation started with pending=false. Native and capture completed successfully, game exit 0 and 30.618 s observed liveness. The outer verifier was cancelled after 79.626 s and returned 130; its dotnet child was cleaned with SIGTERM/-15. The production result remains completed=false/passed=false and the old HTTP count is **unknown**. A successful image/game exit does not accept this unfinished verifier. [Original offline result](offline-result.json), [outer130](offline-outer.json), [source-bound cancellation review](harness/offline-cancellation-read-review.json), [Root original review](harness/root-offline-original-aftercheck.json).
 
-![Original actual offline window, with verifier still negative](offline-capture/shipping-window.png)
+![Original actual offline window, with verifier still negative](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2544/update-proof/offline-capture/shipping-window.png)
 
 The exact incoming signal and sender were not persisted. Source control-flow limits the incoming cancellation to SIGTERM/SIGINT; neither a sender nor equivalence to historical #2473 is claimed. Both attempts' raw artifacts and mtimes, state snapshots and hashes remain unchanged. No native retry or promotion has been performed. [Subsequent separate CPU-only completion](../offline-completion/README.md) passed actual production0/HTTP0 with exactly this historical native proof and zero new native starts. Root accepted the combined evidence separately; this original negative record is unchanged.
 

@@ -32,7 +32,7 @@ Mean sRGB of the leaf pixels (green-dominant: G > R + 8 and G > B + 8) in the cr
 | Unreal now (`ea08ec2d`) | 116.3 | 150.3 | 100.1 | +28 % / +18 % / +41 % |
 | Unreal now, palm leaf `SpecularFactor` 0 (in memory) | 97.2 | 137.6 | 77.0 | +7 % / +8 % / +9 % |
 
-![Crown crops: web, Unreal #2318, Unreal now, leaf specular 0](crown-crops.jpg)
+![Crown crops: web, Unreal #2318, Unreal now, leaf specular 0](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2389/crown-crops.jpg)
 
 1. **Most of the #2318 difference was the old capture path and tonemapper.** The #2318 picture predates #2396's
    display-path capture (`48a7c75a`, `b442c723`) and the web's NeutralToneMapping (`4af7f0bb`). It lifted every
@@ -61,10 +61,10 @@ Mean sRGB of the leaf pixels (green-dominant: G > R + 8 and G > B + 8) in the cr
 
 | Web | Unreal now |
 |---|---|
-| ![Web: patio](web-patio.jpg) | ![Unreal: patio](unreal-patio.jpg) |
-| ![Web: living room](web-living-room.jpg) | ![Unreal: living room](unreal-living-room.jpg) |
+| ![Web: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2389/web-patio.jpg) | ![Unreal: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2389/unreal-patio.jpg) |
+| ![Web: living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2389/web-living-room.jpg) | ![Unreal: living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2389/unreal-living-room.jpg) |
 
-Diagnostic only, not a proposed look: [the patio with the palm leaves' specular at 0](unreal-patio-leaf-specular-0.jpg).
+Diagnostic only, not a proposed look: [the patio with the palm leaves' specular at 0](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2389/unreal-patio-leaf-specular-0.jpg).
 
 ## Checks
 

@@ -20,9 +20,9 @@ Båda provens tre processer avslutade 0/0/0. Alla 5 551 sparade paket och export
 
 | Prov | Ordinarie bild | Stam- och björkskuggor av i minnet |
 | --- | --- | --- |
-| Januari, konventionella mesh-LOD:er | ![Januari med grenskuggor](january.png) | ![Januari med stamskuggor av](january-branches-off.png) |
-| Januari, Nanite | ![Januari med grenskuggor och Nanite](nanite-january.png) | ![Januari med stamskuggor av och Nanite](nanite-january-branches-off.png) |
+| Januari, konventionella mesh-LOD:er | ![Januari med grenskuggor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-saved-map/january.png) | ![Januari med stamskuggor av](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-saved-map/january-branches-off.png) |
+| Januari, Nanite | ![Januari med grenskuggor och Nanite](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-saved-map/nanite-january.png) | ![Januari med stamskuggor av och Nanite](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-saved-map/nanite-january-branches-off.png) |
 
-![Junis kontrollbild](june.png)
+![Junis kontrollbild](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-saved-map/june.png)
 
-![Junis kontrollbild med Nanite](nanite-june.png)
+![Junis kontrollbild med Nanite](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-saved-map/nanite-june.png)

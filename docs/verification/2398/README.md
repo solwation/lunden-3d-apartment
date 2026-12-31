@@ -123,10 +123,10 @@ performance or a rendered PIE clock pass.
 
 Winter:
 
-![Web winter reference](linux-split/web-patio-christmas.jpg)
-![Native winter partial result](linux-split/unreal-patio-christmas.png)
+![Web winter reference](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-split/web-patio-christmas.jpg)
+![Native winter partial result](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-split/unreal-patio-christmas.png)
 
 June:
 
-![Web June reference](linux-split/web-patio-summer.jpg)
-![Native June partial result](linux-split/unreal-patio-summer.png)
+![Web June reference](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-split/web-patio-summer.jpg)
+![Native June partial result](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-split/unreal-patio-summer.png)

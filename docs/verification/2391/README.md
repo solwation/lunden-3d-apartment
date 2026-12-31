@@ -28,19 +28,19 @@ renders the view several times. Between renders it changes only the railing inst
 
 | Picture | Railing instance |
 |---|---|
-| [`unreal-river-bridge.jpg`](unreal-river-bridge.jpg) | as imported |
-| [`unreal-river-bridge-specular-0.jpg`](unreal-river-bridge-specular-0.jpg) | `SpecularFactor` 0 |
-| [`unreal-river-bridge-no-reflection.jpg`](unreal-river-bridge-no-reflection.jpg) | the web's indirect response: `BaseColorFactor` × (1 − 0.45), metallic 0, specular 0 |
-| [`unreal-river-bridge-grey-reference.jpg`](unreal-river-bridge-grey-reference.jpg) | neutral matte reference, linear 0.04 (vertex colour divided out), metallic 0, specular 0 |
+| [`unreal-river-bridge.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge.jpg) | as imported |
+| [`unreal-river-bridge-specular-0.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge-specular-0.jpg) | `SpecularFactor` 0 |
+| [`unreal-river-bridge-no-reflection.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge-no-reflection.jpg) | the web's indirect response: `BaseColorFactor` × (1 − 0.45), metallic 0, specular 0 |
+| [`unreal-river-bridge-grey-reference.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge-grey-reference.jpg) | neutral matte reference, linear 0.04 (vertex colour divided out), metallic 0, specular 0 |
 
 The web side has the same neutral reference on `bridges-steel` (`vertexColors` off, colour 0.04, metalness 0):
-[`web-river-bridge-grey-reference.jpg`](web-river-bridge-grey-reference.jpg).
+[`web-river-bridge-grey-reference.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/web-river-bridge-grey-reference.jpg).
 
 | Web | Unreal, as imported |
 |---|---|
-| ![Web: Höje å from the cycle bridge](web-river-bridge.jpg) | ![Unreal: as imported](unreal-river-bridge.jpg) |
+| ![Web: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/web-river-bridge.jpg) | ![Unreal: as imported](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge.jpg) |
 | **Unreal, `SpecularFactor` 0** | **Unreal, without reflection** |
-| ![Unreal: specular 0](unreal-river-bridge-specular-0.jpg) | ![Unreal: without reflection](unreal-river-bridge-no-reflection.jpg) |
+| ![Unreal: specular 0](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge-specular-0.jpg) | ![Unreal: without reflection](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/unreal-river-bridge-no-reflection.jpg) |
 
 Crops ([`crops.json`](crops.json)): the shaded inner faces of the top rail, the bottom rail and the middle post, plus
 the sunlit top of the bottom rail. Values come from `tests/crop-stats.cjs` on the lossless PNG renders

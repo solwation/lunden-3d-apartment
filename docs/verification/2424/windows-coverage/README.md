@@ -14,4 +14,4 @@ De två sparade Unreal-bilderna visar ordinarie vardagsrum och hur mörkt resten
 
 | Matchande webbrevision | Unreal ordinarie | Unreal kontroll utan omgivningsljus och fönsterpass |
 | --- | --- | --- |
-| ![Webb vardagsrum](web-living-room-day.jpg) | ![Unreal ordinarie](rug-stock.png) | ![Unreal kontroll](rug-noibl.png) |
+| ![Webb vardagsrum](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/windows-coverage/web-living-room-day.jpg) | ![Unreal ordinarie](rug-stock.png) | ![Unreal kontroll](rug-noibl.png) |

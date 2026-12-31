@@ -6,6 +6,6 @@ Proven kördes med Unreal Engine 5.8.4, CL 58902052, på Windows och den sammans
 
 Webb och Unreal använder samma kameraposition, siktriktning och bildförhållande för respektive våtrum, med tänt rumsljus den 21 juni 2026 kl. 22.00. Webbens stråltextur rör sig. Unreal visar den importerade texturen i ett fast läge. Stänk, golvbrunnar och kranvred följs i #2332.
 
-![Takduschen på entréplanet med vattnet av och på i webb och Unreal](dusch-takdusch.jpg)
+![Takduschen på entréplanet med vattnet av och på i webb och Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2332/dusch-takdusch.jpg)
 
-![Handduschen på övre planet med vattnet av och på i webb och Unreal](dusch-handdusch.jpg)
+![Handduschen på övre planet med vattnet av och på i webb och Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2332/dusch-handdusch.jpg)

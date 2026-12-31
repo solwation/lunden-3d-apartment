@@ -27,7 +27,7 @@ verification.
 | Black-car body | 5.629 | 0.341 | 0.322 |
 
 The ratios reuse the four [published fixed rectangles](../source-lighting-trial/diagnostic-rois.json)
-and the exact [web frame](../source-lighting-trial/web-parked-street.jpg). Mean
+and the exact [web frame](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/source-lighting-trial/web-parked-street.jpg). Mean
 linear luminance is computed from decoded sRGB pixels with Rec. 709 weights.
 The rectangles can include neighbouring surfaces and carry no pass threshold.
 The older equal-size image was recorded under a different Linux renderer. The
@@ -47,6 +47,6 @@ showed no added, removed or changed files.
 [Lighting readback](lighting-readback.json) · [Material summary](material-summary.json) ·
 [Material readback](material-readback.json)
 
-![Saved Windows map using the ordinary verification capture](unreal-parked-street.png)
+![Saved Windows map using the ordinary verification capture](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/windows-saved-map/unreal-parked-street.png)
 
-![Same saved Windows map with Nanite and virtual shadows active](unreal-parked-street-nanite.png)
+![Same saved Windows map with Nanite and virtual shadows active](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/windows-saved-map/unreal-parked-street-nanite.png)

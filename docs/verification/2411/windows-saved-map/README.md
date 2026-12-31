@@ -14,7 +14,7 @@ established in-memory Nanite fallback and conventional shadows.
 | Entrance A sign linear luminance | 1.2232 | 0.80–1.25 |
 
 The [original measurement contract](../measurement-contract.json) and its
-[hedge](../web-patio-lawn.jpg) and [sign](../web-entrance-a.jpg) reference
+[hedge](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/web-patio-lawn.jpg) and [sign](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/web-entrance-a.jpg) reference
 frames are unchanged. The stock commandlet, runner and supervisor exited
 0/0/0. For each view the two frames, 24 and 192, are byte-identical.
 The normal Chromium crop tool decoded the images and measured the fixed
@@ -33,6 +33,6 @@ locked capture and do not establish which render setting produced them.
 [Crop measurements](crop-stats.json) · [Acceptance score](score.json) ·
 [File guard](file-guard.json)
 
-![Hedge in the saved Windows map](unreal-patio-lawn.png)
+![Hedge in the saved Windows map](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/windows-saved-map/unreal-patio-lawn.png)
 
-![Entrance A sign in the saved Windows map](unreal-entrance-a.png)
+![Entrance A sign in the saved Windows map](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2411/windows-saved-map/unreal-entrance-a.png)

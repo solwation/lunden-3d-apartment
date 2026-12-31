@@ -35,6 +35,6 @@ in the existing crop. [#2484](https://github.com/solwation/lunden-3d-apartment/i
 · [Canonical import changes](canonical-generated-changes.json)
 · [Native verification](native-verification.json)
 
-![The saved Windows bridge image](raw/bridge-ordinary-f192.png)
+![The saved Windows bridge image](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/saved/raw/bridge-ordinary-f192.png)
 
-![The corresponding neutral daylight reference](raw/bridge-neutral-f192.png)
+![The corresponding neutral daylight reference](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2391/saved/raw/bridge-neutral-f192.png)

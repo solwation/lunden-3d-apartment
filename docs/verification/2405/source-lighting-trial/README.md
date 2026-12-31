@@ -88,23 +88,23 @@ EXR, base64 payloads, uassets and engine SDK are deliberately not copied here.
 
 Fresh current web reference:
 
-![Current web parked-street reference](web-parked-street.jpg)
+![Current web parked-street reference](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/source-lighting-trial/web-parked-street.jpg)
 
 Native original before:
 
-![Original native car glass before](unreal-parked-street-original-before.png)
+![Original native car glass before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/source-lighting-trial/unreal-parked-street-original-before.png)
 
 Private AO0:
 
-![Native private AO-zero control](unreal-parked-street-ao-zero.png)
+![Native private AO-zero control](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/source-lighting-trial/unreal-parked-street-ao-zero.png)
 
 Private source indirect plus global Fill:
 
-![Native source indirect plus global Fill diagnostic](unreal-parked-street-source-ambient-fill.png)
+![Native source indirect plus global Fill diagnostic](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/source-lighting-trial/unreal-parked-street-source-ambient-fill.png)
 
 Restored original:
 
-![Restored original native car glass](unreal-parked-street-original-after.png)
+![Restored original native car glass](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/source-lighting-trial/unreal-parked-street-original-after.png)
 
 Root reviewed all four Native originals and the web reference. `provenance.json`
 records exact copied-file hashes and original private paths; `web-proof-summary.json`

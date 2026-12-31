@@ -139,7 +139,7 @@ WM_DELETE and exited0. Only that exact child's drawable was captured.
 The [capture receipt](update-proof/candidate-outcome.json) binds its binary,
 arguments, private display and raw image. Root inspected the original PNG:
 
-![Actual installed Linux 0.3.3 after signed update, private 640x360 drawable](update-proof/candidate-shipping-window.png)
+![Actual installed Linux 0.3.3 after signed update, private 640x360 drawable](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2527/update-proof/candidate-shipping-window.png)
 
 The [offline restart](update-proof/offline-result.json) and
 [outer receipt](update-proof/offline-outer.json) passed in 68.20 seconds with
@@ -149,7 +149,7 @@ graphics profile, again rendered the real welcome scene and closed with
 game/outer 0. The confirmed active version stayed 0.3.3/content23 with 0.3.2 retained
 as Previous. Root also inspected this original image:
 
-![Same installed Linux 0.3.3 restarted with updater HTTP denied](update-proof/offline-shipping-window.png)
+![Same installed Linux 0.3.3 restarted with updater HTTP denied](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2527/update-proof/offline-shipping-window.png)
 
 The [image/profile review](installed-image-review.json) records the limits.
 This is not an OS-wide network firewall, online room/player-count integration,

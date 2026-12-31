@@ -56,9 +56,9 @@ cropping, rendering, material changes or image synthesis.
 
 | Image | Raw bytes | Exact stream bytes | Excluded capacity bytes |
 | --- | ---: | ---: | ---: |
-| [Winter](derived-images/patio-winter.png) | 439995 | 322355 | 117640 |
-| [Summer](derived-images/patio-summer.png) | 315909 | 314638 | 1271 |
-| [Returned winter](derived-images/patio-winter-return.png) | 439995 | 326264 | 113731 |
+| [Winter](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2551/derived-images/patio-winter.png) | 439995 | 322355 | 117640 |
+| [Summer](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2551/derived-images/patio-summer.png) | 315909 | 314638 | 1271 |
+| [Returned winter](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2551/derived-images/patio-winter-return.png) | 439995 | 326264 | 113731 |
 
 The [complete derivation receipt](derivation-result.json) records each raw file
 SHA, stream SHA/length, suffix SHA/length, each complete chunk's SHA and exact

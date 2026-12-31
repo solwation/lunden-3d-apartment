@@ -12,7 +12,7 @@ Månens sparade Blueprint-mall och den laddade världens ljus gick från RGB 196
 
 | Före | Efter |
 | --- | --- |
-| ![START före ändringen](start-night-before.png) | ![START efter ändringen](start-night-after.png) |
+| ![START före ändringen](start-night-before.png) | ![START efter ändringen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2421/windows-moon-colour/start-night-after.png) |
 
 Windows-byggaren, dess `--check` med 28 trappmasker, det ordinarie PIE-ljustestet och den efterföljande jämförelsen av 24 riktningar med webbkoden passerade. Projektets konfiguration och sparfiler hade samma hash före och efter PIE.
 

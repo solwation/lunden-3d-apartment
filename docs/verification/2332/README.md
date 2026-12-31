@@ -10,6 +10,6 @@ Här finns de första proven av förvaring och brytare. Se även [matchade köks
 
 Dold bildautomation i samma spelkarta, 15 november 2026 kl. 14.00. Varje par använder samma kamera. Kökslådan återgick när E trycktes igen. Köksbrytarens vippa lutade åt andra hållet när båda kökslamporna tändes. Nästa E-tryck återställde vippan och släckte båda lamporna. [Kameror, positioner och registrerade tillstånd](capture.json)
 
-![Kökslådan stängd och öppnad med E](lada.jpg)
+![Kökslådan stängd och öppnad med E](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2332/lada.jpg)
 
-![Köksbrytaren av och på efter E](brytare.jpg)
+![Köksbrytaren av och på efter E](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2332/brytare.jpg)

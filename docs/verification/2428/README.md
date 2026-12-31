@@ -91,9 +91,9 @@ mapped differences do not turn whole acceptance true.
 
 | Target / control | Web | Native candidate |
 |---|---|---|
-| entrance-a | ![Web entrance-a](web-entrance-a.jpg) | ![Native entrance-a](unreal-entrance-a.png) |
-| courtyard | ![Web courtyard](web-courtyard.jpg) | ![Native courtyard](unreal-courtyard.png) |
-| living-room-day | ![Web living-room-day](web-living-room-day.jpg) | ![Native living-room-day](unreal-living-room-day.png) |
-| living-room-evening | ![Web living-room-evening](web-living-room-evening.jpg) | ![Native living-room-evening](unreal-living-room-evening.png) |
-| stairs-evening | ![Web stairs-evening](web-stairs-evening.jpg) | ![Native stairs-evening](unreal-stairs-evening.png) |
-| upper-floor-evening | ![Web upper-floor-evening](web-upper-floor-evening.jpg) | ![Native upper-floor-evening](unreal-upper-floor-evening.png) |
+| entrance-a | ![Web entrance-a](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/web-entrance-a.jpg) | ![Native entrance-a](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/unreal-entrance-a.png) |
+| courtyard | ![Web courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/web-courtyard.jpg) | ![Native courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/unreal-courtyard.png) |
+| living-room-day | ![Web living-room-day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/web-living-room-day.jpg) | ![Native living-room-day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/unreal-living-room-day.png) |
+| living-room-evening | ![Web living-room-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/web-living-room-evening.jpg) | ![Native living-room-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/unreal-living-room-evening.png) |
+| stairs-evening | ![Web stairs-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/web-stairs-evening.jpg) | ![Native stairs-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/unreal-stairs-evening.png) |
+| upper-floor-evening | ![Web upper-floor-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/web-upper-floor-evening.jpg) | ![Native upper-floor-evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2428/unreal-upper-floor-evening.png) |

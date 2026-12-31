@@ -30,11 +30,11 @@ is drawn from it; all original private V1 files and images remain unmodified.
 V2 changes only camera derivation and verifies its forward vector against the
 canonical conversion.
 
-![Original before](unreal-parked-street-original-before.png)
+![Original before](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/ao-isolation/unreal-parked-street-original-before.png)
 
-![Private AO0 diagnostic](unreal-parked-street-ao-zero.png)
+![Private AO0 diagnostic](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/ao-isolation/unreal-parked-street-ao-zero.png)
 
-![Restored original after](unreal-parked-street-original-after.png)
+![Restored original after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2405/ao-isolation/unreal-parked-street-original-after.png)
 
 Original-only Unreal diagnostics; no web, downstream, player-changelog or release
 change. Files beside this report preserve actual process results, capture/binding

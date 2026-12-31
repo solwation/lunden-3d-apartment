@@ -1,10 +1,10 @@
 # Bridge railing and direct sun specular
 
-The locked river-bridge camera was captured at 640×360 on June 21 at 14:00 in Chromium and stock Windows D3D12 UnrealEditor-Cmd. The [capture metadata](capture.json) records the position, FOV, 56.387° sun elevation and 20 lux. The read-only scratch map was composed from the 14-zone export at 3ad6a999 for production map revision ea071ffc. The stock [web](raw/web-river-bridge.png) and [Unreal](raw/bridge-stock.png) images show the original difference.
+The locked river-bridge camera was captured at 640×360 on June 21 at 14:00 in Chromium and stock Windows D3D12 UnrealEditor-Cmd. The [capture metadata](capture.json) records the position, FOV, 56.387° sun elevation and 20 lux. The read-only scratch map was composed from the 14-zone export at 3ad6a999 for production map revision ea071ffc. The stock [web](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/rail-sun-specular/raw/web-river-bridge.png) and [Unreal](raw/bridge-stock.png) images show the original difference.
 
 The two experiment variants use the saved source-diffuse material on one real railing slot and a 2.333333 lux source fill with zero specular. Legacy sky diffuse and the window daylight blend were removed temporarily for those captures. The only configured difference between the two variants is the direct Sun component’s specular scale. Its intensity and direction match. Unreal’s native setter updates the light without running the sky Blueprint construction script. An attempted editor-property write ran the script and shifted the Sun, which the camera and sun gate rejected before the measured series.
 
-Each Unreal variant has its own neutral 0.04 linear reference on the same railing. The paired score uses the existing [#2391 normalizer](../../2391/normalise.py) and its locked masks. The [web reference](raw/web-river-bridge-neutral.png) is shared.
+Each Unreal variant has its own neutral 0.04 linear reference on the same railing. The paired score uses the existing [#2391 normalizer](../../2391/normalise.py) and its locked masks. The [web reference](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2424/rail-sun-specular/raw/web-river-bridge-neutral.png) is shared.
 
 | Windows capture | Direct sun specular scale | Worst channel on the three shaded faces | Worst channel on the sunlit top |
 | --- | ---: | ---: | ---: |

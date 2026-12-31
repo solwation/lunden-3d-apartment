@@ -73,19 +73,19 @@ run and all private pinned inputs remain unchanged.
 
 Private current chain, Sun on:
 
-![Private current chain, Sun on](unreal-winter-current-sun-on.png)
+![Private current chain, Sun on](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-causal-sun-v2/unreal-winter-current-sun-on.png)
 
 Private current chain, Sun off:
 
-![Private current chain, Sun off](unreal-winter-current-sun-off.png)
+![Private current chain, Sun off](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-causal-sun-v2/unreal-winter-current-sun-off.png)
 
 Authored legacy target chain in the same private scene, Sun on:
 
-![Authored legacy target chain, Sun on](unreal-winter-legacy-sun-on.png)
+![Authored legacy target chain, Sun on](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-causal-sun-v2/unreal-winter-legacy-sun-on.png)
 
 Authored legacy target chain in the same private scene, Sun off:
 
-![Authored legacy target chain, Sun off](unreal-winter-legacy-sun-off.png)
+![Authored legacy target chain, Sun off](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2398/linux-causal-sun-v2/unreal-winter-legacy-sun-off.png)
 
 Documentation and original-only Unreal diagnostic evidence. No web behaviour,
 player changelog or public downstream transfer applies.

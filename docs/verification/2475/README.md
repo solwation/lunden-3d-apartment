@@ -20,6 +20,6 @@ change, including its new collision assertion. The version-controlled
 Unreal assets were unchanged. The before/after engine reproduction was on
 Windows.
 
-![Summer capture after the fix](unreal-living-room-summer.png)
+![Summer capture after the fix](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2475/unreal-living-room-summer.png)
 
-![Christmas capture after the fix](unreal-living-room-christmas.png)
+![Christmas capture after the fix](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2475/unreal-living-room-christmas.png)

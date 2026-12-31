@@ -160,7 +160,7 @@ loaded SaveGame or that the full gameplay route was exercised.
 The [exact launch specification](update-proof/candidate-capture/execution.json)
 and [capture outcome](update-proof/candidate-capture/outcome.json) bind the real
 stock runtime hash, child PID/window and private authenticated Xvfb display.
-Root inspected the [original candidate image](update-proof/candidate-capture/shipping-window.png):
+Root inspected the [original candidate image](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2534/update-proof/candidate-capture/shipping-window.png):
 actual courtyard and Swedish welcome menu, 640×360, not a loading/checkerboard
 or uniform frame. The process stayed alive for 30.43 seconds after its own
 window appeared, accepted WM_DELETE and exited 0. Its private X server and
@@ -191,7 +191,7 @@ with previous 0.3.3 retained and the existing marker and graphics profile unchan
 This is updater-HTTP denial, not an OS-wide firewall or a claim that every game
 network request is blocked.
 
-Root inspected the [original offline image](update-proof/offline-capture/shipping-window.png),
+Root inspected the [original offline image](https://github.com/solwation/lunden-3d-apartment/blob/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2534/update-proof/offline-capture/shipping-window.png),
 which again shows the actual courtyard and Swedish welcome menu. Its
 [capture receipt](update-proof/offline-capture/outcome.json) records the exact
 child PID/window, 640×360 pixels, 30.48 seconds alive after the window appeared,

@@ -15,10 +15,10 @@ Skuggkontrasten är medelvärdet av luminansskillnaden med och utan stamskuggor 
 
 Januarivyn visar grenskuggor på både gräset och den närmaste staketkanten. Flera tunna konturer längre åt vänster skiljer sig fortfarande. Junivyn visar kvarvarande kronskuggor med samma aktiva trädgrupper före och efter återställningen. En historisk jämförelse av junivyn före och efter förändringen av den fysiska solen återstår.
 
-![Januari, med och utan stamskuggor](january-comparison.png)
+![Januari, med och utan stamskuggor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-branch-shadows/january-comparison.png)
 
-![Juni, med och utan stamskuggor](june-comparison.png)
+![Juni, med och utan stamskuggor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-branch-shadows/june-comparison.png)
 
-![Januari, rött markerar minst 0,003 ökning i linjär luminans när stamskuggorna slås av](january-branch-map.png)
+![Januari, rött markerar minst 0,003 ökning i linjär luminans när stamskuggorna slås av](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/6d54ba006c7d63eb1d56735f48deb4f141569b9d/docs/verification/2444/windows-branch-shadows/january-branch-map.png)
 
 [Webbens skuggmasker](web-masks.json) · [Mätresultat](score.json) · [Webbavläsning](web-readback.json) · [Windows-avläsning](native-readback.json).
