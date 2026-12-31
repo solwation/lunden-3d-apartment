@@ -209,6 +209,21 @@ def run():
         reply = sent("shared\tcv\tp-near\treply\tp-near:1")
         check("reply_sent", len(reply) == 1, f"sent={reply} files={[f.name for f in BRIDGE.glob('game-*.csv')]}")
 
+        # 3b. #3472: with a child's figure there is no flirting: not offered, not sent, not heard (HeightScale below childScale)
+        near = avatars["p-near"]
+        tall = near.get_editor_property("HeightScale")
+        no_flirt = lambda kind: shared.call_method("NoFlirt", (kind, "self", "p-near"))  # noqa: E731
+        check("adults_may_flirt", tall > C["childScale"] and not no_flirt("flirt"), f"tall={tall}")
+        near.set_editor_property("HeightScale", 0.7)
+        yield from press("Two")
+        check("child_no_flirt", rows() == [k for k in C["kinds"] if k not in C["adultOnly"]] + ["back"]
+              and all(no_flirt(k) for k in C["adultOnly"]) and not no_flirt("joke"), f"rows={rows()}")
+        before = len(lines())
+        shared.call_method("ReadRoomEvent", (["7", "cv", "p-near", "self", "p-near:2", "flirt", "20000", ""],))
+        check("child_flirt_not_heard", len(lines()) == before, f"last={lines()[-1]!r}")
+        near.set_editor_property("HeightScale", tall)
+        yield from press("BackSpace")
+
         # 4. back to the main page, krama
         yield from press("BackSpace")
         check("back_to_main", rows() == ["talk", "hug"], f"rows={rows()}")

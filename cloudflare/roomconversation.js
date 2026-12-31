@@ -1,5 +1,5 @@
 import { CONVERSATION as C } from '../src/config.js';
-import { conversationNear } from '../src/conversationwire.js';
+import { childCode, conversationNear, flirtKind } from '../src/conversationwire.js';
 // Ephemeral context belongs to the existing hibernation-safe socket attachments, not a new store/history.
 export class RoomConversation {
   constructor(peers, send) { Object.assign(this, { peers, send }); }
@@ -10,6 +10,7 @@ export class RoomConversation {
     if (reply && (!context || context.from !== to.a.i || context.id !== m.r || now >= context.until)) {
       this.send(ws, JSON.stringify({ t: 'cv', v: C.version, why: 'context', r: m.r })); return;
     }
+    if (flirtKind(reply ? context.kind : m.k) && (childCode(a.s?.av) || childCode(to.a.s?.av))) return; // #3472
     a.cvq = m.q; a.cvt = now;
     const id = `${a.i}:${m.q}`, k = reply ? `reply-${context.kind}` : m.k;
     if (reply) delete a.cv;

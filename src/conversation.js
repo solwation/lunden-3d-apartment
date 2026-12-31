@@ -1,9 +1,9 @@
 import { CONVERSATION as C } from './config.js';
-import { CONVERSATION_KINDS as kinds, CONVERSATION_LABELS as labels, CONVERSATION_LINES as lines, conversationNear } from './conversationwire.js';
+import { CONVERSATION_KINDS as kinds, CONVERSATION_LABELS as labels, CONVERSATION_LINES as lines, conversationNear, flirtKind } from './conversationwire.js';
 // Renderer-free fixed-line client/menu state. The host supplies the existing focus/wall/weapon guard and speech route.
 export class Conversation {
-  constructor({ net, peer, position, allowed = () => true, onLine = () => {}, notice = () => {}, now = () => performance.now() }) {
-    Object.assign(this, { net, peer, position, allowed, onLine, notice, now, capable: false, seq: 0, last: -Infinity, incoming: null, pending: null, page: 'main', target: null, seen: new Set() });
+  constructor({ net, peer, position, allowed = () => true, child = () => false, onLine = () => {}, notice = () => {}, now = () => performance.now() }) {
+    Object.assign(this, { net, peer, position, allowed, child, onLine, notice, now, capable: false, seq: 0, last: -Infinity, incoming: null, pending: null, page: 'main', target: null, seen: new Set() });
   }
   welcome(capability) { this.capable = capability?.v === C.version; this.seq = 0; this.pending = this.incoming = null; this.seen.clear(); this.closeMenu(); }
   closeMenu() { this.page = 'main'; this.target = null; }
@@ -13,7 +13,9 @@ export class Conversation {
     if (this.incoming && this.now() >= this.incoming.until) this.incoming = null;
     if (this.pending && this.now() >= this.pending.until) { this.pending = null; this.notice('Samtalet kunde inte bekräftas – försök igen'); }
   }
-  replyFor(id) { return this.net.ready() && this.incoming?.from === id && this.now() < this.incoming.until ? this.incoming : null; }
+  /** #3472: no flirting when either of the two is a child (conversationwire.js childHeight). */
+  noFlirt(a, b) { return this.child(a) || this.child(b); }
+  replyFor(id) { return this.net.ready() && this.incoming?.from === id && this.now() < this.incoming.until && !(flirtKind(this.incoming.kind) && this.noFlirt(id, this.net.id())) ? this.incoming : null; }
   reason(id) {
     if (!this.capable) return 'samtal kräver uppdaterad server';
     const p = this.peer(id);
@@ -24,6 +26,7 @@ export class Conversation {
   send(id, kind, ref) {
     this.update(); if (this.reason(id) || !this.allowed(id)) return false;
     if (!kinds.includes(kind) && !(kind === 'reply' && this.replyFor(id)?.id === ref)) return false;
+    if (flirtKind(kind) && this.noFlirt(id, this.net.id())) return false;
     const q = ++this.seq, message = { t: 'cv', v: C.version, to: id, q, k: kind, ...(kind === 'reply' ? { r: ref } : {}) };
     this.pending = { q, to: id, ref, until: this.now() + C.pendingMs };
     if (!this.net.send(message)) { this.pending = null; return false; }
@@ -33,6 +36,7 @@ export class Conversation {
     if (m?.v !== C.version) return;
     if (m.why === 'context') { if (this.incoming?.id === m.r) this.incoming = null; if (this.pending?.ref === m.r) { this.pending = null; this.notice('Den repliken går inte längre att svara på'); } return; }
     if (!Object.hasOwn(lines, m.k) || typeof m.i !== 'string' || !m.i.length || m.i.length > 16 || typeof m.to !== 'string' || !m.to.length || m.to.length > 16 || typeof m.id !== 'string' || !m.id.length || m.id.length > 80 || this.seen.has(m.id)) return;
+    if (flirtKind(m.k) && this.noFlirt(m.i, m.to)) return; // an older client or room
     this.seen.add(m.id); if (this.seen.size > C.receipts) this.seen.delete(this.seen.values().next().value);
     if (m.i === this.net.id() && m.id === `${m.i}:${this.pending?.q}`) { this.pending = null; this.last = this.now(); }
     if (m.r && this.incoming?.id === m.r && m.i === this.net.id()) this.incoming = null;
@@ -47,6 +51,6 @@ export class Conversation {
     const reply = this.replyFor(g.id), reason = this.reason(g.id);
     if (this.page === 'main') return [row('talk', `prata med ${g.name}`, () => navigate('talk')), ...existing.filter(r => r.id !== 'greet')];
     if (this.page === 'talk') return [existing.find(r => r.id === 'greet'), row('conversation', 'konversera', () => navigate('conversation'), this.capable ? null : reason), ...(reply ? [row('reply', 'svara', () => this.send(g.id, 'reply', reply.id), reason)] : []), back].filter(Boolean);
-    return [...kinds.map(k => row(k, labels[k], () => this.send(g.id, k), reason)), back];
+    return [...kinds.filter(k => !flirtKind(k) || !this.noFlirt(g.id, this.net.id())).map(k => row(k, labels[k], () => this.send(g.id, k), reason)), back];
   }
 }

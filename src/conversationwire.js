@@ -1,5 +1,5 @@
 // Fixed IDs only: neither peers nor the server invent speech/text or execute commands.
-import { CONVERSATION as C } from './config.js';
+import { AVATAR_HEIGHT, CONVERSATION as C } from './config.js';
 export const CONVERSATION_KINDS = ['flirt', 'smalltalk', 'joke', 'bye'];
 export const CONVERSATION_LABELS = { flirt: 'flörta', smalltalk: 'kallprata', joke: 'skämta', bye: 'säg hejdå' };
 export const CONVERSATION_LINES = Object.freeze({
@@ -12,6 +12,12 @@ export const CONVERSATION_LINES = Object.freeze({
   'reply-joke': 'Haha! Det var ett stadigt bygge till skämt!',
   'reply-bye': 'Detsamma! Vi ses snart igen.'
 });
+// #3472: nobody flirts with a child and a child flirts with nobody. The game knows no ages, only the figure: one shorter
+// than AVATAR_HEIGHT.adult is drawn as a child and counts as one. Clients and the room use the same rule.
+export const childHeight = cm => Number.isFinite(cm) && cm < AVATAR_HEIGHT.adult;
+/** The same from a look code's digits on the wire (`av`: 12 digits, the last three the height); without a height an adult. */
+export const childCode = av => typeof av === 'string' && av.length === 12 && childHeight(Number(av.slice(9)));
+export const flirtKind = k => k === 'flirt' || k === 'reply-flirt';
 export const conversationNear = (a, b, range = C.range) => Array.isArray(a) && Array.isArray(b) && a.length === 3 && b.length === 3 && [...a, ...b].every(Number.isFinite) && Math.hypot(...a.map((x, i) => x - b[i])) <= range;
 export function cleanConversation(text) {
   let m; try { m = JSON.parse(text); } catch { return null; }

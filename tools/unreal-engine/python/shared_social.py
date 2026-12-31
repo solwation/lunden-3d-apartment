@@ -53,7 +53,7 @@ WORDS = pp.BP.get_map_type(pp.STRING, pp.STRING)
 FUNCTIONS = ("Word", "OwnFeet", "FocusPeer", "ConvReason", "UpdateConversation", "AddRow", "MenuRows", "FirstOpenRow",
              "RenderMenu", "MountChoices", "HideMenu", "RefreshPlayerMenu", "SendHug", "SendConversation", "ChoiceBack",
              "RunChoice", "MoveChoice", "ReadMenuKeys", "ReadConversation", "ReadConversationGone", "ReadHug",
-             "KissRole", "KissPair", "OwnArmed", "EmbraceFeet", "EmbraceTall", "Armed", "SendKiss", "ReadKiss", "StartOwn", "StopOwn",
+             "KissRole", "KissPair", "OwnArmed", "EmbraceFeet", "EmbraceTall", "Armed", "NoFlirt", "SendKiss", "ReadKiss", "StartOwn", "StopOwn",
              "AddEmbrace", "EndEmbrace", "KissEffects", "UpdateEmbraces", "CountLove")
 MENU_KEYS = ("One", "Two", "Three", "Four", "Five")
 WHEEL = (("MouseScrollUp", -1), ("MouseScrollDown", 1), ("Gamepad_DPad_Down", 1))  # (pad_input.PAD: a wheel notch)
@@ -68,6 +68,7 @@ VARIABLES = {
     "ConvVersion": pp.INT, "ConvPending": pp.BOOL, "ConvPendingUntil": pp.REAL, "ConvPendingRef": pp.STRING, "ConvLast": pp.REAL,
     "IncomingFrom": pp.STRING, "IncomingId": pp.STRING, "IncomingKind": pp.STRING, "IncomingUntil": pp.REAL,
     "ConvSeen": STRINGS, "HugSeen": STRINGS,
+    "ConvAdultOnly": STRINGS, "ConvChildScale": pp.REAL,  # #3472
     # #2995: the kiss, and the hugs and kisses running (parallel rows: from, to, start, kiss, stage 0 / 1 sounded / 2
     # hearts / 3 over, receipt)
     "KissRange": pp.REAL, "KissServerRange": pp.REAL, "KissPhrase": pp.INT, "KissFaceGap": pp.REAL, "KissDuration": pp.REAL,
@@ -90,6 +91,7 @@ def defaults(social):
                           **{"notice-" + k: v for k, v in m["notices"].items()}},
             "ConvKinds": list(c["kinds"]), "ConvLabels": dict(c["labels"]), "ConvLines": dict(c["lines"]),
             "ConvLast": -1.0e6, "MenuSel": -1,
+            "ConvAdultOnly": list(c["adultOnly"]), "ConvChildScale": float(c["childScale"]),
             "KissRange": k["range"] * 100.0, "KissServerRange": k["serverRange"] * 100.0, "KissPhrase": int(k["phrase"]),
             "KissFaceGap": k["faceGap"] * 100.0, "KissDuration": float(k["duration"]), "KissContact": float(k["contact"]),
             "KissHum": float(k["hum"]), "KissSoundRange": k["soundRange"] * 100.0, "KissMouth": k["mouthHeight"] * 100.0,
@@ -214,6 +216,18 @@ def build(bp, me):
     typed = h.cast(child, ["CastToActor", "Cast To Actor"], u.Actor.static_class(), u.load_class(None, AVATAR))
     h.ret(Tall=h.get("HeightScale", AVATAR, typed))
 
+    # #3472: NoFlirt(Kind, A, B) -> No: a flirt (or its answer) when either player's figure is a child
+    # (src/conversationwire.js childHeight; the room refuses it too). A figure not found (scale 0) counts as an adult.
+    g, p = pp.function(bp, "NoFlirt", [("Kind", pp.STRING), ("A", pp.STRING), ("B", pp.STRING)], [("No", pp.BOOL)])
+    other = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("ConvAdultOnly"), ItemToFind=p["Kind"]))
+    g.fork(other, g.y + 300).ret(No=False)
+    child = []
+    for name in ("A", "B"):
+        tall = local_value(g, "Tall" + name, pp.REAL, g.pure(me + "EmbraceTall", Id=p[name], result="Tall"))
+        child.append(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=tall, B=0.0),
+                          B=g.op("Less_DoubleDouble", A=tall, B=g.get("ConvChildScale"))))
+    g.ret(No=g.op("BooleanOR", A=child[0], B=child[1]))
+
     # FocusPeer() -> Id, Name, Feet, Found: the other player under the view within HOLD.reach
     g, _ = pp.function(bp, "FocusPeer", outputs=[("Id", pp.STRING), ("Name", pp.STRING), ("Found", pp.BOOL)])
     cam = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
@@ -307,12 +321,14 @@ def build(bp, me):
     answerable = r.op("BooleanAND", A=string_eq(r, r.get("IncomingFrom"), r.get("MenuTarget")),
                       B=r.op("Less_DoubleDouble", A=now(r), B=r.get("IncomingUntil")))
     r.branch(r.op("BooleanAND", A=answerable, B=r.op("Not_PreBool", A=net.empty(r, r.get("IncomingId")))))
+    r.branch(r.op("Not_PreBool", A=r.pure(me + "NoFlirt", Kind=r.get("IncomingKind"), A=r.get("RoomId"), B=r.get("MenuTarget"), result="No")))
     r.run(me + "AddRow", Id="reply", Label=word(r, me, "reply"), Reason=r.pure(me + "ConvReason", Id=r.get("MenuTarget"), result="Reason"))
     t.run(me + "AddRow", Id="back", Label=word(t, me, "back"), Reason="")
     c = t.fork(not_talk, t.y + 700)
     reason = local_value(c, "Why", pp.STRING, c.pure(me + "ConvReason", Id=c.get("MenuTarget"), result="Reason"))
     kinds = c.get("ConvKinds")
     kind, _i, done = c.loop(kinds)
+    c.branch(c.op("Not_PreBool", A=c.pure(me + "NoFlirt", Kind=kind, A=c.get("RoomId"), B=c.get("MenuTarget"), result="No")))
     label = c.node_of("BlueprintMapLibrary:Map_Find", TargetMap=c.get("ConvLabels"), Key=kind)
     c.run(me + "AddRow", Id=kind, Label=pp.out(label, "Value"), Reason=reason)
     c = c.fork(done, c.y + 300)
@@ -457,6 +473,9 @@ def build(bp, me):
     armed = g.branch(g.op("Not_PreBool", A=g.pure(me + "OwnArmed", result="Armed")))
     g.fork(armed, g.y + 400).ret(Sent=False)
     reply = string_eq(g, p["Kind"], "reply")
+    asked = g.op("SelectString", A=g.get("IncomingKind"), B=p["Kind"], bPickA=reply)
+    child = g.branch(g.op("Not_PreBool", A=g.pure(me + "NoFlirt", Kind=asked, A=g.get("RoomId"), B=p["Id"], result="No")))  # #3472
+    g.fork(child, g.y + 450).ret(Sent=False)
     command = net.join(g, ["shared", "cv", p["Id"], p["Kind"]], "\t")
     command = g.op("SelectString", A=net.join(g, [command, "\t", p["Ref"]]), B=command, bPickA=reply)
     sent = g.node_of(me + "SendShared", Command=command)
@@ -555,6 +574,7 @@ def build(bp, me):
     ttl = local_value(g, "Ttl", pp.INT, g.pure(S + "Conv_StringToInt", InString=g.item(f, 6)))
     ref = local_value(g, "Ref", pp.STRING, g.item(f, 7))
     g.branch(g.op("Not_PreBool", A=g.pure(A + "Array_Contains", TargetArray=g.get("ConvSeen"), ItemToFind=said)))
+    g.branch(g.op("Not_PreBool", A=g.pure(me + "NoFlirt", Kind=kind, A=sender, B=heard, result="No")))  # #3472: an older room
     line_node = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("ConvLines"), Key=kind)
     g.branch(pp.out(line_node, "ReturnValue"))
     line = local_value(g, "Line", pp.STRING, pp.out(line_node, "Value"))

@@ -147,6 +147,12 @@
     "every": 3,
     "reply": 20,
     "pending": 5,
+    "adultOnly": [
+      "flirt",
+      "reply-flirt"
+    ],
+    "childScale": 0.911204,
+    "childCm": 160,
     "kinds": [
       "flirt",
       "smalltalk",

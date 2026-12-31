@@ -1,4 +1,5 @@
 [
+  {"id": 2530, "date": "2026-12-31", "group": "avatars", "text": "Det går inte längre att flörta med barn, och barn kan inte flörta med någon.", "issues": [3472]},
   {"id": 2529, "date": "2026-12-31", "group": "avatars", "text": "Hårfärgen du väljer syns vid alla åldrar, och grått hår har ett eget reglage.", "issues": [3469]},
   {"id": 2528, "date": "2026-12-30", "platform": "unreal", "text": "Hissmotorn ekar mindre inne i hissen.", "issues": [3097, 2790]},
   {"id": 2527, "date": "2026-12-30", "text": "Träet i loftsängens skrivbord och hyllor har tydligare ådring.", "issues": [3460]},

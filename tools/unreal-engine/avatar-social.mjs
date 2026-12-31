@@ -60,6 +60,10 @@ const roleNames = ['Sarah', 'olof', 'SARAH-Olof', 'Olofsdotter', 'Sarahs', 'Anna
 if (!/updateHugs\(now\) \{[\s\S]*?canHug\(from, to, HUG\.serverRange\)[\s\S]*?this\.weapon\(\) : a\.h\)/.test(ghosts))
   throw new Error('avatar-social: src/ghosts.js updateHugs no longer lets go on distance and weapons');
 
+const adultCm = C.AVATAR_HEIGHT.adult;
+if (W.childHeight(adultCm) || !W.childHeight(adultCm - 1)) throw new Error('avatar-social: conversationwire.js childHeight no longer ends at AVATAR_HEIGHT.adult');
+const childScale = round6((C.avatarProportions(adultCm).body + C.avatarProportions(adultCm - 1).body) / 2);
+
 const out = {
   formatVersion: 1,
   what: 'Greeting another player (#673) and the greeter\'s wave, for the Unreal port (#2672). Positions in metres in the web figure\'s frame: x its left, y up, z forward, floor at 0.',
@@ -100,6 +104,9 @@ const out = {
   conversation: {
     version: C.CONVERSATION.version, range: C.CONVERSATION.range, serverRange: C.CONVERSATION.serverRange,
     every: C.CONVERSATION.everyMs / 1000, reply: C.CONVERSATION.replyMs / 1000, pending: C.CONVERSATION.pendingMs / 1000,
+    // #3472: the kinds nobody uses with a child, and the figure scale (BP_LundenAvatar.HeightScale) below which a figure is one:
+    // halfway between the last child's cm and the first adult's (src/conversationwire.js childHeight)
+    adultOnly: Object.keys(W.CONVERSATION_LINES).filter(W.flirtKind), childScale, childCm: C.AVATAR_HEIGHT.adult,
     kinds: W.CONVERSATION_KINDS, labels: W.CONVERSATION_LABELS, lines: W.CONVERSATION_LINES,
   },
   // src/hug.js, src/ghosts.js startHug / poseHug: the room's accepted hug (receipt id) on both players for `duration` s

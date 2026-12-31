@@ -6788,7 +6788,8 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
   crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,
   krama), talk (hälsa på, konversera, svara while their line may be answered, tillbaka), conversation (flörta,
-  kallprata, skämta, säg hejdå, tillbaka), each blocked row with the web's reason. E (and a click, `TryUse` →
+  kallprata, skämta, säg hejdå, tillbaka; no flörta when either figure is a child, `NoFlirt`, #3472), each blocked row
+  with the web's reason. E (and a click, `TryUse` →
   `peer_hand.py`) runs the marked row; while the menu shows, `BPC_LundenHand`'s tick lets the room take 1–5, the wheel
   (the pad's D-pad down) and Backspace (`ReadMenuKeys`) before its inventory keys. The Sarah/Olof kiss row is not offered.
 - **Conversations** (`src/conversation.js`). `SendConversation` writes `shared\tcv\t<id>\t<kind>` or
