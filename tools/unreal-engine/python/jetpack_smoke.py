@@ -41,7 +41,7 @@ WEB = ("const SMOKE = 60;", "size: 0.9, map: puffTexture(), vertexColors: true, 
        "q.v.set((Math.random() - 0.5) * 0.6, -2.5 - Math.random() * 1.5 + Math.min(0, p.vy) * 0.5, (Math.random() - 0.5) * 0.6);",
        "q.t = 0; q.life = 1 + Math.random() * 0.6;", "q.v.multiplyScalar(Math.max(0, 1 - 2.5 * dt)); q.v.y += 0.6 * dt;",
        "const a = q.t / q.life, gy = 0.55 + 0.25 * a;", "ca.setXYZW(i, gy, gy, gy, 0.5 * (1 - a) * Math.min(1, q.t * 10));",
-       "gr.addColorStop(0.5, 'rgba(255,255,255,.45)')", "glow.style.opacity = (this.k * 0.85).toFixed(2);")
+       "gr.addColorStop(0.5, 'rgba(255,255,255,.45)')", "glow.style.opacity = this.seen ? 0 : (this.k * 0.85).toFixed(2);")
 WEB_CSS = ("height: 22vh;", "radial-gradient(ellipse 60% 100% at 50% 100%, rgba(255, 150, 40, .55), rgba(255, 80, 20, .18) 55%, transparent 80%)")
 
 MOVE = """float t = Now - Birth;
