@@ -1,4 +1,5 @@
 [
+  {"id": 2542, "date": "2026-12-31", "group": "avatars", "platform": "unreal", "text": "Skägg och ögonbryn växer hårstrå för hårstrå, och du kan välja bockskägg och skäggets färg.", "issues": [3482]},
   {"id": 2541, "date": "2026-12-31", "group": "avatars", "text": "I figurredigeraren väljer du nu Barn eller Vuxen, med längder som passar.", "issues": [3489]},
   {"id": 2540, "date": "2026-12-31", "platform": "unreal", "text": "Cyklar eller kör du elsparkcykel rakt in i en vägg i fart ramlar du av, blir liggande en stund och förlorar ett liv.", "issues": [3486, 3474]},
   {"id": 2539, "date": "2026-12-31", "text": "Alla krukväxter går att flytta i möbleringsläget, och det som ligger på ett bord följer med när bordet flyttas.", "issues": [3491, 3492]},

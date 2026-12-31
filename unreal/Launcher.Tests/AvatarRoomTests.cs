@@ -37,6 +37,11 @@ public sealed partial class PlayerBridgeTests
         "c759u90e828w58j828n18t828a8g468q104f112z195p594m89d1s2s9")]
     [InlineData("411033010c759u90e828w58j828n18t828a8g468q104f112i182z195p594m89",
         "c759u90e828w58j828n18t828a8g468q104f112i182z195p594m89d1s2")]
+    // #3470: a goatee's x tag still packs, and with a beard colour the oldest clients' build goes first
+    [InlineData("412300103c763u90k8e828w8j828n38t828a8g44q209f112x34i10z195v103p590m87",
+        "c763u90k8e828w8j828n38t828a8g974q209f112i10z195v103p590m87s2")]
+    [InlineData("412300103c763u90k990e828w8j828n38t828g44q209f112x834i183z195p590m87",
+        "c763u90k990e828w8j828n38t828g44q209f112x834i183z195p590m87s2")]
     public void AvatarRoomPreservesMirrorDimensions(string code, string extension)
     {
         var local = PresenceFrame.Read(Frame(appearance: code))!;

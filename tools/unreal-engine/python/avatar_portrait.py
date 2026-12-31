@@ -92,7 +92,27 @@ def import_head(folder, skeleton, import_glb, path, materials, stamp):
     ASSETS.save_loaded_asset(mesh, only_if_is_dirty=False)
 
 
-def portrait_color():
+def under_beard(data):
+    """#3482: the skin under a beard and the shade under the brow's hairs (src/avatarwhiskers.js growBeard, src/avatarhead.js):
+    BeardCut picks the look's row of (cheeks, chin, lip, paint), UV3.y below 0 is the cover of a full beard, Kind 0 … 0.2 the
+    moustache's; the beard's colour goes towards silver with BeardGrey (the share of grey hair)."""
+    silver = [int(data["silver"][i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    silver = life._f3([c / 12.92 if c < 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in silver])
+    rows = ", ".join("float4({})".format(", ".join(f"{v:g}" for v in row)) for row in data["under"])
+    (a0, a1), (d0, d1) = data["chin"]["across"], data["chin"]["down"]
+    eye, seam = data["chin"]["eye"], data["chin"]["seam"]
+    return f"""static const float4 beards[{len(data['under'])}] = {{{rows}}};
+    float4 style = beards[clamp((int)round(BeardCut), 0, {len(data['under']) - 1})];
+    if (style.w > 0.0) {{
+        float2 bd = float2(abs(bindPos.x), {seam} - bindPos.y) / {eye};
+        float chin = (1.0 - smoothstep({a0}, {a1}, bd.x)) * smoothstep({d0}, {d1}, bd.y);
+        float cover = max(saturate(-UV3.y) * max(style.x, style.y * chin), saturate(Kind * 5.0) * style.z) * style.w;
+        float3 hue = min(lerp(Beard.rgb, {silver}, {data['silverMix']} * saturate(BeardGrey)) / max(Skin.rgb, 0.001), {data['brighter']});
+        c *= lerp(float3(1,1,1), hue, cover);
+    }}"""
+
+
+def portrait_color(whiskers):
     # src/avatarhead.js and avatarheadskin.js. Four UV sets is the skeletal mesh limit.
     shading = life._skin()["shading"]
     lo, hi, strength = shading["under"]
@@ -102,7 +122,7 @@ float3 bindPos = float3(UV2.xy, UV3.x);
 float facePart = 1.0, headRole = 1.0, Liner = 0.0;
 float bare = Kind < 0.25 ? 1.0 : 0.0;
 int r = bare < 0.5 ? 9 : (UV1.x > 0.38 ? 6 : 0);
-float3 c = Brow.rgb;
+float3 c = lerp(Brow.rgb, Skin.rgb, {whiskers['browShade']});
 if (Kind > 0.25 && Kind < 0.75) return float3(0.034, 0.009, 0.006);
 if (bare > 0.5) {{
     float lips = saturate(UV1.x);
@@ -110,7 +130,8 @@ if (bare > 0.5) {{
     if (SkinMake.w > 0.5) c = lerp(c, Lips.rgb, smoothstep(0.24,0.68,lips));
     int makeup = (int)round(SkinMake.y);
     float eyelid = makeup == 3 ? 0.94 : makeup == 2 ? 0.72 : makeup == 1 ? 0.54 : 0.0;
-    c *= VColor.r * (1.0 - eyelid * UV3.y);
+    c *= VColor.r * (1.0 - eyelid * saturate(UV3.y));
+    {under_beard(whiskers)}
     float2 cheek = (float2(abs(bindPos.x), bindPos.y) - float2(0.047,0.068))/0.028;
     static const float3 tones[{len(shading['blush'])}] = {{{tones}}};
     float3 tint = tones[clamp((int)round(SkinVar.y),0,{len(shading['blush'])-1})];
@@ -125,7 +146,7 @@ if (bare > 0.5) {{
 return c;"""
 
 
-def portrait_material(path, texture=None):
+def portrait_material(path, texture=None, whiskers=None):
     mat = surface(path)
 
     def expression(kind, x, y):
@@ -148,9 +169,9 @@ def portrait_material(path, texture=None):
             uv = expression(u.MaterialExpressionTextureCoordinate, -1300, i*100)
             uv.set_editor_property("coordinate_index", i)
             inputs[f"UV{i}"] = (uv, "")
-        for i, name in enumerate(("Tile", "Skin", "Brow", "Lips", "SkinMake", "SkinVar", "AgeA", "AgeB")):
+        for i, name in enumerate(("Tile", "Skin", "Brow", "Lips", "SkinMake", "SkinVar", "AgeA", "AgeB", "Beard")):
             inputs[name] = (life._vector_param(mat, name, (0, 0, 0, 0), -900, 400+110*i), "RGBA")
-        for i, name in enumerate(("ExprSmile", "AgeSeed")):
+        for i, name in enumerate(("ExprSmile", "AgeSeed", "BeardCut", "BeardGrey")):
             inputs[name] = (life._scalar_param(mat, name, 0.0, -900, 1400+110*i), "")
         # WebGL flips the image when loading it. The GLB carries 1-v and Tile.y counts from the top.
         coord = custom("return (Tile.xy+float2(lerp(UV0.x,1.0-UV0.x,Tile.z),UV0.y))/float2(4,2);",
@@ -160,7 +181,7 @@ def portrait_material(path, texture=None):
         sample.set_editor_property("sampler_type", u.MaterialSamplerType.SAMPLERTYPE_MASKS)
         MATS.connect_material_expressions(coord, "", sample, "UVs")
         inputs["Detail"] = (sample, "R")
-        code = portrait_color()
+        code = portrait_color(whiskers)
     else:
         inputs["Iris"] = (life._vector_param(mat, "Iris", (0.2, 0.1, 0.05, 1), -800, 0), "")
         code = "return lerp(VColor.rgb,Iris.rgb,Kind);"
@@ -196,7 +217,7 @@ def install(folder, skeleton, import_glb, parts):
     portrait = parts["portrait"]
     atlas = hashlib.sha256(WEB_ATLAS.read_bytes()).hexdigest()
     stamp = hashlib.sha256(common + script(life) + (portrait["sha256"] + atlas + str(parts["skin"]) +
-                           str(parts["shape"]["ageLook"])).encode()).hexdigest()
+                           str(parts["shape"]["ageLook"]) + str(parts["hair"]["whiskers"])).encode()).hexdigest()
     if current(HEAD, stamp, [HEAD, FACE, EYES, ATLAS]):
         return
     glb = folder / (portrait["name"] + ".glb")
@@ -206,6 +227,6 @@ def install(folder, skeleton, import_glb, parts):
     if not tag.exists() or tag.read_text() != atlas or not (folder / "T_AvatarPortrait.png").exists():
         raise RuntimeError(f"Run node tools/unreal-engine/export-avatar-skin.mjs {folder}")
     tex = import_texture(folder, ATLAS, linear=True)
-    materials = {"AvatarFace": portrait_material(FACE, tex), "AvatarEyes": portrait_material(EYES)}
+    materials = {"AvatarFace": portrait_material(FACE, tex, parts["hair"]["whiskers"]), "AvatarEyes": portrait_material(EYES)}
     import_head(folder, skeleton, import_glb, HEAD, materials, stamp)
     u.log("LUNDEN_AVATAR_PORTRAIT_IMPORTED")

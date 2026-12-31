@@ -81,7 +81,8 @@ function eyeCap(iris) {
   return geo;
 }
 
-// `whiskers`: with the beard and the brows' hairs (#3470). Unreal's export takes the bare head and the old shell until it has hairs of its own (#3482).
+// `whiskers`: with the beard and the brows' hairs (#3470). Unreal's export (#3482) takes the head without them (`{ hairs: false }`, the shade under
+// the brows stays) and the hairs as meshes of their own (`{ grid }`, the same hairs on every head; it gets their vertex and index ranges as `made`).
 export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial, whiskers=true) {
   const shape = mixHead(data,look);
   const [eyeX,noseY,noseZ,mouthY,mouthZ] = shape;
@@ -180,7 +181,9 @@ export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial, 
   // #3470: the beard, hair by hair, on the skin's own normals. Kept apart from the
   // normals computed below, which would turn every hair into a flat plate.
   const hairs = {positions,colors,index,moves,normals:Array.from(geo.attributes.normal.array)}, skinEnd = positions.length/3;
-  if (whiskers) growBeard(look,n=>[0,1,2].map(k=>data.poses[5+3*n+k]/20),data.poses[0]/20,data.poses[3]/20,data.index.length,hairs);
+  const grow = whiskers && whiskers.hairs !== false, grid = whiskers.grid, made = [];
+  const kept = (name,run)=>{ const from = [positions.length/3,index.length]; run(); made.push({name,from,to:[positions.length/3,index.length]}); };
+  if (grow) kept('beard',()=>growBeard(look,n=>[0,1,2].map(k=>data.poses[5+3*n+k]/20),data.poses[0]/20,data.poses[3]/20,data.index.length,hairs,grid));
   geo.setIndex(browTriangles);
   // Follow the fitted forehead with a tapered shade on either side, and the brow's hairs over it.
   const surface = new T.Mesh(geo,material), ray = new T.Raycaster(), shadeOfBrow = whiskers ? brow.clone().lerp(skin,.45) : brow;
@@ -204,11 +207,12 @@ export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial, 
       const a = start+i*2;
       if (i) index.push(...(sign===1?[a-2,a,a+1,a+1,a-1,a-2]:[a-2,a+1,a,a+1,a-2,a-1]));
     }
-    if (whiskers) growBrow(sign,(t,s)=>{
+    if (grow) kept('brow',()=>growBrow(sign,(t,s)=>{
       const i = Math.min(11,Math.floor(t*12)), u = t*12-i, across = (s/reach+1)/2, at = ([p,q])=>p+(q-p)*across;
       return [...spot(t,s),at(rows[i])*(1-u)+at(rows[i+1])*u+.0006];
-    },brow,hairs);
+    },brow,hairs));
   }
+  if (grid) grid.made = made;
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   while (complexion.length/4 < positions.length/3) complexion.push(0,0,-1,0);
   geo.setAttribute('complexion',new T.Float32BufferAttribute(complexion,4));

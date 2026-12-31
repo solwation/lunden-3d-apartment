@@ -41,7 +41,12 @@ internal static class AvatarWire
         if (!scale) wire += "s2";
         string result = wire + marker;
         if (Fits(result)) return result;
-        string packed = Compact(wire) + marker;
+        string packed = Compact(wire);
+        // #3470: with a beard's own colour the fullest looks are still too long. As the web, leave out the build
+        // the oldest clients read (k carries the chosen one), then the colour.
+        if (!Fits(packed + marker) && Regex.IsMatch(packed, "k[0-9]")) packed = Regex.Replace(packed, "d[0-9]+", "");
+        if (!Fits(packed + marker)) packed = Regex.Replace(packed, "x[1-9]([0-9]{2})", m => "x" + int.Parse(m.Groups[1].ValueSpan, CultureInfo.InvariantCulture));
+        packed += marker;
         return Fits(packed) ? packed : ext; // never truncate an unfamiliar extension
     }
 
@@ -62,7 +67,7 @@ internal static class AvatarWire
             tags.Remove(group[1]);
             tags.Remove(group[2]);
         }
-        if (tags.TryGetValue('g', out int g) && g % 10 <= 4 && g / 10 <= 4 && tags.TryGetValue('x', out int x) && x <= 24)
+        if (tags.TryGetValue('g', out int g) && g % 10 <= 4 && g / 10 <= 4 && tags.TryGetValue('x', out int x) && x < 36)
         {
             tags['g'] = 100 + g % 10 + 5 * (g / 10) + 25 * x;
             tags.Remove('x');

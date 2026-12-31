@@ -62,6 +62,7 @@ const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const A = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
 const portrait = await import('./avatar-portrait.mjs');
 const HAIR = await import('./avatar-hair.mjs');
+const WHISKERS = await import('./avatar-whiskers.mjs');
 const G = await import(pathToFileURL(path.join(ROOT, 'src/avatargrip.js')).href);
 const { PHONE_PART } = await import(pathToFileURL(path.join(ROOT, 'src/avatarphone.js')).href);
 const BUILD = await import(pathToFileURL(path.join(ROOT, 'src/avatarbuild.js')).href);
@@ -209,6 +210,8 @@ for (const [sig, p] of partsSeen) {
   }
   // #3482: the body mesh's own hair stays only under the knitted cap's style; the others wear a grown piece
   if (p.face === A.FACE_PART.hair) boxes = boxes.map((b) => ({ ...b, style: (b.style ?? RANGE.style).filter((v) => !C.AVATAR_HAIRCUTS[v]?.length) })).filter((b) => b.style.length);
+  // and so do the beards (avatar-whiskers.mjs): the body mesh's beard shell and its flyaways are left out
+  if (p.face === A.FACE_PART.cowlHide && p.geo.attributes.region.getX(0) === 8) continue;
   if (!boxes.length) continue;
   const shown = shownBy(p.face);
   if (shown !== false) rules.set(sig, boxes.map((b) => ({ ...b, ...(shown ?? {}) })));
@@ -725,7 +728,8 @@ for (const name of NAMES) {
 // #3482: the grown hairstyles, pieces of their own (no parts of the body mesh): one per haircut, chosen by style and haircut
 const hair = HAIR.hairMeshes({ face: FACE_MORPHS, bones: NAMES, jointOf,
   body: (lk) => A.avatarModelGeometry(lookOf({ gender: lk.gender, bodyBuild: lk.bodyBuild })) });
-function hairRule(h) { return [{ style: [h.style], haircut: [h.haircut] }]; }
+hair.push(...WHISKERS.whiskerMeshes({ face: FACE_MORPHS, nose: NOSE_FORMS, joint: jointOf.head })); // the beards and brows, dressed as the hair
+function hairRule(h) { return h.any ?? [{ style: [h.style], haircut: [h.haircut] }]; }
 // --- heights and the samples ------------------------------------------------------------------------------------------
 /** The web figure's scale (src/avatar.js Avatar constructor): a chosen height scales it whole and its head bone, else `tall` its height. */
 function scaleOf(lk) {
@@ -855,7 +859,7 @@ const out = {
   shape: shapeTable,
   skin: skinTable,
   look: lookTable,
-  hair: { ...HAIR.look, textureSha256: crypto.createHash('sha256').update(HAIR.strandPixels()).digest('hex') }, // (the pixels: deflate differs between Node builds)
+  hair: { ...HAIR.look, textureSha256: crypto.createHash('sha256').update(HAIR.strandPixels()).digest('hex'), whiskers: WHISKERS.look }, // (the pixels: deflate differs between Node builds)
   pieces: glbs.map((p) => ({ name: p.name, any: p.any, parts: p.parts.length, ...(p.hair ? { hair: p.hair, triangles: p.triangles } : {}), vertices: p.vertices, morphs: p.morphs, sha256: crypto.createHash('sha256').update(p.buf).digest('hex') })),
   suit,
   samples,

@@ -2326,6 +2326,9 @@ def _build_push_material(bp, life, helpers):
                            ("gaze_up", fn.f(M + "Divide_DoubleDouble", A=fn.get("GazeY"), B=.0026))):
         fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fn.get("PortraitMesh"), MorphTargetName=target,
                      Value=weight, bRemoveZeroWeight=True)
+        if target in ("speech", "smile"):  # #3482: the beard's hairs follow the mouth (a piece of its own, led by Figure)
+            fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fn.get("Figure"), MorphTargetName=target,
+                         Value=weight, bRemoveZeroWeight=True)
     fn.finish()
     BP.compile_blueprint(bp)
 

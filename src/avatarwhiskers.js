@@ -7,7 +7,7 @@ import { AVATAR_AGE, beardCutOf, greyStepOf } from './config.js';
 import { beardAt, beardStyles, ease, along, jitter, lipLow } from './realism-foundry-3d/hair.js';
 import { lowMemory } from './lowmemory.js';
 
-const SILVER = new T.Color(0xb5afa6); // Foundry's grey in the shade under a beard (people.js skinTexture)
+export const SILVER = new T.Color(0xb5afa6); // Foundry's grey in the shade under a beard (people.js skinTexture)
 // Hairs drawn as one, as wide as their number's root: a player is seen from metres away (Foundry's own room detail draws 12 to 16). *guess*, by eye
 const TOGETHER = lowMemory ? 8 : 3, BROW_HAIRS = lowMemory ? 40 : 110;
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v) => Math.min(1, Math.max(0, v));
@@ -39,8 +39,12 @@ function blade(out, root, normal, { flow, long, wide, lift, curl, tone }, colour
   if (!lowMemory) index.push(first + 1, first + 3, first + 2, first + 2, first + 3, first + 4);
 }
 
-/** Shade the skin and grow the beard. `rest(i)`: a vertex in the head's rest pose; `out.normals` holds the skin's normals for the first `count` indices. */
-export function growBeard(look, rest, eyeX, seam, count, out) {
+/** The skin's own shade of the beard at a place in the rest pose (mm from the eyes): how much is under it, 0 … 1. The neck keeps its bare lower rim. */
+export const underBeard = (style, p, eyeX, seam) => Math.max(...beardAt(style, Math.abs(p[0]) / (2 * eyeX), (p[1] - seam) / (2 * eyeX), p[2])) * ease(p[1], -127, -114);
+/** Shade the skin and grow the beard. `rest(i)`: a vertex in the head's rest pose; `out.normals` holds the skin's normals for the first `count` indices.
+ * `grid` (Unreal's export, #3482): an object that keeps the first head's areas and how
+ * its hairs lie, so that every other head gets the same hairs and none turns over under the chin. */
+export function growBeard(look, rest, eyeX, seam, count, out, grid) {
   const style = beardStyleOf(look);
   if (!style) return 0;
   const { positions, colors, index, normals } = out, colour = new T.Color(look.beard ?? look.hair), skin = new T.Color(look.skin);
@@ -54,6 +58,8 @@ export function growBeard(look, rest, eyeX, seam, count, out) {
     const [a, b, c] = ids.map((n) => new T.Vector3().fromArray(positions, 3 * n).multiplyScalar(1000));
     cells.push([ids, b.sub(a).cross(c.sub(a)).length() / 2]);
   }
+  if (grid?.areas) cells.forEach((cell, i) => { cell[1] = grid.areas[i]; });
+  else if (grid) { grid.areas = cells.map((cell) => cell[1]); grid.lies = []; }
   for (const [i, c] of covers) { // the neck keeps its bare lower rim
     const w = c * ease(rest(i)[1], -127, -114) * style.paint;
     for (let k = 0; k < 3; k++) colors[3 * i + k] *= 1 + (ratio[k] - 1) * w;
@@ -74,8 +80,10 @@ export function growBeard(look, rest, eyeX, seam, count, out) {
       const long = style.length * mix(1, .5, back) * uneven * mix(.6, 1, cheek);
       hair = { flow: [out1 * (.12 + .3 * d) + lean, -1, -.7 * back], long, wide: .56 * wider, lift: (style.stands ? .42 : .2) * long, curl: .55, tone };
     }
+    if (grid?.lies[grown]) hair.flow = grid.lies[grown];
     root.set(...[0, 1, 2].map((k) => 1000 * blend(positions, k))); normal.set(...[0, 1, 2].map((k) => blend(normals, k))).normalize();
     blade(out, root, normal, hair, colour, Object.fromEntries(Object.entries(out.moves).map(([name, list]) => [name, [0, 1, 2].map((k) => blend(list, k))])));
+    if (grid && !grid.lies[grown]) grid.lies[grown] = lie.toArray();
     grown++;
   }
   return grown;

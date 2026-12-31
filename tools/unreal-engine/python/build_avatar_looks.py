@@ -851,7 +851,7 @@ def set_kind(bp, first, young):
 
 def choice_value(bp):
     """#2670 ChoiceValue(Choice) -> Value: a menu choice's current value (avatar-looks.mjs choiceValue): the skin tone
-    0-9, the top 0-10, the web's six-way facial hair (4 stubble, 5 short beard), else the field."""
+    0-9, the top 0-10, the web's facial hair (4 stubble, 5 short beard, 6 goatee), else the field."""
     fn = Fn(bp, "ChoiceValue", [("Choice", STRING)], [("Value", INT)], pure=True)
     key = fn.params["Choice"]
     field = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
@@ -863,13 +863,13 @@ def choice_value(bp):
     u_top = field("uTop")
     top = fn.f(M + "SelectInt", A=u_top, B=field("topDigit"), bPickA=fn.f(M + "GreaterEqual_IntInt", A=u_top, B=0))
     cut = field("beardCut")
-    beard = fn.f(M + "SelectInt", A=4, B=fn.f(M + "SelectInt", A=5, B=field("facial"), bPickA=eq(cut, 2)), bPickA=eq(cut, 1))
+    beard = fn.f(M + "SelectInt", A=fn.f(M + "Add_IntInt", A=cut, B=3), B=field("facial"), bPickA=fn.f(M + "Greater_IntInt", A=cut, B=0))
     # #2348: an unchosen body build reads as the web's slider shows it (avatarBuildStep): the wire's old build, else the middle
     build = build_step(fn, field)
     cut_value = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=field("style"), B=10), B=field("haircut"))  # #3482
     kind = fn.f(M + "SelectInt", A=0, B=1, bPickA=is_child(fn))  # #3489
     v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=fn.f(M + "SelectInt", A=build,
-             B=fn.f(M + "SelectInt", A=cut_value, B=fn.f(M + "SelectInt", A=kind, B=field(key), bPickA=eq_s(key, "kind")),
+             B=fn.f(M + "SelectInt", A=cut_value, B=fn.f(M + "SelectInt", A=kind, B=fn.f(M + "SelectInt", A=field("beardColour"), B=field(key), bPickA=eq_s(key, "beard")), bPickA=eq_s(key, "kind")),
                        bPickA=eq_s(key, "haircut")), bPickA=eq_s(key, "bodyBuild")),
              bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
     ret = fn.result
@@ -878,7 +878,7 @@ def choice_value(bp):
 
 
 # #3401: the mirror controls in src/olofname.js fixedLookFields, in the order of avatar-looks.json.
-FIXED_CHOICES = ("gender", "age", "skin", "haircut", "style", "hairLength", "grey", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
+FIXED_CHOICES = ("gender", "age", "skin", "haircut", "style", "hairLength", "grey", "hair", "facial", "beard", "brows", "eyes", "eyeSize", "eyeShape",
                  "face", "headWidth", "headLength", "jaw", "noseSize", "noseWidth", "noseForm", "ears", "browThick", "browY",
                  "lipstick", "eyeMakeup", "blush", "freckles", "marks", "blotch", "skinSeed")
 
@@ -919,7 +919,8 @@ def set_choice(bp):
     is_cut = eq_s(key, "haircut")  # #3482: the value is 10 x the style digit + the place in the digit's list
     cut_style, cut_place = fn.f(M + "Divide_IntInt", A=value, B=10), fn.f(M + "Percent_IntInt", A=value, B=10)
     name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit",
-                B=fn.f(M + "SelectString", A="style", B=key, bPickA=is_cut), bPickA=is_top), bPickA=is_skin)
+                B=fn.f(M + "SelectString", A="style", B=fn.f(M + "SelectString", A="beardColour", B=key, bPickA=eq_s(key, "beard")), bPickA=is_cut),
+                bPickA=is_top), bPickA=is_skin)
     v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
              A=clamp("BeardFacial"), B=fn.f(M + "SelectInt", A=cut_style, B=value, bPickA=is_cut), bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
     # Generic figures still accept every field. The named menu filters these choices before editing.
@@ -948,6 +949,9 @@ def set_choice(bp):
     link(fn.cur, BP.find_execute_pin(meet))
     link(no_beard, BP.find_execute_pin(meet))
     fn.cur = BP.find_then_pin(meet)
+    # #3470: a beard's own colour only with a beard, a moustache or stubble (config.js encodeAvatarLook)
+    smooth_face = fn.all(eq(look("facial"), 0), fn.f(M + "NotEqual_IntInt", A=look("beardCut"), B=1))
+    fn.exec_call(mine("SetField"), Name="beardColour", Value=fn.f(M + "SelectInt", A=0, B=look("beardColour"), bPickA=smooth_face))
     tone = fn.f(M + "SelectInt", A=fn.f(M + "Max", A=0, B=fn.f(M + "Add_IntInt", A=fn.f(M + "Subtract_IntInt", A=value, B=fn.get("SkinOld")), B=1)),
                 B=fn.lget("Tone"), bPickA=is_skin)
     fn.set("Tone", tone, local=True)
@@ -1357,8 +1361,8 @@ def look_values(bp):
     cut, facial = fn.f(mine("LookField"), pin="Value", Name="beardCut"), fn.f(mine("LookField"), pin="Value", Name="facial")
     eq = lambda a, b: fn.f(M + "EqualEqual_IntInt", A=a, B=b)  # noqa: E731
     one = fn.all(eq(cut, 1), eq(facial, 0))
-    two = fn.all(eq(cut, 2), fn.any(eq(facial, 1), eq(facial, 3)))
-    norm = fn.f(M + "SelectInt", A=1, B=fn.f(M + "SelectInt", A=2, B=0, bPickA=two), bPickA=one)
+    two = fn.all(fn.any(eq(cut, 2), eq(cut, 3)), fn.any(eq(facial, 1), eq(facial, 3)))
+    norm = fn.f(M + "SelectInt", A=cut, B=0, bPickA=fn.any(one, two))
     axis = fn.get("BeardCutAxis")
     fn.exec_call(A + "Array_Set", TargetArray=fn.lget("Out"), Index=axis,
                  Item=fn.f(M + "Add_IntInt", A=norm, B=get_at(fn, fn.get("AxisOffset"), axis)), bSizeToFit=False)
@@ -1559,14 +1563,19 @@ def colour_look(bp):
                   B=get_at(fn, fn.get("JacketColours"), top_i), bPickA=fn.f(M + "EqualEqual_IntInt", A=outer, B=2))
     top_col = fn.f(M + "SelectColor", A=ow_col, B=get_at(fn, fn.get("TopColours"), top_i),
                    bPickA=fn.all(fn.get("OuterWorn"), fn.f(M + "Greater_IntInt", A=outer, B=0)))
+    beard_i = field("beardColour")  # #3470: HAIR index + 1, 0 = like the hair
+    own_beard = fn.all(fn.f(M + "Greater_IntInt", A=beard_i, B=0),
+                       fn.f(M + "LessEqual_IntInt", A=beard_i, B=fn.f(A + "Array_Length", TargetArray=fn.get("HairColours"))))
+    beard = fn.f(M + "SelectColor", A=get_at(fn, fn.get("HairColours"), fn.f(M + "Max", A=fn.f(M + "Subtract_IntInt", A=beard_i, B=1), B=0)),
+                 B=hair, bPickA=own_beard)
     colours = {"Skin": skin, "Top": top_col, "Pants": get_at(fn, fn.get("PantsColours"), field("pants")),
                "Hair": hair, "Shoes": shoes, "Lips": lips, "Iris": get_at(fn, fn.get("EyeColours"), field("eyes")),
-               "Beard": hair, "Brow": brow, "Leather": shoes}
+               "Beard": beard, "Brow": brow, "Leather": shoes}
     for name, colour in colours.items():
         fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName=name, Value=colour)
         fn.set("Colour" + name, colour)
     # #3482 M_LundenHair: the hair's and the skin's colours, the band in the top's, the grey as src/avatarhaircut.js
-    for name in ("Hair", "Skin", "Top"):
+    for name in ("Hair", "Skin", "Top", "Beard", "Brow"):
         fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("HairMat"), ParameterName=name, Value=colours[name])
     last_grey = fn.f(M + "Subtract_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("AgeTable")), B=6)
     step = fn.f(M + "Clamp", Value=field("grey"), Min=0, Max=fn.f(M + "Divide_IntInt", A=last_grey, B=6))
@@ -1720,6 +1729,11 @@ def shape_look(bp):
         w = fn.f(M + "SelectFloat", A=0.0, B=w, bPickA=fixed)
         weights[f"portrait_{i}"] = w
         fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName=f"portrait_{i}", Value=w, bRemoveZeroWeight=False)
+    # #3482: the beard's and the brows' own hairs grey as the rest of the figure (M_LundenHair)
+    for name in ("AgeA", "AgeB"):
+        fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("HairMat"), ParameterName=name,
+                     Value=out(fn.exec_call("MaterialInstanceDynamic:K2_GetVectorParameterValue", self_=fn.get("Mat"), ParameterName=name)))
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("HairMat"), ParameterName="AgeSeed", Value=seed)
     _, custom = fn.branch(fixed)
     fn.cur = custom
     for name, w in weights.items():
@@ -1734,9 +1748,15 @@ def shape_look(bp):
 
     skin, eyes = material(0), material(1)
     vector(eyes, "Iris", fn.get("ColourIris"))
-    for name in ("Skin", "Brow", "Lips", "SkinMake", "SkinVar", "AgeA", "AgeB"):
+    for name in ("Skin", "Brow", "Lips", "SkinMake", "SkinVar", "AgeA", "AgeB", "Beard"):
         vector(skin, name, out(fn.exec_call("MaterialInstanceDynamic:K2_GetVectorParameterValue", self_=fn.get("Mat"), ParameterName=name)))
     fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=skin, ParameterName="AgeSeed", Value=seed)
+    # #3482 the skin under the beard: the row of avatar-parts.json hair.whiskers.under (4 x facial + beard cut)
+    small = lambda v: fn.f(M + "SelectInt", A=v, B=0, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=v, B=0), fn.f(M + "Less_IntInt", A=v, B=4)))  # noqa: E731
+    row_of = fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=small(field("facial")), B=4), B=small(field("beardCut")))
+    grey_share = fn.f(M + "Divide_DoubleDouble", A=num(g_s), B=num(fn.f(M + "Max", A=fn.f(M + "Subtract_IntInt", A=steps, B=1), B=1)))
+    for name, v in (("BeardCut", num(row_of)), ("BeardGrey", grey_share)):
+        fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=skin, ParameterName=name, Value=v)
     # src/avatarheadskin.js skinDetail uses the persisted fields, before FaceStep.
     def rem(v, mod):
         return fn.f(M + "Percent_IntInt", A=v, B=mod)
@@ -2711,7 +2731,7 @@ def build_mirror_level(looks):
 
 
 # Increment when changing the tree. Python cannot clear an existing UMG hierarchy.
-MENU_TREE = "3489.1"
+MENU_TREE = "3482.2"
 MENU_FUNCTIONS = ("BeginEditor", "FocusTab", "SelfAvatar", "Refresh", "Apply", "Done", "PreviewOuter", "SetupLook", "ResetOlof", "RandomLook",
                   "AcceptFace", "PickFace", "RandomFace", "Remember", "Drag", "Undo", "Edit", "Slide", "NextSkin",
                   "SelectTab", "ChangeTab", "FocusField", "Manual", "DrawControls", "ShowControl", "ToggleCode",
@@ -2761,6 +2781,8 @@ def editor_controls(wbp, data):
                 show(fn, "Row_" + key, fn.all(free, fn.f(M + "EqualEqual_IntInt", A=choice("kind"), B=1)))
             elif key != "face" and key in FIXED_CHOICES:
                 show(fn, "Row_" + key, free)
+            if spec.get("when") == "beard":  # #3470: only with a beard to colour
+                show(fn, "Row_" + key, fn.all(free, fn.f(M + "Greater_IntInt", A=choice("facial"), B=0)))
             if spec.get("when") == "cut=0":
                 show(fn, "Row_" + key, fn.f(M + "EqualEqual_IntInt", A=choice("cut"), B=0))
             if spec.get("when") == "outer>0":
@@ -3092,8 +3114,8 @@ def build_menu(data):
     fn.cur, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.any(is_key("kind"), fn.all(young, fn.any(*(is_key(k) for k in ("age", "grey", "facial")))))))
     low, high = fn.f(M + "SelectInt", A=105, B=155, bPickA=young), fn.f(M + "SelectInt", A=155, B=195, bPickA=young)
     value = fn.f(M + "SelectInt", A=fn.f(M + "RandomIntegerInRange", Min=low, Max=high), B=value, bPickA=is_key("height"))
-    # #3482: "style" is only the knitted cap now: roll it one time in five, after the hairstyle
-    fn.cur, skip_cap = fn.branch(fn.any(fn.f(S + "NotEqual_StrStr", A=out(loop, "Array Element"), B="style"),
+    # #3482: "style" is only the knitted cap now: roll it one time in five, after the hairstyle, and a beard's own colour as seldom
+    fn.cur, skip_cap = fn.branch(fn.any(fn.f(M + "Not_PreBool", A=fn.any(is_key("style"), is_key("beard"))),
                                         fn.f(M + "EqualEqual_IntInt", A=fn.f(M + "RandomIntegerInRange", Min=0, Max=4), B=0)))
     fn.exec_call(COMPONENT_CLASS + ":SetChoice", self_=look, Code=other_get(fn, look, "LookCode", COMPONENT_CLASS),
                  Choice=out(loop, "Array Element"), Value=value)

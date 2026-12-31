@@ -528,6 +528,7 @@ tools/unreal-engine/python/build_avatar_looks.py  the looks /Game/Lunden/Avatar/
 tools/unreal-engine/avatar-looks.mjs          writes/checks avatar-looks.json: the look code's digits, tags, fields and palettes (Node)
 tools/unreal-engine/avatar-parts.mjs          writes/checks avatar-parts.json and the piece GLBs: the web's figure in pieces (Node)
 tools/unreal-engine/avatar-hair.mjs           the grown hairstyles as pieces (imported by avatar-parts.mjs, #3482)
+tools/unreal-engine/avatar-whiskers.mjs       the beards and brows as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-looks.html, capture-avatar-looks.cjs  the web side of the look picture pairs (browser)
 tools/unreal-engine/tests/test_avatar_looks.py  editor test: code round trip, malformed codes, pieces/colours/scale/height = web
 tools/unreal-engine/tests/capture_avatar_looks.py  PIE pictures of looks, front on (GPU, -RenderOffScreen)
@@ -6217,8 +6218,17 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   has its own instance with the hair, skin and top colours and the grey; the Spider-Man suit hides the hair. The editor's *Frisyr*
   offers the web's 22 buttons (`haircut` = 10 x style digit + place) and *Huvudbonad med hår* the knitted cap. The web's packed hat tag
   (`q` 155 and up) is read into `hat + 10 x age + 1000 x haircut` and packed again on encoding (`choiceRule.haircut`).
-  Not ported: the hair's soft shade on the skin, wet and snowy hair, and Foundry's beards and brows strand by strand (#3482).
+  Not ported: the hair's soft shade on the skin and wet and snowy hair (#3097).
   Test: `node --test tools/unreal-engine/tests/avatar-hair.test.mjs`.
+- **Beards and brows (#3482).** `avatar-whiskers.mjs` grows the web's five beards and the brows with the web's own `growBeard` and
+  `growBrows` on the portrait's heads; `avatar-parts.mjs` writes them as `SKM_LundenWhiskers_*` (648 to 7,167 triangles), and the body
+  mesh's old beard shell is left out. Every head gets the same hairs (`growBeard`'s `grid`), so the pieces have the portrait's morph
+  targets, plus `speech` and `smile`, which the figure now sets on `Figure` too. They wear `M_LundenHair` as blades without the strand
+  picture (UV2.x 2 beard, 3 brow; UV1.x the hair's tone) and grey as the rest (`AgeA`, `AgeB`, `AgeSeed`). `M_AvatarPortraitSkin` draws the
+  darker skin under a beard and stubble (`Beard`, `BeardGrey`, `BeardCut` = the row 4 x facial + beard cut in `hair.whiskers.under`,
+  with the cover in the portrait's UV3.y below 0 and colour alpha up to 0.2) and the soft shade under the brows. The fixed portrait
+  gets none. The editor offers the web's seven beards and *Skäggfärg* (`beard`, field `beardColour`), shown only with a beard.
+  Not ported: a beard following the kiss pout (#3097). Test: `node --test tools/unreal-engine/tests/avatar-whiskers.test.mjs`.
 - **Barn or Vuxen (#3489).** The editor's first choice, `kind`, is not a field of its own: `SetKind` changes the height, the
   grown-up's mark (tag `s8`, `ADULT_MARK`, for 145 to 159 cm; `EncodeLook` writes it last) and clears a child's age, grey hair and
   beard, by the web's rule (`setKind` in `avatar-looks.mjs`, checked against `chooseKind` and `setHeight` in `src/config.js`). The
@@ -6333,8 +6343,8 @@ draws: 28 choices, 190 values, in the web's order and words. `avatar-looks.mjs` 
 - **Kropp:** Figur, Längd (100–210 cm in 5 cm steps, a *guess*: the web's slider is per cm; a typed height between the
   steps is shown and kept), Kroppsbyggnad (nine steps, the web's words; unchosen it shows the seed's step as the web's
   slider does), Ålder (eleven steps, the web's words), Hudfärg (the ten tones). **Hår:** Frisyr, Hårlängd (nine
-  steps; the web's slider has no words, these are the menu's own), Hårfärg, Ansiktshår (the web's six: none, beard,
-  moustache, both, stubble, short beard). **Ansikte:** Ögonbryn (as the hair or a colour), Ögon, Läppfärg.
+  steps; the web's slider has no words, these are the menu's own), Hårfärg, Ansiktshår (the web's seven: none, beard,
+  moustache, both, stubble, short beard, goatee), Skäggfärg (as the hair or a colour, only with a beard). **Ansikte:** Ögonbryn (as the hair or a colour), Ögon, Läppfärg.
   **Kläder:** Tröja (eleven), Modell, Ärmar, Byxor och kjol, Byxfärg, Skor, Skofärg, Strumpor. **Tillbehör:**
   Huvudbonad, Glasögon, Örhängen, Hörlurar, Halsband, Ring (finger and hand), Armband and Klocka (model and wrist).
 - **The edit.** `BPC_LundenLook.SetChoice(Code, Choice, Value) -> Result` writes the field into its digit or tag and

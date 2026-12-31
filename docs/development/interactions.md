@@ -409,8 +409,8 @@ Mössan (siffra 3) har kvar sitt eget hår. Hårlängden sträcker de frisyrer s
 
 **Skägg och ögonbryn (#3470)** växer strå för strå på ansiktet i `src/avatarwhiskers.js`, med Foundrys utbredning och längder
 (`beardAt`, `beardStyles`). Stråna ligger i ansiktets egen mesh: inget extra ritanrop, och de följer munnen. Datorn slår ihop tre
-strån till ett, telefonen åtta. Kroppens gamla skäggskal ritas bara på avstånd, och Unreals export använder det med de gamla brynen
-(`assembleHead(…, whiskers = false)`). Stubb ritas i huden som förut. Bockskägg är `beardCut` 3. Skäggets egen färg ligger i `x`-taggens
+strån till ett, telefonen åtta. Kroppens gamla skäggskal ritas bara på avstånd. Unreal får samma strån som egna delar
+([Unreal](unreal.md), "Beards and brows"). Stubb ritas i huden som förut. Bockskägg är `beardCut` 3. Skäggets egen färg ligger i `x`-taggens
 hundratal (`HAIR`-index + 1), som äldre klienter hoppar över. En figur med allt på en gång tappar i rummet först `d`, som bara äldre
 klienter behöver, och sist skäggfärgen.
 

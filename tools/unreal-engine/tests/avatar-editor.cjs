@@ -43,7 +43,7 @@ const root = path.resolve(__dirname, '../../..');
           else {
             (f.values ??= []).push(+el.dataset.index);
             const rgb = el.style.backgroundColor.match(/\d+/g);
-            if (rgb || key === 'brows') {
+            if (rgb || key === 'brows' || key === 'beard') {
               f.kind = 'colors';
               (f.colors ??= []).push(rgb ? '#' + rgb.map(c => (+c).toString(16).padStart(2, '0')).join('') : null);
             } else f.kind = 'buttons';
@@ -53,14 +53,11 @@ const root = path.resolve(__dirname, '../../..');
       });
       return { categories, config: AVATAR_EDITOR };
     }, fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
-    // The goatee and the beard's own colour are kept in Unreal but not offered until its figures grow Foundry's beards (#3482).
-    const whiskers = web.categories.find(c => c.key === 'hair').fields, facial = whiskers.find(f => f.key === 'facial');
-    facial.values = facial.values.filter(v => v !== 6); whiskers.splice(whiskers.findIndex(f => f.key === 'beard'), 1);
     const { categories, ...config } = editor;
     assert.deepEqual(config, web.config);
     assert.deepEqual(categories.map(({ key, title, fields }) => ({ key, title,
       fields: fields.map(({ title, heading, when, view, ...field }) => {
-        if (['buttons', 'colors', 'select'].includes(field.kind)) field.values = choices.find(c => c.key === field.key).values.map(v => field.key === 'brows' && v.value === 9 ? -1 : v.value); // (#3469: 9 is the code's "like the hair", the page's button -1)
+        if (['buttons', 'colors', 'select'].includes(field.kind)) field.values = choices.find(c => c.key === field.key).values.map(v => field.key === 'brows' && v.value === 9 ? -1 : field.key === 'beard' ? v.value - 1 : v.value); // (like the hair: the page's button -1, 9 in the code for the brows, #3469, and 0 for the beard, #3470)
         return field;
       }),
     })), web.categories);

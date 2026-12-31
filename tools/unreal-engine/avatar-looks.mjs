@@ -97,7 +97,7 @@ const fields = [
   { name: 'socks', at: C.AVATAR_PHONES.tag, mult: mult(C.AVATAR_PHONES.tag, { socks: 1 }), radix: 0, none: 0 },
   { name: 'necklace', at: C.AVATAR_NECKLACE.tag, mult: 1, radix: mult(C.AVATAR_NECKLACE.tag, { beardCut: 1, facial: 0 }), none: 0 },
   { name: 'beardCut', at: C.AVATAR_NECKLACE.tag, mult: mult(C.AVATAR_NECKLACE.tag, { beardCut: 1, facial: 0 }), radix: 10, none: 0 },
-  // #3470: the beard's own colour, HAIR index + 1. Kept through an edit; the figure draws it with #3482.
+  // #3470: the beard's own colour, HAIR index + 1 (avatar-whiskers.mjs grows the beards, #3482)
   { name: 'beardColour', at: C.AVATAR_NECKLACE.tag, mult: mult(C.AVATAR_NECKLACE.tag, { beard: C.HAIR[0], facial: 2 }), radix: 0, none: 0 },
   { name: 'ring', at: C.AVATAR_RING.tag, mult: 1, radix: 0, none: 0 },
   { name: 'metal', at: C.AVATAR_RING.metalTag, mult: 1, radix: mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), none: 0 },
@@ -401,6 +401,7 @@ const listed = (names, none) => names.map((n, i) => ({ value: i, name: i === 0 &
 const SKIN_VAR_CHOICES = [['freckles', 'Fräknar', ['Inga', 'Lite', 'Måttligt', 'Mycket']], ['marks', 'Födelsemärken', ['Inga', 'Några']], ['blotch', 'Hudton', ['Jämn', 'Lätt ojämn']]]; // src/customizer.js SKIN_VAR_CHOICES
 const EYE_NAMES = ['Bruna', 'Mörkbruna', 'Hasselbruna', 'Gröna', 'Gröngrå', 'Blå', 'Ljusblå', 'Grå']; // src/customizer.js EYE_NAMES
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta']; // src/customizer.js BROW_NAMES
+const BEARD_NAMES = ['Mörkbrunt', 'Brunt', 'Ljusbrunt', 'Guldbrunt', 'Blont', 'Grått', 'Rött', 'Svart']; // src/customizer.js BEARD_NAMES
 const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Ganska kraftig', 'Kraftig', 'Kraftig', 'Mycket kraftig']; // src/customizer.js BUILD_WORDS
 const AGE_WORDS = ['Ung', 'Ung', 'Ung vuxen', 'Ung vuxen', 'Medelålders', 'Medelålders', 'Medelålders', 'Äldre', 'Äldre', 'Gammal', 'Mycket gammal']; // src/customizer.js AGE_WORDS
 // the web's hair-length slider has no words (src/customizer.js FACE_SECTIONS): these are the menu's own (*guess*), the middle the plain length
@@ -437,8 +438,8 @@ const choices = [
   { key: 'hairLength', group: 'Hår', title: C.AVATAR_SHAPE.fields.hairLength.label, values: listed(HAIR_LENGTH_WORDS) }, // #2348
   { key: 'grey', group: 'Hår', title: 'Grått hår', values: listed(GREY_WORDS) }, // #3469
   { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
-  // #3470: the goatee is drawn as a full beard until Unreal grows Foundry's (#3482), so it is not offered
-  { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial').filter((v) => v.value < 6) },
+  { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
+  { key: 'beard', group: 'Hår', title: 'Skäggfärg', values: [{ value: 0, name: 'Som håret' }, ...BEARD_NAMES.map((name, i) => ({ value: i + 1, name }))] }, // #3470
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: BROW_HAIR, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
   ...['eyeSize', 'eyeShape'].map(faceChoice),
@@ -489,7 +490,7 @@ const tagBase = Object.fromEntries(tags.map(({ tag }) => {
 const uTopF = fieldOf.uTop, skinExtF = fieldOf.skinExt;
 const rule = { // topsSeeded: the first top the `u` tag carries
   skinNear: C.SKIN_TONES.map((t) => t.near), skinOld: C.SKIN.length, topDigit: C.TOPS.map((t) => Number(encode(Object.assign(decode('012340100'), { top: t }))[1])),
-  topsSeeded: C.TOPS.findIndex((t) => 'u' in tagOf(Object.assign(decode('012340100'), { top: t }))), uPack: skinExtF.mult, beardFacial: [0, 1, 2, 3, 0, 3], beardCut: [0, 0, 0, 0, 1, 2],
+  topsSeeded: C.TOPS.findIndex((t) => 'u' in tagOf(Object.assign(decode('012340100'), { top: t }))), uPack: skinExtF.mult, beardFacial: [0, 1, 2, 3, 0, 3, 3], beardCut: [0, 0, 0, 0, 1, 2, 3],
   haircut: HAIRCUT,
   tagBase: tags.map((t) => tagBase[t.tag]), buildSeeded: C.AVATAR_BUILD.seeded, buildMid: C.AVATAR_BUILD.mid,
 };
@@ -509,7 +510,8 @@ function choiceValue(p, key) {
   const get = (n) => field(p, fieldOf[n]);
   if (key === 'skin') return get('skinExt') > 0 ? rule.skinOld - 1 + get('skinExt') : get('skinDigit');
   if (key === 'top') return get('uTop') >= 0 ? get('uTop') : get('topDigit');
-  if (key === 'facial') return get('beardCut') === 1 ? 4 : get('beardCut') === 2 ? 5 : get('facial');
+  if (key === 'facial') return get('beardCut') > 0 ? 3 + get('beardCut') : get('facial');
+  if (key === 'beard') return get('beardColour');
   // #2348: without a chosen build the web's slider shows the seed's (avatarBuildStep): the wire's old build, else the middle
   if (key === 'haircut') return 10 * get('style') + get('haircut'); // #3482
   if (key === 'kind') return isChild(p) ? 0 : 1; // #3489
@@ -533,14 +535,17 @@ function setKind(p, key, v) {
   if (!portrait) { if (!young && now >= H.grown && now < H.adult) p.tagv.s = ADULT; else if (p.tagv.s === ADULT) delete p.tagv.s; }
   if (key === 'kind' && v === 0 && !child && !portrait) for (const name of YOUNG) setField(p, name, 0);
 }
+// (nor the beard's colour without a beard, a moustache or stubble: beardChoiceOf)
+const beardOn = (p) => field(p, fieldOf.facial) > 0 || field(p, fieldOf.beardCut) === 1;
 function setChoice(code, key, v) {
   const p = parse(code);
   if (key === 'kind' || key === 'height') { setKind(p, key, v); return unrealEncode(p); }
   let top = choiceValue(p, 'top'), tone = field(p, skinExtF);
   const clamp = (arr) => arr[Math.min(Math.max(v, 0), arr.length - 1)];
-  const name = key === 'skin' ? 'skinDigit' : key === 'top' ? 'topDigit' : key === 'haircut' ? 'style' : key;
+  const name = key === 'skin' ? 'skinDigit' : key === 'top' ? 'topDigit' : key === 'haircut' ? 'style' : key === 'beard' ? 'beardColour' : key;
   setField(p, name, key === 'skin' ? clamp(rule.skinNear) : key === 'top' ? clamp(rule.topDigit) : key === 'facial' ? clamp(rule.beardFacial) : key === 'haircut' ? Math.floor(v / 10) : v);
   if (key === 'facial') setField(p, 'beardCut', clamp(rule.beardCut));
+  if (!beardOn(p)) setField(p, 'beardColour', 0); // #3470: only with a beard to colour (config.js encodeAvatarLook)
   if (key === 'top') top = v;
   if (key === 'skin') tone = Math.max(0, v - rule.skinOld + 1);
   delete p.tagv[uTopF.at];
@@ -561,6 +566,7 @@ function webSet(code, key, v) {
   else if (key === 'kind') C.chooseKind(lk, v === 0); // #3489
   else if (key === 'height') { const child = C.isChildLook(lk), [lo, hi] = C.heightRange(child); C.setHeight(lk, Math.min(Math.max(v, lo), hi), child); }
   else if (key === 'facial') C.setBeardChoice(lk, v);
+  else if (key === 'beard') lk.beard = v === 0 ? null : C.HAIR[v - 1];
   else if (key === 'brows') lk.brows = v === BROW_HAIR ? null : C.HAIR[v];
   else if (key in { top: 1, pants: 1, shoes: 1, hair: 1, eyes: 1 }) lk[key] = { top: C.TOPS, pants: C.PANTS, shoes: C.SHOES, hair: C.HAIR, eyes: C.EYES }[key][v];
   else if (key === 'haircut') { lk.style = Math.floor(v / 10); lk.haircut = v % 10 || undefined; } // #3482, src/customizer.js
@@ -580,7 +586,7 @@ for (let i = 0; i < 600; i++) {
     const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
     choiceEdits++;
     if (got !== want) failures.push(`choice ${c.key}=${value} on ${start}: table ${got}, web ${want}`);
-    else if (choiceValue(parse(got), c.key) !== value && c.key !== 'height' /* within the kind's limits */ && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got))) && !(c.key === 'outerMode' && !field(parse(got), fieldOf.outer))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
+    else if (choiceValue(parse(got), c.key) !== value && c.key !== 'height' /* within the kind's limits */ && !(c.key === 'skinSeed' && !skinVarOn(parse(got))) && !(c.key === 'metal' && !jewelOn(parse(got))) && !(c.key === 'beard' && !beardOn(parse(got))) && !(c.key === 'outerMode' && !field(parse(got), fieldOf.outer))) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
   }
 }
 // Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.
@@ -610,7 +616,7 @@ function editorData() {
   const groups = [...tabs.matchAll(/\['([^']+)',\s*'([^']+)'\]/g)];
   const order = {
     body: ['kind', 'height', 'gender', 'bodyBuild', 'skin'],
-    hair: ['haircut', 'style', 'hair', 'facial', 'hairLength', 'grey'],
+    hair: ['haircut', 'style', 'hair', 'facial', 'beard', 'hairLength', 'grey'],
     face: ['face', 'eyes', 'eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck',
       'noseForm', 'noseSize', 'noseWidth', 'ears', 'brows', 'browThick', 'browY',
       'freckles', 'marks', 'blotch', 'age', 'skinSeed'],
@@ -621,13 +627,13 @@ function editorData() {
   const sliders = new Set(['height', 'bodyBuild', 'age', 'grey', ...shapeNames]);
   // Four skin swatches in index.html differ from the actual skin materials in config.js.
   // Match the visible buttons exactly, keeping material colours and code indices independent.
-  const swatches = { eyes: C.EYES.map(hex), brows: C.HAIR.map(hex) };
+  const swatches = { eyes: C.EYES.map(hex), brows: C.HAIR.map(hex), beard: [null, ...C.HAIR.map(hex)] };
   for (const [, key, index, color] of html.matchAll(/<button data-type="(\w+)" data-index="(\d+)" style="background:(#[a-f0-9]{6})"/gi)) {
     (swatches[key] ??= [])[Number(index)] = color.toLowerCase();
   }
   const titles = { face: 'Ansiktsform', skinSeed: 'Ny placering', ring: 'Finger', outerMode: 'När ytterplagget syns', shoes: 'Skor', shoeModel: 'Skomodell' };
   const headings = { headWidth: 'Huvudform', noseForm: 'Näsa & öron', freckles: 'Hud' };
-  const when = { sleeves: 'cut=0', outerMode: 'outer>0', age: 'kind=1', grey: 'kind=1', facial: 'kind=1' };
+  const when = { sleeves: 'cut=0', outerMode: 'outer>0', age: 'kind=1', grey: 'kind=1', facial: 'kind=1', beard: 'beard' };
   const remaining = new Map(choices.map(c => [c.key, c]));
   const categories = groups.map(([, tab, title]) => {
     if (!order[tab] || !editor.views[editor.tabs[tab]]) throw Error('Unknown editor category or view: ' + tab);
@@ -643,7 +649,7 @@ function editorData() {
       if (kind === 'slider') Object.assign(field, { min: c.values[0].value, max: c.values.at(-1).value, step: 1 });
       // Skin is displayed light to dark, not in code order. Brows start with "Som håret".
       if (kind === 'colors') field.colors = c.values.map(({ value }) => {
-        if (key === 'brows' && value === BROW_HAIR) return null;
+        if (value === (key === 'brows' ? BROW_HAIR : key === 'beard' ? 0 : NaN)) return null; // like the hair
         if (!swatches[key][value]) throw Error('Missing editor swatch: ' + key + ' ' + value);
         return swatches[key][value];
       });

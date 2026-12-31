@@ -9,6 +9,7 @@ import { assembleHead, decodeHead } from '../../src/avatarhead.js';
 import { fitHeadwear } from '../../src/avatarheadfit.js';
 import { skinDetail } from '../../src/avatarheadskin.js';
 import { bindAt, seasonalOlofLook } from '../../src/olof.js';
+import { underBeard } from '../../src/avatarwhiskers.js';
 
 const data = decodeHead(gunzipSync(fs.readFileSync(new URL('../../models/avatar-head-desktop.bin', import.meta.url))));
 export const codes = JSON.parse(fs.readFileSync(new URL('./avatar-portrait-codes.json', import.meta.url)));
@@ -50,9 +51,11 @@ export function skinTriangles({ face }, eyeZ) {
 export function headFor(change) {
   const look = {...base, ...change};
   const key = JSON.stringify(look);
-  if (!heads.has(key)) heads.set(key, assembleHead(data, look, undefined, undefined, false));
+  if (!heads.has(key)) heads.set(key, assembleHead(data, look, undefined, undefined, { hairs: false })); // (the hairs: avatar-whiskers.mjs)
   return heads.get(key);
 }
+/** The head with its beard and brows; `grid` keeps the hairs' places from the first call and gets their ranges (`made`). */
+export const grownHead = (change, grid) => assembleHead(data, {...base, ...change}, undefined, undefined, { grid });
 
 function surface(head, neck = 0) {
   const {face, eyes} = head;
@@ -77,11 +80,37 @@ function surface(head, neck = 0) {
 }
 
 const delta = (next, rest, weight) => next.map((x, i) => (x - rest[i]) / weight);
+/** A morph target per sample after the first; `at(look)` gives a look's positions and normals, as `rest` holds the first's. */
+export function slopes(samples, {pos, nor}, at) {
+  return samples.slice(1).map(({name, look, weight}) => {
+    const next = at(look);
+    const offset = delta(next.pos, pos, weight), normal = delta(next.nor, nor, weight);
+    if (name === 'face_eye_x') {
+      // Changing eyeSize alone also changes the eyeSize × eyeShape axis.
+      const vertical = at({eyeShape: last});
+      const divisor = C.avatarShape('eyeShape', last) - 1;
+      offset.forEach((v, i) => { offset[i] -= (vertical.pos[i] - pos[i]) / divisor; });
+      normal.forEach((v, i) => { normal[i] -= (vertical.nor[i] - nor[i]) / divisor; });
+    }
+    return {name, pos: offset, nor: normal};
+  });
+}
 function gaze(eyes, axis, sign) {
   const up = axis === 'gaze_up';
   for (const eye of eyes) {
     eye.rotation[up ? 'x' : 'y'] = sign * (up ? -1 : 1) * Math.asin(C.AVATAR_GAZE.eye[+up] / .0144);
   }
+}
+
+/** Per vertex of the bare head: how much full beard (cheeks and chin) and how much moustache is over it, 0 … 1. */
+function covers(rest, eyeX, seam, count) {
+  const cheek = new Float32Array(count), lip = new Float32Array(count);
+  const only = (part) => ({ cheeks: 0, chin: 0, lip: 0, ...part });
+  for (let i = 0; i < count; i++) {
+    cheek[i] = underBeard(only({ cheeks: 1 }), rest(i), eyeX, seam);
+    lip[i] = underBeard(only({ lip: 1 }), rest(i), eyeX, seam);
+  }
+  return { cheek, lip };
 }
 
 export function portrait(face, nose, joint) {
@@ -93,21 +122,29 @@ export function portrait(face, nose, joint) {
   const col = new Float32Array(n * 4), uv = new Float32Array(n * 2), uv1 = uv.slice(), uv2 = uv.slice(), uv3 = uv.slice();
   const jo = new Uint16Array(n * 4), we = new Float32Array(n * 4);
   // UV0 in the imported texture's top-left convention; UV1 lips and
-  // fade; UV2 + UV3.x bind coordinates about head; UV3.y eyeliner mask.
+  // fade; UV2 + UV3.x bind coordinates about head; UV3.y eyeliner mask, below 0 the
+  // cover of a full beard (never the same places). Alpha: 0 skin (up to 0.2 under a
+  // moustache), 0.5 the mouth's lining, 1 the shade under the brows.
   const liner = headFor({eyeMakeup: 2}).face.geometry.attributes.color;
   const [cap] = head.eyes;
   const iris = cap.geometry.attributes.color;
+  const bare = (data.poses.length / 12 - 5) / 3; // the skin's own vertices, before the lining and the brows
+  const under = covers(i => [0, 1, 2].map(k => data.poses[5 + 3 * i + k] / 20), data.poses[0] / 20, data.poses[3] / 20, bare);
   for (let i = 0; i < n; i++) {
     jo[4 * i] = joint;
     we[4 * i] = 1;
     if (i < position.count) {
       const lips = Math.max(0, complexion.getZ(i)), shade = color.getX(i) / (1 + .07 * lips);
       const kind = complexion.getZ(i) >= 0 ? 0 : color.getX(i) < .1 ? .5 : 1;
-      col.set([shade, lips, 0, kind], 4 * i);
+      col.set([shade, lips, 0, i < bare ? .2 * under.lip[i] : kind], 4 * i);
       uv.set([complexion.getX(i), 1 - complexion.getY(i)], 2 * i);
       uv1.set([lips, complexion.getW(i)], 2 * i);
       uv2.set([position.getX(i), position.getY(i) + C.AVATAR_FACE.eye.at[1]], 2 * i);
       uv3.set([position.getZ(i), (1 - liner.getX(i) / color.getX(i)) / .72], 2 * i);
+      if (i < bare && under.cheek[i] > .001) {
+        if (uv3[2 * i + 1] > .01) throw Error('A beard over the eyeliner');
+        uv3[2 * i + 1] = -under.cheek[i];
+      }
     } else {
       const j = (i - position.count) % iris.count, mask = iris.getY(j) === 1;
       col.set(mask ? [1, 1, 1, 1] : [iris.getX(j), iris.getY(j), iris.getZ(j), 0], 4 * i);
@@ -127,18 +164,7 @@ export function portrait(face, nose, joint) {
     if (name === 'blink') for (let i = position.count; i < n; i++) change[3 * i + 2] = -.004;
     return {name, pos: change, nor: new Float32Array(n * 3)};
   });
-  for (const {name, look, weight} of samples.slice(1)) {
-    const next = surface(headFor(look), C.avatarShape('neck', look.neck));
-    const offset = delta(next.pos, pos, weight), normal = delta(next.nor, nor, weight);
-    if (name === 'face_eye_x') {
-      // Changing eyeSize alone also changes the eyeSize × eyeShape axis.
-      const vertical = surface(headFor({eyeShape: last}));
-      const divisor = C.avatarShape('eyeShape', last) - 1;
-      offset.forEach((v, i) => { offset[i] -= (vertical.pos[i] - pos[i]) / divisor; });
-      normal.forEach((v, i) => { normal[i] -= (vertical.nor[i] - nor[i]) / divisor; });
-    }
-    morphs.push({name, pos: offset, nor: normal});
-  }
+  morphs.push(...slopes(samples, {pos, nor}, look => surface(headFor(look), C.avatarShape('neck', look.neck))));
   return {name, n, pos, nor, index, col, uv, uv1, uv2, uv3, jo, we, lensFrom, morphs, slots};
 }
 

@@ -39,7 +39,7 @@ NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 PEERS = "/Game/Lunden/Network/BPC_LundenNetworkPeers.BPC_LundenNetworkPeers_C"
 PEER = "/Game/Lunden/Network/BP_LundenPeer.BP_LundenPeer_C"
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
-BEARD = "/Game/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_013"
+BEARD = "/Game/Lunden/Avatar/Looks/Pieces/SKM_LundenWhiskers_full"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 OUT = PROJECT / "Saved/AvatarChoices2670"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -102,7 +102,7 @@ def rule_pieces(look):
         if values[a] not in allowed:
             values[a] = 0
     cut, facial = values["beardCut"], values["facial"]
-    values["beardCut"] = 1 if cut == 1 and facial == 0 else 2 if cut == 2 and facial in (1, 3) else 0
+    values["beardCut"] = cut if (cut == 1 and facial == 0) or (cut in (2, 3) and facial in (1, 3)) else 0
     shown = [PARTS["core"]]
     for p in PARTS["pieces"]:
         if p["name"] != PARTS["core"] and any(all(values[a] in v for a, v in box.items()) for box in p["any"]):
@@ -299,11 +299,11 @@ def run():
         yield from wait(game, .5)
         beard = state(mirrored)
         shown = [c for c in look.get_editor_property("PieceComps") if c.get_editor_property("skeletal_mesh_asset")
-                 and c.get_editor_property("skeletal_mesh_asset").get_name() == "SKM_LundenLookPiece_013"]
+                 and c.get_editor_property("skeletal_mesh_asset").get_name() == "SKM_LundenWhiskers_full"]
         beard_info["componentVisible"] = bool(shown and shown[0].is_visible())
         result["beard"] = {"code": beard_code, "pieces": beard["pieces"], "mesh": beard_info}
         u.log("LUNDEN_CHOICES_BEARD " + json.dumps(result["beard"], default=str))
-        require("SKM_LundenLookPiece_013" in beard["pieces"] and beard_info["componentVisible"],
+        require("SKM_LundenWhiskers_full" in beard["pieces"] and beard_info["componentVisible"],
                 "The beard-and-moustache look lacks its visible beard piece")
         if RHI:
             peer_look = look_of(peer)

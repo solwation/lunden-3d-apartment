@@ -10,7 +10,8 @@ const C = await import('../../../src/config.js');
 const read = (name) => JSON.parse(fs.readFileSync(new URL('../' + name, import.meta.url)));
 const parts = read('avatar-parts.json'), looks = read('avatar-looks.json');
 const all = C.AVATAR_HAIRCUTS.flatMap((list, style) => list.map(([name, title], haircut) => ({ name, title, style, haircut })));
-const worn = (values) => parts.pieces.filter((p) => p.hair &&
+const grown = parts.pieces.filter((p) => p.name.startsWith('SKM_LundenHair_')); // (the beards: avatar-whiskers.test.mjs)
+const worn = (values) => grown.filter((p) =>
   p.any.some((box) => Object.entries(box).every(([axis, list]) => list.includes(values[axis])))).map((p) => p.hair);
 
 test('the look rules pick exactly the chosen haircut, none under the knitted cap or on the fixed portrait', () => {
@@ -28,7 +29,7 @@ test('the figure editor offers every haircut and the knitted cap', () => {
 });
 
 test('each grown piece follows the hat, and hanging hair the length and the body', () => {
-  for (const p of parts.pieces.filter((q) => q.hair)) {
+  for (const p of grown) {
     assert.ok(p.morphs.includes('hair_hat') && p.morphs.includes('portrait_1'), p.hair + ': ' + p.morphs);
     assert.ok(p.triangles > 0 && p.triangles < 7000, p.hair + ': ' + p.triangles);
     if (p.hair === 'loose') assert.ok(p.morphs.includes('hair_long') && p.morphs.includes('hair_short'));
