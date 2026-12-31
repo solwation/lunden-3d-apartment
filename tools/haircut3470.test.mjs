@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AVATAR_HAIRCUTS as CUTS, AVATAR_HAT, AVATAR_LOOK_EXT_MAX, AVATAR_AGE, ageStepOf, avatarCodeValid, decodeAvatarLook, encodeAvatarLook, encodeAvatarWireLook, haircutName, haircutOf, splitAvatarCode } from '../src/config.js';
+import { AVATAR_NECKLACE, HAIR, beardChoiceOf, setBeardChoice } from '../src/config.js';
 import { hairStyles } from '../src/realism-foundry-3d/hair.js';
 import { randomAvatarLook } from '../src/customizer.js';
 
@@ -37,6 +38,16 @@ test('random looks with new styles still fit the room', () => {
     const back = decodeAvatarLook(av + ax); if (haircutOf(look)) seen++;
     for (const k of ['style', 'hat', 'age', 'grey', 'hairLength', 'bodyBuild', 'noseForm']) assert.equal(back[k] ?? 0, look[k] === 4 && k === 'hairLength' ? back[k] ?? 0 : look[k], k);
     assert.equal(haircutOf(back), haircutOf(look));
+    assert.equal(beardChoiceOf(back), beardChoiceOf(look)); assert.equal(back.beard ?? null, beardChoiceOf(look) ? look.beard ?? null : null); assert.equal(back.necklace, 4); assert.equal(back.glasses, 4);
   }
   assert(seen > 1500);
+});
+
+test('the beard keeps its shape and colour, and an unknown one leaves the rest', () => {
+  for (let shape = 0; shape < 7; shape++) for (let colour = -1; colour < HAIR.length; colour++) for (let necklace = 0; necklace < AVATAR_NECKLACE.names.length; necklace++) {
+    const look = setBeardChoice({ ...decodeAvatarLook('012300103175'), necklace, beard: colour < 0 ? null : HAIR[colour] }, shape), code = encodeAvatarLook(look), back = decodeAvatarLook(code);
+    assert.deepEqual([beardChoiceOf(back), back.beard ?? null, back.necklace ?? 0], [shape, shape && colour >= 0 ? HAIR[colour] : null, necklace], code);
+    assert.equal(encodeAvatarLook(back), code);
+  }
+  assert.equal(beardChoiceOf(decodeAvatarLook('012300103175x42')), 3); assert.equal(decodeAvatarLook('012300103175x902').beard, undefined);
 });

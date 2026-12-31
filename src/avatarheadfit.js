@@ -178,7 +178,7 @@ export function fitHeadwear(avatar,p,origin,P,triangles) {
   for(let i=0;i<a.position.count;i+=3){
     const k=a.facePart.getX(i);
     if(k>P.neck&&k<P.chain&&k!==P.phoneNeck) {
-      if(!visible.has(k)||(k===P.cowlHide&&a.region.getX(i)!==8))continue;
+      if(!visible.has(k)||(k===P.cowlHide&&(!avatar.hairShell||a.region.getX(i)!==8)))continue; // #3470: the beard grows on the head itself (src/avatarwhiskers.js)
       for(let j=i;j<i+3;j++)point(j,k);
     } else if(k===P.head)continue;
     kept.push(i,i+1,i+2);

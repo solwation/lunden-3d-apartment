@@ -420,7 +420,7 @@ def expand_tags(fn, tag, value, digits):
             valid = fn.f(M + "Less_IntInt", A=packed, B=729)
             values = [fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=packed, B=d), B=9) for d in (1, 9, 81)]
         elif group == "gx":
-            valid = fn.f(M + "Less_IntInt", A=packed, B=625)
+            valid = fn.f(M + "Less_IntInt", A=packed, B=900)
             earrings = fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=packed, B=5), B=5)
             glasses = fn.f(M + "Add_IntInt", A=fn.f(M + "Percent_IntInt", A=packed, B=5),
                            B=fn.f(M + "Multiply_IntInt", A=earrings, B=10))
@@ -650,7 +650,10 @@ def encode_look(bp):
         if group == "iv":
             pack_grey()
         found = [fn.call(MAP + "Map_Find", TargetMap=fn.lget("Packed"), Key=k) for k in group]
-        fn.cur, missing = fn.branch(fn.all(*(present(k, f) for k, f in zip(group, found))))
+        ready = [present(k, f) for k, f in zip(group, found)]
+        if group == "gx":  # #3470: never with a beard colour, which has no room there
+            ready.append(fn.f(M + "Less_IntInt", A=out(found[1], "Value"), B=36))
+        fn.cur, missing = fn.branch(fn.all(*ready))
         a, b, *rest = [out(f, "Value") for f in found]
         if group in SLIDER_GROUPS:
             v = fn.f(M + "Add_IntInt", A=a, B=fn.f(M + "Multiply_IntInt", A=b, B=9))

@@ -39,6 +39,15 @@ Object.assign(window, { look: () => look, code: () => C.encodeAvatarLook(look), 
       await pick('Mössa'); assert.deepEqual(await page.evaluate(() => [look().style, !!__preview.avatar.portrait.hair]), [3, false]); await page.getByRole('button', { name: 'Ångra', exact: true }).click();
       await page.getByRole('button', { name: 'Ångra', exact: true }).click(); await shown(); assert.equal(await page.evaluate(() => look().haircut), 8);
     }
+    // The beard grows on the face itself: more hairs, none of the old shell, its own colour, and it follows the mouth.
+    const hairs = () => page.evaluate(() => __preview.avatar.portrait.face.geometry.index.count / 3);
+    await pick('Inget'); const bare = await hairs(), colours = page.locator('[data-beard-colour]'); assert.equal(await colours.isVisible(), false);
+    for (const [label, least] of [['Bockskägg', 100], ['Mustasch', 40], ['Skägg & mustasch', 500], ['Kort skägg', 500]]) { await pick(label); assert(await hairs() > bare + least * (name === 'desktop' ? 1 : .3), `${label}: ${await hairs() - bare}`); }
+    await page.locator('[data-type=beard][data-index="6"]').click(); await shown();
+    assert.deepEqual(await page.evaluate(() => { const a = __preview.avatar, g = a.portrait.face.geometry, speech = g.morphAttributes.position[0]; let most = 0; for (let i = a.portrait.skin; i < speech.count; i++) most = Math.max(most, -speech.getY(i));
+      const body = a.mesh.geometry, region = body.attributes.region, shown = body.index ? [...body.index.array] : [];
+      return [look().beard, /x7[23]\d/.test(code()), most > .003, shown.some((i) => region.getX(i) === 8)]; }), [0x6b2d1f, true, true, false]);
+    if (out) { await page.getByRole('button', { name: 'Bockskägg', exact: true }).scrollIntoViewIfNeeded(); await page.screenshot({ type: 'jpeg', quality: 88, path: path.join(out, `skagg-${name}.jpg`) }); }
     const painted = await page.evaluate(() => __painted); assert(painted.length >= 2 && painted.every(Boolean), `${painted.filter((v) => !v).length} of ${painted.length} pictures without the head`);
     await ctx.close();
   };

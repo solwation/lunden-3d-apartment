@@ -41,7 +41,7 @@ function variants(face, nose) {
 function headFor(change) {
   const look = {...base, ...change};
   const key = JSON.stringify(look);
-  if (!heads.has(key)) heads.set(key, assembleHead(data, look));
+  if (!heads.has(key)) heads.set(key, assembleHead(data, look, undefined, undefined, false));
   return heads.get(key);
 }
 

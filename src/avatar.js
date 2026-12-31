@@ -1307,7 +1307,7 @@ function base(style = 0, sleeves = 0, gender = 0, facial = 0, legs = 0, cut = 0,
 
 /** A geometry for one player: the variant's shared position / normal / skin attributes and an own colour attribute. */
 export function avatarModelGeometry(lk) {
-  const b = base(lk.style, lk.sleeves, lk.gender ?? lk.figure ?? 0, (Number(lk.facial ?? lk.facialHair) || 0) + (beardCutOf(lk) === 2 ? 10 : 0), lk.legs | 0, lk.cut | 0, shoeModelOf(lk) + 4 * socksOf(lk)), n = b.attributes.position.count;
+  const b = base(lk.style, lk.sleeves, lk.gender ?? lk.figure ?? 0, (Number(lk.facial ?? lk.facialHair) || 0) + (beardCutOf(lk) > 1 ? 10 : 0), lk.legs | 0, lk.cut | 0, shoeModelOf(lk) + 4 * socksOf(lk)), n = b.attributes.position.count;
   const pal = [lk.skin, (lk.cut | 0) > 2 ? outerColour(lk) : lk.top, lk.pants, lk.hair, 0, lk.shoes].map((c) => new THREE.Color(c)); // #2147: a worn layer has its own colour
   pal[6] = lipColour(pal[0].clone().lerp(new THREE.Color(FACE.lipTint), 0.35).multiplyScalar(0.92), lk); // #1101: the lips, from the skin (#2170: or the chosen lipstick)
   pal[7] = new THREE.Color(EYES.includes(lk.eyes) ? lk.eyes : EYES[0]); // #1138: the irises

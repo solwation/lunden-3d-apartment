@@ -7,6 +7,7 @@ import { lipColour, makeupOf } from './avatarmakeup.js';
 import { loadSkin, headMaterial } from './avatarheadskin.js';
 import { fitHeadwear } from './avatarheadfit.js';
 import { addHaircut } from './avatarhaircut.js';
+import { growBeard, growBrow } from './avatarwhiskers.js'; // #3470
 import { modelURL } from './modelurl.js';
 
 let template;
@@ -80,7 +81,8 @@ function eyeCap(iris) {
   return geo;
 }
 
-export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial) {
+// `whiskers`: with the beard and the brows' hairs (#3470). Unreal's export takes the bare head and the old shell until it has hairs of its own (#3482).
+export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial, whiskers=true) {
   const shape = mixHead(data,look);
   const [eyeX,noseY,noseZ,mouthY,mouthZ] = shape;
   const value = k => faceShapeValue(look,k);
@@ -168,43 +170,57 @@ export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial) 
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
   const browTriangles = [];
   for (let i=0; i<index.length; i+=3) {
     const tri = index.slice(i,i+3);
     if (tri.some(n=>positions[3*n+1]>.002 && positions[3*n+1]<.032 && positions[3*n+2]>.055)) browTriangles.push(...tri);
   }
+  // #3470: the beard, hair by hair, on the skin's own normals. Kept apart from the
+  // normals computed below, which would turn every hair into a flat plate.
+  const hairs = {positions,colors,index,moves,normals:Array.from(geo.attributes.normal.array)}, skinEnd = positions.length/3;
+  if (whiskers) growBeard(look,n=>[0,1,2].map(k=>data.poses[5+3*n+k]/20),data.poses[0]/20,data.poses[3]/20,data.index.length,hairs);
   geo.setIndex(browTriangles);
-  // Follow the fitted forehead with a tapered brow on either side.
-  const surface = new T.Mesh(geo,material), ray = new T.Raycaster();
+  // Follow the fitted forehead with a tapered shade on either side, and the brow's hairs over it.
+  const surface = new T.Mesh(geo,material), ray = new T.Raycaster(), shadeOfBrow = whiskers ? brow.clone().lerp(skin,.45) : brow;
+  const [reach,lift] = whiskers ? [.8,.0007] : [1,.0014];
   for (const sign of [-1,1]) {
     const start = positions.length/3;
+    const rows = []; // the skin's depth at both edges; the hairs between them need no rays of their own
+    const spot = (t,s)=>[sign*width*(eyeX-14+36*t)/1000, (.014+.005*Math.sin(t*Math.PI)-.004*t)*length + value('browY')
+      + s*.0024*value('browThick')*(1-.8*t*t)*(.45+.55*ease(t,0,.2))];
     for (let i=0; i<=12; i++) {
-      const t = i/12;
-      const x = sign*width*(eyeX-14+36*t)/1000;
-      const centre = (.014+.005*Math.sin(t*Math.PI)-.004*t)*length + value('browY');
-      const half = .0024*value('browThick')*(1-.8*t*t)*(.45+.55*ease(t,0,.2));
-      for (const y of [centre-half,centre+half]) {
+      rows.push([-reach,reach].map(s=>{
+        const [x,y] = spot(i/12,s);
         ray.set(new T.Vector3(x,y,.2),new T.Vector3(0,0,-1));
-        const hit = ray.intersectObject(surface,false)[0];
-        positions.push(x,y,(hit?.point.z ?? .085)+.0014);
-        colors.push(brow.r,brow.g,brow.b);
+        const z = ray.intersectObject(surface,false)[0]?.point.z ?? .085;
+        positions.push(x,y,z+lift);
+        colors.push(shadeOfBrow.r,shadeOfBrow.g,shadeOfBrow.b);
+        hairs.normals.push(sign*.25*i/12,.05,.97);
         for (const a of Object.values(moves)) a.push(0,0,0);
-      }
+        return z;
+      }));
       const a = start+i*2;
       if (i) index.push(...(sign===1?[a-2,a,a+1,a+1,a-1,a-2]:[a-2,a+1,a,a+1,a-2,a-1]));
     }
+    if (whiskers) growBrow(sign,(t,s)=>{
+      const i = Math.min(11,Math.floor(t*12)), u = t*12-i, across = (s/reach+1)/2, at = ([p,q])=>p+(q-p)*across;
+      return [...spot(t,s),at(rows[i])*(1-u)+at(rows[i+1])*u+.0006];
+    },brow,hairs);
   }
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   while (complexion.length/4 < positions.length/3) complexion.push(0,0,-1,0);
   geo.setAttribute('complexion',new T.Float32BufferAttribute(complexion,4));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(index);
-  geo.computeVertexNormals();
+  if (whiskers) geo.setAttribute('normal',new T.Float32BufferAttribute(hairs.normals,3));
+  else geo.computeVertexNormals();
   // The head enters the sloping neck rings. Match their normals throughout
   // the overlap, then ease back to the jaw and skull over the next 16 mm.
   const normals = geo.attributes.normal, n = new T.Vector3(), radial = new T.Vector3();
   const rings = AVATAR_CONTOUR.neck.rings;
-  for (let i=0; i<normals.count; i++) {
+  for (let i=0; i<skinEnd; i++) {
     const x = positions[3*i], y = positions[3*i+1]+AVATAR_FACE.eye.at[1], z = positions[3*i+2];
     if (y > rings[0][0]+.01) continue;
     let r = 1;
@@ -236,7 +252,7 @@ export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial) 
     root.add(eye);
     return eye;
   });
-  return {root,face,eyes,mouth:mouthY*length,neck:value('neck'),dispose(){ geo.dispose(); cap.dispose(); }};
+  return {root,face,eyes,skin:skinEnd,mouth:mouthY*length,neck:value('neck'),dispose(){ geo.dispose(); cap.dispose(); }};
 }
 
 export async function makeHead(avatar) {

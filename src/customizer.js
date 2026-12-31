@@ -6,6 +6,7 @@ import { AVATAR_HAIRCUTS, haircutOf, haircutName, AVATAR_EDITOR, faceShapeValue,
 
 // #1220: the brows' colours (config.js HAIR, the hair swatches' names) and a first choice that follows the hair
 const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta'];
+const BEARD_NAMES = ['Mörkbrunt', 'Brunt', 'Ljusbrunt', 'Guldbrunt', 'Blont', 'Grått', 'Rött', 'Svart']; // #3470
 
 /** The E choice every mirror offers (#1110): the avatar editor. */
 export const mirrorChoice = () => ({ label: 'byt utseende vid spegeln', run: () => openAvatarCustomizer() });
@@ -80,6 +81,7 @@ export function drawAvatarPreview(canvas, look) {
   const shoes = toHex(look.shoes);
   const hair = toHex(look.hair);
   const brows = toHex(HAIR.includes(look.brows) ? look.brows : look.hair); // #1220: own colour, else the hair's
+  const beard = toHex(look.beard ?? look.hair); // #3470
   const style = haircutName(look) === 'none' ? -1 : look.style ?? 0; // #3470: shaved; the others are drawn as their digit's own style
   const legs = Number(look.legs) || 0, cut = Number(look.cut) || 0; // #1244: trouser / top models
   const sleeves = cut >= 2 ? 1 : cut === 1 ? 0 : look.sleeves ?? 0;
@@ -306,7 +308,7 @@ export function drawAvatarPreview(canvas, look) {
   ctx.fill();
 
   if (beardCutOf(look) === 1) { // #2166: stubble: a faint shade and dots over the beard's area
-    ctx.fillStyle = hair;
+    ctx.fillStyle = beard;
     ctx.globalAlpha = 0.28;
     ctx.beginPath();
     ctx.moveTo(cx - 15, 62);
@@ -318,8 +320,13 @@ export function drawAvatarPreview(canvas, look) {
     ctx.globalAlpha = 1;
   }
   // Facial hair: 0 none, 1 beard, 2 mustache, 3 beard + mustache
-  if (facial === 1 || facial === 3) {
-    ctx.fillStyle = hair;
+  if (beardCutOf(look) === 3) { // #3470: a goatee
+    ctx.fillStyle = beard;
+    ctx.beginPath();
+    ctx.roundRect(cx - 6, 72, 12, 9, 4);
+    ctx.fill();
+  } else if (facial === 1 || facial === 3) {
+    ctx.fillStyle = beard;
     ctx.beginPath();
     ctx.moveTo(cx - 16, 62);
     ctx.quadraticCurveTo(cx - 16, 75, cx - 8, 80);
@@ -337,7 +344,7 @@ export function drawAvatarPreview(canvas, look) {
   }
 
   if (facial === 2 || facial === 3) {
-    ctx.fillStyle = hair;
+    ctx.fillStyle = beard;
     ctx.beginPath();
     ctx.ellipse(cx - 4, 66.5, 4.5, 2, -0.2, 0, Math.PI * 2);
     ctx.ellipse(cx + 4, 66.5, 4.5, 2, 0.2, 0, Math.PI * 2);
@@ -527,6 +534,7 @@ export function randomAvatarLook(base, rnd = Math.random) {
   if (!lk.olofPortrait && Number.isInteger(lk.faceChoice)) lk.faceChoice = lk.face;
   lk.noseForm = pick(AVATAR_NOSE_FORMS.names.length); // #2049
   lk.haircut = pick(AVATAR_HAIRCUTS[lk.style].length || 1) || undefined; // #3470
+  lk.beardCut = pick(4); lk.beard = rnd() < 0.15 ? HAIR[pick(HAIR.length)] : null; // #3470 (a cut only counts with a beard it fits, beardCutOf)
   return lk;
 }
 
@@ -535,7 +543,7 @@ function updateActiveSwatches() {
   if (!customizerEl || !currentLook) return;
   const groups = [
     { type: 'gender', value: Number(currentLook.gender ?? currentLook.figure) || 0 },
-    { type: 'facial', value: beardChoiceOf(currentLook) }, // #2166: 4 stubble, 5 short beard
+    { type: 'facial', value: beardChoiceOf(currentLook) }, // #2166: 4 stubble, 5 short beard, 6 goatee
     { type: 'skin', value: currentLook.skin, list: SKIN_TONES.map((t) => t.c) }, // #2156
     { type: 'top', value: currentLook.top, list: TOPS },
     { type: 'sleeves', value: currentLook.sleeves },
@@ -561,6 +569,7 @@ function updateActiveSwatches() {
   groups.push({ type: 'metal', value: Number(currentLook.metal) || 0 });
   groups.push({ type: 'bracelet', value: wristValue(currentLook.bracelet) }, { type: 'watch', value: wristValue(currentLook.watch) }); // #1334
   groups.push({ type: 'brows', value: HAIR.includes(currentLook.brows) ? HAIR.indexOf(currentLook.brows) : -1 }); // #1220 (-1: like the hair)
+  groups.push({ type: 'beard', value: HAIR.includes(currentLook.beard) ? HAIR.indexOf(currentLook.beard) : -1 }); // #3470
   groups.push({ type: 'noseForm', value: noseFormOf(currentLook) }); // #2049
   const sv = skinVarOf(currentLook); // #2111
   groups.push({ type: 'freckles', value: sv.freckles }, { type: 'marks', value: sv.marks }, { type: 'blotch', value: sv.blotch });
@@ -635,6 +644,7 @@ function applyAndRefresh() {
   updateAgeSlider(); // #2155
   updateGreySlider(); // #3469
   customizerEl.querySelector('[data-group="sleeves"]').hidden = Number(currentLook.cut) > 0;
+  const beardColour = customizerEl.querySelector('[data-beard-colour]'); if (beardColour) beardColour.hidden = !beardChoiceOf(currentLook); // #3470
   const modeGroup = customizerEl.querySelector('[data-group="outerMode"]'); if (modeGroup) modeGroup.hidden = !outerValue(currentLook.outer); // #2147
   callbacks.setLook?.(currentLook);
 }
@@ -791,6 +801,8 @@ function organizeControls() {
       cuts.forEach(([, label], i) => { const b = document.createElement('button'); b.dataset.type = 'haircut'; b.dataset.index = String(10 * style + i); b.textContent = label; group.append(b); });
       last.before(group);
     });
+    const beard = document.createElement('div'); beard.dataset.beardColour = ''; beard.append(...hairColours('beard', BEARD_NAMES, 'skägg')); // only with a beard to colour
+    panels.get('hair').querySelector('[data-group="facial"]').after(beard);
     last.setAttribute('aria-label', 'Huvudbonad med hår'); // the knitted cap, the one choice left in the page's own group
   }
   const hint = document.createElement('p'); hint.className = 'customizer-hint';
@@ -1047,8 +1059,8 @@ function initCustomizerDOM() {
     } else if (type === 'eyes' && EYES[idx] !== undefined) {
       currentLook.eyes = EYES[idx];
       applyAndRefresh();
-    } else if (type === 'brows' && (idx === -1 || HAIR[idx] !== undefined)) { // #1220: -1 = like the hair
-      currentLook.brows = idx === -1 ? null : HAIR[idx];
+    } else if ((type === 'brows' || type === 'beard') && (idx === -1 || HAIR[idx] !== undefined)) { // #1220, #3470: -1 = like the hair
+      currentLook[type] = idx === -1 ? null : HAIR[idx];
       applyAndRefresh();
     } else if (type === 'hair' && HAIR[idx] !== undefined) {
       currentLook.hair = HAIR[idx];
@@ -1115,6 +1127,25 @@ function initCustomizerDOM() {
   }, true);
 }
 
+/** #1220, #3470: a colour like the hair, or one of the hair colours. */
+function hairColours(type, names, noun) {
+  const row = document.createElement('div'), same = document.createElement('button'), sw = document.createElement('div');
+  row.className = 'btn-group';
+  Object.assign(same.dataset, { type, index: '-1' });
+  same.textContent = 'Som håret'; if (type === 'beard') same.setAttribute('aria-label', 'Skägg som håret');
+  row.append(same);
+  sw.className = 'swatches';
+  sw.dataset.group = type;
+  HAIR.forEach((c, i) => {
+    const b = document.createElement('button');
+    Object.assign(b.dataset, { type, index: String(i) });
+    b.style.background = toHex(c);
+    b.setAttribute('aria-label', `${names[i] ?? 'Färg ' + (i + 1)} ${noun}`);
+    sw.append(b);
+  });
+  return [row, sw];
+}
+
 /** #1138: the face sections (eye colour, eyes, head, nose and ears, brows), built from config.js EYES / AVATAR_SHAPE after the
  * figure's sections: swatches for the eye colour, a 0 … steps − 1 slider per field (the middle is the plain face). */
 const FACE_SECTIONS = [
@@ -1147,26 +1178,7 @@ function addFaceSections(controls) {
       });
       sec.append(sw);
     }
-    if (brows) { // #1220: like the hair, or one of the hair colours
-      const row = document.createElement('div');
-      row.className = 'btn-group';
-      const same = document.createElement('button');
-      Object.assign(same.dataset, { type: 'brows', index: '-1' });
-      same.textContent = 'Som håret';
-      row.append(same);
-      sec.append(row);
-      const sw = document.createElement('div');
-      sw.className = 'swatches';
-      sw.dataset.group = 'brows';
-      HAIR.forEach((c, i) => {
-        const b = document.createElement('button');
-        Object.assign(b.dataset, { type: 'brows', index: String(i) });
-        b.style.background = toHex(c);
-        b.setAttribute('aria-label', `${BROW_NAMES[i] ?? 'Färg ' + (i + 1)} ögonbryn`);
-        sw.append(b);
-      });
-      sec.append(sw);
-    }
+    if (brows) sec.append(...hairColours('brows', BROW_NAMES, 'ögonbryn')); // #1220
     if (glasses) { // #1165: none / round / square frames
       const row = document.createElement('div');
       row.className = 'btn-group';

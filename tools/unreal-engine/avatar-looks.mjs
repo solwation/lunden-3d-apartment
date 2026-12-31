@@ -94,7 +94,9 @@ const fields = [
   { name: 'shoeModel', at: C.AVATAR_PHONES.tag, mult: mult(C.AVATAR_PHONES.tag, { shoeModel: 1 }), radix: mult(C.AVATAR_PHONES.tag, { socks: 1 }) / mult(C.AVATAR_PHONES.tag, { shoeModel: 1 }), none: 0 },
   { name: 'socks', at: C.AVATAR_PHONES.tag, mult: mult(C.AVATAR_PHONES.tag, { socks: 1 }), radix: 0, none: 0 },
   { name: 'necklace', at: C.AVATAR_NECKLACE.tag, mult: 1, radix: mult(C.AVATAR_NECKLACE.tag, { beardCut: 1, facial: 0 }), none: 0 },
-  { name: 'beardCut', at: C.AVATAR_NECKLACE.tag, mult: mult(C.AVATAR_NECKLACE.tag, { beardCut: 1, facial: 0 }), radix: 0, none: 0 },
+  { name: 'beardCut', at: C.AVATAR_NECKLACE.tag, mult: mult(C.AVATAR_NECKLACE.tag, { beardCut: 1, facial: 0 }), radix: 10, none: 0 },
+  // #3470: the beard's own colour, HAIR index + 1. Kept through an edit; the figure draws it with #3482.
+  { name: 'beardColour', at: C.AVATAR_NECKLACE.tag, mult: mult(C.AVATAR_NECKLACE.tag, { beard: C.HAIR[0], facial: 2 }), radix: 0, none: 0 },
   { name: 'ring', at: C.AVATAR_RING.tag, mult: 1, radix: 0, none: 0 },
   { name: 'metal', at: C.AVATAR_RING.metalTag, mult: 1, radix: mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), none: 0 },
   { name: 'bracelet', at: C.AVATAR_RING.metalTag, mult: mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), radix: mult(C.AVATAR_RING.metalTag, { watch: 1 }) / mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), none: 0 },
@@ -129,7 +131,7 @@ function expand(tags, tag, value, style) {
   if (group) {
     if (packed < 729) [...group].forEach((key, i) => { tags[key] = Math.floor(packed / 9 ** i) % 9; });
   } else if (tag === 'g') {
-    if (packed < 625) {
+    if (packed < 900) {
       tags.g = packed % 5 + 10 * (Math.floor(packed / 5) % 5);
       const x = Math.floor(packed / 25);
       if (x % 10 < 5) tags.x = x;
@@ -157,7 +159,7 @@ function compact(values) {
     v[a] = 100 + v[a] + 9 * v[b] + 81 * v[c];
     delete v[b]; delete v[c];
   }
-  if ('g' in v && 'x' in v) {
+  if ('g' in v && v.x < 36) {
     v.g = 100 + v.g % 10 + 5 * Math.floor(v.g / 10) + 25 * v.x;
     delete v.x;
   }
@@ -223,7 +225,7 @@ function web(code) {
     freckles: lk.freckles ?? 0, marks: lk.marks ?? 0, blotch: lk.blotch ?? 0, skinSeed: lk.skinSeed ?? 0,
     bodyBuild: Number.isInteger(lk.bodyBuild) ? lk.bodyBuild : -1, ...shape, face: C.faceOf(lk), noseForm: C.noseFormOf(lk),
     glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), haircut: C.haircutOf(lk), phones: lk.phones,
-    shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), necklace: lk.necklace, beardCut: lk.beardCut ?? 0, ring: lk.ring,
+    shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), necklace: lk.necklace, beardCut: lk.beardCut ?? 0, beardColour: lk.beard == null ? 0 : idx(C.HAIR, lk.beard) + 1, ring: lk.ring,
     metal: lk.metal, bracelet: lk.bracelet, watch: lk.watch, grey: C.greyStepOf(lk), brows: lk.brows == null ? BROW_HAIR : idx(C.HAIR, lk.brows),
     legs: lk.legs ?? 0, ...(() => { const m = C.makeupOf(lk); return { lipstick: m.lip, eyeMakeup: m.eye, blush: m.blush }; })(),
     cut: lk.cut ?? 0, outer: lk.outer ?? 0, outerMode: lk.outer ? lk.outerMode ?? 0 : 0, pattern: C.patternOf(lk),
@@ -257,7 +259,7 @@ for (let i = 0; i < RANDOM; i++) {
     bodyBuild: r(C.AVATAR_BUILD.steps), glasses: r(C.AVATAR_GLASSES.names.length), earrings: r(C.AVATAR_EARRINGS.names.length),
     haircut: r(9), hat: r(C.AVATAR_HAT.names.length), age: r(C.AVATAR_AGE.steps), grey: r(C.AVATAR_AGE.steps), phones: r(C.AVATAR_PHONES.names.length),
     shoeModel: r(C.AVATAR_SHOES.models.length), socks: r(C.AVATAR_SHOES.socks.length), necklace: r(C.AVATAR_NECKLACE.names.length),
-    beardCut: r(C.AVATAR_BEARD_CUT.names.length), ring: r(11), metal: r(C.AVATAR_RING.metals.length), bracelet: r(7), watch: r(7),
+    beardCut: r(C.AVATAR_BEARD_CUT.names.length), beard: pick(5) ? undefined : C.HAIR[pick(C.HAIR.length)], ring: r(11), metal: r(C.AVATAR_RING.metals.length), bracelet: r(7), watch: r(7),
     brows: pick(4) ? undefined : C.HAIR[pick(C.HAIR.length)], legs: r(C.AVATAR_CLOTHES.legs.names.length), lipstick: r(L),
     eyeMakeup: r(E), blush: r(C.AVATAR_MAKEUP.blush.names.length), cut: r(3), outer: r(3), outerMode: r(2),
     face: r(S.steps), pattern: r(C.AVATAR_PATTERN.names.length), noseForm: r(C.AVATAR_NOSE_FORMS.names.length),
@@ -342,7 +344,7 @@ for (let i = 108; i < 188; i++) {
   const code = '012340100i' + i;
   if (compare(code).length) failures.push('packed ring ' + code);
 }
-for (let g = 0; g < 25; g++) for (const x of [0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21, 22, 23, 24]) {
+for (let g = 0; g < 25; g++) for (const x of [0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 30, 31, 32, 33, 34]) {
   const code = (x >= 20 ? '012340103' : '012340100') + 'g' + (100 + g + 25 * x);
   if (compare(code).length) failures.push('packed glasses ' + code);
 }
@@ -429,7 +431,8 @@ const choices = [
   { key: 'hairLength', group: 'Hår', title: C.AVATAR_SHAPE.fields.hairLength.label, values: listed(HAIR_LENGTH_WORDS) }, // #2348
   { key: 'grey', group: 'Hår', title: 'Grått hår', values: listed(GREY_WORDS) }, // #3469
   { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
-  { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
+  // #3470: the goatee is drawn as a full beard until Unreal grows Foundry's (#3482), so it is not offered
+  { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial').filter((v) => v.value < 6) },
   { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: BROW_HAIR, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
   ...['eyeSize', 'eyeShape'].map(faceChoice),

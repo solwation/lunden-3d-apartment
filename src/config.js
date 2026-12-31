@@ -4736,23 +4736,23 @@ export const AVATAR_BEARD = { centre: [0, 0.075, 0.02], azimuth: 92, bottom: -76
 //    beard's colour × `tint`), fine dots of `cell` m with radius `radius` cells (random 0.7 … 1.2×) in `fill` × the zone of the cells, drawn in
 //    the beard's colour × `dot` at `strength`; from about a pixel per cell they average to their expected coverage.
 //  - `short`: the same shell, `thick` × as thick, its hairs `len` × as long, the undercoat `base` × as dense (skin shows between the hairs), no flyaways.
-export const AVATAR_BEARD_CUT = { names: ['Normal', 'Stubb', 'Kort skägg'],
+export const AVATAR_BEARD_CUT = { names: ['Normal', 'Stubb', 'Kort skägg', 'Bockskägg'],
   stubble: { mouth: 2.5, base: 0.7, shade: 0.9, tint: 0.14, cell: 0.0012, radius: 0.32, fill: 0.85, dot: 0.45, strength: 0.75 },
   short: { thick: 0.4, len: 0.4, base: 0.5 } };
-/** The look's beard cut (#2166): 1 stubble (only without a beard or moustache), 2 short (only with a full beard, `facial` 1 or 3), else 0. */
+/** The look's beard cut (#2166): 1 stubble (only without a beard or moustache), 2 short and 3 a goatee (#3470; only with a full beard, `facial` 1 or 3), else 0. */
 export function beardCutOf(look) {
   const v = look?.beardCut, f = Number(look?.facial ?? look?.facialHair) || 0;
-  return v === 1 && f === 0 ? 1 : v === 2 && (f === 1 || f === 3) ? 2 : 0;
+  return v === 1 && f === 0 ? 1 : (v === 2 || v === 3) && (f === 1 || f === 3) ? v : 0;
 }
-/** The customizer's facial hair choice (#2166): 0 none, 1 beard, 2 moustache, 3 both, 4 stubble, 5 short beard. */
+/** The customizer's facial hair choice (#2166): 0 none, 1 beard, 2 moustache, 3 both, 4 stubble, 5 short beard, 6 goatee. */
 export function beardChoiceOf(look) {
   const c = beardCutOf(look);
-  return c === 1 ? 4 : c === 2 ? 5 : Number(look?.facial ?? look?.facialHair) || 0;
+  return c ? c + 3 : Number(look?.facial ?? look?.facialHair) || 0;
 }
-/** Sets the facial hair choice `idx` (0 … 5) on a look. */
+/** Sets the facial hair choice `idx` (0 … 6) on a look. */
 export function setBeardChoice(look, idx) {
-  look.facial = idx === 4 ? 0 : idx === 5 ? 3 : idx;
-  look.beardCut = idx === 4 ? 1 : idx === 5 ? 2 : 0;
+  look.facial = idx === 4 ? 0 : idx > 4 ? 3 : idx;
+  look.beardCut = idx > 3 ? idx - 3 : 0;
   return look;
 }
 // #2061 (part of #2042) the full beard's sideburn up into the scalp's hairline (src/avatarbeard.js), all *guess* by eye in profile and
@@ -8243,7 +8243,7 @@ function compactLookExt(ext) {
     tags.delete(b);
     tags.delete(c);
   }
-  if (tags.has('g') && tags.has('x')) {
+  if (tags.has('g') && tags.get('x') < 36) { // #3470: never with a beard colour, which has no room there
     const g = tags.get('g');
     tags.set('g', 100 + g%10 + 5*Math.floor(g/10) + 25*tags.get('x'));
     tags.delete('x');
@@ -8262,6 +8262,10 @@ function compactLookExt(ext) {
     tags.set('i', 100 + 8*tags.get('i') + tags.get('v'));
     tags.delete('v');
   }
+  // #3470: with a beard colour the fullest looks are still a few characters over. The build the oldest
+  // clients read goes first (`k` carries the chosen one), then the colour itself.
+  if (tags.has('k') && join().length > AVATAR_LOOK_EXT_MAX) tags.delete('d');
+  if (tags.get('x') >= 100 && join().length > AVATAR_LOOK_EXT_MAX) tags.set('x', tags.get('x') % 100);
   return join();
 }
 function expandLookTag(raw, tag, digits) {
@@ -8271,7 +8275,7 @@ function expandLookTag(raw, tag, digits) {
   if (group && packed<729) return group[0]+packed%9 + group[1]+Math.floor(packed/9)%9 + group[2]+Math.floor(packed/81);
   if (tag==='k' && packed>=81 && packed<891) return 'k'+packed%9 + 'a'+Math.floor(packed/9)%9 + 'v'+(9 + 10*Math.floor(packed/81)); // #3469
   if (tag==='a' && packed>=9 && packed<99) return 'a'+packed%9 + 'v'+(9 + 10*Math.floor(packed/9));
-  if (tag==='g' && packed<625) return 'g'+(packed%5 + 10*(Math.floor(packed/5)%5)) + 'x'+Math.floor(packed/25);
+  if (tag==='g' && packed<900) return 'g'+(packed%5 + 10*(Math.floor(packed/5)%5)) + 'x'+Math.floor(packed/25);
   if (tag==='i' && packed>=8 && packed<88) return 'i'+Math.floor(packed/8) + 'v'+packed%8;
   return raw;
 }
@@ -8302,7 +8306,8 @@ function encodeLookExt(look) {
   const ph = Number.isInteger(look.phones) && look.phones > 0 && look.phones < AVATAR_PHONES.names.length ? look.phones : 0, shoeV = shoeModelOf(look) + 4 * socksOf(look);
   if (ph || shoeV) out += `${AVATAR_PHONES.tag}${ph + 10 * shoeV}`; // #1322; #2169: the shoe model and socks in the tens
   const neck = Number.isInteger(look.necklace) && look.necklace > 0 && look.necklace < AVATAR_NECKLACE.names.length ? look.necklace : 0, beardV = beardCutOf(look);
-  if (neck || beardV) out += `${AVATAR_NECKLACE.tag}${neck + 10 * beardV}`; // #1323; #2166: the beard cut in the tens
+  const beardC = beardChoiceOf(look) && look.beard != null ? HAIR.indexOf(look.beard) + 1 : 0; // #3470: only with a beard to colour
+  if (neck || beardV || beardC) out += `${AVATAR_NECKLACE.tag}${neck + 10 * beardV + 100 * beardC}`; // #1323; #2166: the beard cut in the tens; #3470: its own colour above
   const hasRing = Number.isInteger(look.ring) && look.ring > 0 && look.ring <= 10;
   if (hasRing) out += `${AVATAR_RING.tag}${look.ring}`; // #1324
   const br = wristValue(look.bracelet), wa = wristValue(look.watch); // #1334: bracelet and watch share the metal's tag
@@ -8416,7 +8421,8 @@ function decodeLookExt(ext, lk) {
       continue;
     }
     if (tag === AVATAR_NECKLACE.tag) { // #1323 the necklace in the units, #2166 the beard cut in the tens
-      if (v % 10 < AVATAR_NECKLACE.names.length && Math.floor(v / 10) < AVATAR_BEARD_CUT.names.length) { lk.necklace = v % 10; if (v >= 10) lk.beardCut = Math.floor(v / 10); }
+      const cut = Math.floor(v / 10) % 10, c = Math.floor(v / 100); // #3470 the beard's own colour in the hundreds (HAIR index + 1; older clients skip such a tag)
+      if (v % 10 < AVATAR_NECKLACE.names.length && cut < AVATAR_BEARD_CUT.names.length && c <= HAIR.length) { lk.necklace = v % 10; if (cut) lk.beardCut = cut; if (c) lk.beard = HAIR[c - 1]; }
       continue;
     }
     if (tag === AVATAR_RING.tag) { if (v >= 1 && v <= 10) lk.ring = v; continue; } // #1324

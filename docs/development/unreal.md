@@ -6173,6 +6173,7 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   (`shape.ageLook.sculpt`); the fine height's hollows take ambient light as `scCav`, and the lip outline gets its soft
   colour edge. The strands' phase per figure is not the web's hash (`ageSeed`), so the same age greys in other strands.
 - **Hairstyles (#3470):** the web grows Foundry's hair on the figure; Unreal still draws the older shells, chosen by the style digit.
+  Beards and brows too: a goatee is drawn as a full beard and a beard's own colour is kept but not drawn (#3482).
   `ParseLook` reads the web's packed hat tag (`q` 155 and up) and keeps `hat + 10 x age + 1000 x haircut` in `Tags`; `EncodeLook` packs it
   again, so a hairstyle chosen on the web survives an edit in Unreal. The editor offers the five digits; choosing one drops the hairstyle
   above it. The rule is `choiceRule.haircut` in `avatar-looks.json`. The hair meshes are a separate porting issue.

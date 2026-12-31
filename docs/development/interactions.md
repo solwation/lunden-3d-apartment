@@ -407,6 +407,13 @@ Mössan (siffra 3) har kvar sitt eget hår. Hårlängden sträcker de frisyrer s
 (`underHat` i `avatarheadfit.js`). Kroppens gamla hårskal finns kvar i geometrin för träffar och för figurer långt bort, men syns inte när det nya håret är på.
 `tools/haircut3470.test.mjs` provar kod och hår, `tools/haircut3470browser.cjs` editorn på dator och telefon ([bilder](../verification/3470/README.md)).
 
+**Skägg och ögonbryn (#3470)** växer strå för strå på ansiktet i `src/avatarwhiskers.js`, med Foundrys utbredning och längder
+(`beardAt`, `beardStyles`). Stråna ligger i ansiktets egen mesh: inget extra ritanrop, och de följer munnen. Datorn slår ihop tre
+strån till ett, telefonen åtta. Kroppens gamla skäggskal ritas bara på avstånd, och Unreals export använder det med de gamla brynen
+(`assembleHead(…, whiskers = false)`). Stubb ritas i huden som förut. Bockskägg är `beardCut` 3. Skäggets egen färg ligger i `x`-taggens
+hundratal (`HAIR`-index + 1), som äldre klienter hoppar över. En figur med allt på en gång tappar i rummet först `d`, som bara äldre
+klienter behöver, och sist skäggfärgen.
+
 **Det gamla ansiktet ritas aldrig (#3478).** Foundryhuvudet läses in efter kroppen. Tills det sitter på är figuren tom
 (`avatar.headless()` i `olofportrait.js`), och editorn behåller sin förra bild. Går huvudet inte att läsa in visas kroppens eget huvud.
 Kropp och kläder är spelets egna tills Foundrys hela människa kan användas (#3440).

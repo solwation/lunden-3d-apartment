@@ -29,8 +29,8 @@ function shoulders(mesh, look, origin) {
   return out;
 }
 
-/** Grow the look's style on `face` (the head mesh's first `count` indices). `origin`: the eyes' height in the body's bind pose, mm. */
-export function growHaircut(look, face, count, mesh, origin) {
+/** Grow the look's style on `face` (the head mesh's first `count` indices; its first `skinned` vertices are skin, the rest brows and beard). `origin`: the eyes' height in the body's bind pose, mm. */
+export function growHaircut(look, face, count, mesh, origin, skinned) {
   const name = haircutName(look), age = 25 + 65 * ageStepOf(look) / (AVATAR_AGE.steps - 1), length = avatarShape('hairLength', look.hairLength);
   const key = [name, length, lowMemory, look.gender ?? look.figure, ageStepOf(look), avatarBuildStep(look), faceOf(look), look.noseForm, look.cut, look.sleeves,
     ...Object.keys(AVATAR_SHAPE.fields).map((k) => look[k] ?? '')].join();
@@ -42,7 +42,7 @@ export function growHaircut(look, face, count, mesh, origin) {
     detail: lowMemory ? 'room' : 'low', length });
   if (hair) { // the hair's soft shade on the skin beside it
     const light = hair.light();
-    hair.shade = Float32Array.from({ length: p.count }, (_, i) => light(...at(i)));
+    hair.shade = Float32Array.from({ length: skinned }, (_, i) => light(...at(i)));
   }
   grown.set(key, hair);
   if (grown.size > KEPT) grown.delete(grown.keys().next().value);
@@ -62,7 +62,7 @@ export function addHaircut(avatar, p, count) {
   const { skeleton, bindMatrix } = avatar.mesh, names = skeleton.bones.map((b) => b.name), head = names.indexOf('head'), torso = names.indexOf('torso');
   // The eyes in the body's bind pose, where the head bone itself was bound.
   const y0 = 1000 * (AVATAR_FACE.eye.at[1] + avatar.material.userData.u.uNeck.value - skeleton.boneInverses[head].elements[13]);
-  const look = avatar.look, hair = growHaircut(look, p.face, count, avatar.mesh, y0);
+  const look = avatar.look, hair = growHaircut(look, p.face, count, avatar.mesh, y0, p.skin);
   if (!hair) return; // shaved
   const n = hair.tones.length, geo = new T.BufferGeometry(), at = new Float32Array(3 * n), colour = new Float32Array(3 * n), bones = new Uint16Array(4 * n), weights = new Float32Array(4 * n);
   const base = new T.Color(look.hair).lerp(SILVER, (greyStepOf(look) / (AVATAR_AGE.steps - 1)) ** 1.4), skin = new T.Color(look.skin), band = new T.Color(look.top), c = new T.Color();
@@ -82,7 +82,7 @@ export function addHaircut(avatar, p, count) {
   geo.setIndex(hair.index);
   geo.computeVertexNormals();
   const shade = p.face.geometry.attributes.color;
-  for (let i = 0; i < shade.count; i++) shade.setXYZ(i, shade.getX(i) * hair.shade[i], shade.getY(i) * hair.shade[i], shade.getZ(i) * hair.shade[i]);
+  for (let i = 0; i < p.skin; i++) shade.setXYZ(i, shade.getX(i) * hair.shade[i], shade.getY(i) * hair.shade[i], shade.getZ(i) * hair.shade[i]);
   p.hair = new T.SkinnedMesh(geo, material(avatar));
   p.hair.name = 'hair';
   p.hair.userData.eyes = y0;
