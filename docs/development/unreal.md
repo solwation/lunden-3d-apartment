@@ -237,6 +237,7 @@ tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in B
                                    decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
 tools/unreal-engine/tests/wand_spark_test.py  (#3247) the sparkles against a wall: the web's sum and Unreal's, calculated without the editor
 tools/unreal-engine/check-without-editor.py   (#3467) syntax, unproved engine names and changed HLSL of the builders, without Unreal
+tools/unreal-engine/shader-picture.mjs        (#3467) draws a Custom node's HLSL as a PNG without Unreal; tests/home_tv_picture.mjs compares the TV programmes with the web
 tools/unreal-engine/tests/test_wands.py       PIE: E on wand 0, a click at a wall (sparkles, stars, pling, `magic`), the cooldown, a fast
                                    look, magic at the target, E to hang it back; Saved/Wands3063
 tools/unreal-engine/export-bow.js             (#3065) the bow's cushion box by Hus C's NW stair (patio.js dynbox, its lid a storage row),

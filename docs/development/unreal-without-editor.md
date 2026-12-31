@@ -33,10 +33,17 @@ Choose the checks the change can reasonably affect. The release runs everything.
 | Contracts | the area's generator with `--check` | that the port's numbers still follow the web | how they look |
 | Launcher | `dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj` | launcher logic against the local worker | Windows windows, signing |
 | Calculation | a small test such as [`wand_spark_test.py`](../../tools/unreal-engine/tests/wand_spark_test.py) | colour and brightness through the game's tonemapper | shadows, GI, reflections, anti-aliasing |
+| Shader picture | `node tools/unreal-engine/shader-picture.mjs FILE out.png --shown` | a Custom node's HLSL drawn as it looks through the game's exposure and curve | lights, textures, TSR, bloom, code that calls Unreal's own functions |
+| TV programmes | `node tools/unreal-engine/tests/home_tv_picture.mjs out.png` | all seven programmes beside the web's, with a limit on the difference | the room's light from the TV |
 | Web picture | a web capture from the same camera ([debug parameters](local-development.md)) | the target | Unreal's own result |
 
 Notes:
 
+- `shader-picture.mjs` needs `apt-get install -y glslang-tools spirv-cross` and Playwright. Give each input a value with `--set Name=1,2,3`,
+  and use `--sheet Name=0,1,2` for one column per value. For a new material, compare with the web's own picture as
+  `home_tv_picture.mjs` does; that found letters and bubbles that no calculation would have shown.
+- A look code, table or packing shared with the web is checked by its generator against the web's own functions. Extend the
+  generator's cases until the new branch is used (`avatar-looks.mjs` stops when no case packs the grey hair, #3469).
 - `check-without-editor.py` needs `glslangValidator` for the HLSL part: `apt-get install -y glslang-tools`. It guesses a
   Custom node's input types from the code; use `--type Name=float3` when it guesses wrong. With `--all`, some older nodes
   fail only because of those guesses. An "unproved engine name" is not an error. Look it up in Epic's Python API and
