@@ -17,6 +17,8 @@ import { freeCanvasAfterUpload } from './lowmemory.js';
 import { profilePath, profileCanvas, profileCanvasSize } from './resourceprofile.js';
 import { sfx } from './audio.js';
 import { mergeStatic } from './merge.js';
+import { configOf } from './piececonfig.js';
+import { sofa as foundrySofa, sofaLegs } from './foundry-sofa.js';
 import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildBinderProp } from './catbinderprop.js';
 import { zzplant } from './zzplant.js';
@@ -121,308 +123,52 @@ function leg(x, z, h = L.legHeight, material = oak) {
   return m;
 }
 
-/**
- * Rounded rectangle contour sampler in 2D (either X-Z for horizontal or X-Y for vertical).
- */
-function roundedRectContour(dimX, dimY, radius, n = 32) {
-  const r = Math.min(radius, dimX / 2 - 0.001, dimY / 2 - 0.001);
-  const hw = dimX / 2 - r, hh = dimY / 2 - r;
-  // Reserve samples for every corner even on the long chaise: uniform perimeter
-  // spacing can skip a small corner entirely and turn its rim into a chamfer.
-  const steps = Math.max(2, Math.round(n / 8)), pts = [];
-  const corners = [[hw, hh], [hw, -hh], [-hw, -hh], [-hw, hh]];
-  for (let k = 0; k < 4; k++) {
-    const [cx, cy] = corners[k], angle = Math.PI / 2 - k * Math.PI / 2;
-    for (let j = 0; j < steps; j++) {
-      const a = angle - j / steps * Math.PI / 2;
-      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-    }
-    const endAngle = angle - Math.PI / 2;
-    const end = [cx + r * Math.cos(endAngle), cy + r * Math.sin(endAngle)];
-    const [nx, ny] = corners[(k + 1) % 4];
-    const next = [nx + r * Math.cos(endAngle), ny + r * Math.sin(endAngle)];
-    for (let j = 0; j < steps; j++) {
-      const t = j / steps;
-      pts.push([end[0] + (next[0] - end[0]) * t, end[1] + (next[1] - end[1]) * t]);
-    }
-  }
-  return { pts, r };
-}
-
-/**
- * Crowned seat cushion with subtle convex top crown, soft bevels, and welt seams (piping).
- */
-function seatCushionGeometry(w, h, d, { crown = 0.014, radius = 0.045, edgeR = 0.02, frontBulge = 0.008, nRim = 32, nRings = 4, nSide = 3 } = {}) {
-  const { pts: rim } = roundedRectContour(w, d, radius, nRim);
-  const positions = [], uvs = [], indices = [];
-  const addV = (x, y, z, u, v) => { positions.push(x, y, z); uvs.push(u, v); return positions.length / 3 - 1; };
-
-  const topCenterIdx = addV(0, h / 2 + crown, 0, 0.5, 0.5);
-  const topRings = [];
-  const yTopRim = h / 2 - edgeR;
-
-  for (let r = 1; r <= nRings; r++) {
-    const frac = r / nRings;
-    const ring = [];
-    const yArch = Math.cos((frac * Math.PI) / 2);
-    const curY = yTopRim + (crown + edgeR) * yArch;
-    for (let i = 0; i < nRim; i++) {
-      const [rx, rz] = rim[i];
-      let px = rx * frac, pz = rz * frac;
-      if (frontBulge && pz > 0) pz += frontBulge * Math.sin(frac * Math.PI) * (pz / (d / 2));
-      ring.push(addV(px, curY, pz, px / w + 0.5, pz / d + 0.5));
-    }
-    topRings.push(ring);
-  }
-
-  for (let i = 0; i < nRim; i++) {
-    const next = (i + 1) % nRim;
-    indices.push(topCenterIdx, topRings[0][i], topRings[0][next]);
-  }
-  for (let r = 0; r < nRings - 1; r++) {
-    for (let i = 0; i < nRim; i++) {
-      const next = (i + 1) % nRim;
-      const a = topRings[r][i], b = topRings[r][next];
-      const c = topRings[r + 1][i], e = topRings[r + 1][next];
-      indices.push(a, c, b, b, c, e);
-    }
-  }
-
-  const yBotRim = -h / 2 + 0.005;
-  const sideRings = [topRings[nRings - 1]];
-  for (let s = 1; s < nSide; s++) {
-    const frac = s / nSide;
-    const curY = yTopRim - (yTopRim - yBotRim) * frac;
-    const vArch = Math.sin(frac * Math.PI);
-    const ring = [];
-    for (let i = 0; i < nRim; i++) {
-      const [rx, rz] = rim[i];
-      const bulge = 1 + 0.015 * vArch;
-      let px = rx * bulge, pz = rz * bulge;
-      if (frontBulge && pz > 0) pz += frontBulge * vArch * 0.5;
-      ring.push(addV(px, curY, pz, px / w + 0.5, pz / d + 0.5));
-    }
-    sideRings.push(ring);
-  }
-
-  const botRimRing = [];
-  for (let i = 0; i < nRim; i++) {
-    const [rx, rz] = rim[i];
-    botRimRing.push(addV(rx, yBotRim, rz, rx / w + 0.5, rz / d + 0.5));
-  }
-  sideRings.push(botRimRing);
-
-  for (let s = 0; s < sideRings.length - 1; s++) {
-    for (let i = 0; i < nRim; i++) {
-      const next = (i + 1) % nRim;
-      const a = sideRings[s][i], b = sideRings[s][next];
-      const c = sideRings[s + 1][i], e = sideRings[s + 1][next];
-      indices.push(a, c, b, b, c, e);
-    }
-  }
-
-  const botCenterIdx = addV(0, -h / 2, 0, 0.5, 0.5);
-  const lastRing = sideRings[sideRings.length - 1];
-  for (let i = 0; i < nRim; i++) {
-    const next = (i + 1) % nRim;
-    indices.push(botCenterIdx, lastRing[next], lastRing[i]);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  geo.userData.upholsteryShell = true;
-
-  const topPts = rim.map(([x, z]) => new THREE.Vector3(x, yTopRim, z));
-  const botPts = rim.map(([x, z]) => new THREE.Vector3(x, yBotRim, z));
-  const topPipeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topPts, true), 48, L.upholstery.weltRadius, 4, true);
-  const botPipeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(botPts, true), 48, L.upholstery.weltRadius, 4, true);
-
-  return { geo, topPipeGeo, botPipeGeo };
-}
-
-/** Reuse the closed seat shell in the back cushion's X-Y plane. */
-function backCushionGeometry(w, h, d, options) {
-  const { geo, topPipeGeo, botPipeGeo } = seatCushionGeometry(w, d, h, { ...options, frontBulge: 0 });
-  for (const shape of [geo, topPipeGeo, botPipeGeo]) shape.rotateX(Math.PI / 2);
-  return { geo, frontPipeGeo: topPipeGeo, backPipeGeo: botPipeGeo };
-}
-
-const seatGeoCache = new Map();
-const backGeoCache = new Map();
-const armFrontPipeCache = new Map();
-
-/**
- * LANDSKRONA-style seat module: frame, crowned seat cushion(s), contoured back cushion(s), armrests with piping.
- * `arms` = which ends get an armrest ('left' is the sitter's left = +x).
- */
-function seatModule(g, textile, { x0, x1, depth, cushions, arms, armDepth = depth }) {
-  const cloth = textile.material(fabric), box = (...args) => textile.part(rbox(...args));
-  const legH = L.legHeight, D = L.depth;
-  const z0 = -D / 2, zF = z0 + depth; // back … front
-  const base = L.seatHeight - 0.14;   // top of the frame under the seat cushion
-  const backT = D - L.seatDepth - 0.06; // back frame + cushion thickness
-  // frame
-  g.add(box(x1 - x0, base - legH, depth, (x0 + x1) / 2, (legH + base) / 2, (z0 + zF) / 2, cloth, 0.02));
-  g.add(box(x1 - x0, 0.3, 0.14, (x0 + x1) / 2, base + 0.15, z0 + 0.07, cloth, 0.03));
-  // seat + back cushions
-  const aw = L.armWidth;
-  // a short arm (the chaise's): the seat cushion runs the full width, out past the arm's end
-  const inset = armDepth < depth ? 0 : aw;
-  const ix0 = x0 + (arms.includes('right') ? inset : 0), ix1 = x1 - (arms.includes('left') ? inset : 0);
-  const cw = (ix1 - ix0) / cushions;
-
-  const sw = cw - 0.01, sh = 0.15, sd = depth - backT + 0.02;
-  const seatKey = [sw, sh, sd].join(',');
-  let seatData = seatGeoCache.get(seatKey);
-  if (!seatData) {
-    seatData = seatCushionGeometry(sw, sh, sd, L.upholstery.seat);
-    seatGeoCache.set(seatKey, seatData);
-  }
-
-  const bw = cw - 0.02, bh = 0.42, bd = 0.19;
-  const backKey = [bw, bh, bd].join(',');
-  let backData = backGeoCache.get(backKey);
-  if (!backData) {
-    backData = backCushionGeometry(bw, bh, bd, L.upholstery.back);
-    backGeoCache.set(backKey, backData);
-  }
-
-  for (let i = 0; i < cushions; i++) {
-    const cx = ix0 + cw * (i + 0.5);
-    // Keep the highest point at the old seat top so the fixed throw/pillow anchors remain clear.
-    const cy = base + 0.075 - L.upholstery.seat.crown;
-    const cz = zF - (depth - backT) / 2;
-
-    // Crowned seat cushion body
-    const seatMesh = new THREE.Mesh(seatData.geo, cloth);
-    seatMesh.position.set(cx, cy, cz);
-    seatMesh.castShadow = seatMesh.receiveShadow = true;
-    g.add(textile.part(seatMesh));
-
-    // Top and bottom welt seams (piping)
-    const topPipe = new THREE.Mesh(seatData.topPipeGeo, cloth);
-    topPipe.position.set(cx, cy, cz);
-    topPipe.castShadow = topPipe.receiveShadow = true;
-    g.add(textile.part(topPipe));
-
-    const botPipe = new THREE.Mesh(seatData.botPipeGeo, cloth);
-    botPipe.position.set(cx, cy, cz);
-    botPipe.castShadow = botPipe.receiveShadow = true;
-    g.add(textile.part(botPipe));
-
-    // Contoured back cushion with natural relaxed tilt
-    const backMesh = new THREE.Mesh(backData.geo, cloth);
-    backMesh.position.set(cx, L.seatHeight + 0.19, z0 + 0.14 + 0.095);
-    backMesh.rotation.x = -L.upholstery.backLean;
-    backMesh.castShadow = backMesh.receiveShadow = true;
-    g.add(textile.part(backMesh));
-
-    const bFrontPipe = new THREE.Mesh(backData.frontPipeGeo, cloth);
-    bFrontPipe.position.copy(backMesh.position);
-    bFrontPipe.rotation.copy(backMesh.rotation);
-    bFrontPipe.castShadow = bFrontPipe.receiveShadow = true;
-    g.add(textile.part(bFrontPipe));
-
-    const bBackPipe = new THREE.Mesh(backData.backPipeGeo, cloth);
-    bBackPipe.position.copy(backMesh.position);
-    bBackPipe.rotation.copy(backMesh.rotation);
-    bBackPipe.castShadow = bBackPipe.receiveShadow = true;
-    g.add(textile.part(bBackPipe));
-  }
-
-  // armrests: softer top curvature and front-facing welt piping harmonizing with sofa cushions
-  const armH = L.armHeight - legH;
-  const armPipeKey = [aw, armH].join(',');
-  let armPipeGeo = armFrontPipeCache.get(armPipeKey);
-  if (!armPipeGeo) {
-    const { pts: armRim } = roundedRectContour(aw - 0.012, armH - 0.016, 0.035, 24);
-    // Follow the rounded front rather than suspending a flat loop in front of its bevel.
-    const r = L.upholstery.armRadius;
-    const pts3d = armRim.map(([x, y]) => {
-      const dx = Math.max(0, Math.abs(x) - (aw / 2 - r));
-      const dy = Math.max(0, Math.abs(y) - (armH / 2 - r));
-      return new THREE.Vector3(x, y, -r + Math.sqrt(Math.max(0, r * r - dx * dx - dy * dy)) + L.upholstery.weltLift);
-    });
-    armPipeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts3d, true), 48, L.upholstery.weltRadius, 4, true);
-    armFrontPipeCache.set(armPipeKey, armPipeGeo);
-  }
-
-  for (const side of arms) {
-    const ax = side === 'right' ? x0 + aw / 2 : x1 - aw / 2;
-    const ay = (L.armHeight + legH) / 2;
-    const az = z0 + armDepth / 2;
-    g.add(box(aw, armH, armDepth, ax, ay, az, cloth, L.upholstery.armRadius));
-
-    // Tailored front-panel piping welt
-    const armPipeMesh = new THREE.Mesh(armPipeGeo, cloth);
-    armPipeMesh.position.set(ax, ay, z0 + armDepth);
-    armPipeMesh.castShadow = armPipeMesh.receiveShadow = true;
-    g.add(textile.part(armPipeMesh));
-  }
-  // legs
-  for (const lx of [x0 + 0.06, x1 - 0.06]) for (const lz of [z0 + 0.06, zF - 0.06]) g.add(leg(lx, lz));
-}
-
-/** Footprint rectangles of one seatModule (#699): the seat itself stays standable (STAND_ON), the backrest and the arms are
- * `solid` (plain walls: a sofa's back is no seat). A short arm (the chaise's) leaves the seat's full width beyond its end. */
-function seatRects({ x0, x1, depth, arms, armDepth = depth }) {
-  const D = L.depth, z0 = -D / 2, aw = L.armWidth, back = z0 + D - L.seatDepth; // the seat starts where the back cushion ends
-  const left = arms.includes('left'), right = arms.includes('right');
-  const rects = [{ x0, x1, z0, z1: back, solid: true }];
-  if (right) rects.push({ x0, x1: x0 + aw, z0: back, z1: z0 + armDepth, solid: true });
-  if (left) rects.push({ x0: x1 - aw, x1, z0: back, z1: z0 + armDepth, solid: true });
-  rects.push({ x0: x0 + (right ? aw : 0), x1: x1 - (left ? aw : 0), z0: back, z1: z0 + armDepth });
-  if (armDepth < depth) rects.push({ x0, x1, z0: z0 + armDepth, z1: z0 + depth });
-  return rects;
+// The sofa and the armchair are Foundry's shared sofa (#3484) in the flat's own fabric and oak, with the flat's cushions, throws
+// and seats. `item.config` holds the options chosen in Möblera om (piececonfig.js), else the defaults.
+const legWoods = { oak };
+const legWood = (name) => legWoods[name] ??= new THREE.MeshStandardMaterial({ color: sofaLegs[name], roughness: 0.55 });
+function upholstered(item) {
+  const form = configOf(item.type), options = { ...(item.config ?? form.decode('original')), ...form.fixed };
+  const g = new THREE.Group(), textile = upholsterySurface(g);
+  const { root } = foundrySofa(options, { cloth: textile.material(fabric), wood: legWood(options.legs) });
+  for (const m of [...root.children]) { m.castShadow = m.receiveShadow = true; g.add(m); }
+  textile.part(g.getObjectByName('Upholstery'));
+  g.userData.footprint = root.userData.footprint;
+  return { g, options };
 }
 
 export function sofa(item) {
-  const g = new THREE.Group(), textile = upholsterySurface(g);
-  const W = L.sofaWidth, D = L.depth;
-  // chaise on the sitter's right (−x) or left (+x)
-  const right = item.chaise === 'right';
-  const cw = L.chaiseWidth;
-  const [mainX0, mainX1] = right ? [-W / 2 + cw, W / 2] : [-W / 2, W / 2 - cw];
-  const [chX0, chX1] = right ? [-W / 2, -W / 2 + cw] : [W / 2 - cw, W / 2];
-  seatModule(g, textile, { x0: mainX0, x1: mainX1, depth: D, cushions: 2, arms: [right ? 'left' : 'right'] });
-  seatModule(g, textile, { x0: chX0, x1: chX1, depth: L.chaiseDepth, cushions: 1, arms: [right ? 'right' : 'left'], armDepth: L.chaiseArmDepth });
-  // three places on the sofa and one on the chaise (#71), local x, seat height, z, facing +z; spread over the seat
-  // short of the arm and the cushion in its corner (#278)
-  const [sx0, sx1] = right ? [mainX0, mainX1 - L.armWidth - 0.14] : [mainX0 + L.armWidth + 0.14, mainX1];
-  const third = (sx1 - sx0) / 3;
-  // decorative cushions and a folded throw on the chaise's foot end (#278); CUSHIONS is laid out for a chaise on the right
-  const flip = right ? 1 : -1, seatTop = L.seatHeight + 0.01;
-  addCushions(g, CUSHIONS.sofa.map((c) => ({ ...c, x: c.x * flip, yaw: c.yaw * flip })), { backZ: -D / 2 + 0.35, seatY: seatTop });
-  const T = CUSHIONS.sofaThrow;
-  addFoldedThrow(g, { ...T, x: T.x * flip, z: -D / 2 + L.chaiseDepth - T.zFront, y: seatTop, yaw: T.yaw * flip });
-  g.userData.rest = { kind: 'sit', name: 'soffan', verb: 'sätta dig i', spots: [0.5, 1.5, 2.5].map((k) => ({ x: sx0 + third * k, y: L.seatHeight, z: -0.08 }))
-    .concat([{ x: (chX0 + chX1) / 2, y: L.seatHeight, z: -0.08, legsUp: true }]) }; // the chaise: legs stretched out on it (#1237)
+  const { g, options } = upholstered(item);
+  const { width: W, depth: D, chaise, chaiseWidth, chaiseDepth } = options, side = chaise === 'none' ? 0 : chaise === 'right' ? -1 : 1; // the sitter's right is −x
+  const mainX0 = -W / 2 + (side < 0 ? chaiseWidth : 0), mainX1 = W / 2 - (side > 0 ? chaiseWidth : 0);
+  // places on the sofa and one on the chaise (#71), local x, seat height, z, facing +z; spread over the seat
+  // short of the arms and the cushions in their corners (#278)
+  const inset = L.armWidth + 0.14, sx0 = mainX0 + (side < 0 ? 0 : inset), sx1 = mainX1 - (side > 0 ? 0 : inset);
+  const places = Math.max(1, Math.round((sx1 - sx0) / 0.553)), step = (sx1 - sx0) / places, back = -D / 2, seatZ = back + 0.365;
+  // decorative cushions and a folded throw on the chaise's foot end (#278); CUSHIONS is laid out for a chaise on the right.
+  // Without a chaise the throw lies over the end of the seat it would have been beside.
+  const flip = side > 0 ? -1 : 1, seatTop = L.seatHeight + 0.01, wide = W / L.sofaWidth;
+  addCushions(g, CUSHIONS.sofa.map((c) => ({ ...c, x: c.x * flip * wide, yaw: c.yaw * flip })), { backZ: back + 0.35, seatY: seatTop });
+  const T = CUSHIONS.sofaThrow, middle = side * (W - chaiseWidth) / 2;
+  addFoldedThrow(g, { ...T, x: side ? middle + (T.x + (L.sofaWidth - L.chaiseWidth) / 2) * flip : T.x * wide, z: (side ? back + chaiseDepth : D / 2) - T.zFront, y: seatTop, yaw: T.yaw * flip });
+  const rest = { y: L.seatHeight, z: seatZ };
+  g.userData.rest = { kind: 'sit', name: 'soffan', verb: 'sätta dig i', spots: Array.from({ length: places }, (_, k) => ({ x: sx0 + step * (k + 0.5), ...rest }))
+    .concat(side ? [{ x: middle, ...rest, legsUp: true }] : []) }; // the chaise: legs stretched out on it (#1237)
   // the seats, where a plush toy can be put down (#269; `soft`: not cups and glasses)
-  g.userData.surfaces = [{ x0: mainX0 + 0.06, x1: mainX1 - 0.06, z0: -0.25, z1: D / 2 - 0.06, y: L.seatHeight, soft: true },
-    { x0: chX0 + 0.06, x1: chX1 - 0.06, z0: -0.25, z1: -D / 2 + L.chaiseDepth - 0.06, y: L.seatHeight, soft: true }];
-  // footprint (local) for collision
-  g.userData.footprint = [
-    ...seatRects({ x0: mainX0, x1: mainX1, depth: D, arms: [right ? 'left' : 'right'] }),
-    ...seatRects({ x0: chX0, x1: chX1, depth: L.chaiseDepth, arms: [right ? 'right' : 'left'], armDepth: L.chaiseArmDepth }),
-  ];
+  const seat = (x0, x1, front) => ({ x0: x0 + 0.06, x1: x1 - 0.06, z0: back + 0.195, z1: front - 0.06, y: L.seatHeight, soft: true });
+  g.userData.surfaces = [seat(mainX0, mainX1, D / 2), ...(side ? [seat(middle - chaiseWidth / 2, middle + chaiseWidth / 2, back + chaiseDepth)] : [])];
   return g;
 }
 
-export function armchair() {
-  const g = new THREE.Group(), textile = upholsterySurface(g);
-  const W = L.chairWidth;
-  seatModule(g, textile, { x0: -W / 2, x1: W / 2, depth: L.depth, cushions: 1, arms: ['left', 'right'] });
+export function armchair(item = { type: 'armchair' }) {
+  const { g, options: { width: W, depth: D } } = upholstered(item);
   // two cushions and the grey fleece throw over the sitter's right arm onto the seat, as in the user's photo (#278)
   const seatTop = L.seatHeight + 0.01, ax = -W / 2, ai = ax + L.armWidth, top = L.armHeight, T = CUSHIONS.chairThrow;
-  addCushions(g, CUSHIONS.armchair, { backZ: -L.depth / 2 + 0.35, seatY: seatTop });
+  addCushions(g, CUSHIONS.armchair, { backZ: -D / 2 + 0.35, seatY: seatTop });
   addDrapedThrow(g, [[ax - 0.012, top - T.hang], [ax - 0.016, top - 0.1], [ax - 0.004, top + 0.008], [(ax + ai) / 2, top + 0.028],
     [ai + 0.004, top + 0.006], [ai + 0.014, top - 0.09], [ai + 0.03, seatTop + 0.03], [ai + 0.1, seatTop + 0.02],
     [ai + T.spill, seatTop + 0.035]], T.z0, T.z1, 3, T.color, T);
-  g.userData.rest = { kind: 'sit', name: 'fåtöljen', verb: 'sätta dig i', spots: [{ x: 0, y: L.seatHeight, z: -0.08 }] };
-  g.userData.footprint = seatRects({ x0: -W / 2, x1: W / 2, depth: L.depth, arms: ['left', 'right'] });
+  g.userData.rest = { kind: 'sit', name: 'fåtöljen', verb: 'sätta dig i', spots: [{ x: 0, y: L.seatHeight, z: -D / 2 + 0.365 }] };
   return g;
 }
 
@@ -4363,6 +4109,14 @@ export function standingOn(m, skip) {
   return found;
 }
 
+/** One piece as the flat first shows it: its parts merged per material (#48); the parasol folds and the beers come and go. */
+export function buildPiece(item, lights = []) {
+  const obj = BUILDERS[item.type](item, lights);
+  if(obj.userData.bedCareCount)obj.traverse(m=>{if(m.isMesh&&!m.geometry.attributes.bedCare)m.geometry.setAttribute('bedCare',new THREE.BufferAttribute(new Uint8Array(m.geometry.attributes.position.count),1));});
+  if (item.type !== 'parasol') mergeStatic(obj, obj.userData.keep ?? []);
+  return obj;
+}
+
 /** Build all furniture; returns the scene group, collision segments per level (+ the footprint quads they
  * outline, #302) and lamps. */
 /**
@@ -4394,13 +4148,7 @@ export function* furnitureParts() {
   const n = FURNITURE.length;
   for (let i = 0; i < n; i++) {
     const item = FURNITURE[i];
-    const obj = BUILDERS[item.type](item, lights);
-    if(obj.userData.bedCareCount)obj.traverse(m=>{if(m.isMesh&&!m.geometry.attributes.bedCare)m.geometry.setAttribute('bedCare',new THREE.BufferAttribute(new Uint8Array(m.geometry.attributes.position.count),1));});
-    // one mesh per material per piece (#48); the parasol folds and the beers come and go
-    if (item.type !== 'parasol') {
-      const keep = obj.userData.keep ?? [];
-      mergeStatic(obj, keep);
-    }
+    const obj = buildPiece(item, lights);
     // #1383: only whole simple models opt into phone LOD. Keep detachable contents and independently movable frames on their existing policy.
     obj.userData.phoneDetailUnit = item.type !== 'parasol' && !['things','frames','wallMirrors'].some(k=>obj.userData[k]?.length);
     const yaw = THREE.MathUtils.degToRad(item.rot ?? 0) + Math.PI; // local +z = facing

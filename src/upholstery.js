@@ -32,6 +32,7 @@ export function upholsterySurface(group, name = 'Klädsel', { id = 'textile', ca
       if (!records.has(original)) records.set(original, { target: original.clone(), color: original.color.clone(), map: original.map, bumpMap: original.bumpMap, vertexColors: original.vertexColors });
       return records.get(original).target;
     },
+    materials: () => [...records.values()].map(r => r.target),
     part(mesh) {
       // A separate UV set gives generic patterns metre scale without changing any original texture's UVs.
       const { position: p, normal: n } = mesh.geometry.attributes, uv = new Float32Array(p.count * 2);

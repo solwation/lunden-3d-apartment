@@ -990,6 +990,31 @@
     .storage-picture { aspect-ratio: 1; display: block; } .storage-picture canvas { display: block; width: 100%; height: 100%; }
     .storage-grid small { opacity: .7; } .storage-grid b { overflow-wrap: anywhere; hyphens: auto; min-width: 0; }
     @media (max-height: 460px) { #storage-view h1 { font-size: 20px; } #storage-view header p { margin-bottom: 6px; } .storage-grid { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; } }
+    /* #3484: Konfigurera, one piece of furniture and its options */
+    #configure-view { position: fixed; inset: 0; z-index: 46; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 34vw, 460px); box-sizing: border-box; padding: var(--st) var(--sr) 0 var(--sl); background: #f1ede5; color: #26312d; font: 15px/1.4 system-ui, sans-serif; }
+    #configure-view[hidden], #configure-view [hidden] { display: none; }
+    .configure-stage { position: relative; min-width: 0; min-height: 0; background: #e7e2d8; }
+    .configure-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; } .configure-stage canvas:active { cursor: grabbing; }
+    .configure-stage p { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; opacity: .65; pointer-events: none; }
+    #configure-view section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    #configure-view h1 { margin: 0; padding: 16px 20px 8px; font-size: 24px; line-height: 1.2; }
+    .configure-fields { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 12px; }
+    #configure-view fieldset { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; } #configure-view legend { padding: 0; margin-bottom: 8px; font: 700 17px/1.3 system-ui, sans-serif; }
+    .configure-row { display: block; margin-bottom: 14px; } .configure-row > span { display: block; margin-bottom: 5px; font-weight: 600; } .configure-row small { display: block; margin-top: 4px; font-size: 13px; opacity: .8; }
+    .configure-choices { display: flex; flex-wrap: wrap; gap: 6px; } #configure-view .configure-choices button { min-width: 48px; }
+    #configure-view :is(button, select, input[type=number]) { min-height: 44px; box-sizing: border-box; padding: 6px 13px; border: 1px solid #b9b09f; border-radius: 8px; background: #fffdf8; color: inherit; font: inherit; }
+    #configure-view button { cursor: pointer; touch-action: manipulation; } #configure-view button:hover:not(:disabled) { border-color: #4c6857; } #configure-view :disabled { opacity: .5; cursor: default; }
+    #configure-view button[aria-pressed=true] { background: #4c6857; border-color: #4c6857; color: #fff; }
+    #configure-view :focus-visible { outline: 3px solid #4c6857; outline-offset: 2px; } #configure-view canvas:focus-visible { outline-offset: -3px; }
+    .configure-number { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; align-items: center; gap: 10px; } .configure-number input[type=range] { width: 100%; min-height: 44px; margin: 0; accent-color: #4c6857; touch-action: pan-y; }
+    .configure-row select { width: 100%; }
+    .configure-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+    #configure-view .configure-swatches button { display: flex; align-items: center; gap: 9px; padding: 5px 9px; text-align: left; line-height: 1.2; }
+    .configure-swatches button span { flex: none; width: 26px; height: 26px; border: 1px solid #0003; border-radius: 50%; }
+    .configure-status { margin: 0; padding: 0 20px; color: #7a3b12; font-weight: 600; } .configure-status:not(:empty) { padding-block: 8px 0; }
+    #configure-view footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(12px + var(--sb)); }
+    .configure-reset { margin-right: auto; } #configure-view footer :is(.configure-done, .configure-move) { background: #2f4a3b; border-color: #2f4a3b; color: #fff; font-weight: 700; }
+    @media (max-height: 460px) { #configure-view { grid-template-columns: minmax(0, 1fr) minmax(320px, 46%); } #configure-view h1 { padding: 8px 14px 4px; font-size: 18px; } .configure-fields { padding: 0 14px 6px; } .configure-status { padding-inline: 14px; font-size: 14px; line-height: 1.25; } #configure-view footer { padding: 6px 14px calc(6px + var(--sb)); gap: 6px; } #configure-view fieldset { margin-bottom: 10px; } .configure-row { margin-bottom: 9px; } .configure-stage p { font-size: 13px; } }
     .rearrange-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     #rearrange-help button { min-height: 40px; padding: 8px 12px; touch-action: manipulation; }
     #rearrange-help button:disabled { opacity: .45; cursor: default; }
@@ -1018,15 +1043,6 @@
     #cheat-note button { padding: 12px 18px; cursor: pointer; }
     #terminal details { border-top: 1px solid #648571; padding-top: 12px; margin-top: 16px; font: 13px/1.5 system-ui; }
     #terminal summary { cursor: pointer; }
-    #terminal-loft { margin: 12px 0; border: 1px solid #648571; border-radius: 8px; }
-    #terminal-loft label { display: flex; align-items: center; min-height: 40px; }
-    #terminal-loft input { width: 18px; height: 18px; margin-right: 10px; accent-color: #8fe3a2; }
-    #terminal select { font: inherit; background: #07110d; color: #c7f5cd; border: 1px solid #648571; border-radius: 6px; padding: 6px 10px; margin-left: 6px; }
-    #terminal-material-surface-label:not([hidden]) { display: block; margin: 10px 0 6px 0; }
-    #terminal-material-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    #terminal-material-choices button { min-height: 40px; display: inline-flex; align-items: center; }
-    #terminal-material-choices button[aria-pressed="true"] { outline: 2px solid #8fe3a2; outline-offset: 1px; }
-    #terminal-material-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     #terminal .terminal-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
     /* the chat (#675, src/chat.js): the console as a slim bar at the top, the game visible around it; the lines see-through
        on the left under the badge, clear of the touch buttons (right) and the stick's corner (bottom left) */
@@ -1470,6 +1486,15 @@
     <p class="storage-empty" hidden>Förrådet är tomt. Välj en möbel eller en tavla i möbleringsläget och tryck på Till Förrådet. Det du ställer undan ligger också i en hög i vårt förråd i källaren.</p>
     <div class="storage-grid"></div>
   </div>
+  <div id="configure-view" hidden role="dialog" aria-modal="true" aria-labelledby="configure-title">
+    <div class="configure-stage"><canvas tabindex="0" role="img" aria-label="Möbeln. Vrid med piltangenterna eller genom att dra."></canvas><p>Dra för att vrida</p></div>
+    <section>
+      <h1 id="configure-title">Konfigurera</h1>
+      <div class="configure-fields"></div>
+      <p class="configure-status" role="status"></p>
+      <footer><button type="button" class="configure-reset">Återställ original</button><button type="button" class="configure-cancel">Avbryt</button><button type="button" class="configure-move" hidden>Flytta och spara</button><button type="button" class="configure-done">Klar</button></footer>
+    </section>
+  </div>
   <div id="medal-dialog" hidden role="dialog" aria-label="Medaljer">
     <div class="card dialog-card">
       <button id="medal-dialog-close" type="button" aria-label="Stäng" class="dialog-close">×</button>
@@ -1742,27 +1767,8 @@
       </div>
       <div id="terminal-edit" hidden>
         <p id="terminal-edit-status" aria-live="polite"></p>
-        <div id="terminal-material-library" hidden aria-label="Materialbibliotek">
-          <p id="terminal-material-help">Välj för att se materialet på föremålet. Bekräfta sedan i bilden.</p>
-          <label id="terminal-material-surface-label" hidden>Yta <select id="terminal-material-surface" aria-label="Välj tygyta"></select></label>
-          <div id="terminal-material-choices"></div>
-        </div>
-        <div id="terminal-material-actions" hidden>
-          <button id="terminal-confirm-material" type="button" hidden>Bekräfta material</button>
-          <button id="terminal-cancel-material" type="button" hidden>Avbryt materialval</button>
-        </div>
+        <button id="terminal-configure" type="button" hidden>Konfigurera</button>
         <button id="terminal-cancel-move" type="button" hidden>Avbryt flytt</button>
-        <button id="terminal-variant" type="button" hidden>Gör till hörnskrivbord</button>
-        <fieldset id="terminal-loft" hidden>
-          <legend>Loftsängens skrivbord</legend>
-          <label>Dator <select>
-            <option value="none">Ingen</option><option value="desktop">Stationär</option><option value="laptop">Bärbar</option>
-          </select></label>
-          <label><input type="checkbox" value="1">Bordslampa</label>
-          <label><input type="checkbox" value="2">Böcker</label>
-          <label><input type="checkbox" value="4">Hörlurar på stativ</label>
-          <button type="button" id="loft-apply">Spara skrivbordet</button>
-        </fieldset>
         <details id="terminal-reset-options"><summary>Återställ möblering</summary>
           <button id="terminal-restore" type="button">Återställ vald möbel</button>
           <button id="terminal-restore-all" type="button">Återställ all möblering</button>
@@ -2008,9 +2014,9 @@
     </section>
     <button id="terminal-btn" aria-label="Öppna konsolen">&gt;_</button>
     <div id="rearrange-help" hidden role="region" aria-label="Möblera om"><strong id="rearrange-step">1. Välj ett föremål</strong><span id="rearrange-status" aria-live="polite"></span>
-      <div class="rearrange-actions"><button id="rearrange-rotate" data-key="R" title="Vrid" hidden>Vrid</button><button id="rearrange-raise" data-key="PgUp" type="button" title="Höj" hidden>Höj</button><button id="rearrange-lower" data-key="PgDn" type="button" title="Sänk" hidden>Sänk</button><button id="rearrange-variant" data-key="V" type="button" hidden>Gör till hörnskrivbord</button><button id="rearrange-material-confirm" data-key="E" type="button" hidden>Bekräfta material</button>
+      <div class="rearrange-actions"><button id="rearrange-rotate" data-key="R" title="Vrid" hidden>Vrid</button><button id="rearrange-raise" data-key="PgUp" type="button" title="Höj" hidden>Höj</button><button id="rearrange-lower" data-key="PgDn" type="button" title="Sänk" hidden>Sänk</button><button id="rearrange-configure" data-key="K" type="button" hidden>Konfigurera</button>
         <button id="rearrange-cancel" data-key="X" hidden>Avbryt flytt</button><button id="rearrange-store" data-key="L" type="button" hidden>Till Förrådet</button><button id="rearrange-storage" data-key="B" type="button">Förrådet</button><button id="rearrange-menu" data-key="§">Meny</button><button id="rearrange-finish" data-key="Esc" class="primary">Klart</button></div>
-      <small class="keyboard-hint">E: välj / placera · R: vrid · hjul / PgUp / PgDn: taklampans höjd · X: avbryt · L: till Förrådet · B: öppna Förrådet · §: meny · Esc: klart<span id="rearrange-variant-hint" hidden> · V: byt form</span></small>
+      <small class="keyboard-hint">E: välj / placera · K: konfigurera · R: vrid · hjul / PgUp / PgDn: taklampans höjd · X: avbryt · L: till Förrådet · B: öppna Förrådet · §: meny · Esc: klart</small>
     </div>
     <div id="crosshair"></div>
     <div id="badges" aria-live="polite"></div>

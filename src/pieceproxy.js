@@ -45,6 +45,21 @@ function pixels(renderer, size, samples, draw) {
   return data;
 }
 
+/** Copies of `meshes` in `group` for a picture with its own light: make(material, common) gives each its plain material. Returns those materials. */
+export function studioCopies(meshes, group, make) {
+  return meshes.map(({ mesh, matrix, material }) => {
+    const like = make(material, { map: material.map ?? null, vertexColors: !!material.vertexColors && !!mesh.geometry.attributes.color, side: THREE.DoubleSide, transparent: !!material.transparent, opacity: material.opacity ?? 1, alphaTest: material.alphaTest ?? 0, fog: false });
+    if (material.color) like.color.copy(material.color);
+    if (material.emissive && material.isMeshStandardMaterial) like.emissive.copy(material.emissive).multiplyScalar(Math.min(0.6, material.emissiveIntensity ?? 1));
+    let m;
+    if (mesh.isInstancedMesh) { m = new THREE.InstancedMesh(mesh.geometry, like, mesh.count); m.instanceMatrix = mesh.instanceMatrix; m.instanceColor = mesh.instanceColor; }
+    else m = new THREE.Mesh(mesh.geometry, like);
+    m.frustumCulled = false; // (all of it is in the picture, and the game's culling knows only its own scene)
+    m.matrixAutoUpdate = false; m.matrix.copy(matrix); group.add(m);
+    return like;
+  });
+}
+
 const averages = new WeakMap();
 let quad = null;
 /** A texture's average colour (linear). Read from the GPU: on phones the picture itself is gone after the upload. */
@@ -76,16 +91,7 @@ export function pictureOf(renderer, piece, size = 256) {
   const { scene, camera, group } = studio, meshes = solidMeshes(piece.object), own = [], b = boundsOf(meshes);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   if (b.isEmpty()) return canvas;
-  for (const { mesh, matrix, material } of meshes) {
-    const like = new THREE.MeshLambertMaterial({ map: material.map ?? null, vertexColors: !!material.vertexColors && !!mesh.geometry.attributes.color, side: THREE.DoubleSide, transparent: !!material.transparent, opacity: material.opacity ?? 1, alphaTest: material.alphaTest ?? 0, fog: false });
-    if (material.color) like.color.copy(material.color);
-    if (material.emissive && material.isMeshStandardMaterial) like.emissive.copy(material.emissive).multiplyScalar(Math.min(0.6, material.emissiveIntensity ?? 1));
-    own.push(like);
-    let m;
-    if (mesh.isInstancedMesh) { m = new THREE.InstancedMesh(mesh.geometry, like, mesh.count); m.instanceMatrix = mesh.instanceMatrix; m.instanceColor = mesh.instanceColor; m.frustumCulled = false; }
-    else m = new THREE.Mesh(mesh.geometry, like);
-    m.matrixAutoUpdate = false; m.matrix.copy(matrix); group.add(m);
-  }
+  own.push(...studioCopies(meshes, group, (_, common) => new THREE.MeshLambertMaterial(common)));
   const centre = b.getCenter(new V()), flat = piece.picture || piece.item.type === 'mirror', rug = piece.item.type === 'rug';
   const from = (rug ? new V(0.25, 1.6, 1) : flat ? new V(0.12, 0.06, 1) : new V(0.55, 0.42, 1)).normalize();
   camera.up.set(0, 1, 0); camera.position.copy(centre).add(from); camera.lookAt(centre); camera.updateMatrixWorld();

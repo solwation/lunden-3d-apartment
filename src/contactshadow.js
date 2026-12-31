@@ -48,14 +48,24 @@ export function shadowRects(rects) {
  * add it as the LAST child of the furniture group so the pieces' world matrices are current when it refreshes.
  */
 export function buildContactShadows(entries, C = CONTACT_SHADOW) {
-  const parts = [];
-  for (const e of entries) for (const r of shadowRects(e.rects)) parts.push({ e, r });
+  const spare = 6; // a piece can get more parts than it had when it is rebuilt (#3484: a chaise on a sofa without one)
+  let parts, local;
+  const lay = () => {
+    parts = entries.flatMap((e) => shadowRects(e.rects).map((r) => ({ e, r })));
+    // each part's local placement on its piece: centre of the rectangle on the floor, scaled to rectangle + soft edge
+    local = parts.map(({ e, r }) => new THREE.Matrix4().compose(
+      new THREE.Vector3((r.x0 + r.x1) / 2, e.base + C.lift, (r.z0 + r.z1) / 2), new THREE.Quaternion(),
+      new THREE.Vector3(r.x1 - r.x0 + 2 * C.soft, 1, r.z1 - r.z0 + 2 * C.soft)));
+  };
+  lay();
+  const capacity = Math.max(1, parts.length + spare);
   const geo = new THREE.PlaneGeometry(1, 1);
   geo.rotateX(-Math.PI / 2);
   geo.deleteAttribute('normal');
-  const half = new Float32Array(parts.length * 2);
-  parts.forEach(({ r }, i) => { half[i * 2] = (r.x1 - r.x0) / 2; half[i * 2 + 1] = (r.z1 - r.z0) / 2; });
-  geo.setAttribute('aHalf', new THREE.InstancedBufferAttribute(half, 2));
+  const half = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  const measure = () => { parts.forEach(({ r }, i) => half.setXY(i, (r.x1 - r.x0) / 2, (r.z1 - r.z0) / 2)); half.needsUpdate = true; };
+  measure();
+  geo.setAttribute('aHalf', half);
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG,
     uniforms: { uSoft: { value: C.soft }, uRadius: { value: C.radius }, uStrength: { value: C.strength } },
@@ -63,7 +73,7 @@ export function buildContactShadows(entries, C = CONTACT_SHADOW) {
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
-  const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, parts.length));
+  const mesh = new THREE.InstancedMesh(geo, mat, capacity);
   mesh.count = parts.length;
   mesh.name = 'contact-shadows';
   mesh.frustumCulled = false; // instances spread over the whole flat
@@ -71,10 +81,6 @@ export function buildContactShadows(entries, C = CONTACT_SHADOW) {
   mesh.raycast = () => {}; // never an E / measuring / rearranging target
   mesh.matrixAutoUpdate = false;
   mesh.userData.contactShadows = true;
-  // each part's local placement on its piece: centre of the rectangle on the floor, scaled to rectangle + soft edge
-  const local = parts.map(({ e, r }) => new THREE.Matrix4().compose(
-    new THREE.Vector3((r.x0 + r.x1) / 2, e.base + C.lift, (r.z0 + r.z1) / 2), new THREE.Quaternion(),
-    new THREE.Vector3(r.x1 - r.x0 + 2 * C.soft, 1, r.z1 - r.z0 + 2 * C.soft)));
   const zero = new THREE.Matrix4().makeScale(0, 0, 0), m = new THREE.Matrix4(), inv = new THREE.Matrix4();
   const shown = (o) => { for (; o && o !== mesh.parent; o = o.parent) if (!o.visible) return false; return !!o; };
   const refresh = () => {
@@ -92,6 +98,14 @@ export function buildContactShadows(entries, C = CONTACT_SHADOW) {
   // refresh as the scene updates its world matrices before a render (no hook in the main loop needed)
   mesh.updateMatrixWorld = function (force) { THREE.InstancedMesh.prototype.updateMatrixWorld.call(this, force); refresh(); };
   mesh.userData.refresh = refresh;
+  /** The piece has a new footprint (#3484). */
+  mesh.userData.reshape = (object, rects) => {
+    const e = entries.find((x) => x.object === object), had = e?.rects;
+    if (!e) return;
+    e.rects = rects; lay();
+    if (parts.length > capacity) { e.rects = had; lay(); return; }
+    measure(); mesh.count = mesh.userData.parts = parts.length; refresh();
+  };
   mesh.userData.parts = parts.length;
   return mesh;
 }

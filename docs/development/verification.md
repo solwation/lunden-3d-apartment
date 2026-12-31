@@ -1385,12 +1385,16 @@ not live-device gameplay. Full source freezes/owners/producers/PNGs/original fai
 and deploy logs are retained in `/tmp/lunden-priority-979` and orchestration artifacts.
 Only #979 is complete; ball #980 and parents #895/#874 are separate.
 
-## LANDSKRONA shapes (#1040)
+## Furniture shapes and materials (#3484)
 
-For crowned seats, back cushions and piping, use the paired browser driver
-`tools/verifyfurniture1040.cjs` documented in [furniture](furniture.md#landskrona-cushion-shaping-1040).
-It covers preserved seating, cat landing, collision metadata and upholstery
-restoration, plus actual day/evening images and merged geometry cost.
+`node --test tools/piececonfig.test.mjs cloudflare/materialcatalog.test.mjs` for the saved strings, and
+`tools/configure3484browser.cjs` for the view: `sofa` (cancel, save, seats, collision, reload, no room, Förrådet), `shared` (two
+visitors through a local Worker), `all` (every piece that can be configured) and `phone`.
+
+It replaces fifteen browser fixtures for the menu's former material library that no longer started (`ball is not defined`):
+`materiallibrary`, `upholstery`, `bedupholstery`, `bedlinen`, `bunklinen`, `daybedlinen`, `curtainmaterial`, `cushionmaterial`,
+`veronamaterial`, `patiotextile`, `longpile`, `shadecanopy`, `speakermaterial` and `towelmaterial` (`…test.cjs`), and
+`verifyfurniture1040.cjs`. Sections that name them describe what was checked then.
 
 ## Module and test map
 

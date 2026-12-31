@@ -2206,15 +2206,8 @@ Native audit: 18/18 PASS / CLI 0. WebGL `--render`: 17/17 PASS / CLI 0 at 640×4
 
 ## Shared rug material library (#995)
 
-While Möblera om is enabled, aim at a rug (or select it for moving), open Meny
-and choose “Välj mattans tyg och mönster”. The existing terminal lists Original,
-Sand, Blågrå, Olivgrön, Blågrå ränder and Sandrutor. A choice returns to the
-uncovered scene for local preview; “Bekräfta material” or the normal E/action
-commits it. Avbryt/X, leaving the mode, or cancelling restores accepted material
-without a PUT. A pending remote choice wins on cancel. Original restores only
-the surface, preserving placement; the separate furniture reset keeps its
-existing positional meaning. Both keyboard buttons and touch use this flow.
-The existing coarse-pointer portrait rotation gate is unchanged.
+Materials are chosen in [Konfigurera](#konfigurera-3484), which replaced the menu's library in #3484. A choice is tried on the
+piece at once and saved with Klar.
 
 All six real rug roots register one stable `textile` surface before their normal
 per-piece merge. `src/materialcatalog.js` shares compact preset IDs and exact
@@ -2226,60 +2219,13 @@ washes patch newly chosen materials before rendering, and focus decoration keeps
 the chosen material when cleared. No long-pile geometry is introduced: #996 owns
 the separately requested fuller silhouette and changed rug/support height.
 
-`tools/materiallibrarytest.cjs GAME LOCAL_WORKER OUT` requires the same mandatory
-external `LUNDEN_SECRET_TEST_INPUTS` as layout tests. It imports real rug builders,
-merge, Rearrange and source-bound main terminal controls, using two real local
-HTTP peers. Native forbids WebGL; `--render` requires the shared graphics slot
-and draws one actual rug component at a time. Controlled World/light collaborators
-do not certify a full apartment, physical phone, long pile or hardware FPS.
-
-The Worker-first slice `fc5800c` passed all11 real-room schema tests and actually
-deployed through Worker run38548786983/job115801355607 at10:20:10Z2026-10-14,
-version fe336f1c-250f-4bc9-bf26-a5fad9d5714d. Native7 passed28/28 actualCLI0
-in10.03s, including600 preview switches reusing the same preset materials/maps,
-real focus identity and the source-bound X cancel. A single granted640×400/FOV72
-component renderer produced eight inspected real-rug pictures (all six rugs),
-14/14 actualCLI0 in15.33s, one draw per view. Its254 frozen paths matched through
-capture. The later native-only target-piece/X adjustment does not change rug
-builders/maps/geometry or that picture branch; final publication parity records
-the exact remaining source differences. No apartment, long-pile or phone result
-is implied. Original CLI1 attempts remain archived: missing fixture collaborator,
-a stopped local service, the existing coarse-pointer portrait rotation gate,
-and a shader assertion missing the existing `highp` qualifier.
-
-After integrating the other agents' bicycle/daily-task commits, native8 passed
-29/29 actualCLI0 in10.56s, adding a genuine ordinary begin/ghost/confirm move
-that retains accepted cloth; the Worker schema suite again passed11/11CLI0.
-All254 final native source bytes are archived. All254 original render bytes
-were also recovered exactly against their pre-run SHA256; ten whole-file
-differences are enumerated, with actual rug builder/geometry/map/image code
-unchanged and FURNITURE/MATERIAL_LIBRARY/LEVELS/LIGHTING data compared equal.
-
-Final integration also retains the incoming #913 weapon grips and #994 daily
-bonus: native9 passed29/29 actualCLI0 in10.02s and schema11/11CLI0. The final
-publication manifest enumerates 16 render-to-publication whole-path differences;
-the same eight inspected image views remain evidence for unchanged rug
-builder/map/geometry/image code, not for the unrelated whole-World changes.
-
-The complete rug-library runtime is published as
-`e21f65f697f82f5d85cde9c3080cffb6943f9f01`, changelog789. Actual
-Worker38551245721/job115809448091 executed wrangler deploy at10:41:09Z and
-Uploaded/Deployed at10:41:12/13Z2026-10-14, version
-41c5eb9a-a3f5-4041-a35f-1707568680d8. Pages38551245708/job115809448639
-created the deployment for that exact SHA and reported success at10:41:11Z.
-Publication's260 hashes match the commit; all255 final executable/native paths
-match the last native test. Earlier changelog bytes and publication times are
-unchanged. This closes only the six-rug color/pattern family; #996–#1001 and
-parent #991 retain long-pile and other textile acceptance.
-
 ### Rug pile choice (#1086)
 
 Rugs show two surfaces in the material library: Mattans tyg (colour/pattern) and Lugg (`category: 'lugg'`, choices
 Kort lugg = Original and Lång lugg = `pile-long`, `PILE_CHOICES` in `src/materialcatalog.js`). Each is saved as its own
 `materials[id].pile` entry through the usual revision-checked material write; `validMaterialChoice` accepts `pile`
 only for the six `RUG_MATERIAL_IDS`, so the Worker validates it from the shared catalogue
-(`cloudflare/materialcatalog.test.mjs`). Saved layouts without `pile` keep the short look. The library's status line
-names the surface-specific choice (e.g. Kort lugg). Rendering: [graphics](graphics.md#shortlong-pile-on-every-rug-1086).
+(`cloudflare/materialcatalog.test.mjs`). Saved layouts without `pile` keep the short look. Rendering: [graphics](graphics.md#shortlong-pile-on-every-rug-1086).
 
 ### Neutral textile shades (#1070)
 
@@ -2288,31 +2234,16 @@ names the surface-specific choice (e.g. Kort lugg). Rendering: [graphics](graphi
 (curtains: Sandbeige, as Linnebeige already exists), Gråbeige, Taupe, Ljusgrå, Mellangrå, Antracit and Svart. The hex
 values are chosen design tones, not measured products. Existing IDs and order are unchanged, so saved choices still
 resolve; the Worker validates the new IDs through the same shared catalogue (`cloudflare/materialcatalog.test.mjs`).
-The terminal palette wraps (flex-wrap) and scrolls with the terminal on phone widths.
 
 ### Curtain material library (#997)
 
-All six existing Curtain sets are fixed `materialOnly` targets: editing focus opens the same library as rugs, with category `gardin`; they never enter movable pieces, pose ghosts or position-reset writes. The library previews locally, confirms through the existing material revision endpoint, and cancels without PUT. Original restores the exact original cloth material/map, independently of legacy blind position. Existing BlindPanel keyboard/touch controls remain unchanged; the living-room three-panel set uses the same controls and saved blind ID.
+All six existing Curtain sets are fixed `materialOnly` targets: E opens the same view as for rugs, with category `gardin`; they never enter movable pieces, pose ghosts or position-reset writes. Original restores the exact original cloth material/map, independently of legacy blind position. Existing BlindPanel keyboard/touch controls remain unchanged; the living-room three-panel set uses the same controls and saved blind ID.
 
 ### Interior surface selector (#1014)
 
-In the same material library, a small “Yta” selector lists Klädsel plus the sofa's
-four cushions/folded throw, or Klädsel plus the armchair's two cushions/draped
-throw. Selection starts a preview for only that named surface; changing surface
-restores its previous unconfirmed preview first. Choosing a preset returns to the
-existing unobstructed edit view. Confirm/ordinary action, cancel/X, touch,
-keyboard, exiting mode and pending-remote behavior keep the existing lifecycle.
-Original restores only the chosen surface and preserves furniture placement.
+A piece with several textiles gets a “Del” selector in the view: Klädsel plus the sofa's four cushions and folded throw, or the
+armchair's two cushions and draped throw. Several parts can be changed before Klar, and one write saves them.
 
-`beginMaterial(piece,surfaceId)` has an optional ID; old one-argument consumers
-still get the first textile surface. Invalid IDs return false without discarding
-an active edit. Reopening the menu retains the active surface. Generic color/
-pattern choices reuse the existing `klädsel` family rather than duplicating map
-logic. Local real-browser checks cover a cushion preview with zero PUT, a throw
-confirmation visible to an ordinary peer, independent concurrent cushion edits,
-new visitors/reload, legacy move/material concurrency, stale conflicts, offline
-accepted-cache retention and actual keyboard/touch controls. Controlled scene
-collaborators do not certify apartment geometry or physical phones.
 ### Long-pile preview and supported objects (#1009)
 
 The living-room rug library adds Blågrå långlugg through the existing local preview/confirm/cancel controls. `applyMaterialSurface` brackets height-affecting local previews and cancellation with actual snapshotRugSupport/reconcileRugSupport and refresh/changed hooks; accepted remote applies use #1008’s existing boundary. Derived furniture/stack/loose/rest/lamp heights need no extra PUT or revision. The floor-loose detector compares against current rugLift, so repeated pile previews/cancellation find items already standing on the taller rug. Original keeps the accepted rug pose. Main step synchronizes visible non-held/non-released floor cats immediately before existing cat.update; followRug’s null rugY leaves furniture-supported cats alone. The normal step runs while the library is reading; no new cat physics or held/release policy is added.
@@ -2919,6 +2850,32 @@ view of what is there. A press on a thing takes it in hand as an ordinary move; 
   vertex-coloured mesh in the cage's material (plus a mesh for each picture), simplified to a triangle budget. Poses follow from the
   piece ids and the order they were put away, so everyone sees the same heap. No targets; it blocks the way one metre inside the door.
 - Check: `node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap]` and `cloudflare/layout.test.mjs`.
+
+## Konfigurera (#3484)
+
+In Möblera om a piece of furniture can be configured as well as moved: **Konfigurera \<name\>** (K) for the piece aimed at or held, the
+same button in the menu, and E on what can only be configured (curtains, towels, shades). It opens a full-screen view: the piece large
+and turnable (drag, wheel, pinch, arrow keys), its shape, its measurements and its materials beside it. **Klar** saves for everyone,
+**Avbryt**/Escape leaves it as it was, **Återställ original** fills in the first look, saved with Klar. This is the only place where
+materials are chosen; the menu's own material library, its corner/loft buttons and V are gone.
+
+- `piececonfig.js` (no Three, no DOM; the Worker uses it too): the form of each piece. The options are Foundry's own description of the
+  model (`foundry-parameters.js`, generated by `tools/foundry-parameters.mjs`) minus what the flat leaves out, with Swedish names and
+  narrower limits. `encode(values)` gives one string, only what differs from the first look: `width=2.6;chaise=left`. The bunk keeps
+  its older strings (`loft-laptop-3`). To make another piece configurable: build it from its Foundry model with `it.config`, and add
+  its form.
+- `pieceshape.js`: `userData.variant` of such a piece. `apply(choice)` builds the piece again with the new shape, the same way as at
+  load, and swaps meshes, footprint, seats, surfaces and material handles in place.
+- `rearrange.js`: a session `config` (`beginConfig`, `configure`, `confirmConfig`, `cancel`). Choices are tried on the piece itself,
+  seen only here. The shape is the `variant` surface and is saved like a material, in one write with the revision of each choice: two
+  visitors changing different things are both kept, the later of two changes to the same thing is refused and shown the first.
+- No room: `configProblem()` says why, and **Flytta och spara** in place of Klar takes the piece in hand with its new shape; place and shape
+  are saved in one write. Standing in another piece is allowed, as when moving, but said (`configNote`). A shape cannot change while
+  something lies on the piece; what a new shape no longer carries falls to what is under it.
+- `configureview.js`: the view. The game's renderer draws the piece alone, in tiles, only when something changed; the flat is not drawn
+  meanwhile.
+- Check: `node --test tools/piececonfig.test.mjs cloudflare/materialcatalog.test.mjs` and
+  `CLOUD=http://localhost:8145 node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|shared|all|phone]`.
 
 ## Riding into a wall (#3474)
 

@@ -24,7 +24,6 @@ import { saveStats } from './stats.js';
 import { recordMovement } from './stats.js';
 import { playerLocalStorage as localStorage, playerSessionStorage as sessionStorage } from './playerprofiles.js';
 import { KISS, HUG, REACT, SCORE, SQUIRRELS, REACH } from './config.js';
-import { MATERIAL_CHOICES, materialChoices, materialChoice } from './materialcatalog.js';
 import { crashlog } from './crashlog.js'; // first: its heartbeat and error hooks start before the rest loads (#629; inert without the cloud)
 import { CinemaPlayer } from './cinemaplayer.js';
 import { CinemaSurface } from './cinemasurface.js';
@@ -72,6 +71,9 @@ const DRAWING_COLORS = DRAWING.colors;
 initHudIcons();
 import { buildWorldSliced } from './world.js';
 import { installLoft, fitsDesk } from './loftbed.js';
+import { installShape } from './pieceshape.js';
+import { CONFIG_IDS } from './piececonfig.js';
+import { ConfigureView } from './configureview.js';
 import { photoGlow } from './furniture.js';
 import { InteractionOutline } from './interactionoutline.js';
 import { Laundry } from './laundry.js';
@@ -2183,7 +2185,7 @@ function use(thing) {
     return;
   }
   if (thing.kind === 'rearrange') {
-    if (thing.piece?.materialOnly && !rearrange.materialEdit) { if (rearrange.beginMaterial(thing.piece)) showTerminal(true); }
+    if (thing.piece?.materialOnly) showConfigure(true, thing.piece);
     else rearrange.act(thing);
     return;
   }
@@ -2527,9 +2529,9 @@ function updateFocus() {
     rearrange.update(); focused = rearrange.target; focusPoint = null;
     renderRearrangeHUD();
     showChoices(null, null); placeGhost.visible = itemGhost.visible = false;
-    const text = focused ? (focused.blockedText ?? `${focused.verb === 'material' ? 'Bekräfta material för' : focused.verb === 'chooseMaterial' ? 'Välj tyg för' : focused.verb === 'flytta' ? 'Flytta' : 'Placera'} ${focused.name}`) : 'Sikta på en möbel, tavla eller spegel';
+    const text = focused ? (focused.blockedText ?? `${focused.verb === 'konfigurera' ? 'Konfigurera' : focused.verb === 'flytta' ? 'Flytta' : 'Placera'} ${focused.name}`) : 'Sikta på en möbel, tavla eller spegel';
     actionBtn.textContent = text; actionBtn.hidden = !touch.enabled || !focused;
-    promptEl.textContent = `${text} · E / klick · R: vrid · X: avbryt`;
+    promptEl.textContent = `${text} · E / klick${rearrange.configurable(focused?.piece) && !focused.piece.materialOnly ? ' · K: konfigurera' : ''} · R: vrid · X: avbryt`;
     promptEl.hidden = touch.enabled; powerBtn.hidden = true;
     turnBtn.hidden = true; // the edit panel owns its visible rotate control (#501)
     // #1586: phones skip the brightness highlight here. Rearrangement targets (and the preview ghost) are not part of the
@@ -2920,6 +2922,7 @@ world.furniture.movable.push(ball.holderMovable());
 world.furniture.movable.push(...plantPieces(sillPots, things, world.furniture.movable)); // #3492: every pot plant
 for (const piece of world.furniture.movable) {
   if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
+  else if (CONFIG_IDS.includes(piece.id)) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
 }
 const rearrange = new Rearrange({ scene, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
   carryables: () => [...holdables, ...cups.cups, ...life.views.values(), fruit.carryable, ...fruit.placed],
@@ -3012,24 +3015,33 @@ function showStorage(show, byKey = 'button') {
   if (!show && binderFreed) { binderFreed = false; if (byKey === 'Escape') { overlay.hidden = true; armEl.hidden = false; } else canvas.requestPointerLock()?.catch(() => { armEl.hidden = false; }); }
   renderRearrangeHUD();
 }
+// Konfigurera (#3484): one piece's shape and materials over the whole screen
+const configureView = new ConfigureView({ el: document.getElementById('configure-view'), renderer, rearrange, close: () => showConfigure(false),
+  move: () => { if (rearrange.moveConfigured()) showConfigure(false); editUI(); } });
+function showConfigure(show, piece = rearrange.selected?.piece ?? rearrange.target?.piece, byKey = 'button') {
+  if (show === configureView.open || (show && (reading || drawing.active || !rearrange.beginConfig(piece)))) return;
+  if (!show && rearrange.config) rearrange.cancel();
+  reading = show; player.keys.clear(); touch.analog.x = touch.analog.y = 0;
+  if (show && locked) { binderFreed = true; document.exitPointerLock(); }
+  configureView.show(show ? piece : null);
+  if (!show && binderFreed) { binderFreed = false; if (byKey === 'Escape') { overlay.hidden = true; armEl.hidden = false; } else canvas.requestPointerLock()?.catch(() => { armEl.hidden = false; }); }
+  editUI();
+}
 async function storePiece(piece = rearrange.selected?.piece ?? rearrange.target?.piece) { const saved = rearrange.store(piece); editUI(); await saved; editUI(); }
 const editHelp = document.getElementById('rearrange-help'), editToggle = document.getElementById('rearrange-toggle');
-let editMenuPiece = null, editMenuSurfaceId = null, resetFurnitureRequest = null, editHUDKey = '';
+let editMenuPiece = null, resetFurnitureRequest = null, editHUDKey = '';
 let chat = null; // the console as a chat (#675, src/chat.js), set up with the ghosts below
 function renderRearrangeHUD() {
-  const p=rearrange.selected?.piece,m=rearrange.materialEdit,v=p?.object.userData.variant,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${v?.choice??''}|${m?.piece.id??''}|${m?.surface.id??''}|${m?.choice??''}|${reading}|${rearrange.storedPieces().length}`;
+  const p=rearrange.selected?.piece,aimed=p??rearrange.target?.piece,can=rearrange.configurable(aimed)&&!aimed.materialOnly,key=`${rearrange.enabled}|${rearrange.saving}|${p?.id??''}|${can?aimed.id:''}|${reading}|${rearrange.storedPieces().length}`;
   if(key===editHUDKey)return;editHUDKey=key;
   editHelp.hidden=!rearrange.enabled||reading;
-  document.getElementById('rearrange-step').textContent=rearrange.saving?'Sparar möbleringen…':m?`${m.surface.name}: ${materialChoice(m.choice)?.name??'Original'}`:p?`2. Placera ${p.name}`:'1. Välj ett föremål';
-  for(const id of ['rearrange-rotate','rearrange-cancel']){const b=document.getElementById(id);b.hidden=!p&&!(m&&id==='rearrange-cancel');b.disabled=rearrange.saving;}
+  document.getElementById('rearrange-step').textContent=rearrange.saving?'Sparar möbleringen…':p?`2. Placera ${p.name}`:'1. Välj ett föremål';
+  for(const id of ['rearrange-rotate','rearrange-cancel']){const b=document.getElementById(id);b.hidden=!p;b.disabled=rearrange.saving;}
+  const configure=document.getElementById('rearrange-configure');configure.hidden=!can||!!rearrange.selected?.config;configure.disabled=rearrange.saving;if(can)configure.textContent=`Konfigurera ${aimed.name}`; // #3484
   for(const id of ['rearrange-raise','rearrange-lower']){const b=document.getElementById(id);b.hidden=!p?.pendant;b.disabled=rearrange.saving;} // a pendant's height (#1106)
   const store=document.getElementById('rearrange-store'),storage=document.getElementById('rearrange-storage'),stored=rearrange.storedPieces().length; // #3481
-  store.hidden=!p||!!p.stored;store.disabled=rearrange.saving;storage.hidden=!!p||!!m;storage.disabled=rearrange.saving;storage.textContent=stored?`Förrådet (${stored})`:'Förrådet';
-  document.getElementById('rearrange-cancel').textContent=m?'Avbryt materialval':'Avbryt flytt';
+  store.hidden=!p||!!p.stored;store.disabled=rearrange.saving;storage.hidden=!!p;storage.disabled=rearrange.saving;storage.textContent=stored?`Förrådet (${stored})`:'Förrådet';
   document.getElementById('rearrange-menu').disabled=rearrange.saving;
-  const materialConfirm=document.getElementById('rearrange-material-confirm');materialConfirm.hidden=!m;materialConfirm.disabled=rearrange.saving;
-  const variant=document.getElementById('rearrange-variant');variant.hidden=!v;variant.disabled=rearrange.saving;if(v)variant.textContent=v.label(); // #1569: straight ↔ corner desk
-  document.getElementById('rearrange-variant-hint').hidden=!v; // #1582: the V key in the keyboard hint
 }
 function editUI() {
   renderRearrangeHUD(); editToggle.hidden = !rearrange.unlocked || !!resetFurnitureRequest;
@@ -3045,147 +3057,15 @@ function editUI() {
   document.getElementById('terminal-restore').disabled = !editMenuPiece || editMenuPiece.materialOnly || rearrange.saving;
   const cancelMove = document.getElementById('terminal-cancel-move');
   if (cancelMove) { cancelMove.hidden = !rearrange.selected; cancelMove.disabled = rearrange.saving; cancelMove.textContent = 'Avbryt flytt'; }
-  const matActions = document.getElementById('terminal-material-actions');
-  if (matActions) matActions.hidden = !rearrange.materialEdit;
-  const matConfirm = document.getElementById('terminal-confirm-material');
-  if (matConfirm) { matConfirm.hidden = !rearrange.materialEdit; matConfirm.disabled = rearrange.saving; }
-  const matCancel = document.getElementById('terminal-cancel-material');
-  if (matCancel) { matCancel.hidden = !rearrange.materialEdit; matCancel.disabled = rearrange.saving; }
-  renderMaterialLibrary();
-  // #1569: the chosen piece's other shape (Olof's desk: straight ↔ corner), an option of the piece, not a mode
-  const variant = editMenuPiece?.object.userData.variant, variantButton = document.getElementById('terminal-variant');
-  variantButton.hidden = !variant || !rearrange.enabled || !!resetFurnitureRequest || !!rearrange.materialEdit;
-  variantButton.disabled = rearrange.saving; if (variant) variantButton.textContent = variant.label();
-  const desk = document.getElementById('terminal-loft');
-  desk.hidden = variantButton.hidden || !variant.choice.startsWith('loft-');
-  desk.disabled = rearrange.saving;
-  if (!desk.hidden) {
-    const [, computer, flags] = variant.choice.split('-');
-    desk.querySelector('select').value = computer;
-    for (const box of desk.querySelectorAll('input')) box.checked = !!(flags & box.value);
-  }
+  const piece = editMenuPiece, configure = document.getElementById('terminal-configure');
+  document.getElementById('terminal-edit-status').textContent = piece ? `Valt föremål: ${piece.name}` : 'Ingen möbel vald. Sikta på ett föremål och öppna menyn igen.';
+  configure.hidden = !rearrange.configurable(piece); configure.disabled = rearrange.saving; if (piece) configure.textContent = `Konfigurera ${piece.name}`;
 }
-document.getElementById('loft-apply').addEventListener('click', () => {
-  const desk = document.getElementById('terminal-loft');
-  const flags = Array.from(desk.querySelectorAll('input:checked')).reduce((n, box) => n | box.value, 0);
-  toggleVariant(editMenuPiece, `loft-${desk.querySelector('select').value}-${flags}`);
-});
-async function toggleVariant(piece, choice) {
-  const saved = rearrange.toggleVariant(piece, choice);
-  editUI();
-  await saved;
-  editUI();
-  if (reading) document.getElementById('terminal-edit-status').textContent = rearrange.message;
-}
-document.getElementById('terminal-variant').addEventListener('click', () => toggleVariant(editMenuPiece));
-document.getElementById('rearrange-variant').addEventListener('click', () => toggleVariant(rearrange.selected?.piece));
-// #1022: direct material selection without intermediate button, surface selector when multiple surfaces, no command field.
-function renderMaterialLibrary() {
-  const edit = rearrange.materialEdit;
-  const piece = edit?.piece ?? rearrange.selected?.piece ?? rearrange.target?.piece ?? editMenuPiece;
-  editMenuPiece = piece;
-  const statusEl = document.getElementById('terminal-edit-status');
-  const libraryEl = document.getElementById('terminal-material-library');
-  const helpEl = document.getElementById('terminal-material-help');
-  const surfaceLabel = document.getElementById('terminal-material-surface-label');
-  const select = document.getElementById('terminal-material-surface');
-  const choices = document.getElementById('terminal-material-choices');
-
-  if (!piece) {
-    statusEl.textContent = 'Ingen möbel vald. Sikta på ett föremål för att flytta det eller ändra material.';
-    libraryEl.hidden = true;
-    choices.replaceChildren();
-    return;
-  }
-
-  const surfaces = piece.object.userData.materialSurfaces ?? [];
-  if (!surfaces.length) {
-    statusEl.textContent = `Valt föremål: ${piece.name}`;
-    libraryEl.hidden = false;
-    surfaceLabel.hidden = true;
-    if (helpEl) helpEl.textContent = 'Det här föremålet har inga ändringsbara material.';
-    choices.replaceChildren();
-    return;
-  }
-
-  libraryEl.hidden = false;
-  const activeSurface = (edit && edit.piece === piece)
-    ? edit.surface
-    : (surfaces.find(s => s.id === editMenuSurfaceId) ?? surfaces[0]);
-  editMenuSurfaceId = activeSurface.id;
-
-  const currentChoiceId = (edit && edit.piece === piece && edit.surface.id === activeSurface.id)
-    ? edit.choice
-    : (rearrange.state.materials?.[piece.id]?.[activeSurface.id]?.choice ?? activeSurface.choice ?? 'original');
-  const currentChoiceName = materialChoices(activeSurface.category ?? 'matta', piece.id).find(c => c.id === currentChoiceId)?.name ?? materialChoice(currentChoiceId)?.name ?? 'Original'; // #1086: e.g. Kort lugg
-
-  statusEl.textContent = surfaces.length > 1
-    ? `Valt föremål: ${piece.name} · Yta: ${activeSurface.name} · Valt material: ${currentChoiceName}`
-    : `Valt föremål: ${piece.name} · Valt material: ${currentChoiceName}`;
-
-  if (helpEl) helpEl.textContent = 'Välj för att se materialet på föremålet. Bekräfta sedan i bilden.';
-
-  surfaceLabel.hidden = surfaces.length < 2;
-  select.replaceChildren();
-  select.disabled = rearrange.saving;
-  for (const surface of surfaces) {
-    const option = document.createElement('option');
-    option.value = surface.id;
-    option.textContent = surface.name;
-    option.selected = surface.id === activeSurface.id;
-    select.append(option);
-  }
-
-  choices.replaceChildren();
-  for (const choice of materialChoices(activeSurface.category ?? 'matta', piece.id)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.disabled = rearrange.saving;
-    button.dataset.material = choice.id;
-    button.setAttribute('aria-pressed', String(choice.id === currentChoiceId));
-    const swatch = document.createElement('span');
-    swatch.setAttribute('aria-hidden', 'true');
-    swatch.style.cssText = 'display:inline-block;width:18px;height:18px;margin-right:6px;vertical-align:middle;border:1px solid #fff;border-radius:2px;';
-    swatch.style.background = choice.pattern === 'stripe'
-      ? `repeating-linear-gradient(90deg,${choice.color} 0 4px,${choice.ink} 4px 8px)`
-      : choice.pattern === 'check'
-      ? `repeating-conic-gradient(${choice.color} 0 25%,${choice.ink} 0 50%) 0/8px 8px`
-      : choice.color ?? '#ddd';
-    button.append(swatch, document.createTextNode(choice.name));
-    button.addEventListener('click', () => {
-      if (!rearrange.materialEdit || rearrange.materialEdit.piece !== piece || rearrange.materialEdit.surface.id !== activeSurface.id) {
-        if (!rearrange.beginMaterial(piece, activeSurface.id)) return;
-      }
-      if (rearrange.previewMaterial(choice.id)) {
-        showTerminal(false);
-        renderRearrangeHUD();
-      }
-    });
-    choices.append(button);
-  }
-}
-document.getElementById('terminal-material-surface').addEventListener('change', e => {
-  editMenuSurfaceId = e.target.value;
-  const piece = rearrange.materialEdit?.piece ?? editMenuPiece;
-  if (piece && (rearrange.materialEdit || rearrange.enabled) && rearrange.beginMaterial(piece, e.target.value)) {
-    renderMaterialLibrary();
-    renderRearrangeHUD();
-  } else {
-    renderMaterialLibrary();
-  }
-});
-document.getElementById('terminal-confirm-material')?.addEventListener('click', async () => {
-  const saved = rearrange.confirmMaterial(); editUI(); await saved; editUI(); showTerminal(false);
-});
-document.getElementById('terminal-cancel-material')?.addEventListener('click', () => {
-  rearrange.cancel(); rearrange.say('Materialvalet avbröts.'); editUI(); renderRearrangeHUD();
-});
-document.getElementById('rearrange-material-confirm').addEventListener('click', async () => {
-  const saved = rearrange.confirmMaterial(); editUI(); await saved; editUI();
-});
+document.getElementById('terminal-configure').addEventListener('click', () => { const piece = editMenuPiece; showTerminal(false); showConfigure(true, piece); });
+document.getElementById('rearrange-configure').addEventListener('click', () => showConfigure(true));
 function exitRearranging() {
   if (!rearrange.enabled) return;
-  rearrange.enable(false); editMenuPiece = null; editMenuSurfaceId = null; editUI();
+  rearrange.enable(false); editMenuPiece = null; editUI();
 }
 onEditPointerUnlock = exitRearranging; // Esc can be consumed by the browser; pointer unlock is the fallback.
 function showTerminal(show, byKey = 'button') {
@@ -3194,7 +3074,7 @@ function showTerminal(show, byKey = 'button') {
   if (!show) adminReports.closeLogin();
   terminal.hidden = !show; reading = show; player.keys.clear(); touch.analog.x = touch.analog.y = 0;
   chatMode(show);
-  if (show) { editMenuPiece = rearrange.materialEdit?.piece ?? rearrange.selected?.piece ?? rearrange.target?.piece ?? null; if (!rearrange.materialEdit) editMenuSurfaceId = null; if (locked) { binderFreed = true; document.exitPointerLock(); } editUI(); (rearrange.enabled ? document.getElementById('terminal-close') : terminalInput).focus(); }
+  if (show) { editMenuPiece = rearrange.selected?.piece ?? rearrange.target?.piece ?? null; if (locked) { binderFreed = true; document.exitPointerLock(); } editUI(); (rearrange.enabled ? document.getElementById('terminal-close') : terminalInput).focus(); }
   else if (binderFreed) { binderFreed = false; if (byKey === 'Escape') { overlay.hidden = true; armEl.hidden = false; } else canvas.requestPointerLock()?.catch(() => { armEl.hidden = false; }); }
   renderRearrangeHUD();
 }
@@ -3287,7 +3167,7 @@ document.getElementById('terminal-confirm-yes').addEventListener('click', async 
   editUI(); await saved; editUI();
 });
 document.getElementById('terminal-cancel-move').addEventListener('click', () => { rearrange.cancel(); rearrange.say('Flytten avbröts.'); editUI(); });
-document.getElementById('rearrange-cancel').addEventListener('click', () => { const wasMaterial = !!rearrange.materialEdit; rearrange.cancel(); if (wasMaterial) editMenuSurfaceId = null; rearrange.say(wasMaterial ? 'Materialvalet avbröts. Välj ett föremål.' : 'Flytten avbröts. Välj ett föremål.'); editUI(); });
+document.getElementById('rearrange-cancel').addEventListener('click', () => { rearrange.cancel(); rearrange.say('Flytten avbröts. Välj ett föremål.'); editUI(); });
 document.getElementById('rearrange-store').addEventListener('click', () => storePiece());
 document.getElementById('rearrange-storage').addEventListener('click', () => showStorage(true));
 document.getElementById('rearrange-rotate').addEventListener('click', () => rearrange.rotate());
@@ -3317,6 +3197,7 @@ document.addEventListener('keydown', (e) => {
   if (adminReports.reportPanel?.open) return; // Native modal owns typing, focus and Escape.
   // Let the masked login's own Enter handler submit, before blocking gameplay keys.
   if (!terminal.hidden && e.target === adminReports.password && e.key === 'Enter') return;
+  if (configureView.open) { if (e.code === 'Escape') { e.preventDefault(); if (!rearrange.saving) showConfigure(false, null, 'Escape'); } else configureView.key(e); e.stopImmediatePropagation(); return; } // #3484
   if (storageView.open) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat)) { e.preventDefault(); showStorage(false, e.code === 'Escape' ? 'Escape' : 'button'); } e.stopImmediatePropagation(); return; } // #3481
   if (!terminal.hidden) { if (e.code === 'Escape') { e.preventDefault(); exitRearranging(); showTerminal(false, 'Escape'); } e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && rearrange.enabled && !reading) { e.preventDefault(); e.stopImmediatePropagation(); exitRearranging(); if (locked) document.exitPointerLock(); return; }
@@ -3325,17 +3206,15 @@ document.addEventListener('keydown', (e) => {
   const enterKey = (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter') && !e.isComposing && !rearrange.enabled
     && !e.target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]') && (locked || !e.target?.closest?.('button, a[href], summary'));
   if ((e.code === 'Backquote'||e.key === '§'||enterKey) && active() && !reading && !drawing.active && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); showTerminal(true); return; }
-  if (e.code === 'KeyV' && rearrange.enabled && !reading && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (rearrange.selected?.piece ?? rearrange.target?.piece)?.object.userData.variant) { // #1582: same as the shape button
-    e.preventDefault(); e.stopImmediatePropagation(); toggleVariant(rearrange.selected?.piece ?? rearrange.target?.piece); return;
-  }
-  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
+  if (rearrange.enabled && !reading && ['KeyR', 'KeyX', 'KeyF', 'KeyL', 'KeyB', 'KeyK', 'Home', 'PageUp', 'PageDown'].includes(e.code)) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (!e.repeat && e.code === 'KeyL') storePiece();
     if (!e.repeat && e.code === 'KeyB') showStorage(true);
+    if (!e.repeat && e.code === 'KeyK') showConfigure(true);
     if (e.code === 'PageUp' || e.code === 'PageDown') rearrange.raise(e.code === 'PageUp' ? 1 : -1); // a pendant's height (#1106)
     if (!e.repeat && e.code === 'KeyR') rearrange.rotate();
     if (!e.repeat && e.code === 'Home') requestFurnitureReset(false, rearrange.selected?.piece ?? rearrange.target?.piece);
-    if (!e.repeat && e.code === 'KeyX') { if (rearrange.selected || rearrange.materialEdit) rearrange.cancel(); else rearrange.enable(false); editUI(); }
+    if (!e.repeat && e.code === 'KeyX') { if (rearrange.selected) rearrange.cancel(); else rearrange.enable(false); editUI(); }
   }
 }, true);
 
@@ -4478,7 +4357,7 @@ function frame(raw) {
   // Warm-up and the first full view must finish normally, and screenshot mode keeps its normal drawing.
   const coveredPhone = lowMemory && !shotMode && warm.done && startupSceneReady;
   const viewHidden = coveredPhone && (document.hidden || portraitCover.matches);
-  const viewDue = !viewHidden && (!coveredPhone || (!reading && overlay.hidden)
+  const viewDue = !viewHidden && !configureView.open && (!coveredPhone || (!reading && overlay.hidden)
     || f0 - lastViewDraw >= LOW_MEMORY.coveredFrameMs);
   shadowElapsed += dt;
   if (viewDue) { updateShadows(shadowElapsed); shadowElapsed = 0; }
@@ -4517,7 +4396,10 @@ function frame(raw) {
       idleGpu.update();
       drewView = true;
       lastViewDraw = f0;
-    } else scene.updateMatrixWorld(); // (#703: `&test=lazy` draws only on request)
+    } else {
+      scene.updateMatrixWorld(); // (#703: `&test=lazy` draws only on request)
+      if (configureView.open && !viewHidden) configureView.draw(); // #3484: the piece alone
+    }
     if (!startupSceneReady) {
       startupSceneReady = true;
       document.documentElement.classList.remove('resuming');
@@ -4863,8 +4745,8 @@ hideLoading();
 // #1626: which panel covers the game, so a report's 10 fps (LOW_MEMORY.coveredFrameMs) names its cause; null while playing
 const openPanel = () => !overlay.hidden ? 'menu' : !reading ? (lowMemory && portraitCover.matches ? 'portrait' : null)
   : !noteEl.hidden ? 'note' : !terminal.hidden ? 'terminal' : !tasks.modalEl.hidden ? 'tasks' : !binderEl.hidden ? 'binder'
-  : storageView.open ? 'storage' : clockPanel.open ? 'clock' : sonos.open ? 'sonos' : calPanel.open ? 'calendar' : blindPanel.open ? 'blind' : book.reading ? 'book'
+  : storageView.open ? 'storage' : configureView.open ? 'configure' : clockPanel.open ? 'clock' : sonos.open ? 'sonos' : calPanel.open ? 'calendar' : blindPanel.open ? 'blind' : book.reading ? 'book'
   : viewing ? 'poster' : isAvatarCustomizerOpen() ? 'avatar' : cinema.open || computerHub.open || tvMedia.open ? 'video' : 'other';
 crashlog.attach({ renderer, bufferBytes, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
 // handle for tests/debugging (tools/touchtest.html, tools/perfcount.html)
-window.__app = { crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };
+window.__app = { crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, configureView, showConfigure, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };
