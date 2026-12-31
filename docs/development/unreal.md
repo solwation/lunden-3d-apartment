@@ -6161,8 +6161,9 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   shoulder and thigh spread (`spreadBones`) is a bind-space shift of the arms and legs, so a raised arm carries it
   rotated (a few mm). `BPC_LundenLook.ShapeLook` sets the weights on `Figure` (the pieces follow their leader's morph
   curves) from `avatar-parts.json` `shape`: a chosen step (`k`), else the wire's old build (`d`), else the middle, as
-  `avatarBuildStep`. Age is `M_LundenLook`'s: grey and white strands in the hair, beard and brows (more at the
-  temples), the faint bag tint and matter skin (`AgeA`, `AgeB`, `AgeSeed`), and the face's folds (`avatarsculpt.js`
+  `avatarBuildStep`. Age is `M_LundenLook`'s: the faint bag tint and matter skin (`AgeA`, `AgeB`, `AgeSeed`), the grey and
+  white strands in the hair, beard and brows (more at the temples), which follow their own slider "Grått hår" (#3469:
+  `grey`, the tens of the brows' `v` tag, moved into `k` or `a` when a code gets too long, as `compactLookExt`), and the face's folds (`avatarsculpt.js`
   `scAge`; forms from `shape.ageLook.forms`): they darken their grooves (`ageColor`), bend the normal (forward
   differences in bind metres, faded by the pixel footprint and to the face's sides, in `LundenAvatarFlyawayNormal`) and
   take ambient light from their hollows as `AmbientOcclusion` (`scCav`, `LundenAvatarCavity`); the smile deepens them.

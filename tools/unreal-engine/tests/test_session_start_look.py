@@ -393,10 +393,12 @@ def session_start_look_test():
         face = face_fields()
         check("portrait locks the face preset", face["face"] == 0, face)
         # Expected values from encodeAvatarLook(keepOlofFace(name, decodeAvatarLook(code, name))) + "s9".
-        for code, expected in ((SAVED, "012300103177c1u10k6a2g12q41f51x1i2z33p1m22s9"),
-                               ("1233541", "023300103c1q40s9"),
-                               ("422334111160c33u18k0a0g2q13f21x23i2z33v1p21m22", "022300103160c1k0a0g2q43f21x3i2z33p1m22s9"),
-                               (EDITED, "044000003150c1k8a7g42q40f132x3i6z98m40s9")):
+        for code, expected in ((SAVED, "012300103177c1u10k6a2g12q41f51x1i2z33v49p1m22s9"),
+                               ("1233541", "023300103c1q40v49s9"),
+                               ("422334111160c33u18k0a0g2q13f21x23i2z33v1p21m22", "022300103160c1k0a0g2q43f21x3i2z33v49p1m22s9"),
+                               # #3469: grey hair packed in with the build and the neck, a packed ring
+                               ("412340100177c767u90k990e828w88j828n38t828g474q104f112i187z195p594m89", "012300103177c1u10k8a8g44q44f112x4i10z195v49p4m89s9"),
+                               (EDITED, "005300103150c1k8a5g14q42f80i2z97v49p2m89s9")):
             menu.get_editor_property("CodeBox").set_text(code)
             check("apply " + code, menu.call_method("Apply"))
             verify("keep face " + code, expected)

@@ -62,6 +62,8 @@ const faceSteps = Object.fromEntries(shapeNames.map((key) => {
   return [key, table];
 }));
 const L = C.AVATAR_MAKEUP.lips.names.length, E = C.AVATAR_MAKEUP.eyes.names.length;
+const BROW_HAIR = 9;
+if (tagOf(Object.assign(decode('012340100'), { grey: 1 }))[C.AVATAR_BROWS.tag] !== 10 + BROW_HAIR) throw new Error('avatar-looks: the brows tag no longer packs brows + 10 x grey');
 const fields = [
   ...digits.map((d, i) => ({ name: d.name, at: i, mult: 1, radix: 10, none: 0 })),
   { name: 'height', at: 'height', mult: 1, radix: 0, none: -1 },
@@ -90,7 +92,9 @@ const fields = [
   { name: 'metal', at: C.AVATAR_RING.metalTag, mult: 1, radix: mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), none: 0 },
   { name: 'bracelet', at: C.AVATAR_RING.metalTag, mult: mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), radix: mult(C.AVATAR_RING.metalTag, { watch: 1 }) / mult(C.AVATAR_RING.metalTag, { bracelet: 1 }), none: 0 },
   { name: 'watch', at: C.AVATAR_RING.metalTag, mult: mult(C.AVATAR_RING.metalTag, { watch: 1 }), radix: 0, none: 0 },
-  { name: 'brows', at: C.AVATAR_BROWS.tag, mult: 1, radix: 0, none: -1 },
+  // #3469: the brows in the units (9 = like the hair, BROW_HAIR) and the grey hair in the tens
+  { name: 'brows', at: C.AVATAR_BROWS.tag, mult: 1, radix: mult(C.AVATAR_BROWS.tag, { grey: 1, brows: C.HAIR[0] }), none: BROW_HAIR },
+  { name: 'grey', at: C.AVATAR_BROWS.tag, mult: mult(C.AVATAR_BROWS.tag, { grey: 1, brows: C.HAIR[0] }), radix: 0, none: 0 },
   { name: 'legs', at: C.AVATAR_CLOTHES.legs.tag, mult: 1, radix: C.AVATAR_MAKEUP.pack, none: 0 },
   { name: 'lipstick', at: C.AVATAR_CLOTHES.legs.tag, mult: C.AVATAR_MAKEUP.pack, radix: L, none: 0 },
   { name: 'eyeMakeup', at: C.AVATAR_CLOTHES.legs.tag, mult: C.AVATAR_MAKEUP.pack * L, radix: E, none: 0 },
@@ -111,6 +115,8 @@ const tags = [...tagOrder, 'd', 's'].map((tag) => ({ tag, encode: tagOrder.inclu
 
 // The reader Unreal implements: digits and one value per tag, then field = floor(value / mult) mod radix.
 const sliderGroups = ['eol', 'jbr', 'tyh'];
+// A brow colour alone after a packed grey keeps the grey (the web reads them one after the other).
+const setBrows = (tags, v) => { tags.v = v < 10 && tags.v >= 10 ? tags.v - tags.v % 10 + v : v; };
 function expand(tags, tag, value) {
   const packed = value - 100, group = sliderGroups.find((s) => s[0] === tag);
   if (group) {
@@ -122,7 +128,13 @@ function expand(tags, tag, value) {
       if (x % 10 < 5) tags.x = x;
     }
   } else if (tag === 'i') {
-    if (packed >= 8 && packed < 88) { tags.i = Math.floor(packed / 8); tags.v = packed % 8; }
+    if (packed >= 8 && packed < 88) { tags.i = Math.floor(packed / 8); setBrows(tags, packed % 8); }
+  } else if (tag === 'k' || tag === 'a') { // #3469: the grey hair in with the build and the neck, or the neck alone
+    const g = tag === 'k' ? 81 : 9;
+    if (packed >= g && packed < 11 * g) {
+      if (tag === 'k') tags.k = packed % 9;
+      tags.a = Math.floor(packed / (g / 9)) % 9; tags.v = BROW_HAIR + 10 * Math.floor(packed / g);
+    }
   } else tags[tag] = value;
 }
 function extension(values) {
@@ -138,7 +150,14 @@ function compact(values) {
     v.g = 100 + v.g % 10 + 5 * Math.floor(v.g / 10) + 25 * v.x;
     delete v.x;
   }
-  if ('i' in v && 'v' in v) { v.i = 100 + 8 * v.i + v.v; delete v.v; }
+  const grey = Math.floor((v.v ?? 0) / 10);
+  if (grey && extension(v).length > C.AVATAR_LOOK_EXT_MAX) { // #3469 (config.js compactLookExt)
+    const brows = v.v % 10, neck = v.a ?? S.mid;
+    if (brows < C.HAIR.length) v.v = brows; else delete v.v;
+    delete v.a;
+    if ('k' in v) v.k += 100 + 9 * neck + 81 * grey; else v.a = 100 + neck + 9 * grey;
+  }
+  if ('i' in v && v.v < C.HAIR.length) { v.i = 100 + 8 * v.i + v.v; delete v.v; }
   return extension(v);
 }
 function parse(code) {
@@ -148,6 +167,7 @@ function parse(code) {
   if (ext.length <= C.AVATAR_LOOK_EXT_MAX && /^(?:[a-z][0-9]{1,3}){0,28}$/.test(ext))
     for (const [, t, v] of ext.matchAll(/([a-z])([0-9]{1,3})/g)) if (tags.some((x) => x.tag === t)) {
       if (v >= 100 && t !== 'w') expand(tagv, t, Number(v));
+      else if (t === 'v') setBrows(tagv, Number(v));
       else if (t !== 'w') tagv[t] = Number(v);
       else if (v % facePack < S.steps && v < facePack * S.steps) {
         const face = Math.floor((v < facePack ? tagv[t] ?? 0 : v) / facePack);
@@ -155,7 +175,7 @@ function parse(code) {
         if (tagv[t] === S.mid) delete tagv[t];
       }
     }
-  for (const t of 'eoljbrtyh') if (tagv[t] === 4) delete tagv[t];
+  for (const t of 'eoljbrtyha') if (tagv[t] === 4) delete tagv[t];
   for (const t of 'gx') if (tagv[t] === 0) delete tagv[t];
   return { digits: m[1], tagv };
 }
@@ -193,7 +213,7 @@ function web(code) {
     bodyBuild: Number.isInteger(lk.bodyBuild) ? lk.bodyBuild : -1, ...shape, face: C.faceOf(lk), noseForm: C.noseFormOf(lk),
     glasses: lk.glasses, earrings: lk.earrings, hat: lk.hat, age: C.ageStepOf(lk), phones: lk.phones,
     shoeModel: C.shoeModelOf(lk), socks: C.socksOf(lk), necklace: lk.necklace, beardCut: lk.beardCut ?? 0, ring: lk.ring,
-    metal: lk.metal, bracelet: lk.bracelet, watch: lk.watch, brows: lk.brows == null ? -1 : idx(C.HAIR, lk.brows),
+    metal: lk.metal, bracelet: lk.bracelet, watch: lk.watch, grey: C.greyStepOf(lk), brows: lk.brows == null ? BROW_HAIR : idx(C.HAIR, lk.brows),
     legs: lk.legs ?? 0, ...(() => { const m = C.makeupOf(lk); return { lipstick: m.lip, eyeMakeup: m.eye, blush: m.blush }; })(),
     cut: lk.cut ?? 0, outer: lk.outer ?? 0, outerMode: lk.outer ? lk.outerMode ?? 0 : 0, pattern: C.patternOf(lk),
   };
@@ -224,7 +244,7 @@ for (let i = 0; i < RANDOM; i++) {
     eyes: C.EYES[pick(C.EYES.length)], freckles: r(4), marks: r(2), blotch: r(2), skinSeed: r(C.AVATAR_SKIN_VARIATION.seeds),
     top: pick(3) ? undefined : C.TOPS[pick(C.TOPS.length)], skin: pick(3) ? undefined : C.SKIN_TONES[pick(C.SKIN_TONES.length)].c,
     bodyBuild: r(C.AVATAR_BUILD.steps), glasses: r(C.AVATAR_GLASSES.names.length), earrings: r(C.AVATAR_EARRINGS.names.length),
-    hat: r(C.AVATAR_HAT.names.length), age: r(C.AVATAR_AGE.steps), phones: r(C.AVATAR_PHONES.names.length),
+    hat: r(C.AVATAR_HAT.names.length), age: r(C.AVATAR_AGE.steps), grey: r(C.AVATAR_AGE.steps), phones: r(C.AVATAR_PHONES.names.length),
     shoeModel: r(C.AVATAR_SHOES.models.length), socks: r(C.AVATAR_SHOES.socks.length), necklace: r(C.AVATAR_NECKLACE.names.length),
     beardCut: r(C.AVATAR_BEARD_CUT.names.length), ring: r(11), metal: r(C.AVATAR_RING.metals.length), bracelet: r(7), watch: r(7),
     brows: pick(4) ? undefined : C.HAIR[pick(C.HAIR.length)], legs: r(C.AVATAR_CLOTHES.legs.names.length), lipstick: r(L),
@@ -247,6 +267,7 @@ const extended = [
   ['eyes and freckles', { eyes: C.EYES[5], freckles: 2, marks: 1, skinSeed: 3 }],
   ['extended skin tone and red top', { skin: C.SKIN_TONES[C.SKIN_TONES.length - 1].c, top: C.TOPS[10] }],
   ['body build and face sliders', { bodyBuild: 7, eyeSize: 6, noseSize: 2, noseForm: 2 }],
+  ['grey hair without and with a brow colour', { grey: 6 }], ['grey hair and brow colour', { grey: 10, brows: C.HAIR[6] }], // #3469
   ['glasses, earrings, hat, age', { glasses: 4, earrings: 3, hat: 3, age: 5 }],
   ['headphones, boots and socks', { phones: 2, shoeModel: 1, socks: 2 }],
   ['necklace, ring, bracelet, watch', { necklace: 3, ring: 7, metal: 2, bracelet: 3, watch: 4 }],
@@ -279,21 +300,27 @@ const freshLooks = Object.fromEntries(['', 'Klara', 'Arne', 'Östen', 'Åsa', '�
 const { keepOlofFace, faceChoices } = await import(pathToFileURL(path.join(root, 'src/olofname.js')).href);
 const dense = { ...decode('312340103177c473u74k8n38g44q102f132x24i10z193v7p330m4'), face: 8,
   ...Object.fromEntries(shapeNames.map((name) => [name, 8])) };
+const densest = { skin: C.SKIN_TONES.at(-1).c, top: C.TOPS.at(-1), eyes: C.EYES[7], skinSeed: 5, freckles: 3, marks: 1, blotch: 1, age: 10, hat: 4, glasses: 4, earrings: 4,
+  phones: 2, shoeModel: 3, socks: 2, necklace: 4, beardCut: 1, facial: 0, ring: 10, metal: 3, bracelet: 6, watch: 6, legs: 4, lipstick: 4, eyeMakeup: 3, blush: 2,
+  cut: 2, outer: 2, outerMode: 1, pattern: 4, bodyBuild: 8, noseForm: 3, noseSize: 8 };
 const compactCases = [];
 for (const changes of [{}, { eyeSize: 1, eyeShape: 2, headLength: 3, jaw: 5, noseWidth: 6, ears: 7,
   browThick: 0, browY: 3, hairLength: 5, earrings: 2, glasses: 3, ring: 7 }, { eyeSize: 4 }, { ring: 0 }, { necklace: 0, beardCut: 0 }, { jaw: 4, browY: 4 },
+  { grey: 10 }, { grey: 4, brows: undefined }, { grey: 7, neck: undefined }, { grey: 3, bodyBuild: undefined }, { grey: 1, bodyBuild: undefined, neck: undefined, brows: undefined }, // #3469
+  { ...densest, grey: 10 }, { ...densest, grey: 7, brows: undefined }, { ...densest, grey: 3, neck: undefined }, { ...densest, grey: 1, bodyBuild: undefined }, // the grey packed in k (without k no look is long enough to need `a`)
   { height: undefined, eyeShape: 4, noseWidth: 4, hairLength: 4, hat: 0, age: 0, cut: 0, outer: 0, pattern: 0 }]) {
   const lk = { ...dense, ...changes };
   for (const code of new Set([encode(lk), C.encodeAvatarWireLook(lk)])) {
     const p = parse(code), encoded = encode(decode(code)), expanded = extension(p.tagv);
     const bad = compare(code);
     if (bad.length) failures.push('compact ' + code + ': ' + bad.join(', '));
-    const selected = fields.filter((f) => typeof f.at === 'string' && 'eoljbrtyhgxiv'.includes(f.at));
+    const selected = fields.filter((f) => typeof f.at === 'string' && 'eoljbrtyhgxivka'.includes(f.at));
     compactCases.push({ code, encoded, expandedLength: expanded.length, edited: webSet(code, 'jaw', 4),
       fields: Object.fromEntries(selected.map((f) => [f.name, field(p, f)])),
       kept: encode(keepOlofFace('Olof', decode(code))) + 's9' });
   }
 }
+if (!compactCases.some((c) => /k[1-9][0-9]{2}/.test(c.code))) throw new Error('No look with the grey hair packed in with the build (#3469)');
 if (compactCases[0].expandedLength <= C.AVATAR_LOOK_EXT_MAX) throw new Error('Missing long look fixture');
 for (const group of sliderGroups) for (let i = 0; i < 729; i++) {
   const code = '012340100' + group[0] + (100 + i);
@@ -359,6 +386,7 @@ const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', '
 const BUILD_WORDS = ['Mycket smal', 'Smal', 'Smal', 'Ganska smal', 'Medel', 'Ganska kraftig', 'Kraftig', 'Kraftig', 'Mycket kraftig']; // src/customizer.js BUILD_WORDS
 const AGE_WORDS = ['Ung', 'Ung', 'Ung vuxen', 'Ung vuxen', 'Medelålders', 'Medelålders', 'Medelålders', 'Äldre', 'Äldre', 'Gammal', 'Mycket gammal']; // src/customizer.js AGE_WORDS
 // the web's hair-length slider has no words (src/customizer.js FACE_SECTIONS): these are the menu's own (*guess*), the middle the plain length
+const GREY_WORDS = ['Inget', 'Lite', 'Vid tinningarna', 'Gråsprängt', 'Gråsprängt', 'Gråsprängt', 'Ganska grått', 'Ganska grått', 'Mest grått', 'Grått', 'Gråvitt']; // #3469 src/customizer.js GREY_WORDS
 const HAIR_LENGTH_WORDS = ['Mycket kort', 'Kort', 'Kortare', 'Lite kortare', 'Normal', 'Lite längre', 'Längre', 'Lång', 'Mycket lång'];
 // #2348: the face and head sliders (src/customizer.js FACE_SECTIONS) have no words either: per field the menu's own (*guess*),
 // from the small end through the plain middle to the large end
@@ -374,7 +402,7 @@ const FACE_WORDS = {
 };
 const faceChoice = (key) => ({ key, group: 'Ansikte', title: C.AVATAR_SHAPE.fields[key].label, values: listed(FACE_WORDS[key]) });
 if (Object.values(FACE_WORDS).some((w) => w.length !== C.AVATAR_SHAPE.steps)) throw new Error('avatar-looks: the face slider steps changed');
-if (BUILD_WORDS.length !== C.AVATAR_BUILD.steps || AGE_WORDS.length !== C.AVATAR_AGE.steps || HAIR_LENGTH_WORDS.length !== C.AVATAR_SHAPE.steps)
+if (BUILD_WORDS.length !== C.AVATAR_BUILD.steps || AGE_WORDS.length !== C.AVATAR_AGE.steps || GREY_WORDS.length !== C.AVATAR_AGE.steps || HAIR_LENGTH_WORDS.length !== C.AVATAR_SHAPE.steps)
   throw new Error('avatar-looks: the build, age or hair-length steps changed');
 const H = C.AVATAR_HEIGHT, heights = [];
 for (let cm = H.min; cm <= H.max; cm += 5) heights.push({ value: cm, name: `${cm} cm` }); // the web's slider is per cm (*guess*: 5 cm steps)
@@ -387,9 +415,10 @@ const choices = [
   { key: 'skin', group: 'Kropp', title: 'Hudfärg', values: buttons('skin') },
   { key: 'style', group: 'Hår', title: 'Frisyr', values: buttons('style') },
   { key: 'hairLength', group: 'Hår', title: C.AVATAR_SHAPE.fields.hairLength.label, values: listed(HAIR_LENGTH_WORDS) }, // #2348
+  { key: 'grey', group: 'Hår', title: 'Grått hår', values: listed(GREY_WORDS) }, // #3469
   { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
   { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
-  { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
+  { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: BROW_HAIR, name: 'Som håret' }, ...listed(BROW_NAMES)] },
   { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
   ...['eyeSize', 'eyeShape'].map(faceChoice),
   { key: 'face', group: 'Ansikte', title: 'Huvudform', values: listed(faceChoices('')) },
@@ -488,7 +517,7 @@ function webSet(code, key, v) {
   const lk = decode(code, 'avatar-looks');
   if (key === 'skin') lk.skin = C.SKIN_TONES[v].c;
   else if (key === 'facial') C.setBeardChoice(lk, v);
-  else if (key === 'brows') lk.brows = v < 0 ? null : C.HAIR[v];
+  else if (key === 'brows') lk.brows = v === BROW_HAIR ? null : C.HAIR[v];
   else if (key in { top: 1, pants: 1, shoes: 1, hair: 1, eyes: 1 }) lk[key] = { top: C.TOPS, pants: C.PANTS, shoes: C.SHOES, hair: C.HAIR, eyes: C.EYES }[key][v];
   else lk[key] = v;
   return encode(lk);
@@ -531,7 +560,7 @@ function editorData() {
   const groups = [...tabs.matchAll(/\['([^']+)',\s*'([^']+)'\]/g)];
   const order = {
     body: ['height', 'gender', 'bodyBuild', 'skin'],
-    hair: ['style', 'hair', 'facial', 'hairLength'],
+    hair: ['style', 'hair', 'facial', 'hairLength', 'grey'],
     face: ['face', 'eyes', 'eyeSize', 'eyeShape', 'headWidth', 'headLength', 'jaw', 'neck',
       'noseForm', 'noseSize', 'noseWidth', 'ears', 'brows', 'browThick', 'browY',
       'freckles', 'marks', 'blotch', 'age', 'skinSeed'],
@@ -539,7 +568,7 @@ function editorData() {
     // The web repeats the same metal selector after the wrist models. Both edit a single value.
     accessories: ['glasses', 'hat', 'phones', 'earrings', 'necklace', 'lipstick', 'eyeMakeup', 'blush', 'ring', 'metal', 'bracelet', 'watch'],
   };
-  const sliders = new Set(['height', 'bodyBuild', 'age', ...shapeNames]);
+  const sliders = new Set(['height', 'bodyBuild', 'age', 'grey', ...shapeNames]);
   // Four skin swatches in index.html differ from the actual skin materials in config.js.
   // Match the visible buttons exactly, keeping material colours and code indices independent.
   const swatches = { eyes: C.EYES.map(hex), brows: C.HAIR.map(hex) };
@@ -564,7 +593,7 @@ function editorData() {
       if (kind === 'slider') Object.assign(field, { min: c.values[0].value, max: c.values.at(-1).value, step: 1 });
       // Skin is displayed light to dark, not in code order. Brows start with "Som håret".
       if (kind === 'colors') field.colors = c.values.map(({ value }) => {
-        if (value < 0) return null;
+        if (key === 'brows' && value === BROW_HAIR) return null;
         if (!swatches[key][value]) throw Error('Missing editor swatch: ' + key + ' ' + value);
         return swatches[key][value];
       });

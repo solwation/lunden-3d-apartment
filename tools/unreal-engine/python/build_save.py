@@ -722,7 +722,7 @@ def keep_olof_face(bp, pp, winter):
     """#3401: merge a validated, canonical web code with the portrait, without linking Save to avatar assets.
     See avatar-looks.json fields. u packs top/skin, q hat/age, x necklace/beard, p legs/makeup.
     Read only editable parts and rebuild in encoder order so hidden choices cannot leak in from a preset."""
-    if winter != "011000103186c1u10q40s9":
+    if winter != "011000103186c1u10q40v49s9":
         raise RuntimeError("Update the portrait digits and shared tags to match olof-drive.json")
     g, p = pp.function(bp, "KeepOlofFace", [("Code", STRING), ("Named", BOOL)], [("Kept", STRING)])
     src = p["Code"]
@@ -742,6 +742,8 @@ def keep_olof_face(bp, pp, winter):
     keep_height = g.op("SelectString", A=height, B="", bPickA=g.op("GreaterEqual_IntInt", A=cm, B=100))
     result = append(append(append(append("0", part(1, 3)), "00"), part(6, 1)), append("03", append(keep_height, "c1")))
     for tag in "ukagqfxizpm":
+        if tag == "p":  # #3469: his own grey hair and brows like the hair (src/olof.js `grey`), after `z` as the encoder writes it
+            result = append(result, "v49")
         at = g.pure(string + "FindSubstring", SearchIn=src, Substring=tag, bUseCase=True, bSearchFromEnd=True, StartPosition=-1)
         # Conv_StringToInt reads up to the next tag. Body build and neck accept explicit zero.
         digits = part(g.op("Add_IntInt", A=at, B=1), 3)
@@ -749,6 +751,14 @@ def keep_olof_face(bp, pp, winter):
         value = g.op("SelectInt", A=number, B=0, bPickA=g.op("GreaterEqual_IntInt", A=at, B=0))
         # #3399: packed g carries both g and x, packed i includes the brow colour (locked).
         # ParseLook has already validated and canonicalised the input before the menu saves it.
+        # #3469: a long code carries the grey hair in `k` (with the build and the neck) or in `a` (with the neck)
+        if tag == "k":
+            packed_k, both = g.op("GreaterEqual_IntInt", A=value, B=100), g.op("Subtract_IntInt", A=value, B=100)
+            value = g.op("SelectInt", A=g.op("Percent_IntInt", A=both, B=9), B=value, bPickA=packed_k)
+        elif tag == "a":
+            alone = g.op("SelectInt", A=g.op("Percent_IntInt", A=g.op("Subtract_IntInt", A=value, B=100), B=9), B=value,
+                         bPickA=g.op("GreaterEqual_IntInt", A=value, B=100))
+            value = g.op("SelectInt", A=g.op("Percent_IntInt", A=g.op("Divide_IntInt", A=both, B=9), B=9), B=alone, bPickA=packed_k)
         if tag == "g":
             packed_g = g.op("GreaterEqual_IntInt", A=value, B=100)
             group = g.op("Subtract_IntInt", A=value, B=100)
@@ -767,7 +777,10 @@ def keep_olof_face(bp, pp, winter):
         if tag == "q":
             value = g.op("Add_IntInt", A=value, B=40)
         text = append(tag, g.pure(string + "Conv_IntToString", InInt=value))
-        include = (g.op("GreaterEqual_IntInt", A=at, B=0) if tag in "ka" else
+        found = g.op("GreaterEqual_IntInt", A=at, B=0)
+        include = (found if tag == "k" else
+                   # the middle neck (4) is no tag of its own
+                   g.op("BooleanAND", A=g.op("BooleanOR", A=found, B=packed_k), B=g.op("NotEqual_IntInt", A=value, B=4)) if tag == "a" else
                    g.op("GreaterEqual_IntInt", A=value, B=10 if tag == "u" else 1))
         result = append(result, g.op("SelectString", A=text, B="", bPickA=include))
     g.ret(Kept=append(result, "s9"))

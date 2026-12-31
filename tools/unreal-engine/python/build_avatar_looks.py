@@ -32,6 +32,7 @@ avatar-parts.json):
 A run whose inputs are unchanged (metadata Lunden.SpecHash on BPC_LundenLook) saves nothing; --check fails when an
 asset is missing or was built from other inputs. Logs LUNDEN_AVATAR_LOOKS_OK.
 """
+import functools
 import hashlib
 import json
 from pathlib import Path
@@ -338,6 +339,8 @@ def figure_defaults(looks, parts):
         offsets.append(total)
         total += len(values)
     names = [p["name"] for p in parts["pieces"]]
+    if len(looks["palettes"]["hair"]) != HAIR_COLOURS:
+        raise RuntimeError("config.js HAIR changed: update HAIR_COLOURS (the grey hair's packing, #3469)")
     box_piece, allowed = [], []
     for i, piece in enumerate(parts["pieces"]):
         for box in piece["any"]:
@@ -390,11 +393,21 @@ def data_defaults(data):
 
 
 SLIDER_GROUPS = ("eol", "jbr", "tyh")
+HAIR_COLOURS = 8  # config.js HAIR (checked against avatar-looks.json below)
+
+
+BROW_HAIR = 9  # avatar-looks.mjs: the brows' value in the `v` tag for "like the hair"; the tens are the grey hair (#3469)
+
+
+def grey_tens(fn):
+    """The grey hair already read from a packed `k` or `a` (its tens in Found's `v`), kept when only a brow colour follows."""
+    find = fn.call(MAP + "Map_Find", TargetMap=fn.lget("Found"), Key="v")
+    return fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=out(find, "Value"), B=10), B=10)
 
 
 def expand_tags(fn, tag, value):
     """Expand compact groups directly into Found, in token order. Leave fn.cur on the ordinary tag path."""
-    for group in (*SLIDER_GROUPS, "gx", "iv"):
+    for group in (*SLIDER_GROUPS, "gx", "iv", "kav", "av"):
         match = fn.all(fn.f(S + "EqualEqual_StrStr", A=tag, B=group[0]), fn.f(M + "GreaterEqual_IntInt", A=value, B=100))
         fn.cur, ordinary = fn.branch(match)
         packed = fn.f(M + "Subtract_IntInt", A=value, B=100)
@@ -407,9 +420,15 @@ def expand_tags(fn, tag, value):
             glasses = fn.f(M + "Add_IntInt", A=fn.f(M + "Percent_IntInt", A=packed, B=5),
                            B=fn.f(M + "Multiply_IntInt", A=earrings, B=10))
             values = [glasses, fn.f(M + "Divide_IntInt", A=packed, B=25)]
+        elif group in ("kav", "av"):  # #3469: the grey hair in with the build and the neck, or the neck alone
+            unit = 81 if group == "kav" else 9
+            valid = fn.all(fn.f(M + "GreaterEqual_IntInt", A=packed, B=unit), fn.f(M + "Less_IntInt", A=packed, B=11 * unit))
+            grey = fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=packed, B=unit), B=10)
+            values = [fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=packed, B=d), B=9) for d in ((1, 9) if unit == 81 else (1,))]
+            values.append(fn.f(M + "Add_IntInt", A=grey, B=BROW_HAIR))
         else:
             valid = fn.all(fn.f(M + "GreaterEqual_IntInt", A=packed, B=8), fn.f(M + "Less_IntInt", A=packed, B=88))
-            values = [fn.f(M + "Divide_IntInt", A=packed, B=8), fn.f(M + "Percent_IntInt", A=packed, B=8)]
+            values = [fn.f(M + "Divide_IntInt", A=packed, B=8), fn.f(M + "Add_IntInt", A=fn.f(M + "Percent_IntInt", A=packed, B=8), B=grey_tens(fn))]
         fn.cur, _ = fn.branch(valid)
         for key, item in zip(group, values):
             if key == "x":  # The web validates the expanded necklace independently of the glasses.
@@ -483,16 +502,17 @@ def parse_look(bp, ndigits):
     tag = fn.f(S + "Left", SourceString=token, Count=1)
     known, _ = fn.branch(fn.all(token_ok, fn.f(A + "Array_Contains", TargetArray=fn.get("KnownTags"), ItemToFind=tag)))
     fn.cur = known
-    # w0..8 set width only. w10..88 set face and width. A bad w does not invalidate other tags.
+    # w0..8 set width only. w10..88 set face and width. A bad w does not invalidate other tags. (#3469: v0..8 the brows only.)
     value = fn.f(S + "Conv_StringToInt", InString=rest)
     expand_tags(fn, tag, value)
     is_w = fn.f(S + "EqualEqual_StrStr", A=tag, B="w")
     width_ok = fn.f(M + "Less_IntInt", A=fn.f(M + "Percent_IntInt", A=value, B=10), B=9)
     fn.cur, _ = fn.branch(fn.any(fn.f(M + "Not_PreBool", A=is_w),
                                  fn.all(width_ok, fn.f(M + "Less_IntInt", A=value, B=90))))
-    previous = fn.call(MAP + "Map_Find", TargetMap=fn.lget("Found"), Key="w")
+    is_v = fn.f(S + "EqualEqual_StrStr", A=tag, B="v")
+    previous = fn.call(MAP + "Map_Find", TargetMap=fn.lget("Found"), Key=tag)
     tens = fn.f(M + "Multiply_IntInt", A=fn.f(M + "Divide_IntInt", A=out(previous, "Value"), B=10), B=10)
-    legacy = fn.all(is_w, fn.f(M + "Less_IntInt", A=value, B=10), out(previous, "ReturnValue"))
+    legacy = fn.all(fn.any(is_w, is_v), fn.f(M + "Less_IntInt", A=value, B=10), out(previous, "ReturnValue"))
     packed = fn.f(M + "Add_IntInt", A=value, B=fn.f(M + "SelectInt", A=tens, B=0, bPickA=legacy))
     fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Found"), Key=tag, Value=packed)
     fn.cur = out(tokens, "Completed")
@@ -518,6 +538,8 @@ def encode_look(bp):
     fn = Fn(bp, "EncodeLook", [], [("Code", STRING)])
     fn.local("Text", STRING)
     fn.local("Packed", TAGMAP)
+    for name in ("Grey", "Brows", "Neck", "Build"):
+        fn.local(name, INT)
     seven = fn.f(M + "EqualEqual_IntInt", A=fn.f(S + "Len", S=fn.get("Digits")), B=7)
     digits = fn.f(S + "Concat_StrStr", A=fn.get("Digits"), B=fn.f(M + "SelectString", A="00", B="", bPickA=seven))
     # The other seeded-scale values are transport-only. Keep Olof's session identity on mirrors and peers.
@@ -529,10 +551,12 @@ def encode_look(bp):
         # Even a packed triple of middle steps must re-encode as no sliders.
         v = out(find, "Value")
         if isinstance(key, str):  # Fixed group members while building the compact map.
-            if key in "iv":
+            if key == "v":  # a brow colour alone: no grey hair and not "like the hair"
+                return fn.all(out(find, "ReturnValue"), fn.f(M + "Less_IntInt", A=v, B=HAIR_COLOURS))
+            if key == "i":
                 return out(find, "ReturnValue")
             return fn.all(out(find, "ReturnValue"), fn.f(M + "NotEqual_IntInt", A=v, B=0 if key in "gx" else 4))
-        slider = fn.f(S + "Contains", SearchIn="weoljbrtyh", Substring=key)
+        slider = fn.f(S + "Contains", SearchIn="weoljbrtyha", Substring=key)
         accessory = fn.f(S + "Contains", SearchIn="gx", Substring=key)
         neutral = fn.any(fn.all(slider, fn.f(M + "EqualEqual_IntInt", A=v, B=4)),
                          fn.all(accessory, fn.f(M + "EqualEqual_IntInt", A=v, B=0)))
@@ -561,8 +585,44 @@ def encode_look(bp):
     # compactLookExt folds every complete group, even after the first reaches the length limit.
     # Work on a copy so LookField and later edits keep reading the individual values.
     fn.set("Packed", fn.get("Tags"), local=True)
+
+    def rejoin(*pins):
+        join_at = fn.place(fn.g.add_branch_node())
+        fn.wire(join_at, {"Condition": True})
+        for pin in pins:
+            link(pin, BP.find_execute_pin(join_at))
+        fn.cur = out(join_at, "then")
+
+    def pack_grey():
+        """#3469 (config.js compactLookExt): still too long, the grey hair moves in with the build and the neck, or the neck alone."""
+        text = write_ext(fn.lget("Packed"))
+        find = {k: fn.call(MAP + "Map_Find", TargetMap=fn.lget("Packed"), Key=k) for k in "vka"}
+        v = out(find["v"], "Value")
+        fn.cur, short = fn.branch(fn.all(fn.f(M + "Greater_IntInt", A=fn.f(S + "Len", S=text), B=fn.get("ExtMax")),
+                                         out(find["v"], "ReturnValue"), fn.f(M + "GreaterEqual_IntInt", A=v, B=10)))
+        # Read everything first: the values below are pins on the find nodes, evaluated before the map changes.
+        fn.set("Grey", fn.f(M + "Divide_IntInt", A=v, B=10), local=True)
+        fn.set("Brows", fn.f(M + "Percent_IntInt", A=v, B=10), local=True)
+        fn.set("Neck", fn.f(M + "SelectInt", A=out(find["a"], "Value"), B=4, bPickA=out(find["a"], "ReturnValue")), local=True)
+        fn.set("Build", fn.f(M + "SelectInt", A=out(find["k"], "Value"), B=-1, bPickA=out(find["k"], "ReturnValue")), local=True)
+        fn.exec_call(MAP + "Map_Remove", TargetMap=fn.lget("Packed"), Key="v")
+        fn.exec_call(MAP + "Map_Remove", TargetMap=fn.lget("Packed"), Key="a")
+        fn.cur, no_brows = fn.branch(fn.f(M + "Less_IntInt", A=fn.lget("Brows"), B=HAIR_COLOURS))
+        fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Packed"), Key="v", Value=fn.lget("Brows"))
+        rejoin(fn.cur, no_brows)
+        total = lambda *terms: functools.reduce(lambda a, b: fn.f(M + "Add_IntInt", A=a, B=b), terms)  # noqa: E731
+        times = lambda name, n: fn.f(M + "Multiply_IntInt", A=fn.lget(name), B=n)  # noqa: E731
+        fn.cur, alone = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=fn.lget("Build"), B=0))
+        fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Packed"), Key="k", Value=total(fn.lget("Build"), times("Neck", 9), times("Grey", 81), 100))
+        built = fn.cur
+        fn.cur = alone
+        fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Packed"), Key="a", Value=total(fn.lget("Neck"), times("Grey", 9), 100))
+        rejoin(built, fn.cur, short)
+
     for group in (*SLIDER_GROUPS, "gx", "iv"):
-        found = [fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key=k) for k in group]
+        if group == "iv":
+            pack_grey()
+        found = [fn.call(MAP + "Map_Find", TargetMap=fn.lget("Packed"), Key=k) for k in group]
         fn.cur, missing = fn.branch(fn.all(*(present(k, f) for k, f in zip(group, found))))
         a, b, *rest = [out(f, "Value") for f in found]
         if group in SLIDER_GROUPS:
@@ -577,11 +637,7 @@ def encode_look(bp):
         fn.exec_call(MAP + "Map_Add", TargetMap=fn.lget("Packed"), Key=group[0], Value=fn.f(M + "Add_IntInt", A=v, B=100))
         for key in group[1:]:
             fn.exec_call(MAP + "Map_Remove", TargetMap=fn.lget("Packed"), Key=key)
-        join_at = fn.place(fn.g.add_branch_node())
-        fn.wire(join_at, {"Condition": True})
-        link(fn.cur, BP.find_execute_pin(join_at))
-        link(missing, BP.find_execute_pin(join_at))
-        fn.cur = out(join_at, "then")
+        rejoin(fn.cur, missing)
     finish(write_ext(fn.lget("Packed")), fresh=True)
 
 
@@ -641,7 +697,7 @@ def join(fn, pins, path, **ins):
 def set_field(bp, ndigits):
     """#2670 SetField(Name, Value): write one field of the table into the digits or its tag (avatar-looks.mjs setField).
     A tag back at its value when absent (TagBase) is dropped, as the web's encoder drops it; a one-field tag whose field
-    has no value when absent (-1: body build, brows) is dropped for a negative value."""
+    has no value when absent (-1: body build) is dropped for a negative value."""
     fn = Fn(bp, "SetField", [("Name", STRING), ("Value", INT)])
     name, value = fn.params["Name"], fn.params["Value"]
     fn.local("D", STRING)
@@ -726,7 +782,7 @@ def choice_value(bp):
 
 
 # #3401: the mirror controls in src/olofname.js fixedLookFields, in the order of avatar-looks.json.
-FIXED_CHOICES = ("gender", "age", "skin", "style", "hairLength", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
+FIXED_CHOICES = ("gender", "age", "skin", "style", "hairLength", "grey", "hair", "facial", "brows", "eyes", "eyeSize", "eyeShape",
                  "face", "headWidth", "headLength", "jaw", "noseSize", "noseWidth", "noseForm", "ears", "browThick", "browY",
                  "lipstick", "eyeMakeup", "blush", "freckles", "marks", "blotch", "skinSeed")
 
@@ -1488,8 +1544,10 @@ def shape_look(bp):
                  Value=fn.f(M + "MakeColor", R=value["eyeSize"], G=fn.f(M + "Multiply_DoubleDouble", A=value["eyeSize"], B=value["eyeShape"]), B=1.0, A=0.0))
     a = field("age")
     steps = fn.f(M + "Divide_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("AgeTable")), B=6)
-    a_s = fn.f(M + "SelectInt", A=a, B=0, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=a, B=0), fn.f(M + "Less_IntInt", A=a, B=steps)))
-    row = lambda i: get_at(fn, fn.get("AgeTable"), fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=a_s, B=6), B=i))  # noqa: E731
+    known = lambda v: fn.f(M + "SelectInt", A=v, B=0, bPickA=fn.all(fn.f(M + "GreaterEqual_IntInt", A=v, B=0), fn.f(M + "Less_IntInt", A=v, B=steps)))  # noqa: E731
+    a_s, g_s = known(a), known(field("grey"))
+    # #3469: the folds, the matte skin and the bags follow the age, the grey, white and temple hair its own step (greyStepOf)
+    row = lambda i: get_at(fn, fn.get("AgeTable"), fn.f(M + "Add_IntInt", A=fn.f(M + "Multiply_IntInt", A=g_s if i in (1, 4, 5) else a_s, B=6), B=i))  # noqa: E731
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="AgeA",
                  Value=fn.f(M + "MakeColor", R=row(0), G=row(1), B=row(2), A=0.0))
     fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=fn.get("Mat"), ParameterName="AgeB",
@@ -1503,7 +1561,7 @@ def shape_look(bp):
                       B=fn.f(M + "Multiply_IntInt", A=field("skinSeed"), B=37)))
     seed = fn.f(M + "Fraction", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Conv_IntToDouble", InInt=mix), B=0.618034))
     fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.get("Mat"), ParameterName="AgeSeed",
-                 Value=fn.f(M + "SelectFloat", A=seed, B=0.0, bPickA=fn.f(M + "Greater_IntInt", A=a_s, B=0)))
+                 Value=fn.f(M + "SelectFloat", A=seed, B=0.0, bPickA=fn.f(M + "Greater_IntInt", A=fn.f(M + "Max", A=a_s, B=g_s), B=0)))
     # #3399. The 12 web templates are mixed along three axes. The base is
     # already in the mesh, so the exporter writes deltas for 1 through 11.
     fn.exec_call("SkeletalMeshComponent:SetMorphTarget", self_=fig, MorphTargetName="olof_specs",
@@ -2560,7 +2618,7 @@ def editor_controls(wbp, data):
                     words = fn.f(S + "Concat_StrStr", A=fn.f(S + "Conv_IntToString", InInt=value), B=" cm")
                     fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "Summary_height"),
                                  InText=fn.f("KismetTextLibrary:Conv_StringToText", InString=words))
-                elif key in ("age", "bodyBuild"):
+                elif key in ("age", "bodyBuild", "grey"):
                     words = get_at(fn, fn.get("Names_" + key), value)
                     fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "Summary_" + key),
                                  InText=fn.f("KismetTextLibrary:Conv_StringToText", InString=words))
@@ -2726,7 +2784,7 @@ def build_menu(data):
     restricted = {"ChoiceKeys": STRINGS, "ChoiceStart": INTS, "ChoiceCount": INTS}
     menu_choices = [c for c in data["choices"] if c["key"] != "face"]
     faces = [v["name"] for c in data["choices"] if c["key"] == "face" for v in c["values"]] + ["Olof"]
-    variables(wbp, {"Names_age": STRINGS, "Names_bodyBuild": STRINGS, "CurrentFace": INT, **{"All" + key: kind for key, kind in restricted.items()},
+    variables(wbp, {"Names_age": STRINGS, "Names_bodyBuild": STRINGS, "Names_grey": STRINGS, "CurrentFace": INT, **{"All" + key: kind for key, kind in restricted.items()},
                     "OlofCode": STRING, **{"Free" + key: kind for key, kind in restricted.items()}, "History": STRINGS,
                     "Shown": STRING, "DefaultCode": STRING, "Dragging": BOOL, "Recorded": BOOL, "Restoring": BOOL,
                     "Syncing": BOOL, "ShowCode": BOOL, "Tab": INT, "View": STRING, "ManualView": BOOL, "FocusKey": STRING,
@@ -2909,7 +2967,7 @@ def build_menu(data):
     default = u.get_default_object(wbp.generated_class())
     groups = data["editor"]["categories"]
     for choice in menu_choices:
-        if choice["key"] in ("bodyBuild", "age"):
+        if choice["key"] in ("bodyBuild", "age", "grey"):
             default.set_editor_property("Names_" + choice["key"], [v["name"] for v in choice["values"]])
     default.set_editor_property("TabViews", [data["editor"]["tabs"][g["key"]] for g in groups])
     default.set_editor_property("View", "body")

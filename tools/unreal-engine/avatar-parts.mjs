@@ -439,7 +439,8 @@ const shapeTable = {
     // frame; swing = smooth(hip, atan2(dz, -dy)), spread = smooth(spread, outward x / length)) and the morphs' weights (SKIRT_MORPHS)
     skirt: { hip: C.AVATAR_CLOTH.hip, spread: C.AVATAR_CLOTH.spread, sag: [C.AVATAR_SKIRT.sag.from, C.AVATAR_SKIRT.sag.to], backBoost: C.AVATAR_SKIRT.drape.backBoost,
       morphs: SKIRT_MORPHS, checked: skirtChecked } },
-  // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams); the shader's constants are config.js AVATAR_AGE
+  // per step: fold, grey, matte, bag, white, temple (src/avatarage.js ageParams; #3469: fold, matte and bag by the age's step, grey,
+  // white and temple by the grey hair's); the shader's constants are config.js AVATAR_AGE
   age: Array.from({ length: C.AVATAR_AGE.steps }, (_, k) => { const a = AGE.ageParams(k, k); return [a.fold, a.grey, a.matte, a.bag, a.white, a.temple].map(r6); }),
   ageLook: { cell: C.AVATAR_AGE.cell, stretch: C.AVATAR_AGE.stretch, temple: C.AVATAR_AGE.temple, tone: C.AVATAR_AGE.tone, warm: C.AVATAR_AGE.warm,
     strength: C.AVATAR_AGE.strength, brow: C.AVATAR_AGE.brow, mouth: C.AVATAR_AGE.mouth, bag: C.AVATAR_AGE.bag, bagTint: C.AVATAR_AGE.bagTint, bagK: C.AVATAR_AGE.bagK,
@@ -759,7 +760,7 @@ function paletteOf(lk) {
 }
 /** #2348: what the web's own helpers give a look: every shape morph's weight (avatarBuildStep, avatarShape) and age's values. */
 function shapeOf(lk, buildKnown) { // (without a chosen build or the wire's d the web takes the player's seed: no build_* answer)
-  const k = C.avatarBuildStep(lk), g = gainOf(k), female = BUILD.isFemaleLook(lk), h = C.avatarShape('hairLength', lk.hairLength), a = AGE.ageParams(C.ageStepOf(lk), C.ageStepOf(lk)); // (#3469: Unreal still greys by age)
+  const k = C.avatarBuildStep(lk), g = gainOf(k), female = BUILD.isFemaleLook(lk), h = C.avatarShape('hairLength', lk.hairLength), a = AGE.ageParams(C.ageStepOf(lk), C.greyStepOf(lk));
   const morphs = {};
   for (const key of ['f', 'm']) {
     const on = (key === 'f') === female;

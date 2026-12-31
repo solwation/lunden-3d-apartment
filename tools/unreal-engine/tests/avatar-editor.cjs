@@ -28,7 +28,7 @@ const root = path.resolve(__dirname, '../../..');
       const { setupAvatarCustomizer } = await import('/src/customizer.js');
       setupAvatarCustomizer({});
       const { AVATAR_EDITOR } = await import('/src/config.js');
-      const ids = { 'avatar-height': 'height', 'avatar-build': 'bodyBuild', 'avatar-age': 'age', 'avatar-skin-seed': 'skinSeed', 'avatar-faces': 'face' };
+      const ids = { 'avatar-height': 'height', 'avatar-build': 'bodyBuild', 'avatar-age': 'age', 'avatar-grey': 'grey', 'avatar-skin-seed': 'skinSeed', 'avatar-faces': 'face' };
       const categories = [...dialog.querySelectorAll('[data-category]')].map(tab => {
         const key = tab.dataset.category, fields = new Map();
         const panel = document.getElementById(tab.getAttribute('aria-controls'));
@@ -57,7 +57,7 @@ const root = path.resolve(__dirname, '../../..');
     assert.deepEqual(config, web.config);
     assert.deepEqual(categories.map(({ key, title, fields }) => ({ key, title,
       fields: fields.map(({ title, heading, when, view, ...field }) => {
-        if (['buttons', 'colors', 'select'].includes(field.kind)) field.values = choices.find(c => c.key === field.key).values.map(v => v.value);
+        if (['buttons', 'colors', 'select'].includes(field.kind)) field.values = choices.find(c => c.key === field.key).values.map(v => field.key === 'brows' && v.value === 9 ? -1 : v.value); // (#3469: 9 is the code's "like the hair", the page's button -1)
         return field;
       }),
     })), web.categories);

@@ -61,7 +61,7 @@ def tree(wbp, data, fresh=True):
         if spec.get("heading"):
             ui.text(group, spec["heading"], 23, INK, "bold", pad=(0, 12, 0, 4))
         header = ui.row(group)
-        summary = key in ("height", "bodyBuild", "age")
+        summary = key in ("height", "bodyBuild", "age", "grey")
         ui.text(header, spec["title"], 21, INK, "semibold", pad=(0, 4, 2, 4), v=m.CENTER_V,
                 fill=.60 if kind == "slider" and not summary else 1)
         if summary:
