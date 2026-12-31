@@ -9911,6 +9911,13 @@ export const SCREEN_SHARE = { hz: 4, lowMemoryHz: 2, keyMs: 2000, staleMs: 4000,
 // `wall` clear of the mesh, `doorway` free inside the door, `height` of the heap, `sink` how far a thing settles into those under it,
 // drawn within `near`; `triangles` at most for one piece and for the whole heap (simplified to it).
 export const STORAGE_PILE = { wall: 0.12, doorway: 1.05, height: 2.05, tilt: [0.12, 0.5], sink: 0.18, near: 16, triangles: { computer: [6000, 200000], phone: [2000, 70000] } };
+// #3474: riding into a wall (src/ridecrash.js), every value a game *guess*. `speed` m/s straight into the wall from which it is a crash (a bicycle
+// or e-scooter at full ordinary speed head-on or steeply; 14 km/h), found with a `fan` (rad) of directions open for `probe` m; `lives` it costs.
+// `fall` s of falling, shown at `slow` × for the rider, `hop` m thrown up, `lie` s lying, `rise` s getting up; `topple` rad and `lift` m as AVATAR_KNOCK.
+// `land`: where the feet and the body may end up beside the bicycle (m, rad); `view`: the camera's distance, height, aim and preferred directions.
+export const RIDE_CRASH = { speed: 4, probe: .6, fan: Math.PI / 24, lives: 1, fall: .9, slow: .32, hop: .45, lie: 2, rise: 1.3, topple: 1.5, lift: .16, rest: 2,
+  land: { back: [.3, 0, .7], side: [.9, 1.2, 1.5], turn: [0, .4, -.4, .9, -.9, 1.57, -1.57], body: [.6, 1.2, 1.75], level: .2 },
+  view: { back: 3.6, up: 1.55, look: .45, ease: .35, out: .5, fan: [2.4, -2.4, 1.7, -1.7, 3.1, 1, -1, .3] } };
 // #3477: one account per player name (src/account.js, cloudflare/accounts.js). ms, metres (*guess*): the start waits at most `timeout` for
 // the account (a request is given up after `abort`); the place is written at most every `every` and after `move` metres; `refresh`: how often the others' points are read.
 export const ACCOUNT = { timeout: 4000, abort: 20_000, every: 60_000, refresh: 300_000, move: 1.5, tick: 5000 };

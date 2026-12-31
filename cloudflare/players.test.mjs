@@ -478,6 +478,17 @@ test('public lives: observers, late join, forged state, hibernation and death re
 });
 
 
+test('#3474: riding into a wall costs one life, the lying figure is passed on, the last life is a death', async () => {
+  const env = setup(), a = await connect(env, 'A'), b = await connect(env, 'B');
+  a.send({ p: [0, 0, 0], r: 0, cr: 1.234 }); await settle(env); assert.equal(b.states().at(-1).cr, 1.23);
+  a.send({ t: 'fall', id: 1, crash: true, drop: 99, gap: 99 }); await settle(env);
+  assert.deepEqual(a.got.find((m) => m.t === 'fall'), { t: 'fall', id: 1, l: COMBAT.lives - 1, dead: false });
+  assert.equal(b.states().at(-1).l, COMBAT.lives - 1);
+  now += 1000; a.send({ p: [0, 0, 0], r: 0, cr: 'x' }); await settle(env); assert.equal('cr' in b.states().at(-1), false);
+  for (let i = 2; i <= COMBAT.lives; i++) { now += 1000; a.send({ t: 'fall', id: i, crash: true }); await settle(env); }
+  assert.deepEqual(a.got.filter((m) => m.t === 'fall').at(-1), { t: 'fall', id: COMBAT.lives, l: 0, dead: true });
+  assert.equal(a.got.filter((m) => m.t === 'life').at(-1).l, COMBAT.lives);
+});
 test('shared life: own welcome, unarmed half/fatal falls and weapon-state/forgery invariants', async () => {
   const env = setup(), a = await connect(env, 'A'), b = await connect(env, 'B');
   assert.equal(a.got[0].l, COMBAT.lives);

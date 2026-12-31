@@ -1,3 +1,5 @@
+import { RIDE_CRASH } from './config.js';
+import { landing, wallSpeed } from './ridecrash.js';
 import * as THREE from 'three';
 import { bicycleSpeed, bicycleTakeoff } from './bikemotion.js';
 import { basketFloor, basketCollide } from './balloongeo.js';
@@ -668,6 +670,23 @@ export class Player {
     restoreBicycleHand(); return true;
   }
 
+  /** #3474: blocked at `speed` m/s along `yaw`: a crash when it is a wall (a kerb, stairs, a slope or the edge of the map is not) and fast
+   * enough straight into it. Puts the rider's feet beside the bicycle, which stays; onCrash gets { from, lie, yaw }. */
+  bikeCrash(speed, yaw) {
+    const r = this.riding, now = performance.now();
+    if (!r || !this.onCrash || r.airborne || this.fall || !(speed >= RIDE_CRASH.speed) || now < (this.crashFree ?? 0) || atEdge(this.pos.x, this.pos.z, WALK.bikeEdge)) return false;
+    const from = this.pos.clone(), q = from.clone(), dx = Math.cos(yaw), dz = -Math.sin(yaw), C = BICYCLE;
+    const open = (x, z) => this.bikeClear(q.set(x, from.y, z), C.radius);
+    if (wallSpeed(speed, from.x + dx * C.front, from.z + dz * C.front, yaw, open) < RIDE_CRASH.speed) return false;
+    const spot = landing(from.x, from.z, yaw, (x, z) => { const y = this.groundAt(x, z, from.y); return Number.isFinite(y) && Math.abs(y - from.y) <= RIDE_CRASH.land.level && this.bikeClear(q.set(x, y, z)) ? y : null; });
+    if (!spot) return false;
+    const bike = r.bike; bike.ridden = false; bike.pick.visible = true; this.riding = null;
+    this.pos.set(spot.x, spot.y, spot.z); this.vy = 0; this.fall = null; this.keys.clear(); this.analog.x = this.analog.y = 0;
+    this.eyeY = spot.y + PLAYER.eye;
+    if (bike.restoreOnDismount) bike.restore();
+    restoreBicycleHand(); this.onCrash({ from, lie: spot.lie, yaw, speed }); return true;
+  }
+
   bikePose() {
     const r = this.riding, b = r.bike, pitch = r.pitch ?? 0, back = b.cameraBack ?? BICYCLE.cameraBack;
     const ride = r.ride ??= newBikeRide();
@@ -726,6 +745,7 @@ export class Player {
       if(!fits(p,yaw,support)) {
         // A blocked forward move must not swallow the steering (#1178): try the turn on the spot,
         // and keep the old heading only when the turn itself would hit something.
+        if(travel>0&&this.bikeCrash(r.speed||oldSpeed,yaw))return; // #3474
         p=this.pos.clone(); r.speed=0; r.groundVy=0;
         const turned=yaw!==r.yaw&&travel!==0?this.bikeSupport(p,yaw):null;
         if(turned&&fits(p,yaw,turned))support=turned;else {yaw=r.yaw;support=previous;}

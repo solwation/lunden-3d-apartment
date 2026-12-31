@@ -1,6 +1,7 @@
 import { ballSegments, ballPlayerContact } from './ballflight.js';
 import * as THREE from 'three';
 import { fallDamage } from './falldamage.js';
+import { RIDE_CRASH } from './config.js';
 import { recordPlayerKill, awardPvpRange } from './stats.js';
 import { HitMarker } from './hitmarker.js';
 import { COMBAT as C, TOYS, BASKET, pvpHitPoints, PVP_HEAD_BOXES as HB, rifleBoxHeadContact, playerBodyContact, playerBodySegment, splitAvatarCode } from './config.js';
@@ -491,6 +492,18 @@ export class Combat {
     this.recoveryClock(now);
     if (result.dead) this.deaths++;
     return result; // no PvP hurt penalty or immediate onDie; #869 handles actual fatal landing wake
+  }
+
+  /** #3474: ridden into a wall: RIDE_CRASH.lives, asked of the room like a fall (or the same offline life holder). */
+  async crash(now = Date.now()) {
+    this.recoverOffline(now);
+    const result = this.ghosts.connected ? await this.ghosts.crash()
+      : { l: Math.max(0, this.lives - RIDE_CRASH.lives), dead: this.lives <= RIDE_CRASH.lives };
+    if (!result || !Number.isSafeInteger(result.l) || typeof result.dead !== 'boolean') return null;
+    this.life(result.dead ? this.maxLives : result.l);
+    this.recoveryClock(now);
+    if (result.dead) this.deaths++;
+    return result;
   }
 
   /** Consume a whole food portion (bread, sandwich, fried egg, fruit, fish finger, chicken piece, fries) or beer (can, bottle, lounge) to restore +1 life (#1004, #1005, #1006). */

@@ -5,6 +5,7 @@ import {RoofPicnic} from './roofpicnic.js';
 import { BouleClient } from './bouleclient.js';
 
 import {Football} from './football.js';
+import { RIDE_CRASH } from './config.js';
 import {FOOTBALL, ACCOUNT} from './config.js';
 import {recordFootball} from './stats.js';
 import { OUTDOOR, WALK } from './config.js';
@@ -78,6 +79,7 @@ import { Watering } from './watering.js';
 import { TableSetting } from './tablesetting.js';
 import { BedCare } from './bedcare.js';
 import { HallCare } from './hallcare.js';
+import { CrashClock, crashView } from './ridecrash.js';
 import { Rearrange } from './rearrange.js';
 import { StorageView } from './storageview.js';
 import { StoragePile } from './storagepile.js';
@@ -2497,6 +2499,10 @@ function updateBicycleControls() {
 
 function updateFocus() {
   remoteSeekControls.hidden=true;
+  if (crash.active) { // #3474: nothing to use on the way down
+    focused = null; focusPoint = null; showChoices(null, null); placeGhost.visible = itemGhost.visible = false;
+    actionBtn.hidden = powerBtn.hidden = turnBtn.hidden = standBtn.hidden = promptEl.hidden = true; interactionOutline.update(null); return;
+  }
   if (slideRide.active) {
     focused=null;focusPoint=null;showChoices(null,null);placeGhost.visible=itemGhost.visible=false;
     powerBtn.hidden=turnBtn.hidden=true;actionBtn.hidden=!touch.enabled;actionBtn.textContent='Avbryt åket';
@@ -3384,13 +3390,14 @@ const weaponIs = { saber: (h) => h === saber, nerf: (h) => toys.blasters.include
 const weaponKey = () => { if (player.riding) return ''; const h = heldItem(); return COMBAT.weapons.find((k) => weaponIs[k]?.(h)) ?? ''; };
 const gymPumpState = pumpSampler(() => stats.gymPump);
 const smoothStep = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+const crash = { active: false, clock: null, dead: null, view: null }; // #3474 (player.onCrash below)
 let reactionCam = { active: false, start: 0, camFrom: null, camTo: null, kind: -1 };
 const ghosts = new Ghosts({ scene, camera, month: day.month, url: cloud.url, name: () => leaderboard.name, active: () => overlay.hidden, weapon: weaponKey,
   ground: (x, z, y) => player.groundAt(x, z, y), // #2010: the contact shadows rest on the real ground (stairs, grass, floors)
   seatFloor: (x, z, y) => car.cabinFloorAt(x, z, y), // #2158: a seated figure's feet on our car's cabin floor (the walkable ground does not know it)
   // #1943: a figure whose feet are under the river's surface swims (the bed is far below every other walkable level, so the cheap height test rejects everyone else)
   swim: (p) => { if (p.y > SITE.bridges.waterY + 1 || p.y >= waterYAt(p.x, p.z) - WALK.waterDepth || !swimWater(p.x, p.z)) return null; const c = riverCurrent(riverAt(p.x, p.z)); return { water: waterYAt(p.x, p.z), cx: c.x, cz: c.z }; },
-  state: () => ({ bp: gymPumpState(), p: [player.pos.x, player.pos.y, player.pos.z], r: reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.yaw : camera.rotation.y, look: [0, reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.pitch : camera.rotation.x], c: player.crouched || !!player.swim?.dive /* #1944: crouched in the water = diving */, dn: playroom.music.danceCode ?? 0, sp: suit.worn, bk: player.riding && !player.riding.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null, sc: player.riding?.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null /* #2229 / #2235: the e-scooter's heading (as bk): the mirror stands the figure on the deck, peers draw the scooter */, jp: jetpack.worn ? (jetpack.k > 0.3 && player.outdoors ? 2 : 1) : 0, am: player.climb ? 3 : player.swing ? 2 : player.flying || player.fling ? 1 : 0, hi: player.riding ? '' : heldCategory(heldItem()), cat: heldCatState(miele, cat), cq: playroom.inside ? playroom.billiards.cueState : null, fb: fishing.wire, ...restState(rest, ghosts.avatarCode, ghosts.me) }) });
+  state: () => ({ bp: gymPumpState(), p: [player.pos.x, player.pos.y, player.pos.z], r: crash.active ? crash.yaw : reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.yaw : camera.rotation.y, cr: crash.active && crash.clock.up < 0 ? crash.lie : null /* #3474 */, look: [0, crash.active ? 0 : reactionCam.active && reactionCam.camFrom ? reactionCam.camFrom.pitch : camera.rotation.x], c: player.crouched || !!player.swim?.dive /* #1944: crouched in the water = diving */, dn: playroom.music.danceCode ?? 0, sp: suit.worn, bk: player.riding && !player.riding.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null, sc: player.riding?.bike.isScooter ? Math.atan2(-Math.cos(player.riding.yaw), Math.sin(player.riding.yaw)) : null /* #2229 / #2235: the e-scooter's heading (as bk): the mirror stands the figure on the deck, peers draw the scooter */, jp: jetpack.worn ? (jetpack.k > 0.3 && player.outdoors ? 2 : 1) : 0, am: player.climb ? 3 : player.swing ? 2 : player.flying || player.fling ? 1 : 0, hi: player.riding ? '' : heldCategory(heldItem()), cat: heldCatState(miele, cat), cq: playroom.inside ? playroom.billiards.cueState : null, fb: fishing.wire, ...restState(rest, ghosts.avatarCode, ghosts.me) }) });
 // #2017: the avatars' light follows the local light level: the zone a figure stands in (src/avatarlight.js; no light, no extra draw call)
 ghosts.light.lights = { hemi, ambient, fill, sun };
 // #2039: the outdoor lamp sets (street.js, courtyard.js) with their strength: the bollards are low and small
@@ -3446,6 +3453,38 @@ const diveAir = new DiveAir({ player, camera, el: document.getElementById('air')
       onWake: () => badge('🫧 Luften tog slut – du lever igen', false) });
     combat.fall(FALL.maxReport, FALL.maxReport).catch(() => {});
   } });
+// #3474: ridden into a wall (src/ridecrash.js): thrown off, down in the own slow motion and third person, a few seconds on the ground, up again.
+const calmMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+player.onCrash = ({ from, lie, yaw }) => {
+  const p = player.pos, open = (x, z) => player.bikeClear(new THREE.Vector3(x, p.y, z), 0.2);
+  stopReactionCam(false);
+  const clock = new CrashClock({ calm: !!calmMotion?.matches }), at = crashView(p.x, p.z, yaw, open);
+  Object.assign(crash, { active: true, clock, dead: null, yaw: yaw - Math.PI / 2, lie, view: at, start: { pos: camera.position.clone(), yaw: camera.rotation.y, pitch: camera.rotation.x } });
+  const mine = ghosts.selfGhost(); mine.crash({ from: from.toArray(), to: p.toArray(), yaw: crash.yaw, lie, clock }); crash.ghost = mine;
+  sfx.landing(1); sfx.ouch(); player.keys.clear(); player.crashFree = performance.now() + 1e9;
+  combat.crash().catch(() => null).then((r) => { crash.dead = !!r?.dead; if (r && !r.dead) badge('Du körde in i en vägg och förlorade ett liv', false); });
+};
+function crashStep(dt) {
+  const c = crash, V = RIDE_CRASH.view, p = player.pos;
+  player.keys.clear(); player.jumpPress = false;
+  c.clock.update(dt, c.dead ?? c.clock.real < 8); // (down until the room has answered, at most 8 s)
+  if (c.dead && c.clock.age >= RIDE_CRASH.fall + RIDE_CRASH.lie) { // the last life: the ordinary blackout, awake outdoors
+    endCrash(); camera.position.x = p.x; camera.position.z = p.z; camera.rotation.x = 0;
+    fall.hurt(0, true, { html: 'Du körde in i en vägg …<small>du vaknar på en säker plats utomhus</small>', onWake: () => badge('Du lever igen', false) });
+    return;
+  }
+  const back = c.clock.calm ? (c.clock.up > RIDE_CRASH.rise - 0.05 ? 1 : 0) : smoothStep((c.clock.up - (RIDE_CRASH.rise - V.out)) / V.out), into = c.clock.calm ? 1 : smoothStep(c.clock.real / V.ease);
+  const x = c.view.x, z = c.view.z, y = p.y + V.up, look = Math.atan2(-(p.x - x), -(p.z - z)), pitch = Math.atan2(V.look - V.up, Math.hypot(p.x - x, p.z - z));
+  const mix = (k, a, b) => a + (b - a) * k, turn = (k, a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, s = c.start, eye = p.y + PLAYER.eye;
+  camera.position.set(mix(back, mix(into, s.pos.x, x), p.x), mix(back, mix(into, s.pos.y, y), eye), mix(back, mix(into, s.pos.z, z), p.z));
+  camera.rotation.set(mix(back, mix(into, s.pitch, pitch), 0), turn(back, turn(into, s.yaw, look), c.yaw), 0, 'YXZ');
+  player.eyeY = eye;
+  if (c.clock.done) { endCrash(); camera.position.set(p.x, eye, p.z); camera.rotation.set(0, c.yaw, 0, 'YXZ'); }
+}
+function endCrash() {
+  crash.active = false; player.crashFree = performance.now() + RIDE_CRASH.rest * 1000;
+  if (crash.ghost) { crash.ghost.knock = null; crash.ghost.avatar.object.position.set(0, 0, 0); }
+}
 fall.onDamage = async (drop, gap) => {
   try { fall.resolve(await combat.fall(drop, gap)); }
   catch (error) { console.error('Fall damage failed', error); fall.resolve(null); }
@@ -4228,6 +4267,7 @@ function step(dt) {
   if (active() && reading) updateFocus();
   else if (drawing.active) drawing.update(dt); // drawing: the camera over the paper, nothing else moves you
   else if (active() && slideRide.active) { slideRide.update(dt); updateFocus(); }
+  else if (active() && crash.active) { fall.update(dt); crashStep(dt); updateFocus(); } // #3474
   else if (active() && rest.active) { rest.update(dt); updateFocus(); } // sitting / lying: look, no walking
   else if (fall.active) fall.update(dt); // hurt by a fall (#361): no walking until awake outside the door
   else if (active()) {
@@ -4463,9 +4503,9 @@ function frame(raw) {
   if (!warm.blocksView) {
     if (viewDue && (testMode?.wantsFrame() ?? true)) {
       frameDiag.lastShadow = renderer.shadowMap.needsUpdate ? 1 : 0; // #1628: this frame's renderer.info totals include the shadow pass (crash heartbeat `gl3.sf`)
-      const camKids = scooterChaseOn ? camera.children.filter((o) => o.visible) : null; // #2229: the chase view: no first-person hands / held things
+      const camKids = scooterChaseOn || crash.active ? camera.children.filter((o) => o.visible) : null; // #2229: the chase view: no first-person hands / held things
       camKids?.forEach((o) => { o.visible = false; });
-      if (reactionCam.active || scooterChaseOn) ghosts.showSelf(true);
+      if (reactionCam.active || scooterChaseOn || crash.active) ghosts.showSelf(true);
       else ghosts.showRestBody(rest, noSelfBody ? null : { reaction: false, swim: !!player.swim, riding: !!player.riding, flying: player.flying, climbing: !!player.climb, swinging: !!(player.swing || player.fling), falling: fall.active, gym: false });
       try { renderer.render(scene, camera); }
       finally { if (!reactionCam.active) ghosts.showSelf(false); camKids?.forEach((o) => { o.visible = true; }); } // #2080: no stale body in picking/menu/next view
@@ -4823,4 +4863,4 @@ const openPanel = () => !overlay.hidden ? 'menu' : !reading ? (lowMemory && port
   : viewing ? 'poster' : isAvatarCustomizerOpen() ? 'avatar' : cinema.open || computerHub.open || tvMedia.open ? 'video' : 'other';
 crashlog.attach({ renderer, bufferBytes, camera, quality, player, world, sun, scene, mirrorTarget, frameDiag, viewportBinding, panel: openPanel }); // what the crash heartbeat shows (#629)
 // handle for tests/debugging (tools/touchtest.html, tools/perfcount.html)
-window.__app = { idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };
+window.__app = { crash, idleGpu, scooters, screwdriver, scooterFx: { get slow() { return scooterSlow; }, get chase() { return scooterChaseOn; } }, sunDust, roofSteam, curtainWind, valleyVeils, showerMoisture, roomProbe, riverFlora, riverDrift, mussels, diveAir, sharkHunt, picnicSync, roofPicnic, football, sharedFish, ghosts, outdoorGym, ducks, medals, squirrels, outdoorCats, footprints, riverFish, fishing, fishQuest, balloon, billiardCues, cueRack: playroom.cueRack, popcornTubs, santa, santaTV, christmasGifts, colorFrustum, siteInstances, computerHub, tvMedia, phoneFrustum, slideRide, cinema, flare, outdoorSpot, paddock, birds, microwave, carLodState, showFireworks, newYear, sausages, frameRate, fpsDiag: { events: fpsDiagEvents, get active() { return lastFpsActiveState; }, get whyNot() { return lastFpsActiveReason; } }, testMode, visitLights, power, olofDriver, beerCans, frame, hitch, warm, christmas, plantWind, cheats, cheatNote, showCheatNote, beerShelf, hallCare, bedCare, tableSetting, watering, laundry, compass, showOverlay, resumeFromMenu, interactionOutline, eggs, cookStores, vesselBusy, isPhoneDevice, get activeMode() { return activeMode; }, set activeMode(v) { activeMode = v; }, rearrange, showTerminal, quality, adaptResolution, loadingEl, hideLoading, dropoff, dishProg, handWash, click, clickIsE, toiletPaper, lifeStores, placement: { ghost: itemGhost, ring: placeGhost, turn: turnPlacement, target: () => (focused?.kind === 'place' ? focused : null) }, jetpack, suit, toaster, life, combat, choices, runChoice, moveChoice, focus: () => ({ focused, focusPoint, raycaster }), fall, todo, tasks, showTaskNote, coffeeJar, miele, fireworks, nests, lightModes, fruit, resetHome, bump, fries, keepWorld, countEl, airFryer, blinds, blindPanel, showBlind, pingping, breaker, weather, snowCover, snowState, frostCover, greet, ball, hoop, hand, totalScore, leaderboard, turbo, grill, autoReload, smokeAlarm, cloud, detail: () => detail, secret, sillPots, takeDownPoster, throwPoster, showPoster, balls, car, sonos, showSonos, milk, fridge, fish, posters, heldDrawing, takeDrawing, chicken, pan, reloadedEl, things, realNow, timeSync, goToStart, beer, book, showBook, reflectors, updateReflections, target, marks, remote, toggleFurniture, calendar, calPanel, showCalendar, drawing, beginDraw, endDraw, cups, toys, heldItem, stairHeight, stairUnderside, stats, saber, rest, standUp, renderer, scene, player, world, camera, touch, step, showUpdate, cat, useDoor, use, note, showNote, measure, taps, bestiary, bestiaryPhotos, bestiaryImages, bestiaryRegistry:registry, catCards, catCardsLoaded, binderPanel, showBinder, lights, day, windowLight, wallClock, clockPanel, showClock, patio, vacuum, cloth, BREEDS, VARIANTS, avatarCustomizer: { open: openAvatarCustomizer, close: closeAvatarCustomizer, isOpen: isAvatarCustomizerOpen, getLook: () => ghosts.myLook, setLook: setMyLook }, openAvatarCustomizer, closeAvatarCustomizer, isAvatarCustomizerOpen, checkPublishedHtml, prepareUpdateUrl };

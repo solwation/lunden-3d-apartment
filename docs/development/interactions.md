@@ -2900,3 +2900,17 @@ view of what is there. A press on a thing takes it in hand as an ordinary move; 
   vertex-coloured mesh in the cage's material (plus a mesh for each picture), simplified to a triangle budget. Poses follow from the
   piece ids and the order they were put away, so everyone sees the same heap. No targets; it blocks the way one metre inside the door.
 - Check: `node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap]` and `cloudflare/layout.test.mjs`.
+
+## Riding into a wall (#3474)
+
+At RIDE_CRASH.speed (4 m/s) or more *straight into* a wall the rider of a bicycle or an e-scooter is thrown off: the fall in the own slow motion and third
+person, a few seconds on the ground, up again, one life shorter. `src/ridecrash.js` holds the pure parts (the speed into the wall from a fan of open
+directions, the landing place, the pose, the clock, the camera's side); `player.js` `bikeCrash` is asked only where a forward move is blocked, so kerbs,
+stairs, steep ground and the edge of the map never count, and nothing happens in the air or without room for the body. Hedges, cars and doors do count.
+
+- The vehicle stays where it was. Riding again right after is safe for `rest` s.
+- Life: `{ t: 'fall', id, crash: true }` costs RIDE_CRASH.lives in the room (`Combat.crash`; offline the same rule); the last life gives the ordinary
+  blackout with its own text. No points are deducted.
+- Others: the state's `cr` (the heading the body lies along) starts the same fall in their own time, and its end the way up. Old clients ignore it.
+- Reduced motion: no slow motion and no camera sweep.
+- Check: `node --test src/ridecrash.test.mjs`, `node tools/ridecrash3474browser.cjs http://localhost:8137 OUT`.

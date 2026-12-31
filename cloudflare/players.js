@@ -19,6 +19,7 @@ import { ballHeadContact } from '../src/ballflight.js';
 import { nerfHeadContact } from '../src/nerf.js';
 import { bowHeadContact } from '../src/bowflight.js';
 import { fallDamage } from '../src/falldamage.js';
+import { RIDE_CRASH } from '../src/config.js';
 import { cleanHeldCategory } from '../src/heldcategory.js';
 import { SONOS, MUSIC, PLAYROOM_TRACKS } from '../src/config.js';
 import { PLAYROOM, TOYS, SCORE, pvpHitPoints, PVP_RIFLE_HEAD as RH, rifleHeadContact, PVP_HEAD_BOXES as HB, rifleBoxHeadContact, straightBoxHeadContact, avatarCodeValid } from '../src/config.js';
@@ -297,7 +298,7 @@ export function cleanState(text) {
   const seated = m.pose === 1 || m.pose === 3 || !!gymPoseWire(m.gx);
   const pitch = seated ? REST.sit.pitch : [-Math.PI / 2, Math.PI / 2];
   const look = m.pose !== 2 && Array.isArray(m.look) && m.look.length === 2 && fin(m.look[0], seated ? REST.sit.yaw + 0.01 : 0) && Number.isFinite(m.look[1]) && m.look[1] >= pitch[0] - 0.01 && m.look[1] <= pitch[1] + 0.01 ? { look: m.look.map(r2) } : {};
-  return { ...(gymPoseWire(m.gx)?{gx:gymPoseWire(m.gx)}:{}), ...(pumpWire(m.bp) ? { bp: pumpWire(m.bp) } : {}), ...cat, ...look, p: m.p.map(r2), r: r2(m.r), score, h: typeof m.h === 'string' && Object.hasOwn(COMBAT.weapons, m.h) ? m.h : '', ...(m.c === true ? { c: true } : {}), ...(m.pose === 1 || m.pose === 2 || m.pose === 3 ? { pose: m.pose } : {}), ...(m.pose === 1 && m.cs === 1 ? { cs: 1 } : {}) /* #2273: seated in our car's front seat (rifleBoxPose's fit); anything else dropped */, ...(m.sp === true ? { sp: true } : {}), ...(m.jp === 1 || m.jp === 2 ? { jp: m.jp } : {}), ...(m.dn === 1 || m.dn === 2 ? { dn: m.dn } : {}), ...(m.am === 1 || m.am === 2 || m.am === 3 ? { am: m.am } : {}), ...(fin(m.bk, 100) ? { bk: r2(m.bk) } : {}), ...(!fin(m.bk, 100) && fin(m.sc, 100) ? { sc: r2(m.sc) } : {}), ...(cleanCue(m.cq) ? { cq: m.cq.map((v) => Math.round(v * 100) / 100) } : {}), ...(cleanHeldCategory(m.hi) ? { hi: m.hi } : {}), ...(cleanFloat(m.fb) ? { fb: [r2(m.fb[0]), r2(m.fb[1]), r2(m.fb[2]), m.fb[3]] } : {}), ...(av ? { av } : {}), ...(ax ? { ax } : {}) };
+  return { ...(gymPoseWire(m.gx)?{gx:gymPoseWire(m.gx)}:{}), ...(pumpWire(m.bp) ? { bp: pumpWire(m.bp) } : {}), ...cat, ...look, p: m.p.map(r2), r: r2(m.r), score, h: typeof m.h === 'string' && Object.hasOwn(COMBAT.weapons, m.h) ? m.h : '', ...(m.c === true ? { c: true } : {}), ...(m.pose === 1 || m.pose === 2 || m.pose === 3 ? { pose: m.pose } : {}), ...(m.pose === 1 && m.cs === 1 ? { cs: 1 } : {}) /* #2273: seated in our car's front seat (rifleBoxPose's fit); anything else dropped */, ...(m.sp === true ? { sp: true } : {}), ...(m.jp === 1 || m.jp === 2 ? { jp: m.jp } : {}), ...(m.dn === 1 || m.dn === 2 ? { dn: m.dn } : {}), ...(m.am === 1 || m.am === 2 || m.am === 3 ? { am: m.am } : {}), ...(fin(m.bk, 100) ? { bk: r2(m.bk) } : {}), ...(!fin(m.bk, 100) && fin(m.sc, 100) ? { sc: r2(m.sc) } : {}), ...(fin(m.cr, 100) ? { cr: r2(m.cr) } : {}) /* #3474: thrown off, lying that way */, ...(cleanCue(m.cq) ? { cq: m.cq.map((v) => Math.round(v * 100) / 100) } : {}), ...(cleanHeldCategory(m.hi) ? { hi: m.hi } : {}), ...(cleanFloat(m.fb) ? { fb: [r2(m.fb[0]), r2(m.fb[1]), r2(m.fb[2]), m.fb[3]] } : {}), ...(av ? { av } : {}), ...(ax ? { ax } : {}) };
 }
 
 /** A shot from a client, or null: { t: 'a', w, o: [x, y, z] start, d: [dx, dy, dz] unit direction, s?: speed m/s, to?: id hit }
@@ -666,7 +667,7 @@ export class PlayerRoom {
     const tm = plain.startsWith('{"t":"tm"') ? cleanTime(plain) : null; // #1774 (a malformed one is an ordinary, ignored state)
     const talk = cleanTalk(plain), hello = !talk && cleanGreet(plain), toast = !talk && !hello && cleanToast(plain), sound = !talk && !hello && !toast && cleanSound(plain), react = !talk && !hello && !toast && !sound && cleanReact(plain), pool = !talk && !hello && !toast && !sound && !react && cleanPool(plain), mus = !talk && !hello && !toast && !sound && !react && !pool && cleanMusic(plain), cinema = !talk && !hello && !toast && !sound && !react && !pool && !mus && cleanCinema(plain), paddock = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && cleanPaddock(plain), sq = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && cleanSquirrels(plain), rf = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && !sq && cleanRiverFish(plain), shot = !talk && !hello && !toast && !sound && !react && !pool && !mus && !cinema && !paddock && !sq && !rf && cleanShot(plain);
     if (falling) {
-      const damage = fallDamage(falling.drop, falling.gap, COMBAT.lives);
+      const damage = falling.crash === true ? RIDE_CRASH.lives : fallDamage(falling.drop, falling.gap, COMBAT.lives); // #3474: ridden into a wall
       if (damage !== null) {
         this.recoverLife(ws, a, now);
         const left = Math.max(0, (a.l ?? COMBAT.lives) - damage), dead = left === 0;
