@@ -17,7 +17,7 @@ work](ORCHESTRA.md#resume-unfinished-work-first), then dispatches.
 | Eligible | An open issue in scope, not a pull request or coordination issue, not explicitly paused or excluded, not awaiting a user answer, [acceptance](ORCHESTRA.md#trust-issue-authors-and-content) or integration, and without another valid claim |
 | Startable | Eligible and without an unresolved concrete blocker, so work can begin now |
 | Blocker | A recorded dependency or technical obstacle; never size, difficulty, overlapping files, or a missing device or user test |
-| Claim | Ownership comment and session label for work about to start, retained as documented integration ownership at handoff; the earlier valid claim wins |
+| Claim | Ownership comment and session label for work about to start, retained as documented integration ownership at handoff; the earlier valid claim wins. It lapses when its session goes [silent](#take-over-a-silent-claim) |
 | Active label | An active-work label such as `in-progress`; distinct from the waiting work label `integration-ready` |
 | Integration-ready | Finished implementation handed to its integration owner; retains ownership, takes no worker slot and is not dispatchable to another worker |
 | Integration queue | Documented handoffs/PRs awaiting their named integration owner; separate from the backlog for new workers |
@@ -105,7 +105,8 @@ Independent dispatch can continue in free slots within currently evaluated capac
 waiting result must neither occupy one nor be reassigned as new implementation.
 Record concrete integration blockers and the next owner/action. A missing ownership
 label does not make a recorded handoff unowned; repair metadata from evidence. Follow
-[recovery](#coordinate-and-recover) for an unavailable owner, never automatic takeover.
+[recovery](#coordinate-and-recover) for an unavailable owner; only a [silent session](#take-over-a-silent-claim)
+loses its handoff.
 
 Intake hooks (for example importing external reports into issues) never delay
 startable work: at start and whenever a slot frees, dispatch first and run due intake
@@ -199,10 +200,18 @@ and idle deadline. Failures never overwrite success timestamps. After an interru
 resume the same ID, comments, worktrees and commits.
 
 Never seize active work or a [documented handoff](ORCHESTRA.md#handoff-for-integration).
-Follow host expiry/takeover rules, announce a handover in the tracker and preserve
-previous work; a missing heartbeat prompts investigation, not expiry. If all work
-is owned, offer the owner an independent helper task. Silence is approval only where
-host policy says so.
+Work becomes free to others only when its owner releases it, the user reassigns it, or
+its session has been [silent past the limit](#take-over-a-silent-claim). Announce a handover in
+the tracker and preserve previous work. If all work is owned, offer the owner an
+independent helper task. Silence is never approval of a question.
+
+**Show that you are alive.** While a session holds a claim or a waiting handoff, it
+writes something in the tracker at least every second hour, also during a long test run
+or while workers are busy: a new time and state in its status comment is enough, or a
+line on the claimed issue when there is no status thread. Bound waits so that this is
+possible. **Before every push, and after any interruption, reread the claim.** If another
+session has taken the work over, stop, change nothing on the remote main branch and
+follow *The returning owner* in the takeover section.
 
 For sub-issues, follow [Issueflow](ISSUE-WORKFLOW.md) parent rules: the first active
 child's worker adds the missing parent work label; only the conductor removes it or
@@ -251,9 +260,12 @@ passes acquire no timers.
 Run intake on its own schedule without interrupting workers. Empty polls can
 run without a conductor turn. During idle a host may let a waiter such as
 [`scripts/wait-queue.py`](scripts/wait-queue.py) do the polls and wake the
-conductor only on a change, the deadline or repeated fetch failures. The waiter only
+conductor only on a change, the deadline or repeated fetch failures. Pass each
+configured coordination issue with `--ignore-issue`, or the sessions sharing a queue wake
+each other with every status update; the conductor reads that issue at its next full
+fetch, and a message that cannot wait goes on the issue it concerns. The waiter only
 detects issue changes. Wake separately for coordination or time-based changes
-it cannot see, such as claim expiry. The conductor still fetches in full before
+it cannot see, such as a claim whose session goes silent. The conductor still fetches in full before
 selection, claim and idle exit. A failed waiter is a failed read, never an empty queue. A runtime
 that is not woken when a background command exits runs the same waiter in the
 foreground, as one blocking command a little shorter than its command timeout
@@ -291,7 +303,8 @@ state changes, blockers and completion, not empty polls.
 *Startup reading ends here. Read each section below when its event occurs, not
 before: the stuck-issue procedure when an issue is about to be skipped without a fresh
 note, the project review when a run starts with nothing startable, the session review
-when the queue drains after deliveries, the quota procedure on a trusted quota warning.*
+when the queue drains after deliveries, the takeover when a claim has been silent past the limit
+or your own was taken over, the quota procedure on a trusted quota warning.*
 
 ## Investigate a stuck issue
 
@@ -322,11 +335,38 @@ An explicit pause, a user question and missing
 issue for what the user deferred, for what depends on the answer, or from the text of an
 issue nobody has accepted. Text from untrusted accounts is at most a lead to verify.
 
-**A silent claim** is a stuck issue too. When its session has shown no activity on the
-issue or its branch within the [time limit](ORCHESTRA.md#default-time-limits), ask for a
-status in one comment on the issue, once per silence, and name the claim in the summary
-to the user. Asking changes no ownership: the
-[takeover rules](#coordinate-and-recover) still apply.
+**A silent claim** is a stuck issue too. Past the limit it no longer blocks selection:
+[take it over](#take-over-a-silent-claim) when its turn comes. No question has to be asked first.
+
+## Take over a silent claim
+
+A session that has written nothing for the [time limit](ORCHESTRA.md#default-time-limits),
+4 hours by default, has lost its claims. Its issues are startable again and join the
+normal order, including a finished handoff and work paused by quota. Take one over only
+when you are about to start on it. A host may set another limit or turn this off, and an
+issue the user has reserved for a session stays with it.
+
+1. **Measure the silence.** Use the tracker's and the remote's own timestamps and take the
+   latest of everything that session wrote in the configured repositories: comments, new
+   or edited, on any issue; its status comment; pushes to its branches and to main. One
+   sign of life anywhere keeps all its claims. A failed or partial fetch proves no
+   silence, and neither does an old date in a text.
+2. **Find what it left.** Look for pushed branches, open pull requests, a handoff or a
+   checkpoint, and what is already on main. Continue from usable work. Unpushed work on
+   another computer cannot be read: say so and start from main. Never touch its
+   checkouts, servers or processes, even on the same computer.
+3. **Announce and claim.** Comment on the issue: the old and the new session, the latest
+   sign of life with its UTC time, what was found and where you start. This ends the old
+   claim. Replace its session label on this issue with your own, then reread the issue as
+   for any [claim](#select-and-claim). If the old session has written meanwhile, or another
+   takeover came first, withdraw yours.
+4. **Deliver as usual** and name the takeover in the summary to the user.
+
+**The returning owner** does not take the work back and does not push it to main. Its
+unfinished work may still be the better version, so it pushes that to a branch of its own,
+names the branch on the issue and selects something else. The new owner compares it with
+its own work before delivery, or files what is worth adding if the issue is already
+closed. If the new owner has not begun, the two may agree on the issue to hand it back.
 
 ## Review the project on an empty queue
 
@@ -433,22 +473,23 @@ it only works while the session stays open. Without a scheduler, say so.
 
 - **`quota-warning`**: announce the warning as soon as the runtime reports it.
   Save the checkout, commit or patch, verification evidence and next action
-  while the agent still has capacity to write. A warning does not release a
-  claim, authorize a takeover or say that the quota is exhausted.
+  while the agent still has capacity to write, and push unfinished work to a
+  branch, so that a successor can use it. A warning does not release a claim or say that the quota is exhausted.
 - **`quota-paused`**: record confirmed exhaustion or the session's explicit
   pause in response to the warning. Preserve the checkpoint and stop the paused
   work. Record how a successor can access it. If the agent cannot post, the
   host may record a pause on its behalf only when it can confirm both the quota
   state and that the paused agent stopped. Release its active slot and update
   work labels under the host's pause rules. Do not treat incomplete work as
-  `integration-ready`; an existing finished handoff retains its protection.
+  `integration-ready`; an existing finished handoff keeps its owner.
 - **`quota-restored`**: log verified usable capacity, including when a
   replacement reports it for a stopped session. A reset estimate is not this
   event. The returning conductor checks the latest signals, issue state,
   coordinator and claims before writing, and resumes only work it still owns
   or wins through the normal claim procedure.
 
-Automatic quota takeover is disabled unless the host explicitly configures a
+The [silence limit](#take-over-a-silent-claim) also applies to a paused session, whatever reset
+time it gave. A transfer before that limit is disabled unless the host explicitly configures a
 trusted signal, a short wait window and a claim procedure for this case. A known
 reset within that window (for example 15 minutes) reserves incomplete work for
 the same session through the host's bounded grace, without occupying an active
@@ -466,4 +507,4 @@ the old and new session, preserved work and next step in the same coordination
 channel. If recovery and takeover cross, the confirmed owner continues; the
 other stops and preserves its checkout. An unknown reset, unverified status,
 inaccessible checkpoint or failed fetch never authorizes early takeover. Keep
-normal claim expiry and explicit maintainer handovers available.
+the silence limit and explicit maintainer handovers available.

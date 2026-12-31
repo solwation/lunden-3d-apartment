@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.21.0 — 2026-12-31
+
+- COORDINATION.md *Take over a silent claim*: when a session has written nothing for 4
+  hours, another session may take over its claims, finished handoffs and quota-paused work,
+  and says so on the issue. A session that holds a claim writes something at least every
+  second hour and rereads its claim before each push. A returning owner hands its work over
+  on a branch. This replaces the status question after 24 hours and the rule that work
+  never expires by age: a claim had blocked two projects for 15 hours after its computer
+  went quiet. **Consumer hosts:** remove a local rule that forbids takeover, or keep it on
+  purpose; name another limit if 4 hours does not fit (#128).
+
+- `scripts/wait-queue.py --ignore-issue N` (or `owner/name#N`, repeatable): a change in
+  only those issues does not end the wait. Sessions that shared a queue woke each other
+  every time one of them updated its status comment. **Consumer hosts:** a queue session
+  with a coordination issue passes it in the host's wait command (#125).
+
 ## 0.20.0 — 2026-12-31
 
 - ORCHESTRA.md *Decide and keep moving*: the orchestra settles reversible choices and

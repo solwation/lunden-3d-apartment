@@ -32,6 +32,10 @@ two calls is not reported; that never hides startable work.
 
   python3 scripts/wait-queue.py --repo owner/name --max-wait 540 \
       --deadline 2026-12-04T07:56:00+01:00 --since 2026-12-04T07:00:00+01:00
+
+Pass the coordination issue with --ignore-issue: sessions that share a queue keep their
+status comments there, and each update would otherwise wake every other session. A change
+in only ignored issues does not end the wait; with another change they are named too.
 """
 import argparse
 from datetime import datetime, timezone
@@ -85,9 +89,31 @@ def describe(old, new, since):
     return "; ".join(parts)
 
 
+def parse_ignored(values, repos):
+    """{(repo, number)} for values such as 12 or owner/name#12."""
+    ignored = set()
+    for value in values:
+        repo, separator, number = value.rpartition("#")
+        if not number.isdigit():
+            raise ValueError(f"--ignore-issue {value}: expected N or owner/name#N")
+        if not separator:
+            if len(repos) > 1:
+                raise ValueError(f"--ignore-issue {value}: with several --repo, "
+                                 "write owner/name#N")
+            repo = repos[0]
+        if repo not in repos:
+            raise ValueError(f"--ignore-issue {value}: {repo} is not a --repo")
+        ignored.add((repo, int(number)))
+    return ignored
+
+
+def without(items, ignored):
+    return {key: updated for key, updated in items.items() if key not in ignored}
+
+
 def wait(repos, interval, deadline, since=None, max_failures=3,
          fetcher=fetch, sleep=time.sleep, clock=time.time, log=print,
-         max_wait=None):
+         max_wait=None, ignored=frozenset()):
     baseline = None
     failures = 0
     started = clock()
@@ -102,12 +128,13 @@ def wait(repos, interval, deadline, since=None, max_failures=3,
                 return FAILED
         else:
             failures = 0
-            change = describe(current if baseline is None else baseline, current,
-                              since if baseline is None else None)
-            if change:
-                log(f"CHANGE: {change}")
+            old = current if baseline is None else baseline
+            after = since if baseline is None else None
+            if describe(without(old, ignored), without(current, ignored), after):
+                log(f"CHANGE: {describe(old, current, after)}")
                 return CHANGE
-            baseline = current
+            # the first baseline stays: only ignored issues can differ from it
+            baseline = old
         remaining = deadline - clock()
         if remaining <= 0:
             if failures:
@@ -141,9 +168,17 @@ def main(argv=None):
     parser.add_argument("--max-wait", type=float,
                         help="return with exit 5 after this many seconds without a "
                              "change; for a foreground wait under a command timeout")
+    parser.add_argument("--ignore-issue", action="append", default=[],
+                        metavar="N or owner/name#N",
+                        help="coordination issue whose changes alone do not end the "
+                             "wait; repeatable")
     args = parser.parse_args(argv)
+    try:
+        ignored = parse_ignored(args.ignore_issue, args.repo)
+    except ValueError as error:
+        parser.error(str(error))
     return wait(args.repo, args.interval, args.deadline, args.since,
-                args.max_failures, max_wait=args.max_wait)
+                args.max_failures, max_wait=args.max_wait, ignored=ignored)
 
 
 if __name__ == "__main__":

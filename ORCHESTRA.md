@@ -54,8 +54,10 @@ startable.
 
 ## Keep progress observable
 
-Follow host heartbeat and stale-work rules. By default there are none: issue and
-status comments show progress at each state change, and no work expires by age alone.
+Follow host heartbeat and stale-work rules. By default issue and status comments show
+progress at each state change, and at least every second hour while the session holds a
+claim. After 4 silent hours another session may
+[take the work over](COORDINATION.md#take-over-a-silent-claim).
 Reassess and then diagnose when a delivery passes the
 progress [time limits](#default-time-limits) without useful output: inspect hung processes, resume and
 preserve evidence rather than restart, and do not let setup, polish or coordination
@@ -75,7 +77,8 @@ policy can change any of them.
 | Reuse a successful update check | 24 hours | [Check the installed workflow](#check-the-installed-workflow) |
 | Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
 | Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
-| Ask a silent claim for its status | 24 hours without activity | [Investigate a stuck issue](COORDINATION.md#investigate-a-stuck-issue) |
+| Show that a session with a claim is alive | every 2 hours | [Coordinate and recover](COORDINATION.md#coordinate-and-recover) |
+| Take over a silent claim | 4 hours without anything written by its session | [Take over a silent claim](COORDINATION.md#take-over-a-silent-claim) |
 | One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
 | Longest wait the user cannot interrupt, while polling or idle | about 60 seconds; an interruptible wait may last as long as the waiter or the command timeout allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
