@@ -97,9 +97,9 @@ export const ROOM_DIVIDERS = [
 // Name signs on the hall side of the bedroom doors (src/signs.js). Matched to the nearest door.
 export const DOOR_SIGNS = [
   { level: 1, room: 'Sovrum 1', text: 'Sarah & Olof', color: '#fde9d9' },
-  { level: 1, room: 'Sovrum 3', text: 'Livia & Tuva', color: '#e6f3e1' },
-  { level: 1, room: 'Sovrum 2', text: 'Walter & Kian', color: '#dfeefb' },
-  { level: 1, room: 'Sovrum 4', text: 'Tilly', color: '#e2d9f6' },
+  { level: 1, room: 'Sovrum 3', text: 'Livia', color: '#e6f3e1' },
+  { level: 1, room: 'Sovrum 2', text: 'Kian & Tuva', color: '#dfeefb' },
+  { level: 1, room: 'Sovrum 4', text: 'Walter', color: '#e2d9f6' },
 ];
 
 // The name plate on the stairwell side of the front door, centred over the letter box (#595, src/signs.js
