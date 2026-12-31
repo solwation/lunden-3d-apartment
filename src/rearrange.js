@@ -1,4 +1,4 @@
-import { FurnitureGroups, shown, within, physicalBounds } from './furnituregroups.js';
+import { FurnitureGroups, shown, within, physicalBounds, overlaps } from './furnituregroups.js';
 import { playerLocalStorage as localStorage } from './playerprofiles.js';
 import { MATERIAL_VERSION, validMaterialChoice } from './materialcatalog.js';
 import { isPrivateCode, layoutWriteCredential } from './privatecodes.js';
@@ -47,6 +47,7 @@ export class Rearrange extends FurnitureGroups {
 this.belongs = this.homesOnPieces();
     try { localStorage.removeItem(UNLOCK); } catch {} // retire the old persistent unlock
     this.unlocked = false; this.enabled = false; this.saving = false;
+    this.shadows = world.furniture.object.children.find((o) => o.userData.contactShadows);
     this.ray = new THREE.Raycaster(); this.ray.layers.enableAll();
     this.ghost = new THREE.Group(); this.ghost.visible = false; this.ghost.userData.ghost = true; scene.add(this.ghost);
     this.ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
@@ -118,16 +119,14 @@ this.belongs = this.homesOnPieces();
   }
   cancel() {
     if (this.saving) return;
-    if (this.materialEdit) {
-      const { piece, surface } = this.materialEdit;
-      this.applyMaterialSurface(surface, this.state.materials?.[piece.id]?.[surface.id]?.choice ?? 'original');
-      this.materialEdit = null;
-    }
     if (this.selected) {
       for (const p of this.selected.group) { p.object.visible = true; p.lifted?.(false); delete p.object.userData.rugPreviewSupport; }
       if (this.selected.fromStore) this.setAway(this.selected.piece, true); // back to Förrådet
       for (const h of this.selected.loose) h.model.visible = true;
     }
+    const config = this.config ?? this.selected?.config;
+    this.config = null;
+    if (config) this.revertConfig(config);
     this.selected = null; this.ghost.visible = false; this.ghost.clear(); this.valid = false;
     if (this.pending) { const s = this.pending, restore = !!this.pendingRestore; this.pending = null; this.pendingRestore = false; this.apply(s, { restore }); }
   }
@@ -139,14 +138,13 @@ this.belongs = this.homesOnPieces();
   }
   update() {
     this.camera.updateMatrixWorld(); this.ray.setFromCamera({ x: 0, y: 0 }, this.camera); this.ray.far = REARRANGE.reach;
-    if (this.materialEdit) { this.target = { kind: 'rearrange', name: this.materialEdit.piece.name, piece: this.materialEdit.piece, verb: 'material' }; return; }
     if (!this.selected) {
       const roots = this.materialPieces.filter((p) => p.level === this.player.level && shown(p.object) && p.inWorld !== false);
       const hit = this.ray.intersectObjects(roots.map((p) => p.object), true).find((h) => shown(h.object) || (h.object.userData.plantPart && shown(h.object.parent))); // (a pot in a window is drawn by the merged plants)
       const piece = hit && roots.find((p) => within(hit.object, p.object));
       const wall = hit && this.marks.hit(this.ray.ray.origin, hit.point);
       const clear = !wall || wall.point.distanceTo(this.ray.ray.origin) >= hit.distance - 0.08;
-      this.target = piece && clear ? { kind: 'rearrange', name: piece.name, verb: piece.materialOnly ? 'chooseMaterial' : 'flytta', piece } : null;
+      this.target = piece && clear ? { kind: 'rearrange', name: piece.name, verb: piece.materialOnly ? 'konfigurera' : 'flytta', piece } : null;
       return;
     }
     if (this.saving) { this.target = { kind: 'rearrange', blocked: true, blockedText: 'Sparar möbleringen…' }; return; }
@@ -223,19 +221,22 @@ this.belongs = this.homesOnPieces();
   }
   async act(target = this.target) {
     if (!target || target.blocked || this.saving) return false;
-    if (this.materialEdit) return this.confirmMaterial();
-    if (!this.selected) return target.piece?.materialOnly ? this.beginMaterial(target.piece) : this.begin(target.piece);
+    if (!this.selected) return this.begin(target.piece);
     return this.confirm();
   }
+  /** Is there something on a shape that has to be cleared before it changes (the loft bed's desk)? */
+  occupied(piece) {
+    const v = piece.object.userData.variant;
+    return !!v?.occupied?.(v.choice) && (this.looseOn(piece).length > 0 || this.groupFor(piece).length > 1);
+  }
   deskOccupied(piece) {
-    if (!piece.object.userData.variant?.choice.startsWith('loft-')) return false;
-    if (!this.looseOn(piece).length && this.groupFor(piece).length === 1) return false;
+    if (!this.occupied(piece)) return false;
     this.say('Plocka undan från loftsängens skrivbord först.');
     return true;
   }
   async restoreOriginal(piece = this.selected?.piece ?? this.target?.piece) {
     if (!piece || piece.materialOnly || this.saving) return false;
-    if (piece.object.userData.variant?.choice.startsWith('loft-')) {
+    if (piece.object.userData.variant?.occupied?.(piece.object.userData.variant.choice)) {
       this.cancel();
       if (this.deskOccupied(piece)) return false;
     }
@@ -256,37 +257,93 @@ this.belongs = this.homesOnPieces();
     for (const m of extra.materials ?? []) { next.materials ??= {}; next.materials[m.id] = { ...next.materials[m.id], [m.surface]: { choice: m.choice, revision: next.revision } }; }
     return next;
   }
-  beginMaterial(piece, surfaceId) {
-    if (!this.enabled || this.saving || this.busy() || !piece?.object.userData.materialSurfaces?.length) return false;
-    const surfaces = piece.object.userData.materialSurfaces;
-    const surface = surfaceId === undefined ? surfaces[0] : surfaces.find(s => s.id === surfaceId);
-    if (!surface) return false;
-    this.cancel();
-    const accepted = this.state.materials?.[piece.id]?.[surface.id];
-    this.materialEdit = { piece, surface, base: accepted?.revision ?? 0, choice: accepted?.choice ?? 'original' };
+  // --- Konfigurera (#3484): the piece's shape (its `variant`) and the materials of its surfaces are tried on the piece itself,
+  // seen only here, and saved for everyone in one write with the revision of every choice.
+  configurable(piece) { return !!piece && !piece.stored && !!(piece.object.userData.variant?.form || piece.object.userData.materialSurfaces?.length); }
+  savedChoice(piece, surface, state = this.state) { return state.materials?.[piece.id]?.[surface]?.choice ?? 'original'; }
+  beginConfig(piece = this.selected?.piece ?? this.target?.piece) {
+    if (!this.enabled || this.saving || this.busy() || !this.configurable(piece)) return false;
+    this.cancel(); this.scene.updateMatrixWorld(true); // (a piece being moved is hidden behind its preview until then)
+    if (!shown(piece.object)) return false;
+    const variant = piece.object.userData.variant;
+    this.config = { piece, choices: {}, occupied: this.occupied(piece),
+      base: Object.fromEntries([variant?.surface, ...(piece.object.userData.materialSurfaces ?? []).map((s) => s.id)].filter(Boolean).map((id) => [id, this.state.materials?.[piece.id]?.[id]?.revision ?? 0])) };
     return true;
   }
-  previewMaterial(choice) {
-    const edit = this.materialEdit;
-    if (!edit || this.saving || !validMaterialChoice(edit.piece.id, edit.surface.id, choice)) return false;
-    this.applyMaterialSurface(edit.surface, choice); edit.choice = choice; return true;
+  /** What the piece has now: tried, else saved. */
+  configChoice(surface) { return this.config.choices[surface] ?? this.savedChoice(this.config.piece, surface); }
+  /** Try one choice on the piece. */
+  configure(surface, choice) {
+    const edit = this.config;
+    if (!edit || this.saving || !validMaterialChoice(edit.piece.id, surface, choice)) return false;
+    const { variant, materialSurfaces } = edit.piece.object.userData;
+    if (choice === this.savedChoice(edit.piece, surface)) delete edit.choices[surface]; else edit.choices[surface] = choice;
+    if (surface === variant?.surface) this.showConfig(edit);
+    else { const s = materialSurfaces?.find((x) => x.id === surface); if (s) this.applyMaterialSurface(s, choice); }
+    return true;
+  }
+  showConfig(edit) {
+    const { piece } = edit, { variant } = piece.object.userData, choiceOf = (id) => edit.choices[id] ?? this.savedChoice(piece, id);
+    if (variant?.apply(choiceOf(variant.surface))) this.marks.invalidate(piece.object);
+    for (const s of piece.object.userData.materialSurfaces ?? []) if (s.choice !== choiceOf(s.id)) this.applyMaterialSurface(s, choiceOf(s.id)); // (a new shape has new cloth)
+    piece.object.updateMatrixWorld(true);
+  }
+  revertConfig(edit) { if (Object.keys(edit.choices).length) this.showConfig({ ...edit, choices: {} }); }
+  /** Why the tried shape cannot be saved: { text, move } (move: it can be with the piece somewhere else), or null. */
+  configProblem(edit = this.config) {
+    const { piece, choices, occupied } = edit, v = piece.object.userData.variant, name = piece.name;
+    if (!v || choices[v.surface] === undefined) return null;
+    const saved = this.savedChoice(piece, v.surface);
+    if (occupied) return { text: `Plocka undan det som ligger på ${name} först.`, move: false };
+    const blocker = v.obstruction?.(choices[v.surface], saved);
+    if (blocker) return { text: `${blocker.name[0].toUpperCase()}${blocker.name.slice(1)} är i vägen. Flytta ${name} dit den får plats.`, move: true };
+    if (!this.fits(piece, piece.object.userData.footprint)) return { text: `${name[0].toUpperCase()}${name.slice(1)} får inte plats här. Flytta den dit den får plats.`, move: true };
+    return null;
+  }
+  /** What the tried shape comes to stand in: allowed, as when moving, but said. */
+  configNote({ piece, choices } = this.config) {
+    const v = piece.object.userData.variant;
+    if (!v || choices[v.surface] === undefined) return '';
+    const inWay = this.pieces.filter((p) => p !== piece && p.level === piece.level && !p.picture && p.item.type !== 'rug' && shown(p.object) && p.object.userData.footprint?.length
+      && overlaps(piece.object, piece.object.userData.footprint, p.object, p.object.userData.footprint)).map((p) => p.name);
+    return inWay.length ? `Står nu i samma plats som ${new Intl.ListFormat('sv').format(inWay)}. Flytta det ena efteråt.` : '';
+  }
+  configPatch(edit) {
+    const { variant, materialSurfaces } = edit.piece.object.userData, there = new Set([variant?.surface, ...(materialSurfaces ?? []).map((s) => s.id)]);
+    return Object.entries(edit.choices).filter(([surface]) => there.has(surface)).map(([surface, choice]) => ({ id: edit.piece.id, surface, choice, base: edit.base[surface] ?? this.state.materials?.[edit.piece.id]?.[surface]?.revision ?? 0 }));
+  }
+  configSavable() {
+    if (!this.url || this.materialVersion === MATERIAL_VERSION) return true;
+    this.say('Valen kan inte sparas nu. Kontrollera anslutningen och försök igen.'); return false;
+  }
+  async confirmConfig() {
+    const edit = this.config;
+    if (!edit || this.saving) return false;
+    const problem = this.configProblem(edit), materials = this.configPatch(edit), note = this.configNote(edit);
+    if (problem) { this.say(problem.text); return false; }
+    if (!materials.length) { this.cancel(); this.say('Inget ändrades.'); return true; }
+    if (!this.configSavable()) return false;
+    this.saving = true;
+    try {
+      const next = await this.write([], { materials });
+      if (this.url && next.materialVersion !== MATERIAL_VERSION) throw Error('Servern stöder inte valet ännu. Försök igen senare.');
+      this.saving = false; this.pending = null; this.cancel(); this.apply(next); // (put back first: apply() then carries out the whole change)
+      this.say(`Valen för ${edit.piece.name} är sparade ${this.url ? 'och delas med alla' : 'lokalt'}.${note && ' ' + note}`); return true;
+    } catch (e) { this.saving = false; this.cancel(); this.say(e.message || 'Kunde inte spara.'); await this.sync(); return false; }
+  }
+  /** The tried shape does not fit here: move the piece with it, both saved when it is put down. */
+  moveConfigured() {
+    const edit = this.config;
+    if (!edit || this.saving || edit.piece.materialOnly || !this.configSavable()) return false;
+    this.config = null;
+    if (!this.begin(edit.piece)) { this.config = edit; this.cancel(); return false; }
+    this.selected.config = edit; this.say(`Sikta där ${edit.piece.name} ska stå och placera.`); return true;
   }
   applyMaterialSurface(surface, choice) {
     const support = surface.affectsSupport ? this.snapshotRugSupport() : null;
     surface.apply(choice);
     const changes = this.reconcileRugSupport(support);
     if (changes.length) { if (this.overlay) this.overlay.recompute(); else this.refresh(); this.changed?.(changes); }
-  }
-  async confirmMaterial() {
-    const edit = this.materialEdit;
-    if (!edit || this.saving) return false;
-    if (!this.url || this.materialVersion !== MATERIAL_VERSION) { this.say('Materialbiblioteket kan inte sparas nu. Kontrollera anslutningen och försök igen.'); return false; }
-    this.saving = true;
-    try {
-      const next = await this.write([], { materials: [{ id: edit.piece.id, surface: edit.surface.id, choice: edit.choice, base: edit.base }] });
-      if (next.materialVersion !== MATERIAL_VERSION) throw Error('Servern stöder inte materialval ännu. Försök igen senare.');
-      this.saving = false; this.cancel(); this.pending = null; this.apply(next); this.say('Materialet är sparat och delas med alla.'); return true;
-    } catch (e) { this.saving = false; this.cancel(); this.say(e.message); await this.sync(); return false; }
   }
   async restoreAll(expectedRevision = this.state.revision) {
     if (!this.enabled || this.saving || this.busy()) return false;
@@ -322,26 +379,13 @@ this.belongs = this.homesOnPieces();
       return !walls.some((wall) => inPoly(poly, wall[0], wall[1]) || poly.some((p,i) => crosses(...p, ...poly[(i+1)%4], wall)));
     });
   }
-  /** #1569: switch the piece's shape where it stands (Olof's desk: straight ↔ corner), saved like a material choice. */
-  async toggleVariant(piece = this.selected?.piece ?? this.target?.piece, choice) {
-    const v = piece?.object.userData.variant;
-    if (!this.enabled || this.saving || this.busy() || !v) return false;
-    this.cancel(); this.scene.updateMatrixWorld(true); // (a piece being moved is hidden behind its preview until then)
-    if (!shown(piece.object)) return false;
-    const next = choice ?? v.next?.() ?? (v.choice === 'corner' ? 'original' : 'corner');
-    if (!validMaterialChoice(piece.id, v.surface, next) || next === v.choice) return false;
-    if (this.deskOccupied(piece)) return false;
-    const blocker = v.obstruction?.(next);
-    if (blocker) { this.say(`Flytta ${blocker.name} eller sängen först så att loftsängen får plats.`); return false; }
-    if (!this.fits(piece, v.footprintFor(next))) { this.say('Möbeln får inte plats här. Flytta den först.'); return false; }
-    if (this.url && this.materialVersion !== MATERIAL_VERSION) { this.say('Möbeln kan inte ändras nu. Kontrollera anslutningen och försök igen.'); return false; }
-    this.saving = true;
-    try {
-      const state = await this.write([], { materials: [this.variantPatch(piece, next)] });
-      if (this.url && state.materialVersion !== MATERIAL_VERSION) throw Error('Servern stöder inte möbelvalet ännu. Försök igen senare.');
-      this.saving = false; this.pending = null; this.apply(state);
-      this.say(`Valet för ${piece.name} är sparat ${this.url ? 'och delas med alla' : 'lokalt'}.`); return true;
-    } catch (e) { this.saving = false; this.cancel(); this.say(e.message); await this.sync(); return false; }
+  /** Save another shape for the piece where it stands. */
+  async setShape(piece, choice) {
+    if (!this.beginConfig(piece)) return false;
+    if (!this.configure('variant', choice)) { this.cancel(); return false; }
+    if (await this.confirmConfig()) return true;
+    if (this.config) { const why = this.message; this.cancel(); this.say(why); }
+    return false;
   }
   async confirm(extra = {}) {
     if (!this.selected || !this.valid || this.saving) return false;
@@ -349,6 +393,7 @@ this.belongs = this.homesOnPieces();
     const moves = selection.group.map((p) => ({ id: p.id, base: selection.base[p.id], ...poseOf(p === selection.piece ? this.candidate : delta.clone().multiply(standing(p))) }));
     this.saving = true;
     try {
+      if (selection.config) extra = { ...extra, materials: [...(extra.materials ?? []), ...this.configPatch(selection.config)] };
       const next = await this.write(moves, extra);
       if (selection.piece.holdable?.placed) selection.piece.holdable.placed = false; // put down for the moment: now it stands where it was moved
       this.saving = false; this.pending = null; this.cancel(); this.confirming = true; try { this.apply(next); } finally { this.confirming = false; } this.say(this.url ? 'Möbleringen är sparad och delas med alla.' : 'Möbleringen är sparad lokalt.'); return true;
@@ -518,7 +563,7 @@ this.belongs = this.homesOnPieces();
     state = migrateVeronaLayout(migratePosterLayout(state));
     if (!state || !Number.isInteger(state.revision) || !state.pieces || typeof state.pieces !== 'object') return;
     if (state.revision < this.state.revision) return;
-    if (this.selected || this.materialEdit || this.saving) { this.pending = state; this.pendingRestore = restore || this.pendingRestore; return; }
+    if (this.selected || this.config || this.saving) { this.pending = state; this.pendingRestore = restore || this.pendingRestore; return; }
     const previousRestore = this.restoringWorldItems;
     this.restoringWorldItems = restore;
     try {
@@ -548,7 +593,8 @@ this.belongs = this.homesOnPieces();
     const fresh = (p) => Number.isInteger(state.pieces[p.id]?.revision) && state.pieces[p.id].revision > p.revision;
     const revealed = !!this.overlay && this.pieces.some(fresh) && this.overlay.reveal();
     const materialChanged = this.pieces.some(p => (p.object.userData.materialSurfaces ?? []).some(s => s.choice !== (state.materials?.[p.id]?.[s.id]?.choice ?? 'original')));
-    const support = this.pieces.some(fresh) || materialChanged ? this.snapshotRugSupport() : null;
+    const shapeChanged = this.pieces.some(p => { const v = p.object.userData.variant; return v && v.choice !== this.savedChoice(p, v.surface, state); });
+    const support = this.pieces.some(fresh) || materialChanged || shapeChanged ? this.snapshotRugSupport() : null;
     const changes = [];
     for (const p of this.pieces) {
       const next = state.pieces[p.id];
@@ -593,8 +639,13 @@ this.belongs = this.homesOnPieces();
     }
     // #1569: a piece's stored shape (missing = its default); its footprint changes, so collision is rebuilt below
     for (const p of this.pieces) {
-      const v = p.object.userData.variant;
-      if (v?.apply(state.materials?.[p.id]?.[v.surface]?.choice ?? 'original')) { this.marks.invalidate(p.object); changes.push({ p, matrix: p.object.matrixWorld.clone(), delta: new M() }); }
+      const v = p.object.userData.variant, choice = v && this.savedChoice(p, v.surface, state), loose = v && v.choice !== choice ? this.looseOn(p) : [];
+      if (!v?.apply(choice)) continue;
+      this.marks.invalidate(p.object); this.shadows?.userData.reshape(p.object, p.object.userData.footprint);
+      p.object.updateMatrixWorld(true);
+      const tops = this.supports(p), falls = loose.filter((h) => !this.closestSupport(h.model, tops)); // (#3484: the chaise is on the other side now)
+      if (falls.length) this.dropLoose(p, falls);
+      changes.push({ p, matrix: p.object.matrixWorld.clone(), delta: new M() });
     }
     // A restored bunk exposes its original linen choices again in this same update.
     for (const p of this.materialPieces) for (const surface of p.object.userData.materialSurfaces ?? []) {

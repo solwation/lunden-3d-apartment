@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/solwation/realism-foundry-3d",
-  "version": "v0.22.17",
-  "commit": "1344534972854aebc8a2192bd570e41c5e567f4f",
+  "version": "v0.22.21",
+  "commit": "1cb3939c57cf6e513a3563ba7366cb0f1c17c4c6",
   "modules": [
     "bottle",
     "hair",
@@ -9,6 +9,7 @@
     "loftBed",
     "mannequin",
     "mug",
+    "sofa",
     "winter"
   ],
   "files": {
@@ -21,7 +22,7 @@
     "finishes.ts": "61d7f5acd12d6e77ef971978665fba54c23610997befa6330369b791d6ab30d9",
     "foot-contact.js": "d5a2fda1646d7ecd0b7a8fd4a0480a34cf4e92c19b4b2a41ff0e36888452023b",
     "glaze.js": "33def556eeb0b3413c50ae6931e1299e5eb955122a6304a2f246795b0fa7febe",
-    "hair.js": "066cc83074cfbf04d184b7e9a34280a0b4782f97079e8f6a17df768dec020ce3",
+    "hair.js": "a54dab7d4c258b35c430c966af9892ad3e846bda431a4b2f58dbcad7b3bc34f6",
     "handle.ts": "cfa391f915b14f4fde875f81e1e07139c20e784ee5357c3bcb423c862c888e1e",
     "human.ts": "b1ae4d8f3d95262e901431e096deaa80806ea7632379f804ae961bb78a05857b",
     "lamp.js": "93a6e06cc0e983db517c02e7fc91d5967ae163975bc87a8c3811250c5a1062c5",
@@ -30,7 +31,9 @@
     "loft-parts.js": "cad2f2ebecbff61213d15c4b8f56ada89b96dacdc62c305ec0b3801f486792c1",
     "materials.js": "2eaa17db6d808ba91acf0f51a91f57d236b3f1e40ade8fe6f3a35e0451615ea9",
     "mug.js": "60c5c334d231fd93c5b56dc30898b9d36342a3aecaa9534e552f9679883fdc58",
-    "patches.js": "2d42d5a2aa23729d0011a306d63e880c17d7e66923bbf7b1d2cc418382792ee0",
+    "patches.js": "e3d4af20ca8e3488a0e458f14f5dfe3600b64b0308a1886b3f87bc22ee4ddb9e",
+    "sofa.js": "ecc77ce59ede35fab2225f4f36a66c64ecfaee4d8ebc00cd61b575ad8591427a",
+    "steps.js": "4c701d20650620a5cc0f462aa10a866f71ba2c3ce8e07305cbdd5b2806a57074",
     "timber.js": "35083a729e5f248b8ba7ddd7a13cf36237f2e969efefe0db5821b4e18a748aaf",
     "winter-tree.js": "7b6302e5d010758807885277e3891caf49f740e27fe491246c11d37c01a575fc",
     "winter.js": "777cf8d4f4500c97a335b366b48184bcb6a4f134861b76aa2f34a67de7814a70"

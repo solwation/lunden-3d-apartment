@@ -1,5 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three'
 import { jitter } from './patches.js'
+import { drain, never } from './steps.js'
 
 export { jitter }
 
@@ -73,10 +74,11 @@ export function strandTexture() {
 }
 
 /** How far the surface lies from a centre in every direction: the nearest or the farthest hit. */
-export function radii(triangles, centre, far, cols = 128, rows = 64) {
+function* radii(triangles, centre, far, spent, cols = 128, rows = 64) {
   const grid = new Float32Array(cols*rows).fill(far ? 0 : Infinity)
   const way = (i, j) => { const a = (i + .5)/cols*TAU - PI, p = (j + .5)/rows*PI; return [sin(a)*sin(p), cos(p), cos(a)*sin(p)] }
   for (const corners of triangles) {
+    if (spent()) yield
     const [a, b, c] = corners.map(p => sub(p, centre)), middle = unit(a.map((v, k) => v + b[k] + c[k]))
     const spread = max(...[a, b, c].map(p => Math.acos(clamp(dot(unit(p), middle), -1, 1)))) + .001
     const polar = Math.acos(clamp(middle[1], -1, 1)), wide = sin(polar) > spread*1.2 ? min(PI, spread/max(.02, sin(polar) - spread*.6)) : PI, turn = atan2(middle[0], middle[2])
@@ -94,6 +96,7 @@ export function radii(triangles, centre, far, cols = 128, rows = 64) {
   // Directions that miss take the mean of their neighbours.
   const at = (i, j) => grid[clamp(j, 0, rows - 1)*cols + (i % cols + cols) % cols]
   if (!far) for (let pass = 0; pass < 24; pass++) {
+    if (spent()) yield
     const holes = []
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (at(i, j) === Infinity) {
       const near = [at(i-1, j), at(i+1, j), at(i, j-1), at(i, j+1)].filter(Number.isFinite)
@@ -121,6 +124,8 @@ function insideLine([x, y, z], line, { age, figure }) {
 
 /** A growing mesh: grids of points with a tone and texture coordinates. */
 class Sheet {
+  #spent
+  constructor(spent) { this.#spent = spent }
   position = []; uv = []; tones = []; index = []; scalp = []
   /** Proximity to the locks, including the fringe and hanging hair at the neck.
    * Group samples in cells one shadow radius wide. Never darken distant skin. */
@@ -146,10 +151,11 @@ class Sheet {
       return 1 - .38*(1 - nearest/radius**2)**2*ease(y, -180, -145)
     }
   }
-  /** at(u, v) gives [x, y, z, tone, scalp mix]; map(u, v) the texture place. */
-  patch(cols, rows, at, map) {
+  /** In steps. at(u, v) gives [x, y, z, tone, scalp mix]; map(u, v) the texture place. */
+  * patch(cols, rows, at, map) {
     const first = this.tones.length
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      if (!(i & 7) && this.#spent()) yield
       const u = i/cols, v = j/rows, [x, y, z, tone = 1, scalp = 0] = at(u, v)
       const [s, t] = map(u, v)
       this.position.push(x, y, z); this.uv.push(s, t); this.tones.push(tone); this.scalp.push(scalp)
@@ -206,29 +212,34 @@ function fringeAt(cut, u, v, line) {
 
 /**
  * The hair of one head. skin and shirt are lists of triangles in local millimetres.
- * length scales how far it hangs and stands off the head, from about .5 to 1.3. grid: the length the hanging hair is
- * tessellated for (default length); Unreal's export (#3482) keeps it at 1 so every length is one mesh, morphed.
+ * length scales how far it hangs and stands off the head, from about .5 to 1.3.
+ * grid is the length that decides how many rows hanging hair gets. Keep it the same and every length has the same mesh, to morph between.
  * Returns position, uv, tones and index, or null for a shaved head.
  */
-export function growHair(name, { skin, shirt, age, figure, detail = 'high', length = 1, grid = length }) {
+export function growHair(name, head) { return drain(growHairSteps(name, head)) }
+
+/** The same hair in steps. It yields wherever `spent()` is true. */
+export function* growHairSteps(name, { skin, shirt, age, figure, detail = 'high', length = 1, grid = length }, spent = never) {
   const cut = hairStyles[name]
   if (!cut) return null
   const style = length === 1 ? cut : { ...cut, top: cut.top*length, front: cut.front*length, sides: cut.sides*length, fall: cut.fall && { ...cut.fall, length: cut.fall.length*length } }
-  const { fall, knot, curls, bare, clipped } = style, sheet = new Sheet(), fine = detail === 'high', room = detail === 'room'
+  const { fall, knot, curls, bare, clipped } = style, sheet = new Sheet(spent), fine = detail === 'high', room = detail === 'room'
   // Full hair, low hair on a full figure, and low detail for the entire figure.
   const samples = (high, low, distant) => fine ? high : room ? distant : low
   const all = skin.flat(), back = min(...all.filter(p => p[1] > 20).map(p => p[2])), front = max(...all.filter(p => p[1] > 40).map(p => p[2]))
-  const centre = [0, 13, (back + front)/2], skull = radii(skin.filter(t => t.some(p => p[1] > -110)), centre, false)
+  const centre = [0, 13, (back + front)/2], skull = yield* radii(skin.filter(t => t.some(p => p[1] > -110)), centre, false, spent)
   const way = (a, arc) => unit([78*sin(a)*sin(arc), 108*cos(arc), 98*cos(a)*sin(arc)])
   const onSkin = (a, arc) => { const d = way(a, arc); return add(centre, d, skull(d)) }
   // Where the hairline is, all the way round.
-  const STEPS = 180, found = Array.from({ length: STEPS }, (_, i) => {
+  const STEPS = 180, found = []
+  for (let i = 0; i < STEPS; i++) {
+    if (spent()) yield
     const a = i/STEPS*TAU
     let low = .45, high = 2.5
     for (let arc = low; arc < high; arc += .05) if (insideLine(onSkin(a, arc), style.line, { age, figure }) < 0) { high = arc; low = arc - .05 }
     for (let n = 0; n < 6; n++) { const m = (low + high)/2; if (insideLine(onSkin(a, m), style.line, { age, figure }) < 0) high = m; else low = m }
-    return high
-  })
+    found.push(high)
+  }
   // A soft line, but for the notch over the ear.
   const edges = found.map((_, i) => [1, 2, 3, 4, 3, 2, 1].reduce((sum, w, k) => sum + w*found[(i + k - 3 + STEPS) % STEPS], 0)/16)
   const edge = a => { const f = ((a/TAU) % 1 + 1) % 1*STEPS, i = Math.floor(f); return mix(edges[i % STEPS], edges[(i + 1) % STEPS], f - i) }
@@ -244,7 +255,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
 
   // The body of the hair, down to a frayed edge on the skin.
   const begin = bare ? bare.from : 0, cols = samples(curls ? 108 : 88, 48, 28), rows = samples(curls ? 32 : 21, 13, 8)
-  sheet.patch(cols, rows, (u, v) => {
+  yield* sheet.patch(cols, rows, (u, v) => {
     const a = begin + u*(TAU - 2*begin), end = edge(a) + .014*sin(31*a), start = bare ? bareTo(bare, a, end) : .0001, arc = mix(start, end, v)
     const lift = bare ? mix(-4, .4, ease(v, 0, .25)) : v > .97 ? -.1 : .3
     const deep = curls ? .5 + .6*clamp((thick(a, arc) - mix(style.top, style.sides, ease(arc, .55, 1.2)))/curls.deep) : .84 + .05*cos(9*a + 4*arc)
@@ -259,7 +270,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
     const length = (.018 + .065*jitter(i, 13))*(clipped ? .6 : 1)
     const drift = (.05 + .09*jitter(i, 14))*(style.line === 'tied' ? -sin(a + .3) : -.6)
     const width = (.005 + .015*jitter(i, 15))*(fine ? 1 : 1.8), shift = jitter(i, 16)
-    sheet.patch(1, fine ? 4 : 2, (u, v) => {
+    yield* sheet.patch(1, fine ? 4 : 2, (u, v) => {
       const t = a + drift*(v*v - .5)*(clipped ? .25 : 1) + (u - .5)*width*(1 - .95*v)
       const down = mix(edge(t), edge(a), v) + length*(v - .48) - .065*(1 - v)
       return [...lock(t, down, .26 + 1.2*sin(PI*v)), .74 + .4*shift, (.54 + .32*shift)*ease(v, 0, .9)]
@@ -272,7 +283,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
     for (let i = 0; i < turns; i++) {
       const a = i*2.39996, arc = edge(a)*Math.sqrt((i + .5)/turns)
       const r = curls.size*(.28 + .36*jitter(i, 9))/100, start = TAU*jitter(i, 8)
-      sheet.patch(fine ? 2 : 1, fine ? 12 : 6, (u, v) => {
+      yield* sheet.patch(fine ? 2 : 1, fine ? 12 : 6, (u, v) => {
         const angle = start + TAU*(.56 + .4*jitter(i, 2))*v, bend = r*(1 + .83*(u - .5)*(1 - .94*v*v))
         const t = a + bend*cos(angle)/max(.2, sin(arc)), down = min(edge(t) - .006, arc + bend*sin(angle) + r*v*.7)
         const lift = -1.6 + (4 + 4*jitter(i, 5))*sin(PI*v) + 1.6*sin(PI*u)
@@ -285,7 +296,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
   if (fine && !clipped && !bare) {
     for (let i = 0; i < 128; i++) {
       const a = i*2.39996, start = .12 + jitter(i, 2)*(edge(a) - .5), shift = jitter(i, 10)
-      sheet.patch(1, 7, (u, v) => {
+      yield* sheet.patch(1, 7, (u, v) => {
         const t = a + (.16 + .28*shift)*v + .011*(u - .5)*(1 - .75*v)
         const arc = min(edge(t), start + .46*v)
         return [...lock(t, arc, -1 + (5 + 6*jitter(i, 3))*sin(PI*v)), .88 + .25*shift]
@@ -298,7 +309,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
   for (let i = 0; i < count; i++) {
     const path = combed(style, i, count, edge), rise = (2 + 6*jitter(i, 1))*(bare || style.line === 'tied' ? .5 : min(1, style.top/14)), shift = jitter(i, 6), tone = .86 + .22*jitter(i, 7)
     const wide = .10 + .14*jitter(i, 8)
-    sheet.patch(samples(3, 2, 1), samples(11, 6, 4), (u, v) => {
+    yield* sheet.patch(samples(3, 2, 1), samples(11, 6, 4), (u, v) => {
       const [a, down] = path(v), at = a + (u - .5)*wide*(1 - .94*v**2)/max(.3, sin(down))
       // Its roots follow the hairline over the whole width of the lock.
       const line = bare ? bareTo(bare, at, edge(at)) - bareTo(bare, a, edge(a)) : (style.line === 'tied' && i % 2) || style.back ? clamp(edge(at) - edge(a), -.25, .25) : 0, arc = min(down + line*(1 - v)**2, edge(at) - .08 + .055*jitter(i, 17))
@@ -307,7 +318,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
   }
   if (style.fringe) {
     const line = edge(0)
-    for (let layer = 0; layer < (fine ? 2 : 1); layer++) sheet.patch(samples(42, 20, 12), samples(12, 7, 4), (u, v) => {
+    for (let layer = 0; layer < (fine ? 2 : 1); layer++) yield* sheet.patch(samples(42, 20, 12), samples(12, 7, 4), (u, v) => {
       const [a, arc, lift] = fringeAt(style.fringe, u, v*(1 - .05*layer), line), inside = min(arc, edge(a) - .12), d = way(a, arc)
       return [...add(centre, d, skull(d) + thick(a, inside)*mix(1, .25, ease(arc, inside, line + .25)) + lift*(1 - .3*layer) + .8 - layer), .9 + .14*abs(sin(9*PI*u + 2*v)) - .12*layer]
     }, (u, v) => [.37*layer + 2.5*u + .07*sin(v*5), .08 + .5*v + .42*ease(v, .66, 1)])
@@ -321,12 +332,12 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
       const x = (rx + lift)*r*sin(a), y = (ry + lift)*r*cos(a), z = (rz + lift)*(.95 + .05*coil)*sin(p)
       return middle.map((m, k) => m + (k ? 0 : x) + up[k]*y + out[k]*z)
     }
-    sheet.patch(samples(36, 20, 14), samples(22, 12, 7), (u, v) =>
+    yield* sheet.patch(samples(36, 20, 14), samples(22, 12, 7), (u, v) =>
       [...wrap(TAU*u, PI*(v - .5), 0), .76], (u, v) => [2*v + 3*u, .1 + .4*u])
     const loops = samples(38, 10, 4)
     for (let i = 0; i < loops; i++) {
       const shift = jitter(i, 1), loose = fine && i%4 === 1
-      sheet.patch(loose ? 1 : room ? 2 : 3, samples(20, 10, 6), (u, v) => {
+      yield* sheet.patch(loose ? 1 : room ? 2 : 3, samples(20, 10, 6), (u, v) => {
         const a = TAU*(i/loops - v*(.73 + .33*shift)), p = PI*(v - .5) + (u - .5)*(loose ? .021 : .28)*sin(PI*v)
         const lift = sin(PI*v)*((loose ? 8 : 2 + 3*sin(PI*u)) + 3*shift) - 1
         return [...wrap(a, p, lift), .72 + .37*sin(PI*u) + .25*shift]
@@ -337,7 +348,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
     // What hangs is walked down strand by strand. Each step keeps its length and never enters the clothes.
     const low = shirt.flat(), chest = [0, max(...low.filter(p => abs(p[0]) > 90).map(p => p[1])) - 130, low.reduce((s, p) => s + p[2], 0)/low.length]
     const under = [...shirt, ...skin.filter(t => t.every(p => p[1] < -128 && p[1] > -260 && abs(p[0]) < 90))].filter(t => t.every(p => abs(p[0]) < 205 && p[1] > -620))
-    const reach = radii(under, chest, true)
+    const reach = yield* radii(under, chest, true, spent)
     const clear = (p, gap) => { const d = sub(p, chest), r = hypot(...d), least = reach(d); return least && r < least + gap ? add(chest, d, (least + gap)/r) : p }
     // Hair that meets the shoulder slides back off it.
     const settle = (line, gap, slide = 0) => {
@@ -370,9 +381,11 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
       // End the underlayer sooner than the outer locks. Each lock narrows
       // along its own wave and settles on the garment, including fine strays.
       const rows = max(room ? 5 : 8, Math.round((cut.fall.length*grid + 90)/samples(13, 25, 40)))
-      const lay = (across, middle, half, far, share, tone, shift) => {
+      const lay = function* (across, middle, half, far, share, tone, shift) {
         const base = across > 3, loose = across === 1
-        const lines = Array.from({ length: across + 1 }, (_, i) => {
+        const lines = []
+        for (let i = 0; i <= across; i++) {
+          if (spent()) yield
           const s = i/across, crest = base || loose ? 1 : sin(PI*s)
           const line = Array.from({ length: rows + 1 }, (_, j) => {
             const v = j/rows, weight = ease(v, .1, .6)
@@ -385,20 +398,20 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
           // meet a shoulder. Settle again outside any contact surface.
           const smooth = line.map((p, j) => j === 0 || j === rows ? p :
             lerp(p, lerp(line[j-1], line[j+1], .5), .55))
-          return settle(smooth, j => 3 + far*crest*sin(PI*j/rows), -1.1)
-        })
-        sheet.patch(across, rows, (s, v) => {
+          lines.push(settle(smooth, j => 3 + far*crest*sin(PI*j/rows), -1.1))
+        }
+        yield* sheet.patch(across, rows, (s, v) => {
           const point = lines[Math.round(s*across)][Math.round(v*rows)]
           return [...point, tone*(base || loose ? 1 : .62 + .54*sin(PI*s))]
         }, (s, v) => [shift + (base ? 4 : loose ? .03 : .22)*s, .08 + .51*v + .41*ease(v, .72, 1)])
       }
-      lay(samples(54, 26, 14), 0, 0, 0, .79, .69, 0)
+      yield* lay(samples(54, 26, 14), 0, 0, 0, .79, .69, 0)
       const locks = samples(40, 22, 9)
       for (let i = 0; i < locks; i++) {
         const middle = (i + .5 + .55*(jitter(i, 12) - .5))/locks
         const half = (.72 + .5*jitter(i, 13))/locks
-        lay(samples(3, 2, 1), middle, half, 5 + 9*jitter(i, 14), .83 + .23*jitter(i, 15), .92 + .28*jitter(i, 16), jitter(i, 17))
-        if (fine) lay(1, middle, .0013, 10 + 9*jitter(i, 4), .79 + .29*jitter(i, 8), 1.08, jitter(i, 7))
+        yield* lay(samples(3, 2, 1), middle, half, 5 + 9*jitter(i, 14), .83 + .23*jitter(i, 15), .92 + .28*jitter(i, 16), jitter(i, 17))
+        if (fine) yield* lay(1, middle, .0013, 10 + 9*jitter(i, 4), .79 + .29*jitter(i, 8), 1.08, jitter(i, 7))
       }
     } else {
       const rows = fall.plait ? samples(60, 42, 20) : samples(36, 18, 10), step = fall.length/rows, root = lock(fall.a, fall.arc, 2), line = [root]
@@ -420,10 +433,10 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
         return [...(p[1] < -80 ? clear(p, 1.5) : p), shade*tone]
       }
       const cols = room ? 8 : fall.plait ? (fine ? 20 : 10) : (fine ? 28 : 14)
-      sheet.patch(cols, rows, (u, v) => tail(u, v, 1, 1), (u, v) => [2*u, fall.plait ? .1 + .5*(v*8 % 1) : mix(.05, .84, v)])
+      yield* sheet.patch(cols, rows, (u, v) => tail(u, v, 1, 1), (u, v) => [2*u, fall.plait ? .1 + .5*(v*8 % 1) : mix(.05, .84, v)])
       if (fine) for (let i = 0; i < 24; i++) {
         const shift = jitter(i, 4), loose = fall.plait || i%3 === 1
-        sheet.patch(loose ? 1 : 2, rows, (u, v) => {
+        yield* sheet.patch(loose ? 1 : 2, rows, (u, v) => {
           const across = i/24 + (u - .5)*(loose ? .006 : .042)*(1 - v*v) + .03*sin(5*v + i)
           const size = .94 + sin(PI*v)*(.12 + .14*shift + (loose ? .1 : .12*sin(PI*u)))
           return tail(across, v, size, .87 + .31*shift)
@@ -432,7 +445,7 @@ export function growHair(name, { skin, shirt, age, figure, detail = 'high', leng
       // The band it is gathered in.
       const d = unit(fall.leaves), e = unit(cross(d, [1, 0, 0])), [w, t] = fall.size
       const from = sheet.tones.length
-      sheet.patch(fine ? 18 : 12, fine ? 6 : 4, (u, v) => { const r = .25*(w + t) + 3.5 + 3*cos(TAU*v), h = 6 + 5*sin(TAU*v), a = TAU*u; return [...root.map((q, k) => q + d[k]*h + r*((k ? 0 : cos(a)) + e[k]*sin(a))), 1] }, () => [.5, .1])
+      yield* sheet.patch(fine ? 18 : 12, fine ? 6 : 4, (u, v) => { const r = .25*(w + t) + 3.5 + 3*cos(TAU*v), h = 6 + 5*sin(TAU*v), a = TAU*u; return [...root.map((q, k) => q + d[k]*h + r*((k ? 0 : cos(a)) + e[k]*sin(a))), 1] }, () => [.5, .1])
       sheet.band = [from, sheet.tones.length]
     }
   }

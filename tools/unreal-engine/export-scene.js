@@ -2215,7 +2215,7 @@ function upholsteryOwners(zones, meshes) {
     const owned = new Set(), list = [];
     part.object.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) list.push([o, m]); });
     for (const surface of surfaces) {
-      if (!validMaterialChoice(part.webId, surface.id, probe[0].id)) continue; // the web keeps it local too (the batman chair)
+      if (!validMaterialChoice(part.webId, surface.id, probe[0].id)) continue; // the web keeps it local too
       const original = surface.choice, follows = new Map();
       try {
         for (const [k, choice] of probe.entries()) {

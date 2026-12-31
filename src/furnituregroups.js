@@ -19,6 +19,18 @@ export function physicalBounds(root, hiddenRoot = false) {
   return bounds;
 }
 
+// Test both rectangles' axes. A wall or another piece can be flush with a
+// rotated bed without obstructing it. Only a positive overlap blocks a swap.
+function separate(a, r, b, s) {
+  const relative = a.matrixWorld.clone().invert().multiply(b.matrixWorld);
+  const corners = [[s.x0,s.z0],[s.x0,s.z1],[s.x1,s.z0],[s.x1,s.z1]]
+    .map(([x,z]) => new V(x,0,z).applyMatrix4(relative));
+  return corners.every(p => p.x <= r.x0 + 1e-6) || corners.every(p => p.x >= r.x1 - 1e-6)
+    || corners.every(p => p.z <= r.z0 + 1e-6) || corners.every(p => p.z >= r.z1 - 1e-6);
+}
+/** Do the footprints `rs` of a and `ss` of b (their own frames) lie over each other anywhere? */
+export const overlaps = (a, rs, b, ss) => rs.some(r => ss.some(s => !separate(a, r, b, s) && !separate(b, s, a, r)));
+
 // Geometry-only support queries, shared with the Unreal export of the default arrangement.
 export class FurnitureGroups {
   constructor(world, carryables) {

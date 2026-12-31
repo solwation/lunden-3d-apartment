@@ -196,11 +196,11 @@ test('fixed curtain surfaces share material patches without fictitious poses or 
 });
 
 
-test('six real upholstered seats accept only their family and preserve legacy poses/materials', async () => {
+test('seven real upholstered seats accept only their family and preserve legacy poses/materials', async () => {
  const M=await import('../src/materialcatalog.js');const {instance:r}=room();let count=0;
  const put=b=>r.fetch(new Request('https://test/furniture',{method:'PUT',headers:{'CF-Connecting-IP':`1010-${++count}`},body:JSON.stringify({credential:privateCodeCredential(codes[0]),...b})}));
  const get=async()=>await(await r.fetch(new Request('https://test/furniture'))).json();
- assert.equal(M.UPHOLSTERY_MATERIAL_IDS.length,6);assert.equal(new Set(M.UPHOLSTERY_MATERIAL_IDS).size,6);
+ assert.equal(M.UPHOLSTERY_MATERIAL_IDS.length,7);assert.equal(new Set(M.UPHOLSTERY_MATERIAL_IDS).size,7);
  for(const id of M.UPHOLSTERY_MATERIAL_IDS){assert.equal((await put({materials:[{id,surface:'textile',choice:'upholstery-stripe',base:0}]})).status,200);}
  const before=await get();assert.equal(before.materialVersion,1);assert.deepEqual(before.pieces,{});
  for(const [id,choice] of [[M.UPHOLSTERY_MATERIAL_IDS[0],'rug-bluegrey'],[M.RUG_MATERIAL_IDS[0],'upholstery-bluegrey'],[M.CURTAIN_MATERIAL_IDS[0],'upholstery-check'],['f-sofa-guessed','upholstery-sand']])assert.equal((await put({materials:[{id,surface:'textile',choice,base:0}]})).status,400);
@@ -256,7 +256,7 @@ test('actual IDANAS frame material shares upholstery choices without enrolling w
  const put=b=>r.fetch(new Request('https://test/furniture',{method:'PUT',headers:{'CF-Connecting-IP':`1011-${++count}`},body:JSON.stringify({credential:privateCodeCredential(codes[0]),...b})}));
  const get=async()=>await(await r.fetch(new Request('https://test/furniture'))).json();
  assert.equal(M.BED_UPHOLSTERY_MATERIAL_IDS.length,1);const id=M.BED_UPHOLSTERY_MATERIAL_IDS[0];
- assert.equal(id,'f-bed-1-4.35-2.55-0-0');assert.equal(M.UPHOLSTERY_MATERIAL_IDS.length,6);
+ assert.equal(id,'f-bed-1-4.35-2.55-0-0');assert.equal(M.UPHOLSTERY_MATERIAL_IDS.length,7);
  assert.equal((await put({materials:[{id,surface:'textile',choice:'upholstery-check',base:0}]})).status,200);
  let state=await get();assert.equal(state.materialVersion,1);assert.equal(state.pieces[id],undefined);
  assert.equal((await put({moves:[move(id)]})).status,200);state=await get();assert.equal(state.materials[id].textile.choice,'upholstery-check');
@@ -273,7 +273,7 @@ test('three actual Verona fixed-pad surfaces preserve independent peers, base fa
  const M=await import('../src/materialcatalog.js'), {instance:r,ctx}=room();let serial=0;
  const put=b=>r.fetch(new Request('https://test/furniture',{method:'PUT',headers:{'CF-Connecting-IP':`1012-${++serial}`},body:JSON.stringify({credential:privateCodeCredential(codes[0]),...b})}));
  const get=async()=>await(await r.fetch(new Request('https://test/furniture'))).json();
- const ids=M.VERONA_UPHOLSTERY_MATERIAL_IDS;assert.equal(ids.length,3);assert.equal(new Set(ids).size,3);assert.equal(M.UPHOLSTERY_MATERIAL_IDS.length,6);
+ const ids=M.VERONA_UPHOLSTERY_MATERIAL_IDS;assert.equal(ids.length,3);assert.equal(new Set(ids).size,3);assert.equal(M.UPHOLSTERY_MATERIAL_IDS.length,7);
  for(const id of ids)assert.equal((await put({materials:[{id,surface:'textile',choice:'upholstery-stripe',base:0}]})).status,200);
  const before=await get();assert.deepEqual(before.pieces,{});
  for(const [id,surface,choice] of [['f-veronasofa-guessed','textile','upholstery-sand'],[ids[0],'cushion-chaise','upholstery-sand'],[ids[0],'textile','rug-check'],[ids[0],'textile','curtain-sand']])assert.equal((await put({materials:[{id,surface,choice,base:0}]})).status,400);

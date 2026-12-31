@@ -1,19 +1,10 @@
 import { Box3, Vector3 } from 'three';
+import { overlaps } from './furnituregroups.js';
 import { create, footprint, rest } from './loftmodel.js';
 import { surfaceBox } from './furniture.js';
 import { restTarget } from './rest.js';
 import { CUPS, LIFE } from './config.js';
-import { validMaterialChoice } from './materialcatalog.js';
-
-// Test both rectangles' axes. A wall or another piece can be flush with a
-// rotated bed without obstructing it. Only a positive overlap blocks a swap.
-function separate(a, r, b, s) {
-  const relative = a.matrixWorld.clone().invert().multiply(b.matrixWorld);
-  const corners = [[s.x0,s.z0],[s.x0,s.z1],[s.x1,s.z0],[s.x1,s.z1]]
-    .map(([x,z]) => new Vector3(x,0,z).applyMatrix4(relative));
-  return corners.every(p => p.x <= r.x0 + 1e-6) || corners.every(p => p.x >= r.x1 - 1e-6)
-    || corners.every(p => p.z <= r.z0 + 1e-6) || corners.every(p => p.z >= r.z1 - 1e-6);
-}
+import { configForm, validConfig } from './piececonfig.js';
 
 // A desk can be changed repeatedly. Only the generated model owns these
 // resources. Never dispose the bedroom's original shared meshes or linens.
@@ -36,16 +27,13 @@ export function installLoft(piece, world, detail) {
   let model;
   data.variant = {
     surface: 'variant', choice: 'original',
-    label() { return model ? 'Byt till våningssäng' : 'Byt till loftsäng'; },
-    next() { return model ? 'original' : 'loft-none-0'; },
-    valid(choice) { return validMaterialChoice(piece.id, this.surface, choice); },
-    footprintFor(choice) { return choice === 'original' ? bunk.footprint : footprint; },
-    obstruction(choice) {
-      if (choice === 'original' || model) return;
+    form: configForm(piece.id),
+    occupied: (choice) => choice.startsWith('loft-'), // things on the desk have to go before it changes
+    obstruction(choice, saved) {
+      if (choice === 'original' || saved.startsWith('loft-')) return;
       const neighbours = world.furniture.movable.filter(p => p !== piece && p.level === piece.level && p.object.visible);
       const blocker = neighbours.find(p =>
-        p.item.type !== 'rug' && p.object.userData.footprint?.some(r =>
-          !separate(object, footprint[0], p.object, r) && !separate(p.object, r, object, footprint[0])));
+        p.item.type !== 'rug' && overlaps(object, footprint, p.object, p.object.userData.footprint ?? []));
       if (blocker) return blocker;
       // The reading lamps have no floor footprint. Their shades protrude
       // through the rear edge of the desk at the old lower bunk's head.
@@ -55,7 +43,7 @@ export function installLoft(piece, world, detail) {
         bounds.intersectsBox(new Box3().setFromObject(p.object).applyMatrix4(local)));
     },
     apply(choice) {
-      if (!this.valid(choice)) choice = 'original';
+      if (!validConfig(piece.id, choice)) choice = 'original';
       if (choice === this.choice) return false;
       const next = choice === 'original' ? null : create(choice, detail);
       if (model) {
@@ -69,7 +57,7 @@ export function installLoft(piece, world, detail) {
         release(model);
       } else object.remove(...bunk.children);
       model = next;
-      data.footprint = this.footprintFor(choice);
+      data.footprint = model ? footprint : bunk.footprint;
       data.rest = model ? rest : bunk.rest;
       data.bedCareCount = model ? 1 : 2;
       data.materialSurfaces = model ? [] : bunk.linen;

@@ -6744,16 +6744,7 @@ export const LANDSKRONA = {
   height: 0.78, seatHeight: 0.44, seatDepth: 0.61, armHeight: 0.64, armWidth: 0.12,
   depth: 0.89, legHeight: 0.15,
   sofaWidth: 2.82, chaiseWidth: 0.9, chaiseDepth: 1.58,
-  // the chaise's outer arm is the sofa's arm: it ends flush with the sofa's seat cushions, the chaise's
-  // long cushion runs on past it (#279, the user)
-  chaiseArmDepth: 0.89,
-  chairWidth: 0.89,
-  // #1040 visual guesses in metres/radians; retain the original collision and seat anchors.
-  upholstery: {
-    seat: { crown: 0.014, radius: 0.045, edgeR: 0.02, frontBulge: 0.008 },
-    back: { crown: 0.016, radius: 0.05, edgeR: 0.02 },
-    backLean: 0.16, weltRadius: 0.0032, weltLift: 0.001, armRadius: 0.055,
-  },
+  chairWidth: 0.89, // the shape itself, cushions and piping included, is Foundry's shared sofa (#3484)
 };
 
 // Decorative cushions and throws in the sofa and the armchair (#278, docs/fatolj-kuddar-filt.jpg; #313, the user's

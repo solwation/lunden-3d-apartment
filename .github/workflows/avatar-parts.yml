@@ -7,6 +7,7 @@ on:
       - 'src/avatar*.js'
       - 'src/config.js'
       - 'src/realism-foundry-3d/hair.js'
+      - 'src/realism-foundry-3d/steps.js'
       - 'tools/unreal-engine/avatar-hair.mjs'
       - 'tools/unreal-engine/avatar-whiskers.mjs'
       - 'src/olof.js'

@@ -219,7 +219,7 @@ material/              screenshots of our choices in Peab's option portal (local
   are not reliable — the Tvätt arrow pointed through a 19 cm wall stub into the hall).
 - Vardagsrum furniture (wanted by the user): IKEA LANDSKRONA 3-sits + schäslong, Gunnared
   ljusgrön, back to the window, chaise in the SE corner (its outer arm ends flush with the sofa's seat
-  cushions, the chaise cushion runs on past it full width, `chaiseArmDepth`, #279); decorative cushions of our four kinds (#313,
+  cushions, the chaise cushion runs on past it full width, #279); decorative cushions of our four kinds (#313,
   `docs/vardagsrum-prydnadskuddar-filtar.jpg`; along the back from the chaise: a near-black bobble knit, a geometric patchwork,
   a blush pink corduroy, a leaf print on cream) and a folded plum ribbed fleece throw on the chaise's foot end; in the armchair
   the leaf print and the bobble knit with a dark grey fleece throw draped over its right arm (`CUSHIONS`, #278; the

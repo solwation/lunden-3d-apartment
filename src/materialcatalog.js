@@ -1,5 +1,6 @@
 // #995: compact shared catalogue, safe to import in the Worker (no Three or DOM).
 import { FURNITURE, CURTAINS, CUSHIONS, DOUBLE_BED_LINEN, BUNK_LINEN, DAYBED_LINEN, SHADE_CANOPY_TEXTILES, HOOKS, KID_HOOKS, TOWEL_HOOKS, KITCHEN_TOWEL_MATERIAL } from './config.js';
+import { validConfig } from './piececonfig.js';
 export const MATERIAL_VERSION = 1;
 // #1070: plain neutral shades appended per family; existing IDs/order stay so saved choices resolve.
 const NEUTRAL_SHADES = [
@@ -36,7 +37,7 @@ export const CURTAIN_MATERIAL_CHOICES = [
 ];
 export const CURTAIN_MATERIAL_IDS = CURTAINS.map(spec => spec.materialId);
 // #1010: actual upholstered indoor seats; separate from wood, loose cushions and bedlinen.
-export const UPHOLSTERY_TYPES = ['sofa', 'armchair', 'ottoman', 'gamingchair', 'kidchair', 'vanitystool'];
+export const UPHOLSTERY_TYPES = ['sofa', 'armchair', 'ottoman', 'gamingchair', 'kidchair', 'vanitystool', 'batmanchair'];
 export const UPHOLSTERY_MATERIAL_CHOICES = [
   { id: 'original', name: 'Original', category: 'klädsel' },
   { id: 'upholstery-sand', name: 'Sandbeige', category: 'klädsel', color: '#c9bca8' },
@@ -167,9 +168,6 @@ export const DESK_VARIANT_IDS = FURNITURE.flatMap(it => {
   const base = `f-${it.type}-${it.level}-${it.x}-${it.z}`, n = deskSerials.get(base) ?? 0; deskSerials.set(base, n + 1);
   return it.type === 'tillydesk' ? [`${base}-${n}-0`] : [];
 });
-// The low three bits select a lamp, books and headphones respectively.
-const bedChoice = (id, choice) => Object.hasOwn(BUNK_LINEN_SURFACES, id) && typeof choice === 'string' &&
-  (choice === 'original' || /^loft-(none|desktop|laptop)-[0-7]$/.test(choice));
-export const validMaterialChoice = (id, surface, choice) => surface === 'variant' ? bedChoice(id, choice) || (DESK_VARIANT_IDS.includes(id) && DESK_VARIANT_CHOICES.some(c => c.id === choice)) : surface === 'pile' ? RUG_MATERIAL_IDS.includes(id) && PILE_CHOICES.some(c => c.id === choice) : ((Object.hasOwn(CLOSET_TEXTILE_SURFACES, id) && CLOSET_TEXTILE_SURFACES[id].includes(surface)) || (Object.hasOwn(TOWEL_MATERIAL_SURFACES, id) && TOWEL_MATERIAL_SURFACES[id].includes(surface)) || (Object.hasOwn(HANGING_MATERIAL_SURFACES, id) && HANGING_MATERIAL_SURFACES[id].includes(surface)) || (Object.hasOwn(SHADE_CANOPY_SURFACES, id) && SHADE_CANOPY_SURFACES[id].includes(surface)) || (surface === 'speaker-fabric' && SPEAKER_MATERIAL_IDS.includes(id)) || (Object.hasOwn(DAYBED_LINEN_SURFACES, id) && DAYBED_LINEN_SURFACES[id].includes(surface)) || (Object.hasOwn(BUNK_LINEN_SURFACES, id) && BUNK_LINEN_SURFACES[id].includes(surface)) || (Object.hasOwn(DOUBLE_BED_LINEN_SURFACES, id) && DOUBLE_BED_LINEN_SURFACES[id].includes(surface)) || (Object.hasOwn(CUSHION_MATERIAL_SURFACES, id) && CUSHION_MATERIAL_SURFACES[id].includes(surface)) || (Object.hasOwn(PATIO_TEXTILE_SURFACES, id) && PATIO_TEXTILE_SURFACES[id].includes(surface)))
+export const validMaterialChoice = (id, surface, choice) => surface === 'variant' ? validConfig(id, choice) || (DESK_VARIANT_IDS.includes(id) && DESK_VARIANT_CHOICES.some(c => c.id === choice)) : surface === 'pile' ? RUG_MATERIAL_IDS.includes(id) && PILE_CHOICES.some(c => c.id === choice) : ((Object.hasOwn(CLOSET_TEXTILE_SURFACES, id) && CLOSET_TEXTILE_SURFACES[id].includes(surface)) || (Object.hasOwn(TOWEL_MATERIAL_SURFACES, id) && TOWEL_MATERIAL_SURFACES[id].includes(surface)) || (Object.hasOwn(HANGING_MATERIAL_SURFACES, id) && HANGING_MATERIAL_SURFACES[id].includes(surface)) || (Object.hasOwn(SHADE_CANOPY_SURFACES, id) && SHADE_CANOPY_SURFACES[id].includes(surface)) || (surface === 'speaker-fabric' && SPEAKER_MATERIAL_IDS.includes(id)) || (Object.hasOwn(DAYBED_LINEN_SURFACES, id) && DAYBED_LINEN_SURFACES[id].includes(surface)) || (Object.hasOwn(BUNK_LINEN_SURFACES, id) && BUNK_LINEN_SURFACES[id].includes(surface)) || (Object.hasOwn(DOUBLE_BED_LINEN_SURFACES, id) && DOUBLE_BED_LINEN_SURFACES[id].includes(surface)) || (Object.hasOwn(CUSHION_MATERIAL_SURFACES, id) && CUSHION_MATERIAL_SURFACES[id].includes(surface)) || (Object.hasOwn(PATIO_TEXTILE_SURFACES, id) && PATIO_TEXTILE_SURFACES[id].includes(surface)))
   ? UPHOLSTERY_MATERIAL_CHOICES.some(c => c.id === choice) : surface === 'textile' && (choice !== 'rug-longpile-bluegrey' || LONG_PILE_MATERIAL_IDS.includes(id)) &&
   ((UPHOLSTERY_MATERIAL_IDS.includes(id) || BED_UPHOLSTERY_MATERIAL_IDS.includes(id) || VERONA_UPHOLSTERY_MATERIAL_IDS.includes(id)) ? UPHOLSTERY_MATERIAL_CHOICES : RUG_MATERIAL_IDS.includes(id) ? MATERIAL_CHOICES : CURTAIN_MATERIAL_IDS.includes(id) ? CURTAIN_MATERIAL_CHOICES : []).some(c => c.id === choice);
