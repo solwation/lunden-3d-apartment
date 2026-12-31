@@ -2858,6 +2858,15 @@ runs in the browser. In Unreal the launcher keeps the times (`SharedScooters.cs`
 read and renew them. Tests: `node --test cloudflare/scooters.test.mjs`, `tools/unreal-engine/tests/scooter_tuning_test.py`,
 `SharedScootersTests.cs`.
 
+## Turning a piece freely in Möblera om (#3494)
+
+While a piece is being placed the wheel turns it by any amount: `REARRANGE.wheelTurn` degrees per pixel (a mouse notch of
+100 px = 2°, a trackpad as fine as its own steps), up = the way R turns, at most `wheelMax`° per event. R and a tap on ↻ still
+turn `LIFE.place.turn` (45°); ↻ held down turns `holdTurn`° a second until it is let go (the way to do it by touch). The status
+line shows how far the piece is turned. A pendant keeps the wheel for its height (#1106) and turns with Shift + wheel. In
+`rearrange.js`: `twist`, `wheel`, `holdTurn`. Things in the hand (`turnPlacement`) keep their 45° steps.
+Browser test: `tools/turn3494browser.cjs` (wheel, saved odd angle, pendant, button held by mouse and touch).
+
 ## Loose things and pot plants in Möblera om (#3491, #3492)
 
 - What lies on a moved piece comes along, and so does the *home* of a thing that is elsewhere just now (in a hand, put down, in Förrådet):

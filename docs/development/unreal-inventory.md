@@ -393,6 +393,7 @@ into its acceptance. Remove the row once the information is recorded in the port
 | G20 | #3448 | Foundry v0.18.0 adds pile to the tree skirt and parcel ribbons. Windows exports the mean linear roughness for each fabric. Normal and roughness map parity and a Windows image check remain in #3096. |
 | G12 | #3491, #3492 | Möblera om: what lies on a moved piece keeps its height when the rug under it changes and takes its home along; every pot plant is a piece of its own (its home is the pose). Take both along with the furniture move (#2339). |
 | G12 | #3484 | The sofa and the armchair are Foundry's shared model (new geometry through the shared export, same ids, names and measurements). Shape, size and materials are chosen in one view, Konfigurera; ported in #3496 (not built on Windows yet). |
+| G12 | #3494 | Möblera om: the wheel turns the piece being placed freely (2° per notch), and ↻ held down turns it steadily. Unreal turns in `TurnStep` steps of 45° (`RotatePreview`); add a free turn there when the furniture move is worked on next. |
 
 ## Coverage of the topic files
 

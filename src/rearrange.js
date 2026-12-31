@@ -100,7 +100,7 @@ this.belongs = this.homesOnPieces();
     const original = piece.object.matrixWorld.clone();
     const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p, (q) => group.includes(q))))];
     this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
-    this.turn = 0; this.lift = 0; this.valid = false; this.ghost.clear();
+    this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.ghost.clear();
     const inverse = original.clone().invert();
     for (const root of [...group.filter((p) => p === piece || !p.holdable || p.inPlace).map((p) => p.object), ...loose.map((h) => h.model)]) {
       root.traverse((o) => {
@@ -131,6 +131,24 @@ this.belongs = this.homesOnPieces();
     if (this.pending) { const s = this.pending, restore = !!this.pendingRestore; this.pending = null; this.pendingRestore = false; this.apply(s, { restore }); }
   }
   rotate() { if (this.selected && !this.saving) this.turn += THREE.MathUtils.degToRad(LIFE.place.turn); }
+  /** Turns the piece freely, by any number of degrees (#3494); + = the way R turns it. */
+  twist(degrees) {
+    if (!this.selected || this.saving || !Number.isFinite(degrees)) return false;
+    this.turn += THREE.MathUtils.degToRad(degrees);
+    const turned = Math.round(THREE.MathUtils.radToDeg(Math.atan2(Math.sin(this.turn), Math.cos(this.turn))));
+    this.say(`Vriden ${Math.abs(turned)}° ${turned < 0 ? 'medurs' : 'moturs'}.`); return true;
+  }
+  /** One wheel event (#3494): up = the way R turns. Pixels, lines or pages, so a trackpad is as fine as its own steps. */
+  wheel(e) {
+    const px = -e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    return this.twist(THREE.MathUtils.clamp(px * REARRANGE.wheelTurn, -REARRANGE.wheelMax, REARRANGE.wheelMax));
+  }
+  /** The turn button held down (#3494): after a moment the piece turns steadily. Letting go tells whether it did (then the click is no tap). */
+  holdTurn(on) {
+    const spun = !!this.held?.spun;
+    this.held = on && this.selected && !this.saving ? { from: performance.now() + REARRANGE.holdDelay, spun: false } : null;
+    return spun;
+  }
   /** A pendant's height (#1106): one step up (+1) or down (−1) while it is being placed; the next update clamps it. */
   raise(dir) {
     if (!this.selected?.piece.pendant || this.saving) return false;
@@ -148,6 +166,10 @@ this.belongs = this.homesOnPieces();
       return;
     }
     if (this.saving) { this.target = { kind: 'rearrange', blocked: true, blockedText: 'Sparar möbleringen…' }; return; }
+    if (this.held) {
+      const now = performance.now(), ms = Math.min(now - this.held.from, 100);
+      if (ms > 0) { this.held.from = now; this.held.spun = true; this.twist(REARRANGE.holdTurn * ms / 1000); }
+    }
     const { piece, original, bounds } = this.selected;
     const old = poseOf(original), q = new Q(...old.quat), pos = new V(); let valid = true, destination = piece.level, supportHit = null;
     if (piece.place) { // a pendant (#1106): along the ceiling of its room, at the height asked for

@@ -3173,7 +3173,13 @@ document.getElementById('terminal-cancel-move').addEventListener('click', () => 
 document.getElementById('rearrange-cancel').addEventListener('click', () => { rearrange.cancel(); rearrange.say('Flytten avbröts. Välj ett föremål.'); editUI(); });
 document.getElementById('rearrange-store').addEventListener('click', () => storePiece());
 document.getElementById('rearrange-storage').addEventListener('click', () => showStorage(true));
-document.getElementById('rearrange-rotate').addEventListener('click', () => rearrange.rotate());
+{ // a tap turns a step, holding it down turns freely (#3494)
+  const b = document.getElementById('rearrange-rotate'); let spun = false;
+  b.addEventListener('pointerdown', (e) => { if (e.button) return; spun = false; b.setPointerCapture?.(e.pointerId); rearrange.holdTurn(true); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, () => { spun = rearrange.holdTurn(false) || spun; });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  b.addEventListener('click', () => { if (!spun) rearrange.rotate(); spun = false; });
+}
 document.getElementById('rearrange-raise').addEventListener('click', () => rearrange.raise(1));
 document.getElementById('rearrange-lower').addEventListener('click', () => rearrange.raise(-1));
 // a pendant's height with the wheel (#1106): up = higher
@@ -3193,7 +3199,13 @@ document.addEventListener('wheel', (e) => {
   if (performance.now() - wheelSlotAt < 140) return; // (a trackpad sends a burst)
   if (cycleSlot(e.deltaY > 0 ? 1 : -1)) { wheelSlotAt = performance.now(); e.preventDefault(); }
 }, { passive: false });
-document.addEventListener('wheel', (e) => { if (rearrange.enabled && terminal.hidden && rearrange.selected?.piece.pendant && e.deltaY) { e.preventDefault(); rearrange.raise(e.deltaY < 0 ? 1 : -1); } }, { passive: false });
+// While a piece is being placed the wheel turns it freely (#3494); for a pendant it is the height (#1106), and Shift + wheel turns.
+document.addEventListener('wheel', (e) => {
+  if (!rearrange.enabled || !rearrange.selected || !terminal.hidden || configureView.open || storageView.open) return;
+  const deltaY = e.deltaY || (e.shiftKey ? e.deltaX : 0); if (!deltaY) return; // (Shift can make it a sideways scroll)
+  e.preventDefault();
+  if (rearrange.selected.piece.pendant && !e.shiftKey) rearrange.raise(deltaY < 0 ? 1 : -1); else rearrange.wheel({ deltaY, deltaMode: e.deltaMode });
+}, { passive: false });
 document.getElementById('rearrange-menu').addEventListener('click', () => showTerminal(true));
 document.getElementById('rearrange-finish').addEventListener('click', exitRearranging);
 document.addEventListener('keydown', (e) => {
