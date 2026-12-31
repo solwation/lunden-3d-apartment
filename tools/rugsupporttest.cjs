@@ -7,7 +7,7 @@ function processRecord(){
  const all=new Map();for(const id of fs.readdirSync('/proc').filter(x=>/^\d+$/.test(x))){try{const raw=fs.readFileSync('/proc/'+id+'/stat','utf8'),fields=raw.slice(raw.lastIndexOf(')')+2).trim().split(/\s+/);all.set(+id,{pid:+id,ppid:+fields[1],startTicks:fields[19],cwd:fs.readlinkSync('/proc/'+id+'/cwd'),argv:fs.readFileSync('/proc/'+id+'/cmdline').toString().split('\0').filter(Boolean)});}catch{}}
  const own=new Set([process.pid]);for(let n=0;n<8;n++)for(const row of all.values())if(own.has(row.ppid))own.add(row.pid);
  const rows=[];for(const row of all.values())if(own.has(row.pid)||(row.cwd===root&&row.argv[0]==='python3'&&row.argv[1]==='tools/devserve.py'&&row.argv[2]==='8870')){row.sockets={};try{for(const fd of fs.readdirSync('/proc/'+row.pid+'/fd')){try{const v=fs.readlinkSync('/proc/'+row.pid+'/fd/'+fd);if(v.startsWith('socket:'))row.sockets[fd]=v;}catch{}}}catch{}rows.push(row);}
- fs.writeFileSync(`${out}/processes.json`,JSON.stringify({capturedUptime:require('node:os').uptime(),processes:rows,tcp:fs.readFileSync('/proc/net/tcp','utf8'),tcp6:fs.readFileSync('/proc/net/tcp6','utf8')},null,2));
+ fs.writeFileSync(`${out}/processes.json`,JSON.stringify({capturedUptime:require('node:os').uptime(),processes:rows,tcp:fs.readFileSync('/proc/net/tcp','utf8'),tcp6:fs.existsSync('/proc/net/tcp6')?fs.readFileSync('/proc/net/tcp6','utf8'):''},null,2));
 }
 const files=cp.execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(p=>p&&fs.existsSync(p)).concat('tools/rugsupporttest.cjs'),hashes=Object.fromEntries(files.map(p=>[p,crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')]));fs.writeFileSync(out+'/source.json',JSON.stringify({head:cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),hashes},null,2));
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox',...(render?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--disable-gpu'])]});const page=await browser.newPage({viewport:{width:900,height:600}}),errors=[];page.on('pageerror',e=>errors.push(e.message));try{
@@ -46,6 +46,15 @@ const snapshot=R.snapshotRugSupport();check(R.reconcileRugSupport(snapshot).leng
 const round=f.movable.find(p=>p.item.type==='rug'&&p.item.shape==='round'&&p.item.d===1.6),stool=f.movable.find(p=>p.item.type==='vanitystool');round.object.visible=true;
 check(await move(stool,round.item.x,round.item.z)&&close(rootY(stool),LEVELS[1].floor+round.item.h+.002+stool.floorRest),'actual upstairs stool can be normally placed on existing round rug');
 check(await move(stool,round.item.x+1.2,round.item.z)&&close(rootY(stool),LEVELS[1].floor+stool.floorRest),'ordinary placement outside round rug keeps original floor height');
+{ // #3491: a thing with a place of its own on the table (the remote) keeps standing on it when the rug goes, and follows after that
+const {Holdable}=await import('/src/holdable.js');await move(rug,3.9,10.6);await move(table,3.9,10.6);
+const thing=()=>{const b=new T.Mesh(new T.BoxGeometry(.1,.02,.1),new T.MeshBasicMaterial());b.geometry.translate(0,.01,0);return b;},y=()=>Math.max(...R.supports(table).map(s=>s.max.y));
+const own=new Holdable(scene,camera,{name:'saken',model:thing(),home:{pos:new T.Vector3(3.7,y(),10.6),rot:new T.Euler()},pick:{pos:new T.Vector3(3.7,y(),10.6),size:[.1,.1,.1]},heldPose:{pos:new T.Vector3(),rot:new T.Euler()}});carry.push(own);scene.updateMatrixWorld(true);R.belongs=R.homesOnPieces();
+check(R.belongs.get(table)?.includes(own),'the thing belongs on the table');
+await move(rug,1.6,7.5,Math.PI/2);check(close(at(own.model)[1],y()),'rug gone: the thing stands on the table top, not above it');
+await move(table,4.4,10.2);check(close(at(own.model)[0],4.2)&&close(at(own.model)[2],10.2)&&R.onTop(own.model,R.supports(table)),'the table moved after that: the thing followed');
+own.held=true;own.model.removeFromParent();await move(table,3.9,10.6);own.held=false;own.goHome();scene.updateMatrixWorld(true);check(close(at(own.model)[0],3.7)&&R.onTop(own.model,R.supports(table)),'moved while the thing was in a hand: put back, it stands on the table');
+carry.pop();own.model.removeFromParent();own.holder.removeFromParent();R.belongs=new Map();await move(rug,1.6,7.5,Math.PI/2);}
 check(glRequests===0,'native component creates zero WebGL');window.fixture={...window.fixture,life,carry,chair,lamp,speaker,cat,objects,move};return{rows,preview,after:objects.map(at),state:R.state,loose:[loose.item.place,floorLoose.item.place]};});
 await page.reload();
 const reload=await page.evaluate(async previous=>{const T=await import('three'),{buildFurniture}=await import('/src/furniture.js'),{Rearrange}=await import('/src/rearrange.js'),{Life}=await import('/src/life.js'),{LEVELS}=await import('/src/config.js');
@@ -55,7 +64,7 @@ const world={furniture:f,size:{x:7,z:13},levels:[{wallSegments:[]},{wallSegments
 let writes=0;const R=new Rearrange({scene,camera,world,player:{level:0},life,carryables:()=>carry,marks:{hit:()=>null,invalidate(){}},busy:()=>false},'');await R.ready;R.write=()=>{writes++;throw Error('reload must not write');};
 const at=o=>o.getWorldPosition(new T.Vector3()).toArray(),poses=objects.map(at),same=poses.every((a,i)=>a.every((n,k)=>Math.abs(n-previous.after[i][k])<1e-6));for(let n=0;n<20;n++)R.apply(previous.state);
 window.reloadFixture={T,scene,camera,f,R,world,pieces,carry};return{same,ySame:poses.every((a,i)=>Math.abs(a[1]-previous.after[i][1])<1e-6),legacyXZ:Math.abs(poses[4][0]-previous.after[4][0]-.26)<1e-6&&Math.abs(poses[4][2]-previous.after[4][2]-.04)<1e-6,poses,stable:JSON.stringify(poses)===JSON.stringify(objects.map(at)),writes,zeroGL:glRequests===0};},result);
-result.rows.push({ok:reload.ySame&&reload.legacyXZ,label:'fresh reload preserves all six support heights and existing baseline XZ carry (#1013), not full-position parity'}, {ok:reload.stable&&reload.writes===0,label:'fresh reload and twenty polls preserve all six poses without a write'}, {ok:reload.zeroGL,label:'reload also creates zero WebGL'});result.reload={...reload,fullReloadXZAccepted:false,knownIssue:1013,baselineXZdelta:[.26,0,.04]};
+result.rows.push({ok:reload.same,label:'fresh reload preserves all six poses (#1013)'}, {ok:reload.stable&&reload.writes===0,label:'fresh reload and twenty polls preserve all six poses without a write'}, {ok:reload.zeroGL,label:'reload also creates zero WebGL'});result.reload={...reload,fullReloadXZAccepted:false,knownIssue:1013,baselineXZdelta:[.26,0,.04]};
 fs.writeFileSync(out+'/native-checkpoint.json',JSON.stringify({checks:result.rows.length,failures:result.rows.filter(r=>!r.ok).length,errors,...result},null,2));
 if(render){
  await page.setViewportSize({width:640,height:420});

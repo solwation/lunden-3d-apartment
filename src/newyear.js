@@ -86,7 +86,7 @@ export class Flute extends Glass {
 
   /** At its place on the coffee table (neither held, put down elsewhere nor broken)? */
   get atHome() { return !this.held && !this.placed && !this.broken; }
-  get target() { return this.atHome && !this.ny?.out ? AWAY : super.target; }
+  get target() { return this.atHome && !(this.ny?.out && this.ny.standing) ? AWAY : super.target; }
   onTake() { this.decor = false; super.onTake(); }
 }
 
@@ -95,9 +95,9 @@ function buildDecor(flutes) {
   const { geo, inner, material } = fluteShapes(), fill = D.pour.glass.champagne.to;
   const glassGeo = [], wineGeo = [];
   for (const f of flutes) {
-    const { x, z } = f.home.pos;
-    glassGeo.push(geo.clone().translate(x, 0, z));
-    wineGeo.push(liquidGeometry(inner, fill).translate(x, 0, z));
+    const { x, y, z } = f.home.pos;
+    glassGeo.push(geo.clone().translate(x, y, z));
+    wineGeo.push(liquidGeometry(inner, fill).translate(x, y, z));
   }
   const full = new Contents(); full.set('champagne', fill);
   const wine = new THREE.Mesh(mergeGeometries(wineGeo), new THREE.MeshStandardMaterial({ roughness: 0.15, transparent: true }));
@@ -108,17 +108,19 @@ function buildDecor(flutes) {
   wine.raycast = glass.raycast = () => {}; // the flutes' own (hidden) models are the targets
   const g = new THREE.Group();
   g.add(wine, glass);
-  g.position.y = TABLE;
   g.name = 'newyear-glasses';
   return g;
 }
 
 export class NewYear {
   /** tvs: the TV targets (furniture.js tv(), with .screen and toggle()); allowed(): may the TVs switch on (mains, furniture shown);
-   * shown(): is the furniture shown (F hides the flutes with it). `flutes`: the glasses (main.js adds them to the holdables). */
-  constructor({ scene, camera, day, tvs, allowed = () => true, shown = () => true, onMidnight = null }) {
-    Object.assign(this, { scene, day, tvs, allowed, shown, onMidnight, phase: '', engaged: false, forced: new Set(), glasses: null, decorKey: '', out: false, st: null, year: 0 });
+   * shown(): is the furniture shown (F hides the flutes with it); table: the coffee table's movable piece (rearrange.js: `home` = where
+   * it stands by default), whose top the flutes stand on wherever it is (#3491). `flutes`: the glasses (main.js adds them to the holdables). */
+  constructor({ scene, camera, day, tvs, allowed = () => true, shown = () => true, onMidnight = null, table = null }) {
+    Object.assign(this, { scene, day, tvs, allowed, shown, onMidnight, table, tableAt: null, phase: '', engaged: false, forced: new Set(), glasses: null, decorKey: '', out: false, st: null, year: 0 });
     this.flutes = N.glasses.map((xz, i) => new Flute(scene, camera, this, xz, i));
+const inTable = table && new THREE.Matrix4().copy(table.home).invert();
+    this.spots = this.flutes.map((f) => (inTable ? f.home.pos.clone().applyMatrix4(inTable).setY(TABLE) : f.home.pos.clone())); // on the table, in its own frame
     this.overlay = (ctx, w, h) => drawNewYear(ctx, w, h, this.st, this.year); // one shared overlay for every TV
   }
 
@@ -141,9 +143,21 @@ export class NewYear {
     this.updateFlutes();
   }
 
+  /** Is the table there to stand on (not in Förrådet, hidden by the tree or being moved)? */
+  get standing() { return this.table?.object.visible !== false; }
+  /** The flutes' places go with the table. */
+  followTable() {
+    const m = this.table?.object.matrixWorld;
+    if (!m || this.tableAt?.equals(m)) return;
+    (this.tableAt ??= new THREE.Matrix4()).copy(m);
+    this.flutes.forEach((f, i) => { f.home.pos.copy(this.spots[i]).applyMatrix4(m); if (f.atHome) f.model.position.copy(f.home.pos); });
+    this.decorKey = ''; // built again there
+  }
+
   /** The flutes: at home and out, a full flute in the decor; at home otherwise, away; taken or put down, their own model. */
   updateFlutes() {
     const out = this.out = glassesOut(this.day), on = this.shown();
+    if (out) this.followTable();
     for (const f of this.flutes) {
       if (f.atHome && out && !f.decor) { f.contents.set('champagne', D.pour.glass.champagne.to); f.used = false; f.liquid.show(f.contents); f.decor = true; }
       if (!(f.atHome && out)) f.decor = false;
@@ -157,6 +171,6 @@ export class NewYear {
       this.glasses = standing.length ? buildDecor(standing) : null;
       if (this.glasses) this.scene.add(this.glasses);
     }
-    if (this.glasses) this.glasses.visible = out && on;
+    if (this.glasses) this.glasses.visible = out && on && this.standing;
   }
 }

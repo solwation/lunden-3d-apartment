@@ -39,11 +39,16 @@ export class FurnitureGroups {
     return surfaces.some((s) => Math.abs(b.min.y - s.max.y) < REARRANGE.supportGap
       && (inside(s, c) || (Math.abs(origin.y - b.min.y) < REARRANGE.supportGap && inside(s, origin))));
   }
+  /** A pot plant (#3492): its own place counts, also while it is in a hand. */
+  standsOn(p, surfaces) {
+    const { x, y, z } = p.holdable.home.pos;
+    return surfaces.some((s) => Math.abs(y - s.max.y) < REARRANGE.supportGap && x >= s.min.x && x <= s.max.x && z >= s.min.z && z <= s.max.z);
+  }
   groupFor(piece) {
     const group = [piece];
     for (let i = 0; i < group.length; i++) {
       const surfaces = this.supports(group[i]);
-      for (const p of this.pieces) if (!group.includes(p) && p.level === piece.level && !p.picture && shown(p.object) && this.onTop(p.object, surfaces)) group.push(p);
+      for (const p of this.pieces) if (!group.includes(p) && p.level === piece.level && !p.picture && (p.holdable ? !p.stored && this.standsOn(p, surfaces) : shown(p.object) && this.onTop(p.object, surfaces))) group.push(p);
     }
     return group;
   }

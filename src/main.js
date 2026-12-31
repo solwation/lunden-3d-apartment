@@ -81,6 +81,7 @@ import { BedCare } from './bedcare.js';
 import { HallCare } from './hallcare.js';
 import { CrashClock, crashView } from './ridecrash.js';
 import { Rearrange } from './rearrange.js';
+import { plantPieces } from './plantpieces.js';
 import { StorageView } from './storageview.js';
 import { StoragePile } from './storagepile.js';
 import { Player, inPoly, crosses } from './player.js';
@@ -224,7 +225,7 @@ import { BestiaryCollection } from './bestiarystore.js';
 import { BestiaryPhotoQueue } from './bestiaryphotos.js';
 import { BestiaryImages } from './bestiaryimages.js';
 import { connectBestiary, discoverCreature } from './bestiaryevents.js';
-import { BESTIARY } from './config.js';
+import { BESTIARY, REARRANGE } from './config.js';
 import { BestiaryObserver, observable } from './bestiaryworld.js';
 import { withStore as idbWithStore } from './idb.js';
 import { Lights } from './lights.js';
@@ -2916,6 +2917,7 @@ for (const piece of [...world.furniture.movable, ...curtainMaterialTargets, ...t
 world.furniture.movable.push(...lights.pendants); // the pendants move too (#1106)
 // #1568: Tilly's basketball holder is a wall piece like the posters; the ball's home is local to it, so it follows
 world.furniture.movable.push(ball.holderMovable());
+world.furniture.movable.push(...plantPieces(sillPots, things, world.furniture.movable)); // #3492: every pot plant
 for (const piece of world.furniture.movable) {
   if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
 }
@@ -2956,7 +2958,7 @@ const christmas = new ChristmasSeason({ rearrange, lights,
 christmas.update(day, 0);
 // New Year's Eve (#1199): the TVs count down the last seconds to midnight, champagne flutes on the coffee table
 const newYear = new NewYear({ scene, camera, day, tvs: world.furnitureTargets.filter((t) => t.kind === 'tv'), allowed: () => power.on && world.furnitureOn !== false,
-  shown: () => world.furnitureOn !== false, onMidnight: () => showFireworks.start() });
+  shown: () => world.furnitureOn !== false, onMidnight: () => showFireworks.start(), table: rearrange.pieces.find((p) => p.item.type === 'coffeetable') });
 for (const f of newYear.flutes) { f.onSip = (drink) => { if (drink) bump(drink); }; breaker.add(f, 'glass'); holdables.push(f); } // real glasses (#1222): F and their visibility are newYear's
 // Christmas Eve: derived from the same editable calendar/clock as the tree and New Year.
 const christmasGifts = new ChristmasGifts(scene, camera, {
@@ -3608,6 +3610,8 @@ playroom.music.peers = () => ghosts.others.values(); // #1667: existing dn poses
 // room: cloudflare/things.js). The ids follow THING_SYNC.max's groups and each list's own order, the same in every client.
 const thingShare = window.__thingShare = new ThingShare({ scene, connected: () => ghosts.connected, send: (m) => ghosts.things(m), me: () => ghosts.me ?? '',
   hand: { held: () => heldItem(), drop: () => setHeld(null), stowed: (it) => isStowed(it) }, say: (t) => badge(t, false) });
+// #3491: told after the others have fetched the new layout (every REARRANGE.poll ms) and carried it along themselves
+rearrange.onCarried = (it) => setTimeout(() => thingShare.again(it), REARRANGE.poll * 1.5);
 for (const [g, list] of [['s', [saber]], ['b', toys.blasters], ['w', toys.wands], ['f', [toys.flashlight]], ['a', [bow]], ['h', [harpoon]], ['k', [binoculars]], ['c', elCabinet.cans]])
   list.forEach((it, i) => { if (it) thingShare.register(`${g}${i}`, it); });
 // #1976: the book, the TV remote and the loose things of the rooms (ornaments, photos, potted plants, the rifle, bottles, glasses) by

@@ -32,7 +32,9 @@ export class SillPot extends Holdable {
     this.sillPlants.userData.rebuild(this.away);
   }
 
-  goHome() { super.goHome(); this.setAway(false); }
+  goHome() { super.goHome(); this.setAway(!!this.moved); }
+  /** #3492: its own place was changed in Möblera om: away from its board it is drawn as itself. */
+  homeMoved() { const { pos, rot } = this.home; this.moved = pos.distanceTo(this.pot.base) > 0.001 || Math.abs(rot.x) + Math.abs(rot.y) + Math.abs(rot.z) > 0.001; }
   take() { super.take(); if (this.held) { this.setAway(true); sfx.click(this.where()); } }
   placeAt(p, yaw) { super.placeAt(p, yaw); sfx.click(p); }
 }

@@ -8,6 +8,7 @@ import { cloudUrl } from './cloud.js';
 import { migratePosterLayout, migrateVeronaLayout } from './layoutmigrations.js';
 import { rugLift, rugSupport } from './rugs.js';
 import { inPoly, crosses } from './player.js';
+import { isStowed } from './holdable.js';
 
 // #465: preview locally; only confirmed, revision-checked moves enter the shared arrangement.
 const CACHE = 'lunden.furniture.layout', UNLOCK = 'lunden.furniture.unlocked';
@@ -15,7 +16,7 @@ const NAMES = { tillydesk: 'datorsekretären', batmanchair: 'Batman-stolen', bes
 const crossesLevels = (piece) => ['pictures', 'painting', 'kposters'].includes(piece.item.type);
 // Floors have disjoint height intervals; the saved world transform identifies the storey.
 const levelAt = (y) => LEVELS.findIndex(l => y > l.floor && y < l.floor + l.ceiling);
-const usesSupport = (piece) => piece.item.type === 'laptop' || piece.item.type === 'symfonisk' || (piece.item.type === 'tv' && piece.item.mount !== 'wall');
+const usesSupport = (piece) => !!piece.holdable || piece.item.type === 'laptop' || piece.item.type === 'symfonisk' || (piece.item.type === 'tv' && piece.item.mount !== 'wall');
 const V = THREE.Vector3, Q = THREE.Quaternion, M = THREE.Matrix4;
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 function worldPose(o, matrix) {
@@ -25,6 +26,9 @@ function worldPose(o, matrix) {
 }
 const matrixOf = (pose) => new M().compose(new V(...pose.pos), new Q(...pose.quat), new V(1, 1, 1));
 const poseOf = (matrix) => { const p = new V(), q = new Q(); matrix.decompose(p, q, new V()); return { pos: p.toArray(), quat: q.toArray() }; };
+
+/** Where a piece belongs: a pot plant's own place, although it may be in a hand just now (#3492). */
+const standing = (p) => p.holdable ? p.pose() : p.object.matrixWorld.clone();
 
 export class Rearrange extends FurnitureGroups {
   constructor({ scene, camera, world, player, life, carryables, marks, busy, changed, status, materialOnly = [] }, url = cloudUrl()) {
@@ -39,6 +43,8 @@ export class Rearrange extends FurnitureGroups {
       const bounds = physicalBounds(p.object, true), floor = LEVELS[p.level].floor, y = p.home.elements[13], lift = p.object.userData.floorRugLift ?? 0;
       p.floorRest = bounds.isEmpty() ? 0 : Math.abs(bounds.min.y - floor - lift) < REARRANGE.supportGap ? y - floor - lift : y - bounds.min.y;
     }
+    // #3491: what belongs on which piece: its place there goes along also while it is in a hand or lies somewhere else
+this.belongs = this.homesOnPieces();
     try { localStorage.removeItem(UNLOCK); } catch {} // retire the old persistent unlock
     this.unlocked = false; this.enabled = false; this.saving = false;
     this.ray = new THREE.Raycaster(); this.ray.layers.enableAll();
@@ -53,6 +59,16 @@ export class Rearrange extends FurnitureGroups {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.sync(); });
     addEventListener('online', () => this.sync());
   }
+  /** piece → the loose things whose own place (`home`, a world pose) is on or in it. */
+  homesOnPieces() {
+    const tops = new Map(this.pieces.flatMap((p) => this.supports(p).map((s) => [s, p]))), surfaces = [...tops.keys()], out = new Map();
+    for (const h of this.carryables()) {
+      if (!h.model || h.item || h.homeParent || !h.home?.pos?.isVector3 || h.placed || h.held || h.broken || !shown(h.model)) continue;
+      const p = h.furnitureHome ? this.pieces.find((q) => within(h.furnitureHome, q.object)) : tops.get(this.closestSupport(h.model, surfaces));
+      if (p) out.set(p, [...(out.get(p) ?? []), h]);
+    }
+    return out;
+  }
   unlock(code) {
     if (!isPrivateCode(code.trim())) return false;
     this.unlocked = true; // local game mechanic only, ends with this page
@@ -63,6 +79,8 @@ export class Rearrange extends FurnitureGroups {
     if (this.saving) { if (!on) this.enabled = false; return !on; } // a confirmed write finishes even if the user exits
     this.cancel(); this.enabled = !!on; this.say(on ? 'Sikta på en möbel, tavla eller spegel och välj den.' : 'Ommöblering avslutad'); return true;
   }
+  /** What comes along without a pose of its own in the layout: not the plants that have one (#3492). */
+  looseOn(piece, own = (p) => p.revision > 0) { return super.looseOn(piece).filter((h) => !(h.piece?.inPlace && own(h.piece))); }
   say(text) { this.message = text; this.status?.(text); }
   closestSupport(object, surfaces) {
     const b = physicalBounds(object), center = b.getCenter(new V()), at = object.getWorldPosition(new V());
@@ -76,12 +94,14 @@ export class Rearrange extends FurnitureGroups {
     this.cancel();
     if (fromStore) this.setAway(piece, false); // seen while its preview is made; what stands in its old place is not its own
     this.scene.updateMatrixWorld(true);
-    const group = fromStore ? [piece] : this.groupFor(piece), original = piece.object.matrixWorld.clone();
-    const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p)))];
+    const group = fromStore ? [piece] : this.groupFor(piece);
+    for (const p of group) p.lifted?.(true);
+    const original = piece.object.matrixWorld.clone();
+    const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p, (q) => group.includes(q))))];
     this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
     this.turn = 0; this.lift = 0; this.valid = false; this.ghost.clear();
     const inverse = original.clone().invert();
-    for (const root of [...group.map((p) => p.object), ...loose.map((h) => h.model)]) {
+    for (const root of [...group.filter((p) => p === piece || !p.holdable || p.inPlace).map((p) => p.object), ...loose.map((h) => h.model)]) {
       root.traverse((o) => {
         if (!o.isMesh || !shown(o) || !o.geometry || o.userData.surface !== undefined || o.userData.noGhost || o.material?.blending === THREE.AdditiveBlending) return;
         let m;
@@ -91,7 +111,7 @@ export class Rearrange extends FurnitureGroups {
       });
     }
     this.selected.bounds = physicalBounds(piece.object);
-    for (const p of group) { p.object.visible = false; if (p.item.type === 'rug') p.object.userData.rugPreviewSupport = true; }
+    for (const p of group) { if (p === piece || !p.holdable || p.inPlace) p.object.visible = false; if (p.item.type === 'rug') p.object.userData.rugPreviewSupport = true; }
     for (const h of loose) h.model.visible = false;
     this.ghost.visible = true;
     this.say('Sikta på en ny plats och placera föremålet.'); return true;
@@ -104,7 +124,7 @@ export class Rearrange extends FurnitureGroups {
       this.materialEdit = null;
     }
     if (this.selected) {
-      for (const p of this.selected.group) { p.object.visible = true; delete p.object.userData.rugPreviewSupport; }
+      for (const p of this.selected.group) { p.object.visible = true; p.lifted?.(false); delete p.object.userData.rugPreviewSupport; }
       if (this.selected.fromStore) this.setAway(this.selected.piece, true); // back to Förrådet
       for (const h of this.selected.loose) h.model.visible = true;
     }
@@ -121,8 +141,8 @@ export class Rearrange extends FurnitureGroups {
     this.camera.updateMatrixWorld(); this.ray.setFromCamera({ x: 0, y: 0 }, this.camera); this.ray.far = REARRANGE.reach;
     if (this.materialEdit) { this.target = { kind: 'rearrange', name: this.materialEdit.piece.name, piece: this.materialEdit.piece, verb: 'material' }; return; }
     if (!this.selected) {
-      const roots = this.materialPieces.filter((p) => p.level === this.player.level && shown(p.object));
-      const hit = this.ray.intersectObjects(roots.map((p) => p.object), true).find((h) => shown(h.object));
+      const roots = this.materialPieces.filter((p) => p.level === this.player.level && shown(p.object) && p.inWorld !== false);
+      const hit = this.ray.intersectObjects(roots.map((p) => p.object), true).find((h) => shown(h.object) || (h.object.userData.plantPart && shown(h.object.parent))); // (a pot in a window is drawn by the merged plants)
       const piece = hit && roots.find((p) => within(hit.object, p.object));
       const wall = hit && this.marks.hit(this.ray.ray.origin, hit.point);
       const clear = !wall || wall.point.distanceTo(this.ray.ray.origin) >= hit.distance - 0.08;
@@ -164,7 +184,7 @@ export class Rearrange extends FurnitureGroups {
       }
       valid = !!at && at.distanceTo(this.camera.position) <= REARRANGE.reach && this.player.level === piece.level;
       if (valid) {
-        const grid = supportHit?.userData.rearrangeType === 'laptop' ? LIFE.place.grid : LIFE.place.floorGrid;
+        const grid = supportHit && (piece.holdable || supportHit.userData.rearrangeType === 'laptop') ? LIFE.place.grid : LIFE.place.floorGrid;
         pos.set(Math.round(at.x / grid) * grid, height + old.pos[1] - bounds.min.y, Math.round(at.z / grid) * grid);
         q.premultiply(new Q().setFromAxisAngle(new V(0, 1, 0), this.turn));
         if (height === floor) {
@@ -220,7 +240,7 @@ export class Rearrange extends FurnitureGroups {
       if (this.deskOccupied(piece)) return false;
     }
     if (this.selected?.piece !== piece && !this.begin(piece)) return false;
-    this.candidate = piece.home.clone(); this.valid = true;
+    this.candidate = piece.homePose?.() ?? piece.home.clone(); this.valid = true;
     return this.confirm(this.variantResets([piece])); // same attachments, atomic write and conflict handling as a normal move
   }
   async write(moves, extra = {}) {
@@ -326,11 +346,12 @@ export class Rearrange extends FurnitureGroups {
   async confirm(extra = {}) {
     if (!this.selected || !this.valid || this.saving) return false;
     const selection = this.selected, delta = this.candidate.clone().multiply(selection.original.clone().invert());
-    const moves = selection.group.map((p) => ({ id: p.id, base: selection.base[p.id], ...poseOf(delta.clone().multiply(p.object.matrixWorld)) }));
+    const moves = selection.group.map((p) => ({ id: p.id, base: selection.base[p.id], ...poseOf(p === selection.piece ? this.candidate : delta.clone().multiply(standing(p))) }));
     this.saving = true;
     try {
       const next = await this.write(moves, extra);
-      this.saving = false; this.pending = null; this.cancel(); this.apply(next); this.say(this.url ? 'Möbleringen är sparad och delas med alla.' : 'Möbleringen är sparad lokalt.'); return true;
+      if (selection.piece.holdable?.placed) selection.piece.holdable.placed = false; // put down for the moment: now it stands where it was moved
+      this.saving = false; this.pending = null; this.cancel(); this.confirming = true; try { this.apply(next); } finally { this.confirming = false; } this.say(this.url ? 'Möbleringen är sparad och delas med alla.' : 'Möbleringen är sparad lokalt.'); return true;
     } catch (e) {
       this.saving = false; this.cancel(); this.say(e.message || 'Kunde inte spara flytten.'); await this.sync(); return false;
     }
@@ -343,9 +364,11 @@ export class Rearrange extends FurnitureGroups {
     return this.pieces.filter((p) => p.stored && !(p === this.overlay?.tree && !this.overlay.active)).sort((a, b) => b.revision - a.revision || a.name.localeCompare(b.name, 'sv'));
   }
   setAway(p, away) {
+    if (away && p.holdable?.held) p.holdable.putBack();
     const there = !away && (p !== this.overlay?.tree || this.overlay.active !== false);
     p.object.visible = there;
     if (there) delete p.object.userData.seasonHidden; else p.object.userData.seasonHidden = true;
+    p.lifted?.(away);
     p.pendant?.setAway?.(away); // a ceiling lamp's light goes with it
   }
   /** Put a piece away, with the pieces standing on it. Loose things on it land on what is under them. */
@@ -355,7 +378,7 @@ export class Rearrange extends FurnitureGroups {
     if (!shown(piece.object)) return false;
     this.scene.updateMatrixWorld(true);
     if (this.deskOccupied(piece)) return false;
-    const group = this.groupFor(piece), moves = group.map((p) => ({ id: p.id, base: p.revision, ...poseOf(p.object.matrixWorld), stored: true }));
+    const group = this.groupFor(piece), moves = group.map((p) => ({ id: p.id, base: p.revision, ...poseOf(standing(p)), stored: true }));
     this.saving = true;
     try {
       const next = await this.write(moves);
@@ -372,16 +395,19 @@ export class Rearrange extends FurnitureGroups {
   }
   /** Loose things on a piece being put away: straight down on the nearest surface under them, else the floor. */
   dropLoose(p, loose) {
-    if (!loose.length) return;
-    const surfaces = this.pieces.filter((q) => !q.stored && q.level === p.level && shown(q.object)).flatMap((q) => this.supports(q));
+    const surfaces = this.pieces.filter((q) => !q.stored && !q.holdable && q.level === p.level && shown(q.object)).flatMap((q) => this.supports(q));
+    const under = (c, y) => Math.max(LEVELS[p.level].floor + rugLift(p.level, c.x, c.z), ...surfaces.filter((s) => c.x >= s.min.x && c.x <= s.max.x && c.z >= s.min.z && c.z <= s.max.z && s.max.y < y + REARRANGE.supportGap).map((s) => s.max.y));
     const restoring = this.restoringWorldItems; this.restoringWorldItems = false; // a restored thing on a table that is gone falls too
     p.dropped = new Map();
     for (const h of loose) {
       const b = physicalBounds(h.model), c = b.getCenter(new V());
       if (b.isEmpty()) continue;
-      const top = Math.max(LEVELS[p.level].floor + rugLift(p.level, c.x, c.z), ...surfaces.filter((s) => c.x >= s.min.x && c.x <= s.max.x && c.z >= s.min.z && c.z <= s.max.z && s.max.y < b.min.y + REARRANGE.supportGap).map((s) => s.max.y));
-      const dy = top + 0.001 - b.min.y;
+      const dy = under(c, b.min.y) + 0.001 - b.min.y;
       if (dy < 0) { this.carry(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); }
+    }
+    for (const h of this.belongs.get(p) ?? []) if ((!loose.includes(h) || h.placed) && !(h.piece?.revision > 0)) { // its place there, while it is somewhere else (#3491)
+      const at = h.home.pos, dy = under(at, at.y) + 0.001 - at.y;
+      if (dy < 0) { this.carryHome(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); } else p.dropped.delete(h);
     }
     this.restoringWorldItems = restoring;
   }
@@ -395,12 +421,15 @@ export class Rearrange extends FurnitureGroups {
     } else {
       worldPose(h.model, after);
       for (const key of ['lastAt', 'placedAt']) if (h[key]?.isVector3) h[key].applyMatrix4(delta);
-      if (!h.placed && !h.homeParent && h.home?.pos) {
-        h.home.pos.applyMatrix4(delta);
-        const dq = new Q().setFromRotationMatrix(delta); h.home.rot?.setFromQuaternion(dq.multiply(new Q().setFromEuler(h.home.rot)));
-        if (h.holder) worldPose(h.holder, delta.clone().multiply(h.holder.matrixWorld));
-      }
+      if (!h.placed && !h.homeParent && h.home?.pos) this.carryHome(h, delta);
+      if (this.confirming && h.placed) this.onCarried?.(h);
     }
+  }
+  /** The place a thing goes back to, without the thing. */
+  carryHome(h, delta) {
+    h.home.pos.applyMatrix4(delta);
+    const dq = new Q().setFromRotationMatrix(delta); h.home.rot?.setFromQuaternion(dq.multiply(new Q().setFromEuler(h.home.rot)));
+    if (h.holder) { h.holder.updateWorldMatrix(true, false); worldPose(h.holder, delta.clone().multiply(h.holder.matrixWorld)); }
   }
   rugFor(piece, matrix = piece.object.matrixWorld) {
     const points = [];
@@ -416,13 +445,13 @@ export class Rearrange extends FurnitureGroups {
     const pieces = new Map(), supported = new Set();
     for (const p of this.pieces) {
       if (p.picture || p.item.type === 'rug' || !shown(p.object)) continue;
-      const lift = this.rugFor(p), floor = LEVELS[p.level].floor;
-      if (Math.abs(p.object.matrixWorld.elements[13] - floor - p.floorRest - lift) < REARRANGE.supportGap) pieces.set(p, lift);
+      const at = standing(p), lift = this.rugFor(p, at), floor = LEVELS[p.level].floor;
+      if (Math.abs(at.elements[13] - floor - p.floorRest - lift) < REARRANGE.supportGap) pieces.set(p, lift);
       for (const h of this.looseOn(p)) supported.add(h);
     }
     const loose = [];
     for (const h of this.carryables()) {
-      if (!h.model || h.held || h.broken || !shown(h.model) || supported.has(h) || (h.item && h.item.place.at !== 'world')) continue;
+      if (!h.model || h.held || h.broken || h.piece?.inPlace || !shown(h.model) || supported.has(h) || (h.item && h.item.place.at !== 'world')) continue;
       const b = physicalBounds(h.model), at = h.model.getWorldPosition(new V());
       const level = LEVELS.findIndex((l,i) => Math.abs(b.min.y-l.floor-rugLift(i,at.x,at.z)) < REARRANGE.supportGap);
       if (level < 0) continue;
@@ -439,7 +468,7 @@ export class Rearrange extends FurnitureGroups {
     for (const spec of this.world.lamps) if (within(spec.object, p.object)) {
       for (const lamp of spec.lamp?.room.lamps ?? []) { lamp.pos.applyMatrix4(delta); lamp.axis?.transformDirection(delta); delete lamp.roomName; }
     }
-    worldPose(p.object, matrix);
+    if (p.holdable) p.settle(matrix); else worldPose(p.object, matrix);
     p.placed?.(); // a pendant's cords and light (#1106)
     return { p, matrix, delta };
   }
@@ -447,20 +476,20 @@ export class Rearrange extends FurnitureGroups {
     if (!snapshot) return [];
     const changes = [], handled = new Set(), carried = new Set();
     for (const p of moved) if (!p.picture && p.item.type !== 'rug' && !snapshot.pieces.has(p)) snapshot.pieces.set(p, 0);
-    const candidates = [...snapshot.pieces].sort(([a], [b]) => a.object.matrixWorld.elements[13] - b.object.matrixWorld.elements[13]);
+    const candidates = [...snapshot.pieces].sort(([a], [b]) => standing(a).elements[13] - standing(b).elements[13]);
     for (const [p, oldLift] of candidates) {
       if (handled.has(p) || !shown(p.object)) continue;
-      const lift = this.rugFor(p), y = p.object.matrixWorld.elements[13], floor = LEVELS[p.level].floor;
+      const lift = this.rugFor(p, standing(p)), y = standing(p).elements[13], floor = LEVELS[p.level].floor;
       if (Math.abs(y - floor - p.floorRest - lift) > REARRANGE.supportGap + Math.max(lift, oldLift)) continue; // now on a table, not the floor
       if (!moved.has(p) && Math.abs(lift - oldLift) < 1e-7) continue;
       const dy = floor + p.floorRest + lift - y;
       if (Math.abs(dy) < 1e-7) continue;
       const group = this.groupFor(p).filter(piece => piece.item.type !== 'rug' && !piece.picture), delta = new M().makeTranslation(0, dy, 0);
-      const loose = [...new Set(group.flatMap(piece => this.looseOn(piece)))];
+      const loose = [...new Set(group.flatMap(piece => this.looseOn(piece, (q) => group.includes(q))))];
       const surfaces = [];
       for (const piece of group) {
-        let matrix = delta.clone().multiply(piece.object.matrixWorld);
-        if (piece !== p) {
+        let matrix = delta.clone().multiply(standing(piece));
+        if (piece !== p && piece.inPlace !== false) {
           const support = this.closestSupport(piece.object, surfaces);
           if (support) { matrix = piece.object.matrixWorld.clone(); matrix.elements[13] = support.max.y + piece.floorRest; }
         }
@@ -470,7 +499,7 @@ export class Rearrange extends FurnitureGroups {
       for (const h of loose) if (!carried.has(h)) {
         const support = this.closestSupport(h.model, surfaces);
         if (support) {
-          const b = physicalBounds(h.model), gap = h.placed || h.item ? 0.001 : Math.max(0, b.min.y - support.max.y - dy);
+          const b = physicalBounds(h.model), gap = h.placed || h.item ? 0.001 : Math.max(0, b.min.y - support.max.y + dy); // (`support` already stands dy off: #3491)
           this.carry(h, new M().makeTranslation(0, support.max.y + gap - b.min.y, 0));
         } else this.carry(h, delta);
         carried.add(h);
@@ -524,17 +553,20 @@ export class Rearrange extends FurnitureGroups {
     for (const p of this.pieces) {
       const next = state.pieces[p.id];
       if (!next || !Number.isInteger(next.revision) || next.revision <= p.revision || !Array.isArray(next.pos) || next.pos.length !== 3 || !next.pos.every(Number.isFinite) || !Array.isArray(next.quat) || next.quat.length !== 4 || !next.quat.every(Number.isFinite)) continue;
-      const matrix = matrixOf(next), delta = matrix.clone().multiply(p.object.matrixWorld.clone().invert());
+      const matrix = matrixOf(next), delta = matrix.clone().multiply(standing(p).invert());
       // out of Förrådet: only what belongs on it and was never touched comes along, from where it fell
-      const back = p.stored ? [...(p.dropped ?? [])].filter(([h]) => !h.placed && !h.held && !h.broken && !h.item) : [];
-      changes.push({ p, next, matrix, delta, back, loose: p.stored ? back.map(([h]) => h) : this.looseOn(p) });
+      const back = p.stored ? [...(p.dropped ?? [])].filter(([h]) => !h.placed && !h.held && !h.broken && !h.item && !isStowed(h)) : [];
+      changes.push({ p, next, matrix, delta, back, loose: p.stored ? back.map(([h]) => h) : this.looseOn(p, (q) => !!state.pieces[q.id]) });
     }
     const carried = new Set();
     const away = [];
     for (const { p, next, matrix, delta, loose, back } of changes) {
+      const fallen = p.dropped;
       for (const [h, dy] of back) this.carry(h, new M().makeTranslation(0, -dy, 0));
       if (p.stored && !next.stored) { p.dropped = null; this.setAway(p, false); }
-      for (const h of loose) if (!carried.has(h)) { this.carry(h, delta); carried.add(h); }
+      const apart = (this.belongs.get(p) ?? []).filter((h) => !loose.includes(h) && !carried.has(h) && !state.pieces[h.piece?.id]); // (in a hand, put down elsewhere, shot to pieces)
+      for (const h of loose) if (!carried.has(h)) { this.carry(h, delta); if (h.placed && this.belongs.get(p)?.includes(h)) this.carryHome(h, delta); carried.add(h); }
+      for (const h of apart) this.carryHome(h, delta.clone().multiply(new M().makeTranslation(0, -(fallen?.get(h) ?? 0), 0)));
       this.placePiece(p, matrix); p.revision = next.revision;
       if (next.stored && !p.stored) away.push([p, loose]);
       p.stored = next.stored === true;

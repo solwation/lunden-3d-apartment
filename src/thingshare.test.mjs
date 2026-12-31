@@ -107,3 +107,14 @@ test('#1976 adapters: a ball in the air is still its thrower\'s; a pot shows its
   A.saber.placeAt([30, 0, 0]); await w.run(A, B);
   assert.equal(B.share.ledger.get('s0').m, 'held', 'refused: too far for an ordinary thing');
 });
+
+test('#3491: the furniture under a put-down thing was moved: told again, the others and a newcomer have the new place; a held or untouched one sends nothing', async () => {
+  const w = world(), a = await w.client('A'), b = await w.client('B');
+  a.saber.take(); await w.run(a, b); a.saber.placeAt([1, 1, 1]); await w.run(a, b);
+  a.saber.model.position.set(2, 1, 1); await w.run(a, b);
+  assert.equal(b.saber.model.position.x, 1, 'moved here only: nobody knows');
+  a.share.again(a.saber); await w.run(a, b);
+  assert.equal(b.saber.model.position.x, 2); assert.equal((await w.client('C')).saber.model.position.x, 2);
+  a.share.again(a.bow); a.share.update(); assert.equal(a.out.length, 0, 'never touched: at home, nothing sent');
+  a.saber.take(); await w.run(a, b); a.share.again(a.saber); a.share.update(); assert.equal(a.out.length, 0, 'in the hand: nothing sent');
+});

@@ -88,6 +88,8 @@ export class ThingShare {
     }
     this.live = true;
   }
+  /** #3491: the furniture under `item` was moved with it: the room still has the old place, so it is told the new one (by the next `update`). */
+  again(item) { for (const e of this.items.values()) if (e.item === item && this.ledger.get(e.id).m === 'world' && this.mode(item) !== 'held') e.last = null; }
   /** A `th` message from the room. */
   receive(m) { return this.ledger.receive(m); }
   /** Per frame. */

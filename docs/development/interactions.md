@@ -2891,6 +2891,18 @@ draw calls with / without the batch, the screwdriver from the cabinet and hold-t
 Lars väg, kerb hop, a test-launched big flight with slow motion and the chase camera and its return; images in
 `docs/verification/2229/`).
 
+## Loose things and pot plants in Möblera om (#3491, #3492)
+
+- What lies on a moved piece comes along, and so does the *home* of a thing that is elsewhere just now (in a hand, put down, in Förrådet):
+  `homesOnPieces` / `carryHome` in `rearrange.js`. `reconcileRugSupport` lowers and raises a piece with everything on it when the rug
+  under it changes. After an own confirmed move `thingShare.again` tells the room where the put-down things on it are.
+  The New Year flutes stand in the coffee table's own frame (`newyear.js`).
+- Every pot plant is a piece (`plantpieces.js`): the pots on the window boards (`f-pot-sill-<window>-<place>`) and the plants on furniture
+  (`f-pot-<type>-<floor>-<n>`). It stays a Holdable that E lifts in ordinary play. The piece's pose is the plant's *home*, so moving it
+  moves the place it is put back in, saved and shared like furniture. A pot moved from its window is drawn as its own model instead
+  of in the merged plants (`SillPot.homeMoved`). It goes with the furniture its place is on, and can be put in Förrådet.
+- Check: `node --test tools/plantpieces3492.test.mjs src/thingshare.test.mjs`, `node tools/rugsupporttest.cjs`.
+
 ## Förrådet (#3481)
 
 In Möblera om any piece can be put away: **Till Förrådet** (L) for the piece aimed at or held, **Förrådet (n)** (B) for the full-screen

@@ -49,6 +49,7 @@ src/sillplants.js      flower pots on every inner window board (SILL_PLANTS, #13
 src/plants.js          SillPot (#185): each window-board pot is a Holdable; its own model is invisible at home, shows (and
                        the merged meshes are rebuilt without it) once taken; the side-table flower and the kitchen shelf's
                        vase / pot plant are plain Things (kind 'plant'); window boards are put-down surfaces too
+src/plantpieces.js     #3492: each of these plants as a piece of Möblera om (interactions.md)
 tools/planttest.html   headless test: lift pot plants (window board → table, side table → window board, the shelf; the face pot to the
                        dining table and back on its shelf, #343), F home; #559 explicitly excludes café flower removed in #490/436fb82,
                        selects actual upper shelf plant, verifies real interaction targets and reports missing fixtures instead of hanging
