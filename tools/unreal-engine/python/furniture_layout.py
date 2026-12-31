@@ -26,6 +26,7 @@ import furniture_fabric_late as fabric_late
 import furniture_fabric_graph as fabric
 import furniture_preview as preview
 import furniture_seats as seats
+import furniture_store as store
 import player_parts as pp
 
 DIR = "/Game/Lunden/Furniture"
@@ -40,7 +41,7 @@ BP = u.BlueprintEditorLibrary
 REVISION = BP.get_basic_type_by_name("int64")
 OBJECT_REF = BP.get_object_reference_type(u.Object.static_class())
 ACTOR_REF = BP.get_object_reference_type(u.Actor.static_class())
-FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS
+FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS + store.FUNCTIONS
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2885: the last accepted snapshot, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE: written with every
@@ -141,7 +142,7 @@ def build_graphs(bp):
         "LayoutTable": pp.NAME, "LastPacket": pp.STRING, "PieceRevision": REVISION,
         "LayoutCacheRead": pp.BOOL, "RestoringLayout": pp.BOOL, "LastFabricCache": pp.STRING,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES, **seats.VARIABLES,
-        **desk.VARIABLES, **loft.VARIABLES,
+        **desk.VARIABLES, **loft.VARIABLES, **store.VARIABLES,
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
                   "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep",
@@ -151,15 +152,26 @@ def build_graphs(bp):
     edits.build_access(bp)
     seats.build(bp)
     desk.build(bp)
+    store.park(bp)
     g, p = pp.function(bp, "ApplyLayoutRow", [("Row", pp.STRING), ("FromCache", pp.BOOL)])
     fields = split(g, p["Row"], "\t")
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields)
-    g.branch(g.op("EqualEqual_IntInt", A=count, B=9))
+    # #3485: a tenth field "1" is the web's `stored: true`
+    g.branch(g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=count, B=9), B=g.op("EqualEqual_IntInt", A=count, B=10)))
     g.branch(string_eq(g, g.item(fields, 0), g.get("FurnitureId")))
     revision = g.pure(S + "Conv_StringToInt64", InString=g.item(fields, 1))
     g.branch(g.op("Greater_Int64Int64", A=revision, B=g.get("PieceRevision")))
     target = g.get("FurnitureActor")
     g.branch(g.pure(K + "IsValid", Object=target))
+    g.set("Returning", g.get("Stored"))
+    back = g.g.add_branch_node()
+    g.step(back)
+    pp.feed(back, "Condition", g.get("Stored"))
+    g.run(ME + "ParkPiece", Away=False)
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(pp.out(back, "else"), pp.inp(merge, "execute"))
     numbers = [g.pure(S + "Conv_StringToDouble", InString=g.item(fields, index)) for index in range(2, 9)]
     location = g.op("MakeVector", **dict(zip(("X", "Y", "Z"), numbers[:3])))
     quat = g.op("MakeQuat", **dict(zip(("X", "Y", "Z", "W"), numbers[3:])))
@@ -175,6 +187,9 @@ def build_graphs(bp):
     g.set("RestoringLayout", False)
     g.run(ME + "FollowLamps")
     g.run(ME + "FollowSeats")
+    g.set("Returning", False)
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields), B=9))
+    g.run(ME + "ParkPiece", Away=True)
 
     g, p = pp.function(bp, "ApplyLayoutPacket", [("Packet", pp.STRING), ("FromCache", pp.BOOL)])
     row, _, _ = g.loop(split(g, p["Packet"], "\n"))
@@ -237,6 +252,7 @@ def build_graphs(bp):
     loft.build(bp)
     fabric.build(bp)
     preview.use(bp)
+    store.build(bp)
     edits.build_results(bp)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -251,7 +267,7 @@ def build_graphs(bp):
 
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
-               Path(desk.__file__), Path(loft.__file__), Path(loft.meshes.__file__), seats.LOFT_SPEC)
+               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(loft.meshes.__file__), seats.LOFT_SPEC)
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 
 

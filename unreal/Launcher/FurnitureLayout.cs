@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Lunden.Launcher;
 
-internal sealed record FurniturePose(string Id, long Revision, double[] Position, double[] Rotation)
+internal sealed record FurniturePose(string Id, long Revision, double[] Position, double[] Rotation, bool Stored = false)
 {
     // The map imports the web's X/east, Z/south, Y/up basis in centimetres. Swapping the
     // last two axes reflects the basis, so the quaternion's axial vector also changes sign.
@@ -17,6 +17,7 @@ internal sealed record FurniturePose(string Id, long Revision, double[] Position
         table.Append('\n').Append(Id).Append('\t').Append(Revision.ToString(CultureInfo.InvariantCulture));
         foreach (double value in transform)
             table.Append('\t').Append(value.ToString("R", CultureInfo.InvariantCulture));
+        if (Stored) table.Append("\t1"); // in Förrådet (#3481, #3485): the pose is where it last stood
     }
 }
 
@@ -77,7 +78,8 @@ internal sealed record FurnitureLayout(long Revision, FurniturePose[] Pieces, in
             var rotation = Vector(entry.Value, "quat", 4, 1);
             if (position == null || rotation == null || Math.Abs(rotation.Sum(value => value * value) - 1) > 0.001)
                 continue;
-            poses.Add(new FurniturePose(entry.Name, pieceRevision, position, rotation));
+            poses.Add(new FurniturePose(entry.Name, pieceRevision, position, rotation,
+                entry.Value.TryGetProperty("stored", out var stored) && stored.ValueKind == JsonValueKind.True));
         }
         int materialVersion = state.TryGetProperty("materialVersion", out var version) &&
             version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out int value) ? value : 0;

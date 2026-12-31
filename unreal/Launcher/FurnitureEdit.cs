@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Lunden.Launcher;
 
-internal sealed record FurnitureMove(string Id, long Base, double[] Pos, double[] Quat)
+internal sealed record FurnitureMove(string Id, long Base, double[] Pos, double[] Quat,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Stored = null)
 {
     internal static FurnitureMove? FromUnreal(string[] fields)
     {

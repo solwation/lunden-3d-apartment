@@ -18,7 +18,8 @@ FUNCTIONS = ("PieceState", "SetStatus", "SetEditing", "SendEdit", "PollEdit", "A
 STATE = (("FurnitureActor", "actor"), ("PreviewRoot", "actor"), ("FurnitureParts", "actors"), ("Anchor", "int"),
          ("FurnitureId", "string"), ("BaseDrop", "real"), ("PieceRevision", "int64"), ("FabricPreview", "string"),
          ("FabricActor", "actor"), ("Previewing", "bool"), ("SupportMin", "vec"), ("SupportMax", "vec"),
-         ("FloorZ", "real"), ("FloorRest", "real"), ("OnRugs", "bool"))  # (#2845: groups in turn)
+         ("FloorZ", "real"), ("FloorRest", "real"), ("OnRugs", "bool"), ("Stored", "bool"),
+         ("PieceName", "string"))  # (#2845: groups in turn)
 VARIABLES = {
     "EditToken": pp.STRING, "EditStart": pp.REAL, "Editing": pp.BOOL,
     "StatusText": pp.STRING, "StatusAt": pp.REAL,
@@ -100,7 +101,10 @@ def build_results(bp):
         if result in ("locked", "denied", "applied", "retry", "conflict", "invalid"):
             g.run(ME + "CancelPreview")
             g.run(ME + "CancelFabric")
+        if result == "applied":  # #3485: "... ligger nu i Förrådet."
+            message = g.op("SelectString", A=message, B=g.get("DoneText"), bPickA=network.empty(g, g.get("DoneText")))
         g.run(ME + "Notice", Text=message)
+        g.set("DoneText", "")
         g = g.fork(next_result, index * 260)
 
     g, _ = pp.function(bp, "PollEdit")
@@ -157,9 +161,18 @@ def build_results(bp):
         c.ret()
         c.fork(done, y + 140).run(ME + "Notice", Text="Välj en möbel först.")
         y += 320
+    # #3485: Förrådet (furniture_store.py)
+    c = c.fork(nxt, y)
+    nxt = c.branch(string_eq(c, argument, "förråd"))
+    c.run(ME + "StoreCommand")
+    c = c.fork(nxt, y + 200)
+    named = c.pure(S + "StartsWith", SourceString=argument, InPrefix="ta ")
+    nxt = c.branch(c.op("BooleanOR", A=string_eq(c, argument, "ta"), B=named))
+    c.run(ME + "TakeCommand", Name=c.pure(S + "Trim", SourceString=c.pure(S + "RightChop", SourceString=argument, Count=2)))
+    y += 460
     help_text = c.fork(nxt, y)
     help_text.run(ME + "Notice", Text="Använd E för att välja eller placera. Använd vrid för att vrida, återställ för "
-                  "originalplatsen, säng för loftsäng, tyg för tygval eller avbryt för att lämna förhandsvisningen.")
+                  "originalplatsen, förråd för att ställa undan, ta för att ta fram, säng för loftsäng, tyg för tygval eller avbryt för att lämna förhandsvisningen.")
     idle = g.fork(rest, y + 260)
     empty = idle.branch(network.empty(idle, argument))
     idle.run(ME + "Notice", Text="Möblering är låst.")

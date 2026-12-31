@@ -371,6 +371,9 @@ def place_behind(bp):
     k = op(g, "SelectInt", A=op(g, "Min", A=g.get("ForceSpot"), B=last), B=op(g, "RandomIntegerInRange", Min=0, Max=last), bPickA=forced)
     first = g.item(g.get("SetStart"), op(g, "Add_IntInt", A=g.get("Base"), B=g.get("SetPick")))
     g.set("LastSpot", g.item(g.get("SetSpots"), op(g, "Add_IntInt", A=first, B=k)))
+    # #3485: a place on a piece in Förrådet (furniture_store.py parks it under the ground): no cat behind this door now
+    g.branch(op(g, "Greater_DoubleDouble", A=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=g.item(g.get("SpotCm"), g.get("LastSpot"))), "Z"),
+                B=-50000.0))
     g.set("LastSet", g.get("SetPick"))
     g.run(ME + "MaybeNewCat")
     spot = g.get("LastSpot")

@@ -96,6 +96,27 @@ def feet_height(g):
     return g.op("Subtract_DoubleDouble", A=centre, B=half)
 
 
+def rows_variable(g):
+    """The function's own list of rows for one write (FurnitureMove.ManyFromUnreal), emptied here."""
+    if not g.g.add_local_variable("Rows", pp.array(pp.STRING), ""):
+        raise RuntimeError("Could not add local Rows")
+    rows = pp.out(g.at(g.g.add_get_local_variable_node("Rows")), "Rows")
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=rows)
+    return rows
+
+
+def pose_row(c, rows, piece_id, revision, model, lift=0.0):
+    x, y, z = vector(c, c.pure("Actor:K2_GetActorLocation", target=model))
+    if lift:
+        z = c.op("Add_DoubleDouble", A=z, B=lift)
+    rotation = c.op("Conv_RotatorToQuaternion", InRot=c.pure("Actor:K2_GetActorRotation", target=model))
+    quat = c.call("KismetMathLibrary:BreakQuat")
+    pp.feed(quat, "InQuat", rotation)
+    fields = [piece_id, c.pure(S + "Conv_Int64ToString", InInt=revision)]
+    fields += [c.pure(S + "Conv_DoubleToString", InDouble=number) for number in [x, y, z] + [pp.out(quat, axis) for axis in "XYZW"]]
+    c.run("KismetArrayLibrary:Array_Add", TargetArray=rows, NewItem=network.join(c, fields, "\t"))
+
+
 def visibility(bp):
     g, p = pp.function(bp, "ShowPreview", [("Show", pp.BOOL)])
     part, _, done = g.loop(g.get("PreviewParts"))
@@ -417,6 +438,7 @@ def use(bp):
         model = remote(g, other, "FurnitureActor")
         g.branch(both(g, g.pure(K + "IsValid", Object=model),
                       g.op("NotEqual_IntInt", A=remote(g, other, "Anchor"), B=1),
+                      g.op("EqualEqual_BoolBool", A=remote(g, other, "Stored"), B=g.get("Stored")),  # #3485
                       negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, other, "FurnitureId"), B=g.get("FurnitureId"))),
                       negate(g, g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("Members"), ItemToFind=other))))
         base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=model),
@@ -461,25 +483,10 @@ def use(bp):
     blocked.run(ME + "Notice", Text=blocked.op("SelectString", A="Sikta på en vägg.", B="Sikta på en ledig plats på golvet.",
                                                 bPickA=wall))
     blocked.ret()
-    if not g.g.add_local_variable("Rows", pp.array(pp.STRING), ""):
-        raise RuntimeError("Could not add local Rows")
-    rows = pp.out(g.at(g.g.add_get_local_variable_node("Rows")), "Rows")
-    g.run("KismetArrayLibrary:Array_Clear", TargetArray=rows)
-
-    def pose_fields(c, piece_id, revision, model):
-        location = vector(c, c.pure("Actor:K2_GetActorLocation", target=model))
-        rotation = c.op("Conv_RotatorToQuaternion", InRot=c.pure("Actor:K2_GetActorRotation", target=model))
-        quat = c.call("KismetMathLibrary:BreakQuat")
-        pp.feed(quat, "InQuat", rotation)
-        numbers = location + [pp.out(quat, axis) for axis in "XYZW"]
-        fields = [piece_id, c.pure(S + "Conv_Int64ToString", InInt=revision)]
-        fields += [c.pure(S + "Conv_DoubleToString", InDouble=number) for number in numbers]
-        c.run("KismetArrayLibrary:Array_Add", TargetArray=rows, NewItem=network.join(c, fields, "\t"))
-
-    pose_fields(g, g.get("FurnitureId"), g.get("BaseRevision"), g.get("PreviewRoot"))
+    rows = rows_variable(g)
+    pose_row(g, rows, g.get("FurnitureId"), g.get("BaseRevision"), g.get("PreviewRoot"))
     member, _, done = g.loop(g.get("Members"))
-    pose_fields(g, remote(g, member, "FurnitureId"), remote(g, member, "PieceRevision"),
-                remote(g, member, "PreviewRoot"))
+    pose_row(g, rows, remote(g, member, "FurnitureId"), remote(g, member, "PieceRevision"), remote(g, member, "PreviewRoot"))
     g = g.fork(done, 1150)
     g.run(ME + "AddRugRows")  # #2845: a moved rug lifts or drops the pieces standing on it (reconcileRugSupport)
     row, _, done = g.loop(g.get("RugRows"))

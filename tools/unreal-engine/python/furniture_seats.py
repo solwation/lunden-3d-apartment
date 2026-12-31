@@ -230,6 +230,9 @@ def tops(bp, write):
     steps = g.named("Utilities|FlowControl|Sequence")
     g.step(steps, exec_out="then_1")
     soil = g.fork(pp.out(steps, "then_0"), g.y + 600)
+    away = lambda g: g.get("Stored")  # noqa: E731  (#3485, furniture_store.py ParkPiece: the piece is parked, LastFrame is where it stood)
+    here = lambda g: g.op("Not_PreBool", A=away(g))  # noqa: E731
+    soil.branch(here(soil))
     soil.branch(soil.op("Greater_IntInt", A=soil.pure(ARRAY + "Array_Length", TargetArray=soil.get("PlantIndex")), B=0))
     water = pp.cast_component(soil, soil.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(WATERING)), WATERING)
     plant, _, _ = soil.loop(soil.get("PlantIndex"))
@@ -237,6 +240,7 @@ def tops(bp, write):
     local = soil.op("InverseTransformLocation", T=soil.get("LastFrame"), Location=old)
     write(water, WATERING, "SoilPoints", soil.op("TransformLocation", T=frame, Location=local), soil, plant)
 
+    parked = g.branch(here(g))  # (ParkPiece has moved the decoration)
     decor, _, after = g.loop(g.get("Decor"))
     g.run("Actor:K2_SetActorTransform", target=decor, bSweep=False, bTeleport=True, NewTransform=g.op(
         "ComposeTransforms", A=g.op("MakeRelativeTransform", A=g.pure("Actor:GetTransform", target=decor), RelativeTo=g.get("LastFrame")), B=frame))
@@ -251,8 +255,14 @@ def tops(bp, write):
     any_items = g.op("Greater_IntInt", A=g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("TopAt")),
                                              B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("HomeItems"))),
                                              B=g.pure(ARRAY + "Array_Length", TargetArray=g.get("RugIndex"))), B=0)
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(parked, pp.inp(merge, "execute"))
     bare = g.branch(any_items)
-    g.fork(bare, 1100).set("LastFrame", frame)
+    b = g.fork(bare, 1100)
+    b.branch(here(b))
+    b.set("LastFrame", frame)
 
     def thing_of(g, item, index, also, recover=False):
         """(thing, its pose relative to LastFrame) of a loose thing of the hand (not held, not in a slot), else the chain stops."""
@@ -288,7 +298,53 @@ def tops(bp, write):
                           g.node_of("KismetMathLibrary:BreakRotator", InRot=g.op("TransformRotation", T=g.get("LastFrame"), Rotation="0,0,0")), "Yaw"))))
         write(hand, HAND, "HomeRotation", turned, g, index)
 
+    def drop(g, index, thing):
+        """#3485: src/rearrange.js dropLoose: straight down to the highest top under it, else the rug or the floor."""
+        box = g.node_of("Actor:GetActorBounds", target=thing, bOnlyCollidingComponents=False)
+        at = g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(box, "Origin"))
+        bottom = g.op("Subtract_DoubleDouble", A=pp.out(at, "Z"), B=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=pp.out(box, "BoxExtent")), "Z"))
+        g.set("DropTo", g.get("FloorZ"))
+        spot, r, done = g.loop(g.get("RugCentre", H, hand))
+        rug = g.node_of("KismetMathLibrary:BreakVector", InVec=spot)
+        size = g.node_of("KismetMathLibrary:BreakVector", InVec=g.item(g.get("RugHalf", H, hand), r))
+        # (RugYaw is the hand's sense, furniture_preview.rug_lift)
+        off = g.op("RotateAngleAxis", InVect=g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=pp.out(at, "X"), B=pp.out(rug, "X")),
+                                                  Y=g.op("Subtract_DoubleDouble", A=pp.out(at, "Y"), B=pp.out(rug, "Y")), Z=0),
+                   AngleDeg=g.item(g.get("RugYaw", H, hand), r), Axis="0,0,1")
+        o = g.node_of("KismetMathLibrary:BreakVector", InVec=off)
+        less = lambda a, b: g.op("LessEqual_DoubleDouble", A=a, B=b)  # noqa: E731
+        size_of = lambda v: g.pure("KismetMathLibrary:Abs", A=v)  # noqa: E731
+        square = g.op("BooleanAND", A=less(size_of(pp.out(o, "X")), pp.out(size, "X")), B=less(size_of(pp.out(o, "Y")), pp.out(size, "Y")))
+        on = g.op("BooleanOR", A=g.op("BooleanAND", A=g.item(g.get("RugRound", H, hand), r), B=less(g.op("VSizeXY", A=off), pp.out(size, "X"))),
+                  B=g.op("BooleanAND", A=g.op("Not_PreBool", A=g.item(g.get("RugRound", H, hand), r)), B=square))
+        rise = g.op("Subtract_DoubleDouble", A=pp.out(rug, "Z"), B=g.get("FloorZ"))
+        g.branch(g.op("BooleanAND", A=on, B=g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=pp.out(rug, "Z"), B=g.get("DropTo")), B=less(rise, 10.0))))
+        g.set("DropTo", pp.out(rug, "Z"))
+        g = g.fork(done, g.y + 350)
+        low, t, done = g.loop(g.get("TopMin", H, hand))
+        lo = g.node_of("KismetMathLibrary:BreakVector", InVec=low)
+        hi = g.node_of("KismetMathLibrary:BreakVector", InVec=g.item(g.get("TopMax", H, hand), t))
+        inside = [g.op("InRange_FloatFloat", Value=pp.out(at, axis), Min=pp.out(lo, axis), Max=pp.out(hi, axis), InclusiveMin=True, InclusiveMax=True) for axis in "XY"]
+        # (its own tops are still written where it stood; the web's supportGap 6 cm)
+        g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=inside[0], B=inside[1]), B=g.op("Not_PreBool", A=g.pure(
+            ARRAY + "Array_Contains", TargetArray=g.get("TopIndex"), ItemToFind=t))))
+        g.branch(g.op("BooleanAND", A=g.op("Greater_DoubleDouble", A=pp.out(hi, "Z"), B=g.get("DropTo")),
+                      B=g.op("Less_DoubleDouble", A=pp.out(hi, "Z"), B=g.op("Add_DoubleDouble", A=bottom, B=6.0))))
+        g.set("DropTo", pp.out(hi, "Z"))
+        g = g.fork(done, g.y + 350)
+        fall = g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=g.get("DropTo"), B=0.1), B=bottom)
+        g.set("DropTo", fall)  # (now the way down: the bounds change with the move)
+        g.branch(g.op("Less_DoubleDouble", A=g.get("DropTo"), B=0.0))
+        down = g.op("MakeVector", X=0, Y=0, Z=g.get("DropTo"))
+        g.run("Actor:K2_AddActorWorldOffset", target=thing, DeltaLocation=down, bSweep=False, bTeleport=True)
+        g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
+        g.branch(g.item(g.get("HomeKnown", H, hand), index))
+        write(hand, HAND, "HomeLocation", g.op("Add_VectorVector", A=g.item(g.get("HomeLocation", H, hand), index), B=down), g, index)
+
     def carry(g, index, thing, rel):
+        fallen = g.branch(here(g))
+        drop(g.fork(fallen, g.y + 900), index, thing)
+        g.branch(g.op("Not_PreBool", A=g.get("Returning")))  # (nothing lay on it in Förrådet)
         g.run("Actor:K2_SetActorTransform", target=thing, NewTransform=g.op("ComposeTransforms", A=rel, B=frame), bSweep=False, bTeleport=True)
         g.run(H + ":RememberHome", target=hand, Placed=True, Index=index, Thing=thing, Returned=False)
         g.branch(g.op("Not_PreBool", A=on_secretary(g, g.item(g.get("ItemTags", H, hand), index))))
@@ -315,6 +371,7 @@ def tops(bp, write):
     steps = g.named("Utilities|FlowControl|Sequence")
     g.step(steps, exec_out="then_1")
     homes = g.fork(pp.out(steps, "then_0"), g.y + 600)
+    homes.branch(here(homes))
     homes.branch(homes.pure("KismetStringLibrary:EqualEqual_StrStr", A=homes.get("FurnitureId"), B="f-secretary-0-5.5-9.35-0-0"))
     drawer = homes.branch(on_secretary(homes, item))
     move_home(homes, index)
@@ -356,6 +413,7 @@ def tops(bp, write):
     write(hand, HAND, "TopMin", g.op("Subtract_VectorVector", A=centre, B=half), g, spot)
     write(hand, HAND, "TopMax", g.op("Add_VectorVector", A=centre, B=half), g, spot)
     g = g.fork(last, 1800)
+    g.branch(here(g))
     g.set("LastFrame", frame)
 
 

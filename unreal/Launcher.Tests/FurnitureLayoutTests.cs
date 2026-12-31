@@ -300,6 +300,28 @@ public sealed class FurnitureLayoutTests
             // From the newer revision the same client's group write is accepted.
             await Request(b, second, $"move\t{Bench}\t2\t425\t801\t0\t0\t0\t0\t1\t{Tv}\t2\t425\t800\t45\t0\t0\t0\t1", "applied");
             Assert.StartsWith("3\n", Table(second, "furniture.csv"));
+
+            // #3485: a group in Förrådet, as src/rearrange.js store writes it; the other launcher reads it, a move takes it out
+            string group = $"{Bench}\t3\t425\t801\t0\t0\t0\t0\t1\t{Tv}\t3\t425\t800\t45\t0\t0\t0\t1";
+            await Request(b, second, "store\t" + group, "applied");
+            await Request(a, first, "store\t" + group, "conflict");
+            foreach (var folder in new[] { first, second })
+            {
+                string[] rows = Table(folder, "furniture.csv").Split('\n');
+                Assert.EndsWith("\t1", Assert.Single(rows, row => row.StartsWith(Bench)));
+                Assert.Equal(10, Assert.Single(rows, row => row.StartsWith(Tv)).Split('\t').Length);
+                Assert.Equal(9, Assert.Single(rows, row => row.StartsWith(Painting)).Split('\t').Length);
+            }
+            using (var state = JsonDocument.Parse(await client.GetStringAsync(endpoint, deadline.Token)))
+            {
+                var pieces = state.RootElement.GetProperty("pieces");
+                Assert.True(pieces.GetProperty(Bench).GetProperty("stored").GetBoolean());
+                Assert.Equal(4.25, pieces.GetProperty(Bench).GetProperty("pos")[0].GetDouble(), 9);
+                Assert.False(pieces.GetProperty(Painting).TryGetProperty("stored", out _));
+            }
+            await Request(a, first, $"move\t{Tv}\t4\t425\t800\t45\t0\t0\t0\t1", "applied");
+            Assert.Equal(9, Table(first, "furniture.csv").Split('\n').Single(row => row.StartsWith(Tv)).Split('\t').Length);
+            Assert.Equal(10, Table(first, "furniture.csv").Split('\n').Single(row => row.StartsWith(Bench)).Split('\t').Length);
         }
         finally
         {

@@ -5945,6 +5945,16 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   floor piece whose rug lift changes and for what stands on it (`AddRugRows`, `src/rearrange.js` `reconcileRugSupport`; one
   level of the group; loose things on the floor are not reconciled). Shadows and ambient occlusion follow by themselves: the project has no baked lighting (Lumen only) and the
   web's contact shadows are not exported.
+- **Förrådet, first part (#3485, `furniture_store.py`; the web's [Förrådet](interactions.md#förrådet-3481)).** A piece with the
+  web's `stored: true` is a row with a tenth field `1` in `furniture.csv`. `ParkPiece` moves it 1 km straight down, so
+  seats, tops, rug places, lamps, screens, sounds, picks and collision go with it through the same Follow steps as a
+  move. Loose things on it fall to the top, rug or floor under them (`drop` in `furniture_seats.py`); the fixed
+  decoration in `Decor` (the fruit bowl) goes along, unlike the web. Whoever sits on it gets up, and a cat on it is gone.
+  `/möblera förråd` puts away the piece aimed at or held, with what stands on it, as one `store` write
+  (`FurnitureEdit.cs`); `/möblera ta` lists what is there and `/möblera ta <namn>` takes a piece in hand. What was put
+  away on its carrier comes out with it. A carried piece alone (a TV, a night lamp) goes back where it stood, because
+  Unreal cannot yet place on a support (Anchor 2). *Not yet:* the keys and gamepad buttons, the full-screen view and
+  the heap in the basement. Test: `tests/test_furniture_store.py` (needs the editor, first run listed in #3466).
 - **Last accepted layout without a connection (#2885).** As the web's `lunden.furniture.layout` (`src/rearrange.js`
   `CACHE`: the whole accepted state, written whenever one is applied, applied at start before the first `/furniture`
   answer), the hub stores every new `furniture.csv` packet and every new `furniture-materials.csv` packet from the
