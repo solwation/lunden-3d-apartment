@@ -7,7 +7,7 @@
 //   node tools/unreal-engine/scooter-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { SCOOTER as S, BICYCLE, HOLD } from '../../src/config.js';
+import { SCOOTER as S, SCOOTER_TUNING, BICYCLE, HOLD } from '../../src/config.js';
 import { bicycleSpeed } from '../../src/bikemotion.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -33,6 +33,7 @@ const TRANSCRIBED = {
   hatchLocal: hash(body(scooters, 'export function hatchLocal() {')),
   tuneStep: hash(body(motion, 'export function tuneStep(')),
   Tuner: hash(body(scooters, 'export class Tuner {')),
+  ScooterTuning: hash(read('src/scootertuning.js')), // #3473
   // #3040: another player standing on an e-scooter (ghosts.js poseScooter: the hands on the grips)
   poseScooter: hash(body(ghosts, '  poseScooter() {', '\n  }\n')),
   SCOOTER_GHOST: hash(body(config, 'export const SCOOTER_GHOST', '\n')),
@@ -88,6 +89,8 @@ const contract = {
   tuned: { speedCm: r1(T.speed), reverseCm: r1(T.reverse), pedalCm: r1(T.motion.pedal), brakeCm: r1(T.motion.brake), capCm: r1(T.motion.maxSpeed),
     stepCm: r1(T.step), launchSpeedCm: r1(T.motion.launchSpeed), maxLiftCm: r1(T.motion.maxLift), kmh: Math.round(T.speed * 3.6) },
   tune: { timeS: S.tune.time, tinkerS: S.tune.tinker, stat: 'scooterTunes', tool: 'furn_screwdriver_l1007' },
+  // #3473: how long a tuned scooter stays tuned after its last ride, and how often a ride says it goes on (src/scootertuning.js)
+  keep: { seconds: SCOOTER_TUNING.ms / 1000, everyS: SCOOTER_TUNING.every / 1000 },
   hatch,
   peerHands,
   // (#3040: the screwdriver is an exported carry thing, export-scooters.js exportScrewdriver; the tunings are in build_stats.py)

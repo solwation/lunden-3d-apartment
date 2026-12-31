@@ -2791,8 +2791,8 @@ the bicycle's own is `BICYCLE`), `bikePose` the scooter's `eye` (standing on the
 first-person hands are not drawn on a scooter (its handlebar is below the standing rider's view; the speed display is the HUD's). The contact and hull geometry stays `BICYCLE`'s. Untuned: motor to 20 km/h, hard cap 20 km/h also downhill;
 tuned: 90 km/h with a faster motor (`SCOOTER.tuned.motion.pedal` 6 against 2.2 m/s²). A scooter's launch speed is lower than the
 bicycle's so a 20 km/h scooter hops a kerb; `maxLift` caps the take-off. The tuned profile's travel substep is `step` .12 m (the
-bicycle's .05) so 90 km/h needs about as many substeps per frame as a bicycle at its top speed. Parked or left anywhere a scooter is solid (`footprint`). Not
-saved: a reload puts every scooter back on its spot, untuned (as the bicycles return to their racks). The bell (B) works as on a bicycle.
+bicycle's .05) so 90 km/h needs about as many substeps per frame as a bicycle at its top speed. Parked or left anywhere a scooter is solid (`footprint`). A
+reload puts every scooter back on its spot (as the bicycles return to their racks); its tuning is kept by the room (#3473, below). The bell (B) works as on a bicycle.
 
 **Tuning.** The screwdriver (`Screwdriver`, a Holdable, class in `POCKET`, held category `tool`) lies on the fuse box in the hall's EL/C
 cabinet beside the flashlight (`SCOOTER.screwdriver`). With it in the hand, a ray hit within `SCOOTER.hatch.aim` m of a scooter's hatch
@@ -2831,6 +2831,15 @@ chase camera, spots, catalogue). Real app: `tools/browsertest.sh node tools/scoo
 draw calls with / without the batch, the screwdriver from the cabinet and hold-to-tune incl. pause, untuned cap and tuned speed on Sankt
 Lars väg, kerb hop, a test-launched big flight with slow motion and the chase camera and its return; images in
 `docs/verification/2229/`).
+
+**A tuning is shared and ends (#3473).** A tuned scooter is tuned for everybody until `SCOOTER_TUNING.ms` (30 minutes) after its last
+ride, whoever rides it; it never runs out under a rider. `src/scootertuning.js` keeps `tunedUntil` on each record and sends
+`{ t: 'sk', i }` ("tuned and in use now", `i` = the scooter's index, the same on every client) when it is tuned, mounted, left and
+every `every` ms of a ride. The room (`cloudflare/scooters.js`) answers everybody with the time left, saves the ends in its own
+storage (hibernation and an empty room do not end them) and lists them in the welcome (`scooters`). Without the room the same half hour
+runs in the browser. In Unreal the launcher keeps the times (`SharedScooters.cs`, row `sk`) and `scooter_ride.py` `ReadTuned` / `UseTuned`
+read and renew them. Tests: `node --test cloudflare/scooters.test.mjs`, `tools/unreal-engine/tests/scooter_tuning_test.py`,
+`SharedScootersTests.cs`.
 
 ## Loose things and pot plants in Möblera om (#3491, #3492)
 

@@ -188,6 +188,7 @@ import { Sausages } from './sausages.js';
 import { Microwave, nameHeated } from './microwave.js';
 import { Power } from './power.js';
 import { buildScooters, Screwdriver } from './scooters.js'; // #2229: the e-scooters and the screwdriver that tunes them
+import { ScooterTuning } from './scootertuning.js'; // #3473: tuned for everybody, for half an hour
 import { newJump, trackJump, jumpCm, newSlowMo, slowMoStep, chaseCamera, kmh } from './scootermotion.js';
 import { Sonos } from './sonos.js';
 import { DetailCuller } from './detail.js';
@@ -385,7 +386,8 @@ if (garage.storageBicycles) world.bicycles.push(...garage.storageBicycles);
 const scooters = buildScooters({ scene, ground: (x, z) => Math.max(groundY(x, z), renderedTerrainY(x, z)), ok: (x, z) => onWalk(x, z, -0.35) && !onVehicle(x, z, 0.6),
   roads: SITE.roads, samples: roadSamples, lowMemory });
 world.bicycles.push(...scooters.scooters);
-scooters.tuner.onDone = () => bump('scooterTunes'); // (its badge says it is tuned)
+scooters.tuning = new ScooterTuning({ scooters: scooters.scooters }); // (its `send` comes with the players' room, below)
+scooters.tuner.onDone = (sc) => { bump('scooterTunes'); scooters.tuning.use(sc); }; // (its badge says it is tuned)
 const cheatNote = await buildCheatNote(garage, () => showCheatNote(true));
 scene.add(garage.object, garage.blackout, garage.door.object, garage.parkObject); // (+ its door, #358)
 const playroom = world.playroom = new Playroom(); // #1319: the playhouse's secret children's room, hidden (and undrawn) until you go in
@@ -3471,6 +3473,7 @@ playroom.billiards.peers = () => ghosts.others.values(); // #1637: the others' c
 playroom.music.net = { ready: () => ghosts.connected, send: (m) => ghosts.music(m) }; // #1624: the room's shared music
 ghosts.onMusic = (m) => playroom.music.sync(m);
 playroom.music.peers = () => ghosts.others.values(); // #1667: existing dn poses also light the shared DJ dance-activity button
+scooters.tuning.send = (m) => ghosts.scooters(m); ghosts.onScooters = (m) => scooters.tuning.receive(m); // #3473
 { // #1775: doors the others can see (the flat's and portik's, the stair cores of Hus L / A / B / C, the förråd cages, the garage gate; wardrobe fronts and cupboards stay local)
   const doorSync = window.__doorSync = new DoorSync({ ready: () => ghosts.connected, send: (m) => ghosts.doors(m) });
   const heard = (door, open) => { // a remote swing / sliding door: the same sound as useDoor at its opening (the others make their own)
@@ -4169,6 +4172,7 @@ function step(dt) {
   scooterFrame(dt); scooterChaseOn = scooterChase(); // #2229 (after the focus: the chase camera only changes the view)
   updateCuePower();
   power.update(dt, focused === power.target); // the power cut (#604): flicker, bang, mending (after the focus: mending needs it)
+  scooters.tuning.update(player.riding?.bike.isScooter ? player.riding.bike : null); // #3473
   scooters.tuner.update(dt, focused?.kind === 'scooterTune' ? focused.scooter : null); // #2229: the screwdriver at a scooter's hatch
   lights.setSupply(power.supply);
   patio.supply = power.supply;

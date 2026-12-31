@@ -33,6 +33,7 @@ import { RoomRiverFish, cleanRiverFish } from './riverfish.js';
 import { RoomTime, cleanTime } from './roomtime.js'; // #1774
 import { RoomGraffiti, cleanGraffiti, GRAFFITI_SYNC } from './graffiti.js';
 import { RoomDoors, cleanDoor } from './doors.js';
+import { RoomScooters, cleanScooter } from './scooters.js'; // #3473
 import { RoomThings, cleanThingText } from './things.js';
 import { RoomLife } from './life.js'; // #1981: the life simulator's things as one kitchen
 import { cleanLifeText, LIFE_PREFIX, cleanPartText, PART_PREFIX, cleanMessMessage, MESS_PREFIX } from '../src/lifesync.js';
@@ -89,6 +90,7 @@ export { GRAFFITI_SYNC };
 // #1752: the fish in Höje å: { t: 'rf', k, … } answered by cloudflare/riverfish.js (the room's clock, seed and caught fish, memory only, no KV; protocol in that file).
 // #1769: the rare shark rides the same messages; its one catch record is kept in storage 'shark' (written at most once a week, deleted when expired).
 // #1775: doors opened and closed: { t: 'dr', i, o } relayed to everybody by cloudflare/doors.js (the room's state in memory only, no KV; protocol in that file); the welcome has doors: [[id, 1], …].
+// #3473: tuned e-scooters: { t: 'sk', i } answered by cloudflare/scooters.js (saved; protocol in that file); the welcome has scooters: [[i, ms], …].
 // #1773: footprints in the snow: no message of their own; the welcome's `trails` field carries the recent paths (cloudflare/trails.js, memory only, no KV).
 // #1724: the spray paint shared by gossip: { t: 'gf', s } relayed by cloudflare/graffiti.js (the union in memory only, no KV or storage; protocol and limits in that file).
 // #1664: physical two-deck controls add {t:'mus',k:'d',c,s?,v?}; see src/djstate.js for bounded operations.
@@ -385,6 +387,7 @@ export class PlayerRoom {
     this.boule = new RoomBoule(ctx, () => this.open().map(ws => ({ ws, a: att(ws) })), send);
     this.football=new RoomFootball(ctx,FOOTBALL,send,()=>this.open().map(ws=>({ws,a:att(ws)})));
     this.doors = new RoomDoors(send, () => this.open().map((ws) => ({ ws }))); // #1775: the doors' state (memory only, no KV)
+    this.scooters = new RoomScooters(ctx, send, () => this.open().map((ws) => ({ ws }))); // #3473: the tuned e-scooters (saved)
     this.things = new RoomThings(ctx, send, () => this.open().map((ws) => ({ ws, a: att(ws) })), (ws, a) => { try { ws.serializeAttachment(a); } catch { /* gone */ } }); // #1974: who holds what (memory + the holders' attachments), where things lie (saved, #1978)
     this.life = new RoomLife(ctx, send, () => this.open().map((ws) => ({ ws, a: att(ws) }))); // #1981: every life-sim instance and who holds it (saved)
     this.chores = new RoomChores(send, () => this.open().map((ws) => ({ ws }))); // #1976: who completed which goal of the day's chores (memory only)
@@ -395,7 +398,7 @@ export class PlayerRoom {
     this.paddock = new RoomPaddock(() => this.open().map((ws) => ({ ws, a: att(ws) })), send); // #1644: the shared pony paddock (relay only)
     this.awayMs = Number.isFinite(env?.AWAY_MS) && env.AWAY_MS > 0 ? env.AWAY_MS : AWAY.ms; // #2216 (AWAY_MS: tests / cloudflare/dev.mjs only)
     this.away = new AwayRoster([], this.awayMs); this.awayDirty = false;
-    ctx.blockConcurrencyWhile?.(async () => { this.pool = (await ctx.storage.get('pool')) ?? null; this.mus = (await ctx.storage.get('mus')) ?? null; this.away = new AwayRoster((await ctx.storage.get('away')) ?? [], this.awayMs);await this.cinema.load();for(const tv of this.tvs)await tv.load();await this.riverFish.load(); });
+    ctx.blockConcurrencyWhile?.(async () => { this.pool = (await ctx.storage.get('pool')) ?? null; this.mus = (await ctx.storage.get('mus')) ?? null; this.away = new AwayRoster((await ctx.storage.get('away')) ?? [], this.awayMs);await this.cinema.load();for(const tv of this.tvs)await tv.load();await this.riverFish.load(); await this.scooters.load(); });
     if (typeof WebSocketRequestResponsePair === 'function') ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'q'));
   }
 
@@ -614,7 +617,7 @@ export class PlayerRoom {
     if (!others.length) { this.target.reset(); this.things.reset(); } // (#1974: nobody holds anything in an empty room; #1978: what lies stays)
     attachment.tgs = {...this.target.state};
     server.serializeAttachment(attachment);
-    send(server, JSON.stringify({ t: 'w', conversation: { v: 1 }, picnic:await this.picnic.welcome(), sharedFish:await this.sharedFish.welcome(),nutDrops:await this.squirrels.welcome(now),boule: this.boule.snapshot(), target: this.target.snapshot(), football:this.football.join(server,attachment,now), i, l: attachment.l, ps: [...others.map(att).map((a) => ({ i: a.i, n: a.n, ...(a.s ?? {}), l: a.l ?? COMBAT.lives })), ...this.away.rows(COMBAT.lives)], c: { lives: COMBAT.lives, portionLife: COMBAT.portionLife, weapons: COMBAT.weapons }, ...(others.length ? this.doorsWelcome() : (this.doors.reset(), {})), ...this.thingsWelcome(await this.things.welcome(now)), ...(this.roomTime.welcome(now) ? { tm: this.roomTime.welcome(now) } : {}), trails: this.trails.snapshot(now) })); // (#1773: trails)
+    send(server, JSON.stringify({ t: 'w', conversation: { v: 1 }, picnic:await this.picnic.welcome(), sharedFish:await this.sharedFish.welcome(),nutDrops:await this.squirrels.welcome(now),boule: this.boule.snapshot(), target: this.target.snapshot(), football:this.football.join(server,attachment,now), i, l: attachment.l, ps: [...others.map(att).map((a) => ({ i: a.i, n: a.n, ...(a.s ?? {}), l: a.l ?? COMBAT.lives })), ...this.away.rows(COMBAT.lives)], c: { lives: COMBAT.lives, portionLife: COMBAT.portionLife, weapons: COMBAT.weapons }, ...(others.length ? this.doorsWelcome() : (this.doors.reset(), {})), ...this.scootersWelcome(now), ...this.thingsWelcome(await this.things.welcome(now)), ...(this.roomTime.welcome(now) ? { tm: this.roomTime.welcome(now) } : {}), trails: this.trails.snapshot(now) })); // (#1773: trails)
     await this.life.welcome(server, now); await this.life.partsWelcome(server); await this.life.messWelcome(server); // #1981, #1990: the room's kitchen, in pages; then the home's other state
     if (back) this.broadcast({ t: 's', i, ...(back.s ?? {}), l: attachment.l }, server); // #2216: still here (no aw), no join notice
     else this.broadcast({ t: 'j', i, n, l: COMBAT.lives }, server);
@@ -624,6 +627,7 @@ export class PlayerRoom {
   }
 
   doorsWelcome() { const d = this.doors.list(); return d.length ? { doors: d } : {}; } // #1775
+  scootersWelcome(now) { const s = this.scooters.list(now); return s.length ? { scooters: s } : {}; } // #3473
   thingsWelcome(t) { return t.length ? { things: t } : {}; } // #1974, #1978: what is held, and what lies (saved, so a lone first player gets it too)
 
   async webSocketMessage(ws, message) {
@@ -659,6 +663,7 @@ export class PlayerRoom {
     let ft=null;try{ft=cleanFootballCommand(JSON.parse(plain));}catch{}
     const tg = plain.startsWith('{"t":"tg"') ? cleanTarget(plain) : null;
     const dr = plain.startsWith('{"t":"dr"') ? cleanDoor(plain) : null; // #1775
+    const sk = plain.startsWith('{"t":"sk"') ? cleanScooter(plain) : null; // #3473
     const th = plain.startsWith('{"t":"th"') ? cleanThingText(plain) : null; // #1974
     const ch = plain.startsWith('{"t":"ch"') ? cleanChoreText(plain) : null; // #1976
     const li = plain.startsWith(LIFE_PREFIX) ? cleanLifeText(plain) : null, lx = plain.startsWith(PART_PREFIX) ? cleanPartText(plain) : null, lm = plain.startsWith(MESS_PREFIX) ? cleanMessMessage(plain) : null; // #1981, #1990
@@ -761,6 +766,7 @@ export class PlayerRoom {
     else if (ft) this.football.handle(ws,a,ft,now);
     else if (tg) this.target.handle(ws, a, tg, now);
     else if (dr) this.doors.handle(ws, a, dr, now); // #1775
+    else if (sk) await this.scooters.handle(ws, a, sk, now); // #3473
     else if (th) await this.things.handle(ws, a, th, now); // #1974, #1978 (saved before it is confirmed)
     else if (ch) this.chores.handle(ws, a, ch, now); // #1976
     else if (lm) { await this.life.messy(ws, a, lm.o, now, lm.n); ws.serializeAttachment(a); } // #1990: crumbs and dust

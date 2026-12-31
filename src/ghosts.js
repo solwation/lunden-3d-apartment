@@ -808,6 +808,7 @@ export class Ghosts {
       this.onPicnic?.(m.picnic??null,true);
       this.onSharedFish?.(m.sharedFish??null,true);
       this.onSquirrels?.(m.nutDrops??{k:'D',v:0},true);
+      if (Array.isArray(m.scooters)) this.onScooters?.({ t: 'sk', list: m.scooters }); // #3473
       if (Array.isArray(m.doors)) this.onDoors?.({ t: 'dr', list: m.doors }); // the doors standing open (#1775, src/doorsync.js)
       this.onMess?.({ t: 'lm', k: 'reset' }); this.onParts?.({ t: 'lx', k: 'reset' }); this.onKitchen?.({ t: 'li', k: 'reset' }); // #1981: the room's kitchen follows in its own messages
       this.onChores?.({ welcome: true }); // #1976: say who we are; the room answers with what it remembers
@@ -843,6 +844,7 @@ export class Ghosts {
     else if (m.t === 'pk' || m.t === 'pkg') this.onPaddock?.(m); // the shared pony paddock (#1644, src/paddock.js): only sent to players near it
     else if (m.t === 'ft') this.onFootball?.(m,false);
     else if (m.t === 'tg') this.onTarget?.(m, false);
+    else if (m.t === 'sk') this.onScooters?.(m); // a tuned e-scooter in use (#3473, src/scootertuning.js)
     else if (m.t === 'dr') this.onDoors?.(m); // a door opened / shut by somebody (#1775, src/doorsync.js)
     else if (m.t === 'ch') this.onChores?.(m); // #1976: a chore's goal completed by somebody / what the room remembers (src/choresync.js)
     else if (m.t === 'lm') this.onMess?.(m); // #1990: crumbs and dust
@@ -1127,6 +1129,16 @@ export class Ghosts {
   things(msg) {
     this.lastMove = performance.now(); // (taking / putting down is activity, as the other own actions)
     if (!this.connected) return false;
+    this.outbox.push(msg);
+    this.trimOutbox();
+    this.sendShot();
+    return true;
+  }
+
+  /** An e-scooter's tuning (#3473, src/scootertuning.js) { t: 'sk', i }. False when not connected. */
+  scooters(msg) {
+    if (!this.connected) return false;
+    this.outbox = this.outbox.filter((m) => m.t !== 'sk' || m.i !== msg.i);
     this.outbox.push(msg);
     this.trimOutbox();
     this.sendShot();

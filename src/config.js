@@ -9124,6 +9124,11 @@ export const SCOOTER = {
   screwdriver: { level: 0, x: .27, y: 1.768, z: .9, turn: .12, back: ['elskåpet', 'lägga tillbaka skruvmejseln i'], held: { x: .19, y: -.2, z: -.36 } },
 };
 
+/** #3473: a tuned e-scooter stays tuned for everybody until `ms` after its last ride (30 minutes: the user). `every` ms: how often a
+ * ride says it is still going, which is all that is lost if the rider's connection breaks; `gap` ms: the room takes at most one
+ * message this often per connection; `max`: scooter numbers the room accepts (SCOOTER.count and a margin). Our picks. */
+export const SCOOTER_TUNING = { ms: 30 * 60_000, every: 5 * 60_000, gap: 100, max: 40 };
+
 /** #2235: how a peer's figure stands on an e-scooter (figure frame: x left, y up, z forward; the deck's top is SCOOTER.deck, lifted by the pose).
  * All *guess*: the hips a little forward and low, a slight forward lean, the front foot ahead of the back foot, the knees soft. */
 export const SCOOTER_GHOST = { hip: [0.86, 0.02], lean: 0.1, feet: [[0.06, 0, 0.12], [-0.06, 0, -0.2]], knee: [0.3, 0.9, 1] };

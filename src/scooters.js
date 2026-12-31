@@ -9,8 +9,8 @@ import { sfx } from './audio.js';
 // draw call, one shadow call); the ridden one is moved by its instance matrix. Each scooter is a bicycle record for the Player
 // (world.bicycles: mount, ride, collision footprint, dismount; player.js reads `motionProfile()`, `eye`, `cameraBack` and `cameraPitch`)
 // with `isScooter`. The screwdriver (a Holdable in the hall's EL/C cabinet, beside the flashlight) aimed at the
-// hatch on the front of the stem and held for SCOOTER.tune.time s tunes that scooter (90 km/h). Not saved: a reload puts every scooter
-// back on its spot, untuned (like the bicycles, which return to their racks).
+// hatch on the front of the stem and held for SCOOTER.tune.time s tunes that scooter (90 km/h), for everybody until half an hour after its
+// last ride (#3473, scootertuning.js). Its place is not saved: a reload puts every scooter back on its spot (like the bicycles).
 
 const paint = (g, hex) => {
   g = g.index ? g.toNonIndexed() : g;

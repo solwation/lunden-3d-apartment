@@ -40,13 +40,15 @@ CLICK = "/Game/Lunden/Generated/Flashlight/SW_LundenFlashlightClick"  # build_fl
 CONTROLLER = "/Script/Engine.PlayerController"
 UMG = "/Script/UMG."
 PAWN = "/Script/Engine.Pawn"
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 RECORD_BADGE_CM = 50  # src/main.js scooterFrame: `cm >= 50` shows the record badge
 
 VARIABLES = {"SlowOn": pp.BOOL, "SlowK": pp.REAL, "ChaseOn": pp.BOOL, "StandEye": pp.REAL, "SpeedoKey": pp.STRING, "Clear": pp.REAL,
              "JumpAir": pp.BOOL, "JumpTop": pp.REAL, "JumpCm": pp.INT,  # (src/scootermotion.js newJump)
              # the tuning (Tuner): sc.tuned, sc.tuneProgress, holding, tinkerT; the prompt's last words
              "Tuned": pp.BOOL, "TuneProgress": pp.REAL, "TuneHolding": pp.BOOL, "TinkerT": pp.REAL, "TuneKey": pp.STRING,
-             "ToolTag": pp.NAME}
+             "ToolTag": pp.NAME,
+             "TunedUntil": pp.REAL, "NextUse": pp.REAL}  # #3473 (real seconds of this game)
 EDITABLE = ("SlowOn", "SlowK", "ChaseOn", "Clear", "JumpTop", "Tuned", "TuneProgress", "TuneHolding", "ToolTag")
 
 
@@ -252,6 +254,7 @@ def tuning(bp, contract):
     no.ret(Started=False)
     no = g.fork(g.branch(pp.out(g.run(me + "HatchAimed"), "Aimed")), g.y + 600)
     no.ret(Started=False)
+    g.run(me + "ReadTuned")  # #3473: somebody else may have tuned it, or its time is out
     fresh = g.fork(g.branch(g.get("Tuned")), g.y + 300)
     g.run(me + "Say", Text=texts["tunedBlocked"])
     g.ret(Started=True)
@@ -289,6 +292,7 @@ def tuning(bp, contract):
     pp.link(quiet.exec, pp.inp(merge, "execute"))
     done = g.fork(g.branch(ride.number(g, "Less", g.get("TuneProgress"), T["timeS"])), g.y + 700)
     done.set("Tuned", True)
+    done.run(me + "UseTuned")  # #3473
     done.run(me + "StopTune")
     done.run(me + "CountScooterStat", Key=T["stat"], Amount=1)  # (main.js: tuner.onDone = () => bump('scooterTunes'))
     # the prompt: made once, its words set when the whole percent (or the device) changes
@@ -333,6 +337,37 @@ def camera(bp):
     u.BlueprintEditorLibrary.compile_blueprint(bp)
 
 
+def shared_tuning(bp, contract):
+    """#3473: a tuned scooter is tuned for everybody until half an hour after its last ride (src/scootertuning.js). The launcher
+    keeps the room's list (SharedScooters.cs: the row `sk`, the tuned scooters' ids, `.`); our own tuning and rides count here
+    too, for a game without the room. Nobody can tell a parked scooter's tuning, so it is only read when one is used."""
+    K = contract["keep"]
+    network = pp.class_path(NETWORK)
+    now = lambda g: g.pure("GameplayStatics:GetRealTimeSeconds")  # noqa: E731
+
+    def transport(g):
+        found = g.pure("Actor:GetComponentByClass", target=g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0), ComponentClass=network)
+        g.branch(ride.valid(g, found))
+        return pp.cast_component(g, found, NETWORK)
+
+    # UseTuned(): it is tuned and in use now
+    g, _ = pp.function(bp, "UseTuned")
+    g.branch(g.get("Tuned"))
+    g.set("TunedUntil", ride.number(g, "Add", now(g), K["seconds"]))
+    g.set("NextUse", ride.number(g, "Add", now(g), K["everyS"]))
+    part = transport(g)
+    g.run(network + ":WritePacket", part, Packet=stats.cat(g, "shared\tsk\t", g.get("UseId")))
+
+    # ReadTuned(): before a ride or a tuning; one that has run out can be tuned again from the start
+    g, _ = pp.function(bp, "ReadTuned")
+    g.set("Tuned", ride.number(g, "Less", now(g), g.get("TunedUntil")))
+    g.branch(g.op("Not_PreBool", A=g.get("Tuned")))
+    g.set("TuneProgress", ride.pick(g, 0.0, g.get("TuneProgress"), ride.number(g, "GreaterEqual", g.get("TuneProgress"), contract["tune"]["timeS"])))
+    part = transport(g)
+    rows = g.pure("KismetStringTableLibrary:GetTableEntrySourceString", TableId=g.get("PeerTableId", network, part), Key="Shared")
+    g.set("Tuned", g.pure("KismetStringLibrary:Contains", SearchIn=rows, Substring=stats.cat(g, "\t", g.get("UseId"), "\t")))
+
+
 def install(bp, contract, widget_cls):
     """Before the ride's functions: ScooterMount, ScooterEnd and ScooterFrame(Delta) (build_yard_bicycle.py calls them)."""
     prompt_cls = make_prompt(contract)
@@ -349,17 +384,21 @@ def install(bp, contract, widget_cls):
 
     say_hud.build(bp)
     stats.count_function(bp, "CountScooterStat")
+    shared_tuning(bp, contract)
 
     # ScooterMount: the standing rider's eye over the ground (the rider's centre is CentreHeight over it)
     g, _ = pp.function(bp, "ScooterMount")
     for name, value in (("SlowOn", False), ("SlowK", 0.0), ("ChaseOn", False), ("Clear", 0.0), ("SpeedoKey", ""), ("JumpAir", False), ("JumpTop", 0.0)):
         g.set(name, value)
+    g.run(me + "ReadTuned")  # #3473
+    g.run(me + "UseTuned")
     g.branch(ride.valid(g, g.get("Rider")))
     g.set("StandEye", g.get("BaseEyeHeight", PAWN, g.get("Rider")))
     g.set("BaseEyeHeight", ride.minus(g, eye, g.get("CentreHeight")), PAWN, g.get("Rider"))
 
     # ScooterEnd: no slow motion, the first-person view, the walking eye, the speedometer hidden
     g, _ = pp.function(bp, "ScooterEnd")
+    g.run(me + "UseTuned")  # #3473: the half hour starts now
     for name, value in (("SlowOn", False), ("SlowK", 0.0), ("Clear", 0.0), ("JumpAir", False), ("JumpTop", 0.0)):
         g.set(name, value)
     view = g.fork(g.branch(g.get("ChaseOn")), g.y + 300)
@@ -465,3 +504,5 @@ def install(bp, contract, widget_cls):
     g.set("SlowK", ride.pick(g, 0.0, k, gone))
     g.run(me + "ScooterSpeedo")
     g.run(me + "ScooterChase")
+    g.branch(ride.both(g, g.get("Tuned"), ride.number(g, "GreaterEqual", g.pure("GameplayStatics:GetRealTimeSeconds"), g.get("NextUse"))))
+    g.run(me + "UseTuned")  # #3473: a long ride goes on
