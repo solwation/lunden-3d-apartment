@@ -1,0 +1,507 @@
+diff --git a/docs/development/unreal.md b/docs/development/unreal.md
+index 2f384cb80..82f6d6f26 100644
+--- a/docs/development/unreal.md
++++ b/docs/development/unreal.md
+@@ -130,7 +130,8 @@ tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade
+                                    deadline is in wall-clock seconds, so -FixedFps 20 on a slow GPU fails LIVE_FADE_DID_NOT_COMPLETE
+ tools/unreal-engine/tests/measure_frame_cost.py (#3317, #3318) PIE frame-cost A/B with the CSV profiler (mode in
+                                    Saved/Perf3317/mode.txt: `all` mirror/post passes/clouds/light functions/ticks/figure,
+-                                   `mirror` capture size and rate, `ticks` TickActors per class group); results in Saved/Perf3317.
++                                   `mirror` capture size and rate, `ticks` TickActors per class group, `instances` L1007 and
++                                   courtyard at 14:00 with CSV and stat overlays for two separate imports). Results in Saved/Perf3317.
+                                    #3360: a periodic cost is found with an Insights trace (`Trace.File <path> cpu,frame,bookmark`
+                                    in PIE, editor started with `-statnamedevents`, so Blueprint functions and actors are named)
+                                    read headless by `UnrealInsights.exe -OpenTraceFile=… -NoUI -AutoQuit
+@@ -10093,6 +10094,16 @@ What 5.8.4 does, and what the importer does about it:
+   local space under `<zone>/StaticMeshes/`, one MaterialInstanceConstant per material key under `<zone>/Materials/`
+   and an `InterchangeSceneImportAsset`. The map is saved as `/Game/Lunden/Generated/<zone>/Level_<zone>` (a plain
+   level, not World Partition: generated, one owner). Shared glTF meshes stay one shared asset.
++- **Repeated fixed structure (#3358).** After mapping materials and shadows, `structure_instances.py` combines
++  repeated anonymous root-level parts in `l1007` and `hus-l` and the street lamp shells in `omgivning`. Compare
++  the vertex and index bytes, layout, material, level, source, tags, shadow and collision settings. Keep authored
++  materials separate. Each batch becomes a static actor with one InstancedStaticMeshComponent, the source world
++  transforms and all source ID tags. A tag lookup on a batched part returns the shared actor. Furniture, animated
++  parts, nested or named fittings, collision nodes and IDs used by the measurements or builders keep their own actors.
++  Small L1007 details (bounds radius at most 8 cm per part) have a 25 m draw distance to keep the whole room visible.
++  The zone stamp includes the material usage rule, selection helper and protected IDs. Check the saved transforms,
++  attachment, material usage and tags with `import_world.py --check`. The selection and stamp tests are
++  `tests/structure_instances_test.py` and `tests/check-import.test.mjs`.
+ - **Names and tags.** Interchange names actors `<zone>_node_<index>` and labels them with the node name; the importer
+   renames each actor object to its id and keeps the id as label. Interchange stores node extras only as asset
+   metadata on a StaticMesh (`INTERCHANGE.<node>.id` …, `EditorAssetLibrary.get_metadata_tag_values`), for the first
+diff --git a/tools/unreal-engine/check-import.mjs b/tools/unreal-engine/check-import.mjs
+index 51ec96118..a2ec2123d 100644
+--- a/tools/unreal-engine/check-import.mjs
++++ b/tools/unreal-engine/check-import.mjs
+@@ -70,6 +70,21 @@ export function instancedUsageSignature(helper) {
+   return createHash('sha256').update('instancedUsage-v1\0').update(normalised).digest('hex');
+ }
+ 
++// #3358: same protected actor IDs as structure_instances.protected_ids. An added fixture lookup
++// can disqualify an instance even if the zone's model did not change.
++const STRUCTURE_ZONES = ['hus-l', 'l1007', 'omgivning'];
++function structureSignature(root, measurements) {
++  const dir = path.join(root, 'tools/unreal-engine/python');
++  const ids = new Set();
++  const scan = text => {
++    for (const id of text.match(/mesh_(?:streetlamp(?:posts|heads)_)?l\d+_xm?\d+_zm?\d+_ym?\d+(?:_\d+)?/g) ?? []) ids.add(id);
++  };
++  scan(measurements);
++  for (const file of fs.readdirSync(dir)) if (file.endsWith('.py')) scan(fs.readFileSync(path.join(dir, file), 'utf8'));
++  const helper = fs.readFileSync(path.join(dir, 'structure_instances.py'), 'utf8').replace(/\r\n/g, '\n');
++  return sha256(helper + [...ids].sort().join('\n'));
++}
++
+ /** Static emissive conversion inputs, identical to emissive_import.signature(). */
+ export function emissiveInputs(root = ROOT) {
+   const files = ['emissive_import.py', 'river_material.py'];
+@@ -83,7 +98,7 @@ export function emissiveInputs(root = ROOT) {
+ }
+ 
+ /** The importer version, material/conversion hashes and locked engine, read from the checkout. */
+-export function importerFacts(root = ROOT, materials = {}) {
++export function importerFacts(root = ROOT, materials = {}, measurements = '') {
+   const src = fs.readFileSync(path.join(root, 'tools/unreal-engine/python/import_world.py'), 'utf8');
+   const m = src.match(/^IMPORTER_VERSION\s*=\s*(\d+)/m);
+   if (!m) throw new Error('tools/unreal-engine/python/import_world.py has no IMPORTER_VERSION');
+@@ -92,6 +107,7 @@ export function importerFacts(root = ROOT, materials = {}) {
+     rackGlass: textSha(path.join(root, 'tools/unreal-engine/python/rack_glass.py')),
+     materialMap: textSha(path.join(root, 'tools/unreal-engine/material-map.json')),
+     hedgeImport: hedgeImportSignature(materials, fs.readFileSync(path.join(root, 'tools/unreal-engine/python/hedge_material.py'))),
++    structure: structureSignature(root, measurements),
+     instancedUsage: instancedUsageSignature(fs.readFileSync(path.join(root, 'tools/unreal-engine/python/instanced_materials.py'))),
+     emissiveImport: emissiveInputs(root),
+     engine: fs.readFileSync(path.join(root, 'unreal/Lunden/ENGINE_VERSION'), 'utf8').trim(),
+@@ -121,6 +137,9 @@ export function zoneProblems(entry, manifest, generated, facts) {
+   if (stamp.materialMap !== facts.materialMap) out.push(`${zone}: imported with another material-map.json`);
+   if (stamp.hedgeImport !== facts.hedgeImport) out.push(`${zone}: imported with another hedge helper or source profile (hedgeImport)`);
+   if (INSTANCED_ZONES.includes(zone) && stamp.instancedUsage !== facts.instancedUsage) out.push(`${zone}: imported without the current instanced-material usage rule (instancedUsage, #2550)`);
++  if (STRUCTURE_ZONES.includes(zone) && stamp.instancedUsage !== [facts.instancedUsage, facts.structure].join(':')) {
++    out.push(`${zone}: imported with another structure instancing rule or protected IDs (#3358)`);
++  }
+   if (zone === 'l1007' && stamp.rackGlass !== facts.rackGlass) out.push('l1007: imported with another rack glass calibration');
+   if (stamp.emissiveImport !== facts.emissiveImport) out.push(`${zone}: imported with another emissive conversion or locked exposure`);
+   if (!(stamp.engine === facts.engine || String(stamp.engine ?? '').startsWith(`${facts.engine}-`))) out.push(`${zone}: imported on engine ${stamp.engine}, the project is locked to ${facts.engine}`);
+@@ -188,8 +207,8 @@ export function main(args = process.argv.slice(2), log = console.log) {
+   }
+   // 2. per zone, 3. the sync chain
+   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+-  const materials = JSON.parse(fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8')).materials ?? {};
+-  const facts = importerFacts(ROOT, materials);
++  const measurements = fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8');
++  const facts = importerFacts(ROOT, JSON.parse(measurements).materials ?? {}, measurements);
+   const zones = manifest.files.filter((f) => f.kind === 'glb');
+   const problems = zones.flatMap((e) => zoneProblems(e, manifest, generated, facts));
+   const current = zones.filter((e) => !problems.some((p) => p.startsWith(`${e.zone}:`))).map((e) => e.zone);
+diff --git a/tools/unreal-engine/python/import_world.py b/tools/unreal-engine/python/import_world.py
+index ff7ecf29c..938a389cb 100644
+--- a/tools/unreal-engine/python/import_world.py
++++ b/tools/unreal-engine/python/import_world.py
+@@ -67,6 +67,7 @@ import rack_glass
+ import patio_glass_material
+ import hedge_material
+ import instanced_materials
++import structure_instances
+ import emissive_import
+ 
+ SUPPORTED_FORMAT_VERSION = 1
+@@ -188,6 +189,11 @@ def content_fingerprint(zone):
+                  str(comp.get_collision_profile_name()) if comp else None, bool(a.get_editor_property("hidden"))]
+         if comp and not comp.get_editor_property("cast_shadow"):
+             entry.append("noShadow")  # #2426: only when off, so a zone without such actors keeps its fingerprint
++        if isinstance(comp, unreal.InstancedStaticMeshComponent):
++            entry.append([comp.get_editor_property("instance_end_cull_distance"), str(comp.get_collision_enabled())])
++            for i in range(comp.get_instance_count()):
++                t = comp.get_instance_transform(i, world_space=True)
++                entry.append([r2(v) for part in (t.translation, t.rotation, t.scale3d) for v in part.to_tuple()])
+         actors.append(entry)
+     actors.sort(key=lambda x: x[0])
+     meshes = []
+@@ -204,8 +210,17 @@ def content_fingerprint(zone):
+     return hashlib.sha256(text.encode("utf-8")).hexdigest(), len(actors), len(meshes)
+ 
+ 
++# Only used during a single import invocation, after main() has read this export.
++protected_structure = set()
++
++
++def structure_plan(zone, glb_path):
++    return structure_instances.plan(zone, glb_path, glb_json(glb_path), protected_structure)
++
++
+ def instanced_signature(zone):
+-    """#2550: only the zones drawn as foliage instances carry the rule's signature, so a change re-imports only them."""
++    if zone in structure_instances.ZONES:
++        return instanced_materials.signature() + ":" + structure_instances.signature(protected_structure)
+     return instanced_materials.signature() if zone in instanced_materials.ZONES else None
+ 
+ 
+@@ -1114,6 +1129,8 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha,
+     double = apply_double_sided(zone)
+     mipped = apply_texture_mips(zone)
+     shadows = apply_shadows(by_id, extras)
++    if zone in structure_instances.ZONES:
++        structure_instances.pack(zone, structure_plan(zone, glb_path), by_id)
+     prepare_zone(zone)
+     if zone in instanced_materials.ZONES:  # #2550: build_vegetation.py draws these meshes as foliage instances
+         instanced_materials.prepare_zone(zone, instanced_skip)
+@@ -1233,6 +1250,9 @@ def check_shadows(zone, glb_path):
+     for a in level_actors():
+         ex = extras.get(a.get_name())
+         comp = a.get_component_by_class(unreal.StaticMeshComponent)
++        if isinstance(comp, unreal.InstancedStaticMeshComponent) and a.get_name().startswith("ism_"):
++            # Every ID in a group has the same source flag. The first is also in the actor name.
++            ex = extras[a.get_name()[4:]]
+         if ex is None or comp is None or comp.static_mesh is None:
+             continue
+         total += 1
+@@ -1293,6 +1313,9 @@ def main(argv):
+     manifest = read_manifest(export_dir)
+     with open(os.path.join(export_dir, "measurements.json"), encoding="utf-8") as f:
+         measurements = json.load(f)
++    if not zones or zones.intersection(structure_instances.ZONES):
++        protected_structure.clear()
++        protected_structure.update(structure_instances.protected_ids(os.path.join(export_dir, "measurements.json")))
+     # Versioned materials can reference these textures before build_lighting runs.
+     patio_glass_material.prepare_textures(measurements.get("site"), check_only=check_only)
+     table, map_sha = material_map()
+@@ -1443,6 +1466,8 @@ def main(argv):
+                             instanced_skip=instanced_skip, emissives=emissives)
+         load_level(zone)
+         check_ids(zone, glb_path)
++        if zone in structure_instances.ZONES:
++            structure_instances.check(zone, structure_plan(zone, glb_path), {a.get_name(): a for a in level_actors()})
+         check_collision(zone, glb_path)
+         check_double_sided(zone)
+         check_texture_mips(zone)
+diff --git a/tools/unreal-engine/python/structure_instances.py b/tools/unreal-engine/python/structure_instances.py
+new file mode 100644
+index 000000000..649054aa5
+--- /dev/null
++++ b/tools/unreal-engine/python/structure_instances.py
+@@ -0,0 +1,195 @@
++"""Batch only unnamed, fixed structure at the zone root and the static street light shells (#3358)."""
++from collections import defaultdict
++import hashlib
++from pathlib import Path
++import re
++import struct
++
++ZONES = ("l1007", "hus-l", "omgivning")
++# Deliberately exclude every other named part. Builders also look up prefixes, not just exact tags.
++ID = re.compile(rb"mesh_(?:streetlamp(?:posts|heads)_)?l\d+_xm?\d+_zm?\d+_ym?\d+(?:_\d+)?")
++FIELDS = {"kind", "id", "zone", "name", "webId", "level", "source", "materialKeys", "castShadow"}
++
++
++def protected_ids(measurements):
++    """Preserve even an anonymous part if an exported fixture or a builder addresses it."""
++    ids = set(ID.findall(Path(measurements).read_bytes()))
++    for path in Path(__file__).parent.glob("*.py"):
++        ids.update(ID.findall(path.read_bytes()))
++    return {i.decode() for i in ids}
++
++
++def signature(protected):
++    h = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n"))
++    h.update("\n".join(sorted(protected)).encode())
++    return h.hexdigest()
++
++
++def batches(zone, gltf, binary, protected):
++    """Compare actual vertex/index bytes, not bounding boxes or glTF mesh names.
++
++    Interchange makes different assets for identical primitives exported as different meshes.
++    Reject the more general glTF forms (skins, morphs, sparse or compressed buffers).
++    """
++    if zone not in ZONES or gltf.get("animations"):
++        return []
++    groups = defaultdict(list)
++
++    def attribute(index):
++        a = gltf["accessors"][index]
++        if "sparse" in a or "bufferView" not in a:
++            return None
++        v = gltf["bufferViews"][a["bufferView"]]
++        if v.get("buffer", 0) or v.get("extensions"):
++            return None
++        start = v.get("byteOffset", 0)
++        data = binary[start:start + v["byteLength"]]
++        if len(data) != v["byteLength"]:
++            raise ValueError("Truncated glTF buffer")
++        return (a["componentType"], a["type"], a["count"], a.get("normalized", False), v.get("byteStride"), a.get("byteOffset", 0), data)
++
++    nodes = gltf["nodes"]
++    for root in gltf["scenes"][gltf.get("scene", 0)]["nodes"]:
++        if nodes[root].get("name") != zone:
++            continue
++        for index in nodes[root].get("children", []):
++            n = nodes[index]
++            e = n.get("extras", {})
++            key = n.get("name", "")
++            if (not ID.fullmatch(key.encode()) or key in protected or "mesh" not in n or n.get("children")
++                    or "skin" in n or "matrix" in n or "weights" in n or n.get("extensions") or min(n.get("scale", [1])) <= 0
++                    or e.get("id") != key or e.get("kind") != "structure" or e.get("zone") != zone
++                    or e.get("webId") or e.keys() - FIELDS):
++                continue
++            if zone == "omgivning":
++                if e.get("name") not in ("streetLampPosts", "streetLampHeads"):
++                    continue
++            elif e.get("name") is not None:
++                continue
++            parts = gltf["meshes"][n["mesh"]]["primitives"]
++            if len(parts) != 1:
++                continue
++            p = parts[0]
++            if (p.get("mode", 4) != 4 or p.get("extensions") or "targets" in p or "material" not in p
++                    or gltf["materials"][p["material"]].get("alphaMode", "OPAQUE") != "OPAQUE"):
++                continue
++            streams = dict(p["attributes"])
++            if "indices" in p:
++                streams["indices"] = p["indices"]
++            data = tuple((k, attribute(i)) for k, i in sorted(streams.items()))
++            if any(a is None for _, a in data):
++                continue
++            key_fields = (e.get("level"), e.get("source"), e.get("name"), e.get("castShadow", True),
++                          tuple(e.get("materialKeys") or ()), p["material"], data)
++            groups[key_fields].append(key)
++    return [sorted(ids) for ids in groups.values() if len(ids) >= 2]
++
++
++def plan(zone, path, gltf, protected):
++    with open(path, "rb") as f:
++        f.seek(12)
++        length, = struct.unpack("<I", f.read(4))
++        f.seek(20 + length)
++        size, kind = struct.unpack("<II", f.read(8))
++        if kind != 0x004E4942:
++            raise ValueError(f"{path}: missing BIN chunk")
++        return batches(zone, gltf, memoryview(f.read(size)), protected)
++
++
++def _component(u, actor):
++    sub = u.get_engine_subsystem(u.SubobjectDataSubsystem)
++    handles = sub.k2_gather_subobject_data_for_instance(actor)
++    handle, reason = sub.add_new_subobject(u.AddNewSubobjectParams(
++        parent_handle=handles[0], new_class=u.InstancedStaticMeshComponent))
++    lib = u.SubobjectDataBlueprintFunctionLibrary
++    if not lib.is_handle_valid(handle):
++        raise RuntimeError(f"Cannot create instances on {actor.get_name()}: {reason}")
++    return lib.get_object(sub.k2_find_subobject_data_from_handle(handle))
++
++
++def _settings(c):
++    return (tuple(m.get_path_name() for m in c.get_materials()), c.get_collision_profile_name(),
++            c.get_collision_enabled(), c.get_editor_property("cast_shadow"), c.get_editor_property("mobility"))
++
++
++def _authored(component):
++    # The importer cannot set usage flags on versioned paint materials.
++    import instanced_materials
++    return any(not instanced_materials.is_generated(m.get_path_name()) for m in component.get_materials())
++
++
++def pack(zone, groups, actors):
++    import unreal as u
++    import instanced_materials
++    editor = u.get_editor_subsystem(u.EditorActorSubsystem)
++    prepared = set()
++    merged = small = count = 0
++    for ids in groups:
++        source = [actors[key] for key in ids]
++        components = [a.static_mesh_component for a in source]
++        first = components[0]
++        if (any(_settings(c) != _settings(first) for c in components)
++                or any(a.get_attached_actors() or not a.get_actor_enable_collision()
++                       or a.get_editor_property("hidden") or list(a.tags)[1:] != list(source[0].tags)[1:] for a in source)):
++            raise RuntimeError(f"Unexpected per-instance override in {ids[:2]}")
++        if _authored(first):
++            continue
++        count += 1
++        for mat in first.get_materials():
++            if mat.get_path_name() not in prepared:
++                instanced_materials.ensure_material(mat)
++                prepared.add(mat.get_path_name())
++        name = "ism_" + ids[0]
++        batch = editor.spawn_actor_from_class(u.Actor, u.Vector(), u.Rotator())
++        batch.rename(name)
++        batch.set_actor_label(name)
++        batch.tags = [u.Name(i) for i in ids] + list(source[0].tags)[1:]
++        # A Static component cannot reattach to Actor's default Movable root on reload.
++        batch.get_editor_property("root_component").set_mobility(u.ComponentMobility.STATIC)
++        component = _component(u, batch)
++        component.set_mobility(u.ComponentMobility.STATIC)
++        component.set_static_mesh(first.static_mesh)
++        for i, material in enumerate(first.get_materials()):
++            component.set_material(i, material)
++        component.set_collision_profile_name(first.get_collision_profile_name())
++        component.set_collision_enabled(first.get_collision_enabled())
++        component.set_cast_shadow(first.get_editor_property("cast_shadow"))
++        transforms = [c.get_world_transform() for c in components]
++        component.add_instances(transforms, False, True)
++        # Centimetres. Keep all small trim visible across the entire apartment.
++        if zone == "l1007" and all(u.SystemLibrary.get_component_bounds(c)[2] <= 8 for c in components):
++            component.set_cull_distances(0, 2500)
++            small += len(ids)
++        for i, expected in enumerate(transforms):
++            actual = component.get_instance_transform(i, world_space=True)
++            if ((actual.translation - expected.translation).length() > .01
++                    or (actual.scale3d - expected.scale3d).length() > .0001
++                    or abs(sum(getattr(actual.rotation, k) * getattr(expected.rotation, k) for k in "xyzw")) < .99999):
++                raise RuntimeError(f"Changed transform for {ids[i]}")
++        if not editor.destroy_actors(source):
++            raise RuntimeError(f"Cannot remove source actors for {name}")
++        merged += len(ids)
++    u.log(f"LUNDEN_ISM {zone}: {merged} actors -> {count} components, {small} small details")
++
++
++def check(zone, groups, actors):
++    import unreal as u
++    import instanced_materials
++    materials = set()
++    for ids in groups:
++        if all(key in actors for key in ids) and all(_authored(actors[key].static_mesh_component) for key in ids):
++            if "ism_" + ids[0] in actors:
++                raise RuntimeError(f"{zone}: duplicate batch for {ids[0]}")
++            continue
++        actor = actors["ism_" + ids[0]]
++        c = actor.get_component_by_class(u.InstancedStaticMeshComponent)
++        if (not c or not c.static_mesh or c.get_instance_count() != len(ids)
++                or c.get_attach_parent() != actor.get_editor_property("root_component")
++                or c.get_editor_property("mobility") != u.ComponentMobility.STATIC
++                or [str(t) for t in actor.tags][:len(ids)] != ids or any(i in actors for i in ids)):
++            raise RuntimeError(f"{zone}: invalid instances or tags for {ids[0]}")
++        for m in c.get_materials():
++            if m.get_path_name() not in materials:
++                instanced_materials.ensure_material(m, check_only=True)
++                materials.add(m.get_path_name())
++    u.log(f"LUNDEN_ISM_CHECK {zone}: {len(groups)} groups, {len(materials)} materials")
+diff --git a/tools/unreal-engine/tests/check-import.test.mjs b/tools/unreal-engine/tests/check-import.test.mjs
+index f72caac8e..915121919 100644
+--- a/tools/unreal-engine/tests/check-import.test.mjs
++++ b/tools/unreal-engine/tests/check-import.test.mjs
+@@ -12,7 +12,7 @@ import { hedgeProfile } from '../hedge-texture.js';
+ import { ROOT } from '../sources.mjs';
+ 
+ const sha = (b) => createHash('sha256').update(b).digest('hex');
+-const facts = { importerVersion: 6, materialMap: 'm'.repeat(64), hedgeImport: 'h'.repeat(64), engine: '5.8.4' };
++const facts = { structure: 's', instancedUsage: 'i', importerVersion: 6, materialMap: 'm'.repeat(64), hedgeImport: 'h'.repeat(64), engine: '5.8.4' };
+ const manifest = { sourceCommit: 'b'.repeat(40) };
+ const entry = (zone, glbSha) => ({ zone, path: `${zone}.glb`, kind: 'glb', sha256: glbSha });
+ 
+@@ -312,9 +312,32 @@ print(rack_glass.signature())
+ `], { cwd: ROOT, encoding: 'utf8' });
+   assert.equal(fromPython.trim(), rackGlass);
+   const check = zone => zoneProblems(entry(zone, 'f1'), manifest, g, { ...facts, rackGlass });
+-  for (const zone of ['fixture', 'l1007']) importZone(g, zone, 'f1');
++  for (const zone of ['fixture', 'l1007']) importZone(g, zone, 'f1', { instancedUsage: 'i:s' });
+   assert.deepEqual(check('fixture'), []);
+   assert.match(check('l1007')[0], /rack glass/);
+-  importZone(g, 'l1007', 'f1', { rackGlass });
++  importZone(g, 'l1007', 'f1', { rackGlass, instancedUsage: 'i:s' });
+   assert.deepEqual(check('l1007'), []);
+ });
++
++test('#3358: structure import checks Python rules and protected IDs in each participating zone', (t) => {
++  const g = fs.mkdtempSync(path.join(os.tmpdir(), 'structure-'));
++  t.after(() => fs.rmSync(g, { recursive: true, force: true }));
++  const file = path.join(g, 'measurements.json');
++  const data = JSON.stringify(['mesh_l0_xm37_z21_y0_1', 'mesh_streetlampheads_l2_x0_z9_ym8']);
++  fs.writeFileSync(file, data);
++  const { structure, instancedUsage } = importerFacts(ROOT, {}, data);
++  const signature = execFileSync('python3', ['-c', `
++import sys
++sys.path.insert(0, 'tools/unreal-engine/python')
++import structure_instances as ism
++import instanced_materials as mats
++print(mats.signature() + ':' + ism.signature(ism.protected_ids(sys.argv[1])))
++`, file], { cwd: ROOT, encoding: 'utf8' }).trim();
++  assert.equal(signature, instancedUsage + ':' + structure);
++  for (const zone of ['l1007', 'hus-l', 'omgivning']) {
++    importZone(g, zone, 'f1', { instancedUsage: signature });
++    const check = hash => zoneProblems(entry(zone, 'f1'), manifest, g, { ...facts, structure: hash, instancedUsage });
++    assert.deepEqual(check(structure), []);
++    assert.match(check(importerFacts().structure)[0], /protected IDs/);
++  }
++});
+diff --git a/tools/unreal-engine/tests/structure_instances_test.py b/tools/unreal-engine/tests/structure_instances_test.py
+new file mode 100644
+index 000000000..18f3fcc29
+--- /dev/null
++++ b/tools/unreal-engine/tests/structure_instances_test.py
+@@ -0,0 +1,76 @@
++"""Pure glTF selection tests for #3358, without the editor."""
++from copy import deepcopy
++from pathlib import Path
++import sys
++import unittest
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
++import structure_instances as ism
++
++
++class StructureInstances(unittest.TestCase):
++    def setUp(self):
++        self.ids = ["mesh_l0_x1_z1_y1", "mesh_l0_x2_z1_y1"]
++        self.gltf = {
++            "scenes": [{"nodes": [0]}],
++            "nodes": [{"name": "l1007", "children": [1, 2]}],
++            "accessors": [], "bufferViews": [], "meshes": [], "materials": [{}, {}],
++        }
++        for i, key in enumerate(self.ids):
++            self.gltf["nodes"].append({"name": key, "mesh": i, "translation": [i, 0, 0],
++                                       "extras": {"id": key, "zone": "l1007", "kind": "structure"}})
++            self.gltf["bufferViews"].append({"byteLength": 12, "byteOffset": i * 12})
++            self.gltf["accessors"].append({"bufferView": i, "componentType": 5126, "type": "VEC3", "count": 1})
++            self.gltf["meshes"].append({"primitives": [{"attributes": {"POSITION": i}, "material": 0}]})
++
++    def plan(self, data=bytes(24), protected=()):
++        return ism.batches("l1007", self.gltf, memoryview(data), protected)
++
++    def test_equal_bytes_across_mesh_indices(self):
++        self.assertEqual(self.plan(), [self.ids])
++        self.assertFalse(self.plan(bytes(23) + b"x"))
++        self.assertFalse(self.plan(protected={self.ids[1]}))
++        self.gltf["accessors"][0]["normalized"] = True
++        self.assertFalse(self.plan())
++
++    def test_material_identity_and_alpha(self):
++        primitive = self.gltf["meshes"][1]["primitives"][0]
++        primitive["material"] = 1
++        self.assertFalse(self.plan())
++        primitive["material"] = 0
++        self.gltf["materials"][0]["alphaMode"] = "BLEND"
++        self.assertFalse(self.plan())
++
++    def test_special_parts_stay_separate(self):
++        original = deepcopy(self.gltf)
++        for override in ({"level": 1}, {"castShadow": False}, {"source": "other"}, {"kind": "collision"},
++                         {"materialKeys": ["other"]}, {"webId": "fixture"}, {"noCollision": True}, {"name": "window"}, {"season": "winter"}):
++            with self.subTest(override=override):
++                self.gltf = deepcopy(original)
++                self.gltf["nodes"][1]["extras"].update(override)
++                self.assertFalse(self.plan())
++
++    def test_only_street_lamp_shells_outside(self):
++        self.gltf["nodes"][0]["name"] = "omgivning"
++        names = []
++        for n in self.gltf["nodes"][1:]:
++            n["name"] = n["name"].replace("mesh_", "mesh_streetlampposts_")
++            n["extras"].update(zone="omgivning", id=n["name"], name="streetLampPosts")
++            names.append(n["name"])
++        self.assertEqual(ism.batches("omgivning", self.gltf, bytes(24), ()), [names])
++        for n in self.gltf["nodes"][1:]:
++            n["extras"]["name"] = "streetLampLight"
++        self.assertFalse(ism.batches("omgivning", self.gltf, bytes(24), ()))
++
++    def test_reject_animated_and_nested(self):
++        node = self.gltf["nodes"][1]
++        for field, value in (("scale", [-1, 1, 1]), ("children", [3]), ("skin", 0), ("matrix", [1] * 16)):
++            node[field] = value
++            self.assertFalse(self.plan())
++            del node[field]
++        self.gltf["animations"] = [{}]
++        self.assertFalse(self.plan())
++
++
++if __name__ == "__main__":
++    unittest.main()

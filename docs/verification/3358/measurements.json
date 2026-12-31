@@ -1,0 +1,386 @@
+{
+  "baseline1": {
+    "living-room": {
+      "RenderThread_ms": 66.567,
+      "EventWait_ms": 56.896,
+      "SceneRenderBuilder_Render_ms": 5.995,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 16.8,
+          "GameThreadTime": 60.979,
+          "FrameTime": 61.836
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2712.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 17.076,
+          "GameThreadTime": 61.994,
+          "FrameTime": 61.363
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 17.975,
+          "GameThreadTime": 63.448,
+          "FrameTime": 63.605
+        }
+      ]
+    },
+    "courtyard": {
+      "RenderThread_ms": 66.967,
+      "EventWait_ms": 57.823,
+      "SceneRenderBuilder_Render_ms": 5.473,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2796.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 17.386,
+          "GameThreadTime": 56.143,
+          "FrameTime": 57.131
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2795.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 17.604,
+          "GameThreadTime": 53.608,
+          "FrameTime": 54.006
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2791.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 17.809,
+          "GameThreadTime": 55.843,
+          "FrameTime": 54.569
+        }
+      ]
+    }
+  },
+  "instances1": {
+    "living-room": {
+      "RenderThread_ms": 59.229,
+      "EventWait_ms": 49.614,
+      "SceneRenderBuilder_Render_ms": 5.856,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2719.0,
+          "RenderThreadTime": 0.0,
+          "GPUTime": 16.239,
+          "GameThreadTime": 47.644,
+          "FrameTime": 47.481
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 15.678,
+          "GameThreadTime": 47.848,
+          "FrameTime": 47.953
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2714.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 15.851,
+          "GameThreadTime": 48.34,
+          "FrameTime": 47.719
+        }
+      ]
+    },
+    "courtyard": {
+      "RenderThread_ms": 51.896,
+      "EventWait_ms": 44.139,
+      "SceneRenderBuilder_Render_ms": 4.7,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2797.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 16.418,
+          "GameThreadTime": 48.306,
+          "FrameTime": 48.831
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2799.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 15.632,
+          "GameThreadTime": 46.8,
+          "FrameTime": 46.93
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2798.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 16.04,
+          "GameThreadTime": 46.335,
+          "FrameTime": 46.236
+        }
+      ]
+    }
+  },
+  "baseline2": {
+    "living-room": {
+      "RenderThread_ms": 55.711,
+      "EventWait_ms": 46.981,
+      "SceneRenderBuilder_Render_ms": 5.299,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2722.0,
+          "RenderThreadTime": 0.0,
+          "GPUTime": 9.681,
+          "GameThreadTime": 49.162,
+          "FrameTime": 49.963
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2719.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.653,
+          "GameThreadTime": 50.049,
+          "FrameTime": 50.07
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2712.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.243,
+          "GameThreadTime": 49.542,
+          "FrameTime": 49.481
+        }
+      ]
+    },
+    "courtyard": {
+      "RenderThread_ms": 56.473,
+      "EventWait_ms": 47.778,
+      "SceneRenderBuilder_Render_ms": 5.236,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2794.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 10.194,
+          "GameThreadTime": 52.591,
+          "FrameTime": 53.025
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2793.0,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 17.89,
+          "GameThreadTime": 57.533,
+          "FrameTime": 58.973
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2790.0,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 10.101,
+          "GameThreadTime": 57.221,
+          "FrameTime": 55.867
+        }
+      ]
+    }
+  },
+  "instances2": {
+    "living-room": {
+      "RenderThread_ms": 50.484,
+      "EventWait_ms": 42.792,
+      "SceneRenderBuilder_Render_ms": 4.774,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2712.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 15.304,
+          "GameThreadTime": 45.368,
+          "FrameTime": 45.387
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 14.683,
+          "GameThreadTime": 45.214,
+          "FrameTime": 45.269
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2714.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 14.725,
+          "GameThreadTime": 46.076,
+          "FrameTime": 45.836
+        }
+      ]
+    },
+    "courtyard": {
+      "RenderThread_ms": 79.072,
+      "EventWait_ms": 68.493,
+      "SceneRenderBuilder_Render_ms": 6.203,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2798.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 15.602,
+          "GameThreadTime": 45.732,
+          "FrameTime": 45.971
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2796.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 18.133,
+          "GameThreadTime": 62.401,
+          "FrameTime": 61.014
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2795.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 18.448,
+          "GameThreadTime": 66.743,
+          "FrameTime": 66.555
+        }
+      ]
+    }
+  },
+  "baseline3": {
+    "living-room": {
+      "RenderThread_ms": 57.34,
+      "EventWait_ms": 47.552,
+      "SceneRenderBuilder_Render_ms": 5.885,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.556,
+          "GameThreadTime": 50.606,
+          "FrameTime": 50.805
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2712.0,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 10.27,
+          "GameThreadTime": 54.346,
+          "FrameTime": 53.636
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.0,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 13.447,
+          "GameThreadTime": 54.941,
+          "FrameTime": 55.265
+        }
+      ]
+    },
+    "courtyard": {
+      "RenderThread_ms": 56.866,
+      "EventWait_ms": 47.819,
+      "SceneRenderBuilder_Render_ms": 5.423,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2798.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.161,
+          "GameThreadTime": 49.634,
+          "FrameTime": 49.913
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2792.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.764,
+          "GameThreadTime": 50.486,
+          "FrameTime": 50.955
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2793.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.494,
+          "GameThreadTime": 49.709,
+          "FrameTime": 49.989
+        }
+      ]
+    }
+  },
+  "instances3": {
+    "living-room": {
+      "RenderThread_ms": 51.653,
+      "EventWait_ms": 43.586,
+      "SceneRenderBuilder_Render_ms": 5.019,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 9.006,
+          "GameThreadTime": 45.492,
+          "FrameTime": 45.162
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2713.5,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 15.282,
+          "GameThreadTime": 44.923,
+          "FrameTime": 45.11
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2712.0,
+          "RenderThreadTime": 0.001,
+          "GPUTime": 14.667,
+          "GameThreadTime": 45.183,
+          "FrameTime": 44.664
+        }
+      ]
+    },
+    "courtyard": {
+      "RenderThread_ms": 63.262,
+      "EventWait_ms": 52.815,
+      "SceneRenderBuilder_Render_ms": 6.205,
+      "samples": [
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2797.5,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 17.519,
+          "GameThreadTime": 53.154,
+          "FrameTime": 53.528
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2794.0,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 16.953,
+          "GameThreadTime": 51.386,
+          "FrameTime": 51.002
+        },
+        {
+          "frames": 90,
+          "RHI/DrawCalls": 2792.0,
+          "RenderThreadTime": 0.002,
+          "GPUTime": 17.086,
+          "GameThreadTime": 55.896,
+          "FrameTime": 55.857
+        }
+      ]
+    }
+  }
+}

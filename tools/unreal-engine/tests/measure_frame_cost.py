@@ -1,8 +1,8 @@
 """#3317/#3318: frame cost of the mirror, the post-process passes, light functions, clouds, actor ticks and the player's
-own mirror figure, measured A/B in Play In Editor with the CSV profiler. Copy to unreal/Lunden/Content/Python/ and run
+own mirror figure, measured A/B in Play In Editor with the CSV profiler. Copy to unreal/Lunden/Content/Python/test_measure_frame_cost.py and run
 with a GPU, off screen and unthrottled:
 
-    run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.measure_frame_cost \\
+    run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_measure_frame_cost \\
         -ExtraArgs '-ini:EditorPerProjectUserSettings:[/Script/UnrealEd.EditorPerformanceSettings]:bThrottleCPUWhenNotForeground=False'
 
 Hög (overall scalability 3), the sky's clock stopped (14:00 clear, or 20:00 for the lamps), the player still and the eye
@@ -10,7 +10,9 @@ at fixed views (tools-side web views of Tests/views.json, and 1 m in front of th
 FRAMES frames with `csvprofile` (r.GPUCsvStatsEnabled on) after a short settle, in the order base/variant/base/variant,
 and the medians of frame, game thread, render thread and GPU times go to Saved/Perf3317/<label>.json. PIE in the editor
 adds its own game-thread and render-thread cost, so the differences between variants are the result, not the totals.
-The label comes from Saved/Perf3317/label.txt (default "run").
+The label comes from Saved/Perf3317/label.txt (default "run"). For #3358 write "instances" to mode.txt there,
+set a distinct label per import and compare the two stat dumpave blocks (RenderThread minus EventWait) and mesh
+draw calls in the stat scenerendering overlays. The editor can report zero Draw in stat unit and the CSV.
 """
 import csv
 import glob
@@ -50,6 +52,7 @@ VIEWS = {
     "mirror": ([HALL["centre"][0] - 100.0, HALL["centre"][1], EYE], 0.0, 0.0),
     "living-room": ([250.0, 820.0, EYE], 97.0, -4.0),
     "patio": ([230.0, 1610.0, EYE], -82.0, 12.0),
+    "courtyard": ([-300.0, 2200.0, 600.0], 170.0, -10.0),  # #2279
 }
 
 
@@ -120,10 +123,14 @@ def profile(game):
     keep = {"frames": len(frames)}
     if not getattr(profile, "logged", False):
         profile.logged = True
-        u.log("LUNDEN_PERF_COLUMNS " + ",".join(n for n in header if "Time" in n or n.startswith("GPU/")))
+        u.log("LUNDEN_PERF_COLUMNS " + ",".join(n for n in header if "Time" in n or "draw" in n.lower() or n.startswith("GPU/")))
     for name in ("FrameTime", "GameThreadTime", "RenderThreadTime", "RHIThreadTime", "GPUTime"):
         if name in header:
             keep[name] = median(frames, name)
+    if MODE == "instances":
+        for name in header:
+            if name == "RHI/DrawCalls" or name.endswith("_CriticalPath"):
+                keep[name] = median(frames, name)
     passes = {}
     for name in header:
         if name.startswith("GPU/") or name.startswith("Exclusive/GameThread/"):
@@ -237,6 +244,38 @@ def measure():
             (OUT / f"{LABEL}.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
 
         noop = lambda: None  # noqa: E731
+        if MODE == "instances":
+            # #3358: same fixed views in separately imported copies of the world.
+            with viewport_capture.scripted_look(controller):
+                at_time(14)
+                for view in ("living-room", "courtyard"):
+                    yield from look(view)
+                    yield from wait(game, 4)
+                    rows = []
+                    for _ in range(3):
+                        rows.append((yield from profile(game)))
+                    result["views"][view] = rows
+                    for overlay in (False, True):
+                        if overlay:
+                            console("stat unit")
+                            console("stat scenerendering")
+                            console("stat dumpave -num=45 -ms=0.1 -depth=2")
+                            start = u.SystemLibrary.get_frame_count()
+                            yield from wait_for(lambda: u.SystemLibrary.get_frame_count() > start + 60,
+                                                "No stat frames")
+                        target = OUT / (f"{LABEL}-{view}" + ("-stats" if overlay else "") + ".png")
+                        target.unlink(missing_ok=True)
+                        if overlay:
+                            console(f'shot showui filename="{target.as_posix()}" -nosuffix')
+                            expected = None
+                        else:
+                            expected = viewport_capture.request(game, target, controller)
+                        yield from wait_for(target.exists, "Missing frame capture")
+                        yield from wait(game, .5)
+                        viewport_capture.verify(target, expected)
+                    console("stat scenerendering")
+                    console("stat unit")
+            return
         if MODE == "mirror":
             # The capture's cost by size and rate: the mirror's own tick (full viewport at Hög) against the same capture
             # driven from here, at the full and at a smaller size, every frame or every other frame.

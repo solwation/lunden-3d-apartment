@@ -130,7 +130,10 @@ tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade
                                    deadline is in wall-clock seconds, so -FixedFps 20 on a slow GPU fails LIVE_FADE_DID_NOT_COMPLETE
 tools/unreal-engine/tests/measure_frame_cost.py (#3317, #3318) PIE frame-cost A/B with the CSV profiler (mode in
                                    Saved/Perf3317/mode.txt: `all` mirror/post passes/clouds/light functions/ticks/figure,
-                                   `mirror` capture size and rate, `ticks` TickActors per class group); results in Saved/Perf3317.
+                                   `mirror` capture size and rate, `ticks` TickActors per class group, `instances` L1007 and
+                                   courtyard with stat overlays for two separate imports). Results in Saved/Perf3317.
+                                   #3358: batching repeated structure into ISM gave no fewer draw calls, so the importer keeps one
+                                   actor per node (docs/verification/3358/README.md, patch beside it)
                                    #3360: a periodic cost is found with an Insights trace (`Trace.File <path> cpu,frame,bookmark`
                                    in PIE, editor started with `-statnamedevents`, so Blueprint functions and actors are named)
                                    read headless by `UnrealInsights.exe -OpenTraceFile=… -NoUI -AutoQuit
