@@ -58,7 +58,7 @@ internal sealed record FurnitureMaterialEdit(string Id, string Surface, string C
     internal static FurnitureMaterialEdit? FromWire(string[] fields)
     {
         if (fields.Length != 4 || !FurnitureLayout.ValidId(fields[0]) ||
-            !FurnitureLayout.ValidMaterialKey(fields[1]) || !FurnitureLayout.ValidMaterialKey(fields[2]) ||
+            !FurnitureLayout.ValidMaterialKey(fields[1]) || !FurnitureLayout.ValidChoice(fields[0], fields[1], fields[2]) ||
             !long.TryParse(fields[3], NumberStyles.None, CultureInfo.InvariantCulture, out long revision) ||
             revision > FurnitureLayout.MaxRevision)
             return null;

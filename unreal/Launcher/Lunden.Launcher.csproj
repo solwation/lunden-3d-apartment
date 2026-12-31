@@ -33,6 +33,7 @@
     <EmbeddedResource Include="$(LundenManifestKey)" LogicalName="Lunden.ManifestKey.pem" Condition="'$(LundenManifestKey)' != ''" />
     <!-- The publisher's stable Artifact Signing identity, never a short-lived leaf (#2277). -->
     <EmbeddedResource Include="../../tools/unreal-engine/storage-pile.json" LogicalName="Lunden.storage-pile.json" />
+    <EmbeddedResource Include="../../tools/unreal-engine/furniture-shapes.json" LogicalName="Lunden.furniture-shapes.json" />
     <EmbeddedResource Include="publisher-identity.json" LogicalName="Lunden.PublisherIdentity.json" />
   </ItemGroup>
 </Project>

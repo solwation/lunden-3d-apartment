@@ -1,0 +1,221 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+
+namespace Lunden.Launcher;
+
+// #3496: a piece with other options than the exported ones (src/piececonfig.js, src/pieceshape.js). The shared layout
+// keeps them as one string, "width=2.6;chaise=left". The launcher works out where every part of the sofa then goes, its
+// seats, soft tops and size, from tools/unreal-engine/furniture-shapes.json (furniture-shapes.mjs), and the game
+// (furniture_shape.py) only shows them, as with the heap of Förrådet (StoragePile.cs).
+internal sealed record FurnitureShape(Dictionary<string, string> Pieces, Dictionary<string, FurnitureShape.Form> Forms,
+    FurnitureShape.Seating Seat, Dictionary<string, FurnitureShape.Cushion[]> Cushions, FurnitureShape.Blanket Throw,
+    string ChairThrow, string[] Woods, FurnitureShape.Mesh[] Meshes)
+{
+    internal sealed record Choice(JsonElement Value, string Label);
+    internal sealed record Field(string Key, string Label, string? Help, JsonElement Default, Dictionary<string, string[]>? When,
+        Choice[]? Choices, double Min, double Max, double Step);
+    internal sealed record Form(Field[] Fields, Dictionary<string, JsonElement> Fixed);
+    internal sealed record Seating(double Height, double Back, double Step, double Inset, double Place);
+    internal sealed record Cushion(string Id, double X, double Z, double Yaw);
+    internal sealed record Blanket(string Id, double X, double ZFront, double Yaw);
+    internal sealed record Mesh(string Kind, double[] Size);
+    /// <summary>One mesh, stretched, at its place on the floor (metres, the piece's own space, the web's axes).</summary>
+    internal readonly record struct Part(int Mesh, double X, double Z, double ScaleX, double ScaleZ);
+    /// <summary>How a loose part moves from its exported place: turned about the origin, then moved.</summary>
+    internal readonly record struct Move(double X, double Z, double Yaw);
+    internal readonly record struct Place(double X, double Z, bool Free, double Front);
+    internal readonly record struct Rect(double X0, double X1, double Z0, double Z1);
+    internal sealed record Built(List<Part> Cloth, List<(double X, double Z)> Legs, int Wood, List<Move> Loose, List<Place> Places, List<Rect> Soft,
+        Rect Box, List<Rect> Footprint);
+
+    internal static readonly FurnitureShape Web = Load();
+    static readonly CultureInfo Plain = CultureInfo.InvariantCulture;
+
+    static FurnitureShape Load()
+    {
+        using var source = typeof(FurnitureShape).Assembly.GetManifestResourceStream("Lunden.furniture-shapes.json")!;
+        return JsonSerializer.Deserialize<FurnitureShape>(source, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    }
+
+    internal static string Text(JsonElement value) => value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
+    static double Number(IReadOnlyDictionary<string, string> values, string key) => double.Parse(values[key], Plain);
+    static string Number(double value) => Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("0.##", Plain);
+
+    internal Form? FormOf(string id) => Pieces.TryGetValue(id, out var type) ? Forms[type] : null;
+    internal static bool Applies(Field field, IReadOnlyDictionary<string, string> values) =>
+        field.When == null || field.When.All(need => need.Value.Contains(values[need.Key]));
+
+    // src/piececonfig.js decode, encode and problem. The loft bed's older code: loft-<computer>-<1 lamp, 2 books, 4 headphones>.
+    static readonly string[] LoftFlags = ["lamp", "books", "headphones"];
+
+    internal Dictionary<string, string> Decode(string id, string choice)
+    {
+        var form = FormOf(id)!;
+        var values = form.Fields.ToDictionary(field => field.Key, field => Text(field.Default));
+        if (choice == "original") return values;
+        if (Pieces[id] == "bunk")
+        {
+            var words = choice.Split('-');
+            if (words is not ["loft", "none" or "desktop" or "laptop", { Length: 1 } mask] || mask[0] is < '0' or > '7') return values;
+            (values["form"], values["computer"]) = ("loft", words[1]);
+            for (int i = 0; i < LoftFlags.Length; i++)
+                if (((mask[0] - '0') & (1 << i)) != 0)
+                    values[LoftFlags[i]] = Text(form.Fields.Single(field => field.Key == LoftFlags[i]).Choices!.First(c => Text(c.Value) != "none").Value);
+            return values;
+        }
+        foreach (var pair in choice.Split(';').Select(part => part.Split('=')))
+        {
+            if (pair.Length < 2 || form.Fields.FirstOrDefault(field => field.Key == pair[0]) is not { } field) continue;
+            if (field.Choices != null)
+            {
+                if (field.Choices.Any(option => Text(option.Value) == pair[1])) values[field.Key] = pair[1];
+            }
+            else if (pair[1].Length > 0 && pair[1].All(c => char.IsAsciiDigit(c) || c == '.') && char.IsAsciiDigit(pair[1][0]) && char.IsAsciiDigit(pair[1][^1]) &&
+                double.TryParse(pair[1], NumberStyles.AllowDecimalPoint, Plain, out double value))
+                values[field.Key] = Number(Math.Min(field.Max, Math.Max(field.Min, value)));
+        }
+        return values;
+    }
+
+    internal string Encode(string id, IReadOnlyDictionary<string, string> values)
+    {
+        if (Pieces[id] == "bunk")
+            return values["form"] != "loft" ? "original" : $"loft-{values["computer"]}-{LoftFlags.Select((key, i) => values[key] == "none" ? 0 : 1 << i).Sum()}";
+        var said = FormOf(id)!.Fields.Where(field => Applies(field, values) && values[field.Key] != Text(field.Default)).ToArray();
+        return said.Length == 0 ? "original" : string.Join(';', said.Select(field => field.Key + "=" + values[field.Key]));
+    }
+
+    /// <summary>Why these options cannot be had together, or "" (src/piececonfig.js seatWidth).</summary>
+    internal string Problem(string id, IReadOnlyDictionary<string, string> values)
+    {
+        if (Pieces[id] != "sofa") return "";
+        var (inner, seats) = Seats(values);
+        return inner / seats < 0.5 ? "Sittplatserna blir för smala. Välj färre platser eller en bredare soffa." : "";
+    }
+
+    /// <summary>src/piececonfig.js validConfig: exactly a string the form would save.</summary>
+    internal bool Valid(string id, string choice)
+    {
+        if (choice.Length > 200 || !Pieces.ContainsKey(id)) return false;
+        var values = Decode(id, choice);
+        return Encode(id, values) == choice && Problem(id, values).Length == 0;
+    }
+
+    // src/realism-foundry-3d/sofa.js: the arm, the seat's back edge and the backrest's depth
+    const double Arm = 0.12, Back = 0.28, Slab = 0.14;
+
+    static (double Inner, int Seats) Seats(IReadOnlyDictionary<string, string> values)
+    {
+        double width = Number(values, "width"), inner = values["chaise"] == "none" ? width - 2 * Arm : width - Number(values, "chaiseWidth") - Arm;
+        return (inner, values["seats"] == "auto" ? (int)Math.Clamp(Math.Floor(inner / 0.9 + 0.5), 1, 4) : int.Parse(values["seats"], Plain));
+    }
+
+    /// <summary>The nearest mesh of a kind, stretched to the size it should have.</summary>
+    Part Fit(string kind, double x, double z, double width, double depth)
+    {
+        static double Off(double a, double b) => Math.Abs(Math.Log(a / b));
+        int best = Enumerable.Range(0, Meshes.Length).Where(i => Meshes[i].Kind == kind)
+            .MinBy(i => Off(width, Meshes[i].Size[0]) + Off(depth, Meshes[i].Size[1]));
+        return new Part(best, x, z, width / Meshes[best].Size[0], depth / Meshes[best].Size[1]);
+    }
+
+    internal Built Build(string type, IReadOnlyDictionary<string, string> chosen)
+    {
+        var values = new Dictionary<string, string>(chosen);
+        foreach (var (key, value) in Forms[type].Fixed) values[key] = Text(value);
+        double width = Number(values, "width"), depth = Number(values, "depth"), back = -depth / 2, front = depth / 2;
+        int side = values["chaise"] switch { "right" => -1, "left" => 1, _ => 0 }; // the sitter's right is −x
+        double chaiseWidth = side == 0 ? 0 : Number(values, "chaiseWidth"), end = side == 0 ? front : back + Number(values, "chaiseDepth");
+        double x0 = -width / 2 + (side < 0 ? chaiseWidth : 0), x1 = width / 2 - (side > 0 ? chaiseWidth : 0);
+        var cloth = new List<Part>();
+        var legs = new List<(double, double)>();
+        var walls = new List<Rect>();
+
+        void Section(double a, double b, double foot, int seats, bool left, bool right, bool chaise)
+        {
+            cloth.Add(Fit("frame", (a + b) / 2, (back + foot) / 2, b - a, foot - back));
+            cloth.Add(Fit("back", (a + b) / 2, back + Slab / 2, b - a, Slab));
+            double from = a + (right && !chaise ? Arm : 0), to = b - (left && !chaise ? Arm : 0), pitch = (to - from) / seats, length = foot - back - Back + 0.08;
+            for (int i = 0; i < seats; i++)
+            {
+                cloth.Add(Fit("seat", from + pitch * (i + 0.5), foot - length / 2 + 0.01, pitch - 0.01, length));
+                cloth.Add(Fit("rest", from + pitch * (i + 0.5), back + 0.235, pitch - 0.02, 0.42));
+            }
+            if (right) cloth.Add(Fit("arm", a + Arm / 2, (back + front) / 2, Arm, front - back));
+            if (left) cloth.Add(Fit("arm", b - Arm / 2, (back + front) / 2, Arm, front - back));
+            foreach (double x in new[] { a + 0.06, b - 0.06 }) foreach (double z in new[] { back + 0.06, foot - 0.06 }) legs.Add((x, z));
+            double sitting = back + Back;
+            walls.Add(new Rect(a, b, back, sitting));
+            if (right) walls.Add(new Rect(a, a + Arm, sitting, front));
+            if (left) walls.Add(new Rect(b - Arm, b, sitting, front));
+            walls.Add(new Rect(a + (right ? Arm : 0), b - (left ? Arm : 0), sitting, front));
+            if (foot > front) walls.Add(new Rect(a, b, front, foot));
+        }
+
+        Section(x0, x1, front, side == 0 && type == "armchair" ? 1 : Seats(values).Seats, side <= 0, side >= 0, false);
+        if (side != 0) Section(side < 0 ? -width / 2 : x1, side < 0 ? x0 : width / 2, end, 1, side > 0, side < 0, true);
+
+        // src/furniture.js sofa and armchair: the loose cushions, the blanket, the seats and the soft tops
+        var loose = new List<Move>();
+        var places = new List<Place>();
+        var soft = new List<Rect>();
+        double seatZ = back + Seat.Place, middle = side * (width - chaiseWidth) / 2;
+        if (type == "armchair")
+        {
+            foreach (var cushion in Cushions[type]) loose.Add(new Move(cushion.X, back + Seat.Back + cushion.Z, cushion.Yaw));
+            loose.Add(new Move(-width / 2, 0, 0));
+            places.Add(new Place(0, seatZ, true, front));
+        }
+        else
+        {
+            var home = Forms[type].Fields.ToDictionary(field => field.Key, field => Text(field.Default));
+            double homeWidth = Number(home, "width"), homeChaise = Number(home, "chaiseWidth"), flip = side > 0 ? -1 : 1, wide = width / homeWidth;
+            foreach (var cushion in Cushions[type]) loose.Add(new Move(cushion.X * flip * wide, back + Seat.Back + cushion.Z, cushion.Yaw * flip));
+            loose.Add(new Move(side == 0 ? Throw.X * wide : middle + (Throw.X + (homeWidth - homeChaise) / 2) * flip,
+                (side == 0 ? front : end) - Throw.ZFront, Throw.Yaw * flip));
+            // The game has three places on the long part and one, with the legs up, on the chaise. A sofa with room for more
+            // than three on the web has the three spread over it; the ones that do not fit are not free.
+            double from = x0 + (side < 0 ? 0 : Seat.Inset), to = x1 - (side > 0 ? 0 : Seat.Inset);
+            int count = Math.Clamp((int)Math.Floor((to - from) / Seat.Step + 0.5), 1, 3);
+            for (int k = 0; k < 3; k++) places.Add(new Place(from + (to - from) / count * (Math.Min(k, count - 1) + 0.5), seatZ, k < count, front));
+            places.Add(side == 0 ? places[count - 1] with { Free = false } : new Place(middle, seatZ, true, end));
+            Rect Top(double a, double b, double foot) => new(a + 0.06, b - 0.06, back + 0.195, foot - 0.06);
+            soft.Add(Top(x0, x1, front));
+            if (side != 0) soft.Add(Top(middle - chaiseWidth / 2, middle + chaiseWidth / 2, end));
+        }
+        return new Built(cloth, legs, Array.IndexOf(Woods, values["legs"]), loose, places, soft, new Rect(-width / 2, width / 2, back, end), walls);
+    }
+
+    /// <summary>
+    /// The shape for the game, or null (an unknown piece or option, the loft bed, which the build has itself): "shape", id,
+    /// choice, then lists of numbers in centimetres and Unreal's axes (x, the web's z). Loose parts and seats are given as
+    /// how far they are from where the export has them.
+    /// </summary>
+    internal string? UnrealRow(string id, string choice)
+    {
+        if (choice == "original" || !Pieces.TryGetValue(id, out var type) || type == "bunk" || !Valid(id, choice)) return null;
+        Built now = Build(type, Decode(id, choice)), home = Build(type, Decode(id, "original"));
+        var row = new StringBuilder("shape\t").Append(id).Append('\t').Append(choice);
+        void List(IEnumerable<double> numbers) => row.Append('\t').AppendJoin(',', numbers.Select(n => (Math.Round(n, 3) + 0.0).ToString("0.###", Plain)));
+        IEnumerable<double> Middle(Rect r) => [50 * (r.X0 + r.X1), 50 * (r.Z0 + r.Z1), 50 * (r.X1 - r.X0), 50 * (r.Z1 - r.Z0)];
+
+        List(now.Cloth.SelectMany(p => new[] { p.Mesh, 100 * p.X, 100 * p.Z, p.ScaleX, p.ScaleZ }));
+        List(now.Legs.SelectMany(p => new[] { 100 * p.X, 100 * p.Z }));
+        List([now.Wood]);
+        List(now.Loose.Zip(home.Loose).SelectMany(pair =>
+        {
+            var (to, from) = pair;
+            double turn = to.Yaw - from.Yaw, c = Math.Cos(turn), s = Math.Sin(turn); // about the web's y: x' = x c + z s
+            return new[] { 100 * (to.X - (from.X * c + from.Z * s)), 100 * (to.Z - (from.Z * c - from.X * s)), -turn * 180 / Math.PI };
+        }));
+        List(now.Places.Zip(home.Places).SelectMany(pair => new[]
+        {
+            100 * (pair.First.X - pair.Second.X), 100 * (pair.First.Z - pair.Second.Z), pair.First.Free ? 0 : 1, 100 * (pair.First.Front - pair.Second.Front)
+        }));
+        List(now.Soft.SelectMany(Middle));
+        List(Middle(now.Box));
+        List(now.Footprint.SelectMany(Middle));
+        return row.ToString();
+    }
+}

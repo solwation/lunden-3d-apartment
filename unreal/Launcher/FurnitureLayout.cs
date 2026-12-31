@@ -38,6 +38,10 @@ internal sealed record FurnitureLayout(long Revision, FurniturePose[] Pieces, in
         key.Length is > 0 and <= 100 &&
         key.AsSpan().IndexOfAnyExcept("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == -1;
 
+    // A surface's material, or a piece's shape: a word of the same kind or a code like "width=2.6;chaise=left" (#3496)
+    internal static bool ValidChoice(string id, string surface, string choice) =>
+        ValidMaterialKey(choice) || surface == "variant" && FurnitureShape.Web.Valid(id, choice);
+
     static bool TryRevision(JsonElement element, out long revision)
     {
         revision = 0;
@@ -94,7 +98,7 @@ internal sealed record FurnitureLayout(long Revision, FurniturePose[] Pieces, in
                 {
                     if (!ValidMaterialKey(surface.Name) || !TryRevision(surface.Value, out long edited) ||
                         edited == 0 || edited > revision || !surface.Value.TryGetProperty("choice", out var choice) ||
-                        choice.ValueKind != JsonValueKind.String || choice.GetString() is not { } key || !ValidMaterialKey(key))
+                        choice.ValueKind != JsonValueKind.String || choice.GetString() is not { } key || !ValidChoice(piece.Name, surface.Name, key))
                         continue;
                     materials.Add(new FurnitureMaterial(piece.Name, surface.Name, key, edited));
                 }
@@ -115,6 +119,8 @@ internal sealed record FurnitureLayout(long Revision, FurniturePose[] Pieces, in
     internal string UnrealMaterials()
     {
         var table = new StringBuilder(MaterialVersion.ToString(CultureInfo.InvariantCulture));
+        foreach (var row in Materials.Where(row => row.Surface == "variant").OrderBy(row => row.Id, StringComparer.Ordinal))
+            if (FurnitureShape.Web.UnrealRow(row.Id, row.Choice) is { } shape) table.Append('\n').Append(shape); // #3496: before the choice that shows it
         foreach (var row in Materials.OrderBy(row => row.Id, StringComparer.Ordinal).ThenBy(row => row.Surface, StringComparer.Ordinal))
             table.Append('\n').Append(row.Id).Append('\t').Append(row.Surface).Append('\t').Append(row.Choice)
                 .Append('\t').Append(row.Revision.ToString(CultureInfo.InvariantCulture));

@@ -160,16 +160,16 @@ def surface_mesh(by_id, spec):
 GLTF_SWITCH = "bHasBaseColorTexture"  # Interchange's glTF master: the base colour texture branch
 
 
-def upholstery_variations(original, catalogue):
+def upholstery_variations(original, catalogue, channel=1):
     """One instance per catalogue choice under the surface's own imported glTF material: a plain choice turns the base
     colour texture off and sets the factor (src/upholstery.js apply: map null, colour); a pattern samples the web's
-    canvas on TEXCOORD_1 (the uv1 the export keeps) at its repeat per metre, with a white factor."""
+    canvas on TEXCOORD_1 (the uv1 the export keeps; `channel` 0: #3496's own meshes) at its repeat per metre, with a white factor."""
     names = {str(n) for n in MEL.get_vector_parameter_names(original)}
     switches = {str(n) for n in MEL.get_static_switch_parameter_names(original)}
     if "BaseColorFactor" not in names or GLTF_SWITCH not in switches:
         return None
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + original.get_path_name().encode()
-                               + json.dumps(catalogue["choices"], sort_keys=True).encode()).hexdigest()
+                               + json.dumps([catalogue["choices"], channel], sort_keys=True).encode()).hexdigest()
     folder = DIR + "/Upholstery/" + original.get_name()[:40] + "_" + signature[:10]
     tools = u.AssetToolsHelpers.get_asset_tools()
     mats = {"original": original}
@@ -189,7 +189,7 @@ def upholstery_variations(original, catalogue):
             MEL.set_material_instance_static_switch_parameter_value(item, GLTF_SWITCH, pattern)
             if pattern:
                 MEL.set_material_instance_texture_parameter_value(item, "BaseColorTexture", texture(choice))
-                MEL.set_material_instance_scalar_parameter_value(item, "BaseColorTexture_TexCoord", 1.0)
+                MEL.set_material_instance_scalar_parameter_value(item, "BaseColorTexture_TexCoord", float(channel))
                 rx, ry = choice["repeat"]
                 MEL.set_material_instance_vector_parameter_value(item, "BaseColorTexture_OffsetScale",
                                                                  u.LinearColor(0.0, 0.0, rx, ry))
