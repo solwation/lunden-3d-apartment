@@ -1,0 +1,83 @@
+# Unreal without the editor
+
+How to change and test the Unreal version on a computer without the Unreal editor or engine, such as a cloud
+session (user, 2026-12-31, #3467). The [rules](../../.orchestra/project.md#unreal-source-changes-without-the-editor)
+say what may be pushed and who builds it. This guide holds the methods. Add to it when you find a better one.
+
+## What can be changed as text
+
+The committed `.uasset` and `.umap` files are output. Their sources are text:
+
+| To change | Edit | Built by |
+|---|---|---|
+| Blueprint logic, widgets, input, levels | `tools/unreal-engine/python/build_<area>.py` and the modules it imports | that builder |
+| Materials and shaders | the same builders, `material-map.json`, `*.hlsl`, HLSL strings in the Python files | `build_materials.py` or the area's builder |
+| Light, sky, weather | `build_lighting.py`, `sky_clouds.py`, `window_light.py` and similar | `build_lighting.py` and others |
+| Geometry, measurements, colours that the web owns | the web source, then the [export](unreal.md) | `import_world.py` |
+| Project settings | `unreal/Lunden/Config/*.ini`, `Lunden.uproject` | nothing to build |
+| Launcher | `unreal/Launcher/` (C#, .NET 10) | `dotnet build` |
+
+A builder hashes its sources into a stamp, so the next `sync-import.ps1` on Windows rebuilds what changed by itself.
+The [module map](unreal.md#module-and-file-map) says which file owns what. `grep` for the web function's name finds the
+port, since the builders name the web code they transcribe.
+
+## What can be checked without Unreal
+
+Choose the checks the change can reasonably affect. The release runs everything.
+
+| Check | Command | Shows | Does not show |
+|---|---|---|---|
+| Builder scripts | `python3 tools/unreal-engine/check-without-editor.py` | syntax, engine names no earlier builder has used, changed HLSL that does not compile | pin names, wiring, the picture |
+| Plain Python tests | `python3 tools/unreal-engine/tests/<name>_test.py` (or `.test.py`) | logic that runs without `unreal`, or with a stand-in module | the built asset |
+| Node tests | `node --test tools/unreal-engine/tests/<name>.test.mjs` | export, contracts, tables, stamps | the built asset |
+| Contracts | the area's generator with `--check` | that the port's numbers still follow the web | how they look |
+| Launcher | `dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj` | launcher logic against the local worker | Windows windows, signing |
+| Calculation | a small test such as [`wand_spark_test.py`](../../tools/unreal-engine/tests/wand_spark_test.py) | colour and brightness through the game's tonemapper | shadows, GI, reflections, anti-aliasing |
+| Web picture | a web capture from the same camera ([debug parameters](local-development.md)) | the target | Unreal's own result |
+
+Notes:
+
+- `check-without-editor.py` needs `glslangValidator` for the HLSL part: `apt-get install -y glslang-tools`. It guesses a
+  Custom node's input types from the code; use `--type Name=float3` when it guesses wrong. With `--all`, some older nodes
+  fail only because of those guesses. An "unproved engine name" is not an error. Look it up in Epic's Python API and
+  mention it on the follow-up line.
+- The launcher tests need `npm install --prefix . --no-save --no-package-lock --ignore-scripts three@0.170.0` first, as in
+  `.github/workflows/launcher-tests.yml`, and find their fixtures by walking up from the build folder, so keep the
+  output inside the checkout. Use a separate copy to keep the working checkout clean. In a cloud session the tests
+  that start the local worker take several minutes and the other 64 about three seconds, so run only the affected classes with
+  `--filter "FullyQualifiedName~<class>"`.
+- `tests/sky-cloud-shaders.py` runs a web shader and its Unreal node on the same Vulkan device and compares the numbers.
+  It needs `dxc` and `vkrunner`. It has not been tried in a cloud session. Software Vulkan (`mesa-vulkan-drivers`) may be enough.
+
+## Calculating a colour or brightness
+
+Many visual differences come from the order of operations, not from the model. The scene value passes the locked exposure
+and then the web's own tonemapper, which Unreal copies:
+
+1. An emissive value `E` shows as the web's `E × 2^EXPOSURE_BIAS` (`build_lighting.py`; `river_material.display_gain()` is
+   the inverse).
+2. `neutral_tonemap.py` holds the curve (`NEUTRAL_HLSL`), then the sRGB encoding.
+3. Web materials with `toneMapped: false`, and additive ones, are added after that curve. Unreal adds them before it.
+
+First reproduce the known wrong picture: if the calculation does not give the colour in the old Unreal capture, it is
+missing something, and its answer for the new value is worth nothing. For the wand sparkles (#3247) it gave the old
+pink, so the new values could be chosen from it. Test several backgrounds, light and dark. Lamps, shadows, bounced light and
+Lumen cannot be calculated this way; use earlier measurements from the issue or leave the line for Windows.
+
+## Handing over to Windows
+
+Write the line in #3466 so that the next session needs no detective work: commit, builder, test, the view with its time of
+day, the old value and the expected new one, and any unproved engine name.
+
+## Improving the tools
+
+Look for the next improvement in every session, with or without the editor. Wanted, none of them started:
+
+- **Pin and wiring check.** A stand-in `unreal` module that records a builder's graph calls and compares node and pin names with a
+  list that the editor writes out once per engine version. It would catch most errors that today need a Windows build.
+- **Shader pictures.** Render a Custom node's HLSL to an image with software Vulkan or in Chromium, next to the web's.
+- **Better type guesses** in `check-without-editor.py`, read from the builder's own input wiring.
+- **Faster Windows rounds:** build only the builders on the #3466 lines, and take all their pictures in one editor start.
+
+Not chosen: installing the Unreal editor on Linux in the cloud. Windows is the only Unreal target (#3420), and a cloud
+session has no GPU, about 15 GB of memory and a new disk every time.

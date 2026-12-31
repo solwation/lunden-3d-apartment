@@ -235,6 +235,8 @@ tools/unreal-engine/python/build_nerf.py      the Nerf target on the lawn (kvart
 tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in BP_LundenNerf: FireHeld waves a held wand (Wave: cooldown,
                                    Burst of sparkles from the star, the pling at 1-1.6, Wand.tick's turn, Magic: the view's ray, star
                                    decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
+tools/unreal-engine/tests/wand_spark_test.py  (#3247) the sparkles against a wall: the web's sum and Unreal's, calculated without the editor
+tools/unreal-engine/check-without-editor.py   (#3467) syntax, unproved engine names and changed HLSL of the builders, without Unreal
 tools/unreal-engine/tests/test_wands.py       PIE: E on wand 0, a click at a wall (sparkles, stars, pling, `magic`), the cooldown, a fast
                                    look, magic at the target, E to hang it back; Saved/Wands3063
 tools/unreal-engine/export-bow.js             (#3065) the bow's cushion box by Hus C's NW stair (patio.js dynbox, its lid a storage row),
@@ -1035,7 +1037,9 @@ its own binaries, so the editor and the packaged game load only Epic-signed code
   `tools/unreal-engine/python/build_<area>.py`, that creates or updates its Blueprints, graphs, input assets,
   materials and sub-levels headless (as `build_player.py` and `build_pilot_doors.py` do). The committed `.uasset`
   is the builder's output: review the script diff, regenerate with the lock, commit both. Agents never edit
-  assets in the editor GUI.
+  assets in the editor GUI. A session without the editor pushes the script alone and adds a line to #3466; a Windows
+  computer then rebuilds, tests and commits the asset
+  ([methods](unreal-without-editor.md), [rules](../../.orchestra/project.md#unreal-source-changes-without-the-editor), #3467).
 - **Builder stamps do not depend on line endings (#2309).** `.gitattributes` keeps `tools/unreal-engine/**/*.py`
   and `*.json` LF in every checkout, so a Windows clone with `core.autocrlf=true` gets the same `--check` result as
   WSL instead of wanting to resave committed assets. An existing clone checked out before the rule needs its files

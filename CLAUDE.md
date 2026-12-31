@@ -60,6 +60,13 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   fixed `main` revision while development continues. **Release only when the Unreal backlog is
   empty (user, 2026-12-31, #3465):** no regular release while an open issue holds Unreal work that can be done. Issues
   waiting for something outside the project do not count; a verified critical bug in the installed release is an exception.
+- **Unreal work without the editor (user, 2026-12-31, #3467).** The Unreal assets are built from text (Python builders,
+  HLSL, JSON). Sessions without the editor change those sources and push to `main`; a Windows computer builds and tests
+  them afterwards from the list in #3466. Do not skip Unreal issues because the editor is missing. Test a change
+  only where it can reasonably have an effect; the release runs the full tests and review and corrects what they find.
+  Keep improving the tools that make the editor and engine less necessary, and find other ways to test without them.
+  Rules: [Unreal source changes without the editor](.orchestra/project.md#unreal-source-changes-without-the-editor);
+  methods: [Unreal without the editor](docs/development/unreal-without-editor.md).
 - **Original backlog priority order (user, 2026-12-05).** Priority labels in this repository follow three tiers:
   `priority: high` for making the Unreal version fully playable with the right menus, look and controls
   (camera, input, gamepad, rest/landing, holding things, player flows from the main menu, parent #2327);
@@ -357,6 +364,7 @@ When adding, changing or removing a cheat code, update the shared `src/cheats.js
 | [Rendering performance](docs/development/performance.md) | mesh merging, culling, warm-up, resolution or render budgets |
 | [Apartment facts, materials and references](docs/development/plan-material.md) | verified apartment/site facts, furniture references and chosen finishes |
 | [Unreal Engine version](docs/development/unreal.md) | the Windows Unreal project in `unreal/`, `tools/unreal-engine/` scripts, the web → Unreal export and `shared/` data contract, Git LFS, engine lock, MCP or Unreal build/packaging |
+| [Unreal without the editor](docs/development/unreal-without-editor.md) | changing or testing the Unreal version on a computer without the editor or engine, or improving the tools for that |
 | [README archive](docs/development/readme-archive.md) | looking for old feature or development notes that lived in the README before #2412 |
 | [Unreal inventory and release split](docs/development/unreal-inventory.md) | grouping of web features, dependencies and the release-1/later split for porting to Unreal (#2247) |
 

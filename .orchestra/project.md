@@ -228,7 +228,7 @@ another orchestra is waiting for a slot (it marks this with `mkdir ~/.local/stat
 and removes the marker once it has a slot); otherwise it may use the third (user, 2026-11-21: speed up the queue), but only with at least 10 GB free at the moment it starts, because each editor grows to about 5 GB after launch and three at once once left 0.3 GB free. Check free memory immediately before each launch, not only when taking the slot.
 Disk space too (#2794): `run-python.ps1`, `run-tests.ps1` and every `sync-import.ps1` step refuse to start below `LUNDEN_MIN_FREE_GB` (default 6 GB) free on the checkout's drive and fail with exit 7 when the log reports a full disk; then free space (old `%TEMP%` clones first) and restore the listed assets with git before running again. That guard only stops a run; the
 [build-root cleanup](#build-root-cleanup) below frees the space before it runs out.
-While no slot is free, do work that needs no editor. **Throughput (2026-11-21):** the editor is the bottleneck, so
+While no slot is free, do work that needs no editor, including [source changes](#unreal-source-changes-without-the-editor). **Throughput (2026-11-21):** the editor is the bottleneck, so
 keep it busy and do everything else outside it. Each Unreal worker keeps one warm Windows checkout across issues:
 fast-forward it from `FETCH_HEAD`, re-export and run the incremental `sync-import.ps1` (about 4 minutes when unchanged)
 instead of creating a fresh worktree and full import per issue. A fresh checkout is needed only to prove the import
@@ -239,6 +239,47 @@ checks per change. In session status/checkpoints, report measured headroom and t
 active roles / chosen capacity / runtime ceiling, pending browser/integration work,
 the scale-up/down decision and a concrete reason for unused suitable capacity.
 Reassess when that constraint changes without waiting for a new user command.
+
+### Unreal source changes without the editor
+
+A session without the Unreal editor, such as a cloud session, can still do Unreal work (user,
+2026-12-31, #3467). The assets are built from text: Python builders, HLSL, JSON, `Config/*.ini`, the
+export and the launcher. The editor runs the builders; it is not needed to write them. A missing
+editor is therefore no reason to skip an issue or a collector line. The methods, commands and known
+limits are in [Unreal without the editor](../docs/development/unreal-without-editor.md).
+
+**The session without the editor:**
+
+1. Choose work whose cause can be read or calculated: a value, formula, colour, text, layout, missing
+   step or logic error. Leave work that needs repeated looks at the Unreal picture to a computer with
+   the editor, and say so on the line.
+2. Check first that no other session has claimed the issue or holds a Git LFS lock on the builder's
+   assets. Never commit `.uasset` or `.umap` files; text needs no LFS lock.
+3. Run the guide's checks for what the change can reasonably affect, not the whole suite.
+4. Keep one line per commit, so that it can be reverted alone. Push to `main` without waiting for a build.
+5. Add a line to #3466 (reopen it if closed): commit, builder, test to run, the view to look at and the
+   expected result. Tick the collector line with the commit and a link to #3466. Say plainly that nothing
+   has been built or seen in Unreal. Write the changelog entry when the Windows check has passed.
+
+**The next session on a computer with the editor** takes #3466 before other Unreal work, because it
+holds the next release:
+
+1. Update the warm checkout and run one incremental `sync-import.ps1`. It rebuilds what changed, for
+   all lines together.
+2. Run the named tests and look at the named views, no more. Commit the rebuilt assets with their LFS
+   locks, the pictures and the changelog entries, and tick the lines.
+3. If a builder fails and the fix is not obvious, revert that commit at once, since a failing builder
+   stops the import for everyone. Reopen its collector line with the error.
+4. Close #3466 when the list is empty.
+
+A wrong shade or a failed build found this way is an accepted cost, not a reason to hold back the push.
+
+**Keep improving the tools (user, 2026-12-31).** Every session that does Unreal work, with or without
+the editor, looks for ways to need the editor less and to make it faster: a check that runs without the
+engine, a calculation that replaces a picture, a quicker build or capture. When something stopped you
+or cost a Windows round, first try another way to test it. Add a small improvement in the same work and
+a larger one as its own issue, and record the method, its command and what it cannot show in the guide.
+A tool must have caught or measured something real before the guide recommends it.
 
 ## Unreal version 1 priorities
 
@@ -313,6 +354,13 @@ CI run on an earlier revision when [`check-export.mjs`](../tools/unreal-engine/c
 validates the export and confirms that its canonical source hash matches the pinned
 checkout. Otherwise regenerate the export. Verify each built release in the matching
 signed test channel before promoting it to the signed stable channel.
+
+**Full tests and review happen here (user, 2026-12-31, #3467).** Single changes are checked only where they
+can reasonably have an effect. The release owner therefore tests everything together on the pinned
+candidate: the complete Unreal test suite, the Node, Python and launcher tests, and a review of all
+changes and representative views since the last published revision. The release owner corrects what is
+found, or reverts the change that caused it, before promotion. After a correction, rerun only the tests
+it can affect. A small visual difference goes into its collector and does not stop the release.
 End the trial start's game by closing its window, not by killing it: a forced end sends a
 `game-exit` crash report ([#3316](../docs/development/unreal.md#crash-reports-from-the-launcher-2360-2711)).
 Development and integration can continue on other revisions while a release runs.
