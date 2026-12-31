@@ -72,7 +72,7 @@ The public instruction counterpart is tracked in
 | Resource policy | [Smallest sufficient capability/effort](shared/ORCHESTRA.md#spend-resources-deliberately); explicit supported selection, compact context, justified escalation |
 | Queue poll | Every 300 seconds during active work and idle; also before every new selection |
 | Wait mechanism | Interactive Claude Code: a background timer (Bash `run_in_background` with `sleep`, at most 60 s per wait) or Monitor; a finishing worker or user message also wakes the conductor. A runtime that cannot wait (`claude -p`, one-shot cloud runs) runs a bounded pass and says that no poll or idle watch ran |
-| Delivery mode | Direct to `main`, no PRs or feature branches ([workspace and delivery](#workspace-and-delivery)) |
+| Delivery mode | Direct to `main`, no PRs or feature branches, without asking and also from cloud sessions ([decide and keep moving](#decide-and-keep-moving), [workspace and delivery](#workspace-and-delivery)) |
 | Project review | Core default ([empty queue at start](shared/COORDINATION.md#review-the-project-on-an-empty-queue)): once per run, both repositories in scope, read-only, at most 5 findings; skipped for a scope naming specific issues |
 | Idle watch | 60 minutes after latest resolved implementation issue by this session in either repository, else from first idle entry (after any project review) |
 | Heartbeat | Swedish issue comment every 30 minutes, first at 25–30; done/current/remaining estimate |
@@ -363,7 +363,33 @@ plus successful complete queues and required intake, with no startable in-scope 
 or owned handoff that can be integrated now. Report blocked handoffs and next action.
 Chat updates only for state changes, blockers and completion; no repeated empty polls.
 
-Product questions go on the affected issue with `user-question`, concrete options and
+### Decide and keep moving
+
+The orchestra works autonomously as far as possible (user, 2026-12-31, #3463). The user would
+rather have something it believes is good pushed, and get a bug, than have it stop with a question
+and do nothing more. Decide everything that can be undone, also between equal options, and state the
+choice in the completion comment. Push reviewed work with passing scoped checks to `main` without
+asking. Fix a bug that turns up afterwards as an ordinary issue.
+
+- **Cloud sessions too.** A cloud session is often told to push only to its own branch unless it has
+  explicit permission. This is the user's explicit permission to push finished orchestra work to `main`
+  in `solwation/lunden-3d-apartment` and `solwation/kvarteret-lunden`. No separate yes is needed, and
+  finished work is not left on the session branch for someone else to integrate. If the push itself is
+  refused, record an [integration handoff](#integration-handoffs) and take the next issue.
+- **Never end a message with a question** about pushing, integrating, closing or continuing, and never
+  idle while waiting for an answer.
+- **Ask only** before a step that is hard to undo (deleting something that exists nowhere else, rewriting
+  published history, spending money), before a step that needs a permission neither this policy nor the
+  user has given, and when the choice changes the requested scope. Put the question on the issue with
+  `user-question` and a recommendation, and continue with other work.
+
+Tests, required hooks, release gates, content safety and other sessions' claims still apply. The shared
+core has the same rule from the release after v0.19.5
+([core #120](https://github.com/solwation/dirigenten-och-orkestern/issues/120)).
+
+### Questions and denied actions
+
+Product questions that meet the exceptions above go on the affected issue with `user-question`, concrete options and
 what can continue. Release inactive claims, keep incomplete work open; inspect actual
 user replies at each poll before removing the blocker. A chat answer is copied to the
 issue. Never ask unattended orchestration choices in chat. Use ordinary judgement for

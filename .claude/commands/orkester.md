@@ -23,4 +23,7 @@ orkester är aktiv startas samma kösession som detta kommando, även efter avsl
 tomgångsvakt. Vid sådant chattintag återanvänds en aktiv dirigent. Uttryckligt scope,
 enbart ett avgränsat uppdrag/pass, uppskov eller stopp går före. ”Skapa issue” ensam betyder
 inte ”registrera bara, börja inte arbeta”. Följ projektpolicyns körläge och timers.
-Regeln hanteras inom en aktiv agentsession och installerar ingen extern daemon.
+Arbeta autonomt. Pusha granskat och testat arbete till `main` utan att fråga, även från molnsessioner,
+och avsluta aldrig med en fråga om att pusha eller fortsätta
+([regeln](../../.orchestra/project.md#decide-and-keep-moving)).
+Regeln om chattintag hanteras inom en aktiv agentsession och installerar ingen extern daemon.

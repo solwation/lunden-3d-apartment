@@ -130,7 +130,12 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   Pause, backlog return, user question, closure and reopening remove all recognized work labels.
   Ownership labels are separate from status and priority. Existing child/public-priority constraints
   above and below remain in force. Do not copy github-dashboard's own deployment-specific workflow.
-- **No branches, no PRs.** Commit and push directly to `main`.
+- **No branches, no PRs.** Commit and push directly to `main`, also from cloud sessions that were assigned a branch.
+- **Work autonomously; push rather than stop with a question (user, 2026-12-31).** The user would rather have something
+  the orchestra believes is good pushed, and get a bug, than have the run stop with a question and do nothing more.
+  Push reviewed work with passing checks to `main` and say afterwards what was done; never end a message by asking
+  whether to push, integrate, close or continue. A bug found later becomes a `Bugg:` issue and is fixed. Details and
+  the few exceptions: [decide and keep moving](.orchestra/project.md#decide-and-keep-moving).
 - **Basic function first.** Work that isn't needed right now goes into a GitHub issue
   (`gh issue create`) instead of being done on the side. Keep issues small and concrete;
   reference the issue number in the commit that resolves it (`Fixes #N`).
@@ -142,8 +147,9 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   result; anything reversible can be changed later. When a question has a clear recommended option and the choice is
   reversible, decide it, act on it and state it in one overturnable line instead of adding `user-question`. This also
   applies to an open `user-question` posted by another orchestra: answer it on the issue with the recommendation,
-  remove the label and tell the user (#2292's transport question was exactly such a case). Keep `user-question` for
-  balanced options with no recommendation, hard-to-reverse or outward-facing actions, and scope changes.
+  remove the label and tell the user (#2292's transport question was exactly such a case). Between
+  equal options that can be undone, pick one. Keep `user-question` for the exceptions in
+  [decide and keep moving](.orchestra/project.md#decide-and-keep-moving).
 - **Problems found along the way become bug issues, not fixes on the fly** (the user): a failing test or bug outside
   your issue's scope (pre-existing, or caused by someone else's change) gets its own issue titled `Bugg: …` with a
   `Lapp:` line, what fails, how to reproduce and the suspected cause/commit — then carry on and finish your own issue.
