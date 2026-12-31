@@ -106,6 +106,7 @@ def build(check=False):
     stamp = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     for path in (CONTRACT, yb.CONTRACT, Path(__file__), Path(yb.__file__), Path(ride.__file__), Path(scooter_ride.__file__), Path(ride.peer_bell.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    stamp.update(yb.ride_crash.stamp_bytes())  # #3486
     stamp.update(json.dumps([mesh.get_path_name(), [m.get_path_name() if m else None for m in materials]]).encode())
     digest = stamp.hexdigest()
     yb.use_blueprint(BLUEPRINT, TAG, STAMP, contract["view"]["pitchDeg"], contract)

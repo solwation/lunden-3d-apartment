@@ -327,7 +327,10 @@ def player(bp, held_rules):
 
     # #2704: main.js `bk` / `sc`: "b,<yaw>" while this player rides a bicycle, "s,<yaw>" on an e-scooter (the ride's heading
     # as an Unreal yaw, degrees), else empty.
+    # #3486: "c,<yaw>" while we lie on the ground after riding into a wall (ride_crash.py CrashWire), the web's `cr`
     g, _ = pp.function(bp, "RideState", outputs=[("Ride", pp.STRING)])
+    down = g.fork(g.branch(empty(g, g.get("CrashWire"))), 300)
+    down.ret(Ride=down.get("CrashWire"))
     for tag, kind in RIDES:
         found = g.pure("GameplayStatics:GetAllActorsWithTag", Tag=tag, result="OutActors")
         actor, _, done = g.loop(found)
@@ -416,6 +419,8 @@ def build(rest, hz, listener, held_rules):
                       "FishingWire": pp.STRING,
                       # #3002: "" or "dx,dz,w", the billiard cue while aiming at the table (billiard_peers.py SendCue), `cq`
                       "CueWire": pp.STRING,
+                      # #3486: "" or "c,<yaw>", thrown off by a wall: set by BP_LundenMirror (ride_crash.py), the web's `cr`
+                      "CrashWire": pp.STRING,
                       # #3026: 0, or the dance (1 floss, 2 Gangnam Style): set by BP_LundenDj (dj_dance.py), the web's `dn`
                       "DanceCode": pp.INT,
                       # #3232: 0, 1 the jetpack worn, 2 thrusting: set by BP_LundenJetpack (jetpack_peers.py), the web's `jp`

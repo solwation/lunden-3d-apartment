@@ -42,6 +42,7 @@ from player_pitch import pitch_limit_rad  # noqa: E402
 import view_fov  # noqa: E402  #2620
 import rest_use  # noqa: E402  #2917: BPC_LundenRest's Use and Tick without its own E
 import player_parts  # noqa: E402  #2300: the step surface sensor and rest components, the sprint and death functions
+import ride_crash  # noqa: E402  #3486: the life a crash into a wall costs
 import build_stats as stats  # noqa: E402  #3256: the fall's count and deduction
 
 REPO = Path(__file__).resolve().parents[3]
@@ -343,6 +344,7 @@ def character_graph(char, mapping, shared_room=False):
     if shared_room:
         import build_network_shared as shared
         shared.life.player_graphs(char, shared.SHARED)
+    ride_crash.life(char, shared.SHARED if shared_room else None)  # #3486: CrashHurt
 
     def call(owner_and_name, x, y):
         node = graph.add_call_function_node("/Script/" + owner_and_name)
@@ -743,7 +745,7 @@ def main(argv):
     check_only = "--check" in flags
     shared_life = ((Path(__file__).parent / "shared_room_life.py").read_text(encoding="utf-8")
                    if any(row["owner"] == "#2293" for row in rows) else "")
-    spec = hashlib.sha256(json.dumps({"sharedLife": shared_life, "values": values, "rows": rows, "script": Path(__file__).read_text(encoding="utf-8"),
+    spec = hashlib.sha256(json.dumps({"sharedLife": shared_life, "crash": ride_crash.life_stamp(), "values": values, "rows": rows, "script": Path(__file__).read_text(encoding="utf-8"),
                                       "parts": (Path(__file__).parent / "player_parts.py").read_text(encoding="utf-8"),
                                       "restUse": (Path(__file__).parent / "rest_use.py").read_text(encoding="utf-8"),
                                       "doors": (Path(__file__).parent / "build_pilot_doors.py").read_text(encoding="utf-8")},
@@ -773,7 +775,7 @@ def main(argv):
     if ASSETS.does_asset_exist(CHARACTER):
         existing_character = ASSETS.load_asset(CHARACTER)
         # Drop #2293's callers before clear_character removes Die and the network rebuild replaces SendLanding.
-        for method in ("OfferRoomLanding", "UpdateRoomLife", "CountFall"):  # (#3256: CountFall too)
+        for method in ("OfferRoomLanding", "UpdateRoomLife", "CountFall", "CrashHurt"):  # (#3256: CountFall too)
             if BP.find_graph(existing_character, method):
                 BP.remove_function_graph(existing_character, method)
         player_parts.clear_character(existing_character)

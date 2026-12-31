@@ -83,7 +83,7 @@ def snippets(tree):
             value = text_of(node.value, known)
             if value is not None:
                 known[node.targets[0].id] = value
-                if isinstance(value, str) and "return" in value and ";" in value:
+                if isinstance(value, str) and "return" in value and ";" in value and "=>" not in value:  # (=>: a test's JavaScript)
                     yield node.lineno, node.targets[0].id, value
 
 

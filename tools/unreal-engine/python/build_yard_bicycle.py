@@ -36,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bicycle_parts as cut
 import scooter_ride
 import player_parts as pp
+import ride_crash
 import yard_bicycle_ride as ride
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, attach, box, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
@@ -302,6 +303,7 @@ def events(bp, spec):
     g.branch(g.get("Active"))
     g.run(ME + "RideFrame", Delta=pp.out(tick, "DeltaSeconds"))
     if SCOOTER:
+        g.branch(g.get("Active"))  # (#3486: thrown off in this frame)
         g.run(ME + "ScooterFrame", Delta=pp.out(tick, "DeltaSeconds"))  # #3040 (main.js scooterFrame, real time)
     pp.event(g, bp, "Event EndPlay", "ReceiveEndPlay", 1060)
     g.run(ME + "EndRide")
@@ -387,6 +389,7 @@ def build_class(spec, digest, check):
     tick = defaults.get_editor_property("primary_actor_tick")
     tick.set_editor_property("start_with_tick_enabled", True)
     defaults.set_editor_property("primary_actor_tick", tick)
+    ride_crash.vehicle_defaults(defaults)  # #3486
     ride.bell_defaults(defaults, u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))  # #3045
     if SCOOTER:
         scooter_ride.defaults(defaults, SCOOTER)  # #3040: the tool that tunes and its click
@@ -552,6 +555,7 @@ def build(check=False):
     parts = original_parts(actors, bikes)
     stamp = hashlib.sha256(json.dumps([spec, bikes], sort_keys=True).encode())
     stamp.update(CONTRACT.read_bytes().replace(b"\r\n", b"\n"))
+    stamp.update(ride_crash.stamp_bytes())  # #3486
     for path in (Path(__file__), Path(ride.__file__), Path(cut.__file__), Path(ride.peer_bell.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
     for bike in bikes:

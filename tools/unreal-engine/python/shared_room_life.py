@@ -1,6 +1,7 @@
 """Bridge #2284's measured ground impact and blackout to the current room's life value."""
 import unreal as u
 import player_parts as pp
+import ride_crash
 from build_network import join
 from build_network_peers import local_value
 
@@ -9,7 +10,12 @@ I64 = pp.BP.get_basic_type_by_name("int64")
 
 
 def transport(bp, me):
-    g, p = pp.function(bp, "SendLanding", [("DropCm", pp.REAL)], [("Sent", pp.BOOL)])
+    send(bp, me, "SendLanding", [("DropCm", pp.REAL)])
+    send(bp, me, "SendCrash", [])  # #3486: ridden into a wall (ride_crash.py), one life; same request number and reply
+
+
+def send(bp, me, name, inputs):
+    g, p = pp.function(bp, name, inputs, [("Sent", pp.BOOL)])
     # As in src/fall.js, a second landing waits for the first acknowledgement. After FALL.ackMs a new
     # physical landing may make a fresh request. The outstanding packet is never replayed.
     now = g.pure("GameplayStatics:GetRealTimeSeconds")
@@ -20,11 +26,10 @@ def transport(bp, me):
     g = g.fork(fresh, 300)
     g.set("FallNumber", g.op("Add_IntInt", A=g.get("FallNumber"), B=1))
     request = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("FallNumber"))
-    # #2284 OnLanded measures a CharacterMovement free drop in centimetres. Its capsule was in Falling
-    # mode for this interval. The measured drop is a lower bound on free gap and already exceeds FALL.hurt.
-    metres = g.op("Divide_DoubleDouble", A=p["DropCm"], B=100)
-    num = g.pure("KismetStringLibrary:Conv_DoubleToString", InDouble=metres)
-    packet = join(g, ["shared", "fall", request, num, num], "\t")
+    if inputs:
+        packet = join(g, ["shared", "fall", request, *landing(g, p)], "\t")
+    else:
+        packet = join(g, ["shared", "crash", request], "\t")
     failed = g.branch(g.pure(me + "SendShared", result="Sent", Command=packet))
     g.fork(failed, 700).ret(Sent=False)
     g.set("FallPending", True)
@@ -32,10 +37,19 @@ def transport(bp, me):
     g.ret(Sent=True)
 
 
+def landing(g, p):
+    # #2284 OnLanded measures a CharacterMovement free drop in centimetres. Its capsule was in Falling
+    # mode for this interval. The measured drop is a lower bound on free gap and already exceeds FALL.hurt.
+    metres = g.op("Divide_DoubleDouble", A=p["DropCm"], B=100)
+    num = g.pure("KismetStringLibrary:Conv_DoubleToString", InDouble=metres)
+    return num, num
+
+
 def player_graphs(char, path):
     for name in FUNCTIONS:
         if pp.BP.find_graph(char, name):
             pp.BP.remove_function_graph(char, name)
+    pp.variables(char, ride_crash.LIFE_VARIABLES)
     pp.variables(char, {"RoomLifeInitialized": pp.BOOL, "SeenImpact": I64, "SeenRecoveries": pp.INT, "SeenRoomId": pp.STRING})
     cls = pp.class_path(path)
     g, p = pp.function(char, "OfferRoomLanding", [("DropCm", pp.REAL), ("Qualifies", pp.BOOL)], [("Offered", pp.BOOL)])
@@ -83,8 +97,14 @@ def player_graphs(char, path):
     g.set("SeenRecoveries", count)
     fatal = g.op("Greater_IntInt", A=diff, B=0)
     g.set("LastFallFatal", fatal)
+    # #3486: the room has answered the crash (its reply clears FallPending)
+    g.set("CrashSettled", g.op("BooleanOR", A=g.get("CrashSettled"),
+                               B=g.op("BooleanAND", A=g.get("CrashHeld"), B=g.op("Not_PreBool", A=g.get("FallPending", cls, room)))))
     g.branch(fatal)
     g.set("Deaths", g.op("Add_IntInt", A=g.get("Deaths"), B=diff))
+    # #3486: lying after a crash, the blackout waits until the fall is over (ride_crash.py CrashStep)
+    held = g.fork(g.branch(g.op("Not_PreBool", A=g.get("CrashHeld"))), 1100)
+    held.set("CrashDead", True)
     g.run(char.generated_class().get_path_name() + ":Die")
     # Both functions must be on the generated pawn class before character_graph places its self calls.
     pp.compiled(char)

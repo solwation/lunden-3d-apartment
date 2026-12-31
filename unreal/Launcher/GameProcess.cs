@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace Lunden.Launcher;
 
@@ -18,6 +19,20 @@ internal static class GameProcess
         info.ArgumentList.Add("-UserDir=" + userData);
         return info;
     }
+
+    // #3486: Windows is set to show no animations (Settings, Accessibility, Visual effects), the web's
+    // prefers-reduced-motion: the game then leaves out slow motion and camera travel (python/ride_crash.py CALM).
+    internal const string Calm = "-LundenCalm";
+
+    internal static bool WantsCalm() =>
+        OperatingSystem.IsWindows() && SystemParametersInfo(GetClientAreaAnimation, 0, out bool animations, 0) && !animations;
+
+    const uint GetClientAreaAnimation = 0x1042;
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool SystemParametersInfo(uint action, uint parameter, [MarshalAs(UnmanagedType.Bool)] out bool value, uint change);
 
     internal static bool IsRunning(string installRoot)
     {

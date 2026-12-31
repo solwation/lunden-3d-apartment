@@ -248,6 +248,8 @@ internal sealed class SharedRoom(string? fishKeys = null, string? graffitiFile =
                 && double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double drop) && double.IsFinite(drop) && drop >= 0
                 && double.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double gap) && double.IsFinite(gap) && gap >= 0:
                 command = new(JsonSerializer.Serialize(new { t = "fall", id, drop, gap })); break;
+            case "crash" when f.Length == 3 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int crash) && crash > 0:
+                command = new(JsonSerializer.Serialize(new { t = "fall", id = crash, crash = true })); break; // #3486: ridden into a wall
             // #2341: `home used`: sent home because it was used up (eaten): the room tells the others `x`: 1 (src/thingsync.js)
             // #2341: a life item (SharedLife.Items): kept until the room's kitchen is here, sent by Next as an `li` batch
             case "th" when f[2].StartsWith('z'): return kitchen.Offer(f); // (the whole `z` group: no thingShare group of the web)

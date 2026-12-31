@@ -46,6 +46,15 @@ public sealed partial class PlayerBridgeTests
         Assert.True(scooter.ChangedFrom(PresenceFrame.Read(RideFrame("b,90", cat: "3,1,0"))));
         Assert.True(PresenceFrame.Read(RideFrame("b,5"))!.ChangedFrom(bike));
         Assert.False(PresenceFrame.Read(RideFrame("b,0.5"))!.ChangedFrom(bike));
+        // #3486: on the ground after riding into a wall, the head to the south (Unreal yaw 90; the web's heading (cos, -sin) is -pi/2)
+        var down = PresenceFrame.Read(RideFrame("c,90"))!;
+        using (var m = JsonDocument.Parse(down.Message))
+        {
+            Assert.Equal(-Math.PI / 2, m.RootElement.GetProperty("cr").GetDouble(), 3);
+            Assert.False(m.RootElement.TryGetProperty("bk", out _));
+            Assert.False(m.RootElement.TryGetProperty("sc", out _));
+        }
+        Assert.True(down.ChangedFrom(PresenceFrame.Read(RideFrame("b,90"))));
         foreach (string bad in new[] { "b", "b,", "x,0", "b,NaN", "b,1e9", "s;0", "B,0" })
             Assert.Null(PresenceFrame.Read(RideFrame(bad)));
 
@@ -53,6 +62,8 @@ public sealed partial class PlayerBridgeTests
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"bk":-1.5708}""", "1\t0"),
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"sc":3.14159}""", "2\t" + Math.IEEERemainder(-90 - 3.14159 * 180 / Math.PI, 360).ToString("G15", CultureInfo.InvariantCulture)),
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"bk":0,"sc":1}""", "1\t-90"), // ghosts.js: `sc` only without `bk`
+            ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"cr":-1.5708}""", "3\t90"), // #3486
+            ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"cr":null}""", PeerRide.None),
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0}""", PeerRide.None),
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"bk":"1"}""", PeerRide.None),
             ("""{"t":"s","i":"A","p":[1,0,1],"r":0,"bk":null,"sc":200}""", PeerRide.None) })

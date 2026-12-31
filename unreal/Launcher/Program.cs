@@ -208,6 +208,7 @@ internal static class Program
                             Console.Error.WriteLine("Spelet använder sitt eget väder.");
                         }
                     }
+                    if (GameProcess.WantsCalm()) info.ArgumentList.Add(GameProcess.Calm);
                     if (bridge != null) info.ArgumentList.Add(bridge.GameArgument);
                     if (drawings != null) info.ArgumentList.Add(drawings.GameArgument);
                     if (boards != null) info.ArgumentList.Add(boards.GameArgument);

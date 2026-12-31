@@ -38,7 +38,7 @@ NET = pp.class_path(net.COMPONENT)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SendShared", "SendChat", "SendTyping", "LocalDoor", "ApplyDoorState", "ReadRoomHeader",
-             "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity",
+             "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "SendCrash", "RoomIdentity",
              "ReadFurnitureNotice") + commands.FUNCTIONS + greet.FUNCTIONS + social_menu.FUNCTIONS + react.FUNCTIONS + mouth.FUNCTIONS + toast.FUNCTIONS
 
 

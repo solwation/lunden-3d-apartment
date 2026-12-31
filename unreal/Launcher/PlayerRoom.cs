@@ -92,7 +92,9 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (pump > 0) state["bp"] = pump; // ghosts.js: `...(p.bp ? { bp: p.bp } : {})`
         if (cat != null) state["cat"] = new object[] { cat[0], cat[1], cat[2] == 1 };
         // #2704: main.js `bk` (a bicycle) or `sc` (an e-scooter): the heading in the camera-yaw convention of `r`
-        if (rideYaw is double heading) state[ride[0] == 'b' ? "bk" : "sc"] = R(Math.IEEERemainder(-90 - heading, 360) * Math.PI / 180);
+        // #3486: `cr` (thrown off by a wall): the heading the body lies along, feet to head, in the riders' convention (cos, -sin)
+        if (rideYaw is double heading)
+            state[ride[0] switch { 'b' => "bk", 's' => "sc", _ => "cr" }] = R(Math.IEEERemainder((ride[0] == 'c' ? 0 : -90) - heading, 360) * Math.PI / 180);
         // #2698: src/heldcategory.js 'rod' and the float (fishing.js wire: metres, two decimals, bite 0 / 1)
         if (fishing.Length != 0) state["hi"] = "rod";
         else if (PeerHeld.Weapons.Contains(held)) state["h"] = held; // #2715, #3079: main.js `h`, the weapon: no `hi` beside it
@@ -279,6 +281,7 @@ internal static class PeerCue
 // riding, #1286) or `sc` (the e-scooter's, #2235; the room drops it when `bk` is present), in the camera-yaw convention of
 // `r`. The vehicles themselves stay local to each client, as on the web: no seat is reserved and a parked bike is not moved.
 // The game gets one "v" row per shown figure: kind (0 none, 1 bicycle, 2 e-scooter) and the heading as an Unreal yaw.
+// #3486: kind 3 (the web's `cr`, #3474): thrown off by a wall and on the ground, with the heading from the feet to the head.
 internal static class PeerRide
 {
     internal const string None = "0\t0";
@@ -286,10 +289,10 @@ internal static class PeerRide
     internal static double Turn(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 360)) * Math.PI / 180;
     internal static double Heading(string ride) => PeerRide.Read(ride) ?? 0;
 
-    // The game's row: "b,<deg>" or "s,<deg>" (Unreal yaw in degrees, finite).
+    // The game's row: "b,<deg>", "s,<deg>" or "c,<deg>" (Unreal yaw in degrees, finite).
     internal static double? Read(string text)
     {
-        if (text.Length < 3 || text[0] is not ('b' or 's') || text[1] != ',') return null;
+        if (text.Length < 3 || text[0] is not ('b' or 's' or 'c') || text[1] != ',') return null;
         return double.TryParse(text[2..], NumberStyles.Float, CultureInfo.InvariantCulture, out double deg) &&
                double.IsFinite(deg) && Math.Abs(deg) <= 1e5 ? deg : null;
     }
@@ -300,6 +303,8 @@ internal static class PeerRide
         static double? Wire(JsonElement row, string key) =>
             row.TryGetProperty(key, out var f) && f.ValueKind == JsonValueKind.Number && f.TryGetDouble(out double v) &&
             double.IsFinite(v) && Math.Abs(v) <= 100 ? v : null;
+        if (Wire(row, "cr") is double lie)
+            return "3\t" + (Math.IEEERemainder(-lie * 180 / Math.PI, 360) + 0.0).ToString("G15", CultureInfo.InvariantCulture);
         double? bike = Wire(row, "bk"), scooter = bike == null ? Wire(row, "sc") : null;
         if ((bike ?? scooter) is not double r) return None;
         double yaw = Math.IEEERemainder(-90 - r * 180 / Math.PI, 360);

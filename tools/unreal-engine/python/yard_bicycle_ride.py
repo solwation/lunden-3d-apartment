@@ -8,6 +8,7 @@ safe place to step off (main.js standUp).
 (scooter_ride.py).
 #3045: B rings the bicycle bell while riding (main.js ringBell, peer_bell.py): RingBell plays it without a position and
 sends the sound event "bell" to the room (shared_mouth.py).
+#3486: ridden straight into a wall at speed, the rider is thrown off (ride_crash.py TryCrash).
 #3226: the fork, front wheel and handlebar steer with the turn (bikeride.js stepBikeRide `steer`; TurnSteer). The own bike
 does not lean or rise from the saddle, as on the web (bikeride.js `roll` / `stand` pose only another player's bike,
 ghosts.js poseBike; the own camera's cameraRoll is 0)."""
@@ -18,6 +19,7 @@ import unreal as u
 
 import peer_bell
 import player_parts as pp
+import ride_crash
 import say_hud
 import shared_mouth
 
@@ -347,6 +349,12 @@ def bike_routing(bp, params, count_cycle):
         lset(g, "StartOnRoute", number(g, "LessEqual", miss, 2))
     tried = g.run(ME + "TryRideStep", Feet=point, Angle=g.get("StepAngle"), H=g.get("SubH"))
     blocked = g.fork(g.branch(pp.out(tried, "Safe")), 760)
+    # #3486: a wall straight ahead at speed throws the rider off, which ends the ride (ride_crash.py)
+    fast = blocked.op("FMax", A=blocked.get("Speed"), B=blocked.get("LastSpeed"))
+    ahead = number(blocked, "Greater", blocked.get("SubTravel"), 0)
+    crash = blocked.run(ME + "TryCrash", Fast=pick(blocked, fast, 0.0, ahead), Angle=blocked.get("StepAngle"))
+    thrown = blocked.fork(blocked.branch(blocked.op("Not_PreBool", A=pp.out(crash, "Crashed"))), 1000)
+    thrown.set("Blocked", True)
     # blocked: stop, try the turn on the spot (and go on falling in the air)
     blocked.set("Speed", 0)
     blocked.set("Blocked", True)
@@ -364,6 +372,7 @@ def bike_routing(bp, params, count_cycle):
         g.run(ME + "RecordCycleTravel", Metres=number(g, "Divide", capped, 100))
     else:
         g.run(ME + "RecordScooterTravel", Centimetres=lget(g, "TravelledCm"))
+    g.branch(g.get("Active"))  # (#3486: thrown off in this frame)
     g.run(ME + "RideView")
     g.run(ME + "TurnParts", Delta=g.get("Step"))
     g.run(ME + "TurnSteer", Delta=g.get("Step"))
@@ -542,4 +551,5 @@ def install(bp, spec, *, count_cycle):
     view_and_dismount(bp, params)
     turn_graph(bp, params)
     steer_graph(bp, params)
+    ride_crash.vehicle(bp, params)
     bike_routing(bp, params, count_cycle)

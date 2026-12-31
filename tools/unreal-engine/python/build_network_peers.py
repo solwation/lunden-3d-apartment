@@ -26,6 +26,7 @@ import peer_suit  # #3233
 import peer_gym  # #3011
 import peer_knock  # #2348
 import peer_shot_hit  # #2348
+import ride_crash
 
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ROOT = "/Game/Lunden/Network"
@@ -83,7 +84,7 @@ def new_figure():
         return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", *peer_air.FUNCTIONS, "ShowName", "ShowBadge", "FitBadge", "CradleCat", "HoldArms", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug", "StartKiss", "StartReact", "StartMouth", "StartDance", "FigureMesh", "StopEmbrace",
                                          *peer_swim.FUNCTIONS, *peer_ride.FUNCTIONS, *peer_fishing.FUNCTIONS, *peer_torch.FUNCTIONS, *peer_gym.FUNCTIONS, *peer_suit.FUNCTIONS,
                                          *peer_held.FUNCTIONS, *peer_phone.FUNCTIONS,
-                                         *peer_reach.FUNCTIONS, *peer_knock.FUNCTIONS, *peer_shot_hit.FUNCTIONS))
+                                         *peer_reach.FUNCTIONS, *peer_knock.FUNCTIONS, *peer_shot_hit.FUNCTIONS, *ride_crash.PEER_FUNCTIONS))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -171,6 +172,7 @@ def figure_graphs(bp, rig, look):
     pp.variables(bp, peer_swim.VARIABLES)  # #2707 (Dress sets TagZ)
     pp.variables(bp, peer_ride.VARIABLES)  # #2704 (Motion reads RideKind)
     pp.variables(bp, peer_knock.VARIABLES)  # #2348 (Motion reads KnockOn, KnockSink)
+    pp.variables(bp, ride_crash.PEER_VARIABLES)  # #3486 (Motion reads CrashOn, CrashSink)
     own = pp.class_path(PEER) + ":"
     peer_badge.layout(bp, local_value, string_eq)
     g, p = pp.function(bp, "ShowName", [("Encoded", pp.STRING)])
@@ -263,12 +265,13 @@ def figure_graphs(bp, rig, look):
         still = g.op("BooleanOR", A=g.get("Wet"), B=peer_ride.riding(g))
         crouched = g.op("SelectFloat", A=1, B=0, bPickA=g.op("BooleanAND", A=g.get("Crouch"), B=g.op("Not_PreBool", A=still)))
         crouched = g.op("FMax", A=crouched, B=g.get("KnockSink"))  # #2348: a knocked-out figure sinks (peer_knock.py)
+        crouched = g.op("FMax", A=crouched, B=g.get("CrashSink"))  # #3486: thrown off a bicycle (ride_crash.py)
         if look:  # #2348: the squat of a reach for a low thing (src/avatarreach.js crouch)
             dressed_look = g.get("Look", pp.class_path(RIG), avatar)
             crouched = g.op("FMax", A=crouched, B=g.get("ReachCrouch", pp.class_path(LOOK), dressed_look))
         # (#2348: a knocked-out figure lies where it fell while its network place moves on)
         g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.op("SelectFloat", A=0, B=g.get("SpeedCm"),
-                                                                      bPickA=g.op("BooleanOR", A=still, B=g.get("KnockOn"))),
+                                                                      bPickA=g.op("BooleanOR", A=still, B=g.op("BooleanOR", A=g.get("KnockOn"), B=g.get("CrashOn")))),
               InCrouch=crouched,
               InAirborne=False, InPose=peer_ride.motion_pose(g))
         if look:
@@ -285,6 +288,7 @@ def figure_graphs(bp, rig, look):
     peer_air.install(bp, rig, RIG, child_actor)  # #2348: ShowJetpack, TakeOffStep
     peer_knock.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: ShowLives, KnockStep
     peer_shot_hit.install(bp, rig, RIG, LOOK if look else None, child_actor)  # #2348: ShowShotHit (our hit, BP_LundenNerf.OnHit)
+    ride_crash.peer(bp, rig, RIG, LOOK if look else None, child_actor)  # #3486: ShowCrash, CrashStep
 
     # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
     g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
@@ -400,6 +404,7 @@ def figure_graphs(bp, rig, look):
     g.run(own + "SwimStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2707
     g.run(own + "RideStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2704 (after SwimStep: a rider's height wins)
     g.run(own + "KnockStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2348 (after RideStep: where it fell, toppled)
+    g.run(own + "CrashStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #3486 (after KnockStep: where it was thrown)
     g.run(own + "FishingStep", Seconds=pp.out(tick, "DeltaSeconds"))  # #2698 (after RideStep: the hand where the body is)
     g.run(own + "TorchStep")  # #2713 (the same hand)
     g.run(own + "HeldStep")  # #2348 (after TorchStep: the lamp follows the wrist)
@@ -489,7 +494,7 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":ShowHeldCat", figure, Breed=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
           Coat=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 3)), Kitten=string_eq(g, g.item(fields, 4), "1"))
 
-    # #2704: "v", id, kind (0 none, 1 bicycle, 2 e-scooter), Unreal yaw: the vehicle under the figure (PlayerRoom.cs PeerRide)
+    # #2704: "v", id, kind (0 none, 1 bicycle, 2 e-scooter, #3486 3 on the ground), Unreal yaw: the vehicle under the figure (PlayerRoom.cs PeerRide)
     g, p = pp.function(bp, "ReadRide", [("Fields", STRINGS)])
     fields = p["Fields"]
     g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=4),
@@ -497,7 +502,11 @@ def receiver_graphs(bp):
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
     figure = pp.out(found, "Value")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
-    g.run(pp.class_path(PEER) + ":ShowRide", figure, Kind=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
+    # #3486: kind 3: thrown off by a wall, the yaw the way the body lies (ride_crash.py); no vehicle under it
+    down = g.op("EqualEqual_IntInt", A=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)), B=3)
+    g.run(pp.class_path(PEER) + ":ShowCrash", figure, Down=down, Lie=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
+    g.run(pp.class_path(PEER) + ":ShowRide", figure,
+          Kind=g.op("SelectInt", A=0, B=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)), bPickA=down),
           Yaw=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 3)))
 
     # #2698: "fl", id, float 0 / 1, x, y, z (Unreal cm), bite 0 / 1, rod 0 / 1: their rod, float and line (PlayerRoom.cs PeerFloat)
@@ -765,6 +774,7 @@ def digest(rig, look, cat):
                             peer_reach.stamp_bytes() +  # #2348
                             peer_knock.stamp_bytes() +  # #2348
                             peer_shot_hit.stamp_bytes() +  # #2348
+                            ride_crash.stamp_bytes() +  # #3486
                             Path(peer_badge.__file__).read_bytes() + Path(peer_air.__file__).read_bytes() +  # #2348
                             Path(life_font.__file__).read_bytes() +  # #3081
                             Path(peer_gym.__file__).read_bytes() + json.dumps(peer_gym.spec(), sort_keys=True).encode() +
@@ -809,6 +819,7 @@ def main(argv):
         peer_held.defaults(defaults, meshes)  # #2348
         peer_knock.defaults(defaults)  # #2348
         peer_shot_hit.defaults(defaults)  # #2348
+        ride_crash.peer_defaults(defaults)  # #3486
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadReach", "ReadPeer", "ReadBadge", "ReadHeldCat", "ReadRide", "ReadFloat", "ReadHeld", "ReadCue", "ReadDance", "ReadJetpack", "ReadSuit", "ReadAir", "ReadTyping", "ReadGym", "ReadPump", *peer_knock.RECEIVER_FUNCTIONS, "PeerFigure", "RemoveMissing", "FindOrSpawnPeer",
                                                        "TalkPeer", "WavePeer", "HugPeer", "KissPeer", "ReactPeer", "MouthPeer", *peer_bell.FUNCTIONS, "StopPeerEmbrace", "PeerArmed", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)

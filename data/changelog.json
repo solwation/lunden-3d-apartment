@@ -1,4 +1,5 @@
 [
+  {"id": 2540, "date": "2026-12-31", "platform": "unreal", "text": "Cyklar eller kör du elsparkcykel rakt in i en vägg i fart ramlar du av, blir liggande en stund och förlorar ett liv.", "issues": [3486, 3474]},
   {"id": 2539, "date": "2026-12-31", "text": "Alla krukväxter går att flytta i möbleringsläget, och det som ligger på ett bord följer med när bordet flyttas.", "issues": [3491, 3492]},
   {"id": 2538, "date": "2026-12-31", "group": "squirrels", "text": "Nöten stannar i handen när andra spelare kommer eller går, så att ekorrarna går att mata igen.", "issues": [3490]},
   {"id": 2537, "date": "2026-12-31", "group": "avatars", "text": "Skägg och ögonbryn växer nu strå för strå, och du kan välja bockskägg och egen färg på skägget.", "issues": [3470]},

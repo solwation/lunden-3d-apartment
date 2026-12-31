@@ -11,7 +11,7 @@
 //   node tools/unreal-engine/bicycle-contract.mjs [--check]
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { BICYCLE as B, BIKE_RIDE as R, GARAGE as G, REST, SOUNDS } from '../../src/config.js';
+import { BICYCLE as B, BIKE_RIDE as R, GARAGE as G, REST, RIDE_CRASH, SOUNDS } from '../../src/config.js';
 import { bikeGrip, bikeSeat } from '../../src/bikeride.js';
 
 const read = (path) => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
@@ -42,6 +42,10 @@ const TRANSCRIBED = {
   bikeGrip: hash(body(bikeride, 'export function bikeGrip(', '\n}\n')),
   ringBell: hash(body(read('src/main.js'), 'function ringBell() {', '\n}\n')),
   bell: hash(body(read('src/audio.js'), '  bell(pos, gain = 1) {', '\n  },\n')),
+  // #3486: ridden into a wall (python/ride_crash.py)
+  bikeCrash: hash(body(player, '  bikeCrash(speed, yaw) {')),
+  ridecrash: hash(read('src/ridecrash.js')),
+  crashStep: hash(body(read('src/main.js'), 'function crashStep(dt) {', '\n}\n')),
 };
 // the words (main.js use / standUp)
 const texts = { ride: 'cykla', noStand: 'Här finns ingen säker plats att kliva av.', name: 'Cykeln' };
@@ -82,6 +86,7 @@ const contract = {
   dismount: { standCm: B.stand.map(cm), standDropCm: cm(B.standDrop),
     fallback: 'where the rider stood to mount, if still clear and on its ground (bicycleSavePlace: riding.lastStanding)', stays: 'where it was left (a storage cage\'s bike: back in its cage)' },
   view: { eyeCm: cm(B.eye), cameraBackCm: cm(B.cameraBack), pitchDeg: Math.round(B.pitch * 180 / Math.PI * 1000) / 1000 },
+  crash: RIDE_CRASH, // #3486 (src/ridecrash.js, #3474): metres, seconds and radians as in src/config.js
   texts,
 };
 const target = new URL('./bicycle-contract.json', import.meta.url);

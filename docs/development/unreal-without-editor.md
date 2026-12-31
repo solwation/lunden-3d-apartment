@@ -29,6 +29,7 @@ Choose the checks the change can reasonably affect. The release runs everything.
 |---|---|---|---|
 | Builder scripts | `python3 tools/unreal-engine/check-without-editor.py` | syntax, engine names no earlier builder has used, changed HLSL that does not compile | pin names, wiring, the picture |
 | Plain Python tests | `python3 tools/unreal-engine/tests/<name>_test.py` (or `.test.py`) | logic that runs without `unreal`, or with a stand-in module | the built asset |
+| Blueprint logic | a test with `tools/unreal-engine/graph_sim.py`, such as [`ride_crash_test.py`](../../tools/unreal-engine/tests/ride_crash_test.py) | what a builder's functions do, step by step, beside the web's own functions | engine pin names and types, physics, the picture |
 | Node tests | `node --test tools/unreal-engine/tests/<name>.test.mjs` | export, contracts, tables, stamps | the built asset |
 | Contracts | the area's generator with `--check` | that the port's numbers still follow the web | how they look |
 | Launcher | `dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj` | launcher logic against the local worker | Windows windows, signing |
@@ -39,6 +40,11 @@ Choose the checks the change can reasonably affect. The release runs everything.
 
 Notes:
 
+- `graph_sim.py` (#3486) loads a builder module with stand-ins for `unreal` and `player_parts`, records the graphs it makes and
+  runs them in Python with the Blueprint rules (pure nodes computed again at every use, `Sequence`, returns out of a loop). The test
+  gives the engine's answers (traces, time, components). It stops at a variable that is not declared, an output read
+  before its node has run and an unknown maths node. It fits a module that builds with `pp.function` and `g.op`/`g.run`/`g.set`;
+  add a missing maths node to `OPS` or a missing `Graph` method when a test needs it.
 - `shader-picture.mjs` needs `apt-get install -y glslang-tools spirv-cross` and Playwright. Give each input a value with `--set Name=1,2,3`,
   and use `--sheet Name=0,1,2` for one column per value. For a new material, compare with the web's own picture as
   `home_tv_picture.mjs` does; that found letters and bubbles that no calculation would have shown.
@@ -84,10 +90,10 @@ day, the old value and the expected new one, and any unproved engine name.
 
 ## Improving the tools
 
-Look for the next improvement in every session, with or without the editor. Wanted, none of them started:
+Look for the next improvement in every session, with or without the editor. Wanted:
 
-- **Pin and wiring check.** A stand-in `unreal` module that records a builder's graph calls and compares node and pin names with a
-  list that the editor writes out once per engine version. It would catch most errors that today need a Windows build.
+- **Pin check.** `graph_sim.py` already records and runs a builder's graph. Compare its node and pin names and types with a list that
+  the editor writes out once per engine version. It would catch most errors that today need a Windows build.
 - **Shader pictures.** Render a Custom node's HLSL to an image with software Vulkan or in Chromium, next to the web's.
 - **Better type guesses** in `check-without-editor.py`, read from the builder's own input wiring.
 - **Faster Windows rounds:** build only the builders on the #3466 lines, and take all their pictures in one editor start.

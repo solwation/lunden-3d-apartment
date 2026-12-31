@@ -236,6 +236,7 @@ tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in B
                                    Burst of sparkles from the star, the pling at 1-1.6, Wand.tick's turn, Magic: the view's ray, star
                                    decals, `magic`, the target), WandFrame (sparkles, a fast look, take / put plings)
 tools/unreal-engine/tests/wand_spark_test.py  (#3247) the sparkles against a wall: the web's sum and Unreal's, calculated without the editor
+tools/unreal-engine/graph_sim.py              (#3486) runs a builder's Blueprint functions in Python, without Unreal
 tools/unreal-engine/check-without-editor.py   (#3467) syntax, unproved engine names and changed HLSL of the builders, without Unreal
 tools/unreal-engine/shader-picture.mjs        (#3467) draws a Custom node's HLSL as a PNG without Unreal; tests/home_tv_picture.mjs compares the TV programmes with the web
 tools/unreal-engine/tests/test_wands.py       PIE: E on wand 0, a click at a wall (sparkles, stars, pling, `magic`), the cooldown, a fast
@@ -7782,6 +7783,30 @@ through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
   then W along the aisle and into the room's open floor by its door, where E puts the
   rider down and the bike back in its cage (pose, pick and parts); the full one is taken out and returned again.
   Results: [docs/verification/2357/storage/](../verification/2357/storage/README.md).
+
+## Thrown off by a wall (#3486)
+
+The web's crash (#3474: `src/ridecrash.js`, `Player.bikeCrash`, `crashStep` in `src/main.js`) for the bicycles and the
+e-scooters. Everything is in `python/ride_crash.py`; the numbers are `RIDE_CRASH`, in `bicycle-contract.json` as `crash`.
+
+- **Vehicle.** When `RideFrame` is blocked it calls `TryCrash`. A capsule sweep 45–110 cm over the ground, from the wheels to
+  0.6 m past the front wheel, finds the wall; its normal gives the speed straight into it (the web tries open directions
+  instead), and 4 m/s or more throws the rider off. A kerb or a step is not a wall. The landing spots are tried in the
+  web's order, with real sweeps for the feet's way there and the lying body.
+- **Own figures and camera.** `BP_LundenMirror` runs the clock (`CrashStep`, after `SelfHitStep`): the fall in slow motion, the
+  time on the ground, getting up. It draws the own body and the mirror image, and films from its own camera on the side with
+  the longest free sight. Walking, looking and all keys are off meanwhile.
+- **The life.** `BP_LundenPlayer.CrashHurt` asks the room for one life (`shared\tcrash\t<id>`, the launcher sends
+  `{"t":"fall","id":n,"crash":true}`) or takes it locally when alone. The rider stays down until the answer, at most 8 s.
+  The last life gives the ordinary blackout after the fall; the fallen body stays in the picture until it is black.
+- **Other players.** Our presence says `cr` (the web's heading of the lying body) while we lie down; the game writes it as
+  `c,<Unreal yaw>` in the ride field and reads it as a `v` row of kind 3. `BP_LundenPeer.ShowCrash` lets the figure fall.
+- **Less motion.** The launcher adds `-LundenCalm` when Windows is set to show no animations, the web's
+  `prefers-reduced-motion`: no slow motion and no camera travel.
+
+Build order: `build_avatar_looks.py --mirror-only` before `build_yard_bicycle.py` and `build_scooters.py`, which stop with a
+clear message without the mirror's class. Checks without Unreal: `python3 tools/unreal-engine/tests/ride_crash_test.py` (needs Node)
+and `dotnet test unreal/Launcher.Tests --filter "FullyQualifiedName~RideTests"`.
 
 ## Roof picnic shared with the room (#2700)
 

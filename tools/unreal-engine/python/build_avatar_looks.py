@@ -54,6 +54,7 @@ import avatar_social  # noqa: E402  #2672: the greeter's wave
 import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
 import peer_held  # noqa: E402  #2348: what our own mirror figure holds
+import ride_crash  # noqa: E402  #3486: our own figures' fall off a bicycle, with its camera
 import self_hit  # noqa: E402  #2348: our own figures' flinch when hit and the mirror image's saber cut
 import mirror_typing  # noqa: E402  #2348: the "Skriver…" bubble over our mirror image while we type
 import gym_pump  # noqa: E402  #3011: GYM_PUMP (the arm pump's swelling)
@@ -2259,11 +2260,16 @@ def build_first_person_rest(bp, avatar_cls):
     fn.exec_call(me + "HideRestUpperBody", Mesh=out(ow_loop, "Array Element"))
     fn.cur = out(ow_seq, "Then_1")
     fn.exec_call(me + "SetSelfTorso", Hide=fn.all(fn.f(M + "NotEqual_IntInt", A=fn.params["Pose"], B=2),
-                                                  fn.f(M + "Not_PreBool", A=fn.get("ReactCamOn"))))
-    fn.exec_call(me + "ShowWholeSelf", Show=fn.get("ReactCamOn"))  # #3210
+                                                  fn.f(M + "Not_PreBool", A=seen_from_outside(fn))))
+    fn.exec_call(me + "ShowWholeSelf", Show=seen_from_outside(fn))  # #3210
     fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=False)
     fn.finish(fresh=True)
     compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf", "UpdateRestBody"])
+
+
+def seen_from_outside(fn):
+    """The reaction camera (#3210) or the fall off a bicycle (#3486): the whole own body shows, on our feet."""
+    return fn.any(fn.get("ReactCamOn"), fn.get("CrashOn"))
 
 
 def build_own_embrace(bp):
@@ -2355,13 +2361,14 @@ def build_mirror(looks):
     bp = blueprint(MIRROR, u.Actor)
     rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "ShowWholeSelf",
                       "UpdateRestBody", "StartReactCam", "StartOwnEmbrace", "StopOwnEmbrace", "StartOwnReact", "StartOwnDance")
-    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS)
+    remove_functions(bp, ("SelfAvatar", "FitTarget", "Setup", "Update") + MIRROR_PICK + rest_functions + (peer_held.MIRROR_FUNCTION,) + peer_held.MIRROR_EXTRA + self_hit.FUNCTIONS + mirror_typing.FUNCTIONS + ride_crash.MIRROR_FUNCTIONS + ("Say",))
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
                    "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL, "SelfLastOuterWorn": BOOL,
                    # #3210: the reaction camera (src/main.js startReactionCam) and our whole body shown meanwhile
+                   "CrashOn": BOOL,  # #3486 (ride_crash.py)
                    "ReactCam": BP.get_object_reference_type(u.CameraActor), "ReactCamOn": BOOL, "SelfAllShown": BOOL,
                    "LongSitSpots": INTS,
                    "Reflected": VECTOR,
@@ -2395,6 +2402,7 @@ def build_mirror(looks):
     peer_held.weapon_step(bp)
     self_hit.install(bp, MIRROR_CLASS, AVATAR_CLASS.rsplit(".", 1)[0], COMPONENT)  # #2348 (after install_mirror: SwingSw)
     mirror_typing.install(bp, MIRROR_CLASS, AVATAR_CLASS.rsplit(".", 1)[0])  # #2348
+    ride_crash.mirror(bp)  # #3486: StartOwnCrash, CrashStep
     me = MIRROR_CLASS + ":"
 
     # FitTarget(): #3137 the capture's target follows the viewport and the graphics level (MIRROR_FULL_LEVEL); a viewport
@@ -2505,8 +2513,8 @@ def build_mirror(looks):
     behind = fn.f(M + "Subtract_VectorVector", A=feet, B=fn.f(M + "Multiply_VectorFloat", B=back,
                   A=fn.f(M + "GetForwardVector", InRot=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw))))
     # (#3210: under the reaction camera the body stands on our feet, not behind the eye, and always shows)
-    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing, fn.get("ReactCamOn")),
-                 Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=fn.any(active, fn.get("ReactCamOn"))), Yaw=body_yaw, Pose=pose,
+    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing, seen_from_outside(fn)),
+                 Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=fn.any(active, seen_from_outside(fn))), Yaw=body_yaw, Pose=pose,
                  Speed=speed, Crouch=crouch)
     # #3011: our arm pump (BPC_LundenStats.GymPumpNow, gym_pump.py: sampled four times a minute) on our own figures
     pump_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
@@ -2546,6 +2554,7 @@ def build_mirror(looks):
     fn.exec_call(me + "TypingStep")  # #2348: "Skriver…" over the image while we type
     fn.exec_call(me + peer_held.MIRROR_FUNCTION, Pitch=cam_pitch)  # #2348: the figure holds what we hold
     fn.exec_call(me + "WeaponStep")  # #2348: and its weapon's prop
+    fn.exec_call(me + "CrashStep", Delta=fn.params["Delta"])  # #3486: thrown off a bicycle (after SelfHitStep, whose bend it replaces)
     # #2904: which glass is in use (the web's one active Reflector); the glasses stream in, so look for missing ones once a second
     fn.exec_call(me + "ResolveWhenDue", Delta=fn.params["Delta"], Eye=loc)
     fn.exec_call(me + "PickMirror", Eye=loc, Forward=fn.f(M + "GetForwardVector", InRot=rot))
@@ -2602,6 +2611,7 @@ def build_mirror(looks):
     d.set_editor_property("LongSitSpots", [i for i, v in enumerate(rest_legs_up()) if v])
     peer_held.defaults(d, held_meshes)
     self_hit.defaults(d)
+    ride_crash.mirror_defaults(d)  # #3486
     d.set_editor_property("GlassWidth", float(m["width"]))
     d.set_editor_property("GlassHeight", float(m["height"]))
     glasses = mirror_rows(looks)
@@ -3090,6 +3100,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  avatar_hair.stamp_bytes(),  # #3482
                  peer_held.stamp_bytes(),  # #2348
                  self_hit.stamp_bytes(),  # #2348
+                 ride_crash.stamp_bytes(),  # #3486
                  mirror_typing.stamp_bytes(),  # #2348
                  avatar_social.PHONE_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348
                  avatar_social.REACH_DATA.read_bytes().replace(b"\r\n", b"\n"),  # #2348

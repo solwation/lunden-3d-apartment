@@ -16,7 +16,7 @@ public sealed partial class PlayerBridgeTests
     {
         var room = new SharedRoom();
         foreach (string input in new[] { "shared\tdr\tq1\t1", "shared\tdr\tw01\t0", "shared\tdr\tL3\t2",
-            "shared\tk\tletters", "shared\tother\tignored", "shared\tfall\t1\tNaN\t4", "shared\tm\t " })
+            "shared\tk\tletters", "shared\tother\tignored", "shared\tfall\t1\tNaN\t4", "shared\tcrash\t0", "shared\tcrash\t1\t1", "shared\tm\t " })
             Assert.False(room.Offer(input));
         Assert.Null(room.Next());
         Assert.True(room.Offer("shared\tm\t" + PresencePacket.EncodeName("å\\n   fUcK  fuchsia")));
@@ -628,6 +628,9 @@ public sealed partial class PlayerBridgeTests
             await Shared(rows => rows[0].Split('\t')[2] == (lives / 2).ToString() && rows.Any(s => s.EndsWith($"\tfall\t1\t{lives / 2}\t0")));
             await Sync(bridge, "shared\tfall\t2\t7\t7");
             await Shared(rows => rows[0].Split('\t')[2] == lives.ToString() && rows.Any(s => s.EndsWith("\tfall\t2\t0\t1")));
+            // #3486: ridden into a wall: one life
+            await Sync(bridge, "shared\tcrash\t3");
+            await Shared(rows => rows[0].Split('\t')[2] == (lives - 1).ToString() && rows.Any(s => s.EndsWith($"\tfall\t3\t{lives - 1}\t0")));
         }
         finally
         {
