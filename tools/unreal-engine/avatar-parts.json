@@ -3,7 +3,7 @@
  "what": "The web figure (src/avatar.js avatarModelGeometry) in pieces on the models/avatar-rigged.glb skeleton, for Unreal (#2291). Written by tools/unreal-engine/avatar-parts.mjs.",
  "axes": [ "style", "sleeves", "gender", "facial", "beardCut", "legs", "cut", "shoeModel", "socks"
  ],
- "ranges": { "style": [ 0, 1, 2, 3, 4], "sleeves": [ 0, 1], "gender": [ 0, 1], "facial": [ 0, 1, 2, 3], "beardCut": [ 0, 1, 2], "legs": [ 0, 1, 2, 3, 4], "cut": [ 0, 1, 2, 3, 4], "shoeModel": [ 0, 1, 2, 3], "socks": [ 0, 1, 2, 3]
+ "ranges": { "style": [ 0, 1, 2, 3, 4], "sleeves": [ 0, 1], "gender": [ 0, 1], "facial": [ 0, 1, 2, 3], "beardCut": [ 0, 1, 2, 3], "legs": [ 0, 1, 2, 3, 4], "cut": [ 0, 1, 2, 3, 4], "shoeModel": [ 0, 1, 2, 3], "socks": [ 0, 1, 2, 3]
  },
  "shown": { "glasses": [ 0, 1, 2, 3, 4], "earrings": [ 0, 1, 2, 3, 4], "hat": [ 0, 1, 2, 3, 4], "phones": [ 0, 1, 2], "necklace": [ 0, 1, 2, 3, 4], "ring": [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "bracelet": [ 0, 1, 2, 3, 4, 5, 6], "watch": [ 0, 1, 2, 3, 4, 5, 6]
  },
@@ -16,7 +16,7 @@
  "brows": [ "#2b2118", "#4a3320", "#7a5532", "#b79052", "#d9c28a", "#8a8c90", "#6b2d1f", "#15151a"
  ],
  "core": "SKM_LundenLookPiece_102",
- "looksChecked": 809,
+ "looksChecked": 846,
  "partsFound": 399,
  "portrait": { "name": "SKM_LundenAvatarPortrait", "slots": [ "AvatarFace", "AvatarEyes"], "vertices": 4805, "morphs": [ "speech", "smile", "blink", "gaze_right", "gaze_up", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11", "face_eye_x", "face_eye_y", "face_nose_x", "face_nose_yz", "face_ears", "face_brow_size", "face_brow_up", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad"], "sha256": "3065078fc8f82d1c9e636b8dd66c1dd0257b58f53e29f011c4d3b1fbdab72f38", "codes": [ "381130100180c7k4y2d1", "320031010180c16k3w34n14r5y5g1q30d0", "073242103180c2k7w54n14r6y3q80d2", "160133010180c3k5w24n24r2y6q70d1", "455024100180c5k2w14n34r3g2q20d0", "100260010180c6k4w84y2q100p100d1"], "skin": [
    { "code": "381130100180c7k4y2d1", "tile": 4, "flip": 0, "strength": 1.0899999999999999},
@@ -219,11 +219,11 @@
   { "name": "SKM_LundenLookPiece_017", "any": [
     { "gender": [ 0], "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 2304, "morphs": [ "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_upturned", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "b95782b3912d32db0efc79b19c7964a0b9bd481086db7f769d040353a66a168b"},
   { "name": "SKM_LundenLookPiece_018", "any": [
-    { "gender": [ 0], "facial": [ 1], "beardCut": [ 2]}], "parts": 1, "vertices": 2304, "morphs": [ "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_upturned", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "0a40e750ac0498243bdacd489ca8647635f2ec65666acdc1d9fe0b433bc43029"},
+    { "gender": [ 0], "facial": [ 1], "beardCut": [ 2, 3]}], "parts": 1, "vertices": 2304, "morphs": [ "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_upturned", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "0a40e750ac0498243bdacd489ca8647635f2ec65666acdc1d9fe0b433bc43029"},
   { "name": "SKM_LundenLookPiece_019", "any": [
     { "gender": [ 0], "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 2532, "morphs": [ "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "818e31e11000f663b7a471c70e0bd72fdc9dcf917372b2e3ba25f9405b03876a"},
   { "name": "SKM_LundenLookPiece_020", "any": [
-    { "gender": [ 0], "facial": [ 3], "beardCut": [ 2]}], "parts": 1, "vertices": 2532, "morphs": [ "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "47050298e987b083cce9ff7efe2ac71c2c20d1c7253e7e0f015bf984967658fd"},
+    { "gender": [ 0], "facial": [ 3], "beardCut": [ 2, 3]}], "parts": 1, "vertices": 2532, "morphs": [ "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "47050298e987b083cce9ff7efe2ac71c2c20d1c7253e7e0f015bf984967658fd"},
   { "name": "SKM_LundenLookPiece_021", "any": [
     { "gender": [ 0], "legs": [ 0, 1, 2, 3]}], "parts": 1, "vertices": 420, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy"], "sha256": "acd2d5ea58bf5ae9c124e82cb7e3aa6ce415070929784aa32d96aa32cbc531f3"},
   { "name": "SKM_LundenLookPiece_022", "any": [
@@ -247,11 +247,11 @@
   { "name": "SKM_LundenLookPiece_031", "any": [
     { "gender": [ 1], "facial": [ 1], "beardCut": [ 0]}], "parts": 1, "vertices": 2304, "morphs": [ "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_upturned", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "f63feb953f72ab7142d86421c2c30a058b25b1f9f0f5ab02715d17a0ea712b29"},
   { "name": "SKM_LundenLookPiece_032", "any": [
-    { "gender": [ 1], "facial": [ 1], "beardCut": [ 2]}], "parts": 1, "vertices": 2304, "morphs": [ "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_upturned", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "bfa67feb0c8de65e80c7e8158a50dc47f62f9c7d7d36b2169d01416484a3f4ad"},
+    { "gender": [ 1], "facial": [ 1], "beardCut": [ 2, 3]}], "parts": 1, "vertices": 2304, "morphs": [ "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_upturned", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "bfa67feb0c8de65e80c7e8158a50dc47f62f9c7d7d36b2169d01416484a3f4ad"},
   { "name": "SKM_LundenLookPiece_033", "any": [
     { "gender": [ 1], "facial": [ 3], "beardCut": [ 0]}], "parts": 1, "vertices": 2532, "morphs": [ "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "9e2f432cff6d4fe4bd5ffbbbcbd9b0f02222d728c008fd62f93b767e35d1fce6"},
   { "name": "SKM_LundenLookPiece_034", "any": [
-    { "gender": [ 1], "facial": [ 3], "beardCut": [ 2]}], "parts": 1, "vertices": 2532, "morphs": [ "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "6c7038f0302bf9aa6301d18a8a7e3b3b9aec98cc66b027e1b64367556524d8c9"},
+    { "gender": [ 1], "facial": [ 3], "beardCut": [ 2, 3]}], "parts": 1, "vertices": 2532, "morphs": [ "face_nose_x", "face_nose_yz", "face_ears", "head_width", "head_jaw", "head_length", "neck", "nose_convex", "nose_upturned", "nose_broad", "portrait_1", "portrait_2", "portrait_3", "portrait_4", "portrait_5", "portrait_6", "portrait_7", "portrait_8", "portrait_9", "portrait_10", "portrait_11"], "sha256": "6c7038f0302bf9aa6301d18a8a7e3b3b9aec98cc66b027e1b64367556524d8c9"},
   { "name": "SKM_LundenLookPiece_035", "any": [
     { "gender": [ 1], "legs": [ 0, 1, 2, 3]}], "parts": 1, "vertices": 420, "morphs": [ "build_f", "build_f_slim", "build_f_heavy", "build_m", "build_m_slim", "build_m_heavy"], "sha256": "59c07ab0c7a3e0c35198c357583e999a9e7e469d37227a1f40457066cd9facb6"},
   { "name": "SKM_LundenLookPiece_036", "any": [

@@ -215,7 +215,7 @@ export function assembleHead(data, look, faceMat=material, eyesMat=eyeMaterial, 
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(index);
   if (whiskers) geo.setAttribute('normal',new T.Float32BufferAttribute(hairs.normals,3));
-  else geo.computeVertexNormals();
+  else { geo.deleteAttribute('normal'); geo.computeVertexNormals(); } // (the first pass lacks the brow strips' vertices)
   // The head enters the sloping neck rings. Match their normals throughout
   // the overlap, then ease back to the jaw and skull over the next 16 mm.
   const normals = geo.attributes.normal, n = new T.Vector3(), radial = new T.Vector3();
