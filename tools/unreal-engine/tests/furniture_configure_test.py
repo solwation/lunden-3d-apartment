@@ -68,6 +68,7 @@ class Home:
             "BeginPiece": put("Previewing", True), "Busy": lambda: {"Busy": False}, "SendEdit": send, "Notice": lambda Text: self.notes.append(Text),
             "Aim": lambda IgnoreFurniture: {"Hit": self.aimed is not None, "HitActor": self.aimed, "Point": (0, 0, 0), "Normal": (0, 0, 1)},
             "ActorComponent:GetOwner": lambda who, /: who["owner"], "SetMaterial": lambda who, /, ElementIndex, Material: who.__setitem__("worn", Material),
+            "IsLampVisible": lambda Lamp: {"Visible": not Lamp["bHidden"]},
             "ConfigShoot": lambda: None,
         }
 

@@ -275,7 +275,9 @@ def parts():
     m.REAL, m.INT, m.BOOL, m.STRING, m.VEC, m.ROT, m.NAME = "real", "int", "bool", "string", "vector", "rotator", "name"
     m.HAND = "/Game/Lunden/Player/BPC_LundenHand"
     m.array = lambda kind: ("array", kind)
+    m.ASSETS = mock.MagicMock()
     m.BP = mock.MagicMock()
+    m.GRAPH = mock.MagicMock()
     m.BP.get_object_reference_type = lambda cls: ("object", cls)
     m.BP.get_basic_type_by_name = lambda name: "int" if name.startswith("int") else name
     m.BP.find_graph = lambda bp, name: bp.functions.get(name)
