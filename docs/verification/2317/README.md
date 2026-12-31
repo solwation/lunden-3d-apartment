@@ -9,8 +9,8 @@ trunks and the courtyard lawn are visible in every frame.
 
 | Season | Web | Unreal |
 | --- | --- | --- |
-| 21 June 2026 | ![Web in June, green crowns and lawn](web-june.jpg) | ![Unreal in June, green crowns, grooved bark and summer lawn](unreal-june.jpg) |
-| 15 January 2026, bare ground | ![Web in January, bare branches over brown-green grass](web-january.jpg) | ![Unreal in January, bare branches over brown-green winter lawn](unreal-january.jpg) |
+| 21 June 2026 | ![Web in June, green crowns and lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/web-june.jpg) | ![Unreal in June, green crowns, grooved bark and summer lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/unreal-june.jpg) |
+| 15 January 2026, bare ground | ![Web in January, bare branches over brown-green grass](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/web-january.jpg) | ![Unreal in January, bare branches over brown-green winter lawn](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/unreal-january.jpg) |
 
 The clear Unreal capture sets snow to zero. On the web, forcing clear weather still leaves snow on the ground in
 January because the snow-cover driver falls back to its calendar. To compare the visible lawn, the winter web capture

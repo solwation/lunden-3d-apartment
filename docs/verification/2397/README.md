@@ -17,10 +17,10 @@ klart väder, spelets exponering och klockslagen 14.00 och 18.15.
 
 | Vy | Webb | Unreal |
 | --- | --- | --- |
-| Hus A, 18.15 | ![Webb, Hus A kl. 18.15](web-facade-a-dusk.jpg) | ![Unreal, Hus A kl. 18.15](unreal-facade-a-dusk.png) |
-| Hus B, 18.15 | ![Webb, Hus B kl. 18.15](web-facade-b-dusk.jpg) | ![Unreal, Hus B kl. 18.15](unreal-facade-b-dusk.png) |
-| Hus A, 14.00 | ![Webb, Hus A kl. 14.00](web-facade-a-day.jpg) | ![Unreal, Hus A kl. 14.00](unreal-facade-a-day.png) |
-| Hus B, 14.00 | ![Webb, Hus B kl. 14.00](web-facade-b-day.jpg) | ![Unreal, Hus B kl. 14.00](unreal-facade-b-day.png) |
+| Hus A, 18.15 | ![Webb, Hus A kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/web-facade-a-dusk.jpg) | ![Unreal, Hus A kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/unreal-facade-a-dusk.png) |
+| Hus B, 18.15 | ![Webb, Hus B kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/web-facade-b-dusk.jpg) | ![Unreal, Hus B kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/unreal-facade-b-dusk.png) |
+| Hus A, 14.00 | ![Webb, Hus A kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/web-facade-a-day.jpg) | ![Unreal, Hus A kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/unreal-facade-a-day.png) |
+| Hus B, 14.00 | ![Webb, Hus B kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/web-facade-b-day.jpg) | ![Unreal, Hus B kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2397/unreal-facade-b-day.png) |
 
 Bilderna före ändringen är #2324:s Unreal-bilder vid
 [56f0bb65](https://github.com/solwation/lunden-3d-apartment/blob/56f0bb65c56f4086eae2bed6ef81e100e3ccb235/docs/verification/2324/unreal-facade-a-dusk.png).

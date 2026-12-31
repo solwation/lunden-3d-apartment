@@ -24,10 +24,10 @@ The actual final cached canonical sequence completed: export, seasons, import, t
 
 All four complete native images and all four locked web originals were viewed, not just the passing crops. `whole-image-review.json` records their hashes and the remaining known visual gaps: stair contrast #2480; Silvia #2482 and the separate SKOGSGRÄNSEN mirror #2490; emissive/halo/wall issues #2460/#2481/#2484/#2489; furniture/floor/sofa differences #2486/#2487/#2447; and glass/exterior differences #2459/#2488/#2428. No new unmapped regression was found. Passing this issue does not claim those open gaps are resolved.
 
-![Stairs, evening](unreal-stairs-evening.png)
-![Living room, day](unreal-living-room-day.png)
-![Living room, evening](unreal-living-room-evening.png)
-![Upper floor, evening](unreal-upper-floor-evening.png)
+![Stairs, evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2384/linux-final/unreal-stairs-evening.png)
+![Living room, day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2384/linux-final/unreal-living-room-day.png)
+![Living room, evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2384/linux-final/unreal-living-room-evening.png)
+![Upper floor, evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2384/linux-final/unreal-upper-floor-evening.png)
 
 
 Images were committed in `f2710f0346350e7d27bddeaa88183a8cd37a4b76`, all eight raw URLs verified HTTPS200 with exact SHA256, and [embedded in the issue before closure](https://github.com/solwation/lunden-3d-apartment/issues/2384#issuecomment-7224445458). `image-url-proof.json` preserves those reads. No retired or before strategy images were added to this issue; earlier failure records remain private/textual evidence.

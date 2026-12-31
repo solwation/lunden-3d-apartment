@@ -6,6 +6,6 @@ Det signerade testmanifestet verifierades mot 24 unika objekt om 689 391 598 byt
 
 Shipping-runtime i det verifierade paketet kördes dolt på Windows med separat sparmapp i 45,076 sekunder. Processen skapade sin sparmapp, höll sig igång och laddade fem DLL-filer från paketet, bland annat D3D12Core och DirectML. Editorbilden visar pergolans ljus i samma produktionskälla. [Körprov](packaged-smoke.json).
 
-![Pergolans slinga i Hus B-vyn från samma produktionskälla](../2450/hus-b-skymning.png)
+![Pergolans slinga i Hus B-vyn från samma produktionskälla](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2450/hus-b-skymning.png)
 
 De anonyma adresserna för GitHubs latest pekar på 0.2.2 med innehåll 4 för Windows. Båda Linux-kanalernas manifest och signaturer är byteidentiska med dem som låg på app-v0.3.1. Alla fyra par verifierades även efter publiceringen. [Släpp](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.2) · [Stabil signatur](https://github.com/solwation/lunden-3d-apartment/actions/runs/46242083836) · [Publiceringsgrind](https://github.com/solwation/lunden-3d-apartment/actions/runs/46242207053) · [Verifierade kanaler](installed-channels.json) · [Tider](run-timestamps.json).

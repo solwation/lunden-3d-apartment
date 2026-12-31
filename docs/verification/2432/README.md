@@ -26,16 +26,16 @@ exponering. Kamerorna `facade-a`, `facade-b` och `facade-l-courtyard` kommer fr�
 
 | 16 november kl. 14 | Webb | Unreal före | Unreal nu |
 | --- | --- | --- | --- |
-| Hus A | ![Webb](web-facade-a-day.jpg) | ![Före](unreal-before-facade-a-day.jpg) | ![Nu](unreal-facade-a-day.jpg) |
-| Hus B | ![Webb](web-facade-b-day.jpg) | ![Före](unreal-before-facade-b-day.jpg) | ![Nu](unreal-facade-b-day.jpg) |
-| Gården mot Hus L | ![Webb](web-courtyard-november.jpg) | ![Före](unreal-before-courtyard-november.jpg) | ![Nu](unreal-courtyard-november.jpg) |
+| Hus A | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-facade-a-day.jpg) | ![Före](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-before-facade-a-day.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-a-day.jpg) |
+| Hus B | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-facade-b-day.jpg) | ![Före](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-before-facade-b-day.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-b-day.jpg) |
+| Gården mot Hus L | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-courtyard-november.jpg) | ![Före](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-before-courtyard-november.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-courtyard-november.jpg) |
 
 | Kontroll | Webb | Unreal före | Unreal nu |
 | --- | --- | --- | --- |
-| Hus A, 21 juni kl. 14 | ![Webb](web-facade-a-june.jpg) | ![Före](unreal-before-facade-a-june.jpg) | ![Nu](unreal-facade-a-june.jpg) |
-| Hus B, 21 juni kl. 14 | ![Webb](web-facade-b-june.jpg) | | ![Nu](unreal-facade-b-june.jpg) |
-| Gården, 21 juni kl. 14 | ![Webb](web-courtyard-june.jpg) | | ![Nu](unreal-courtyard-june.jpg) |
-| Hus A, 16 januari kl. 14 | ![Webb](web-facade-a-january.jpg) | | ![Nu](unreal-facade-a-january.jpg) |
+| Hus A, 21 juni kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-facade-a-june.jpg) | ![Före](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-before-facade-a-june.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-a-june.jpg) |
+| Hus B, 21 juni kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-facade-b-june.jpg) | | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-b-june.jpg) |
+| Gården, 21 juni kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-courtyard-june.jpg) | | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-courtyard-june.jpg) |
+| Hus A, 16 januari kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/web-facade-a-january.jpg) | | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-a-january.jpg) |
 
 ## Mätning
 

@@ -52,7 +52,7 @@ copies), `build_site.py` (31 meshes, 129,582 triangles), `build_lighting.py`, `b
 
 | Nanite on (full fallback) | Nanite off in memory (`set_nanite_settings`) |
 |---|---|
-| ![Nanite on](unreal-start-nanite-on.jpg) | ![Nanite off](unreal-start-nanite-off.jpg) |
+| ![Nanite on](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2298/unreal-start-nanite-on.jpg) | ![Nanite off](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2298/unreal-start-nanite-off.jpg) |
 
 With Nanite on, a one-shot commandlet capture still draws the stair drum and the façades as coarse loose panels,
 although the fallback now has every triangle. This is probably Nanite's own coarse clusters before streaming, which a

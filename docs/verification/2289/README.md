@@ -25,10 +25,10 @@ the same cameras; the web is unchanged by #2289.
 
 | Web | Unreal |
 |---|---|
-| ![web living room](web-living-room.jpg) | ![unreal living room](unreal-living-room.jpg) |
-| ![web upper floor](web-upper-floor.jpg) | ![unreal upper floor](unreal-upper-floor.jpg) |
-| ![web stairs](web-stairs.jpg) | ![unreal stairs](unreal-stairs.jpg) |
-| ![web patio](web-patio.jpg) | ![unreal patio](unreal-patio.jpg) |
+| ![web living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/web-living-room.jpg) | ![unreal living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/unreal-living-room.jpg) |
+| ![web upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/web-upper-floor.jpg) | ![unreal upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/unreal-upper-floor.jpg) |
+| ![web stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/web-stairs.jpg) | ![unreal stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/unreal-stairs.jpg) |
+| ![web patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/web-patio.jpg) | ![unreal patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/unreal-patio.jpg) |
 
 Living room: the rug's arcs, the cushions, the striped and spotted curtains, the watercolour over the chaise and the
 sofa's fabric now carry the web's images; before #2289 they were flat colours

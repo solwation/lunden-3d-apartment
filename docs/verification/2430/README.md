@@ -20,11 +20,11 @@ Webbens beteende ändrades inte, så webbilderna är #2397:s bilder vid be384771
 
 | Vy | Webb (be384771) | Unreal nu |
 | --- | --- | --- |
-| Hus A, 18.15 | ![Webb, Hus A kl. 18.15](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-a-dusk.jpg?raw=true) | ![Unreal, Hus A kl. 18.15](unreal-facade-a-dusk.png) |
-| Hus B, 18.15 | ![Webb, Hus B kl. 18.15](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-b-dusk.jpg?raw=true) | ![Unreal, Hus B kl. 18.15](unreal-facade-b-dusk.png) |
-| Hus A, 14.00 | ![Webb, Hus A kl. 14.00](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-a-day.jpg?raw=true) | ![Unreal, Hus A kl. 14.00](unreal-facade-a-day.png) |
-| Hus B, 14.00 | ![Webb, Hus B kl. 14.00](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-b-day.jpg?raw=true) | ![Unreal, Hus B kl. 14.00](unreal-facade-b-day.png) |
-| Hus A, 18.15, strömavbrott | (ingen webbild) | ![Unreal, Hus A kl. 18.15 vid strömavbrott](unreal-facade-a-powercut.png) |
+| Hus A, 18.15 | ![Webb, Hus A kl. 18.15](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-a-dusk.jpg?raw=true) | ![Unreal, Hus A kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/unreal-facade-a-dusk.png) |
+| Hus B, 18.15 | ![Webb, Hus B kl. 18.15](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-b-dusk.jpg?raw=true) | ![Unreal, Hus B kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/unreal-facade-b-dusk.png) |
+| Hus A, 14.00 | ![Webb, Hus A kl. 14.00](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-a-day.jpg?raw=true) | ![Unreal, Hus A kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/unreal-facade-a-day.png) |
+| Hus B, 14.00 | ![Webb, Hus B kl. 14.00](https://github.com/solwation/lunden-3d-apartment/blob/be384771ded92ccfe80110b72efe5dbdb99e1834/docs/verification/2397/web-facade-b-day.jpg?raw=true) | ![Unreal, Hus B kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/unreal-facade-b-day.png) |
+| Hus A, 18.15, strömavbrott | (ingen webbild) | ![Unreal, Hus A kl. 18.15 vid strömavbrott](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/unreal-facade-a-powercut.png) |
 
 Bilden med strömavbrott sätter `PowerAvailable` till 0 med det nya fältet `power` i en capture-shot
 (`capture_lighting.py`). Lamporna är släckta i den bilden.
@@ -33,7 +33,7 @@ Närbild av vänstra pollaren vid Hus A, förstorad sex gånger. Från vänster:
 
 | 18.15 | 14.00 |
 | --- | --- |
-| ![Närbild kl. 18.15](closeup-a-left-dusk.png) | ![Närbild kl. 14.00](closeup-a-left-day.png) |
+| ![Närbild kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/closeup-a-left-dusk.png) | ![Närbild kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2430/closeup-a-left-day.png) |
 
 ## Mätning
 

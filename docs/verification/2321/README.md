@@ -16,7 +16,7 @@ plants and the hedges were green because their colour is the key's base colour (
 
 A first version also re-parented the 6 textured instances; the patio cushions then came out darker and redder than
 before (the vertex colour multiplied twice). The importer now leaves instances with `bHasBaseColorTexture` on
-Interchange's master, and the cushions match the [#2289 picture](../2289/unreal-patio.jpg) again.
+Interchange's master, and the cushions match the [#2289 picture](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2289/unreal-patio.jpg) again.
 
 ## Checks
 
@@ -51,12 +51,12 @@ Before #2321: the [#2289](../2289/README.md), [#2281](../2281/README.md) and [#2
 
 | Web | Unreal |
 |---|---|
-| ![web living room](web-living-room.jpg) | ![unreal living room](unreal-living-room.jpg) |
-| ![web upper floor](web-upper-floor.jpg) | ![unreal upper floor](unreal-upper-floor.jpg) |
-| ![web stairs](web-stairs.jpg) | ![unreal stairs](unreal-stairs.jpg) |
-| ![web patio](web-patio.jpg) | ![unreal patio](unreal-patio.jpg) |
-| ![web courtyard](web-courtyard.jpg) | ![unreal courtyard](unreal-courtyard.jpg) |
-| ![web river](web-river.jpg) | ![unreal river](unreal-river.jpg) |
+| ![web living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/web-living-room.jpg) | ![unreal living room](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/unreal-living-room.jpg) |
+| ![web upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/web-upper-floor.jpg) | ![unreal upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/unreal-upper-floor.jpg) |
+| ![web stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/web-stairs.jpg) | ![unreal stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/unreal-stairs.jpg) |
+| ![web patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/web-patio.jpg) | ![unreal patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/unreal-patio.jpg) |
+| ![web courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/web-courtyard.jpg) | ![unreal courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/unreal-courtyard.jpg) |
+| ![web river](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2321/web-river.jpg) | ![unreal river](unreal-river.jpg) |
 
 Living room: the fern and the patio's plants are green, the fruit in the bowl red, yellow and orange. Övre plan: the
 geranium's red flowers, the cactus and the bonsai on the sill. Stairs: the palm lily and the cactus on the secretary.

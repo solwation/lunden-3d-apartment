@@ -14,7 +14,7 @@ Alla värden är medelluminans i linjärt ljus. Vänsterutsnittet är #2313:s ur
 
 | Alla lampor tända | Enbart pendeln släckt |
 |---|---|
-| ![Webbvy över vardagsrummet med tänd Silvia-pendel](web-living-room-evening.jpg) | ![Samma webbvy med släckt Silvia-pendel](web-living-room-without-pendant.jpg) |
+| ![Webbvy över vardagsrummet med tänd Silvia-pendel](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2372/web-living-room-evening.jpg) | ![Samma webbvy med släckt Silvia-pendel](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2372/web-living-room-without-pendant.jpg) |
 
 Silvias kopparskärm är 50 cm bred och 41 cm hög. Ljuspunkten ligger vid (3,64, 1,8255, 10,56) m i webbaxlarna. Webbens intensitet är 2,2, räckvidden 5 m och färgen #ffd9a8. Webbens skärmprofil anger radien 1,0 m på taket och 1,2 m på golvet. Den nya fönsterkällan avser den målade väggen. Takfläcken är en separat skillnad som syns i brytarprovet.
 
@@ -41,7 +41,7 @@ För att upprepa Windows-provet, bygg och kontrollera belysningsnivån från sam
 node tools/unreal-engine/tests/crop-stats.cjs <bildkatalog> tools/unreal-engine/tests/pendant-lighting-crops.json --check-pendant
 ```
 
-#2313:s vänsterutsnitt och dess fyra delytor ska var för sig ligga mellan 0,8 och 1,25 gånger webbens luminans. Väggens ökning av ljus nedåt kontrolleras i båda kolumnerna. Ta även de tre kontrollvyerna från #2369 för hela vardagsrummet dag och kväll samt övre plan på kvällen. Den verkliga [äldre Unreal-bilden](../2313/unreal-living-room-evening.jpg) och [den tidigare mätningen](../2313/crop-stats.txt) visar utgångsläget. De båda nya bilderna ovan kommer från webben.
+#2313:s vänsterutsnitt och dess fyra delytor ska var för sig ligga mellan 0,8 och 1,25 gånger webbens luminans. Väggens ökning av ljus nedåt kontrolleras i båda kolumnerna. Ta även de tre kontrollvyerna från #2369 för hela vardagsrummet dag och kväll samt övre plan på kvällen. Den verkliga [äldre Unreal-bilden](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-living-room-evening.jpg) och [den tidigare mätningen](../2313/crop-stats.txt) visar utgångsläget. De båda nya bilderna ovan kommer från webben.
 
 ## Eget Windows-prov den 21 november
 
@@ -62,13 +62,13 @@ Båda kolumnerna blev ljusare nedåt och passerade formkravet i `crop-stats.cjs 
 | Tänd Silvia | Släckt Silvia |
 |---|---|
 | ![Vardagsrummet i Unreal med Silvia tänd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/4ee3fb1850b7767e6b6d41040edaa03ee0d77923/docs/verification/2372/windows-pendant-trial/unreal-living-room-evening.png) | ![Samma kamera med Silvia släckt](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/4ee3fb1850b7767e6b6d41040edaa03ee0d77923/docs/verification/2372/windows-pendant-trial/unreal-living-room-without-pendant.png) |
-| ![Vardagsrummet på webben med Silvia tänd](web-living-room-evening.jpg) | ![Samma webbkamera med Silvia släckt](web-living-room-without-pendant.jpg) |
+| ![Vardagsrummet på webben med Silvia tänd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2372/web-living-room-evening.jpg) | ![Samma webbkamera med Silvia släckt](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2372/web-living-room-without-pendant.jpg) |
 
 Den extra kontrollen från trappan gav 1,39 gånger webbens helbild, över projektgränsen 1,25. I en separat körning från samma kamera, med den tidigare pendelstyrkan och fönsterfältet avstängt, blev kvoten 1,20. Strålar genom L1007-exporten visar att den högra tredjedelen av trappbilden innehåller vardagsrummets tak, vägg och sekretär. Bilderna dokumenterar en uppmätt provinställning under fortsatt kalibrering.
 
 | Trappkameran i Unreal | Webbreferens |
 |---|---|
-| ![Trappan och den synliga delen av vardagsrummet i Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/4ee3fb1850b7767e6b6d41040edaa03ee0d77923/docs/verification/2372/windows-pendant-trial/unreal-stairs-evening.png) | ![Trappan och vardagsrummet på webben](../2369/web-stairs-evening.jpg) |
+| ![Trappan och den synliga delen av vardagsrummet i Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/4ee3fb1850b7767e6b6d41040edaa03ee0d77923/docs/verification/2372/windows-pendant-trial/unreal-stairs-evening.png) | ![Trappan och vardagsrummet på webben](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2369/web-stairs-evening.jpg) |
 
 ## Avgränsad Linux-diagnos och källändring den 27 november
 

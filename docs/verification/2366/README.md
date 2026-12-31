@@ -46,13 +46,13 @@ Before f428bff5 and #2396 the night sky was 0.59 × the web (#2313), and 0.58 on
 
 | Web | Unreal |
 |---|---|
-| ![Web: START, night with the moon](web-start-night.jpg) | ![Unreal: START, night with the moon](unreal-start-night.jpg) |
-| ![Web: living room, 22:00, all lamps](web-living-room-evening.jpg) | ![Unreal: living room, 22:00, all lamps](unreal-living-room-evening.jpg) |
-| ![Web: upper floor, 22:00, all lamps](web-upper-floor-evening.jpg) | ![Unreal: upper floor, 22:00, all lamps](unreal-upper-floor-evening.jpg) |
-| ![Web: living room, 22:00, dusk lamps](web-living-room-dusk.jpg) | ![Unreal: living room, 22:00, dusk lamps](unreal-living-room-dusk.jpg) |
-| ![Web: living room, 14:00, clear](web-living-room-day.jpg) | ![Unreal: living room, 14:00, clear](unreal-living-room-day.jpg) |
-| ![Web: START, 14:00, clear](web-start-day.jpg) | ![Unreal: START, 14:00, clear](unreal-start-day.jpg) |
-| ![Web: START, 14:00, rain](web-start-overcast.jpg) | ![Unreal: START, 14:00, rain](unreal-start-overcast.jpg) |
+| ![Web: START, night with the moon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-start-night.jpg) | ![Unreal: START, night with the moon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-start-night.jpg) |
+| ![Web: living room, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-living-room-evening.jpg) | ![Unreal: living room, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-living-room-evening.jpg) |
+| ![Web: upper floor, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-upper-floor-evening.jpg) | ![Unreal: upper floor, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-upper-floor-evening.jpg) |
+| ![Web: living room, 22:00, dusk lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-living-room-dusk.jpg) | ![Unreal: living room, 22:00, dusk lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-living-room-dusk.jpg) |
+| ![Web: living room, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-living-room-day.jpg) | ![Unreal: living room, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-living-room-day.jpg) |
+| ![Web: START, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-start-day.jpg) | ![Unreal: START, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-start-day.jpg) |
+| ![Web: START, 14:00, rain](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-start-overcast.jpg) | ![Unreal: START, 14:00, rain](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/unreal-start-overcast.jpg) |
 
 ## Visible differences that remain
 

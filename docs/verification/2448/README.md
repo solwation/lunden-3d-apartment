@@ -27,9 +27,9 @@ roofs (`MI_LundenRoofFeltAHus`) and the old S:t Lars roofs (`MI_LundenRoofSeam`)
 Unreal: `tests/capture_vegetation.py` on `L_Lunden` with [`unreal-scene.json`](unreal-scene.json)
 ([`unreal-capture.json`](unreal-capture.json)). Pairs: web left, Unreal right.
 
-- [`pair-retaining-wall.jpg`](pair-retaining-wall.jpg): the wall south of Hus C (z 52.5) from the park (the issue's view).
-- [`pair-box-wall-b.jpg`](pair-box-wall-b.jpg): the wall between Hus B and Hus A (z 33.3) with its three windows.
-- [`pair-box-wall-west.jpg`](pair-box-wall-west.jpg): the west wall (x −70.5) from Karpvägen, beside the garage door.
+- [`pair-retaining-wall.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2448/pair-retaining-wall.jpg): the wall south of Hus C (z 52.5) from the park (the issue's view).
+- [`pair-box-wall-b.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2448/pair-box-wall-b.jpg): the wall between Hus B and Hus A (z 33.3) with its three windows.
+- [`pair-box-wall-west.jpg`](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2448/pair-box-wall-west.jpg): the west wall (x −70.5) from Karpvägen, beside the garage door.
 
 The box's east edge (x −41.7, z 33.3…52.5) runs along Hus B's storage rooms, so it has no free view; it is part of the
 same mesh and material as the walls above.

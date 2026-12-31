@@ -2,12 +2,12 @@
 
 Båda motorerna visar svagt ljusa moln och den belysta delen av månskivan i de ursprungliga två kamerorna. Det är de klara kvällsvyerna från 16 november 2026 kl. 18.15 i 1440 × 810, med fast tid, molnförskjutning (0, 0) och spelets exponering. Vyn över Hus A visar en del av månen bakom trädtoppen. I vyn över Hus B syns den i springan ovanför taket. Molnen täcker andra små områden i Unreal än på webben.
 
-![Båda husens kvällshimmel i webb- och Unrealbilder, följt av två kontroller i Unreal](comparison.png)
+![Båda husens kvällshimmel i webb- och Unrealbilder, följt av två kontroller i Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2451/windows-evening-sky/comparison.png)
 
 | Vy | Webb | Windows Unreal |
 | --- | --- | --- |
-| Hus A | [Fullbild](web-facade-a.png) | [Fullbild](unreal-facade-a.png) |
-| Hus B | [Fullbild](web-facade-b.png) | [Fullbild](unreal-facade-b.png) |
+| Hus A | [Fullbild](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2451/windows-evening-sky/web-facade-a.png) | [Fullbild](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2451/windows-evening-sky/unreal-facade-a.png) |
+| Hus B | [Fullbild](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2451/windows-evening-sky/web-facade-b.png) | [Fullbild](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2451/windows-evening-sky/unreal-facade-b.png) |
 
 ## Låsta kontroller
 

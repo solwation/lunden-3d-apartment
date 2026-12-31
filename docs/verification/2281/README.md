@@ -49,9 +49,9 @@ Nanite off in memory for the imported zones (#2298); the cameras match within 0.
 
 | Web | Unreal |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start.jpg) |
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard.jpg) |
-| ![Web: Höje å](web-river.jpg) | ![Unreal: Höje å](unreal-river.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/unreal-start.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/unreal-courtyard.jpg) |
+| ![Web: Höje å](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/web-river.jpg) | ![Unreal: Höje å](unreal-river.jpg) |
 
 Courtyard: the trees stand where the web has them with the same branching trunks and lobed crowns; the leaf cards'
 cut-out is drawn procedurally (the web's canvas atlas does not travel) and every tree gets its own tone between the

@@ -68,19 +68,19 @@ the bright skies (0.69, 0.75). The web has no eye adaptation, so the exposure is
 
 | Web | Unreal (after) |
 |---|---|
-| ![Web: living room, 14:00, clear](web-living-room-day.jpg) | ![Unreal: living room, 14:00, clear](unreal-living-room-day.jpg) |
-| ![Web: START, 14:00, rain](web-start-overcast.jpg) | ![Unreal: START, 14:00, rain](unreal-start-overcast.jpg) |
-| ![Web: living room, 22:00, all lamps](web-living-room-evening.jpg) | ![Unreal: living room, 22:00, all lamps](unreal-living-room-evening.jpg) |
-| ![Web: upper floor, 22:00, all lamps](web-upper-floor-evening.jpg) | ![Unreal: upper floor, 22:00, all lamps](unreal-upper-floor-evening.jpg) |
-| ![Web: living room, 22:00, dusk lamps](web-living-room-dusk.jpg) | ![Unreal: living room, 22:00, dusk lamps](unreal-living-room-dusk.jpg) |
-| ![Web: START, 14:00, clear](web-start-day.jpg) | ![Unreal: START, 14:00, clear](unreal-start-day.jpg) |
-| ![Web: START, night with the moon](web-start-night.jpg) | ![Unreal: START, night with the moon](unreal-start-night.jpg) |
+| ![Web: living room, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-living-room-day.jpg) | ![Unreal: living room, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-living-room-day.jpg) |
+| ![Web: START, 14:00, rain](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-start-overcast.jpg) | ![Unreal: START, 14:00, rain](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-start-overcast.jpg) |
+| ![Web: living room, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-living-room-evening.jpg) | ![Unreal: living room, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-living-room-evening.jpg) |
+| ![Web: upper floor, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-upper-floor-evening.jpg) | ![Unreal: upper floor, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-upper-floor-evening.jpg) |
+| ![Web: living room, 22:00, dusk lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-living-room-dusk.jpg) | ![Unreal: living room, 22:00, dusk lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-living-room-dusk.jpg) |
+| ![Web: START, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-start-day.jpg) | ![Unreal: START, 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-start-day.jpg) |
+| ![Web: START, night with the moon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/web-start-night.jpg) | ![Unreal: START, night with the moon](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-start-night.jpg) |
 
 Before this change (main, #2283's manual exposure):
 
 | Unreal before: living room 14:00 (0.26 ×) | Unreal before: START sky under rain (0.37 ×) |
 |---|---|
-| ![Unreal before: living room, 14:00](unreal-before-living-room-day.jpg) | ![Unreal before: START, 14:00, rain](unreal-before-start-overcast.jpg) |
+| ![Unreal before: living room, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-before-living-room-day.jpg) | ![Unreal before: START, 14:00, rain](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2313/unreal-before-start-overcast.jpg) |
 
 Not matched here: the curtains, floor and façade materials differ between the two (Unreal's curtains render dark
 grey, the web's green and white); the lamps' pools are shaped differently (the web's pendant lights the left wall more,

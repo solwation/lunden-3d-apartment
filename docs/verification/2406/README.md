@@ -29,11 +29,11 @@ Camera of #2373 ([views.json](../2373/views.json)), Unreal from `tests/capture_v
 
 | Web, 21 June 14:00 | Unreal, 21 June 14:00 | Unreal, 24 December 14:00 |
 |---|---|---|
-| ![](web-patio-2026-06-21.jpg) | ![](unreal-patio-2026-06-21.jpg) | ![](unreal-patio-2026-12-24.jpg) |
+| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/web-patio-2026-06-21.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/unreal-patio-2026-06-21.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/unreal-patio-2026-12-24.jpg) |
 
 | Web, the table | Unreal, the table |
 |---|---|
-| ![](web-beers-crop.jpg) | ![](unreal-beers-crop.jpg) |
+| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/web-beers-crop.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/unreal-beers-crop.jpg) |
 
 ## Remaining differences in these pictures
 

@@ -4,8 +4,8 @@ The Unreal master samples the web leaf atlas's exact alpha with the web's 0.4 cl
 
 All views are 1440 × 810 and use the same camera poses, clear weather and 2026-06-21 at 14:00 with lamps off. The web capture runs at Ultra with time frozen. The two Unreal captures use the same composed map, editor version, capture script and locked exposure. Their capture metadata is byte-identical.
 
-- [Courtyard, full view](courtyard-full.jpg) and [foliage detail](courtyard-foliage.jpg)
-- [Park, full view](box-wall-b-full.jpg) and [shrub detail](box-wall-b-foliage.jpg)
+- [Courtyard, full view](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2449/courtyard-full.jpg) and [foliage detail](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2449/courtyard-foliage.jpg)
+- [Park, full view](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2449/box-wall-b-full.jpg) and [shrub detail](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2449/box-wall-b-foliage.jpg)
 
 | Courtyard crown over brick | Web | Unreal before | Unreal after | After vs web |
 | --- | ---: | ---: | ---: | ---: |

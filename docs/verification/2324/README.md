@@ -28,7 +28,7 @@ Tabellen visar linjär relativ luminans i [de låsta bildutsnitten](../../../too
 
 I START-vyn gav väggen under entrélyktan 0,09867 / 0,02936 och loftgångslyktans lins 0,33917 / 0,41396.
 
-**START-bilderna.** Den tidigare dagsbilden är tagen i juni. Novemberbilden vid 14-tiden ligger nedan. För kl. 18.15 återanvänds [START-bilden från #2307](../2307/web-start-night.jpg). Dess fyra angivna utsnitt gav exakt samma uppmätta sRGB-medelvärden och linjära luminans som i den nya tagningen när ljusmaskerna stabiliserats. För jämförelseskriptet kan den kopieras till resultatkatalogen som `web-facade-l-dusk.jpg`.
+**START-bilderna.** Den tidigare dagsbilden är tagen i juni. Novemberbilden vid 14-tiden ligger nedan. För kl. 18.15 återanvänds [START-bilden från #2307](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-start-night.jpg). Dess fyra angivna utsnitt gav exakt samma uppmätta sRGB-medelvärden och linjära luminans som i den nya tagningen när ljusmaskerna stabiliserats. För jämförelseskriptet kan den kopieras till resultatkatalogen som `web-facade-l-dusk.jpg`.
 
 ## Bildpar med Unreal 5.8.4
 
@@ -36,19 +36,19 @@ Bildparen använder samma kameror, synfält, datum och spelexponering. Hus L:s e
 
 | Hus och tid | Webb | Unreal |
 | --- | --- | --- |
-| L, START, 14.00 | ![Webb, Hus L, START kl. 14.00](web-facade-l-day.jpg) | ![Unreal, Hus L, START kl. 14.00](unreal-facade-l-day.png) |
-| L, START, 18.15 | ![Webb, Hus L, START kl. 18.15](../2307/web-start-night.jpg) | ![Unreal, Hus L, START kl. 18.15](unreal-facade-l-dusk.png) |
-| A, 14.00 | ![Webb, Hus A kl. 14.00](web-facade-a-day.jpg) | ![Unreal, Hus A kl. 14.00](unreal-facade-a-day.png) |
-| A, 18.15 | ![Webb, Hus A kl. 18.15](web-facade-a-dusk.jpg) | ![Unreal, Hus A kl. 18.15](unreal-facade-a-dusk.png) |
-| B, 14.00 | ![Webb, Hus B kl. 14.00](web-facade-b-day.jpg) | ![Unreal, Hus B kl. 14.00](unreal-facade-b-day.png) |
-| B, 18.15 | ![Webb, Hus B kl. 18.15](web-facade-b-dusk.jpg) | ![Unreal, Hus B kl. 18.15](unreal-facade-b-dusk.png) |
-| C, 14.00 | ![Webb, Hus C kl. 14.00](web-facade-c-day.jpg) | ![Unreal, Hus C kl. 14.00](unreal-facade-c-day.png) |
-| C, 18.15 | ![Webb, Hus C kl. 18.15](web-facade-c-dusk.jpg) | ![Unreal, Hus C kl. 18.15](unreal-facade-c-dusk.png) |
-| L, gård, 18.15 | ![Webb, Hus L, gård kl. 18.15](web-facade-l-courtyard-dusk.jpg) | ![Unreal, Hus L, gård kl. 18.15](unreal-facade-l-courtyard-dusk.png) |
+| L, START, 14.00 | ![Webb, Hus L, START kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-l-day.jpg) | ![Unreal, Hus L, START kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-l-day.png) |
+| L, START, 18.15 | ![Webb, Hus L, START kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-start-night.jpg) | ![Unreal, Hus L, START kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-l-dusk.png) |
+| A, 14.00 | ![Webb, Hus A kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-a-day.jpg) | ![Unreal, Hus A kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-a-day.png) |
+| A, 18.15 | ![Webb, Hus A kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-a-dusk.jpg) | ![Unreal, Hus A kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-a-dusk.png) |
+| B, 14.00 | ![Webb, Hus B kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-b-day.jpg) | ![Unreal, Hus B kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-b-day.png) |
+| B, 18.15 | ![Webb, Hus B kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-b-dusk.jpg) | ![Unreal, Hus B kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-b-dusk.png) |
+| C, 14.00 | ![Webb, Hus C kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-c-day.jpg) | ![Unreal, Hus C kl. 14.00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-c-day.png) |
+| C, 18.15 | ![Webb, Hus C kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-c-dusk.jpg) | ![Unreal, Hus C kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-c-dusk.png) |
+| L, gård, 18.15 | ![Webb, Hus L, gård kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/web-facade-l-courtyard-dusk.jpg) | ![Unreal, Hus L, gård kl. 18.15](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2324/unreal-facade-l-courtyard-dusk.png) |
 
 ## Uppmätt ljus i Unreal
 
-Unreals fasadradians är en uppskattning (*guess*). Den första Windows-renderingen gav bara 14–15 procent av webbens kvällsluminans i lyktorna på Hus A, B och C. Fasadmaterialen använder spelets uppmätta exponering (−1,965 EV kl. 14 och −2,55 EV kl. 18.15) för att omvandla webbens färger till emitterat ljus. För det additiva ljuset över vägg och mark ligger förstärkningen på 2,65, uppskattad från väggens radiella profil i två Windows-renderingar. I START-vyn gick den tidigare släckta entrélyktans lins från 0,00035 i [bilden före fasadbygget](../2307/unreal-start-night.jpg) till 0,47355. Den matchade webblinsen gav 0,59105. Utsnittet på väggen under lyktan gav 0,03130 mot webbens 0,02936.
+Unreals fasadradians är en uppskattning (*guess*). Den första Windows-renderingen gav bara 14–15 procent av webbens kvällsluminans i lyktorna på Hus A, B och C. Fasadmaterialen använder spelets uppmätta exponering (−1,965 EV kl. 14 och −2,55 EV kl. 18.15) för att omvandla webbens färger till emitterat ljus. För det additiva ljuset över vägg och mark ligger förstärkningen på 2,65, uppskattad från väggens radiella profil i två Windows-renderingar. I START-vyn gick den tidigare släckta entrélyktans lins från 0,00035 i [bilden före fasadbygget](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-start-night.jpg) till 0,47355. Den matchade webblinsen gav 0,59105. Utsnittet på väggen under lyktan gav 0,03130 mot webbens 0,02936.
 
 | Unreal, dag / kväll | Lyktans lins | Fönster med kvällsljus | Fönster utan kvällsljus |
 | --- | --- | --- | --- |

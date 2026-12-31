@@ -8,16 +8,16 @@ desktop).
 
 ## Pictures
 
-![Hus A's entrance from the courtyard recess: the glazed door swung out to the north, the stairwell lobby behind it](unreal-hus-a-entrance-open.png)
+![Hus A's entrance from the courtyard recess: the glazed door swung out to the north, the stairwell lobby behind it](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2314/unreal-hus-a-entrance-open.png)
 
 Hus A's entrance `door_husa_l0_x222_z3090` opened through its interactable (swung out into the recess, as on the web).
 
-![The garage door from the drive: the door tipped up under the ceiling, the garage's entrance hall behind it](unreal-garage-door-open.png)
+![The garage door from the drive: the door tipped up under the ceiling, the garage's entrance hall behind it](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2314/unreal-garage-door-open.png)
 
 The garage door `door_garage_l0_xm7050_z4400` opened from the drive: the door lies under the ceiling and the entrance
 hall is open.
 
-![Hus L's portik: the glazed stairwell door opened into the portik, the stair hall behind it](unreal-hus-l-stairwell-door-open.png)
+![Hus L's portik: the glazed stairwell door opened into the portik, the stair hall behind it](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2314/unreal-hus-l-stairwell-door-open.png)
 
 Hus L's stairwell door from the portik `door_husl_l0_xm1612_z948` (the equivalent opening in Hus L) opened.
 

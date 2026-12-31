@@ -4,7 +4,7 @@ The Linux x86_64 Shipping package was built from `000568fc4d514102562250784fb91d
 
 A test installation applied the official signed 0.3.0 manifest and then upgraded to the signed 0.3.1 candidate using the project updater. The update fetched four files totaling 480,864,670 bytes, retained 366,712,952 bytes and preserved a saved-data sentinel. After startup and graceful exit the verified 0.3.1 install was confirmed with 0.3.0 available for rollback.
 
-![Linux 0.3.1 Shipping start screen](linux-shipping.png)
+![Linux 0.3.1 Shipping start screen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2515/linux-shipping.png)
 
 The installed Shipping image is from its own 640×360 window on an isolated Xvfb server, using software Vulkan and SM5. The packaged client accepted the window-close event and exited zero. The software graphics profile is a startup smoke.
 

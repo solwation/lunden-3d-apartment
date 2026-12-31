@@ -23,15 +23,15 @@ Four cameras, 1440 × 810, 72° vertical, 21 June 14:00, clear ([`views.json`](v
 `courtyard` and `river` and #2308's `patio-lawn`). Web: `capture-web-views.cjs` with these views, desktop Ultra,
 SwiftShader ([`web-capture.json`](web-capture.json)). Unreal: `tests/capture_vegetation.py` on `L_Lunden` with its own
 sky ([`unreal-capture.json`](unreal-capture.json)). Before this issue the same views showed grass, trees or a dark
-band where the houses stand: [START](../2281/unreal-start.jpg), [Höje å](../2281/unreal-river.jpg),
-[patio](../2308/unreal-patio-lawn.jpg).
+band where the houses stand: [START](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/unreal-start.jpg), [Höje å](../2281/unreal-river.jpg),
+[patio](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2308/unreal-patio-lawn.jpg).
 
 | Web | Unreal |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start.jpg) |
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard.jpg) |
-| ![Web: Höje å](web-river.jpg) | ![Unreal: Höje å](unreal-river.jpg) |
-| ![Web: patio, looking south](web-patio-lawn.jpg) | ![Unreal: patio, looking south](unreal-patio-lawn.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/unreal-start.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/unreal-courtyard.jpg) |
+| ![Web: Höje å](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/web-river.jpg) | ![Unreal: Höje å](unreal-river.jpg) |
+| ![Web: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/web-patio-lawn.jpg) | ![Unreal: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2323/unreal-patio-lawn.jpg) |
 
 - **START, left:** the old brick house with its grey roof and white gable crowns and the brick house behind it, as on
   the web.

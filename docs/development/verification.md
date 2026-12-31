@@ -86,8 +86,11 @@ directory held only images, #1879 redirected the link to the issue itself.
 
 `python3 tools/image_retention.py` reports the classes and the prunable images (`--loose` also lists
 unreferenced loose `docs/` images for manual review; `--prune` runs `git rm` for issues closed more than
-`--grace` days ago, default 30). Run it at the orchestra idle check and commit the removal with a
-housekeeping issue reference. `tools/image_retention_test.py` covers the classification. The 2026-11-06
+`--grace` days ago, default 30, and pins every Markdown link to a removed image to the last commit on `main` that
+has it, #3462). `--fix-links` pins links to images an earlier commit removed by hand. The tool reads issue states
+over REST (`gh api`), so cloud sessions can run it too (#3461). Run it at the orchestra idle check and commit the
+removal with a housekeeping issue reference. `tools/image_retention_test.py` covers the classification, the issue
+pages and the pinning. The 2026-11-06
 cleanup was a one-off full prune (grace 0) of every closed issue's unreferenced images, 1 570 files / 537 MB,
 plus 38 loose bug/before screenshots, the `docs/realism/` inventory screenshots and, in the follow-up commit, the 45 game
 renders (45 MB) paired with the Google 3D reference sets (the user chose to keep only the Google images; cameras stay in the READMEs).

@@ -1,6 +1,6 @@
 # Parked-car glass and dark paint in the saved Windows map (#2405)
 
-The grey sky reflection visible in the [original Windows image from #2374](../../2374/parked-street-unreal.jpg)
+The grey sky reflection visible in the [original Windows image from #2374](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-street-unreal.jpg)
 is gone after the shared lighting change in #2424. Parked-car glass is dark
 blue-green, and the dark tailgate is nearly black. The reference web tailgate still
 has a visible blue-green tint from the paint's own environment. The dark colour

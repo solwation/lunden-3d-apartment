@@ -54,7 +54,7 @@ filling the Windows disk backing WSL.
 
 ## Result image
 
-![Linux Unreal fixture at 640x360](linux-fixture.png)
+![Linux Unreal fixture at 640x360](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/413c720eaaea1b7fa72456fa2a9a06068f8ac433/docs/verification/2467/linux-fixture.png)
 
 Temporary two-cube fixture: dark committed project material on the right, a
 bright built-in control on the left. Bright test lighting, a bright floor,

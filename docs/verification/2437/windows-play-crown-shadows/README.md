@@ -44,7 +44,7 @@ En lokal extrapolation av de två provvärdena ger ungefär 1,142 för högerkro
 
 ## Gården
 
-![Låst webbreferens för gårdens kronor](../../2325/web-courtyard.jpg)
+![Låst webbreferens för gårdens kronor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-courtyard.jpg)
 
 ![Ordinarie Windows-spelvy i Hög på gården](stock-courtyard.png)
 
@@ -54,7 +54,7 @@ En lokal extrapolation av de två provvärdena ger ungefär 1,142 för högerkro
 
 ## Entré A
 
-![Låst webbreferens för entré A](../../2392/web-entrance-a.jpg)
+![Låst webbreferens för entré A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-entrance-a.jpg)
 
 ![Ordinarie Windows-spelvy med husskuggan vid entré A](stock-entrance-a.png)
 

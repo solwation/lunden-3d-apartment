@@ -6,7 +6,7 @@ Both web views use desktop Ultra at 1440 × 810, 21 June 2026 at 14:00. The eye 
 
 | Clear | Rain |
 |---|---|
-| ![Clear daylight sky above the entrance](web-start-day.jpg) | ![Rain cloud deck above the entrance](web-start-overcast.jpg) |
+| ![Clear daylight sky above the entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2371/web-start-day.jpg) | ![Rain cloud deck above the entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2371/web-start-overcast.jpg) |
 
 The clear reference shows short pale wisps in the upper-left sky. The rain reference has darker elongated cloud bands behind the rain streaks. In the #2313 crop, the new web means in linear Rec. 709 are 0.42200 and 0.34962. The archived Unreal images measure 0.50802 and 0.35017 respectively, before rebuilding the new sky.
 

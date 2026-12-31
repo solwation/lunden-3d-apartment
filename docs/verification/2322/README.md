@@ -10,9 +10,9 @@ Webbens ordinarie kameror visar det gröna bladtrycket i vardagsrummet vid kl. 1
 
 | Kamera | Vänster, överkant, bredd, höjd i originalpixlar | Webbens ungefärliga linjära luminans i #2322:s mätfält |
 |---|---:|---:|
-| [Vardagsrum kl. 14](web-living-room-day.png) | 576, 146, 187, 453 | 0,445 |
-| [Vardagsrum kl. 22](web-living-room-evening.png) | 576, 146, 187, 453 | 0,098 |
-| [Övre plan kl. 22](web-upper-floor-evening.png) | 403, 146, 245, 421 | 0,013 |
+| [Vardagsrum kl. 14](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/web-living-room-day.png) | 576, 146, 187, 453 | 0,445 |
+| [Vardagsrum kl. 22](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/web-living-room-evening.png) | 576, 146, 187, 453 | 0,098 |
+| [Övre plan kl. 22](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/web-upper-floor-evening.png) | 403, 146, 245, 421 | 0,013 |
 
 Mätfälten är de smala rutorna i `tools/unreal-engine/tests/furnishing-crops.json`. Bildutsnitten är större så att tyg, veck och fönster går att känna igen.
 
@@ -32,9 +32,9 @@ Bildparen visar webben till vänster och Windows-renderingen till höger. Kamero
 
 | Bildpar och tid | Luminans webb | Luminans Unreal | Unreal/webb | Medel-sRGB webb | Medel-sRGB Unreal |
 |---|---:|---:|---:|---|---|
-| [Vardagsrum, kl. 14](paired-living-room-day.png) | 0,4473 | 0,4135 | 0,924 | 169,5 / 168,0 / 145,9 | 169,1 / 168,4 / 148,2 |
-| [Vardagsrum, kl. 22](paired-living-room-evening.png) | 0,0988 | 0,0983 | 0,995 | 86,6 / 75,8 / 49,5 | 88,4 / 77,0 / 51,3 |
-| [Övre plan, kl. 22](paired-upper-floor-evening.png) | 0,0132 | 0,0116 | 0,879 | 37,2 / 20,5 / 24,8 | 36,9 / 21,2 / 24,8 |
+| [Vardagsrum, kl. 14](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/paired-living-room-day.png) | 0,4473 | 0,4135 | 0,924 | 169,5 / 168,0 / 145,9 | 169,1 / 168,4 / 148,2 |
+| [Vardagsrum, kl. 22](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/paired-living-room-evening.png) | 0,0988 | 0,0983 | 0,995 | 86,6 / 75,8 / 49,5 | 88,4 / 77,0 / 51,3 |
+| [Övre plan, kl. 22](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/paired-upper-floor-evening.png) | 0,0132 | 0,0116 | 0,879 | 37,2 / 20,5 / 24,8 | 36,9 / 21,2 / 24,8 |
 
 På vardagsrumsgardinen syns olivgröna blad på ljus botten. I sovrum 4 har det mörka trycket åter en lila ton. Kamerorna laddade alla 16 delnivåer i `L_Lunden`. Klockan 14 stod solen 56,387° över horisonten vid 8 lux och lamporna var släckta. Klockan 22 var solen nere och 37 lampor lyste. Kamerans exponeringskompensation var −1,965 respektive −2,463 EV enligt #2313. Den slutliga GPU-körningen gav tre bilder och noll commandletfel.
 
@@ -65,7 +65,7 @@ Pendellampans koppar och vitrinskåpets glas saknar avgränsade mätfält i dess
 
 Webbens tre främre spottar ritar var sitt 50 × 100 cm stort ljusfält över luckorna. De två LED-listerna i glasfacken använder samma 128 × 256 pixlar stora sRGB-mask på 56 × 63,4 cm. Exporten mäter de fyra hörnen på varje originalyta efter att möbeln har placerats, sparar dess linjära färg och behåller hela masken. Dessa ytor följer samma automatiska eller manuella lampa som punktljuset.
 
-![Samma kvällsbild av vitrinskåpet, vänster med enbart de fem bildfälten bortkopplade och höger med ordinarie ljus.](cabinet-web-spots.png)
+![Samma kvällsbild av vitrinskåpet, vänster med enbart de fem bildfälten bortkopplade och höger med ordinarie ljus.](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/cabinet-web-spots.png)
 
 Båda bilderna visar utsnittet x = 955, y = 173, bredd 260 och höjd 185 i den ordinarie vardagsrumskameran (1 440 × 810). Klockan är 22. Punktlampan, rummets övriga belysning och exponeringen är desamma. Luckans linjära medelluminans steg från 0,0960 till 0,1584 när bildfälten åter visades. Mitt i de tre främre käglorna steg den från 0,0596 / 0,0666 / 0,0457 till 0,2446 / 0,2607 / 0,2170. Fälten mättes i 6 × 10 pixlar runt (1010, 260), (1067, 244) och (1145, 221). Med släckta lampor klockan 14 gav de båda webbrenderingarna byteidentiska bilder.
 
@@ -79,8 +79,8 @@ Bildparen visar samma utsnitt som webbprovet ovan. Webben är till vänster och 
 
 | Bildpar och mätfält | Luminans webb | Luminans Unreal | Unreal/webb | Medel-sRGB webb | Medel-sRGB Unreal |
 |---|---:|---:|---:|---|---|
-| [Lucka kl. 14](paired-cabinet-day.png) | 0,0655 | 0,0661 | 1,009 | 106,7 / 61,6 / 19,7 | 107,6 / 61,6 / 19,3 |
-| [Lucka kl. 22](paired-cabinet-evening.png) | 0,1584 | 0,1565 | 0,988 | 149,4 / 98,7 / 42,6 | 152,8 / 96,7 / 40,3 |
+| [Lucka kl. 14](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/paired-cabinet-day.png) | 0,0655 | 0,0661 | 1,009 | 106,7 / 61,6 / 19,7 | 107,6 / 61,6 / 19,3 |
+| [Lucka kl. 22](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/paired-cabinet-evening.png) | 0,1584 | 0,1565 | 0,988 | 149,4 / 98,7 / 42,6 | 152,8 / 96,7 / 40,3 |
 | Vänster kägla kl. 22 | 0,2446 | 0,2353 | 0,962 | 176,1 / 125,4 / 69,0 | 172,7 / 123,2 / 71,2 |
 | Mittkägla kl. 22 | 0,2607 | 0,3157 | 1,211 | 184,1 / 125,8 / 64,8 | 194,0 / 142,1 / 78,8 |
 | Höger kägla kl. 22 | 0,2170 | 0,2248 | 1,036 | 167,4 / 118,5 / 62,7 | 170,0 / 120,3 / 68,7 |

@@ -15,6 +15,6 @@ Hemisfärkuben står för merparten av överljuset i provet. När dess intensite
 
 En oförändrad kontroll och båda återställda bilderna matchar originalet pixel för pixel. Windows avslutades med kod 0 och hela Content-hashlistan matchade före och efter.
 
-![Höljet på webben och i Unreal med separata ljusprov](comparison.png)
+![Höljet på webben och i Unreal med separata ljusprov](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2446/windows-remote-ambient/comparison.png)
 
-[Hel webbild](web-fruit-bowl.png) · [Hel Unreal-bild](unreal-fruit-bowl.png) · [Färgdata](measurements.json) · [Webbens mätmask](web-readback.json) · [Unreal-avläsning](native-readback.json).
+[Hel webbild](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2446/windows-remote-ambient/web-fruit-bowl.png) · [Hel Unreal-bild](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2446/windows-remote-ambient/unreal-fruit-bowl.png) · [Färgdata](measurements.json) · [Webbens mätmask](web-readback.json) · [Unreal-avläsning](native-readback.json).

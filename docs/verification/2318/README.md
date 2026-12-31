@@ -68,9 +68,9 @@ sky (no temporary light); START and the patio are the shared `views.json` camera
 
 | Web | Unreal |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start.jpg) |
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard.jpg) |
-| ![Web: patio](web-patio.jpg) | ![Unreal: patio](unreal-patio.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/unreal-start.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/unreal-courtyard.jpg) |
+| ![Web: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-patio.jpg) | ![Unreal: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/unreal-patio.jpg) |
 
 Hus L, the stair drum and Hus A now show red brick in half bond with light joints at the web's brick size, and the
 street in front of START is asphalt instead of white wall tiles. The courtyard's paths show the slab joints, the brick
@@ -103,7 +103,7 @@ The web capture at `659b1f93` shows the solid free-throw semicircle in front of 
 Desktop Ultra, 1440 × 810, clear, frozen at 14:00 on 21 June 2026. The camera is at START
 (web x 2.875, z −12, eye height 1.62 m), turned toward the court at yaw −113°, pitch −13°, vertical FOV 72°.
 
-![Free-throw semicircle on the asphalt in front of Hus L, seen from START in the web version](web-court-from-start.jpg)
+![Free-throw semicircle on the asphalt in front of Hus L, seen from START in the web version](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-court-from-start.jpg)
 
 The original 1440 × 810 Unreal courtyard PNG shows the same moiré as the JPEG. The tiled material had a fixed-width
 mortar transition in UV coordinates, so subpixel mortar lines repeatedly appeared and disappeared across a receding
@@ -146,9 +146,9 @@ levels composed in `L_Lunden`. They show the rebuilt filtered brick (`ff2d5f92`)
 
 | Web | Unreal, filtered mortar |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start-filtered.jpg) |
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard-filtered.jpg) |
-| ![Web: patio](web-patio.jpg) | ![Unreal: patio](unreal-patio-filtered.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/unreal-start-filtered.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/unreal-courtyard-filtered.jpg) |
+| ![Web: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/web-patio.jpg) | ![Unreal: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2318/unreal-patio-filtered.jpg) |
 
 Hus L's courtyard façade no longer shows the moiré arcs. Hus A, the stair drum and Hus L have red half-bond brick with
 light joints. The street in front of START is asphalt and shows the court lines.

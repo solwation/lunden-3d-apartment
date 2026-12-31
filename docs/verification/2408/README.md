@@ -52,8 +52,8 @@ Unreal: `tests/capture_vegetation.py` on `L_Lunden` in the warm checkout after t
 
 | Web | Unreal |
 |---|---|
-| ![Web: Höje å valley](web-river.jpg) | ![Unreal: Höje å valley](unreal-river.jpg) |
-| ![Web: Höje å from the cycle bridge](web-river-bridge.jpg) | ![Unreal: Höje å from the cycle bridge](unreal-river-bridge.jpg) |
+| ![Web: Höje å valley](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2408/web-river.jpg) | ![Unreal: Höje å valley](unreal-river.jpg) |
+| ![Web: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2408/web-river-bridge.jpg) | ![Unreal: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2408/unreal-river-bridge.jpg) |
 
 Mean colours and relative luminance of matching crops ([`crops.json`](crops.json), [`crop-stats.json`](crop-stats.json)):
 

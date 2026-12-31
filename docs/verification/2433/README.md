@@ -34,20 +34,20 @@ Webben är tagen vid 9bbdbabd (#2432). Webben ändras inte här: `litterRoads` �
 
 | 16 november kl. 14 | Webb | Unreal före | Unreal nu |
 | --- | --- | --- | --- |
-| Hus A | ![Webb](web-facade-a-day.jpg) | ![Före](../2432/unreal-facade-a-day.jpg) | ![Nu](unreal-facade-a-day.jpg) |
-| Hus B | ![Webb](web-facade-b-day.jpg) | ![Före](../2432/unreal-facade-b-day.jpg) | ![Nu](unreal-facade-b-day.jpg) |
+| Hus A | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/web-facade-a-day.jpg) | ![Före](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-a-day.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/unreal-facade-a-day.jpg) |
+| Hus B | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/web-facade-b-day.jpg) | ![Före](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2432/unreal-facade-b-day.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/unreal-facade-b-day.jpg) |
 
 Marken i förgrunden, i full upplösning:
 
-![Hus B: gruset, gräset och boulebanan](zoom-b-ground.jpg)
+![Hus B: gruset, gräset och boulebanan](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/zoom-b-ground.jpg)
 
-![Hus A: gräsmattan](zoom-a-lawn.jpg)
+![Hus A: gräsmattan](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/zoom-a-lawn.jpg)
 
 | Kontroll | Webb | Unreal nu |
 | --- | --- | --- |
-| Hus A, 21 juni kl. 14 | ![Webb](web-facade-a-june.jpg) | ![Nu](unreal-facade-a-june.jpg) |
-| Hus B, 21 juni kl. 14 | ![Webb](web-facade-b-june.jpg) | ![Nu](unreal-facade-b-june.jpg) |
-| Hus A, 16 januari kl. 14 | ![Webb](web-facade-a-january.jpg) | ![Nu](unreal-facade-a-january.jpg) |
+| Hus A, 21 juni kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/web-facade-a-june.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/unreal-facade-a-june.jpg) |
+| Hus B, 21 juni kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/web-facade-b-june.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/unreal-facade-b-june.jpg) |
+| Hus A, 16 januari kl. 14 | ![Webb](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/web-facade-a-january.jpg) | ![Nu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2433/unreal-facade-a-january.jpg) |
 
 ## Mätning
 

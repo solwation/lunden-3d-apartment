@@ -14,10 +14,14 @@ Rules (CLAUDE.md "Image retention", docs/development/verification.md "Image rete
   reports loose images that nothing references (`--loose`); deciding which of them are product or
   site references worth keeping is a manual review, so they are never pruned automatically.
 
+* Markdown links to a pruned image are pinned to the last pushed commit that has it (#3462), so the
+  READMEs keep showing their images. `--fix-links` does the same for images that are already gone.
+
 Usage:
   python3 tools/image_retention.py              # report counts/sizes and prunable candidates
   python3 tools/image_retention.py --loose      # also list unreferenced loose docs images
   python3 tools/image_retention.py --prune      # git rm the candidates (closed > --grace days)
+  python3 tools/image_retention.py --fix-links  # pin links to images an earlier commit removed
   python3 tools/image_retention.py --grace 0    # treat every closed issue as expired
 
 Issue states come from the REST API through `gh api`, which also works in cloud sessions (#3461).
@@ -33,6 +37,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote, unquote
 
 IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.mp4', '.webm')
 TEXT_EXT = ('.md', '.js', '.cjs', '.mjs', '.json', '.html', '.txt', '.yml', '.yaml', '.css', '.sh', '.py', '.csv')
@@ -42,6 +47,8 @@ NUMBER = re.compile(r'[0-9]+')
 DEFAULT_GRACE_DAYS = 30
 PAGE = 100
 PARALLEL = 4
+REPO = 'solwation/lunden-3d-apartment'
+LINK_DEST = re.compile(r'\]\(\s*(?:<([^<>\n]+)>|((?:[^()\s<>]|\([^()\s]*\))+))')
 
 
 def git_files(root):
@@ -127,6 +134,91 @@ def classify(files, referenced, closed, now, grace):
     return long_term, kept_evidence, loose, prunable
 
 
+def is_image_link(text, close):
+    """Whether the link text ending at the bracket `close` starts with `![`."""
+    depth = 0
+    for i in range(close, -1, -1):
+        depth += {']': 1, '[': -1}.get(text[i], 0)
+        if depth == 0:
+            return i > 0 and text[i - 1] == '!'
+    return False
+
+
+def pin_links(text, doc, present, revision):
+    """(new text, pinned targets, unresolved targets) for the image links in `doc` whose file is gone.
+
+    `present(path)` says whether a repository path still exists; `revision(path)` gives the commit
+    that last had it, or None.
+    """
+    out, at, pinned, unresolved = [], 0, [], []
+    for m in LINK_DEST.finditer(text):
+        group = 1 if m.group(1) is not None else 2
+        dest = unquote(re.split('[#?]', m.group(group))[0])
+        if not dest or re.match(r'[a-zA-Z][a-zA-Z0-9+.-]*:|/', dest):
+            continue
+        path = os.path.normpath(os.path.join(os.path.dirname(doc), dest)).replace(os.sep, '/')
+        if path.startswith('..') or present(path):
+            continue
+        sha = revision(path)
+        if not sha:
+            unresolved.append(path)
+            continue
+        if not is_image(path):
+            base = f'https://github.com/{REPO}/tree'
+        elif is_image_link(text, m.start()):
+            base = f'https://raw.githubusercontent.com/{REPO}'
+        else:
+            base = f'https://github.com/{REPO}/blob'
+        # an angle-bracket destination loses its brackets: the pinned URL has no spaces
+        start, end = (m.start(1) - 1, m.end(1) + 1) if group == 1 else m.span(2)
+        out += [text[at:start], f'{base}/{sha}/{quote(path)}']
+        at = end
+        pinned.append(path)
+    return ''.join(out) + text[at:], pinned, unresolved
+
+
+def pin_documents(root, files, revision):
+    """Pin the links in every tracked Markdown file; `files` are the paths that remain."""
+    remaining = set(files)
+    for p in files:
+        while (p := os.path.dirname(p)):
+            remaining.add(p)
+    pinned, unresolved = 0, []
+    for doc in (p for p in files if p.lower().endswith('.md') and not p.startswith('.orchestra/shared/')):
+        with open(Path(root, doc), encoding='utf-8', newline='') as f:
+            text = f.read()
+        # an untracked file or folder in the checkout still resolves for the reader
+        new, done, missing = pin_links(text, doc, lambda p: p in remaining or Path(root, p).exists(), revision)
+        unresolved += [(doc, p) for p in missing]
+        if done:
+            with open(Path(root, doc), 'w', encoding='utf-8', newline='') as f:
+                f.write(new)
+            subprocess.run(['git', 'add', '--', doc], cwd=root, check=True)
+            pinned += len(done)
+    return pinned, unresolved
+
+
+def published_commit(root):
+    """The newest commit of this checkout that is on origin/main, so its URLs load."""
+    return subprocess.run(['git', 'merge-base', 'HEAD', 'origin/main'], cwd=root, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def last_revisions(root):
+    """{removed path or folder: parent of the published commit that removed it}, newest removal first."""
+    log = subprocess.run(['git', '-c', 'core.quotepath=off', 'log', '--first-parent', '-m', '--no-renames',
+                          '--diff-filter=D', '--name-only', '--format=%x00%P', published_commit(root), '--', 'docs'],
+                         cwd=root, check=True, capture_output=True, text=True).stdout
+    result = {}
+    for entry in log.split('\0')[1:]:
+        parents, *paths = entry.splitlines()
+        for p in filter(None, paths):
+            while p:
+                result.setdefault(p, parents.split()[0])
+                p = os.path.dirname(p)
+    return result
+
+
 def total_size(root, paths):
     size = 0
     for p in paths:
@@ -147,9 +239,16 @@ def main(argv=None):
     ap.add_argument('--grace', type=int, default=DEFAULT_GRACE_DAYS, help='days after closing before pruning')
     ap.add_argument('--prune', action='store_true', help='git rm the prunable images')
     ap.add_argument('--loose', action='store_true', help='list unreferenced loose docs images for manual review')
+    ap.add_argument('--fix-links', action='store_true', help='pin Markdown links to images removed earlier, then stop')
     args = ap.parse_args(argv)
     root = os.path.abspath(args.root)
     files = git_files(root)
+    if args.fix_links:
+        pinned, unresolved = pin_documents(root, files, last_revisions(root).get)
+        print(f'pinned {pinned} links to removed files')
+        for doc, p in unresolved:
+            print('  not in the history:', doc, p)
+        return 0
     referenced = referenced_basenames(root, files)
     closed = closed_issues(root)
     print(f'closed issues read: {len(closed)}')
@@ -167,8 +266,14 @@ def main(argv=None):
         for p in unreferenced:
             print('  review', p)
     if args.prune and prunable:
+        sha = published_commit(root)
+        had = set(subprocess.run(['git', 'ls-tree', '-r', '-z', '--name-only', sha, '--', 'docs'], cwd=root, check=True,
+                                 capture_output=True).stdout.decode('utf-8', 'surrogateescape').split('\0'))
+        prunable = [p for p in prunable if p in had]  # an unpublished image has no URL to pin
         subprocess.run(['git', 'rm', '-q', '--'] + prunable, cwd=root, check=True)
-        print(f'removed {len(prunable)} files from the index; review `git status` and commit with the issue reference')
+        gone = set(prunable) | {os.path.dirname(p) for p in prunable}
+        pinned, _ = pin_documents(root, git_files(root), lambda p: sha if p in gone else None)
+        print(f'removed {len(prunable)} files from the index and pinned {pinned} links to {sha[:9]}; review `git status` and commit with the issue reference')
     return 0
 
 

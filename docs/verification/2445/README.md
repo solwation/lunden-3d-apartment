@@ -32,10 +32,10 @@ January).
 
 | View | Web | Unreal |
 |---|---|---|
-| Courtyard, 15 January | ![Web: courtyard, 15 January](../2317/web-january.jpg) | ![Unreal: courtyard, 15 January](unreal-courtyard-january.jpg) |
-| Courtyard, 21 June | ![Web: courtyard, 21 June](../2317/web-june.jpg) | ![Unreal: courtyard, 21 June](unreal-courtyard-june.jpg) |
-| Patio, 15 January | ![Web: patio, 15 January](web-patio-january.jpg) | ![Unreal: patio, 15 January](unreal-patio-january.jpg) |
-| Patio, 21 June | ![Web: patio, 21 June](web-patio-june.jpg) | ![Unreal: patio, 21 June](unreal-patio-june.jpg) |
+| Courtyard, 15 January | ![Web: courtyard, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/web-january.jpg) | ![Unreal: courtyard, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/unreal-courtyard-january.jpg) |
+| Courtyard, 21 June | ![Web: courtyard, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/web-june.jpg) | ![Unreal: courtyard, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/unreal-courtyard-june.jpg) |
+| Patio, 15 January | ![Web: patio, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/web-patio-january.jpg) | ![Unreal: patio, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/unreal-patio-january.jpg) |
+| Patio, 21 June | ![Web: patio, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/web-patio-june.jpg) | ![Unreal: patio, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/unreal-patio-june.jpg) |
 
 ## Not ported
 
@@ -44,7 +44,7 @@ January).
 ## Other visible differences in these pairs
 
 - The parasol stays open in January in Unreal; the web folds it outside April – September: #2403.
-- The patio hedge shows a repeating ring pattern close up ([crop](hedge-crop-january.jpg)): #2461 (new).
+- The patio hedge shows a repeating ring pattern close up ([crop](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2445/hedge-crop-january.jpg)): #2461 (new).
 - The kettle grill is matt grey instead of glossy black: #2462 (new).
 - The bare January trees cast no shadows on the lawn: #2444. Lawn and crowns lighter #2437; hedges cooler #2411;
   screen walls without the cream frame #2443; patio string lights at dusk #2409; brick #2427, #2428.

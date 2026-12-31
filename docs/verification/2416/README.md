@@ -43,9 +43,9 @@ crowns hide the far fences, which is why the courtyard June view looked right.
 
 | Web | Unreal before | Unreal now |
 |---|---|---|
-| ![Web: courtyard, 15 January](../2317/web-january.jpg) | ![Unreal before: courtyard, 15 January](../2317/unreal-january.jpg) | ![Unreal now: courtyard, 15 January](unreal-january.jpg) |
-| ![Web: courtyard, 21 June](../2317/web-june.jpg) | ![Unreal before: courtyard, 21 June](../2317/unreal-june.jpg) | ![Unreal now: courtyard, 21 June](unreal-june.jpg) |
-| ![Web: entrance A, 21 June](../2392/web-entrance-a.jpg) | ![Unreal before: entrance A](../2426/unreal-entrance-a.jpg) | ![Unreal now: entrance A](unreal-entrance-a.jpg) |
+| ![Web: courtyard, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/web-january.jpg) | ![Unreal before: courtyard, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/unreal-january.jpg) | ![Unreal now: courtyard, 15 January](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2416/unreal-january.jpg) |
+| ![Web: courtyard, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/web-june.jpg) | ![Unreal before: courtyard, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2317/unreal-june.jpg) | ![Unreal now: courtyard, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2416/unreal-june.jpg) |
+| ![Web: entrance A, 21 June](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-entrance-a.jpg) | ![Unreal before: entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2426/unreal-entrance-a.jpg) | ![Unreal now: entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2416/unreal-entrance-a.jpg) |
 
 ## Houses checked
 

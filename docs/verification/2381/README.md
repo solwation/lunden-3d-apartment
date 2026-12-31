@@ -26,5 +26,5 @@ The first native render with the generated stair light functions: the full frame
 (the four-frame gate was not run). The shaft wall and tread remain brighter than the web (#2369), and the Unreal
 light is neutral where the web's lamp light is warm.
 
-![Web stair at 22:00](web-stairs-evening.jpg)
-![Unreal stair at 22:00](unreal-stairs-evening.jpg)
+![Web stair at 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2381/web-stairs-evening.jpg)
+![Unreal stair at 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2381/unreal-stairs-evening.jpg)

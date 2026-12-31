@@ -39,15 +39,15 @@ matched, and all 259 authored files were verified read-only again before the PIE
 
 | View | Unchanged web reference | Saved Unreal frame |
 | --- | --- | --- |
-| Living room, day | [Web](../../2366/web-living-room-day.jpg) | ![Living room in daylight](raw/living-room-day-f192.png) |
-| Fruktskålen | [Web](../../2394/web/fruit-bowl.jpg) | ![Fruit bowl window comparison](raw/fruit-bowl-f192.png) |
-| Basketbollen | [Web](../../2394/web/basketball.jpg) | ![Basketball window comparison](raw/basketball-f192.png) |
+| Living room, day | [Web](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-living-room-day.jpg) | ![Living room in daylight](raw/living-room-day-f192.png) |
+| Fruktskålen | [Web](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2394/web/fruit-bowl.jpg) | ![Fruit bowl window comparison](raw/fruit-bowl-f192.png) |
+| Basketbollen | [Web](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2394/web/basketball.jpg) | ![Basketball window comparison](raw/basketball-f192.png) |
 | Palm | [Web](../direct-sun-parity/raw/web-patio-summer.jpg) | ![Palm and patio](raw/palm-day-f192.png) |
 | Hedge | [Web](../direct-sun-parity/raw/web-patio-lawn.jpg) | ![Hedge and lawn](raw/hedge-day-f192.png) |
 | Rail | [Web](../direct-sun-parity/raw/web-river-bridge.png) | ![Bridge railing](raw/bridge-ordinary-f192.png) |
-| Christmas patio | [Web](../../2386/web-patio-christmas.jpg) | ![Christmas patio](raw/patio-christmas-f192.png) |
-| START, rain | [Web](../../2366/web-start-overcast.jpg) | ![Rain at START](raw/start-overcast-f192.png) |
-| START, night | [Web](../../2366/web-start-night.jpg) | ![Night at START](raw/start-night-f192.png) |
+| Christmas patio | [Web](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/web-patio-christmas.jpg) | ![Christmas patio](raw/patio-christmas-f192.png) |
+| START, rain | [Web](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-start-overcast.jpg) | ![Rain at START](raw/start-overcast-f192.png) |
+| START, night | [Web](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2366/web-start-night.jpg) | ![Night at START](raw/start-night-f192.png) |
 
 ## Play In Editor
 

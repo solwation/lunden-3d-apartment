@@ -17,7 +17,7 @@ Source: export of 68becc86 + this issue's exporter change (98a0c0bf); Unreal 5.8
 
 ## Picture
 
-![L1007's north facade from outside: the front door (right) and both north windows above each other (left) opened through their interactables](unreal-open-door-and-window.png)
+![L1007's north facade from outside: the front door (right) and both north windows above each other (left) opened through their interactables](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2285/unreal-open-door-and-window.png)
 
 `tests/capture_interaction.py` (GPU, `-RenderOffScreen`, nothing saved): `Level_l1007_interaction` from 6.2 m north of
 the facade, with the front door `door_l0_x80_z0` set to its interactable's `OpenRotation` (yaw −90, swung out to the

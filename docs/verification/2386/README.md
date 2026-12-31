@@ -6,9 +6,9 @@ The fill is added outside the exposure and the sun inside it. At #2313's 8 lux, 
 the screen about 11 × weaker than one web unit of fill. On the 24 December patio wall the sun added about 0.03 to
 0.05 linear and the fill about 0.18, so sunlit and shaded brick differed by only 1.1–1.4 ×. The web shows about 2 ×.
 `r.Shadow.Virtual.Enable 0` in the capture scripts (cascaded shadow maps for one-shot captures) and the game's virtual
-shadow maps gave the same picture: [cascaded](probe-cascaded-shadows.jpg), [virtual](probe-virtual-shadows.jpg).
+shadow maps gave the same picture: [cascaded](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/probe-cascaded-shadows.jpg), [virtual](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/probe-virtual-shadows.jpg).
 The probe left Nanite on, which explains the white triangles in both. With the fill switched off, the sun's shadows
-are all there: [without the fill](probe-without-fill.jpg).
+are all there: [without the fill](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/probe-without-fill.jpg).
 
 **Fix (`build_lighting.py`).** `SUN_LUX` goes from 8 to 20, and the web's clear-day `ambient` and `hemi` in the fill are
 multiplied by `CLEAR_FILL` 0.75. `SKY_LUMINANCE` and `SKY_OVERCAST` are divided by the same 2.5, so the sky keeps its level.
@@ -34,9 +34,9 @@ change, and the change leaves them essentially where they were. `sync-import.ps1
 
 | | Before | After | Web |
 |---|---|---|---|
-| Patio, 24 December | ![](before-unreal-patio-christmas.jpg) | ![](unreal-patio-christmas.jpg) | ![](web-patio-christmas.jpg) |
-| Patio, 21 June | | ![](unreal-patio-summer.jpg) | ![](web-patio-summer.jpg) |
-| START, 21 June | ![](before-unreal-start-day.jpg) | ![](unreal-start-day.jpg) | ![](web-start-day.jpg) |
+| Patio, 24 December | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/before-unreal-patio-christmas.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/unreal-patio-christmas.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/web-patio-christmas.jpg) |
+| Patio, 21 June | | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/unreal-patio-summer.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/web-patio-summer.jpg) |
+| START, 21 June | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/before-unreal-start-day.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/unreal-start-day.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2386/web-start-day.jpg) |
 
 The before pictures come from export 885d9c27. The after pictures come from 6cd49a48, whose winter trees cast bare
 branches, as on the web.

@@ -4,11 +4,11 @@ The existing normalized UV0 now samples the actual source colour canvas (includi
 
 Root viewed both full Native images and both source references: cream framing and standing boards are visible at courtyard and patio distances, without the former stipple. This accepts the frame/board requirement of #2443.
 
-![Courtyard result](unreal-courtyard-january.png)
+![Courtyard result](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2443/source-canvas/unreal-courtyard-january.png)
 
-![Patio result](unreal-patio-christmas.png)
+![Patio result](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2443/source-canvas/unreal-patio-christmas.png)
 
-[Courtyard source reference](web-screenwall-courtyard.jpg) · [Patio source reference](web-screenwall-patio.jpg)
+[Courtyard source reference](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2443/source-canvas/web-screenwall-courtyard.jpg) · [Patio source reference](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2443/source-canvas/web-screenwall-patio.jpg)
 
 Verification: the actual source-canvas baker/repeat check passed; all-10 material coverage passed. The corrected normal two-entry ScreenWall build/check passed, followed by a separate normal Facade NullRHI build/check. One fresh rendered process then loaded L_Lunden once and captured these two views plus the #2421 night view: Native/runner/tool0,274.3s, no material/facade builders or saves (raster fallback warmup was in memory). All250 authored assets remained readonly/exact during capture,5231 Generated/12 Import/688 dependencies were exact, and runtime/actor state was restored. See [revision-bound readbacks and actual outcomes](result.json).
 

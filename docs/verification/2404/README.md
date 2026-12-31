@@ -12,9 +12,9 @@ One canonical crop browser batch measured all six pairs. Apartment frame Y ratio
 
 | View | Web | Native |
 | --- | --- | --- |
-| Garage day | ![](web-parked-garage-day.jpg) | ![](unreal-parked-garage-day.png) |
-| Garage evening22 | ![](web-parked-garage-night.jpg) | ![](unreal-parked-garage-night.png) |
-| Stairs | ![](web-stairs-evening.jpg) | ![](unreal-stairs-evening.png) |
-| Living room day | ![](web-living-room-day.jpg) | ![](unreal-living-room-day.png) |
-| Living room evening | ![](web-living-room-evening.jpg) | ![](unreal-living-room-evening.png) |
-| Upper floor | ![](web-upper-floor-evening.jpg) | ![](unreal-upper-floor-evening.png) |
+| Garage day | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/web-parked-garage-day.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/unreal-parked-garage-day.png) |
+| Garage evening22 | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/web-parked-garage-night.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/unreal-parked-garage-night.png) |
+| Stairs | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/web-stairs-evening.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/unreal-stairs-evening.png) |
+| Living room day | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/web-living-room-day.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/unreal-living-room-day.png) |
+| Living room evening | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/web-living-room-evening.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/unreal-living-room-evening.png) |
+| Upper floor | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/web-upper-floor-evening.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2404/unreal-upper-floor-evening.png) |

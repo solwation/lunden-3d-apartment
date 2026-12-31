@@ -5,7 +5,7 @@ i Hus L och skylten HYRFÖRRÅD i garaget. Bilderna visar mittenhalvan av varje 
 
 ## Kl. 14: webben till vänster, Windows UE 5.8.4 till höger
 
-![Skyltarna kl. 14, webben till vänster och Windows till höger](skyltar-dag.jpg)
+![Skyltarna kl. 14, webben till vänster och Windows till höger](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2435/skyltar-dag.jpg)
 
 Skyltplattan har nu webbens ljushet: sRGB (246, 246, 242) i Windows mot (246, 247, 242) på webben (Hus A, plattans
 övre kant). Hus A/B/C:s dörrblad är också obelysta på webben och har nu samma färg, (132, 101, 62) mot (132, 100, 62).
@@ -13,14 +13,14 @@ Garageskylten är blå och läsbar som på webben, (129, 164, 202) mot (116, 157
 
 ## Kl. 22: webben till vänster, Windows till höger
 
-![Skyltarna kl. 22, webben till vänster och Windows till höger](skyltar-kvall.jpg)
+![Skyltarna kl. 22, webben till vänster och Windows till höger](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2435/skyltar-kvall.jpg)
 
 Plattan (231, 230, 224) och väggen (233, 233, 227) i Hus A ligger inom ett par steg från webbens (232, 233, 228) och
 (234, 235, 230). Skylten blir inte längre mörk på kvällen.
 
 ## Kl. 22 i Windows: ström på till vänster, strömavbrott till höger
 
-![Skyltarna kl. 22 i Windows med och utan ström](skyltar-stromavbrott.jpg)
+![Skyltarna kl. 22 i Windows med och utan ström](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2435/skyltar-stromavbrott.jpg)
 
 Som på webben dämpas Hus A/B/C:s skyltar och dörrblad till nödljuset (`POWER.emergency` 0,1) vid strömavbrott, plattan
 går från 231 till 60. Hus L:s skyltar behåller sitt ljus (webbens `core.js` dämpar dem inte). Garagets skyltar faller

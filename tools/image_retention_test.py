@@ -75,5 +75,30 @@ class ClosedIssues(unittest.TestCase):
             m.closed_issues('.', fetch)
 
 
+class PinLinks(unittest.TestCase):
+    RAW = 'https://raw.githubusercontent.com/solwation/lunden-3d-apartment/abc/docs/verification/'
+    BLOB = 'https://github.com/solwation/lunden-3d-apartment/blob/abc/docs/verification/'
+    GONE = {'docs/verification/1/a.png', 'docs/verification/1/å b.png', 'docs/verification/2/c.jpg', 'docs/verification/1/before'}
+
+    def pin(self, text):
+        return m.pin_links(text, 'docs/verification/1/README.md', lambda p: p.endswith(('kept.png', '.md')),
+                           lambda p: 'abc' if p in self.GONE else None)
+
+    def test_images_links_and_other_folders(self):
+        text = 'x ![a [1]](a.png "t") [a](../2/c.jpg)\n![b](<å b.png>) [f](before/) ![k](kept.png) [d](README.md#x) [w](https://e.se/a.png) [h](#a)\n'
+        new, pinned, unresolved = self.pin(text)
+        self.assertEqual(new, f'x ![a [1]]({self.RAW}1/a.png "t") [a]({self.BLOB}2/c.jpg)\n'
+                              f'![b]({self.RAW}1/%C3%A5%20b.png) '
+                              '[f](https://github.com/solwation/lunden-3d-apartment/tree/abc/docs/verification/1/before)'
+                              ' ![k](kept.png) [d](README.md#x) [w](https://e.se/a.png) [h](#a)\n')
+        self.assertEqual((len(pinned), unresolved), (4, []))
+
+    def test_a_linked_image_pins_both_targets(self):
+        self.assertEqual(self.pin('[![a](a.png)](a.png)')[0], f'[![a]({self.RAW}1/a.png)]({self.BLOB}1/a.png)')
+
+    def test_an_unknown_file_is_reported_and_left(self):
+        self.assertEqual(self.pin('![z](z.png)'), ('![z](z.png)', [], ['docs/verification/1/z.png']))
+
+
 if __name__ == '__main__':
     unittest.main()

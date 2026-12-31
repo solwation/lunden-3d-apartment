@@ -51,8 +51,8 @@ Specular and the Metallic wiring. The sun's glint on the ripples is not carried 
 
 | | |
 |---|---|
-| ![Höje å valley: web, before, after](river.jpg) | ![From the cycle bridge: web, before, after](river-bridge.jpg) |
-| ![The river in the valley view, enlarged](river-water-zoom.jpg) | ![The water below the bridge, enlarged](river-bridge-water-zoom.jpg) |
+| ![Höje å valley: web, before, after](river.jpg) | ![From the cycle bridge: web, before, after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2410/river-bridge.jpg) |
+| ![The river in the valley view, enlarged](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2410/river-water-zoom.jpg) | ![The water below the bridge, enlarged](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2410/river-bridge-water-zoom.jpg) |
 
 ## Grass: Unreal's sky reflection (#2424)
 
@@ -67,7 +67,7 @@ Specular and the Metallic wiring. The sun's glint on the ripples is not carried 
 Every lawn crop is within the 0.8–1.25 luminance band; two are just under 0.8 in saturation, and blue is high
 everywhere. `M_LundenGrass` already has the web's values (roughness 1, metallic 0, the engine's default specular, F0 0.04
 as on the web): what differs is the reflected sky, which the web never has. Removing the grass's reflection in a test
-brings every sunlit crop within ±10 % per channel ([test picture](lawn-specular-test.jpg)). That is #2424's rule in the
+brings every sunlit crop within ±10 % per channel ([test picture](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2410/lawn-specular-test.jpg)). That is #2424's rule in the
 light chain (`build_lighting.py`/`BP_LundenSky`, Lighting locks held for #2394), not a per-material switch, so the grass
 is left unchanged here; #2424 has these crops to measure again.
 

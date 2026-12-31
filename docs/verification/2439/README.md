@@ -22,9 +22,9 @@ blend weight; zero-flash effective fill remains unchanged.
   [matching cameras, component values and complete restoration](capture.json).
   Root viewed both original640×360 images; the flash is plainly visible.
 
-![Storm with no active flash](unreal-patio-storm-no-flash.png)
+![Storm with no active flash](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2439/unreal-patio-storm-no-flash.png)
 
-![Same storm at flash peak](unreal-patio-storm-flash-peak.png)
+![Same storm at flash peak](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2439/unreal-patio-storm-flash-peak.png)
 
 At Flash0→0.675 the actual SkyLight intensity changes1.40→3.38,
 Ambient effective intensity×weight0.021835→0.813901, and the actual MPC agrees.

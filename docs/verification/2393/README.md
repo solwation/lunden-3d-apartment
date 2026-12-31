@@ -80,14 +80,14 @@ The remaining distant difference is [#2428](https://github.com/solwation/lunden-
 
 | | |
 |---|---|
-| Entrance A, close crops: web, Unreal before, Unreal after | ![Close crops at Hus A's entrance](crops-entrance-a.jpg) |
-| Courtyard, Hus A's façade: web, before, after (no moiré) | ![Hus A's courtyard façade](crops-husA.jpg) |
-| Courtyard, Hus L's façade at a distance: web, before, after (no moiré) | ![Hus L's courtyard façade](crops-courtyard.jpg) |
+| Entrance A, close crops: web, Unreal before, Unreal after | ![Close crops at Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/crops-entrance-a.jpg) |
+| Courtyard, Hus A's façade: web, before, after (no moiré) | ![Hus A's courtyard façade](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/crops-husA.jpg) |
+| Courtyard, Hus L's façade at a distance: web, before, after (no moiré) | ![Hus L's courtyard façade](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/crops-courtyard.jpg) |
 
 | Web | Unreal after |
 |---|---|
-| ![Web: Hus A's entrance](web-entrance-a.jpg) | ![Unreal: Hus A's entrance](unreal-entrance-a.jpg) |
-| ![Web: courtyard from the ramp landing](web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](unreal-courtyard.jpg) |
+| ![Web: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/web-entrance-a.jpg) | ![Unreal: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/unreal-entrance-a.jpg) |
+| ![Web: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2393/unreal-courtyard.jpg) |
 
 The full "before" captures (main at `af0aa505`, measured in the table above) were removed when the issue closed; they
 remain at [`690250f7`](https://github.com/solwation/lunden-3d-apartment/tree/690250f7/docs/verification/2393/before).

@@ -8,19 +8,19 @@ Bilderna kommer från spelvyn i Windows PIE på `L_Lunden`, Unreal Engine 5.8.4 
 
 Hus A, B och C visas uppifrån och ned. Vänster bild visar dörren stängd och höger bild visar samma dörr efter ett tryck på E. Kameran står kvar på samma plats. I alla tre trapphusen syns både dörrbladets insida och utrymmet bakom öppningen.
 
-![Tre bildpar från Unreal. Lägenhetsdörren öppnas i Hus A, Hus B och Hus C.](trapphus.jpg)
+![Tre bildpar från Unreal. Lägenhetsdörren öppnas i Hus A, Hus B och Hus C.](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/trapphus.jpg)
 
 ## Garage
 
 Uppifrån visas en ståldörr, en förrådsbur och en glasad parkdörr. Även här är dörren stängd till vänster och öppen till höger. Ståldörren lämnar fri sikt mot garaget och parkdörrens ram och glas svänger tillsammans. Förrådsbladet rör sig men dess nät ser ut som en tät vit skiva i Unreal. [Materialuppföljning #2399](https://github.com/solwation/lunden-3d-apartment/issues/2399)
 
-![Tre bildpar från Unreal. Ståldörren, förrådsburen och den glasade parkdörren fotograferade från samma sida före och efter öppning.](garagedorrar.jpg)
+![Tre bildpar från Unreal. Ståldörren, förrådsburen och den glasade parkdörren fotograferade från samma sida före och efter öppning.](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/garagedorrar.jpg)
 
 ## Garageportens knappar
 
 Övre raden visar den gula uteknappen på sin stolpe och porten öppen efter knapptrycket. Nedre raden visar inneknappen på väggen och porten stängd efter nästa knapptryck. Båda knapptrycken kom via spelarens vanliga E-inmatning. Portvyerna är fotograferade från respektive knapps sida efter portens nio sekunders rörelse.
 
-![Uteknapp och öppen port ovanför inneknapp och stängd port, fotograferat i Unreal.](portknappar.jpg)
+![Uteknapp och öppen port ovanför inneknapp och stängd port, fotograferat i Unreal.](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/portknappar.jpg)
 
 ## Samma kamera i webben och Unreal
 
@@ -32,7 +32,7 @@ Nedre bildparet visar den öppna lägenhetsdörren A1004 i Hus A. I samma 48 × 
 
 Väggskylten till vänster om öppningen bär den blå texten A1004 på webben. I Unreal syns bara den ljusa skyltytan. En stråle genom skyltens text träffar skyltgeometrin cirka 4 mm framför väggen i GLB-filen. Skylten har UV-koordinater men materialet `bas_ffffff_r100_m0_tex` saknar `baseColorTexture`. Webbspelet använder en skyltatlas på denna yta. [Webbens skyltmaterial](https://github.com/solwation/lunden-3d-apartment/blob/554cd47e6200dbb4c03cea53a8521f52014e7745/src/corehouse.js#L273)
 
-![Detaljer från samma kamera. Webben till vänster och Unreal till höger. Överst stängd förrådsbur, nederst öppen dörr A1004 med väggskylt och nisch.](webb-och-unreal.jpg)
+![Detaljer från samma kamera. Webben till vänster och Unreal till höger. Överst stängd förrådsbur, nederst öppen dörr A1004 med väggskylt och nisch.](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/webb-och-unreal.jpg)
 
 ## Så verifierades bilderna
 
@@ -118,14 +118,14 @@ bevisar dörrfunktionen; de är ingen ny Windows-, färgkalibrerings- eller rele
 
 | Dörrgrupp | Stängd | Öppen efter E |
 | --- | --- | --- |
-| Hus A | ![Hus A stängd](linux/hus-a-closed.png) | ![Hus A öppen](linux/hus-a-open.png) |
-| Hus B | ![Hus B stängd](linux/hus-b-closed.png) | ![Hus B öppen](linux/hus-b-open.png) |
-| Hus C | ![Hus C stängd](linux/hus-c-closed.png) | ![Hus C öppen](linux/hus-c-open.png) |
-| Ståldörr | ![Ståldörr stängd](linux/steel-closed.png) | ![Ståldörr öppen](linux/steel-open.png) |
-| Förråd | ![Förråd stängt](linux/cage-closed.png) | ![Förråd öppet](linux/cage-open.png) |
-| Parkdörr | ![Parkdörr stängd](linux/park-closed.png) | ![Parkdörr öppen](linux/park-open.png) |
+| Hus A | ![Hus A stängd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/hus-a-closed.png) | ![Hus A öppen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/hus-a-open.png) |
+| Hus B | ![Hus B stängd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/hus-b-closed.png) | ![Hus B öppen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/hus-b-open.png) |
+| Hus C | ![Hus C stängd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/hus-c-closed.png) | ![Hus C öppen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/hus-c-open.png) |
+| Ståldörr | ![Ståldörr stängd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/steel-closed.png) | ![Ståldörr öppen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/steel-open.png) |
+| Förråd | ![Förråd stängt](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/cage-closed.png) | ![Förråd öppet](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/cage-open.png) |
+| Parkdörr | ![Parkdörr stängd](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/park-closed.png) | ![Parkdörr öppen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/park-open.png) |
 
 | Garageknapp | Port efter E |
 | --- | --- |
-| ![Gul uteknapp](linux/outside-button.png) | ![Öppen port från utsidan](linux/outside-gate.png) |
-| ![Gul inneknapp](linux/inside-button.png) | ![Stängd port från insidan](linux/inside-gate.png) |
+| ![Gul uteknapp](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/outside-button.png) | ![Öppen port från utsidan](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/outside-gate.png) |
+| ![Gul inneknapp](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/inside-button.png) | ![Stängd port från insidan](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2328/linux/inside-gate.png) |

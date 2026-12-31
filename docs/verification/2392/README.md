@@ -31,10 +31,10 @@ on every `pavingTexture` material (no map, colour linear 0.2).
 
 | Web | Unreal |
 |---|---|
-| ![Web: Hus A's entrance](web-entrance-a.jpg) | ![Unreal: Hus A's entrance](unreal-entrance-a.jpg) |
-| ![Web: reference on the paving](web-entrance-a-grey-reference.jpg) | ![Unreal: reference on the paving](unreal-entrance-a-grey-reference.jpg) |
-| ![Web: patio, looking south](web-patio-lawn.jpg) | ![Unreal: patio, looking south](unreal-patio-lawn.jpg) |
-| ![Web: reference on the paving](web-patio-lawn-grey-reference.jpg) | ![Unreal: reference on the paving](unreal-patio-lawn-grey-reference.jpg) |
+| ![Web: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-entrance-a.jpg) | ![Unreal: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-entrance-a.jpg) |
+| ![Web: reference on the paving](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-entrance-a-grey-reference.jpg) | ![Unreal: reference on the paving](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-entrance-a-grey-reference.jpg) |
+| ![Web: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-patio-lawn.jpg) | ![Unreal: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-patio-lawn.jpg) |
+| ![Web: reference on the paving](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-patio-lawn-grey-reference.jpg) | ![Unreal: reference on the paving](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-patio-lawn-grey-reference.jpg) |
 
 The crops are in [`crops.json`](crops.json): two on the courtyard walk at entrance A, the far courtyard walk along Hus
 A in the patio view, and Hus L's terrace paving at the bottom right of the patio view. `tests/crop-stats.cjs` measured
@@ -68,7 +68,7 @@ crop and tone-maps back ([`normalise-result.txt`](normalise-result.txt)):
 | collision actors' `cast_shadow` off | unchanged | unchanged |
 | the sun's `cast_shadows` off | 237, 231, 219 (×1.04) | 238, 231, 220 (×1.07) |
 
-![Unreal: the sun's shadows off](unreal-entrance-a-no-sun-shadow.jpg)
+![Unreal: the sun's shadows off](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-entrance-a-no-sun-shadow.jpg)
 
 Without sun shadows the walk is the web's cream. The sun direction is the same in both engines: Unreal's sun travels
 along (−0.329, −0.445, −0.833), which is the web's `toSun` (0.329, 0.833, 0.445) through `webToUnreal`. Rays from the

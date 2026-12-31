@@ -30,9 +30,9 @@ Original-only Unreal change; no downstream/web transfer applies. The player chan
 
 | View | Web | Native |
 | --- | --- | --- |
-| Facade B | ![Web facade](web-facade-b-day.jpg) | ![Native facade](unreal-facade-b-day.png) |
-| Zenith | ![Web zenith](web-facade-b-zenith-day.jpg) | ![Native zenith](unreal-facade-b-zenith-day.png) |
-| Stairs | ![Web stairs](web-stairs-evening.jpg) | ![Native stairs](unreal-stairs-evening.png) |
-| Living room, day | ![Web living room day](web-living-room-day.jpg) | ![Native living room day](unreal-living-room-day.png) |
-| Living room, evening | ![Web living room evening](web-living-room-evening.jpg) | ![Native living room evening](unreal-living-room-evening.png) |
-| Upper floor | ![Web upper floor](web-upper-floor-evening.jpg) | ![Native upper floor](unreal-upper-floor-evening.png) |
+| Facade B | ![Web facade](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/web-facade-b-day.jpg) | ![Native facade](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/unreal-facade-b-day.png) |
+| Zenith | ![Web zenith](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/web-facade-b-zenith-day.jpg) | ![Native zenith](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/unreal-facade-b-zenith-day.png) |
+| Stairs | ![Web stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/web-stairs-evening.jpg) | ![Native stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/unreal-stairs-evening.png) |
+| Living room, day | ![Web living room day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/web-living-room-day.jpg) | ![Native living room day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/unreal-living-room-day.png) |
+| Living room, evening | ![Web living room evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/web-living-room-evening.jpg) | ![Native living room evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/unreal-living-room-evening.png) |
+| Upper floor | ![Web upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/web-upper-floor-evening.jpg) | ![Native upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2434/unreal-upper-floor-evening.png) |

@@ -18,7 +18,7 @@ All four reviewed cartridges have readable scores. Unknown digests and browsers 
 have no score reader. The manifest test passed against all four selectable titles after #2238 landed in `7e4a0b10`.
 It booted each actual ROM and checked the reader selected from its bytes. The
 [existing four-title browser run](../2238/result.json) also recorded 319, 798, 476 and 479
-emulated frames respectively, with rendered output and no page errors. The [source notes](../../development/storage.md#nes-score-sources-2239)
+emulated frames respectively, with rendered output and no page errors. The [source notes](https://github.com/solwation/lunden-3d-apartment/blob/be1e8fb3990f4f2d6ebfeccd4ce95688fd59cb5f/docs/development/storage.md#nes-score-sources-2239)
 identify the ROM revisions and RAM fields.
 
 The 27 native and Worker checks passed with
@@ -40,7 +40,7 @@ with one point and identified the result as client-reported. A fresh browser con
 separate identity then received the same score on a new GET, without marking Linnea's row as its
 own. The run reported no page errors and used 1,845 MiB peak memory.
 
-![Linnea earned one point in Fånga ljuset on the computer](fanga-ljuset-topplista.jpg)
+![Linnea earned one point in Fånga ljuset on the computer](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/413c720eaaea1b7fa72456fa2a9a06068f8ac433/docs/verification/2239/fanga-ljuset-topplista.jpg)
 
 Run an isolated static server and `node cloudflare/dev.mjs PORT` and then
 `tools/browsertest.sh node tools/nesleader2239browser.cjs GAME FRESH_LOCAL_WORKER OUT`.

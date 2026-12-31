@@ -6,12 +6,12 @@ The real Linux Shipping cook completed **5807 packages and 6496 shader jobs**;
 UAT and its outer command returned **0**. The same archived runtime then rendered
 the packaged START scene and welcome UI in an actual **640×360** own-process
 window in v3, accepted `WM_DELETE_WINDOW` and exited **0**; its outer smoke also
-returned **0**. See [raw v3 image](packaged-client-v3.png),
+returned **0**. See [raw v3 image](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2422/packaged-client-v3.png),
 [unaltered smoke outcome](packaged-client-v3-outcome.json),
 [preseeded normal user profile](packaged-client-v3-preseed-profile.json) and
 [source/observation proof](packaged-client-v3-review.json).
 
-![Actual packaged Linux Shipping client, 640×360](packaged-client-v3.png)
+![Actual packaged Linux Shipping client, 640×360](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2422/packaged-client-v3.png)
 
 V1 and v2 actually opened **2560×1440** despite `-ResX=640 -ResY=360`.
 Adding `-nohighdpi` in v2 did not reduce it, so the former DPI explanation is

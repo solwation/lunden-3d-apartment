@@ -44,11 +44,11 @@ ambient activation, canonical 20-part run, cook or new shipping package was perf
 
 ## Result images
 
-![House A, dusk](unreal-facade-a-dusk.png)
+![House A, dusk](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2453/basic-unlit/unreal-facade-a-dusk.png)
 
-![House L portico, dusk; the lamp discs are now bright](unreal-portik-l-dusk.png)
+![House L portico, dusk; the lamp discs are now bright](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2453/basic-unlit/unreal-portik-l-dusk.png)
 
-![Original patio fixture after the Basic correction](unreal-patio-baseline.png)
+![Original patio fixture after the Basic correction](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2453/basic-unlit/unreal-patio-baseline.png)
 
 These images establish the Basic material correction, not equal rendering across
 engines. Whole-frame remaining differences are recorded in `target-coverage-2453.json`.

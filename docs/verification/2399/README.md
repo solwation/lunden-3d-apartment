@@ -41,7 +41,7 @@ The closed leaf of hyrförråd 1 (`door_garage_cage_xm1063_z320`) from the aisle
 
 | Web | Unreal |
 |---|---|
-| ![Web: closed storage cage door](web-garage-cage.jpg) | ![Unreal: closed storage cage door](unreal-garage-cage.jpg) |
+| ![Web: closed storage cage door](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2399/web-garage-cage.jpg) | ![Unreal: closed storage cage door](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2399/unreal-garage-cage.jpg) |
 
 The leaf is a grid with the cage interior visible between the wires, where #2328's picture showed a solid white slab.
 In the leaf's rectangle (x 0.40–0.59, y 0.20–0.60 of the frame), the share of pixels darker than halfway between the

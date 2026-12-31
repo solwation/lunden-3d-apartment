@@ -43,8 +43,8 @@ Original-only Unreal work; no public downstream/web port applies. Root owns fina
 
 | View | Web | Native |
 | --- | --- | --- |
-| Patio dusk | ![Web patio](web-patio-parasol-dusk.jpg) | ![Native patio](unreal-patio-parasol-dusk.png) |
-| Stairs | ![Web stairs](web-stairs-evening.jpg) | ![Native stairs](unreal-stairs-evening.png) |
-| Living room, day | ![Web living room day](web-living-room-day.jpg) | ![Native living room day](unreal-living-room-day.png) |
-| Living room, evening | ![Web living room evening](web-living-room-evening.jpg) | ![Native living room evening](unreal-living-room-evening.png) |
-| Upper floor | ![Web upper floor](web-upper-floor-evening.jpg) | ![Native upper floor](unreal-upper-floor-evening.png) |
+| Patio dusk | ![Web patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/web-patio-parasol-dusk.jpg) | ![Native patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/unreal-patio-parasol-dusk.png) |
+| Stairs | ![Web stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/web-stairs-evening.jpg) | ![Native stairs](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/unreal-stairs-evening.png) |
+| Living room, day | ![Web living room day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/web-living-room-day.jpg) | ![Native living room day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/unreal-living-room-day.png) |
+| Living room, evening | ![Web living room evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/web-living-room-evening.jpg) | ![Native living room evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/unreal-living-room-evening.png) |
+| Upper floor | ![Web upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/web-upper-floor-evening.jpg) | ![Native upper floor](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2409/unreal-upper-floor-evening.png) |

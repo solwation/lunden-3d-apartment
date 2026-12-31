@@ -32,8 +32,8 @@ Unreal drew plain lawn there.
 
 | | |
 |---|---|
-| ![Höje å valley: web, Unreal before, Unreal after](river.jpg) | ![The far slope, enlarged](river-slope-zoom.jpg) |
-| ![From the cycle bridge: the banks take the mud tone too](river-bridge.jpg) | ![Courtyard before and after: the lawn unchanged](courtyard.jpg) |
+| ![Höje å valley: web, Unreal before, Unreal after](river.jpg) | ![The far slope, enlarged](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2441/river-slope-zoom.jpg) |
+| ![From the cycle bridge: the banks take the mud tone too](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2441/river-bridge.jpg) | ![Courtyard before and after: the lawn unchanged](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2441/courtyard.jpg) |
 
 ## Crops
 

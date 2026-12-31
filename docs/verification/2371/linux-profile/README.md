@@ -26,9 +26,9 @@ The old reported rain value 1.43 is not reproduced. These are decoded display-im
 
 | Web original | Native original |
 |---|---|
-|![Clear web](web-start-day.jpg)|![Clear native](unreal-start-day.png)|
-|![Rain web](web-start-overcast.jpg)|![Rain native](unreal-start-overcast.png)|
-|![Night web](web-start-night.jpg)|![Night native](unreal-start-night.png)|
+|![Clear web](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2371/linux-profile/web-start-day.jpg)|![Clear native](unreal-start-day.png)|
+|![Rain web](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2371/linux-profile/web-start-overcast.jpg)|![Rain native](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2371/linux-profile/unreal-start-overcast.png)|
+|![Night web](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2371/linux-profile/web-start-night.jpg)|![Night native](unreal-start-night.png)|
 
 ## Wind and saved production bindings
 

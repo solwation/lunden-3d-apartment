@@ -28,7 +28,7 @@ warning comes from `Generated/FacadeLighting/BP_LundenFacade`: "GetScalarParamet
 is not connected" (the facade, not this issue).
 
 The tree crown behind the house to the left of START was solid dark grey in #2326's picture
-([before](../2326/unreal-start-day-crown.jpg)). The same `capture_lighting.py` `start-day` shot after the rebuild shows
-green leaves, as on the web ([web](../2326/web-start-day-crown.jpg)):
+([before](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2326/unreal-start-day-crown.jpg)). The same `capture_lighting.py` `start-day` shot after the rebuild shows
+green leaves, as on the web ([web](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2326/web-start-day-crown.jpg)):
 
-![START 14:00, the crown left of the drum, Unreal after the rebuild (4x crop)](unreal-start-day-crown-after.jpg)
+![START 14:00, the crown left of the drum, Unreal after the rebuild (4x crop)](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2383/unreal-start-day-crown-after.jpg)

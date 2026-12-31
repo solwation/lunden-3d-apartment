@@ -29,9 +29,9 @@ De tre spotcentrum har luminanskrav, inte ett nytt eller efterhandsändrat kulö
 
 | Vy | Webb | Unreal |
 |---|---|---|
-| Vardagsrum14 | ![Webb dag](web-living-room-day.jpg) | ![Unreal dag](unreal-living-room-day.png) |
-| Vardagsrum22 | ![Webb kväll, stabil ljuspool](web-living-room-evening.jpg) | ![Unreal kväll](unreal-living-room-evening.png) |
-| Övre plan22 | ![Webb övre](web-upper-floor-evening.jpg) | ![Unreal övre](unreal-upper-floor-evening.png) |
+| Vardagsrum14 | ![Webb dag](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/linux-final/web-living-room-day.jpg) | ![Unreal dag](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/linux-final/unreal-living-room-day.png) |
+| Vardagsrum22 | ![Webb kväll, stabil ljuspool](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/linux-final/web-living-room-evening.jpg) | ![Unreal kväll](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/linux-final/unreal-living-room-evening.png) |
+| Övre plan22 | ![Webb övre](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/linux-final/web-upper-floor-evening.jpg) | ![Unreal övre](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2322/linux-final/unreal-upper-floor-evening.png) |
 
 Bilderna är råa,640×360, utan omskalning/retusch/omkodning. PNG-skrivaren kan lämna utfyllnad efter IEND; råbytes och SHA bevaras. Kameror, materialreadbacks och verklig runtime finns i `capture.json` och de tre `*-materials.json`.
 

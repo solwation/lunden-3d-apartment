@@ -4,7 +4,7 @@ Bilderna visar en lokal förhandsvisning med den syntetiska exempelversionen 0.0
 
 | Dator, tangentbordsfokus på installationslänken | Pixel 7, emulerad pekskärm |
 | --- | --- |
-| ![Inställningar på dator med tangentbordsfokus på Ladda ned Lunden för Windows](desktop-preview.png) | ![Inställningar på telefon efter rullning till installationslänken och signaturhjälpen](touch-preview.png) |
+| ![Inställningar på dator med tangentbordsfokus på Ladda ned Lunden för Windows](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2377/desktop-preview.png) | ![Inställningar på telefon efter rullning till installationslänken och signaturhjälpen](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2377/touch-preview.png) |
 
 `Ladda ned Lunden för Windows (64 bitar)` visar utgivaren Svep Design Center AB. Hjälplänken går till signaturkontrollen i README och öppnas i en egen flik. Datorprovet gick framåt och bakåt med Tab genom installationslänken, signaturhjälpen och Integritet och cookies. På Pixel 7 delades hjälplänken tidigare i två textfragment. En träff mitt i dess omslutande ruta på 237 × 36 CSS-pixlar hamnade mellan fragmenten. Hjälplänken har nu en sammanhängande pekyta. Telefonprovet rullade i dialogen med pekgester och tryckte mitt i hjälplänken. Båda kontrollerade att länkarna gick att träffa, att dialogen rymdes i bredd och att fokus återgick till menyknappen efter stängning.
 

@@ -20,8 +20,8 @@ Unreal: a new Windows worktree at ea08ec2d with a full `sync-import.ps1` of the 
 
 | | 21 June | 24 December |
 |---|---|---|
-| Unreal | ![](unreal-patio-summer.jpg) | ![](unreal-patio-christmas.jpg) |
-| Web (#2326) | ![](../2326/web-patio-summer.jpg) | ![](../2326/web-patio-christmas.jpg) |
+| Unreal | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2387/unreal-patio-summer.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2387/unreal-patio-christmas.jpg) |
+| Web (#2326) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2326/web-patio-summer.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2326/web-patio-christmas.jpg) |
 
 Remaining differences in these pairs, each with an open issue:
 - The living room looks paler through the door and window: #2388.

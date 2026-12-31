@@ -24,11 +24,11 @@ python3 tools/unreal-engine/tests/test_materials.py "$export"
 
 Bilderna är tagna i spelet med Chromium i 1440 × 810, 72° vertikalt synfält, klart väder och fryst tid 21 juni 2026 kl. 14. Kamerorna ligger i [parked-views.json](../../../tools/unreal-engine/tests/parked-views.json).
 
-![Parkerade bilar längs raden, från gångytan på webben](parked-street.jpg)
+![Parkerade bilar längs raden, från gångytan på webben](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-street.jpg)
 
-![Två cykelställ med parkerade cyklar på webben](parked-bicycles.jpg)
+![Två cykelställ med parkerade cyklar på webben](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-bicycles.jpg)
 
-![Cykelraden i garaget på webben](parked-garage.jpg)
+![Cykelraden i garaget på webben](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-garage.jpg)
 
 ## Unreal 5.8.4 på Windows
 
@@ -48,13 +48,13 @@ Testet körde tidigare med `run-python.ps1`. Där spårar editorvärlden ingenti
 
 Unreal-bilderna är tagna med `tests/capture_exterior.py` på det sammansatta `L_Lunden` med samma kameror. Fångstvägen var `b442c723` (#2396, slutlig LDR-färg med visningsgamma), och Nanite var avstängt i minnet som i fångstskriptet. Bilder tagna på `48a7c75a` kastades. Webb till vänster, Unreal till höger:
 
-![Gatuparkeringen, webb och Unreal](parked-street-pair.jpg)
+![Gatuparkeringen, webb och Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-street-pair.jpg)
 
-![Cykelställen vid gården, webb och Unreal](parked-bicycles-pair.jpg)
+![Cykelställen vid gården, webb och Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-bicycles-pair.jpg)
 
-![Garagets cykelrad, webb och Unreal](parked-garage-pair.jpg)
+![Garagets cykelrad, webb och Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-garage-pair.jpg)
 
-Unreal-bilderna i full storlek är [parked-street-unreal.jpg](parked-street-unreal.jpg), [parked-bicycles-unreal.jpg](parked-bicycles-unreal.jpg) och [parked-garage-unreal.jpg](parked-garage-unreal.jpg).
+Unreal-bilderna i full storlek är [parked-street-unreal.jpg](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-street-unreal.jpg), [parked-bicycles-unreal.jpg](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-bicycles-unreal.jpg) och [parked-garage-unreal.jpg](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2374/parked-garage-unreal.jpg).
 
 **Lika:** varje bil och cykel står på sin plats. Det gäller bilmodellerna och deras ljusa lacker, bakljusen, hjulen, cyklarnas ramfärger och ställ samt de maskerade ekrarna.
 

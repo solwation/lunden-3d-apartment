@@ -96,8 +96,8 @@ the next brick issue.
 
 | | |
 |---|---|
-| Entrance A close up, web / Unreal before / Unreal after | ![entrance A close up](pair-entrance-a-close.jpg) |
-| Hus L from the patio, web / Unreal after | ![Hus L patio](pair-patio-hus-l.jpg) |
-| Hus L courtyard façade at a distance (moiré check), web / before / after | ![courtyard at a distance](pair-courtyard-far.jpg) |
-| Unreal after: entrance A, courtyard, patio | ![entrance A](unreal-entrance-a.jpg) ![courtyard](unreal-courtyard.jpg) ![patio](unreal-patio.jpg) |
-| Retaining wall south of Hus C, web / Unreal (the separate grass bug) | ![web](web-retaining-wall.jpg) ![Unreal](unreal-retaining-wall.jpg) |
+| Entrance A close up, web / Unreal before / Unreal after | ![entrance A close up](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/pair-entrance-a-close.jpg) |
+| Hus L from the patio, web / Unreal after | ![Hus L patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/pair-patio-hus-l.jpg) |
+| Hus L courtyard façade at a distance (moiré check), web / before / after | ![courtyard at a distance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/pair-courtyard-far.jpg) |
+| Unreal after: entrance A, courtyard, patio | ![entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/unreal-entrance-a.jpg) ![courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/unreal-courtyard.jpg) ![patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/unreal-patio.jpg) |
+| Retaining wall south of Hus C, web / Unreal (the separate grass bug) | ![web](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/web-retaining-wall.jpg) ![Unreal](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2427/unreal-retaining-wall.jpg) |

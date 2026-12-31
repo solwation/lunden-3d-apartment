@@ -4,7 +4,7 @@ Webben (vänster) och Windows UE 5.8.4 (höger) från samma kamera framför numm
 Hus A, B och C, vid L1101 i Hus L och vid skylten HYRFÖRRÅD i garaget. Bilderna visar mittenhalvan av varje bild
 (dubbel förstoring). Datum 15 november 2026 kl. 14, klart väder.
 
-![Nummerskyltarna A1004, B1003, C1003, L1101 och garageskylten HYRFÖRRÅD, webben till vänster och Windows till höger](skyltar.jpg)
+![Nummerskyltarna A1004, B1003, C1003, L1101 och garageskylten HYRFÖRRÅD, webben till vänster och Windows till höger](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2400/skyltar.jpg)
 
 ## Orsak och rättelse
 

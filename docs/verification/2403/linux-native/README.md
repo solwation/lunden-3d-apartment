@@ -32,8 +32,8 @@ validated before engine startup.
 
 | State | Actual web | Actual native |
 | --- | --- | --- |
-| Dusk | ![Folded source canopy at dusk](web-patio-dusk.jpg) | ![Folded native canopy at dusk](unreal-patio-dusk.png) |
-| Overcast | ![Folded source canopy under rain clouds](web-patio-overcast.jpg) | ![Folded native canopy under rain clouds](unreal-patio-overcast.png) |
+| Dusk | ![Folded source canopy at dusk](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/web-patio-dusk.jpg) | ![Folded native canopy at dusk](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/unreal-patio-dusk.png) |
+| Overcast | ![Folded source canopy under rain clouds](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/web-patio-overcast.jpg) | ![Folded native canopy under rain clouds](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/unreal-patio-overcast.png) |
 
 Whole-original review found matching folded shape and placement. Existing screen
 raster, sky, distant-brick, foliage and glass differences remain in their linked
@@ -55,10 +55,10 @@ canopy can remain visible through the evening window. They do not prove parasol
 motion/state. The targeted pairs above run the actual production function;
 separate PIE must prove actual game Tick, thresholds and transitions.
 
-![Living room by day](unreal-living-room-day.png)
-![Living room in the evening](unreal-living-room-evening.png)
-![Stairs in the evening](unreal-stairs-evening.png)
-![Upper floor in the evening](unreal-upper-floor-evening.png)
+![Living room by day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/unreal-living-room-day.png)
+![Living room in the evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/unreal-living-room-evening.png)
+![Stairs in the evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/unreal-stairs-evening.png)
+![Upper floor in the evening](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2403/linux-native/unreal-upper-floor-evening.png)
 
 Existing unrelated AO, floor raster, stair contrast, halos, shade/mirror, wall-pool,
 foliage and sofa-light differences are explicitly mapped in the whole-image review.

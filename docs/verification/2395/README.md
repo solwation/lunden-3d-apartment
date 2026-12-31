@@ -50,9 +50,9 @@ Same camera on both sides: [the #2310 view](../2310/views.json), 21 June 2026 at
 
 | Picture | Shows |
 |---|---|
-| ![pair](pair-fruit-bowl.jpg) | the whole view, web and Unreal (`web-fruit-bowl.jpg`, `unreal-fruit-bowl.jpg`) |
-| ![close](pair-fruit-bowl-close.jpg) | the bowl at 4.5 ×, with no smoothing: the wire is solid copper on both sides, with the same zig-zag pattern |
-| ![before and after](before-after-close.jpg) | Unreal before (generic material with Nanite: some wires missing, band drawn too wide) and after |
+| ![pair](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2395/pair-fruit-bowl.jpg) | the whole view, web and Unreal (`web-fruit-bowl.jpg`, `unreal-fruit-bowl.jpg`) |
+| ![close](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2395/pair-fruit-bowl-close.jpg) | the bowl at 4.5 ×, with no smoothing: the wire is solid copper on both sides, with the same zig-zag pattern |
+| ![before and after](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2395/before-after-close.jpg) | Unreal before (generic material with Nanite: some wires missing, band drawn too wide) and after |
 
 **Other differences in the pair**, each covered by an open issue:
 - Floor, sofa and walls are paler and cooler in Unreal: #2394.

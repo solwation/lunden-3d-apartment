@@ -36,11 +36,11 @@ is numeric (table above): the same view gives the same bearing and direction nam
 
 | Picture | Shows |
 | --- | --- |
-| ![HUD](unreal-hud-compass.jpg) | playing, looking at plan north (Unreal yaw −90): the FPS text top left (Tick ran: 50 frames counted) and the compass top right at 58° |
-| ![Compass](unreal-compass-zoom.png) | the compass 4× (nearest neighbour): red north needle and N up-left, Ö up-right, S down-right, V down-left, as the web's rose at bearing 58° |
-| ![Start menu](unreal-start-menu.jpg) | the start menu over the paused game: Spela, name field (hint Anonym), Inställningar, Avsluta |
-| ![Settings](unreal-settings.jpg) | the settings page: graphics level, resolution, frame rate, mouse speed, inverted mouse, three volume sliders, Tillbaka |
-| ![Pause menu](unreal-pause-menu.jpg) | the pause menu (Esc): title Paus, Fortsätt |
+| ![HUD](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2286/unreal-hud-compass.jpg) | playing, looking at plan north (Unreal yaw −90): the FPS text top left (Tick ran: 50 frames counted) and the compass top right at 58° |
+| ![Compass](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2286/unreal-compass-zoom.png) | the compass 4× (nearest neighbour): red north needle and N up-left, Ö up-right, S down-right, V down-left, as the web's rose at bearing 58° |
+| ![Start menu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2286/unreal-start-menu.jpg) | the start menu over the paused game: Spela, name field (hint Anonym), Inställningar, Avsluta |
+| ![Settings](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2286/unreal-settings.jpg) | the settings page: graphics level, resolution, frame rate, mouse speed, inverted mouse, three volume sliders, Tillbaka |
+| ![Pause menu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2286/unreal-pause-menu.jpg) | the pause menu (Esc): title Paus, Fortsätt |
 
 ## Not verified here
 

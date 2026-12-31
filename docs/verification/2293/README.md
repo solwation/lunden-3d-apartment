@@ -13,7 +13,7 @@ Bilden är tagen i Unreal Engine 5.8.4 på Windows med den riktiga spelaren och 
 
 Den fysiska Windowsmaskinens xUnit-prov passerade med 1 av 1 godkänt. Det körde .NET 10-launchern, Unreal och båda Chromiumprofilerna mot samma lokala Worker. Bilderna nedan togs i samma körning innan den nya telefonprofilen anslöt. Vid positionskontrollen låg de andra avatarerna inom 5 cm från sina förväntade lägen.
 
-![Unreal visar datorns och telefonens avatarer i provvärlden](native-room.png)
+![Unreal visar datorns och telefonens avatarer i provvärlden](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2293/native-room.png)
 
 ![Chromium på datorn visar telefonprofilen och Klara](desktop.png)
 

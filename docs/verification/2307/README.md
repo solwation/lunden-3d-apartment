@@ -56,10 +56,10 @@ brighter pool up the wall. The right wall is lighter (1.32 ×) under the cabinet
 
 | Web | Unreal |
 |---|---|
-| ![Web: upper floor, 22:00, all lamps](web-upper-floor-evening.jpg) | ![Unreal: upper floor, 22:00, all lamps](unreal-upper-floor-evening.jpg) |
-| ![Web: living room, 22:00, all lamps](web-living-room-evening.jpg) | ![Unreal: living room, 22:00, all lamps](unreal-living-room-evening.jpg) |
-| ![Web: living room, 22:00, dusk lamps only](web-living-room-dusk.jpg) | ![Unreal: living room, 22:00, dusk lamps only](unreal-living-room-dusk.jpg) |
-| ![Web: living room, 14:00](web-living-room-day.jpg) | ![Unreal: living room, 14:00](unreal-living-room-day.jpg) |
+| ![Web: upper floor, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-upper-floor-evening.jpg) | ![Unreal: upper floor, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-upper-floor-evening.jpg) |
+| ![Web: living room, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-living-room-evening.jpg) | ![Unreal: living room, 22:00, all lamps](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-living-room-evening.jpg) |
+| ![Web: living room, 22:00, dusk lamps only](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-living-room-dusk.jpg) | ![Unreal: living room, 22:00, dusk lamps only](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-living-room-dusk.jpg) |
+| ![Web: living room, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-living-room-day.jpg) | ![Unreal: living room, 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-living-room-day.jpg) |
 
 **Dusk lamps** (third row): at 22:00 on 21 June the daylight is 0.125. The ceiling lamps are off, and the floor lamp,
 the cabinet spots and the other small lamps are on, on both sides.
@@ -72,9 +72,9 @@ does not change: see "Not done".
 
 | Web | Unreal |
 |---|---|
-| ![Web: START, 16 Nov 2026 18:15, waxing moon 43 % lit, stars](web-start-night.jpg) | ![Unreal: the same](unreal-start-night.jpg) |
-| ![Web: START, 21 Jun 14:00, clear](web-start-day.jpg) | ![Unreal: the same](unreal-start-day.jpg) |
-| ![Web: START, 21 Jun 14:00, rain](web-start-overcast.jpg) | ![Unreal: the same](unreal-start-overcast.jpg) |
+| ![Web: START, 16 Nov 2026 18:15, waxing moon 43 % lit, stars](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-start-night.jpg) | ![Unreal: the same](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-start-night.jpg) |
+| ![Web: START, 21 Jun 14:00, clear](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-start-day.jpg) | ![Unreal: the same](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-start-day.jpg) |
+| ![Web: START, 21 Jun 14:00, rain](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/web-start-overcast.jpg) | ![Unreal: the same](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2307/unreal-start-overcast.jpg) |
 
 **Night** (16 November 2026, 18:15): the moon stands at the same place in both pictures, 43 % lit from the lower
 right with its unlit part in faint earthshine, and stars cover the sky above the horizon. The stars are a hash pattern

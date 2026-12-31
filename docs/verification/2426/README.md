@@ -34,7 +34,7 @@ no-sun-shadow render).
 | `tests/test_materials.py <export>` | pass (`MATERIAL_COVERAGE_OK`): the walks still draw `MI_LundenPatioPaving` |
 | colour of the walks (#2392, ±10 % per channel) | pass, see below |
 | lawn at entrance A (#2426, ±15 % luminance) | ×1.151, on the limit; the shadow is gone, the rest is the grass colour (#2437) |
-| patio wall winter shadows (24 December 14:00) | present and unchanged against [#2387's capture](../2387/unreal-patio-christmas.jpg) |
+| patio wall winter shadows (24 December 14:00) | present and unchanged against [#2387's capture](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2387/unreal-patio-christmas.jpg) |
 
 ## Crops
 
@@ -55,11 +55,11 @@ Hus L's terrace was never shadowed and did not change, which shows the light lev
 
 | Web | Unreal before | Unreal now |
 |---|---|---|
-| ![Web: entrance A](../2392/web-entrance-a.jpg) | ![Unreal before: entrance A](../2392/unreal-entrance-a.jpg) | ![Unreal now: entrance A](unreal-entrance-a.jpg) |
-| ![Web: patio, looking south](../2392/web-patio-lawn.jpg) | ![Unreal before: patio](../2392/unreal-patio-lawn.jpg) | ![Unreal now: patio](unreal-patio-lawn.jpg) |
-| ![Web: courtyard from the ramp](../2325/web-courtyard.jpg) | | ![Unreal now: courtyard from the ramp](unreal-courtyard.jpg) |
-| ![Web: over Hus A's loggias](../2325/web-courtyard-loggias.jpg) | | ![Unreal now: over Hus A's loggias](unreal-courtyard-loggias.jpg) |
-| | ![Unreal before: patio, 24 December](../2387/unreal-patio-christmas.jpg) | ![Unreal now: patio, 24 December](unreal-patio-christmas.jpg) |
+| ![Web: entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-entrance-a.jpg) | ![Unreal before: entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-entrance-a.jpg) | ![Unreal now: entrance A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2426/unreal-entrance-a.jpg) |
+| ![Web: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/web-patio-lawn.jpg) | ![Unreal before: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2392/unreal-patio-lawn.jpg) | ![Unreal now: patio](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2426/unreal-patio-lawn.jpg) |
+| ![Web: courtyard from the ramp](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-courtyard.jpg) | | ![Unreal now: courtyard from the ramp](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2426/unreal-courtyard.jpg) |
+| ![Web: over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-courtyard-loggias.jpg) | | ![Unreal now: over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2426/unreal-courtyard-loggias.jpg) |
+| | ![Unreal before: patio, 24 December](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2387/unreal-patio-christmas.jpg) | ![Unreal now: patio, 24 December](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2426/unreal-patio-christmas.jpg) |
 
 ## Houses checked
 

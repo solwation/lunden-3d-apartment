@@ -14,9 +14,9 @@ each channel ([tonemap-check.json](tonemap-check.json)).
 
 | Picture | Fitted exposure | Largest difference from three.js |
 |---|---:|---:|
-| [neutral, bias 0](probe-neutral-b0.png) | 0.9900 | 1/255 (OK) |
-| [neutral, bias −2](probe-neutral-b2.png) | 0.2475 | 1/255 (OK) |
-| [Unreal's filmic tonemapper, bias 0](probe-default-b0.png) | 0.70 (best fit) | 103/255 |
+| [neutral, bias 0](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/probe-neutral-b0.png) | 0.9900 | 1/255 (OK) |
+| [neutral, bias −2](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/probe-neutral-b2.png) | 0.2475 | 1/255 (OK) |
+| [Unreal's filmic tonemapper, bias 0](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/probe-default-b0.png) | 0.70 (best fit) | 103/255 |
 
 The exposure falls by 2.000 EV between the two biases, so Unreal's exposure reaches the curve.
 
@@ -53,10 +53,10 @@ Unreal before = main with its filmic tonemapper. After = this change, at the gam
 
 | | |
 |---|---|
-| ![living room by day](tri-living-room-day.jpg) | ![living room 22:00](tri-living-room-evening.jpg) |
-| ![upper floor 22:00](tri-upper-floor-evening.jpg) | ![stairs 22:00](tri-stairs-evening.jpg) |
-| ![START by day](tri-start-day.jpg) | ![START at night](tri-start-night.jpg) |
-| ![fruit bowl](tri-fruit-bowl.jpg) | ![basketball](tri-basketball.jpg) |
+| ![living room by day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-living-room-day.jpg) | ![living room 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-living-room-evening.jpg) |
+| ![upper floor 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-upper-floor-evening.jpg) | ![stairs 22:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-stairs-evening.jpg) |
+| ![START by day](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-start-day.jpg) | ![START at night](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-start-night.jpg) |
+| ![fruit bowl](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-fruit-bowl.jpg) | ![basketball](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2396/tri-basketball.jpg) |
 
 Mean relative luminance of the linear colour, Unreal ÷ web (`tests/crop-stats.cjs`, crops in [crops.json](crops.json),
 full output in [before](crop-stats-before.txt) and [after](crop-stats-after.txt)), and the warmth R/B of the mean colour:

@@ -27,8 +27,8 @@ Same camera on both sides: [the #2310 view](../2310/views.json), 21 June 2026 at
 
 | Picture | Shows |
 |---|---|
-| ![pair](pair-fruit-bowl.jpg) | the whole view, web and Unreal (`web-fruit-bowl.jpg`, `unreal-fruit-bowl.jpg`) |
-| ![close](pair-coffee-table-close.jpg) | the coffee table at 1.5 ×: the remote lies left of the book, turned 18°, at the same place on both sides |
+| ![pair](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2429/pair-fruit-bowl.jpg) | the whole view, web and Unreal (`web-fruit-bowl.jpg`, `unreal-fruit-bowl.jpg`) |
+| ![close](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2429/pair-coffee-table-close.jpg) | the coffee table at 1.5 ×: the remote lies left of the book, turned 18°, at the same place on both sides |
 
 **Other differences in the pair**, each covered by an open issue:
 - Floor, sofa and walls are paler and cooler in Unreal: #2394.

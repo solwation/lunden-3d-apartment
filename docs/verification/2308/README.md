@@ -29,11 +29,11 @@ looks south from L1007's patio over the courtyard lawn.
 
 | Web | Unreal |
 |---|---|
-| ![Web: courtyard](web-courtyard.jpg) | ![Unreal: courtyard](unreal-courtyard.jpg) |
-| ![Web: patio, looking south](web-patio-lawn.jpg) | ![Unreal: patio, looking south](unreal-patio-lawn.jpg) |
+| ![Web: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2308/web-courtyard.jpg) | ![Unreal: courtyard](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2308/unreal-courtyard.jpg) |
+| ![Web: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2308/web-patio-lawn.jpg) | ![Unreal: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2308/unreal-patio-lawn.jpg) |
 
 Before this change the lawns were Interchange's flat green, as in
-[#2281's courtyard picture](../2281/unreal-courtyard.jpg). They now show the web's blotchy dry and lush patches and its
+[#2281's courtyard picture](https://github.com/solwation/lunden-3d-apartment/blob/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2281/unreal-courtyard.jpg). They now show the web's blotchy dry and lush patches and its
 tussocks. The fine blade strokes fade into their mean colour where a blade is smaller than a pixel. Remaining
 differences: the web's lawn is darker and more saturated in its renderer, and the brick façades and the hedge's clump
 texture are still missing (#2282 and later; not grass). The detail calibration is a *guess* (`Lunden.Assumption`).

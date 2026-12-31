@@ -27,8 +27,8 @@ The `dusk` preset was added to a local copy of `unreal/Lunden/Tests/views.json` 
 
 | Web | Unreal |
 |---|---|
-| ![Web: patio at 14:00](web-patio-parasol.jpg) | ![Unreal: patio at 14:00](unreal-patio-parasol.jpg) |
-| ![Web: patio at 23:30](web-patio-parasol-dusk.jpg) | ![Unreal: patio at 23:30](unreal-patio-parasol-dusk.jpg) |
+| ![Web: patio at 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2373/web-patio-parasol.jpg) | ![Unreal: patio at 14:00](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2373/unreal-patio-parasol.jpg) |
+| ![Web: patio at 23:30](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2373/web-patio-parasol-dusk.jpg) | ![Unreal: patio at 23:30](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2373/unreal-patio-parasol-dusk.jpg) |
 
 - **14:00:** the parasol stands on its cross foot beside the sofa, open and tilted as on the web; the string hangs
   along the west fence, unlit.

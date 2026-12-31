@@ -20,13 +20,13 @@ The six #2325 views plus START, 1440 × 810, 72° vertical, 21 June 14:00, clear
 
 | Web | Unreal |
 |---|---|
-| ![Web: START](web-start.jpg) | ![Unreal: START](unreal-start.jpg) |
-| ![Web: patio, looking south](web-patio-lawn.jpg) | ![Unreal: patio, looking south](unreal-patio-lawn.jpg) |
-| ![Web: courtyard from the ramp landing](web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](unreal-courtyard.jpg) |
-| ![Web: courtyard over Hus A's loggias](web-courtyard-loggias.jpg) | ![Unreal: courtyard over Hus A's loggias](unreal-courtyard-loggias.jpg) |
-| ![Web: Höje å valley](web-river.jpg) | ![Unreal: Höje å valley](unreal-river.jpg) |
-| ![Web: Hus A's entrance](web-entrance-a.jpg) | ![Unreal: Hus A's entrance](unreal-entrance-a.jpg) |
-| ![Web: Höje å from the cycle bridge](web-river-bridge.jpg) | ![Unreal: Höje å from the cycle bridge](unreal-river-bridge.jpg) |
+| ![Web: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-start.jpg) | ![Unreal: START](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/unreal-start.jpg) |
+| ![Web: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-patio-lawn.jpg) | ![Unreal: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/unreal-patio-lawn.jpg) |
+| ![Web: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/unreal-courtyard.jpg) |
+| ![Web: courtyard over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-courtyard-loggias.jpg) | ![Unreal: courtyard over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/unreal-courtyard-loggias.jpg) |
+| ![Web: Höje å valley](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-river.jpg) | ![Unreal: Höje å valley](unreal-river.jpg) |
+| ![Web: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-entrance-a.jpg) | ![Unreal: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/unreal-entrance-a.jpg) |
+| ![Web: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/web-river-bridge.jpg) | ![Unreal: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2390/unreal-river-bridge.jpg) |
 
 ## Crops
 

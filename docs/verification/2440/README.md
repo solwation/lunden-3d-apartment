@@ -53,10 +53,10 @@ similar amount (orange cushion web 117, 46, 9, Unreal 128, 59, 35; yellow 136, 1
 
 | Web, 14:00 | Unreal before (#2406) | Unreal after, 14:00 | Unreal after, 22:00 |
 |---|---|---|---|
-| ![](web-beers-crop.jpg) | ![](../2406/unreal-beers-crop.jpg) | ![](unreal-beers-crop.jpg) | ![](unreal-beers-crop-22h.jpg) |
+| ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2440/web-beers-crop.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/unreal-beers-crop.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2440/unreal-beers-crop.jpg) | ![](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2440/unreal-beers-crop-22h.jpg) |
 
-Whole view: [Unreal after, 14:00](unreal-patio-2026-06-21.jpg), [Unreal after, 22:00](unreal-patio-2026-06-21-22h.jpg),
-[web, 14:00](../2406/web-patio-2026-06-21.jpg). At 22:00 the beer stays orange: its emissive and the evening exposure
+Whole view: [Unreal after, 14:00](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2440/unreal-patio-2026-06-21.jpg), [Unreal after, 22:00](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2440/unreal-patio-2026-06-21-22h.jpg),
+[web, 14:00](https://github.com/solwation/lunden-3d-apartment/blob/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2406/web-patio-2026-06-21.jpg). At 22:00 the beer stays orange: its emissive and the evening exposure
 light it. No web picture at 22:00 was taken.
 
 ## Table top

@@ -42,12 +42,12 @@ courtyard twice, river) plus two close views: the A entrance and Höje å from t
 
 | Web | Unreal |
 |---|---|
-| ![Web: patio, looking south](web-patio-lawn.jpg) | ![Unreal: patio, looking south](unreal-patio-lawn.jpg) |
-| ![Web: courtyard from the ramp landing](web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](unreal-courtyard.jpg) |
-| ![Web: courtyard over Hus A's loggias](web-courtyard-loggias.jpg) | ![Unreal: courtyard over Hus A's loggias](unreal-courtyard-loggias.jpg) |
-| ![Web: Höje å valley](web-river.jpg) | ![Unreal: Höje å valley](unreal-river.jpg) |
-| ![Web: Hus A's entrance](web-entrance-a.jpg) | ![Unreal: Hus A's entrance](unreal-entrance-a.jpg) |
-| ![Web: Höje å from the cycle bridge](web-river-bridge.jpg) | ![Unreal: Höje å from the cycle bridge](unreal-river-bridge.jpg) |
+| ![Web: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-patio-lawn.jpg) | ![Unreal: patio, looking south](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/unreal-patio-lawn.jpg) |
+| ![Web: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/unreal-courtyard.jpg) |
+| ![Web: courtyard over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-courtyard-loggias.jpg) | ![Unreal: courtyard over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/unreal-courtyard-loggias.jpg) |
+| ![Web: Höje å valley](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-river.jpg) | ![Unreal: Höje å valley](unreal-river.jpg) |
+| ![Web: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-entrance-a.jpg) | ![Unreal: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/unreal-entrance-a.jpg) |
+| ![Web: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/web-river-bridge.jpg) | ![Unreal: Höje å from the cycle bridge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2325/unreal-river-bridge.jpg) |
 
 - **Patio:** L1007's hedge has the web's light and dark leaf clumps; the white fence on the left has slats with gaps;
   the "A" plate hangs beside Hus A's entrance.

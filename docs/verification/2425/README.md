@@ -46,15 +46,15 @@ Crops, left to right: web, Unreal before (#2393 at `690250f7`; loggia view #2325
 
 | | |
 |---|---|
-| Entrance A | ![Entrance A crops](crops-entrance-a.jpg) |
-| Hus A's courtyard façade | ![Courtyard crops](crops-courtyard.jpg) |
-| Over the loggias (Hus A/B at a distance) | ![Loggia view crops](crops-courtyard-loggias.jpg) |
+| Entrance A | ![Entrance A crops](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/crops-entrance-a.jpg) |
+| Hus A's courtyard façade | ![Courtyard crops](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/crops-courtyard.jpg) |
+| Over the loggias (Hus A/B at a distance) | ![Loggia view crops](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/crops-courtyard-loggias.jpg) |
 
 | Web | Unreal after |
 |---|---|
-| ![Web: Hus A's entrance](web-entrance-a.jpg) | ![Unreal: Hus A's entrance](unreal-entrance-a.jpg) |
-| ![Web: courtyard from the ramp landing](web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](unreal-courtyard.jpg) |
-| ![Web: courtyard over Hus A's loggias](web-courtyard-loggias.jpg) | ![Unreal: courtyard over Hus A's loggias](unreal-courtyard-loggias.jpg) |
+| ![Web: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/web-entrance-a.jpg) | ![Unreal: Hus A's entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/unreal-entrance-a.jpg) |
+| ![Web: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/web-courtyard.jpg) | ![Unreal: courtyard from the ramp landing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/unreal-courtyard.jpg) |
+| ![Web: courtyard over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/web-courtyard-loggias.jpg) | ![Unreal: courtyard over Hus A's loggias](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/af3294596ac7d91b518b07835119f99d1a48cf75/docs/verification/2425/unreal-courtyard-loggias.jpg) |
 
 Other differences in these pairs, each with an open issue:
 

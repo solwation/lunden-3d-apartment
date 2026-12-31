@@ -5,8 +5,8 @@ Klart väder den 21 juni 2026 kl. 14, lampor av. Kameran från #2310 är i (332,
 
 | Källa | Högra ryggens nedre del mot dess övre del | Högra sitsens bakre del mot dess främre del |
 | --- | ---: | ---: |
-| Webben, samma [fruktskålsvy](../2394/web/fruit-bowl.jpg) från #2394 | 20,31 | 2,13 |
-| [Windows Unreal](unreal-fruit-bowl.png) | 17,33 | 2,08 |
+| Webben, samma [fruktskålsvy](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2394/web/fruit-bowl.jpg) från #2394 | 20,31 | 2,13 |
+| [Windows Unreal](https://github.com/solwation/lunden-3d-apartment/blob/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2447/unreal-fruit-bowl.png) | 17,33 | 2,08 |
 | Rapporterad Unreal-vy från #2429 | 0,39 | −1,14 |
 
 Värdena är skillnaden mellan utsnittens medelvärden av (R+G)/2−B i 8-bitars sRGB. Rektanglarna anges som x0, y0, x1, y1 med övre gräns utesluten. Ryggens nedre del (302, 112, 334, 126), ryggens övre del (302, 95, 334, 106), bakre sits (288, 139, 332, 149), främre sits (288, 154, 332, 164). Två av de tre varmaste rutorna om 5 × 5 px på högra ryggen har samma centrum i båda nya bilderna, (329, 123) och (334, 123).

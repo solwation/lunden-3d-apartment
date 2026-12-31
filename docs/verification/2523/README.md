@@ -20,10 +20,10 @@ The three changed IoStore and pak files total 482,186,045 bytes. The 0.3.2 insta
 
 The installed 0.3.2 Shipping client reached the Swedish start menu at 640×360 and exited with code 0 after a window-close event. The offline launch used the production updater's installed-game path, including signature, tree, mode and per-file hash checks. A private Xvfb display, Vulkan llvmpipe, SM5 and an explicit CPU-device option supplied graphics for the smoke. A separate network namespace had no active network interface. The test preserved the save marker and verified 0.3.1 remained available for rollback. This is a software-rendered startup smoke. The feature-specific interaction images and gameplay checks referenced above are from Windows editor runs on the same source. A first offline attempt rolled the isolated installation back after the game returned 1. The repeat with an explicit window-close event exited 0.
 
-![Installed Linux 0.3.2 start menu without network access](linux-offline-start.png)
+![Installed Linux 0.3.2 start menu without network access](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2523/linux-offline-start.png)
 
 A separate mouse-input check opened Kontroller from the installed Shipping start menu and showed the movement, view, use and pause bindings. The client then exited normally.
 
-![Controls opened from the installed Linux 0.3.2 start menu](linux-packaged-controls.png)
+![Controls opened from the installed Linux 0.3.2 start menu](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2523/linux-packaged-controls.png)
 
 [Linux release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.2) · [Stable signing](https://github.com/solwation/lunden-3d-apartment/actions/runs/46266874393) · [Four-channel publication check](https://github.com/solwation/lunden-3d-apartment/actions/runs/46267221424)

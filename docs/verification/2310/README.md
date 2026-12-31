@@ -28,8 +28,8 @@ Same camera on the web and in Unreal (`views.json` here; both capture tools read
 
 | Pair | Web | Unreal |
 |---|---|---|
-| ![fruit bowl](pair-fruit-bowl.jpg) | `web-fruit-bowl.jpg` | `unreal-fruit-bowl.jpg` |
-| ![basketball](pair-basketball.jpg) | `web-basketball.jpg` | `unreal-basketball.jpg` |
+| ![fruit bowl](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2310/pair-fruit-bowl.jpg) | `web-fruit-bowl.jpg` | `unreal-fruit-bowl.jpg` |
+| ![basketball](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2310/pair-basketball.jpg) | `web-basketball.jpg` | `unreal-basketball.jpg` |
 
 Both items stand where the web puts them. The fruit keeps its colours, since #2321.
 

@@ -2,7 +2,7 @@
 
 Windows Unreal 5.8.4 jämförd före och efter den källstyrda vertexblandningen. Samma låsta kameror och spel-EV för Unreal-bildparen. Webbkolumnen använder referensbilderna i [#2431](../2431/README.md) och [#2436](../2436/README.md).
 
-![Hus L och Hus A i dagsljus, samt Hus A på kvällen. Varje rad visar webb, Unreal före och Unreal efter.](fore-efter.jpg)
+![Hus L och Hus A i dagsljus, samt Hus A på kvällen. Varje rad visar webb, Unreal före och Unreal efter.](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/edce16c49397d8c6561fd22fff98b16bc14de298/docs/verification/2452/fore-efter.jpg)
 
 Tabellen visar linjär relativ luminans som faktor av webben vid kl. 14.00. Alla utsnitt är frysta från de tidigare proven.
 

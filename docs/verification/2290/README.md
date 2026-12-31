@@ -30,11 +30,11 @@ Mannequin material stands in for #2291's looks. Web comparison: the same poses s
 
 | Stand | Walk (160 cm/s) | Run (320 cm/s) | Crouch |
 | --- | --- | --- | --- |
-| ![stand](unreal-stand.jpg) | ![walk](unreal-walk.jpg) | ![run](unreal-run.jpg) | ![crouch](unreal-crouch.jpg) |
+| ![stand](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-stand.jpg) | ![walk](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-walk.jpg) | ![run](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-run.jpg) | ![crouch](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-crouch.jpg) |
 
 | Jump | Sit (45 cm seat) | Hit zones standing | Hit zones crouched |
 | --- | --- | --- | --- |
-| ![jump](unreal-jump.jpg) | ![sit](unreal-sit.jpg) | ![zones standing](unreal-zones-stand.jpg) | ![zones crouched](unreal-zones-crouch.jpg) |
+| ![jump](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-jump.jpg) | ![sit](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-sit.jpg) | ![zones standing](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-zones-stand.jpg) | ![zones crouched](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/cb7863f0a2d836c8a7045b3a09c793b260e5a46d/docs/verification/2290/unreal-zones-crouch.jpg) |
 
 The hit-zone pictures draw the three head boxes and the body capsule (hidden in game). Standing, the Mannequin's
 head stands about 7 cm ahead of the boxes' centre (its idle stance leans forward of the feet); crouched, the head is
