@@ -66,7 +66,9 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
   with `--max-wait` a little under the command timeout>; when the runtime cannot wait:
   <e.g. run a bounded pass and report it>.
 - Questions/blocked work: <channel and label lifecycle, e.g. the `user question`
-  label>. Release rule in a pass: <e.g. only once no open issues remain/never>.
+  label>. Stuck issues: <core default: investigated before they are skipped, a silent
+  claim is asked for its status after 24 hours; or another limit; other repositories
+  where a session may read or file the blocking issue>. Release rule in a pass: <e.g. only once no open issues remain/never>.
 - Intake hooks: <local procedure and triggers, or none>; they run while workers are
   busy, never delaying startable work. Credentials never go here.
 - Session review on queue drain: <default, extra areas to inspect, or disabled>.
@@ -76,7 +78,10 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
 - Required tests, release checks and evidence-before-close: <rules>.
 - Phase hooks: <definitions below or a link to project documentation; none if unused>.
 - Publishing: <branch/PR/direct policy and authorization>; no force push by default.
-- Delivery mode: <direct to main | PR the user merges | PR with auto-merge>.
+- Delivery mode: <direct to main | PR the user merges | PR with auto-merge>. This is
+  standing permission to publish checked work that way (*Decide and keep moving* in
+  `.orchestra/shared/ORCHESTRA.md`). Name the exceptions, and say whether it also covers
+  sessions whose platform assigns them a branch of their own.
 - Cross-project boundaries and attribution/licenses: <rules>.
 - Installed shared version: <release as a bold `**vX.Y.Z**` and exact commit>; update
   using `.orchestra/shared/INSTALL.md`.

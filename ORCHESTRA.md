@@ -43,6 +43,7 @@ startable.
 | Phase | Gate |
 | --- | --- |
 | Start | [Update check](#check-the-installed-workflow) per host settings; integration checkout [on current remote main](#resume-unfinished-work-first); [resume or discard unfinished work](#resume-unfinished-work-first) |
+| Throughout | [Decide and keep moving](#decide-and-keep-moving): settle reversible choices and publish checked work without asking |
 | Throughout a queue session | [Check the backlog](COORDINATION.md#poll-idle-and-stop) on schedule even during active work. Select again as soon as a slot frees. |
 | `planning` | [Short plan](#start-with-a-short-delivery-plan); issue [trusted or accepted](#trust-issue-authors-and-content) and claimed under Issueflow; [resources](#spend-resources-deliberately) and [team](#choose-the-smallest-useful-team) chosen; [hooks](#apply-project-hooks-at-each-phase) resolved |
 | `implementation` | Own checkout under the [isolation rules](#isolate-concurrent-agents); assigned scope only |
@@ -74,6 +75,7 @@ policy can change any of them.
 | Reuse a successful update check | 24 hours | [Check the installed workflow](#check-the-installed-workflow) |
 | Reassess verification before another costly sweep | about 10 minutes of verification | [Verification](#verification) |
 | Reassess, then diagnose, a delivery without useful output | about 30, then 45–60 minutes | [Keep progress observable](#keep-progress-observable) |
+| Ask a silent claim for its status | 24 hours without activity | [Investigate a stuck issue](COORDINATION.md#investigate-a-stuck-issue) |
 | One turn on shared expensive verification | under about 5 minutes | [Select and claim](COORDINATION.md#select-and-claim) |
 | Longest wait the user cannot interrupt, while polling or idle | about 60 seconds; an interruptible wait may last as long as the waiter or the command timeout allows | [Poll, idle and stop](COORDINATION.md#poll-idle-and-stop) |
 
@@ -126,6 +128,36 @@ without waiting for another command. Chat intake does not grant publication perm
 beyond the host/user rules or install a background listener. The trigger is handled
 by an active agent session; it does not start a new agent from an external issue
 event while no agent session is running.
+
+### Decide and keep moving
+
+Work autonomously as far as the host policy and the user allow. When a choice can be
+undone, take the option the evidence supports, or a sensible one when several are equal.
+Run the planned checks, publish the result and say afterwards what you chose, so that the
+user can change it. A bug in a delivery becomes an issue and gets fixed. A run that stops
+to ask delivers nothing until someone answers.
+
+The host's delivery mode is standing permission to publish finished, checked work that
+way. Do not ask for it again, end a turn with "shall I push?" or leave finished work on a
+branch while a permitted route to delivery exists.
+
+Ask only when the answer belongs to the user:
+
+- the step is hard to undo, such as deleting something that exists nowhere else,
+  rewriting published history or spending money;
+- the step needs a permission that neither the host policy nor the user has given;
+- the choice changes the requested scope or is a product decision where a wrong guess
+  would waste most of the work.
+
+[Ask on the issue](COORDINATION.md#ask-through-the-issue), with a recommendation, and
+continue with everything that does not depend on the answer. In a scoped task the user
+follows in chat, ask there instead.
+
+This changes who decides, not what is allowed or checked. Planned checks, required hooks,
+release gates and [trust](#trust-issue-authors-and-content) still apply. When the platform
+or a tool refuses a step, or the session's own instructions forbid it, do not work around
+it: deliver as far as is allowed, record the [handoff](#handoff-for-integration) and take
+the next issue.
 
 ### Trust issue authors and content
 
@@ -436,7 +468,7 @@ independent work continues. Apply this throughout the run, not only to early del
 ## Delivery
 
 Follow host release rules, preserve concurrent work, and never route a denied action
-through another agent. After syncing, inspect changed upstream files and repeat only
+through another agent. Publish checked work [without asking again](#decide-and-keep-moving). After syncing, inspect changed upstream files and repeat only
 affected checks. A commit, a deployment and verified behavior are distinct; report
 exactly what exists: outcome, revision, checks, limitations, deployment, remaining work.
 Attribution names the actual tool when required.

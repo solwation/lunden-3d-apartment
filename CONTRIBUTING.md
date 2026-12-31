@@ -66,18 +66,20 @@ Choose the version under the [versioning rules](#improve-it-across-projects), th
    the released core in every release: compare their claims (phases, run modes, isolation, install
    steps, file list) with the bundled CHANGELOG entries and the core, and fix any
    drift in the same release commit, even when the entries seem unrelated.
-3. Commit as `Release vX.Y.Z` and tag that commit `vX.Y.Z` (the latest tags are
-   lightweight, earlier ones annotated; either works). Push both in one step:
-   `git push --atomic origin main vX.Y.Z`. Never push the release commit alone: its
-   install commands name a version that exists only once the tag does. If the push is
-   refused (a cloud session may be allowed to push `main` but not tags), nothing is
-   published: remove the local release commit and tag, leave the changes under
-   *Unreleased*, and create or reuse an issue that hands the release to a session that
-   may create tags.
-4. Create the GitHub release `vX.Y.Z — <short Swedish subtitle>` (see `gh release list`
-   for the style) with the CHANGELOG section as notes.
-5. Run `scripts/check-release.sh`: pins (README, INSTALL and the Pages site), a
-   release for every tag and a CHANGELOG heading for the latest tag must all match.
-6. Never move or delete a published tag. If tag or release creation is denied by permissions,
-   leave the issue's release criterion open, report the blocker and do not close an
-   issue whose only remaining criterion is the release.
+3. Commit everything as one commit with the subject `Release vX.Y.Z — <short Swedish
+   subtitle>`; the part after `Release ` becomes the release title, and the CHANGELOG
+   section becomes its notes. Run `scripts/publish-release.sh --check`, which validates
+   the subject, CHANGELOG, pins and version without publishing anything.
+4. Push the commit to `main` as the newest commit of the push. Do not create the tag or
+   the release yourself: [the release workflow](.github/workflows/release.yml) runs the
+   required checks and then creates both in one call. Every session that may push `main`
+   can therefore release, also a cloud session that may not push tags.
+5. Wait for the `release` check on that commit, then fetch the tags and run
+   `scripts/check-release.sh`: pins (README, INSTALL and the Pages site), a release for
+   every tag and a CHANGELOG heading for the latest tag must all match.
+6. Until the workflow has finished, the install commands on `main` name a version that
+   does not exist yet, so never leave a failed run behind. Rerun it after a temporary
+   error; it is safe to repeat. Otherwise push a corrected commit with the same subject,
+   or revert the release commit and record the blocker on an issue.
+7. Never move or delete a published tag. Do not close an issue whose only remaining
+   criterion is a release that was refused.
