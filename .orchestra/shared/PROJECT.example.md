@@ -25,11 +25,12 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
   short name and label prefix: <name, default repository name; `orkester: `, the prefix
   the Issueflow dashboard recognises as a claim>.
 - Claims, race handling, expiry and handover: <rules; retain documented integration
-  ownership for finished handoffs, distinct from an active implementation claim>.
+  ownership for finished handoffs, distinct from an active implementation claim; another
+  session takes over after 4 silent hours by default, or another limit, or never>.
 - Quota pauses (*Pause and resume when model quota runs out* in
   `.orchestra/shared/COORDINATION.md`):
   <trusted runtime signal and coordination channel; short wait and maximum grace;
-  automatic transfer disabled by default; if enabled, claim procedure and required
+  transfer before the silence limit disabled by default; if enabled, claim procedure and required
   access to the saved checkout and evidence>.
 - Integration queue and recovery: <where owner, branch/checkout, commit, evidence and
   next action are recorded; how the owner resumes a waiting handoff or PR>.
@@ -59,15 +60,16 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
   economical. No provider-specific identifier is required by the shared core.
 - Queue session poll interval: <e.g. every 300 seconds during active work and
   idle, with fresh selection whenever a slot frees, or explicitly disabled>.
-  Idle watch: <duration or disabled>. Heartbeat and stale-work limits: <off by default>.
+  Idle watch: <duration or disabled>. Heartbeat and stale-work limits: <a sign of life every
+  2 hours while holding a claim and takeover after 4 silent hours by default>.
   Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
-  background `.orchestra/shared/scripts/wait-queue.py` that wakes the conductor only on a change, or, for
-  a runtime that is not woken by background commands, the same script in the foreground
-  with `--max-wait` a little under the command timeout>; when the runtime cannot wait:
+  background `.orchestra/shared/scripts/wait-queue.py` that wakes the conductor only on
+  a change, with `--ignore-issue <N>` for each coordination issue, or, for a runtime that
+  is not woken by background commands, the same script in the foreground with
+  `--max-wait` a little under the command timeout>; when the runtime cannot wait:
   <e.g. run a bounded pass and report it>.
 - Questions/blocked work: <channel and label lifecycle, e.g. the `user question`
-  label>. Stuck issues: <core default: investigated before they are skipped, a silent
-  claim is asked for its status after 24 hours; or another limit; other repositories
+  label>. Stuck issues: <core default: investigated before they are skipped; other repositories
   where a session may read or file the blocking issue>. Release rule in a pass: <e.g. only once no open issues remain/never>.
 - Intake hooks: <local procedure and triggers, or none>; they run while workers are
   busy, never delaying startable work. Credentials never go here.

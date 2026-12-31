@@ -38,9 +38,11 @@ class Fake:
     def log(self, message, **_):
         self.lines.append(message)
 
-    def run(self, deadline_after=1000, since=None, max_failures=3, max_wait=None):
+    def run(self, deadline_after=1000, since=None, max_failures=3, max_wait=None,
+            ignored=()):
         return wait_queue.wait([REPO], 300, T0 + deadline_after, since, max_failures,
-                               self.fetch, self.sleep, self.clock, self.log, max_wait)
+                               self.fetch, self.sleep, self.clock, self.log, max_wait,
+                               ignored={(REPO, number) for number in ignored})
 
 
 OLD = "2026-12-04T05:00:00Z"
@@ -127,6 +129,34 @@ class WaitTests(unittest.TestCase):
         error = subprocess.CalledProcessError(1, "gh")
         fake = Fake([error, {1: OLD}])
         self.assertEqual(fake.run(deadline_after=3600, max_wait=540), wait_queue.WAITING)
+
+    def test_ignored_issue_alone_does_not_end_the_wait(self):
+        for name, state in (("updated", {1: OLD, 9: NEW}), ("closed", {1: OLD})):
+            with self.subTest(change=name):
+                fake = Fake([{1: OLD, 9: OLD}, state])
+                self.assertEqual(fake.run(ignored=[9]), wait_queue.DEADLINE)
+                self.assertEqual(fake.lines, ["DEADLINE: no change"])
+
+    def test_ignored_issue_changed_after_since_does_not_end_the_wait(self):
+        fake = Fake([{1: OLD, 9: NEW}])
+        since = wait_queue.parse_time("2026-12-04T06:05:00Z")
+        self.assertEqual(fake.run(since=since, ignored=[9]), wait_queue.DEADLINE)
+
+    def test_ignored_issue_is_named_with_another_change(self):
+        # the ignored issue changes one poll before the other one
+        fake = Fake([{1: OLD, 9: OLD}, {1: OLD, 9: NEW}, {1: NEW, 9: NEW}])
+        self.assertEqual(fake.run(ignored=[9]), wait_queue.CHANGE)
+        self.assertEqual(fake.lines[-1], f"CHANGE: updated {REPO}#1, {REPO}#9")
+        self.assertEqual(len(fake.sleeps), 2)
+
+    def test_ignored_issues_are_read_from_the_command_line(self):
+        parse = wait_queue.parse_ignored
+        self.assertEqual(parse(["9", "owner/repo#12"], [REPO]), {(REPO, 9), (REPO, 12)})
+        self.assertEqual(parse(["owner/repo#9"], [REPO, "owner/other"]), {(REPO, 9)})
+        for values, repos in ((["9"], [REPO, "owner/other"]),  # which repository?
+                              (["owner/typo#9"], [REPO]), (["nine"], [REPO])):
+            with self.subTest(values=values, repos=repos), self.assertRaises(ValueError):
+                parse(values, repos)
 
 
 if __name__ == "__main__":
