@@ -1141,10 +1141,15 @@ def import_pieces(parts, mat):
 
 def build_ik_rig(core):
     """IK_LundenLook: #2290's IK_LundenWeb (its chains, read only) on the looks' skeleton."""
-    if ASSETS.does_asset_exist(IK_LOOK):
-        ASSETS.delete_asset(IK_LOOK)
-    rig = ASSETS.duplicate_asset(IK_WEB, IK_LOOK)
+    # An existing rig keeps its identity: delete_asset leaves its package behind here, and the copy then fails (#3466).
+    rig = ASSETS.load_asset(IK_LOOK) if ASSETS.does_asset_exist(IK_LOOK) else ASSETS.duplicate_asset(IK_WEB, IK_LOOK)
     ctl = u.IKRigController.get_controller(rig)
+
+    def chains(c):
+        return [(str(x.get_editor_property("chain_name")), str(x.get_editor_property("start_bone").get_editor_property("bone_name")),
+                 str(x.get_editor_property("end_bone").get_editor_property("bone_name"))) for x in c.get_retarget_chains()]
+    if chains(ctl) != chains(u.IKRigController.get_controller(ASSETS.load_asset(IK_WEB))):
+        raise RuntimeError(f"{IK_LOOK}: its chains differ from {IK_WEB}'s; delete the package in a fresh editor and build again")
     if not ctl.set_skeletal_mesh(core):
         raise RuntimeError("IK_LundenLook: could not use the core piece")
     return rig
@@ -3310,18 +3315,26 @@ def main(argv):
     core = ASSETS.load_asset(PIECES + "/" + parts["core"])
     build_ik_rig(core)
     rtg = build_retargeter(core)
-    build_anim(rtg, core)
+    build_anim(rtg, core, reuse=True)  # (#3466: in place when it exists, like the rig)
     bp = build_component(data, parts, life, social)
     anim_pull_head(social)
-    build_mirror_material()
-    build_mirror(data)
+    # #3466: a new variable can be needed both ways: the peers (built by build_player.py) read the look component, the mirror
+    # writes to the player. Then run --no-mirror, build_player.py and --mirror-only, which also writes the stamp.
+    no_mirror = "--no-mirror" in argv
+    if not no_mirror:
+        build_mirror_material()
+        build_mirror(data)
     build_menu(data)
-    ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+    if not no_mirror:
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
     for path in assets:
-        if path == MIRROR_LEVEL:
+        if path == MIRROR_LEVEL or no_mirror and path in (MIRROR, MIRROR_MATERIAL):
             continue
         if not ASSETS.save_asset(path, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + path)
+    if no_mirror:
+        u.log("LUNDEN_AVATAR_LOOKS_NO_MIRROR_OK")
+        return
     build_mirror_level(data)  # after BP_LundenMirror is saved: the level holds one instance
     report["spec"] = spec
     (PROJECT / "Saved/avatar-looks-build.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
