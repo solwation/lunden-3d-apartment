@@ -263,11 +263,14 @@ def build_graphs(bp):
     g.run(K + "K2_SetTimer", FunctionName="SyncFabric", Time=3.0, bLooping=True)
     pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 560)
     g.run(ME + "RefreshPreview")
+    g.branch(g.get("IsHub"))  # #3485
+    g.run(ME + "StoreStep")
+    g.run(ME + "StoreKeys")
 
 
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
-               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(loft.meshes.__file__), seats.LOFT_SPEC)
+               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), Path(loft.meshes.__file__), seats.LOFT_SPEC)
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 
 
@@ -309,6 +312,7 @@ def build():
         bp = tools.create_asset(ACTOR.rsplit("/", 1)[1], DIR, u.Blueprint, factory)
         if not bp:
             raise RuntimeError(f"Could not create {ACTOR}")
+    store.storage_view.build()
     build_graphs(bp)
     pp.compiled(bp)
     default = u.get_default_object(bp.generated_class())

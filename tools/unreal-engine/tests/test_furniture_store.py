@@ -7,7 +7,7 @@
    `/möblera avbryt` leaves them in Förrådet, and a plain `move` row puts them back where the row says.
 Run:  copy tools\\unreal-engine\\tests\\test_furniture_store.py unreal\\Lunden\\Content\\Python\\
       run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_furniture_store
-Writes Saved/Furniture3485 (result.json, before.png, stored.png); logs LUNDEN_FURNITURE_STORE_OK."""
+Writes Saved/Furniture3485 (result.json, before.png, stored.png, view.png); logs LUNDEN_FURNITURE_STORE_OK."""
 import csv
 import json
 import math
@@ -212,6 +212,23 @@ def run():
             chat("/möblera avbryt")
             yield from frames()
             check("cancelled_stays", stored(BENCH) and stored(TV) and not s["by"][BENCH].get_editor_property("Previewing"))
+            # Förrådet's view: every stored piece, the last one first, with its picture; the pressed one is in hand
+            s["hub"].call_method("ShowStore")
+            view = yield from until(lambda: s["hub"].get_editor_property("StoreView"), "the view")
+            yield from until(lambda: s["hub"].get_editor_property("StoreShot") == 3, "the pictures")
+            listed = [p.get_editor_property("FurnitureId") for p in s["hub"].get_editor_property("StorePieces")]
+            items = list(s["hub"].get_editor_property("StoreItems"))
+            check("view_lists_them", view.get_editor_property("Open") and sorted(listed) == sorted(layout) and len(items) == 3, listed)
+            pixels = {p: u.RenderingLibrary.read_render_target_raw_pixel(s["game"], i.get_editor_property("Target"), 128, 128)
+                      for p, i in zip(listed, items)}
+            check("pictures_show_something", any(max(c.r, c.g, c.b) > 0 for c in pixels.values()), pixels)
+            yield from frames(40)
+            yield from shot("view")
+            items[listed.index(BENCH)].call_method("Pick")
+            yield from until(lambda: s["by"][BENCH].get_editor_property("Previewing"), "the pressed bench in hand")
+            check("view_closes", not view.get_editor_property("Open") and not s["pc"].get_editor_property("show_mouse_cursor"))
+            chat("/möblera avbryt")
+            yield from frames()
             layout[BENCH], layout[TV] = (3, home[BENCH], False), (3, home[TV], False)
             snapshot(folder, 3, layout)
             yield from until(lambda: not stored(BENCH) and not stored(TV), "the pieces taken out")

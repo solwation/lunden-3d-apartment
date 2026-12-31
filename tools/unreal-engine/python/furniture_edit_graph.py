@@ -19,13 +19,13 @@ STATE = (("FurnitureActor", "actor"), ("PreviewRoot", "actor"), ("FurnitureParts
          ("FurnitureId", "string"), ("BaseDrop", "real"), ("PieceRevision", "int64"), ("FabricPreview", "string"),
          ("FabricActor", "actor"), ("Previewing", "bool"), ("SupportMin", "vec"), ("SupportMax", "vec"),
          ("FloorZ", "real"), ("FloorRest", "real"), ("OnRugs", "bool"), ("Stored", "bool"),
-         ("PieceName", "string"))  # (#2845: groups in turn)
+         ("PieceName", "string"), ("Level", "int"))  # (#2845: groups in turn)
 VARIABLES = {
     "EditToken": pp.STRING, "EditStart": pp.REAL, "Editing": pp.BOOL,
     "StatusText": pp.STRING, "StatusAt": pp.REAL,
 }
 MESSAGES = {
-    "unlocked": "Möblering är aktiv. Sikta på en möbel, tavla eller spegel och välj den.",
+    "unlocked": "Möblering är aktiv. Sikta på en möbel, tavla eller spegel och välj den. L ställer undan den och B öppnar Förrådet.",
     "locked": "Ommöblering avslutad.",
     "denied": "Möbleringen kunde inte låsas upp.",
     "applied": "Möbleringen är sparad och delas med alla.",
@@ -172,7 +172,7 @@ def build_results(bp):
     y += 460
     help_text = c.fork(nxt, y)
     help_text.run(ME + "Notice", Text="Använd E för att välja eller placera. Använd vrid för att vrida, återställ för "
-                  "originalplatsen, förråd för att ställa undan, ta för att ta fram, säng för loftsäng, tyg för tygval eller avbryt för att lämna förhandsvisningen.")
+                  "originalplatsen, L för att ställa undan, B för Förrådet, säng för loftsäng, tyg för tygval eller avbryt för att lämna förhandsvisningen.")
     idle = g.fork(rest, y + 260)
     empty = idle.branch(network.empty(idle, argument))
     idle.run(ME + "Notice", Text="Möblering är låst.")
