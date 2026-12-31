@@ -78,6 +78,12 @@ export function counterValue(stats, counter) {
   return Number.isFinite(v) && v > 0 ? v : 0;
 }
 
+/** #3477: the same with what the account's other browsers have added (stats.js setAccountBase keeps it in `stats.account`, never saved). */
+export function accountValue(stats, counter) {
+  const own = counterValue(stats, counter), others = Number(stats?.account?.c?.[counter]) || 0;
+  return stats?.account?.best?.has(counter) ? Math.max(own, others) : own + others;
+}
+
 /** The counter value where `level` is reached on the new curve (a whole number; level 0 = 0). */
 export const thresholdOf = (medal, level) => (level <= 0 ? 0 : medal.linear ? medal.base * level : Math.round(medal.base * (STEP_FACTOR ** level - 1) / (STEP_FACTOR - 1)));
 /** The level a counter value gives this medal on the new curve (0 = none yet, at most MAX_LEVEL). */
@@ -100,7 +106,7 @@ export function levelsFrom(counters) {
 /** The same from the player's own stats. */
 export function levelsOfStats(stats) {
   const out = {};
-  for (const m of MEDALS) { const l = levelOf(m, counterValue(stats, m.counter)); if (l > 0) out[m.id] = l; }
+  for (const m of MEDALS) { const l = levelOf(m, accountValue(stats, m.counter)); if (l > 0) out[m.id] = l; }
   return out;
 }
 

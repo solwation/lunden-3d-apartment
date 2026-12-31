@@ -318,6 +318,7 @@ src/leaderboard.js     the global leaderboard (#198), only with the cloud on: op
                        small portrait (playerportraits.js portraitThumb/drawPortraitThumb, a cached Canvas2D crop of the
                        customizer preview; a neutral silhouette without a look) and the own row is found by the public row key.
                        `node --test cloudflare/scores.test.mjs`, `tools/anontest.cjs`
+src/account.js         #3477: one account per player name (accountkey.js: trimmed, NFC, any case; anonymous = none). See "Accounts" below
 src/rowkey.js          #1585: rowKey(id) = 16 hex of SHA-256('lunden-row:' + id), the public key GET /scores and /games return
                        instead of the private player id; shared by the Worker and the page ('' without WebCrypto → name match)
 src/gameboards.js      Klossar (#3356), local results and shared /games/klossar records.
@@ -1951,3 +1952,28 @@ The per-profile `lunden.stats` record gains `scooterMetres` (fractional metres r
 `scooterJumpCm` and `scooterTopKmh` (best values, `stats.js recordBest`) and `scooterTunes`, all finite non-negative numbers with a
 legacy default 0 (repaired on load). All five sync as `/boards` counters (`src/boardcatalog.js COUNTERS`), so the Worker must be deployed
 with the client for them to be accepted. The scooters themselves (where they stand, which are tuned) are not saved: a reload resets them.
+
+## Accounts: one per player name (#3477)
+
+Everybody who writes the same name is the same player. The rows are never merged in storage: each browser keeps its own row per
+`lunden.playerId` in `/scores`, `/boards` and `/games`, and `cloudflare/accounts.js` adds them up every time they are read. Old
+rows with the same name therefore became one account by themselves, nothing is counted twice, and the change can be undone.
+
+- **Sums:** points and counters are added, `COUNTERS[k].best` (jump height, top speed) and `/games` take the highest, first times
+  and medal times the earliest. A medal level reached only together gets its time in the account record, once.
+- **The page** (`src/account.js`) asks `POST /account` before the leaderboard is built, `ACCOUNT.timeout` at most. The others'
+  points become `stats.account` (`setAccountBase`, not enumerable, so never saved): `totalScore()` shows own + others, `ownScore()`
+  is what is sent. Send only own values, or the account doubles.
+- **Look and place:** the last writer wins, each on its own, by the server's clock. Only a *new visit* takes them over: a new
+  tab or another player (`lunden.accountVisit` in the tab's sessionStorage), or a name typed on the start screen before playing. A
+  visit that is going on, and its F5, are never moved or changed. The look goes up when changed, or when the account has none; the
+  place at most once a minute after `ACCOUNT.move` m, and by beacon when the page is hidden.
+- **Offline** the last known sum (`lunden.account`) and the browser's own look are used. A new browser that started offline does
+  not write its default look over the account's.
+- **No password:** whoever types the name gets the look, place and points. Store nothing private in the record. The start
+  screen and the privacy page say so.
+- "Nollställ statistiken" clears this browser's own numbers only.
+
+New shared files the Worker imports must be in `.github/workflows/cloud.yml` `paths` (`cloudflare/deploypaths.test.mjs`).
+Tests: `node --test cloudflare/accounts.test.mjs`, `node src/account.test.mjs` (the page's code against the Worker's, in seconds) and
+`tools/account3477browser.cjs` (three real browsers).

@@ -3711,6 +3711,7 @@ export const RESET_KEEP = [
   'lunden.stats', 'lunden.name', 'lunden.playerId', // the score and the leaderboard
   'lunden.avatar', // the character's chosen look incl. its height (#1148); "Ny spelare" still drops it (main.js onNewPlayer)
   'lunden.avatar.faceChoice', // #3421: a named player's explicit mirror choice follows the saved look
+  'lunden.account', 'lunden.accountVisit', // #3477: what this browser has seen of the account, so a reset does not fetch an old place
   'lunden.scoreQueue', // completed players awaiting upload, including offline player changes
   'lunden.crash.pid', 'lunden.crash.sent', 'lunden.crash.out', // crash reports (#629): the random id, the daily send counter (a reset is no way round the cap) and unsent reports; lunden.crash.beat is dropped: a reset's reload is no crash
   'lunden.changelogSeen', 'lunden.changelogSeenT', 'lunden.installSkipped', 'lunden.mapShown', // conveniences
@@ -9906,6 +9907,9 @@ export const BLOCKS = { cols:10, rows:20, startMs:800, levelFactor:.85, minMs:80
 // break just freezes the picture). `maxFrame` characters of codec payload, `maxBytes` the whole message (below PLAYERS.maxBytes);
 // `apps` the single-player picture codecs the Worker relays. All values are our picks (*guess*).
 export const SCREEN_SHARE = { hz: 4, lowMemoryHz: 2, keyMs: 2000, staleMs: 4000, maxFrame: 300, maxBytes: 420, apps: ['blocks'] };
+// #3477: one account per player name (src/account.js, cloudflare/accounts.js). ms, metres (*guess*): the start waits at most `timeout` for
+// the account (a request is given up after `abort`); the place is written at most every `every` and after `move` metres; `refresh`: how often the others' points are read.
+export const ACCOUNT = { timeout: 4000, abort: 20_000, every: 60_000, refresh: 300_000, move: 1.5, tick: 5000 };
 // #1577: global top list for Klossar (cloudflare/games.js, src/gameboards.js). One row per player id and
 // game (the best round). Single-player scores come from the client, so they are only bounded: a round lasts `minMs`..`maxMs`
 // and a score must fit what the rules can give in that time. All limits are our picks (*guess*).

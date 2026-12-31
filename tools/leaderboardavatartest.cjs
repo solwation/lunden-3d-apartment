@@ -22,11 +22,11 @@ const api=(p,b)=>fetch(worker+p,{method:b?'POST':'GET',headers:{Origin:'http://l
   await p.evaluate(async()=>{const a=__app;a.stats.doors+=400;await a.leaderboard.send();await a.leaderboard.refresh();});
   const posted=(await api('/scores')).find(r=>r.name==='Provspelare');assert(posted&&posted.avatar,'own row carries the look code: '+JSON.stringify(posted));
   await p.evaluate(()=>__app.leaderboard.openLeaderboardDialog());
-  await p.waitForFunction(()=>document.querySelectorAll('#lb-dialog-list li .lb-face').length>=6&&document.querySelector('#lb-dialog-list li.me'),null,{timeout:20000});
+  await p.waitForFunction(()=>document.querySelectorAll('#lb-dialog-list li .lb-face').length>=5&&document.querySelector('#lb-dialog-list li.me'),null,{timeout:20000});
   const rows=await p.evaluate(()=>[...document.querySelectorAll('#lb-dialog-list li')].map(li=>({t:li.textContent,me:li.classList.contains('me'),face:!!li.querySelector('canvas.lb-face')})));
   console.log('dialog rows',JSON.stringify(rows));
-  assert(rows.every(r=>r.face),'every row has a thumbnail');assert.equal(rows.filter(r=>/Sam/.test(r.t)).length,2,'two Sam rows');
-  assert(rows.find(r=>r.me)?.t.includes('Provspelare'),'own row marked by key');
+  assert(rows.every(r=>r.face),'every row has a thumbnail');assert.deepEqual(rows.filter(r=>/Sam/.test(r.t)).map(r=>/3\s?300/.test(r.t)),[true],'one Sam row with both browsers\' points (#3477)');
+  assert(rows.find(r=>r.me)?.t.includes('Provspelare'),'own row marked');
   // the neutral silhouette vs a drawn face: compare pixel variety
   const variety=await p.evaluate(()=>[...document.querySelectorAll('#lb-dialog-list li')].map(li=>{const c=li.querySelector('canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4)s.add(d[i]<<16|d[i+1]<<8|d[i+2]);return[li.textContent.replace(/\d{4}-\d\d-\d\d/,''),s.size];}));
   console.log('thumb colours',JSON.stringify(variety));
@@ -39,7 +39,7 @@ const api=(p,b)=>fetch(worker+p,{method:b?'POST':'GET',headers:{Origin:'http://l
    return{url:c.toDataURL('image/png'),rows:b.top('klossar').map(r=>[r.name,r.score,!!r.avatar,!!r.key]),panel:[...ol.querySelectorAll('li')].map(li=>[li.textContent,!!li.querySelector('canvas.lb-face')])};});
   fs.writeFileSync(`${out}/klossar-topplista.png`,Buffer.from(card.url.split(',')[1],'base64'));
   console.log('klossar',JSON.stringify(card.rows),JSON.stringify(card.panel));
-  assert(card.panel.length>=4&&card.panel.every(r=>r[1]),'panel rows have thumbnails');
+  assert(card.panel.length>=3&&card.panel.every(r=>r[1]),'panel rows have thumbnails');
   // Tab statistics: no top list
   await p.evaluate(()=>__app.showOverlay(false));
   await p.keyboard.down('Tab');await p.waitForTimeout(700);

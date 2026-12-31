@@ -61,8 +61,8 @@ export const COUNTERS = {
   // (a flight off a ledge stays under SCOOTER.jump.maxCm = 2000), the top speed is reached within a minute (90 + a downhill margin).
   scooterMetres: { perMin: 1600, start: 200000 },
   scooterJumps: { perMin: 60, start: 5000 },
-  scooterJumpCm: { perMin: 2000, start: 2000 },
-  scooterTopKmh: { perMin: 100, start: 100 },
+  scooterJumpCm: { perMin: 2000, start: 2000, best: true }, // best: an account's rows take the highest, not the sum (#3477)
+  scooterTopKmh: { perMin: 100, start: 100, best: true },
   scooterTunes: { perMin: 6, start: 200 }, // the hatch takes SCOOTER.tune.time 10 s
 };
 

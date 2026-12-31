@@ -5,7 +5,7 @@ import {RoofPicnic} from './roofpicnic.js';
 import { BouleClient } from './bouleclient.js';
 
 import {Football} from './football.js';
-import {FOOTBALL} from './config.js';
+import {FOOTBALL, ACCOUNT} from './config.js';
 import {recordFootball} from './stats.js';
 import { OUTDOOR, WALK } from './config.js';
 import { GroundPlacement } from './groundplacement.js';
@@ -104,7 +104,7 @@ import { rugLift } from './rugs.js';
 import { loadChangelog, retryChangelog, renderChangelog, buildNote, scrollNote } from './changelog.js';
 import { loadTodo, buildTodoNotes } from './todo.js';
 import { recordBest } from './stats.js';
-import { setScoreElement, totalScore, stats, keepMieleDay, awardTarget, bump, awardLove, badge, catFound, keepCatCounts, secretFound, renderStats, resetStats, visitRoom, setRoomTotal, setBadgeElement, penalize, recordFishCaught, keepStatsNow, foundOutdoorCat } from './stats.js';
+import { setScoreElement, totalScore, ownScore, stats, keepMieleDay, awardTarget, bump, awardLove, badge, catFound, keepCatCounts, secretFound, renderStats, resetStats, visitRoom, setRoomTotal, setBadgeElement, penalize, recordFishCaught, keepStatsNow, foundOutdoorCat } from './stats.js';
 import { huntText } from './outdoorcathunt.js';
 import { MAX_LEVEL as MEDAL_MAX_LEVEL } from './medalcatalog.js';
 import { FishQuest } from './fishquest.js'; // #1754: the hidden fishing quest
@@ -253,6 +253,7 @@ import { Cloud } from './cloud.js';
 import { Boards } from './boards.js';
 import { Medals } from './medals.js'; // #1711
 import { Leaderboard } from './leaderboard.js';
+import { account, accountReady } from './account.js';
 import { Presence } from './presence.js';
 import { heldCatState } from './ghostcat.js';
 import { FrameRate } from './fps.js';
@@ -1264,7 +1265,8 @@ const cloud = new Cloud({ posters, drawing, holding: () => heldItem() === heldDr
   heldId: () => heldDrawing.held ? heldDrawing.meta?.id : null });
 heldDrawing.onDesk = (id) => posters.onDelete?.(id);
 // the global leaderboard (#198): the name in a modal dialog before start (optional), the badge and top list on the start screen
-const leaderboard = new Leaderboard(cloud.url, totalScore, {
+await accountReady(); // #3477: asked for when the page loaded; the look and the place below may be the account's
+const leaderboard = new Leaderboard(cloud.url, ownScore, {
   dialog: document.getElementById('player-dialog'),
   badge: document.getElementById('player-badge'),
   display: document.getElementById('player-display'),
@@ -1278,6 +1280,7 @@ const leaderboard = new Leaderboard(cloud.url, totalScore, {
   dialogList: document.getElementById('lb-dialog-list'),
   onNewPlayer: async (select, { discard = false } = {}) => {
     if (!discard) {
+      account.tick(played ? placeNow(false) : null, true); // #3477
       savePlayerWorld();
       life.flush();
       saveStats();
@@ -1457,7 +1460,7 @@ spawnAtStart();
 let savedPlayerWorld = null;
 try { if (!lifeDev()) savedPlayerWorld = JSON.parse(localStorage.getItem('lunden.playerWorld')); } catch { /* unavailable */ }
 if (!savedPlayerWorld?.playerSnapshot || ![savedPlayerWorld.x, savedPlayerWorld.z, savedPlayerWorld.feetY, savedPlayerWorld.yaw, savedPlayerWorld.pitch].every(Number.isFinite)) savedPlayerWorld = null;
-const resumed = takeResume() ?? savedPlayerWorld;
+const resumed = takeResume() ?? (account.place && !lifeDev() ? { ...savedPlayerWorld, ...account.place } : savedPlayerWorld); // #3477: a new visit starts where the player's last one was, on any device
 if (resumed && !resumed.world && savedPlayerWorld?.world) {
   resumed.world = savedPlayerWorld.world; resumed.playerSnapshot = true;
 }
@@ -1773,7 +1776,8 @@ const otherOverlay = () => ['settings-dialog', 'loading', 'install', 'reset-conf
 const medals = new Medals({ stats, boards: leaderboard.boards, pay: (n) => bump('medalPoints', n), save: () => keepCatCounts(), sound: () => sfx.medal(), badge: (t) => badge(t, false),
   canShow: () => overlay.hidden && !otherOverlay() && !tvMedia.open && rest.spot?.pc !== 'film' && !document.hidden,
   pop: document.getElementById('medal-pop'), dialog: document.getElementById('medal-dialog'), grid: document.getElementById('medal-grid'), count: document.getElementById('medal-count') });
-leaderboard.boards.onMedals = (m) => medals.take(m);
+leaderboard.boards.onMedals = account.onMedals = (m) => medals.take(m);
+if (account.medals) medals.take(account.medals);
 document.getElementById('menu-medals')?.addEventListener('click', () => medals.open());
 document.getElementById('medal-dialog-close')?.addEventListener('click', () => medals.close());
 document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !medals.dialog.hidden) { e.preventDefault(); medals.close(); } });
@@ -3914,6 +3918,10 @@ leaderboard.onNamed = (name) => {
     setMyLook(look);
     if (!saved) { try { localStorage.setItem('lunden.avatar', encodeAvatarLook(look)); } catch { /* visit-only */ } }
   }
+  account.login(name).then(({ look, place }) => { // #3477: the name's own look and place, if it has been here before
+    if (look) setMyLook(sessionStartLook(name, look, name, day.month));
+    if (place && !played && !at && resumeAt(place)) resumeEl.hidden = false;
+  });
 };
 setupAvatarCustomizer({
   getLook: () => ghosts.myLook,
@@ -4532,6 +4540,11 @@ function saveCurrentResume(extra) { const p = placeNow(); if (p) saveResume({ ..
 const keepSession = () => { const p = played && !resetHome.going && placeNow(); if (p) saveSession(player.riding || hasRestoredBicycleHand() ? { ...p, world: keepWorld() } : p); };
 setInterval(keepSession, 2000);
 window.addEventListener('pagehide', keepSession);
+// #3477: the look and the place go to the account (src/account.js)
+const keepAccount = (leaving = false) => account.tick(played && !resetHome.going && !lifeDev() && !at ? placeNow(false) : null, leaving === true);
+setInterval(keepAccount, ACCOUNT.tick);
+window.addEventListener('pagehide', () => keepAccount(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepAccount(true); });
 function savePlayerWorld() {
   if (resetHome.going || lifeDev()) return false;
   const p = placeNow(false); // a later new visit starts outside the playhouse door, never inside the room (#1572)

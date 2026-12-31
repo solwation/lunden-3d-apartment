@@ -1,6 +1,7 @@
 import { drawPlayerPortrait, portraitThumb } from './playerportraits.js';
 import { nameGetsOlofLook, hasMirrorChoice, resetLook } from './olofname.js';
 import { rowKey } from './rowkey.js';
+import { accountKey } from './accountkey.js';
 import { profiles } from './playerprofiles.js';
 import { deletePlayerPhotos } from './idb.js';
 import { playerLocalStorage as localStorage, playerSessionStorage as sessionStorage } from './playerprofiles.js';
@@ -95,7 +96,7 @@ export class Leaderboard {
       if (this.ok) this.ok.hidden = false;
     } else {
       if (title) title.textContent = 'Välj spelarnamn';
-      if (desc) desc.textContent = 'Skriv in ett namn om du vill synas på topplistan. Hoppar du över syns du som "Anonym", med din poäng, för andra spelare.';
+      if (desc) desc.textContent = 'Skriv in ett namn om du vill synas på topplistan. Hoppar du över syns du som "Anonym", med din poäng, för andra spelare. Samma namn är samma spelare på alla enheter, med samma poäng, utseende och plats.';
       if (this.skip) this.skip.textContent = 'Hoppa över';
       this.input.disabled = !!this.name;
       this.input.value = this.name;
@@ -271,8 +272,8 @@ export class Leaderboard {
     this.renderDialogList();
   }
 
-  /** Is this row ours? The public row key (#1585); a name match only for an old Worker without keys. */
-  mine(r) { return r.key ? !!this.myKey && r.key === this.myKey : !!this.name && r.name === this.name; }
+  /** Is this row ours? One row per name (#3477); an anonymous player's by its public row key (#1585). */
+  mine(r) { return this.name ? accountKey(r.name) === accountKey(this.name) : !!r.key && r.key === this.myKey; }
 
   /** #1585: the rows as DOM (names only ever as text), each with its avatar thumbnail. */
   fill(el, empty = '') {

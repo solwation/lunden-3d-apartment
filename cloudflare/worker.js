@@ -7,6 +7,8 @@ import { crashFetch } from './crash.js';
 import { GAMES, gamesFetch, cleanLook, publicRows } from './games.js';
 import { PlayerRoom, refuse, CLOSE } from './players.js';
 import { boardsFetch } from './boards.js';
+import { accountKey } from '../src/accountkey.js';
+import { accountFetch, mergeScores } from './accounts.js';
 export { PlayerRoom };
 // Kv. Lunden L1007 — the shared world (#178, #119): a small Cloudflare Worker with one KV namespace (binding
 // LUNDEN). It keeps the drawings taped up in the flat, and the sheet on the Sovrum 3 desk,
@@ -22,12 +24,13 @@ export { PlayerRoom };
 //   PUT    /paper                 ← { image: data URL, updated }
 //   GET    /scores                → [{ key, name, score, updated, avatar? }] the top SCORE_TOP (#198; #1585: key = rowKey(id), a
 //                                  one-way public row key — the private id is never returned; avatar = the row's look code)
-//   POST   /scores                ← { id, name, score, avatar? } — one row per player id (an opaque identity, today the browser's
+//   POST   /scores                ← { id, name, score, avatar? } — one stored row per player id, listed as one row per name (#3477) (an opaque identity, today the browser's
 //                                  local UUID; an invalid avatar is ignored and keeps the row's old look); a score can't grow faster than
 //                                  SCORE_RATE per minute since that row's last post (SCORE_START for a new row). name '' = "Anonym" (#677;
 //                                  an anonymous post never strips the name of an existing row; equal points: named first)
 //   GET    /boards                → { lists: { <id>: [{ key, name, value, updated, avatar? }] } } alternative top lists (#1710, boards.js; DrawingRoom storage, not KV)
 //   POST   /boards                ← { id, name, c: { counter: n }, avatar? } the player's stats counters, <= 1 write per player per 30 s, rate-capped per counter
+//   POST   /account               ← { id, name, look?, choice?, place? } → { score, c, m, look?, place? } the account of a name (#3477, accounts.js; DrawingRoom storage)
 //   GET    /games/:game           → [{ key, name, score, updated, avatar? }] the top 10 of klossar (#1577, games.js)
 //   POST   /games/:game           ← { id, name, score, ms, lines, avatar? } klossar only: one best row per id and
 //                                  game, bounded by what the rules allow in ms
@@ -163,6 +166,11 @@ const worker = {
       if (!env.boardStorage && env.DRAWINGS) return env.DRAWINGS.get(env.DRAWINGS.idFromName('shared')).fetch(request);
       return boardsFetch(request, env, m, json, fail, h);
     }
+    if (what === 'account' && !id) { // #3477: one account per name, in the same storage as the boards
+      if (m === 'POST' && !env.boardStorage && await limited(request, env)) return fail(429, 'too many writes', h);
+      if (!env.boardStorage && env.DRAWINGS) return env.DRAWINGS.get(env.DRAWINGS.idFromName('shared')).fetch(request);
+      return accountFetch(request, env.boardStorage, m === 'POST' ? await getList(env, 'scores') : [], json, fail, h);
+    }
     // One authority for drawing metadata: KV read/modify/write loses concurrent moves.
     if (env.DRAWINGS && (what === 'furniture' || what === 'drawings' || (what === 'admin' && (id === 'all' || id === 'drawings')))) {
       return env.DRAWINGS.get(env.DRAWINGS.idFromName('shared')).fetch(request);
@@ -201,8 +209,8 @@ const worker = {
             const s = Number.isFinite(parsed.score) ? Number(parsed.score) : 0;
             const avatar = presenceAvatar(parsed.avatar), look = avatar ? { avatar } : {};
             if (!parsed.name) { anon++; players.push({ name: '', score: s, ...look }); continue; }
-            if (!names.includes(parsed.name)) names.push(parsed.name);
-            const pEntry = players.find((p) => p.name === parsed.name);
+            const pEntry = players.find((p) => p.name && accountKey(p.name) === accountKey(parsed.name)); // #3477: one line per account
+            if (!pEntry) names.push(parsed.name);
             if (!pEntry) players.push({ name: parsed.name, score: s, ...look });
             else if (s > pEntry.score) { pEntry.score = s; delete pEntry.avatar; Object.assign(pEntry, look); }
           }
@@ -273,7 +281,7 @@ const worker = {
 
     if (what === 'scores' && !id) {
       const byScore = (a, b) => b.score - a.score || (b.name ? 1 : 0) - (a.name ? 1 : 0); // equal points: the named first (#677)
-      const top = (l) => publicRows(l.sort(byScore).slice(0, SCORE_TOP)); // #1585: { key, name, score, updated, avatar? }, never the id
+      const top = (l) => publicRows(mergeScores(l).sort(byScore).slice(0, SCORE_TOP)); // #3477: one row per name; #1585: { key, name, score, updated, avatar? }, never the id
       if (m === 'GET') return json(await top(await getList(env, 'scores')), 200, h);
       if (m === 'POST') {
         const name = typeof body.name === 'string' ? body.name.replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 20) : '';
@@ -356,7 +364,7 @@ export class DrawingRoom {
       if (new URL(request.url).pathname.startsWith('/reports')) {
         return worker.fetch(request, { ...this.env, DRAWINGS: undefined, PLAYERS: undefined, reportStorage: storage, reportForwarded: true });
       }
-      if (new URL(request.url).pathname === '/boards') {
+      if (new URL(request.url).pathname === '/boards' || new URL(request.url).pathname === '/account') {
         return worker.fetch(request, { ...this.env, DRAWINGS: undefined, PLAYERS: undefined, boardStorage: storage });
       }
       if (new URL(request.url).pathname === '/furniture') {

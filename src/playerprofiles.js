@@ -2,7 +2,7 @@
 export const PROFILE_KEY = 'lunden.players.v1';
 const PERSONAL = new Set(['name', 'playerId', 'stats', 'avatar', 'avatar.faceChoice', 'life', 'blinds', 'paddockGrass',
   'furniture', 'furniture.layout', 'furniture.unlocked', 'catCards.migrated', 'bestiary', 'taskHints',
-  'target', 'resume', 'session', 'nameSkipped', 'resetDone', 'resetHideMenu', 'playerWorld']);
+  'target', 'resume', 'session', 'nameSkipped', 'resetDone', 'resetHideMenu', 'playerWorld', 'account']);
 const personal = key => PERSONAL.has(String(key).replace(/^lunden\./, '')) && String(key).startsWith('lunden.');
 export function createProfiles(local, session, uuid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`) {
   let registry;

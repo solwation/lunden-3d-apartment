@@ -1,5 +1,5 @@
 import { huntProgress } from './outdoorcathunt.js';
-import { MEDALS, bonusFor, levelsOfStats, counterValue, thresholdOf, levelOf, MAX_LEVEL, LEGACY_MAX_LEVEL } from './medalcatalog.js';
+import { MEDALS, bonusFor, levelsOfStats, accountValue, thresholdOf, levelOf, MAX_LEVEL, LEGACY_MAX_LEVEL } from './medalcatalog.js';
 // Medals with levels (#1711, part of #1709): the grid in Meny → Medaljer, the spinning medal in the middle of the screen on a
 // new level, and the bonus points. State lives in stats.medals ({ id: { l: level, t: [time of level 1, 2 …] } }, localStorage
 // with the other statistics) and the Worker keeps the same per player id (cloudflare/boards.js: derived from validated counters).
@@ -70,7 +70,7 @@ export function mergeServer(stats, server) {
 
 /** What the grid shows for one medal: { medal, level, time, have, next, shown } (shown false = a secret still locked). */
 export function medalView(stats, medal) {
-  const value = counterValue(stats, medal.counter), saved = stats.medals?.[medal.id];
+  const value = accountValue(stats, medal.counter), saved = stats.medals?.[medal.id];
   const level = Math.max(saved?.l ?? 0, levelOf(medal, value));
   const view = { medal, level, time: saved?.t?.[level - 1] ?? null, have: value, from: thresholdOf(medal, level), next: thresholdOf(medal, Math.min(MAX_LEVEL, level + 1)), shown: !(medal.secret && level === 0), maxed: level >= MAX_LEVEL };
   if (medal.hunt) { // #1885: the bar is the round in progress (found / all outdoor cats), also after the top level; `cats` names the found ones

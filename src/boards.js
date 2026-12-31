@@ -59,7 +59,7 @@ export class Boards {
   async restore() {
     if (!this.on) return null;
     try {
-      const r = await fetch(`${this.lb.url}/boards`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: this.lb.id, restore: true }) });
+      const r = await fetch(`${this.lb.url}/boards`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: this.lb.id, name: this.lb.name, restore: true }) });
       return r.ok ? ((await r.json()).m ?? null) : null;
     } catch { return null; }
   }

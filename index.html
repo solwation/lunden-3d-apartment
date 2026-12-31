@@ -1419,7 +1419,7 @@
         <button id="stats-reset" class="menu-btn" type="button">
           <span class="btn-text">
             <b>Nollställ statistiken</b>
-            <span class="btn-desc">Nollställ poäng, besökta rum och upptäckter</span>
+            <span class="btn-desc">Nollställ poäng, besökta rum och upptäckter på den här enheten</span>
           </span>
           <span class="btn-icon" aria-hidden="true">📊</span>
         </button>
@@ -1495,6 +1495,7 @@
         <h2>Skickas till spelets server (Cloudflare)</h2>
         <ul>
           <li>Namn (eller tomt, då visas ”Anonym”) och poäng till topplistan, med ett slumpmässigt spelar-id. Alla spelare syns för andra.</li>
+          <li>Har du ett namn sparas även figurens utseende och var du senast stod. Det finns inget lösenord: alla som skriver samma namn får samma poäng, utseende och plats.</li>
           <li>Närvaro: att du är online, med namn och poäng, var 30:e sekund.</li>
           <li>Flerspelarläget: var du står, åt vilket håll du tittar, vilket vapen du håller och det du skriver i chatten, så länge du spelar. Chatten sparas inte. Ett slumpat id för fliken (sessionStorage) gör att servern känner igen dig om du kommer tillbaka inom två minuter; din senaste position finns kvar hos servern så länge.</li>
           <li>Delade teckningar och möblering som du tejpar upp eller flyttar.</li>
@@ -1550,7 +1551,7 @@
       <button type="button" class="dialog-close" aria-label="Stäng" data-close-target="player-skip">×</button>
       <div class="kicker">SPELARE PÅ DEN HÄR ENHETEN</div>
       <h1 id="player-dialog-title">Välj spelarnamn</h1>
-      <p id="player-dialog-desc">Skriv in ett namn om du vill synas på topplistan. Hoppar du över syns du som "Anonym", med din poäng, för andra spelare.</p>
+      <p id="player-dialog-desc">Skriv in ett namn om du vill synas på topplistan. Hoppar du över syns du som "Anonym", med din poäng, för andra spelare. Samma namn är samma spelare på alla enheter, med samma poäng, utseende och plats.</p>
       <ul id="saved-players" aria-label="Sparade spelare"></ul>
       <p id="player-error" role="alert" hidden></p>
       <div id="lb-name" hidden>

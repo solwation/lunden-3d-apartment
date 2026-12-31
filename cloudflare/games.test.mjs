@@ -30,18 +30,20 @@ test('bad and implausible posts are refused; unknown games 404',async()=>{
  assert(maxScore('klossar',{ms:60000,lines:40})>40*200*4);
 });
 
-test('#1585: game rows keep the look code; invalid codes are ignored; same name from two ids is two rows; no ids in GET',async()=>{
- const env={LUNDEN:kv()};
+test('#1585: game rows keep the look code; invalid codes are ignored; #3477: same name from two ids is one row with the best round; no ids in GET',async()=>{
+ const env={LUNDEN:kv()},rows=async()=>(await env.LUNDEN.get('game:klossar','json')).map(r=>[r.score,r.avatar]);
  assert.equal((await post(env,'klossar',{id:'player-look-1',name:'Sam',score:300,lines:2,ms:60000,avatar:'3102200'})).status,200);
  assert.equal((await post(env,'klossar',{id:'player-look-2',name:'Sam',score:200,lines:2,ms:60000,avatar:'<svg>'})).status,200);
  let res=await call(env,'/games/klossar'),text=await res.clone().text(),top=await res.json();
- assert.deepEqual(top.map(r=>[r.name,r.score,r.avatar]),[['Sam',300,'3102200'],['Sam',200,undefined]]);
- assert(top[0].key&&top[0].key!==top[1].key&&!text.includes('player-look')&&!top.some(r=>'id' in r));
+ assert.deepEqual(top.map(r=>[r.name,r.score,r.avatar]),[['Sam',300,'3102200']]);
+ assert(top[0].key&&!text.includes('player-look')&&!top.some(r=>'id' in r));
  // a worse round with a new look updates the look only; an older client without a look keeps it
  top=await (await post(env,'klossar',{id:'player-look-2',name:'Sam',score:100,lines:2,ms:60000,avatar:'3102200e5'})).json();
- assert.deepEqual(top.map(r=>[r.score,r.avatar]),[[300,'3102200'],[200,'3102200e5']]);
+ assert.deepEqual(top.map(r=>[r.score,r.avatar]),[[300,top[0].avatar]]);
+ assert.deepEqual(await rows(),[[300,'3102200'],[200,'3102200e5']]);
  top=await (await post(env,'klossar',{id:'player-look-2',name:'Sam',score:250,lines:2,ms:60000})).json();
- assert.deepEqual(top.map(r=>[r.score,r.avatar]),[[300,'3102200'],[250,'3102200e5']]);
+ assert.deepEqual(top.map(r=>[r.score,r.avatar]),[[300,top[0].avatar]]);
+ assert.deepEqual(await rows(),[[300,'3102200'],[250,'3102200e5']]);
  // old stored rows (no look, no key) are still served
  await env.LUNDEN.put('game:klossar',JSON.stringify([{id:'player-old-1',name:'Gammal',score:50,updated:1}]));
  assert.deepEqual((await (await call(env,'/games/klossar')).json()).map(r=>[r.name,r.score,r.avatar]),[['Gammal',50,undefined]]);

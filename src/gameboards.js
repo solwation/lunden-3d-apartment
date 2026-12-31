@@ -1,6 +1,7 @@
 import { GAME_BOARDS as G } from './config.js';
 import { playerLocalStorage as localStorage } from './playerprofiles.js';
 import { rowKey } from './rowkey.js';
+import { accountKey } from './accountkey.js';
 
 // #1577: top list for Klossar. With the cloud on, GET/POST the Worker's
 // /games/<game> (cloudflare/games.js): one row per local player UUID (the same id and name as the #198 leaderboard).
@@ -24,7 +25,7 @@ export class GameBoards {
     if(game!=='klossar')return [];
     const global=this.lists.get(game);
     if(!global)return read(game).map(r=>({name:r.name,score:r.score,avatar:typeof r.avatar==='string'?r.avatar:''}));
-    return global.map(r=>({...r,me:!!r.key&&r.key===this.myKey}));
+    return global.map(r=>({...r,me:this.name()?accountKey(r.name)===accountKey(this.name()):!!r.key&&r.key===this.myKey}));
   }
   global(game) { return this.lists.has(game); }
   useLocal(game) { if(this.lists.delete(game))this.version++; }

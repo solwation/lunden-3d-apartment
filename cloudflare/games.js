@@ -1,5 +1,6 @@
 import { GAME_BOARDS as G, BLOCKS, avatarCodeValid } from '../src/config.js';
 import { rowKey } from '../src/rowkey.js';
+import { mergeScores } from './accounts.js';
 
 // #3356: only Klossar has a live score endpoint. Leave older KV keys untouched.
 export const GAMES = ['klossar'];
@@ -31,7 +32,7 @@ export function maxScore(game, b) {
 }
 
 const byScore = (a, b) => b.score - a.score || (b.name ? 1 : 0) - (a.name ? 1 : 0) || a.updated - b.updated;
-export const topRows = (list) => publicRows(list.slice().sort(byScore).slice(0, G.top));
+export const topRows = (list) => publicRows(mergeScores(list, true).sort(byScore).slice(0, G.top));
 export const readBoard = async (kv, game) => (await kv.get(`game:${game}`, 'json')) ?? [];
 
 /** Keep one best row per id. Writes KV only when the row improves, gains a name or changes its look; returns the sorted

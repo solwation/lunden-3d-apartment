@@ -2,6 +2,7 @@ import { rowKey } from '../src/rowkey.js';
 import { cleanLook } from './games.js';
 import { COUNTERS, BOARD_LISTS } from '../src/boardcatalog.js';
 import { levelsFrom, legacyLevelsFrom } from '../src/medalcatalog.js';
+import { accountMedals, accountRows } from './accounts.js';
 // Alternative top lists (#1710, part of #1709): GET /boards → { lists: { <listId>: [{ key, name, value, updated, avatar? }] } }, the top
 // TOP rows of every list in src/boardcatalog.js; POST /boards ← { id, name, c: { <counter>: n }, avatar? } the player's
 // counters (src/stats.js numbers), one row per player id (the same id as /scores; rows are public only as rowKey(id)).
@@ -18,7 +19,8 @@ import { levelsFrom, legacyLevelsFrom } from '../src/medalcatalog.js';
 // Medals (#1711, src/medalcatalog.js): the levels are never taken from the client. They are derived from the counters
 // the clamp above accepted, and the row keeps the server's time of each reached level in `mt` ({ medalId: [time of level 1,
 // level 2 …] }, in the same row: no extra key or write). Every POST answers `m` (the same shape) so a new device can get
-// its medals back; `POST { id, restore: true }` only reads (no row is created, nothing is written).
+// its medals back; `POST { id, restore: true }` only reads (no row is created).
+// #3477: the lists and `m` are per account (cloudflare/accounts.js): every row with the same name, put together when read.
 export const TOP = 10, MAX_ROWS = 2000, MIN_GAP = 30_000, MAX_BODY = 4096, CACHE_MS = 20_000;
 const ID = /^[A-Za-z0-9-]{6,64}$/;
 const cleanName = (n) => typeof n === 'string' ? n.replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 20) : '';
@@ -57,7 +59,8 @@ export function medalsOf(row) {
   return out;
 }
 
-const rowsOf = async (storage) => [...(await storage.list({ prefix: 'b:' })).values()];
+/** Every stored row, one per player id. */
+export const storedRows = async (storage) => [...(await storage.list({ prefix: 'b:' })).values()];
 
 /**
  * A row's standing on the two medal lists (#1749), from the server's own medals (medalsOf), never the client's claims:
@@ -98,7 +101,7 @@ export async function buildLists(rows) {
 async function top(storage, fresh = false) {
   const hit = cache.get(storage);
   if (!fresh && hit && Date.now() - hit.t < CACHE_MS) return hit.lists;
-  const lists = await buildLists(await rowsOf(storage));
+  const lists = await buildLists(await accountRows(storage));
   cache.set(storage, { t: Date.now(), lists });
   return lists;
 }
@@ -110,7 +113,7 @@ export async function record(storage, body, now = Date.now()) {
   const c = clampCounters(body.c, old, now), name = cleanName(body.name) || old?.name || '', avatar = cleanLook(body.avatar) || old?.avatar || '';
   if (old && name === old.name && avatar === (old.avatar ?? '') && JSON.stringify(c) === JSON.stringify(old.c)) return false;
   if (!old) {
-    const rows = await rowsOf(storage);
+    const rows = await storedRows(storage);
     if (rows.length >= MAX_ROWS) await storage.delete(`b:${rows.sort((a, b) => a.t - b.t)[0].id}`); // the longest silent row makes room
   }
   const f = { ...(old?.f ?? {}) }, r = { ...(old?.r ?? {}) };
@@ -137,7 +140,7 @@ export async function boardsFetch(request, env, method, json, fail, h) {
   let body;
   try { body = JSON.parse(text); } catch { return fail(400, 'bad json', h); }
   if (!body || typeof body !== 'object' || !ID.test(body.id ?? '')) return fail(400, 'bad board post', h);
-  if (body.restore === true) return json({ ok: true, wrote: false, m: medalsOf(await storage.get(`b:${body.id}`)) }, 200, h);
+  if (body.restore === true) return json({ ok: true, wrote: false, m: await accountMedals(storage, body.id, body.name) }, 200, h);
   const wrote = await record(storage, body);
-  return json({ ok: true, wrote, m: medalsOf(await storage.get(`b:${body.id}`)) }, 200, h);
+  return json({ ok: true, wrote, m: await accountMedals(storage, body.id) }, 200, h);
 }

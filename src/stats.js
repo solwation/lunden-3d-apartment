@@ -12,6 +12,8 @@ import { creditMovement, MOVEMENT_COUNTERS } from './movementstats.js';
 import { creditDuckFeeds, duckScoreOf } from './duckscore.js';
 import { gymScoreOf, creditGym } from './gymscore.js';
 import { huntState, findOutdoorCat } from './outdoorcathunt.js';
+import { COUNTERS } from './boardcatalog.js';
+import { accountValue } from './medalcatalog.js';
 const KEY = 'lunden.stats';
 
 const fresh = () => ({ love: 0, loveReceipts: [], pvpKills: 0, killReceipts: {}, cats: 0, rare: 0, byVariant: {}, petted: 0, ponyPets: 0, squirrelFeeds: 0, fishFeeds: 0, duckFeeds: 0, duckScore: 0, duckFeedDay: null, doors: 0, lids: 0, flushes: 0, taps: 0, fridge: 0, appliances: 0, cabinets: 0, beer: 0, coffee: 0, fish: 0, turbo: 0, shots: 0, fried: 0, burnt: 0, catFish: 0, chicken: 0, wine: 0, champagne: 0, whisky: 0, milk: 0, kask: 0, posted: 0, thrown: 0, lights: 0, sat: 0, lay: 0, steps: 0, metres: 0, stairs: 0, danceSeconds: 0, danceScore: 0, danceRewardDay: null, gymPump: null, jetpackMetres: 0, gymReps: 0, gymScore: 0, gymRewardDay: null, seconds: 0, visited: {}, secrets: 0, secretKinds: {}, catPhotos: 0, grill: 0, hood: 0, songs: 0, carMusic: 0, read: 0, car: 0, magic: 0, target: 0, baskets: 0, threes: 0, freeThrows: 0, twoPointers: 0, basketPoints: 0, footballGoals: 0, footballRecord: null,
@@ -47,7 +49,24 @@ function load() {
 }
 
 export const stats = load();
+
+// #3477: what the player's other browsers have added to the account: { score, c }. Shown on top of this browser's own numbers,
+// never saved with them and never sent (the Worker adds the rows up itself), so nothing can be counted twice.
+const BEST = new Set(Object.keys(COUNTERS).filter((k) => COUNTERS[k].best));
+Object.defineProperty(stats, 'account', { value: { score: 0, c: {}, best: BEST }, enumerable: false });
+export function setAccountBase({ score = 0, c = {} } = {}) {
+  Object.assign(stats.account, { score, c: c ?? {} });
+  lastScore = null; // the others' points are not a "+N" of ours
+  renderScore();
+}
+/** The statistics with the account's counters, for reading only. */
+function accountStats() {
+  const all = { ...stats };
+  for (const k of Object.keys(stats.account.c)) if (typeof (stats[k] ?? 0) === 'number') all[k] = BEST.has(k) ? accountValue(stats, k) : (stats[k] ?? 0) + stats.account.c[k];
+  return all;
+}
 let dirty = false;
+let scoreEl = null, plusEl = null, plusTimer = 0, plusSum = 0, lastScore = null;
 
 // Badge text per counter; counters missing here (metres, seconds) never get a badge
 const BADGES = {
@@ -87,7 +106,6 @@ export function badge(text, count = true) {
 }
 
 // --- the score in the HUD (#197): totalScore() top left (#score), a "+N" popping up when it grows ---
-let scoreEl = null, plusEl = null, plusTimer = 0, plusSum = 0, lastScore = null;
 /** Where the score goes: a container in the HUD. */
 export function setScoreElement(el) {
   scoreEl = el;
@@ -125,7 +143,9 @@ function showMinus(pts, reason) {
 
 /** The visitor's score (#198): SCORE in config — points per event, per distinct thing the first time and less every
  * time after, cats by breed, the secret drawer by kind. */
-export function totalScore() { return Math.floor(Math.max(0, rawScore() - (stats.penaltyPoints ?? 0)) + 1e-9); }
+export function totalScore() { return Math.floor(Math.max(0, stats.account.score + rawScore() - (stats.penaltyPoints ?? 0)) + 1e-9); }
+/** This browser's own part of it: what is sent to the top list (#3477). */
+export function ownScore() { return Math.floor(Math.max(0, rawScore() - (stats.penaltyPoints ?? 0)) + 1e-9); }
 /** The score before rounding down (the small points for repeats are fractions). */
 export function rawScore() {
   const S = SCORE, n = (o) => Object.keys(o ?? {}).length;
@@ -407,6 +427,7 @@ const fmtTime = (s) => {
 
 /** Rows of [label, value] for the panel. */
 export function statRows() {
+  const stats = accountStats(); // #3477
   const kinds = Object.entries(stats.byVariant).sort((a, b) => b[1] - a[1])
     .map(([name, n]) => `${name} ${n}`).join(', ');
   return [

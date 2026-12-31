@@ -103,13 +103,14 @@ test('the look code is stored with the row and returned; an invalid one is ignor
   assert.equal(top.find((r) => r.name === 'Ada').avatar, LOOK2);
 });
 
-test('the same name from two ids is two rows with their own keys and looks; GET never returns a private id', async () => {
+test('#3477: the same name from two ids is one row with both scores; both stay stored; GET never returns a private id', async () => {
   const env = { LUNDEN: kv() };
   await post(env, { id: 'device-one-1', name: 'Sam', score: 30, avatar: LOOK });
-  await post(env, { id: 'device-two-2', name: 'Sam', score: 20, avatar: LOOK2 });
+  await post(env, { id: 'device-two-2', name: ' sAM ', score: 20, avatar: LOOK2 });
   const res = await call(env, '/scores', 'GET'), text = await res.clone().text(), top = await res.json();
-  assert.deepEqual(top.map((r) => [r.name, r.score, r.avatar]), [['Sam', 30, LOOK], ['Sam', 20, LOOK2]]);
-  assert.ok(top.every((r) => /^[0-9a-f]{16}$/.test(r.key)) && top[0].key !== top[1].key);
+  assert.deepEqual(top.map((r) => [r.name, r.score, r.avatar]), [['sAM', 50, LOOK2]]);
+  assert.ok(top.every((r) => /^[0-9a-f]{16}$/.test(r.key)));
+  assert.deepEqual((await env.LUNDEN.get('scores', 'json')).map((r) => r.score), [30, 20]);
   assert.ok(!text.includes('device-one-1') && !text.includes('device-two-2') && !top.some((r) => 'id' in r));
   const { rowKey } = await import('../src/rowkey.js');
   assert.equal(top[0].key, await rowKey('device-one-1')); // the client can find its own row
