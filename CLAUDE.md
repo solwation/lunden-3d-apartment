@@ -57,8 +57,9 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
 - **Unreal releases (user, 2026-11-28, #2510, #2513).** The conductor checks the
   [release cadence](.orchestra/project.md#unreal-release-cadence) for Windows only at startup, after Unreal deliveries, on queue drain and during the
   idle watch. A release owner builds the original project's installed update from a
-  fixed `main` revision while development continues. **On hold (user, 2026-12-31, #3464):** no regular Windows release
-  until #3095, #3096 and #3097 are closed; only a verified critical bug in the installed release is an exception.
+  fixed `main` revision while development continues. **Release only when the Unreal backlog is
+  empty (user, 2026-12-31, #3465):** no regular release while an open issue holds Unreal work that can be done. Issues
+  waiting for something outside the project do not count; a verified critical bug in the installed release is an exception.
 - **Original backlog priority order (user, 2026-12-05).** Priority labels in this repository follow three tiers:
   `priority: high` for making the Unreal version fully playable with the right menus, look and controls
   (camera, input, gamepad, rest/landing, holding things, player flows from the main menu, parent #2327);

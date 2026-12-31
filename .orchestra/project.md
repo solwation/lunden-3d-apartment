@@ -270,24 +270,29 @@ Linux players use the web version (user, 2026-12-29, #3420). Supersede older Lin
 Unreal instructions in open issues, including release checks and platform carry-forward.
 Keep WSL and Ubuntu available as hosts for development and CI.
 
-**Regular releases are on hold (user, 2026-12-31, #3464).** Make no regular Windows release until the
-remaining Unreal work is in: the collectors #3095, #3096 and #3097 are closed. #3440 (waits for Foundry)
-and #2379 (waits for Unreal 5.9) do not hold the release. While any of the three is open, no daily
-release is due, no release issue is created or started for it, and the hold is no blocker to work
-around. Only a verified critical bug in the installed release, such as a game that does not start or
-loses saved data, gets its own release. When all three are closed, one Windows release is due at once.
-Then remove this paragraph and its line in CLAUDE.md, and the daily cadence below applies again.
+**Release when the Unreal backlog is empty (user, 2026-12-31, #3465).** This replaces the daily
+cadence (#2657) and the temporary hold (#3464). A regular Windows release is due when both hold:
 
-Batch verified, unreleased Unreal changes on `main` for a regular Windows release
-roughly once a day after the last stable promotion (#2657, user direction 2026-12-04).
-Publish when the daily update is due and a verified candidate is available.
-A verified critical bug fix can trigger an earlier release.
+- `main` has verified Unreal changes that the installed release lacks.
+- No open issue in this repository holds Unreal work that can be done. The visual collectors
+  #3095, #3096 and #3097 count, and so does unfinished, paused or `integration-ready` Unreal work.
+
+Decide this from the issue text, not from labels alone. An issue that waits for something outside
+the project does not hold the release, such as #3440 (Foundry) and #2379 (a stable Unreal 5.9).
+Neither do coordination and release issues. Work that needs the Unreal editor holds it even when
+no computer with the editor is active. Close delivered issues that only lack a release check, so
+that they do not hold the release they wait for.
+
+Elapsed time never makes a release due. While Unreal work remains, create no release issue and
+continue with that work. An Unreal issue filed after the candidate is pinned goes into the next
+release. A verified critical bug in the installed release, such as a game that does not start or
+loses saved data, gets its own release at once.
 
 At session start or resume, after an Unreal delivery, whenever the implementation queue
 drains, and at idle polls, the conductor compares the installed Windows stable channel
 with verified Unreal changes on `main`. Read `lunden-manifest.json` on GitHub latest.
 Find the payload's promotion time and exact source revision in its release record.
-Carrying the Windows payload into a newer GitHub release leaves its daily check tied to the last update of that payload.
+Carrying the Windows payload into a newer GitHub release does not count as an update of that payload.
 Check existing release issues and conductor status for an active candidate. Review
 the delivered issues or changelog for unreleased changes and any critical bug fix.
 Record the last published revision, why a release is due or what blocks it, and the
