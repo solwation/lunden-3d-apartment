@@ -26,6 +26,7 @@ import furniture_fabric_late as fabric_late
 import furniture_fabric_graph as fabric
 import furniture_preview as preview
 import furniture_seats as seats
+import furniture_shape as shape
 import furniture_store as store
 import player_parts as pp
 
@@ -41,7 +42,7 @@ BP = u.BlueprintEditorLibrary
 REVISION = BP.get_basic_type_by_name("int64")
 OBJECT_REF = BP.get_object_reference_type(u.Object.static_class())
 ACTOR_REF = BP.get_object_reference_type(u.Actor.static_class())
-FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS + store.FUNCTIONS
+FUNCTIONS = ("ApplyLayoutRow", "ApplyLayoutPacket", "RestoreLayoutCache", "CacheFabricPacket", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS + seats.FUNCTIONS + desk.FUNCTIONS + loft.FUNCTIONS + shape.FUNCTIONS + store.FUNCTIONS
 REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
 # #2885: the last accepted snapshot, kept like the web's lunden.furniture.layout (src/rearrange.js CACHE: written with every
@@ -142,12 +143,12 @@ def build_graphs(bp):
         "LayoutTable": pp.NAME, "LastPacket": pp.STRING, "PieceRevision": REVISION,
         "LayoutCacheRead": pp.BOOL, "RestoringLayout": pp.BOOL, "LastFabricCache": pp.STRING,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES, **seats.VARIABLES,
-        **desk.VARIABLES, **loft.VARIABLES, **store.VARIABLES,
+        **desk.VARIABLES, **loft.VARIABLES, **shape.VARIABLES, **store.VARIABLES,
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
                   "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep",
                   "Receivers", "Hub", *preview.INSTANCE_FIELDS, *fabric.INSTANCE_FIELDS, *seats.INSTANCE_FIELDS,
-                  *desk.INSTANCE_FIELDS, *loft.INSTANCE_FIELDS):
+                  *desk.INSTANCE_FIELDS, *loft.INSTANCE_FIELDS, *shape.INSTANCE_FIELDS):
         BP.set_blueprint_variable_instance_editable(bp, field, True)
     edits.build_access(bp)
     seats.build(bp)
@@ -252,6 +253,7 @@ def build_graphs(bp):
     preview.wall_spot(bp)
     preview.destination(bp)
     loft.build(bp)
+    shape.build(bp)
     fabric.build(bp)
     preview.use(bp)
     store.build(bp)
@@ -272,7 +274,8 @@ def build_graphs(bp):
 
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
-               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC)
+               Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC,
+               Path(shape.__file__), shape.SPEC, shape.MESHES)
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 
 
@@ -541,6 +544,7 @@ def bind(actors, by_id, measurements, piles=None):
         fabric_assets.bind(hub, by_id, own, piles)  # (#2860: piles, the long-pile meshes of the zone l1007-rug-pile)
         fabric_late.bind(hub, material_spec.get("upholstery"), late)
         loft.bind(actors, receivers, measurements, material)
+        shape.bind(actors, receivers, by_id, measurements, material)  # (#3496: after the loft's BlockHalf)
 
 
 def build_player_input():

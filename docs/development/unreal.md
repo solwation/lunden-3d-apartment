@@ -238,6 +238,7 @@ tools/unreal-engine/python/wand_magic.py      (#3063) the star wands' magic in B
 tools/unreal-engine/tests/wand_spark_test.py  (#3247) the sparkles against a wall: the web's sum and Unreal's, calculated without the editor
 tools/unreal-engine/graph_sim.py              (#3486) runs a builder's Blueprint functions in Python, without Unreal
 tools/unreal-engine/check-without-editor.py   (#3467) syntax, unproved engine names and changed HLSL of the builders, without Unreal
+tools/unreal-engine/check-graphs.py           (#3496) runs a builder's graph code against stand-ins, without Unreal
 tools/unreal-engine/shader-picture.mjs        (#3467) draws a Custom node's HLSL as a PNG without Unreal; tests/home_tv_picture.mjs compares the TV programmes with the web
 tools/unreal-engine/tests/test_wands.py       PIE: E on wand 0, a click at a wall (sparkles, stars, pling, `magic`), the cooldown, a fast
                                    look, magic at the target, E to hang it back; Saved/Wands3063
@@ -8529,6 +8530,27 @@ before installing the loft. Empty its desktop before changing equipment.
   The upper spot keeps its rest index. BedCare uses a separate loft unit per bunk and switches between the
   flat duvet and its precomputed rumpled pose. The two original duvets keep their own state while inactive.
 - [Windows checks and matching web images](../verification/3452/README.md).
+
+## The sofa's and the armchair's form in the shared home (#3496)
+
+A form chosen with the web's Konfigurera (#3484: chaise side, seats, sizes, legs) is stored as the piece's `variant`.
+Unreal shows the same form; its own view for choosing one is the rest of #3496.
+
+- **Data.** `node tools/unreal-engine/furniture-shapes.mjs` (`--check` in the export workflow) writes
+  `furniture-shapes.json` (fields, seats, cushions, mesh sizes and sample answers, embedded in the launcher) and
+  `furniture-shape-meshes.json` (the geometry of 26 blocks, cushions and legs, with the fabric's metres in UV0).
+- **Launcher.** `FurnitureShape.cs` decodes and checks a stored form as `src/piececonfig.js` does and works out where every
+  part goes. `FurnitureLayout.UnrealMaterials` sends that as a `shape` row before the ordinary material rows in
+  `furniture-materials.csv`. An invalid form is skipped, as other unknown choices.
+- **Game.** `furniture_shape.py` keeps a pool of parts per piece (with copies in the move preview), stretches the nearest
+  mesh to the asked size and hides the exported upholstery and legs. Cushions and blanket, seats, places to stand up on,
+  soft tops, footprint, rug and support boxes follow from the export's own values. `original` brings the exported model
+  back. The parts wear the piece's `textile` surface. A game mode that hides the furniture postpones the change.
+- **Without Unreal.** `tests/furniture_shape_test.py` runs the game's functions in `graph_sim.py` with the launcher's own rows
+  (`tests/furniture-shape-rows.txt`; `LUNDEN_WRITE_ROWS=1` with `FurnitureShapeTests` updates them) against the web's boxes.
+- **Deviations.** The main part has at most three places to sit, also when four seats are drawn (the spot list is baked
+  into the avatar and the network). A part is at most about a third longer than its mesh, so its rounded edge is
+  slightly stretched.
 
 ## Upholstery textiles in the shared home (#2860)
 

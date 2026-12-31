@@ -67,6 +67,13 @@ class Turn:
         return -math.degrees(math.atan2(z, y))
 
 
+class Place(dict):
+    """An FTransform: {"Location", "Rotation", "Scale"}."""
+
+    def __init__(self, location, rotation, scale=(1.0, 1.0, 1.0)):
+        super().__init__(Location=location, Rotation=rotation, Scale=scale)
+
+
 def _vec(f): return lambda A, B: tuple(f(a, b) for a, b in zip(A, B))
 def _norm(a): return (a + 180.0) % 360.0 - 180.0
 def _dist(a, b): return math.dist(a, b)
@@ -94,7 +101,10 @@ OPS = {
     "LessEqual_IntInt": lambda A, B: A <= B, "GreaterEqual_IntInt": lambda A, B: A >= B, "EqualEqual_IntInt": lambda A, B: A == B, "Max": max,
     "Greater_Int64Int64": lambda A, B: A > B,
     "MakeVector": lambda X=0.0, Y=0.0, Z=0.0: (X, Y, Z), "MakeRotator": lambda Roll=0.0, Pitch=0.0, Yaw=0.0: Turn.make(Roll, Pitch, Yaw),
-    "MakeTransform": lambda **pins: pins, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
+    "MakeTransform": lambda Location=(0.0, 0.0, 0.0), Rotation=None, Scale=(1.0, 1.0, 1.0): Place(Location, Rotation or Turn.make(), Scale),
+    "ComposeTransforms": lambda A, B: Place(tuple(b + t for b, t in zip(B["Location"], B["Rotation"].apply(tuple(a * s for a, s in zip(A["Location"], B["Scale"]))))),
+                                            A["Rotation"] * B["Rotation"], tuple(a * b for a, b in zip(A["Scale"], B["Scale"]))),
+    "Round": lambda A: math.floor(A + 0.5), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
     "Multiply_VectorVector": _vec(lambda a, b: a * b), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
     "Vector_Distance": lambda V1, V2: _dist(V1, V2), "GetForwardVector": lambda InRot: InRot.axes[0], "GetRightVector": lambda InRot: InRot.axes[1],
     "VLerp": lambda A, B, Alpha: tuple(a + (b - a) * Alpha for a, b in zip(A, B)), "RLerp": _rlerp, "FindLookAtRotation": _look,
@@ -109,6 +119,13 @@ ENGINE = {
     "KismetStringLibrary:EqualEqual_StrStr": lambda A, B: A == B, "KismetStringLibrary:Contains": lambda SearchIn, Substring, **_: Substring in SearchIn,
     "KismetArrayLibrary:Array_Length": lambda TargetArray: len(TargetArray), "KismetSystemLibrary:IsValid": lambda Object: Object is not None,
     "KismetArrayLibrary:Array_Clear": lambda TargetArray: TargetArray.clear(), "KismetArrayLibrary:Array_Add": lambda TargetArray, NewItem: TargetArray.append(NewItem),
+    "KismetArrayLibrary:Array_Contains": lambda TargetArray, ItemToFind: ItemToFind in TargetArray,
+    "KismetArrayLibrary:Array_RemoveItem": lambda TargetArray, Item: TargetArray.remove(Item) if Item in TargetArray else None,
+    "KismetArrayLibrary:Array_Set": lambda TargetArray, Index, Item, bSizeToFit=False: TargetArray.__setitem__(Index, Item) if Index < len(TargetArray) else None,
+    "KismetStringLibrary:Conv_StringToDouble": lambda InString: float(InString), "KismetStringLibrary:IsEmpty": lambda InString: not InString,
+    "KismetStringLibrary:ParseIntoArray": lambda SourceString, Delimiter, CullEmptyStrings: [w for w in SourceString.split(Delimiter) if w or not CullEmptyStrings] if SourceString else [],
+    "BlueprintMapLibrary:Map_Add": lambda TargetMap, Key, Value: TargetMap.__setitem__(Key, Value),
+    "BlueprintMapLibrary:Map_Find": lambda TargetMap, Key: {"Value": TargetMap.get(Key, ""), "ReturnValue": Key in TargetMap},
     "KismetArrayLibrary:Array_Append": lambda TargetArray, SourceArray: TargetArray.extend(SourceArray),
     "KismetArrayLibrary:Array_Get": lambda TargetArray, Index: TargetArray[Index] if 0 <= Index < len(TargetArray) else None,
 }
@@ -144,7 +161,11 @@ class Obj:
         self.bp, self.values = bp if isinstance(bp, Blueprint) else None, dict(values)
         self.name = bp.get_name() if self.bp else bp
 
-    def __getitem__(self, name): return self.values.get(name, default(self.bp.kinds.get(name)) if self.bp else None)
+    def __getitem__(self, name):
+        if name not in self.values and self.bp:
+            self.values[name] = default(self.bp.kinds.get(name))  # (kept: an array is changed in place)
+        return self.values.get(name)
+
     def __setitem__(self, name, value): self.values[name] = value
     def __repr__(self): return self.name
 
@@ -163,7 +184,9 @@ class Graph:
 
     def __init__(self, bp, exec_pin):
         self.bp, self.exec, self.x, self.y = bp, exec_pin, 0, 0
-        self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"))
+        self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"), add_local_variable=lambda *_: True,
+                                       add_set_local_variable_node=lambda name: Node("local", name),
+                                       add_get_local_variable_node=lambda name: Node("local value", name, pure=True))
 
     def step(self, node, exec_in="execute", exec_out="then"):
         if self.exec is not None:
@@ -184,13 +207,20 @@ class Graph:
             raise KeyError(f"{self.bp.path} has no variable {name}")
         return self.step(Node("set", name, {name: source}, target, owner=owner))
 
+    def call(self, path):
+        """The node alone; the caller links its pins."""
+        keep, self.exec = self.exec, None
+        node = self.node_of(path)
+        self.exec = keep
+        return node
+
     def node_of(self, path, target=None, **args):
         if path.startswith("KismetMathLibrary:"):
             name = path.split(":")[1]
             if name not in OPS:
                 raise KeyError(f"graph_sim.OPS lacks {name}")
             return Node("op", name, args, pure=True)
-        pure = path in ENGINE and not path.endswith(("_Add", "_Clear", "_Append")) or path.split(":")[-1].startswith(("Get", "Is", "K2_Get")) and "/Game/" not in path
+        pure = path in ENGINE and not path.endswith(("_Add", "_Clear", "_Append", "_RemoveItem", "_Set")) or path.split(":")[-1].startswith(("Get", "Is", "K2_Get")) and "/Game/" not in path
         node = Node("call", path, args, target, pure)
         return node if pure else self.step(node)
 
@@ -285,7 +315,7 @@ class World:
         f = me.bp.functions[name]
         if set(inputs) != set(f.inputs):
             raise TypeError(f"{me}.{name} takes {sorted(f.inputs)}, not {sorted(inputs)}")
-        frame = types.SimpleNamespace(me=me, made={}, result={n: default(k) for n, k in f.outputs.items()})
+        frame = types.SimpleNamespace(me=me, made={}, locals={}, result={n: default(k) for n, k in f.outputs.items()})
         frame.made[f.entry] = inputs
         try:
             self._chain(f.entry.next.get("then"), frame)
@@ -317,13 +347,15 @@ class World:
             if who is None:
                 raise RuntimeError(f"{frame.me}: {node} on nothing")
             return {node.name: who[node.name]}
+        if node.kind == "local value":
+            return {node.name: frame.locals[node.name]}
         args = self._args(node, frame)
         if node.kind == "op":
             f = OPS[node.name]
             made = f(*args.values()) if f in (min, max, abs, math.sin, math.cos, math.exp, math.radians, math.degrees, _norm) else f(**args)
         else:
             made = self._engine(node, args, frame)
-        return made if isinstance(made, dict) and node.name != "MakeTransform" else {"ReturnValue": made}
+        return made if isinstance(made, dict) and not isinstance(made, Place) else {"ReturnValue": made}
 
     def _engine(self, node, args, frame):
         target = frame.me if node.target is None else self.value(node.target, frame)
@@ -350,7 +382,11 @@ class World:
             who = frame.me if node.target is None else self.value(node.target, frame)
             if who is None:
                 raise RuntimeError(f"{frame.me}: {node} on nothing")
-            who[node.name] = args[node.name]
+            value = args[node.name]
+            who[node.name] = list(value) if isinstance(value, list) else value
+        elif node.kind == "local":  # an array set to another is a copy
+            value = args[node.name]
+            frame.locals[node.name] = list(value) if isinstance(value, list) else value
         elif node.kind == "call":
             made = self._engine(node, args, frame)
             frame.made[node] = made if isinstance(made, dict) else {"ReturnValue": made}

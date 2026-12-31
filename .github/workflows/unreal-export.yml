@@ -103,7 +103,8 @@ jobs:
           node tools/unreal-engine/check-export.mjs --dir "$RUNNER_TEMP/export"
           node tools/unreal-engine/export-world.mjs --furniture-only --out "$RUNNER_TEMP"
           diff -u tools/unreal-engine/furniture-visibility.json "$RUNNER_TEMP/furniture-visibility.json"
-          node --test tools/unreal-engine/tests/loft-bed.test.mjs
+          node --test tools/unreal-engine/tests/loft-bed.test.mjs tools/unreal-engine/tests/furniture-shapes.test.mjs
+          python3 tools/unreal-engine/tests/furniture_shape_test.py
       - name: Compare zone by zone with the previous export
         id: compare
         if: steps.existing.outputs.found != 'true'
