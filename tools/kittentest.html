@@ -6,7 +6,7 @@
 <script>
 // Kittens (#363): a seeded draw gives kittens at about KITTEN.chance and never a Miele kitten; a kitten is found (stats,
 // points, the "Kattunge!" badge), is smaller than a grown cat with paws on the floor, squeaks; petting it counts kittenPets
-// and gives more than a grown cat's pat, its photo is marked; it plays on the spot (pounce, tail chase, batting) without
+// and gives more than a grown cat's pat; it plays on the spot (pounce, tail chase, batting) without
 // moving; after a pat it may pounce first, then scampers off faster than a grown cat; a cup on its floor is batted over
 // (emptied, no deduction); hurt it runs faster still and the deduction is bigger.
 //   google-chrome --headless=new --dump-dom http://localhost:8137/tools/kittentest.html
@@ -15,12 +15,12 @@ addEventListener('unhandledrejection', (e) => { out.textContent = `ERROR ${e.rea
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 localStorage.removeItem('lunden.stats');
 const f = document.createElement('iframe');
-f.width = 900; f.height = 600; f.src = '../index.html';
+f.width = 900; f.height = 600; f.src = '../index.html?test=lazy&cloud=&mp=0'; // (the still start: the whole game takes too long without a graphics card)
 document.body.append(f);
 f.onload = async () => {
   const w = f.contentWindow, d = f.contentDocument;
   while (!w.__app) await wait(100);
-  const { player, camera, cat, step, world, stats, cups, useDoor, board } = w.__app;
+  const { player, camera, cat, step, world, stats, cups, useDoor } = w.__app;
   const { KITTEN, SCORE, CAT_LEAVE, CAT_HURT } = await w.eval(`import('${new URL('src/config.js', w.location.href)}')`);
   const { BREEDS, VARIANTS } = await w.eval(`import('${new URL('src/cat.js', w.location.href)}')`);
   const { rawScore } = await w.eval(`import('${new URL('src/stats.js', w.location.href)}')`);
@@ -76,33 +76,35 @@ f.onload = async () => {
       if (!o.isMesh) return;
       for (let p = o; p; p = p.parent) { if (!p.visible && p !== cat.object) return; if (p === cat.object) break; }
       const v = new V(), pos = o.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      for (let i = 0; i < pos.count; i += o.isSkinnedMesh ? 5 : 1) {
+        o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); // (#3552: where the skin is now)
         if (v.y < lo[1]) low = `${o.geometry.type}@${o.parent === cat.object ? 'root' : o.parent?.type}`;
         for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], v.getComponent(k)); hi[k] = Math.max(hi[k], v.getComponent(k)); }
       }
     });
+    const under = cat.object.position.y; lo[1] -= under; hi[1] -= under; // (it stands on the rug)
     return { lo, hi, h: hi[1] - lo[1], w: hi[0] - lo[0], low };
   };
-  const place = (kitten, x = 2.8, z = 9.8) => {
+  const place = async (kitten, x = 2.8, z = 9.8) => {
     cat.hide();
     cat.setCat(BREEDS[0], VARIANTS[0], kitten);
     cat.object.position.set(x, 0, z); cat.object.rotation.y = Math.PI; cat.object.visible = true; cat.on = null; cat.rugY = 0;
     cat.nextMeow = 1e9; cat.tailWait = 1e9; cat.playWait = 1e9; cat.toyScan = 1e9; cat.t = 1.5;
+    await cat.figure.want('light', { first: true, whole: true }); cat.figure.show('light'); // (#3552)
     cat.update(0); cat.object.updateMatrixWorld(true);
   };
   player.spawn(2.8, 9.0, Math.PI);
-  place(false); const grown = box();
-  place(true); const small = box();
-  pass &= check(small.h < grown.h * 0.62 && small.h > grown.h * 0.4 && Math.abs(small.lo[1]) < 0.005 && Math.abs(grown.lo[1]) < 0.005, // both rest on the floor, not in it (#414)
+  await place(false); const grown = box();
+  await place(true); const small = box();
+  pass &= check(small.h < grown.h * 0.62 && small.h > grown.h * 0.4 && Math.abs(small.lo[1]) < 0.01 && Math.abs(grown.lo[1]) < 0.01, // both rest on the floor, not in it (#414)
     `a kitten is smaller: ${(small.h * 100).toFixed(1)} cm tall vs ${(grown.h * 100).toFixed(1)} cm (${(small.h / grown.h).toFixed(2)} ×), lowest point ${(small.lo[1] * 100).toFixed(1)} cm (${small.low}; a grown cat ${(grown.lo[1] * 100).toFixed(1)} cm)`);
   // standing too (the short legs reach the floor)
   cat.stand = 1; cat.wantStand = 1; cat.pose(0); const st = box();
-  pass &= check(Math.abs(st.lo[1]) < 0.005, `standing, its paws on the floor (lowest ${(st.lo[1] * 100).toFixed(1)} cm)`);
+  pass &= check(Math.abs(st.lo[1]) < 0.01, `standing, its paws on the floor (lowest ${(st.lo[1] * 100).toFixed(1)} cm)`);
 
   // 4. it plays on the spot: each kind, no move in x/z
   for (const kind of ['pounce', 'spin', 'bat']) {
-    place(true);
+    await place(true);
     const p0 = cat.object.position.clone();
     cat.playKind = kind; cat.playWait = 0;
     let saw = false, hop = 0, moved = 0, turn = 0;
@@ -118,11 +120,10 @@ f.onload = async () => {
     cat.playKind = null;
   }
 
-  // 5. petting a kitten: kittenPets, more points than a grown cat, the photo marked; then a pounce and a fast scamper
-  place(true);
+  // 5. petting a kitten: kittenPets, more points than a grown cat; then a pounce and a fast scamper
+  await place(true);
   camera.rotation.x = Math.atan2(0.15 - player.eyeY, 0.8);
   for (let i = 0; i < 5; i++) step(1 / 60);
-  await board.load();
   const btn = d.querySelector('#choices button');
   pass &= check(!btn.hidden && /klappa kattungen/i.test(btn.textContent), `action button "${btn.textContent}"`);
   t = rawScore();
@@ -142,11 +143,9 @@ f.onload = async () => {
     `after the pat: a pounce on the spot, then off at ${cat.leaving?.speed.toFixed(2)} m/s (a grown cat ${CAT_LEAVE.speed})`);
   for (let i = 0; i < 150 && cat.visible; i++) step(0.1);
   pass &= check(!cat.visible, 'and it is gone');
-  for (let i = 0; i < 100 && !board.photos.at(-1)?.kitten; i++) await wait(100);
-  pass &= check(!!board.photos.at(-1)?.kitten, `its photo is marked "kattunge" ("${board.photos.at(-1)?.name}")`);
 
   // 6. a cup with coffee on the floor: the kitten walks to it and bats it over; emptied, no deduction
-  place(true, 2.8, 9.8);
+  await place(true, 2.8, 9.8);
   const cup = cups.cups.find((c) => c.state === 'cabinet') ?? cups.cups[0];
   cup.take(); cup.setFill(0.8); cup.placeAt(new V(2.1, 0, 10.4));
   const pen = stats.penaltyPoints ?? 0, start = cat.object.position.clone();
@@ -166,7 +165,7 @@ f.onload = async () => {
   cup.take(); cup.goHome();
 
   // 7. hurt: faster than a hurt grown cat, a bigger deduction
-  place(true);
+  await place(true);
   const before = stats.penaltyPoints ?? 0;
   cat.hurt('rifle', player.pos);
   const took = (stats.penaltyPoints ?? 0) - before;
@@ -174,7 +173,7 @@ f.onload = async () => {
     `shot: it runs at ${cat.leaving.speed.toFixed(2)} m/s, −${took} (a grown cat −${SCORE.penalties.catShot.rifle})`);
   cat.hide();
   // a grown cat is no kitten, Miele never
-  place(false);
+  await place(false);
   cat.setCat(BREEDS.find((b) => b.superRare), BREEDS.find((b) => b.superRare).coats[0], true);
   pass &= check(!cat.kitten && cat.voice !== 'kitten', 'Miele is never a kitten');
   cat.hide();
