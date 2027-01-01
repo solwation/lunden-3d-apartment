@@ -74,7 +74,8 @@ class Place(dict):
         super().__init__(Location=location, Rotation=rotation, Scale=scale)
 
 
-def _vec(f): return lambda A, B: tuple(f(a, b) for a, b in zip(A, B))
+def _xyz(v): return tuple(float(n) for n in v.split(",")) if isinstance(v, str) else v  # (a vector pin's own text, "0,0,0.2")
+def _vec(f): return lambda A, B: tuple(f(a, b) for a, b in zip(_xyz(A), _xyz(B)))
 def _norm(a): return (a + 180.0) % 360.0 - 180.0
 def _dist(a, b): return math.dist(a, b)
 def _look(Start, Target):
@@ -106,6 +107,8 @@ OPS = {
     "MakeTransform": lambda Location=(0.0, 0.0, 0.0), Rotation=None, Scale=(1.0, 1.0, 1.0): Place(Location, Rotation or Turn.make(), Scale),
     "ComposeTransforms": lambda A, B: Place(tuple(b + t for b, t in zip(B["Location"], B["Rotation"].apply(tuple(a * s for a, s in zip(A["Location"], B["Scale"]))))),
                                             A["Rotation"] * B["Rotation"], tuple(a * b for a, b in zip(A["Scale"], B["Scale"]))),
+    "InRange_FloatFloat": lambda Value, Min, Max, InclusiveMin=True, InclusiveMax=True: (Min <= Value if InclusiveMin else Min < Value) and (Value <= Max if InclusiveMax else Value < Max),
+    "GreaterGreater_VectorRotator": lambda A, B: B.apply(A), "Conv_IntToDouble": lambda InInt: float(InInt),
     "Round": lambda A: math.floor(A + 0.5), "Divide_IntInt": lambda A, B: int(A / B) if B else 0, "Multiply_IntInt": lambda A, B: A * B, "Add_VectorVector": _vec(lambda a, b: a + b), "Subtract_VectorVector": _vec(lambda a, b: a - b),
     "Multiply_VectorVector": _vec(lambda a, b: a * b), "Dot_VectorVector": lambda A, B: sum(a * b for a, b in zip(A, B)),
     "Vector_Distance": lambda V1, V2: _dist(V1, V2), "GetForwardVector": lambda InRot: InRot.axes[0], "GetRightVector": lambda InRot: InRot.axes[1],

@@ -169,6 +169,11 @@ def run():
         stats = next(c for c in pc.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == STATS)
         return int(stats.call_method("LoadStats").get_editor_property("Counters").get("clips", 0))
 
+    def desk_of(surface):
+        """The furniture the station stands on (#3514: Olof's computer hangs on a carrier on his desk)."""
+        parent = surface.get_attach_parent_actor()
+        return parent.get_attach_parent_actor() if parent.actor_has_tag("home-computers:3024") else parent
+
     def facing(surface):
         normal = surface.get_actor_up_vector()  # (the engine plane's face looks along its local +Z)
         return u.Vector(normal.x, normal.y, 0).normal(), normal
@@ -181,11 +186,11 @@ def run():
         yield from until(lambda: all(p.static_mesh_component.get_material(0) == m for p, m in zip(items, want)),
                          "lights not " + ("lit" if lit else "dark") + ": " + reason)
         check(f"pc-olof: {reason}: the lights are {'lit' if lit else 'dark'}",
-              len(items) == 5 and len(want) == 5 and olof.get_editor_property("LightsLit") == lit, parts=len(items))
+              len(items) == 10 and len(want) == 10 and olof.get_editor_property("LightsLit") == lit, parts=len(items))
 
     def case_view(name):
         """A picture of the computer case under the desk (its fan rings), from the side: the chair stands in front."""
-        root = parts["pc-olof"][1].get_attach_parent_actor()
+        root = desk_of(parts["pc-olof"][1])
         at = u.MathLibrary.transform_location(root.get_actor_transform(), u.Vector(45, 0, 27))
         eye = u.MathLibrary.transform_location(root.get_actor_transform(), u.Vector(75, 120, 0))
         pawn.character_movement.set_movement_mode(u.MovementMode.MOVE_NONE)
@@ -393,7 +398,7 @@ def run():
             sw, sh = info["screen"]
             front, normal = facing(surface)
             lean = round(math.degrees(math.asin(max(-1, min(1, normal.z)))), 1)
-            root = surface.get_attach_parent_actor()
+            root = desk_of(surface)
             towards = root.get_actor_location() - surface.get_actor_location()
             if "local" in info:  # (the monitor stands off the secretary's middle: its front is the secretary's)
                 towards = u.MathLibrary.transform_direction(root.get_actor_transform(), u.Vector(0, 1, 0))
@@ -505,20 +510,41 @@ def run():
         # 4. the station rides on its furniture
         for ident in homes:
             receiver, surface = parts[ident]
-            root = surface.get_attach_parent_actor()
+            root = desk_of(surface)
             button = next(a for a in u.GameplayStatics.get_all_actors_with_tag(game, "computer:" + ident) if a.actor_has_tag("interact:" + ident + "-blocks-local"))
             was = (root.get_actor_location(), surface.get_actor_location(), button.get_actor_location())
             stock = [a for a in root.get_attached_actors() if a.get_class().get_name() == "StaticMeshActor"
                      and a in parts[ident][0].get_editor_property("LightParts")]
             was_stock = [a.get_actor_location() for a in stock]
             if ident == "pc-olof":
-                check("pc-olof: its screens and lights ride on the desk", len(stock) == 5, found=len(stock))
+                check("pc-olof: its screens and lights, of both forms, ride on the desk", len(stock) == 10, found=len(stock))
             root.set_actor_location(was[0] + u.Vector(40, -30, 0), False, True)
             moved = [(surface.get_actor_location() - was[1]), (button.get_actor_location() - was[2]),
                      *(a.get_actor_location() - b for a, b in zip(stock, was_stock))]
             root.set_actor_location(was[0], False, True)
             check(f"{ident}: moving the furniture moves its computer", all((d - u.Vector(40, -30, 0)).length() < .5 for d in moved),
                   moved=[[round(d.x, 1), round(d.y, 1), round(d.z, 1)] for d in moved])
+
+        # 5. #3514: the desk for a corner takes the computer to its own main monitor, and back (furniture_shape.py SetShape)
+        row = next(line for line in (Path(__file__).parent / "furniture-shape-rows.txt").read_text(encoding="utf-8").splitlines() if "\tcorner\t" in line)
+        layout = next(a for a in u.GameplayStatics.get_all_actors_of_class(game, u.Actor)
+                      if "BP_LundenFurnitureLayout" in a.get_class().get_name() and a.get_editor_property("FurnitureId") == row.split("\t")[1])
+        surface = parts["pc-olof"][1]
+        root = desk_of(surface)
+        local = lambda: u.MathLibrary.inverse_transform_location(root.get_actor_transform(), surface.get_actor_location())  # noqa: E731
+        home = local()
+        drawn = lambda: [a for a in layout.get_editor_property("FurnitureParts") if not a.get_editor_property("hidden")  # noqa: E731
+                         and a.get_component_by_class(u.StaticMeshComponent)]
+        stood = len(drawn())
+        layout.call_method("SetShape", ("corner", row))
+        yield from seconds(.5)
+        slid = local() - home
+        check("pc-olof: the desk for a corner has its computer on its own monitor", (slid - u.Vector(6, 34, 0)).length() < .5,
+              slid=[round(slid.x, 1), round(slid.y, 1), round(slid.z, 1)], parts=len(drawn()))
+        yield from capture("corner-pc-olof")
+        layout.call_method("SetShape", ("original", ""))
+        yield from seconds(.5)
+        check("pc-olof: and back on the straight desk", (local() - home).length() < .5 and len(drawn()) == stood, parts=len(drawn()))
         result["packets"] = packets()
         u.log("LUNDEN_HOME_COMPUTERS_OK")
     finally:

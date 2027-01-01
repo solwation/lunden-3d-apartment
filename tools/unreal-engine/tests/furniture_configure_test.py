@@ -3,6 +3,7 @@ curtain go through opening the view, choosing, saving, cancelling and moving on.
 
     python3 tools/unreal-engine/tests/furniture_configure_test.py
 """
+import json
 import sys
 from pathlib import Path
 
@@ -187,5 +188,36 @@ def run():
     print("OK: Konfigurera opened, chose, saved, cancelled, put back and moved on")
 
 
+def corner():
+    """#3514: FloorSpot puts Olof's desk in its form for a corner with the sides along both walls of one (the walls are x = 0
+    and y = 0), where the whole box reaches through them; any other piece is still tried by its box."""
+    home = Home()
+    desk = json.loads((ENGINE / "furniture-shapes.json").read_text(encoding="utf-8"))["desk"]
+    mid = lambda a, b, c, d: ((50 * (b - a), 50 * (d - c), 0), (50 * (a + b), 50 * (c + d), 0))  # noqa: E731
+    rects, (half, centre) = [mid(*r) for r in desk["footprint"]], mid(*desk["box"])
+    it = sim.Obj(home.bp, FurnitureId="desk", FurnitureParts=[], FurnitureActor="desk", PreviewRoot="ghost", ShapeChoice="corner", OnRugs=False,
+                 BlockHalf=[h for h, _ in rects], BlockOffset=[c for _, c in rects], Footprint=(*half[:2], 40), FootprintOffset=(*centre[:2], 41),
+                 Grid=10, PlanMax=(900, 1300, 0), FloorZ=0, FloorRest=0, BaseRotation=sim.Turn.make(), Turn=-45, AimActors=[])
+
+    def box(Start, End, HalfSize, Orientation, **_):
+        at = [[Start[k] + a * HalfSize[0] * Orientation.axes[0][k] + b * HalfSize[1] * Orientation.axes[1][k] for k in (0, 1)] for a in (1, -1) for b in (1, -1)]
+        return {"ReturnValue": min(min(p) for p in at) < 0}
+    put = lambda who, /, NewLocation, NewRotation, bSweep, bTeleport: home.spots.append(NewLocation)  # noqa: E731
+    answers = {"BoxTraceSingle": box, "K2_SetActorLocationAndRotation": put, "GetPlayerCharacter": lambda PlayerIndex: sim.Obj("pawn", CapsuleComponent="capsule"),
+               "K2_GetActorLocation": lambda who, /: (0, 0, 90), "GetScaledCapsuleHalfHeight": lambda who, /: 90}
+    home.spots = []
+
+    def fits(x, y):
+        world = sim.World({**home.answers(), **answers, "Aim": lambda IgnoreFurniture: {"Hit": True, "HitActor": "floor", "Point": (x, y, 0), "Normal": (0, 0, 1)}})
+        return world.call(it, "FloorSpot")["Valid"]
+    near = next(k for k in range(20, 200, 10) if fits(k, k))
+    assert home.spots[-1][:2] == (near, near)
+    it["ShapeChoice"] = "original"
+    whole = next(k for k in range(20, 200, 10) if fits(k, k))
+    print(f"OK: the desk stands {near} cm from both walls in its form for a corner, {whole} cm by its box")
+    assert near == 30 and whole > near + 20, (near, whole)
+
+
 if __name__ == "__main__":
     run()
+    corner()

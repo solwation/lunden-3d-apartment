@@ -1,5 +1,6 @@
 """#3496: python/furniture_shape.py run without Unreal (graph_sim.py): the launcher's rows (furniture-shape-rows.txt, checked
 by Launcher.Tests/FurnitureShapeTests.cs) put every part, seat and box where the web has it (furniture-shapes.json "samples").
+#3514: Olof's desk for a corner too, with its computer, and the room it needs (furniture_configure.py RectsFit).
 
     python3 tools/unreal-engine/tests/furniture_shape_test.py
 """
@@ -14,7 +15,7 @@ import graph_sim as sim  # noqa: E402
 
 SPEC = json.loads((ENGINE / "furniture-shapes.json").read_text(encoding="utf-8"))
 ROWS = [line for line in (Path(__file__).parent / "furniture-shape-rows.txt").read_text(encoding="utf-8").splitlines() if line]
-SOFA = "f-sofa-0-4.09-11.615-0-0"
+SOFA, DESK = "f-sofa-0-4.09-11.615-0-0", "f-tillydesk-1-2.292-9.43-0-0"
 EYES = [(-23.3, -8, 90), (32, -8, 90), (87.3, -8, 90), (-96, 0, 70)]  # three on the main part and the chaise
 
 
@@ -76,6 +77,8 @@ class Room:
             "Actor:SetActorEnableCollision": lambda target, /, bNewActorEnableCollision: target.__setitem__("solid", bNewActorEnableCollision),
             "GameplayStatics:GetPlayerController": lambda PlayerIndex: "controller",
             "Actor:ActorHasTag": lambda target, /, Tag: self.off,
+            "KismetSystemLibrary:IsValid": lambda Object: Object is not None,
+            "Actor:K2_SetActorRelativeLocation": lambda target, /, NewRelativeLocation, bSweep, bTeleport: target.__setitem__("at", NewRelativeLocation),
         })
 
     def show(self, choice, line=None):
@@ -153,5 +156,43 @@ def run():
     print(f"OK: {seen} forms of the sofa as the web's, back to the original, and a postponed one")
 
 
+def desk():
+    """The desk's own room: its exported parts give way to the corner's, its computer slides along, and back."""
+    room, corner = Room(), json.loads((ENGINE / "desk-corner.json").read_text(encoding="utf-8"))
+    line = next(line for line in ROWS if "\t" + DESK + "\t" in line)
+    n = len(corner["parts"])
+    cloth, copies = [[part(f"{kind} {i}") for i in range(n)] for kind in ("corner", "copy")]
+    old, old_copies = [[sim.Obj(f"{kind} {i}") for i in range(3)] for kind in ("straight", "straight copy")]
+    root, computer = sim.Obj("desk"), sim.Obj("computer", at=(0, 0, 0))
+    first = {name: [] for name in room.shape.VECTORS} | {name: (75, 32, 73) for name in room.shape.BOXES} | {
+        "BlockHalf": [(75, 32.5, 0)], "BlockOffset": [(0, 0, 0)]}
+    it = sim.Obj(room.bp, **{k: list(v) if isinstance(v, list) else v for k, v in first.items()}, **{"Shape" + k: v for k, v in first.items()},
+                 FloorLift=0.0, ShapeCloth=cloth, ShapeClothCopies=copies, ShapeFeet=[], ShapeFeetCopies=[], ShapeModels=list(range(n)), ShapeWoods=[],
+                 ShapeSwapped=old, ShapeSwappedCopies=old_copies, ShapeLoose=[], ShapeLooseCopies=[], ShapeLooseHome=[], ShapeParts=[root, *old],
+                 FurnitureParts=[root, *old], ShapePreviews=old_copies, PreviewParts=list(old_copies), ShapeExitSeat=[], FurnitureId=DESK,
+                 ShapeCarrier=computer, ShapeCarrierAt=(*corner["screen"], 0))
+    room.hub["ShapeRows"], room.hub["ShapePieces"], room.hub["Receivers"], room.hub["FabricIds"] = [1], [0], [it], ["f-bed", DESK]
+    room.show("corner", line)
+    assert it["FurnitureParts"] == [root, *(p["owner"] for p in cloth)] and it["PreviewParts"] == [p["owner"] for p in copies]
+    for i, p in enumerate(cloth):
+        assert p["mesh"] == i and not p["owner"]["hidden"] and p["owner"]["solid"], i
+        near(p["place"]["Location"], (0, 0, 0))
+        near(p["place"]["Scale"], (1, 1, 1))
+    assert all(o["hidden"] and not o["solid"] for o in old)
+    near(computer["at"], (6, 34, 0), what="the computer's screen (src/config.js TILLY_DESK.corner.monitors)")
+    spec = SPEC["desk"]
+    assert len(it["BlockHalf"]) == len(spec["footprint"])
+    for (a, b, c, d), half, at in zip(spec["footprint"], it["BlockHalf"], it["BlockOffset"]):
+        near((at[0] - half[0], at[0] + half[0], at[1] - half[1], at[1] + half[1]), [100 * v for v in (a, b, c, d)], 0.01)
+    near(it["RugFoot"][:2], (70, 30.5), 0.01)
+    near(it["SupportMax"][:2], (78, 51.5), 0.01)
+    room.show("original")
+    assert it["FurnitureParts"] == [root, *old] and it["PreviewParts"] == old_copies and not any(o["hidden"] for o in old)
+    assert all(p["owner"]["hidden"] for p in cloth) and it["BlockHalf"] == [(75, 32.5, 0)]
+    near(computer["at"], (0, 0, 0))
+    print(f"OK: the desk for a corner, {n} parts, and back")
+
+
 if __name__ == "__main__":
     run()
+    desk()

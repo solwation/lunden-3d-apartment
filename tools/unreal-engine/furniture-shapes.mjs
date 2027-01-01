@@ -2,6 +2,7 @@
 // What Unreal needs to show a piece with other options than the exported ones (src/piececonfig.js, src/pieceshape.js):
 //   furniture-shapes.json       for the launcher (unreal/Launcher/FurnitureShape.cs): the options of each piece, the
 //                               flat's own measurements, the cushions' places and shapes of the web's own to test against
+//   desk-corner.json            for the build: the corner form of Olof's desk, part by part (desk-corner.mjs, #3514)
 //   furniture-shape-meshes.json for the build (python/furniture_shape.py): the sofa's blocks and cushions, a few sizes of each
 // The launcher works out which part goes where. The game only shows them.
 import assert from 'node:assert/strict';
@@ -12,6 +13,7 @@ import { CUSHIONS, LANDSKRONA as L } from '../../src/config.js';
 import { CONFIG_IDS, configForm, configOf, validConfig } from '../../src/piececonfig.js';
 import { sofa, sofaLegs, sofaSeats } from '../../src/foundry-sofa.js';
 import { webToUnrealRounded as point } from './coordinates.mjs';
+import { corner } from './desk-corner.mjs';
 
 const round = (x) => Math.round(x * 1e4) / 1e4 + 0;
 const ARM = L.armWidth, BACK = 0.28, SLAB = 0.14; // sofa.js: the arm, the seat's back edge, the backrest's depth
@@ -90,8 +92,8 @@ function meshes() {
 }
 
 const type = (id) => id.split('-')[1];
-/** The pieces whose shape Unreal can change. Olof's desk (#1569) stays straight there: its corner has no model of its own (#3514). */
-const SHOWN = CONFIG_IDS.filter((id) => ['sofa', 'armchair', 'bunk'].includes(type(id)));
+/** The pieces whose shape Unreal can change, and their forms. */
+const KINDS = { sofa: 'sofa', armchair: 'armchair', bunk: 'bunk', tillydesk: 'desk' }, form = (id) => KINDS[type(id)];
 function sample(kind, choice) {
   const form = configOf(kind), o = { ...form.decode(choice), ...form.fixed }, root = built(o), box = new THREE.Box3().setFromObject(root);
   const rects = root.userData.footprint.map((r) => [r.x0, r.x1, r.z0, r.z1].map(round));
@@ -105,26 +107,27 @@ const SAMPLES = { sofa: ['original', 'chaise=left', 'width=2.6;chaise=left;legs=
 const CODES = { sofa: ['original', 'width=2.6', 'width=2.60', 'width=9', 'width=2.6;', 'width=2.601', 'width=.5', 'width=2.', 'width=', 'width=2.82', 'chaise=left;width=2.6', 'width=2.6;chaise=left', 'chaise=none;chaiseWidth=1', 'seats=4', 'seats=5',
   'width=2;chaiseWidth=1.1', 'width=2;seats=2', 'width=2;seats=1', 'width=2.1;seats=2;chaiseWidth=0.7', 'legs=walnut', 'legs=pine', 'fabric=sand', 'loft-none-0'],
   armchair: ['original', 'width=0.8', 'width=0.7', 'seats=1', 'chaise=left', 'depth=0.95;legs=black'],
+  desk: ['original', 'corner', 'form=corner', 'Corner', ''],
   bunk: ['original', 'loft-none-0', 'loft-desktop-7', 'loft-laptop-5', 'loft-laptop-8', 'loft-tablet-1', 'loft-none-07', 'width=2'] };
-const codes = () => Object.entries(CODES).flatMap(([kind, list]) => { const id = CONFIG_IDS.find((i) => type(i) === kind), form = configForm(id);
-  return list.map((choice) => { const values = form.decode(choice); return { id, choice, valid: validConfig(id, choice), saved: form.encode(values), problem: form.problem(values) }; }); });
+const codes = () => Object.entries(CODES).flatMap(([kind, list]) => { const id = CONFIG_IDS.find((i) => form(i) === kind), rules = configForm(id);
+  return list.map((choice) => { const values = rules.decode(choice); return { id, choice, valid: validConfig(id, choice), saved: rules.encode(values), problem: rules.problem(values) }; }); });
 
 export function shapes() {
   const wood = Object.fromEntries(Object.entries(sofaLegs).map(([key, hex]) => [key, new THREE.Color(hex).toArray().map(round)]));
-  const parts = meshes();
+  const parts = meshes(), desk = corner();
   return {
     launcher: {
       source: 'src/piececonfig.js, src/furniture.js sofa/armchair, src/foundry-sofa.js; metres, the web\'s axes',
-      pieces: Object.fromEntries(SHOWN.map((id) => [id, type(id)])),
-      forms: Object.fromEntries(['sofa', 'armchair', 'bunk'].map((kind) => { const { fields, fixed } = configOf(kind); return [kind, { fields, fixed }]; })),
+      pieces: Object.fromEntries(CONFIG_IDS.map((id) => [id, form(id)])),
+      forms: Object.fromEntries(Object.entries(KINDS).map(([name, kind]) => { const { fields, fixed = {} } = configOf(name); return [kind, { fields, fixed }]; })),
       seat: { height: L.seatHeight, back: 0.35, step: 0.553, inset: ARM + 0.14, place: 0.365 },
       cushions: { sofa: CUSHIONS.sofa.map(({ materialId, x, z, yaw }) => ({ id: materialId, x, z, yaw })), armchair: CUSHIONS.armchair.map(({ materialId, x, z, yaw }) => ({ id: materialId, x, z, yaw })) },
       throw: (({ materialId, x, zFront, yaw }) => ({ id: materialId, x, zFront, yaw }))(CUSHIONS.sofaThrow), chairThrow: CUSHIONS.chairThrow.materialId,
-      woods: Object.keys(wood), meshes: parts.map(({ kind, size }) => ({ kind, size })),
+      woods: Object.keys(wood), desk: desk.launcher, meshes: parts.map(({ kind, size }) => ({ kind, size })),
       codes: codes(),
       samples: Object.entries(SAMPLES).flatMap(([kind, choices]) => choices.map((c) => { assert.equal(configOf(kind).encode(configOf(kind).decode(c)), c); return sample(kind, c); })),
     },
-    build: { woods: wood, meshes: parts },
+    build: { woods: wood, meshes: parts }, desk: desk.build,
   };
 }
 
@@ -132,10 +135,10 @@ const lines = (o) => { // one row per entry of the long lists
   const long = Object.entries(o).filter(([, v]) => Array.isArray(v) && typeof v[0] === 'object'), short = Object.entries(o).filter(([k]) => !long.some(([l]) => l === k));
   return '{\n' + [...short.map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`), ...long.map(([k, v]) => `  ${JSON.stringify(k)}: [\n${v.map((x) => '    ' + JSON.stringify(x)).join(',\n')}\n  ]`)].join(',\n') + '\n}\n';
 };
-export const files = () => { const { launcher, build } = shapes(); return { 'furniture-shapes.json': lines(launcher), 'furniture-shape-meshes.json': lines(build) }; };
+export const files = () => { const { launcher, build, desk } = shapes(); return { 'desk-corner.json': lines(desk), 'furniture-shapes.json': lines(launcher), 'furniture-shape-meshes.json': lines(build) }; };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  assert.ok(CONFIG_IDS.every((id) => configForm(id)));
+  assert.ok(CONFIG_IDS.every((id) => configForm(id) && form(id)));
   for (const [name, text] of Object.entries(files())) {
     const file = new URL(name, import.meta.url);
     if (!process.argv.includes('--check')) fs.writeFileSync(file, text);

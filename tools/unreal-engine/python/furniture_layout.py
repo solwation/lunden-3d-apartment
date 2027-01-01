@@ -250,6 +250,7 @@ def build_graphs(bp):
     preview.aim(bp)
     preview.rug_lift(bp)
     preview.rug_rows(bp)
+    preview.rects_fit(bp)
     preview.floor_spot(bp)
     preview.wall_spot(bp)
     preview.destination(bp)
@@ -278,7 +279,7 @@ def build_graphs(bp):
 def spec_hash():
     sources = (Path(__file__), Path(edits.__file__), Path(preview.__file__), Path(fabric.__file__), Path(seats.__file__),
                Path(desk.__file__), Path(loft.__file__), Path(store.__file__), Path(store.storage_view.__file__), store.PILE, Path(loft.meshes.__file__), seats.LOFT_SPEC,
-               Path(shape.__file__), shape.SPEC, shape.MESHES,
+               Path(shape.__file__), shape.SPEC, shape.MESHES, shape.CORNER,
                Path(configure.__file__), Path(configure.view.__file__))
     return hashlib.sha256(b"".join(source.read_bytes() for source in sources).replace(b"\r\n", b"\n")).hexdigest()
 

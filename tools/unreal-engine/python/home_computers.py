@@ -14,11 +14,14 @@ The Lime canvas (clubhouseBlocks.canvas) keeps its own aspect: on the 0.8 x 0.34
 the middle (the rest of the curve stays dark glass); the web stretches its app canvas over the whole curve.
 
 #3221, #3508: Olofs dator (`pc-olof`) is the landscape monitor on his desk (src/tillydesk.js computerStation,
-TILLY_DESK.monitors[0]; the straight desk, the only shape the export has). Both monitors' pictures are one mesh, so the
+TILLY_DESK.monitors[0]; the straight desk, which the export has). Both monitors' pictures are one mesh, so the
 plane stands where TILLY_DESK puts the main monitor's glass in the desk's frame (its furniture root), checked against that
-mesh, facing the desk's front.
+mesh, facing the desk's front. #3514: in the form for a corner (furniture_shape.py) the main monitor stands elsewhere, so
+this computer hangs on a carrier of its own, which the desk slides there (ShapeCarrier), and that form's own parts light up
+too.
 """
 
+import json
 import math
 import re
 from pathlib import Path
@@ -144,7 +147,29 @@ def light_parts(available, root, info):
         raise RuntimeError(f"{info['label']}: expected the mouse mark, two fan ring sets and the LED strip, "
                            f"found {[round(size(a), 1) for a in unlit]}")
     mark, pink, blue, strip = unlit
-    return [(desk_screens(available, root, info), "screens"), (strip, "blue"), (blue, "blue"), (pink, "pink"), (mark, "pink")]
+    corner = [(a, str(tag)[6:]) for a in root.get_attached_actors() for tag in a.tags if str(tag).startswith("light:")]  # #3514
+    if len(corner) != 5:
+        raise RuntimeError(f"{info['label']}: expected five parts to light on the desk for a corner, found {len(corner)}")
+    return [(desk_screens(available, root, info), "screens"), (strip, "blue"), (blue, "blue"), (pink, "pink"), (mark, "pink"), *corner]
+
+
+def carrier(actors, available, root, tags):
+    """#3514: what the computer hangs on, at the desk's own origin; the desk's form moves it (furniture_shape.py SetShape)."""
+    web_id = next(str(t)[6:] for t in root.tags if str(t).startswith("webId:"))
+    desk = next((a for a in available if a.get_actor_label() == "Shared furniture layout " + web_id), None)
+    if desk is None:
+        raise RuntimeError("No furniture layout for " + web_id)
+    actor = actors.spawn_actor_from_class(u.StaticMeshActor, root.get_actor_location(), root.get_actor_rotation())
+    actor.set_actor_label(f"Dator {web_id} plats")
+    actor.tags = tags
+    component = actor.static_mesh_component
+    component.set_mobility(u.ComponentMobility.MOVABLE)
+    component.set_collision_profile_name("NoCollision")
+    snap = u.AttachmentRule.SNAP_TO_TARGET
+    actor.attach_to_actor(root, "", snap, snap, snap, False)
+    x, y = json.loads((REPO / "tools/unreal-engine/desk-corner.json").read_text(encoding="utf-8"))["screen"]
+    desk.set_editor_properties({"ShapeCarrier": actor, "ShapeCarrierAt": u.Vector(x, y, 0)})
+    return actor
 
 
 def lit_material(name, off, colour):
@@ -266,8 +291,9 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
             keys_pick.tags = [*keys_pick.tags, *tags]
             receiver.set_editor_property("KeysPortal", keys_portal)
             extra.append(keys)
+        holder = carrier(actors, available, root, [u.Name(TAG)]) if "lights" in info else root
         for actor in (face, button, receiver, *extra):  # (the pick hangs on the button)
-            actor.attach_to_actor(root, "", keep, keep, keep, False)
+            actor.attach_to_actor(holder, "", keep, keep, keep, False)
         # the button puts itself at its Open/Closed pose as its parent's relative pose: on the furniture, that is its
         # place relative to the furniture's root (world values would send it, and its pick, far away at the first E)
         rel = button.root_component
@@ -300,6 +326,6 @@ def check(actors):
                               - button.root_component.get_editor_property("relative_location")).length() > .1:
             raise RuntimeError(f"{ident}: its button must stay where it is on its furniture")
         lights = len(receiver.get_editor_property("LightParts"))
-        if lights != (5 if "lights" in web_sizes()[ident] else 0):
+        if lights != (10 if "lights" in web_sizes()[ident] else 0):
             raise RuntimeError(f"{ident}: {lights} parts to light")
     return len(web_sizes())

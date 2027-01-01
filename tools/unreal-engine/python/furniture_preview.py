@@ -8,7 +8,7 @@ previews follow the carrier's preview and their poses are written in the same re
 import unreal as u
 
 import build_network as network
-from build_network_peers import local_value
+from build_network_peers import local_value, string_eq
 from furniture_edit_graph import ME, K, S, remote
 import player_parts as pp
 
@@ -17,7 +17,7 @@ COLLISION = "TraceTypeQuery1"  # Visibility, like Hand.Look
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 RUG_SLACK = 2.0  # cm, src/rugs.js rugSupport margin 0.02 m (a rug laid up to a wall carries the headboard against it)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
-FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "FloorSpot", "WallSpot",
+FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "RectsFit", "FloorSpot", "WallSpot",
              "RefreshPreview", "Busy", "GatherMembers", "RugLift", "AddRugRows", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
              "TryFurniture")
 VARIABLES = {
@@ -198,6 +198,22 @@ def aim(bp):
     g.ret(Point=point, Normal=normal, HitActor=actor, Hit=pp.out(ray, "ReturnValue"))
 
 
+def rects_fit(bp):
+    """RectsFit(At, Turn): src/rearrange.js fits, the footprint's rectangles of a piece that stands there against what AimActors
+    does not pass over (#3514)."""
+    g, p = pp.function(bp, "RectsFit", [("At", pp.VEC), ("Turn", pp.ROT)], [("Fits", pp.BOOL)])
+    half, i, done = g.loop(g.get("BlockHalf"))
+    w, d, _ = vector(g, half)
+    x, y, _ = vector(g, g.item(g.get("BlockOffset"), i))
+    middle = g.op("MakeVector", X=x, Y=y, Z=vector(g, g.get("FootprintOffset"))[2])
+    centre = g.op("Add_VectorVector", A=p["At"], B=g.op("GreaterGreater_VectorRotator", A=middle, B=p["Turn"]))
+    size = g.op("MakeVector", X=g.op("Subtract_DoubleDouble", A=w, B=1), Y=g.op("Subtract_DoubleDouble", A=d, B=1), Z=vector(g, g.get("Footprint"))[2])
+    wall = trace(g, "BoxTraceSingle", centre, g.op("Add_VectorVector", A=centre, B=g.op("MakeVector", X=0, Y=0, Z=0.2)), HalfSize=size, Orientation=p["Turn"])
+    g.branch(pp.out(wall, "ReturnValue"))
+    g.ret(Fits=False)
+    g.fork(done, 700).ret(Fits=True)
+
+
 def floor_spot(bp):
     """src/rearrange.js update, floor branch: the aimed floor point on the 10 cm grid, inside the plan, clear of walls."""
     g, _ = pp.function(bp, "FloorSpot", outputs=[("Valid", pp.BOOL)])
@@ -227,7 +243,12 @@ def floor_spot(bp):
     # Trace upward a fraction of a centimetre so the sweep also catches an initial overlap.
     box_end = g.op("Add_VectorVector", A=box_centre, B="0,0,0.2")
     blocked = trace(g, "BoxTraceSingle", box_centre, box_end, HalfSize=g.get("Footprint"), Orientation=angle)
-    overlap = g.branch(negate(g, pp.out(blocked, "ReturnValue")))
+    # #3514: a piece in a form of its own (furniture_shape.py) by its rectangles, as on the web: the desk for a corner is
+    # a triangle, whose whole box would reach through both walls
+    form = g.get("ShapeChoice")
+    formed = negate(g, either(g, network.empty(g, form), string_eq(g, form, "original")))
+    room = g.run(ME + "RectsFit", At=at, Turn=angle)
+    overlap = g.branch(either(g, both(g, formed, pp.out(room, "Fits")), negate(g, either(g, formed, pp.out(blocked, "ReturnValue")))))
     g.fork(overlap, 940).ret(Valid=False)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"),
           NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)

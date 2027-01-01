@@ -7419,11 +7419,11 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   Both monitors' pictures are one exported mesh, so `home_computers.desk_screen` puts the plane where
   `TILLY_DESK.monitors[0]` puts its glass in the desk's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
   35.6 cm), checks that point against the mesh and faces the desk's front. All parts are the desk's own, so they move with it.
-  Only the straight desk is exported: a saved home with the corner shape (`variant` = `corner`) shows the straight desk in
-  the same place (`furniture-shapes.mjs` leaves the desk out of the pieces that can be reshaped; #3514).
+  The desk's form for a corner (`variant` = `corner`, #3514) has its main monitor elsewhere: the computer hangs on a carrier
+  (`home_computers.carrier`) that [the form](#olofs-desk-for-a-corner-3514) slides there, and that form's own parts light up too.
   **Lights** (web `deskPower`): while the computer is on (the room's power; our own session without the room) and the flat
   has power (`PowerAvailable`), the monitors show the web's desktop atlas and the LED strip, fan rings and mouse mark their
-  blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes,
+  blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes of each form,
   `lime_lights.py` swaps their materials in `BP_LundenLime` (`ShowLights`; `LightParts` is empty on every other station).
   The web's soft wash plane on the wall behind the desk is not ported.
 - **YouTube on a computer (#3221).** The web's computers play YouTube in the same `CinemaPlayer` as the home TVs (place
@@ -8605,6 +8605,19 @@ Unreal shows the same form, and chooses one in its own [Konfigurera](#konfigurer
 - **Deviations.** The main part has at most three places to sit, also when four seats are drawn (the spot list is baked
   into the avatar and the network). A part is at most about a third longer than its mesh, so its rounded edge is
   slightly stretched.
+
+### Olof's desk for a corner (#3514)
+
+The form is a whole other model (`src/tillydesk.js`), so nothing is stretched. `desk-corner.mjs` builds it on the web's own code
+and `furniture-shapes.mjs` writes its 16 meshes to `desk-corner.json`, each with the start of the exported material it
+shares with a part of the straight desk and the colour it gets while the computer is on. `furniture_shape.py` makes them in those
+materials; the launcher's `shape` row lists them at scale 1, so the same functions show them as show the sofa's parts.
+
+- The row's box has a second entry here: the footprint's, for the rugs.
+- While being moved, a piece in a form of its own is tried against the walls by its footprint's rectangles (`RectsFit`), as on the
+  web. Turned 45 degrees the desk stands 30 cm from both walls of a corner, where its whole box would need 80 cm.
+- `furniture_shape_test.py` and `furniture_configure_test.py` run this without Unreal; `test_home_computers.py` checks the
+  computer's place in both forms in the editor.
 
 ## Konfigurera in Möblera om (#3496)
 
