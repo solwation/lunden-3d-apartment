@@ -50,8 +50,7 @@ sys.path.insert(0, str(HERE / "python"))
 import avatar_life  # noqa: E402
 
 life = json.loads((HERE / "avatar-life.json").read_text(encoding="utf-8"))
-social = json.loads((HERE / "social-contract.json").read_text(encoding="utf-8")) if (HERE / "social-contract.json").exists() else {}
-kiss = social.get("kiss") or {"narrow": 0.3, "pucker": 0.01}
+kiss = json.loads((HERE / "avatar-social.json").read_text(encoding="utf-8"))["kiss"]
 regions = {name: (0.5, 0.5, 0.5, 1.0) for name in re.findall(r"\b([A-Z]\w+)\.rgb", inspect.getsource(avatar_life.build_look_material))}
 avatar_life.build_look_material("/Game/M", regions, life, kiss)
 
