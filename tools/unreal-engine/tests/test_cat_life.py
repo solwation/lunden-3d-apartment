@@ -3,12 +3,12 @@
 A grown cat is pinned behind a ground-floor door (indoor-cats-scenes.json `floor-walk`), sitting and looking about (the Look
 clip frozen: play rate 0, so the clip's own pose stands still and every change is the life layer's):
   - ears: Hear at a point straight out of the head's +x side; EarRel is +pi/2 and the ears turn by catlife earYaw (the +x
-    ear outwards to ears.max, the other inwards to 0.35 of it); each ear's bone turned about the axis the web's ear.rotation.y
-    turns about (Rz(s rot[2])^-1 y, glTF to Unreal bone space) by that angle, its opening (bone +Y, glTF +z) towards the
+    ear outwards to ears.max, the other inwards to 0.35 of it); each ear's bone turned about its upright
+    axis (glTF y, Unreal's bone Z; #3552) by that angle, its opening (bone +Y, glTF +z) towards the
     sound; a door opening is heard (HearDoor);
   - tail: the figure turned at a steady 90 deg/s for 1.6 s; TailX follows catlife TailMotion's spring (simulated here with
-    the same frames) and settles at -turn x follow; the tail lags the turn: every ring is the clip's ring turned about ring 0
-    by -BendNow x u^BEND_POW about the cat's up (bendPoint, the mirror to Unreal); stopped, it swings back to the clip.
+    the same frames) and settles at -turn x follow; the tail lags the turn: every tail bone's stretch is the clip's turned
+    by -BendNow x life.bend[j] about the cat's up (#3552: a chain of six; the mirror to Unreal); stopped, it swings back to the clip.
   - #3369: after a map restart (the pause menu's Byt spelare: WBP_LundenPlayers' Restart, an OpenLevel) every figure has its
     ABP_LundenCatLife class (LifeAnims) and post-process instance again, and a heard sound still turns the shown cat's ear.
 Photographs of both (RHI runs) go to Saved/CatLife3192.
@@ -228,12 +228,11 @@ def cat_life():
         need(abs(curs[1] - e["max"]) < 1e-3 and abs(curs[0] - 0.35 * e["max"]) < 1e-3,
              "catlife earYaw: the +x ear outwards to max, the other inwards to 0.35 of it", ears=curs)
         turned = [mesh.get_socket_transform(b, u.RelativeTransformSpace.RTS_WORLD) for b in ears]
-        z = e["rotation"][2]
         out = []
         for i, s in enumerate((-1, 1)):
             q = rest[i].rotation.inversed() * turned[i].rotation  # (in the ear bone's own frame)
             axis, angle = q.get_rotation_axis(), q.get_angle()
-            want = u.Vector(math.sin(s * z), 0, math.cos(s * z))
+            want = u.Vector(0, 0, 1)
             dot = axis.x * want.x + axis.y * want.y + axis.z * want.z
             signed = angle * (1 if dot > 0 else -1)
             need(abs(abs(dot) - 1) < 0.02 and abs(signed + curs[i]) < 0.02, "the ear turns about the web's ear.rotation.y axis",
@@ -281,17 +280,16 @@ def cat_life():
             need(abs(tx - want_x) < 0.03, "the spring settles at -turn x follow", label=label, x=tx, want=want_x)
             need(abs(tx - sim[-1]) < 0.03, "TailX as TailMotion's spring over the same frames", label=label, x=tx, sim=sim[-1])
             need((after[0] - before[0]).length() < 0.05, "ring 0 (the tail's root) stays", moved=(after[0] - before[0]).length())
-            worst, last = 0.0, len(tail) - 1
+            worst, want = 0.0, before[0]
             for j in range(1, len(tail)):
-                w = (j / last) ** spec["life"]["bendPow"]
-                r = u.MathLibrary.rotator_from_axis_and_angle(u.Vector(0, 0, 1), -math.degrees(bend * w))
-                want = before[0] + r.quaternion().rotate_vector(before[j] - before[0])
+                r = u.MathLibrary.rotator_from_axis_and_angle(u.Vector(0, 0, 1), -math.degrees(bend * spec["life"]["bend"][j - 1]))
+                want = want + r.quaternion().rotate_vector(before[j] - before[j - 1])
                 worst = max(worst, (after[j] - want).length())
             tip0, tip1 = before[-1] - before[0], after[-1] - after[0]
             az = math.degrees(math.atan2(tip1.y, tip1.x) - math.atan2(tip0.y, tip0.x))
             az = (az + 540) % 360 - 180
             moved = (after[-1] - before[-1]).length()
-            need(worst < 0.3 and moved > 1.0, "every ring turned about the root by -bend x u^BEND_POW", label=label, worstCm=worst,
+            need(worst < 0.3 and moved > 1.0, "every tail bone turned by its share of -bend", label=label, worstCm=worst,
                  tipMovedCm=moved)
             need(az < 0 and bend > 0, "the tail lags the turn (swings out the other way)", label=label, azimuthDeg=az, bend=bend)
             out = {"turnDegPerS": TURN_DEG, "tailX": round(tx, 4), "wantX": round(want_x, 4), "simX": round(sim[-1], 4),

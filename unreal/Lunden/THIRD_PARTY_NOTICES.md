@@ -632,6 +632,6 @@ stämmer och verifierar arkivets SHA-256 innan någon bild packas upp.
 
 ## 3D models
 
-Apart from the figures' heads above, every model file (`avatar-rigged.glb`, `car-megane.glb`, `car-parked.glb`, `cat-rigged.glb`, `pingping.glb`, `santa.glb`, `shark.glb`)
+Apart from the figures' heads above, every model file (`avatar-rigged.glb`, `car-megane.glb`, `car-parked.glb`, `pingping.glb`, `santa.glb`, `shark.glb`)
 and all generated geometry are the project's own work, exported from its JavaScript recipes (`models/ATTRIBUTION.md`).
 No other third-party model, texture pack, Fab/Marketplace or Starter Content asset is included.

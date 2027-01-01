@@ -8,12 +8,11 @@
 // outdoor cats (catRig) with the clips the indoor cat needs.
 import * as THREE from 'three';
 import { BREEDS, CAT_NAMES, CatSpawner, shapeOf } from '../../src/cat.js';
-import { CAT_FISH, CAT_FURNITURE, CAT_HURT, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_SURFACE, CAT_TAIL_UP, CAT_WALK, KITTEN, MIELE } from '../../src/config.js';
-import { BEND_POW } from '../../src/catfur.js';
+import { CAT_FISH, CAT_FURNITURE, CAT_HURT, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_TAIL_UP, CAT_WALK, KITTEN, MIELE } from '../../src/config.js';
 import { midMonth, sunDirection } from '../../src/daycycle.js';
 import { inWarmZone, sunOnFloor, windowsOf } from '../../src/catrest.js';
 import { rugLift } from '../../src/rugs.js';
-import { catRig } from './export-courtyard-cat.js';
+import { TAIL_BEND, catRig } from './export-courtyard-cat.js';
 import { CAT_CLIPS } from './export-outdoor-cats.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 
@@ -128,42 +127,42 @@ function doorSpots(world, door, from, rand, months) {
  *  (measurements.doors). #2937: Miele (her painted tabby maps) and a kitten of every other breed and coat come from
  *  `extraModels()`, called after every other zone is written, so the earlier zones keep their bytes; it appends their rows
  *  to `rows.cats` (the grown cats first, then Miele, then the kittens in the grown cats' order: `kittenOf`). */
-export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
+export async function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
   const models = [], cats = [];
   for (const breed of BREEDS) {
     if (breed.superRare) continue; // Miele: in extraModels (#2937)
     for (const coat of breed.coats) {
       const zone = indoorCatZone(breed.name, coat.name), prefix = zone.replace(/^innekatt-/, 'ik-');
       const label = `${breed.name} ${coat.name}`, asset = 'Ik'; // (ASCII asset names: the clips are found by them; #2938: short, see extraModels)
-      const rig = catRig({ name: label, breed: breed.name, coat: coat.name }, { zone, prefix, label: asset, clips: GROWN_CLIPS, formatVersion, nameMaterial });
+      const rig = await catRig({ name: label, breed: breed.name, coat: coat.name }, { zone, prefix, label: asset, clips: GROWN_CLIPS, formatVersion, nameMaterial });
       models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `indoor cat, ${label}` });
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], // #2656: src/ghostcat.js heldCatState's [breed, coat] indices
-        weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })), fur: rig.fur,
+        weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })),
         kitten: false, miele: false, ...soundOf(breed, coat, false), life: rig.life });
     }
   }
   const grown = cats.length, miele = BREEDS.find((b) => b.superRare);
   // #2937: Miele and the kittens (src/cat.js placeBehind: kittenNext, mieleLock, MieleDaily; setCat: shapeOf(breed, true))
-  const extraModels = () => {
+  const extraModels = async () => {
     const extra = [];
-    const add = (breed, coat, kitten, weight) => {
+    const add = async (breed, coat, kitten, weight) => {
       const zone = indoorCatZone(breed.name, coat.name, kitten), prefix = zone.replace(/^innekatt-/, 'ik-');
       const label = `${breed.name} ${coat.name}${kitten ? ' kattunge' : ''}`;
       // (a kitten's clips are just `Kk_<clip>`, a grown cat's `Ik_<clip>` (#2938: `IkNorskSkogkattSvartvit_Stretch` was cut):
       // Unreal shortens long asset names from the middle, which would cut the clip names model_assets finds them by)
       const asset = kitten ? 'Kk' : 'Ik';
-      const rig = catRig({ name: label, breed: breed.name, coat: coat.name }, { zone, prefix, label: asset, clips: kitten ? KITTEN_CLIPS : GROWN_CLIPS,
+      const rig = await catRig({ name: label, breed: breed.name, coat: coat.name }, { zone, prefix, label: asset, clips: kitten ? KITTEN_CLIPS : GROWN_CLIPS,
         formatVersion, nameMaterial, kitten });
       extra.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `indoor cat, ${label}` });
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare || !!breed.superRare,
         web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], weight, clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })),
-        fur: rig.fur, kitten, miele: !!breed.superRare, ...soundOf(breed, coat, kitten), life: rig.life });
+        kitten, miele: !!breed.superRare, ...soundOf(breed, coat, kitten), life: rig.life });
     };
-    add(miele, miele.coats[0], false, roundCm(miele.weight)); // drawn by her BREEDS weight among the grown cats
+    await add(miele, miele.coats[0], false, roundCm(miele.weight)); // drawn by her BREEDS weight among the grown cats
     for (const row of cats.slice(0, grown)) {
       const breed = BREEDS.find((b) => b.name === row.breed);
-      add(breed, breed.coats.find((c) => c.name === row.coat), true, 0); // never drawn by weight: kittenNext picks it
+      await add(breed, breed.coats.find((c) => c.name === row.coat), true, 0); // never drawn by weight: kittenNext picks it
     }
     return extra;
   };
@@ -201,7 +200,7 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     }
   });
   return { models, extraModels, rows: {
-    version: 7, source: 'src/cat.js CatSpawner (onOpen, hurt, tailIdle, raiseTail, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
+    version: 8, source: 'src/cat.js CatSpawner (onOpen, hurt, tailIdle, raiseTail, findFish, updateFish, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave, kittenNext, updatePlay, mieleLock); src/cat.js MieleDaily, kittenName, shapeOf; src/main.js checkMiele; src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, KITTEN, MIELE',
     // #2656: petting, carrying and putting down (src/cat.js PET_TIME, src/miele.js MieleHeld with MIELE.held in the camera,
     // releasedBehave's MIELE.linger, CAT_OUTDOOR.stay for a cat put down outdoors), the soft places it may go down on
     carry: { petSeconds: PET_SECONDS, lingerSeconds: MIELE.linger, outdoorStay: CAT_OUTDOOR.stay,
@@ -245,12 +244,12 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       hearts: 14, heartCm: 4.5, heartLife: 1.6, heartStagger: 0.03 },
     stars: { count: 28, sizeCm: 9, cycle: 1.8 },
     // #3192: the life layer over the clips (src/catlife.js TailMotion, earYaw; src/cat.js live, hear): the tail's spring and
-    // mood flicks (CAT_LIFE.tail; moods in catlife moodOf's names), the ears towards what it hears (CAT_LIFE.ears; the ear's
-    // rest rotation CAT_SURFACE.ear.rotation, side -1 then +1) and the tail bend's weight along it (catfur.js BEND_POW).
-    // Each cat row's `life` names its bones.
+    // mood flicks (CAT_LIFE.tail; moods in catlife moodOf's names), the ears towards what it hears (CAT_LIFE.ears; side -1 then +1,
+    // about the ear's upright axis) and each tail bone's share of a bend. A cat row's `life` names its bones, with each tail bone's turn at a
+    // full lift (radians).
     life: { tail: { stiff: CAT_LIFE.tail.stiff, damp: CAT_LIFE.tail.damp, follow: CAT_LIFE.tail.follow, max: CAT_LIFE.tail.max,
       maxLift: CAT_LIFE.tail.maxLift, lift: CAT_LIFE.tail.lift, moods: LIFE_MOODS.map((m) => ({ name: m, ...CAT_LIFE.tail.moods[m] })) },
-    ears: { ...CAT_LIFE.ears, rotation: [...CAT_SURFACE.ear.rotation] }, bendPow: BEND_POW },
+    ears: { ...CAT_LIFE.ears }, bend: TAIL_BEND },
     refusal: { cat: 'Katten', kitten: 'Kattungen', miele: 'Miele', tail: ' får inte vara på bordet' },
   } };
 }

@@ -23,13 +23,13 @@ function shot(from, to) {
   const cam = new THREE.PerspectiveCamera(30, ${W} / ${H}, 0.01, 50);
   cam.position.copy(from); cam.lookAt(to); renderer.render(scene, cam);
 }
-window.setup = (breedName, coatName) => {
+window.setup = async (breedName, coatName) => {
   const breed = BREEDS.find((b) => b.name === breedName), coat = breed.coats.find((c) => c.name === coatName);
   renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(${W}, ${H}); renderer.toneMapping = THREE.NeutralToneMapping;
   document.body.replaceChildren(renderer.domElement);
   scene = new THREE.Scene(); scene.background = new THREE.Color(0xd9d4cc);
-  puppet = createCatPuppet(breed, coat, false, { loadModel: false });
-  puppet.parts.hand?.removeFromParent();
+  puppet = createCatPuppet(breed, coat);
+  await puppet.figure.want('full', { first: true, whole: true }); // (#3552)
   scene.add(puppet.object, new THREE.HemisphereLight(0xffffff, 0x8a7a66, 2.2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, 3, 2); scene.add(sun);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ color: 0xb59a76 }));
@@ -52,7 +52,7 @@ window.stand = () => { standing = true; for (let i = 0; i < 40; i++) step(); };
 window.tail = (secs, turn) => {
   puppet.earAt = null; puppet.hearT = 0;
   for (let i = 0; i < Math.round(secs / DT); i++) step(turn);
-  const body = puppet.parts.body.getWorldPosition(new THREE.Vector3());
+  const body = puppet.object.localToWorld(puppet.figure.local(puppet.figure.current.joints.Hips, new THREE.Vector3()));
   shot(body.clone().add(new THREE.Vector3(0, 1.3, 0.001)), body);
   return { x: puppet.tailMotion.x, bend: puppet.tailMotion.bend, yaw: puppet.object.rotation.y };
 };

@@ -260,7 +260,7 @@ const bumps = {
  'src/cooking.js': ["else if (parts.some((p) => p.type !== 'butter')) life.bump('sandwiches', 1, name);",
   "life.bump(cut.stat ?? 'slices', made.length);"], 'src/config.js': ["cut: { into: 'cucumberSlice', g: 10, end: 10, stat: 'cucumberSlices' }"],
   'src/combat.js': ["recordPlayerKill(m, this.ghosts.me);"],
-  'src/cat.js': ["if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || catMats()[0].opacity < 0.5) return false;",
+  'src/cat.js': ["if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || this.figure.opacity < 0.5) return false;",
     "if (dist > CAT_TAIL_UP.dist || dist < 1e-3) return false;",
     "return (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / h > Math.cos(THREE.MathUtils.degToRad(CAT_TAIL_UP.cone));",
     "else { this.mieleDaily?.counted(); this.onFound?.(catLabel(breed, coat), !!breed.rare, breed.name, kitten); }",
@@ -299,12 +299,8 @@ const boardBest = boardCounters.filter(k => COUNTERS[k].best);
 
 // #2876: src/cat.js buttFacing: the X behind a standing cat with its tail up (m at size 1, from its origin: `back`
 // behind, `up` above), seen within `dist` m and `cone` degrees of straight behind; `tailSeconds`: tailU reaches 0.8
-const cat = read('src/cat.js');
-const BUTT = /const BUTT = \{ sit: \[[^\]]*\], stand: \[0, ([-\d.]+), ([-\d.]+)\] \};/.exec(cat);
-const ROOT = [...cat.matchAll(/tailRoot: \[0, ([-\d.]+), ([-\d.]+)\]/g)].at(-1);
-if (!BUTT || !ROOT) throw new Error('src/cat.js has no BUTT or standing tailRoot');
 const catButt = { dist: CAT_TAIL_UP.dist, cone: CAT_TAIL_UP.cone, tailSeconds: 0.8 * CAT_TAIL_UP.blend,
-  up: Math.round((+ROOT[1] + +BUTT[1]) * 1e4) / 1e4, back: -Math.round((+ROOT[2] + +BUTT[2]) * 1e4) / 1e4 };
+  up: CAT_TAIL_UP.rump[0], back: CAT_TAIL_UP.rump[1] };
 if (main.includes("bump('cooked'")) throw new Error("src/main.js now counts `cooked`: port it to the oven and grill");
 
 const contract = { formatVersion: 2, sources, maxLevel: MAX_LEVEL, medals, rows: rows.map(r => r.row), movement, shower, catButt, months, boardCounters, boardBest, visits };

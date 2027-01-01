@@ -1,10 +1,7 @@
-import { modelURL } from './modelurl.js';
 import { registerCats } from './bestiarymetadata.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { catPrimitive, installCatModel, applyCatModel } from './catmodel.js';
-import { LEVELS, CAT_FLOOR_HEADROOM, CAT_FISH, CAT_LEAVE, CAT_IGNORED, CAT_OUTDOOR, CAT_FURNITURE, CAT_SURFACE, CAT_WALK, CAT_TAIL_UP, CAT_HURT, CAT_LIFE, CAT_REST, REST, MIELE, KITTEN } from './config.js';
-import { furMaterial, furState, setFurStrength, setTailBend, bendPoint } from './catfur.js';
+import { LEVELS, CAT_FLOOR_HEADROOM, CAT_FISH, CAT_LEAVE, CAT_IGNORED, CAT_OUTDOOR, CAT_FURNITURE, CAT_WALK, CAT_TAIL_UP, CAT_HURT, CAT_LIFE, CAT_REST, REST, MIELE, KITTEN } from './config.js';
+import { CatFigure } from './catfigure.js';
 import { TailMotion, sitChoice, groomKind, flankLick, stretchPose, earYaw, earTwitch, approach, seedOf, hash01 } from './catlife.js';
 import { windowsOf, restPlan, sunOnFloor, inWarmZone, pickOne } from './catrest.js';
 import { stairHeight, stairUnderside } from './stairs.js';
@@ -117,18 +114,9 @@ export function shapeOf(breed, kitten = false) {
 /** Name for the statistics: "svartvit" for a huskatt, otherwise "maine coon (grå)". */
 export const catLabel = (breed, coat) => (breed.name === 'huskatt' ? coat.name : `${breed.name} (${coat.name})`);
 
-const fur = () => new THREE.MeshStandardMaterial({ roughness: 0.8, transparent: true });
-const ROLE = { coat: fur(), bib: fur(), paw: fur(), face: fur(), blaze: fur(), ear: fur(), tail: fur(), tip: fur() };
-for (const m of Object.values(ROLE)) furMaterial(m); // #2125: the lie of the coat and its sheen (catfur.js)
-setTailBend(ROLE.tail, 0, 0);
-const pink = new THREE.MeshStandardMaterial({ color: 0xd99a9a, roughness: 0.6, transparent: true });
-const eyeMat = new THREE.MeshStandardMaterial({ color: 0x9bbf3a, roughness: 0.3, emissiveIntensity: 0.25, transparent: true });
-const pupilMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, transparent: true });
-for (const m of [pink, eyeMat, pupilMat]) furMaterial(m, { bare: true }); // #2125: one program with the coat, no fur on them
-/** The cat's own materials (not the visitor's hand): faded out as it leaves (#206). */
-const catMats = () => [...Object.values(ROLE), pink, eyeMat, pupilMat];
 const skin = new THREE.MeshStandardMaterial({ color: 0xe8b996, roughness: 0.7 });
 
+const palmAt = new THREE.Vector3();
 const PET_TIME = 4.5; // seconds of purring per pat
 const STARS = 28;     // star particles around a rare cat while it is petted
 
@@ -172,264 +160,19 @@ function buildStars() {
   return pts;
 }
 
-/**
- * Miele's tabby (#328), painted on canvases. 'body' for the coat material (body, haunches, head: unit spheres, u round the
- * vertical axis, v up): white below the middle (belly, lower face and cheeks) with a wavy edge, mackerel stripes running
- * down from a dark spine line above it, and a white inverted V up the front (u 0.25: the blaze between the eyes; on the
- * body it is under the white bib). 'tail' for the tail tube (u along it): rings, darker towards the tip.
- */
-let tabbyMaps = null;
-function tabbyTextures() {
-  if (typeof document === 'undefined') return {};
-  if (tabbyMaps) return tabbyMaps;
-  const make = (w, h, draw) => {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = THREE.RepeatWrapping;
-    t.anisotropy = 4;
-    return t;
-  };
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const white = `#${new THREE.Color(MC.white).getHexString()}`;
-  const body = make(512, 256, (g, W, H) => {
-    const Y = (v) => (1 - v) * H;
-    g.fillStyle = MC.base; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 900; i++) { // ticked fur: light and dark flecks
-      g.fillStyle = rnd() < 0.5 ? MC.light : '#6a5a4a';
-      g.globalAlpha = 0.35;
-      g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 1 + rnd() * 6);
-    }
-    g.globalAlpha = 1;
-    // mackerel stripes: dark bands down the sides, wavy, broken now and then
-    g.fillStyle = MC.stripe;
-    const n = 16;
-    for (let k = 0; k < n; k++) {
-      const u0 = (k + 0.5) / n, wid = W / n * (0.32 + rnd() * 0.12);
-      g.beginPath();
-      for (let j = 0; j <= 20; j++) {
-        const v = 0.95 - j * 0.026, x = u0 * W + Math.sin(j * 0.9 + k) * W * 0.008;
-        if (j === 0) g.moveTo(x - wid / 2, Y(v)); else g.lineTo(x - wid / 2 * (1 - j / 26), Y(v));
-      }
-      for (let j = 20; j >= 0; j--) {
-        const v = 0.95 - j * 0.026, x = u0 * W + Math.sin(j * 0.9 + k) * W * 0.008;
-        g.lineTo(x + wid / 2 * (1 - j / 26), Y(v));
-      }
-      g.fill();
-    }
-    g.fillRect(0, 0, W, Y(0.86)); // the dark spine line / crown
-    // white below the middle, with a wavy edge
-    g.fillStyle = white;
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) g.lineTo(x, Y(0.44 + 0.04 * Math.sin(x / W * Math.PI * 6) + 0.02 * Math.sin(x / W * Math.PI * 17)));
-    g.lineTo(W, H);
-    g.fill();
-    // the white inverted V up the front (blaze between the eyes; muzzle and cheeks below it)
-    const u = 0.25 * W;
-    g.beginPath();
-    g.moveTo(u - W * 0.075, Y(0.4)); g.lineTo(u - W * 0.006, Y(0.64)); g.lineTo(u + W * 0.006, Y(0.64)); g.lineTo(u + W * 0.075, Y(0.4));
-    g.fill();
-  });
-  const tail = make(256, 32, (g, W, H) => {
-    const grad = g.createLinearGradient(0, 0, W, 0);
-    grad.addColorStop(0, MC.base); grad.addColorStop(1, '#5d5042');
-    g.fillStyle = grad; g.fillRect(0, 0, W, H);
-    g.fillStyle = MC.stripe;
-    for (let k = 0; k < 9; k++) { const x = (0.08 + k * 0.105) * W; g.fillRect(x, 0, W * (0.035 + k * 0.004), H); } // rings
-    g.fillRect(0.9 * W, 0, 0.1 * W, H); // the dark end before the tip
-  });
-  tabbyMaps = { body, tail };
-  return tabbyMaps;
-}
+// The bum hole as a cartoon X (#262), facing back, shown only while the tail is up.
+const dark = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.6 });
 
-export function applyVariant(v) {
-  for (const [role, m] of Object.entries(ROLE)) {
-    m.color.setHex(v[role]);
-    const map = v.maps?.[role] ? tabbyTextures()?.[v.maps[role]] ?? null : null;
-    if (m.map !== map) { if (!m.map !== !map) m.needsUpdate = true; m.map = map; } // (a map on or off: a new shader once)
-  }
-  eyeMat.color.setHex(v.eye);
-  eyeMat.emissive.setHex(v.eye);
-}
-
-// Legacy filename/API retained; #1910 supplies the original articulated recipe,
-// not an unrelated SkinnedMesh or a competing animation/texture authority.
-let riggedCatData = null;
-let riggedCatLoading = null;
-
-export function loadRiggedCatModel() {
-  if (riggedCatData) return Promise.resolve(riggedCatData);
-  if (riggedCatLoading) return riggedCatLoading;
-
-  riggedCatLoading = new Promise((resolve) => {
-    try {
-      const loader = new GLTFLoader();
-      const modelUrl = modelURL('../models/cat-rigged.glb', import.meta.url);
-      if (typeof window === 'undefined' && modelUrl.protocol === 'file:') {
-        if (typeof self === 'undefined') globalThis.self = globalThis;
-        Promise.all([import('node:fs'), import('node:url')]).then(([fs, urlMod]) => {
-          try {
-            const filePath = urlMod.fileURLToPath(modelUrl);
-            const buf = fs.readFileSync(filePath);
-            const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-            loader.parse(ab, '', gltf => {
-              riggedCatData = gltf;
-              resolve(gltf);
-            }, () => resolve(null));
-          } catch (err) {
-            resolve(null);
-          }
-        }).catch(() => resolve(null));
-      } else {
-        loader.load(modelUrl.href, (gltf) => {
-          riggedCatData = gltf;
-          resolve(gltf);
-        }, undefined, (err) => {
-          resolve(null);
-        });
-      }
-    } catch (e) {
-      resolve(null);
-    }
-  });
-  return riggedCatLoading;
-}
-
-if (typeof window !== 'undefined') {
-  loadRiggedCatModel().catch(() => {});
-}
-
-function blob(material, sx, sy, sz, x, y, z, kind = 'sphere') {
-  const m = new THREE.Mesh(catPrimitive(kind), material);
-  m.scale.set(sx, sy, sz);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  return m;
-}
-
-/** A leg hanging `len` down from its pivot (#241): turned, with a rounded top that sinks into the body, a fuller upper
- * part, a slimmer wrist and a rounded end in the paw; radius r at the middle. */
-function limb(material, r, len, x, y, z) {
-  const m = new THREE.Mesh(catPrimitive('limb', r, len), material);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  return m;
-}
-
-// The two poses the cat blends between (#224), in its local frame at size 1 (metres, facing +z): `sit` is the old sitting
-// cat (~35 cm tall, washing itself), `stand` the walking one (back level, hips at shoulder height ~17 cm). Positions [x, y, z]
-// (x mirrored per side for the legs), blob scales, the body's tilt; the tail as points from its root.
-const HIND_SHIN = 0.09;
-const POSE = {
-  sit: {
-    body: [0, 0.17, -0.01], bodyScale: [0.11, 0.17, 0.13], bodyTilt: -0.25,
-    bib: [0, 0.19, 0.085], bibScale: [0.07, 0.12, 0.05],
-    shoulder: [0.04, 0.17, 0.085], head: [0, 0.325, 0.05],
-    hip: [0.07, 0.075, -0.03], thigh: [0, 0, 0], thighScale: [0.075, 0.075, 0.11],
-    hock: [0, -0.052, 0], hockAngle: -Math.PI / 2, footScale: [0.035, 0.02, 0.055],
-    tailRoot: [0, 0.04, -0.13],
-    tail: [[0, 0, 0], [0.09, -0.015, 0.01], [0.14, -0.02, 0.11], [0.12, -0.02, 0.21], [0.06, -0.02, 0.26]],
-  },
-  stand: {
-    body: [0, 0.2, -0.03], bodyScale: [0.095, 0.072, 0.19], bodyTilt: 0,
-    bib: [0, 0.18, 0.13], bibScale: [0.062, 0.08, 0.06],
-    shoulder: [0.04, 0.17, 0.1], head: [0, 0.27, 0.19],
-    hip: [0.045, 0.175, -0.16], thigh: [0, -0.03, 0.005], thighScale: [0.048, 0.07, 0.062],
-    hock: [0, -0.0668, 0], hockAngle: 0.15, footScale: [0.028, 0.017, 0.04],
-    tailRoot: [0, 0.215, -0.21],
-    tail: [[0, 0, 0], [0, 0.03, -0.07], [0, 0.11, -0.12], [0, 0.2, -0.12], [0, 0.26, -0.08]],
-  },
-};
-// The tail held straight up (#262), blended over either pose; the X under the tail root, as an offset from the root (sit/stand)
-const TAIL_UP = [[0, 0, 0], [0, 0.07, -0.01], [0, 0.15, -0.015], [0, 0.23, -0.01], [0, 0.28, 0.015]];
-// #2125: sitting with the tail wrapped round the front paws (the paws at x ±0.04, z ≈ 0.1 of the cat; the root at z −0.13), blended over `sit`
-const TAIL_WRAP = [[0, 0, 0], [0.085, -0.015, 0.03], [0.1, -0.02, 0.15], [0.065, -0.02, 0.245], [-0.015, -0.02, 0.275]];
-const BUTT = { sit: [0, 0.035, -0.02], stand: [0, -0.022, -0.014] };
-const mix = (a, b, k) => a + (b - a) * k;
-const mix3 = (v, a, b, k, sx = 1) => v.set(mix(a[0], b[0], k) * sx, mix(a[1], b[1], k), mix(a[2], b[2], k));
-
-/** Sitting cat, ~35 cm tall, facing +z in its local frame (it stands up to walk: `pose`). */
+/** A cat's group: where its head is and turns, how far its tail swings, the X and the visitor's hand. The body itself is Foundry's (#3552,
+ * catfigure.js); it stands on y = 0 and faces +z, in metres. */
 function buildCat() {
   const cat = new THREE.Group();
   cat.userData.moving = true; // it walks while the visitor stands still: the detail culler judges it every update (#267)
-
-  // body + bib (in a torso group the breed can widen); their shape comes from `pose` (sitting ↔ standing, #224)
-  const torso = new THREE.Group();
-  const body = blob(ROLE.coat, 1, 1, 1, 0, 0, 0, 'body');
-  const bib = blob(ROLE.bib, 1, 1, 1, 0, 0, 0, 'body');
-  bib.visible=false; // colour lies on the continuous torso surface (#1918).
-  torso.add(body, bib);
-  cat.add(torso);
-  // hind legs, each on a hip pivot: the haunch (thigh) and a hock pivot with the shin and the paw. Sitting, the shin
-  // lies forward on the floor under the haunch; standing, the hips are up at shoulder height (#224)
-  const hips = [];
-  for (const s of [-1, 1]) {
-    const hip = new THREE.Group();
-    const thigh = blob(ROLE.coat, 1, 1, 1, 0, 0, 0, 'haunch');
-    const hock = new THREE.Group();
-    const foot = blob(ROLE.paw, 1, 1, 1, 0, -HIND_SHIN, 0.015, 'paw');
-    hock.add(limb(ROLE.paw, 0.019, HIND_SHIN, 0, 0, 0), foot);
-    hip.add(thigh, hock);
-    cat.add(hip);
-    hips.push({ hip, thigh, hock, foot, side: s });
-  }
-
-  // front legs, each on a shoulder pivot: the right one lifts to the face, all four swing when it walks (#163, #224)
-  const leftShoulder = new THREE.Group();
-  leftShoulder.add(limb(ROLE.paw, 0.021, 0.17, 0, 0, 0), blob(ROLE.paw, 0.026, 0.017, 0.035, 0, -0.153, 0.015, 'paw'));
-  cat.add(leftShoulder);
-  const shoulder = new THREE.Group();
-  shoulder.add(limb(ROLE.paw, 0.021, 0.17, 0, 0, 0));
-  const paw = blob(ROLE.paw, 0.026, 0.017, 0.035, 0, -0.153, 0.015, 'paw');
-  shoulder.add(paw);
-  cat.add(shoulder);
-
-  // head
-  const head = new THREE.Group();
-  head.add(blob(ROLE.coat, 0.072, 0.064, 0.068, 0, 0, 0, 'head'));
-  const muzzle = blob(ROLE.face, 0.042, 0.032, 0.035, 0, -0.022, 0.05, 'muzzle');
-  head.add(muzzle);
-  const nose = blob(pink, ...CAT_SURFACE.nose.scale, 0, -0.008, 0.083, 'small'); nose.name = 'cat-nose'; head.add(nose);           // nose
-  const blaze = blob(ROLE.blaze, 0.016, 0.03, 0.01, 0, 0.03, 0.058);         // blaze
-  blaze.visible=false; // the blaze is painted onto the skull, retaining its consumer reference.
-  head.add(blaze);
-  const eyes = [], ears = [];
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(catPrimitive('ear'), ROLE.ear);
-    ear.position.set(s * CAT_SURFACE.ear.position[0], CAT_SURFACE.ear.position[1], CAT_SURFACE.ear.position[2]);
-    ear.rotation.set(CAT_SURFACE.ear.rotation[0], CAT_SURFACE.ear.rotation[1], s * CAT_SURFACE.ear.rotation[2]);
-    ear.castShadow = true;
-    head.add(ear);
-    ears.push(ear);
-    // eyes on a lid pivot so they can close (scale y → 0) while being petted
-    const eye = new THREE.Group();
-    eye.position.set(s * CAT_SURFACE.eyePosition[0], CAT_SURFACE.eyePosition[1], CAT_SURFACE.eyePosition[2]);
-    eye.rotation.y=s*CAT_SURFACE.eyeYaw;
-    eye.add(blob(eyeMat, ...CAT_SURFACE.eye, 0, 0, 0, 'eye'), blob(pupilMat, ...CAT_SURFACE.pupil, 0, 0, CAT_SURFACE.pupilDepth, 'small'));
-    head.add(eye);
-    // closed eye: a thin dark line, shown instead
-    const shut = blob(pupilMat, ...CAT_SURFACE.shut.scale, s * CAT_SURFACE.eyePosition[0], CAT_SURFACE.shut.y, CAT_SURFACE.shut.z);
-    shut.visible = false;
-    head.add(shut);
-    eyes.push({ eye, shut });
-  }
-  cat.add(head);
-
-  // tail on a pivot at its root: curled round onto the floor while sitting, raised up behind while standing (`pose`)
-  const tailGroup = new THREE.Group();
-  const tail = new THREE.Mesh(new THREE.BufferGeometry(), ROLE.tail);
-  tail.castShadow = true;
-  const tip = blob(ROLE.tip, 0.02, 0.018, 0.03, 0, 0, 0);
-  tailGroup.add(tail, tip);
-  cat.add(tailGroup);
-  // the bum hole as a cartoon X (#262), facing back, shown only while the tail is up
+  const head = new THREE.Object3D(), tailGroup = new THREE.Object3D();
+  cat.add(head, tailGroup);
   const butt = new THREE.Group();
   for (const s of [-1, 1]) {
-    const stroke = new THREE.Mesh(new THREE.BoxGeometry(1, 0.18, 0.12), pupilMat);
+    const stroke = new THREE.Mesh(new THREE.BoxGeometry(1, 0.18, 0.12), dark);
     stroke.rotation.z = s * Math.PI / 4;
     butt.add(stroke);
   }
@@ -438,8 +181,9 @@ function buildCat() {
   cat.add(butt);
 
   // the visitor's hand, shown while petting (palm + four fingers + thumb, palm down)
-  const hand = new THREE.Group();
-  hand.add(blob(skin, 0.045, 0.016, 0.05, 0, 0, 0));
+  const hand = new THREE.Group(), palm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skin);
+  palm.scale.set(0.045, 0.016, 0.05);
+  hand.add(palm);
   for (let i = 0; i < 4; i++) {
     const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.05 - Math.abs(i - 1.5) * 0.008, 4, 8), skin);
     f.rotation.x = Math.PI / 2 + 0.25;
@@ -453,51 +197,10 @@ function buildCat() {
   hand.visible = false;
   cat.add(hand);
 
-  return { cat, head, shoulder, leftShoulder, hips, tailGroup, tip, eyes, hand, torso, body, bib, muzzle, ears, tail, butt, blaze };
+  return { cat, head, tailGroup, hand, butt };
 }
 
-// Shared positions/normals/UV/index, coat-specific colour only; no per-frame generation.
-const surfaceCoats=new Map();
-function applySurfaceCoat(parts,coat) {
-  for(const [mesh,kind,patch] of [[parts.body,'body',coat.bib],[parts.head.children[0],'head',coat.blaze]]) {
-    const source=catPrimitive(kind),key=`${kind}:${coat.coat}:${patch}:${!!coat.maps}`;
-    let geometry=surfaceCoats.get(key);
-    if(!geometry) {
-      geometry=new THREE.BufferGeometry();
-      geometry.userData={...source.userData};
-      for(const name of ['position','normal','uv'])geometry.setAttribute(name,source.attributes[name]);
-      geometry.setIndex(source.index);
-      const p=source.attributes.position,c=new Float32Array(p.count*3),base=new THREE.Color(coat.coat),light=new THREE.Color(patch),color=new THREE.Color();
-      for(let i=0;i<p.count;i++) {
-        const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-        const m=CAT_SURFACE.patch;
-        const mask=kind==='body' ? THREE.MathUtils.smoothstep(z,...m.bodyZ)*(1-THREE.MathUtils.smoothstep(Math.abs(x),...m.bodyX)) : THREE.MathUtils.smoothstep(z,...m.headZ)*(1-THREE.MathUtils.smoothstep(Math.abs(x),m.headX[0]+m.headX[1]*(1-y),m.headX[2]+m.headX[3]*(1-y)));
-        color.copy(base).lerp(light,mask);color.toArray(c,i*3);
-      }
-      geometry.setAttribute('color',new THREE.BufferAttribute(c,3));surfaceCoats.set(key,geometry);
-    }
-    mesh.geometry=geometry;
-    if(!mesh.material.userData.catSurface) { mesh.material=mesh.material.clone();mesh.material.userData.catSurface=true; }
-    mesh.material.copy(ROLE.coat);mesh.material.userData.catSurface=true;mesh.material.color.setHex(0xffffff);mesh.material.vertexColors=true;mesh.material.needsUpdate=true;
-    furMaterial(mesh.material,{share:ROLE.coat}); // #2125: follows the coat's fur strength
-  }
-}
-
-/** Shape the cat for a breed (see BREEDS), `sh` = shapeOf(breed, kitten) (#363: a kitten is the same cat, re-proportioned). */
-function applyBreed(p, b, sh = shapeOf(b)) {
-  p.cat.scale.setScalar(sh.size);
-  p.hand.scale.setScalar(1 / sh.size); // the visitor's hand stays the same size
-  p.head.scale.setScalar(sh.head * CAT_SURFACE.headScale);
-  for (const e of p.ears) e.scale.setScalar(sh.ears);
-  for (const e of p.eyes) { e.eye.scale.setScalar(sh.eyes); e.shut.scale.set(CAT_SURFACE.shut.scale[0] * sh.eyes, CAT_SURFACE.shut.scale[1], CAT_SURFACE.shut.scale[2]); }
-  p.muzzle.scale.set(0.042, 0.032, 0.035 * sh.muzzle);
-  p.muzzle.position.z = 0.05 - 0.035 * (1 - sh.muzzle) * 0.6;
-  // The short kitten/Persian muzzle carries its nose with it; contact readers use this mesh.
-  const nose=p.head.getObjectByName('cat-nose');
-  nose.position.set(0,CAT_SURFACE.nose.y,p.muzzle.position.z+.035*sh.muzzle*CAT_SURFACE.nose.muzzleDepth+CAT_SURFACE.nose.offset);
-  for (const m of Object.values(ROLE)) { m.roughness = b.name === 'sphynx' ? 0.55 : 0.8; setFurStrength(m, b.name === 'sphynx'); }
-}
-
+const mix = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, t) => {
   const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1);
   return x * x * (3 - 2 * x);
@@ -517,49 +220,32 @@ function distToSeg(x, z, [ax, az, bx, bz]) {
   return Math.hypot(x - (ax + dx * t), z - (az + dz * t));
 }
 
+/** What a cat does with its body besides walking, sitting and turning its head, each 0 … 1 (#3552, catfigure.js). */
+const STILL = { groom: 0, lick: 0, eat: 0, swat: 0, pounce: 0, climb: 0, jaw: 0 };
 /**
- * A silent cat puppet (#1147, #1767): the real geometry, breed and coat with its own cloned materials, no spawning, audio or
- * gameplay. `held` = the held pose (remote avatars); otherwise the caller drives `wantStand`/`stride`/`pose(dt)` itself
- * (outdoorcats.js). The shared local-cat materials are restored afterwards.
+ * A silent cat puppet (#1147, #1767): the real cat without spawning, audio or gameplay. `held` = the held pose (remote avatars);
+ * otherwise the caller drives `wantStand`/`stride`/`act`/`pose(dt)` itself (outdoorcats.js). Its body is made when `figure.want` asks.
  */
-export function createCatPuppet(breed, coat, kitten = false, { held = false, loadModel = true } = {}) {
-  const saved = catMats().map(m => [m, m.clone()]);
-  try {
-    const parts = buildCat();
-    const cat = Object.assign(Object.create(CatSpawner.prototype), {
-      parts, object: parts.cat, head: parts.head, shoulder: parts.shoulder, leftShoulder: parts.leftShoulder,
-      tailGroup: parts.tailGroup, eyes: parts.eyes, headOff: new THREE.Vector3(), stand: 0, wantStand: 0,
-      gaitAmp: 0, gaitPhase: 0, tailU: 0, tailUK: -1, tailK: -1, t: 0,
-    });
-    cat.initLife(seedOf(`${breed.name}/${coat.name}/${kitten}`));
-    if (loadModel) {
-      if (riggedCatData) cat.setupRigged(riggedCatData);
-      else loadRiggedCatModel().then(g => cat.setupRigged(g)).catch(() => {});
-    }
-    cat.setCat(breed, coat, kitten);
-    if (held) cat.heldBehave(0);
-    const materials = new Map();
-    parts.cat.traverse(o => {
-      if (!o.material) return;
-      if (!materials.has(o.material)) {
-        const m = o.material.clone(); m.opacity = 1; m.transparent = !held; // (a roaming puppet fades in and out)
-        if (furState(o.material)) furMaterial(m, { copy: o.material }); // #2125 (its own tail bend)
-        materials.set(o.material, m);
-      }
-      o.material = materials.get(o.material);
-      o.castShadow = false;
-      o.raycast = () => {};
-    });
-    cat.materials = [...materials.values()];
-    return cat;
-  } finally {
-    for (const [material, copy] of saved) { material.copy(copy); material.needsUpdate = true; copy.dispose(); }
-  }
+export function createCatPuppet(breed, coat, kitten = false, { held = false, meshes = 'merged' } = {}) {
+  const parts = buildCat();
+  parts.cat.remove(parts.hand); // (the visitor's hand belongs to the ordinary cat)
+  const cat = Object.assign(Object.create(CatSpawner.prototype), {
+    parts, object: parts.cat, head: parts.head, tailGroup: parts.tailGroup, figure: new CatFigure(parts.cat, { keepDetail: !held, meshes }),
+    stand: 0, wantStand: 0, gaitAmp: 0, gaitPhase: 0, tailU: 0, t: 0, held: !!held,
+  });
+  cat.setCat(breed, coat, kitten);
+  if (held) { cat.heldBehave(0); cat.pose(0); }
+  return cat;
 }
 
-/** A silent held-cat snapshot for remote avatars (#1147). Never runs spawning/audio/gameplay. */
-export function createHeldCatVisual(breed, coat, kitten = false) {
-  return createCatPuppet(breed, coat, kitten, { held: true }).object;
+/** A cat as it lies in another player's arms (#1147), as still meshes, once its body is made. Never runs spawning/audio/gameplay. */
+export async function createHeldCatVisual(breed, coat, kitten = false) {
+  const cat = createCatPuppet(breed, coat, kitten, { held: true });
+  await cat.figure.want('light');
+  cat.pose(0);
+  const still = cat.figure.still();
+  cat.figure.release();
+  return Object.assign(still, { catSize: cat.shape.size });
 }
 
 export class CatSpawner {
@@ -568,9 +254,10 @@ export class CatSpawner {
     this.rand = rand;
     this.chance = { appear: CHANCE_APPEAR, steal: CHANCE_STEAL, vanish: CHANCE_VANISH, furniture: CAT_FURNITURE.chance };
     this.parts = buildCat();
-    const { cat, head, shoulder, leftShoulder, tailGroup, eyes, hand } = this.parts;
-    Object.assign(this, { object: cat, head, shoulder, leftShoulder, tailGroup, eyes, hand });
-    this.headOff = new THREE.Vector3(); // the behaviours' head offset on top of the pose (eating: down to the floor)
+    const { cat, head, tailGroup, hand } = this.parts;
+    Object.assign(this, { object: cat, head, tailGroup, hand });
+    this.figure = new CatFigure(cat, { shadow: true, raycast: true }); // #3552: its body, made once it is out
+    this.closeDetail = null; // main.js: 'full' on a computer, once the lighter body is there
     this.initLife(seedOf('cat'));       // #2125: tail motion, ears, stretching (seeded per cat in setCat)
     this.comfortSource = null; // #2192: () => { sunDir, overcast, hour } (main.js): where it likes to sleep; null = chosen at random as before
     this.rest = null;          // #2192: asleep { kind: 'sun' | 'warm' | 'bed', wake: null | s since it began to get up }
@@ -579,9 +266,7 @@ export class CatSpawner {
     this.gaitPhase = 0;      // radians, one leg cycle per CAT_WALK.stride m
     this.gaitAmp = 0;        // 0 … 1: the legs swing while it walks, eased in and out
     this.walked = false;     // `stride` was called this frame
-    this.tailK = -1;         // the pose the tail geometry was last built for
     this.tailU = 0;          // 0 … 1: the tail held straight up (#262), eased towards `tailUp`
-    this.tailUK = -1;        // the tailU the tail geometry was last built for
     this.tailUp = false;     // the tail is (going) up
     this.tailWait = this.nextTailWait(); // s until the tail goes up (or, while it is up, down)
     this.tailPeriod = 0;     // counts tail-ups: seeing the X counts once per period
@@ -611,13 +296,6 @@ export class CatSpawner {
     this.onFound = null;      // (variant) => {} when a new cat turns up
     this.onPet = null;        // () => {} when a pat starts
     cat.visible = false;
-    if (riggedCatData) {
-      this.setupRigged(riggedCatData);
-    } else {
-      loadRiggedCatModel().then((gltf) => {
-        this.setupRigged(gltf);
-      }).catch(() => {});
-    }
     this.setCat(BREEDS[0], VARIANTS[0]);
     this.catName = CAT_NAMES[0];
     this.nextMeow = 0;
@@ -631,8 +309,9 @@ export class CatSpawner {
   /** The life state: `mood` (catlife moodOf), `earAt` (a world {x, z} it listens / looks to, or null), `wantWrap` / `wantCrouch` (0 … 1),
    * `bow` (a stretchPose, set by the behaviour). `pose` eases and applies them. */
   initLife(seed) {
-    Object.assign(this, { lifeSeed: seed | 0, lifeT: 0, mood: 'calm', earAt: null, earCur: [0, 0], wantWrap: 0, tailWrap: 0, tailWK: -1,
-      wantCrouch: 0, crouch: 0, bow: null, sitT: 0, stretchT: null, hearT: 0, lastYaw: null, tailMotion: new TailMotion(seed) });
+    Object.assign(this, { lifeSeed: seed | 0, lifeT: 0, mood: 'calm', earAt: null, earCur: [0, 0], wantWrap: 0, tailWrap: 0,
+      wantCrouch: 0, crouch: 0, bow: null, sitT: 0, stretchT: null, hearT: 0, lastYaw: null, tailMotion: new TailMotion(seed),
+      act: { ...STILL }, shut: false, asleep: false, stepped: 0, tailBend: 0, tailLift: 0 });
   }
 
   /** It hears something at world (x, z): the ears turn there for CAT_LIFE.ears.hold s. */
@@ -643,23 +322,16 @@ export class CatSpawner {
     const c = t % 6;
     if (groomKind(this.lifeSeed, t) === 'flank') {
       const { turn, lick } = flankLick(c, t), side = hash01(this.lifeSeed, Math.floor(t / 6)) < 0.5 ? -1 : 1;
-      this.shoulder.rotation.set(0, 0, 0);
       this.head.rotation.set(0.5 * turn + 0.12 * lick, 1.2 * turn * side, 0.25 * turn * side);
-      this.headOff.set(0.03 * turn * side, -0.045 * turn, -0.06 * turn);
       this.tailGroup.rotation.y = 0.06 * Math.sin(t * 2.3) * (1 - turn);
       return;
     }
-    this.headOff.set(0, 0, 0);
     const up = smooth(0.0, 0.5, c) * (1 - smooth(3.2, 3.7, c));
     const wipe = smooth(2.0, 2.4, c) * (1 - smooth(2.9, 3.2, c));
     const lick = Math.sin(t * 13) * 0.5 + 0.5;
-    // paw almost straight up beside the muzzle; the head turns down to it and licks
-    this.shoulder.rotation.x = -2.85 * up - 0.25 * wipe;
-    this.shoulder.rotation.z = 0.3 * up + 0.15 * wipe;
-    this.shoulder.rotation.y = 0;
-    this.head.rotation.x = 0.3 * up + 0.08 * lick * up * (1 - wipe) - 0.2 * wipe;
-    this.head.rotation.y = 0.4 * up * (1 - wipe);
-    this.head.rotation.z = -0.15 * up + 0.3 * wipe;
+    // the paw comes up to the muzzle, the head bends down to it and licks, then the paw wipes over the ear
+    Object.assign(this.act, { groom: up, lick: Math.max(wipe, 0.18 * lick * up), jaw: 0.25 * lick * up * (1 - wipe) });
+    this.head.rotation.set(0.06 * lick * up * (1 - wipe), 0, 0.15 * wipe);
     // idle: slow look around + tail tip twitch
     const idle = 1 - up;
     this.head.rotation.y += idle * 0.35 * Math.sin(t * 0.7);
@@ -668,51 +340,31 @@ export class CatSpawner {
 
   /** Sitting idle, not grooming: the tail round the paws (`wrap`) or not, a slow look about. */
   sitLook(t, wrap) {
-    this.headOff.set(0, 0, 0);
-    this.shoulder.rotation.set(0, 0, 0);
     this.head.rotation.set(0.04 * Math.sin(t * 0.23), 0.4 * Math.sin(t * 0.5) + 0.12 * Math.sin(t * 1.3), 0.05 * Math.sin(t * 0.4));
     this.tailGroup.rotation.y = 0;
     this.wantWrap = wrap ? 1 : 0;
   }
 
-  /** The ears, the tail and the eased life amounts; after `pose` has placed the parts. */
+  /** The ears, the tail and the eased life amounts. */
   live(dt, k) {
-    const CL = CAT_LIFE, p = this.parts;
+    const CL = CAT_LIFE;
     this.lifeT += dt;
     // the ears: towards what it hears / sees (in the head's frame), a twitch now and then, flat when cross
     if (this.hearT > 0 && (this.hearT -= dt) <= 0 && !this.keepEar) this.earAt = null;
     const e = this.object.matrixWorld.elements, yaw = Math.atan2(e[8], e[10]);
     let rel = null;
     if (this.earAt) { rel = Math.atan2(this.earAt.x - e[12], this.earAt.z - e[14]) - yaw - this.head.rotation.y; if (!Number.isFinite(rel)) rel = null; }
-    const flat = this.mood === 'cross' ? CL.ears.flat : 0;
-    p.ears.forEach((ear, i) => {
-      const s = i ? 1 : -1, R = CAT_SURFACE.ear.rotation;
-      const to = this.mood === 'sleep' ? 0 : earYaw(rel, s) + (this.lifeT > 0 ? earTwitch(this.lifeSeed, s, this.lifeT) : 0);
+    [-1, 1].forEach((side, i) => {
+      const to = this.mood === 'sleep' ? 0 : earYaw(rel, side) + (this.lifeT > 0 ? earTwitch(this.lifeSeed, side, this.lifeT) : 0);
       this.earCur[i] = approach(this.earCur[i], to, CL.ears.speed * dt);
-      ear.rotation.set(R[0] - 0.4 * flat, R[1] + this.earCur[i], s * (R[2] - flat));
     });
-    // the tail: a spring trailing the body's turns + mood flicks (catlife TailMotion), bent in the shader (catfur.js)
+    // the tail: a spring trailing the body's turns + mood flicks (catlife TailMotion)
     const turn = this.lastYaw == null || !(dt > 0) ? 0 : Math.atan2(Math.sin(yaw - this.lastYaw), Math.cos(yaw - this.lastYaw)) / dt;
     this.lastYaw = yaw;
     const m = this.tailMotion.step(dt, { turn, mood: this.mood, t: this.lifeT });
     // lying round it on the floor the tail only stirs (and less still wrapped round the paws); on its feet it swings
-    const bend = m.bend * mix(mix(0.35, 0.15, this.tailWrap), 1, k), lift = m.lift * k;
-    setTailBend(p.tail.material, bend, lift);
-    if (p.tip.userData.base) bendPoint(p.tip.position.copy(p.tip.userData.base), bend, lift, 1);
-  }
-
-  setupRigged(gltf) {
-    // #1910: keep every original part/material/pose reference, including late
-    // arrivals after an outdoor bake or held-cat snapshot. No second pose mixer.
-    if (!installCatModel(gltf)) return;
-    applyCatModel(this.object);
-    // Drop stale fallback attributes also in cached coats that are not currently on screen.
-    for(const geometry of surfaceCoats.values()) {
-      const source=catPrimitive(geometry.userData.catPrimitive.split(':')[0]);
-      for(const name of ['position','normal','uv']) geometry.setAttribute(name,source.attributes[name]);
-      geometry.setIndex(source.index);
-    }
-    this.modelLoaded = true;
+    this.tailBend = m.bend * mix(mix(0.35, 0.15, this.tailWrap), 1, k);
+    this.tailLift = m.lift * k;
   }
 
   get visible() { return this.object.visible; }
@@ -776,14 +428,8 @@ export class CatSpawner {
     this.shape = shapeOf(breed, this.kitten);
     this.play = null; this.toy = null;
     this.playWait = KITTEN.every[0]; // (no draw here: setCat must not use up the seeded rand)
-    applyVariant(coat);
-    applyBreed(this.parts, breed, this.shape);
-    applySurfaceCoat(this.parts,coat);
-    if (this.tailMotion) this.initLife(seedOf(`${breed.name}/${coat.name}/${this.kitten}`)); // #2125 (the same cat moves the same way)
-    const bl = coat.blaze3 ?? [0.016, 0.03, 0.01, 0.03]; // Miele: a short narrow stripe, the tip of her painted V (#328)
-    this.parts.blaze.scale.set(bl[0], bl[1], bl[2]);
-    this.parts.blaze.position.y = bl[3];
-    this.tailK = -1; // new tail thickness
+    this.figure.become(breed, coat, this.kitten);
+    this.initLife(seedOf(`${breed.name}/${coat.name}/${this.kitten}`)); // #2125 (the same cat moves the same way)
     this.pose(0);
   }
 
@@ -822,15 +468,7 @@ export class CatSpawner {
     this.wakeNow();
   }
 
-  setOpacity(a) {
-    for (const m of catMats()) m.opacity = a;
-    this.parts.body.material.opacity=a;
-    this.head.children[0].material.opacity=a;
-    if (this.skinnedMesh?.material) {
-      this.skinnedMesh.material.transparent = a < 1;
-      this.skinnedMesh.material.opacity = a;
-    }
-  }
+  setOpacity(a) { this.figure.setOpacity(a); }
 
   /** One local photo attempt per physical cat, shared by pet and hug. Full/failing storage never retries. */
   photoOnce() {
@@ -874,7 +512,7 @@ export class CatSpawner {
     this.petT = 0;
     this.stars.visible = false;
     this.hand.visible = false;
-    for (const e of this.eyes) { e.eye.visible = true; e.shut.visible = false; }
+    this.shut = false;
   }
 
   placeBehind(door, from) {
@@ -1046,8 +684,7 @@ export class CatSpawner {
   wakeNow() {
     if (!this.rest) return;
     this.rest = null;
-    for (const e of this.eyes) { e.eye.visible = true; e.shut.visible = false; }
-    this.headOff.set(0, 0, 0);
+    this.shut = false;
   }
 
   /**
@@ -1059,12 +696,11 @@ export class CatSpawner {
     if (R.wake == null && eye && Math.hypot(eye.x - o.x, eye.z - o.z) < CAT_REST.wake) { R.wake = 0; this.hear(eye.x, eye.z); }
     if (R.wake != null) {
       this.wantStand = 1; // up on its feet for the stretch
-      this.shoulder.rotation.set(0, 0, 0);
       if (this.standing) R.wake += dt;
       const secs = CAT_LIFE.stretch.secs;
       if (R.wake < secs) {
-        for (const e of this.eyes) { e.eye.visible = true; e.shut.visible = false; }
-        this.headOff.set(0, 0, 0); this.head.rotation.set(0, 0, 0); this.wantWrap = 0;
+        this.shut = false;
+        this.head.rotation.set(0, 0, 0); this.wantWrap = 0;
         this.bow = stretchPose(R.wake / secs);
         return true;
       }
@@ -1072,14 +708,23 @@ export class CatSpawner {
       return false;
     }
     this.nextMeow = Math.max(this.nextMeow, 5); // (asleep: no meowing)
-    for (const e of this.eyes) { e.eye.visible = false; e.shut.visible = true; }
-    const breath = Math.sin(this.t * 1.7);
-    this.shoulder.rotation.set(0, 0, 0);
-    this.headOff.set(0.01, -0.07 + 0.004 * breath, 0.05);
-    this.head.rotation.set(0.62, 0.22, 0.14);
+    this.shut = this.asleep = true;
+    this.head.rotation.set(0, 0, 0);
     this.tailGroup.rotation.y = 0;
     this.wantWrap = 1;
     return true;
+  }
+
+  /** #3552: its body: the lighter one at once (a part of each frame), the full one after it where there is power for it. */
+  ensureBody() {
+    const f = this.figure;
+    if (!f.models.light) { f.want('light', { first: true }); f.show('light'); } else if (this.closeDetail) { f.want(this.closeDetail); f.show(this.closeDetail); }
+  }
+
+  /** Before the behaviour of a frame: sitting, nothing held up, the eyes open. */
+  atEase() {
+    Object.assign(this, { wantStand: 0, walked: false, hopY: 0, shut: false, asleep: false });
+    Object.assign(this.act, STILL);
   }
 
   /** Is this mesh actually shown (it and its parents visible, not the cat itself)? Pick boxes are invisible. */
@@ -1091,9 +736,8 @@ export class CatSpawner {
   update(dt) {
     if (this.awayFor > 0) this.awayFor -= dt;
     if (!this.visible) return;
-    this.wantStand = 0;
-    this.walked = false;
-    this.hopY = 0;
+    this.ensureBody();
+    this.atEase();
     if (this.rest && (this.held || this.released || this.petting || this.leaving)) this.wakeNow();
     this.countIgnored(dt);
     this.senses(dt);
@@ -1133,7 +777,7 @@ export class CatSpawner {
     this.ignored = 0;
     const eye = this.watchPoint?.();
     if (eye) this.petFrom = { x: eye.x, z: eye.z }; // away from where the visitor is now
-    this.play = null; this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0); // (a kitten stops its game)
+    this.play = null;
     this.leave();
   }
 
@@ -1161,7 +805,7 @@ export class CatSpawner {
 
   /** Is the X showing to an eye at `eye` (world) from behind (#262)? Walls and the screen are main.js's business. */
   buttFacing(eye) {
-    if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || catMats()[0].opacity < 0.5) return false;
+    if (!this.visible || this.tailU < 0.8 || !this.parts.butt.visible || this.figure.opacity < 0.5) return false;
     const x = this.buttPoint(new THREE.Vector3()), yaw = this.object.rotation.y;
     const dx = eye.x - x.x, dz = eye.z - x.z, dist = Math.hypot(dx, dz, eye.y - x.y);
     if (dist > CAT_TAIL_UP.dist || dist < 1e-3) return false;
@@ -1177,7 +821,8 @@ export class CatSpawner {
 
   /** Walked `m` metres this frame (#224): the legs move on in the gait. */
   stride(m) {
-    this.gaitPhase = (this.gaitPhase + (m / (CAT_WALK.stride * this.shape.size)) * 2 * Math.PI) % (2 * Math.PI);
+    this.gaitPhase = (this.gaitPhase + (m / this.figure.stride(this.shape.size)) * 2 * Math.PI) % (2 * Math.PI);
+    this.stepped += m;
     this.walked = true;
   }
 
@@ -1192,93 +837,25 @@ export class CatSpawner {
   get standing() { return this.stand >= 1; }
 
   /**
-   * Shape the cat between sitting and standing and move its legs in the gait (#224). The behaviours set `wantStand`,
-   * call `stride` and put head offsets in `headOff`; this runs after them every frame. A diagonal-pair walk: the front
-   * leg on +x goes with the hind leg on −x, the other pair half a cycle later; the hind knees flex as their paw comes
-   * forward, the body bobs twice per cycle and the head nods with it.
+   * Move the body (#224, #3552). The behaviours set `wantStand`, `act`, `shut` and the head's turn and call `stride`; this runs after them
+   * every frame, eases what comes and goes, and hands it all to the model (catfigure.js). Afterwards `head` is where the head is.
    */
   pose(dt) {
-    const W = CAT_WALK, p = this.parts, sh = this.shape, fluff = sh.fluff;
-    const d = this.wantStand - this.stand;
+    const W = CAT_WALK, CL = CAT_LIFE, f = this.figure;
+    const d = (this.wantStand && f.asleep > 0.05 && dt > 0 ? 0 : this.wantStand) - this.stand; // (it uncurls before it gets up)
     this.stand += Math.sign(d) * Math.min(Math.abs(d), dt / W.rise);
     const da = (this.walked ? 1 : 0) - this.gaitAmp;
     this.gaitAmp += Math.sign(da) * Math.min(Math.abs(da), dt / 0.2);
-    const S = POSE.sit, T = POSE.stand, k = smooth(0, 1, this.stand), a = this.gaitAmp, ph = this.gaitPhase;
-    const bob = a * W.bob * Math.cos(2 * ph) + (this.hopY ?? 0); // (+ a kitten's hop, #363)
-    // short legs (a kitten, #363): the front legs shortened by `dropF`, the hind ones by `dropH` (folded sitting, so less);
-    // the body, head and shoulders come down with them, sitting the body gets squatter so it still sits on the floor
-    // #2125: a stalking cat folds its legs and creeps low (CAT_LIFE.crouch), the same way a kitten's short legs lower it
-    const CL = CAT_LIFE;
-    this.crouch = approach(this.crouch ?? 0, this.wantCrouch ?? 0, dt * CL.crouch.speed);
+    const k = smooth(0, 1, this.stand);
+    this.crouch = approach(this.crouch ?? 0, this.wantCrouch ?? 0, dt * CL.crouch.speed); // #2125: a stalking cat creeps low
     this.tailWrap = approach(this.tailWrap ?? 0, (this.wantWrap ?? 0) * (1 - k), dt / CL.sit.wrap);
-    const L = sh.legs * (1 - CL.crouch.legs * this.crouch * k), dropF = (1 - L) * 0.17, dropH = (1 - L) * mix(0.075, 0.158, k);
-    this.legDrop = dropF;
-    // standing, the fluff makes it taller rather than longer
-    p.torso.scale.set(fluff, mix(1, fluff, k), mix(fluff, 1, k));
-    p.torso.position.y = bob;
-    mix3(p.body.position, S.body, T.body, k).y -= dropF;
-    mix3(p.body.scale, S.bodyScale, T.bodyScale, k).y -= dropF * (1 - k);
-    p.body.rotation.x = mix(S.bodyTilt, T.bodyTilt, k);
-    mix3(p.bib.position, S.bib, T.bib, k).y -= dropF;
-    mix3(p.bib.scale, S.bibScale, T.bibScale, k);
-    mix3(this.shoulder.position, S.shoulder, T.shoulder, k).y += bob - dropF;
-    mix3(this.leftShoulder.position, S.shoulder, T.shoulder, k, -1).y += bob - dropF;
-    this.shoulder.scale.set(1, L, 1); this.leftShoulder.scale.set(1, L, 1);
-    if (a > 1e-3) {
-      this.shoulder.rotation.set(a * W.swing * Math.sin(ph), 0, 0);
-      this.leftShoulder.rotation.set(a * W.swing * Math.sin(ph + Math.PI), 0, 0);
-    }
-    for (const h of p.hips) {
-      const phi = h.side < 0 ? ph : ph + Math.PI; // diagonal to the front leg on the other side
-      mix3(h.hip.position, S.hip, T.hip, k, h.side * fluff).y += bob - dropH;
-      h.hip.scale.set(1, L, 1);
-      h.hip.rotation.x = a * W.swing * Math.sin(phi);
-      mix3(h.thigh.position, S.thigh, T.thigh, k);
-      mix3(h.thigh.scale, S.thighScale, T.thighScale, k);
-      h.thigh.scale.x *= fluff; h.thigh.scale.z *= mix(fluff, 1, k);
-      mix3(h.hock.position, S.hock, T.hock, k);
-      h.hock.rotation.x = mix(S.hockAngle, T.hockAngle, k) + a * W.knee * Math.max(0, -Math.cos(phi));
-      mix3(h.foot.scale, S.footScale, T.footScale, k);
-      h.foot.rotation.x = -(h.hip.rotation.x + h.hock.rotation.x); // the paw stays flat
-    }
-    mix3(this.head.position, S.head, T.head, k).add(this.headOff).y += bob - dropF;
-    if (a > 1e-3) this.head.rotation.x += a * 0.06 * Math.sin(2 * ph + 0.6);
-    this.head.position.y -= CL.crouch.head * this.crouch;
-    // #2125: the stretch (stretchPose, set by the behaviour): front legs reaching out, chest down, bottom up
-    const bw = this.bow;
-    if (bw && bw.k > 0) {
-      p.body.rotation.x += bw.bow;
-      this.shoulder.rotation.set(-bw.reach, 0, 0.05 * bw.k); this.leftShoulder.rotation.set(-bw.reach, 0, -0.05 * bw.k);
-      this.shoulder.position.y -= bw.chest; this.leftShoulder.position.y -= bw.chest;
-      // the head follows the front of the tipped body (~0.19 m ahead of its middle) so the neck stays joined
-      this.head.position.y -= bw.chest * 0.4 + 0.19 * Math.sin(bw.bow); this.head.position.z -= 0.02 * bw.k;
-      this.head.rotation.x -= 0.5 * bw.k;
-    }
-    mix3(this.tailGroup.position, S.tailRoot, T.tailRoot, k).y += bob - k * (1 - L) * 0.158;
-    const u = smooth(0, 1, this.tailU);
-    // the X under the tail root while the tail is up (#262); a fluffy coat sitting covers a little of it
-    const butt = p.butt;
-    butt.visible = u > 0.6;
-    if (butt.visible) {
-      mix3(butt.position, BUTT.sit, BUTT.stand, k).add(this.tailGroup.position);
-      butt.position.z -= 0.13 * (fluff - 1) * (1 - k);
-    }
-    const w = smooth(0, 1, this.tailWrap ?? 0);
-    if (Math.abs(k - this.tailK) > 0.004 || Math.abs(u - this.tailUK) > 0.004 || Math.abs(w - this.tailWK) > 0.004 || Math.abs(L - (this.tailLK ?? L)) > 0.004) { // rebuilt only while the pose or the tail changes
-      this.tailK = k; this.tailUK = u; this.tailWK = w; this.tailLK = L;
-      // #2125: sitting, it may wrap the tail round its front paws (TAIL_WRAP)
-      const pts = S.tail.map((q, i) => mix3(new THREE.Vector3(), q, T.tail[i], k).lerp(new THREE.Vector3(...TAIL_WRAP[i]), w).lerp(new THREE.Vector3(...TAIL_UP[i]), u).multiplyScalar(sh.tailLen));
-      // lying on the floor, a thick tail (and its tip) rests on it rather than in it (#414)
-      const rootY = mix(S.tailRoot[1], T.tailRoot[1], k) - k * (1 - L) * 0.158, tube = 0.017 * sh.tail;
-      pts.forEach((q, i) => { q.y = Math.max(q.y, (i === pts.length - 1 ? Math.max(tube, 0.018 * sh.tail) : tube) + 0.0005 - rootY); });
-      p.tail.geometry.dispose();
-      p.tail.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.017 * sh.tail, 8);
-      p.tip.position.copy(pts[pts.length - 1]);
-      (p.tip.userData.base ??= new THREE.Vector3()).copy(p.tip.position);
-      const r = sh.tail; // a thick tail gets a thick tip (it shows once the tail is up)
-      p.tip.scale.set(0.02 * r, 0.018 * r, mix(mix(0.03, 0.02, k), 0.02, u) * r);
-    }
-    this.live?.(dt, k);
+    this.live(dt, k);
+    f.update(this, dt);
+    this.stepped = 0;
+    if (!f.point('head', this.head.position)) this.head.position.set(0, 0.31 * this.shape.size, 0.2 * this.shape.size);
+    const butt = this.parts.butt; // the X under the tail root while the tail is up (#262)
+    butt.visible = this.tailU > 0.6 && !!f.point('rump', butt.position);
+    if (butt.visible) butt.position.z -= 0.002;
   }
 
   /** What the cat is doing this frame (petting, leaving, a fish finger, washing). */
@@ -1319,7 +896,6 @@ export class CatSpawner {
   tailIdle(dt) {
     const o = this.object;
     this.wantStand = 1;
-    this.shoulder.rotation.set(0, 0, 0);
     // #2125: up after a long sit, it stretches first (front legs out, chest down), then turns round
     if (!this.tailTurn && this.stretchT == null && this.sitT > CAT_LIFE.stretch.after) this.stretchT = 0;
     if (this.stretchT != null) {
@@ -1356,7 +932,6 @@ export class CatSpawner {
       if (this.playWait > 0) return false;
       const kinds = ['pounce', 'spin', 'bat'];
       this.play = { kind: this.playKind ?? kinds[Math.floor(this.rand() * kinds.length)], t: 0, from: this.object.rotation.y };
-      this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0);
     }
     const P = this.play;
     if (P.kind !== 'bat' && !this.standing) { this.wantStand = 1; return true; } // up on its feet first
@@ -1372,7 +947,7 @@ export class CatSpawner {
       this.tailGroup.rotation.y = -0.6 * Math.sin(Math.PI * u);
     } else { // bat: sitting, the left front paw swipes, the head down watching it
       const w = Math.sin(Math.PI * u);
-      this.leftShoulder.rotation.set(-1.3 * w - 0.35 * w * Math.sin(P.t * 13), 0, -0.4 * w * Math.sin(P.t * 9));
+      this.act.swat = w * (0.62 + 0.38 * Math.sin(P.t * 11));
       this.head.rotation.set(0.35 * w, -0.3 * w, 0);
       this.tailGroup.rotation.y = 0.3 * Math.sin(P.t * 7);
     }
@@ -1380,7 +955,6 @@ export class CatSpawner {
       if (P.kind === 'spin') this.object.rotation.y = P.from;
       this.play = null;
       this.playWait = this.nextPlayWait();
-      this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0);
       this.t = 3.7; // back to washing at the start of a pause
     }
     return true;
@@ -1390,13 +964,11 @@ export class CatSpawner {
   pounceAnim(u) {
     this.wantStand = 1;
     const crouch = smooth(0, 0.3, u) * (1 - smooth(0.4, 0.45, u)), hop = u > 0.42 && u < 0.78 ? Math.sin(Math.PI * (u - 0.42) / 0.36) : 0;
-    this.headOff.set(0, -0.03 * crouch, 0.01 * crouch);
-    this.hopY = 0.09 * hop;
+    this.hopY = 0.18 * this.shape.size * hop;
+    this.act.pounce = hop;
+    this.wantCrouch = crouch > 0.3 ? 1 : 0;
     this.tailGroup.rotation.y = 0.5 * crouch * Math.sin(u * 60);
-    this.shoulder.rotation.set(-1.4 * hop, 0, 0.15 * hop);
-    this.leftShoulder.rotation.set(-1.4 * hop, 0, -0.15 * hop);
     this.head.rotation.set(0.25 * crouch - 0.2 * hop, 0, 0);
-    if (u >= 1) this.headOff.set(0, 0, 0);
   }
 
   /**
@@ -1419,7 +991,6 @@ export class CatSpawner {
       if (!best) return false;
       this.toy = { ...best, phase: 'notice', t: 0 };
       this.play = null;
-      this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0);
     }
     const T = this.toy, o = this.object;
     T.t += dt;
@@ -1447,7 +1018,7 @@ export class CatSpawner {
     }
     // bat: it sits, the front paw swipes; at the top of the second swipe the thing goes over
     const w = Math.min(1, T.t / 0.2);
-    this.leftShoulder.rotation.set(-1.2 * w - 0.4 * w * Math.sin(T.t * 12), 0, -0.35 * Math.sin(T.t * 12));
+    this.act.swat = w * (0.6 + 0.4 * Math.sin(T.t * 12));
     this.head.rotation.set(0.35, 0, 0);
     if (!T.tipped && T.t > 0.7) { T.tipped = true; this.onTip?.(T.thing); }
     if (T.t > 1.1) { this.toyDone(); this.t = 3.7; }
@@ -1457,7 +1028,6 @@ export class CatSpawner {
   toyDone() {
     this.toy = null;
     this.toyScan = KITTEN.look;
-    this.leftShoulder.rotation.set(0, 0, 0);
   }
 
   // --- walking off after a pat (#206) -------------------------------------------------------------------------
@@ -1483,7 +1053,6 @@ export class CatSpawner {
     }
     this.leaveY = p.y;
     this.leaving = { t: 0, yaw: best.yaw, d: best.d, gone: 0, from: o.rotation.y, speed: CAT_LEAVE.speed * (this.kitten ? KITTEN.run : 1) }; // a kitten scampers (#363)
-    this.shoulder.rotation.set(0, 0, 0);
     if (this.rand() < CAT_TAIL_UP.leave) this.raiseTail(best.d / CAT_LEAVE.speed + 2); // off it goes, tail up (#262)
   }
 
@@ -1502,7 +1071,7 @@ export class CatSpawner {
       const f = this.petFrom ?? { x: o.position.x, z: o.position.z + 1 };
       o.rotation.y = Math.atan2(f.x - o.position.x, f.z - o.position.z);
       this.pounceAnim(L.pounce / KITTEN.play);
-      if (L.pounce >= KITTEN.play) { L.pounce = null; L.from = o.rotation.y; this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0); }
+      if (L.pounce >= KITTEN.play) { L.pounce = null; L.from = o.rotation.y; }
       return;
     }
     L.t += dt;
@@ -1561,20 +1130,17 @@ export class CatSpawner {
     this.on = this.outdoor || p.y - floor > 0.1 ? 'sit' : null; // on a bed / sofa / outdoors: she fades out there (`leave`)
     this.rugY = this.on ? null : rugLift(p.y > LEVELS[0].floor + 1.6 ? 1 : 0, p.x, p.z);
     this.petFrom = { x: face.x, z: face.z };
-    for (const e of this.eyes) { e.eye.visible = true; e.shut.visible = false; }
+    this.shut = false;
     this.released = { t: 0, meowed: false };
-    this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0);
   }
 
   /** Held: sitting in the arms, the front paws over your arm, looking up at you; eyes shut while hugged. */
   heldBehave(dt) {
     this.t += dt;
     this.head.rotation.set(-0.4 + 0.05 * Math.sin(this.t * 0.9), 0.18 * Math.sin(this.t * 0.5), 0.08 * Math.sin(this.t * 0.7));
-    this.shoulder.rotation.set(-1.15, 0, 0.12);
-    this.leftShoulder.rotation.set(-1.15, 0, -0.12);
     this.tailGroup.rotation.y = 0.15 * Math.sin(this.t * 1.7);
     const blink = this.t % 4 < 0.15, shut = this.hugging || blink;
-    for (const e of this.eyes) { e.eye.visible = !shut; e.shut.visible = shut; }
+    this.shut = shut;
   }
 
   /** Just put down: up on her feet (on the floor), a look and a meow at you, then off she goes (`leave`). */
@@ -1621,8 +1187,6 @@ export class CatSpawner {
     if (this.fish?.phase === 'eat') this.fish.f.model.scale.setScalar(1); // interrupted: the fish finger is whole again
     this.fish = null;
     this.toy = null; this.play = null; // a kitten's game stops too (#363)
-    this.headOff.set(0, 0, 0);
-    this.leftShoulder.rotation.set(0, 0, 0);
   }
 
   /** Turn the head towards world point `q` (eased by k). */
@@ -1643,7 +1207,6 @@ export class CatSpawner {
       if (!f) return false;
       this.fish = { f, phase: 'notice', t: 0, at: f.middle(new THREE.Vector3()) };
       this.nextMeow = 0; // a meow at once: "is that for me?"
-      this.shoulder.rotation.set(0, 0, 0);
     }
     const F = this.fish, o = this.object, size = this.shape.size;
     F.t += dt;
@@ -1655,7 +1218,6 @@ export class CatSpawner {
     // taken away before it got there: it only looks after it (at the visitor) for a while
     if (F.phase !== 'look' && F.f.state !== 'placed') {
       F.phase = 'look'; F.t = 0; F.f.model.scale.setScalar(1);
-      this.headOff.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0); this.shoulder.rotation.set(0, 0, 0);
     }
     if (F.phase === 'look') {
       this.lookTowards(this.watchPoint?.() ?? F.at, Math.min(1, F.t * 3));
@@ -1681,14 +1243,14 @@ export class CatSpawner {
       if (go > 0) this.stride(go); // the legs (pose), the head looks ahead and down a little, the tail sways
       this.head.rotation.set(0.15, 0, 0);
       this.tailGroup.rotation.y = 0.25 * Math.sin(F.t * 4.5);
-      if (this.standing && dist - stop < 0.01) { F.phase = 'eat'; F.t = 0; F.chew = 0; this.shoulder.rotation.set(0, 0, 0); this.leftShoulder.rotation.set(0, 0, 0); }
+      if (this.standing && dist - stop < 0.01) { F.phase = 'eat'; F.t = 0; F.chew = 0; }
       return true;
     }
-    // eat: it sits down again (#224), the head goes down to the floor, the fish finger shrinks, small munching sounds;
-    // then a purr
+    // eat: it bends down to the floor on all four (or takes it from the hand, #1766), the fish finger shrinks, small munching sounds; then a purr
     const down = Math.min(1, F.t / 0.4);
-    this.headOff.set(0, -0.2 * down, 0.09 * down);
-    this.head.rotation.set(0.8 * down + 0.08 * Math.sin(F.t * 14), 0, 0);
+    this.wantStand = 1;
+    Object.assign(this.act, { eat: F.f.held ? 0 : down, jaw: down * (0.35 + 0.35 * Math.sin(F.t * 14)) });
+    this.head.rotation.set(0.04 * Math.sin(F.t * 14), 0, 0);
     F.f.model.scale.setScalar(Math.max(0.05, 1 - F.t / CAT_FISH.eat));
     F.chew -= dt;
     if (F.chew <= 0 && F.t < CAT_FISH.eat) { sfx.chew(F.at, 0.45); F.chew = 0.6; }
@@ -1709,19 +1271,19 @@ export class CatSpawner {
     if (!this.photoTaken && this.petPhase >= 0.7) { this.photoTaken = true; this.photoOnce(); } // eyes shut, the hand there: a photo (game time, it walks off afterwards, #206)
     const k = Math.min(1, this.petPhase / 0.4) * Math.min(1, this.petT / 0.4); // ease in/out
     const closed = this.petPhase > 0.3 && this.petT > 0.2;
-    for (const e of this.eyes) { e.eye.visible = !closed; e.shut.visible = closed; }
+    this.shut = closed;
     // head turns towards the visitor, tips up into the hand and rubs side to side
     const o = this.object, f = this.petFrom ?? { x: o.position.x, z: o.position.z + 1 };
     let yaw = Math.atan2(f.x - o.position.x, f.z - o.position.z) - o.rotation.y;
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
     const rub = Math.sin(this.petPhase * 2.6);
     this.head.rotation.set(-0.3 * k, THREE.MathUtils.clamp(yaw, -0.9, 0.9) * 0.5 * k + 0.25 * rub * k, 0.35 * rub * k);
-    this.shoulder.rotation.set(0, 0, 0);
     this.tailGroup.rotation.y = 0.15 * Math.sin(this.petPhase * 1.3);
     // the hand strokes from the forehead back along the neck, following the rub
     const s = (Math.sin(this.petPhase * 2.6 - Math.PI / 2) + 1) / 2; // 0 = head, 1 = back
     this.hand.visible = this.petT > 0.15 && this.ownHand; // else the visitor's own hand strokes it (#242, petHand)
-    this.hand.position.set(0.02 * rub, 0.42 - (this.legDrop ?? 0) - 0.07 * s, 0.07 - 0.17 * s);
+    if (this.figure.point('crown', this.hand.position)) this.hand.position.lerp(this.figure.point('back', palmAt), s);
+    this.hand.position.x += 0.02 * rub; this.hand.position.y += 0.016;
     this.hand.rotation.set(0.25 - 0.35 * s, Math.PI, 0);
     if (this.breed.rare) this.updateStars(k);
     if (this.petT <= 0) {

@@ -11,6 +11,7 @@
 const kit = require('./testkit.cjs'), fs = require('node:fs');
 const [base = 'http://localhost:8194', out = '/tmp/outdoorcats'] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${JSON.stringify(data)}`); if (!ok) failed++; };
+const shot = async (page, ...rest) => { await page.evaluate(() => T.ready()); return kit.shot(page, ...rest); };
 (async () => {
   const browser = await kit.launch(); const errors = [];
   try {
@@ -25,6 +26,8 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
         run(n, dt = 0.1) { for (let i = 0; i < n; i++) { T.clock += dt; a.step(dt); } },
         stand(x, z, yaw = 0) { a.player.spawn(x, z, yaw); a.step(0.05); },
         look(x, y, z) { const c = a.camera.position, dx = x - c.x, dz = z - c.z; a.camera.rotation.set(Math.atan2(y - c.y, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0, 'YXZ'); a.camera.updateMatrixWorld(true); },
+        /** #3552: the bodies asked for are there, and have faded in. */
+        async ready() { const all = [a.cat, ...O.cats.map((c) => c.puppet)].map((p) => p.figure); await Promise.all(all.flatMap((f) => Object.values(f.waiting).map((j) => j.promise))); for (const f of all) { f.fresh = 1; if (f.level) f.show(f.level); } },
         calls() { a.renderer.info.reset(); a.renderer.render(a.scene, a.camera); return a.renderer.info.render.calls; },
         cat(name) { return O.cats.find((c) => c.name === name); } };
       O.now = () => T.clock;
@@ -76,10 +79,10 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
         O.cats.forEach((q) => { q.st = 'route'; q.alpha = 1; }); // (a cat met during the walk-past checks may still be walking home)
         T.run(1, 0.05); T.stand(c.x + dx, c.z + dz); T.run(4, 0.05); T.look(c.x, c.group.position.y + 0.15, c.z);
         a.camera.zoom = 1.8; a.camera.updateProjectionMatrix(); T.run(1, 0.02); T.look(c.x, c.group.position.y + 0.15, c.z);
-        return { st: c.st, visible: c.group.visible, full: c.puppet.object.visible, d: +Math.hypot(a.camera.position.x - c.x, a.camera.position.z - c.z).toFixed(1) };
+        return { st: c.st, visible: c.group.visible, full: c.puppet.figure.current?.detail === 'light', d: +Math.hypot(a.camera.position.x - c.x, a.camera.position.z - c.z).toFixed(1) };
       }, { name, dx, dz });
       check(seen.visible && ['route', 'seek', 'flee'].includes(seen.st), `picture: ${name} in its zone`, seen); // (#1772: the social one gets up and comes, the shy one moves off)
-      await kit.shot(page, `${out}/${file}`, { frames: 2 });
+      await shot(page, `${out}/${file}`, { frames: 2 });
       await page.evaluate(() => { T.a.camera.zoom = 1; T.a.camera.updateProjectionMatrix(); });
     }
 
@@ -100,14 +103,14 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
     });
     check(meet.st === 'bound' && meet.catVisible && meet.outdoorCat === 'Sotis' && !meet.puppet && meet.dy === 0 && meet.petting && meet.options.includes('take'),
       'walking up: it sits, becomes the ordinary cat (Sotis, svart huskatt) on the ground, and purrs when petted; carrying is offered', meet);
-    await kit.shot(page, `${out}/3-klappas.png`, { frames: 2 });
+    await shot(page, `${out}/3-klappas.png`, { frames: 2 });
     const carry = await page.evaluate(() => {
       const { a } = T, k = a.cat;
       k.stopPetting(); k.interact.options().find((o) => o.id === 'take').run(); T.run(5, 0.05);
       return { held: k.held, heldItem: a.heldItem() === a.miele };
     });
     check(carry.held && carry.heldItem, 'it can be taken up and carried', carry);
-    await kit.shot(page, `${out}/4-bars.png`, { frames: 2 });
+    await shot(page, `${out}/4-bars.png`, { frames: 2 });
 
     // (4) put down a few metres away on the lawn, walk off: it walks home to its loop
     const home = await page.evaluate(() => {
@@ -144,12 +147,12 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
     check(weather.clear && !weather.rain.visible && weather.after && !weather.snowAnyVisible && weather.summer, 'hidden in rain and in the snow months, back in clear summer weather', weather);
 
     // (6) draw calls near a cat: full animated cat, merged far mesh, none
-    const calls = await page.evaluate(() => {
+    const calls = await page.evaluate(async () => {
       const { O, a } = T, c = T.cat('Findus');
       // the same view with and without the cat: what this cat costs
-      const at = (d) => { T.stand(c.x + d, c.z + 0.5); T.run(2, 0.05); T.look(c.x, c.group.position.y + 0.2, c.z); c.st = 'route'; T.run(1, 0.02); c.st = 'route'; T.look(c.x, c.group.position.y + 0.2, c.z);
-        const r = { calls: T.calls(), full: c.puppet.object.visible, drawn: c.group.visible, st: c.st, h: +c.h.toFixed(2), act: c.activity, d: +Math.hypot(c.x - T.a.camera.position.x, c.z - T.a.camera.position.z).toFixed(1) }; c.group.visible = false; r.without = T.calls(); c.group.visible = r.drawn; r.cost = r.calls - r.without; return r; };
-      return { near: at(5), far: at(15) };
+      const at = async (d) => { T.stand(c.x + d, c.z + 0.5); T.run(2, 0.05); T.look(c.x, c.group.position.y + 0.2, c.z); c.st = 'route'; T.run(1, 0.02); c.st = 'route'; await T.ready(); T.look(c.x, c.group.position.y + 0.2, c.z);
+        const r = { calls: T.calls(), full: c.puppet.figure.current?.detail === 'light', drawn: c.group.visible, st: c.st, h: +c.h.toFixed(2), act: c.activity, d: +Math.hypot(c.x - T.a.camera.position.x, c.z - T.a.camera.position.z).toFixed(1) }; c.group.visible = false; r.without = T.calls(); c.group.visible = r.drawn; r.cost = r.calls - r.without; return r; };
+      return { near: await at(5), far: await at(15) };
     });
     check(calls.near.full && calls.far.drawn && !calls.far.full && calls.near.cost > 0 && calls.near.cost <= 30 && calls.far.cost >= 1 && calls.far.cost <= 2,
       'draw calls in the same view: full cat 1–30, merged far cat 1–2 (it is drawn, not culled)', calls);
@@ -172,7 +175,7 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
       const tr = br.trunk, P = o.P, [sx, sz] = T.away(c, tr.x, tr.z, 5.5, Math.atan2(tr.z - P.z, tr.x - P.x)); T.stand(sx, sz); // (beyond the tree, so its walk there does not come near the camera)
       const trace = []; let maxH = 0, upPitch = 0, dnPitch = 0;
       for (let e = up.t0 - 2; e < br.t0 + 2; e += 0.1) { T.run(1, 0.1); maxH = Math.max(maxH, c.h); if (c.activity === 'climb') upPitch = Math.min(upPitch, c.pitch); }
-      const onBranch = { st: c.st, h: +c.h.toFixed(2), y: +(c.group.position.y - O.ground(c.x, c.z)).toFixed(2), activity: c.activity, drawn: c.group.visible, full: c.puppet.object.visible,
+      const onBranch = { st: c.st, h: +c.h.toFixed(2), y: +(c.group.position.y - O.ground(c.x, c.z)).toFixed(2), activity: c.activity, drawn: c.group.visible, full: c.puppet.figure.current?.detail === 'light',
         fromTrunk: +Math.hypot(c.x - br.trunk.x, c.z - br.trunk.z).toFixed(2), hb: +br.hb.toFixed(2) };
       // the picture from the branch's side (it does not react up there), zoomed in
       const ba = Math.atan2(c.z - br.trunk.z, c.x - br.trunk.x) + 0.45, [qx, qz] = T.away(c, br.trunk.x, br.trunk.z, 4.5, ba); T.stand(qx, qz); T.run(1, 0.05);
@@ -181,7 +184,7 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
     });
     check(climb.found && climb.onBranch.st === 'route' && climb.onBranch.h > 1.2 && Math.abs(climb.onBranch.y - climb.onBranch.hb) < 0.05 && climb.onBranch.drawn && climb.onBranch.full && climb.upPitch < -1,
       'a cat climbs up the trunk (nose up) and sits on a branch in the tree', climb);
-    await kit.shot(page, `${out}/5-i-tradet.png`, { frames: 2 });
+    await shot(page, `${out}/5-i-tradet.png`, { frames: 2 });
     await page.evaluate(() => T.zoom(1));
     const down = await page.evaluate(({ m, name }) => {
       const { O } = T, c = T.cat(name);
@@ -206,7 +209,7 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
     });
     check(bf.found && bf.activity === 'chase' && bf.seen === bf.frames && bf.dmax < 3 && bf.moved > 3 && bf.hops > 0 && bf.bfY > 0.3,
       'a cat chases a butterfly that flutters close by, with leaps', bf);
-    await kit.shot(page, `${out}/6-fjaril.png`, { frames: 2 });
+    await shot(page, `${out}/6-fjaril.png`, { frames: 2 });
     await page.evaluate(() => T.zoom(1));
 
     const social = await page.evaluate(() => {
@@ -225,7 +228,7 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
       return { found: true, name: c.name, m, d0: +d0.toFixed(1), states, shot };
     });
     check(social.found && social.states.includes('seek') && social.shot != null, 'the social cat gets up and walks over to a visitor standing 9.5 m away', social);
-    await kit.shot(page, `${out}/7-social-kommer.png`, { frames: 2 });
+    await shot(page, `${out}/7-social-kommer.png`, { frames: 2 });
     const met = await page.evaluate(() => {
       const { a } = T, c = T.O.cats.find((q) => q.spec.kind === 'social'), states = [c.st];
       for (let i = 0; i < 400 && c.st !== 'bound'; i++) { T.run(1, 0.05); if (states[states.length - 1] !== c.st) states.push(c.st); }
@@ -234,7 +237,7 @@ let failed = 0; const check = (ok, name, data) => { console.log(`${ok ? 'PASS' :
       return { states, st: c.st, catVisible: a.cat.visible, name: a.cat.catName, d: +Math.hypot(k.x - eye.x, k.z - eye.z).toFixed(2) };
     });
     check(met.st === 'bound' && met.catVisible && met.d < 3.2, 'it comes right up to the visitor and becomes the ordinary cat (can be petted)', met);
-    await kit.shot(page, `${out}/8-social-framme.png`, { frames: 2 });
+    await shot(page, `${out}/8-social-framme.png`, { frames: 2 });
     check(errors.length === 0, 'no page errors', errors.slice(0, 5));
   } finally { await browser.close(); }
   console.log(failed ? `${failed} FAILED` : 'ALL PASS');

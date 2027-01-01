@@ -6,7 +6,8 @@ export async function createBestiaryModel(recipe) {
  let object, sharedGeometry = false, ownTextures = false;
  const mesh = (g, material = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide})) => new THREE.Mesh(g, material);
  switch(recipe.kind) {
-  case 'cat': { const m=await import('./cat.js'); await m.loadRiggedCatModel(); const b=m.BREEDS.find(b=>b.name===recipe.breed),c=b.coats.find(c=>c.name===recipe.coat); object=m.createCatPuppet(b,c,recipe.kitten).object; sharedGeometry=true; break; }
+  case 'cat': { const m=await import('./cat.js'),b=m.BREEDS.find(b=>b.name===recipe.breed),c=b.coats.find(c=>c.name===recipe.coat),cat=m.createCatPuppet(b,c,recipe.kitten); await cat.figure.want('light'); cat.tailWrap=cat.wantWrap=1; cat.pose(0);
+   object=cat.figure.current.root;object.removeFromParent();object.updateMatrixWorld(true);ownTextures=true;object.traverse(o=>{if(o.isSkinnedMesh)o.computeBoundingBox();});break; }
   case 'squirrel': { const [{squirrelGeometry},{SQUIRRELS}]=await Promise.all([import('./squirrelmodel.js'),import('./config.js')]); const s=SQUIRRELS.animals.find(s=>s.name===recipe.name); object=mesh(squirrelGeometry(s).clone()); object.scale.setScalar(s.scale); break; }
   case 'duck': { object=(await import('./foundry-duck.js')).duck({bird:recipe.female?'hen':'drake',detail:'light'}).root;sharedGeometry=true;object.updateMatrixWorld(true);
    object.traverse(o=>{if(o.isSkinnedMesh)o.computeBoundingBox();});break; } // framed by what it is, not by all it can reach

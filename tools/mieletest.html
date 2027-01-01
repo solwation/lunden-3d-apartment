@@ -6,7 +6,7 @@
 <script>
 // Miele (#328), the family's super-rare cat (&miele forces her): her coat (white chest and paws, tabby back and tail,
 // amber eyes); first sight gives heart fireworks and the big score, once; E takes her into your arms (both hands), a
-// hug (squeezed, eyes shut, hearts, counted), her board photo captioned Miele; not on a table; down on the floor she
+// hug (squeezed, eyes shut, hearts, counted); not on a table; down on the floor she
 // looks, walks off and fades; found again: the smaller bonus; F while holding her; never hurt while held; the rarity
 // (seeded draws), and no second Miele while she is out. ?only=fireworks scopes to coat/discovery/hearts.
 //   google-chrome --headless=new --dump-dom http://localhost:8137/tools/mieletest.html
@@ -21,7 +21,7 @@ document.body.append(f);
 f.onload = async () => {
   const w = f.contentWindow, d = f.contentDocument;
   while (!w.__app) await wait(100);
-  const { player, camera, cat, step, hand, miele, fireworks, stats, heldItem, totalScore, scene, world, board, marks } = w.__app;
+  const { player, camera, cat, step, hand, miele, fireworks, stats, heldItem, totalScore, scene, world, marks } = w.__app;
   const V = camera.position.constructor;
   const lines = [];
   const check = (ok, name) => { lines.push(`${ok ? 'PASS' : 'FAIL'} ${name}`); return !!ok; };
@@ -31,24 +31,12 @@ f.onload = async () => {
   d.getElementById('start-touch').click();
   await wait(50);
   const btn = d.getElementById('action');
-  await board.load();
   const lookAt = (p) => { const dx = p.x - camera.position.x, dz = p.z - camera.position.z; camera.rotation.y = Math.atan2(-dx, -dz); camera.rotation.x = Math.atan2(p.y - camera.position.y, Math.hypot(dx, dz)); };
+  for (let i = 0; i < 300 && !cat.figure.current; i++) await wait(100); // (#3552: her body is made while the game runs)
   // her coat
-  const P = cat.parts, col = (m) => m.color, hex = (m) => m.color.getHex();
-  const isWhite = (c) => c.r > 0.85 && c.g > 0.85 && c.b > 0.8;
   pass &= check(cat.isMiele && cat.catName === 'Miele' && cat.visible, `Miele is here, named "${cat.catName}"`);
-  pass &= check(isWhite(col(P.bib.material)) && isWhite(col(P.shoulder.children[0].material)) && isWhite(col(P.muzzle.material)), 'white chest, front legs and paws, muzzle');
-  const map = P.body.material.map, tmap = P.tail.material.map;
-  let tabby = false;
-  if (map) {
-    const g = map.image.getContext('2d'), W = map.image.width, H = map.image.height;
-    const px = (x, y) => g.getImageData(x, y, 1, 1).data;
-    const top = px(W * 0.6, 4), bottom = px(W * 0.6, H - 4);
-    tabby = top[0] < 120 && bottom[0] > 220 && bottom[2] > 210; // dark spine line above, white belly below
-  }
-  pass &= check(tabby && tmap && P.body.material.color.getHex() === 0xffffff, 'a painted tabby back over a white belly, a striped tail');
-  const eye = cat.eyes[0].eye.children[0].material.color;
-  pass &= check(eye.r > 0.6 && eye.r > eye.g && eye.g > eye.b * 1.5, `amber eyes (${eye.getHexString()})`);
+  const coat = cat.figure.current && JSON.parse(cat.figure.current.key); // (#3552: the model's own tabby with white, and amber eyes)
+  pass &= check(coat?.coat === 'brown-tabby-and-white' && coat.eyes === 'amber' && coat.age === 'adult', `a tabby back, white chest and paws, amber eyes (${JSON.stringify(coat)})`);
   // first sight: fireworks, the big score, once
   player.spawn(4.7, 8.9, Math.PI);
   for (let i = 0; i < 3; i++) step(1 / 60);
@@ -89,7 +77,6 @@ f.onload = async () => {
   lookAt(cat.head.getWorldPosition(new V()));
   step(1 / 60);
   pass &= check(/ta upp miele/i.test(d.querySelector('#choices button')?.textContent), 'first choice: ta upp Miele');
-  const photos0 = board.photos.length;
   d.querySelector('#choices button').click(); step(1 / 60); step(1 / 60);
   scene.updateMatrixWorld(true);
   pass &= check(heldItem() === miele && cat.held && cat.object.parent === miele.model && miele.model.parent === camera, 'Miele in your arms');
@@ -103,14 +90,12 @@ f.onload = async () => {
   const down = new V(0, 0, -1).applyQuaternion(camera.quaternion);
   const h = marks.hit(eyeP, eyeP.clone().addScaledVector(down, 2));
   pass &= check(!h?.cat && !cat.hurt('rifle', eyeP) && cat.held, 'a shot does not hit her in your arms');
-  for (let i = 0; i < 100 && board.photos.length === photos0 && photos0 < 10; i++) await wait(100);
-  pass &= check(board.photos.at(-1)?.name === 'Miele', `her photo on the board, captioned "${board.photos.at(-1)?.name}"`);
   // a hug
   camera.rotation.x = 0.5; step(1 / 60);
   pass &= check(/krama/i.test(btn.textContent), `the touch button: "${btn.textContent}"`);
   const z0 = miele.model.position.z;
   btn.click(); for (let i = 0; i < 12; i++) step(1 / 60);
-  pass &= check(stats.mieleHugs === 1 && miele.model.scale.z < 0.97 && miele.model.position.z > z0 + 0.02 && cat.eyes.every((e) => e.shut.visible) && miele.hearts.points.visible,
+  pass &= check(stats.mieleHugs === 1 && miele.model.scale.z < 0.97 && miele.model.position.z > z0 + 0.02 && cat.shut && miele.hearts.points.visible,
     `a hug: squeezed to ${miele.model.scale.z.toFixed(3)}, eyes shut, hearts, counted`);
   for (let i = 0; i < 150; i++) step(1 / 60);
   pass &= check(Math.abs(miele.model.scale.z - 1) < 1e-6 && cat.held, 'back to her shape, still held');

@@ -97,6 +97,7 @@ import { setupTouch } from './touch.js';
 import { setupTouchLayout } from './touchlayout.js';
 import { watchForUpdates, BUILD } from './version.js';
 import { CatSpawner, VARIANTS, BREEDS, kittenName, MieleDaily } from './cat.js';
+import { figureHooks as catFigures, setPhone } from './catfigure.js';
 import { metalNearness } from './rainsurface.js'; // #2200
 import { riverBabbleParams, cityHumParams, distToPolyline } from './ambientbed.js'; // #2190
 import { initAudio, sfx, toggleMuted, isMuted, updateListener, setRoomZone, setAcousticWorld, updateOcclusion, setWindPower, audioParts } from './audio.js';
@@ -1084,6 +1085,8 @@ function setMeasure(value = !measure.active) {
 }
 measureBtn.addEventListener('click', () => setMeasure());
 const cat = new CatSpawner(world);
+setPhone(lowMemory);
+if (!lowMemory) cat.closeDetail = 'full'; // #3552: the finer body up close
 scene.add(cat.object);
 vacuum.cat = cat;
 const target = new Target(); // the Nerf target on the lawn (#99)
@@ -4387,6 +4390,7 @@ const warm = new WarmUp({ renderer, scene, camera, mirrorTarget,
   prepare: (root = scene) => { lights.wash?.patch(root); visitLights.wash?.patch(root); }, // (#668: both lamp washes' periodic patch, now; #1514: one late object)
   skip: skipWarmUp, lazyHidden: true, compileActiveOnly: true, rest: !appleTouch, sliced: lowMemory, log: perfEl ? (t) => console.log(t) : null,
   onSlowFrame: () => clock.getDelta() }); // (a slow warm-up frame is no reason to lower the resolution)
+catFigures.onBuilt = (body) => warm.add(body); // #3552: a cat is made when it is needed
 ducks.onBuilt = (duck) => warm.add(duck); // #3554: made when somebody comes near the river
 posters.onBuilt = (p) => warm.add(p.mesh); // #1514: saved drawings arrive from IndexedDB during/after the compile stages
 freeSceneGeometryCopies(scene, renderer); // normals / uv / colours leave the CPU after the first upload (#628 phones, #3320 desktops)
