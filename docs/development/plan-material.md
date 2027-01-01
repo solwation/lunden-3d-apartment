@@ -418,6 +418,12 @@ mapped onto the sheet's outline (*guess*); the bathtub is dashed on the sheet (a
 
 Kitchen wall (x 2.152, between the hall and the Badrum door), #1272/#1291/#1298: wall clock centred at z 4.16 (y 2.0, bottom 1.80 m) with the cat calendar under it (z 4.16, 1.5 m up), and the framed "Till mamma" drawing towards the hall (#1883: z 3.19–3.71, centre 1.50 m, 2 cm black frame, 3 cm passe-partout, glass; *guesses*); the Badrum door's architrave starts at z 5.174. The String shelf (81 × 32.5, sides 75.5; user's measurements, board heights/thickness *guess*) hangs on the hall/kitchen partition's kitchen face (x 2.15) where the two oak wall boards were, centred on z 1.06 with its lowest point 1.84 m up (the user's "ca 1,84 m", *guess*) so the top is 2.595 m under the 3.0 m ceiling (#1298); it carries what stood on those boards.
 
+- In Förrådet from the start (#3543, #3544, `stored` in `FURNITURE`): an open bookcase in the style of IKEA LAIVA, black-brown
+  ([picture](../laiva-bokhylla-svartbrun-62x165.jpg); SOURCED: 62 × 24 × 165 cm), a plain white desk ([picture](../skrivbord-vit-120x60x74.jpg);
+  the user: 120 × 60, 74 cm high, nothing on it; 7 cm from edge to leg *guess*) and the desk chair IKEA LOBERGET / MALSKÄR, white
+  ([picture](../loberget-malskar-skrivbordsstol-vit.jpg); SOURCED: 67 × 67 × 90 cm, seat 45–56) with its grey felt pad
+  ([picture](../sittdyna-gra-skrivbordsstol.jpg); 42 × 43 × 2 cm).
+
 ## Reference photos not linked elsewhere
 
 Long-term reference photos in `docs/` that no topic section cites directly (CLAUDE.md "Image retention",

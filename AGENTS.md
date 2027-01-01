@@ -119,6 +119,8 @@ Retain private measurements, scene bindings, textures and gameplay in this host.
   [room views](docs/verification/3522/README.md), close to the window too.
 - For `chest` (#3524), trace `kullen` in `src/furniture.js`. Rebuild with `bash tools/build-chest.sh`, open both
   drawers and repeat the [room views](docs/verification/3524/README.md).
+- For `bookcase`, `desk` and `deskChair` (#3543, #3544), trace `laiva`, `plaindesk` and `deskchair` in `src/furniture.js`. Rebuild with
+  `bash tools/build-bookcase.sh`, `build-desk.sh` and `build-desk-chair.sh`, then run `tools/storage3481browser.cjs … new`.
 - For `wardrobe` (#3510), only the clothes on hangers (`hangers.js`) are used here. Trace `garment` in `src/stuff.js`, its
   rods in `src/world.js` and `src/closet.js`, and `hallWardrobe` in `src/contents.js`. Rebuild with `bash tools/build-hangers.sh`, run `tools/hangtest.html` and repeat
   the [room views](docs/verification/3510/README.md).

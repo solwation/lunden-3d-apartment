@@ -7577,6 +7577,12 @@ export const FURNITURE = [
   // At home it stands between the daybed's head and the window wall (KULLEN_PLACE, src/layoutmigrations.js). In the first
   // furnishing the bunk fills that corner, so here it has its back to the east wall (face x 2.6067), clear of the rug.
   { type: 'kullen', level: 1, room: 'Sovrum 3', x: 2.6067 - 0.004 - 0.2, z: 3.1, rot: 90, w: 0.35, h: 0.49, d: 0.4, seed: 35, fill: ['bedside', 'pyjamas'] },
+  // Waiting in Förrådet (`stored`, #3543, #3544, the user): an open bookcase like IKEA LAIVA (62 × 24 × 165 cm, docs/laiva-bokhylla-svartbrun-62x165.jpg),
+  // a plain white desk (120 × 60, 74 cm high, docs/skrivbord-vit-120x60x74.jpg) and the desk chair LOBERGET / MALSKÄR with its felt pad
+  // (67 × 67 × 90 cm, docs/loberget-malskar-skrivbordsstol-vit.jpg). x/z is only where they are hidden until somebody takes them out, on either floor.
+  { type: 'laiva', stored: true, level: 0, x: 1.45, z: 11.3, rot: 180, w: 0.62, h: 1.65, d: 0.24, shelves: 5 },
+  { type: 'plaindesk', stored: true, level: 0, x: 1.45, z: 10.3, rot: 180, w: 1.2, h: 0.74, d: 0.6 },
+  { type: 'deskchair', stored: true, level: 0, x: 1.45, z: 9.6, rot: 0, cushion: 'lightGrey' },
   // Livia's pineapple mirror (#412, PINEAPPLE_MIRROR): centred on the west wall (inner face x 0.202) between the MALM's
   // front (z 3.08) and wardrobe G (z 4.21); the oval's centre 1.45 m up (*guess*, child height)
   { type: 'pineapple', level: 1, x: 0.202, z: (3.08 + 4.21) / 2, y: 1.45, rot: -90 },

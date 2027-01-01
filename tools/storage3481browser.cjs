@@ -1,4 +1,4 @@
-// #3481: Förrådet. PLAYWRIGHT_MODULE=… node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap]
+// #3481: Förrådet. PLAYWRIGHT_MODULE=… node tools/storage3481browser.cjs http://localhost:8137 OUT [function|phone|heap|new]
 // function: put away (with what stands on it), what falls, no collision/target/light/sound, the view, take out, cancel, place, reload,
 // restore all. heap: everything put away, on a phone's budget: the heap stays in the cage, off the door, and looks the same twice.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -30,7 +30,7 @@ async function functions(browser) {
   check(first.loose > 0 && first.shown && first.fallen.every((d) => d > 0.1), 'what lay on it lies lower, still there', first.fallen.map((d) => +d.toFixed(2)));
   check(first.bench && first.tvStored && !first.tvOn && first.list.includes('TV:n'), 'the TV follows its bench and is off', first.said);
   await p.evaluate(() => document.getElementById('rearrange-storage').click());
-  await p.waitForFunction(() => document.querySelectorAll('.storage-grid canvas').length === 3, null, { timeout: 20000 });
+  await p.waitForFunction(() => document.querySelectorAll('.storage-grid canvas').length === 6, null, { timeout: 20000 });
   check(await p.evaluate(() => [...document.querySelectorAll('.storage-grid canvas')].every((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n > 1000; })), 'every picture shows something');
   await p.keyboard.press('Escape');
   check(await p.evaluate(() => document.getElementById('storage-view').hidden), 'Escape closes the view');
@@ -44,14 +44,36 @@ async function functions(browser) {
     return { inHand, back, placed, out: !table.stored && table.object.visible, x: +(table.object.matrixWorld.elements[12] - pose.elements[12]).toFixed(4), away: R.storedPieces().length };
   });
   check(took.inHand, 'a press on a thing puts it in hand', took); check(took.back, 'cancelled, it is still in Förrådet');
-  check(took.placed && took.out && took.x === 0 && took.away === 2, 'placed, it stands in the new spot');
+  check(took.placed && took.out && took.x === 0 && took.away === 5, 'placed, it stands in the new spot');
   const lamp = await p.evaluate(async () => { const R = __app.rearrange, q = piece('pendant'); await R.store(q); const off = q.pendant.lamps.every((l) => l.away); R.take(q); const pose = q.object.matrixWorld.clone(); R.candidate = pose; R.valid = true; await R.confirm(); return [off, q.pendant.lamps.every((l) => !l.away)]; });
   check(lamp[0] && lamp[1], 'a ceiling lamp takes its light along both ways', lamp);
   await p.start();
   const again = await p.evaluate(() => { const R = __app.rearrange; clearInterval(R.timer); window.piece = (t) => R.pieces.find((q) => q.item.type === t); return { list: R.storedPieces().map((q) => q.name), seen: piece('byas').object.visible }; });
-  check(again.list.length === 2 && !again.seen, 'still there after a reload', again);
+  check(again.list.length === 5 && !again.seen, 'still there after a reload', again);
   const all = await p.evaluate(async () => { const R = __app.rearrange; R.url = null; R.unlocked = true; R.enable(true); const ok = await R.restoreAll(); return [ok, R.storedPieces().length, piece('byas').object.visible, piece('tv').object.visible]; });
-  check(all[0] && all[1] === 0 && all[2] && all[3], 'restoring everything empties it', all);
+  check(all[0] && all[1] === 3 && all[2] && all[3], 'restoring everything leaves only what lies there from the start', all);
+}
+/** #3543, #3544: what lies there from the start, on both floors. `out`/new-*.png are its pictures. */
+async function fresh(browser) {
+  const p = await open(browser, { width: 1100, height: 700 }, 'at=1.75,1.9,20,-22,0');
+  const start = await p.evaluate(() => { const R = __app.rearrange; return { names: R.storedPieces().map((q) => q.name), hidden: R.storedPieces().every((q) => !q.object.visible), inWay: __app.world.furniture.footprints[0].filter((q) => Math.abs(q[0][0] - 1.45) < 0.7 && q[0][1] > 9.2 && q[0][1] < 11.6).length }; });
+  check(['bokhyllan', 'det vita skrivbordet', 'skrivbordsstolen'].every((n) => start.names.includes(n)) && start.hidden && !start.inWay, 'the three pieces lie in Förrådet from the start and take no room', start);
+  for (const [level, at] of [[1, [4.0, 1.9]], [0, [1.5, 10.4]]]) {
+    const r = await p.evaluate(async ([level, [x, z]]) => {
+      const R = __app.rearrange, P = __app.player, out = [], floor = level ? 3.25 : 0; P.pos.set(x, floor, z + 1.1); P.level = level;
+      for (const [t, dx] of [['plaindesk', 0], ['laiva', 0.3], ['deskchair', -0.3]]) {
+        const q = piece(t); if (!q.stored) await R.store(q);
+        __app.camera.position.set(x + dx, floor + 1.62, z + 1.1); __app.camera.lookAt(x + dx, floor, z + (t === 'deskchair' ? 0.25 : 0)); __app.camera.updateMatrixWorld();
+        const took = R.take(q); R.update(); const valid = R.valid, ok = valid && await R.confirm(); q.object.updateWorldMatrix(true, false);
+        const seat = q.object.userData.interact;
+        out.push({ t, took, ok, stored: q.stored, level: q.level, shown: q.object.visible, y: +q.object.matrixWorld.elements[13].toFixed(3), foot: __app.world.furniture.footprints[level].length, seat: seat && [seat.level, ...seat.spots[0].pos.toArray().map((v) => +v.toFixed(2))], tops: R.supports(q).length, why: R.message });
+      }
+      return out;
+    }, [level, at]);
+    check(r.every((q) => q.took && q.ok && !q.stored && q.shown && q.level === level && Math.abs(q.y - (level ? 3.25 : 0)) < 0.03) && r[2].seat[0] === level && Math.abs(r[2].seat[2] - r[2].y - 0.4 - 0.7) < 0.35, `all three can stand on floor ${level}`, r);
+  }
+  const all = await p.evaluate(async () => { const R = __app.rearrange, ok = await R.restoreAll(); return [ok, R.storedPieces().map((q) => q.name), R.storedPieces().every((q) => !q.object.visible && q.level === q.homeLevel)]; });
+  check(all[0] && all[1].length === 3 && all[2], 'restoring everything puts them back in Förrådet', all);
 }
 async function heaps(browser) {
   const p = await open(browser, { width: 844, height: 390 }, 'at=-3.9,4.3,180,-14,-3&touch', { hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
@@ -88,10 +110,10 @@ async function phone(browser) {
   await p.evaluate(() => document.body.classList.add('touch'));
   const seen = () => p.evaluate(() => [...document.querySelectorAll('#rearrange-help button')].filter((b) => b.offsetWidth).map((b) => { const r = b.getBoundingClientRect(); return { id: b.id, text: b.innerText, ok: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.height >= 32 }; }));
   await p.evaluate(async () => { document.getElementById('hud').hidden = false; document.querySelectorAll('[role=dialog]').forEach((d) => { d.hidden = true; }); const R = __app.rearrange; for (const t of ['sofa', 'palm', 'bunk', 'cleaning', 'klk', 'painting', 'pendant', 'bed']) await R.store(piece(t)); document.getElementById('rearrange-storage').click(); });
-  await p.waitForFunction(() => document.querySelectorAll('.storage-grid canvas').length === 8, null, { timeout: 30000 });
+  await p.waitForFunction(() => document.querySelectorAll('.storage-grid canvas').length === 11, null, { timeout: 30000 });
   check(await p.evaluate(() => [...document.querySelectorAll('.storage-grid b')].every((b) => b.scrollWidth <= b.clientWidth + 1)), 'every name fits its card'); await p.screenshot({ path: `${out}/forradet-telefon.png` });
   await p.evaluate(() => document.querySelector('#storage-view .dialog-close').click());
-  const idle = await seen(); check(idle.some((b) => b.id === 'rearrange-storage' && b.text.includes('(8)')) && idle.every((b) => b.ok), 'the way in is on the screen, with the number', idle);
+  const idle = await seen(); check(idle.some((b) => b.id === 'rearrange-storage' && b.text.includes('(11)')) && idle.every((b) => b.ok), 'the way in is on the screen, with the number', idle);
   await p.evaluate(() => { document.getElementById('rearrange-storage').click(); document.querySelector('.storage-grid button').click(); });
   const taken = await seen(); check(taken.some((b) => b.id === 'rearrange-cancel') && !taken.some((b) => b.id === 'rearrange-storage') && taken.every((b) => b.ok), 'a thing taken out can be turned and put back', taken);
   await p.evaluate(() => { const R = __app.rearrange; R.cancel(); R.begin(piece('armchair')); document.getElementById('rearrange-menu').click(); document.getElementById('terminal-close').click(); });
@@ -101,6 +123,6 @@ async function phone(browser) {
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  try { for (const [name, run] of Object.entries({ function: functions, phone, heap: heaps })) if (!only || only === name) await run(browser); } finally { await browser.close(); }
+  try { for (const [name, run] of Object.entries({ function: functions, phone, heap: heaps, new: fresh })) if (!only || only === name) await run(browser); } finally { await browser.close(); }
   console.log(failed ? `FAILED ${failed}` : 'OK storage3481browser'); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log(String(e.stack).slice(0, 700)); process.exit(1); });

@@ -21,7 +21,7 @@ export class StorageView {
     const waiting = [];
     this.grid.replaceChildren(...pieces.map((p) => {
       const b = document.createElement('button'), frame = document.createElement('span'), name = document.createElement('b'), where = document.createElement('small');
-      b.type = 'button'; b.dataset.piece = p.id; frame.className = 'storage-picture'; name.textContent = p.name[0].toUpperCase() + p.name.slice(1); where.textContent = LEVELS[p.level].name;
+      b.type = 'button'; b.dataset.piece = p.id; frame.className = 'storage-picture'; name.textContent = p.name[0].toUpperCase() + p.name.slice(1); where.textContent = p.item.stored ? 'Valfri våning' : LEVELS[p.level].name;
       b.append(frame, name, where); b.addEventListener('click', () => this.pick(p));
       const had = this.pictures.get(p.id);
       if (had?.revision === p.revision) frame.append(had.canvas); else waiting.push([p, frame]);

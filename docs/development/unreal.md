@@ -6008,6 +6008,8 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   Each stored piece is a row `heap, id, origin, rotation, scale, rolled length and radius` in `furniture.csv`, and
   `ShowHeap` shows copies of its real models there without collision (a rug as a roll in its own material); one box blocks
   the cage beyond the metre inside the door. Only pieces bound in Unreal are shown; the others keep their gap. Test: `tests/test_furniture_store.py` (needs the editor, first run listed in #3466).
+  What lies in Förrådet from the start (#3543) has `stored` with its home pose in `storage-pile.json`; without an entry in the shared layout
+  the launcher writes it as put away (`WithFirstStored`), since the export builds it standing.
 - **Last accepted layout without a connection (#2885).** As the web's `lunden.furniture.layout` (`src/rearrange.js`
   `CACHE`: the whole accepted state, written whenever one is applied, applied at start before the first `/furniture`
   answer), the hub stores every new `furniture.csv` packet and every new `furniture-materials.csv` packet from the
