@@ -29,7 +29,7 @@ const [cutX, cutY] = literal(/hands\.R\.at\[0\] \+= ([\d.]+) \* sw; hands\.R\.at
 const [propPitch, propYaw] = literal(/this\.prop\.rotation\.set\((-[\d.]+) \* sw \+ \(aim\.R \? aim\.tilt : 0\), ([\d.]+) \* sw, 0\)/);
 const [swingSeconds] = literal(/const SWING = ([\d.]+)/);
 
-const items = Object.keys(A.byWeapon).filter((key) => key !== 'web').map((key) => {
+const items = Object.keys(A.byWeapon).map((key) => {
   const kind = aimKind(key), K = A.kinds[kind], aims = kind !== 'swing';
   const zero = aimPose(key, 0);
   const item = {

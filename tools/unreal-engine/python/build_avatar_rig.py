@@ -1058,7 +1058,7 @@ def abp_event_graph(abp, stairs=None, scale=1.0, feet=None, motion=None, contrac
     stair = stair_sets(g, typed, dt, owner, stairs, scale, x, feet)
     sets += stair
     x += 400 * len(stair)
-    turn = avatar_turn.sets(SimpleNamespace(out=out, inp=inp, link=link, value=value), g, typed, dt, out(owner, "ReturnValue"), motion, scale, x, class_path(BP_PATH))
+    turn = avatar_turn.sets(SimpleNamespace(out=out, inp=inp, link=link, value=value, knees=list(KNEE_POLES.values())), g, typed, dt, out(owner, "ReturnValue"), motion, scale, x, class_path(BP_PATH))
     sets += turn
     x += 400 * len(turn)
     rail = avatar_stair.sets(SimpleNamespace(out=out, inp=inp, link=link, value=value), g, typed, dt, out(owner, "ReturnValue"),
@@ -1296,14 +1296,14 @@ def abp_anim_graph(abp):
         link(out(last, "Pose"), inp(lift, "ComponentPose"))
         link(var("MeshFoot" + side, -1200 + i * 150, -300), inp(lift, "Translation"))
         last = lift
-    for i, (foot, pole) in enumerate(KNEE_POLES.items()):
+    for i, foot in enumerate(KNEE_POLES):
         target = u.BoneSocketTarget()
         target.set_editor_property("bone_reference", bone("ik_" + foot))
         ik = anim_node(g, "Animation|SkeletalControls|TwoBoneIK", -900 + i * 300, 100, ik_bone=bone(foot),
                        effector_location_space=u.BoneControlSpace.BCS_BONE_SPACE, effector_target=target,
                        joint_target_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE, allow_stretching=False)
         link(out(last, "Pose"), inp(ik, "ComponentPose"))
-        value(ik, "JointTargetLocation", "%.1f,%.1f,%.1f" % pole)  # K2 pin default text: X,Y,Z
+        link(var("KneePole" + "LR"[i], -950 + i * 300, -450), inp(ik, "JointTargetLocation"))  # #3097: KNEE_POLES, outward on a wall (avatar_turn.py)
         last = ik
     for i, side in enumerate("LR"):  # #2348: a planted foot keeps its heading while the body turns
         turned = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -600 + i * 150, -150,

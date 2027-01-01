@@ -6593,7 +6593,10 @@ it: other players, the mirror figure and the own body. Numbers come from `avatar
   web's three air poses on their own at `AVATAR_AIR.ease`: flying (as the jetpack's), swinging (the same hanging legs with
   `AVATAR_AIR.swing`) and climbing (the feet apart and against the wall, one lifted at a time on a phase that moves with the
   figure's speed on the wall over `climb.stride`, the hips lower, a forward lean); no jump pose, walking clip or take-off
-  wait with one. Not carried: the climber's knee pole, the flyer's sideways leg angle and the eyes kept ahead on a wall.
+  wait with one. #3097: the hanging legs also trail
+  sideways, the climber's knees point outward (`KneePoleL/R`, the leg IK's joint targets), the eyes stay ahead on a wall
+  (`avatar_life.py` StepGaze) and the suit's empty hand aims with the gaze (`web` in avatar-aim.json). `air_legs_test.py`
+  plays the leg graph without Unreal beside the web's airFeet.
 - A jump or a flight ends an idle arm gesture (`JumpOn`, `avatar_idle.py`).
 - **Lean sign** (deliberate difference): `poseOlof`'s `lean` tips the torso back, so the web renders the crouch and the
   landing leaning back and a heavy load leaning forwards, against what `config.js` says of them. Unreal follows the
