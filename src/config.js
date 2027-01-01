@@ -2394,13 +2394,14 @@ export const WIND = {
 // of the wind power), `band` = rustle in summer leaves near trees (high band) or bare whistling in winter branches (narrow, resonant);
 // `near` = metres within which a tree counts (rustle/whistle fade out linearly), `gust` = the two slow sweeps (Hz) that make gusts
 // pass by (deeper the stronger the wind), `indoor` = how much of it gets through the walls (gain × and the low-pass ceiling),
-// `window` = the open window's wind (#2177: its gain and low-pass follow the power; the old fixed 0.16 / 520 Hz is power ≈ 0.35).
+// `window` = the open window's wind (#2177: its gain and low-pass follow the power; `gust` ± gain and `lfoHz` ± Hz swing slowly).
+// #3560 (user: the wind hurt the ears): far lower levels, and no filter resonant enough to whine; loudness measured in docs/verification/3560.
 export const WIND_SOUND = {
   every: 0.25, ease: 0.6, near: 14, gust: { f1: 0.07, f2: 0.19, depth: 0.6 },
-  body: { gain: [0.02, 0.22], gamma: 1.3, hz: [180, 1100], q: [0.7, 7], howl: [0.45, 0.8] },
-  band: { rustle: { hz: [3200, 4000], q: 0.8, gain: 0.05 }, whistle: { hz: [1000, 2400], q: [2, 8], gain: 0.06 }, from: [0.2, 0.7] },
+  body: { gain: [0.012, 0.085], gamma: 1.3, hz: [180, 620], q: [0.7, 1.4], howl: [0.45, 0.8] },
+  band: { rustle: { hz: [2400, 3000], q: 0.6, gain: 0.025 }, whistle: { hz: [500, 950], q: [1, 1.8], gain: 0.025 }, from: [0.2, 0.7] },
   indoor: { gain: 0.18, hz: 420, band: 0.1 },
-  window: { gain: [0.08, 0.3], hz: [300, 930], gust: 0.07, lfoHz: 520 / 4 },
+  window: { gain: [0.035, 0.11], hz: [280, 620], gust: 0.02, lfoHz: 130 },
 };
 
 // #2190: the outdoor ambient bed (src/ambientbed.js, sfx.ambientBed): Höje å babbling (`river`: band-pass Hz near [0] → far [1], Q, peak gain;

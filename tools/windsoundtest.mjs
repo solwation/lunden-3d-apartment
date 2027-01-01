@@ -12,8 +12,16 @@ const mono = (key, args = {}) => { let prev = -Infinity; for (const speed of spe
 test('body gain, low-pass frequency and Q rise monotonically with the wind; calm is nearly silent', () => {
   for (const k of ['gain', 'lpHz', 'lpQ']) mono(k);
   const calm = W.windSoundParams({ ...base, speed: 0 }), storm = W.windSoundParams({ ...base, speed: 20 });
-  assert.ok(calm.gain < 0.03 && storm.gain > 0.15 && storm.lpHz > 3 * calm.lpHz, JSON.stringify([calm, storm]));
-  assert.ok(storm.lpQ > 5 && W.windSoundParams({ ...base, speed: 3 }).lpQ < 2, 'it howls (high Q) only in strong wind');
+  assert.ok(calm.gain < 0.015 && storm.gain > 4 * calm.gain && storm.gain < 0.1 && storm.lpHz > 2.5 * calm.lpHz, JSON.stringify([calm, storm]));
+  assert.ok(storm.lpQ > W.windSoundParams({ ...base, speed: 3 }).lpQ, 'a little rounder in strong wind');
+});
+
+test('#3560: no filter resonates enough to whine, in any wind, season or place', () => {
+  for (const speed of speeds) for (const gust of [0, 0.5, 1]) for (const leaves of [0, 0.5, 1]) for (const near of [0, 1]) for (const indoors of [false, true]) {
+    const p = W.windSoundParams({ speed, gust, leaves, near, indoors });
+    assert.ok(p.lpQ <= 1.5 && p.bandQ <= 2 && p.gain <= 0.1 && p.bandGain <= 0.05, JSON.stringify(p));
+  }
+  const w = S.window; assert.ok(w.gain[0] - w.gust > 0 && w.hz[0] - w.lfoHz > 0, 'the open window never swings below silence');
 });
 
 test('gusts: a stronger sweep is louder; the sweep is deeper in strong wind and stays 0…1', () => {
@@ -26,7 +34,7 @@ test('gusts: a stronger sweep is louder; the sweep is deeper in strong wind and 
 test('season and trees: summer leaves rustle high and broad near trees, bare branches whistle narrow and lower; no trees, no rustle', () => {
   const sp = 7, summer = W.windSoundParams({ ...base, speed: sp, leaves: 1, near: 1 }), winter = W.windSoundParams({ ...base, speed: sp, leaves: 0, near: 1 });
   assert.ok(summer.bandGain > 0.01 && winter.bandGain > 0.01);
-  assert.ok(summer.bandHz > winter.bandHz && winter.bandQ > 2 * summer.bandQ, JSON.stringify([summer, winter]));
+  assert.ok(summer.bandHz > winter.bandHz && winter.bandQ > 1.5 * summer.bandQ, JSON.stringify([summer, winter]));
   assert.equal(W.windSoundParams({ ...base, speed: sp, leaves: 1, near: 0 }).bandGain, 0);
   assert.ok(W.windSoundParams({ ...base, speed: sp, leaves: 0, near: 0 }).bandGain > 0, 'bare branches whistle a little at a distance too');
   mono('bandGain', { leaves: 1, near: 1 }); mono('bandGain', { leaves: 0, near: 0.5 });
@@ -49,11 +57,9 @@ test('treeNearness: 1 at a tree, 0 at or beyond the range, nearest wins', () => 
   assert.equal(W.treeNearness([], 0, 0), 0);
 });
 
-test('open window: level and brightness rise with the wind; the old fixed sound (0.16 / 520 Hz) is a light breeze', () => {
+test('open window: level and brightness rise with the wind', () => {
   let g = -1, f = -1;
   for (let p = 0; p <= 1.0001; p += 0.1) { const w = W.windowWindParams(p); assert.ok(w.gain > g && w.lpHz > f); g = w.gain; f = w.lpHz; }
-  const b = W.windowWindParams(0.35);
-  assert.ok(Math.abs(b.gain - 0.16) < 0.01 && Math.abs(b.lpHz - 520) < 15);
   assert.deepEqual(W.windowWindParams(-1), W.windowWindParams(0)); // clamped
 });
 

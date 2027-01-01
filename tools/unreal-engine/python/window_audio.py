@@ -20,11 +20,11 @@ def build_assets(P, effects, MetaSound, load_or_create, save):
     ms = MetaSound("MS_LundenWindowWind", False)
     gain = ms.ease(ms.input("Gain", W["gain"][0]), 0.8)
     hz = ms.ease(ms.input("LpHz", W["hz"][0]), 0.8)
-    # Actual LFO in src/audio.js sfx.wind: sine, 0.13 Hz, +/-260 Hz and +/-0.07 gain.
+    # The LFO in src/audio.js sfx.wind: sine, 0.13 Hz, +/- WIND_SOUND.window lfoHz and gust (gain).
     wave = ms.out(ms.node("LFO", "Audio", Frequency=0.13, Shape=0, Sync=ms.on_play,
                           **{"Min Value": -1.0, "Max Value": 1.0}), "Out")
-    hz = ms.f("Add", hz, ms.f("Multiply", wave, 260.0))
-    gain = ms.f("Add", gain, ms.f("Multiply", wave, 0.07))
+    hz = ms.f("Add", hz, ms.f("Multiply", wave, W["lfoHz"]))
+    gain = ms.f("Add", gain, ms.f("Multiply", wave, W["gust"]))
     noise = ms.biquad(ms.noise(), 0, hz, ms.q_to_bandwidth(10 ** (0.8 / 20)))
     attack = ms.node("AD Envelope", "Float", "AD Envelope", Trigger=ms.on_play,
                      **{"Attack Time": 0.0, "Decay Time": 1.2, "Decay Curve": 1.0})

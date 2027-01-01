@@ -4,7 +4,7 @@ import { synthFootstep } from './footsteps.js';
 // The AudioContext can only start after a user gesture — call initAudio() from a click.
 
 import { windowWindParams } from './windsound.js';
-import { AUDIO_MASTER_GAIN, SOUNDS, OCCLUSION, BIRD_SONG, PONY_VOICE, KISS, PLAYROOM, SANTA, FOOTSTEPS, SQUIRRELS, SWIM, RAIN_SURFACE } from './config.js';
+import { AUDIO_MASTER_GAIN, SOUNDS, OCCLUSION, BIRD_SONG, PONY_VOICE, KISS, PLAYROOM, SANTA, FOOTSTEPS, SQUIRRELS, SWIM, RAIN_SURFACE, WIND_SOUND } from './config.js';
 import { distanceGain, VoiceCap } from './spatialsound.js';
 import { duckCall, DUCK_LIFE } from './ducklife.js';
 import { RoomReverb } from './roomreverb.js';
@@ -600,7 +600,7 @@ export const sfx = {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(w0.gain, t + 1.2);
     const lfo = ctx.createOscillator(), depth = ctx.createGain(), gust = ctx.createGain();
-    lfo.frequency.value = 0.13; depth.gain.value = 260; gust.gain.value = 0.07;
+    lfo.frequency.value = 0.13; depth.gain.value = WIND_SOUND.window.lfoHz; gust.gain.value = WIND_SOUND.window.gust;
     lfo.connect(depth).connect(lp.frequency);
     lfo.connect(gust).connect(g.gain);
     src.connect(lp).connect(g).connect(d);

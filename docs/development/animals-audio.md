@@ -630,11 +630,12 @@ the ghosts' retry brings the follower back to the leader's ponies and hay ([evid
 `src/windsound.js` (pure, config-only; `WIND_SOUND` in config.js, all *guesses* by ear) turns the weather's wind (#2117, `weather.wind` →
 `windPower`), a gust sweep (`gustAt`: two slow sines, deeper in strong wind), leaf cover (`SEASON.trees[month][3]`), nearness of the
 nearest tree (`treeNearness` over `treeFeet`, 14 m) and indoors into the settings of ONE looping noise through two filters
-(`sfx.windBed()`, audio.js; built once at the first update after audio starts): a low-pass body (whoosh; Q rises into a howl in strong
-wind) and a band-pass (summer: broad high rustle near trees; winter: narrow, resonant bare whistle). main.js updates them every
+(`sfx.windBed()`, audio.js; built once at the first update after audio starts): a low-pass body (whoosh, rounder in strong
+wind) and a band-pass (summer: broad rustle near trees; winter: lower, hollow sough in bare branches). #3560: the user's ears hurt, so the levels
+are far lower and no filter may resonate enough to whine (`tools/windsoundtest.mjs`; measured with `tools/windlevel3560browser.cjs`). main.js updates them every
 `WIND_SOUND.every` s with `ease` s smoothing. Indoors (not outdoors / below / core / playroom) the gain is x0.18 and the low-pass capped at 420 Hz
 (the master's own muffle for water still applies). The open-window wind (`sfx.wind`) follows the same strength through `setWindPower`
-(gain and low-pass; its slow LFO gust stays). Tests: `tools/windsoundtest.mjs` (pure, node), `tools/windsoundbrowser.cjs` (real graph in an
+(gain and low-pass; its slow LFO swing is `window.gust` / `window.lfoHz`). Tests: `tools/windsoundtest.mjs` (pure, node), `tools/windsoundbrowser.cjs` (real graph in an
 OfflineAudioContext: built once, params update). Parameter table: docs/verification/2177/README.md. #2101/#2117 sway and wind are untouched.
 
 ## Ambient bed: Höje å and the distant city (#2190)
