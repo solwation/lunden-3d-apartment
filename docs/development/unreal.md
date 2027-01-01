@@ -12931,6 +12931,10 @@ Unreal reads the same from the ordinary Sky clock, which carries #2349's shared 
   programme material back, one show per midnight passage (including a jump back and a pause over midnight), a restart in
   the greeting and on 2 January, and the ordinary `Toggle` afterwards. `tests/newyear-web.cjs` takes the web's pictures.
   Results: [#2709 verification](../verification/2709/README.md).
+- **On the table wherever it is (#3491, `new_year_flutes.py` `FollowTable`).** `TableSpots` are the flutes' places in the coffee
+  table's own frame, worked out from the level when the actor is placed; `Places` follows the table while the game runs, also down
+  to where Förrådet keeps it, and the flutes at home are hidden while the table is being moved. Without Unreal:
+  `tests/new_year_table_test.py`.
 - **Flutes as glasses (#3048, `new_year_flutes.py`).** As the picnic's glasses, `BP_LundenNewYear` keeps the four flutes
   itself (glass, champagne and a pick box that blocks only the view's trace). With empty hands, E (pad X) on a flute takes
   it (`sfx.click`, the TV remote's baked click). It is drawn at `things.js` `HELD.glass` in the camera's frame and turns

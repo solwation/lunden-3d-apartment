@@ -839,13 +839,14 @@ def build_level(cls, C, tv_contract, assets):
     actor.set_actor_label("New Year")
     actor.tags = [u.Name(TAG)]
     ids = [str(t.get_editor_property("TvId")) for t in tvs]
+    table, spots = nyf.coffee_table(actors.get_all_level_actors(), fl["places"])  # #3491
     actor.set_editor_properties({
         "Tvs": tvs, "Titles": titles, "Digits": digits, "Heights": [sizes[i]["h"] * 100 for i in ids],
         "Aspects": [sizes[i]["w"] / sizes[i]["h"] for i in ids], "ScreenMaterial": assets["screen"],
         "SavedPowered": [False] * len(tvs), "SavedChannel": [0] * len(tvs), "Forced": [False] * len(tvs),
         "Shells": shells, "ShellMaterial": assets["spark"], "FlashLight": lc,
         "Glasses": glasses, "WineComps": wines, "Picks": picks, "Marker": marker, "WineMeshes": assets["fills"],
-        "Places": [u.Vector(*p) for p in fl["places"]]})
+        "Places": [u.Vector(*p) for p in fl["places"]], "Table": table, "TableSpots": spots})
     if not loader.save_map(world, patio.LEVEL):
         raise RuntimeError("Could not save " + patio.LEVEL)
     return ids
