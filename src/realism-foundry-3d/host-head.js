@@ -1,4 +1,5 @@
 import { Bone, BufferAttribute, BufferGeometry, Color, Matrix4, Ray, SkinnedMesh, Triangle, Vector3 } from 'three'
+import { hatOnHeadSteps } from './hats.js'
 import { drain, never } from './steps.js'
 
 // A head of the host's own on a figure from people.js. Everything that hangs on the figure's head goes, the host's
@@ -130,13 +131,14 @@ function check(head, { surface, scale, fit, tint }) {
 }
 
 /** wearHead in short steps, for a host that shares the frame with other work. It yields wherever `spent()` is true. */
-export function* wearHeadSteps(root, head, { surface = [0, head?.geometry?.attributes?.position?.count], scale = [1, 1, 1], tint, fit: changes = {} } = {}, spent = never) {
+export function* wearHeadSteps(root, head, { surface = [0, head?.geometry?.attributes?.position?.count], scale = [1, 1, 1], tint, hat, fit: changes = {} } = {}, spent = never) {
   check(head, { surface, scale, fit: changes, tint })
   const meshes = []
   root.traverse(node => { if (node.isSkinnedMesh) meshes.push(node) })
   const mesh = meshes.find(({ name }) => name === 'Figure') ?? meshes.find(({ name }) => name === 'Skin'), skeleton = mesh?.skeleton
   const at = name => skeleton ? skeleton.bones.findIndex(bone => bone.name === name) : -1, headAt = at('head'), neckAt = at('neck')
   if (headAt < 0 || neckAt < 0) throw RangeError('A head of your own needs a figure with a skeleton')
+  const fitted = hat == null ? null : yield* hatOnHeadSteps(head.geometry, { surface, scale, hat }, spent)
   const fit = { ...headFit, ...changes, into: { ...headFit.into, ...changes.into } }, range = mesh.userData.parts?.Skin ?? [0, mesh.geometry.attributes.position.count]
   const rest = i => new Vector3().setFromMatrixPosition(skeleton.boneInverses[i].clone().invert()), neck = rest(neckAt), eyes = rest(headAt).y + fit.up, middle = neck.z + fit.ahead, axis = neck.z + fit.into.ahead
   // Everything that hangs on the head: its own bone and those below it.
@@ -160,7 +162,7 @@ export function* wearHeadSteps(root, head, { surface = [0, head?.geometry?.attri
   }
 
   const place = new Matrix4().makeScale(...scale).setPosition(0, eyes, middle), back = place.clone().invert()
-  const { position, normal } = head.geometry.attributes, indices = new Uint16Array(4*position.count), weights = new Float32Array(4*position.count)
+  const { normal } = head.geometry.attributes, position = fitted?.position ?? head.geometry.attributes.position, indices = new Uint16Array(4*position.count), weights = new Float32Array(4*position.count)
   const laid = new Float32Array(3*position.count), faces = new Float32Array(3*position.count), p = new Vector3(), way = new Vector3(), { onto, hangs, below } = fit
   for (let i = 0; i < position.count; i++) {
     if (!(i & 63) && spent()) yield
@@ -188,6 +190,7 @@ export function* wearHeadSteps(root, head, { surface = [0, head?.geometry?.attri
   const geometry = new BufferGeometry().setIndex(head.geometry.index)
   for (const [name, attribute] of Object.entries(head.geometry.attributes)) geometry.setAttribute(name, attribute)
   for (const [name, data, size] of [['position', laid, 3], ['normal', faces, 3], ['skinIndex', indices, 4], ['skinWeight', weights, 4]]) geometry.setAttribute(name, new BufferAttribute(data, size))
+  if (fitted?.color) geometry.setAttribute('color', fitted.color)
   Object.assign(geometry.morphAttributes, head.geometry.morphAttributes)
   geometry.morphTargetsRelative = head.geometry.morphTargetsRelative
   for (const { start, count, materialIndex } of head.geometry.groups) geometry.addGroup(start, count, materialIndex)
@@ -203,7 +206,13 @@ export function* wearHeadSteps(root, head, { surface = [0, head?.geometry?.attri
   frame.name = 'Host head frame'
   frame.applyMatrix4(new Matrix4().copy(skeleton.boneInverses[headAt]).multiply(place))
   skeleton.bones[headAt].add(frame)
-  return { mesh: worn, frame, place, remove() { worn.removeFromParent(); frame.removeFromParent(); geometry.dispose() } }
+  if (fitted) frame.add(fitted.hat)
+  return { mesh: worn, frame, place, ...fitted && { hat: fitted.hat }, remove() {
+    fitted?.remove()
+    worn.removeFromParent()
+    frame.removeFromParent()
+    geometry.dispose()
+  } }
 }
 
 /**

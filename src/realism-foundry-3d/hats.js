@@ -1,6 +1,6 @@
-import { Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, MathUtils, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
 import { textile } from './finishes.ts'
-import { Form, jitter, surfaceGeometry } from './patches.js'
+import { Form, jitter, surfaceGeometry, surfaceSteps } from './patches.js'
 import { drain, never } from './steps.js'
 
 const { sin, cos, PI } = Math
@@ -810,10 +810,143 @@ const finishOf = o => ({ side: DoubleSide, ...banded(o.hat) ? { name: o.hat === 
 export function fitHeadHat(head, options = {}) {
   const { form, hair, shell, options: o } = drain(hatSteps(head, options))
   for (const pressed of [hair, shell]) pressed?.computeVertexNormals()
-  const hat = new Mesh(surfaceGeometry(form), new MeshStandardMaterial({ vertexColors: true, ...finishOf(o) }))
-  hat.name = 'Hat'
-  if (banded(o.hat) && o.hatDetail === 'high') textile(hat, o.hat === 'knit' ? 'knit' : peaked(o.hat) ? 'twill' : 'pile', o.hat === 'knit' ? .5 : 1)
+  const hat = hatMesh(surfaceGeometry(form), o)
   return { hat, hair, ...shell && { shell } }
+}
+
+function hatMesh(geometry, o, material) {
+  const hat = new Mesh(geometry, material ?? new MeshStandardMaterial({ vertexColors: true, ...finishOf(o) }))
+  hat.name = 'Hat'
+  if (!material && banded(o.hat) && o.hatDetail === 'high') textile(hat, o.hat === 'knit' ? 'knit' : peaked(o.hat) ? 'twill' : 'pile', o.hat === 'knit' ? .5 : 1)
+  return hat
+}
+
+// Extract fitting surfaces from one indexed head. Work in the stretched head's
+// frame and let the parent mirror the entire result, including the trim.
+const contains = (range, i) => range && i >= range[0] && i < range[1]
+
+export function* hatOnHeadSteps(geometry, { surface, scale, hat }, spent = never) {
+  if (!hat || typeof hat !== 'object') throw RangeError('Expected a hat')
+  const { position: source, color } = geometry.attributes, { index } = geometry
+  const { options, shell, locks, beard, trim, strands = [], ears, protect, material } = hat
+  if (!options?.hat || material != null && !material.isMaterial || !Array.isArray(strands)) throw RangeError('Expected hat options, a material or strand ranges')
+  const runs = [surface, shell, locks].filter(r => r != null).concat(strands)
+  for (const range of [...runs, ...[beard, trim].filter(r => r != null)]) {
+    if (!Array.isArray(range) || range.length !== 2 || !range.every(Number.isInteger) || range[0] < 0 || range[0] > range[1] || range[1] > source.count) throw RangeError('Invalid head part')
+  }
+  let end = 0
+  for (const [from,to] of runs.sort((a,b) => a[0] - b[0])) {
+    if (from === to) continue
+    if (from < end) throw RangeError('Overlapping head parts')
+    end = to
+  }
+  // An ear may share the same skin triangles as the cheek. The host can
+  // describe both ears with a single box in absolute X, Y, Z in metres.
+  for (const box of [ears, protect]) if (box != null && (!Array.isArray(box) || box.length !== 5 || !box.every(Number.isFinite) || box[0] < 0 || box[1] >= box[2] || box[3] >= box[4])) throw RangeError('Invalid ear box')
+  const inside = (p, box) => box && Math.abs(p.x) > box[0] && p.y > box[1] && p.y < box[2] && p.z > box[3] && p.z < box[4]
+  const stretch = new Vector3(Math.abs(scale[0]), scale[1], scale[2]), p = new Vector3()
+  const at = (i, attr = source) => p.fromBufferAttribute(attr, i).multiply(stretch)
+  const band = banded(options.hat), ear = [], brow = [], chin = new Vector3(0, Infinity, 0)
+  const cap = [], loose = [], flap = new Set()
+  for (let i = 0; i < source.count; i++) {
+    if (!(i & 127) && spent()) yield
+    at(i)
+    if (contains(surface, i)) {
+      if (inside(p, ears)) { ear.push(p.toArray()); flap.add(i) }
+      if (Math.abs(p.x) < .012 && p.z > .042 && p.y < chin.y) chin.copy(p)
+    } else if (contains(shell, i)) cap.push(i)
+    else if (contains(locks, i)) loose.push(i)
+    else if (contains(trim, i) && p.y > 0) (p.z > .07 ? brow : ear).push(p.toArray())
+  }
+  if (band) for (const [from, to] of strands) for (let i = from; i < to; i++) {
+    if (!(i & 255) && spent()) yield
+    loose.push(i)
+  }
+  const skin = [], crown = [], cover = [], tips = []
+  for (let t = 0; t < index.count; t += 3) {
+    if (!(t % 768) && spent()) yield
+    const a = index.getX(t), b = index.getX(t+1), c = index.getX(t+2)
+    if (band) {
+      if (contains(surface, a) && !(flap.has(a) && flap.has(b) && flap.has(c))) skin.push(a,b,c)
+      if (contains(shell, a)) cover.push(a,b,c)
+      if (contains(locks, a)) tips.push(a,b,c)
+    } else {
+      if (contains(surface, a) || contains(shell, a) || contains(beard, a)) skin.push(a,b,c)
+      if (!contains(locks, a) && Math.max(at(a).y, at(b).y, at(c).y) > .06) crown.push(a,b,c)
+    }
+  }
+  function* lift(list, triangles, range) {
+    const xyz = new Float32Array(list.length * 3)
+    for (let k = 0; k < list.length; k++) {
+      if (!(k & 255) && spent()) yield
+      at(list[k]).toArray(xyz, k*3)
+    }
+    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(xyz, 3))
+    if (triangles?.length) g.setIndex(triangles.map(i => {
+      if (!contains(range,i)) throw RangeError('Triangle outside its hair range')
+      return i - range[0]
+    }))
+    return g
+  }
+  const head = { skin: yield* lift(skin) }
+  if (band) {
+    head.ears = ear.length ? ear : [[0, .019, 0]]
+    head.brows = brow.length ? brow : [[0, .015, .09]]
+    if (cap.length) head.shell = yield* lift(cap, cover, shell)
+  } else {
+    head.crown = yield* lift(crown)
+    head.chin = hat.chin ?? [0, chin.y, chin.z - .006]
+  }
+  if (loose.length) head.hair = yield* lift(loose, tips, locks)
+  const fitted = yield* hatSteps(head, options, spent)
+  const { form, fit, parts, shade } = fitted, position = source.clone(), shaded = shade && color?.clone()
+  for (const [indices, pressed] of [[cap, fitted.shell], [loose, fitted.hair]]) {
+    if (!pressed) continue
+    for (let k = 0; k < indices.length; k++) {
+      if (!(k & 127) && spent()) yield
+      p.fromBufferAttribute(pressed.attributes.position, k).divide(stretch)
+      position.setXYZ(indices[k], p.x, p.y, p.z)
+    }
+  }
+  if (shaded) for (let i = 0; i < position.count; i++) {
+    if (!(i & 127) && spent()) yield
+    at(i, position)
+    const light = shade(p.x, p.y, p.z)
+    shaded.setXYZ(i, color.getX(i)*light, color.getY(i)*light, color.getZ(i)*light)
+  }
+  if (band && cover.length) {
+    // At a fold the shell's facets may have cut across the scalp. Cast from
+    // inside it to the first face in each skin vertex's direction.
+    const centre = fit.at.clone().addScaledVector(fit.up, -20), way = new Vector3(), triangles = []
+    for (let k = 0; k < cover.length; k++) {
+      if (!(k % 768) && spent()) yield
+      at(cover[k], position).multiplyScalar(1000).toArray(triangles, 3*k)
+    }
+    for (let i = surface[0]; i < surface[1]; i++) {
+      if (!(i & 15) && spent()) yield
+      if (flap.has(i) || inside(at(i), protect)) continue
+      way.copy(at(i)).multiplyScalar(1000).sub(centre)
+      const r = way.length()
+      if (!r) continue
+      const under = hit(triangles, centre, way.divideScalar(r)) - .8
+      if (under < r) {
+        p.copy(centre).addScaledVector(way, Math.max(0, under)).multiplyScalar(.001).divide(stretch)
+        position.setXYZ(i, p.x, p.y, p.z)
+      }
+    }
+  }
+  const cloth = yield* surfaceSteps(form, 1, spent)
+  cloth.scale(1/stretch.x, 1/stretch.y, 1/stretch.z)
+  const mesh = hatMesh(cloth, fitted.options, material)
+  cloth.userData = { ...parts, fit }
+  return { position, color: shaded || color, hat: mesh, remove() {
+    mesh.removeFromParent()
+    cloth.dispose()
+    if (!material) {
+      for (const map of new Set(Object.values(mesh.material).filter(t => t?.isTexture))) map.dispose()
+      mesh.material.dispose()
+    }
+  } }
 }
 
 /**

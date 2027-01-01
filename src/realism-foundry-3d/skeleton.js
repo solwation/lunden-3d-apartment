@@ -429,7 +429,7 @@ export function* sitSteps(p, seat, size, { under, over, gaps, hands, knees, rest
     // Who has short legs for the ring points the toes down to it, and then sits further out on the seat.
     const at = p.place('hips')
     let wrong
-    for (const [down, ahead, out = 0] of ring ? [[0, 0], [.3, 0], [.6, 0], [.6, .04], [.75, .08], [.75, .12]] : [[0, 0], [0, 0, .03], [0, .04, .03], [0, .08, .03], [0, .04, .06], [0, .08, .06]]) {
+    for (const [down, ahead, out = 0] of ring ? [[0, 0], [.3, 0], [.6, 0], [.6, .04], [.75, .08], [.75, .12], [.75, .14]] : [[0, 0], [0, 0, .03], [0, .04, .03], [0, .08, .03], [0, .04, .06], [0, .08, .06]]) {
       tip = down
       tuck = out
       p.move(0, at.y - p.place('hips').y, at.z + ahead - p.place('hips').z)

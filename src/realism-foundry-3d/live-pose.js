@@ -1,4 +1,5 @@
-import { Box3, MathUtils, Matrix4, Quaternion, Vector3, Skeleton } from 'three'
+import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3, Skeleton } from 'three'
+import { armLayer, facingOf, flatFingers } from './arm.js'
 import { contacts, restPlan } from './body-contact.js'
 import { expressionRanges, gazeRange, humanFace } from './human-face.js'
 import { figurePart } from './merged-figure.js'
@@ -31,9 +32,6 @@ const hanging = { out: .03, elbow: .2, curl: .22 }
 // The way of a hand from where it lies to beside them, as shares of it: when it is up, when it starts to turn, when it is
 // out, when it is back, when it starts down and when the arm is as good as hanging. wide and lift carry it round what lies between.
 const clear = { up: .25, turns: .1, out: .5, back: .8, down: .3, hangs: .75, wide: .06, lift: .07 }
-// The upper arm turns about itself so that the elbow bends the way an elbow does: so much of the way, or the sleeve is
-// torn open there, and so far at the most, or the shoulder is.
-const elbowTurn = { share: .8, most: 1.2 }
 // A trunk leans after what its arm does not reach: from this much of the arm's length on, and so far at the most.
 const leaning = { from: .95, most: .35 }
 // The collarbone's share of a reach, from this much of the arm's length on.
@@ -43,16 +41,21 @@ const sink = .035
 // Half a shoe's width, and how far apart two of them stand side by side.
 const shoeWidth = { half: .055, apart: .12 }
 
-/** The part of `turn` that is about `axis`, a unit vector, as an angle. */
-export function twistOf({ x, y, z, w }, axis) {
-  const angle = 2*Math.atan2(x*axis.x + y*axis.y + z*axis.z, w)
-  return Math.atan2(Math.sin(angle), Math.cos(angle))
-}
+export { twistOf } from './arm.js'
 
 /** A gaze `side` to their left and `up`, brought within what the eyes reach. */
 export function withinGaze(side, up) {
   const far = Math.hypot(side/gazeRange.side, up/(up > 0 ? gazeRange.up : gazeRange.down)), k = far > .98 ? .98/far : 1
   return [side*k, up*k]
+}
+
+const headAngles = new Euler()
+/** Aim the head relative to the trunk in radians. A long drag keeps its
+ * direction, sharing one limit across a turn, a nod and a sideways tilt. */
+export function turnHead({ trunk, head }, side, up = 0, tilt = 0) {
+  if (!Number.isFinite(side) || !Number.isFinite(up) || !Number.isFinite(tilt)) throw RangeError('Expected finite head angles')
+  const scale = 1/Math.max(1, Math.hypot(side/1.25, up/(up > 0 ? .6 : .78), tilt/.5))
+  return head.setFromEuler(headAngles.set(-up*scale, side*scale, tilt*scale, 'YXZ')).premultiply(trunk)
 }
 
 /** How high the ankle of a `shoe` is, turned `pitch` with the toes down and bent back flat by `flex`, its lowest point on the floor. */
@@ -61,7 +64,7 @@ export function ankleHeight({ sole, heel, ball, toe }, pitch, flex) {
   return sole*Math.cos(pitch) + Math.max(-heel*up, ball*up, ball*up + (toe - ball)*Math.sin(pitch*(1 - flex)))
 }
 
-const foot = () => ({ x: 0, z: 0, yaw: 0, pitch: 0, flex: 0, lift: 0 })
+const foot = () => ({ ankle: null, x: 0, z: 0, yaw: 0, pitch: 0, flex: 0, lift: 0 })
 const hand = () => ({ at: v(), wrist: null, turn: q(), open: 0, grasp: null, radius: .035, taper: 0, gesture: null, round: null, elbow: v(0, -1, 0), rests: 0, lap: 0, along: v(0, -1, 0), facing: v(0, 0, -1), swing: 0, pinch: -1, thickness: .006 })
 /** What livePose takes. Keep one for each person and change it every frame. RECIPES.md says what each number does. */
 export const newPose = () => ({
@@ -92,35 +95,6 @@ export function seatFeet(feet, { ring, clear, legs = 'apart' }, { sole, heel, ba
     at.x = near*Math.min(near*at.x, most)
     most = near*at.x - shoeWidth.apart*size
   }
-}
-
-const axes = new Matrix4(), ahead = v(), faces = v(), beside = v()
-/** The turn of a hand whose palm faces `palm` and that points along `along` as near as that allows, both unit vectors. */
-function facingOf(along, palm, into) {
-  faces.copy(palm).normalize()
-  ahead.copy(along).addScaledVector(faces, -along.dot(faces)).normalize()
-  return into.setFromRotationMatrix(axes.makeBasis(ahead, faces, beside.crossVectors(ahead, faces)))
-}
-
-// So much of their own curl the fingers keep in a hand laid flat, and the thumb: nobody presses them down.
-const curlLeft = { finger: .2, thumb: .6 }
-/** The turns of the fingers' joints of a hand laid flat, each finger and the thumb along the palm. */
-function flatFingers({ rest }, side, palm) {
-  const turns = new Map(), way = v(), long = [['Proximal', 'Intermediate'], ['Intermediate', 'Distal'], ['Distal', '']], thumb = [['Metacarpal', 'Proximal'], ['Proximal', 'Distal'], ['Distal', '']]
-  for (const digit of ['Index', 'Middle', 'Ring', 'Little', 'Thumb']) {
-    let before = q()
-    const keeps = digit === 'Thumb' ? curlLeft.thumb : curlLeft.finger
-    for (const [name, next] of digit === 'Thumb' ? thumb : long) {
-      const from = rest.get(side + digit + name), to = rest.get(side + digit + next)
-      if (!from) continue
-      // The last joint has nothing beyond it to aim: it goes on as the one before.
-      const turn = before.clone()
-      if (to) turn.setFromUnitVectors(way.subVectors(to, from).normalize(), ahead.copy(way).addScaledVector(palm, (keeps - 1)*way.dot(palm)).normalize())
-      turns.set(side + digit + name, before.clone().invert().multiply(turn))
-      before = turn
-    }
-  }
-  return turns
 }
 
 /** The figure's skinned surface that has its skin in it, and how tall it is. */
@@ -189,7 +163,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     return [side, { ...all, flat, face, hangs: relaxed, gestures: { relaxed, point, open: flat }, turned: facingOf(along, palm, q()).invert() }]
   }))
 
-  const body = ownBody(p, mesh, size, sides)
+  const body = ownBody(p, mesh, size, sides), layArm = armLayer(p)
 
   /** How far the skin of a flat hand is out of its palm from its wrist. */
   function palmDepth(side, flat, wrist, palm) {
@@ -207,8 +181,13 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
 
   // Where the ankles are over the shoes, and how long those are.
   const soles = (figurePart(root, 'Soles') ?? figurePart(root, 'Shoes') ?? figurePart(root, 'Feet')).geometry.attributes.position, ankle = p.rest.get('leftFoot')
-  let back = Infinity, front = -Infinity
-  for (let i = 0; i < soles.count; i++) { const z = soles.getZ(i); back = Math.min(back, z); front = Math.max(front, z) }
+  let back = Infinity, front = -Infinity, width = 0
+  for (let i = 0; i < soles.count; i++) {
+    const z = soles.getZ(i)
+    back = Math.min(back, z)
+    front = Math.max(front, z)
+    width = Math.max(width, Math.abs(Math.abs(soles.getX(i)) - ankle.x))
+  }
   const shoe = { sole: ankle.y, heel: ankle.z - back, ball: p.rest.get('leftToes').z - ankle.z, toe: front - ankle.z }
   const points = Object.fromEntries(sides.map(side => { const way = p.rest.get(side + 'Toes').clone().sub(p.rest.get(side + 'Foot')); return [side, Math.atan2(way.x, way.z)] }))
   const joint = p.rest.get('leftUpperLeg')
@@ -249,7 +228,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
   let seated = 0
   const face = humanFace(root), skirt = skirtHanger(root, skin.skeleton)
   const legs = moved.filter(({ name }) => /(Upper|Lower)Leg$/.test(name)), hung = legs.map(() => new Quaternion(0, 0, 0, 0))
-  const place = v(), way = v(), wrist = v(), pole = v(), up = v(), arm = v(), wanted = q(), turned = q(), third = q(), none = q(), rests = q(), palm = q(), turn = q()
+  const place = v(), way = v(), wrist = v(), pole = v(), up = v(), arm = v(), wanted = q(), turned = q(), third = q(), none = q(), palm = q(), turn = q()
 
   // The first half of a reach brings the open hand to the object. Only then close it.
   function gripOf(a, target) {
@@ -304,35 +283,6 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     face?.look(...withinGaze(Math.atan2(way.x, way.z), Math.asin(clamp(way.y, -1, 1))))
   }
 
-  /** The hand facing `hand` with its wrist at `at`, the elbow toward `toward`. The forearm takes half of the hand's twist. */
-  function layArm({ names: [upper, lower, end], long }, at, hand, toward) {
-    if (!hand) {
-      // A wrist dragged right up to its shoulder still leaves room for the elbow.
-      const from = p.place(upper, start), least = .36 * long
-      way.subVectors(at, from)
-      if (way.lengthSq() < least * least) {
-        if (way.lengthSq() < 1e-10) way.set(0, 0, 1)
-        at.copy(from).addScaledVector(way.normalize(), least)
-      }
-    }
-    p.reach(upper, lower, end, at, toward)
-    const down = p.place(lower, next).sub(p.place(upper, start)).normalize(), bends = p.place(end, last).sub(p.place(lower, start)).normalize(), bent = smooth(4*way.copy(down).cross(bends).length())
-    if (bent) {
-      // At rest an elbow bends forward, about −X.
-      const own = arm.set(-1, 0, 0).applyQuaternion(p.facing(upper, jointTurn)), reached = p.place(end, last)
-      p.turn(upper, jointTurn.setFromAxisAngle(down, bent*clamp(elbowTurn.share*Math.atan2(place.copy(own).cross(way).dot(down), own.dot(way)), -elbowTurn.most, elbowTurn.most)))
-      p.aim(lower, p.place(end, start), reached)
-    }
-    // No palm direction requested. Leave the wrist in its rest pose relative to the forearm.
-    if (!hand) return
-    way.copy(p.place(end, last)).sub(p.place(lower, next)).normalize()
-    // Its own rest is along the arm hanging down, whichever way that points now.
-    rests.copy(p.facing(lower, jointTurn))
-    turned.copy(hand).multiply(rests.invert())
-    p.turn(lower, jointTurn.setFromAxisAngle(way, .5*twistOf(turned, way)))
-    p.face(end, hand)
-  }
-
   function followWrist({ side, names: [upper], long }) {
     // The collarbone comes along in a long reach, but not for an arm that hangs, however straight.
     const from = p.place(upper, start), root = p.place(side + 'Shoulder', next)
@@ -349,9 +299,9 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     return gestures[gesture]
   }
 
-  function poseWrist(a, { wrist: target, gesture }) {
+  function poseWrist(a, { wrist: target, gesture }, fingers) {
     if (!Number.isFinite(target.x) || !Number.isFinite(target.y) || !Number.isFinite(target.z)) throw RangeError('Expected a finite wrist position')
-    const turns = gesture == null ? a.hangs : gestureOf(a.gestures, gesture)
+    const turns = fingers ?? (gesture == null ? a.hangs : gestureOf(a.gestures, gesture))
     for (const [name, turn] of turns) joints.get(name).quaternion.copy(turn)
     wrist.copy(target)
     followWrist(a)
@@ -466,8 +416,50 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     actual.turn.multiply(turn.copy(grip.toGrip).invert())
   }
 
+  // A pulled ankle has no prescribed foot angle. Solve in the plane of
+  // the knee, tilted out to the side, and let the shoe follow the shin.
+  function poseAnkle(side, target) {
+    if (!Number.isFinite(target.x) || !Number.isFinite(target.y) || !Number.isFinite(target.z)) throw RangeError('Expected a finite ankle position')
+    const upper = side + 'UpperLeg', lower = side + 'LowerLeg', end = side + 'Foot'
+    const hip = p.place(upper, start), sign = side === 'left' ? 1 : -1
+    const a = p.rest.get(upper).distanceTo(p.rest.get(lower)), b = p.rest.get(lower).distanceTo(p.rest.get(end))
+    const dx = target.x - hip.x, dz = target.z - hip.z
+    let floor = shoe.sole, roll, pitch, tilt, thighTurn, shinTurn
+    for (let pass = 0; pass < 5; pass++) {
+      const drop = Math.max(.04*(a + b), hip.y - Math.max(floor, target.y))
+      const across = Math.max(-.04*drop, sign*dx), span = Math.hypot(drop, across)
+      tilt = sign*Math.min(.68, Math.atan2(across, drop))
+      // Leave room for the calf when the target reaches the hip. The two
+      // angles at the ends of the triangle give thigh and shin inclinations.
+      const d = clamp(Math.hypot(span, dz), .43*(a + b), .9999*(a + b))
+      const thigh = Math.acos((a*a + d*d - b*b)/(2*a*d))
+      const shin = Math.acos((b*b + d*d - a*a)/(2*b*d))
+      const angle = clamp(Math.atan2(dz, span), Math.max(-.43 - thigh, shin - 1.8), Math.min(1.76 - thigh, 1.32))
+      thighTurn = -angle - thigh
+      shinTurn = shin - angle
+      pitch = shinTurn - clamp(shinTurn, -.42, .27)
+      roll = tilt - clamp(tilt, -.18, .18)
+      const high = ankleHeight(shoe, pitch, 0)*Math.cos(roll) + width*Math.abs(Math.sin(roll))
+      if (hip.y - d*Math.cos(tilt)*Math.cos(angle) >= high - 1e-6) break
+      floor = high
+    }
+    // Rotate each bone from its own rest direction. A single shared plane
+    // keeps the foot from twisting when the knee rises out to the side.
+    pole.set(0, -1, 0)
+    turn.setFromAxisAngle(Z, tilt)
+    wanted.setFromUnitVectors(way.subVectors(p.rest.get(lower), p.rest.get(upper)).normalize(), pole)
+    p.face(upper, turned.setFromAxisAngle(X, thighTurn).premultiply(turn).multiply(wanted))
+    wanted.setFromUnitVectors(way.subVectors(p.rest.get(end), p.rest.get(lower)).normalize(), pole)
+    p.face(lower, turned.setFromAxisAngle(X, shinTurn).premultiply(turn).multiply(wanted))
+    p.face(end, turned.setFromAxisAngle(Z, roll).multiply(wanted.setFromAxisAngle(X, pitch)))
+  }
+
   function poseLegs({ afoot, feet }) {
     for (const side of sides) {
+      if (feet[side].ankle != null) {
+        poseAnkle(side, feet[side].ankle)
+        continue
+      }
       const { x, z, yaw, pitch, flex, lift } = feet[side], heads = .5*(yaw + points[side])
       place.set(x, ankleHeight(shoe, pitch, flex) + lift, z)
       pole.set(Math.sin(heads), 0, Math.cos(heads))
@@ -509,6 +501,29 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
       if (grip === a.moving) clearArm(a, grip)
     }
     face?.set({ smile: clamp(motion.smile, 0, 1), speech: clamp(motion.speech, 0, 1), blink: clamp(motion.blink, 0, 1), browLift: clamp(motion.browLift ?? 0, ...expressionRanges.browLift) })
+    applyBones()
+  }
+
+  // Pull just the chosen joints of a standing person from their original pose.
+  // Leave their expression, unselected limbs and the fingers round a fixed grip alone.
+  function pull({ hands, feet, head }) {
+    seated = 0
+    hips.position.copy(started.hips)
+    moved.forEach((bone, i) => joints.get(bone.name).quaternion.copy(started.turns[i]))
+    hips.updateMatrixWorld(true)
+    p.face('neck', wanted.identity().slerp(head, gazeShares.neck))
+    p.face('head', wanted.identity().slerp(head, 1 - eyes))
+    for (const side of sides) if (feet[side].ankle != null) poseAnkle(side, feet[side].ankle)
+    for (const side of sides) if (hands[side].wrist != null) {
+      const a = arms[side]
+      for (const { bone } of a.blend) bone.quaternion.identity()
+      joints.get(side + 'Shoulder').updateMatrixWorld(true)
+      poseWrist(a, hands[side], a.fixed?.closed)
+    }
+    applyBones()
+  }
+
+  function applyBones() {
     for (const bone of moved) bone.quaternion.copy(joints.get(bone.name).quaternion)
     bones[0].position.copy(hips.position)
     // A skirt hangs from the hips by where the legs are, and costs more than all the rest: not again while they are still.
@@ -519,7 +534,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
   }
 
   return {
-    root, mesh, poser: p, held, poseTrunk, poseLimbs, grips: { left: arms.left.actual, right: arms.right.actual },
+    root, mesh, poser: p, held, poseTrunk, poseLimbs, pull, grips: { left: arms.left.actual, right: arms.right.actual },
     /** Where the ankles stand as made, and the shoe under each: sole, heel, ball and toe from the ankle. */
     feet: Object.fromEntries(sides.map(side => { const { x, z } = p.rest.get(side + 'Foot'); return [side, { x, z }] })), shoe,
     /** Both at once. */

@@ -936,6 +936,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const unit of visitStorage.keys()) for (const l of unit.lids) if (l?.object && l.kind === 'lid' && l.flush && !doorOf.has(l.object)) doorOf.set(l.object, { kind: 'interactive', owner: l });
   const furnitureOf = new Map();
   for (const m of world.furniture.movable ?? []) if (!furnitureOf.has(m.object)) furnitureOf.set(m.object, m);
+  for (const m of world.furniture.movable ?? []) if (m.item.stored) { m.object.visible = true; delete m.object.userData.seasonHidden; } // #3543: waits in Förrådet; the saved layout's `stored` row puts it away
   const furnitureRoots = new Set(world.furniture.object.children);
   const furnitureIndex = (item) => C.FURNITURE.indexOf(item);
   const lampOf = new Map();

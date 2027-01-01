@@ -78,7 +78,7 @@ async function functions(browser) {
     return { ok, ids: R.pieces.filter((q) => q.copyOf?.item.type === 'coffeetable').map((q) => q.id.slice(0, 9)), all: R.pieces.filter((q) => q.copyOf?.item.type === 'coffeetable').every((q) => R.byId.get(q.id) === q && q.object.visible) };
   });
   check(race.ok && race.ids.length === 2 && new Set(race.ids).size === 2 && race.all, 'two players who copy at once both keep theirs', race);
-  const all = await p.evaluate(async () => { const ok = await R.restoreAll(), c = R.pieces.filter((q) => q.copyOf); return [ok, c.length, c.every((q) => q.stored && !q.object.visible), R.pieces.filter((q) => !q.copyOf).every((q) => !q.stored)]; });
+  const all = await p.evaluate(async () => { const ok = await R.restoreAll(), c = R.pieces.filter((q) => q.copyOf); return [ok, c.length, c.every((q) => q.stored && !q.object.visible), R.pieces.filter((q) => !q.copyOf).every((q) => !!q.stored === !!q.item.stored)]; });
   check(all[0] && all[1] === 3 && all[2] && all[3], 'restoring everything puts the copies in Förrådet', all);
 }
 async function kinds(browser) {

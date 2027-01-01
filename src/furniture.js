@@ -19,6 +19,9 @@ import { sfx } from './audio.js';
 import { mergeStatic } from './merge.js';
 import { configOf } from './piececonfig.js';
 import { chest as foundryChest } from './foundry-chest.js';
+import { bookcase as foundryBookcase } from './foundry-bookcase.js';
+import { desk as foundryDesk } from './foundry-desk.js';
+import { deskChair as foundryDeskChair } from './foundry-desk-chair.js';
 import { sofa as foundrySofa, sofaLegs } from './foundry-sofa.js';
 import { mergeGeometries as mergeFigureGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildBinderProp } from './catbinderprop.js';
@@ -2515,6 +2518,33 @@ function kullen(item) {
   return g;
 }
 
+/** An open bookcase like IKEA LAIVA (#3543), with things on every shelf and on top. */
+function laiva(item) {
+  const { root: g, shelves, footprint } = foundryBookcase({ width: item.w, depth: item.d, height: item.h, shelves: item.shelves });
+  return plain(g, footprint, shelves);
+}
+
+/** A white desk with nothing on it (#3544). */
+function plaindesk(item) {
+  const { root: g, top, footprint } = foundryDesk({ width: item.w, depth: item.d, height: item.h });
+  return plain(g, footprint, [top]);
+}
+
+/** The desk chair LOBERGET / MALSKÄR with its seat pad (#3544). */
+function deskchair(item) {
+  const { root: g, seats, footprint } = foundryDeskChair({ cushion: item.cushion });
+  plain(g, footprint);
+  g.userData.rest = { kind: 'sit', name: 'skrivbordsstolen', verb: 'sätta dig i', spots: seats.map(({ seat: [x, y, z] }) => ({ x, y, z })) };
+  return g;
+}
+
+/** A Foundry piece without moving parts: its shadow, its footprint and the tops things can stand on. */
+function plain(g, footprint, tops = []) {
+  g.userData = { footprint: [footprint], surfaces: tops.map(({ x, y, z }) => ({ x0: x[0] + 0.02, x1: x[1] - 0.02, z0: z[0] + 0.02, z1: z[1] - 0.02, y })) };
+  g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  return g;
+}
+
 /** A themed lamp and a pot plant on a MALM's top (MALM_DECO). The lamp stays its own group (its E target, a lamp of
  * its own); the plant is a Thing you can take (things.js), back on 'byrån'. */
 function malmDeco(g, item, lights) {
@@ -4095,7 +4125,7 @@ function aborgtable(item, lights) {
   return aborgTableModel(item, lights, () => { const f = flower(); mergeStatic(f); return f; });
 }
 
-const BUILDERS = { kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
+const BUILDERS = { laiva, plaindesk, deskchair, kullen, tillydesk, batmanchair, pineapple: pineappleMirror, aborgtable, aborgchair, randerstable, tubelamp, dani, secretary, winerack, besta, painting, pictures, palm, zzplant, sofa, armchair, ottoman, floorlamp, sidetable, coffeetable, veronasofa, slattable, parasol, planter, dynbox, weberkettle, bed, skansnasTable, skansnasChair, bunk, daybed, kposters, smastad, rug, ragrund, coatrack, shoerack, byas, tv, nordkisa, worklamp, walllamp, symfonisk, gamingdesk, gamingchair, nordli, malm, alex, kidchair, vanity, vanitystool, laptop, photoframe, huego, nesthub, nestmini, hookrail, towelhooks, stringshelf, klk, cleaning, xmastree };
 
 /** An invisible thin box over a table top (raycast target for putting a cup down, #90). Local rect. */
 export function surfaceBox(r, list) {
@@ -4207,6 +4237,7 @@ export function placePiece(item, lists, ids = new Map()) {
     interactives.push(obj.userData.interact);
   }
   for (const t of obj.userData.targets ?? []) { t.level = item.level; interactives.push(t); } // several E targets of their own (cabinet doors, #104)
+  if (item.stored) { obj.visible = false; obj.userData.seasonHidden = true; } // in Förrådet until somebody takes it out (src/rearrange.js setAway)
   group.add(obj);
   const baseId = `f-${item.type}-${item.level}-${item.x}-${item.z}`;
   const serial = ids.get(baseId) ?? 0; ids.set(baseId, serial + 1);
@@ -4225,7 +4256,7 @@ export function placePiece(item, lists, ids = new Map()) {
   // footprint rectangles → world-space collision segments
   const stand = STAND_ON[item.type]; // low enough to jump up on (#693): its top y rides on the segments (5th number) and the footprint
   obj.userData.standTop = stand;
-  for (const r of obj.userData.footprint ?? []) {
+  for (const r of item.stored ? [] : obj.userData.footprint ?? []) {
     const pts = [toWorld(r.x0, r.z0), toWorld(r.x1, r.z0), toWorld(r.x1, r.z1), toWorld(r.x0, r.z1)];
     const top = stand !== undefined && !r.solid ? stand : undefined; // (a `solid` rectangle: a backrest, an arm, a headboard stays a wall, #699)
     if (top !== undefined) pts.top = floor + top;

@@ -1,5 +1,5 @@
 import { bar, mesher } from './metalwork.js'
-import { along, curve, cycleGeometries, cycleLayers, cycleMaterials, cycleModel, cycleOptions, cyclePieces, lathe, onGround, shift, wheel } from './cycle-parts.js'
+import { along, curve, cycleGeometries, cycleLayers, cycleMaterials, cycleModel, cycleOptions, cyclePieces, lathe, shift, wheel } from './cycle-parts.js'
 
 // A city bicycle. Metres, forward +X, up +Y and the rider's right, with the chain, on +Z.
 // The origin is on the ground halfway between the wheels.
@@ -130,7 +130,7 @@ function pieces(o, l) {
     kit.tube('zinc', [hinge, along(hinge, tip, .5), tip], pick([.0085, .0075, .0065], .0075, .0075), pick(10, 4, 3))
     if (!far) kit.tube('rubber', [along(hinge, tip, .93), shift(tip, [0, .004, 0])], .0105, pick(10, 4, 3), { caps: true })
   }
-  if (o.stand === 'wheel-rack') kit.on('Frame') && wheelRack(kit, front[0], o.detail)
+  if (o.stand === 'wheel-rack') wheelRack(kit.on('WheelRack'), front[0], o.detail)
   return { parts: kit.parts, places, stand: kit.hinge }
 }
 
@@ -313,7 +313,7 @@ function wheelRack(kit, x, detail) {
     const hoop = Array.from({ length: n + 1 }, (_, i) => { const a = (-62 + 160*i/n)*deg; return [x + .005 + .315*cos(a), R + .01 + .315*sin(a), s*z] }).filter(p => p[1] > .05 || p[0] > x)
     kit.tube('zinc', [[hoop[0][0] - .02, .012, s*z], ...hoop, ...(detail === 'far' ? [] : [shift(hoop.at(-1), [-.006, -.03, 0])])], r, t, { caps: true })
   }
-  kit.tube('zinc', [[x + .13, .018, -.3], [x + .13, .018, .3]], .018, t + 2, { caps: true })
+  kit.tube('zinc', [[x + .13, .018, -.3], [x + .13, .018, .3]], .018, t + 2, { caps: true, up: [0, -1, 0] })
   if (detail === 'high') for (const s of [-1, 1]) kit.box('zinc', [.1, .006, .05], [x + .13, .003, s*.25])
 }
 
@@ -345,8 +345,6 @@ const materialsOf = o => cycleMaterials(bicycleColours[o.colour] ?? o.colour, { 
 export function bicycle(options = {}) {
   const { o, parts, pivots, places } = plan(options), { root, nodes, turn } = cycleModel('Bicycle', parts, pivots, materialsOf(o))
   turn({ crank: -2*PI*o.crank, steer: o.steer*fullLock })
-  root.rotation.x = -places.lean
-  onGround(root)
   root.userData = { places, pivots }
   return { root, nodes, turn, places, pivots }
 }

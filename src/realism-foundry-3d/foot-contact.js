@@ -20,7 +20,7 @@ const positive = (value, name) => {
 
 // Ground under one foot. Five samples run from heel to toe. A continuous slope
 // tilts the sole. A stair edge leaves it level on the tread that carries most of it.
-function support(foot, root, scale, ground, o) {
+function support(foot, root, scale, ground, o, edge) {
   const [x, , z] = foot.ankle, s = Math.sin(foot.heading ?? 0), c = Math.cos(foot.heading ?? 0)
   const run = (o.heel + o.toe) * scale
   const samples = [0, .25, .5, .75, 1].map(t => {
@@ -40,6 +40,11 @@ function support(foot, root, scale, ground, o) {
       return { y: line(0) + lift, pitch: Math.atan(slope) }
     }
   }
+  if (edge === 'ankle') {
+    // A walker's toes reach out over the next tread before the foot is moved there.
+    const y = ground(x, z)
+    return Number.isFinite(y) && y <= root + o.maxRise*scale && y >= root - o.maxDrop*scale ? { y, pitch: 0 } : null
+  }
   const levels = found.map(p => p.y).sort((a, b) => a - b)
   return { y: levels[levels.length >> 1], pitch: 0 }
 }
@@ -48,17 +53,20 @@ function support(foot, root, scale, ground, o) {
 //       y is the intended ankle height above the root. contact runs from 0 (swing)
 //       to 1 (planted), or pass a boolean.
 // root: world height of the plane that the gait walks on.
+// edge: which tread a foot on a stair edge stands on: 'sole', the one under most of it, or 'ankle', the one under its
+//       ankle, for a host whose gait has already chosen the tread.
 // ground(x,z): world height, or null where there is nothing to stand on.
 // Each result has offset (add to the ankle's world position), pitch (positive lifts
 // the toes, so set rotation.x = -pitch) and supported. hip is a vertical adjustment.
-export function solveFeet({ feet, root = 0, scale = 1, ground, options = {} }) {
-  return combine(readFeet({ feet, root, scale, ground, options }))
+export function solveFeet({ feet, root = 0, scale = 1, ground, edge = 'sole', options = {} }) {
+  return combine(readFeet({ feet, root, scale, ground, edge, options }))
 }
 
-function readFeet({ feet, root = 0, scale = 1, ground, options = {} }) {
+function readFeet({ feet, root = 0, scale = 1, ground, edge = 'sole', options = {} }) {
   positive(scale, 'scale')
   if (!Number.isFinite(root)) throw RangeError('Expected finite root height')
   if (typeof ground !== 'function') throw TypeError('Expected a ground height function')
+  if (edge !== 'sole' && edge !== 'ankle') throw RangeError('Expected edge sole or ankle')
   for (const key of Object.keys(options)) {
     if (!Object.hasOwn(footDefaults, key)) throw RangeError('Unknown option: ' + key)
     if (!Number.isFinite(options[key]) || options[key] < 0) throw RangeError('Check ' + key)
@@ -71,7 +79,7 @@ function readFeet({ feet, root = 0, scale = 1, ground, options = {} }) {
       throw RangeError('Expected finite ankle and heading')
     }
     if (!(contact >= 0 && contact <= 1)) throw RangeError('Expected contact from 0 to 1')
-    const found = support(foot, root, scale, ground, o)
+    const found = support(foot, root, scale, ground, o, edge)
     const reach = found && found.y + o.ankle*scale / Math.cos(found.pitch) - root - foot.ankle[1]
     return { contact, supported: Boolean(found), reach: reach ?? 0, pitch: found?.pitch ?? 0 }
   })

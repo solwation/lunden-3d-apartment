@@ -62,7 +62,7 @@ export class StorageView {
     const make = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text) e.textContent = text; return e; };
     const card = make('article'), frame = make('span', 'storage-picture'), [first] = pieces, out = pieces.length - stored.length, name = first.name[0].toUpperCase() + first.name.slice(1);
     card.dataset.kind = key; card.piece = first; card.frame = frame; card.classList.toggle('out', !stored.length);
-    const floors = [...new Set(pieces.map((p) => LEVELS[p.level].name))].join(', ');
+    const floors = [...new Set(pieces.map((p) => p.stored && p.item.stored ? 'Valfri våning' : LEVELS[p.level].name))].join(', ');
     const state = make('span', 'storage-state'); if (out) state.append(make('i', '', 'Utplacerad'));
     card.append(state, frame, make('b', '', name), make('small', '', pieces.length > 1 ? `${pieces.length} st, ${out} utplacerade` : floors));
     const button = (className, text, label, run) => { const b = make('button', className, text); b.type = 'button'; b.setAttribute('aria-label', `${label} ${first.name}`); b.addEventListener('click', () => run(b)); card.append(b); return b; };

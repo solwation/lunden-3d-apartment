@@ -15,8 +15,10 @@ import { copyable, isCopy, sourceId, copyId, nextCopy } from './piececopy.js';
 // #465: preview locally; only confirmed, revision-checked moves enter the shared arrangement.
 const FULL = `Det finns redan ${PIECE_COPIES.max} kopior i hemmet. Ta bort någon i Förrådet först.`;
 const CACHE = 'lunden.furniture.layout', UNLOCK = 'lunden.furniture.unlocked';
-const NAMES = { kullen: 'nattduksbordet', tillydesk: 'datorskrivbordet', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', daybed: 'dagbädden', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen', coatrack: 'klädhängaren', shoerack: 'skohyllan', dani: 'lampan', nordkisa: 'sängbordet', hookrail: 'krokarna', towelhooks: 'handdukskrokarna', nordli: 'byrån', klk: 'klädkammarens inredning', cleaning: 'städsakerna', alex: 'skrivbordet', vanity: 'sminkbordet', smastad: 'byrån' };
+const NAMES = { laiva: 'bokhyllan', plaindesk: 'det vita skrivbordet', deskchair: 'skrivbordsstolen', kullen: 'nattduksbordet', tillydesk: 'datorskrivbordet', batmanchair: 'Batman-stolen', besta: 'vitrinskåpet', winerack: 'vinstället', stringshelf: 'stringhyllan', pineapple: 'ananaspegeln', byas: 'TV-bänken', daybed: 'dagbädden', sofa: 'soffan', armchair: 'fåtöljen', ottoman: 'pallen', rug: 'mattan', pictures: 'tavlan', painting: 'tavlan', kposters: 'affischerna', skansnasTable: 'matbordet', skansnasChair: 'stolen', coffeetable: 'soffbordet', slattable: 'uteplatsbordet', randerstable: 'sidobordet', aborgtable: 'bordet', aborgchair: 'stolen', floorlamp: 'golvlampan', tubelamp: 'lampan', worklamp: 'lampan', walllamp: 'vägglampan', bed: 'sängen', bunk: 'våningssängen', malm: 'byrån', daybed: 'sängen', gamingdesk: 'skrivbordet', gamingchair: 'stolen', laptop: 'datorn', tv: 'TV:n', palm: 'växten', zzplant: 'garderobsblomman', planter: 'växten', parasol: 'parasollen', secretary: 'sekretären', sidetable: 'sängbordet', veronasofa: 'utesoffan', dynbox: 'dynboxen', weberkettle: 'klotgrillen', huego: 'lampan', symfonisk: 'högtalaren', photoframe: 'fotoramen', nesthub: 'skärmen', nestmini: 'högtalaren', xmastree: 'julgranen', coatrack: 'klädhängaren', shoerack: 'skohyllan', dani: 'lampan', nordkisa: 'sängbordet', hookrail: 'krokarna', towelhooks: 'handdukskrokarna', nordli: 'byrån', klk: 'klädkammarens inredning', cleaning: 'städsakerna', alex: 'skrivbordet', vanity: 'sminkbordet', smastad: 'byrån' };
 const crossesLevels = (piece) => ['pictures', 'painting', 'kposters'].includes(piece.item.type);
+/** What lies in Förrådet from the start (#3543) has no floor of its own: alone in hand it can be placed on the floor you are on. */
+const roams = (piece) => !!piece.item.stored && !piece.copyOf; // (a copy is built for the floor: copyFits)
 // Floors have disjoint height intervals; the saved world transform identifies the storey.
 /** The floor a pose is on, also for what stands on the floor itself (#3545). */
 const storeyOf = (y) => LEVELS.reduce((found, l, i) => y > l.floor - 0.1 ? i : found, 0);
@@ -67,7 +69,7 @@ this.belongs = this.homesOnPieces();
   }
   /** A piece as built, in its own place: what it is called, where that is and how it stands on a floor. */
   admit(p) {
-    p.name = NAMES[p.item.type] ?? (p.name === p.item.type ? 'möbeln' : p.name); p.home = p.object.matrixWorld.clone(); p.homeLevel = p.level; p.revision = 0;
+    p.name = NAMES[p.item.type] ?? (p.name === p.item.type ? 'möbeln' : p.name); p.home = p.object.matrixWorld.clone(); p.homeLevel = p.level; p.revision = 0; p.stored = !!p.item.stored;
     const bounds = physicalBounds(p.object, true), floor = LEVELS[p.level].floor, y = p.home.elements[13], lift = p.object.userData.floorRugLift ?? 0;
     p.floorRest = bounds.isEmpty() ? 0 : Math.abs(bounds.min.y - floor - lift) < REARRANGE.supportGap ? y - floor - lift : y - bounds.min.y;
     if (mountOf(p)) p.floorRest = 0; // standing, its origin is under its foot
@@ -173,7 +175,7 @@ this.belongs = this.homesOnPieces();
     for (const p of group) p.lifted?.(true);
     const original = piece.object.matrixWorld.clone();
     const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p, (q) => group.includes(q))))];
-    this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
+    this.selected = { piece, group, level: piece.level, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
     this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.facing = this.ahead = null;
     this.selected.hung = mountOf(piece)?.hung;
     this.drawGhost(); worldPose(this.ghost, original);
@@ -243,6 +245,7 @@ this.belongs = this.homesOnPieces();
     if (this.selected) {
       if (mountOf(this.selected.piece)?.set(this.selected.hung, this.wallBehind(this.selected.piece.level, this.selected.original))) this.marks.list = null;
       for (const p of this.selected.group) { p.object.visible = true; p.lifted?.(false); delete p.object.userData.rugPreviewSupport; }
+      this.selected.piece.level = this.selected.level;
       if (this.selected.fromStore) this.setAway(this.selected.piece, true); // back to Förrådet
       for (const h of this.selected.loose) h.model.visible = true;
     }
@@ -295,6 +298,7 @@ this.belongs = this.homesOnPieces();
       if (ms > 0) { this.held.from = now; this.held.spun = true; this.twist(REARRANGE.holdTurn * ms / 1000); }
     }
     const { piece, original, bounds } = this.selected;
+    if (roams(piece) && this.selected.group.length === 1 && LEVELS[this.player.level]) piece.level = this.player.level;
     const old = poseOf(original), q = new Q(...old.quat), pos = new V(); let valid = true, destination = piece.level, supportHit = null;
     const mount = mountOf(piece), hang = mount && this.hangAt(piece);
     if (mount) this.setHung(!!hang);
@@ -550,7 +554,7 @@ this.belongs = this.homesOnPieces();
     this.cancel();
     if (this.pieces.some(p => this.deskOccupied(p))) return false;
     if (this.state.revision !== expectedRevision) { this.say('Möbleringen ändrades medan frågan var öppen. Öppna återställningen igen.'); return false; }
-    const moves = this.pieces.map(p => ({ id: p.id, base: p.revision, ...(p.copyOf ? { ...poseOf(standing(p)), stored: true } : poseOf(p.home)) })); // (copies go to Förrådet)
+    const moves = this.pieces.map(p => ({ id: p.id, base: p.revision, ...(p.copyOf ? { ...poseOf(standing(p)), stored: true } : { ...poseOf(p.home), ...(p.item.stored ? { stored: true } : {}) }) })); // (copies go to Förrådet)
     this.saving = true;
     try {
       const next = await this.write(moves, { resetAll: true, expectedRevision, ...this.variantResets(this.pieces) });
@@ -652,7 +656,7 @@ this.belongs = this.homesOnPieces();
       this.showConfig({ piece, choices: {} }); this.copies.detail()?.refresh();
       if (!this.begin(piece, true)) return false;
     }
-    this.say(piece.level === this.player.level || crossesLevels(piece) ? `Sikta där ${piece.name} ska stå och placera.` : `Gå till våningen där ${piece.name} hör hemma (${LEVELS[piece.level].name}) och placera.`);
+    this.say(piece.level === this.player.level || crossesLevels(piece) || roams(piece) ? `Sikta där ${piece.name} ska stå och placera.` : `Gå till våningen där ${piece.name} hör hemma (${LEVELS[piece.level].name}) och placera.`);
     return true;
   }
   /** Loose things on a piece being put away: straight down on the nearest surface under them, else the floor. */
@@ -834,9 +838,9 @@ this.belongs = this.homesOnPieces();
       this.placePiece(p, matrix); p.revision = next.revision;
       if (next.stored && !p.stored) away.push([p, loose]);
       p.stored = next.stored === true;
-      if (crossesLevels(p)) {
-        const level = levelAt(next.pos[1]);
-        if (level >= 0) { p.level = level; p.object.userData.level = level; }
+      if (crossesLevels(p) || roams(p)) {
+        const level = levelAt(next.pos[1] + (roams(p) ? 0.1 : 0)); // (its origin is on the floor)
+        if (level >= 0) { p.level = level; p.object.userData.level = level; if (p.object.userData.interact) p.object.userData.interact.level = level; }
       }
       if (p.item.type === 'rug') { p.item.x = next.pos[0]; p.item.z = next.pos[2]; p.item.rot = THREE.MathUtils.radToDeg(new THREE.Euler().setFromQuaternion(new Q(...next.quat), 'YXZ').y) - 180; }
     }

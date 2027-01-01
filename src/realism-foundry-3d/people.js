@@ -49,6 +49,7 @@ function chosenHex(o, key, off) {
 const chosenDye = (o, key, off) => { const hex = chosenHex(o, key, off); return hex === null ? null : new Color(hex) }
 export { clothColours, eyeColours, hairColours, skinTones }
 export { humanActions } from './human-actions.js'
+export { armGrowth, humanArms } from './human-arms.js'
 export { expressionRanges, gazeRange, humanFace } from './human-face.js'
 export { skinPicture, skinPictureRanges } from './skin-picture.js'
 export { rainOn } from './rain.js'
@@ -188,7 +189,9 @@ function blendTies(from, to, t) {
 }
 
 // The skin at the rim of the neck of a shirt moves with the cloth, so that a raised shoulder does not lift it out
-// over the rim. 32 mm away it has its own ties. Measured once, on the stored shape.
+// over the rim, nor an arm that also turns about itself out through the shoulder. Measured once, on the stored shape.
+// How far from the rim the skin goes wholly with the cloth, and from where it has its own ties, in millimetres: bare, and under the cloth of the shoulder.
+const collar = { bare: [12, 32], covered: [90, 130] }
 let collared
 function* neckTies(spent) {
   if (collared) return collared
@@ -196,10 +199,12 @@ function* neckTies(spent) {
   const own = i => [carried.subarray(8*i, 8*i + 4), carried.subarray(8*i + 4, 8*i + 8)], array = k => ({ array: Uint8Array.from(at.flatMap((_, i) => [...own(first + i)[k]])) })
   const cloth = bindTo({ geometry: { attributes: { skinIndex: array(0), skinWeight: array(1) } } }, at)
   for (let i = 0; i < skin.count; i++) {
-    if (!(i % 64) && spent()) yield
+    if (!(i % 16) && spent()) yield
     const p = new Vector3(...rest[i])
     if (Math.abs(p.y - ring[0].y) > 150) continue
-    const t = 1 - ease(Math.sqrt(Math.min(...ring.map(q => q.distanceToSquared(p)))), 12, 32)
+    const rim = ring.reduce((a, b) => a.distanceToSquared(p) <= b.distanceToSquared(p) ? a : b), far = rim.distanceTo(p)
+    const under = ease((rim.y - p.y)/(far || 1), 0, .6), [full, none] = collar.bare.map((d, i) => d + (collar.covered[i] - d)*under)
+    const t = 1 - ease(far, full, none)
     if (t) out.set(skin.first + i, blendTies(own(skin.first + i), cloth(p), t))
   }
   return collared = out
@@ -255,8 +260,45 @@ function* mixBody({ figure, age, weight, muscle }, spent, isChild = false) {
     }
   }
   const points = out.subarray(marks*3), mark = i => [...out.subarray(3*i, 3*i + 3)]
-  return { points, eyes: [mark(0), mark(1)], nose: mark(2), mouth: mark(3),
-    joints: load().bones.map((_, i) => mark(12 + i)) }
+  const joints = load().bones.map((_, i) => mark(12 + i))
+  if (spent()) yield
+  yield* straighten(points, joints, spent)
+  return { points, eyes: [mark(0), mark(1)], nose: mark(2), mouth: mark(3), joints }
+}
+
+// The stored bodies stand with their knees 4 to 5 cm in front of the line from hip to ankle, bent 12 to 17 degrees.
+// Draw the knees back to this many degrees before anything is cut or sewn, so that cloth, shoes and bones follow.
+// Each level moves straight back: heights, feet and hips stay, and so do the hands beside the thighs.
+const standing = 5
+let legged
+function* straighten(points, joints, spent) {
+  const { bones, carried } = load()
+  if (!legged) {
+    // How much of each vertex goes with anything but an arm.
+    const arm = bones.map(([name]) => /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/.test(name)), share = new Float32Array(points.length/3)
+    for (let i = 0; i < share.length; i++) {
+      if (!(i & 4095) && spent()) yield
+      for (let k = 0; k < 4; k++) if (!arm[carried[8*i + k]]) share[i] += carried[8*i + 4 + k]/255
+    }
+    legged = share
+  }
+  const at = name => bones.findIndex(b => b[0] === name), legs = ['left', 'right'].map(side => {
+    const [hip, knee, ankle] = ['UpperLeg', 'LowerLeg', 'Foot'].map(name => joints[at(side + name)])
+    // Nothing at hip and ankle, most at the knee, and round in between.
+    const soft = .16, ends = .07, back = y => {
+      const a = (hip[1] - y)/(hip[1] - knee[1]), b = (y - ankle[1])/(knee[1] - ankle[1]), least = Math.min(a, b) - Math.max(0, soft - Math.abs(a - b))**2/(4*soft)
+      return least <= 0 ? 0 : least < ends ? least*least/(2*ends) : least - ends/2
+    }
+    const long = Math.atan2(knee[2] - hip[2], hip[1] - knee[1]), low = Math.atan2(ankle[2] - knee[2], knee[1] - ankle[1]), bend = (long - low)*180/Math.PI
+    const ahead = knee[2] - hip[2] - (ankle[2] - hip[2])*(hip[1] - knee[1])/(hip[1] - ankle[1])
+    return { back, far: ahead*(1 - standing/bend)/back(knee[1]), from: ankle[1], to: hip[1] }
+  })
+  for (let i = 0; i < points.length; i += 3) {
+    if (!(i % 12288) && spent()) yield
+    const { back, far, from, to } = legs[Number(points[i] < 0)], y = points[i+1]
+    if (y > from && y < to) points[i+2] -= far*back(y)*legged[i/3]
+  }
+  for (const [i, side] of ['left', 'right'].entries()) { const knee = joints[at(side + 'LowerLeg')]; knee[2] -= legs[i].far*legs[i].back(knee[1]) }
 }
 
 // What tells a woman's face from a man's beyond that: a higher, arched brow under a rounder

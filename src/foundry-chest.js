@@ -57,82 +57,275 @@ function metric(geometry, tile) {
   return geometry;
 }
 
+// src/realism-foundry-3d/veneer.js
+import { BufferGeometry as BufferGeometry2, DataTexture as DataTexture3, Float32BufferAttribute as Float32BufferAttribute2, LinearFilter as LinearFilter3, LinearMipmapLinearFilter as LinearMipmapLinearFilter3, MeshPhysicalMaterial as MeshPhysicalMaterial2, MeshStandardMaterial as MeshStandardMaterial3, MirroredRepeatWrapping, RepeatWrapping as RepeatWrapping2, SRGBColorSpace as SRGBColorSpace3 } from "three";
+
+// src/realism-foundry-3d/finishes.ts
+import * as THREE from "three";
+function noise(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = Math.imul(s, 1664525) + 1013904223 >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// src/realism-foundry-3d/veneer.js
+var SINES = Float64Array.from({ length: 16384 }, (_, i) => Math.sin(i * Math.PI / 8192));
+var TURN = 8192 / Math.PI;
+function walnut({ base, contrast = 1 }, seed) {
+  const random = noise(4320 + seed), fibres = Float64Array.from({ length: 2048 }, random), scale = 1024 / 1.68;
+  let state = fibres[2047] * 4294967296 | 0;
+  return (xs, zs, fine) => {
+    const turn = xs.map((x) => x * scale * Math.PI / 512), wave = turn.map(Math.sin);
+    return (row, out) => {
+      let s = state;
+      for (let x = 0; x < xs.length / fine; x++) {
+        let sum = 0;
+        for (let v = 0; v < fine; v++) for (let u = 0; u < fine; u++) {
+          const t = turn[fine * x + u], y = zs[fine * row + v] * scale;
+          const d = y + 6 * SINES[TURN * (t + y * 0.026) & 16383] + 1.8 * SINES[TURN * (t * 3 - y * 0.037) & 16383];
+          const ring = TURN * (d + 19 * SINES[TURN * (d * 0.032 + wave[fine * x + u]) & 16383]);
+          s = Math.imul(s, 1664525) + 1013904223 | 0;
+          const spell = 1 + 0.75 * SINES[0.037 * ring & 16383];
+          sum += 0.95 + contrast * (spell * (0.13 * SINES[0.16 * ring & 16383] + 0.09 * SINES[0.47 * ring & 16383] + 0.06 * SINES[2.4 * ring & 16383]) + 0.28 * (fibres[Math.floor(4 * d) & 2047] - 0.5) + 0.17 * ((s >>> 0) / 4294967296 - 0.5));
+        }
+        sum /= fine * fine;
+        const dark = 0.22 * contrast * Math.max(0, 0.95 - sum);
+        for (let c = 0; c < 3; c++) out[4 * x + c] = base[c] * (sum + dark * (c - 1));
+      }
+      state = s;
+    };
+  };
+}
+var VENEER = [1.68, 0.84];
+var sheets = /* @__PURE__ */ new Map();
+function veneer({ name = "Lacquered veneer", low = false, sheen = 0.2, ...options } = {}) {
+  const [columns, rows] = low ? [64, 128] : [256, 512], key = columns;
+  if (!sheets.has(key)) {
+    const fine = low ? 4 : 2, data = new Uint8Array(columns * rows * 4).fill(255), line = new Float64Array(4 * columns);
+    const points = (count, metres) => Float64Array.from({ length: count * fine }, (_, i) => (i + 0.5) / fine / count * metres);
+    const row = walnut({ base: [254, 254, 254] }, 9)(points(columns, VENEER[0]), points(rows, VENEER[1]), fine);
+    for (let y = 0, i = 0; y < rows; y++) {
+      row(y, line);
+      for (let x = 0; x < columns; x++, i += 4) {
+        const n = line[4 * x];
+        data.fill(n < 232 ? n : 255 - 23 * Math.exp((232 - n) / 23), i, i + 3);
+      }
+    }
+    sheets.set(key, data);
+  }
+  const map = new DataTexture3(sheets.get(key).slice(), columns, rows);
+  map.wrapS = RepeatWrapping2;
+  map.wrapT = MirroredRepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter3;
+  map.magFilter = LinearFilter3;
+  map.anisotropy = 8;
+  map.colorSpace = SRGBColorSpace3;
+  map.needsUpdate = true;
+  if (low) return new MeshStandardMaterial3({ name, map, roughness: Math.min(1, sheen + 0.16), ...options });
+  return new MeshPhysicalMaterial2({ name, map, roughness: 0.55, specularIntensity: 0.25, clearcoat: 1, clearcoatRoughness: sheen, ...options });
+}
+function grainUv(geometry, along = "x", seed = 0, scale = [1 / VENEER[0], 1 / VENEER[1]]) {
+  const { position, normal } = geometry.attributes, uv = new Float32Array(position.count * 2), axes = [];
+  const at = { x: (i) => position.getX(i), y: (i) => position.getY(i), z: (i) => position.getZ(i) };
+  const facing = { x: (i) => Math.abs(normal.getX(i)), y: (i) => Math.abs(normal.getY(i)), z: (i) => Math.abs(normal.getZ(i)) };
+  const [a, b] = ["x", "y", "z"].filter((k) => k !== along), low = {}, high = {};
+  for (let i = 0; i < position.count; i++) {
+    const end = facing[along](i) > Math.max(facing[a](i), facing[b](i));
+    axes.push(end ? a : along, end || facing[a](i) > facing[b](i) ? b : a);
+  }
+  axes.forEach((axis, n) => {
+    const k = axis + n % 2, place = uv[n] = at[axis](n >> 1) * scale[n % 2];
+    low[k] = Math.min(low[k] ?? Infinity, place);
+    high[k] = Math.max(high[k] ?? -Infinity, place);
+  });
+  const wide = Math.max(...Object.keys(low).filter((k) => k[1] === "1").map((k) => high[k] - low[k]));
+  const shift = [(seed * 0.618034 + 0.13) % 1, (seed * 0.754878 + 0.07) % 1 * Math.max(0, 1 - wide)];
+  axes.forEach((axis, n) => {
+    uv[n] += shift[n % 2] - low[axis + n % 2];
+  });
+  return geometry.setAttribute("uv", new Float32BufferAttribute2(uv, 2));
+}
+
 // src/realism-foundry-3d/chest.js
-var FOIL = { white: 16053489, blackBrown: 2827040, grey: 9277586 };
+var FOIL = { white: 16053489, blackBrown: 2827040, grey: 9277586, charcoal: 3948098 };
 var chestColours = Object.keys(FOIL);
 var SIDE = 0.015;
-var TOP = 0.015;
-var FRONT = 0.015;
-var GAP = 0.032;
-var PLINTH = 0.069;
-var INSET = 4e-3;
 var WALL = 0.01;
-var CHAMFER = 4e-3;
-function chestFronts({ height = 0.49, drawers = 2, step = 1.34 } = {}) {
-  const free = height - TOP - PLINTH - drawers * GAP, parts = Array.from({ length: drawers }, (_, i) => step ** i);
-  return parts.map((p) => free * p / parts.reduce((a, b) => a + b));
+var inside = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
+function layout({ height = 0.49, drawers = 2, step = 1.34, rows = "", heights = "", base = "plinth", grip = "gap" }) {
+  if (!inside(height, 0.35, 1.3) || !inside(step, 1, 1.6) || !Number.isInteger(drawers) || !inside(drawers, 1, 7)) throw RangeError("Check drawers");
+  if (!["plinth", "legs"].includes(base) || !["gap", "slot", "none"].includes(grip)) throw RangeError("Check base and grip");
+  if (typeof rows !== "string" || rows && !/^[1-4](,[1-4]){0,6}$/.test(rows)) throw RangeError("Use one count per row, e.g. 2,2,1");
+  const counts = rows ? rows.split(",").map(Number) : Array(drawers).fill(1);
+  const legs = base === "legs", overlay = grip === "none", slot = grip === "slot";
+  const top = slot ? 0.02 : legs ? 0.016 : 0.015, plinth = legs ? 0.1 : slot ? 0.09 : 0.069;
+  const gap = slot ? 8e-3 : overlay ? 4e-3 : 0.032;
+  const free = height - (overlay ? 0 : top) - plinth - counts.length * gap;
+  if (typeof heights !== "string" || heights.length > 55 || heights && heights.split(",").some((h) => !/^(?:\d+\.?\d*|\.\d+)$/.test(h))) throw RangeError("Use comma-separated front heights in metres");
+  const parts = counts.map((_, i) => step ** i);
+  const sum = (a) => a.reduce((total, h) => total + h, 0);
+  const fronts = heights ? heights.split(",").map(Number) : parts.map((p) => free * p / sum(parts));
+  if (fronts.length !== counts.length || Math.abs(sum(fronts) - free) > 1e-8) throw RangeError("Front heights must add up to " + Number(free.toFixed(6)) + " m");
+  if (fronts.some((h) => h < 0.08 - 1e-9)) throw RangeError("Fronts are too low. Choose fewer drawers or a taller chest");
+  return { counts, fronts, legs, overlay, slot, top, plinth, gap };
 }
-function panel(w, h, y, z) {
-  const c = CHAMFER, side = new T2.Shape([[0, 0], [FRONT, 0], [FRONT, h - c], [FRONT - c, h], [0, h]].map((p) => new T2.Vector2(...p)));
-  return new T2.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(w / 2, y, z);
+function chestFronts(options = {}) {
+  return layout(options).fronts;
 }
-function chest({ width = 0.35, depth = 0.4, height = 0.49, drawers = 2, step = 1.34, colour = "white", open = 0, detail = "high" } = {}) {
-  const inside = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
-  if (!inside(width, 0.3, 1.2) || !inside(depth, 0.3, 0.6) || !inside(height, 0.35, 1.3) || !inside(step, 1, 1.6)) throw RangeError("Check size");
-  if (!Number.isInteger(drawers) || !inside(drawers, 1, 7) || !inside(open, 0, 1)) throw RangeError("Check drawers");
-  if (!(Object.hasOwn(FOIL, colour) || /^#[0-9a-f]{6}$/i.test(colour)) || !["low", "high"].includes(detail)) throw RangeError("Check finish");
-  const fronts = chestFronts({ height, drawers, step });
-  if (fronts[0] < 0.08) throw RangeError("Fronts are too low. Choose fewer drawers or a taller chest");
-  const low = detail === "low", edge = 12e-4, hex = FOIL[colour] ?? colour;
-  const foil = finish("Foil", hex, 0.47), liner = finish("Drawer", colour === "white" ? 15658730 : 14276303, 0.62);
+function panel(w, h, depth, x, y, z) {
+  const c = 4e-3, side = new T2.Shape([[0, 0], [depth, 0], [depth, h - c], [depth - c, h], [0, h]].map((p) => new T2.Vector2(...p)));
+  return new T2.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(x + w / 2, y, z);
+}
+function pocket(parts, face, dark, w, h, depth, x, y, z, low) {
+  const edge = low ? 0 : 12e-4, half = w / 2 - edge;
+  const outline = new T2.Shape([[-half, edge], [half, edge], [half, h - edge], [-half, h - edge]].map((p) => new T2.Vector2(...p)));
+  const slot = new T2.Path(), r = 8e-3, end = Math.min(0.08, w / 4) - r, centre = h - 0.024;
+  slot.absarc(end, centre, r, -Math.PI / 2, Math.PI / 2);
+  slot.absarc(-end, centre, r, Math.PI / 2, Math.PI * 1.5);
+  outline.holes.push(slot);
+  const cut = new T2.ExtrudeGeometry(outline, {
+    depth: depth - 2 * edge,
+    curveSegments: low ? 2 : 5,
+    bevelEnabled: !low,
+    bevelSize: edge,
+    bevelThickness: edge,
+    bevelSegments: 2
+  });
+  parts.box(dark, 2 * (end + 0.01), 0.02, 2e-3, x, y + centre, z + 1e-3);
+  return parts.add(face, cut.translate(x, y, z + edge));
+}
+function slideDrawer(root, index, amount) {
+  const node = root.getObjectByName("Drawer" + (index + 1));
+  if (!Number.isInteger(index) || index < 0 || !node?.userData.travel || !inside(amount, 0, 1)) throw RangeError("Check drawer");
+  node.position.z = amount * node.userData.travel;
+}
+function load(drawer, kind, low) {
+  const { x, y, z } = drawer.space;
+  const group = new T2.Group();
+  group.name = drawer.node.name + (kind === "games" ? "-Games" : "-Throws");
+  drawer.node.add(group);
+  const parts = batch(group, low);
+  const mat = finish(kind === "games" ? "Card" : "Wool", 16777215, kind === "games" ? 0.55 : 0.95, 0, { vertexColors: true });
+  function layer(w, h, d, cx, cy, cz2, colour, radius) {
+    const g = parts.box(mat, w, h, d, cx, cy, cz2, radius);
+    const rgb = new T2.Color(colour), data = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < data.length; i += 3) rgb.toArray(data, i);
+    g.setAttribute("color", new T2.BufferAttribute(data, 3));
+  }
+  const span = (x[1] - x[0]) / 2, room = y[1] - y[0], cz = (z[0] + z[1]) / 2;
+  for (let i = 0; i < 2; i++) {
+    const centre = x[0] + (i + 0.5) * span;
+    if (kind === "games") {
+      const w = Math.min(0.25, span * 0.93), d = Math.min(0.27, (z[1] - z[0]) * 0.92);
+      const boxes = i ? [[0.07, 8015002, 16243823], [0.05, 14725690, 2960685]] : [[0.065, 1988145, 16052712], [0.05, 12071983, 16243823], [0.045, 3104138, 16052712]];
+      let bottom = y[0];
+      for (const [j, [height, colour, label]] of boxes.entries()) {
+        const h = height * Math.min(1, (room - 15e-4) / 0.16), cx = centre + (j - 1) * 0.018 * w;
+        layer(w * 0.98, h * 0.35, d * 0.98, cx, bottom + h * 0.175, cz, colour, 1e-3);
+        layer(w, h * 0.65, d, cx, bottom + h * 0.675, cz, colour, 15e-4);
+        layer(w * 0.58, 5e-4, d * 0.36, cx, bottom + h + 25e-5, cz, label, 2e-4);
+        bottom += h + 5e-4;
+      }
+    } else {
+      const w = Math.min(0.25, span * 0.91), d = Math.min(0.3, (z[1] - z[0]) * 0.85), h = Math.min(0.055, room * 0.49);
+      for (let j = 0; j < 2; j++) {
+        const colour = [9080724, 14208959, 4938320, 15722973][2 * j + i];
+        const base = y[0] + j * h, cx = centre + (j ? 0.02 : -0.01) * w;
+        layer(w, h * 0.5, d, cx, base + h * 0.25, cz, colour, h * 0.21);
+        layer(w, h * 0.5, d * 0.94, cx, base + h * 0.75, cz - 0.03 * d, colour, h * 0.21);
+        layer(w * 0.97, h * 0.1, d * 0.025, cx, base + h * 0.75, cz + 0.4525 * d, 13945272, 1e-3);
+      }
+    }
+  }
+  parts.join();
+}
+function chest(options = {}) {
+  const { width = 0.35, depth = 0.4, height = 0.49, colour = "white", front = "match", contents = "none", open = 0, detail = "high" } = options;
+  if (!inside(width, 0.3, 1.8) || !inside(depth, 0.3, 0.6) || !inside(open, 0, 1)) throw RangeError("Check size and opening");
+  const paint = (c) => typeof c === "string" && (Object.hasOwn(FOIL, c) || /^#[0-9a-f]{6}$/i.test(c));
+  if (!paint(colour) || !(paint(front) || ["match", "oak"].includes(front)) || !["low", "high"].includes(detail)) throw RangeError("Check finish");
+  const { counts, fronts, legs, overlay, slot, top, plinth, gap } = layout(options);
+  if (counts.some((n) => width / n < 0.15)) throw RangeError("Allow at least 15 cm per drawer");
+  if (!["none", "games", "throws", "both"].includes(contents) || contents === "both" && counts.length === 1 && counts[0] === 1) throw RangeError("Check contents and number of drawers");
+  const low = detail === "low", edge = 12e-4;
+  const foil = finish("Foil", FOIL[colour] ?? colour, 0.47);
+  const liner = slot ? foil.clone() : finish("Drawer", colour === "white" ? 15658730 : 14276303, 0.62);
+  liner.name = "Drawer";
+  const dark = finish("Recess", 1513498, 0.78);
+  const oak = front === "oak" || legs ? veneer({ name: "Oak", low, color: 14134909, sheen: 0.48 }) : null;
+  if (oak) {
+    const { data } = oak.map.image;
+    for (let i = 0; i < data.length; i++) data[i] += (255 - data[i]) * 0.27;
+  }
+  const finishFront = front === "match" || front === colour ? foil : front === "oak" ? oak : finish("Front", FOIL[front] ?? front, 0.47);
   const root = new T2.Group();
   root.name = "Chest";
   const body = new T2.Group();
   body.name = "Carcass";
   root.add(body);
-  const z0 = -depth / 2, z1 = depth / 2 - FRONT, inner = width - 2 * SIDE, face = z1 - INSET;
-  const fixed = batch(body, low);
-  for (const s of [-1, 1]) fixed.box(foil, SIDE, height - TOP, z1 - z0, s * (width - SIDE) / 2, (height - TOP) / 2, (z0 + z1) / 2, edge);
-  fixed.box(foil, width, TOP, depth, 0, height - TOP / 2, 0, edge);
-  fixed.box(foil, inner, PLINTH, SIDE, 0, PLINTH / 2, face - SIDE / 2);
-  fixed.box(foil, inner, 4e-3, face - z0, 0, PLINTH - 2e-3, (face + z0) / 2);
-  fixed.box(liner, inner, height - TOP - PLINTH, 3e-3, 0, (height - TOP + PLINTH) / 2, z0 + 0.0115);
+  const thickness = overlay ? 0.018 : 0.015;
+  const z0 = -depth / 2, z1 = depth / 2 - thickness, inner = width - 2 * SIDE, face = z1 - 4e-3;
+  const fixed = batch(body, low), floor = legs || slot ? plinth : 0;
+  for (const s of [-1, 1]) fixed.box(foil, SIDE, height - top - floor, z1 - z0, s * (width - SIDE) / 2, (height - top + floor) / 2, (z0 + z1) / 2, edge);
+  fixed.box(foil, width, top, overlay ? depth - thickness : depth, 0, height - top / 2, overlay ? -thickness / 2 : 0, edge);
+  if (legs) {
+    const post = (x, z, radius, material) => {
+      const leg = new T2.CylinderGeometry(radius, radius * 0.7, plinth, low ? 8 : 20);
+      fixed.add(material, grainUv(leg, "y", x > 0 ? 2 : 1).translate(x, plinth / 2, z));
+    };
+    for (const s of [-1, 1]) for (const t of [-1, 1]) post(s * (width / 2 - 0.045), t * (depth / 2 - 0.045), 0.02, oak);
+    for (let i = 1; i < counts.at(-1); i++) post(width * (i / counts.at(-1) - 0.5), 0, 0.014, foil);
+  } else if (slot) fixed.box(dark, width - 0.04, plinth, depth - 0.06, 0, plinth / 2, -0.02, edge);
+  else fixed.box(foil, inner, plinth, SIDE, 0, plinth / 2, face - SIDE / 2);
+  if (floor) fixed.box(foil, inner, SIDE, z1 - z0, 0, plinth + SIDE / 2, (z0 + z1) / 2);
+  else fixed.box(foil, inner, 4e-3, face - z0, 0, plinth - 2e-3, (face + z0) / 2);
+  fixed.box(liner, inner, height - top - plinth - (floor ? SIDE : 0), 3e-3, 0, (height - top + plinth + (floor ? SIDE : 0)) / 2, z0 + 0.0115);
   const list = [];
-  let y = height - TOP;
-  fronts.forEach((h, i) => {
-    fixed.box(foil, inner, GAP + 4e-3, SIDE, 0, y - GAP / 2 - 2e-3, face - SIDE / 2);
-    y -= GAP + h;
-    const node = new T2.Group();
-    node.name = "Drawer" + (i + 1);
-    root.add(node);
-    const parts = batch(node, low), out = inner, w = out - 2 * WALL, length = Math.min(depth - 0.05, 0.5), back = z1 - length;
-    const base = y + 0.012, tall = Math.min(0.18, h - 0.046);
-    parts.add(foil, panel(width - 2e-3, h, y, z1));
-    for (const s of [-1, 1]) parts.box(liner, WALL - 1e-3, tall, length, s * (out / 2 - WALL / 2 - 5e-4), base + tall / 2, z1 - length / 2);
-    for (const z of [back + WALL / 2, z1 - WALL / 2]) parts.box(liner, w, tall, WALL, 0, base + tall / 2, z);
-    parts.box(liner, w, 3e-3, length - 2 * WALL, 0, base + 85e-4, z1 - length / 2);
-    parts.join();
-    const travel = length * 0.72;
-    const space = { x: [-w / 2, w / 2], y: [base + 0.01, base + tall], z: [back + WALL, z1 - WALL] };
-    node.userData = { travel, space };
-    list.push({ node, travel, space, front: { y: [y, y + h], z: z1 + FRONT } });
+  let y = height - (overlay ? 0 : top);
+  fronts.forEach((h, row) => {
+    const n = counts[row], span = width / n;
+    if (!overlay && !slot) fixed.box(foil, inner, gap + 4e-3, SIDE, 0, y - gap / 2 - 2e-3, face - SIDE / 2);
+    const cap = overlay || slot ? Math.min(y, height - top) : y - gap - 4e-3;
+    y -= gap + h;
+    const foot = Math.max(y, plinth + (floor ? SIDE : 0));
+    for (let i = 1; i < n; i++) fixed.box(foil, 2 * SIDE, cap - foot, z1 - z0 - 0.013, i * span - width / 2, (foot + cap) / 2, (z1 + z0 + 0.013) / 2);
+    for (let col = 0; col < n; col++) {
+      const x = (col + 0.5) * span - width / 2, bottom = y + (overlay || slot ? gap / 2 : 0);
+      const node = new T2.Group();
+      node.name = "Drawer" + (list.length + 1);
+      root.add(node);
+      const parts = batch(node, low), out = span - 2 * SIDE, w = out - 2 * WALL;
+      const length = Math.min(depth - (slot ? 0.1 : overlay ? 0.07 : 0.05), 0.5), back = z1 - length;
+      const base = bottom + (floor ? 0.02 : 0.012), tall = Math.min(overlay ? 0.26 : 0.18, h - 0.046);
+      const fw = span - (overlay || slot ? gap : 2e-3);
+      const g = slot ? pocket(parts, finishFront, dark, fw, h, thickness, x, bottom, z1, low) : overlay ? parts.box(finishFront, fw, h, thickness, x, bottom + h / 2, z1 + thickness / 2, 3e-3) : parts.add(finishFront, panel(fw, h, thickness, x, bottom, z1));
+      if (finishFront === oak) grainUv(g, "x", list.length + 1);
+      for (const s of [-1, 1]) parts.box(liner, WALL - 1e-3, tall, length, x + s * (out / 2 - WALL / 2 - 5e-4), base + tall / 2, z1 - length / 2);
+      for (const z of [back + WALL / 2, z1 - WALL / 2]) parts.box(liner, w, tall, WALL, x, base + tall / 2, z);
+      parts.box(liner, w, 3e-3, length - 2 * WALL, x, base + 85e-4, z1 - length / 2);
+      parts.join();
+      const travel = length * (slot ? 0.3 / 0.37 : overlay ? 0.75 : 0.72);
+      const space = { x: [x - w / 2, x + w / 2], y: [base + 0.01, base + tall], z: [back + WALL, z1 - WALL] };
+      node.userData = { travel, space };
+      list.push({ node, travel, space, front: { x: [x - fw / 2, x + fw / 2], y: [bottom, bottom + h], z: depth / 2 } });
+    }
   });
   fixed.join();
-  function slide(index, amount) {
-    if (!list[index] || !inside(amount, 0, 1)) throw RangeError("Check drawer");
-    list[index].node.position.z = amount * list[index].travel;
-  }
+  if (contents === "games" || contents === "both") load(list.at(-counts.at(-1)), "games", low);
+  if (contents === "throws" || contents === "both") load(list.at(contents === "both" && counts.at(-1) === 1 ? -2 : -1), "throws", low);
+  const slide = (index, amount) => slideDrawer(root, index, amount);
   slide(0, open);
-  return {
-    root,
-    drawers: list,
-    slide,
-    top: { y: height, x: [-width / 2, width / 2], z: [z0, depth / 2] },
-    footprint: { x0: -width / 2, x1: width / 2, z0, z1: depth / 2 }
-  };
+  const surface = { y: height, x: [-width / 2, width / 2], z: [z0, overlay ? z1 : depth / 2] };
+  const footprint = { x0: -width / 2, x1: width / 2, z0, z1: depth / 2 };
+  root.userData = { top: surface, footprint };
+  return { root, drawers: list, slide, top: surface, footprint };
 }
 export {
   chest,
   chestColours,
-  chestFronts
+  chestFronts,
+  slideDrawer
 };

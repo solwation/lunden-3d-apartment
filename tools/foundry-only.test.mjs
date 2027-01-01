@@ -24,7 +24,7 @@ const USERS = {
   'src/contents.js': 'the hall wardrobe\'s coats: cuts, colours, sizes and places',
   'src/cups.js': 'the home\'s cups: colours, coffee and places',
   'src/curtains.js': 'Livia\'s lace curtains: cloth, colour, rail, drawing and daylight',
-  'src/furniture.js': 'the home\'s sofa, armchair and bedside chest: options, place and what lies in the drawers',
+  'src/furniture.js': 'the home\'s sofa, armchair, bedside chest, bookcase, desk and desk chair: options, place and what lies in the drawers',
   'src/lights.js': 'the spotlight bar\'s and the lampshade\'s place, colours, aim and light',
   'src/loftmodel.js': 'the loft bed\'s options, bedding state and place',
   'src/piececonfig.js': 'Swedish names for Foundry\'s own options',

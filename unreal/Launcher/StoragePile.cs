@@ -10,7 +10,8 @@ namespace Lunden.Launcher;
 internal sealed record StoragePile(double[] Tilt, double Sink, StoragePile.Cage Room, StoragePile.Box[] Pieces)
 {
     internal sealed record Cage(double X0, double X1, double Z0, double Z1, double Floor, double Top);
-    internal sealed record Box(string Id, double[] Size, double[] Centre, bool Rolled = false);
+    internal sealed record Box(string Id, double[] Size, double[] Centre, bool Rolled = false, Home? Stored = null);
+    internal sealed record Home(double[] Position, double[] Quaternion);
     internal readonly record struct Turn(double X, double Y, double Z, double W)
     {
         internal static Turn About(double x, double y, double z, double angle) =>
@@ -49,6 +50,15 @@ internal sealed record StoragePile(double[] Tilt, double Sink, StoragePile.Cage 
         var stored = pieces.Where(piece => piece.Stored).ToDictionary(piece => piece.Id, piece => piece.Revision);
         return Pieces.Select((box, place) => (box, place)).Where(row => stored.ContainsKey(row.box.Id))
             .OrderBy(row => stored[row.box.Id]).ThenByDescending(row => row.place).Select(row => row.box).ToArray();
+    }
+
+    /// <summary>The layout's pieces and, without an entry of their own, those that lie in Förrådet from the start (#3543; `stored` in
+    /// src/config.js FURNITURE). Revision 1: the game applies only what is newer than 0, and any write of theirs is newer.</summary>
+    internal FurniturePose[] WithFirstStored(FurniturePose[] pieces)
+    {
+        var known = pieces.Select(piece => piece.Id).ToHashSet(StringComparer.Ordinal);
+        return [.. pieces, .. Pieces.Where(box => box.Stored != null && !known.Contains(box.Id))
+            .Select(box => new FurniturePose(box.Id, 1, box.Stored!.Position, box.Stored.Quaternion, true))];
     }
 
     internal Lie[] Heap(IEnumerable<Box> items)
