@@ -197,7 +197,7 @@
     "furn_skansnaschair_l0_x402_z179",
     "furn_skansnastable_l0_x350_z141",
     "furn_slattable_l0_x420_z1425",
-    "furn_smastad_l1_x61_z810",
+    "furn_smastad_l1_x61_z809",
     "furn_sofa_l0_x410_z1126",
     "furn_stringshelf_l0_x232_z106",
     "furn_symfonisk_l0_x448_z33",
@@ -237,20 +237,20 @@
     "furn_zzplant_l0_x35_z1140",
     "int_kaffebryggaren_l0_x545_z140",
     "int_nyckelskapet_l0_x194_z51",
-    "mesh_cabinet-stock-173-10_l1_x227_z963_y401",
-    "mesh_cabinet-stock-173-1_l1_x253_z941_y455",
-    "mesh_cabinet-stock-173-2_l1_x230_z935_y397",
-    "mesh_cabinet-stock-173-3_l1_x228_z963_y399",
-    "mesh_cabinet-stock-173-4_l1_x221_z943_y463",
-    "mesh_cabinet-stock-173-6_l1_x242_z941_y428",
-    "mesh_cabinet-stock-173-7_l1_x252_z940_y432",
-    "mesh_cabinet-stock-173-8_l1_x240_z949_y423",
-    "mesh_cabinet-stock-173-9_l1_x240_z959_y445",
-    "mesh_cabinet-stock-174-1_l1_x222_z910_y360",
-    "mesh_cabinet-stock-174-2_l1_x242_z910_y360",
-    "mesh_cabinet-stock-174-3_l1_x240_z910_y360",
-    "mesh_cabinet-stock-174-4_l1_x225_z910_y360",
-    "mesh_cabinet-stock-174-5_l1_x224_z910_y360",
+    "mesh_cabinet-stock-177-10_l1_x227_z963_y401",
+    "mesh_cabinet-stock-177-1_l1_x253_z941_y455",
+    "mesh_cabinet-stock-177-2_l1_x230_z935_y397",
+    "mesh_cabinet-stock-177-3_l1_x228_z963_y399",
+    "mesh_cabinet-stock-177-4_l1_x221_z943_y463",
+    "mesh_cabinet-stock-177-6_l1_x242_z941_y428",
+    "mesh_cabinet-stock-177-7_l1_x252_z940_y432",
+    "mesh_cabinet-stock-177-8_l1_x240_z949_y423",
+    "mesh_cabinet-stock-177-9_l1_x240_z959_y445",
+    "mesh_cabinet-stock-178-1_l1_x222_z910_y360",
+    "mesh_cabinet-stock-178-2_l1_x242_z910_y360",
+    "mesh_cabinet-stock-178-3_l1_x240_z910_y360",
+    "mesh_cabinet-stock-178-4_l1_x225_z910_y360",
+    "mesh_cabinet-stock-178-5_l1_x224_z910_y360",
     "mesh_cabinet-stock-87-1_l0_x40_z1085_y50",
     "mesh_cabinet-stock-88-1_l0_x39_z1025_y53",
     "mesh_cabinet-stock-91-1_l0_x36_z1085_y174",
@@ -621,12 +621,12 @@
       "center": [
         0,
         0,
-        22.5
+        37
       ],
       "half": [
-        80,
+        90,
         21,
-        22.5
+        37
       ],
       "yaw": 0
     },
@@ -981,7 +981,7 @@
       "yaw": 0
     },
     {
-      "root": "furn_smastad_l1_x61_z810",
+      "root": "furn_smastad_l1_x61_z809",
       "center": [
         0,
         0,
@@ -989,7 +989,7 @@
       ],
       "half": [
         40,
-        28.5,
+        23.5,
         100
       ],
       "yaw": 0
@@ -1304,6 +1304,7 @@
     }
   ],
   "topMask": [
+    true,
     true,
     true,
     true,

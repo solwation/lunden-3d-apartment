@@ -106,6 +106,7 @@ test('the look code is stored with the row and returned; an invalid one is ignor
 test('#3477: the same name from two ids is one row with both scores; both stay stored; GET never returns a private id', async () => {
   const env = { LUNDEN: kv() };
   await post(env, { id: 'device-one-1', name: 'Sam', score: 30, avatar: LOOK });
+  await new Promise((r) => setTimeout(r, 3)); // the latest write gives the row its name and look: never in the same millisecond
   await post(env, { id: 'device-two-2', name: ' sAM ', score: 20, avatar: LOOK2 });
   const res = await call(env, '/scores', 'GET'), text = await res.clone().text(), top = await res.json();
   assert.deepEqual(top.map((r) => [r.name, r.score, r.avatar]), [['sAM', 50, LOOK2]]);

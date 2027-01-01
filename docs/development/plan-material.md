@@ -230,8 +230,9 @@ material/              screenshots of our choices in Peab's option portal (local
   of the sofa: coffee table ILVA Woodstock, oiled oak veneer top, 120 × 60 × 47 cm (#410, `COFFEE_TABLE`: a soft rounded top, splayed tapered legs, a shelf of round dowels).
   Under both: a 300 × 200 cm rug (#55, no collision) in Sarah's pattern (#171, `archRugTexture`: dark olive with
   off-white stripes bending in U arches, square fields per `fields` in its FURNITURE item).
-  Opposite the sofa (the wall with the stair behind it): IKEA BYÅS TV bench 160 × 42 × 45, high-gloss
-  white (#67; a drawer at each end, an open shelf between, #212), east of the living-room door, with the TV on it (#68: Philips 55", E toggles; an animated
+  Opposite the sofa (the wall with the stair behind it): an IKEA BESTÅ TV bench 180 × 42 × 74, white with oak fronts
+  (Hedeviken) and oak legs (Stubbarp), art. 694.218.52 (#3493, Sarah; `TV_BENCH`, builder `byas`: the type keeps the name of the
+  BYÅS bench it replaced, #67, because saved layouts use it; three low drawers above three high, which is a *guess*), east of the living-room door, with the TV on it (#68: Philips 55", E toggles; an animated
   canvas picture ~12 fps + an additive Ambilight glow; furniture E targets are `world.furnitureTargets`).
   In the NE corner right of the TV (seen from the sofa) stands "långlampan" (#270, `LANGLAMPA`, builder `tubelamp`,
   docs/langlampan.jpg): a round foot, a ~20 cm stem, a tall linen tube with a spiral wire and bulbs inside; a small lamp
@@ -308,12 +309,10 @@ material/              screenshots of our choices in Peab's option portal (local
   open floor; the holder and the posters follow it) (`HEMNES_DAYBED`, #280: beadboard back and ends, an arched apron, a quilted top mattress, the pull-out's below,
   round knobs; a charcoal bedspread with lilac bolts, black / holographic / graphic / faux-fur cushions), its three drawers
   open (basketball shoes | hair things | shoes), her basketball in a wall holder over it (`src/basket.js`), invented K-pop
-  posters round it and on the north wall (`KPOP_POSTERS`, one canvas atlas, builder `kposters`; no real idols or logos), a white IKEA SMÅSTAD /
-  PLATSA wardrobe 80 × 57 × 181 in the NW corner of the north wall (`SMASTAD`, builder `smastad`, #305, #311,
-  docs/smastad-platsa-garderob.jpg; it replaced the MULIG rack of #281): white French doors (E, Openables), the left hinged
-  on the left and opening to the left (max 85°: its knob stays off the west wall), the right to the right; her clothes on
-  the rail, sweaters and a cap on the top shelf, sneakers, socks and a tote bag on the low shelf / in wire baskets (each
-  door's half drawn only while that door is open); no poster is covered by it or its open doors (opentest checks); a vanity on the east wall by the window (#282, `VANITY`, builders `vanity` / `vanitystool`):
+  posters round it and on the north wall (`KPOP_POSTERS`, one canvas atlas, builder `kposters`; no real idols or logos), an anthracite IKEA
+  NORDLI chest of 7 drawers 80 × 47 × 122, art. 892.480.45, in the NW corner of the north wall (#3504, Sarah; `TILLY_CHEST`, builder
+  `smastad`: the type keeps the name of the SMÅSTAD wardrobe it replaced, #305, docs/smastad-platsa-garderob.jpg, because saved layouts use
+  it; four small drawers above three wide, which is a *guess*), her clothes in the drawers; it covers no poster (opentest checks); a vanity on the east wall by the window (#282, `VANITY`, builders `vanity` / `vanitystool`):
   an IKEA ALEX 100 × 48 with a drawer column (make-up, hair things, clothes), make-up on the top, a Hollywood mirror with
   14 globe bulbs (a lamp of its own, `sminkspegelns lampor`, at dusk like #234; a Reflector) and a lilac stool (a seat
   with an invisible pick box over it); on its free end a rose-gold laptop (#283, `src/laptop.js`, `LAPTOP`) playing an

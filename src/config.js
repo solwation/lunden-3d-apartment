@@ -6109,7 +6109,9 @@ export const VISIT_LIGHTS = {
 // Sizes of the things from their real counterparts (a DVD case 135 × 190 × 14 mm, a blu-ray 128 × 148 × 12, a
 // game case 135 × 170 × 14, the console the size of a PS5 slim lying down); the rest is a look, not measured.
 export const CONTENTS = {
-  byas: {
+  media: { // the TV bench's drawers; `boxes` [height, colour, lid] board games, `throws` folded from below (#3493)
+    boxes: [[0.065, 0x1e5631, 0xf4f1e8], [0.05, 0xb8342f, 0xf7dc6f], [0.045, 0x2f5d8a, 0xf4f1e8], [0.07, 0x7a4c9a, 0xf7dc6f], [0.05, 0xe0b23a, 0x2d2d2d]],
+    throws: [0x8a8f94, 0xd8cfbf, 0x4b5a50, 0xefe9dd],
     film: { len: 0.19, h: 0.135, t: 0.014 }, bluray: { len: 0.148, h: 0.128, t: 0.012 }, game: { len: 0.17, h: 0.135, t: 0.014 },
     filmColours: [0x2f5d8a, 0xb8342f, 0xe0b23a, 0x2d2d2d, 0x4c8a4a, 0x7a4c9a, 0xf2f2ee, 0x1c1c1c, 0xd35400, 0x16a085],
     console: { w: 0.36, h: 0.085, d: 0.22 }, router: { w: 0.2, h: 0.04, d: 0.13, aerial: 0.1 },
@@ -6991,17 +6993,17 @@ export const HEMNES_DAYBED = {
 };
 // Low furniture you can jump up on and stand on (#693, #699): piece type → its standing surface's top over the piece's floor
 // (m), the same numbers as the models' seats / mattresses (LANDSKRONA.seatHeight 0.44 + cushion, OTTOMAN.h, the IDANÄS
-// mattress top + 3 cm of duvet, the HEMNES top mattress + 3 cm of spread, the BYÅS top; the courtyard benches' seat top is
+// mattress top + 3 cm of duvet, the HEMNES top mattress + 3 cm of spread, the TV bench's top; the courtyard benches' seat top is
 // courtyard.js SEAT_Y). Only what the plain jump (PLAYER.jump, ~0.7 m + PLAYER.hurdle 0.22) reaches; everything taller keeps
 // its plain wall. Only the footprint rectangles of a piece that are not flagged `solid` count as standable: the builders
 // (furniture.js `seatRects`, bed, daybed) mark backrests, arms, headboards and bed ends `solid` (a plain wall as before).
 // Left out on purpose: the MYDAL bunks (the lower mattress top 0.32 m sits under the top bunk's 1.1 m base: no head room),
-// tables (0.75 m), shelves. The TV on the BYÅS bench has no footprint of its own, so it never blocks the bench top.
+// tables (0.75 m), shelves. The TV on the TV bench has no footprint of its own, so it never blocks the bench top.
 export const STAND_ON = {
   sofa: 0.45, armchair: 0.45, ottoman: 0.45,
   bed: IDANAS.frameH - 0.1 + IDANAS.mattressH + 0.03,       // 0.64 m (*guess*: the frame / mattress heights are guesses)
   daybed: HEMNES_DAYBED.mattress[1] + 0.03,                  // 0.59 m
-  byas: 0.45,                                               // the TV bench's top (item.h)
+  byas: 0.74,                                               // the TV bench's top (item.h)
   // #701, #702: the patio's lounge (the Verona seat cushions' top, PATIO.verona base + seatT; the backs and arms are `solid`)
   // and its slatted table (PATIO.slatTable.h), the living room's coffee table (its item.h 0.47, FURNITURE). Left out on
   // purpose (#701, #702): kerbs (≤ 15 cm, 10 cm proud: under PLAYER.stepUp, walked up on as they are), the bollards (Ø 14 cm
@@ -7014,33 +7016,21 @@ export const STAND_ON = {
   coffeetable: 0.47,                                        // ILVA Woodstock (#410): item.h of the one coffee table
 };
 
-// Tilly's wardrobe (#305, #311, docs/smastad-platsa-garderob.jpg): IKEA SMÅSTAD / PLATSA, the two-door 80 × 57 × 181 cm
-// (*guess*, the series also comes 120 wide: its 60 cm doors would reach too far into the room), white carcass and — the
-// user's wish — white doors (not the photo's blue), in the NW corner of the north wall (its west side against the west
-// wall). French doors (#311): the left one (seen from the front) hinged on the left edge, opening to the left, the right
-// one on the right edge, opening to the right, a knob on each by the middle joint. `max` = [left, right] degrees: the
-// left stops at 85° so its knob stays clear of the west wall (the door lies almost along it). Inside, as in the photo, a
-// shelf near the top, the clothes rail under it, a long hanging space, a shelf low down and a wire basket per door at the
-// bottom (heights are guesses from the photo); each door's half has its own contents, drawn only while that door is
-// open. Her clothes (from the MULIG rack it replaced, #281) on hangers (stuff.js `garment`, `size`: their sleeves must
-// stay inside the 55 cm carcass): an oversized black hoodie, an olive bomber, a plaid-red skirt, cargo pants, a black
-// band tee, a denim jacket, a lilac shirt, a neon green tee; folded sweaters and a cap on the top shelf, sneakers on the
-// low shelf and in a basket with the tote bag, socks in the other basket (our picks).
-export const SMASTAD = {
-  W: 0.8, D: 0.57, H: 1.81, t: 0.018, door: 0.018, plinth: 0.06, topShelf: 1.55, rail: 1.49, lowShelf: 0.44,
-  baskets: [[0.08, 0.15], [0.255, 0.15]], max: [85, 95], color: 0xf4f4f1, wire: 0xd9dadb, size: 0.75,
-  clothes: [['jacket', 0x18181b], ['jacket', 0x4b5440], ['skirt', 0x7a2633], ['trousers', 0x6b6b4e],
-    ['tee', 0x111111], ['jacket', 0x4a6fa5], ['shirt', 0xb79cff], ['tee', 0xa3e635]],
-  sweaters: [0x2a2a30, 0xb79cff, 0xe9e4da, 0x6f7f96], cap: 0x18181b,
-  shoes: [0xf2f0ec, 0x18181b, 0xb79cff], socks: [0xf2f0ec, 0x18181b, 0xb79cff, 0xa3e635], tote: { size: [0.28, 0.32, 0.08], color: 0xe6dcc4 },
+// Tilly's chest (#3504, Sarah): IKEA NORDLI chest of 7 drawers, anthracite, art. 892.480.45, 80 × 47 × 122 cm with a 9 cm plinth and
+// drawers 37 cm deep (ikea.com); it replaced the white SMÅSTAD wardrobe (#305, #311, docs/smastad-platsa-garderob.jpg). `rows`, top
+// row first, = what lies in each drawer (stuff.js `drawerFill`): five rows with the four small drawers in the two at the top, the exact
+// colours and the grip grooves are *guesses*.
+export const TILLY_CHEST = {
+  plinth: 0.09, top: 0.02, depth: 0.37, color: 0x3c3e42, groove: 0x17181a,
+  rows: [['socks', 'underwear'], ['hair', 'socks'], ['tees'], ['jeans'], ['pyjamas']],
 };
 
 // Tilly's K-pop posters (#280, the user): invented groups only — no real idols' names, faces, photos or logos. Each is
 // drawn on one canvas atlas (src/furniture.js `kposterTexture`), taped to the wall (A2 42 × 59.4, A3 29.7 × 42 cm).
 // `wall`: 'west' (face x 0.202) or 'north' (face z 7.804) of Sovrum 4; `at` = z (west) or x (north) of the centre,
 // `y` = centre height over the floor. Over the daybed around the basketball holder (DAYBED_Z, y 1.5), north of it and on the
-// north wall east of the wardrobe (#311); not on the east wall (the vanity, #282) or the window wall. None may be covered
-// by the wardrobe or swept by its open doors (#311, the user: move posters, never cover them; opentest checks it).
+// north wall east of her chest (the wardrobe until #3504); not on the east wall (the vanity, #282) or the window wall. None may be covered
+// by it (#311, the user: move posters, never cover them; opentest checks it).
 export const KPOP_POSTERS = [
   { art: 'nova', size: 'A2', wall: 'west', at: DAYBED_Z - 0.73, y: 1.58 }, // round the holder over the daybed (#312)
   { art: 'moon', size: 'A2', wall: 'west', at: DAYBED_Z + 0.73, y: 1.58 },
@@ -7223,6 +7213,15 @@ export const XMAS_TREE = {
   ahead: 0.85, anchorY: 1.2, // just outside the twigs (0.55 lay among them and burnt a green spot, #3444)
 };
 
+// The living room's TV bench (#3493, Sarah): IKEA BESTÅ storage combination with drawers, white, fronts Hedeviken and legs Stubbarp in
+// oak veneer, art. 694.218.52, 180 × 42 × 74 cm (ikea.com). `frames` of 60 cm, `leg` 10 cm under a 64 cm frame; each frame has a 26
+// and a 38 cm front (`fronts`, m; BESTÅ's two front heights that fill 64 cm). Which of them is on top, the leg's shape and place and the
+// colours are *guesses*; no handles (IKEA sells knobs separately). `front` = their thickness, `gap` between them, `board` the white board's.
+export const TV_BENCH = {
+  frames: 3, board: 0.016, front: 0.018, gap: 0.004, fronts: [0.26, 0.38],
+  leg: { h: 0.1, r: 0.02, inset: 0.045 }, white: 0xf2f2ef, oak: 0xc8a273,
+};
+
 export const FURNITURE = [
   // Vardagsrum: sofa with its back to the window (south wall, clear of curtains #459), chaise in the SE corner
   { type: 'sofa', level: 0, x: 5.5 - 2.82 / 2, z: 12.06 - 0.89 / 2, rot: 0, chaise: 'right' }, // sitter's right = east
@@ -7255,7 +7254,7 @@ export const FURNITURE = [
     wash: { w: 0.5, h: 1.0, opacity: 0.35 }, inside: 0.5,
     light: { intensity: 0.8, range: 3 } }, // its pool light when the spots are on (#234; a look)
   // Secretary "Bang" (IKEA, c. 1960, #118, docs/sekretar-bang-*.png; Bukowskis: teak veneer, L 70, D 30, H 106.5 cm) on
-  // the east wall between the TV bench (z < 8.22) and the chaise (z > 10.55), opposite the BYÅS end. Leg height, the
+  // the east wall between the TV bench (z < 8.22) and the chaise (z > 10.55), opposite the TV bench's end. Leg height, the
   // drawer, the flap's slope, the shelf and the right drawer column's width are *guesses* from the photos.
   { type: 'secretary', level: 0, x: 5.5, z: 9.35, rot: 90, w: 0.7, d: 0.3, h: 1.065, legH: 0.55, drawerH: 0.12, slope: 13,
     shelf: 0.15, rightW: 0.24, teak: 0xb06a32, teakInside: 0xc07a3e,
@@ -7343,10 +7342,10 @@ export const FURNITURE = [
   { type: 'coatrack', level: 0, x: 0.2 + 0.14, z: 1.315, rot: -90, w: 0.86 },
   { type: 'shoerack', level: 0, x: 0.2 + 0.16, z: 1.315, rot: -90, w: 0.86 },
   { type: 'coffeetable', level: 0, x: 3.64, z: 11.26 - 0.4 - 0.3, w: 1.2, d: 0.6, h: 0.47 },
-  // IKEA BYÅS TV bench, high-gloss white, 160 × 42 × 45 cm (ikea.com, #67): against the wall opposite the
+  // IKEA BESTÅ TV bench (#3493, TV_BENCH), 180 × 42 × 74 cm: against the wall opposite the
   // sofa (the stair is behind it), east of the living-room door's architrave, near the sofa's centre line
-  { type: 'byas', level: 0, x: 4.25, z: 7.8 + 0.21, rot: 180, w: 1.6, d: 0.42, h: 0.45 },
-  // Långlampan (#270, LANGLAMPA): in the corner right of the TV seen from the sofa, between the BYÅS's east end (x 5.05)
+  { type: 'byas', level: 0, x: 4.25, z: 7.8 + 0.21, rot: 180, w: 1.8, d: 0.42, h: 0.74 },
+  // Långlampan (#270, LANGLAMPA): in the corner right of the TV seen from the sofa, between the TV bench's east end (x 5.15)
   // and the secretary (z > 9.0); `corner` = the inner faces of the east and north walls there (data/plan.json)
   { type: 'tubelamp', level: 0, x: 5.551 - 0.16, z: 7.804 + 0.16, corner: [5.551, 7.804] },
   // JYSK DANI (#411, DANI): upstairs hall, on the floor in front of the stair railing (#423, the user: not by Sovrum 1's
@@ -7357,12 +7356,12 @@ export const FURNITURE = [
   // Philips 55" The One PUS8897 on the bench (#68): panel ~123 × 71 cm, thin black bezel, one central
   // anthracite pedestal; depth, stand size and the ~78 cm total height are guesses. E switches it on: a
   // slowly moving colourful demo picture (canvas, ~12 fps) and an Ambilight glow on the wall behind.
-  { type: 'tv', mediaId: 'lounge', level: 0, x: 4.25, z: 7.8 + 0.2, y: 0.45, rot: 180, w: 1.23, h: 0.715, fps: 12 },
+  { type: 'tv', mediaId: 'lounge', level: 0, x: 4.25, z: 7.8 + 0.2, y: 0.74, rot: 180, w: 1.23, h: 0.715, fps: 12 },
   // The gold and purple painting (#1094, docs/tavla-guld-lila-40x30.jpg): acrylic and gold leaf on an unframed stretched
   // canvas, 40 × 30 cm landscape (the user); the stretcher depth ~2 cm is a *guess*. On the north wall (inner face z 7.804)
   // right of the TV seen from the sofa, centred in the gap between the TV's east edge (4.25 + 1.23 / 2 = 4.865) and the
   // Långlampa's shade (5.551 − 0.16 − LANGLAMPA.r = 5.266) → x 5.066; centre 1.30 m up (*guess*: near the screen's top
-  // edge at 1.24). textures/tavla-guld-lila-vardagsrum.jpg = the photo's canvas straightened (800 × 600 px); `edge` = its
+  // edge at 1.24 then, 1.53 since #3493). textures/tavla-guld-lila-vardagsrum.jpg = the photo's canvas straightened (800 × 600 px); `edge` = its
   // painted edges, purple above, ochre below (the texture's mean top/bottom rows).
   { type: 'pictures', level: 0, x: (4.25 + 1.23 / 2 + 5.551 - 0.16 - 0.125) / 2, z: 7.804, y: 1.3, rot: 180, w: 0.4, h: 0.3,
     gap: 0, frame: 0, depth: 0.02, rough: 0.6, edge: [0x544859, 0x785f3b], cols: 1, rows: 1,
@@ -7586,9 +7585,9 @@ export const FURNITURE = [
   { type: 'vanitystool', level: 1, x: 2.632 - VANITY.d - 0.2, z: 11.55, rot: -90 },
   { type: 'tillydesk', mediaId: 'pc-olof', level: 1, ...TILLY_DESK.at }, // Olof's own setup; a shared computer (#1566); the Berdi secretary since #2224
   { type: 'batmanchair', level: 1, ...TILLY_DESK.chairAt },
-  // her wardrobe (#305, #311, SMASTAD): back to the north wall in the NW corner, its west side 4 mm off the west wall
-  // (face x 0.202); it faces the room (south)
-  { type: 'smastad', level: 1, x: 0.202 + 0.004 + SMASTAD.W / 2, z: 7.804 + 0.004 + SMASTAD.D / 2, rot: 180 },
+  // her chest (#3504, TILLY_CHEST): by the north wall in the NW corner, its west side 4 mm off the west wall (face x 0.202); it faces
+  // the room (south). The middle stays where the 57 cm deep wardrobe's was (5 cm more behind it): saved layouts name the piece by it
+  { type: 'smastad', level: 1, x: 0.202 + 0.004 + 0.8 / 2, z: 7.804 + 0.004 + 0.57 / 2, rot: 180, w: 0.8, d: 0.47, h: 1.22 },
   // her K-pop posters (#280, KPOP_POSTERS): world coordinates, so the item sits at the origin unturned (rot 180 = yaw 0)
   { type: 'kposters', level: 1, x: 0, z: 0, rot: 180 },
   // Tilly's laptop (#283, LAPTOP) on the vanity's free end (vanity-local x 0.29), turned 15° towards the stool

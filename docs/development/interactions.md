@@ -794,7 +794,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        furniture, including layouts saved before #475.
                        Whole-layout reset also asks for confirmation, writes every registered home pose atomically, and rejects a changed global revision (#481).
                        tools/rearrangeresettest.html covers both confirmations, cancellation, followers and all-room reset.
-                       Physical bounds ignore Ambilight; the TV targets support surfaces and follows BYÅS in the same saved batch, repairing legacy sunk TV poses on load (#478, tools/rearrangetvtest.html). Browser tests: tools/rearrangetest.html, tools/rearrangefollowtest.html;
+                       Physical bounds ignore Ambilight; the TV targets support surfaces and follows the TV bench in the same saved batch, repairing legacy sunk TV poses on load (#478, tools/rearrangetvtest.html). Browser tests: tools/rearrangetest.html, tools/rearrangefollowtest.html;
                        Pendants (#1106, src/pendants.js): `piece.place` moves them along their own room's ceiling (aim at the
                        ceiling or the floor below; walls, other rooms and the stair opening refused), Höj/Sänk, the wheel or
                        PgUp/PgDn change the height within LIGHTING.pendantMove (lowest point ≥ 1.4 m, *guess*); the pose's y is the
@@ -1343,7 +1343,7 @@ Top-right segmented badge (#582, unified by #707): `#hud-top` holds only the pau
   path, so a walk just fails and a sprint clears it (3.2 m/s in the original #696 proof, now4.8 m/s outdoors); the suit's jump walks over it. The path is the
   body's radius on both sides + its 0.44 m depth). Space is always `preventDefault`ed in play (it never scrolls
   or presses a focused button) and the Space that stands you up from a seat is no jump.
-  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair, ottoman and the BYÅS TV bench at 0.45 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Tilly's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
+  #693, #699: landing on low things (`STAND_ON` in config.js: sofa, armchair and ottoman at 0.45 m, the TV bench 0.74 m, the IDANÄS bed 0.64 m (+ a rug's few cm), Tilly's daybed 0.59 m; the courtyard's benches 0.46 m; #701 the patio lounge's seat cushions 0.42 m and its slatted table 0.40 m, the courtyard's four raised beds 0.5 m; #702 the living room's coffee table 0.47 m): the plain
   jump reaches them, the suit's jump goes far above; tables (0.75 m), shelves, walls and fences are no platforms (a wall keeps its
   plain collision). Only a footprint rectangle without `solid: true` is standable (#699): the builders mark the sofa's / armchair's
   backrest strip and arms (`seatRects`), the bed's headboard and the daybed's back and ends `solid` (walls as before; the daybed is

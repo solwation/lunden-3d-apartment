@@ -132,17 +132,11 @@ export const TOWEL_MATERIAL_SURFACES = { ...Object.fromEntries(FURNITURE.flatMap
   const surfaces = it.type === 'towelhooks' ? (it.towels ?? TOWEL_HOOKS.towels).map(t => `towel-${t.seed}`) : it.type === 'ragrund' ? ['towel'] : [];
   return surfaces.length ? [[`${base}-${n}-0`, surfaces]] : [];
 })), [KITCHEN_TOWEL_MATERIAL.id]: [KITCHEN_TOWEL_MATERIAL.surface] };
-// #1030: existing stored cloth groups on the actual KLK and SMÅSTAD, not their fittings.
+// #1030: existing stored cloth groups on the actual KLK, not its fittings (SMÅSTAD's went with the wardrobe, #3504).
 export const CLOSET_TEXTILE_SPECS = {
   klk: [
     { id: 'hanging', name: 'Hängande plagg' }, { id: 'folded-side', name: 'Sidans tröjor' },
     { id: 'towels', name: 'Vikta handdukar' }, { id: 'folded-back', name: 'Bakre hyllans tröjor' },
-  ],
-  smastad: [
-    { id: 'hanging-left', name: 'Vänstra hängplaggen' }, { id: 'hanging-right', name: 'Högra hängplaggen' },
-    { id: 'folded-left', name: 'Vänstra tröjhögen' }, { id: 'folded-right', name: 'Högra tröjhögen' },
-    { id: 'cap', name: 'Kepsen' }, { id: 'socks-left', name: 'Vänstra strumporna' },
-    { id: 'socks-right', name: 'Högra strumporna' }, { id: 'tote', name: 'Vikta tygkassen' },
   ],
 };
 const closetSerials = new Map();

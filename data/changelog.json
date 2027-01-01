@@ -1,4 +1,5 @@
 [
+  {"id": 2555, "date": "2027-01-01", "text": "Vardagsrummet har fått en ny TV-bänk med sex lådor och Tillys rum en ny mörk byrå.", "issues": [3493, 3504]},
   {"id": 2554, "date": "2027-01-01", "group": "avatars", "text": "Reglagen för din figur har fått rutor där du kan skriva in siffror.", "issues": [3480]},
   {"id": 2553, "date": "2027-01-01", "group": "avatars", "text": "Åldern på din figur anger du nu i hela år.", "issues": [3479]},
   {"id": 2552, "date": "2027-01-01", "text": "Den blå randen längst ner i iPhone-appen ska vara borta, både stående och liggande.", "issues": [3506]},

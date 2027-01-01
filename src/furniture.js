@@ -27,7 +27,7 @@ import { restTarget } from './rest.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { leafShape, ROUND } from './sillplants.js';
 import { addCushions, addFoldedThrow, addDrapedThrow } from './cushions.js';
-import { CUSHIONS, DOUBLE_BED_LINEN, FURNITURE, LANDSKRONA as L, LEVELS, SKANSNAS, IDANAS, PILLOWS, BEDDING, PINGPING, MYDAL, BUNK_LINEN, OTTOMAN, SYMFONISK, SECRET, NYMANE_WALL, MALM_DECO, YUCCA, LANGLAMPA, VANITY, HEMNES_DAYBED, DAYBED_LINEN, KPOP_POSTERS, SMASTAD, PHOTO_FRAME, COFFEE_TABLE, DANI } from './config.js';
+import { TV_BENCH, CUSHIONS, DOUBLE_BED_LINEN, FURNITURE, LANDSKRONA as L, LEVELS, SKANSNAS, IDANAS, PILLOWS, BEDDING, PINGPING, MYDAL, BUNK_LINEN, OTTOMAN, SYMFONISK, SECRET, NYMANE_WALL, MALM_DECO, YUCCA, LANGLAMPA, VANITY, HEMNES_DAYBED, DAYBED_LINEN, KPOP_POSTERS, TILLY_CHEST, PHOTO_FRAME, COFFEE_TABLE, DANI } from './config.js';
 import { litMirrorMaterial, litEmissive, litReflect } from './mirror.js';
 import { addReflector } from './reflections.js';
 import { veronasofa, linkPatioTextiles, slattable, parasol, planter, dynbox } from './patio.js';
@@ -50,8 +50,8 @@ import { pingpingModel } from './pingping.js';
 import { buildWhiskyBottle, buildWineBottle } from './bottles.js';
 import { pineappleMirror } from './pineapple.js';
 import { pillow, duvet as duvetShape, tagBedding } from './bedding.js';
-import { drawerFill, personFor, Pack as StuffPack, garment, shoes, stack, rolls, rng } from './stuff.js';
-import { Pack, byasDrawer, byasMiddle, bestaContents, attachContents } from './contents.js';
+import { drawerFill, personFor, rng } from './stuff.js';
+import { Pack, mediaDrawer, mediaConsole, mediaRouter, gameBoxes, throws, bestaContents, attachContents } from './contents.js';
 
 // Loose furniture, built from rounded boxes. Every piece is modelled in a local frame
 // where the sitter faces +z, x is across, y up; config gives position + facing.
@@ -1529,86 +1529,22 @@ function kposters() {
   return g;
 }
 
-/** IKEA SMÅSTAD / PLATSA wardrobe (#305, #311, SMASTAD): a white carcass (back, sides, top, bottom on a recessed plinth),
- * a shelf near the top with the clothes rail under it, a shelf low down and two wire baskets per door below; two white
- * French doors (Openables, E): the left hinged on its left edge, opening to the left, the right on its right edge,
- * opening to the right, a small knob on each by the middle joint. Tilly's clothes on hangers, folded sweaters and a cap
- * on the top shelf, sneakers, socks and a tote bag low down — one vertex-coloured mesh (stuff.js) per door's half, drawn
- * only while that door is open. Local: the back at z −D/2, the doors' faces at z D/2, faces +z. */
+/** Tilly's chest: IKEA NORDLI with 7 drawers, anthracite (#3504, TILLY_CHEST): five equal rows on a plinth, the small drawers side by
+ * side. The type is still called `smastad`, the wardrobe it replaced: saved layouts (and the Unreal version) know the piece by
+ * that name. Faces +z. */
 function smastad(item) {
-  const g = new THREE.Group(), S = SMASTAD, { W, D, H, t } = S;
-  const white = new THREE.MeshStandardMaterial({ color: S.color, roughness: 0.5 });
-  const zb = -D / 2, zf = D / 2 - S.door, cd = zf - zb, zc = (zb + zf) / 2; // the carcass: back … front, its middle
-  const board = (sx, sy, sz, x, y, z) => g.add(rbox(sx, sy, sz, x, y, z, white, 0.002));
-  board(W, H, 0.006, 0, H / 2, zb + 0.003);                                              // the back
-  for (const s of [-1, 1]) board(t, H, cd, s * (W / 2 - t / 2), H / 2, zc);              // the sides
-  board(W - 2 * t, t, cd, 0, H - t / 2, zc);                                             // the top
-  board(W - 2 * t, t, cd, 0, S.plinth + t / 2, zc);                                      // the bottom
-  board(W - 2 * t, S.plinth, t, 0, S.plinth / 2, zf - 0.03);                             // the plinth, set back
-  board(W - 2 * t, t, cd - 0.01, 0, S.topShelf - t / 2, zc - 0.005);                     // the top shelf
-  board(W - 2 * t, t, cd - 0.01, 0, S.lowShelf - t / 2, zc - 0.005);                     // the low shelf
-  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, W - 2 * t, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9cbcd, roughness: 0.3, metalness: 0.7 }));
-  rail.position.set(0, S.rail, zc);
-  g.add(rail);
-  // the doors: s = −1 the left (hinge at x −W/2, the leaf towards +x, swings out to the left), +1 the right (mirrored);
-  // a small white knob near each free edge, by the middle joint
-  const dw = W / 2 - 0.003;
-  const doors = [-1, 1].map((s, i) => addDoor(g, s < 0 ? 'garderobens vänstra dörr' : 'garderobens högra dörr', {
-    x: s * W / 2, y: 0, z: D / 2, side: s, max: S.max[i], build: (p) => {
-      p.add(rbox(dw, H - 0.006, S.door, -s * dw / 2, H / 2, -S.door / 2, white, 0.004));
-      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.022, 14).rotateX(Math.PI / 2), white);
-      knob.position.set(-s * (dw - 0.045), 1.0, 0.011);
-      knob.castShadow = true;
-      p.add(knob);
-    } }));
-  // inside (in the piece's frame): each door's half gets its own pack
-  const [pl, pr] = [new StuffPack(), new StuffPack()], R = rng(305), iw = W - 2 * t;
-  const half = (x) => (x < 0 ? pl : pr);
-  S.clothes.forEach(([kind, hex], i) => {
-    const x = -iw / 2 + 0.04 + ((iw - 0.08) * (i + 0.5)) / S.clothes.length;
-    half(x).at(x, S.rail, zc, (((i * 37) % 5) - 2) * 0.012, (q) => garment(q, kind, hex, S.size));
-  });
-  // the top shelf: a stack of folded sweaters behind each door, a cap on the right
-  stack(pl, 3, 0.22, 0.055, 0.28, -0.2, S.topShelf, zc + 0.02, S.sweaters, R);
-  stack(pr, 2, 0.22, 0.06, 0.28, 0.08, S.topShelf, zc + 0.02, S.sweaters.slice(2).concat(S.sweaters), R);
-  pr.add(new THREE.SphereGeometry(0.085, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(0.29, S.topShelf + 0.12, zc - 0.06), S.cap);
-  pr.add(new THREE.CylinderGeometry(0.07, 0.07, 0.006, 12, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 0.9).translate(0.29, S.topShelf + 0.123, zc + 0.02), S.cap); // the peak
-  // the low shelf: a pair of sneakers behind each door, toes to the back
-  S.shoes.slice(0, 2).forEach((hex, i) => shoes(i ? pr : pl, 0.25, hex, (i ? 1 : -1) * iw / 4, S.lowShelf, zc + 0.03, 0.06 * (i ? -1 : 1)));
-  // the wire baskets, two behind each door: a rim, a grid of bottom wires, upright wires round the sides
-  const bw = iw / 2 - 0.03, bd = cd - 0.06, bz = zc - 0.01, wr = 0.0025;
-  for (const s of [-1, 1]) for (const [y0, h] of S.baskets) {
-    const p = half(s), bx = s * iw / 4;
-    p.box(bw, 0.008, 0.008, bx, y0 + h - 0.008, bz + bd / 2 - 0.004, S.wire);
-    p.box(bw, 0.008, 0.008, bx, y0 + h - 0.008, bz - bd / 2 + 0.004, S.wire);
-    for (const e of [-1, 1]) p.box(0.008, 0.008, bd, bx + e * (bw / 2 - 0.004), y0 + h - 0.008, bz, S.wire);
-    p.box(bw, 0.03, 0.006, bx, y0 + h - 0.05, bz + bd / 2, S.wire);                         // the front grip band
-    for (let x = -bw / 2 + 0.01; x <= bw / 2; x += 0.035) {
-      p.box(wr, wr, bd, bx + x, y0, bz, S.wire);                                           // bottom wires
-      for (const e of [-1, 1]) p.box(wr, h, wr, bx + x, y0, bz + e * (bd / 2 - wr), S.wire); // front / back uprights
-    }
-    for (let z = -bd / 2 + 0.01; z <= bd / 2; z += 0.035) {
-      p.box(bw, wr, wr, bx, y0, bz + z, S.wire);
-      for (const e of [-1, 1]) p.box(wr, h, wr, bx + e * (bw / 2 - wr), y0, bz + z, S.wire); // side uprights
-    }
-  }
-  const [lo, hi] = S.baskets, yb = (b) => b[0] + 0.004;
-  // the lower baskets: rolled socks; the upper: a pair of sneakers (left) and the tote bag folded flat (right)
-  for (const s of [-1, 1]) rolls(half(s), 3, 4, 0.03, 0.09, s * iw / 4 - bw / 2 + 0.03, s * iw / 4 + bw / 2 - 0.03, bz - bd / 2 + 0.04, bz + bd / 2 - 0.04, yb(lo), s < 0 ? S.socks : S.socks.slice(2).concat(S.socks), R);
-  shoes(pl, 0.25, S.shoes[2], -iw / 4, yb(hi), bz, 0.1);
-  const [tw, th] = S.tote.size;
-  pr.rbox(tw, 0.025, th, iw / 4, yb(hi), bz, S.tote.color, 0.01, 0.2);
-  [pl, pr].forEach((p, i) => {
-    const stuff = p.mesh();
-    stuff.castShadow = true;
-    stuff.visible = false;
-    g.add(stuff);
-    doors[i].contents = stuff; // (Openable.update shows it while that door is open, #228)
-    g.userData.keep.push(stuff);
-  });
-  const stuffs = new Set(doors.map((d) => d.contents));
-  g.traverse((m) => { if (m.isMesh && !stuffs.has(m)) m.castShadow = m.receiveShadow = true; });
-  g.userData.footprint = [{ x0: -W / 2, x1: W / 2, z0: -D / 2, z1: D / 2 }];
+  const g = new THREE.Group(), C = TILLY_CHEST, { w, d, h } = item, gap = 0.004, rows = C.rows.length, rowH = (h - C.plinth - C.top) / rows;
+  const body = new THREE.MeshStandardMaterial({ color: C.color, roughness: 0.55 }), dark = new THREE.MeshStandardMaterial({ color: C.groove, roughness: 0.8 });
+  g.add(rbox(w, h - C.plinth, d - 0.02, 0, C.plinth + (h - C.plinth) / 2, -0.01, body, 0.004));
+  g.add(rbox(w - 0.04, C.plinth, d - 0.06, 0, C.plinth / 2, -0.02, dark, 0.003));
+  C.rows.forEach((fills, r) => fills.forEach((fill, i) => {
+    const dw = w / fills.length - 2 * gap, fh = rowH - 2 * gap, gw = Math.min(0.16, dw * 0.5);
+    addDrawer(g, 'lådan', { x: -w / 2 + (i + 0.5) * w / fills.length, y: C.plinth + (rows - 1 - r) * rowH + gap, zf: d / 2, w: dw, h: fh, depth: C.depth, front: body, inner: body,
+      out: 0.3, grip: (o) => o.add(rbox(gw, 0.016, 0.004, 0, fh - 0.024, 0.001, dark, 0.002)), fill, who: 'Sovrum 4', seed: 305 + r * 2 + i }); // Tilly's clothes (#230)
+  }));
+  g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  g.userData.surfaces = [{ x0: -w / 2 + 0.03, x1: w / 2 - 0.03, z0: -d / 2 + 0.03, z1: d / 2 - 0.03, y: h }];
+  g.userData.footprint = [{ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2 }];
   return g;
 }
 
@@ -1810,41 +1746,58 @@ function shoerack(item) {
   return g;
 }
 
-const gloss = new THREE.MeshPhysicalMaterial({ color: 0xf7f7f5, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 });
-const shelfWhite = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.5 });
-
-/** IKEA BYÅS TV bench: low high-gloss white carcass on a recessed plinth, two doors (left, right) with
- * hidden grips at the top and an open middle section with a shelf. Faces local +z, back at −z. */
-function byas(item) {
-  const g = new THREE.Group();
-  const { w, d, h } = item, plinth = 0.06, t = 0.018, door = w * 0.33;
-  g.add(rbox(w - 0.06, plinth, d - 0.06, 0, plinth / 2, -0.01, shelfWhite, 0.004));          // recessed plinth
-  g.add(rbox(w, t, d, 0, h - t / 2, 0, gloss, 0.004), rbox(w, t, d, 0, plinth + t / 2, 0, gloss, 0.004)); // top, bottom
-  g.add(rbox(w, h - plinth, t, 0, plinth + (h - plinth) / 2, -d / 2 + t / 2, gloss, 0.003));    // back
-  for (const x of [-w / 2 + t / 2, w / 2 - t / 2, -w / 2 + door, w / 2 - door]) {             // sides + dividers
-    g.add(rbox(t, h - plinth, d - 0.01, x, plinth + (h - plinth) / 2, 0, gloss, 0.003));
+/** Oak veneer for the TV bench's fronts (#3493): one small canvas of fine lines along the front, a few wider bands. */
+function veneer(color, seed = 7) {
+  const c = document.createElement('canvas'), R = rng(seed);
+  c.width = 256; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#' + new THREE.Color(color).getHexString(); x.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 90; i++) { // the grain runs along the front, swaying a little
+    const y = R() * 128, wide = i % 9 === 0, sway = (R() - 0.5) * 5;
+    x.strokeStyle = R() < 0.6 ? `rgba(92,62,32,${wide ? 0.03 : 0.12})` : 'rgba(255,240,214,.12)';
+    x.lineWidth = wide ? 4 + R() * 5 : 0.6 + R() * 0.7;
+    x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(85, y + sway, 170, y - sway, 256, y); x.stroke();
   }
-  g.add(rbox(w - 2 * door - t, t, d - 0.04, 0, plinth + (h - plinth) * 0.5, -0.01, shelfWhite, 0.003)); // middle shelf
-  const groove = new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 0.6 });
-  // the end compartments are drawers (#212; IKEA BYÅS: two drawers, an open shelf between): gloss fronts with a thin
-  // shadow line as the grip at the top; inside (#231): games, game pads, remotes and cables on the left, two rows
-  // of films on the right — one baked mesh per finish per drawer (contents.js)
-  const fh = h - plinth - 0.03, dw = door - t - 0.006, depth = d - 0.07;
-  for (const s of [-1, 1]) {
-    const cx = s * (w / 2 - t - (door - t) / 2) - s * 0.0015; // centred in its compartment (side → divider)
-    const dr = addDrawer(g, 'lådan', { x: cx, y: plinth + 0.003, zf: d / 2, w: dw, h: fh, depth, front: gloss, inner: shelfWhite, grip: (o) => {
-      o.add(rbox(dw - 0.074, 0.008, 0.004, 0, h - 0.03 - plinth - 0.003, 0.001, groove, 0.001)); // the grip groove
-    } });
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
+}
+
+/** The living room's TV bench: IKEA BESTÅ (#3493, TV_BENCH): three white frames side by side on oak legs, each with a
+ * low and a high drawer behind oak fronts without handles. The type is still called `byas`, the bench it replaced: saved layouts
+ * (and the Unreal version) know the piece by that name. Faces local +z, back at −z. */
+function byas(item) {
+  const g = new THREE.Group(), B = TV_BENCH;
+  const { w, d, h } = item, t = B.board, fw = w / B.frames, y0 = B.leg.h, fd = d - B.front, zc = -B.front / 2;
+  const white = new THREE.MeshStandardMaterial({ color: B.white, roughness: 0.5 }), wood = veneer(B.oak), legWood = new THREE.MeshStandardMaterial({ color: B.oak, roughness: 0.6 });
+  g.add(rbox(w, t, fd, 0, h - t / 2, zc, white, 0.002), rbox(w, t, fd, 0, y0 + t / 2, zc, white, 0.002)); // top, bottom
+  g.add(rbox(w, h - y0, 0.006, 0, (h + y0) / 2, -d / 2 + 0.003, white, 0.001));                                 // back
+  for (let i = 0; i <= B.frames; i++) { // the outer sides; between two frames both their sides
+    const edge = i === 0 ? t / 2 : i === B.frames ? -t / 2 : 0;
+    g.add(rbox(edge ? t : 2 * t, h - y0, fd, -w / 2 + i * fw + edge, (h + y0) / 2, zc, white, 0.002));
+  }
+  const post = (x, z, r, mat) => { // a round leg, slimmer towards the floor
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.7, y0, 14), mat);
+    o.position.set(x, y0 / 2, z); g.add(o);
+  };
+  for (const s of [-1, 1]) for (const z of [-1, 1]) post(s * (w / 2 - B.leg.inset), z * (d / 2 - B.leg.inset), B.leg.r, legWood);
+  for (let i = 1; i < B.frames; i++) post(-w / 2 + i * fw, 0, B.leg.r * 0.7, white); // a support under each joint
+  const depth = d - 0.07, dw = fw - B.gap, hw = (dw - 0.03) / 2 - 0.008, floor = 0.028, back = -0.018 - depth + 0.008;
+  const fill = [ // [low drawer, high drawer] per frame, from the left (#231: contents.js)
+    [(P) => mediaDrawer(P, -1, { y: floor, depth, hw }), (P) => gameBoxes(P, { hw, y: floor, zb: back })],
+    [(P) => mediaRouter(P, { hw, y: floor, zb: back }), (P) => mediaConsole(P, { hw, y: floor, zb: back })],
+    [(P) => mediaDrawer(P, 1, { y: floor, depth, hw }), (P) => throws(P, { hw, y: floor, zb: back, depth })],
+  ];
+  const [low, high] = B.fronts; // the low front above the high one
+  for (let i = 0; i < B.frames; i++) for (const k of [0, 1]) {
+    const fh = (k ? high : low) - B.gap, y = k ? y0 : y0 + high;
+    const dr = addDrawer(g, 'lådan', { x: -w / 2 + (i + 0.5) * fw, y: y + B.gap / 2, zf: d / 2, w: dw, h: fh, depth, front: wood, inner: white });
     const P = new Pack(); // only drawn while the drawer is open (Openable.contents)
-    byasDrawer(P, s, { y: 0.028, depth, hw: (dw - 0.03) / 2 - 0.008 });
-    dr.contents = P.group(new THREE.Matrix4().makeTranslation(0, 0, -0.018));
+    fill[i][k](P);
+    dr.contents = P.group(new THREE.Matrix4());
     dr.contents.visible = false;
     dr.object.add(dr.contents);
   }
-  // the open middle (#231): the console and games below the shelf, the router on it
-  const P = new Pack();
-  byasMiddle(P, { hw: w / 2 - door - t / 2, y0: plinth + t, y1: plinth + (h - plinth) * 0.5 + t / 2, zb: -d / 2 + t });
-  g.add(...P.meshes());
   g.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = !m.material.vertexColors; } }); // contents cast none
   g.userData.surfaces = [{ x0: -w / 2 + 0.03, x1: w / 2 - 0.03, z0: -d / 2 + 0.03, z1: d / 2 - 0.03, y: h }];
   g.userData.footprint = [{ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2 }];

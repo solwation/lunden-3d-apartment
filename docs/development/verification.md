@@ -1693,7 +1693,7 @@ tools/ghostbadgetest.cjs (#672) bounded real Ghosts + local PlayerRoom badge fix
                        desktop/iPhone-size rendered screenshots. Same environment/arguments as ghosttest (no admin token needed)
 tools/clocktest.html   headless test of the wall clock (?time=7, real-time pace, spool, pause, "Nu", hidden-tab catch-up, sun height by month)
 tools/hangtest.html    hanging clothes inside what they hang in (#610): the hall coat rack's jackets within its width, clear of the EL/C
-                       cabinet and wardrobe G; all fitted wardrobes' contents (+ the hall life jacket) inside the carcass; SMÅSTAD's clothes
+                       cabinet and wardrobe G; all fitted wardrobes' contents (+ the hall life jacket) inside the carcass
 tools/veronatest.html  the patio's Verona lounge as three movable parts: seven seats, frame corner x 5.66, seasonal cushions west of
                        the east screen wall (x 5.68), cushions only on the sofa row (#1146), sitting, independent rotation/cushion
                        following, rearranging and layout migration
