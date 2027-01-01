@@ -3,68 +3,89 @@ import * as THREE from 'three'
 const height = 2.02
 const reachAt = t => .55 * (1 - t) ** .9 + .07
 
-// Lunden's overlapping serrated whorls fill the gaps inside the bar's branches.
-function crown(decor) {
+// The old inner skirts used one rotation and a tint per vertex. Retain the
+// random sequence so mounted bulbs, baubles and subsequent pieces stay put.
+function skipSkirts(decor) {
   const tiers = decor.compact ? 9 : 15
-  const greens = [0x1d4529, 0x24532f, 0x2c6237, 0x1a3d26, 0x335f3a]
   for (let i = 0; i < tiers; i++) {
-    const t = (i / tiers) ** 1.05, base = .51 + 1.36 * t
-    const radius = reachAt(t) * .65
-    const tall = Math.min(1.36 * 2.4 / tiers, height - .14 - base)
+    const radius = reachAt((i / tiers) ** 1.05) * .65
     const teeth = Math.max(8, Math.round(radius * (decor.compact ? 24 : 38)))
-    const g = new THREE.ConeGeometry(radius, tall, teeth * 2, decor.compact ? 2 : 3, true)
-    const { position: p, normal } = g.attributes
-    const n = new THREE.Vector3()
-    for (let k = 0; k < p.count; k++) {
-      const x = p.getX(k), y = p.getY(k), z = p.getZ(k)
-      if (Math.hypot(x, z) < 1e-6) continue
-      const angle = Math.atan2(x, z), edge = (tall / 2 - y) / tall
-      const tooth = (.5 + .5 * Math.cos(angle * teeth)) ** 2
-      const f = 1 - edge * .18 * (1 - tooth) + .04 * Math.sin(angle * 3 + i)
-      p.setXYZ(k, x * f, y - edge ** 2 * (.04 + .05 * tooth), z * f)
-      n.set(x, 0, z).normalize().setY(.55).normalize()
-      normal.setXYZ(k, n.x, n.y, n.z)
-    }
-    g.rotateY(decor.random() * 2 * Math.PI).translate(0, base + tall / 2, 0)
-    decor.place(g, decor.foliage, greens[i % greens.length], p =>
-      (.45 + .5 * Math.hypot(p.x, p.z) / radius) * (.89 + .22 * decor.random()))
+    const vertices = (2 * teeth + 1) * (decor.compact ? 3 : 4)
+    for (let j = 0; j <= vertices; j++) decor.random()
   }
 }
 
-/** One fir sprig, 1 unit long along +x: a twig with needles fanning out
- *  forward and to both sides, flattened like a real spruce shoot. */
+// A shoot is about 100 mm long and 54 mm across. Rasterise individual
+// needles once, including a stem and variation along each blade.
+function needlePixels(width, height) {
+  const pixels = new Uint8Array(width * height * 4)
+  // Use green even in transparent texels to avoid a dark fringe in mipmaps.
+  for (let i = 0; i < pixels.length; i += 4) pixels.set([160, 180, 145, 0], i)
+  function stroke(x, y, dx, dy, radius, brightness, stem = false) {
+    for (let a = Math.floor(x - radius); a <= x + dx + radius; a++) {
+      if (a < 0 || a >= width) continue
+      for (let b = Math.floor(y + Math.min(0, dy) - radius); b <= y + Math.max(0, dy) + radius; b++) {
+        if (b < 0 || b >= height) continue
+        const u = Math.max(0, Math.min(1, ((a - x) * dx + (b - y) * dy) / (dx * dx + dy * dy)))
+        const d = Math.hypot(a - x - u * dx, b - y - u * dy) / radius
+        if (d > 1 - .38 * u * u) continue
+        const v = brightness * (.6 + .4 * u) * (1 - .28 * d)
+        pixels.set(stem ? [205, 48, 23, 255] : [v * .93, v, v * .86, 255], 4 * (a + b * width))
+      }
+    }
+  }
+  stroke(0, height / 2, width * .96, 0, width * .016, 1, true)
+  for (let i = 0; i < 25; i++) {
+    const t = i / 25
+    for (const sign of [-1, 1]) {
+      const phase = i * 2.4 + sign
+      const x = width * (.015 + .77 * t + .007 * sign)
+      const reach = .41 - .22 * t ** 4 + .05 * Math.sin(phase)
+      stroke(x, height / 2, width * (.12 + .08 * t + .02 * Math.cos(phase)), sign * height * reach,
+        width * .011, 214 + 40 * Math.sin(phase * 3))
+    }
+  }
+  return pixels
+}
+
+// Cache only the two immutable patterns. A host can edit or dispose of
+// each piece's own texture without affecting the next decoration.
+const needlePatterns = new Map()
+function needleMap(compact) {
+  const width = compact ? 128 : 256, height = width / 2
+  if (!needlePatterns.has(width)) needlePatterns.set(width, needlePixels(width, height))
+  const pixels = needlePatterns.get(width).slice()
+  const map = new THREE.DataTexture(pixels, width, height)
+  map.magFilter = THREE.LinearFilter
+  map.minFilter = THREE.LinearMipmapLinearFilter
+  map.generateMipmaps = map.needsUpdate = true
+  return map
+}
+
+// Several rows cross at the woody axis. Wind the underside separately so
+// its lighter green survives glTF export without a custom shader.
 function sprigGeometry(compact, light) {
-  const positions = []
-  // Four pairs of pointed needles cover nearly the same area as
-  // seven pairs of narrow quads.
-  // For a room viewed at a distance, keep the same shoots and tips.
-  // Two pairs of wider triangles cover the gaps between branches.
-  const pairs = light ? 2 : compact ? 3 : 4
-  const blade = (x, angle, length, lift, w = light ? .092 : compact ? .046 : .045) => {
-    const dx = Math.cos(angle) * length, dz = Math.sin(angle) * length
-    const nx = -Math.sin(angle) * w, nz = Math.cos(angle) * w
-    positions.push(x + nx, 0, nz, x - nx, 0, -nz)
-    if (compact && !light) {
-      // Wider tips keep the crown from turning sheer at phone resolution.
-      const tip = [x + dx - nx * .3, lift, dz - nz * .3]
-      positions.push(...tip, x + nx, 0, nz, ...tip, x + dx + nx * .3, lift, dz + nz * .3)
-    } else positions.push(x + dx, lift, dz)
+  const positions = [], uv = [], colors = [], indices = []
+  const rows = light ? 1 : compact ? 2 : 3
+  for (let i = 0; i < rows; i++) {
+    const angle = light ? .61 : Math.PI * ((i + .5) / rows - .5)
+    for (const face of [1, -1]) {
+      const k = positions.length / 3
+      for (const [x, z] of [[0, -1], [0, 1], [1, 1], [1, -1]]) {
+        positions.push(x * 1.08, .27 * z * Math.sin(angle), .27 * z * Math.cos(angle))
+        uv.push(x, (z + 1) / 2)
+        colors.push(...(face > 0 ? [.61, .7, .54] : [1, 1, 1]))
+      }
+      if (face > 0) indices.push(k, k+1, k+2, k, k+2, k+3)
+      else indices.push(k, k+2, k+1, k, k+3, k+2)
+    }
   }
-  for (let i = 0; i < pairs; i++) {
-    const x = i / pairs
-    const length = .46 * (1 - .4 * x)
-    // Alternate pairs lift and dip, so the spray has some depth.
-    for (const side of [-1, 1]) blade(x, side * (.95 - .3 * x), length, i % 2 ? .09 : -.04)
-  }
-  // The desktop twig tapers into the terminal needle. Phones omit the twig.
-  if (compact && !light) blade(.9, 0, .16, .02)
-  else blade(0, 0, 1.06, .02, .025)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  g.setIndex(indices)
   g.computeVertexNormals()
-  // Lit from above on both faces, like a flat spray of needles.
-  const normals = g.getAttribute('normal')
-  for (let i = 0; i < normals.count; i++) normals.setXYZ(i, 0, 1, 0)
   return g
 }
 
@@ -74,8 +95,8 @@ function branches(decor) {
   const tips = []
   const along = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3()
   const basis = new THREE.Matrix4(), turn = new THREE.Quaternion(), scale = new THREE.Vector3()
-  const inner = new THREE.Color(0x10281a), outer = new THREE.Color(0x3f7f45)
-  const sprig = (at, dir, length, fresh) => {
+  const inner = new THREE.Color(0x0c2615), outer = new THREE.Color(0x366536)
+  const sprig = (at, dir, length, fresh, tint) => {
     along.copy(dir).normalize()
     side.crossVectors(along, up)
     // The upright leader has no horizontal: any side will do.
@@ -84,7 +105,11 @@ function branches(decor) {
     const normal = new THREE.Vector3().crossVectors(side, along)
     basis.makeBasis(along, normal, side)
     turn.setFromRotationMatrix(basis)
-    const matrix = new THREE.Matrix4().compose(at, turn, scale.setScalar(length))
+    const matrix = new THREE.Matrix4().compose(at, turn, scale.set(length, .105, .105))
+    if (tint) {
+      sprigs.push({ matrix, color: tint })
+      return
+    }
     const color = inner.clone().lerp(outer, Math.min(1, fresh)).multiplyScalar(.85 + .3 * decor.random())
     // Some sprigs bluer, some yellower, as on a real spruce.
     color.offsetHSL(.03 * (decor.random() - .5), 0, 0)
@@ -129,10 +154,17 @@ function branches(decor) {
         const dir = fan.clone().applyAxisAngle(up, i % 2 ? .4 : -.18)
         sprig(base, dir, .06 + .29 * length, .32 + .12 * i)
       }
+      if (decor.compact) {
+        // Fill between the more widely spaced tiers with a hanging fork.
+        // Reuse the sister shoot's pigment to preserve the seed sequence.
+        const fork = out.clone().multiplyScalar(.34 * length).setY(y)
+        const droop = fan.clone().setY(-.85).applyAxisAngle(up, -.72)
+        sprig(fork, droop, .105 + .32 * length, 0, sprigs.at(-1).color)
+      }
       tips.push(previous)
       // Older, shaded growth between the branches, near the trunk.
       const fill = new THREE.Vector3(Math.cos(a + 3.14 / branches), -.25 - .3 * decor.random(), Math.sin(a + 3.14 / branches))
-      sprig(new THREE.Vector3(0, y - .02, 0), fill, reach * .62, 0)
+      sprig(new THREE.Vector3(0, y - .02, 0), fill, reach * (decor.compact ? .81 : .62), 0)
     }
   }
   // The leader: the crown's upright top shoot, below the star.
@@ -150,27 +182,33 @@ function branches(decor) {
   return tips
 }
 
-export function addSprays(decor, sprigs, light = false) {
+export function addSprays(decor, sprigs, light = false, name = 'Fir sprigs') {
   const geometry = sprigGeometry(decor.compact, light)
-  const needles = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ name: 'Spruce needles', roughness: .82, side: THREE.DoubleSide }), sprigs.length)
-  needles.name = 'Fir sprigs'
+  const needles = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ name: 'Spruce needles', roughness: .89, vertexColors: true, map: needleMap(decor.compact), alphaTest: .34 }), sprigs.length)
+  needles.name = name
   sprigs.forEach(({ matrix, color }, i) => {
     needles.setMatrixAt(i, matrix)
-    needles.setColorAt(i, color)
+    needles.setColorAt(i, color.clone().multiplyScalar(1.5))
   })
   decor.root.add(needles)
 }
 
 function star() {
-  const shape = new THREE.Shape()
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? .026 : .064
-    const a = Math.PI / 2 + i * Math.PI / 5
-    if (i) shape.lineTo(r * Math.cos(a), r * Math.sin(a))
-    else shape.moveTo(r * Math.cos(a), r * Math.sin(a))
+  const positions = []
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      positions.push(0, 0, side * .021)
+      for (const j of [i, i + side]) {
+        const r = j % 2 ? .029 : .067
+        const a = Math.PI / 2 + j * Math.PI / 5
+        positions.push(r * Math.cos(a), r * Math.sin(a), 0)
+      }
+    }
   }
-  return new THREE.ExtrudeGeometry(shape, { depth: .006, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 1 })
-    .translate(0, 0, -.006)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.computeVertexNormals()
+  return g
 }
 
 function base(decor) {
@@ -183,7 +221,7 @@ function base(decor) {
   // Three r170 leaves the last lathe normal as long as the final profile edge.
   stand.normalizeNormals()
   decor.place(stand, decor.brass, 0xb3823e)
-  decor.place(new THREE.TorusGeometry(.166, .009, 6, sides).rotateX(Math.PI / 2).translate(0, .271, 0), decor.brass, 0xe7bd61)
+  decor.place(new THREE.TorusGeometry(.166, .009, decor.compact ? 5 : 6, sides).rotateX(Math.PI / 2).translate(0, .271, 0), decor.brass, 0xe7bd61)
   decor.place(new THREE.CylinderGeometry(.008, .034, height - .24, 10).translate(0, (height + .24) / 2, 0), decor.matte, 0x3e2616)
   // Three parcels with crossed bands, seated on the felt.
   for (const [x, z, w, h, color] of [[.22, .18, .16, .12, 0xa3121f], [-.2, .2, .13, .1, 0xe4b84c], [.02, .32, .11, .14, 0x21584a]]) {
@@ -202,7 +240,7 @@ function base(decor) {
 
 export function tree(decor) {
   base(decor)
-  crown(decor)
+  skipSkirts(decor)
   const tips = branches(decor)
   // Three small swags per turn around the outside of the crown.
   const path = Array.from({ length: 161 }, (_, i) => {
@@ -210,17 +248,24 @@ export function tree(decor) {
     const sag = .05 * Math.abs(Math.sin(t * 13.5 * Math.PI))
     return new THREE.Vector3(Math.cos(angle) * r, 1.8 - 1.15 * t - sag, Math.sin(angle) * r)
   })
-  decor.place(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), decor.compact ? 128 : 300, .005, 4), decor.brass, 0xe8c25a)
-  const hung = []
+  decor.place(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), decor.compact ? 128 : 300, .005, decor.compact ? 3 : 4), decor.brass, 0xe8c25a)
+  const hung = [], wire = []
   tips.forEach((tip, i) => {
     const at = new THREE.Vector3(0, tip.y, 0).lerp(tip, .94)
     at.y += .017
-    if (!decor.compact || i % 2 === 0) decor.bulb(at)
+    if (!decor.compact || i % 2 === 0) {
+      wire.push(at.clone().setY(tip.y))
+      decor.bulb(at, 1)
+    }
     if (i % (decor.compact ? 3 : 2) || hung.some(p => p.distanceTo(tip) < .108)) return
     const r = .025 + .012 * decor.random()
     decor.ball(tip.x, tip.y - 1.49 * r, tip.z, r, decor.baubles[hung.length % decor.baubles.length], true)
     hung.push(tip)
   })
+  for (let i = 1; i < wire.length; i++) {
+    const path = new THREE.LineCurve3(wire[i - 1], wire[i])
+    decor.place(new THREE.TubeGeometry(path, 1, .0011, 3), decor.foliage, 0x14210f)
+  }
   const gold = new THREE.MeshStandardMaterial({ name: 'Star', color: 0xe8b83e, metalness: .6, roughness: .3, emissive: 0xffae36 })
   decor.place(new THREE.ConeGeometry(.012, .12, 8).translate(0, height + .014, 0), decor.brass, 0xe8b83e)
   const topper = new THREE.Mesh(star().scale(1.45, 1.45, 1.45), gold)
@@ -228,5 +273,5 @@ export function tree(decor) {
   topper.position.y = height + .1
   if (decor.frame) topper.applyMatrix4(decor.frame)
   decor.root.add(topper)
-  decor.light(gold, .78)
+  decor.light(gold, .13)
 }

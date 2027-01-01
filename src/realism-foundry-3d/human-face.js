@@ -4,7 +4,9 @@ import { BufferAttribute, Euler } from 'three'
 // expressions: 'live' carries, and the control that hosts drive them with. Every
 // target is the difference to the same figure built with that expression at 1.
 
-export const expressions = ['smile', 'speech', 'blink', 'pucker']
+/** The live expressions and how far each goes, [least, most]. */
+export const expressionRanges = { smile: [0, 1], speech: [0, 1], blink: [0, 1], pucker: [0, 1], browLift: [-.4, 1] }
+export const expressions = Object.keys(expressionRanges)
 // The upper lid follows the eyes on a target of its own, fitted to clear the pupil of each face.
 export const targetNames = [...expressions, 'lids']
 
@@ -57,9 +59,10 @@ export function humanFace(root) {
     for (const { morphTargetDictionary: at, morphTargetInfluences: weights } of parts)
       for (const [name, value] of Object.entries(values)) if (name in at) weights[at[name]] = value
   }
-  const get = () => Object.fromEntries(expressions.map(name => {
+  // A file from before an expression existed does without it.
+  const get = () => Object.fromEntries(expressions.flatMap(name => {
     const part = parts.find(({ morphTargetDictionary: at }) => name in at)
-    return [name, part.morphTargetInfluences[part.morphTargetDictionary[name]]]
+    return part ? [[name, part.morphTargetInfluences[part.morphTargetDictionary[name]]]] : []
   }))
   // Closing lids leave the eyes, so a blink shuts them whatever they look at.
   const follow = () => {
@@ -69,11 +72,11 @@ export function humanFace(root) {
   return {
     /** The expressions as they are now. */
     get,
-    /** Sets any of smile, speech, blink and pucker, each 0–1. The others stay. */
+    /** Sets any of smile, speech, blink and pucker, each 0–1, and browLift, -0.4–1. The others stay. */
     set(values) {
       for (const [name, value] of Object.entries(values)) {
         if (!expressions.includes(name)) throw RangeError('Unknown expression: ' + name)
-        check(name, value, 0, 1)
+        check(name, value, ...expressionRanges[name])
       }
       give(values)
       follow()

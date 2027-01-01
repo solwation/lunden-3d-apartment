@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, CylinderGeometry, Matrix4, Mesh, MeshStandardMaterial, TorusGeometry, Triangle, Vector3 } from 'three'
+import { Box3, BoxGeometry, CylinderGeometry, Line3, Matrix4, Mesh, MeshStandardMaterial, TorusGeometry, Triangle, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { figurePart } from './merged-figure.js'
 import { cross, unit } from './patches.js'
@@ -105,7 +105,8 @@ function fine(faces, long = .03) {
 // Beyond reach it is only told to be far.
 // Each corner is { at }. Where they leave a hole, as a leg does at the hip, inside is where most of the
 // surroundings are covered.
-function* signedDistance(coarse, spent) {
+// Loose cloth folds so deeply that a fold may face a point inside it, so there every near point is looked up.
+function* signedDistance(coarse, spent, loose = false) {
   const faces = fine(coarse)
   if (spent()) yield
   const points = new Map(), sides = new Map(), face = new Triangle(), c = new Vector3(), share = new Vector3(), key = at => at.map(x => Math.round(x*1e5)).join(), [u, v] = [0, 1].map(() => new Vector3())
@@ -180,14 +181,14 @@ function* signedDistance(coarse, spent) {
       out = f.normals[0].clone().multiplyScalar(share.x).addScaledVector(f.normals[1], share.y).addScaledVector(f.normals[2], share.z).normalize()
     }
     // Cloth turned up inside a hem faces the other way, and in a coarse mesh it may lie outermost.
-    const to = q.clone().sub(on), far = Math.sqrt(best), beyond = to.dot(out) >= 0, sign = (far > .002 && (open || far > .004 && !beyond) ? !covered(q) : beyond) ? 1 : -1
+    const to = q.clone().sub(on), far = Math.sqrt(best), beyond = to.dot(out) >= 0, sign = (far > .002 && (open || far > .004 && (!beyond || loose && box.containsPoint(q))) ? !covered(q) : beyond) ? 1 : -1
     return { far: sign*far, way: far > .002 ? to.multiplyScalar(sign/far) : out, open }
   }
 }
 
-function* distances(solids, spent) {
+function* distances(solids, spent, loose) {
   const out = []
-  for (const faces of solids) out.push(yield* signedDistance(faces, spent))
+  for (const faces of solids) out.push(yield* signedDistance(faces, spent, loose))
   return out
 }
 
@@ -271,17 +272,21 @@ export function contacts(root, skeleton) {
     const hip = p.rest.get(top + 'UpperLeg').y, knee = p.rest.get(top + 'LowerLeg').y, shares = legs[0]().map(({ mesh, ids }) => ids.map(i => (hip - mesh.geometry.attributes.position.getY(i))/(hip - knee)))
     const upShares = legs[1]().map(({ mesh, ids }) => ids.map(i => (hip - mesh.geometry.attributes.position.getY(i))/(hip - knee)))
     const [shoes, others] = [top, low].map(side => limb(worn(), RegExp('^' + side + '(Foot|Toes)')))
-    const solid = parts => signedDistance(parts.flatMap(corners), spent)
+    const solid = parts => signedDistance(parts.flatMap(corners), spent, slack > 0)
     // Full thighs flatten more: by what they are thicker than most just above the knee.
     const size = p.rest.get(top + 'UpperLeg').distanceTo(p.rest.get(top + 'LowerLeg'))/.415, round = legs[0]().at(-1), across = round.ids.filter((_, i) => Math.abs(shares.at(-1)[i] - .75) < .05).map(i => round.mesh.geometry.attributes.position.getX(i)*(top === 'left' ? 1 : -1))
     const soft = Math.min(.03, Math.max(0, 1.5*(Math.max(...across) - Math.min(...across))/size - .27))
+    // Wide trousers hang well clear of the shin. The slack folds away where the legs meet.
+    const shin = p.rest.get(top + 'LowerLeg').y, sole = p.rest.get(top + 'Foot').y, below = round.ids.map(i => [0, 1].map(k => round.mesh.geometry.attributes.position.array[3*i+k])).filter(([, y]) => y < shin - .25*(shin - sole)).map(([x]) => x)
+    const hang = figurePart(root, 'Trousers') && below.length ? (Math.max(...below) - Math.min(...below))/size : 0, slack = hang > .2 ? hang - .155 : 0
     let torso, other = {}
     const forearms = {}
     const between = {
       // How much of the calves may lie into each other before they flatten: cloth gives more than skin.
-      give: (figurePart(root, 'Trousers') ? .035 : .02) + soft,
+      give: (figurePart(root, 'Trousers') ? .035 : .02) + soft + slack,
+      slack: slack*size,
       soft,
-      skirted: !!(figurePart(root, 'Coattails') ?? figurePart(root, 'Skirt')),
+      skirted: !!(figurePart(root, 'Coattails') ?? figurePart(root, 'ApronSkirt') ?? figurePart(root, 'Skirt')),
       * gap(from) {
         // The other leg stands still while this one looks for its place.
         const yours = legs[1](), now = [yours[0].position[0], yours[0].position.at(-1), yours[0].position.at(-2)].join()
@@ -336,36 +341,67 @@ export function contacts(root, skeleton) {
       },
       floor: () => Math.min(...shoes().flatMap(({ position }) => position.filter((_, i) => i%3 === 1).length ? [position.reduce((least, y, i) => i%3 === 1 ? Math.min(least, y) : least, Infinity)] : []))
     }
-    return { between, press: where === 'knee' ? () => press(p, [top, low], [...['Seams', 'Bindings'].map(name => figurePart(root, name)).filter(Boolean), ...surfaces], spent) : undefined }
+    return { between, press: where === 'knee' || slack ? () => press(p, [top, low], where, slack*size, [...['Seams', 'Bindings'].map(name => figurePart(root, name)).filter(Boolean), ...surfaces], spent) : undefined }
   }
   // Two legs that lie on each other flatten there. Where both would be, each gives way until it is as far inside itself as
   // inside the other. The shape is kept at rest, so the bones still carry it.
-  function* press(p, sides, surfaces, spent) {
+  function* press(p, sides, where, loose, surfaces, spent) {
     const size = p.rest.get('leftUpperLeg').distanceTo(p.rest.get('leftLowerLeg'))/.415, room = .0006*size, now = moves(), blend = new Matrix4(), q = new Vector3()
     const own = sides.map(side => new Set(all.flatMap(({ name }, i) => RegExp('^' + side + '(Upper|Lower)Leg').test(name) ? [i] : []))), legs = [[], []], faces = [[], []]
     const cloths = yield* mapped(surfaces, mesh => {
       const { position, normal } = posed(mesh), { skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, points = []
       for (let i = 0; i < position.length/3; i++) {
         const share = own.map(bones => [0, 1, 2, 3].reduce((sum, k) => sum + (bones.has(skinIndex.array[4*i+k]) ? skinWeight.array[4*i+k]/255 : 0), 0)), n = share[0] >= share[1] ? 0 : 1
-        points.push({ i, n, share: share[n], at: [...position.subarray(3*i, 3*i+3)] })
+        const shin = [0, 1, 2, 3].reduce((sum, k) => sum + (/LowerLeg/.test(all[skinIndex.array[4*i+k]].name) ? skinWeight.array[4*i+k] : 0), 0) > 127
+        points.push({ i, n, shin, share: share[n], at: [...position.subarray(3*i, 3*i+3)] })
       }
       // Briefs lie on skin that is there under them too, so the skin alone tells where a leg is.
       if (mesh === surfaces.at(-1)) for (let i = 0; i < index.length; i += 3) {
         const face = [0, 1, 2].map(k => points[index[i+k]]), n = face[0].n
-        if (face.every(point => point.n === n && point.share > .5)) faces[n].push(face)
+        if (face.every(point => point.n === n && point.share > (loose ? .3 : .5))) faces[n].push(face)
       }
-      const cloth = { mesh, before: position, at: position.slice(), normal, moved: new Set() }
+      const cloth = { mesh, points, before: position, at: position.slice(), normal, moved: new Set() }
       for (const point of points) if (point.share) { legs[point.n].push(point); point.cloth = cloth }
       return cloth
     }, spent)
     // The flesh by the hip moves with the body, and behind the hip there is no leg to meet.
     const ramp = t => { const x = Math.min(1, Math.max(0, t)); return x*x*(3 - 2*x) }, hips = sides.map(side => p.place(side + 'UpperLeg')), ways = sides.map((side, n) => p.place(side + 'LowerLeg').sub(hips[n]))
     for (const n of [0, 1]) legs[n] = legs[n].filter(point => (point.give = ramp((point.share - .15)/.6)*ramp((q.fromArray(point.at).sub(hips[1-n]).dot(ways[1-n])/ways[1-n].lengthSq() - .03)/.15)))
+    // Loose cloth gives way as a whole, so what one point moves is shared with those round it. What is sewn on it follows.
+    const worn = cloths.at(-1), beside = loose && worn.points.map(() => new Set()), trims = []
+    if (loose) {
+      for (let i = 0, t = worn.mesh.geometry.index.array; i < t.length; i++) { const a = t[i], b = t[i%3 === 2 ? i - 2 : i + 1]; beside[a].add(b); beside[b].add(a) }
+      for (const n of [0, 1]) {
+        trims.push(...legs[n].filter(({ cloth }) => cloth !== worn))
+        legs[n] = legs[n].filter(({ cloth }) => cloth === worn)
+      }
+    }
+    const moved = i => [0, 1, 2].map(k => worn.points[i].at[k] - worn.before[3*i+k])
+    const share = passes => {
+      let by = worn.points.map((_, i) => moved(i))
+      for (let pass = 0; pass < passes; pass++) by = by.map((own, i) => own.map((x, k) => { let sum = 2*x; for (const j of beside[i]) sum += by[j][k]; return sum/(beside[i].size + 2) }))
+      for (const [i, point] of worn.points.entries()) if (Math.hypot(...by[i]) > 1e-5) { point.at = by[i].map((x, k) => worn.before[3*i+k] + x); worn.moved.add(i) }
+    }
     // The leg on top gives way upwards from the other and that one downwards, never out on the far side.
-    const apart = ways[1].clone().cross(ways[0]).normalize()
-    if (apart.y < 0) apart.negate()
-    const clear = (way, n) => { const by = way.dot(apart)*(n ? -1 : 1); return by < .45 ? way.addScaledVector(apart, (n ? -1 : 1)*(.45 - by)).normalize() : way }
-    let near = yield* distances(faces, spent)
+    // Crossed ankles give way ahead and back.
+    const low = where === 'ankle', [lower, upper] = [1, 0].map(n => low ? p.place(sides[n] + 'Foot').sub(p.place(sides[n] + 'LowerLeg')) : ways[n])
+    const apart = lower.cross(upper.clone()).normalize()
+    if ((low ? apart.z : apart.y) < 0) apart.negate()
+    // The shins in wide trousers part the nearest way.
+    const clear = (way, n, { shin }) => { if (loose && shin) return way; const by = way.dot(apart)*(n ? -1 : 1); return by < .45 ? way.addScaledVector(apart, (n ? -1 : 1)*(.45 - by)).normalize() : way }
+    if (loose) {
+      // First it falls in against its own leg where the other is near. What is left is what fitted trousers have.
+      const lines = sides.map(side => ['UpperLeg', 'LowerLeg', 'Foot'].map(name => p.place(side + name))).map(([hip, knee, foot]) => [new Line3(hip, knee), new Line3(knee, foot)]), on = new Vector3()
+      const from = (n, q) => { let best; for (const line of lines[n]) { const at = line.closestPointToPoint(q, true, on), far = at.distanceTo(q); if (!best || far < best.far) best = { far, at: at.clone() } } return best }
+      for (const n of [0, 1]) for (const point of legs[n]) {
+        if (spent()) yield
+        q.fromArray(point.at)
+        // By the groin the cut is as narrow as any.
+        const mine = from(n, q), down = point.shin ? 1 : ramp((lines[n][0].closestPointToPointParameter(q, true) - .35)/.35), by = down*Math.min(.5*loose, Math.max(0, mine.far - .05*size))*(1 - ramp((from(1-n, q).far/size - .1)/.12))*point.give
+        if (by > 0) { q.addScaledVector(mine.at.sub(q).normalize(), by).toArray(point.at); worn.moved.add(point.i) }
+      }
+    }
+    let near = yield* distances(faces, spent, loose)
     for (const n of [0, 1]) for (const [i, point] of legs[n].entries()) {
       if (!(i & 7) && spent()) yield
       q.fromArray(point.at)
@@ -373,20 +409,32 @@ export function contacts(root, skeleton) {
       for (let pass = 0; pass < 24; pass++) {
         const mine = near[n](q), yours = near[1-n](q), miss = yours.far - mine.far - 2*room
         if (Math.abs(miss) < 1e-4) break
-        const way = clear(yours.way, n).sub(mine.way), steep = Math.max(.6, way.lengthSq())
+        const way = clear(yours.way, n, point).sub(mine.way), steep = Math.max(.6, way.lengthSq())
         q.addScaledVector(way, -Math.max(-.04*size, Math.min(.04*size, miss))/steep)
       }
+      // A point of loose cloth that found its balance on the wrong side starts over below, the nearest way out.
+      if (loose && q.distanceTo(new Vector3(...point.at)) > .07*size) { point.to = new Vector3(...point.at); continue }
       point.to = q.clone().sub(new Vector3(...point.at)).multiplyScalar(point.give).add(new Vector3(...point.at))
     }
     // What still lies in the other then goes out the nearest way.
-    for (let round = 0; round < (5); round++) {
+    for (let round = 0; round < (loose ? 7 : 5); round++) {
       for (const point of legs.flat()) if (point.to) { point.to.toArray(point.at); point.cloth.moved.add(point.i); point.to = null }
-      near = yield* distances(faces, spent)
+      if (loose && round === 2) share(2)
+      near = yield* distances(faces, spent, loose)
       for (const n of [0, 1]) for (const [i, point] of legs[n].entries()) {
         if (!(i & 15) && spent()) yield
         const { far, way } = near[1-n](q.fromArray(point.at))
-        if (far < room) point.to = q.addScaledVector(clear(way, n), Math.min(.02*size, .6*(room - far))*point.give).clone()
+        if (far < room) point.to = q.addScaledVector(clear(way, n, point), Math.min(.02*size, .6*(room - far))*point.give).clone()
       }
+    }
+    for (const point of trims) {
+      if (spent()) yield
+      const round = []
+      for (let i = 0; i < worn.points.length; i++) round.push([Math.hypot(...point.at.map((x, k) => x - worn.before[3*i+k])), i])
+      const close = round.sort((a, b) => a[0] - b[0]).slice(0, 4), sum = close.reduce((sum, [d]) => sum + 1/(d + 1e-4), 0)
+      if (close[0][0] > .04*size) continue
+      point.at = point.at.map((x, k) => x + close.reduce((by, [d, i]) => by + moved(i)[k]/(d + 1e-4)/sum, 0))
+      point.cloth.moved.add(point.i)
     }
     // Round the raised hip the seat of the trousers stays inside the shirt.
     if (figurePart(root, 'Trousers') && figurePart(root, 'Shirt')) {
@@ -401,7 +449,7 @@ export function contacts(root, skeleton) {
         point.cloth.moved.add(point.i)
       }
     }
-    for (const { cloth, at, i } of legs.flat()) if (cloth.moved.has(i)) cloth.at.set(at, 3*i)
+    for (const { cloth, at, i } of loose ? [...worn.points.map(point => ({ ...point, cloth: worn })), ...trims] : legs.flat()) if (cloth.moved.has(i)) cloth.at.set(at, 3*i)
     for (const { mesh, before, at, normal: turn, moved } of cloths) {
       if (spent()) yield
       const { position, normal, skinIndex, skinWeight } = mesh.geometry.attributes, index = mesh.geometry.index.array, key = i => [0, 1, 2].map(k => Math.round(before[3*i+k]*1e5)).join()
@@ -442,7 +490,7 @@ export function contacts(root, skeleton) {
     })
     // Legs that cross or slope down to a ring rest on the front of the seat, not on what hangs beyond it.
     const lowest = over => Math.min(...points().filter(q => !over || Math.hypot(q[0], q[2] - SEAT.z) < SEAT.radius).map(q => q[1]))
-    const coat = figurePart(root, 'Coattails'), skirt = coat ?? figurePart(root, 'Skirt'), hands = ['left', 'right'].filter(side => !held.includes(side)), { crossing, board, ring } = plan ?? {}
+    const coat = figurePart(root, 'Coattails'), skirt = coat ?? figurePart(root, 'ApronSkirt') ?? figurePart(root, 'Skirt'), hands = ['left', 'right'].filter(side => !held.includes(side)), { crossing, board, ring } = plan ?? {}
     const arms = {}, shoes = ring && Object.fromEntries(['left', 'right'].map(side => [side, limb(worn(), RegExp('^' + side + '(Foot|Toes)'))]))
     let top, cloth, solids, panelHeight
     const known = new Map()

@@ -22,14 +22,18 @@ function batch(parent, low) {
     return geometry;
   }
   function box(material, w, h, d, x, y, z, radius = 0) {
-    const g = radius && !low ? mergeVertices(new RoundedBoxGeometry(w, h, d, 1, radius)) : new T.BoxGeometry(w, h, d);
+    let g = radius && !low ? new RoundedBoxGeometry(w, h, d, 1, radius) : new T.BoxGeometry(w, h, d);
+    if (material.userData.tile) metric(g, material.userData.tile);
+    if (radius && !low) g = mergeVertices(g);
     return add(material, g.translate(x, y, z));
   }
-  function rod(material, r, a, b) {
+  function rod(material, r, a, b, sides = low ? 8 : 16) {
     const start = new T.Vector3(...a), end = new T.Vector3(...b);
     const axis = end.clone().sub(start), mid = start.lerp(end, 0.5);
     const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.clone().normalize());
-    return add(material, new T.CylinderGeometry(r, r, axis.length(), low ? 8 : 16).applyQuaternion(turn).translate(...mid));
+    const g = new T.CylinderGeometry(r, r, axis.length(), sides), { uv } = g.attributes, { tile } = material.userData;
+    if (tile) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(2 * Math.PI * r / tile)), uv.getY(i) * axis.length() / tile);
+    return add(material, g.applyQuaternion(turn).translate(...mid));
   }
   function join() {
     for (const [material, list] of pieces) {
@@ -37,6 +41,20 @@ function batch(parent, low) {
     }
   }
   return { add, box, rod, join };
+}
+function metric(geometry, tile) {
+  const { position: p, normal: n, uv } = geometry.attributes, flat = geometry.index ? 1 : 3;
+  for (let i = 0; i < p.count; i += flat) {
+    let [x, y, z] = [0, 0, 0];
+    for (let k = i; k < i + flat; k++) {
+      x += n.getX(k);
+      y += n.getY(k);
+      z += n.getZ(k);
+    }
+    const side = Math.abs(x) >= Math.max(Math.abs(y), Math.abs(z)) ? [p.getZ, p.getY] : Math.abs(y) >= Math.abs(z) ? [p.getX, p.getZ] : [p.getX, p.getY];
+    for (let k = i; k < i + flat; k++) uv.setXY(k, side[0].call(p, k) / tile, side[1].call(p, k) / tile);
+  }
+  return geometry;
 }
 
 // src/realism-foundry-3d/chest.js

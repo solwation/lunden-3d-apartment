@@ -32,7 +32,7 @@ function glitterMap() {
 
 class Decor extends DecorBatch {
   bulbs = []
-  bulbSizes = []
+  bulbFrames = []
   sprays = []
   treeSprays = []
   wicks = []
@@ -71,60 +71,73 @@ class Decor extends DecorBatch {
     const up = new THREE.Vector3(0, 1, 0)
     for (let s = 0; s <= samples; s++) {
       const p = curve.getPointAt(s / samples)
-      if (!tinsel && this.garlandSprigs && s % 2 === 0) {
-        // Lay sprays along the stem as well as sticking straight out.
-        const axis = curve.getTangentAt(s / samples)
-        const upright = new THREE.Vector3(0, 0, 1)
-        if (Math.abs(axis.z) > .98) upright.set(0, 1, 0)
-        const lateral = new THREE.Vector3().crossVectors(axis, upright).normalize()
-        for (const sign of [-1, 1]) {
-          const shoot = axis.clone().addScaledVector(lateral, sign * .72).normalize()
-          const side = new THREE.Vector3().crossVectors(shoot, upright).normalize()
-          const normal = new THREE.Vector3().crossVectors(side, shoot)
-          const matrix = new THREE.Matrix4().makeBasis(shoot, normal, side)
-          matrix.scale(new THREE.Vector3().setScalar(.073 * fullness)).setPosition(p.clone().addScaledVector(normal, .023))
+      const axis = curve.getTangentAt(s / samples)
+      const outward = Math.abs(axis.z) > .98 ? up : new THREE.Vector3(0, 0, 1)
+      const lateral = new THREE.Vector3().crossVectors(axis, outward).normalize()
+      // Keep the original seed sequence even when replacing strips with shoots.
+      for (let n = 0; n < (tinsel ? 6 : this.compact ? 7 : 9); n++) {
+        const a = this.random(), b = this.random(), c = this.random(), length = this.random()
+        const palette = tinsel ?? greens
+        const color = new THREE.Color(palette[Math.floor(this.random() * palette.length)])
+        if (!tinsel) {
+          const count = this.garlandSprigs ? (this.compact ? 2 : 4) : 1
+          if (n >= count) continue
+          const sign = (count === 1 ? s : n) % 2 ? 1 : -1
+          dir.copy(axis).multiplyScalar(.15 + a * .9)
+            .addScaledVector(lateral, sign * (.6 + b * .7))
+            .addScaledVector(outward, .16 + c * .72).normalize()
+          side.crossVectors(dir, outward).normalize()
+          const normal = new THREE.Vector3().crossVectors(side, dir)
+          const matrix = new THREE.Matrix4().makeBasis(dir, normal, side)
+          matrix.scale(new THREE.Vector3(.063 + length * .034, .1, .1).multiplyScalar(fullness)).setPosition(p)
           if (this.frame) matrix.premultiply(this.frame)
-          this.sprays.push({ matrix, color: new THREE.Color(greens[(s + sign + 5) % 4]) })
+          this.sprays.push({ matrix, color })
+          continue
+        }
+        dir.set(a - .5, b - .55, c * .8 + .05).normalize()
+        side.crossVectors(dir, up).normalize().multiplyScalar(.0018)
+        const end = p.clone().addScaledVector(dir, fullness * (.022 + .014 * length))
+        const quad = [p.clone().add(side), p.clone().sub(side), end.clone().sub(side), end.clone().add(side)]
+        for (const i of [0, 1, 2, 0, 2, 3]) {
+          positions.push(quad[i].x, quad[i].y, quad[i].z)
+          colors.push(color.r, color.g, color.b)
         }
       }
-      for (let n = 0; n < (tinsel ? 6 : this.compact ? 7 : 9); n++) {
-        // Spread forward and sideways; never into the shelf behind.
-        dir.set(this.random() - .5, this.random() - .55, this.random() * .8 + .05).normalize()
-        side.crossVectors(dir, up).normalize().multiplyScalar(tinsel ? .0018 : .0028)
-        const end = p.clone().addScaledVector(dir, fullness * (tinsel ? .022 + .014 * this.random() : .055 + .035 * this.random()))
-        const tip = side.clone().multiplyScalar(tinsel ? 1 : .22)
-        const quad = [p.clone().add(side), p.clone().sub(side), end.clone().sub(tip), end.clone().add(tip)]
-        for (const i of [0, 1, 2, 0, 2, 3]) positions.push(quad[i].x, quad[i].y, quad[i].z)
-        const palette = tinsel ?? greens
-        const tint = new THREE.Color(palette[Math.floor(this.random() * palette.length)])
-        for (let i = 0; i < 6; i++) colors.push(tint.r, tint.g, tint.b)
-      }
+    }
+    if (!tinsel) {
+      this.place(new THREE.TubeGeometry(curve, 2 * points.length, .003, 3), this.foliage, 0x372c15)
+      return
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
     g.computeVertexNormals()
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-    const mat = tinsel ? this.tinsel : this.foliage
-    this.batch(g, mat)
+    this.batch(g, this.tinsel)
   }
 
-  string(points, step, closed = false, sockets = false) {
+  string(points, step, closed = false, sockets = false, wrapped = false) {
     const curve = new THREE.CatmullRomCurve3(points)
-    this.place(new THREE.TubeGeometry(curve, 4 * points.length, .0011, 4), this.foliage, 0x14210f)
+    const segments = this.compact && wrapped ? 2 : 4
+    const cable = new THREE.TubeGeometry(curve, segments * points.length, .0011, 4)
+    // On a wreath or swag the bulbs already have fixed mounting points.
+    // Lift just the wire. On a hanging string the supports fix the wire.
+    if (wrapped) cable.translate(0, .017, 0)
+    this.place(cable, this.foliage, 0x14210f)
     const count = Math.max(2, Math.round(curve.getLength() / step))
     for (let i = 0; i < count + (closed ? 0 : 1); i++) {
       const p = curve.getPointAt(i / count)
-      if (sockets) {
-        const socket = new THREE.CylinderGeometry(.0032, .0052, .011, this.compact ? 5 : 8)
-        this.place(socket.translate(p.x, p.y - .005, p.z), this.foliage, 0x14210f)
-        p.y -= .017
-      }
-      this.bulb(p)
+      if (sockets) p.y -= .017
+      this.bulb(p, sockets || wrapped ? -1 : 0)
     }
   }
 
-  bulb(at) {
-    this.bulbSizes.push(this.frame?.getMaxScaleOnAxis() ?? 1)
+  bulb(at, direction) {
+    if (direction) {
+      const socket = new THREE.CylinderGeometry(.003, .0045, .012, this.compact ? 5 : 8, 1, this.compact)
+      if (direction > 0) socket.rotateX(Math.PI)
+      this.place(socket.translate(at.x, at.y - direction * .011, at.z), this.foliage, 0x18371f)
+    }
+    this.bulbFrames.push({ direction, size: this.frame?.getMaxScaleOnAxis() ?? 1 })
     this.bulbs.push(this.frame ? at.applyMatrix4(this.frame) : at)
   }
 
@@ -168,21 +181,36 @@ class Decor extends DecorBatch {
 
   /** a pine cone of overlapping scales, hanging tip down. */
   pineCone(x, y, z, size = .02) {
-    const cone = new THREE.SphereGeometry(size, this.compact ? 6 : 12, this.compact ? 6 : 12)
-    const pos = cone.getAttribute('position')
-    for (let i = 0; i < pos.count; i++) {
-      const v = pos.getY(i) / size
-      const around = Math.atan2(pos.getZ(i), pos.getX(i))
-      // Spiralling scales stand proud; widest near the stalk, pointed below.
-      const ridge = 1 + .32 * Math.max(0, Math.sin(11 * v + 2.5 * around)) * Math.max(0, Math.sin(11 * v - 2.5 * around))
-      const taper = .3 + .7 * Math.pow(Math.min(1, Math.max(0, (v + 1) / 2)), .6)
-      pos.setXYZ(i, pos.getX(i) * ridge * taper, pos.getY(i) * 1.45, pos.getZ(i) * ridge * taper)
+    const rows = this.compact ? 4 : 7, around = this.compact ? 5 : 8
+    const core = new THREE.SphereGeometry(size, around, rows).scale(.57, 1.38, .57)
+    this.place(core.translate(x, y, z), this.foliage, 0x321808)
+    const positions = [], colors = [], indices = []
+    const pitch = 2 * Math.PI / around
+    for (let row = 0; row < rows; row++) {
+      const t = (row + .5) / rows
+      const radius = (.86 - .32 * t) * Math.sin(Math.PI * t) ** .48
+      for (let j = 0; j < around; j++) {
+        const angle = pitch * (j + row * .5)
+        const k = positions.length / 3
+        function point(turn, r, h, color) {
+          const a = angle + turn * pitch
+          positions.push(Math.sin(a) * r * radius, 1.29 - 2.58 * (t + h / rows), Math.cos(a) * r * radius)
+          colors.push(...new THREE.Color(color).toArray())
+        }
+        // Each scale starts in the dark core and curls over the next row.
+        point(0, .45, -.67, 0x321807)
+        point(-.59, 1.12, .23, 0x744321)
+        point(0, 1.34, .18, 0xa26537)
+        point(.59, 1.12, .23, 0x573319)
+        point(0, 1.23, .72, 0xb57842)
+        indices.push(k, k+1, k+2, k, k+2, k+3, k+1, k+4, k+2, k+2, k+4, k+3)
+      }
     }
-    cone.computeVertexNormals()
-    // Three keeps two unused seam vertices at the poles of an indexed sphere.
-    const n = cone.attributes.normal
-    for (const i of [cone.parameters.widthSegments, n.count - cone.parameters.widthSegments - 1]) n.setXYZ(i, 0, Math.sign(pos.getY(i)), 0)
-    this.place(cone.translate(x, y, z), this.foliage, 0x4a2c15)
+    const scales = new THREE.BufferGeometry()
+    scales.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    scales.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+    scales.setIndex(indices)
+    this.batch(scales.scale(size, size, size).translate(x, y, z), this.foliage)
   }
 
   light(material, strength, y = null, flame = null) {
@@ -208,6 +236,13 @@ class Decor extends DecorBatch {
   }
 
   build(lightTrees = false) {
+    // A bare run uses one row per twig. Share the trees' row when possible.
+    if (!this.garlandSprigs && this.sprays.length) {
+      if (lightTrees && this.treeSprays.length) {
+        for (const twig of this.sprays) this.treeSprays.push(twig)
+      } else addSprays(this, this.sprays, true, 'Fir twigs')
+      this.sprays.length = 0
+    }
     if (lightTrees && this.treeSprays.length) addSprays(this, this.treeSprays, true)
     const sprays = lightTrees ? this.sprays : this.treeSprays.concat(this.sprays)
     if (sprays.length) addSprays(this, sprays)
@@ -215,6 +250,7 @@ class Decor extends DecorBatch {
     // The bar keeps seven bulbs steady for every slow fade. Batch the
     // changing bulbs by height for Lunden's wave up through the crown.
     const groups = new Map()
+    const lenses = new Map()
     const bulbs = this.externalLights ? [] : this.bulbs
     bulbs.forEach((p, i) => {
       const row = i % 8 ? 'steady' : Math.floor(p.y * 2)
@@ -223,7 +259,17 @@ class Decor extends DecorBatch {
         groups.set(row, mat)
         this.light(mat, 2.4, i % 8 ? null : p.y)
       }
-      const bulb = new THREE.SphereGeometry((this.compact ? .012 : .0095) * this.bulbSizes[i], this.compact ? 5 : 8, this.compact ? 3 : 5)
+      const { direction, size } = this.bulbFrames[i]
+      if (!lenses.has(direction)) {
+        const profile = this.compact ? [[.0035, -.006], [.003, .005], [0, .008]]
+          : [[.0035, -.006], [.0034, 0], [.0029, .005], [.0016, .007], [0, .008]]
+        if (!direction) profile.unshift([0, -.006])
+        const lens = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), this.compact ? 5 : 8)
+        lens.normalizeNormals()
+        if (direction <= 0) lens.rotateX(Math.PI)
+        lenses.set(direction, lens)
+      }
+      const bulb = lenses.get(direction).clone().scale(size, size, size)
       this.place(bulb.translate(p.x, p.y, p.z), groups.get(row), 0x665549)
     })
     // The wax glows with its flames. Steady, and without a phase of its own, so every other light keeps its own.
@@ -419,40 +465,95 @@ function bridge(decor) {
   }
 }
 
+// A point is 130 mm long, with a valley 19 mm to either side. Punch two
+// rows into each fold. The unused corner samples the bright inner diffuser.
+function paperPixels(width, height) {
+  const pixels = new Uint8Array(width * height * 4)
+  for (let i = 0; i < width; i++) {
+    for (let j = 0; j < height; j++) {
+      const x = (i + .5) * 130 / width, y = (j + .5) * 40 / height - 20
+      const hole = (start, end, offset) => {
+        const centre = start + 11 * Math.round((x - start) / 11)
+        return centre >= start && centre <= end && Math.hypot(x - centre, Math.abs(y) - offset) < 2.2
+      }
+      const punched = hole(19, 96, 4.5) || hole(35, 68, 11)
+      const glow = (y > 0 ? 1 : .65) * (1 - .007 * x)
+      const color = x > 115 && y > 12 ? [255, 255, 255, 255]
+        : [228 * glow, 109 * glow, 22 * glow, punched ? 0 : 255]
+      pixels.set(color, 4 * (j * width + i))
+    }
+  }
+  return pixels
+}
+
+// Cache only the two immutable patterns. A host can edit or dispose of
+// each piece's own texture without affecting the next decoration.
+const paperPatterns = new Map()
+function paperMap(compact) {
+  const width = compact ? 64 : 256, height = width * 5 / 16
+  if (!paperPatterns.has(width)) paperPatterns.set(width, paperPixels(width, height))
+  const pixels = paperPatterns.get(width).slice()
+  const map = new THREE.DataTexture(pixels, width, height)
+  map.magFilter = map.minFilter = THREE.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
 function paperStar(decor) {
-  // Eight folded points on both faces. The bar's paper transmits most light
-  // near the bulb and falls from 1.3 to .55 at each tip.
-  const positions = []
-  const outline = Array.from({ length: 16 }, (_, i) => {
-    const r = i % 2 ? .05 : .13, a = Math.PI / 2 + i * Math.PI / 8
-    return [r * Math.cos(a), r * Math.sin(a), 0]
-  })
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < outline.length; i++) {
-      positions.push(0, 0, side * .028, ...outline[i], ...outline[(i + 16 + side) % 16])
+  if (!decor.paper) {
+    const map = paperMap(decor.compact)
+    decor.paper = surface('Folded paper', .88, 0, {
+      emissive: 0xffe6c6, map, emissiveMap: map, alphaTest: .5,
+    })
+    decor.light(decor.paper, 1.6)
+  }
+  const positions = [], uv = [], indices = [], colors = []
+  for (const liner of [false, true]) {
+    const vertex = (x, y, z, u, v) => {
+      const scale = liner ? .96 : 1
+      positions.push(x * scale, y * scale, z * scale)
+      uv.push(...(liner ? [.96, .94] : [u, v]))
+      colors.push(...(liner ? [.04, .02, .01] : [.87, .62, .39]))
+      return positions.length / 3 - 1
+    }
+    const front = vertex(0, 0, .028, 0, .5)
+    const back = vertex(0, 0, -.028, 0, .5)
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4
+      const tip = vertex(.13 * Math.cos(a), .13 * Math.sin(a), 0, 1, .5)
+      for (const side of [-1, 1]) {
+        const b = a + side * Math.PI / 8
+        const valley = vertex(.05 * Math.cos(b), .05 * Math.sin(b), 0, .355, (side + 1) / 2)
+        if (side > 0) indices.push(front, tip, valley, back, valley, tip)
+        else indices.push(front, valley, tip, back, tip, valley)
+      }
     }
   }
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  if (!decor.paper) {
-    decor.paper = surface('Folded paper', .88, 0, { emissive: 0xff9036 })
-    decor.light(decor.paper, .55)
-  }
-  const paper = decor.paper
-  decor.place(g, paper, 0xdc9749, p => 1.3 - .75 * Math.min(1, Math.hypot(p.x, p.y) / .13))
-  decor.place(new THREE.TorusGeometry(.005, .0009, decor.compact ? 4 : 6, decor.compact ? 8 : 12).translate(0, .132, 0), decor.brass, 0xc99a4c)
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  g.setIndex(indices)
+  decor.batch(g, decor.paper)
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  const loop = new THREE.TorusGeometry(.005, .0009, decor.compact ? 3 : 6, decor.compact ? 5 : 12)
+  decor.place(loop.translate(0, .132, 0), decor.brass, 0xc99a4c)
 }
 
 function wreath(decor) {
   const ring = Array.from({ length: 25 }, (_, i) =>
     new THREE.Vector3(.13 * Math.cos(i * Math.PI / 12), .13 * Math.sin(i * Math.PI / 12), 0))
   decor.garland(ring, undefined, .9)
-  decor.string(ring.map(p => p.clone().setZ(.047)), .045, true)
+  decor.string(ring.map(p => p.clone().setZ(.047)), .045, true, false, true)
   for (let k = 0; k < 3; k++) {
     const a = -.6 - k * .9
     decor.ball(.13 * Math.cos(a), .13 * Math.sin(a), .052, .016, baubles[k])
   }
-  for (const a of [.5, 1.6, 2.5]) decor.pineCone(.13 * Math.cos(a), .13 * Math.sin(a), .052, .011)
+  for (const a of [Math.PI / 6, Math.PI / 2, 5 * Math.PI / 6]) {
+    const x = .13 * Math.cos(a), y = .13 * Math.sin(a)
+    const stalk = new THREE.CylinderGeometry(.0015, .0015, .038, 4)
+    decor.place(stalk.rotateX(Math.PI / 2).translate(x, y + .009, .045), decor.foliage, 0x4a2c15)
+    decor.pineCone(x, y, .064, .011)
+  }
   decor.ribbon(ring.map(p => p.clone().setZ(.028)), decor.ribbonColours[0], .014, 7, .028)
   bow(decor, 0, -.13, .074, .7)
 }
@@ -477,7 +578,7 @@ function swag(decor, supports, sag, fir) {
       const lower = path.map((p, i) => offset(p, .036).setY(p.y - .04 * Math.sin(Math.PI * i / 8)))
       decor.garland(lower, [0xe8c25a, 0xf4dc8a, 0xc99a3a])
     }
-    decor.string(path.map(p => offset(p, .055)), .07, b < supports.length - 1)
+    decor.string(path.map(p => offset(p, .055)), .07, b < supports.length - 1, false, true)
     if (length < .25) continue
     for (const i of [2, 6]) {
       const p = path[i]

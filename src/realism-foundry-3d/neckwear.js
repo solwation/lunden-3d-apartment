@@ -231,7 +231,7 @@ function* overScarf(hair, mm, { axis, at, deep, tall }, spent, tail) {
 const lying = front => (x, y, otherwise = -Infinity) => { const z = front(x, y); return Number.isFinite(z) ? z : otherwise }
 
 /** Puts a tie and a scarf on a dressed person from people.js before it takes its pose. dyes holds their colours, `accent` for a pattern on the tie and `knot` for the middle of a bow. */
-export function* dressNeck(root, mesh, o, dyes, follow, spent, tail) {
+export function* dressNeck(root, mesh, o, dyes, follow, spent, tail, button) {
   const mm = o.height/1750, low = o.detail === 'low', shirt = root.getObjectByName('Shirt'), collar = root.getObjectByName('Tailoring')
   const scaled = piece => vertices(piece).map(p => p.divideScalar(mm)), points = scaled(shirt), index = [...shirt.geometry.index.array]
   const neck = neckOf(index, points), throat = neck.filter(p => p.z > 0).reduce((a, b) => abs(b.x) < abs(a.x) ? b : a)
@@ -253,7 +253,9 @@ export function* dressNeck(root, mesh, o, dyes, follow, spent, tail) {
     const lowY = min(...points.map(p => p.y))
     const tucked = !!root.getObjectByName('Waistcoat')
     const stopAt = o.jacket === 'zip' ? mix(throat.y, lowY, .16) - 10 : tucked ? mix(throat.y, lowY, .39) - 16 : undefined
-    yield* (o.tie === 'bow' ? bowTie : longTie)({ throat, front, low, stopAt, tucked, knot }, cloth, spent)
+    const seat = button ? button.clone().divideScalar(mm) : throat
+    if (button) seat.y -= 21
+    yield* (o.tie === 'bow' ? bowTie : longTie)({ throat: seat, front, low, stopAt, tucked, knot }, cloth, spent)
     if (spent()) yield
     yield* put('Tie', cloth, woven('silk ' + o.tiePattern, dyes.tie, 24, (u, v) => [silk[o.tiePattern](u, v), twill(u, v)], dyes.accent), { name: 'silk', roughness: .5 })
     if (knot) yield* put('Knot', knot, woven('silk knot', dyes.knot, 24, (u, v) => [0, twill(u, v)]), { name: 'silk', roughness: .5 })

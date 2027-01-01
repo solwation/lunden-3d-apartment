@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 
-// Keeps an empty hand of a posed person out of their own hips, thighs and trunk, clothes included. The body is a few
+// Keeps the hands and forearms of a posed person out of their own hips, thighs and trunk, clothes included. The body is a few
 // shapes round its bones, learnt from the finished surface: how far out it is in `bands` along the bone and `sectors`
 // round it. Cloth folds otherwise on a seat than standing, so each shape is learnt in both and mixed between.
 
@@ -15,25 +15,30 @@ const middle = .2
 const limb = /^(left|right)(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)|^head$|^neck$|Eye$/, soft = /^Skirt/, leg = /Leg$/, trunk = /^(hips|spine|chest|upperChest)$/
 
 /**
- * p: a poser on the figure's own bones, as made, without those of its skirt. hands: the sides whose hand is empty.
+ * p: a poser on the figure's own bones, as made, without those of its skirt. hands: the sides to measure.
  * Call seated() once with the bones as they sit.
  */
 export function ownBody(p, mesh, size, hands) {
   const { geometry, skeleton } = mesh, { position, skinIndex, skinWeight } = geometry.attributes, v = () => new Vector3(), names = skeleton.bones.map(({ name }) => name)
-  // Of each bone: part of the body, or of which empty hand.
+  // Of each bone: part of the body, or of which hand.
   const kinds = names.map(name => limb.test(name) ? /(Shoulder|Arm|Eye)$/.test(name) ? null : hands.find(side => name.startsWith(side)) : 'body')
-  const body = [], all = { left: [], right: [] }
+  const body = [], all = { left: [], right: [] }, sleeves = { left: [], right: [] }
   for (let i = 0; i < position.count; i++) {
     const kind = kinds[skinIndex.getX(i)]
     if (kind === 'body') body.push(i)
     else if (kind) all[kind].push(i)
+    else {
+      const name = names[skinIndex.getX(i)]
+      if (name === 'leftLowerArm') sleeves.left.push(i)
+      if (name === 'rightLowerArm') sleeves.right.push(i)
+    }
   }
   const made = new Float32Array(3*body.length), folded = new Float32Array(3*body.length)
   body.forEach((i, n) => { made[3*n] = position.getX(i); made[3*n + 1] = position.getY(i); made[3*n + 2] = position.getZ(i) })
-  const tips = Object.fromEntries(hands.map(side => {
-    const mine = all[side], far = new Float32Array(mine.length).fill(Infinity), picked = []
+  const sample = (mine, count = points) => {
+    const far = new Float32Array(mine.length).fill(Infinity), picked = []
     // Each as far as can be from those picked before.
-    for (let next = 0; picked.length < Math.min(points, mine.length);) {
+    for (let next = 0; picked.length < Math.min(count, mine.length);) {
       const i = mine[next], name = names[skinIndex.getX(i)], x = position.getX(i), y = position.getY(i), z = position.getZ(i)
       picked.push({ name, at: v().set(x, y, z).sub(p.rest.get(name)), now: v() })
       next = 0
@@ -43,8 +48,10 @@ export function ownBody(p, mesh, size, hands) {
         if (far[n] > far[next]) next = n
       }
     }
-    return [side, picked]
-  }))
+    return picked
+  }
+  const palms = Object.fromEntries(hands.map(side => [side, sample(all[side])]))
+  const arms = Object.fromEntries(hands.map(side => [side, sample(sleeves[side], 48)]))
 
   const at = name => p.rest.get(name), low = at('leftUpperLeg').y, waist = Math.max(at('spine').y, low + .05*size), isSoft = names.map(name => soft.test(name)), wears = body.some(i => isSoft[skinIndex.getX(i)])
   const round = (name, from, top, bottom, takes) => ({ name, rest: at(name), x: from.x, z: from.z, top, long: top - bottom, takes: names.map(name => [takes(name, -1), takes(name, 1)]), far: null, sat: null, place: v(), turn: new Quaternion(), back: new Quaternion() })
@@ -119,8 +126,9 @@ export function ownBody(p, mesh, size, hands) {
       fold()
       learn('sat', folded, true)
     },
-    /** How the empty hand on that side has to move to be out of the body, into `by`. Whether it has to at all. */
-    wayOut(side, by, seated) {
+    /** How the hand or forearm on that side has to move to be out of the body, into `by`. Whether it has to at all. */
+    wayOut(side, by, seated, forearm = false) {
+      const tips = forearm ? arms : palms
       const aside = side === 'left' ? 1 : -1
       locate()
       for (const { name, at, now } of tips[side]) now.copy(at).applyMatrix4(p.bones.get(name).matrixWorld)

@@ -36,8 +36,9 @@ const LOW = .05
 const CLEAR = .0015, INDEX = .036
 
 /** Checks what is held and returns `depth(x, y, z)`: how far (m) a point beside its axis is inside it, negative outside. */
-export function vessel({ radius, from = 0, to, at, handle }) {
+export function vessel({ radius, radiusAt, thumbAngle, from = 0, to, at, handle }) {
   if (typeof radius !== 'function' || !(from < to) || ![from, to, at].every(Number.isFinite) || !(from <= at && at <= to)) throw RangeError('Expected what is held as { radius(y), from, to, at }, in metres')
+  if (thumbAngle !== undefined && (!Number.isFinite(thumbAngle) || thumbAngle <= 0 || thumbAngle >= Math.PI)) throw RangeError('Check thumb angle')
   const rows = Math.min(600, Math.max(2, Math.ceil((to - from)/.0008))), outline = Array.from({ length: rows + 1 }, (_, i) => { const y = from + (to - from)*i/rows; return [radius(y), y] })
   if (!outline.every(([r]) => Number.isFinite(r) && r >= 0)) throw RangeError('Expected a radius at every height of what is held')
   // The ends are flat, and as hard as the wall. Distances are exact up to NEAR, which is all that a touch needs.
@@ -73,7 +74,15 @@ export function vessel({ radius, from = 0, to, at, handle }) {
     return bar.tube - Math.sqrt(best + z*z)
   }
   const reach = Math.max(...outline.map(p => p[0]))
-  return { at, from, to, bar, radius, reach, wall: (x, y, z) => wall(Math.hypot(x, z), y), ring, depth: (x, y, z) => bar ? Math.max(wall(Math.hypot(x, z), y), ring(x, y, z)) : wall(Math.hypot(x, z), y) }
+  // A non-circular section changes the distance to the wall at each
+  // fingertip. Measure the angle from the labelled front (+Z).
+  const contact = (x, y, z) => {
+    const r = Math.hypot(x, z)
+    if (!radiusAt) return wall(r, y)
+    const h = Math.min(to, Math.max(from, y))
+    return wall(r + radius(h) - radiusAt(h, Math.atan2(x, z)), y)
+  }
+  return { at, from, to, bar, radius, thumbAngle, reach, wall: contact, ring, depth: bar ? (x, y, z) => Math.max(contact(x, y, z), ring(x, y, z)) : contact }
 }
 
 /**
@@ -220,7 +229,8 @@ export function* holdVesselSteps(p, side, held, size, skin, separation = 0, spen
     for (const chain of chains.slice(0, 2)) chain.forEach((n, i) => bones.push([p.place(n), tip(chain, i), .0095*size]))
   } else {
     const height = knuckle.clone().sub(base).dot(axis) - way.low*size, r = held.radius(Math.max(0, at + height)) + (way.off ? .012 : .034)*size
-    p.aim(thumbs[0], end(), base.clone().addScaledVector(axis, height).addScaledVector(palm, -r*Math.cos(way.thumb)).addScaledVector(forward, -r*Math.sin(way.thumb)))
+    const angle = held.thumbAngle ?? way.thumb
+    p.aim(thumbs[0], end(), base.clone().addScaledVector(axis, height).addScaledVector(palm, -r*Math.cos(angle)).addScaledVector(forward, -r*Math.sin(angle)))
   }
   for (const [i, n] of thumbs.entries()) {
     const last = end(), centre = bar ? rest : base.clone().addScaledVector(axis, last.clone().sub(base).dot(axis))

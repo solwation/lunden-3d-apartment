@@ -349,8 +349,15 @@ material/              screenshots of our choices in Peab's option portal (local
   docs/taklampa-silvia-umage-koppar.jpg; `LIGHTING.pendants` style 'silvia', `silviaPendant` in lights.js) over the
   coffee table's centre; pointed petals in 7 rings merged into one geometry drawn copper outside / white inside (glows
   with the switch), a bulb, a white cord + cup + hub = 4 draw calls. Hang height (bottom 1.6 m) and the white cord are
-  *guesses*. The white paper pendant (#134) it replaced hangs in Sovrum 2 (Walter & Kian) in the free floor between the
-  door, desk, bunk and MALM, replacing that room's ceiling dome. Moving/height-adjusting pendants: #1106. F (#75) shows the bare flat: `world.looseItems` (furniture, kitchen shelves, the hall
+  *guesses*. The white paper pendant (#134) it replaced hangs in Sovrum 2.
+- Walter's spotlight bar (#3533, the user 2027-01-01, docs/taklampa-denver-mio-svart.jpg): Mio Denver, black, L 80 × B 12.5 ×
+  H 17 cm, four GU10 spots (the product page), in Walter's room: Sovrum 4 (`DOOR_SIGNS`). Foundry's `spotlights` along the room's
+  length; `aim` sends the spots to the west wall, the east wall over the loft bed and the curtain. Place and aim are ours.
+  `flush`: it moves and turns in Möblera om but stays on the ceiling.
+- Livia's turquoise shade (#3534, the user 2027-01-01, docs/taklampa-livia-turkos-koppar.jpg): a second-hand IKEA drum shade with cut
+  strokes and copper inside, the size of a NYMÖ 44 cm: Ø 44 × H 33 cm (ikea.com 003.772.10, docs/lampskarm-nymo-44-svart.jpg). Foundry's
+  `lampshade`, `bottom` 2.1 m above the floor so that nobody hits their head (our height). The white cord is a *guess*.
+- Moving/height-adjusting pendants: #1106. F (#75) shows the bare flat: `world.looseItems` (furniture, kitchen shelves, the hall
   mirror/key cabinet/coat rack, door signs, the Moccamaster) are hidden, their collision
   segments go, the cat leaves and none turns up, hidden things are no E target and give no light.
   Kept: Peab's kitchen and wet rooms (incl. bathroom mirrors), wardrobes, doors, stair, ceiling lamps,

@@ -219,14 +219,15 @@ export function lidShade(lines, across, up) {
 /**
  * Lashes along both lids of one eye, each a tapered strand that curls away from the eye. Returns
  * places in the eye's millimetres, a tone for each vertex and triangles. salt keeps the two eyes apart.
+ * mascara, from 0 to 1, makes them longer and thicker.
  */
-export function lashes(lines, blink, salt) {
+export function lashes(lines, blink, salt, mascara = 0) {
   const out = { position: [], normal: [], tones: [], index: [] }, wide = lines.outer - lines.inner
   if (wide < 12) return out
   const grow = (count, front, from, to, shape) => {
     for (let i = 0; i < count; i++) {
       // Lashes stand in loose groups, never evenly.
-      const t = clamp((i + .5 + 1.5*(jitter(i, salt) - .5))/count), across = mix(from, to, t), [up, forward] = lidAt(front, across), { fan, long, rise, reach, droop, thick } = shape(t, i)
+      const t = clamp((i + .5 + 1.5*(jitter(i, salt) - .5))/count), across = mix(from, to, t), [up, forward] = lidAt(front, across), { fan, rise, reach, droop, ...size } = shape(t, i), long = size.long*(1 + .22*mascara), thick = size.thick*(1 + .6*mascara)
       const way = unit([fan, 1]), first = out.tones.length, tone = .7 + .6*jitter(i, salt + 5)
       // Alternate strands turn their flat side to the front and upward, so a row is never seen edge on.
       const flat = i % 2 ? [way[1]*.8, -way[0]*.8, .6] : [way[1], -way[0], 0]

@@ -12,7 +12,7 @@ import { mapped } from './steps.js'
 //
 // Metres in the figure's own frame, +X to its left, +Y up and +Z forward.
 
-export const skirtCuts = ['trousers', 'shorts', 'skirt', 'dress']
+export const skirtCuts = ['trousers', 'wide', 'shorts', 'skirt', 'dress']
 const ways = 48, columns = 12, tau = Math.PI*2
 /** Shares of the way from the hip to the knee where the joints lie. The first go with the hips as fitted cloth does. */
 const shares = [-.05, .08, .24, .45, .66, .86], rows = shares.length, fitted = 3
@@ -199,13 +199,15 @@ export function skirtBones(bones, skirt) {
  * under a point above the first joints, `seat(point)` those of fitted trousers. Without a rig neither is needed.
  * Tones are factors on the dye.
  */
-export function* skirtSurface(skirt, { low, follow, seat, period, coat }, spent) {
-  const { waist, hem, free, size, dress, heights, first } = skirt, mm = size/1000
-  const sides = coat ? low ? 36 : 60 : low ? 24 : 96, part = { position: [], index: [], tones: [], uv: [], ties: [] }
+export function* skirtSurface(skirt, { low, follow, seat, period, coat, apron, vest }, spent) {
+  const { waist, free, size, dress, heights, first } = skirt, mm = size/1000
+  const hem = apron === 'short' ? heights[3] : skirt.hem - (apron ? 37*mm : 0)
+  const sides = apron ? low ? 14 : 40 : coat ? low ? 36 : 60 : low ? 24 : 96, part = { position: [], index: [], tones: [], uv: [], ties: [] }
   // Down the cloth: height, how far it stands off the ring and how bright it is.
   const band = (dress ? 24 : 32)*mm, line = []
   const drop = waist - hem
-  if (coat) line.push([heights[0], 0, 1])
+  if (apron) line.push([waist, 0, .92], [waist - band, 0, .98])
+  else if (coat) line.push([heights[0], 0, 1])
   else if (low) line.push([waist, 0, .8], [waist - band, 0, .9])
   else {
     line.push([waist, -3*mm, .5], [waist, 1.2*mm, .85], [waist - 2*mm, 2*mm, .96], [waist - band + 2*mm, 2*mm, .96], [waist - band, 1*mm, .8], [waist - band - 1*mm, 0, .62], [waist - band - 5*mm, 0, .95])
@@ -218,10 +220,11 @@ export function* skirtSurface(skirt, { low, follow, seat, period, coat }, spent)
     }
     line.pop()
     line.push([hem + 20*mm, 0, .98])
-  } else if (low) heights.forEach((y, r) => { if (r > 1) line.push([(y + heights[r-1])/2, 0, 1]); line.push([y, 0, 1]) })
+  } else if (low) heights.filter(y => y >= hem).forEach((y, r) => { if (r > 1) line.push([(y + heights[r-1])/2, 0, 1]); line.push([y, 0, 1]) })
   else for (let from = line.at(-1)[0], i = 1; i <= 26; i++) line.push([mix(from, hem + 27*mm, i/26), 0, 1])
   // The stitch line, the edge and the cloth turned up inside.
   if (coat) line.push([hem, 0, .92], [hem, -4*mm, .52], [hem + 30*mm, -5*mm, .36])
+  else if (low && apron) line.push([hem, -2*mm, .6])
   else if (low) line.push([hem, -2*mm, .6], [hem + 30*mm, -3*mm, .45])
   else line.push([hem + 25*mm, 0, .97], [hem + 23.5*mm, -.6*mm, .72], [hem + 22*mm, 0, .97], [hem + 11*mm, .3*mm, 1], [hem + 1*mm, .3*mm, .98], [hem, -.5*mm, .8], [hem + 1*mm, -1.6*mm, .55], [hem + 24*mm, -2.2*mm, .45])
   if (skirt.edge && !coat) {
@@ -235,13 +238,18 @@ export function* skirtSurface(skirt, { low, follow, seat, period, coat }, spent)
     if (spent()) yield
     const ring = ringOf(skirt.at(y)), t = ease(free - y, 40*mm, free - hem + 60*mm)
     // The coat clears the folds underneath. A dress flares a little less over the upper thigh.
-    const extra = coat ? 19 + (dress ? 22 : 12)*t : skirt.edge && dress ? -6*ease(free - y, 40*mm, 120*mm)*(1-t) : 0
+    const extra = apron ? mix(vest ? 18 : 8, 19, ease(waist - y, 0, 30*mm)) + (dress ? 18 : 6)*t : coat ? 19 + (dress ? 22 : 12)*t : skirt.edge && dress ? -6*ease(free - y, 40*mm, 120*mm)*(1-t) : 0
     const point = share => {
       const [[x, z], [a, b], [c, d]] = [0, -.5/sides, .5/sides].map(by => skirt.snug(round(ring, share + by), y)), l = Math.hypot(c-a, d-b) || 1
       // Uneven, soft folds, only outwards. The ring keeps the least room.
       const turn = tau*share, wave = .5 + .5*Math.cos(folds*turn + .9*Math.sin(2*turn + .6) + .5), out = off + deep*t*wave + extra*mm
-      return [x + out*(d-b)/l, y, z - out*(c-a)/l]
+      // Bridge the last button and the two points of a waistcoat, tapering into the lap.
+      const relief = apron && vest ? 17*mm*(1 - ease(waist-y, 85*mm, 175*mm)) : 0
+      return [x + out*(d-b)/l, y, z - out*(c-a)/l + relief*(1 - ease(Math.abs(share-.5), .19, .29))]
     }
+    // An apron wraps the hips but leaves the back open. The waistband
+    // and its knot are cut on this same ring.
+    if (apron && !row) part.belt = point
     // Which joints it hangs from.
     let r = 0
     while (r < rows-2 && y < heights[r+1]) r++
@@ -249,7 +257,7 @@ export function* skirtSurface(skirt, { low, follow, seat, period, coat }, spent)
     for (let s = 0; s <= sides; s++) {
       // The fronts part below the buttons, with a returned facing inside each edge.
       const span = coat && .5 - (52 + 42*t)*mm/ring.length
-      const share = coat ? (1 + (2*s/sides - 1)*span)%1 : s/sides%1, p = point(share), i = part.position.length/3
+      const share = apron ? .5 + (2*s/sides - 1)*mix(.191, .148, ease(waist - y, 0, .18*size)) : coat ? (1 + (2*s/sides - 1)*span)%1 : s/sides%1, p = point(share), i = part.position.length/3
       part.position.push(...p)
       part.tones.push(tone)
       part.uv.push(s/sides*tiles, y/period)
@@ -324,7 +332,7 @@ const figureOf = root => root.getObjectByName('hips')?.parent
  * `skeleton` is the figure's own, or one of copied bones in the same order, bound at rest.
  */
 export function skirtHanger(root, skeleton) {
-  const mesh = figurePart(root, 'Skirt') ?? figurePart(root, 'Coattails'), kept = (figureOf(root) ?? root).userData.skirt
+  const mesh = figurePart(root, 'Skirt') ?? figurePart(root, 'Coattails') ?? figurePart(root, 'ApronSkirt'), kept = (figureOf(root) ?? root).userData.skirt
   if (!kept || !mesh?.isSkinnedMesh) return null
   const { bones, boneInverses } = skeleton, find = name => bones.findIndex(b => b.name === name)
   const joints = Array.from({ length: rows }, (_, r) => Array.from({ length: columns }, (_, c) => find(jointName(r, c))))
@@ -355,10 +363,10 @@ export function skirtHanger(root, skeleton) {
   }
   const placed = samples.map(() => v()), outward = samples.map(() => v())
   // A coarse cloth cuts across the legs between its corners, so it keeps further off.
-  const coat = figurePart(root, 'Coattails')
+  const apron = figurePart(root, 'ApronSkirt'), outer = figurePart(root, 'Coattails') ?? apron
   // Low-detail trousers have long faces and widely spaced rings.
-  const band = (coat && coat.geometry.attributes.position.count < 800 ? .22 : .1)*legs[0].hip.distanceTo(legs[0].knee)
-  const clear = (coat ? .016 : mesh.geometry.index.count < 3000 ? .011 : .007)*size
+  const band = (outer && outer.geometry.attributes.position.count < 800 ? .22 : .1)*legs[0].hip.distanceTo(legs[0].knee)
+  const clear = (outer ? .016 : mesh.geometry.index.count < 3000 ? .011 : .007)*size
   function update() {
     base.identity()
     if (hips.parent) base.copy(hips.parent.matrixWorld).invert()
@@ -397,14 +405,14 @@ export function skirtHanger(root, skeleton) {
   function turned(now) {
     const [a, b] = legs.map(({ thigh }) => v(0, -1, 0).transformDirection(moves[thigh]))
     const by = ease(Math.hypot(a.x + b.x, a.y - b.y, a.z - b.z), .05, .2)*Math.min(...[a, b].map(d => ease(1 + d.y, .08, .5)))
-    if (!by && !coat) return
+    if (!by && !outer) return
     const turns = now.map((row, r) => row.map((m, c) => new Quaternion().setFromRotationMatrix(turn.multiplyMatrices(m, own[r][c]))))
     const sum = new Quaternion(), above = new Quaternion().setFromRotationMatrix(moves[bones.indexOf(hips)])
     for (let pass = 0; pass < 4; pass++) for (const r of [0, 1, 2, 3]) for (let c = 0; c < columns; c++) {
       const mine = turns[r][c], around = [r ? turns[r-1][c] : above, turns[r+1][c], turns[r][(c+1)%columns], turns[r][(c+columns-1)%columns]]
       sum.set(0, 0, 0, 0)
       for (const q of around) { const s = Math.sign(q.dot(mine)) || 1; sum.set(sum.x + s*q.x, sum.y + s*q.y, sum.z + s*q.z, sum.w + s*q.w) }
-      mine.slerp(sum.normalize(), coat ? .44 : .5*by)
+      mine.slerp(sum.normalize(), outer ? .44 : .5*by)
     }
     return turns
   }
@@ -528,7 +536,7 @@ export function skirtHanger(root, skeleton) {
         ;[a, b, c, d].forEach((p, k) => p.addScaledVector(out, .7*deep*weights[k]/sum))
       }
     }
-    if (coat) {
+    if (outer) {
       const pelvis = moves[bones.indexOf(hips)], down = i => v(0, -1, 0).transformDirection(moves[i])
       const bend = legs.map(({ thigh, shin }) => ease(1 - down(thigh).dot(down(shin)), .05, .6))
       const rise = legs.map(({ thigh }) => ease(1 - moves[thigh].elements[5], .04, .52))
@@ -547,6 +555,12 @@ export function skirtHanger(root, skeleton) {
           p.lerp(side, weight)
         }
       }
+    }
+    // The free edges of an open apron have no back panel pulling them flat.
+    // Spread a local lift over adjacent rings instead of leaving a sharp corner.
+    if (apron) for (let pass = 0; pass < 2; pass++) for (let r = 1; r < rows-1; r++) {
+      const t = (shares[r] - shares[r-1])/(shares[r+1] - shares[r-1])
+      for (let c = 0; c < columns; c++) grid[r][c].lerp(on.copy(grid[r-1][c]).lerp(grid[r+1][c],t), .64)
     }
     return grid
   }

@@ -233,7 +233,7 @@ this.belongs = this.homesOnPieces();
       valid = r.valid && this.player.level === piece.level;
       if (valid) {
         pos.copy(r.pos); q.copy(r.quat); this.lift = r.lift;
-        if (this.liftAsked) { this.liftAsked = false; this.say(`Lampan hänger ${piece.pendant.bottomAt(pos.y).toFixed(2).replace('.', ',')} m över golvet.`); }
+        if (this.liftAsked) { this.liftAsked = false; this.say(piece.pendant.spec.flush ? 'Lampan sitter fast i taket.' : `Lampan hänger ${piece.pendant.bottomAt(pos.y).toFixed(2).replace('.', ',')} m över golvet.`); }
       }
     } else if (hang) {
       pos.copy(hang.pos); q.copy(hang.quat); // (level: ↻ turns only what stands)
@@ -328,7 +328,7 @@ this.belongs = this.homesOnPieces();
       const far = Math.min(aimed, Math.sqrt(Math.max(0, REARRANGE.reach ** 2 - drop ** 2)), this.wallAhead(origin, direction)), k = flat > 1e-4 ? far / flat : 0;
       pos.set(snap(origin.x + direction.x * k), floor + piece.floorRest, snap(origin.z + direction.z * k));
       q.premultiply(new Q().setFromAxisAngle(new V(0, 1, 0), this.turn));
-      if (piece.pendant) pos.y = THREE.MathUtils.clamp(old.y - LEVELS[piece.level].floor + floor + this.lift, floor + LIGHTING.pendantMove.minBottom - piece.pendant.hangMin, ceiling - piece.pendant.topDepth);
+      if (piece.pendant) pos.y = THREE.MathUtils.clamp(old.y - LEVELS[piece.level].floor + floor + this.lift, piece.pendant.spec.flush ? ceiling : floor + LIGHTING.pendantMove.minBottom - piece.pendant.hangMin, ceiling - piece.pendant.topDepth);
       else if (piece.item.type !== 'rug') pos.y = floor + piece.floorRest + this.rugFor(piece, new M().compose(pos, q, new V(1, 1, 1)));
     }
     worldPose(this.ghost, new M().compose(pos, q, new V(1, 1, 1)));

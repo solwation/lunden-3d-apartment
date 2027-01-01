@@ -6,6 +6,8 @@ import { sfx } from './audio.js';
 import { stairHeight } from './stairs.js';
 import { buildLampWashes } from './lampwash.js';
 import { Pendant } from './pendants.js';
+import { lampshade } from './foundry-lampshade.js';
+import { spotlights } from './foundry-spotlights.js';
 import { ShadePools } from './shadepools.js';
 import { roomEnv } from './roomprobe.js';
 import { IndoorHalos, shadeEmission } from './indoorhalo.js';
@@ -382,6 +384,8 @@ export class Lights {
       R.mats.push(shade);
       if (p.style === 'copper3') { this.copperPendants(scene, R, p, y, shade); continue; }
       if (p.style === 'silvia') { this.silviaPendant(scene, R, p, y); continue; }
+      if (p.style === 'drum') { R.mats.pop(); this.drumShade(scene, R, p, y); continue; }
+      if (p.style === 'spots') { R.mats.pop(); this.spotBar(scene, R, p, y); continue; } // (its lenses glow, no shade)
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, p.drop, 6), new THREE.MeshStandardMaterial({ color: p.cord ?? 0x222222 }));
       cord.position.set(p.x, y - p.drop / 2, p.z);
       if (p.style === 'string') {
@@ -486,6 +490,68 @@ export class Lights {
     this.roomMaps = world.roomMaps;
     this.levels = world.levels;
     this.doors = world.doors.map((d) => ({ door: d, level: levelOf(d) }));
+  }
+
+  /** Livia's turquoise shade (#3534): Foundry's `lampshade` on its cord. The copper inside and the bulb glow when it is lit. */
+  drumShade(scene, R, p, y) {
+    const drop = y - LEVELS[p.level].floor - p.bottom - p.h;
+    const { root, light } = lampshade({ diameter: p.d, height: p.h, drop, colour: p.colour, lining: p.lining, cord: p.cord, glow: 0, detail: 'low' });
+    root.position.set(p.x, y, p.z);
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      const lit = { Cloth: { emissive: o.material.color.getHex(), intensity: 0.28 }, // (a little comes through the cloth: still turquoise at night)
+        Lining: { emissive: p.glow, intensity: 1 }, Bulb: { emissive: 0xffd2a0, intensity: 3 } }[o.material.name];
+      if (!lit) return;
+      o.material.emissiveMap = null; // (shadeEmission brings the falloff)
+      if (o.material.name === 'Bulb') o.geometry.attributes.uv.array.fill(0.5);
+      o.material.emissive.setHex(0);
+      o.material.userData.lit = lit;
+      R.mats.push(o.material);
+    });
+    scene.add(root);
+    R.lamps.push({ pos: new THREE.Vector3(p.x, y + light.position[1], p.z), ...L.pendant, color: p.light, shade: L.shades.drum, level: p.level });
+  }
+
+  /**
+   * The spotlight bar on the ceiling (#3533): Foundry's `spotlights`, each spot turned to its point in `p.aim`, one mesh per
+   * material. Every spot is a lamp of its own with the beam's direction as its `axis`, so the walls get their light.
+   */
+  spotBar(scene, R, p, y) {
+    const { root, aim, beams } = spotlights({ length: p.length, spots: p.aim.length, metal: p.metal, pose: 'down', detail: 'low' });
+    root.position.set(p.x, y, p.z);
+    root.rotation.y = THREE.MathUtils.degToRad(p.yaw);
+    root.updateMatrixWorld(true);
+    const at = new THREE.Vector3(), deg = THREE.MathUtils.radToDeg;
+    p.aim.forEach(([dx, h, dz], i) => {
+      const spot = root.getObjectByName(`Spot${i + 1}`);
+      root.worldToLocal(at.set(p.x + dx, LEVELS[p.level].floor + h, p.z + dz)).sub(spot.position);
+      aim(i, { turn: deg(Math.atan2(at.x, at.z)), tilt: deg(Math.atan2(Math.hypot(at.x, at.z), -at.y)) });
+    });
+    root.updateMatrixWorld(true);
+    const parts = new Map();
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      // the lens glows evenly (shadeEmission's map follows v); the other parts have no map
+      if (o.material.name === 'Lens') g.attributes.uv.array.fill(0.5); else g.deleteAttribute('uv');
+      parts.set(o.material, [...(parts.get(o.material) ?? []), g]);
+    });
+    for (const [material, list] of parts) {
+      const mesh = new THREE.Mesh(mergeGeometries(list), material);
+      mesh.castShadow = false;
+      scene.add(mesh);
+      if (material.name !== 'Lens') continue;
+      material.emissive.setHex(0);
+      material.userData.lit = { emissive: L.spot.color, intensity: 2.6 };
+      R.mats.push(material);
+    }
+    for (const { position, direction } of beams()) {
+      R.lamps.push({ pos: root.localToWorld(new THREE.Vector3(...position)), axis: new THREE.Vector3(...direction).transformDirection(root.matrixWorld),
+        ...L.spot, shade: L.shades.spot, halo: false, beam: true, level: p.level });
+    }
+    const { down, ...bounce } = L.bounce;
+    R.lamps.push({ pos: new THREE.Vector3(p.x, y - down, p.z), ...bounce, halo: false, bounce: down, level: p.level });
   }
 
   /**

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { STUFF as S } from './config.js';
+import { onHanger } from './foundry-hangers.js';
 
 // What is inside the cupboards, wardrobes and drawers (#228: #230 bedrooms, #231 living room, hall, bathrooms,
 // laundry). Everything is decoration: plain boxes / cylinders tinted per vertex and merged into ONE mesh per
@@ -24,6 +25,12 @@ export class Pack {
     for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.geos.push(g);
+    return this;
+  }
+
+  /** Add a shared model (consumed) that carries its own vertex colours. */
+  model(geo) {
+    this.geos.push((geo.index ? geo.toNonIndexed() : geo).applyMatrix4(this.m));
     return this;
   }
 
@@ -76,38 +83,11 @@ const pick = (R, list) => list[Math.floor(R() * list.length)];
 // ---------- clothes ----------
 
 /**
- * One garment on a hanger, in the frame of the rod: x along the rod, z across (front/back), y = the rod.
- * kind: shirt | tee | dress | skirt | trousers | jacket | coat; s = size (1 adult, ~0.65 child).
+ * One garment on a hanger (#3510: Realism Foundry 3D's), in the frame of the rod: x along the rod, z across, y = the rod's centre.
+ * kind: shirt | tee | dress | skirt | trousers | jacket | coat; s = size (1 adult, ~0.65 child). The model's lighter level:
+ * a full rod is seen from arm's length, through one open sliding door.
  */
-export function garment(p, kind, hex, s = 1) {
-  const W = 0.44 * Math.min(1, 0.35 + s * 0.65), t = 0.035;
-  p.box(0.006, 0.006, W * 0.9, 0, -0.06, 0, S.hanger);                                     // the hanger's bar
-  p.add(new THREE.TorusGeometry(0.018, 0.0025, 4, 8, Math.PI).rotateY(Math.PI / 2).translate(0, -0.012, 0), S.hook); // its hook over the rod
-  const top = -0.055;
-  const L = { shirt: 0.72, tee: 0.62, dress: 1.0, skirt: 0.45, trousers: 0.62, jacket: 0.8, coat: 1.05 }[kind] * s;
-  if (kind === 'trousers') { // folded over the bar: two layers hanging, the legs apart at the bottom
-    p.rbox(t * 0.8, L / 2 - 0.08, W * 0.8, 0, top - L / 2 + 0.08, 0, hex, 0.012);
-    for (const sz of [-1, 1]) p.rbox(t * 0.8, 0.1, W * 0.38, 0, top - L / 2, sz * W * 0.21, hex, 0.012);
-    p.add(new THREE.CylinderGeometry(0.012, 0.012, W * 0.82, 8).rotateX(Math.PI / 2).translate(0, top - 0.004, 0), hex); // round over the bar
-    return;
-  }
-  if (kind === 'skirt') { // clipped to the bar: a flared skirt (#281)
-    p.add(new THREE.CylinderGeometry(W * 0.36, W * 0.58, L, 4, 1).rotateY(Math.PI / 4).scale(0.11, 1, 1.42).translate(0, top - 0.01 - L / 2, 0), hex);
-    return;
-  }
-  if (kind === 'dress') { // a narrow bodice, a flared skirt
-    p.rbox(t * 0.8, L * 0.38, W * 0.62, 0, top - L * 0.38, 0, hex, 0.014);
-    p.add(new THREE.CylinderGeometry(W * 0.32, W * 0.62, L * 0.62, 4, 1).rotateY(Math.PI / 4).scale(0.11, 1, 1.42).translate(0, top - L * 0.38 - L * 0.31, 0), hex);
-    return;
-  }
-  const thick = kind === 'coat' || kind === 'jacket' ? t * 1.6 : t;
-  p.rbox(thick, L - 0.03, W, 0, top - L, 0, hex, thick * 0.45);                            // the body
-  p.rbox(thick, 0.06, W * 0.8, 0, top - 0.06, 0, hex, 0.026);                              // sloping, rounded shoulders
-  // sleeves from the shoulders, hanging a little out from the body
-  const sl = kind === 'tee' ? L * 0.25 : L * 0.78, sw = kind === 'tee' ? 0.08 * s : 0.07 * s + 0.02;
-  for (const sz of [-1, 1]) p.rbox(thick * (kind === 'tee' ? 0.9 : 0.8), sl, sw, 0.004, top - 0.03 - sl, sz * (W / 2 + sw / 2 - 0.012), hex, Math.min(sw, thick) * 0.45, 0, -sz * 0.08);
-  if (kind === 'coat' || kind === 'jacket') p.rbox(thick * 1.05, 0.08 * s, W * 0.55, 0, top - 0.06 * s, 0, S.collar ?? hex, 0.02); // collar
-}
+export function garment(p, kind, hex, s = 1) { p.model(onHanger(kind, hex, s, 'low')); }
 
 /** A folded stack on a shelf / in a drawer: `n` pieces w × h × d, colours cycling, bottom centre at (x, y, z). */
 export function stack(p, n, w, h, d, x, y, z, colors, R = Math.random) {

@@ -34,24 +34,34 @@ export function buildBones(list, joints) {
 /** Turns joints by where they are in the figure. */
 export function poser(bones) {
   const all = [...bones.values()], hips = all[0], rest = new Map(all.map(b => [b.name, b.getWorldPosition(v())]))
-  const place = name => bones.get(name).getWorldPosition(v()), facing = name => bones.get(name).getWorldQuaternion(new Quaternion())
+  // A live arm reaches several times in one frame. Reuse its working coordinates.
+  const place = (name, into = v()) => bones.get(name).getWorldPosition(into)
+  const facing = (name, into = new Quaternion()) => bones.get(name).getWorldQuaternion(into)
+  const parent = new Quaternion(), world = new Quaternion(), delta = new Quaternion()
+  const origin = v(), start = v(), finish = v(), root = v(), line = v(), side = v(), targetJoint = v(), current = v()
   const face = (name, turn) => {
     const bone = bones.get(name)
-    bone.quaternion.copy(bone.parent?.isBone ? bone.parent.getWorldQuaternion(new Quaternion()).invert().multiply(turn) : turn)
+    bone.quaternion.copy(bone.parent?.isBone ? bone.parent.getWorldQuaternion(parent).invert().multiply(turn) : turn)
     bone.updateMatrixWorld(true)
   }
-  const turn = (name, by) => face(name, by.clone().multiply(facing(name)))
+  const turn = (name, by) => face(name, facing(name, world).premultiply(by))
   const bend = (name, axis, angle) => turn(name, new Quaternion().setFromAxisAngle(v(...axis).normalize(), angle))
   /** Turns a bone so that the way from its joint to one point becomes the way to another. */
-  const aim = (name, from, to) => { const at = place(name); turn(name, new Quaternion().setFromUnitVectors(from.clone().sub(at).normalize(), to.clone().sub(at).normalize())) }
+  const aim = (name, from, to) => {
+    place(name, origin)
+    turn(name, delta.setFromUnitVectors(start.subVectors(from, origin).normalize(), finish.subVectors(to, origin).normalize()))
+  }
   const move = (x, y, z) => { hips.position.add(v(x, y, z)); hips.updateMatrixWorld(true) }
   /** Two bones reach a target, or as near as they are long, with the middle joint toward pole. */
   const reach = (upper, lower, end, target, pole) => {
-    const root = place(upper), a = rest.get(upper).distanceTo(rest.get(lower)), b = rest.get(lower).distanceTo(rest.get(end))
-    const line = target.clone().sub(root), d = clamp(line.length(), Math.abs(a - b)*1.001, (a + b)*.9999), u = line.normalize()
-    const side = pole.clone().addScaledVector(u, -pole.dot(u)).normalize(), along = (a*a - b*b + d*d)/(2*d)
-    aim(upper, place(lower), root.clone().addScaledVector(u, along).addScaledVector(side, Math.sqrt(Math.max(0, a*a - along*along))))
-    aim(lower, place(end), root.addScaledVector(u, d))
+    place(upper, root)
+    const a = rest.get(upper).distanceTo(rest.get(lower)), b = rest.get(lower).distanceTo(rest.get(end))
+    line.subVectors(target, root)
+    const d = clamp(line.length(), Math.abs(a - b)*1.001, (a + b)*.9999), u = line.normalize()
+    side.copy(pole).addScaledVector(u, -pole.dot(u)).normalize()
+    const along = (a*a - b*b + d*d)/(2*d)
+    aim(upper, place(lower, current), targetJoint.copy(root).addScaledVector(u, along).addScaledVector(side, Math.sqrt(Math.max(0, a*a - along*along))))
+    aim(lower, place(end, current), root.addScaledVector(u, d))
   }
   return { bones, rest, place, facing, face, turn, bend, aim, move, reach }
 }
@@ -219,7 +229,7 @@ function* crossLeg(p, size, side, where, between, spread) {
     const step = yield* least(.05*size, .4*size, function* (ahead) {
       const at = v(foot.x - s*.12*size, foot.y, foot.z + ahead)
       placeFoot(p, side, at, { heading: -s*.1, knee: v(s*(spread + (between.skirted ? .05 : .25)), 1, 1) })
-      return p.place(side + 'Foot').distanceTo(at) < .002 && (yield* between.gap(1.1)) > .0015 && (yield* between.gap(.35)) > -.012 && between.feet() > .001
+      return p.place(side + 'Foot').distanceTo(at) < .002 && (yield* between.gap(1.1)) > .0015 - between.slack && (yield* between.gap(.35)) > -.012 - between.slack && between.feet() > .001
     }, 2, 7)
     return step === null ? 'The ankles do not clear each other here. Choose another height for the seat' : ''
   }
