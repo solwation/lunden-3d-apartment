@@ -1,0 +1,35 @@
+name: Delete issue branch
+
+# orkester/issue-N holds unfinished work for issue N. Once somebody with write access has
+# closed the issue as completed, its change is delivered and the branch can go. Branches
+# such as orkester/<session ID>/issue-N are left alone: they can hold a different version.
+on:
+  issues:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete:
+    if: github.event.issue.state_reason == 'completed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # delete the branch
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: orkester/issue-${{ github.event.issue.number }}
+          CLOSED_BY: ${{ github.event.sender.login }}
+        run: |
+          if ! sha=$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq .object.sha); then
+            echo "No branch $BRANCH"; exit 0
+          fi
+          access=$(gh api "repos/$REPO/collaborators/$CLOSED_BY/permission" --jq .permission)
+          case $access in
+            admin|write) ;;
+            *) echo "Kept $BRANCH: $CLOSED_BY has no write access"; exit 0 ;;
+          esac
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH"
+          echo "Deleted $BRANCH at $sha. To restore it: gh api repos/$REPO/git/refs -f ref=refs/heads/$BRANCH -f sha=$sha" |
+            tee -a "$GITHUB_STEP_SUMMARY"

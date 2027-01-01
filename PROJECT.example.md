@@ -80,6 +80,12 @@ Paths assume the shared tree in `.orchestra/shared` and this copy beside it.
 - Required tests, release checks and evidence-before-close: <rules>.
 - Phase hooks: <definitions below or a link to project documentation; none if unused>.
 - Publishing: <branch/PR/direct policy and authorization>; no force push by default.
+- Unfinished work: <core default: pushed to `orkester/issue-<N>` after each step and at
+  most 15 minutes of changes, with `.orchestra/shared/scripts/checkpoint.sh`; or other
+  names or limits, or off>. Say whether sessions with a branch of their own may push there
+  too. Exclude `orkester/**` from CI and preview deployments that run on every push. Who
+  deletes the branch at closure: <the session, or a copy of
+  `.orchestra/shared/.github/workflows/delete-issue-branch.yml` in `.github/workflows/`>.
 - Delivery mode: <direct to main | PR the user merges | PR with auto-merge>. This is
   standing permission to publish checked work that way (*Decide and keep moving* in
   `.orchestra/shared/ORCHESTRA.md`). Name the exceptions, and say whether it also covers

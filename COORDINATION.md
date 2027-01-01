@@ -209,7 +209,9 @@ independent helper task. Silence is never approval of a question.
 writes something in the tracker at least every second hour, also during a long test run
 or while workers are busy: a new time and state in its status comment is enough, or a
 line on the claimed issue when there is no status thread. Bound waits so that this is
-possible. **Before every push, and after any interruption, reread the claim.** If another
+possible. A push of [unfinished work](ORCHESTRA.md#push-unfinished-work) counts as well.
+**Before every push to main, and after any interruption, reread the claim**; for the issue
+branch it is enough to stop when the push is rejected. If another
 session has taken the work over, stop, change nothing on the remote main branch and
 follow *The returning owner* in the takeover section.
 
@@ -351,8 +353,18 @@ issue the user has reserved for a session stays with it.
    or edited, on any issue; its status comment; pushes to its branches and to main. One
    sign of life anywhere keeps all its claims. A failed or partial fetch proves no
    silence, and neither does an old date in a text.
-2. **Find what it left.** Look for pushed branches, open pull requests, a handoff or a
-   checkpoint, and what is already on main. Continue from usable work. Unpushed work on
+2. **Find what it left.** Look for its [issue branch](ORCHESTRA.md#push-unfinished-work),
+   open pull requests, a handoff or a checkpoint, and what is already on main. The newest
+   commit on the branch says who worked last, when, and what comes next:
+
+   ```sh
+   git fetch origin && git ls-remote --heads origin 'orkester/issue-57' 'orkester/*/issue-57'
+   git log -1 --format='%h %cI%n%B' origin/orkester/issue-57
+   git worktree add workingtree/issue-57 -b issue-57 origin/orkester/issue-57   # continue
+   ```
+
+   Continue from usable work, on the same branch. The remote's own time of the push is in
+   `gh api 'repos/<owner>/<repo>/activity?ref=refs/heads/orkester/issue-57'`. Unpushed work on
    another computer cannot be read: say so and start from main. Never touch its
    checkouts, servers or processes, even on the same computer.
 3. **Announce and claim.** Comment on the issue: the old and the new session, the latest
@@ -364,7 +376,7 @@ issue the user has reserved for a session stays with it.
 
 **The returning owner** does not take the work back and does not push it to main. Its
 unfinished work may still be the better version, so it pushes that to a branch of its own,
-names the branch on the issue and selects something else. The new owner compares it with
+`orkester/<session ID>/issue-57`, names the branch on the issue and selects something else. The new owner compares it with
 its own work before delivery, or files what is worth adding if the issue is already
 closed. If the new owner has not begun, the two may agree on the issue to hand it back.
 
@@ -473,8 +485,9 @@ it only works while the session stays open. Without a scheduler, say so.
 
 - **`quota-warning`**: announce the warning as soon as the runtime reports it.
   Save the checkout, commit or patch, verification evidence and next action
-  while the agent still has capacity to write, and push unfinished work to a
-  branch, so that a successor can use it. A warning does not release a claim or say that the quota is exhausted.
+  while the agent still has capacity to write, and
+  [push unfinished work](ORCHESTRA.md#push-unfinished-work) at once, so that a successor
+  can use it. A warning does not release a claim or say that the quota is exhausted.
 - **`quota-paused`**: record confirmed exhaustion or the session's explicit
   pause in response to the warning. Preserve the checkpoint and stop the paused
   work. Record how a successor can access it. If the agent cannot post, the

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check relative Markdown links and heading anchors in all tracked *.md files.
+"""Check relative Markdown links and anchors (headings, `<a id>`, `<a name>`) in all tracked *.md files.
 
 Standard library only. Run from anywhere inside the repository:
 
@@ -34,6 +34,8 @@ LINK = re.compile(r"!?\[(" + TEXT + r")\]\(\s*" + DEST + r"(?:\s+(?:\"[^\"]*\"|'
 REFDEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*" + DEST + r"(?:\s+.*)?$")
 LIST_ITEM = re.compile(r"^( {0,3})((?:[-*+]|\d{1,9}[.)])([ \t]+|$))")
 HTML_TAGS = re.compile(r"<[^>]+>")
+# an explicit anchor, <a id="x"></a> or <a name="x"></a>; GitHub resolves links to both
+HTML_ANCHOR = re.compile(r"<a\s(?:[^>]*\s)?(?:id|name)\s*=\s*[\"']?([^\s\"'>]+)", re.IGNORECASE)
 EMPH_UNDERSCORE = re.compile(r"(?<![0-9A-Za-z_])(__?)(?=\S)(.+?)(?<=\S)\1(?![0-9A-Za-z_])")
 ESCAPED_PUNCT = re.compile(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])")
 
@@ -144,6 +146,8 @@ def scan(path):
         """Check links in the buffered paragraph; code spans are blanked, newlines kept."""
         text = "".join(t for _, t in para)
         text = INLINE_CODE.sub(lambda c: re.sub(r"[^\n]", " ", c.group(0)), text)
+        for m in HTML_ANCHOR.finditer(text):
+            anchors.add(m.group(1).lower())
         starts = [0]
         for _, t in para:
             starts.append(starts[-1] + len(t))
