@@ -4622,6 +4622,7 @@ const resetHome = {
     reloading = true; // no "leave the page?" question
     resetEl.hidden = true;
     showOverlay(false);
+    tasks.forgetHome(); // kept with the score (RESET_KEEP), but the new home has a clean hall (#3540)
     clearLocalHome();
     const mode = activeMode || (isPhoneDevice() || lastPointerType === 'touch' ? 'touch' : 'mouse');
     try { sessionStorage.setItem(RESET_HIDE_MENU, mode); } catch {}

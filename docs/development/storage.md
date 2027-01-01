@@ -519,6 +519,9 @@ awarded bonus points, so later `SCORE.taskDayBonus` tuning cannot rewrite earlie
 Exactly three unique complete selected ids and today’s three individual receipts are required; v1/v2 and smaller pools
 never retroactively earn a bonus. An already-paid #993 v3 set can reconcile one missing bonus atomically on load/update
 without running individual awards again. Day rollover clears daily bonus display while retaining paid-day receipts and earned points.
+"Återställ" keeps `lunden.stats` and thereby today's set, but `TasksManager.forgetHome()` (#3540) first drops the hidden tasks' discovery
+from `taskDay.shown`; otherwise `tasksShown` laid the jacket and shoes in the reset hall. A hidden task in today's set is replaced by an
+ordinary one; paid receipts and points stay. hallcaretest covers the reset, also with the hall task in today's set.
 
 #708: `Life.x.chicken` keeps raw/golden/burnt progress, off-grill pose or courtyard grate placement, missing/eaten parts and completion/penalty flags. The generic holdable snapshot still excludes chicken to avoid a second restore. `keep.js` restores grill heat before Life; saved grill relighting and chicken loading emit no task progress. F returns the existing bird rather than creating a fresh rewardable one.
 

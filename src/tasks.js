@@ -361,6 +361,24 @@ export class TasksManager {
     this.persist(); this.renderUI(); // no individual replay; a legitimate paid v3 set may reconcile its missing one-time bonus
   }
 
+  /** "Återställ" (#3540): the score record, today's set and its receipts are kept, but what was discovered in the old home
+   *  is not: a reset home is a first visit, with a clean hall until the list is read again (#594). A hidden task in today's
+   *  set gives its place to an ordinary one, as it cannot be done in a home that does not know it. */
+  forgetHome() {
+    this.ensureDay();
+    for (const t of this.tasks) if (t.hidden) {
+      t.shown = t.active = t.isDone = t.failed = false; t.points = null; t.completions = 0;
+      t.completedGoals.clear(); t.own.clear(); t.helpers.clear(); t.placedBird = t.grilledBird = null;
+    }
+    const size = this.selected.length;
+    this.selected = this.selected.filter(id => this.isShown(id));
+    const spare = this.tasks.filter(t => this.available(t) && !this.selected.includes(t.id));
+    this.selected.push(...spare.slice(0, size - this.selected.length).map(t => t.id));
+    for (const t of this.tasks) t.active = this.selected.includes(t.id);
+    this.renewChicken = false;
+    this.applyReceipts(); this.persist();
+  }
+
   reset({ newChicken = false } = {}) {
     this.elapsed = 0; this.day = null;
     for (const t of this.tasks) t.shown = !t.hidden;

@@ -39,8 +39,10 @@ try{
  f.contentWindow.localStorage.setItem(LIFE.save.key,JSON.stringify(L.serialize()));A=await load('shot&cloud=&time=12');L=A.life;I=L.items;H=A.hallCare;jacket=I.get(jacketId);shoes=I.get(shoesId);
  check(jacket?.place.store==='hallWardrobeHook'&&shoes?.place.store==='hallShoeRack'&&I.ofType('hallJacket').length===1&&I.ofType('hallShoes').length===1,'actual reload preserves original tidied identities and places with no floor copies');
  check(!H.wardrobes[0].root.visible&&I.audit().length===0,'new visit starts with closed wardrobe while inventory invariants hold');
+ A.tasks.load({...A.tasks.save(),selected:['tidyHall','washDish','makeBed']});const score=A.totalScore(); // (#3540: the hall task also in today's set)
  A.resetHome.go=()=>{};A.resetHome.confirm();A=await load('shot&cloud=&time=12');I=A.life.items;
  check(!I.ofType('hallJacket').length&&!I.ofType('hallShoes').length&&!A.tasks.isShown('tidyHall'),'actual reset starts a clean hall again, with the hall task off the list (#594)');
+ check(A.tasks.selected.length===3&&!A.tasks.selected.includes('tidyHall')&&['washDish','makeBed'].every(id=>A.tasks.selected.includes(id))&&A.totalScore()===score,'the reset keeps the score and the other two of today\'s tasks; an ordinary task takes the hall task\'s place (#3540)');
  A.tasks.read();check(I.ofType('hallJacket').length===1&&I.ofType('hallJacket')[0].place.store==='hallFloorjacket'&&I.ofType('hallShoes').length===1&&I.ofType('hallShoes')[0].place.store==='hallFloorshoes','after reset, reading the list lays one jacket and pair on the floor');
  document.getElementById('out').textContent=lines.join('\n')+'\n'+(pass?'ALL PASS':'SOME FAILED');
 }catch(e){document.getElementById('out').textContent=lines.join('\n')+'\nFAIL '+e.stack}
