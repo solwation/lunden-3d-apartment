@@ -44,7 +44,7 @@ export const newTargets = () => ({ hips: { at: v(), turn: q(), follow: 0 }, trun
 export function followPose(root, { stands } = {}) {
   const skin = figurePart(root, 'Skin'), bones = skin?.skeleton?.bones
   if (!skin?.isSkinnedMesh || bones?.[0]?.name !== 'hips') throw TypeError('followPose needs a person made with skeleton: "humanoid" and stand: "flat"')
-  const moved = bones.filter(({ name }) => !/^Skirt|Eye$/.test(name)), p = neutral(moved), hips = p.bones.get('hips'), layArm = armLayer(p, { turns: false }), hinge = hinger(p)
+  const moved = bones.filter(({ name }) => !/^Skirt|Eye$/.test(name)), p = neutral(moved), hips = p.bones.get('hips'), layArm = armLayer(p), hinge = hinger(p)
   const between = p.rest.get('leftUpperLeg').clone().add(p.rest.get('rightUpperLeg')).multiplyScalar(.5), own = { hips: between.y, ankles: p.rest.get('leftFoot').y }
   stands ??= own
   if (!(stands.hips > stands.ankles) || !(stands.ankles >= 0) || !Number.isFinite(stands.hips)) throw RangeError('Expected the heights of standing hips above those of the ankles')

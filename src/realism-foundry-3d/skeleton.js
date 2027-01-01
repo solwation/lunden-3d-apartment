@@ -31,6 +31,9 @@ export function buildBones(list, joints) {
   return bones
 }
 
+/** Leave a small bend so the joint still has a direction to turn. */
+export const reachLimit = (a, b) => (a + b)*.9999
+
 /** Turns joints by where they are in the figure. */
 export function poser(bones) {
   const all = [...bones.values()], hips = all[0], rest = new Map(all.map(b => [b.name, b.getWorldPosition(v())]))
@@ -57,7 +60,7 @@ export function poser(bones) {
     place(upper, root)
     const a = rest.get(upper).distanceTo(rest.get(lower)), b = rest.get(lower).distanceTo(rest.get(end))
     line.subVectors(target, root)
-    const d = clamp(line.length(), Math.abs(a - b)*1.001, (a + b)*.9999), u = line.normalize()
+    const d = clamp(line.length(), Math.abs(a - b)*1.001, reachLimit(a, b)), u = line.normalize()
     side.copy(pole).addScaledVector(u, -pole.dot(u)).normalize()
     const along = (a*a - b*b + d*d)/(2*d)
     aim(upper, place(lower, current), targetJoint.copy(root).addScaledVector(u, along).addScaledVector(side, Math.sqrt(Math.max(0, a*a - along*along))))

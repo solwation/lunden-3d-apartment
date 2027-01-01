@@ -1013,7 +1013,7 @@ plume opening in a leap, a tighter curl sitting up and siteWind flutter, bounded
 `eatPaws` (forearms folded to the mouth, the nut turned). The brain gets `env.month()` (squirrels.js from `registerSeasonal`), the `scan`
 ground state (wire `search`) and eats a found nut from its paws (`hasNut`, off the ground at once). `Squirrels.pose()` resets the life
 joints to rest before the mixer, then adds the offsets; everything is derived from the shared pose, so squirrelsync has no new field.
-`SQUIRREL_SURFACE.tail` is wider with a ragged `fringe` of hair locks (same vertices; bestiary `modelVersion` 3). #2132's `limb`
+#2132's `limb`
 climbing state joins the air states with a WIRE entry (below). Tests: `node --test tools/squirrellifetest.mjs`; browser `tools/squirrel2128browser.cjs`.
 [Before/after frame sequences](../verification/2128/README.md).
 
@@ -1033,46 +1033,15 @@ leader / a solo visitor; the woody limbs themselves do not sway. Trees without a
 `node --test tools/squirrelclimbtest.mjs` (against the drawn trunk geometry); browser `tools/squirrel2132browser.cjs`.
 [Before/after frame sequences](../verification/2132/README.md).
 
-### Continuous squirrel surfaces (#1920)
+### The squirrels' model (#3553)
 
-The shared `squirrelParts` recipe now uses a closed, tapered trunk and face, inset
-smaller eyes and one curved, filled tail plume with shallow fur flow, rather than
-stacked core/lock volumes. `SQUIRREL_SURFACE` contains the authored shape/density
-estimates. All ten palettes, scales and widths, including pale tail tips and the
-slim dark animal, use the same near/far topology. The existing 25-bone binding,
-five clips, three fallback morphs and sole `Squirrels.pose()` authority remain;
-nose, feet, haunch, carried-nut and paw frames are unchanged. The ten squirrel
-thumbnail versions are now 2, invalidating disposable images without changing IDs,
-discoveries or saved photographs.
-
-Submitted near/far cost is one draw and 3062/1228 triangles per squirrel (historical
-#1908: 3382/1396). All ten rig+retained fallback/morph geometry views total 3562800 B
-near and 1614000 B far, versus 5844000/2635440 B before. The separately retained
-neutral loaded GLB geometry is 132492 B; the binary asset is 147840 B. These are
-scoped geometry/resource figures, not total heap or GPU memory. No new texture,
-light, material cache, per-frame surface builder or AI/sync change was introduced.
-`tools/riggedsquirreltest.mjs` checks all looks, neutral binding and all five clips;
-`tools/capture-squirrel-quality.cjs` exercises actual production poses, missing-GLB
-fallbacks and all ten actual `BestiaryImages` recipes. Matched images, source
-hashes, warm software-renderer timings and limitations are recorded in
-[#1920 verification](../verification/1920/README.md).
-
-### Historical anatomical rig correction (#1908)
-
-At #1908 the GLB baked the established rounded `squirrelParts` recipe instead of boxes:
-cheeks, muzzle, separate eyes/nose, tufted ears, articulated paws and a continuous
-bushy curved tail. `squirrelRigGeometry(spec, far)` keeps the exact vertex colours
-and proportions of all ten configured looks, including the pale tail tip and slim
-dark animal. It supplies the same skin weights to the offline export and runtime
-near/far geometries. The skeleton's complete world matrices precede binding.
-All five clips use normalized local rotations; the consumer owns the whole-body
-sit/climb pivot and the carried nut remains a separately visible game object.
-At that revision near/far stayed at the original 3382/1396 triangles and one material/draw per squirrel;
-there was no three-to-one draw-call saving. The GLB was 229824 bytes (old box file
-52648 bytes). That restored visual detail rather than establishing a performance gain.
-At #1908, `tools/riggedsquirreltest.mjs` checked every rest vertex, all looks against
-the then-current recipe, triangle parity and deformed bounds for all five clips. Actual consumer
-views and limits: [#1908 verification](../verification/1908/README.md).
+The body, coat and 25 joints are Realism Foundry 3D's squirrel (`src/realism-foundry-3d/squirrel.js` and `squirrel-coat.js`, updated only
+with Foundry's `sync.js`). `src/squirrelmodel.js` holds what is the home's own: each animal's colours and width (`SQUIRRELS.animals`),
+the winter coat (`SQUIRREL_COAT`: greyer and with longer ear tufts from November to March; they stay in while the snow lies) and the
+five movements (idle, run, flick, climb, eat). Nothing is downloaded, so there is no fallback model. One draw call per animal, 7 262
+triangles within `SQUIRRELS.look.near` and 1 604 beyond it (3 062 and 1 228 before), no texture and no shadow. Animals with the same look
+share their geometry. Checks: `node --test tools/riggedsquirreltest.mjs` and the pictures of `tools/squirrel3553browser.cjs`
+([before and after](../verification/3553/)). The earlier model's history is in #1908, #1920 and #2128.
 
 ### Roaming the valley and a fluffier look (#1716)
 

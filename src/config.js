@@ -10125,19 +10125,9 @@ export const FOOTSTEPS = {
 //  the squirrel carries the nut `carry` s (visible in its mouth) up a tree.
 // #1855 only explicitly placed nuts are global drops; the20natural slots/animal cadence remain unchanged (*guess* limits).
 export const NUT_DROPS = { max:18, worldMs:20*60*1000, answerMs:6000, retryMs:1500 };
-// #1920: authored red-squirrel surface estimates (guess), retaining the original
-// nose/feet/haunch and seven-tail-joint frames. Static shared per-look geometry.
-export const SQUIRREL_SURFACE = {
-  bellyBlend: [-.45,.25],
-  radial: { near: 16, far: 12 },
-  // z, centre y, half-width, half-height; continuous trunk and tapered face.
-  body: [[-.12,.07,.015,.028],[-.085,.075,.044,.049],[-.04,.085,.043,.048],[.025,.094,.036,.043],[.065,.105,.028,.035],[.085,.12,.019,.023]],
-  head: [[.058,.122,.012,.020],[.082,.128,.032,.031],[.105,.125,.032,.029],[.126,.12,.021,.017],[.142,.118,.011,.009],[.148,.12,.006,.005]],
-  eyes: { scale: [.0045,.005,.0035], at: [.024,.134,.116], glint: [.001,.001,.0008], glintAt: [.0265,.1365,.118] },
-  tail: { rows: { near: 38, far: 18 }, radial: { near: 24, far: 12 }, profile: [[0,.013,.012],[.15,.027,.024],[.35,.048,.038],[.58,.058,.041],[.78,.056,.039],[.94,.03,.026],[1,.002,.002]],
-    flow: [[9,4,.65],[5,62,.35]], ridge: .065, frost: .06, tipStart: .72, tipEnd: .90,
-    fringe: .4, locks: 41 }, // #2128: a bushier plume (wider profile, *guess*) with a fluffy outline: hair locks up to `fringe` x the radius out of its edge, `locks` waves along it (same vertices, *guess*)
-};
+// The squirrels' winter coat (#3553, src/squirrelmodel.js): in the months they are out round the snow, each one's own red goes `share` of the
+// way to Foundry's winter squirrel and the ears get longer tufts. Months and share are *guess*.
+export const SQUIRREL_COAT = { months: [11, 12, 1, 2, 3], share: 0.5, color: 0x89695a, tail: 0x844635 };
 
 // #2128: squirrel life details (src/squirrellife.js). All *guess*, after field-guide descriptions of the red squirrel: it caches nuts mostly in
 // autumn (Sep–Nov) and digs caches up through winter into early spring (the snow months, SEASON.snowMonths, keep the squirrels hidden, so

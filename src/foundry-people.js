@@ -5557,6 +5557,7 @@ function buildBones(list, joints2) {
   bones.get(list[0][0]).updateMatrixWorld(true);
   return bones;
 }
+var reachLimit = (a, b) => (a + b) * 0.9999;
 function poser(bones) {
   const all = [...bones.values()], hips = all[0], rest = new Map(all.map((b) => [b.name, b.getWorldPosition(v2())]));
   const place2 = (name, into = v2()) => bones.get(name).getWorldPosition(into);
@@ -5582,7 +5583,7 @@ function poser(bones) {
     place2(upper, root);
     const a = rest.get(upper).distanceTo(rest.get(lower)), b = rest.get(lower).distanceTo(rest.get(end));
     line.subVectors(target, root);
-    const d = clamp4(line.length(), Math.abs(a - b) * 1.001, (a + b) * 0.9999), u = line.normalize();
+    const d = clamp4(line.length(), Math.abs(a - b) * 1.001, reachLimit(a, b)), u = line.normalize();
     side.copy(pole).addScaledVector(u, -pole.dot(u)).normalize();
     const along3 = (a * a - b * b + d * d) / (2 * d);
     aim(upper, place2(lower, current), targetJoint.copy(root).addScaledVector(u, along3).addScaledVector(side, Math.sqrt(Math.max(0, a * a - along3 * along3))));
@@ -12830,7 +12831,7 @@ var newTargets = () => ({ hips: { at: v3(), turn: q(), follow: 0 }, trunk: q(), 
 function followPose(root, { stands: stands2 } = {}) {
   const skin = figurePart(root, "Skin"), bones = skin?.skeleton?.bones;
   if (!skin?.isSkinnedMesh || bones?.[0]?.name !== "hips") throw TypeError('followPose needs a person made with skeleton: "humanoid" and stand: "flat"');
-  const moved = bones.filter(({ name }) => !/^Skirt|Eye$/.test(name)), p = neutral(moved), hips = p.bones.get("hips"), layArm = armLayer(p, { turns: false }), hinge = hinger(p);
+  const moved = bones.filter(({ name }) => !/^Skirt|Eye$/.test(name)), p = neutral(moved), hips = p.bones.get("hips"), layArm = armLayer(p), hinge = hinger(p);
   const between = p.rest.get("leftUpperLeg").clone().add(p.rest.get("rightUpperLeg")).multiplyScalar(0.5), own = { hips: between.y, ankles: p.rest.get("leftFoot").y };
   stands2 ??= own;
   if (!(stands2.hips > stands2.ankles) || !(stands2.ankles >= 0) || !Number.isFinite(stands2.hips)) throw RangeError("Expected the heights of standing hips above those of the ankles");

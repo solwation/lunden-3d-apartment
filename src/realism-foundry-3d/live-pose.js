@@ -6,7 +6,7 @@ import { figurePart } from './merged-figure.js'
 import { liveGrip } from './live-grip.js'
 import { ownBody } from './own-body.js'
 import { pinchOf } from './pinch.js'
-import { handFrame, neutral, seatRange } from './skeleton.js'
+import { handFrame, neutral, reachLimit, seatRange } from './skeleton.js'
 import { skirtHanger } from './skirt.js'
 import { drain, never } from './steps.js'
 
@@ -191,6 +191,10 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
   const shoe = { sole: ankle.y, heel: ankle.z - back, ball: p.rest.get('leftToes').z - ankle.z, toe: front - ankle.z }
   const points = Object.fromEntries(sides.map(side => { const way = p.rest.get(side + 'Toes').clone().sub(p.rest.get(side + 'Foot')); return [side, Math.atan2(way.x, way.z)] }))
   const joint = p.rest.get('leftUpperLeg')
+  const reach = Object.fromEntries(sides.map(side => {
+    const knee = p.rest.get(side + 'LowerLeg')
+    return [side, reachLimit(knee.distanceTo(p.rest.get(side + 'UpperLeg')), knee.distanceTo(p.rest.get(side + 'Foot')))]
+  }))
 
   // The lower lip's edge, in the head's frame: where a glass meets it.
   const lips = figurePart(root, 'Mouth')?.geometry.attributes.position, mouth = v(0, Infinity, -Infinity)
@@ -247,6 +251,25 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     wrist.copy(gripAt).applyQuaternion(palm).negate().add(target.at)
   }
 
+  function ankleTarget(side, { x, z, pitch, flex, lift }, afoot) {
+    place.set(x, ankleHeight(shoe, pitch, flex) + lift, z)
+    if (sat && afoot < 1) place.lerp(sat.feet[side], 1 - afoot)
+    return place
+  }
+
+  // With nearly straight knees even a short step can leave a sole above the floor. Settle the
+  // hips before placing the mouth and hands. A distant target cannot pull the whole body down.
+  function settleHips({ feet, afoot }) {
+    let down = 0
+    for (const side of sides) {
+      if (feet[side].ankle != null) continue
+      const hip = p.place(side + 'UpperLeg', start), foot = ankleTarget(side, feet[side], afoot)
+      const vertical = reach[side]**2 - (hip.x - foot.x)**2 - (hip.z - foot.z)**2
+      down = Math.max(down, hip.y - foot.y - Math.sqrt(Math.max(0, vertical)))
+    }
+    hips.position.y -= Math.min(down, .02*size*(sat ? smooth(afoot) : 1))
+  }
+
   /** Hips, trunk, neck, head and eyes. A glass on its way to the lips needs them first: see mouthAt. */
   function poseTrunk(motion) {
     const { risen, bob, eased, trunk, head } = motion
@@ -262,6 +285,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     hips.position.x += -.02*size*eased - place.x
     hips.position.y += lerp(joint.y, sat?.up ?? joint.y, sat ? 1 - clamp(risen, 0, 1) : 0) + bob - .008*size*Math.abs(eased) - place.y
     hips.position.z += joint.z - place.z
+    settleHips(motion)
     hips.updateMatrixWorld(true)
     third.copy(none).slerp(trunk, 1/3)
     for (const name of ['spine', 'chest', 'upperChest']) p.turn(name, third)
@@ -460,11 +484,10 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
         poseAnkle(side, feet[side].ankle)
         continue
       }
-      const { x, z, yaw, pitch, flex, lift } = feet[side], heads = .5*(yaw + points[side])
-      place.set(x, ankleHeight(shoe, pitch, flex) + lift, z)
+      const { yaw, pitch, flex } = feet[side], heads = .5*(yaw + points[side])
+      ankleTarget(side, feet[side], afoot)
       pole.set(Math.sin(heads), 0, Math.cos(heads))
       if (sat && afoot < 1) {
-        place.lerp(sat.feet[side], 1 - afoot)
         // Forward over the feet while the leg still bears nothing.
         pole.lerp(arm.copy(sat.knees[side]).setY(Math.max(.05*size, sat.knees[side].y)).normalize().add(up.set(0, .35, 0)), 1 - afoot)
       }

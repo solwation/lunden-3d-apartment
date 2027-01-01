@@ -12115,7 +12115,7 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
 The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squirrel-<name>` in ASCII, exported with
 `omgivning`) and live on the derived `SiteWorld` level (`squirrels.py`, called by `build_site.py`):
 
-- **Models:** the web's `models/squirrel-rigged.glb` with each animal's `squirrelRigGeometry(spec)` (the near look: coat,
+- **Models:** the web's `squirrelFigure(spec)` (`src/squirrelmodel.js`, Foundry's squirrel, #3553; the near look in its summer coat: coat,
   belly, tail and tail tip as vertex colours, roughness 0.85) and the rig's five clips (idle, run, flick, climb, eat). The
   importer keeps COLOR_0 through `M_SquirrelCoat` (a skeletal copy of `M_LundenGltfVertexColor`). The look's `scale` is
   the component's scale and the rig sits `HAUNCH` (6.5 cm × scale) ahead of the actor along the body (the AnimBlueprint's root offset, #2954), as `Squirrels.pose`

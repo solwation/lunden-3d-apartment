@@ -16,7 +16,7 @@ const VIEW = { width: 900, height: 560 };
       const body = execFileSync('git', ['show', `${base}:${f}`], { maxBuffer: 1 << 26 }); await page.route('**/' + f, (r) => r.fulfill({ contentType: 'text/javascript', body }));
     }
     await page.goto(`${game}/?test&time=12&month=10&weather=clear&freeze&cloud=`, { waitUntil: 'commit' });
-    await page.waitForFunction(() => window.__app?.squirrels?.animals?.[1]?.isRigged, null, { timeout: 900000 });
+    await page.waitForFunction(() => window.__app?.squirrels?.animals?.[1]?.mixer, null, { timeout: 900000 });
     await kit.skipNameDialog(page);
     const setup = await page.evaluate(() => {
       const a = __app, S = a.squirrels; a.renderer.setAnimationLoop(null); a.showOverlay(false); a.testMode?.setFull(true);
@@ -34,7 +34,7 @@ const VIEW = { width: 900, height: 560 };
           const tail = ['Tail_0', 'Tail_2', 'Tail_4', 'Tail_Tip'].map((n) => q.bones?.['Joint_' + n]?.quaternion.toArray().map((v) => +v.toFixed(3)));
           return { calls: a.renderer.info.render.calls, programs: a.renderer.info.programs?.length ?? 0, tail, finite: tail.every((x) => x?.every(Number.isFinite)) };
         } };
-      return { month: S.month ?? null, life: b.life ? b.life() : null, rigged: q.isRigged };
+      return { month: S.month ?? null, life: b.life ? b.life() : null, rigged: !!q.mixer };
     });
     if (!base) check(setup.month === 10 && setup.life?.bury === 0.8, 'the month reaches the brains (October: autumn caching)', setup);
     const phases = {

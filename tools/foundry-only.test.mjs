@@ -28,6 +28,7 @@ const USERS = {
   'src/lights.js': 'the spotlight bar\'s and the lampshade\'s place, colours, aim and light',
   'src/loftmodel.js': 'the loft bed\'s options, bedding state and place',
   'src/piececonfig.js': 'Swedish names for Foundry\'s own options',
+  'src/squirrelmodel.js': 'the squirrels\' own colours, winter coat and movements on the shared body',
   'src/stuff.js': 'the home\'s clothes on hangers: cuts, colours, sizes and rods',
   'src/xmastree.js': 'the tree\'s size, lights, season and place',
   'tools/build-avatar-heads.mjs': 'the players\' heads from the shared reader and mixing',

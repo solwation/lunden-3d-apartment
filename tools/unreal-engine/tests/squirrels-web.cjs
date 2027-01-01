@@ -28,7 +28,7 @@ const result = { scenes: {}, errors: [] }, save = () => fs.writeFileSync(path.jo
       const p = await ctx.newPage();
       p.on('pageerror', (e) => { result.errors.push(e.message); save(); });
       await p.goto(`${base}/?test=lazy&shot&cloud=&mp=0&time=${scene.hour}&month=7&weather=clear&freeze&wind=0`, { waitUntil: 'domcontentloaded' });
-      await p.waitForFunction(() => window.__app?.squirrels?.animals?.every((a) => a.isRigged), null, { timeout: 600000, polling: 500 });
+      await p.waitForFunction(() => window.__app?.squirrels?.animals?.every((a) => a.mixer), null, { timeout: 600000, polling: 500 });
       await kit.skipNameDialog(p);
       await p.evaluate(() => __app.showOverlay(true));
       if (await p.locator('#start-go').isVisible()) await p.locator('#start-go').click(); else await p.locator('#start-touch').click();
