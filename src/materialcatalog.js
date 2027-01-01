@@ -10,6 +10,27 @@ const NEUTRAL_SHADES = [
   ['midgrey', 'Mellangrå', '#8d8d8a'], ['charcoal', 'Antracit', '#4a4b4e'], ['black', 'Svart', '#262626'],
 ];
 const neutrals = (prefix, category, swap = {}) => NEUTRAL_SHADES.map(([key, name, color]) => ({ id: `${prefix}-${swap[key]?.[0] ?? key}`, name: swap[key]?.[1] ?? name, category, color: swap[key]?.[2] ?? color }));
+// #3561: more colours and a few patterns for every kind of cloth, our own picks. Appended, so saved choices still resolve.
+const MORE_NEUTRALS = [
+  ['pearl', 'Pärlgrå', '#dad9d4'], ['oat', 'Havre', '#d3c5aa'], ['camel', 'Kamel', '#b08d63'], ['cocoa', 'Kakao', '#5c4639'],
+  ['greygreen', 'Grågrön', '#9aa394'], ['slate', 'Skiffer', '#5d6871'],
+];
+const COLOURS = [
+  ['blush', 'Puderrosa', '#e7b9be'], ['raspberry', 'Hallonrosa', '#cf4a7c'], ['coral', 'Korall', '#e6735c'], ['cherry', 'Körsbärsröd', '#b0303c'], ['wine', 'Vinröd', '#6e2b3a'],
+  ['terracotta', 'Terrakotta', '#b9623f'], ['peach', 'Persika', '#f0b48c'], ['mustard', 'Senapsgul', '#c99a35'], ['sun', 'Solgul', '#efc24e'],
+  ['lime', 'Limegrön', '#b1c350'], ['mint', 'Mintgrön', '#a8d5c0'], ['forest', 'Skogsgrön', '#2f5c46'], ['turquoise', 'Turkos', '#3ba5a3'], ['petrol', 'Petrol', '#1f5d69'],
+  ['sky', 'Himmelsblå', '#8fbddc'], ['royal', 'Kungsblå', '#3158a6'], ['navy', 'Marinblå', '#26364f'], ['lavender', 'Lavendel', '#b7a5d4'], ['plum', 'Plommonlila', '#735494'],
+];
+const PATTERNS = [
+  ['coralstripe', 'Korallränder', '#f3e9dc', { ink: '#e6735c', pattern: 'stripe' }], ['dots', 'Solgula prickar', '#f6efe0', { ink: '#e9b43c', pattern: 'dots' }],
+  ['navydots', 'Marinblå med prickar', '#26364f', { ink: '#f1efea', pattern: 'dots' }], ['gingham', 'Rosa rutor', '#f6eeee', { ink: '#d9697f', pattern: 'gingham' }],
+  ['greygingham', 'Grå rutor', '#f1efea', { ink: '#6f7478', pattern: 'gingham' }], ['zigzag', 'Mintgrön sicksack', '#f1efea', { ink: '#6fb79b', pattern: 'zigzag' }],
+  ['rainbow', 'Regnbåge', '#e6735c', { pattern: 'rainbow', inks: ['#e6735c', '#f0b48c', '#efc24e', '#a8d5c0', '#8fbddc', '#b7a5d4'] }],
+];
+const more = (prefix, category) => [...MORE_NEUTRALS, ...COLOURS, ...PATTERNS].map(([key, name, color, extra]) => ({ id: `${prefix}-${key}`, name, category, color, ...extra }));
+const NEUTRAL = new Set([...NEUTRAL_SHADES, ...MORE_NEUTRALS].map(([key]) => key).concat('sand', 'sandbeige'));
+/** The heading a choice stands under in Konfigurera. */
+export const choiceGroup = (c) => c.id === 'original' || c.category === 'lugg' ? '' : c.pattern || c.image ? 'Mönster' : NEUTRAL.has(c.id.slice(c.id.indexOf('-') + 1)) ? 'Neutrala' : 'Färger';
 export const MATERIAL_CHOICES = [
   { id: 'original', name: 'Original', category: 'matta' },
   { id: 'rug-sand', name: 'Sand', category: 'matta', color: '#c9bca8' },
@@ -18,7 +39,7 @@ export const MATERIAL_CHOICES = [
   { id: 'rug-stripe', name: 'Blågrå ränder', category: 'matta', color: '#788c9a', ink: '#e6e1d7', pattern: 'stripe' },
   { id: 'rug-check', name: 'Sandrutor', category: 'matta', color: '#c9bca8', ink: '#7c8574', pattern: 'check' },
   { id: 'rug-longpile-bluegrey', name: 'Blågrå långlugg', category: 'matta', color: '#788c9a' },
-  ...neutrals('rug', 'matta'),
+  ...neutrals('rug', 'matta'), ...more('rug', 'matta'),
   { id: 'rug-flowers', name: 'Blommor 133 × 185', category: 'matta', color: '#b58a9c', image: 'textures/matta-blommor-sovrum3.jpg' }, // only the rug with this `print` (#3528)
 ];
 // #1086: pile height is its own rug surface ('pile'); Original keeps the flat short pile every rug had before.
@@ -35,9 +56,10 @@ export const CURTAIN_MATERIAL_CHOICES = [
   { id: 'curtain-stripe', name: 'Blågrå ränder', category: 'gardin', color: '#708692', ink: '#ede8dc', pattern: 'stripe' },
   { id: 'curtain-check', name: 'Sandrutor', category: 'gardin', color: '#e8e0d0', ink: '#8f9e88', pattern: 'check' },
   // Linnebeige already covers light beige for curtains; offer the sand tone instead.
-  ...neutrals('curtain', 'gardin', { lightbeige: ['sandbeige', 'Sandbeige', '#c9bca8'] }),
+  ...neutrals('curtain', 'gardin', { lightbeige: ['sandbeige', 'Sandbeige', '#c9bca8'] }), ...more('curtain', 'gardin'),
 ];
 export const CURTAIN_MATERIAL_IDS = CURTAINS.map(spec => spec.materialId);
+const LACE_MATERIAL_IDS = CURTAINS.filter(spec => spec.lace).map(spec => spec.materialId); // lace has its own pattern: only dyed (#3561)
 // #1010: actual upholstered indoor seats; separate from wood, loose cushions and bedlinen.
 export const UPHOLSTERY_TYPES = ['sofa', 'armchair', 'ottoman', 'gamingchair', 'kidchair', 'vanitystool', 'batmanchair'];
 export const UPHOLSTERY_MATERIAL_CHOICES = [
@@ -47,7 +69,7 @@ export const UPHOLSTERY_MATERIAL_CHOICES = [
   { id: 'upholstery-olive', name: 'Olivgrön', category: 'klädsel', color: '#66705a' },
   { id: 'upholstery-stripe', name: 'Blågrå ränder', category: 'klädsel', color: '#788c9a', ink: '#e6e1d7', pattern: 'stripe' },
   { id: 'upholstery-check', name: 'Sandrutor', category: 'klädsel', color: '#c9bca8', ink: '#7c8574', pattern: 'check' },
-  ...neutrals('upholstery', 'klädsel'),
+  ...neutrals('upholstery', 'klädsel'), ...more('upholstery', 'klädsel'),
 ];
 const upholsterySerials = new Map();
 export const UPHOLSTERY_MATERIAL_IDS = FURNITURE.flatMap(it => {
@@ -146,7 +168,7 @@ export const CLOSET_TEXTILE_SURFACES = Object.fromEntries(FURNITURE.flatMap(it =
   const base = `f-${it.type}-${it.level}-${it.x}-${it.z}`, n = closetSerials.get(base) ?? 0; closetSerials.set(base, n + 1);
   return Object.hasOwn(CLOSET_TEXTILE_SPECS, it.type) ? [[`${base}-${n}-0`, CLOSET_TEXTILE_SPECS[it.type].map(s => s.id)]] : [];
 }));
-export const materialChoices = (category = 'matta', id) => category === 'lugg' ? PILE_CHOICES : category === 'klädsel' ? UPHOLSTERY_MATERIAL_CHOICES : category === 'gardin' ? CURTAIN_MATERIAL_CHOICES : category === 'matta' ? MATERIAL_CHOICES.filter(c => ownRug(id, c.id)) : [];
+export const materialChoices = (category = 'matta', id) => category === 'lugg' ? PILE_CHOICES : category === 'klädsel' ? UPHOLSTERY_MATERIAL_CHOICES : category === 'gardin' ? (LACE_MATERIAL_IDS.includes(id) ? CURTAIN_MATERIAL_CHOICES.filter(c => !c.pattern) : CURTAIN_MATERIAL_CHOICES) : category === 'matta' ? MATERIAL_CHOICES.filter(c => ownRug(id, c.id)) : [];
 const serials = new Map();
 export const RUG_MATERIAL_IDS = FURNITURE.flatMap(it => {
   const base = `f-${it.type}-${it.level}-${it.x}-${it.z}`, n = serials.get(base) ?? 0; serials.set(base, n + 1);

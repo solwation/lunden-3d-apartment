@@ -2340,6 +2340,14 @@ only for the six `RUG_MATERIAL_IDS`, so the Worker validates it from the shared 
 values are chosen design tones, not measured products. Existing IDs and order are unchanged, so saved choices still
 resolve; the Worker validates the new IDs through the same shared catalogue (`cloudflare/materialcatalog.test.mjs`).
 
+### More colours and patterns (#3561)
+
+`MORE_NEUTRALS`, `COLOURS` and `PATTERNS` in `src/materialcatalog.js` add 6 neutrals, 19 colours and 7 patterns to each family, our own
+picks, appended like the shades above. `src/fabricpattern.js` `drawFabric` draws every pattern (stripe, check, dots, gingham, zigzag, rainbow)
+for rugs, curtains, upholstery, Långlampan's shade and the swatches. Konfigurera lists them under Neutrala, Färger and Mönster
+(`choiceGroup`). Lace curtains are only dyed, so they list no patterns; a saved one still shows as its colour.
+Check: `node tools/colours3561browser.cjs http://localhost:8137 OUT`.
+
 ### Curtain material library (#997)
 
 All six existing Curtain sets are fixed `materialOnly` targets: E opens the same view as for rugs, with category `gardin`; they never enter movable pieces, pose ghosts or position-reset writes. Original restores the exact original cloth material/map, independently of legacy blind position. Existing BlindPanel keyboard/touch controls remain unchanged; the living-room three-panel set uses the same controls and saved blind ID.

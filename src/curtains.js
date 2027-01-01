@@ -4,6 +4,7 @@ import { curtainRod, laceMaterial, lacePanel } from './foundry-curtain.js'; // #
 import { LEVELS, SOFFITS, CURTAIN_LIGHT as LIGHT, MATERIAL_LIBRARY } from './config.js';
 import { sfx } from './audio.js';
 import { materialChoices } from './materialcatalog.js';
+import { drawFabric } from './fabricpattern.js';
 import { CurtainDraught } from './curtainwind.js'; // #2198
 import { CPU_CANVAS } from './config.js';
 
@@ -13,10 +14,7 @@ function fabricMap(choice, tile) {
   if (fabricMaps.has(key)) return fabricMaps.get(key);
   const size = MATERIAL_LIBRARY.pixels, canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d'); ctx.fillStyle = choice.color; ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = choice.ink ?? choice.color;
-  if (choice.pattern === 'stripe') ctx.fillRect(0, 0, size / 2, size);
-  if (choice.pattern === 'check') { ctx.fillRect(0, 0, size / 2, size / 2); ctx.fillRect(size / 2, size / 2, size / 2, size / 2); }
+  drawFabric(canvas.getContext('2d'), choice, size);
   const texture = new THREE.CanvasTexture(canvas); texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 4;
   texture.repeat.setScalar(tile / MATERIAL_LIBRARY.curtainTile);

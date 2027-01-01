@@ -4,6 +4,7 @@ import { tillydesk, batmanchair } from './tillydesk.js';
 import { COMPUTER_MEDIA } from './config.js';
 import { upholsterySurface } from './upholstery.js';
 import { materialChoice } from './materialcatalog.js';
+import { drawFabric } from './fabricpattern.js';
 import { MATERIAL_LIBRARY, LONG_PILE, SHADE_CANOPY_TEXTILES, RUG_ROUGHNESS } from './config.js';
 import { windPlant, windMaterial } from './plantwind.js';
 import { MusicLoop } from './music.js';
@@ -258,11 +259,9 @@ function linenTextures(S, choice) {
   // #1026: colour/pattern only below the unchanged weave, wire and bulb detail passes.
   if (choice?.pattern) {
     const tw = MATERIAL_LIBRARY.upholsteryTile / (2 * Math.PI * S.r) * W, th = MATERIAL_LIBRARY.upholsteryTile / S.h * H;
-    a.fillStyle = choice.ink;
-    for (let x = 0; x < W; x += tw) {
-      if (choice.pattern === 'stripe') a.fillRect(x, 0, tw / 4, H);
-      else for (let y = 0; y < H; y += th) { a.fillRect(x, y, tw / 2, th / 2); a.fillRect(x + tw / 2, y + th / 2, tw / 2, th / 2); }
-    }
+    const tile = document.createElement('canvas'), n = tile.width = tile.height = MATERIAL_LIBRARY.pixels;
+    drawFabric(tile.getContext('2d'), choice, n, 1 / 4);
+    for (let x = 0; x < W; x += tw) for (let y = 0; y < H; y += th) a.drawImage(tile, x, y, tw, th);
   }
   b.fillStyle = '#4c4c4c'; b.fillRect(0, 0, W, H);
   let seed = 7;
@@ -3043,10 +3042,7 @@ function rugLibraryMap(item, choice) {
   const repeat = metreUV ? [1, 1] : [width, item.d], key = `${choice.id}/${repeat}`;
   if (rugMaps.has(key)) return rugMaps.get(key);
   const n = MATERIAL_LIBRARY.pixels, c = document.createElement('canvas'); c.width = c.height = n;
-  const ctx = c.getContext('2d'); ctx.fillStyle = choice.color; ctx.fillRect(0, 0, n, n);
-  ctx.fillStyle = choice.ink ?? choice.color;
-  if (choice.pattern === 'stripe') ctx.fillRect(0, 0, n / 2, n);
-  if (choice.pattern === 'check') { ctx.fillRect(0, 0, n / 2, n / 2); ctx.fillRect(n / 2, n / 2, n / 2, n / 2); }
+  const ctx = c.getContext('2d'); drawFabric(ctx, choice, n);
   // Fine deterministic weave, shared by every rug with this preset/UV scale.
   ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < n; i += 2) ctx.fillRect(i, 0, 1, n);
   const map = freeCanvasAfterUpload(new THREE.CanvasTexture(c)); map.colorSpace = THREE.SRGBColorSpace;
