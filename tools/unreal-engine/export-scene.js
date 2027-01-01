@@ -1420,7 +1420,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const noteSeed = (id, mesh, i) => { const sd = crownSeeds(mesh)?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
   // #3409: use the web's actual ownership, before GLTF flattens it. Some loose things
   // are children of something fixed (the room signs, the oven towel).
-  const boxes = [];
+  const boxes = [], storedNodes = new Set();
   // Export-only replacements for the things main.js creates after buildWorld. Keep
   // the outdoor set dressing, the tray parented to the oven and the late holdables
   // (main.js adds the beer cans and fries after populating world.looseItems).
@@ -1501,6 +1501,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         // The separate bow box is already at ground level by Hus C.
         const { footprint, standTop, floorRugLift } = a.object.userData;
         const base = a.id === BOW_BOX_ID ? 0 : C.LEVELS[a.level].floor + (floorRugLift ?? 0) - node.position.y;
+        if (a.movable?.item.stored) storedNodes.add(node.name);
         for (const { x0, x1, z0, z1, solid } of footprint ?? []) {
           const height = solid || standTop === undefined ? 2 : standTop;
           boxes.push({ root: node.name, center: [x0 + x1, z0 + z1, 2 * base + height].map(v => r4(v * 50)),
@@ -1555,8 +1556,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // The shore box has a separate BlockAll hull from build_harpoon.py.
     const outside = atoms.filter(a => !a.zone && a.movable?.item.inside === 'harpoon')
       .flatMap(a => a.object.userData.footprint ?? []);
-    if (boxes.length + outside.length !== footprints.length || boxes.some(b => !looseNodes.has(b.root))
-      || footprints.filter(f => f.top !== undefined).length !== boxes.filter(b => b.half[2] < 100).length) {
+    // What starts in Förrådet blocks nothing on the web, but its box is exported for when it is taken out.
+    const stored = boxes.filter(b => storedNodes.has(b.root));
+    if (boxes.length - stored.length + outside.length !== footprints.length || boxes.some(b => !looseNodes.has(b.root))
+      || footprints.filter(f => f.top !== undefined).length !== boxes.filter(b => b.half[2] < 100 && !storedNodes.has(b.root)).length) {
       throw Error('Imported furniture does not cover the web footprints and platforms');
     }
     // Match carry.surfaces order (hard) followed by hand_soft.extend (beds and sofas).
