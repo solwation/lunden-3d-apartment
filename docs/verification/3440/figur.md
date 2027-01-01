@@ -18,11 +18,14 @@ Lokal och Foundry på dator, sedan i telefonstorlek.
 
 ![Redigeraren](standard-redigeraren.jpg)
 
+![Kramen, lokal till vänster och Foundry till höger](standard-kram.jpg)
+
 - Medspelare i vardagsrummet på dator: 23 050 trianglar och 5 ritanrop blev 8 495 och 2. Ungefär 2,6 MB bildminne per figur.
 - `src/foundry-people.js` är 1,1 MB med gzip och hämtas när den första figuren ska ritas. Tills figuren är byggd syns ingen alls.
 - Kvar med den lokala figuren: hårlängd, kappa, vida byxor, kängor, sandaler, strumpor med bara ben, smink, smycken på barn, tonåringar över
   160 cm och porträttet. Hörlurar på öronen läggs runt halsen när man har något på huvudet.
 - I låg detalj är ansiktet grövre än den lokala figurens på nära håll. En mellannivå ingår i solwation/realism-foundry-3d#223.
+- I kramen står Foundrys figurer 6 cm längre isär och når lika mycket längre (`HUG.person`), så att ansikten och händer går fritt.
 - Händerna i bilen och knäna i sängen följs i #3519. Bildtakt på riktig telefon och Surface är inte provad.
 
 Prov: `avatarhuman3440.test.mjs` 10 av 10, `avatarhuman3440browser.cjs` och `avatarhuman3440game.cjs` (dator, telefonstorlek, redigerare) i Chromium med SwiftShader.
