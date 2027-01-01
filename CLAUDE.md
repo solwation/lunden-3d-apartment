@@ -90,6 +90,12 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   Public issues normally all have low priority and are selected oldest first; an explicit later exception
   changes only their internal public ordering. Already active work may finish; apply this ordering at
   the next selection without interrupting it.
+- **Models are made and improved only in Realism Foundry 3D (user, 2027-01-01; #3516).** Every new model and every
+  improvement of one, including fit, clothes, hair, materials and posing technique, is done in
+  `solwation/realism-foundry-3d` first and comes back with its release, on the web and in Unreal. Only personal adaptations
+  (such as a real person's face map), options, measurements, placement, motion data, light, sound and text are this project's own.
+  Read [the table and the steps](AGENTS.md#improve-models-in-foundry-never-here) before touching a model. A change that
+  breaks this is sent back in review, also when it looks good.
 - **Help Foundry when both Lunden queues have no startable work (user, 2027-01-01).**
   The orchestra may always help with issues in `solwation/realism-foundry-3d` then, without
   asking again. Follow [Helping Foundry](.orchestra/project.md#helping-foundry) and respect explicit scope.

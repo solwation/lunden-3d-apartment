@@ -53,6 +53,31 @@ The core is maintained in [dirigenten-och-orkestern](https://github.com/solwatio
 > a parallel or simplified model. Then use the shared one here. Placing, motion,
 > sound, light, text, brands and data stay in this project.
 
+### Improve models in Foundry, never here
+
+The user's rule (2027-01-01, #3516): new models are made in Foundry first, and **every improvement of a model
+is made there too**. This project helps improve Foundry's models all the time. It applies to the web and to Unreal.
+
+| In Foundry, always | In this project |
+| --- | --- |
+| New furniture, objects, plants, animals, people, clothes, hair, materials and textures | Personal adaptations, such as Olof's own face map, and names |
+| Shape, proportions, fit, seams, detail, detail levels and build cost | Choices, colours and measurements passed as the model's options |
+| Skinning, how a body bends and reaches, how a hand grips, how cloth lies | Where a thing stands, the game's motion data and rules |
+| Corrections of anything wrong with a shared model | Scene light, wetness, fading, sound, text and brands, and the export to Unreal |
+
+- **Something is missing or looks wrong in a shared model:** file the issue in
+  [Foundry](https://github.com/solwation/realism-foundry-3d/issues), make the change there under its own rules, and take
+  the release. Keep what this project had until then. Link the two issues.
+- **These are local improvements too:** editing the synced files or a generated bundle, a wrapper that reshapes, an extra
+  mesh or shader that covers a flaw, and a better version built only for Unreal.
+- **A wish for a new piece of furniture** is two steps: the model in Foundry, then placing it here. Say so on the issue.
+- **A model this project already had** moves to Foundry through its own issue. Improve it in that move, not here.
+  A fault that stops the game may be fixed here at once, with a Foundry issue for the lasting fix.
+- **Unsure?** If another project could want it, it belongs in Foundry.
+
+`node --test tools/foundry-only.test.mjs` fails when a synced file has been edited or a new file starts using Foundry's
+code without a reason in its list. The reviewer checks the rest against the table before delivery.
+
 At startup, resume, before touching a shared asset and on a stable release notification,
 check [DOWNSTREAM.md](https://github.com/solwation/realism-foundry-3d/blob/main/DOWNSTREAM.md)
 and the latest official stable release. Review its provenance, code, license and host impact.

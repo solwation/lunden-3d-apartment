@@ -1,0 +1,23 @@
+name: Models from Foundry only
+
+# #3516: models are made and improved in Realism Foundry 3D, never here (AGENTS.md "Improve models in Foundry, never here")
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tools/**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tools/foundry-only.test.mjs

@@ -1,5 +1,8 @@
 # Furniture and furnishings
 
+New furniture, and every improvement of a piece, is built in Realism Foundry 3D and used from its release; this project places it and
+chooses its options ([rule](../../AGENTS.md#improve-models-in-foundry-never-here), #3516).
+
 Read [CLAUDE.md](../../CLAUDE.md) first for shared workflow rules. Paths in code spans and module maps are relative to the repository root.
 
 Related: [plan-material](plan-material.md), [interactions](interactions.md), [plants](plants.md).
