@@ -1,7 +1,8 @@
 """#3229: Olof at the wheel of our car (build_olof.py) on the ordinary L_Lunden (-WithRhi), beside olof-drive.json's web poses.
 
 Nobody sits in the car in its stall; called, he is at the wheel. With the steering wheel straight, and turned both ways,
-his wrists are where the web's driver holds it (within 3 cm, in the car's frame); backing out he looks over his shoulder;
+his wrists are where the web's driver holds it (within 3 cm, in the car's frame); he leans on braking and starting
+(#3097); backing out he looks over his shoulder;
 parked, his head turns to the visitor beside the car, and E greets him (hello, wave, joke, points once per arrival). Writes Saved/Olof3229/result.json and pictures; logs
 LUNDEN_OLOF_PIE_OK.
 """
@@ -142,7 +143,15 @@ def olof_test():
 
         # parked at our door: the hands on the wheel straight and turned both ways, against the web's
         skip_to(prop("Length") - 200)
-        yield from until(lambda: prop("State") == PARKED, "the car stopping at our door")
+        sways = {"back": 0.0, "forward": 0.0, "right": 0.0, "left": 0.0}  # #3097: the most of each, as shares of bodyMotion's caps
+
+        def swaying():
+            lean, roll = driver.get_editor_property("Lean"), driver.get_editor_property("Roll")
+            sways.update(back=max(sways["back"], lean), forward=min(sways["forward"], lean), right=max(sways["right"], roll), left=min(sways["left"], roll))
+            result["sways"] = {k: round(v, 2) for k, v in sways.items()}
+            return prop("State") == PARKED
+        yield from until(swaying, "the car stopping at our door")
+        require(sways["forward"] < -.15, "Braking must lean him forward")
         yield from look((700, -400, 0), (0, 0, 90))  # (out of his range: he glances, the hands stay)
         yield from seconds(2.5)
         ok = compare("straight", 3)
@@ -211,6 +220,7 @@ def olof_test():
         limit = 1.9 * 57.29578
         seen = {}
         while len(seen) < 2:
+            swaying()
             steer = prop("SteerAngle")
             side = "left" if steer > 25 else "right" if steer < -25 else None
             if side and side not in seen:
@@ -222,6 +232,7 @@ def olof_test():
             require(prop("State") == LEAVING, "The wheel must turn both ways on the way back")
             yield from wait("the wheel turning")
         require(seen["left"]["lowerHand"] == "L" and seen["right"]["lowerHand"] == "R", "A left turn takes the left hand down")
+        require(sways["back"] > .3, "Starting must press him back into the seat")
         u.log("LUNDEN_OLOF_PIE_OK " + json.dumps(result)[:1500])
     finally:
         (RESULTS / "result.json").write_text(json.dumps(result, indent=1, default=str) + "\n", encoding="utf-8")

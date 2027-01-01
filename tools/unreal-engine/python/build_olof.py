@@ -2,9 +2,10 @@
 bakes the web's own driving pose). build_car.py calls assets() and place(); it is not run on its own.
 
   AS_LundenOlofDrive   the baked clip on the looks' skeleton (SK_LundenLook, the web rig): the hands round the wheel against
-                       the steering angle, the same looking over the shoulder, and the wave
-  ABP_LundenOlof       reads the clip at explicit times (DriveTime, ShoulderTime, WaveTime), blends them by ShoulderK and
-                       WaveK and turns the head by HeadRot on top
+                       the steering angle, the same looking over the shoulder, and the wave; #3097: both sweeps on a 3 x 3 grid of the
+                       body's lean and tilt
+  ABP_LundenOlof       reads the clip at explicit times (the grid's four nearest poses Drive0 ... 3 and Shoulder0 ... 3, blended
+                       by LeanK and RollK; WaveTime), blends them by ShoulderK and WaveK and turns the head by HeadRot on top
   BP_LundenOlof        dresses a BP_LundenAvatar (the players' figure) in his look (ApplyLook, then his own colours, which
                        the look code cannot carry), shows it while the car's `Olof` holds (from the call until the stall,
                        #663), and every frame turns the hands with the car's steering wheel and the head: over his shoulder
@@ -12,8 +13,9 @@ bakes the web's own driving pose). build_car.py calls assets() and place(); it i
                        E on him while he is parked and nobody sits in the car (OlofDriver.greet): one of our hellos on the
                        badge line, his wave, and after 0.6 s a dad joke in a bubble over the car for 5 s with his mouth moving;
                        the first greeting of each arrival counts `olof` (its points come from the score contract)
-Not ported: the body's lean and sway on braking and in bends (#3097), his card in the bestiary (#3183) and his answer to
-a toast (#3238).
+His body follows the car (#3097, olofdrive.js bodyMotion): forward when it brakes, back into the seat when it starts, to the
+outside in a bend, from BP_LundenCar's Accel and Lateral (car.js driveFeel).
+Elsewhere: his card in the bestiary (#3183) and his answer to a toast (#3238).
 """
 import hashlib
 import json
@@ -49,7 +51,8 @@ TOOLS, REG = u.AssetToolsHelpers.get_asset_tools(), u.AssetRegistryHelpers.get_a
 M, A = "KismetMathLibrary:", "KismetArrayLibrary:"
 ME = PATH + ".BP_LundenOlof_C:"
 PARKED = 2  # build_car.py's State
-ABP_VARS = {"DriveTime": pp.REAL, "ShoulderTime": pp.REAL, "WaveTime": pp.REAL, "ShoulderK": pp.REAL, "WaveK": pp.REAL,
+CORNERS = ((0, 0), (1, 0), (0, 1), (1, 1))  # #3097: which of the lean and the tilt each of the four blended poses has
+ABP_VARS = {**{f"{n}{i}": pp.REAL for n in ("Drive", "Shoulder") for i in range(4)}, "LeanK": pp.REAL, "RollK": pp.REAL, "WaveTime": pp.REAL, "ShoulderK": pp.REAL, "WaveK": pp.REAL,
             "HeadRot": BP.get_struct_type(u.Rotator.static_struct())}
 
 
@@ -150,17 +153,21 @@ def anim_blueprint(clip):
         return out(ed.add_get_member_variable_node(name, ""), name)
 
     def at(name, y):
-        n = node(ed, "Animation|Sequences|SequenceEvaluator", -1500, y, sequence=clip)
+        n = node(ed, "Animation|Sequences|SequenceEvaluator", -1600, y, sequence=clip)
         link(var(name), inp(n, "ExplicitTime"))
         return n
 
-    def mix(a, b, alpha, x):
-        n = node(ed, "Animation|Blends|TwoWayBlend", x, 0)
+    def mix(a, b, alpha, x, y=0):
+        n = node(ed, "Animation|Blends|TwoWayBlend", x, y)
         link(out(a, "Pose"), inp(n, "A"))
         link(out(b, "Pose"), inp(n, "B"))
         link(var(alpha), inp(n, "Alpha"))
         return n
-    pose = mix(mix(at("DriveTime", 0), at("ShoulderTime", 300), "ShoulderK", -1200), at("WaveTime", 600), "WaveK", -900)
+
+    def leaning(name, y):  # #3097: the grid's four nearest poses, by the lean and then the tilt
+        pairs = [mix(at(f"{name}{i}", y + 200 * i), at(f"{name}{i + 1}", y + 200 * i + 200), "LeanK", -1300, y + 200 * i) for i in (0, 2)]
+        return mix(*pairs, "RollK", -1100, y)
+    pose = mix(mix(leaning("Drive", 0), leaning("Shoulder", 900), "ShoulderK", -900), at("WaveTime", 1800), "WaveK", -750)
     to_cs = ed.create_node_from_name("Animation|ConvertSpaces|LocalToComponent", u.Vector2D(-600, 0), [])
     link(out(pose, "Pose"), inp(to_cs, "LocalPose"))
     ref = u.BoneReference()
@@ -334,12 +341,25 @@ def drive(bp, data, car_class):
     sweep = g.op("FClamp", Value=mul(add(g.op("Divide_DoubleDouble", A=g.get("SteerAngle", car_class, car), B=D["maxWheel"] * deg), 1.0), C["sweep"] / 2),
                  Min=0.0, Max=float(C["sweep"]))
     g.set("DriveTime", sweep)
+    # #3097 bodyMotion: shares of its caps, + back into the seat (starting) and + to his right (a left bend)
+    for name, feel, gain, cap in (("Lean", "Accel", D["accel"], D["maxLean"]), ("Roll", "Lateral", D["roll"], D["maxRoll"])):
+        g.set(name, g.op("FClamp", Value=mul(g.get(feel, car_class, car), gain / cap), Min=-1.0, Max=1.0))
+
+    def side(name):  # the grid's step from upright: -1, 0 or 1
+        return g.op("SelectFloat", A=1.0, B=g.op("SelectFloat", A=-1.0, B=0.0, bPickA=g.op("Less_DoubleDouble", A=g.get(name), B=0.0)),
+                    bPickA=g.op("Greater_DoubleDouble", A=g.get(name), B=0.0))
+
+    def grid(over, lean, roll):  # the clip time of a pose on the grid: rows by the tilt, upright (4) in the middle, then the shoulder's nine
+        cell = 4.0 + 9 * over
+        cell = add(cell, side("Lean")) if lean else cell
+        cell = add(cell, mul(side("Roll"), 3.0)) if roll else cell
+        return add(g.get("DriveTime"), add(float(C["leanAt"]), mul(cell, float(C["leanStep"]))))
     anim = g.pure("SkeletalMeshComponent:GetAnimInstance", target=g.get("Figure"))
     g.branch(inputs.valid(g, anim))
     typed = g.cast(anim, ["CastToActor"], u.Actor.static_class(), u.load_class(None, ABP + ".ABP_LundenOlof_C"))
     abp = ABP + ".ABP_LundenOlof_C"
-    for name, value in {"DriveTime": g.get("DriveTime"), "ShoulderTime": add(g.get("DriveTime"), float(C["shoulderAt"])),
-                        "ShoulderK": g.get("ShoulderK"), "WaveK": g.get("WaveK"), "WaveTime": add(float(C["waveAt"]), g.op("Fraction", A=g.op("Divide_DoubleDouble", A=g.get("T"), B=C["waveSeconds"]))),
+    for name, value in {**{f"{n}{i}": grid(over, *c) for over, n in enumerate(("Drive", "Shoulder")) for i, c in enumerate(CORNERS)},
+                        "LeanK": g.op("Abs", A=g.get("Lean")), "RollK": g.op("Abs", A=g.get("Roll")), "ShoulderK": g.get("ShoulderK"), "WaveK": g.get("WaveK"), "WaveTime": add(float(C["waveAt"]), g.op("Fraction", A=g.op("Divide_DoubleDouble", A=g.get("T"), B=C["waveSeconds"]))),
                         "HeadRot": g.op("MakeRotator", Roll=mul(g.get("Pitch"), -1.0), Pitch=0.0, Yaw=g.get("Look"))}.items():
         g.set(name, value, abp, typed)
 
@@ -417,7 +437,7 @@ def assets(car_bp_class):
         bp = TOOLS.create_asset(name, folder, u.Blueprint, factory)
     wanted = {"Car": BP.get_object_reference_type(car_bp_class), "Avatar": BP.get_object_reference_type(u.load_class(None, AVATAR)),
               "Figure": BP.get_object_reference_type(u.SkeletalMeshComponent.static_class()), "Dressed": pp.BOOL, "Shown": pp.BOOL,
-              "SeesVisitor": pp.BOOL, **{n: pp.REAL for n in ("LookT", "LookTo", "Look", "Pitch", "RevT", "ShoulderK", "WaveK", "DriveTime", "Wave", "T")},
+              "SeesVisitor": pp.BOOL, **{n: pp.REAL for n in ("LookT", "LookTo", "Look", "Pitch", "RevT", "ShoulderK", "WaveK", "DriveTime", "Wave", "T", "Lean", "Roll")},
               **{n: pp.BOOL for n in ("Joking", "Told", "Scored", "Greetable", "Summer")}, **{n: pp.INT for n in ("Seen", "Greets", "Joke")},
               "Hello": pp.STRING, "Hellos": pp.array(pp.STRING), "Jokes": pp.array(pp.STRING), "Button": BP.get_object_reference_type(u.load_class(None, DOOR_CLASS)),
               "Pick": BP.get_object_reference_type(u.Actor.static_class()), "Bubble": BP.get_object_reference_type(u.Actor.static_class()),

@@ -7598,7 +7598,8 @@ In Unreal:
     the garage door is not saved, so a car saved in or just short of its opening waits before the door, which then opens.
   - Olof (#3229, `build_olof.py`, called by `build_car.py`): `node tools/unreal-engine/olof-drive.mjs [--check]` bakes the
     web's own `drivingPose` / `poseOlof` with `driverFit` for his height into `olof-drive.glb` (one clip on the web rig: the
-    hands round the wheel against the steering angle, the same looking over his shoulder, and the wave) and writes
+    hands round the wheel against the steering angle, the same looking over his shoulder, and the wave; #3097: both sweeps again
+    on a 3 x 3 grid of the body's lean and tilt) and writes
     `olof-drive.json` (his look code, his own colours, his place, the pick box and the words). The players' figure
     (`BP_LundenAvatar`, `ApplyLook`) sits on the car with `ABP_LundenOlof` instead of the players' animation. `BP_LundenOlof`
     shows him while the car's `Olof` holds, turns the hands with the car's steering wheel, and turns his head over the
@@ -7620,8 +7621,11 @@ In Unreal:
 - **Buttons.** A `KIND_BUTTON` flips `TargetOpen` on each press and stays so: count every `ChangeCount` change as one press. The press also
   runs the doors' move, so once it is attached, set its open and shut places to where it sits (`build_olof.keep_still`):
   left at zero, the first press takes the button and its E box to the parent's origin.
-- **Not ported.** Olof's lean and sway on braking and in bends and the rain on the car's metal heard from beside it (#3097)
-  and his card in the bestiary (#3183). The web's street routes are only
+- **Olof's body (#3097).** `BP_LundenCar`'s `Feel` eases `Accel` and `Lateral` as `car.js` `driveFeel` does; the curvature
+  comes from the route at build time (`build_car.py` `bends`). `BP_LundenOlof` turns them into shares of `bodyMotion`'s caps
+  (`Lean`, `Roll`), and `ABP_LundenOlof` blends the grid's four nearest poses, so his hands stay on the wheel (within 1.6 cm
+  of the web's). Without Unreal: `python3 tools/unreal-engine/tests/olof_lean_test.py` (needs Node). His breathing is not ported.
+- **Not ported.** The web's street routes are only
   reached by its `&car` test link (the car lives in the garage), so they are not ported. The web does not share the car
   between players either: others' figures sit where they themselves sit.
 - **Verification.** `tests/test_car.py` (`-WithRhi`) checks these steps in order:
@@ -7642,7 +7646,8 @@ In Unreal:
   door's opening and back in its stall.
 
   `tests/test_olof.py` (#3229, `-WithRhi`) compares his wrists and head with the web's pose in the car's frame, straight
-  and turned, and checks the look over the shoulder, the head following the visitor and the greeting.
+  and turned, and checks the look over the shoulder, his lean on braking and starting (#3097), the head following the visitor
+  and the greeting.
   `tests/test_car_radio.py` (`-WithRhi -WithSound`) checks playing, the levels inside and out, the channels, the restart and
   that the music stops as the car leaves; `tests/test_audio.py` the rain in the cabin against the web's `cabinMix`.
 
