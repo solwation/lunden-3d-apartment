@@ -9,6 +9,7 @@ on:
       - 'src/realism-foundry-3d/hair.js'
       - 'src/realism-foundry-3d/steps.js'
       - 'tools/unreal-engine/avatar-hair.mjs'
+      - 'tools/unreal-engine/avatar-glb.mjs'
       - 'tools/unreal-engine/avatar-whiskers.mjs'
       - 'src/olof.js'
       - 'models/avatar-rigged.glb'

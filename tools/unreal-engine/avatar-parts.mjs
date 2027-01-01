@@ -61,6 +61,7 @@ globalThis.self ??= globalThis;
 const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const A = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
 const portrait = await import('./avatar-portrait.mjs');
+const { writeGlb, moves, jointOf, ibm } = await import('./avatar-glb.mjs');
 const HAIR = await import('./avatar-hair.mjs');
 const WHISKERS = await import('./avatar-whiskers.mjs');
 const G = await import(pathToFileURL(path.join(ROOT, 'src/avatargrip.js')).href);
@@ -71,7 +72,6 @@ const OLOF = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
 const NOSE = await import(pathToFileURL(path.join(ROOT, 'src/avatarnose.js')).href);
 const GF = await import(pathToFileURL(path.join(ROOT, 'src/avatarfacegender.js')).href);
 const LOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-looks.json'), 'utf8'));
-const RIG = fs.readFileSync(path.join(ROOT, 'models/avatar-rigged.glb'));
 
 // --- looks from field values (avatar-looks.json's table) --------------------------------------------------------------
 const FIELDS = Object.fromEntries(LOOKS.fields.map((f) => [f.name, f]));
@@ -580,12 +580,7 @@ if (C.AVATAR_RING.colours.length !== 4 || PAT.names.length !== 5) failures.push(
     if (PM.altOf(c).some((v, i) => Math.abs(v - m[i]) > 1e-12)) failures.push('look: the pattern\'s second colour differs from src/avatarpattern.js altOf'); }
 }
 
-// --- GLB writer on the rig's own skeleton -----------------------------------------------------------------------------
-const rigJson = JSON.parse(RIG.subarray(20, 20 + RIG.readUInt32LE(12)).toString('utf8'));
-const rigBin = RIG.subarray(28 + RIG.readUInt32LE(12));
-const skin = rigJson.skins[0], ibmAcc = rigJson.accessors[skin.inverseBindMatrices], ibmView = rigJson.bufferViews[ibmAcc.bufferView];
-const ibm = rigBin.subarray((ibmView.byteOffset ?? 0) + (ibmAcc.byteOffset ?? 0), (ibmView.byteOffset ?? 0) + (ibmAcc.byteOffset ?? 0) + 64 * skin.joints.length);
-const jointOf = Object.fromEntries(skin.joints.map((n, j) => [rigJson.nodes[n].name, j]));
+// --- the pieces' GLBs (avatar-glb.mjs writes them on the rig's own skeleton) -------------------------------------------
 const NAMES = ['hips', 'torso', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'thighL', 'kneeL', 'thighR', 'kneeR', 'footL', 'footR']; // src/olof.js NAMES (checked below)
 function glb(piece) {
   const geos = piece.parts.map((s) => partsSeen.get(s).geo), n = geos.reduce((t, g) => t + g.attributes.position.count, 0);
@@ -656,49 +651,6 @@ function glb(piece) {
   return writeGlb({ name: piece.name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom, morphs });
 }
 
-// InterchangeGenericMeshPipeline.MorphThresholdPosition = 0.015 cm.
-// Keep the manifest in sync with what Unreal actually imports (#3399).
-function moves({ pos }) {
-  for (let i = 0; i < pos.length; i += 3) if (pos[i] ** 2 + pos[i+1] ** 2 + pos[i+2] ** 2 > .00015 ** 2) return true;
-  return false;
-}
-
-// The portrait and ordinary pieces share the exact rig, attribute layout,
-// morph writer and two-section import path used for the glasses.
-function writeGlb({ name, n, pos, nor, col, uv, uv1, uv2, uv3, jo, we, lensFrom, morphs, index, slots }) {
-  const min = [0, 1, 2].map((c) => Math.min(...pos.filter((_, i) => i % 3 === c))), max = [0, 1, 2].map((c) => Math.max(...pos.filter((_, i) => i % 3 === c)));
-  const chunks = [], views = [], accessors = [];
-  const add = (arr, type, ctype, extra = {}) => {
-    const off = chunks.reduce((t, b) => t + b.length, 0), buf = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength);
-    chunks.push(buf, Buffer.alloc((4 - (buf.length % 4)) % 4));
-    views.push({ buffer: 0, byteOffset: off, byteLength: buf.length });
-    accessors.push({ bufferView: views.length - 1, componentType: ctype, count: arr.length / { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type], type, ...extra });
-    return accessors.length - 1;
-  };
-  const attributes = { POSITION: add(pos, 'VEC3', 5126, { min, max }), NORMAL: add(nor, 'VEC3', 5126), COLOR_0: add(col, 'VEC4', 5126),
-    TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126),
-    TEXCOORD_3: add(uv3, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
-  const bounds = (a) => ({ min: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v < t ? v : t, 0)), max: [0, 1, 2].map((c) => a.reduce((t, v, i) => i % 3 === c && v > t ? v : t, 0)) });
-  const targets = morphs.map((t) => ({ POSITION: add(t.pos, 'VEC3', 5126, bounds(t.pos)), NORMAL: add(t.nor, 'VEC3', 5126) }));
-  const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
-  // #2348: a piece with clear lenses has two primitives over the same vertices (the triangle list split by index); others one, unindexed
-  const range = (a, b) => Uint32Array.from({ length: b - a }, (_, i) => a + i);
-  const prims = index ? (lensFrom < index.length ? [index.slice(0, lensFrom), index.slice(lensFrom)] : [index]).map((ids, material) =>
-    ({ indices: add(ids, 'SCALAR', 5125), material })) : lensFrom < n ? [{ indices: add(range(0, lensFrom), 'SCALAR', 5125), material: 0 }, { indices: add(range(lensFrom, n), 'SCALAR', 5125), material: 1 }] : [{ material: 0 }];
-  const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
-  const rootIdx = rigJson.scenes[0].nodes[0];
-  nodes[rootIdx] = { ...nodes[rootIdx], name, mesh: 0, skin: 0 };
-  const json = { asset: { version: '2.0', generator: 'lunden avatar-parts.mjs (#2291)' }, scene: 0, scenes: [{ nodes: [rootIdx] }], nodes,
-    meshes: [{ name, primitives: prims.map((p) => ({ attributes, ...p, ...(targets.length ? { targets } : {}) })), ...(targets.length ? { extras: { targetNames: morphs.map((t) => t.name) }, weights: targets.map(() => 0) } : {}) }],
-    materials: slots ? slots.map(name => ({ name })) : [{ name: 'M_LundenLook', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }, ...(lensFrom < n ? [{ name: 'M_LundenLookLens', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.1 } }] : [])],
-    skins: [{ joints: skin.joints, inverseBindMatrices: inv, skeleton: skin.skeleton }], accessors, bufferViews: views, buffers: [{ byteLength: chunks.reduce((t, b) => t + b.length, 0) }] };
-  let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
-  const bin = Buffer.concat(chunks), head = Buffer.alloc(12);
-  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + js.length + 8 + bin.length, 8);
-  const jh = Buffer.alloc(8); jh.writeUInt32LE(js.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
-  const bh = Buffer.alloc(8); bh.writeUInt32LE(bin.length, 0); bh.writeUInt32LE(0x004e4942, 4);
-  return { buf: Buffer.concat([head, jh, js, bh, bin]), vertices: n, morphs: morphs.map((t) => t.name) };
-}
 const olof = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
 if (JSON.stringify(olof.NAMES) !== JSON.stringify(NAMES)) failures.push(`src/olof.js NAMES changed: ${olof.NAMES}`);
 for (const name of NAMES) if (!(name in jointOf)) failures.push(`models/avatar-rigged.glb has no bone ${name}`);

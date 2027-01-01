@@ -528,6 +528,9 @@ unreal/Lunden/Content/Lunden/Avatar/          Rig/ (Mannequin, web retarget sour
 tools/unreal-engine/python/build_avatar_looks.py  the looks /Game/Lunden/Avatar/Looks/: BPC_LundenLook, pieces, material, retargeter (#2291)
 tools/unreal-engine/avatar-looks.mjs          writes/checks avatar-looks.json: the look code's digits, tags, fields and palettes (Node)
 tools/unreal-engine/avatar-parts.mjs          writes/checks avatar-parts.json and the piece GLBs: the web's figure in pieces (Node)
+tools/unreal-engine/avatar-person.mjs         writes/checks avatar-person.json and the GLBs of Foundry's shared person (Node; -bake, -rules, #3530)
+tools/unreal-engine/avatar-glb.mjs            the figures' GLB writer on the rig's skeleton (avatar-parts.mjs, avatar-person.mjs)
+tools/unreal-engine/python/build_avatar_person.py  the shared person's meshes and materials in /Game/Lunden/Avatar/Person/ (rules: avatar_person.py)
 tools/unreal-engine/avatar-hair.mjs           the grown hairstyles as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-whiskers.mjs       the beards and brows as pieces (imported by avatar-parts.mjs, #3482)
 tools/unreal-engine/avatar-looks.html, capture-avatar-looks.cjs  the web side of the look picture pairs (browser)
@@ -6381,6 +6384,34 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 and saves codes, refuses an invalid one, checks the child's head bone, the figure at the player's feet and the capture
 at the reflected camera, and that the chosen look is back after a second PIE start. After `build_avatar_rig.py` rebuilds `BP_LundenAvatar`, rebuild the looks with `--force` (the
 component calls the avatar's functions). Results: [docs/verification/2291/](../verification/2291/README.md).
+
+## Avatars: Foundry's shared person (#3530)
+
+The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unreal has it as meshes on the looks' own skeleton, in
+`/Game/Lunden/Avatar/Person/`. **Nothing in the game uses them yet:** every player keeps the earlier figure until `BPC_LundenLook` wears the person.
+
+- **One set of vertices.** Foundry builds every person from the same points, so there are three figures (man, woman, child), each with a body
+  (18,800 triangles: skin, eyes, lashes, mouth) and a t-shirt, trousers and trainers (6,700). Height, build, age, the face sliders and the nose
+  forms are morph targets: the difference to the same person built with one value changed, plus corner morphs where height and age add up to more
+  than their sum. `avatar-person.json` has the rules (`python/avatar_person.py` `weights()`). Its `cases` compare them with whole people:
+  the face is within about 1 mm on average and the body within 6 mm.
+- **The skeleton.** `avatar-person-bake.mjs` lets the web's own code pose the person on the figure standing at ease and takes the skin back to
+  the bind pose. Foundry's 56 bones become the 15 by the shares the web's follower gives them. Feet are exact in every pose. Standing and holding,
+  hands and head are within 1 to 2 cm of the web's.
+- **Seated** the person sits up to 5 cm too high, because Foundry's hips stand higher than the game's. `rise` in the JSON is that height
+  (metres before the height scale, by the same morph weights); `ABP_LundenLook` is to take it off on a seat, as the web does.
+- **Face.** `smile`, `speech`, `blink`, `pucker`, four gaze morphs (Foundry's reach, `gaze`) and the right hand's `grip_*` as on the pieces.
+- **Colours.** `palette` has Foundry's own linear skin, iris and brow colours by our indices. The skin's picture has the painted brows' cover in
+  its alpha. The clothes carry the pieces' vertex data and wear `M_LundenLook`.
+
+```
+node tools/unreal-engine/avatar-person.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_person.py [--force | --check]
+node --test tools/unreal-engine/tests/avatar-person.test.mjs; python3 tools/unreal-engine/tests/avatar_person_test.py
+```
+
+`tests/capture_avatar_person.py` shows the earlier figure and the person side by side in Unreal, `avatar-person.html` the web's and the GLBs.
+Run the generator after a Foundry release or a change in `src/avatarhumanlook.js`, `src/avatarhuman.js` or the face sliders.
 
 ## Avatars: look choices (#2670)
 
