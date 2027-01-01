@@ -42,6 +42,25 @@
     } catch { /* no splash: straight to loading */ }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <script>
+    /* #3506: the iPhone home-screen app. iOS sometimes lays the page out one status bar short of the screen, upright and on its side (measured:
+       393x793 of 393x852, 852x334 of 852x393), and its own vh/lvh units are then as short. The screen's own size tells how much is missing:
+       html.short-page and --page-gap make the page reach the bottom edge (the style below). */
+    if (navigator.standalone === true && /iPhone|iPod/.test(navigator.userAgent)) {
+      const html = document.documentElement;
+      const measure = () => {
+        const w = html.clientWidth, short = Math.min(screen.width, screen.height), long = Math.max(screen.width, screen.height);
+        const full = Math.abs(w - short) <= 1 ? long : Math.abs(w - long) <= 1 ? short : 0, gap = full - html.clientHeight, on = gap > 1 && gap <= 100;
+        window.__lundenPageGap = on ? gap : 0;
+        html.style.setProperty('--page-gap', window.__lundenPageGap + 'px');
+        html.classList.toggle('short-page', on);
+      };
+      // (iOS can report the old size for a while after a rotation, src/viewport.js)
+      const settle = () => { measure(); for (const ms of [120, 350, 800, 2000]) setTimeout(measure, ms); };
+      for (const [target, event] of [[window, 'resize'], [window, 'orientationchange'], [window, 'pageshow'], [document, 'visibilitychange'], [document, 'DOMContentLoaded']]) target.addEventListener(event, settle);
+      settle();
+    }
+  </script>
   <title>Kv. Lunden L1007</title>
   <meta name="description" content="Gå runt i lägenhet L1007, Kv. Lunden, i 3D.">
   <!-- installable as an app (the only way to get full screen on an iPhone) -->
@@ -68,6 +87,11 @@
     /* iOS: the page must never scroll or zoom, or the fixed buttons' tap targets drift away from
        where they are drawn (tapping below/right of the button) */
     body { position: fixed; inset: 0; }
+    /* #3506: a page the phone laid out too short. The body reaches the screen's bottom edge and holds everything fixed (contain), so the game
+       surface, the menus and the buttons all follow; html grows too, or the phone may not draw that far. The background is the start
+       picture's asphalt, in case it does not anyway. */
+    html.short-page { height: calc(100% + var(--page-gap)); background: #8b8b88; }
+    html.short-page body { bottom: auto; height: calc(100% + var(--page-gap)); contain: layout; background: none; }
     canvas { display: block; }
     /* The game surface follows layout throughout rotation/browser-bar changes (#567).
        Keep drawing/mini-map canvases on their existing independent sizes. No dvw/dvh here: iOS WebKit can keep
@@ -794,7 +818,7 @@
     /* #2803: the iOS home-screen app (black-translucent status bar, viewport-fit=cover) can open in portrait with a
        layout one status bar short, so inset:0 stopped early and the page background showed as a blue strip at the
        bottom. The welcome views (splash, loading, start screen) and the resume cover reach the large viewport height
-       instead; `height: 100%` stays the fallback where lvh is unknown. */
+       instead (not enough where lvh is as short: html.short-page, #3506); `height: 100%` stays the fallback where lvh is unknown. */
     #splash, #loading.welcome, #overlay.welcome, html.resuming body::after { bottom: auto; height: 100%; height: max(100%, 100lvh); }
     .welcome { color: #293e34; background: #eeeee3 url('icons/welcome-lunden.webp') right bottom / auto 100% no-repeat !important; overflow-y: auto; overscroll-behavior: contain; }
     .welcome::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg,#f2f0e5 0%,#f2f0e5f2 30%,#f2f0e5a0 58%,#f2f0e520); pointer-events: none; }

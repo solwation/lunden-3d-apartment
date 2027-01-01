@@ -1,4 +1,6 @@
 [
+  {"id": 2552, "date": "2027-01-01", "text": "Den blå randen längst ner i iPhone-appen ska vara borta, både stående och liggande.", "issues": [3506]},
+  {"id": 2551, "date": "2027-01-01", "text": "Topplistan på startsidan hämtas även när telefonen är upptagen med att bygga huset.", "issues": [3507]},
   {"id": 2550, "date": "2026-12-31", "text": "Dörrskyltarna på övervåningen är uppdaterade till Kian & Tuva, Livia och Walter.", "issues": [3500, 3501, 3502]},
   {"id": 2549, "date": "2026-12-31", "text": "I möbleringsläget vrider du möbler steglöst med mushjulet, eller genom att hålla in vridknappen.", "issues": [3494]},
   {"id": 2548, "date": "2026-12-31", "text": "När du dör faller figuren ihop, kameran går ett varv runt den och bilden tonar till svart.", "issues": [3476]},

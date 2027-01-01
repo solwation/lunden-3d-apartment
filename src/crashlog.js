@@ -241,6 +241,7 @@ class CrashLog {
       scr: [screen.width, screen.height], ori: screen.orientation?.type ?? null, dpr: round(devicePixelRatio, 2),
       portrait: matchMedia('(orientation: portrait)').matches ? 1 : 0, standalone: (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 1 : 0,
     };
+    m.short = window.__lundenPageGap || 0; // #3506: how much the phone's page is short of the screen (index.html)
     const c = this.ctx;
     // Only the measured, opaque full-screen rotation instruction can explain a deferred
     // projection. No DOM names/text/styles enter the report, just this bounded boolean.
@@ -278,6 +279,8 @@ class CrashLog {
   /** #940: category of the SAME fault/measurement, not a cause or a visibility exemption. */
   layoutFaultDetail(m, hidden = document.hidden) {
     const none = { msg: '', faultClass: null };
+    // #3506: a page one status bar short is stretched to the screen, so the surface is that much taller than what iOS calls the window
+    if (m.short > 0) m = { ...m, inner: [m.inner[0], m.inner[1] + m.short], doc: m.doc && [m.doc[0], m.doc[1] + m.short], vv: m.vv && { ...m.vv, h: m.vv.h + m.short } };
     if (!m.css || m.css[0] <= 0 || m.css[1] <= 0) return none;
     if (m.vv && Math.abs(m.vv.scale - 1) > 0.01) return none;
     const T = C.layoutTolerance;
@@ -324,6 +327,16 @@ class CrashLog {
     return this.report('layout', 'canvas', { msg: fault, why, layout: m });
   }
 
+  /** #3506: once a session, that the phone laid the page out too short and what the page made of it. */
+  shortPageCheck() {
+    if (this.shortSent || !(window.__lundenPageGap > 0)) return;
+    this.shortSent = true;
+    const m = this.layoutMeasure(true), probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;width:0;height:100lvh'; document.body.append(probe);
+    const lvh = probe.offsetHeight; probe.remove();
+    this.report('layout', 'short-page', { msg: `page ${m.doc.join('x')} of ${m.scr.join('x')}, lvh ${lvh}, canvas ${m.css?.join('x')}, scroll ${document.documentElement.scrollHeight}`, why: 'event', layout: m });
+  }
+
   layoutSettle() {
     if (!this.on) return;
     clearTimeout(this.layoutTimer);
@@ -331,7 +344,7 @@ class CrashLog {
     // measured again after the surface has had time to settle (iOS reports the old layout for a while after a rotation):
     // a fault seen at an earlier check AND still there at the next one is reported; the last check reports on its own
     const check = (i) => {
-      if (i >= C.layoutChecksMs.length) return;
+      if (i >= C.layoutChecksMs.length) { this.shortPageCheck(); return; }
       this.layoutTimer = setTimeout(() => { if (!this.layoutCheck('event', i < C.layoutChecksMs.length - 1)) check(i + 1); }, C.layoutChecksMs[i] - (C.layoutChecksMs[i - 1] ?? 0));
     };
     check(0);
