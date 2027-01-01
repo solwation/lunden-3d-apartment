@@ -67,6 +67,7 @@ export class Blind {
     this.object.add(this.fabric, this.top);
     for (const m of [this.fabric, tr, grip]) m.userData.door = this; // E targets (and kept out of the merge)
     this.pickable = this.object;
+    this.reach = g.boundingBox.clone().expandByScalar(0.08); // where a finger takes hold of it (#3549)
     this.built = -1;
     this.set(0);
   }
@@ -76,6 +77,9 @@ export class Blind {
   /** How much of the glass the blind covers, 0 (folded) … 1 (drawn to the head). */
   get cover() { return this.t; }
   get isOpen() { return this.t > 0.01; }
+
+  /** A finger takes hold at world point `p` (#3549): how far it is drawn up when the finger is at `q`. */
+  pull(p) { const from = this.t, way = this.hMax - this.hMin; return (q) => from + (q.y - p.y) / way; }
 
   /** Set how far it is drawn up (0 folded … 1 at the head) and rebuild the folds. */
   set(t) {
@@ -109,8 +113,11 @@ export class Blinds {
     this.statics = new THREE.Group(); // merged with the fittings
     this.active = null;
     this.dir = 0; // −1 down, +1 up while a key / button is held
+    this.goal = null; // where a finger on the cloth has drawn it (#3549), set at most once a frame
     this.dim = 0; // the visitor's room's daylight cut, eased
     this.onMove = null; // (blind) while one moves: main.js redraws the shadows, counts the first pull
+    this.onRest = null; // () when it has stopped (#3549)
+    this.still = 0; // s left until it counts as stopped: a finger pauses between its moves
     this.saveAt = 0;
   }
 
@@ -147,7 +154,7 @@ export class Blinds {
   open(b) {
     if (this.active && this.active !== b) this.save();
     this.active = b;
-    this.dir = 0;
+    this.dir = 0; this.goal = null;
     if (b) b.moved = false;
     else this.save();
   }
@@ -158,10 +165,13 @@ export class Blinds {
    */
   update(dt, env) {
     const b = this.active;
-    if (b && this.dir) {
+    if (this.still > 0 && (this.still -= dt) <= 0) this.onRest?.();
+    if (b && (this.dir || this.goal !== null)) {
       const before = b.t;
-      b.set(b.t + (this.dir * (b.speed ?? B.speed) * dt) / (b.travel ?? b.hMax - b.hMin));
+      b.set(this.goal ?? b.t + (this.dir * (b.speed ?? B.speed) * dt) / (b.travel ?? b.hMax - b.hMin));
+      this.goal = null;
       if (b.t !== before) {
+        this.still = 0.3;
         b.step?.(dt);
         const first = !b.moved;
         b.moved = true;
@@ -209,7 +219,7 @@ const tmp = new THREE.Color();
 
 /**
  * The blind's control strip (#blind-panel): ▲ ▼ held (pointer events, touch too); with the mouse locked W / S or
- * ↑ / ↓ held do the same; E / Esc / × close it (main.js).
+ * ↑ / ↓ held do the same; E / Esc / × close it (main.js). On a touch screen a finger also draws the cloth itself (#3549).
  */
 export class BlindPanel {
   constructor(blinds, el) {
@@ -223,7 +233,27 @@ export class BlindPanel {
       b.addEventListener('pointerup', stop);
       b.addEventListener('pointercancel', stop);
       b.addEventListener('lostpointercapture', stop);
+      b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press is a hold, not a menu that takes the finger (#3549)
     }
+  }
+
+  /** While the strip is open a finger on the cloth draws it; beside it, it looks around as usual (touch.js).
+   *  `point(event, z)`: where the finger is in the world, on the plane z. */
+  drawByHand(point) {
+    const hold = new Map(); // pointer → (world point) → t
+    document.addEventListener('pointerdown', (e) => { // (before touch.js, with the same exceptions)
+      const b = this.blinds.active;
+      if (!this.open || !b || e.pointerType === 'mouse' || hold.size || e.target.closest?.('button, input, textarea, select, dialog, #blind-panel')) return;
+      const p = point(e, b.z)?.clone();
+      if (!p || !b.reach.containsPoint(p)) return;
+      e.stopPropagation(); e.preventDefault();
+      hold.set(e.pointerId, { b, at: b.pull(p) });
+    }, { capture: true, passive: false });
+    document.addEventListener('pointermove', (e) => {
+      const h = hold.get(e.pointerId), p = h && this.blinds.active === h.b && point(e, h.b.z);
+      if (p) this.blinds.goal = Math.min(1, Math.max(0, h.at(p)));
+    });
+    for (const end of ['pointerup', 'pointercancel']) document.addEventListener(end, (e) => hold.delete(e.pointerId), true);
   }
 
   get open() { return !this.el.hidden; }
@@ -240,7 +270,7 @@ export class BlindPanel {
       u.setAttribute('aria-label', c ? 'Dra för (håll inne)' : 'Dra upp (håll inne)');
       dn.setAttribute('aria-label', c ? 'Dra ifrån (håll inne)' : 'Dra ner (håll inne)');
       const hint = this.el.querySelector('small');
-      if (hint) hint.textContent = c ? 'A/D: dra för/ifrån · E: klar' : 'W/S: dra upp/ner · E: klar';
+      if (hint) hint.textContent = document.body.classList.contains('touch') ? `Dra i ${c ? 'gardinen' : 'den'} med fingret, eller håll in en pil` : c ? 'A/D: dra för/ifrån · E: klar' : 'W/S: dra upp/ner · E: klar';
     }
     this.el.hidden = !blind;
     this.held.clear();

@@ -547,6 +547,7 @@ export class Curtain {
     }
     if (!spec.panels) this.travel = this.ends.east.open[0] - spec.meet;
     this.pickable = this.object;
+    this.reach = new THREE.Box3(new THREE.Vector3(Math.min(...spans.map((s) => s.from)), y0, spec.z), new THREE.Vector3(Math.max(...spans.map((s) => s.to)), y1, spec.z)).expandByScalar(0.08); // where a finger takes hold (#3549)
     // the track: a slim white rail on the soffit's underside from the west wall + a mounting strip, the west and east end stops
     const trackMat = new THREE.MeshStandardMaterial({ color: spec.colors.track, roughness: 0.4, metalness: 0.1 });
     const sof = SOFFITS.find((o) => o.level === spec.level && spec.z > o.z0 && spec.z < o.z1 && spec.meet > o.x0 && spec.meet < o.x1);
@@ -606,6 +607,16 @@ export class Curtain {
     return Math.min(1, Math.max(0, (now - parked) / Math.max(0.001, g1 - g0 - parked)));
   }
   get isOpen() { return this.t > 0.01; }
+
+  /** A finger takes hold at world point `p` (#3549): the nearest leading edge goes with it, the others as far along their way.
+   *  Returns how far the curtain is drawn when the finger is at `q`. */
+  pull(p) {
+    const from = this.t, edges = this.panels.flatMap((panel) => {
+      const { open, shut } = this.ends[panel.id];
+      return [0, 1].filter((i) => Math.abs(shut[i] - open[i]) > 0.01).map((i) => ({ way: shut[i] - open[i], off: Math.abs(lerp(open[i], shut[i], from) - p.x) }));
+    }).sort((a, b) => a.off - b.off);
+    return (q) => from + (q.x - p.x) / edges[0].way;
+  }
 
   /** 0 open (parked at both sides) … 1 drawn shut (meeting in the middle). */
   set(t) {

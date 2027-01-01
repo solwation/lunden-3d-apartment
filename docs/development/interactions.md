@@ -2958,6 +2958,15 @@ Browser test: `tools/turn3494browser.cjs` (wheel, saved odd angle, pendant, butt
   of in the merged plants (`SillPot.homeMoved`). It goes with the furniture its place is on, and can be put in Förrådet.
 - Check: `node --test tools/plantpieces3492.test.mjs src/thingshare.test.mjs`, `node tools/rugsupporttest.cjs`.
 
+## Curtains and blinds under a finger (#3549)
+
+While `#blind-panel` is open on a touch screen a finger on the cloth draws it: `BlindPanel.drawByHand` (`src/blinds.js`) listens before
+`touch.js`, puts the finger on the cloth's plane and asks `pull(p)` of the `Curtain` (the nearest leading edge follows) or `Blind` (the top
+rail follows). Beside the cloth (`reach`) a finger looks around as usual. The arrows work as before; a long press brings up no menu.
+On phones (`lowMemory`) the shadow map waits until the cloth has stopped (`Blinds.onRest`). On a computer it follows all the time. The map's
+usual redraw (`QUALITY.shadowInterval`) goes on, and taking hold of a curtain no longer starts the 1.5 s of redraws that other things do.
+Check: `node tools/curtaindrag3549browser.cjs http://localhost:8137 OUT`.
+
 ## Förrådet (#3481)
 
 In Möblera om any piece can be put away: **Till Förrådet** (L) for the piece aimed at or held, **Förrådet (n)** (B) for the full-screen
