@@ -4,7 +4,7 @@
 Assets (one owner, #3530): SKM_LundenPerson_{man,woman,child}_{body,clothes} on the looks' skeleton (SK_LundenLook), their pictures T_LundenPerson*,
 M_LundenPersonSkin with one instance per figure (MI_LundenPersonSkin_*), M_LundenPersonEyes and M_LundenPersonPlain. The pieces
 SKM_LundenPerson_*_{hair,brows,beard,top,bottom,shoes,socks,glasses,hat}* wear M_LundenHair, M_LundenLook, M_LundenLookLens and the figure's skin.
-Nothing in the game refers to them yet: players keep the earlier figure. tests/capture_avatar_person.py shows the two side by side.
+person_look.py puts them on the players; build_avatar_looks.py runs this builder before the component. tests/capture_avatar_person.py shows the two side by side.
 
 Run after build_avatar_looks.py (it makes the skeleton and M_LundenLook):
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_person.py [--force | --check]

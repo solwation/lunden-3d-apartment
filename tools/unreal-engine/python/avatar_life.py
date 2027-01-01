@@ -1840,8 +1840,7 @@ def _build_weather(bp, life, helpers, sky_cls, step_cls):
     fn.set("OuterWorn", ow["want_worn"])
     has_fig, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("Figure")))
     fn.cur = has_fig
-    fn.exec_call(mine("ChoosePieces"))
-    fn.exec_call(mine("ColourLook"))
+    fn.exec_call(mine("ApplyLook"), Code=fn.get("LookCode"))  # #3530: the coat decides which figure can wear the whole look, too
     fn.finish()
     BP.compile_blueprint(bp)
 
@@ -2397,8 +2396,7 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     fn.set("OuterWorn", fn.params["InOuterWorn"])
     has_f, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("Figure")))
     fn.cur = has_f
-    fn.exec_call(mine("ChoosePieces"))
-    fn.exec_call(mine("ColourLook"))
+    fn.exec_call(mine("ApplyLook"), Code=fn.get("LookCode"))  # #3530: the coat decides which figure can wear the whole look, too
     fn.exec_call(mine("PushLifeMaterial"))
     fn.finish()
     fn.cur = same

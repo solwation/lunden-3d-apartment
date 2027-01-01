@@ -50,6 +50,7 @@ import avatar_editor_preview
 import menu_look
 import avatar_idle  # noqa: E402  #2348
 import avatar_sleep  # noqa: E402  #2348
+import person_look  # noqa: E402  #3530
 import avatar_social  # noqa: E402  #2672: the greeter's wave
 import collection_ids  # noqa: E402  clear_graph
 import mirror_glass  # noqa: E402  #2904: the flat's other mirror glasses
@@ -305,7 +306,7 @@ VARS = {
     "BuildSeeded": INTS, "BuildMid": INT,
 }
 FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "FaceStep", "SetField", "ChoiceValue", "SetKind", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
-             "ShapeLook", "WearPortrait", "ApplyLook", "TickFigure") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
+             "ShapeLook", "WearPortrait", "NextPiece", "SparePieces", "ApplyLook", "TickFigure") + person_look.FUNCTIONS + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
 
 
 def figure_vars():
@@ -1033,10 +1034,11 @@ def set_choice(bp):
 
 
 def build_component(data, parts, life, social):
+    person_look.ready(sys.modules[__name__])  # #3530
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
     variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars(), **avatar_social.social_vars(),
-                   **avatar_idle.idle_vars(), **avatar_sleep.sleep_vars()})
+                   **avatar_idle.idle_vars(), **avatar_sleep.sleep_vars(), **person_look.member_types(sys.modules[__name__])})
     for name in {**avatar_life.life_vars(), **avatar_social.social_vars(), **avatar_idle.idle_vars(), **avatar_sleep.sleep_vars()}:  # #2671/#2672: set per figure (mirror, own body, peers, tests)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     for name in ("Pump", "GymAlpha", "GymHandL", "GymHandR", "GymPoleL", "GymPoleR"):  # #3011: set per figure (mirror, peers, tests)
@@ -1058,9 +1060,10 @@ def build_component(data, parts, life, social):
     BP.compile_blueprint(bp)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     # each compiled before the next, which calls it
-    for step in (look_values, ensure_figure, wear_portrait, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls), shape_look):
+    for step in (look_values, ensure_figure, wear_portrait, next_piece, spare_pieces, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls), shape_look):
         step(bp)
         BP.compile_blueprint(bp)
+    person_look.install(bp, sys.modules[__name__], parts, data)  # #3530: PersonPick, PersonDress, PersonWear, PersonFace
     apply_look(bp, avatar_cls)
     BP.compile_blueprint(bp)
     avatar_life.build_life_functions(bp, life, {
@@ -1074,6 +1077,7 @@ def build_component(data, parts, life, social):
     # leaving menu previews alone. Read only the controller's session cache on the own mirror.
     fn = Fn(bp, "TickFigure", [("Delta", REAL)])
     fn.exec_call(mine("StepLife"), Delta=fn.params["Delta"])
+    fn.exec_call(mine("PersonFace"), Delta=fn.params["Delta"])  # #3530
     fn.cur, _ = fn.branch(fn.get("IsSelfMirror"))
     owner = "/Game/Lunden/Save/BPC_LundenSave.BPC_LundenSave_C"
     pc = fn.f("GameplayStatics:GetPlayerController", PlayerIndex=0)
@@ -1097,7 +1101,7 @@ def build_component(data, parts, life, social):
     default.set_editor_property("primary_component_tick", tick)
     for name, v in {**data_defaults(data), **figure_defaults(data, parts),
                     **avatar_life.life_defaults(life, parts, srgb_linear), **avatar_social.social_defaults(),
-                    **avatar_idle.idle_defaults(), **avatar_sleep.sleep_defaults()}.items():
+                    **avatar_idle.idle_defaults(), **avatar_sleep.sleep_defaults(), **person_look.defaults(parts)}.items():
         default.set_editor_property(name, v)
     return bp
 
@@ -1550,17 +1554,59 @@ def wear_portrait(bp):
     fn.finish()
 
 
+def next_piece(bp):
+    """NextPiece(Mesh) -> Comp: the next component of the pool, with this mesh on, led by Figure. The piece components are a pool (a component
+    may only destroy components of its own): each look sets PiecesUsed to 0 and reuses them in order; more are made when they run out."""
+    fn = Fn(bp, "NextPiece", [("Mesh", BP.get_object_reference_type(u.SkeletalMesh))], [("Comp", BP.get_object_reference_type(u.SkeletalMeshComponent))])
+    fn.local("Now", BP.get_object_reference_type(u.SkeletalMeshComponent))
+    pooled, fresh = fn.branch(fn.f(M + "Less_IntInt", A=fn.get("PiecesUsed"), B=fn.f(A + "Array_Length", TargetArray=fn.get("PieceComps"))))
+    fn.cur = pooled
+    fn.set("Now", get_at(fn, fn.get("PieceComps"), fn.get("PiecesUsed")), local=True)
+    pooled_end = fn.cur
+    fn.cur = fresh
+    owner = fn.f("ActorComponent:GetOwner")
+    add = fn.exec_call("Actor:AddComponentByClass", self_=owner, Class="/Script/Engine.SkeletalMeshComponent",
+                       bManualAttachment=True,
+                       RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
+    comp = cast(fn, out(add, "ReturnValue"), u.SkeletalMeshComponent.static_class())
+    fn.set("Now", comp, local=True)
+    fn.exec_call("SceneComponent:K2_AttachToComponent", self_=comp, Parent=fn.get("Figure"), SocketName="None",
+                 LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
+    fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
+                 bForceUpdate=True, bInFollowerShouldTickPose=False)
+    # #3277: a piece's culling box is the standing figure's; seated or lying, the hair's stood up to a figure's length from
+    # the head, and the hair went away as soon as that place left the view
+    fn.exec_call("PrimitiveComponent:SetBoundsScale", self_=comp, NewBoundsScale=PIECE_BOUNDS)
+    fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=comp, bValue=fn.get("CaptureOnly"))
+    fn.exec_call(A + "Array_Add", TargetArray=fn.get("PieceComps"), NewItem=comp)
+    common = fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=fn.lget("Now"), NewMesh=fn.params["Mesh"])
+    link(pooled_end, BP.find_execute_pin(common))
+    # #3482: a pooled component may have been hidden as a hairstyle under the Spider-Man suit
+    fn.exec_call("SceneComponent:SetVisibility", self_=fn.lget("Now"), bNewVisibility=True, bPropagateToChildren=False)
+    fn.set("PiecesUsed", fn.f(M + "Add_IntInt", A=fn.get("PiecesUsed"), B=1))
+    fn.finish(Comp=fn.lget("Now"))
+
+
+def spare_pieces(bp):
+    """SparePieces(): the pool's components after the last one used have no mesh."""
+    fn = Fn(bp, "SparePieces", [])
+    spare = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
+    fn.cur = out(spare, "LoopBody")
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=out(spare, "Array Index"), B=fn.get("PiecesUsed")))
+    fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=out(spare, "Array Element"), NewMesh=None)
+    fn.cur = out(spare, "Completed")
+    fn.finish()
+
+
 def choose_pieces(bp):
     """ChoosePieces(): the pieces the look's rules pick (BoxAllowed: per alternative of a piece, one flag per slot).
-    The piece components are a pool (a component may only destroy components of its own): each look reuses them in
-    order, makes more when it needs more and leaves the rest without a mesh."""
+    NextPiece and SparePieces keep the components that wear them."""
     fn = Fn(bp, "ChoosePieces", [])
     fn.local("Shown", BOOLS)
     fn.local("Ok", BOOL, "true")
     fn.local("Slots", INTS)
-    fn.local("Used", INT, "0")
-    fn.local("Comp", BP.get_object_reference_type(u.SkeletalMeshComponent))
     fn.exec_call(A + "Array_Clear", TargetArray=fn.get("HairComps"))
+    fn.set("PiecesUsed", 0)
     fn.set("Slots", out(fn.exec_call(mine("LookValues")), "Slots"), local=True)
     fn.exec_call(A + "Array_Resize", TargetArray=fn.lget("Shown"), Size=fn.f(A + "Array_Length", TargetArray=fn.get("PieceMeshes")))
     boxes = fn.macro("ForEachLoop", Array=fn.get("BoxPiece"))
@@ -1583,46 +1629,17 @@ def choose_pieces(bp):
     extra = fn.all(shown, fn.f(M + "Not_PreBool", A=fn.f("/Script/Engine.KismetMathLibrary:EqualEqual_ObjectObject", A=mesh, B=fn.get("CoreMesh"))))
     yes, _ = fn.branch(extra)
     fn.cur = yes
-    pooled, fresh = fn.branch(fn.f(M + "Less_IntInt", A=fn.lget("Used"), B=fn.f(A + "Array_Length", TargetArray=fn.get("PieceComps"))))
-    fn.cur = pooled
-    fn.set("Comp", get_at(fn, fn.get("PieceComps"), fn.lget("Used")), local=True)
-    pooled_end = fn.cur
-    fn.cur = fresh
-    owner = fn.f("ActorComponent:GetOwner")
-    add = fn.exec_call("Actor:AddComponentByClass", self_=owner, Class="/Script/Engine.SkeletalMeshComponent",
-                       bManualAttachment=True,
-                       RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
-    comp = cast(fn, out(add, "ReturnValue"), u.SkeletalMeshComponent.static_class())
-    fn.set("Comp", comp, local=True)
-    fn.exec_call("SceneComponent:K2_AttachToComponent", self_=comp, Parent=fn.get("Figure"), SocketName="None",
-                 LocationRule="SnapToTarget", RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
-    fn.exec_call("SkinnedMeshComponent:SetLeaderPoseComponent", self_=comp, NewLeaderBoneComponent=fn.get("Figure"),
-                 bForceUpdate=True, bInFollowerShouldTickPose=False)
-    # #3277: a piece's culling box is the standing figure's; seated or lying, the hair's stood up to a figure's length from
-    # the head, and the hair went away as soon as that place left the view
-    fn.exec_call("PrimitiveComponent:SetBoundsScale", self_=comp, NewBoundsScale=PIECE_BOUNDS)
-    fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=comp, bValue=fn.get("CaptureOnly"))
-    fn.exec_call(A + "Array_Add", TargetArray=fn.get("PieceComps"), NewItem=comp)
-    common = fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=fn.lget("Comp"), NewMesh=mesh)
-    link(pooled_end, BP.find_execute_pin(common))
-    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=0, Material=fn.get("Mat"))
+    comp = out(fn.exec_call(mine("NextPiece"), Mesh=mesh), "Comp")
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=comp, ElementIndex=0, Material=fn.get("Mat"))
     # #2348: the clear lenses, the rim pieces' second section (on a piece without one the element is ignored)
-    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=1,
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=comp, ElementIndex=1,
                  Material=LENS_MATERIAL + "." + LENS_MATERIAL.rsplit("/", 1)[1])
-    fn.set("Used", fn.f(M + "Add_IntInt", A=fn.lget("Used"), B=1), local=True)
-    # #3482: a pooled component may have been hidden as a hairstyle under the Spider-Man suit
-    fn.exec_call("SceneComponent:SetVisibility", self_=fn.lget("Comp"), bNewVisibility=True, bPropagateToChildren=False)
     hairy, _ = fn.branch(get_at(fn, fn.get("PieceHair"), out(pieces, "Array Index")))
     fn.cur = hairy
-    fn.exec_call("PrimitiveComponent:SetMaterial", self_=fn.lget("Comp"), ElementIndex=0, Material=fn.get("HairMat"))
-    fn.exec_call(A + "Array_Add", TargetArray=fn.get("HairComps"), NewItem=fn.lget("Comp"))
+    fn.exec_call("PrimitiveComponent:SetMaterial", self_=comp, ElementIndex=0, Material=fn.get("HairMat"))
+    fn.exec_call(A + "Array_Add", TargetArray=fn.get("HairComps"), NewItem=comp)
     fn.cur = out(pieces, "Completed")
-    spare = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
-    fn.cur = out(spare, "LoopBody")
-    unused, _ = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=out(spare, "Array Index"), B=fn.lget("Used")))
-    fn.cur = unused
-    fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=out(spare, "Array Element"), NewMesh=None)
-    fn.cur = out(spare, "Completed")
+    fn.exec_call(mine("SparePieces"))
     fn.finish()
 
 
@@ -1888,6 +1905,8 @@ def apply_look(bp, avatar_cls):
     fig = fn.exec_call(mine("EnsureFigure"))
     has, _ = fn.branch(out(fig, "Ok"))
     fn.cur = has
+    fn.exec_call(mine("PersonPick"))  # #3530: Foundry's shared person, where it can show the whole look
+    fn.exec_call(mine("PersonDress"))
     fn.exec_call(mine("WearPortrait"))
     fn.exec_call(mine("ColourLook"))
     fn.exec_call(mine("ScaleLook"))
@@ -1902,8 +1921,14 @@ def apply_look(bp, avatar_cls):
     fn.cur, _ = fn.branch(fn.all(fn.get("IsSelfMirror"), fixed))
     fn.exec_call("SkeletalMeshComponent:SetSkeletalMeshAsset", self_=out(loop, "Array Element"), NewMesh=None)
     fn.cur = out(loop, "Completed")
+    person, earlier = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=fn.get("PersonFigure"), B=0))
+    fn.cur = person
+    fn.exec_call(mine("PersonWear"))
+    worn = fn.cur
+    fn.cur = earlier
     fn.exec_call(mine("ChoosePieces"))
     loop = fn.macro("ForEachLoop", Array=fn.get("PieceComps"))
+    link(worn, [p for p in BP.list_input_pins(loop) if str(p.get_pin_name()) in ("Exec", "execute")][0])
     fn.cur = out(loop, "LoopBody")
     comp = out(loop, "Array Element")
     mesh = fn.f("SkeletalMeshComponent:GetSkeletalMeshAsset", self_=comp)
@@ -3336,6 +3361,7 @@ def spec_hash(data_text, parts_text, life_text, social_text):
                  Path(avatar_idle.__file__).read_bytes().replace(b"\r\n", b"\n"),
                  avatar_sleep.stamp_bytes(),  # #2348
                  avatar_hair.stamp_bytes(),  # #3482
+                 person_look.stamp_bytes(),  # #3530
                  peer_held.stamp_bytes(),  # #2348
                  self_hit.stamp_bytes(),  # #2348
                  ride_crash.stamp_bytes(),  # #3486

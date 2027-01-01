@@ -196,7 +196,13 @@ def install(bp, peer_path, rig, rig_path, look_path, child_actor):
     if not rig:
         return
     g.branch(g.op("BooleanOR", A=g.get("SuitOn"), B=g.get("Suited")))
-    g.set("Suited", g.get("SuitOn"))
+    # #3530: the suit's pattern lies on the earlier figure, so Foundry's person gives way to it while the suit is on
+    turned = g.branch(g.op("NotEqual_BoolBool", A=g.get("SuitOn"), B=g.get("Suited")))
+    clothing = g.get("Look", pp.class_path(rig_path), child_actor(g, rig))
+    g.set("PersonOff", g.get("SuitOn"), pp.class_path(look_path), clothing)
+    g.run(pp.class_path(look_path) + ":ApplyLook", clothing, Code=g.get("LookCode", pp.class_path(look_path), clothing))
+    suited = g.set("Suited", g.get("SuitOn"))
+    pp.link(turned, pp.inp(suited, "execute"))
     off = g.branch(g.get("SuitOn"))
     own = pp.class_path(peer_path) + ":WearPieces"
     g.run(own, Material=g.get("SuitMaterial"))
@@ -207,6 +213,7 @@ def install(bp, peer_path, rig, rig_path, look_path, child_actor):
     plain = g.fork(off, 400)
     avatar = child_actor(plain, rig)
     clothing = plain.get("Look", pp.class_path(rig_path), avatar)
+    plain.branch(plain.op("Less_IntInt", A=plain.get("PersonFigure", pp.class_path(look_path), clothing), B=0))  # (ApplyLook has dressed the person)
     plain.run(own, Material=plain.get("Mat", pp.class_path(look_path), clothing))
     plain.run("SkeletalMeshComponent:SetMorphTarget", plain.get("Figure", pp.class_path(look_path), clothing),
               MorphTargetName=NOSE_MORPH, Value=0.0, bRemoveZeroWeight=False)

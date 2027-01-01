@@ -6455,7 +6455,7 @@ component calls the avatar's functions). Results: [docs/verification/2291/](../v
 ## Avatars: Foundry's shared person (#3530)
 
 The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unreal has it as meshes on the looks' own skeleton, in
-`/Game/Lunden/Avatar/Person/`. **Nothing in the game uses them yet:** every player keeps the earlier figure until `BPC_LundenLook` wears the person.
+`/Game/Lunden/Avatar/Person/`. `BPC_LundenLook` wears them (`python/person_look.py`) for every look they can show; the others keep the earlier figure whole.
 
 - **One set of vertices.** Foundry builds every person from the same points, so there are three figures (man, woman, child), each with a body
   (18,800 triangles: skin, eyes, lashes, mouth) and a t-shirt, trousers and trainers (6,700). Height, build, age, the face sliders and the nose
@@ -6501,7 +6501,13 @@ The web draws players with Foundry's person (`src/avatarhuman.js`, #3440). Unrea
   at most 49 morph targets. The heaviest wear a skirt or dress with a tank top or a coat. Hair is at Foundry's `low` detail
   as in #3482; the web has 14,000 to 30,000 triangles in the hair alone close up, and curls look finer there.
 
-**How `ApplyLook` picks** (for the slice that connects it). `avatar-person-rules.mjs` `wear()` and `python/avatar_person.py` `wear()` are the same function:
+**In the component** (`person_look.py`). `ApplyLook` runs `PersonPick` (-1 in `PersonFigure` = the earlier figure) and `PersonDress` (the body, its materials)
+before the earlier steps, and `PersonWear` in place of `ChoosePieces` after them. `PersonFace` runs each tick after `StepLife`: blink, pucker, gaze and the lower seat.
+The rules are flat lists in the component's defaults. Meshes are soft references, loaded when somebody wears them, since all 159 pieces would otherwise
+be in memory at all times. A coat that goes on or off applies the whole look again. Another player's spider suit sets `PersonOff`, because its pattern lies on the earlier figure.
+Wet, snow and wind reach the clothes but not the skin or the hat. `tests/person_look_test.py` compares the lists with `wear()` for the cases and runs the graph code dry.
+
+**How `ApplyLook` picks.** `avatar-person-rules.mjs` `wear()` and `python/avatar_person.py` `wear()` are the same function:
 fields in, `{figure, pieces, morphs, rise, skin, eyes, hair}` out, or `{figure, lacks}`. The generator checks the rules against the web's `humanRecipe` for 1,200
 looks, and `cases` keeps 60 with code, fields and answer for the Python and Blueprint tests.
 
@@ -6524,7 +6530,7 @@ The slice-1 mesh `*_clothes` is the same everyday clothes in one piece, without 
 node tools/unreal-engine/avatar-person.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person
 node tools/unreal-engine/avatar-person-pieces.mjs [--check] --out <Windows clone>/unreal/Lunden/Saved/avatar-person   (about five minutes, 4.3 GB)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_person.py [--force | --check]
-node --test tools/unreal-engine/tests/avatar-person.test.mjs tools/unreal-engine/tests/avatar-person-pieces.test.mjs; python3 tools/unreal-engine/tests/avatar_person_test.py
+node --test tools/unreal-engine/tests/avatar-person.test.mjs tools/unreal-engine/tests/avatar-person-pieces.test.mjs; python3 tools/unreal-engine/tests/avatar_person_test.py; python3 tools/unreal-engine/tests/person_look_test.py
 ```
 
 `tests/capture_avatar_person.py` shows the earlier figure and the person side by side in Unreal, `avatar-person.html` the web's and the GLBs
