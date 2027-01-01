@@ -1,7 +1,8 @@
 """The web's rigged mallards on Höje å in the derived river level, with their whole baked day (#2345, #2662).
 
 export-river-ducks.js bakes a day of the web's local flock (DuckFlock, each bird's seeded DuckActivity, duckNight's dusk
-roost) and the body language of duckmotion.js / ducklife.js into clips (sleep, dabble, preen, shake, take-off).
+roost) and every movement of duckfigure.js into clips (sleep, dabble, upend, preen, shake, take-off). #3554: the birds are
+Realism Foundry 3D's mallards, with their plumage in pictures (colour, relief, shine) on the glTF material instance.
 BP_LundenRiverDuck plays the day by the shared sky hour (BP_LundenSky.Hour): a fixed-step binary search for the key,
 straight interpolation of position and yaw, the key's clip at its play rate and at the clip time the hour gives, so a
 player who joins later sees the same bird at the same moment of the same behaviour. The take-off runs live: the player
@@ -63,7 +64,7 @@ ARRAY = "KismetArrayLibrary:"
 SEARCH_STEPS = 18  # 2^18 keys: far above a bird's baked day
 FADE = 0.18  # src/ducks.js update: fadeOut(0.18) / fadeIn(0.18) between the clips (#3194)
 SLEEP_EASE = 1.8  # src/config.js DUCK_LIFE.poseEase: the sleep pose's weight eases at dt x 1.8 (#3194)
-CLIP_COUNT = 12  # export-river-ducks.js DUCK_CLIPS (build() checks it)
+CLIP_COUNT = 13  # river-duck-day.mjs DUCK_CLIPS (build() checks it)
 VARS = {
     "Bird": ACTOR, "Figure": FIGURE, "Sky": ACTOR, "Clips": pp.array(CLIP),
     "Times": pp.array(pp.REAL), "Positions": pp.array(pp.VEC), "Yaws": pp.array(pp.ROT), "ClipIds": pp.array(pp.INT),
@@ -113,6 +114,17 @@ def clips_in(folder, names):
     return rigs[0], clips
 
 
+def plumage_picture(material):
+    """#3554: the plumage's colour picture (glTF baseColorTexture) on an imported instance, or None."""
+    names = u.MaterialEditingLibrary.get_texture_parameter_names(material.get_base_material())
+    for name in names:
+        if "basecolor" in str(name).lower().replace("_", "").replace(" ", ""):
+            picture = u.MaterialEditingLibrary.get_material_instance_texture_parameter_value(material, name)
+            if picture and picture.get_path_name().startswith("/Game/"):
+                return picture
+    return None
+
+
 def fingerprint(folder, spec):
     rig, clips = clips_in(folder, [row["name"] for row in spec["clips"]])
     for row in spec["clips"]:
@@ -125,7 +137,9 @@ def fingerprint(folder, spec):
             raise RuntimeError("The mallard has a slot without a glTF material instance")
         master = material.get_base_material()
         if not master or master.get_path_name() != f"{folder}/{PLUMAGE}.{PLUMAGE}":
-            raise RuntimeError(f"The mallard {material.get_name()} lost its vertex-colour plumage")
+            raise RuntimeError(f"The mallard {material.get_name()} lost its plumage master")
+        if not plumage_picture(material):
+            raise RuntimeError(f"The mallard {material.get_name()} has no picture of its plumage")
         materials.append(material.get_path_name())
     if not materials:
         raise RuntimeError("The mallard skeletal mesh has no material slots")
@@ -136,7 +150,8 @@ def fingerprint(folder, spec):
 
 
 def import_model(glb, folder, model, overrides):
-    """Keep glTF COLOR_0 on the skeletal renderer, including both sex-specific plumages."""
+    """Import one bird. Its instance keeps the plumage pictures; the Lunden master it shares with the other animals multiplies
+    in a vertex colour, which these birds do not have (white)."""
     task = u.AssetImportTask()
     task.filename = str(glb)
     task.destination_path = folder
@@ -149,7 +164,7 @@ def import_model(glb, folder, model, overrides):
             raise RuntimeError(f"Imported mallard clip changed duration: {row}")
     master = ASSETS.duplicate_asset("/Game/Lunden/Materials/M_LundenGltfVertexColor", folder + "/" + PLUMAGE)
     if not master:
-        raise RuntimeError("The Lunden glTF vertex colour material is required for mallards")
+        raise RuntimeError("The Lunden glTF material is required for mallards")
     edit = u.MaterialEditingLibrary
     usage = u.MaterialUsage.MATUSAGE_SKELETAL_MESH
     if not edit.has_material_usage(master, usage):

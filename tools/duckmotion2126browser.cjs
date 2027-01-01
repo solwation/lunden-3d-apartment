@@ -13,7 +13,8 @@ fs.mkdirSync(out, { recursive: true });
     if (phase === 'before') for (const f of ['ducks.js', 'duckbrain.js']) await ctx.route(new RegExp(`/src/${f.replace('.', '\\.')}(\\?.*)?$`), r => r.fulfill({ path: path.join(process.env.BEFORE_DIR, f), contentType: 'text/javascript' }));
     const page = await ctx.newPage(); page.on('pageerror', e => result.errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/todo\.json/.test(m.location()?.url ?? '')) result.errors.push(m.text()); });
     await page.goto(`${base}/?life&cloud=&month=6&day=2&time=12&freeze&weather=clear&test=lazy`, { waitUntil: 'commit' });
-    await page.waitForFunction(() => window.__app?.ducks?.animals?.every(a => a.riggedScene), null, { timeout: 600000, polling: 250 });
+    await page.waitForFunction(() => window.__app?.ducks?.animals, null, { timeout: 600000, polling: 250 });
+    await page.evaluate(() => { const D = __app.ducks; while (D.build && D.animals.some(a => !a.duck)) D.build(); }); // #3554: made near the river
     await kit.skipNameDialog(page);
     result.setup = await page.evaluate(async () => {
       const A = __app, D = A.ducks, { DuckFlock } = await import('/src/duckbrain.js');

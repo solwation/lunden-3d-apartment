@@ -11798,11 +11798,12 @@ is still exported and imported for `catRig`, the coat master and Djurboken's car
 The four Höje å mallards come from `export-river-ducks.js` (zones `river-duck-female` / `river-duck-male`, exported
 with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, called by `build_site.py`):
 
-- **Models:** the web's `models/duck-rigged.glb` rebound with `duckRigGeometry` per sex, its five clips (idle, swim,
-  waddle, flap, eat) and seven clips baked from `src/duckmotion.js` `duckPose` and `src/ducklife.js` `duckSleepPose` on top
-  of a rig clip: sleep (tucked neck, breathing), dabble (head under, tail up about the waterline pivot), preen (both
-  sides), shake, the take-off (lift, wing beats, flap until 85%) and the swim stroke (#2943). The body's pitch, roll, lift and forward shift,
-  which the web puts on the whole mesh, go on `Joint_Root` (its rest is the model origin at the feet).
+- **Models (#3554):** Realism Foundry 3D's drake and hen at full detail (12,000 triangles, three 1024 px pictures, one
+  material), with the 13 clips of `DUCK_BAKES` baked from `src/duckfigure.js`, the web's own translation from behaviour to
+  movement: idle, swim, waddle, flap, eat, sleep, dabble, both preens, shake, take-off, stroke and upend. Bones carry turn, place
+  and size; the body's own movement is on `Hips`. A bird in the water stands `DUCKS.habitat.sink` under it, so the clips for
+  standing, eating, preening and the take-off serve both land and water. The imported instance keeps its pictures on
+  `M_MallardPlumage` (a copy of the Lunden glTF master) and the import fails without the plumage's colour picture.
 - **Day:** `river-duck-day.mjs` runs the web's local flock without a player (`DuckFlock.update` with `duckNight(hour)`
   and each bird's seeded `DuckActivity`, `DUCKS.maxStep` steps) from 18:00 the day before through a whole day, samples
   it every 0.25 s and keeps the keys straight interpolation needs (2 cm, 2°, every clip or rate change). Each sample is
@@ -11886,11 +11887,9 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   is the same for every player. Deviation: the web hides an arm where the drawn ground rises over the water (`maskEvery`);
   in Unreal the bank's surface hides it by the depth test. `tests/test_river_ducks.py` checks the wake on the swimming bird
   and none on the sleeping one, and pictures it (`swim-wake`).
-- **Stroke, greeting and calls (#2943).** The swim stroke is a seventh baked clip, `stroke` (`DUCK_POSES`, base `swim`):
-  `duckPose`'s surge, neck and head bob and roll of a swimming, moving bird plus the 1.5 cm `DUCKS.bob`, on `Joint_Root`
-  and the neck and head. It is five swim cycles (6 s) with two roll periods, so the clip loops; its phase rate is 4.19
-  rad/s, 1.4 % under the web's 4.25. The day's swimming birds play it; a greeting bird's approach keeps the plain swim
-  clip (`duckPose` gives a kissing bird the neutral pose). The bake now runs the web's `DuckKiss` between the mates, as
+- **Stroke, greeting and calls (#2943).** The swim stroke is a clip of its own, `stroke` (`DUCK_BAKES`): seven paddle
+  strokes in 6 s with the body's roll and the head's bob. The day's swimming birds play it; a greeting bird's approach keeps
+  the calmer `swim` clip with its head still (`figureTarget`). The bake now runs the web's `DuckKiss` between the mates, as
   if someone sees the pair (the web's `seen` asks the local camera; the day is shared), with its own seeded chance roll
   (`KISS_SEED`). The pair turns, swims bill to bill and parts in the keys; the burst's time and point are the female's
   `hearts`/`heartCm`. `StepGreet` bursts five hearts there when the hour passes one (the ponies' `Burst`/`StepHearts`

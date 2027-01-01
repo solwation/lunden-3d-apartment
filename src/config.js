@@ -10991,23 +10991,6 @@ export const LIFE_SYNC = { every: 0.5, ops: 30, maxBytes: 7000, rec: 600, max: 7
   // connection's messages, `messMax` spots of each kind the room keeps (as LIFE_MESS.max; its keys are the kinds it takes), `messSurf` the surfaces
   messOps: 24, messEvery: 0.5, messMax: { crumb: 48, dust: 32, smear: 16 }, messSurf: ['worktop', 'table', 'floor'] };
 
-// #1921: authored mallard surface estimates (guess), in the existing bill/rig frame.
-// Profiles are [z, centreY, halfWidth, halfHeight], neck uses [y, centreZ, width, depth].
-export const DUCK_SURFACE = {
-  radial: 16, smallRadial: 8, eyeSegments: [6,4],
-  body: [[-.39,.30,.025,.035],[-.345,.295,.073,.08],[-.30,.29,.12,.12],[-.23,.29,.17,.16],[-.16,.29,.195,.18],[-.07,.29,.21,.195],[.02,.29,.215,.20],[.10,.30,.20,.195],[.18,.31,.18,.18],[.235,.335,.15,.155],[.29,.36,.11,.12],[.32,.40,.055,.065]],
-  neck: [[.27,.18,.10,.09],[.40,.22,.098,.10],[.465,.25,.081,.086],[.48,.255,.08,.087],[.495,.26,.079,.088],[.55,.27,.081,.093],[.615,.275,.065,.065]],
-  head: [[.17,.625,.03,.035],[.20,.64,.064,.075],[.24,.646,.084,.087],[.29,.635,.095,.088],[.35,.607,.08,.065],[.405,.585,.055,.035]],
-  bill: [[.355,.582,.05,.023],[.42,.58,.087,.026],[.51,.58,.077,.018],[.5541267991,.5800000131,.05,.0108155906]],
-  tail: [[-.52,.35,.045,.007],[-.45,.35,.095,.02],[-.32,.34,.105,.04]],
-  wing: [[-.37,.34,.125,.008,.012],[-.25,.35,.17,.038,.045],[-.18,.355,.185,.037,.065],[-.08,.36,.19,.035,.085],[.08,.37,.17,.025,.078],[.16,.36,.145,.006,.025]],
-  eye: { at: [.095,.65,.33], scale: [.005,.009,.009] },
-  leg: { x: .12, at: [.085,.025], scale: [.014,.07,.015] },
-  foot: { x: .12, y: .018, thickness: .012, outline: [[-.025,-.04],[-.065,.07],[-.07,.14],[-.025,.125],[0,.16],[.025,.125],[.07,.14],[.065,.07],[.025,-.04]] },
-  colors: { breast: 0x684337, flank: 0xa39b89, back: 0x665b48, female: 0x8b7655, dark: 0x493d2d, green: 0x245b3a, black: 0x1b1b13, collar: 0xe7dfcc, bill: 0xd5a33b, foot: 0xc98b35 },
-  plumage: { rows: 24, columns: 36, contrast: .4, rowOffset: .5, maleContrast: .35, breastZ: .17, backY: .4, stripeZ: .22, stripeY: [.625,.657], collar: [.465,.48], speculumZ: [-.25,-.10], speculumY: [.34,.40] },
-};
-
 // #1815: four local ducks; model dimensions, habitat, motion and timing are visual/gameplay guesses.
 export const DUCKS = Object.freeze({
   scorePerDay: 120, // #1827 gameplay guess:20 rewarded bread bites/day, medals keep counting afterwards
@@ -11016,7 +10999,7 @@ export const DUCKS = Object.freeze({
   lureReach: 9, goalReach: .25, stopReach: .2, maxStep: .1, phaseSwim: 5, phaseWalk: 15,
   // Guess: try short diagonal and sideways steps to find gentler ground around a sharp bank edge.
   bankTurns: [Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2],
-  bob: .015, waddle: .13, eatNod: .10, eatPhase: 15, maxFeedHeight: 3,
+  maxFeedHeight: 3,
   // #1839 guesses: two stable pairs, one anchored at the familiar reach, one ranging downstream.
   social: { seed: 1839, femaleFraction: .5, follow: 1.05, pairWait: 2.7, catchup: 1.35,
     groupPeriod: 320, groupSeconds: 95, groupReach: 6, groupSide: 1.6 },
@@ -11028,19 +11011,21 @@ export const DUCKS = Object.freeze({
     range: [-8, 80], extraBank: 4, maxShoreHeight: 1.65, routeStep: 2, shoreStep: .25,
     sink: .12, waterMargin: .08, startShore: 3 },
   pick: { size: [.65, .75, .9], height: .36 },
-  model: { segments: [8, 5], female: [0x827052,0x69583e,0x8c7755,0x8f7956,0xb58135,0x594a36],
-    speckle: [0.64, 1.18], eyeStripe: 0x392d21, wingBlue: 0x365578, blobs: [
-    [[0,.29,0],[.22,.21,.38],0x8c7761], [[0,.37,-.12],[.19,.1,.25],0x5e5143],
-    [[0,.47,.23],[.115,.18,.12],0x354d34], [[0,.61,.28],[.135,.13,.14],0x256746],
-    [[0,.58,.44],[.10,.035,.12],0xe2ad39], [[0,.33,-.36],[.1,.07,.17],0x3f3932]],
-    paired: [[[.12,.65,.35],[.023,.025,.025],0x16130e],[[.12,.035,.04],[.075,.03,.13],0xd88c24]] },
+});
+
+// #3554: Realism Foundry 3D's mallards. `size`: 1 is a 53 cm drake, and real ones are 50-65 cm. `bill`: where the two bills meet
+// before the breast (m, over the bird's own place, half of it in the water), measured on the model by tools/duckfiguretest.mjs.
+// `ahead` m outside DUCKS.draw the model is made, `buildMs` of a frame at a time. `stroke`: paddling, still and swimming (rad/s);
+// `ease`: how fast a pose takes over, `settle`/`wake`: the
+// night's rest (1/s). Guesses, all but the bill.
+export const DUCK_MODEL = Object.freeze({
+  size: 1.2, bill: { z: .2976, y: .3675, halfY: .0108 }, ahead: 40, buildMs: 3, stroke: [3.4, 7.6], ease: 16, settle: 1.8, wake: 4,
 });
 
 // #2202: local mallard dusk/night schedule, tucked-head rest and synthesised calls. All values are *guess* (not recordings).
 // Hour ramps: settle from 18–20, wake from 05–07; quiet scales the brain's existing quack clock, not its random stream.
 export const DUCK_LIFE = Object.freeze({
   dusk: [18, 20], dawn: [5, 7], settle: .2, quiet: .08, alert: 15, arrive: .28, mateOffset: .9,
-  poseEase: 1.8, neckYaw: 2.65, neckPitch: -.48, headPitch: .9, neckShift: [.10, -.13, -.13], crouch: .025, breath: .003,
   sound: { maxVoices: 2, ref: 2, femaleGain: .32, maleGain: .19, wingGain: .23,
     female: { notes: 4, gap: .24, dur: .19, from: 440, to: 270, decay: .19, hz: 950 },
     male: { notes: 2, gap: .12, dur: .17, from: 155, to: 105, decay: .18, hz: 650 },
@@ -11049,19 +11034,14 @@ export const DUCK_LIFE = Object.freeze({
 
 // #2126: mallard swim strokes, dabbling, preening, shaking, short take-off and a faint V wake. All *guess* (look, not measured).
 // `every` s between idle-behaviour rolls per duck; `weights` relative odds (dabble only on water); `dur` [min, extra] s.
-// Pose angles in rad; pivot/lift in m in the model frame (origin at the feet, waterline about DUCKS.habitat.sink above it).
-// Take-off: player within `disturb` m, moving faster than `disturbSpeed` m/s toward the duck, without bread (above `maxSpeed` it is a teleport); `cooldown` s.
+// The movements themselves are Realism Foundry 3D's (src/duckfigure.js). Take-off: `lift` m up; player within `disturb` m, moving faster than `disturbSpeed` m/s toward the duck, without bread (above `maxSpeed` it is a teleport); `cooldown` s.
 // Wake: Kelvin half-angle `angle`, `length` m behind the breast, ribbon `width` [apex, end] m, peak `alpha`, `segments` per arm,
 // `lift` m over the water, `ease` per s, bank mask refreshed every `maskEvery` s; strength follows the duck's real swim speed and is zero ashore/airborne/still.
 export const DUCK_MOTION = Object.freeze({
   every: [7, 14], weights: { dabble: .45, preen: .35, shake: .2 },
-  dur: { dabble: [2.6, 2.4], preen: [3, 3], shake: [.85, .2], takeoff: [2.1, .5] },
-  stroke: { surge: .018, neck: .07, head: -.05, roll: .025 },
-  dabble: { pitch: 1.35, pivot: [.2, .02], ease: .35, dips: 2, wag: .22, neck: .35 },
-  preen: { neckYaw: 1.75, neckPitch: -.35, headPitch: .85, nibble: .12, nibbleRate: 7, ease: .45 },
-  shake: { roll: .35, rate: 9, wings: .6, lift: .05, head: .5 },
-  takeoff: { lift: .75, rise: .55, pitch: -.35, wings: .45, disturb: 2.6, disturbSpeed: 2.2, maxSpeed: 15, cooldown: 25 },
-  wake: { angle: .34, length: 2.4, apex: .28, width: [.03, .2], alpha: .42, segments: 6, lift: .012, ease: 2.5, ripple: 9, maskEvery: .2, color: 0xe4ece9 },
+  dur: { dabble: [3.6, 2.4], preen: [4, 3], shake: [2, .4], takeoff: [2.1, .5] },
+  takeoff: { lift: .75, disturb: 2.6, disturbSpeed: 2.2, maxSpeed: 15, cooldown: 25 },
+  wake: { angle: .34, length: 2.4, apex: .17, width: [.02, .16], alpha: .42, segments: 6, lift: .012, ease: 2.5, ripple: 9, maskEvery: .2, color: 0xe4ece9 },
 });
 
 // #1837 — guesses: 100 completed reps, 72 h linear wall-clock decay, +60% upper-arm circumference.

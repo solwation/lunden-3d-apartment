@@ -19,7 +19,7 @@ for (const b of day.birds) {
   assert(Math.hypot(...d.cm[0].map((v, c) => v - d.cm.at(-1)[c])) < 2 * DUCK_LIFE.arrive * 100, `bird ${b.id} midnight to midnight on the same roost`);
   for (let i = 0; i + 1 < d.times.length; i++) share[DUCK_CLIPS[d.clip[i]]] = (share[DUCK_CLIPS[d.clip[i]]] ?? 0) + d.times[i + 1] - d.times[i];
 }
-for (const name of ['sleep', 'dabble', 'preen', 'shake', 'stroke', 'waddle', 'idle']) assert(share[name] > 0, `the day shows ${name}`);
+for (const name of ['sleep', 'dabble', 'upend', 'preen', 'shake', 'stroke', 'waddle', 'idle']) assert(share[name] > 0, `the day shows ${name}`);
 // #2943: the mates greet each other (hearts on the female's row), the birds call by day and are quiet at night
 const hearts = day.birds.reduce((n, b) => n + b.hearts.length, 0), calls = day.birds.map((b) => b.calls);
 assert(hearts > 0, 'the pairs greet each other during the day');

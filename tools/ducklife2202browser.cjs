@@ -8,30 +8,25 @@ try{for(const phase of (process.argv[4]?[process.argv[4]]:['before','after'])){
  if(phase==='before')for(const f of ['ducks.js','duckbrain.js','duckmotion.js','duckhabitat.js','duckkiss.js','audio.js','main.js'])await ctx.route(new RegExp(`/src/${f.replace('.','\\.')}(\\?.*)?$`),r=>r.fulfill({path:path.join(process.env.BEFORE_DIR,f),contentType:'text/javascript'}));
  const page=await ctx.newPage();page.on('pageerror',e=>result.errors.push({phase,error:e.message}));
  await page.goto(`${base}/?life&cloud=&month=9&day=20&time=19&freeze&weather=clear&test=lazy`,{waitUntil:'commit'});
- await page.waitForFunction(()=>window.__app?.ducks?.animals?.every(a=>a.riggedScene),null,{timeout:360000,polling:250});await kit.skipNameDialog(page);
+ await page.waitForFunction(()=>window.__app?.ducks?.animals,null,{timeout:360000,polling:250});await page.evaluate(()=>{const D=__app.ducks;while(D.animals.some(a=>!a.duck))D.build();});await kit.skipNameDialog(page);
  const record={phase};result.phases.push(record);
  record.setup=await page.evaluate(async()=>{
   const A=__app,D=A.ducks;A.renderer.setAnimationLoop(null);A.showOverlay(false);D.kiss.next=1e9;
   const {DuckFlock}=await import('/src/duckbrain.js');const f=new DuckFlock(D.habitat);
-  for(let i=0;i<4;i++){Object.assign(D.animals[i].brain,f.brains[i]);D.animals[i].sleepWeight=0;D.animals[i].activity.stop();D.animals[i].activity.next=1e9;}
+  for(let i=0;i<4;i++){Object.assign(D.animals[i].brain,f.brains[i]);D.animals[i].activity.stop();D.animals[i].activity.next=1e9;}
   window.duck2202={A,D,step(n,dt=.05){for(let i=0;i<n;i++){D.lastPlayer?.copy(A.camera.position);D.update(dt,false);}},camera(){const b=D.animals[0].brain,m=D.animals[1].brain,p={x:(b.x+m.x)/2,y:(b.y+m.y)/2,z:(b.z+m.z)/2};A.camera.position.set(p.x+1.5,p.y+1.15,p.z+1.4);A.camera.lookAt(p.x,p.y+.35,p.z);A.camera.updateMatrixWorld(true);}};
   duck2202.camera();D.lastPlayer?.copy(A.camera.position);A.day.hour=19;A.day.update(0);duck2202.step(5,0);return{url:location.href,home:D.habitat.home(0),camera:A.camera.position.toArray(),hour:A.day.hour};
  });
- record.dusk=await page.evaluate(()=>{duck2202.step(300);return duck2202.D.animals.map(a=>({id:a.brain.id,x:a.brain.x,y:a.brain.y,z:a.brain.z,roosting:!!a.brain.roosting,sleeping:!!a.brain.sleeping,weight:a.sleepWeight??0}));});
+ record.dusk=await page.evaluate(()=>{duck2202.step(300);return duck2202.D.animals.map(a=>({id:a.brain.id,x:a.brain.x,y:a.brain.y,z:a.brain.z,roosting:!!a.brain.roosting,sleeping:!!a.brain.sleeping,weight:a.figure.pose.tuck}));});
  await page.evaluate(()=>duck2202.camera());await kit.shot(page,path.join(out,phase==='before'?'before/dusk.png':'dusk.png'));
- record.night=await page.evaluate(()=>{const{A,D}=duck2202;A.day.hour=23;A.day.update(0);let steps=0;for(;steps<6000;steps++){duck2202.step(1);if(D.animals.every(a=>a.brain.sleeping&&a.sleepWeight>.999))break;}return{steps,hour:A.day.hour,birds:D.animals.map(a=>({id:a.brain.id,female:a.brain.female,x:a.brain.x,y:a.brain.y,z:a.brain.z,water:D.habitat.surface(a.brain.x,a.brain.z).water,moving:a.brain.moving,sleeping:!!a.brain.sleeping,weight:a.sleepWeight??0,pose:a.pose,neck:a.bones.Joint_Neck.quaternion.toArray()}))};});
+ record.night=await page.evaluate(()=>{const{A,D}=duck2202;A.day.hour=23;A.day.update(0);let steps=0;for(;steps<6000;steps++){duck2202.step(1);if(D.animals.every(a=>a.brain.sleeping&&a.figure.pose.tuck>.999))break;}return{steps,hour:A.day.hour,birds:D.animals.map(a=>({id:a.brain.id,female:a.brain.female,x:a.brain.x,y:a.brain.y,z:a.brain.z,water:D.habitat.surface(a.brain.x,a.brain.z).water,moving:a.brain.moving,sleeping:!!a.brain.sleeping,weight:a.figure.pose.tuck}))};});
  if(phase==='after'){await page.evaluate(()=>duck2202.camera());await kit.shot(page,path.join(out,'night-real.png'));}
  // Lift only the scene lighting for a legible identical night-pose comparison; the actual production clock remains23.
  await page.evaluate(()=>{const{A}=duck2202;A.day.hour=12;A.day.update(0);A.day.hour=23;duck2202.camera();});
  await kit.shot(page,path.join(out,phase==='before'?'before/night-pair.png':'night-pair.png'));
+ record.render=await page.evaluate(()=>{const i=__app.renderer.info;return{calls:i.render.calls,triangles:i.render.triangles,programs:i.programs.length,duckMeshes:__app.ducks.animals.map(a=>a.duck.root.getObjectByProperty('isMesh',true).geometry.index.count/3),wake:__app.ducks.wake.mesh.visible};});
  if(phase==='after'){
-  await page.evaluate(()=>{const{D}=duck2202;window.duckPoseSave=D.animals.map(a=>({y:a.mesh.position.y,rest:a.rest.map(([bone])=>[bone,bone.position.clone(),bone.quaternion.clone()])}));for(const a of D.animals){for(const[bone,q,p]of a.rest){bone.quaternion.copy(q);bone.position.copy(p);}a.mixer.update(0);a.mesh.position.y-=a.pose.ty;}});
-  await kit.shot(page,path.join(out,'before/night-pose-control.png'));
-  await page.evaluate(()=>{duck2202.D.animals.forEach((a,i)=>{a.mesh.position.y=duckPoseSave[i].y;for(const[bone,p,q]of duckPoseSave[i].rest){bone.position.copy(p);bone.quaternion.copy(q);}});});
- }
- record.render=await page.evaluate(()=>{const i=__app.renderer.info;return{calls:i.render.calls,triangles:i.render.triangles,programs:i.programs.length,duckMeshes:__app.ducks.animals.map(a=>a.skinnedMesh.geometry.index.count/3),wake:__app.ducks.wake.mesh.visible};});
- if(phase==='after'){
-  record.dawn=await page.evaluate(()=>{const{A,D}=duck2202;A.day.hour=8;A.day.update(0);duck2202.step(100);return D.animals.map(a=>({roosting:a.brain.roosting,sleeping:a.brain.sleeping,moving:a.brain.moving,weight:a.sleepWeight}));});
+  record.dawn=await page.evaluate(()=>{const{A,D}=duck2202;A.day.hour=8;A.day.update(0);duck2202.step(100);return D.animals.map(a=>({roosting:a.brain.roosting,sleeping:a.brain.sleeping,moving:a.brain.moving,weight:a.figure.pose.tuck}));});
   await kit.shot(page,path.join(out,'morning-awake.png'));
   record.food=await page.evaluate(()=>{const{A,D}=duck2202;A.day.hour=23;duck2202.step(5000);const b=D.animals[0].brain;const slept=b.sleeping;D.flock.update(.1,{x:b.x+.7,y:b.y,z:b.z},()=>true,1);return{slept,nowSleeping:b.sleeping,lured:b.lured,moving:b.moving};});
   record.audio=await page.evaluate(async()=>{

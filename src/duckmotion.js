@@ -1,13 +1,9 @@
-// #2126: pure, seeded mallard body language on top of DuckBrain: swim strokes with a slight head bob, dabbling
-// (head under, tail up) and preening/shaking while resting, a short wing-beating take-off when the player rushes
+// #2126: pure, seeded mallard behaviour on top of DuckBrain (duckfigure.js turns it into poses): dabbling
+// and preening/shaking while resting, a short wing-beating take-off when the player rushes
 // at a duck, and the strength/shape of a faint V wake. No THREE, no network state: every bird derives its own
 // sequence from its seed, so nothing new is synced. Food lures, eating, kisses and rewards keep precedence.
 import { DUCK_MOTION as M } from './config.js';
 export { M as DUCK_MOTION };
-
-const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-/** In/out envelope over a behaviour of `dur` s. */
-export const envelope = (t, dur, ease) => Math.min(smooth(t / ease), smooth((dur - t) / ease));
 
 export class DuckActivity {
   constructor(seed = 1) {
@@ -41,37 +37,6 @@ export class DuckActivity {
     if (!target && this.wake < 2e-3) this.wake = 0;
     return this.kind;
   }
-}
-
-export const blankPose = () => ({ pitch: 0, roll: 0, lift: 0, surge: 0, ty: 0, tz: 0, neckX: 0, neckY: 0, neckSide: 0, neckDown: 0, neckBack: 0, headX: 0, tailY: 0, wing: 0, flap: false });
-
-/** Model-frame pose offsets for one bird (radians / metres). Kissing birds keep the exact neutral bill contact. */
-export function duckPose(b, a, out = blankPose()) {
-  Object.assign(out, blankPose());
-  if (b.kissing) return out;
-  if (b.swimming && b.moving && !a?.airborne) {
-    const S = M.stroke, s = Math.sin(b.phase), h = Math.sin(b.phase + .9);
-    Object.assign(out, { surge: S.surge * s, neckX: S.neck * h, headX: S.head * h, roll: S.roll * Math.sin(b.phase * .5) });
-  }
-  if (!a?.kind) return out;
-  const t = a.t, dur = a.dur;
-  if (a.kind === 'dabble') {
-    const D = M.dabble, e = envelope(t, dur, D.ease), dip = .85 + .15 * Math.cos(2 * Math.PI * D.dips * t / dur);
-    out.pitch = D.pitch * e * dip; out.neckX = D.neck * e; out.tailY = D.wag * e * Math.sin(t * 8);
-    // Tip round a point near the waterline so the breast stays afloat while the tail rises.
-    const [py, pz] = D.pivot, c = Math.cos(out.pitch), sn = Math.sin(out.pitch);
-    out.ty = py - (py * c - pz * sn); out.tz = pz - (py * sn + pz * c);
-  } else if (a.kind === 'preen') {
-    const P = M.preen, e = envelope(t, dur, P.ease);
-    out.neckY = P.neckYaw * e * a.side; out.neckX = P.neckPitch * e; out.headX = P.headPitch * e + P.nibble * e * Math.sin(t * P.nibbleRate);
-  } else if (a.kind === 'shake') {
-    const H = M.shake, u = t / dur, k = 1 - u, w = 2 * Math.PI * H.rate * t, arc = Math.sin(Math.PI * Math.min(1, u));
-    out.roll = H.roll * k * Math.sin(w); out.neckY = H.head * k * Math.sin(w + 1); out.lift = H.lift * arc; out.wing = H.wings * arc;
-  } else if (a.kind === 'takeoff') {
-    const T = M.takeoff, u = t / dur, up = smooth(u / .3), down = smooth((1 - u) / .3);
-    out.lift = T.lift * Math.min(up, down); out.wing = T.wings * Math.min(up, down); out.pitch = T.pitch * Math.sin(Math.PI * Math.min(1, u / T.rise)) * (u < T.rise ? 1 : 0); out.flap = u < .85;
-  }
-  return out;
 }
 
 /**

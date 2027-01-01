@@ -1,9 +1,4 @@
 // #1846: a small local override for existing mates. Ordinary flock goals/identity/food/rewards remain untouched.
-export function duckBill(position){
- let z=-Infinity;for(let i=0;i<position.count;i++)z=Math.max(z,position.getZ(i));let lo=Infinity,hi=-Infinity;
- for(let i=0;i<position.count;i++)if(Math.abs(position.getZ(i)-z)<1e-6){lo=Math.min(lo,position.getY(i));hi=Math.max(hi,position.getY(i));}
- return{z,y:(lo+hi)/2,halfY:(hi-lo)/2};
-}
 export class DuckKiss {
  constructor({config,bill,habitat,seen,random=Math.random,burst=()=>{}}){Object.assign(this,{config,bill,habitat,seen,random,burst});this.time=0;this.next=config.first;this.cool=new Map();this.pair=null;}
  owns(b){return !!this.pair?.birds.includes(b);}
