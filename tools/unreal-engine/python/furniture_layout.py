@@ -24,6 +24,7 @@ import furniture_edit_graph as edits
 import furniture_fabric_assets as fabric_assets
 import furniture_fabric_late as fabric_late
 import furniture_fabric_graph as fabric
+import asset_reuse
 import furniture_preview as preview
 import furniture_seats as seats
 import furniture_configure as configure
@@ -35,6 +36,7 @@ DIR = "/Game/Lunden/Furniture"
 ACTOR = DIR + "/BP_LundenFurnitureLayout"
 TABLE = DIR + "/ST_LundenFurnitureLayout"
 GHOST_MATERIAL = "/Game/Lunden/Generated/Interaction/Furniture/M_LundenFurniturePreview"
+GHOST_BODY, GHOST_EDGE, GHOST_EXPONENT = .35, .95, 2.0  # the preview's opacity face on and at the silhouette (*guess*: judge the picture)
 ME = pp.class_path(ACTOR) + ":"
 NET = pp.class_path(network.COMPONENT) + ":"
 S, K, T = network.S, network.K, network.T
@@ -253,6 +255,8 @@ def build_graphs(bp):
     preview.rects_fit(bp)
     preview.floor_spot(bp)
     preview.wall_spot(bp)
+    preview.aimed_spot(bp)
+    preview.tint_preview(bp)
     preview.destination(bp)
     loft.build(bp)
     shape.build(bp)
@@ -336,23 +340,28 @@ def build():
 
 
 def ghost_material():
-    material = ASSETS.load_asset(GHOST_MATERIAL) if ASSETS.does_asset_exist(GHOST_MATERIAL) else None
-    if material:
-        return material
-    folder, name = GHOST_MATERIAL.rsplit("/", 1)
-    material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    if not material:
-        raise RuntimeError("Could not create the shared furniture preview material")
+    """The piece in hand: unlit and translucent in `Colour`, which furniture_preview.tint_preview makes white where the piece can
+    stand and red where it cannot (#3521). The web draws the model's edges as lines; a translucent material has no edges, so
+    the opacity rises towards the silhouette instead, as in hand_place.ghost_material."""
+    material = asset_reuse.fresh_material(GHOST_MATERIAL)  # (emptied in place: the level's previews keep their reference)
     material.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
     material.set_editor_property("two_sided", True)
     material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     edit = u.MaterialEditingLibrary
-    tint = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -240, 0)
-    tint.set_editor_property("constant", u.LinearColor(1, 1, 1, 1))
-    fade = edit.create_material_expression(material, u.MaterialExpressionConstant, -240, 170)
-    fade.set_editor_property("r", .35)  # src/rearrange.js ghostMat
-    if not (edit.connect_material_property(tint, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
-            and edit.connect_material_property(fade, "", u.MaterialProperty.MP_OPACITY)):
+
+    def node(kind, y, **values):
+        made = edit.create_material_expression(material, getattr(u, "MaterialExpression" + kind), -500, y)
+        for name, value in values.items():
+            made.set_editor_property(name, value)
+        return made
+    colour = node("VectorParameter", 0, parameter_name="Colour", default_value=u.LinearColor(*preview.tint(preview.GOOD), 1))
+    body, edge = node("Constant", 200, r=GHOST_BODY), node("Constant", 300, r=GHOST_EDGE)
+    rim = node("Fresnel", 400, exponent=GHOST_EXPONENT, base_reflect_fraction=0.0)
+    alpha = node("LinearInterpolate", 550)
+    if not (edit.connect_material_expressions(body, "", alpha, "A") and edit.connect_material_expressions(edge, "", alpha, "B")
+            and edit.connect_material_expressions(rim, "", alpha, "Alpha")
+            and edit.connect_material_property(colour, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+            and edit.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)):
         raise RuntimeError("Could not build the shared furniture preview material")
     edit.recompile_material(material)
     if not ASSETS.save_loaded_asset(material, only_if_is_dirty=False):

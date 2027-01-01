@@ -161,7 +161,7 @@ class Node:
 
 class Blueprint:
     def __init__(self, path):
-        self.path, self.functions, self.kinds = path, {}, {}
+        self.path, self.functions, self.kinds, self.locals = path, {}, {}, {}
 
     def generated_class(self): return types.SimpleNamespace(get_path_name=lambda: class_path(self.path), path=self.path)
     def get_name(self): return self.path.rsplit("/", 1)[1]
@@ -197,10 +197,10 @@ class Graph:
 
     def __init__(self, bp, exec_pin):
         self.bp, self.exec, self.x, self.y = bp, exec_pin, 0, 0
-        self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"), add_local_variable=lambda *_: True,
+        self.g = types.SimpleNamespace(add_branch_node=lambda: Node("branch"), add_local_variable=lambda name, kind=None, *_: bp.locals.__setitem__(name, kind) is None,
                                        add_set_local_variable_node=lambda name: Node("local", name),
                                        add_set_member_variable_node=lambda name: Node("set", name, {name: None}),  # (its value pin left empty)
-                                       add_get_local_variable_node=lambda name: Node("local value", name, pure=True))
+                                       add_get_local_variable_node=lambda name: Node("local value", name, pure=True, owner=bp.locals.get(name)))
 
     def step(self, node, exec_in="execute", exec_out="then"):
         if self.exec is not None:
@@ -361,6 +361,8 @@ class World:
                 raise RuntimeError(f"{frame.me}: {node} on nothing")
             return {node.name: who[node.name]}
         if node.kind == "local value":
+            if isinstance(node.owner, tuple) and node.owner[0] == "array":
+                frame.locals.setdefault(node.name, [])  # (a list starts empty; anything else is set before it is read)
             return {node.name: frame.locals[node.name]}
         args = self._args(node, frame)
         if node.kind == "op":

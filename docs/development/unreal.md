@@ -5936,6 +5936,13 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   actor, 0.8 cm out, inside one storey with 2 cm to spare, on the player's own storey; only `crossesLevels` pieces may
   change storey), 2 stands on a support and so far only moves with the piece below it. `/möblera vrid` turns a floor
   piece 45° about the vertical and a wall piece 45° about the wall normal, both like the web.
+- **Red where it does not fit (#3521).** The preview is shown as long as the piece is in hand: `RefreshPreview` colours it white
+  (`TintPreview`, the parameter `Colour` of `M_LundenFurniturePreview`) where `FloorSpot`/`WallSpot` accept the place, and otherwise
+  `AimedSpot` moves only the preview to what the aim meets, or to the reach (a wall piece 3 m ahead, facing as on the wall it left), and
+  it is red. `ValidSpot` stays false there, so `PlacePiece` sends nothing. The web draws the model's edges as lines; here the opacity
+  rises towards the silhouette instead (a Fresnel rim, as `hand_place.py`'s ghost), which gives a flat box no lines along its edges. To try if the
+  picture needs them: the material's own `wireframe` setting, which draws every triangle. Without Unreal:
+  `python3 tools/unreal-engine/tests/furniture_preview_test.py`.
 - **Groups.** When a floor piece is selected, every other receiver whose base (`BaseDrop` below its origin) lies inside
   the selected piece's top box (`SupportMin`/`SupportMax`, local, ±`REARRANGE.supportGap`) joins it
   (`src/furnituregroups.js` `onTop`). Members keep their pose relative to the carrier's preview and every row is sent

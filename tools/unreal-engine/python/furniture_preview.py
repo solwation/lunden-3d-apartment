@@ -11,6 +11,7 @@ import build_network as network
 from build_network_peers import local_value, string_eq
 from furniture_edit_graph import ME, K, S, remote
 import player_parts as pp
+import river_material
 
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 COLLISION = "TraceTypeQuery1"  # Visibility, like Hand.Look
@@ -18,6 +19,7 @@ HAND = "/Game/Lunden/Player/BPC_LundenHand"
 RUG_SLACK = 2.0  # cm, src/rugs.js rugSupport margin 0.02 m (a rug laid up to a wall carries the headboard against it)
 REST = "/Game/Lunden/Player/BPC_LundenRest"
 FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "RectsFit", "FloorSpot", "WallSpot",
+             "AimedSpot", "TintPreview",
              "RefreshPreview", "Busy", "GatherMembers", "RugLift", "AddRugRows", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
              "TryFurniture")
 VARIABLES = {
@@ -33,6 +35,8 @@ VARIABLES = {
     "Anchor": pp.INT, "Level": pp.INT, "CrossLevels": pp.BOOL, "Floors": pp.array(pp.REAL), "Ceilings": pp.array(pp.REAL),
     "HomeLocation": pp.VEC, "HomeRotation": pp.ROT, "SupportMin": pp.VEC, "SupportMax": pp.VEC, "BaseDrop": pp.REAL,
     "Restoring": pp.BOOL, "PieceName": pp.STRING, "WallGap": pp.REAL, "IsHub": pp.BOOL, "LastUse": pp.REAL,
+    # #3521: which way a wall piece in hand faced last; the preview's colour now: 0 not set, 1 white, 2 red
+    "Facing": pp.VEC, "Tinted": pp.INT,
 }
 # One press of E reaches UseFurniture in up to three successive frames (#2647: select, then place, then "Väntar"), so
 # the hub ignores a use this soon after the previous one. The web acts once per keydown (*guess*: shorter than a
@@ -40,7 +44,16 @@ VARIABLES = {
 USE_REPEAT = 0.25
 INSTANCE_FIELDS = ("Anchor", "Level", "CrossLevels", "Floors", "Ceilings", "HomeLocation", "HomeRotation", "SupportMin",
                    "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub", "FloorRest", "OnRugs", "RugFoot", "RugFootOffset")
+# #3521: src/config.js REARRANGE.good/bad (sRGB) and ahead (m): the preview is white where the piece can stand and red where it cannot,
+# and where the aim meets nothing a wall piece is shown this far ahead
+GOOD, BAD, AHEAD = 0xffffff, 0xff2a1a, 300.0
 WALL_TAGS = ("kind:wall", "kind:collision", "kind:structure")  # import_world.py tags; furniture is kind:furniture/part
+
+
+def tint(colour):
+    """(R, G, B) for the unlit preview material (furniture_layout.ghost_material) so that the screen shows the web's colour."""
+    linear = [(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) for c in ((colour >> shift & 255) / 255 for shift in (16, 8, 0))]
+    return [round(c * river_material.display_gain(), 4) for c in linear]
 
 
 def vector(g, value):
@@ -134,6 +147,7 @@ def visibility(bp):
 
     restored = paper.fork(restored, 1200)
     restored.branch(negate(restored, p["Show"]))
+    restored.set("Tinted", 0)  # (other parts may be shown the next time: furniture_shape.py)
     restored.branch(restored.get("DeskOn"))
     restored.run(ME + "UpdateLoftBed")
 
@@ -214,6 +228,84 @@ def rects_fit(bp):
     g.fork(done, 700).ret(Fits=True)
 
 
+def floor_pose(g, sx, sy):
+    """Where the piece stands at the snapped point: src/rearrange.js floor + floorRest + rugFor (#2845; a rug's own lift is none)."""
+    floor = g.get("FloorZ")
+    turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.get("Turn"))
+    angle = local_value(g, "NewRotation", pp.ROT, g.op("ComposeRotators", A=g.get("BaseRotation"), B=turn))
+    rug = g.run(ME + "RugLift", At=g.op("MakeVector", X=sx, Y=sy, Z=floor), Angle=angle)
+    at = local_value(g, "NewLocation", pp.VEC, g.op("MakeVector", X=sx, Y=sy, Z=g.op("Add_DoubleDouble", A=floor, B=g.op(
+        "Add_DoubleDouble", A=g.get("FloorRest"), B=pp.out(rug, "Lift")))))
+    return at, angle
+
+
+def wall_pose(g, point, normal):
+    at = g.op("Add_VectorVector", A=point, B=g.op("Multiply_VectorFloat", A=normal, B=g.get("WallGap")))
+    facing = g.op("MakeRotFromYZ", Y=normal, Z=g.op("MakeVector", X=0, Y=0, Z=1))
+    # The web turns a picture by +45 degrees about its facing (local +Z); in the exported Unreal basis that axis is the
+    # actor's local Y and the same turn is a positive pitch. Turn accumulates TurnStep, the reflected floor yaw step.
+    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("Multiply_DoubleDouble", A=g.get("Turn"), B=-1.0), Yaw=0)
+    return at, g.op("ComposeRotators", A=turn, B=facing)
+
+
+def show_at(g, at, angle):
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"), NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)
+
+
+def aimed_spot(bp):
+    """AimedSpot (#3521): src/rearrange.js showInvalid: where the piece is shown while it cannot stand there, so that it never
+    vanishes: what the aim meets, or a little ahead, with the same grid, turn and rug lift as a place that works. It only moves
+    the preview; ValidSpot stays false, so PlacePiece never sends it."""
+    g, _ = pp.function(bp, "AimedSpot")
+    ray = g.run(ME + "Aim", IgnoreFurniture=True)
+    hit = pp.out(ray, "Hit")
+    cam = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=cam)
+    forward = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=cam))
+    on_wall = g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=1))
+
+    _, _, nz = vector(g, pp.out(ray, "Normal"))
+    upright = g.op("BooleanAND", A=hit, B=g.op("Less_DoubleDouble", A=g.op("Abs", A=nz), B=0.1))
+    fx, fy, _ = vector(g, forward)
+    back = g.op("Normal", A=g.op("MakeVector", X=g.op("Multiply_DoubleDouble", A=fx, B=-1.0), Y=g.op("Multiply_DoubleDouble", A=fy, B=-1.0), Z=0))
+    # off the wall it keeps facing as it did there, until one looks elsewhere
+    kept = g.op("Greater_DoubleDouble", A=g.op("Dot_VectorVector", A=g.get("Facing"), B=back), B=0.2)
+    g.set("Facing", g.op("SelectVector", A=pp.out(ray, "Normal"), B=g.op("SelectVector", A=g.get("Facing"), B=back, bPickA=kept), bPickA=upright))
+    ahead = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=forward, B=AHEAD))
+    x, y, z = vector(g, g.op("SelectVector", A=pp.out(ray, "Point"), B=ahead, bPickA=hit))
+    feet = feet_height(g)
+    top = g.op("Add_DoubleDouble", A=feet, B=g.op("Subtract_DoubleDouble", A=g.item(g.get("Ceilings"), g.get("Level")), B=20.0))
+    height = g.op("FClamp", Value=z, Min=g.op("Add_DoubleDouble", A=feet, B=20.0), Max=top)
+    show_at(g, *wall_pose(g, g.op("MakeVector", X=x, Y=y, Z=height), g.get("Facing")))
+
+    g = g.fork(on_wall, 900)
+    far = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=forward, B=g.get("Reach")))
+    x, y, _ = vector(g, g.op("SelectVector", A=pp.out(ray, "Point"), B=far, bPickA=hit))
+    at, angle = floor_pose(g, snap(g, x), snap(g, y))
+    # on another storey than its own (out of Förrådet): on the floor one stands on
+    floor, feet = g.get("FloorZ"), feet_height(g)
+    here = inside(g, g.op("Subtract_DoubleDouble", A=feet, B=floor), -50, 200)
+    rise = g.op("SelectFloat", A=0.0, B=g.op("Subtract_DoubleDouble", A=feet, B=floor), bPickA=here)
+    show_at(g, g.op("Add_VectorVector", A=at, B=g.op("MakeVector", X=0, Y=0, Z=rise)), angle)
+
+
+def tint_preview(bp):
+    """TintPreview(Fits): white where it can stand, red where it cannot (#3521), for the piece and what it carries."""
+    g, p = pp.function(bp, "TintPreview", [("Fits", pp.BOOL)])
+    state = g.op("SelectInt", A=1, B=2, bPickA=p["Fits"])
+    g.branch(g.op("NotEqual_IntInt", A=g.get("Tinted"), B=state))
+    g.set("Tinted", state)
+    (r1, g1, b1), (r2, g2, b2) = tint(GOOD), tint(BAD)
+    colour = g.op("SelectVector", A=g.op("MakeVector", X=r1, Y=g1, Z=b1), B=g.op("MakeVector", X=r2, Y=g2, Z=b2), bPickA=p["Fits"])
+    part, _, done = g.loop(g.get("PreviewParts"))
+    mesh = g.pure("Actor:GetComponentByClass", target=part, ComponentClass="/Script/Engine.StaticMeshComponent")
+    g.branch(g.pure(K + "IsValid", Object=mesh))
+    g.run("MeshComponent:SetVectorParameterValueOnMaterials", target=mesh, ParameterName="Colour", ParameterValue=colour)
+    g = g.fork(done, 500)
+    member, _, _ = g.loop(g.get("Members"))
+    g.run(ME + "TintPreview", target=member, Fits=p["Fits"])
+
+
 def floor_spot(bp):
     """src/rearrange.js update, floor branch: the aimed floor point on the 10 cm grid, inside the plan, clear of walls."""
     g, _ = pp.function(bp, "FloorSpot", outputs=[("Valid", pp.BOOL)])
@@ -232,12 +324,7 @@ def floor_spot(bp):
                             inside(g, sx, 20, g.op("Subtract_DoubleDouble", A=mx, B=20)),
                             inside(g, sy, -200, g.op("Add_DoubleDouble", A=my, B=500))))
     g.fork(allowed, 680).ret(Valid=False)
-    turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.get("Turn"))
-    angle = local_value(g, "NewRotation", pp.ROT, g.op("ComposeRotators", A=g.get("BaseRotation"), B=turn))
-    # #2845: src/rearrange.js floor branch: floor + floorRest + rugFor (a rug's own lift is none)
-    rug = g.run(ME + "RugLift", At=g.op("MakeVector", X=sx, Y=sy, Z=floor), Angle=angle)
-    at = local_value(g, "NewLocation", pp.VEC, g.op("MakeVector", X=sx, Y=sy, Z=g.op("Add_DoubleDouble", A=floor, B=g.op(
-        "Add_DoubleDouble", A=g.get("FloorRest"), B=pp.out(rug, "Lift")))))
+    at, angle = floor_pose(g, sx, sy)
     box_centre = g.op("Add_VectorVector", A=at, B=g.op("GreaterGreater_VectorRotator", A=g.get("FootprintOffset"), B=angle))
     # A shallow box at the base prevents a preview crossing a wall on the snap grid.
     # Trace upward a fraction of a centimetre so the sweep also catches an initial overlap.
@@ -250,8 +337,7 @@ def floor_spot(bp):
     room = g.run(ME + "RectsFit", At=at, Turn=angle)
     overlap = g.branch(either(g, both(g, formed, pp.out(room, "Fits")), negate(g, either(g, formed, pp.out(blocked, "ReturnValue")))))
     g.fork(overlap, 940).ret(Valid=False)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"),
-          NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)
+    show_at(g, at, angle)
     g.ret(Valid=True)
 
 
@@ -398,14 +484,8 @@ def wall_spot(bp):
     feet = g.op("Subtract_DoubleDouble", A=feet_height(g), B=base)
     present = g.branch(inside(g, feet, -5, 5))  # src/rearrange.js: destination === this.player.level
     g.fork(present, 1300).ret(Valid=False)
-    at = g.op("Add_VectorVector", A=pp.out(ray, "Point"), B=g.op("Multiply_VectorFloat", A=normal, B=g.get("WallGap")))
-    facing = g.op("MakeRotFromYZ", Y=normal, Z=g.op("MakeVector", X=0, Y=0, Z=1))
-    # The web turns a picture by +45 degrees about its facing (local +Z); in the exported Unreal basis that axis is the
-    # actor's local Y and the same turn is a positive pitch. Turn accumulates TurnStep, the reflected floor yaw step.
-    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("Multiply_DoubleDouble", A=g.get("Turn"), B=-1.0), Yaw=0)
-    angle = g.op("ComposeRotators", A=turn, B=facing)
-    g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"),
-          NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)
+    g.set("Facing", normal)
+    show_at(g, *wall_pose(g, pp.out(ray, "Point"), normal))
     bounds = g.node_of("GameplayStatics:GetActorArrayBounds", Actors=g.get("PreviewParts"), bOnlyCollidingComponents=False)
     _, _, cz = vector(g, pp.out(bounds, "Center"))
     _, _, ez = vector(g, pp.out(bounds, "BoxExtent"))
@@ -431,11 +511,15 @@ def destination(bp):
     pp.feed(merge, "Condition", True)
     g.step(merge)
     pp.link(floor.exec, pp.inp(merge, "execute"))
-    hide = g.fork(wall_bad, 600)
-    hidden = hide.run(ME + "ShowGroup", Show=False)
-    pp.link(floor_bad, pp.inp(hidden, "execute"))
+    red = g.fork(wall_bad, 600)
+    aimed = red.run(ME + "AimedSpot")  # #3521: shown in red at the aim instead of hidden
+    pp.link(floor_bad, pp.inp(aimed, "execute"))
+    red.run(ME + "PlaceMembers")
+    red.run(ME + "TintPreview", Fits=False)
+    red.run(ME + "ShowGroup", Show=True)
     g.run(ME + "PlaceMembers")
     g.set("ValidSpot", True)
+    g.run(ME + "TintPreview", Fits=True)
     g.run(ME + "ShowGroup", Show=True)
 
 
@@ -492,6 +576,7 @@ def use(bp):
     g.set("BaseRotation", g.pure("Actor:K2_GetActorRotation", target=g.get("FurnitureActor")))
     g.set("Turn", 0.0)
     g.set("Restoring", False)
+    g.set("Facing", "0,0,0")
     g.run(ME + "GatherMembers")
     g.set("Previewing", True)
     wall = g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=1))
@@ -537,6 +622,7 @@ def use(bp):
           NewRotation=g.get("HomeRotation"), bSweep=False, bTeleport=True)
     g.run(ME + "PlaceMembers")
     g.set("ValidSpot", True)
+    g.run(ME + "TintPreview", Fits=True)
     g.run(ME + "ShowGroup", Show=True)
     g.run(ME + "PlacePiece")
 
