@@ -8,7 +8,7 @@
   "chairThrow": "throw-draped",
   "woods": ["oak","walnut","black"],
   "desk": {"parts":16,"box":[-0.78,0.78,-0.33,0.515],"footprint":[[-0.7,0.7,0.34,0.45],[-0.45,0.45,0.09,0.34],[-0.2,0.2,-0.16,0.09],[-0.12,0.12,-0.125,0.305]]},
-  "daybed": {"linen":[{"surface":"linen-spread","x":0.245},{"surface":"linen-black","x":-0.66},{"surface":"linen-holo","x":-0.2},{"surface":"linen-graphic","x":0.27},{"surface":"linen-fur","x":-0.74},{"surface":"linen-fur","x":0.68},{"surface":"linen-pink","x":-0.42}]},
+  "daybed": {"linen":[{"surface":"linen-spread","x":0.245},{"surface":"linen-spread","x":-0.35},{"surface":"linen-black","x":-0.66},{"surface":"linen-holo","x":-0.2},{"surface":"linen-graphic","x":0.27},{"surface":"linen-fur","x":-0.74},{"surface":"linen-fur","x":0.68},{"surface":"linen-pink","x":-0.3}]},
   "meshes": [
     {"kind":"seat","size":[0.54,0.69]},
     {"kind":"rest","size":[0.53,0.42]},
