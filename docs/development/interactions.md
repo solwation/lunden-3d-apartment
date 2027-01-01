@@ -749,7 +749,7 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        `showInvalid` moves only the preview: same aim, grid, turn and rug lift, stopped at the wall ahead (`wallAhead`) or at the
                        reach; a wall piece keeps facing as on the wall it left, or 3 m ahead (`ahead`) towards the eye. `valid`, `candidate` and
                        `confirm` are unchanged, so a red piece cannot be placed. The brightness highlight is no longer put on the preview.
-                       Limit, as before: a free spot on the far side of a wall counts as valid. Tests: `node --test tools/ghostlines.test.mjs`,
+                       #3531: the floor or a top behind a wall or an opaque door leaf (`wallAhead`) is no valid place, so nothing lands out of sight. Tests: `node --test tools/ghostlines.test.mjs`,
                        `tools/ghostlines3521browser.cjs GAME OUT [pictures|draws|numbers]`.
                        #1563: the laptop uses a separate rearrangement target on Tilly's vanity. After the 5 cm grid
                        and rotation, its base and open lid must fit the free top ahead of the mirror. The ordinary

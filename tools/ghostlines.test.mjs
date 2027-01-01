@@ -106,3 +106,22 @@ test('another storey, and putting it down cleans up', () => {
   R.cancel();
   assert.equal(gone, 1); assert.equal(R.ghost.visible, false); assert.equal(R.ghost.children.length, 0); assert.equal(R.lines.job, null); assert.ok(R.lines.children.every((l) => !l.visible)); assert.ok(pieces.sofa.object.visible);
 });
+
+test('#3531: nothing lands behind a wall or a closed door, white or saved', async () => {
+  const { R, pieces, aim, color, at, writes } = room(); R.world.levels[0].wallSegments = [[3, 0, 3, 8], [3, 10, 3, 13]];
+  for (const p of [pieces.sofa, pieces.rug, pieces.plant]) {
+    R.begin(p); aim(1.6, 0, 7, [5, LEVELS[0].floor + 1.6, 7]); // the floor two metres behind the wall
+    assert.equal(R.valid, false); assert.equal(color(), REARRANGE.bad); assert.ok(near([at()[0]], [3]), at().join()); assert.equal(await R.confirm(), false); R.cancel();
+  }
+  const door = { kind: 'swing', glazed: false, object: { position: { y: LEVELS[0].floor } }, segment: () => [3, 8, 3, 10] }, through = () => { aim(1.6, 0, 9, [5, LEVELS[0].floor + 1.6, 9]); return R.valid; };
+  R.begin(pieces.rug); assert.equal(through(), true); R.world.doors = [door]; assert.equal(through(), false); door.glazed = true; assert.equal(through(), true);
+  assert.equal(writes(), 0);
+});
+
+test('#3531: the TV that went through the wall comes back once, and only from there', async () => {
+  const { migrateLayout } = await import('../src/layoutmigrations.js'), id = 'f-tv-1-2.61-1.75-0-0', lost = { pos: [4.4, 3.485, 2.7], quat: [0, -Math.SQRT1_2, 0, Math.SQRT1_2], revision: 700 };
+  const state = (pos) => ({ revision: 700, pieces: { [id]: { ...lost, pos } }, migrations: { individualPosters: 1, veronaModules: 1, daybedHead: 1, kullen: 1 } });
+  const done = migrateLayout(state(lost.pos));
+  assert.deepEqual([done.revision, done.pieces[id].pos, done.migrations.lostTv], [701, [2.61, 4.45, 1.75], 1]);
+  assert.equal(migrateLayout(done), done); const moved = state([1, 3.25, 2]); assert.equal(migrateLayout(moved), moved);
+});

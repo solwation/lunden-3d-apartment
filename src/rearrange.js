@@ -262,6 +262,8 @@ this.belongs = this.homesOnPieces();
         if (hit) { at = hit.point; height = hit.object.userData.surface; supportHit = hit.object; }
       }
       valid = !!at && at.distanceTo(this.camera.position) <= REARRANGE.reach && this.player.level === piece.level;
+      // #3531: not through a wall or a door: the floor behind it is out of sight, and the piece would seem to vanish
+      if (valid) { const { origin, direction } = this.ray.ray; valid = Math.hypot(at.x - origin.x, at.z - origin.z) <= this.wallAhead(origin, direction); }
       if (valid) {
         const grid = supportHit && (piece.holdable || supportHit.userData.rearrangeType === 'laptop') ? LIFE.place.grid : LIFE.place.floorGrid;
         pos.set(Math.round(at.x / grid) * grid, height + (mount ? 0 : old.pos[1] - bounds.min.y), Math.round(at.z / grid) * grid);
@@ -331,11 +333,12 @@ this.belongs = this.homesOnPieces();
     }
     worldPose(this.ghost, new M().compose(pos, q, new V(1, 1, 1)));
   }
-  /** How far along the floor to the first wall the aim crosses (past furniture, and under what hangs). */
+  /** How far along the floor to the first wall or door leaf the aim crosses (past furniture and glass, and under what hangs). */
   wallAhead(origin, direction) {
     const flat = Math.hypot(direction.x, direction.z), dx = direction.x / flat, dz = direction.z / flat;
     let least = Infinity;
-    if (flat > 1e-4) for (const [x0, z0, x1, z1] of this.world.levels[this.player.level]?.wallSegments ?? []) {
+    const { level } = this.player, leaves = (this.world.doors ?? []).filter((d) => d.kind === 'swing' && !d.glazed && levelAt(d.object.position.y + 1) === level).map((d) => d.segment());
+    if (flat > 1e-4) for (const [x0, z0, x1, z1] of [...(this.world.levels[level]?.wallSegments ?? []), ...leaves]) {
       const ex = x1 - x0, ez = z1 - z0, det = ex * dz - ez * dx;
       if (Math.abs(det) < 1e-9) continue;
       const wx = x0 - origin.x, wz = z0 - origin.z, t = (ex * wz - ez * wx) / det, u = (dx * wz - dz * wx) / det;

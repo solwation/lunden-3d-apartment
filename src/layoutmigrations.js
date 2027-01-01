@@ -75,5 +75,17 @@ export function migrateKullen(state) {
   return { ...state, revision, pieces, migrations: { ...state.migrations, kullen: 1 } };
 }
 
+// #3531: aimed at the wall, Livia's TV was put on the floor behind it, in Sovrum 1, where nobody finds it. It goes back to its own
+// wall once; moved by somebody since, it is left alone.
+const LIVIA_TV = FURNITURE.find((item) => item.type === 'tv' && item.mediaId === 'bedroom3');
+export function migrateLostTv(state) {
+  if (!state?.pieces || state.migrations?.lostTv) return state;
+  const id = Object.keys(state.pieces).find((key) => key.startsWith(`f-tv-1-${LIVIA_TV.x}-${LIVIA_TV.z}-`)), at = state.pieces[id];
+  if (!at || at.stored || !Array.isArray(at.pos) || Math.hypot(at.pos[0] - 4.4, at.pos[1] - 3.485, at.pos[2] - 2.7) > 0.02) return state;
+  const revision = state.revision + 1;
+  return { ...state, revision, pieces: { ...state.pieces, [id]: { pos: [LIVIA_TV.x, 3.25 + LIVIA_TV.y, LIVIA_TV.z], quat: [0, -Math.SQRT1_2, 0, Math.SQRT1_2], revision } },
+    migrations: { ...state.migrations, lostTv: 1 } };
+}
+
 /** Every one-time change of a saved layout, the same in the client's cache and the shared-layout endpoint. */
-export const migrateLayout = (state) => migrateKullen(migrateDaybedHead(migrateVeronaLayout(migratePosterLayout(state))));
+export const migrateLayout = (state) => migrateLostTv(migrateKullen(migrateDaybedHead(migrateVeronaLayout(migratePosterLayout(state)))));

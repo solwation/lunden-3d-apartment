@@ -12,7 +12,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 /** Hinged door. Open pose = the leaf as drawn on the plan, closed = across the gap. */
 export class SwingDoor {
   constructor({ hinge, tip, wall }, y0, material, open, { glazed = false, entrance = false, glass, frame } = {}) {
-    this.kind = 'swing';
+    this.kind = 'swing'; this.glazed = glazed;
     this.hinge = hinge;
     this.len = Math.hypot(tip[0] - hinge[0], tip[1] - hinge[1]);
     this.openAngle = Math.atan2(tip[0] - hinge[0], tip[1] - hinge[1]);
