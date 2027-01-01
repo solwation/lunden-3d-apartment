@@ -5329,6 +5329,11 @@ lamps and stairwell materials already read. The generated positional sounds use 
 Repair takes 30 accumulated seconds while holding use and facing the breakers. Release or a change of aim
 pauses progress. The active level owns the state and starts powered on every load. `test_power.py` drives
 the shipped input mappings in PIE and saves its screenshots and timings under `Saved/Power2531`.
+The repair prompt (#2819) uses two lines on a dark 36 × 13 cm plate between the breakers and the shelf.
+`power_control.py` measures both E and X with 100% in the sign font and fits the larger text at build time.
+Both materials are unlit. Only an open cabinet during an outage shows the text and plate. Neither blocks use.
+`test_power.py` checks visibility and fit. Compare the pad and keyboard views in `test_gamepad_prompts.py`
+at 95 cm from the pick centre with the [original view](../verification/2816/unreal-power-repair-pad.jpg).
 The default `-nosound` run checks all four sound assets without starting a recording (#2932).
 Use `run-tests.ps1 -WithSound` to also record the buzz, bang and restoration. The report
 `unreal-power.json` records the selected mode in `recordingEnabled`.
