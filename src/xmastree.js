@@ -59,7 +59,9 @@ export function xmastree(item, lights) {
   let seed = T.seed;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const bulbs = centres.map((p, i) => {
-    p.multiplyScalar(T.size).add(tree.root.position).toArray(haloPos, i * 3);
+    const away = L.out / Math.max(0.05, Math.hypot(p.x, p.z));
+    p.multiplyScalar(T.size).add(tree.root.position);
+    haloPos.set([p.x + (p.x - tree.root.position.x) / T.size * away, p.y, p.z + (p.z - tree.root.position.z) / T.size * away], i * 3);
     return { color: new THREE.Color(L.colors[i % L.colors.length]), speed: L.speed * (0.5 + rand()), phase: rand() * Math.PI * 2, y: p.y };
   });
   const haloGeo = new THREE.BufferGeometry();

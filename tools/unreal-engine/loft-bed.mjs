@@ -38,11 +38,16 @@ function texture(name, map) {
   return name;
 }
 
-function material(m) {
-  return { name: m.name, color: m.color.toArray().map(round), roughness: m.roughness, metalness: m.metalness,
+// Unreal keeps one asset per name. Both computers have a part named Cable, and a screen picture of their own (Foundry #218).
+const OWN = { Display: 'LaptopDisplay', Cable: 'LaptopCable' };
+const named = (name, key) => key === 'laptop' && OWN[name] || name;
+
+function material(m, key) {
+  const name = named(m.name, key);
+  return { name, color: m.color.toArray().map(round), roughness: m.roughness, metalness: m.metalness,
     doubleSided: m.side === DoubleSide, alphaTest: m.alphaTest, opacity: m.opacity,
     emissive: m.emissive.toArray().map(n => round(n * m.emissiveIntensity)),
-    texture: texture(m.name, m.map), emissiveTexture: texture(m.name, m.emissiveMap) };
+    texture: texture(name, m.map), emissiveTexture: texture(name, m.emissiveMap) };
 }
 
 function geometry(mesh, rumpled) {
@@ -68,8 +73,8 @@ function geometry(mesh, rumpled) {
 const groups = { Tower:'desktop', Monitor:'desktop', Keyboard:'desktop', Mouse:'desktop',
   Laptop:'laptop', Lamp:'lamp', Books:'books', Headphones:'headphones' };
 function addPart(mesh, key, rumpled = false) {
-  parts.push({ key, name: rumpled ? 'DuvetUnmade' : mesh.name,
-    material: material(mesh.material), geometry: geometry(mesh, rumpled) });
+  parts.push({ key, name: rumpled ? 'DuvetUnmade' : named(mesh.name, key),
+    material: material(mesh.material, key), geometry: geometry(mesh, rumpled) });
 }
 
 function desktop(root, r) {

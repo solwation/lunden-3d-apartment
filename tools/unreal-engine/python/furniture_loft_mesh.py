@@ -42,7 +42,7 @@ def texture(path, encoded):
             raise RuntimeError("Cannot import " + path)
         tex.set_editor_property("srgb", True)
         # Only the perforated side panel tiles. Keep the display edges clamped.
-        mode = u.TextureAddress.TA_WRAP if path.endswith("_Perforated") else u.TextureAddress.TA_CLAMP
+        mode = u.TextureAddress.TA_WRAP if path.endswith(("_Perforated", "_Felt")) else u.TextureAddress.TA_CLAMP
         tex.set_editor_property("address_x", mode)
         tex.set_editor_property("address_y", mode)
         return tex

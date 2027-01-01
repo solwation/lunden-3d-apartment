@@ -7226,10 +7226,10 @@ export const XMAS_TREE = {
   tree: { size: 1.2, seed: 189, finish: 'satin', forward: 0.12 },
   // the crown's envelope over the floor (measured on that tree): decides which furniture is under it (christmas.js)
   crown: { bottom: 0.45, top: 2.42, r: 0.72, tip: 0.15 }, // `r` at the lowest branches, narrowing evenly to `tip`; the longest twigs reach further
-  star: { size: 0.112, glow: 0xffd27a, halo: 0.42, haloOn: 0.55 }, // size = the shared star's reach at that scale
+  star: { size: 0.112, glow: 0xffd27a, halo: 0.42, haloOn: 0.8 }, // size = the shared star's reach at that scale
   // the halos round the bulbs: `twinkle` = how far each one dims (0–1) at `speed` rad/s (±50 % per bulb), `wave` = a slow
-  // brightening that runs up the tree; additive point sprites `halo` m across; `rest` = the bulbs' own glow when still
-  lights: { halo: 0.1, haloOn: 0.9, colors: [0xffd08a, 0xffc879, 0xffdca6], twinkle: 0.55, speed: 2.2, wave: 0.18, rest: 2.4 },
+  // brightening that runs up the tree; additive point sprites `halo` m across, `out` m further from the trunk than their bulbs (the needles reach past those); `rest` = the bulbs' own glow when still
+  lights: { halo: 0.1, haloOn: 1, out: 0.05, colors: [0xffd08a, 0xffc879, 0xffdca6], twinkle: 0.55, speed: 2.2, wave: 0.18, rest: 2.4 },
   footprint: 0.42, // collision half-width (m): the crown's lower branches can be brushed, not walked through
   light: { intensity: 0.9, range: 4, color: 0xffc98a }, // its pool light (one anchor `ahead` m in front of the tree)
   ahead: 0.85, anchorY: 1.2, // just outside the twigs (0.55 lay among them and burnt a green spot, #3444)

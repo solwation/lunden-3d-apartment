@@ -22,6 +22,7 @@ test('one shared set of meshes reproduces all 24 actual web configurations', () 
     materials.set(material.name, material);
     for (const map of [material.texture, material.emissiveTexture]) if (map) assert.ok(spec.textures[map]);
   }
+  assert.equal(new Set(spec.parts.map(p => p.name)).size, spec.parts.length, 'one asset per name');
   for (const choice of spec.choices.slice(1)) {
     const active = spec.parts.filter(m => choice.parts.includes(m.key));
     const root = create(choice.key, 'high');
@@ -29,9 +30,10 @@ test('one shared set of meshes reproduces all 24 actual web configurations', () 
     const names = [];
     root.traverse(m => {
       if (!m.isMesh) return;
-      names.push(m.name);
-      const part = active.find(x => x.name === m.name);
-      assert.equal(part.material.name, m.material.name, choice.key);
+      const own = name => choice.key.startsWith('loft-laptop') ? { Display: 'LaptopDisplay', Cable: 'LaptopCable' }[name] ?? name : name;
+      names.push(own(m.name));
+      const part = active.find(x => x.name === own(m.name));
+      assert.equal(part.material.name, own(m.material.name), choice.key);
       const pos = part.geometry.position;
       assert.equal(pos.length, m.geometry.attributes.position.count * 3);
       for (let i = 0; i < pos.length; i += 3) {
