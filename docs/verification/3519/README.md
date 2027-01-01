@@ -23,6 +23,5 @@ räknar ut resten. Tidigare gjorde `Follower` i `src/avatarhuman.js` det.
 
 Foten på en trappkant avgörs av Foundrys `solveFeet` med `edge: 'ankle'`.
 
-Kvar i Foundry: en kort ärm får en reva när överarmen vrids
-([solwation/realism-foundry-3d#315](https://github.com/solwation/realism-foundry-3d/issues/315), [bild](sleeve.jpg)).
-`followPose` vrider därför inte överarmen.
+Foundry v0.29.8 har funktionen, och samma mätning med den ger samma värden. Revan i en kort ärm när överarmen vrids
+([bild](sleeve.jpg)) är rättad i [solwation/realism-foundry-3d#315](https://github.com/solwation/realism-foundry-3d/issues/315).
