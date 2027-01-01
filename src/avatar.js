@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { installHuman } from './avatarhuman.js'; // #3440
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { KISS, AVATAR as A, AVATAR_BEARD as BEARD, AVATAR_HAIR as HAIR, AVATAR_FACE as FACE, AVATAR_GLASSES as GLASSES, AVATAR_EARRINGS as EARR, AVATAR_HAT as HAT, AVATAR_PHONES as PHONES, AVATAR_NECKLACE as NECK_L, AVATAR_RING as RING, AVATAR_WRIST as WRIST, wristValue, AVATAR_CLOTHES, AVATAR_SURFACE as SURFACE, AVATAR_SKIN as SK, AVATAR_MOUTH as MOUTH, SPIDER, avatarLook, avatarProportions, avatarBuildWidth, EYES, avatarVisualShape, PVP_RIFLE_HEAD as RH, AVATAR_CROUCH as CR, AVATAR_GAIT as GAIT, AVATAR_MOTION as MOTION, DANCE, AVATAR_AIR as AIR, SWIM, rifleHeadRegion, rifleNoseRegion, rifleNoseExtraRegion, rifleNoseBandRegion, rifleNoseDepthRegion, rifleNoseSideRegion, rifleJawRegion, rifleJawFrontSideRegion, AVATAR_JUMP as JUMP, AVATAR_BLINK, AVATAR_GAZE, AVATAR_LIDS, AVATAR_NOSE as NOSE, AVATAR_SHOES, shoeModelOf, socksOf } from './config.js';
+import { KISS, AVATAR as A, AVATAR_BEARD as BEARD, AVATAR_HAIR as HAIR, AVATAR_FACE as FACE, AVATAR_GLASSES as GLASSES, AVATAR_EARRINGS as EARR, AVATAR_HAT as HAT, AVATAR_PHONES as PHONES, AVATAR_NECKLACE as NECK_L, AVATAR_RING as RING, AVATAR_WRIST as WRIST, wristValue, AVATAR_CLOTHES, AVATAR_SURFACE as SURFACE, AVATAR_SKIN as SK, AVATAR_MOUTH as MOUTH, SPIDER, avatarLook, avatarProportions, avatarBuildWidth, EYES, avatarVisualShape, PVP_RIFLE_HEAD as RH, AVATAR_CROUCH as CR, AVATAR_GAIT as GAIT, AVATAR_STAND as STAND, AVATAR_MOTION as MOTION, DANCE, AVATAR_AIR as AIR, SWIM, rifleHeadRegion, rifleNoseRegion, rifleNoseExtraRegion, rifleNoseBandRegion, rifleNoseDepthRegion, rifleNoseSideRegion, rifleJawRegion, rifleJawFrontSideRegion, AVATAR_JUMP as JUMP, AVATAR_BLINK, AVATAR_GAZE, AVATAR_LIDS, AVATAR_NOSE as NOSE, AVATAR_SHOES, shoeModelOf, socksOf } from './config.js';
 import { leatherShoe, sandal } from './avatarshoes.js';
 import { newBlink, stepBlink, solveGaze, stepSaccade } from './avatargaze.js';
 import { armFixShader, installArmFix } from './avatararmfix.js'; // #2022
@@ -2192,13 +2192,22 @@ export class Avatar {
     const iv = this.updateIdle(dt, idle > 0.5 && c < MOTION.groundCrouch, (1 - g) * (1 - c), !hands.L && !hands.R, turn, pitch); // #2035: weight shift, glances, arms
     const sway = flossSway + gt.sway + MOTION.idleSway * idle * Math.sin(this.time * Math.PI * 2 * MOTION.idleHz) + iv.hipX + ln.hipX;
     let hipY = HIP - 0.02 - CR.hipDrop * c + (rp?.dy ?? 0) + kissLift * kiss - flossBob - gBob + breathe - gt.hip - AIR.climb.hipDrop * climbA + stepHip + iv.hipY - jp.dip - ACL.knee.drop * ln.brace - stair.hip * g; // (#2172: bent knees on stairs; #2159: braking sinks the hips, the leg IK bends both knees)
-    const hipZ = CR.hipForward * c - ACL.knee.back * ln.brace, feet = gt.feet; // (#2159: and a little back, behind the planted feet)
+    let hipZ = CR.hipForward * c - ACL.knee.back * ln.brace; const feet = gt.feet; // (#2159: and a little back, behind the planted feet)
     const stepIK = this.footIK?.active && (Math.abs(this.footIK.off[0]) > 0.004 || Math.abs(this.footIK.off[1]) > 0.004); // #2015: also standing on uneven ground
     if ((g > 0.001 || stepIK) && !c) { // the hips stay within the legs' reach of both ankles (a long stride sinks them, as a real runner's do)
       const L = GAIT.reach * (THIGH + SHIN);
       for (let i = 0; i < 2; i++) { const f = feet[i], hx = f[0] - sway - (i ? -0.085 : 0.085), hz = f[2] - hipZ; hipY = smin(hipY, f[1] + Math.sqrt(Math.max(0, L * L - hx * hx - hz * hz)), 0.04); }
     }
     feet[0][0] -= sway; feet[1][0] -= sway;
+    // #3097: standing still the legs are straight and the hips over the ankles; each leg's own reach (the hips tilt with the weight) keeps both soles down
+    const stand = (1 - g) * (1 - c) * Math.max(0, 1 - aa[0] - aa[1] - aa[2] - sa - fa - ga - jp.air) * (1 - kiss);
+    let rise = 0, ahead = 0; // how far the upper body moves with them; the hands follow, so a hold keeps its shape
+    if (stand > 0.001) {
+      const L = STAND.reach * (THIGH + SHIN), roll = iv.roll + ln.hipRoll, hipX = 0.085 * (this.spread?.hip ?? 1); let room = STAND.up;
+      ahead = STAND.forward * stand; hipZ += ahead;
+      for (let i = 0; i < 2; i++) { const f = feet[i], x = i ? -hipX : hipX, dx = f[0] - x * Math.cos(roll), dz = f[2] - hipZ; room = Math.min(room, f[1] + Math.sqrt(Math.max(0, L * L - dx * dx - dz * dz)) - x * Math.sin(roll) - hipY); }
+      rise = Math.max(0, room) * stand; hipY += rise;
+    }
     if (gp) feet.forEach((f, i) => { // #1757: a gallop, a little wider, one foot up and forward per beat
       const side = i ? -1 : 1, up = Math.max(0, side * Math.sin(gPh));
       f[0] += (side * GN.footX - f[0]) * ga; f[1] += GN.lift * up * ga; f[2] += GN.footFwd * up * ga;
@@ -2218,9 +2227,10 @@ export class Avatar {
       return c ? { at: r.at.map((v, i) => v + ((i ? R.at[i] : side * R.at[0]) - v) * c), pole: r.pole.map((v, i) => v + ((i ? R.pole[i] : side * R.pole[0]) - v) * c) } : r;
     };
     // a hand held out (a weapon, a wave) moves with the shoulder as the body goes down
-    const held = (h) => { if (!c || !h) return h; const d = shoulderShift(c, hipY - (HIP - 0.02 + breathe), hipZ); return { ...h, at: h.at.map((v, i) => v + d[i]) }; };
+    const held = (h) => { if (!h || !c && !rise && !ahead) return h; const d = c ? shoulderShift(c, hipY - (HIP - 0.02 + breathe), hipZ) : [0, rise, ahead]; return { ...h, at: h.at.map((v, i) => v + d[i]) }; };
     const swung = (side, sw) => { const h = rest(side, sw); if (rr > 0.001) h.at[1] += GAIT.armLift * rr * (1 + sw / GAIT.armMax) / 2; // running: the elbows bend, the forward hand rises
       if (ln.brace > 0.001) { h.at[2] += ACL.arm.fwd * ln.brace; h.at[1] += ACL.arm.up * ln.brace; } // #2159: braking, the free arms go forward as a counterweight
+      h.at[1] += rise; h.at[2] += ahead;
       return h; };
     let handL = held(hands.L) ?? swung(1, armL), handR = held(hands.R) ?? swung(-1, armR);
     { // #2172: a hand slides along the handrail on stairs when one is within reach (a held thing keeps its hand)
@@ -2258,6 +2268,7 @@ export class Avatar {
     }
     if (iv.amt > 0.001) { // #2035: arms crossed, in the pockets or stretching (a busy hand keeps its target, the free one lets go)
       const ih = this.idleHandsOut = idleHands(iv.kind, hipY, SH[1], this.idleHandsOut);
+      ih[0].at[2] += hipZ; ih[1].at[2] += hipZ; // #3097: with the body
       if (!hands.L) handL = mixHand(handL, ih[0], iv.amt);
       if (!hands.R) handR = mixHand(handR, ih[1], iv.amt);
     }

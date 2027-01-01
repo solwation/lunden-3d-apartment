@@ -9411,6 +9411,11 @@ export const AVATAR_IDLE = {
   stretch: { up: 1.1, top: 1.0, down: 1.3, lean: 0.09, head: 0.22 },
 };
 
+// #3097: a figure standing still (Avatar.update). Its ordinary hips (0.88 m) leave the knees 25 degrees bent, which the walk, dances and jumps
+// build on; standing, they rise by at most `up` m and move `forward` m, over the ankles. `reach`: share of the leg's length each leg uses at
+// most, so the knees are never locked and both soles stay down when the weight shifts. *Guess*es by eye from the side.
+export const AVATAR_STAND = { up: 0.018, forward: 0.02, reach: 0.998 };
+
 export const AVATAR_GAIT = {
   speeds: [0.25, 0.8, 1.6, 3.2, 4.8], // m/s (the table's points)
   stepHz: [1.0, 1.65, 2.3, 2.9, 3.3], // footfalls per second (both feet) -> a stride (leg cycle) of 2 v / stepHz
@@ -9543,6 +9548,7 @@ export const PVP_HEAD_BOXES = {
     { low: 1.69, high: 1.76, halfWidth: .075, back: -.085, front: .085 },
   ],
   // Avatar.update/poseOlof crouch (#1149, AVATAR_CROUCH): hips at .88-hipDrop*c, local z hipForward*c, torso rotation X=-crouchLean*c.
+  // (#3097: a figure standing still is drawn up to 1.8 cm higher and 2 cm forward, AVATAR_STAND; the boxes keep the one pose the server knows.)
   hipY: .88, hipDrop: AVATAR_CROUCH.hipDrop, hipForward: AVATAR_CROUCH.hipForward, crouchLean: AVATAR_CROUCH.lean,
 };
 
