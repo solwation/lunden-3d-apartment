@@ -3,6 +3,7 @@
 // relative to the existing bunk actor, including the web frame's 10 cm offset.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { DoubleSide, Matrix3, Vector3 } from 'three';
 import { create, footprint, rest } from '../../src/loftmodel.js';
 import { REST } from '../../src/config.js';
@@ -117,9 +118,11 @@ if (process.argv.includes('--check')) {
   const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   // Compare decoded pixels since different zlib builds can compress differently.
   for (const key of Object.keys(textures)) {
-    assert.deepEqual(unpng(Buffer.from(saved.textures[key], 'base64')), unpng(Buffer.from(textures[key], 'base64')));
+    assert.ok(isDeepStrictEqual(unpng(Buffer.from(saved.textures[key], 'base64')), unpng(Buffer.from(textures[key], 'base64'))), `loft-bed.json is stale: texture ${key}`);
     saved.textures[key] = textures[key];
   }
-  assert.deepEqual(saved, JSON.parse(json));
+  // Not deepEqual: its report on two differing meshes takes over 13 GB and kills the runner.
+  const now = JSON.parse(json), stale = Object.keys(now).filter(k => !isDeepStrictEqual(saved[k], now[k]));
+  assert.ok(!stale.length, `loft-bed.json is stale (${stale.join(', ')}): review the Unreal port, then run node tools/unreal-engine/loft-bed.mjs`);
 } else fs.writeFileSync(file, json);
 console.log(choices.length, 'choices,', parts.length, 'parts,', Object.keys(textures).length, 'textures,', json.length, 'bytes');

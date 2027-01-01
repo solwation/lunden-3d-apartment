@@ -20,6 +20,7 @@ export const PICTURES = [
   ['angsgras-sovrum1.jpg', 'meadow-grass picture over the bed in Sovrum 1', 'the owner\'s photo docs/tavla-sovrum1-angsgras.jpg, straightened, reflections painted out (#284)'],
   ['eat-sleep-game-repeat-sovrum2.jpg', 'neon print "EAT SLEEP GAME REPEAT" in Sovrum 2', 'the owner\'s photo docs/tavla-sovrum2-eat-sleep-game-repeat.webp, cropped and straightened (#430)'],
   ['linjeteckning-sovrum1.jpg', 'framed line drawing over the chair in Sovrum 1', 'the motif traced off the owner\'s photo (docs/tavla-sovrum1-linjeteckning.png), laid on paper and mount (#404)'],
+  ['matta-blommor-sovrum3.jpg', 'printed rug with a face among flowers in Sovrum 3', 'the owner\'s photo docs/matta-livia-blommor-133x185.jpg, straightened (#3528)'],
   ['miele.jpg', 'framed photo of Miele, the family\'s cat (window board, Övre plan)', 'the owner\'s photo docs/miele-foto-ram.jpg, cropped and straightened (#322)'],
   ['stair-pictures.jpg', 'the four framed pictures on the upstairs stair wall (fikus, akvarell, peace, solros)', 'the owner\'s photos docs/tavla-trappa-*.jpg, cropped and straightened (#220, #233)'],
   ['tavla-akvarell-schaslong.jpg', 'watercolour over the chaise in the living room', 'the owner\'s photo docs/tavla-akvarell-ansikte-foto.jpg, cropped and straightened (#133, #1095)'],

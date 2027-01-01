@@ -578,6 +578,7 @@ makers' work. Not part of the public web copy.
 - `textures/angsgras-sovrum1.jpg`: meadow-grass picture over the bed in Sovrum 1. Source: the owner's photo docs/tavla-sovrum1-angsgras.jpg, straightened, reflections painted out (#284).
 - `textures/eat-sleep-game-repeat-sovrum2.jpg`: neon print "EAT SLEEP GAME REPEAT" in Sovrum 2. Source: the owner's photo docs/tavla-sovrum2-eat-sleep-game-repeat.webp, cropped and straightened (#430).
 - `textures/linjeteckning-sovrum1.jpg`: framed line drawing over the chair in Sovrum 1. Source: the motif traced off the owner's photo (docs/tavla-sovrum1-linjeteckning.png), laid on paper and mount (#404).
+- `textures/matta-blommor-sovrum3.jpg`: printed rug with a face among flowers in Sovrum 3. Source: the owner's photo docs/matta-livia-blommor-133x185.jpg, straightened (#3528).
 - `textures/miele.jpg`: framed photo of Miele, the family's cat (window board, Övre plan). Source: the owner's photo docs/miele-foto-ram.jpg, cropped and straightened (#322).
 - `textures/stair-pictures.jpg`: the four framed pictures on the upstairs stair wall (fikus, akvarell, peace, solros). Source: the owner's photos docs/tavla-trappa-*.jpg, cropped and straightened (#220, #233).
 - `textures/tavla-akvarell-schaslong.jpg`: watercolour over the chaise in the living room. Source: the owner's photo docs/tavla-akvarell-ansikte-foto.jpg, cropped and straightened (#133, #1095).

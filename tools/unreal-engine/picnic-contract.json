@@ -5,7 +5,7 @@
   "src/roofpicnic.js": "64ea8abea03db9128ab469b12cc12d3695bf5ce563140b6ce5f2fc9d28dcbb11",
   "src/picnicclient.js": "fbb2e7642d8b2ce4545dda1a7d1f04fecc0b24e2b6b0b4974394a23812928ef5",
   "src/picnicwire.js": "59c156a0b7803e2bf639f4e1d22e4668dc39abbc0661b80bbe3224291a461a20",
-  "src/rest.js": "ba3e1643b1f51d6a558b6474f1abbe91e4055b30cae60048b032aa1f7af00d01",
+  "src/rest.js": "7b8cb9ddb0f8b1fcc68338beebd5148c95b14e466d021ae8302a18b97b98e1a4",
   "cloudflare/picnic.js": "ba95cdda6e34679e4f5dadc4db2fb5496e44cf90c05b389db81b4c83519c0ac2",
   "tools/unreal-engine/picnic-contract.mjs": "13fee2a72fbd80514b56aab3a4fca083066c28f5ee22ebeda417c510abc11ed9"
  },
