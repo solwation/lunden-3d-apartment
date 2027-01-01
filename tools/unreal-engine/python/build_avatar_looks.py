@@ -1042,8 +1042,9 @@ def build_component(data, parts, life, social):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     BP.compile_blueprint(bp)
     ndigits = len(data["digits"])
-    encode_look(bp)
     look_field(bp, ndigits)
+    BP.compile_blueprint(bp)
+    encode_look(bp)  # #3479: writes the chosen years, which it reads through LookField
     BP.compile_blueprint(bp)
     face_step(bp)
     parse_look(bp, ndigits)
