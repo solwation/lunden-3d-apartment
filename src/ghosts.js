@@ -1282,7 +1282,7 @@ export class Ghosts {
         this.myGhost.root.updateMatrixWorld(true);
         // The reflector rendered the skeleton at the real feet. Three already collected the
         // main draw list, so refresh its bone texture too, before it draws the offset body (#3509).
-        this.myGhost.mesh.skeleton.update();
+        this.myGhost.mesh.skeleton.update(); this.myGhost.avatar.human?.uploadBones();
       }
       this.myGhost.root.visible = view?.visible ?? false;
       if (this.myGhost.typingSprite) this.myGhost.typingSprite.visible = view?.typing ?? false;
@@ -1291,11 +1291,12 @@ export class Ghosts {
 
   /** First-person body only: the camera already owns held objects, hands and their accessories. */
   setSelfView(body = false, arms = false, near = 0) {
+    let turned = false; // Foundry's person follows the trunk (#3542)
     for (const [object, visible] of this.selfHidden ?? []) object.visible = visible;
     this.selfHidden = [];
     if (this.selfTorso) {
       this.selfTorso.quaternion.copy(this.selfTorsoPose);
-      this.selfTorso = null;
+      this.selfTorso = null; turned = true;
     }
     this.selfBody = body; this.selfArms = arms; this.selfNear = near;
     const g = this.myGhost;
@@ -1309,11 +1310,13 @@ export class Ghosts {
       if (lean < 0) {
         this.selfTorso = g.avatar.bones.torso;
         (this.selfTorsoPose ??= new THREE.Quaternion()).copy(this.selfTorso.quaternion);
-        this.selfTorso.rotateX(lean);
+        this.selfTorso.rotateX(lean); turned = true;
       }
     }
+    if (turned) g.avatar.human?.sync();
+    const person = g.avatar.human?.drawn();
     if (body) g.root.traverse(object => {
-      if ((object.isMesh || object.isSprite || object.isPoints) && object !== g.mesh) {
+      if ((object.isMesh || object.isSprite || object.isPoints) && object !== g.mesh && !(person && object.userData.ownBody)) { // (#3542: Foundry's person stays, but for its face and hair)
         this.selfHidden.push([object, object.visible]); object.visible = false;
       }
     });
@@ -1332,6 +1335,7 @@ export class Ghosts {
     g.firstRestSpot = rest.spot;
     g.body = this.mine.r;
     this.showSelf(true);
+    if (g.avatar.human) g.avatar.human.inBed = this.mine.pose === 2; // #3542
     this.setSelfView(true, true); // the existing first-person Hand owns arms; no open shoulder sections at the eye
   }
 
@@ -1339,9 +1343,12 @@ export class Ghosts {
   showStandBody() {
     const g = this.selfGhost();
     g.firstRestSpot = null;
+    const human = this.myGhost?.avatar.human; if (human) human.above = true; // #3542: seen from above the skirt is laid as often as others'
     this.showSelf(true);
+    if (human) human.above = false;
     standRoot(this.mine.p, this.mine.r, g.crouch ?? 0, this.standAt ??= { x: 0, z: 0 });
     g.root.position.x = this.standAt.x; g.root.position.z = this.standAt.z;
+    if (g.avatar.human) g.avatar.human.inBed = false;
     this.setSelfView(true, true, SELF_STAND.near);
   }
 

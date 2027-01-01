@@ -1,21 +1,23 @@
 // #3440: Foundry's shared person on a player's figure. The local skeleton (src/olof.js) stays the one that is posed: every pose, grip, seat
 // and carried thing reads it. This module draws the shared person in the same pose: Foundry's `followPose` (#3519) works out its spine, arms
 // and legs from where the game has the hips, wrists and ankles. The local mesh stays for combat hits,
-// the first-person body, the Spider-Man suit, a pumped arm and the smartphone. A look with something Foundry lacks (src/avatarhumanlook.js
+// the Spider-Man suit, the smartphone and our own body until the person is built (#3542). A look with something Foundry lacks (src/avatarhumanlook.js
 // `gaps`) keeps the local figure whole, and `?figur=lokal` keeps it for everyone.
 import * as T from 'three';
 import { humanRecipe } from './avatarhumanlook.js';
 import { lowMemory } from './lowmemory.js';
 import { modelURL } from './modelurl.js';
 import { WET_DECL, wetVertex, wetColor, wetRoughness } from './avatarweather.js';
-import { showPortrait, olofHead, updatePortrait } from './olofportrait.js';
+import { olofHead, updatePortrait } from './olofportrait.js';
 import { patchDitherLod } from './lod.js';
+import { SELF_CLIP } from './avatarselfview.js';
 import { HIP, SHIN, THIGH } from './olof.js'; // (read in functions only: olof.js and avatar.js import each other)
 
 const SLICE = 5; // ms of building at a time, so that nobody's arrival holds the picture
 const SKIRT = 20;
 const NAPE = -.012, JAW = [1.5, .006], TINT = [1.17, 1.01, 1.13]; // in m from the head's joint: where the person's neck ends, the slope its chin is pushed in behind (under the beard); and the skin of his neck over Foundry's olive
 const SIDES = [['L', 'left'], ['R', 'right']];
+const ARM = /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/, HEAD = /^(head$|neck$|jaw)|Eye/, TRUNK = /^(spine|chest|upperChest|leftShoulder|rightShoulder)$/; // not seen from the person's own eyes
 
 let modules;
 const people = () => modules ??= Promise.all(['./foundry-people.js', './avatarheadskin.js'].map((name) => import(modelURL(name, import.meta.url).href))).then(([made, skin]) => ({ ...made, lightShader: skin.lightShader })).catch((e) => { modules = undefined; throw e; });
@@ -26,14 +28,14 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 function build(recipe, options, gone) {
   const run = queue.then(async () => {
     if (gone()) return null;
-    const { humanSteps, childSteps, humanFace, skirtHanger, followPose, newTargets, lightShader } = await people();
+    const { humanSteps, childSteps, humanFace, skirtHanger, followPose, newTargets, humanArms, lightShader } = await people();
     let end = 0;
     const steps = (recipe.kind === 'child' ? childSteps : humanSteps)({ ...recipe.options, ...options }, () => performance.now() > end);
     for (;;) {
       if (gone()) return null;
       end = performance.now() + SLICE;
       const { done, value } = steps.next();
-      if (done) return { root: value.root, face: humanFace(value.root), skirtHanger, followPose, newTargets, lightShader };
+      if (done) return { root: value.root, face: humanFace(value.root), skirtHanger, followPose, newTargets, humanArms, lightShader };
       await pause();
     }
   });
@@ -48,13 +50,14 @@ function light(material, avatar, lightShader) {
     before.call(this, shader, renderer);
     Object.assign(shader.uniforms, avatar.material.userData.u, { uPersonSize: { value: 1 / avatar.object.scale.y } });
     lightShader(shader);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWetUp; varying vec3 vSuitAt; uniform float uPersonSize;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${wetVertex()}\nvSuitAt = position * uPersonSize;`);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWetUp; varying vec3 vSuitAt; uniform float uPersonSize; attribute vec3 selfPart; varying vec3 vSelfPart;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${wetVertex()}\nvSuitAt = position * uPersonSize; vSelfPart = selfPart;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${WET_DECL}\nvarying vec3 vSuitAt;\nconst float vBare = 0.;`)
+      .replace('#include <common>', `#include <common>\n${WET_DECL}\nvarying vec3 vSuitAt;\nconst float vBare = 0.; uniform vec2 uSelfView; varying vec3 vSelfPart;`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${SELF_CLIP}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat wetSnow = 0.;\n${wetColor(HIP)}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${wetRoughness()}`);
   };
-  material.customProgramCacheKey = function () { return key.call(this) + '-person3440'; };
+  material.customProgramCacheKey = function () { return key.call(this) + '-person3542'; };
 }
 
 const a = new T.Vector3();
@@ -138,11 +141,12 @@ export class AvatarHuman {
     };
   }
 
-  /** Is the person what shows now? The first-person body, the suit and a pumped arm are the local figure's. */
+  /** Is the person what shows now? The suit is the local figure's, and so is our own body from above until the person is built, and
+   * in bed (`inBed`, src/ghosts.js showRestBody): the person's thighs are thicker and come up through the duvet there. */
   drawn() {
-    return this.worn && !this.avatar.material.userData.u.uSelfView.value.x;
+    return this.worn && (!this.avatar.material.userData.u.uSelfView.value.x || !!this.person && !this.inBed);
   }
-  get worn() { return !this.failed && !this.avatar.suit && !this.avatar.pump; }
+  get worn() { return !this.failed && !this.avatar.suit; }
 
   get pending() { return !this.failed && !this.person; }
 
@@ -164,18 +168,23 @@ export class AvatarHuman {
     });
   }
 
-  attach({ root, face, skirtHanger, followPose, newTargets, lightShader, head }) {
+  /** #3542: trained arms (src/gympump.js, 0 … 1) grow on the person that is there. */
+  flex() { const { arms, avatar: { pump = 0 } } = this; if (arms && arms.get() !== pump) arms.set(pump); }
+
+  attach({ root, face, skirtHanger, followPose, newTargets, humanArms, lightShader, head }) {
     const { avatar } = this, k = avatar.object.scale.y;
+    this.arms = humanArms?.(root) ?? null; // before the scale below
     this.face = face; this.follow = new Follower(root, k, { followPose, newTargets });
-    this.person = root;
     let skeleton; root.traverse((o) => { skeleton ??= o.skeleton; });
     this.skirt = skirtHanger?.(root, skeleton) ?? null; // before the follower moves a bone
+    this.person = root; this.flex();
     root.name = 'person'; root.scale.setScalar(1 / k); // Foundry builds to the height; the figure's own scale is in it already
     if (head) behead(root, this.follow.at.head);
     root.traverse((o) => {
       if (!o.isMesh) return;
       o.raycast = () => {}; // hits are read from the local mesh
       o.castShadow = o.receiveShadow = false; o.userData.noDetail = true;
+      if (avatar.closeUp) markSelf(o);
       if (o.isSkinnedMesh) o.boundingSphere = new T.Sphere(new T.Vector3(0, .95 * k, 0), 1.3 * k);
       light(o.material, avatar, lightShader);
       if (avatar.lodCentre) patchDitherLod(o.material, { far: false, range: avatar.lodRange, centre: avatar.lodCentre });
@@ -191,7 +200,7 @@ export class AvatarHuman {
     if (!person) return;
     const u = avatar.material.userData.u, on = this.worn;
     if (person.visible !== on) person.visible = on;
-    if (!on) { if (this.masked) { this.masked = false; avatar.mask.position.set(0, 0, 0); avatar.mask.scale.setScalar(1); avatar.bones.head.add(avatar.mask); } return; }
+    if (!on) { this.unmask(); return; }
     const [l, r2] = [0, 5].map((from) => this.fingers(u.uFing.value, from));
     this.follow.pose(avatar.bones, [l, r2], avatar.handFree ?? (avatar.handsOn ? [0, 0] : [1, 1]));
     if (avatar.mask?.visible) this.wearMask(avatar.mask);
@@ -200,17 +209,14 @@ export class AvatarHuman {
     this.express(u);
   }
 
-  /** Have the legs moved under the skirt? Laying it costs some ms, so others' skirts follow at most `SKIRT` times a second. */
+  /** Have the legs moved under the skirt? Laying it costs some ms, so others' skirts, and our own seen from above, follow at most `SKIRT` times a second. */
   stirred() {
     const B = this.follow.bones, legs = [B.leftUpperLeg, B.rightUpperLeg, B.leftLowerLeg, B.rightLowerLeg], was = this.legs ??= legs.map(() => new T.Quaternion(0, 0, 0, 0)), now = performance.now();
-    if (!this.avatar.closeUp && now - (this.laid ?? -1e4) < 1000 / SKIRT) return false;
+    if ((!this.avatar.closeUp || this.above) && now - (this.laid ?? -1e4) < 1000 / SKIRT) return false;
     if (legs.every((l, i) => Math.abs(l.quaternion.dot(was[i])) > .99999)) return false; // half a degree
     legs.forEach((l, i) => was[i].copy(l.quaternion)); this.laid = now;
     return true;
   }
-
-  /** The suit, or a pumped arm, comes or goes: the local figure takes over, or hands back. */
-  switched() { showPortrait(this.avatar); this.sync(); }
 
   fingers(from, start) {
     const out = (this.curl ??= [new Float32Array(10), new Float32Array(10)])[start ? 1 : 0];
@@ -244,9 +250,26 @@ export class AvatarHuman {
     mask.position.set(0, eyes.y - this.follow.at.head.y - .1 * k, eyes.z - this.follow.at.head.z - .062 * k); mask.scale.setScalar(k);
     head.add(mask);
   }
+  unmask() {
+    if (!this.masked) return;
+    const { mask, bones } = this.avatar; this.masked = false;
+    mask.position.set(0, 0, 0); mask.scale.setScalar(1); bones.head.add(mask);
+  }
+
+  /** The bones have moved after the renderer took them (src/ghosts.js afterMirror). */
+  uploadBones() { const seen = new Set(); this.person?.traverse((o) => { if (o.skeleton && !seen.has(o.skeleton)) { seen.add(o.skeleton); o.skeleton.update(); } }); }
 
   dispose() { if (this.person) { this.head?.root.removeFromParent(); // (its meshes are shared)
     this.person.removeFromParent(); free(this.person); } }
+}
+
+/** How much of each point belongs to the head, the arms and the trunk: the person's own eyes see neither (src/avatarselfview.js SELF_CLIP). */
+function markSelf({ name, geometry, skeleton, userData }) {
+  const { skinIndex, skinWeight } = geometry.attributes; if (!skinIndex) return;
+  const kinds = skeleton.bones.map(({ name }) => HEAD.test(name) ? 0 : ARM.test(name) ? 1 : TRUNK.test(name) ? 2 : -1), out = new Float32Array(3 * skinIndex.count);
+  for (let i = 0; i < skinIndex.count; i++) for (let k = 0; k < 4; k++) { const kind = kinds[skinIndex.getComponent(i, k)]; if (kind >= 0) out[3 * i + kind] += skinWeight.getComponent(i, k); }
+  for (let i = 0; i < out.length && !userData.ownBody && name !== 'Hair'; i += 3) userData.ownBody = out[i] <= .5 && out[i + 1] <= .5; // hair (long hair lies on the shoulders), eyes and glasses need no drawing at all
+  geometry.setAttribute('selfPart', new T.BufferAttribute(out, 3));
 }
 
 /** Takes the face and the skull off the person. Its neck goes on up inside Olof's own head. */

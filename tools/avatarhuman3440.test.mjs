@@ -110,13 +110,34 @@ for (const o of [{ height: 178 }, { height: 200, bodyBuild: 8 }, { height: 150, 
   });
 }
 
-test('the face follows, and the suit and a pumped arm bring the local figure back', () => {
+test('the face follows, and the suit brings the local figure back', () => {
   const { avatar, person, root } = dressed({});
   const u = avatar.material.userData.u;
   u.uBlink.value = 1; u.uMouth.value = .6; u.uGaze.value.set(.05, .05); person.sync();
   assert.deepEqual([person.face.get().blink, person.face.get().speech], [1, .6]);
   assert.ok(person.drawn());
-  u.uSelfView.value.x = 1; assert.ok(!person.drawn()); u.uSelfView.value.x = 0;
-  avatar.setPump(1); assert.ok(!person.drawn() && !root.visible); avatar.setPump(0); assert.ok(person.drawn() && root.visible);
+  u.uSelfView.value.x = 1; assert.ok(person.drawn()); // #3542: our own body too, once it is built
+  person.person = null; assert.ok(!person.drawn()); person.person = root; u.uSelfView.value.x = 0;
+  avatar.suit = true; person.sync(); assert.ok(!person.drawn() && !root.visible); avatar.suit = false; person.sync(); assert.ok(person.drawn() && root.visible);
   avatar.dispose(); assert.equal(root.parent, null);
+});
+
+test('trained arms grow on the same person, and go back exactly (#3542)', async () => {
+  for (const look of [plain(), plain({ height: 120 })]) {
+    const avatar = new Avatar(look), person = avatar.human = new AvatarHuman(avatar, humanRecipe(avatar.look));
+    avatar.setPump(.4); await person.ensure(); assert.equal(person.arms.get(), .4); // trained before it was built
+    const root = person.person, at = root.getObjectByName('Figure').geometry.attributes.position, grown = [...at.array];
+    avatar.setPump(1); assert.equal(person.person, root); assert.ok(person.drawn()); assert.notDeepEqual([...at.array], grown);
+    avatar.setPump(.4); assert.deepEqual([...at.array], grown); avatar.dispose();
+  }
+});
+
+test('our own eyes see neither the head nor the arms of the person (#3542)', () => {
+  const avatar = new Avatar(plain({ glasses: 1 }), undefined, { closeUp: true }), recipe = humanRecipe(avatar.look), person = avatar.human = new AvatarHuman(avatar, recipe);
+  const { root } = human({ ...recipe.options, skeleton: 'humanoid', expressions: 'live' });
+  person.attach({ root, face: humanFace(root), skirtHanger, followPose, newTargets, lightShader() {} });
+  const own = Object.fromEntries(root.children.filter((o) => o.isMesh).map((o) => [o.name, !!o.userData.ownBody]));
+  for (const name of ['Hair', 'Eyes', 'Lashes', 'Mouth', 'Bristles']) assert.equal(own[name], false, name);
+  for (const name of ['Skin', 'Shirt', 'Trousers', 'Shoes']) assert.equal(own[name], true, name);
+  avatar.dispose();
 });

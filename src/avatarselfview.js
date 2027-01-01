@@ -27,6 +27,15 @@ export function standRoot(p, yaw, crouch = 0, out = { x: 0, z: 0 }) {
   return out;
 }
 
+/** Shared by the local figure and Foundry's person (src/avatarhuman.js, #3542). `vSelfPart`: how much a point belongs to the head, the arms and the trunk.
+ * On a seat the eye is right above the lap, so the person's trunk, deeper than the local one, is left out there. */
+const NEAR = `// Only our body has this inner near plane: no shirt/shoulder surface through the eye.
+        // The scene, camera, held hands and the complete mirror body keep their existing near plane.
+        float selfNear = uSelfView.x > 1.5 ? uSelfView.x - 2.0 : 0.30; // #2145: standing passes 2 + its own, smaller near plane
+        if (uSelfView.x > 0.5 && vViewPosition.z < selfNear) discard;`;
+export const SELF_CLIP = `if ((uSelfView.x > 0.5 && vSelfPart.x > 0.5) || (uSelfView.y > 0.5 && vSelfPart.y > 0.5) || (abs(uSelfView.x - 1.0) < 0.5 && vSelfPart.z > 0.35)) discard;
+        ${NEAR}`;
+
 /** One program for all looks/views. Reuse skin labels: no new geometry, attributes or textures. */
 export function installSelfView(material) {
   const uniform = material.userData.u.uSelfView = { value: new Vector2() };
@@ -45,10 +54,7 @@ export function installSelfView(material) {
       .replace('#include <common>', '#include <common>\nuniform vec2 uSelfView; varying vec2 vSelfPart;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if ((uSelfView.x > 0.5 && vSelfPart.x > 0.5) || (uSelfView.y > 0.5 && vSelfPart.y > 0.00001)) discard;
-        // Only our body has this inner near plane: no shirt/shoulder surface through the eye.
-        // The scene, camera, held hands and the complete mirror body keep their existing near plane.
-        float selfNear = uSelfView.x > 1.5 ? uSelfView.x - 2.0 : 0.30; // #2145: standing passes 2 + its own, smaller near plane
-        if (uSelfView.x > 0.5 && vViewPosition.z < selfNear) discard;`);
+        ${NEAR}`);
   };
   material.customProgramCacheKey = function () { return key.call(this) + '-selfview2080'; };
 }

@@ -508,8 +508,15 @@ extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de
   och vilar platt på låret, och 0 för en hand som håller i något och därför stannar exakt där spelet satte den.
   Sätt `avatar.handsOn` för en pose som håller i något utan `hands`, som cykelstyret, gymmet och ratten. Räkna inte ut leder här:
   ändra i Foundry. `poseOlof` anropar `avatar.human.sync()` sist.
-- Den lokala figuren ligger kvar osynlig för träffar och ritas i förstapersonskroppen, Spindelmannendräkten, med pumpade armar och för
-  telefonen i handen (`AvatarHuman.worn` och `drawn`).
+- Den lokala figuren ligger kvar osynlig för träffar. Den ritas bara här (`AvatarHuman.worn` och `drawn`, #3542):
+  - Spindelmannendräkten: dräktens bild är ritad för den lokala kroppens form, och Foundry har ingen heltäckande dräkt med huva.
+  - Ungdomar över 185 cm: Foundrys `child` slutar där. Redigeraren släpper inte fram dem (ett barn blir högst 159 cm), så de finns bara i äldre koder.
+  - Vår egen kropp i sängen: personens lår är tjockare och kommer upp genom täcket (`inBed`).
+  - Telefonen i handen, och allt medan personen byggs i förstaperson eller om bygget misslyckas.
+- Vår egen kropp i förstaperson är samma person som i spegeln (#3542), så kläderna stämmer. `markSelf` märker varje punkt med hur mycket den hör till huvudet,
+  armarna och bålen. `SELF_CLIP` i `src/avatarselfview.js` klipper bort huvud och armar, och på en sits även bålen, som annars täcker knäna. Hår, ögon
+  och glasögon ritas inte alls (`userData.ownBody`).
+- Tränade armar (`setPump`) är Foundrys `humanArms` på den färdiga figuren, med ärmarna (#3542).
 - Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare får där mellannivån i ett nät (24 000 trianglar),
   och alla på telefon får låg detalj i ett nät (7 000).
 - Smink är bara för vuxna: fälten göms för barn (`data-adult-only`), och `child()` har inga sådana val.
@@ -522,7 +529,7 @@ extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de
 - Ljus, gatlampor, egenskugga, väta och avståndstoning läggs på Foundrys material av `light` och `patchDitherLod`.
 - `bash tools/build-people.sh` bygger `src/foundry-people.js` ur de låsta filerna. Kontrollera med `--check`.
 
-Prov: `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
+Prov: `tools/avatarhuman3542browser.cjs` (egen kropp, sittande och tränade armar, före och efter), `tools/avatarhuman3440.test.mjs` (val, luckor, händer, fötter, ansikte), `tools/avatarhuman3440browser.cjs` (poser och kostnad) och
 `tools/avatarhuman3440game.cjs` (medspelare, spegel, redigerare). De extra valen: `tools/avatarextras3470.test.mjs` och
 `tools/avatarextras3470browser.cjs` ([bilder](../verification/3470/README.md)). Bilder och mått: [verifiering](../verification/3440/figur.md).
 

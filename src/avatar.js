@@ -2033,7 +2033,7 @@ export class Avatar {
   /** #2033: the light the eyes stand in (avatarlight.js zone / env): the pupil follows it in updateEyes, the sun's glint dims indoors. */
   setEyeLight(zone, env) { (this.eyeLight ??= new EyeLight()).set(zone, env); }
 
-  setPump(value) { const next = pumpWire(value); if (next === this.pump) return; this.pump = next; this.material.userData.u.uPump.value = next; this.human?.switched(); }
+  setPump(value) { const next = pumpWire(value); if (next === this.pump) return; this.pump = next; this.material.userData.u.uPump.value = next; this.human?.flex(); }
 
   /** Talk (#1122): the mouth follows `text`'s letters for its length at MOUTH.rate, at most `secs` and MOUTH.maxSecs (then
    * faster), closed at the end. Local only (from a chat line that has already arrived, or a spoken line). */

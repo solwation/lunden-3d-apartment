@@ -1430,6 +1430,8 @@ occlusion, edge clearance and observer state; see [result images](../verificatio
 
 ## Cosmetic upper arms (#1837)
 
+Since #3542 players are drawn with Foundry's `humanArms` instead ([details](interactions.md#foundrys-gemensamma-figur-3440)); the below is the local figure's (`?figur=lokal`, the suit).
+
 `Avatar` shares immutable per-variant bind-pose geometry, including one `armPump` attribute. Shoulder skin and sleeve vertices receive a smooth radial X/Z bulge; the material's own `uPump` controls it before skinning with matching normal correction. Other bone regions stay unchanged. No bone scaling, shared-buffer edits, new draws or per-frame rebuild. New self/remote looks reapply their current pump. [Checks, before/after and remote comparison](../verification/1837/README.md).
 
 ## Restored northern bus-stop boards (#1843)
@@ -1796,6 +1798,8 @@ attribute, image map, light, pass, storage or wire field. First use can upload t
 existing bone texture if warm-up/mirrors have not done so. The skeleton updates while
 the body is drawn. [Scoped native views, costs and limits](../verification/2080/README.md).
 
+
+Since #3542 the body shown is Foundry's person, the same as in the mirror, once it is built ([details](interactions.md#foundrys-gemensamma-figur-3440)). The masks, the near planes and the root are unchanged.
 
 #### Standing, walking and crouching (#2145)
 
