@@ -73,6 +73,7 @@ The public instruction counterpart is tracked in
 | Queue poll | Every 300 seconds during active work and idle; also before every new selection |
 | Wait mechanism | Interactive Claude Code: a background timer (Bash `run_in_background` with `sleep`, at most 60 s per wait) or Monitor; a finishing worker or user message also wakes the conductor. A runtime that cannot wait (`claude -p`, one-shot cloud runs) runs a bounded pass and says that no poll or idle watch ran |
 | Delivery mode | Direct to `main`, no PRs or feature branches, without asking and also from cloud sessions ([decide and keep moving](#decide-and-keep-moving), [workspace and delivery](#workspace-and-delivery)) |
+| Unfinished work | Core default: pushed to `orkester/issue-<N>` with `.orchestra/shared/scripts/checkpoint.sh` after each step and before about 15 minutes of unpushed changes ([push unfinished work](shared/ORCHESTRA.md#push-unfinished-work)). A cloud session that may only push to its assigned branch uses that one (`--branch`) and names it in the claim. Delivery still goes straight to `main` in one commit; workflows run on `main` only, and [a workflow](../.github/workflows/delete-issue-branch.yml) deletes the branch when the issue closes |
 | Project review | Core default ([empty queue at start](shared/COORDINATION.md#review-the-project-on-an-empty-queue)): once per run, both repositories in scope, read-only, at most 5 findings; skipped for a scope naming specific issues |
 | Idle watch | 60 minutes after latest resolved implementation issue by this session in either repository, else from first idle entry (after any project review) |
 | Heartbeat | Swedish issue comment every 30 minutes, first at 25–30; done/current/remaining estimate |
@@ -525,7 +526,7 @@ in `_keep.txt`. Deletions are appended to `<root>/_prune-log.txt`. Dry run is th
 junctions are removed as links, never followed.
 
 Fetch/rebase before each issue and before publishing. Push directly to `main`, no PRs
-or feature branches, no force push. For unpublished subtree merges preserve ancestry
+or feature branches, no force push (an `orkester/issue-<N>` branch only saves unfinished work, see the table above). For unpublished subtree merges preserve ancestry
 with `git rebase --rebase-merges origin/main` (or reapply the import on the fresh base).
 Keep one complete delivery for a small coherent issue. Publish verified useful slices
 for larger work with `Refs #N`; use `Fixes #N` only after all evidence-before-close and
@@ -624,7 +625,15 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.21.0**, commit **4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647**. Imported with
+Shared release: **v0.22.1**, commit **c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26 --squash`
+in [original #3497](https://github.com/solwation/lunden-3d-apartment/issues/3497), and in the public repository in the same pass.
+The [reviewed v0.21.0..v0.22.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647...c3506dfdbcfaa5f2b9e1cf6868b2fac17e7f5b26)
+has agents push unfinished work to an issue branch that a successor can find (#130, #131), see the row
+*Unfinished work* in the table above, and lets `check-links.py` accept explicit `<a id>` anchors (#132). Priorities, timers and
+delivery to `main` are unchanged. The stable release and tag were checked on 2027-01-01.
+
+Previous shared release: **v0.21.0**, commit **4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647 --squash`
 in [original #3488](https://github.com/solwation/lunden-3d-apartment/issues/3488), paired with [public #392](https://github.com/solwation/kvarteret-lunden/issues/392).
 The [reviewed v0.20.0..v0.21.0 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/724a1b2ff180c867fdbc649f3d05b7fb0bb86299...4eb70c107b0412e9f60bfeb2afc99a5fc9d7c647)

@@ -140,6 +140,8 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   Ownership labels are separate from status and priority. Existing child/public-priority constraints
   above and below remain in force. Do not copy github-dashboard's own deployment-specific workflow.
 - **No branches, no PRs.** Commit and push directly to `main`, also from cloud sessions that were assigned a branch.
+  The only exception is unfinished work, saved on `orkester/issue-<N>` (or a cloud session's own branch) until it is delivered
+  ([unfinished work](.orchestra/project.md)).
 - **Work autonomously; push rather than stop with a question (user, 2026-12-31).** The user would rather have something
   the orchestra believes is good pushed, and get a bug, than have the run stop with a question and do nothing more.
   Push reviewed work with passing checks to `main` and say afterwards what was done; never end a message by asking
