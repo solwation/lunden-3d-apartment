@@ -10,6 +10,7 @@ actor gives the film each tick (SetFilm; an empty id while no approved film is s
 
 import unreal as u
 
+import menu_look
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from build_network import join
@@ -19,7 +20,7 @@ WIDGET = FOLDER + "/WBP_LundenCinema"
 ME = pp.class_path(WIDGET) + ":"
 UMG = "/Script/UMG."
 RESULTS = 8          # cloudflare/youtubesearch.js maxResults
-TREE_VERSION = "4"  # 3: the title is a live text (#3016: SetTitle for the home TVs' screen names); 4: BrowserButton (#3222)
+TREE_VERSION = "5"  # #3005: use the menu input style for QueryBox, including when focused
 TREE_TAG = "Lunden.CinemaTree"
 WHITE = u.LinearColor(1, 1, 1, 1)
 METHODS = ("Begin", "End", "Ask", "Submit", "Suggest", "Pick", "SetStatus", "SetTitle", "ShowSlot", "ShowResults", "SetControls",
@@ -48,7 +49,7 @@ def tree(bp, suggestions):
     def pad(widget, left=0, top=0, right=0, bottom=0):
         widget.get_editor_property("slot").set_padding(u.Margin(left, top, right, bottom))
 
-    def text(key, parent, words, size, bold=False, live=False, wrap=False):
+    def text(key, parent, words, size, bold=False, live=False, wrap=False, ellipsis=False):
         if live:
             holder = add(u.InvalidationBox, key, parent)
             holder.set_editor_property("can_cache", False)
@@ -62,6 +63,9 @@ def tree(bp, suggestions):
         block.set_editor_property("color_and_opacity", u.SlateColor(specified_color=WHITE))
         if wrap:
             block.set_editor_property("auto_wrap_text", True)
+        if ellipsis:
+            block.set_editor_property("text_overflow_policy", u.TextOverflowPolicy.ELLIPSIS)
+            block.set_editor_property("clipping", u.WidgetClipping.CLIP_TO_BOUNDS)
         return holder if live else block
 
     def button(key, parent, words):
@@ -94,6 +98,9 @@ def tree(bp, suggestions):
     pad(text("Label", "Body", "Vad vill du se?", 15), top=10, bottom=4)
     add(u.HorizontalBox, "SearchRow", "Body")
     query = add(u.EditableTextBox, "QueryBox", "SearchRow")
+    font = query.get_editor_property("widget_style").get_editor_property("text_style").get_editor_property("font")
+    font.set_editor_property("size", 15)
+    menu_look.typing_look(query, font, (10, 6, 10, 6))
     query.set_editor_property("hint_text", u.Text("Sök efter film eller kanal"))
     query.get_editor_property("slot").set_size(u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL))
     pad(button("SearchButton", "SearchRow", "Sök"), left=8)
@@ -114,7 +121,12 @@ def tree(bp, suggestions):
         frame = add(u.SizeBox, f"Result{i}Frame", f"Result{i}Column")
         frame.set_height_override(110)                                  # 16:9 of the card's width
         add(u.Image, f"Result{i}Picture", f"Result{i}Frame")
-        pad(text(f"Result{i}Caption", f"Result{i}Column", "", 12, live=True, wrap=True), top=4)
+        # #3005: use just the space below the thumbnail. A long result in
+        # #2677 continued into the next row and over the dialog status.
+        caption = text(f"Result{i}Caption", f"Result{i}Column", "", 12, live=True, wrap=True, ellipsis=True)
+        pad(caption, top=4)
+        caption.get_editor_property("slot").set_size(u.SlateChildSize(value=1.0, size_rule=u.SlateSizeRule.FILL))
+        caption.set_editor_property("clipping", u.WidgetClipping.CLIP_TO_BOUNDS)
     pad(text("Status", "Body", "Välj en YouTube-film som får bäddas in.", 15, live=True, wrap=True), top=10)
     pad(add(u.HorizontalBox, "Controls", "Body"), top=8)
     for key, words, _ in CONTROLS:

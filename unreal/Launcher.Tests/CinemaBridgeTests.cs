@@ -157,9 +157,23 @@ public sealed class CinemaBridgeTests
     public void ParsesTheWebsVideoIds(string value, string? id) => Assert.Equal(id, CinemaBridge.VideoId(value));
 
     [Theory]
+    // #3005: src/cinemaposters.js wrap, Chromium canvas at 24 px bold, 88% of a 256 px cell.
+    [InlineData("Hexe: Den magiska världen", "Hexe: Den magiska\nvärlden")]
     [InlineData("Club Kid", "Club Kid")]
-    [InlineData("Hexe: Den magiska världen", "Hexe: Den\nmagiska världen")]
-    [InlineData("Ett mycket långt filmnamn som aldrig tar slut i bion", "Ett mycket långt\nfilmnamn som\naldrig tar slut…")]
+    [InlineData("Bluey: Filmen", "Bluey: Filmen")]
+    [InlineData("TONY", "TONY")]
+    [InlineData("Smurfar", "Smurfar")]
+    [InlineData("Minions & Monsters", "Minions &\nMonsters")]
+    [InlineData("Ett mycket långt filmnamn som aldrig tar slut i bion", "Ett mycket långt\nfilmnamn som\naldrig tar slut i bion")]
+    [InlineData("III III III III III III", "III III III III III III")]
+    [InlineData("WWWW WWWW WWWW", "WWWW WWWW\nWWWW")]
+    [InlineData("Vår äventyrsvärld är öppen", "Vår äventyrsvärld\när öppen")]
+    [InlineData("Mamma Mu och Kråkan", "Mamma Mu och\nKråkan")]
+    [InlineData("En väldigt lång trailer med smala ii och breda WW", "En väldigt lång\ntrailer med smala ii\noch breda WW")]
+    [InlineData("iiiiiiiiiiiiiiiiii iiii", "iiiiiiiiiiiiiiiiii iiii")]
+    [InlineData("ÅÄÖ åäö", "ÅÄÖ åäö")]
+    [InlineData("WWWWWWWWWWWWWWWWWWWW", "WWWWWWWW…")]
+    [InlineData("WWWWWWWW WWWWWWWW WWWWWWWW WWWWWWWW", "WWWWWWWW\nWWWWWWWW\nWWWWWWWW…")]
     public void WrapsPosterTitles(string title, string lines) => Assert.Equal(lines, CinemaBridge.Wrap(title));
 
     [Fact]

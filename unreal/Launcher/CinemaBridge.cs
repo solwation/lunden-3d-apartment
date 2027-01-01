@@ -233,23 +233,71 @@ internal sealed partial class CinemaBridge : IAsyncDisposable
     static bool Expected(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested &&
         ex is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException or IOException;
 
-    /// <summary>The poster's title in at most three lines of about `width` characters, the last one ellipsed (src/cinemaposters.js wrap
-    /// measures the canvas text at 88 % of the poster's width; Unreal's world text cannot wrap, so the launcher breaks it).</summary>
-    internal static string Wrap(string title, int width = 16, int max = 3)
+    // #3005: Chromium canvas advances at bold 24px sans-serif, in 1/2048 em.
+    // These are the poster's Latin characters, measured individually with
+    // round(ctx.measureText(c).width * 2048 / 24). TextRender uses its own
+    // sign font, so this approximates the browser without needing a UI or a
+    // font installation in the launcher. Reserve one em for unknown glyphs.
+    static int TitleWidth(string text)
     {
+        int width = 0;
+        foreach (Rune c in text.EnumerateRunes())
+            width += c.Value switch
+            {
+                > char.MaxValue => 2048,
+                '\u00ad' => 0,
+                '\'' => 487,
+                _ when " ,./I\\ijl\u00a0ÌÍÎÏìíîï’".Contains((char)c.Value) => 569,
+                _ when "|¦".Contains((char)c.Value) => 573,
+                _ when "!()-:;[]`ft¡¨²³´·¸¹".Contains((char)c.Value) => 682,
+                'º' => 748,
+                'ª' => 758,
+                _ when "*r{}".Contains((char)c.Value) => 797,
+                '°' => 819,
+                '"' => 971,
+                _ when "z“”".Contains((char)c.Value) => 1024,
+                _ when "±÷".Contains((char)c.Value) => 1124,
+                '¯' => 1131,
+                _ when "#$0123456789J_aceksvxy¢£¤¥§«¶»àáâãäåçèéêëýÿ–".Contains((char)c.Value) => 1139,
+                'µ' => 1180,
+                _ when "+<=>^~¬×".Contains((char)c.Value) => 1196,
+                _ when "?FLTZbdghnopqu¿ßðñòóôõöøùúûüþ".Contains((char)c.Value) => 1251,
+                _ when "EPSVXYÈÉÊËÝÞ".Contains((char)c.Value) => 1366,
+                _ when "&ABCDHKNRUÀÁÂÃÄÅÇÐÑÙÚÛÜ".Contains((char)c.Value) => 1479,
+                _ when "©®".Contains((char)c.Value) => 1509,
+                _ when "GOQwÒÓÔÕÖØ".Contains((char)c.Value) => 1593,
+                'M' => 1706,
+                _ when "¼½¾".Contains((char)c.Value) => 1708,
+                _ when "%mæ".Contains((char)c.Value) => 1821,
+                'W' => 1933,
+                '@' => 1997,
+                _ when Rune.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark => 0,
+                _ => 2048
+            };
+        return width;
+    }
+
+    /// <summary>src/cinemaposters.js wrap: bold 6.2% of a 256 × 384 cell, 88% wide, up to three lines.</summary>
+    internal static string Wrap(string title)
+    {
+        const double width = 256 * .88 * 2048 / 24;
+        const int max = 3;
         var lines = new List<string>();
         string line = "";
         foreach (string word in title.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             string next = line.Length == 0 ? word : line + " " + word;
-            if (next.Length <= width || line.Length == 0) line = next; else { lines.Add(line); line = word; }
+            if (line.Length == 0 || TitleWidth(next) <= width) line = next;
+            else { lines.Add(line); line = word; }
         }
         if (line.Length > 0) lines.Add(line);
         var shown = lines.Take(max).ToList();
-        if (shown.Count > 0 && (lines.Count > max || shown[^1].Length > width))
+        if (shown.Count > 0 && (lines.Count > max || TitleWidth(shown[^1]) > width))
         {
             string last = shown[^1];
-            if (last.Length > width - 1) last = last[..(width - 1)];
+            int[] starts = System.Globalization.StringInfo.ParseCombiningCharacters(last);
+            for (int i = starts.Length - 1; i > 0 && TitleWidth(last + "…") > width; i--)
+                last = last[..starts[i]];
             shown[^1] = last.TrimEnd() + "…";
         }
         return string.Join('\n', shown);

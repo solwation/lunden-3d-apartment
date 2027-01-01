@@ -35,6 +35,26 @@ def xyz(v):
     return [round(v.x, 1), round(v.y, 1), round(v.z, 1)]
 
 
+def query_contrast(query):
+    """#3005: measure the actual widget's linear colours, also while typing."""
+    def luminance(slate):
+        c = slate.get_editor_property("specified_color")
+        if c.a < .99:
+            raise RuntimeError("The cinema input must use opaque colours")
+        return .2126 * c.r + .7152 * c.g + .0722 * c.b
+
+    style = query.get_editor_property("widget_style")
+    background = luminance(style.get_editor_property("background_color"))
+    ratios = {}
+    for key in ("foreground_color", "focused_foreground_color", "read_only_foreground_color"):
+        ink = luminance(style.get_editor_property(key))
+        ratio = (background + .05) / (ink + .05)
+        if ratio < 4.5:
+            raise RuntimeError(f"Cinema input {key} has insufficient contrast ({ratio:.2f})")
+        ratios[key] = round(ratio, 2)
+    return ratios
+
+
 @u.AutomationScheduler.add_latent_command
 def cinema():
     measurements = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
@@ -279,7 +299,9 @@ def cinema():
 
         # 3. A typed search, then a picked result: the dialog closes and the screen shows that film
         d = dialog()
-        d.get_editor_property("QueryBox").set_text(u.Text("rymden dokumentär"))
+        query = d.get_editor_property("QueryBox")
+        result["queryContrast"] = query_contrast(query)
+        query.set_text(u.Text("rymden dokumentär"))
         before = results()
         click("SearchButton")
         yield from until(lambda: results() and results() != before, "the search results", 25)
