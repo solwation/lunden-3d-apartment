@@ -315,6 +315,7 @@ function blocked(segs, ax, az, bx, bz) {
 export class Lights {
   /** world: from buildWorld (roomMaps, doors, lamps); scene: where switches + fixtures go. */
   constructor(scene, world, { quality, lowMemory = false } = {}) {
+    this.lowMemory = lowMemory;
     this.rooms = new Map();
     this.switches = [];
     const room = (level, name) => {
@@ -495,15 +496,25 @@ export class Lights {
   /** Livia's turquoise shade (#3534): Foundry's `lampshade` on its cord. The copper inside and the bulb glow when it is lit. */
   drumShade(scene, R, p, y) {
     const drop = y - LEVELS[p.level].floor - p.bottom - p.h;
-    const { root, light } = lampshade({ diameter: p.d, height: p.h, drop, colour: p.colour, lining: p.lining, cord: p.cord, glow: 0, detail: 'low' });
+    const { root, light } = lampshade({ diameter: p.d, height: p.h, drop, colour: p.colour, lining: p.lining, cord: p.cord, glow: 0, detail: this.lowMemory ? 'low' : 'high' }); // low: the cuts are a picture
     root.position.set(p.x, y, p.z);
     root.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = false;
-      const lit = { Cloth: { emissive: o.material.color.getHex(), intensity: 0.28 }, // (a little comes through the cloth: still turquoise at night)
+      const cloth = o.material.color.getHex(), through = o.material.name === 'Cloth' && o.material.emissiveMap;
+      if (through) { // low detail: the picture of the light through the cuts also gets the lit cloth, still turquoise at night
+        const { data } = through.image, warm = new THREE.Color(p.glow), c = new THREE.Color(), own = new THREE.Color(cloth).multiplyScalar(0.28);
+        for (let i = 0; i < data.length; i += 4) {
+          const k = c.setRGB(data[i] / 255, 0, 0, THREE.SRGBColorSpace).r * 0.9;
+          const rgb = c.copy(warm).multiplyScalar(k).add(own).convertLinearToSRGB().toArray();
+          for (let j = 0; j < 3; j++) data[i + j] = Math.round(Math.min(1, rgb[j]) * 255);
+        }
+        through.needsUpdate = true;
+      }
+      const lit = { Cloth: through ? { emissive: 0xffffff, intensity: 1 } : { emissive: cloth, intensity: 0.28 }, // (a little comes through the cloth)
         Lining: { emissive: p.glow, intensity: 1 }, Bulb: { emissive: 0xffd2a0, intensity: 3 } }[o.material.name];
       if (!lit) return;
-      o.material.emissiveMap = null; // (shadeEmission brings the falloff)
+      o.material.userData.ownFalloff = !!o.material.emissiveMap; // Foundry's map holds how the light fades towards the rims
       if (o.material.name === 'Bulb') o.geometry.attributes.uv.array.fill(0.5);
       o.material.emissive.setHex(0);
       o.material.userData.lit = lit;

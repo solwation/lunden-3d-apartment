@@ -62,7 +62,7 @@ export function ankleHeight({ sole, heel, ball, toe }, pitch, flex) {
 }
 
 const foot = () => ({ x: 0, z: 0, yaw: 0, pitch: 0, flex: 0, lift: 0 })
-const hand = () => ({ at: v(), turn: q(), open: 0, grasp: null, radius: .035, taper: 0, gesture: null, round: null, elbow: v(0, -1, 0), rests: 0, lap: 0, along: v(0, -1, 0), facing: v(0, 0, -1), swing: 0, pinch: -1, thickness: .006 })
+const hand = () => ({ at: v(), wrist: null, turn: q(), open: 0, grasp: null, radius: .035, taper: 0, gesture: null, round: null, elbow: v(0, -1, 0), rests: 0, lap: 0, along: v(0, -1, 0), facing: v(0, 0, -1), swing: 0, pinch: -1, thickness: .006 })
 /** What livePose takes. Keep one for each person and change it every frame. RECIPES.md says what each number does. */
 export const newPose = () => ({
   risen: 0, bob: 0, eased: 0, afoot: 0, trunk: q(), head: q(), feet: { left: foot(), right: foot() }, hands: { left: hand(), right: hand() },
@@ -305,7 +305,16 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
   }
 
   /** The hand facing `hand` with its wrist at `at`, the elbow toward `toward`. The forearm takes half of the hand's twist. */
-  function layArm({ names: [upper, lower, end] }, at, hand, toward) {
+  function layArm({ names: [upper, lower, end], long }, at, hand, toward) {
+    if (!hand) {
+      // A wrist dragged right up to its shoulder still leaves room for the elbow.
+      const from = p.place(upper, start), least = .36 * long
+      way.subVectors(at, from)
+      if (way.lengthSq() < least * least) {
+        if (way.lengthSq() < 1e-10) way.set(0, 0, 1)
+        at.copy(from).addScaledVector(way.normalize(), least)
+      }
+    }
     p.reach(upper, lower, end, at, toward)
     const down = p.place(lower, next).sub(p.place(upper, start)).normalize(), bends = p.place(end, last).sub(p.place(lower, start)).normalize(), bent = smooth(4*way.copy(down).cross(bends).length())
     if (bent) {
@@ -314,6 +323,8 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
       p.turn(upper, jointTurn.setFromAxisAngle(down, bent*clamp(elbowTurn.share*Math.atan2(place.copy(own).cross(way).dot(down), own.dot(way)), -elbowTurn.most, elbowTurn.most)))
       p.aim(lower, p.place(end, start), reached)
     }
+    // No palm direction requested. Leave the wrist in its rest pose relative to the forearm.
+    if (!hand) return
     way.copy(p.place(end, last)).sub(p.place(lower, next)).normalize()
     // Its own rest is along the arm hanging down, whichever way that points now.
     rests.copy(p.facing(lower, jointTurn))
@@ -322,17 +333,37 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     p.face(end, hand)
   }
 
-  function poseHeld(a, target, grip) {
-    const { side, names: [upper, lower, end], long, along, out } = a, { open, elbow } = target
-    hold(grip, target, 0)
+  function followWrist({ side, names: [upper], long }) {
     // The collarbone comes along in a long reach, but not for an arm that hangs, however straight.
     const from = p.place(upper, start), root = p.place(side + 'Shoulder', next)
     way.copy(wrist).sub(from)
-    const off = way.length(), far = smooth((off/long - shoulder.from)/(1 - shoulder.from))*smooth(1 + way.y/off)*shoulder.most
+    const off = way.length(), far = smooth((off/long - shoulder.from)/(1 - shoulder.from))*smooth(1 + way.y/(off || 1))*shoulder.most
     if (far > 0) {
       turned.setFromUnitVectors(way.copy(from).sub(root).normalize(), arm.copy(wrist).sub(root).normalize())
       p.turn(side + 'Shoulder', third.copy(none).slerp(turned, Math.min(1, far/Math.max(2*Math.acos(Math.min(1, Math.abs(turned.w))), 1e-3))))
     }
+  }
+
+  function gestureOf(gestures, gesture) {
+    if (!Object.hasOwn(gestures, gesture)) throw RangeError('Expected gesture open, point or relaxed')
+    return gestures[gesture]
+  }
+
+  function poseWrist(a, { wrist: target, gesture }) {
+    if (!Number.isFinite(target.x) || !Number.isFinite(target.y) || !Number.isFinite(target.z)) throw RangeError('Expected a finite wrist position')
+    const turns = gesture == null ? a.hangs : gestureOf(a.gestures, gesture)
+    for (const [name, turn] of turns) joints.get(name).quaternion.copy(turn)
+    wrist.copy(target)
+    followWrist(a)
+    pole.set(.7*a.out, -.6, -1)
+    layArm(a, wrist, null, pole)
+    clearArm(a, null)
+  }
+
+  function poseHeld(a, target, grip) {
+    const { side, names: [upper, lower, end], long, along, out } = a, { open, elbow } = target
+    hold(grip, target, 0)
+    followWrist(a)
     // Never quite straight or folded toward nothing: a hanging arm's elbow is behind it and out.
     pole.copy(elbow).normalize().add(arm.set(.12*out, -.1, -.12))
     // A glass is round, so the hand takes it from where the forearm comes. Not a handle, and not a hand laid down.
@@ -353,10 +384,7 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
   const pinches = {}, meet = v()
   /** A free hand: beside them, or flat on or reaching for something, or on their own thigh, or with something small between its fingertips. */
   function poseFree({ side, names, out, hangs, flat, face, turned: toHand, hung, gestures }, { rests: amount, lap, at, along, facing, swing, gesture, pinch, thickness }) {
-    if (gesture != null) {
-      if (!Object.hasOwn(gestures, gesture)) throw RangeError('Expected gesture open, point or relaxed')
-      hangs = flat = gestures[gesture]
-    }
+    if (gesture != null) hangs = flat = gestureOf(gestures, gesture)
     // Plumb, however they lean.
     p.face(names[0], turned.setFromAxisAngle(X, .05 - swing).multiply(wanted.setFromAxisAngle(Z, out*hanging.out)))
     p.turn(names[1], turned.setFromAxisAngle(X, -hanging.elbow - .6*Math.max(0, swing)))
@@ -426,10 +454,12 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
       }
       const inside = body.wayOut(side, shift, seated)
       if (!blocked && !inside) break
-      if (inside) wrist.add(shift)
+      // Leave a little room for the fingers to turn with the forearm as the wrist moves.
+      if (inside) wrist.addScaledVector(shift, grip ? 1 : 1 + .005*size / shift.length())
       if (i > 3 && inside) wrist.x += out*shift.length()*.5
-      layArm(arms[side], wrist, palm, pole)
+      layArm(arms[side], wrist, grip ? palm : null, pole)
     }
+    if (!grip) return
     hand.getWorldPosition(actual.at)
     hand.getWorldQuaternion(actual.turn)
     actual.at.add(place.copy(grip.gripAt).applyQuaternion(actual.turn))
@@ -460,6 +490,10 @@ export function livePose(root, { sits = null, seat = null, round = true, height 
     poseLegs(motion)
     for (const side of sides) {
       const a = arms[side], target = motion.hands[side], grip = gripOf(a, target)
+      if (!grip && target.wrist != null) {
+        poseWrist(a, target)
+        continue
+      }
       const reach = grip ? smooth(2*(target.grasp ?? 1)) : 0
       if (reach < 1) {
         poseFree(a, target)

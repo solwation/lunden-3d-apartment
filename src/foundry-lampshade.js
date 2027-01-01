@@ -2,7 +2,103 @@
 
 // src/realism-foundry-3d/lampshade.js
 import * as T2 from "three";
-import { mergeGeometries as mergeGeometries2 } from "three/addons/utils/BufferGeometryUtils.js";
+
+// src/realism-foundry-3d/finishes.ts
+import * as THREE from "three";
+function noise(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = Math.imul(s, 1664525) + 1013904223 >>> 0;
+    return s / 4294967296;
+  };
+}
+var byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+function mapOf(data, size, color) {
+  const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.anisotropy = 4;
+  if (color) map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
+}
+function texture(size, pixel, color) {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const [r, g, b] = pixel(x, y);
+      const i = (y * size + x) * 4;
+      data[i] = byte(r);
+      data[i + 1] = byte(g);
+      data[i + 2] = byte(b);
+      data[i + 3] = 255;
+    }
+  }
+  return mapOf(data, size, color);
+}
+function textile(mesh, weave, scale = 1) {
+  const { material, geometry } = mesh;
+  const m = material instanceof THREE.MeshPhysicalMaterial ? material : new THREE.MeshPhysicalMaterial();
+  if (m !== material) {
+    const defines = m.defines;
+    THREE.MeshStandardMaterial.prototype.copy.call(m, material);
+    m.defines = defines;
+    m.sheen = weave === "silk" ? 0.6 : weave === "pile" ? 0.52 : 0.25;
+    m.sheenColor.set(16770775);
+    if (weave === "pile" && m.map) m.sheenColor.lerp(m.color, 0.8);
+    m.sheenRoughness = weave === "silk" ? 0.32 : weave === "pile" ? 0.45 : 0.65;
+    mesh.material = m;
+  }
+  const channel = m.map || m.emissiveMap ? 1 : 0;
+  const { position } = geometry.attributes;
+  const uv = new THREE.BufferAttribute(new Float32Array(position.count * 2), 2);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    uv.setXY(i, (x + 0.42 * z) * scale / 0.012, (y - 0.88 * z) * scale / 0.012);
+  }
+  geometry.setAttribute(channel ? "uv1" : "uv", uv);
+  textileTangents(geometry, channel);
+  if (m.normalMap) return;
+  const size = 48, random = noise(707), height = new Float32Array(size * size);
+  const at = (x, y) => height[(y + size) % size * size + (x + size) % size];
+  const wave = (cycles) => Math.cos(2 * Math.PI * cycles);
+  for (let i = 0; i < height.length; i++) {
+    const u = i % size / size, v = Math.floor(i / size) / size;
+    const fuzz = random() - 0.5;
+    height[i] = weave === "pile" ? fuzz : weave === "twill" ? 0.55 * wave(9 * u - 6 * v) + 0.18 * wave(16 * v) + 0.22 * fuzz : weave === "knit" ? 0.45 * wave(8 * u) + 0.32 * wave(10 * v + 0.28 * wave(8 * u)) + 0.25 * fuzz : 0.38 * (wave(12 * u) + wave(12 * v)) + 0.22 * wave(6 * u) * wave(6 * v) + 0.18 * fuzz;
+  }
+  const relief = weave === "silk" ? 0.11 : 0.26;
+  const n = new THREE.Vector3();
+  m.normalMap = texture(size, (x, y) => {
+    n.set(relief * (at(x - 1, y) - at(x + 1, y)), relief * (at(x, y - 1) - at(x, y + 1)), 1).normalize();
+    return [0.5 + 0.5 * n.x, 0.5 + 0.5 * n.y, 0.5 + 0.5 * n.z];
+  }, false);
+  m.normalMap.channel = channel;
+  if (!m.roughnessMap) {
+    const rough = weave === "silk" ? 0.48 : m.roughness;
+    m.metalnessMap = m.roughnessMap = texture(size, (x, y) => [0, rough - 0.14 * at(x, y), 1], false);
+    m.roughnessMap.channel = channel;
+    m.roughness = 1;
+  }
+}
+function textileTangents(geometry, channel) {
+  const { uv, uv1 } = geometry.attributes;
+  if (channel) geometry.setAttribute("uv", uv1);
+  geometry.computeTangents();
+  if (channel) geometry.setAttribute("uv", uv);
+  const { tangent, normal } = geometry.attributes;
+  const t = new THREE.Vector3();
+  for (let i = 0; i < tangent.count; i++) {
+    if (t.fromBufferAttribute(tangent, i).lengthSq() > 0.99) continue;
+    const n = new THREE.Vector3().fromBufferAttribute(normal, i).normalize();
+    t.set(0, 1, 0);
+    if (Math.abs(n.y) > 0.9) t.set(1, 0, 0);
+    if (n.lengthSq()) t.cross(n).normalize();
+    tangent.setXYZW(i, t.x, t.y, t.z, 1);
+  }
+}
 
 // src/realism-foundry-3d/loft-parts.js
 import * as T from "three";
@@ -80,61 +176,124 @@ var linings = { copper: [12610101, 0.36, 0.85, 16747068], brass: [13080111, 0.36
 var cords = { white: 15658214, black: 1447447 };
 var { PI } = Math;
 var cuts = [
-  [0.55, [-11, 17], [-19.5, 13.5], [-20, 0], [-19, -6], [-13, -11.5]],
-  [0.6, [-2, 13.5], [8, 8], [8.5, 0], [8, -5], [-2, -11]],
-  [1.15, [-2.5, 20], [0, 15], [14.5, 7], [15, 0], [14, -7], [1, -14.5], [-1.5, -18]],
-  [1.5, [4, 19], [6.5, 14.5], [20, 7], [20.5, -3], [19, -13.5], [8, -17], [5, -20]]
+  [[-8.3, 17.6, 0.35], [-15.2, 12.6, 0.8], [-16.5, 10, 0.95]],
+  [[-2.4, 16.9, 0.35], [4.3, 11.9, 0.8], [5.5, 9.4, 0.95]],
+  [[-1.2, 24.4, 0.3], [0.2, 19.6, 0.9], [2.6, 17.2, 1.1], [9.4, 11.8, 1.2], [10.7, 9, 1.3]],
+  [[3.9, 24.4, 0.3], [5.3, 19.6, 0.9], [7.7, 17.2, 1.1], [14.5, 11.8, 1.2], [15.8, 9, 1.3]]
 ];
-function outline([half, ...points], scale, steps) {
-  const line = new T2.CatmullRomCurve3(points.map(([x, y]) => new T2.Vector3(x, y)), false, "catmullrom", 0.35);
-  const left = [], right = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps, p = line.getPoint(t), d = line.getTangent(t);
-    const w = half * (0.3 + 0.7 * Math.sin(PI * (0.08 + 0.84 * t)) ** 0.6);
-    left.push(new T2.Vector2(p.x - d.y * w, p.y + d.x * w).multiplyScalar(scale));
-    right.push(new T2.Vector2(p.x + d.y * w, p.y - d.x * w).multiplyScalar(scale));
-  }
-  return new T2.Path([...left, ...right.reverse()]);
+var pitch = { around: 0.055, up: 0.0596 };
+var hem = 0.016;
+var card = 6e-4;
+function outlines(scale) {
+  return cuts.map((half) => {
+    const line = [...half, ...half.map(([x, y, w]) => [x, -y, w]).reverse()], sides = [[], []];
+    line.forEach(([x, y, w], i) => {
+      const from = line[Math.max(0, i - 1)], to = line[Math.min(line.length - 1, i + 1)];
+      const way = new T2.Vector2(to[0] - from[0], to[1] - from[1]).setLength(w);
+      for (const [k, side] of [1, -1].entries()) sides[k].push(new T2.Vector2(x - side * way.y, y + side * way.x).multiplyScalar(scale));
+    });
+    const path = [...sides[0], ...sides[1].reverse()];
+    return T2.ShapeUtils.isClockWise(path) ? path : path.reverse();
+  });
 }
-function wall(radius, height, low) {
-  const hem = 0.022, around = Math.max(12, Math.round(2 * PI * radius / 0.0628)), rows = Math.max(3, Math.round((height - 2 * hem) / 0.0572));
-  const w = 2 * PI * radius / around, h = (height - 2 * hem) / rows, sides = low ? 3 : 6, flat = [];
-  const edge = Array.from({ length: sides + 1 }, (_, i) => new T2.Vector2(-w / 2 + i * w / sides, -h / 2));
-  const tile = new T2.Shape([...edge, ...edge.map((p) => p.clone().negate())]);
-  tile.holes = cuts.map((cut) => outline(cut, Math.min(w / 0.0628, h / 0.0572) / 1e3, low ? 7 : 16));
-  const motif = new T2.ShapeGeometry(tile, 1), band = new T2.PlaneGeometry(w, hem, sides, 1);
-  for (let i = 0; i < around; i++) {
-    const x = (i + 0.5) * w;
-    for (let j = 0; j < rows; j++) flat.push(motif.clone().translate(x, hem + (j + 0.5) * h, 0));
-    for (const y of [hem / 2, height - hem / 2]) flat.push(band.clone().translate(x, y, 0));
-  }
-  const g = mergeGeometries2(flat), { position, normal, uv } = g.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const a = position.getX(i) / radius, y = position.getY(i);
-    position.setXYZ(i, radius * Math.sin(a), y - height, radius * Math.cos(a));
-    normal.setXYZ(i, Math.sin(a), 0, Math.cos(a));
-    uv.setXY(i, a / (2 * PI), y / height);
-  }
+function layout(diameter, height, taper) {
+  const foot = diameter / 2 - card, lean = foot * (1 - taper) / height, middle = foot - lean * height / 2;
+  const around = Math.max(12, 2 * Math.round(PI * middle / pitch.around)), rows = Math.max(3, Math.round((height - 2 * hem) / pitch.up));
+  const w = 2 * PI * middle / around, h = (height - 2 * hem) / rows;
+  return { height, lean, around, rows, w, h, scale: Math.min(w / pitch.around, h / pitch.up) / 1e3, radius: (y) => foot - lean * (y + height) };
+}
+function wall({ height, lean, around, rows, w, h, scale, radius }, sides, cut) {
+  const position = [], normal = [], uv = [], index = [], all = sides * around;
+  const put = (turn, y, lift = 0) => {
+    const a = 2 * PI * turn, r = radius(y) + lift, l = Math.hypot(1, lean);
+    position.push(r * Math.sin(a), y, r * Math.cos(a));
+    normal.push(Math.sin(a) / l, lean / l, Math.cos(a) / l);
+    uv.push(turn, 1 + y / height);
+    return position.length / 3 - 1;
+  };
+  const band = (...rings) => rings.slice(1).forEach((to, k) => {
+    const [a, b] = [rings[k], to].map(([y, lift]) => Array.from({ length: all + 1 }, (_, i) => put(i / all, y, lift)));
+    for (let i = 0; i < all; i++) index.push(a[i], a[i + 1], b[i], a[i + 1], b[i + 1], b[i]);
+  });
+  band([-height, card], [hem - 1e-3 - height, card], [hem - height, 0]);
+  if (cut) {
+    const edge = Array.from({ length: sides + 1 }, (_, i) => (i / sides - 0.5) * w);
+    const tile = [...edge.map((x) => new T2.Vector2(x, -h / 2)), ...edge.toReversed().map((x) => new T2.Vector2(x, h / 2))];
+    const holes = outlines(scale), points = [tile, ...holes].flat(), faces = T2.ShapeUtils.triangulateShape(tile, holes);
+    for (let row = 0; row < rows; row++) for (let i = 0; i < around; i++) {
+      const first = position.length / 3;
+      for (const { x, y } of points) put((i + 0.5 + x / w) / around, hem - height + (row + 0.5) * h + y);
+      for (const face of faces) index.push(...face.map((k) => first + k));
+    }
+  } else band([hem - height, 0], [-hem, 0]);
+  band([-hem, 0], [1e-3 - hem, card], [0, card]);
+  const g = new T2.BufferGeometry().setIndex(index);
+  for (const [name, list, size] of [["position", position, 3], ["normal", normal, 3], ["uv", uv, 2]]) g.setAttribute(name, new T2.Float32BufferAttribute(list, size));
   return g;
 }
-function inside(g, gap, radius) {
-  const lining = g.clone(), { position, normal, uv } = lining.attributes, index = lining.index.array;
+function inside(g, { radius }) {
+  const lining = g.clone(), { position, normal } = lining.attributes, index = lining.index.array;
+  const along = new Float32Array(4 * position.count);
   for (let i = 0; i < position.count; i++) {
-    position.setXYZ(i, position.getX(i) * (1 - gap / radius), position.getY(i), position.getZ(i) * (1 - gap / radius));
-    normal.setXYZ(i, -normal.getX(i), 0, -normal.getZ(i));
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)], r = Math.hypot(x, z), to = (radius(y) - card) / r;
+    position.setXYZ(i, x * to, y, z * to);
+    normal.setXYZ(i, -normal.getX(i), -normal.getY(i), -normal.getZ(i));
+    along.set([z / r, 0, -x / r, -1], 4 * i);
   }
+  lining.setAttribute("tangent", new T2.BufferAttribute(along, 4));
   for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]];
-  uv.needsUpdate = true;
   return lining;
 }
-function falloff() {
-  const map = pixels(1, 32, (x, y) => Array(3).fill(255 * (0.3 + 0.7 * Math.exp(-9 * (y - 0.5) ** 2))));
-  map.name = "Falloff";
+var waves = (u, v) => {
+  const a = 2 * PI * u;
+  return 0.5 * Math.sin(5 * a + 2.2 * Math.sin(2 * a + 5 * v)) + 0.3 * Math.sin(11 * a - 7 * v + 1.6 * Math.sin(3 * a)) + 0.2 * Math.sin(23 * a + 3 * Math.sin(9 * v + 4 * a));
+};
+function bumps() {
+  const map = pixels(256, 64, (u, v) => {
+    const slope = (du, dv) => waves(u + du, v + dv) - waves(u - du, v - dv);
+    return new T2.Vector3(-0.22 * slope(1 / 256, 0), -0.11 * slope(0, 1 / 64), 1).normalize().toArray().map((n) => Math.round(127.5 + 127.5 * n));
+  });
+  map.colorSpace = T2.NoColorSpace;
+  map.wrapS = T2.RepeatWrapping;
   return map;
+}
+var reach = ({ height, radius }, middle) => (v) => (1 + (((v - 1) * height - middle) / radius(middle)) ** 2) ** -1.5;
+var grey = (linear) => Array(3).fill(255 * new T2.Color().setRGB(linear, 0, 0).convertLinearToSRGB().r);
+function glowMap(reached) {
+  const map = pixels(256, 64, (u, v) => {
+    const n = waves(u, v);
+    return grey(reached(v) * Math.min(1, 0.62 + 0.5 * Math.max(0, n) ** 2 + 0.1 * n));
+  });
+  map.name = "Glow";
+  map.wrapS = T2.RepeatWrapping;
+  return map;
+}
+function pictures({ height, around, rows, w, h, scale }, reached) {
+  const size = 64, paths = outlines(scale), open = new Float32Array(size * size), end = hem / height;
+  const within = (path, x, y) => path.reduce((odd, b, j) => {
+    const a = path.at(j - 1);
+    return a.y > y !== b.y > y && x < a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y) ? !odd : odd;
+  }, false);
+  for (let i = 0; i < open.length; i++) for (let k = 0; k < 16; k++) {
+    const x = ((i % size + (k % 4 + 0.5) / 4) / size - 0.5) * w, y = ((Math.floor(i / size) + ((k >> 2) + 0.5) / 4) / size - 0.5) * h;
+    if (paths.some((path) => within(path, x, y))) open[i] += 1 / 16;
+  }
+  const at = (u, v) => {
+    const t = (v - end) / (1 - 2 * end);
+    return t <= 0 || t >= 1 ? 0 : open[Math.floor(t * rows % 1 * size) * size + Math.floor(u * size)];
+  };
+  const draw = (sample) => {
+    const map = pixels(size, Math.round(size * height / h), (u, v) => grey(sample(at(u, v), v)));
+    map.wrapS = T2.RepeatWrapping;
+    map.repeat.x = around;
+    return map;
+  };
+  return { holes: draw((o) => 1 - 0.88 * o), through: draw((o, v) => 0.8 * o * reached(v)), lit: draw((o, v) => (1 - 0.88 * o) * reached(v)) };
 }
 function lampshade({
   diameter = 0.44,
   height = 0.33,
+  taper = 0.9,
   drop = 0.5,
   colour = "teal",
   lining = "copper",
@@ -142,31 +301,44 @@ function lampshade({
   glow = 1,
   detail = "high"
 } = {}) {
-  if (![diameter, height, drop, glow].every(Number.isFinite) || diameter < 0.25 || diameter > 0.8 || height < 0.2 || height > 0.6 || drop < 0.1 || drop > 2 || glow < 0 || glow > 1) throw RangeError("Check lampshade size, drop and glow");
+  if (![diameter, height, taper, drop, glow].every(Number.isFinite) || diameter < 0.25 || diameter > 0.8 || height < 0.2 || height > 0.6 || taper < 0.6 || taper > 1 || drop < 0.1 || drop > 2 || glow < 0 || glow > 1) throw RangeError("Check lampshade size, taper, drop and glow");
   if (!Object.hasOwn(cloths, colour) || !Object.hasOwn(linings, lining) || !Object.hasOwn(cords, cord) || !["high", "low"].includes(detail))
     throw RangeError("Check lampshade colours and detail");
-  const low = detail === "low", round = low ? 16 : 32, R = diameter / 2;
+  const low = detail === "low", round = low ? 16 : 32, plan = layout(diameter, height, taper);
+  const middle = Math.min(-0.1, -height / 2), reached = reach(plan, middle);
   const [foil, rough, metal, warm] = linings[lining];
   const cloth = finish("Cloth", cloths[colour], 0.82);
-  const inner = finish("Lining", foil, rough, metal, { emissive: warm, emissiveIntensity: 0.9 * glow, emissiveMap: falloff() });
+  const inner = finish("Lining", foil, rough, metal, { emissive: warm, emissiveIntensity: 0.9 * glow });
   const wire = finish("Wire", 1513240, 0.45, 0.6), plastic = finish("Cord", cords[cord], 0.55);
   const bulb = finish("Bulb", 16052198, 0.35, 0, { emissive: 16763274, emissiveIntensity: 3 * glow });
   const root = new T2.Group(), shade = new T2.Group();
   root.name = "Lampshade";
   shade.name = "Shade";
   shade.position.y = -drop;
-  const outer = wall(R, height, low);
-  part(shade, "Cloth", outer, cloth);
-  part(shade, "Lining", inside(outer, 8e-4, R), inner);
-  const frame = batch(shade, low), hub = -0.03, hoop = (r, tube, y) => frame.add(wire, new T2.TorusGeometry(r, tube, low ? 4 : 8, round * 3).rotateX(PI / 2).translate(0, y, 0));
-  hoop(R - 26e-4, 15e-4, -15e-4);
-  hoop(R - 26e-4, 15e-4, 15e-4 - height);
+  const sides = low ? 2 : 4, outer = wall(plan, sides, !low);
+  const cover = part(shade, "Cloth", outer, cloth);
+  const foilWall = part(shade, "Lining", inside(outer, plan), inner);
+  if (low) {
+    const { holes, through, lit } = pictures(plan, reached);
+    cloth.map = inner.map = holes;
+    Object.assign(cloth, { emissive: new T2.Color(warm), emissiveIntensity: 0.9 * glow, emissiveMap: through });
+    inner.emissiveMap = lit;
+    foilWall.geometry.deleteAttribute("tangent");
+  } else {
+    inner.emissiveMap = glowMap(reached);
+    inner.normalMap = bumps();
+    textile(cover, "silk");
+    Object.assign(cover.material, { sheen: 0.12, specularIntensity: 0.6 });
+  }
+  const frame = batch(shade, low), hub = -0.03, hoop = (r, tube, y) => frame.add(wire, new T2.TorusGeometry(r, tube, low ? 3 : 5, sides * plan.around).rotateX(PI / 2).translate(0, y, 0));
+  hoop(plan.radius(0) - card - 15e-4, 15e-4, -15e-4);
+  hoop(plan.radius(-height) - card - 15e-4, 15e-4, 15e-4 - height);
   hoop(0.022, 25e-4, hub);
   for (let i = 0; i < 4; i++) {
     const a = PI / 4 + i * PI / 2, x = Math.sin(a), z = Math.cos(a);
-    frame.rod(wire, 12e-4, [0.022 * x, hub, 0.022 * z], [(R - 3e-3) * x, -2e-3, (R - 3e-3) * z]);
+    frame.rod(wire, 12e-4, [0.022 * x, hub, 0.022 * z], [(plan.radius(0) - 2e-3) * x, -2e-3, (plan.radius(0) - 2e-3) * z]);
   }
-  const middle = Math.min(-0.1, -height / 2), ball = 0.03;
+  const ball = 0.03;
   frame.add(plastic, new T2.CylinderGeometry(0.014, 0.0195, 0.03, round).translate(0, hub + 0.017, 0));
   frame.add(plastic, new T2.CylinderGeometry(0.0195, 0.0195, 0.034, round).translate(0, hub - 0.015, 0));
   frame.join();

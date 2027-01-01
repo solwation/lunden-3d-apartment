@@ -28,6 +28,7 @@ import { reseat, restTarget } from './rest.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { leafShape, ROUND } from './sillplants.js';
 import { addCushions, addFoldedThrow, addDrapedThrow } from './cushions.js';
+import { beddingFabric } from './foundry-bedding.js';
 import { TV_BENCH, CUSHIONS, DOUBLE_BED_LINEN, FURNITURE, LANDSKRONA as L, LEVELS, SKANSNAS, IDANAS, PILLOWS, BEDDING, PINGPING, MYDAL, BUNK_LINEN, OTTOMAN, SYMFONISK, SECRET, NYMANE_WALL, MALM_DECO, YUCCA, LANGLAMPA, VANITY, HEMNES_DAYBED, DAYBED_LINEN, KPOP_POSTERS, TILLY_CHEST, PHOTO_FRAME, COFFEE_TABLE, DANI } from './config.js';
 import { litMirrorMaterial, litEmissive, litReflect } from './mirror.js';
 import { addReflector } from './reflections.js';
@@ -1182,33 +1183,6 @@ function beadTexture() {
 }
 
 /** Tilly's bedspread (#280): charcoal checks, lilac lightning bolts and white sparkles; one tile = 0.6 m. */
-function spreadTexture(C) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const g = c.getContext('2d');
-  g.fillStyle = C.spread; g.fillRect(0, 0, 512, 512);
-  g.fillStyle = 'rgba(255,255,255,0.045)';
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) g.fillRect(i * 64, j * 64, 64, 64);
-  const bolt = (x, y, s, a) => {
-    g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s);
-    g.fillStyle = C.bolt;
-    g.beginPath(); g.moveTo(8, -40); g.lineTo(-14, 4); g.lineTo(0, 4); g.lineTo(-8, 40); g.lineTo(16, -6); g.lineTo(2, -6); g.closePath(); g.fill();
-    g.restore();
-  };
-  const sparkle = (x, y, r) => {
-    g.fillStyle = C.star;
-    g.beginPath();
-    for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, rr = k % 2 ? r * 0.25 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-    g.fill();
-  };
-  // drawn again one tile over on every side, so the print repeats without seams
-  for (const [x, y, s, a] of [[110, 120, 1.3, 0.35], [360, 230, 1.1, -0.3], [200, 400, 1.2, 0.15], [470, 470, 0.9, 0.5]])
-    for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) bolt(x + dx, y + dy, s, a);
-  for (const [x, y, r] of [[250, 90, 14], [60, 300, 11], [420, 60, 9], [320, 360, 12], [140, 220, 7], [470, 300, 8], [30, 470, 9], [300, 500, 7]])
-    for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) sparkle(x + dx, y + dy, r);
-  return repeatTex(c);
-}
-
 const HANGUL = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'WenQuanYi Zen Hei', sans-serif";
 
 /** A small canvas for a cushion face: 'holo' (a holographic lilac–aqua–pink sheen) or 'graphic' (white, a black
@@ -1259,7 +1233,8 @@ function daybedMats() {
   Object.assign(dayMats, {
     bead: new THREE.MeshStandardMaterial({ map: beadTexture(), roughness: 0.6 }),
     mattress: std({ color: C.mattress }),
-    spread: std({ map: spreadTexture(C), roughness: 0.9 }),
+    // Livia's duvet cover and pillowcase (#3539): Foundry's fabric
+    duvet: beddingFabric({ fabric: HD.fabric }), pillowcase: beddingFabric({ fabric: HD.fabric, piece: 'case' }),
     knob: new THREE.MeshStandardMaterial({ color: C.knob, roughness: 0.35, metalness: 0.6 }),
     black: std({ color: C.black }),
     holo: new THREE.MeshStandardMaterial({ map: cushionTexture('holo'), roughness: 0.3, metalness: 0.35 }),
@@ -1272,7 +1247,7 @@ function daybedMats() {
 
 /** IKEA HEMNES daybed with 3 drawers / 2 mattresses, white, 207 × 89 × 83 cm (#280, docs/hemnes-dagbadd-vit.jpg),
  * seat facing +z: beadboard back and ends in a flat frame with a top rail, an arched apron under the quilted top
- * mattress, the pull-out's mattress behind it, three drawers with round knobs; Tilly's charcoal and lilac bedding. */
+ * mattress, the pull-out's mattress behind it, three drawers with round knobs; Livia's faded lilac, pink and apricot bedding (#3539). */
 function daybed() {
   const g = new THREE.Group(), M = daybedMats();
   const [topCloth, lowerCloth, spreadCloth, blackCloth, holoCloth, graphicCloth, furCloth, pinkCloth] = DAYBED_LINEN.map(s => upholsterySurface(g, s.name, { id: s.id }));
@@ -1325,25 +1300,34 @@ function daybed() {
   for (let i = 0; i < n; i++) g.add(topCloth.part(rbox(cw + 0.02, m1 - m0, md, -(iw - 0.01) / 2 + cw * (i + 0.5), (m0 + m1) / 2, mz, topCloth.material(M.mattress), 0.03)));
   // #1578: the fitted bottom sheet over the top mattress (a thin slab with a short drop over the open front edge) and one
   // sleeping pillow at the head end, in front of the decorative cushions. The sheet reuses the top mattress's cloth
-  // surface and material, the pillow the faux-fur cushion's cream one, so both merge into existing batches (no extra draw
-  // call) and follow those cover choices (#991)
+  // surface and material; the pillow's lilac case (#3539) follows the faux-fur cushion's cover choice (#991)
   const [sheetT, sheetDrop] = HD.sheet, mw = iw - 0.012;
   g.add(topCloth.part(rbox(mw, sheetT, md - 0.008, 0, m1 + sheetT / 2 - 0.001, mz, topCloth.material(M.mattress), 0.002)));
   g.add(topCloth.part(rbox(mw, sheetDrop, 0.006, 0, m1 - sheetDrop / 2 + sheetT, mz + (md - 0.008) / 2 + 0.001, topCloth.material(M.mattress), 0.002)));
   const P = HD.pillow;
   // #3523: what lies towards one end swaps ends with the `head` choice, so it stays out of the merged piece
   const linen = [];
-  const sleepPillow = furCloth.part(new THREE.Mesh(pillow(P.w, P.d, P.h, { seed: 1578, under: 0.2, uv: 0.8 }), furCloth.material(M.fur)));
+  const sleepPillow = furCloth.part(new THREE.Mesh(pillow(P.w, P.d, P.h, { seed: 1578, under: 0.2, uv: 0.8 }), furCloth.material(M.pillowcase)));
   sleepPillow.position.set(P.x, m1 + sheetT, P.z);
   g.add(sleepPillow); linen.push(sleepPillow);
-  // the bedspread over the foot end (+x), quilted in channels, soft over the front edge and tucked in at the back
+  // the duvet over the foot end (+x), soft over the front edge and tucked in at the back, turned back once at its head end
   // (#309, `duvet` in bedding.js: its length runs along x, so it is turned a quarter round; its −x side = the front)
-  const sx0 = -0.48, sx1 = iw / 2 - 0.005, S = BEDDING.spread, st = S.th;
-  const sp = new THREE.Mesh(duvetShape(md, sx1 - sx0, S.th, { r: 0.03, dropL: S.drop, dropR: 0, quilt: S.quilt, uv: 0.6, bump: 0.003, crumple: 0, seed: 12 }), spreadCloth.material(M.spread));
-  spreadCloth.part(sp);
-  sp.geometry.rotateY(Math.PI / 2); // in the piece's own axes, as bedcare.js creases it
-  sp.position.set((sx0 + sx1) / 2, m1, mz);
-  g.add(sp); linen.push(sp); tagBedding(g, sp);
+  const sx0 = -0.48, sx1 = iw / 2 - 0.005, S = BEDDING.daybed, st = S.th, dyed = [];
+  const layDuvet = (w, len, th, dropL, r, x, y, z, [u0, u1], seed) => {
+    const m = new THREE.Mesh(duvetShape(w, len, th, { r, dropL, dropR: 0, uv: 0.6, bump: 0.008, crumple: 0.3, seed }), spreadCloth.material(M.duvet));
+    spreadCloth.part(m);
+    m.geometry.rotateY(Math.PI / 2); // in the piece's own axes, as bedcare.js creases it
+    m.position.set(x, y, z);
+    g.add(m); linen.push(m); tagBedding(g, m);
+    dyed.push((end) => { // the fade runs from the head end (u1) to the foot (u0), whichever end that is
+      const { position: p, uv } = m.geometry.attributes;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, u0 + (u1 - u0) * Math.min(Math.max(0.5 - end * p.getX(i) / len, 0), 1), Math.min(Math.max(p.getZ(i) / w + 0.5, 0), 1));
+      uv.needsUpdate = true;
+    });
+  };
+  layDuvet(md, sx1 - sx0, st, S.drop, 0.03, (sx0 + sx1) / 2, m1, mz, [0, 0.84], 12);
+  layDuvet(md + st, S.fold, st * 0.85, S.drop * 0.6, 0.03 + st, sx0 + S.fold / 2 + 0.01, m1 + st + 0.004, mz + st / 2, [0.88, 0.99], 29); // its lilac inside
+  for (const dye of dyed) dye(1);
   // cushions against the back: black, holographic lilac, a graphic one, a faux-fur one, a small muted pink one; real
   // cushion shapes (#309: `pillow` stood up, its face to the front, leaning back by `tilt`)
   const cushion = (w, h, d, x, y, z, mat, tilt, roll = 0, surface) => {
@@ -1355,16 +1339,16 @@ function daybed() {
     g.add(c); linen.push(c);
   };
   cushion(0.46, 0.46, 0.15, -0.66, m1 + 0.22, z0 + 0.16, M.black, -0.18, 0, blackCloth);
-  cushion(0.46, 0.46, 0.14, -0.2, m1 + 0.22, z0 + 0.17, M.holo, -0.2, 0.05, holoCloth);
+  cushion(0.46, 0.46, 0.14, -0.2, m1 + st + 0.22, z0 + 0.17, M.holo, -0.2, 0.05, holoCloth);
   cushion(0.42, 0.42, 0.13, 0.27, m1 + st + 0.2, z0 + 0.17, M.graphic, -0.2, -0.04, graphicCloth);
   const fur = furCloth.part(furCushion(0.19, furCloth.material(M.fur)));
   fur.position.set(0.68, m1 + st + 0.15, z0 + 0.2);
   fur.rotation.x = -0.25;
   g.add(fur); linen.push(fur);
-  cushion(0.34, 0.2, 0.1, -0.42, m1 + 0.11, z0 + 0.34, M.pink, -0.35, 0.08, pinkCloth);
+  cushion(0.34, 0.2, 0.1, -0.3, m1 + 2 * st + 0.1, z0 + 0.34, M.pink, -0.35, 0.08, pinkCloth);
   g.traverse((m) => { m.castShadow = m.receiveShadow = true; });
   // The daybed (#72): lie along it, head at the −x end (feet towards +x), or the other way round (#3523)
-  const lie = (end) => ({ kind: 'lie', name: 'dagbädden', verb: 'lägga dig i', spots: [{ x: -end * (W / 2 - 0.35), y: m1, z: 0, dir: [end, 0], body: m1 + BEDDING.spread.th - REST.avatarLieSink }] });
+  const lie = (end) => ({ kind: 'lie', name: 'dagbädden', verb: 'lägga dig i', spots: [{ x: -end * (W / 2 - 0.35), y: m1, z: 0, dir: [end, 0], body: m1 + BEDDING.daybed.th - REST.avatarLieSink }] });
   g.userData.rest = lie(1);
   (g.userData.keep ??= []).push(...linen);
   const places = linen.map((m) => ({ m, x: m.position.x, roll: m.rotation.z }));
@@ -1375,6 +1359,7 @@ function daybed() {
       this.choice = choice;
       const end = choice === 'left' ? -1 : 1;
       for (const { m, x, roll } of places) { m.position.x = end * x; m.rotation.z = end * roll; m.updateMatrix(); }
+      for (const dye of dyed) dye(end);
       g.userData.rest = lie(end);
       if (g.userData.interact) reseat(g, g.userData.interact);
       return true;

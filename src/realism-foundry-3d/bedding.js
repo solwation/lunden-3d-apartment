@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { textile } from './finishes.ts'
 import { finish, part, pixels, sweep } from './loft-parts.js'
+import { cutLeaves } from './bedding-leaves.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Like Lunden's bedding, the two skins meet at a single sewn perimeter.
@@ -153,6 +154,18 @@ function peach(isCase) {
   })
 }
 
+// Dyed in one long fade from the head to the foot, lilac inside and on the
+// case. The bands waver a little where the dye ran. A little deeper than in a bright
+// photo, since the room's light lifts them again.
+const dusk = [[189, 175, 215], [200, 182, 221], [222, 194, 227], [242, 202, 224], [244, 191, 199], [245, 181, 174], [244, 177, 165], [221, 173, 168], [188, 180, 188], [169, 180, 194], [164, 176, 190]]
+function duskFade(x, z, inside, isCase) {
+  const wave = Math.sin(5 * z + 1) + .6 * Math.sin(13 * z + 4 * x)
+  if (inside || isCase) return [190, 175, 217].map(c => c + 2 * Math.sin(7 * x + wave))
+  const at = Math.min(Math.max((1.442 - x) / 1.442 + .006 * wave, 0), .9999) * (dusk.length - 1)
+  const i = Math.floor(at), t = at - i, soft = t * t * (3 - 2 * t)
+  return dusk[i].map((c, k) => c + (dusk[i + 1][k] - c) * (t + soft) / 2)
+}
+
 // Cut the two pieces from the same bolt. Coordinates here are metres on
 // the flat cut, including the contrast binding and the turned-back strip.
 const prints = {
@@ -181,6 +194,8 @@ const prints = {
     if (Math.abs(dx) + 1.8 * Math.abs(dz) < .091 && Math.abs(dx - dz) > .052) return [102, 137, 96]
     return cuff ? [247, 215, 171] : [133, 52, 57]
   },
+  cutLeaves,
+  duskFade,
 }
 
 const fabrics = ['peach', 'mist', ...Object.keys(prints)]
@@ -196,11 +211,19 @@ function fabric(name, isCase, low) {
     const x = u * w, z = v * h
     const edge = Math.min(x, w - x, z, h - z)
     const cuff = isCase ? .35 : 1.218
+    // These run to the seam, without a contrast binding.
+    if (name === 'cutLeaves' || name === 'duskFade') return prints[name](x, z, !isCase && x > cuff, isCase, 1 / density)
     if (edge < .009 || Math.abs(x - cuff) < .005) return [242, 222, 187]
     if (name === 'mist') return x > cuff ? [115, 145, 153] : [156, 174, 179]
     return prints[name](x, z, x > cuff)
   })
   return finish(label + '-' + name, 0xffffff, roughness, 0, { map })
+}
+
+/** The fabric alone, for a host's own bed. U runs from the foot to the head and V across. On a `cover` the last .155 of U is the inside. */
+export function beddingFabric({ fabric: name = 'peach', piece = 'cover', detail = 'high' } = {}) {
+  if (!fabrics.includes(name) || !['cover', 'case'].includes(piece) || !['low', 'high'].includes(detail)) throw RangeError('Check bedding fabric')
+  return fabric(name, piece === 'case', detail === 'low')
 }
 
 export function setBedding(root, state) {

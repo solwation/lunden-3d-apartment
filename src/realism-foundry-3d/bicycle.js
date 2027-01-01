@@ -124,13 +124,14 @@ function pieces(o, l) {
   }
   if (o.stand !== 'none' && !(far && o.stand !== 'down')) {
     kit.on('Frame')
-    const down = o.stand === 'down', hinge = [crank[0] - .065, .272, -.047], tip = down ? [crank[0] - .03, .205*Math.tan(LEAN) + pick(.0029, .0033, .0018), -.205] : [crank[0] - .345, .225, -.078]
+    const hinge = [crank[0] - .065, .272, -.047], tip = [crank[0] - .03, .205*Math.tan(LEAN) + pick(.0029, .0033, .0018), -.205]
     if (!far) kit.box('dark', [.05, .03, .016], [hinge[0], hinge[1] + .004, -.04])
+    kit.stand(hinge, tip, [crank[0] - .345, .225, -.078], o.stand === 'wheel-rack' ? 0 : LEAN, o.stand === 'down')
     kit.tube('zinc', [hinge, along(hinge, tip, .5), tip], pick([.0085, .0075, .0065], .0075, .0075), pick(10, 4, 3))
     if (!far) kit.tube('rubber', [along(hinge, tip, .93), shift(tip, [0, .004, 0])], .0105, pick(10, 4, 3), { caps: true })
   }
   if (o.stand === 'wheel-rack') kit.on('Frame') && wheelRack(kit, front[0], o.detail)
-  return { parts: kit.parts, places }
+  return { parts: kit.parts, places, stand: kit.hinge }
 }
 
 function saddle(kit, [x, y], finish, { high, far }, bright) {
@@ -327,7 +328,7 @@ export function bicycleRack({ detail = 'high' } = {}) {
 
 function plan(options) {
   const o = cycleOptions(options, rules), l = layout(o), made = pieces(o, l), xy = p => [p[0], p[1]], lean = o.stand === 'down' ? LEAN : 0
-  const pivots = { rear: xy(l.rear), front: xy(l.front), crank: xy(l.crank), left: xy(l.swing(PI/2)), right: xy(l.swing(-PI/2)), steer: { at: xy(l.on(0)), axis: xy(l.u) } }
+  const pivots = { stand: made.stand, rear: xy(l.rear), front: xy(l.front), crank: xy(l.crank), left: xy(l.swing(PI/2)), right: xy(l.swing(-PI/2)), steer: { at: xy(l.on(0)), axis: xy(l.u) } }
   const places = {
     saddle: l.saddle, hands: { left: l.hand(-1), right: l.hand(1) }, feet: { left: [...pivots.left, -.143], right: [...pivots.right, .143] }, crank: { at: [...pivots.crank, 0], arm: CRANK },
     wheelbase: l.base, wheelRadius: R, wheels: { rear: l.rear, front: l.front }, steering: pivots.steer, bell: made.places.bell, basket: o.basket === 'basket' ? basketBox(l) : null, lean,
@@ -356,6 +357,6 @@ export function bicycle(options = {}) {
  */
 export function bicycleFleet(options = {}) {
   const { o, parts, pivots, places } = plan({ detail: 'low', ...options }), material = materialsOf(o)
-  return { layers: cycleLayers(parts, material), pivots, places }
+  return { layers: cycleLayers(parts, material, pivots.stand), pivots, places }
 }
 export { cyclePoint, cycleTurns, poseCycle, turnCycle } from './cycle-parts.js'

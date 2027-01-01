@@ -12,7 +12,9 @@ export const rest = { kind: 'lie', name: 'loftsängen', verb: 'lägga dig i',
 export function create(choice, detail) {
   const [, computer, flags] = choice.split('-');
   const { root } = loftBed({ detail, computer, lamp: flags & 1 ? 'table' : 'none',
-    books: flags & 2 ? 'stack' : 'none', headphones: flags & 4 ? 'stand' : 'none' });
+    books: flags & 2 ? 'stack' : 'none', headphones: flags & 4 ? 'stand' : 'none',
+    // Walter's own bedding (#3536, docs/sangklader-mygglasvinge.jpg): IKEA MYGGLASVINGE, drawn by Foundry.
+    duvetCover: 'cutLeaves', pillowcase: 'cutLeaves' });
   root.rotation.y = Math.PI / 2;
   root.position.z = offset;
   root.traverse(m => {

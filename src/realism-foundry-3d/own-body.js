@@ -1,4 +1,5 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
+import { mergeAttributes } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Keeps the hands and forearms of a posed person out of their own hips, thighs and trunk, clothes included. The body is a few
 // shapes round its bones, learnt from the finished surface: how far out it is in `bands` along the bone and `sectors`
@@ -14,12 +15,25 @@ const points = 24, tries = 6
 const middle = .2
 const limb = /^(left|right)(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)|^head$|^neck$|Eye$/, soft = /^Skirt/, leg = /Leg$/, trunk = /^(hips|spine|chest|upperChest)$/
 
+// Figure already includes every layer. With separate meshes the clothes sit
+// beside Skin. A GLB can give each layer its own Skeleton over the same bones.
+function worn(mesh) {
+  if (mesh.name === 'Figure') return mesh.geometry.attributes
+  const { bones } = mesh.skeleton
+  const parts = mesh.parent.children.filter(part => part.isSkinnedMesh &&
+    part.skeleton.bones.length === bones.length && part.skeleton.bones.every((bone, i) => bone === bones[i]))
+  if (parts.length === 1) return mesh.geometry.attributes
+  // Only for the measurements at setup. Leave the rig and draw meshes alone.
+  const collect = name => mergeAttributes(parts.map(part => part.geometry.attributes[name]))
+  return { position: collect('position'), skinIndex: collect('skinIndex'), skinWeight: collect('skinWeight') }
+}
+
 /**
  * p: a poser on the figure's own bones, as made, without those of its skirt. hands: the sides to measure.
  * Call seated() once with the bones as they sit.
  */
 export function ownBody(p, mesh, size, hands) {
-  const { geometry, skeleton } = mesh, { position, skinIndex, skinWeight } = geometry.attributes, v = () => new Vector3(), names = skeleton.bones.map(({ name }) => name)
+  const { skeleton } = mesh, { position, skinIndex, skinWeight } = worn(mesh), v = () => new Vector3(), names = skeleton.bones.map(({ name }) => name)
   // Of each bone: part of the body, or of which hand.
   const kinds = names.map(name => limb.test(name) ? /(Shoulder|Arm|Eye)$/.test(name) ? null : hands.find(side => name.startsWith(side)) : 'body')
   const body = [], all = { left: [], right: [] }, sleeves = { left: [], right: [] }

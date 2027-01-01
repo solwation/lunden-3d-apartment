@@ -175,13 +175,18 @@ function pieces(o, l) {
     kit.block(lit ? 'litRed' : 'red', [.042, .026, .008], high ? [[0, GUARD + .007], [0, GUARD + .012, 1], [.002, GUARD + .0145]] : [[0, GUARD + .002], [0, GUARD + .013]].slice(far ? 1 : 0), back, pick(5, 1, 1), [false, true])
   }
   if (o.stand !== 'none' && !(far && o.stand === 'folded')) {
-    kit.on('Frame')
-    const down = o.stand === 'down', at = [-.02, .088, -.062], tip = down ? [.02, .2*Math.tan(LEAN) + pick(.0081, .0037, .0037), -.2] : [-.215, .076, -.072]
-    if (high) { kit.block('dark', [.06, .03, .006], [[0, 0], [0, .012]], frame(AHEAD, LEFT, UP, [-.02, .074, -.058]), 4); kit.spin('steel', [[0, -.02], [.006, -.02, .001], [.006, .02, .001], [0, .02]], 14, at, AHEAD) }
+    const at = [-.02, .088, -.062], tip = [.02, .2*Math.tan(LEAN) + pick(.0081, .0037, .0037), -.2]
+    // Sweep back below the deck, leaving room for the rubber foot.
+    const axis = kit.stand(at, tip, [-.215, .042, -.12], LEAN, o.stand === 'down')
     kit.tube('zinc', [at, along(at, tip, .5), tip], pick([.0085, .0075, .007], .0075, .0075), pick(12, 3, 3))
     if (high) kit.tube('rubber', [along(at, tip, .92), shift(tip, [0, .002, 0])], .0105, 12, { caps: true })
+    if (high) {
+      kit.on('Frame')
+      kit.block('dark', [.06, .03, .006], [[0, 0], [0, .012]], frame(AHEAD, LEFT, UP, [-.02, .074, -.058]), 4)
+      kit.spin('steel', [[0, -.02], [.006, -.02, .001], [.006, .02, .001], [0, .02]], 14, at, axis)
+    }
   }
-  return kit.parts
+  return { parts: kit.parts, stand: kit.hinge }
 }
 const nuts = (kit, at, z) => { for (const s of [-1, 1]) kit.spin('steel', [[0, 0], [.0115, 0], [.0115, .006, .002], [.007, .008], [.007, .012, .001], [0, .012]], 6, [at[0], at[1], s*z], [0, 0, s]) }
 // A lathe whose last ring is a point has an empty triangle in each step.
@@ -208,8 +213,8 @@ export function scooterScreen({ speed = 0, charge = .8 } = {}) {
 }
 
 function plan(options) {
-  const o = cycleOptions(options, rules), l = layout(o), parts = pieces(o, l), xy = p => [p[0], p[1]], grip = s => along(curve(l.bar(s), 50)[27], curve(l.bar(s), 50)[50], .5)
-  const pivots = { rear: xy(rear), front: xy(front), steer: { at: xy(foot), axis: xy(u) }, hatch: hinge(l) }
+  const o = cycleOptions(options, rules), l = layout(o), { parts, stand } = pieces(o, l), xy = p => [p[0], p[1]], grip = s => along(curve(l.bar(s), 50)[27], curve(l.bar(s), 50)[50], .5)
+  const pivots = { stand, rear: xy(rear), front: xy(front), steer: { at: xy(foot), axis: xy(u) }, hatch: hinge(l) }
   const places = {
     deck: { x: [-.27, .2], y: DECK + .0055, z: .075 }, hands: { left: grip(-1), right: grip(1) }, display: new Vector3().setFromMatrixPosition(l.eye).toArray(), hatch: on(l.hatch, FACE), bell: shift(curve(l.bar(-1), 50)[15], [0, .03, 0]),
     wheelbase: BASE, wheelRadius: R, wheels: { rear, front }, steering: pivots.steer, lean: o.stand === 'down' ? LEAN : 0,
@@ -243,6 +248,6 @@ export function openHatch(root, open) {
 export function escooterFleet(options = {}) {
   const { o, parts, pivots, places } = plan({ detail: 'low', display: 'off', ...options })
   if (o.hatch) throw RangeError('A fleet keeps its hatches closed')
-  return { layers: cycleLayers(parts, materialsOf(o)), pivots, places }
+  return { layers: cycleLayers(parts, materialsOf(o), pivots.stand), pivots, places }
 }
 export { cyclePoint, cycleTurns, poseCycle, turnCycle } from './cycle-parts.js'

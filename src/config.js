@@ -6959,7 +6959,7 @@ export const BEDDING = {
   double: { th: 0.08, drop: 0.11, fold: 0.3 },
   bunk: { th: 0.07, drop: 0.075, fold: 0.26 },
   bunkPillow: { w: 0.6, d: 0.45, h: 0.12 },
-  spread: { th: 0.035, drop: 0.16, quilt: 0.16 },
+  daybed: { th: 0.045, drop: 0.16, fold: 0.24 },
 };
 
 // IKEA NYMÅNE wall/reading lamp, GU10 (#219, docs/nymane-vagglampa-vit.png): a wall plate with a round switch,
@@ -6986,7 +6986,7 @@ export const MYDAL = { W: 0.97, L: 2.07, H: 1.57, post: 0.055, base: [0.2, 1.1],
 export const DAYBED_LINEN = [
   { id: 'linen-mattress-top', name: 'Övre madrassens överdrag' },
   { id: 'linen-mattress-lower', name: 'Undre madrassens överdrag' },
-  { id: 'linen-spread', name: 'Kviltade överkastet' },
+  { id: 'linen-spread', name: 'Påslakanet' },
   { id: 'linen-black', name: 'Svarta kudden' },
   { id: 'linen-holo', name: 'Holografiska kudden' },
   { id: 'linen-graphic', name: 'Bildkudden' },
@@ -7010,11 +7010,12 @@ export const CONTACT_SHADOW = {
 export const HEMNES_DAYBED = {
   W: 2.07, D: 0.89, H: 0.83, groove: 0.04, knob: 0.03,
   drawer: [0.05, 0.22], pullout: [0.29, 0.345], apron: [0.335, 0.375, 0.42], mattress: [0.42, 0.56], channels: 10,
-  colors: { frame: 0xf3f2ee, mattress: 0xf6f6f3, knob: 0x55585c, spread: '#202127', bolt: '#b79cff', star: '#f4f1ff',
+  colors: { frame: 0xf3f2ee, mattress: 0xf6f6f3, knob: 0x55585c,
     black: 0x18181b, fur: 0xe8e2d8, pink: 0xc7949f },
+  fabric: 'duskFade', // #3539 (the user 2027-01-01, docs/sangklader-fladerbuske.jpg): IKEA FLÄDERBUSKE, drawn by Foundry
   // #1578: Tilly's bed has a fitted bottom sheet over the top mattress and one sleeping pillow at the head (-x) end, in front
-  // of the decorative cushions (those stay as they are). The sheet is in the top mattress's cover colour (`colors.mattress`), the pillow in the
-  // cream of the fur cushion (`colors.fur`), so both share existing draw calls (*guess*). All sizes in m are *guesses*: `sheet` = [thickness, front drop],
+  // of the decorative cushions (those stay as they are). The sheet is in the top mattress's cover colour (`colors.mattress`), the pillow in
+  // the lilac pillowcase of `fabric`. All sizes in m are *guesses*: `sheet` = [thickness, front drop],
   // `pillow` = { w along the bed, d across it, h in the middle, x / z centre }.
   sheet: [0.005, 0.1],
   pillow: { w: 0.42, d: 0.6, h: 0.15, x: -0.74, z: 0.1 },

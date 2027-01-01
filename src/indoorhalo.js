@@ -36,7 +36,7 @@ function emissionMap() {
 /** Preserve an existing emissive map (paper folds): combine the radial light with it in the existing material's
  * shader, rather than replacing the map. Untextured shades share one tiny 1×64 emissive map. */
 export function shadeEmission(material) {
-  if (!material?.emissive || material.userData.shadeEmission) return;
+  if (!material?.emissive || material.userData.shadeEmission || material.userData.ownFalloff) return;
   const previous = material.onBeforeCompile, cache = material.customProgramCacheKey.bind(material);
   const before = material.emissiveMap;
   material.emissiveMap ??= emissionMap();

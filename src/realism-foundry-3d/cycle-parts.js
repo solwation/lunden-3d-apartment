@@ -126,6 +126,15 @@ export function cyclePieces({ body } = {}) {
   const kit = {
     parts, add,
     on(name) { now = parts[name] ??= {}; return kit },
+    // Build the leg once, in its ground-contact pose. Only the direction of
+    // the folded tip matters, so the leg cannot change length as it swings.
+    stand(at, tip, folded, lean, down) {
+      const direction = p => new Vector3(...sub(p, at)).normalize()
+      const fold = new Quaternion().setFromUnitVectors(direction(tip), direction(folded))
+      kit.hinge = { at, fold: fold.toArray(), lean, start: down ? 1 : 0 }
+      kit.on('Stand')
+      return unit([fold.x, fold.y, fold.z])
+    },
     /** A tube along points. The radius is a number, or a list with one for each point. `flat` squeezes it to that share across `up`. */
     tube(finish, points, radius, sides, { caps = false, up, flat = 1 } = {}) {
       const m = mesher(), n = points.length, rows = []
@@ -300,7 +309,7 @@ export function lathe(profile, segs) {
 }
 
 // Part numbers in the merged mesh. A steered part also turns with the handlebar.
-const numbers = { Frame: [0, 0], Steering: [0, 1], RearWheel: [1, 0], FrontWheel: [2, 1], Crank: [3, 0], PedalLeft: [4, 0], PedalRight: [5, 0], Hatch: [0, 1] }
+const numbers = { Frame: [0, 0], Stand: [0, 0], Steering: [0, 1], RearWheel: [1, 0], FrontWheel: [2, 1], Crank: [3, 0], PedalLeft: [4, 0], PedalRight: [5, 0], Hatch: [0, 1] }
 
 /**
  * Nodes with the pieces of a kit. `pivots` holds the centres [x, y] of rear, front, crank, left and right pedal at rest, and
@@ -311,6 +320,10 @@ export function cycleModel(name, parts, pivots, material) {
   root.name = name
   const node = (name, parent, x, y, turn = 0, z = 0) => { const g = new Group(); g.name = name; g.position.set(x, y, z); g.rotation.z = turn; parent.add(g); return nodes[name] = g }
   node('Frame', root, 0, 0)
+  if (pivots.stand) {
+    const { at: [x, y, z], fold, lean, start } = pivots.stand
+    node('Stand', root, x, y, 0, z).userData = { fold, lean, start }
+  }
   node('SteeringAxis', root, ...pivots.steer.at, tilt)
   node('Steering', nodes.SteeringAxis, 0, 0)
   const spot = ([x, y]) => new Vector3(x - pivots.steer.at[0], y - pivots.steer.at[1], 0).applyAxisAngle(new Vector3(0, 0, 1), -tilt), hub = spot(pivots.front), hinge = pivots.hatch && spot(pivots.hatch)
@@ -329,40 +342,61 @@ export function cycleModel(name, parts, pivots, material) {
     mesh.castShadow = layer !== 'spokes'
     nodes[name].add(mesh)
   }
+  if (nodes.Stand && !pivots.stand.start) nodes.Stand.quaternion.fromArray(pivots.stand.fold)
   return { root, nodes, turn: pose => poseCycle(root, pose) }
 }
 
 /** Lowers or raises a model as it is posed so that its lowest point is on the ground. Leaning, and with the wheel turned, a tyre meets it elsewhere. */
 export function onGround(root) {
   root.position.y = 0
-  root.updateMatrixWorld(true)
+  root.updateWorldMatrix(true, true)
+  const local = root.parent && new Matrix4().copy(root.parent.matrixWorld).invert()
+  const matrix = new Matrix4()
   const box = new Box3(), at = new Vector3()
   let low = Infinity
   root.traverse(mesh => {
     // Far off the spokes are a picture on a square, with clear corners.
     if (!mesh.isMesh || /Spokes$/.test(mesh.name)) return
-    const { geometry, matrixWorld } = mesh, { position } = geometry.attributes
+    const { geometry } = mesh, { position } = geometry.attributes
+    const matrixWorld = local ? matrix.multiplyMatrices(local, mesh.matrixWorld) : mesh.matrixWorld
     if (!geometry.boundingBox) geometry.computeBoundingBox()
     if (box.copy(geometry.boundingBox).applyMatrix4(matrixWorld).min.y < low) for (let i = 0; i < position.count; i++) low = Math.min(low, at.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y)
   })
   if (Math.abs(low) > 1e-6) root.position.y = -low
 }
 
-/** Turns the named nodes of a built or reloaded model. The pedals stay level. */
-export function poseCycle(root, { wheel, crank, steer }) {
+/** Turns the named nodes of a built or reloaded model. The pedals stay level. Stand runs from folded (0) to down (1). */
+export function poseCycle(root, { wheel, crank, steer, stand }) {
+  if (stand !== undefined && !(Number.isFinite(stand) && stand >= 0 && stand <= 1)) throw RangeError('Check stand')
   const set = (names, axis, angle) => { if (angle !== undefined) for (const name of names) { const node = root.getObjectByName(name); if (node) node.rotation.set(0, axis === 'y' ? angle : 0, axis === 'z' ? angle : 0) } }
   set(['RearWheel', 'FrontWheel'], 'z', wheel)
   set(['Steering'], 'y', steer)
   set(['Crank'], 'z', crank)
   set(['PedalLeft', 'PedalRight'], 'z', crank === undefined ? undefined : -crank)
+  const leg = stand === undefined ? null : root.getObjectByName('Stand')
+  if (leg?.userData.fold) {
+    const vehicle = leg.parent, { fold, lean } = leg.userData
+    leg.quaternion.identity().slerp(new Quaternion().fromArray(fold), 1 - stand)
+    // Keep the tyres loaded until the last quarter of the swing.
+    vehicle.rotation.x = -lean * Math.max(0, 4 * stand - 3)
+    onGround(vehicle)
+  }
 }
 
 /** The same pieces as one geometry for each layer, for instancing. The attribute `cyclePart` says what each vertex turns with. */
-export function cycleGeometries(parts) {
+export function cycleGeometries(parts, stand) {
+  // Fleet instances keep their chosen pose in the existing frame draw.
+  let folded
+  if (stand && !stand.start) {
+    const at = new Vector3(...stand.at)
+    folded = new Matrix4().makeRotationFromQuaternion(new Quaternion().fromArray(stand.fold))
+    folded.setPosition(at.sub(at.clone().applyMatrix4(folded)))
+  }
   const out = {}
   for (const layer of layers) {
     const list = Object.entries(parts).flatMap(([name, pieces]) => (pieces[layer] ?? []).map(g => {
       const own = g.clone(), n = own.attributes.position.count
+      if (name === 'Stand' && folded) own.applyMatrix4(folded)
       own.setAttribute('cyclePart', new BufferAttribute(Float32Array.from({ length: 2*n }, (_, i) => numbers[name][i % 2]), 2))
       return own
     }))
@@ -372,7 +406,7 @@ export function cycleGeometries(parts) {
 }
 
 /** Those geometries with their materials, one draw each. */
-export const cycleLayers = (parts, material) => Object.entries(cycleGeometries(parts)).map(([name, geometry]) => ({ name, geometry, material: material(name) }))
+export const cycleLayers = (parts, material, stand) => Object.entries(cycleGeometries(parts, stand)).map(([name, geometry]) => ({ name, geometry, material: material(name) }))
 
 /** Fills in the defaults. Each option has to be one of its choices, inside its limits, or for `colour` a name or #rrggbb. */
 export function cycleOptions(options, { defaults, choices, limits, colours }) {

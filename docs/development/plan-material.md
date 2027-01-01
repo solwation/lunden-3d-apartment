@@ -354,6 +354,9 @@ material/              screenshots of our choices in Peab's option portal (local
   H 17 cm, four GU10 spots (the product page), in Walter's room: Sovrum 4 (`DOOR_SIGNS`). Foundry's `spotlights` along the room's
   length; `aim` sends the spots to the west wall, the east wall over the loft bed and the curtain. Place and aim are ours.
   `flush`: it moves and turns in Möblera om but stays on the ceiling.
+- Walter's bedding (#3536, the user 2027-01-01, docs/sangklader-mygglasvinge.jpg and docs/sangklader-mygglasvinge-sang.jpg): IKEA
+  MYGGLASVINGE, cover 150 × 200 and pillowcase 50 × 60 cm. Foundry's `cutLeaves` print on every loft bed (`src/loftmodel.js`), drawn
+  after the photo by eye at four fifths of its size, because the modelled cover is smaller than the real one.
 - Livia's turquoise shade (#3534, the user 2027-01-01, docs/taklampa-livia-turkos-koppar.jpg): a second-hand IKEA drum shade with cut
   strokes and copper inside, the size of a NYMÖ 44 cm: Ø 44 × H 33 cm (ikea.com 003.772.10, docs/lampskarm-nymo-44-svart.jpg). Foundry's
   `lampshade`, `bottom` 2.1 m above the floor so that nobody hits their head (our height). The white cord is a *guess*.
