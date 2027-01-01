@@ -90,6 +90,8 @@ function meshes() {
 }
 
 const type = (id) => id.split('-')[1];
+/** The pieces whose shape Unreal can change. Olof's desk (#1569) stays straight there: its corner has no model of its own (#3514). */
+const SHOWN = CONFIG_IDS.filter((id) => ['sofa', 'armchair', 'bunk'].includes(type(id)));
 function sample(kind, choice) {
   const form = configOf(kind), o = { ...form.decode(choice), ...form.fixed }, root = built(o), box = new THREE.Box3().setFromObject(root);
   const rects = root.userData.footprint.map((r) => [r.x0, r.x1, r.z0, r.z1].map(round));
@@ -113,7 +115,7 @@ export function shapes() {
   return {
     launcher: {
       source: 'src/piececonfig.js, src/furniture.js sofa/armchair, src/foundry-sofa.js; metres, the web\'s axes',
-      pieces: Object.fromEntries(CONFIG_IDS.map((id) => [id, type(id)])),
+      pieces: Object.fromEntries(SHOWN.map((id) => [id, type(id)])),
       forms: Object.fromEntries(['sofa', 'armchair', 'bunk'].map((kind) => { const { fields, fixed } = configOf(kind); return [kind, { fields, fixed }]; })),
       seat: { height: L.seatHeight, back: 0.35, step: 0.553, inset: ARM + 0.14, place: 0.365 },
       cushions: { sofa: CUSHIONS.sofa.map(({ materialId, x, z, yaw }) => ({ id: materialId, x, z, yaw })), armchair: CUSHIONS.armchair.map(({ materialId, x, z, yaw }) => ({ id: materialId, x, z, yaw })) },

@@ -820,14 +820,9 @@ src/rearrange.js       furniture cheat (#465): § / Enter (#596; not from a focu
                        hanging part's height, so older layouts need no new field. tools/pendanttest.html.
                        Wine racks use wall placement with their detached bottles; SYMFONISK lamps/speakers use support surfaces like the TV (#482).
                        tools/rearrangeplacementtest.html verifies wall rotation, bottle followers, sill/table placement and reload.
-                       #1569: a piece with `userData.variant` (only Olof's desk) gets a shape button, "Gör till hörnskrivbord" /
-                       "Gör till rakt skrivbord", in the menu (§ / Meny, for the aimed or selected piece) and in the edit panel while it
-                       is selected (touch). `toggleVariant` cancels a preview, refuses a shape whose footprint would cross a wall where
-                       the piece stands, and writes the choice as one revision-checked `materials` patch (surface `variant`); both
-                       resets put the default shape back in the same write. #2224: the desk became the Berdi secretary, which has no
-                       `userData.variant`, so no piece shows the shape button now (the generic code stays; tools/tillydeskvarianttest.cjs is retired).
-                       #1582: V toggles the selected/aimed piece's shape via `toggleVariant` (main.js keydown, only when the piece has a variant); each
-                       `#rearrange-help` button has `data-key` shown as a CSS `::after` label, hidden under `body.touch`; V is added to the keyboard hint.
+                       #1569, #3508: Olof's desk has the two shapes Rakt and Hörn; they are chosen in Konfigurera (#3484) and saved as
+                       the surface `variant`. #1582: each
+                       `#rearrange-help` button has `data-key` shown as a CSS `::after` label, hidden under `body.touch`.
                        #1568: Tilly's basketball holder (`ball.holder`, src/basket.js `basketHolderFrame`) is a wall piece (`picture: true`, id
                        `f-basketholder-1-0.2-0-0`, pushed to `world.furniture.movable` in src/main.js before `new Rearrange`, type `basketholder`) placed
                        like a poster: origin on the wall, local +z out. The ball's home is local to the holder (`homeParent`/`local`, `Basketball.goHome`
@@ -2483,8 +2478,7 @@ E/touch on each of the seven registered computers, within `COMPUTER_MEDIA.reach`
 Olof's desk corner in Sovrum 4 (#1566) is the seventh: its landscape monitor is the
 app screen, and the Batman chair is the ordinary seat in front of it; its screens, case
 RGB and LED strip follow the same power snapshot (#1576, `src/tillydesk.js` `deskPower`).
-Since #2224 it stands in a closed Berdi secretary: E/touch on the flap opens it, after which the monitors
-are the computer's E target as before ([furniture](furniture.md#tillys-personal-desk-corner-1557-berdi-secretary-since-2224)).
+E/touch anywhere on the desk reaches the computer ([furniture](furniture.md#tillys-personal-desk-corner-1557)).
 All start off: the first interaction requests shared power-on without opening a modal;
 the next opens app selection. Walking near or sitting in a gaming/bunk chair never
 powers a registered station on. The laptop keyboard toggles shared power, and every
@@ -2968,7 +2962,7 @@ materials are chosen; the menu's own material library, its corner/loft buttons a
 - `configureview.js`: the view. The game's renderer draws the piece alone, in tiles, only when something changed; the flat is not drawn
   meanwhile.
 - Check: `node --test tools/piececonfig.test.mjs cloudflare/materialcatalog.test.mjs` and
-  `CLOUD=http://localhost:8145 node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|shared|all|phone]`.
+  `CLOUD=http://localhost:8145 node tools/configure3484browser.cjs http://localhost:8137 OUT [sofa|desk|shared|all|phone]`.
 
 ## Riding into a wall (#3474)
 

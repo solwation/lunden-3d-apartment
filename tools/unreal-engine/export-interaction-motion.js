@@ -99,7 +99,7 @@ export function storageMotion(targets, nodes, isExported, point) {
       o.updateWorldMatrix(true, true);
       const opened = position(o), delta = rotation(o).multiply(closedRotation.invert());
       const blocked = target.blockers ? { blockedBy: target.blockers.map((b) => nodes.get(b)).filter(Boolean), blockedText: target.blockedText } : {};
-      // #3352: an open flap that stops the player on the web (its `segments`: the secretary's, the Berdi desk's)
+      // #3352: an open flap that stops the player on the web (its `segments`: the secretary's)
       if (target.blocks || typeof target.segments === 'function') blocked.blocks = true;
       return [{ id, name: target.name, mode: target.mode, initiallyOpen: target.isOpen, seconds: 1 / target.speed,
         closed: point(...closed), open: point(...opened), openRotationDelta: quat(delta), pick, ...blocked }];

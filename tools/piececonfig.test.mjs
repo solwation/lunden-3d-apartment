@@ -7,8 +7,8 @@ import { FOUNDRY_PARAMETERS } from '../src/foundry-parameters.js';
 
 const id = (type) => CONFIG_IDS.find((x) => x.startsWith(`f-${type}-`)), sofa = configOf('sofa');
 
-test('the sofa, the armchair and the bunk are pieces with a form; other ids have none', () => {
-  for (const type of ['sofa', 'armchair', 'bunk']) assert.equal(configForm(id(type)), configOf(type));
+test('the sofa, the armchair, the bunk and the desk are pieces with a form; other ids have none', () => {
+  for (const type of ['sofa', 'armchair', 'bunk', 'tillydesk']) assert.equal(configForm(id(type)), configOf(type));
   assert.equal(configForm('f-table-0-1-1-0-0'), undefined);
   assert.equal(validConfig('f-table-0-1-1-0-0', 'width=2.5'), false);
 });
@@ -36,6 +36,12 @@ test('the bunk keeps the forms saved before', () => {
   const bunk = configOf('bunk');
   for (const c of ['none', 'desktop', 'laptop']) for (let n = 0; n < 8; n++) { const s = `loft-${c}-${n}`; assert.equal(bunk.encode(bunk.decode(s)), s); assert.ok(validConfig(id('bunk'), s)); }
   assert.equal(bunk.encode(bunk.decode('original')), 'original');
+});
+
+test("the desk keeps its two saved words", () => {
+  const desk = configOf('tillydesk');
+  for (const c of ['original', 'corner']) { assert.equal(desk.encode(desk.decode(c)), c); assert.ok(validMaterialChoice(id('tillydesk'), 'variant', c)); }
+  for (const c of ['form=corner', 'straight', 'loft-none-0', '']) assert.ok(!validMaterialChoice(id('tillydesk'), 'variant', c), c);
 });
 
 test('the shared layout accepts exactly what the form can save', () => {

@@ -453,7 +453,7 @@ test('the actual KLK accepts only four semantic cloth groups with independent po
 });
 
 test('loft desks save separately per bunk and preserve the original bedding (#3451)', async () => {
-  const { BUNK_LINEN_SURFACES, DESK_VARIANT_IDS } = await import('../src/materialcatalog.js');
+  const { BUNK_LINEN_SURFACES } = await import('../src/materialcatalog.js');
   const [first, second] = Object.keys(BUNK_LINEN_SURFACES), linen = BUNK_LINEN_SURFACES[first][0];
   const { instance, ctx } = room();
   let writes = 0;
@@ -476,7 +476,7 @@ test('loft desks save separately per bunk and preserve the original bedding (#34
   for (const bad of ['loft-desktop-8', 'loft-none-00', 'loft-mac-0', 'corner']) {
     assert.equal((await put(first, bad, base)).status, 400);
   }
-  assert.equal((await put(DESK_VARIANT_IDS[0], 'loft-none-0')).status, 400);
+  assert.equal((await put('f-tillydesk-1-2.292-9.43-0-0', 'loft-none-0')).status, 400);
   assert.equal((await put(first, 'original', base)).status, 200);
   const state = await read();
   assert.equal(state.materials[first].variant.choice, 'original');

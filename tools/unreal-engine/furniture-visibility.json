@@ -203,7 +203,7 @@
     "furn_symfonisk_l0_x448_z33",
     "furn_symfonisk_l0_x455_z1230",
     "furn_symfonisk_l1_x457_z33",
-    "furn_tillydesk_l1_x239_z943",
+    "furn_tillydesk_l1_x228_z946",
     "furn_towelhooks_l0_x75_z516",
     "furn_towelhooks_l0_x77_z482",
     "furn_towelhooks_l1_x40_z703",
@@ -237,20 +237,6 @@
     "furn_zzplant_l0_x35_z1140",
     "int_kaffebryggaren_l0_x545_z140",
     "int_nyckelskapet_l0_x194_z51",
-    "mesh_cabinet-stock-177-10_l1_x227_z963_y401",
-    "mesh_cabinet-stock-177-1_l1_x253_z941_y455",
-    "mesh_cabinet-stock-177-2_l1_x230_z935_y397",
-    "mesh_cabinet-stock-177-3_l1_x228_z963_y399",
-    "mesh_cabinet-stock-177-4_l1_x221_z943_y463",
-    "mesh_cabinet-stock-177-6_l1_x242_z941_y428",
-    "mesh_cabinet-stock-177-7_l1_x252_z940_y432",
-    "mesh_cabinet-stock-177-8_l1_x240_z949_y423",
-    "mesh_cabinet-stock-177-9_l1_x240_z959_y445",
-    "mesh_cabinet-stock-178-1_l1_x222_z910_y360",
-    "mesh_cabinet-stock-178-2_l1_x242_z910_y360",
-    "mesh_cabinet-stock-178-3_l1_x240_z910_y360",
-    "mesh_cabinet-stock-178-4_l1_x225_z910_y360",
-    "mesh_cabinet-stock-178-5_l1_x224_z910_y360",
     "mesh_cabinet-stock-87-1_l0_x40_z1085_y50",
     "mesh_cabinet-stock-88-1_l0_x39_z1025_y53",
     "mesh_cabinet-stock-91-1_l0_x36_z1085_y174",
@@ -953,15 +939,29 @@
       "yaw": 0
     },
     {
-      "root": "furn_tillydesk_l1_x239_z943",
+      "root": "furn_tillydesk_l1_x228_z946",
       "center": [
         0,
-        -10.6,
+        0,
         100
       ],
       "half": [
-        56,
-        23,
+        75,
+        32.5,
+        100
+      ],
+      "yaw": 0
+    },
+    {
+      "root": "furn_tillydesk_l1_x228_z946",
+      "center": [
+        45,
+        0,
+        100
+      ],
+      "half": [
+        12,
+        21.5,
         100
       ],
       "yaw": 0
@@ -1304,7 +1304,6 @@
     }
   ],
   "topMask": [
-    true,
     true,
     true,
     true,

@@ -1495,7 +1495,7 @@ elsewhere at once (#3354: the oldest goes back to its slot through `BPC_LundenHa
   #3352: the owl and the cactus on the top are carry things
   too (`furn_secretary_owl`, `furn_secretary_cactus`, the web's own `Trinket`s with no drawer: their rows after the finds), taken
   from the top and put back onto it with E. The open flap stops the player: its storage row has `blocks` (the web's
-  `segments`; the Berdi desk's flap has them too), and `build_interaction.py` gives such a front a second box with its use
+  `segments`), and `build_interaction.py` gives such a front a second box with its use
   box's pose that blocks only pawns (`storage-block:<id>`, riding the pivot; the furniture's own meshes have no simple
   collision, so they stop no one). The flap's desk (`deskTop`, a gated top, #447) is a `carry.surfaces` row with `front`,
   `open` and `blockedText`; `hand_tops.py` makes `FindSpot` take such a top only while its front rests in that state
@@ -7415,21 +7415,17 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   the furniture's root, so a rearranged desk or laptop takes its computer along; the button's Open/Closed pose is its pose
   relative to that root (the interactable sets it as a relative pose). The launcher already knew all seven
   stations (`SharedComputers.Stations`).
-- **Olofs dator (#3221).** `pc-olof` is the landscape monitor inside the Berdi secretary's writing flap
-  (`src/tillydesk.js` `computerStation`). The flap is already an ordinary storage pivot (`skrivklaffen`, mode `flap`) and
-  the cavity's monitors, keyboard and LED strip come as fixed cabinet contents (#3103, `mesh_cabinet-stock-*` level
-  structure), so the monitor has no part of its own: `home_computers.stock_screen` puts the plane where
-  `TILLY_DESK.monitors[0]` puts its glass in the secretary's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
-  35.6 cm), checks that point against the exported screen mesh and faces the secretary's front. Shut, the flap stands in
-  front of the screen, so E reaches the flap first and folds it down, as on the web. The cabinet contents are level
-  structure in the export (#3103); `furniture_layout.attach_cabinet_contents` attaches the ones inside the secretary to
-  it (with its other parts, before the layout receivers are bound), so a rearranged secretary takes its monitors and
-  computer case along.
+- **Olofs dator (#3221, #3508).** `pc-olof` is the landscape monitor on his desk (`src/tillydesk.js` `computerStation`).
+  Both monitors' pictures are one exported mesh, so `home_computers.desk_screen` puts the plane where
+  `TILLY_DESK.monitors[0]` puts its glass in the desk's frame (inside the bezel, 63.6 x 35.6 cm; the canvas 61 x
+  35.6 cm), checks that point against the mesh and faces the desk's front. All parts are the desk's own, so they move with it.
+  Only the straight desk is exported: a saved home with the corner shape (`variant` = `corner`) shows the straight desk in
+  the same place (`furniture-shapes.mjs` leaves the desk out of the pieces that can be reshaped; #3514).
   **Lights** (web `deskPower`): while the computer is on (the room's power; our own session without the room) and the flat
   has power (`PowerAvailable`), the monitors show the web's desktop atlas and the LED strip, fan rings and mouse mark their
   blue / pink, otherwise the dark materials the export carries. `home_computers.light_parts` picks the five meshes,
   `lime_lights.py` swaps their materials in `BP_LundenLime` (`ShowLights`; `LightParts` is empty on every other station).
-  The web's soft wash plane on the cavity's back panel is not ported.
+  The web's soft wash plane on the wall behind the desk is not ported.
 - **YouTube on a computer (#3221).** The web's computers play YouTube in the same `CinemaPlayer` as the home TVs (place
   `datorskärmen`); `select` also makes YouTube the computer's app (`RoomCinema.handle`). `SharedComputers.cs` takes
   `shared pc screen select q v`, `play`, `pause p`, `seek p` and `stop` and adds the film to the computer's row:

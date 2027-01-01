@@ -2927,7 +2927,7 @@ world.furniture.movable.push(ball.holderMovable());
 world.furniture.movable.push(...plantPieces(sillPots, things, world.furniture.movable)); // #3492: every pot plant
 for (const piece of world.furniture.movable) {
   if (piece.item.type === 'bunk') installLoft(piece, world, lowMemory ? 'low' : 'high');
-  else if (CONFIG_IDS.includes(piece.id)) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
+  else if (CONFIG_IDS.includes(piece.id) && !piece.object.userData.variant) installShape(piece, world, (made) => { lights.wash?.patch(made); visitLights.wash?.patch(made); }); // #3484
 }
 const rearrange = new Rearrange({ scene, camera, world, player, life, marks, materialOnly: [...curtainMaterialTargets, ...towelMaterialTargets],
   carryables: () => [...holdables, ...cups.cups, ...life.views.values(), fruit.carryable, ...fruit.placed],

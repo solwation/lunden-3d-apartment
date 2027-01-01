@@ -9015,16 +9015,13 @@ the player's position, and that only one visitor can control a station.
 `tools/olofcomputertest.cjs GAME FRESH_LOCAL_WORKER OUT` (#1566) sits in the Batman chair with
 native E (desktop) and `#action` (touch), starts and plays Olofs dator while seated, checks the
 restored seated view and standing up, and that the gaming chair/bunk still reach Speldatorn.
-Since #1576 it also checks the computer's own lights: off at start (screen atlas black, RGB/LED unlit,
-wash opacity 0), power-on lights them, the picker offers YouTube and Spel, Stäng av datorn darkens
-again, and draw calls off ≤ on (the app plane). Since #2224 (Berdi secretary) it checks the closed start
-(cavity and computer box not drawn), opens the writing flap with E/touch from the Batman chair before
-using the computer, closes it and opens the lower door standing, and applies a layout with the old desk id
-moved 5 cm plus a stored `corner` shape. Desktop result images share desk-local views: `stangd`, `av-sekretar`,
-`pa-sekretar`, `oppen-nederdel`. `node --test tools/berditest.mjs` checks the pure secretary layout. `computerpowertest`/`computerscreentest` open the
-secretary's flap before posing at `pc-olof` and stand 1.25 m from its monitor, clear of the open flap.
-`tools/tillydeskvarianttest.cjs` (#1569, #1596, corner desk shape) was retired with the desk in #2224.
-`node --test cloudflare/materialcatalog.test.mjs` still covers the whitelisted `variant` surface.
+Since #1576 it also checks the desk's own lights (desktop on the straight desk, touch on the corner
+desk): off at start (screen atlas black, RGB/LED unlit, wall wash opacity 0), power-on lights them,
+the picker offers YouTube and Spel, Stäng av datorn darkens again, and desk draw calls off ≤ on
+(17/18, the app plane). Result images `av-*`/`pa-*` share one desk-local view.
+`tools/configure3484browser.cjs … desk` chooses the corner shape in Konfigurera, saves it, checks it across a reload, the
+corner wall wash within 3 cm of the straight sides (#1603) and that Återställ original gives the straight desk.
+`node --test cloudflare/materialcatalog.test.mjs tools/piececonfig.test.mjs` covers the accepted `variant` choices.
 
 The final #1491 toolbar was separately checked at844×390,390×844 and568×320
 using the actual ComputerHub and production CSS (`/tmp/snake1491-layout.cjs`).

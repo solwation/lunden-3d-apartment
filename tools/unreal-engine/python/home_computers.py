@@ -13,12 +13,10 @@ or laptop takes its computer along (furniture_layout.py moves the root).
 The Lime canvas (clubhouseBlocks.canvas) keeps its own aspect: on the 0.8 x 0.34 m ultrawide it is drawn 0.58 m wide in
 the middle (the rest of the curve stays dark glass); the web stretches its app canvas over the whole curve.
 
-#3221: Olofs dator (`pc-olof`) is the landscape monitor inside the Berdi secretary's writing flap (src/tillydesk.js
-computerStation, TILLY_DESK.monitors[0]). The flap is an ordinary storage pivot (build_interaction.py build_storage, its
-row `skrivklaffen`) and the cavity's devices come as fixed cabinet contents (export-scene.js, #3103), merged into
-level structure, so the monitor has no part of its own: the plane stands where TILLY_DESK puts the monitor's glass in
-the secretary's frame (its furniture root), checked against the exported screen mesh, facing the secretary's front.
-Closed, the flap stands in front of it (E reaches the flap first, as on the web, where E on the closed flap opens it).
+#3221, #3508: Olofs dator (`pc-olof`) is the landscape monitor on his desk (src/tillydesk.js computerStation,
+TILLY_DESK.monitors[0]; the straight desk, the only shape the export has). Both monitors' pictures are one mesh, so the
+plane stands where TILLY_DESK puts the main monitor's glass in the desk's frame (its furniture root), checked against that
+mesh, facing the desk's front.
 """
 
 import math
@@ -66,8 +64,8 @@ def web_sizes():
                         "lean": open_deg - 90, "curved": False,
                         # #3221: the keyboard's own E (src/laptop.js powerT: the base), half its depth and width in cm
                         "keys": (100 * d / 2, 100 * w / 2)},
-        # #3221: the main monitor's glass in the secretary's frame (cabinet-local metres: x across, y up, z out of the
-        # front; src/tillydesk.js upperDevices: the screen plane sits on the monitor's front face, inside its bezel)
+        # #3221: the main monitor's glass in the desk's frame (metres: x across, y up, z out of the front; src/tillydesk.js:
+        # the picture sits on the monitor's front face, inside its bezel)
         "pc-olof": {"furniture": "f-tillydesk-", "glass": "bas_000000_", "label": stations["pc-olof"],
                     "accent": int(colours["pc-olof"], 16), "lean": 0.0, "curved": False,
                     "screen": tuple(100 * (float(desk.group(i)) - 2 * float(bezel.group(1))) for i in (4, 5)),
@@ -98,19 +96,27 @@ def glass_of(available, root, key):
     return glass[0]
 
 
-def stock_screen(available, root, info):
-    """#3221: the exported screen mesh of the secretary's monitors (cabinet contents, level structure, its material the
-    web's switched-off screen atlas) and the main monitor's glass centre in the world, from the secretary's root; the
-    centre must lie on that mesh. (bounds centre, extent, front)"""
-    here = root.get_actor_location()
-    def source(a, i):
-        found = patio.binding_source(a.static_mesh_component, i)
+def desk_parts(available, root):
+    """The desk's own meshes with the name of the exported material of each: [(actor, name)]."""
+    name = next(str(t) for t in root.tags if str(t).startswith("furn_") and "__" not in str(t))
+    def source(a):
+        found = patio.binding_source(a.static_mesh_component, 0)
         return found.get_name() if found else ""
-    screens = [a for a in available if isinstance(a, u.StaticMeshActor) and str(a.get_actor_label()).startswith("mesh_cabinet-stock-")
-               and (a.get_actor_location() - here).length() < 150 and source(a, 0).startswith(info["glass"]) and "_tex_" in source(a, 0)]
+    return [(a, source(a)) for a in available if isinstance(a, u.StaticMeshActor) and "parent:" + name in map(str, a.tags)]
+
+
+def desk_screens(available, root, info):
+    """The one mesh of both monitors' pictures (the web's switched-off screen atlas)."""
+    screens = [a for a, source in desk_parts(available, root) if source.startswith(info["glass"]) and "_tex_" in source]
     if len(screens) != 1:
-        raise RuntimeError(f"{info['label']}: expected one exported screen mesh in the secretary, found {len(screens)}")
-    centre, extent = screens[0].get_actor_bounds(False)
+        raise RuntimeError(f"{info['label']}: expected one exported screen mesh on the desk, found {len(screens)}")
+    return screens[0]
+
+
+def desk_screen(available, root, info):
+    """#3221: the main monitor's glass centre in the world, from the desk's root; it must lie on the exported screen mesh.
+    (centre, extent, front)"""
+    centre, extent = desk_screens(available, root, info).get_actor_bounds(False)
     x, y, z = info["local"]
     transform = root.get_actor_transform()
     glass = u.MathLibrary.transform_location(transform, u.Vector(100 * x, 100 * z, 100 * y))  # (web x, y, z -> engine x, y, z)
@@ -119,29 +125,26 @@ def stock_screen(available, root, info):
     sw, sh = info["screen"]
     across = abs(glass.x - centre.x) * abs(front.y) + abs(glass.y - centre.y) * abs(front.x)
     depth = abs(glass.x - centre.x) * abs(front.x) + abs(glass.y - centre.y) * abs(front.y)
-    if depth > 1.5 or across + sw / 2 > extent.x * abs(front.y) + extent.y * abs(front.x) + 1 or abs(glass.z - centre.z) + sh / 2 > extent.z + 1:
+    # (the two monitors' glasses stand a little behind each other: the mesh's own depth, and what rounding adds)
+    if (depth > extent.x * abs(front.x) + extent.y * abs(front.y) + .5
+            or across + sw / 2 > extent.x * abs(front.y) + extent.y * abs(front.x) + 1 or abs(glass.z - centre.z) + sh / 2 > extent.z + 1):
         raise RuntimeError(f"{info['label']}: the monitor's glass from TILLY_DESK is not on the exported screen: {glass} vs {centre} {extent}")
     return glass, u.Vector(.1, .1, .1), front
 
 
-def light_parts(root, info):
-    """#3221: the secretary's device meshes that light up with the computer (src/tillydesk.js deskPower), from its attached
-    cabinet contents (furniture_layout.py): [(actor, "screens" | "blue" | "pink")]. The unlit (off) colour is shared, so
-    the strip is told by its length, the mouse mark by its size and the two ring sets by which fan is larger."""
-    def source(a):
-        found = patio.binding_source(a.static_mesh_component, 0)
-        return found.get_name() if found else ""
-    stock = [a for a in root.get_attached_actors() if str(a.get_actor_label()).startswith("mesh_cabinet-stock-")]
-    screens = [a for a in stock if source(a).startswith("bas_000000_") and "_tex_" in source(a)]
+def light_parts(available, root, info):
+    """#3221: the desk's meshes that light up with the computer (src/tillydesk.js deskPower): [(actor, "screens" | "blue" |
+    "pink")]. The unlit (off) colour is shared, so the strip is told by its length, the mouse mark by its size and the two
+    ring sets by which fan is larger."""
     def size(a):
         _, extent = a.get_actor_bounds(False)
         return 2 * max(extent.x, extent.y, extent.z)
-    unlit = sorted((a for a in stock if source(a).startswith(info["unlit"])), key=size)
-    if len(screens) != 1 or len(unlit) != 4 or not (size(unlit[0]) < 4 and size(unlit[-1]) > 90):
-        raise RuntimeError(f"{info['label']}: expected the screens, the mouse mark, two fan ring sets and the LED strip, "
-                           f"found {len(screens)} and {[round(size(a), 1) for a in unlit]}")
+    unlit = sorted((a for a, source in desk_parts(available, root) if source.startswith(info["unlit"])), key=size)
+    if len(unlit) != 4 or not (size(unlit[0]) < 4 and size(unlit[-1]) > 90):
+        raise RuntimeError(f"{info['label']}: expected the mouse mark, two fan ring sets and the LED strip, "
+                           f"found {[round(size(a), 1) for a in unlit]}")
     mark, pink, blue, strip = unlit
-    return [(screens[0], "screens"), (strip, "blue"), (blue, "blue"), (pink, "pink"), (mark, "pink")]
+    return [(desk_screens(available, root, info), "screens"), (strip, "blue"), (blue, "blue"), (pink, "pink"), (mark, "pink")]
 
 
 def lit_material(name, off, colour):
@@ -164,7 +167,7 @@ def axis_angle(axis, degrees):
 
 def placement(root, glass, info, canvas):
     """(centre, rotation, size cm, bearing, front) of the station's picture plane. `glass`: the set's screen actor, or
-    (centre, extent, front) where the screen has no actor of its own (stock_screen)."""
+    (centre, extent, front) where the screen has no actor of its own (desk_screen)."""
     if isinstance(glass, tuple):
         centre, extent, front = glass
     else:
@@ -213,7 +216,7 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
         root = next((a for web_id, a in pieces.items() if web_id.startswith(info["furniture"])), None)
         if root is None:
             raise RuntimeError(f"The L1007 level has no {info['furniture']} for {ident}")
-        glass = stock_screen(available, root, info) if "local" in info else glass_of(available, root, info["glass"])
+        glass = desk_screen(available, root, info) if "local" in info else glass_of(available, root, info["glass"])
         centre, rotation, (width, height), bearing, _, _ = placement(root, glass, info, canvas)
         role = f"clubhouse-blocks:{ident}:"
         portal = f"{ident}-blocks-local"
@@ -242,7 +245,7 @@ def install(world, actors, canvas, cls, door, material, font, defaults, lime_tag
         if "lights" in info:  # #3221: lit while on (lime_lights.py)
             colours = {"screens": u.LinearColor(1, 1, 1, 1), **{k: rgb(v) for k, v in info["lights"].items()}}
             parts, on, off, made_lit = [], [], [], {}
-            for part, kind in light_parts(root, info):
+            for part, kind in light_parts(available, root, info):
                 dark = part.static_mesh_component.get_material(0)
                 if kind not in made_lit:
                     made_lit[kind] = lit_material(kind, dark, colours[kind])

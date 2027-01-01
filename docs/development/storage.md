@@ -1225,21 +1225,16 @@ foreign-tab freshness/ownership, signature deduplication, quotas and Worker
 public projection are unchanged. See the native before/after verification;
 #669's physical context-loss acceptance remains open.
 
-### Desk shape (#1569, inert since #2224)
-
-Since #2224 the desk is the Berdi secretary under the same id, so saved moves carry over without migration; it has no
-shape handle, so a stored `variant` is ignored by the client and kept valid by the Worker (below is the historical contract).
+### Desk shape (#1569)
 
 Olof's desk stores its shape in the same additive material map:
 `state.materials["f-tillydesk-1-2.292-9.43-0-0"].variant = {choice: "corner", revision}`.
-`src/materialcatalog.js` (`DESK_VARIANT_IDS`, `DESK_VARIANT_CHOICES`) whitelists only
+`src/piececonfig.js` (form `desk`, `validConfig`) takes only
 `original` (straight) and `corner` on that one id, so the Worker validates it like any
-other surface; it never appears in the material library. Missing means straight, so no
+other piece's shape; it never appears in the material library. Missing means straight, so no
 migration is needed. Reset-one and reset-all add an `original` patch for a reshaped
 desk to their atomic write (nothing extra while none is stored). The local, Worker-less
-fallback `write` keeps such patches too. The Worker must be deployed (cloud.yml follows
-`src/materialcatalog.js`) before the client can save the corner; until then the write is
-refused with a message and the desk stays straight.
+fallback `write` keeps such patches too. Choices saved before #2224 apply again since #3508.
 
 ### Fixed curtain textiles (#997)
 
