@@ -1823,7 +1823,7 @@ function byas(item) {
 }
 
 /** A TV (#68, #100): Philips 55" on a central stand, or wall-mounted (`mount: 'wall'`, Philips 32" PFS6906
- * with a thin silver bezel on a bracket). E toggles it; on: a random procedural programme (screens.js, redrawn
+ * with a thin silver bezel on a bracket); `mount` is the form it has from the start (#3529). E toggles it; on: a random procedural programme (screens.js, redrawn
  * at item.fps) and an additive Ambilight glow on the wall behind in the programme's colours. The remote
  * (#101) calls `channel()` / `toggle()`. Faces local +z. */
 function tv(item) {
@@ -1833,24 +1833,29 @@ function tv(item) {
   const stand = new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.4, metalness: 0.5 });
   const silver = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.3, metalness: 0.7 });
   const bezel = wall && item.frame !== 'black' ? silver : dark; // `frame: 'black'`: a slim black frame, a silver edge below (#213)
-  // the panel's front face is at zf; y0 = the screen's bottom (on the bench, or centred on item.y for the wall)
-  let zf, y0, glowZ;
-  if (wall) {
-    y0 = -h / 2; zf = 0.03 + 0.06; glowZ = 0.004;                                 // wall at z 0, bracket 3 cm, panel 6 cm
-    g.add(rbox(0.2, 0.2, 0.03, 0, 0, 0.015, stand, 0.004));                      // wall bracket
-    g.add(rbox(w * 0.6, h * 0.6, 0.04, 0, 0, 0.05, dark, 0.01));                 // back housing
-    g.add(rbox(w, h, 0.02, 0, 0, zf - 0.01, bezel, 0.006));                      // thin silver bezel / panel
-    if (item.frame === 'black') {
-      g.add(rbox(w - 0.02, 0.006, 0.022, 0, -h / 2 + 0.002, zf - 0.01, silver, 0.002)); // the thin silver edge along the bottom
-      g.add(rbox(0.05, 0.007, 0.002, 0, -h / 2 + 0.012, zf + 0.003, silver, 0.001));   // Philips on the bottom edge (#402: 3 mm proud)
+  // #3529: every TV has both forms: on the wall without a foot, or standing on it. `at` = the panel's front face zf, the
+  // screen's bottom y0 (centred on the origin on the wall, above the foot otherwise) and where the glow lies
+  const at = (hung) => hung ? { y0: -h / 2, zf: 0.03 + 0.06, glowZ: 0.004 } // wall at z 0, bracket 3 cm, panel 6 cm
+    : { y0: 0.075, zf: -0.03 + 0.0125, glowZ: -0.19 };                      // just off the wall behind the bench
+  const body = (g, hung) => {
+    const { y0, zf } = at(hung);
+    if (hung) {
+      g.add(rbox(0.2, 0.2, 0.03, 0, 0, 0.015, stand, 0.004));                      // wall bracket
+      g.add(rbox(w * 0.6, h * 0.6, 0.04, 0, 0, 0.05, dark, 0.01));                 // back housing
+      g.add(rbox(w, h, 0.02, 0, 0, zf - 0.01, bezel, 0.006));                      // thin silver bezel / panel
+    } else {
+      g.add(rbox(0.42, 0.012, 0.24, 0, 0.006, -0.02, stand, 0.004));               // foot plate
+      g.add(rbox(0.12, y0 + 0.12, 0.03, 0, (y0 + 0.12) / 2, -0.05, stand, 0.006)); // neck
+      g.add(rbox(w, h, 0.025, 0, y0 + h / 2, -0.03, bezel, 0.008));                // panel
+      g.add(rbox(w * 0.7, h * 0.6, 0.05, 0, y0 + h * 0.45, -0.065, dark, 0.02));   // back housing
     }
-  } else {
-    y0 = 0.075; zf = -0.03 + 0.0125; glowZ = -0.19;                              // just off the wall behind the bench
-    g.add(rbox(0.42, 0.012, 0.24, 0, 0.006, -0.02, stand, 0.004));               // foot plate
-    g.add(rbox(0.12, y0 + 0.12, 0.03, 0, (y0 + 0.12) / 2, -0.05, stand, 0.006)); // neck
-    g.add(rbox(w, h, 0.025, 0, y0 + h / 2, -0.03, dark, 0.008));                 // panel
-    g.add(rbox(w * 0.7, h * 0.6, 0.05, 0, y0 + h * 0.45, -0.065, dark, 0.02));   // back housing
-  }
+    if (item.frame === 'black') {
+      g.add(rbox(w - 0.02, 0.006, 0.022, 0, y0 + 0.002, zf - 0.01, silver, 0.002)); // the thin silver edge along the bottom
+      g.add(rbox(0.05, 0.007, 0.002, 0, y0 + 0.012, zf + 0.003, silver, 0.001));   // Philips on the bottom edge (#402: 3 mm proud)
+    }
+  };
+  const { y0, zf, glowZ } = at(wall);
+  body(g, wall);
   const scr = new Screen(item.px ?? 384, Math.round((item.px ?? 384) * 9 / 16));
   const screenMat = new THREE.MeshBasicMaterial({ map: scr.texture, color: 0xffffff, toneMapped: false });
   const offMat = new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.12, metalness: 0.4 });
@@ -1924,6 +1929,38 @@ function tv(item) {
   g.userData.keep = [screen, glow, led];
   g.position.y = item.y;
   g.traverse((m) => { if (m.isMesh && m !== glow && m !== led) m.castShadow = true; });
+  // #3529: rearrange.js picks the form from where the TV is put. The other form's body is built the first time it is needed.
+  const bodies = new Map();
+  const mount = g.userData.mount = {
+    hung: wall, half: h / 2,
+    /** What the form takes up, in its own frame: it must stay clear of the walls. */
+    get outline() {
+      return mount.hung ? [{ x0: -w / 2, x1: w / 2, z0: 0.01, z1: 0.09 }]
+        : [{ x0: -w / 2, x1: w / 2, z0: -0.09, z1: -0.01 }, { x0: -0.21, x1: 0.21, z0: -0.14, z1: 0.1 }];
+    },
+    /** `gap`: how far behind the origin a parallel wall is (the glow lies on it), or null. Returns whether the form changed. */
+    set(hung, gap = null) {
+      const changed = hung !== mount.hung, { y0, zf, glowZ } = at(hung);
+      if (changed) {
+        if (!bodies.size) bodies.set(mount.hung, g.children.filter((m) => m.isMesh && m.userData.surface === undefined && !g.userData.keep.includes(m)));
+        if (!bodies.has(hung)) {
+          const made = new THREE.Group();
+          body(made, hung); made.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+          mergeStatic(made);
+          made.traverse((m) => { m.userData.door = interact; });
+          g.add(made); bodies.set(hung, [made]);
+        }
+        for (const [form, parts] of bodies) for (const part of parts) part.visible = form === hung;
+        mount.hung = hung;
+        screen.position.set(0, y0 + h / 2, zf + 0.004); led.position.set(w * 0.42, y0 + 0.004, zf + 0.007);
+      }
+      const lit = hung || (gap > 0.02 && gap < 0.5); // standing out in the room there is no wall to glow on
+      glow.visible = lit && item.ambilight !== false;
+      glow.position.set(0, y0 + h / 2 + (hung ? h * 0.08 : 0), !hung && lit ? 0.004 - gap : glowZ);
+      g.updateMatrixWorld(true);
+      return changed;
+    },
+  };
   return g;
 }
 

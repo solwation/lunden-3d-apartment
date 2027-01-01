@@ -18,6 +18,8 @@ const crossesLevels = (piece) => ['pictures', 'painting', 'kposters'].includes(p
 // Floors have disjoint height intervals; the saved world transform identifies the storey.
 const levelAt = (y) => LEVELS.findIndex(l => y > l.floor && y < l.floor + l.ceiling);
 const usesSupport = (piece) => !!piece.holdable || piece.item.type === 'laptop' || piece.item.type === 'symfonisk' || (piece.item.type === 'tv' && piece.item.mount !== 'wall');
+/** #3529: a TV hangs on the wall without a foot or stands on one, wherever the aim is (`userData.mount`, furniture.js). */
+const mountOf = (piece) => piece.object.userData.mount;
 const V = THREE.Vector3, Q = THREE.Quaternion, M = THREE.Matrix4;
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 function worldPose(o, matrix) {
@@ -43,6 +45,7 @@ export class Rearrange extends FurnitureGroups {
     for (const p of this.pieces) { p.name = NAMES[p.item.type] ?? (p.name === p.item.type ? 'möbeln' : p.name); p.home = p.object.matrixWorld.clone(); p.homeLevel = p.level; p.revision = 0;
       const bounds = physicalBounds(p.object, true), floor = LEVELS[p.level].floor, y = p.home.elements[13], lift = p.object.userData.floorRugLift ?? 0;
       p.floorRest = bounds.isEmpty() ? 0 : Math.abs(bounds.min.y - floor - lift) < REARRANGE.supportGap ? y - floor - lift : y - bounds.min.y;
+      if (mountOf(p)) p.floorRest = 0; // standing, its origin is under its foot
     }
     // #3491: what belongs on which piece: its place there goes along also while it is in a hand or lies somewhere else
 this.belongs = this.homesOnPieces();
@@ -102,7 +105,19 @@ this.belongs = this.homesOnPieces();
     const original = piece.object.matrixWorld.clone();
     const loose = fromStore ? [] : [...new Set(group.flatMap((p) => this.looseOn(p, (q) => group.includes(q))))];
     this.selected = { piece, group, original, fromStore, base: Object.fromEntries(group.map((p) => [p.id, p.revision])), loose };
-    this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.facing = this.ahead = null; this.ghost.clear(); this.parts = [];
+    this.turn = 0; this.held = null; this.lift = 0; this.valid = false; this.facing = this.ahead = null;
+    this.selected.hung = mountOf(piece)?.hung;
+    this.drawGhost(); worldPose(this.ghost, original);
+    this.selected.bounds = physicalBounds(piece.object);
+    for (const p of group) { if (p === piece || !p.holdable || p.inPlace) p.object.visible = false; if (p.item.type === 'rug') p.object.userData.rugPreviewSupport = true; }
+    for (const h of loose) h.model.visible = false;
+    this.tintGhost(); this.ghost.visible = true;
+    this.say('Sikta på en ny plats och placera föremålet.'); return true;
+  }
+  /** The preview's body and lines, from the piece's own meshes. */
+  drawGhost() {
+    const { piece, group, loose, original } = this.selected;
+    this.ghost.clear(); this.parts = [];
     const inverse = original.clone().invert();
     for (const root of [...group.filter((p) => p === piece || !p.holdable || p.inPlace).map((p) => p.object), ...loose.map((h) => h.model)]) {
       root.traverse((o) => {
@@ -114,16 +129,50 @@ this.belongs = this.homesOnPieces();
         this.parts.push({ geometry: o.geometry, matrix: m.matrix, instances: o.isInstancedMesh ? o : null });
       });
     }
-    this.lines.show(this.parts); this.ghost.add(this.lines); worldPose(this.ghost, original);
-    this.selected.bounds = physicalBounds(piece.object);
-    for (const p of group) { if (p === piece || !p.holdable || p.inPlace) p.object.visible = false; if (p.item.type === 'rug') p.object.userData.rugPreviewSupport = true; }
-    for (const h of loose) h.model.visible = false;
-    this.tintGhost(); this.ghost.visible = true;
-    this.say('Sikta på en ny plats och placera föremålet.'); return true;
+    this.lines.show(this.parts); this.ghost.add(this.lines);
+  }
+  /** #3529: the TV in hand in the other form, when the aim goes between a wall and something to stand on. */
+  setHung(hung) {
+    const { piece } = this.selected, { object } = piece;
+    if (!mountOf(piece).set(hung)) return;
+    this.marks.list = null; // (the form's own meshes)
+    object.visible = true; this.drawGhost(); object.visible = false;
+  }
+  /** The wall a TV at `matrix` has its back to, if it is parallel to it: how far behind its origin, else null. */
+  wallBehind(level, matrix) {
+    const at = new V().setFromMatrixPosition(matrix), n = new V(0, 0, 1).transformDirection(matrix);
+    let gap = null;
+    for (const [x0, z0, x1, z1] of this.world.levels[level]?.wallSegments ?? []) {
+      const ex = x1 - x0, ez = z1 - z0, length = Math.hypot(ex, ez), along = ((at.x - x0) * ex + (at.z - z0) * ez) / length;
+      if (along < 0 || along > length || Math.abs(ex * n.x + ez * n.z) > 0.01 * length) continue;
+      const d = (at.x - x0) * n.x + (at.z - z0) * n.z;
+      if (d > -0.01 && (gap === null || d < gap)) gap = d;
+    }
+    return gap;
+  }
+  /** Does a TV hang at `matrix`? Its pose says so, so the shared layout needs nothing more: one that stands has its foot between
+   * itself and the wall, and its origin under the foot instead of in the middle of the picture. */
+  hangs(piece, matrix, gap = this.wallBehind(piece.level, matrix)) {
+    if (matrix.elements.every((v, i) => Math.abs(v - piece.home.elements[i]) < 0.001)) return piece.item.mount === 'wall';
+    return gap !== null && gap < REARRANGE.wallGap && matrix.elements[13] - mountOf(piece).half > LEVELS[piece.level].floor + 0.01;
+  }
+  /** The wall the aim meets, for a TV: { pos, quat, fits }, or null (then it stands). */
+  hangAt(piece) {
+    const { origin, direction } = this.ray.ray, hit = this.marks.hit(origin, origin.clone().addScaledVector(direction, REARRANGE.reach));
+    if (!hit?.normal || Math.abs(hit.normal.y) > 0.1 || this.player.level !== piece.level) return null;
+    const n = hit.normal.clone().setY(0).normalize(), quat = new Q().setFromAxisAngle(new V(0, 1, 0), Math.atan2(n.x, n.z));
+    const pos = hit.point.clone(), matrix = new M().compose(pos, quat, new V(1, 1, 1)), gap = this.wallBehind(piece.level, matrix);
+    if (gap === null || gap >= REARRANGE.wallGap) return null; // the side of a cupboard, a picture, a door
+    const { floor, ceiling } = LEVELS[piece.level], { half } = mountOf(piece), wide = piece.item.w / 2 - 0.02, high = half - 0.02;
+    // wall behind all of it: not across a window, a doorway or a corner
+    const fits = pos.y - half > floor + 0.02 && pos.y + half < floor + ceiling - 0.02 && [[-wide, -high], [wide, -high], [-wide, high], [wide, high]]
+      .every(([x, y]) => this.marks.hit(new V(x, y, 0.12).applyMatrix4(matrix), new V(x, y, -0.03).applyMatrix4(matrix))?.normal);
+    return { pos, quat, fits };
   }
   cancel() {
     if (this.saving) return;
     if (this.selected) {
+      if (mountOf(this.selected.piece)?.set(this.selected.hung, this.wallBehind(this.selected.piece.level, this.selected.original))) this.marks.list = null;
       for (const p of this.selected.group) { p.object.visible = true; p.lifted?.(false); delete p.object.userData.rugPreviewSupport; }
       if (this.selected.fromStore) this.setAway(this.selected.piece, true); // back to Förrådet
       for (const h of this.selected.loose) h.model.visible = true;
@@ -177,6 +226,8 @@ this.belongs = this.homesOnPieces();
     }
     const { piece, original, bounds } = this.selected;
     const old = poseOf(original), q = new Q(...old.quat), pos = new V(); let valid = true, destination = piece.level, supportHit = null;
+    const mount = mountOf(piece), hang = mount && this.hangAt(piece);
+    if (mount) this.setHung(!!hang);
     if (piece.place) { // a pendant (#1106): along the ceiling of its room, at the height asked for
       const r = piece.place({ ray: this.ray.ray, camera: this.camera, original, turn: this.turn, lift: this.lift, reach: REARRANGE.reach, grid: LIFE.place.floorGrid });
       valid = r.valid && this.player.level === piece.level;
@@ -184,6 +235,8 @@ this.belongs = this.homesOnPieces();
         pos.copy(r.pos); q.copy(r.quat); this.lift = r.lift;
         if (this.liftAsked) { this.liftAsked = false; this.say(`Lampan hänger ${piece.pendant.bottomAt(pos.y).toFixed(2).replace('.', ',')} m över golvet.`); }
       }
+    } else if (hang) {
+      pos.copy(hang.pos); q.copy(hang.quat); // (level: ↻ turns only what stands)
     } else if (piece.picture) {
       const hit = this.marks.hit(this.ray.ray.origin, this.ray.ray.origin.clone().addScaledVector(this.ray.ray.direction, REARRANGE.reach));
       valid = !!hit?.normal && Math.abs(hit.normal.y) < 0.1;
@@ -199,7 +252,7 @@ this.belongs = this.homesOnPieces();
       const floor = LEVELS[piece.level].floor;
       const plane = new THREE.Plane(new V(0, 1, 0), -floor);
       let at = this.ray.ray.intersectPlane(plane, new V()), height = floor;
-      if (usesSupport(piece)) {
+      if (usesSupport(piece) || mount) {
         const surfaces = [...this.world.cupSurfaces, ...(this.world.furniture.rearrangeSurfaces ?? [])].filter(s => shown(s.parent) && !s.userData.soft
           && !(piece.item.type === 'laptop' && s.userData.noLaptop)
           && (!s.userData.rearrangeType || s.userData.rearrangeType === piece.item.type)
@@ -211,7 +264,7 @@ this.belongs = this.homesOnPieces();
       valid = !!at && at.distanceTo(this.camera.position) <= REARRANGE.reach && this.player.level === piece.level;
       if (valid) {
         const grid = supportHit && (piece.holdable || supportHit.userData.rearrangeType === 'laptop') ? LIFE.place.grid : LIFE.place.floorGrid;
-        pos.set(Math.round(at.x / grid) * grid, height + old.pos[1] - bounds.min.y, Math.round(at.z / grid) * grid);
+        pos.set(Math.round(at.x / grid) * grid, height + (mount ? 0 : old.pos[1] - bounds.min.y), Math.round(at.z / grid) * grid);
         q.premultiply(new Q().setFromAxisAngle(new V(0, 1, 0), this.turn));
         if (height === floor) {
           const matrix = new M().compose(pos, q, new V(1, 1, 1));
@@ -223,6 +276,7 @@ this.belongs = this.homesOnPieces();
     const placed = valid; // there is a place to try; what follows is whether it fits
     if (valid) {
       this.candidate = new M().compose(pos, q, new V(1, 1, 1));
+      if (hang && !hang.fits) valid = false;
       // The centre ray can be safe while a rotated or snapped open laptop overhangs the vanity.
       if (supportHit?.userData.supportArea && piece.object.userData.supportOutline) {
         supportHit.parent.updateWorldMatrix(true, false);
@@ -234,7 +288,7 @@ this.belongs = this.homesOnPieces();
       }
       if (!piece.picture && piece.item.type !== 'rug') {
         const walls = this.world.levels[piece.level].wallSegments;
-        for (const r of piece.object.userData.footprint ?? []) {
+        for (const r of mount?.outline ?? piece.object.userData.footprint ?? []) {
           const poly = [[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]].map(([x,z]) => { const v = new V(x,0,z).applyMatrix4(this.candidate); return [v.x,v.z]; });
           if (walls.some((wall) => inPoly(poly, wall[0], wall[1]) || poly.some((p,i) => crosses(...p, ...poly[(i+1)%4], wall)))) valid = false;
         }
@@ -245,9 +299,9 @@ this.belongs = this.homesOnPieces();
         valid = box.min.y >= level.floor + .02 && box.max.y <= level.floor + level.ceiling - .02;
       }
     }
-    if (!valid) this.showInvalid(placed && (piece.picture || supportHit));
+    if (!valid) this.showInvalid(placed && (piece.picture || hang || supportHit));
     this.valid = valid; this.tintGhost(); this.ghost.visible = true;
-    this.target = { kind: 'rearrange', name: piece.name, verb: 'placera', blocked: !valid, blockedText: piece.place ? 'Sikta på taket i lampans rum' : piece.picture ? 'Sikta på en vägg' : usesSupport(piece) ? 'Sikta på en avställningsyta eller golvet' : 'Sikta på golvet inom räckhåll' };
+    this.target = { kind: 'rearrange', name: piece.name, verb: 'placera', blocked: !valid, blockedText: piece.place ? 'Sikta på taket i lampans rum' : piece.picture ? 'Sikta på en vägg' : mount ? 'Sikta på en vägg, en avställningsyta eller golvet' : usesSupport(piece) ? 'Sikta på en avställningsyta eller golvet' : 'Sikta på golvet inom räckhåll' };
   }
   tintGhost() { const c = this.valid ? REARRANGE.good : REARRANGE.bad; this.ghostMat.color.set(c); this.lines.tint(c); }
   /** #3521: where the piece is shown while it cannot stand there: the same aim, turn, height and grid as a place that works, but not
@@ -696,7 +750,11 @@ this.belongs = this.homesOnPieces();
     for (const [p] of away) this.setAway(p, true);
     // Older clients placed the TV partly inside the bench. All clients repair that old pose
     // on load; the next confirmed move writes the corrected pose through the usual revision check.
-    for (const p of this.pieces.filter(p => p.item.type === 'tv' && p.item.mount !== 'wall')) {
+    for (const p of this.pieces.filter(mountOf)) {
+      const gap = this.wallBehind(p.level, p.object.matrixWorld), hung = this.hangs(p, p.object.matrixWorld, gap);
+      if (mountOf(p).set(hung, gap)) { this.marks.list = null; this.marks.invalidate(p.object); }
+      if (hung) continue;
+      this.lowerOldTv(p);
       const b = physicalBounds(p.object), at = new V().setFromMatrixPosition(p.object.matrixWorld);
       for (const bench of this.pieces.filter(b => b.item.type === 'byas' && b.level === p.level)) {
         const bottom = new V().setFromMatrixPosition(bench.object.matrixWorld).y;
@@ -729,6 +787,14 @@ this.belongs = this.homesOnPieces();
     if (changes.length) this.changed?.(changes);
     this.initialRemote = false; // only an actually applied valid revision completes initial remote hydration
     } finally { this.restoringWorldItems = previousRestore; }
+  }
+  /** Before #3529 a wall TV on the floor kept its wall form, with its middle half its height up: now its foot is on the floor. */
+  lowerOldTv(p) {
+    if (p.item.mount !== 'wall') return;
+    const matrix = p.object.matrixWorld.clone(), base = LEVELS[p.level].floor + this.rugFor(p, matrix), { x, y, z } = new V().setFromMatrixPosition(matrix);
+    if (Math.abs(y - mountOf(p).half - base) > 0.03) return;
+    if (this.pieces.some((q) => q !== p && q.level === p.level && shown(q.object) && this.supports(q).some((s) => Math.abs(s.max.y - y) < REARRANGE.supportGap && x >= s.min.x && x <= s.max.x && z >= s.min.z && z <= s.max.z))) return;
+    matrix.elements[13] = base; worldPose(p.object, matrix); this.marks.invalidate(p.object);
   }
   refresh() {
     const f = this.world.furniture;

@@ -60,7 +60,7 @@ export class FurnitureGroups {
     const group = [piece];
     for (let i = 0; i < group.length; i++) {
       const surfaces = this.supports(group[i]);
-      for (const p of this.pieces) if (!group.includes(p) && p.level === piece.level && !p.picture && (p.holdable ? !p.stored && this.standsOn(p, surfaces) : shown(p.object) && this.onTop(p.object, surfaces))) group.push(p);
+      for (const p of this.pieces) if (!group.includes(p) && p.level === piece.level && !p.picture && !p.object.userData.mount?.hung && (p.holdable ? !p.stored && this.standsOn(p, surfaces) : shown(p.object) && this.onTop(p.object, surfaces))) group.push(p);
     }
     return group;
   }

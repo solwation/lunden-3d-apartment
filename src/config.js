@@ -7654,6 +7654,7 @@ export const SHADE_CANOPY_TEXTILES = {
 };
 export const MATERIAL_LIBRARY = { tile: .25, pixels: 128, curtainTile: .4, upholsteryTile: .25 }; // generic curtain/upholstery repeats in metres, visual guesses
 export const REARRANGE = { reach: 6, supportGap: 0.06, poll: 3000,
+  wallGap: 0.025, // #3529 (m): a TV with its origin this near the wall behind it hangs there; a standing one's foot needs 0.14
   // #3494, our picks: the wheel turns a piece freely, `wheelTurn` degrees per pixel (a mouse notch of 100 = 2°), at most `wheelMax`° per
   // event; ↻ held longer than `holdDelay` ms turns it `holdTurn`° a second (a tap or R = LIFE.place.turn)
   wheelTurn: 0.02, wheelMax: 15, holdDelay: 350, holdTurn: 30,

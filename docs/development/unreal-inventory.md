@@ -394,6 +394,7 @@ into its acceptance. Remove the row once the information is recorded in the port
 | G12 | #3491, #3492 | Möblera om: what lies on a moved piece keeps its height when the rug under it changes and takes its home along; every pot plant is a piece of its own (its home is the pose). Take both along with the furniture move (#2339). |
 | G12 | #3484 | The sofa and the armchair are Foundry's shared model (new geometry through the shared export, same ids, names and measurements). Shape, size and materials are chosen in one view, Konfigurera; ported in #3496 (not built on Windows yet). |
 | G12 | #3494 | Möblera om: the wheel turns the piece being placed freely (2° per notch), and ↻ held down turns it steadily. Unreal turns in `TurnStep` steps of 45° (`RotatePreview`); add a free turn there when the furniture move is worked on next. |
+| G12 | #3529 | Möblera om: a TV aimed at a wall hangs there without a foot, aimed at a top or the floor it stands on one; the form follows from the saved pose (`Rearrange.hangs`). Unreal still moves a wall TV as a floor piece at its height and keeps the form it was exported with, so a shared pose with the other form shows the wrong one. It needs both bodies per TV, the wall aim for TVs and the same rule for the pose. |
 
 ## Coverage of the topic files
 

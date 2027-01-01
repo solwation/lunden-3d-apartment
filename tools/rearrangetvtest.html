@@ -26,6 +26,38 @@ try {
  const old=structuredClone(R.state);old.revision++;old.pieces[tv.id]={pos:[4.25,.318,8.01],quat:new T.Quaternion().setFromRotationMatrix(tv.home).toArray(),revision:old.revision};
  R.apply(old);check(Math.abs(tv.object.position.y-R.supports(bench)[0].max.y)<.001,'old sunk TV pose is repaired above bench');
  check(R.groupFor(bench).includes(tv),'repaired TV follows subsequent bench moves');
+ // #3529: every TV hangs on a wall without a foot and stands on one; the pose alone says which.
+ const near=(a,b,e=.002)=>Math.abs(a-b)<e,solid=o=>{const names=[];o.traverse(m=>{if(!m.isMesh||m.userData.surface!==undefined||m.material.blending===T.AdditiveBlending)return;for(let q=m;q;q=q.parent)if(!q.visible&&q!==o)return;names.push(m);});const b=new T.Box3();for(const m of names)b.union(new T.Box3().setFromObject(m));return b;};
+ const foot=p=>{const b=solid(p.object),at=new T.Vector3().setFromMatrixPosition(p.object.matrixWorld);return near(b.min.y,at.y,.003);}; // the origin of a standing TV is under its foot
+ const look=(from,to)=>{A.camera.position.set(...from);A.camera.lookAt(...to);R.update();};
+ const same=(a,b)=>a.elements.every((v,i)=>near(v,b.elements[i],.001));
+ const parts=()=>R.parts.length+':'+R.parts.map(x=>x.geometry.attributes.position.count).join();
+ await R.restoreOriginal(tv);check(!tv.object.userData.mount.hung&&foot(tv),'bench TV stands on its foot from the start');
+ R.begin(tv);look([4.5,1.6,10],[4.5,1.6,7.804]);const onWall=parts();
+ check(R.valid&&tv.object.userData.mount.hung&&near(R.candidate.elements[14],7.804,.01),'aim at the wall: the preview hangs there and fits');
+ look([4.5,1.6,10],[4.5,.15,7.804]);R.selected&&look([3.5,1.6,10],[3.5,.15,7.804]);check(!R.valid&&R.ghost.visible,'too low on the wall is refused but shown');
+ look([4.5,1.6,9.5],[4.5,.74,8.05]);check(R.valid&&!tv.object.userData.mount.hung&&parts()!==onWall,'aim at the bench: the preview gets its foot back');
+ look([4.5,1.6,10],[4.5,1.6,7.804]);R.cancel();check(!tv.object.userData.mount.hung&&foot(tv),'cancel gives the form back');
+ R.begin(tv);look([4.5,1.6,10],[4.5,1.6,7.804]);check(await R.confirm(),'TV put on the wall');
+ const t=tv.object.userData.interact,glow=()=>{let g;tv.object.traverse(m=>{if(m.material?.blending===T.AdditiveBlending)g=m;});return g.getWorldPosition(new T.Vector3());};
+ check(tv.object.userData.mount.hung&&!foot(tv),'on the wall it has no foot');check(near(glow().z,7.806,.006),'the Ambilight lies on the wall');
+ check(!R.groupFor(bench).includes(tv),'a hung TV does not belong to the bench under it');
+ const was=t.isOpen;t.toggle();check(t.isOpen!==was&&near(t.mesh.getWorldPosition(new T.Vector3()).z,7.898,.01),'the screen is in front of the hung panel and switches on');t.toggle();
+ const wallPose=tv.object.matrixWorld.clone();A=await load();R=A.rearrange;start();tv=R.byId.get(tvId);bench=R.byId.get(benchId);
+ check(same(tv.object.matrixWorld,wallPose)&&tv.object.userData.mount.hung&&!foot(tv),'the hung form survives a reload');
+ const low=structuredClone(R.state);low.revision++;low.pieces[bench.id]={pos:bench.home.elements.slice(12,15),quat:[0,0,0,1],revision:low.revision};R.apply(low);check(same(tv.object.matrixWorld,wallPose),'a layout from elsewhere leaves it on the wall');
+ check(await R.store(tv)&&tv.stored&&R.take(tv),'hung TV to Förrådet and out');look([4.5,1.6,9.5],[4.5,.74,8.05]);await R.confirm();
+ check(foot(tv)&&R.groupFor(bench).includes(tv),'back on the bench it stands and follows it');
+ // a wall TV: on its desk, then restored
+ const wallTv=R.pieces.find(p=>p.item.mediaId==='bedroom3'),desk=R.pieces.find(p=>p.item.type==='alex'&&p.level===1),box=R.supports(desk)[0],c=box.getCenter(new T.Vector3()),F=wallTv.home.elements[13]-wallTv.item.y;
+ check(wallTv.object.userData.mount.hung&&!foot(wallTv),'bedroom TV hangs from the start');
+ A.player.spawn(c.x,c.z+1.2,0);A.player.pos.y=F;A.step(1/60);A.step(1/60);check(A.player.level===1,'upstairs');
+ R.begin(wallTv);look([c.x,F+1.6,c.z+1.2],[c.x,box.max.y,c.z]);check(R.valid&&near(R.candidate.elements[13],box.max.y),'wall TV can stand on the desk');await R.confirm();
+ check(foot(wallTv)&&R.groupFor(desk).includes(wallTv),'and then has a foot and belongs to the desk');
+ const before=structuredClone(R.state);before.revision++;before.pieces[wallTv.id]={pos:[1.6,F+wallTv.item.h/2,2.3],quat:[0,0,0,1],revision:before.revision};R.apply(before);
+ check(foot(wallTv)&&wallTv.object.matrixWorld.elements[13]<F+.05,'a wall TV saved on the floor before #3529 stands on its foot');
+ const halo=()=>{let g;wallTv.object.traverse(m=>{if(m.material?.blending===T.AdditiveBlending)g=m;});return g.visible;};check(!halo(),'no Ambilight floats in the air behind a TV out in the room');
+ await R.restoreOriginal(wallTv);check(halo(),'and it is back on the wall');check(wallTv.object.userData.mount.hung&&same(wallTv.object.matrixWorld,wallTv.home),'restore original hangs it again');
  document.getElementById('out').textContent=lines.join('\n')+'\n'+(pass?'ALL PASS':'SOME FAILED');
 }catch(e){document.getElementById('out').textContent=lines.join('\n')+'\nFAIL '+e.stack;}
 </script></html>

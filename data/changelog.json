@@ -1,4 +1,5 @@
 [
+  {"id": 2573, "date": "2027-01-01", "text": "TV:n går att hänga på väggen utan fot eller ställa på en bänk med fot när du möblerar om.", "issues": [3529]},
   {"id": 2572, "date": "2027-01-01", "group": "avatars", "text": "Välj bland 45 nya saker för avataren: skjorta, slips, kavaj, halsduk, strumpbyxor, partyhatt, naglar, muskler och mer.", "issues": [3470]},
   {"id": 2571, "date": "2027-01-01", "platform": "unreal", "text": "Livias dagbädd kan bäddas åt andra hållet, och nattduksbordet, blommattan och soffans sydda sömmar finns med.", "issues": [3525]},
   {"id": 2570, "date": "2027-01-01", "text": "Möbeln du flyttar syns hela tiden som linjer, röda där den inte får plats och vita där den gör det.", "issues": [3521]},
