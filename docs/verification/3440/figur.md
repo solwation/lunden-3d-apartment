@@ -51,5 +51,4 @@ Tre av åtta ögonfärger får Foundrys närmaste.
 
 `tools/avatarhuman3440.test.mjs` 8 av 8: händernas avstånd till spelets läge högst 3 cm stående och hållande, 5 cm sittande; sulorna inom 2 cm
 från golvet stående, för 100–200 cm. 118 befintliga figurprov, `avatar-{contract,parts,looks}.mjs --check`, `haircut3470browser` och
-`avatareditor3424browser` utan flaggan. Chromium med SwiftShader. Bildfrekvens på Surface och en riktig telefon är inte provade, inte heller bil,
-cykel, säng och kram med den nya figuren.
+`avatareditor3424browser` utan flaggan. Chromium med SwiftShader. Bildfrekvens på Surface och en riktig telefon är inte provade i hela spelet. [Bil, cykel, säng och kram](../3515/README.md) har egna bilder, ledmått och tider i en avgränsad scen.
