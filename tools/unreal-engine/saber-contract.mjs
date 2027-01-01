@@ -26,7 +26,7 @@ const hash = (text) => createHash('sha256').update(text).digest('hex');
 const body = (text, start, end) => { const i = text.indexOf(start); if (i < 0) throw new Error(`no ${start}`); return text.slice(i, text.indexOf(end, i) + end.length); };
 const saberJs = read('src/saber.js'), holdable = read('src/holdable.js'), audio = read('src/audio.js');
 const TRANSCRIBED = {
-  buildSaber: hash(body(saberJs, 'export function buildSaber() {', '\n}\n')),
+  buildSaber: hash(body(saberJs, 'export function buildSaber(hilt = hiltModel({ light: true })) {', '\n}\n')),
   constructor: hash(body(saberJs, '  constructor(scene, camera) {', '\n  }\n')),
   onTake: hash(body(saberJs, '  onTake() {', '\n  }\n')),
   onPut: hash(body(saberJs, '  onPut() {', '\n  }\n')),
@@ -70,7 +70,7 @@ function triangles(mesh, frame) {
 // the blade at full length for its own triangles (its frame: the base at the hilt's top)
 blade.scale.y = 1; blade.visible = true;
 model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.set(1, 1, 1); model.updateMatrixWorld(true);
-const hilt = {}, looks = {};
+const hilt = {}, looks = {}, tones = {};
 let core = null, glow = null;
 model.traverse((o) => {
   if (!o.isMesh) return;
@@ -80,11 +80,17 @@ model.traverse((o) => {
     if (o.material === saber.glowMat) glow = triangles(o, blade); else core = triangles(o, blade);
     return;
   }
-  const c = o.material.color, key = o.material.metalness > 0.5 ? 'metal' : c.r > 0.5 ? 'red' : 'grip';
-  (hilt[key] ??= []).push(...triangles(o, model));
-  looks[key] = { colour: hex(c), roughness: r4(o.material.roughness), metalness: r4(o.material.metalness ?? 0) };
+  for (let q = o; q; q = q.parent) if (!q.visible) return; // (the near level, for the hand)
+  // #3567: Foundry's hilt is one material with the finish as a texel (roughness, metalness) and the colour on the vertices
+  const { color, uv } = o.geometry.attributes, { data, width } = o.material.metalnessMap.image, index = o.geometry.index;
+  triangles(o, model).forEach((t, i) => {
+    const v = index ? index.getX(3 * i) : 3 * i, at = 4 * Math.floor(uv.getX(v) * width), metalness = data[at + 2] / 255, c = new THREE.Color(color.getX(v), color.getY(v), color.getZ(v));
+    const key = metalness > 0.5 ? 'metal' : c.r > 3 * c.g ? 'red' : 'grip'; (hilt[key] ??= []).push(t);
+    ((tones[key] ??= new Map()).get(hex(c)) ?? tones[key].set(hex(c), { n: 0, roughness: r4(data[at + 1] / 255), metalness: r4(metalness) }).get(hex(c))).n++;
+  });
 });
 if (!core || !glow || Object.keys(hilt).length !== 3) throw new Error('saber.js buildSaber changed: expected the hilt\'s three materials, a core and a glow');
+for (const [key, of] of Object.entries(tones)) { const [colour, { roughness, metalness }] = [...of].sort((a, b) => b[1].n - a[1].n)[0]; looks[key] = { colour, roughness, metalness }; } // (the one most of it has)
 blade.scale.y = 0.0001; blade.visible = false;
 
 // ---- the hooks and the home pose (the Saber constructor), in the world ---------------------------------------------

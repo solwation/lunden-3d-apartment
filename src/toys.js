@@ -4,7 +4,7 @@ import { stepNerf, nerfFloor } from './nerf.js';
 import { groundY } from './surroundings.js';
 import { sfx } from './audio.js';
 import { Holdable } from './holdable.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { blasterModel, dartModel, gearModel, hiltModel } from './nerfmodels.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The kids' toys and the flashlight (#86, #87, #89), all Holdables (holdable.js): take with E, use with a
@@ -15,19 +15,16 @@ const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 const box = (sx, sy, sz, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); o.castShadow = true; return o; };
 const cyl = (r0, r1, h, m, seg = 12) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.castShadow = true; return o; };
 
-// ---------- Nerf blasters and their darts ----------
-const foam = mat(0x1f6fff, { roughness: 0.9 }), tip = mat(0xff8a1a, { roughness: 0.9 });
+const phone = () => !!globalThis.document?.body?.classList?.contains('phone');
 
+// ---------- Nerf blasters and their darts (the models: nerfmodels.js, #3567) ----------
 /** Foam darts in flight and on the floor (one small pool, simple ballistics against the floor); a dart that
  * reaches a wall or a piece of furniture leaves a paint splash in its blaster's colour (#98, marks.js). */
 class Darts {
   constructor(scene) {
     const D = T.nerf.dart;
     this.list = [...Array(D.max)].map(() => {
-      const g = new THREE.Group();
-      const body = cyl(0.0065, 0.0065, 0.07, foam, 8); body.rotation.x = Math.PI / 2;
-      const t = cyl(0.007, 0.007, 0.012, tip, 8); t.rotation.x = Math.PI / 2; t.position.z = -0.041;
-      g.add(body, t);
+      const g = dartModel();
       g.visible = false;
       g.userData.moving = true; // flies while the visitor stands still (detail culler, #267)
       scene.add(g);
@@ -90,158 +87,12 @@ class Darts {
   hide() { for (const d of this.list) { d.g.visible = false; d.flying = false; } }
 }
 
-/** Parts of one blaster, collected per material and merged into one mesh each (#236). Frame: the barrel along
- * local −z; `u` = forward (−z), `v` = up, `x` = to the right. */
-class Kit {
-  /** lite (#1126, the copy other players see): no bevels or rounding, fewer segments — the same shapes at a fraction of the triangles. */
-  constructor(lite = false) { this.parts = new Map(); this.lite = lite; }
-  put(m, geo) { if (!this.parts.has(m)) this.parts.set(m, []); this.parts.get(m).push(geo.index ? geo.toNonIndexed() : geo); }
-  /** A side profile [[u, v], …] (holes likewise) extruded `w` wide around `x`, with rounded edges. */
-  side(m, pts, w, { holes = [], x = 0, bevel = 0.005 } = {}) {
-    const shape = (p) => new THREE.Shape(p.map(([u, v]) => new THREE.Vector2(u, v)));
-    const sh = shape(pts);
-    sh.holes = holes.map((h) => new THREE.Path(h.map(([u, v]) => new THREE.Vector2(u, v))));
-    if (this.lite) bevel = 0;
-    const d = Math.max(0.001, w - 2 * bevel);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: d, curveSegments: this.lite ? 2 : 6, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 });
-    g.deleteAttribute('uv'); g.clearGroups();
-    this.put(m, g.translate(0, 0, -d / 2).rotateY(Math.PI / 2).translate(x, 0, 0));
-  }
-  /** A rounded box `sx` × `sy` × `sl` (length along the barrel) centred at (x, v, u), tilted `tilt` rad (nose down > 0). */
-  rbox(m, sx, sy, sl, u, v, { x = 0, r = 0.004, tilt = 0 } = {}) {
-    const g = this.lite ? new THREE.BoxGeometry(sx, sy, sl) : new RoundedBoxGeometry(sx, sy, sl, 2, Math.min(r, sx / 2.01, sy / 2.01, sl / 2.01));
-    g.deleteAttribute('uv');
-    this.put(m, g.rotateX(tilt).translate(x, v, -u));
-  }
-  /** A tube along the barrel from u0 to u1, radius r0 at the back, r1 at the front. */
-  tube(m, r0, r1, u0, u1, v, { x = 0, seg = 16 } = {}) {
-    const g = new THREE.CylinderGeometry(r1, r0, u1 - u0, this.lite ? Math.min(seg, 8) : seg); // +y = front
-    g.deleteAttribute('uv');
-    this.put(m, g.rotateX(-Math.PI / 2).translate(x, v, -(u0 + u1) / 2));
-  }
-  /** A flat decal (the logo, readable from either side) on both sides at |x| = `x`, `l` long, `h` high, centred at (u, v). */
-  decal(m, l, h, u, v, x) {
-    for (const s of [1, -1]) {
-      const g = new THREE.PlaneGeometry(l, h).rotateY(s * Math.PI / 2);
-      this.put(m, g.translate(s * x, v, -u));
-    }
-  }
-  build() {
-    const g = new THREE.Group();
-    for (const [m, list] of this.parts) {
-      const geo = list.length > 1 ? mergeGeometries(list.map((p) => { if (!p.getAttribute('uv')) p.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.getAttribute('position').count * 2), 2)); return p; })) : list[0];
-      geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, m);
-      mesh.castShadow = !m.transparent;
-      g.add(mesh);
-    }
-    return g;
-  }
-}
-
-let logoTex = null;
-/** The printed badge on the blasters' sides: an orange-and-white "NERF" wordmark on a dark roundel (#236). */
-function logoMaterial() {
-  if (!logoTex) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
-    const x = c.getContext('2d');
-    x.fillStyle = '#ff7a1a'; x.beginPath(); x.ellipse(128, 48, 124, 44, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#1b1d21'; x.beginPath(); x.ellipse(128, 48, 112, 34, 0, 0, Math.PI * 2); x.fill();
-    x.font = 'italic 900 52px Arial Black, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.lineWidth = 6; x.strokeStyle = '#ff7a1a'; x.strokeText('NERF', 128, 50);
-    x.fillStyle = '#ffffff'; x.fillText('NERF', 128, 50);
-    logoTex = new THREE.CanvasTexture(c); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 4;
-  }
-  return new THREE.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
-}
-
-/** Ridges across a part (grip texture, a priming slide): `n` thin bars from u0 to u1. */
-function ridges(k, m, n, u0, u1, v, sx, sy) {
-  for (let j = 0; j < n; j++) k.rbox(m, sx, sy, 0.004, u0 + (u1 - u0) * (j / (n - 1)), v, { r: 0.0015 });
-}
-
-/** The top rail (#236): a flat bar with cross slots from u0 to u1, its top at v. */
-function rail(k, m, u0, u1, v) {
-  k.rbox(m, 0.022, 0.008, u1 - u0, (u0 + u1) / 2, v - 0.004, { r: 0.002 });
-  const n = Math.round((u1 - u0) / 0.012);
-  for (let j = 0; j <= n; j++) k.rbox(m, 0.026, 0.005, 0.005, u0 + (u1 - u0) * j / n, v + 0.002, { r: 0.0015 });
-}
-
-/** A Nerf blaster (#236), pointing along local −z, the pistol grip at about (0, −0.08, 0.08). Three models: 'pistol'
- * (an Elite 2.0-style sidearm), 'drum' (a revolving drum in front of the trigger) and 'long' (a clip, a pump grip
- * under the barrel and a skeleton stock). A few meshes each (one per material). */
-export function blasterModel(kind, color, accent, lite = false) {
-  const k = new Kit(lite);
-  const body = mat(color, { roughness: 0.42 }), side = mat(accent, { roughness: 0.45 }), grey = mat(0x2f3338, { roughness: 0.6 });
-  const orange = mat(0xff7a1a, { roughness: 0.5 }), logo = logoMaterial();
-  const guard = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].reverse();
-  if (kind === 'pistol') {
-    const w = 0.042;
-    k.side(body, [[-0.13, 0.034], [0.1, 0.034], [0.12, 0.02], [0.12, -0.026], [0.022, -0.03], [0.022, -0.07], [0.004, -0.082],
-      [-0.054, -0.082], [-0.074, -0.135], [-0.116, -0.135], [-0.122, -0.122], [-0.097, -0.03], [-0.13, -0.022]], w,
-      { holes: [guard(-0.045, 0.01, -0.068, -0.036)] });
-    k.side(side, [[-0.015, 0.024], [0.098, 0.024], [0.11, 0.012], [0.11, -0.018], [-0.015, -0.018]], 0.006, { x: w / 2 + 0.001, bevel: 0.002 });
-    k.side(side, [[-0.015, 0.024], [0.098, 0.024], [0.11, 0.012], [0.11, -0.018], [-0.015, -0.018]], 0.006, { x: -w / 2 - 0.001, bevel: 0.002 });
-    k.rbox(grey, w + 0.006, 0.075, 0.03, -0.094, -0.09, { tilt: -0.36, r: 0.008 });       // grip panels
-    k.rbox(grey, 0.048, 0.022, 0.06, -0.1, 0.04, { r: 0.006 });                            // the priming slide at the back
-    ridges(k, grey, 5, -0.122, -0.08, 0.04, 0.052, 0.018);
-    rail(k, grey, -0.06, 0.08, 0.044);
-    k.tube(grey, 0.013, 0.013, 0.11, 0.155, 0.002);
-    k.tube(orange, 0.016, 0.016, 0.152, 0.17, 0.002);                                       // the orange muzzle
-    k.rbox(orange, 0.01, 0.028, 0.01, -0.012, -0.052, { tilt: 0.25, r: 0.004 });          // trigger
-    k.decal(logo, 0.06, 0.022, -0.07, 0.006, w / 2 + 0.0015);
-  } else if (kind === 'drum') {
-    const w = 0.05;
-    k.side(body, [[-0.155, 0.04], [0.04, 0.046], [0.1, 0.034], [0.1, 0.012], [0.0, -0.036], [0.0, -0.075], [-0.02, -0.086],
-      [-0.058, -0.086], [-0.078, -0.14], [-0.12, -0.14], [-0.127, -0.126], [-0.102, -0.036], [-0.155, -0.03]], w,
-      { holes: [guard(-0.05, -0.01, -0.073, -0.042)] });
-    for (const sx of [1, -1]) k.side(side, [[-0.15, 0.03], [-0.04, 0.034], [-0.03, 0.0], [-0.06, -0.026], [-0.15, -0.022]], 0.006, { x: sx * (w / 2 + 0.001), bevel: 0.002 });
-    k.rbox(grey, w + 0.006, 0.075, 0.03, -0.099, -0.095, { tilt: -0.36, r: 0.008 });
-    // the drum: a fluted cylinder along the barrel, darts showing in its front face
-    k.tube(orange, 0.048, 0.048, 0.0, 0.075, -0.004, { seg: 24 });
-    for (let j = 0; j < 8; j++) {
-      const a = j / 8 * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a);
-      const g = new RoundedBoxGeometry(0.008, 0.012, 0.07, 1, 0.003).translate(0, 0.047, 0).rotateZ(a + Math.PI / 8);
-      g.deleteAttribute('uv'); k.put(grey, g.translate(0, -0.004, -0.0375));
-      k.tube(foam, 0.0065, 0.0065, 0.074, 0.078, -0.004 + cy * 0.031, { x: cx * 0.031, seg: 8 });
-    }
-    k.tube(grey, 0.012, 0.012, -0.004, 0.079, -0.004, { seg: 10 });                        // the axle
-    k.rbox(body, 0.034, 0.03, 0.1, 0.13, 0.02, { r: 0.008 });                              // barrel shroud
-    k.tube(grey, 0.013, 0.013, 0.15, 0.205, 0.02);
-    k.tube(orange, 0.017, 0.017, 0.2, 0.218, 0.02);
-    k.rbox(grey, 0.056, 0.024, 0.07, -0.11, 0.05, { r: 0.007 });
-    ridges(k, grey, 5, -0.14, -0.09, 0.05, 0.06, 0.02);
-    rail(k, grey, -0.06, 0.08, 0.054);
-    k.rbox(orange, 0.012, 0.03, 0.01, -0.02, -0.056, { tilt: 0.25, r: 0.004 });
-    k.decal(logo, 0.06, 0.022, -0.1, 0.006, w / 2 + 0.0055);
-  } else {
-    const w = 0.046;
-    k.side(body, [[-0.255, 0.04], [-0.12, 0.046], [0.12, 0.046], [0.145, 0.03], [0.145, -0.03], [0.002, -0.03], [0.002, -0.072],
-      [-0.018, -0.082], [-0.056, -0.082], [-0.076, -0.14], [-0.118, -0.14], [-0.125, -0.126], [-0.1, -0.03], [-0.14, -0.03],
-      [-0.245, -0.088], [-0.27, -0.088], [-0.27, 0.03]], w,
-      { holes: [guard(-0.046, -0.008, -0.07, -0.038), [[-0.15, 0.026], [-0.15, -0.012], [-0.162, -0.02], [-0.25, -0.066], [-0.255, 0.026]].reverse()] });
-    for (const sx of [1, -1]) k.side(side, [[-0.06, 0.036], [0.12, 0.036], [0.135, 0.022], [0.135, -0.02], [0.0, -0.02], [-0.06, 0.0]], 0.006, { x: sx * (w / 2 + 0.001), bevel: 0.002 });
-    k.rbox(grey, w + 0.006, 0.075, 0.03, -0.096, -0.093, { tilt: -0.36, r: 0.008 });
-    k.rbox(grey, 0.03, 0.022, 0.04, -0.262, -0.03, { r: 0.006 });                          // butt pad
-    k.rbox(side, 0.03, 0.11, 0.05, 0.05, -0.075, { tilt: 0.18, r: 0.006 });               // the clip, in front of the trigger guard
-    k.rbox(orange, 0.022, 0.006, 0.04, 0.042, -0.024, { r: 0.002 });                      // dart tips showing at its top
-    k.tube(grey, 0.013, 0.013, 0.14, 0.245, 0.0);
-    k.rbox(grey, 0.04, 0.03, 0.085, 0.19, -0.02, { r: 0.01 });                             // the pump grip under the barrel
-    ridges(k, grey, 6, 0.155, 0.225, -0.02, 0.044, 0.034);
-    k.tube(body, 0.019, 0.019, 0.145, 0.2, 0.0);                                           // barrel shroud
-    k.tube(orange, 0.017, 0.017, 0.24, 0.258, 0.0);
-    rail(k, grey, -0.1, 0.12, 0.054);
-    k.rbox(grey, 0.02, 0.026, 0.07, 0.0, 0.068, { r: 0.006 });                             // a small sight on the rail
-    k.rbox(orange, 0.012, 0.03, 0.01, -0.016, -0.054, { tilt: 0.25, r: 0.004 });
-    k.decal(logo, 0.07, 0.025, 0.05, 0.008, w / 2 + 0.0055);
-  }
-  return k.build();
-}
-
 export class Blaster extends Holdable {
   constructor(scene, camera, i, darts) {
     const N = T.nerf, f = N.face, x = N.x, [a, v] = N.places[i], y = LEVELS[N.level].floor + N.y + v, z = N.z + f * a, long = N.models[i] === 'long';
-    const model = blasterModel(N.models[i], N.colors[i], N.accents[i]);
+    // on the wall one light mesh; in the hand the parts, which move (Foundry's near level, a phone keeps the light one)
+    const model = new THREE.Group(), wall = blasterModel(i, { light: true, merged: true }), hand = blasterModel(i, { light: phone() });
+    hand.visible = false; model.add(wall, hand);
     super(scene, camera, {
       name: 'blastern', backName: 'väggen', backVerb: 'hänga tillbaka blastern på', model,
       home: { pos: new THREE.Vector3(x + f * 0.072, y, z), rot: new THREE.Euler(0, Math.PI / 2 * 0 + Math.PI, 0) },
@@ -253,24 +104,28 @@ export class Blaster extends Holdable {
     this.shoots = true; // fires projectiles
     this.hitsTarget = this.clickIsUse = true; // the target on the lawn comes up (#144, #179); a click always fires (#443)
     this.i = i;
-    this.kick = 0;
+    this.kick = 0; this.shots = 0;
+    Object.assign(this, { wall, hand });
   }
 
-  onTake() { sfx.click(this.where()); }
-  onPut() { sfx.click(this.where()); }
+  near(on) { this.hand.visible = on; this.wall.visible = !on; }
+  onTake() { this.near(true); sfx.click(this.where()); }
+  onPut() { this.kick = 0; this.near(false); sfx.click(this.where()); }
 
   onUse() {
     const cam = this.camera, dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     const from = this.where().addScaledVector(dir, 0.3);
     this.darts.fire(from, dir.add(new THREE.Vector3(0, 0.03, 0)).normalize(), T.nerf.colors[this.i]);
     sfx.nerf(this.where());
-    this.kick = 1;
+    this.kick = 1; this.shots++;
   }
 
   tick(dt) {
     this.kick = Math.max(0, this.kick - dt * 6);
     this.model.position.z = T.nerf.held.z + 0.05 * this.kick; // recoil
     this.model.rotation.x = 0.05 + 0.2 * this.kick;
+    const k = this.kick; // the trigger in and out, the slide back and forward, and the drum on to the next dart
+    this.hand.userData.move({ trigger: Math.min(1, 2 * k), slide: Math.sin(Math.PI * k), turn: (this.shots - k) * T.nerf.drumStep });
   }
 }
 
@@ -283,19 +138,17 @@ function boardFace() {
   x.lineJoin = 'round';
   /** What `draw` fills, grown: 16 mm out in the toy's colour, 12 mm out in the shadow's. */
   const shadow = (color, draw) => { for (const [out, ink] of [[0.016, hex(color)], [0.012, '#dfe4e8']]) { x.fillStyle = x.strokeStyle = ink; x.lineWidth = 2 * out * k; draw(); } };
-  const bar = (a, v, l, t) => { x.beginPath(); x.rect(X(a + l / 2), Y(v + t / 2), l * k, t * k); x.fill(); x.stroke(); };
-  for (const [i, [a, v]] of N.places.entries()) {
-    const model = blasterModel(N.models[i], N.colors[i], N.accents[i], true);
-    shadow(N.colors[i], () => model.traverse(({ geometry }) => {
-      const p = geometry?.attributes.position; if (!p) return;
-      for (let t = 0; t < p.count; t += 3) { x.beginPath(); for (let n = 0; n < 3; n++) x.lineTo(X(a - p.getZ(t + n)), Y(v + p.getY(t + n))); x.closePath(); x.fill(); x.stroke(); }
-    }));
+  /** `model`'s own shape on the board, its origin at [a, v], with `right(x, z)` m to the right as you look at the board. */
+  const cast = (color, model, [a, v], right) => {
+    const tris = [], p = new THREE.Vector3(); model.updateMatrixWorld(true);
+    model.traverse((m) => { if (!m.isMesh) return; const { attributes: { position: at }, index } = m.geometry; for (let n = 0; n < (index?.count ?? at.count); n++) { p.fromBufferAttribute(at, index ? index.getX(n) : n).applyMatrix4(m.matrixWorld); tris.push(X(a - right(p)), Y(v + p.y)); } });
+    shadow(color, () => { for (let n = 0; n < tris.length; n += 6) { x.beginPath(); x.moveTo(tris[n], tris[n + 1]); x.lineTo(tris[n + 2], tris[n + 3]); x.lineTo(tris[n + 4], tris[n + 5]); x.closePath(); x.fill(); x.stroke(); } });
     model.traverse((m) => m.geometry?.dispose());
-  }
-  const y0 = SABER.y - N.y;
-  shadow(SABER.colors[0], () => bar(SABER.z - N.z, y0 + 0.012, SABER.hilt, 0.04));
-  shadow(0xffd21a, () => bar(...N.goggles, 0.16, 0.05));
-  shadow(0xff8a1a, () => { for (const dv of [0.05, -0.05]) bar(N.darts[0], N.darts[1] + dv, 0.17, 0.065); });
+  };
+  for (const [i, at] of N.places.entries()) cast(N.colors[i], blasterModel(i, { light: true, merged: true }), at, (p) => p.z);
+  const hilt = new THREE.Group(); hilt.add(hiltModel({ light: true })); hilt.children[0].rotation.z = -Math.PI / 2; // (lying: its foot to the left)
+  cast(SABER.colors[0], hilt, [SABER.z - N.z + SABER.hilt / 2, SABER.y - N.y + SABER.lift], (p) => p.x);
+  for (const item of ['goggles', 'bandolier']) cast(N.gear[item].mark, gearModel(item, { light: true }), N[item], (p) => p.x);
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${Math.round(0.021 * k)}px Arial, sans-serif`;
   for (const [name, a, v] of N.signs) {
     const l = x.measureText(name).width + 0.022 * k; x.fillStyle = '#f4f1e8'; x.beginPath(); x.roundRect(X(a) - l / 2, Y(v) - 0.0155 * k, l, 0.031 * k, 0.004 * k); x.fill();
@@ -313,18 +166,14 @@ export function nerfBoard() {
   face.rotation.y = f * Math.PI / 2; face.position.set(N.x + f * 0.0205, y0, N.z); g.add(face);
   const peg = mat(0x8d969e, { roughness: 0.4, metalness: 0.6 }), at = (a) => N.z + f * a;
   for (const [i, [a, v]] of N.places.entries()) for (const [u, up] of N.hooks[i]) g.add(box(0.085, 0.01, 0.01, N.x + f * 0.06, y0 + v + up, at(a + u), peg));
-  // two straps with seven darts each, and safety goggles on a peg
-  const strap = mat(0x2a2d31, { roughness: 0.8 }), [da, dv] = N.darts;
-  for (const row of [0.05, -0.05]) {
-    g.add(box(0.012, 0.022, 0.17, N.x + f * 0.034, y0 + dv + row - 0.008, at(da), strap));
-    for (let k = 0; k < 7; k++) g.add(box(0.012, 0.05, 0.012, N.x + f * 0.03, y0 + dv + row - 0.0075, at(da + (k - 3) * 0.023), foam), box(0.013, 0.015, 0.013, N.x + f * 0.03, y0 + dv + row + 0.025, at(da + (k - 3) * 0.023), tip));
-  }
-  const goggles = mat(0xffd21a, { roughness: 0.4 }), lens = mat(0x2b3b4a, { roughness: 0.1, metalness: 0.3 }), [ga, gv] = N.goggles;
-  g.add(box(0.04, 0.05, 0.16, N.x + f * 0.04, y0 + gv, at(ga), goggles), box(0.008, 0.035, 0.13, N.x + f * 0.062, y0 + gv, at(ga), lens));
+  for (const item of ['goggles', 'bandolier']) g.add(box(0.05, 0.01, 0.01, N.x + f * 0.045, y0 + N[item][1] + N.gear[item].peg, at(N[item][0]), peg));
   // one mesh per material
   const kinds = new Map(); for (const m of g.children) { m.updateMatrix(); (kinds.get(m.material) ?? kinds.set(m.material, []).get(m.material)).push(m.geometry.applyMatrix4(m.matrix)); }
   const made = new THREE.Group();
   for (const [material, list] of kinds) { const m = new THREE.Mesh(list.length > 1 ? mergeGeometries(list) : list[0], material); m.castShadow = m.receiveShadow = true; made.add(m); }
+  for (const item of ['goggles', 'bandolier']) { // Foundry's (#3567), flat against the board
+    const m = gearModel(item, { light: phone() }); m.rotation.y = f * Math.PI / 2; m.position.set(N.x + f * 0.022, y0 + N[item][1], at(N[item][0])); made.add(m);
+  }
   return made;
 }
 

@@ -10,7 +10,8 @@ import { buildSaber } from './saber.js';
 import { bowGeometry } from './bow.js';
 import { packGeometry, flameGeometry } from './jetpack.js';
 import { scooterModel } from './scooters.js'; // #2235
-import { blasterModel, wandModel } from './toys.js';
+import { wandModel } from './toys.js';
+import { blasterModel } from './nerfmodels.js';
 
 // What an armed player carries, seen by the others (#667, #1126): the same models the player holds in first person,
 // each baked once into one vertex-coloured geometry (one draw call per prop, one shared Lambert material; textures,
@@ -58,18 +59,18 @@ const UP_TO_FORWARD = [-Math.PI / 2, 0, 0]; // models built along +y (saber, wan
 
 const BUILD = {
   rifle: () => baked(rifleModel().g, { grip: [0, -0.062, 0.09] }), // the pistol grip (rifle.js)
-  nerf: () => baked(blasterModel(TOYS.nerf.models[0], TOYS.nerf.colors[0], TOYS.nerf.accents[0], true), { grip: TOYS.nerf.grip }),
+  nerf: () => baked(blasterModel(0, { light: true, merged: true }), { grip: TOYS.nerf.grip }),
   wand: () => baked(wandModel(TOYS.wands.colors[0]), { grip: TOYS.wands.grip, rot: UP_TO_FORWARD }),
   bow: () => baked(new THREE.Mesh(bowGeometry(), vmat)), // upright, the grip at its origin (bow.js)
   saber: () => {
     const { g, blade } = buildSaber();
     blade.visible = false; // the hilt here; the lit blade is drawn separately below (unshaded)
-    return baked(g, { grip: [0, SABER.hilt * 0.4, 0], rot: UP_TO_FORWARD });
+    return baked(g, { grip: SABER.grip, rot: UP_TO_FORWARD });
   },
 };
 
 // the saber's lit blade (#667's glowing stick, now on the hilt): unshaded so it reads as light
-const bladeGeo = () => new THREE.CylinderGeometry(0.016, 0.016, SABER.blade, 8).rotateX(-Math.PI / 2).translate(0, 0, -(SABER.hilt * 0.6 + SABER.blade / 2));
+const bladeGeo = () => new THREE.CylinderGeometry(0.016, 0.016, SABER.blade, 8).rotateX(-Math.PI / 2).translate(0, 0, -(SABER.hilt - SABER.grip[1] + SABER.blade / 2));
 const bladeMat = new THREE.MeshBasicMaterial({ color: 0x7fe3ff });
 
 const SIMPLE = { // no first-person model to borrow (the ball is a sphere anyway; the jetpack is worn, ghostJetpack)

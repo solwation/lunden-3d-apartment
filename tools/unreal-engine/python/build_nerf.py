@@ -126,7 +126,7 @@ TRANSCRIBED = {
     "Darts.fire": "4dda063e19d916d038b8df9656c34cbc3f79c4d2b539b535d6c8f062e6e5c9b0",
     "Darts.update": "540dbeaaea90a72d07a1ce8f38be87b22f2d1d36dc6bc0596c08916eb917df77",
     "Darts.impact": "da7c5d37188e055f009c73a294bf3d306f24c737a764e2ab4f7f2002185a188d",
-    "Blaster.onUse": "e2f96eab1b92e7391df3d10aad4e523a1912a0d14b2922bc14deb2f31e5adbe6",
+    "Blaster.onUse": "3eeebca9a8d31caa3782bcef59d615a48e050bb8b70e4d0a744a625601bfcc69",
     "Target.points": "39f4ada7a0bc63d0774d950f96b9a6dd7134b0ad453b91f1bc053b774912acca",
     "Target.hit": "6153b8e75dd8cff00d7b46d5b7e8ad3c8c81ef839b0d3423dc0b2a22bdc0bc56",
     "Target.reset": "e72aed1b4164d82585889309c382a513cd54c40b0f06f5c5cce6f28c43452418",

@@ -30,6 +30,8 @@ const USERS = {
   'src/sandpitmodels.js': 'the sandbox\'s toys and the worm as things to hold and put down, and the turned turf',
   'tools/foundry-sandpit-entry.js': 'what the sandbox\'s bundle exports',
   'src/ducks.js': 'the drake and the hen made a little at a time, their place and light',
+  'src/nerfmodels.js': 'the toy board\'s blasters, gear and sabre hilt: our colours, which way they point and where the grip is',
+  'src/musselmodel.js': 'the blue species, its two poses and the length a mussel is scaled by',
   'src/ponymodel.js': 'which coat and rug each of our ponies has, its calm movements, and the wind and flies on the shared coat',
   'src/sharkfigure.js': 'the shark\'s forms in the game\'s frame, one draw each',
   'src/riverfishmodel.js': 'which of Foundry\'s fish each species is, the instances in the river and the dark water over them',

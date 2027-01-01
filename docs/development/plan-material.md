@@ -304,7 +304,7 @@ material/              screenshots of our choices in Peab's option portal (local
   (#310, `shape: 'round'` on a `rug` item; `src/rugs.js` `rugLift`: the cat's floor spots and things put on the floor stand on a rug) ·
   Sovrum 2 (first left) Kian & Tuva, bunk (Darth Vader sheets), a gaming desk with a PC along the west wall, short end to the window (#77, #84): sitting in its chair starts the
   PC; a sit spot in the lower bunk (`watch`, a spot `kind` can differ from its piece) swings the monitor arm round and plays a film;
-  a 0.84 × 0.78 m (*guess*) tool board on the west wall north of the desk: the lightsaber, goggles, three Nerf blasters and fourteen darts,
+  a 0.84 × 0.78 m (*guess*) tool board on the west wall north of the desk: the lightsaber, goggles, three Nerf blasters and a bandolier with ten darts (Foundry's models, #3567),
   each before its painted shadow with an outline and a name sign (#78, #86, #324, #3562; `TOYS.nerf` `places`/`signs`, `boardFace` in `src/toys.js` paints
   them from the models themselves; check `tools/nerfboard3562browser.cjs`); a dark grey hook rail with black hooks on wardrobe L's side wall by the door: a charcoal
   hoodie with a red print and a navy cap, two hooks empty (#330, `KID_HOOKS`); on the east wall between wardrobe L and the MALM a

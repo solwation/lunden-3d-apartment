@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 const THREE = await import('three');
 const { MUSSELS, SWIM } = await import('../../src/config.js');
-const { Mussel, musselGeometry, crackedGeometry } = await import('../../src/mussels.js');
+const { Mussel } = await import('../../src/mussels.js'), { musselGeometry, crackedGeometry } = await import('../../src/musselmodel.js');
 const { pocketable, restPose } = await import('../../src/holdable.js');
 const { inventoryIcon } = await import('../../src/inventoryhud.js');
 const { handPose } = await import('./export-hand.js');
@@ -48,7 +48,7 @@ const c100 = (v) => v.map((x) => r4(100 * x));
 // One pooled mussel at the middle size (the carry row is one per pool slot; Unreal scales each to its spot's size).
 const C = MUSSELS, size = (C.size[0] + C.size[1]) / 2;
 const geometry = musselGeometry(), material = new THREE.MeshStandardMaterial();
-const m = new Mussel(new THREE.Scene(), new THREE.PerspectiveCamera(), { time: 0 }, geometry, material, crackedGeometry(geometry));
+const m = new Mussel(new THREE.Scene(), new THREE.PerspectiveCamera(), { time: 0 }, geometry, material, crackedGeometry());
 m.broken = false; m.model.scale.setScalar(size);
 m.model.position.set(0, 0, 0); m.model.quaternion.identity(); m.model.updateMatrixWorld(true);
 const rest = restPose(m.model), heldQ = new THREE.Quaternion().setFromEuler(m.heldPose.rot);

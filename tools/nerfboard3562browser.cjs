@@ -19,20 +19,22 @@ async function board() {
   R.info.reset(); face.visible = true; toys.forEach((t) => { t.model.visible = false; }); wall.visible = false; R.render(scene, camera); return { fails, shots, cost: [R.info.render.calls, R.info.render.triangles] };
 }
 async function room() {
-  const { player, camera, renderer, scene, toys, saber } = __app, { TOYS, LEVELS } = await import('/src/config.js'), N = TOYS.nerf, y = LEVELS[N.level].floor, fails = [], btn = document.getElementById('action');
+  const { player, camera, renderer, scene, toys, saber } = __app, { TOYS, LEVELS } = await import('/src/config.js'), N = TOYS.nerf, y = LEVELS[N.level].floor, fails = [], btn = document.getElementById('action'), hands = [];
   const stand = (x, z) => { player.spawn(x, z, 0); player.pos.y = y; player.eyeY = y + 1.62; for (let i = 0; i < 3; i++) __app.step(1 / 60); };
   for (const [item, left, up, name] of [[saber, .2, .29, 'sabern'], ...N.places.map(([a, v], i) => [toys.blasters[i], a, v - .03, 'blaster ' + i])]) {
     if (!item) { fails.push('no ' + name); continue; }
     stand(3.75, N.z); const dx = N.x + .06 - camera.position.x, dz = N.z + left - camera.position.z; camera.rotation.y = Math.atan2(-dx, -dz); camera.rotation.x = Math.atan2(y + N.y + up - camera.position.y, Math.hypot(dx, dz)); for (let i = 0; i < 20; i++) __app.step(1 / 60);
     const text = btn.textContent; btn.click(); for (let i = 0; i < 3; i++) __app.step(1 / 60); if (__app.heldItem() !== item) fails.push(`${name}: "${text}" took something else`), __app.heldItem()?.putBack();
     else {
+      if (item === saber) { camera.rotation.set(-.1, -Math.PI / 2, 0); for (let i = 0; i < 60; i++) __app.step(1 / 60); for (let i = 0; i < 2; i++) renderer.render(scene, camera); hands.push(renderer.domElement.toDataURL('image/jpeg', .92).split(',')[1]); }
       if (toys.blasters.includes(item)) { // and it fires, looking into the room
         const was = toys.darts.fired; camera.rotation.set(-.1, -Math.PI / 2, 0); for (let i = 0; i < 30; i++) __app.step(1 / 60);
+        for (let i = 0; i < 2; i++) renderer.render(scene, camera); hands.push(renderer.domElement.toDataURL('image/jpeg', .92).split(',')[1]); // (#3567: the near level, in the hand)
         const shoot = btn.textContent; btn.click(); for (let i = 0; i < 90; i++) __app.step(1 / 60); if (toys.darts.fired !== was + 1) fails.push(`${name}: the button "${shoot}" does not fire`);
       }
       item.putBack(); for (let i = 0; i < 90; i++) __app.step(1 / 60); if (__app.heldItem()) fails.push(name + ' stays in the hand'); }
   }
-  const shots = []; renderer.setAnimationLoop(null); scene.updateMatrixWorld(true);
+  const shots = hands; renderer.setAnimationLoop(null); scene.updateMatrixWorld(true);
   for (const [x, z] of [[4.3, N.z], [4.5, 11]]) { stand(x, z); camera.position.set(x, y + 1.55, z); camera.lookAt(N.x, y + 1.35, N.z); camera.updateMatrixWorld(); renderer.render(scene, camera); renderer.render(scene, camera); shots.push(renderer.domElement.toDataURL('image/jpeg', .92).split(',')[1]); }
   return { fails, shots };
 }

@@ -967,7 +967,7 @@ src/things.js          bottles and glasses (#152): furniture builders list `user
 src/secret.js           the secret drawer (SECRET, #183): all surprises (SECRETS in furniture.js) are Trinkets in it, one shown;
                        each open draws a new one by weight (never the same twice, rare ones pling, stats.secrets/secretKinds),
                        at most `keep` left lying around (older ones go home hidden); `&secret=i` picks the first one
-src/saber.js           the lightsaber in Sovrum 2 (SABER), a Holdable; the blade burns marks where it cuts in (#96), explicit SABER.grip along ridged hilt (#913)
+src/saber.js           the lightsaber in Sovrum 2 (SABER), a Holdable; the blade burns marks where it cuts in (#96), the hilt is Foundry's (#3567), SABER.grip the middle of its ribs (#913)
 src/rifle.js           the AK-47 (#196, RIFLE): a folding-stock AKMS lying in NORDLI's wide bottom drawer (a Trinket, KINDS.rifle,
                        rides with the drawer), explicit RIFLE.grip at wooden pistol grip (#913); click = a shot, held (`trigger`: mouse button / the touch button) = automatic;
                        hitscan from the eye → a 'hole' mark (marks.js), the lawn target scores, the cat meows; after RIFLE.mag
@@ -1053,7 +1053,7 @@ src/combat.js          fights between players (#667, on the ghosts of #666): onl
                        streaks in one LineSegments (COMBAT.lines: rifle tracer, wand + toys.sparkles burst, the web from the
                        avatar's hand, the jetpack's flames down), the saber as a swing of the avatar's prop (ghosts.js `swing`).
                        The prop is the held weapon's own model (#1126, src/ghostprops.js `ghostProp`: rifleModel, the first
-                       blaster in `blasterModel(…, lite)`, buildSaber's hilt + an unshaded blade, the first wand, bowGeometry; baked
+                       blaster in `blasterModel(0, { light, merged })` (nerfmodels.js), buildSaber's hilt + an unshaded blade, the first wand, bowGeometry; baked
                        lazily, grip at the hand, −z forward); the state's `h` carries no variant, so one blaster / wand stands for all.
                        Check: `node tools/ghostpropstest.cjs BASE OUT` (tools/ghostprops.html, one Ghost per weapon).
                        Bicycle bell (#1302): B while riding / the touch 🔔 button (hudicons `bell`, touchlayout 'Ringklocka', slot of the turn button) rings it; see animals-audio.md.
@@ -1198,7 +1198,11 @@ src/trigrid.js         world-space triangle grid per big static mesh, so short s
                        Cell membership/order and hit visit order are unchanged (tools/trigridcopytest.cjs: exact hit parity with a336e30).
 src/remote.js          the TV remote on the coffee table (REMOTE), a Holdable: click opens shared film choice;
                        right click / ⏻ = ordinary power or shared-film controls, with the existing wall/reach ray
-src/toys.js            Nerf blasters (#236: pistol, drum, long — rounded profiles merged per material) + darts (Sovrum 2), magic wands + sparkles (Sovrum 3), the flashlight
+src/nerfmodels.js      #3567: Foundry's blasters, dart, bandolier, goggles and sabre hilt (realism-foundry-3d/toys.js) in our colours and frame: barrel
+                       along −z, the grip at TOYS.nerf.grip. On the wall each is one light mesh (2.2–4.2 k triangles); in the hand the near level in
+                       parts (17–36 k, a phone keeps the light one), whose trigger, slide and drum follow the shot. Hooks measured on Foundry's outlines.
+                       Checks: `node --test tools/nerfmodels.test.mjs`, `tools/nerfboard3562browser.cjs` (the board, and with `game` in the hand)
+src/toys.js            Nerf blasters (#236: pistol, drum, long; the models: nerfmodels.js) + darts (Sovrum 2), magic wands + sparkles (Sovrum 3), the flashlight
                        (#604: on top of the fuse box in the hall's EL/C cabinet; one always-present SpotLight), all Holdables (TOYS)
 src/power.js           the power cut (#604, POWER): the fuse box in the open EL/C cabinet (an invisible pick box, kind 'fusebox')
                        buzzes, flickers the lamps, bangs; Kv. Lunden dark until the action button is held on it POWER.repair s

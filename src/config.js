@@ -3234,12 +3234,12 @@ export const CORE_C = {
 // Hilt 30 cm, blade 90 cm; the blade colour is picked from `colors` each time it is taken down. `held` = where it sits
 // in the view (camera space).
 export const SABER = {
-  level: 1, x: 2.772, y: 1.64, z: 9.59, hilt: 0.3, blade: 0.9,
+  level: 1, x: 2.772, y: 1.64, z: 9.59, hilt: 0.3, blade: 0.9, lift: 0.012, // lift: the hilt's middle above y
   colors: [0x3aa0ff, 0x44ff66, 0xff3030],
   held: { x: 0.26, y: -0.3, z: -0.5 },
   swingSpeed: 4, // rad/s of looking that counts as a swing
   touchEvery: 0.25, // s between contact checks while not swinging (burn marks, #96)
-  grip: [0, 0.11, 0], // model-local hilt grip center along ridged segment; hand fit is a visual guess (#913)
+  grip: [0, 0.095, 0], // the middle of the hilt's ribbed handle (Foundry's, #3567)
 };
 
 // Toys you can take and use (src/toys.js, Holdables like the saber; sizes and spots are our picks).
@@ -3253,16 +3253,18 @@ export const SABER = {
 export const TOYS = {
   // face: +1 = the board faces east (on a west wall), −1 west
   // #236: three different models (`models`: a pistol, a drum blaster, a long one with a clip and a stock), each in its
-  // colour with side panels in `accents`, grey details and an orange muzzle. `places`: where each one's origin hangs, m left of and above
-  // the board's middle; `hooks`: the two under it, along its barrel and up (through the trigger guard, under the barrel); `signs`: [name, left, up]. Shapes after Nerf Elite 2.0 / N-Strike, sizes ours.
+  // colour with side panels in `accents`, black details and an orange muzzle. `places`: where each one's origin hangs, m left of and above
+  // the board's middle; `hooks`: the two under it, along its barrel and up (through the trigger guard, under the barrel; measured on Foundry's outlines, #3567); `signs`: [name, left, up]. The models are Foundry's (src/nerfmodels.js).
   nerf: { level: 1, x: 2.752, face: 1, y: 1.35, z: 9.39, board: [0.84, 0.78], colors: [0xff7a1a, 0x1f8bff, 0xffd21a],
     models: ['pistol', 'drum', 'long'], accents: [0xf2f2f2, 0xf2f2f2, 0x2f3338],
-    places: [[-0.22, 0.13], [0.167, 0.13], [0.127, -0.17]], hooks: [[[-0.032, -0.042], [0.13, -0.018]], [[-0.038, -0.048], [0.175, 0]], [[-0.034, -0.044], [0.22, -0.042]]],
-    goggles: [-0.21, 0.29], darts: [-0.28, -0.2],
-    signs: [['LJUSSABELN', 0.2, 0.228], ['GLASÖGONEN', -0.21, 0.228], ['TRUMMAN', 0.2, -0.045], ['PISTOLEN', -0.2, -0.045], ['LÅNGSKJUTAREN', 0.13, -0.35], ['PILARNA', -0.28, -0.35]],
+    places: [[-0.22, 0.13], [0.167, 0.13], [0.105, -0.15]], hooks: [[[-0.034, -0.052], [0.05, -0.053]], [[-0.033, -0.05], [0.165, -0.02]], [[-0.033, -0.052], [0.2, -0.047]]],
+    // #3567: what hangs beside them, Foundry's: [m left of, above the middle] and its options; `mark` its painted outline, `peg` the hook's height under it
+    goggles: [-0.21, 0.29], bandolier: [-0.34, -0.045], drumStep: 45, // drumStep: ° the drum turns per shot (eight darts)
+    gear: { goggles: { colour: 'yellow', strap: 'flat', lens: 'smoke', peg: 0, mark: 0xffd21a }, bandolier: { colour: 'orange', drop: 0.3, darts: 10, peg: -0.012, mark: 0xff8a1a } },
+    signs: [['LJUSSABELN', 0.2, 0.228], ['GLASÖGONEN', -0.21, 0.228], ['TRUMMAN', 0.2, -0.045], ['PISTOLEN', -0.2, -0.045], ['LÅNGSKJUTAREN', -0.07, -0.315], ['PILARNA', -0.33, -0.368]],
     // #714 play tuning guess: useful 25 m arc, 30 m/s launch and gentler foam-dart drop; server shares range.
     dart: { range: 25, speed: 30, gravity: 4, max: 8 }, held: { x: 0.18, y: -0.15, z: -0.45 },
-    grip: [0, -0.088, 0.092] }, // model-local pistol grip center across blaster models; visual guess (#913)
+    grip: [0, -0.088, 0.092] }, // the middle of every blaster's pistol grip (src/nerfmodels.js places Foundry's there; #913)
   wands: { level: 1, x: 2.61, y: 1.45, z: [2.85, 3.2, 3.55], colors: [0xff7ad0, 0x9b7bff, 0x5fd7ff],
     held: { x: 0.2, y: -0.22, z: -0.42 }, headband: { z: 3.9 }, reach: 8, // reach: m to the surface the magic lands on (#97)
     grip: [0, 0.08, 0] }, // model-local handle along lower shaft; visual guess (#913)
@@ -11126,9 +11128,7 @@ export const MUSSELS = {
   pierClear: 0.3, wallClear: 0.5, // m clear of a road-bridge pier's footing (SITE.bridges.road.foot) and of any other far wall segment (rails, posts)
   boundsClear: 2, // m inside the walkable area's outer wall (WALK), where a swimmer cannot go
   size: [0.1, 0.14], // m shell length, drawn larger than life (5-8 cm) so they are found through the dive mask, as the nuts are (*guess*)
-  shape: { width: 0.5, thick: 0.34, taper: 0.42, segments: [10, 6] }, // shell width / thickness as a part of its length, how narrow the hinge end is, sphere segments (~100 triangles)
-  colors: { shell: 0x0f1220, band: 0x29355c, edge: 0x1a1f33, umbo: 0x868ca6 }, // blue-black shell, blue-violet growth bands, a worn pale hinge end (photos of Mytilus edulis, by eye)
-  rough: 0.45, metal: 0.1, // a wet shell's sheen (*guess*)
+  shape: { thick: 0.326 }, // how thick Foundry's closed shell is as a part of its length (src/musselmodel.js; tools/musselmodel.test.mjs measures it)
   near: 9, // m from the eye within which a mussel is drawn (the fog under water is full at SWIM.dive.look.far 8 m)
   max: 64, // instances in the one InstancedMesh (the most that can lie within `near`: ~4 clumps of 5 on each side, with margin)
   pick: 0.11, // m radius of the ball E aims at round a mussel (the nut's is 0.12)
@@ -11143,10 +11143,7 @@ export const MUSSELS = {
     reach: 1.1, // m from the eye to the bed point aimed at for a knock to land (*guess*: an arm's length, as `reach` above)
     gap: 0.38, // s between two knocks: the arm goes down and comes back (*guess*)
     swing: { time: 0.34, down: 0.2, forward: 0.1, tilt: 0.7, at: 0.4 }, // the held mussel's strike: s it lasts, m down / forward at the blow (camera space), rad it tips, the part of the time the blow lands at (*guess*)
-    gape: 0.85, // rad the cracked shell's upper valve stands open (*guess*: wide enough that the meat shows in the hand)
     held: { rot: [0.95, -1.15, 0.1] }, // the cracked mussel's pose in the hand (camera space): the open side towards the eye (*guess*, by eye)
-    colors: { inside: 0xb9c3d6, meat: 0xf0c58a, rim: 0x3a4468 }, // pearly pale inside of the valves, pale orange meat, the valves' rim (photos of opened Mytilus edulis, by eye)
-    meat: { size: [0.56, 0.2, 0.3], at: [0.06, -0.03, 0.04], segments: [8, 5] }, // the meat's size and centre as parts of the shell's length (it lies in the lower valve), sphere segments
     hint: 'Slå musslan mot botten för att öppna den', // shown the first time a closed mussel is held
   },
   bed: { color: 0x74664b, under: 0, fade: 0.15 }, // the river bed's mud / sand tone (*guess*) instead of grass: full `fade` m under `under` m below the water line (surroundings.js `bedMud`, grass.js)
