@@ -15,7 +15,7 @@ const all = Object.fromEntries(EXTRAS.map((e) => [e.key, e.values.length - 1]));
 
 test('every choice keeps its letter, and all of them fit', () => {
   // Saved looks carry these. Add last, never change one.
-  assert.equal(EXTRAS.map((e) => e.tag + e.values.length).join(' '), 'A9 B9 C9 D9 E9 F9 G13 H9 J4 K2 L1 M1 N3 O2 P18 Q2 R1 S18 T2 U1 V18 W3 X18 Y2 Z18 a4 b3 c18 d9 e3 f9 g9 h5 i18 j9 k5 l6 m2 n4 o9 p18 q18 r18 s1');
+  assert.equal(EXTRAS.map((e) => e.tag + e.values.length).join(' '), 'A9 B9 C9 D9 E9 F9 G13 H9 J4 K2 L1 M1 N3 O2 P18 Q2 R1 S18 T2 U1 V18 W3 X18 Y2 Z18 a4 b3 c18 d9 e3 f9 g9 h5 i18 j9 k5 l6 m2 n4 o9 p18 q18 r18 s1 t3 u18 v18 w1 x18 y1');
   assert.equal(new Set(EXTRAS.map((e) => e.tag)).size, EXTRAS.length); assert.ok(EXTRAS.length * 2 <= EXTRAS_MAX);
   for (const e of EXTRAS) assert.ok(e.values.length <= 36 && (e.slider || e.names.length === e.values.length), e.key);
 });
@@ -62,14 +62,14 @@ test('Foundry builds every choice, alone and together', () => {
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = (n) => Math.floor(rnd() * n);
   const setting = { legs: 3, glasses: 1, watch: 1, facial: 3 };
   for (const e of EXTRAS) { // in a look where it counts
-    const need = { K: { top: 1 }, N: { braces: 0 }, O: { top: 1 }, P: { top: 1, tie: 0 }, Q: { top: 1, tie: 0 }, S: { scarf: 0 }, T: { scarf: 0 }, Z: { jacket: 0, pocketSquare: 0 }, d: { tights: 0 }, f: { shoeStyle: 2 }, i: { hat: 0 }, j: { hat: 0 }, k: { hat: 2 } }[e.tag] ?? ('VWXYa'.includes(e.tag) ? { jacket: 0 } : {});
-    const look = plain({ ...setting, ...('LMN'.includes(e.tag) && { legs: 0 }), ...(e.tag === 'n' && { phones: 1 }), extras: { ...need, [e.key]: e.values.length - 1 } });
+    const need = { K: { top: 1 }, N: { braces: 0 }, O: { top: 1 }, P: { top: 1, tie: 0 }, Q: { top: 1, tie: 0 }, S: { scarf: 0 }, T: { scarf: 0 }, Z: { jacket: 0, pocketSquare: 0 }, d: { tights: 0 }, f: { shoeStyle: 2 }, i: { hat: 0 }, j: { hat: 0 }, k: { hat: 2 }, v: { top: 1, waistcoat: 1 }, w: { top: 1, waistcoat: 1 }, y: { apron: 1 } }[e.tag] ?? ('VWXYau'.includes(e.tag) ? { jacket: 0 } : {});
+    const look = plain({ ...setting, ...('LMN'.includes(e.tag) && { legs: 0 }), ...(e.tag === 'n' && { phones: 1 }), ...(e.tag === 't' && { facial: 2 }), extras: { ...need, [e.key]: e.values.length - 1 } });
     assert.ok(e.key in extrasOptions(look), e.key); assert.ok(build(look), e.key);
     if (!e.adult) for (const i of e.slider ? [0] : e.values.keys()) assert.ok(build({ ...look, height: 125, adult: false, facial: 0, extras: { ...look.extras, [e.key]: i } }), `child ${e.key} ${i}`);
   }
   for (let i = 0; i < 24; i++) {
     const extras = Object.fromEntries(EXTRAS.filter(() => rnd() < .5).map((e) => [e.key, pick(e.values.length)]));
     const young = i % 4 === 3;
-    assert.ok(build(plain({ style: pick(5), hat: pick(5), phones: pick(3), glasses: pick(5), legs: [0, 1, 3, 4][pick(4)], cut: pick(3), watch: pick(7), facial: young ? 0 : pick(4), gender: pick(2), ...(young && { height: 125, adult: false }), extras })), JSON.stringify(extras));
+    assert.ok(build(plain({ style: pick(5), hat: pick(5), phones: pick(3), glasses: pick(5), legs: pick(5), cut: pick(3), watch: pick(7), facial: young ? 0 : pick(4), gender: pick(2), ...(young && { height: 125, adult: false }), extras })), JSON.stringify(extras));
   }
 });

@@ -9,15 +9,15 @@ export const REPLACES = { gender: ['figure'], noseForm: ['noseBridge', 'noseTip'
 // Where each field sits: at the end of the section with this older field, or (`title`) in a section of its own after it.
 const PLACES = [
   { after: '#avatar-build', title: 'Figur och muskler', keys: 'figure muscle' }, { after: '[data-skin-var-section] select', title: 'Mer om näsa och hud', keys: 'noseBridge noseTip complexion pores moles blotches' },
-  { after: '[data-type=cut]', title: 'Skjorta, kavaj och halsduk', keys: 'top sleeves tie tieColour tiePattern jacket jacketColour jacketPattern waistcoat pocketSquare pocketSquareColour lapelFlower scarf scarfColour scarfPattern' },
+  { after: '[data-type=cut]', title: 'Skjorta, kavaj och halsduk', keys: 'top sleeves tie tieColour tiePattern jacket jacketColour jacketPattern lapelColour waistcoat waistcoatBack waistcoatLapels pocketSquare pocketSquareColour lapelFlower scarf scarfColour scarfPattern apron apronLength' },
   { after: '[data-type=legs]', keys: 'tucked braces bracesColour skirtPattern tights tightsSheerness' }, { after: '[data-type=shoeModel]', keys: 'shoeStyle heelRise shoeSize' },
   { after: '[data-type=hat]', keys: 'hat hatColour hatSize partyPattern' }, { after: '[data-type=glasses]', keys: 'glassesColour lenses' }, { after: '[data-type=phones]', keys: 'headphonesColour' },
-  { after: '[data-type=watch]', keys: 'watchStrap watchDial' }, { after: '[data-type=watch]', title: 'Naglar', keys: 'nails nailLength' }, { after: '[data-beard-colour] button', keys: 'moustacheColour' },
+  { after: '[data-type=watch]', keys: 'watchStrap watchDial' }, { after: '[data-type=watch]', title: 'Naglar', keys: 'nails nailLength' }, { after: '[data-beard-colour] button', keys: 'beard moustacheColour' },
 ];
 const VIEWS = { body: 'body', face: 'face', hair: 'face', clothes: 'bust', accessories: 'face', shoeStyle: 'feet', heelRise: 'feet', shoeSize: 'feet', tights: 'body', tightsSheerness: 'body',
   skirtPattern: 'body', tucked: 'body', braces: 'body', nails: 'handL', nailLength: 'handL' };
 // What Foundry cannot show yet, in the player's words (the names are src/avatarhumanlook.js `gaps`).
-const GAPS = { 'wide trousers': 'vida byxor', 'boots or sandals': 'kängor eller sandaler', socks: 'strumpor till bara ben', makeup: 'smink', 'tall teenager': 'ungdomar över 160 cm', portrait: 'det egna ansiktet', palette: 'den här hårfärgen' };
+const GAPS = { 'tall teenager': 'ungdomar över 185 cm', portrait: 'det egna ansiktet', palette: 'den här hårfärgen' };
 const make = (name, props = {}, ...children) => { const e = Object.assign(document.createElement(name), props); e.append(...children); return e; };
 
 /** Takes back the further choices that `type`, just chosen, replaces. */

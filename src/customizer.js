@@ -1320,7 +1320,7 @@ function addMakeupSection(controls) {
   for (const [type, title, names, none] of kinds) {
     const sec = document.createElement('section');
     sec.className = 'customizer-section';
-    sec.dataset.makeupSection = type;
+    sec.dataset.makeupSection = type; sec.dataset.adultOnly = '';
     const h = document.createElement('h3');
     h.textContent = title;
     sec.append(h);

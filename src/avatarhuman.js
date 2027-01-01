@@ -206,7 +206,7 @@ export class AvatarHuman {
   /** Starts building, once. Resolves when it is there, or has failed and the local figure takes over. */
   ensure() {
     const { avatar } = this;
-    return this.building ??= build(this.recipe, { skeleton: 'humanoid', expressions: 'live', ...lowMemory || !avatar.closeUp ? { detail: 'low', meshes: 'merged' } : {} }, () => avatar.disposed).then((made) => {
+    return this.building ??= build(this.recipe, { skeleton: 'humanoid', expressions: 'live', ...lowMemory ? { detail: 'low', meshes: 'merged' } : avatar.closeUp ? {} : { detail: 'medium', meshes: 'merged' } }, () => avatar.disposed).then((made) => {
       if (!made) return;
       if (avatar.disposed) { free(made.root); return; }
       this.attach(made);

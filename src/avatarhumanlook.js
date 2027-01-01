@@ -2,7 +2,7 @@
 // (tools/avatarhuman3440.test.mjs). `gaps` names every choice the release cannot show; such a figure keeps the local builder
 // whole, so a player never loses something they chose. The list shrinks as Foundry gets the garments.
 import { SKIN_TONES, HAIR, EYES, AVATAR_SHAPE, AVATAR_BUILD, AVATAR_AGE, avatarBuildStep, avatarHeightCm, ageYears, beardCutOf,
-  faceOf, greyStepOf, haircutName, isChildLook, makeupCode, noseFormOf, outerValue, patternOf, shoeModelOf, skinVarOf, socksOf, wristValue } from './config.js';
+  faceOf, greyStepOf, haircutName, isChildLook, makeupOf, noseFormOf, outerValue, patternOf, shoeModelOf, skinVarOf, socksOf, wristValue } from './config.js';
 import { outerColour } from './avataroutwear.js';
 import { extrasOptions } from './avatarextras.js';
 
@@ -14,6 +14,8 @@ const SLIDERS = { headWidth: 'headWidth', headLength: 'headLength', jaw: 'jaw', 
 const NOSES = [{}, { noseBridge: 1, noseTip: -.6 }, { noseBridge: -1, noseTip: 1 }, { noseWidth: .5 }]; // straight, convex, upturned, broad. *guess*
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'little'], WEAR = { glasses: ['none', 'round', 'square', 'square', 'aviator'],
   earrings: ['none', 'studs', 'hoops', 'drops', 'pearl-studs'], necklace: ['none', 'chain', 'pearls', 'pendant', 'gold-chain'], phones: ['none', 'over-ear', 'neck'],
+  shoes: ['trainers', 'boots', 'leather', 'sandals'], socks: ['none', 'white', 'dark', 'grey'],
+  lips: ['none', 'pink', 'red', 'burgundy', 'nude'], eyes: ['none', 'mascara', 'liner', 'mascara-liner'], blush: ['none', 'light', 'strong'],
   hats: ['none', 'cap', 'cap-back', 'knit', 'felt-plain'], bottoms: ['trousers', 'shorts', 'wide', 'skirt', 'dress'],
   bracelet: ['band', 'braided', 'cuff'], watch: ['classic', 'square', 'sport'], metal: ['gold', 'silver', 'copper', 'titanium'] };
 
@@ -31,11 +33,7 @@ export function humanRecipe(look) {
   gap('palette', !skin || !hair || !brows);
   gap('portrait', !!look.olofPortrait);
   const extras = extrasOptions(look, child); // #3470
-  if (jacket !== 'none') { delete extras.jacketColour; delete extras.jacketPattern; delete extras.waistcoat; delete extras.jacket; } // the outer layer goes over a blazer
-  gap('wide trousers', legs === 2);
-  gap('boots or sandals', !extras.shoeStyle && (shoeModelOf(look) === 1 || shoeModelOf(look) === 3));
-  gap('socks', legs !== 0 && legs !== 2 && !extras.tights && socksOf(look) > 0); // (hidden under trousers and tights)
-  gap('makeup', makeupCode(look) > 0);
+  if (jacket !== 'none') for (const key of ['jacket', 'jacketColour', 'jacketPattern', 'lapelColour', 'waistcoat', 'waistcoatBack', 'waistcoatLapels']) delete extras[key]; // the outer layer goes over a blazer
   const hat = extras.hat ?? (look.style === 3 && !(look.hat > 0) ? 'knit' : WEAR.hats[look.hat | 0] ?? 'none'), phones = WEAR.phones[look.phones | 0] ?? 'none';
   const covered = jacket !== 'none' || extras.jacket; // a long sleeve hides the wrists
   const options = {
@@ -46,7 +44,7 @@ export function humanRecipe(look) {
     jacket, jacketColour: jacket === 'none' ? 'navy' : hex(outerColour(look)),
     top: cut === 1 ? 'tank-top' : cut === 2 ? 'hoodie' : look.sleeves && cut === 0 ? 'long-sleeve' : 't-shirt',
     hat, hatColour: hex(look.top), headphones: hat !== 'none' && phones !== 'none' ? 'neck' : phones, // (in the top's colour; the band does not fit over it)
-    shoeStyle: shoeModelOf(look) === 2 ? 'leather' : 'trainers',
+    shoeStyle: WEAR.shoes[shoeModelOf(look)], socks: legs === 0 || legs === 2 || extras.tights ? 'none' : WEAR.socks[socksOf(look)], // (hidden under trousers and tights)
     earrings: WEAR.earrings[look.earrings | 0] ?? 'none', necklace: WEAR.necklace[look.necklace | 0] ?? 'none',
     ring: look.ring > 0 && look.ring <= 10 ? `${look.ring > 5 ? 'right' : 'left'}-${FINGERS[(look.ring - 1) % 5]}` : 'none',
     bracelet: covered ? 'none' : wrist(look.bracelet, WEAR.bracelet), watch: covered ? 'none' : wrist(look.watch, WEAR.watch),
@@ -56,12 +54,14 @@ export function humanRecipe(look) {
   for (const [ours, theirs] of Object.entries(SLIDERS)) options[theirs] = step(look, ours);
   for (const [name, value] of Object.entries(NOSES[noseFormOf(look)])) options[name] = clamp((options[name] ?? 0) + value, -1, 1);
   if (child) {
-    gap('tall teenager', metres > 1.6);
+    gap('tall teenager', metres > 1.85);
     options.age = clamp(options.age, 4, 14); // 3 and 15 – 17 take the nearest
-    options.height = clamp(metres, 1, 1.6);
+    options.height = clamp(metres, 1, 1.85);
     return { kind: 'child', options: Object.assign(options, extras), gaps };
   }
+  const paint = makeupOf(look);
   Object.assign(options, {
+    lipstick: WEAR.lips[paint.lip], eyeMakeup: WEAR.eyes[paint.eye], blush: WEAR.blush[paint.blush], // (grown-ups only)
     height: clamp(metres, 1.45, 2.1), age: clamp(options.age, 25, 90), figure: Number(look.gender ?? look.figure) === 1 ? 0 : 1,
     grey: greyStepOf(look) / (AVATAR_AGE.steps - 1),
     beard: beardCut === 3 ? 'goatee' : !facial ? 'none' : facial === 2 ? 'moustache' : beardCut === 1 ? 'stubble' : beardCut === 2 ? 'short' : facial === 1 ? 'full-no-moustache' : 'full',

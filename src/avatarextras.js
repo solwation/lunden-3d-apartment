@@ -16,7 +16,7 @@ const PATTERN = list('stripes:Ränder checks:Rutor marl:Melerat');
 const choice = (key, tag, tab, label, choices, more = {}) => ({ key, tag, tab, label, values: choices.map(([v]) => v), names: choices.map(([, n]) => n), off: 'Som vanligt', ...more });
 const slider = (key, tag, tab, label, values, more = {}) => ({ key, tag, tab, label, values, slider: true, start: () => (values.length - 1) / 2, ...more });
 const none = { off: 'Nej' }, collar = (v) => v('top') === 'polo' || v('top') === 'button-up', trousers = (v, look) => !(look.legs > 2);
-const lapels = (v) => v('jacket') === 'blazer', hat = (v, look) => !!v('hat') || look.hat > 0 || look.style === 3;
+const lapels = (v) => v('jacket') === 'blazer', vest = (v) => lapels(v) || v('top') === 'button-up', whole = (v) => !!v('waistcoat') && !lapels(v) && vest(v), hat = (v, look) => !!v('hat') || look.hat > 0 || look.style === 3;
 export const EXTRAS = [
   slider('figure', 'A', 'body', 'Figur, kvinna till man', steps(0, 1), { adult: true, start: (look) => Number(look.gender ?? look.figure) === 1 ? 0 : 8 }),
   slider('muscle', 'B', 'body', 'Muskler', steps(-1, 1), { adult: true }),
@@ -40,7 +40,7 @@ export const EXTRAS = [
   choice('jacket', 'U', 'clothes', 'Kavaj', [['blazer', 'Ja']], none),
   choice('jacketColour', 'V', 'clothes', 'Kavajens färg', CLOTH, { off: 'Marinblå', when: lapels }),
   choice('jacketPattern', 'W', 'clothes', 'Kavajens mönster', PATTERN, { off: 'Enfärgad', when: lapels }),
-  choice('waistcoat', 'X', 'clothes', 'Väst under kavajen', CLOTH, { ...none, when: lapels }),
+  choice('waistcoat', 'X', 'clothes', 'Väst', CLOTH, { ...none, when: vest }),
   choice('pocketSquare', 'Y', 'clothes', 'Näsduk i fickan', list('folded:Vikt peaked:Spetsig'), { ...none, adult: true, when: lapels }),
   choice('pocketSquareColour', 'Z', 'clothes', 'Näsdukens färg', CLOTH, { off: 'Vit', adult: true, when: (v) => lapels(v) && !!v('pocketSquare') }),
   choice('lapelFlower', 'a', 'clothes', 'Blomma i kavajen', list('red:Röd white:Vit ochre:Ockra purple:Lila'), { ...none, adult: true, when: lapels }),
@@ -62,6 +62,12 @@ export const EXTRAS = [
   choice('watchDial', 'q', 'accessories', 'Klockans urtavla', CLOTH, { when: (v, look) => look.watch > 0 }),
   choice('nails', 'r', 'accessories', 'Nagellack', CLOTH, { off: 'Inget', adult: true }),
   choice('nailLength', 's', 'accessories', 'Naglarnas längd', [['long', 'Långa']], { off: 'Korta', adult: true }),
+  choice('beard', 't', 'hair', 'Mustaschens form', list('trimmed-moustache:Ansad pencil:Smal handlebar:Uppåtvriden'), { off: 'Vanlig', adult: true, when: (v, look) => (Number(look.facial ?? look.facialHair) || 0) === 2 }),
+  choice('lapelColour', 'u', 'clothes', 'Slagens färg', CLOTH, { off: 'Som kavajen', when: lapels }),
+  choice('waistcoatBack', 'v', 'clothes', 'Västens rygg', CLOTH, { off: 'Som västen', when: whole }),
+  choice('waistcoatLapels', 'w', 'clothes', 'Väst med slag', [['yes', 'Ja']], { ...none, when: whole }),
+  choice('apron', 'x', 'clothes', 'Förkläde', CLOTH, { ...none, adult: true, when: (v) => !lapels(v) }),
+  choice('apronLength', 'y', 'clothes', 'Förklädets längd', [['short', 'Kort']], { off: 'Långt', adult: true, when: (v) => !lapels(v) && !!v('apron') }),
 ];
 const BY_KEY = new Map(EXTRAS.map((e) => [e.key, e])), BY_TAG = new Map(EXTRAS.map((e) => [e.tag, e]));
 /** The most characters they take in the code, without the `_`. */

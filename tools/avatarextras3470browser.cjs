@@ -41,10 +41,12 @@ Object.assign(window, { look: () => look, code: () => C.encodeAvatarLook(look), 
       await tab('Tillbehör'); await choose('hat', 'Partyhatt'); await choose('partyPattern', 'Stjärnor'); await choose('hatColour', 'Lila'); assert(await fits()); await field('hat').scrollIntoViewIfNeeded(); await shot('partyhatt');
       await page.locator('select[data-type=hat]').selectOption('1'); assert.equal((await extras()).hat, undefined);
       await tab('Ansikte'); await choose('complexion', 'Fräknig'); await slide('noseTip', 8); await field('moles').scrollIntoViewIfNeeded(); await shot('ansikte'); assert(await fits());
+      // v0.29.0: make-up no longer puts the local figure back, and its fields are for grown-ups
       await tab('Tillbehör'); await page.locator('select[data-type=lipstick]').selectOption('1'); await tab('Ansikte');
-      assert.match(await page.locator('#avatar-panel-face [data-extras] [role=status]').textContent(), /tillsammans med smink/); await page.getByRole('button', { name: 'Ångra', exact: true }).click();
       assert(await page.locator('#avatar-panel-face [data-extras] [role=status]').isHidden());
+      await tab('Kläder'); assert.equal(await seen('apron'), false); await field('jacket').selectOption({ index: 0 }); assert.equal(await seen('apronLength'), false); await choose('apron', 'Grå'); await choose('apronLength', 'Kort'); assert(await fits()); await field('apron').scrollIntoViewIfNeeded(); await shot('forklade');
       await tab('Kropp'); await page.getByRole('button', { name: 'Barn', exact: true }).click(); assert.equal(await seen('muscle'), false);
+      await tab('Tillbehör'); assert(await page.locator('[data-makeup-section=lipstick]').isHidden());
       await tab('Kläder'); assert.equal(await seen('tights'), false); assert.equal(await field('top').evaluate((e) => e.options[1].disabled), true); await choose('top', 'Skjorta'); await field('top').scrollIntoViewIfNeeded(); await shot('barn');
       await ctx.close(); console.log('OK', name);
     }

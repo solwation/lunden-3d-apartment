@@ -499,14 +499,16 @@ Spelarna ritas med Foundrys `human()` och `child()` (standard sedan v0.26.0). `?
 extra. Provsidorna i `tools/` och Node-proven använder den lokala figuren om de inte själva sätter `PEOPLE.on`.
 
 - `src/avatarhumanlook.js` `humanRecipe(look)` översätter figurkoden till Foundrys val. `gaps` namnger allt som släppet inte kan visa. Har
-  utseendet en enda lucka (vida byxor, kängor, sandaler, strumpor, smink, lång tonåring, porträtt) används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
+  utseendet en enda lucka (sedan v0.29.0 bara det egna porträttet, och ungdomar över 185 cm) används den lokala figuren hel, så ingen förlorar ett val. Lägg inte till en ersättning här: lös luckan i Foundry.
 - `src/avatarhuman.js` bygger personen i bitar om 5 ms (en i taget) och fäster den på `avatar.object`. Lundens skelett är kvar som det som
   poseras. `Follower` sprider bålens vridning över ryggraden och löser armar och ben på nytt med personens egna längder, så att handleder
   och sulor hamnar där spelet satte dem. `poseOlof` anropar `avatar.human.sync()` sist.
 - Den lokala figuren ligger kvar osynlig för träffar och ritas i förstapersonskroppen, Spindelmannendräkten, med pumpade armar och för
   telefonen i handen (`AvatarHuman.worn` och `drawn`).
-- Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare och alla på telefon får låg detalj i ett nät.
-- Resten av Foundrys val (#3470) ligger i `look.extras`, 45 stycken i tabellen `EXTRAS` i `src/avatarextras.js`: figur, muskler, hud, skjorta, slips,
+- Redigeraren och den egna spegelbilden får full detalj på dator (`closeUp`). Andra spelare får där mellannivån i ett nät (24 000 trianglar),
+  och alla på telefon får låg detalj i ett nät (7 000).
+- Smink är bara för vuxna: fälten göms för barn (`data-adult-only`), och `child()` har inga sådana val.
+- Resten av Foundrys val (#3470) ligger i `look.extras`, 51 stycken i tabellen `EXTRAS` i `src/avatarextras.js`: figur, muskler, hud, skjorta, slips,
   kavaj, halsduk, strumpbyxor, skor, fler hattar, naglar med mera. Värdena är Foundrys egna, så `humanRecipe` lägger dem bara sist. I koden är de
   en svans `_` med två tecken per val, i rummet fältet `ay`. Äldre klienter läser resten av utseendet. Ett val som saknar sitt villkor
   (slips utan skjorta) sparas men bärs inte. Lägg nya val sist i tabellen och ändra aldrig en bokstav eller ordningen på värden.

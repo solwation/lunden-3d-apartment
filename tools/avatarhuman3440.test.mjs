@@ -7,7 +7,7 @@ import { AvatarHuman } from '../src/avatarhuman.js';
 import { humanRecipe } from '../src/avatarhumanlook.js';
 import { human, child, humanFace, skirtHanger } from '../src/foundry-people.js';
 import { poseOlof, seatedPose } from '../src/olof.js';
-import { avatarLook, defaultFaceLook, AVATAR_HAIRCUTS, AVATAR_SHAPE, SKIN_TONES, HAIR, EYES, TOPS, PANTS, SHOES, makeupFromCode, newPlayerLook } from '../src/config.js';
+import { avatarLook, defaultFaceLook, AVATAR_HAIRCUTS, AVATAR_SHAPE, SKIN_TONES, HAIR, EYES, TOPS, PANTS, SHOES, newPlayerLook } from '../src/config.js';
 import { wornLook } from '../src/avataroutwear.js';
 
 const plain = (o = {}) => ({ ...avatarLook('x'), ...defaultFaceLook(), height: 178, bodyBuild: 4, facial: 0, legs: 0, cut: 0, sleeves: 0, style: 0, gender: 0, ...o });
@@ -41,13 +41,25 @@ test('headwear, tops and legs are the ones the player chose', () => {
   assert.deepEqual([of({ neck: 8 }).neck, of({ browY: 0 }).browHeight], [1, -1]);
 });
 
+test('shoes, socks, make-up and a tall teenager', () => {
+  const of = (o) => humanRecipe(plain(o)).options;
+  assert.deepEqual([0, 1, 2, 3].map((shoeModel) => of({ shoeModel }).shoeStyle), ['trainers', 'boots', 'leather', 'sandals']);
+  assert.deepEqual([of({ legs: 1, socks: 1 }).socks, of({ legs: 3, socks: 2 }).socks, of({ legs: 4, socks: 3 }).socks, of({ legs: 0, socks: 1 }).socks, of({ legs: 2, socks: 1 }).socks], ['white', 'dark', 'grey', 'none', 'none']);
+  assert.deepEqual([1, 2, 3, 4].map((lipstick) => of({ lipstick }).lipstick), ['pink', 'red', 'burgundy', 'nude']);
+  assert.deepEqual([1, 2, 3].map((eyeMakeup) => of({ eyeMakeup }).eyeMakeup), ['mascara', 'liner', 'mascara-liner']);
+  assert.deepEqual([of({ blush: 1 }).blush, of({ blush: 2 }).blush, of({ height: 120, adult: false, lipstick: 1 }).lipstick], ['light', 'strong', undefined]);
+  const teen = humanRecipe(plain({ years: 16, height: 178, shoeModel: 3, legs: 1, socks: 1 }));
+  assert.deepEqual([teen.kind, teen.gaps, teen.options.height], ['child', [], 1.78]);
+  for (const look of [{ legs: 1, socks: 1, shoeModel: 1, lipstick: 2, eyeMakeup: 3, blush: 2, gender: 1 }, { legs: 2, shoeModel: 3, facial: 2, extras: { beard: 2, apron: 3 } }]) assert.ok(human({ ...of(look), detail: 'medium', meshes: 'merged' }).root);
+  assert.ok(child({ ...teen.options, detail: 'medium', meshes: 'merged' }).root);
+});
+
 test('every new player can be drawn by it', () => {
   for (let i = 1; i <= 2000; i++) assert.deepEqual(humanRecipe(wornLook(newPlayerLook(i * 7919))).gaps, [], String(i));
 });
 
 test('what it cannot show is named, so that the figure stays local', () => {
-  for (const [o, name] of [[{ legs: 2 }, 'wide trousers'],
-    [{ shoeModel: 3 }, 'boots or sandals'], [{ legs: 1, socks: 1 }, 'socks'], [{ ...makeupFromCode(1) }, 'makeup'], [{ olofPortrait: true }, 'portrait']]) {
+  for (const [o, name] of [[{ olofPortrait: true }, 'portrait'], [{ years: 17, height: 195 }, 'tall teenager']]) {
     assert.ok(humanRecipe(plain(o)).gaps.includes(name), name);
   }
   assert.deepEqual(humanRecipe(plain({ cut: 3, outer: 1, sleeves: 1 })).gaps, []); // the jacket
