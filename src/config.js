@@ -3640,6 +3640,12 @@ export const ITEMS = {
   hallJacket: {name:'jackan',tags:['hallJacket'],unit:'count',amount:1,size:'m',model:'hallJacket',held:{pos:[.12,-.34,-.48],rot:[.35,0,0]}},
   hallShoes: {name:'skorna',tags:['hallShoes'],unit:'count',amount:1,size:'m',model:'hallShoes',held:{pos:[.14,-.28,-.44],rot:[.2,0,0]}},
   wateringCan: { name: 'vattenkannan', noun: 'vattenkanna', tags: ['wateringCan','fillable'], unit: 'ml', amount: 0, capacity: WATERING.capacity, fullText: 'Vattenkannan är full', size: 'm', model: 'wateringCan', held: {pos:[.16,-.30,-.48],rot:[.1,-.25,0]} },
+  // #3572: the sandbox's toys (Foundry's `sandToys`; the lengths are its own defaults) and a worm dug up with the spade (src/digging.js)
+  sandSpade: { name: 'spaden', noun: 'spade', tags: ['sandToy', 'spade'], unit: 'count', amount: 1, size: 'm', model: 'sandToy', toy: { item: 'spade', colour: 'red' }, held: { pos: [0.186, -0.154, -0.519], rot: [0.55, 3.0, 0] } },
+  sandRake: { name: 'krattan', noun: 'kratta', tags: ['sandToy'], unit: 'count', amount: 1, size: 'm', model: 'sandToy', toy: { item: 'rake', colour: 'green' }, held: { pos: [0.193, -0.135, -0.567], rot: [0.55, 3.0, 0] } },
+  sandBucket: { name: 'sandhinken', noun: 'sandhink', tags: ['sandToy'], unit: 'count', amount: 1, size: 'm', model: 'sandToy', toy: { item: 'bucket', colour: 'blue', handle: 'yellow' }, held: { pos: [0.16, -0.5, -0.46], rot: [0, 0.3, 0] } },
+  sandMould: { name: 'sandformen', noun: 'sandform', tags: ['sandToy'], unit: 'count', amount: 1, size: 's', model: 'sandToy', toy: { item: 'mould', shape: 'star', colour: 'yellow' }, held: { pos: [0.13, -0.204, -0.428], rot: [0.5, 0.4, 0] } },
+  earthworm: { name: 'masken', noun: 'mask', tags: ['worm'], unit: 'count', amount: 1, size: 'xs', model: 'earthworm', stack: true, held: { pos: [0.11, -0.13, -0.36], rot: [0, 0.6, 0] } },
   laundryClothes: { name: 'plagget', noun: 'plagg', tags: ['laundry'], unit: 'count', amount: 1, size: 's', clean: 'dirty', moisture: 'dry', model: 'laundryClothes' },
   eggCarton: { name: 'äggkartongen', tags: ['food', 'package'], unit: 'count', amount: EGG.count, size: 'm', pkg: 'closed', model: 'eggCarton', dispense: 'rawEgg', dispenseLabel: 'ta ett ägg' },
   rawEgg: { name: 'ägget', tags: ['food'], cook: 'egg', unit: 'count', amount: 1, size: 'xs', model: 'rawEgg' },
@@ -4284,6 +4290,8 @@ export const SCORE = {
     medalPoints: 1,                                       // medal bonus points (#1711, src/medalcatalog.js bonusFor), added via bump('medalPoints', n)
     ponyPets: 1,                                          // a pat of a paddock pony (#1320)
     duckFeeds: 6,                                         // #1827 (*guess*): capped via DUCKS.scorePerDay, every feed still counts
+    hedgehogFeeds: 8,                                     // #3572 (*guess*): a hedgehog ate the worm one put down: more work than a nut (dig, find, sit still)
+    wormsDug: 1,                                          // #3572 (*guess*): a worm found with the spade
     squirrelFeeds: 6,                                     // a squirrel took a nut from the hand (#1672, *guess*)
     fishFeeds: 6,                                         // a river fish took a cracked mussel from a swimmer's hand (#1946, *guess*: as a squirrel)
     kittenPets: 12,                                       // a kitten's pat on top of `petted` (#363)
@@ -10827,6 +10835,37 @@ export const BUTTERFLY = {
     abdomen: [.5,.54,.022,.25], thorax: [.5,.39,.029,.08], head: [.5,.26,.024], antenna: [[.49,.25,.42,.12],[.51,.25,.58,.12]] },
 };
 
+// #3572: digging for worms with the sandbox's spade (src/digging.js). All *guess*.
+export const DIGGING = {
+  seconds: 2.4, stabs: 3, lift: 0.13, dip: 0.5, // one dig: stabs with the spade (how far it goes down, m, and how it tips, rad)
+  hole: 0.24, space: 0.34, beside: 0.19, maxHoles: 16, // the size of the turned turf (m, Foundry's `dugTurf`); no closer than this to another; the worm lies this far from the middle; the oldest closes first
+  regrow: 600, fade: 40, // s of real time until the grass is whole again; the last of them it sinks away
+  chance: 0.5, wet: 0.85, maxWorms: 15, // how often there is a worm, and while it rains or just after (worms come up)
+  rainMemory: 1200, // s after rain that still count as wet
+  stay: 30, spread: 8, burrow: 6, // s a worm lies on grass before it goes down again (± spread), and how long that takes (Foundry's clip)
+};
+// The hedgehogs (src/hedgehogs.js, src/hedgehogbrain.js): out on the lawns from dusk to dawn, April to October, each on its own round.
+// Distances in m, times in s; places, habits and distances are *guess*, the gaits are Foundry's.
+export const HEDGEHOGS = {
+  months: [4, 10], dark: 0.3, light: 0.42, // out when the daylight (daycycle.js, 0 … 1) sinks under `dark`, home when it passes `light`
+  epoch: 1793491200, drawDist: 38, drawDistPhone: 24, buildDist: 90, buildMs: [5, 3], // as the cats; the model is made when the first is this near
+  pace: 0.13, rest: [7, 16], stops: 12, legs: [1.2, 6.5], margin: 0.55, // the round: m/s, stops of this many seconds, how long the legs are, and clear of the trees by
+  run: 0.5, catchUp: 0.3, turn: 4, // m/s running (to a worm, away) and back to its round; rad/s
+  // How near somebody may come: sitting or crouching still, standing still, creeping, walking, running or cycling.
+  shy: { low: 0.5, still: 1.5, creep: 2.2, walk: 4.2, run: 7, stillAfter: 1.2, slow: 0.25, fast: 3.2 },
+  curlAt: 0.5, freeze: [1.2, 2.6], calm: 2.2, ballCalm: 3.5, flee: 3.5, // curls up within this share of the distance; s frozen (at least, then it runs); s of peace before it goes on
+  smell: 6, wait: 1, chew: 1.5, // finds a worm this far away, hesitates so long, and eats so much slower than the clip
+  snuffle: [4, 11], hear: 8, // s between its sounds, and from how near
+  unseen: 16, // m from which it may come and go without walking home
+  nightFloor: 0.16, // how much of a lamp's light there is on them, and on a worm, in the dark between the lamps: so that one sees them
+  stuck: 9, // s it tries to get to a worm
+  hearts: 6, heartScale: 0.5,
+  animals: [
+    { name: 'Tagg', zone: 'innergårdens västra gräsmatta', size: 1, area: { x0: -44, x1: -38.5, z0: 19.8, z1: 29.2 }, home: [-44, 29] },
+    { name: 'Pigge', zone: 'gräsmattan vid Hus A', size: 0.9, area: { x0: -12.4, x1: 11, z0: 19.8, z1: 24.8 }, home: [10.8, 24.4] },
+    { name: 'Nos', zone: 'parken vid Höje å', size: 1.05, area: { x0: -78, x1: -60, z0: 99, z1: 112 }, home: [-77, 100] },
+  ],
+};
 export const OUTDOOR_CATS = {
   // #1844 guesses: one shared wall-clock day, bounded goal choices and progressive exploration.
   exploration: { daySeconds:86400,maxGoals:56,minGoals:8,speed:.55,initialRadius:100,growth:70,distanceCost:600,minRest:90,rest:1200,

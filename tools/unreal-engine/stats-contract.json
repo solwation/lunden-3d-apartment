@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "sources": {
     "src/medalcatalog.js": "364a086072c44f0ee24de6a03d44b8519165ac13ec5c44eb65cc94c81fb883c8",
-    "src/stats.js": "2a01e47d5e09b1d187b5b70cf4b602dd2d746be02e22a0ffab4c53e047dc74e2",
+    "src/stats.js": "0f2b1682f27b2947b532d70c6ebc7cd89c1c7e2261102e0c8e9444f0511228d5",
     "src/boardcatalog.js": "d7371725f76903222b52c1cba00c25e7d29c733e9625cc4e647257d2117e8757",
     "src/footballcredit.js": "73abfe0487a53b8fc63e9ed5b8d34027c5fa6ef3faf86fcd02dfba01c812c316",
     "tools/unreal-engine/stats-contract.mjs": "3e610c1be35f591a8f04414c3acd10305418e0077b1a5a44128decb72501f516",

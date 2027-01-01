@@ -67,7 +67,8 @@ export const pocketable = (item) => !!item && !item.broken && !item.isSharedPicn
 // #1961: a life simulator's thing (an instance in items.js) is carried like any other holdable; its instance is then at `{ at: 'pocket' }`
 // (neither in the hand, on a carrier, in a store nor lying out), so the domain rules count it as in none of those. Fixed things (the bins) stay.
 const lifePocketable = (v) => !!v.item && v.life?.items.get(v.item.id) === v.item && !v.life.items.has(v.item, 'fixed') && !v.item.lock && v.item.place?.at === 'hand';
-const stackable = (item) => !!item?.isSquirrelNut;
+/** What `item` stacks with: nuts with nuts, worms with worms (#3572, ITEMS `stack`); null: nothing. */
+const stackOf = (item) => (item?.isSquirrelNut ? 'nut' : item?.lifeItem && item.life?.items.def(item.item)?.stack ? item.item.type : null);
 /** Detach `item` (the hand's) without hooks: the record that `attach` brings back. */
 function detach(item) {
   const model = item.model, rec = { item, state: item.state, parent: model?.parent, pos: model?.position.clone(), quat: model?.quaternion.clone(), scale: model?.scale.clone(), visible: model?.visible };
@@ -104,7 +105,8 @@ const topOf = (i) => (i === active ? current : pockets[i]?.item ?? null);
 const countOf = (i) => (topOf(i) ? 1 : 0) + stacks[i].length;
 /** The place a newly taken `item` goes to: a nut joins a place of nuts with room; else the hand when it is empty; else a free place. -1: none. */
 function placeFor(item) {
-  if (stackable(item)) for (let i = 0; i < I.slots; i++) if (stackable(topOf(i)) && countOf(i) < I.stack) return i;
+  const kind = stackOf(item);
+  if (kind) for (let i = 0; i < I.slots; i++) if (stackOf(topOf(i)) === kind && countOf(i) < I.stack) return i;
   if (!current && !pockets[active] && !stacks[active].length) return active;
   for (let i = 0; i < I.slots; i++) if (countOf(i) === 0) return i;
   return -1;

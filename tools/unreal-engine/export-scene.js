@@ -588,7 +588,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const planCopy = JSON.parse(JSON.stringify(plan)); // buildWorld applies CABINET_FIXES to the plan it gets
   // ---- the synchronous part: build, then collect everything before any await ----
   const includeVisits = wanted.includes('hus-l');
-  const world = buildWorld(plan, { batchVisitFronts: !includeVisits });
+  const world = buildWorld(plan, { batchVisitFronts: !includeVisits, stillToys: true });
   const W = planCopy.floors[0].size.x, D = planCopy.floors[0].size.z, patio = planCopy.floors[0].site.patio;
   const ZONES = zoneTable(W, D, patio);
   let lightsInfo = { lamps: [], group: null, error: null };

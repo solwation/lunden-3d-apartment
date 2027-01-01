@@ -32,7 +32,7 @@ function byTags(tags) {
   if (t.has('dish')) return 'plate';
   if (t.has('toiletRoll')) return 'paper';
   if (t.has('rubbishBag') || t.has('laundry')) return 'bag';
-  if (t.has('tool') || t.has('wateringCan')) return 'tool';
+  if (t.has('tool') || t.has('wateringCan') || t.has('sandToy')) return 'tool';
   if (t.has('food') && !t.has('package')) return 'food';
   return '';
 }
@@ -45,6 +45,7 @@ export function heldCategory(item) {
   if (WEAPON_CLASSES.has(cls)) return '';
   if (item.lifeItem) { // an instance of the life simulator: the type's tags decide
     const def = item.life?.items?.def?.(item.item);
+    if (def?.tags?.includes('worm')) return ''; // #3572: too small to see
     return byTags(def?.tags) || 'box';
   }
   if (cls === 'Flashlight' && item.on === false) return 'flashlightoff'; // #3052: toys.js Flashlight.lit

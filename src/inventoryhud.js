@@ -13,7 +13,7 @@ const BY_CLASS = { Saber: '⚔️', Blaster: '🔫', Wand: '🪄', Flashlight: '
   Glass: '🍷', Bottle: '🍾', BeerCan: '🍺', Milk: '🥛', PopcornTub: '🍿', FriesBag: '🍟', Chicken: '🐔', ChickenPiece: '🍗' }; // #1960: the drinks and snacks that can be carried
 const FRUIT = { apple: '🍎', pear: '🍐', orange: '🍊', clementine: '🍊', banana: '🍌' }; // fruit.js kinds
 // #1961: the life simulator's things by instance type (items.js), else by tag
-const LIFE_ICON = { toiletRoll: '🧻', hallJacket: '🧥', hallShoes: '👟', wateringCan: '🚿', laundryClothes: '👕', eggCarton: '🥚', rawEgg: '🥚', friedEgg: '🍳', sausagePack: '🌭', sausage: '🌭',
+const LIFE_ICON = { earthworm: '🪱', sandSpade: '🥄', sandRake: '🧹', sandBucket: '🪣', sandMould: '⭐', toiletRoll: '🧻', hallJacket: '🧥', hallShoes: '👟', wateringCan: '🚿', laundryClothes: '👕', eggCarton: '🥚', rawEgg: '🥚', friedEgg: '🍳', sausagePack: '🌭', sausage: '🌭',
   bunBag: '🥖', hotdogBun: '🌭', billysBox: '🍕', billys: '🍕', gorbysBox: '🥟', pirog: '🥟', iceCreamBox: '🍨', iceCreamConeVanilla: '🍦', iceCreamConeStrawberry: '🍦', iceCreamConeChocolate: '🍦',
   plate: '🍽️', board: '🪵', cucumber: '🥒', cucumberSlice: '🥒', cheese: '🧀', cheeseSlice: '🧀', cheeseSlicer: '🧀', butter: '🧈', breadBag: '🍞', breadSlice: '🍞', peas: '🫛',
   rubbishBag: '🗑️', knife: '🔪', butterKnife: '🔪', glass: '🥛' };

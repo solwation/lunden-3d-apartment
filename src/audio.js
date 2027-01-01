@@ -1299,6 +1299,20 @@ export const sfx = {
     for (let i = 0; i < 6; i++) noise(t + 0.03 + i * 0.012, 0.012, d, { type: 'highpass', freq: 2200, gain: 0.25 * Math.random(), attack: 0.001 });
     for (let i = 0; i < 3; i++) noise(t + 0.25 + i * 0.22, 0.09, d, { type: 'lowpass', freq: 500, gain: 0.18, attack: 0.02 });
   },
+  /** A spade into the lawn (#3572): the turf tears, then loose earth falls. */
+  dig(pos) {
+    if (!ready()) return;
+    const t = ctx.currentTime, d = out(pos, 0.9);
+    noise(t, 0.16, d, { type: 'bandpass', freq: 520 + Math.random() * 160, q: 0.8, gain: 0.4, attack: 0.01 });
+    tone(t, 0.09, d, { type: 'triangle', from: 120, to: 70, gain: 0.16 });
+    for (let i = 0; i < 9; i++) noise(t + 0.22 + Math.random() * 0.25, 0.03, d, { type: 'bandpass', freq: 700 + Math.random() * 1300, q: 1.2, gain: 0.05 + 0.08 * Math.random(), attack: 0.003 });
+  },
+  /** A hedgehog snuffling in the grass (#3572): a few short breaths through the nose. */
+  snuffle(pos) {
+    if (!ready()) return;
+    const t = ctx.currentTime, d = out(pos, 0.5), n = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) noise(t + i * 0.16 + Math.random() * 0.03, 0.09, d, { type: 'bandpass', freq: (i % 2 ? 900 : 1300) + Math.random() * 200, q: 1.6, gain: 0.12, attack: 0.03 });
+  },
   /** Frozen fries poured from their bag into the air fryer's basket (#301): a plastic crinkle, then a rattle of sticks. */
   pourFries(pos) {
     if (!ready()) return;

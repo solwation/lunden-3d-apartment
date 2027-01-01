@@ -35,7 +35,7 @@ const TRANSCRIBED = {
 // main.js's wiring the port follows (checked as lines: main.js changes often)
 const LINES = [
   "if (player.swim && item?.isMussel) return mussels.bedSpot(raycaster.ray);",
-  'focused = mussels.strikeTarget(item, spot) ?? placeTarget;',
+  'focused = mussels.strikeTarget(item, spot) ?? digging.aim(item, placeTarget) ?? placeTarget;',
 ];
 for (const line of LINES) if (!main.includes(line)) throw new Error(`src/main.js no longer has: ${line}`);
 

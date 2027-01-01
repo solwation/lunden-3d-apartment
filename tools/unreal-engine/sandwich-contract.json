@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "sources": {
     "src/cooking.js": "cfbd5e56f1784a0410cd96e624beebaf844bb972ac1ddadf2970733bd0423f4f",
-    "src/lifemodels.js": "180996837bc3f0c19a5dcd943238ac36864a58b9a40dbac29702be6cfffbc513",
+    "src/lifemodels.js": "8df23d2ab3c2ec26e17415e19454eb43e2a70e18607ac4f8c689e95048a5c9c4",
     "tools/unreal-engine/sandwich-contract.mjs": "96eedee20e75bc923fa7ee1022cb3cf42b762ec2f164697c9f7db042c5807ccc"
   },
   "types": {

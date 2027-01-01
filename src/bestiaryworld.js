@@ -19,6 +19,7 @@ export class BestiaryObserver {
   for(const c of a.outdoorCats?.cats??[]){add(catEntryId(c.breed,c.coat,false),c.group,CAT_AIM_HEIGHT);add(`butterfly:${c.spec.zone==='innergården'?'yellow':'orange'}`,c.bfMesh);}
   for(const s of a.squirrels?.animals??[])add(`squirrel:${s.spec.name}`,s.group,.12*s.spec.scale);
   for(const d of a.ducks?.animals??[])add(`duck:${d.brain.female?'female':'male'}`,d.mesh,.4);
+  for(const h of a.hedgehogs?.animals??[])add('hedgehog',h.group,.08);
   if(visible(a.paddock?.mesh))for(const p of a.paddock.ponies)if(!p.gone)out.push({id:`pony:${p.name}`,point:new THREE.Vector3(p.x,p.y+1,p.z)});
   for(const g of a.ghosts?.others?.values()??[]){const k=g.heldCat?.key?.split(':');if(k?.length===3){const b=BREEDS[Number(k[0])],c=b?.coats[Number(k[1])];if(c)add(catEntryId(b,c,k[2]==='true'),g.heldCat.object);}}
   for(const f of a.fishing?.fish??[])if(!f.broken)add(`fish:${f.species}`,f.model);

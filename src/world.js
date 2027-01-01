@@ -1074,7 +1074,7 @@ function* visitFlatParts(plan, U, ox, batchVisitFronts = true) {
 
 /** The world in parts (#1133): yields a rough share (0–1) of the build between its long synchronous parts, so a
  *  caller can let the page paint (the loading card's heartbeat) in between. `buildWorld` runs it straight through. */
-function* worldParts(plan, { batchVisitFronts = true } = {}) {
+function* worldParts(plan, { batchVisitFronts = true, stillToys = false } = {}) {
   mirrorLamps.length = 0; // filled by buildInterior
   interiorLoose.length = 0;
   cupSurfaces.length = 0;
@@ -1197,7 +1197,7 @@ function* worldParts(plan, { batchVisitFronts = true } = {}) {
     yield 0.6 + 0.08 * r.value;
   }
   yield 0.68;
-  const courtyard = buildCourtyard(); // walks, pergola, grill, sandboxes, boule, benches, beds (#80)
+  const courtyard = buildCourtyard({ stillToys }); // walks, pergola, grill, sandboxes, boule, benches, beds (#80)
   scene.add(courtyard.object);
   outdoor.push(...courtyard.segments);
   const boule = new Boule(); // #1370: pétanque on the boule court, with its scoreboard lectern

@@ -1363,6 +1363,37 @@ change. Badges: "🦈 En haj! Simma i land!" (it surfaced), "Hajen gav upp – d
 free outdoor spot with all lives, the shared shark's bite, its unchanged drawing); images in [docs/verification/1947](../verification/1947/).
 
 
+## Hedgehogs, worms and the sandbox's toys (#3572)
+
+On the lawns from dusk to dawn, April to October, three hedgehogs walk a round of their own: two in the courtyard, one in the park by
+Höje å (`HEDGEHOGS` in config.js). With the spade from a sandbox one digs for worms in a lawn, and a hedgehog runs up to a worm on
+the grass and eats it, if everybody near it keeps still. All models are Realism Foundry 3D's (`hedgehog`, `earthworm`, `sandToys`, `dugTurf`).
+
+```text
+src/sandbox.js         the heaped sand and where the toys lie (pure; also courtyard.js)
+src/sandpitmodels.js   the life-sim views of the toys and the worm, filled in when src/foundry-sandpit.js has loaded
+src/digging.js         the sandboxes as stores, where one may dig and why not, the holes, and the worms on grass that go down again
+src/hedgehogbrain.js   what a hedgehog does (pure): the round, how near who may come, freeze / run / curl up, the way to a worm
+src/hedgehogs.js       draws them: one model made in steps (`hedgehogSteps`), clones with mixers, the worm in the mouth, sounds, the card
+src/lamplit.js         the outdoor lamps' light (#2039) on small things without a light of their own
+src/foundry-hedgehog.js, src/foundry-sandpit.js   built: `bash tools/build-foundry.sh hedgehog|sandpit`
+```
+
+- **The toys and the worm are life-sim items** (`ITEMS`: `sandSpade`, `sandRake`, `sandBucket`, `sandMould`, `earthworm`), so carrying,
+  pockets, putting down, saving and sharing with the room are the ordinary ones. `stack: true` lets worms share a pocket like the
+  squirrels' nuts (`stackOf` in holdable.js). courtyard.js builds its still toys only for the export to Unreal (`stillToys`).
+- **Digging.** With the spade in the hand `Digging.aim` turns the place target on the ground into a choice: dig, or put the spade down.
+  `digRefusal` has the reasons (sand, beds, slabs, asphalt, gravel, frozen). Half the digs give a worm, more in the rain and 20
+  minutes after. Holes are saved with the home (`digs`), lie in one instanced mesh and close after ten minutes of real time.
+- **Worms on grass** go down after about half a minute. One that a hedgehog is on its way to stays up (`nearest` with its id).
+- **The round** is a function of the clock (`routePlan` / `catAt`, as for the outdoor cats), so every player sees a hedgehog in the
+  same place until somebody near it makes it do something else. Each page decides that by itself from the positions of all players; it is not sent.
+- **Shy** (`HEDGEHOGS.shy`): sitting or crouching still one may be half a metre away, standing still 1.5 m, walking 4.2 m, running 7 m.
+- Distances, habits, chances and times are guesses; the size and the gaits are Foundry's.
+
+Tests: `node --test src/hedgehogbrain.test.mjs src/digging.test.mjs`; the whole flow in the real game:
+`node tools/hedgehogbrowser.cjs <base URL> <output directory>`.
+
 ## Ducks by the river (#1815)
 
 The original fixed-reach description below is historical; #1839 expands the habitat and adds mixed pairs as documented in the following section.

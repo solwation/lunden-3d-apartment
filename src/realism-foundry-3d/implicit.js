@@ -96,6 +96,33 @@ export function leaf(points, thick, cup = 0) {
     return best
   }
 }
+/** A cupped shell along a nearly straight line, such as an ear: even to its very edge, where a leaf bends in steps.
+ * Points are as for a leaf. `where` gives the place on it: across from -1 to 1, along in rows, and how far out of its hollow. */
+export function shell(points, thick, cup) {
+  const unit = v => { const l = Math.hypot(...v); return v.map(x => x/l) }, steps = 12, count = (points.length - 1)*steps
+  const first = points[0].at, axis = unit(points.at(-1).at.map((x, k) => x - first[k])), rows = []
+  const curves = smooth(points.map(p => [...p.at, ...p.across, p.half, p.thick, p.cup]), steps)
+  for (const c of curves) {
+    const u = c.slice(3, 6), slant = u.reduce((sum, x, k) => sum + x*axis[k], 0), a = unit(u.map((x, k) => x - axis[k]*slant))
+    const n = [axis[1]*a[2] - axis[2]*a[1], axis[2]*a[0] - axis[0]*a[2], axis[0]*a[1] - axis[1]*a[0]]
+    rows.push([c.slice(0, 3).reduce((sum, x, k) => sum + (x - first[k])*axis[k], 0), ...c.slice(0, 3), ...a, ...n, ...c.slice(6)])
+  }
+  const row = new Float64Array(13), end = rows[count][0], at = [0, 0, 0]
+  const shape = (x, y, z) => {
+    const s = (x - first[0])*axis[0] + (y - first[1])*axis[1] + (z - first[2])*axis[2]
+    let low = 0, high = count
+    while (high - low > 1) { const m = low + high >> 1; if (rows[m][0] > s) high = m; else low = m }
+    const a = rows[low], b = rows[high], t = clamp((s - a[0])/(b[0] - a[0])), rest = s < 0 ? s : Math.max(0, s - end)
+    for (let k = 1; k < 13; k++) row[k] = a[k] + (b[k] - a[k])*t
+    const dx = x - row[1], dy = y - row[2], dz = z - row[3], half = row[10], w = dx*row[4] + dy*row[5] + dz*row[6]
+    const h = dx*row[7] + dy*row[8] + dz*row[9] - cup*row[12]*(Math.min(w*w, 1.5*half*half)/half - half*.35)
+    const slope = (b[10] - a[10])/(b[0] - a[0]), off = Math.max(0, Math.abs(w) - half)/Math.sqrt(1 + slope*slope)
+    at[0] = w/half; at[1] = (low + t)/steps; at[2] = h
+    return Math.sqrt(off*off + h*h + rest*rest) - row[11]*thick
+  }
+  shape.where = (x, y, z) => { shape(x, y, z); return [...at] }
+  return shape
+}
 /** Author a part in a frame that is moved to `o` and pitched about X (front up). */
 export function place(o, pitch, d) {
   const c = Math.cos(pitch), s = Math.sin(pitch)

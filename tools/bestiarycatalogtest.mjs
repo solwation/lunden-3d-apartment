@@ -1,10 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import * as THREE from 'three';
 import {registry,catEntryId} from '../src/bestiary.js';import {BREEDS} from '../src/cat.js';import {SQUIRRELS,RIVER_FISH,PADDOCK} from '../src/config.js';
-import '../src/squirrels.js';import '../src/ducks.js';import '../src/birds.js';import '../src/riverfish.js';import '../src/shark.js';import '../src/paddock.js';import '../src/outdoorcats.js';import '../src/marks.js';import '../src/santa.js';import '../src/olof.js';import '../src/pingping.js';
+import '../src/squirrels.js';import '../src/ducks.js';import '../src/birds.js';import '../src/riverfish.js';import '../src/shark.js';import '../src/paddock.js';import '../src/outdoorcats.js';import '../src/marks.js';import '../src/santa.js';import '../src/olof.js';import '../src/pingping.js';import '../src/hedgehogs.js';
 import {BestiaryCollection} from '../src/bestiarystore.js';import {BestiaryObserver,observable} from '../src/bestiaryworld.js';
 test('exact production spawn/look catalogue, append-only numbers and valid arbitrary-length chains',()=>{
- const expected=[...BREEDS.flatMap(b=>b.coats.flatMap(c=>(b.superRare?[false]:[true,false]).map(k=>catEntryId(b,c,k)))),...SQUIRRELS.animals.map(s=>`squirrel:${s.name}`),'duck:male','duck:female','bird:gull',...RIVER_FISH.species.map(s=>`fish:${s.name}`),'fish:shark',...PADDOCK.pony.animals.map(s=>`pony:${s.name}`),'butterfly:yellow','butterfly:orange','butterfly:magic','figure:santa','figure:olof','figure:pingping'];
- assert.deepEqual(registry.list().map(e=>e.id),expected);assert.deepEqual(registry.list().map(e=>e.no),Array.from({length:65},(_,i)=>i+1));
+ const expected=[...BREEDS.flatMap(b=>b.coats.flatMap(c=>(b.superRare?[false]:[true,false]).map(k=>catEntryId(b,c,k)))),...SQUIRRELS.animals.map(s=>`squirrel:${s.name}`),'duck:male','duck:female','bird:gull',...RIVER_FISH.species.map(s=>`fish:${s.name}`),'fish:shark',...PADDOCK.pony.animals.map(s=>`pony:${s.name}`),'butterfly:yellow','butterfly:orange','butterfly:magic','figure:santa','figure:olof','figure:pingping','hedgehog'];
+ assert.deepEqual(registry.list().map(e=>e.id),expected);assert.deepEqual(registry.list().map(e=>e.no),Array.from({length:66},(_,i)=>i+1));
  for(const e of registry.list()){assert.ok(e.info.size&&e.info.weight&&e.info.where&&e.info.when&&e.info.likes);assert.ok(e.facts.length);assert.ok(e.rarity.level>=0&&e.rarity.level<=4);for(const id of e.chain)assert.ok(registry.get(id));}
  assert.deepEqual(registry.list().filter(e=>e.interactive===false).map(e=>e.id),['bird:gull','butterfly:yellow','butterfly:orange']);assert.equal(registry.list().filter(e=>e.id.includes('ghost')).length,0);
 });
@@ -28,6 +28,6 @@ test('#1882 outdoor cats: binder pages name the cat and where it roams; saved co
   const kit=registry.get(catEntryId(c.breed,c.coat,true));if(kit)assert.ok(!kit.info.where.includes(c.name));}
  const saved={v:1,rows:{'cat:huskatt:svart:adult':{seen:true,found:true,seenCount:4,foundCount:2,actions:{pet:2},firstSeen:1,lastSeen:2},'cat:siames:siames:adult':{seen:true,seenCount:1,firstSeen:3,lastSeen:3}}};
  const storage={value:JSON.stringify(saved),getItem(){return this.value;},setItem(k,v){this.value=v;}},col=new BestiaryCollection({registry,storage,now:()=>1e12});
- assert.equal(col.get('cat:huskatt:svart:adult').foundCount,2);assert.equal(col.get('cat:siames:siames:adult').found,false);const s=col.summary();assert.equal(s.total,65);assert.equal(s.seen,2);assert.equal(s.found,1);
+ assert.equal(col.get('cat:huskatt:svart:adult').foundCount,2);assert.equal(col.get('cat:siames:siames:adult').found,false);const s=col.summary();assert.equal(s.total,66);assert.equal(s.seen,2);assert.equal(s.found,1);
  assert.ok(col.record('cat:siames:siames:adult','pet',{name:'Misan'}));assert.equal(col.get('cat:siames:siames:adult').found,true);assert.equal(col.get('cat:huskatt:svart:adult').seenCount,4);assert.equal(JSON.parse(storage.value).rows['cat:huskatt:svart:adult'].actions.pet,2);
 });

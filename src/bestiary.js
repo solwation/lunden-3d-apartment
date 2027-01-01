@@ -22,4 +22,5 @@ export const families = {
  ducks: { id: 'ducks', label: 'Änder', order: 3 }, birds: { id: 'birds', label: 'Fåglar', order: 4 },
  fish: { id: 'fish', label: 'Fiskar', order: 5 }, ponies: { id: 'ponies', label: 'Ponnyer', order: 6 },
  insects: { id: 'insects', label: 'Fjärilar', order: 7 }, figures: { id: 'figures', label: 'Figurer & besökare', order: 8 },
+ hedgehogs: { id: 'hedgehogs', label: 'Igelkottar', order: 2.5 },
 };
