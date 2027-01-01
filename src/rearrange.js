@@ -9,6 +9,7 @@ import { migrateLayout } from './layoutmigrations.js';
 import { rugLift, rugSupport } from './rugs.js';
 import { inPoly, crosses } from './player.js';
 import { isStowed } from './holdable.js';
+import { showcasePlaces } from './showcase.js';
 import { GhostLines } from './ghostlines.js';
 import { copyable, isCopy, sourceId, copyId, nextCopy } from './piececopy.js';
 
@@ -34,6 +35,7 @@ function worldPose(o, matrix) {
   local.decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true);
 }
 const matrixOf = (pose) => new M().compose(new V(...pose.pos), new Q(...pose.quat), new V(1, 1, 1));
+const homeOf = (h) => new M().compose(h.home.pos, new Q().setFromEuler(h.home.rot ?? new THREE.Euler()), new V(1, 1, 1));
 const poseOf = (matrix) => { const p = new V(), q = new Q(); matrix.decompose(p, q, new V()); return { pos: p.toArray(), quat: q.toArray() }; };
 
 /** Where a piece belongs: a pot plant's own place, although it may be in a hand just now (#3492). */
@@ -662,21 +664,38 @@ this.belongs = this.homesOnPieces();
     this.say(piece.level === this.player.level || crossesLevels(piece) || roams(piece) ? `Sikta där ${piece.name} ska stå och placera.` : `Gå till våningen där ${piece.name} hör hemma (${LEVELS[piece.level].name}) och placera.`);
     return true;
   }
+  /** #3578: the glasses and bottles of `p`, which is put away: when one of them would land on a cabinet with glass doors, all of them stand on the
+   *  shelves behind the glass instead. thing → its new world pose. */
+  showcase(p, under) {
+    const out = new Map(), mine = (this.belongs.get(p) ?? []).filter((h) => (h.kind === 'glass' || h.drink) && h.size && !(h.piece?.revision > 0));
+    if (!mine.length) return out;
+    const shelves = this.world.furniture.surfaces.filter((s) => s.userData.showcase), of = (q) => shelves.filter((s) => within(s, q.object)).map((s) => s.userData.showcase);
+    const q = this.pieces.find((q) => q !== p && !q.stored && !q.holdable && q.level === p.level && shown(q.object) && of(q).length
+      && mine.some((h) => { const at = h.home.pos, y = under(at, at.y); return this.supports(q).some((s) => Math.abs(s.max.y - y) < 1e-4 && at.x >= s.min.x && at.x <= s.max.x && at.z >= s.min.z && at.z <= s.max.z); }));
+    if (!q) return out;
+    const sized = mine.map(({ size: s, drink }) => ({ wide: Math.max(s.x, s.z), high: s.y, bottle: !!drink }));
+    const turn = new Q().setFromRotationMatrix(q.object.matrixWorld).multiply(new Q().setFromRotationMatrix(p.object.matrixWorld).invert());
+    showcasePlaces(of(q), sized).forEach((at, i) => { if (at) out.set(mine[i], new M().compose(new V(at.x, at.y + 0.001, at.z).applyMatrix4(q.object.matrixWorld), turn.clone().multiply(new Q().setFromEuler(mine[i].home.rot)), new V(1, 1, 1))); });
+    return out;
+  }
   /** Loose things on a piece being put away: straight down on the nearest surface under them, else the floor. */
   dropLoose(p, loose) {
     const surfaces = this.pieces.filter((q) => !q.stored && !q.holdable && q.level === p.level && shown(q.object)).flatMap((q) => this.supports(q));
     const under = (c, y) => Math.max(LEVELS[p.level].floor + rugLift(p.level, c.x, c.z), ...surfaces.filter((s) => c.x >= s.min.x && c.x <= s.max.x && c.z >= s.min.z && c.z <= s.max.z && s.max.y < y + REARRANGE.supportGap).map((s) => s.max.y));
     const restoring = this.restoringWorldItems; this.restoringWorldItems = false; // a restored thing on a table that is gone falls too
-    p.dropped = new Map();
+    p.dropped = new Map(); // thing → its place on the piece, for when that comes back
+    const inverse = p.object.matrixWorld.clone().invert(), cased = this.showcase(p, under), moved = (h, delta, from) => { p.dropped.set(h, inverse.clone().multiply(from)); return delta; };
     for (const h of loose) {
       const b = physicalBounds(h.model), c = b.getCenter(new V());
       if (b.isEmpty()) continue;
-      const dy = under(c, b.min.y) + 0.001 - b.min.y;
-      if (dy < 0) { this.carry(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); }
+      const dy = under(c, b.min.y) + 0.001 - b.min.y, from = h.model.matrixWorld.clone(), to = !h.placed && cased.get(h);
+      if (to) this.carry(h, moved(h, to.clone().multiply(from.clone().invert()), from));
+      else if (dy < 0) this.carry(h, moved(h, new M().makeTranslation(0, dy, 0), from));
     }
     for (const h of this.belongs.get(p) ?? []) if ((!loose.includes(h) || h.placed) && !(h.piece?.revision > 0)) { // its place there, while it is somewhere else (#3491)
-      const at = h.home.pos, dy = under(at, at.y) + 0.001 - at.y;
-      if (dy < 0) { this.carryHome(h, new M().makeTranslation(0, dy, 0)); p.dropped.set(h, dy); } else p.dropped.delete(h);
+      const at = h.home.pos, dy = under(at, at.y) + 0.001 - at.y, from = homeOf(h), to = cased.get(h);
+      if (to) this.carryHome(h, moved(h, to.clone().multiply(from.clone().invert()), from));
+      else if (dy < 0) this.carryHome(h, moved(h, new M().makeTranslation(0, dy, 0), from)); else p.dropped.delete(h);
     }
     this.restoringWorldItems = restoring;
   }
@@ -825,7 +844,7 @@ this.belongs = this.homesOnPieces();
       const next = state.pieces[p.id];
       if (!next || !Number.isInteger(next.revision) || next.revision <= p.revision || !Array.isArray(next.pos) || next.pos.length !== 3 || !next.pos.every(Number.isFinite) || !Array.isArray(next.quat) || next.quat.length !== 4 || !next.quat.every(Number.isFinite)) continue;
       const matrix = matrixOf(next), delta = matrix.clone().multiply(standing(p).invert());
-      // out of Förrådet: only what belongs on it and was never touched comes along, from where it fell
+      // out of Förrådet: only what belongs on it and was never touched comes along, to its place on it
       const back = p.stored ? [...(p.dropped ?? [])].filter(([h]) => !h.placed && !h.held && !h.broken && !h.item && !isStowed(h)) : [];
       changes.push({ p, next, matrix, delta, back, loose: p.stored ? back.map(([h]) => h) : this.looseOn(p, (q) => !!state.pieces[q.id]) });
     }
@@ -833,11 +852,11 @@ this.belongs = this.homesOnPieces();
     const away = [];
     for (const { p, next, matrix, delta, loose, back } of changes) {
       const fallen = p.dropped;
-      for (const [h, dy] of back) this.carry(h, new M().makeTranslation(0, -dy, 0));
+      for (const [h, at] of back) if (!carried.has(h)) { this.carry(h, matrix.clone().multiply(at).multiply(h.model.matrixWorld.clone().invert())); carried.add(h); }
       if (p.stored && !next.stored) { p.dropped = null; this.setAway(p, false); }
       const apart = (this.belongs.get(p) ?? []).filter((h) => !loose.includes(h) && !carried.has(h) && !state.pieces[h.piece?.id]); // (in a hand, put down elsewhere, shot to pieces)
       for (const h of loose) if (!carried.has(h)) { this.carry(h, delta); if (h.placed && this.belongs.get(p)?.includes(h)) this.carryHome(h, delta); carried.add(h); }
-      for (const h of apart) this.carryHome(h, delta.clone().multiply(new M().makeTranslation(0, -(fallen?.get(h) ?? 0), 0)));
+      for (const h of apart) this.carryHome(h, fallen?.has(h) ? matrix.clone().multiply(fallen.get(h)).multiply(homeOf(h).invert()) : delta);
       this.placePiece(p, matrix); p.revision = next.revision;
       if (next.stored && !p.stored) away.push([p, loose]);
       p.stored = next.stored === true;

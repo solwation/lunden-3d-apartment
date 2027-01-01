@@ -7646,6 +7646,9 @@ export const POWER = {
   pick: { out: 0.05 },   // the fuse box's pick box reaches this far in front of the breakers, m (*guess*)
 };
 
+// #3578: glasses and bottles in a cabinet with glass doors: m between two of them, and above them to the next shelf (*guess*).
+export const SHOWCASE = { gap: 0.02, above: 0.01 };
+
 // #1720: the rug roughness maps (furniture.js pileTextures / zigzagRugTextures) hold only soft pile patches, so they are painted at this
 // share of the colour map's size per side (a quarter of the pixels, -16 MB estimated texture memory); the colour maps keep full size. *guess*
 export const RUG_ROUGHNESS = { scale: 0.5 };

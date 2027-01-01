@@ -2997,6 +2997,11 @@ view of what is there. A press on a thing takes it in hand as an ordinary move; 
 - There from the start (#3543, #3544): a `FURNITURE` item with `stored: true` (`src/config.js`): the bookcase `laiva`, the desk `plaindesk` and
   the chair `deskchair`, and the cabinets `tonstad`, `alsted`, `anjavitrin`, `anjaskank` and `paula` (#3564–#3571, `oakCabinet`). Without an entry of its own in the layout such a piece is in Förrådet, in a first visit and in a saved home alike, so no
   migration is needed. It has no floor of its own: alone in hand it can be placed on the floor you are on (`roams`), and the saved height tells which.
+- Glasses and bottles (#3578): when a piece is put away and one of the glasses or bottles that belong on it would land on a cabinet with
+  glass doors, all of them stand on the shelves behind the glass, bottles lowest (`Rearrange.showcase`, `src/showcase.js`). Their own place
+  moves there too. It is worked out from the layout at every load, so a home from before gets it as well; what somebody has put down
+  by hand stays. `p.dropped` holds each thing's place on the piece, and the piece has them back when it comes out.
+- Every shelf of the oak cabinets is a place to put things down. A shut door is the nearer target, so it must be open first.
 - `storageview.js`: the view; `pieceproxy.js` draws each picture from the piece's own meshes, one a frame, kept until the piece changes.
 - `storagepile.js`: the heap in our cage in the basement (`STORAGE_PILE`). Built when somebody is near, one piece a frame, into one
   vertex-coloured mesh in the cage's material (plus a mesh for each picture), simplified to a triangle budget. Poses follow from the

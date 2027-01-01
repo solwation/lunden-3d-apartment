@@ -2483,11 +2483,12 @@ function plaindesk(item) {
   return plain(g, footprint, [top]);
 }
 
-/** An oak cabinet or sideboard (#3564, #3566, #3569–#3571): its doors and drawers open with E, and things stand on top and in an open bay. */
+/** An oak cabinet or sideboard (#3564, #3566, #3569–#3571): its doors and drawers open with E, and things stand on top and on every shelf (#3578: a shut
+ * door is in the way, as it is the nearer target). `glass`: behind a glass door, where glasses and bottles are put (src/rearrange.js showcase). */
 function oakCabinet(item) {
   const { root: g, doors, drawers, shelves, footprint } = foundryCabinet({ width: item.w, depth: item.d, height: item.h, ...item.cabinet });
-  const open = (item.cabinet.doors ?? '').split(',');
-  plain(g, footprint, [{ x: [-item.w / 2, item.w / 2], y: item.h, z: [-item.d / 2, item.d / 2] }, ...shelves.filter((s) => open[s.section] === 'open')]);
+  const glazed = new Set(doors.filter((d) => d.userData.kind === 'glass').map((d) => d.userData.section));
+  plain(g, footprint, [{ x: [-item.w / 2, item.w / 2], y: item.h, z: [-item.d / 2, item.d / 2] }, ...shelves.map((s) => ({ ...s, glass: glazed.has(s.section) }))]);
   const targets = [
     ...doors.map((node) => { const { swing, travel } = node.userData; return new Openable(swing
       ? { name: 'luckan', object: node, sign: Math.sign(swing), max: THREE.MathUtils.radToDeg(Math.abs(swing)) }
@@ -2508,7 +2509,7 @@ function deskchair(item) {
 
 /** A Foundry piece without moving parts: its shadow, its footprint and the tops things can stand on. */
 function plain(g, footprint, tops = []) {
-  g.userData = { footprint: [footprint], surfaces: tops.map(({ x, y, z }) => ({ x0: x[0] + 0.02, x1: x[1] - 0.02, z0: z[0] + 0.02, z1: z[1] - 0.02, y })) };
+  g.userData = { footprint: [footprint], surfaces: tops.map(({ x, y, z, room, glass }) => ({ x0: x[0] + 0.02, x1: x[1] - 0.02, z0: z[0] + 0.02, z1: z[1] - 0.02, y, room, glass })) };
   g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
   return g;
 }
@@ -4191,6 +4192,7 @@ export function placePiece(item, lists, ids = new Map()) {
   for (const r of obj.userData.surfaces ?? []) { // tables a cup can stand on (#90)
     const m = surfaceBox(r, surfaces);
     m.userData.surface += obj.position.y; // its height in the world (upstairs too, #269)
+    if (r.glass) m.userData.showcase = r; // (#3578)
     (r.gate ?? obj).add(m); // `gate`: a group the piece shows only while the surface is there (the secretary's open flap, #447)
     if (r.gate) { m.userData.gate = true; r.mesh = m; m.userData.occupied = () => standingOn(m, obj); m.userData.door = r.door; } // (E on it = on the flap / lid it lies on)
   }

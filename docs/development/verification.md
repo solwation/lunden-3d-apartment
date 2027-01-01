@@ -988,6 +988,9 @@ Complete winter844×390and390×844perfcount bothALLPASS/CLI0, all19views/quality
 landscape361calls/764469tri/~95MiB, portrait284/703101/~98MiB. Limits370/950000/225unchanged.
 This resolves the historical winter failure recorded below under#1397; its original red logs remain.
 
+Glasses and bottles in the oak cabinets (#3578): `node --test tools/showcase.test.mjs` (places) and, through `tools/browsertest.sh`,
+`node tools/showcase3578browser.cjs GAME OUT` (BESTÅ put away above TONSTAD, doors, E on the shelves, a reload, BESTÅ back).
+
 Ponies and their winter rugs (#3558, #1397): `node --test tools/riggedponytest.mjs` checks both bodies, every clip, the coat's
 regions, the rugs over the back and the change of body near and far; `tools/pony3558browser.cjs` takes eight close-ups.
 `PLAYWRIGHT_MODULE=… CHROME_PATH=… node tools/ponyblankettest.cjs GAME OUT` uses the actual World:
