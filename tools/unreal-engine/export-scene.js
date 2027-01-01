@@ -1284,6 +1284,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (curtain) {
         em.emissiveMap = em.map; // same sRGB texels, sampler, UV channel and transform
         em.emissive.fromArray(curtain.daylight); // daylight fallback for an imported mesh without a running controller
+        // #3522: lace is see-through by its picture's alpha alone (opacity 1, which `describe` counts as solid)
+        em.transparent = !!m.transparent;
       }
       materials.set(key, em); materialTable[key] = { ...info, sourceAmbient: sourceAmbientMaterial(source), ...(tex ? { texture: tex.id } : {}),
         ...(hedge ? { hedgeClump: hedgeProfile(m) } : {}),
