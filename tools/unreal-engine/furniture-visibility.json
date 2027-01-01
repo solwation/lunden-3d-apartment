@@ -24,7 +24,7 @@
     "furn_coatrack_l0_x34_z132",
     "furn_coffeetable_l0_x364_z1056",
     "furn_dani_l1_x366_z689",
-    "furn_daybed_l1_x67_z1108",
+    "furn_daybed_l1_x68_z1108",
     "furn_dishcloth",
     "furn_dynbox_l0_x39_z1433",
     "furn_flashlight_l1007",
@@ -58,7 +58,8 @@
     "furn_item_l1_x554_z906",
     "furn_item_l1_x86_z991",
     "furn_kidchair_l1_x191_z138",
-    "furn_klk_l1_x479_z492",
+    "furn_klk_l1_x474_z492",
+    "furn_kullen_l1_x240_z310",
     "furn_laptop_l1_x240_z1175",
     "furn_life_boardRack_0",
     "furn_life_freezerDrawer3_0",
@@ -799,6 +800,20 @@
       "yaw": 0
     },
     {
+      "root": "furn_kullen_l1_x240_z310",
+      "center": [
+        0,
+        0,
+        100
+      ],
+      "half": [
+        17.5,
+        20,
+        100
+      ],
+      "yaw": 0
+    },
+    {
       "root": "furn_bunk_l1_x504_z1110",
       "center": [
         1.375,
@@ -855,7 +870,7 @@
       "yaw": 0
     },
     {
-      "root": "furn_daybed_l1_x67_z1108",
+      "root": "furn_daybed_l1_x68_z1108",
       "center": [
         0,
         -41,
@@ -869,7 +884,7 @@
       "yaw": 0
     },
     {
-      "root": "furn_daybed_l1_x67_z1108",
+      "root": "furn_daybed_l1_x68_z1108",
       "center": [
         -99,
         3.5,
@@ -883,7 +898,7 @@
       "yaw": 0
     },
     {
-      "root": "furn_daybed_l1_x67_z1108",
+      "root": "furn_daybed_l1_x68_z1108",
       "center": [
         99,
         3.5,
@@ -897,7 +912,7 @@
       "yaw": 0
     },
     {
-      "root": "furn_daybed_l1_x67_z1108",
+      "root": "furn_daybed_l1_x68_z1108",
       "center": [
         0,
         3.5,
@@ -1304,6 +1319,7 @@
     }
   ],
   "topMask": [
+    true,
     true,
     true,
     true,
