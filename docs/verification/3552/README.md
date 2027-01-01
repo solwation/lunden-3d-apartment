@@ -11,11 +11,11 @@ cat's size.
 | `held.jpg` | In the visitor's arms, a hug, a kitten |
 | `phone.jpg` | On a phone-sized screen, lighter detail |
 | `outdoors.jpg` | After only: up a wall, asleep, walking and washing in the yard |
-| `ghost.jpg` | After only: the cat another player has become |
+| `other-players.jpg` | After only: other players holding a cat |
 
 | One cat near | Draws | Triangles |
 | --- | ---: | ---: |
-| Before | 22 | about 2,600 |
+| Before | 22 | about 2,600 (phone scene) |
 | After, computer | 2 | 39,369 (maine coon 62,200) |
 | After, phone | 2 | 15,632 |
 | After, far away | 1-2 | 5,372 |
