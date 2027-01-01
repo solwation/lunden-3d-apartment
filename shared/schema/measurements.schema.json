@@ -1709,6 +1709,7 @@
         "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" },
         "emissive": { "type": "boolean" }, "shape": { "enum": ["box", "cylinder", "sphere", "frustum", "hexagon"] },
         "yaw": { "type": "number" },
+        "hidden": { "const": true, "description": "#3096: only collision; spel-furniture.json draws the web's model there (python/clubhouse_station.py)." },
         "radii": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 1 },
           "description": "#3209: a frustum's bottom and top radius as shares of its half width (the larger is 1)." }
       }

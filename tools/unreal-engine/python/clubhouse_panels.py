@@ -65,7 +65,7 @@ def save(asset):
         raise RuntimeError("Could not save " + asset.get_path_name())
 
 
-def texture(name):
+def texture(name, palette=False):
     path = f"{FOLDER}/T_Club_{name}"
     source = TEXTURES / (name + ".png")
     if not source.is_file():
@@ -88,6 +88,10 @@ def texture(name):
     asset.set_editor_property("srgb", True)
     for axis in ("address_x", "address_y"):
         asset.set_editor_property(axis, u.TextureAddress.TA_CLAMP)
+    if palette:  # #3096: a few flat colours picked by UV (clubhouse_station.py): no mips, filtering or block compression
+        asset.set_editor_property("mip_gen_settings", u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        asset.set_editor_property("filter", u.TextureFilter.TF_NEAREST)
+        asset.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_EDITOR_ICON)
     ASSETS.set_metadata_tag(asset, FLAG, digest)
     save(asset)
     return asset
@@ -98,17 +102,8 @@ def wire(material, source, output, target, name):
         raise RuntimeError(f"Could not wire {name} in {material.get_name()}")
 
 
-def master(path, lit, default, glow=False):
-    stamp = f"{VERSION}:{lit}:{POSTER_ROUGHNESS}:{NEON_BOOST}" + (f":glow{BAKED_GLOW}" if glow else "")
-    material = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
-    if isinstance(material, u.Material) and ASSETS.get_metadata_tag(material, FLAG) == stamp:
-        return material
-    if material is None:
-        folder, name = path.rsplit("/", 1)
-        material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    else:
-        MEL.delete_all_material_expressions(material)
-    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT if lit else u.MaterialShadingModel.MSM_UNLIT)
+def plane_uv(material):
+    """The picture's (u, v) from the local position on an Engine Plane (UV_CODE)."""
     world = MEL.create_material_expression(material, u.MaterialExpressionWorldPosition, -1200, 0)
     local = MEL.create_material_expression(material, u.MaterialExpressionTransformPosition, -1000, 0)
     local.set_editor_property("transform_source_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
@@ -121,10 +116,25 @@ def master(path, lit, default, glow=False):
     pin.set_editor_property("input_name", "Local")
     uv.set_editor_property("inputs", [pin])
     wire(material, local, "", uv, "Local")
+    return uv
+
+
+def master(path, lit, default, glow=False, mesh_uv=False):
+    stamp = f"{VERSION}:{lit}:{POSTER_ROUGHNESS}:{NEON_BOOST}" + (f":glow{BAKED_GLOW}" if glow else "") + (":uv" if mesh_uv else "")
+    material = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+    if isinstance(material, u.Material) and ASSETS.get_metadata_tag(material, FLAG) == stamp:
+        return material
+    if material is None:
+        folder, name = path.rsplit("/", 1)
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    else:
+        MEL.delete_all_material_expressions(material)
+    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT if lit else u.MaterialShadingModel.MSM_UNLIT)
     picture = MEL.create_material_expression(material, u.MaterialExpressionTextureSampleParameter2D, -500, 0)
     picture.set_editor_property("parameter_name", "Picture")
     picture.set_editor_property("texture", default)
-    wire(material, uv, "", picture, "UVs")
+    if not mesh_uv:  # (an unwired sample reads the mesh's own first UV set)
+        wire(material, plane_uv(material), "", picture, "UVs")
     if lit:
         rough = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -500, 300)
         rough.set_editor_property("parameter_name", "Roughness")

@@ -150,6 +150,7 @@ tools/unreal-engine/export-clubhouse-textures.mjs (#2988) bakes the web's own cl
                                    signs (neonSignCell) and the hall's four sign rows (src/clubhouse.js clubhouseSigns); --check
 tools/unreal-engine/clubhouse-spel.js         (#3205, #3209) SPEL's shelves, figures and gap-poster frames recorded from src/clubhouseshelves.js
                                    wallDecor, and the places and sources of SPEL's baked pictures (export-clubhouse.js uses both)
+tools/unreal-engine/spel-furniture.mjs  (#3096) plain Node: SPEL's chairs, desk parts, LED lines and emblems as packed meshes (spel-furniture.json) + palette pictures
 tools/unreal-engine/export-spel-textures.mjs  (#3205, #3209) plain Node: rasterises the web's own SPEL geometry (gap posters, rug, PC glass,
                                    wing monitor pictures) into clubhouse-textures/Spel*.png, alpha = glow mask; --check compares pixels
 tools/unreal-engine/python/clubhouse_shapes.py (#3209) generated `hexagon` and `frustum` meshes for clubhouse rows (build_clubhouse.py)
@@ -8317,7 +8318,15 @@ living room and in the upstairs hall. `build_nest.py` writes into the ignored `G
   shelf, LED strip, robot, wizard, blob, astronaut, trophy, controller, headset and game box is a clubhouse row
   (`spelShelfDecor`): boxes, cylinders, ellipsoids and, for the cones and tapered parts, generated `frustum` meshes
   (`clubhouse_shapes.py`, the row's `radii`). LED colours above 1.0 are emissive rows. The game boxes' small emblem
-  polygons are left out.
+  polygons belong to the models below.
+- **Chairs, desk parts, LED lines (#3096).** `spel-furniture.mjs` (`--check` in `check-contracts.mjs`) packs the web's own
+  `computerFurniture` parts into `spel-furniture.json`: one mesh per station frame (`SpelStation`: racing chair, keyboard, mat,
+  mouse, headset, monitor arms, LED strips; placed four times) and one for the room (`SpelWall`: the south wall's chains of
+  diamonds and the emblems). Each colour is a column in a small palette picture per place (`clubhouse-textures/SpelStation_*.png`,
+  alpha = glows), read through the mesh's UV by `M_LundenClubPalette`, so a station is one draw call
+  (`python/clubhouse_station.py`). The meshes have no collision; the chair's seat and back boxes and Lime's keyboard stay as
+  `hidden` rows that only stop the player. Desk tops, legs, screens, PCs and the wings are rows and baked panels as before.
+  The generator stops when it no longer recognises one of those parts in src/computerfurniture.js.
 - **Hexagon panels.** Each src/clubhouseleds.js cell is a generated six-sided `hexagon` slab, pointy side up, with its face;
   a glowing cell's face carries the dim wash of its colour under the coloured inset and the bright core.
 - **Board floor.** `interaction.clubhouse.floorBoards` (PLAYROOM.appearance) gives `M_Clubhouse_FloorBoards`, a Custom node

@@ -13,6 +13,7 @@ import asset_reuse  # #3161
 import sign_font
 import clubhouse_panels  # #2988
 import clubhouse_shapes  # #3209
+import clubhouse_station  # #3096
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, visibility_pick, yaw
 from build_network_peers import string_eq
 
@@ -206,6 +207,9 @@ def solid(actors, cube, row, index, shared_mats, meshes=None, masters=None):
         shared_mats[key] = material(row["colour"], lit=lit, masters=masters)
     component.set_material(0, shared_mats[key])
     component.set_collision_profile_name("BlockAll" if row["blocks"] else "NoCollision")
+    if row.get("hidden"):  # #3096: only stops the player; clubhouse_station.py draws the web's model there
+        component.set_visibility(False)
+        component.set_cast_shadow(False)
     return actor
 
 
@@ -268,6 +272,7 @@ def validate_scene(actors, spec, listener, door):
     if len(portals) != 2 or any(p.get_class() != door for p in portals) or {p.get_editor_property("Id") for p in portals} != {DOOR_ID, EXIT_ID}:
         raise RuntimeError("Both local clubhouse doors must use the stock interactable")
     seats = len(counted["clubhouse:chairSeat"])
+    clubhouse_station.check(available)
     panels = [a for a in available if a.actor_has_tag(clubhouse_panels.PANEL_TAG)]
     if len(panels) != len(spec.get("panels", [])):
         raise RuntimeError(f"Expected {len(spec.get('panels', []))} clubhouse posters and neon signs, found {len(panels)}")
@@ -304,6 +309,7 @@ def build(check):
         lights(actors, spec, meshes["box"], shared_mats, masters)
         signage(actors, spec)
         clubhouse_panels.install(actors, spec, mark)  # #2988: posters, neon signs, disco spots
+        clubhouse_station.install(actors, mark)  # #3096: chairs, desk parts, LED lines, game emblems
         receiver = mark(actors.spawn_actor_from_class(listener, u.Vector(*spec["arrived"])),
                         "Clubhouse portal listener", "clubhouse:listener")
         receiver.set_editor_properties({"Arrival": u.Vector(*spec["arrived"]), "Outside": u.Vector(*spec["outside"])})

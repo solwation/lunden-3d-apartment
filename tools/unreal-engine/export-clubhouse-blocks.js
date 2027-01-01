@@ -29,7 +29,7 @@ export function clubhouseBlocksMeasurements() {
       [d.leg, d.height - d.top, d.leg], [a * (d.width / 2 - d.leg), (d.height - d.top) / 2, b * (d.depth / 2 - d.leg)]))),
     piece('limeMonitor', 0x15171d, [d.monitorWidth + .024, d.monitorHeight + .024, d.monitorDepth], [0, d.monitorY, -d.monitorDepth / 2]),
     piece('limeMonitorStand', 0x15171d, [.034, d.monitorY + .1 - d.height, .034], [0, (d.monitorY + .1 + d.height) / 2, -d.depth / 2 + .03]),
-    piece('limeKeyboard', 0x23252d, d.keyboard, [-.08, d.height + .025, d.depth / 3]),
+    { ...piece('limeKeyboard', 0x23252d, d.keyboard, [-.08, d.height + .025, d.depth / 3]), hidden: true }, // (#3096: spel-furniture.mjs)
   ];
   // #2693: every clubhouse computer's screen (Lime's own above; the others' desks, off-glass and monitors come from
   // export-clubhouse.js, so their screens stand a little in front of that `gamingScreen` box)
